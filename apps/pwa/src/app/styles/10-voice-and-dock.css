@@ -189,7 +189,27 @@
   padding: 4px 10px;
 }
 
+/* Nutzerwunsch 28.11.2026: Titel und Ursprungszeile im Kopf kürzen sich je
+ * auf eine Zeile; Antippen klappt beide aus — vorher brach die Ursprungs-
+ * zeile ungekürzt über viele Zeilen um (am Handy gemessen ~160 px Kopfhöhe
+ * allein dafür). Knöpfe ohne Knopfoptik, aber mit 44-px-Tipp-Ziel wie jede
+ * Steuerung im Kopf — die Entry-Animation skaliert kurz auf 0,985, 40 px
+ * wären dabei schon unterschritten (layout.spec misst in dem Fenster). */
+.session-top-heading {
+  display: block;
+  min-height: 44px;
+  padding: 11px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+
 .session-top-title {
+  display: block;
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -198,23 +218,39 @@
 
 /* EPIC-P86 T86.7 (Nutzerwunsch 26.11.2026): Zustand rechts neben dem Titel —
  * in schmalen Kacheln immer sichtbar; der Titel kürzt sich zuerst, der
- * Zustand nie. */
+ * Zustand nie. Wrap erlaubt: der Ursprung bricht als eigene Zeile über die
+ * volle Kopfbreite um (stets lesbarer Präfix), und ausgeklappt nimmt auch
+ * der Titel die ganze Zeile — der Zustands-Chip rutscht dann unter ihn. */
 .session-top-titlerow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 2px 10px;
   min-width: 0;
 }
 
-.session-top-titlerow .session-top-title,
+.session-top-titlerow .session-top-heading,
 .session-top-titlerow .rename-form {
   flex: 1;
   min-width: 0;
 }
 
+/* Der Ursprung ist selbst ein Ausklappknopf mit voller Zeilenbreite. */
+.session-top-titlerow .session-origin {
+  flex-basis: 100%;
+}
+
 .session-top-titlerow .status {
   flex: none;
   white-space: nowrap;
+}
+
+/* Ausgeklappt brechen Titel und Ursprung um; zu sind beide je eine Zeile
+ * mit Auslassung (Ellipsis). */
+.session-top-heading[aria-expanded="true"] {
+  flex-basis: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .session-top-meta {
@@ -288,16 +324,20 @@
   border-top: 1px solid var(--bg-chip);
 }
 
+/* Einzeilig gekürzt — der Sitzungskopf faltet lange Ursprünge über die
+ * Ausklappfläche („.session-top-heading“), die Karte über ihren Tooltip. */
 .session-origin {
+  display: block;
   font-size: 0.78rem;
   min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.session-card .session-origin {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Der Ursprung als Ausklappknopf: gedämpft wie die Zeile vorher („dim“). */
+.session-top-heading.session-origin {
+  color: var(--fg-dim);
 }
 
 .session-handover-mark {

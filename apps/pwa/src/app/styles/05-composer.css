@@ -64,6 +64,13 @@
   border-color: currentColor;
 }
 
+/* Nutzerwunsch 28.11.2026: Eingabe mit einem Tipp leeren. Die Taste taucht
+ * erst mit Inhalt auf — ohne Text keine belegte Fläche (S27/S29-Entscheidung:
+ * nichts, das nur Platz wegnimmt). */
+.composer-clear {
+  flex: 0 0 auto;
+}
+
 /* Nutzerauftrag 19.11.2026: Akzent-Spinner statt der Verbessern-Taste, solange
  * die Optimierung läuft. Nimmt die Icon-Tasten-Fläche ein (44×40), damit die
  * Aktionszeile nicht springt. Nur transform (K2); ohne Bewegung Standbild,
