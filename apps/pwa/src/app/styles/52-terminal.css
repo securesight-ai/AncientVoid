@@ -1,10 +1,35 @@
 /* ADR-0087: PWA-Terminal-Tab */
+/* Nachtrag 2026-11-28: Die Seite füllt die Fläche wie die Übersicht
+ * (02-layout.css, :has(> .dashboard)). Ohne feste Höhe bleibt sie
+ * inhaltshoch — das xterm-Raster hielt die Seite auf ~24 Reihen fest,
+ * unabhängig von Viewport und Bildschirmtastatur; Live-Resize per r-Frame
+ * hatte deshalb nichts zum Arbeiten. */
+.app-page:has(> .terminal-page) {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh / var(--ui-zoom) - env(safe-area-inset-top));
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+
+html:has(.app-page > .terminal-page),
+html:has(.app-page > .terminal-page) body {
+  overflow: hidden;
+}
+
 .terminal-page {
+  /* Bildschirmtastatur (ADR-0087 Nachtrag 2026-11-28): der von ihr
+   * abgedeckte Streifen, gemessen vom visualViewport-Fallback — mit
+   * interactive-widget=resizes-content bleibt er 0. Deklariert hier und
+   * imperativ überschrieben (kein var-Fallback: css-ratchet). */
+  --terminal-kb-inset: 0px;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  height: 100%;
-  min-height: 16rem;
+  flex: 1;
+  /* Klein genug, dass die Tastenleiste auch mit offener Bildschirmtastatur
+   * über ihr bleibt; das Terminal resized live (r-Frame) statt zu laufen. */
+  min-height: 8rem;
+  padding-bottom: var(--terminal-kb-inset);
 }
 .terminal-toolbar {
   display: flex;
@@ -21,7 +46,7 @@
 }
 .terminal-host {
   flex: 1;
-  min-height: 12rem;
+  min-height: 6rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   overflow: hidden;

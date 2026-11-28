@@ -10,6 +10,7 @@ import { buildTerminalTheme } from "./terminal-theme.ts";
 import { clipboardShortcut } from "./terminal-clipboard.ts";
 import { copyIntoShelf } from "../../shared/clipboard-copy.ts";
 import { encodeSpecialKey, NO_MODS, transformInput, type KeyModifiers, type SpecialKey } from "./terminal-keys.ts";
+import { keyboardInset } from "./terminal-viewport.ts";
 import { TerminalKeys } from "./TerminalKeys.tsx";
 
 function cssColor(name: string, fallback: string): string {
@@ -52,6 +53,7 @@ export function TerminalPage() {
   const [sticky, setSticky] = useState<KeyModifiers>(NO_MODS);
   const stickyRef = useRef<KeyModifiers>(NO_MODS);
   const hostRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -131,6 +133,38 @@ export function TerminalPage() {
       term.dispose();
       termRef.current = null;
       fitRef.current = null;
+    };
+  }, []);
+
+  /**
+   * ADR-0087 Nachtrag 2026-11-28: Die Bildschirmtastatur darf die Tasten-
+   * leiste nicht überdecken. Chrome/PWA schrumpft das Layout per
+   * interactive-widget=resizes-content (Meta-Viewport) — dann ist der
+   * gemessene Streifen 0. Wo das Layout nicht mitschrumpft (iOS, ältere
+   * Browser), hebt der Fallback die Leiste über die Tastatur. Beide Wege
+   * enden im fit → onResize → r-Frame → Live-Resize der PTY.
+   */
+  useEffect(() => {
+    const root = pageRef.current;
+    const vv = window.visualViewport;
+    if (!root || !vv) return;
+    const update = () => {
+      const inset = keyboardInset({
+        layoutHeight: document.documentElement.clientHeight,
+        visualHeight: vv.height,
+        visualTop: vv.offsetTop,
+        scale: vv.scale,
+      });
+      root.style.setProperty("--terminal-kb-inset", `${inset}px`);
+      fitRef.current?.fit();
+    };
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    update();
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+      root.style.removeProperty("--terminal-kb-inset");
     };
   }, []);
 
@@ -277,7 +311,7 @@ export function TerminalPage() {
   const empty = targets !== null && targets.length === 0;
 
   return (
-    <div class="terminal-page" data-testid="terminal-page">
+    <div class="terminal-page" data-testid="terminal-page" ref={pageRef}>
       <header class="terminal-toolbar">
         <label class="terminal-target">
           <span class="sr-only">{t("newsession.target")}</span>
