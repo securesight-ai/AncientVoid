@@ -57,4 +57,18 @@ test.describe("Kleine Hilfen (T8.6)", () => {
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Nochmal bitte/)).toBeVisible();
     expect((await hub.events(id)).filter((e) => e.type === "user")).toHaveLength(2);
   });
+
+  test("Eingabe leeren: ein Tipp räumt das Antwortfeld, ohne Text von Hand zu löschen (Nutzerwunsch 28.11.2026)", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "opencode", prompt: "Erster Zug" });
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "idle");
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    const field = app.getByPlaceholder("Antworten…");
+    await field.fill("Langer Entwurf, den niemand abschicken will");
+    const clear = app.getByRole("button", { name: "Eingabe leeren" });
+    await expect(clear).toBeVisible();
+    await clear.click();
+    await expect(field).toHaveValue("");
+    // Ohne Text gibt es nichts zu leeren — die Taste taucht erst mit Inhalt auf.
+    await expect(app.getByRole("button", { name: "Eingabe leeren" })).toHaveCount(0);
+  });
 });

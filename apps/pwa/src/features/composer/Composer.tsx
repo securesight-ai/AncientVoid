@@ -452,6 +452,22 @@ export function Composer({
           <ShelfGlyph />
           {shelfCount > 0 && <span class="shelf-badge" data-testid="clipboard-count" aria-hidden="true">{shelfCount > 9 ? "9+" : shelfCount}</span>}
         </Button>
+        {/* Nutzerwunsch 28.11.2026: Eingabe mit einem Tipp leeren, statt
+         * den Text von Hand zu löschen. Ohne Text gibt es nichts zu leeren,
+         * die Taste taucht erst mit Inhalt auf (platzsparend, S27/S29-
+         * Entscheidung „nichts, das nur Platz wegnimmt“). */}
+        {value !== "" && (
+          <Button
+            icon
+            class="composer-clear"
+            aria-label={t("composer.clear_input")}
+            title={t("composer.clear_input")}
+            disabled={disabled}
+            onClick={() => onChange("")}
+          >
+            ×
+          </Button>
+        )}
         <Button
           aria-pressed={expanded}
           aria-label={expanded ? t("composer.shrink_input") : t("composer.maximize_input")}
