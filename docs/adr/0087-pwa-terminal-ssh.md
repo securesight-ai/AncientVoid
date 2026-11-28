@@ -82,3 +82,47 @@ zur App, die Shell war starr bash, und Einfügen (Strg+V) war unmöglich.
   es SIGINT), über den einen Kopierweg (ADR-0090). Toolbar-Buttons decken
   das Handy ohne Tastatur ab. OS-Kürzel außerhalb der Seite (z. B. Win+V
   der Windows-Zwischenablagenhistorie) bleiben außer Reichweite der App.
+
+## Nachtrag 2026-11-28 — herdr-Ziel, PTY-Größe, mobile Tastenleiste
+
+Nutzerreport: „herdr ist als Terminal integriert und wählbar“ (war nie so —
+die Herdr-Evaluation 2026-10-26 hatte Option C gewählt) und „ohne
+Tastatur keine Pfeil-/Rechner-Tasten — Navigation in der CLI unmöglich“.
+Befund: Der Terminal-Tab konnte **TUIs nie starten** — `script` allokiert
+das PTY ohne Fenstergröße, herdr verweigert mit „zero-sized grid“, und die
+`COLUMNS`/`LINES`-Env half nur Bash, nicht TUIs. Außerdem fehlte jede
+Bildschirmtastatur-Zeile.
+
+- **PTY-Größe:** Der lokale Spawn läuft als
+  `script -qfc "stty rows R cols C; exec <shell>"` — stty dimensioniert das
+  PTY, bevor die Shell/TUI startet. Live-Resize über den bereits im
+  Contract existierenden `r`-Frame: best effort per
+  `/proc/<script>/children` → `readlink fd 0` → `stty -F <slave>` (Linux,
+  ohne natives Modul; TIOCSWINSZ schickt SIGWINCH). SSH-Ziele haben kein
+  lokales PTY — dort bleibt es bei der Startgröße (Hinweis, kein Fehler).
+  Beim Wiederanhängen einer Sitzung übernimmt der Hub die Größe des neuen
+  Clients. Die PWA meldet Fit-Änderungen (`term.onResize`) als `r`-Frames.
+- **herdr als Terminal-Ziel** (Nutzerentscheid, über die Evaluation
+  gelegt — die Runner-Ebene/Option B/C bleibt unberührt): PATH-Autodetect
+  ergänzt `{id:"herdr", local:true, shell:<pfad>}` **vor** den Shells (ohne
+  Config-Ziele damit Standardziel), config first bleibt; dedupliziert gegen
+  konfigurierte ids/Shells; `terminalAutodetect: false` schaltet es ab. Der
+  echte herdr-Client läuft als TUI im Terminal-Tab; die Panes hält der
+  herdr-Server — Sitzungen überleben damit Hub-Neustarts (schließt die
+  K7-Flüchtigkeit aus dem Nachtrag 2026-11-20 für dieses Ziel).
+- **Tastenleiste im Termux-Muster** (`TerminalKeys.tsx` + reine Codierung
+  in `terminal-keys.ts`): zwei immer sichtbare Reihen — Esc/Tab/Ctrl/Alt/
+  PgUp/PgDn/Home/End und Pfeile/Ins/Del/Bksp/Enter. Codierung: CSI im
+  Normalmodus, SS3 bei Application-Cursor-Keys (xterm `terminal.modes`),
+  Modifikatoren als `CSI 1;{mod}`-Parameter. **Sticky Ctrl/Alt**
+  (Einmal-Modifikator, `aria-pressed`): die `onData`-Transformation
+  kombiniert den nächsten einzelnen ASCII-Buchstaben aus der
+  Bildschirmtastatur (`\x03` für Ctrl+C, ESC-Präfix für Alt) und entwaffnet
+  danach; Einfügen und bereits kodierte Eingaben gehen unverändert durch.
+  Tastenpressen fokussieren nie (`pointerdown` verhindert) — sonst schließt
+  jede Taste die Bildschirmtastatur. Lateinische Kürzel wie in Termux;
+  aria-labels übersetzt (de/en).
+- Tests: Unit für Codierung/Transformation, Herdr-Erkennung und
+  PTY-Resize; Route-Integration gegen echtes `script`/bash (`stty size`
+  als Zeuge); E2E mit herdr-Stand-in (Banner, Pfeil/Tab/Bksp-Sequenzen,
+  Sticky-Ctrl) — `e2e/specs/terminal.spec.ts`, `--repeat-each=3` grün.

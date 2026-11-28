@@ -429,7 +429,8 @@ export const HubConfig = z.object({
    * Jedes Ziel: `ssh` (OpenSSH-Host/Alias) oder `local: true` (Hub-Host).
    * Lokale Ziele starten optional eine konkrete Shell (Pfad oder Name,
    * Default bash). Ohne Abschnitt: leere Liste — plus Auto-Erkennung
-   * (terminalAutodetect, ADR-0087 Nachtrag 2026-11-23).
+   * (terminalAutodetect): Shells aus /etc/shells und herdr aus PATH
+   * (Nachtrag 2026-11-28, herdr vor den Shells, config first bleibt).
    */
   terminals: z
     .array(
@@ -475,7 +476,7 @@ export const HubConfig = z.object({
       maxTeams: z.number().int().min(1).max(8).default(8),
     })
     .prefault({}),
-  /** ADR-0087 Nachtrag 2026-11-23: installierte Shells des Hub-Hosts automatisch als lokale Terminal-Ziele anbieten. */
+  /** ADR-0087 Nachtrag: Auto-Erkennung lokaler Terminal-Ziele — Shells aus /etc/shells (2026-11-23) und herdr aus PATH (2026-11-28). */
   terminalAutodetect: z.boolean().default(true),
 });
 export type HubConfig = z.infer<typeof HubConfig>;

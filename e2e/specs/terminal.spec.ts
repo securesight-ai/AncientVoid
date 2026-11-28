@@ -99,6 +99,66 @@ test.describe("Auto-Erkennung (ADR-0087 Nachtrag 2026-11-23)", () => {
     await expect(app.getByLabel("Terminal-Ziel")).toContainText("bash");
     await expect(app.getByTestId("terminal-empty")).toHaveCount(0);
   });
+
+  test("herdr aus PATH wird Ziel und Standard — vor den Shells (Nachtrag 2026-11-28)", async ({ app }) => {
+    await openTerminal(app);
+    // Ohne Config-Ziele ist terminals[0] die Vorauswahl: herdr (Stand-in im
+    // E2E-PATH), dahinter die Shells — config first bleibt unangetastet.
+    await expect(app.getByLabel("Terminal-Ziel")).toHaveValue("herdr");
+    await expect(app.getByLabel("Terminal-Ziel")).toContainText("Herdr");
+    await expect(app.getByLabel("Terminal-Ziel")).toContainText("bash");
+  });
+});
+
+test.describe("Herdr-Ziel und Tastenleiste (ADR-0087 Nachtrag 2026-11-28)", () => {
+  test.use({
+    hubOptions: {
+      terminalAutodetect: false,
+      terminals: [{ id: "herdr", label: "Herdr", local: true, shell: "herdr" }],
+    },
+  });
+
+  test("Verbinden startet den herdr-Client im dimensionierten PTY", async ({ app }) => {
+    // Nutzerreport: TUIs verweigern den Start auf einem 0×0-PTY — der Hub
+    // dimensioniert per stty, bevor exec startet.
+    test.setTimeout(40_000);
+    await openTerminal(app);
+    await app.getByRole("button", { name: "Verbinden" }).click();
+    await expect(app.getByText("verbunden")).toBeVisible({ timeout: 15_000 });
+    await expect(app.getByTestId("terminal-xterm")).toContainText("herdr-standin", { timeout: 15_000 });
+  });
+
+  test("Pfeil-, Tab- und Rückschritttaste senden Escape-Sequenzen", async ({ app }) => {
+    // Handy ohne Hardware-Tastatur: Navigation in Shell/TUI geht nur über
+    // die Leiste — jede Taste muss als korrekte Sequenz ankommen.
+    test.setTimeout(40_000);
+    await openTerminal(app);
+    await app.getByRole("button", { name: "Verbinden" }).click();
+    await expect(app.getByText("verbunden")).toBeVisible({ timeout: 15_000 });
+    await app.getByTestId("terminal-xterm").click();
+    await app.getByTestId("terminal-key-up").click();
+    await expect(app.getByTestId("terminal-xterm")).toContainText("^[[A", { timeout: 10_000 });
+    await app.getByTestId("terminal-key-tab").click();
+    await expect(app.getByTestId("terminal-xterm")).toContainText("^I");
+    await app.getByTestId("terminal-key-bksp").click();
+    await expect(app.getByTestId("terminal-xterm")).toContainText("^?");
+  });
+
+  test("Sticky Ctrl kombiniert den nächsten getippten Buchstaben", async ({ app }) => {
+    // Ctrl anklicken, dann aus der (Bildschirm-)Tastatur tippen: der nächste
+    // Buchstabe geht als Control-Zeichen raus — Ctrl+C ohne Hardware-Ctrl.
+    test.setTimeout(40_000);
+    await openTerminal(app);
+    await app.getByRole("button", { name: "Verbinden" }).click();
+    await expect(app.getByText("verbunden")).toBeVisible({ timeout: 15_000 });
+    await app.getByTestId("terminal-xterm").click();
+    await app.getByTestId("terminal-key-ctrl").click();
+    await expect(app.getByTestId("terminal-key-ctrl")).toHaveAttribute("aria-pressed", "true");
+    await app.keyboard.type("c");
+    await expect(app.getByTestId("terminal-xterm")).toContainText("^C", { timeout: 10_000 });
+    // Einmal-Modifikator: nach dem nächsten Tastendruck wieder entwaffnet.
+    await expect(app.getByTestId("terminal-key-ctrl")).toHaveAttribute("aria-pressed", "false");
+  });
 });
 
 test.describe("Zwischenablage im Terminal (Nutzerreport 23.11.2026)", () => {

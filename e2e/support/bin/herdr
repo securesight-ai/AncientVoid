@@ -1,0 +1,29 @@
+#!/usr/bin/env node
+// E2E-Stand-in für die `herdr`-CLI (ADR-0087 Nachtrag 2026-11-28). Der echte
+// Client ist ein TUI, das nur auf einer dimensionierten PTY startet — genau
+// das prüft die Terminal-E2E gegen den Hub (stty-Präfix beim Spawn). Der
+// Stand-in meldet eine Version, schaltet danach die PTY auf raw/echo-aus und
+// schreibt stdin sichtbar zurück (Steuerzeichen in ^X-Karettnotation wie
+// cat -v), damit die Specs die Escape-Sequenzen der Tastenleiste sehen.
+import { spawnSync } from "node:child_process";
+
+if (process.argv.includes("--version")) {
+  process.stdout.write("herdr-standin 0.9.5\n");
+  process.exit(0);
+}
+
+process.stdout.write("herdr-standin 0.9.5 bereit\r\n");
+// stdio inherit: stty muss die PTY des Prozesses sehen (stdin), sonst
+// (Pipe-Default) scheitert es lautlos und der E2E sieht die Kanonik-
+// Ebene des PTY statt der Sequenzen.
+spawnSync("stty", ["raw", "-echo"], { stdio: "inherit" });
+
+process.stdin.on("data", (buf) => {
+  let out = "";
+  for (const byte of buf) {
+    if (byte === 0x7f) out += "^?";
+    else if (byte < 0x20) out += `^${String.fromCharCode(byte + 0x40)}`;
+    else out += String.fromCharCode(byte);
+  }
+  process.stdout.write(out);
+});
