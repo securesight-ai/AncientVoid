@@ -122,7 +122,25 @@ Bildschirmtastatur-Zeile.
   Tastenpressen fokussieren nie (`pointerdown` verhindert) — sonst schließt
   jede Taste die Bildschirmtastatur. Lateinische Kürzel wie in Termux;
   aria-labels übersetzt (de/en).
-- Tests: Unit für Codierung/Transformation, Herdr-Erkennung und
-  PTY-Resize; Route-Integration gegen echtes `script`/bash (`stty size`
-  als Zeuge); E2E mit herdr-Stand-in (Banner, Pfeil/Tab/Bksp-Sequenzen,
-  Sticky-Ctrl) — `e2e/specs/terminal.spec.ts`, `--repeat-each=3` grün.
+- **Tastatur-Overlay** (zweiter Nutzerreport 28.11.2026: „Tastatur überdeckt
+  die Tasten"): drei Ursachen, drei Fixes, die komponieren —
+  1. Meta-Viewport bekommt `interactive-widget=resizes-content` (Chrome/PWA:
+     das Layout schrumpft mit der Tastatur). `zoom.ts` schreibt die Meta
+     runtime um und warf den Parameter bisher still weg — jetzt werden nur
+     die Zoom-Parameter ersetzt, der Rest bleibt.
+  2. Die Terminal-Seite füllt die Fläche wie die Übersicht
+     (`.app-page:has(> .terminal-page)` → `100dvh/--ui-zoom`/Dock-Freiraum).
+     Vorher war sie inhaltshoch: das xterm-Raster hielt sie auf ~24 Reihen
+     fest, unabhängig vom Viewport — Live-Resize hatte nichts zum Arbeiten.
+  3. `terminal-viewport.ts` (rein): der `visualViewport`-Fallback misst den
+     abgedeckten Streifen (`keyboardInset`, Schwellen gegen Adressleisten,
+     Pinch-Zoom ausgeschlossen) und hebt die Leiste per CSS-Variable
+     darüber — für iOS/ältere Browser, wo das Layout nicht mitschrumpft;
+     mit resizes-content bleibt der Streifen 0. Beide Wege enden im
+     fit → `r`-Frame → Live-Resize der PTY.
+- Tests: Unit für Codierung/Transformation/Tastatur-Streifen,
+  Herdr-Erkennung und PTY-Resize; Route-Integration gegen echtes
+  `script`/bash (`stty size` als Zeuge); E2E mit herdr-Stand-in (Banner,
+  Pfeil/Tab/Bksp-Sequenzen, Sticky-Ctrl, Meta-Regression, schrumpfender
+  Viewport resized die Sitzung live) — `e2e/specs/terminal.spec.ts`,
+  `--repeat-each=3` grün.

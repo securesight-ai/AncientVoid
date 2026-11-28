@@ -161,6 +161,44 @@ test.describe("Herdr-Ziel und Tastenleiste (ADR-0087 Nachtrag 2026-11-28)", () =
   });
 });
 
+test.describe("Tastatur-Overlay (ADR-0087 Nachtrag 2026-11-28)", () => {
+  test("Viewport-Meta aktiviert resizes-content — das Layout schrumpft mit der Tastatur", async ({ app }) => {
+    await openTerminal(app);
+    const meta = await app.$eval("meta[name=viewport]", (el) => (el as HTMLMetaElement).content ?? "");
+    expect(meta).toContain("interactive-widget=resizes-content");
+  });
+
+  test("Schrumpfender Viewport resized die laufende Sitzung live (Tastatur-Pfad)", async ({ app }) => {
+    // Genau der Pfad beim Tastatur-Aufgehen (resizes-content): Layout
+    // schrumpft → fit → r-Frame → stty. Bash meldet danach die kleinere
+    // Größe — die Tastenleiste bleibt über der Tastatur bedienbar.
+    test.setTimeout(40_000);
+    await openTerminal(app);
+    await app.getByRole("button", { name: "Verbinden" }).click();
+    await expect(app.getByText("verbunden")).toBeVisible({ timeout: 15_000 });
+    await app.getByTestId("terminal-xterm").click();
+    // innerText, nicht textContent: xterm injiziert ein <style> in den
+    // Container (CSS-Text ohne Zeilenbezug); die Zeilen selbst kommen mit
+    // NBSP-getrennten Zellen. Zeilenverankert: Prompt-Fragmente greifen nicht.
+    const rows = async (): Promise<number> => {
+      const text = await app.getByTestId("terminal-xterm").innerText();
+      const matches = [...text.matchAll(/(?:^|\n)(\d+)[ \u00a0](\d+)(?=\n|$)/g)];
+      const last = matches[matches.length - 1];
+      return last ? Number(last[1]) : -1;
+    };
+    await app.keyboard.type("stty size\n");
+    await expect.poll(rows, { timeout: 10_000 }).toBeGreaterThan(0);
+    const rowsBefore = await rows();
+    await app.setViewportSize({ width: 412, height: 560 });
+    await expect.poll(async () => {
+      await app.keyboard.type("stty size\n");
+      return rows();
+    }, { timeout: 10_000 }).toBeLessThan(rowsBefore);
+    await app.getByRole("button", { name: "Beenden" }).click();
+    await expect(app.getByText("getrennt")).toBeVisible();
+  });
+});
+
 test.describe("Zwischenablage im Terminal (Nutzerreport 23.11.2026)", () => {
   test("Ctrl+V fügt ein und Enter führt aus", async ({ app }) => {
     test.setTimeout(40_000);

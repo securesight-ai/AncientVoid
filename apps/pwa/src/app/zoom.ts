@@ -13,8 +13,13 @@ export function applyPinchZoom(allowed: boolean): void {
   localStorage.setItem(ZOOM_KEY, allowed ? "1" : "0");
   const meta = document.querySelector('meta[name="viewport"]');
   if (!meta) return;
-  meta.setAttribute(
-    "content",
-    `width=device-width, initial-scale=1.0, viewport-fit=cover${allowed ? "" : ", maximum-scale=1, user-scalable=no"}`,
-  );
+  // Nur die Zoom-Parameter ersetzen, den Rest bewahren (z. B.
+  // interactive-widget=resizes-content aus der index.html — ADR-0087
+  // Nachtrag 2026-11-28): sonst wirft jeder Zoom-Schalter sie still weg.
+  const parts = (meta.getAttribute("content") ?? "width=device-width, initial-scale=1.0, viewport-fit=cover")
+    .split(",")
+    .map((p) => p.trim())
+    .filter((p) => p && !p.startsWith("maximum-scale") && !p.startsWith("user-scalable"));
+  if (!allowed) parts.push("maximum-scale=1", "user-scalable=no");
+  meta.setAttribute("content", parts.join(", "));
 }
