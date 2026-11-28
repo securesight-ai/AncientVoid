@@ -1478,6 +1478,10 @@ export function SessionTail({
   }, [session.id]);
   const [pinned, setPinned] = useState(session.pinned === true);
   const [renaming, setRenaming] = useState(false);
+  // Nutzerwunsch 28.11.2026: Titel und Ursprungszeile kürzen sich je auf
+  // eine Zeile — der Kopf fraß sonst die Bildfläche (am Handy gemessen:
+  // Ursprung brach ungekürzt über ~160 px Höhe um). Antippen klappt aus.
+  const [headingOpen, setHeadingOpen] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const menuRef = useRef<HTMLDetailsElement>(null);
   const titleRef = useRef(titleDraft);
@@ -1929,18 +1933,35 @@ export function SessionTail({
                   </Button>
                 </form>
               ) : (
-                <div class="session-top-title">
+                /* Nutzerwunsch 28.11.2026: Titel und Ursprungszeile kürzen
+                 * sich je auf eine Zeile; Antippen klappt beide aus (CSS in
+                 * 10-voice-and-dock.css). Der Titel trägt den Zustands-Chip
+                 * der Zeile (T86.7); der Ursprung bricht als eigene,
+                 * volle Breite um — immer lesbarer Präfix, immer 40-px-Ziel. */
+                <button
+                  type="button"
+                  class="session-top-heading session-top-title"
+                  aria-expanded={headingOpen}
+                  title={headingOpen ? t("session.collapse_title") : t("session.expand_title")}
+                  onClick={() => setHeadingOpen((v) => !v)}
+                >
                   {title ?? projectName(session.project)}
-                </div>
+                </button>
               )}
                 {record.handoverFrom && <span class="session-handover-mark" aria-label={t("session.handover_badge")} title={t("session.handover_badge")}>↪</span>}
                 <LiveStatus sessionId={session.id} status={status} />
+                {record.originIntent && (
+                  <button
+                    type="button"
+                    class="session-top-heading session-origin"
+                    aria-expanded={headingOpen}
+                    title={headingOpen ? t("session.collapse_title") : t("session.expand_title")}
+                    onClick={() => setHeadingOpen((v) => !v)}
+                  >
+                    {t("session.origin_intent", { text: record.originIntent })}
+                  </button>
+                )}
               </div>
-              {record.originIntent && (
-                <div class="dim session-origin" title={record.originIntent}>
-                  {t("session.origin_intent", { text: record.originIntent })}
-                </div>
-              )}
               <div class="dim session-top-meta">
                 {mainSync && mainSync.behind > 0 && (
                   <>

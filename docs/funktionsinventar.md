@@ -2,7 +2,7 @@
 
 **Art:** referenz
 
-**Stand:** 2026-11-28 (P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90)) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
+**Stand:** 2026-11-28 (P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen)) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
 geht keine Funktion verloren. · **Gate:** [`e2e/specs/funktionsinventar.spec.ts`](../e2e/specs/funktionsinventar.spec.ts)
 
 Jede Zeile ist eine Funktion, die ein Mensch in der PWA erreichen kann. Die letzte Spalte
@@ -205,6 +205,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S81 | Welche Spracheingabe ein Gerät benutzt, ist pro Gerät wählbar — Automatisch, Lokal (Hub) oder Browser (meist Cloud) — mit ehrlicher Quellenangabe, und „Lokal“ fällt nie still in die Cloud zurück | Mikro-Knopf gedrückt halten (Menü) oder Einstellungen → Spracheingabe | ADR-0095 (mit Nachtrag) | spec:stt-modus.spec.ts |
 | S82 | Ein Screenshot aus der Zwischenablage oder eine abgelegte Bilddatei wird mit einem Einfügen zum Anhang der Nachricht; die Chat-Zeile zeigt ein Vorschaubild, und ein Tipp — oder der Bild-Link eines Agenten — öffnet das Vollbild | Eingabefeld: Einfügen oder Ablegen; Vorschaubild in der Chat-Zeile; Link `#/anhang/<id>` | — | spec:anhang-bilder.spec.ts |
 | S83 | Der erste Gedanke einer Sitzung bleibt: der unveränderliche Ursprung steht in Kopf und Karte; der änderbare Fokus (Umbenennung, thematisch abweichende Übergabe, Modell-Bitte) übersteuert den Titel, und eine angenommene Übergabe trägt das ↪-Badge, ohne den Titel zu beschlagnahmen | Sitzungskopf/Karte: Ursprungszeile, Fokus als Titel, ↪-Badge; „⋯“ → „Umbenennen“ | EPIC-P90 / ADR-0127 | spec:session-naming.spec.ts |
+| S84 | Kopf kürzt sich selbst: Titel und Ursprungszeile sind je eine Zeile mit Auslassung — der Kopf fraß sonst die Bildfläche (am Handy gemessen ~160 px Höhe allein für den Ursprung). Antippen klappt beide Zeilen aus und wieder zu | Sitzungskopf: Titel oder Ursprungszeile antippen | Nutzerwunsch 28.11.2026 | spec:session-naming.spec.ts |
 
 ## PC-Arbeitsfläche
 

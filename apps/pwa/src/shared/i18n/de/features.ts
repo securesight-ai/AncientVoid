@@ -1106,6 +1106,8 @@ export const de = {
   "session.new_since_last_visit": "neu seit deinem letzten Besuch",
   "session.new_since_last_visit_cap": "Neu seit deinem letzten Besuch",
   "session.origin_intent": "Ursprung · {text}",
+  "session.collapse_title": "Titel und Ursprung einklappen",
+  "session.expand_title": "Titel und Ursprung ausklappen",
   "session.handover_badge": "Übergabe",
   "session.suggest_focus": "Fokus vom Modell benennen lassen",
   "session.new_title": "Neuer Titel",
