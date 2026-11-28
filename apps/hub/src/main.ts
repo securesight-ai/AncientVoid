@@ -85,6 +85,7 @@ import { createAiMetricsSampler, createHostCollector, createHostMetricsService, 
 import { StatisticsService } from "./modules/statistics/statistics.service.ts";
 import { createPermissionBridge } from "./modules/approvals/permission-bridge.ts";
 import { detectLocalShells, mergeLocalShells } from "./modules/terminal/local-shells.ts";
+import { findHerdrOnPath, herdrTerminalTarget } from "./modules/terminal/herdr-target.ts";
 
 // `dummy` used to be hardcoded here, always visible in every real hub's
 // adapter list/status rows regardless of whether anyone wanted it — real
@@ -633,6 +634,12 @@ async function main(): Promise<void> {
     .then((r) => logger.info(`search: Sessiontext-Index ${r.lines} Zeilen (${transcript.engine()})`))
     .catch((err) => logger.warn("search: Erstindex fehlgeschlagen", { err: err instanceof Error ? err.message : String(err) }));
 
+  // ADR-0087 Nachtrag 2026-11-28: herdr aus PATH (Nutzerentscheid — läuft
+  // als TUI im Terminal-Tab; die Panes hält der herdr-Server). Vor den
+  // Shells, damit es ohne Config-Ziele Standard ist; config first bleibt.
+  const herdrTerminal = config.terminalAutodetect
+    ? herdrTerminalTarget(config.terminals, findHerdrOnPath(process.env.PATH ?? ""))
+    : null;
   const app = await createHubApp({
     sessions,
     browser,
@@ -708,6 +715,9 @@ async function main(): Promise<void> {
         ...(t.local ? { local: true as const } : {}),
         ...(t.local && t.shell ? { shell: t.shell } : {}),
       })),
+      // ADR-0087 Nachtrag 2026-11-28: herdr aus PATH — vor den Shells, damit
+      // es ohne Config-Ziele das Standardziel ist; config first bleibt.
+      ...(herdrTerminal ? [herdrTerminal] : []),
       // ADR-0087 Nachtrag 2026-11-23: installierte Shells des Hub-Hosts
       // automatisch anbieten — config first, Duplikate überspringen.
       ...(config.terminalAutodetect

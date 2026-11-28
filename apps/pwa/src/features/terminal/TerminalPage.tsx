@@ -9,6 +9,8 @@ import { TERMINAL_CLOSE_END } from "@ancientvoid/contracts";
 import { buildTerminalTheme } from "./terminal-theme.ts";
 import { clipboardShortcut } from "./terminal-clipboard.ts";
 import { copyIntoShelf } from "../../shared/clipboard-copy.ts";
+import { encodeSpecialKey, NO_MODS, transformInput, type KeyModifiers, type SpecialKey } from "./terminal-keys.ts";
+import { TerminalKeys } from "./TerminalKeys.tsx";
 
 function cssColor(name: string, fallback: string): string {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -45,6 +47,10 @@ export function TerminalPage() {
   const [state, setState] = useState<ConnState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [hasSelection, setHasSelection] = useState(false);
+  // ADR-0087 Nachtrag 2026-11-28: Sticky-Modifikatoren der Tastenleiste —
+  // State fürs Rendern, Ref für die onData-Bearbeitung im gemounteten Effekt.
+  const [sticky, setSticky] = useState<KeyModifiers>(NO_MODS);
+  const stickyRef = useRef<KeyModifiers>(NO_MODS);
   const hostRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
@@ -108,10 +114,17 @@ export function TerminalPage() {
       return false;
     });
     const selDisp = term.onSelectionChange(() => setHasSelection(term.hasSelection()));
+    // Fit-Änderungen (Fenster, Drehung, Layout) als r-Frame melden — der Hub
+    // resized best effort per /proc + stty (ADR-0087 Nachtrag 2026-11-28).
+    const resizeDisp = term.onResize(({ cols, rows }) => {
+      const ws = wsRef.current;
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "r", cols, rows }));
+    });
     const onResize = () => fit.fit();
     window.addEventListener("resize", onResize);
     return () => {
       window.removeEventListener("resize", onResize);
+      resizeDisp.dispose();
       selDisp.dispose();
       wsRef.current?.close();
       wsRef.current = null;
@@ -157,6 +170,32 @@ export function TerminalPage() {
   };
 
   clipRef.current = { paste: pasteFromClipboard, copy: copySelection };
+
+  /** Eingabe ans Terminal-Ziel — Tastenleiste und Sticky-Pfad teilen diesen Weg. */
+  const sendInput = (data: string) => {
+    const ws = wsRef.current;
+    if (data && ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "i", d: data }));
+  };
+
+  const clearSticky = () => {
+    if (stickyRef.current.ctrl || stickyRef.current.alt) {
+      stickyRef.current = NO_MODS;
+      setSticky(NO_MODS);
+    }
+  };
+
+  const toggleSticky = (mod: "ctrl" | "alt") => {
+    const next: KeyModifiers = { ...stickyRef.current, [mod]: !stickyRef.current[mod] };
+    stickyRef.current = next;
+    setSticky(next);
+  };
+
+  const onSpecialKey = (key: SpecialKey) => {
+    const term = termRef.current;
+    const modes = { applicationCursorKeys: term?.modes.applicationCursorKeysMode ?? false };
+    sendInput(encodeSpecialKey(key, modes, stickyRef.current));
+    clearSticky();
+  };
 
   const connect = async (target: string) => {
     if (!target || !termRef.current) return;
@@ -207,7 +246,12 @@ export function TerminalPage() {
         setState("error");
       });
       dataDispRef.current = termRef.current.onData((data) => {
-        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "i", d: data }));
+        // Sticky Ctrl/Alt (ADR-0087 Nachtrag 2026-11-28): der nächste einzelne
+        // Buchstabe aus der Bildschirmtastatur wird kombiniert (\x03 für
+        // Ctrl+C), alles andere geht unverändert durch — danach entwaffnen.
+        const out = transformInput(data, stickyRef.current);
+        clearSticky();
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "i", d: out.data }));
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Verbindung fehlgeschlagen");
@@ -275,6 +319,11 @@ export function TerminalPage() {
       )}
       {error && <p class="ui-error" role="alert">{error}</p>}
       <div class="terminal-host" ref={hostRef} data-testid="terminal-xterm" />
+      {/* ADR-0087 Nachtrag 2026-11-28: Tastenleiste im Termux-Muster — immer
+          gerendert, damit das Layout stabil bleibt und fit() die Leiste
+          einrechnet; Pfeile/Esc/Tab/Ctrl/Alt für Navigation ohne Hardware-
+          Tastatur. */}
+      <TerminalKeys disabled={state !== "open"} sticky={sticky} onToggleSticky={toggleSticky} onKey={onSpecialKey} />
     </div>
   );
 }

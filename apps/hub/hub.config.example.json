@@ -11,7 +11,7 @@
   },
   "terminals": [
     {
-      "$comment": "ADR-0087: PWA-Tab Terminal. ssh = OpenSSH-Host/Alias aus ~/.ssh/config des Hub-Hosts; oder local:true für eine Shell auf dem Hub selbst.",
+      "$comment": "ADR-0087: PWA-Tab Terminal. ssh = OpenSSH-Host/Alias aus ~/.ssh/config des Hub-Hosts; oder local:true für eine Shell auf dem Hub selbst. herdr wird mit terminalAutodetect automatisch aus PATH erkannt (Nachtrag 2026-11-28).",
       "id": "hub",
       "label": "Hub-Host",
       "local": true

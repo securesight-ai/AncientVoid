@@ -181,6 +181,78 @@ describe("terminal routes (ADR-0087)", () => {
     expect(code).toBe(4401);
   });
 
+  /** ADR-0087 Nachtrag 2026-11-28: `script` allokiert das PTY ohne Größe —
+   * TUIs (herdr) verweigern dann den Start („zero-sized grid“). Der Spawn
+   * dimensioniert per stty-Präfix, bevor die Shell startet. */
+  it("PTY-Größe: Start-cols/rows stehen in der Sitzung (stty-Präfix)", async () => {
+    await app.listen({ host: "127.0.0.1", port: 0 });
+    const address = app.addresses()[0] as { address: string; port: number };
+    const base = `http://${address.address}:${address.port}`;
+    const res = await fetch(`${base}/api/terminals/hub/ticket`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: "{}",
+    });
+    const { ticket } = (await res.json()) as { ticket: string };
+    const ws = new WebSocket(`${base.replace("http", "ws")}/api/terminals/hub/stream?ticket=${encodeURIComponent(ticket)}&cols=101&rows=31`);
+    const frames: { t: string; d?: string }[] = [];
+    ws.on("message", (raw) => frames.push(JSON.parse(String(raw)) as { t: string; d?: string }));
+    await new Promise((done, fail) => {
+      ws.once("open", done);
+      ws.once("error", fail);
+    });
+    const output = () => frames.filter((f) => f.t === "o").map((f) => f.d).join("");
+    const until = async (check: () => boolean, label: string) => {
+      const stop = Date.now() + 10_000;
+      while (!check()) {
+        if (Date.now() > stop) throw new Error(`timeout: ${label}`);
+        await new Promise((r) => setTimeout(r, 25));
+      }
+    };
+    await until(() => Boolean(frames.find((f) => f.t === "s")), "Sitzungs-id");
+    ws.send(JSON.stringify({ t: "i", d: "stty size\n" }));
+    await until(() => output().includes("31 101"), "PTY-Größe 31x101");
+    ws.close(4000, "beenden");
+    await new Promise((done) => ws.once("close", done));
+  });
+
+  it("r-Frame resized die laufende Sitzung (stty via /proc)", async () => {
+    await app.listen({ host: "127.0.0.1", port: 0 });
+    const address = app.addresses()[0] as { address: string; port: number };
+    const base = `http://${address.address}:${address.port}`;
+    const res = await fetch(`${base}/api/terminals/hub/ticket`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: "{}",
+    });
+    const { ticket } = (await res.json()) as { ticket: string };
+    const ws = new WebSocket(`${base.replace("http", "ws")}/api/terminals/hub/stream?ticket=${encodeURIComponent(ticket)}&cols=80&rows=24`);
+    const frames: { t: string; d?: string }[] = [];
+    ws.on("message", (raw) => frames.push(JSON.parse(String(raw)) as { t: string; d?: string }));
+    await new Promise((done, fail) => {
+      ws.once("open", done);
+      ws.once("error", fail);
+    });
+    const output = () => frames.filter((f) => f.t === "o").map((f) => f.d).join("");
+    const until = async (check: () => boolean, label: string) => {
+      const stop = Date.now() + 10_000;
+      while (!check()) {
+        if (Date.now() > stop) throw new Error(`timeout: ${label}`);
+        await new Promise((r) => setTimeout(r, 25));
+      }
+    };
+    await until(() => Boolean(frames.find((f) => f.t === "s")), "Sitzungs-id");
+    ws.send(JSON.stringify({ t: "r", cols: 120, rows: 20 }));
+    // Resize ist best effort (asynchrones stty) — bis es wirkt, meldet
+    // stty size die neue Größe; danach ist der Fall geschlossen.
+    await until(() => {
+      ws.send(JSON.stringify({ t: "i", d: "stty size\n" }));
+      return output().includes("20 120");
+    }, "Resize auf 20x120");
+    ws.close(4000, "beenden");
+    await new Promise((done) => ws.once("close", done));
+  });
+
   it("ohne terminals[]: leere Liste", async () => {
     await sessions.shutdown();
     await app.close();

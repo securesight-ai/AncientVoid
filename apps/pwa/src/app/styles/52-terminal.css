@@ -33,6 +33,52 @@
   height: 100%;
   padding: 0.25rem;
 }
+/* ADR-0087 Nachtrag 2026-11-28: Tastenleiste (Termux-Muster) — zwei Reihen
+ * auf der dunklen Terminal-Fläche; armed = einmaliger Modifikator. */
+.terminal-keys {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--content-terminal);
+  padding: 0.25rem;
+}
+.terminal-keys-row {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.25rem;
+}
+.terminal-key {
+  appearance: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1;
+  padding: 0.5rem 0;
+  text-align: center;
+  color: var(--gray-050);
+  background: var(--gray-850);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  /* Bildschirmtastatur nicht wegdrücken und nicht zoomen beim Doppeltipp. */
+  touch-action: manipulation;
+  user-select: none;
+}
+.terminal-key:active:not(:disabled) {
+  background: var(--gray-900);
+}
+.terminal-key:disabled {
+  opacity: 0.45;
+}
+/* Sticky-Modifikatoren sind Schalter, keine Tasten — leicht abgesetzt. */
+.terminal-key-mod {
+  letter-spacing: 0.04em;
+  border-style: dashed;
+}
+.terminal-key.armed {
+  background: var(--accent);
+  border-color: var(--accent);
+}
 .terminal-page .ui-error {
   margin: 0;
   color: var(--err);

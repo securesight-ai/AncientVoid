@@ -15,6 +15,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import WebSocket, { type RawData } from "ws";
 import { extractToken } from "../../platform/auth.ts";
 import { StreamTickets } from "../../platform/stream-tickets.ts";
+import { ptySlavePath, resizePty } from "./pty-resize.ts";
 
 export interface TerminalConfigEntry {
   id: string;
@@ -62,7 +63,10 @@ function spawnShell(
     const shell = target.shell ?? "bash";
     const name = shell.split("/").pop() ?? shell;
     const cmd = name === "bash" || name === "zsh" ? `${shell} -l` : shell;
-    return spawn("script", ["-qfc", cmd, "/dev/null"], {
+    // ADR-0087 Nachtrag 2026-11-28: `script` allokiert das PTY ohne Größe —
+    // TUIs (herdr) verweigern dann den Start („zero-sized grid“). stty im
+    // PTY dimensioniert, bevor exec Shell/TUI startet; Live-Resize per r-Frame.
+    return spawn("script", ["-qfc", `stty rows ${rows} cols ${cols}; exec ${cmd}`, "/dev/null"], {
       env,
       stdio: ["pipe", "pipe", "pipe"],
     });
@@ -84,6 +88,8 @@ interface TerminalSession {
   /** Läuft, solange niemand verbunden ist (TERMINAL_DETACH_TTL_MS). */
   reaper: NodeJS.Timeout | null;
   lastSeen: number;
+  /** Aufgelöster PTY-Slave für Live-Resize (null = noch unbekannt). */
+  ptyPath: string | null;
 }
 
 const REPLAY_CHUNK = 16_000;
@@ -135,6 +141,20 @@ export function registerTerminalRoutes(
     return true;
   };
 
+  /**
+   * Live-Resize (ADR-0087 Nachtrag 2026-11-28): best effort über /proc und
+   * stty — ohne natives PTY-Modul. SSH-Ziele haben fd 0 als Pipe, dann
+   * bleibt es beim Hinweis; Fehler bleiben stumm (Resize ist Zusatz, nicht
+   * Transport).
+   */
+  const resize = async (session: TerminalSession, cols: number, rows: number): Promise<void> => {
+    if (!sessions.has(session.id)) return;
+    if (session.ptyPath === null && session.child.pid !== undefined) {
+      session.ptyPath = await ptySlavePath(session.child.pid);
+    }
+    if (session.ptyPath !== null) await resizePty(session.ptyPath, cols, rows);
+  };
+
   const start = (target: TerminalConfigEntry, cols: number, rows: number): TerminalSession => {
     const child = spawnShell(target, cols, rows);
     const session: TerminalSession = {
@@ -145,6 +165,7 @@ export function registerTerminalRoutes(
       socket: null,
       reaper: null,
       lastSeen: Date.now(),
+      ptyPath: null,
     };
     sessions.set(session.id, session);
     const onOutput = (buf: Buffer): void => {
@@ -187,7 +208,8 @@ export function registerTerminalRoutes(
       const frame = parseFrame(raw);
       if (!frame || session.socket !== browser || !session.child.stdin.writable) return;
       if (frame.t === "i") session.child.stdin.write(frame.d);
-      // Resize ohne node-pty: nur Start-COLUMNS/LINES; Hinweis ignorieren (ADR-0087).
+      // Resize ohne node-pty: best effort per /proc + stty (Nachtrag 2026-11-28).
+      else if (frame.t === "r") void resize(session, frame.cols, frame.rows);
     });
     browser.on("close", (code) => {
       if (session.socket !== browser) return;
@@ -231,18 +253,20 @@ export function registerTerminalRoutes(
       browser.close(4401, "invalid or expired terminal ticket");
       return;
     }
+    const cols = Math.min(300, Math.max(20, Number(query?.cols) || 80));
+    const rows = Math.min(120, Math.max(8, Number(query?.rows) || 24));
 
     const resume = typeof query?.session === "string" ? sessions.get(query.session) : undefined;
     if (resume && resume.targetId === id) {
       attach(resume, browser);
+      // Der neue Client bringt seine eigene Größe — best effort übernehmen.
+      void resize(resume, cols, rows);
       return;
     }
     if (!makeRoom()) {
       browser.close(1013, "too many terminal streams");
       return;
     }
-    const cols = Math.min(300, Math.max(20, Number(query?.cols) || 80));
-    const rows = Math.min(120, Math.max(8, Number(query?.rows) || 24));
     let session: TerminalSession;
     try {
       session = start(target, cols, rows);
