@@ -17,8 +17,8 @@ interface Target {
   attachment?: AttachmentRecord;
 }
 
-/** Mit `attachment=` gemeint: nur die fünf Lese-Wege des Betrachters, kein Baum und keine Diagnose. */
-const ATTACHMENT_ROUTES = new Set(["/api/code/meta", "/api/code/range", "/api/code/raw", "/api/code/archive", "/api/code/office"]);
+/** Mit `attachment=` gemeint: nur die Lese-Wege des Betrachters (meta, range, line, find, raw, archive, office), kein Baum und keine Diagnose. */
+const ATTACHMENT_ROUTES = new Set(["/api/code/meta", "/api/code/range", "/api/code/line", "/api/code/find", "/api/code/raw", "/api/code/archive", "/api/code/office"]);
 
 /**
  * T7.6: code on the phone. Search and viewer read a session's worktree
@@ -33,7 +33,7 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     const q = req.query as { session?: string; project?: string; vault?: string; attachment?: string };
     if (q.attachment !== undefined) {
       if (!ATTACHMENT_ROUTES.has(req.routeOptions.url ?? "")) {
-        await reply.code(400).send({ error: "Anhänge haben keinen Dateibaum — nur meta, range, raw, archive, office." });
+        await reply.code(400).send({ error: "Anhänge haben keinen Dateibaum — nur meta, range, line, find, raw, archive, office." });
         return null;
       }
       const id = AttachmentId.safeParse(q.attachment);
@@ -155,14 +155,15 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     const t = await target(req, reply);
     if (!t) return;
     if (!anhangPfad(t, q.path)) return reply.code(404).send({ error: "attachment path mismatch" });
+    if (t.attachment && q.rev && q.rev !== t.attachment.id) return reply.code(409).send({ error: "Die Datei hat sich geändert — neu laden.", revision: t.attachment.id });
     const res = await readRange(t.root, q.path, {
       offset: Number(q.offset ?? 0) || 0,
       ...(Number(q.length) > 0 ? { length: Number(q.length) } : {}),
-      ...(q.rev ? { revision: q.rev } : {}),
+      ...(q.rev && !t.attachment ? { revision: q.rev } : {}),
       as: q.as,
       encoding,
     });
-    if (res.ok) return res.range;
+    if (res.ok) return t.attachment ? { ...res.range, revision: t.attachment.id } : res.range;
     if (res.reason === "revision_changed") return reply.code(409).send({ error: "Die Datei hat sich geändert — neu laden.", revision: res.revision });
     return reply.code(404).send({ error: "file not found, not a regular file, or outside the workspace" });
   });
@@ -176,11 +177,12 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     if (!t) return;
     const meta = await fileMeta(t.root, q.path, t.identity);
     if (!meta) return reply.code(404).send({ error: "file not found, not a regular file, or outside the workspace" });
-    if (q.rev && q.rev !== meta.revision) return reply.code(409).send({ error: "Die Datei hat sich geändert — neu laden.", revision: meta.revision });
+    const erwartet = erwartetRevision(t, meta.revision);
+    if (q.rev && q.rev !== erwartet) return reply.code(409).send({ error: "Die Datei hat sich geändert — neu laden.", revision: erwartet });
     const file = await resolveFile(t.root, q.path);
     const offset = file ? await offsetOfLine(file.real, meta.encoding, meta.bomBytes, meta.bytes, line) : null;
     if (offset === null) return reply.code(404).send({ error: `Die Datei hat weniger als ${line} Zeilen.` });
-    return { revision: meta.revision, line, offset };
+    return { revision: erwartet, line, offset };
   });
 
   /** Textsuche in der ganzen Datei (hostseitig), nicht nur im geladenen Abschnitt. */
@@ -191,15 +193,17 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     if (!t) return;
     const meta = await fileMeta(t.root, q.path, t.identity);
     if (!meta || meta.family !== "text") return reply.code(404).send({ error: "Textdatei nicht gefunden" });
+    const erwartet = erwartetRevision(t, meta.revision);
+    if (q.rev && q.rev !== erwartet) return reply.code(409).send({ error: "Die Datei hat sich geändert — neu laden.", revision: erwartet });
     const res = await findInFile(t.root, q.path, {
       query: q.q,
       from: Number(q.from ?? 0) || 0,
-      ...(q.rev ? { revision: q.rev } : {}),
+      ...(q.rev && !t.attachment ? { revision: q.rev } : {}),
       encoding: meta.encoding,
       bomBytes: meta.bomBytes,
       caseSensitive: q.cs === "1",
     });
-    if (res.ok) return res;
+    if (res.ok) return t.attachment ? { ...res, revision: t.attachment.id } : res;
     if (res.reason === "revision_changed") return reply.code(409).send({ error: "Die Datei hat sich geändert — neu laden.", revision: res.revision });
     return reply.code(404).send({ error: "file not found" });
   });
@@ -246,6 +250,11 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
 
   // ---- Diagnosen und Projekt-Freigabe (EPIC-P46 T46.7, ADR-0058 §9) -----------------------------------------
   /** EPIC-P92: bei einem Anhang-Ziel ist nur die Id selbst der Pfad — kein Blättern im Speicher. */
+  /** BUG-0299: Bei einem Anhang ist die Id die Revision (wie in meta und raw) — range, line und find dürfen keinen FS-Hash verlangen. */
+  function erwartetRevision(t: Target, dateiRevision: string): string {
+    return t.attachment?.id ?? dateiRevision;
+  }
+
   function anhangPfad(t: Target, pfad: string): boolean {
     return !t.attachment || pfad === t.attachment.id;
   }
