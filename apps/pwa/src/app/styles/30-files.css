@@ -148,3 +148,14 @@
 .files-body .file-hex {
   overflow-x: hidden;
 }
+
+/* EPIC-P92: relative Bilder im Markdown-Bericht — passiv als <img>, höchstens so breit wie die Lesefläche. */
+.md-img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+}
+
+.md-img-fehlt {
+  font-size: var(--text-sm);
+}

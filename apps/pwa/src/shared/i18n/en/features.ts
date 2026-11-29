@@ -1186,6 +1186,7 @@ export const en = {
   "session.artifacts_saved": "kept permanently ✓",
   "session.artifacts_save_failed": "Not kept: {reason}",
 "session.artifacts_save_failed_unknown": "Keeping failed",
+  "files.sheet_truncated": "Sheet cut — more than 2,000 rows or 200 columns; the full file is in the download.",
   "session.artifacts_offline": "offline — the file arrives after reconnecting",
   "session.artifacts_reason": "Search for further results cut short: {reason}",
 "session.artifacts_failed": "File could not be loaded",

@@ -1185,6 +1185,7 @@ export const de = {
   "session.artifacts_saved": "dauerhaft gesichert ✓",
   "session.artifacts_save_failed": "Nicht gesichert: {reason}",
 "session.artifacts_save_failed_unknown": "Sichern fehlgeschlagen",
+  "files.sheet_truncated": "Tabelle gekürzt — mehr als 2.000 Zeilen oder 200 Spalten; die ganze Datei steht im Download.",
   "session.artifacts_offline": "offline — die Datei kommt nach der Wiederverbindung",
   "session.artifacts_reason": "Suche nach weiteren Ergebnissen abgebrochen: {reason}",
 "session.artifacts_failed": "Datei konnte nicht geladen werden",

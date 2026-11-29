@@ -301,7 +301,7 @@ einen Stand und macht benannte Ergebnisse dauerhaft.
 **Schnitt C — Formate, Doku, Geräte.** Schließt die Format-Lücken, lehrt die Regel
 und belegt je Gerät.
 
-- [ ] **T92.9 — Format-Lücken.** Markdown-Ansicht mit relativen Bildern (passiv,
+- [x] **T92.9 — Format-Lücken.** Markdown-Ansicht mit relativen Bildern (passiv,
   gleicher Fundort); XLSX/ODS als Tabelle (Zellen statt Abschnitte). Optional nach
   Nutzerverfolg: Verzeichnis für `tar*`/`7z`, PDF-Miniatur per `pdftoppm`.
 - [ ] **T92.10 — Doku und Regel.** `docs/datei-links-fuer-agenten.md` (umbenannt,

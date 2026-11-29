@@ -2,6 +2,7 @@ import { open } from "node:fs/promises";
 import { officeText } from "../attachments/index.ts";
 import { readFile } from "node:fs/promises";
 import { resolveFile } from "./explorer.ts";
+import { spreadsheetSheets, type SheetGrid } from "./spreadsheet.ts";
 
 /** ADR-0058 §10: Archiv- und Office-Ansichten sind Inhaltsverzeichnis bzw. Textauszug — kein Entpacken, kein Rendern. */
 const ENTRY_CAP = 5000;
@@ -62,7 +63,7 @@ export interface OfficeSection {
   text: string;
 }
 
-export type OfficeText = { ok: true; revision: string; sections: OfficeSection[]; note: string } | { ok: false; reason: "not_found" | "too_large" | "unreadable"; detail: string };
+export type OfficeText = { ok: true; revision: string; sections: OfficeSection[]; note: string; sheets?: SheetGrid[] } | { ok: false; reason: "not_found" | "too_large" | "unreadable"; detail: string };
 
 /** Textauszug aus DOCX/XLSX/PPTX/ODF je Folie/Tabelle — ausdrücklich keine Layout-Wiedergabe. */
 export async function officeSections(root: string, path: string, nameForType?: string): Promise<OfficeText> {
@@ -70,14 +71,18 @@ export async function officeSections(root: string, path: string, nameForType?: s
   if (!file) return { ok: false, reason: "not_found", detail: "Datei nicht gefunden" };
   if (file.size > OFFICE_MAX_BYTES) return { ok: false, reason: "too_large", detail: `Größer als ${OFFICE_MAX_BYTES / 1024 / 1024} MiB — Hex-Ansicht und Download bleiben möglich` };
   let text: string;
+  let bytes: Uint8Array;
   try {
-    text = officeText(new Uint8Array(await readFile(file.real)), nameForType ?? file.rel);
+    bytes = new Uint8Array(await readFile(file.real));
+    text = officeText(bytes, nameForType ?? file.rel);
   } catch (err) {
     return { ok: false, reason: "unreadable", detail: `Nicht lesbar: ${err instanceof Error ? err.message : String(err)}` };
   }
+  // EPIC-P92: Tabellenblätter als Raster — XLSX/ODS zeigen Zellen mit Spalte, nicht als Semikolon-Zeile.
+  const sheets = spreadsheetSheets(bytes, nameForType ?? file.rel);
   const parts = text.split(/^--- (Folie|Tabelle) (\d+) ---$/m);
   const sections: OfficeSection[] = [];
   if (parts.length === 1) sections.push({ title: "Dokument", text: text.trim() });
   else for (let i = 1; i + 2 < parts.length + 1; i += 3) sections.push({ title: `${parts[i]} ${parts[i + 1]}`, text: (parts[i + 2] ?? "").trim() });
-  return { ok: true, revision: file.revision, sections, note: "Textauszug, keine Layout-Wiedergabe — Bilder, Formatierung und Diagramme fehlen." };
+  return { ok: true, revision: file.revision, sections, note: "Textauszug, keine Layout-Wiedergabe — Bilder, Formatierung und Diagramme fehlen.", ...(sheets.length > 0 ? { sheets } : {}) };
 }

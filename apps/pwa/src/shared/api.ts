@@ -1410,7 +1410,9 @@ function createHubApi(P: (path: string) => string) {
       P(`/api/code/archive?${target}&path=${encodeURIComponent(path)}`),
     ),
   codeOffice: (target: string, path: string) =>
-    api<{ revision: string; sections: { title: string; text: string }[]; note: string }>(P(`/api/code/office?${target}&path=${encodeURIComponent(path)}`)),
+    api<{ revision: string; sections: { title: string; text: string }[]; note: string; sheets?: { name: string; rows: string[][]; truncated: boolean }[] }>(
+      P(`/api/code/office?${target}&path=${encodeURIComponent(path)}`),
+    ),
   /** EPIC-P48 (ADR-0062): Repo-Graph und Diagnose-Überlagerung; `target` wie Code-Routen. */
   graph: (target: string) => api<GraphReport>(P(`/api/graph?${target}`)),
   graphDiagnose: (target: string) => api<GraphDiagnosis>(P(`/api/graph/diagnose?${target}`), { method: "POST", body: "{}" }),
