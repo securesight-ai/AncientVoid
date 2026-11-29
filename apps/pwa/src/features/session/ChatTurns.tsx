@@ -8,6 +8,8 @@ import { currentStep, itemTs, stepsOf, workSummary, type ChatItem, type Step, ty
 import { dayLabel, needsDaySeparator } from "../../shared/i18n/day-label.ts";
 import { toolImageHits, type SessionRef } from "./tool-image.ts";
 import { ArtifactCards } from "./Artifacts.tsx";
+import { fileHash } from "../../app/route.ts";
+import type { FileLinkContext } from "../../shared/Markdown.tsx";
 
 /**
  * EPIC-P43 T43.4: der Chat in Zügen (turns.ts). Laufende Arbeit steht offen, der laufende Schritt
@@ -87,6 +89,10 @@ export function ChatTurns({
     });
   };
   const dividerAt = firstNewSeq === null ? -1 : items.findIndex((item) => itemLastSeq(item) >= firstNewSeq);
+  // EPIC-P92: relative Datei-Links in Antworten führen in den Datei-Tab der eigenen Session.
+  const fileLinks: FileLinkContext | undefined = onOpenFile
+    ? { sessionId, hrefFor: (path) => fileHash(sessionId, path, hostId ?? undefined), onOpen: (path) => onOpenFile?.(path) }
+    : undefined;
   // BUG-0281: Der Kurzlabel erscheint nur, wenn mehrere verschiedene Akteure im Spiel sind.
   const multiActor = showActorSuffix(
     items.flatMap((item) => (item.kind === "event" ? [(item.event.payload as { actor?: string }).actor] : [])),
@@ -114,7 +120,7 @@ export function ChatTurns({
             </div>
           )}
           {item.kind === "event" ? (
-            <EventRow event={item.event} expanded={expanded.has(item.event.seq)} onToggleExpand={() => onToggleExpand(item.event.seq)} toolResult={undefined} onJump={onJump} sessionRef={sessionRef} showActor={multiActor} />
+            <EventRow event={item.event} expanded={expanded.has(item.event.seq)} onToggleExpand={() => onToggleExpand(item.event.seq)} toolResult={undefined} onJump={onJump} sessionRef={sessionRef} showActor={multiActor} fileLinks={fileLinks} />
           ) : item.kind === "artifacts" ? (
             <ArtifactCards item={item} sessionId={sessionId} hostId={hostId} onOpenFile={onOpenFile} />
           ) : item.kind === "unknown" ? (
