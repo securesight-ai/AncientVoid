@@ -6,10 +6,56 @@ import { hubApi } from "../../shared/api.ts";
 import { FileViewer } from "../files/FileViewer.tsx";
 import { formatBytes } from "../files/files-model.ts";
 import { openPopout } from "../windows/windows.ts";
-import { vaultFileHash } from "../../app/route.ts";
+import { pageHash, vaultFileHash } from "../../app/route.ts";
 import { Button, EmptyState } from "../../shared/ui/index.ts";
+import { copyIntoShelf } from "../../shared/clipboard-copy.ts";
 
 const AUTOSAVE_MS = 600;
+/** Wie lange die Kopier-Taste ihre Rückmeldung zeigt (wie die Chat-Kopiertaste). */
+const COPY_FEEDBACK_MS = 1500;
+
+type CopyState = "" | "ok" | "fail" | "large" | "binary";
+
+/** Nutzerwunsch 29.11.2026: den Inhalt einer Datei kopieren — auf dem Handy gibt es kein
+ * „alles markieren“ über den Dateiinhalt. Im Editor ist der Text im Fenster der Stand (auch
+ * was noch nicht gespeichert ist); in der Ansicht liest der Hub die Datei. Binärdateien und
+ * alles über 1 MiB (`VaultRead.text === null`) sagen das ehrlich, statt Müll zu kopieren. */
+function useVaultCopy(editMode: boolean, textRef: { current: string }, onError: (message: string) => void) {
+  const [state, setState] = useState<CopyState>("");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  const flash = (next: CopyState) => {
+    setState(next);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setState(""), COPY_FEEDBACK_MS);
+  };
+  const copy = async (path: string) => {
+    let body: string;
+    if (editMode) body = textRef.current;
+    else {
+      try {
+        const meta = await hubApi.codeMeta("vault=1", path);
+        if (meta.family !== "text") return flash("binary");
+        const read = await hubApi.vaultRead(path);
+        if (read.text === null) return flash("large");
+        body = read.text;
+      } catch (err) {
+        onError(err instanceof Error ? err.message : "Datei nicht lesbar.");
+        return;
+      }
+    }
+    flash((await copyIntoShelf(body, "text")) ? "ok" : "fail");
+  };
+  const label =
+    state === "ok" ? t("session.copied")
+    : state === "fail" ? t("session.not_allowed")
+    : state === "large" ? t("vault.copy_too_large")
+    : state === "binary" ? t("vault.copy_binary")
+    : t("session.copy");
+  return { label, copy };
+}
 
 /**
  * EPIC-P49 (ADR-0063): Knowledge Vault — Notizen des Menschen in einem gewählten Ordner.
@@ -23,11 +69,11 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   const [selected, setSelected] = useState<string | null>(initialFile);
   const [editMode, setEditMode] = useState(false);
   const [text, setText] = useState("");
-  const [revision, setRevision] = useState("");
   const [editorError, setEditorError] = useState("");
   const [stale, setStale] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [filter, setFilter] = useState("");
 
   const [newName, setNewName] = useState("");
@@ -35,12 +81,13 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   const [picker, setPicker] = useState(false);
   const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inFlight = useRef<Promise<boolean> | null>(null);
+  const savedText = useRef("");
   const textRef = useRef(text);
-  const revisionRef = useRef(revision);
+  const revisionRef = useRef("");
   const selectedRef = useRef(selected);
-  textRef.current = text;
-  revisionRef.current = revision;
   selectedRef.current = selected;
+  const kopie = useVaultCopy(editMode, textRef, setEditorError);
 
   useEffect(() => {
     const on = () => setOnline(true);
@@ -66,7 +113,12 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   useEffect(reloadState, []);
 
   useEffect(() => {
-    if (initialFile) setSelected(initialFile);
+    if (initialFile === selectedRef.current) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    selectedRef.current = initialFile;
+    setSelected(initialFile);
+    setEditMode(false);
   }, [initialFile]);
 
   const reloadFiles = () => {
@@ -81,12 +133,23 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   };
   useEffect(reloadFiles, [state?.configured, state?.root]);
 
-  const openFile = (path: string, edit = false) => {
-    if (!edit && openWorkspaceContent({ sessionId: "", content: { kind: "page", page: "vault", vaultFile: path, hash: vaultFileHash(path) } })) return;
-    if (saveTimer.current) {
-      clearTimeout(saveTimer.current);
-      saveTimer.current = null;
+  const leaveEditor = async (next: () => void) => {
+    if (leaving) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    if (editMode && (inFlight.current || textRef.current !== savedText.current)) {
+      if (!online) return;
+      setLeaving(true);
+      const saved = await saveLatest();
+      setLeaving(false);
+      if (!saved || textRef.current !== savedText.current) return;
     }
+    next();
+  };
+
+  const openFile = (path: string, edit = false) => void leaveEditor(() => {
+    if (!edit && openWorkspaceContent({ sessionId: "", content: { kind: "page", page: "vault", vaultFile: path, hash: vaultFileHash(path) } })) return;
+    selectedRef.current = path;
     setSelected(path);
     setEditMode(false);
     setEditorError("");
@@ -94,18 +157,30 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
     setDirty(false);
     if (edit) void enterEdit(path);
     else location.hash = vaultFileHash(path);
-  };
+  });
+
+  const showList = () => void leaveEditor(() => {
+    selectedRef.current = null;
+    setSelected(null);
+    setEditMode(false);
+    setEditorError("");
+    const hash = pageHash("vault");
+    if (!openWorkspaceContent({ sessionId: "", content: { kind: "page", page: "vault", hash } })) location.hash = hash;
+  });
 
   const enterEdit = (path: string) => {
     hubApi
       .vaultRead(path)
       .then((r) => {
+        if (selectedRef.current !== path) return;
         if (r.text === null) {
           setEditorError(`Datei zu groß für den Editor (${formatBytes(r.bytes)}) — Ansehen funktioniert.`);
           return;
         }
+        textRef.current = r.text;
+        savedText.current = r.text;
+        revisionRef.current = r.revision;
         setText(r.text);
-        setRevision(r.revision);
         setEditMode(true);
         setEditorError("");
         setStale(false);
@@ -114,35 +189,50 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
       .catch((err: unknown) => setEditorError(err instanceof Error ? err.message : "Nicht lesbar."));
   };
 
-  const saveNow = (path: string, body: string, rev: string) => {
-    if (!online) return;
+  const saveLatest = async (): Promise<boolean> => {
+    const path = selectedRef.current;
+    if (!path || !online) return false;
+    while (inFlight.current) {
+      if (!(await inFlight.current) || selectedRef.current !== path) return false;
+    }
+    const body = textRef.current;
+    if (body === savedText.current) return true;
     setSaving(true);
-    hubApi
-      .vaultSave(path, body, rev)
+    // Eine zweite Änderung wartet auf die Revision des ersten Schreibvorgangs.
+    const request = hubApi
+      .vaultSave(path, body, revisionRef.current)
       .then((r) => {
-        if (selectedRef.current !== path) return;
-        setRevision(r.revision);
-        setDirty(false);
+        if (selectedRef.current !== path) return false;
+        revisionRef.current = r.revision;
+        savedText.current = body;
+        setDirty(textRef.current !== body);
         setStale(false);
-        setSaving(false);
+        setEditorError("");
+        return true;
       })
       .catch((err: unknown) => {
-        if (selectedRef.current !== path) return;
+        if (selectedRef.current === path) {
+          if (err instanceof Error && err.message.includes("geändert")) setStale(true);
+          else setEditorError(err instanceof Error ? err.message : "Speichern fehlgeschlagen.");
+        }
+        return false;
+      })
+      .finally(() => {
+        inFlight.current = null;
         setSaving(false);
-        if (err instanceof Error && err.message.includes("geändert")) setStale(true);
-        else setEditorError(err instanceof Error ? err.message : "Speichern fehlgeschlagen.");
       });
+    inFlight.current = request;
+    return request;
   };
 
   const scheduleSave = (nextText: string) => {
+    textRef.current = nextText;
     setText(nextText);
-    setDirty(true);
+    setDirty(nextText !== savedText.current);
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       saveTimer.current = null;
-      const path = selectedRef.current;
-      if (!path || !online) return;
-      saveNow(path, textRef.current, revisionRef.current);
+      void saveLatest();
     }, AUTOSAVE_MS);
   };
 
@@ -185,7 +275,9 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
           setState(s);
           setPicker(false);
           // Neuer Root: alte Liste/Selektion sofort weg, bis die neue Liste steht.
+          selectedRef.current = null;
           setSelected(null);
+          setEditMode(false);
           setFilter("");
           setFiles(null);
           if (location.hash.startsWith("#/notizen/datei/")) location.hash = "#/notizen";
@@ -197,30 +289,32 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   const current = files?.find((f) => f.path === selected) ?? null;
   return (
     <div class="vault-pane" data-testid="vault-pane">
-      <div class="vault-head">
-        <span class="vault-title" title={state.root ?? undefined}>📂 {state.label}</span>
-        <Button onClick={() => setPicker(true)}>{t("vault.change_folder")}</Button>
-      </div>
-      <div class="vault-new">
-        <input
-          type="text"
-          placeholder={t("vault.new_note_md")}
-          aria-label={t("vault.new_note")}
-          value={newName}
-          onInput={(e) => setNewName((e.target as HTMLInputElement).value)}
-          onKeyDown={(e) => e.key === "Enter" && create()}
-        />
-        <Button onClick={create} disabled={creating || newName.trim() === ""}>{t("vault.create")}</Button>
-      </div>
-      <div class="vault-search">
-        <input
-          type="search"
-          placeholder={t("vault.search_note2")}
-          aria-label={t("vault.search_note")}
-          data-testid="vault-search"
-          value={filter}
-          onInput={(e) => setFilter((e.target as HTMLInputElement).value)}
-        />
+      <div class="vault-toolbar">
+        <div class="vault-head">
+          <span class="vault-title" title={state.root ?? undefined}>📂 {state.label}</span>
+          <Button size="sm" variant="subtle" onClick={() => void leaveEditor(() => setPicker(true))}>{t("vault.change_folder")}</Button>
+        </div>
+        <div class="vault-new">
+          <input
+            type="text"
+            placeholder={t("vault.new_note_md")}
+            aria-label={t("vault.new_note")}
+            value={newName}
+            onInput={(e) => setNewName((e.target as HTMLInputElement).value)}
+            onKeyDown={(e) => e.key === "Enter" && create()}
+          />
+          <Button onClick={create} disabled={creating || newName.trim() === ""}>{t("vault.create")}</Button>
+        </div>
+        <div class="vault-search">
+          <input
+            type="search"
+            placeholder={t("vault.search_note2")}
+            aria-label={t("vault.search_note")}
+            data-testid="vault-search"
+            value={filter}
+            onInput={(e) => setFilter((e.target as HTMLInputElement).value)}
+          />
+        </div>
       </div>
       {editorError && <div class="files-error" role="alert">{editorError}</div>}
       {truncated && <div class="graph-banner">{t("vault.list_capped")}</div>}
@@ -257,17 +351,23 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
         {selected && (
           <div class="vault-file">
             <div class="vault-file-head">
-              <strong class="vault-file-name">{selected.split("/").pop()}</strong>
-              {current?.editable && (
-                <>
-                  {editMode ? (
-                    <Button onClick={() => { setEditMode(false); openFile(selected); }}>{t("vault.view")}</Button>
-                  ) : (
-                    <Button onClick={() => void enterEdit(selected)}>{t("vault.edit")}</Button>
-                  )}
-                </>
-              )}
-              <Button aria-label={t("session.file_in_own_window")} onClick={() => void openPopout({ kind: "vault", path: selected })}>{t("session.own_window")}</Button>
+              <Button class="vault-back" size="sm" variant="subtle" onClick={showList} disabled={leaving || (editMode && dirty && !online)}>{t("vault.back_to_list")}</Button>
+              <strong class="vault-file-name" title={selected}>{selected.split("/").pop()}</strong>
+              <Button title={t("session.file_in_own_window")} aria-label={t("session.file_in_own_window")} onClick={() => void openPopout({ kind: "vault", path: selected })}>
+                <span aria-hidden="true">⧉</span><span class="vault-popout-text">{t("session.own_window")}</span>
+              </Button>
+              <span class="vault-file-actions">
+                {current?.editable && (
+                  <>
+                    {editMode ? (
+                      <Button onClick={() => void leaveEditor(() => setEditMode(false))} disabled={leaving || (dirty && !online)}>{t("vault.view")}</Button>
+                    ) : (
+                      <Button onClick={() => void enterEdit(selected)}>{t("vault.edit")}</Button>
+                    )}
+                  </>
+                )}
+                <Button data-testid="vault-copy" onClick={() => void kopie.copy(selected)}>{kopie.label}</Button>
+              </span>
             </div>
             {editMode ? (
               <div class="vault-editor">
@@ -276,6 +376,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
                 <textarea
                   class="vault-textarea"
                   spellcheck={false}
+                  readOnly={leaving}
                   value={text}
                   onInput={(e) => scheduleSave((e.target as HTMLTextAreaElement).value)}
                 />
@@ -284,7 +385,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
                 </div>
               </div>
             ) : (
-              <FileViewer target="vault=1" path={selected} />
+              <FileViewer compact target="vault=1" path={selected} />
             )}
           </div>
         )}
