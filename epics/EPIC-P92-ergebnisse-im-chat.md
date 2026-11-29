@@ -118,8 +118,9 @@ Filter gegen Rauschen, in dieser Reihenfolge:
 5. **Benannt hebt 1–3 auf.** `named` setzt sich gegen alle Filter durch — ein
    generiertes Skript darf Ergebnis sein.
 
-Startwerte, nach dem Messlauf (T92.3) zu schärfen: Zeitbudget 1.500 ms, höchstens
-20.000 Dateien je Suche. Der git-lose „direkte“ Arbeitsort (ADR-0057) lebt mit Quelle
+Startwerte, nach dem Messlauf (T92.3) geschärft — [`docs/messlauf/2026-11-29-p92-zugende.md`](../docs/messlauf/2026-11-29-p92-zugende.md):
+Zeitbudget 1.500 ms (gehalten), höchstens 50.000 Dateien je Suche; der Hub schließt seinen
+Datadir aus, liegt er im Arbeitsordner (ohne das: Budget gerissen, 147 ms Event-Loop-Block). Der git-lose „direkte“ Arbeitsort (ADR-0057) lebt mit Quelle
 2 allein und der Unschärfe „mtime im Fenster“ — dokumentiert, nicht verborgen.
 
 ### 3.4 Karte im Chat (PWA)
@@ -263,7 +264,7 @@ Adapter-Familie, ohne dass der Agent etwas tut.
   ignoriertem `output/`, getrackt-geändert ≠ neu, Code-Liste, Bau-Ordner, Benennung
   hebt Filter auf, Pfad-Flucht und Symlink nach draußen, Schlüsseldatei, ohne Git,
   Zeitbudget → `reason`. **K5/K7.**
-- [ ] **T92.3 — Haken am Zugende.** Nach `session.turn_end` auslösen, asynchron,
+- [x] **T92.3 — Haken am Zugende.** Nach `session.turn_end` auslösen, asynchron,
   Ereignis danach; `omitted`/`reason`. Integrationstest
   `apps/hub/test/modules/attachments/artifacts.integration.test.ts` (Muster
   `fleet-anhang-hochladen.test.ts`). Messlauf K8 `scripts/messlauf-p92-zugende.mjs`:

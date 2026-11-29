@@ -97,6 +97,12 @@ export interface LiveSession {
    * wenn am Basis-SHA ein Manifest existiert. In-Memory; die Wahrheit liegt
    * in den workspace.*-Events (K7-Faltung `foldWorkspaceState`). */
   workspace?: LiveWorkspaceState;
+  /** EPIC-P92 (ADR-0130): Signale des laufenden Zugs für die Ergebnis-Suche — Schreib-Pfade
+   * und Antworttexte, begrenzt. Im Speicher; die Wahrheit liegt im Journal. */
+  artifactTurn?: { written: string[]; texts: string[] };
+  /** EPIC-P92: Fensterbeginn der nächsten Suche (letztes Zugende) und Hashes bereits gezeigter Ergebnisse. */
+  artifactSinceMs?: number;
+  artifactHashes?: Set<string>;
 }
 
 /** EPIC-P29: Phase vor/während/nach Setup; `pendingApprovalId` nur bei
