@@ -12,6 +12,7 @@ import type { TtsSettingsPatch, TtsSettingsView, TtsStatusResponse } from "@anci
 import type { SessionTextSearchResponse, TranscriptRole, UnifiedSearchResponse } from "@ancientvoid/contracts";
 import { noteApprovalDecided } from "./first-run.ts";
 export interface SessionRecord extends Pick<SessionContract, "originIntent" | "focus" | "handoverFrom"> {
+  harness?: SessionContract["harness"];
   id: string;
   adapter: string;
   project: string;
