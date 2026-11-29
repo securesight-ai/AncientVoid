@@ -9,7 +9,7 @@ import { ViewerFamily } from "../code/explorer.ts";
  */
 export const ARTIFACTS_MAX = 12;
 /** Ab dieser Größe wird kein Hash mehr gebildet (Dedup gegen frühere Ergebnisse entfällt). */
-export const ARTIFACT_HASH_MAX_BYTES = 64 * 1024 * 1024;
+export const ARTIFACT_HASH_MAX_BYTES = 16 * 1024 * 1024;
 export const ARTIFACT_PATH_MAX = 4096;
 
 export const ArtifactOrigin = z.enum(["written", "found", "named"]);
