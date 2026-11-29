@@ -1,7 +1,7 @@
 ---
 id: BUG-0295
 slug: bericht-tokens-zeilen-kollision
-status: open
+status: done
 severity: S3
 area: e2e
 instance: dev
@@ -81,8 +81,19 @@ nachdem der Test den groben `hasText: "Tokens"`-Filter bekam. Der rote Test
 `e2e/specs/session.spec.ts:291` — Helper `row("Tokens")` filtert die ganze
 `.kv-row` statt des Labels `.k`.
 
+## Fix und Verifikation
+
+Fix: Beide `row`-Helper im Test filtern jetzt über das Label
+(`filter({ has: app.locator(".k", { hasText: label }) })`) statt über den
+Zeileninhalt — die Kontextfenster-Zeile trifft nicht mehr mit.
+
+Repro nach dem Fix: `npx playwright test e2e/specs/session.spec.ts
+--project=mobile -g "Bericht zeigt"` — vorher rot (strict-mode violation,
+gegen `63e7a69e` reproduziert), nach dem Fix grün (1 passed).
+Produktcode unverändert — nur der Testfilter war zu grob.
+
 ## Handoff
 
-- [ ] Datei im Index [`README.md`](README.md)
-- [ ] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] Datei im Index [`README.md`](README.md)
+- [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
+- [x] `bugfix` oder offen lassen — gefixt (Filter auf `.k`-Label, Test rot→grün)

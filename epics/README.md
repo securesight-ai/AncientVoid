@@ -1,4 +1,4 @@
-# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P90)
+# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P91)
 
 **On hold seit 15.11.2026 (Nutzerentscheid): P30 und P31.** Beide bleiben
 im Inventar, sind aber aus Empfehlungen für die nächste Arbeit ausgeschlossen.
@@ -369,6 +369,12 @@ eigenes Go.
 ## Nutzerauftrag vom 27.–28.11.2026 — Namen, Chat-Scroll und Repo-Evaluation
 
 [P90](EPIC-P90-namen-scroll-prompt-enhancer.md) plant Session-Ursprung und Fokus, den Scroll-Fix, den konfigurierbaren Prompt-Verbesserer und einen belegten Repo-Scan. Die P84-Eval-Suite zeigt erfasste Repo-Vergleiche samt Qualitätsbefunden. **In Umsetzung**, vollständige Messserie und repoübergreifende Abnahme offen, Quer-Epic auf P68/P72 und P84, P74 optional. Geschätzt 3–4 Agenten-Wochen plus Messlaufzeit.
+
+## Nutzerauftrag vom 29.11.2026 — Kontingent und Strom auf der Statusseite
+
+| Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
+|---|---|---|---|
+| [P91 — Statusseite: Kontingent für alle Provider, Strom für lokale Modelle](EPIC-P91-kontingent-und-strom-statusseite.md) | Verbraucht/REST je Provider mit exakten Reset-Zeiten (5-h-/7-d-Fenster, Gerätezeitzone); GLM-Zeiten aus dem Host berechnet (API liefert falsche Werte, Korrektur nur auf Capture-Basis); PAYG-Konten belegbar einsehbar; lokale Modelle: Ø-Strom letzte 5 h und 7 Tage aus P81-Daten — **Planungsentwurf, Umsetzung braucht Go** | keine blockierende (Quer-Epic wie P80–P90); ADR nötig; P30/P31 On hold unberührt | 1–2 |
 
 ## Reihenfolge & Gating
 
