@@ -1,0 +1,37 @@
+#!/usr/bin/env node
+// E2E stand-in for the Entire CLI (EPIC-P91, ADR-0130). It sits first in the test hub's PATH, so a
+// real, logged-in `entire` on the machine is never reached. Without a scenario it answers like a
+// logged-out CLI. With `$AV_E2E_ENTIRE_DIR/scenario.json` it replays one step per command; only the
+// four read commands exist, everything else exits 2. Every call is logged to `calls.jsonl`.
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import process from "node:process";
+import { setTimeout } from "node:timers";
+
+const dir = process.env.AV_E2E_ENTIRE_DIR;
+const args = process.argv.slice(2);
+const command = `${args[0]} ${args[1]}`;
+const READS = ["trail list", "trail show", "trail timeline", "checkpoint explain"];
+
+if (dir) {
+  mkdirSync(dir, { recursive: true });
+  appendFileSync(join(dir, "calls.jsonl"), `${JSON.stringify({ args })}\n`);
+}
+if (!READS.includes(command)) {
+  process.stderr.write(`fake entire: nicht unterstützt: ${args.join(" ")}\n`);
+  process.exit(2);
+}
+const file = dir ? join(dir, "scenario.json") : "";
+if (!file || !existsSync(file)) {
+  process.stderr.write("Not logged in. Run 'entire login' to authenticate.\n");
+  process.exit(1);
+}
+const scenario = JSON.parse(readFileSync(file, "utf8"));
+const branch = args.includes("--branch") ? args[args.indexOf("--branch") + 1] : undefined;
+const step = scenario[`${command} ${args[2]} ${branch}`] ?? scenario[`${command} ${args[2]}`] ?? scenario[command] ?? { stderr: `fake entire: kein Schritt für ${command}`, exit: 1 };
+
+setTimeout(() => {
+  if (step.stderr) process.stderr.write(step.stderr);
+  if (step.json !== undefined) process.stdout.write(JSON.stringify(step.json));
+  process.exitCode = step.exit ?? 0;
+}, step.sleepMs ?? 0);
