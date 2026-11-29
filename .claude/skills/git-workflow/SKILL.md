@@ -102,10 +102,9 @@ gh pr merge <nr> --merge --delete-branch \
   --subject "$(gh pr view <nr> --json title -q .title)"   # Self-Merge zulässig (Solo-Projekt)
 ```
 
-- **Auto-Merge-Standard:** PRs mit belegten lokalen Gates werden mit
-  `gh pr merge --auto --merge --delete-branch --subject …` eingestellt —
-  GitHub wartet auf grünes `verify` (`check:commits`,
-  [`docs/commit-notation.md`](../../../docs/commit-notation.md)).
+- **Auto-Merge:** Nach belegten lokalen Gates `gh pr merge --auto --merge --delete-branch`
+  setzen. Vor Handoff Auto-Merge und `verify` am PR gegen `main` bestätigen.
+  Bei einem Stack die Basis und Integrationsreihenfolge festhalten.
 - Status: `gh pr view <nr>`, `gh pr checks <nr>`; roter Lauf →
   [`docs/ci-runbook.md`](../../../docs/ci-runbook.md) (`gh run view --log-failed`).
 - Branch-Protection auf `main` verlangt die CI-Checks; `gh pr merge`

@@ -48,9 +48,30 @@ Vorbild: [`epics/EPIC-P3-adapter-flotte-sprachsuche.md`](../../../epics/EPIC-P3-
 ## 7. Definition of Done
 ```
 
+## Startcheck
+
+Vor dem Start eines Epics kurz PR-Stand und parallele Arbeit prüfen.
+
+```bash
+gh pr list --state open --limit 200 --json number,baseRefName,headRefName,isDraft,mergeStateStatus,autoMergeRequest
+node apps/hubctl/src/cli.ts sessions
+git worktree list
+```
+
+- Relevante PRs gegen `main` zuordnen. Bei belegten lokalen Gates Auto-Merge
+  aktivieren und `verify` prüfen. Bei einem Stack Basis und Reihenfolge
+  festhalten. Vor Integration muss der gegen `main` gerichtete PR alle
+  vorgesehenen Änderungen mit grünem `verify` abdecken.
+- Laufende Sessions und ihre Worktrees mit dem Scope abgleichen. Unabhängige
+  Arbeit läuft parallel. Überlappende Änderungen oder fehlende Abhängigkeiten
+  zuerst abstimmen. Ist Hub oder GitHub nicht erreichbar, bleibt der jeweilige
+  Befund offen.
+- Im Startvermerk kurz festhalten, welche PRs eingearbeitet sind, welche
+  auf CI warten und welche Sessions denselben Bereich bearbeiten.
+
 ## Phasen/Prozess
 
-1. **Vorherige Phase prüfen** — Exit-Kriterien/DoD von `EPIC-P(n-1)-*.md`
+1. **Startcheck und vorige Phase prüfen** — Exit-Kriterien/DoD von `EPIC-P(n-1)-*.md`
    tatsächlich grün? Sonst: Epic-Gating verletzt, nicht anlegen.
 2. **Datei anlegen** unter `epics/EPIC-Pn-<kebab-titel>.md`, Schema oben
    ausfüllen. `epics/EPIC-P3-adapter-flotte-sprachsuche.md` als Formatvorbild
