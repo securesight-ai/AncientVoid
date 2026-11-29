@@ -144,19 +144,32 @@ einen zweiten Merge-Weg aufmachen). Cursor-only-Schritte werden laut
 - [ ] **T91.8** Eval-Serie Ralph-dark ohne/mit pstack als `repoVariant`
   (Harness und Modell fest, ≥ 5 gepaarte Wiederholungen, Primärmetrik vorab);
   nur auf ausdrückliches Go und mit Budget. → AC-P91-6
-- [ ] **T91.9** Git-Graph liest `Entire-Checkpoint`-Trailer; Abzeichen je Commit.
+- [x] **T91.9** Git-Graph liest `Entire-Checkpoint`-Trailer; Abzeichen je Commit.
   Test: `packages/core/test/modules/git-graph/build.test.ts`. → AC-P91-7 —
   Daten belegt durch `build.test.ts` „T91.9: Entire-Checkpoint-Trailer je
-  Commit, ohne Netz“ (ADR-0130). Haken offen: das Abzeichen in der PWA fehlt
-  (Übergabe an `pwa-dev`)
+  Commit, ohne Netz“ (ADR-0130); Abzeichen in der PWA durch
+  `trail-view.test.tsx` „Checkpoint-Abzeichen (AC-P91-7)“ und
+  `e2e/specs/git-graph-entire.spec.ts` „AC-P91-7/-8: ohne Entire-Login bleiben
+  Abzeichen und Git-Seite nutzbar“
 - [x] **T91.10** Hub-Modul `entire` (read-only CLI, Cache, Zeitlimit,
   „nicht verbunden“-Zustand) + Route. Test: Modultest mit CLI-Attrappe. → AC-P91-7, AC-P91-8
   — Beleg: `modules/entire/service.test.ts` (darin „AC-P91-8: …“),
   `entire.integration.test.ts` (ADR-0130). `trail show`/`timeline` nur gegen
   aus dem CLI-Quelltext abgeleitete Fixtures: es gab keinen echten Trail (P000)
-- [ ] **T91.11** PWA: Trail-Spalte neben dem Git-Graphen (Band, Timeline,
+- [x] **T91.11** PWA: Trail-Spalte neben dem Git-Graphen (Band, Timeline,
   Checkpoint-Details, Loop-Abzeichen), Handy-Blatt; Layout belegt per
   `layout-beweis`. Test: e2e-Spec für Git-Seite mit Trail-Fixture. → AC-P91-7, AC-P91-9
+  — Beleg: `e2e/specs/git-graph-entire.spec.ts` („AC-P91-7/-9: Spalte rechts
+  neben dem Graphen …“, „AC-P91-9: am Handy liegt der Trail im Blatt …“,
+  „AC-P91-8: hängt Entire, steht der Graph trotzdem sofort“),
+  `apps/pwa/test/features/git-graph/{trail-model,entire-load}.test.ts`,
+  `trail-view.test.tsx`. Verbunden nur gegen die Attrappe
+  `e2e/support/bin/entire`. Geometrie (Playwright, 29.11.2026): Desktop
+  1280×720, Fläche 734 px, Spalte 264 px rechts des Commit-Texts, Eintrag 4 px
+  unter der Zeilenoberkante in Spurfarbe, Spurfläche = Zeilenhöhe (vorher
+  44 px bei 63 px Zeile), Band an der Zeile gedeckelt auf 288 px, Spaltenkopf
+  207 px; Handy 412×839, Blatt-Inhalt x 7–405, kein Querrollen.
+  Geräteabnahme: [T000.42](EPIC-000-testsuite-fuer-menschen.md)
 - [ ] **T91.12** Dark-Läufe als Trail verknüpfen (`entire trail link` bzw.
   `create`) — nur wenn Entire verbunden; sonst laut übersprungen. → AC-P91-8
 

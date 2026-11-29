@@ -284,6 +284,18 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   Prompt-Vorschau mit der konfigurierten lokalen Engine öffnen.
   Beleg je Gerät mit Datum, Engine-Anzeige und Urteil zur Lesbarkeit.
 
+### Übernommen aus EPIC-P91 (2026-11-29)
+
+- [ ] **T000.42 — Entire-Trails neben Git am Gerät abnehmen.**
+  (Herkunft: [EPIC-P91](EPIC-P91-dark-factory-loops-pstack-entire-trails.md)
+  AC-P91-7/AC-P91-9) Am Live-Hub mit angemeldeter Entire-CLI auf Handy
+  (Hoch- und Querformat) und PC (eine Kachel und zwei Kacheln) den Reiter
+  „Git“ öffnen: Abzeichen und Details eines echten Checkpoints; Spalte bzw.
+  Blatt mit mindestens einem **echten** Trail (bisher nur Attrappe;
+  `show`/`timeline` sind aus dem CLI-Quelltext abgeleitet); Lesbarkeit der
+  Einträge an den Commit-Zeilen, Höhe und inneres Rollen der Bänder, Platz der
+  Bänder ohne Zweig im Spaltenkopf. Beleg: Datum, Geräte, CLI-Version, Urteil.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine

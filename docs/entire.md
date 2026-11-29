@@ -77,6 +77,32 @@ Mit installierter und angemeldeter CLI reichert der Hub an, **nur lesend**:
 - Die CLI muss im `PATH` des Hub-Dienstes liegen und für dessen Nutzer
   angemeldet sein (`entire auth status`).
 
+## Oberfläche: Session-Reiter „Git“ (EPIC-P91 T91.9, T91.11)
+
+- **Checkpoint-Abzeichen** an jedem Commit mit Trailer, auch ohne
+  Entire-Verbindung. Ein Klick öffnet die Details: Agent, Modell und Token von
+  Entire, die geänderten Dateien aus Git. Eine Zusammenfassung liefert die CLI
+  nicht. Werte, die keine Checkpoint-ID sind, werden nicht abgefragt.
+- **Breite Fläche** (ab 700 px, Höhe über 520 px): Trail-Spalte rechts neben
+  dem Graphen. Die Timeline-Einträge stehen in der Zeile ihres Commits, in der
+  Farbe seiner Spur. Das Trail-Band eines Branches (Absicht, Status, Gates und
+  Findings, Approvals) steht an der Zeile seiner Spitze und rollt in sich, wenn
+  es lang wird. Oben in der Spalte stehen der Verbindungsstand und die Bänder,
+  deren Branch nicht im geladenen Verlauf liegt.
+- **Schmale Fläche** (Handy): Knopf „Trails“ öffnet ein Blatt mit Bändern und
+  Timeline; jeder Eintrag nennt dort seinen Commit.
+- Einträge ohne passende Commit-Zeile, unlesbare Einträge sowie „unvollständig“
+  und „gekappt“ werden benannt angezeigt.
+- **Dark-Läufe** tragen im Band das Abzeichen „Dark-Lauf · Ralph“. Erkennung:
+  Trail-Titel beginnt mit `Ralph dark: ` **und** Branch mit `ralph/`.
+- Der Graph lädt unabhängig von Entire. Ohne Verbindung steht dort der Satz des
+  Hubs (z. B. „Entire nicht verbunden: …“); die PWA gibt nach 45 s auf.
+- Für Sessions eines anderen Flotten-Hosts fragt die PWA Entire nicht ab.
+  Entire-Antworten werden nicht für den Offline-Betrieb zwischengelagert.
+- Die PWA bietet keine schreibende Entire-Aktion; Links nur mit `https`.
+- Tests rufen nie die echte CLI auf: `e2e/support/bin/entire` ist eine Attrappe,
+  die im `PATH` jedes Test-Hubs vorn liegt.
+
 ## Kosten und Grenzen (Nutzerentscheid 2026-11-28)
 
 - Kostenfrei: Git-Hosting/Mirrors, Checkpoints/Session-Storage, Trails,
