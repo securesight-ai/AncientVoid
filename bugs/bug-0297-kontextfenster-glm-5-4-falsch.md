@@ -1,11 +1,11 @@
 ---
 id: BUG-0297
 slug: kontextfenster-glm-5-4-falsch
-status: open
+status: done
 severity: S3
 area: models
 instance: dev
-commit: ""
+commit: "35904393"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/504"
 epic: ""
 created: 2026-11-29
@@ -118,8 +118,39 @@ Tabelle nicht kennt.
   Quelle, obwohl `pi --list-models` die Spalte `context` liefert (der Adapter
   liest sie schon fürs Label, wirft die Zahl aber weg).
 
+## Fix
+
+PR [#506](https://github.com/securesight-ai/AncientVoid/pull/506), drei Commits:
+
+1. `23357a1b` — Tabelle: `glm-5.4 → 1.000.000`, vor der `glm-5`-Regel (wirkt auch für ACP).
+2. `794f7838` — `parseModelTable` liefert die Kontext-Spalte als Zahl
+   (`ListedModel.contextWindowTokens`); `reconcileContextWindow` gleicht sie
+   mit der Tabelle ab (innerhalb der Druck-Rundung bleibt der genaue
+   Tabellenwert, bei spürbarer Abweichung gewinnt pi).
+3. `35904393` — pi-Adapter: liest einmal je Adapter `pi --list-models`
+   (5-s-Deckel, dann Cache) und löst das Fenster in der Reihenfolge
+   `contextWindows` → `contextWindowTokens` → pi → Tabelle auf. Schlägt das
+   Listing aus, gilt die Tabelle, und das steht als `warn` im Adapter-Log.
+
+## Bewiesen
+
+- rot auf `b14dd378`, grün nach Fix:
+  `npx vitest run packages/models/test/models.test.ts packages/adapters/pi/test/adapter.test.ts`
+  (vorher 9 failed, u. a. `expected 204800 to be 1000000`; nachher 40 passed);
+  `npx playwright test e2e/specs/harness.spec.ts -g "pi ohne konfiguriertes Fenster"`
+  (vorher „Kontext 1.110 Tokens“, nachher „frei 129.990 von 131.100“).
+- `packages/models` + `packages/adapters/pi`: 92 passed; `harness.spec.ts`:
+  35 passed (mobile + desktop); Lint, Typecheck, `check:arch`,
+  `check:adapter-matrix`, `check:context` grün.
+- Live am echten pi 1.7.0 mit der Hub-Config (Listing read-only):
+  `pi.model` → `{"model":"zai/glm-5.4","contextWindowTokens":1000000}`.
+
+**Grenze:** Bestehende Sitzungen tragen ihr altes `pi.model`-Ereignis im Log
+(K7). Die Ansage wird mit dem nächsten Start der Sitzung neu geschrieben —
+rein ansehen ohne neuen Zug zeigt dort weiter 204.800.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` — Fix in PR #506, Issue schließt mit dem Merge
