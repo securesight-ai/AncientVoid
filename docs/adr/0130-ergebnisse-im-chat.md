@@ -1,4 +1,4 @@
-# ADR-0129 — Ergebnisse im Chat: Der Hub erkennt, was ein Zug erzeugt hat
+# ADR-0130 — Ergebnisse im Chat: Der Hub erkennt, was ein Zug erzeugt hat
 
 - Status: angenommen für [P92](../../epics/EPIC-P92-ergebnisse-im-chat.md) T92.1
 - Bezug: [ADR-0022](0022-attachments.md) (Anhänge), [ADR-0058](0058-projekt-explorer-dateizugriff.md)

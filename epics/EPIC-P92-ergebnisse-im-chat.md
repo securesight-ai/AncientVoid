@@ -58,7 +58,7 @@ Agenten den einen Tipp gibt. Der Hub ist dafür die richtige Stelle: Er **beende
 jeden Zug selbst** (`session.turn_end` in `session-manager-runtime.ts`), kennt den
 Arbeitsordner (`workdirOf`) und darf `emitSystem`. Vom Harness wird nichts verlangt.
 
-### 3.2 Begriffe und Vertrag (ADR-0129)
+### 3.2 Begriffe und Vertrag (ADR-0130)
 
 - **Ergebnis (Artefakt):** Datei im Arbeitsordner der Session, die in einem Zug
   **neu entstanden** ist und **kein Programmtext** ist — oder die der Agent
@@ -253,7 +253,7 @@ Adapter-Familie, ohne dass der Agent etwas tut.
 - [x] **T92.1 — Vertrag und ADR.** `ArtifactRef`, `ARTIFACTS_MAX`, Code-Liste
   (`isCodePath`), Ereignisformen `session.artifacts`/`session.artifact_saved`,
   additive Felder auf `AttachmentRecord`, Policy-Operation `artifacts.save`;
-  `docs/adr/0129-ergebnisse-im-chat.md`. K5-Test
+  `docs/adr/0130-ergebnisse-im-chat.md`. K5-Test
   `packages/contracts/test/attachments/artifact.test.ts` (12 Verweise serialisiert
   ≤ 4 KB) rot→grün. **K5.**
 - [ ] **T92.2 — Erkennung als reine Funktion.** `collectArtifacts({ root, window,
@@ -383,7 +383,7 @@ grün (inkl. `check:arch`, `check:commits`, `check:context`, `check:epics`,
 `check:i18n`); GitHub-Actions (`verify` + nightly-Vollsuite) auf dem Abschluss-PR
 grün — Rot allein wegen der Umgebung wird benannt, nie als Pass gezählt
 ([`docs/testing-e2e.md`](../docs/testing-e2e.md), [`docs/ci-runbook.md`](../docs/ci-runbook.md)).
-ADR-0129 angenommen; Tracker-Issue angelegt und in der Statuszeile geführt
+ADR-0130 angenommen; Tracker-Issue angelegt und in der Statuszeile geführt
 ([`docs/issues.md`](../docs/issues.md)); Doku T92.10 geschrieben; Gerätetermin nach
 P000 eingetragen; Erreichbarkeit: Karte, Download und Sichern sind im Standardpfad
 aktiv — hinter keinem Schalter.

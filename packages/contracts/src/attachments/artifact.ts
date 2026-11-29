@@ -3,7 +3,7 @@ import { AttachmentId } from "./attachment.ts";
 import { ViewerFamily } from "../code/explorer.ts";
 
 /**
- * EPIC-P92 (ADR-0129): Dateien, die ein Zug im Arbeitsordner der Session
+ * EPIC-P92 (ADR-0130): Dateien, die ein Zug im Arbeitsordner der Session
  * erzeugt hat — als Verweis im Event (K5), nie als Bytes. Der Hub erkennt sie
  * am Zugende; die Bytes liefert `/api/code/raw` bzw. der Anhang-Speicher.
  */

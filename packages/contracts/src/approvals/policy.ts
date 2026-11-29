@@ -77,7 +77,7 @@ export const POLICY_OPERATIONS = [
   "skills.write",
   "tools.ask",
   "attachments.upload",
-  /** EPIC-P92 (ADR-0129): ein Ergebnis der eigenen Session dauerhaft sichern — Mensch/Flotte tun es,
+  /** EPIC-P92 (ADR-0130): ein Ergebnis der eigenen Session dauerhaft sichern — Mensch/Flotte tun es,
    * ein Agent stellt den Antrag (die Benennung im Text ist sein wegloser Weg). */
   "artifacts.save",
   /** Nutzerfund 2026-11-23: Bilddatei von der Maschine *dieses* Hubs lesen
