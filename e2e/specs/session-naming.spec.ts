@@ -48,6 +48,19 @@ test("Titel und Ursprung kürzen sich je auf eine Zeile; Antippen zeigt beide ko
   const titelPx = await titel.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   const kopfPx = await kopf.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(titelPx, "Titel kleiner als der Kopf").toBeLessThan(kopfPx);
+  // Nutzerwunsch 29.11.2026: Die Kopf-Knöpfe (Stopp, ⋯) teilen das Band mit
+  // der Titelzeile — vorher zentrierten sie sich am ganzen Kopf-Block und
+  // hingen ~30 px unter dem Titel (gemessen: Titel-Mitte 38, Knöpfe 68).
+  const mitte = async (sel: string) =>
+    app.locator(sel).first().evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return r.top + r.height / 2;
+    });
+  const titelMitte = await mitte(".session-top-title");
+  const stopMitte = await mitte(".session-topbar .stop-btn");
+  const menueMitte = await mitte(".session-menu summary");
+  expect(Math.abs(stopMitte - titelMitte), "Stopp-Knopf auf Titel-Ebene").toBeLessThanOrEqual(2);
+  expect(Math.abs(menueMitte - titelMitte), "Menü-Knopf auf Titel-Ebene").toBeLessThanOrEqual(2);
   const zu = await kopf.evaluate((el) => el.getBoundingClientRect().height);
   // Antippen öffnet das Modal: kompletter Titel und Ursprung, umgebrochen —
   // der Kopf selbst bleibt niedrig, der lange Text lebt im Modal.
