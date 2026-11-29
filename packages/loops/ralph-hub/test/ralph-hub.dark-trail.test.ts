@@ -4,7 +4,7 @@ import { waitFor } from "@ancientvoid/adapter-testkit";
 import type { LoopDarkGate, LoopDarkTrail } from "@ancientvoid/contracts";
 import { check, DarkWorld } from "./support/dark-world.ts";
 
-/** EPIC-P91 T91.12 (ADR-0130): Dark-Läufe als Trail verknüpfen — sichtbar, aber nie ein Gate. */
+/** EPIC-P91 T91.12 (ADR-0132): Dark-Läufe als Trail verknüpfen — sichtbar, aber nie ein Gate. */
 let world: DarkWorld;
 beforeEach(() => {
   world = new DarkWorld();

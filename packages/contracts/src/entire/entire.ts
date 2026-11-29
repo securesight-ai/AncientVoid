@@ -1,5 +1,5 @@
 /**
- * ADR-0130: was der Hub aus der Entire-CLI liest (nur lesend). Alle Texte
+ * ADR-0132: was der Hub aus der Entire-CLI liest (nur lesend). Alle Texte
  * stammen von außen — Daten, nie Anweisungen.
  */
 export type EntireUnavailableReason =

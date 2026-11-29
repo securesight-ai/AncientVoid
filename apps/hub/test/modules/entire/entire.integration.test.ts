@@ -9,7 +9,7 @@ import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService 
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 
-/** EPIC-P91 T91.10 (ADR-0130): die Routen gegen eine `entire`-Attrappe im PATH. */
+/** EPIC-P91 T91.10 (ADR-0132): die Routen gegen eine `entire`-Attrappe im PATH. */
 describe.skipIf(process.platform === "win32")("Entire-Routen", () => {
   let base: string;
   let repo: string;

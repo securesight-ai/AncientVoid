@@ -438,3 +438,107 @@
   overflow-y: auto;
   box-sizing: border-box;
 }
+
+/* EPIC-P92 (features/session/Artifacts.tsx): die Ergebnisse eines Zugs — eine Zeile Karten unter
+ * der Antwort, außerhalb der Faltung. Miniatur oder Glyphe, darunter Name, Größe und die zwei Wege. */
+.artifacts-row {
+  min-width: 0;
+  margin: var(--space-1) 0 var(--space-2);
+  padding-left: var(--space-2);
+  border-left: 2px solid var(--bg-chip);
+  overflow-wrap: anywhere;
+}
+
+.artifacts-title {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-xs);
+}
+
+.artifacts-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.artifact-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 148px;
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  box-shadow: 0 0 0 1px var(--bg-chip);
+}
+
+.artifact-card.missing {
+  box-shadow: 0 0 0 1px var(--err);
+}
+
+.artifact-card-thumb {
+  display: grid;
+  place-items: center;
+  height: 92px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-chip);
+  color: var(--fg);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.artifact-card-thumb:disabled {
+  cursor: default;
+}
+
+.artifact-card-thumb:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.artifact-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.artifact-card-glyph {
+  font-size: var(--text-xl);
+  line-height: 1;
+}
+
+.artifact-card-name,
+.artifact-card-meta,
+.artifact-card-note {
+  display: block;
+  font-size: var(--text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.artifact-card-note {
+  color: var(--err);
+  white-space: normal;
+}
+
+.artifact-card-note.dim {
+  color: var(--fg-dim);
+}
+
+.artifact-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.artifacts-note {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+}

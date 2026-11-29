@@ -1,6 +1,6 @@
 import { spawn, execFileSync, type ChildProcess } from "node:child_process";
 import { request } from "node:http";
-import { createWriteStream, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { accessSync, constants, createWriteStream, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -139,6 +139,8 @@ export class TestHub {
   readonly alpha: string;
   readonly beta: string;
   readonly logPath: string;
+  /** ADR-0132: Szenario (`scenario.json`) und Aufrufprotokoll der `entire`-Attrappe dieses Hubs. */
+  readonly entireDir: string;
   token = "";
   port = 0;
   private child: ChildProcess | undefined;
@@ -154,6 +156,7 @@ export class TestHub {
     this.projectsDir = join(this.root, "projects");
     this.tmuxDir = join(this.root, "tmux");
     this.logPath = join(this.root, "hub.log");
+    this.entireDir = join(this.root, "entire");
     this.configPath = join(this.root, "hub.config.json");
     mkdirSync(this.tmuxDir, { recursive: true });
     mkdirSync(join(this.root, "claude", "projects"), { recursive: true });
@@ -292,6 +295,18 @@ export class TestHub {
           module: "@ancientvoid/adapter-pi",
           config: { command: standIn("pi"), model: "evo/qwen-e2e", contextWindowTokens: 131072 },
         },
+        {
+          // BUG-0297: dieselbe pi-Stand-in ohne konfiguriertes Fenster — die Modell-Ansage
+          // muss das Fenster aus `pi --list-models` nehmen (Stand-in: `evo  qwen-e2e  131.1K`).
+          id: "pi-listing",
+          module: "@ancientvoid/adapter-pi",
+          config: { command: standIn("pi"), model: "evo/qwen-e2e" },
+        },
+        {
+          id: "pi-rpc",
+          module: "@ancientvoid/adapter-pi",
+          config: { command: standIn("pi"), mode: "rpc" },
+        },
         ...(this.options.maki ? [{
           id: "maki",
           module: "@ancientvoid/adapter-acp",
@@ -380,6 +395,8 @@ export class TestHub {
   }
 
   private async boot(): Promise<void> {
+    // Ein nicht ausführbares `bin/entire` fiele im PATH still auf die echte, angemeldete CLI durch.
+    if (process.platform !== "win32") accessSync(join(binDir, "entire"), constants.X_OK);
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       ANCIENTVOID_CONFIG: this.configPath,
@@ -389,6 +406,7 @@ export class TestHub {
       PATH: [binDir, process.env.PATH ?? ""].join(delimiter),
       TMUX_TMPDIR: this.tmuxDir,
       QMD_E2E_STATE: join(this.root, "qmd-state.json"),
+      AV_E2E_ENTIRE_DIR: this.entireDir,
       // ADR-0060: „Endpunkt anlegen“ schreibt in pi's models.json — nie in die echte des Nutzers.
       PI_CODING_AGENT_DIR: join(this.root, "pi-agent"),
     };

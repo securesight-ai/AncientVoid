@@ -19,7 +19,7 @@ import {
 import { parseCheckpoint, parseTimeline, parseTrailChanges, parseTrailList, parseTrailNumber, type TrailHead } from "./parse.ts";
 
 /**
- * ADR-0130: die Entire-CLI. Die Anzeige liest nur (`trail list|show|timeline`,
+ * ADR-0132: die Entire-CLI. Die Anzeige liest nur (`trail list|show|timeline`,
  * `checkpoint explain`). Schreiben (`trail create|link`) kann allein
  * `linkBranch`, für Dark-Läufe. Alle Aufrufe nennen Repo bzw. Projekt
  * ausdrücklich. Die CLI läuft in einem eigenen leeren Git-Ordner des Hubs,

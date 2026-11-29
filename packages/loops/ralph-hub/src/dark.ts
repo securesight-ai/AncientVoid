@@ -16,7 +16,7 @@ export interface DarkCursor {
   headSha?: string;
   review?: { nonce: string; sessionId: string; since: number };
   pr?: { number: number; url: string };
-  /** ADR-0130: der Branch ist als Trail verknüpft. */
+  /** ADR-0132: der Branch ist als Trail verknüpft. */
   trail?: true;
   /** Beginn der laufenden Wartephase (Epoch-ms) für ihr Zeitlimit. */
   since?: number;
@@ -461,7 +461,7 @@ export class DarkRun {
     if (failure !== null) this.h.note("loop.broken", `ralph-hub dark: Auto-Merge von PR #${pr.number} nicht abschaltbar — bitte prüfen (${clip(failure, 80)})`, { reason: `Auto-Merge #${pr.number} offen` });
   }
 
-  /** ADR-0130: Sichtbarkeit neben Git, nie ein Gate. Übersprungen wird laut. */
+  /** ADR-0132: Sichtbarkeit neben Git, nie ein Gate. Übersprungen wird laut. */
   private async linkTrail(): Promise<void> {
     const pr = this.h.cursor.pr;
     if (this.h.cursor.trail || !this.h.gate.linkTrail || !pr) return;

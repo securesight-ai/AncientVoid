@@ -15,7 +15,7 @@ export interface DarkFactoryDeps {
   configPath: string;
   /** `dead`: die Session wird nie mehr arbeiten (gestoppt, Fehler, archiviert, gelöscht). */
   sessionState(sessionId: string): "alive" | "dead";
-  /** ADR-0130: Branch eines Laufs als Trail verknüpfen; ohne Angabe wird übersprungen. */
+  /** ADR-0132: Branch eines Laufs als Trail verknüpfen; ohne Angabe wird übersprungen. */
   linkTrail?(publication: DarkPublication): Promise<LoopDarkTrail>;
   now?: () => number;
   log?: (line: string) => void;

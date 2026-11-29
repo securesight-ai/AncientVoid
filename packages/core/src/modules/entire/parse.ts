@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { EntireChange, EntireCheckpointSession, EntireGate, EntireTimelineEntry, EntireTrail } from "@ancientvoid/contracts";
 
 /**
- * ADR-0130: JSON der Entire-CLI (Stand 0.13.5) → Vertrag. Unbekannte Felder
+ * ADR-0132: JSON der Entire-CLI (Stand 0.13.5) → Vertrag. Unbekannte Felder
  * sind erlaubt; fehlt ein benötigtes, wirft der Parser (Regel 6).
  */
 const clip = (s: string, max = 300): string => (s.length > max ? `${s.slice(0, max - 1)}…` : s);

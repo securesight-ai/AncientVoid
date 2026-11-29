@@ -186,12 +186,12 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
   });
 
   /** ADR-0084: Token-Bilanz — „erzeugt“ und „verarbeitet“ getrennt, abgeleitet aus
-   * dem EventStore. lastSeq ist nur der Cache-Schlüssel des Clients, keine Wahrheit. */
+   * dem EventStore. lastSeq bezeichnet das letzte tatsächlich ausgewertete Ereignis. */
   app.get("/api/sessions/:id/tokens", async (req, reply) => {
     const { id } = req.params as { id: string };
     const record = deps.sessions.get(id);
     if (!record) return reply.code(404).send({ error: "unknown session" });
-    return { ...(await deps.sessions.tokenTotals(id)), lastSeq: record.lastSeq };
+    return deps.sessions.tokenTotals(id);
   });
 
 
@@ -493,6 +493,21 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
       return reply.code(pending.approvalId ? 202 : 422).send(pending);
     }
     const ack = await deps.sessions.requestBudgetTopUp(id, body.data.budgetUsd, body.data.reason, callerLabel(req) ?? undefined);
+    return ack.ok ? ack : reply.code(422).send(ack);
+  });
+
+  // EPIC-P92 (ADR-0130): ein Ergebnis dauerhaft sichern — der Mensch über die Karte, ein Agent
+  // per Antrag (Policy artifacts.save: approve). Nur Dateien im Arbeitsordner dieser Session.
+  app.post("/api/sessions/:id/artifacts", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const body = z.object({ path: z.string().min(1).max(4096) }).safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "invalid artifact path" });
+    if (!deps.sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
+    if (req.policy?.decision === "approve") {
+      const pending = await deps.sessions.requestAgentAction("artifacts.save", id, { path: body.data.path }, req.policy.actor);
+      return reply.code(pending.approvalId ? 202 : 422).send(pending);
+    }
+    const ack = await deps.sessions.saveArtifact(id, body.data.path, callerLabel(req) ?? undefined);
     return ack.ok ? ack : reply.code(422).send(ack);
   });
 }

@@ -1,4 +1,4 @@
-import { createContextUsageReader, type NormalizedEvent } from "@ancientvoid/contracts";
+import { contextMetadataOf, createContextUsageReader, invalidatesContextFill, updateContextMetadata, type ContextMetadata, type NormalizedEvent } from "@ancientvoid/contracts";
 
 /**
  * ADR-0084: die Token-Bilanz einer Session, abgeleitet aus dem EventStore.
@@ -22,6 +22,7 @@ export interface SessionTokenTotals {
   processed: number | null;
   /** Kontextfüllung des letzten gemeldeten Aufrufs (ADR-0032), null = unbekannt. */
   contextFill: number | null;
+  contextMetadata: ContextMetadata | null;
   /** Davon aus dem Cache gelesen; null, wenn der Adapter Cache nicht trennt. */
   cacheRead: number | null;
   /** Wie viele Ereignisse Zahlen trugen. */
@@ -78,6 +79,7 @@ export function createTokenTally(): TokenTally {
   let generated: number | null = null;
   let processed: number | null = null;
   let contextFill: number | null = null;
+  let contextMetadata: ContextMetadata | null = null;
   let cacheRead: number | null = null;
   let usageEvents = 0;
   let estimated = false;
@@ -86,6 +88,11 @@ export function createTokenTally(): TokenTally {
     add(events) {
       for (const e of events) {
         const r = reportedOf(e);
+        const metadata = contextMetadataOf(e.payload);
+        if (metadata) {
+          if (invalidatesContextFill(e.payload, metadata, contextMetadata)) contextFill = null;
+          contextMetadata = updateContextMetadata(contextMetadata, metadata);
+        }
         const fill = readContext(e.payload);
         if (fill !== null) contextFill = fill;
         if (e.tokensSource === "estimated") estimated = true;
@@ -96,7 +103,7 @@ export function createTokenTally(): TokenTally {
         if (r.cacheRead !== null) cacheRead = (cacheRead ?? 0) + r.cacheRead;
       }
     },
-    result: () => ({ generated, processed, contextFill, cacheRead, usageEvents, estimated }),
+    result: () => ({ generated, processed, contextFill, contextMetadata, cacheRead, usageEvents, estimated }),
   };
 }
 

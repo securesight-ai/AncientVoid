@@ -1,12 +1,13 @@
 import { promptEnhancerSettingsPath, type PromptEnhancerPreferences, type PromptEnhancerSettings } from "@ancientvoid/contracts";
 import type { EvalLaunch, EvalLaunchList } from "@ancientvoid/contracts";
-import { compactionSettingsPath, type CompactionSettings } from "@ancientvoid/contracts";
+import { compactionSettingsPath, type CompactionSettings, type ContextMetadata } from "@ancientvoid/contracts";
 import { errorText } from "./i18n/index.ts";
 import type { PromptRecommendation, SkillArtifact, RewriteEngine, SkippedEngine, SessionActivity, SessionRecord as SessionContract } from "@ancientvoid/contracts";
 import type { KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, KnowledgeSourceInputRaw, KnowledgeSourceView } from "@ancientvoid/contracts";
 import type { PentestJobDetail, PentestScanJob, PentestStatus, ScanTargetEntry, ScanToolDecl } from "@ancientvoid/contracts";
 export type { PromptRecommendation, SkillArtifact, RewriteEngine, SkippedEngine };
 import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, BrowserAction, BrowserFeedbackInput, BrowserPick, BrowserStatus, BrowserTestCase, BrowserTestRun, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, GraphDiagnosis, GraphReport, ProjectTrust, FileRange, TreeListing, LoopInfo, LoopOnboardResult, LoopSpec, ReleaseNotesDetail, ReleaseNotesListReport, SttStreamTicket, TerminalList, TerminalTarget, TerminalTicket, VaultBrowse, VaultFile, VaultListing, VaultRead, VaultState, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
+import type { EntireCheckpoint, EntireResult, EntireTimeline, EntireTrails } from "@ancientvoid/contracts";
 export type { TerminalTarget };
 import type { TtsSettingsPatch, TtsSettingsView, TtsStatusResponse } from "@ancientvoid/contracts";
 import type { SessionTextSearchResponse, TranscriptRole, UnifiedSearchResponse } from "@ancientvoid/contracts";
@@ -990,6 +991,10 @@ function approvalDecided(r: ApprovalRequest): ApprovalRequest {
   return r;
 }
 
+/** ADR-0132: der Hub deckelt Entire selbst (10 s je Aufruf, 20 s Trail-Details); danach gibt die PWA auf. */
+const ENTIRE_TIMEOUT_MS = 45_000;
+const entireInit = (): RequestInit => ({ signal: AbortSignal.timeout(ENTIRE_TIMEOUT_MS) });
+
 /** T8.2: only a real 401/403 says the token is wrong — offline is not. */
 export function isAuthError(err: unknown): boolean {
   const status = (err as { status?: unknown })?.status;
@@ -1004,6 +1009,7 @@ export interface SessionTokenTotals {
   generated: number | null;
   processed: number | null;
   contextFill: number | null;
+  contextMetadata?: ContextMetadata | null;
   cacheRead: number | null;
   usageEvents: number;
   estimated: boolean;
@@ -1410,12 +1416,20 @@ function createHubApi(P: (path: string) => string) {
       P(`/api/code/archive?${target}&path=${encodeURIComponent(path)}`),
     ),
   codeOffice: (target: string, path: string) =>
-    api<{ revision: string; sections: { title: string; text: string }[]; note: string }>(P(`/api/code/office?${target}&path=${encodeURIComponent(path)}`)),
+    api<{ revision: string; sections: { title: string; text: string }[]; note: string; sheets?: { name: string; rows: string[][]; truncated: boolean }[] }>(
+      P(`/api/code/office?${target}&path=${encodeURIComponent(path)}`),
+    ),
   /** EPIC-P48 (ADR-0062): Repo-Graph und Diagnose-Überlagerung; `target` wie Code-Routen. */
   graph: (target: string) => api<GraphReport>(P(`/api/graph?${target}`)),
   graphDiagnose: (target: string) => api<GraphDiagnosis>(P(`/api/graph/diagnose?${target}`), { method: "POST", body: "{}" }),
   /** ADR-0071: Commit-DAG mit Branches/Parents/Dateien. */
   gitGraph: (target: string) => api<GitGraphReport>(P(`/api/git-graph?${target}`)),
+  /** ADR-0132: Entire neben der Git-Seite, nur lesend. „Nicht verbunden“ kommt als `ok: false`. */
+  entireTrails: (target: string) => api<EntireResult<EntireTrails>>(P(`/api/entire/trails?${target}`), entireInit()),
+  entireTimeline: (target: string, trail: number, branch: string) =>
+    api<EntireResult<EntireTimeline>>(P(`/api/entire/timeline?${target}&trail=${trail}&branch=${encodeURIComponent(branch)}`), entireInit()),
+  entireCheckpoint: (target: string, id: string) =>
+    api<EntireResult<EntireCheckpoint>>(P(`/api/entire/checkpoints/${encodeURIComponent(id)}?${target}`), entireInit()),
   releaseNotes: (target: string) => api<ReleaseNotesListReport>(P(`/api/release-notes?${target}`)),
   releaseNotesDetail: (target: string, mergeSha: string) =>
     api<ReleaseNotesDetail>(P(`/api/release-notes/detail?${target}&merge=${encodeURIComponent(mergeSha)}`)),
@@ -1583,6 +1597,9 @@ function createHubApi(P: (path: string) => string) {
     api<WorkspacePreviewTicket>(P(`/api/sessions/${id}/workspace/services/${encodeURIComponent(serviceId)}/preview-ticket`), { method: "POST", body: "{}" }),
   /** Die Proxy-Basis für iframes: Ticket statt Bearer (ADR-0051 §6). */
   workspaceProxyBase: (id: string, serviceId: string) => P(`/api/sessions/${id}/workspace/services/${encodeURIComponent(serviceId)}/proxy`),
+  /** EPIC-P92: ein Ergebnis dauerhaft sichern (Mensch: tut; ein Agent bekommt `approvalId` statt einer Id). */
+  saveSessionArtifact: (sessionId: string, path: string) =>
+    api<{ ok: boolean; attachmentId?: string; approvalId?: string; detail?: string }>(P(`/api/sessions/${sessionId}/artifacts`), { method: "POST", body: JSON.stringify({ path }) }),
   stopSession: (id: string) =>
     api<{ ok: boolean }>(P(`/api/sessions/${id}/stop`), { method: "POST", body: "{}" }),
   /** T8.6: rename and pin. autoResumeOnLimit: ADR-0076 Nachtrag — Option

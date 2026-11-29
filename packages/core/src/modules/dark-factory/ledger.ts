@@ -24,7 +24,7 @@ export interface DarkRunRecord {
   mergeAuthorizedAt?: string;
   settledAt?: string;
   outcome?: LoopDarkOutcome;
-  /** ADR-0130: letzter Stand der Verknüpfung mit Entire. */
+  /** ADR-0132: letzter Stand der Verknüpfung mit Entire. */
   trail?: LoopDarkTrail;
 }
 

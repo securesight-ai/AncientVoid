@@ -26,6 +26,7 @@ import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "../handover/index.ts";
 import { SessionQueue } from "./session-queue.ts";
 import { askTitleModel } from "./session-title.ts";
 import { createTokenTally, type SessionTokenTotals } from "./token-totals.ts";
+import { namedPathsOfText, writtenPathsOfToolUse, relativeHint, type ArtifactCollector } from "../artifacts/index.ts";
 import type { PlannerModelConfig } from "../commands/model.ts";
 import { WRITER_LEASE_MS, type SteerMeta, type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, TURN_END_SETTLE_MS, activityOf, VALID_TRANSITIONS, DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS } from "./session-state.ts";
 import { defaultOpencodeDataDir } from "../discovery/index.ts";
@@ -92,6 +93,8 @@ export abstract class SessionManagerRuntime {
   private tools: ToolPermissions | undefined;
   /** T2.7: budget and daily cap. */
   private readonly budget: BudgetGuard;
+  /** EPIC-P92 (ADR-0130): Ergebnis-Suche am Zugende — gesetzt vom Hub (enableArtifacts). */
+  private artifacts: ArtifactCollector | undefined;
   /** Tail of the per-session steer chain (see steer()). */
   protected readonly steerQueue = new Map<string, Promise<void>>();
   /** T17.4: input ids with a submission still running — its wait may have
@@ -253,6 +256,7 @@ export abstract class SessionManagerRuntime {
         stopSession: (sessionId, actor) => this.stop(sessionId, actor),
         parkSession: (sessionId, actor) => this.steer(sessionId, { kind: "park" }, actor),
         resolveWorkspaceSetup: (op, decidedByLabel) => this.resolveWorkspaceSetup(op, decidedByLabel),
+        saveArtifact: (sessionId, path, actor) => this.saveArtifact(sessionId, path, actor),
       },
       approvals,
       this.operationStore,
@@ -697,6 +701,108 @@ export abstract class SessionManagerRuntime {
     this.workspaceApprovals = approvals;
   }
 
+  /** EPIC-P92 (ADR-0130): Ergebnis-Suche am Zugende — der Hub verdrahtet sie wie die anderen Fähigkeiten. */
+  enableArtifacts(collector: ArtifactCollector): void {
+    this.artifacts = collector;
+  }
+
+  /** EPIC-P92: Schreib-Pfade und Antworttexte des laufenden Zugs — begrenzt, im Speicher; die Wahrheit liegt im Journal. */
+  private noteArtifactSignal(session: LiveSession, event: NormalizedEvent): void {
+    // Der Prompt öffnet das Fenster des Zugs (mit Luft für Dateien, die kurz vorher entstanden).
+    if (event.type === "user" && (event.payload as { kind?: unknown }).kind === "session.prompt") session.artifactSinceMs = Date.now() - 5000;
+    if (event.type === "tool_use") {
+      const turn = (session.artifactTurn ??= { written: [], texts: [] });
+      for (const path of writtenPathsOfToolUse(event)) if (turn.written.length < 500 && !turn.written.includes(path)) turn.written.push(path);
+    } else if (event.type === "assistant") {
+      const text = (event.payload as { text?: unknown }).text;
+      if (typeof text === "string" && text) {
+        const turn = (session.artifactTurn ??= { written: [], texts: [] });
+        turn.texts.push(text.slice(0, 20_000));
+        while (turn.texts.join("").length > 200_000) turn.texts.shift();
+      }
+    }
+  }
+
+  /**
+   * EPIC-P92: Die Suche läuft nach `session.turn_end`, asynchron. Das Fenster reicht vom
+   * Prompt des Zugs (ohne aufgezeichneten Prompt: vom letzten Zugende, sonst vom Session-Start)
+   * bis jetzt; Hashes früherer Ergebnisse kommen einmal je Laufzeit aus dem Journal (K7).
+   */
+  private async collectArtifactsAfterTurn(session: LiveSession): Promise<void> {
+    const collector = this.artifacts;
+    if (!collector || !this.live.has(session.record.id)) return;
+    const turn = session.artifactTurn;
+    delete session.artifactTurn;
+    const untilMs = Date.now() + 1000;
+    const sinceMs = session.artifactSinceMs ?? Date.parse(session.record.createdAt);
+    session.artifactSinceMs = untilMs;
+    if (!session.artifactHashes) {
+      const earlier = await this.store.replay(session.record.id);
+      session.artifactHashes = new Set(
+        earlier.flatMap((e) => {
+          const payload = e.payload as { kind?: unknown; artifacts?: unknown };
+          if (payload.kind !== "session.artifacts" || !Array.isArray(payload.artifacts)) return [];
+          return payload.artifacts.flatMap((a) => {
+            const hash = (a as { hash?: unknown }).hash;
+            return typeof hash === "string" ? [hash] : [];
+          });
+        }),
+      );
+    }
+    const result = await collector.collect({
+      sessionId: session.record.id,
+      root: session.workdir,
+      sinceMs,
+      untilMs,
+      written: turn?.written ?? [],
+      named: (turn?.texts ?? []).flatMap(namedPathsOfText),
+      knownHashes: session.artifactHashes,
+      addedSinceRef: session.worktreeIsolated ? session.record.worktreeSha : null,
+    });
+    if (result.artifacts.length === 0 && result.omitted === 0 && !result.reason) return;
+    await this.emitSystem(session, "session.artifacts", { artifacts: result.artifacts, omitted: result.omitted, reason: result.reason });
+    for (const a of result.artifacts) if (a.hash) session.artifactHashes.add(a.hash);
+    // Was der Agent benannt hat, wird dauerhaft (ADR-0130): Snapshot, dann Folgereignis.
+    if (!collector.snapshot) return;
+    for (const ref of result.artifacts) {
+      if (ref.origin !== "named" || ref.attachmentId) continue;
+      const saved = await collector.snapshot({ sessionId: session.record.id, root: session.workdir, path: ref.path, name: ref.name });
+      if ("attachmentId" in saved) await this.emitSystem(session, "session.artifact_saved", { path: ref.path, attachmentId: saved.attachmentId });
+      else await this.emitSystem(session, "session.artifact_save_failed", { path: ref.path, reason: saved.error, detail: saved.detail });
+    }
+  }
+
+  /**
+   * EPIC-P92: ein Ergebnis auf Zuruf sichern (Mensch über die Karte, Agent über die
+   * Freigabe) — nur Dateien im Arbeitsordner der eigenen Session; das Folgereignis landet
+   * auch bei beendeter Sessions im Journal (K7), damit jede Karte den Stand sieht.
+   */
+  async saveArtifact(sessionId: string, path: string, actor?: string): Promise<Ack & { attachmentId?: string }> {
+    const collector = this.artifacts;
+    if (!collector?.snapshot) return { ok: false, detail: "Ergebnisse sind auf diesem Hub nicht eingerichtet." };
+    const record = this.get(sessionId);
+    if (!record) return { ok: false, detail: "unknown session" };
+    const root = this.workdirOf(sessionId);
+    const rel = root ? relativeHint(root, path) : null;
+    if (!root || !rel) return { ok: false, detail: "Der Pfad liegt außerhalb des Arbeitsordners dieser Session." };
+    const saved = await collector.snapshot({ sessionId, root, path: rel });
+    if (!("attachmentId" in saved)) return { ok: false, detail: saved.detail };
+    const payload = { path: rel, attachmentId: saved.attachmentId, ...(actor ? { actor } : {}) };
+    const session = this.live.get(sessionId);
+    if (session) await this.emitSystem(session, "session.artifact_saved", payload);
+    else await this.appendCold(record, "session.artifact_saved", payload);
+    return { ok: true, attachmentId: saved.attachmentId };
+  }
+
+  /** Journal-Eintrag einer Session ohne laufenden Prozess — kein zweiter Schreiber, die Seq kommt vom Datensatz. */
+  private async appendCold(record: SessionRecord, kind: string, payload: Record<string, unknown>): Promise<void> {
+    const event: NormalizedEvent = { seq: record.lastSeq + 1, ts: new Date().toISOString(), sessionId: record.id, type: "system", summary: kind, payload: { kind, ...payload }, blobRef: null };
+    await this.store.append(record.id, [event]);
+    record.lastSeq = event.seq;
+    record.updatedAt = event.ts;
+    this.persist(record);
+  }
+
   /** T7.4: see ApprovalFlow.requestAgentAction. */
   requestAgentAction(kind: AgentActionKind, sessionId: string | null, payload: Record<string, unknown>, actor: string): Promise<Ack & { approvalId?: string }> {
     return this.flow.requestAgentAction(kind, sessionId, payload, actor);
@@ -770,7 +876,7 @@ export abstract class SessionManagerRuntime {
    * Abgeleitet und seitenweise gezählt (kein neuer Zustand, K7): große Sessions
    * landen nie komplett im Speicher.
    */
-  async tokenTotals(sessionId: string, pageSize = 1000): Promise<SessionTokenTotals> {
+  async tokenTotals(sessionId: string, pageSize = 1000): Promise<SessionTokenTotals & { lastSeq: number }> {
     const tally = createTokenTally();
     let after = 0;
     for (;;) {
@@ -780,7 +886,7 @@ export abstract class SessionManagerRuntime {
       after = page[page.length - 1]!.seq;
       if (page.length < pageSize) break;
     }
-    return tally.result();
+    return { ...tally.result(), lastSeq: after };
   }
 
   async readBlob(sessionId: string, hash: string): Promise<Buffer> {
@@ -1135,6 +1241,8 @@ export abstract class SessionManagerRuntime {
       // T8.1: the card shows what happened last, in words.
       const act = activityOf(e);
       if (act) session.record.lastActivity = act;
+      // EPIC-P92: Signale des laufenden Zugs für die Ergebnis-Suche am Zugende.
+      if (this.artifacts) this.noteArtifactSignal(session, e);
       const native = (e.payload as { nativeSessionId?: unknown }).nativeSessionId;
       if (typeof native === "string" && native.length > 0) session.record.nativeSessionId = native;
       // ADR-0004: usageQuota is account-level, NEVER summed and NEVER
@@ -1163,6 +1271,8 @@ export abstract class SessionManagerRuntime {
     // EPIC-P21 T21.3: a finished turn becomes a measurement (derived from the stream, K7).
     if (enforced.some((e) => e.type === "system" && (e.payload as { kind?: unknown }).kind === "session.turn_end")) {
       void this.recordTurnMetrics(session.record.id).catch((err) => this.logger.warn("turn metrics not recorded", { sessionId: session.record.id, err: err instanceof Error ? err.message : String(err) }));
+      // EPIC-P92 (ADR-0130): nach dem Zugende suchen — das Zugende selbst wartet nicht darauf.
+      if (this.artifacts) void this.collectArtifactsAfterTurn(session).catch((err) => this.logger.warn("artifacts not collected", { sessionId: session.record.id, err: err instanceof Error ? err.message : String(err) }));
     }
     this.maybeTitleWithModel(session, enforced);
     // BUG-0048: the provider moved on — "Freigabe nötig" without an open request is stale.

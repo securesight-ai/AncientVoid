@@ -4,7 +4,7 @@ import type { DarkPublication } from "./factory.ts";
 
 const ACTIONS = { created: "angelegt", linked: "um den Branch ergänzt", existing: "bestand schon" } as const;
 
-/** ADR-0130: aus dem veröffentlichten Branch eines Dark-Laufs wird ein Trail. */
+/** ADR-0132: aus dem veröffentlichten Branch eines Dark-Laufs wird ein Trail. */
 export function darkTrails(entire: Pick<EntireService, "linkBranch">): (publication: DarkPublication) => Promise<LoopDarkTrail> {
   return async ({ project, target, branch, baseBranch, prUrl }) => {
     const result = await entire.linkBranch(project, {

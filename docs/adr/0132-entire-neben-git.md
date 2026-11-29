@@ -1,4 +1,4 @@
-# ADR-0130 — Entire neben der Git-Seite: Git bleibt führend
+# ADR-0132 — Entire neben der Git-Seite: Git bleibt führend
 
 **Status:** akzeptiert (Nutzerauftrag 29.11.2026, EPIC-P91 Spur C; Nr. 9:
 Nutzerentscheid 29.11.2026, „Dark-Läufe bekommen das Maximum an Autonomie“) ·
