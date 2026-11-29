@@ -127,6 +127,25 @@ describe("Byte-Parität Anhänge ↔ Arbeitsordner (EPIC-P92 T92.6)", () => {
     expect(attachments.pathOf(pdf)).toBe(join(dir, "data", "attachments", pdf));
   });
 
+  it("BUG-0301: Relatives Bild im Markdown-Anhang löst über die Quelle auf — gleicher Fundort", async () => {
+    const md = await attachments.save(Buffer.from("# Bericht\n\n![Chart](chart.png)\n"), "bericht.md", "text/markdown", { origin: "agent", sessionId: "s1", path: "output/bericht.md", extract: false });
+    const png = await attachments.save(PNG, "chart.png", "image/png", { origin: "agent", sessionId: "s1", path: "output/chart.png", extract: false });
+
+    const res = await get(`/api/code/raw?attachment=${md.id}&path=chart.png`);
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toBe("image/png");
+    expect(res.rawPayload.equals(PNG)).toBe(true);
+    expect(res.headers.etag).toBe(`"${png.id}"`);
+
+    // Gegenproben: die Id selbst bleibt der normale Weg; fremde und ausbrechende Pfade bleiben 404.
+    expect((await get(`/api/code/raw?attachment=${md.id}&path=${md.id}`)).statusCode).toBe(200);
+    expect((await get(`/api/code/raw?attachment=${md.id}&path=${"f".repeat(64)}`)).statusCode).toBe(404);
+    expect((await get(`/api/code/raw?attachment=${md.id}&path=../chart.png`)).statusCode).toBe(404);
+    // Ein Anhang ohne Quelle (nutzerhochgeladen) hat kein Geschwisterkind — Verhalten wie bisher.
+    const ohneQuelle = (await upload(PDF, "fremd.pdf", "application/octet-stream")).id!;
+    expect((await get(`/api/code/raw?attachment=${ohneQuelle}&path=chart.png`)).statusCode).toBe(404);
+  });
+
   it("BUG-0299: Meta nennt die Id als Revision — also müssen range, line und find die Id auch akzeptieren", async () => {
     const { status, id } = await upload(Buffer.from("Zeile eins\nZeile zwei\n"), "bericht.txt", "application/octet-stream");
     expect(status).toBe(201);
