@@ -312,4 +312,5 @@ Nightly ohne Git-Historie ([BUG-0296](../bugs/bug-0296-nightly-ohne-historie-kor
 - AI-P84-5: Verify-Lauf der Negativkontrolle datiert ablegen; Smoke ohne Ablehnung für `claude` und `claude-zai`. —
   zurück als: T84.10.
 - AI-P84-6: Nightly `vitest-full` grün belegen und BUG-0296 auf `done` ziehen. — zurück als: Bug
-  ([BUG-0296](../bugs/bug-0296-nightly-ohne-historie-korpustest-rot.md)).
+  ([BUG-0296](../bugs/bug-0296-nightly-ohne-historie-korpustest-rot.md)). *Erledigt 29.11.2026: Fix
+  PR #497, Nightly-Lauf 46296527437 auf `4423d5f7`, `vitest-full` grün.*
