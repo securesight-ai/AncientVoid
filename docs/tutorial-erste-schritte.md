@@ -2,13 +2,9 @@
 
 **Art:** tutorial
 
-Stand 2026-11-25 (Frischhalte-Review, drift 31 > 30 nach P80/P81/P82-Ausläufen
-und dem Swarm-Rename (ADR-0123): Wizard-Pfad (`./setup.sh --yes --adapter=dummy`),
-Device-Token und `/api/ready` unverändert; der Erststart-Ablauf (Dock → Session →
-Nachricht) bleibt derselbe. Der Dock-Eintrag „Teams" heißt jetzt „Swarms" — für
-diesen Ablauf ohne Bedeutung, er startet wie bisher eine einzelne Session.
-Icon-Leisten-Tooltips, Glocke, `ralph-hub`, Main-Sync, Statuspunkte und
-Prompt-Verbessern unverändert.
+Stand 2026-11-30. Der Erststart führt vom Setup-Wizard über den Device-Token
+zur ersten Session mit dem eingebauten Übungsagenten. Titel und ursprünglicher
+Auftrag lassen sich durch Antippen im Sitzungskopf vollständig lesen.
 
 Ziel: Du hast einen laufenden Hub, dein Handy zeigt ihn an, und du hast von
 dort aus eine Nachricht an eine laufende Agent-Session geschickt. Wir nehmen
