@@ -1,7 +1,7 @@
 ---
 id: BUG-0289
 slug: leseflaeche-in-kacheln-auf-48-pixelt
-status: open
+status: done
 severity: S2
 area: pwa
 instance: dev
@@ -100,5 +100,19 @@ kürzer.
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
-- [ ] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [ ] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`) — nie angelegt, in Doku geschlossen
+- [x] `bugfix` oder offen lassen — geschlossen (Hebel 1 geliefert, Hebel 2 nicht nötig)
+
+## Abschluss (29.11.2026)
+
+Gelöst über Hebel 1 — die Kopf-Slimming: `6208c8cb` (Titel und Ursprung je eine
+Zeile, Kopf 216 → 124 px), `97950a13` (Titel eine Stufe kleiner, voller Text im
+Modal), `cc6f0bfc` (Kopf-Knöpfe teilen das Band der Titelzeile).
+
+Neu gemessen am 29.11.2026 (Playwright-Chromium, 1280 × 633, einzelne
+Sitzungskachel, Deploy-Stand `7d7ac16a`): Topbar **85 px** (vorher 163),
+Run-Strip **27 px** (vorher 101), **`.tail-scroll` 198 px bei 500 px Kachel**
+(≈ 40 %, vorher 48 px) — Die Lesefläche bekommt wieder den verfügbaren Raum.
+Nutzer-Nachschau am 29.11.2026: gefälliger Stand. Hebel 2 (Mess-Guard
+`Math.max(48, …)` in `SessionTail.tsx`) ist nie gebaut worden — nicht nötig,
+nachdem der Chrome abgespeckt hat; der Ring-0-Fall bleibt ungetestet.

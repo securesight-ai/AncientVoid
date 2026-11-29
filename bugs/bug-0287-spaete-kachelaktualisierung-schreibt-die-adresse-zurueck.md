@@ -1,7 +1,7 @@
 ---
 id: BUG-0287
 slug: spaete-kachelaktualisierung-schreibt-die-adresse-zurueck
-status: open
+status: done
 severity: S2
 area: pwa
 instance: dev
@@ -79,5 +79,17 @@ nur noch die Kacheln, nicht aber die Historie verändern lassen.
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
-- [ ] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [ ] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`) — nie angelegt, in Doku geschlossen
+- [x] `bugfix` oder offen lassen — geschlossen
+
+## Abschluss (29.11.2026)
+
+Implementiert in `fba3f082` (commit-body 26.11.2026): `changeWorkspace()`
+unterscheidet den echten Vorwärtsschritt (`pushState`) vom Fokus-Sprung,
+Kachel-Schließen und Seitentausch (`replaceState`); ergänzend `c14c15a9`
+(„Fokus-Sprung auf eine offene Kachel füllt nicht die Historie“). Die
+Messung im Commit-Text ist exakt der Repro-Pfad dieses Bugs (430×900,
+`history.length` wächst beim Öffnen um eins, `back()` landet auf der Liste
+und bleibt dort). Der vorgesehene unit-Fall in `main.test.tsx` wurde nie
+geschrieben — Beleg liegt in der Live-Messung; Nutzer-Nachschau am
+29.11.2026: Verhalten gefällt, Zurück bleibt wirksam.
