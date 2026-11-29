@@ -1,0 +1,39 @@
+[
+  {
+    "seq": 1,
+    "ts": "2026-11-11T08:00:00.000Z",
+    "type": "user",
+    "payload": {
+      "text": "Auftrag",
+      "kind": "session.prompt"
+    }
+  },
+  {
+    "seq": 2,
+    "ts": "2026-11-11T08:00:00.000Z",
+    "type": "tool_use",
+    "payload": {
+      "id": "call_img_1",
+      "tool": "read",
+      "input": "{\"filePath\":\"docs/bild.png\"}"
+    }
+  },
+  {
+    "seq": 3,
+    "ts": "2026-11-11T08:00:00.000Z",
+    "type": "tool_result",
+    "payload": {
+      "toolUseId": "call_img_1",
+      "isError": false,
+      "output": "Bild gelesen: docs/bild.png"
+    }
+  },
+  {
+    "seq": 4,
+    "ts": "2026-11-11T08:00:00.000Z",
+    "type": "assistant",
+    "payload": {
+      "text": "Bild ist gelesen."
+    }
+  }
+]

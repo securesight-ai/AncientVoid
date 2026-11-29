@@ -48,3 +48,24 @@ für Geräte mit Zugang lesbar — das ist Absicht.
   öffnet das **Vollbild**: Name, Größe, „herunterladen“, Schließen durch ✕, Tipp neben
   das Bild oder Esc. Der Link aus einer Agent-Nachricht öffnet dieselbe Ansicht.
 - Dokumente bleiben Chips und öffnen die Text-Ansicht (wie bisher, T7.10).
+
+## Was ein Klick tut (EPIC-P85)
+
+Eine zentrale Link-Klick-Policy (`apps/pwa/src/shared/link-policy.ts`, aktiv im
+Standardpfad) entscheidet identisch für Chat-Zeilen, Bildvorschau-Links und
+künftige Renderer:
+
+- **Eigener Hub-Ursprung** (Hash-Route) → bleibt in-app, kein zweites Fenster.
+- **Externer Link im Browser-Tab** → neuer Tab (`target="_blank"`, unverändert).
+- **Externer Link in der installierten App** → Fensterweg; Plattformwege je Gerät
+  werden gemessen (EPIC-P85 T85.1, Geräteläufe über P000) — solang gilt: kann das
+  Fenster nicht nachweislich geöffnet werden, kommt sichtbare Rückmeldung mit URL
+  (Ablage mit Kopieren), nie ein stiller Drop.
+- **`mailto:` und Unbekanntes** → unverändert.
+
+Langergedrückte Links zeigen weiter den Tooltip und lösen nicht aus — die Policy
+arbeitet in der Bubble-Phase nach der Tooltip-Fangphase.
+
+Bildvorschau ist jetzt registry-basiert (`features/session/visualizers/`): neue
+Adapter-Familie = ein Eintrag plus Fixture-Test, kein Renderer-Sonderfall. Stand
+je Familie: EPIC-P85 §3.3.

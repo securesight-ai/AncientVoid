@@ -1,168 +1,168 @@
 [
- {
-  "seq": 1,
-  "ts": "2026-11-11T08:00:00.000Z",
-  "sessionId": "s",
-  "type": "user",
-  "summary": "Auftrag",
-  "payload": {
-   "text": "Auftrag",
-   "kind": "session.prompt"
+  {
+    "seq": 1,
+    "ts": "2026-11-11T08:00:00.000Z",
+    "sessionId": "s",
+    "type": "user",
+    "summary": "Auftrag",
+    "payload": {
+      "text": "Auftrag",
+      "kind": "session.prompt"
+    },
+    "blobRef": null
   },
-  "blobRef": null
- },
- {
-  "seq": 2,
-  "ts": "2026-11-11T08:00:01.000Z",
-  "sessionId": "s",
-  "type": "system",
-  "summary": "copilot: auto-routed to mai-code-1.1-flash",
-  "payload": {
-   "kind": "copilot.model_resolved",
-   "model": "mai-code-1.1-flash"
+  {
+    "seq": 2,
+    "ts": "2026-11-11T08:00:01.000Z",
+    "sessionId": "s",
+    "type": "system",
+    "summary": "copilot: auto-routed to mai-code-1.1-flash",
+    "payload": {
+      "kind": "copilot.model_resolved",
+      "model": "mai-code-1.1-flash"
+    },
+    "blobRef": null
   },
-  "blobRef": null
- },
- {
-  "seq": 3,
-  "ts": "2026-11-11T08:00:02.000Z",
-  "sessionId": "s",
-  "type": "system",
-  "summary": "copilot: prompt received (65 chars)",
-  "payload": {
-   "kind": "copilot.user_echo",
-   "text": "Read a.txt and tell me its exact contents in quotes, nothing else"
+  {
+    "seq": 3,
+    "ts": "2026-11-11T08:00:02.000Z",
+    "sessionId": "s",
+    "type": "system",
+    "summary": "copilot: prompt received (65 chars)",
+    "payload": {
+      "kind": "copilot.user_echo",
+      "text": "Read a.txt and tell me its exact contents in quotes, nothing else"
+    },
+    "blobRef": null
   },
-  "blobRef": null
- },
- {
-  "seq": 4,
-  "ts": "2026-11-11T08:00:03.000Z",
-  "sessionId": "s",
-  "type": "system",
-  "summary": "copilot: turn start",
-  "payload": {
-   "kind": "copilot.turn_start",
-   "turnId": "0"
+  {
+    "seq": 4,
+    "ts": "2026-11-11T08:00:03.000Z",
+    "sessionId": "s",
+    "type": "system",
+    "summary": "copilot: turn start",
+    "payload": {
+      "kind": "copilot.turn_start",
+      "turnId": "0"
+    },
+    "blobRef": null
   },
-  "blobRef": null
- },
- {
-  "seq": 5,
-  "ts": "2026-11-11T08:00:04.000Z",
-  "sessionId": "s",
-  "type": "tool_use",
-  "summary": "copilot: view {\"path\":\"/tmp/copilot-test/a.txt\"}",
-  "payload": {
-   "id": "call_r7Dh3BCD5uqjsizGzoPgxUHy",
-   "tool": "view",
-   "input": {
-    "path": "/tmp/copilot-test/a.txt"
-   }
+  {
+    "seq": 5,
+    "ts": "2026-11-11T08:00:04.000Z",
+    "sessionId": "s",
+    "type": "tool_use",
+    "summary": "copilot: view {\"path\":\"/tmp/copilot-test/a.txt\"}",
+    "payload": {
+      "id": "call_r7Dh3BCD5uqjsizGzoPgxUHy",
+      "tool": "view",
+      "input": {
+        "path": "docs/bild.png"
+      }
+    },
+    "blobRef": null
   },
-  "blobRef": null
- },
- {
-  "seq": 6,
-  "ts": "2026-11-11T08:00:05.000Z",
-  "sessionId": "s",
-  "type": "tool_result",
-  "summary": "hello world\n",
-  "payload": {
-   "toolUseId": "call_r7Dh3BCD5uqjsizGzoPgxUHy",
-   "isError": false,
-   "output": "hello world\n"
+  {
+    "seq": 6,
+    "ts": "2026-11-11T08:00:05.000Z",
+    "sessionId": "s",
+    "type": "tool_result",
+    "summary": "hello world\n",
+    "payload": {
+      "toolUseId": "call_r7Dh3BCD5uqjsizGzoPgxUHy",
+      "isError": false,
+      "output": "hello world\n"
+    },
+    "blobRef": null
   },
-  "blobRef": null
- },
- {
-  "seq": 7,
-  "ts": "2026-11-11T08:00:06.000Z",
-  "sessionId": "s",
-  "type": "system",
-  "summary": "copilot: turn end",
-  "payload": {
-   "kind": "copilot.turn_end",
-   "turnId": "0"
+  {
+    "seq": 7,
+    "ts": "2026-11-11T08:00:06.000Z",
+    "sessionId": "s",
+    "type": "system",
+    "summary": "copilot: turn end",
+    "payload": {
+      "kind": "copilot.turn_end",
+      "turnId": "0"
+    },
+    "blobRef": null
   },
-  "blobRef": null
- },
- {
-  "seq": 8,
-  "ts": "2026-11-11T08:00:07.000Z",
-  "sessionId": "s",
-  "type": "system",
-  "summary": "copilot: turn start",
-  "payload": {
-   "kind": "copilot.turn_start",
-   "turnId": "1"
+  {
+    "seq": 8,
+    "ts": "2026-11-11T08:00:07.000Z",
+    "sessionId": "s",
+    "type": "system",
+    "summary": "copilot: turn start",
+    "payload": {
+      "kind": "copilot.turn_start",
+      "turnId": "1"
+    },
+    "blobRef": null
   },
-  "blobRef": null
- },
- {
-  "seq": 9,
-  "ts": "2026-11-11T08:00:08.000Z",
-  "sessionId": "s",
-  "type": "assistant",
-  "summary": "\"hello world\"",
-  "payload": {
-   "text": "\"hello world\""
+  {
+    "seq": 9,
+    "ts": "2026-11-11T08:00:08.000Z",
+    "sessionId": "s",
+    "type": "assistant",
+    "summary": "\"hello world\"",
+    "payload": {
+      "text": "\"hello world\""
+    },
+    "blobRef": null
   },
-  "blobRef": null
- },
- {
-  "seq": 10,
-  "ts": "2026-11-11T08:00:09.000Z",
-  "sessionId": "s",
-  "type": "system",
-  "summary": "copilot: turn end",
-  "payload": {
-   "kind": "copilot.turn_end",
-   "turnId": "1"
+  {
+    "seq": 10,
+    "ts": "2026-11-11T08:00:09.000Z",
+    "sessionId": "s",
+    "type": "system",
+    "summary": "copilot: turn end",
+    "payload": {
+      "kind": "copilot.turn_end",
+      "turnId": "1"
+    },
+    "blobRef": null
   },
-  "blobRef": null
- },
- {
-  "seq": 11,
-  "ts": "2026-11-11T08:00:10.000Z",
-  "sessionId": "s",
-  "type": "system",
-  "summary": "copilot: usage checkpoint — 1 premium request(s) this session",
-  "payload": {
-   "kind": "copilot.usage_checkpoint",
-   "totalPremiumRequests": 1,
-   "totalNanoAiu": 347828000
+  {
+    "seq": 11,
+    "ts": "2026-11-11T08:00:10.000Z",
+    "sessionId": "s",
+    "type": "system",
+    "summary": "copilot: usage checkpoint — 1 premium request(s) this session",
+    "payload": {
+      "kind": "copilot.usage_checkpoint",
+      "totalPremiumRequests": 1,
+      "totalNanoAiu": 347828000
+    },
+    "blobRef": null
   },
-  "blobRef": null
- },
- {
-  "seq": 12,
-  "ts": "2026-11-11T08:00:11.000Z",
-  "sessionId": "s",
-  "type": "system",
-  "summary": "copilot: run finished (exit 0)",
-  "payload": {
-   "kind": "copilot.result",
-   "exitCode": 0,
-   "premiumRequests": 1,
-   "sessionDurationMs": 4420,
-   "codeChanges": {
-    "linesAdded": 0,
-    "linesRemoved": 0,
-    "filesModified": []
-   }
+  {
+    "seq": 12,
+    "ts": "2026-11-11T08:00:11.000Z",
+    "sessionId": "s",
+    "type": "system",
+    "summary": "copilot: run finished (exit 0)",
+    "payload": {
+      "kind": "copilot.result",
+      "exitCode": 0,
+      "premiumRequests": 1,
+      "sessionDurationMs": 4420,
+      "codeChanges": {
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "filesModified": []
+      }
+    },
+    "blobRef": null
   },
-  "blobRef": null
- },
- {
-  "seq": 13,
-  "ts": "2026-11-11T08:00:12.000Z",
-  "sessionId": "s",
-  "type": "system",
-  "summary": "turn end",
-  "payload": {
-   "kind": "session.turn_end"
-  },
-  "blobRef": null
- }
+  {
+    "seq": 13,
+    "ts": "2026-11-11T08:00:12.000Z",
+    "sessionId": "s",
+    "type": "system",
+    "summary": "turn end",
+    "payload": {
+      "kind": "session.turn_end"
+    },
+    "blobRef": null
+  }
 ]
