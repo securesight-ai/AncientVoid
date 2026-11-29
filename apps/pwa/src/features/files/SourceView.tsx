@@ -18,8 +18,10 @@ export interface Jump {
 /**
  * EPIC-P46 T46.7 (ADR-0058 §7): Text mit Zeilennummern, Syntaxfarben (nur Darstellung), Zeilensprung und Suche über
  * die ganze Datei (hostseitig). Genau ein Abschnitt im DOM; jeder Abschnitt ist an die Revision gebunden.
+ *
+ * `compact` (P49): Werkzeuge auf Abruf, Blättern nur bei mehreren Abschnitten.
  */
-export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFeedbackAdded }: { api: HubApi; target: string; meta: FileMeta; onStale: () => void; diagnostics: DiagnosticsResult | null; jump: Jump | null; onFeedbackAdded?: () => void }) {
+export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFeedbackAdded, compact = false, toolsOpen = false }: { api: HubApi; target: string; meta: FileMeta; onStale: () => void; diagnostics: DiagnosticsResult | null; jump: Jump | null; onFeedbackAdded?: () => void; compact?: boolean; toolsOpen?: boolean }) {
   const [page, setPage] = useState<{ offset: number; length: number; text: string; nextOffset: number | null; startLine: number | null } | null>(null);
   const [trail, setTrail] = useState<number[]>([]);
   const [at, setAt] = useState(meta.bomBytes);
@@ -167,45 +169,52 @@ export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFe
     else content = text;
     return (
       <div key={n} data-line={n} class={`file-line${inSel ? " sel" : ""}${f ? " focus" : ""}${perLine.has(n) ? " has-diag" : ""}`} title={perLine.get(n)}>
-        <button
-          type="button"
-          class="file-ln"
-          aria-label={`Zeile ${n} auswählen`}
-          onClick={(e) => setSel(e.shiftKey && sel ? { a: sel.a, b: n } : { a: n, b: n })}
-        >
-          {n}
-        </button>
+        {!compact && (
+          <button
+            type="button"
+            class="file-ln"
+            aria-label={`Zeile ${n} auswählen`}
+            onClick={(e) => setSel(e.shiftKey && sel ? { a: sel.a, b: n } : { a: n, b: n })}
+          >
+            {n}
+          </button>
+        )}
         <span class="file-lt">{content === "" ? " " : content}</span>
       </div>
     );
   });
 
+  // Die ganze Datei ist geladen und niemand hat geblättert: Zeilen-/Byte-Sprung und Vor-/Zurück haben nichts zu melden.
+  const whole = page.nextOffset === null && page.offset === meta.bomBytes && trail.length === 0;
+
   return (
     <>
-      <div class="file-tools">
-        <input class="file-pager-jump" inputMode="numeric" placeholder={t("files.line")} aria-label={t("files.jump_line")} value={goto} onInput={(e) => setGoto((e.target as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === "Enter" && /^\d+$/.test(goto) && Number(goto) > 0) void jumpTo(Number(goto)); }} />
-        <input class="file-find" placeholder={t("files.search_whole")} aria-label={t("files.search_in_file")} value={query} onInput={(e) => { setQuery((e.target as HTMLInputElement).value); lastFind.current = null; }} onKeyDown={(e) => { if (e.key === "Enter") void find(lastFind.current ? "next" : "start"); }} />
-        <Button onClick={() => void find(lastFind.current ? "next" : "start")} disabled={!query}>{lastFind.current ? "Weiter" : "Suchen"}</Button>
-        <label class="dim"><input type="checkbox" checked={cs} onChange={(e) => { setCs((e.target as HTMLInputElement).checked); lastFind.current = null; }} /> {t("files.case")}</label>
-        <label class="dim file-wrap"><input type="checkbox" checked={wrap} onChange={(e) => setWrap((e.target as HTMLInputElement).checked)} /> {t("files.word_wrap")}</label>
-        {selRange && (
-          <>
+      {(!compact || toolsOpen) && (
+        <div class="file-tools">
+          <input class="file-pager-jump" inputMode="numeric" placeholder={t("files.line")} aria-label={t("files.jump_line")} value={goto} onInput={(e) => setGoto((e.target as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === "Enter" && /^\d+$/.test(goto) && Number(goto) > 0) void jumpTo(Number(goto)); }} />
+          <input class="file-find" placeholder={t("files.search_whole")} aria-label={t("files.search_in_file")} value={query} onInput={(e) => { setQuery((e.target as HTMLInputElement).value); lastFind.current = null; }} onKeyDown={(e) => { if (e.key === "Enter") void find(lastFind.current ? "next" : "start"); }} />
+          <Button onClick={() => void find(lastFind.current ? "next" : "start")} disabled={!query}>{lastFind.current ? "Weiter" : "Suchen"}</Button>
+          <label class="dim"><input type="checkbox" checked={cs} onChange={(e) => { setCs((e.target as HTMLInputElement).checked); lastFind.current = null; }} /> {t("files.case")}</label>
+          <label class="dim file-wrap"><input type="checkbox" checked={wrap} onChange={(e) => setWrap((e.target as HTMLInputElement).checked)} /> {t("files.word_wrap")}</label>
+          {selRange && (
             <Button onClick={() => addFeedback(false)} data-testid="file-feedback-add">{t("files.line")}{selRange.from === selRange.to ? "" : "n"} {selRange.from === selRange.to ? selRange.from : `${selRange.from}–${selRange.to}`} {t("files.to_feedback")}</Button>
-          </>
-        )}
-      </div>
+          )}
+        </div>
+      )}
       {colored === null && page.text.length > HIGHLIGHT_MAX_CHARS && HLJS_LANGUAGES[meta.language] && <div class="dim file-note" data-testid="file-nocolor">{t("files.syntax_off")} {HIGHLIGHT_MAX_CHARS.toLocaleString("de-DE")} {t("files.characters")}</div>}
       {findNote && <div class="dim file-find-note" role="status" data-testid="file-find-note">{findNote}</div>}
-      <div class="file-pager">
-        <Button disabled={trail.length === 0} aria-label={t("files.prev_section")} onClick={() => { const prev = trail[trail.length - 1]!; setTrail(trail.slice(0, -1)); setAt(prev); setFocus(null); }}>‹</Button>
-        <span class="dim" data-testid="file-pager-range">
-          {t("files.line")} {first.toLocaleString("de-DE")}–{(first + Math.max(lines.length - 1, 0)).toLocaleString("de-DE")} {t("files.bytes_frag")} {page.offset.toLocaleString("de-DE")}–{(page.offset + page.length).toLocaleString("de-DE")} {t("common.word_of")} {meta.bytes.toLocaleString("de-DE")}
-          {page.nextOffset === null && " · Ende"}
-        </span>
-        <Button disabled={page.nextOffset === null} aria-label={t("files.next_section")} onClick={() => { setTrail([...trail, at]); setAt(page.nextOffset!); setFocus(null); }}>›</Button>
-        <input class="file-pager-jump" inputMode="numeric" placeholder={t("files.byte_offset")} aria-label={t("files.jump_byte")} onKeyDown={(e) => { const v = (e.target as HTMLInputElement).value; if (e.key === "Enter" && /^\d+$/.test(v)) { setTrail([...trail, at]); setAt(Math.max(Math.min(Number(v), Math.max(meta.bytes - 1, 0)), meta.bomBytes)); setFocus(null); } }} />
-      </div>
-      <div ref={body} class={wrap ? "file-code wrap" : "file-code"} data-testid="file-text" tabIndex={0}>{rows}</div>
+      {(!compact || !whole) && (
+        <div class="file-pager">
+          <Button disabled={trail.length === 0} aria-label={t("files.prev_section")} onClick={() => { const prev = trail[trail.length - 1]!; setTrail(trail.slice(0, -1)); setAt(prev); setFocus(null); }}>‹</Button>
+          <span class="dim" data-testid="file-pager-range">
+            {t("files.line")} {first.toLocaleString("de-DE")}–{(first + Math.max(lines.length - 1, 0)).toLocaleString("de-DE")} {t("files.bytes_frag")} {page.offset.toLocaleString("de-DE")}–{(page.offset + page.length).toLocaleString("de-DE")} {t("common.word_of")} {meta.bytes.toLocaleString("de-DE")}
+            {page.nextOffset === null && " · Ende"}
+          </span>
+          <Button disabled={page.nextOffset === null} aria-label={t("files.next_section")} onClick={() => { setTrail([...trail, at]); setAt(page.nextOffset!); setFocus(null); }}>›</Button>
+          <input class="file-pager-jump" inputMode="numeric" placeholder={t("files.byte_offset")} aria-label={t("files.jump_byte")} onKeyDown={(e) => { const v = (e.target as HTMLInputElement).value; if (e.key === "Enter" && /^\d+$/.test(v)) { setTrail([...trail, at]); setAt(Math.max(Math.min(Number(v), Math.max(meta.bytes - 1, 0)), meta.bomBytes)); setFocus(null); } }} />
+        </div>
+      )}
+      <div ref={body} class={`${wrap ? "file-code wrap" : "file-code"}${compact ? " file-code--compact" : ""}`} data-testid="file-text" tabIndex={0}>{rows}</div>
     </>
   );
 }

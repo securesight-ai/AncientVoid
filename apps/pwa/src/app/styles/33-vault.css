@@ -1,5 +1,7 @@
 /* EPIC-P49 (ADR-0063): Knowledge Vault — Picker, Liste, Editor. */
 .vault-pane { display: flex; flex-direction: column; gap: 8px; min-height: 0; height: 100%; }
+/* Werkzeug der Liste (Ordner, neue Notiz, Suche) — schmal weicht es mit der Liste der geöffneten Datei. */
+.vault-toolbar { display: flex; flex-direction: column; gap: 8px; }
 .vault-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .vault-title { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
 .vault-new { display: flex; gap: 6px; }
@@ -16,8 +18,11 @@
 .vault-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vault-meta { font-size: var(--text-xs); white-space: nowrap; }
 .vault-file { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; overflow: auto; }
-.vault-file-head { display: flex; gap: 6px; align-items: center; }
-.vault-file-name { overflow: hidden; text-overflow: ellipsis; }
+.vault-file-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.vault-file-name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vault-file-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+/* „← Liste“ nur im Drill-down (schmal); breit steht die Liste neben der Datei. */
+.vault-back { display: none; white-space: nowrap; }
 .vault-editor { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; }
 .vault-textarea { flex: 1; min-height: 240px; resize: vertical; background: var(--bg-elev); color: var(--fg); border: 1px solid var(--bg-chip); border-radius: var(--radius); padding: 10px; font-family: var(--font-code); font-size: var(--text-md); }
 .vault-editor-actions { display: flex; gap: 10px; align-items: center; }
@@ -29,8 +34,17 @@
 .vault-path { background: var(--bg-chip); border-radius: var(--radius-sm); padding: 2px 6px; overflow-wrap: anywhere; }
 .vault-choose { align-self: flex-start; }
 
-/* Mobil: Liste oben, Datei darunter (keine dritte Spalte). */
+/* Schmal (Handy, Tablet): Liste und Datei teilen sich die Breite nicht — Drill-down.
+   Ohne Datei füllt die Liste die Seite; mit Datei weichen Werkzeug und Liste der Datei,
+   „← Liste“ kehrt zurück. Die Kopfzeile bricht nach dem Namen: Tasten in die zweite Zeile. */
 @media (max-width: 1023px) {
   .vault-body { flex-direction: column; }
-  .vault-list { max-width: none; min-width: 0; max-height: 32vh; }
+  .vault-list { max-width: none; min-width: 0; }
+  .vault-pane:not(:has(.vault-file)) .vault-list { flex: 1; }
+  .vault-pane:has(.vault-file) .vault-toolbar, .vault-pane:has(.vault-file) .vault-list { display: none; }
+  .vault-back { display: inline-flex; }
+  .vault-popout-text { display: none; }
+  .vault-file-actions { flex-basis: 100%; }
+  .vault-file .file-viewer-modes { margin-left: 0; width: 100%; gap: 4px; }
+  .vault-file .file-viewer-modes .ui-chip { padding: 4px 8px; }
 }

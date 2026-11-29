@@ -1,8 +1,7 @@
 import { test, expect } from "../support/fixtures.ts";
 import type { TestHub } from "../support/hub.ts";
 import type { Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { readFileSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -32,13 +31,15 @@ test.describe("Knowledge Vault (EPIC-P49)", () => {
     await pickVaultRoot(app, hub);
     await app.getByLabel("Neue Notiz").fill("Wichtige Erkenntnis");
     await app.getByRole("button", { name: "Anlegen" }).click();
-    await expect(app.locator(".vault-row").filter({ hasText: "Wichtige Erkenntnis.md" })).toBeVisible();
+    await expect(app.locator(".vault-file-name")).toHaveText("Wichtige Erkenntnis.md");
     await expect(app.locator(".vault-textarea")).toBeVisible();
     await app.locator(".vault-textarea").fill("# Besser\n\nZwei Gedanken.\n");
     await expect(app.locator('[data-testid=vault-save-status]')).toHaveText("gespeichert", { timeout: 5_000 });
     await expect(app.getByRole("button", { name: "Speichern", exact: true })).toHaveCount(0);
+    await app.getByRole("button", { name: "← Liste" }).click();
     await app.getByLabel("Neue Notiz").fill("Andere Notiz");
     await app.getByRole("button", { name: "Anlegen" }).click();
+    await app.getByRole("button", { name: "← Liste" }).click();
     await app.locator('[data-testid=vault-search]').fill("Wichtig");
     await expect(app.locator(".vault-row").filter({ hasText: "Wichtige Erkenntnis.md" })).toBeVisible();
     await expect(app.locator(".vault-row").filter({ hasText: "Andere Notiz.md" })).toHaveCount(0);
@@ -147,6 +148,8 @@ test.describe("Vault-Root frei wählbar (EPIC-P51 T51.3, ADR-0063-Ergänzung)", 
     // Alte Datei öffnen (setzt auch den Deep-Link-Hash), dann den Root wechseln.
     await app.locator(".vault-row").filter({ hasText: "alte-notiz.md" }).click();
     await expect(app.locator(".vault-file-name")).toContainText("alte-notiz.md");
+    const back = app.getByRole("button", { name: "← Liste" });
+    if (await back.isVisible()) await back.click();
     await app.getByRole("button", { name: "Ordner wechseln" }).click();
     await expect(app.locator('[data-testid=vault-picker]')).toBeVisible();
     await app.getByRole("button", { name: "📁 projects" }).click();
@@ -210,8 +213,63 @@ test.describe("Dateiinhalt kopieren", () => {
     await app.locator(".vault-row").filter({ hasText: "bild.bin" }).click();
     await app.getByTestId("vault-copy").click();
     await expect(app.getByTestId("vault-copy")).toHaveText("Kein Text — nicht kopierbar");
+    await app.getByRole("button", { name: "← Liste" }).click();
     await app.locator(".vault-row").filter({ hasText: "gross.md" }).click();
     await app.getByTestId("vault-copy").click();
     await expect(app.getByTestId("vault-copy")).toHaveText("Zu groß zum Kopieren");
+  });
+});
+
+test.describe("Notizen-Layout (EPIC-P49)", () => {
+  test("Handy: Datei hat Platz, Suche bleibt erreichbar und Liste kehrt zurück", async ({ app, hub }) => {
+    const dir = await pickVaultRoot(app, hub);
+    writeFileSync(join(dir, "a.md"), "# A\n");
+    writeFileSync(join(dir, "b.md"), "# B\n");
+    await app.reload();
+    const row = app.locator(".vault-row").filter({ hasText: "a.md" });
+    await row.click();
+    await expect(row).toBeHidden();
+    await expect(app.getByTestId("vault-search")).toBeHidden();
+
+    const viewer = app.getByTestId("file-viewer");
+    const text = viewer.getByTestId("file-text");
+    await expect(text).toHaveText("# A");
+    const bounds = (await text.boundingBox())!;
+    expect(bounds.width).toBeGreaterThan(app.viewportSize()!.width * 0.8);
+    await expect(viewer.getByTestId("file-pager-range")).toHaveCount(0);
+
+    const search = viewer.getByRole("button", { name: "Suchen", exact: true });
+    await search.click();
+    await expect(viewer.getByRole("textbox", { name: "In Datei suchen" })).toBeVisible();
+
+    await app.getByRole("button", { name: "Bearbeiten" }).click();
+    await expect(app.locator(".vault-textarea")).toBeVisible();
+    // Input und Klick im selben Browser-Task: Der Debounce kann noch nicht ausgelöst haben.
+    await app.evaluate(() => {
+      const area = document.querySelector<HTMLTextAreaElement>(".vault-textarea")!;
+      area.value = "# A\n\nfrisch getippt\n";
+      area.dispatchEvent(new Event("input", { bubbles: true }));
+      document.querySelector<HTMLButtonElement>(".vault-back")!.click();
+    });
+    await expect(row).toBeVisible();
+    await expect(app).toHaveURL(/#\/notizen$/);
+    expect(readFileSync(join(dir, "a.md"), "utf8")).toBe("# A\n\nfrisch getippt\n");
+    await app.goBack();
+    await expect(text).toContainText("frisch getippt");
+  });
+
+  test("Datei und Liste stehen auf breitem Bildschirm nebeneinander @desktop", async ({ app, hub }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "Breites Desktop-Layout");
+    const dir = await pickVaultRoot(app, hub);
+    writeFileSync(join(dir, "a.md"), "# A\n");
+    await app.reload();
+    const row = app.locator(".vault-row").filter({ hasText: "a.md" });
+    await row.click();
+    const viewer = app.getByTestId("file-viewer");
+    await expect(row).toBeVisible();
+    await expect(viewer).toBeVisible();
+    const rowBounds = (await row.boundingBox())!;
+    const fileBounds = (await viewer.boundingBox())!;
+    expect(fileBounds.x).toBeGreaterThanOrEqual(rowBounds.x + rowBounds.width);
   });
 });
