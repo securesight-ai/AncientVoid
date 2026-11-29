@@ -96,55 +96,58 @@ export function GitGraphPane({
             const sources = row.merge ? mergeSources(row.commit, bySha) : [];
             return (
               <li key={row.commit.sha} class={`git-graph-row${row.merge ? " merge" : ""}`} data-sha={row.commit.sha}>
-                <svg class="git-graph-rails" width={graphW} height={svgH} aria-hidden="true">
-                  {row.active.map((lane) => (
-                    <line
-                      key={`a${lane}`}
-                      x1={8 + lane * LANE_W}
-                      y1={0}
-                      x2={8 + lane * LANE_W}
-                      y2={svgH}
-                      stroke={GIT_LANE_COLORS[lane % GIT_LANE_COLORS.length]}
-                      stroke-width="2.5" stroke-linecap="round"
-                    />
-                  ))}
-                  {/* Spur des Commits von oben bis zum Punkt */}
-                  <line
-                    x1={8 + row.lane * LANE_W}
-                    y1={0}
-                    x2={8 + row.lane * LANE_W}
-                    y2={dotY}
-                    stroke={color}
-                    stroke-width="2.5" stroke-linecap="round"
-                  />
-                  {row.edges.map((e, ei) => {
-                    const x1 = 8 + e.fromLane * LANE_W;
-                    const x2 = 8 + e.toLane * LANE_W;
-                    const y1 = dotY;
-                    const y2 = svgH;
-                    const c = GIT_LANE_COLORS[e.colorLane % GIT_LANE_COLORS.length];
-                    if (x1 === x2) {
-                      return <line key={ei} x1={x1} y1={y1} x2={x2} y2={y2} stroke={c} stroke-width="2.5" stroke-linecap="round" />;
-                    }
-                    return (
-                      <path
-                        key={ei}
-                        d={`M ${x1} ${y1} C ${x1} ${(y1 + y2) / 2}, ${x2} ${(y1 + y2) / 2}, ${x2} ${y2}`}
-                        fill="none"
-                        stroke={c}
+                {/* Die Spuren reichen bis zum Zeilenende, auch wenn Text oder Trail-Spalte die Zeile höher machen. */}
+                <div class="git-graph-rails" style={`width:${graphW}px;min-height:${svgH}px`}>
+                  <svg width={graphW} height="100%" aria-hidden="true">
+                    {row.active.map((lane) => (
+                      <line
+                        key={`a${lane}`}
+                        x1={8 + lane * LANE_W}
+                        y1={0}
+                        x2={8 + lane * LANE_W}
+                        y2="100%"
+                        stroke={GIT_LANE_COLORS[lane % GIT_LANE_COLORS.length]}
                         stroke-width="2.5" stroke-linecap="round"
                       />
-                    );
-                  })}
-                  <circle
-                    cx={8 + row.lane * LANE_W}
-                    cy={dotY}
-                    r={row.merge ? DOT_R + 1.5 : DOT_R}
-                    fill={color}
-                    stroke={isHead ? "var(--fg)" : "var(--bg)"}
-                    stroke-width={isHead ? 3 : 2}
-                  />
-                </svg>
+                    ))}
+                    {/* Spur des Commits von oben bis zum Punkt */}
+                    <line
+                      x1={8 + row.lane * LANE_W}
+                      y1={0}
+                      x2={8 + row.lane * LANE_W}
+                      y2={dotY}
+                      stroke={color}
+                      stroke-width="2.5" stroke-linecap="round"
+                    />
+                    {row.edges.map((e, ei) => {
+                      const x1 = 8 + e.fromLane * LANE_W;
+                      const x2 = 8 + e.toLane * LANE_W;
+                      const c = GIT_LANE_COLORS[e.colorLane % GIT_LANE_COLORS.length];
+                      if (x1 === x2) {
+                        return <line key={ei} x1={x1} y1={dotY} x2={x2} y2="100%" stroke={c} stroke-width="2.5" stroke-linecap="round" />;
+                      }
+                      return (
+                        <g key={ei}>
+                          <path
+                            d={`M ${x1} ${dotY} C ${x1} ${(dotY + svgH) / 2}, ${x2} ${(dotY + svgH) / 2}, ${x2} ${svgH}`}
+                            fill="none"
+                            stroke={c}
+                            stroke-width="2.5" stroke-linecap="round"
+                          />
+                          <line x1={x2} y1={svgH} x2={x2} y2="100%" stroke={c} stroke-width="2.5" stroke-linecap="round" />
+                        </g>
+                      );
+                    })}
+                    <circle
+                      cx={8 + row.lane * LANE_W}
+                      cy={dotY}
+                      r={row.merge ? DOT_R + 1.5 : DOT_R}
+                      fill={color}
+                      stroke={isHead ? "var(--fg)" : "var(--bg)"}
+                      stroke-width={isHead ? 3 : 2}
+                    />
+                  </svg>
+                </div>
                 <div class="git-graph-body">
                   <button type="button" class="git-graph-commit" onClick={() => setExpanded(open ? null : row.commit.sha)}>
                     <code class="git-graph-sha">{row.commit.shortSha}</code>

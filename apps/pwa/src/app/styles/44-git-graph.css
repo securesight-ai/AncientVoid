@@ -5,8 +5,10 @@
 .git-graph-list { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; min-height: 0; }
 /* BUG-0190: keine Lücke zwischen Zeilen — Spurlinien stoßen Kante an Kante. */
 .git-graph-row { display: flex; gap: 4px; align-items: flex-start; margin: 0; padding: 0; }
-.git-graph-rails { flex: 0 0 auto; display: block; margin: 0; }
-.git-graph-body { flex: 1; min-width: 0; border-bottom: 1px solid var(--bg-chip); padding: 4px 0 8px; min-height: 44px; box-sizing: border-box; }
+/* Die Spurfläche ist so hoch wie ihre Zeile; das SVG füllt sie, ohne selbst Höhe zu verlangen. */
+.git-graph-rails { flex: 0 0 auto; align-self: stretch; position: relative; margin: 0; }
+.git-graph-rails > svg { position: absolute; top: 0; left: 0; display: block; }
+.git-graph-body { flex: 1; align-self: stretch; min-width: 0; border-bottom: 1px solid var(--bg-chip); padding: 4px 0 8px; min-height: 44px; box-sizing: border-box; }
 .git-graph-commit {
   display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline;
   width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 2px 4px;
