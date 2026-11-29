@@ -63,11 +63,14 @@ function istWeg(err: unknown): boolean {
   return err instanceof Error && /404|unknown attachment|not found/.test(err.message);
 }
 
-function ArtifactCard({ api, artifact, target, onOpen }: { api: HubApi; artifact: ArtifactRef; target: string; onOpen: (artifact: ArtifactRef, url: string | null) => void }) {
+function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: { api: HubApi; artifact: ArtifactRef; target: string; sessionId: string; saveError?: string; onOpen: (artifact: ArtifactRef, url: string | null) => void }) {
   const root = useRef<HTMLDivElement>(null);
   const [stand, setStand] = useState<Ladestand>({ status: "idle" });
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState("");
+  // Lokaler Stand der Sicherung; das Folgereignis aus dem Strom rüstet den Verweis ohnehin auf.
+  const [gesichert, setGesichert] = useState<string | null>(artifact.attachmentId ?? null);
+  const [sichern, setSichern] = useState<"" | "laeuft">("");
   const [offline, setOffline] = useState(typeof navigator === "undefined" ? false : !navigator.onLine);
 
   useEffect(() => {
@@ -142,7 +145,22 @@ function ArtifactCard({ api, artifact, target, onOpen }: { api: HubApi; artifact
     else setFehler(t("session.artifacts_failed"));
   };
 
+  const speichern = async () => {
+    setSichern("laeuft");
+    setFehler("");
+    try {
+      const res = await api.saveSessionArtifact(sessionId, artifact.path);
+      if (res.ok && res.attachmentId) setGesichert(res.attachmentId);
+      else setFehler(res.detail ?? t("session.artifacts_save_failed_unknown"));
+    } catch {
+      setFehler(t("session.artifacts_save_failed_unknown"));
+    } finally {
+      setSichern("");
+    }
+  };
+
   const weg = stand.status === "missing";
+  const dauerhaft = gesichert ?? artifact.attachmentId ?? null;
   return (
     <div ref={root} class={`artifact-card${weg ? " missing" : ""}`} data-testid="artifact-card" data-path={artifact.path}>
       <button type="button" class="artifact-card-thumb" onClick={() => void oeffnen()} aria-label={`${t("session.artifacts_open")}: ${artifact.name}`} disabled={weg}>
@@ -162,6 +180,8 @@ function ArtifactCard({ api, artifact, target, onOpen }: { api: HubApi; artifact
       {offline && !weg ? <span class="artifact-card-note dim">{t("session.artifacts_offline")}</span> : null}
       {stand.status === "error" ? <span class="artifact-card-note">{t("session.artifacts_failed")}</span> : null}
       {fehler ? <span class="artifact-card-note">{fehler}</span> : null}
+      {saveError && !dauerhaft ? <span class="artifact-card-note dim">{t("session.artifacts_save_failed", { reason: saveError })}</span> : null}
+      {dauerhaft ? <span class="artifact-card-note dim" data-testid="artifact-saved">{t("session.artifacts_saved")}</span> : null}
       {!weg && (
         <span class="artifact-card-actions">
           <button type="button" class="link-btn" onClick={() => void oeffnen()}>
@@ -170,6 +190,11 @@ function ArtifactCard({ api, artifact, target, onOpen }: { api: HubApi; artifact
           <button type="button" class="link-btn" onClick={() => void herunterladen()} disabled={busy}>
             {t("session.artifacts_download")}
           </button>
+          {!dauerhaft && !saveError ? (
+            <button type="button" class="link-btn" onClick={() => void speichern()} disabled={sichern === "laeuft"} data-testid="artifact-save">
+              {sichern === "laeuft" ? t("session.artifacts_saving") : t("session.artifacts_save")}
+            </button>
+          ) : null}
         </span>
       )}
     </div>
@@ -205,7 +230,7 @@ export function ArtifactCards({ item, sessionId, hostId, onOpenFile }: { item: A
       <span class="artifacts-title dim">{t("session.artifacts_title")}</span>
       <div class="artifacts-cards">
         {item.refs.map((artifact) => (
-          <ArtifactCard key={artifact.path} api={api} artifact={artifact} target={target} onOpen={oeffnen} />
+          <ArtifactCard key={artifact.path} api={api} artifact={artifact} target={target} sessionId={sessionId} saveError={item.saveErrors[artifact.path]} onOpen={oeffnen} />
         ))}
       </div>
       {item.omitted > 0 ? (

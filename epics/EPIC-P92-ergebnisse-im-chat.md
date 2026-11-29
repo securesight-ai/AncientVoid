@@ -289,7 +289,7 @@ einen Stand und macht benannte Ergebnisse dauerhaft.
   `apps/hub/test/modules/code/explorer.routes.test.ts` (Anhang-Ziel) und
   `apps/hub/test/modules/attachments/attachments.routes.test.ts` (206, Download-
   Header, CSP) rot→grün.
-- [ ] **T92.7 — Snapshots.** `POST /api/sessions/:id/artifacts { path }` (Policy
+- [x] **T92.7 — Snapshots.** `POST /api/sessions/:id/artifacts { path }` (Policy
   `artifacts.save`), automatische Sicherung für `named`, `session.artifact_saved`,
   Ignorier-Liste, 25-MB-Grenze; kein OCR. K7-Replay-Test: Session mit drei
   Ergebnissen, eines gesichert, Snapshot-Datei gelöscht → Karte „fehlt im Speicher“;
