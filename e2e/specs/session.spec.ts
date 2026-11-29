@@ -288,7 +288,9 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "assistant reply");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await sessionTab(app, "Bericht");
-    const row = (label: string) => app.locator(".kv-row").filter({ hasText: label }).locator(".v");
+    // BUG-0295: über das Label filtern, nicht über den Zeileninhalt —
+    // die Kontextfenster-Zeile enthält sonst ebenfalls „Tokens“ (strict mode).
+    const row = (label: string) => app.locator(".kv-row").filter({ has: app.locator(".k", { hasText: label }) }).locator(".v");
     await expect(row("Kosten")).toContainText("$0.0012");
     await expect(row("Tokens")).toContainText("321");
     await expect(row("Dateien geändert")).toContainText("1");
@@ -299,7 +301,7 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     await hub.until(async () => (await hub.events(id)).some((e) => typeof (e as { tokensEst?: number }).tokensEst === "number"), "dummy tokens");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await sessionTab(app, "Bericht");
-    const row = (label: string) => app.locator(".kv-row").filter({ hasText: label }).locator(".v");
+    const row = (label: string) => app.locator(".kv-row").filter({ has: app.locator(".k", { hasText: label }) }).locator(".v");
     await expect(row("Kosten")).toHaveText("nicht gemeldet");
     await expect(row("Kosten")).toHaveAttribute("title", /keine 0/);
     await expect(row("Tokens")).toContainText("≈ ");
