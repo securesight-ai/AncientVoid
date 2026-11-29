@@ -1,7 +1,7 @@
 ---
 id: BUG-0299
 slug: anhangsrevision-prueft-die-ids-der-code-leser
-status: in-progress
+status: done
 severity: S2
 area: server
 instance: dev
