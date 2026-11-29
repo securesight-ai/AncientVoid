@@ -126,4 +126,22 @@ describe("Byte-Parität Anhänge ↔ Arbeitsordner (EPIC-P92 T92.6)", () => {
     expect((await get(`/api/code/tree?attachment=${pdf}`)).statusCode).toBe(400);
     expect(attachments.pathOf(pdf)).toBe(join(dir, "data", "attachments", pdf));
   });
+
+  it("BUG-0299: Meta nennt die Id als Revision — also müssen range, line und find die Id auch akzeptieren", async () => {
+    const { status, id } = await upload(Buffer.from("Zeile eins\nZeile zwei\n"), "bericht.txt", "application/octet-stream");
+    expect(status).toBe(201);
+    expect((await get(`/api/code/meta?attachment=${id}&path=${id}`)).json()).toMatchObject({ family: "text", revision: id });
+    const range = await get(`/api/code/range?attachment=${id}&path=${id}&as=text&offset=0&rev=${id}`);
+    expect(range.statusCode).toBe(200);
+    expect((range.json() as { text: string }).text).toContain("Zeile zwei");
+    const line = await get(`/api/code/line?attachment=${id}&path=${id}&line=2&rev=${id}`);
+    expect(line.statusCode).toBe(200);
+    expect((line.json() as { offset: number }).offset).toBe(11);
+    const find = await get(`/api/code/find?attachment=${id}&path=${id}&q=zwei&rev=${id}`);
+    expect(find.statusCode).toBe(200);
+    // Die Gegenprobe bleibt: eine fremde Revision wird weiterhin mit 409 und der echten Id abgewiesen.
+    const fremde = await get(`/api/code/range?attachment=${id}&path=${id}&as=text&offset=0&rev=alt`);
+    expect(fremde.statusCode).toBe(409);
+    expect((fremde.json() as { revision: string }).revision).toBe(id);
+  });
 });
