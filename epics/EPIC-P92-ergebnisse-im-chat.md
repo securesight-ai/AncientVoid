@@ -294,7 +294,7 @@ einen Stand und macht benannte Ergebnisse dauerhaft.
   Ignorier-Liste, 25-MB-Grenze; kein OCR. K7-Replay-Test: Session mit drei
   Ergebnissen, eines gesichert, Snapshot-Datei gelöscht → Karte „fehlt im Speicher“;
   Restore < 3 s. **K7.**
-- [ ] **T92.8 — Fleet.** Zwei-Hub-Test (Muster `fleet-anhang-hochladen.test.ts`):
+- [x] **T92.8 — Fleet.** Zwei-Hub-Test (Muster `fleet-anhang-hochladen.test.ts`):
   Karte einer Session auf dem Peer, Bytes über `/api/hosts/<id>/code/raw` und
   `/api/attachments/<id>/content`.
 
