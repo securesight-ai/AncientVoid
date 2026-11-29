@@ -13,7 +13,7 @@ import type { WorkerProcess } from "@ancientvoid/contracts";
  */
 export type RpcRecord = Record<string, unknown> & { type?: string; id?: string };
 
-export type RpcResponse = { command: string; success: boolean; data?: unknown; error?: string };
+export type RpcResponse = { command: string; success: boolean; data?: unknown; error?: string; timedOut?: boolean };
 
 export function createPiRpc(proc: WorkerProcess, onRecord: (record: RpcRecord) => void): {
   send: (record: RpcRecord) => void;
@@ -88,7 +88,7 @@ export function createPiRpc(proc: WorkerProcess, onRecord: (record: RpcRecord) =
         eigeneIds.add(id);
         const wachter = setTimeout(() => {
           offen.delete(id);
-          loesen({ command: type, success: false, error: `pi antwortet nicht auf ${type} (${timeoutMs} ms)` });
+          loesen({ command: type, success: false, timedOut: true, error: `pi antwortet nicht auf ${type} (${timeoutMs} ms)` });
         }, timeoutMs);
         offen.set(id, { loesen, wachter });
         proc.write(`${JSON.stringify({ id, type, ...extra })}\n`);

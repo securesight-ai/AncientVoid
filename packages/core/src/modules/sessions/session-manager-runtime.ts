@@ -876,7 +876,7 @@ export abstract class SessionManagerRuntime {
    * Abgeleitet und seitenweise gezählt (kein neuer Zustand, K7): große Sessions
    * landen nie komplett im Speicher.
    */
-  async tokenTotals(sessionId: string, pageSize = 1000): Promise<SessionTokenTotals> {
+  async tokenTotals(sessionId: string, pageSize = 1000): Promise<SessionTokenTotals & { lastSeq: number }> {
     const tally = createTokenTally();
     let after = 0;
     for (;;) {
@@ -886,7 +886,7 @@ export abstract class SessionManagerRuntime {
       after = page[page.length - 1]!.seq;
       if (page.length < pageSize) break;
     }
-    return tally.result();
+    return { ...tally.result(), lastSeq: after };
   }
 
   async readBlob(sessionId: string, hash: string): Promise<Buffer> {
