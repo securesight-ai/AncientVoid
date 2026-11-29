@@ -47,7 +47,8 @@ describe("EPIC-P43 T43.4: Züge aus den aufgezeichneten Strömen aller Adapter",
   const names = readdirSync(FIXTURES).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5));
 
   it("liegt für jeden Adapter mit Mitschnitt vor", () => {
-    expect(names.map((n) => n.split("-")[0]).sort()).toEqual(["claude", "codex", "copilot", "copilot", "opencode", "opencode", "pi"]);
+    // acp + ein opencode-Bild-Mitschnitt kamen mit EPIC-P85 T85.5 dazu.
+    expect(names.map((n) => n.split("-")[0]).sort()).toEqual(["acp", "claude", "codex", "copilot", "copilot", "opencode", "opencode", "opencode", "pi"]);
   });
 
   for (const name of names) {

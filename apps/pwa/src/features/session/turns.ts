@@ -288,7 +288,9 @@ const KIND_RULES: readonly [RegExp, StepKind, string][] = [
   [/^(task|agent|subagent|delegate|spawn_?agent|send_?input|send_?message|followup_?task|resume_?agent|close_?agent|interrupt_?agent|list_?agents)$/i, "delegate", "Beauftragt"],
 ];
 
-function toolName(use: NormalizedEvent): string {
+// EPIC-P85 T85.4: geteilter Resolver — die Visualizer-Registry entscheidet über
+// denselben Namen, den die Züge zeigen, nicht über eine zweite Namensschnur.
+export function toolName(use: NormalizedEvent): string {
   const p = use.payload as { name?: unknown; tool?: unknown; command?: unknown };
   if (typeof p.name === "string" && p.name) return p.name;
   if (typeof p.tool === "string" && p.tool) return p.tool;
@@ -296,7 +298,7 @@ function toolName(use: NormalizedEvent): string {
   return "Werkzeug";
 }
 
-function inputOf(use: NormalizedEvent): Record<string, unknown> {
+export function inputOf(use: NormalizedEvent): Record<string, unknown> {
   const raw = (use.payload as { input?: unknown }).input;
   if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw as Record<string, unknown>;
   if (typeof raw === "string") {

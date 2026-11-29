@@ -1,4 +1,6 @@
 import type { NormalizedEvent } from "../../shared/ws.ts";
+import { inputOf } from "./turns.ts";
+import { pfadAusEintrag, visualizerFuer } from "./visualizers/visualizers.ts";
 
 /** Sitzung, wie die Sitzungsansicht sie kennt: eigene Id plus Projektwurzel. */
 export type SessionRef = { id: string; project: string };
@@ -29,9 +31,6 @@ function untauglicherPfad(pfad: string): boolean {
   return pfad.split("/").some((segment) => segment === ".." || (segment.length > 1 && segment.startsWith(".")));
 }
 
-/** Werkzeuge, deren Ausgabe Dateinamen im Text nennt (Shell-Schale aller Adapter). */
-const SCHALEN_WERKZEUGE = new Set(["bash", "shell", "exec", "exec_command", "local_shell_call", "container.exec"]);
-
 /** Hochstens so viele Vorschläge pro Werkzeugausgabe — sonst zugemüllte Chats. */
 const MAX_VORSCHLAEGE = 6;
 
@@ -42,10 +41,13 @@ const MAX_VORSCHLAEGE = 6;
  */
 const CD_IM_BEFEHL = /(?:^|[;&|\n\r(])\s*cd\s+(?:"([^"]+)"|'([^']+)'|([^\s;&|)]+))/g;
 
-/** Der Befehl einer Schalen-Nutzung (Schlüssel je nach Adapter verschieden). */
-function befehlAusEingabe(eingabe: unknown): string {
-  if (typeof eingabe !== "object" || eingabe === null) return "";
-  const r = eingabe as Record<string, unknown>;
+/**
+ * Der Befehl einer Schalen-Nutzung — über den geteilten Eingabe-Resolver, damit
+ * Registry-Entscheidung und Pfadfrage dieselbe Sicht auf das Ereignis haben
+ * (EPIC-P85 §3.4).
+ */
+function befehlAusEingabe(use: NormalizedEvent): string {
+  const r = inputOf(use);
   for (const schlüssel of ["command", "cmd", "shell", "script"]) {
     if (typeof r[schlüssel] === "string") return r[schlüssel] as string;
   }
@@ -106,15 +108,6 @@ export function sessionRefFor(
   return { id: session.id, project: session.project };
 }
 
-function pfadAusEingabe(input: unknown): string {
-  if (typeof input !== "object" || input === null) return "";
-  const r = input as Record<string, unknown>;
-  for (const schlüssel of ["path", "file_path", "file", "filePath"]) {
-    if (typeof r[schlüssel] === "string" && r[schlüssel] !== "") return String(r[schlüssel]);
-  }
-  return "";
-}
-
 /**
  * Ein Pfad → das, was der Hub ausliefern kann: absolute Pfade nur innerhalb der
  * Projektwurzel (Projekt-Route), relative relativ zum Arbeitsverzeichnis der
@@ -149,9 +142,9 @@ function refFuerPfad(pfad: string, ref: SessionRef, praefix = ""): ToolImageRef 
  */
 export function toolImageRef(event: NormalizedEvent, result: NormalizedEvent | undefined, ref: SessionRef | undefined): ToolImageRef | null {
   if (event.type !== "tool_use" || !ref) return null;
-  const payload = event.payload as { name?: unknown; input?: unknown };
-  if (payload.name !== "read") return null;
-  const pfad = pfadAusEingabe(payload.input);
+  const eintrag = visualizerFuer(event);
+  if (!eintrag || eintrag.inputPathKeys.length === 0) return null;
+  const pfad = pfadAusEintrag(event, eintrag);
   if (!pfad || !BILD_ENDUNG.test(pfad)) return null;
   // Ein fehlgeschlagenes Lesen hat kein Bild — die Fehlerzeile bleibt stehen.
   if (result && (result.payload as { isError?: boolean }).isError === true) return null;
@@ -190,11 +183,9 @@ export function toolImageHits(
   if (gelesen) direkt.push(gelesen);
   if (!result) return { direkt, vorschlaege, nichtGezeigt };
 
-  const nutzung = event.type === "tool_use" ? (event.payload as { name?: unknown }) : undefined;
-  const werkzeug = typeof nutzung?.name === "string" ? nutzung.name.toLowerCase() : "";
-  if (!SCHALEN_WERKZEUGE.has(werkzeug)) return { direkt, vorschlaege, nichtGezeigt };
+  if (!visualizerFuer(event)?.scanOutput) return { direkt, vorschlaege, nichtGezeigt };
 
-  const wurzel = ausgabeWurzel(befehlAusEingabe((event.payload as { input?: unknown }).input), ref);
+  const wurzel = ausgabeWurzel(befehlAusEingabe(event), ref);
   if (!wurzel) return { direkt, vorschlaege, nichtGezeigt };
 
   const schon = new Set(direkt.map((b) => bildpfad(b)));
