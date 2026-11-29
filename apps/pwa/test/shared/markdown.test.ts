@@ -73,6 +73,10 @@ describe("parseInline (BUG-0067)", () => {
       { kind: "link", href: "https://a.b/c", children: [{ kind: "text", text: "https://a.b/c" }] },
       { kind: "text", text: "." },
     ]);
+    // EPIC-P85 T85.2: mailto bleibt als Link durch den Parser — die Policy hält es für unverändert.
+    expect(parseInline("[Post](mailto:wer@beispiel.de)")).toEqual([
+      { kind: "link", href: "mailto:wer@beispiel.de", children: [{ kind: "text", text: "Post" }] },
+    ]);
   });
 
   it("Prompt-Injection-Grenze: javascript-Links und HTML bleiben Text", () => {

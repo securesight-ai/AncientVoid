@@ -19,6 +19,9 @@ import { registerShortcut } from "../shared/shortcuts/registry.ts";
 import { CheatSheet } from "../shared/shortcuts/CheatSheet.tsx";
 import { installShortcutHints } from "../shared/shortcut-hint.ts";
 import { installSoundUnlock } from "../shared/audio.ts";
+import { installLinkPolicy } from "../shared/link-policy.ts";
+import { copyIntoShelf } from "../shared/clipboard-copy.ts";
+import { openClipboardShelf } from "../shared/clipboard-shelf.ts";
 import { classifyGateError, gateMessage, lastHubContact, noteHubContact } from "./token-gate.ts";
 import { applyTheme, getTheme } from "./theme.ts";
 import { t, applyLanguage } from "../shared/i18n/index.ts";
@@ -68,6 +71,20 @@ installScaleShortcuts();
 installShortcutHints();
 // EPIC-P65: WebAudio-Wiedergabe — die erste Geste entsperrt den Context (Premortem P65-1).
 installSoundUnlock();
+// EPIC-P85 T85.2/T85.3 (BUG-0290): zentrale Link-Klick-Policy — eigene Hash-Links
+// bleiben in-app; im installierten Stand läuft der Fensterweg, und wo er sich nicht
+// nachweisen lässt, kommt die sichtbare Rückmeldung (nie ein stiller Drop).
+installLinkPolicy({
+  ownOrigin: () => window.location.origin,
+  standalone: () => matchMedia("(display-mode: standalone)").matches,
+  oeffneFenster: (url) => window.open(url, "_blank", "noopener"),
+  inAppNavigieren: (hash) => {
+    window.location.hash = hash;
+  },
+  rueckmeldung: (url) => {
+    void copyIntoShelf(url, "text").finally(() => openClipboardShelf());
+  },
+});
 
 function TokenGate({ onReady, rejected }: { onReady: () => void; rejected: string }) {
   const [token, setVal] = useState(getToken());
