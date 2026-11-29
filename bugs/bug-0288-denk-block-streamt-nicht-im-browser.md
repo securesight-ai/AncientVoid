@@ -1,7 +1,7 @@
 ---
 id: BUG-0288
 slug: denk-block-streamt-nicht-im-browser
-status: fixed
+status: done
 severity: S2
 area: pwa
 instance: dev
@@ -156,4 +156,4 @@ dann entscheiden: Hub-Seite (Denk-Fetzen werden nicht weitergereicht) oder PWA-S
 
 - [x] Datei im Index [`README.md`](README.md)
 - [ ] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` oder offen lassen — Fix via PR #446 gemerged

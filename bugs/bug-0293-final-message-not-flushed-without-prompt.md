@@ -1,11 +1,11 @@
 ---
 id: BUG-0293
 slug: final-message-not-flushed-without-prompt
-status: open
+status: done
 severity: S2
 area: adapter
 instance: dev
-commit: "a5557f2e"
+commit: "b23330ae"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/475"
 epic: ""
 created: 2026-11-28
@@ -138,6 +138,18 @@ Prompt ausstehend".
 
 ## Handoff
 
-- [ ] Datei im Index [`README.md`](README.md)
-- [ ] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] Datei im Index [`README.md`](README.md)
+- [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
+- [x] `bugfix` oder offen lassen — Fix via PR #482 gemerged
+
+## Fix und Verifikation
+
+Geliefert in PR #482 (Merge `b23330ae`): `packages/adapters/acp/src/index.ts`
+re-armt jetzt bei jedem `session/update` einen debounceten Trailing-Flush
+(`LIVE_FLUSH_MS`) statt den Mapper-Flush allein an `busy` zu koppeln —
+Zug-Abschlüsse ohne ausstehenden Hub-`session/prompt` werden damit
+fristgerecht in den Strom geliefert. Der Contract-Test in
+`packages/adapters/acp/test/adapter.test.ts` deckt die neue Lage ab
+(Fake-Agent-Skript `e2e/support/bin/acp-agent`, Updates ohne Prompt-Antwort).
+Der Verstärker-Punkt (`session-activity.ts` `closeIfLast()`) bleibt als
+Beobachtung notiert — eigenes Ticket bei erneutem Bedarf.
