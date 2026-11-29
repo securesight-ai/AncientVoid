@@ -1,13 +1,7 @@
-#!/usr/bin/env node
-// Checks the commit summary against docs/commit-notation.md.
-import { readFileSync } from "node:fs";
-import { checkSubject } from "../scripts/commit-notation.mjs";
-
-const subject = readFileSync(process.argv[2], "utf8")
-  .split("\n")
-  .find((line) => line.trim() && !line.startsWith("#"));
-const problem = subject === undefined ? "leere Commit-Nachricht" : checkSubject(subject.trim());
-if (problem) {
-  console.error(`commit-msg: ${problem}`);
-  process.exit(1);
-}
+#!/bin/sh
+# Entire-Hook-Chaining: Entire nennt bestehende Hooks in <name>.pre-entire um
+# und führt sie aus — Node-ESM-Module verweigern aber Dateien mit falscher
+# Endung (ERR_UNKNOWN_FILE_EXTENSION). Deshalb: Sh-Wrapper hier, die eigentliche
+# Prüfung (Notation gegen docs/commit-notation.md) in commit-msg.check.mjs.
+# Ohne Entire läuft der Hook genauso; als .pre-entire ebenso (siehe docs/entire.md).
+exec node "$(dirname "$0")/commit-msg.check.mjs" "$@"
