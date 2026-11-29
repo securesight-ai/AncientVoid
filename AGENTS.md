@@ -182,3 +182,8 @@ Referenzen, Script-Inventar und Frischhalte lebender Dokumente wacht
 Tests + Lint + Typecheck grün; neue Komponenten haben Contract-Bezug;
 Messlatten-Verletzungen werden als Testfehler sichtbar; kein TODO ohne
 Epic-Referenz.
+
+<!-- entire-agent:begin -->
+Read .entire/agent-guide.md for this repository's workflow, source inspection, and verification guidance.
+@.entire/agent-guide.md
+<!-- entire-agent:end -->
