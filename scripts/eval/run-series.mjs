@@ -7,6 +7,24 @@ import { BudgetGuard, isInfrastructureFailure, jobKey, resumeJobs, runJobs, sha2
 
 const jsonLines = (path) => readFileSync(path, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
 
+/** Modul-Scope, bewusst: als `const` innerhalb von runSeries lagen sie hinter dem
+ * `await runJobs(...)`-Aufruf (TDZ) — jeder erfolgreiche Lauf starb beim Aufräumen
+ * mit „Cannot access 'release' before initialization“ (Live-Fund 29.11.2026). */
+const engineHung = async (arm) => {
+  const sides = [arm.plan, arm.build].filter((side) => side?.healthUrl);
+  if (!sides.length) return false;
+  return await Promise.any(sides.map((side) => probeHealth(side.healthUrl).then(() => { throw new Error("alive"); }, () => true))).catch(() => false);
+};
+
+/** Quelle und Session-Journal bleiben für die Prüfung; Abhängigkeitsbäume sind
+ * wiederherstellbar und werden deshalb freigegeben. */
+const release = async (directory, build, planning) => {
+  const { rm } = await import("node:fs/promises");
+  await Promise.all([build, planning, join(directory, "judge")].map((workspace) =>
+    rm(join(workspace, "node_modules"), { recursive: true, force: true })));
+};
+
+
 export async function runSeries(api, root, scratch, series, plan, { resume = false, skipProviders = [], energyApi = api } = {}) {
   const variant = plan.config.repoVariant;
   const variants = variant ? {
@@ -61,16 +79,6 @@ export async function runSeries(api, root, scratch, series, plan, { resume = fal
   await runJobs(jobs, plan.config.parallelCloudRuns, attemptJob);
   // ADR-0128: Zeitlimit und offene Rückfrage sind Ergebnisse — der Lauf wird erfasst
   // (Fehlerquote 1, partielle Token/Kosten), nicht nur in aborted.jsonl sichtbar.
-  const engineHung = async (arm) => {
-    const sides = [arm.plan, arm.build].filter((side) => side?.healthUrl);
-    if (!sides.length) return false;
-    return await Promise.any(sides.map((side) => probeHealth(side.healthUrl).then(() => { throw new Error("alive"); }, () => true))).catch(() => false);
-  };
-  const release = async (directory, build, planning) => {
-    const { rm } = await import("node:fs/promises");
-    await Promise.all([build, planning, join(directory, "judge")].map((workspace) =>
-      rm(join(workspace, "node_modules"), { recursive: true, force: true })));
-  };
   async function recordAborted(job, attempt, abortedPhase, phases, rules, directory, build, planning) {
     const { arm, task, repetition } = job;
     const key = jobKey(job);
