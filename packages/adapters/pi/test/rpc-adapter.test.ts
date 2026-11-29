@@ -16,11 +16,13 @@ import { createAdapter } from "../src/index.ts";
  */
 type Fake = WorkerProcess & {
   zustand: Record<string, unknown>;
+  contextUsage?: { tokens: number | null; contextWindow: number };
+  compactError?: string;
   ereignis: (o: Record<string, unknown>) => void;
   gesendet: Record<string, unknown>[];
 };
 
-const BEANTWORDET = new Set(["get_state", "abort", "compact", "prompt", "steer"]);
+const BEANTWORDET = new Set(["get_state", "get_session_stats", "abort", "compact", "prompt", "steer"]);
 
 function piProzess(): Fake {
   let stdout: ((chunk: string) => void) | undefined;
@@ -41,13 +43,14 @@ function piProzess(): Fake {
       if (!id || !BEANTWORDET.has(typ)) return;
       // pi antwortet auf jeden Befehl — asynchron, in beliebiger Reihenfolge.
       queueMicrotask(() => {
-        const daten =
-          typ === "get_state"
-            ? fake.zustand
-            : typ === "prompt" || typ === "steer"
-              ? { disposition: typ === "steer" ? "queued" : fake.zustand.isStreaming === true ? "queued" : "started" }
-              : undefined;
-        stdout?.(`${JSON.stringify({ id, type: "response", command: typ, success: true, ...(daten ? { data: daten } : {}) })}\n`);
+        const data = typ === "get_state" ? fake.zustand
+          : typ === "get_session_stats" ? { contextUsage: fake.contextUsage }
+          : typ === "prompt" || typ === "steer"
+            ? { disposition: typ === "steer" ? "queued" : fake.zustand.isStreaming === true ? "queued" : "started" }
+            : undefined;
+        const error = typ === "compact" ? fake.compactError : undefined;
+        if (typ === "compact" && !error && fake.contextUsage) fake.contextUsage.tokens = null;
+        stdout?.(`${JSON.stringify({ id, type: "response", command: typ, success: !error, data, error })}\n`);
       });
     },
     kill: async () => {
@@ -60,7 +63,7 @@ function piProzess(): Fake {
   return fake;
 }
 
-function sitzung(mode: "rpc" | "oneshot", opts?: { model?: string; laeuft?: boolean }) {
+function sitzung(mode: "rpc" | "oneshot", opts?: { model?: string; laeuft?: boolean; autoCompactAtPercent?: number | false | undefined; nativeAuto?: boolean | undefined }) {
   const prozesse: Fake[] = [];
   const gestartet: string[][] = [];
   const ctx = makeRecordingContext({
@@ -68,11 +71,12 @@ function sitzung(mode: "rpc" | "oneshot", opts?: { model?: string; laeuft?: bool
       gestartet.push(cmd);
       const p = piProzess();
       if (opts?.laeuft !== undefined) p.zustand.isStreaming = opts.laeuft;
+      p.zustand.autoCompactionEnabled = opts?.nativeAuto ?? true;
       prozesse.push(p);
       return p;
     },
   });
-  const adapter = createAdapter({ mode, ...(opts?.model ? { model: opts.model } : {}) });
+  const adapter = createAdapter({ mode, model: opts?.model, autoCompactAtPercent: opts?.autoCompactAtPercent });
   return { adapter, ctx, prozesse, gestartet };
 }
 
@@ -124,7 +128,9 @@ describe("pi im RPC-Modus — ein Prozess, Lenken mitten im Zug", () => {
     const handle = await adapter.start({ adapter: "pi", project: process.cwd(), prompt: "start" }, ctx);
     const p = prozesse[0]!;
     p.ereignis({ type: "agent_start" });
+    p.contextUsage = { tokens: 100, contextWindow: 10_000 };
     p.ereignis({ type: "agent_settled" });
+    await waitFor(() => ctx.events.some((e) => e.payload.kind === "pi.context"));
     await adapter.steer(handle, { kind: "prompt", text: "noch was" }, ctx);
     expect(p.gesendet).toContainEqual({ type: "prompt", message: "noch was" });
     expect(p.gesendet.some((r) => r.type === "steer")).toBe(false);
@@ -138,6 +144,44 @@ describe("pi im RPC-Modus — ein Prozess, Lenken mitten im Zug", () => {
     expect(ack.ok).toBe(true);
     expect(prozesse[0]!.gesendet.some((r) => r.type === "compact")).toBe(true);
     expect(gestartet).toHaveLength(1);
+  });
+
+  it.each([
+    { fill: 699_999, expected: false },
+    { fill: 700_000, expected: true },
+    { fill: 550_000, target: 55, expected: true },
+    { fill: 900_000, target: false as const, expected: false },
+    { fill: 900_000, nativeAuto: false, expected: false },
+    { fill: null, expected: false },
+  ])("verdichtet am Zugende bei gemessenen $fill Tokens (erwartet: $expected)", async ({ fill, target, nativeAuto, expected }) => {
+    const { adapter, ctx, prozesse } = sitzung("rpc", { autoCompactAtPercent: target, nativeAuto });
+    const handle = await adapter.start({ adapter: "pi", project: process.cwd(), prompt: "start" }, ctx);
+    const p = prozesse[0]!;
+    p.contextUsage = { tokens: fill, contextWindow: 1_000_000 };
+    p.ereignis({ type: "agent_start" });
+    p.ereignis({ type: "agent_settled" });
+    await waitFor(() => ctx.events.some((e) => e.payload.kind === "pi.context"));
+    if (expected) await waitFor(() => ctx.events.some((e) => e.payload.kind === "pi.early_compaction" && e.payload.success === true));
+    expect(p.gesendet.filter((r) => r.type === "compact")).toHaveLength(expected ? 1 : 0);
+    expect(prozesse).toHaveLength(1);
+    const measurement = ctx.events.filter((e) => e.payload.kind === "pi.context").at(-1);
+    expect(measurement?.payload).toMatchObject({ contextInputTokens: expected ? null : fill, contextWindowTokens: 1_000_000 });
+    if (expected) {
+      await adapter.steer(handle, { kind: "prompt", text: "weiter" }, ctx);
+      expect(p.gesendet.at(-1)).toMatchObject({ type: "prompt", message: "weiter" });
+    }
+  });
+
+  it("meldet abgelehnte Compaction und erlaubt den nächsten Prompt", async () => {
+    const { adapter, ctx, prozesse } = sitzung("rpc");
+    const handle = await adapter.start({ adapter: "pi", project: process.cwd(), prompt: "start" }, ctx);
+    const p = prozesse[0]!;
+    p.contextUsage = { tokens: 800_000, contextWindow: 1_000_000 };
+    p.compactError = "not enough older history";
+    p.ereignis({ type: "agent_settled" });
+    await waitFor(() => ctx.events.some((e) => e.payload.kind === "pi.early_compaction" && e.payload.success === false));
+    expect(p.gesendet.filter((r) => r.type === "compact")).toHaveLength(1);
+    expect((await adapter.steer(handle, { kind: "prompt", text: "weiter" }, ctx)).ok).toBe(true);
   });
 
   it("stop bricht über pi selbst ab (`abort`), nicht nur mit Signal", async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 // EPIC-P61: Sprache auf Deutsch fixiert — Intl-Format und Katalogtexte der Tests sind de.
 vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "ancientvoid.language" ? "de" : null), setItem: () => {}, removeItem: () => {} });
-import { contextWindowFromEvents, latestModelName, turnTokenStats, tokenParts, compactTokens, turnStatsText } from "../../../src/features/session/run-stats.ts";
+import { contextLevel, sessionContext, turnTokenStats, tokenParts, compactTokens, turnStatsText } from "../../../src/features/session/run-stats.ts";
 import type { NormalizedEvent } from "../../../src/shared/ws.ts";
 
 function ev(type: string, payload: Record<string, unknown>, extra: Partial<NormalizedEvent> = {}): NormalizedEvent {
@@ -41,14 +41,17 @@ describe("turnTokenStats — Kontextfüllung aus allen Adapter-Formaten", () => 
   });
 });
 
-describe("contextWindowFromEvents / latestModelName — Modell-Ansagen", () => {
+const windowOf = (events: readonly NormalizedEvent[]) => sessionContext(events, null).metadata?.windowTokens ?? null;
+const modelOf = (events: readonly NormalizedEvent[]) => sessionContext(events, null).metadata?.model ?? null;
+
+describe("sessionContext — Modell-Ansagen", () => {
   it("BUG-0240: uses the native Codex window and keeps Claude's per-call context over its cumulative turn usage", () => {
-    expect(contextWindowFromEvents([ev("system", { kind: "codex.token_usage", contextWindowTokens: 258_400 })])).toBe(258_400);
+    expect(windowOf([ev("system", { kind: "codex.token_usage", contextWindowTokens: 258_400 })])).toBe(258_400);
     const events = [
       ev("system", { kind: "claude.context", contextInputTokens: 27_356 }),
       ev("system", { kind: "claude.result", model: "claude-sonnet-5", contextWindowTokens: 1_000_000, usage: { input: 4, output: 82 } }),
     ];
-    expect(contextWindowFromEvents(events)).toBe(1_000_000);
+    expect(windowOf(events)).toBe(1_000_000);
     expect(turnTokenStats(events).lastContextTokens).toBe(27_356);
   });
 
@@ -58,29 +61,42 @@ describe("contextWindowFromEvents / latestModelName — Modell-Ansagen", () => {
       ev("system", { kind: "acp.context", contextInputTokens: 90, contextWindowTokens: 200 }),
       ev("system", { kind: "acp.turn_end", usage: { input: 120, output: 20 } }),
     ];
-    expect(contextWindowFromEvents(events)).toBe(200);
+    expect(windowOf(events)).toBe(200);
     expect(turnTokenStats(events).lastContextTokens).toBe(90);
-    expect(latestModelName(events)).toBe("local");
+    expect(modelOf(events)).toBe("local");
   });
+  it("behält das Fenster außerhalb des Tails und übernimmt frische Messungen nach dem Snapshot", () => {
+    const totals = {
+      generated: null, processed: null, contextFill: 400_000, cacheRead: null, usageEvents: 0, estimated: false,
+      contextMetadata: { model: "zai/glm-5.4", windowTokens: 1_000_000, maxOutputTokens: null }, lastSeq: 600,
+    };
+    const tail = [ev("system", { usage: { input: 350_000 } }, { seq: 599 })];
+    expect(sessionContext(tail, totals)).toEqual({ fill: 400_000, metadata: totals.contextMetadata });
+    const compact = ev("system", { kind: "pi.context", contextInputTokens: null, contextWindowTokens: 1_000_000 }, { seq: 601 });
+    expect(sessionContext([...tail, compact], totals)).toEqual({ fill: null, metadata: totals.contextMetadata });
+    const usage = ev("system", { usage: { input: 62_000 } }, { seq: 602 });
+    expect(sessionContext([...tail, compact, usage], totals)).toEqual({ fill: 62_000, metadata: totals.contextMetadata });
+  });
+
   it("cursor.model trägt eine Fenstergröße wie acp/pi/opencode", () => {
     const events = [ev("system", { kind: "cursor.model", model: "auto", contextWindowTokens: 131_072 })];
-    expect(contextWindowFromEvents(events)).toBe(131_072);
-    expect(latestModelName(events)).toBe("auto");
+    expect(windowOf(events)).toBe(131_072);
+    expect(modelOf(events)).toBe("auto");
   });
 
   it("die jüngste Ansage gewinnt; ohne Fenstergröße bleibt sie ehrlich null", () => {
     expect(
-      contextWindowFromEvents([
+      windowOf([
         ev("system", { kind: "pi.model", model: "alt", contextWindowTokens: 100 }),
         ev("system", { kind: "acp.model", model: "neu" }, { seq: 2 }),
       ]),
     ).toBeNull();
-    expect(latestModelName([ev("system", { kind: "pi.model", model: "pi-1" })])).toBe("pi-1");
+    expect(modelOf([ev("system", { kind: "pi.model", model: "pi-1" })])).toBe("pi-1");
   });
 
   it("fremde Events und Modell-Announce ohne Name melden null", () => {
-    expect(contextWindowFromEvents([ev("assistant", { text: "x" })])).toBeNull();
-    expect(latestModelName([ev("system", { kind: "acp.model" })])).toBeNull();
+    expect(windowOf([ev("assistant", { text: "x" })])).toBeNull();
+    expect(modelOf([ev("system", { kind: "acp.model" })])).toBeNull();
   });
 });
 
@@ -122,4 +138,11 @@ describe("ehrliche Token-Beschriftung (BUG-0184, ADR-0084)", () => {
     ]).turns;
     expect(turnStatsText(1, turns)).toBe("Zug 1: 420 Tokens erzeugt · 9.420 verarbeitet · Kontext 9.000");
   });
+});
+
+describe("Kontextampel", () => {
+  it.each([[40, "ok"], [49, "ok"], [50, "warn"], [69, "warn"], [70, "err"], [135, "err"]])(
+    "zeigt bei %i Prozent %s", (fill, level) => expect(contextLevel(fill, 100)).toBe(level),
+  );
+  it("färbt keine unbekannte Kapazität", () => expect(contextLevel(40, null)).toBeNull());
 });

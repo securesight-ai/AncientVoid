@@ -3,7 +3,7 @@ import { contextLevel, contextText } from "./run-stats.ts";
 
 /**
  * EPIC-P20 T20.5: the context window as a bar. The filled part shimmers
- * (CSS only, compositor-friendly); warn from 80 %, red from 95 % (same
+ * (CSS only, compositor-friendly); warn from 50 %, red from 70 % (same
  * thresholds as the text line). Without two real numbers it says so —
  * a striped, still bar, never an invented percentage (ADR-0032).
  */
