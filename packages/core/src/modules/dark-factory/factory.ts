@@ -1,4 +1,4 @@
-import type { LoopDarkGate, LoopDarkOutcome, LoopDarkVerdict } from "@ancientvoid/contracts";
+import type { LoopDarkGate, LoopDarkOutcome, LoopDarkTrail, LoopDarkVerdict } from "@ancientvoid/contracts";
 import type { DarkFactoryConfig } from "../../platform/index.ts";
 import { DarkLedger, type DarkRefusal, type DarkRefusalCode, type DarkRunRecord } from "./ledger.ts";
 import { canonicalProject, readDarkSettings, type DarkSettings } from "./settings.ts";
@@ -15,8 +15,18 @@ export interface DarkFactoryDeps {
   configPath: string;
   /** `dead`: die Session wird nie mehr arbeiten (gestoppt, Fehler, archiviert, gelöscht). */
   sessionState(sessionId: string): "alive" | "dead";
+  /** ADR-0130: Branch eines Laufs als Trail verknüpfen; ohne Angabe wird übersprungen. */
+  linkTrail?(publication: DarkPublication): Promise<LoopDarkTrail>;
   now?: () => number;
   log?: (line: string) => void;
+}
+
+export interface DarkPublication {
+  project: string;
+  target: string;
+  branch: string;
+  baseBranch: string;
+  prUrl: string;
 }
 
 export type DarkPreflight = { ok: true } | { ok: false; code: DarkRefusalCode; reason: string };
@@ -89,6 +99,7 @@ export class DarkFactory {
       check: async () => this.verdict(sessionId),
       authorizeMerge: async () => this.authorizeMerge(sessionId),
       settle: (outcome) => this.settle(sessionId, outcome),
+      linkTrail: (publication) => this.linkTrail(sessionId, publication),
     };
   }
 
@@ -158,6 +169,23 @@ export class DarkFactory {
       ? { result: "merged", prUrl: clip(outcome.prUrl) }
       : { result: "blocked", gate: outcome.gate, reason: clip(outcome.reason), ...(outcome.prUrl ? { prUrl: clip(outcome.prUrl) } : {}) };
     this.ledger.append({ type: "settled", at: this.iso(), sessionId, outcome: compact });
+  }
+
+  /** Nur für den eigenen, zugelassenen Lauf und nie bei gezogenem Not-Aus. */
+  private async linkTrail(sessionId: string, publication: { branch: string; prUrl: string }): Promise<LoopDarkTrail> {
+    const verdict = this.verdict(sessionId);
+    if (!verdict.ok) return { linked: false, detail: clip(verdict.reason) };
+    const { project, target } = this.ledger.run(sessionId)!;
+    if (!publication.branch.endsWith(`/${target}`)) return { linked: false, detail: "Branch gehört nicht zum Ziel dieses Laufs" };
+    const result: LoopDarkTrail = this.deps.linkTrail
+      ? await this.deps
+          .linkTrail({ project, target, branch: publication.branch, baseBranch: verdict.limits.baseBranch, prUrl: clip(publication.prUrl) })
+          .catch((err: unknown) => ({ linked: false, detail: err instanceof Error ? err.message.split("\n")[0]! : String(err) }))
+      : { linked: false, detail: "Entire ist an diesem Hub nicht eingerichtet" };
+    const compact = { linked: result.linked, detail: clip(result.detail) };
+    if (!compact.linked) this.deps.log?.(`dark ${target}: Trail übersprungen — ${compact.detail}`);
+    if (!this.ledger.broken) this.ledger.append({ type: "trail", at: this.iso(), sessionId, ...compact });
+    return compact;
   }
 
   private blocker(project: string, target: string): { code: DarkRefusalCode; reason: string } | null {

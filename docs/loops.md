@@ -25,7 +25,7 @@ Start-Formular ──POST /api/sessions {loop}──▶ Hub ──▶ Session mi
 - **Wiederanlauf (K7):** je Session liegt `data/loops/<sessionId>.json` (Startvorgabe + Leseposition). Nach einem Hub-Neustart
   liest der Connector ab dort weiter — nichts doppelt, nichts fehlt.
 - **Ereignisse:** `system`-Events mit `payload.kind` = `loop.info | loop.state | loop.progress | loop.gate | loop.stats | loop.report |
-  loop.broken | loop.command | loop.notify`. Inhalte, die der Loop als Agenten-Output liefert, erscheinen als normale Chat-Events.
+  loop.broken | loop.command | loop.notify | loop.trail`. Inhalte, die der Loop als Agenten-Output liefert, erscheinen als normale Chat-Events.
 - **Fragen** des Loops kommen als Freigaben (`AskUserQuestion` bzw. Tool-Freigabe) in die vorhandene Ansicht; Antwort nur einmalig
   `allow`/`deny` bzw. Auswahl, nie „immer erlauben“.
 
@@ -118,6 +118,9 @@ Diff-Grenze. Ohne diese Bremsen lehnt der Connector `dark` ab.
   besten ein eigener Checkout, denn der Lauf wechselt den Branch. `.ralph/`
   trägt er in `.git/info/exclude` ein.
 - Nach `blocked` bleiben Branch und PR stehen; ein Mensch entscheidet.
+- Ist Entire verbunden, verknüpft der Hub den Branch nach dem PR als Trail
+  `Ralph dark: <Ziel>` (`loop.trail`, [Entire](entire.md#dark-läufe-als-trail)).
+  Sonst wird laut übersprungen; ein Trail entscheidet nie über den Lauf.
 - Nach einem Hub-Neustart (K7) geht es in der gespeicherten Phase weiter; ein
   vorhandener PR wird übernommen, kein zweiter angelegt. Das gilt nach einem
   Absturz und mit dem tmux-Runner. Ohne tmux stoppt ein geordnetes

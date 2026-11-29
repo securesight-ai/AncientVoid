@@ -16,6 +16,8 @@ export interface DarkCursor {
   headSha?: string;
   review?: { nonce: string; sessionId: string; since: number };
   pr?: { number: number; url: string };
+  /** ADR-0130: der Branch ist als Trail verknüpft. */
+  trail?: true;
   /** Beginn der laufenden Wartephase (Epoch-ms) für ihr Zeitlimit. */
   since?: number;
   outcome?: LoopDarkOutcome;
@@ -257,6 +259,7 @@ export class DarkRun {
   }
 
   private async waitForCi(): Promise<void> {
+    await this.linkTrail();
     for (;;) {
       const pr = await this.viewPr("ci", this.h.cursor.since!);
       if (await this.judgePr(pr)) return;
@@ -277,6 +280,8 @@ export class DarkRun {
   private async merge(): Promise<void> {
     this.checkMarker();
     if (await this.judgePr(await this.viewPr("merge", Date.now()))) return;
+    // Zweiter Versuch, solange der Branch sicher noch existiert.
+    await this.linkTrail();
     const verdict = await this.h.gate.authorizeMerge();
     this.alive();
     if (!verdict.ok) throw new Blocked("merge", verdict.reason);
@@ -454,6 +459,27 @@ export class DarkRun {
       (err: unknown) => String(err),
     );
     if (failure !== null) this.h.note("loop.broken", `ralph-hub dark: Auto-Merge von PR #${pr.number} nicht abschaltbar — bitte prüfen (${clip(failure, 80)})`, { reason: `Auto-Merge #${pr.number} offen` });
+  }
+
+  /** ADR-0130: Sichtbarkeit neben Git, nie ein Gate. Übersprungen wird laut. */
+  private async linkTrail(): Promise<void> {
+    const pr = this.h.cursor.pr;
+    if (this.h.cursor.trail || !this.h.gate.linkTrail || !pr) return;
+    const result = await this.h.gate
+      .linkTrail({ branch: darkBranch(this.h.target), prUrl: pr.url })
+      .catch((err: unknown) => ({ linked: false, detail: err instanceof Error ? firstLine(err.message) : "unbekannter Fehler" }));
+    this.alive();
+    if (result.linked) {
+      this.h.cursor.trail = true;
+      this.h.save();
+    }
+    this.h.note("loop.trail", `ralph-hub dark: ${result.linked ? "Entire-Trail" : "Entire-Trail übersprungen"} — ${clip(result.detail, 140)}`, {
+      source: "ralph-hub",
+      epic: this.h.target,
+      mode: "dark",
+      linked: result.linked,
+      detail: clip(result.detail),
+    });
   }
 
   // ── Hilfen ───────────────────────────────────────────────────────────────

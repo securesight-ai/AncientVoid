@@ -112,6 +112,8 @@ test.describe("Dark Factory (EPIC-P91, ADR-0129)", () => {
     for (const e of events) expect(JSON.stringify(e.payload).length).toBeLessThanOrEqual(4 * 1024);
     await expect(app.getByText("Loop · ralph-hub · dark").first()).toBeVisible({ timeout: 10_000 });
     expect((await hub.api<DarkStatus>("/api/dark-factory")).body.runs).toMatchObject([{ sessionId: id, target: "EPIC-T2", outcome: { result: "merged" } }]);
+    // T91.12/AC-P91-8: das Projekt kennt Entire nicht — der Trail wird laut übersprungen, der Lauf merged trotzdem.
+    expect(events.filter((e) => e.payload?.kind === "loop.trail").map((e) => e.payload.linked)).toEqual([false, false]);
   });
 
   test("„Bug angelegt“ startet per Automation; Hub-Neustart in der CI-Wartezeit ergibt keinen zweiten PR (AC-P91-3, K7)", async ({ hub }) => {

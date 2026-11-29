@@ -74,6 +74,8 @@ Urteil, schreibt der Connector `blocked`.
 `LoopIo.dark?: LoopDarkGate` (neu, optional) — der Connector fragt, der Hub
 entscheidet. Ohne dieses Tor startet `dark` nicht. Die Hub-Config
 `darkFactory` wird bei **jeder** Frage frisch gelesen; unlesbar heißt aus.
+Über das optionale `linkTrail` desselben Tors macht der Hub den Branch bei
+Entire sichtbar ([ADR-0130](0130-entire-neben-git.md) Nr. 9); das ist kein Gate.
 
 | Bremse | Wirkung |
 |---|---|

@@ -43,6 +43,8 @@ import {
   internalLoopStarter,
   DarkFactory,
   DarkTriggers,
+  darkTrails,
+  EntireService,
   InMemoryMetrics,
   ReviewStore,
   ProjectTrustStore,
@@ -186,6 +188,8 @@ async function main(): Promise<void> {
       const record = sessions.get(sessionId);
       return !record || record.archived || record.status === "stopped" || record.status === "error" ? "dead" : "alive";
     },
+    // ADR-0130: Dark-Läufe erscheinen als Entire-Trail, sofern Entire verbunden ist.
+    linkTrail: darkTrails(new EntireService({ root: resolve(dataDir, "entire-cwd"), log: (line) => logger.warn(line) })),
     log: (line) => logger.info(`dark factory: ${line}`),
   });
   // EPIC-P19: Loops / Dark Factories. Jeder geladene Connector wird als interner Adapter `loop:<id>` registriert.

@@ -112,6 +112,16 @@ export interface EntireCheckpoint {
 
 export type EntireResult<T> = T | EntireUnavailable;
 
+/** Der Hub verknüpft einen Branch als Trail: neu angelegt, ergänzt oder schon da. */
+export interface EntireLink {
+  ok: true;
+  number: number;
+  action: "created" | "linked" | "existing";
+}
+
+/** Titel der Trails, die der Hub für Dark-Läufe anlegt: Präfix + Ziel. */
+export const ENTIRE_DARK_TITLE_PREFIX = "Ralph dark: ";
+
 /** Cap für Trails je Antwort — Überschreitung → `truncated`. */
 export const ENTIRE_MAX_TRAILS = 20;
 /** Cap für Timeline-Einträge je Antwort — Überschreitung → `truncated`. */

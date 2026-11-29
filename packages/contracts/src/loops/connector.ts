@@ -117,6 +117,13 @@ export type LoopDarkOutcome =
   | { result: "merged"; prUrl: string }
   | { result: "blocked"; gate: LoopDarkGateName; reason: string; prUrl?: string };
 
+/** ADR-0130: ob der Branch eines Dark-Laufs als Entire-Trail sichtbar ist. */
+export interface LoopDarkTrail {
+  linked: boolean;
+  /** Kompakter Satz für den Verlauf, auch beim Überspringen. */
+  detail: string;
+}
+
 /**
  * ADR-0129: Not-Aus, Tageslimit und Dedupe gehören dem Hub. Der Connector fragt
  * vor jedem Schritt mit Außenwirkung und meldet genau ein Ergebnis zurück.
@@ -128,6 +135,11 @@ export interface LoopDarkGate {
   /** Unmittelbar vor dem Merge-Befehl: schreibt die Freigabe dauerhaft. */
   authorizeMerge(): Promise<LoopDarkVerdict>;
   settle(outcome: LoopDarkOutcome): void;
+  /**
+   * ADR-0130: den veröffentlichten Branch dieses Laufs als Trail verknüpfen.
+   * Wiederholbar; Sichtbarkeit, nie ein Gate. Ohne Entire `linked: false`.
+   */
+  linkTrail?(publication: { branch: string; prUrl: string }): Promise<LoopDarkTrail>;
 }
 
 /**

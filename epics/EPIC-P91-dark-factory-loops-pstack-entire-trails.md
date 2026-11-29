@@ -55,7 +55,7 @@ Vorarbeit: pstack-Analyse vom 29.11.2026 (Konzeptphase; Stand pstack 0.15.49,
 - Loop-Profil `pstack`: gepinnte Version, nur im Loop-Workdir/Agenten-Aufruf,
   Sperrliste für pstack-Playbooks mit eigener Schleife oder eigenem Merge.
 - Eval-Arm Ralph-dark ohne/mit pstack über `repoVariant` (P90 §3.6).
-- Entire-Anbindung im Hub (CLI, read-only) und Trail-/Checkpoint-Ansicht
+- Entire-Anbindung im Hub (CLI, Ansicht read-only) und Trail-/Checkpoint-Ansicht
   neben dem Git-Graphen; Dark-Läufe als Trail verknüpft.
 - Not-Aus: globaler Schalter „Dark Factory aus“, Tageslimit an Läufen/Merges.
 
@@ -171,8 +171,14 @@ einen zweiten Merge-Weg aufmachen). Cursor-only-Schritte werden laut
 - [ ] **T91.11** PWA: Trail-Spalte neben dem Git-Graphen (Band, Timeline,
   Checkpoint-Details, Loop-Abzeichen), Handy-Blatt; Layout belegt per
   `layout-beweis`. Test: e2e-Spec für Git-Seite mit Trail-Fixture. → AC-P91-7, AC-P91-9
-- [ ] **T91.12** Dark-Läufe als Trail verknüpfen (`entire trail link` bzw.
+- [x] **T91.12** Dark-Läufe als Trail verknüpfen (`entire trail link` bzw.
   `create`) — nur wenn Entire verbunden; sonst laut übersprungen. → AC-P91-8
+  — Beleg: `ralph-hub.dark-trail.test.ts` (darin „AC-P91-8: …“),
+  `modules/entire/service.test.ts` „T91.12: …“,
+  `modules/dark-factory/factory.test.ts` „T91.12: Trail zum Lauf“, e2e
+  `ralph-hub.spec.ts` (übersprungen, trotzdem gemergt). Schreiben freigegeben
+  per Nutzerentscheid 29.11.2026 (ADR-0130 Nr. 9); `trail create`/`link` nur
+  gegen Attrappe (P000)
 
 Reihenfolge: T91.1 → T91.2 → T91.3 → T91.4 (Spur A). T91.5 → T91.6 → T91.7 →
 T91.8 (Spur B, T91.8 nur mit Go). T91.9 → T91.10 → T91.11 → T91.12 (Spur C,

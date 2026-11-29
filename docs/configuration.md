@@ -126,7 +126,7 @@ arbeitet dann ohne Menschen bis zum Merge. Ohne diesen Abschnitt ist alles aus.
 
 | Schlüssel | Vorgabe | Bedeutung |
 |---|---|---|
-| `enabled` | `false` | **Not-Aus.** `false`: kein neuer Lauf, kein Push, kein Merge; laufende Läufe enden `blocked` |
+| `enabled` | `false` | **Not-Aus.** `false`: kein neuer Lauf, kein Push, kein Merge, kein Entire-Trail; laufende Läufe enden `blocked` |
 | `projects` | `[]` | Allowlist für Automationen und Auslöser (Ordnerpfade). Menschen starten `dark` auch außerhalb |
 | `maxRunsPerDay` | `3` | zugelassene Läufe je UTC-Tag |
 | `maxMergesPerDay` | `3` | Merge-Freigaben je UTC-Tag |

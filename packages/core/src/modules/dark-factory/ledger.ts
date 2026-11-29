@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, truncateSync } from "node:fs";
 import { resolve } from "node:path";
-import type { LoopDarkOutcome } from "@ancientvoid/contracts";
+import type { LoopDarkOutcome, LoopDarkTrail } from "@ancientvoid/contracts";
 
 /**
  * ADR-0129 §4: die Laufhistorie der Dark Factory als Journal (K7). Aus ihr
@@ -13,7 +13,8 @@ export type DarkEntry =
   | { type: "admitted"; at: string; sessionId: string; project: string; target: string }
   | { type: "refused"; at: string; sessionId?: string; project: string; target: string; code: DarkRefusalCode; reason: string }
   | { type: "merge_authorized"; at: string; sessionId: string }
-  | { type: "settled"; at: string; sessionId: string; outcome: LoopDarkOutcome };
+  | { type: "settled"; at: string; sessionId: string; outcome: LoopDarkOutcome }
+  | ({ type: "trail"; at: string; sessionId: string } & LoopDarkTrail);
 
 export interface DarkRunRecord {
   sessionId: string;
@@ -23,11 +24,13 @@ export interface DarkRunRecord {
   mergeAuthorizedAt?: string;
   settledAt?: string;
   outcome?: LoopDarkOutcome;
+  /** ADR-0130: letzter Stand der Verknüpfung mit Entire. */
+  trail?: LoopDarkTrail;
 }
 
 export type DarkRefusal = Extract<DarkEntry, { type: "refused" }>;
 
-const TYPES: Record<string, true> = { admitted: true, refused: true, merge_authorized: true, settled: true };
+const TYPES: Record<string, true> = { admitted: true, refused: true, merge_authorized: true, settled: true, trail: true };
 
 export class DarkLedger {
   private readonly root: string;
@@ -83,6 +86,7 @@ export class DarkLedger {
     const run = this.byId.get(entry.sessionId);
     if (!run) return;
     if (entry.type === "merge_authorized") run.mergeAuthorizedAt = entry.at;
+    else if (entry.type === "trail") run.trail = { linked: entry.linked, detail: entry.detail };
     else {
       run.settledAt = entry.at;
       run.outcome = entry.outcome;

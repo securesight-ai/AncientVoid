@@ -8,6 +8,7 @@ import {
   ENTIRE_MAX_TIMELINE,
   ENTIRE_MAX_TRAILS,
   type EntireCheckpoint,
+  type EntireLink,
   type EntireResult,
   type EntireTimeline,
   type EntireTrail,
@@ -15,12 +16,13 @@ import {
   type EntireUnavailable,
   type EntireUnavailableReason,
 } from "@ancientvoid/contracts";
-import { parseCheckpoint, parseTimeline, parseTrailChanges, parseTrailList, type TrailHead } from "./parse.ts";
+import { parseCheckpoint, parseTimeline, parseTrailChanges, parseTrailList, parseTrailNumber, type TrailHead } from "./parse.ts";
 
 /**
- * ADR-0130: die Entire-CLI, nur lesend. Es gibt genau vier Aufrufe (`trail
- * list|show|timeline`, `checkpoint explain`), alle mit ausdrücklichem Repo
- * bzw. Projekt. Die CLI läuft in einem eigenen leeren Git-Ordner des Hubs,
+ * ADR-0130: die Entire-CLI. Die Anzeige liest nur (`trail list|show|timeline`,
+ * `checkpoint explain`). Schreiben (`trail create|link`) kann allein
+ * `linkBranch`, für Dark-Läufe. Alle Aufrufe nennen Repo bzw. Projekt
+ * ausdrücklich. Die CLI läuft in einem eigenen leeren Git-Ordner des Hubs,
  * nie im Projekt — sie schreibt dort nichts und liest keine Projekt-Config.
  */
 export interface EntireDeps {
@@ -29,6 +31,8 @@ export interface EntireDeps {
   /** Vorgabe `entire` (aus `PATH`). */
   command?: string;
   timeoutMs?: number;
+  /** Zeitlimit der schreibenden Aufrufe (mehrere Serveranfragen je Befehl). */
+  writeTimeoutMs?: number;
   /** Zeitbudget für alle Detail-Abfragen eines Trail-Berichts. */
   budgetMs?: number;
   now?: () => number;
@@ -43,6 +47,7 @@ export interface EntireRepo {
 const exec = promisify(execFile);
 const OK_TTL_MS = 60_000;
 const FAIL_TTL_MS = 30_000;
+const DEDUPE_TRAILS = 100;
 const CACHE_MAX = 200;
 const PARALLEL = 5;
 const BRANCH = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,200}$/;
@@ -62,6 +67,7 @@ type Raw = { ok: true; value: unknown } | EntireUnavailable;
 export class EntireService {
   private readonly deps: EntireDeps;
   private readonly cache = new Map<string, { until: number; result: Promise<Raw> }>();
+  private readonly linking = new Map<string, Promise<EntireResult<EntireLink>>>();
 
   constructor(deps: EntireDeps) {
     this.deps = deps;
@@ -114,6 +120,53 @@ export class EntireService {
     return "ok" in parsed ? parsed : { ok: true, ...parsed, fetchedAt: this.iso() };
   }
 
+  /**
+   * Den veröffentlichten Branch als Trail sichtbar machen. Wiederholbar: vor
+   * jedem Schreiben wird nach einem offenen Trail gleichen Titels gesehen; ist
+   * das nicht sicher lesbar, wird nichts geschrieben (kein zweiter Trail).
+   */
+  linkBranch(projectRoot: string, input: { branch: string; base: string; title: string; body: string }): Promise<EntireResult<EntireLink>> {
+    for (const ref of [input.branch, input.base]) {
+      if (!BRANCH.test(ref) || ref.includes("..")) return Promise.reject(new RangeError("Branch ungültig"));
+    }
+    const key = `${projectRoot}\u0000${input.branch}`;
+    const running = this.linking.get(key) ?? this.link(projectRoot, input).finally(() => this.linking.delete(key));
+    this.linking.set(key, running);
+    return running;
+  }
+
+  private async link(projectRoot: string, input: { branch: string; base: string; title: string; body: string }): Promise<EntireResult<EntireLink>> {
+    const repo = await this.repoOf(projectRoot);
+    if ("ok" in repo) return repo;
+    const project = `gh/${repo.owner}`;
+    const target = ["--project", project, "--repo", `${project}/${repo.name}`];
+    // Ohne Cache: nach einem Abbruch zählt der Stand von jetzt.
+    const listed = await this.run(["trail", "list", ...target, "--status", "open", "--limit", String(DEDUPE_TRAILS), "--json"]);
+    if (!listed.ok) return listed;
+    const page = this.parsed(() => parseTrailList(listed.value));
+    if ("ok" in page) return page;
+    const same = page.trails.filter((t) => t.title === input.title);
+    for (const trail of same) {
+      const shown = await this.run(["trail", "show", String(trail.number), "--project", project, "--json"]);
+      if (!shown.ok) return shown;
+      const changes = this.parsed(() => parseTrailChanges(shown.value, repo.name));
+      if (!Array.isArray(changes)) return changes;
+      if (changes.some((c) => c.branch === input.branch)) return { ok: true, number: trail.number, action: "existing" };
+    }
+    // Werte als `--name=wert`: nichts davon wird je als Schalter gelesen.
+    const branch = [`--branch=${input.branch}`, `--base=${input.base}`, "--json"];
+    const open = same[0];
+    const written = await this.run(
+      open ? ["trail", "link", String(open.number), ...target, ...branch] : ["trail", "create", ...target, `--title=${input.title}`, `--body=${input.body}`, ...branch],
+      this.deps.writeTimeoutMs ?? 60_000,
+    );
+    this.cache.clear();
+    if (!written.ok) return written;
+    if (open) return { ok: true, number: open.number, action: "linked" };
+    const number = this.parsed(() => parseTrailNumber(written.value));
+    return typeof number === "number" ? { ok: true, number, action: "created" } : number;
+  }
+
   private async repoOf(projectRoot: string): Promise<EntireRepo | EntireUnavailable> {
     const url = await exec("git", ["-C", projectRoot, "remote", "get-url", "origin"], { timeout: 5_000 })
       .then((r) => r.stdout)
@@ -137,7 +190,8 @@ export class EntireService {
     const hit = this.cache.get(key);
     if (hit && hit.until > this.now()) return hit.result;
     const entry = { until: Number.POSITIVE_INFINITY, result: undefined as unknown as Promise<Raw> };
-    entry.result = this.run(args, budgetMs).then((raw) => {
+    const timeout = Math.max(1, Math.min(this.deps.timeoutMs ?? 10_000, budgetMs ?? Number.POSITIVE_INFINITY));
+    entry.result = this.run(args, timeout).then((raw) => {
       entry.until = this.now() + (raw.ok ? OK_TTL_MS : FAIL_TTL_MS);
       return raw;
     });
@@ -147,8 +201,7 @@ export class EntireService {
     return entry.result;
   }
 
-  private async run(args: string[], budgetMs?: number): Promise<Raw> {
-    const timeout = Math.max(1, Math.min(this.deps.timeoutMs ?? 10_000, budgetMs ?? Number.POSITIVE_INFINITY));
+  private async run(args: string[], timeout = this.deps.timeoutMs ?? 10_000): Promise<Raw> {
     let stdout: string;
     try {
       const cwd = await this.workdir();

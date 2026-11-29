@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DarkFactory } from "../../../src/modules/dark-factory/index.ts";
+import { DarkFactory, darkTrails, type DarkPublication } from "../../../src/modules/dark-factory/index.ts";
 
 /** EPIC-P91 T91.4 / AC-P91-4 (ADR-0129 §4): Not-Aus, Tageslimits, Dedupe, Historie und Wiederanlauf. */
 let dir: string;
@@ -150,6 +150,50 @@ describe("K7: Journal", () => {
     expect(await f.gateFor("s1").check()).toMatchObject({ ok: false, reason: expect.stringContaining("beschädigt") });
     expect((await f.gateFor("s2").admit(run("b", "EPIC-2"))).ok).toBe(false);
     expect(f.status()).toMatchObject({ enabled: false, error: expect.stringContaining("beschädigt") });
+  });
+});
+
+describe("T91.12: Trail zum Lauf", () => {
+  const publication = { branch: "ralph/EPIC-1", prUrl: "https://github.test/o/r/pull/1" };
+  const linking = (seen: DarkPublication[]) =>
+    new DarkFactory({
+      root: join(dir, "dark"), configPath: configPath(), sessionState: () => "alive", now: () => now,
+      linkTrail: darkTrails({
+        linkBranch: async (project, input) => {
+          seen.push({ project, target: input.title, branch: input.branch, baseBranch: input.base, prUrl: input.body });
+          return { ok: true, number: 7, action: "created" };
+        },
+      }),
+    });
+
+  it("nur für den eigenen Branch eines zugelassenen Laufs; das Ergebnis steht in der Historie", async () => {
+    const seen: DarkPublication[] = [];
+    const f = linking(seen);
+    const gate = f.gateFor("s1");
+    expect(await gate.linkTrail!(publication)).toMatchObject({ linked: false });
+    await gate.admit(run("a", "EPIC-1"));
+    expect(await gate.linkTrail!({ ...publication, branch: "main" })).toMatchObject({ linked: false });
+    expect(seen).toEqual([]);
+    expect(await gate.linkTrail!(publication)).toEqual({ linked: true, detail: "Trail #7 angelegt" });
+    expect(seen).toEqual([{ project: expect.stringMatching(/a$/), target: "Ralph dark: EPIC-1", branch: "ralph/EPIC-1", baseBranch: "main", prUrl: expect.stringContaining(publication.prUrl) }]);
+    expect(factory().status().runs[0]!.trail).toEqual({ linked: true, detail: "Trail #7 angelegt" });
+  });
+
+  it("Not-Aus: kein Schreiben nach außen", async () => {
+    const seen: DarkPublication[] = [];
+    const gate = linking(seen).gateFor("s1");
+    await gate.admit(run("a", "EPIC-1"));
+    config({ enabled: false });
+    expect(await gate.linkTrail!(publication)).toMatchObject({ linked: false, detail: expect.stringContaining("Not-Aus") });
+    expect(seen).toEqual([]);
+  });
+
+  it("AC-P91-8: ohne Entire oder mit Fehler übersprungen, nie geworfen", async () => {
+    const without = factory().gateFor("s1");
+    await without.admit(run("a", "EPIC-1"));
+    expect(await without.linkTrail!(publication)).toEqual({ linked: false, detail: expect.stringContaining("nicht eingerichtet") });
+    const failing = new DarkFactory({ root: join(dir, "dark"), configPath: configPath(), sessionState: () => "alive", now: () => now, linkTrail: async () => { throw new Error("boom"); } });
+    expect(await failing.gateFor("s1").linkTrail!(publication)).toEqual({ linked: false, detail: "boom" });
   });
 });
 
