@@ -569,6 +569,8 @@ export function SessionTail({
   }, [session.id, session.hostId]);
   /** EPIC-P48: im Datei-Tab geöffnete Datei (Knoten-Klick aus dem Graph). */
   const [openFile, setOpenFile] = useState<string | null>(initialFile ?? null);
+  // EPIC-P92: aus der Ergebnis-Karte geöffnet → gerendert (ein Bericht ist kein Quelltext); andere Wege: Quelltext.
+  const [openFileRendered, setOpenFileRendered] = useState(false);
 
   // T1.5-6: the PWA could watch and stop a session, but never reply to
   // one — POST /api/sessions/:id/steer existed server-side and both real
@@ -2531,6 +2533,7 @@ export function SessionTail({
                   onOpenFile={(path) => {
                     if (openWorkspaceContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab: "datei", file: path } })) return;
                     setOpenFile(path);
+                    setOpenFileRendered(false);
                     setActiveTab("datei");
                     // BUG-0233: am PC/Tablet den Dateibaum mit aufgehen lassen —
                     // die Auswahl im Kontext des Repos lesen (ab 700 px wie TABLET/WIDE).
@@ -2578,6 +2581,7 @@ export function SessionTail({
                     path={openFile}
                     hostId={remoteHost(session.hostId) ?? null}
                     sessionId={session.id}
+                    initialMode={openFileRendered ? "rendered" : undefined}
                   />
                 ) : (
                   <CodePane
@@ -2638,7 +2642,10 @@ export function SessionTail({
                     onOpenFile={(path) => {
                       // EPIC-P92: Ergebnis-Karte → Datei-Tab der Session; am PC im eigenen Fenster, sonst Deeplink wie beim Code-Tab.
                       if (path && openWorkspaceContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab: "datei", file: path } })) return;
-                      if (path) setOpenFile(path);
+                      if (path) {
+                        setOpenFile(path);
+                        setOpenFileRendered(true);
+                      }
                       setActiveTab("datei");
                       if (matchMedia("(min-width: 700px)").matches) openLayer("files");
                       if (path) location.hash = fileHash(session.id, path, remoteHost(session.hostId));
@@ -2722,6 +2729,7 @@ export function SessionTail({
                           onOpen: (path) => {
                             if (openWorkspaceContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab: "datei", file: path } })) return;
                             setOpenFile(path);
+                            setOpenFileRendered(false);
                             setActiveTab("datei");
                             if (matchMedia("(min-width: 700px)").matches) openLayer("files");
                             location.hash = fileHash(session.id, path, remoteHost(session.hostId));
