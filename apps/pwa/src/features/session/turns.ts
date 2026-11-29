@@ -54,6 +54,8 @@ export interface ArtifactsItem {
   refs: ArtifactRef[];
   omitted: number;
   reason: string | null;
+  /** EPIC-P92: Pfad → Grund, warum die automatische Sicherung unterblieb (z. B. Schlüsseldatei). */
+  saveErrors: Record<string, string>;
 }
 
 export type ChatItem = { kind: "event"; event: NormalizedEvent } | Work | ArtifactsItem | { kind: "unknown"; key: string; count: number; firstSeq: number };
@@ -100,7 +102,23 @@ function artifactsOf(e: NormalizedEvent): ArtifactsItem | null {
     refs,
     omitted: typeof p.omitted === "number" && p.omitted >= 0 ? Math.floor(p.omitted) : 0,
     reason: str(p.reason, 200),
+    saveErrors: {},
   };
+}
+
+/** Die automatische Sicherung eines Benannten ist gescheitert — der Grund gehört an die Karte. */
+function markSaveFailed(items: ChatItem[], e: NormalizedEvent): void {
+  const p = e.payload as { path?: unknown; detail?: unknown };
+  const path = str(p.path);
+  if (!path) return;
+  for (let i = items.length - 1; i >= 0; i--) {
+    const item = items[i];
+    if (item.kind !== "artifacts") continue;
+    if (item.refs.some((r) => r.path === path)) {
+      items[i] = { ...item, saveErrors: { ...item.saveErrors, [path]: str(p.detail, 200) ?? String((p as { reason?: unknown }).reason ?? "unbekannt") } };
+      return;
+    }
+  }
 }
 
 /** Der Snapshot ist da: der letzte Verweis dieses Pfads trägt jetzt die Anhang-Id. */
@@ -188,6 +206,10 @@ export function turnsOf(events: readonly NormalizedEvent[], live: boolean): Chat
     }
     if (e.type === "system" && e.payload.kind === "session.artifact_saved") {
       markSaved(items, e);
+      continue;
+    }
+    if (e.type === "system" && e.payload.kind === "session.artifact_save_failed") {
+      markSaveFailed(items, e);
       continue;
     }
     if (isTurnStart(e)) {

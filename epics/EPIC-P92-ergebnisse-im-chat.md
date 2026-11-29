@@ -289,19 +289,19 @@ einen Stand und macht benannte Ergebnisse dauerhaft.
   `apps/hub/test/modules/code/explorer.routes.test.ts` (Anhang-Ziel) und
   `apps/hub/test/modules/attachments/attachments.routes.test.ts` (206, Download-
   Header, CSP) rot→grün.
-- [ ] **T92.7 — Snapshots.** `POST /api/sessions/:id/artifacts { path }` (Policy
+- [x] **T92.7 — Snapshots.** `POST /api/sessions/:id/artifacts { path }` (Policy
   `artifacts.save`), automatische Sicherung für `named`, `session.artifact_saved`,
   Ignorier-Liste, 25-MB-Grenze; kein OCR. K7-Replay-Test: Session mit drei
   Ergebnissen, eines gesichert, Snapshot-Datei gelöscht → Karte „fehlt im Speicher“;
   Restore < 3 s. **K7.**
-- [ ] **T92.8 — Fleet.** Zwei-Hub-Test (Muster `fleet-anhang-hochladen.test.ts`):
+- [x] **T92.8 — Fleet.** Zwei-Hub-Test (Muster `fleet-anhang-hochladen.test.ts`):
   Karte einer Session auf dem Peer, Bytes über `/api/hosts/<id>/code/raw` und
   `/api/attachments/<id>/content`.
 
 **Schnitt C — Formate, Doku, Geräte.** Schließt die Format-Lücken, lehrt die Regel
 und belegt je Gerät.
 
-- [ ] **T92.9 — Format-Lücken.** Markdown-Ansicht mit relativen Bildern (passiv,
+- [x] **T92.9 — Format-Lücken.** Markdown-Ansicht mit relativen Bildern (passiv,
   gleicher Fundort); XLSX/ODS als Tabelle (Zellen statt Abschnitte). Optional nach
   Nutzerverfolg: Verzeichnis für `tar*`/`7z`, PDF-Miniatur per `pdftoppm`.
 - [ ] **T92.10 — Doku und Regel.** `docs/datei-links-fuer-agenten.md` (umbenannt,

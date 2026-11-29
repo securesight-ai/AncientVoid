@@ -20,10 +20,12 @@ export interface ApprovalFlowHost {
   /** EPIC-P29 T29.3: eine freigegebene workspace.setup-Operation — Zeichnen
    * der Zustimmung, Setup, dann Agentenstart mit dem Original-StartSpec. */
   resolveWorkspaceSetup(op: PendingOperation, decidedByLabel?: string): Promise<Ack>;
+  /** EPIC-P92 (ADR-0130): die freigegebene Sicherung eines Ergebnisses — dieselbe Tat wie der Knopf der Karte. */
+  saveArtifact(sessionId: string, path: string, actor?: string): Promise<Ack>;
 }
 
 /** T7.4: requests an agent may make — each waits for a human. */
-export type AgentActionKind = "session.create" | "session.stop" | "session.park" | "steer.prompt" | "budget.increase";
+export type AgentActionKind = "session.create" | "session.stop" | "session.park" | "steer.prompt" | "budget.increase" | "artifacts.save";
 
 /**
  * ADR-0007/ADR-0019: prompts and budget top-ups that wait for a human
@@ -62,7 +64,9 @@ export class ApprovalFlow {
           ? `${actor} möchte einen Prompt senden: "${String((payload.input as { text?: string })?.text ?? "").slice(0, 160)}"`
           : kind === "budget.increase"
             ? `${actor} möchte das Budget auf ${Number(payload.newBudgetUsd).toFixed(2)}$ erhöhen${payload.reason ? ` (${String(payload.reason)})` : ""}`
-            : `${actor} möchte die Session ${kind === "session.stop" ? "stoppen" : "anhalten"}`;
+            : kind === "artifacts.save"
+              ? `${actor} möchte ein Ergebnis sichern: "${String(payload.path).slice(0, 160)}"`
+              : `${actor} möchte die Session ${kind === "session.stop" ? "stoppen" : "anhalten"}`;
     const req = gate.create(sessionId ?? "neu", "write", kind, summary);
     this.operations.create(req.id, sessionId ?? "neu", kind, payload, 0, actor);
     const session = sessionId ? this.host.session(sessionId) : undefined;
@@ -146,6 +150,8 @@ export class ApprovalFlow {
         ack = await this.host.applyBudgetTopUp(op.sessionId, newBudgetUsd, decidedByLabel);
       } else if (op.kind === "workspace.setup") {
         ack = await this.host.resolveWorkspaceSetup(op, decidedByLabel);
+      } else if (op.kind === "artifacts.save") {
+        ack = await this.host.saveArtifact(op.sessionId, String((op.payload as { path: unknown }).path), decidedByLabel);
       } else {
         ack = { ok: false, detail: `no dispatcher for ${op.kind}` };
       }

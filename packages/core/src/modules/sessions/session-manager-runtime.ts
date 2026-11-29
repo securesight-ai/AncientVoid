@@ -26,7 +26,7 @@ import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "../handover/index.ts";
 import { SessionQueue } from "./session-queue.ts";
 import { askTitleModel } from "./session-title.ts";
 import { createTokenTally, type SessionTokenTotals } from "./token-totals.ts";
-import { namedPathsOfText, writtenPathsOfToolUse, type ArtifactCollector } from "../artifacts/index.ts";
+import { namedPathsOfText, writtenPathsOfToolUse, relativeHint, type ArtifactCollector } from "../artifacts/index.ts";
 import type { PlannerModelConfig } from "../commands/model.ts";
 import { WRITER_LEASE_MS, type SteerMeta, type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, TURN_END_SETTLE_MS, activityOf, VALID_TRANSITIONS, DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS } from "./session-state.ts";
 import { defaultOpencodeDataDir } from "../discovery/index.ts";
@@ -256,6 +256,7 @@ export abstract class SessionManagerRuntime {
         stopSession: (sessionId, actor) => this.stop(sessionId, actor),
         parkSession: (sessionId, actor) => this.steer(sessionId, { kind: "park" }, actor),
         resolveWorkspaceSetup: (op, decidedByLabel) => this.resolveWorkspaceSetup(op, decidedByLabel),
+        saveArtifact: (sessionId, path, actor) => this.saveArtifact(sessionId, path, actor),
       },
       approvals,
       this.operationStore,
@@ -761,6 +762,45 @@ export abstract class SessionManagerRuntime {
     if (result.artifacts.length === 0 && result.omitted === 0 && !result.reason) return;
     await this.emitSystem(session, "session.artifacts", { artifacts: result.artifacts, omitted: result.omitted, reason: result.reason });
     for (const a of result.artifacts) if (a.hash) session.artifactHashes.add(a.hash);
+    // Was der Agent benannt hat, wird dauerhaft (ADR-0130): Snapshot, dann Folgereignis.
+    if (!collector.snapshot) return;
+    for (const ref of result.artifacts) {
+      if (ref.origin !== "named" || ref.attachmentId) continue;
+      const saved = await collector.snapshot({ sessionId: session.record.id, root: session.workdir, path: ref.path, name: ref.name });
+      if ("attachmentId" in saved) await this.emitSystem(session, "session.artifact_saved", { path: ref.path, attachmentId: saved.attachmentId });
+      else await this.emitSystem(session, "session.artifact_save_failed", { path: ref.path, reason: saved.error, detail: saved.detail });
+    }
+  }
+
+  /**
+   * EPIC-P92: ein Ergebnis auf Zuruf sichern (Mensch über die Karte, Agent über die
+   * Freigabe) — nur Dateien im Arbeitsordner der eigenen Session; das Folgereignis landet
+   * auch bei beendeter Sessions im Journal (K7), damit jede Karte den Stand sieht.
+   */
+  async saveArtifact(sessionId: string, path: string, actor?: string): Promise<Ack & { attachmentId?: string }> {
+    const collector = this.artifacts;
+    if (!collector?.snapshot) return { ok: false, detail: "Ergebnisse sind auf diesem Hub nicht eingerichtet." };
+    const record = this.get(sessionId);
+    if (!record) return { ok: false, detail: "unknown session" };
+    const root = this.workdirOf(sessionId);
+    const rel = root ? relativeHint(root, path) : null;
+    if (!root || !rel) return { ok: false, detail: "Der Pfad liegt außerhalb des Arbeitsordners dieser Session." };
+    const saved = await collector.snapshot({ sessionId, root, path: rel });
+    if (!("attachmentId" in saved)) return { ok: false, detail: saved.detail };
+    const payload = { path: rel, attachmentId: saved.attachmentId, ...(actor ? { actor } : {}) };
+    const session = this.live.get(sessionId);
+    if (session) await this.emitSystem(session, "session.artifact_saved", payload);
+    else await this.appendCold(record, "session.artifact_saved", payload);
+    return { ok: true, attachmentId: saved.attachmentId };
+  }
+
+  /** Journal-Eintrag einer Session ohne laufenden Prozess — kein zweiter Schreiber, die Seq kommt vom Datensatz. */
+  private async appendCold(record: SessionRecord, kind: string, payload: Record<string, unknown>): Promise<void> {
+    const event: NormalizedEvent = { seq: record.lastSeq + 1, ts: new Date().toISOString(), sessionId: record.id, type: "system", summary: kind, payload: { kind, ...payload }, blobRef: null };
+    await this.store.append(record.id, [event]);
+    record.lastSeq = event.seq;
+    record.updatedAt = event.ts;
+    this.persist(record);
   }
 
   /** T7.4: see ApprovalFlow.requestAgentAction. */

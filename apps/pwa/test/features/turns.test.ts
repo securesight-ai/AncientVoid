@@ -220,3 +220,17 @@ describe("Ergebnisse im Chat (EPIC-P92 T92.4)", () => {
     expect(items.find((i) => i.kind === "unknown")).toMatchObject({ count: 2 });
   });
 });
+
+describe("Snapshots an der Karte (EPIC-P92 T92.7)", () => {
+  const ref = (path: string) => ({ name: path.split("/").pop(), path, mimeType: "text/plain", bytes: 10, family: "text", origin: "named", hash: "c".repeat(64) });
+  it("ein gescheitertes Sichern nennt den Grund an genau dieser Karte; ein fremder Pfad ändert nichts", () => {
+    const items = turnsOf([
+      ev("system", { kind: "session.artifacts", artifacts: [ref("output/site.pem"), ref("output/chart.png")], omitted: 0, reason: null }),
+      ev("system", { kind: "session.artifact_save_failed", path: "output/site.pem", reason: "secret", detail: "Schlüsseldatei — wird nicht gesichert" }),
+      ev("system", { kind: "session.artifact_save_failed", path: "output/anderes.png", reason: "missing", detail: "weg" }),
+    ], true);
+    const zeile = items.find((i) => i.kind === "artifacts");
+    expect(zeile).toMatchObject({ saveErrors: { "output/site.pem": "Schlüsseldatei — wird nicht gesichert" } });
+    expect((zeile as { saveErrors: Record<string, string> }).saveErrors["output/anderes.png"]).toBeUndefined();
+  });
+});

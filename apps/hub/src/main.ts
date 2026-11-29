@@ -74,6 +74,7 @@ import {
   isProjectPathAllowed,
   resolveGitHubTokenFile,
   collectArtifacts,
+  snapshotArtifact,
 } from "@ancientvoid/core";
 import { TmuxRunner, ProcessRunner } from "@ancientvoid/workers";
 import { relativeDataDir } from "./modules/search/search.ts";
@@ -316,6 +317,7 @@ async function main(): Promise<void> {
   // EPIC-P92 (ADR-0130): Ergebnisse am Zugende suchen — nur lesend, nur im Arbeitsordner der eigenen Session.
   sessions.enableArtifacts({
     collect: (input) => collectArtifacts({ ...input, excludeDirs: [relativeDataDir(input.root, dataDir)].filter((d): d is string => d !== undefined) }),
+    snapshot: (input) => snapshotArtifact({ attachments, ...input }),
   });
 
   // EPIC-P10.5 (ADR-0030): video analysis — local services first, Gemini
