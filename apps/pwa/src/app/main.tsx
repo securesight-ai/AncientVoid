@@ -197,7 +197,7 @@ function Main() {
   // Ein Anhang-Deep-Link (`#/anhang/<id>` oder `…/sessions/<id>/anhang/<id>`) liegt UEBER
   // der jeweiligen Seite — der Link aus einer Agent-Nachricht oeffnet das Bild, Schliessen
   // fuehrt dorthin zurueck, wo man war (Navigations-Historie, shared/nav-history.ts).
-  const [attachmentView, setAttachmentView] = useState<{ attachmentId: string } | null>(null);
+  const [attachmentView, setAttachmentView] = useState<{ attachmentId: string; hostId: string | null } | null>(null);
   const letzterHash = useRef("#/");
   // Route-Referenz für den hashchange-Handler (der laeuft aus einem Effekt
   // mit [ready]-Deps und wuerde sonst einen veralteten Stand sehen).
@@ -289,7 +289,7 @@ function Main() {
         // Anhang ueber der Seite: der Zustand davor wird gemerkt (inkl.
         // Reiter/Tiefen-Hash), Schließen stellt exakt ihn wieder her.
         rememberView(letzterHash.current || "#/");
-        setAttachmentView({ attachmentId: parsed.view === "attachment" ? parsed.attachmentId : parsed.attachment! });
+        setAttachmentView({ attachmentId: parsed.view === "attachment" ? parsed.attachmentId : parsed.attachment!, hostId: parsed.view === "tail" ? (parsed.hostId ?? null) : null });
         return;
       }
       setAttachmentView(null);
@@ -716,7 +716,7 @@ function Main() {
        * am Handy rendert App die Seite selbst. */}
       {wide && <NewSessionModal open={route.view === "list" && route.page === "new"} />}
       {attachmentView && (
-        <AttachmentRouteView key={attachmentView.attachmentId} attachmentId={attachmentView.attachmentId} onClose={() => (location.hash = popView() ?? "#/")} />
+        <AttachmentRouteView key={attachmentView.attachmentId} attachmentId={attachmentView.attachmentId} hostId={attachmentView.hostId} onClose={() => (location.hash = popView() ?? "#/")} />
       )}
       <NyxFab />
     </>

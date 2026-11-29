@@ -1,7 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { AttachmentId, MAX_ATTACHMENT_BYTES } from "@ancientvoid/contracts";
-import { DEFAULT_GEMINI_MODEL, type AttachmentStore, type SettingsStore } from "@ancientvoid/core";
+import { DEFAULT_GEMINI_MODEL, mimeOf, type AttachmentStore, type SettingsStore } from "@ancientvoid/core";
+import { sendRawFile } from "../code/raw-file.ts";
 
 /**
  * T7.10 (ADR-0022): files into sessions. Upload as raw bytes (the file name
@@ -39,16 +40,19 @@ export function registerAttachmentRoutes(app: FastifyInstance, deps: { attachmen
     return record ?? reply.code(404).send({ error: "unknown attachment" });
   });
 
+  // EPIC-P92: dieselben Garantien wie /api/code/raw (ADR-0058 §5) — Range/206 für Medien und
+  // PDF, ETag an die Id gebunden (inhaltsadressiert), Sandbox-CSP, `download=1` fürs Speichern.
   app.get("/api/attachments/:id/content", async (req, reply) => {
     const id = idOf(req.params);
     const record = id.success ? deps.attachments.get(id.data) : undefined;
     if (!record) return reply.code(404).send({ error: "unknown attachment" });
-    const { readFile } = await import("node:fs/promises");
-    return reply
-      .type(record.mimeType)
-      .header("content-disposition", `inline; filename*=UTF-8''${encodeURIComponent(record.name)}`)
-      .header("x-content-type-options", "nosniff")
-      .send(await readFile(deps.attachments.pathOf(record.id)));
+    const real = deps.attachments.pathOf(record.id);
+    const { stat } = await import("node:fs/promises");
+    const info = await stat(real).catch(() => null);
+    if (!info?.isFile()) return reply.code(404).send({ error: "attachment bytes missing" });
+    const byName = mimeOf(record.name).mime;
+    const mime = record.mimeType && record.mimeType !== "application/octet-stream" ? record.mimeType : byName;
+    return sendRawFile(reply, { real, size: info.size, revision: record.id, name: record.name, mime }, { download: (req.query as { download?: string }).download === "1" });
   });
 
   app.get("/api/attachments/:id/text", async (req, reply) => {

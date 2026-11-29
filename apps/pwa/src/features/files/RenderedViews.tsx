@@ -15,8 +15,9 @@ export type RenderKind = "markdown" | "mermaid" | "json" | "yaml" | "table" | "n
 const OFFICE = new Set(["docx", "xlsx", "pptx", "odt", "ods", "odp"]);
 const ARCHIVE = new Set(["zip", "jar", "whl", "apk"]);
 
-export function renderKindOf(meta: FileMeta): RenderKind | null {
-  const ext = meta.path.toLowerCase().split(".").pop() ?? "";
+export function renderKindOf(meta: FileMeta, name?: string | null): RenderKind | null {
+  // EPIC-P92: ein Anhang liegt unter seiner Id — die Endung kommt dann aus seinem Namen.
+  const ext = (name ?? meta.path).toLowerCase().split(".").pop() ?? "";
   if (meta.family === "text") {
     if (ext === "md" || ext === "markdown") return "markdown";
     if (ext === "mmd" || ext === "mermaid") return "mermaid";

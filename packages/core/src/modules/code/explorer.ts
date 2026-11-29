@@ -301,9 +301,11 @@ export async function resolveFile(root: string, path: string): Promise<ResolvedF
   }
 }
 
-export async function fileMeta(root: string, path: string, identity: WorkspaceIdentity): Promise<FileMeta | null> {
+export async function fileMeta(root: string, path: string, identity: WorkspaceIdentity, nameForType?: string): Promise<FileMeta | null> {
   const file = await resolveFile(root, path);
   if (!file) return null;
+  // EPIC-P92: Anhänge liegen unter ihrer Id — Typ und Sprache kommen dann aus dem Namen des Datensatzes.
+  const typePath = nameForType ?? file.rel;
   const handle = await open(file.real, "r");
   let head: Buffer;
   try {
@@ -313,7 +315,7 @@ export async function fileMeta(root: string, path: string, identity: WorkspaceId
     await handle.close();
   }
   const { encoding, bomBytes } = sniff(head);
-  const known = mimeOf(file.rel);
+  const known = mimeOf(typePath);
   // Ein bekanntes Medienformat gewinnt gegen die Binär-Heuristik; Unbekanntes mit Nullbytes ist `binary`.
   const family: ViewerFamily = known.family ?? (encoding === "binary" ? "binary" : "text");
   const text = encoding === "utf-16le" ? head.subarray(bomBytes).toString("utf16le") : encoding === "utf-16be" ? Buffer.from(head.subarray(bomBytes)).swap16().toString("utf16le") : encoding === "utf-8" ? head.subarray(bomBytes).toString("utf8") : "";
@@ -325,7 +327,7 @@ export async function fileMeta(root: string, path: string, identity: WorkspaceId
     revision: file.revision,
     family,
     mime: family === "text" ? (known.mime === "application/octet-stream" ? "text/plain" : known.mime) : known.mime,
-    language: family === "binary" ? "binary" : languageOf(file.rel),
+    language: family === "binary" ? "binary" : languageOf(typePath),
     encoding: family === "text" ? encoding : "binary",
     bomBytes: family === "text" ? bomBytes : 0,
     eol: family === "text" ? eolOf(text) : null,
