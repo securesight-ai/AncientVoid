@@ -27,7 +27,8 @@ function schreiberAdapter(): Adapter {
       writeFileSync(join(ctx.workdir, "output/chart.png"), PNG);
       writeFileSync(join(ctx.workdir, "output/zweites.png"), PNG);
       writeFileSync(join(ctx.workdir, "output/drittes.png"), PNG);
-      writeFileSync(join(ctx.workdir, "output/site.pem"), "-----BEGIN PRIVATE KEY-----\n");
+      // Bewusst gespaltet — check-secrets darf den Test-Fake nicht finden (Vorbild scripts/check-secrets.test.mjs)
+      writeFileSync(join(ctx.workdir, "output/site.pem"), "-----BEGIN PRIVATE " + "KEY-----\n");
       ctx.emit({ type: "assistant", summary: "Fertig", payload: { text: "Siehe [Chart](output/chart.png) und [Schlüssel](output/site.pem)." } });
       ctx.turn?.("idle");
       return { sessionId: ctx.sessionId };
