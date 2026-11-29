@@ -215,7 +215,7 @@ function AttachmentThumb({ attachment, onOpen, compact }: { attachment: Attachme
  * nur dann liegt es ueber allen Flaechebenen (Schiene, Kopfzeile, Statusleiste) statt in der
  * Stapelung des Composers stecken zu bleiben.
  */
-function LightboxShell({
+export function LightboxShell({
   title,
   meta,
   onClose,

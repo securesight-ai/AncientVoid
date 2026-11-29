@@ -2641,6 +2641,15 @@ export function SessionTail({
                     key={session.id}
                     sessionId={session.id}
                     sessionRef={sessionRef}
+                    hostId={remoteHost(session.hostId) ?? null}
+                    onOpenFile={(path) => {
+                      // EPIC-P92: Ergebnis-Karte → Datei-Tab der Session; am PC im eigenen Fenster, sonst Deeplink wie beim Code-Tab.
+                      if (path && openWorkspaceContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab: "datei", file: path } })) return;
+                      if (path) setOpenFile(path);
+                      setActiveTab("datei");
+                      if (matchMedia("(min-width: 700px)").matches) openLayer("files");
+                      if (path) location.hash = fileHash(session.id, path, remoteHost(session.hostId));
+                    }}
                     items={chatItems}
                     expanded={expanded}
                     onToggleExpand={toggleExpanded}

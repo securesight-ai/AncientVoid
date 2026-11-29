@@ -271,7 +271,7 @@ Adapter-Familie, ohne dass der Agent etwas tut.
   20 Sessions, Suche im größten realen Repo im direkten Arbeitsort — p95 der Suche
   und längste Blockierung des Event-Loops; Zahl in den Commit, Ablage nach Skill
   `messlauf`. **K2/K8.**
-- [ ] **T92.4 — Karte.** `turns.ts` (neues `ChatItem`), `event-filter.ts`
+- [x] **T92.4 — Karte.** `turns.ts` (neues `ChatItem`), `event-filter.ts`
   (`showInChat`), `ChatTurns.tsx`, `features/session/Artifacts.tsx`, i18n de/en;
   Öffnen/Herunterladen/Sichern, Zustände. `apps/pwa/test/features/turns.test.ts`
   (Karte nach der Antwort, außerhalb der Faltung) rot→grün. **K2/K10.**
