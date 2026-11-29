@@ -5,10 +5,11 @@
 Der [eingefrorene Korpus](../scripts/eval/corpus.json) enthält 19
 historische Änderungen plus eine Negativkontrolle mit Start-Commit,
 Referenz-Commit, Aufgabentext, Dateiumfang, Abnahme-Selektor und dem Datum
-der ursprünglichen Referenz. Erste Abnahme: 25.11. (15 Änderungen); die
-vier Aufgabenarten vom 27.11. (Symptom-Fehlersuche, Adapter, UI,
-Verständnisfrage) ergänzen ihn auf 20 —
-[Abnahme](messlauf/2026-11-27-p84-korpus-arten.md). Der
+der ursprünglichen Referenz. Erste Abnahme: 25.11. (12 Änderungen), am
+27.11. um drei schwere Aufgaben ergänzt
+([Abnahme](messlauf/2026-11-25-p84-korpus.md)); die vier Aufgabenarten vom
+27.11. (Symptom-Fehlersuche, Adapter, UI, Verständnisfrage) ergänzen ihn
+auf 20 — [Abnahme](messlauf/2026-11-27-p84-korpus-arten.md). Der
 [SHA-256](../scripts/eval/corpus.sha256) bindet das Manifest
 einschließlich der über die Git-Objekte adressierten Referenztests. Ein
 vollständiger lokaler Git-Verlauf ist erforderlich.
@@ -121,8 +122,8 @@ einem nach Sitzungsende erstellten Prüfverzeichnis aus. Nur die
 freigegebenen Quelldateien fließen in die Abnahme ein. Das Journal
 enthält die verbindliche Abnahme, Telemetrie und Kostenbasis.
 `sessions.jsonl` im Scratch-Bereich enthält nur Referenzen darauf.
-Ein ausgefallener Lauf beendet die Serie mit dem betroffenen Schlüssel
-und Arbeitsverzeichnis. Die bereits erfassten Läufe bleiben lesbar.
+Was einen Lauf abbricht oder die Serie anhält, steht unten unter „Gültigkeit
+der Messung" (Infrastruktur-Ausfall, Zeitlimit, Rückfrage, Kontingent).
 Ein neuer Serienname startet einen unabhängigen Lauf. Der Report
 erfordert lückenlose, disjunkte Serien mit festem Protokollstand
 und weist Rangänderungen und Preisdatumswechsel aus.
@@ -189,7 +190,7 @@ Abnahmefällen und dem Ende der Lint-/Typecheck-Ausgabe.
 
 ## Mess-Registrierungen im Benchmark-Hub
 
-Die ACP-Anbindung von maki 0.6.5 meldet nur die Kontextfüllung, keine Richtungs-Tokens
+Die ACP-Anbindung von maki 0.6.5 (gemessene Version; aktuell ist 0.7.4, Stand 27.11.) meldet nur die Kontextfüllung, keine Richtungs-Tokens
 (`capabilities.usage=false`); die Session-Datei von maki bleibt bei null. Der Hub lehnt solche
 Läufe laut ab. Für die Messung läuft maki deshalb über den Claude-Adapter im
 stream-json-Modus (`maki -p --output-format stream-json` ist Claude-kompatibel). Offen:
@@ -227,7 +228,7 @@ ohne Cache-Angabe weist der Report die Kosten als obere Schranke aus. ACP-Adapte
 
 - [ADR-0126](adr/0126-evaluation-in-turn-metriken.md)
 - [Korpus-Abnahme vom 25.11.2026](messlauf/2026-11-25-p84-korpus.md)
-- [Epic 84 und Tracker #427](../epics/EPIC-P84-ai-arbeit-evaluation-benchmark.md)
+- [Epic 84](../epics/EPIC-P84-ai-arbeit-evaluation-benchmark.md) und [Tracker #437](https://github.com/securesight-ai/AncientVoid/issues/437)
 
 ## Gültigkeit der Messung
 
