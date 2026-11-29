@@ -1,4 +1,5 @@
 import type { NormalizedEvent } from "../../shared/ws.ts";
+import type { ArtifactRef } from "@ancientvoid/contracts";
 import { isEmptyThinking, showInChat, toolIdOf } from "./event-filter.ts";
 
 /**
@@ -40,13 +41,82 @@ export interface Work {
   endTs: string;
 }
 
-export type ChatItem = { kind: "event"; event: NormalizedEvent } | Work | { kind: "unknown"; key: string; count: number; firstSeq: number };
+/**
+ * EPIC-P92: Die Ergebnisse eines Zugs (`session.artifacts`), eine Zeile unter der Antwort —
+ * außerhalb der Arbeit, damit sie die Faltung überleben. `session.artifact_saved` rüstet
+ * einen Verweis auf den dauerhaften Snapshot nach.
+ */
+export interface ArtifactsItem {
+  kind: "artifacts";
+  key: string;
+  seq: number;
+  ts: string;
+  refs: ArtifactRef[];
+  omitted: number;
+  reason: string | null;
+}
+
+export type ChatItem = { kind: "event"; event: NormalizedEvent } | Work | ArtifactsItem | { kind: "unknown"; key: string; count: number; firstSeq: number };
 
 /** Zeitstempel eines Chat-Eintrags — für den Tages-Trenner (Sammelzeile ohne Zeit: undefined). */
 export function itemTs(item: ChatItem): string | undefined {
   if (item.kind === "event") return item.event.ts;
   if (item.kind === "work") return item.startTs;
+  if (item.kind === "artifacts") return item.ts;
   return undefined;
+}
+
+const str = (v: unknown, max = 4096): string | null => (typeof v === "string" && v.length > 0 && v.length <= max ? v : null);
+
+/** Verweise aus dem Ereignis — nur wohlgeformte; ein kaputtes Ereignis zählt als unbekannt (fail loud). */
+function artifactsOf(e: NormalizedEvent): ArtifactsItem | null {
+  const p = e.payload as { artifacts?: unknown; omitted?: unknown; reason?: unknown };
+  if (!Array.isArray(p.artifacts)) return null;
+  const refs: ArtifactRef[] = [];
+  for (const raw of p.artifacts) {
+    const r = raw as Record<string, unknown>;
+    const path = str(r.path);
+    const name = str(r.name, 255) ?? path?.split("/").pop() ?? null;
+    const origin = r.origin === "written" || r.origin === "found" || r.origin === "named" ? r.origin : null;
+    if (!path || path.startsWith("/") || path.split("/").includes("..") || !name || !origin) return null;
+    const family = r.family === "text" || r.family === "image" || r.family === "pdf" || r.family === "audio" || r.family === "video" || r.family === "binary" ? r.family : null;
+    const attachmentId = typeof r.attachmentId === "string" && /^[a-f0-9]{64}$/.test(r.attachmentId) ? r.attachmentId : undefined;
+    refs.push({
+      name,
+      path,
+      mimeType: str(r.mimeType, 255) ?? "application/octet-stream",
+      bytes: typeof r.bytes === "number" && r.bytes >= 0 ? r.bytes : 0,
+      family,
+      origin,
+      hash: typeof r.hash === "string" && /^[a-f0-9]{64}$/.test(r.hash) ? r.hash : null,
+      ...(attachmentId ? { attachmentId } : {}),
+    });
+  }
+  return {
+    kind: "artifacts",
+    key: `artifacts-${e.seq}`,
+    seq: e.seq,
+    ts: e.ts,
+    refs,
+    omitted: typeof p.omitted === "number" && p.omitted >= 0 ? Math.floor(p.omitted) : 0,
+    reason: str(p.reason, 200),
+  };
+}
+
+/** Der Snapshot ist da: der letzte Verweis dieses Pfads trägt jetzt die Anhang-Id. */
+function markSaved(items: ChatItem[], e: NormalizedEvent): void {
+  const p = e.payload as { path?: unknown; attachmentId?: unknown };
+  const path = str(p.path);
+  const attachmentId = str(p.attachmentId, 64);
+  if (!path || !attachmentId) return;
+  for (let i = items.length - 1; i >= 0; i--) {
+    const item = items[i];
+    if (item.kind !== "artifacts") continue;
+    const at = item.refs.findIndex((r) => r.path === path);
+    if (at < 0) continue;
+    items[i] = { ...item, refs: item.refs.map((r, k) => (k === at ? { ...r, attachmentId } : r)) };
+    return;
+  }
 }
 
 
@@ -77,6 +147,12 @@ function isAgentText(e: NormalizedEvent): boolean {
   return (e.type === "assistant" || e.type === "thinking") && !isEmptyThinking(e);
 }
 
+function unknownItem(items: ChatItem[], e: NormalizedEvent): void {
+  const last = items.at(-1);
+  if (last?.kind === "unknown") last.count += 1;
+  else items.push({ kind: "unknown", key: `unknown-${e.seq}`, count: 1, firstSeq: e.seq });
+}
+
 export function turnsOf(events: readonly NormalizedEvent[], live: boolean): ChatItem[] {
   const items: ChatItem[] = [];
   let work: Work | null = null;
@@ -101,9 +177,17 @@ export function turnsOf(events: readonly NormalizedEvent[], live: boolean): Chat
 
   for (const e of events) {
     if (!KNOWN_TYPES.has(e.type)) {
-      const last = items.at(-1);
-      if (last?.kind === "unknown") last.count += 1;
-      else items.push({ kind: "unknown", key: `unknown-${e.seq}`, count: 1, firstSeq: e.seq });
+      unknownItem(items, e);
+      continue;
+    }
+    if (e.type === "system" && e.payload.kind === "session.artifacts") {
+      const item = artifactsOf(e);
+      if (item) items.push(item);
+      else unknownItem(items, e);
+      continue;
+    }
+    if (e.type === "system" && e.payload.kind === "session.artifact_saved") {
+      markSaved(items, e);
       continue;
     }
     if (isTurnStart(e)) {

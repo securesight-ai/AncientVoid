@@ -7,6 +7,7 @@ import { showActorSuffix } from "./actor-display.ts";
 import { currentStep, itemTs, stepsOf, workSummary, type ChatItem, type Step, type Work } from "./turns.ts";
 import { dayLabel, needsDaySeparator } from "../../shared/i18n/day-label.ts";
 import { toolImageHits, type SessionRef } from "./tool-image.ts";
+import { ArtifactCards } from "./Artifacts.tsx";
 
 /**
  * EPIC-P43 T43.4: der Chat in Zügen (turns.ts). Laufende Arbeit steht offen, der laufende Schritt
@@ -28,6 +29,7 @@ function loadChoices(sessionId: string): Record<string, boolean> {
 export function itemFirstSeq(item: ChatItem): number {
   if (item.kind === "event") return item.event.seq;
   if (item.kind === "unknown") return item.firstSeq;
+  if (item.kind === "artifacts") return item.seq;
   const first = item.entries[0];
   if (!first) return 0;
   return first.kind === "note" ? first.event.seq : Math.min(first.step.use?.seq ?? Infinity, first.step.result?.seq ?? Infinity);
@@ -36,6 +38,7 @@ export function itemFirstSeq(item: ChatItem): number {
 export function itemLastSeq(item: ChatItem): number {
   if (item.kind === "event") return item.event.seq;
   if (item.kind === "unknown") return item.firstSeq + item.count - 1;
+  if (item.kind === "artifacts") return item.seq;
   const last = item.entries.at(-1);
   if (!last) return 0;
   return last.kind === "note" ? last.event.seq : Math.max(last.step.use?.seq ?? 0, last.step.result?.seq ?? 0);
@@ -51,6 +54,8 @@ export function ChatTurns({
   onOpenVerlauf,
   after,
   sessionRef,
+  hostId,
+  onOpenFile,
 }: {
   sessionId: string;
   items: ChatItem[];
@@ -64,6 +69,10 @@ export function ChatTurns({
   after: (item: ChatItem, next: ChatItem | undefined) => ComponentChildren;
   /** Eigene Sitzung (Id + Projektwurzel) — für die Bildvorschau gelesener Bilder. */
   sessionRef?: SessionRef | undefined;
+  /** EPIC-P92: Sitzung auf einem fremden Host — Bytes der Karten kommen über die Fleet-Strecke. */
+  hostId?: string | null;
+  /** EPIC-P92: Ergebnis im Datei-Tab öffnen (ohne Pfad: nur den Tab — „+N weitere"). */
+  onOpenFile?: (path?: string) => void;
 }) {
   const [choices, setChoices] = useState(() => loadChoices(sessionId));
   const toggle = (key: string, open: boolean) => {
@@ -106,6 +115,8 @@ export function ChatTurns({
           )}
           {item.kind === "event" ? (
             <EventRow event={item.event} expanded={expanded.has(item.event.seq)} onToggleExpand={() => onToggleExpand(item.event.seq)} toolResult={undefined} onJump={onJump} sessionRef={sessionRef} showActor={multiActor} />
+          ) : item.kind === "artifacts" ? (
+            <ArtifactCards item={item} sessionId={sessionId} hostId={hostId} onOpenFile={onOpenFile} />
           ) : item.kind === "unknown" ? (
             <div class="turn-unknown" data-seq={item.firstSeq}>
               <span>
