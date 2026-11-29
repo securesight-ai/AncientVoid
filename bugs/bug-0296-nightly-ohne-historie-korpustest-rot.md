@@ -1,7 +1,7 @@
 ---
 id: BUG-0296
 slug: nightly-ohne-historie-korpustest-rot
-status: in-progress
+status: done
 severity: S2
 area: ci
 instance: ci
@@ -108,11 +108,16 @@ Regressionstest in `scripts/ci-pipeline.test.mjs`: ohne den Fix rot
 (`expected undefined to be +0`), mit Fix grün; `scripts/ci-pipeline.test.mjs`
 und `scripts/eval/corpus.test.mjs` zusammen 31 bestanden.
 
-Offen: der Beleg aus der CI selbst — der erste Nightly-Lauf nach dem Merge
-muss `vitest-full` grün zeigen. Erst dann ist dieser Bug `done`.
+Beleg aus der CI: Der erste Nightly-Lauf nach dem Merge,
+[Nightly 46296527437](https://github.com/securesight-ai/AncientVoid/actions/runs/46296527437)
+vom 29.11.2026 auf `4423d5f7`, zeigt
+[Job `vitest-full`](https://github.com/securesight-ai/AncientVoid/actions/runs/46296527437/job/141451752879)
+**success** (18:40:24–18:45:13 UTC); die Läufe davor waren an genau diesem Job
+gescheitert. `#465` ist mit PR #497 geschlossen. Die E2E-Shards desselben
+Laufs sind ein anderer Fehler (`e2e/specs/breiten.spec.ts:80`, nicht P84).
 
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue vorhanden: [#465](https://github.com/securesight-ai/AncientVoid/issues/465) (automatisch angelegter CI-Bug, `nightly-bugs.yml`) — kein zweites anlegen
-- [ ] `bugfix` — Fix im PR; Nightly-Beleg offen
+- [x] `bugfix` — Fix gemergt (PR #497, `4423d5f7`), Nightly-Beleg vom 29.11.2026
