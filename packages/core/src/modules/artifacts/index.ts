@@ -4,4 +4,5 @@ export {
   writtenPathsOfToolUse,
   namedPathsOfText,
   relativeHint,
+  type ArtifactCollector,
 } from "./collect.ts";

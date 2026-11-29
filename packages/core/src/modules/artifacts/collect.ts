@@ -28,10 +28,10 @@ const INTERMEDIATE = /^(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb
 
 /** Startwerte — nach dem Messlauf (T92.3) geschärft. */
 const ARTIFACT_SCAN_BUDGET_MS = 1500;
-const ARTIFACT_SCAN_MAX_FILES = 20_000;
+/** Nach dem Messlauf 29.11.2026 (T92.3): das Zeitbudget ist die eigentliche Schranke; die Dateizahl fängt nur Bäume mit billigen, aber unendlich vielen Dateien. */
+const ARTIFACT_SCAN_MAX_FILES = 50_000;
 const GIT_TIMEOUT_MS = 5000;
 const GIT_MAX_BUFFER = 16 * 1024 * 1024;
-const YIELD_EVERY = 256;
 
 export interface CollectArtifactsInput {
   root: string;
@@ -49,6 +49,13 @@ export interface CollectArtifactsInput {
   addedSinceRef?: string | null;
   budgetMs?: number;
   maxFiles?: number;
+  /** Wurzelrelative Ordner, die nicht durchsucht werden — z. B. der Datadir des Hubs, liegt er im Arbeitsordner. */
+  excludeDirs?: readonly string[];
+}
+
+/** Was die Session-Laufzeit braucht: suchen. Sie kennt nur diesen Hafen, nicht das Modul. */
+export interface ArtifactCollector {
+  collect(input: CollectArtifactsInput): Promise<CollectArtifactsResult>;
 }
 
 export interface CollectArtifactsResult {
@@ -167,7 +174,10 @@ async function sha256Of(real: string): Promise<string | null> {
   });
 }
 
-async function walk(root: string, sinceMs: number, untilMs: number, budgetMs: number, maxFiles: number): Promise<{ found: string[]; reason: string | null }> {
+const STAT_BATCH = 64;
+
+/** Spaziergang mit Beschnitt; `stat` in Batches, zwischen den Batches wird die Kontrolle abgegeben. */
+async function walk(root: string, sinceMs: number, untilMs: number, budgetMs: number, maxFiles: number, excludeDirs: readonly string[]): Promise<{ found: string[]; reason: string | null }> {
   const found: string[] = [];
   const start = performance.now();
   let seen = 0;
@@ -181,31 +191,35 @@ async function walk(root: string, sinceMs: number, untilMs: number, budgetMs: nu
     } catch {
       continue;
     }
+    const files: { real: string; rel: string }[] = [];
     for (const entry of entries) {
       // Verstecke und Abhängigkeits-/Bau-Ordner sind nie Ergebnis; Symlinks werden nicht gefolgt.
       if (entry.name.startsWith(".") || ARTIFACT_PRUNED_DIRS.has(entry.name)) continue;
       const relPath = rel ? `${rel}/${entry.name}` : entry.name;
+      if (excludeDirs.some((d) => relPath === d || relPath.startsWith(`${d}/`))) continue;
       if (entry.isDirectory()) {
         stack.push({ dir: join(dir, entry.name), rel: relPath });
         continue;
       }
-      if (!entry.isFile()) continue;
-      seen += 1;
-      if (seen > maxFiles) {
-        reason = "Dateigrenze erreicht";
-        break outer;
-      }
+      if (entry.isFile()) files.push({ real: join(dir, entry.name), rel: relPath });
+    }
+    for (let i = 0; i < files.length; i += STAT_BATCH) {
       if (performance.now() - start > budgetMs) {
         reason = "Zeitbudget überschritten";
         break outer;
       }
-      try {
-        const s = await stat(join(dir, entry.name));
-        if (s.isFile() && s.mtimeMs >= sinceMs && s.mtimeMs <= untilMs) found.push(relPath);
-      } catch {
-        // verschwunden während der Suche — keins von beiden
+      const batch = files.slice(i, i + STAT_BATCH);
+      const stats = await Promise.all(batch.map((f) => stat(f.real).catch(() => null)));
+      for (let k = 0; k < batch.length; k++) {
+        seen += 1;
+        const st = stats[k];
+        if (st?.isFile() && st.mtimeMs >= sinceMs && st.mtimeMs <= untilMs) found.push(batch[k]!.rel);
       }
-      if (seen % YIELD_EVERY === 0) await new Promise<void>((r) => setImmediate(r));
+      if (seen > maxFiles) {
+        reason = "Dateigrenze erreicht";
+        break outer;
+      }
+      await new Promise<void>((r) => setImmediate(r));
     }
   }
   return { found, reason };
@@ -231,7 +245,7 @@ export async function collectArtifacts(input: CollectArtifactsInput): Promise<Co
     if (rel) written.add(rel);
   }
 
-  const walkResult = await walk(input.root, input.sinceMs, input.untilMs, budgetMs, maxFiles);
+  const walkResult = await walk(input.root, input.sinceMs, input.untilMs, budgetMs, maxFiles, input.excludeDirs ?? []);
   const found = new Set(walkResult.found);
   const git = await gitState(input.root, input.addedSinceRef);
 
