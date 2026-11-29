@@ -26,12 +26,16 @@ export default tseslint.config(
       // scripts/*.mjs as if it were real source, real spurious
       // "process is not defined" errors and all.
       "data/**",
+      // Entire CLI (2026-11-28): vendortes OpenCode-Plugin aus `entire agent
+      // add opencode` ist erzeugter Drittanbieter-Code, kein Repo-Quellcode —
+      // 19 no-explicit-any-Fehler sonst bei jedem Lint.
+      ".opencode/plugin/**",
     ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["**/*.ts", "scripts/**/*.mjs"],
+    files: ["**/*.ts", "scripts/**/*.mjs", ".githooks/**/*.mjs"],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: "module",

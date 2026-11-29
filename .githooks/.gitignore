@@ -1,0 +1,8 @@
+# Entire CLI: lokal installierte Hook-Artefakte — Entire enable/plugin
+# benennt bestehende Hooks nach <name>.pre-entire um und legt eigene Hooks
+# (post-commit, post-rewrite, prepare-commit-msg) dazu. Beides ist
+# Maschinen-Zustand, kein Repo-Quellcode (siehe docs/entire.md).
+*.pre-entire*
+post-commit
+post-rewrite
+prepare-commit-msg

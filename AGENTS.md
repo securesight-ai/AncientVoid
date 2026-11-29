@@ -157,6 +157,7 @@ sie duplizieren nichts hier, sie wenden es an. Index: `.claude/skills/README.md`
 - Tests schreiben: Skill `write-tests`.
 - Architekturfragen/Schichten: Skill `architecture-best-practices`.
 - Diff wirkt überkonstruiert: Skill `ponytail-review` (Tags `delete`/`stdlib`/`native`/`yagni`/`shrink`, Invarianten via `_shared/ancientvoid-protected-invariants.md`).
+- Entire-Integration: Checkpoints der Agent-Sessions laufen über die Git-Hooks mit (privates Repo, nie `.githooks/`-Wrapper-Stand committen) — Details: [docs/entire.md](docs/entire.md).
 
 Kein Branch für nicht angewiesene Arbeit (unter einer stehenden
 Autonomie-Anweisung für eine Aufgabe/ein Epic ist ein Branch **pro
