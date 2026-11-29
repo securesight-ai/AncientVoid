@@ -141,6 +141,12 @@
   /* BUG-0118: das „⋯“-Menü hängt am Kopf. Kopf und Steuerung (.dock-stack) hatten beide z-index 10,
    * die Steuerung steht später im DOM — in einer niedrigen Kachel lag sie über den unteren Menüpunkten. */
   z-index: var(--z-sticky);
+  /* Nutzerwunsch 29.11.2026: Die Kopf-Knöpfe (←, Stopp, ⋯) teilen das Band
+   * mit der Titelzeile statt sich am ganzen Hauptblock zu zentrieren —
+   * vorher hingen sie ~30 px unter dem (kleiner gewordenen) Titel und
+   * wirkten schief. Alle Kopf-Knöpfe haben dasselbe 44-px-Mindestmaß wie
+   * der Titel-Knopf, flex-start legt sie exakt aufs selbe Band. */
+  align-items: flex-start;
 }
 
 .session-topbar .back-btn {
