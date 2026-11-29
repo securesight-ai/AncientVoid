@@ -1,6 +1,6 @@
 # EPIC-P85 — Externe Links im Standardbrowser; Bildvorschau modular für alle Adapter
 
-**Status:** Planungsentwurf (Nutzerauftrag 25.11.2026) · **Phase:** P85 · **Dauer:** 1–2 Agenten-Wochen · **Tracker:** [#441](https://github.com/securesight-ai/AncientVoid/issues/441); Defekt [BUG-0290 / #440](https://github.com/securesight-ai/AncientVoid/issues/440)
+**Status:** Umsetzung läuft (T85.2, T85.4, T85.5 seit 29.11.2026; T85.1/T85.3 offen — Geräteläufe nach P000) · **Phase:** P85 · **Dauer:** 1–2 Agenten-Wochen · **Tracker:** [#441](https://github.com/securesight-ai/AncientVoid/issues/441); Defekt [BUG-0290 / #440](https://github.com/securesight-ai/AncientVoid/issues/440)
 **Abhängigkeit:** Epic-Gating regulär (P82 grün als letztes abgeschlossene Phase; P83/P84 sind Planungsentwürfe, P30/P31 bleiben On hold und unberührt). Der ausdrückliche Planungsauftrag erlaubt den Entwurf vor grünen Vorgängern, keine Umsetzung. Geräteabnahme → [P000](EPIC-000-testsuite-fuer-menschen.md).
 
 ## 1. Ziel
@@ -134,20 +134,20 @@ Contract-/Adapter-Wechsel, keine ADR-Pflicht):
   messen wo `target="_blank"` heute landet; Emulation genügt nicht für
   OS-Verhalten — Geräteläufe nach P000 delegieren (Gerätetermin notieren).
   Ohne Messung kein Plattform-Claim.
-- [ ] **T85.2 — Zentrale Link-Klick-Policy** §3.2: Klassifizierung +
+- [x] **T85.2 — Zentrale Link-Klick-Policy** §3.2: Klassifizierung +
   Behandlung an einer Stelle; rote Tests zuerst (`markdown.test.ts` um
   Klassifizierung erweitern, Unit für Policy-Entscheidung; E2E in der Spur
   von `anhang-bilder.spec.ts`: eigener Link bleibt in-app; externer Link im
   Browser-Modus neuer Tab).
 - [ ] **T85.3 — Plattformwege** solo aus T85.1-Evidenz (intent-URI /
   sichtbarer Fallback); Fail-loud-Rückmeldung; `fixes BUG-0290`.
-- [ ] **T85.4 — Gemeinsamen Tool-Resolver** aus `turns.ts` wiederverwenden:
+- [x] **T85.4 — Gemeinsamen Tool-Resolver** aus `turns.ts` wiederverwenden:
   `tool-image.ts` auf Resolver umstellen (name-Exaktheit fällt; `tool`-Schlüssel
   werden sichtbar). Rote Tests zuerst je Familie: claude-`Read`+`file_path`,
   codex-`view_image`, opencode/`tool`-Schlüssel, acp-`kind:read` — Fixtures
   existieren bereits oder werden analog `pi-tool-use.json` ergänzt
   (`tool-image.test.ts` rot→grün).
-- [ ] **T85.5 — Deklarative Registry** §3.4 inkl. Shell-Scan über Resolver;
+- [x] **T85.5 — Deklarative Registry** §3.4 inkl. Shell-Scan über Resolver;
   Grenze aider/hermes/jsonrpc dokumentiert sichtbar (kein stiller Drop).
 - [ ] **T85.6 — Doku:** `docs/bild-links-fuer-agenten.md` (Was passiert
   woorhin — je Client-Weg; Stand je Adapter-Familie), Funktionsinventar S82,

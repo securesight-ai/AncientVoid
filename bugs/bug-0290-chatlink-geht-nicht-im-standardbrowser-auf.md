@@ -1,7 +1,7 @@
 ---
 id: BUG-0290
 slug: chatlink-geht-nicht-im-standardbrowser-auf
-status: open
+status: in-progress
 severity: S2
 area: pwa
 instance: dev
@@ -83,3 +83,15 @@ Plattformverhalten je Gerät ist zu messen, nicht zu raten — siehe EPIC-P85 §
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
 - [ ] `bugfix` oder offen lassen — Umsetzung in EPIC-P85 (T85.1–T85.3)
+
+## Fortschritt
+
+- 29.11.2026: T85.2 geliefert — zentrale Link-Klick-Policy
+  (`apps/pwa/src/shared/link-policy.ts`, Wired in `main.tsx`): eigener
+  Hub-Ursprung bleibt in-app, extern im Browser-Tab unverändert, extern
+  installiert `window.open` mit sichtbarer Rückmeldung (Ablage mit URL) statt
+  stiller Landung. Tests: `link-policy.test.ts` (Unit, rot→grün),
+  `markdown.test.ts` (Klassifizierung), `e2e/specs/link-policy.spec.ts`
+  (rot→grün, Browser-Tab-Weg). Der mobile Plattformweg (T85.3) wartet auf die
+  T85.1-Messläufe — ohne Messung kein Plattform-Claim, daher bleibt der Bug
+  offen.
