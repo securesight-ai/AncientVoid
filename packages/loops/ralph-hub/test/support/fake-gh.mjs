@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+// EPIC-P91 (ADR-0129): `gh`-Attrappe für den Dark-Modus. Kein Netz: Der Zustand
+// liegt in der JSON-Datei neben diesem Aufruf (FAKE_GH_STATE im Wrapper), das
+// „GitHub-Repo“ ist ein lokales Bare-Repo. Jeder Aufruf wird protokolliert.
+/* global process, console */
+import { execFileSync } from "node:child_process";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+
+const [stateFile, ...args] = process.argv.slice(2);
+const state = JSON.parse(readFileSync(stateFile, "utf8"));
+appendFileSync(`${stateFile}.calls`, `${JSON.stringify(args)}\n`);
+const save = () => writeFileSync(stateFile, JSON.stringify(state, null, 2));
+const flag = (name) => args[args.indexOf(name) + 1];
+const remote = (...a) => execFileSync("git", ["-C", state.origin, ...a], { encoding: "utf8" }).trim();
+const view = (pr) => ({ ...pr, statusCheckRollup: state.checks });
+const die = (message) => {
+  console.error(message);
+  process.exit(1);
+};
+
+const [group, action] = args;
+if (group !== "pr") die(`fake-gh: unbekannt: ${args.join(" ")}`);
+if (action === "list") {
+  console.log(JSON.stringify(state.prs.filter((p) => p.head === flag("--head"))));
+} else if (action === "create") {
+  const head = flag("--head");
+  if (state.prs.some((p) => p.head === head && p.state === "OPEN")) die("a pull request already exists");
+  const number = state.prs.length + 1;
+  const url = `https://github.test/o/r/pull/${number}`;
+  state.prs.push({ number, url, head, state: "OPEN", headRefOid: remote("rev-parse", `refs/heads/${head}`), autoMergeRequest: null, isCrossRepository: false });
+  save();
+  console.log(url);
+} else {
+  const pr = state.prs.find((p) => p.number === Number(args[2]));
+  if (!pr) die("fake-gh: kein PR");
+  if (action === "view") {
+    if (state.viewFailures > 0) {
+      state.viewFailures -= 1;
+      save();
+      die("HTTP 502");
+    }
+    console.log(state.rawView ?? JSON.stringify(view(pr)));
+  } else if (action === "merge" && args.includes("--disable-auto")) {
+    pr.autoMergeRequest = null;
+    save();
+  } else if (action === "merge") {
+    if (!args.includes("--auto") || !args.includes("--merge")) die("fake-gh: nur --auto --merge erwartet");
+    if (flag("--match-head-commit") !== pr.headRefOid) die("head commit mismatch");
+    if (state.merge === "fail") die("merge not allowed");
+    if (state.merge === "stay") pr.autoMergeRequest = { enabledAt: "2026-11-29T00:00:00Z" };
+    else {
+      pr.state = "MERGED";
+      remote("update-ref", "refs/heads/main", pr.headRefOid);
+    }
+    save();
+  } else die(`fake-gh: unbekannt: ${args.join(" ")}`);
+}

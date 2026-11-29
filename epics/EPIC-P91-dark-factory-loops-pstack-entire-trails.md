@@ -123,12 +123,18 @@ einen zweiten Merge-Weg aufmachen). Cursor-only-Schritte werden laut
   interner Akteur `automation` (Policy-Zeile, Allowlist), Merge nur durch den
   Connector. → AC-P91-1, AC-P91-3 — Beleg:
   [ADR-0129](../docs/adr/0129-dark-factory-ralph-connector-merge.md) (Doku, kein Test)
-- [ ] **T91.2** `ralph-hub`: Modus `dark` (`riskyModes`, Gates
+- [x] **T91.2** `ralph-hub`: Modus `dark` (`riskyModes`, Gates
   `verify|review|ci|merge`), Start-Formular mit Bestätigung, Abzeichen.
-  Test: `packages/loops/ralph-hub/test/ralph-hub.test.ts`. → AC-P91-1
+  Test: `packages/loops/ralph-hub/test/ralph-hub.test.ts`. → AC-P91-1 —
+  Beleg: `ralph-hub.dark.test.ts` „AC-P91-1: Trennung“; Bestätigung und
+  Abzeichen ohne PWA-Änderung (bestehende `loop-form.test.ts`,
+  `loop-view.test.ts` an `riskyModes` bzw. `loop.info {mode}`), Sichtprüfung P000
 - [ ] **T91.3** Merge-Gate im Connector mit `gh`-Attrappe: PR, `--auto --merge`,
   Zeitlimit, `blocked` mit Grund, kein doppelter PR nach Neustart (K7).
-  Tests: `ralph-hub.test.ts`, `e2e/specs/ralph-hub.spec.ts`. → AC-P91-2
+  Tests: `ralph-hub.test.ts`, `e2e/specs/ralph-hub.spec.ts`. → AC-P91-2 —
+  Connector belegt durch `ralph-hub.dark-ci.test.ts`,
+  `ralph-hub.dark-merge.test.ts`, `ralph-hub.dark-k7.test.ts` (Attrappen);
+  Haken erst mit dem E2E-Lauf, der die Hub-Bremsen braucht (T91.4)
 - [ ] **T91.4** Automationsziel `loop` + Akteur `automation` + Auslöser
   „Bug angelegt“/„verify rot auf main“, Dedupe, Tageslimit, Not-Aus.
   Tests: Automations-Service-Tests, Policy-Tabellentest (`agent:` bleibt deny).

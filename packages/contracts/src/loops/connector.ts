@@ -90,6 +90,44 @@ export interface LoopIo {
   saveCursor(cursor: unknown): void;
   /** ADR-0113: weitere Loop-Session dieses Connectors starten (optional, hub-seitig implementiert). */
   startSession?: LoopSessionStarter;
+  /** ADR-0129: Bremsen der Betriebsart `dark`, an diese Session gebunden. Ohne Tor startet `dark` nicht. */
+  dark?: LoopDarkGate;
+}
+
+/** ADR-0129: Betriebsart ohne Menschen — vom Ziel bis zum Merge durch den Connector. */
+export const LOOP_DARK_MODE = "dark";
+export type LoopDarkGateName = "verify" | "review" | "ci" | "merge";
+
+/** Was der Hub je Frage frisch aus seiner Config vorgibt. */
+export interface LoopDarkLimits {
+  baseBranch: string;
+  /** Checks, die erfolgreich sein müssen, bevor der Connector mergen darf. */
+  requiredChecks: readonly string[];
+  maxDiffLines: number;
+  ciTimeoutMs: number;
+  reviewTimeoutMs: number;
+}
+
+/** `mergeAuthorized`: Für diesen Lauf ist der Merge-Befehl bereits freigegeben (K7) — auch wenn der Hub inzwischen ablehnt. */
+export type LoopDarkVerdict =
+  | { ok: true; limits: LoopDarkLimits; mergeAuthorized: boolean }
+  | { ok: false; reason: string; mergeAuthorized: boolean };
+
+export type LoopDarkOutcome =
+  | { result: "merged"; prUrl: string }
+  | { result: "blocked"; gate: LoopDarkGateName; reason: string; prUrl?: string };
+
+/**
+ * ADR-0129: Not-Aus, Tageslimit und Dedupe gehören dem Hub. Der Connector fragt
+ * vor jedem Schritt mit Außenwirkung und meldet genau ein Ergebnis zurück.
+ */
+export interface LoopDarkGate {
+  /** Zulassung eines Laufs; für dieselbe Session wiederholbar (K7), zählt dann nicht neu. */
+  admit(run: { project: string; target: string }): Promise<LoopDarkVerdict>;
+  check(): Promise<LoopDarkVerdict>;
+  /** Unmittelbar vor dem Merge-Befehl: schreibt die Freigabe dauerhaft. */
+  authorizeMerge(): Promise<LoopDarkVerdict>;
+  settle(outcome: LoopDarkOutcome): void;
 }
 
 /**

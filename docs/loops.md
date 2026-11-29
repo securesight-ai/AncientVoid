@@ -74,7 +74,8 @@ Start-Optionen: `target` (Epic oder Bug, z. B. `EPIC-P54`), `command`
 Connector sät `<workdir>/.ralph/<target>-state.json` aus der Epic-Datei,
 spawn`t pro Turn einen Agenten mit dem Ralph-Protokoll-Prompt, meldet
 Fortschritt/Gates als `loop.*`-Events (Ausgabe gekürzt + Blob, K5) und stoppt
-bei `wartend` — Abnahme bleibt deins. Pause stoppt neue Turns.
+bei `wartend` — Abnahme bleibt deins (Betriebsart `goal-gate`). Pause stoppt
+neue Turns.
 
 **Genau ein Ralph-Loop (BUG-0259):** Registriere `ralph-hub` **oder** den
 Hermes-Beobachter `ralph`, nie beide — zwei Frontends für dasselbe
@@ -93,6 +94,35 @@ Review-State-Datei; erst deren `wartend` meldet der Arbeitslauf grün
 bleibt das Mensch-Gate — laut benannt. Während jedes Agenten-Turns sendet der
 Connector alle 30 s ein `loop.heartbeat`-Event; nach Hub-Neustart nimmt der
 Lauf aus State-Datei + Session-Snapshot wieder auf (K7, nichts doppelt).
+
+### Betriebsart `dark`: vom Ziel bis zum Merge (ADR-0129)
+
+`dark` ist riskant (Bestätigung im Start-Formular, nur Menschen am eigenen
+Gerät) und läuft ohne Menschen. Der Start braucht die Bremsen des Hubs
+(Not-Aus, Limits, Allowlist aus EPIC-P91 T91.4); solange der Hub sie nicht
+mitgibt, lehnt der Connector `dark` ab.
+
+| Gate | Grün heißt | Rot endet als `blocked` bei |
+|---|---|---|
+| `verify` | State `wartend`, alle Aufgaben erledigt, Commits auf `ralph/<target>`, sauberer Arbeitsbaum | Diff über dem Limit, Binärdatei, Änderung unter `.github/`, Branch existierte schon |
+| `review` | Review-Rolle meldet `wartend` in einer frischen State-Datei, Stand unverändert | `blocked`/`stopped`, Zeitlimit, Turn-Limit ohne Urteil, Stand geändert |
+| `ci` | jeder Pflicht-Check erfolgreich, kein anderer Check rot oder offen | roter, fehlender oder übersprungener Pflicht-Check, Zeitlimit, unbekanntes `gh`-Format |
+| `merge` | `gh pr merge --auto --merge --match-head-commit <sha>`, PR gemergt | Ablehnung, Zeitlimit, Merge oder Auto-Merge außerhalb des Connectors |
+
+- Push, PR und Merge macht **nur der Connector**. Agenten-Züge bekommen ein
+  gesperrtes `gh`; ein Merge-Versuch beendet den Lauf. Das ist keine Sandbox
+  (ADR-0129 §2): Branch-Protection auf dem Ziel-Repo bleibt Pflicht.
+- Voraussetzungen im Projekt: POSIX-Host, `gh` angemeldet, Remote `origin`,
+  sauberer Arbeitsbaum, Branch `ralph/<target>` existiert noch nicht. Am
+  besten ein eigener Checkout, denn der Lauf wechselt den Branch. `.ralph/`
+  trägt er in `.git/info/exclude` ein.
+- Nach `blocked` bleiben Branch und PR stehen; ein Mensch entscheidet.
+- Nach einem Hub-Neustart (K7) geht es in der gespeicherten Phase weiter; ein
+  vorhandener PR wird übernommen, kein zweiter angelegt.
+- „Stop“ beendet den Lauf als `blocked`. Ein bereits aktivierter Auto-Merge
+  lässt sich dann womöglich nicht mehr abschalten — das steht als
+  `loop.broken` im Verlauf.
+- Connector-Config: `ciPollMs` (Vorgabe 20000), `ghCommand` (Vorgabe `gh`).
 
 ## aSPARK-Factory (`@ancientvoid/loop-aspark-factory`)
 
