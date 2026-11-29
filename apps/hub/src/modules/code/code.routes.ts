@@ -33,7 +33,7 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     const q = req.query as { session?: string; project?: string; vault?: string; attachment?: string };
     if (q.attachment !== undefined) {
       if (!ATTACHMENT_ROUTES.has(req.routeOptions.url ?? "")) {
-        await reply.code(400).send({ error: "Anhänge haben keinen Dateibaum — nur meta, range, raw, archive, office." });
+        await reply.code(400).send({ error: "Anhänge haben keinen Dateibaum — nur meta, range, line, find, raw, archive, office." });
         return null;
       }
       const id = AttachmentId.safeParse(q.attachment);
