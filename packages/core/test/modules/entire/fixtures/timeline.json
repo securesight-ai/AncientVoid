@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "kind": "commit",
+      "occurredAt": "2026-11-29T09:00:00Z",
+      "actor": { "login": "reviewer", "actorId": "a1" },
+      "title": "Fix",
+      "commitSha": "0123456789012345678901234567890123456789",
+      "additions": 3,
+      "deletions": 1,
+      "agents": ["Claude Code"]
+    },
+    { "kind": "review", "occurredAt": "2026-11-29T08:30:00Z", "actor": null, "findingCount": 2 },
+    { "kind": "neu", "occurredAt": "2026-11-29T08:00:00Z", "additions": "viele" }
+  ],
+  "commitCount": 1,
+  "incomplete": false,
+  "nextPageToken": "weiter"
+}

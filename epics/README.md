@@ -390,16 +390,10 @@ Reihenfolge: **P0 → P1 → P1.5 → P1.6 → P2 → P3 → P4 → P4.5 → P5 
 Jedes Epic endet mit messbarem Exit-Kriterium. Das folgende Epic startet erst,
 wenn alle Exit-Kriterien des Vorgängers grün sind (Eval-Frage-Regel aus PRD §9.1.6).
 
-**E2E-Gate (ab P5, 2026-09-23):** Ein Epic ist erst abgeschlossen, wenn
-`npm run gate` lokal grün ist **und** die GitHub-Actions-CI (`verify`, `k8`,
-`e2e`) auf dem Abschluss-PR grün ist (seit 16.11.2026; Rot allein wegen der
-Umgebung wird benannt, nie als Pass gezählt — `docs/ci-runbook.md`). Ältere
-Epic-DoDs, die „Pipeline-Job `e2e` auf dem Abschluss-MR“ nennen, meinen
-seitdem diesen GitHub-Lauf; lokale Tests, E2Es und echte Geräte-/Provider-Abnahmen bleiben unverändert.
-Jede im Epic gebaute UI-Funktion und jeder Ablauf hat
-einen Spec in `e2e/specs/`. Offene Lücken stehen als `test.fixme` mit Task-
-oder Bug-ID im Gate, nie als gelöschter Test. Details:
-[`docs/testing-e2e.md`](../docs/testing-e2e.md).
+**E2E-Gate (ab P5):** Das Epic braucht ein grünes lokales `npm run gate`
+und grüne GitHub-Checks gemäß [CI-Runbook](../docs/ci-runbook.md).
+Jede neue UI-Funktion und jeder Ablauf hat eine [E2E-Spec](../docs/testing-e2e.md).
+Offene Testfälle tragen eine Task- oder Bug-ID.
 
 **Ausnahme P1.5 — bewusste Umpriorisierung, kein umgangenes Gate:** Nach dem
 ersten echten Einsatz der P1-Oberfläche wurde P1.5 auf Nutzerwunsch vor P2 und

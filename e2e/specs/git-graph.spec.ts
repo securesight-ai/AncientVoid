@@ -16,6 +16,15 @@ test.describe("Git-Graph", () => {
     await expect(app.locator('[data-testid="git-graph-legend"]')).toContainText(/Spur \(Lane\).*Merge/);
   });
 
+  test("Spurlinien reichen über die ganze Zeilenhöhe (BUG-0190: keine Lücke zwischen Zeilen)", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "dummy", prompt: "Spurhöhe" });
+    await app.goto(`${hub.origin}/#/sessions/${id}/git`);
+    const row = app.locator(".git-graph-row").first();
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    const gap = await row.evaluate((el) => el.getBoundingClientRect().height - el.querySelector("svg")!.getBoundingClientRect().height);
+    expect(Math.abs(gap)).toBeLessThanOrEqual(1);
+  });
+
   test("Datei im Commit öffnet den Projekt-Explorer", async ({ app, hub }) => {
     writeFileSync(join(hub.alpha, "gg-note.txt"), "from graph\n");
     execFileSync("git", ["-C", hub.alpha, "add", "gg-note.txt"]);

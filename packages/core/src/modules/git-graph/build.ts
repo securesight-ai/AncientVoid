@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import {
+  GIT_GRAPH_MAX_CHECKPOINT_CHARS,
   GIT_GRAPH_MAX_COMMITS,
   GIT_GRAPH_MAX_FILES_PER_COMMIT,
   type GitGraphBranch,
@@ -82,7 +83,8 @@ export async function buildGitGraph(root: string, maxCommits = GIT_GRAPH_MAX_COM
       "--date-order",
       `-n`,
       String(cap + 1),
-      "--format=%x1e%H%x1f%P%x1f%h%x1f%an%x1f%aI%x1f%s",
+      // ADR-0132: nur echte Trailer (letzter Absatz), mehrere Werte komma-getrennt.
+      "--format=%x1e%H%x1f%P%x1f%h%x1f%an%x1f%aI%x1f%(trailers:key=Entire-Checkpoint,valueonly=true,unfold=true,separator=%x2C)%x1f%s",
       "--name-status",
     ]);
   } catch (err) {
@@ -107,7 +109,7 @@ export async function buildGitGraph(root: string, maxCommits = GIT_GRAPH_MAX_COM
     const nl = block.indexOf("\n");
     const header = (nl >= 0 ? block.slice(0, nl) : block).trim();
     const body = nl >= 0 ? block.slice(nl + 1) : "";
-    const [sha, parentsRaw, shortSha, author, date, ...subjectParts] = header.split("\x1f");
+    const [sha, parentsRaw, shortSha, author, date, trailers, ...subjectParts] = header.split("\x1f");
     if (!sha) continue;
     const { files, truncated: filesTruncated } = parseFiles(body);
     const commit: GitGraphCommit = {
@@ -121,6 +123,8 @@ export async function buildGitGraph(root: string, maxCommits = GIT_GRAPH_MAX_COM
       files,
     };
     if (filesTruncated) commit.filesTruncated = true;
+    const checkpoints = (trailers ?? "").split(",").map((id) => id.trim().slice(0, GIT_GRAPH_MAX_CHECKPOINT_CHARS)).filter(Boolean);
+    if (checkpoints.length > 0) commit.checkpoints = [...new Set(checkpoints)];
     commits.push(commit);
   }
 

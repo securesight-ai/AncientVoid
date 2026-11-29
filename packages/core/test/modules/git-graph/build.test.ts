@@ -45,6 +45,26 @@ describe("buildGitGraph (ADR-0071)", () => {
     expect(feat?.files.some((f) => f.path === "b.txt")).toBe(true);
   });
 
+  it("T91.9: Entire-Checkpoint-Trailer je Commit, ohne Netz (AC-P91-7)", async () => {
+    const repo = await mkdtemp(join(tmpdir(), "av-git-trailer-"));
+    const git = (...args: string[]) => execAsync("git", ["-C", repo, "-c", "user.email=t@example.com", "-c", "user.name=Test", ...args]);
+    try {
+      await git("init", "-q", "-b", "main");
+      await git("commit", "-q", "--allow-empty", "-m", "ohne trailer", "-m", "Entire-Checkpoint: nur im Text, kein Trailer\n\nSchlussabsatz.");
+      await git("commit", "-q", "--allow-empty", "-m", "ein checkpoint, mit komma", "-m", "Entire-Checkpoint: 01M8KTF6ZHPRV4W2672SCK0XYV\nCo-Authored-By: X <x@example.com>");
+      await git("commit", "-q", "--allow-empty", "-m", "zwei", "-m", "Entire-Checkpoint: a3b2c4d5e6f7\nentire-checkpoint: 01M8KQRNFHJTKCB78VX978HH0P\nEntire-Checkpoint: a3b2c4d5e6f7");
+      const { commits } = await buildGitGraph(repo);
+      const bySubject = Object.fromEntries(commits.map((c) => [c.subject, c.checkpoints]));
+      expect(bySubject).toEqual({
+        "ohne trailer": undefined,
+        "ein checkpoint, mit komma": ["01M8KTF6ZHPRV4W2672SCK0XYV"],
+        zwei: ["a3b2c4d5e6f7", "01M8KQRNFHJTKCB78VX978HH0P"],
+      });
+    } finally {
+      await rm(repo, { recursive: true, force: true });
+    }
+  });
+
   it("benennt fehlendes Repo ehrlich", async () => {
     const empty = await mkdtemp(join(tmpdir(), "av-no-git-"));
     try {
