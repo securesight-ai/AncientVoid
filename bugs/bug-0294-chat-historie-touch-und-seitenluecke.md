@@ -1,7 +1,7 @@
 ---
 id: BUG-0294
 slug: chat-historie-touch-und-seitenluecke
-status: fixed
+status: done
 severity: S2
 area: pwa
 instance: dev
@@ -12,7 +12,7 @@ created: 2026-11-28
 reporter: "Kai"
 ---
 
-# BUG-0293 — Mobiler Chat lädt ältere Nachrichten am oberen Rand nicht vollständig nach
+# BUG-0294 — Mobiler Chat lädt ältere Nachrichten am oberen Rand nicht vollständig nach
 
 In einer Chat-Sitzung mit 2.800 älteren Fixture-Ereignissen endet das
 sichtbare Fenster am oberen Rand. Die unmittelbar vorherige Antwort fehlt

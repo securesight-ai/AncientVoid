@@ -1,4 +1,4 @@
-# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P90)
+# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P91)
 
 **On hold seit 15.11.2026 (Nutzerentscheid): P30 und P31.** Beide bleiben
 im Inventar, sind aber aus Empfehlungen für die nächste Arbeit ausgeschlossen.
@@ -373,6 +373,11 @@ eigenes Go.
 ## Nutzerauftrag vom 29.11.2026 — Dark-Factory-Loops, pstack, Entire-Trails
 
 [P91](EPIC-P91-dark-factory-loops-pstack-entire-trails.md) plant die Betriebsart `dark` für `ralph-hub` (Start auch per Automation, Auto-Merge nur bei grünem `verify` + Review + CI, Not-Aus und Limits), pstack als gepinntes Loop-Profil mit Eval-Beleg über `repoVariant` und eine Entire-Trail-/Checkpoint-Spalte neben dem Git-Graphen. **Planungsentwurf**, Umsetzung braucht ein eigenes Go; Eval-Serie nur mit Budgetfreigabe. Quer-Epic auf P19/P54/P41/P73/P90. Geschätzt 3–4 Agenten-Wochen plus Messzeit.
+## Nutzerauftrag vom 29.11.2026 — Kontingent und Strom auf der Statusseite
+
+| Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
+|---|---|---|---|
+| [P91 — Statusseite: Kontingent für alle Provider, Strom für lokale Modelle](EPIC-P91-kontingent-und-strom-statusseite.md) | Verbraucht/REST je Provider mit exakten Reset-Zeiten (5-h-/7-d-Fenster, Gerätezeitzone); GLM-Zeiten aus dem Host berechnet (API liefert falsche Werte, Korrektur nur auf Capture-Basis); PAYG-Konten belegbar einsehbar; lokale Modelle: Ø-Strom letzte 5 h und 7 Tage aus P81-Daten — **Planungsentwurf, Umsetzung braucht Go** | keine blockierende (Quer-Epic wie P80–P90); ADR nötig; P30/P31 On hold unberührt | 1–2 |
 
 ## Reihenfolge & Gating
 
