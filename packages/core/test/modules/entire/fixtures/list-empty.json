@@ -1,0 +1,9 @@
+{
+  "items": [],
+  "nextPageToken": null,
+  "groupBy": "none",
+  "jurisdiction": "us",
+  "capabilities": {
+    "canManageTrails": true
+  }
+}

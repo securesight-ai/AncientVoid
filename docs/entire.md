@@ -57,6 +57,26 @@ Entire  /gh/securesight-ai/AncientVoid-sessions ← Mirror davon (privat)
   (lokal, Entire-installiert) — sie verknüpfen Commit und Session. Nicht von
   Hand anfassen.
 
+## Git-Seite des Hubs (EPIC-P91, ADR-0130)
+
+`GET /api/git-graph` liefert je Commit die Werte der Trailer
+`Entire-Checkpoint:` als `checkpoints`. Das kommt aus `git log` allein und
+braucht weder Netz noch Entire-CLI.
+
+Mit installierter und angemeldeter CLI reichert der Hub an, **nur lesend**:
+
+| Route (`session=` oder `project=`) | Inhalt |
+|---|---|
+| `GET /api/entire/trails` | Trails des Repos mit Branches, Status und Merge-Gates |
+| `GET /api/entire/timeline?trail=<n>&branch=<b>` | Aktivität eines Branches, neueste zuerst |
+| `GET /api/entire/checkpoints/<id>` | Sessions eines Checkpoints: Agent, Modell, Token |
+
+- Das Repo kommt aus dem GitHub-Remote `origin` des Projekts.
+- Ohne CLI, Login, Verknüpfung oder Antwort steht `ok: false` mit Grund und
+  Satz in der Antwort (HTTP 200); der Git-Graph bleibt unberührt.
+- Die CLI muss im `PATH` des Hub-Dienstes liegen und für dessen Nutzer
+  angemeldet sein (`entire auth status`).
+
 ## Kosten und Grenzen (Nutzerentscheid 2026-11-28)
 
 - Kostenfrei: Git-Hosting/Mirrors, Checkpoints/Session-Storage, Trails,
