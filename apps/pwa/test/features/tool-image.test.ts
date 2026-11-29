@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { toolImageRef, toolImageHits, sessionRefFor } from "../../src/features/session/tool-image.ts";
 import type { NormalizedEvent } from "../../src/shared/ws.ts";
@@ -157,5 +158,59 @@ describe("Bildvorschläge aus Shell-Ausgaben", () => {
       sitzung,
     );
     expect(treffer.vorschlaege.map((b) => b.path)).toEqual(["docs/karte.png"]);
+  });
+});
+
+// EPIC-P85 T85.5: Familien über den gemeinsamen Resolver (turns.ts) statt über
+// die Namensschnur des pi-Formats. Der Datensatz liegt in ../fixtures/turns/,
+// die Logik hier — jede Familie der EPIC-§3.3-Tabelle mit feingranularen
+// Ereignissen hat genau einen Fixture-Test. Diese Tests waren vor dem Registry-
+// Umbau rot (pi ausgenommen: unveränderter Referenzfall).
+function ausFixtur(name: string): NormalizedEvent[] {
+  return JSON.parse(readFileSync(new URL(`../fixtures/turns/${name}.json`, import.meta.url), "utf8")) as NormalizedEvent[];
+}
+function paar(events: NormalizedEvent[], bild = true): [NormalizedEvent, NormalizedEvent | undefined] {
+  const uses = events.filter((e) => e.type === "tool_use");
+  const use = (bild ? uses.find((u) => JSON.stringify((u.payload as { input?: unknown }).input ?? "").includes("bild.png") ?? false) ?? uses[0] : uses[0])!;
+  const result = events.find((e) => e.type === "tool_result" && (e.payload as { toolUseId?: string }).toolUseId === (use.payload as { id?: string }).id);
+  return [use, result];
+}
+
+describe("EPIC-P85 T85.5: Bildvorschau pro Adapter-Familie (Fixture-Tests)", () => {
+  it("claude-Familie: name Read (großgeschrieben) mit file_path", () => {
+    const [use, result] = paar(ausFixtur("claude-tool-use"));
+    expect(toolImageRef(use, result, sitzung)).toEqual({ target: "session=s1", path: "docs/bild.png", name: "bild.png" });
+  });
+
+  it("codex-Familie: command-Form ohne name — Shell-Scan über den Resolver", () => {
+    const [use, result] = paar(ausFixtur("codex-tool-use"));
+    const treffer = toolImageHits(use, result, sitzung);
+    expect(treffer.vorschlaege.map((b) => b.name)).toEqual(["bild.png"]);
+  });
+
+  it("opencode-Familie: tool-Schlüssel statt name, input als JSON-Zeichenkette", () => {
+    const [use, result] = paar(ausFixtur("opencode-tool-use"));
+    expect(toolImageRef(use, result, sitzung)).toEqual({ target: "session=s1", path: "docs/bild.png", name: "bild.png" });
+  });
+
+  it("acp-Familie: freier Anzeigename, die Kategorie kind=read entscheidet", () => {
+    const [use, result] = paar(ausFixtur("acp-tool-use"));
+    expect(toolImageRef(use, result, sitzung)).toEqual({ target: "session=s1", path: "docs/bild.png", name: "bild.png" });
+  });
+
+  it("copilot-Familie: view-Alias mit path im Eingabe-Objekt", () => {
+    const [use, result] = paar(ausFixtur("copilot-tool-use"));
+    expect(toolImageRef(use, result, sitzung)).toEqual({ target: "session=s1", path: "docs/bild.png", name: "bild.png" });
+  });
+
+  it("pi-Familie (unveränderter Referenzfall): name read mit path auf Nicht-Bild bleibt ohne Vorschau", () => {
+    const [use, result] = paar(ausFixtur("pi-tool-use"), false);
+    expect(toolImageRef(use, result, sitzung)).toBeNull();
+  });
+
+  it("Shell-Scan funktioniert auch mit tool-Schlüssel statt name (opencode-Bash-Form)", () => {
+    const use = { type: "tool_use", payload: { id: "c", tool: "bash", input: '{"command":"ls -1"}' } } as unknown as NormalizedEvent;
+    const treffer = toolImageHits(use, ergebnis("bild.png"), sitzung);
+    expect(treffer.vorschlaege.map((b) => b.path)).toEqual(["bild.png"]);
   });
 });
