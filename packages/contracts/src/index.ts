@@ -16,6 +16,7 @@ export * from "./approvals/policy.ts";
 export * from "./approvals/display.ts";
 export * from "./approvals/gatekeeper.ts";
 export * from "./attachments/attachment.ts";
+export * from "./attachments/artifact.ts";
 export * from "./reporting/reporting.ts";
 export * from "./observability/observability.ts";
 export * from "./observability/client-report.ts";

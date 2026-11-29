@@ -1,6 +1,6 @@
 # EPIC-P92 — Ergebnisse im Chat: Von Agenten erzeugte Dateien anklicken, ansehen, herunterladen
 
-**Status:** Planungsentwurf (Nutzerauftrag 29.11.2026) · **Phase:** P92 · **Dauer:** 3–4 Agenten-Wochen · **Tracker:** [#492](https://github.com/securesight-ai/AncientVoid/issues/492)
+**Status:** In Umsetzung seit 29.11.2026 (Nutzerauftrag: offene Punkte umsetzen) — T92.1 fertig · **Phase:** P92 · **Dauer:** 3–4 Agenten-Wochen · **Tracker:** [#492](https://github.com/securesight-ai/AncientVoid/issues/492)
 **Abhängigkeit:** Epic-Gating regulär (P82 grün als letztes abgeschlossene Phase; P83–P91 in Umsetzung bzw. Entwurf). Der ausdrückliche Planungsauftrag erlaubt den Entwurf vor grünen Vorgängern, keine Umsetzung. Baut auf fertigem Grund: P7/T7.10 + [ADR-0022](../docs/adr/0022-attachments.md) (Anhänge), P43 (Chat in Zügen), P46 + [ADR-0058](../docs/adr/0058-projekt-explorer-dateizugriff.md) (Datei-Betrachter), P14 (Worktree-Hygiene). Berührt [P85](EPIC-P85-links-und-bildvorschau-fuer-alle-adapter.md) (Link-Klick-Policy T85.2, Tool-Resolver T85.4/5) — Schnittstelle in §3.8, keine Dopplung. Geräteabnahme → [P000](EPIC-000-testsuite-fuer-menschen.md).
 
 ## 1. Ziel
@@ -250,7 +250,7 @@ Startwerte, nach dem Messlauf (T92.3) zu schärfen: Zeitbudget 1.500 ms, höchst
 **Schnitt A — sichtbar und klickbar (live).** Liefert den Nutzwert für jede
 Adapter-Familie, ohne dass der Agent etwas tut.
 
-- [ ] **T92.1 — Vertrag und ADR.** `ArtifactRef`, `ARTIFACTS_MAX`, Code-Liste
+- [x] **T92.1 — Vertrag und ADR.** `ArtifactRef`, `ARTIFACTS_MAX`, Code-Liste
   (`isCodePath`), Ereignisformen `session.artifacts`/`session.artifact_saved`,
   additive Felder auf `AttachmentRecord`, Policy-Operation `artifacts.save`;
   `docs/adr/0129-ergebnisse-im-chat.md`. K5-Test
