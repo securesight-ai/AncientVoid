@@ -118,9 +118,7 @@ import {
   turnsClosedBetween,
   contextText,
   contextLevel,
-  contextWindowFromEvents,
-  outputLimitFromEvents,
-  latestModelName,
+  sessionContext,
   turnStatsText,
 } from "./run-stats.ts";
 import {
@@ -1083,8 +1081,6 @@ export function SessionTail({
   // ADR-0032: tokens per finished turn + the current context fill; the
   // window of the chosen model (model announce) beats the static adapter value.
   const tokenStats = useMemo(() => turnTokenStats(shownEvents), [shownEvents]);
-  const windowTokens = contextWindowFromEvents(shownEvents) ?? contextWindow;
-  const context = contextText(tokenStats.lastContextTokens, windowTokens);
   const tokensKnown =
     (record.metrics?.tokens ?? "unknown") !== "unknown" || record.tokensEst > 0;
   // BUG-0184 / ADR-0084: „erzeugt“ und „verarbeitet“ rechnet der Hub ueber den
@@ -1093,6 +1089,12 @@ export function SessionTail({
   const [tokenTotals, setTokenTotals] = useState<SessionTokenTotals | null>(
     null,
   );
+  const { fill: liveContextFill, metadata: contextMetadata } = useMemo(
+    () => sessionContext(shownEvents, tokenTotals),
+    [shownEvents, tokenTotals],
+  );
+  const windowTokens = contextMetadata ? contextMetadata.windowTokens : contextWindow;
+  const context = contextText(liveContextFill, windowTokens);
   const [tokenRefresh, setTokenRefresh] = useState(0);
   useEffect(() => setTokenTotals(null), [session.id]);
   useEffect(() => {
@@ -1657,7 +1659,7 @@ export function SessionTail({
   const showReply = steerSupported;
   // T1.6-3/AC-P1.6-2: no back-arrow up top anymore — "Übersicht" in the
   // dock below is the one way back, reachable from anywhere with one tap.
-  const modelLabel = session.model ?? latestModelName(events);
+  const modelLabel = contextMetadata?.model ?? session.model;
   // 2026-10-26: the model is ALWAYS visible — the adapter's own event wins
   // (it names what really runs), then the record (session choice or the
   // registration's configured default), else the honest "Standardmodell".
@@ -2220,9 +2222,9 @@ export function SessionTail({
             <StatusLine
               totals={tokenTotals}
               processedFallback={tokensKnown ? record.tokensEst : null}
-              fill={tokenStats.lastContextTokens}
+              fill={liveContextFill}
               windowTokens={windowTokens}
-              maxOutputTokens={outputLimitFromEvents(shownEvents)}
+              maxOutputTokens={contextMetadata?.maxOutputTokens ?? null}
               quota={quota}
             />
           </div>
@@ -2463,7 +2465,7 @@ export function SessionTail({
                   diff={diff}
                   usage={usage}
                   context={{
-                    fill: tokenStats.lastContextTokens,
+                    fill: liveContextFill,
                     window: windowTokens,
                   }}
                 />
@@ -2495,7 +2497,7 @@ export function SessionTail({
                     diff={diff}
                     usage={usage}
                     context={{
-                      fill: tokenStats.lastContextTokens,
+                      fill: liveContextFill,
                       window: windowTokens,
                     }}
                     applyInHead
@@ -2641,6 +2643,15 @@ export function SessionTail({
                     key={session.id}
                     sessionId={session.id}
                     sessionRef={sessionRef}
+                    hostId={remoteHost(session.hostId) ?? null}
+                    onOpenFile={(path) => {
+                      // EPIC-P92: Ergebnis-Karte → Datei-Tab der Session; am PC im eigenen Fenster, sonst Deeplink wie beim Code-Tab.
+                      if (path && openWorkspaceContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab: "datei", file: path } })) return;
+                      if (path) setOpenFile(path);
+                      setActiveTab("datei");
+                      if (matchMedia("(min-width: 700px)").matches) openLayer("files");
+                      if (path) location.hash = fileHash(session.id, path, remoteHost(session.hostId));
+                    }}
                     items={chatItems}
                     expanded={expanded}
                     onToggleExpand={toggleExpanded}
@@ -2714,6 +2725,17 @@ export function SessionTail({
                         onToggleExpand={() => toggleExpanded(e.seq)}
                         sessionRef={sessionRef}
                         showActor={chatMultiActor}
+                        fileLinks={{
+                          sessionId: session.id,
+                          hrefFor: (path) => fileHash(session.id, path, remoteHost(session.hostId) ?? undefined),
+                          onOpen: (path) => {
+                            if (openWorkspaceContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab: "datei", file: path } })) return;
+                            setOpenFile(path);
+                            setActiveTab("datei");
+                            if (matchMedia("(min-width: 700px)").matches) openLayer("files");
+                            location.hash = fileHash(session.id, path, remoteHost(session.hostId));
+                          },
+                        }}
                         toolResult={
                           e.type === "tool_use"
                             ? toolResultByToolId.get(toolIdOf(e) ?? "")

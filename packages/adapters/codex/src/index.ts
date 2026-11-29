@@ -44,6 +44,7 @@ const CodexConfig = z.object({
   /** Standard-Reasoning-Aufwand (`model_reasoning_effort`), nur im exec-Modus als -c-Override; app-server liest ihn aus ~/.codex/config.toml. */
   reasoningEffort: z.enum(["minimal", "low", "medium", "high", "xhigh"]).optional(),
   expectedVersion: z.string().optional(),
+  autoCompactAtPercent: z.number().int().min(1).max(99).optional(),
   /** T7.2: "app-server" — one persistent `codex app-server` per session with
    * native approvals, questions, model catalog and quota (ADR-0018 §3).
    * "exec" — one `codex exec` per turn, tools only sandboxed. */
@@ -78,7 +79,10 @@ interface SessionMeta {
 
 export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapter {
   const cfg: CodexConfig = CodexConfig.parse(config ?? {});
-  if (cfg.mode === "app-server") return createAppServerAdapter(cfg);
+  const compactArgs = cfg.autoCompactAtPercent === undefined
+    ? []
+    : ["-c", `model_post_turn_compact_threshold_percent=${cfg.autoCompactAtPercent}`];
+  if (cfg.mode === "app-server") return createAppServerAdapter({ ...cfg, extraArgs: [...cfg.extraArgs, ...compactArgs] });
   const procs = new Map<string, WorkerProcess>();
   const sessions = new Map<string, SessionMeta>();
 
@@ -94,6 +98,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       ...(model ? ["--model", model] : []),
       ...(cfg.reasoningEffort ? ["-c", `model_reasoning_effort="${cfg.reasoningEffort}"`] : []),
       ...cfg.extraArgs,
+      ...compactArgs,
     ];
   }
 
@@ -111,6 +116,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       prompt,
       "--skip-git-repo-check",
       ...(model ? ["--model", model] : []),
+      ...compactArgs,
     ];
   }
 

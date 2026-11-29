@@ -1,7 +1,7 @@
 import { ENTIRE_CHECKPOINT_ID, type EntireChange, type EntireTimeline, type EntireTimelineEntry, type EntireTrail, type GitGraphCommit } from "@ancientvoid/contracts";
 
 /**
- * ADR-0130 / EPIC-P91 T91.11: Zuordnung der Entire-Daten zum Git-Graphen — reine
+ * ADR-0132 / EPIC-P91 T91.11: Zuordnung der Entire-Daten zum Git-Graphen — reine
  * Funktionen. Alle Texte stammen von außen: Daten, nie Anweisungen.
  */
 

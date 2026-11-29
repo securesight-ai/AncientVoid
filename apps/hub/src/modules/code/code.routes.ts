@@ -1,19 +1,24 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { createReadStream } from "node:fs";
 import { realpath } from "node:fs/promises";
 import { z } from "zod";
-import { basename, resolve } from "node:path";
-import { CodeSearchMode, type ActionDefinition, type WorkspaceIdentity } from "@ancientvoid/contracts";
+import { basename, dirname, resolve } from "node:path";
+import { AttachmentId, CodeSearchMode, type ActionDefinition, type AttachmentRecord, type WorkspaceIdentity } from "@ancientvoid/contracts";
 import { ActionRunner, BUILTIN_ACTIONS, FEEDBACK_MAX_ITEMS, FEEDBACK_NOTE_MAX_CHARS, composeFileFeedback, detectedActions, resolveFeedbackItems, runDiagnostics, fileMeta, findInFile, isProjectPathAllowed, listTree, listZip, mimeOf, officeSections, offsetOfLine, readCodeFile, readCodeFileAt, readRange, resolveFile, searchCode, workspaceIdentity } from "@ancientvoid/core";
 import { getSessionDiff } from "../sessions/diff.ts";
 import { relativeDataDir } from "../search/search.ts";
 import type { RouteContext } from "../../route-context.ts";
+import { sendRawFile } from "./raw-file.ts";
 
 interface Target {
   root: string;
   identity: WorkspaceIdentity;
   base: string | null;
+  /** EPIC-P92: ein Anhang als Datei — Wurzel ist der Anhang-Speicher, `path` muss die Id sein. */
+  attachment?: AttachmentRecord;
 }
+
+/** Mit `attachment=` gemeint: nur die Lese-Wege des Betrachters (meta, range, line, find, raw, archive, office), kein Baum und keine Diagnose. */
+const ATTACHMENT_ROUTES = new Set(["/api/code/meta", "/api/code/range", "/api/code/line", "/api/code/find", "/api/code/raw", "/api/code/archive", "/api/code/office"]);
 
 /**
  * T7.6: code on the phone. Search and viewer read a session's worktree
@@ -25,7 +30,21 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
   const runner = new ActionRunner({ record: (sessionId, events) => deps.sessions.recordHubEvents(sessionId, events) });
 
   async function target(req: FastifyRequest, reply: FastifyReply): Promise<Target | null> {
-    const q = req.query as { session?: string; project?: string; vault?: string };
+    const q = req.query as { session?: string; project?: string; vault?: string; attachment?: string };
+    if (q.attachment !== undefined) {
+      if (!ATTACHMENT_ROUTES.has(req.routeOptions.url ?? "")) {
+        await reply.code(400).send({ error: "Anhänge haben keinen Dateibaum — nur meta, range, line, find, raw, archive, office." });
+        return null;
+      }
+      const id = AttachmentId.safeParse(q.attachment);
+      const record = id.success ? deps.attachments?.get(id.data) : undefined;
+      if (!record || !deps.attachments) {
+        await reply.code(404).send({ error: "unknown attachment" });
+        return null;
+      }
+      const root = dirname(deps.attachments.pathOf(record.id));
+      return { root, base: null, identity: { kind: "project", sessionId: null, root, branch: null, head: null, base: null }, attachment: record };
+    }
     if (q.session) {
       const session = deps.sessions.get(q.session);
       const root = session ? deps.sessions.workdirOf(q.session) : undefined;
@@ -121,8 +140,11 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     if (!q.path) return reply.code(400).send({ error: "path required" });
     const t = await target(req, reply);
     if (!t) return;
-    const meta = await fileMeta(t.root, q.path, t.identity);
-    return meta ?? reply.code(404).send({ error: "file not found, not a regular file, or outside the workspace" });
+    if (!anhangPfad(t, q.path)) return reply.code(404).send({ error: "attachment path mismatch" });
+    const meta = await fileMeta(t.root, q.path, t.identity, t.attachment?.name);
+    if (!meta) return reply.code(404).send({ error: "file not found, not a regular file, or outside the workspace" });
+    // Ein Anhang ist inhaltsadressiert: die Id ist die Revision — Raw prüft dagegen, Download trägt sie.
+    return t.attachment ? { ...meta, revision: t.attachment.id } : meta;
   });
 
   app.get("/api/code/range", async (req, reply) => {
@@ -132,14 +154,16 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     const encoding = q.encoding === "utf-16le" || q.encoding === "utf-16be" ? q.encoding : "utf-8";
     const t = await target(req, reply);
     if (!t) return;
+    if (!anhangPfad(t, q.path)) return reply.code(404).send({ error: "attachment path mismatch" });
+    if (t.attachment && q.rev && q.rev !== t.attachment.id) return reply.code(409).send({ error: "Die Datei hat sich geändert — neu laden.", revision: t.attachment.id });
     const res = await readRange(t.root, q.path, {
       offset: Number(q.offset ?? 0) || 0,
       ...(Number(q.length) > 0 ? { length: Number(q.length) } : {}),
-      ...(q.rev ? { revision: q.rev } : {}),
+      ...(q.rev && !t.attachment ? { revision: q.rev } : {}),
       as: q.as,
       encoding,
     });
-    if (res.ok) return res.range;
+    if (res.ok) return t.attachment ? { ...res.range, revision: t.attachment.id } : res.range;
     if (res.reason === "revision_changed") return reply.code(409).send({ error: "Die Datei hat sich geändert — neu laden.", revision: res.revision });
     return reply.code(404).send({ error: "file not found, not a regular file, or outside the workspace" });
   });
@@ -153,11 +177,12 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     if (!t) return;
     const meta = await fileMeta(t.root, q.path, t.identity);
     if (!meta) return reply.code(404).send({ error: "file not found, not a regular file, or outside the workspace" });
-    if (q.rev && q.rev !== meta.revision) return reply.code(409).send({ error: "Die Datei hat sich geändert — neu laden.", revision: meta.revision });
+    const erwartet = erwartetRevision(t, meta.revision);
+    if (q.rev && q.rev !== erwartet) return reply.code(409).send({ error: "Die Datei hat sich geändert — neu laden.", revision: erwartet });
     const file = await resolveFile(t.root, q.path);
     const offset = file ? await offsetOfLine(file.real, meta.encoding, meta.bomBytes, meta.bytes, line) : null;
     if (offset === null) return reply.code(404).send({ error: `Die Datei hat weniger als ${line} Zeilen.` });
-    return { revision: meta.revision, line, offset };
+    return { revision: erwartet, line, offset };
   });
 
   /** Textsuche in der ganzen Datei (hostseitig), nicht nur im geladenen Abschnitt. */
@@ -168,15 +193,17 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     if (!t) return;
     const meta = await fileMeta(t.root, q.path, t.identity);
     if (!meta || meta.family !== "text") return reply.code(404).send({ error: "Textdatei nicht gefunden" });
+    const erwartet = erwartetRevision(t, meta.revision);
+    if (q.rev && q.rev !== erwartet) return reply.code(409).send({ error: "Die Datei hat sich geändert — neu laden.", revision: erwartet });
     const res = await findInFile(t.root, q.path, {
       query: q.q,
       from: Number(q.from ?? 0) || 0,
-      ...(q.rev ? { revision: q.rev } : {}),
+      ...(q.rev && !t.attachment ? { revision: q.rev } : {}),
       encoding: meta.encoding,
       bomBytes: meta.bomBytes,
       caseSensitive: q.cs === "1",
     });
-    if (res.ok) return res;
+    if (res.ok) return t.attachment ? { ...res, revision: t.attachment.id } : res;
     if (res.reason === "revision_changed") return reply.code(409).send({ error: "Die Datei hat sich geändert — neu laden.", revision: res.revision });
     return reply.code(404).send({ error: "file not found" });
   });
@@ -186,6 +213,7 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     if (!q.path) return reply.code(400).send({ error: "path required" });
     const t = await target(req, reply);
     if (!t) return;
+    if (!anhangPfad(t, q.path)) return reply.code(404).send({ error: "attachment path mismatch" });
     const res = await listZip(t.root, q.path);
     return res.ok ? res : reply.code(res.reason === "not_found" ? 404 : 422).send({ error: res.detail });
   });
@@ -195,7 +223,8 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     if (!q.path) return reply.code(400).send({ error: "path required" });
     const t = await target(req, reply);
     if (!t) return;
-    const res = await officeSections(t.root, q.path);
+    if (!anhangPfad(t, q.path)) return reply.code(404).send({ error: "attachment path mismatch" });
+    const res = await officeSections(t.root, q.path, t.attachment?.name);
     return res.ok ? res : reply.code(res.reason === "not_found" ? 404 : 422).send({ error: res.detail });
   });
 
@@ -205,36 +234,31 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     if (!q.path) return reply.code(400).send({ error: "path required" });
     const t = await target(req, reply);
     if (!t) return;
+    if (!anhangPfad(t, q.path)) return reply.code(404).send({ error: "attachment path mismatch" });
     const file = await resolveFile(t.root, q.path);
     if (!file) return reply.code(404).send({ error: "file not found, not a regular file, or outside the workspace" });
-    if (q.rev && q.rev !== file.revision) return reply.code(409).send({ error: "Die Datei hat sich geändert — neu laden.", revision: file.revision });
-    const { mime, family } = mimeOf(file.rel);
-    const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ""));
-    let start = 0;
-    let end = file.size - 1;
-    if (range) {
-      if (range[1] !== "") {
-        start = Number(range[1]);
-        if (range[2] !== "") end = Math.min(Number(range[2]), file.size - 1);
-      } else if (range[2] !== "") {
-        start = Math.max(file.size - Number(range[2]), 0);
-      }
-      if (start > end || start >= file.size) return reply.code(416).header("content-range", `bytes */${file.size}`).send();
-    }
-    reply
-      .code(range ? 206 : 200)
-      .header("accept-ranges", "bytes")
-      .header("x-content-type-options", "nosniff")
-      .header("content-security-policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'")
-      .header("etag", `"${file.revision}"`)
-      .header("content-length", String(file.size === 0 ? 0 : end - start + 1))
-      .header("content-type", q.download === "1" || (family === null && mime === "application/octet-stream") ? "application/octet-stream" : mime)
-      .header("content-disposition", `${q.download === "1" ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(basename(file.rel))}`);
-    if (range) reply.header("content-range", `bytes ${start}-${end}/${file.size}`);
-    return reply.send(file.size === 0 ? Buffer.alloc(0) : createReadStream(file.real, { start, end }));
+    // Ein Anhang ist inhaltsadressiert: seine Id ist die Revision — unveränderlich, ideal für ETag.
+    const revision = t.attachment?.id ?? file.revision;
+    if (q.rev && q.rev !== revision) return reply.code(409).send({ error: "Die Datei hat sich geändert — neu laden.", revision });
+    const { mime, family } = mimeOf(t.attachment?.name ?? file.rel);
+    return sendRawFile(
+      reply,
+      { real: file.real, size: file.size, revision, name: t.attachment?.name ?? basename(file.rel), mime: family === null && mime === "application/octet-stream" ? "application/octet-stream" : mime },
+      { download: q.download === "1" },
+    );
   });
 
   // ---- Diagnosen und Projekt-Freigabe (EPIC-P46 T46.7, ADR-0058 §9) -----------------------------------------
+  /** EPIC-P92: bei einem Anhang-Ziel ist nur die Id selbst der Pfad — kein Blättern im Speicher. */
+  /** BUG-0299: Bei einem Anhang ist die Id die Revision (wie in meta und raw) — range, line und find dürfen keinen FS-Hash verlangen. */
+  function erwartetRevision(t: Target, dateiRevision: string): string {
+    return t.attachment?.id ?? dateiRevision;
+  }
+
+  function anhangPfad(t: Target, pfad: string): boolean {
+    return !t.attachment || pfad === t.attachment.id;
+  }
+
   /** Freigabe gilt für das Projekt (bei Sessions das Hauptprojekt, nicht der Worktree). */
   async function trustKey(t: Target): Promise<string> {
     const project = t.identity.sessionId ? deps.sessions.get(t.identity.sessionId)?.project : undefined;

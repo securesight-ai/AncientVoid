@@ -147,14 +147,14 @@ einen zweiten Merge-Weg aufmachen). Cursor-only-Schritte werden laut
 - [x] **T91.9** Git-Graph liest `Entire-Checkpoint`-Trailer; Abzeichen je Commit.
   Test: `packages/core/test/modules/git-graph/build.test.ts`. → AC-P91-7 —
   Daten belegt durch `build.test.ts` „T91.9: Entire-Checkpoint-Trailer je
-  Commit, ohne Netz“ (ADR-0130); Abzeichen in der PWA durch
+  Commit, ohne Netz“ (ADR-0132); Abzeichen in der PWA durch
   `trail-view.test.tsx` „Checkpoint-Abzeichen (AC-P91-7)“ und
   `e2e/specs/git-graph-entire.spec.ts` „AC-P91-7/-8: ohne Entire-Login bleiben
   Abzeichen und Git-Seite nutzbar“
 - [x] **T91.10** Hub-Modul `entire` (read-only CLI, Cache, Zeitlimit,
   „nicht verbunden“-Zustand) + Route. Test: Modultest mit CLI-Attrappe. → AC-P91-7, AC-P91-8
   — Beleg: `modules/entire/service.test.ts` (darin „AC-P91-8: …“),
-  `entire.integration.test.ts` (ADR-0130). `trail show`/`timeline` nur gegen
+  `entire.integration.test.ts` (ADR-0132). `trail show`/`timeline` nur gegen
   aus dem CLI-Quelltext abgeleitete Fixtures: es gab keinen echten Trail (P000)
 - [x] **T91.11** PWA: Trail-Spalte neben dem Git-Graphen (Band, Timeline,
   Checkpoint-Details, Loop-Abzeichen), Handy-Blatt; Layout belegt per

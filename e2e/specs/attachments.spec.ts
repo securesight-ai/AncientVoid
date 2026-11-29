@@ -27,9 +27,12 @@ test.describe("Anhänge (T7.10)", () => {
     await app.keyboard.press("Escape");
     await expect(licht).toHaveCount(0);
     await own.getByRole("button", { name: /dokument\.docx/ }).click();
-    const viewer = app.locator("[data-testid=attachment-viewer]");
-    await expect(viewer.locator(".attachment-text")).toContainText("4711");
+    // EPIC-P92: ein Dokument öffnet den Betrachter (Office-Abschnitte) — mit Download, nicht nur Auslesetext.
+    const viewer = app.locator("[data-testid=attachment-file-view]");
+    await expect(viewer.locator(".office-view")).toContainText("4711");
+    await expect(viewer.getByRole("button", { name: "Download" })).toBeVisible();
     await app.keyboard.press("Escape");
+    await expect(viewer).toHaveCount(0);
     const id = decodeURIComponent(app.url().split("#/sessions/")[1]!);
     const prompt = (await hub.events(id)).find((e) => e.payload.kind === "session.prompt")!;
     // K5: the event carries references, never the bytes or the text

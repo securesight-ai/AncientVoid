@@ -6,7 +6,7 @@ import { test, expect } from "../support/fixtures.ts";
 import type { TestHub } from "../support/hub.ts";
 
 /**
- * EPIC-P91 T91.9/T91.11 (ADR-0130): Entire neben der Git-Seite. Die CLI ist die
+ * EPIC-P91 T91.9/T91.11 (ADR-0132): Entire neben der Git-Seite. Die CLI ist die
  * Attrappe `e2e/support/bin/entire`, die im PATH des Test-Hubs vorn liegt; sie
  * wird nur erreicht, weil `origin` hier auf github.com zeigt (kein Netzzugriff).
  */

@@ -33,6 +33,10 @@ export interface AttachmentRecord {
   kind: AttachmentKind;
   createdAt: string;
   extraction: AttachmentExtraction;
+  /** EPIC-P92 (ADR-0130): Herkunft — fehlt bei Nutzer-Uploads. */
+  origin?: "user" | "agent";
+  /** EPIC-P92: Session und Pfad im Arbeitsordner, aus dem ein Ergebnis gesichert wurde. */
+  source?: { sessionId: string; path: string };
 }
 
 export const AttachmentId = z.string().regex(/^[a-f0-9]{64}$/);

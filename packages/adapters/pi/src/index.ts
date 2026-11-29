@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { contextWindowFor, modelsFromCommand, parseModelTable } from "@ancientvoid/models";
+import { contextWindowFor, modelsFromCommand, parseModelTable, reconcileContextWindow, type ListedModel } from "@ancientvoid/models";
 import { createPiStream } from "./normalize.ts";
 import { createPiRpc } from "./rpc.ts";
 import { createLivePump } from "@ancientvoid/contracts"; // ADR-0083
@@ -71,6 +71,7 @@ const PiConfig = z.object({
    * bleibt `oneshot`, bis der Live-Nachweis auf einem echten Hub erbracht ist —
    * so ist der Rückfall eine Zeile in hub.config.json, kein Rückbau. */
   mode: z.enum(["oneshot", "rpc"]).default("oneshot"),
+  autoCompactAtPercent: z.union([z.number().int().min(1).max(99), z.literal(false)]).default(70),
 });
 
 /** ADR-0041: start arguments of an adoption (set by the hub, never by the person). */
@@ -120,8 +121,39 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
     proc: WorkerProcess;
     rpc: ReturnType<typeof createPiRpc>;
     running: boolean;
+    settling: boolean;
+    failed: boolean;
+    nativeAutoCompaction: boolean;
+    compactUncertain: boolean;
   }
   const arbeiter = new Map<string, PiWorker>();
+
+  /**
+   * BUG-0297: pi verdichtet nach dem Fenster aus seinem eigenen Katalog, und `pi --list-models`
+   * nennt es (`1M`, `204.8K`). Die kuratierte Tabelle in `@ancientvoid/models` hinkt jedem
+   * Modell hinterher, das ein Anbieter neu herausbringt — für glm-5.4 behauptete sie 204.800,
+   * pi lief mit 1 M, und die Anzeige stand auf „Kontext 195 %“. Einmal je Adapter gelesen
+   * (erstes Mal ~0,4 s, dann aus dem Cache); schlägt es fehl, gilt die Tabelle, und das steht im Log.
+   */
+  let fensterKatalog: Promise<readonly ListedModel[]> | null = null;
+  function fensterVonPi(model: string, log: AdapterContext["log"]): Promise<number | null> {
+    fensterKatalog ??= modelsFromCommand([cfg.command, "--list-models"], { env, parse: parseModelTable, timeoutMs: 5_000 }).catch((err: unknown) => {
+      log("warn", "pi: Modellverzeichnis nicht lesbar — Kontextfenster aus der Tabelle", {
+        detail: String((err as { message?: unknown } | null)?.message ?? err).slice(0, 300),
+      });
+      return [];
+    });
+    const nadel = model.toLowerCase();
+    return fensterKatalog.then((list) => list.find((m) => m.id.toLowerCase() === nadel || m.id.toLowerCase().endsWith(`/${nadel}`))?.contextWindowTokens ?? null);
+  }
+
+  /** Das Fenster der Modell-Ansage: Konfiguration vor pi (BUG-0297) vor der Tabelle. */
+  async function modellFenster(model: string, log: AdapterContext["log"]): Promise<number | undefined> {
+    const overrideHit = Object.entries(cfg.contextWindows).find(([needle]) => model.toLowerCase().includes(needle.toLowerCase()));
+    if (overrideHit) return overrideHit[1];
+    if (cfg.contextWindowTokens !== undefined) return cfg.contextWindowTokens;
+    return reconcileContextWindow(await fensterVonPi(model, log), contextWindowFor(model)) ?? undefined;
+  }
 
   function rpcArgs(model: string | undefined, resume?: { file: string; fork: boolean }): string[] {
     const args = [cfg.command, "--mode", "rpc"];
@@ -137,12 +169,70 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
     return steuereProzess(sessionId, ctx, meta, proc);
   }
 
+  const contextUsageSchema = z.object({
+    contextUsage: z.object({
+      tokens: z.number().int().nonnegative().nullable(),
+      contextWindow: z.number().int().positive(),
+    }),
+  });
+
+  async function reportNativeContext(worker: PiWorker, ctx: AdapterContext) {
+    const response = await worker.rpc.request("get_session_stats", undefined, 2_000);
+    if (!response.success) {
+      ctx.log("warn", "pi: Kontextmessung nicht verfügbar", { detail: response.error?.slice(0, 300) });
+      return null;
+    }
+    const result = contextUsageSchema.safeParse(response.data);
+    if (!result.success) return null;
+    const { tokens, contextWindow } = result.data.contextUsage;
+    emitNativeContext(ctx, tokens, contextWindow);
+    return result.data.contextUsage;
+  }
+
+  function emitNativeContext(ctx: AdapterContext, tokens: number | null, window: number): void {
+    ctx.emit({
+      type: "system",
+      summary: "pi: Kontextfenster aktualisiert",
+      payload: { kind: "pi.context", contextInputTokens: tokens, contextWindowTokens: window },
+    });
+  }
+
+  async function finishWorkerTurn(worker: PiWorker, ctx: AdapterContext, aborted: boolean): Promise<void> {
+    worker.settling = true;
+    try {
+      const context = await reportNativeContext(worker, ctx);
+      const threshold = cfg.autoCompactAtPercent;
+      if (aborted || worker.failed || !worker.nativeAutoCompaction || threshold === false ||
+          !context || context.tokens === null || context.tokens / context.contextWindow * 100 < threshold ||
+          ctx.signal.aborted || arbeiter.get(ctx.sessionId) !== worker) return;
+      const result = await worker.rpc.request("compact", undefined, 120_000);
+      worker.compactUncertain = result.timedOut === true;
+      const detail = result.error?.slice(0, 300);
+      if (result.success && !(await reportNativeContext(worker, ctx))) {
+        emitNativeContext(ctx, null, context.contextWindow);
+      }
+      ctx.emit({
+        type: "system",
+        summary: result.success
+          ? `pi: Kontext bei mindestens ${threshold} % verdichtet`
+          : `pi: frühe Verdichtung fehlgeschlagen${detail ? ` — ${detail}` : ""}`,
+        payload: { kind: "pi.early_compaction", success: result.success, threshold, ...(detail ? { detail } : {}) },
+      });
+    } finally {
+      worker.settling = false;
+      if (!ctx.signal.aborted && arbeiter.get(ctx.sessionId) === worker) ctx.turn?.("idle");
+    }
+  }
+
   /** Hängt einen Steuerprozess an die Session — egal ob frisch gestartet oder nach
    * einem Hub-Neustart überlebt. Nur hier wird das JSONL-Gespräch geführt. */
   async function steuereProzess(sessionId: string, ctx: AdapterContext, meta: SessionMeta, proc: WorkerProcess): Promise<PiWorker> {
     const live = ctx.stream ? createLivePump((f) => ctx.stream?.(f)) : undefined;
     const strom = createPiStream(live);
-    const worker: PiWorker = { proc, running: false, rpc: undefined as unknown as ReturnType<typeof createPiRpc> };
+    const worker: PiWorker = {
+      proc, running: false, settling: false, failed: false, nativeAutoCompaction: false, compactUncertain: false,
+      rpc: undefined as unknown as ReturnType<typeof createPiRpc>,
+    };
     const rpc = createPiRpc(proc, (record) => {
       // Zugrahmen: ein persistenter Prozess endet nicht pro Zug, also meldet der
       // Adapter sie selbst (contracts: ctx.turn für persistente Worker). pi sagt
@@ -150,13 +240,19 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       // weiter mit nichts (docs/rpc.md), genau die Zuggrenze.
       if (record.type === "agent_start") {
         worker.running = true;
+        worker.failed = false;
         ctx.turn?.("working");
       }
-      if (record.type === "agent_settled") {
-        worker.running = false;
-        ctx.turn?.("idle");
+      for (const event of strom.push(`${JSON.stringify(record)}\n`)) {
+        if (event.payload.kind === "provider.error") worker.failed = true;
+        ctx.emit(event);
       }
-      for (const event of strom.push(`${JSON.stringify(record)}\n`)) ctx.emit(event);
+      if (record.type === "agent_settled" && !worker.settling) {
+        worker.running = false;
+        void finishWorkerTurn(worker, ctx, record.aborted === true).catch((err: unknown) => {
+          ctx.log("warn", "pi: Kontextprüfung nach dem Zug fehlgeschlagen", { detail: String(err).slice(0, 300) });
+        });
+      }
     });
     worker.rpc = rpc;
     let fehlerText = "";
@@ -179,8 +275,23 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
     settleFork(sessionId);
     const zustand = await rpc.request("get_state", undefined, 8_000);
     if (zustand.success && zustand.data && typeof zustand.data === "object") {
-      const d = zustand.data as { sessionId?: unknown; sessionFile?: unknown; isStreaming?: unknown };
+      const d = zustand.data as { sessionId?: unknown; sessionFile?: unknown; isStreaming?: unknown; autoCompactionEnabled?: unknown; model?: unknown };
       worker.running = d.isStreaming === true;
+      worker.nativeAutoCompaction = d.autoCompactionEnabled === true;
+      const model = z.object({
+        id: z.string().min(1).max(400),
+        provider: z.string().min(1).max(200),
+        contextWindow: z.number().int().positive(),
+        maxTokens: z.number().int().positive().optional(),
+      }).safeParse(d.model);
+      if (model.success) {
+        const { provider, id, contextWindow, maxTokens } = model.data;
+        ctx.emit({
+          type: "system",
+          summary: `pi: Modell ${provider}/${id}`,
+          payload: { kind: "pi.model", model: `${provider}/${id}`, contextWindowTokens: contextWindow, ...(maxTokens ? { maxOutputTokens: maxTokens } : {}) },
+        });
+      }
       if (typeof d.sessionId === "string" && d.sessionId) {
         ctx.emit({
           type: "system",
@@ -341,10 +452,9 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       const model = spec.model ?? cfg.model;
       sessionModels.set(ctx.sessionId, model);
       if (model) {
-        // ADR-0054: Fenster pro Modell auflösen — `contextWindows`-Map schlägt
-        // den einzelnen Wert, der schlägt die kuratierte Tabelle (ADR-0032).
-        const overrideHit = Object.entries(cfg.contextWindows).find(([needle]) => model.toLowerCase().includes(needle.toLowerCase()));
-        const window = overrideHit?.[1] ?? cfg.contextWindowTokens ?? contextWindowFor(model) ?? undefined;
+        // ADR-0054: Fenster pro Modell auflösen — `contextWindows`-Map und Einzelwert
+        // schlagen pi, pi schlägt die kuratierte Tabelle (ADR-0032, BUG-0297).
+        const window = await modellFenster(model, ctx.log);
         ctx.emit({
           type: "system",
           summary: `pi: Modell ${model}`,
@@ -390,6 +500,13 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
           if (cfg.mode === "rpc") {
             const arbeiterBestehend = arbeiter.get(handle.sessionId);
             const ziel = arbeiterBestehend ?? (await startWorker(handle.sessionId, ctx, meta, sessionModels.get(handle.sessionId)));
+            if (ziel.settling) return { ok: false, detail: "pi: der vorige Zug prüft oder verdichtet noch den Kontext" };
+            if (ziel.compactUncertain) {
+              const status = await ziel.rpc.request("get_state", undefined, 2_000);
+              const state = status.data as { isCompacting?: unknown } | undefined;
+              if (!status.success || state?.isCompacting !== false) return { ok: false, detail: "pi: Status der letzten Verdichtung ist noch unklar" };
+              ziel.compactUncertain = false;
+            }
             if (isCompactionCommand(input.text)) {
               if (input.text.trim() !== "/compact" || input.attachments?.length) {
                 return { ok: false, detail: "pi: /compact nimmt keine Argumente oder Anhänge an" };

@@ -18,7 +18,7 @@ import {
 import { parseCheckpoint, parseTimeline, parseTrailChanges, parseTrailList, type TrailHead } from "./parse.ts";
 
 /**
- * ADR-0130: die Entire-CLI, nur lesend. Es gibt genau vier Aufrufe (`trail
+ * ADR-0132: die Entire-CLI, nur lesend. Es gibt genau vier Aufrufe (`trail
  * list|show|timeline`, `checkpoint explain`), alle mit ausdrücklichem Repo
  * bzw. Projekt. Die CLI läuft in einem eigenen leeren Git-Ordner des Hubs,
  * nie im Projekt — sie schreibt dort nichts und liest keine Projekt-Config.

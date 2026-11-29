@@ -1,4 +1,4 @@
-# ADR-0130 — Entire neben der Git-Seite: nur lesend, Git bleibt führend
+# ADR-0132 — Entire neben der Git-Seite: nur lesend, Git bleibt führend
 
 **Status:** akzeptiert (Nutzerauftrag 29.11.2026, EPIC-P91 Spur C) ·
 **Betrifft:** Nachtrag zu [ADR-0071](0071-git-commit-graph.md);

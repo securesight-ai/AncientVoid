@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { EntireTimelineEntry, EntireTrail, GitGraphCommit } from "@ancientvoid/contracts";
 import { isDarkTrail, isQueryableCheckpoint, matchCommit, placeTimelines, safeLink, trailBands, type TimelineLoad } from "../../../src/features/git-graph/trail-model.ts";
 
-/** EPIC-P91 T91.11 (ADR-0130): Zuordnung der Entire-Daten zum Graphen. */
+/** EPIC-P91 T91.11 (ADR-0132): Zuordnung der Entire-Daten zum Graphen. */
 const commit = (sha: string, refs: string[] = []): GitGraphCommit => ({ sha, shortSha: sha.slice(0, 7), parents: [], author: "a", date: "2026-11-29T00:00:00Z", subject: sha.slice(0, 7), refs, files: [] });
 const A = "a".repeat(40);
 const B = "b".repeat(40);

@@ -90,6 +90,8 @@ export type MdInline = { t: "text" | "code" | "strong" | "em" | "link"; text: st
 export type MdBlock =
   | { t: "heading"; level: number; inline: MdInline[] }
   | { t: "para"; inline: MdInline[] }
+  /** EPIC-P92: eine Zeile, die nur ein Bild ist — relativ zur Datei aufgelöst, passiv als <img>. */
+  | { t: "img"; alt: string; src: string }
   | { t: "code"; lang: string; text: string }
   | { t: "list"; ordered: boolean; items: MdInline[][] }
   | { t: "quote"; inline: MdInline[] }
@@ -156,9 +158,21 @@ export function parseMarkdown(src: string): MdBlock[] {
       for (i += 2; i < lines.length && lines[i]!.includes("|"); i++) rows.push(cells(lines[i]!));
       blocks.push({ t: "table", head, rows });
     } else {
+      // EPIC-P92: Bildzeilen (`![Alt](bild.png)`) werden eigene Blöcke — ein Bericht mit relativen
+      // Bildern zeigt sie; Text davor und danach bleibt Absatz.
       const body: string[] = [];
-      for (; i < lines.length && !/^\s*$/.test(lines[i]!) && !/^(#{1,6}\s|```|>\s?|\s*([-*+]|\d+\.)\s)/.test(lines[i]!); i++) body.push(lines[i]!);
-      blocks.push({ t: "para", inline: parseInline(body.join(" ")) });
+      const flush = () => {
+        if (body.length) blocks.push({ t: "para", inline: parseInline(body.join(" ")) });
+        body.length = 0;
+      };
+      for (; i < lines.length && !/^\s*$/.test(lines[i]!) && !/^(#{1,6}\s|```|>\s?|\s*([-*+]|\d+\.)\s)/.test(lines[i]!); i++) {
+        const bild = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(lines[i]!.trim());
+        if (bild) {
+          flush();
+          blocks.push({ t: "img", alt: bild[1]!, src: bild[2]! });
+        } else body.push(lines[i]!);
+      }
+      flush();
     }
   }
   return blocks;

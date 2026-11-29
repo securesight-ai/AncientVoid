@@ -125,6 +125,9 @@ button.run-progress {
     right: auto;
     bottom: auto;
     height: 6px;
+    flex: 1 0 96px;
+    max-width: 12rem;
+    align-self: center;
   }
 }
 .ctx-fill {

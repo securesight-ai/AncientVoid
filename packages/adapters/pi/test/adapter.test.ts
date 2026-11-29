@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WorkerProcess } from "@ancientvoid/contracts";
@@ -290,5 +290,66 @@ describe("pi context window (ADR-0032)", () => {
     const { ctx: ctx3 } = recording();
     await createAdapter({ model: GPUBOX }).start({ adapter: "pi", project: process.cwd(), prompt: "x" }, ctx3);
     expect(ctx3.events.find((e) => e.payload.kind === "pi.model")?.payload).toMatchObject({ contextWindowTokens: 131_072 });
+  });
+
+  /** BUG-0297: Fake-pi mit Aufruf-Protokoll — `--list-models` druckt die Tabelle wie das echte
+   * pi 1.7.0, jeder Aufruf landet in `<dir>/calls`. */
+  function piMitTabelle(...zeilen: string[]): { bin: string; calls: () => string[] } {
+    const dir = mkdtempSync(join(tmpdir(), "ancientvoid-pi-fenster-"));
+    const bin = join(dir, "pi");
+    const tabelle = ["provider  model  context  max-out  thinking  images", ...zeilen].join("\\n");
+    writeFileSync(
+      bin,
+      [
+        "#!/bin/sh",
+        `echo "$1 $2" >> "${dir}/calls"`,
+        `case "$1 $2" in "--list-models "*) printf "${tabelle}\\n" ;; esac`,
+        "exit 0",
+        "",
+      ].join("\n"),
+    );
+    chmodSync(bin, 0o755);
+    return { bin, calls: () => (existsSync(join(dir, "calls")) ? readFileSync(join(dir, "calls"), "utf8").trim().split("\n") : []) };
+  }
+
+  it("BUG-0297: das Fenster kommt aus pis eigenem Listing, wenn die Tabelle daneben liegt", async () => {
+    // `glm-5.9` kennt die Tabelle nicht — die Regel `glm-5` würde 204.800 behaupten (so kam glm-5.4 zu „Context 135 %“).
+    const { bin, calls } = piMitTabelle("zai  glm-5.9  512K  64K  yes  no");
+    const { ctx } = recording();
+    await createAdapter({ command: bin, model: "zai/glm-5.9" }).start({ adapter: "pi", project: process.cwd(), prompt: "x" }, ctx);
+    expect(ctx.events.find((e) => e.payload.kind === "pi.model")?.payload).toMatchObject({ model: "zai/glm-5.9", contextWindowTokens: 512_000 });
+    expect(calls().filter((c) => c.startsWith("--list-models"))).toHaveLength(1);
+  });
+
+  it("BUG-0297: stimmen Listing und Tabelle überein, bleibt der genaue Tabellenwert (131.1K ist 131072 gerundet)", async () => {
+    const { bin } = piMitTabelle("gpubox  halogen-qwen3.8-flash-next-uncensored-iq4xs  131.1K  32.8K  yes  no");
+    const { ctx } = recording();
+    await createAdapter({ command: bin, model: GPUBOX }).start({ adapter: "pi", project: process.cwd(), prompt: "x" }, ctx);
+    expect(ctx.events.find((e) => e.payload.kind === "pi.model")?.payload).toMatchObject({ contextWindowTokens: 131_072 });
+  });
+
+  it("BUG-0297: ohne lesbares Listing gilt die Tabelle, und der Fehlschlag steht im Log", async () => {
+    const { ctx } = recording();
+    await createAdapter({ command: join(tmpdir(), "pi-gibt-es-nicht"), model: "zai/glm-5.4" }).start({ adapter: "pi", project: process.cwd(), prompt: "x" }, ctx);
+    expect(ctx.events.find((e) => e.payload.kind === "pi.model")?.payload).toMatchObject({ contextWindowTokens: 1_000_000 });
+    expect(ctx.logs.some((l) => l.level === "warn" && /Modellverzeichnis nicht lesbar/.test(l.msg))).toBe(true);
+  });
+
+  it("BUG-0297: das Listing läuft einmal je Adapter, nicht je Session; Konfiguration lässt es ganz weg", async () => {
+    const { bin, calls } = piMitTabelle("zai  glm-5.4  1M  131.1K  yes  no");
+    const adapter = createAdapter({ command: bin, model: "zai/glm-5.4" });
+    const a = recording();
+    await adapter.start({ adapter: "pi", project: process.cwd(), prompt: "x" }, a.ctx);
+    await waitFor(() => a.ctx.events.some((e) => (e.payload as { kind?: string }).kind === "pi.turn_end"));
+    const b = recording();
+    await adapter.start({ adapter: "pi", project: process.cwd(), prompt: "y" }, b.ctx);
+    await waitFor(() => b.ctx.events.some((e) => (e.payload as { kind?: string }).kind === "pi.turn_end"));
+    expect(calls().filter((c) => c.startsWith("--list-models"))).toHaveLength(1);
+
+    const konfiguriert = createAdapter({ command: bin, model: "zai/glm-5.4", contextWindowTokens: 123_456 });
+    const c = recording();
+    await konfiguriert.start({ adapter: "pi", project: process.cwd(), prompt: "z" }, c.ctx);
+    expect(c.ctx.events.find((e) => e.payload.kind === "pi.model")?.payload).toMatchObject({ contextWindowTokens: 123_456 });
+    expect(calls().filter((c2) => c2.startsWith("--list-models"))).toHaveLength(1);
   });
 });

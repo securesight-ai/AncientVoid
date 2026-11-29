@@ -5,7 +5,7 @@ import { projectTarget } from "../../platform/project-target.ts";
 import type { RouteContext } from "../../route-context.ts";
 
 /**
- * ADR-0130: Entire neben der Git-Seite, nur lesend. „Nicht verbunden“ ist ein
+ * ADR-0132: Entire neben der Git-Seite, nur lesend. „Nicht verbunden“ ist ein
  * Zustand (200 mit `ok: false`), kein Fehler — die Git-Seite bleibt nutzbar.
  * Zielwahl wie `/api/git-graph`.
  */

@@ -5,7 +5,7 @@ import { t } from "../../shared/i18n/index.ts";
 import { bandKey, type TimelineLoad } from "./trail-model.ts";
 
 /**
- * ADR-0130 / AC-P91-8: Entire lädt neben dem Graphen, nie vor ihm. „Nicht
+ * ADR-0132 / AC-P91-8: Entire lädt neben dem Graphen, nie vor ihm. „Nicht
  * verbunden“ ist ein Zustand mit Satz, kein Fehler.
  */
 export type EntireView =
@@ -60,7 +60,7 @@ export function useEntireTrails(api: HubApi, target: string, hostId: string | nu
   const remote = remoteHost(hostId) !== null;
   const key = `${hostId ?? ""}|${target}`;
   useEffect(() => {
-    // ADR-0130 Punkt 8: über die Flotte ist Entire nicht erreichbar — gar nicht erst fragen.
+    // ADR-0132 Punkt 8: über die Flotte ist Entire nicht erreichbar — gar nicht erst fragen.
     if (remote) return;
     let alive = true;
     setState({ key, view: { status: "loading" } });

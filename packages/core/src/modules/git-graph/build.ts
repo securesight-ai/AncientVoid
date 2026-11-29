@@ -83,7 +83,7 @@ export async function buildGitGraph(root: string, maxCommits = GIT_GRAPH_MAX_COM
       "--date-order",
       `-n`,
       String(cap + 1),
-      // ADR-0130: nur echte Trailer (letzter Absatz), mehrere Werte komma-getrennt.
+      // ADR-0132: nur echte Trailer (letzter Absatz), mehrere Werte komma-getrennt.
       "--format=%x1e%H%x1f%P%x1f%h%x1f%an%x1f%aI%x1f%(trailers:key=Entire-Checkpoint,valueonly=true,unfold=true,separator=%x2C)%x1f%s",
       "--name-status",
     ]);

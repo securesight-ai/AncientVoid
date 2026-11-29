@@ -116,11 +116,11 @@ Ein laufender Zug, in dem der Agent für `stuckTurnMs` (Default 30 min,
 `provider.error` sichtbar — wartende Tool-Freigaben zählen nicht als
 stumm (BUG-0032).
 
-`contextWindowTokens` (acp und claude, [ADR-0032](adr/0032-kontextfenster-transparenz.md)):
-die Kontextfenstergröße der Modelle dieser Instanz, konfiguriert — kein
-Harness meldet sie im Band. Der Input-Token-Anteil der letzten Anfrage
-(`payload.usage.input` auf dem Zugende-Event) ist die gemessene Füllung;
-die PWA zeigt daraus „Kontext x %" nur, wenn beide Zahlen echt sind.
+[ADR-0032](adr/0032-kontextfenster-transparenz.md) beschreibt Kontextfüllung
+und Fenstergröße. ACP, Claude, Codex App Server und Pi RPC können native
+Messungen liefern. Die Anzeige liest ältere Modellansagen über das Journal
+und aktualisiert sich mit dem laufenden Event-Stream. Ohne belastbare
+Fenstergröße bleibt die Prozentzahl offen.
 
 **Je Modell statt je Instanz**: `@ancientvoid/models` pflegt eine kuratierte
 Tabelle (`contextWindowFor`, Quelle models.dev — dieselbe Datenbank, die
@@ -129,9 +129,19 @@ gewählten Modells auf sein `acp.model`-/`opencode.model`-Event
 (`payload.contextWindowTokens`) — das gewählte Modell gewinnt gegen die
 statische Capability. Einzelne Werte überschreiben oder ergänzen:
 `"contextWindows": { "glm": 1000000 }` (Substring-Match auf Modell und
-Rohwert). Wichtig z. B. bei GLM: glm-4.7 hat 204.800 Tokens, glm-5.2/5.3
+Rohwert). Wichtig z. B. bei GLM: glm-4.7 hat 204.800 Tokens, glm-5.2/5.3/5.4
 1.000.000 — eine Zahl je Instanz wäre falsch. Unbekannte Modelle bleiben
 ohne Fenster, die PWA zeigt dann keine Prozentzahl.
+
+**pi nennt sein Fenster selbst** (BUG-0297): die Tabelle hinkt jedem neuen
+Modell hinterher (glm-5.4 fiel auf die Regel `glm-5` → 204.800, während pi
+mit 1 M lief und die Anzeige „Kontext 195 %" zeigte). Der pi-Adapter liest
+deshalb einmal `pi --list-models` (Spalte `context`) und lässt diese Angabe
+gegen die Tabelle gelten: weicht sie spürbar ab, gewinnt pi — nach seinem
+Fenster verdichtet es; stimmen beide überein, bleibt der genaue Tabellenwert
+(`131.1K` ist 131072 gerundet). Reihenfolge: `contextWindows` →
+`contextWindowTokens` → pi → Tabelle. Schlägt das Listing fehl, gilt die
+Tabelle, und das steht im Adapter-Log.
 
 ## Hermes Agent (CLI) — `@ancientvoid/adapter-hermes` (P13)
 
@@ -219,6 +229,35 @@ frische native Session; der Prompt läuft dort, die neue Bindung folgt dem
 `acp.native_session`-Fold. Die PWA bietet dazu „Hier weitermachen (Kontext neu
 aufbauen)" (`POST /api/sessions/:id/repair`: tote Bindung raus, Übergabe-Entwurf
 als nächster Prompt) und die Übergabe an eine andere Session.
+
+## Automatische Kontextverdichtung
+
+[ADR-0131](adr/0131-kontextmessung-und-fruehe-verdichtung.md) beschreibt die
+Ampel und die frühe Verdichtung. Die Ampel wechselt bei 50 % auf Gelb und
+bei 70 % auf Rot. Die folgenden Schwellen betreffen den jeweiligen Harness.
+Ein Anbieterwechsel kann Modellfenster, Summarizer und Overflow-Verhalten
+ändern.
+
+| Pfad | Automatik und frühere Schwelle |
+|---|---|
+| Pi RPC | AncientVoid prüft nach dem Zug standardmäßig bei 70 %, sofern Pi Auto-Compaction meldet und `get_session_stats` das Fenster liefert. `config.autoCompactAtPercent` akzeptiert 1–99 oder `false` für nur Pis native Automatik. |
+| Pi One-shot und ältere Pi-Versionen | Pi verwendet seine native Reserve. Für ein Modell mit 1.000.000 Tokens entspricht `compaction.modelOverrides["zai/glm-5.4"].reserveTokens: 300000` in Pis Einstellungen ungefähr 70 % Belegung. Per-Modell-Overrides erfordern eine Pi-Version, die sie unterstützt. [Pi-Dokumentation](https://docs.pi.dev/latest/compaction) |
+| Claude Code | Native Automatik. `config.autoCompactAtPercent: 70` setzt `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` beim Start und beim Respawn. Claude wendet den Wert auf sein Auto-Compaction-Fenster an. [Claude-Referenz](https://code.claude.com/docs/en/env-vars) |
+| Codex App Server und Exec | Native Automatik. `config.autoCompactAtPercent: 70` setzt für aktuelle Versionen `model_post_turn_compact_threshold_percent`. Ältere Versionen können eine absolute Schwelle über `model_auto_compact_token_limit` in Codex' Konfiguration verwenden. [Codex-Referenz](https://developers.openai.com/codex/config-reference) |
+| OpenCode CLI und ACP | Native Automatik. OpenCode V2 erlaubt `compaction.buffer: "30%"` in der OpenCode-Konfiguration. V1 verwendet `compaction.reserved` als Tokenzahl. [OpenCode-Leitfaden](https://opencode.ai/docs/compaction/) · [V1-Migration](https://opencode.ai/docs/migrate-v1/) |
+| Copilot CLI und ACP | GitHub dokumentiert die native Hintergrund-Verdichtung für die CLI. Für den vom Hub verwendeten ACP-Transport sind der manuelle Befehl und seine Deklaration belegt. Eine einheitliche frühere Schwelle hat der Hub hier nicht. [Copilot-Dokumentation](https://docs.github.com/en/enterprise-cloud@latest/copilot/concepts/prompting-and-context/context-management) |
+| ACP OMP und Maki | Native Einstellungen im Harness. OMP bietet je nach Version `compaction.thresholdPercent` oder eine Tokenreserve. Maki bietet `agent.compaction_buffer`, standardmäßig 20 %. Die Hub-Anbindung garantiert keinen für alle Versionen identischen Schwellenwert. [OMP-Compaction](https://upd.dev/can1357/oh-my-pi/src/commit/15b16e082b8bcb9c96c5f4b784491b52cc85f1b9/packages/coding-agent/docs/compaction.md) · [Maki-Kontext](https://maki.sh/docs/context/) |
+| Hermes | Hermes dokumentiert native Kompression via `compression.threshold` und optional `compression.threshold_tokens`. Die Hub-CLI übernimmt Hermes' Konfiguration. [Hermes-Konfiguration](https://hermes-agent.nousresearch.com/docs/user-guide/configuration) |
+| Cursor Print, ACP dsh und benutzerdefinierte ACP-Harnesses | Auto-Compaction und früher Trigger sind für den vom Hub getriebenen Pfad nicht nachgewiesen. Eine ACP-Context-Meldung belegt die Füllung, keine Verdichtung. |
+| OpenAI-kompatibler Direktadapter | Der Hub-Schalter „AncientVoid-Compaction“ aktiviert die lokale Deduplizierung älterer identischer Antworten. Eine Zusammenfassung bei einer Prozentgrenze ist für Chat Completions nicht implementiert. |
+| Aider, Cursor-/Claude-Clips, Dummy | Aider läuft im Hub als Einzelzug, die Clips beobachten. Dummy ist ein Testadapter. |
+
+Beispiel für eine Pi-RPC-Registrierung mit früherer Verdichtung bei 60 %.
+Das gehört in `adapters[].config` des Pi-Adapters.
+
+```json
+{ "mode": "rpc", "autoCompactAtPercent": 60 }
+```
 
 ## Slash-Commands deklarieren (`commands`, ADR-0042)
 
@@ -409,7 +448,8 @@ Config-Env.
 Ohne `modelsCommand` bleibt die Modellwahl sonst freie Eingabe (Durchreichen an die
 CLI — ein unbekanntes Modell scheitert sichtbar beim Provider, nie still als
 Ersatzmodell). `contextWindows` (opencode, pi) schlägt die kuratierte
-Tabelle aus ADR-0032. Die Abgrenzung zu P30 (Plugin-Distribution) und P31
+Tabelle aus ADR-0032; bei pi liegt vor der Tabelle noch pis eigene Angabe
+aus `pi --list-models` (BUG-0297, oben). Die Abgrenzung zu P30 (Plugin-Distribution) und P31
 (kurativer ACP-Katalog mit Probe) steht in ADR-0054.
 
 ## Anti-Patterns (Review-Blocker)

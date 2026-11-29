@@ -137,7 +137,7 @@ export class TestHub {
   readonly alpha: string;
   readonly beta: string;
   readonly logPath: string;
-  /** ADR-0130: Szenario (`scenario.json`) und Aufrufprotokoll der `entire`-Attrappe dieses Hubs. */
+  /** ADR-0132: Szenario (`scenario.json`) und Aufrufprotokoll der `entire`-Attrappe dieses Hubs. */
   readonly entireDir: string;
   token = "";
   port = 0;
@@ -291,6 +291,18 @@ export class TestHub {
           id: "pi",
           module: "@ancientvoid/adapter-pi",
           config: { command: standIn("pi"), model: "evo/qwen-e2e", contextWindowTokens: 131072 },
+        },
+        {
+          // BUG-0297: dieselbe pi-Stand-in ohne konfiguriertes Fenster — die Modell-Ansage
+          // muss das Fenster aus `pi --list-models` nehmen (Stand-in: `evo  qwen-e2e  131.1K`).
+          id: "pi-listing",
+          module: "@ancientvoid/adapter-pi",
+          config: { command: standIn("pi"), model: "evo/qwen-e2e" },
+        },
+        {
+          id: "pi-rpc",
+          module: "@ancientvoid/adapter-pi",
+          config: { command: standIn("pi"), mode: "rpc" },
         },
         ...(this.options.maki ? [{
           id: "maki",

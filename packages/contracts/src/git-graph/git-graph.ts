@@ -22,7 +22,7 @@ export interface GitGraphCommit {
   /** true, wenn mehr Dateien existierten als geliefert. */
   filesTruncated?: boolean;
   /**
-   * ADR-0130: IDs aus den Commit-Trailern `Entire-Checkpoint:` — aus Git
+   * ADR-0132: IDs aus den Commit-Trailern `Entire-Checkpoint:` — aus Git
    * allein, ohne Netz. Fremder Text aus der Commit-Nachricht: vor jeder
    * Verwendung als Befehlsargument prüfen.
    */

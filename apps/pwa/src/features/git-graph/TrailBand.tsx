@@ -6,7 +6,7 @@ import { isDarkTrail, safeLink, type TimelineLoad, type TrailBandModel, type Tra
 import type { EntireView } from "./useEntireTrails.ts";
 
 /**
- * ADR-0130 / EPIC-P91 T91.11: Trail-Band und Timeline. Nur lesen — hier gibt es
+ * ADR-0132 / EPIC-P91 T91.11: Trail-Band und Timeline. Nur lesen — hier gibt es
  * keine Aktion, die bei Entire schreibt. Alle Entire-Texte sind fremde Daten und
  * werden ausschließlich als Text gerendert.
  */

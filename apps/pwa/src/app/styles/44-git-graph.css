@@ -51,7 +51,7 @@
 .git-graph-status { font-family: var(--font-code); color: var(--fg-dim); margin-right: 4px; }
 .git-graph-row.merge .git-graph-subject::after { content: " · Merge"; color: var(--fg-dim); font-weight: 500; font-size: var(--text-sm); }
 
-/* ADR-0130 (EPIC-P91 T91.9/T91.11): Checkpoint-Abzeichen, Trail-Spalte (PC) und Blatt (Handy).
+/* ADR-0132 (EPIC-P91 T91.9/T91.11): Checkpoint-Abzeichen, Trail-Spalte (PC) und Blatt (Handy).
  * --lane setzt die Komponente je Zeile; ohne Commit-Zeile gilt die Rahmenfarbe. */
 .git-graph-pane { --trail-col: clamp(240px, 36%, 340px); }
 .trail-checkpoints { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: 2px var(--space-1) 0; }

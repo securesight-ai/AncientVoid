@@ -4,7 +4,9 @@ import type { ComponentChildren } from "preact";
 import { useOverlayFocus } from "../../shared/overlay-focus.ts";
 import { Sheet, Button } from "../../shared/ui/index.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { hostApi, type HubApi } from "../../shared/api.ts";
 import { useApi } from "../../shared/api-context.ts";
+import { FileViewer } from "../files/FileViewer.tsx";
 import type { AttachmentRecord } from "../../shared/api.ts";
 import { onExternalAttach } from "../../shared/attach-external.ts";
 
@@ -137,15 +139,15 @@ export interface AttachmentRef {
   method?: string | null;
 }
 
-/** In the chat: what was sent along; tap for the picture and the read text. */
-export function AttachmentChips({ refs }: { refs: AttachmentRef[] }) {
+/** In the chat: what was sent along; tap for the picture — oder den Betrachter für alles andere (EPIC-P92). */
+export function AttachmentChips({ refs, hostId }: { refs: AttachmentRef[]; hostId?: string | null }) {
   const [open, setOpen] = useState<AttachmentRef | null>(null);
   const images = refs.filter((a) => a.kind === "image");
   const documents = refs.filter((a) => a.kind !== "image");
   return (
     <div class="attachment-chips">
       {images.map((a) => (
-        <AttachmentThumb key={a.id} attachment={a} onOpen={() => setOpen(a)} />
+        <AttachmentThumb key={a.id} attachment={a} onOpen={() => setOpen(a)} hostId={hostId} />
       ))}
       {documents.map((a) => (
         <button key={a.id} type="button" class="attachment-chip" onClick={() => setOpen(a)}>
@@ -153,14 +155,14 @@ export function AttachmentChips({ refs }: { refs: AttachmentRef[] }) {
         </button>
       ))}
       {open &&
-        (open.kind === "image" ? <ImageLightbox attachment={open} onClose={() => setOpen(null)} /> : <AttachmentViewer attachment={open} onClose={() => setOpen(null)} />)}
+        (open.kind === "image" ? <ImageLightbox attachment={open} onClose={() => setOpen(null)} hostId={hostId} /> : <AttachmentFileView attachment={open} onClose={() => setOpen(null)} hostId={hostId} />)}
     </div>
   );
 }
 
 /** Holt die Bytes als Objekt-URL — der Token bleibt im Header, niemals in der URL. */
-function useObjectUrl(attachmentId: string): { url: string | null; fehlgeschlagen: boolean } {
-  const api = useApi();
+function useObjectUrl(attachmentId: string, hostId?: string | null): { url: string | null; fehlgeschlagen: boolean; api: HubApi } {
+  const api = hostApi(hostId);
   const [url, setUrl] = useState<string | null>(null);
   const [fehlgeschlagen, setFehlgeschlagen] = useState(false);
   useEffect(() => {
@@ -186,7 +188,7 @@ function useObjectUrl(attachmentId: string): { url: string | null; fehlgeschlage
       if (revoke) URL.revokeObjectURL(revoke);
     };
   }, [attachmentId, api]);
-  return { url, fehlgeschlagen };
+  return { url, fehlgeschlagen, api };
 }
 
 /**
@@ -194,8 +196,8 @@ function useObjectUrl(attachmentId: string): { url: string | null; fehlgeschlage
  * das Vollbild. Die Vorschau haelt eine feste Hohe — der Chat springt nicht, wenn die
  * Bytes eintreffen.
  */
-function AttachmentThumb({ attachment, onOpen, compact }: { attachment: AttachmentRef; onOpen: () => void; compact?: boolean }) {
-  const { url, fehlgeschlagen } = useObjectUrl(attachment.id);
+function AttachmentThumb({ attachment, onOpen, compact, hostId }: { attachment: AttachmentRef; onOpen: () => void; compact?: boolean; hostId?: string | null }) {
+  const { url, fehlgeschlagen } = useObjectUrl(attachment.id, hostId);
   return (
     <button type="button" class="attachment-thumb" onClick={onOpen} data-testid="attachment-thumb" aria-label={`${t("attachments.open_image")}: ${attachment.name}`}>
       <span class="attachment-thumb-frame">
@@ -215,7 +217,7 @@ function AttachmentThumb({ attachment, onOpen, compact }: { attachment: Attachme
  * nur dann liegt es ueber allen Flaechebenen (Schiene, Kopfzeile, Statusleiste) statt in der
  * Stapelung des Composers stecken zu bleiben.
  */
-function LightboxShell({
+export function LightboxShell({
   title,
   meta,
   onClose,
@@ -273,8 +275,8 @@ function LightboxShell({
 }
 
 /** Vollbild fuer ein Bild: ein Tipp oeffnet, ein Tipp am Rand, ✕ oder Esc schliesst. */
-function ImageLightbox({ attachment, onClose }: { attachment: AttachmentRef; onClose: () => void }) {
-  const { url, fehlgeschlagen } = useObjectUrl(attachment.id);
+function ImageLightbox({ attachment, onClose, hostId }: { attachment: AttachmentRef; onClose: () => void; hostId?: string | null }) {
+  const { url, fehlgeschlagen } = useObjectUrl(attachment.id, hostId);
   return (
     <LightboxShell title={attachment.name} meta={size(attachment.bytes)} onClose={onClose} {...(url ? { download: { href: url, name: attachment.name } } : {})}>
       {fehlgeschlagen ? (
@@ -293,8 +295,8 @@ function ImageLightbox({ attachment, onClose }: { attachment: AttachmentRef; onC
  * genau der Link, den ein Agent zu einem Bild mitschickt. Das Geraet oeffnet ihn mit
  * seinem eigenen Token, deshalb steht in der URL nichts, was man weitergeben duerfte.
  */
-export function AttachmentRouteView({ attachmentId, onClose }: { attachmentId: string; onClose: () => void }) {
-  const api = useApi();
+export function AttachmentRouteView({ attachmentId, onClose, hostId }: { attachmentId: string; onClose: () => void; hostId?: string | null }) {
+  const api = hostApi(hostId);
   const [ref, setRef] = useState<AttachmentRef | "fehler" | null>(null);
   useEffect(() => {
     let lebt = true;
@@ -325,40 +327,50 @@ export function AttachmentRouteView({ attachmentId, onClose }: { attachmentId: s
       </LightboxShell>
     );
   }
-  return ref.kind === "image" ? <ImageLightbox attachment={ref} onClose={onClose} /> : <AttachmentViewer attachment={ref} onClose={onClose} />;
+  return ref.kind === "image" ? <ImageLightbox attachment={ref} onClose={onClose} hostId={hostId} /> : <AttachmentFileView attachment={ref} onClose={onClose} hostId={hostId} />;
 }
 
-function AttachmentViewer({ attachment, onClose }: { attachment: AttachmentRef; onClose: () => void }) {
-  const api = useApi();
-  const [url, setUrl] = useState<string | null>(null);
-  const [text, setText] = useState<{ extraction: AttachmentRecord["extraction"]; text: string | null } | null>(null);
-  useEffect(() => {
-    let revoke: string | null = null;
-    if (attachment.kind === "image") void api.attachmentUrl(attachment.id).then((u) => setUrl((revoke = u)));
-    void api.attachmentText(attachment.id).then(setText).catch(() => setText(null));
-    return () => {
-      if (revoke) URL.revokeObjectURL(revoke);
+/**
+ * EPIC-P92: ein Anhang im **Betrachter** (EPIC-P46) statt im Auslesetext — Quelltext, Markdown,
+ * CSV, PDF, Office, Archiv, Medien, Hex und Download, dieselben Ansichten wie eine Datei aus
+ * dem Arbeitsordner. Vollbild über allem; der Token bleibt im Header.
+ */
+function AttachmentFileView({ attachment, onClose, hostId }: { attachment: AttachmentRef; onClose: () => void; hostId?: string | null }) {
+  const { ref } = useOverlayFocus<HTMLDivElement>(true);
+  useLayoutEffect(() => {
+    const zu = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
     };
-  }, [attachment.id]);
-  return (
-    <Sheet open onClose={onClose} label={attachment.name} testid="attachment-viewer">
-        <div class="row" style="justify-content: space-between; align-items: center">
-          <strong>{attachment.name}</strong>
-          <Button onClick={onClose}>
+    document.addEventListener("keydown", zu);
+    return () => document.removeEventListener("keydown", zu);
+  }, [onClose]);
+  return createPortal(
+    <div
+      ref={ref}
+      class="attachment-lightbox stage-fill"
+      data-testid="attachment-file-view"
+      role="dialog"
+      aria-modal="true"
+      aria-label={attachment.name}
+      tabindex={-1}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div class="attachment-lightbox-bar">
+        <span class="attachment-lightbox-name">
+          <strong>{attachment.name}</strong> <span class="dim">{size(attachment.bytes)}</span>
+        </span>
+        <span class="attachment-lightbox-actions">
+          <Button onClick={onClose} aria-label={t("common.close")}>
             ✕
           </Button>
-        </div>
-        {url && <img class="attachment-preview" src={url} alt={attachment.name} />}
-        {text === null ? (
-          <div class="dim">{t("common.loading_dots")}</div>
-        ) : text.text ? (
-          <>
-            <div class="dim" style="font-size: calc(11px * var(--font-scale, 1))">{t("attachments.parsed")} {extractionLabel(text)}</div>
-            <pre class="attachment-text">{text.text}</pre>
-          </>
-        ) : (
-          <div class="dim">{text.extraction.error ?? "Kein Text ausgelesen."}</div>
-        )}
-    </Sheet>
+        </span>
+      </div>
+      <div class="attachment-lightbox-stage">
+        <FileViewer target={`attachment=${attachment.id}`} path={attachment.id} displayName={attachment.name} hostId={hostId ?? null} source="attachment" />
+      </div>
+    </div>,
+    document.body,
   );
 }

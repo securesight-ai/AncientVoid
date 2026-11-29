@@ -44,7 +44,7 @@ function useTrailColumn() {
 /**
  * ADR-0071: farbige Branch-Linien, Merge-/Fork-Punkte; Datei-Klick → Projekt-Explorer.
  * BUG-0190: durchgehende Spuren, lesbare Worktree-Labels, Farb-Legende.
- * ADR-0130 (EPIC-P91 T91.9/T91.11): Checkpoint-Abzeichen und Entire-Trails daneben.
+ * ADR-0132 (EPIC-P91 T91.9/T91.11): Checkpoint-Abzeichen und Entire-Trails daneben.
  */
 export function GitGraphPane({
   target,
@@ -62,7 +62,7 @@ export function GitGraphPane({
   const [expanded, setExpanded] = useState<string | null>(null);
   const [trailSheet, setTrailSheet] = useState(false);
   const [checkpoint, setCheckpoint] = useState<{ id: string; sha: string } | null>(null);
-  // ADR-0130: getrennt vom Graphen geladen — der Graph wartet nie auf Entire.
+  // ADR-0132: getrennt vom Graphen geladen — der Graph wartet nie auf Entire.
   const entire = useEntireTrails(api, target, hostId);
   const { ref: paneRef, column } = useTrailColumn();
 

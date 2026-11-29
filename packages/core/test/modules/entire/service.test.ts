@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EntireService, parseEntireOrigin } from "../../../src/modules/entire/index.ts";
 
-/** EPIC-P91 T91.10 (ADR-0130): Entire nur lesend, gegen eine Attrappe der CLI. */
+/** EPIC-P91 T91.10 (ADR-0132): Entire nur lesend, gegen eine Attrappe der CLI. */
 const fake = fileURLToPath(new URL("./fixtures/fake-entire.mjs", import.meta.url));
 const CHECKPOINT = "01M8MA2994ZYBZMZSSV81C6W25";
 const list = (...numbers: number[]) => JSON.stringify({ items: numbers.map((number) => ({ id: `t${number}`, number, title: `Trail ${number}`, body: "Absicht", status: "open", url: "javascript:alert(1)" })), nextPageToken: null });

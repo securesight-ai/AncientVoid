@@ -11,7 +11,7 @@ import { entireFailure } from "./useEntireTrails.ts";
 /**
  * EPIC-P91 T91.11: Details eines Checkpoints. Agent, Modell und Token kommen von
  * Entire; die Dateien aus dem Git-Graph-Commit. Eine Zusammenfassung liefert die
- * CLI nicht (ADR-0130) — hier wird keine erfunden.
+ * CLI nicht (ADR-0132) — hier wird keine erfunden.
  */
 export type CheckpointState =
   | { status: "loading" }
