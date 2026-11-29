@@ -61,8 +61,11 @@ Ungültig (`messung_gueltig: false`, Grund im Report) wird die Serie bei:
 
 Ausfälle der Infrastruktur zählen nie als Aufgabenfehler (`invalid.jsonl`,
 höchstens `maxInfraRetries` Wiederholungen). Der Runner bricht laut ab bei drei
-Ausfällen in Folge, erreichtem Provider-Deckel oder Timeout bei lebender Engine.
-Erfasste Läufe bleiben lesbar; die Serie bleibt dann `--partial`.
+Ausfällen in Folge oder erreichtem Provider-Deckel. Erfasste Läufe bleiben
+lesbar; die Serie bleibt dann `--partial` (Fortsetzen mit `--resume`, siehe
+[Anleitung](evaluation-messlauf.md)). Ein Timeout bei lebender Engine ist seit
+[ADR-0128](adr/0128-zeitlimit-und-rueckfrage-als-ergebnis.md) ein Ergebnis des
+Laufs, kein Abbruch der Serie.
 
 ## Auswertung
 
@@ -83,9 +86,11 @@ Listenäquivalent bei Abos).
   Jede Arbeitskopie ist jetzt ein eigenes Git-Repo mit Startstand.
 - `pilot-3`: `timeoutMs` 30 statt 15 Minuten (lokale Läufe brauchten 12 Minuten
   und mehr).
-- Bekannte Unschärfe: Der Claude-Adapter meldet Cache-Schreiben und -Lesen in
-  einer Zahl; beides wird zum Cache-Lesepreis gerechnet. Anthropic-Kosten (und
-  z.ai über Claude) sind damit eine **untere** Schranke, auch für den Deckel.
+- Bekannte Unschärfe (bis `pilot-6`): Der Claude-Adapter meldete Cache-Schreiben
+  und -Lesen in einer Zahl; beides wurde zum Cache-Lesepreis gerechnet.
+  Anthropic-Kosten (und z.ai über Claude) sind in den Pilotberichten damit eine
+  **untere** Schranke, auch für den Deckel. Für neue Läufe ist das seit
+  [ADR-0127](adr/0127-cache-token-getrennt-bepreisen.md) behoben.
 
 - `pilot-3` abgebrochen (ungültig): Der Abnahmetest zu `session-median`
   verlangt Feldnamen, die der Aufgabentext nicht nennt.
@@ -110,7 +115,7 @@ Aufgabentext stehen. Ein Fehlschlag misst dort Namensraten, nicht Qualität.
 
 Seit 2026-11-27 nennen diese Aufgabentexte den Schnittstellenvertrag (neuer
 Korpus-Hash), und `scripts/eval/corpus.test.mjs` prüft das für jede Aufgabe.
-Die Serie `pilot-6` läuft noch auf dem alten Korpus ohne diese sieben Aufgaben;
+`pilot-6` lief noch auf dem alten Korpus ohne diese sieben Aufgaben;
 Läufe beider Korpus-Stände werden nicht zusammengerechnet.
 
 ## Ergebnis

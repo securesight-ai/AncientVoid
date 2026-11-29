@@ -1,7 +1,7 @@
 # EPIC-P85 — Externe Links im Standardbrowser; Bildvorschau modular für alle Adapter
 
 **Status:** Umsetzung läuft (T85.2, T85.4, T85.5 seit 29.11.2026; T85.1/T85.3 offen — Geräteläufe nach P000) · **Phase:** P85 · **Dauer:** 1–2 Agenten-Wochen · **Tracker:** [#441](https://github.com/securesight-ai/AncientVoid/issues/441); Defekt [BUG-0290 / #440](https://github.com/securesight-ai/AncientVoid/issues/440)
-**Abhängigkeit:** Epic-Gating regulär (P82 grün als letztes abgeschlossene Phase; P83/P84 sind Planungsentwürfe, P30/P31 bleiben On hold und unberührt). Der ausdrückliche Planungsauftrag erlaubt den Entwurf vor grünen Vorgängern, keine Umsetzung. Geräteabnahme → [P000](EPIC-000-testsuite-fuer-menschen.md).
+**Abhängigkeit:** Epic-Gating regulär (P82 grün als letztes abgeschlossene Phase; P83/P84 sind in Umsetzung, P30/P31 bleiben On hold und unberührt). Der ausdrückliche Planungsauftrag erlaubt den Entwurf vor grünen Vorgängern, keine Umsetzung. Geräteabnahme → [P000](EPIC-000-testsuite-fuer-menschen.md).
 
 ## 1. Ziel
 

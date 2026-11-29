@@ -1,11 +1,11 @@
 ---
 id: BUG-0279
 slug: shell-ragt-unter-die-statusleiste-rauszoomen-bis-70-prozent-gerettet
-status: fixed
+status: done
 severity: S2
 area: pwa
 instance: dev
-commit: ""
+commit: "96167c19"
 forge: ""
 epic: P50
 created: 2026-11-24

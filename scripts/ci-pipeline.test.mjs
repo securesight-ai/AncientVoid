@@ -196,4 +196,8 @@ describe("workflow routing and permissions", () => {
     expect(bugs.jobs.close.if).toContain("success");
     expect(bugs.jobs.report.if).toContain("failure");
   });
+  it("gives vitest-full the full history: the P84 corpus test reads historical commits (BUG-0296)", () => {
+    const checkout = workflow("nightly").jobs["vitest-full"].steps.find((step) => step.uses?.startsWith("actions/checkout"));
+    expect(checkout.with["fetch-depth"]).toBe(0);
+  });
 });

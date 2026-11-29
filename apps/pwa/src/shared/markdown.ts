@@ -10,7 +10,12 @@ export type Inline =
   | { kind: "text"; text: string }
   | { kind: "code"; text: string }
   | { kind: "strong" | "em" | "del"; children: Inline[] }
-  | { kind: "link"; href: string; children: Inline[] };
+  | { kind: "link"; href: string; children: Inline[] }
+  /**
+   * EPIC-P92: relatives Linkziel oder In-App-Route (`#/…`) — kein Schema. Klickbar nur, wo ein
+   * Kontext (die eigene Session) es auflöst; sonst bleibt der Quelltext stehen (`raw`).
+   */
+  | { kind: "link"; href: string; children: Inline[]; internal: true; raw: string };
 
 interface ListItem {
   content: Inline[];
@@ -150,6 +155,43 @@ function dedent(lines: string[]): string[] {
 }
 
 const SAFE_HREF = /^(https?:\/\/|mailto:)/i;
+
+/** Ohne Schema, ohne `//`, ohne Sprung nach oben; ein Pfad hat einen Schrägstrich oder eine Endung, eine Route beginnt mit `#/`. */
+export function isInternalHref(href: string): boolean {
+  if (SAFE_HREF.test(href) || /^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith("//") || href.includes("\\") || href.includes("\0")) return false;
+  const path = href.split("#")[0] ?? "";
+  if (path.split("/").includes("..")) return false;
+  if (href.startsWith("#")) return href.startsWith("#/");
+  if (path.startsWith("/") || path === "") return false;
+  return path.includes("/") || /\.[A-Za-z0-9]{1,8}$/.test(path);
+}
+
+/**
+ * EPIC-P92: Das Linkziel als Pfad **innerhalb der eigenen Session** — ein relativer Pfad oder
+ * die Datei-Route dieser Session (`#/sessions/<id>/datei/<p>` bzw. `#/hosts/<h>/sessions/<id>/…`).
+ * Alles andere (andere Session, fremder Host, Schema, `..`) ist `null`: was der Hub nicht
+ * ausliefern darf, wird nicht zum Versprechen.
+ */
+export function sessionFileTarget(href: string, session: { sessionId: string }): string | null {
+  if (!isInternalHref(href)) return null;
+  const dec = (s: string): string | null => {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return null;
+    }
+  };
+  if (!href.startsWith("#")) {
+    const path = dec(href.split("#")[0] ?? "");
+    return path && !path.startsWith("/") && !path.split("/").includes("..") ? path : null;
+  }
+  const route = /^#\/(?:hosts\/[^/]+\/)?sessions\/([^/]+)\/datei\/(.+)$/.exec(href);
+  if (!route) return null;
+  const id = dec(route[1]!);
+  if (id !== session.sessionId) return null;
+  const path = route[2]!.split("/").map(dec);
+  return path.every(Boolean) && !path.includes("..") ? path.join("/") : null;
+}
 // Order matters: code spans first, so nothing inside them is parsed.
 const INLINE = /(`+)([\s\S]*?[^`])\1(?!`)|\*\*(?=\S)([\s\S]*?\S)\*\*|__(?=\S)([\s\S]*?\S)__(?![\w])|~~(?=\S)([\s\S]*?\S)~~|(?<![\w*])\*(?=[^\s*])([^*]*?[^\s*])\*(?![\w*])|(?<![\w])_(?=\S)([^_]*?\S)_(?![\w])|\[([^\]\n]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"\]])/g;
 
@@ -171,6 +213,7 @@ export function parseInline(text: string): Inline[] {
     else if (m[6] !== undefined || m[7] !== undefined) push({ kind: "em", children: parseInline((m[6] ?? m[7])!) });
     else if (m[8] !== undefined) {
       if (SAFE_HREF.test(m[9]!)) push({ kind: "link", href: m[9]!, children: parseInline(m[8]) });
+      else if (isInternalHref(m[9]!)) push({ kind: "link", href: m[9]!, children: parseInline(m[8]), internal: true, raw: m[0] });
       else push({ kind: "text", text: m[0] });
     } else if (m[10] !== undefined) push({ kind: "link", href: m[10], children: [{ kind: "text", text: m[10] }] });
   }

@@ -1,8 +1,8 @@
 # EPIC-P84 — AI-Arbeit-Evaluation: Harness × Modell × Skills messbar vergleichen
 
-**Status:** In Umsetzung, echte Kern- und Reproduktionsserie offen · **Phase:** P84 · **Dauer:** 2–3 Agenten-Wochen · **Abhängigkeit:** keine blockierende (Quer-Epic wie P80/P82); P81/P82-Ausläufe bleiben unberührt, P30/P31 On hold ebenfalls. Grundlagen: [Recherche-Snapshot 2026-11-24](../docs/2026-11-24_ai-arbeit-evaluation-recherche.md); Messlauf-Muster (`scripts/messlauf-*.mjs`), Skill-Run-Extraktor `scripts/skill-runs.mjs` (P72), `turn_metrics`/ADR-0003/ADR-0006, P81 (Energie).
+**Status:** In Umsetzung — Werkzeugbau fertig (T84.1–T84.5, T84.1b, T84.9, T84.11–T84.15; PR #439 bis #474); offen sind nur die Messserien: T84.6 Kernserie, T84.7 Split-Szenarien, T84.8 erster Report und der Rest von T84.10, sie warten auf Anbieterkontingent (Nutzerentscheid 29.11.2026: Epic bleibt offen, der Agentenrest wird nicht delegiert) · **Phase:** P84 · **Dauer:** 2–3 Agenten-Wochen · **Abhängigkeit:** keine blockierende (Quer-Epic wie P80/P82); P81/P82-Ausläufe bleiben unberührt, P30/P31 On hold ebenfalls. Grundlagen: [Recherche-Snapshot 2026-11-24](../docs/2026-11-24_ai-arbeit-evaluation-recherche.md); Messlauf-Muster (`scripts/messlauf-*.mjs`), Skill-Run-Extraktor `scripts/skill-runs.mjs` (P72), `turn_metrics`/ADR-0003/ADR-0006, P81 (Energie).
 
-Tracker: [#427](https://github.com/securesight-ai/AncientVoid/issues/427) ·
+Tracker: [#437](https://github.com/securesight-ai/AncientVoid/issues/437) ·
 [Messlauf-Anleitung](../docs/evaluation-messlauf.md) ·
 [Pilotserie-Planung](../docs/p84-pilotserie-planung.md) ·
 [Serien-Vorlage](../docs/p84-serien-vorlage.md) ·
@@ -244,3 +244,73 @@ Empfehlungs-Anhang aus Daten geschrieben; `check:context`/`check:epics` grün;
 (`npm run messlauf:eval`), nicht nur gebaut. Menschen-Abnahmen
 (Qualitätsurteile): nach P000 verschoben. Tracker-Issue nach `docs/issues.md`
 (Anlage: Epics-Auftrag); Defekt-PRs im Epic tragen `Fixes #`.
+
+## Retro (Zwischenstand Werkzeugbau, 29.11.2026)
+
+Bewertet ist der Werkzeugbau, nicht das Epic: T84.6–T84.8 und der Rest von
+T84.10 warten auf Anbieterkontingent, das Epic bleibt deshalb offen
+(Nutzerentscheid 29.11.2026, kein delegierter Agentenrest). Die Retro gegen
+alle AC folgt mit dem ersten Kernserien-Report. Zeitraum 24.11.–28.11.2026
+(`6f8798e1` → `66d87388`), 16 gemergte PRs (#420, #427, #439, #448, #449,
+#453, #454, #456, #458, #459, #461, #462, #463, #467, #473, #474), 24 Commits
+ohne Merges an den Eval-Pfaden (Korpus, Runner, Vertrag, Report,
+ADR-0126 bis 0128, Berichte).
+
+| AC | Stand | Beleg / was fehlt |
+|---|---|---|
+| AC-P84-1 | 🟢 | 19 Änderungen + Negativkontrolle in `scripts/eval/corpus.json`, Hash erzwungen in `scripts/eval/corpus.mjs:32-34`; Test „pins twenty distinct historical changes, one negative control and a shared split subset“ (`scripts/eval/corpus.test.mjs:10`). „Start rot, Referenz grün“ als datierte `verify-corpus`-Läufe: 25.11. 12 Aufgaben (`docs/messlauf/2026-11-25-p84-korpus.md:9-22`), drei schwere (`:45-49`), vier Arten 27.11. (`docs/messlauf/2026-11-27-p84-korpus-arten.md:47-53`). `createdOn` je Aufgabe. Nicht belegt: ein eigener Verify-Lauf der Negativkontrolle (nur Struktur-Test `corpus.test.mjs:15-18`, Pilot 22/22) |
+| AC-P84-2 | 🟡 | Vertrag `packages/contracts/src/runs/evaluation.ts:44`, Core `packages/core/src/modules/runs/evaluation.ts`, K7 nach ADR-0126 (`docs/adr/0126-evaluation-in-turn-metriken.md:14-21`, `:52-60`); Test „P84 saves 20 parallellaufende Abnahmen ohne Lücken und liest sie nach Neustart mit leerem Turn-Cache“ (`apps/hub/test/eval.integration.test.ts:11`); Runner `npm run messlauf:eval` (`package.json:40`), „P84 batch failed“, „Incomplete series“, „budget exhausted“ (`scripts/eval/evaluation.test.mjs:127`, `:162-168`, `:239-249`). Fehlt: keine Serie mit n ≥ 5 und kein Reproduktionslauf — `pilot-6` hatte n = 2 je Zelle und ist ungültig (105 von 110, `docs/2026-11-27_p84-pilotserie.md:12-13`); n ≥ 5 erzwingt weder Protokoll noch Report (`scripts/eval/protocol.mjs:46` erlaubt 2, `scripts/eval/report.mjs:19` verlangt 3) |
+| AC-P84-3 | 🟢 | Token getrennt (`evaluation.ts:103`, `:107-108`); Kostenbasis mit Datum (`:8-11` Preis-Snapshot, `:20-26` P81-Energie); „kein Lauf mit Kosten 0“ für abgeschlossene Läufe erzwungen (`:117-119`, Test „keeps the old invariants for completed runs: positive turns and cost, build last“, `packages/contracts/test/runs-evaluation-summary.test.ts:50`); lokal über P81 (`scripts/eval/energy.mjs:11-33`, wirft ohne positive Watt); Cache-Schreiben getrennt bepreist seit ADR-0127 (`evaluation.ts:45-53`, `:59-62`; Test `eval.integration.test.ts:178`). Bewusste Ausnahme: ein abgebrochener Cloud-Lauf ohne Zug kostet 0 (ADR-0128 `:52-54`) |
+| AC-P84-4 | 🟡 | A/B binnen Harness angelegt: `skillsAb` (`scripts/eval/protocol.mjs:40`), Arme `<zelle>-plain`/`<zelle>-skills` (`:98-102`), Regeln in beiden Armen (`scripts/eval/workspace.mjs:43-61`); „nicht messbar getrennt vom Rauschen“ im Report (`scripts/eval/report.mjs:177-184`), getestet nur der Negativfall (`scripts/eval/evaluation.test.mjs:173`). Fehlt: kein `-skills`-Arm gelaufen (Pilot nur `-plain`, `docs/2026-11-27_p84-pilotserie.md:37-101`); Regel-Last nur als Hash, ohne Token- oder Kostenzuordnung (`report.mjs:212-215`) |
+| AC-P84-5 | 🔴 | Split binnen Harness im Protokoll erzwungen (`scripts/eval/protocol.mjs:107`), vier Aufgaben mit `split`-Markierung (`corpus.test.mjs:14`). Keine Split-Richtung und kein Kontrollarm gemessen (T84.7 offen) |
+| AC-P84-6 | 🟡 | Zellen und Ein-Variablen-Vergleiche erzwungen (`scripts/eval/protocol.mjs:111-114`, Test `evaluation.test.mjs:226`); der Report kennzeichnet „Skills“/„Modell“/„Harness“/„Mehrere Faktoren“ (`scripts/eval/report.mjs:105-115`) — ohne Test auf diese Zeichenketten, und `scripts/eval/pilot-report.mjs` kennt keine Kennzeichnung. Fehlt: T84.10 (79 von 426 Aufrufen bei `claude-zai` abgelehnt, `docs/2026-11-27_p84-pilotserie.md:222-228`); `manual` am Benchmark-Hub steht, Smoke ohne Ablehnung und Neu-Messung offen |
+| AC-P84-7 | 🟢 | Subjektive Urteile nach P000 T000.39 verschoben (`EPIC-000-testsuite-fuer-menschen.md:257-264`), hier nicht vorweggenommen |
+
+**Premortem:** eingetreten 3 von 6. 2 (Kosten-Drift) als Drift der Messsemantik:
+Cache-Schreiben und -Lesen in einer Zahl, Kosten als untere Schranke (ADR-0127
+`:41-45`, PR #458). 3 (Stichprobe zu klein): nur n = 2, `pilot-6` ungültig.
+6 (Versions-Drift): maki 0.6.5 gemessen, 0.7.4 aktuell
+([P87](EPIC-P87-messserie-aufgabenklassen.md) `:34`); fünf Korpusstände im
+Fenster, `pilot-6` drei Stände zurück. Nicht eingetreten: 1
+(Kontamination/Ausreißer — nicht prüfbar; stattdessen Deckeneffekt, 104 von 105
+bestanden), 4 (Skill-Wirkung — kein `-skills`-Arm gelaufen), 5 (Runner als
+Wissenschaftsprojekt — kein Dashboard, kein LLM-Judge; gewachsen ist er mit
+21 Dateien und 2350 Zeilen in `scripts/eval`, auf Nutzerauftrag). Außerhalb
+des Premortem eingetreten: Anbieterkontingent erschöpft (8 ungültige Versuche,
+`docs/2026-11-27_p84-pilotserie.md:205-209`, PR #459), sieben Aufgaben aus dem
+Text unlösbar (T84.1b, PR #461), Arbeitskopien ohne eigenes Git (ea5116ac),
+Nightly ohne Git-Historie ([BUG-0296](../bugs/bug-0296-nightly-ohne-historie-korpustest-rot.md)).
+
+**Erkenntnisse**
+
+1. Der Korpus war zu leicht: 104 von 105 Läufen bestanden, jede Pilotaufgabe änderte eine Datei um 3 bis 8 Zeilen
+   (`docs/2026-11-27_p84-pilotserie.md:256-258`). Schwere Aufgaben (T84.11) und vier Aufgabenarten (T84.12) kamen aus dem
+   Pilot, nicht aus der Planung.
+2. Eine Serie misst zuerst den Prüfstand: Berechtigungsmodus, Kontingent und Arbeitskopien ohne eigenes Git kosteten drei
+   Piloten, bevor `pilot-6` brauchbare Daten lieferte (`docs/p84-pilotserie-planung.md:74-94`).
+3. „Start rot, Referenz grün“ ist ein datierter Skript-Lauf (`scripts/eval/verify-corpus.mjs`), kein Gate. Der
+   Korpustest fiel ab PR #461 in jedem Nightly, weil `nightly.yml` die Historie nicht holte — fünf Läufe lang nur als
+   Auto-Issue #465 sichtbar, ohne Sichtung (BUG-0296, Fix PR #497). Die Voraussetzung stand in der Anleitung
+   (`docs/evaluation-messlauf.md:14`).
+4. Die Schwellen stehen nur im Epic: n ≥ 5 (AC-P84-2) erzwingt weder Protokoll noch Report, die
+   Verconfounded-Kennzeichnung hat keinen Test, und die Abbruchpfade von `scripts/eval/run-series.mjs` (`:56`,
+   `:74-94`) importiert kein Test.
+5. Ein Defekt-Fix ohne Bug-Akte: PR #458 („Cache-Token von ACP-Agenten und cursor gehen nicht mehr verloren“) trägt
+   weder BUG-Nummer noch `Fixes #`; `bugs/` hatte bis BUG-0296 keinen Eintrag zum Eval-Bereich.
+
+**Action Items**
+
+- AI-P84-1: n ≥ 5 vor der Kernserie erzwingen — Protokoll der Kernserie oder Report weist n < 5 als nicht berichtbar
+  aus, Test rot→grün. — zurück als: T84.6 (Vorbereitung).
+- AI-P84-2: Kennzeichnung verconfoundierter Zeilen testen („Mehrere Faktoren“ u. a.) und in `pilot-report` nachziehen;
+  Abbruchpfade `run-series.mjs` (drei Infra-Ausfälle, `recordAborted`) mit Test belegen. — zurück als: T84.6
+  (Vorbereitung).
+- AI-P84-3: Skill-Effekt und Regel-Last: positiver Fall „Skills trennbar“ testen, Regel-Last je Arm mit Token oder
+  Kosten ausweisen. — zurück als: T84.6.
+- AI-P84-4: `p83`-Reste auf `p84` ziehen — Reportname in `scripts/messlauf-eval.mjs:140-141`, in
+  `docs/evaluation-messlauf.md` und in T84.8; kein Test pinnt den Namen, einer soll es künftig. — zurück als: T84.8.
+- AI-P84-5: Verify-Lauf der Negativkontrolle datiert ablegen; Smoke ohne Ablehnung für `claude` und `claude-zai`. —
+  zurück als: T84.10.
+- AI-P84-6: Nightly `vitest-full` grün belegen und BUG-0296 auf `done` ziehen. — zurück als: Bug
+  ([BUG-0296](../bugs/bug-0296-nightly-ohne-historie-korpustest-rot.md)). *Erledigt 29.11.2026: Fix
+  PR #497, Nightly-Lauf 46296527437 auf `4423d5f7`, `vitest-full` grün.*

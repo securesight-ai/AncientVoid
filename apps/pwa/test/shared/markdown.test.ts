@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseMarkdown, parseInline } from "../../src/shared/markdown.ts";
+import { isInternalHref, parseMarkdown, parseInline, sessionFileTarget } from "../../src/shared/markdown.ts";
+import { Markdown } from "../../src/shared/Markdown.tsx";
 
 describe("parseMarkdown (BUG-0067)", () => {
   it("Überschriften, Absätze und Trennlinien", () => {
@@ -86,5 +87,53 @@ describe("parseInline (BUG-0067)", () => {
 
   it("ein einzelnes Sternchen bleibt stehen", () => {
     expect(parseInline("2 * 3 = 6")).toEqual([{ kind: "text", text: "2 * 3 = 6" }]);
+  });
+});
+
+describe("Datei-Links der eigenen Session (EPIC-P92 T92.5)", () => {
+  it("relative Pfade und Datei-Routen sind interne Links — Schemas, Flucht und Daten-URLs bleiben Text", () => {
+    expect(parseInline("[Bericht](output/bericht.pdf)")).toEqual([{ kind: "link", href: "output/bericht.pdf", internal: true, raw: "[Bericht](output/bericht.pdf)", children: [{ kind: "text", text: "Bericht" }] }]);
+    expect(parseInline("[A](#/sessions/s1/datei/output/a.pdf)")[0]).toMatchObject({ kind: "link", internal: true, href: "#/sessions/s1/datei/output/a.pdf" });
+    for (const ziel of ["../a.png", "/absolut.png", "data:image/png;base64,AAAA", "javascript:alert(1)", "//evil.invalid/x", "a\\b.png", "Wort"]) {
+      expect(parseInline(`[x](${ziel})`), ziel).toEqual([{ kind: "text", text: `[x](${ziel})` }]);
+    }
+    expect(isInternalHref("#/sessions/s1/datei/a.md")).toBe(true);
+    expect(isInternalHref("#anchor")).toBe(false);
+  });
+
+  it("sessionFileTarget: nur Pfade der eigenen Session — relativ, percentkodiert, über die Route", () => {
+    const s = { sessionId: "s1" };
+    expect(sessionFileTarget("output/bericht.pdf", s)).toBe("output/bericht.pdf");
+    expect(sessionFileTarget("output/beri%20chte.pdf#L10", s)).toBe("output/beri chte.pdf");
+    expect(sessionFileTarget("#/sessions/s1/datei/output/a.pdf", s)).toBe("output/a.pdf");
+    expect(sessionFileTarget("#/hosts/hx/sessions/s1/datei/deep/a%20b.md", s)).toBe("deep/a b.md");
+    expect(sessionFileTarget("#/sessions/anderen/datei/output/a.pdf", s)).toBeNull();
+    expect(sessionFileTarget("#/sessions/s1/datei/../a.pdf", s)).toBeNull();
+    expect(sessionFileTarget("%E0%A4%A", s)).toBeNull();
+    expect(sessionFileTarget("https://x.invalid/a.pdf", s)).toBeNull();
+  });
+
+  it("Markdown macht interne Links nur mit Kontext klickbar — ohne bleibt der Quelltext, extern bleibt _blank", () => {
+    type Node = { type: unknown; props: Record<string, unknown>; children: unknown };
+    const flach = (knoten: unknown): Node[] =>
+      Array.isArray(knoten)
+        ? knoten.flatMap(flach)
+        : knoten && typeof knoten === "object" && "type" in (knoten as Node)
+          ? [knoten as Node, ...flach((knoten as Node).props.children)]
+          : [];
+    const text = "[Bericht](output/bericht.pdf) und [Web](https://a.b/c).";
+    const ohne = flach(Markdown({ text })).filter((n) => n.type === "a");
+    expect(ohne.map((n) => n.props.href)).toEqual(["https://a.b/c"]);
+    expect(ohne[0]!.props.target).toBe("_blank");
+
+    let geöffnet = "";
+    const mit = flach(Markdown({ text, fileLinks: { sessionId: "s1", hrefFor: (p) => `#/sessions/s1/datei/${p}`, onOpen: (p) => (geöffnet = p) } })).filter((n) => n.type === "a");
+    expect(mit.map((n) => n.props.href)).toEqual(["#/sessions/s1/datei/output/bericht.pdf", "https://a.b/c"]);
+    expect(mit[0]!.props.class).toBe("file-link");
+    expect(mit[0]!.props.target).toBeUndefined();
+    let verhindert = false;
+    (mit[0]!.props.onClick as (e: { preventDefault: () => void }) => void)({ preventDefault: () => (verhindert = true) });
+    expect(geöffnet).toBe("output/bericht.pdf");
+    expect(verhindert).toBe(true);
   });
 });
