@@ -129,9 +129,19 @@ gewählten Modells auf sein `acp.model`-/`opencode.model`-Event
 (`payload.contextWindowTokens`) — das gewählte Modell gewinnt gegen die
 statische Capability. Einzelne Werte überschreiben oder ergänzen:
 `"contextWindows": { "glm": 1000000 }` (Substring-Match auf Modell und
-Rohwert). Wichtig z. B. bei GLM: glm-4.7 hat 204.800 Tokens, glm-5.2/5.3
+Rohwert). Wichtig z. B. bei GLM: glm-4.7 hat 204.800 Tokens, glm-5.2/5.3/5.4
 1.000.000 — eine Zahl je Instanz wäre falsch. Unbekannte Modelle bleiben
 ohne Fenster, die PWA zeigt dann keine Prozentzahl.
+
+**pi nennt sein Fenster selbst** (BUG-0297): die Tabelle hinkt jedem neuen
+Modell hinterher (glm-5.4 fiel auf die Regel `glm-5` → 204.800, während pi
+mit 1 M lief und die Anzeige „Kontext 195 %" zeigte). Der pi-Adapter liest
+deshalb einmal `pi --list-models` (Spalte `context`) und lässt diese Angabe
+gegen die Tabelle gelten: weicht sie spürbar ab, gewinnt pi — nach seinem
+Fenster verdichtet es; stimmen beide überein, bleibt der genaue Tabellenwert
+(`131.1K` ist 131072 gerundet). Reihenfolge: `contextWindows` →
+`contextWindowTokens` → pi → Tabelle. Schlägt das Listing fehl, gilt die
+Tabelle, und das steht im Adapter-Log.
 
 ## Hermes Agent (CLI) — `@ancientvoid/adapter-hermes` (P13)
 
@@ -409,7 +419,8 @@ Config-Env.
 Ohne `modelsCommand` bleibt die Modellwahl sonst freie Eingabe (Durchreichen an die
 CLI — ein unbekanntes Modell scheitert sichtbar beim Provider, nie still als
 Ersatzmodell). `contextWindows` (opencode, pi) schlägt die kuratierte
-Tabelle aus ADR-0032. Die Abgrenzung zu P30 (Plugin-Distribution) und P31
+Tabelle aus ADR-0032; bei pi liegt vor der Tabelle noch pis eigene Angabe
+aus `pi --list-models` (BUG-0297, oben). Die Abgrenzung zu P30 (Plugin-Distribution) und P31
 (kurativer ACP-Katalog mit Probe) steht in ADR-0054.
 
 ## Anti-Patterns (Review-Blocker)
