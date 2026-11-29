@@ -370,6 +370,10 @@ eigenes Go.
 
 [P90](EPIC-P90-namen-scroll-prompt-enhancer.md) plant Session-Ursprung und Fokus, den Scroll-Fix, den konfigurierbaren Prompt-Verbesserer und einen belegten Repo-Scan. Die P84-Eval-Suite zeigt erfasste Repo-Vergleiche samt Qualitätsbefunden. **In Umsetzung**, vollständige Messserie und repoübergreifende Abnahme offen, Quer-Epic auf P68/P72 und P84, P74 optional. Geschätzt 3–4 Agenten-Wochen plus Messlaufzeit.
 
+## Nutzerauftrag vom 29.11.2026 — Dark-Factory-Loops, pstack, Entire-Trails
+
+[P91](EPIC-P91-dark-factory-loops-pstack-entire-trails.md) plant die Betriebsart `dark` für `ralph-hub` (Start auch per Automation, Auto-Merge nur bei grünem `verify` + Review + CI, Not-Aus und Limits), pstack als gepinntes Loop-Profil mit Eval-Beleg über `repoVariant` und eine Entire-Trail-/Checkpoint-Spalte neben dem Git-Graphen. **Planungsentwurf**, Umsetzung braucht ein eigenes Go; Eval-Serie nur mit Budgetfreigabe. Quer-Epic auf P19/P54/P41/P73/P90. Geschätzt 3–4 Agenten-Wochen plus Messzeit.
+
 ## Reihenfolge & Gating
 
 Reihenfolge: **P0 → P1 → P1.5 → P1.6 → P2 → P3 → P4 → P4.5 → P5 → P6 → P7 → P8 → P9 → P10 → P10.5 → P11 → P12 → P13 → P14 → P15 → P16 → P17 → P18 → P19 → P21 → P22 → P23 → P24 → P26** (P13/P14/P17/P18/P19 unabhängig: Adaptermuster aus P3, Worktree-Hygiene bzw. Laufzeit-Robustheit auf bestehendem P5/P7/P15-Code; P16 ist die Handy-Liste, kein Start vor geklärter P12-Abnahme).
