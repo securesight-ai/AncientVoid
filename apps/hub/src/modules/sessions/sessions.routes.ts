@@ -186,12 +186,12 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
   });
 
   /** ADR-0084: Token-Bilanz — „erzeugt“ und „verarbeitet“ getrennt, abgeleitet aus
-   * dem EventStore. lastSeq ist nur der Cache-Schlüssel des Clients, keine Wahrheit. */
+   * dem EventStore. lastSeq bezeichnet das letzte tatsächlich ausgewertete Ereignis. */
   app.get("/api/sessions/:id/tokens", async (req, reply) => {
     const { id } = req.params as { id: string };
     const record = deps.sessions.get(id);
     if (!record) return reply.code(404).send({ error: "unknown session" });
-    return { ...(await deps.sessions.tokenTotals(id)), lastSeq: record.lastSeq };
+    return deps.sessions.tokenTotals(id);
   });
 
 

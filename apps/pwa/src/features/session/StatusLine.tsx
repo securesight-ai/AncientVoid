@@ -4,14 +4,14 @@ import { useCounted } from "../../shared/useCounted.ts";
 import { ContextBar } from "./ContextBar.tsx";
 import type { QuotaSummary } from "./run-progress.ts";
 import type { SessionTokenTotals } from "../../shared/api.ts";
-import { tokenParts } from "./run-stats.ts";
+import { contextLevel, tokenParts } from "./run-stats.ts";
 
 const fmt = { format: (n: number) => fmtNumber(n) };
 
 /**
  * EPIC-P43 T43.4: die Statuszeile ersetzt das Metrikband — nur Gemessenes (Kleinkram-Regel 1:
  * Unbekanntes schweigt hier und steht im Bericht). Tokens zählen auf ihren neuen Wert zu; der
- * Kontext steht als Balken mit den Schwellen 80/95 %, sobald Füllung und Fenster gemeldet sind.
+ * Kontext steht als Balken mit den Schwellen 50/70 %, sobald Füllung und Fenster gemeldet sind.
  *
  * BUG-0184 / ADR-0084: die zwei Token-Zahlen stehen beschriftet nebeneinander — „erzeugt“, was
  * das Modell geschrieben hat, und „verarbeitet“, was seine Aufrufe bekommen haben. Ein nacktes
@@ -56,7 +56,7 @@ export function StatusLine({
   return (
     <div class="run-meta status-line num">
       {parts.length > 0 && (
-        <span class={`run-tokens ${windowKnown && fill / windowTokens >= 0.95 ? "err" : windowKnown && fill / windowTokens >= 0.8 ? "warn" : ""}`} title={text}>
+        <span class={`run-tokens ${contextLevel(fill, windowTokens) ?? ""}`} title={text}>
           {text}
         </span>
       )}

@@ -1,6 +1,7 @@
 import { fmtNumber, fmtTime, fmtDateTime } from "../../shared/i18n/format.ts";
 import { t } from "../../shared/i18n/index.ts";
-import { createContextUsageReader } from "@ancientvoid/contracts";
+import { contextMetadataOf, createContextUsageReader, invalidatesContextFill, updateContextMetadata } from "@ancientvoid/contracts";
+import type { SessionTokenTotals } from "../../shared/api.ts";
 import type { NormalizedEvent } from "../../shared/ws.ts";
 
 /**
@@ -75,49 +76,22 @@ export function turnsClosedBetween(turns: readonly TurnStats[], prevSeq: number,
   return turns.filter((t) => t.endSeq > prevSeq && (nextSeq === null || t.endSeq < nextSeq));
 }
 
-/** Die Modell-Ansagen der Adapter, die eines dieser Events emitieren —
- * Cursor gehört dazu: adapter-cursor meldet `cursor.model` mit echter
- * Fenstergröße (contextWindowFor), derselbe Vertrag wie acp/pi/opencode. */
-const MODEL_EVENT_KINDS = new Set(["acp.model", "acp.context", "opencode.model", "pi.model", "cursor.model"]);
-
-function isModelMetadata(payload: Record<string, unknown>): boolean {
-  return MODEL_EVENT_KINDS.has(String(payload.kind)) ||
-    (payload.kind === "codex.token_usage" && typeof payload.contextWindowTokens === "number") ||
-    (payload.kind === "claude.result" && typeof payload.model === "string");
-}
-
-/** Die session's current model is its LATEST announce — its window or none.
- * An older model's window is not this model's window, so it never shines
- * through. */
-export function contextWindowFromEvents(events: readonly NormalizedEvent[]): number | null {
-  const value = modelMetadataFromEvents(events)?.contextWindowTokens;
-  return typeof value === "number" ? value : null;
-}
-
-export function outputLimitFromEvents(events: readonly NormalizedEvent[]): number | null {
-  const value = modelMetadataFromEvents(events)?.maxOutputTokens;
-  return typeof value === "number" ? value : null;
-}
-
-function modelMetadataFromEvents(events: readonly NormalizedEvent[]): Record<string, unknown> | undefined {
-  for (let i = events.length - 1; i >= 0; i--) {
-    const { payload } = events[i]!;
-    if (isModelMetadata(payload)) return payload;
-  }
-  return undefined;
-}
-
-/** Der zuletzt angekündigte Modellname (Kopfzeile der Session-Ansicht) —
- * dieselbe Event-Auswahl wie contextWindowFromEvents, damit Fenster und
- * Name nie aus zwei verschiedenen Ankündigungen stammen. */
-export function latestModelName(events: readonly NormalizedEvent[]): string | null {
-  for (let i = events.length - 1; i >= 0; i--) {
-    const payload = events[i]!.payload as { kind?: unknown; model?: unknown };
-    if (isModelMetadata(payload) && typeof payload.model === "string" && payload.model) {
-      return payload.model;
+/** Start with the journal snapshot, then apply measurements that arrived over the live tail. */
+export function sessionContext(events: readonly NormalizedEvent[], totals: SessionTokenTotals | null) {
+  let fill = totals?.contextFill ?? null;
+  let metadata = totals?.contextMetadata ?? null;
+  const read = createContextUsageReader();
+  for (const event of events) {
+    const sample = read(event.payload);
+    if (totals?.contextMetadata !== undefined && event.seq <= totals.lastSeq) continue;
+    const update = contextMetadataOf(event.payload);
+    if (update) {
+      if (invalidatesContextFill(event.payload, update, metadata)) fill = null;
+      metadata = updateContextMetadata(metadata, update);
     }
+    if (sample !== null) fill = sample;
   }
-  return null;
+  return { fill, metadata };
 }
 
 const fmt = { format: (n: number) => fmtNumber(n) };
@@ -157,11 +131,10 @@ export function compactTokens(n: number): string {
   return `${fmtNumber(n / 1_000_000, { maximumFractionDigits: 1 })} ${t("session.mio")}`;
 }
 
-/** Context level for styling — warn from 80 %, err from 95 %. */
-export function contextLevel(fill: number | null, windowTokens: number | null): "warn" | "err" | null {
+export function contextLevel(fill: number | null, windowTokens: number | null): "ok" | "warn" | "err" | null {
   if (fill === null || windowTokens === null || windowTokens <= 0) return null;
   const pct = fill / windowTokens;
-  if (pct >= 0.95) return "err";
-  if (pct >= 0.8) return "warn";
-  return null;
+  if (pct >= 0.7) return "err";
+  if (pct >= 0.5) return "warn";
+  return "ok";
 }

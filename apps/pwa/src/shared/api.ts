@@ -1,6 +1,6 @@
 import { promptEnhancerSettingsPath, type PromptEnhancerPreferences, type PromptEnhancerSettings } from "@ancientvoid/contracts";
 import type { EvalLaunch, EvalLaunchList } from "@ancientvoid/contracts";
-import { compactionSettingsPath, type CompactionSettings } from "@ancientvoid/contracts";
+import { compactionSettingsPath, type CompactionSettings, type ContextMetadata } from "@ancientvoid/contracts";
 import { errorText } from "./i18n/index.ts";
 import type { PromptRecommendation, SkillArtifact, RewriteEngine, SkippedEngine, SessionActivity, SessionRecord as SessionContract } from "@ancientvoid/contracts";
 import type { KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, KnowledgeSourceInputRaw, KnowledgeSourceView } from "@ancientvoid/contracts";
@@ -1004,6 +1004,7 @@ export interface SessionTokenTotals {
   generated: number | null;
   processed: number | null;
   contextFill: number | null;
+  contextMetadata?: ContextMetadata | null;
   cacheRead: number | null;
   usageEvents: number;
   estimated: boolean;

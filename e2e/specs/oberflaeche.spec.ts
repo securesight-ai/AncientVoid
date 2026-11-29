@@ -110,16 +110,21 @@ test.describe("Schimmernde Kontextleiste (EPIC-P20 T20.5)", () => {
     expect(animated).toBe("ctx-shimmer");
   });
 
-  test("ab 80 % Warnstufe, ab 95 % Fehlerstufe", async ({ app, hub }) => {
+  test("bis unter 50 % grün, ab 50 % gelb, ab 70 % rot @desktop", async ({ app, hub }) => {
     const warn = await hub.createSession({ adapter: "pi", prompt: "KONTEXT-WARN" });
     const err = await hub.createSession({ adapter: "pi", prompt: "KONTEXT-FEHLER" });
-    for (const id of [warn, err]) await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "turn over");
+    const ok = await hub.createSession({ adapter: "pi", prompt: "KONTEXT-GRUEN" });
+    for (const id of [ok, warn, err]) await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "turn over");
+    await app.goto(`${hub.origin}/#/sessions/${ok}`);
+    await expect(bar(app)).toHaveClass(/ok/);
+    await expect(bar(app)).toHaveAttribute("aria-valuenow", "40");
+    expect((await bar(app).boundingBox())?.width).toBeGreaterThan(48);
     await app.goto(`${hub.origin}/#/sessions/${warn}`);
     await expect(bar(app)).toHaveClass(/warn/);
-    await expect(bar(app)).toHaveAttribute("aria-valuenow", "84");
+    await expect(bar(app)).toHaveAttribute("aria-valuenow", "50");
     await app.goto(`${hub.origin}/#/sessions/${err}`);
     await expect(bar(app)).toHaveClass(/err/);
-    await expect(bar(app)).toHaveAttribute("aria-valuenow", "96");
+    await expect(bar(app)).toHaveAttribute("aria-valuenow", "70");
   });
 
   // EPIC-P43 T43.4 (Kleinkram-Regel 1): ohne Meldung keine Leiste in der Statuszeile; laut bleibt der Bericht.
