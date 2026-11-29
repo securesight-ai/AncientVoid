@@ -91,7 +91,9 @@ describe("Ergebnis sichern: Route, Policy, Freigabe (EPIC-P92 T92.7)", () => {
   afterEach(async () => {
     await sessions.shutdown();
     await app.close().catch(() => undefined);
-    await rm(dir, { recursive: true, force: true });
+    // Der Hub räumt nach dem Schließen noch asynchron in dir ein; ein nacktes rm lief
+    // auf dem Runner schon zweimal in ENOTEMPTY — also mit Wiederholung, nicht als Flake melden.
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   });
 
   it("Policy: die Route ist gemappt auf artifacts.save; Mensch und Flotte tun, Agent stellt Antrag", () => {
