@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { contextWindowFor, modelsFromCommand, parseModelLines, parseModelTable, resolveContextWindow } from "../src/index.ts";
+import { contextWindowFor, modelsFromCommand, parseModelLines, parseModelTable, reconcileContextWindow, resolveContextWindow } from "../src/index.ts";
 
 describe("contextWindowFor (ADR-0032, Quelle models.dev 2026-09-26)", () => {
+  it("BUG-0297: glm-5.4 hat 1 M — die Regel `glm-5` (204.800, das Basismodell) fängt neuere Versionen nicht mehr ein", () => {
+    expect(contextWindowFor("zai/glm-5.4")).toBe(1_000_000);
+    expect(contextWindowFor("zai-coding-plan/glm-5.4")).toBe(1_000_000);
+    expect(contextWindowFor("glm-5")).toBe(204_800);
+  });
   it("kennt die GLM-Familie inklusive provider-Präfix und Suffixe", () => {
     expect(contextWindowFor("zai-coding-plan/glm-5.3")).toBe(1_000_000);
     expect(contextWindowFor("zai-coding-plan/glm-5.3-highspeed")).toBe(1_000_000);
@@ -78,13 +83,36 @@ describe("resolveContextWindow (ADR-0032/0054)", () => {
   });
 });
 
+describe("reconcileContextWindow (BUG-0297: pi meldet, die Tabelle schätzt)", () => {
+  it("weicht pi spürbar ab, gewinnt pi — nach seinem Fenster verdichtet es", () => {
+    expect(reconcileContextWindow(1_000_000, 204_800)).toBe(1_000_000);
+    expect(reconcileContextWindow(200_000, 204_800)).toBe(200_000);
+  });
+
+  it("innerhalb der Rundung von `--list-models` bleibt der genaue Wert der Tabelle", () => {
+    expect(reconcileContextWindow(131_100, 131_072)).toBe(131_072);
+    expect(reconcileContextWindow(1_049_000, 1_048_576)).toBe(1_048_576);
+  });
+
+  it("ohne Meldung von pi gilt die Tabelle, ohne Tabellenwert pi, ohne beides nichts", () => {
+    expect(reconcileContextWindow(null, 204_800)).toBe(204_800);
+    expect(reconcileContextWindow(512_000, null)).toBe(512_000);
+    expect(reconcileContextWindow(null, null)).toBeNull();
+  });
+});
+
 describe("parseModelTable (pi --list-models, live 2026-11-09)", () => {
   it("macht aus Tabellenzeilen provider/model und nimmt den Kontext ins Label", () => {
     const out = "provider   model                  context  max-out  thinking  images\ngpubox      halogen-qwen3.8-iq4xs  131.1K   32.8K    yes       no\nanthropic  claude-opus-5-5        1M       64K      yes       yes\n";
     expect(parseModelTable(out)).toEqual([
-      { id: "gpubox/halogen-qwen3.8-iq4xs", label: "gpubox/halogen-qwen3.8-iq4xs · 131.1K Kontext" },
-      { id: "anthropic/claude-opus-5-5", label: "anthropic/claude-opus-5-5 · 1M Kontext" },
+      { id: "gpubox/halogen-qwen3.8-iq4xs", label: "gpubox/halogen-qwen3.8-iq4xs · 131.1K Kontext", contextWindowTokens: 131_100 },
+      { id: "anthropic/claude-opus-5-5", label: "anthropic/claude-opus-5-5 · 1M Kontext", contextWindowTokens: 1_000_000 },
     ]);
+  });
+
+  it("BUG-0297: die Kontext-Spalte wird zur Zahl (1M, 204.8K, 200K, 131072) — fehlt sie oder ist sie 0, gibt es keine Zahl", () => {
+    const out = "provider model context\nzai glm-5.4 1M\nzai glm-4.7 204.8K\nzai glm-5-turbo 200K\ngpubox lokal 131072\nlokal klein -\nlokal ohne 0\n";
+    expect(parseModelTable(out).map((m) => m.contextWindowTokens)).toEqual([1_000_000, 204_800, 200_000, 131_072, undefined, undefined]);
   });
 
   it("erkennt ein unbekanntes Format nicht an — keine geratenen Modelle", () => {
