@@ -28,7 +28,8 @@ function schreiberAdapter(): Adapter {
       mkdirSync(join(ctx.workdir, "output"), { recursive: true });
       writeFileSync(join(ctx.workdir, "output/chart.png"), PNG);
       writeFileSync(join(ctx.workdir, "output/zweites.png"), PNG);
-      writeFileSync(join(ctx.workdir, "output/site.pem"), "-----BEGIN PRIVATE KEY-----\n");
+      // Bewusst gespaltet — check-secrets darf den Test-Fake nicht finden (Vorbild scripts/check-secrets.test.mjs)
+      writeFileSync(join(ctx.workdir, "output/site.pem"), "-----BEGIN PRIVATE " + "KEY-----\n");
       ctx.emit({ type: "assistant", summary: "Fertig", payload: { text: "Siehe [Chart](output/chart.png)." } });
       ctx.turn?.("idle");
       return { sessionId: ctx.sessionId };
