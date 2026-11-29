@@ -534,6 +534,21 @@ test.describe("Tokens und Kontext je Session (ADR-0032)", () => {
     await expect(app.locator(".run-strip .run-tokens")).toHaveText("70 Tokens erzeugt · 2.224 Tokens verarbeitet · Kontext 1 % · frei 129.990 von 131.100");
   });
 
+  test("pi RPC verdichtet bei 70 % und veröffentlicht danach die neue Kontextmessung", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "pi-rpc", prompt: "ERST ZUSAMMENFASSEN" });
+    await hub.until(async () => (await hub.events(id)).some((e) => e.payload.kind === "pi.early_compaction" && e.payload.success === true), "Compaction");
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "turn over");
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await expect(app.locator(".run-strip .run-tokens")).toContainText("1.000.000");
+    await expect(app.locator(".run-strip .ctx-bar")).toHaveCount(0);
+    await app.getByRole("button", { name: "Chat" }).click();
+    await app.getByPlaceholder("Antworten…").fill("Weiter");
+    await app.getByRole("button", { name: "Senden" }).click();
+    await expect(app.getByText("Antwort: Weiter", { exact: true })).toBeVisible();
+    await expect(app.locator(".run-strip .ctx-bar")).toHaveAttribute("aria-valuenow", "10");
+    expect((await hub.events(id)).filter((e) => e.payload.kind === "pi.early_compaction")).toHaveLength(1);
+  });
+
   // EPIC-P43 T43.4 (Kleinkram-Regel 1): Unbekanntes schweigt in der Statuszeile und steht im Bericht.
   test("ohne Meldung des Providers schweigt die Statuszeile zum Kontext, der Bericht sagt es ausdrücklich", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "dummy" });

@@ -118,9 +118,7 @@ import {
   turnsClosedBetween,
   contextText,
   contextLevel,
-  contextWindowFromEvents,
-  outputLimitFromEvents,
-  latestModelName,
+  sessionContext,
   turnStatsText,
 } from "./run-stats.ts";
 import {
@@ -1083,8 +1081,6 @@ export function SessionTail({
   // ADR-0032: tokens per finished turn + the current context fill; the
   // window of the chosen model (model announce) beats the static adapter value.
   const tokenStats = useMemo(() => turnTokenStats(shownEvents), [shownEvents]);
-  const windowTokens = contextWindowFromEvents(shownEvents) ?? contextWindow;
-  const context = contextText(tokenStats.lastContextTokens, windowTokens);
   const tokensKnown =
     (record.metrics?.tokens ?? "unknown") !== "unknown" || record.tokensEst > 0;
   // BUG-0184 / ADR-0084: „erzeugt“ und „verarbeitet“ rechnet der Hub ueber den
@@ -1093,6 +1089,12 @@ export function SessionTail({
   const [tokenTotals, setTokenTotals] = useState<SessionTokenTotals | null>(
     null,
   );
+  const { fill: liveContextFill, metadata: contextMetadata } = useMemo(
+    () => sessionContext(shownEvents, tokenTotals),
+    [shownEvents, tokenTotals],
+  );
+  const windowTokens = contextMetadata ? contextMetadata.windowTokens : contextWindow;
+  const context = contextText(liveContextFill, windowTokens);
   const [tokenRefresh, setTokenRefresh] = useState(0);
   useEffect(() => setTokenTotals(null), [session.id]);
   useEffect(() => {
@@ -1657,7 +1659,7 @@ export function SessionTail({
   const showReply = steerSupported;
   // T1.6-3/AC-P1.6-2: no back-arrow up top anymore — "Übersicht" in the
   // dock below is the one way back, reachable from anywhere with one tap.
-  const modelLabel = session.model ?? latestModelName(events);
+  const modelLabel = contextMetadata?.model ?? session.model;
   // 2026-10-26: the model is ALWAYS visible — the adapter's own event wins
   // (it names what really runs), then the record (session choice or the
   // registration's configured default), else the honest "Standardmodell".
@@ -2220,9 +2222,9 @@ export function SessionTail({
             <StatusLine
               totals={tokenTotals}
               processedFallback={tokensKnown ? record.tokensEst : null}
-              fill={tokenStats.lastContextTokens}
+              fill={liveContextFill}
               windowTokens={windowTokens}
-              maxOutputTokens={outputLimitFromEvents(shownEvents)}
+              maxOutputTokens={contextMetadata?.maxOutputTokens ?? null}
               quota={quota}
             />
           </div>
@@ -2463,7 +2465,7 @@ export function SessionTail({
                   diff={diff}
                   usage={usage}
                   context={{
-                    fill: tokenStats.lastContextTokens,
+                    fill: liveContextFill,
                     window: windowTokens,
                   }}
                 />
@@ -2495,7 +2497,7 @@ export function SessionTail({
                     diff={diff}
                     usage={usage}
                     context={{
-                      fill: tokenStats.lastContextTokens,
+                      fill: liveContextFill,
                       window: windowTokens,
                     }}
                     applyInHead

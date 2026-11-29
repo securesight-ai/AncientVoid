@@ -15,9 +15,13 @@ function context(answer?: (req: ToolPermissionRequest) => Promise<{ behavior: "a
   const runner = new ProcessRunner();
   const turns: string[] = [];
   const asked: ToolPermissionRequest[] = [];
+  const commands: string[][] = [];
   const ctx = makeRecordingContext({
     workdir: process.cwd(),
-    spawnWorker: (cmd, o) => runner.spawn({ name: "codex-test", cwd: process.cwd(), cmd, ...(o?.env ? { env: o.env } : {}) }),
+    spawnWorker: (cmd, o) => {
+      commands.push([...cmd]);
+      return runner.spawn({ name: "codex-test", cwd: process.cwd(), cmd, ...(o?.env ? { env: o.env } : {}) });
+    },
     turn: (s: "working" | "idle") => turns.push(s),
     ...(answer
       ? {
@@ -28,7 +32,7 @@ function context(answer?: (req: ToolPermissionRequest) => Promise<{ behavior: "a
         }
       : {}),
   } as Partial<AdapterContext>);
-  return { ctx, turns, asked };
+  return { ctx, turns, asked, commands };
 }
 const kinds = (events: EmittedEvent[]) => events.map((e) => (e.payload as { kind?: string }).kind);
 
@@ -57,10 +61,11 @@ describe("codex app-server mode (T7.2)", () => {
     } finally { await adapter.stop(handle, ctx); }
   });
   it("uses native /compact and resumes normal prompts after the provider finishes", async () => {
-    const { ctx, turns } = context();
-    const adapter = createAdapter({ command: fakeCodex });
+    const { ctx, turns, commands } = context();
+    const adapter = createAdapter({ command: fakeCodex, autoCompactAtPercent: 70 });
     const handle = await adapter.start({ adapter: "codex", project: process.cwd() }, ctx);
     try {
+      expect(commands[0]).toContain("model_post_turn_compact_threshold_percent=70");
       expect(adapter.capabilities().commands).toContainEqual(expect.objectContaining({ name: "/compact", scope: "steer" }));
       expect(createAdapter({ mode: "exec" }).capabilities().commands ?? []).not.toContainEqual(expect.objectContaining({ name: "/compact" }));
       expect(await adapter.steer(handle, { kind: "prompt", text: "/compact text" }, ctx)).toMatchObject({ ok: false });

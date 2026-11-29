@@ -47,6 +47,7 @@ const ClaudeConfig = z.object({
   /** ADR-0032: context window of the models this instance runs (tokens),
    * configured — claude does not report it in band. */
   contextWindowTokens: z.number().int().positive().optional(),
+  autoCompactAtPercent: z.number().int().min(1).max(99).optional(),
   /** ADR-0054 (EPIC-P35 T35.7): listendes Kommando für den Modell-Katalog —
    * schlägt die dokumentierten Aliase; ohne Config bleiben die Aliase. */
   modelsCommand: z.array(z.string().min(1)).min(1).optional(),
@@ -144,7 +145,12 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
   /** A human may take minutes to answer — claude must not give up on the
    * bridge's tool call before the hub's own timeout does. */
   function workerEnv(env: Record<string, string> | undefined): { env: Record<string, string> } | undefined {
-    return askHub ? { env: { ...env, MCP_TOOL_TIMEOUT: String(60 * 60_000) } } : env ? { env } : undefined;
+    const settings = {
+      ...env,
+      ...(cfg.autoCompactAtPercent === undefined ? {} : { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: String(cfg.autoCompactAtPercent) }),
+      ...(askHub ? { MCP_TOOL_TIMEOUT: String(60 * 60_000) } : {}),
+    };
+    return Object.keys(settings).length ? { env: settings } : undefined;
   }
 
   function buildArgs(
