@@ -247,6 +247,12 @@
   color: var(--accent);
 }
 
+/* EPIC-P92: Datei-Link der eigenen Session — gestrichelt unterstrichen: ein Tipp bleibt in der App. */
+.markdown a.file-link {
+  text-decoration: underline dashed;
+  text-underline-offset: 2px;
+}
+
 .markdown .md-table {
   overflow-x: auto;
 }

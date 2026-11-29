@@ -8,7 +8,7 @@ import { fetchEventBlob, useFullEvent } from "./event-blobs.ts";
 import { type NormalizedEvent } from "../../shared/ws.ts";
 import { isOffloaded, visibleEventText, withBlobPayload } from "./event-text.ts";
 import { isEmptyThinking, toolIdOf } from "./event-filter.ts";
-import { Markdown } from "../../shared/Markdown.tsx";
+import { Markdown, type FileLinkContext } from "../../shared/Markdown.tsx";
 import { AttachmentChips, type AttachmentRef } from "../attachments/Attachments.tsx";
 import { SpeakButton } from "../../shared/SpeakButton.tsx";
 import { copyIntoShelf } from "../../shared/clipboard-copy.ts";
@@ -210,6 +210,7 @@ function EventRowView({
   onJump,
   sessionRef,
   showActor = false,
+  fileLinks,
 }: {
   event: NormalizedEvent;
   expanded: boolean;
@@ -222,6 +223,8 @@ function EventRowView({
   sessionRef: SessionRef | undefined;
   /** BUG-0281: Gerätelabel nur zeigen, wenn mehrere verschiedene Akteure auftreten. */
   showActor?: boolean;
+  /** EPIC-P92: Datei-Links der eigenen Session klickbar machen (relativer Pfad, Datei-Route). */
+  fileLinks?: FileLinkContext;
 }) {
   const { event, state: fullText } = useFullEvent(rowEvent, useApi());
   const time = stampLabel(event.ts);
@@ -370,7 +373,7 @@ function EventRowView({
         <span>{time}</span>
       </div>
       {event.type === "assistant" ? (
-        <Markdown class="summary prose" text={visible} />
+        <Markdown class="summary prose" text={visible} fileLinks={fileLinks} />
       ) : (
         <div class="summary prose">{visible}</div>
       )}

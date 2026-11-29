@@ -173,3 +173,50 @@ describe("EPIC-P43 T43.4: Zug-Regeln", () => {
     expect(workSummary(works(turnsOf(events, false))[0]!)).toBe("4 Schritte · 2 gelesen · 1 bearbeitet · 1 ausgeführt · 8 s");
   });
 });
+
+describe("Ergebnisse im Chat (EPIC-P92 T92.4)", () => {
+  const ref = (path: string, extra: Record<string, unknown> = {}) => ({ name: path.split("/").pop(), path, mimeType: "application/pdf", bytes: 1200, family: "pdf", origin: "found", hash: "a".repeat(64), ...extra });
+  const artefakte = (items: ChatItem[]) => items.filter((i): i is Extract<ChatItem, { kind: "artifacts" }> => i.kind === "artifacts");
+
+  it("stellt session.artifacts als eigene Zeile NACH der Antwort — außerhalb der faltbaren Arbeit", () => {
+    const items = turnsOf([
+      ev("user", { kind: "session.prompt", text: "Erstell mir ein Chart" }),
+      ev("tool_use", { id: "w", name: "Write", input: { file_path: "src/gen.py" } }),
+      ev("tool_result", { toolUseId: "w", content: "ok" }),
+      ev("assistant", { text: "Fertig." }),
+      ev("system", { kind: "session.turn_end", code: 0 }),
+      ev("system", { kind: "session.artifacts", artifacts: [ref("output/chart.png", { family: "image", mimeType: "image/png" })], omitted: 0, reason: null }),
+    ], false);
+    expect(items.map((i) => i.kind)).toEqual(["event", "work", "event", "artifacts"]);
+    const zeile = artefakte(items)[0]!;
+    expect(zeile.refs[0]).toMatchObject({ path: "output/chart.png", name: "chart.png", family: "image" });
+    expect(zeile).toMatchObject({ omitted: 0, reason: null });
+    // Die Arbeit ist zugeklappt, die Zeile daneben bleibt.
+    expect(works(items)[0]!.running).toBe(false);
+  });
+
+  it("rüstet den Verweis nach, sobald der Snapshot da ist — den letzten mit diesem Pfad", () => {
+    const id = "b".repeat(64);
+    const items = turnsOf([
+      ev("system", { kind: "session.artifacts", artifacts: [ref("output/a.pdf")], omitted: 0, reason: null }),
+      ev("user", { kind: "session.prompt", text: "noch eins" }),
+      ev("system", { kind: "session.turn_end", code: 0 }),
+      ev("system", { kind: "session.artifacts", artifacts: [ref("output/a.pdf")], omitted: 0, reason: null }),
+      ev("system", { kind: "session.artifact_saved", path: "output/a.pdf", attachmentId: id }),
+    ], true);
+    const zeilen = artefakte(items);
+    expect(zeilen[0]!.refs[0]!.attachmentId).toBeUndefined();
+    expect(zeilen[1]!.refs[0]!.attachmentId).toBe(id);
+  });
+
+  it("zeigt Abbruch und Auslassung ehrlich und zählt kaputte Ereignisse als unbekannt", () => {
+    const items = turnsOf([
+      ev("system", { kind: "session.artifacts", artifacts: [], omitted: 7, reason: "Zeitbudget überschritten" }),
+      ev("system", { kind: "session.artifacts", artifacts: [{ name: "x", path: "/etc/passwd", origin: "found" }], omitted: 0, reason: null }),
+      ev("system", { kind: "session.artifacts", artifacts: "kein Array" }),
+    ], true);
+    expect(artefakte(items)[0]).toMatchObject({ omitted: 7, reason: "Zeitbudget überschritten" });
+    expect(items.filter((i) => i.kind === "unknown")).toHaveLength(1);
+    expect(items.find((i) => i.kind === "unknown")).toMatchObject({ count: 2 });
+  });
+});

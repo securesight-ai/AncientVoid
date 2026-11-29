@@ -7,6 +7,9 @@ import { showActorSuffix } from "./actor-display.ts";
 import { currentStep, itemTs, stepsOf, workSummary, type ChatItem, type Step, type Work } from "./turns.ts";
 import { dayLabel, needsDaySeparator } from "../../shared/i18n/day-label.ts";
 import { toolImageHits, type SessionRef } from "./tool-image.ts";
+import { ArtifactCards } from "./Artifacts.tsx";
+import { fileHash } from "../../app/route.ts";
+import type { FileLinkContext } from "../../shared/Markdown.tsx";
 
 /**
  * EPIC-P43 T43.4: der Chat in Zügen (turns.ts). Laufende Arbeit steht offen, der laufende Schritt
@@ -28,6 +31,7 @@ function loadChoices(sessionId: string): Record<string, boolean> {
 export function itemFirstSeq(item: ChatItem): number {
   if (item.kind === "event") return item.event.seq;
   if (item.kind === "unknown") return item.firstSeq;
+  if (item.kind === "artifacts") return item.seq;
   const first = item.entries[0];
   if (!first) return 0;
   return first.kind === "note" ? first.event.seq : Math.min(first.step.use?.seq ?? Infinity, first.step.result?.seq ?? Infinity);
@@ -36,6 +40,7 @@ export function itemFirstSeq(item: ChatItem): number {
 export function itemLastSeq(item: ChatItem): number {
   if (item.kind === "event") return item.event.seq;
   if (item.kind === "unknown") return item.firstSeq + item.count - 1;
+  if (item.kind === "artifacts") return item.seq;
   const last = item.entries.at(-1);
   if (!last) return 0;
   return last.kind === "note" ? last.event.seq : Math.max(last.step.use?.seq ?? 0, last.step.result?.seq ?? 0);
@@ -51,6 +56,8 @@ export function ChatTurns({
   onOpenVerlauf,
   after,
   sessionRef,
+  hostId,
+  onOpenFile,
 }: {
   sessionId: string;
   items: ChatItem[];
@@ -64,6 +71,10 @@ export function ChatTurns({
   after: (item: ChatItem, next: ChatItem | undefined) => ComponentChildren;
   /** Eigene Sitzung (Id + Projektwurzel) — für die Bildvorschau gelesener Bilder. */
   sessionRef?: SessionRef | undefined;
+  /** EPIC-P92: Sitzung auf einem fremden Host — Bytes der Karten kommen über die Fleet-Strecke. */
+  hostId?: string | null;
+  /** EPIC-P92: Ergebnis im Datei-Tab öffnen (ohne Pfad: nur den Tab — „+N weitere"). */
+  onOpenFile?: (path?: string) => void;
 }) {
   const [choices, setChoices] = useState(() => loadChoices(sessionId));
   const toggle = (key: string, open: boolean) => {
@@ -78,6 +89,10 @@ export function ChatTurns({
     });
   };
   const dividerAt = firstNewSeq === null ? -1 : items.findIndex((item) => itemLastSeq(item) >= firstNewSeq);
+  // EPIC-P92: relative Datei-Links in Antworten führen in den Datei-Tab der eigenen Session.
+  const fileLinks: FileLinkContext | undefined = onOpenFile
+    ? { sessionId, hrefFor: (path) => fileHash(sessionId, path, hostId ?? undefined), onOpen: (path) => onOpenFile?.(path) }
+    : undefined;
   // BUG-0281: Der Kurzlabel erscheint nur, wenn mehrere verschiedene Akteure im Spiel sind.
   const multiActor = showActorSuffix(
     items.flatMap((item) => (item.kind === "event" ? [(item.event.payload as { actor?: string }).actor] : [])),
@@ -105,7 +120,9 @@ export function ChatTurns({
             </div>
           )}
           {item.kind === "event" ? (
-            <EventRow event={item.event} expanded={expanded.has(item.event.seq)} onToggleExpand={() => onToggleExpand(item.event.seq)} toolResult={undefined} onJump={onJump} sessionRef={sessionRef} showActor={multiActor} />
+            <EventRow event={item.event} expanded={expanded.has(item.event.seq)} onToggleExpand={() => onToggleExpand(item.event.seq)} toolResult={undefined} onJump={onJump} sessionRef={sessionRef} showActor={multiActor} fileLinks={fileLinks} />
+          ) : item.kind === "artifacts" ? (
+            <ArtifactCards item={item} sessionId={sessionId} hostId={hostId} onOpenFile={onOpenFile} />
           ) : item.kind === "unknown" ? (
             <div class="turn-unknown" data-seq={item.firstSeq}>
               <span>
