@@ -2,7 +2,7 @@ import type { HubSwarm } from "./modules/swarm/index.ts";
 import type { TeamPairingService } from "./modules/team/team-pairing-service.ts";
 import { resolve, sep } from "node:path";
 import type { FastifyRequest } from "fastify";
-import type { ClaudeLive, PlannerModelConfig, SettingsStore, AttachmentStore, SessionManager, TokenService, AdapterRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, AiMetricsSampler, HostMetricsService, InferenceTracker, FleetStore, MainSyncSettingsService, ScanService } from "@ancientvoid/core";
+import type { ClaudeLive, PlannerModelConfig, SettingsStore, AttachmentStore, SessionManager, TokenService, AdapterRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, AiMetricsSampler, HostMetricsService, InferenceTracker, FleetStore, MainSyncSettingsService, ScanService } from "@ancientvoid/core";
 import { KnowledgeService, nativeOpenCommand, scanProjectSkills, ensureBaseSkills, LoopRegistry, type SessionTextIndex } from "@ancientvoid/core";
 import type { ForgeService } from "./modules/forge/forge-service.ts";
 import type { StatisticsService } from "./modules/statistics/statistics.service.ts";
@@ -72,6 +72,9 @@ export interface RouteDeps {
   forge?: ForgeService;
   /** EPIC-P41 (ADR-0064): Automationen — ohne Angabe ehrliche Abschaltung (501). */
   automations?: AutomationService;
+  /** EPIC-P91 (ADR-0129): Bremsen und Auslöser der Dark Factory — ohne Angabe 501. */
+  darkFactory?: DarkFactory;
+  darkTriggers?: DarkTriggers;
   /** EPIC-P73 (ADR-0094): Forge-Token-Dateien aus der Config — die PWA darf
    * Tokens eintragen (Datei schreiben), sie aber nie zurücklesen. */
   forgeTokens?: { githubTokenFile?: string };

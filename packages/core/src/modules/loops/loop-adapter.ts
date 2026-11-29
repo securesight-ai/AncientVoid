@@ -1,7 +1,8 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { basicFeatures, loopAdapterId } from "@ancientvoid/contracts";
-import type { Ack, Adapter, AdapterCapabilities, AdapterContext, HealthReport, LoopConnector, LoopSessionStarter, LoopStartSpec, SessionHandle, SessionSpec, SteerInput } from "@ancientvoid/contracts";
+import { basicFeatures, LOOP_DARK_MODE, loopAdapterId } from "@ancientvoid/contracts";
+import type { Ack, AdapterCapabilities, AdapterContext, HealthReport, LoopConnector, LoopDarkGate, LoopSessionStarter, LoopStartSpec, SessionHandle, SessionSpec, SteerInput } from "@ancientvoid/contracts";
+import type { ResumableAdapter } from "../../platform/index.ts";
 
 interface Snapshot {
   spec: LoopStartSpec;
@@ -14,7 +15,7 @@ interface Snapshot {
  * Der Snapshot (Startvorgabe + Leseposition) liegt je Session unter `stateDir` — der Recovery-Pfad für K7:
  * nach einem Hub-Neustart liest der Connector ab dieser Position weiter, nichts doppelt, nichts fehlt.
  */
-export function loopAsAdapter(connector: LoopConnector, opts: { stateDir: string; startSession?: LoopSessionStarter }): Adapter {
+export function loopAsAdapter(connector: LoopConnector, opts: { stateDir: string; startSession?: LoopSessionStarter; dark?: (sessionId: string) => LoopDarkGate }): ResumableAdapter {
   const file = (sessionId: string) => join(opts.stateDir, `${sessionId}.json`);
   const cursors = new Map<string, unknown>();
   const specs = new Map<string, LoopStartSpec>();
@@ -36,6 +37,14 @@ export function loopAsAdapter(connector: LoopConnector, opts: { stateDir: string
     return next;
   };
 
+  const load = async (sessionId: string): Promise<Snapshot | null> => {
+    try {
+      return JSON.parse(await readFile(file(sessionId), "utf8")) as Snapshot;
+    } catch {
+      return null;
+    }
+  };
+
   const open = async (sessionId: string, spec: LoopStartSpec, resume: unknown, ctx: AdapterContext): Promise<SessionHandle> => {
     specs.set(sessionId, spec);
     cursors.set(sessionId, resume);
@@ -46,6 +55,8 @@ export function loopAsAdapter(connector: LoopConnector, opts: { stateDir: string
         void save(sessionId).catch((err) => ctx.log("warn", "loop snapshot not written", { error: String(err) }));
       },
       ...(opts.startSession ? { startSession: opts.startSession } : {}),
+      // ADR-0129: die Bremsen sind an diese Session gebunden — ein Connector kann nicht für eine andere sprechen.
+      ...(opts.dark ? { dark: opts.dark(sessionId) } : {}),
     });
   };
 
@@ -118,12 +129,16 @@ export function loopAsAdapter(connector: LoopConnector, opts: { stateDir: string
       await rm(file(handle.sessionId), { force: true });
     },
 
+    /** ADR-0129: Dark-Lauf und Dark-Review warten zwischen den Zügen; `goal-gate` bleibt, wie es war. */
+    async resumesWhileIdle(sessionId: string): Promise<boolean> {
+      const spec = (await load(sessionId))?.spec;
+      return spec !== undefined && (spec.mode === LOOP_DARK_MODE || spec.options?.darkRun !== undefined);
+    },
+
     /** K7: Startvorgabe und Leseposition aus dem Snapshot; ohne Snapshot ist die Session nicht wiederherstellbar. */
     async recover(sessionId: string, _lastSeq: number, ctx: AdapterContext): Promise<SessionHandle | null> {
-      let snapshot: Snapshot;
-      try {
-        snapshot = JSON.parse(await readFile(file(sessionId), "utf8")) as Snapshot;
-      } catch {
+      const snapshot = await load(sessionId);
+      if (!snapshot) {
         ctx.log("warn", "loop snapshot missing — session not recoverable", { sessionId });
         return null;
       }

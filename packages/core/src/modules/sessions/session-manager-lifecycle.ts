@@ -3,6 +3,7 @@ import type { PromptAttachment, Adapter, SessionRecord, SteerInput, Ack } from "
 import { isCompactionCommand, actorKind, classifyProviderError, promptWithAttachments, providerErrorEvent } from "@ancientvoid/contracts";
 import { foldWorkspaceState, gateManifest, resolveManifest } from "../workspace/index.ts";
 import { refuseSteer } from "../harness/index.ts";
+import type { ResumableAdapter } from "../../platform/index.ts";
 import { resolveSkillChain, withSkillChain } from "../skills/index.ts";
 import { type QueuedPrompt } from "./session-queue.ts";
 import { type SteerMeta, type LiveSession, originFromPrompt, sessionTitle, skillNameFromEvents, nativeIdFromEvents, nativeIdFromWorkerLog, foldActivities } from "./session-state.ts";
@@ -902,8 +903,10 @@ export class SessionManager extends SessionManagerWorkspace {
       // Prozess (idle, geparkt) lief vor dem Crash nichts, das adoptiert
       // werden könnte — adapter.recover() hätte dem Adapter einen NEUEN
       // Lauf gestartet. Journal/Status wiederherstellen, steuerbar lassen;
-      // ein neuer Prompt startet normal über steer.
-      if (!record.persistentWorker && (record.status === "idle" || record.status === "parked")) {
+      // ein neuer Prompt startet normal über steer. Ausnahme (ADR-0129): ein
+      // Lauf, der zwischen zwei Zügen selbst weiterarbeitet, sagt das an.
+      const between = !record.persistentWorker && (record.status === "idle" || record.status === "parked");
+      if (between && !(await (registered?.adapter as ResumableAdapter | undefined)?.resumesWhileIdle?.(record.id))) {
         await this.emitSystem(session, "session.recovered", { events: events.length, lastSeq, controllable: true });
         return "recovered";
       }

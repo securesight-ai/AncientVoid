@@ -6,7 +6,7 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { ClaudeLive, DesktopService, AttachmentStore, PlannerModelConfig, PushService, SettingsStore, SessionManager, SessionTextIndex, TokenService, AdapterRegistry, LoopRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, KnowledgeService, MainSyncSettingsService } from "@ancientvoid/core";
+import type { ClaudeLive, DesktopService, AttachmentStore, PlannerModelConfig, PushService, SettingsStore, SessionManager, SessionTextIndex, TokenService, AdapterRegistry, LoopRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, KnowledgeService, MainSyncSettingsService } from "@ancientvoid/core";
 import type { ForgeService } from "./modules/forge/forge-service.ts";
 import type { StatisticsService } from "./modules/statistics/statistics.service.ts";
 import type { ExternalJobsService } from "./modules/automations/external-jobs.ts";
@@ -47,6 +47,9 @@ export interface HubAppDeps {
   /** EPIC-P73 (ADR-0094): externe Auto-Jobs (GitHub-Actions, Issue-Bridge). */
   externalJobs?: ExternalJobsService;
   swarm?: HubSwarm;
+  /** EPIC-P91 (ADR-0129): Bremsen und Auslöser der Dark Factory — ohne Angabe 501. */
+  darkFactory?: DarkFactory;
+  darkTriggers?: DarkTriggers;
   sessions: SessionManager;
   tokens: TokenService;
   registry: AdapterRegistry;

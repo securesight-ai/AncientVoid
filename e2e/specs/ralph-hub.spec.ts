@@ -1,5 +1,8 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "../support/fixtures.ts";
-import { repoRoot } from "../support/hub.ts";
+import { repoRoot, type TestHub } from "../support/hub.ts";
 
 /**
  * EPIC-P54 (ADR-0110): Ralph im Hub — die Schleife treibt jede promptbare CLI.
@@ -14,7 +17,6 @@ test.describe("Ralph im Hub (EPIC-P54)", () => {
 
   test("Ralph-Loop im Start-Formular wählen, Grind läuft bis zum Menschen-Gate wartend (AC-P54-1)", async ({ app, hub }) => {
     // Zwei Aufgaben ins Projekt legen — die Saat des Loops liest sie aus epics/ (AC-P54-2).
-    const { mkdirSync, writeFileSync } = await import("node:fs");
     mkdirSync(`${hub.alpha}/epics`, { recursive: true });
     writeFileSync(`${hub.alpha}/epics/EPIC-T1-e2e.md`, "# EPIC-T1\n\n- [ ] **T1.1** Erste Aufgabe\n- [ ] **T1.2** Zweite Aufgabe\n");
     await app.getByRole("button", { name: "Neue Session" }).click();
@@ -52,5 +54,91 @@ test.describe("Ralph im Hub (EPIC-P54)", () => {
     await expect(app.locator(".loop-block")).toContainText(/fehlt/);
     await app.getByLabel(/Agenten-Befehl/).fill(agent);
     await expect(start).toBeEnabled();
+  });
+});
+
+/** Ein lokales Bare-Repo als `origin` und der Anfangszustand der `gh`-Attrappe — kein Netz. */
+function darkRepo(hub: TestHub) {
+  const origin = join(hub.projectsDir, "..", "origin.git");
+  const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  git(hub.projectsDir, "init", "-q", "--bare", "-b", "main", origin);
+  git(hub.alpha, "remote", "add", "origin", origin);
+  const push = (path: string, content: string) => {
+    mkdirSync(join(hub.alpha, path, ".."), { recursive: true });
+    writeFileSync(join(hub.alpha, path), content);
+    git(hub.alpha, "add", "-A");
+    git(hub.alpha, "commit", "-q", "-m", path);
+    git(hub.alpha, "push", "-q", "origin", "main");
+  };
+  const gh = () => JSON.parse(readFileSync(hub.ghState, "utf8")) as Record<string, unknown>;
+  const setChecks = (conclusion: string | null) => writeFileSync(hub.ghState, JSON.stringify({ ...(existsSync(hub.ghState) ? gh() : { origin, prs: [], merge: "merge", viewFailures: 0 }), checks: [{ __typename: "CheckRun", name: "verify", status: conclusion ? "COMPLETED" : "IN_PROGRESS", conclusion }] }));
+  const ghCalls = (prefix: string) => (existsSync(`${hub.ghState}.calls`) ? readFileSync(`${hub.ghState}.calls`, "utf8").trim().split("\n") : []).map((l) => (JSON.parse(l) as string[]).join(" ")).filter((c) => c.startsWith(prefix));
+  setChecks("SUCCESS");
+  return { git: (...args: string[]) => git(origin, ...args), push, setChecks, ghCalls };
+}
+
+interface DarkStatus {
+  runs: Array<{ sessionId: string; target: string; outcome?: { result: string; reason?: string } }>;
+}
+
+test.describe("Dark Factory (EPIC-P91, ADR-0129)", () => {
+  test.skip(process.platform === "win32", "dark läuft nur auf POSIX-Hosts");
+  test.use({ hubOptions: { ralphDark: true } });
+
+  test("Mensch startet dark mit Bestätigung → alle Gates grün, genau ein Merge durch den Connector (AC-P91-2)", async ({ app, hub }) => {
+    test.setTimeout(90_000);
+    const repo = darkRepo(hub);
+    repo.push("epics/EPIC-T2-dark.md", "# EPIC-T2\n\n- [ ] **T2.1** Eine Aufgabe\n");
+    const base = repo.git("rev-parse", "main");
+    await app.getByRole("button", { name: "Neue Session" }).click();
+    await app.getByLabel("Loop", { exact: true }).selectOption("ralph-hub");
+    await expect(app.getByLabel("Betriebsart")).toHaveValue("goal-gate");
+    await app.getByLabel("Ziel (Epic oder Bug)").fill("EPIC-T2");
+    await app.getByLabel(/Agenten-Befehl/).fill(agent);
+    await app.getByLabel("Betriebsart").selectOption("dark");
+    const start = app.getByRole("button", { name: "Starten" });
+    await expect(start).toBeDisabled();
+    await app.getByLabel("Außenwirkung bestätigen").check();
+    await start.click();
+    await expect(app).toHaveURL(/#\/sessions\//, { timeout: 15_000 });
+    const id = app.url().split("/sessions/")[1]!.split(/[?#]/)[0]!;
+
+    await expect.poll(async () => (await hub.events(id)).find((e) => e.payload?.kind === "loop.notify" && e.payload?.mode === "dark")?.payload, { timeout: 45_000 }).toMatchObject({ status: "merged" });
+    expect(repo.git("rev-parse", "main")).not.toBe(base);
+    expect(repo.git("rev-parse", "main")).toBe(repo.git("rev-parse", "ralph/EPIC-T2"));
+    expect(repo.ghCalls("pr merge")).toEqual([expect.stringContaining("pr merge 1 --auto --merge --match-head-commit")]);
+    const events = await hub.events(id);
+    expect(events.filter((e) => e.payload?.kind === "loop.progress" && (e.payload.gate as { state?: string } | undefined)?.state === "green").map((e) => (e.payload.gate as { name: string }).name)).toEqual(["verify", "review", "ci", "merge"]);
+    for (const e of events) expect(JSON.stringify(e.payload).length).toBeLessThanOrEqual(4 * 1024);
+    await expect(app.getByText("Loop · ralph-hub · dark").first()).toBeVisible({ timeout: 10_000 });
+    expect((await hub.api<DarkStatus>("/api/dark-factory")).body.runs).toMatchObject([{ sessionId: id, target: "EPIC-T2", outcome: { result: "merged" } }]);
+  });
+
+  test("„Bug angelegt“ startet per Automation; Hub-Neustart in der CI-Wartezeit ergibt keinen zweiten PR (AC-P91-3, K7)", async ({ hub }) => {
+    test.setTimeout(120_000);
+    const repo = darkRepo(hub);
+    repo.push("bugs/bug-0001-alt.md", "---\nid: BUG-0001\nstatus: open\n---\n\n# alt\n");
+    repo.setChecks(null);
+    const { hostId } = (await hub.api<{ hostId: string }>("/api/fleet/hello")).body;
+    const definition = {
+      id: "dark-bugs", label: "Bugs", generation: 1, enabled: false, hostId, createdAtUtc: new Date().toISOString(),
+      schedule: { kind: "event", event: "bug_created" },
+      target: { kind: "loop", loop: "ralph-hub", mode: "dark", project: hub.alpha, command: agent },
+    };
+    expect((await hub.api("/api/automations", { body: { definition } })).status).toBe(201);
+    expect((await hub.api("/api/automations/dark-bugs/enable", { body: { enabled: true, generation: 1 } })).status).toBe(200);
+    // Erst die Ausgangslage abwarten — der Altbestand löst nichts aus.
+    const memo = join(hub.dataDir, "dark", "triggers.json");
+    await hub.until(async () => existsSync(memo) && readFileSync(memo, "utf8").includes("BUG-0001"), "Ausgangslage gemerkt", 25_000);
+    expect(await hub.sessions()).toEqual([]);
+    repo.push("bugs/bug-0002-neu.md", "---\nid: BUG-0002\nstatus: open\n---\n\n# neu\n");
+
+    await hub.until(async () => repo.ghCalls("pr view").length > 0, "Lauf wartet auf CI", 45_000);
+    await hub.restart();
+    repo.setChecks("SUCCESS");
+    await expect.poll(async () => (await hub.api<DarkStatus>("/api/dark-factory")).body.runs.map((r) => `${r.target} ${r.outcome?.result ?? "offen"} ${r.outcome?.reason ?? ""}`.trim()), { timeout: 45_000 }).toEqual(["BUG-0002 merged"]);
+    expect(repo.ghCalls("pr create")).toHaveLength(1);
+    expect(repo.ghCalls("pr merge")).toHaveLength(1);
+    await expect.poll(async () => (await hub.api<{ history: Array<{ state: string; outcome?: string }> }>("/api/automations/dark-bugs/history")).body.history.map((h) => `${h.state} ${h.outcome}`), { timeout: 15_000 }).toEqual(["settled succeeded"]);
   });
 });

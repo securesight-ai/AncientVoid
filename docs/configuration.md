@@ -103,6 +103,50 @@ Ganzes; kein Eingriff in die Factory-Installation). Gilt für alle drei
 Stufen (planung/mittel/einfach). `python`, `pollMs`, `staleAfterS` und
 `hermesDir` sind weitere Connector-Optionen.
 
+## Dark Factory (`darkFactory`)
+
+Bremsen für die Loop-Betriebsart `dark` ([loops.md](loops.md),
+[ADR-0129](adr/0129-dark-factory-ralph-connector-merge.md)): `ralph-hub`
+arbeitet dann ohne Menschen bis zum Merge. Ohne diesen Abschnitt ist alles aus.
+
+```json
+"darkFactory": {
+  "enabled": true,
+  "projects": ["/srv/checkouts/mein-repo"],
+  "maxRunsPerDay": 3,
+  "maxMergesPerDay": 3,
+  "maxDiffLines": 800,
+  "requiredChecks": ["verify"],
+  "baseBranch": "main",
+  "ciTimeoutMinutes": 60,
+  "reviewTimeoutMinutes": 120,
+  "triggerPollSeconds": 60
+}
+```
+
+| Schlüssel | Vorgabe | Bedeutung |
+|---|---|---|
+| `enabled` | `false` | **Not-Aus.** `false`: kein neuer Lauf, kein Push, kein Merge; laufende Läufe enden `blocked` |
+| `projects` | `[]` | Allowlist für Automationen und Auslöser (Ordnerpfade). Menschen starten `dark` auch außerhalb |
+| `maxRunsPerDay` | `3` | zugelassene Läufe je UTC-Tag |
+| `maxMergesPerDay` | `3` | Merge-Freigaben je UTC-Tag |
+| `maxDiffLines` | `800` | größere Diffs enden am Gate `verify` |
+| `requiredChecks` | `["verify"]` | CI-Checks, die erfolgreich sein müssen |
+| `baseBranch` | `"main"` | Ziel des Pull Requests |
+| `ciTimeoutMinutes` | `60` | Wartezeit auf CI und Merge |
+| `reviewTimeoutMinutes` | `120` | Wartezeit auf das Review-Urteil |
+| `triggerPollSeconds` | `60` | Takt der Automations-Auslöser (mindestens 10) |
+
+- Der Hub liest den Abschnitt **bei jeder Entscheidung neu**: Änderungen und
+  Not-Aus greifen ohne Neustart.
+- Unlesbare Datei, ungültiger Wert oder **unbekannter Schlüssel** heißt aus
+  (ein Tippfehler lockert nichts). Beim Hub-Start scheitert eine ungültige
+  Config wie sonst auch laut.
+- Journal der Läufe: `<dataDir>/dark/`. Ist es beschädigt, startet und merged
+  nichts, bis ein Mensch es repariert; `GET /api/dark-factory` nennt die Zeile.
+- Nur auf POSIX-Hosts; das Projekt braucht `gh` mit Anmeldung und `origin`.
+  Auf dem Ziel-Repo bleibt Branch-Protection Pflicht.
+
 ## Device-Tokens
 
 ```bash

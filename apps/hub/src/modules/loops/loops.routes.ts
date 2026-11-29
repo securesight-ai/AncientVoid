@@ -8,6 +8,13 @@ const ONBOARD_TIMEOUT_MS = 180_000;
 export function registerLoopsRoutes(app: FastifyInstance, ctx: RouteContext): void {
   app.get("/api/loops", async (): Promise<LoopInfo[]> => ctx.loops.list());
 
+  // EPIC-P91 (ADR-0129 §4): Not-Aus, Limits und Laufhistorie — nur lesend; geschaltet wird in der Hub-Config.
+  app.get("/api/dark-factory", async (_req, reply) => {
+    const { darkFactory, darkTriggers } = ctx.deps;
+    if (!darkFactory) return reply.code(501).send({ error: "Dark Factory ist auf diesem Hub nicht eingerichtet." });
+    return { ...darkFactory.status(), triggerErrors: darkTriggers?.errors() ?? {} };
+  });
+
   // Ein Onboarding gleichzeitig: es startet Container auf dem Host. Das Geheimnis liegt nur in diesem Aufruf.
   let busy = false;
   app.post<{ Params: { id: string }; Body: { options?: Record<string, string>; secret?: string } }>("/api/loops/:id/onboard", async (req, reply): Promise<LoopOnboardResult> => {

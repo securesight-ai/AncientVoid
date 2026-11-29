@@ -25,7 +25,7 @@ export const de = {
   create_needs: "create braucht eine Definitions-JSON-Datei (und bei Session-Zielen eine Prompt-Datei).",
   def_json_invalid: "Definitions-JSON ist ungültig: {err}",
   def_json_object: "Definitions-JSON muss ein Objekt sein.",
-  def_json_target: "Definitions-JSON braucht ein target mit kind \"session\", \"team\" oder \"script\".",
+  def_json_target: "Definitions-JSON braucht ein target mit kind \"session\", \"swarm\", \"script\" oder \"loop\".",
   default_server: "Standard-Server",
   dev_not_ready: " · NICHT bereit:",
   dev_ready: " · bereit",

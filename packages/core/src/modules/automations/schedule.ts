@@ -69,6 +69,8 @@ function presetToFieldsParts(schedule: { preset: string; localTime?: string | un
 
 /** Presets und Cron-Felder in ein einheitliches Feld-Raster; null bei unzulässigem Feld. */
 export function scheduleToFields(schedule: AutomationSchedule): CronFields | null {
+  // Ereignis-Auslöser haben keinen Termin (EPIC-P91).
+  if (schedule.kind === "event") return null;
   const source = schedule.kind === "cron" ? splitCron(schedule.cron) : presetToFieldsParts(schedule);
   if (!source) return null;
   const parts = BOUNDS.map(([min, max], i) => expandCronField(source[i]!, min, max));

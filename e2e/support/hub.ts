@@ -77,6 +77,8 @@ export interface HubOptions {
   terminalAutodetect?: boolean;
   /** EPIC-P54 (ADR-0110): registriert den hub-getriebenen Ralph-Loop mit Stand-in-CLI. */
   ralphHub?: boolean;
+  /** EPIC-P91 (ADR-0129): Ralph samt Dark Factory für `alpha`; `gh` ist die Attrappe aus dem Connector-Paket (POSIX). */
+  ralphDark?: boolean;
   /** EPIC-P83 T83.3: Team-Kopplung aktivieren (`team.listen` auf Loopback, ephemeral Ports). */
   teamListen?: boolean;
 }
@@ -233,8 +235,9 @@ export class TestHub {
         { id: "fake-loop", module: "@ancientvoid/adapter-testkit/fake-loop" },
         { id: "securesight-factory", module: "@ancientvoid/loop-securesight-factory", config: { pollMs: 500, factory: standIn("factory") } },
         // EPIC-P54: hub-getriebener Ralph mit einer Stand-in-CLI (echte Agenten bleiben der Menschenabnahme).
-        ...(this.options.ralphHub ? [{ id: "ralph-hub", module: "@ancientvoid/loop-ralph-hub", config: { stateDir: ".ralph", turnTimeoutMs: 60_000, maxTurns: 10 } }] : []),
+        ...(this.options.ralphHub || this.options.ralphDark ? [{ id: "ralph-hub", module: "@ancientvoid/loop-ralph-hub", config: { stateDir: ".ralph", turnTimeoutMs: 60_000, maxTurns: 10, ...(this.options.ralphDark ? { ciPollMs: 100, ghCommand: this.fakeGh() } : {}) } }] : []),
       ],
+      ...(this.options.ralphDark ? { darkFactory: { enabled: true, projects: [this.alpha], triggerPollSeconds: 10 } } : {}),
       ...(this.teamPorts
         ? { team: { listen: { address: "127.0.0.1", port: this.teamPorts.port, pairPort: this.teamPorts.pairPort } } }
         : {}),
@@ -316,6 +319,18 @@ export class TestHub {
       ],
     };
     writeFileSync(this.configPath, JSON.stringify(config, null, 2));
+  }
+
+  /** Zustand der `gh`-Attrappe eines Dark-Hubs; die Spec legt ihn an. */
+  get ghState(): string {
+    return join(this.root, "gh-state.json");
+  }
+
+  private fakeGh(): string {
+    const wrapper = join(this.root, "fake-gh");
+    const script = join(repoRoot, "packages/loops/ralph-hub/test/support/fake-gh.mjs");
+    writeFileSync(wrapper, `#!/bin/sh\nexec '${process.execPath}' '${script}' '${this.ghState}' "$@"\n`, { mode: 0o755 });
+    return wrapper;
   }
 
   /** Another token with its own label (e.g. `companion:e2e`) — works while the hub runs (same SQLite file). */

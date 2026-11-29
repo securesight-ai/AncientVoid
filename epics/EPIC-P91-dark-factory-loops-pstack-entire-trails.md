@@ -129,16 +129,23 @@ einen zweiten Merge-Weg aufmachen). Cursor-only-Schritte werden laut
   Beleg: `ralph-hub.dark.test.ts` „AC-P91-1: Trennung“; Bestätigung und
   Abzeichen ohne PWA-Änderung (bestehende `loop-form.test.ts`,
   `loop-view.test.ts` an `riskyModes` bzw. `loop.info {mode}`), Sichtprüfung P000
-- [ ] **T91.3** Merge-Gate im Connector mit `gh`-Attrappe: PR, `--auto --merge`,
+- [x] **T91.3** Merge-Gate im Connector mit `gh`-Attrappe: PR, `--auto --merge`,
   Zeitlimit, `blocked` mit Grund, kein doppelter PR nach Neustart (K7).
   Tests: `ralph-hub.test.ts`, `e2e/specs/ralph-hub.spec.ts`. → AC-P91-2 —
-  Connector belegt durch `ralph-hub.dark-ci.test.ts`,
-  `ralph-hub.dark-merge.test.ts`, `ralph-hub.dark-k7.test.ts` (Attrappen);
-  Haken erst mit dem E2E-Lauf, der die Hub-Bremsen braucht (T91.4)
-- [ ] **T91.4** Automationsziel `loop` + Akteur `automation` + Auslöser
+  Beleg: `ralph-hub.dark-ci.test.ts`, `ralph-hub.dark-merge.test.ts`,
+  `ralph-hub.dark-k7.test.ts`; `e2e/specs/ralph-hub.spec.ts` „Mensch startet
+  dark mit Bestätigung → alle Gates grün, genau ein Merge durch den Connector
+  (AC-P91-2)“. Alles mit `gh`- und Agenten-Attrappen; echter Probelauf: P000
+- [x] **T91.4** Automationsziel `loop` + Akteur `automation` + Auslöser
   „Bug angelegt“/„verify rot auf main“, Dedupe, Tageslimit, Not-Aus.
   Tests: Automations-Service-Tests, Policy-Tabellentest (`agent:` bleibt deny).
-  → AC-P91-3, AC-P91-4
+  → AC-P91-3, AC-P91-4 — Beleg AC-P91-3: `policy.test.ts` „policy table — Dark
+  Factory“, `automations-dark.test.ts`, `dark-wiring.test.ts`; AC-P91-4:
+  `modules/dark-factory/factory.test.ts`, `triggers.test.ts`,
+  `dark-events.test.ts`, `automation.test.ts` „Dark-Automationen“; K7:
+  `dark-recovery.test.ts` und `ralph-hub.spec.ts` „„Bug angelegt“ startet per
+  Automation; Hub-Neustart in der CI-Wartezeit ergibt keinen zweiten PR“.
+  Auslöser nur gegen Attrappen belegt
 - [ ] **T91.5** Spike: pstack nur für einen Loop laden (Claude-Code-Plugin,
   gepinnte Revision), ohne `.claude/skills/` und Nutzer-Config zu berühren;
   Ergebnis als Abschnitt im ADR. → AC-P91-5

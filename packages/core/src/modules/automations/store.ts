@@ -180,10 +180,12 @@ export class AutomationStore {
     return stored;
   }
 
-  claim(automationId: string, generation: number, occurrenceUtc: string, nowIso: string, metadata: { kind?: ClaimState["kind"]; operationId?: string } = {}): ClaimState | null {
-    const key = automationClaimKey(automationId, generation, occurrenceUtc) + (metadata.operationId ? `:${metadata.operationId}` : "");
+  /** `dedupe`: Ereignis-Claims hängen am Ereignis statt am Zeitpunkt — dasselbe Ereignis claimt nie zweimal. */
+  claim(automationId: string, generation: number, occurrenceUtc: string, nowIso: string, metadata: { kind?: ClaimState["kind"]; operationId?: string; dedupe?: string } = {}): ClaimState | null {
+    const { dedupe, ...recorded } = metadata;
+    const key = automationClaimKey(automationId, generation, dedupe ?? occurrenceUtc) + (recorded.operationId ? `:${recorded.operationId}` : "");
     if (this.claims.has(key)) return null;
-    this.append({ type: "claim", at: nowIso, claimKey: key, automationId, generation, occurrenceUtc, ...metadata });
+    this.append({ type: "claim", at: nowIso, claimKey: key, automationId, generation, occurrenceUtc, ...recorded });
     return this.claims.get(key) ?? null;
   }
 

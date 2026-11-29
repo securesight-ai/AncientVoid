@@ -1,0 +1,114 @@
+import { appendFileSync, existsSync, mkdirSync, readFileSync, truncateSync } from "node:fs";
+import { resolve } from "node:path";
+import type { LoopDarkOutcome } from "@ancientvoid/contracts";
+
+/**
+ * ADR-0129 §4: die Laufhistorie der Dark Factory als Journal (K7). Aus ihr
+ * folgen Tageslimits, Dedupe und die Merge-Freigabe — deshalb wird jede Zeile
+ * vor der Wirkung auf die Platte geschrieben.
+ */
+export type DarkRefusalCode = "off" | "limit" | "duplicate" | "state";
+
+export type DarkEntry =
+  | { type: "admitted"; at: string; sessionId: string; project: string; target: string }
+  | { type: "refused"; at: string; sessionId?: string; project: string; target: string; code: DarkRefusalCode; reason: string }
+  | { type: "merge_authorized"; at: string; sessionId: string }
+  | { type: "settled"; at: string; sessionId: string; outcome: LoopDarkOutcome };
+
+export interface DarkRunRecord {
+  sessionId: string;
+  project: string;
+  target: string;
+  admittedAt: string;
+  mergeAuthorizedAt?: string;
+  settledAt?: string;
+  outcome?: LoopDarkOutcome;
+}
+
+export type DarkRefusal = Extract<DarkEntry, { type: "refused" }>;
+
+const TYPES: Record<string, true> = { admitted: true, refused: true, merge_authorized: true, settled: true };
+
+export class DarkLedger {
+  private readonly root: string;
+  private readonly byId = new Map<string, DarkRunRecord>();
+  private readonly refused: DarkRefusal[] = [];
+  /** Gesetzt, wenn die Historie nicht lesbar ist: dann startet und merged nichts. */
+  readonly broken: string | null;
+
+  constructor(root: string) {
+    this.root = root;
+    this.broken = this.replay();
+  }
+
+  private get path(): string {
+    return resolve(this.root, "journal.jsonl");
+  }
+
+  private replay(): string | null {
+    if (!existsSync(this.path)) return null;
+    const contents = readFileSync(this.path, "utf8");
+    const lines = contents.split("\n");
+    let validBytes = 0;
+    for (const [i, line] of lines.entries()) {
+      if (!line.trim()) continue;
+      let entry: DarkEntry;
+      try {
+        entry = JSON.parse(line) as DarkEntry;
+      } catch {
+        // Ein beim Absturz halb geschriebener Schluss hatte noch keine Wirkung.
+        if (i === lines.length - 1 && !contents.endsWith("\n")) {
+          truncateSync(this.path, validBytes);
+          return null;
+        }
+        return `Dark-Journal beschädigt, Zeile ${i + 1}`;
+      }
+      if (!TYPES[entry.type]) return `Dark-Journal: unbekannter Eintrag in Zeile ${i + 1}`;
+      validBytes += Buffer.byteLength(`${line}\n`);
+      this.apply(entry);
+    }
+    return null;
+  }
+
+  private apply(entry: DarkEntry): void {
+    if (entry.type === "refused") {
+      this.refused.push(entry);
+      return;
+    }
+    if (entry.type === "admitted") {
+      const { sessionId, project, target, at } = entry;
+      this.byId.set(sessionId, { sessionId, project, target, admittedAt: at });
+      return;
+    }
+    const run = this.byId.get(entry.sessionId);
+    if (!run) return;
+    if (entry.type === "merge_authorized") run.mergeAuthorizedAt = entry.at;
+    else {
+      run.settledAt = entry.at;
+      run.outcome = entry.outcome;
+    }
+  }
+
+  append(entry: DarkEntry): void {
+    if (this.broken) throw new Error(this.broken);
+    mkdirSync(this.root, { recursive: true, mode: 0o700 });
+    appendFileSync(this.path, `${JSON.stringify(entry)}\n`, { mode: 0o600, flush: true });
+    this.apply(entry);
+  }
+
+  run(sessionId: string): DarkRunRecord | undefined {
+    return this.byId.get(sessionId);
+  }
+
+  runs(): DarkRunRecord[] {
+    return [...this.byId.values()];
+  }
+
+  openRuns(): DarkRunRecord[] {
+    return this.runs().filter((r) => !r.settledAt);
+  }
+
+  refusals(): readonly DarkRefusal[] {
+    return this.refused;
+  }
+}

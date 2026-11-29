@@ -98,8 +98,11 @@ Jede Erweiterung braucht einen neuen ADR.
 
 - Jeder HTTP-Sessionstart mit `loop`, `adapter: "loop:…"` oder `args.loop`
   ist `loops.start`.
-- Automationen mit Ziel `loop` anlegen, ändern, aktivieren und ausführen darf
-  nur ein Mensch am eigenen Gerät. Abschalten darf auch die Flotte.
+- Automationen mit Ziel `loop` verwaltet nur ein Mensch an diesem Hub:
+  `agent:` ist für `automations.*` gesperrt, und Flotten-Tokens erreichen
+  `/api/automations` über HTTP nicht (ADR-0017). Wird die Route je
+  flottenfähig, braucht sie für Ziel `loop` eine eigene Menschen-Prüfung
+  (ein Test hält das fest).
 - Der connector-interne Starter (ADR-0113) lehnt `dark` ab: Ein Lauf erzeugt
   keine weiteren Dark-Läufe.
 
@@ -108,6 +111,13 @@ Jede Erweiterung braucht einen neuen ADR.
 Die Phase des Laufs liegt im Loop-Cursor, die Bremsen im Journal. Vor dem
 Anlegen sucht der Connector den PR zum Branch und übernimmt ihn — ein
 Neustart erzeugt keinen zweiten PR.
+
+Ein Dark-Lauf wartet ohne eigenen Prozess auf Review und CI; seine Session
+steht dann auf `idle`. Die Recovery ruft `recover()` für solche Sessions
+bisher nicht (ADR-0050). Ausnahme, core-intern: Der Loop-Shim meldet
+`resumesWhileIdle` für Dark-Läufe und Dark-Reviews. Alle anderen Sessions,
+auch `goal-gate`, verhalten sich wie vorher. Am Adapter-Vertrag ändert sich
+nichts.
 
 ## Alternativen
 

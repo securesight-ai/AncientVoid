@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { policyFor, type PolicyDecision, type PolicyOperation } from "@ancientvoid/contracts";
+import { isLoopAdapter, policyFor, LOOP_ARG, type PolicyDecision, type PolicyOperation } from "@ancientvoid/contracts";
 import type { TokenService } from "@ancientvoid/core";
 import { extractToken } from "./auth.ts";
 
@@ -57,7 +57,7 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   // ADR-0043: Factory-Lauf starten/steuern — Außenwirkung, nur Menschen (Policy-Tabelle).
   if (path === "/api/factory/start") return "factory.start";
   if (/^\/api\/factory\/[^/]+\/command$/.test(path)) return "factory.control";
-  if (path === "/api/sessions") return (body as { loop?: unknown } | undefined)?.loop ? "loops.start" : "sessions.create";
+  if (path === "/api/sessions") return startsLoop(body) ? "loops.start" : "sessions.create";
   if (/^\/api\/sessions\/[^/]+\/steer$/.test(path)) {
     const kind = (body as { kind?: unknown } | undefined)?.kind;
     return kind === "resume" ? "sessions.resume" : kind === "park" ? "sessions.park" : kind === "stop" ? "sessions.stop" : "sessions.prompt";
@@ -102,6 +102,14 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   if (/^\/api\/automations\/[^/]+\/resolve$/.test(path)) return "automations.manage";
   if (/^\/api\/automations\/[^/]+\/enable$/.test(path) || (path.startsWith("/api/automations/") && method === "PATCH")) return "automations.manage";
   return null;
+}
+
+/** ADR-0129: jeder Weg zu einem Loop-Lauf ist `loops.start` — auch am `loop`-Feld vorbei über Adapter-Id oder `args.loop`. */
+function startsLoop(body: unknown): boolean {
+  const spec = (body ?? {}) as { loop?: unknown; adapter?: unknown; args?: unknown };
+  if (spec.loop) return true;
+  if (typeof spec.adapter === "string" && isLoopAdapter(spec.adapter)) return true;
+  return typeof spec.args === "object" && spec.args !== null && LOOP_ARG in spec.args;
 }
 
 declare module "fastify" {

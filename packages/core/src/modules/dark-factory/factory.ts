@@ -1,0 +1,212 @@
+import type { LoopDarkGate, LoopDarkOutcome, LoopDarkVerdict } from "@ancientvoid/contracts";
+import type { DarkFactoryConfig } from "../../platform/index.ts";
+import { DarkLedger, type DarkRefusal, type DarkRefusalCode, type DarkRunRecord } from "./ledger.ts";
+import { canonicalProject, readDarkSettings, type DarkSettings } from "./settings.ts";
+
+/**
+ * ADR-0129 §4: die Bremsen der Dark Factory. Der Loop-Connector fragt, hier
+ * wird entschieden: Not-Aus, Tageslimits, ein offener Lauf je Ziel und je
+ * Projekt, Diff-Grenze. Alles synchron — zwei Starts können sich nicht
+ * dazwischenschieben.
+ */
+export interface DarkFactoryDeps {
+  /** Ordner des Journals (`<dataDir>/dark`). */
+  root: string;
+  configPath: string;
+  /** `dead`: die Session wird nie mehr arbeiten (gestoppt, Fehler, archiviert, gelöscht). */
+  sessionState(sessionId: string): "alive" | "dead";
+  now?: () => number;
+  log?: (line: string) => void;
+}
+
+export type DarkPreflight = { ok: true } | { ok: false; code: DarkRefusalCode; reason: string };
+
+export interface DarkStatus {
+  enabled: boolean;
+  /** Warum die Dark Factory gerade nichts tut, falls Config oder Journal unlesbar sind. */
+  error: string | null;
+  projects: string[];
+  limits: { maxRunsPerDay: number; maxMergesPerDay: number; maxDiffLines: number } | null;
+  today: { runs: number; merges: number };
+  runs: DarkRunRecord[];
+  refusals: DarkRefusal[];
+}
+
+const HISTORY = 50;
+const clip = (s: string, max = 300) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
+
+export class DarkFactory {
+  private readonly deps: DarkFactoryDeps;
+  private readonly ledger: DarkLedger;
+
+  constructor(deps: DarkFactoryDeps) {
+    this.deps = deps;
+    this.ledger = new DarkLedger(deps.root);
+    if (this.ledger.broken) deps.log?.(`dark factory gesperrt: ${this.ledger.broken}`);
+  }
+
+  settings(): DarkSettings {
+    return readDarkSettings(this.deps.configPath);
+  }
+
+  /** Steht das Projekt in der Allowlist `darkFactory.projects`? */
+  allowsProject(project: string): boolean {
+    const settings = this.settings();
+    if (!settings.ok) return false;
+    const wanted = canonicalProject(project);
+    return settings.config.projects.some((p) => canonicalProject(p) === wanted);
+  }
+
+  /** Vor einem Automationsstart: würde die Zulassung abgelehnt? Eine Ablehnung steht in der Historie. */
+  preflight(project: string, target: string): DarkPreflight {
+    const blocker = this.blocker(canonicalProject(project), target);
+    if (!blocker) return { ok: true };
+    this.refuse(canonicalProject(project), target, blocker);
+    return { ok: false, ...blocker };
+  }
+
+  /** Läuft im Projekt gerade ein Dark-Lauf? */
+  busy(project: string): boolean {
+    this.reconcile();
+    const wanted = canonicalProject(project);
+    return this.ledger.openRuns().some((r) => r.project === wanted);
+  }
+
+  /** Stand des Laufs einer Session; `null`: diese Session wurde nie zugelassen. */
+  outcome(sessionId: string): LoopDarkOutcome | "open" | null {
+    this.reconcile();
+    const run = this.ledger.run(sessionId);
+    return run ? (run.outcome ?? "open") : null;
+  }
+
+  refusalFor(sessionId: string): DarkRefusal | null {
+    return this.ledger.refusals().findLast((r) => r.sessionId === sessionId) ?? null;
+  }
+
+  gateFor(sessionId: string): LoopDarkGate {
+    return {
+      admit: async (run) => this.admit(sessionId, canonicalProject(run.project), run.target),
+      check: async () => this.verdict(sessionId),
+      authorizeMerge: async () => this.authorizeMerge(sessionId),
+      settle: (outcome) => this.settle(sessionId, outcome),
+    };
+  }
+
+  status(): DarkStatus {
+    if (!this.ledger.broken) this.reconcile();
+    const settings = this.settings();
+    const config = settings.ok ? settings.config : null;
+    return {
+      enabled: config?.enabled === true && !this.ledger.broken,
+      error: this.ledger.broken ?? (settings.ok ? null : settings.reason),
+      projects: config?.projects ?? [],
+      limits: config ? { maxRunsPerDay: config.maxRunsPerDay, maxMergesPerDay: config.maxMergesPerDay, maxDiffLines: config.maxDiffLines } : null,
+      today: { runs: this.runsToday(), merges: this.mergesToday() },
+      runs: this.ledger.runs().slice(-HISTORY).reverse(),
+      refusals: this.ledger.refusals().slice(-HISTORY).reverse(),
+    };
+  }
+
+  // ── Entscheidungen ───────────────────────────────────────────────────────
+
+  private admit(sessionId: string, project: string, target: string): LoopDarkVerdict {
+    const known = this.ledger.run(sessionId);
+    if (known) {
+      if (known.project !== project || known.target !== target) return { ok: false, reason: "Session gehört zu einem anderen Dark-Lauf", mergeAuthorized: false };
+      return this.verdict(sessionId);
+    }
+    const blocker = this.blocker(project, target);
+    if (blocker) {
+      this.refuse(project, target, blocker, sessionId);
+      return { ok: false, reason: blocker.reason, mergeAuthorized: false };
+    }
+    this.ledger.append({ type: "admitted", at: this.iso(), sessionId, project, target });
+    return this.verdict(sessionId);
+  }
+
+  private verdict(sessionId: string): LoopDarkVerdict {
+    const run = this.ledger.run(sessionId);
+    const mergeAuthorized = run?.mergeAuthorizedAt !== undefined;
+    const no = (reason: string): LoopDarkVerdict => ({ ok: false, reason, mergeAuthorized });
+    if (this.ledger.broken) return no(this.ledger.broken);
+    if (!run) return no("Dieser Lauf ist nicht zugelassen");
+    if (run.settledAt) return no("Dieser Lauf ist bereits beendet");
+    const settings = this.settings();
+    if (!settings.ok) return no(`Not-Aus: ${settings.reason}`);
+    if (!settings.config.enabled) return no("Not-Aus: darkFactory.enabled ist false");
+    return { ok: true, limits: limitsOf(settings.config), mergeAuthorized };
+  }
+
+  private authorizeMerge(sessionId: string): LoopDarkVerdict {
+    const verdict = this.verdict(sessionId);
+    // Einmal freigegeben bleibt freigegeben (Wiederanlauf zählt nicht doppelt).
+    if (!verdict.ok || verdict.mergeAuthorized) return verdict;
+    const settings = this.settings();
+    const limit = settings.ok ? settings.config.maxMergesPerDay : 0;
+    if (this.mergesToday() >= limit) return { ok: false, reason: `Tageslimit Merges erreicht (${limit} je UTC-Tag)`, mergeAuthorized: false };
+    this.ledger.append({ type: "merge_authorized", at: this.iso(), sessionId });
+    return { ...verdict, mergeAuthorized: true };
+  }
+
+  private settle(sessionId: string, outcome: LoopDarkOutcome): void {
+    const run = this.ledger.run(sessionId);
+    if (!run || run.settledAt || this.ledger.broken) {
+      this.deps.log?.(`dark ${sessionId}: Ergebnis ${outcome.result} nicht gebucht (${this.ledger.broken ?? (run ? "schon beendet" : "unbekannter Lauf")})`);
+      return;
+    }
+    const compact: LoopDarkOutcome = outcome.result === "merged"
+      ? { result: "merged", prUrl: clip(outcome.prUrl) }
+      : { result: "blocked", gate: outcome.gate, reason: clip(outcome.reason), ...(outcome.prUrl ? { prUrl: clip(outcome.prUrl) } : {}) };
+    this.ledger.append({ type: "settled", at: this.iso(), sessionId, outcome: compact });
+  }
+
+  private blocker(project: string, target: string): { code: DarkRefusalCode; reason: string } | null {
+    if (this.ledger.broken) return { code: "state", reason: this.ledger.broken };
+    const settings = this.settings();
+    if (!settings.ok) return { code: "off", reason: `Not-Aus: ${settings.reason}` };
+    if (!settings.config.enabled) return { code: "off", reason: "Not-Aus: darkFactory.enabled ist false" };
+    this.reconcile();
+    const open = this.ledger.openRuns().find((r) => r.target === target || r.project === project);
+    if (open) return { code: "duplicate", reason: `Es läuft schon ein Dark-Lauf (${open.target}, Session ${open.sessionId.slice(0, 8)})` };
+    const limit = settings.config.maxRunsPerDay;
+    if (this.runsToday() >= limit) return { code: "limit", reason: `Tageslimit Läufe erreicht (${limit} je UTC-Tag)` };
+    return null;
+  }
+
+  private refuse(project: string, target: string, blocker: { code: DarkRefusalCode; reason: string }, sessionId?: string): void {
+    this.deps.log?.(`dark abgelehnt ${target}: ${blocker.reason}`);
+    if (this.ledger.broken) return;
+    this.ledger.append({ type: "refused", at: this.iso(), ...(sessionId ? { sessionId } : {}), project, target, code: blocker.code, reason: clip(blocker.reason) });
+  }
+
+  /** Eine tote Session bucht nichts mehr — ihr Lauf darf Ziel und Projekt nicht ewig sperren. */
+  private reconcile(): void {
+    if (this.ledger.broken) return;
+    for (const run of this.ledger.openRuns()) {
+      if (this.deps.sessionState(run.sessionId) !== "dead") continue;
+      this.ledger.append({ type: "settled", at: this.iso(), sessionId: run.sessionId, outcome: { result: "blocked", gate: "verify", reason: "Session beendet, ohne ein Ergebnis zu melden" } });
+    }
+  }
+
+  private iso(): string {
+    return new Date(this.deps.now?.() ?? Date.now()).toISOString();
+  }
+
+  private runsToday(): number {
+    const day = this.iso().slice(0, 10);
+    return this.ledger.runs().filter((r) => r.admittedAt.startsWith(day)).length;
+  }
+
+  private mergesToday(): number {
+    const day = this.iso().slice(0, 10);
+    return this.ledger.runs().filter((r) => r.mergeAuthorizedAt?.startsWith(day)).length;
+  }
+}
+
+const limitsOf = (config: DarkFactoryConfig) => ({
+  baseBranch: config.baseBranch,
+  requiredChecks: config.requiredChecks,
+  maxDiffLines: config.maxDiffLines,
+  ciTimeoutMs: config.ciTimeoutMinutes * 60_000,
+  reviewTimeoutMs: config.reviewTimeoutMinutes * 60_000,
+});

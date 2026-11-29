@@ -2,15 +2,17 @@ import { spawn } from "node:child_process";
 import { resolve as pathResolve } from "node:path";
 import {
   AutomationService, BUILTIN_ACTIONS, detectedActions, isProjectPathAllowed,
-  type AutomationLauncher, type AutomationPrechecker, type PrecheckResult, type SessionManager,
+  type AutomationLauncher, type AutomationPrechecker, type DarkFactory, type DarkRefusalCode, type DispatchResult, type PrecheckResult, type SessionManager,
 } from "@ancientvoid/core";
-import { actionArgv, SwarmStart, AUTOMATION_LIMITS, type ActionDefinition, type AutomationOutcome } from "@ancientvoid/contracts";
+import { actionArgv, automationPolicyFor, isLoopAdapter, loopAdapterId, AUTOMATION_ACTOR, LOOP_ARG, SwarmStart, AUTOMATION_LIMITS, type ActionDefinition, type AutomationDefinition, type AutomationOutcome, type LoopStartSpec } from "@ancientvoid/contracts";
 import type { AutomationSkipReason } from "@ancientvoid/contracts";
 import type { HubSwarm } from "../swarm/index.ts";
 
 export interface HubAutomationDeps {
   dataDir: string; hostId: string; sessions: SessionManager; projectRoots: string[];
   swarm?: HubSwarm;
+  /** EPIC-P91: ohne sie startet kein Loop-Ziel. */
+  darkFactory?: DarkFactory;
   actions?: ActionDefinition[];
   log?: (line: string) => void;
 }
@@ -20,6 +22,40 @@ export function mapLaunchFailure(message: string): AutomationSkipReason {
   if (/budget|quota|usage|kontingent/i.test(message)) return "quota";
   if (/policy|erlaubt|permission|denied|403|401|login|anmeld|auth/i.test(message)) return "auth";
   return "host_down";
+}
+
+const DARK_SKIP: Record<DarkRefusalCode, AutomationSkipReason> = { off: "dark_off", limit: "dark_limit", duplicate: "dark_duplicate", state: "dark_off" };
+
+type LoopTarget = Extract<AutomationDefinition["target"], { kind: "loop" }>;
+
+/**
+ * ADR-0129 §5: der einzige Weg des Akteurs `automation` — `ralph-hub` in `dark`
+ * auf einem Projekt der Allowlist, sonst Skip mit Grund.
+ */
+async function launchDark(deps: HubAutomationDeps, target: LoopTarget, goal: string | null, claimKey: string): Promise<DispatchResult> {
+  const dark = deps.darkFactory;
+  if (!dark) return { ok: false, reason: "dark_off", detail: "Dark Factory ist auf diesem Hub nicht eingerichtet" };
+  const scope = { loop: target.loop, mode: target.mode, projectAllowed: dark.allowsProject(target.project) };
+  if (automationPolicyFor("loops.start", scope) !== "allow") return { ok: false, reason: "auth", detail: "Projekt steht nicht in darkFactory.projects" };
+  if (deps.projectRoots.length && !(await isProjectPathAllowed(target.project, deps.projectRoots))) return { ok: false, reason: "auth", detail: "Projekt außerhalb der freigegebenen Wurzeln" };
+  if (!target.target) return { ok: false, reason: "precheck", detail: "Loop-Ziel ohne target" };
+  const preflight = dark.preflight(target.project, target.target);
+  if (!preflight.ok) return { ok: false, reason: DARK_SKIP[preflight.code], detail: preflight.reason };
+  const start: LoopStartSpec = {
+    project: target.project,
+    ...(goal ? { goal } : {}),
+    mode: target.mode,
+    options: { target: target.target, command: target.command, ...(target.maxTurns ? { maxTurns: String(target.maxTurns) } : {}) },
+  };
+  const record = await deps.sessions.create(
+    { adapter: loopAdapterId(target.loop), project: target.project, ...(goal ? { prompt: goal } : {}), args: { [LOOP_ARG]: start } },
+    `${AUTOMATION_ACTOR}:${claimKey}`,
+  );
+  if (record.status !== "error") return { ok: true, sessionId: record.id };
+  const refusal = dark.refusalFor(record.id);
+  return refusal
+    ? { ok: false, reason: DARK_SKIP[refusal.code], detail: refusal.reason }
+    : { ok: false, reason: "precheck", detail: `Dark-Start gescheitert — Grund im Verlauf der Session ${record.id}` };
 }
 
 export function createHubAutomationService(deps: HubAutomationDeps): AutomationService {
@@ -64,7 +100,10 @@ export function createHubAutomationService(deps: HubAutomationDeps): AutomationS
           rememberScriptOutcome(claimKey, code === "timeout" ? "timeout" : code === 0 ? "succeeded" : "failed");
           return { ok: true };
         }
+        if (definition.target.kind === "loop") return await launchDark(deps, definition.target, text, claimKey);
         const target = definition.target;
+        // ADR-0129: ein Session-Ziel startet nie einen Loop — dafür gibt es das Ziel „loop“.
+        if (isLoopAdapter(target.harness)) return { ok: false, reason: "auth", detail: "Loops startet eine Automation nur als Ziel „loop“" };
         if (deps.projectRoots.length && !(await isProjectPathAllowed(target.project, deps.projectRoots))) return { ok: false, reason: "auth", detail: "Projekt außerhalb der freigegebenen Wurzeln" };
         const record = await deps.sessions.create({ adapter: target.harness, project: target.project, prompt: text,
           ...(target.model ? { model: target.model } : {}), workspaceMode: target.workdir }, `automation:${claimKey}`);
@@ -93,6 +132,10 @@ export function createHubAutomationService(deps: HubAutomationDeps): AutomationS
       }
       // ADR-0080: ein Skript-Claim ohne Spiegel hat keine Referenz — nach einem Neustart bleibt das Ergebnis unbekannt (K7).
       if (!claim.sessionId) return { state: "unknown", detail: "Skript-Ergebnis nach Neustart unbekannt" };
+      // EPIC-P91: ein Dark-Lauf endet mit seinem Gate-Ergebnis, nicht mit dem ersten Zug-Ende.
+      const dark = deps.darkFactory?.outcome(claim.sessionId);
+      if (dark === "open") return { state: "running" };
+      if (dark) return { state: "settled", outcome: dark.result === "merged" ? "succeeded" : "failed" };
       const session = deps.sessions.get(claim.sessionId);
       if (!session) return { state: "unknown", detail: "Referenzierte Session nicht verfügbar" };
       const tail = await deps.sessions.tail(session.id, Math.max(0, session.lastSeq - 256), 256);

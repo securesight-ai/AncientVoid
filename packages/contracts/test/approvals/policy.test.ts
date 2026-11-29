@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { POLICY, POLICY_OPERATIONS, actorKind, policyFor } from "../../src/approvals/policy.ts";
+import { AUTOMATION_GRANT, POLICY, POLICY_OPERATIONS, actorKind, automationPolicyFor, policyFor } from "../../src/approvals/policy.ts";
 import { displayTokenAllows } from "../../src/approvals/display.ts";
 
 describe("policy table (T7.4)", () => {
@@ -105,5 +105,37 @@ describe("policy table — Projektanlage über die Flotte (BUG-0188)", () => {
     for (const label of ["agent:mcp", "bridge:s1", "display:nyx", "companion:pc"]) {
       expect(policyFor("projects.create", label)).toBe("deny");
     }
+  });
+});
+
+describe("policy table — Dark Factory (EPIC-P91 T91.4, ADR-0129 §5)", () => {
+  const granted = { loop: "ralph-hub", mode: "dark", projectAllowed: true };
+
+  it("loops.start gehört weiter allein dem Menschen", () => {
+    expect(POLICY["loops.start"]).toEqual({ human: "allow", fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" });
+    for (const label of ["agent:mcp", "bridge:s1", "fleet:home", "display:nyx", "companion:pc", "automation:x"]) expect(policyFor("loops.start", label), label).toBe("deny");
+  });
+
+  it("der interne Akteur wird am Label erkannt", () => {
+    expect(actorKind("automation")).toBe("automation");
+    expect(actorKind("automation:aut-1:2:event:BUG-0001")).toBe("automation");
+    expect(actorKind("automation-pc")).toBe("human");
+  });
+
+  it("über HTTP darf automation nichts — jede Operation einzeln", () => {
+    expect([...POLICY_OPERATIONS].filter((op) => policyFor(op, "automation:x") !== "deny" || policyFor(op, "automation") !== "deny")).toEqual([]);
+  });
+
+  it("intern genau eine Aktion: loops.start mit ralph-hub + dark auf einem Allowlist-Projekt", () => {
+    expect(AUTOMATION_GRANT).toEqual({ operation: "loops.start", loop: "ralph-hub", mode: "dark" });
+    expect(POLICY_OPERATIONS.filter((op) => automationPolicyFor(op, granted) === "allow")).toEqual(["loops.start"]);
+    for (const scope of [
+      { ...granted, loop: "ralph" },
+      { ...granted, loop: "aspark-factory" },
+      { ...granted, mode: "goal-gate" },
+      { loop: "ralph-hub", projectAllowed: true },
+      { ...granted, projectAllowed: false },
+      { loop: "ralph-hub", mode: "dark" },
+    ]) expect(automationPolicyFor("loops.start", scope), JSON.stringify(scope)).toBe("deny");
   });
 });

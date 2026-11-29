@@ -98,9 +98,10 @@ Lauf aus State-Datei + Session-Snapshot wieder auf (K7, nichts doppelt).
 ### Betriebsart `dark`: vom Ziel bis zum Merge (ADR-0129)
 
 `dark` ist riskant (Bestätigung im Start-Formular, nur Menschen am eigenen
-Gerät) und läuft ohne Menschen. Der Start braucht die Bremsen des Hubs
-(Not-Aus, Limits, Allowlist aus EPIC-P91 T91.4); solange der Hub sie nicht
-mitgibt, lehnt der Connector `dark` ab.
+Gerät) und läuft ohne Menschen. Jeder Start geht durch die Bremsen des Hubs
+([Konfiguration `darkFactory`](configuration.md#dark-factory-darkfactory)):
+Not-Aus (Vorgabe: aus), Tageslimits, ein offener Lauf je Ziel und Projekt,
+Diff-Grenze. Ohne diese Bremsen lehnt der Connector `dark` ab.
 
 | Gate | Grün heißt | Rot endet als `blocked` bei |
 |---|---|---|
@@ -118,11 +119,54 @@ mitgibt, lehnt der Connector `dark` ab.
   trägt er in `.git/info/exclude` ein.
 - Nach `blocked` bleiben Branch und PR stehen; ein Mensch entscheidet.
 - Nach einem Hub-Neustart (K7) geht es in der gespeicherten Phase weiter; ein
-  vorhandener PR wird übernommen, kein zweiter angelegt.
+  vorhandener PR wird übernommen, kein zweiter angelegt. Das gilt nach einem
+  Absturz und mit dem tmux-Runner. Ohne tmux stoppt ein geordnetes
+  Herunterfahren alle Sessions; ein offener Dark-Lauf endet dann `blocked`.
 - „Stop“ beendet den Lauf als `blocked`. Ein bereits aktivierter Auto-Merge
   lässt sich dann womöglich nicht mehr abschalten — das steht als
   `loop.broken` im Verlauf.
 - Connector-Config: `ciPollMs` (Vorgabe 20000), `ghCommand` (Vorgabe `gh`).
+
+#### Start per Automation
+
+Eine Automation mit Ziel `loop` startet `ralph-hub` in `dark` ohne Menschen.
+Der Hub handelt dabei als interner Akteur `automation`; er darf nur diese eine
+Aktion und nur in Projekten aus `darkFactory.projects` (zusätzlich gilt
+`projectRoots`). Anlegen und ändern kann solche Automationen nur ein Mensch an
+diesem Hub, derzeit über `hubctl` mit einer JSON-Definition; die PWA zeigt sie
+an, bearbeitet sie aber nicht.
+
+```json
+{
+  "name": "Bugs nachts beheben",
+  "schedule": { "kind": "event", "event": "bug_created" },
+  "target": {
+    "kind": "loop", "loop": "ralph-hub", "mode": "dark",
+    "project": "/srv/checkouts/mein-repo",
+    "command": "claude -p {prompt}"
+  }
+}
+```
+
+Bei Zeitplänen (`once`, `daily`, `cron` …) steht das Ziel fest
+(`"target": "BUG-0170"`, optional `maxTurns`). Beim Auslöser `event` kommt das
+Ziel aus dem Ereignis; `target` entfällt, und „Jetzt ausführen“ gibt es nicht.
+
+| Auslöser | feuert, wenn | Ziel |
+|---|---|---|
+| `bug_created` | auf `origin/<baseBranch>` eine neue Datei `bugs/bug-NNNN-*.md` mit `status: open` liegt | `BUG-NNNN` |
+| `verify_red_main` | ein Pflicht-Check auf dem Basis-Branch rot abgeschlossen ist | `CI-<sha7>` |
+
+- Der Hub fragt alle `triggerPollSeconds` selbst nach, nur lesend (`git fetch`,
+  `git ls-tree`, `git show`, `gh api`), und nur in Projekten der Allowlist.
+- Der erste Blick ist die Ausgangslage: Altbestand löst nichts aus. Jedes
+  Ereignis feuert höchstens einmal; läuft im Projekt schon ein Dark-Lauf,
+  wartet es.
+- Eine abgelehnte Zulassung steht in der Laufhistorie der Automation
+  (`dark_off`, `dark_limit`, `dark_duplicate`) und im Dark-Journal.
+- `GET /api/dark-factory` zeigt Schalter, Limits, heutigen Verbrauch, Läufe,
+  Ablehnungen und den letzten Fehler je Auslöser.
+- Die Allowlist gilt beim Start. Laufende Läufe hält nur der Not-Aus an.
 
 ## aSPARK-Factory (`@ancientvoid/loop-aspark-factory`)
 
