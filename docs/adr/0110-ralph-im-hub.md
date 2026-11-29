@@ -64,3 +64,10 @@ geteilte Box/der Rechner darf nicht endlos spawnen.
   ersten Turn (loop.broken), nicht still.
 - Der Beobachter `ralph` (Hermes) bleibt unberührt — zwei Wege, ein Protokoll.
 - Menschen-Abnahme (echter Grind mit echtem LLM) läuft über EPIC-P000.
+
+## Nachtrag 29.11.2026 — §5 gilt nur noch für `goal-gate` (ADR-0129)
+
+Die Betriebsart `dark` darf pushen, einen PR anlegen und mergen — aber
+ausschließlich der Connector, nur bei grünem `verify`, Review-Rolle und CI.
+Für `goal-gate` gilt §5 unverändert. Details und Grenzen:
+[ADR-0129](0129-dark-factory-ralph-connector-merge.md).
