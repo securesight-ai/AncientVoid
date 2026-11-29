@@ -523,6 +523,17 @@ test.describe("Tokens und Kontext je Session (ADR-0032)", () => {
     expect(totals.processed ?? 0).toBeGreaterThan(10 * (totals.generated ?? 0));
   });
 
+  // BUG-0297: pi verdichtet nach dem Fenster aus seinem eigenen Katalog. Steht es nicht in der
+  // Konfiguration und kennt die Tabelle das Modell nicht, kommt es aus `pi --list-models`
+  // (Stand-in: `evo  qwen-e2e  131.1K`) — nicht „Fenstergröße unbekannt“ und kein geratenes Fenster.
+  test("pi ohne konfiguriertes Fenster: der freie Kontext rechnet mit dem Fenster aus pi --list-models", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "pi-listing", prompt: "Wie viele Zeilen?" });
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "turn over");
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    // Füllung 53 + 1.057 Cache = 1.110; pi nennt 131.1K → 131.100, also 129.990 frei.
+    await expect(app.locator(".run-strip .run-tokens")).toHaveText("70 Tokens erzeugt · 2.224 Tokens verarbeitet · Kontext 1 % · frei 129.990 von 131.100");
+  });
+
   // EPIC-P43 T43.4 (Kleinkram-Regel 1): Unbekanntes schweigt in der Statuszeile und steht im Bericht.
   test("ohne Meldung des Providers schweigt die Statuszeile zum Kontext, der Bericht sagt es ausdrücklich", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "dummy" });
