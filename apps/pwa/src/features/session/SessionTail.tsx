@@ -1659,16 +1659,12 @@ export function SessionTail({
   const showReply = steerSupported;
   // T1.6-3/AC-P1.6-2: no back-arrow up top anymore — "Übersicht" in the
   // dock below is the one way back, reachable from anywhere with one tap.
-  const modelLabel = contextMetadata?.model ?? session.model;
-  // 2026-10-26: the model is ALWAYS visible — the adapter's own event wins
-  // (it names what really runs), then the record (session choice or the
-  // registration's configured default), else the honest "Standardmodell".
-  const shownModel =
-    typeof modelLabel === "string" && modelLabel
-      ? modelLabel
-      : typeof session.model === "string" && session.model
-        ? session.model
-        : t("common.default_model");
+  const modelLabel = contextMetadata?.model ?? record.model;
+  const shownModel = modelLabel || t("common.default_model");
+  const hostLabel = record.hostId && record.hostId !== "local"
+    ? (hostNames.get(record.hostId) ?? record.hostId.slice(0, 8))
+    : t("common.this_machine");
+  const harnessLabel = record.harness === "ide" ? "IDE" : record.harness === "desktop-app" ? t("session.details_desktop_app") : "CLI";
   // Ja/Nein-Rückfrage: die letzte Assistant-Nachricht endet auf „?“ —
   // QuickConfirm bietet dann Ja/Nein, solange das Antwortfeld leer ist.
   const agentQuestion = lastAssistantQuestion(shownEvents);
@@ -1991,12 +1987,7 @@ export function SessionTail({
                   session.adapter
                 )}{" "}
                 · {loopView ? "" : `${shownModel} · `}
-                {session.hostId
-                  ? (hostNames.get(session.hostId) ??
-                    (session.hostId === "local"
-                      ? t("common.this_machine")
-                      : session.hostId.slice(0, 8)))
-                  : t("common.this_machine")}
+                {hostLabel}
                 {session.controlMode !== "mirror" && (
                   <>
                     {" · "}
@@ -3050,9 +3041,6 @@ export function SessionTail({
           )}
         </div>
       </div>
-      {/* Nutzerwunsch 29.11.2026: Der gekürzte Kopf-Titel ist ein Knopf —
-       * das Modal zeigt Titel und Ursprung komplett, ungekürzt und
-       * umgebrochen (Sheet: Fokusfalle, Esc, Klick auf die Hinterlegung). */}
       <Modal
         open={titleModalOpen}
         onClose={() => setTitleModalOpen(false)}
@@ -3064,6 +3052,25 @@ export function SessionTail({
         {record.originIntent && (
           <p class="ui-modal-text">{t("session.origin_intent", { text: record.originIntent })}</p>
         )}
+        <dl class="kv-list session-title-details">
+          {[
+            [t("status.harness"), isLoop ? harnessLabel : `${record.adapter} · ${harnessLabel}`],
+            [t("common.model"), isLoop && !modelLabel ? t("session.no_report") : shownModel],
+            [t("loops.loop"), isLoop ? record.adapter.slice("loop:".length) : t("loops.no_loop")],
+            ...(loopView ? [
+              [t("loops.mode"), loopView.mode ?? t("session.no_report")],
+              ...(loopView.line ? [[t("session.details_line"), loopView.line]] : []),
+            ] : []),
+            ...(record.permissionMode || !isLoop ? [[t("session.details_permission"), record.permissionMode ?? t("session.no_report")]] : []),
+            [t("session.details_control"), record.controlMode],
+            [t("common.host"), hostLabel],
+          ].map(([label, value]) => (
+            <div class="kv-row" key={label}>
+              <dt class="k">{label}</dt>
+              <dd class="v">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </Modal>
       <MainSyncModal
         open={mainSyncModalOpen}

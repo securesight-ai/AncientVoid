@@ -82,3 +82,19 @@ test("Titel und Ursprung kürzen sich je auf eine Zeile; Antippen zeigt beide ko
   await app.keyboard.press("Escape");
   await expect(modal).not.toBeVisible();
 });
+
+test("der Sitzungstitel öffnet Harness, Modell und Berechtigungsmodus", async ({ app, hub }) => {
+  const result = await hub.api<SessionRecord>("/api/sessions", {
+    body: { project: hub.alpha, adapter: "claude", model: "sonnet", permissionMode: "plan", prompt: "Titel-Details" },
+  });
+  expect(result.status).toBe(201);
+  await app.goto(`${hub.origin}/#/sessions/${result.body.id}`);
+  await app.locator(".session-top-title").click();
+  const dialog = app.getByRole("dialog", { name: "Sitzungsdetails" });
+  const detail = (label: string) => dialog.locator(".kv-row").filter({ has: app.getByText(label, { exact: true }) }).locator("dd");
+  await expect(detail("Harness")).toHaveText("claude · CLI");
+  await expect(detail("Modell")).toHaveText(/sonnet/);
+  // Die Claude-Attrappe meldet nach dem Start den tatsächlich laufenden Modus.
+  await expect(detail("Berechtigungsmodus")).toHaveText("auto");
+  await expect(detail("Loop")).toHaveText("kein Loop");
+});

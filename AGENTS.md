@@ -6,6 +6,7 @@ AncientVoid: local-first Hub, um Coding-Agenten vom Handy zu
 überwachen/steuern. Basis-Dokumente: `epics/` (PRD + Epics P0–P4.5, Planungsentwürfe P5–P12) —
 **lesen, bevor Features gebaut werden.** Epic-Gating: P(n) startet erst,
 wenn die Exit-Kriterien von P(n-1) grün sind.
+Vor Beginn eines Epics den [Startcheck](.claude/skills/epic-creation/SKILL.md#startcheck) für offene PRs und parallele Sessions ausführen.
 
 **On hold (Nutzerentscheid 15.11.2026):** P30 und P31 bleiben ausdrücklich
 zurückgestellt. Nicht als nächste Aufgabe empfehlen oder automatisch starten;

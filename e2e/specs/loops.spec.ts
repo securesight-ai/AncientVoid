@@ -67,6 +67,13 @@ test.describe("Loop / Dark Factory im Start-Formular", () => {
   test("Kopf-Abzeichen und Panel zeigen Betriebsart, Fortschritt und Gate; Pause und Betriebsart gehen an den Loop (T19.6)", async ({ app }) => {
     await startLoop(app);
     await expect(app.locator(".session-top-meta .loop-badge")).toHaveText("Loop · fake-loop · ruhig");
+    await app.locator(".session-top-title").click();
+    const details = app.getByRole("dialog", { name: "Sitzungsdetails" });
+    await expect(details).toContainText("fake-loop");
+    await expect(details.locator(".kv-row").filter({ hasText: "Betriebsart" }).locator("dd")).toHaveText("ruhig");
+    await expect(details).toBeFocused();
+    await app.keyboard.press("Escape");
+    await expect(details).toBeHidden();
     await expect(app.locator(".loop-panel")).toContainText("1 von 3 Aufgaben · bauen");
     await expect(app.locator("[data-testid=loop-gate]")).toContainText("policy: bestanden");
     await expect(app.locator(".loop-bar")).toHaveAttribute("aria-valuenow", "33");
