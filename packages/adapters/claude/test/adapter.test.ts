@@ -212,13 +212,15 @@ describe("claude adapter — lifecycle against a real captured stream", () => {
   it("steer(prompt) nach Exit resumed mit der session_id aus der init-Zeile des Streams", async () => {
     const spawnedCmds: string[][] = [];
     const proc = fakeStreamingClaude();
+    const thresholds: (string | undefined)[] = [];
     const ctx = makeRecordingContext({
-      spawnWorker: async (cmd) => {
+      spawnWorker: async (cmd, opts) => {
+        thresholds.push(opts?.env?.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE);
         spawnedCmds.push(cmd);
         return proc;
       },
     });
-    const adapter = createAdapter();
+    const adapter = createAdapter({ autoCompactAtPercent: 65 });
     const handle = await adapter.start({ adapter: "claude", project: "/tmp", prompt: "first" }, ctx);
     // die session_id aus der system/init-Zeile der Fixture übernehmen
     proc.pushLines(`${JSON.stringify({ type: "system", subtype: "init", cwd: "/tmp", session_id: "d154ee1b-a065-42dc-b523-c5810f077d2d", tools: [] })}\n`);
@@ -228,6 +230,7 @@ describe("claude adapter — lifecycle against a real captured stream", () => {
     const ack = await adapter.steer(handle, { kind: "prompt", text: "follow up" }, ctx);
     expect(ack.ok).toBe(true);
     expect(spawnedCmds).toHaveLength(2);
+    expect(thresholds).toEqual(["65", "65"]);
     expect(spawnedCmds[1]).toContain("--resume");
     expect(spawnedCmds[1]).toContain("d154ee1b-a065-42dc-b523-c5810f077d2d");
   });
