@@ -1,6 +1,6 @@
 import { promptEnhancerSettingsPath, type PromptEnhancerPreferences, type PromptEnhancerSettings } from "@ancientvoid/contracts";
 import type { EvalLaunch, EvalLaunchList } from "@ancientvoid/contracts";
-import { compactionSettingsPath, type CompactionSettings } from "@ancientvoid/contracts";
+import { compactionSettingsPath, type CompactionSettings, type ContextMetadata } from "@ancientvoid/contracts";
 import { errorText } from "./i18n/index.ts";
 import type { PromptRecommendation, SkillArtifact, RewriteEngine, SkippedEngine, SessionActivity, SessionRecord as SessionContract } from "@ancientvoid/contracts";
 import type { KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, KnowledgeSourceInputRaw, KnowledgeSourceView } from "@ancientvoid/contracts";
@@ -1004,6 +1004,7 @@ export interface SessionTokenTotals {
   generated: number | null;
   processed: number | null;
   contextFill: number | null;
+  contextMetadata?: ContextMetadata | null;
   cacheRead: number | null;
   usageEvents: number;
   estimated: boolean;
@@ -1410,7 +1411,9 @@ function createHubApi(P: (path: string) => string) {
       P(`/api/code/archive?${target}&path=${encodeURIComponent(path)}`),
     ),
   codeOffice: (target: string, path: string) =>
-    api<{ revision: string; sections: { title: string; text: string }[]; note: string }>(P(`/api/code/office?${target}&path=${encodeURIComponent(path)}`)),
+    api<{ revision: string; sections: { title: string; text: string }[]; note: string; sheets?: { name: string; rows: string[][]; truncated: boolean }[] }>(
+      P(`/api/code/office?${target}&path=${encodeURIComponent(path)}`),
+    ),
   /** EPIC-P48 (ADR-0062): Repo-Graph und Diagnose-Überlagerung; `target` wie Code-Routen. */
   graph: (target: string) => api<GraphReport>(P(`/api/graph?${target}`)),
   graphDiagnose: (target: string) => api<GraphDiagnosis>(P(`/api/graph/diagnose?${target}`), { method: "POST", body: "{}" }),
@@ -1583,6 +1586,9 @@ function createHubApi(P: (path: string) => string) {
     api<WorkspacePreviewTicket>(P(`/api/sessions/${id}/workspace/services/${encodeURIComponent(serviceId)}/preview-ticket`), { method: "POST", body: "{}" }),
   /** Die Proxy-Basis für iframes: Ticket statt Bearer (ADR-0051 §6). */
   workspaceProxyBase: (id: string, serviceId: string) => P(`/api/sessions/${id}/workspace/services/${encodeURIComponent(serviceId)}/proxy`),
+  /** EPIC-P92: ein Ergebnis dauerhaft sichern (Mensch: tut; ein Agent bekommt `approvalId` statt einer Id). */
+  saveSessionArtifact: (sessionId: string, path: string) =>
+    api<{ ok: boolean; attachmentId?: string; approvalId?: string; detail?: string }>(P(`/api/sessions/${sessionId}/artifacts`), { method: "POST", body: JSON.stringify({ path }) }),
   stopSession: (id: string) =>
     api<{ ok: boolean }>(P(`/api/sessions/${id}/stop`), { method: "POST", body: "{}" }),
   /** T8.6: rename and pin. autoResumeOnLimit: ADR-0076 Nachtrag — Option

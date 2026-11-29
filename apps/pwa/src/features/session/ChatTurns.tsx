@@ -120,7 +120,7 @@ export function ChatTurns({
             </div>
           )}
           {item.kind === "event" ? (
-            <EventRow event={item.event} expanded={expanded.has(item.event.seq)} onToggleExpand={() => onToggleExpand(item.event.seq)} toolResult={undefined} onJump={onJump} sessionRef={sessionRef} showActor={multiActor} fileLinks={fileLinks} />
+            <EventRow event={item.event} expanded={expanded.has(item.event.seq)} onToggleExpand={() => onToggleExpand(item.event.seq)} toolResult={undefined} onJump={onJump} sessionRef={sessionRef} showActor={multiActor} fileLinks={fileLinks} hostId={hostId ?? null} />
           ) : item.kind === "artifacts" ? (
             <ArtifactCards item={item} sessionId={sessionId} hostId={hostId} onOpenFile={onOpenFile} />
           ) : item.kind === "unknown" ? (

@@ -13,6 +13,18 @@ interface AttachmentRow {
   kind: string;
   created_at: string;
   extraction: string;
+  origin?: string | null;
+  session_id?: string | null;
+  source_path?: string | null;
+}
+
+/** EPIC-P92: Herkunft eines Anhangs — fehlt bei Nutzern, die vor P92 hochgeladen haben. */
+export interface AttachmentHerkunft {
+  origin: "user" | "agent";
+  sessionId?: string;
+  path?: string;
+  /** false = keine Auslese im Hintergrund (ein Ergebnis ist Ausgabe, keine Eingabe). */
+  extract?: boolean;
 }
 
 function toRecord(row: AttachmentRow): AttachmentRecord {
@@ -24,6 +36,8 @@ function toRecord(row: AttachmentRow): AttachmentRecord {
     kind: row.kind as AttachmentKind,
     createdAt: row.created_at,
     extraction: JSON.parse(row.extraction) as AttachmentExtraction,
+    ...(row.origin === "user" || row.origin === "agent" ? { origin: row.origin } : {}),
+    ...(row.session_id && row.source_path ? { source: { sessionId: row.session_id, path: row.source_path } } : {}),
   };
 }
 
@@ -55,7 +69,7 @@ export class AttachmentStore {
     return join(this.dir, id);
   }
 
-  async save(bytes: Uint8Array, name: string, mimeType: string): Promise<AttachmentRecord> {
+  async save(bytes: Uint8Array, name: string, mimeType: string, herkunft: AttachmentHerkunft = { origin: "user" }): Promise<AttachmentRecord> {
     if (bytes.byteLength === 0) throw new Error("Leere Datei.");
     if (bytes.byteLength > MAX_ATTACHMENT_BYTES) throw new Error(`Datei zu groß (${Math.round(bytes.byteLength / 1024 / 1024)} MB, erlaubt ${MAX_ATTACHMENT_BYTES / 1024 / 1024} MB).`);
     const id = createHash("sha256").update(bytes).digest("hex");
@@ -65,6 +79,7 @@ export class AttachmentStore {
     await writeFile(this.pathOf(id), bytes, { mode: 0o600 });
     const clean = cleanName(name);
     const mime = mimeType || "application/octet-stream";
+    const auslesen = herkunft.extract !== false;
     const record: AttachmentRecord = {
       id,
       name: clean,
@@ -72,12 +87,25 @@ export class AttachmentStore {
       bytes: bytes.byteLength,
       kind: attachmentKind(mime, clean),
       createdAt: new Date().toISOString(),
-      extraction: { status: "pending", method: null, chars: 0, error: null },
+      extraction: auslesen ? { status: "pending", method: null, chars: 0, error: null } : { status: "none", method: null, chars: 0, error: null },
+      origin: herkunft.origin,
+      ...(herkunft.sessionId && herkunft.path ? { source: { sessionId: herkunft.sessionId, path: herkunft.path } } : {}),
     };
     this.db
-      .prepare("INSERT INTO attachments (id, name, mime_type, bytes, kind, created_at, extraction) VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .run(record.id, record.name, record.mimeType, record.bytes, record.kind, record.createdAt, JSON.stringify(record.extraction));
-    this.running.set(id, this.extract(record).finally(() => this.running.delete(id)));
+      .prepare("INSERT INTO attachments (id, name, mime_type, bytes, kind, created_at, extraction, origin, session_id, source_path) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(
+        record.id,
+        record.name,
+        record.mimeType,
+        record.bytes,
+        record.kind,
+        record.createdAt,
+        JSON.stringify(record.extraction),
+        herkunft.origin,
+        record.source?.sessionId ?? null,
+        record.source?.path ?? null,
+      );
+    if (auslesen) this.running.set(id, this.extract(record).finally(() => this.running.delete(id)));
     return record;
   }
 

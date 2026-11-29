@@ -15,8 +15,9 @@ export type RenderKind = "markdown" | "mermaid" | "json" | "yaml" | "table" | "n
 const OFFICE = new Set(["docx", "xlsx", "pptx", "odt", "ods", "odp"]);
 const ARCHIVE = new Set(["zip", "jar", "whl", "apk"]);
 
-export function renderKindOf(meta: FileMeta): RenderKind | null {
-  const ext = meta.path.toLowerCase().split(".").pop() ?? "";
+export function renderKindOf(meta: FileMeta, name?: string | null): RenderKind | null {
+  // EPIC-P92: ein Anhang liegt unter seiner Id — die Endung kommt dann aus seinem Namen.
+  const ext = (name ?? meta.path).toLowerCase().split(".").pop() ?? "";
   if (meta.family === "text") {
     if (ext === "md" || ext === "markdown") return "markdown";
     if (ext === "mmd" || ext === "mermaid") return "mermaid";
@@ -73,8 +74,60 @@ const Inline = ({ items }: { items: MdInline[] }) => (
   </>
 );
 
-function MdBlockView({ block }: { block: MdBlock }) {
+/** EPIC-P92: Bildpfad relativ zur Markdown-Datei — nur innerhalb des gleichen Zielorts, nie per Schema oder `..` über die Wurzel. */
+export function resolveImageSrc(baseDir: string, src: string): string | null {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith("//") || src.includes("\\") || src.includes("\0")) return null;
+  const clean = src.split("#")[0]!;
+  if (!clean || clean.startsWith("/")) return null;
+  const teile = [...(baseDir ? baseDir.split("/") : []), ...clean.split("/")];
+  const out: string[] = [];
+  for (const teil of teile) {
+    if (!teil || teil === ".") continue;
+    if (teil === "..") {
+      if (out.length === 0) return null;
+      out.pop();
+      continue;
+    }
+    out.push(teil);
+  }
+  return out.join("/");
+}
+
+/** Ein relatives Bild lädt Bytes und Anzeige erst beim Einhängen (Blob, wird freigegeben). */
+function MdImage({ api, target, baseDir, src, alt }: { api: HubApi; target: string; baseDir: string; src: string; alt: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [fehler, setFehler] = useState(false);
+  const pfad = resolveImageSrc(baseDir, src);
+  useEffect(() => {
+    if (!pfad) {
+      setFehler(true);
+      return;
+    }
+    let lebt = true;
+    let gemacht = "";
+    api
+      .codeRawUrl(target, pfad, "")
+      .then((u) => {
+        gemacht = u;
+        if (lebt) setUrl(u);
+        else URL.revokeObjectURL(u);
+      })
+      .catch(() => {
+        if (lebt) setFehler(true);
+      });
+    return () => {
+      lebt = false;
+      if (gemacht) URL.revokeObjectURL(gemacht);
+    };
+  }, [api, target, pfad]);
+  if (fehler) return <span class="dim md-img-fehlt">[{alt || src}]</span>;
+  return url ? <img class="nb-img md-img" src={url} alt={alt} loading="lazy" decoding="async" data-testid="md-img" /> : <span class="dim">…</span>;
+}
+
+function MdBlockView({ block, bilder }: { block: MdBlock; bilder?: { api: HubApi; target: string; baseDir: string } }) {
   switch (block.t) {
+    case "img":
+      return bilder ? <MdImage api={bilder.api} target={bilder.target} baseDir={bilder.baseDir} src={block.src} alt={block.alt} /> : <span class="dim">[{block.alt || block.src}]</span>;
     case "heading": {
       const H = `h${Math.min(block.level + 1, 6)}` as "h2";
       return <H><Inline items={block.inline} /></H>;
@@ -128,7 +181,16 @@ function TextRendered({ api, target, meta, kind, onStale }: { api: HubApi; targe
   if (!state) return <EmptyState text={t("common.loading")} />;
   if ("error" in state) return <div class="files-error" role="status">{state.error}</div>;
   const { text } = state;
-  if (kind === "markdown") return <div class="md-view" data-testid="md-view">{parseMarkdown(text).map((b, k) => <MdBlockView key={k} block={b} />)}</div>;
+  if (kind === "markdown") {
+    const baseDir = meta.path.split("/").slice(0, -1).join("/");
+    return (
+      <div class="md-view" data-testid="md-view">
+        {parseMarkdown(text).map((b, k) => (
+          <MdBlockView key={k} block={b} bilder={{ api, target, baseDir }} />
+        ))}
+      </div>
+    );
+  }
   if (kind === "json") {
     try {
       return <div class="json-view" data-testid="json-view"><JsonTree node={jsonNodes(JSON.parse(text), "$")} open /></div>;
@@ -217,7 +279,35 @@ function OfficeView({ api, target, meta }: { api: HubApi; target: string; meta: 
   return (
     <div class="office-view" data-testid="office-view">
       <div class="dim file-note">{res.note}</div>
-      {res.sections.map((s, k) => <section key={k}><h3>{s.title}</h3><pre class="nb-out">{s.text}</pre></section>)}
+      {res.sheets && res.sheets.length > 0
+        ? res.sheets.map((sheet, k) => {
+            const breite = Math.max(1, ...sheet.rows.map((x) => x.length));
+            return (
+              <section key={k} data-testid="sheet-view">
+                <h3>{sheet.name}</h3>
+                <div class="file-table-wrap">
+                  <table class="file-table">
+                    <tbody>
+                      {sheet.rows.map((row, r) => (
+                        <tr key={r}>
+                          {Array.from({ length: breite }, (_, c) => (
+                            <td key={c}>{row[c] ?? ""}</td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {sheet.truncated ? <div class="dim">{t("files.sheet_truncated")}</div> : null}
+                </div>
+              </section>
+            );
+          })
+        : res.sections.map((s, k) => (
+            <section key={k}>
+              <h3>{s.title}</h3>
+              <pre class="nb-out">{s.text}</pre>
+            </section>
+          ))}
     </div>
   );
 }

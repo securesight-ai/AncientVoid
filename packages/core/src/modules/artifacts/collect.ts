@@ -12,6 +12,7 @@ import {
   type ArtifactRef,
 } from "@ancientvoid/contracts";
 import { fileMeta, resolveFile } from "../code/index.ts";
+import type { SnapshotResult } from "./snapshot.ts";
 
 /**
  * EPIC-P92 (ADR-0130): was hat ein Zug im Arbeitsordner erzeugt? Reine
@@ -53,9 +54,11 @@ export interface CollectArtifactsInput {
   excludeDirs?: readonly string[];
 }
 
-/** Was die Session-Laufzeit braucht: suchen. Sie kennt nur diesen Hafen, nicht das Modul. */
+/** Was die Session-Laufzeit braucht: suchen und sichern. Sie kennt nur diesen Hafen, nicht das Modul. */
 export interface ArtifactCollector {
   collect(input: CollectArtifactsInput): Promise<CollectArtifactsResult>;
+  /** EPIC-P92: ein Ergebnis dauerhaft sichern — fehlt, wenn der Hub keinen Anhang-Speicher hat. */
+  snapshot?(input: { sessionId: string; root: string; path: string; name?: string }): Promise<SnapshotResult>;
 }
 
 export interface CollectArtifactsResult {

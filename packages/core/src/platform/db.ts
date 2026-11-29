@@ -663,6 +663,17 @@ export const MIGRATIONS: Migration[] = [
       ALTER TABLE sessions ADD COLUMN handover_from TEXT;
     `,
   },
+  {
+    id: 42,
+    name: "attachments-origin",
+    // EPIC-P92 (ADR-0130): Herkunft eines Anhangs — Nutzer-Upload oder gesichertes
+    // Ergebnis einer Session (dann mit Session und Pfad im Arbeitsordner).
+    sql: `
+      ALTER TABLE attachments ADD COLUMN origin TEXT;
+      ALTER TABLE attachments ADD COLUMN session_id TEXT;
+      ALTER TABLE attachments ADD COLUMN source_path TEXT;
+    `,
+  },
 ];
 
 export class HubDatabase {

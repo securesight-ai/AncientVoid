@@ -296,6 +296,11 @@ export class TestHub {
           module: "@ancientvoid/adapter-pi",
           config: { command: standIn("pi"), model: "evo/qwen-e2e" },
         },
+        {
+          id: "pi-rpc",
+          module: "@ancientvoid/adapter-pi",
+          config: { command: standIn("pi"), mode: "rpc" },
+        },
         ...(this.options.maki ? [{
           id: "maki",
           module: "@ancientvoid/adapter-acp",

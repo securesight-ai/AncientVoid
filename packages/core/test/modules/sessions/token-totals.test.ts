@@ -24,7 +24,7 @@ describe("Token-Bilanz (ADR-0084, BUG-0184)", () => {
 
   it("mischt keine Summen, wenn niemand Zahlen meldet", () => {
     const t = tokenTotalsOf([ev({ payload: { kind: "pi.model", model: "qwen" } }), ev({ payload: {}, tokensEst: undefined })]);
-    expect(t).toEqual({ generated: null, processed: null, contextFill: null, cacheRead: null, usageEvents: 0, estimated: false });
+    expect(t).toEqual({ generated: null, processed: null, contextFill: null, contextMetadata: { model: "qwen", windowTokens: null, maxOutputTokens: null }, cacheRead: null, usageEvents: 0, estimated: false });
   });
 
   it("codex-Form: camelCase plus Reasoning- und Cache-Anteile", () => {
@@ -64,6 +64,15 @@ describe("Token-Bilanz (ADR-0084, BUG-0184)", () => {
     expect(t.usageEvents).toBe(2);
     expect(t.processed).toBe(42);
     expect(t.generated).toBe(7);
+  });
+
+  it("behält die native Fenstergröße über mehrere Seiten und löscht sie beim Modellwechsel", () => {
+    const tally = createTokenTally();
+    tally.add([ev({ seq: 1, payload: { kind: "pi.model", model: "zai/glm-5.4", contextWindowTokens: 1_000_000 } })]);
+    tally.add([ev({ seq: 2, payload: { kind: "pi.usage", usage: { input: 410_000 } } })]);
+    expect(tally.result()).toMatchObject({ contextMetadata: { windowTokens: 1_000_000, model: "zai/glm-5.4" } });
+    tally.add([ev({ seq: 3, payload: { kind: "pi.model", model: "custom/unknown" } })]);
+    expect(tally.result()).toMatchObject({ contextFill: null, contextMetadata: { windowTokens: null, model: "custom/unknown" } });
   });
 
   it("BUG-0242: behält den nativen Kontext auch seitenübergreifend", () => {

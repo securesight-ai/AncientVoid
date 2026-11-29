@@ -199,7 +199,7 @@ describe("codex adapter — lifecycle against a real captured stream", () => {
         return fakeCodexProcess(loadFixture("trivial-text.jsonl"));
       }),
     });
-    const adapter = createAdapter({ mode: "exec" });
+    const adapter = createAdapter({ mode: "exec", autoCompactAtPercent: 65 });
     const handle = await adapter.start(
       { adapter: "codex", project: "/tmp", prompt: "first", model: "gpt-5.3-codex" },
       ctx,
@@ -215,6 +215,7 @@ describe("codex adapter — lifecycle against a real captured stream", () => {
     await adapter.steer(handle, { kind: "prompt", text: "follow up" }, ctx);
     expect(spawnedCmds[1]).toContain("--model");
     expect(spawnedCmds[1]).toContain("gpt-5.3-codex");
+    expect(spawnedCmds.every((cmd) => cmd.includes("model_post_turn_compact_threshold_percent=65"))).toBe(true);
   });
 
   it("T1.11: no spec.model means no --model flag and no costUsd (R9.7 — unbekannt statt geraten)", async () => {
