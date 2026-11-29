@@ -1,4 +1,4 @@
-# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P91)
+# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P92)
 
 **On hold seit 15.11.2026 (Nutzerentscheid): P30 und P31.** Beide bleiben
 im Inventar, sind aber aus Empfehlungen für die nächste Arbeit ausgeschlossen.
@@ -375,6 +375,10 @@ eigenes Go.
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
 |---|---|---|---|
 | [P91 — Statusseite: Kontingent für alle Provider, Strom für lokale Modelle](EPIC-P91-kontingent-und-strom-statusseite.md) | Verbraucht/REST je Provider mit exakten Reset-Zeiten (5-h-/7-d-Fenster, Gerätezeitzone); GLM-Zeiten aus dem Host berechnet (API liefert falsche Werte, Korrektur nur auf Capture-Basis); PAYG-Konten belegbar einsehbar; lokale Modelle: Ø-Strom letzte 5 h und 7 Tage aus P81-Daten — **Planungsentwurf, Umsetzung braucht Go** | keine blockierende (Quer-Epic wie P80–P90); ADR nötig; P30/P31 On hold unberührt | 1–2 |
+
+## Nutzerauftrag vom 29.11.2026 — Ergebnisse im Chat anklicken, ansehen, herunterladen
+
+[P92](EPIC-P92-ergebnisse-im-chat.md) plant, was ein Agent an Dateien erzeugt, als Karte unter der Antwort zu zeigen — Öffnen im Betrachter, Herunterladen, für jede Adapter-Familie und ohne Token. Gemessen fehlen heute der Eingang (Agenten-Upload ist `deny`), die Karte außerhalb der Zug-Faltung, ein Betrachter mit Download für Anhänge und der Halt über den Arbeitsordner hinaus. **Planungsentwurf**; berührt P85 (Link-Policy, Tool-Resolver). Geschätzt 3–4 Agenten-Wochen.
 
 ## Reihenfolge & Gating
 
