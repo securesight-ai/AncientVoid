@@ -190,11 +190,13 @@
 }
 
 /* Nutzerwunsch 28.11.2026: Titel und Ursprungszeile im Kopf kürzen sich je
- * auf eine Zeile; Antippen klappt beide aus — vorher brach die Ursprungs-
- * zeile ungekürzt über viele Zeilen um (am Handy gemessen ~160 px Kopfhöhe
- * allein dafür). Knöpfe ohne Knopfoptik, aber mit 44-px-Tipp-Ziel wie jede
- * Steuerung im Kopf — die Entry-Animation skaliert kurz auf 0,985, 40 px
- * wären dabei schon unterschritten (layout.spec misst in dem Fenster). */
+ * auf eine Zeile — vorher brach die Ursprungszeile ungekürzt über viele
+ * Zeilen um (am Handy gemessen ~160 px Kopfhöhe allein dafür). Nutzerwunsch
+ * 29.11.2026: Der Titel läuft eine Stufe kleiner, Antippen zeigt beide
+ * komplett im Modal statt inline auszuklappen. Knöpfe ohne Knopfoptik, aber
+ * mit 44-px-Tipp-Ziel wie jede Steuerung im Kopf — die Entry-Animation
+ * skaliert kurz auf 0,985, 40 px wären dabei schon unterschritten
+ * (layout.spec misst in dem Fenster). */
 .session-top-heading {
   display: block;
   min-height: 44px;
@@ -210,6 +212,7 @@
 
 .session-top-title {
   display: block;
+  font-size: var(--text-sm);
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -219,8 +222,7 @@
 /* EPIC-P86 T86.7 (Nutzerwunsch 26.11.2026): Zustand rechts neben dem Titel —
  * in schmalen Kacheln immer sichtbar; der Titel kürzt sich zuerst, der
  * Zustand nie. Wrap erlaubt: der Ursprung bricht als eigene Zeile über die
- * volle Kopfbreite um (stets lesbarer Präfix), und ausgeklappt nimmt auch
- * der Titel die ganze Zeile — der Zustands-Chip rutscht dann unter ihn. */
+ * volle Kopfbreite um (stets lesbarer Präfix). */
 .session-top-titlerow {
   display: flex;
   flex-wrap: wrap;
@@ -235,7 +237,8 @@
   min-width: 0;
 }
 
-/* Der Ursprung ist selbst ein Ausklappknopf mit voller Zeilenbreite. */
+/* Der Ursprung ist selbst ein Knopf mit voller Zeilenbreite und öffnet
+ * dasselbe Titel-Modal. */
 .session-top-titlerow .session-origin {
   flex-basis: 100%;
 }
@@ -245,19 +248,20 @@
   white-space: nowrap;
 }
 
-/* Ausgeklappt brechen Titel und Ursprung um; zu sind beide je eine Zeile
- * mit Auslassung (Ellipsis). */
-.session-top-heading[aria-expanded="true"] {
-  flex-basis: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
 .session-top-meta {
   font-size: var(--text-sm);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Vollständiger Titel im Kopf-Modal (ui-modal-body setzt den Abstand zum
+ * Ursprung): fette Zeile, bricht überall um — auch lange Titel ohne
+ * Leerzeichen (Nutzerwunsch 29.11.2026). */
+.session-title-modal-text {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .session-topbar .stop-btn {

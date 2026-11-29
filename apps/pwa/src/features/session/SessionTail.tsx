@@ -135,7 +135,7 @@ import { ForgePanel } from "../forge/ForgePanel.tsx";
 import { ReportPane } from "./ReportPane.tsx";
 import { SessionApprovals } from "./SessionApprovals.tsx";
 import { projectName } from "../../shared/project-name.ts";
-import { Button, Chip, ConfirmDialog } from "../../shared/ui/index.ts";
+import { Button, Chip, ConfirmDialog, Modal } from "../../shared/ui/index.ts";
 import { MainSyncModal } from "./MainSyncModal.tsx";
 import { LiveStream } from "./LiveStream.tsx";
 import { liveZuwachs, type LiveText } from "./live-frames.ts";
@@ -1480,8 +1480,9 @@ export function SessionTail({
   const [renaming, setRenaming] = useState(false);
   // Nutzerwunsch 28.11.2026: Titel und Ursprungszeile kürzen sich je auf
   // eine Zeile — der Kopf fraß sonst die Bildfläche (am Handy gemessen:
-  // Ursprung brach ungekürzt über ~160 px Höhe um). Antippen klappt aus.
-  const [headingOpen, setHeadingOpen] = useState(false);
+  // Ursprung brach ungekürzt über ~160 px Höhe um). Nutzerwunsch 29.11.2026:
+  // Antippen zeigt beide komplett im Modal statt inline auszuklappen.
+  const [titleModalOpen, setTitleModalOpen] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const menuRef = useRef<HTMLDetailsElement>(null);
   const titleRef = useRef(titleDraft);
@@ -1933,17 +1934,19 @@ export function SessionTail({
                   </Button>
                 </form>
               ) : (
-                /* Nutzerwunsch 28.11.2026: Titel und Ursprungszeile kürzen
-                 * sich je auf eine Zeile; Antippen klappt beide aus (CSS in
-                 * 10-voice-and-dock.css). Der Titel trägt den Zustands-Chip
-                 * der Zeile (T86.7); der Ursprung bricht als eigene,
-                 * volle Breite um — immer lesbarer Präfix, immer 40-px-Ziel. */
+                /* Nutzerwunsch 28.11./29.11.2026: Titel und Ursprungszeile
+                 * kürzen sich je auf eine Zeile (CSS in
+                 * 10-voice-and-dock.css), der Titel läuft eine Stufe
+                 * kleiner. Antippen zeigt beide komplett im Modal. Der
+                 * Titel trägt den Zustands-Chip der Zeile (T86.7); der
+                 * Ursprung bricht als eigene, volle Breite um — immer
+                 * lesbarer Präfix, immer 40-px-Ziel. */
                 <button
                   type="button"
                   class="session-top-heading session-top-title"
-                  aria-expanded={headingOpen}
-                  title={headingOpen ? t("session.collapse_title") : t("session.expand_title")}
-                  onClick={() => setHeadingOpen((v) => !v)}
+                  aria-haspopup="dialog"
+                  title={t("session.show_full_title")}
+                  onClick={() => setTitleModalOpen(true)}
                 >
                   {title ?? projectName(session.project)}
                 </button>
@@ -1954,9 +1957,9 @@ export function SessionTail({
                   <button
                     type="button"
                     class="session-top-heading session-origin"
-                    aria-expanded={headingOpen}
-                    title={headingOpen ? t("session.collapse_title") : t("session.expand_title")}
-                    onClick={() => setHeadingOpen((v) => !v)}
+                    aria-haspopup="dialog"
+                    title={t("session.show_full_title")}
+                    onClick={() => setTitleModalOpen(true)}
                   >
                     {t("session.origin_intent", { text: record.originIntent })}
                   </button>
@@ -3025,6 +3028,21 @@ export function SessionTail({
           )}
         </div>
       </div>
+      {/* Nutzerwunsch 29.11.2026: Der gekürzte Kopf-Titel ist ein Knopf —
+       * das Modal zeigt Titel und Ursprung komplett, ungekürzt und
+       * umgebrochen (Sheet: Fokusfalle, Esc, Klick auf die Hinterlegung). */}
+      <Modal
+        open={titleModalOpen}
+        onClose={() => setTitleModalOpen(false)}
+        label={t("session.title_modal_label")}
+        title={t("session.title_modal_label")}
+        testid="session-title-modal"
+      >
+        <p class="session-title-modal-text">{title ?? projectName(session.project)}</p>
+        {record.originIntent && (
+          <p class="ui-modal-text">{t("session.origin_intent", { text: record.originIntent })}</p>
+        )}
+      </Modal>
       <MainSyncModal
         open={mainSyncModalOpen}
         onClose={() => setMainSyncModalOpen(false)}
