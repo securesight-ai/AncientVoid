@@ -13,6 +13,14 @@ import { sendRawFile } from "../code/raw-file.ts";
 export function registerAttachmentRoutes(app: FastifyInstance, deps: { attachments: AttachmentStore; settings: SettingsStore }): void {
   app.register(async (scope) => {
     scope.addContentTypeParser("*", { parseAs: "buffer", bodyLimit: MAX_ATTACHMENT_BYTES + 1024 }, (_req, body, done) => done(null, body));
+    // BUG-0300: Fastifys eingebaute Parser (json, urlencoded, text/plain)
+    // gewinnen gegen das "*" und liefern String statt Buffer — im Scope
+    // erst entfernen, dann als Buffer registrieren (der Scope-Kopie der
+    // Parser-Karte wegen hier kapselfest).
+    for (const ct of ["application/json", "application/x-www-form-urlencoded", "text/plain"]) {
+      scope.removeContentTypeParser(ct);
+      scope.addContentTypeParser(ct, { parseAs: "buffer", bodyLimit: MAX_ATTACHMENT_BYTES + 1024 }, (_req, body, done) => done(null, body));
+    }
     scope.post("/api/attachments", { bodyLimit: MAX_ATTACHMENT_BYTES + 1024 }, async (req, reply) => {
       const body = req.body as Buffer | undefined;
       if (!body || !Buffer.isBuffer(body) || body.length === 0) return reply.code(400).send({ error: "Leere Datei." });

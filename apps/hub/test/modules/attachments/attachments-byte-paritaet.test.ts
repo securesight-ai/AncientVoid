@@ -59,6 +59,14 @@ describe("Byte-Parität Anhänge ↔ Arbeitsordner (EPIC-P92 T92.6)", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
+  it("BUG-0300: Upload nimmt auch Content-Typen, für die Fastify einen eingebauten Parser hat (text/plain)", async () => {
+    const { status, id } = await upload(Buffer.from("notiz: einkaufen\n"), "notiz.txt", "text/plain");
+    expect(status).toBe(201);
+    const res = await get(`/api/attachments/${id}/content`);
+    expect(res.statusCode).toBe(200);
+    expect(res.rawPayload.toString()).toBe("notiz: einkaufen\n");
+  });
+
   it("Content: inline mit Namen, Range/206, ETag = Id, nosniff und Sandbox — download=1 erzwingt Speichern", async () => {
     const { status, id } = await upload(PNG, "chart.png", "image/png");
     expect(status).toBe(201);
