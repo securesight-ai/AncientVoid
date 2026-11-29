@@ -65,13 +65,13 @@ export interface OfficeSection {
 export type OfficeText = { ok: true; revision: string; sections: OfficeSection[]; note: string } | { ok: false; reason: "not_found" | "too_large" | "unreadable"; detail: string };
 
 /** Textauszug aus DOCX/XLSX/PPTX/ODF je Folie/Tabelle — ausdrücklich keine Layout-Wiedergabe. */
-export async function officeSections(root: string, path: string): Promise<OfficeText> {
+export async function officeSections(root: string, path: string, nameForType?: string): Promise<OfficeText> {
   const file = await resolveFile(root, path);
   if (!file) return { ok: false, reason: "not_found", detail: "Datei nicht gefunden" };
   if (file.size > OFFICE_MAX_BYTES) return { ok: false, reason: "too_large", detail: `Größer als ${OFFICE_MAX_BYTES / 1024 / 1024} MiB — Hex-Ansicht und Download bleiben möglich` };
   let text: string;
   try {
-    text = officeText(new Uint8Array(await readFile(file.real)), file.rel);
+    text = officeText(new Uint8Array(await readFile(file.real)), nameForType ?? file.rel);
   } catch (err) {
     return { ok: false, reason: "unreadable", detail: `Nicht lesbar: ${err instanceof Error ? err.message : String(err)}` };
   }
