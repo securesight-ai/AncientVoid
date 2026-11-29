@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import {
   AutomationDefinition as DefinitionSchema,
   type AutomationDefinition,
+  type AutomationEvent,
   type AutomationInfo,
   type AutomationOutcome,
   type AutomationTarget,
@@ -11,7 +12,7 @@ import {
   AUTOMATION_LIMITS,
 } from "@ancientvoid/contracts";
 import { AutomationStore, type ClaimState } from "./store.ts";
-import { AutomationsScheduler, type DispatchResult, type PrecheckResult, type ExecutionStatus } from "./scheduler.ts";
+import { AutomationsScheduler, type AutomationEventInput, type DispatchKind, type DispatchResult, type PrecheckResult, type ExecutionStatus } from "./scheduler.ts";
 import { nextOccurrences } from "./schedule.ts";
 
 /**
@@ -28,7 +29,7 @@ export interface AutomationLauncher {
   /** Start beim Ausführungseigentümer. `dispatched` heißt Startauftrag, nie Erfolg. */
   template?(id: string): Promise<SwarmStart | null>;
   inspect?(claim: ClaimState): Promise<ExecutionStatus>;
-  launch(definition: AutomationDefinition, promptText: string | null, claimKey: string, kind: "due" | "run_now" | "catchup"): Promise<DispatchResult>;
+  launch(definition: AutomationDefinition, promptText: string | null, claimKey: string, kind: DispatchKind): Promise<DispatchResult>;
 }
 
 export interface AutomationPrechecker {
@@ -74,7 +75,10 @@ export class AutomationService {
       log: this.log,
       ...(this.launcher.inspect ? { inspect: (claim: ClaimState) => this.launcher.inspect!(claim) } : {}),
       precheck: (definition, deadlineMs) => this.prechecker.run(definition.precheckActionId!, definition, deadlineMs, definition.target.kind === "swarm" ? this.blobText(definition.target.templateBlobSha256!)! : undefined),
-      dispatch: (definition, claimKey, occurrenceUtc, kind) => this.launcher.launch(definition, this.targetBlobText(definition.target), claimKey, kind),
+      // Ereignis-Läufe bekommen Ziel und Auftrag aus dem Ereignis; die gespeicherte Definition bleibt unberührt.
+      dispatch: (definition, claimKey, _occurrenceUtc, kind, event) => event && definition.target.kind === "loop"
+        ? this.launcher.launch({ ...definition, target: { ...definition.target, target: event.target } }, event.goal, claimKey, kind)
+        : this.launcher.launch(definition, this.targetBlobText(definition.target), claimKey, kind),
     });
   }
 
@@ -164,13 +168,26 @@ export class AutomationService {
     return stored;
   }
 
+  /** EPIC-P91: aktive Ereignis-Automationen dieses Hosts. */
+  eventSubscriptions(): Array<{ id: string; generation: number; event: AutomationEvent; project: string }> {
+    return this.store.listDefinitions().flatMap((d) => d.enabled && d.hostId === this.hostId && d.schedule.kind === "event" && d.target.kind === "loop"
+      ? [{ id: d.id, generation: d.generation, event: d.schedule.event, project: d.target.project }]
+      : []);
+  }
+
+  fireEvent(id: string, event: AutomationEventInput): Promise<ClaimState | null> {
+    return this.scheduler.fireEvent(id, event);
+  }
+
   requestRunNow(id: string, generation: number): ClaimState | null {
     if (this.store.definition(id)?.generation !== generation) throw new Error("Generation veraltet; Definition neu laden");
+    this.refuseManualEventRun(id);
     return this.scheduler.requestRunNow(id);
   }
 
   async runNow(id: string, generation?: number): Promise<ClaimState | null> {
     if (generation !== undefined && this.store.definition(id)?.generation !== generation) throw new Error("Generation veraltet; Definition neu laden");
+    this.refuseManualEventRun(id);
     return this.scheduler.runNow(id);
   }
 
@@ -193,6 +210,10 @@ export class AutomationService {
     return this.scheduler.settle(claimKey, outcome);
   }
 
+  private refuseManualEventRun(id: string): void {
+    if (this.store.definition(id)?.schedule.kind === "event") throw new Error("Eine Ereignis-Automation hat kein eigenes Ziel — „Jetzt ausführen“ geht nur mit Termin");
+  }
+
   private storeDefinition(definition: AutomationDefinition, promptText: string | undefined, isNew: boolean): void {
     this.validatePrompt(definition, promptText, isNew);
     this.store.upsertDefinition(definition, new Date(this.now()).toISOString());
@@ -200,7 +221,8 @@ export class AutomationService {
 
   private validatePrompt(definition: AutomationDefinition, promptText: string | undefined, isNew: boolean): void {
     // ADR-0080: Skript-Ziele führen eine registrierte argv-Aktion aus — kein Blob-Abgleich nötig.
-    if (definition.target.kind === "script") return;
+    // ADR-0129: Loop-Ziele tragen ihre Angaben selbst.
+    if (definition.target.kind === "script" || definition.target.kind === "loop") return;
     if (definition.target.kind === "swarm") {
       if (!definition.target.templateBlobSha256 || this.blobText(definition.target.templateBlobSha256) === null) throw new Error("Swarm-Vorlage muss vor Anlage vorbereitet werden");
       return;
@@ -234,7 +256,7 @@ export class AutomationService {
   }
   /** Prompt-/Vorlagentext des Ziels; Skripte haben keinen Blob (ADR-0080), fehlende Blobs failen laut. */
   private targetBlobText(target: AutomationTarget): string | null {
-    if (target.kind === "script") return null;
+    if (target.kind === "script" || target.kind === "loop") return null;
     if (target.kind === "session") return this.blobText(target.promptBlobSha256);
     return this.blobText(target.templateBlobSha256!);
   }

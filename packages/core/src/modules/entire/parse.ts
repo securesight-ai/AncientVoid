@@ -75,6 +75,10 @@ const Checkpoint = z.object({
   })),
 });
 
+export function parseTrailNumber(raw: unknown): number {
+  return z.object({ number: z.number().int().positive() }).parse(raw).number;
+}
+
 export type TrailHead = Omit<EntireTrail, "changes">;
 
 export function parseTrailList(raw: unknown): { trails: TrailHead[]; truncated: boolean } {

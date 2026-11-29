@@ -63,7 +63,8 @@ Entire  /gh/securesight-ai/AncientVoid-sessions ← Mirror davon (privat)
 `Entire-Checkpoint:` als `checkpoints`. Das kommt aus `git log` allein und
 braucht weder Netz noch Entire-CLI.
 
-Mit installierter und angemeldeter CLI reichert der Hub an, **nur lesend**:
+Mit installierter und angemeldeter CLI reichert der Hub an; die Ansicht
+**liest nur**:
 
 | Route (`session=` oder `project=`) | Inhalt |
 |---|---|
@@ -102,6 +103,18 @@ Mit installierter und angemeldeter CLI reichert der Hub an, **nur lesend**:
 - Die PWA bietet keine schreibende Entire-Aktion; Links nur mit `https`.
 - Tests rufen nie die echte CLI auf: `e2e/support/bin/entire` ist eine Attrappe,
   die im `PATH` jedes Test-Hubs vorn liegt.
+
+### Dark-Läufe als Trail
+
+Ein [Dark-Lauf](loops.md) verknüpft seinen Branch nach dem Pull Request als
+Trail `Ralph dark: <Ziel>` (`entire trail create` bzw. `link`). Das ist der
+einzige schreibende Zugriff des Hubs (ADR-0132 Nr. 9).
+
+- Not-Aus (`darkFactory.enabled`) stoppt auch das Schreiben.
+- Ohne CLI, Login oder Verknüpfung steht „Entire-Trail übersprungen — …“ im
+  Verlauf; der Lauf geht unverändert weiter.
+- Bestehende offene Trails gleichen Titels werden wiederverwendet.
+- Den Stand je Lauf zeigt `GET /api/dark-factory` unter `trail`.
 
 ## Kosten und Grenzen (Nutzerentscheid 2026-11-28)
 

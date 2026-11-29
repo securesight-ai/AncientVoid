@@ -18,6 +18,16 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `server.pwaDir` | string | — |
 | `adapters` | array<object> | [] |
 | `loops` | array<object> | [] |
+| `darkFactory.enabled` | boolean | false |
+| `darkFactory.projects` | array<string> | [] |
+| `darkFactory.maxRunsPerDay` | integer | 3 |
+| `darkFactory.maxMergesPerDay` | integer | 3 |
+| `darkFactory.maxDiffLines` | integer | 800 |
+| `darkFactory.requiredChecks` | array<string> | ["verify"] |
+| `darkFactory.baseBranch` | string | "main" |
+| `darkFactory.ciTimeoutMinutes` | integer | 60 |
+| `darkFactory.reviewTimeoutMinutes` | integer | 120 |
+| `darkFactory.triggerPollSeconds` | integer | 60 |
 | `workerRunner` | "tmux" \\| "process" | "tmux" |
 | `projectRoots` | array<string> | [] |
 | `requireStepApprovals` | boolean | false |

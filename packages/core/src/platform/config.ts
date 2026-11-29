@@ -41,6 +41,27 @@ export const ReportingSinkRegistration = z.object({
 });
 export type ReportingSinkRegistration = z.infer<typeof ReportingSinkRegistration>;
 
+/**
+ * EPIC-P91 / ADR-0129 §4: Bremsen der Dark Factory. Der Hub liest den
+ * Abschnitt bei jeder Frage frisch aus der Datei; unlesbar heißt aus.
+ * Streng: ein vertippter Schlüssel fällt auf, statt still die Vorgabe zu nehmen.
+ */
+export const DarkFactoryConfig = z.strictObject({
+  /** Not-Aus: `false` verhindert Start, Push und Merge — auch laufender Läufe. */
+  enabled: z.boolean().default(false),
+  /** Allowlist der Projektpfade, die der Akteur `automation` starten darf. */
+  projects: z.array(z.string().min(1)).default([]),
+  maxRunsPerDay: z.number().int().min(0).max(100).default(3),
+  maxMergesPerDay: z.number().int().min(0).max(100).default(3),
+  maxDiffLines: z.number().int().min(1).max(100_000).default(800),
+  requiredChecks: z.array(z.string().min(1).max(100)).min(1).max(20).default(["verify"]),
+  baseBranch: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$/).default("main"),
+  ciTimeoutMinutes: z.number().int().min(1).max(1_440).default(60),
+  reviewTimeoutMinutes: z.number().int().min(1).max(1_440).default(120),
+  triggerPollSeconds: z.number().int().min(10).max(3_600).default(60),
+});
+export type DarkFactoryConfig = z.infer<typeof DarkFactoryConfig>;
+
 export const HubConfig = z.object({
   dataDir: z.string().default("./data"),
   /** EPIC-P6: this hub's name in the fleet. Default: the machine's
@@ -65,6 +86,8 @@ export const HubConfig = z.object({
   adapters: z.array(AdapterRegistration).default([]),
   /** EPIC-P19: Loops / Dark Factories (Connector-Module). */
   loops: z.array(LoopRegistration).default([]),
+  /** EPIC-P91 (ADR-0129): Dark Factory — Vorgabe aus. */
+  darkFactory: DarkFactoryConfig.prefault({}),
   /** Worker runner kind: "tmux" (default) | "process". */
   workerRunner: z.enum(["tmux", "process"]).default("tmux"),
   /** T1.5-4: host paths to scan (depth 1) for git repos to offer as

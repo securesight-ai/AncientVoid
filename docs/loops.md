@@ -25,7 +25,7 @@ Start-Formular ──POST /api/sessions {loop}──▶ Hub ──▶ Session mi
 - **Wiederanlauf (K7):** je Session liegt `data/loops/<sessionId>.json` (Startvorgabe + Leseposition). Nach einem Hub-Neustart
   liest der Connector ab dort weiter — nichts doppelt, nichts fehlt.
 - **Ereignisse:** `system`-Events mit `payload.kind` = `loop.info | loop.state | loop.progress | loop.gate | loop.stats | loop.report |
-  loop.broken | loop.command | loop.notify`. Inhalte, die der Loop als Agenten-Output liefert, erscheinen als normale Chat-Events.
+  loop.broken | loop.command | loop.notify | loop.trail`. Inhalte, die der Loop als Agenten-Output liefert, erscheinen als normale Chat-Events.
 - **Fragen** des Loops kommen als Freigaben (`AskUserQuestion` bzw. Tool-Freigabe) in die vorhandene Ansicht; Antwort nur einmalig
   `allow`/`deny` bzw. Auswahl, nie „immer erlauben“.
 
@@ -74,7 +74,8 @@ Start-Optionen: `target` (Epic oder Bug, z. B. `EPIC-P54`), `command`
 Connector sät `<workdir>/.ralph/<target>-state.json` aus der Epic-Datei,
 spawn`t pro Turn einen Agenten mit dem Ralph-Protokoll-Prompt, meldet
 Fortschritt/Gates als `loop.*`-Events (Ausgabe gekürzt + Blob, K5) und stoppt
-bei `wartend` — Abnahme bleibt deins. Pause stoppt neue Turns.
+bei `wartend` — Abnahme bleibt deins (Betriebsart `goal-gate`). Pause stoppt
+neue Turns.
 
 **Genau ein Ralph-Loop (BUG-0259):** Registriere `ralph-hub` **oder** den
 Hermes-Beobachter `ralph`, nie beide — zwei Frontends für dasselbe
@@ -93,6 +94,82 @@ Review-State-Datei; erst deren `wartend` meldet der Arbeitslauf grün
 bleibt das Mensch-Gate — laut benannt. Während jedes Agenten-Turns sendet der
 Connector alle 30 s ein `loop.heartbeat`-Event; nach Hub-Neustart nimmt der
 Lauf aus State-Datei + Session-Snapshot wieder auf (K7, nichts doppelt).
+
+### Betriebsart `dark`: vom Ziel bis zum Merge (ADR-0129)
+
+`dark` ist riskant (Bestätigung im Start-Formular, nur Menschen am eigenen
+Gerät) und läuft ohne Menschen. Jeder Start geht durch die Bremsen des Hubs
+([Konfiguration `darkFactory`](configuration.md#dark-factory-darkfactory)):
+Not-Aus (Vorgabe: aus), Tageslimits, ein offener Lauf je Ziel und Projekt,
+Diff-Grenze. Ohne diese Bremsen lehnt der Connector `dark` ab.
+
+| Gate | Grün heißt | Rot endet als `blocked` bei |
+|---|---|---|
+| `verify` | State `wartend`, alle Aufgaben erledigt, Commits auf `ralph/<target>`, sauberer Arbeitsbaum | Diff über dem Limit, Binärdatei, Änderung unter `.github/`, Branch existierte schon |
+| `review` | Review-Rolle meldet `wartend` in einer frischen State-Datei, Stand unverändert | `blocked`/`stopped`, Zeitlimit, Turn-Limit ohne Urteil, Stand geändert |
+| `ci` | jeder Pflicht-Check erfolgreich, kein anderer Check rot oder offen | roter, fehlender oder übersprungener Pflicht-Check, Zeitlimit, unbekanntes `gh`-Format |
+| `merge` | `gh pr merge --auto --merge --match-head-commit <sha>`, PR gemergt | Ablehnung, Zeitlimit, Merge oder Auto-Merge außerhalb des Connectors |
+
+- Push, PR und Merge macht **nur der Connector**. Agenten-Züge bekommen ein
+  gesperrtes `gh`; ein Merge-Versuch beendet den Lauf. Das ist keine Sandbox
+  (ADR-0129 §2): Branch-Protection auf dem Ziel-Repo bleibt Pflicht.
+- Voraussetzungen im Projekt: POSIX-Host, `gh` angemeldet, Remote `origin`,
+  sauberer Arbeitsbaum, Branch `ralph/<target>` existiert noch nicht. Am
+  besten ein eigener Checkout, denn der Lauf wechselt den Branch. `.ralph/`
+  trägt er in `.git/info/exclude` ein.
+- Nach `blocked` bleiben Branch und PR stehen; ein Mensch entscheidet.
+- Ist Entire verbunden, verknüpft der Hub den Branch nach dem PR als Trail
+  `Ralph dark: <Ziel>` (`loop.trail`, [Entire](entire.md#dark-läufe-als-trail)).
+  Sonst wird laut übersprungen; ein Trail entscheidet nie über den Lauf.
+- Nach einem Hub-Neustart (K7) geht es in der gespeicherten Phase weiter; ein
+  vorhandener PR wird übernommen, kein zweiter angelegt. Das gilt nach einem
+  Absturz und mit dem tmux-Runner. Ohne tmux stoppt ein geordnetes
+  Herunterfahren alle Sessions; ein offener Dark-Lauf endet dann `blocked`.
+- „Stop“ beendet den Lauf als `blocked`. Ein bereits aktivierter Auto-Merge
+  lässt sich dann womöglich nicht mehr abschalten — das steht als
+  `loop.broken` im Verlauf.
+- Connector-Config: `ciPollMs` (Vorgabe 20000), `ghCommand` (Vorgabe `gh`).
+
+#### Start per Automation
+
+Eine Automation mit Ziel `loop` startet `ralph-hub` in `dark` ohne Menschen.
+Der Hub handelt dabei als interner Akteur `automation`; er darf nur diese eine
+Aktion und nur in Projekten aus `darkFactory.projects` (zusätzlich gilt
+`projectRoots`). Anlegen und ändern kann solche Automationen nur ein Mensch an
+diesem Hub, derzeit über `hubctl` mit einer JSON-Definition; die PWA zeigt sie
+an, bearbeitet sie aber nicht.
+
+```json
+{
+  "name": "Bugs nachts beheben",
+  "schedule": { "kind": "event", "event": "bug_created" },
+  "target": {
+    "kind": "loop", "loop": "ralph-hub", "mode": "dark",
+    "project": "/srv/checkouts/mein-repo",
+    "command": "claude -p {prompt}"
+  }
+}
+```
+
+Bei Zeitplänen (`once`, `daily`, `cron` …) steht das Ziel fest
+(`"target": "BUG-0170"`, optional `maxTurns`). Beim Auslöser `event` kommt das
+Ziel aus dem Ereignis; `target` entfällt, und „Jetzt ausführen“ gibt es nicht.
+
+| Auslöser | feuert, wenn | Ziel |
+|---|---|---|
+| `bug_created` | auf `origin/<baseBranch>` eine neue Datei `bugs/bug-NNNN-*.md` mit `status: open` liegt | `BUG-NNNN` |
+| `verify_red_main` | ein Pflicht-Check auf dem Basis-Branch rot abgeschlossen ist | `CI-<sha7>` |
+
+- Der Hub fragt alle `triggerPollSeconds` selbst nach, nur lesend (`git fetch`,
+  `git ls-tree`, `git show`, `gh api`), und nur in Projekten der Allowlist.
+- Der erste Blick ist die Ausgangslage: Altbestand löst nichts aus. Jedes
+  Ereignis feuert höchstens einmal; läuft im Projekt schon ein Dark-Lauf,
+  wartet es.
+- Eine abgelehnte Zulassung steht in der Laufhistorie der Automation
+  (`dark_off`, `dark_limit`, `dark_duplicate`) und im Dark-Journal.
+- `GET /api/dark-factory` zeigt Schalter, Limits, heutigen Verbrauch, Läufe,
+  Ablehnungen und den letzten Fehler je Auslöser.
+- Die Allowlist gilt beim Start. Laufende Läufe hält nur der Not-Aus an.
 
 ## aSPARK-Factory (`@ancientvoid/loop-aspark-factory`)
 

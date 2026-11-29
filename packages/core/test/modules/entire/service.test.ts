@@ -119,6 +119,55 @@ describe.skipIf(process.platform === "win32")("EntireService", () => {
     expect(calls()).toHaveLength(2);
   });
 
+  describe("T91.12: Branch eines Dark-Laufs als Trail verknüpfen", () => {
+    const input = { branch: "ralph/BUG-0001", base: "main", title: "Ralph dark: BUG-0001", body: "-x Pull Request: https://github.test/pull/1" };
+    const titled = (...numbers: number[]) => JSON.stringify({ items: numbers.map((number) => ({ id: `t${number}`, number, title: input.title, status: "open" })) });
+    const writes = () => calls().map((c) => c.args).filter((a) => a[1] === "create" || a[1] === "link");
+
+    it("ohne Trail: legt ihn mit Repo, Branch und Basis an", async () => {
+      script({ "trail list": { stdout: list(3) }, "trail create": { stdout: JSON.stringify({ number: 9 }) } });
+      expect(await service().linkBranch(project, input)).toEqual({ ok: true, number: 9, action: "created" });
+      expect(writes()).toEqual([["trail", "create", "--project", "gh/acme", "--repo", "gh/acme/AncientVoid", `--title=${input.title}`, `--body=${input.body}`, "--branch=ralph/BUG-0001", "--base=main", "--json"]]);
+      expect(new Set(calls().map((c) => c.cwd))).toEqual(new Set([join(dir, "cwd")]));
+    });
+
+    it("Branch schon verknüpft: schreibt nichts", async () => {
+      script({ "trail list": { stdout: titled(7) }, "trail show 7": { file: "show.json" } });
+      expect(await service().linkBranch(project, input)).toEqual({ ok: true, number: 7, action: "existing" });
+      expect(writes()).toEqual([]);
+    });
+
+    it("halb angelegter Trail: ergänzt den Branch statt eines zweiten Trails", async () => {
+      script({ "trail list": { stdout: titled(8) }, "trail show 8": { stdout: JSON.stringify({ id: "t8", changes: [] }) }, "trail link": { stdout: "{}" } });
+      expect(await service().linkBranch(project, input)).toEqual({ ok: true, number: 8, action: "linked" });
+      expect(writes()).toEqual([["trail", "link", "8", "--project", "gh/acme", "--repo", "gh/acme/AncientVoid", "--branch=ralph/BUG-0001", "--base=main", "--json"]]);
+    });
+
+    it.each([
+      ["nicht angemeldet", { "trail list": { errFile: "err-logged-out.txt", exit: 1 } }, "not_logged_in"],
+      ["Liste unbekannt", { "trail list": { stdout: "{}" } }, "format"],
+      ["Trail nicht lesbar", { "trail list": { stdout: titled(7) }, "trail show 7": { stderr: "kaputt", exit: 1 } }, "error"],
+    ])("AC-P91-8: %s → nichts wird geschrieben", async (_name, scenario, reason) => {
+      script(scenario);
+      expect(await service().linkBranch(project, input)).toMatchObject({ ok: false, reason });
+      expect(writes()).toEqual([]);
+    });
+
+    it("gleichzeitige Aufrufe legen nur einen Trail an; ein Fehlschlag bleibt wiederholbar", async () => {
+      script({ "trail list": { stdout: list() }, "trail create": { stderr: "boom", exit: 1 } });
+      const entire = service();
+      await Promise.all([entire.linkBranch(project, input), entire.linkBranch(project, input)]);
+      expect(writes()).toHaveLength(1);
+      script({ "trail list": { stdout: list() }, "trail create": { stdout: JSON.stringify({ number: 10 }) } });
+      expect(await entire.linkBranch(project, input)).toMatchObject({ ok: true, number: 10 });
+    });
+
+    it("ein Branch, der wie ein Schalter aussieht, erreicht die CLI nicht", async () => {
+      await expect(service().linkBranch(project, { ...input, branch: "--force" })).rejects.toThrow(RangeError);
+      expect(calls()).toEqual([]);
+    });
+  });
+
   it("Werte, die wie Schalter aussehen, erreichen die CLI nicht", async () => {
     const entire = service();
     await expect(entire.checkpoint(project, "--help")).rejects.toThrow(RangeError);

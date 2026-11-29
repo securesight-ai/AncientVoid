@@ -1,6 +1,6 @@
 # EPIC-P91 — Dark-Factory-Loops: Ralph und pstack ohne Mensch, Auto-Merge bei Grün, Entire-Trails neben Git
 
-**Status:** Planungsentwurf (Nutzerauftrag 29.11.2026), Umsetzung braucht ein eigenes Go · **Phase:** P91 · **Dauer:** 3–4 Agenten-Wochen (Schätzung) zuzüglich Messzeit für Spur C · **Abhängigkeit:** keine blockierende (Quer-Epic wie P84–P90). Baut auf P19/ADR-0038 (Loop-Contract), P54/ADR-0110 (`ralph-hub`), ADR-0113 (Review-Rolle), P41 (Automationen), P73 (Issue-Session-Bridge), P90 Spur D (`repoVariant`) und der Entire-Anbindung (PR #487, [docs/entire.md](../docs/entire.md)) auf. P30/P31 bleiben On hold und unberührt.
+**Status:** in Umsetzung, offen (Go 29.11.2026 für Spur A und C; Spur B wartet auf Budgetfreigabe) · **Phase:** P91 · **Dauer:** 3–4 Agenten-Wochen (Schätzung) zuzüglich Messzeit für Spur C · **Abhängigkeit:** keine blockierende (Quer-Epic wie P84–P90). Baut auf P19/ADR-0038 (Loop-Contract), P54/ADR-0110 (`ralph-hub`), ADR-0113 (Review-Rolle), P41 (Automationen), P73 (Issue-Session-Bridge), P90 Spur D (`repoVariant`) und der Entire-Anbindung (PR #487, [docs/entire.md](../docs/entire.md)) auf. P30/P31 bleiben On hold und unberührt.
 
 Quelle: Nutzeraufträge vom 29.11.2026 —
 „Wir brauchen in den Loops Ralph und pstack; beides darf dort ohne Human in
@@ -55,7 +55,7 @@ Vorarbeit: pstack-Analyse vom 29.11.2026 (Konzeptphase; Stand pstack 0.15.49,
 - Loop-Profil `pstack`: gepinnte Version, nur im Loop-Workdir/Agenten-Aufruf,
   Sperrliste für pstack-Playbooks mit eigener Schleife oder eigenem Merge.
 - Eval-Arm Ralph-dark ohne/mit pstack über `repoVariant` (P90 §3.6).
-- Entire-Anbindung im Hub (CLI, read-only) und Trail-/Checkpoint-Ansicht
+- Entire-Anbindung im Hub (CLI, Ansicht read-only) und Trail-/Checkpoint-Ansicht
   neben dem Git-Graphen; Dark-Läufe als Trail verknüpft.
 - Not-Aus: globaler Schalter „Dark Factory aus“, Tageslimit an Läufen/Merges.
 
@@ -119,19 +119,33 @@ einen zweiten Merge-Weg aufmachen). Cursor-only-Schritte werden laut
 
 ## 4. Aufgaben
 
-- [ ] **T91.1** ADR: Dark-Betriebsart für `ralph-hub` (Nachtrag zu ADR-0110 §5),
+- [x] **T91.1** ADR: Dark-Betriebsart für `ralph-hub` (Nachtrag zu ADR-0110 §5),
   interner Akteur `automation` (Policy-Zeile, Allowlist), Merge nur durch den
-  Connector. → AC-P91-1, AC-P91-3
-- [ ] **T91.2** `ralph-hub`: Modus `dark` (`riskyModes`, Gates
+  Connector. → AC-P91-1, AC-P91-3 — Beleg:
+  [ADR-0129](../docs/adr/0129-dark-factory-ralph-connector-merge.md) (Doku, kein Test)
+- [x] **T91.2** `ralph-hub`: Modus `dark` (`riskyModes`, Gates
   `verify|review|ci|merge`), Start-Formular mit Bestätigung, Abzeichen.
-  Test: `packages/loops/ralph-hub/test/ralph-hub.test.ts`. → AC-P91-1
-- [ ] **T91.3** Merge-Gate im Connector mit `gh`-Attrappe: PR, `--auto --merge`,
+  Test: `packages/loops/ralph-hub/test/ralph-hub.test.ts`. → AC-P91-1 —
+  Beleg: `ralph-hub.dark.test.ts` „AC-P91-1: Trennung“; Bestätigung und
+  Abzeichen ohne PWA-Änderung (bestehende `loop-form.test.ts`,
+  `loop-view.test.ts` an `riskyModes` bzw. `loop.info {mode}`), Sichtprüfung P000
+- [x] **T91.3** Merge-Gate im Connector mit `gh`-Attrappe: PR, `--auto --merge`,
   Zeitlimit, `blocked` mit Grund, kein doppelter PR nach Neustart (K7).
-  Tests: `ralph-hub.test.ts`, `e2e/specs/ralph-hub.spec.ts`. → AC-P91-2
-- [ ] **T91.4** Automationsziel `loop` + Akteur `automation` + Auslöser
+  Tests: `ralph-hub.test.ts`, `e2e/specs/ralph-hub.spec.ts`. → AC-P91-2 —
+  Beleg: `ralph-hub.dark-ci.test.ts`, `ralph-hub.dark-merge.test.ts`,
+  `ralph-hub.dark-k7.test.ts`; `e2e/specs/ralph-hub.spec.ts` „Mensch startet
+  dark mit Bestätigung → alle Gates grün, genau ein Merge durch den Connector
+  (AC-P91-2)“. Alles mit `gh`- und Agenten-Attrappen; echter Probelauf: P000
+- [x] **T91.4** Automationsziel `loop` + Akteur `automation` + Auslöser
   „Bug angelegt“/„verify rot auf main“, Dedupe, Tageslimit, Not-Aus.
   Tests: Automations-Service-Tests, Policy-Tabellentest (`agent:` bleibt deny).
-  → AC-P91-3, AC-P91-4
+  → AC-P91-3, AC-P91-4 — Beleg AC-P91-3: `policy.test.ts` „policy table — Dark
+  Factory“, `automations-dark.test.ts`, `dark-wiring.test.ts`; AC-P91-4:
+  `modules/dark-factory/factory.test.ts`, `triggers.test.ts`,
+  `dark-events.test.ts`, `automation.test.ts` „Dark-Automationen“; K7:
+  `dark-recovery.test.ts` und `ralph-hub.spec.ts` „„Bug angelegt“ startet per
+  Automation; Hub-Neustart in der CI-Wartezeit ergibt keinen zweiten PR“.
+  Auslöser nur gegen Attrappen belegt
 - [ ] **T91.5** Spike: pstack nur für einen Loop laden (Claude-Code-Plugin,
   gepinnte Revision), ohne `.claude/skills/` und Nutzer-Config zu berühren;
   Ergebnis als Abschnitt im ADR. → AC-P91-5
@@ -170,8 +184,14 @@ einen zweiten Merge-Weg aufmachen). Cursor-only-Schritte werden laut
   44 px bei 63 px Zeile), Band an der Zeile gedeckelt auf 288 px, Spaltenkopf
   207 px; Handy 412×839, Blatt-Inhalt x 7–405, kein Querrollen.
   Geräteabnahme: [T000.42](EPIC-000-testsuite-fuer-menschen.md)
-- [ ] **T91.12** Dark-Läufe als Trail verknüpfen (`entire trail link` bzw.
+- [x] **T91.12** Dark-Läufe als Trail verknüpfen (`entire trail link` bzw.
   `create`) — nur wenn Entire verbunden; sonst laut übersprungen. → AC-P91-8
+  — Beleg: `ralph-hub.dark-trail.test.ts` (darin „AC-P91-8: …“),
+  `modules/entire/service.test.ts` „T91.12: …“,
+  `modules/dark-factory/factory.test.ts` „T91.12: Trail zum Lauf“, e2e
+  `ralph-hub.spec.ts` (Geräteabnahme offen). Schreiben freigegeben
+  per Nutzerentscheid 29.11.2026 (ADR-0132 Nr. 9); `trail create`/`link` nur
+  gegen Attrappe (P000)
 
 Reihenfolge: T91.1 → T91.2 → T91.3 → T91.4 (Spur A). T91.5 → T91.6 → T91.7 →
 T91.8 (Spur B, T91.8 nur mit Go). T91.9 → T91.10 → T91.11 → T91.12 (Spur C,

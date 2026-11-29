@@ -21,6 +21,9 @@ export const REASON_LABEL: Record<string, string> = {
   host_down: "Host nicht verfügbar",
   disabled: "deaktiviert",
   changed: "Freigabe geändert",
+  dark_off: "Dark Factory aus",
+  dark_limit: "Dark-Tageslimit",
+  dark_duplicate: "Dark-Lauf läuft schon",
 };
 
 export function outcomeLabel(outcome: string): string {
@@ -37,6 +40,7 @@ export function scheduleText(info: AutomationInfo): string {
     const days = s.weekdays && s.weekdays.length > 0 ? ` Mo-So-Filter ${s.weekdays.join(",")}` : "";
     return `${s.preset}${s.localTime ? ` ${s.localTime}` : ""} (${s.timezone})${days}`;
   }
+  if (s.kind === "event") return s.event === "bug_created" ? "bei neuem Bug" : "bei rotem Pflicht-Check auf main";
   return `${s.cron} (${s.timezone})`;
 }
 

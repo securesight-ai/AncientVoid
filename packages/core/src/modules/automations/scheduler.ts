@@ -12,12 +12,19 @@ export type ExecutionStatus =
   | { state: "settled"; outcome: AutomationOutcome }
   | { state: "unknown"; detail: string };
 
+export type DispatchKind = "due" | "run_now" | "catchup" | "event";
+/** EPIC-P91: was ein Ereignis dem Lauf mitgibt. */
+export interface AutomationEventInput {
+  target: string;
+  goal: string;
+}
+
 export interface AutomationsDeps {
   store: AutomationStore;
   hostId: string;
   now: () => number;
   precheck(definition: AutomationDefinition, deadlineMs: number): Promise<PrecheckResult>;
-  dispatch(definition: AutomationDefinition, claimKey: string, occurrenceUtc: string, kind: "due" | "run_now" | "catchup"): Promise<DispatchResult>;
+  dispatch(definition: AutomationDefinition, claimKey: string, occurrenceUtc: string, kind: DispatchKind, event?: AutomationEventInput): Promise<DispatchResult>;
   inspect?(claim: ClaimState): Promise<ExecutionStatus>;
   log?: (line: string) => void;
 }
@@ -97,6 +104,18 @@ export class AutomationsScheduler {
     return structuredClone(claim);
   }
 
+  /** Ereignis-Auslöser: ein Claim je Ereignis; ein zweiter Aufruf liefert `null`. */
+  async fireEvent(definitionId: string, event: AutomationEventInput): Promise<ClaimState | null> {
+    await this.reconcile();
+    const def = this.deps.store.definition(definitionId);
+    if (!def || !def.enabled || def.hostId !== this.deps.hostId || def.schedule.kind !== "event" || def.target.kind !== "loop") return null;
+    const at = new Date(this.deps.now()).toISOString();
+    const revision = this.deps.store.revision(def.id);
+    const claim = this.deps.store.claim(def.id, def.generation, at, at, { kind: "event", dedupe: `event:${event.target}` });
+    if (!claim) return null;
+    return this.processClaim(def, claim, revision, "event", event);
+  }
+
   settle(claimKey: string, outcome: AutomationOutcome): ClaimState | null {
     return this.deps.store.updateClaim(claimKey, { state: "settled", outcome }, new Date(this.deps.now()).toISOString());
   }
@@ -123,7 +142,7 @@ export class AutomationsScheduler {
     this.deps.store.advanceCursor(def.id, def.generation, latest, nowIso);
   }
 
-  private async handleOccurrence(def: AutomationDefinition, occurrenceUtc: string, kind: "due" | "run_now" | "catchup", at?: string): Promise<ClaimState | null> {
+  private async handleOccurrence(def: AutomationDefinition, occurrenceUtc: string, kind: Exclude<DispatchKind, "event">, at?: string): Promise<ClaimState | null> {
     const now = () => new Date(this.deps.now()).toISOString();
     const store = this.deps.store;
     const revision = store.revision(def.id);
@@ -132,7 +151,7 @@ export class AutomationsScheduler {
     return this.processClaim(def, claim, revision, kind);
   }
 
-  private async processClaim(def: AutomationDefinition, claim: ClaimState, revision: number, kind: "due" | "run_now" | "catchup"): Promise<ClaimState | null> {
+  private async processClaim(def: AutomationDefinition, claim: ClaimState, revision: number, kind: DispatchKind, event?: AutomationEventInput): Promise<ClaimState | null> {
     const now = () => new Date(this.deps.now()).toISOString();
     const store = this.deps.store;
     const occurrenceUtc = claim.occurrenceUtc;
@@ -155,7 +174,7 @@ export class AutomationsScheduler {
     if (this.stopped || !current || (kind !== "run_now" && !current.enabled)) return skip("disabled");
     if (current.generation !== def.generation || store.revision(def.id) !== revision) return skip("changed");
     try {
-      const result = await this.deps.dispatch(def, claim.claimKey, occurrenceUtc, kind);
+      const result = await this.deps.dispatch(def, claim.claimKey, occurrenceUtc, kind, event);
       if (result.ok) return store.updateClaim(claim.claimKey, { state: "dispatched", ...(result.sessionId ? { sessionId: result.sessionId } : {}), ...(result.swarmId ? { swarmId: result.swarmId } : {}) }, now());
       if (result.uncertain) return store.updateClaim(claim.claimKey, { state: "unknown", detail: result.detail?.slice(0, 500) ?? "Startauftrag ohne eindeutige Bestätigung" }, now());
       return skip(result.reason, result.detail);

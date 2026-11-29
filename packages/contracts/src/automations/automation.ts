@@ -56,6 +56,11 @@ const IanaTimezone = z.string().min(2).max(64).refine((tz) => {
   }
 }, "IANA-Zeitzone erforderlich");
 
+/** EPIC-P91 / ADR-0129: Ereignisse, die eine Dark-Automation auslösen. */
+export const AUTOMATION_EVENTS = ["bug_created", "verify_red_main"] as const;
+export const AutomationEvent = z.enum(AUTOMATION_EVENTS);
+export type AutomationEvent = z.infer<typeof AutomationEvent>;
+
 export const AutomationSchedule = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("preset"),
@@ -70,6 +75,12 @@ export const AutomationSchedule = z.discriminatedUnion("kind", [
     kind: z.literal("cron"),
     cron: z.string().max(256).refine(cronSubsetValid, "nur begrenztes 5-Feld-Cron (Zahlen, Bereiche, Schritte, Listen, *)"),
     timezone: IanaTimezone,
+  }),
+  /** Kein Termin: der Hub feuert beim Ereignis (nur mit Ziel `loop`). */
+  z.object({
+    kind: z.literal("event"),
+    event: AutomationEvent,
+    timezone: IanaTimezone.default("UTC"),
   }),
 ]).superRefine((schedule, ctx) => {
   if (schedule.kind === "preset" && schedule.preset !== "hourly" && !schedule.localTime) ctx.addIssue({ code: "custom", message: "Preset braucht eine Ortszeit", path: ["localTime"] });
@@ -95,6 +106,12 @@ export const AUTOMATION_SKIP_REASONS = [
   "host_down",
   "disabled",
   "changed",
+  /** ADR-0129: Not-Aus bzw. Dark Factory nicht verfügbar. */
+  "dark_off",
+  /** ADR-0129: Tageslimit erreicht. */
+  "dark_limit",
+  /** ADR-0129: zum Ziel oder Projekt läuft schon ein Dark-Lauf. */
+  "dark_duplicate",
 ] as const;
 export const AutomationSkipReason = z.enum(AUTOMATION_SKIP_REASONS);
 export type AutomationSkipReason = z.infer<typeof AutomationSkipReason>;
@@ -148,6 +165,18 @@ const AutomationTargetBase = z.discriminatedUnion("kind", [
     project: z.string().min(1).max(500),
     actionId: z.string().regex(/^[a-z0-9][a-z0-9-]{0,40}$/),
   }),
+  z.object({
+    // ADR-0129: ein Dark-Lauf. Loop und Betriebsart sind fest — mehr darf der Akteur `automation` nicht.
+    kind: z.literal("loop"),
+    loop: z.literal("ralph-hub"),
+    mode: z.literal("dark"),
+    project: z.string().min(1).max(500),
+    /** Agenten-Befehl, wie die Loop-Option `command`. */
+    command: z.string().min(1).max(500),
+    /** Epic oder Bug; bei Ereignis-Automationen liefert das Ereignis das Ziel. */
+    target: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/).optional(),
+    maxTurns: z.number().int().min(1).max(200).optional(),
+  }),
 ]);
 /** ADR-0077/ADR-0123: persistierte Ziele mit `kind: "run"` (bis P60) oder `"team"` (bis P83) werden toleriert gelesen und auf `"swarm"` normalisiert. */
 export const AutomationTarget = z.preprocess(
@@ -175,6 +204,13 @@ export const AutomationDefinition = z.object({
   precheckDeadlineMs: z.number().int().positive().max(600_000).default(60_000),
   grant: AutomationGrant.default({ maxParallel: 1, missedGraceMs: 0 }),
   createdAtUtc: z.iso.datetime(),
+}).superRefine((definition, ctx) => {
+  const { schedule, target } = definition;
+  const issue = (message: string, path: string[]) => ctx.addIssue({ code: "custom", message, path });
+  if (schedule.kind === "event") {
+    if (target.kind !== "loop") issue("Ereignis-Auslöser gibt es nur mit Ziel „loop“", ["target", "kind"]);
+    else if (target.target !== undefined) issue("Das Ziel liefert das Ereignis — „target“ weglassen", ["target", "target"]);
+  } else if (target.kind === "loop" && target.target === undefined) issue("Ein Loop-Termin braucht ein „target“ (Epic oder Bug)", ["target", "target"]);
 });
 export type AutomationDefinition = z.infer<typeof AutomationDefinition>;
 
@@ -185,7 +221,7 @@ const AutomationHistoryEntryBase = z.object({
   occurrenceUtc: z.iso.datetime(), at: z.iso.datetime(), state: AutomationClaimState,
   reason: AutomationSkipReason.optional(), outcome: AutomationOutcome.optional(),
   swarmId: z.string().optional(), sessionId: z.string().optional(),
-  kind: z.enum(["due", "catchup", "run_now"]).optional(),
+  kind: z.enum(["due", "catchup", "run_now", "event"]).optional(),
   operationId: z.string().optional(), missedThroughUtc: z.iso.datetime().optional(),
   detail: z.string().max(500).optional(),
 });

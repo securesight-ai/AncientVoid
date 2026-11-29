@@ -116,7 +116,7 @@ function AutomationsHostPane({ host }: { host: string | null }) {
         : automations.length === 0 ? <div class="ui-empty">{t("automations.none_yet")}</div>
         : <ul>{automations.map(info => <li key={info.definition.id}><div class={`swarm-row ${info.definition.id === selectedId ? "active" : ""}`}>
           <button type="button" class="automation-row-main" onClick={() => setSelectedId(info.definition.id)}>
-            <span class="swarm-row-title">{info.definition.label}</span><span class="swarm-pill" data-testid="automation-kind">{info.definition.target.kind === "session" ? "Cron-Job" : info.definition.target.kind === "swarm" ? "Service" : "Skript"}</span><span class="swarm-pill" data-testid="automation-state">{info.definition.enabled ? "aktiv" : "aus"}</span>
+            <span class="swarm-row-title">{info.definition.label}</span><span class="swarm-pill" data-testid="automation-kind">{info.definition.target.kind === "session" ? "Cron-Job" : info.definition.target.kind === "swarm" ? "Service" : info.definition.target.kind === "loop" ? "Dark" : "Skript"}</span><span class="swarm-pill" data-testid="automation-state">{info.definition.enabled ? "aktiv" : "aus"}</span>
             <span class="swarm-row-meta">{scheduleText(info)} {t("automations.host_frag")} {info.definition.hostId}</span>
             <span class="swarm-row-meta">{t("automations.next_occurrence")} {info.nextOccurrences[0]?.local ?? "—"}</span>
             {info.lastOccurrence && <span class="swarm-row-meta">{t("automations.last ")} {STATE_LABEL[info.lastOccurrence.state]} {info.lastOccurrence.reason ? REASON_LABEL[info.lastOccurrence.reason] : ""} {info.lastOccurrence.outcome ? outcomeLabel(info.lastOccurrence.outcome) : ""}</span>}

@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { policyFor, type PolicyDecision, type PolicyOperation } from "@ancientvoid/contracts";
+import { isLoopAdapter, policyFor, LOOP_ARG, type PolicyDecision, type PolicyOperation } from "@ancientvoid/contracts";
 import type { TokenService } from "@ancientvoid/core";
 import { extractToken } from "./auth.ts";
 
@@ -57,7 +57,7 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   // ADR-0043: Factory-Lauf starten/steuern — Außenwirkung, nur Menschen (Policy-Tabelle).
   if (path === "/api/factory/start") return "factory.start";
   if (/^\/api\/factory\/[^/]+\/command$/.test(path)) return "factory.control";
-  if (path === "/api/sessions") return (body as { loop?: unknown } | undefined)?.loop ? "loops.start" : "sessions.create";
+  if (path === "/api/sessions") return startsLoop(body) ? "loops.start" : "sessions.create";
   if (/^\/api\/sessions\/[^/]+\/steer$/.test(path)) {
     const kind = (body as { kind?: unknown } | undefined)?.kind;
     return kind === "resume" ? "sessions.resume" : kind === "park" ? "sessions.park" : kind === "stop" ? "sessions.stop" : "sessions.prompt";
@@ -78,7 +78,7 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   if (/^\/api\/sessions\/[^/]+\/workspace\/retry$/.test(path)) return "workspace.retry";
   // EPIC-P67 T67.6: Main-Sync an einer Session anwenden (Mensch + Agent, Policy-Tabelle).
   if (/^\/api\/sessions\/[^/]+\/main-sync$/.test(path) && method !== "GET" && method !== "HEAD") return "main-sync.apply";
-  // EPIC-P92 (ADR-0130): Ergebnis der eigenen Session sichern — Mensch/Flotte tun es, Agent stellt den Antrag.
+  // EPIC-P92 (ADR-0132): Ergebnis der eigenen Session sichern — Mensch/Flotte tun es, Agent stellt den Antrag.
   if (method === "POST" && /^\/api\/sessions\/[^/]+\/artifacts$/.test(path)) return "artifacts.save";
   if (/^\/api\/sessions\/[^/]+\/workspace\/services\/[^/]+\/preview-ticket$/.test(path)) return "workspace.preview";
   if (/^\/api\/approvals\/[^/]+\/(decide|webauthn\/)/.test(path)) return "approvals.decide";
@@ -104,6 +104,14 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   if (/^\/api\/automations\/[^/]+\/resolve$/.test(path)) return "automations.manage";
   if (/^\/api\/automations\/[^/]+\/enable$/.test(path) || (path.startsWith("/api/automations/") && method === "PATCH")) return "automations.manage";
   return null;
+}
+
+/** ADR-0129: jeder Weg zu einem Loop-Lauf ist `loops.start` — auch am `loop`-Feld vorbei über Adapter-Id oder `args.loop`. */
+function startsLoop(body: unknown): boolean {
+  const spec = (body ?? {}) as { loop?: unknown; adapter?: unknown; args?: unknown };
+  if (spec.loop) return true;
+  if (typeof spec.adapter === "string" && isLoopAdapter(spec.adapter)) return true;
+  return typeof spec.args === "object" && spec.args !== null && LOOP_ARG in spec.args;
 }
 
 declare module "fastify" {

@@ -28,7 +28,7 @@ export function buildAutomationDefinition(jsonText: string, promptText: string |
   }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(t("def_json_object"));
   const target = raw.target as { kind?: string; promptBlobSha256?: string; project?: unknown; actionId?: unknown } | undefined;
-  if (!target || (target.kind !== "session" && target.kind !== "swarm" && target.kind !== "team" && target.kind !== "run" && target.kind !== "script")) {
+  if (!target || (target.kind !== "session" && target.kind !== "swarm" && target.kind !== "team" && target.kind !== "run" && target.kind !== "script" && target.kind !== "loop")) {
     throw new Error(t("def_json_target"));
   }
   // ADR-0077/ADR-0123 §6: CLI-Alias — alte kind "run" (bis P60) und "team" (bis P83) werden auf "swarm" normalisiert.
@@ -54,7 +54,7 @@ export function buildAutomationDefinition(jsonText: string, promptText: string |
 /** Zeile für `automations list` — Label, Zustand, Plan, nächster Termin, letztes Ergebnis. */
 export function formatAutomationLine(info: AutomationInfo): string {
   const d = info.definition;
-  const plan = d.schedule.kind === "cron" ? `${d.schedule.cron ?? "?"}` : `${d.schedule.preset ?? "?"}${d.schedule.localTime ? ` ${d.schedule.localTime}` : ""}`;
+  const plan = d.schedule.kind === "cron" ? `${d.schedule.cron ?? "?"}` : d.schedule.kind === "event" ? `event:${d.schedule.event}` : `${d.schedule.preset ?? "?"}${d.schedule.localTime ? ` ${d.schedule.localTime}` : ""}`;
   const next = info.nextOccurrences[0]?.utc ?? "—";
   const last = info.lastOccurrence ? `${info.lastOccurrence.state}${info.lastOccurrence.reason ? `/${info.lastOccurrence.reason}` : ""}${info.lastOccurrence.outcome ? `/${info.lastOccurrence.outcome}` : ""}` : "—";
   return `${d.id.slice(0, 8)}  ${d.enabled ? t("on_pad") : t("off_word")}  ${d.label.padEnd(24).slice(0, 24)}  ${plan.padEnd(18).slice(0, 18)}  ${d.schedule.timezone.padEnd(14).slice(0, 14)}  next ${next}  last ${last}`;

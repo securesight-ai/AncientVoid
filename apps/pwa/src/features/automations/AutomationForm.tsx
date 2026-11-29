@@ -20,7 +20,7 @@ export function AutomationForm({ adapters, projects, swarms, editing, disabled, 
   const api = useApi();
   const existing = editing?.definition ?? null;
   const target = existing?.target;
-  const [targetKind, setTargetKind] = useState<"session" | "swarm" | "script">(target?.kind ?? "session");
+  const [targetKind, setTargetKind] = useState<"session" | "swarm" | "script">(target && target.kind !== "loop" ? target.kind : "session");
   const [templateId, setTemplateId] = useState(target?.kind === "swarm" ? target.templateId : "");
   const [actionId, setActionId] = useState(target?.kind === "script" ? target.actionId : "");
   const [actions, setActions] = useState<ActionDefinition[] | null>(null);
@@ -74,6 +74,8 @@ export function AutomationForm({ adapters, projects, swarms, editing, disabled, 
   const submit = async () => {
     setError("");
     if (disabled || !navigator.onLine) { setError("Offline — Speichern ist gesperrt."); return; }
+    // EPIC-P91: Speichern würde aus dem Dark-Ziel still ein Session-Ziel machen.
+    if (target?.kind === "loop") { setError("Dark-Automationen werden mit hubctl bearbeitet."); return; }
     if (!label.trim() || (targetKind === "session" && (!harness || !project.trim() || ((!existing || target?.kind !== "session") && !promptText.trim())))
       || (targetKind === "swarm" && !templateId) || (targetKind === "script" && (!project.trim() || !actionId))) {
       setError("Label und vollständiges Ziel sind Pflicht. Neue Sessions brauchen einen Prompt; Skripte brauchen Projekt und Aktion.");

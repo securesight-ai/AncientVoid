@@ -18,11 +18,18 @@ import { DISPLAY_TOKEN_PREFIX } from "./display.ts";
  *   person asked it to type and reports back; nothing else.
  * - `display:<name>` — a status display (ADR-0048): reads and decides `write`
  *   approvals by touch; never `destructive` (the route checks the class).
+ * - `automation:<claim>` — the hub's own automation scheduler (ADR-0129): no
+ *   HTTP rights at all; internally exactly one action, see `AUTOMATION_GRANT`.
  * - anything else — a human's device.
  */
 export const AGENT_TOKEN_PREFIX = "agent:";
 
-export type ActorKind = "human" | "fleet" | "agent" | "bridge" | "companion" | "display";
+/** ADR-0129: interner Akteur; über HTTP darf er nichts. */
+export const AUTOMATION_ACTOR = "automation";
+
+/** Akteure, die ein Token tragen kann — sie haben je eine Zeile in `POLICY`. */
+export type TokenActorKind = "human" | "fleet" | "agent" | "bridge" | "companion" | "display";
+export type ActorKind = TokenActorKind | "automation";
 
 export function actorKind(label: string | null | undefined): ActorKind {
   if (!label) return "human";
@@ -31,6 +38,7 @@ export function actorKind(label: string | null | undefined): ActorKind {
   if (label.startsWith(FLEET_TOKEN_PREFIX)) return "fleet";
   if (label.startsWith(COMPANION_TOKEN_PREFIX)) return "companion";
   if (label.startsWith(DISPLAY_TOKEN_PREFIX)) return "display";
+  if (label === AUTOMATION_ACTOR || label.startsWith(`${AUTOMATION_ACTOR}:`)) return "automation";
   return "human";
 }
 
@@ -77,7 +85,7 @@ export const POLICY_OPERATIONS = [
   "skills.write",
   "tools.ask",
   "attachments.upload",
-  /** EPIC-P92 (ADR-0130): ein Ergebnis der eigenen Session dauerhaft sichern — Mensch/Flotte tun es,
+  /** EPIC-P92 (ADR-0132): ein Ergebnis der eigenen Session dauerhaft sichern — Mensch/Flotte tun es,
    * ein Agent stellt den Antrag (die Benennung im Text ist sein wegloser Weg). */
   "artifacts.save",
   /** Nutzerfund 2026-11-23: Bilddatei von der Maschine *dieses* Hubs lesen
@@ -129,7 +137,7 @@ const HUMAN: PolicyDecision = "allow";
  * The table. Humans (and a home hub acting for them) act directly — the
  * emergency stop above all. An agent requests; a human decides.
  */
-export const POLICY: Readonly<Record<PolicyOperation, Readonly<Record<ActorKind, PolicyDecision>>>> = {
+export const POLICY: Readonly<Record<PolicyOperation, Readonly<Record<TokenActorKind, PolicyDecision>>>> = {
   read: { human: HUMAN, fleet: "allow", agent: "allow", bridge: "deny", companion: "deny", display: "allow" },
   "sessions.create": { human: HUMAN, fleet: "allow", agent: "approve", bridge: "deny", companion: "deny", display: "deny" },
   /** EPIC-P19 (AC-P19-8): ein Loop hat Außenwirkung (Merge in `dark`) — nur ein Mensch am eigenen Gerät. */
@@ -230,5 +238,15 @@ export const POLICY: Readonly<Record<PolicyOperation, Readonly<Record<ActorKind,
 };
 
 export function policyFor(operation: PolicyOperation, label: string | null | undefined): PolicyDecision {
-  return POLICY[operation][actorKind(label)];
+  const kind = actorKind(label);
+  return kind === "automation" ? "deny" : POLICY[operation][kind];
+}
+
+/** ADR-0129 §5: die einzige Aktion des internen Akteurs `automation`. Jede Erweiterung braucht einen neuen ADR. */
+export const AUTOMATION_GRANT = { operation: "loops.start", loop: "ralph-hub", mode: "dark" } as const;
+
+/** Interne Prüfung vor dem Dispatch; `projectAllowed` heißt: in `darkFactory.projects`. */
+export function automationPolicyFor(operation: PolicyOperation, scope: { loop?: string; mode?: string; projectAllowed?: boolean }): "allow" | "deny" {
+  const granted = operation === AUTOMATION_GRANT.operation && scope.loop === AUTOMATION_GRANT.loop && scope.mode === AUTOMATION_GRANT.mode && scope.projectAllowed === true;
+  return granted ? "allow" : "deny";
 }

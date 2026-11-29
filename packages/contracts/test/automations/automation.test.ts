@@ -77,3 +77,26 @@ describe("automation contracts (T41.1 / ADR-0064)", () => {
     }
   });
 });
+
+describe("Dark-Automationen (EPIC-P91 T91.4)", () => {
+  const loop = { kind: "loop", loop: "ralph-hub", mode: "dark", project: "/srv/repo", command: "claude -p {prompt}" };
+  const event = { kind: "event", event: "bug_created" };
+  const cron = { kind: "cron", cron: "0 3 * * *", timezone: "UTC" };
+  const ok = (schedule: unknown, tgt: unknown) => AutomationDefinition.safeParse({ ...base, schedule, target: tgt }).success;
+
+  it("Ereignis nur mit Loop-Ziel ohne target; Termin nur mit target", () => {
+    expect(ok(event, loop)).toBe(true);
+    expect(ok({ kind: "event", event: "verify_red_main" }, loop)).toBe(true);
+    expect(ok(cron, { ...loop, target: "EPIC-P1" })).toBe(true);
+    expect(ok(event, { ...loop, target: "EPIC-P1" })).toBe(false);
+    expect(ok(cron, loop)).toBe(false);
+    expect(ok(event, target)).toBe(false);
+    expect(ok({ kind: "event", event: "alles" }, loop)).toBe(false);
+  });
+
+  it("Loop und Betriebsart sind fest", () => {
+    expect(ok(event, { ...loop, mode: "goal-gate" })).toBe(false);
+    expect(ok(event, { ...loop, loop: "aspark-factory" })).toBe(false);
+    expect(ok(cron, { ...loop, target: "../x" })).toBe(false);
+  });
+});

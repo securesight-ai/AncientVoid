@@ -4,5 +4,6 @@ export { createJsonLogger, createConsoleLogger, redactFields } from "./logger.ts
 export { InMemoryMetrics } from "./metrics.ts";
 export { HubDatabase, MIGRATIONS, type Migration } from "./db.ts";
 export { acquireHubPidLock, acquireBackupLock } from "./datadir-lock.ts";
-export { HubConfig, AdapterRegistration, LoopRegistration, ReportingSinkRegistration, DEFAULT_CONFIG, loadConfig, resolveAdapterModule, loadReportingSinks, type LoadedConfig, type BuiltinAdapters } from "./config.ts";
+export { HubConfig, DarkFactoryConfig, AdapterRegistration, LoopRegistration, ReportingSinkRegistration, DEFAULT_CONFIG, loadConfig, resolveAdapterModule, loadReportingSinks, type LoadedConfig, type BuiltinAdapters } from "./config.ts";
+export type { ResumableAdapter } from "./idle-resume.ts";
 export { pathWithin, pathStyle, nearestExistingAncestor, type PathStyle } from "./paths.ts";

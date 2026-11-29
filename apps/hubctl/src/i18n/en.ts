@@ -34,7 +34,7 @@ export const en: Record<HubctlMsgKey, string> = {
   create_needs: "create needs a definitions JSON file (and a prompt file for session targets).",
   def_json_invalid: "definitions JSON is invalid: {err}",
   def_json_object: "definitions JSON must be an object.",
-  def_json_target: "definitions JSON needs a target with kind \"session\", \"team\", or \"script\".",
+  def_json_target: "definitions JSON needs a target with kind \"session\", \"swarm\", \"script\", or \"loop\".",
   default_server: "default server",
   dev_not_ready: " · NOT ready:",
   dev_ready: " · ready",

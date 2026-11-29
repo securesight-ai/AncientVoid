@@ -1,0 +1,210 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DarkFactory, darkTrails, type DarkPublication } from "../../../src/modules/dark-factory/index.ts";
+
+/** EPIC-P91 T91.4 / AC-P91-4 (ADR-0129 §4): Not-Aus, Tageslimits, Dedupe, Historie und Wiederanlauf. */
+let dir: string;
+let now: number;
+const dead = new Set<string>();
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "av-dark-"));
+  for (const name of ["a", "b", "c"]) mkdirSync(join(dir, name));
+  now = Date.parse("2026-11-29T10:00:00Z");
+  dead.clear();
+  config({ enabled: true });
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+const configPath = () => join(dir, "hub.config.json");
+function config(darkFactory: Record<string, unknown>): void {
+  writeFileSync(configPath(), JSON.stringify({ darkFactory }));
+}
+const factory = () => new DarkFactory({ root: join(dir, "dark"), configPath: configPath(), sessionState: (id) => (dead.has(id) ? "dead" : "alive"), now: () => now });
+const run = (project: string, target: string) => ({ project: join(dir, project), target });
+const merged = { result: "merged" as const, prUrl: "https://github.test/o/r/pull/1" };
+
+describe("Not-Aus", () => {
+  it("Vorgabe ist aus: ohne Abschnitt startet nichts, die Ablehnung steht in der Historie", async () => {
+    writeFileSync(configPath(), "{}");
+    const f = factory();
+    expect(await f.gateFor("s1").admit(run("a", "EPIC-1"))).toMatchObject({ ok: false, reason: expect.stringContaining("Not-Aus") });
+    expect(f.preflight(join(dir, "a"), "EPIC-1")).toMatchObject({ ok: false, code: "off" });
+    expect(f.status()).toMatchObject({ enabled: false, refusals: [expect.objectContaining({ code: "off" }), expect.objectContaining({ sessionId: "s1" })] });
+  });
+
+  it.each([
+    ["fehlende Datei", () => rmSync(configPath())],
+    ["kaputtes JSON", () => writeFileSync(configPath(), "{ enabled")],
+    ["vertippter Schlüssel", () => config({ enabled: true, maxRunPerDay: 99 })],
+    ["falscher Typ", () => config({ enabled: "ja" })],
+  ])("unlesbar heißt aus: %s", async (_name, arrange) => {
+    arrange();
+    const f = factory();
+    expect((await f.gateFor("s1").admit(run("a", "EPIC-1"))).ok).toBe(false);
+    expect(f.status().enabled).toBe(false);
+  });
+
+  it("greift ohne Neustart mitten im Lauf: kein weiterer Schritt, keine Merge-Freigabe", async () => {
+    const gate = factory().gateFor("s1");
+    expect((await gate.admit(run("a", "EPIC-1"))).ok).toBe(true);
+    config({ enabled: false });
+    expect(await gate.check()).toMatchObject({ ok: false, reason: expect.stringContaining("Not-Aus"), mergeAuthorized: false });
+    expect(await gate.authorizeMerge()).toMatchObject({ ok: false, mergeAuthorized: false });
+    config({ enabled: true });
+    expect((await gate.check()).ok).toBe(true);
+  });
+
+  it("die Limits kommen frisch aus der Config", async () => {
+    config({ enabled: true, maxDiffLines: 7, requiredChecks: ["verify", "e2e"], baseBranch: "trunk", ciTimeoutMinutes: 2, reviewTimeoutMinutes: 3 });
+    const gate = factory().gateFor("s1");
+    expect(await gate.admit(run("a", "EPIC-1"))).toEqual({ ok: true, mergeAuthorized: false, limits: { baseBranch: "trunk", requiredChecks: ["verify", "e2e"], maxDiffLines: 7, ciTimeoutMs: 120_000, reviewTimeoutMs: 180_000 } });
+  });
+});
+
+describe("Dedupe und Tageslimits", () => {
+  it("ein offener Lauf je Ziel und je Projekt (auch über einen Symlink)", async () => {
+    symlinkSync(join(dir, "a"), join(dir, "link"));
+    const f = factory();
+    await f.gateFor("s1").admit(run("a", "EPIC-1"));
+    expect(await f.gateFor("s2").admit(run("b", "EPIC-1"))).toMatchObject({ ok: false, reason: expect.stringContaining("läuft schon") });
+    expect(f.preflight(join(dir, "link"), "EPIC-2")).toMatchObject({ ok: false, code: "duplicate" });
+    expect(f.busy(join(dir, "link"))).toBe(true);
+    expect((await f.gateFor("s3").admit(run("b", "EPIC-2"))).ok).toBe(true);
+    f.gateFor("s1").settle(merged);
+    expect(f.busy(join(dir, "a"))).toBe(false);
+    expect(f.outcome("s1")).toEqual(merged);
+  });
+
+  it("zweimal admit derselben Session zählt einmal; eine fremde Angabe wird abgelehnt", async () => {
+    const f = factory();
+    const gate = f.gateFor("s1");
+    await gate.admit(run("a", "EPIC-1"));
+    expect((await gate.admit(run("a", "EPIC-1"))).ok).toBe(true);
+    expect((await gate.admit(run("b", "EPIC-9"))).ok).toBe(false);
+    expect(f.status().today.runs).toBe(1);
+  });
+
+  it("Tageslimit Läufe gilt je UTC-Tag", async () => {
+    config({ enabled: true, maxRunsPerDay: 1 });
+    const f = factory();
+    await f.gateFor("s1").admit(run("a", "EPIC-1"));
+    f.gateFor("s1").settle(merged);
+    expect(await f.gateFor("s2").admit(run("b", "EPIC-2"))).toMatchObject({ ok: false, reason: expect.stringContaining("Tageslimit Läufe") });
+    expect(f.preflight(join(dir, "b"), "EPIC-2")).toMatchObject({ code: "limit" });
+    now = Date.parse("2026-11-30T00:00:01Z");
+    expect((await f.gateFor("s3").admit(run("b", "EPIC-2"))).ok).toBe(true);
+  });
+
+  it("Tageslimit Merges verweigert die Freigabe; eine erteilte zählt nach Neustart nicht doppelt", async () => {
+    config({ enabled: true, maxMergesPerDay: 1 });
+    const first = factory();
+    await first.gateFor("s1").admit(run("a", "EPIC-1"));
+    await first.gateFor("s2").admit(run("b", "EPIC-2"));
+    expect(await first.gateFor("s1").authorizeMerge()).toMatchObject({ ok: true, mergeAuthorized: true });
+    const second = factory();
+    expect(await second.gateFor("s1").authorizeMerge()).toMatchObject({ ok: true, mergeAuthorized: true });
+    expect(await second.gateFor("s2").authorizeMerge()).toMatchObject({ ok: false, reason: expect.stringContaining("Tageslimit Merges"), mergeAuthorized: false });
+    expect(second.status().today).toEqual({ runs: 2, merges: 1 });
+  });
+
+  it("eine tote Session sperrt nichts: ihr Lauf wird als blocked gebucht", async () => {
+    const f = factory();
+    await f.gateFor("s1").admit(run("a", "EPIC-1"));
+    dead.add("s1");
+    expect((await f.gateFor("s2").admit(run("a", "EPIC-1"))).ok).toBe(true);
+    expect(f.outcome("s1")).toMatchObject({ result: "blocked", reason: expect.stringContaining("Session beendet") });
+    expect(f.outcome("nie")).toBeNull();
+  });
+});
+
+describe("K7: Journal", () => {
+  it("offener Lauf und Ergebnis überleben den Neustart; beendet bleibt beendet", async () => {
+    await factory().gateFor("s1").admit(run("a", "EPIC-1"));
+    const restarted = factory();
+    expect(restarted.outcome("s1")).toBe("open");
+    expect(restarted.preflight(join(dir, "a"), "EPIC-1")).toMatchObject({ code: "duplicate" });
+    restarted.gateFor("s1").settle({ result: "blocked", gate: "ci", reason: "x".repeat(900) });
+    const third = factory();
+    const outcome = third.outcome("s1");
+    expect(outcome).toMatchObject({ result: "blocked", gate: "ci" });
+    expect(typeof outcome === "object" && outcome?.result === "blocked" ? outcome.reason.length : 0).toBe(300);
+    expect((await third.gateFor("s1").admit(run("a", "EPIC-1"))).ok).toBe(false);
+  });
+
+  it("ein halb geschriebener Schluss wird verworfen", async () => {
+    await factory().gateFor("s1").admit(run("a", "EPIC-1"));
+    appendFileSync(join(dir, "dark", "journal.jsonl"), '{"type":"sett');
+    const f = factory();
+    expect(f.outcome("s1")).toBe("open");
+    f.gateFor("s1").settle(merged);
+    expect(factory().outcome("s1")).toEqual(merged);
+  });
+
+  it("ein beschädigtes Journal sperrt alles laut", async () => {
+    await factory().gateFor("s1").admit(run("a", "EPIC-1"));
+    appendFileSync(join(dir, "dark", "journal.jsonl"), "kaputt\n");
+    const f = factory();
+    expect(await f.gateFor("s1").check()).toMatchObject({ ok: false, reason: expect.stringContaining("beschädigt") });
+    expect((await f.gateFor("s2").admit(run("b", "EPIC-2"))).ok).toBe(false);
+    expect(f.status()).toMatchObject({ enabled: false, error: expect.stringContaining("beschädigt") });
+  });
+});
+
+describe("T91.12: Trail zum Lauf", () => {
+  const publication = { branch: "ralph/EPIC-1", prUrl: "https://github.test/o/r/pull/1" };
+  const linking = (seen: DarkPublication[]) =>
+    new DarkFactory({
+      root: join(dir, "dark"), configPath: configPath(), sessionState: () => "alive", now: () => now,
+      linkTrail: darkTrails({
+        linkBranch: async (project, input) => {
+          seen.push({ project, target: input.title, branch: input.branch, baseBranch: input.base, prUrl: input.body });
+          return { ok: true, number: 7, action: "created" };
+        },
+      }),
+    });
+
+  it("nur für den eigenen Branch eines zugelassenen Laufs; das Ergebnis steht in der Historie", async () => {
+    const seen: DarkPublication[] = [];
+    const f = linking(seen);
+    const gate = f.gateFor("s1");
+    expect(await gate.linkTrail!(publication)).toMatchObject({ linked: false });
+    await gate.admit(run("a", "EPIC-1"));
+    expect(await gate.linkTrail!({ ...publication, branch: "main" })).toMatchObject({ linked: false });
+    expect(seen).toEqual([]);
+    expect(await gate.linkTrail!(publication)).toEqual({ linked: true, detail: "Trail #7 angelegt" });
+    expect(seen).toEqual([{ project: expect.stringMatching(/a$/), target: "Ralph dark: EPIC-1", branch: "ralph/EPIC-1", baseBranch: "main", prUrl: expect.stringContaining(publication.prUrl) }]);
+    expect(factory().status().runs[0]!.trail).toEqual({ linked: true, detail: "Trail #7 angelegt" });
+  });
+
+  it("Not-Aus: kein Schreiben nach außen", async () => {
+    const seen: DarkPublication[] = [];
+    const gate = linking(seen).gateFor("s1");
+    await gate.admit(run("a", "EPIC-1"));
+    config({ enabled: false });
+    expect(await gate.linkTrail!(publication)).toMatchObject({ linked: false, detail: expect.stringContaining("Not-Aus") });
+    expect(seen).toEqual([]);
+  });
+
+  it("AC-P91-8: ohne Entire oder mit Fehler übersprungen, nie geworfen", async () => {
+    const without = factory().gateFor("s1");
+    await without.admit(run("a", "EPIC-1"));
+    expect(await without.linkTrail!(publication)).toEqual({ linked: false, detail: expect.stringContaining("nicht eingerichtet") });
+    const failing = new DarkFactory({ root: join(dir, "dark"), configPath: configPath(), sessionState: () => "alive", now: () => now, linkTrail: async () => { throw new Error("boom"); } });
+    expect(await failing.gateFor("s1").linkTrail!(publication)).toEqual({ linked: false, detail: "boom" });
+  });
+});
+
+describe("Allowlist", () => {
+  it("nur eingetragene Projekte, Symlinks aufgelöst", () => {
+    symlinkSync(join(dir, "a"), join(dir, "link"));
+    config({ enabled: true, projects: [join(dir, "a")] });
+    const f = factory();
+    expect(f.allowsProject(join(dir, "a"))).toBe(true);
+    expect(f.allowsProject(`${join(dir, "link")}/`)).toBe(true);
+    expect(f.allowsProject(join(dir, "b"))).toBe(false);
+    expect(f.allowsProject(dir)).toBe(false);
+  });
+});

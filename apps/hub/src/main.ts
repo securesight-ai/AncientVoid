@@ -14,7 +14,7 @@ import { sttModuleConfig } from "./modules/voice/stt-wiring.ts";
 import { chmodSync, mkdirSync, existsSync } from "node:fs";
 import { appendFile, readFile, readdir, mkdir, writeFile } from "node:fs/promises";
 import { homedir, hostname, loadavg, cpus, totalmem, freemem } from "node:os";
-import { compactionSettingsKey, LOOP_ARG, toHostId, sessionMainSyncPath } from "@ancientvoid/contracts";
+import { compactionSettingsKey, toHostId, sessionMainSyncPath } from "@ancientvoid/contracts";
 import { projectName, ScanService } from "@ancientvoid/core";
 import { resolve, dirname } from "node:path";
 import type { WorkerRunner, DiscoverySource } from "@ancientvoid/contracts";
@@ -40,6 +40,11 @@ import {
   LoopRegistry,
   loadLoops,
   loopAsAdapter,
+  internalLoopStarter,
+  DarkFactory,
+  DarkTriggers,
+  darkTrails,
+  EntireService,
   InMemoryMetrics,
   ReviewStore,
   ProjectTrustStore,
@@ -177,6 +182,19 @@ async function main(): Promise<void> {
   if (config.adapters.length > 0) {
     await registry.loadAll(config.adapters, configPath);
   }
+  // EPIC-P91 (ADR-0129): Bremsen der Dark Factory; die Config wird bei jeder Frage frisch gelesen.
+  // `sessions` entsteht weiter unten — gefragt wird erst zur Laufzeit.
+  const darkFactory = new DarkFactory({
+    root: resolve(dataDir, "dark"),
+    configPath,
+    sessionState: (sessionId) => {
+      const record = sessions.get(sessionId);
+      return !record || record.archived || record.status === "stopped" || record.status === "error" ? "dead" : "alive";
+    },
+    // ADR-0132: Dark-Läufe erscheinen als Entire-Trail, sofern Entire verbunden ist.
+    linkTrail: darkTrails(new EntireService({ root: resolve(dataDir, "entire-cwd"), log: (line) => logger.warn(line) })),
+    log: (line) => logger.info(`dark factory: ${line}`),
+  });
   // EPIC-P19: Loops / Dark Factories. Jeder geladene Connector wird als interner Adapter `loop:<id>` registriert.
   const loops = new LoopRegistry();
   if (config.loops.length > 0) {
@@ -192,12 +210,10 @@ async function main(): Promise<void> {
             stateDir: resolve(dataDir, "loops"),
             // ADR-0113: Review-Sessions des eigenen Connectors — interne
             // Session über den SessionManager (sichtbar in der PWA), Actor
-            // loop-review; loops.start bleibt für HTTP Menschen-only.
-            startSession: (spec) =>
-              sessions
-                .create({ adapter: `loop:${connector.id}`, project: spec.project, ...(spec.goal ? { prompt: spec.goal } : {}), args: { [LOOP_ARG]: spec } }, "loop-review")
-                .then((record) => ({ sessionId: record.id }))
-                .catch((err: unknown) => ({ error: err instanceof Error ? err.message : "Review-Session nicht startbar" })),
+            // loop-review, nie in `dark`; loops.start bleibt für HTTP Menschen-only.
+            startSession: internalLoopStarter(connector.id, (spec, actor) => sessions.create(spec, actor)),
+            // ADR-0129: Not-Aus, Limits und Dedupe entscheidet der Hub.
+            dark: (sessionId) => darkFactory.gateFor(sessionId),
           }),
         undefined,
         `loop:${connector.id}`,
@@ -314,7 +330,7 @@ async function main(): Promise<void> {
   );
   const tessdataDir = config.ocr.tessdataDir ? resolve(config.ocr.tessdataDir) : undefined;
   const attachments = new AttachmentStore(db, resolve(dataDir, "attachments"), () => ({ gemini: settings.gemini(), ...(tessdataDir ? { tessdataDir } : {}) }));
-  // EPIC-P92 (ADR-0130): Ergebnisse am Zugende suchen — nur lesend, nur im Arbeitsordner der eigenen Session.
+  // EPIC-P92 (ADR-0132): Ergebnisse am Zugende suchen — nur lesend, nur im Arbeitsordner der eigenen Session.
   sessions.enableArtifacts({
     collect: (input) => collectArtifacts({ ...input, excludeDirs: [relativeDataDir(input.root, dataDir)].filter((d): d is string => d !== undefined) }),
     snapshot: (input) => snapshotArtifact({ attachments, ...input }),
@@ -415,11 +431,23 @@ async function main(): Promise<void> {
   await swarm.ready;
   const automations = createHubAutomationService({
     swarm,
+    darkFactory,
     dataDir,
     hostId: config.hostId ?? toHostId(hostname()),
     sessions,
     projectRoots: config.projectRoots.map((root) => resolve(root)),
     log: (line) => logger.info(`automations: ${line}`),
+  });
+
+  // EPIC-P91 T91.4: „Bug angelegt“ und „Pflicht-Check rot auf main“.
+  const darkTriggers = new DarkTriggers({
+    root: resolve(dataDir, "dark"),
+    subscriptions: () => automations.eventSubscriptions(),
+    settings: () => darkFactory.settings(),
+    allowsProject: (project) => darkFactory.allowsProject(project),
+    busy: (project) => darkFactory.busy(project),
+    fire: async (id, event) => void (await automations.fireEvent(id, event)),
+    log: (line) => logger.info(`dark factory: ${line}`),
   });
 
   // EPIC-P73 (ADR-0094): Issue-Session-Bridge — outbound, Label als Freigabe-
@@ -699,6 +727,8 @@ async function main(): Promise<void> {
     hostId: config.hostId ?? toHostId(hostname()),
     hostLabel: config.hostLabel ?? hostname(),
     automations,
+    darkFactory,
+    darkTriggers,
     externalJobs,
     forgeTokens: {
       ...(ghTokenFile ? { githubTokenFile: ghTokenFile } : {}),
@@ -739,6 +769,7 @@ async function main(): Promise<void> {
     : config.server.host;
   await app.listen({ port: config.server.port, host: listen });
   automations.start();
+  darkTriggers.start();
   issueBridge?.start();
   aimetrics?.start();
   hostMetrics?.start();
@@ -810,6 +841,7 @@ async function main(): Promise<void> {
   const shutdown = async (sig: string) => {
     clearInterval(transcriptRefresh);
     automations.stop();
+    darkTriggers.stop();
     issueBridge?.stop();
     aimetrics?.stop();
     hostMetrics?.stop();

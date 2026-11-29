@@ -1,0 +1,146 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { waitFor } from "@ancientvoid/adapter-testkit";
+import { DarkWorld } from "./support/dark-world.ts";
+
+/**
+ * EPIC-P91 T91.2/T91.3 (ADR-0129): Betriebsart `dark` — Trennung von
+ * `goal-gate`, grüner Weg und die Gates `verify` und `review`. Alles gegen
+ * Attrappen: lokales Bare-Repo statt GitHub, `gh`- und Agenten-Skript.
+ */
+let world: DarkWorld;
+beforeEach(() => {
+  world = new DarkWorld();
+});
+afterEach(() => rmSync(world.root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+
+const BRANCH = "ralph/EPIC-X";
+const merges = () => world.ghCalls("pr merge").filter((c) => !c.includes("--disable-auto"));
+
+describe("AC-P91-1: Trennung", () => {
+  it("goal-gate endet bei wartend: kein Push, kein PR, kein Merge, keine Bremsen gefragt", async () => {
+    const run = await world.start({ mode: "goal-gate" });
+    await waitFor(() => run.payloads("loop.notify").some((p) => p.status === "wartend"), 12_000);
+    expect(run.payloads("loop.notify").find((p) => p.status === "wartend")).toMatchObject({ level: "1" });
+    expect(String(run.payloads("loop.notify")[0]!.reason)).toContain("wartet auf Abnahme");
+    expect(world.ghCalls()).toEqual([]);
+    expect(world.gateLog).toEqual([]);
+    expect(world.outcomes).toEqual([]);
+    expect(world.remoteHead(BRANCH)).toBeNull();
+    expect(world.remoteHead("main")).toBe(world.baseSha);
+    // Der Connector legt keinen Branch an und blendet nichts aus — das ist allein dark.
+    expect(world.git(world.dir, "branch", "--list", "ralph/*")).toBe("");
+    expect(readFileSync(join(world.dir, ".git", "info", "exclude"), "utf8")).not.toContain(".ralph");
+    expect(run.ctx.spawned.every((argv) => argv[0] !== "sh")).toBe(true);
+    expect(run.payloads("loop.info")).toEqual([]);
+    expect(run.cursors.every((c) => !("dark" in c))).toBe(true);
+    expect(world.reviewSpecs).toEqual([expect.not.objectContaining({ darkRun: expect.anything() })]);
+    await run.connector.stop(run.handle, run.ctx);
+  });
+
+  it("dark ist riskant deklariert mit den Gates verify|review|ci|merge; goal-gate bleibt Vorgabe", () => {
+    const caps = world.connector().capabilities();
+    expect(caps.modes).toEqual(["goal-gate", "dark"]);
+    expect(caps.riskyModes).toEqual(["dark"]);
+    expect(caps.gates).toEqual(["verify", "review", "ci", "merge"]);
+  });
+
+  it("dark startet nicht ohne Hub-Bremsen, nach Ablehnung oder mit unbekannter Betriebsart", async () => {
+    await expect(world.start({ gate: null })).rejects.toThrow(/Bremsen des Hubs/);
+    world.off = "Not-Aus: Dark Factory ist aus";
+    await expect(world.start()).rejects.toThrow(/abgelehnt: Not-Aus/);
+    await expect(world.start({ mode: "darker" })).rejects.toThrow(/Betriebsart/);
+    await expect(world.start({ mode: "goal-gate", options: { role: "review", darkRun: "../x", reviewRun: "a" } })).rejects.toThrow(/darkRun/);
+    expect(world.agentRuns()).toBe("");
+    expect(world.git(world.dir, "branch", "--list", "ralph/*")).toBe("");
+  });
+});
+
+describe("AC-P91-2: Merge nur bei Grün", () => {
+  it("grüner Weg: ein PR, genau ein `gh pr merge --auto --merge` nach Freigabe, Ergebnis merged", async () => {
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "merged", level: "1", prUrl: "https://github.test/o/r/pull/1" });
+    expect(world.outcomes).toEqual([{ result: "merged", prUrl: "https://github.test/o/r/pull/1" }]);
+    const head = world.gh().prs[0]!.headRefOid;
+    expect(world.ghCalls("pr create")).toHaveLength(1);
+    expect(merges()).toEqual([`pr merge 1 --auto --merge --match-head-commit ${head} --subject ! F ralph: Dark-Lauf EPIC-X`]);
+    expect(world.gateLog).toEqual(["admit EPIC-X", "authorizeMerge nach 0 Merge-Aufrufen"]);
+    expect(world.remoteHead("main")).toBe(head);
+    expect(run.payloads("loop.progress").flatMap((p) => (p.gate ? [`${(p.gate as { name: string }).name}:${(p.gate as { state: string }).state}`] : []))).toEqual(
+      ["verify:running", "verify:green", "review:running", "review:green", "ci:running", "ci:green", "merge:running", "merge:green"],
+    );
+    expect(run.payloads("loop.info")[0]).toMatchObject({ mode: "dark" });
+    // Der Checkout ist zurückgegeben, der gemergte Branch lokal weg.
+    expect(world.git(world.dir, "rev-parse", "--abbrev-ref", "HEAD")).toBe("main");
+    expect(world.git(world.dir, "branch", "--list", "ralph/*")).toBe("");
+    // K5: kompakte Ereignisse.
+    for (const event of run.ctx.events) expect(JSON.stringify(event).length).toBeLessThan(4 * 1024);
+  });
+
+  it("die Review läuft mit frischer State-Datei, geprüftem Bereich und ohne eigene Betriebsart", async () => {
+    mkdirSync(join(world.dir, ".ralph"), { recursive: true });
+    // Altes grünes Urteil unter dem Namen von ADR-0113 — darf nichts freigeben.
+    writeFileSync(join(world.dir, ".ralph", "EPIC-X-review-state.json"), JSON.stringify({ status: "wartend" }));
+    world.behave({ review: "silent" });
+    world.limits.reviewTimeoutMs = 800;
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "blocked", gate: "review" });
+    const spec = world.reviewSpecs[0]!;
+    expect(spec).toMatchObject({ role: "review", darkRun: "dark-session", mode: "" });
+    expect(spec.reviewRange).toMatch(new RegExp(`^${world.baseSha}\\.\\.\\.[0-9a-f]{40}$`));
+    expect(world.agentRuns()).toContain(`EPIC-X-review-${spec.reviewRun}-state.json`);
+    expect(world.ghCalls("pr create")).toEqual([]);
+    expect(world.remoteHead(BRANCH)).toBeNull();
+  });
+
+  it.each([
+    ["Arbeitslauf blockiert", { work: "blocked" }, "verify", /blocked/],
+    ["Aufgaben offen", { work: "lazy" }, "verify", /offen: T1\.1/],
+    ["keine Commits", { work: "nocommit" }, "verify", /Keine Commits/],
+    ["nicht committet", { work: "dirty" }, "verify", /nicht sauber/],
+    ["CI-Definition geändert", { work: "ci" }, "verify", /Änderung an der CI/],
+    ["Diff zu groß", { work: "big" }, "verify", /Diff zu groß: 500/],
+    ["Binärdatei", { work: "binary" }, "verify", /Binärdatei/],
+    ["Review rot", { review: "blocked" }, "review", /Review blocked/],
+    ["Stand nach Review geändert", { review: "commit" }, "review", /geändert/],
+  ])("rot ohne Push und Merge: %s", async (_name, behaviour, gate, reason) => {
+    world.behave(behaviour);
+    const run = await world.start();
+    const end = await run.end();
+    expect(end).toMatchObject({ status: "blocked", level: "2", gate });
+    expect(world.outcomes).toEqual([expect.objectContaining({ result: "blocked", gate, reason: expect.stringMatching(reason) })]);
+    expect(world.ghCalls("pr create")).toEqual([]);
+    expect(world.ghCalls("pr merge")).toEqual([]);
+    expect(world.remoteHead(BRANCH)).toBeNull();
+    expect(world.remoteHead("main")).toBe(world.baseSha);
+  });
+
+  it("rot: Review nicht startbar — ohne Review-Rolle kein Merge", async () => {
+    const run = await world.start({ review: false });
+    expect(await run.end()).toMatchObject({ status: "blocked", gate: "review" });
+    expect(world.ghCalls()).toEqual([]);
+  });
+
+  it("rot: Review am Turn-Limit ohne Urteil endet sofort als blocked (kein Warten bis zum Zeitlimit)", async () => {
+    world.behave({ review: "silent" });
+    world.limits.reviewTimeoutMs = 60_000;
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "blocked", gate: "review", reason: expect.stringContaining("Turn-Limit") });
+  });
+
+  it("rot: Arbeitsbaum beim Start nicht sauber — kein einziger Agenten-Zug", async () => {
+    writeFileSync(join(world.dir, "fremd.txt"), "Handarbeit\n");
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "blocked", gate: "verify" });
+    expect(world.agentRuns()).toBe("");
+    expect(readFileSync(join(world.dir, "fremd.txt"), "utf8")).toBe("Handarbeit\n");
+  });
+
+  it("rot: Branch ralph/<ziel> existiert schon", async () => {
+    world.git(world.dir, "push", "-q", "origin", `HEAD:refs/heads/${BRANCH}`);
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("existiert bereits") });
+    expect(world.agentRuns()).toBe("");
+  });
+});
