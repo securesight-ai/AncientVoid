@@ -275,7 +275,7 @@ Adapter-Familie, ohne dass der Agent etwas tut.
   (`showInChat`), `ChatTurns.tsx`, `features/session/Artifacts.tsx`, i18n de/en;
   Öffnen/Herunterladen/Sichern, Zustände. `apps/pwa/test/features/turns.test.ts`
   (Karte nach der Antwort, außerhalb der Faltung) rot→grün. **K2/K10.**
-- [ ] **T92.5 — Datei-Links der eigenen Session.** `markdown.ts`: relative Ziele und
+- [x] **T92.5 — Datei-Links der eigenen Session.** `markdown.ts`: relative Ziele und
   `#/sessions/<id>/datei/…` als Link — nur der eigenen Session;
   `javascript:`, `data:`, fremde Herkunft bleiben Text. `sessionFileTarget` als
   Baustein für P85 T85.2. `apps/pwa/test/shared/markdown.test.ts` rot→grün.
