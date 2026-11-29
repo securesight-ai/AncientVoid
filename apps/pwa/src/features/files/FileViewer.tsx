@@ -19,7 +19,29 @@ type Mode = "preview" | "rendered" | "source" | "hex";
  * `compact` (Notizen, EPIC-P49): der Aufrufer zeigt den Namen schon — Pfad, Größe, Stand der Datei
  * und die Diagnose (Code-Werkzeug) entfallen; die Suche im Text klappt hinter einem Chip auf.
  */
-export function FileViewer({ target, path, hostId = null, sessionId = null, onChangedOnDisk, compact = false }: { target: string; path: string; hostId?: string | null; sessionId?: string | null; onChangedOnDisk?: () => void; compact?: boolean }) {
+export function FileViewer({
+  target,
+  path,
+  hostId = null,
+  sessionId = null,
+  onChangedOnDisk,
+  displayName,
+  source = "workspace",
+  compact = false,
+}: {
+  target: string;
+  path: string;
+  hostId?: string | null;
+  sessionId?: string | null;
+  onChangedOnDisk?: () => void;
+  /** EPIC-P92: Name eines Anhangs — er liegt unter seiner Id, angezeigt und gespeichert wird sein Name. */
+  displayName?: string | null;
+  /** EPIC-P92: ein Anhang hat keinen Dateibaum, keine Diagnose, kein Datei-Feedback. */
+  source?: "workspace" | "attachment";
+  /** Notizen (EPIC-P49): Name und Diagnose entfallen, der Aufrufer zeigt sie schon. */
+  compact?: boolean;
+}) {
+  const angezeigt = displayName ?? path;
   const api = hostApi(hostId);
   const [meta, setMeta] = useState<FileMeta | null>(null);
   const [error, setError] = useState("");
@@ -55,7 +77,7 @@ export function FileViewer({ target, path, hostId = null, sessionId = null, onCh
       .then((m) => {
         if (!alive) return;
         setMeta(m);
-        setMode(renderKindOf(m) && m.family !== "text" ? "rendered" : m.family === "text" ? "source" : m.family === "binary" ? "hex" : "preview");
+        setMode(renderKindOf(m, displayName) && m.family !== "text" ? "rendered" : m.family === "text" ? "source" : m.family === "binary" ? "hex" : "preview");
       })
       .catch((err) => alive && setError(err instanceof Error ? err.message : "Datei nicht lesbar"));
     return () => {
@@ -70,7 +92,7 @@ export function FileViewer({ target, path, hostId = null, sessionId = null, onCh
 
   if (error) return <div class="files-error" role="alert">{error}</div>;
   if (!meta) return <EmptyState text={t("common.loading")} />;
-  const kind = renderKindOf(meta);
+  const kind = renderKindOf(meta, displayName);
   const local = !hostId;
   const canPreview = meta.family === "image" || meta.family === "pdf" || meta.family === "audio" || meta.family === "video";
   return (
@@ -78,7 +100,7 @@ export function FileViewer({ target, path, hostId = null, sessionId = null, onCh
       <div class="file-viewer-head">
         {!compact && (
           <>
-            <span class="mono file-viewer-path" title={meta.path}>{meta.path}</span>
+            <span class="mono file-viewer-path" title={angezeigt}>{angezeigt}</span>
             <span class="dim">{metaSummary(meta)}</span>
           </>
         )}
@@ -88,8 +110,8 @@ export function FileViewer({ target, path, hostId = null, sessionId = null, onCh
           {meta.family === "text" && <Chip  onClick={() => setMode("source")} active={mode === "source"}>{t("files.text")}</Chip>}
           <Chip  onClick={() => setMode("hex")} active={mode === "hex"}>{t("files.hex")}</Chip>
           {compact && meta.family === "text" && mode === "source" && <Chip onClick={() => setFind(!find)} active={find}>{t("files.find")}</Chip>}
-          {!compact && meta.family === "text" && local && <Chip  aria-pressed={showDiag} onClick={() => setShowDiag(!showDiag)} active={showDiag}>{t("files.diagnose")}</Chip>}
-          <DownloadButton api={api} target={target} meta={meta} />
+          {!compact && meta.family === "text" && local && source === "workspace" && <Chip  aria-pressed={showDiag} onClick={() => setShowDiag(!showDiag)} active={showDiag}>{t("files.diagnose")}</Chip>}
+          <DownloadButton api={api} target={target} meta={meta} name={angezeigt.split("/").pop() ?? angezeigt} />
         </span>
       </div>
       {(!compact || !online) && (
@@ -109,14 +131,14 @@ export function FileViewer({ target, path, hostId = null, sessionId = null, onCh
           <Button onClick={() => setReload((n) => n + 1)}>{t("files.reload")}</Button>
         </div>
       )}
-      {!compact && showDiag && meta.family === "text" && local && (
+      {!compact && showDiag && meta.family === "text" && local && source === "workspace" && (
         <DiagnosticsPanel api={api} target={target} meta={meta} result={diag} onResult={setDiag} onJump={(line, column) => { setMode("source"); setJump({ line, column, nonce: Date.now() }); }} />
       )}
       {mode === "source" && meta.family === "text" && <SourceView api={api} target={target} meta={meta} onStale={markStale} diagnostics={diag} jump={jump} compact={compact} toolsOpen={find} />}
       {mode === "rendered" && kind && <RenderedView api={api} target={target} meta={meta} kind={kind} onStale={markStale} />}
       {mode === "hex" && <HexPages api={api} target={target} meta={meta} onStale={markStale} />}
       {mode === "preview" && canPreview && <MediaPreview api={api} target={target} meta={meta} onUnplayable={() => setMode("hex")} />}
-      {!compact && <FeedbackPanel api={api} sessionId={local ? sessionId : null} />}
+      {!compact && source === "workspace" && <FeedbackPanel api={api} sessionId={local ? sessionId : null} />}
     </div>
   );
 }
@@ -239,7 +261,7 @@ function MediaPreview({ api, target, meta, onUnplayable }: { api: HubApi; target
   return <iframe class="file-pdf" title={meta.path} src={url} sandbox="" />;
 }
 
-function DownloadButton({ api, target, meta }: { api: HubApi; target: string; meta: FileMeta }) {
+function DownloadButton({ api, target, meta, name }: { api: HubApi; target: string; meta: FileMeta; name: string }) {
   const [busy, setBusy] = useState(false);
   if (meta.bytes > BLOB_MAX_BYTES * 4) return <span class="dim" title={t("files.too_big_hex")}>{t("files.no_download")}</span>;
   return (
@@ -251,7 +273,7 @@ function DownloadButton({ api, target, meta }: { api: HubApi; target: string; me
           const url = await api.codeRawUrl(target, meta.path, meta.revision);
           const a = document.createElement("a");
           a.href = url;
-          a.download = meta.path.split("/").pop() ?? "datei";
+          a.download = name;
           a.click();
           setTimeout(() => URL.revokeObjectURL(url), 10_000);
         } finally {

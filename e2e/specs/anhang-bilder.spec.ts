@@ -150,9 +150,10 @@ async function bildEinfuegen(app: Page) {
     const eigene = app.locator(".event.own").last();
     await expect(eigene.locator(".attachment-thumb")).toHaveCount(0);
     await eigene.getByRole("button", { name: /dokument\.docx/ }).click();
-    const blatt = app.locator("[data-testid=attachment-viewer]");
-    await expect(blatt.locator(".attachment-text")).toContainText("4711", { timeout: 20_000 });
-    await blatt.getByRole("button", { name: "✕" }).click();
+    // EPIC-P92: ein Dokument öffnet den Betrachter (Office-Abschnitte, mit Download) statt des Auslesetexts.
+    const blatt = app.locator("[data-testid=attachment-file-view]");
+    await expect(blatt.locator(".office-view")).toContainText("4711", { timeout: 20_000 });
+    await blatt.getByRole("button", { name: "Schließen" }).click();
     await expect(blatt).toHaveCount(0);
   });
 });

@@ -283,7 +283,7 @@ Adapter-Familie, ohne dass der Agent etwas tut.
 **Schnitt B — ein Betrachter, Halt.** Hebt Anhänge und Arbeitsordner-Dateien auf
 einen Stand und macht benannte Ergebnisse dauerhaft.
 
-- [ ] **T92.6 — Byte-Parität und ein Betrachter.** Anhang-Ziel in Meta/Range/Raw
+- [x] **T92.6 — Byte-Parität und ein Betrachter.** Anhang-Ziel in Meta/Range/Raw
   mit Range/ETag/nosniff/CSP/`download=1`; gemeinsame Hülle; `FileViewer` für
   Anhänge; `AttachmentViewer` löschen; `hostApi(hostId)` für Anhänge. Tests
   `apps/hub/test/modules/code/explorer.routes.test.ts` (Anhang-Ziel) und

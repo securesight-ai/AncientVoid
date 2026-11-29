@@ -211,6 +211,7 @@ function EventRowView({
   sessionRef,
   showActor = false,
   fileLinks,
+  hostId,
 }: {
   event: NormalizedEvent;
   expanded: boolean;
@@ -225,6 +226,8 @@ function EventRowView({
   showActor?: boolean;
   /** EPIC-P92: Datei-Links der eigenen Session klickbar machen (relativer Pfad, Datei-Route). */
   fileLinks?: FileLinkContext;
+  /** EPIC-P92: Sitzung auf einem fremden Host — Anhänge der Nachricht lädt der Betrachter über die Fleet-Strecke. */
+  hostId?: string | null;
 }) {
   const { event, state: fullText } = useFullEvent(rowEvent, useApi());
   const time = stampLabel(event.ts);
@@ -383,7 +386,7 @@ function EventRowView({
         </div>
       )}
       {prompt && Array.isArray((event.payload as { attachments?: unknown }).attachments) && (
-        <AttachmentChips refs={(event.payload as { attachments: AttachmentRef[] }).attachments} />
+        <AttachmentChips refs={(event.payload as { attachments: AttachmentRef[] }).attachments} hostId={hostId} />
       )}
       {typeof errorDetail === "string" && <div class="dim">{errorDetail}</div>}
       {(event.type === "assistant" || prompt) && <CopyButton text={visibleEventText(event)} />}
