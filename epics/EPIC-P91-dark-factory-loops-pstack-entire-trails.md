@@ -145,7 +145,10 @@ einen zweiten Merge-Weg aufmachen). Cursor-only-Schritte werden laut
   (Harness und Modell fest, ≥ 5 gepaarte Wiederholungen, Primärmetrik vorab);
   nur auf ausdrückliches Go und mit Budget. → AC-P91-6
 - [ ] **T91.9** Git-Graph liest `Entire-Checkpoint`-Trailer; Abzeichen je Commit.
-  Test: `packages/core/test/modules/git-graph/build.test.ts`. → AC-P91-7
+  Test: `packages/core/test/modules/git-graph/build.test.ts`. → AC-P91-7 —
+  Daten belegt durch `build.test.ts` „T91.9: Entire-Checkpoint-Trailer je
+  Commit, ohne Netz“ (ADR-0130). Haken offen: das Abzeichen in der PWA fehlt
+  (Übergabe an `pwa-dev`)
 - [ ] **T91.10** Hub-Modul `entire` (read-only CLI, Cache, Zeitlimit,
   „nicht verbunden“-Zustand) + Route. Test: Modultest mit CLI-Attrappe. → AC-P91-7, AC-P91-8
 - [ ] **T91.11** PWA: Trail-Spalte neben dem Git-Graphen (Band, Timeline,

@@ -57,6 +57,12 @@ Entire  /gh/securesight-ai/AncientVoid-sessions ← Mirror davon (privat)
   (lokal, Entire-installiert) — sie verknüpfen Commit und Session. Nicht von
   Hand anfassen.
 
+## Git-Seite des Hubs (EPIC-P91, ADR-0130)
+
+`GET /api/git-graph` liefert je Commit die Werte der Trailer
+`Entire-Checkpoint:` als `checkpoints`. Das kommt aus `git log` allein und
+braucht weder Netz noch Entire-CLI.
+
 ## Kosten und Grenzen (Nutzerentscheid 2026-11-28)
 
 - Kostenfrei: Git-Hosting/Mirrors, Checkpoints/Session-Storage, Trails,

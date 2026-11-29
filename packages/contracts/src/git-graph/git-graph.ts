@@ -21,6 +21,12 @@ export interface GitGraphCommit {
   files: GitGraphFile[];
   /** true, wenn mehr Dateien existierten als geliefert. */
   filesTruncated?: boolean;
+  /**
+   * ADR-0130: IDs aus den Commit-Trailern `Entire-Checkpoint:` — aus Git
+   * allein, ohne Netz. Fremder Text aus der Commit-Nachricht: vor jeder
+   * Verwendung als Befehlsargument prüfen.
+   */
+  checkpoints?: string[];
 }
 
 export interface GitGraphBranch {
@@ -45,3 +51,5 @@ export interface GitGraphReport {
 export const GIT_GRAPH_MAX_COMMITS = 120;
 /** Cap für Dateien je Commit — Überschreitung → `filesTruncated`. */
 export const GIT_GRAPH_MAX_FILES_PER_COMMIT = 40;
+/** Längste Checkpoint-ID in einer Antwort; längere Werte werden gekürzt. */
+export const GIT_GRAPH_MAX_CHECKPOINT_CHARS = 64;
