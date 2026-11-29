@@ -1,0 +1,74 @@
+{
+  "id": "01M8TRAIL000000000000000001",
+  "projectId": "01M8PROJECT0000000000000001",
+  "number": 7,
+  "url": "https://entire.io/gh/acme/_/trails/7",
+  "title": "Dark-Läufe sichtbar machen",
+  "body": "Absicht des Trails.",
+  "status": "open",
+  "phase": "building",
+  "metadata": {},
+  "type": "feature",
+  "priority": "medium",
+  "assignees": [],
+  "assigneeAccountIds": [],
+  "repoIds": ["repo-1", "repo-2"],
+  "authorAccountId": "account-1",
+  "createdAt": "2026-11-29T08:00:00Z",
+  "lastActivityAt": "2026-11-29T09:00:00Z",
+  "closedAt": null,
+  "changes": [
+    {
+      "id": "change-1",
+      "repositoryId": "repo-1",
+      "repository": "AncientVoid",
+      "branch": "ralph/BUG-0001",
+      "base": "main",
+      "number": 12,
+      "title": "ralph/BUG-0001",
+      "status": "open",
+      "hasCodeChanges": true,
+      "createdAt": "2026-11-29T08:00:00Z",
+      "updatedAt": "2026-11-29T09:00:00Z",
+      "url": "https://entire.io/gh/acme/_/trails/7/changes/AncientVoid/12",
+      "mergeability": {
+        "head_sha": "0123456789012345678901234567890123456789",
+        "mergeable": false,
+        "conflict_status": "none",
+        "checks": { "availability": "not_applicable", "runs": null },
+        "gates": [
+          {
+            "id": "g1",
+            "gate_definition_id": "d1",
+            "gate_key": "approvals",
+            "gate_type": "approvals",
+            "blocking": true,
+            "status": "completed",
+            "outcome": "failed",
+            "rationale": "1 Freigabe fehlt",
+            "finding_count": null,
+            "reviewers": [{ "login": "reviewer", "state": "pending", "reviewed_head_sha": null, "reason": null }],
+            "runner_ids": null,
+            "value": null,
+            "created_at": "2026-11-29T08:00:00Z",
+            "completed_at": null
+          }
+        ]
+      },
+      "readyForReview": true
+    },
+    {
+      "id": "change-2",
+      "repositoryId": "repo-2",
+      "repository": "anderes-repo",
+      "branch": "feat/x",
+      "number": 3,
+      "title": "feat/x",
+      "status": "open",
+      "hasCodeChanges": false,
+      "createdAt": "2026-11-29T08:00:00Z",
+      "updatedAt": "2026-11-29T09:00:00Z",
+      "mergeability": null
+    }
+  ]
+}

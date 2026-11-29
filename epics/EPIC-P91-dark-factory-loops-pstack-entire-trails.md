@@ -149,8 +149,11 @@ einen zweiten Merge-Weg aufmachen). Cursor-only-Schritte werden laut
   Daten belegt durch `build.test.ts` „T91.9: Entire-Checkpoint-Trailer je
   Commit, ohne Netz“ (ADR-0130). Haken offen: das Abzeichen in der PWA fehlt
   (Übergabe an `pwa-dev`)
-- [ ] **T91.10** Hub-Modul `entire` (read-only CLI, Cache, Zeitlimit,
+- [x] **T91.10** Hub-Modul `entire` (read-only CLI, Cache, Zeitlimit,
   „nicht verbunden“-Zustand) + Route. Test: Modultest mit CLI-Attrappe. → AC-P91-7, AC-P91-8
+  — Beleg: `modules/entire/service.test.ts` (darin „AC-P91-8: …“),
+  `entire.integration.test.ts` (ADR-0130). `trail show`/`timeline` nur gegen
+  aus dem CLI-Quelltext abgeleitete Fixtures: es gab keinen echten Trail (P000)
 - [ ] **T91.11** PWA: Trail-Spalte neben dem Git-Graphen (Band, Timeline,
   Checkpoint-Details, Loop-Abzeichen), Handy-Blatt; Layout belegt per
   `layout-beweis`. Test: e2e-Spec für Git-Seite mit Trail-Fixture. → AC-P91-7, AC-P91-9
