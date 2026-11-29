@@ -370,6 +370,9 @@ eigenes Go.
 
 [P90](EPIC-P90-namen-scroll-prompt-enhancer.md) plant Session-Ursprung und Fokus, den Scroll-Fix, den konfigurierbaren Prompt-Verbesserer und einen belegten Repo-Scan. Die P84-Eval-Suite zeigt erfasste Repo-Vergleiche samt Qualitätsbefunden. **In Umsetzung**, vollständige Messserie und repoübergreifende Abnahme offen, Quer-Epic auf P68/P72 und P84, P74 optional. Geschätzt 3–4 Agenten-Wochen plus Messlaufzeit.
 
+## Nutzerauftrag vom 29.11.2026 — Dark-Factory-Loops, pstack, Entire-Trails
+
+[P91](EPIC-P91-dark-factory-loops-pstack-entire-trails.md) plant die Betriebsart `dark` für `ralph-hub` (Start auch per Automation, Auto-Merge nur bei grünem `verify` + Review + CI, Not-Aus und Limits), pstack als gepinntes Loop-Profil mit Eval-Beleg über `repoVariant` und eine Entire-Trail-/Checkpoint-Spalte neben dem Git-Graphen. **Planungsentwurf**, Umsetzung braucht ein eigenes Go; Eval-Serie nur mit Budgetfreigabe. Quer-Epic auf P19/P54/P41/P73/P90. Geschätzt 3–4 Agenten-Wochen plus Messzeit.
 ## Nutzerauftrag vom 29.11.2026 — Kontingent und Strom auf der Statusseite
 
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |

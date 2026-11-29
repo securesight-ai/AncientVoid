@@ -1,0 +1,218 @@
+# EPIC-P91 — Dark-Factory-Loops: Ralph und pstack ohne Mensch, Auto-Merge bei Grün, Entire-Trails neben Git
+
+**Status:** Planungsentwurf (Nutzerauftrag 29.11.2026), Umsetzung braucht ein eigenes Go · **Phase:** P91 · **Dauer:** 3–4 Agenten-Wochen (Schätzung) zuzüglich Messzeit für Spur C · **Abhängigkeit:** keine blockierende (Quer-Epic wie P84–P90). Baut auf P19/ADR-0038 (Loop-Contract), P54/ADR-0110 (`ralph-hub`), ADR-0113 (Review-Rolle), P41 (Automationen), P73 (Issue-Session-Bridge), P90 Spur D (`repoVariant`) und der Entire-Anbindung (PR #487, [docs/entire.md](../docs/entire.md)) auf. P30/P31 bleiben On hold und unberührt.
+
+Quelle: Nutzeraufträge vom 29.11.2026 —
+„Wir brauchen in den Loops Ralph und pstack; beides darf dort ohne Human in
+the Loop als Dark Factory laufen. Das müssen wir an der Stelle einfach nur
+sauber trennen.“ · „Ja [auch ohne Menschen starten], inklusive Auto-Merge,
+wenn alles grün ist. Das hilft z. B., wenn automatisch Bugs angelegt werden
+oder Gates fehlschlagen.“ · „Wie wir Entire einbinden und die Trails visuell
+schick darstellen können, so gut wie möglich neben der Git-Seite, sodass man
+immer alles im Überblick behalten kann.“
+Vorarbeit: pstack-Analyse vom 29.11.2026 (Konzeptphase; Stand pstack 0.15.49,
+`cursor/plugins/pstack`, MIT).
+
+## 0. Bestand (gelesen am 29.11.2026)
+
+| Ort | Heute | Bedeutung für P91 |
+|---|---|---|
+| `packages/loops/ralph-hub/src/index.ts` | `modes: ["goal-gate"]`, `riskyModes: []`, `gates: ["verify"]`, `asks: "none"`; Ende bei `wartend` = Menschen-Gate | Dark-Modus fehlt; Abschluss endet heute immer beim Menschen |
+| [ADR-0110](../docs/adr/0110-ralph-im-hub.md) §5 | Branch `ralph/<target>`, kein Push/Merge ohne Anweisung | wird für den Dark-Modus per Nachtrag geändert, nicht für `goal-gate` |
+| [ADR-0038](../docs/adr/0038-loop-dark-factory.md) | `dark` ist riskante Betriebsart, Start nur Mensch mit Bestätigung | Automationsstart braucht eine neue, eng begrenzte Policy-Zeile |
+| `packages/contracts/src/approvals/policy.ts:133` | `loops.start`: nur `human`; `agent`/`bridge`/… `deny` | bleibt für HTTP so; neu nur ein interner Automations-Akteur |
+| `packages/core/src/modules/automations/` | Ziele `script` / `session` / `swarm` | Ziel `loop` fehlt |
+| `apps/hub/src/main.ts:186ff` | Review-Sessions starten intern mit Akteur `loop-review` | Muster für einen internen Akteur ohne HTTP-Öffnung |
+| [AGENTS.md](../AGENTS.md) (Commit/PR) | Self-Merge über `gh pr merge --auto --merge` nach grünem `verify` zulässig | Merge-Weg existiert; der Dark-Loop nutzt genau diesen |
+| `aspark-factory` | `riskyModes: ["autonomous","dark"]`, `gates: policy|review|ci|merge` | Vorbild für Gate-Anzeige |
+| `apps/pwa/src/features/git-graph/` + `packages/core/src/modules/git-graph/build.ts` | Commit-Graph mit Lanes, Refs, Datei-Klick | Andockpunkt für Checkpoints und Trails |
+| Entire CLI | `entire checkpoint list --json`, `entire trail list/show/timeline --json`, Commit-Trailer `Entire-Checkpoint: …` | Daten sind maschinenlesbar; Trailer erlaubt Zuordnung ohne Netz |
+
+## 1. Ziel
+
+1. **Dark Factory ohne Mensch, sauber getrennt.** Ralph-Loops dürfen in einer
+   eigenen Betriebsart `dark` vom Ziel bis zum Merge laufen, auch per
+   Automation gestartet (z. B. wenn die Issue-Bridge einen Bug anlegt oder ein
+   Gate auf `main` fehlschlägt). Interaktive Sessions, Repo-Skills und die
+   Menschen-Policy bleiben unverändert.
+2. **pstack als Arbeitsweise im Loop, nicht im Repo.** pstack (gepinnt) wird
+   als Loop-Profil nur für die Agenten-CLI eines Loops geladen; Ralph bleibt
+   die einzige Schleife, der Connector die einzige Merge-Instanz. Die Wirkung
+   wird durch die Eval-Suite belegt, bevor das Profil Standard wird.
+3. **Entire im Überblick.** Neben dem Git-Graphen sieht man je Commit den
+   Agenten-Checkpoint und je Branch den Trail samt Timeline — inklusive der
+   Dark-Läufe —, damit der Stand jederzeit nachvollziehbar ist.
+
+## 2. Scope (In / Out)
+
+### In
+- Betriebsart `dark` in `ralph-hub` (riskant, eigene Gates), ADR-0110-Nachtrag.
+- Merge-Gate im Connector: PR anlegen, `gh pr merge --auto --merge`, nur bei
+  grünem `verify` + Review-Rolle (ADR-0113) + grüner CI.
+- Automationsziel `loop` mit internem Akteur `automation`, der **nur**
+  `loops.start` mit `ralph-hub`/`dark` auf freigegebenen Projekten darf
+  (Allowlist in der Hub-Config); Auslöser „Bug angelegt“ und „Gate rot auf main“.
+- Loop-Profil `pstack`: gepinnte Version, nur im Loop-Workdir/Agenten-Aufruf,
+  Sperrliste für pstack-Playbooks mit eigener Schleife oder eigenem Merge.
+- Eval-Arm Ralph-dark ohne/mit pstack über `repoVariant` (P90 §3.6).
+- Entire-Anbindung im Hub (CLI, read-only) und Trail-/Checkpoint-Ansicht
+  neben dem Git-Graphen; Dark-Läufe als Trail verknüpft.
+- Not-Aus: globaler Schalter „Dark Factory aus“, Tageslimit an Läufen/Merges.
+
+### Out
+- Dark-Modus für andere Loop-Connectoren (aSPARK hat eigenen, securesight
+  bleibt Mensch-gesteuert).
+- pstack in interaktiven Sessions oder unter `.claude/skills/`.
+- Merges ohne grünes `verify`, Force-Push, Push auf `main`, Squash.
+- Öffnung von `loops.start` für `agent:`/`bridge:`-Token oder HTTP ohne Mensch.
+- Entire-Review-/Eval-Agents auf Entire-Sandboxes (kostenpflichtig,
+  Nutzerentscheid 28.11.2026); CI bleibt GitHub Actions.
+- Schreibende Entire-Aktionen aus der PWA (approve/merge eines Trails) —
+  Anzeige zuerst; Schreiben ist ein späterer Auftrag.
+
+## 3. Design-Details
+
+### 3.1 Trennung (die eine Regel)
+| Ebene | Interaktiv | Dark-Loop |
+|---|---|---|
+| Wer startet | Mensch | Mensch (mit Bestätigung) oder Automation (`automation`-Akteur, Allowlist) |
+| Wer schleift | — | nur `ralph-hub` (P40: eine Lifecycle-Autorität) |
+| Arbeitsweise im Zug | Repo-Skills | Repo-Skills, optional Profil `pstack` |
+| Wer merged | Mensch bzw. `--auto` nach Commit-Gates | nur der Connector, nie der Agent |
+| Sichtbarkeit | Session | Session + Abzeichen `dark · <profil>` + Trail |
+
+### 3.2 Dark-Ablauf
+`goal-gate`-Zyklus wie heute → `wartend` → Review-Rolle (ADR-0113) →
+Connector: Push `ralph/<target>`, `gh pr create`, `gh pr merge --auto --merge`
+→ Warten auf `verify` mit Zeitlimit → `merged` (Ende 1) oder `blocked` mit
+Grund (Ende 2). Jeder Schritt als kompaktes `loop.*`-Event (K5), Zustand im
+K7-Cursor, damit ein Hub-Neustart keinen zweiten PR erzeugt.
+
+### 3.3 Automationsstart
+Neues Automationsziel `{ kind: "loop", loop: "ralph-hub", mode: "dark",
+profile?, target }`. Auslöser: Zeitplan (P41) oder Ereignis „Bug angelegt“
+(P73-Bridge schreibt `bugs/bug-NNNN-*.md`) bzw. „verify rot auf main“.
+Dedupe: pro Ziel höchstens ein offener Dark-Lauf. Tageslimit und Not-Aus in
+der Hub-Config; beides fail loud in der Laufhistorie.
+
+### 3.4 pstack-Profil
+Profil = gepinnte pstack-Revision + Ladeweg nur für den Agenten-Aufruf dieses
+Loops (genauer Mechanismus per Spike T91.5; Claude-Code-Plugin). Prompt-Zusatz:
+`poteto-mode` ja; Playbooks `autopilot-full`, `autopilot-stack`, `shipping`,
+`babysit`, `autonomous-run` gesperrt (sie würden eine zweite Schleife bzw.
+einen zweiten Merge-Weg aufmachen). Cursor-only-Schritte werden laut
+übersprungen (pstack-Harness-Doku).
+
+### 3.5 Entire-Ansicht neben Git
+- **Zuordnung ohne Netz:** `buildGitGraph` liest den Trailer
+  `Entire-Checkpoint:` mit → jeder Commit-Punkt trägt ein Checkpoint-Abzeichen.
+- **Anreicherung mit Netz:** Hub-Modul `entire` ruft read-only
+  `entire trail list|show|timeline --json` und `entire checkpoint explain`
+  auf, mit Cache und Zeitlimit; ohne CLI/Login: sichtbarer Hinweis
+  „Entire nicht verbunden“, der Git-Graph bleibt voll nutzbar.
+- **Darstellung:** Git-Graph links, rechts eine Trail-Spalte: je Branch ein
+  Trail-Band (Intent, Status, Review-Befunde, Approvals) und eine vertikale
+  Timeline, deren Einträge auf die Commit-Zeilen im Graphen ausgerichtet
+  sind (gleiche Zeilenhöhe/Lane-Farbe). Klick auf Checkpoint → Session-
+  Zusammenfassung, Token, betroffene Dateien. Dark-Läufe tragen ihr
+  Loop-Abzeichen im Band. Handy: Trail als Blatt unter dem Graphen.
+
+## 4. Aufgaben
+
+- [ ] **T91.1** ADR: Dark-Betriebsart für `ralph-hub` (Nachtrag zu ADR-0110 §5),
+  interner Akteur `automation` (Policy-Zeile, Allowlist), Merge nur durch den
+  Connector. → AC-P91-1, AC-P91-3
+- [ ] **T91.2** `ralph-hub`: Modus `dark` (`riskyModes`, Gates
+  `verify|review|ci|merge`), Start-Formular mit Bestätigung, Abzeichen.
+  Test: `packages/loops/ralph-hub/test/ralph-hub.test.ts`. → AC-P91-1
+- [ ] **T91.3** Merge-Gate im Connector mit `gh`-Attrappe: PR, `--auto --merge`,
+  Zeitlimit, `blocked` mit Grund, kein doppelter PR nach Neustart (K7).
+  Tests: `ralph-hub.test.ts`, `e2e/specs/ralph-hub.spec.ts`. → AC-P91-2
+- [ ] **T91.4** Automationsziel `loop` + Akteur `automation` + Auslöser
+  „Bug angelegt“/„verify rot auf main“, Dedupe, Tageslimit, Not-Aus.
+  Tests: Automations-Service-Tests, Policy-Tabellentest (`agent:` bleibt deny).
+  → AC-P91-3, AC-P91-4
+- [ ] **T91.5** Spike: pstack nur für einen Loop laden (Claude-Code-Plugin,
+  gepinnte Revision), ohne `.claude/skills/` und Nutzer-Config zu berühren;
+  Ergebnis als Abschnitt im ADR. → AC-P91-5
+- [ ] **T91.6** Profil `pstack` im Start-Formular und Automationsziel,
+  Playbook-Sperrliste, Fingerprint (Version + Profil) im Lauf.
+  Test: Profiltest (Plugin im Loop da, im Repo-Root nicht); `check:skills` unverändert. → AC-P91-5
+- [ ] **T91.7** Korpus mit Spielraum nach oben (pilot-6: 104/105 bestanden):
+  3–5 Aufgaben mit Regressionsfalle bzw. Kontextbedarf, Start rot/Referenz grün.
+  Test: `scripts/eval/corpus.test.mjs`. → AC-P91-6
+- [ ] **T91.8** Eval-Serie Ralph-dark ohne/mit pstack als `repoVariant`
+  (Harness und Modell fest, ≥ 5 gepaarte Wiederholungen, Primärmetrik vorab);
+  nur auf ausdrückliches Go und mit Budget. → AC-P91-6
+- [ ] **T91.9** Git-Graph liest `Entire-Checkpoint`-Trailer; Abzeichen je Commit.
+  Test: `packages/core/test/modules/git-graph/build.test.ts`. → AC-P91-7
+- [ ] **T91.10** Hub-Modul `entire` (read-only CLI, Cache, Zeitlimit,
+  „nicht verbunden“-Zustand) + Route. Test: Modultest mit CLI-Attrappe. → AC-P91-7, AC-P91-8
+- [ ] **T91.11** PWA: Trail-Spalte neben dem Git-Graphen (Band, Timeline,
+  Checkpoint-Details, Loop-Abzeichen), Handy-Blatt; Layout belegt per
+  `layout-beweis`. Test: e2e-Spec für Git-Seite mit Trail-Fixture. → AC-P91-7, AC-P91-9
+- [ ] **T91.12** Dark-Läufe als Trail verknüpfen (`entire trail link` bzw.
+  `create`) — nur wenn Entire verbunden; sonst laut übersprungen. → AC-P91-8
+
+Reihenfolge: T91.1 → T91.2 → T91.3 → T91.4 (Spur A). T91.5 → T91.6 → T91.7 →
+T91.8 (Spur B, T91.8 nur mit Go). T91.9 → T91.10 → T91.11 → T91.12 (Spur C,
+unabhängig von A/B bis auf T91.12).
+
+## 5. Acceptance Criteria
+
+- **AC-P91-1 (Trennung):** Ein `goal-gate`-Lauf endet weiterhin bei `wartend`
+  ohne Push/Merge; nur `dark` geht weiter. Interaktive Sessions laden kein
+  pstack, `.claude/skills/` ist unverändert (Inventartest grün).
+- **AC-P91-2 (Merge nur bei Grün):** Ein Dark-Lauf merged nur, wenn `verify`,
+  Review-Rolle und CI grün sind; jeder rote Pfad endet als `blocked` mit
+  benanntem Gate. Kein Merge durch den Agenten selbst (Test: Agenten-Attrappe
+  ruft `gh pr merge` → Lauf bricht laut ab).
+- **AC-P91-3 (Policy eng):** `loops.start` bleibt für `agent:`/`bridge:`/
+  `fleet:`/`display:`/`companion:` `deny`; der Akteur `automation` darf nur
+  `ralph-hub` + `dark` auf Projekten der Allowlist.
+- **AC-P91-4 (Bremsen):** Not-Aus stoppt neue Dark-Starts sofort; Tageslimit
+  und Dedupe greifen und stehen in der Laufhistorie.
+- **AC-P91-5 (pstack gekapselt):** Version gepinnt und im Lauf-Fingerprint;
+  gesperrte Playbooks werden nicht ausgeführt; fehlt das Plugin, endet der
+  erste Zug mit `loop.broken`.
+- **AC-P91-6 (Beleg vor Standard):** Das Profil `pstack` wird erst Standard
+  für Dark-Läufe, wenn die Serie „verbessert“ oder „kein messbarer Mehrwert
+  bei weniger Tokens“ ergibt; sonst bleibt es wählbar, aber aus.
+- **AC-P91-7 (Überblick):** Commits mit Entire-Trailer zeigen ihr
+  Checkpoint-Abzeichen auch ohne Netz; mit Entire-Verbindung zeigt die
+  Git-Seite je Branch Trail, Status und Timeline, ausgerichtet am Graphen.
+- **AC-P91-8 (Ohne Entire nutzbar):** Ohne CLI/Login bleibt die Git-Seite
+  voll nutzbar und zeigt „Entire nicht verbunden“; kein Fehler, kein Hänger.
+- **AC-P91-9 (Gerät):** Handy-Darstellung (Blatt) und Desktop (Spalte) sind
+  geometrisch belegt; die Sichtabnahme am Gerät ist nach
+  [P000](EPIC-000-testsuite-fuer-menschen.md) verschoben.
+
+## 6. Premortem
+
+**Ende P91, gescheitert. Warum?**
+
+1. **Merge-Lawine:** Ein fehlerhafter Auslöser startet viele Dark-Läufe, die
+   kleine, „grüne“ aber falsche Änderungen mergen. Mitigation: Dedupe pro
+   Ziel, Tageslimit, Not-Aus, Allowlist, Review-Rolle als Pflicht-Gate.
+2. **Grün ist nicht richtig:** Tests decken die Änderung nicht ab. Mitigation:
+   Review-Rolle prüft Testanker je Aufgabe; Bugfixes brauchen einen Test,
+   der ohne Fix scheitert (Repo-Regel); Diff-Größenlimit für Dark-Merges.
+3. **Zwei Schleifen:** pstack-Playbooks treiben eigene Merges/Loops neben
+   Ralph. Mitigation: Sperrliste gegen gepinnte Version, Test (AC-P91-2/-5).
+4. **pstack-Drift:** Upstream ändert Namen schnell (0.15.x). Mitigation:
+   Pin + Fingerprint; Update nur als neuer `repoVariant`-Vergleich.
+5. **Entire als Abhängigkeit:** CLI/Login fehlt, API langsam. Mitigation:
+   Trailer-Zuordnung offline, Cache, Zeitlimit, „nicht verbunden“-Zustand.
+6. **Policy-Aufweichung schleicht sich ein:** Der Akteur `automation` wird
+   später für mehr benutzt. Mitigation: Policy-Tabellentest listet seine
+   einzige erlaubte Aktion; jede Erweiterung braucht einen ADR.
+
+## 7. Definition of Done
+
+- T91.1–T91.7 und T91.9–T91.12 erledigt, AC-P91-1…5 und -7…8 je durch
+  benannten Test belegt; T91.8/AC-P91-6 entweder mit Serienbericht oder
+  ausdrücklich bis zum Go vertagt.
+- ADR gemergt; [docs/loops.md](../docs/loops.md), [docs/entire.md](../docs/entire.md)
+  und `docs/configuration.md` (Not-Aus, Limits, Allowlist) nachgezogen.
+- Gate grün (gezielte Tests + lint/typecheck); Geräteabnahme in P000.
+- Retro angehängt.
