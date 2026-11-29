@@ -160,3 +160,58 @@ test.describe("Vault-Root frei wählbar (EPIC-P51 T51.3, ADR-0063-Ergänzung)", 
     await expect(app).toHaveURL(/#\/notizen$/);
   });
 });
+
+/** Nutzerwunsch 29.11.2026: den Inhalt einer Datei mit einem Tipp in die Zwischenablage —
+ * auf dem Handy gibt es kein „alles markieren“ über den Dateiinhalt. ADR-0090: der eine Weg
+ * (`copyIntoShelf`) — System-Zwischenablage plus eine Stufe in der Ablage. */
+test.describe("Dateiinhalt kopieren", () => {
+  test("Ansicht: ein Tipp legt den ganzen Dateiinhalt in Zwischenablage und Ablage", async ({ app, hub }) => {
+    const dir = await pickVaultRoot(app, hub);
+    const inhalt = "# Gemerkt\n\nErste Zeile.\nUmlaute: äöüß — und ein „Anführungszeichen“.\n";
+    writeFileSync(join(dir, "kopieren.md"), inhalt);
+    await app.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: hub.origin });
+    await app.reload();
+    await app.locator(".vault-row").filter({ hasText: "kopieren.md" }).click();
+    await expect(app.locator('[data-testid=file-viewer]')).toBeVisible();
+    await app.getByTestId("vault-copy").click();
+    await expect(app.getByTestId("vault-copy")).toHaveText("Kopiert");
+    expect(await app.evaluate(() => navigator.clipboard.readText())).toBe(inhalt);
+    // Die Ablage trimmt (ADR-0090), der System-Clipboard bekommt die Datei Byte für Byte.
+    const ablage = await app.evaluate(() => JSON.parse(localStorage.getItem("ancientvoid.clipboard-shelf.v1") ?? "[]"));
+    expect(ablage.some((e: { text: string; origin: string }) => e.text === inhalt.trim() && e.origin === "text")).toBe(true);
+  });
+
+  test("Bearbeiten: kopiert wird der Text im Fenster — auch der noch ungespeicherte (offline bewiesen)", async ({ app, hub }) => {
+    const dir = await pickVaultRoot(app, hub);
+    writeFileSync(join(dir, "entwurf.md"), "gespeichert\n");
+    await app.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: hub.origin });
+    await app.reload();
+    await app.locator(".vault-row").filter({ hasText: "entwurf.md" }).click();
+    await app.getByRole("button", { name: "Bearbeiten" }).click();
+    // Offline: der Auto-Save kann nicht laufen, auf der Platte steht weiter die alte Fassung.
+    await app.context().setOffline(true);
+    try {
+      await app.locator(".vault-textarea").fill("gespeichert\nnoch nicht gespeichert\n");
+      await expect(app.locator(".graph-banner")).toContainText("Offline");
+      await app.getByTestId("vault-copy").click();
+      await expect(app.getByTestId("vault-copy")).toHaveText("Kopiert");
+      expect(await app.evaluate(() => navigator.clipboard.readText())).toBe("gespeichert\nnoch nicht gespeichert\n");
+    } finally {
+      await app.context().setOffline(false);
+    }
+  });
+
+  test("Binärdatei und über 1 MiB: ehrlich abgelehnt statt Müll in der Zwischenablage", async ({ app, hub }) => {
+    const dir = await pickVaultRoot(app, hub);
+    writeFileSync(join(dir, "bild.bin"), Buffer.from([0, 1, 2, 3, 0, 255, 10, 13]));
+    writeFileSync(join(dir, "gross.md"), `# Groß\n${"x".repeat(1024 * 1024)}`);
+    await app.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: hub.origin });
+    await app.reload();
+    await app.locator(".vault-row").filter({ hasText: "bild.bin" }).click();
+    await app.getByTestId("vault-copy").click();
+    await expect(app.getByTestId("vault-copy")).toHaveText("Kein Text — nicht kopierbar");
+    await app.locator(".vault-row").filter({ hasText: "gross.md" }).click();
+    await app.getByTestId("vault-copy").click();
+    await expect(app.getByTestId("vault-copy")).toHaveText("Zu groß zum Kopieren");
+  });
+});

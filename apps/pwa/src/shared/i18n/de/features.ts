@@ -1674,6 +1674,8 @@ export const de = {
   "terminal.key_right": "Pfeil rechts",
   "vault.change_folder": "Ordner wechseln",
   "vault.choose_target": "Zielordner für Notizen wählen",
+  "vault.copy_binary": "Kein Text — nicht kopierbar",
+  "vault.copy_too_large": "Zu groß zum Kopieren",
   "vault.create": "Anlegen",
   "vault.edit": "Bearbeiten",
   "vault.entry_points": "Startpunkte",

@@ -1675,6 +1675,8 @@ export const en = {
   "terminal.key_right": "Arrow right",
   "vault.change_folder": "Change folder",
   "vault.choose_target": "Choose target folder for notes",
+  "vault.copy_binary": "Not text — cannot copy",
+  "vault.copy_too_large": "Too large to copy",
   "vault.create": "Create",
   "vault.edit": "Edit",
   "vault.entry_points": "Entry points",
