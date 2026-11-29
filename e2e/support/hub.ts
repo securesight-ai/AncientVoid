@@ -289,6 +289,13 @@ export class TestHub {
           module: "@ancientvoid/adapter-pi",
           config: { command: standIn("pi"), model: "evo/qwen-e2e", contextWindowTokens: 131072 },
         },
+        {
+          // BUG-0297: dieselbe pi-Stand-in ohne konfiguriertes Fenster — die Modell-Ansage
+          // muss das Fenster aus `pi --list-models` nehmen (Stand-in: `evo  qwen-e2e  131.1K`).
+          id: "pi-listing",
+          module: "@ancientvoid/adapter-pi",
+          config: { command: standIn("pi"), model: "evo/qwen-e2e" },
+        },
         ...(this.options.maki ? [{
           id: "maki",
           module: "@ancientvoid/adapter-acp",

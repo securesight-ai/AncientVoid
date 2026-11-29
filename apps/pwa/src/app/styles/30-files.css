@@ -80,6 +80,7 @@
 .file-code.wrap .file-line { white-space: pre-wrap; word-break: break-word; }
 .file-ln { flex: 0 0 4.2em; text-align: right; padding: 0 8px 0 0; background: none; border: 0; color: var(--fg-dim); cursor: pointer; font: inherit; user-select: none; position: sticky; left: 0; }
 .file-lt { flex: 1 1 auto; min-width: 0; padding-right: 8px; }
+.file-code--compact { padding: 4px 10px; }
 .file-line.sel, .file-line.focus { background: var(--bg-chip); }
 .file-line.has-diag .file-ln { color: var(--err); font-weight: 600; }
 .file-col-mark { background: var(--warn); color: var(--warn-ink); }

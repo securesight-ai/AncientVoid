@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { contextWindowFor, modelsFromCommand, parseModelTable } from "@ancientvoid/models";
+import { contextWindowFor, modelsFromCommand, parseModelTable, reconcileContextWindow, type ListedModel } from "@ancientvoid/models";
 import { createPiStream } from "./normalize.ts";
 import { createPiRpc } from "./rpc.ts";
 import { createLivePump } from "@ancientvoid/contracts"; // ADR-0083
@@ -122,6 +122,33 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
     running: boolean;
   }
   const arbeiter = new Map<string, PiWorker>();
+
+  /**
+   * BUG-0297: pi verdichtet nach dem Fenster aus seinem eigenen Katalog, und `pi --list-models`
+   * nennt es (`1M`, `204.8K`). Die kuratierte Tabelle in `@ancientvoid/models` hinkt jedem
+   * Modell hinterher, das ein Anbieter neu herausbringt — für glm-5.4 behauptete sie 204.800,
+   * pi lief mit 1 M, und die Anzeige stand auf „Kontext 195 %“. Einmal je Adapter gelesen
+   * (erstes Mal ~0,4 s, dann aus dem Cache); schlägt es fehl, gilt die Tabelle, und das steht im Log.
+   */
+  let fensterKatalog: Promise<readonly ListedModel[]> | null = null;
+  function fensterVonPi(model: string, log: AdapterContext["log"]): Promise<number | null> {
+    fensterKatalog ??= modelsFromCommand([cfg.command, "--list-models"], { env, parse: parseModelTable, timeoutMs: 5_000 }).catch((err: unknown) => {
+      log("warn", "pi: Modellverzeichnis nicht lesbar — Kontextfenster aus der Tabelle", {
+        detail: String((err as { message?: unknown } | null)?.message ?? err).slice(0, 300),
+      });
+      return [];
+    });
+    const nadel = model.toLowerCase();
+    return fensterKatalog.then((list) => list.find((m) => m.id.toLowerCase() === nadel || m.id.toLowerCase().endsWith(`/${nadel}`))?.contextWindowTokens ?? null);
+  }
+
+  /** Das Fenster der Modell-Ansage: Konfiguration vor pi (BUG-0297) vor der Tabelle. */
+  async function modellFenster(model: string, log: AdapterContext["log"]): Promise<number | undefined> {
+    const overrideHit = Object.entries(cfg.contextWindows).find(([needle]) => model.toLowerCase().includes(needle.toLowerCase()));
+    if (overrideHit) return overrideHit[1];
+    if (cfg.contextWindowTokens !== undefined) return cfg.contextWindowTokens;
+    return reconcileContextWindow(await fensterVonPi(model, log), contextWindowFor(model)) ?? undefined;
+  }
 
   function rpcArgs(model: string | undefined, resume?: { file: string; fork: boolean }): string[] {
     const args = [cfg.command, "--mode", "rpc"];
@@ -341,10 +368,9 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       const model = spec.model ?? cfg.model;
       sessionModels.set(ctx.sessionId, model);
       if (model) {
-        // ADR-0054: Fenster pro Modell auflösen — `contextWindows`-Map schlägt
-        // den einzelnen Wert, der schlägt die kuratierte Tabelle (ADR-0032).
-        const overrideHit = Object.entries(cfg.contextWindows).find(([needle]) => model.toLowerCase().includes(needle.toLowerCase()));
-        const window = overrideHit?.[1] ?? cfg.contextWindowTokens ?? contextWindowFor(model) ?? undefined;
+        // ADR-0054: Fenster pro Modell auflösen — `contextWindows`-Map und Einzelwert
+        // schlagen pi, pi schlägt die kuratierte Tabelle (ADR-0032, BUG-0297).
+        const window = await modellFenster(model, ctx.log);
         ctx.emit({
           type: "system",
           summary: `pi: Modell ${model}`,

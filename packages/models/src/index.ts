@@ -8,6 +8,13 @@
  * there; models not listed there stay unknown (null) — never guessed.
  * Matching is substring on the lowercased model id, most specific rule
  * first; a `provider/model` id matches by its model part.
+ *
+ * BUG-0297: the table goes stale with every model a provider ships — an
+ * unlisted `glm-5.4` fell through to the `glm-5` rule (204.8k) while pi
+ * ran it with 1M. Keep every shipped version ahead of the family rule.
+ * Where a harness names the window itself (pi: `--list-models`),
+ * `reconcileContextWindow` lets that report outrank the table; the table
+ * then only supplies the exact figure where both agree.
  */
 
 /** [substring-of-model-id, context window tokens] — first hit wins. */
@@ -19,6 +26,8 @@ const RULES: readonly (readonly [string, number])[] = [
   ["glm-5v", 200_000],
   ["glm-5.2", 1_000_000],
   ["glm-5.3", 1_000_000],
+  ["glm-5.4", 1_000_000],
+  // Das Basismodell `glm-5` (models.dev: 204.800) — steht hinter den Versionen, nie davor.
   ["glm-5", 204_800],
   // OpenCode Zen (opencode/*), incl. the free/stealth tier.
   ["big-pickle", 200_000],
@@ -95,6 +104,19 @@ export function resolveContextWindow(modelId: string, rawValue: string | undefin
 }
 
 /**
+ * BUG-0297: what the harness itself reports (`pi --list-models` prints
+ * `1M`, `204.8K` — four significant digits, so rounded) against the curated
+ * table. The harness compacts by its own figure, so a real disagreement is
+ * the table being stale — the report wins. Within the print rounding both
+ * mean the same window and the table keeps its exact number.
+ */
+export function reconcileContextWindow(reported: number | null, curated: number | null): number | null {
+  if (reported === null) return curated;
+  if (curated === null) return reported;
+  return Math.abs(reported - curated) <= curated * 0.01 ? curated : reported;
+}
+
+/**
  * ADR-0054 (EPIC-P35 T35.7): a model catalog from a listing command — the
  * config-driven source every adapter shares. One model per line, either
  * `provider/model` or a bare id; an optional label follows a tab. Anything
@@ -103,6 +125,8 @@ export function resolveContextWindow(modelId: string, rawValue: string | undefin
 export interface ListedModel {
   id: string;
   label?: string;
+  /** Context window when the listing named one (pi's `context` column) — as printed, i.e. rounded. */
+  contextWindowTokens?: number;
 }
 
 const MODEL_LINE = /^[\w@:.-]+(?:\/[\w@:.-]+)?$/;
@@ -138,9 +162,20 @@ export function parseModelTable(stdout: string): ListedModel[] {
     const id = `${provider}/${model}`;
     if (seen.has(id)) continue;
     seen.add(id);
-    out.push(context && /^[\d.]+[KM]?$/i.test(context) ? { id, label: `${id} · ${context} Kontext` } : { id });
+    const window = parseContextSize(context);
+    out.push(window === null ? { id } : { id, label: `${id} · ${context} Kontext`, contextWindowTokens: window });
   }
   return out;
+}
+
+/** `1M` → 1 000 000, `204.8K` → 204 800, `131072` → 131 072 — null for anything else, `0` included (no window is no report). */
+function parseContextSize(cell: string | undefined): number | null {
+  const m = /^([\d.]+)([KM])?$/i.exec(cell ?? "");
+  if (!m) return null;
+  const n = Number(m[1]);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const unit = m[2]?.toUpperCase();
+  return Math.round(n * (unit === "M" ? 1_000_000 : unit === "K" ? 1_000 : 1));
 }
 
 /** Runs the listing command read-only (no worker, no session, no cost) and
