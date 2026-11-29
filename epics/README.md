@@ -1,4 +1,4 @@
-# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P90)
+# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P91)
 
 **On hold seit 15.11.2026 (Nutzerentscheid): P30 und P31.** Beide bleiben
 im Inventar, sind aber aus Empfehlungen für die nächste Arbeit ausgeschlossen.
@@ -369,6 +369,10 @@ eigenes Go.
 ## Nutzerauftrag vom 27.–28.11.2026 — Namen, Chat-Scroll und Repo-Evaluation
 
 [P90](EPIC-P90-namen-scroll-prompt-enhancer.md) plant Session-Ursprung und Fokus, den Scroll-Fix, den konfigurierbaren Prompt-Verbesserer und einen belegten Repo-Scan. Die P84-Eval-Suite zeigt erfasste Repo-Vergleiche samt Qualitätsbefunden. **In Umsetzung**, vollständige Messserie und repoübergreifende Abnahme offen, Quer-Epic auf P68/P72 und P84, P74 optional. Geschätzt 3–4 Agenten-Wochen plus Messlaufzeit.
+
+## Nutzerauftrag vom 29.11.2026 — Ergebnisse im Chat anklicken, ansehen, herunterladen
+
+[P91](EPIC-P91-ergebnisse-im-chat.md) plant, was ein Agent an Dateien erzeugt, als Karte unter der Antwort zu zeigen — Öffnen im Betrachter, Herunterladen, für jede Adapter-Familie und ohne Token. Gemessen fehlen heute der Eingang (Agenten-Upload ist `deny`), die Karte außerhalb der Zug-Faltung, ein Betrachter mit Download für Anhänge und der Halt über den Arbeitsordner hinaus. **Planungsentwurf**; berührt P85 (Link-Policy, Tool-Resolver). Geschätzt 3–4 Agenten-Wochen.
 
 ## Reihenfolge & Gating
 
