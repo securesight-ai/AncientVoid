@@ -307,9 +307,28 @@ konkrete Befunde stehen in der Eval-Suite und im Messlaufprotokoll.
   getestet (Protokoll-Schema, Git-Revisionen sauber anwendbar), die isolierten
   Vergleiche je Änderungsart stehen noch aus.
 
+- [ ] **T90.12** Skill-Vergleich `entire-context` (Spur D, §3.6): die
+  Entire-Kontext-Konsultation (`.claude/skills/entire-context`, PR #487,
+  [docs/entire.md](../docs/entire.md)) als isolierte Skill-Änderung mit dem
+  gebauten `repoVariant`-Ablauf prüfen — Arm A ohne Skill, Arm B mit
+  Anweisung, vor Aufgabenstart `entire search`/`entire why` bzw. Graph-Query
+  zu befragen statt blind zu lesen. Korpus: eingefrorene Aufgaben mit echtem
+  Kontextbedarf („frühere Arbeit zu X“, Fortsetzung auf Branch,
+  Multi-Datei-Rückverfolgung), nicht Trivialaufgaben — die Wirkungsvermutung
+  ist Substitution: bei Kontextlast netto Token-Ersparnis erwartet,
+  dokumentierter Overhead bei Trivia ist selbst ein Befund. Primärmetrik
+  Tokens, Sekundär Wandzeit und Suchaufwand (§3.6.3), Abnahme- und
+  Regressionstests als Gate; Befund nach den vier Kategorien, Go/No-Go für
+  die Standardaktivierung im Agenten-Workflow. Beleg-Startpunkte (live,
+  29.11.2026): `entire search` findet die BUG-0293-Untersuchung samt
+  Checkpoint, `entire why` ordnet 22 Zeilen der `index.ts` der Fix-Session
+  zu, Graph-Query trifft `createAdapter` (index.ts:268). Vorbedingung: CLI
+  und Login im Laufimage vorhanden, sonst sichtbar überspringen (Fail loud).
+
 Reihenfolge: T90.1 → T90.2/T90.3, T90.4 separat, T90.5 → T90.6.
 Die Eval-Spur T90.9 → T90.10 kann daneben laufen. T90.7 und T90.11 benötigen
-beide Spuren. T90.8 folgt zum Abschluss.
+beide Spuren. T90.12 nutzt dieselbe `repoVariant`-Mechanik wie T90.11 und
+kann nebenher laufen. T90.8 folgt zum Abschluss.
 
 **Stand 28.11.2026 (Abend):** Alle Codeträger T90.1–T90.6, T90.9, T90.10 sind
 umgesetzt und gezielt getestet (rot-dann-grün, Spec-Namen je Haken). Die
@@ -320,6 +339,10 @@ Preset `p90-scan-full`) und der Übertragbarkeitsvergleich am zweiten Repo
 Eval-Suite. Offen bis zum Epic-Abschluss: die vollständige Serie mit
 Go-Entscheidung (T90.7), die isolierten Skill-/Hook-/Guardrail-/Regelvergleiche
 (T90.11, Mechanik `repoVariant` steht) und die Abschluss-Notiz (T90.8).
+**Nachtrag 29.11.2026:** T90.12 angehängt — der `entire-context`-Skill aus
+der Entire-Integration (PR #487) wird als erster konkreter Skill-Vergleich
+nach §3.6 geführt; die Übertragbarkeits-Vergleiche am Zweit-Repo (T90.11)
+bleiben davon unberührt und brauchen weiterhin je Änderungsart einen eigenen.
 
 ## 5. Acceptance Criteria (AC-P90-k)
 

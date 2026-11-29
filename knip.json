@@ -4,7 +4,8 @@
     "apps/pwa/public/**",
     "scripts/fixtures/check-i18n/*.tsx",
     "scripts/fixtures/check-i18n-keys/*.tsx",
-    "e2e/fixtures/ds-probe/DsProbe.tsx"
+    "e2e/fixtures/ds-probe/DsProbe.tsx",
+    ".opencode/plugin/**"
   ],
   "ignoreUnresolved": [
     "scripts/hub.sh"
@@ -32,7 +33,8 @@
         "e2e/**/*.ts",
         "playwright.live.config.ts",
         "examples/**/*.{ts,mjs}",
-        "e2e/support/ralph-agent.mjs"
+        "e2e/support/ralph-agent.mjs",
+        ".githooks/commit-msg.check.mjs"
       ]
     },
     "apps/pwa": {
