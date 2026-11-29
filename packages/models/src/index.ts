@@ -8,6 +8,10 @@
  * there; models not listed there stay unknown (null) — never guessed.
  * Matching is substring on the lowercased model id, most specific rule
  * first; a `provider/model` id matches by its model part.
+ *
+ * BUG-0297: the table goes stale with every model a provider ships — an
+ * unlisted `glm-5.4` fell through to the `glm-5` rule (204.8k) while pi
+ * ran it with 1M. Keep every shipped version ahead of the family rule.
  */
 
 /** [substring-of-model-id, context window tokens] — first hit wins. */
@@ -19,6 +23,8 @@ const RULES: readonly (readonly [string, number])[] = [
   ["glm-5v", 200_000],
   ["glm-5.2", 1_000_000],
   ["glm-5.3", 1_000_000],
+  ["glm-5.4", 1_000_000],
+  // Das Basismodell `glm-5` (models.dev: 204.800) — steht hinter den Versionen, nie davor.
   ["glm-5", 204_800],
   // OpenCode Zen (opencode/*), incl. the free/stealth tier.
   ["big-pickle", 200_000],

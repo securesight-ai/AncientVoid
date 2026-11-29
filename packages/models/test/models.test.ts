@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { contextWindowFor, modelsFromCommand, parseModelLines, parseModelTable, resolveContextWindow } from "../src/index.ts";
 
 describe("contextWindowFor (ADR-0032, Quelle models.dev 2026-09-26)", () => {
+  it("BUG-0297: glm-5.4 hat 1 M — die Regel `glm-5` (204.800, das Basismodell) fängt neuere Versionen nicht mehr ein", () => {
+    expect(contextWindowFor("zai/glm-5.4")).toBe(1_000_000);
+    expect(contextWindowFor("zai-coding-plan/glm-5.4")).toBe(1_000_000);
+    expect(contextWindowFor("glm-5")).toBe(204_800);
+  });
+
   it("kennt die GLM-Familie inklusive provider-Präfix und Suffixe", () => {
     expect(contextWindowFor("zai-coding-plan/glm-5.3")).toBe(1_000_000);
     expect(contextWindowFor("zai-coding-plan/glm-5.3-highspeed")).toBe(1_000_000);
