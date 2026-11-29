@@ -256,7 +256,7 @@ Adapter-Familie, ohne dass der Agent etwas tut.
   `docs/adr/0130-ergebnisse-im-chat.md`. K5-Test
   `packages/contracts/test/attachments/artifact.test.ts` (12 Verweise serialisiert
   ≤ 4 KB) rot→grün. **K5.**
-- [ ] **T92.2 — Erkennung als reine Funktion.** `collectArtifacts({ root, window,
+- [x] **T92.2 — Erkennung als reine Funktion.** `collectArtifacts({ root, window,
   hints, journal })` in `packages/core/src/modules/attachments/artifacts.ts`:
   Filter 1–5, Beschnittliste, Hash-Dedup, Obergrenzen. Tests rot→grün in
   `packages/core/test/modules/attachments/artifacts.test.ts`: untracked in
