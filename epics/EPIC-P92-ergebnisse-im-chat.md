@@ -1,7 +1,7 @@
-# EPIC-P91 — Ergebnisse im Chat: Von Agenten erzeugte Dateien anklicken, ansehen, herunterladen
+# EPIC-P92 — Ergebnisse im Chat: Von Agenten erzeugte Dateien anklicken, ansehen, herunterladen
 
-**Status:** Planungsentwurf (Nutzerauftrag 29.11.2026) · **Phase:** P91 · **Dauer:** 3–4 Agenten-Wochen · **Tracker:** noch kein Issue — bei Start anlegen ([docs/issues.md](../docs/issues.md))
-**Abhängigkeit:** Epic-Gating regulär (P82 grün als letztes abgeschlossene Phase; P83–P90 in Umsetzung bzw. Entwurf). Der ausdrückliche Planungsauftrag erlaubt den Entwurf vor grünen Vorgängern, keine Umsetzung. Baut auf fertigem Grund: P7/T7.10 + [ADR-0022](../docs/adr/0022-attachments.md) (Anhänge), P43 (Chat in Zügen), P46 + [ADR-0058](../docs/adr/0058-projekt-explorer-dateizugriff.md) (Datei-Betrachter), P14 (Worktree-Hygiene). Berührt [P85](EPIC-P85-links-und-bildvorschau-fuer-alle-adapter.md) (Link-Klick-Policy T85.2, Tool-Resolver T85.4/5) — Schnittstelle in §3.8, keine Dopplung. Geräteabnahme → [P000](EPIC-000-testsuite-fuer-menschen.md).
+**Status:** Planungsentwurf (Nutzerauftrag 29.11.2026) · **Phase:** P92 · **Dauer:** 3–4 Agenten-Wochen · **Tracker:** noch kein Issue — bei Start anlegen ([docs/issues.md](../docs/issues.md))
+**Abhängigkeit:** Epic-Gating regulär (P82 grün als letztes abgeschlossene Phase; P83–P91 in Umsetzung bzw. Entwurf). Der ausdrückliche Planungsauftrag erlaubt den Entwurf vor grünen Vorgängern, keine Umsetzung. Baut auf fertigem Grund: P7/T7.10 + [ADR-0022](../docs/adr/0022-attachments.md) (Anhänge), P43 (Chat in Zügen), P46 + [ADR-0058](../docs/adr/0058-projekt-explorer-dateizugriff.md) (Datei-Betrachter), P14 (Worktree-Hygiene). Berührt [P85](EPIC-P85-links-und-bildvorschau-fuer-alle-adapter.md) (Link-Klick-Policy T85.2, Tool-Resolver T85.4/5) — Schnittstelle in §3.8, keine Dopplung. Geräteabnahme → [P000](EPIC-000-testsuite-fuer-menschen.md).
 
 ## 1. Ziel
 
@@ -118,7 +118,7 @@ Filter gegen Rauschen, in dieser Reihenfolge:
 5. **Benannt hebt 1–3 auf.** `named` setzt sich gegen alle Filter durch — ein
    generiertes Skript darf Ergebnis sein.
 
-Startwerte, nach dem Messlauf (T91.3) zu schärfen: Zeitbudget 1.500 ms, höchstens
+Startwerte, nach dem Messlauf (T92.3) zu schärfen: Zeitbudget 1.500 ms, höchstens
 20.000 Dateien je Suche. Der git-lose „direkte“ Arbeitsort (ADR-0057) lebt mit Quelle
 2 allein und der Unschärfe „mtime im Fenster“ — dokumentiert, nicht verborgen.
 
@@ -207,9 +207,9 @@ Startwerte, nach dem Messlauf (T91.3) zu schärfen: Zeitbudget 1.500 ms, höchst
   nach AGENTS.md (P90 §3.6) einen belegten Vergleich — nicht Teil dieses Epics.
 - **P85:** Die zentrale Link-Klick-Policy (T85.2: „eigene Hash-Route → in-app“) ist
   Vorbedingung für klickbare `#/…`-Links; der Tool-Resolver (T85.4/5) liefert die
-  Aliase für Quelle `written`. P91 liefert im Gegenzug den Klassifikator „Datei der
+  Aliase für Quelle `written`. P92 liefert im Gegenzug den Klassifikator „Datei der
   eigenen Session“ als reine Funktion (`sessionFileTarget(href, sessionRef)`), den
-  T85.2 einordnet. Startet P91 vor P85, kommt dieser Klassifikator aus P91 — eine
+  T85.2 einordnet. Startet P92 vor P85, kommt dieser Klassifikator aus P92 — eine
   Funktion, ein Ort, keine zweite Policy.
 
 ### 3.9 Sicherheit (PRD §8.5, ADR-0058 §8)
@@ -250,31 +250,31 @@ Startwerte, nach dem Messlauf (T91.3) zu schärfen: Zeitbudget 1.500 ms, höchst
 **Schnitt A — sichtbar und klickbar (live).** Liefert den Nutzwert für jede
 Adapter-Familie, ohne dass der Agent etwas tut.
 
-- [ ] **T91.1 — Vertrag und ADR.** `ArtifactRef`, `ARTIFACTS_MAX`, Code-Liste
+- [ ] **T92.1 — Vertrag und ADR.** `ArtifactRef`, `ARTIFACTS_MAX`, Code-Liste
   (`isCodePath`), Ereignisformen `session.artifacts`/`session.artifact_saved`,
   additive Felder auf `AttachmentRecord`, Policy-Operation `artifacts.save`;
   `docs/adr/0129-ergebnisse-im-chat.md`. K5-Test
   `packages/contracts/test/attachments/artifact.test.ts` (12 Verweise serialisiert
   ≤ 4 KB) rot→grün. **K5.**
-- [ ] **T91.2 — Erkennung als reine Funktion.** `collectArtifacts({ root, window,
+- [ ] **T92.2 — Erkennung als reine Funktion.** `collectArtifacts({ root, window,
   hints, journal })` in `packages/core/src/modules/attachments/artifacts.ts`:
   Filter 1–5, Beschnittliste, Hash-Dedup, Obergrenzen. Tests rot→grün in
   `packages/core/test/modules/attachments/artifacts.test.ts`: untracked in
   ignoriertem `output/`, getrackt-geändert ≠ neu, Code-Liste, Bau-Ordner, Benennung
   hebt Filter auf, Pfad-Flucht und Symlink nach draußen, Schlüsseldatei, ohne Git,
   Zeitbudget → `reason`. **K5/K7.**
-- [ ] **T91.3 — Haken am Zugende.** Nach `session.turn_end` auslösen, asynchron,
+- [ ] **T92.3 — Haken am Zugende.** Nach `session.turn_end` auslösen, asynchron,
   Ereignis danach; `omitted`/`reason`. Integrationstest
   `apps/hub/test/modules/attachments/artifacts.integration.test.ts` (Muster
-  `fleet-anhang-hochladen.test.ts`). Messlauf K8 `scripts/messlauf-p91-zugende.mjs`:
+  `fleet-anhang-hochladen.test.ts`). Messlauf K8 `scripts/messlauf-p92-zugende.mjs`:
   20 Sessions, Suche im größten realen Repo im direkten Arbeitsort — p95 der Suche
   und längste Blockierung des Event-Loops; Zahl in den Commit, Ablage nach Skill
   `messlauf`. **K2/K8.**
-- [ ] **T91.4 — Karte.** `turns.ts` (neues `ChatItem`), `event-filter.ts`
+- [ ] **T92.4 — Karte.** `turns.ts` (neues `ChatItem`), `event-filter.ts`
   (`showInChat`), `ChatTurns.tsx`, `features/session/Artifacts.tsx`, i18n de/en;
   Öffnen/Herunterladen/Sichern, Zustände. `apps/pwa/test/features/turns.test.ts`
   (Karte nach der Antwort, außerhalb der Faltung) rot→grün. **K2/K10.**
-- [ ] **T91.5 — Datei-Links der eigenen Session.** `markdown.ts`: relative Ziele und
+- [ ] **T92.5 — Datei-Links der eigenen Session.** `markdown.ts`: relative Ziele und
   `#/sessions/<id>/datei/…` als Link — nur der eigenen Session;
   `javascript:`, `data:`, fremde Herkunft bleiben Text. `sessionFileTarget` als
   Baustein für P85 T85.2. `apps/pwa/test/shared/markdown.test.ts` rot→grün.
@@ -282,65 +282,65 @@ Adapter-Familie, ohne dass der Agent etwas tut.
 **Schnitt B — ein Betrachter, Halt.** Hebt Anhänge und Arbeitsordner-Dateien auf
 einen Stand und macht benannte Ergebnisse dauerhaft.
 
-- [ ] **T91.6 — Byte-Parität und ein Betrachter.** Anhang-Ziel in Meta/Range/Raw
+- [ ] **T92.6 — Byte-Parität und ein Betrachter.** Anhang-Ziel in Meta/Range/Raw
   mit Range/ETag/nosniff/CSP/`download=1`; gemeinsame Hülle; `FileViewer` für
   Anhänge; `AttachmentViewer` löschen; `hostApi(hostId)` für Anhänge. Tests
   `apps/hub/test/modules/code/explorer.routes.test.ts` (Anhang-Ziel) und
   `apps/hub/test/modules/attachments/attachments.routes.test.ts` (206, Download-
   Header, CSP) rot→grün.
-- [ ] **T91.7 — Snapshots.** `POST /api/sessions/:id/artifacts { path }` (Policy
+- [ ] **T92.7 — Snapshots.** `POST /api/sessions/:id/artifacts { path }` (Policy
   `artifacts.save`), automatische Sicherung für `named`, `session.artifact_saved`,
   Ignorier-Liste, 25-MB-Grenze; kein OCR. K7-Replay-Test: Session mit drei
   Ergebnissen, eines gesichert, Snapshot-Datei gelöscht → Karte „fehlt im Speicher“;
   Restore < 3 s. **K7.**
-- [ ] **T91.8 — Fleet.** Zwei-Hub-Test (Muster `fleet-anhang-hochladen.test.ts`):
+- [ ] **T92.8 — Fleet.** Zwei-Hub-Test (Muster `fleet-anhang-hochladen.test.ts`):
   Karte einer Session auf dem Peer, Bytes über `/api/hosts/<id>/code/raw` und
   `/api/attachments/<id>/content`.
 
 **Schnitt C — Formate, Doku, Geräte.** Schließt die Format-Lücken, lehrt die Regel
 und belegt je Gerät.
 
-- [ ] **T91.9 — Format-Lücken.** Markdown-Ansicht mit relativen Bildern (passiv,
+- [ ] **T92.9 — Format-Lücken.** Markdown-Ansicht mit relativen Bildern (passiv,
   gleicher Fundort); XLSX/ODS als Tabelle (Zellen statt Abschnitte). Optional nach
   Nutzerverfolg: Verzeichnis für `tar*`/`7z`, PDF-Miniatur per `pdftoppm`.
-- [ ] **T91.10 — Doku und Regel.** `docs/datei-links-fuer-agenten.md` (umbenannt,
+- [ ] **T92.10 — Doku und Regel.** `docs/datei-links-fuer-agenten.md` (umbenannt,
   allgemein gefasst; Verweise nachziehen: `AGENTS.md`, `docs/uebersicht.md`, P85,
   BUG-0290, `PROGRESS.md`; Abstimmung mit P85 T85.6 — eine Datei, neuer Name); `AGENTS.md`-Regel ersetzt das curl-Rezept (eine Regel,
   kein neuer Regelkörper); Funktionsinventar (nächste freie S-Nummern: Ergebnis-Karte,
   Anhang-Betrachter mit Download) mit Spec-Bezug; `check:context` grün.
-- [ ] **T91.11 — E2E.** `e2e/specs/ergebnisse-im-chat.spec.ts` (Stand-in-Provider
+- [ ] **T92.11 — E2E.** `e2e/specs/ergebnisse-im-chat.spec.ts` (Stand-in-Provider
   schreibt `output/bericht.pdf`, ein Bild und eine Antwort mit Link → Karten,
   Öffnen, Download-Header, Sichern-Zustand) und `e2e/specs/anhang-betrachter.spec.ts`
   (hochgeladenes PDF öffnet den Betrachter mit Download); Handy, Tablet, PC —
   Vorbild `anhang-bilder.spec.ts`. Fehlt der Browser, skippt der Test sichtbar.
-- [ ] **T91.12 — Menschen-Abnahme am Handy** (nach P000 verschoben — Eintrag bei
-  Umsetzung anlegen). (Herkunft: AC-P91-8) Download landet in Dateien/Downloads,
+- [ ] **T92.12 — Menschen-Abnahme am Handy** (nach P000 verschoben — Eintrag bei
+  Umsetzung anlegen). (Herkunft: AC-P92-8) Download landet in Dateien/Downloads,
   Vollbild, Karte in einer echten laufenden Session. Beleg: Datum, Gerät, Urteil.
 
 ## 5. Acceptance Criteria
 
-- **AC-P91-1:** In einer echten Session (belegt für pi, claude, codex, opencode)
+- **AC-P92-1:** In einer echten Session (belegt für pi, claude, codex, opencode)
   erscheint nach „Erstell …“ eine Karte je Ergebnis — ohne Zutun des Agenten und
   ohne Token. Ein `write` auf eine bestehende Quelldatei zeigt **keine** Karte.
-- **AC-P91-2:** Bild-Tipp → Vollbild. PDF, Markdown, CSV, HTML, Office, Archiv,
+- **AC-P92-2:** Bild-Tipp → Vollbild. PDF, Markdown, CSV, HTML, Office, Archiv,
   Audio und Video öffnen im Betrachter. Jede Karte hat einen Download, der die
   Originalbytes unter dem Originalnamen liefert (Hash gleich).
-- **AC-P91-3:** Ein benanntes Ergebnis überlebt das Ende der Session und das
+- **AC-P92-3:** Ein benanntes Ergebnis überlebt das Ende der Session und das
   Entfernen des Worktrees: `#/anhang/<id>` zeigt dasselbe. Ein nicht gesichertes
   zeigt sichtbar „Arbeitsordner entfernt“.
-- **AC-P91-4:** Nichts wird still gekürzt: `omitted` und `reason` stehen in der
+- **AC-P92-4:** Nichts wird still gekürzt: `omitted` und `reason` stehen in der
   Karte; das Ereignis bleibt unter K5; pro Zug erscheint keine Karte für
   getrackt-geänderten Quelltext.
-- **AC-P91-5:** Die Grenzen halten als Tests: Agenten-Upload → 403; Pfad-Flucht und
+- **AC-P92-5:** Die Grenzen halten als Tests: Agenten-Upload → 403; Pfad-Flucht und
   Symlink nach draußen → 404; HTML wird nie inline gerendert; Executables nur als
   `attachment`; Schlüsseldateien werden nicht gesichert.
-- **AC-P91-6:** Eine Session auf einem fremden Host zeigt Karten und liefert Bytes
+- **AC-P92-6:** Eine Session auf einem fremden Host zeigt Karten und liefert Bytes
   über die Fleet-Strecke.
-- **AC-P91-7:** Die Zugende-Suche hält das Budget im größten realen Repo bei 20
-  parallelen Sessions (p95 aus T91.3); der Event-Loop blockiert nicht messbar;
+- **AC-P92-7:** Die Zugende-Suche hält das Budget im größten realen Repo bei 20
+  parallelen Sessions (p95 aus T92.3); der Event-Loop blockiert nicht messbar;
   K7-Restore-Test grün.
-- **AC-P91-8:** Menschen-Abnahme am Handy (Download landet in Dateien, Vollbild,
-  Karte in echter Session) — nach P000 verschoben (T91.12).
+- **AC-P92-8:** Menschen-Abnahme am Handy (Download landet in Dateien, Vollbild,
+  Karte in echter Session) — nach P000 verschoben (T92.12).
 
 ## 6. Premortem
 
@@ -348,11 +348,11 @@ und belegt je Gerät.
    (Builds, Caches, Berichte); Karten fluten, das Auge blendet die Zeile aus. ⇒
    Filter „neu ∧ kein Programmtext ∧ kein Zwischenprodukt“, harte Obergrenze mit
    `omitted`, eine Zeile statt Raster; Kalibrierung an aufgezeichneten echten
-   Sessions (Fixtures) **vor** dem Einfrieren der Listen in T91.2.
+   Sessions (Fixtures) **vor** dem Einfrieren der Listen in T92.2.
 2. **„Das Zugende wird langsam.“** Ein Spaziergang über einen baumgroßen
    Arbeitsordner im direkten Modus verzögert Folge-Eingaben oder blockiert andere
    Tails — gemessen 2.170 ms ohne Beschnitt. ⇒ asynchron nach `turn_end`, Budget
-   mit `reason`, Beschnittliste, Messlauf T91.3; ohne Zahl kein Standard-an.
+   mit `reason`, Beschnittliste, Messlauf T92.3; ohne Zahl kein Standard-an.
 3. **„Die Rechtegrenze rutscht.“** Der bequeme Weg heißt `attachments.upload:
    agent allow` — danach füllt jeder Agent den Hub-Speicher und parkt Geheimnisse.
    ⇒ Policy bleibt `deny`, Messung 1 als Regressionstest; Snapshots nur hub-seitig
@@ -362,7 +362,7 @@ und belegt je Gerät.
    Sichern-Knopf, Benennung = dauerhaft; E2E mit entferntem Arbeitsordner.
 5. **„Zwei Betrachter bleiben zwei.“** `FileViewer` lernt das Anhang-Ziel, aber
    `AttachmentViewer` bleibt aus Bequemlichkeit stehen — die Fähigkeiten driften
-   weiter auseinander. ⇒ T91.6 löscht ihn; eine Inventar-Zeile, ein Spec.
+   weiter auseinander. ⇒ T92.6 löscht ihn; eine Inventar-Zeile, ein Spec.
 6. **„Der Download am Handy scheitert still.“** `a[download]` mit Blob in der
    installierten PWA (iOS) öffnet statt zu speichern oder tut nichts — der
    Chromium-E2E ist grün. ⇒ Gerätetermin nach P000; sichtbarer Fehlschlag (Toast)
@@ -370,7 +370,7 @@ und belegt je Gerät.
 7. **„Die Konvention kennt niemand.“** Agenten außerhalb dieses Repos verlinken
    nicht — dann gibt es nur live-Karten ohne Halt. ⇒ Die Erkennung ist der
    Standardweg, die Benennung die Aufwertung; keine Prompt-Injektion in fremde
-   Repos; Regel und Doku in T91.10.
+   Repos; Regel und Doku in T92.10.
 
 ## 7. Definition of Done
 
@@ -384,6 +384,6 @@ grün (inkl. `check:arch`, `check:commits`, `check:context`, `check:epics`,
 grün — Rot allein wegen der Umgebung wird benannt, nie als Pass gezählt
 ([`docs/testing-e2e.md`](../docs/testing-e2e.md), [`docs/ci-runbook.md`](../docs/ci-runbook.md)).
 ADR-0129 angenommen; Tracker-Issue angelegt und in der Statuszeile geführt
-([`docs/issues.md`](../docs/issues.md)); Doku T91.10 geschrieben; Gerätetermin nach
+([`docs/issues.md`](../docs/issues.md)); Doku T92.10 geschrieben; Gerätetermin nach
 P000 eingetragen; Erreichbarkeit: Karte, Download und Sichern sind im Standardpfad
 aktiv — hinter keinem Schalter.

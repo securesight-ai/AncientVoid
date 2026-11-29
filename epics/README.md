@@ -372,7 +372,7 @@ eigenes Go.
 
 ## Nutzerauftrag vom 29.11.2026 — Ergebnisse im Chat anklicken, ansehen, herunterladen
 
-[P91](EPIC-P91-ergebnisse-im-chat.md) plant, was ein Agent an Dateien erzeugt, als Karte unter der Antwort zu zeigen — Öffnen im Betrachter, Herunterladen, für jede Adapter-Familie und ohne Token. Gemessen fehlen heute der Eingang (Agenten-Upload ist `deny`), die Karte außerhalb der Zug-Faltung, ein Betrachter mit Download für Anhänge und der Halt über den Arbeitsordner hinaus. **Planungsentwurf**; berührt P85 (Link-Policy, Tool-Resolver). Geschätzt 3–4 Agenten-Wochen.
+[P92](EPIC-P92-ergebnisse-im-chat.md) plant, was ein Agent an Dateien erzeugt, als Karte unter der Antwort zu zeigen — Öffnen im Betrachter, Herunterladen, für jede Adapter-Familie und ohne Token. Gemessen fehlen heute der Eingang (Agenten-Upload ist `deny`), die Karte außerhalb der Zug-Faltung, ein Betrachter mit Download für Anhänge und der Halt über den Arbeitsordner hinaus. **Planungsentwurf**; berührt P85 (Link-Policy, Tool-Resolver). Geschätzt 3–4 Agenten-Wochen.
 
 ## Reihenfolge & Gating
 
