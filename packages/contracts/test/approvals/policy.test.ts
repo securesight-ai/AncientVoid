@@ -98,7 +98,7 @@ describe("policy table — prompt cost loop (BUG-0110)", () => {
   });
 });
 
-describe("policy table — Projektanlage über die Flotte (BUG-0188)", () => {
+describe("policy table — Projektanlage über die Flotte (BUG-0311)", () => {
   it("projects.create gehört dem Menschen und seinem Fleet-Handy — niemand sonst", () => {
     expect(policyFor("projects.create", "pixel-9")).toBe("allow");
     expect(policyFor("projects.create", "fleet:home")).toBe("allow");

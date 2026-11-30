@@ -1,8 +1,11 @@
 ## What & why
 
-<!-- One to three sentences: which issue/bug/epic task, which behavior changes. -->
+<!-- One to three sentences: which issue/bug/epic task, which behavior changes.
+     Reference issues as #<nr>. Set a closing keyword ONLY in the PR that actually
+     resolves the defect — see the line below (rule: docs/issues.md). -->
 
-Closes #
+<!-- Fixes #<nr> — set (uncommented, with the number) only if this PR resolves the issue.
+     Planning, docs and preparation PRs reference it without keyword: "#440", never "Closes #440". -->
 
 ## Test evidence
 

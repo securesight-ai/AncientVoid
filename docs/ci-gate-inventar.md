@@ -38,6 +38,7 @@ maßgeblich für Schritte und Artefakt-Namen sind die Workflow-Dateien:
 | `npm run check:arch` (depcruise) | `verify` | Job-Log, Exit-Code |
 | `npm run check:adapter-matrix` | `verify` | Job-Log, Exit-Code |
 | `npm run check:names`, `check:context`, `check:secrets` | `verify` | Job-Log, Exit-Code |
+| `npm run check:ids` — doppelte/verwaiste Bug- und Epic-IDs, Frontmatter-id, Bug-Index (EPIC-P94 T94.6) | `verify` | Job-Log, Exit-Code |
 | `npm run check:media` (+ `--ocr` in CI; `pre-commit` staged) — Medien-Leak-Guard (EPIC-P62 T62.2, Regeln: [demo-media.md](demo-media.md)) | `verify` | Job-Log, Exit-Code |
 | `npm test` (vitest) | schnell (`test:fast`) im `verify`-PR-Gate; die volle Suite (`vitest-full`) in `nightly.yml` — Slow-Dateien über dem Schwellenwert aus `scripts/slow-tests.json`, Generator `scripts/gen-slow-tests.mjs` | JUnit-XML `test-results/vitest-junit.xml` (Artefakt `vitest-junit`) |
 | `npm -w @ancientvoid/pwa run build` | `verify` | Job-Log, Exit-Code |

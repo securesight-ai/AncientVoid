@@ -22,16 +22,39 @@ export function parseJUnit(xml) {
   // An <testcase> splitten: jedes Segment trägt seine Attribute bis zum
   // ersten ">" und danach den Rumpf — selbstschließende Tags bleiben eigenständig.
   const segments = xml.split(/<testcase\b/).slice(1);
+  // Projekt je Testcase: Playwright schreibt es als hostname der <testsuite>
+  // (Projekt mobile/desktop), vitest den Runner — der Aufrufer entscheidet, ob es gilt.
+  const projects = [];
+  let project = "";
+  for (const m of xml.matchAll(/<testsuite\b[^>]*>|<testcase\b/g)) {
+    if (m[0].startsWith("<testsuite")) project = m[0].match(/\bhostname="([^"]*)"/)?.[1] ?? "";
+    else projects.push(project);
+  }
+  const decode = (text) => text.replace(/&(lt|gt|amp|quot|#39);/g, (m, e) => ({ lt: "<", gt: ">", amp: "&", quot: '"', "#39": "'" })[e]);
   const skipped = [];
-  for (const seg of segments) {
+  const cases = [];
+  for (const [index, seg] of segments.entries()) {
     const gt = seg.indexOf(">");
     const attrs = seg.slice(0, gt);
     const body = seg.slice(gt + 1);
-    if (/<skipped\b/.test(body)) {
-      const name = attrs.match(/\bname="([^"]*)"/)?.[1] ?? "?";
-      const cls = attrs.match(/\bclassname="([^"]*)"/)?.[1] ?? "";
-      skipped.push(`${cls} › ${name}`.trim());
-    }
+    const inner = body.split("</testcase>")[0];
+    const name = attrs.match(/\bname="([^"]*)"/)?.[1] ?? "?";
+    const cls = attrs.match(/\bclassname="([^"]*)"/)?.[1] ?? "";
+    if (/<skipped\b/.test(body)) skipped.push(`${cls} › ${name}`.trim());
+    // Status aus dem Elementnamen: Playwright schreibt mit includeRetries fehlgeschlagene
+    // Vorversuche als <flakyFailure>/<rerunFailure>, nicht als <failure> — die Zähler bleiben unverändert.
+    const status = /<(flakyFailure|flakyError)\b/.test(inner)
+      ? "flaky"
+      : /<failure\b/.test(inner) ? "failed" : /<error\b/.test(inner) ? "error" : /<skipped\b/.test(inner) ? "skipped" : "passed";
+    // Datei und Zeile trägt Playwright nur im Fehlertext („[mobile] › x.spec.ts:80:3 › …“).
+    const location = inner.match(/› \S+?:(\d+:\d+) › /)?.[1];
+    cases.push({
+      file: attrs.match(/\bfile="([^"]*)"/)?.[1] ?? cls,
+      name: decode(name),
+      line: location,
+      project: projects[index],
+      status,
+    });
   }
   // Selbst zählen, falls der Reporter Summary-Attribute nicht setzt.
   return {
@@ -39,6 +62,7 @@ export function parseJUnit(xml) {
     failures: Math.max(sum("failures"), [...xml.matchAll(/<failure\b/g)].length),
     errors: Math.max(sum("errors"), [...xml.matchAll(/<error\b/g)].length),
     skipped,
+    cases,
   };
 }
 

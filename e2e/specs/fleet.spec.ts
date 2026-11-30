@@ -170,7 +170,7 @@ test.describe("Flotte (EPIC-P6)", () => {
     }
   });
 
-  test("BUG-0188: neues Projekt wird auf dem gewählten Host angelegt", async ({ app, hub }) => {
+  test("BUG-0311: neues Projekt wird auf dem gewählten Host angelegt", async ({ app, hub }) => {
     const peer = await TestHub.start({ hostId: "home-server", label: "home-server" });
     try {
       await pair(hub, peer);
@@ -193,7 +193,7 @@ test.describe("Flotte (EPIC-P6)", () => {
     }
   });
 
-  test("BUG-0188: Host steht in der Neuanlage über Projekt und Pfad", async ({ app, hub }) => {
+  test("BUG-0311: Host steht in der Neuanlage über Projekt und Pfad", async ({ app, hub }) => {
     const peer = await TestHub.start({ hostId: "home-server", label: "home-server" });
     try {
       await pair(hub, peer);

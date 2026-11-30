@@ -13,9 +13,10 @@ reporter: "jan-pixel (Tablet, Nutzerreport) + Repro 2026-11-17"
 
 # BUG-0188 — Hermes-Session verstummt bei langen Turns; nach Stop ist die native Session (Resume-Griff) verloren
 
-> **Hinweis:** Dieselbe Nummer `BUG-0188` trägt auch
-> [`bug-0188-projekt-anlegen-ignoriert-host.md`](bug-0188-projekt-anlegen-ignoriert-host.md)
-> (andere Ursache). Index und Forge unterscheiden die Dateien.
+> **Hinweis:** Bis 30.11.2026 trug auch die Akte zum host-ignorierenden
+> Projekt-Anlegen in der Neuanlage diese Nummer; sie ist mit EPIC-P94 T94.2 als
+> [`bug-0311-projekt-anlegen-ignoriert-host.md`](bug-0311-projekt-anlegen-ignoriert-host.md)
+> (BUG-0311) umnummeriert.
 
 ## Gesehen
 

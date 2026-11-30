@@ -35,6 +35,12 @@ Workflow, kein Auto-Labeling) zu zwei verpflichtenden Zeitpunkten:
   Tracker-Issue behebt — auch Epic-Task-PRs** (Wurzel von #84: der Fix lief
   über T63.2, nicht über einen `bugfix`-PR, darum blieb die Issue offen).
   GitHub schließt die Issue erst mit Merge des PR.
+- **Closing-Keywords nur im Fix-PR (EPIC-P94 §3.5):** `Fixes`/`Closes`/`Resolves #n`
+  trägt nur der PR, der den Defekt behebt. Planungs-, Doku- und Vorbereitungs-PRs
+  verweisen ohne Keyword (`#440`, nicht `Closes #440`) — sonst schließt GitHub die
+  Issue, bevor ein Fix vorlag (gesehen: #442 schloss #440 am 26.11. per `Closes`,
+  der Fix PR #512 folgte am 29.11.; die Issue wurde erneut geöffnet). Bei einer
+  Akte mit mehreren Fix-PRs trägt das Keyword der letzte; `pr-review` prüft das.
 - **Auto-Close für CI-Bug-Issues:** Ein abgeschlossener `nightly`-Lauf
   schließt offene CI-Bugs der Jobs, die in diesem Lauf grün waren, mit
   Evidenz-Kommentar (Run-ID, SHA, Job-Link) — `closeResolved` in
@@ -123,7 +129,16 @@ Ausnahmen sind explizit und begründet; `scripts/issue-audit.mjs` liest diese
 Tabelle. Schlüssel ist `EPIC-P<n>`, `BUG-NNNN` oder `#<nummer>`, Klasse ein
 Buchstabe b–g (a ist nie zulässig). Eine Ausnahme nimmt den Fund aus der
 Zählung; eine Zeile ohne aktuellen Fund ist selbst ein Fund („Ausnahme
-veraltet“) — die Ratsche geht nur nach unten.
+veraltet“) — die Ratsche geht nur nach unten. Epics **vor P71** (P0–P70) sind
+von Klasse f ausgenommen: Die Tracker-Pflicht gilt seit P71 (18.11.2026); für
+sie wird kein Issue nachträglich angelegt.
 
 | Schlüssel | Klasse | Begründung |
 |---|---|---|
+| EPIC-P71 | f | führt die Tracker-Pflicht selbst ein und ist seit 18.11.2026 umgesetzt — kein offener Rest, kein Issue nachträglich |
+| EPIC-P72 | f | abgeschlossen 21.11.2026 in der Übergangszeit nach P71, Checkliste komplett — kein Issue nachträglich |
+| EPIC-P73 | f | abgeschlossen 21.11.2026 in der Übergangszeit nach P71 — kein Issue nachträglich |
+| EPIC-P75 | f | abgeschlossen 22.11.2026 (Menschen-Abnahme nach P000 verschoben, T000.30) — kein Issue nachträglich |
+| EPIC-P79 | f | abgeschlossen 25.11.2026 (Geräteabnahme nach P000 verschoben, T000.38) — kein Issue nachträglich |
+| EPIC-P80 | f | abgeschlossen 25.11.2026 (Menschen-Abnahme nach P000 verschoben, T000.37) — kein Issue nachträglich |
+| EPIC-P93 | f | abgeschlossen am 30.11.2026 (PR #554), nach der Tracker-Sichtung des Epics; Menschen-Abnahme nach P000 — kein offener Agentenrest, kein Issue nachträglich |

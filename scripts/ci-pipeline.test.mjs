@@ -1,11 +1,41 @@
 import { describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { URL } from "node:url";
 import { load } from "js-yaml";
 import { closeResolved, githubApi, pipelineSha, reportFailures, resolvePipeline, syncPipeline } from "./ci-pipeline.mjs";
 
-const run = { id: 42, run_attempt: 1, name: "nightly", event: "schedule", conclusion: "failure", head_sha: "abc", head_branch: "main", html_url: "https://github.com/a/b/actions/runs/42" };
+const run = { id: 42, run_attempt: 1, name: "nightly", event: "schedule", conclusion: "failure", head_sha: "abc", head_branch: "main", html_url: "https://github.com/a/b/actions/runs/42", workflow_id: 7, created_at: "2026-11-30T13:04:50Z", updated_at: "2026-11-30T13:42:00Z" };
 const job = { name: "e2e-shards (2)", conclusion: "failure", html_url: `${run.html_url}/job/2` };
+const marker = "<!-- ancientvoid-nightly:nightly -->";
+const endMarker = "<!-- /ancientvoid-nightly -->";
+const fixture = (name) => join(import.meta.dirname, "fixtures", "ci-pipeline", name);
+// Berichtsartefakte wie actions/download-artifact sie ablegt: <Verzeichnis>/<Artefakt>/<Datei>.
+function reportDir() {
+  const dir = mkdtempSync(join(tmpdir(), "ancientvoid-ci-reports-"));
+  cpSync(fixture("e2e-junit.xml"), join(dir, "e2e-report-shard-2", "test-results", "e2e-junit.xml"), { recursive: true });
+  cpSync(fixture("vitest-junit.xml"), join(dir, "vitest-junit", "vitest-junit.xml"), { recursive: true });
+  cpSync(fixture("e2e-junit-retries.xml"), join(dir, "e2e-report-shard-3", "test-results", "e2e-junit.xml"), { recursive: true });
+  return dir;
+}
+const noReports = () => mkdtempSync(join(tmpdir(), "ancientvoid-ci-reports-leer-"));
+// Antwortet in fester Reihenfolge und scheitert laut bei jedem unerwarteten Aufruf.
+function scripted(...steps) {
+  const api = vi.fn(async (method, path, body) => {
+    const [wantMethod, wantPath, reply] = steps.shift() ?? [];
+    const ok = wantMethod === method && (wantPath instanceof RegExp ? wantPath.test(path) : wantPath === path);
+    if (reply instanceof Error) throw reply;
+    if (!ok) throw new Error(`unerwarteter API-Aufruf ${method} ${path} (erwartet: ${wantMethod} ${wantPath}), Body: ${JSON.stringify(body)}`);
+    return typeof reply === "function" ? reply(body) : reply;
+  });
+  api.pending = () => steps.length;
+  return api;
+}
+const jobs = (list) => ["GET", /^actions\/runs\/\d+\/jobs/, { jobs: list }];
+const issues = (list) => ["GET", /^issues\?state=open/, list];
+const runs = (list) => ["GET", /^actions\/workflows\/7\/runs\?status=completed/, { workflow_runs: list }];
+const prior = (id, conclusion) => ({ id, conclusion });
 
 describe("pipeline branch", () => {
   it("resolves a frozen test SHA without requiring write access", async () => {
@@ -49,77 +79,190 @@ describe("pipeline branch", () => {
   });
 });
 
-describe("nightly bugs", () => {
+describe("pipeline-sync bleibt beim Job-Ticket", () => {
   it("also reports sync failures without colliding with full-suite bugs", async () => {
     const api = vi.fn().mockResolvedValueOnce({ jobs: [job] }).mockResolvedValueOnce([]).mockResolvedValueOnce({ number: 20 });
     expect(await reportFailures(api, { ...run, name: "pipeline-sync", event: "push" })).toEqual([20]);
-    expect(api.mock.calls[2][2].title).toContain("pipeline-sync");
-    expect(api.mock.calls[2][2].body).toContain("<!-- ancientvoid-nightly:pipeline-sync/e2e-shards (2) -->");
-  });
-  it("creates a bug with SHA, evidence and reproduction, only for failing jobs", async () => {
-    const api = vi.fn().mockResolvedValueOnce({ jobs: [job, { name: "k8", conclusion: "success" }] }).mockResolvedValueOnce([]).mockResolvedValueOnce({ number: 17 });
-    expect(await reportFailures(api, run)).toEqual([17]);
     const [method, path, issue] = api.mock.calls[2];
     expect([method, path]).toEqual(["POST", "issues"]);
-    expect(issue.labels).toEqual(["bug"]);
-    expect(issue.body).toContain("abc");
-    expect(issue.body).toContain(job.html_url);
+    expect(issue.title).toBe("CI-Bug: pipeline-sync / e2e-shards (2)");
+    expect(issue.body).toContain("<!-- ancientvoid-nightly:pipeline-sync/e2e-shards (2) -->");
     expect(issue.body).toContain("Reproduktion:");
   });
-  it("deduplicates an open bug and updates the latest occurrence, idempotently", async () => {
-    const old = { number: 17, body: "<!-- ancientvoid-nightly:e2e-shards (2) -->" };
-    const api = vi.fn().mockResolvedValueOnce({ jobs: [job] }).mockResolvedValueOnce([old]).mockResolvedValueOnce({});
-    await reportFailures(api, run);
-    expect(api.mock.calls[2].slice(0, 2)).toEqual(["PATCH", "issues/17"]);
-    const body = api.mock.calls[2][2].body;
-    const replay = vi.fn().mockResolvedValueOnce({ jobs: [job] }).mockResolvedValueOnce([{ number: 17, body }]);
-    expect(await reportFailures(replay, run)).toEqual([17]);
-    expect(replay).toHaveBeenCalledTimes(2);
+});
+
+describe("nightly Lauf-Ticket (EPIC-P94 T94.3)", () => {
+  it("öffnet genau ein Ticket je Lauf: Titel, Marker, SHA, Laufzeit, Job-Tabelle, Reproduktion", async () => {
+    const k8 = { name: "k8", conclusion: "timed_out", html_url: `${run.html_url}/job/5` };
+    const api = scripted(jobs([job, { name: "lint", conclusion: "success" }, k8]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", { number: 17 }]);
+    expect(await reportFailures(api, run, { reportDir: noReports() })).toEqual([17]);
+    const issue = api.mock.calls[3][2];
+    expect(issue.title).toBe("CI-Bug: nightly");
+    expect(issue.labels).toEqual(["bug"]);
+    const [before, block, ...after] = issue.body.split(marker);
+    expect(block).toContain(endMarker);
+    expect(issue.body.startsWith(marker)).toBe(true);
+    expect(issue.body.trim().endsWith(endMarker)).toBe(true);
+    expect([before.trim(), after.join("").trim()]).toEqual(["", ""]);
+    expect(block).toContain("<!-- run:42:1 -->");
+    expect(block).toContain(`[Lauf und Artefakte](${run.html_url})`);
+    expect(block).toContain("Commit: abc");
+    expect(block).toContain("37 min");
+    expect(block).toContain("**1. roter Lauf in Folge**");
+    const table = block.slice(block.indexOf("| Job |"), block.indexOf("\n\n", block.indexOf("| Job |")));
+    expect(table).toContain(`| [e2e-shards (2)](${job.html_url}) | failure |`);
+    expect(table).toContain(`| [k8](${k8.html_url}) | timed_out |`);
+    expect(table).not.toContain("lint");
+    expect(block).toContain("Reproduktion:");
   });
-  it("ignores success, cancellation and PR workflows", async () => {
+
+  it("listet je rotem E2E-/Vitest-Job die Spec-Dateien mit Zählern und die fehlgeschlagenen Tests — gelesen aus den Artefakten", async () => {
+    const vitest = { name: "vitest-full", conclusion: "failure", html_url: `${run.html_url}/job/6` };
+    const api = scripted(jobs([job, vitest]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", { number: 17 }]);
+    await reportFailures(api, run, { reportDir: reportDir() });
+    const body = api.mock.calls[3][2].body;
+    expect(body).toContain("| Job | Ergebnis | Tests | Spec-Dateien |");
+    expect(body).toContain(`| [e2e-shards (2)](${job.html_url}) | failure | 1 | 1 |`);
+    expect(body).toContain(`| [vitest-full](${vitest.html_url}) | failure | 1 | 1 |`);
+    expect(body).toContain("### [e2e-shards (2)](");
+    expect(body).toContain("### [vitest-full](");
+    expect(body).toContain("| Spec-Datei | fehlgeschlagen | flaky | übersprungen |");
+    expect(body).toContain("| `breiten.spec.ts` | 1 | 0 | 0 |");
+    expect(body).toContain("| `packages/core/test/logger.test.ts` | 1 | 0 | 0 |");
+    // Dateien mit nur bestandenen oder übersprungenen Tests sind keine rote Spec-Datei.
+    expect(body).not.toContain("android-device.spec.ts");
+    expect(body).not.toContain("companion.test.ts");
+    expect(body).toContain("`breiten.spec.ts:80:3` › Vier Breiten (EPIC-P43 AC-P43-6 / EPIC-P50 T50.6) › Start, Session und Nyx-Blatt: nichts ragt heraus, Ziele groß genug @tablet @desktop (mobile)");
+    expect(body).toContain("<!-- specs:[\"breiten.spec.ts\",\"packages/core/test/logger.test.ts\"] -->");
+  });
+
+  it("zählt flaky Tests aus dem includeRetries-Bericht: Zähler je Spec-Datei, Testname mit „· flaky“", async () => {
+    const probe = { name: "e2e-shards (3)", conclusion: "failure", html_url: `${run.html_url}/job/3` };
+    const api = scripted(jobs([probe]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", { number: 17 }]);
+    await reportFailures(api, run, { reportDir: reportDir() });
+    const body = api.mock.calls[3][2].body;
+    expect(body).toContain(`| [e2e-shards (3)](${probe.html_url}) | failure | 1 | 1 |`);
+    expect(body).toContain("| `_zz-flaky-probe.spec.ts` | 1 | 1 | 0 |");
+    expect(body).toContain("- `_zz-flaky-probe.spec.ts:5:1` › failing probe (mobile)");
+    expect(body).toContain("- `_zz-flaky-probe.spec.ts` › flaky probe (mobile) · flaky");
+    expect(body).not.toContain("clean probe");
+  });
+
+  it("nennt ein fehlendes Berichtsartefakt ausdrücklich — und nur bei roten Jobs, ohne Zurückfallen auf die Job-Ebene", async () => {
+    const dir = reportDir();
+    const empty = { name: "e2e-shards (4)", conclusion: "failure", html_url: `${run.html_url}/job/4` };
+    mkdirSync(join(dir, "e2e-report-shard-4", "test-results"), { recursive: true });
+    writeFileSync(join(dir, "e2e-report-shard-4", "test-results", "e2e-junit.xml"), '<testsuites name="e2e" tests="0"></testsuites>');
+    const api = scripted(jobs([job, empty]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", { number: 17 }]);
+    await reportFailures(api, run, { reportDir: dir });
+    const body = api.mock.calls[3][2].body;
+    expect(body).toContain("Berichtsartefakt `e2e-report-shard-4` fehlt oder enthält keinen Test — keine Testliste für diesen Lauf.");
+    expect(body).not.toContain("| `_zz-flaky-probe.spec.ts`");
+    expect(body).toContain("| `breiten.spec.ts` | 1 | 0 | 0 |");
+    expect(body).toMatch(/\| \[e2e-shards \(4\)\]\([^)]*\) \| failure \| — \|/);
+  });
+
+  it("ohne Artefakt-Verzeichnis bleibt das Ticket nicht aus: jeder rote E2E-Job nennt das fehlende Artefakt", async () => {
+    const api = scripted(jobs([job]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", { number: 17 }]);
+    expect(await reportFailures(api, run)).toEqual([17]);
+    expect(api.mock.calls[3][2].body).toContain("Berichtsartefakt `e2e-report-shard-2` fehlt — keine Testliste für diesen Lauf.");
+    expect(api.mock.calls[3][2].body).toContain("<!-- specs:[] -->");
+  });
+
+  it("zählt rote Läufe in Folge zurück, überspringt abgebrochene und stoppt beim letzten grünen Lauf", async () => {
+    const history = [prior(50, "cancelled"), prior(42, "failure"), prior(41, "timed_out"), prior(40, "cancelled"), prior(39, "startup_failure"), prior(38, "success"), prior(37, "failure")];
+    const api = scripted(jobs([job]), runs(history), issues([]), ["POST", "issues", { number: 17 }]);
+    await reportFailures(api, run, { reportDir: noReports() });
+    expect(api.mock.calls[1][1]).toBe("actions/workflows/7/runs?status=completed&per_page=50");
+    expect(api.mock.calls[3][2].body).toContain("**3. rote Läufe in Folge**");
+  });
+
+  it("sagt den Zähler als unbekannt, statt eine falsche Zahl zu raten", async () => {
+    for (const [page, note] of [
+      [[prior(50, "failure"), prior(49, "failure")], "Zähler unbekannt (Lauf nicht unter den jüngsten 50 Läufen)"],
+      [new Error("GitHub GET runs: HTTP 502"), "Zähler unbekannt (Laufliste nicht lesbar: GitHub GET runs: HTTP 502)"],
+    ]) {
+      const api = scripted(jobs([job]), Array.isArray(page) ? runs(page) : ["GET", /workflows/, page], issues([]), ["POST", "issues", { number: 17 }]);
+      await reportFailures(api, run, { reportDir: noReports() });
+      expect(api.mock.calls[3][2].body).toContain(note);
+    }
+  });
+
+  it("nutzt run_duration_ms, wenn die API ihn liefert", async () => {
+    const api = scripted(jobs([job]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", { number: 17 }]);
+    await reportFailures(api, { ...run, run_duration_ms: 1_410_000 }, { reportDir: noReports() });
+    expect(api.mock.calls[3][2].body).toContain("24 min");
+  });
+
+  it("aktualisiert das offene Ticket und kommentiert, wenn sich die Liste der roten Spec-Dateien ändert", async () => {
+    const old = `Akte BUG-0001: breiten\n${marker}\n<!-- run:41:1 -->\n<!-- specs:["breiten.spec.ts","alt.spec.ts"] -->\nalt\n${endMarker}\nTriage: breiten gehört zu BUG-0001`;
+    const api = scripted(jobs([job, { name: "vitest-full", conclusion: "failure", html_url: `${run.html_url}/job/6` }]), runs([prior(42, "failure"), prior(41, "failure")]), issues([{ number: 17, body: old }]), ["PATCH", "issues/17", {}], ["POST", "issues/17/comments", {}]);
+    expect(await reportFailures(api, run, { reportDir: reportDir() })).toEqual([17]);
+    expect(api.pending()).toBe(0);
+    const updated = api.mock.calls[3][2].body;
+    expect(updated.startsWith("Akte BUG-0001: breiten\n")).toBe(true);
+    expect(updated.endsWith("Triage: breiten gehört zu BUG-0001")).toBe(true);
+    expect(updated).not.toContain("alt");
+    expect(updated).toContain("<!-- run:42:1 -->");
+    expect(api.mock.calls[4][2].body).toBe(`Rote Spec-Dateien geändert (Lauf ${run.html_url}): +packages/core/test/logger.test.ts, −alt.spec.ts`);
+  });
+
+  it("kommentiert nicht bei unveränderter Liste — nur der Zähler im Body wächst", async () => {
+    const make = async () => {
+      const create = scripted(jobs([job]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", (issue) => ({ number: 17, body: issue.body })]);
+      const first = await reportFailures(create, run, { reportDir: reportDir() });
+      const update = scripted(jobs([job]), runs([prior(43, "failure"), prior(42, "failure")]), issues([{ number: 17, body: create.mock.calls[3][2].body }]), ["PATCH", "issues/17", {}]);
+      const next = { ...run, id: 43, html_url: "https://github.com/a/b/actions/runs/43" };
+      expect(await reportFailures(update, next, { reportDir: reportDir() })).toEqual(first);
+      expect(update.pending()).toBe(0);
+      return [create.mock.calls[3][2].body, update.mock.calls[3][2].body];
+    };
+    const [before, after] = await make();
+    expect(before).toContain("**1. roter Lauf in Folge**");
+    expect(after).toContain("**2. rote Läufe in Folge**");
+    expect(after).toContain("<!-- run:43:1 -->");
+  });
+
+  it("ist idempotent bei Redelivery desselben Laufs und Versuchs: kein PATCH, kein Kommentar", async () => {
+    const existing = `${marker}\n<!-- run:42:1 -->\n<!-- specs:["x.spec.ts"] -->\nStand\n${endMarker}`;
+    const api = scripted(jobs([job]), runs([prior(42, "failure")]), issues([{ number: 17, body: existing }]));
+    expect(await reportFailures(api, run, { reportDir: reportDir() })).toEqual([17]);
+    expect(api.pending()).toBe(0);
+  });
+
+  it("ignoriert success, cancellation and PR workflows", async () => {
     const api = vi.fn();
     for (const override of [{ conclusion: "success" }, { conclusion: "cancelled" }, { event: "pull_request" }, { name: "ci" }]) expect(await reportFailures(api, { ...run, ...override })).toEqual([]);
     expect(api).not.toHaveBeenCalled();
   });
-  it("preserves human investigation outside the managed report block", async () => {
-    const body = "Human root cause\n<!-- ancientvoid-nightly:e2e-shards (2) -->\nold report\n<!-- /ancientvoid-nightly -->\nHuman follow-up";
-    const api = vi.fn().mockResolvedValueOnce({ jobs: [job] }).mockResolvedValueOnce([{ number: 17, body }]).mockResolvedValueOnce({});
-    await reportFailures(api, run);
-    const updated = api.mock.calls[2][2].body;
-    expect(updated).toContain("Human root cause");
-    expect(updated).toContain("Human follow-up");
-    expect(updated).not.toContain("old report");
-    expect(updated).toContain("<!-- run:42:1 -->");
-  });
   it("paginates jobs and issues before deciding whether to create a bug", async () => {
-    const api = vi.fn().mockResolvedValueOnce({ jobs: Array.from({ length: 100 }, () => ({ conclusion: "success" })) }).mockResolvedValueOnce({ jobs: [job] }).mockResolvedValueOnce(Array.from({ length: 100 }, () => ({ body: "unrelated" }))).mockResolvedValueOnce([{ number: 17, body: "<!-- ancientvoid-nightly:e2e-shards (2) -->" }]).mockResolvedValueOnce({});
-    expect(await reportFailures(api, run)).toEqual([17]);
+    const api = scripted(jobs(Array.from({ length: 100 }, () => ({ name: "lint", conclusion: "success" }))), jobs([job]), runs([prior(42, "failure")]), issues(Array.from({ length: 100 }, () => ({ body: "unrelated" }))), issues([{ number: 17, body: `${marker}\n<!-- run:41:1 -->\n<!-- specs:["breiten.spec.ts"] -->\n${endMarker}` }]), ["PATCH", "issues/17", {}]);
+    expect(await reportFailures(api, run, { reportDir: reportDir() })).toEqual([17]);
     expect(api.mock.calls[1][1]).toContain("page=2");
-    expect(api.mock.calls[3][1]).toContain("page=2");
-    expect(api.mock.calls[4][0]).toBe("PATCH");
+    expect(api.mock.calls[4][1]).toContain("page=2");
+    expect(api.mock.calls[5][0]).toBe("PATCH");
+    expect(api.pending()).toBe(0);
   });
   it("reports workflow startup failures even when no job could start", async () => {
-    const api = vi.fn().mockResolvedValueOnce({ jobs: [] }).mockResolvedValueOnce([]).mockResolvedValueOnce({ number: 18 });
+    const api = scripted(jobs([]), runs([prior(42, "startup_failure")]), issues([]), ["POST", "issues", { number: 18 }]);
     expect(await reportFailures(api, { ...run, conclusion: "startup_failure" })).toEqual([18]);
-    expect(api.mock.calls[2][2].title).toContain("workflow startup");
+    expect(api.mock.calls[3][2].title).toBe("CI-Bug: nightly");
+    expect(api.mock.calls[3][2].body).toContain("workflow startup");
+    expect(api.mock.calls[3][2].body).toContain("startup_failure");
   });
-  it("reports timed-out workflows and jobs", async () => {
-    const api = vi.fn().mockResolvedValueOnce({ jobs: [{ ...job, conclusion: "timed_out" }] }).mockResolvedValueOnce([]).mockResolvedValueOnce({ number: 19 });
-    expect(await reportFailures(api, { ...run, conclusion: "timed_out" })).toEqual([19]);
-    expect(api.mock.calls[2][2].body).toContain("timed_out");
-  });
-  it("meldet den Aggregations-Job e2e nicht neben roten Shards — das Shard-Ticket nennt den Befund", async () => {
-    const shard = { name: "e2e-shards (3)", conclusion: "failure", html_url: `${run.html_url}/job/3` };
+  it("meldet den Aggregations-Job e2e nicht neben roten Shards — die Shards nennen den Befund", async () => {
+    const shard = { ...job, name: "e2e-shards (3)" };
     const aggregate = { name: "e2e", conclusion: "failure", html_url: `${run.html_url}/job/4` };
-    const api = vi.fn().mockResolvedValueOnce({ jobs: [shard, aggregate, { name: "k8", conclusion: "success" }] }).mockResolvedValueOnce([{ number: 452, body: "<!-- ancientvoid-nightly:e2e -->" }]).mockResolvedValueOnce({ number: 21 });
+    const api = scripted(jobs([shard, aggregate, { name: "k8", conclusion: "success" }]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", { number: 21 }]);
     expect(await reportFailures(api, run)).toEqual([21]);
-    expect(api.mock.calls[2][2].title).toBe("CI-Bug: nightly / e2e-shards (3)");
-    expect(api.mock.calls.some((call) => call[1] === "issues/452")).toBe(false);
+    const body = api.mock.calls[3][2].body;
+    expect(body).toContain("e2e-shards (3)");
+    expect(body).not.toContain("| e2e |");
   });
   it("meldet den Aggregations-Job, wenn alle Shards grün sind", async () => {
-    const api = vi.fn().mockResolvedValueOnce({ jobs: [{ name: "e2e-shards (1)", conclusion: "success" }, redJob] }).mockResolvedValueOnce([]).mockResolvedValueOnce({ number: 22 });
+    const api = scripted(jobs([{ name: "e2e-shards (1)", conclusion: "success" }, redJob]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", { number: 22 }]);
     expect(await reportFailures(api, run)).toEqual([22]);
-    expect(api.mock.calls[2][2].title).toBe("CI-Bug: nightly / e2e");
+    expect(api.mock.calls[3][2].body).toContain(`| [e2e](${redJob.html_url}) | failure |`);
   });
   it("fails on API errors without exposing the token or response body", async () => {
     const request = vi.fn().mockResolvedValue({ ok: false, status: 403 });
@@ -127,10 +270,10 @@ describe("nightly bugs", () => {
   });
 });
 
-const greenRun = { id: 43, run_attempt: 1, name: "nightly", event: "schedule", conclusion: "success", head_sha: "def", head_branch: "main", html_url: "https://github.com/a/b/actions/runs/43" };
+const greenRun = { ...run, id: 43, conclusion: "success", head_sha: "def", html_url: "https://github.com/a/b/actions/runs/43", created_at: "2026-11-30T19:04:50Z", updated_at: "2026-11-30T19:42:00Z" };
 const greenJob = { name: "e2e-shards (2)", conclusion: "success", html_url: `${greenRun.html_url}/job/2` };
 const redJob = { name: "e2e", conclusion: "failure", html_url: `${greenRun.html_url}/job/3` };
-
+const runTicket = { number: 40, body: `${marker}\n<!-- run:42:1 -->\n${endMarker}` };
 describe("closeResolved (EPIC-P71 auto-close)", () => {
   it("closes open CI bugs whose job went green, with run/SHA/job evidence", async () => {
     const issue = { number: 17, body: "<!-- ancientvoid-nightly:e2e-shards (2) -->\n<!-- run:42:1 -->\nold report\n<!-- /ancientvoid-nightly -->" };
@@ -148,6 +291,22 @@ describe("closeResolved (EPIC-P71 auto-close)", () => {
     const api = vi.fn().mockResolvedValueOnce({ jobs: [greenJob, redJob] }).mockResolvedValueOnce(issues);
     expect(await closeResolved(api, greenRun)).toEqual([]);
     expect(api).toHaveBeenCalledTimes(2);
+  });
+  it("schließt das Lauf-Ticket erst mit einem komplett grünen Lauf — mit Lauf-, SHA- und Re-Open-Evidenz", async () => {
+    const api = scripted(jobs([greenJob, { name: "k8", conclusion: "success" }]), issues([runTicket]), ["POST", "issues/40/comments", {}], ["PATCH", "issues/40", {}]);
+    expect(await closeResolved(api, greenRun)).toEqual([40]);
+    const evidence = api.mock.calls[2][2].body;
+    expect(evidence).toContain("ist in diesem Lauf komplett grün");
+    expect(evidence).toContain(`Run: ${greenRun.html_url} (ID 43, Versuch 1)`);
+    expect(evidence).toContain("Commit: def");
+    expect(evidence).toContain(`gh issue reopen 40`);
+    expect(api.mock.calls[3][2]).toEqual({ state: "closed", state_reason: "completed" });
+  });
+  it("lässt das Lauf-Ticket offen, solange auch nur ein Job rot ist — es ist kein verwaistes Job-Ticket", async () => {
+    const partly = { ...greenRun, conclusion: "failure" };
+    const api = scripted(jobs([greenJob, redJob]), issues([runTicket]));
+    expect(await closeResolved(api, partly)).toEqual([]);
+    expect(api.pending()).toBe(0);
   });
   it("schließt Tickets von Jobs, die der Lauf nicht mehr kennt — mit Evidenz", async () => {
     const issue = { number: 30, created_at: "2026-11-20T00:00:00Z", body: "<!-- ancientvoid-nightly:loadtest -->" };
@@ -227,6 +386,22 @@ describe("workflow routing and permissions", () => {
     expect(bugs.jobs.close.steps.find((step) => step.uses?.startsWith("actions/checkout"))?.with?.ref).toBe("main");
     expect(bugs.jobs.close.if).toContain("success");
     expect(bugs.jobs.report.if).toContain("failure");
+  });
+  it("lädt die Berichtsartefakte des roten Laufs vor dem Ticket — als Daten, ein Fehlschlag hält das Ticket nicht auf", () => {
+    const report = workflow("nightly-bugs").jobs.report;
+    const steps = report.steps;
+    const download = steps.filter((step) => step.uses?.startsWith("actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333"));
+    expect(download).toHaveLength(2);
+    expect(download.map((step) => step.with.pattern)).toEqual(["e2e-report-shard-*", "vitest-junit"]);
+    const runStep = steps.find((step) => step.run)?.run;
+    expect(runStep).toBe("node scripts/ci-pipeline.mjs report");
+    for (const step of download) {
+      expect(step.with).toMatchObject({ "github-token": "${{ github.token }}", "run-id": "${{ github.event.workflow_run.id || inputs.run_id }}", "merge-multiple": false, path: steps.find((s) => s.run === runStep).env.CI_REPORT_DIR });
+      expect(step["continue-on-error"]).toBe(true);
+      expect(steps.indexOf(step)).toBeLessThan(steps.indexOf(steps.find((s) => s.run === runStep)));
+    }
+    expect(report["timeout-minutes"]).toBeGreaterThanOrEqual(10);
+    expect(download.every((step) => typeof step["timeout-minutes"] === "number" && step["timeout-minutes"] < report["timeout-minutes"])).toBe(true);
   });
   it("gives vitest-full the full history: the P84 corpus test reads historical commits (BUG-0296)", () => {
     const checkout = workflow("nightly").jobs["vitest-full"].steps.find((step) => step.uses?.startsWith("actions/checkout"));

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Aufgenommen 30.11.2026 mit Playwright 1.65.1, --retries=1, Reporter-Option includeRetries: ein Wegwerf-Spec mit drei Tests (im Retry bestanden, bestanden, im Retry erneut rot). Getrimmt (Stacks, Pfade). -->
+<testsuites id="" name="" tests="3" failures="1" skipped="0" errors="0" time="1.364038">
+<testsuite name="_zz-flaky-probe.spec.ts" timestamp="2026-11-30T19:58:10.487Z" hostname="mobile" tests="3" failures="1" skipped="0" time="0.021" errors="0">
+<testcase name="flaky probe" classname="_zz-flaky-probe.spec.ts" time="0.004">
+<flakyFailure message="expect(received).toBe(expected) // Object.is equality" type="expect.toBe" time="0.006">
+<stackTrace>
+<![CDATA[Error: expect(received).toBe(expected) // Object.is equality
+…]]>
+</stackTrace>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|out/_zz-flaky-probe-flaky-probe-mobile/error-context.md]]
+
+[[ATTACHMENT|out/_zz-flaky-probe-flaky-probe-mobile/trace.zip]]
+]]>
+</system-out>
+</flakyFailure>
+</testcase>
+<testcase name="clean probe" classname="_zz-flaky-probe.spec.ts" time="0.001">
+</testcase>
+<testcase name="failing probe" classname="_zz-flaky-probe.spec.ts" time="0.004">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|out/_zz-flaky-probe-failing-probe-mobile/error-context.md]]
+
+[[ATTACHMENT|out/_zz-flaky-probe-failing-probe-mobile/trace.zip]]
+]]>
+</system-out>
+<rerunFailure message="expect(received).toBe(expected) // Object.is equality" type="expect.toBe" time="0.006">
+<stackTrace>
+<![CDATA[Error: expect(received).toBe(expected) // Object.is equality
+…]]>
+</stackTrace>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|out/_zz-flaky-probe-failing-probe-mobile-retry1/error-context.md]]
+
+[[ATTACHMENT|out/_zz-flaky-probe-failing-probe-mobile-retry1/trace.zip]]
+]]>
+</system-out>
+</rerunFailure>
+<failure message="expect(received).toBe(expected) // Object.is equality" type="expect.toBe">
+<![CDATA[  [mobile] › _zz-flaky-probe.spec.ts:5:1 › failing probe ───────────────────────────────────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 2
+    Received: 1
+
+      3 | test("flaky probe",({}, testInfo) => { expect(testInfo.retry).toBe(1); });
+      4 | test("clean probe", () => { expect(1).toBe(1); });
+    > 5 | test("failing probe", () => { expect(1).toBe(2); });
+        |                                         ^
+      6 |
+    …
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>
