@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   VERLAUF_MAX,
   pfeilErlaubt,
+  promptTextAusEreignis,
   verlaufAnhängen,
   verlaufBlättern,
   verlaufKurz,
   verlaufLesen,
+  verlaufAusEreignissen,
   verlaufSchreiben,
   verlaufSchlüssel,
 } from "../../../src/features/composer/prompt-history.ts";
@@ -116,6 +118,51 @@ describe("verlaufBlättern", () => {
 
   it("ohne Verlauf bleibt das Feld, was es war", () => {
     expect(verlaufBlättern([], -1, "zurück", "x")).toEqual({ index: -1, text: "x", entwurf: "x" });
+  });
+});
+
+describe("Prompt aus dem Protokold", () => {
+  // Die Form ist nachgemessen (GET /api/sessions/:id/events am Live-Hub, 26.11.2026):
+  // {seq, ts, sessionId, type, summary, payload:{kind, actor, text}, blobRef}.
+  const ereignis = (seq: number, text: string) => ({
+    seq,
+    ts: "2026-11-26T07:00:00.000Z",
+    sessionId: "s1",
+    type: "user",
+    summary: text.slice(0, 30),
+    payload: { kind: "session.prompt", actor: "pi", text },
+    blobRef: null,
+  });
+
+  it("liest den Text aus einem echten Prompt-Ereignis", () => {
+    expect(promptTextAusEreignis(ereignis(7, "bau die Karten um"))).toBe("bau die Karten um");
+  });
+
+  it("lässt fremde Payloads in Ruhe, statt zu werfen", () => {
+    expect(promptTextAusEreignis({ type: "user", payload: null })).toBeNull();
+    expect(promptTextAusEreignis({ type: "user", payload: "text" })).toBeNull();
+    expect(promptTextAusEreignis({ type: "user", payload: { kind: "session.resumed" } })).toBeNull();
+    expect(promptTextAusEreignis({ type: "assistant", payload: { kind: "session.prompt", text: "x" } })).toBeNull();
+    expect(promptTextAusEreignis({ type: "user" })).toBeNull();
+  });
+
+  it("ziehen den Ring aus einer gemischten Protokollseite", () => {
+    const seite = [
+      ereignis(1, "erster Auftrag"),
+      { seq: 2, type: "assistant", payload: { kind: "message", text: "antwort" } },
+      { seq: 3, type: "system", payload: { kind: "session.no_worktree_isolation" } },
+      ereignis(4, "zweiter Auftrag"),
+      ereignis(5, "erster Auftrag"), // Zwilling
+    ];
+    expect(verlaufAusEreignissen(seite)).toEqual(["erster Auftrag", "zweiter Auftrag"]);
+  });
+
+  it("bleibt leer, wenn die Seite keine Prompte trägt — und wirft nicht", () => {
+    const seite = [
+      { seq: 1, type: "system", payload: { kind: "session.started" } },
+      { seq: 2, type: "user", payload: { kind: "session.handover_out", text: "kein Auftrag" } },
+    ];
+    expect(verlaufAusEreignissen(seite)).toEqual([]);
   });
 });
 

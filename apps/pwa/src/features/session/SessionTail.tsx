@@ -669,11 +669,34 @@ export function SessionTail({
   // ADR-0104: Prompt-Verlauf dieses Geräts je Sitzung. Der Ring lebt im lokalen
   // Speicher; der Zähler sagt dem Composer nur „lies ihn neu“.
   const [promptVerlaufTick, setPromptVerlaufTick] = useState(0);
+  const verlaufNachgezogen = useRef<string | null>(null);
   useEffect(() => {
     if (events.length === 0) return;
     if (leseVerlauf(session.id).length > 0) return; // das Gerät weiß schon genug
-    if (verlaufAuffrischen(session.id, events.slice(-300)).length > 0)
+    if (verlaufAuffrischen(session.id, events).length > 0) {
       setPromptVerlaufTick((n) => n + 1);
+      return;
+    }
+    // Lange Sitzungen: der Schwanz, den der Client hält, kann promptfrei sein
+    // (gemessen 26.11.2026 an Kais Suche-Sitzung: 13 899 Ereignisse, der letzte Prompt
+    // bei seq 13 138 — die letzten 300 Ereignisse enthielten keinen einzigen). Ein
+    // begrenzter Nachzug über die letzte Protokollseite; mehr nicht, es ist Komfort.
+    const letzteSeq = events[events.length - 1]?.seq ?? 0;
+    if (letzteSeq <= 0 || verlaufNachgezogen.current === session.id) return;
+    verlaufNachgezogen.current = session.id;
+    let alive = true;
+    api
+      .events(session.id, Math.max(0, letzteSeq - 2000), 2000)
+      .then((seite) => {
+        if (!alive) return;
+        if (verlaufAuffrischen(session.id, seite).length > 0) setPromptVerlaufTick((n) => n + 1);
+      })
+      .catch(() => {
+        /* Der Ring bleibt leer; Wiedervorholung ist Komfort, keine Kernfunktion. */
+      });
+    return () => {
+      alive = false;
+    };
   }, [session.id, events.length]);
 
   useEffect(() => {

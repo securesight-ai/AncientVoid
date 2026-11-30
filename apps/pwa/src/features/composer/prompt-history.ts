@@ -92,10 +92,21 @@ export function verlaufKurz(text: string, max = 160): string {
   return flach.length > max ? `${flach.slice(0, max - 1)}…` : flach;
 }
 
-/** Die Form, die der Schwanz für die eigene Eingabe liefert (`user` + `session.prompt`). */
+/** Die Form, die der Schwanz für die eigene Eingabe liefert (`user` + `session.prompt`).
+ *  Das Protokoll hält den Payload bewusst offen (`unknown`) — deshalb wird hier
+ *  abgetastet und nicht vorausgesetzt. */
 export interface PromptEreignis {
   type: string;
-  payload?: { kind?: unknown; text?: unknown };
+  payload?: unknown;
+}
+
+/** Der Prompt-Text eines Ereignisses, oder null — ohne Vertrauen in den Payload.
+ *  Ein Fremder Payload (null, Zahl, andere Art) ergibt null, er wirft nicht. */
+export function promptTextAusEreignis(e: PromptEreignis): string | null {
+  if (e.type !== "user") return null;
+  const payload = e.payload as { kind?: unknown; text?: unknown } | null | undefined;
+  if (!payload || typeof payload !== "object" || payload.kind !== "session.prompt") return null;
+  return typeof payload.text === "string" ? payload.text : null;
 }
 
 /** Den Ring aus dem dauerhaften Protokold aufziehen, wenn das Gerät noch nichts weiß:
@@ -103,10 +114,8 @@ export interface PromptEreignis {
 export function verlaufAusEreignissen(ereignisse: readonly PromptEreignis[], max = VERLAUF_MAX): string[] {
   let ring: string[] = [];
   for (const e of ereignisse) {
-    if (e.type !== "user") continue;
-    if (e.payload?.kind !== "session.prompt") continue;
-    const text = e.payload.text;
-    if (typeof text !== "string") continue;
+    const text = promptTextAusEreignis(e);
+    if (text === null) continue;
     ring = verlaufAnhängen(ring, text);
   }
   return ring.slice(0, max);
