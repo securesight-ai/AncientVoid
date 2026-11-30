@@ -146,7 +146,8 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
     await expect(card.locator(".question-text")).toHaveText("Welche Farbe soll das Logo haben?");
     await expect(card.locator(".badge.question")).toHaveText("Rückfrage");
     await expect(card.locator(".question-free")).toHaveCount(0);
-    await expect(app.getByRole("button", { name: /1\/2 Aufgaben/ })).toBeVisible();
+    // Der Plan steht in der zusammengeklappten Lauf-Zeile (seit dem 30.11.2026, 15-run-strip.css).
+    await expect(app.locator(".run-summary")).toContainText("1/2");
     await expect(card.getByRole("button", { name: "Antworten" })).toBeDisabled();
     await card.getByRole("button", { name: "Grün" }).click();
     await expect(card.getByRole("button", { name: "Antworten" })).toBeEnabled();

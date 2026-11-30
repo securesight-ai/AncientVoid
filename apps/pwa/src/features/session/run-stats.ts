@@ -110,8 +110,9 @@ export function contextText(fill: number | null, windowTokens: number | null): s
  * model wrote vs. what its calls were fed. A missing number is absent, not 0. */
 export function tokenParts(totals: { generated: number | null; processed: number | null; estimated: boolean }): string[] {
   const parts: string[] = [];
-  if (totals.generated !== null) parts.push(`${fmt.format(totals.generated)} Tokens erzeugt`);
-  if (totals.processed !== null) parts.push(`${compactTokens(totals.processed)} Tokens verarbeitet${totals.estimated ? " (Anteile geschätzt)" : ""}`);
+  if (totals.generated !== null) parts.push(t("session.tokens_generated_phrase", { n: fmt.format(totals.generated) }));
+  if (totals.processed !== null)
+    parts.push(`${t("session.tokens_processed_phrase", { n: compactTokens(totals.processed) })}${totals.estimated ? t("session.tokens_estimated_suffix") : ""}`);
   return parts;
 }
 

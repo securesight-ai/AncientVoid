@@ -13,7 +13,9 @@ test.describe("Fortschritt und Kontingent im Lauf", () => {
     // tied to the snapshots, not to the running clock.
     await expect(progress).toContainText("2/4 Aufgaben · 50 %");
     await expect(progress).toContainText("noch ca.");
-    await expect(app.locator(".run-bar span")).toHaveAttribute("style", /width: 50%/);
+    // Zwei Balken zeigen denselben Plan: den der Desktop-Planzeile und den der Handy-Zeile.
+    await expect(app.locator(".run-progress .run-bar span")).toHaveAttribute("style", /width: 50%/);
+    await expect(app.locator(".run-summary .run-bar span")).toHaveAttribute("style", /width: 50%/);
     await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "idle", { timeout: 15_000 });
     await expect(progress).toHaveCount(0);
   });
@@ -94,6 +96,9 @@ test.describe("Fortschritt und Kontingent im Lauf", () => {
     const ok = await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
     await app.goto(`${hub.origin}/#/sessions/${ok}`);
     // EPIC-P43 T43.4 (Kleinkram-Regel 1): ohne Meldung schweigt die Statuszeile, der Bericht nennt es.
+    // Seit dem 30.11.2026 stehen die Token-Sätze am Handy hinter der Zusammenfassung (ein Antipp).
+    await expect(app.locator(".run-summary")).toContainText("Tokens");
+    await app.locator(".run-summary").click();
     await expect(app.locator(".status-line .run-tokens")).toBeVisible();
     await expect(app.locator(".run-quota")).toHaveCount(0);
     await sessionTab(app, "Bericht");
@@ -102,6 +107,75 @@ test.describe("Fortschritt und Kontingent im Lauf", () => {
     const limited = await hub.createSession({ adapter: "opencode", prompt: "Bitte KONTINGENT" });
     await app.goto(`${hub.origin}/#/sessions/${limited}`);
     await expect(app.locator(".run-quota.err")).toHaveText("5 h: erschöpft · frei ab 2026-09-23 15:00:00");
+    // Ein erschöpftes Kontingent steht in der zusammengeklappten Zeile — nicht erst hinter einem Antipp.
+    await expect(app.locator(".run-summary")).toContainText("5 h: erschöpft");
+  });
+
+  // Nutzerwunsch 30.11.2026: am Handy brachen Laufzeit, Schätzung und Tokenbilanz über vier bis
+  // sechs Zeilen um. Jetzt fasst eine Zeile zusammen, ein Antipp zeigt die ganzen Sätze.
+  test("Handy: eine Zeile fasst Kontext und Tokens zusammen, Antippen zeigt die Sätze, die Kontextlinie bleibt", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "pi", prompt: "Wie viele Zeilen?" });
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "turn over");
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    const summary = app.locator(".run-summary");
+    const tokens = app.locator(".status-line .run-tokens");
+    await expect(summary).toBeVisible();
+    await expect(summary).toHaveAttribute("aria-expanded", "false");
+    await expect(summary).toHaveText(/Kontext 1 %/);
+    await expect(tokens).toBeHidden();
+    // Die dünne Kontextlinie (EPIC-P20 T20.5) kostet keine Höhe und bleibt stehen.
+    await expect(app.locator(".run-strip .ctx-bar")).toBeVisible();
+    expect(await app.locator(".run-strip").evaluate((el) => el.getBoundingClientRect().height)).toBeLessThanOrEqual(40);
+    await summary.click();
+    await expect(summary).toHaveAttribute("aria-expanded", "true");
+    await expect(tokens).toBeVisible();
+    await expect(tokens).toHaveText("70 Tokens erzeugt · 2.224 Tokens verarbeitet · Kontext 1 % · frei 129.962 von 131.072");
+    await summary.click();
+    await expect(tokens).toBeHidden();
+  });
+
+  test("Handy: im Lauf stehen Laufzeit und typische Zugdauer in der Zeile, nach Zugende klappt sie von selbst zu", async ({ app, hub }) => {
+    const idle = async (id: string) => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle";
+    const id = await hub.createSession({ adapter: "opencode", prompt: "Erster WARTE2" });
+    await hub.until(() => idle(id), "turn 1 idle");
+    await hub.api(`/api/sessions/${id}/steer`, { body: { kind: "prompt", text: "Zweiter WARTE2" } });
+    await hub.until(() => idle(id), "turn 2 idle");
+    await hub.api(`/api/sessions/${id}/steer`, { body: { kind: "prompt", text: "Dritter WARTE12" } });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    const summary = app.locator(".run-summary");
+    await expect(summary).toBeVisible();
+    // Ohne Plan: Laufzeit statt Prozent; die Zughistorie sagt, wie lang ein Zug hier meist dauert.
+    await expect(summary).toHaveText(/^seit .+ · Zug meist .+ · Kontext .+▸$/);
+    await expect(app.locator(".run-bar")).toHaveCount(0);
+    await summary.click();
+    await expect(summary).toHaveAttribute("aria-expanded", "true");
+    await expect(app.locator(".run-progress")).toBeVisible();
+    await expect(app.locator(".run-progress")).toContainText(/Zug hier meist .+ \(2 gelaufen\)/);
+    // Der Zug endet: die Zeile klappt zu, wer nur für einen Blick geöffnet hat, behält den Platz.
+    await hub.until(() => idle(id), "turn 3 idle", 30_000);
+    await expect(summary).toHaveAttribute("aria-expanded", "false");
+    await expect(app.locator(".run-progress")).toHaveCount(0);
+  });
+
+  test("Handy: mit Plan trägt die Zeile Balken und Zähler, Antippen öffnet die Liste des Agenten", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "opencode", prompt: "PLAN WARTE8" });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    const summary = app.locator(".run-summary");
+    await expect(summary).toContainText("1/4");
+    await expect(summary).toContainText("2/4");
+    await expect(app.locator(".run-summary .run-bar span")).toHaveAttribute("style", /width: 50%/);
+    await expect(app.locator(".run-todo-list")).toHaveCount(0);
+    // Die Desktop-Planzeile wiederholt Balken und Zähler nur — am Handy steht die Liste direkt unter der Zeile.
+    await expect(app.locator("button.run-progress")).toBeHidden();
+    await summary.click();
+    await expect(summary).toHaveAttribute("aria-expanded", "true");
+    await expect(app.locator(".run-todo-list")).toBeVisible();
+    await expect(app.locator(".run-todo-list")).toContainText("Ändern");
+    // Die Zeile nennt Plan und Restzeit; die ganze Planzeile steht in den Details.
+    await expect(summary).toHaveText(/^2\/4 · ≈ noch .+ · Kontext .+/);
+    await expect(app.locator(".run-progress")).toContainText("2/4 Aufgaben · 50 % · noch ca.");
+    await summary.click();
+    await expect(app.locator(".run-todo-list")).toHaveCount(0);
   });
 
   test("Kontextfenster als Balken: pi meldet Füllung und Fenstergröße (ADR-0032)", async ({ app, hub }) => {

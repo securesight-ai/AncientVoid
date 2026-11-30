@@ -1,4 +1,6 @@
 import { fmtNumber, fmtTime, fmtDateTime } from "../../shared/i18n/format.ts";
+import { t } from "../../shared/i18n/index.ts";
+import { compactTokens, contextLevel } from "./run-stats.ts";
 import type { AdapterUsage, RunEstimate, UsageQuota } from "../../shared/api.ts";
 import type { NormalizedEvent } from "../../shared/ws.ts";
 
@@ -166,17 +168,75 @@ export function formatMinutes(ms: number): string {
  */
 export function estimateText(est: RunEstimate | null, elapsedMs: number): string | null {
   if (!est || est.state === "no-data") return null;
-  if (est.state === "too-few" || est.medianMs === null || est.p80Ms === null) return `Schätzung ab 5 Läufen (bisher ${est.n})`;
-  const basis = `${est.n} Läufe${est.basis === "session" ? ", diese Session" : est.basis === "adapter" ? ", dieser Harness" : ", dieses Modell"}`;
-  if (elapsedMs > est.p80Ms) return `länger als 80 % der Läufe (${formatMinutes(est.p80Ms)}) · ${basis}`;
+  if (est.state === "too-few" || est.medianMs === null || est.p80Ms === null) return t("session.estimate_too_few", { n: est.n });
+  const basis = t(
+    est.basis === "session" ? "session.estimate_basis_session" : est.basis === "adapter" ? "session.estimate_basis_adapter" : "session.estimate_basis_model",
+    { n: est.n },
+  );
+  if (elapsedMs > est.p80Ms) return t("session.estimate_overrun", { p80: formatMinutes(est.p80Ms), basis });
   const remaining = Math.max(0, est.medianMs - elapsedMs);
-  return `≈ noch ${formatMinutes(remaining)} · typisch ${formatMinutes(est.medianMs)}, bis ${formatMinutes(est.p80Ms)} · ${basis}`;
+  return t("session.estimate_left", { left: formatMinutes(remaining), median: formatMinutes(est.medianMs), p80: formatMinutes(est.p80Ms), basis });
+}
+
+/** Die typische Zugdauer dieser Session — der Server-Median vor dem des (gekappten) Client-Fensters (BUG-0167). */
+function typicalTurnMs(progress: RunProgress, estimate: RunEstimate | null): number | null {
+  return estimate?.sessionMedianMs ?? progress.medianTurnMs;
+}
+
+export interface SummaryChip {
+  text: string;
+  /** warn/err färben den Text wie die Detailzeile (Kontext ≥ 50/70 %, Kontingent ≥ 90/100 %). */
+  level: "ok" | "warn" | "err" | null;
+}
+
+const pace = (ms: number): SummaryChip => ({ text: t("session.turn_median_short", { med: formatMinutes(ms) }), level: null });
+
+/**
+ * Nutzerwunsch 30.11.2026: am Handy fasst eine Zeile zusammen, was im Kopf sonst über vier bis
+ * sechs Zeilen umbricht — Laufzeit oder Plan, Restzeit, Kontextfüllung, und das Kontingent nur,
+ * wenn es knapp wird. Die ganzen Sätze stehen einen Antipp weiter in den Details; nichts davon
+ * wird erfunden (ADR-0032): ohne Zahl kein Chip. Reihenfolge = Wichtigkeit beim Blick.
+ */
+export function runSummary(input: {
+  progress: RunProgress | null;
+  estimate: RunEstimate | null;
+  fill: number | null;
+  windowTokens: number | null;
+  quota: QuotaSummary;
+  /** Letzte Auswahl, wenn sonst nichts da ist — damit die Details erreichbar bleiben. */
+  fallback?: string | null;
+}): SummaryChip[] {
+  const { progress, estimate, fill, windowTokens, quota } = input;
+  const chips: SummaryChip[] = [];
+  if (progress) {
+    // Mit Plan trägt der Balken den Fortschritt; der Zähler reicht, die Prozentzahl steht in den Details.
+    if (progress.percent !== null) chips.push({ text: `${progress.done}/${progress.total}`, level: null });
+    else chips.push({ text: t("session.running_short", { elapsed: formatMinutes(progress.elapsedMs) }), level: null });
+    if (progress.etaMs !== null) chips.push({ text: t("session.eta_short", { eta: formatMinutes(progress.etaMs) }), level: null });
+    else if (estimate?.state === "ok" && estimate.medianMs !== null && estimate.p80Ms !== null) {
+      if (progress.elapsedMs > estimate.p80Ms) chips.push({ text: t("session.overrun_short"), level: "warn" });
+      else chips.push({ text: t("session.eta_short", { eta: formatMinutes(Math.max(0, estimate.medianMs - progress.elapsedMs)) }), level: null });
+    } else {
+      const typical = typicalTurnMs(progress, estimate);
+      if (typical !== null) chips.push(pace(typical));
+    }
+  }
+  const ctxKnown = fill !== null && windowTokens !== null && windowTokens > 0;
+  if (ctxKnown) {
+    const level = contextLevel(fill, windowTokens);
+    chips.push({ text: t("session.context_pct_short", { pct: Math.round((fill / windowTokens) * 100) }), level });
+  } else if (fill !== null) chips.push({ text: t("session.context_tokens_dyn", { n: compactTokens(fill) }), level: null });
+  if (quota.level === "warn" || quota.level === "err") chips.push({ text: quota.short, level: quota.level });
+  if (chips.length === 0 && input.fallback) chips.push({ text: input.fallback, level: null });
+  return chips;
 }
 
 const WINDOW_LABELS: Record<string, string> = { five_hour: "5h", seven_day: "7d" };
 
 export interface QuotaSummary {
   text: string;
+  /** Kurzform ohne Reset-Zeit — für die Zusammenfassungszeile. */
+  short: string;
   level: "ok" | "warn" | "err" | "none";
 }
 
@@ -189,15 +249,17 @@ export function quotaSummary(usage: Pick<AdapterUsage, "supported" | "quota"> | 
   const quota: UsageQuota | null = usage?.supported ? usage.quota : null;
   if (quota && quota.windows.length > 0) {
     const windows = [...quota.windows].sort((a, b) => b.utilization - a.utilization);
-    const text = windows
-      .map((w) => {
-        const left = Math.max(0, Math.round((1 - w.utilization) * 100));
-        const reset = fmtTime(w.resetsAt);
-        return `${WINDOW_LABELS[w.id] ?? w.id}: ${left} % frei · reset ${reset}`;
-      })
-      .join(" · ");
+    const each = windows.map((w) => ({
+      window: WINDOW_LABELS[w.id] ?? w.id,
+      left: Math.max(0, Math.round((1 - w.utilization) * 100)),
+      reset: fmtTime(w.resetsAt),
+    }));
     const worst = windows[0]!.utilization;
-    return { text, level: worst >= 1 ? "err" : worst >= 0.9 ? "warn" : "ok" };
+    return {
+      text: each.map((w) => t("session.quota_window", w)).join(" · "),
+      short: each.map((w) => t("session.quota_window_short", w)).join(" · "),
+      level: worst >= 1 ? "err" : worst >= 0.9 ? "warn" : "ok",
+    };
   }
   const limit = [...events].reverse().find((e) => {
     const p = e.payload as { kind?: unknown; category?: unknown };
@@ -206,8 +268,12 @@ export function quotaSummary(usage: Pick<AdapterUsage, "supported" | "quota"> | 
   if (limit) {
     const p = limit.payload as { window?: unknown; resetAt?: unknown };
     const window = typeof p.window === "string" ? p.window : "Kontingent";
-    const reset = typeof p.resetAt === "string" ? ` · frei ab ${p.resetAt}` : "";
-    return { text: `${window}: erschöpft${reset}`, level: "err" };
+    const resetAt = typeof p.resetAt === "string" ? p.resetAt : "";
+    return {
+      text: `${t("session.quota_exhausted_short", { window })}${resetAt ? ` · ${t("session.quota_free_from", { resetAt })}` : ""}`,
+      short: t("session.quota_exhausted_short", { window }),
+      level: "err",
+    };
   }
-  return { text: "Kontingent: Provider meldet nichts", level: "none" };
+  return { text: t("session.quota_none"), short: "", level: "none" };
 }
