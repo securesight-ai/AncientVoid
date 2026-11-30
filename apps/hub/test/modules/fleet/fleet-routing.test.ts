@@ -146,7 +146,7 @@ describe("fleet routing (T6.4, ADR-0017)", () => {
   });
 });
 
-describe("Fleet-Projektanlage (BUG-0188)", () => {
+describe("Fleet-Projektanlage (BUG-0311)", () => {
   let home: Hub;
   let peer: Hub;
   let homeProjects: string;
