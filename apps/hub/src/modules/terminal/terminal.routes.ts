@@ -49,7 +49,7 @@ function spawnShell(
   target: TerminalConfigEntry,
   cols: number,
   rows: number,
-): ChildProcessWithoutNullStreams {
+): { child: ChildProcessWithoutNullStreams; ptyReady: Promise<boolean> } {
   const env = {
     ...process.env,
     TERM: "xterm-256color",
@@ -66,16 +66,27 @@ function spawnShell(
     // ADR-0087 Nachtrag 2026-11-28: `script` allokiert das PTY ohne Größe —
     // TUIs (herdr) verweigern dann den Start („zero-sized grid“). stty im
     // PTY dimensioniert, bevor exec Shell/TUI startet; Live-Resize per r-Frame.
-    return spawn("script", ["-qfc", `stty rows ${rows} cols ${cols}; exec ${cmd}`, "/dev/null"], {
+    const child = spawn("script", ["-qfc", `stty rows ${rows} cols ${cols}; printf r >&3; exec 3>&-; exec ${cmd}`, "/dev/null"], {
       env,
-      stdio: ["pipe", "pipe", "pipe"],
+      stdio: ["pipe", "pipe", "pipe", "pipe"],
     });
+    // Der private Kanal meldet das Ende der Größeninitialisierung ohne Terminal-Ausgabe.
+    const marker = child.stdio[3]!;
+    const ptyReady = new Promise<boolean>((resolve) => {
+      marker.once("data", () => {
+        resolve(true);
+        marker.destroy();
+      });
+      marker.once("error", () => resolve(false));
+      marker.once("close", () => resolve(false));
+    });
+    return { child, ptyReady };
   }
   const host = target.ssh!;
-  return spawn("ssh", ["-tt", "-o", "BatchMode=yes", host], {
-    env,
-    stdio: ["pipe", "pipe", "pipe"],
-  });
+  return {
+    child: spawn("ssh", ["-tt", "-o", "BatchMode=yes", host], { env, stdio: ["pipe", "pipe", "pipe"] }),
+    ptyReady: Promise.resolve(false),
+  };
 }
 
 interface TerminalSession {
@@ -90,6 +101,9 @@ interface TerminalSession {
   lastSeen: number;
   /** Aufgelöster PTY-Slave für Live-Resize (null = noch unbekannt). */
   ptyPath: string | null;
+  ptyReady: Promise<boolean>;
+  pendingResize: { cols: number; rows: number } | null;
+  resizing: boolean;
 }
 
 const REPLAY_CHUNK = 16_000;
@@ -141,22 +155,29 @@ export function registerTerminalRoutes(
     return true;
   };
 
-  /**
-   * Live-Resize (ADR-0087 Nachtrag 2026-11-28): best effort über /proc und
-   * stty — ohne natives PTY-Modul. SSH-Ziele haben fd 0 als Pipe, dann
-   * bleibt es beim Hinweis; Fehler bleiben stumm (Resize ist Zusatz, nicht
-   * Transport).
-   */
+  // Erst nach dem initialen stty und immer seriell anwenden, damit die jüngste Größe gewinnt.
   const resize = async (session: TerminalSession, cols: number, rows: number): Promise<void> => {
-    if (!sessions.has(session.id)) return;
-    if (session.ptyPath === null && session.child.pid !== undefined) {
-      session.ptyPath = await ptySlavePath(session.child.pid);
+    session.pendingResize = { cols, rows };
+    if (session.resizing) return;
+    session.resizing = true;
+    try {
+      if (!(await session.ptyReady) || !sessions.has(session.id)) return;
+      if (session.ptyPath === null && session.child.pid !== undefined) {
+        session.ptyPath = await ptySlavePath(session.child.pid);
+      }
+      while (session.pendingResize && session.ptyPath !== null && sessions.has(session.id)) {
+        const size = session.pendingResize;
+        session.pendingResize = null;
+        await resizePty(session.ptyPath, size.cols, size.rows);
+      }
+    } finally {
+      session.pendingResize = null;
+      session.resizing = false;
     }
-    if (session.ptyPath !== null) await resizePty(session.ptyPath, cols, rows);
   };
 
   const start = (target: TerminalConfigEntry, cols: number, rows: number): TerminalSession => {
-    const child = spawnShell(target, cols, rows);
+    const { child, ptyReady } = spawnShell(target, cols, rows);
     const session: TerminalSession = {
       id: randomUUID(),
       targetId: target.id,
@@ -166,6 +187,9 @@ export function registerTerminalRoutes(
       reaper: null,
       lastSeen: Date.now(),
       ptyPath: null,
+      ptyReady,
+      pendingResize: null,
+      resizing: false,
     };
     sessions.set(session.id, session);
     const onOutput = (buf: Buffer): void => {
