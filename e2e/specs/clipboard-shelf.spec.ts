@@ -86,3 +86,40 @@ test.describe("Mehrstufige Zwischenablage (ADR-0090)", () => {
     await expect(app.getByTestId("clipboard-shelf")).toContainText("Noch nichts abgelegt");
   });
 });
+
+/**
+ * BUG-0305: Ab 700 px Breite (WIDE) ist „Neue Session“ ein Modal. Die Ablage
+ * öffnet aus seinem Eingabefeld — beide sind Blätter auf derselben Ebene
+ * (--z-sheet), und die DOM-Reihenfolge ließ das später stehende Modal gewinnen:
+ * Kopf und Einträge der Ablage lagen hinter dem Modal. Jetzt liegt das
+ * zuletzt geöffnete Blatt oben und schließt mit Esc zuerst.
+ */
+test.describe("Ablage über dem Neue-Session-Modal (BUG-0305) @tablet @desktop", () => {
+  test("die Ablage öffnet über dem Modal, Esc schließt sie zuerst", async ({ app, hub }) => {
+    // @tablet/@desktop laufen zusätzlich im mobile-Projekt — Tablet-Maße erzwingen (WIDE ab 700 px).
+    await app.setViewportSize({ width: 800, height: 1280 });
+    await app.goto(`${hub.origin}/#/neu`);
+    const neu = app.getByRole("dialog", { name: "Neue Session" });
+    await expect(neu).toBeVisible();
+    await neu.getByTestId("clipboard-open").click();
+    const shelf = app.getByTestId("clipboard-shelf");
+    await expect(shelf).toBeVisible();
+    // Der Einflug aus der Tiefe (EPIC-P86) verschiebt das Blatt — erst am Ende messen.
+    await shelf.evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)));
+    // Jeder Punkt der Mittellinie trifft die Ablage — kein Streifen des Blatts liegt hinter dem Modal.
+    const covered = await shelf.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return [0.1, 0.3, 0.5, 0.7, 0.9].filter((f) => {
+        const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * f);
+        return at === null || !(at === el || el.contains(at));
+      });
+    });
+    expect(covered, "zugedeckte Messhöhen der Ablage (0.1 = knapp unter dem Kopf)").toEqual([]);
+    // Esc schließt eine Ebene: erst die Ablage, das Modal bleibt; das zweite Esc nimmt das Modal.
+    await app.keyboard.press("Escape");
+    await expect(shelf).toHaveCount(0);
+    await expect(neu).toBeVisible();
+    await app.keyboard.press("Escape");
+    await expect(neu).toHaveCount(0);
+  });
+});

@@ -13,6 +13,7 @@ vi.mock("preact/hooks", () => ({
   useEffect: () => undefined,
   useRef: <T,>(v: T) => ({ current: v }),
   useState: <T,>(v: T) => [v, () => undefined] as const,
+  useLayoutEffect: () => undefined,
 }));
 
 // Dynamisch: vi.mock wird gehoistet, der Import muss danach landen (Muster sheet.test.tsx).

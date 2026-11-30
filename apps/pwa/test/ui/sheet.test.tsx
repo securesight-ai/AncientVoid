@@ -10,7 +10,7 @@ vi.mock("../../src/shared/overlay-focus.ts", () => ({
 }));
 
 vi.mock("preact/hooks", () => ({
-  useEffect: () => undefined,
+  useLayoutEffect: () => undefined,
   useRef: <T,>(v: T) => ({ current: v }),
   useState: <T,>(v: T) => [v, () => undefined] as const,
 }));
