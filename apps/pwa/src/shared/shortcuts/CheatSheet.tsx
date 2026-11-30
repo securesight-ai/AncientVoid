@@ -55,7 +55,7 @@ export function CheatSheet() {
 
   return (
     <Sheet open onClose={() => setOpen(false)} label={t("app.shortcut_overview")} class="cheatsheet">
-      <div class="row" style="justify-content: space-between; align-items: center">
+      <div class="cheatsheet-title">
         <strong>{t("app.keyboard_shortcuts")}</strong>
         <Button aria-label={t("app.close_overview")} onClick={() => setOpen(false)}>
           ✕

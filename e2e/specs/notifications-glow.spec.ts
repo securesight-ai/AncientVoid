@@ -65,7 +65,7 @@ test.describe("Glocken-Glow nach Dringlichkeit (EPIC-P64)", () => {
     await expect(app.locator(".notif-bell")).toHaveClass(/urgency-done/, { timeout: 15_000 });
     await app.getByRole("button", { name: /Benachrichtigungen/ }).click();
     await expect(app.locator(".notif-panel")).toBeVisible();
-    await app.locator(".notif-panel-head").getByRole("button", { name: "✕" }).click();
+    await app.locator(".notif-panel-head").getByRole("button", { name: "Meldung schließen", exact: true }).click();
     await expect(app.locator(".notif-bell")).not.toHaveClass(/urgency-done/, { timeout: 10_000 });
   });
 
@@ -87,7 +87,9 @@ test.describe("Tablet-Split: Panel folgt der Glocke an den Fensterrand (EPIC-P64
     const id = await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
     // @tablet läuft zusätzlich im mobile-Projekt — Viewport wie tablet-layout.spec erzwingen.
     await app.setViewportSize({ width: 800, height: 1280 });
+    await app.evaluate(() => localStorage.setItem("ancientvoid.depth3d", "0"));
     await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await app.reload();
     await expect(app.locator(".split")).toBeVisible();
     await expect(app.locator(".notif-bell")).toBeVisible();
     const vw = await app.evaluate(() => window.innerWidth);

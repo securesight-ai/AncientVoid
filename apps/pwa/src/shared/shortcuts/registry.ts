@@ -148,6 +148,7 @@ export function matchesCombo(info: ShortcutInfo, e: KeyboardEvent): boolean {
 }
 
 function onKeydown(e: KeyboardEvent) {
+  if (e.defaultPrevented) return;
   const regs = [...active.values()];
   const text = isTextEntry(e.target);
   // Overlay/Modal zuerst: preventDefault beendet die Kette — geschichtetes
