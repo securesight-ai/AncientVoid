@@ -16,6 +16,7 @@ CI ist **GitHub Actions** auf GitHub-gehosteten `ubuntu`-Runnern.
 | Lokale Gates (`AGENTS.md`, Abschnitt Kommandos) | ja, vor jedem PR |
 | GitHub Actions PR-Gate (`ci.yml`, Job `verify`: schnelle Kern-Tests, Lint, Typecheck, Build) | ja, Required Check per Branch-Protection |
 | GitHub Actions volle Messlatte (`nightly.yml`: volle Vitest-Suite inkl. Slow-Tests, `k8`, `e2e` als Shard-Matrix) | nein — sie läuft auf `ci/full-suite` zweimal täglich im Zeitlauf (laufzeit-Beschluss 16.11.2026) |
+| GitHub Actions `e2e-pr` (`ci.yml`, 4 Shards auf dem Merge-Ref, nur bei Treffer in `apps/pwa/src/**`, `e2e/**`, `packages/contracts/src/**`) | nein — informativ seit 30.11.2026, 14 Tage Messung, dann Required ([ADR-0134](adr/0134-e2e-im-pr-gate-fuer-oberflaechen-prs.md)) |
 
 - Beide Nachweise gelten **zusätzlich**, keiner ersetzt den anderen.
 - Ein roter Lauf blockiert den Merge. Liegt die Ursache nachweislich nur in
@@ -44,6 +45,7 @@ Links auf `gitlab.com/SiLenT_Tz/…` zeigen auf das private Archiv.
 | `vitest-full` (`nightly.yml`) | die komplette Vitest-Suite inkl. Slow-Tests (Liste `scripts/slow-tests.json`, Generator `scripts/gen-slow-tests.mjs`, Drift-Vorschlag im Log); Checkout mit voller Historie (`fetch-depth: 0`), weil der P84-Korpustest Commits aus der Repo-Geschichte liest ([BUG-0296](../bugs/bug-0296-nightly-ohne-historie-korpustest-rot.md)) | `npm test` |
 | `k8` (`nightly.yml`) | Lasttest 20 Sessions × 30 ev/s | `npm run loadtest` |
 | `e2e-shards` + `e2e` (`nightly.yml`) | Playwright Chromium gegen einen echten Hub, danach Skip-Bericht (4 Shards parallel, Browser-Cache); der Aggregations-Job `e2e` fasst die Shard-Berichte nach denselben Regeln zusammen (fehlender Bericht, null Tests, Failures — `scripts/ci-e2e-aggregate.mjs`) | `npm run test:e2e` |
+| `e2e-scope` + `e2e-pr-shards` + `e2e-pr` (`ci.yml`, seit 30.11.2026) | informativ ([ADR-0134](adr/0134-e2e-im-pr-gate-fuer-oberflaechen-prs.md)): `e2e-scope` prüft den Merge-Ref per `git diff` auf `apps/pwa/src/**`, `e2e/**`, `packages/contracts/src/**`; bei Treffer fahren 4 Shards dieselben Schritte wie im Nightly, `e2e-pr` aggregiert (`continue-on-error`: der Haken bleibt grün, Rot steht als Annotation am Check und in der Job-Übersicht); ein neuer Push bricht den Lauf ab | `npm run test:e2e` |
 
 Der PR-Gate läuft auf jedem PR (auch reine Doku- und Dependabot-PRs);
 `dependabot-automerge.yml` stellt auf jedem Dependabot-PR mit **Patch-/Minor**-Bump

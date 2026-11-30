@@ -44,6 +44,7 @@ maßgeblich für Schritte und Artefakt-Namen sind die Workflow-Dateien:
 | `npm -w @ancientvoid/pwa run build` | `verify` | Job-Log, Exit-Code |
 | `npm run loadtest` — K8: 20 Sessions × 30 ev/s × 10 s | `k8` in `nightly.yml` (`ci/full-suite`, Zeitplan zweimal täglich, per Hand) | Job-Log (Events, Verluste, RSS) — volle Messlatte, nicht entschärft |
 | `npm run test:e2e` (Playwright Chromium) | `e2e-shards` in `nightly.yml` (4 Shards, pro Shard 1 Worker — Runner-Entschärfung nach BUG-0093/94/95 bleibt), Gate-Entscheidung im Aggregations-Job `e2e` | Artefakt `e2e-report-shard-<n>` je Shard: `test-results/e2e-junit.xml`, `playwright-report/`, Skip-Bericht `ci-artifacts/e2e-report.md`; Aggregat: `scripts/ci-e2e-aggregate.mjs` |
+| `npm run test:e2e` auf dem PR-Stand (Playwright Chromium) | `e2e-pr-shards` + `e2e-pr` in `ci.yml` (informativ, 4 Shards auf dem Merge-Ref, nur bei Treffer in `apps/pwa/src/**`, `e2e/**`, `packages/contracts/src/**`; Required-Entscheidung am 14.12.2026 — [ADR-0134](adr/0134-e2e-im-pr-gate-fuer-oberflaechen-prs.md)), Messung: `scripts/messlauf-e2e-pr-gate.mjs` | Artefakt `e2e-pr-report-shard-<n>` je Shard; Aggregat: `scripts/ci-e2e-aggregate.mjs`; der Haken bleibt grün (`continue-on-error`), Rot steht als Annotation am Check und in der Job-Übersicht |
 
 Regeln:
 

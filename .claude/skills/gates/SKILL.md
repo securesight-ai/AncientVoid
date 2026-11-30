@@ -15,6 +15,9 @@ ausschließlich nach `AGENTS.md` und `docs/ci-runbook.md`:
   (04:37/16:37 UTC) auf `ci/full-suite`; jeder main-Push synchronisiert diesen Zweig.
   Fehler erzeugen GitHub-Bugs (`nightly-bugs.yml`). Details und rote Läufe:
   `docs/ci-runbook.md`.
+  Informativ dazu: `e2e-pr` (ci.yml) fährt die E2E-Shards auf PRs mit Änderungen an
+  `apps/pwa/src/**`, `e2e/**` oder `packages/contracts/src/**`; sein Haken bleibt bis zur
+  Messung am 14.12.2026 grün (ADR-0134), Rot steht als Annotation am Check.
 - Lokale Gates bleiben zusätzlich verbindlich und blockierend — grüne CI
   ersetzt sie nicht, sie ersetzen grüne CI nicht.
 - Rot allein wegen der Umgebung (Runner-Flake, Dienst-Ausfall) wird benannt

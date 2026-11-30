@@ -59,6 +59,11 @@ bestehen, auch wenn andere Epics oder Vorgänger inzwischen grün sind.
 > benannt und einmal neu gestartet — nie als Pass gemeldet. Keine self-hosted
 > Runner für das öffentliche Repo (Fork-PRs führen fremden Code aus).
 > Details: `docs/ci-runbook.md`.
+> Seit 30.11.2026 fährt `ci.yml` zusätzlich den **informativen** Job `e2e-pr`
+> (4 Shards) auf PRs, die `apps/pwa/src/**`, `e2e/**` oder
+> `packages/contracts/src/**` berühren — 14 Tage Messung, dann Required
+> ([ADR-0134](docs/adr/0134-e2e-im-pr-gate-fuer-oberflaechen-prs.md)); bis dahin
+> bleibt `verify` der einzige Required Check.
 
 ```bash
 npm test                 # vitest: die volle Suite (Tier A + B zusammen)
