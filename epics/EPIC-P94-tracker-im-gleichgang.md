@@ -25,7 +25,7 @@ Vier Zustände, die zusammen „Tracker im Gleichgang" ausmachen:
 | Ticket für den Aggregations-Job war reine Dublette | #452 fiel per Konstruktion mit den Shards |
 | Issue zu, Akte `in-progress`: Planungs-PR schloss mit `Closes #440`, der Fix kam drei Tage später | #442 → #440 am 26.11.; Fix PR #512 am 29.11. ohne Closing-Bezug |
 | Offene Akten ohne Issue | BUG-0170 (seit 16.11., S2), BUG-0302 (30.11.) |
-| Doppelte IDs auf `main` | `EPIC-P91` (Dark-Factory-Loops und Kontingent/Strom), `bug-0188` (zwei Akten) |
+| Doppelte IDs auf `main` | `bug-0188` (zwei Akten); `EPIC-P91` am 30.11.2026 bereinigt — der Entwurf „Kontingent und Strom“ heißt jetzt [P95](EPIC-P95-kontingent-und-strom-statusseite.md) (#560) |
 | Veraltete Issue-Inhalte bei richtigem Status | #6 verlinkt das alte Repo `SiLenTTz/AncientVoid`; #421 sagt „Planungsentwurf", Epic in Umsetzung seit PR #438 |
 | Epics nach P71 ohne Tracker-Issue | P86, P91, P93 |
 | Zeitplan: Soll 03:00/15:00 UTC, Ist 7–10 h später | letzte 12 Planläufe: 11:26–13:04 und 22:03–23:47 UTC |
@@ -162,7 +162,7 @@ Gates-Schleife des `verify`-Jobs (`ci.yml`). Regeln: `bugs/bug-NNNN-*.md` —
 `bugs/README.md`; `epics/EPIC-Pn-*.md` — `Pn` (auch in der Form `P4.5`)
 eindeutig, eine README-Zeile je Epic. Geprüft wird der Merge-Ref des PR, denn
 die Kollision mit `main` ist im Zweig selbst unsichtbar (0287/0288 am 26.11.,
-0301–0303 am 29./30.11., `EPIC-P91` bis heute).
+0301–0303 am 29./30.11., `EPIC-P91` bis zum 30.11.).
 
 Reihenfolge: erst den Altbestand bereinigen (T94.2), dann scharf schalten.
 Eine Baseline für die bekannten Vier (Muster `scripts/check-i18n.baseline.json`)
@@ -214,6 +214,8 @@ T94.9 → T94.10. Jeder Defekt-PR trägt `Fixes #<nr>` (`docs/issues.md`).
 
 - [ ] **T94.1 E2E-Angleiche.** Akte über `bug-report` mit Issue; Befund aus dem jüngsten roten Lauf ableiten; vier Klassen nach §3.1, je Klasse ein PR. Dazu die beiden Nutzermeldungen zur Blatt-Stapelung aus §1 (BUG-0304, BUG-0305 — Akten liegen schon) und, sobald die Stapelreihenfolge angefasst wird, BUG-0303. Beleg: zwei aufeinanderfolgende grüne Nightly-Läufe (Run-IDs) in der Akte; #450/#451/#452/#460/#466 geschlossen; BUG-0304 und BUG-0305 auf `done`.
 - [ ] **T94.2 Bestand.** #440/BUG-0290 (Akte auf `done` mit P000-Verweis oder Issue neu öffnen), #6 (Link auf `securesight-ai/AncientVoid`, Body auf Stand), #421 (Body „in Umsetzung"); BUG-0170 und BUG-0302: Issue anlegen oder als Ausnahme in `docs/issues.md` benennen; Tracker-Issues für P86, P91 und P93 anlegen, für Epics vor P71 ohne Tracker die Ausnahme in `docs/issues.md` festhalten; Doppel-IDs auflösen — `EPIC-P91`: der Entwurf „Kontingent und Strom" bekommt die nächste freie Nummer (Vorschlag; „Dark-Factory-Loops" steht in neun gemergten PRs und ADR-0129/0132/0133), `bug-0188`: die später angelegte Akte umnummerieren; Verweise in Indizes und ADRs nachziehen.
+  Teilstand 30.11.2026: `EPIC-P91` ist bereinigt — der Entwurf „Kontingent und Strom“ heißt jetzt
+  [P95](EPIC-P95-kontingent-und-strom-statusseite.md) (#560). Die übrigen Punkte bleiben offen.
 - [ ] **T94.3 Lauf-Ticket.** `reportFailures` und `closeResolved` um den Lauf-Schlüssel erweitern; Spec-Liste über `parseJUnit` aus den Berichtsartefakten; Zähler der roten Läufe in Folge; Kommentar bei geänderter Spec-Liste; Artefakt-Download im `report`-Job (`github-token`, Run-ID). Tests mit aufgezeichnetem Bericht als Fixture, rot→grün.
 - [ ] **T94.4 Live-Beweis und Doku.** Erster roter Lauf nach dem Merge zeigt Spec-Liste und Zähler; `docs/ci-runbook.md` §7 und `docs/issues.md` fortschreiben; Zeit von Laufende bis Ticket messen und hier eintragen.
 - [ ] **T94.5 Drift-Audit.** `scripts/issue-audit.mjs` mit Test (Vokabular und `classifyEpicText` aus `scripts/epic-status.mjs` wiederverwenden); Job `audit` in `nightly-bugs.yml`; zwei Läufe Schattenbetrieb, dann Auto-Close für Klasse a; gepinntes Drift-Issue; „Bestand"-Tabelle in `docs/issues.md` streichen. Beleg: Audit-Ausgabe zweier Läufe.
