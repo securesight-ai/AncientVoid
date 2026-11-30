@@ -13,8 +13,19 @@ import { z } from "zod";
  * erscheinen nirgends im Contract; `null` heißt „nicht gemeldet“ (ADR-0023).
  */
 
-/** Profile 1:1 wie das Backend sie kennt (quick/services/full). */
-export const SCAN_PROFILES = ["quick", "services", "full"] as const;
+/**
+ * Profile 1:1 wie das Backend sie kennt (quick/services/full). `mission` ist
+ * EPIC-P93 und gehört zum ARTEX-Weg: ein zielgetriebener Auftrag mit Goal-Text
+ * über einen Mehrziel-Scope — das Deck-Diagramm kennt ihn nicht (ADR-0118 Nachtrag).
+ */
+export const SCAN_PROFILES = ["quick", "services", "full", "mission"] as const;
+
+/** Backend-Arten (EPIC-P93): `deck-http` = SiLenT-Deck (P80), `artex` = ARTEX-Dienst. */
+export const SCAN_BACKEND_KINDS = ["deck-http", "artex"] as const;
+export const ScanBackendKind = z.enum(SCAN_BACKEND_KINDS);
+export type ScanBackendKind = z.infer<typeof ScanBackendKind>;
+/** Die Deck-Form ohne `kind` bleibt gültig — der Default ist das Deck (kein Bruch). */
+export const SCAN_BACKEND_KIND_DEFAULT: ScanBackendKind = "deck-http";
 export const ScanProfile = z.enum(SCAN_PROFILES);
 export type ScanProfile = z.infer<typeof ScanProfile>;
 
@@ -65,9 +76,35 @@ export const ScanBackendHost = z.object({
 });
 export type ScanBackendHost = z.infer<typeof ScanBackendHost>;
 
+/** Die Findings-Kappe (K5): was darüber liegt, bleibt beim Backend (EPIC-P93). */
+export const SCAN_FINDINGS_MAX = 200;
+
+/**
+ * Ein Fund auf der Hub-Liste (EPIC-P93): die normierte Form dessen, was das
+ * Backend meldet. Der Bestand bleibt getrennt — `ref` ist eine Referenz auf das
+ * Backend (Task/Finding-ID), `assetUrl` ein Link in dessen Konsole; der
+ * ARTEX-eigene Graph wird nicht migriert und nicht als Hub-Bestand gelesen.
+ * Die Felder sind Anzeigetext, nie Anweisung (PRD §8.5).
+ */
+export const ScanFinding = z.object({
+  ref: z.string().max(200).nullable(),
+  severity: z.enum(["critical", "high", "medium", "low", "info"]).nullable(),
+  vulnclass: z.string().max(300).nullable(),
+  /** Konfidenz/Einstufung, wie das Backend sie meldet (ARTEX: `verification_status`). */
+  confidence: z.string().max(60).nullable(),
+  /** Link ins Backend (Konsole), kein Eintrag in unserem Graphen. */
+  asset: z.string().max(400).nullable(),
+  summary: z.string().max(1_000).nullable(),
+});
+export type ScanFinding = z.infer<typeof ScanFinding>;
+
 export const ScanBackendResponse = z.object({
   code: z.number().int(),
-  parsed: z.object({ hosts: z.array(ScanBackendHost).max(SCAN_HOSTS_MAX) }),
+  parsed: z.object({
+    hosts: z.array(ScanBackendHost).max(SCAN_HOSTS_MAX),
+    /** EPIC-P93: der ARTEX-Weg füllt dies, das Deck lässt es leer (additiv). */
+    findings: z.array(ScanFinding).max(SCAN_FINDINGS_MAX).default([]),
+  }),
   output: z.string().max(SCAN_OUTPUT_MAX_CHARS).nullable(),
 });
 export type ScanBackendResponse = z.infer<typeof ScanBackendResponse>;
@@ -90,10 +127,89 @@ export const PentestJobSummary = z.object({
   hosts: z.number().int().nonnegative(),
   hostsUp: z.number().int().nonnegative(),
   portsOpen: z.number().int().nonnegative(),
+  /** EPIC-P93: Funde auf der Liste (ARTEX-Weg); das Deck meldet hier 0. */
+  findings: z.number().int().nonnegative().default(0),
   /** Output gekappt, weil über die Contract-Kappe (der volle Text liegt im Blob). */
   truncated: z.boolean(),
 });
 export type PentestJobSummary = z.infer<typeof PentestJobSummary>;
+
+/**
+ * Ein Backend der Konfiguration (EPIC-P93): je Backend URL, Credentials-Datei,
+ * Ziel-Allowliste und Profile. `llmProfile` ist ein Profilname/ID beim Backend —
+ * kein Secret, Secret bleibt die Datei (ADR-0011).
+ */
+export const ScanBackendDecl = z.object({
+  id: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/),
+  kind: ScanBackendKind.default(SCAN_BACKEND_KIND_DEFAULT),
+  label: z.string().min(1).max(80),
+  url: z.string().url(),
+  credentialsFile: z.string().min(1).nullish(),
+  targets: z.array(ScanTargetEntry).max(100).default([]),
+  profiles: z.array(ScanProfile).default(["quick", "services", "full"]),
+  /** Der Pflicht-Fallback, wenn die Einstellung leer bleibt. */
+  llmProfile: z.string().max(200).nullish(),
+  jobTimeoutMs: z.number().int().min(1_000).max(3_600_000).nullish(),
+  /** ARTEX-.poll-Abstand; die K9-Obergrenze gilt auch hier. */
+  pollIntervalMs: z.number().int().min(1_000).max(60_000).nullish(),
+  enabled: z.boolean().default(true),
+}).strict();
+export type ScanBackendDecl = z.infer<typeof ScanBackendDecl>;
+
+/** Der Status je Backend für GET /api/pentest/status (EPIC-P93). */
+export const PentestBackendStatus = z.object({
+  id: z.string().max(80),
+  label: z.string().max(80),
+  kind: ScanBackendKind,
+  configured: z.boolean(),
+  state: z.enum(["ok", "unreachable", "unauthorized", "protocol", "config", "unknown"]),
+  detail: z.string().nullable(),
+  checkedAt: z.string().nullable(),
+  /** Die Profile, die dieses Backend bedient (`mission` nur bei ARTEX). */
+  profiles: z.array(ScanProfile).default([]),
+  /** Der wirksame Profilwert beim Backend (Einstellung schlägt Konfigurations-Default). */
+  llmProfile: z.string().max(200).nullable().default(null),
+  /** Nur ARTEX nimmt das Profil je Auftrag an; beim Deck ist es lesbar, nicht änderbar. */
+  editable: z.boolean().default(false),
+});
+export type PentestBackendStatus = z.infer<typeof PentestBackendStatus>;
+
+/** GET /api/pentest/targets mit Backend-Sicht (EPIC-P93); `targets` bleibt die Vereinigung. */
+export const PentestTargetsResponse = z.object({
+  configured: z.boolean(),
+  targets: z.array(ScanTargetEntry),
+  tools: z.array(ScanToolDecl),
+  backends: z.array(z.object({
+    id: z.string().max(80),
+    label: z.string().max(80),
+    kind: ScanBackendKind,
+    targets: z.array(ScanTargetEntry),
+    profiles: z.array(ScanProfile),
+  })).default([]),
+});
+export type PentestTargetsResponse = z.infer<typeof PentestTargetsResponse>;
+
+/** GET/PUT /api/settings/pentest (EPIC-P93): der Profilwert je Backend, änderbar nur bei ARTEX. */
+export const PentestSettingsBackend = z.object({
+  id: z.string().max(80),
+  label: z.string().max(80),
+  kind: ScanBackendKind,
+  /** Der Wert aus der Einstellung; `null` = es steht keiner (dann gilt der Konfigurations-Default). */
+  llmProfile: z.string().max(200).nullable(),
+  /** Was ohne Einstellung gälte. */
+  defaultLlmProfile: z.string().max(200).nullable(),
+  editable: z.boolean(),
+});
+export type PentestSettingsBackend = z.infer<typeof PentestSettingsBackend>;
+
+export const PentestSettingsResponse = z.object({ backends: z.array(PentestSettingsBackend) });
+export type PentestSettingsResponse = z.infer<typeof PentestSettingsResponse>;
+
+export const PentestSettingsUpdate = z.object({
+  backend: z.string().max(80),
+  llmProfile: z.string().max(200).nullable(),
+});
+export type PentestSettingsUpdate = z.infer<typeof PentestSettingsUpdate>;
 
 /** Die Journal-Zeile des Hubs (K7) — der Hub-Weg des Ereignisses; der Deck-Bestand bleibt der seine. */
 export const PentestScanJob = z.object({
@@ -105,6 +221,8 @@ export const PentestScanJob = z.object({
   /** Kennung des Backends, wenn es eine meldet; sonst `null` (ADR-0023). */
   sourceRef: z.string().nullable(),
   approvalId: z.string().nullable(),
+  /** EPIC-P93: welches Backend den Lauf trug (Anzeigename) — die Bestände bleiben getrennt. */
+  backend: z.string().max(80).nullish(),
   createdAt: z.string(),
   startedAt: z.string().nullable(),
   finishedAt: z.string().nullable(),
@@ -125,6 +243,8 @@ export const PentestStatus = z.object({
   checkedAt: z.string().nullable(),
   /** Prüfzyklus in ms (K9: muss unter 60 s bleiben). */
   probeIntervalMs: z.number().int(),
+  /** EPIC-P93: der Zustand je Backend — die Kopfzeile oben ist der Default des Hubs. */
+  backends: z.array(PentestBackendStatus).default([]),
 });
 export type PentestStatus = z.infer<typeof PentestStatus>;
 
@@ -143,5 +263,9 @@ export const PentestScanRequest = z.object({
   target: z.string().regex(SCAN_TARGET_PATTERN),
   profile: ScanProfile.default("quick"),
   tool: ScanTool.default("nmap"),
+  /** EPIC-P93: Backend-id; ohne Angabe wählt der Hub das Backend, das das Profil bedient. */
+  backend: z.string().max(80).nullish(),
+  /** EPIC-P93: Goal-Text für `mission` (Daten, nie Anweisung an unseren Loop — PRD §8.5). */
+  goal: z.string().max(2_000).nullish(),
 });
 export type PentestScanRequest = z.infer<typeof PentestScanRequest>;
