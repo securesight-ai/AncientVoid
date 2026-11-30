@@ -65,7 +65,8 @@ natürlich nicht).
 ```text
 Job 8aea7675: createdAt 23:02:58Z, finishedAt 23:32:31Z, state failed,
   error "Auftrag 4 endete nicht innerhalb der Zeitgrenze des Hubs (K9)."
-ARTEX task 4 um 23:38Z: status running, end_reason null, goals_met 0/2
+ARTEX task 4: completed_at 23:34:41Z, status timeout — die Settle-Runde
+  brauchte ~110 s nach dem 1800-s-Limit; der Hub war um 23:32:31Z abgesprungen
 Aufträge 1–3 (kleinere Grenze, direkt bei ARTEX): endete jeweils `timeout` ✓
 ```
 

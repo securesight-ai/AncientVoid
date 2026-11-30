@@ -152,7 +152,9 @@ export function createScanArtexBackend(
         goal: text.goal,
         // BUG-0321: ARTEX braucht Luft für seine Settle-Runde — die Hub-Leine muss
         // darüber liegen, sonst bricht immer der Hub ab, bevor ARTEX den Endzustand liefert.
-        timeout_seconds: Math.max(1, Math.round(opts.timeoutMs / 1_000) - Math.min(120, Math.floor(opts.timeoutMs / 4_000))),
+        timeout_seconds: Math.max(1, Math.round(opts.timeoutMs / 1_000) - Math.min(300, Math.floor(opts.timeoutMs / 4_000))),
+        // Gemessene Settle-Runde der laufenden Instanz: ~110 s nach dem Limit. 120 s Luft
+        // wäre ein Kippel, daher bei langen Leinen 300 s.
         ...(profileId !== null ? { llm_profile_ids: [profileId] } : {}),
       });
       if (!payload.success) throw new ScanBackendError("protocol", `Auftrags-Payload formfremd: ${payload.error.issues[0]?.path.join(".") ?? "?"}`);

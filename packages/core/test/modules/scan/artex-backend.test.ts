@@ -149,6 +149,11 @@ describe("ARTEX-Adapter (T93.2)", () => {
     expect((JSON.parse(log[1]!.body) as { timeout_seconds: number }).timeout_seconds).toBe(225);
   });
 
+  it("bei langer Leine bleibt die Settle-Luft bei fünf Minuten — die gemessene Runde braucht ~110 s (BUG-0321)", async () => {
+    await backend({}, { timeoutMs: 1_800_000 }).scan("100.64.0.7", "mission");
+    expect((JSON.parse(log[1]!.body) as { timeout_seconds: number }).timeout_seconds).toBe(1500);
+  });
+
   it("nimmt eine Profil-id direkt und fragt dann nicht die Liste", async () => {
     await backend().scan("100.64.0.7", "mission", undefined, { llmProfile: "7" });
     expect(log.map((l) => l.path)).not.toContain("/api/llm/profiles");
