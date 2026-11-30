@@ -51,6 +51,7 @@ npm run test:slow         # langsamer Satz (VITEST_SET=slow) — Liste scripts/s
 npm run test:e2e          # Playwright-E2E-Gate (docs/testing-e2e.md)
 npm run gate              # check:* + typecheck + lint + volle Suite + test:e2e
 npm run check:epics       # Status-/Checklisten-Drift der Epics (exit 1 bei Drift)
+npm run check:ids         # doppelte/verwaiste Bug- und Epic-IDs, Bug-Index (EPIC-P94)
 npm run lint              # eslint .
 npm run typecheck         # tsc -p . --noEmit
 npm run loadtest          # K8: 20 Sessions × 30 ev/s
