@@ -1,5 +1,5 @@
 ---
-id: BUG-0314
+id: BUG-0318
 slug: verlaufstaste-zu-klein
 status: done
 severity: S3
@@ -12,7 +12,7 @@ created: 2026-11-30
 reporter: "Agent, Playwright-Repro (EPIC-P94 T94.1)"
 ---
 
-# BUG-0314 — Verlaufstaste unterschreitet die Mindesthöhe
+# BUG-0318 — Verlaufstaste unterschreitet die Mindesthöhe
 
 ## Gesehen
 
