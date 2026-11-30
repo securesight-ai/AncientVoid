@@ -34,7 +34,12 @@ import { ScanBackendError, type ScanBackend, type ScanBackendDeps, type ScanRunO
 /** Der Auftragstext für ARTEX: Ziel und Zielsetzung als Daten, nie Anweisung an unseren Loop. */
 function artexMissionText(target: string, profile: ScanProfile, goal: string | null): { description: string; goal: string } {
   const description = `Hub-Auftrag: Ziel ${target} (Profil ${profile}).`;
-  if (goal) return { description, goal: goal.trim() };
+  // BUG-0322: ARTEXs Goal-Gate verlangt das Ziel im Goal-Text — der Hub kennt es
+  // aus der Allowliste (D5) und nennt es nach, wenn der Mensch es nicht tut.
+  if (goal) {
+    const g = goal.trim();
+    return { description, goal: g.includes(target) ? g : `${g}\nZiel: ${target}` };
+  }
   return { description, goal: `Ziel ${target}: Schwachstellen finden und jeden Fund mit Evidence und Konfidenz belegen.` };
 }
 
@@ -145,7 +150,11 @@ export function createScanArtexBackend(
       const payload = ArtexCreateTask.safeParse({
         description: text.description,
         goal: text.goal,
-        timeout_seconds: Math.max(1, Math.round(opts.timeoutMs / 1_000)),
+        // BUG-0321: ARTEX braucht Luft für seine Settle-Runde — die Hub-Leine muss
+        // darüber liegen, sonst bricht immer der Hub ab, bevor ARTEX den Endzustand liefert.
+        timeout_seconds: Math.max(1, Math.round(opts.timeoutMs / 1_000) - Math.min(300, Math.floor(opts.timeoutMs / 4_000))),
+        // Gemessene Settle-Runde der laufenden Instanz: ~110 s nach dem Limit. 120 s Luft
+        // wäre ein Kippel, daher bei langen Leinen 300 s.
         ...(profileId !== null ? { llm_profile_ids: [profileId] } : {}),
       });
       if (!payload.success) throw new ScanBackendError("protocol", `Auftrags-Payload formfremd: ${payload.error.issues[0]?.path.join(".") ?? "?"}`);
