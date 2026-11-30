@@ -1,6 +1,6 @@
 # EPIC-P86 — 3D-Tiefe: Fensterflug und lebendige Oberfläche (zuschaltbar)
 
-**Status:** In Umsetzung — Stufe 1 (T86.1–T86.3, „herausgelöst“), T86.7/T86.8 (Layout-Orientierung, Benachrichtigungs-Fenster) und der Kachel-Gluh (T86.4 teils) fertig auf `feat/p86-3d-tiefe-stufe1`, Nutzer-Vorabnahme 26./27.11.2026 (Dev-Server), Live-Abnahme nach P000 (T000.40); **Stufe 2 (three.js) entfallen** per Nutzerentscheid („lightweight und performant“, T86.0/T86.5). Offen: T86.4-Rest K2-Messung (Loadtest nur auf ausdrücklichen Auftrag) · **Phase:** P86 · **Dauer:** 1–2 Agenten-Wochen (Stufe 1) + 0,5–1 (Stufe 2 nach T86.0-Beschluss)
+**Status:** In Umsetzung — Stufe 1 (T86.1–T86.3, „herausgelöst“), T86.7/T86.8 (Layout-Orientierung, Benachrichtigungs-Fenster) und der Kachel-Gluh (T86.4 teils) fertig auf `feat/p86-3d-tiefe-stufe1`, Nutzer-Vorabnahme 26./27.11.2026 (Dev-Server), Live-Abnahme nach P000 (T000.40); **Stufe 2 (three.js) entfallen** per Nutzerentscheid („lightweight und performant“, T86.0/T86.5). Offen: T86.4-Rest K2-Messung (Loadtest nur auf ausdrücklichen Auftrag) · **Phase:** P86 · **Dauer:** 1–2 Agenten-Wochen (Stufe 1) + 0,5–1 (Stufe 2 nach T86.0-Beschluss) · **Tracker:** [#565](https://github.com/securesight-ai/AncientVoid/issues/565)
 **Abhängigkeit:** keine blockierende (Quer-Epic, Muster P80/P85); P30/P31 bleiben On hold und unberührt. Sichtabnahme auf echtem Handy → [P000](EPIC-000-testsuite-fuer-menschen.md).
 
 ## 1. Ziel

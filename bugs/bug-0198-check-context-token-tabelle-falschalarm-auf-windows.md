@@ -1,3 +1,17 @@
+---
+id: BUG-0198
+slug: check-context-token-tabelle-falschalarm-auf-windows
+status: done
+severity: S3
+area: repo
+instance: dev
+commit: ""
+forge: ""
+epic: ""
+created: 2026-11-17
+reporter: ""
+---
+
 # BUG-0198 — `check:context` meldet auf Windows „Token-Tabelle veraltet“, obwohl nichts veraltet ist
 
 - **Status:** done

@@ -1,3 +1,17 @@
+---
+id: BUG-0200
+slug: mehr-menue-in-eigenen-fenstern-offnet-nicht
+status: done
+severity: S2
+area: pwa
+instance: dev
+commit: ""
+forge: ""
+epic: ""
+created: 2026-11-17
+reporter: ""
+---
+
 # BUG-0200 — „Mehr“-Menüpunkte liegen hinter der Steuerung und sind nicht trafbar
 
 - **Status:** done (Stapelreihenfolge, nicht Portal — gemessen)

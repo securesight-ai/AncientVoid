@@ -1,6 +1,6 @@
-# EPIC-P91 — Statusseite: Kontingent für alle Provider, Strom für lokale Modelle
+# EPIC-P95 — Statusseite: Kontingent für alle Provider, Strom für lokale Modelle
 
-**Status:** Planungsentwurf (Nutzerauftrag 29.11.2026), Umsetzung braucht Go · **Phase:** P91 · **Dauer:** 1–2 Agenten-Wochen · **Tracker:** noch nicht angelegt
+**Status:** Planungsentwurf (Nutzerauftrag 29.11.2026), Umsetzung braucht Go · **Phase:** P95 · **Dauer:** 1–2 Agenten-Wochen · **Tracker:** [#567](https://github.com/securesight-ai/AncientVoid/issues/567). Bis 30.11.2026 trug dieser Entwurf die Nummer P91 doppelt (neben den Dark-Factory-Loops) und ist mit [EPIC-P94](EPIC-P94-tracker-im-gleichgang.md) T94.2 umnummeriert
 **Abhängigkeit:** keine blockierende (Quer-Epic wie P80–P90); baut auf bestehendem Betrieb auf: `UsageQuota`-Contract (ADR-0004), Hosterfassung aus P81 (abgeschlossen 25.11.2026), ADR-0023 (echte Quellen, keine erfundenen Nullen). P30/P31 bleiben On hold und unberührt.
 
 ## 1. Ziel
@@ -45,7 +45,7 @@ Datenalter; lokale Provider zeigen die beiden Stromfenister.
 
 ### Out
 - Keine Euro-Beträge (bleibt bei P81 D4), keine Kosten-Prognose.
-- Keine zweite Messwahrheit fürs Streaming: P81 bleibt der Sammelort, P91 zeigt
+- Keine zweite Messwahrheit fürs Streaming: P81 bleibt der Sammelort, P95 zeigt
   nur zwei Fenster seiner Daten auf der Statusseite.
 - Kein Alarm/Push bei Kontingentgrenzen (P64/Ding-Logik), kein Routing
   (P88), kein Providers-Katalog-Ausbau (P31, On hold).
@@ -70,7 +70,7 @@ das als „Alter der letzten Meldung“ zeigen dürfen, ohne die Snapshot-Regel 
 brechen (K7: Recovery-Pfad = nächste Meldung; Anzeige: letzter Known mit Zeit-
 stempel, nie 0).
 
-### 3.2 Contract und ADR (T91.1)
+### 3.2 Contract und ADR (T95.1)
 
 `UsageWindow` behält `id`/`utilization`/`resetsAt` (Stabilitätszusage). Ergänzungen
 nur, wo belegbar nötig, im ADR festgeschrieben:
@@ -81,7 +81,7 @@ nur, wo belegbar nötig, im ADR festgeschrieben:
 Der Event-Contract selbst bleibt unverändert (K5: payload ≤ 4 KB; die Fenster-
 liste ist klein, kein Blob nötig).
 
-### 3.3 GLM/Korrektur (T91.2, T91.3)
+### 3.3 GLM/Korrektur (T95.2, T95.3)
 
 Reihenfolge zwingend wie im `bugfix`/P1-Muster: **erst echte Captures** der
 GLM-Nutzungs-API (anonymisiert, secret-gescannt, Fixtures unter
@@ -94,14 +94,14 @@ angewendet werden (kein Fensterbeginn belegbar), wird gar kein Fenster gezeigt �
 beim Host-Clock-Vergleich mitgeführt; Anzeige immer in Gerätezeitzone mit TZ-
 Kennzeichnung.
 
-### 3.4 PAYG-Konten (T91.4)
+### 3.4 PAYG-Konten (T95.4)
 
 Je Anbieter nur, was er echt hergibt: echte API-Abfrage (Interval, im ADR
 begründet — Probe darf nicht selbst relevante Limits fressen) oder bestehende
 Adapter-Meldung. Konten ohne belegbare Quelle bleiben beim ehrlichen
 „meldet kein Kontingent“-Text; „unbekannt“ ist kein Quadrat mit 0 %.
 
-### 3.5 Lokale Modelle: Strom statt Kontingent (T91.5)
+### 3.5 Lokale Modelle: Strom statt Kontingent (T95.5)
 
 Die Karte des lokalen Providers zeigt Ø-Watt der letzten 5 h und der letzten
 7 Tage (gleiche Fenster-Namen wie die Coding-Pläne, damit „5h/7d“ auf der Seite
@@ -110,7 +110,7 @@ eine einheitliche Bedeutung hat). Quelle ist ausschließlich der P81-Verlauf
 sind Lücken, keine Nullen; Sensorwerte nur von Hosts, wo P81 sie als lesbar
 belegt hat. kWh je Fenster daneben, weil P81 es ohnehin führt.
 
-### 3.6 Oberfläche (T91.6)
+### 3.6 Oberfläche (T95.6)
 
 Pro Provider-Karte: Fenster als Balken (verbraucht/rest in %), darunter
 „reset …“ absolut (Gerätezeitzone) + relativ, Quelle und Zeitstempel der
@@ -120,35 +120,35 @@ Statusseite.
 
 ## 4. Aufgaben
 
-- [ ] **T91.1** ADR (Contract-Erweiterung `source`, Probe-Intervall, GLM-
+- [ ] **T95.1** ADR (Contract-Erweiterung `source`, Probe-Intervall, GLM-
   Korrekturregel) + Fixture-Captures der GLM-API (secret-gescannt).
-  → AC-P91-1
-- [ ] **T91.2** GLM/Zai-Erfassung mit Host-Berechnung der Reset-Zeit; Abweichung
-  als Vermerk. → AC-P91-2
-- [ ] **T91.3** Anzeige-Pfad für claude/codex-Fenster mit rest/exaktem Reset
-  (bestehende Meldungen, nur die volle Darstellung). → AC-P91-3
-- [ ] **T91.4** PAYG-Konten: belegbare Quellen anschließen, Rest ehrlich.
-  → AC-P91-4
-- [ ] **T91.5** Lokale Provider: Ø-Strom 5 h / 7 d aus P81-Daten.
-  → AC-P91-5
-- [ ] **T91.6** Statuskarten in der PWA (mobil + Desktop), i18n, geteilter
-  Format-Baustein mit dem Bestandsdialog. → AC-P91-6
-- [ ] **T91.7** E2E-Spec `status-kontingent.spec.ts`; Guide-Eintrag; P000-Eintrag
-  für die Menschen-Abnahme. → AC-P91-6
+  → AC-P95-1
+- [ ] **T95.2** GLM/Zai-Erfassung mit Host-Berechnung der Reset-Zeit; Abweichung
+  als Vermerk. → AC-P95-2
+- [ ] **T95.3** Anzeige-Pfad für claude/codex-Fenster mit rest/exaktem Reset
+  (bestehende Meldungen, nur die volle Darstellung). → AC-P95-3
+- [ ] **T95.4** PAYG-Konten: belegbare Quellen anschließen, Rest ehrlich.
+  → AC-P95-4
+- [ ] **T95.5** Lokale Provider: Ø-Strom 5 h / 7 d aus P81-Daten.
+  → AC-P95-5
+- [ ] **T95.6** Statuskarten in der PWA (mobil + Desktop), i18n, geteilter
+  Format-Baustein mit dem Bestandsdialog. → AC-P95-6
+- [ ] **T95.7** E2E-Spec `status-kontingent.spec.ts`; Guide-Eintrag; P000-Eintrag
+  für die Menschen-Abnahme. → AC-P95-6
 
 ## 5. Acceptance Criteria
 
-- **AC-P91-1:** ADR angenommen; Contract-Änderung nur darin; Captures liegen als
+- **AC-P95-1:** ADR angenommen; Contract-Änderung nur darin; Captures liegen als
   Fixtures; kein Test behauptet eine Provider-Formel ohne Capture-Beleg.
-- **AC-P91-2:** Bei GLM zeigt die UI die host-berechnete Zeit; weicht die API ab,
+- **AC-P95-2:** Bei GLM zeigt die UI die host-berechnete Zeit; weicht die API ab,
   ist der abweichende Wert als unbelegt sichtbar; ohne Beleg kein Fenster.
-- **AC-P91-3:** claude/codex zeigen je Fenster verbraucht, rest und exakte
+- **AC-P95-3:** claude/codex zeigen je Fenster verbraucht, rest und exakte
   Reset-Zeit (Gerätezeitzone, relativ + absolut) mit Zeitstempel der Meldung.
-- **AC-P91-4:** Kein erfundener Wert: „nicht gemeldet“ bleibt Text, nie 0 %;
+- **AC-P95-4:** Kein erfundener Wert: „nicht gemeldet“ bleibt Text, nie 0 %;
   Probe-Intervall und Kosten der Probe stehen im ADR.
-- **AC-P91-5:** Lokale Provider zeigen Ø-Watt 5 h/7 d aus P81-Daten; Verlaufs-
+- **AC-P95-5:** Lokale Provider zeigen Ø-Watt 5 h/7 d aus P81-Daten; Verlaufs-
   lücken bleiben sichtbar; keine zweite Messquelle.
-- **AC-P91-6:** Alles auf Handy und Desktop erreichbar, offline mit letztem
+- **AC-P95-6:** Alles auf Handy und Desktop erreichbar, offline mit letztem
   Stand + Zeitstempel (K10); Spec grün; Hub-Neustart: alte Meldung mit Alter,
   nie „kein Kontingent“ aus Leere.
 
@@ -171,7 +171,7 @@ Statusseite.
 
 ## 7. Definition of Done
 
-AC-P91-1 bis -6 durch benannte Tests belegt; `lint`, `typecheck`,
+AC-P95-1 bis -6 durch benannte Tests belegt; `lint`, `typecheck`,
 `check:context`, `check:arch` grün; `npm run gate` lokal grün und GitHub-
 Actions-Lauf (`verify`, `nightly`-Messlatte) auf dem Abschluss-PR grün; jede
 neue Ansicht/ jeder Ablauf mit Spec in `e2e/specs/`; Gerät-/Menschen-Abnahme

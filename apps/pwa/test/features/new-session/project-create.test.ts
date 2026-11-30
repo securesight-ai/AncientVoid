@@ -4,7 +4,7 @@ import type { DiscoveredProject, HubApi } from "../../../src/shared/api.ts";
 
 const fern: DiscoveredProject = { path: "/srv/git/fern", name: "fern", branch: "main", isGit: true };
 
-describe("createProjectOnHost (BUG-0188)", () => {
+describe("createProjectOnHost (BUG-0311)", () => {
   it("legt an und lädt die Liste über denselben host-gebundenen API-Stub", async () => {
     const createProject = vi.fn().mockResolvedValue({ ok: true, created: true, project: fern });
     const projects = vi.fn().mockResolvedValue({ projects: [fern], warnings: [], rootsConfigured: true, roots: ["/srv/git"] });

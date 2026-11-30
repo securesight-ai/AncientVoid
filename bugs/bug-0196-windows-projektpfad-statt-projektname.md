@@ -1,3 +1,17 @@
+---
+id: BUG-0196
+slug: windows-projektpfad-statt-projektname
+status: done
+severity: S2
+area: pwa
+instance: dev
+commit: ""
+forge: ""
+epic: ""
+created: 2026-11-17
+reporter: ""
+---
+
 # BUG-0196 — PWA zeigt unter Windows den vollen Projektpfad statt des Projektnamens
 
 - **Status:** done

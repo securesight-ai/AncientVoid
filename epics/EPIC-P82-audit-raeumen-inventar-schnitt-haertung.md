@@ -1,6 +1,6 @@
 # EPIC-P82 — Audit-Räumen: Inventar, Monolith-Schnitt, Härtungsdetails
 
-**Status:** Abgeschlossen (25.11.2026) · **Phase:** P82 · **Dauer:** 1–2 Agenten-Wochen · **Abhängigkeit:** keine blockierende (Quer-Epic wie P80/P81); P81 Abschluss-Gate und P79/P80 Ausläufe bleiben unberührt, P30/P31 On hold ebenfalls. Tracker-Issue: #412 (bei Anlage des Entwurfs durch PR #413 geschlossen). Grundlagen: repo-weiter Audit-Scan vom 24.11.2026 (Ergebnis im Session-Protokoll; die sicherheitsrelevante Postur — Secrets, Auth, Pfad-Injection, K5, Adapter-Isolation — wurde grün befunden; dieses Epic arbeitet nur die Restbefunde ab).
+**Status:** Abgeschlossen (25.11.2026) · **Phase:** P82 · **Dauer:** 1–2 Agenten-Wochen · **Abhängigkeit:** keine blockierende (Quer-Epic wie P80/P81); P81 Abschluss-Gate und P79/P80 Ausläufe bleiben unberührt, P30/P31 On hold ebenfalls. **Tracker:** [#412](https://github.com/securesight-ai/AncientVoid/issues/412) (bei Anlage des Entwurfs durch PR #413 geschlossen). Grundlagen: repo-weiter Audit-Scan vom 24.11.2026 (Ergebnis im Session-Protokoll; die sicherheitsrelevante Postur — Secrets, Auth, Pfad-Injection, K5, Adapter-Isolation — wurde grün befunden; dieses Epic arbeitet nur die Restbefunde ab).
 
 ## 1. Ziel & Entscheidung
 
