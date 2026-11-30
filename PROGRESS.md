@@ -35,17 +35,27 @@ Dateien: `features/composer/prompt-history.ts` (Regel), `prompt-history-store.ts
 Entwurf/Entscheidung in `docs/2026-11-26_prompt-history-im-composer.md`.
 
 
-Zwischenstand: PR #531 gemerged (main `4ed5222a`), Nachzug-Fix PR #533 gemerged
-(`2ce6a04d`). **Beide waren live nicht wirksam** — im ausgelieferten Stand blieb der Ring
-leer. Eigentliche Ursache (gemessen): der Nachzug wurde durch `alive = false` abgebrochen,
-sobald der Effekt beim nächsten Ereignis erneut durchlief. Wirksam erst ohne Abbruch +
-rückwärts über max. drei Seiten à 2 000 Ereignisse: im Hub live nachgemessen
-`↑ History · 7`, sieben echte Prompte.
-Zweiter Live-Mangel (Bild): der globale Tooltip legte einen Kasten über die Nachbarzeilen,
-und die ↑/↓-Auswahl war unsichtbar — Einträge sind jetzt eigene `div[role="option"]`-Zeilen
-mit Hover, Fokus-Ring, `is-selected`-Markierung und Enter/Leertaste. Folgt als PR
-(`prompt-history-liste-und-nachzug`), Beweise in
-`docs/2026-11-26_prompt-history-im-composer.md`.
+Stand: ausgeliefert und **live nachgemessen** — main `898dcb16`, Hub-Neustart mit
+`runtimeSha == checkoutSha == pwaSha == 898dcb16`, `runtimeDirty false`, Bundle
+`index-BCHozrNU.js` (HTML verweist darauf, 200). Verlaufs-PRs #531, #533, #534, #535.
+
+Zwei Live-Funde nach dem ersten Merge, beide gemessen statt vermutet:
+1. Ring blieb leer. Nicht die Seitenzahl, sondern der Abbruch: der Effekt setzte
+   `alive = false`, sobald er erneut durchlief — und er läuft bei jedem neuen Ereignis neu,
+   der Nachzug war also praktisch immer weg, bevor die Antwort kam (Netzwerk zeigte 200 auf
+   `afterSeq=11626`, aber keinen Schreib). Wirksam erst ohne Abbruch (idempotent) und
+   rückwärts über max. drei Seiten à 2 000 Ereignisse: Chip `↑ History · 7`, sieben echte
+   Prompte dieser Sitzung (13 899 Ereignisse, 36 Prompte, letzter bei seq 13 138).
+2. Bildmangel: der globale Tooltip legte einen Kasten über die Nachbarzeilen, die
+   ↑/↓-Auswahl war unsichtbar. Einträge sind jetzt eigene `div[role="option"]`-Zeilen mit
+   Hover (`--bg-chip`), Fokus-Ring, `is-selected` (`--bg-elev`), Enter/Leertaste und `↑`-Haken;
+   Liste max. `min(38vh, 300px)` mit eigenem Scroll. Gemessen: 7 Zeilen je 31 px, Liste
+   241 px (unten 494 von 633), 0 Überlappungen, kein Tooltip-Element über der Liste,
+   ↑ markiert Zeile 0 (`aria-selected=true`, Hintergrund `rgb(18,19,22)`).
+
+Beweise und Entscheidungen: `docs/2026-11-26_prompt-history-im-composer.md`.
+Offen bleibt BUG-0289 (Lesefläche der fokussierten Kachel: 48 px in `layout-2v`,
+`bugs/bug-0289-leseflaeche-in-kacheln-auf-48-pixelt.md`).
 
 ## 26.11.2026 — Der Denk-Strom gehört zum Schwanz (BUG-0288, PR #446, main 5aab9b8a)
 
