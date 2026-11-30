@@ -81,4 +81,16 @@ describe("Token-Bilanz (ADR-0084, BUG-0184)", () => {
     tally.add([ev({ payload: { kind: "acp.turn_end", usage: { input: 30, output: 12 } }, tokensEst: 42 })]);
     expect(tally.result()).toMatchObject({ contextFill: 45, processed: 42, generated: 12 });
   });
+
+  it("verwirft die Messung vor erfolgreicher Compaction und wartet auf eine neue", () => {
+    const tally = createTokenTally();
+    tally.add([ev({ payload: { kind: "acp.context", contextInputTokens: 170, contextWindowTokens: 180 } })]);
+    tally.add([ev({ payload: { kind: "acp.compaction_end", success: false } })]);
+    expect(tally.result().contextFill).toBe(170);
+    tally.add([ev({ payload: { kind: "acp.compaction_end", tokensBefore: 170 } })]);
+    tally.add([ev({ payload: { kind: "acp.turn_end", usage: { input: 200, output: 12 } }, tokensEst: 212 })]);
+    expect(tally.result()).toMatchObject({ contextFill: null, contextMetadata: { windowTokens: 180 }, processed: 212 });
+    tally.add([ev({ payload: { kind: "acp.context", contextInputTokens: 45, contextWindowTokens: 180 } })]);
+    expect(tally.result().contextFill).toBe(45);
+  });
 });

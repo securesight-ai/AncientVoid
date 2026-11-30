@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect, openFromOverview, openLayer } from "../support/fixtures.ts";
+import { test, expect, openFromOverview, openLayer, sessionTab } from "../support/fixtures.ts";
 import type { TestHub } from "../support/hub.ts";
 
 /**
@@ -118,7 +118,10 @@ test.describe("Zoom-robuste Flächen (EPIC-P50)", () => {
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     const found = await sweep(
       app,
-      () => expect(app.locator(".tail-scroll").first()).toBeVisible(),
+      async () => {
+        await expect(app.locator(".tail-scroll").first()).toBeVisible();
+        await expect(app.locator("#app > .session-live")).toHaveCSS("transform", "none");
+      },
       async (label) => {
         const m = await measure(app, { dock: ".dock-stack" });
         return [...pageFits(m, label), ...fillsBottom(m, "dock", label)];
@@ -195,6 +198,7 @@ test.describe("Zoom-robuste Flächen (EPIC-P50)", () => {
         // Die Schublade merkt „offen“ über den Reload — dann nicht erneut öffnen.
         if ((await app.locator(".files-sidebar.drawer").count()) === 0) await openLayer(app, "Dateibaum");
         await expect(app.locator(".files-sidebar.drawer")).toBeVisible();
+        await expect(app.locator(".files-sidebar.drawer")).toHaveCSS("transform", "none");
       },
       async (label) => {
         const m = await measure(app, { drawer: ".files-sidebar.drawer", head: ".files-sidebar.drawer .files-head" });
@@ -205,14 +209,14 @@ test.describe("Zoom-robuste Flächen (EPIC-P50)", () => {
   });
 
   test("BUG-0113: Browser-Panel bleibt im Fenster, Seite scrollt nie", async ({ app, hub }) => {
-    await hub.createSession({ adapter: "dummy" });
-    await app.goto(hub.origin);
-    await openFromOverview(app, "dummy");
+    const id = await hub.createSession({ adapter: "dummy" });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
     const found = await sweep(
       app,
       async () => {
-        if ((await app.getByTestId("browser-panel").count()) === 0) await openLayer(app, "Browser");
+        if ((await app.getByTestId("browser-panel").count()) === 0) await sessionTab(app, "Browser");
         await expect(app.getByTestId("browser-panel")).toBeVisible();
+        await expect(app.getByTestId("browser-panel")).toHaveCSS("transform", "none");
       },
       async (label) => {
         const m = await measure(app, { panel: ".browser-panel" });

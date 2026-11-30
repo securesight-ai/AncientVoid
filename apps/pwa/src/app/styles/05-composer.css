@@ -153,6 +153,7 @@
 }
 
 .composer-history .history-toggle {
+  min-height: var(--target);
   border: 0;
   border-radius: 6px;
   background: transparent;

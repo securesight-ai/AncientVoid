@@ -1,5 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdtemp, rm } from "node:fs/promises";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { execFileSync } from "node:child_process";
+import { once } from "node:events";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import WebSocket from "ws";
@@ -7,6 +9,7 @@ import { AdapterRegistry, EventStore, HubDatabase, SessionManager, TokenService 
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
+import * as pty from "../../../src/modules/terminal/pty-resize.ts";
 
 describe("terminal routes (ADR-0087)", () => {
   let dir: string;
@@ -216,7 +219,20 @@ describe("terminal routes (ADR-0087)", () => {
     await new Promise((done) => ws.once("close", done));
   });
 
-  it("r-Frame resized die laufende Sitzung (stty via /proc)", async () => {
+  it("BUG-0310: r-Frames vor dem PTY-Start setzen nach der Initialisierung die jüngste Größe", async () => {
+    const ready = join(dir, "pty-ready");
+    const realStty = execFileSync("sh", ["-c", "command -v stty"], { encoding: "utf8" }).trim();
+    // Halte genau das initiale stty an; der Test gibt es erst nach beiden r-Frames frei.
+    await writeFile(join(dir, "stty"), [
+      "#!/bin/sh",
+      'if [ "$1" = rows ]; then while [ ! -f "$AV_TEST_PTY_READY" ]; do sleep 0.02; done; fi',
+      'exec "$AV_TEST_REAL_STTY" "$@"',
+      "",
+    ].join("\n"), { mode: 0o755 });
+    vi.stubEnv("PATH", `${dir}:${process.env.PATH}`);
+    vi.stubEnv("AV_TEST_PTY_READY", ready);
+    vi.stubEnv("AV_TEST_REAL_STTY", realStty);
+    const lookup = vi.spyOn(pty, "ptySlavePath");
     await app.listen({ host: "127.0.0.1", port: 0 });
     const address = app.addresses()[0] as { address: string; port: number };
     const base = `http://${address.address}:${address.port}`;
@@ -241,16 +257,27 @@ describe("terminal routes (ADR-0087)", () => {
         await new Promise((r) => setTimeout(r, 25));
       }
     };
-    await until(() => Boolean(frames.find((f) => f.t === "s")), "Sitzungs-id");
-    ws.send(JSON.stringify({ t: "r", cols: 120, rows: 20 }));
-    // Resize ist best effort (asynchrones stty) — bis es wirkt, meldet
-    // stty size die neue Größe; danach ist der Fall geschlossen.
-    await until(() => {
-      ws.send(JSON.stringify({ t: "i", d: "stty size\n" }));
-      return output().includes("20 120");
-    }, "Resize auf 20x120");
-    ws.close(4000, "beenden");
-    await new Promise((done) => ws.once("close", done));
+    try {
+      await until(() => Boolean(frames.find((f) => f.t === "s")), "Sitzungs-id");
+      ws.send(JSON.stringify({ t: "r", cols: 110, rows: 18 }));
+      ws.send(JSON.stringify({ t: "r", cols: 120, rows: 20 }));
+      const seen = once(ws, "pong");
+      ws.ping();
+      await seen;
+      expect(lookup).not.toHaveBeenCalled();
+
+      await writeFile(ready, "");
+      await until(() => {
+        ws.send(JSON.stringify({ t: "i", d: "stty size\n" }));
+        return output().includes("20 120");
+      }, "Resize auf 20x120");
+    } finally {
+      lookup.mockRestore();
+      vi.unstubAllEnvs();
+      await writeFile(ready, "");
+      ws.close(4000, "beenden");
+      await once(ws, "close");
+    }
   });
 
   it("ohne terminals[]: leere Liste", async () => {

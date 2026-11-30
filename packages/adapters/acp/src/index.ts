@@ -343,6 +343,31 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
     const state: AgentSession = { proc, conn: null as unknown as AcpConnection, acpSessionId: null, busy: false, mapper: new UpdateMapper(label), healthy: true, images: false, calls: new Map(), activeTools: new Set(), configOptions: undefined, onConfig: null, turnSeq: 0, replay: false, stuckTimer: null, trailingFlush: null, pendingPermissions: 0, queued: [] };
     state.conn = new AcpConnection((line) => proc.write(line), {
       onNotification: (method, params) => {
+        if (method === "_omp/compaction/start" || method === "_omp/compaction/end") {
+          const progress = params as { sessionId?: unknown; reason?: unknown; aborted?: unknown; skipped?: unknown; errorMessage?: unknown; willRetry?: unknown; tokensBefore?: unknown } | null;
+          if (!progress?.sessionId || progress.sessionId !== state.acpSessionId || state.replay) return;
+          armStuckWatch(state, ctx);
+          const started = method === "_omp/compaction/start";
+          const error = typeof progress.errorMessage === "string" ? progress.errorMessage.trim().slice(0, 130) : "";
+          const failed = progress.aborted === true || progress.skipped === true || !!error;
+          const outcome = started ? "Kontext wird komprimiert"
+            : error ? `Komprimierung fehlgeschlagen: ${error}`
+            : progress.aborted === true ? "Komprimierung abgebrochen"
+            : progress.skipped === true ? "Komprimierung übersprungen"
+            : "Kontext komprimiert";
+          ctx.emit({
+            type: "system",
+            summary: `${label}: ${outcome}`.slice(0, 200),
+            payload: {
+              kind: started ? "acp.compaction_start" : "acp.compaction_end",
+              ...(typeof progress.reason === "string" ? { reason: progress.reason.slice(0, 60) } : {}),
+              ...(typeof progress.tokensBefore === "number" && Number.isSafeInteger(progress.tokensBefore) && progress.tokensBefore >= 0 ? { tokensBefore: progress.tokensBefore } : {}),
+              ...(failed && !started ? { success: false } : {}),
+              ...(progress.willRetry === true ? { willRetry: true } : {}),
+            },
+          });
+          return;
+        }
         if (method !== "session/update") return;
         armStuckWatch(state, ctx); // BUG-0032: an update is activity
         armTrailingFlush(state, ctx); // BUG-0293: update gesehen — gepufferten Text ohne Prompt-Trigger ausliefern
@@ -576,8 +601,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
         if (state.turnSeq !== seq) return;
         const r = res as { stopReason?: string; usage?: { totalTokens?: number; inputTokens?: number; outputTokens?: number; thoughtTokens?: number; cachedReadTokens?: number; cachedWriteTokens?: number } | null };
         emitAll(ctx, state.mapper.flush());
-        // ADR-0032: input is the context fill; tokens fall back to
-        // input+output when the agent names no total.
+        // Prompt usage can aggregate multiple model requests. Context comes from usage_update.
         const inTok = typeof r.usage?.inputTokens === "number" ? r.usage.inputTokens : undefined;
         const outTok = typeof r.usage?.outputTokens === "number" ? r.usage.outputTokens : undefined;
         const total = typeof r.usage?.totalTokens === "number" ? r.usage.totalTokens : inTok !== undefined && outTok !== undefined ? inTok + outTok : undefined;

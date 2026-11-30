@@ -230,6 +230,22 @@ describe("nightly Lauf-Ticket (EPIC-P94 T94.3)", () => {
     expect(api.pending()).toBe(0);
   });
 
+  it("ergänzt bei Redelivery einen inzwischen lesbaren Bericht", async () => {
+    const vitest = { name: "vitest-full", conclusion: "failure", html_url: `${run.html_url}/job/6` };
+    const history = runs([prior(42, "failure")]);
+    const create = scripted(jobs([job, vitest]), history, issues([]), ["POST", "issues", { number: 17 }]);
+    const dir = reportDir();
+    const partial = noReports();
+    cpSync(join(dir, "e2e-report-shard-2"), join(partial, "e2e-report-shard-2"), { recursive: true });
+    await reportFailures(create, run, { reportDir: partial });
+    const existing = create.mock.calls[3][2].body;
+    expect(existing).toContain("Berichtsartefakt `vitest-junit` fehlt");
+    const replay = scripted(jobs([job, vitest]), history, issues([{ number: 17, body: existing }]), ["PATCH", "issues/17", {}], ["POST", "issues/17/comments", {}]);
+    await reportFailures(replay, run, { reportDir: dir });
+    expect(replay.pending()).toBe(0);
+    expect(replay.mock.calls[3][2].body).toContain("packages/core/test/logger.test.ts");
+  });
+
   it("ignoriert success, cancellation and PR workflows", async () => {
     const api = vi.fn();
     for (const override of [{ conclusion: "success" }, { conclusion: "cancelled" }, { event: "pull_request" }, { name: "ci" }]) expect(await reportFailures(api, { ...run, ...override })).toEqual([]);
@@ -392,11 +408,14 @@ describe("workflow routing and permissions", () => {
     const steps = report.steps;
     const download = steps.filter((step) => step.uses?.startsWith("actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333"));
     expect(download).toHaveLength(2);
-    expect(download.map((step) => step.with.pattern)).toEqual(["e2e-report-shard-*", "vitest-junit"]);
+    expect(download.map((step) => step.with)).toMatchObject([
+      { pattern: "e2e-report-shard-*", path: "${{ env.CI_REPORT_DIR }}" },
+      { name: "vitest-junit", path: "${{ env.CI_REPORT_DIR }}/vitest-junit" },
+    ]);
     const runStep = steps.find((step) => step.run)?.run;
     expect(runStep).toBe("node scripts/ci-pipeline.mjs report");
     for (const step of download) {
-      expect(step.with).toMatchObject({ "github-token": "${{ github.token }}", "run-id": "${{ github.event.workflow_run.id || inputs.run_id }}", "merge-multiple": false, path: steps.find((s) => s.run === runStep).env.CI_REPORT_DIR });
+      expect(step.with).toMatchObject({ "github-token": "${{ github.token }}", "run-id": "${{ github.event.workflow_run.id || inputs.run_id }}" });
       expect(step["continue-on-error"]).toBe(true);
       expect(steps.indexOf(step)).toBeLessThan(steps.indexOf(steps.find((s) => s.run === runStep)));
     }

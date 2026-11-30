@@ -169,6 +169,7 @@ export function CreateSession({
   const [defaultModel, setDefaultModel] = useState<string | null>(null);
   // ADR-0060: eigene Modelle/Endpunkte; `catalogTick` lädt den Katalog nach dem Anlegen neu.
   const [customIds, setCustomIds] = useState<string[]>([]);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
   const [customOpen, setCustomOpen] = useState(false);
   const [catalogTick, setCatalogTick] = useState(0);
   const pendingPick = useRef<string | null>(null);
@@ -177,6 +178,7 @@ export function CreateSession({
     setCatalog(null);
     setDefaultModel(null);
     setCustomIds([]);
+    setCatalogError(null);
     if (!modelChoice) return;
     let alive = true;
     api
@@ -186,6 +188,7 @@ export function CreateSession({
         setCatalog(res.models);
         setDefaultModel(res.defaultModel);
         setCustomIds(res.customIds ?? []);
+        setCatalogError(res.catalogError ?? null);
         // The registration's default is what "Standard des Harness" runs —
         // preselect it so the dropdown shows the actual model from the start.
         if (pendingPick.current) setModel(pendingPick.current);
@@ -464,6 +467,9 @@ export function CreateSession({
             />
           )}
         </label>
+      )}
+      {modelChoice && catalogError && (
+        <div class="tool-gate warn" role="status">{t("newsession.catalog_failed", { reason: catalogError })}</div>
       )}
       {modelChoice && (
         <Button onClick={() => setCustomOpen(true)} style="justify-self: start">

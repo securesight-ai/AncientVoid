@@ -1,14 +1,13 @@
 import { fmtNumber, fmtTime, fmtDateTime } from "../../shared/i18n/format.ts";
 import { t } from "../../shared/i18n/index.ts";
-import { contextMetadataOf, createContextUsageReader, invalidatesContextFill, updateContextMetadata } from "@ancientvoid/contracts";
+import { contextFillOf, contextMetadataOf, invalidatesContextFill, updateContextMetadata } from "@ancientvoid/contracts";
 import type { SessionTokenTotals } from "../../shared/api.ts";
 import type { NormalizedEvent } from "../../shared/ws.ts";
 
 /**
  * ADR-0032: token numbers per turn and the context fill, both read from
- * the event stream — `tokensEst` summed per turn, the context fill is the
- * last `payload.usage.input` a turn saw (the request carries the whole
- * history, so its input IS how full the window was).
+ * the event stream. `tokensEst` is summed per turn, and context fill follows
+ * the latest usable measurement until a native reset invalidates it.
  */
 export interface TurnStats {
   /** Seq of the turn's `session.turn_end`. */
@@ -32,16 +31,15 @@ export function turnTokenStats(events: readonly NormalizedEvent[]): SessionToken
   let generated: number | null = null;
   let context: number | null = null;
   let lastContext: number | null = null;
-  const readContext = createContextUsageReader();
   for (const e of events) {
     if (typeof e.tokensEst === "number") tokens += e.tokensEst;
     const out = usageOutput(e);
     if (out !== null) generated = (generated ?? 0) + out;
-    const input = readContext(e.payload);
+    const input = contextFillOf(e.payload);
     // Auch laufend: der Balken zeigt die letzte gemeldete Füllung, nicht
     // erst ab dem ersten beendeten Zug (sonst „unbekannt" mitten im Zug,
     // obwohl der Provider Zahlen geschickt hat).
-    if (input !== null) {
+    if (input !== undefined) {
       context = input;
       lastContext = input;
     }
@@ -80,16 +78,15 @@ export function turnsClosedBetween(turns: readonly TurnStats[], prevSeq: number,
 export function sessionContext(events: readonly NormalizedEvent[], totals: SessionTokenTotals | null) {
   let fill = totals?.contextFill ?? null;
   let metadata = totals?.contextMetadata ?? null;
-  const read = createContextUsageReader();
   for (const event of events) {
-    const sample = read(event.payload);
     if (totals?.contextMetadata !== undefined && event.seq <= totals.lastSeq) continue;
     const update = contextMetadataOf(event.payload);
     if (update) {
       if (invalidatesContextFill(event.payload, update, metadata)) fill = null;
       metadata = updateContextMetadata(metadata, update);
     }
-    if (sample !== null) fill = sample;
+    const sample = contextFillOf(event.payload);
+    if (sample !== undefined) fill = sample;
   }
   return { fill, metadata };
 }

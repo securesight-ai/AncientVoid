@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyProviderError, currentProviderFailureFromEvents, providerErrorEvent } from "../../src/harness/provider-error.ts";
+import { classifyProviderError, currentProviderFailureFromEvents, providerErrorEvent, providerQuotaResetTime } from "../../src/harness/provider-error.ts";
 
 describe("classifyProviderError (ADR-0015)", () => {
   it.each(["You've hit your weekly limit", "You've hit your daily limit", "You’ve hit your usage limit"])("keeps %s out of automatic technical recovery", text => {
@@ -42,6 +42,16 @@ describe("classifyProviderError (ADR-0015)", () => {
       window: "5 h",
       resetAt: "2026-11-21 06:34:19",
     });
+  });
+
+  it("uses UTC+8 for z.ai quota timestamps without an offset and honors explicit offsets", () => {
+    expect(providerQuotaResetTime("429 已达到 5 小时的使用上限。您的限额将在 2026-12-01 08:24:19 重置。 (type=1308)"))
+      .toBe(Date.parse("2026-12-01T00:24:19Z"));
+    expect(providerQuotaResetTime("429 Usage limit reached for 5 hour. Your limit will reset at 2026-12-01 08:24:19 (type=1308)"))
+      .toBe(Date.parse("2026-12-01T00:24:19Z"));
+    expect(providerQuotaResetTime("429 已达到 5 小时的使用上限。您的限额将在 2026-12-01T08:24:19Z 重置。 (type=1308)"))
+      .toBe(Date.parse("2026-12-01T08:24:19Z"));
+    expect(providerQuotaResetTime("Usage limit reached for 5 hour. Your limit will reset at 2026-12-01 08:24:19")).toBeNull();
   });
 
   it("names rate limits, auth, network and server errors", () => {

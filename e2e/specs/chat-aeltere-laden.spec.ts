@@ -48,66 +48,45 @@ test.describe("Chat bis zu seinem Anfang (BUG-0211)", () => {
       .toBeGreaterThan(1);
     await expect(app.getByTestId("load-older")).toBeVisible();
 
-    // Hochscrollen wie im Alltag: Mausrad nach oben, immer wieder.
-    for (let i = 0; i < 3; i++) {
-      await app.mouse.move(200, 300);
-      await app.mouse.wheel(0, -1500);
-      await app.waitForTimeout(600);
-    }
+    await tail.hover();
+    await app.mouse.wheel(0, -1500);
+    await expect.poll(() => tail.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeGreaterThan(100);
 
-    // Der Nachladevorgang selbst, in einem Rutsch gemessen: die Zeile, die vorher oben
-    // stand, behaelt ihren Abstand zum Rand — kein Sprung, keine verlorene Lesestelle.
-    const anker = await tail.evaluate(async (el) => {
-      const oben = el.querySelector(".event[data-seq]") as HTMLElement;
-      const seq = oben.getAttribute("data-seq");
-      const rand =
-        oben.getBoundingClientRect().top - el.getBoundingClientRect().top;
-      (el.querySelector(".tail-older button") as HTMLButtonElement).click();
-      await new Promise((r) => setTimeout(r, 2000)); // auf den Hub und den Render warten
-      const jetzt = el.querySelector(
-        `.event[data-seq="${seq}"]`,
-      ) as HTMLElement | null;
-      const seqs = [...el.querySelectorAll(".event[data-seq]")].map((n) =>
-        Number(n.getAttribute("data-seq")),
-      );
-      return {
-        seq,
-        fund: jetzt
-          ? Math.abs(
-              jetzt.getBoundingClientRect().top -
-                el.getBoundingClientRect().top -
-                rand,
-            )
-          : null,
-        min: Math.min(...seqs),
-        max: Math.max(...seqs),
-        zeilen: seqs.length,
+    // Wie die Oberfläche die erste sichtbare Zeile verankern. Der DOM-Klick
+    // vermeidet, dass Playwright die Nachlade-Taste vor dem Test ins Bild scrollt.
+    const anker = await tail.evaluate((el) => {
+      const top = el.getBoundingClientRect().top;
+      const row = [...el.querySelectorAll<HTMLElement>("[data-seq]")]
+        .find((node) => node.getBoundingClientRect().bottom > top);
+      if (!row) throw new Error("Keine sichtbare Verlaufszeile");
+      const button = el.querySelector<HTMLButtonElement>(".tail-older button");
+      if (!button) throw new Error("Nachlade-Taste fehlt");
+      const result = {
+        seq: row.dataset.seq,
+        offset: row.getBoundingClientRect().top - top,
       };
+      button.click();
+      return result;
     });
-    expect(anker.min, JSON.stringify(anker)).toBe(1);
-    expect(anker.fund, JSON.stringify(anker)).not.toBeNull();
-    expect(anker.fund).toBeLessThan(24);
+    await expect.poll(aelteste).toBe(1);
+    await expect.poll(() => tail.evaluate((el, { seq, offset }) => {
+      const row = el.querySelector(`.event[data-seq="${seq}"]`);
+      if (!row) return Number.POSITIVE_INFINITY;
+      return Math.abs(row.getBoundingClientRect().top - el.getBoundingClientRect().top - offset);
+    }, anker), { message: `Leseanker ${anker.seq} bleibt am Platz` }).toBeLessThan(24);
 
     // Weiter hoch: die Spitze kommt in Reichweite — und zwar die echte Folge 1.
-    for (let i = 0; i < 6; i++) {
-      await app.mouse.move(200, 300);
-      await app.mouse.wheel(0, -1500);
-      await app.waitForTimeout(600);
-    }
-    await expect
-      .poll(aelteste, {
-        timeout: 30_000,
-        message: "die Spitze des Verlaufs bleibt unerreichbar",
-      })
-      .toBe(1);
+    await tail.hover();
+    await app.mouse.wheel(0, -100_000);
     await expect(
       app.locator('.tail-scroll .event[data-seq="1"]'),
     ).toBeVisible();
 
     // Sie bleibt erreichbar, waehrend neue Eintraegen einlaufen.
-    const vorNeuen = await aelteste();
-    await app.waitForTimeout(1500);
-    expect(await aelteste()).toBe(vorNeuen);
+    const letzte = tail.locator(".event[data-seq]").last();
+    const bisher = await letzte.getAttribute("data-seq");
+    await expect(letzte).not.toHaveAttribute("data-seq", bisher!);
+    expect(await aelteste()).toBe(1);
 
     // Und im Chat selbst: hochscrollen zeigt den allerersten Auftrag.
     await sessionTab(app, "Chat");

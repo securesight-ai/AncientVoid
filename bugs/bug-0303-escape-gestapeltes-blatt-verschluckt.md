@@ -1,7 +1,7 @@
 ---
 id: BUG-0303
 slug: escape-gestapeltes-blatt-verschluckt
-status: open
+status: done
 severity: S4
 area: pwa
 instance: dev
@@ -75,8 +75,12 @@ erneut Escape; das untere muss schließen.
 Tastatur-Listener werden erst im Aufräumen des Effekts entfernt; bis dahin
 gilt das geschlossene Blatt als oberstes und schluckt das Escape.
 
+## Fix
+
+Ein gemeinsamer Escape-Listener entfernt das oberste Blatt synchron vom Stapel. Die Shortcut-Registry überspringt bereits behandelte Ereignisse. Playwright prüft zwei schnelle Escape-Tasten im verschachtelten Modell-Dialog und die Kürzel-Übersicht über dem Benachrichtigungs-Panel.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix`

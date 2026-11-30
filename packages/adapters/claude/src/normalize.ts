@@ -243,7 +243,34 @@ export function claudeStreamDelta(line: Record<string, unknown>): ClaudeStreamPa
   return null; // message_start / message_delta / message_stop: Usage, kein Text
 }
 
+/** BUG-0316: compaction as `claude -p stream-json` reports it. While it runs the CLI
+ * repeats `status: compacting` with a growing character count; only the first line
+ * names the start. `compact_boundary` is the success report. */
+function compactionEvent(line: Record<string, unknown>): EmittedEvent | null {
+  const event = (summary: string, payload: Record<string, unknown>): EmittedEvent =>
+    ({ type: "system", summary, payload: { subtype: line.subtype, ...payload } });
+  if (line.subtype === "compact_boundary") {
+    const meta = (line.compact_metadata ?? {}) as { trigger?: unknown; pre_tokens?: unknown };
+    return event("claude: Kontext komprimiert", {
+      kind: "claude.compaction_end",
+      ...(typeof meta.trigger === "string" ? { trigger: meta.trigger } : {}),
+      ...(typeof meta.pre_tokens === "number" ? { preTokens: meta.pre_tokens } : {}),
+    });
+  }
+  if (line.subtype !== "status") return null;
+  if (line.status === "compacting" && !line.compact_output_chars) {
+    return event("claude: Kontext wird komprimiert", { kind: "claude.compaction_start" });
+  }
+  if (typeof line.compact_result === "string" && line.compact_result !== "success") {
+    const reason = typeof line.compact_error === "string" ? line.compact_error.slice(0, 130) : line.compact_result.slice(0, 60);
+    return event(`claude: Komprimierung fehlgeschlagen: ${reason}`, { kind: "claude.compaction_end", success: false });
+  }
+  return null;
+}
+
 function normalizeSystem(line: Record<string, unknown>): EmittedEvent {
+  const compaction = compactionEvent(line);
+  if (compaction) return compaction;
   const subtype = typeof line.subtype === "string" ? line.subtype : "unknown";
   const payload: Record<string, unknown> = { subtype };
   if (subtype === "init") {

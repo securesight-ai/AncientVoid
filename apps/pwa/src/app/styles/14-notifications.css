@@ -204,6 +204,8 @@
  * Panel-Mitte. Der Titel füllt den Rest, beide Tasten liegen rechts benachbart. */
 .notif-panel-head > strong {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 /* Nutzerfund 2026-11-15: Fehler und offene Fragen angepinnt oben — jeder
  * Abschnitt nutzt die Überschrift der Übersicht (.section-title). */

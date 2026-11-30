@@ -1,6 +1,7 @@
 import { fmtNumber, fmtTime, fmtDateTime } from "../../shared/i18n/format.ts";
 import { t } from "../../shared/i18n/index.ts";
 import { compactTokens, contextLevel } from "./run-stats.ts";
+import { providerQuotaResetTime } from "@ancientvoid/contracts";
 import type { AdapterUsage, RunEstimate, UsageQuota } from "../../shared/api.ts";
 import type { NormalizedEvent } from "../../shared/ws.ts";
 
@@ -266,9 +267,10 @@ export function quotaSummary(usage: Pick<AdapterUsage, "supported" | "quota"> | 
     return p.kind === "provider.error" && p.category === "quota";
   });
   if (limit) {
-    const p = limit.payload as { window?: unknown; resetAt?: unknown };
+    const p = limit.payload as { window?: unknown; resetAt?: unknown; raw?: unknown };
     const window = typeof p.window === "string" ? p.window : "Kontingent";
-    const resetAt = typeof p.resetAt === "string" ? p.resetAt : "";
+    const resetTime = typeof p.raw === "string" ? providerQuotaResetTime(p.raw) : null;
+    const resetAt = resetTime !== null ? fmtDateTime(resetTime) : typeof p.resetAt === "string" ? p.resetAt : "";
     return {
       text: `${t("session.quota_exhausted_short", { window })}${resetAt ? ` · ${t("session.quota_free_from", { resetAt })}` : ""}`,
       short: t("session.quota_exhausted_short", { window }),

@@ -260,6 +260,27 @@ Das gehört in `adapters[].config` des Pi-Adapters.
 { "mode": "rpc", "autoCompactAtPercent": 60 }
 ```
 
+## Kontextfüllung je Harness
+
+[ADR-0135](adr/0135-kontext-nach-nativer-verdichtung.md) legt fest, welche
+Zahl als Füllstand gilt. Eine Prozentzahl erscheint, wenn der Harness die
+Füllung und die Fenstergröße meldet.
+
+| Pfad | Messung der Füllung | Fenstergröße | Ende der Verdichtung |
+|---|---|---|---|
+| Claude Code | `claude.context` je Modellaufruf der Hauptausführung | `modelUsage` am Zugende. Davor gilt `config.contextWindowTokens`, sonst bleibt es bei der Tokenzahl. | `compact_boundary` |
+| Codex App Server | letzter Aufruf aus `thread/tokenUsage/updated` | `modelContextWindow` | `contextCompaction` |
+| Codex Exec | keine, `turn.completed` summiert den Thread | – | – |
+| ACP (OMP, OpenCode, Maki, dsh, eigene) | `usage_update` | `usage_update.size` oder Modellansage | OMP und OpenCode melden es |
+| Pi | `get_session_stats` (RPC), sonst Usage je Antwort | RPC, Modellkatalog oder Konfiguration | `compaction_end` ohne Abbruch und Fehler |
+| OpenCode CLI | `step_finish` je Schritt | Modellkatalog | wird nicht gemeldet |
+| Cursor CLI | keine, das Zugergebnis summiert alle Aufrufe | – | wird nicht gemeldet |
+| Copilot CLI, Hermes, Aider, Clips | keine | – | wird nicht gemeldet |
+
+Ein Adapter meldet eine Füllung als `payload.contextInputTokens`. Zugsummen
+in `usage` brauchen einen Eintrag in `USAGE_SUMS`
+(`packages/contracts/src/sessions/context-usage.ts`).
+
 ## Slash-Commands deklarieren (`commands`, ADR-0042)
 
 Die [Harness-Matrix](harness-matrix.md) zeigt die deklarierten Commands und

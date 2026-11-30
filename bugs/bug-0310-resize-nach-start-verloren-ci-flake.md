@@ -1,7 +1,7 @@
 ---
 id: BUG-0310
 slug: resize-nach-start-verloren-ci-flake
-status: open
+status: done
 severity: S3
 area: server
 instance: dev
@@ -90,8 +90,22 @@ Am Code abgelesen, nicht gefahren — vom `bugfix` zu bestätigen:
 - Betroffen wäre nicht nur der Test: Ein Client, der direkt nach dem Verbinden einmal
   resized, bekäme die Größe erst beim nächsten Resize.
 
+## Fix und Nachweis
+
+Nightly [46504630718](https://github.com/securesight-ai/AncientVoid/actions/runs/46504630718)
+und `verify` [46509837253](https://github.com/securesight-ai/AncientVoid/actions/runs/46509837253)
+trafen denselben Fehler erneut. Der lokale Route-Test hält das anfängliche
+`stty` an und verarbeitet zwei Resize-Frames vor Freigabe. Vor dem Fix sucht
+der Hub dabei bereits zweimal nach dem PTY. Der Fix wartet über einen
+privaten Deskriptor auf das initiale `stty` und wendet die jüngste Größe
+seriell an. Der Test misst danach `20 120` im echten Terminal.
+
+Die vier betroffenen Terminal-Testdateien liefen mit 29 grünen Tests.
+Shell-Start und Wiederverbinden in `e2e/specs/terminal.spec.ts` liefen
+je dreimal grün.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix`

@@ -37,8 +37,13 @@ export type ArtexLlmProfile = z.infer<typeof ArtexLlmProfile>;
 export const ArtexLlmProfilesResponse = z.object({ profiles: z.array(ArtexLlmProfile).max(100) });
 export type ArtexLlmProfilesResponse = z.infer<typeof ArtexLlmProfilesResponse>;
 
-/** Lebensweg eines ARTEX-Auftrags; `done` und `failed` sind abschließend. */
-export const ARTEX_TASK_STATUSES = ["created", "queued", "running", "paused", "done", "failed"] as const;
+/**
+ * Lebensweg eines ARTEX-Auftrags; `done`, `failed` und `timeout` sind abschließend.
+ * `timeout` ist kein Fehler sondern der reguläre Endzustand eines Auftrags, der im
+ * Zeit- oder Budget-Limit endete (ARTEX `db/tasks.go`, `server/engine_timeout.go`) —
+ * live gemessen am 30.11.2026, BUG-0314.
+ */
+export const ARTEX_TASK_STATUSES = ["created", "queued", "running", "paused", "done", "failed", "timeout"] as const;
 export const ArtexTaskStatus = z.enum(ARTEX_TASK_STATUSES);
 export type ArtexTaskStatus = z.infer<typeof ArtexTaskStatus>;
 
@@ -69,9 +74,9 @@ export const ArtexScopeInput = z.object({
 });
 export type ArtexScopeInput = z.infer<typeof ArtexScopeInput>;
 
-/** `done`/`failed` sind die Zustände, auf die der Adapter wartet. */
+/** Die abschließenden Zustände, auf die der Adapter wartet (BUG-0314: auch `timeout`). */
 export function artexTaskDone(status: ArtexTaskStatus): boolean {
-  return status === "done" || status === "failed";
+  return status === "done" || status === "failed" || status === "timeout";
 }
 
 /** Schweregrade wie ARTEX sie schreibt (`db/findings.go`). */

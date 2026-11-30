@@ -14,9 +14,43 @@ describe("turnTokenStats — Kontextfüllung aus allen Adapter-Formaten", () => 
     expect(stats.lastContextTokens).toBe(1200);
   });
 
-  it("liest usage.inputTokens (codex exec, camelCase normalizedUsage)", () => {
-    const stats = turnTokenStats([ev("system", { kind: "codex.turn_complete", usage: { inputTokens: 15_500, outputTokens: 4 } })]);
+  it("liest usage.inputTokens (camelCase)", () => {
+    const stats = turnTokenStats([ev("system", { usage: { inputTokens: 15_500, outputTokens: 4 } })]);
     expect(stats.lastContextTokens).toBe(15_500);
+  });
+
+  it.each(["claude.result", "cursor.result", "codex.turn_complete", "acp.turn_end"])("BUG-0316: die Zugsumme aus %s ist keine Kontextfüllung", (kind) => {
+    const summe = ev("system", { kind, usage: { input: 4_000_000, inputTokens: 4_000_000, output: 12 } });
+    expect(turnTokenStats([summe]).lastContextTokens).toBeNull();
+    expect(turnTokenStats([ev("system", { kind: "claude.context", contextInputTokens: 52_947 }), summe]).lastContextTokens).toBe(52_947);
+  });
+
+  it("BUG-0316: eine abgebrochene Antwort ohne Eingabe setzt die Füllung nicht auf 0", () => {
+    const events = [ev("system", { kind: "pi.usage", usage: { input: 36_121, output: 203 } }), ev("system", { kind: "pi.usage", usage: { input: 0, output: 0 } })];
+    expect(turnTokenStats(events).lastContextTokens).toBe(36_121);
+  });
+
+  it.each([
+    { kind: "claude.compaction_end", trigger: "auto" },
+    { kind: "pi.compaction_end", reason: "threshold", aborted: false },
+    { kind: "pi.auto_compaction_end" },
+    { kind: "codex.compaction_end" },
+    { kind: "acp.compaction_end" },
+  ])("BUG-0316: nach gelungener Verdichtung ($kind) zählt erst die neue Messung", (ende) => {
+    const events = [ev("system", { kind: "claude.context", contextInputTokens: 366_776 }), ev("system", ende)];
+    expect(sessionContext(events, null).fill).toBeNull();
+    events.push(ev("system", { kind: "claude.context", contextInputTokens: 52_947 }));
+    expect(sessionContext(events, null).fill).toBe(52_947);
+  });
+
+  it.each([
+    { kind: "claude.compaction_end", success: false },
+    { kind: "pi.compaction_end", aborted: true },
+    { kind: "pi.compaction_end", aborted: false, errorMessage: "generation hit the token cap" },
+    { kind: "pi.auto_compaction_end", success: false, finalError: "overloaded" },
+    { kind: "acp.compaction_end", success: false },
+  ])("BUG-0316: eine gescheiterte Verdichtung ($kind) lässt die Messung stehen", (ende) => {
+    expect(sessionContext([ev("system", { kind: "claude.context", contextInputTokens: 170 }), ev("system", ende)], null).fill).toBe(170);
   });
 
   it("die letzte Meldung gewinnt, auch über mehrere Turns", () => {
@@ -82,6 +116,18 @@ describe("sessionContext — Modell-Ansagen", () => {
     const events = [ev("system", { kind: "cursor.model", model: "auto", contextWindowTokens: 131_072 })];
     expect(windowOf(events)).toBe(131_072);
     expect(modelOf(events)).toBe("auto");
+  });
+
+  it("zeigt nach ACP-Compaction erst bei einer neuen nativen Messung wieder eine Füllung", () => {
+    const events = [
+      ev("system", { kind: "acp.context", contextInputTokens: 170, contextWindowTokens: 180 }),
+      ev("system", { kind: "acp.compaction_end", tokensBefore: 170 }),
+      ev("system", { kind: "acp.turn_end", usage: { input: 200 } }),
+    ];
+    expect(sessionContext(events, null).fill).toBeNull();
+    expect(turnTokenStats(events).lastContextTokens).toBeNull();
+    events.push(ev("system", { kind: "acp.context", contextInputTokens: 45, contextWindowTokens: 180 }));
+    expect(sessionContext(events, null).fill).toBe(45);
   });
 
   it("die jüngste Ansage gewinnt; ohne Fenstergröße bleibt sie ehrlich null", () => {

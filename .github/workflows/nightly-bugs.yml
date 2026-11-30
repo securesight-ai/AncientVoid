@@ -56,9 +56,8 @@ jobs:
         with:
           github-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
-          pattern: vitest-junit
-          path: ${{ env.CI_REPORT_DIR }}
-          merge-multiple: false
+          name: vitest-junit
+          path: ${{ env.CI_REPORT_DIR }}/vitest-junit
         continue-on-error: true
         timeout-minutes: 3
       - run: node scripts/ci-pipeline.mjs report
@@ -90,7 +89,8 @@ jobs:
   # Reports classes a–g in the pinned "Tracker-Drift (automatisch)" issue; shadow mode closes
   # nothing. Runs after every completed nightly and on dispatch, like close.
   audit:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'nightly' && contains(fromJSON('["success", "failure", "timed_out", "action_required"]'), github.event.workflow_run.conclusion))
+    needs: close
+    if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'nightly' && contains(fromJSON('["success", "failure", "timed_out", "action_required"]'), github.event.workflow_run.conclusion)))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

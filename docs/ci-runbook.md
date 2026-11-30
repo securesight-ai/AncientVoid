@@ -217,9 +217,9 @@ Belege (Run-IDs) im jeweiligen PR bzw. Epic unter Abschlussnachweisen.
 `pipeline-sync`-Läufe, auch wenn das Setup oder die Branch-Synchronisierung
 scheitert.
 
-**Lauf-Ticket (EPIC-P94 T94.3, seit 30.11.2026):** Für `nightly` entsteht je
-rotem Lauf genau **ein** Ticket — `CI-Bug: nightly`, Marker
-`ancientvoid-nightly:nightly` — offen, solange der Workflow rot ist. Der
+**Lauf-Ticket (EPIC-P94 T94.3, seit 30.11.2026):** Für `nightly` bleibt ein
+Ticket namens `CI-Bug: nightly` mit Marker `ancientvoid-nightly:nightly`
+über aufeinanderfolgende rote Läufe offen. Der
 verwaltete Block im Body führt Lauf-Link, SHA, Laufzeit, „N. roter Lauf in
 Folge“ (abgebrochene Läufe zählen nicht) und je Job das Ergebnis. Für
 E2E-Shards und `vitest-full` steht dort die Liste der fehlgeschlagenen Tests je
@@ -234,6 +234,13 @@ nur der Zähler im Body. Text außerhalb des verwalteten Blocks bleibt — dort
 trägt die Triage den Akte-Bezug je Spec-Datei. `pipeline-sync` bleibt beim
 Ticket je Job. Job-Tickets des Nightly aus der Zeit vor dieser Regel (#450,
 #451, #460, #466) schließen sich, sobald ihr Job grün läuft.
+
+Beim ersten Live-Lauf entstand [#586](https://github.com/securesight-ai/AncientVoid/issues/586)
+26 Sekunden nach Ende von [46504630718](https://github.com/securesight-ai/AncientVoid/actions/runs/46504630718).
+Vier E2E-Shards lieferten ihre Spec-Listen. GitHub entpackte das einzelne
+Vitest-Artefakt direkt in das Download-Ziel, daher benennt der Workflow den
+Unterordner ausdrücklich. Ein erneuter Reporter-Lauf kann fehlende Berichte
+ergänzen und bewahrt zuvor belegte Ergebnisse.
 
 **Aggregat-Job (Ergänzung 30.11.2026):** Der Aggregations-Job `e2e` steht
 solange nicht in der Job-Tabelle, wie ein Shard rot ist — er fällt dann per

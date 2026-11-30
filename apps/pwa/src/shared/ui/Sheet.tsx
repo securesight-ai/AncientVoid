@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import { useOverlayFocus } from "../overlay-focus.ts";
 
@@ -11,10 +11,17 @@ import { useOverlayFocus } from "../overlay-focus.ts";
  * `variant="modal"`: zentrierte Karte (Sammelversand, Modell-Dialog, Trace).
  */
 
-/** BUG-0291: Esc schließt bei geschachtelten Blättern/Modals (z. B.
- * Neue-Session-Modal mit eigenem Modell-Dialog darin) nur das zuoberst
- * geöffnete — vorher nahm ein Tastendruck alle gleichzeitig mit. */
-const escStack: { fire: () => void }[] = [];
+// BUG-0291/0303: One Escape closes one sheet, even before its next render.
+const escStack: (() => void)[] = [];
+
+function closeTopSheet(event: KeyboardEvent): void {
+  if (event.key !== "Escape" || event.defaultPrevented) return;
+  const close = escStack.pop();
+  if (!close) return;
+  event.preventDefault();
+  close();
+}
+
 export interface SheetProps {
   open: boolean;
   onClose: () => void;
@@ -36,24 +43,15 @@ export function Sheet({ open, onClose, label, variant = "sheet", preferred, test
   // umsortiert werden.
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
-    const entry = { fire: () => closeRef.current() };
-    escStack.push(entry);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (escStack[escStack.length - 1] !== entry) return;
-      // Konvention der Shortcut-Registry: preventDefault markiert „erledigt“ —
-      // darunterliegende Esc-Handler (z. B. tool.close der Werkzeugfläche)
-      // schließen nicht mit (ein Esc, eine Ebene).
-      e.preventDefault();
-      entry.fire();
-    };
-    document.addEventListener("keydown", onKey);
+    const close = () => closeRef.current();
+    escStack.push(close);
+    document.addEventListener("keydown", closeTopSheet);
     return () => {
-      document.removeEventListener("keydown", onKey);
-      const at = escStack.indexOf(entry);
-      if (at >= 0) escStack.splice(at, 1);
+      const index = escStack.indexOf(close);
+      if (index >= 0) escStack.splice(index, 1);
+      if (escStack.length === 0) document.removeEventListener("keydown", closeTopSheet);
     };
   }, [open]);
   if (!open) return null;
