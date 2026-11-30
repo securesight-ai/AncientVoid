@@ -678,25 +678,31 @@ export function SessionTail({
       return;
     }
     // Lange Sitzungen: der Schwanz, den der Client hält, kann promptfrei sein
-    // (gemessen 26.11.2026 an Kais Suche-Sitzung: 13 899 Ereignisse, der letzte Prompt
-    // bei seq 13 138 — die letzten 300 Ereignisse enthielten keinen einzigen). Ein
-    // begrenzter Nachzug über die letzte Protokollseite; mehr nicht, es ist Komfort.
+    // (gemessen 26.11.2026 an Kais Suche-Sitzung: 13 899 Ereignisse, 36 Prompte, der letzte
+    // bei seq 13 138 — das Ende enthielt keinen einzigen). Rückwärts über höchstens drei
+    // Protokollseiten zu je 2 000 (API-Maximum); es ist Komfort, kein Suchindex.
     const letzteSeq = events[events.length - 1]?.seq ?? 0;
     if (letzteSeq <= 0 || verlaufNachgezogen.current === session.id) return;
     verlaufNachgezogen.current = session.id;
-    let alive = true;
-    api
-      .events(session.id, Math.max(0, letzteSeq - 2000), 2000)
-      .then((seite) => {
-        if (!alive) return;
-        if (verlaufAuffrischen(session.id, seite).length > 0) setPromptVerlaufTick((n) => n + 1);
-      })
-      .catch(() => {
+    // Bewusst NICHT abgebrochen, wenn der Effekt erneut durchläuft: er läuft bei jedem
+    // neuen Ereignis neu, und ein abgebrochener Nachzug wäre endgültig verloren — genau so
+    // ist der Ring im Live-Betrieb leer geblieben. Der Nachzug ist idempotent: der Ring
+    // wird nur gefüllt, wenn er noch leer ist.
+    void (async () => {
+      try {
+        for (let seite = 0; seite < 3; seite++) {
+          const von = Math.max(0, letzteSeq - 2000 * (seite + 1));
+          const ereignisse = await api.events(session.id, von, 2000);
+          if (verlaufAuffrischen(session.id, ereignisse).length > 0) {
+            setPromptVerlaufTick((n) => n + 1);
+            return;
+          }
+          if (von === 0) break;
+        }
+      } catch {
         /* Der Ring bleibt leer; Wiedervorholung ist Komfort, keine Kernfunktion. */
-      });
-    return () => {
-      alive = false;
-    };
+      }
+    })();
   }, [session.id, events.length]);
 
   useEffect(() => {

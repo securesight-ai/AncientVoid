@@ -35,14 +35,17 @@ Dateien: `features/composer/prompt-history.ts` (Regel), `prompt-history-store.ts
 Entwurf/Entscheidung in `docs/2026-11-26_prompt-history-im-composer.md`.
 
 
-Zwischenstand: PR #531 gemerged (main `4ed5222a`), Hub ausgeliefert (`runtimeSha ==
-checkoutSha == pwaSha == 4ed5222a`, dirty false, Bundle `index-cYWaaxp9.js`).
-**Live-Fund danach:** in langen Sitzungen blieb der Ring leer — `events.slice(-300)`
-trägt in Kais Suche-Sitzung (13 899 Ereignisse, 36 Prompte, letzter bei seq 13 138) keinen
-einzigen Prompt, und die Ereignisform war nur im Test nachgebaut, nie gegen die echte API
-geprüft. Fix (folgt als PR): ganzer Client-Schwanz **plus** eine begrenzte Protokollseite
-(`afterSeq = letzteSeq − 2000`, ein Versuch pro Sitzung), Payload abgetastet
-(`promptTextAusEreignis`) statt vorausgesetzt, Tests auf die nachgemessene Form umgestellt.
+Zwischenstand: PR #531 gemerged (main `4ed5222a`), Nachzug-Fix PR #533 gemerged
+(`2ce6a04d`). **Beide waren live nicht wirksam** — im ausgelieferten Stand blieb der Ring
+leer. Eigentliche Ursache (gemessen): der Nachzug wurde durch `alive = false` abgebrochen,
+sobald der Effekt beim nächsten Ereignis erneut durchlief. Wirksam erst ohne Abbruch +
+rückwärts über max. drei Seiten à 2 000 Ereignisse: im Hub live nachgemessen
+`↑ History · 7`, sieben echte Prompte.
+Zweiter Live-Mangel (Bild): der globale Tooltip legte einen Kasten über die Nachbarzeilen,
+und die ↑/↓-Auswahl war unsichtbar — Einträge sind jetzt eigene `div[role="option"]`-Zeilen
+mit Hover, Fokus-Ring, `is-selected`-Markierung und Enter/Leertaste. Folgt als PR
+(`prompt-history-liste-und-nachzug`), Beweise in
+`docs/2026-11-26_prompt-history-im-composer.md`.
 
 ## 26.11.2026 — Der Denk-Strom gehört zum Schwanz (BUG-0288, PR #446, main 5aab9b8a)
 
