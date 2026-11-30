@@ -165,13 +165,34 @@
 }
 
 .composer-history-list .history-entry {
+  display: block;
   width: 100%;
-  justify-content: flex-start;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: var(--text-sm);
+  line-height: 1.35;
+}
+
+.composer-history-list .history-entry:hover {
+  background: var(--bg-chip);
+}
+
+.composer-history-list .history-entry:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.composer-history-list .history-entry.is-selected {
+  background: var(--bg-elev);
 }
 
 /* T1.5-8 Prompt-Enhancer split-preview */

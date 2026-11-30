@@ -64,9 +64,33 @@ eigenen Test nachgebaut, nie gegen die echte API geprüft: `GET
 /api/sessions/:id/events` liefert `payload` als `unknown` mit Zusatzfeldern
 (`actor`, `summary`, `blobRef`).
 
-Fix: der Nachzug nimmt den ganzen Client-Schwanz, und wenn der promptfrei ist **eine**
-begrenzte Seite Protokold (`afterSeq = letzteSeq − 2000`, API-Höchstgröße, pro Sitzung
-höchstens ein Versuch). Der Payload wird abgetastet (`promptTextAusEreignis`) statt
-vorauszusetzen — fremde Payloads ergeben null, sie werfen nicht. Die neuen Tests bauen
-die **nachgemessene** Ereignisform nach (inkl. `actor`/`blobRef`, Payload `null`,
-fremde `kind`), damit diese Annahme nicht nochmal ungeprüft im Code steht.
+Der erste Fix (eine Seite Protokold nachziehen) blieb im Live-Betrieb trotzdem leer: der
+Effekt bricht seinen Nachzug mit `alive = false` ab, sobald er erneut durchläuft — und er
+läuft bei **jedem** neuen Ereignis neu. Der Nachzug war also praktisch immer weg, bevor die
+Antwort kam. Wirksam erst, nachdem der Nachzug nicht mehr abgebrochen wird (er ist
+idempotent: gefüllt wird nur, wenn der Ring noch leer ist) und rückwärts über höchstens
+drei Seiten zu je 2 000 Ereignissen sucht. Nachgemessen im ausgelieferten Stand: Chip
+`↑ History · 7`, sieben echte Prompte der Sitzung, neueste zuerst.
+
+Der Payload wird abgetastet (`promptTextAusEreignis`) statt vorauszusetzen — fremde
+Payloads (null, Zahl, andere `kind`) ergeben null und werfen nicht. Die Tests bauen die
+**nachgemessene** Ereignisform nach (inkl. `actor`/`blobRef`), damit diese Annahme nicht
+nochmals ungeprüft im Code steht.
+
+## Darstellung der Liste (Nachtrag nach dem ersten Live-Bild)
+
+Die Einträge waren erst `Button`s aus der UI-Bausteinbank. Der globale Tooltip-Mechanismus
+desClients (`shared/Tooltip.tsx` nimmt bei klickbaren Elementen den Text als Tip) setzte
+bei Überfahren einen Kasten **über die Nachbarzeilen** — im Bild deutlich zu sehen. Außerdem
+fehlte jede Markierung für das Blättern mit ↑/↓.
+
+Deshalb: Einträge sind eigene Zeilen (`div[role="option"]` mit `tabIndex`), die nicht zum
+Tooltip-Ziel gehören — kein überlappender Kasten. Hover (`--bg-chip`), Fokus-Ring und die
+Auswahl (`is-selected` → `--bg-elev`) sind sichtbar; Enter/Leertaste laden den Eintrag.
+Die Liste ist auf `min(38vh, 300px)` begrenzt und scrollt intern, damit sie in niedrigen
+Fenstern die Lesefläche nicht auffrisst.
+
+Nachweis im ausgelieferten Stand: ↑ markiert Zeile 0 (`history-entry is-selected`,
+`aria-selected=true`, Hintergrund `rgb(18,19,22)` gegen durchsichtige Nachbarn), Enter auf
+Zeile 3 lädt „ja das thinking wird jetzt sauber gestreamt …“ und schließt die Liste, der
+Hover einer Zeile zeigt `rgb(33,37,44)`, kein Tooltip-Element über der Liste.

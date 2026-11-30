@@ -463,18 +463,22 @@ export function Composer({
                 </div>
               ) : (
                 verlauf.slice(0, 20).map((eintrag, i) => (
-                  <Button
+                  <div
                     key={`${i}:${eintrag.slice(0, 32)}`}
-                    variant="link"
-                    size="sm"
-                    class="history-entry"
+                    class={i === verlaufIndex ? "history-entry is-selected" : "history-entry"}
                     role="option"
+                    tabIndex={0}
                     aria-selected={i === verlaufIndex}
                     data-testid="composer-history-entry"
                     onClick={() => eintragNehmen(eintrag)}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter" && e.key !== " ") return;
+                      e.preventDefault();
+                      eintragNehmen(eintrag);
+                    }}
                   >
                     {verlaufKurz(eintrag)}
-                  </Button>
+                  </div>
                 ))
               )}
             </div>
