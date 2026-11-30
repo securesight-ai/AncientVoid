@@ -39,12 +39,13 @@ function fakeApi({ issues = [], pulls = [], timelines = {} } = {}) {
 }
 const schreibzugriffe = (api) => api.mock.calls.filter(([method]) => method !== "GET");
 // GraphQL-Fake: Stand-Abfrage (lastEditedAt) je Issue; Mutation (Pinnen) gelingt oder scheitert kontrolliert.
-function graphqlFake({ lastEdited = {}, pinFehler } = {}) {
+function graphqlFake({ lastEdited = {}, pinFehler, isPinned = true } = {}) {
   return vi.fn(async (query, variables) => {
     if (query.startsWith("mutation")) {
       if (pinFehler) throw new Error(pinFehler);
-      return { updateIssue: { issue: { number: 900 } } };
+      return { pinIssue: { issue: { isPinned: true } } };
     }
+    if (query.includes("isPinned")) return { node: { isPinned } };
     return { repository: { issue: { lastEditedAt: lastEdited[variables.number] ?? null } } };
   });
 }
@@ -348,7 +349,15 @@ describe("Drift-Issue „Tracker-Drift (automatisch)“", () => {
     expect(created.body).toContain("| EPIC-P72 | Issue #6 offen — würde geschlossen (Schattenbetrieb) |");
     expect(created.body).toContain("dokumentierte Ausnahmen: 0");
     expect(report.actions.drift).toEqual({ nummer: 900, aktion: "angelegt", gepinnt: true, warnung: null });
-    expect(graphql.mock.calls.filter(([query]) => query.startsWith("mutation"))).toEqual([["mutation($id: ID!) { updateIssue(input: { id: $id, pinned: true }) { issue { number } } }", { id: "NODE_900" }]]);
+    expect(graphql.mock.calls.filter(([query]) => query.startsWith("mutation"))).toEqual([["mutation($id: ID!) { pinIssue(input: { issueId: $id }) { issue { isPinned } } }", { id: "NODE_900" }]]);
+  });
+  it("holt das Pinnen eines bestehenden, ungepinnten Drift-Issues nach", async () => {
+    const graphql = graphqlFake({ isPinned: false });
+    const { report } = await audit({ epics, issues: [...fund, drift(12, "open")], graphql, dryRun: false });
+    expect(report.actions.drift).toMatchObject({ nummer: 12, aktion: "aktualisiert", gepinnt: true });
+    expect(graphql.mock.calls.filter(([query]) => query.startsWith("mutation"))).toEqual([
+      ["mutation($id: ID!) { pinIssue(input: { issueId: $id }) { issue { isPinned } } }", { id: "NODE_12" }],
+    ]);
   });
   it("verliert den Bericht nicht, wenn Pinnen verweigert wird — Warnung statt Abbruch", async () => {
     const graphql = graphqlFake({ pinFehler: "GraphQL: Resource not accessible by integration" });
@@ -360,14 +369,14 @@ describe("Drift-Issue „Tracker-Drift (automatisch)“", () => {
     const erste = await audit({ epics, issues: fund, dryRun: false });
     const body = erste.api.mock.calls.find(([method, path]) => method === "POST" && path === "issues")[2].body;
     const gleiche = await audit({ epics, issues: [...fund, drift(12, "open", body)], graphql: graphqlFake(), dryRun: false });
-    expect(gleiche.report.actions.drift).toEqual({ nummer: 12, aktion: "unverändert", gepinnt: null, warnung: null });
+    expect(gleiche.report.actions.drift).toEqual({ nummer: 12, aktion: "unverändert", gepinnt: true, warnung: null });
     expect(schreibzugriffe(gleiche.api)).toEqual([]);
   });
   it("schreibt den Body bei geänderten Funden und öffnet ein geschlossenes Drift-Issue wieder — nie ein zweites", async () => {
     const andre = await audit({ epics, issues: [...fund, drift(12, "open")], dryRun: false });
     expect(andre.api.mock.calls.find(([method, path]) => method === "PATCH" && path === "issues/12")[2]).toEqual({ body: expect.stringContaining(DRIFT_MARKER) });
     expect(andre.api.mock.calls.some(([method, path]) => method === "POST" && path === "issues")).toBe(false);
-    expect(andre.report.actions.drift).toEqual({ nummer: 12, aktion: "aktualisiert", gepinnt: null, warnung: null });
+    expect(andre.report.actions.drift).toEqual({ nummer: 12, aktion: "aktualisiert", gepinnt: true, warnung: null });
     const wieder = await audit({ epics, issues: [...fund, drift(12, "closed"), drift(13, "closed")], dryRun: false });
     expect(wieder.api.mock.calls.find(([method, path]) => method === "PATCH" && path === "issues/12")[2]).toEqual({ state: "open", body: expect.stringContaining(DRIFT_MARKER) });
     expect(wieder.api.mock.calls.some(([, path]) => path.startsWith("issues/13"))).toBe(false);
@@ -409,7 +418,8 @@ describe("Sicherheit, Fehler und Workflow", () => {
     const bugs = load(readFileSync(new URL("../.github/workflows/nightly-bugs.yml", import.meta.url), "utf8"));
     const job = bugs.jobs.audit;
     expect(Object.keys(bugs.jobs)).toEqual(["report", "close", "audit"]);
-    expect(job.needs).toBeUndefined();
+    expect(job.needs).toBe("close");
+    expect(job.if).toContain("always()");
     expect(bugs.concurrency.group).toBe("nightly-bugs");
     expect(bugs.permissions).toEqual({ contents: "read", actions: "read", issues: "write" });
     expect(job.if).toContain("github.event_name == 'workflow_dispatch'");

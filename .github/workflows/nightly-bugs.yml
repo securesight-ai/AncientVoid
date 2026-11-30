@@ -90,7 +90,8 @@ jobs:
   # Reports classes a–g in the pinned "Tracker-Drift (automatisch)" issue; shadow mode closes
   # nothing. Runs after every completed nightly and on dispatch, like close.
   audit:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'nightly' && contains(fromJSON('["success", "failure", "timed_out", "action_required"]'), github.event.workflow_run.conclusion))
+    needs: close
+    if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'nightly' && contains(fromJSON('["success", "failure", "timed_out", "action_required"]'), github.event.workflow_run.conclusion)))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
