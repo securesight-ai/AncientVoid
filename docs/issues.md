@@ -18,10 +18,10 @@ dieser Standard ist der Weg dorthin. CI-seitige Details: [`ci-runbook.md`](ci-ru
 
 ## Pflicht-Zuordnung und Triage
 
-Jede offene Issue gehört zu genau einer Klasse und trägt — außer CI-Bugs —
-einen `BUG-NNNN`- oder `EPIC-Pn`-Bezug (Titel oder erste Body-Zeile). Eine
-Issue ohne Zuordnung wird zugeordnet oder mit Begründung geschlossen — nie
-liegen gelassen.
+Jede offene Issue gehört zu genau einer Klasse und trägt — außer CI-Bugs und
+dem Drift-Issue des Tracker-Audits — einen `BUG-NNNN`- oder `EPIC-Pn`-Bezug
+(Titel oder erste Body-Zeile). Eine Issue ohne Zuordnung wird zugeordnet oder
+mit Begründung geschlossen — nie liegen gelassen.
 
 Triage ist Agenten-/Nutzerarbeit per `gh issue list --state open` (kein
 Workflow, kein Auto-Labeling) zu zwei verpflichtenden Zeitpunkten:
@@ -80,13 +80,65 @@ werden. Konfiguration über die `issues`-Sektion der Hub-Config (ADR-0094 §1).
 - Sichtbar sind Bridge-Zustand und GitHub-Actions-Läufe in der PWA unter
   Automatismen → „Externe Automatismen" (`GET /api/automations/external`).
 
+## Tracker-Audit (EPIC-P94 T94.5)
+
+`scripts/issue-audit.mjs` vergleicht bei jedem abgeschlossenen `nightly`-Lauf
+(Job `audit` in `nightly-bugs.yml`, dieselbe Concurrency-Gruppe, Code nur von
+`main`) den SSOT (`bugs/`, `bugs/README.md`, `epics/`) mit dem Tracker und
+meldet Drift in sieben Klassen:
+
+| Klasse | Fund |
+|---|---|
+| a | Epic abgeschlossen (Vokabular und Regel K2 aus `scripts/epic-status.mjs`), Tracker-Issue offen |
+| b | Akte `open` oder `in-progress`, Issue geschlossen |
+| c | Akte `done`, Issue offen (ohne CI-Marker) |
+| d | `forge:` ohne Issue-Nummer oder ohne Akte |
+| e | offene Akte ohne Issue |
+| f | Epic-Statuszeile ohne Tracker-Nummer |
+| g | offene Issue ohne Stand (Kommentar oder Body-Änderung) älter als 14 Tage, außer Planungsentwürfen und On-hold |
+
+Die Funde stehen im gepinnten Issue „Tracker-Drift (automatisch)“ (Marker
+`<!-- ancientvoid-tracker-drift -->`), das der Job aktualisiert, bei null
+Funden mit Evidenz schließt und bei neuen Funden wieder öffnet — nie ein
+zweites. Es löst die frühere Hand-Tabelle „Bestand“ ab. **Automatisch
+geschlossen wird nur Klasse a** — mit Evidenz-Kommentar und Re-Open-Weg
+(`gh issue reopen <nr>`), und nur, wenn kein offener PR das Epic im Titel
+führt. Bis zum Umschalten (`SCHATTENBETRIEB` im Skript, nach zwei Läufen ohne
+Fehlalarm in Klasse a) meldet der Job Klasse a nur. Bug-Akte-gegen-Issue-Drift
+(b–e) wird nie automatisch geschlossen: `done` oder Re-Open ist eine fachliche
+Entscheidung. Lokal ohne Schreibzugriff:
+`GH_TOKEN=$(gh auth token) GITHUB_REPOSITORY=securesight-ai/AncientVoid node scripts/issue-audit.mjs --dry-run`.
+
+Zuordnung: Epic ↔ Issue über das Token `EPIC-P<n>` im Titel; Akte ↔ Issue über
+`BUG-NNNN` am Titelanfang oder `/issues/<n>` in `forge:` (steht der Link nur in
+der Indexzeile, gilt er). CI-Bug-Issues, das Drift-Issue und PRs zählen nicht
+als Akten-Issue. Der Stand einer Issue (Klasse g) ist der letzte Kommentar aus
+der Timeline (`commented`) oder die letzte Body-Änderung (GraphQL
+`lastEditedAt` — Body-Edits stehen nicht in der REST-Timeline), nie
+`updated_at`: Label, Umbenennung und Zuweisung schieben es ebenfalls. Ist der
+Stand nicht lesbar (GraphQL-Fehler), ist das selbst ein Klasse-g-Fund.
+Klasse f gilt für Epics ab P71: Die Tracker-Pflicht gilt seit EPIC-P71
+(18.11.2026), Epics davor sind kein Fund, sondern gezählter Altbestand.
+
+**Altbestand (Umzug GitLab → GitHub am 16.11.2026, Tracker-Pflicht seit
+EPIC-P71):** `forge:`-Links auf `gitlab.com/SiLenT_Tz/…` sind das private
+Archiv ohne GitHub-Issue — bei `done`/`wont-fix` kein Drift, bei
+`open`/`in-progress` „kein GitHub-Issue“ (Klasse e). Akten ohne Frontmatter
+oder mit `created:` vor dem 16.11.2026 unterlagen keiner Tracker-Pflicht: ein
+leeres oder nicht-GitHub `forge:` ist bei `done`/`wont-fix` dann kein
+Klasse-d-Fund. Der Audit zählt diesen Bestand und weist ihn im Bericht aus —
+nichts wird still übersprungen; eine Akte ohne lesbaren Status ist ein Fund
+(`unlesbar`).
+
 ## Ausnahmen des Tracker-Audits
 
-Ausnahmen sind explizit und begründet; `scripts/issue-audit.mjs` (EPIC-P94 T94.5)
-liest diese Tabelle. Eine Ausnahme, die kein driftendes Objekt mehr betrifft, ist
-veraltet und wird gestrichen. Epics **vor P71** (P0–P70) sind von Klasse f
-ausgenommen: Die Tracker-Pflicht gilt seit P71 (18.11.2026); für sie wird kein
-Issue nachträglich angelegt.
+Ausnahmen sind explizit und begründet; `scripts/issue-audit.mjs` liest diese
+Tabelle. Schlüssel ist `EPIC-P<n>`, `BUG-NNNN` oder `#<nummer>`, Klasse ein
+Buchstabe b–g (a ist nie zulässig). Eine Ausnahme nimmt den Fund aus der
+Zählung; eine Zeile ohne aktuellen Fund ist selbst ein Fund („Ausnahme
+veraltet“) — die Ratsche geht nur nach unten. Epics **vor P71** (P0–P70) sind
+von Klasse f ausgenommen: Die Tracker-Pflicht gilt seit P71 (18.11.2026); für
+sie wird kein Issue nachträglich angelegt.
 
 | Schlüssel | Klasse | Begründung |
 |---|---|---|
@@ -97,17 +149,3 @@ Issue nachträglich angelegt.
 | EPIC-P79 | f | abgeschlossen 25.11.2026 (Geräteabnahme nach P000 verschoben, T000.38) — kein Issue nachträglich |
 | EPIC-P80 | f | abgeschlossen 25.11.2026 (Menschen-Abnahme nach P000 verschoben, T000.37) — kein Issue nachträglich |
 | EPIC-P93 | f | abgeschlossen am 30.11.2026 (PR #554), nach der Tracker-Sichtung des Epics; Menschen-Abnahme nach P000 — kein offener Agentenrest, kein Issue nachträglich |
-
-## Bestand (Sichtung 18.11.2026, EPIC-P71 T71.6)
-
-| Issue | Klasse/Bezug | Entscheidung |
-|---|---|---|
-| #5 | BUG-0167 (offen, Pin fastify 5.12.5) | bleibt offen — echter Bug, macOS-gebunden |
-| #6 | EPIC-P61 (offen) | bleibt offen — trackt Epic-Umsetzung |
-| #28 | BUG-0176 (offen, E2E-Flake) | bleibt offen — echter Bug |
-| #83 | BUG-0217 (nachgezogen), Label `bug` | offen — Zeitrenne Hosted-Runner, BUG-0170-Umfeld |
-| #84 | BUG-0187 (fixed, EPIC-P63 T63.2/AC-P63-2, PR #94) | geschlossen mit Evidenz-Kommentar |
-| #85 | BUG-0218 (nachgezogen), Label `bug` | offen — zeitkritische Flakes Tier A, BUG-0170-Umfeld |
-| #100–#104 | CI-Bugs (Nightly 44293072822) | bleiben offen bis ihr Job grün läuft → Auto-Close |
-
-Sichtung wiederholen: siehe Triage-Zeitpunkte oben.
