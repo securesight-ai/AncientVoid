@@ -30,8 +30,10 @@ test.describe("securesight-Anbindung: Formular bleibt reagierend", () => {
     // Auch die Modellwahl (Nutzerwunsch 2026-10-30) bleibt bedienbar, ohne
     // dass die Vorgabe „Standard-Routing“ einen Zustands-Loop auslöst.
     await expect(app.getByLabel("Modell", { exact: true })).toHaveValue("");
-    await app.getByLabel("Modell", { exact: true }).selectOption("zai/glm-5.3");
-    await expect(app.getByLabel("Modell", { exact: true })).toHaveValue("zai/glm-5.3");
+    // Vorgabeliste seit dem 30.11.2026 mit glm-5.4 zuerst (neuestes GLM), glm-5.3-flash als Flash-Tier.
+    await app.getByLabel("Modell", { exact: true }).selectOption("zai/glm-5.4");
+    await expect(app.getByLabel("Modell", { exact: true })).toHaveValue("zai/glm-5.4");
+    await expect(app.getByLabel("Modell", { exact: true }).locator("option[value='zai/glm-5.3']")).toHaveCount(0);
 
     // Das Formular lebt noch: zurück auf Anthropic ist möglich.
     await app.getByLabel("Provider").selectOption("anthropic");

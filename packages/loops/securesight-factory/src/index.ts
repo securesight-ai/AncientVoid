@@ -13,7 +13,8 @@ import { listFiles, readJson, tailLines, under } from "./files.ts";
  * kein Eingriff in die Factory-Installation. */
 const DEFAULT_MODELS: Record<"anthropic" | "zai", string[]> = {
   anthropic: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
-  zai: ["glm-5.3", "glm-5.3-flash"],
+  // Neuestes GLM zuerst (Nutzerentscheid 30.11.2026: glm-5.4, live „OK“ über maki, dsh und omp); der Flash-Tier bleibt bei 5.3, ein 5.4-Flash gibt es nicht.
+  zai: ["glm-5.4", "glm-5.3-flash"],
 };
 const PROVIDER_LABEL: Record<"anthropic" | "zai", string> = { anthropic: "Anthropic", zai: "Z.ai" };
 
