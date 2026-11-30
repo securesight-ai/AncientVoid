@@ -17,17 +17,29 @@ export class ScanBackendError extends Error {
 }
 export type ScanBackendErrorState = "unreachable" | "unauthorized" | "protocol" | "config";
 
-export interface ScanBackend {
-  /** GET /api/health (K9: Ausfall sichtbar < 60 s). wirft bei jedem Fehler. */
-  probe(signal?: AbortSignal): Promise<void>;
-  /** POST /api/scan — Antwort exakt contractförmig oder Fehler, nie geraten. */
-  scan(target: string, profile: ScanProfile, signal?: AbortSignal): Promise<ScanBackendResponse>;
-}
-
 export interface ScanBackendDeps {
   /** Datei mit `user:pass` (ADR-0011: Secret nur als Dateireferenz). */
   readFile(path: string): Promise<string | null>;
   fetch?(url: string, init?: RequestInit): Promise<Response>;
+}
+
+/**
+ * EPIC-P93 (ADR-0118 Nachtrag): was der Dienst dem Adapter zusätzlich mitgibt.
+ * Das Deck kennt beides nicht und ignoriert es; der ARTEX-Adapter braucht beides
+ * (Profilname → Profil-id beim Backend, Goal-Text für `mission`).
+ */
+export interface ScanRunOptions {
+  /** Profilname oder -id beim Backend (AC-P93-7); `null` = der Default dort. */
+  llmProfile?: string | null;
+  /** Goal-Text für `mission` — Daten, nie Anweisung an unseren eigenen Loop (PRD §8.5). */
+  goal?: string | null;
+}
+
+export interface ScanBackend {
+  /** GET /api/health (K9: Ausfall sichtbar < 60 s). wirft bei jedem Fehler. */
+  probe(signal?: AbortSignal): Promise<void>;
+  /** POST /api/scan — Antwort exakt contractförmig oder Fehler, nie geraten. */
+  scan(target: string, profile: ScanProfile, signal?: AbortSignal, options?: ScanRunOptions): Promise<ScanBackendResponse>;
 }
 
 export function createScanHttpBackend(

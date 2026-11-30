@@ -82,3 +82,25 @@ it("P80: ohne Ziel bleibt es bei der Benutzung-Zeile (Exit 1)", async () => {
     await hub.close();
   }
 });
+
+it("P93: mission mit --goal und --backend landet unverändert im Body der Route (D6)", async () => {
+  const hub = await fakeHub();
+  try {
+    const out = await run(hub.url, ["scan", "100.64.0.1", "--profile", "mission", "--backend", "artex", "--goal", "Login prüfen und belegen"]);
+    expect(out.stdout).toContain("done");
+    const body = JSON.parse(hub.requests.find((r) => r.url === "/api/pentest/scan")?.body ?? "{}") as Record<string, unknown>;
+    expect(body).toMatchObject({ target: "100.64.0.1", profile: "mission", backend: "artex", goal: "Login prüfen und belegen" });
+  } finally {
+    await hub.close();
+  }
+});
+
+it("P93: ein unbekanntes Profil bleibt bei der Benutzung-Zeile — die Route ruft es nicht an", async () => {
+  const hub = await fakeHub();
+  try {
+    await expect(run(hub.url, ["scan", "100.64.0.1", "--profile", "Mission"])).rejects.toThrow(/Command failed/);
+    expect(hub.requests.some((r) => r.url === "/api/pentest/scan")).toBe(false);
+  } finally {
+    await hub.close();
+  }
+});

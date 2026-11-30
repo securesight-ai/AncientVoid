@@ -10,13 +10,18 @@ import {
   SCAN_EVENT_MAX_BYTES,
   SCAN_OUTPUT_MAX_CHARS,
   SCAN_RISKY_TOOLS,
+  type PentestBackendStatus,
   type PentestJobSummary,
+  type PentestSettingsBackend,
+  type ScanBackendDecl,
+  type ScanProfile,
   type ScanTargetEntry,
   type ScanTool,
   type ScanToolDecl,
 } from "@ancientvoid/contracts";
 import type { ApprovalService, OperationStore } from "../approvals/index.ts";
-import { createScanHttpBackend, ScanBackendError, type ScanBackend } from "./backend.ts";
+import { createScanHttpBackend, ScanBackendError, type ScanBackend, type ScanBackendDeps } from "./backend.ts";
+import { createScanArtexBackend } from "./backend-artex.ts";
 import { createScanJournal, type JournalDeps, type ScanJournal } from "./journal.ts";
 
 /**
@@ -25,6 +30,12 @@ import { createScanJournal, type JournalDeps, type ScanJournal } from "./journal
  * ins Journal (K7) und lagert Volltexte als Blob (K5). Der Analysekopf bleibt
  * der unsrige: geparst wird deterministisch, Backend-Text ist Daten, nie
  * Anweisung (PRD §8.5, D3).
+ *
+ * EPIC-P93 (ADR-0118 Nachtrag): der Dienst bedient mehrere Backends — das Deck
+ * (P80) und ARTEX, jedes für seinen Zweck. Ein Lauf geht an das Backend, das
+ * das Profil bedient; die Bestände bleiben getrennt, der Journal-Eintrag nennt
+ * das Backend. Ohne Konfiguration fehlt kein Backend still: `backends` bleibt
+ * leer und der Status sagt es (K10).
  */
 
 export interface ScanServiceConfig {
@@ -42,12 +53,25 @@ export interface ScanServiceConfig {
   targets: ScanTargetEntry[];
   /** Deklarierte Tools (D4): riskante laufen nur über den Approval-Weg. */
   tools: ScanToolDecl[];
+  /**
+   * EPIC-P93: die Backends dieser Installation (die Weiche). Sind keine
+   * deklariert, gilt `backendUrl` allein als Deck-Backend (P80, unverändert).
+   */
+  backends?: ScanBackendDecl[];
+}
+
+/** EPIC-P93: die Einstellungen, die der Dienst braucht (SettingsStore-Form). */
+interface ScanSettings {
+  get(key: string): string | null;
+  set(key: string, value: string | null): void;
 }
 
 export interface ScanServiceDeps extends JournalDeps {
   fetch?(url: string, init?: RequestInit): Promise<Response>;
   approvals?: ApprovalService;
   operations?: OperationStore;
+  /** EPIC-P93: der SettingsStore des Hubs (Schlüssel `pentest.backend.<id>.llmProfile`). */
+  settings?: ScanSettings;
   logger?: { info(m: string): void; warn(m: string): void; error(m: string): void };
 }
 
@@ -55,6 +79,17 @@ type ScanToolName = ScanTool;
 
 /** Pseudo-Session für Freigaben ohne Session-Kontext (Muster knowledge). */
 const SCAN_SESSION = "pentest";
+
+/** EPIC-P93: ein Backend der Weiche — Deklaration, Adapter, Probe-Zustand. */
+interface ScanBackendEntry {
+  decl: ScanBackendDecl;
+  backend: ScanBackend;
+  state: PentestBackendStatus["state"];
+  detail: string | null;
+  checkedAt: string | null;
+  /** ÄNDERBAR ist nur ARTEX (AC-P93-7): das Deck nimmt kein Profil pro Aufruf an. */
+  editable: boolean;
+}
 
 /** Persistierter Freigaben-Payload (ADR-0019): beim Ausführen neu geprüft, nie geglaubt. */
 const ScanRunPayload = z.object({ request: PentestScanRequest, actor: z.string().nullable() });
@@ -65,7 +100,7 @@ export class ScanService {
   private readonly config: ScanServiceConfig;
   private readonly deps: ScanServiceDeps;
   private readonly journal: ScanJournal;
-  private readonly backend: ScanBackend | null;
+  private readonly backends: ScanBackendEntry[];
   private statusCache: PentestStatus;
   private timer: ReturnType<typeof setInterval> | null = null;
 
@@ -73,24 +108,68 @@ export class ScanService {
     this.config = config;
     this.deps = deps;
     this.journal = createScanJournal(deps, dir, { windowHours: config.windowHours });
-    this.backend =
-      config.backendUrl && config.enabled
-        ? createScanHttpBackend(
-            { url: config.backendUrl, timeoutMs: config.timeoutMs, ...(config.credentialsFile ? { credentialsFile: config.credentialsFile } : {}) },
-            { readFile: deps.readFile, ...(deps.fetch ? { fetch: deps.fetch } : {}) },
-          )
-        : null;
-    this.statusCache = this.backend
-      ? { configured: true, state: "unknown", detail: "noch nicht geprüft", checkedAt: null, probeIntervalMs: config.probeIntervalMs }
-      : {
-          configured: false,
-          state: "config",
-          detail: this.config.enabled
-            ? "Kein Backend angebunden — pentest.backendUrl fehlt (credentialsFile als Dateireferenz, ADR-0011)."
-            : "pentest.enabled ist aus.",
-          checkedAt: null,
-          probeIntervalMs: config.probeIntervalMs,
-        };
+    this.backends = this.buildBackends(deps);
+    this.statusCache = this.summaryStatus();
+  }
+
+  /** Die Weiche: deklarierte Backends, sonst das Einzel-Backend aus `backendUrl` (P80). */
+  private buildBackends(deps: ScanServiceDeps): ScanBackendEntry[] {
+    const deklariert = this.config.backends ?? [];
+    const Liste = deklariert.length > 0
+      ? deklariert
+      : this.config.backendUrl && this.config.enabled
+        ? [deckFallbackDecl(this.config)]
+        : [];
+    const adapterDeps: ScanBackendDeps = { readFile: deps.readFile, ...(deps.fetch ? { fetch: deps.fetch } : {}) };
+    return Liste.map((decl): ScanBackendEntry => ({
+      decl,
+      backend:
+        decl.kind === "artex"
+          ? createScanArtexBackend(
+              {
+                url: decl.url,
+                pollIntervalMs: decl.pollIntervalMs ?? this.config.probeIntervalMs,
+                timeoutMs: decl.jobTimeoutMs ?? this.config.timeoutMs,
+                ...(decl.credentialsFile ? { credentialsFile: decl.credentialsFile } : {}),
+              },
+              adapterDeps,
+            )
+          : createScanHttpBackend(
+              { url: decl.url, timeoutMs: decl.jobTimeoutMs ?? this.config.timeoutMs, ...(decl.credentialsFile ? { credentialsFile: decl.credentialsFile } : {}) },
+              adapterDeps,
+            ),
+      state: "unknown",
+      detail: "noch nicht geprüft",
+      checkedAt: null,
+      editable: decl.kind === "artex",
+    }));
+  }
+
+  /** Der wirksame Profilwert: die Einstellung schlägt den Konfigurations-Default (AC-P93-7). */
+  private llmProfileFor(decl: ScanBackendDecl): string | null {
+    const gespeichert = this.deps.settings?.get(`pentest.backend.${decl.id}.llmProfile`);
+    return gespeichert ?? decl.llmProfile ?? null;
+  }
+
+  /** GET/PUT /api/settings/pentest/backends/:id (AC-P93-7). */
+  settingsView(): PentestSettingsBackend[] {
+    return this.backends.map((b) => ({
+      id: b.decl.id,
+      label: b.decl.label,
+      kind: b.decl.kind,
+      llmProfile: this.deps.settings?.get(`pentest.backend.${b.decl.id}.llmProfile`) ?? null,
+      defaultLlmProfile: b.decl.llmProfile ?? null,
+      editable: b.editable,
+    }));
+  }
+
+  setLlmProfile(backendId: string, value: string | null): { ok: true } | { ok: false; error: string } {
+    const entry = this.backends.find((b) => b.decl.id === backendId);
+    if (!entry) return { ok: false, error: `Kein Backend „${backendId}" — die Liste oben nennt die.` };
+    if (!entry.editable) return { ok: false, error: `${entry.decl.label} nimmt kein Profil pro Auftrag an — das steht in der Konfiguration.` };
+    if (!this.deps.settings) return { ok: false, error: "Kein Einstellungsspeicher — hier ist nichts zu setzen." };
+    this.deps.settings.set(`pentest.backend.${backendId}.llmProfile`, value);
+    return { ok: true };
   }
 
   /** K7: Journal neu aufbauen; Läufe aus einem früheren Prozess sterben sichtbar. */
@@ -118,7 +197,15 @@ export class ScanService {
   }
 
   targets(): ScanTargetEntry[] {
-    return this.config.targets;
+    if (this.backends.length === 0) return this.config.targets;
+    const alle = new Map<string, ScanTargetEntry>();
+    for (const entry of this.backends) for (const t of entry.decl.targets) if (!alle.has(t.target)) alle.set(t.target, t);
+    return [...alle.values()];
+  }
+
+  /** Die Ziel- und Profilliste je Backend für PWA und hubctl (EPIC-P93). */
+  backendsView(): { id: string; label: string; kind: "deck-http" | "artex"; targets: ScanTargetEntry[]; profiles: ScanProfile[] }[] {
+    return this.backends.map((b) => ({ id: b.decl.id, label: b.decl.label, kind: b.decl.kind, targets: b.decl.targets, profiles: b.decl.profiles }));
   }
 
   tools(): ScanToolDecl[] {
@@ -126,21 +213,55 @@ export class ScanService {
   }
 
   async probe(): Promise<PentestStatus> {
-    if (!this.backend) return this.statusCache;
-    try {
-      await this.backend.probe();
-      this.statusCache = { configured: true, state: "ok", detail: null, checkedAt: this.now(), probeIntervalMs: this.config.probeIntervalMs };
-    } catch (err) {
-      const state = err instanceof ScanBackendError ? err.state : "unreachable";
-      this.statusCache = {
-        configured: true,
-        state,
-        detail: err instanceof Error ? err.message : String(err),
-        checkedAt: this.now(),
+    for (const entry of this.backends) {
+      try {
+        await entry.backend.probe();
+        entry.state = "ok";
+        entry.detail = null;
+      } catch (err) {
+        entry.state = err instanceof ScanBackendError ? err.state : "unreachable";
+        entry.detail = err instanceof Error ? err.message : String(err);
+      }
+      entry.checkedAt = this.now();
+    }
+    this.statusCache = this.summaryStatus();
+    return this.statusCache;
+  }
+
+  /** Die Kopfzeile: der Zustand des BACKENDS, das tatsächlich bedient (P93). */
+  private summaryStatus(): PentestStatus {
+    if (this.backends.length === 0) {
+      return {
+        configured: false,
+        state: "config",
+        detail: this.config.enabled
+          ? "Kein Backend angebunden — pentest.backends bzw. pentest.backendUrl fehlt (credentialsFile als Dateireferenz, ADR-0011)."
+          : "pentest.enabled ist aus.",
+        checkedAt: null,
         probeIntervalMs: this.config.probeIntervalMs,
+        backends: [],
       };
     }
-    return this.statusCache;
+    const defaultBackend = this.backends[0]!;
+    return {
+      configured: true,
+      state: defaultBackend.state,
+      detail: defaultBackend.detail,
+      checkedAt: defaultBackend.checkedAt,
+      probeIntervalMs: this.config.probeIntervalMs,
+      backends: this.backends.map((b) => ({
+        id: b.decl.id,
+        label: b.decl.label,
+        kind: b.decl.kind,
+        configured: true,
+        state: b.state,
+        detail: b.detail,
+        checkedAt: b.checkedAt,
+        profiles: b.decl.profiles,
+        llmProfile: this.llmProfileFor(b.decl),
+        editable: b.editable,
+      })),
+    };
   }
 
   jobs(): PentestScanJob[] {
@@ -180,8 +301,10 @@ export class ScanService {
   requestScan(raw: unknown, actor: string | null): { approvalId: string; summary: string } | { error: string } | null {
     const request = PentestScanRequest.safeParse(raw);
     if (!request.success) return { error: `${request.error.issues[0]?.path.join(".") || "target"}: ${request.error.issues[0]?.message ?? "ungültig"}` };
-    if (!this.backend) return { error: this.statusCache.detail ?? "Kein Backend angebunden." };
-    const refused = this.refuseOffList(request.data.target);
+    if (!this.backends.length) return { error: this.statusCache.detail ?? "Kein Backend angebunden." };
+    const entry = this.pick(request.data);
+    if (!entry) return { error: `Kein Backend bedient Profil ${request.data.profile} auf „${request.data.target}" — die Liste oben nennt die.` };
+    const refused = this.refuseOffList(request.data.target, entry);
     if (refused) return { error: refused };
     if (!this.deps.approvals || !this.deps.operations) return { error: "Keine Freigabe-Warteschlange konfiguriert — hier ist nichts zu fragen." };
     const summary = `${actor ?? "Jemand"} möchte einen ${request.data.profile}-Scan auf „${request.data.target}" (${request.data.tool}).`;
@@ -215,15 +338,30 @@ export class ScanService {
     return decl ? decl.risky || (SCAN_RISKY_TOOLS as readonly string[]).includes(tool) : (SCAN_RISKY_TOOLS as readonly string[]).includes(tool);
   }
 
-  /** D5: gescannt wird nur, was auf der Allowliste steht — sonst sichtbarer Abbruch. */
-  private refuseOffList(target: string): string | null {
-    if (this.config.targets.some((t) => t.target === target)) return null;
-    return `Ziel „${target}" steht nicht auf der Allowliste (D5) — scannen tue ich nur, was dort steht.`;
+  /** D5: gescannt wird nur, was auf der Allowliste steht — sonst sichtbarer Abbruch.
+   * Je Backend (P93): was das eine darf, darf das andere noch lange nicht. */
+  private refuseOffList(target: string, entry: ScanBackendEntry | null): string | null {
+    const Liste = entry ? entry.decl.targets : this.config.targets;
+    if (Liste.length === 0 || Liste.some((t) => t.target === target)) return null;
+    return `Ziel „${target}" steht nicht auf der Allowliste${entry ? ` von ${entry.decl.label}` : ""} (D5) — scannen tue ich nur, was dort steht.`;
+  }
+
+  /** Die Weiche (P93): ausdrückliche Wahl, sonst das Backend, das Profil und Ziel bedient. */
+  private pick(request: PentestScanRequest): ScanBackendEntry | null {
+    const like = this.backends.filter((b) => b.decl.enabled !== false);
+    if (request.backend) return like.find((b) => b.decl.id === request.backend) ?? null;
+    return like.find((b) => b.decl.profiles.includes(request.profile) && b.decl.targets.some((t) => t.target === request.target))
+      ?? like.find((b) => b.decl.profiles.includes(request.profile))
+      ?? null;
   }
 
   private async run(request: PentestScanRequest, approvalId: string | null, _actor: string | null): Promise<ScanCall<{ job: PentestScanJob }>> {
-    if (!this.backend) return { ok: false, error: this.statusCache.detail ?? "Kein Backend angebunden." };
-    const refused = this.refuseOffList(request.target);
+    const entry = this.pick(request);
+    if (!entry) {
+      if (request.backend) return { ok: false, error: `Kein Backend „${request.backend}" — die Liste oben nennt die.` };
+      return { ok: false, error: this.statusCache.detail ?? "Kein Backend angebunden." };
+    }
+    const refused = this.refuseOffList(request.target, entry);
     if (refused) return { ok: false, error: refused };
     if (this.isRisky(request.tool) && !approvalId) return { ok: false, error: `Tool ${request.tool} ist als riskant deklariert — es läuft nur über die Freigabe (D4).` };
 
@@ -232,6 +370,7 @@ export class ScanService {
       target: request.target,
       profile: request.profile,
       tool: request.tool,
+      backend: entry.decl.label,
       state: "queued",
       sourceRef: null,
       approvalId,
@@ -249,7 +388,11 @@ export class ScanService {
 
     let response;
     try {
-      response = await this.backend.scan(request.target, request.profile, AbortSignal.timeout(this.config.timeoutMs));
+      const timeoutMs = entry.decl.jobTimeoutMs ?? this.config.timeoutMs;
+      response = await entry.backend.scan(request.target, request.profile, AbortSignal.timeout(timeoutMs), {
+        llmProfile: this.llmProfileFor(entry.decl),
+        goal: request.goal ?? null,
+      });
     } catch (err) {
       job.state = isTimeout(err) ? "timeout" : "failed";
       job.error = err instanceof Error ? err.message : String(err);
@@ -262,6 +405,7 @@ export class ScanService {
       hosts: response.parsed.hosts.length,
       hostsUp: response.parsed.hosts.filter((h) => h.status !== null && /up/i.test(h.status)).length,
       portsOpen: response.parsed.hosts.reduce((n, h) => n + h.ports.filter((p) => p.endsWith(":open")).length, 0),
+      findings: response.parsed.findings.length,
       truncated: (response.output?.length ?? 0) >= SCAN_OUTPUT_MAX_CHARS,
     };
     // K5: Volltext als Blob (die ganze Backend-Antwort), die Journal-Zeile bleibt unter der Grenze.
@@ -280,6 +424,20 @@ export class ScanService {
   private now(): string {
     return new Date().toISOString();
   }
+}
+
+/** EPIC-P93: die alte Einzel-Backend-Konfiguration als Deck-Deklaration — unverändertes Verhalten. */
+function deckFallbackDecl(config: ScanServiceConfig): ScanBackendDecl {
+  return {
+    id: "default",
+    kind: "deck-http",
+    label: "SiLenT-Deck",
+    url: config.backendUrl ?? "",
+    profiles: ["quick", "services", "full"],
+    targets: config.targets,
+    enabled: true,
+    ...(config.credentialsFile ? { credentialsFile: config.credentialsFile } : {}),
+  };
 }
 
 function isTimeout(err: unknown): boolean {

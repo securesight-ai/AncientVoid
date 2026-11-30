@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { PentestScanRequest, type PentestStatus } from "@ancientvoid/contracts";
+import { PentestScanRequest, PentestSettingsUpdate, type PentestSettingsResponse, type PentestStatus } from "@ancientvoid/contracts";
 import type { RouteContext } from "../../route-context.ts";
 
 /**
@@ -16,6 +16,7 @@ const UNCONFIGURED: PentestStatus = {
   detail: "pentest-Block fehlt in der Konfiguration — die Seite erklärt das, statt still zu sein.",
   checkedAt: null,
   probeIntervalMs: 30_000,
+  backends: [],
 };
 
 export function registerScanRoutes(app: FastifyInstance, ctx: RouteContext): void {
@@ -25,7 +26,23 @@ export function registerScanRoutes(app: FastifyInstance, ctx: RouteContext): voi
     configured: ctx.scan !== undefined,
     targets: ctx.scan?.targets() ?? [],
     tools: ctx.scan?.tools() ?? [],
+    backends: ctx.scan?.backendsView() ?? [],
   }));
+
+  // EPIC-P93 (AC-P93-7): das Profil je Backend, das es annimmt. Liegt unter
+  // /api/settings und fällt damit unter die Policy `settings.manage`.
+  app.get("/api/settings/pentest", async (): Promise<PentestSettingsResponse> => ({
+    backends: ctx.scan?.settingsView() ?? [],
+  }));
+
+  app.put("/api/settings/pentest", async (req, reply) => {
+    const body = PentestSettingsUpdate.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: `${body.error.issues[0]?.path.join(".") || "body"}: ${body.error.issues[0]?.message ?? "ungültig"}` });
+    if (!ctx.scan) return reply.code(503).send({ error: "pentest ist nicht konfiguriert — es gibt kein Backend, dem man ein Profil geben könnte." });
+    const res = ctx.scan.setLlmProfile(body.data.backend, body.data.llmProfile);
+    if (!res.ok) return reply.code(422).send({ error: res.error });
+    return { backends: ctx.scan.settingsView() };
+  });
 
   app.get("/api/pentest/jobs", async () => ({
     configured: ctx.scan !== undefined,
