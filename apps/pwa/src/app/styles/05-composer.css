@@ -134,6 +134,46 @@
   color: var(--err);
 }
 
+/* ADR-0104: Prompt-Verlauf. Am Handy ist der Knopf der einzige Zugang (dort gibt es kein
+ * ↑), auf der Tastatur sind ↑/↓ derselbe Weg — die Liste nennt ihn im Titel. Die Liste
+ * wächst nach unten und scrollt selbst, damit sie das Eingabefeld nie aus dem Fenster
+ * drängt (BUG-0289: in niedrigen Fenstern ist unter der Eingabe schon zu wenig Platz). */
+.composer-history {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.composer-history .history-toggle {
+  flex: 0 0 auto;
+}
+
+.composer-history-list {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: min(38vh, 300px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 4px;
+  background: var(--bg);
+  scrollbar-width: thin;
+}
+
+.composer-history-list .history-entry {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--text-sm);
+}
+
 /* T1.5-8 Prompt-Enhancer split-preview */
 .enhance-preview {
   display: grid;

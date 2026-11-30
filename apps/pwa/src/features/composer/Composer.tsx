@@ -16,6 +16,8 @@ import { openClipboardShelf } from "../../shared/clipboard-shelf.ts";
 import { imageFilesFrom, imagePathsFrom } from "../../shared/paste-images.ts";
 import { requestAttach } from "../../shared/attach-external.ts";
 import { ShelfGlyph, useShelfCount } from "../clipboard/ClipboardShelf.tsx";
+import { pfeilErlaubt, verlaufBlättern, verlaufKurz, type BlätterRichtung } from "./prompt-history.ts";
+import { leseVerlauf } from "./prompt-history-store.ts";
 
 /** T1.5-8: enhance.ts only has a real implementation for these adapters —
  * never offer the button for an adapter it can't actually enhance for
@@ -47,6 +49,8 @@ export function Composer({
   adapterEnhance,
   commands,
   commandScope,
+  historyScope,
+  historyTick,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -87,6 +91,13 @@ export function Composer({
   /** Which surface this composer is: Neu-Session filters scope "start",
    * a session reply filters "steer". */
   commandScope?: "start" | "steer";
+  /** ADR-0104: Prompt-Verlauf — die Sitzung, deren eigene Eingaben dieses Feld
+   * wiederholen darf. Ohne Angabe kein Verlauf (z. B. das Neu-Formular, das noch keine
+   * Sitzung hat). */
+  historyScope?: string;
+  /** Zähler, den der Aufrufer nach jedem gesendeten Prompt erhöht: der Composer liest
+   * den Ring dann neu. Geschrieben wird er beim Aufrufer — nur der kennt den Endtext. */
+  historyTick?: number;
 }) {
   const api = useApi();
   // ADR-0042: slash layer — suggestions while typing the first "/word",
@@ -119,6 +130,48 @@ export function Composer({
   const [touched, setTouched] = useState(false);
   // Grund, wenn ein eingefügter Bildpfad nicht zu holen war (Linux/Wayland-Fall).
   const [pfadHinweis, setPfadHinweis] = useState("");
+  // ADR-0104: Prompt-Verlauf. ↑/↓ auf der Tastatur (shell-mäßig, der ungesendete
+  // Entwurf bleibt gerettet), Knopf + Liste am Handy. Der Ring selbst ist Gerätezustand
+  // in `prompt-history-store.ts`; die Regel liegt in `prompt-history.ts` (dort getestet).
+  const [verlauf, setVerlauf] = useState<string[]>(() => (historyScope ? leseVerlauf(historyScope) : []));
+  const [verlaufIndex, setVerlaufIndex] = useState(-1);
+  const [verlaufOffen, setVerlaufOffen] = useState(false);
+  const entwurfRef = useRef("");
+  useEffect(() => {
+    setVerlauf(historyScope ? leseVerlauf(historyScope) : []);
+    setVerlaufIndex(-1);
+    entwurfRef.current = "";
+  }, [historyScope, historyTick]);
+
+  /** Pfeil blättert nur, wenn die Regel (ADR-0104) das erlaubt; sonst gehört der
+   * Pfeil der Cursor-Bewegung und die Taste bleibt unberührt. */
+  const imVerlaufBlättern = (richtung: BlätterRichtung): boolean => {
+    if (verlauf.length === 0) return false;
+    const feld = inputRef.current;
+    const cursor = feld && typeof feld.selectionStart === "number" ? feld.selectionStart : value.length;
+    if (!pfeilErlaubt(richtung, value, cursor, verlaufIndex)) return false;
+    if (verlaufIndex < 0) entwurfRef.current = value;
+    const erg = verlaufBlättern(verlauf, verlaufIndex, richtung, entwurfRef.current);
+    setVerlaufIndex(erg.index);
+    onChange(erg.text);
+    requestAnimationFrame(() => {
+      const f = inputRef.current;
+      if (!f) return;
+      f.focus();
+      const ende = f.value.length;
+      f.setSelectionRange(ende, ende);
+    });
+    return true;
+  };
+
+  /** Ein Eintrag aus der Handy-Liste: direkt ins Feld, Blättern dabei beendet. */
+  const eintragNehmen = (eintrag: string) => {
+    setVerlaufIndex(-1);
+    entwurfRef.current = "";
+    setVerlaufOffen(false);
+    onChange(eintrag);
+    inputRef.current?.focus();
+  };
 
   /** Bildpfade aus der Zwischenablage in echte Dateien verwandeln: der Hub auf
    * demselben Rechner liest sie, danach läuft der normale Anhang-Weg. */
@@ -359,6 +412,20 @@ export function Composer({
               return;
             }
           }
+          // ADR-0104: Prompt-Verlauf. ↑ holt die eigene letzte Eingabe, ↓ geht wieder
+          // vorwärts, Esc gibt den geretteten Entwurf zurück. Die Vorschlagsliste oben
+          // hat Vorrang — die Pfeile gehören ihr, solange sie offen ist.
+          if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+            if (imVerlaufBlättern(e.key === "ArrowUp" ? "zurück" : "vor")) e.preventDefault();
+            return;
+          }
+          if (verlaufIndex >= 0 && e.key === "Escape") {
+            e.preventDefault();
+            onChange(entwurfRef.current);
+            setVerlaufIndex(-1);
+            entwurfRef.current = "";
+            return;
+          }
           if (onSubmit && (e.metaKey || e.ctrlKey) && e.key === "Enter" && !disabled) {
             e.preventDefault();
             onSubmit();
@@ -366,6 +433,54 @@ export function Composer({
         }}
         title={onSubmit ? t("composer.send_hint") : undefined}
       />
+      {/* ADR-0104: am Handy gibt es keinen ↑-Knopf, also ist der Verlauf hier ein
+       * sichtbarer Knopf mit Liste. Auf der Tastatur sind ↑/↓ derselbe Weg (Hint im
+       * Titel) — deshalb zeigt die Liste ihn selbst auch so. */}
+      {historyScope ? (
+        <div class="composer-history" data-testid="composer-history">
+          <Button
+            variant="subtle"
+            size="sm"
+            class="history-toggle"
+            data-testid="composer-history-toggle"
+            aria-expanded={verlaufOffen}
+            title={t("composer.history_hint")}
+            onClick={() => setVerlaufOffen((offen) => !offen)}
+          >
+            {`\u2191 ${t("composer.history_button")}`}
+            {verlauf.length > 0 ? ` \u00b7 ${verlauf.length}` : ""}
+          </Button>
+          {verlaufOffen && (
+            <div
+              class="composer-history-list"
+              role="listbox"
+              aria-label={t("composer.history_label")}
+              data-testid="composer-history-list"
+            >
+              {verlauf.length === 0 ? (
+                <div class="dim" data-testid="composer-history-empty">
+                  {t("composer.history_empty")}
+                </div>
+              ) : (
+                verlauf.slice(0, 20).map((eintrag, i) => (
+                  <Button
+                    key={`${i}:${eintrag.slice(0, 32)}`}
+                    variant="link"
+                    size="sm"
+                    class="history-entry"
+                    role="option"
+                    aria-selected={i === verlaufIndex}
+                    data-testid="composer-history-entry"
+                    onClick={() => eintragNehmen(eintrag)}
+                  >
+                    {verlaufKurz(eintrag)}
+                  </Button>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      ) : null}
       {suggestions.length > 0 && (
         <div class="composer-notice" role="listbox" aria-label={t("composer.commands")}>
           {suggestions.map((c, i) => (
