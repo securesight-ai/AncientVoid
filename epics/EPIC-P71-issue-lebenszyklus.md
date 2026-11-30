@@ -1,6 +1,6 @@
 # EPIC-P71 — Issue-Lebenszyklus: Anlegen, Triage, Abarbeiten, Schließen
 
-**Status:** umgesetzt 18.11.2026 — Start auf Nutzervotum („EPIC-P71 abarbeiten"); Belege und Retro in §8 · **Phase:** P71 · **Dauer:** 2–3 Agenten-Tage · **Abhängigkeit:** keine blockierende — Quer-Epic wie P58–P70; P70 (höchste laufende Phase) umgesetzt (PR #172, `verify` grün; main-seitige E2E-Röte benannt, volle Messlatte im Nightly). P30/P31 bleiben On hold und unberührt. P69 ist durch die Umbenennung zu EPIC-000 belegt.
+**Status:** abgeschlossen 2026-11-18 (T71.1–T71.7; Live-Auto-Close #100/#102/#103 am 23.11.2026, AI-P71-2) · **Phase:** P71 · **Dauer:** 2–3 Agenten-Tage · **Abhängigkeit:** keine blockierende — Quer-Epic wie P58–P70; P70 abgeschlossen (PR #172). P30/P31 bleiben On hold und unberührt. P69 ist durch die Umbenennung zu EPIC-000 belegt.
 
 ## 1. Ziel
 
@@ -192,13 +192,12 @@ Umgesetzt am 18.11.2026 auf den Nutzerauftrag („EPIC-P71 abarbeiten") auf
 - **AC-P71-1 🟢** — `docs/issues.md` definiert Anlage/Triage/Abarbeiten/
   Schließen; Sichtungstabelle stimmt Zeile für Zeile mit
   `gh issue list --state open` überein (#5/#6/#28/#83/#85/#100–#104).
-- **AC-P71-2 🟡 Mechanismus 🟢, erster Live-Lauf ausstehend (benannt)** —
-  8 neue Unit-Tests rot vor `closeResolved`, danach 25/25 grün
-  (`scripts/ci-pipeline.test.mjs`: Evidenz-Kommentar mit Run/SHA/Job-Link,
-  Close nur grüner Jobs, Startup-Sonderfall, Redelivery-Idempotenz,
-  Pagination, Workflow-Wiring). Live-Beweis trägt der nächste `nightly`
-  nach Merge nach: Evidenz-Kommentar in #100–#104 oder Negativ-Probe
-  „schloss nichts falsch" (DoD). Nachtrag: AI-P71-2.
+- **AC-P71-2 🟢** — 8 Unit-Tests rot vor `closeResolved`, danach 25/25 grün
+  (`scripts/ci-pipeline.test.mjs`). Live-Auto-Close 23.11.2026: #100/#102/#103
+  durch `github-actions[bot]` mit Evidenz-Kommentar (Run
+  [45169662498](https://github.com/securesight-ai/AncientVoid/actions/runs/45169662498);
+  z. B. [#100](https://github.com/securesight-ai/AncientVoid/issues/100#issuecomment-7101125077)).
+  #101/#104 später manuell nach Root-Cause geschlossen (nicht Auto-Close).
 - **AC-P71-3 🟢** — Negativ-Probe (Grep alter Repo-Pfad über `bugs/`+`epics/`)
   = 0 Treffer, auch die Eigen-Erwähnungen dieses Epics dazu umformuliert;
   14 Dateien migriert: bugs/README.md, 11 bug-Dateien, EPIC-P61, EPIC-P62 —
@@ -243,6 +242,5 @@ Umgesetzt am 18.11.2026 auf den Nutzerauftrag („EPIC-P71 abarbeiten") auf
 - **AI-P71-1:** Alte Namespace-Links in `docs/videos/` und Launch-Playbook
   beim nächsten Video-/Promo-Durchgang mitmigrieren — zurück als: Vermerk an
   EPIC-P62 T62.5 (dort angehängt).
-- **AI-P71-2:** Ergebnis des ersten Live-Auto-Close nach dem nächsten
-  `nightly`-Lauf hier nachtragen (Kommentar-Link oder Negativ-Probe) —
-  zurück als: Nachtrag in diesem Abschnitt.
+- **AI-P71-2:** ✅ erledigt 01.12.2026 — Live-Auto-Close #100/#102/#103 am
+  23.11.2026 nachgetragen (AC-P71-2 🟢; Kommentar-Links oben).
