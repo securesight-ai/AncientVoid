@@ -1,11 +1,11 @@
 ---
 id: BUG-0317
 slug: cursor-anmeldefehler-fehlt
-status: in-progress
+status: done
 severity: S2
 area: adapter-cursor, server, pwa
 instance: dev
-commit: ""
+commit: "2e2c8a89"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/598"
 epic: ""
 created: 2026-11-30
