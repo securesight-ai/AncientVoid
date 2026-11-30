@@ -127,10 +127,31 @@ describe("ARTEX-Adapter (T93.2)", () => {
     expect((JSON.parse(log[1]!.body) as { goal: string }).goal).toMatch(/anmeldbar/);
   });
 
+  it("der Goal nennt das Ziel, sonst lehnt ARTEX den Auftrag ab (BUG-0322)", async () => {
+    await backend().scan("100.64.0.7", "mission", undefined, { goal: "Zeige, dass die Kette durchläuft, und belege jeden Fund mit Evidence und Konfidenz." });
+    expect((JSON.parse(log[1]!.body) as { goal: string }).goal).toContain("100.64.0.7");
+  });
+
+  it("ein Goal mit Zielnennung bleibt unverändert (BUG-0322)", async () => {
+    const goal = "Zeige, dass die Kette gegen 100.64.0.7 durchläuft, und belege jeden Fund mit Konfidenz.";
+    await backend().scan("100.64.0.7", "mission", undefined, { goal });
+    expect((JSON.parse(log[1]!.body) as { goal: string }).goal).toBe(goal);
+  });
+
   it("löst den Profilnamen beim Backend zur id auf (AC-P93-7)", async () => {
     await backend().scan("100.64.0.7", "mission", undefined, { llmProfile: "halogen" });
     expect(log.map((l) => l.path)).toContain("/api/llm/profiles");
     expect(JSON.parse(log[2]!.body)).toMatchObject({ llm_profile_ids: [7] });
+  });
+
+  it("ARTEX bekommt eine kürzere Zeitgrenze als der Hub — die Settle-Runde braucht Luft (BUG-0321)", async () => {
+    await backend({}, { timeoutMs: 300_000 }).scan("100.64.0.7", "mission");
+    expect((JSON.parse(log[1]!.body) as { timeout_seconds: number }).timeout_seconds).toBe(225);
+  });
+
+  it("bei langer Leine bleibt die Settle-Luft bei fünf Minuten — die gemessene Runde braucht ~110 s (BUG-0321)", async () => {
+    await backend({}, { timeoutMs: 1_800_000 }).scan("100.64.0.7", "mission");
+    expect((JSON.parse(log[1]!.body) as { timeout_seconds: number }).timeout_seconds).toBe(1500);
   });
 
   it("nimmt eine Profil-id direkt und fragt dann nicht die Liste", async () => {
