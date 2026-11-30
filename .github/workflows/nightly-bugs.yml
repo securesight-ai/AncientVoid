@@ -59,3 +59,23 @@ jobs:
       - run: node scripts/ci-pipeline.mjs close
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # EPIC-P94 T94.5: Drift-Audit SSOT (bugs/, bugs/README.md, epics/) against the GitHub tracker.
+  # Reports classes a–g in the pinned "Tracker-Drift (automatisch)" issue; shadow mode closes
+  # nothing. Runs after every completed nightly and on dispatch, like close.
+  audit:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'nightly' && contains(fromJSON('["success", "failure", "timed_out", "action_required"]'), github.event.workflow_run.conclusion))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Trusted default-branch code only. Never execute code/artifacts from the watched run.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: node scripts/issue-audit.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}

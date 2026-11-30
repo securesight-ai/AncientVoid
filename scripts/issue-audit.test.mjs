@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { URL } from "node:url";
+import { load } from "js-yaml";
 import { DRIFT_MARKER, DRIFT_TITLE, epicTokens, githubGraphql, parseExceptions, parseFrontmatter, runAudit } from "./issue-audit.mjs";
 
 const NOW = new Date("2026-11-30T20:00:00Z");
@@ -373,5 +375,23 @@ describe("Sicherheit, Fehler und Workflow", () => {
     expect(fehler.message).not.toContain("private-token");
     const verweigert = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ errors: [{ message: "Resource not accessible by integration" }] }) });
     await expect(githubGraphql("private-token", verweigert)("mutation { x }", { id: "N" })).rejects.toThrow("GraphQL: Resource not accessible by integration");
+  });
+  it("führt den Audit-Job nach close aus vertrautem main-Code, serialisiert und mit issues: write", () => {
+    const bugs = load(readFileSync(new URL("../.github/workflows/nightly-bugs.yml", import.meta.url), "utf8"));
+    const job = bugs.jobs.audit;
+    expect(Object.keys(bugs.jobs)).toEqual(["report", "close", "audit"]);
+    expect(job.needs).toBeUndefined();
+    expect(bugs.concurrency.group).toBe("nightly-bugs");
+    expect(bugs.permissions).toEqual({ contents: "read", actions: "read", issues: "write" });
+    expect(job.if).toContain("github.event_name == 'workflow_dispatch'");
+    expect(job.if).toContain("github.event.workflow_run.name == 'nightly'");
+    for (const conclusion of ["success", "failure", "timed_out", "action_required"]) expect(job.if).toContain(conclusion);
+    const checkout = job.steps.find((step) => step.uses?.startsWith("actions/checkout"));
+    expect(checkout.with).toEqual({ ref: "main", "persist-credentials": false });
+    expect(checkout.uses).toBe(bugs.jobs.close.steps.find((step) => step.uses?.startsWith("actions/checkout")).uses);
+    expect(job.steps.find((step) => step.uses?.startsWith("actions/setup-node")).with).toEqual({ "node-version": 24 });
+    const run = job.steps.find((step) => step.run);
+    expect(run.run).toBe("node scripts/issue-audit.mjs");
+    expect(run.env.GH_TOKEN).toBe("${{ github.token }}");
   });
 });
