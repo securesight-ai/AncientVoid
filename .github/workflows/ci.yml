@@ -1,11 +1,9 @@
 # Gate für PRs nach main (docs/ci-gate-inventar.md, EPIC-P28): schneller Kern —
 # lint, typecheck, die check:*-Guards, die schnellen Kern-Tests und der
 # PWA-Build. Alles Langsame (Vitest-Dateien über dem Schwellenwert aus
-# scripts/slow-tests.json, volle Suite, K8) läuft auf ci/full-suite
+# scripts/slow-tests.json, volle Suite, E2E, K8) läuft auf ci/full-suite
 # zweimal täglich im Zeitplan — siehe nightly.yml. Skips und fehlende
 # Voraussetzungen sind dort nie grün (Skip-Bericht je Shard + Aggregation).
-# Zusätzlich und informativ: `e2e-pr` fährt die E2E-Shards auf PRs, die
-# Oberfläche, Specs oder Contracts berühren (ADR-0134).
 name: ci
 
 on:
@@ -81,7 +79,7 @@ jobs:
           fi
           npm rebuild esbuild
           fehler=0
-          for gate in check:workspace-links typecheck lint check:commits check:arch check:knip check:names check:adapter-matrix check:context check:epics check:skills check:i18n check:secrets; do
+          for gate in check:workspace-links typecheck lint check:commits check:arch check:knip check:names check:adapter-matrix check:context check:epics check:ids check:skills check:i18n check:secrets; do
             echo "::group::$gate"
             npm run -s "$gate" || fehler=1
             echo "::endgroup::"
@@ -144,7 +142,7 @@ jobs:
   # statt ci/full-suite. `continue-on-error` hält den Job informativ (Messphase bis
   # 14.12.2026, ADR-0134): ein roter Check darf die Dark Factory (ADR-0129/0133: kein
   # anderer Check rot) und den Merge nicht blockieren, solange `e2e-pr` nicht Required ist.
-  # Rot bleibt sichtbar: im Job-Log, im Schritt-Ergebnis der Aggregation und im Artefakt.
+  # Rot bleibt sichtbar: als Annotation (::error) am Check, in der Job-Übersicht und im Artefakt.
   e2e-pr-shards:
     needs: e2e-scope
     if: needs.e2e-scope.outputs.changed == 'true'
