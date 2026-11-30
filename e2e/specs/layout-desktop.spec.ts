@@ -46,7 +46,8 @@ test.describe("Desktop (T8.5, AC-P8-6)", () => {
       head.getByRole("button", { name: "Kachel 1 in eigenem Fenster öffnen" }).boundingBox(),
     ]);
     expect(tabBox!.y).toBeLessThan(headBox!.y + headBox!.height);
-    expect(tabBox!.x).toBeGreaterThan(titleBox!.x);
+    expect(tabBox!.y + tabBox!.height).toBeLessThanOrEqual(titleBox!.y + 1);
+    expect(titleBox!.width).toBeGreaterThan(headBox!.width * 0.9);
     expect(detachBox!.x).toBeGreaterThan(tabBox!.x + tabBox!.width - 1);
     await expect(app.locator(".tile-rail")).toHaveCount(0);
     await sessionTab(app.locator(".tile").first(), "Bericht");

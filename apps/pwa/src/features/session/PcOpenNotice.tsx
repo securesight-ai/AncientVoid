@@ -2,19 +2,12 @@ import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { HubApi, PcState } from "../../shared/api.ts";
 
-/**
- * EPIC-P15 T15.4: ist die Session am PC in einem Terminal offen? Die interaktive
- * Claude Code liest ihr Transcript nicht neu — was vom Handy kommt, steht dort erst
- * nach dem erneuten Öffnen. Die App sagt das und nennt den Befehl, statt den PC
- * veraltet aussehen zu lassen.
- *
- * ADR-0036 (EPIC-P17 T17.3): the command comes from the adapter's declared
- * resume template when the hub sends one; the old hardcoded claude text stays
- * as the fallback for hubs/registrations without a declaration.
- */
-export function PcOpenNotice({ sessionId, api, resume }: { sessionId: string; api: HubApi; resume?: { argv: string[]; ref: "native" | "token" } }) {
-  const [pc, setPc] = useState<PcState>({ open: false });
+const CLOSED: PcState = { open: false };
+
+export function usePcState(api: HubApi, sessionId: string | null): PcState {
+  const [sample, setSample] = useState<{ api: HubApi; sessionId: string; pc: PcState } | null>(null);
   useEffect(() => {
+    if (!sessionId) return;
     let alive = true;
     let closedInARow = 0;
     const load = () =>
@@ -26,7 +19,12 @@ export function PcOpenNotice({ sessionId, api, resume }: { sessionId: string; ap
           // (a slow `claude agents`) must not make it blink and push the layout.
           closedInARow = state.open ? 0 : closedInARow + 1;
           if (!state.open && closedInARow < 3) return;
-          setPc((prev) => (prev.open === state.open && prev.name === state.name && prev.kind === state.kind ? prev : state));
+          setSample((prev) => (
+            prev?.api === api && prev.sessionId === sessionId && prev.pc.open === state.open &&
+              prev.pc.name === state.name && prev.pc.kind === state.kind && prev.pc.nativeSessionId === state.nativeSessionId
+              ? prev
+              : { api, sessionId, pc: state }
+          ));
         })
         .catch(() => undefined); // ein Fehlschlag lässt den Hinweis stehen (BUG-0045)
     void load();
@@ -36,6 +34,11 @@ export function PcOpenNotice({ sessionId, api, resume }: { sessionId: string; ap
       clearInterval(timer);
     };
   }, [sessionId, api]);
+  return sample?.api === api && sample.sessionId === sessionId ? sample.pc : CLOSED;
+}
+
+/** EPIC-P15 T15.4: command to see phone input in the open PC session. */
+export function PcOpenNotice({ pc, resume }: { pc: PcState; resume?: { argv: string[]; ref: "native" | "token" } }) {
   if (!pc.open) return null;
   const short = (pc.nativeSessionId ?? "").slice(0, 8);
   // Display-only substitution (ADR-0036): a known provider id fills the

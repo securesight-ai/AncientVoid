@@ -1,6 +1,6 @@
 import { writeFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, sessionTab } from "../support/fixtures.ts";
 
 /**
  * EPIC-P15 T15.4: die App sagt, wenn eine Session am PC offen ist — die
@@ -18,7 +18,7 @@ test.describe("Am PC offen", () => {
     return ((await res.json()) as { nativeSessionId?: string }).nativeSessionId ?? "";
   }
 
-  test("eine am PC offene Session zeigt den Hinweis mit Namen und Befehl; ohne PC-Sitzung keinen", async ({ app, hub }) => {
+  test("eine am PC offene Session zeigt Namen und Befehl nur unter Umgebung", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "claude", prompt: "Hallo" });
     await hub.until(async () => (await nativeId(hub, id)) !== "", "native session id");
     const native = await nativeId(hub, id);
@@ -29,11 +29,15 @@ test.describe("Am PC offen", () => {
     await expect(app.locator(".pc-open-notice")).toHaveCount(0);
 
     writeFileSync(agentsFile, JSON.stringify([{ pid: 4711, cwd: "/p/x", kind: "interactive", startedAt: 1, sessionId: native, name: "AncientVoid-fc", status: "idle" }]));
-    // ClaudeLive hält `claude agents` 3 s im Speicher: erst danach sieht der Hub die neue Datei.
-    await app.waitForTimeout(3500);
+    await hub.until(async () => (await hub.api<{ open: boolean }>(`/api/sessions/${id}/pc`)).body.open, "PC-Sitzung erkannt");
+    const pcState = app.waitForResponse((response) => response.url().endsWith(`/api/sessions/${id}/pc`) && response.ok());
     await app.reload();
+    expect(await (await pcState).json()).toMatchObject({ open: true });
+    await sessionTab(app, "Umgebung");
     await expect(app.locator(".pc-open-notice")).toContainText("Am PC offen (AncientVoid-fc)");
     await expect(app.locator(".pc-open-notice code")).toContainText(`claude --resume ${native}`);
+    await sessionTab(app, "Chat");
+    await expect(app.locator(".pc-open-notice")).toHaveCount(0);
   });
 
   test("eine Hintergrund-Session nennt `claude attach`", async ({ app, hub }) => {
@@ -42,6 +46,7 @@ test.describe("Am PC offen", () => {
     const native = await nativeId(hub, id);
     writeFileSync(agentsFile, JSON.stringify([{ id: native.slice(0, 8), cwd: "/p/x", kind: "background", startedAt: 1, sessionId: native, name: "Hintergrund", state: "idle" }]));
     await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await sessionTab(app, "Umgebung");
     await expect(app.locator(".pc-open-notice code")).toContainText(`claude attach ${native.slice(0, 8)}`);
   });
 
@@ -59,6 +64,7 @@ test.describe("Am PC offen", () => {
     await app.route("**/api/notifications*", (route) => (noteCalls++ % 2 === 1 ? route.abort() : route.continue()));
     await app.route("**/api/adapters/*/models", (route) => route.abort());
     await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await sessionTab(app, "Umgebung");
     await expect(app.locator(".pc-open-notice")).toBeVisible();
     await expect(app.getByLabel("Modus")).toBeVisible();
 
