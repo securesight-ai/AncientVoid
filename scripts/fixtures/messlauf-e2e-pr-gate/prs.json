@@ -1,0 +1,100 @@
+[
+  {
+    "number": 1,
+    "title": "e2e: Spec | mit | Röhren",
+    "createdAt": "2026-11-23T08:00:00Z",
+    "mergedAt": "2026-11-23T12:00:00Z",
+    "headRefName": "feat/eins",
+    "files": [{ "path": "e2e/specs/a.spec.ts" }],
+    "commits": [{ "committedDate": "2026-11-23T09:00:00Z" }, { "committedDate": "2026-11-23T10:00:00Z" }],
+    "statusCheckRollup": [
+      { "__typename": "CheckRun", "name": "verify", "conclusion": "SUCCESS", "workflowName": "ci" },
+      { "__typename": "CheckRun", "name": "e2e-pr", "conclusion": "SUCCESS", "workflowName": "ci", "detailsUrl": "https://github.com/x/y/actions/runs/1/job/11" },
+      { "__typename": "CheckRun", "name": "e2e-pr-shards (2)", "conclusion": "SUCCESS", "workflowName": "ci" }
+    ],
+    "e2ePrSchritte": { "conclusion": "success", "steps": [{ "name": "Aggregation", "conclusion": "success" }] }
+  },
+  {
+    "number": 2,
+    "title": "pwa + contracts",
+    "createdAt": "2026-11-23T00:00:00Z",
+    "mergedAt": "2026-11-24T00:00:00Z",
+    "headRefName": "feat/zwei",
+    "files": [{ "path": "apps/pwa/src/App.tsx" }, { "path": "packages/contracts/src/x.ts" }],
+    "commits": [{ "committedDate": "2026-11-23T22:00:00Z" }],
+    "statusCheckRollup": [
+      { "__typename": "CheckRun", "name": "verify", "conclusion": "SUCCESS", "workflowName": "ci" },
+      { "__typename": "CheckRun", "name": "e2e-pr", "conclusion": "SUCCESS", "workflowName": "ci", "detailsUrl": "https://github.com/x/y/actions/runs/2/job/22" }
+    ],
+    "e2ePrSchritte": { "conclusion": "success", "steps": [{ "name": "Aggregation", "conclusion": "failure" }] }
+  },
+  {
+    "number": 3,
+    "title": "nur Doku",
+    "createdAt": "2026-11-23T00:00:00Z",
+    "mergedAt": "2026-11-23T00:10:00Z",
+    "headRefName": "docs/drei",
+    "files": [{ "path": "docs/x.md" }],
+    "commits": [{ "committedDate": "2026-11-23T00:05:00Z" }],
+    "statusCheckRollup": [{ "__typename": "CheckRun", "name": "verify", "conclusion": "SUCCESS", "workflowName": "ci" }]
+  },
+  {
+    "number": 4,
+    "title": "Spec ohne Job",
+    "createdAt": "2026-11-24T00:00:00Z",
+    "mergedAt": "2026-11-24T01:00:00Z",
+    "headRefName": "feat/vier",
+    "files": [{ "path": "e2e/support/x.ts" }],
+    "commits": [{ "committedDate": "2026-11-24T00:30:00Z" }],
+    "statusCheckRollup": [{ "__typename": "CheckRun", "name": "verify", "conclusion": "SUCCESS", "workflowName": "ci" }]
+  },
+  {
+    "number": 5,
+    "title": "außerhalb des Fensters",
+    "createdAt": "2026-11-28T00:00:00Z",
+    "mergedAt": "2026-12-01T00:00:00Z",
+    "headRefName": "feat/fuenf",
+    "files": [{ "path": "e2e/specs/b.spec.ts" }],
+    "commits": [{ "committedDate": "2026-11-30T23:00:00Z" }],
+    "statusCheckRollup": []
+  },
+  {
+    "number": 6,
+    "title": "abgebrochen, ohne Commit",
+    "createdAt": "2026-11-25T00:00:00Z",
+    "mergedAt": "2026-11-25T00:10:00Z",
+    "headRefName": "feat/sechs",
+    "files": [{ "path": "e2e/specs/c.spec.ts" }],
+    "commits": [],
+    "statusCheckRollup": [
+      { "__typename": "CheckRun", "name": "verify", "conclusion": "FAILURE", "workflowName": "ci" },
+      { "__typename": "CheckRun", "name": "e2e-pr", "conclusion": "CANCELLED", "workflowName": "ci" }
+    ]
+  },
+  {
+    "number": 7,
+    "title": "rot, verify grün",
+    "createdAt": "2026-11-26T00:00:00Z",
+    "mergedAt": "2026-11-26T00:05:00Z",
+    "headRefName": "feat/sieben",
+    "files": [{ "path": "e2e/specs/d.spec.ts" }],
+    "commits": [{ "committedDate": "2026-11-26T00:00:00Z" }],
+    "statusCheckRollup": [
+      { "__typename": "CheckRun", "name": "verify", "conclusion": "SUCCESS", "workflowName": "ci" },
+      { "__typename": "CheckRun", "name": "e2e-pr", "conclusion": "FAILURE", "workflowName": "ci" }
+    ]
+  },
+  {
+    "number": 8,
+    "title": "langer Lauf | Ausreißer",
+    "createdAt": "2026-11-27T00:00:00Z",
+    "mergedAt": "2026-11-28T12:00:00Z",
+    "headRefName": "feat/acht",
+    "files": [{ "path": "apps/pwa/test/x.test.ts" }, { "path": "e2e/playwright.config.ts" }],
+    "commits": [{ "committedDate": "2026-11-28T11:00:00Z" }],
+    "statusCheckRollup": [
+      { "__typename": "CheckRun", "name": "verify", "conclusion": "SUCCESS", "workflowName": "ci" },
+      { "__typename": "CheckRun", "name": "e2e-pr", "conclusion": "TIMED_OUT", "workflowName": "ci" }
+    ]
+  }
+]
