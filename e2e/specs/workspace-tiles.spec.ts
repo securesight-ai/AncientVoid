@@ -1,4 +1,4 @@
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, enableProductDepth3d } from "../support/fixtures.ts";
 import type { Page } from "@playwright/test";
 
 /** EPIC-P18: up to four sessions as tiles on a wide screen. */
@@ -45,6 +45,8 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
   });
 
   test("EPIC-P86 T86.4: der Rand der fokussierten Kachel glüht im Zustands-Puls — arbeitende Session, Text scharf", async ({ app, hub }) => {
+    // Glow braucht die Tiefenebene; der E2E-Harness lässt sie sonst aus (fixtures.signIn).
+    await enableProductDepth3d(app);
     await hub.createSession({ adapter: "opencode", prompt: "Arbeite LANGSAM" });
     await hub.createSession({ adapter: "opencode", prompt: "Aufgabe Ruhig" });
     await card(app, "Arbeite LANGSAM").click();

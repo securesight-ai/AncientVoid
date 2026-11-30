@@ -1,4 +1,4 @@
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, enableProductDepth3d } from "../support/fixtures.ts";
 import type { Page } from "@playwright/test";
 
 test.describe("Fehler und Benachrichtigungen (ADR-0015)", () => {
@@ -113,6 +113,8 @@ test.describe("Fehler und Benachrichtigungen (ADR-0015)", () => {
   });
 
   test("das Panel ist ein Fenster: Hinterlegung schiebt den Hintergrund zurück, Klick daneben schließt (Nutzerwunsch 27.11.)", async ({ app, hub }) => {
+    // Blur/Schweben braucht die Tiefenebene; der E2E-Harness lässt sie sonst aus.
+    await enableProductDepth3d(app);
     await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
     await app.getByRole("button", { name: /Benachrichtigungen/ }).click();
     const panel = app.locator(".notif-panel");

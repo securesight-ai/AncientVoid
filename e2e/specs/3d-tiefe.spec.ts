@@ -1,4 +1,4 @@
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, enableProductDepth3d } from "../support/fixtures.ts";
 
 /**
  * EPIC-P86 T86.1–T86.3: die Tiefenebene. Geprüft wird über die computed
@@ -11,8 +11,8 @@ test.describe("3D-Tiefe", () => {
   test("T86.3: Blatt fliegt mit Perspektive auf; der Schalter im „Mehr“-Blatt stellt ab und überlebt Reload", async ({ app }) => {
     const attr = () => app.evaluate(() => document.documentElement.getAttribute("data-ctx-3d"));
 
-    // T86.1: Standard an, vor dem ersten Paint gesetzt (main.tsx).
-    await expect.poll(attr).toBe("on");
+    // T86.1: Produkt-Standard an, vor dem ersten Paint gesetzt (main.tsx).
+    await enableProductDepth3d(app);
 
     await app.getByRole("button", { name: "Mehr", exact: true }).click();
     const sheet = app.getByRole("dialog", { name: "Mehr" });
@@ -62,6 +62,7 @@ test.describe("3D-Tiefe", () => {
   });
 
   test("T86.4: Session-Ansicht fliegt beim Öffnen ein; Karten kommen dem Druck entgegen", async ({ app, hub }) => {
+    await enableProductDepth3d(app);
     await hub.createSession({ adapter: "opencode", prompt: "Tiefenflug" });
     const card = app.locator(".session-card").filter({ hasText: "Tiefenflug" });
     await expect(card).toBeVisible();
@@ -89,8 +90,9 @@ test.describe("3D-Tiefe", () => {
   });
 
   test("T86.2: Sidebar und Einstellungen zeigen denselben Stand und schalten gegenseitig @desktop", async ({ app }) => {
-    const sidebar = app.getByRole("button", { name: "3D an/aus", exact: true });
     await app.setViewportSize({ width: 1280, height: 800 });
+    await enableProductDepth3d(app);
+    const sidebar = app.getByRole("button", { name: "3D an/aus", exact: true });
     await expect(sidebar).toBeVisible();
     await expect(sidebar).toHaveAttribute("aria-pressed", "true");
 

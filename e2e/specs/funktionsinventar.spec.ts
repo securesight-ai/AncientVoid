@@ -278,6 +278,10 @@ test.describe("Funktionsinventar (EPIC-P43 T43.0, AC-P43-1)", () => {
         localStorage.clear();
         sessionStorage.clear();
         if (token) localStorage.setItem("ancientvoid.token", token);
+        // Harness-Defaults nach dem Clear wiederherstellen (siehe signIn).
+        localStorage.setItem("ancientvoid.language", "de");
+        localStorage.removeItem("ancientvoid.e2e.depth3d");
+        localStorage.setItem("ancientvoid.depth3d", "0");
       });
       const sessionId = await hub.createSession({ adapter: "claude", prompt: "Inventar-Aufgabe" });
       for (const n of [1, 2, 3, 4]) await hub.createSession({ adapter: "opencode", prompt: `Füllsession ${n}` });
