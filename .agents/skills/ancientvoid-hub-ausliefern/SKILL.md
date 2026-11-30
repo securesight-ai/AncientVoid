@@ -102,3 +102,28 @@ npm run --silent hubctl -- token issue kratz --db /tmp/av-kratze/data/hub.db
 - RPC-Rahmen sind **LF-only**: ein Test-Fake, der sein Ereignis ohne `\n` einspeist,
   lässt im Adapter zwei Datensätze zu einer ungültigen Zeile verschmelzen — der
   Rahmen wird verworfen und ein Befehl hängt bis zum Timeout.
+
+## Drei Nachträge aus dem Betrieb (26.–30.11.2026, alle gemessen)
+
+- **Der Browser hält die alte `index.html` fest, obwohl der Hub `max-age=0` + ETag schickt.**
+  `open <url>` kann dann das vorherige Bundle rendern — ein Feature wirkt „kaputt“, ist aber
+  nur veraltet. Beweisen statt raten: im Bundle auf der Platte greifen
+  (`grep -oE "assets/index-….js" apps/pwa/dist/index.html`), im Hub-HTML vergleichen
+  (`curl -s http://127.0.0.1:7373/ | grep -oE "assets/index-[A-Za-z0-9_-]+\.(js|css)"`), und im
+  Laufenden die Seite selbst fragen: `document.querySelectorAll("script[src]")`. Cache-Bust mit
+  Query: `open "http://127.0.0.1:7373/?ver=<bundlehash>#/…"`. So wurde am 30.11. ein
+  vermeintlich kaputter Prompt-Verlauf als reiner Cache-Effekt entlarvt (Seite lief
+  `index-cYWaaxp9.js`, Platte/main schon `index-CKNyMRI1.js`).
+- **Verifikation aus einem noch offenen Zweig ist erlaubt, aber kein Auslieferungsnachweis:**
+  `apps/pwa/dist` wird vom Hub direkt von der Platte bedient — ein Bau aus dem Feature-Zweig ist
+  sofort sichtbar. Nach dem Merge deshalb aus `main` neu bauen und neu starten, sonst sind
+  `pwaSha` und `runtimeSha` nicht deckungsgleich mit der gelieferten Oberfläche.
+- **Gate-Ausgangswerte: nie `$?` nach einer Pipe lesen.** `npm run -s check:knip | tail -4`
+  liefert den Code von `tail` — alle 13 Gates wirkten grün, während knip in CI rot war.
+  Richtig: `npm run -s check:knip >/tmp/g.log 2>&1; echo $?`.
+- **CI-Fehler im überlappten `verify`-Schritt finden:** der Schritt gruppiert jede Prüfung mit
+  `::group::`/`::endgroup::`. `gh run view <id> --log` holen und pro Gruppe die letzten Zeilen
+  ausdrucken (py: Zeilen nach `##[group]` bis `##[endgroup]`) — damit war der knip-Fund in
+  unter einer Minute eingegrenzt. Fehlt dort ein Fehler, war es `wait $apt_pid` oder ein
+  Flake-Test (Beispiel: BUG-0302, `session-manager.test.ts` nach Recovery ohne `waitFor`;
+  Rerun grün).
