@@ -1,6 +1,6 @@
 # EPIC-P92 — Ergebnisse im Chat: Von Agenten erzeugte Dateien anklicken, ansehen, herunterladen
 
-**Status:** abgeschlossen 29.11.2026 (Code + automatisierte Tests grün, PR stehend) — Menschen-Abnahme nach P000 verschoben (T000.43) · **Phase:** P92 · **Dauer:** 3–4 Agenten-Wochen · **Tracker:** [#492](https://github.com/securesight-ai/AncientVoid/issues/492)
+**Status:** abgeschlossen 29.11.2026 (Code + automatisierte Tests grün, alle PRs gemergt) — Menschen-Abnahme nach P000 verschoben (T000.43) · **Phase:** P92 · **Dauer:** 3–4 Agenten-Wochen · **Tracker:** [#492](https://github.com/securesight-ai/AncientVoid/issues/492)
 **Abhängigkeit:** Epic-Gating regulär (P82 grün als letztes abgeschlossene Phase; P83–P91 in Umsetzung bzw. Entwurf). Der ausdrückliche Planungsauftrag erlaubt den Entwurf vor grünen Vorgängern, keine Umsetzung. Baut auf fertigem Grund: P7/T7.10 + [ADR-0022](../docs/adr/0022-attachments.md) (Anhänge), P43 (Chat in Zügen), P46 + [ADR-0058](../docs/adr/0058-projekt-explorer-dateizugriff.md) (Datei-Betrachter), P14 (Worktree-Hygiene). Berührt [P85](EPIC-P85-links-und-bildvorschau-fuer-alle-adapter.md) (Link-Klick-Policy T85.2, Tool-Resolver T85.4/5) — Schnittstelle in §3.8, keine Dopplung. Geräteabnahme → [P000](EPIC-000-testsuite-fuer-menschen.md).
 
 ## 1. Ziel
