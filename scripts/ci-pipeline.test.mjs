@@ -108,6 +108,19 @@ describe("nightly bugs", () => {
     expect(await reportFailures(api, { ...run, conclusion: "timed_out" })).toEqual([19]);
     expect(api.mock.calls[2][2].body).toContain("timed_out");
   });
+  it("meldet den Aggregations-Job e2e nicht neben roten Shards — das Shard-Ticket nennt den Befund", async () => {
+    const shard = { name: "e2e-shards (3)", conclusion: "failure", html_url: `${run.html_url}/job/3` };
+    const aggregate = { name: "e2e", conclusion: "failure", html_url: `${run.html_url}/job/4` };
+    const api = vi.fn().mockResolvedValueOnce({ jobs: [shard, aggregate, { name: "k8", conclusion: "success" }] }).mockResolvedValueOnce([{ number: 452, body: "<!-- ancientvoid-nightly:e2e -->" }]).mockResolvedValueOnce({ number: 21 });
+    expect(await reportFailures(api, run)).toEqual([21]);
+    expect(api.mock.calls[2][2].title).toBe("CI-Bug: nightly / e2e-shards (3)");
+    expect(api.mock.calls.some((call) => call[1] === "issues/452")).toBe(false);
+  });
+  it("meldet den Aggregations-Job, wenn alle Shards grün sind", async () => {
+    const api = vi.fn().mockResolvedValueOnce({ jobs: [{ name: "e2e-shards (1)", conclusion: "success" }, redJob] }).mockResolvedValueOnce([]).mockResolvedValueOnce({ number: 22 });
+    expect(await reportFailures(api, run)).toEqual([22]);
+    expect(api.mock.calls[2][2].title).toBe("CI-Bug: nightly / e2e");
+  });
   it("fails on API errors without exposing the token or response body", async () => {
     const request = vi.fn().mockResolvedValue({ ok: false, status: 403 });
     await expect(githubApi("private-token", "a/b", request)("POST", "issues", {})).rejects.toThrow("HTTP 403");

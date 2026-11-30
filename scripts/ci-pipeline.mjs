@@ -58,16 +58,25 @@ export async function resolvePipeline(api, { waitMs = 90_000, stepMs = 5_000, sl
   }
 }
 
+const SYNC_WORKFLOW = "pipeline-sync";
+
+// Der Aggregations-Job `e2e` fällt, sobald ein Shard rot ist (ci-e2e-aggregate.mjs), und
+// beschreibt dann keinen eigenen Befund — sein Ticket wäre die Dublette der Shard-Tickets
+// (gesehen: #452 neben #450/#451/#460/#466, 26.–30.11.2026).
+const SHARD = /^e2e-shards \(\d+\)$/;
+const AGGREGATE = "e2e";
+
 export async function reportFailures(api, run) {
   const failed = (conclusion) => ["failure", "timed_out", "action_required", "startup_failure"].includes(conclusion);
-  if (!["nightly", "pipeline-sync"].includes(run.name) || run.event === "pull_request" || !failed(run.conclusion)) return [];
+  if (!["nightly", SYNC_WORKFLOW].includes(run.name) || run.event === "pull_request" || !failed(run.conclusion)) return [];
   const jobs = [];
   for (let page = 1; ; page++) {
     const result = await api("GET", `actions/runs/${run.id}/jobs?filter=latest&per_page=100&page=${page}`);
     jobs.push(...result.jobs);
     if (result.jobs.length < 100) break;
   }
-  const failures = jobs.filter((job) => failed(job.conclusion));
+  const shardRed = jobs.some((job) => SHARD.test(job.name) && failed(job.conclusion));
+  const failures = jobs.filter((job) => failed(job.conclusion) && !(shardRed && job.name === AGGREGATE));
   // A workflow can fail before a runner/job starts; that must still create a bug.
   if (failures.length === 0) failures.push({ name: "workflow startup", conclusion: run.conclusion, html_url: run.html_url });
   const issues = [];

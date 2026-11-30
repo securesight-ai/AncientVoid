@@ -188,6 +188,12 @@ und Reproduktionshinweis. Ein vorhandener offener Bug desselben Jobs wird
 auf das jüngste Auftreten aktualisiert; nach Schließen erzeugt ein neuer
 Fehler einen neuen Bug.
 
+**Aggregat-Job (Ergänzung 30.11.2026):** Der Aggregations-Job `e2e` wird nicht
+gemeldet, solange ein Shard rot ist — er fällt dann per Konstruktion, und sein
+Ticket wäre nur die Dublette der Shard-Tickets (#452 neben #450/#451/#460/#466).
+Ist er bei grünen Shards rot (fehlender Bericht, null Tests, benannte Skips),
+bleibt es beim Ticket.
+
 **Auto-Close (EPIC-P71, 18.11.2026 — löst die frühere Regel „Grüne Läufe
 schließen Bugs nicht automatisch" ab):** Jeder abgeschlossene `nightly`-Lauf
 (auch teilweise grün; Abbrüche ausgenommen) schließt offene CI-Bug-Issues

@@ -42,6 +42,8 @@ Workflow, kein Auto-Labeling) zu zwei verpflichtenden Zeitpunkten:
   Fehler erzeugt wie bisher eine neue Issue.
 - **Re-Open:** Falsch geschlossen (z. B. Flake)? `gh issue reopen <nr>` und
   kurz im Issue begründen; der nächste rote Lauf aktualisiert sie.
+- Ergänzung 30.11.2026: Der Aggregations-Job `e2e` bekommt kein eigenes Ticket
+  neben roten Shards.
 - Bug-Dateien (`bugs/`) führen den Fachstand (status, Fix, Tests); die
   Indexzeile in `bugs/README.md` wird mitgeführt.
 

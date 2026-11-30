@@ -22,6 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The aggregate e2e job gets no ticket beside a red shard (it would only duplicate the shards').
   report:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON('["failure", "timed_out", "action_required", "startup_failure"]'), github.event.workflow_run.conclusion)
     runs-on: ubuntu-latest
