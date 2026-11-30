@@ -306,6 +306,16 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   Ergebnis überlebt Session-Ende und Worktree-Räumen; eigener Hub-Link bleibt
   in-app. Beleg: Datum, Gerät, Urteil.
 
+### Übernommen aus EPIC-P93 (2026-12-01)
+
+- [ ] **T000.44 — Pentest mit echtem ARTEX-Backend am echten halogen.** (Herkunft:
+  [EPIC-P93](EPIC-P93-artex-zweites-pentest-backend.md) T93.7/AC-P93-1) Einrichtungs-
+  Doku `docs/pentest-seite.md` (Zwei Backends). Echter ARTEX-Deploy (Docker + Postgres)
+  neben dem laufenden Deck: `mission`-Auftrag vom Handy aus, Ziel aus der Allowliste —
+  Fundliste mit Severity/Confidence, Backend-Nennung im Verlauf, Setting »LLM-Profil«
+  erreicht ARTEX im nächsten Auftrag (AC-P93-7). ARTEX aus → Statuskarte sagt es binnen
+  des Prüfzyklus, Deck-Läufe bleiben nutzbar (K9/K10). Beleg: Datum, Geräte, Urteil.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine

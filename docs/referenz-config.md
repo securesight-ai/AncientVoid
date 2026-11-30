@@ -127,6 +127,7 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `pentest.windowHours` | integer | 720 |
 | `pentest.targets` | array<object> | [] |
 | `pentest.tools` | array<object> | [{"tool":"nmap","risky":false}] |
+| `pentest.backends` | array<object> | [] |
 | `terminals` | array<object> | [] |
 | `team.listen` | object \\| null | null |
 | `team.dialTimeoutMs` | integer | 10000 |
