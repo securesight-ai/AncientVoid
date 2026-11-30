@@ -134,7 +134,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S07 | GitLab | „Mehr“ → „GitLab“ | T43.4 | inventar |
 | S08 | Suche | „Mehr“ → „Suche“ | T43.4 | inventar |
 | S09 | Code | Reiter „Dateien“ | T43.5 | inventar |
-| S10 | Umgebung-Reiter nur, wenn die Session einen Workspace hat; nachweislich ohne (Anfang geladen, kein workspace-Event) bleibt der Eintrag weg — Kleinkram-Regel 2 | „Mehr“ (ohne Workspace kein Eintrag) | T43.4, Umgebungs-Fix 2026-11-24 | inventar |
+| S10 | Umgebung-Reiter für Workspace-Laufzeit oder eine am PC offene Sitzung | „Mehr“ → „Umgebung“ | T43.4, Umgebungs-Fix 2026-11-24 | inventar |
 | S11 | Zurück zur Übersicht (Handy/Tablet) | „←“ im Kopf; ab 700 px Dock „Start“ | — | inventar |
 | S12 | Stop | Taste im Kopf | T43.4 | inventar |
 | S13 | Umbenennen | „⋯“ → „Umbenennen“ | — | inventar |
@@ -164,7 +164,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S40 | Ja/Nein-Rückfrage ohne Tippen | über dem Composer | T43.4 | spec:quick-confirm.spec.ts |
 | S41 | Übergabe an einen anderen Adapter bei Provider-Ausfall | Leiste über dem Composer | — | spec:harness.spec.ts |
 | S42 | Unterbrochene Session fortsetzen oder archivieren | Banner „unterbrochen“ | — | spec:interrupted-session.spec.ts |
-| S43 | „Am PC öffnen“ und Host-Befehle | Hinweis über dem Composer, Bericht | — | spec:pc-offen.spec.ts |
+| S43 | Fortsetzung am PC und Host-Befehle | „Mehr“ → „Umgebung“, Bericht | — | spec:pc-offen.spec.ts |
 | S44 | Ins Projekt übernehmen | Bericht bzw. Code | T43.5 | spec:deeplink.spec.ts |
 | S45 | Arbeitsort Worktree/Projekt direkt | Neue Session, Abzeichen im Kopf | — | spec:session-workspace-mode.spec.ts |
 | S46 | Code durchsuchen, Zeile öffnen, Zeilen-Deeplink | Reiter „Code“ | T43.5 | spec:code.spec.ts |

@@ -69,7 +69,7 @@ import { SessionConfigure } from "./SessionConfigure.tsx";
 import { WorkplaceBadge } from "./WorkplaceBadge.tsx";
 import { QueueList } from "./QueueList.tsx";
 import { sessionRefFor } from "./tool-image.ts";
-import { PcOpenNotice } from "./PcOpenNotice.tsx";
+import { PcOpenNotice, usePcState } from "./PcOpenNotice.tsx";
 import { WorkspaceRuntimePane } from "../workspace/runtime/WorkspaceRuntimePane.tsx";
 import type { Page } from "../../app/Dock.tsx";
 import { SearchPane } from "../search/Search.tsx";
@@ -1732,6 +1732,7 @@ export function SessionTail({
     status === "starting" ||
     status === "waiting_approval";
   const showReply = steerSupported;
+  const pc = usePcState(api, showReply && (!tile?.only || tile.only === "umgebung") ? session.id : null);
   // T1.6-3/AC-P1.6-2: no back-arrow up top anymore — "Übersicht" in the
   // dock below is the one way back, reachable from anywhere with one tap.
   const modelLabel = contextMetadata?.model ?? record.model;
@@ -1825,7 +1826,7 @@ export function SessionTail({
       show: () => setActiveTab("forge"),
     },
     { id: "suche", label: t("session.search"), icon: "suche", show: showSucheTab },
-    ...(workspacePossible
+    ...(workspacePossible || pc.open || activeTab === "umgebung"
       ? [
           {
             id: "umgebung" as Tab,
@@ -2720,10 +2721,13 @@ export function SessionTail({
             ) : activeTab === "umgebung" ? (
               <>
                 {detachHead}
-                <WorkspaceRuntimePane
-                  sessionId={session.id}
-                  refreshSeq={workspaceSeq}
-                />
+                <PcOpenNotice pc={pc} resume={adapterResume} />
+                {(workspacePossible || !pc.open) && (
+                  <WorkspaceRuntimePane
+                    sessionId={session.id}
+                    refreshSeq={workspaceSeq}
+                  />
+                )}
               </>
             ) : activeTab === "chat" ? (
               <>
@@ -2971,13 +2975,6 @@ export function SessionTail({
                         </Button>
                       </div>
                     </div>
-                  )}
-                  {showReply && (
-                    <PcOpenNotice
-                      sessionId={session.id}
-                      api={api}
-                      resume={adapterResume}
-                    />
                   )}
                   {showReply && (
                     <QueueList
