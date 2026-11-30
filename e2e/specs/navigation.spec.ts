@@ -1,9 +1,14 @@
 import { test, expect, dockGo } from "../support/fixtures.ts";
 
 test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
-  test("das Dock erreicht jede Seite und kommt zurück @desktop", async ({ app }) => {
+  test("Neue Session und Einstellungen sind vom Dock erreichbar @desktop", async ({ app }) => {
+    await app.setViewportSize({ width: 1440, height: 900 });
+    await app.reload();
     await app.getByRole("button", { name: "Neue Session" }).click();
-    await expect(app.getByRole("button", { name: "Starten" })).toBeVisible();
+    const modal = app.getByRole("dialog", { name: "Neue Session" });
+    await expect(modal.getByRole("button", { name: "Starten" })).toBeVisible();
+    await modal.getByRole("button", { name: "Schließen", exact: true }).click();
+    await expect(modal).toHaveCount(0);
     await dockGo(app, "Einstellungen");
     await expect(app.getByText("Erscheinungsbild")).toBeVisible();
     await app.locator(".dock").getByRole("button", { name: "Start", exact: true }).click();
@@ -43,10 +48,11 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
   // EPIC-P34 T34.1 (AC-P34-1): Voice außerhalb einer Session entfällt, Medien rückt ins Dock, PC in die Einstellungen.
   // Das Voice-Sheet in der Session deckt weiter workspace.spec.ts ab („Sprache“).
   test("AC-P34-1: das Dock führt Medien statt Voice, die Kopfzeile nur Befehl und Status @desktop", async ({ app, isMobile }) => {
-    const tools = ["Medien", "Notizen", "Automationen", "Einstellungen", "Statistik", "Terminal", "Release-Notes", "Pentest"];
+    const tools = ["Medien", "Notizen", "Automationen", "Einstellungen"];
+    const moreTools = ["Statistik", "Terminal", "Release-Notes", "Pentest"];
     const labels = isMobile
-      ? ["Start", "Suchen", "Swarms", "Mehr", ...tools, "Dateibaum"]
-      : ["Start", "Suchen", "Projektansicht", "Session", "Swarms", ...tools];
+      ? ["Start", "Suchen", "Swarms", "Mehr", ...tools, ...moreTools, "Dateibaum"]
+      : ["Start", "Suchen", "Projektansicht", "Session", "Swarms", ...tools, "3D an/aus", ...moreTools];
     await expect(app.locator(".dock .lb")).toHaveText(labels);
     await expect(app.locator(".dock").getByRole("button", { name: "Voice" })).toHaveCount(0);
     const head = app.locator(".topbar").first();

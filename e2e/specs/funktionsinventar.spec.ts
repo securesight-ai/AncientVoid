@@ -84,7 +84,7 @@ const controls = async (c: Ctx) => {
 };
 
 const GLOBAL: Entry[] = [
-  { id: "G01", name: "Start", from: "#/neu", reach: async (c) => { await c.tap(dock(c, "Start")); await expect(c.page.locator(".dashboard")).toBeVisible(); } },
+  { id: "G01", name: "Start", from: "#/einstellungen", reach: async (c) => { await c.tap(dock(c, "Start")); await expect(c.page.locator(".dashboard")).toBeVisible(); } },
   { id: "G02", name: "Neue Session", from: "start", reach: async (c) => { await c.tap(dock(c, "Neue Session")); await expect(c.page.getByRole("button", { name: "Starten" })).toBeVisible(); } },
   { id: "G04", name: "Entdeckt über den Chip „Gefunden“", from: "start", reach: async (c) => { await c.tap(c.page.locator(".dashboard-summary").getByRole("button", { name: "Gefunden" })); await expect(c.page.locator(".discovery")).toBeVisible(); } },
   { id: "G05", name: "Medien", from: "start", reach: async (c) => { await nav(c, "Medien"); await expect(c.page.locator(".media-caps")).toBeVisible(); } },
@@ -155,7 +155,7 @@ const GLOBAL: Entry[] = [
     max: 5,
   },
   { id: "G32", name: "Verbindungsanzeige", from: "start", reach: async (c) => { await expect(c.page.locator(".topbar .conn-dot.live").first()).toBeVisible(); } },
-  { id: "G33", name: "Marke führt zur Übersicht", from: "#/neu", reach: async (c) => { await c.tap(c.page.locator(".brand-link").first()); await expect(c.page.locator(".dashboard")).toBeVisible(); } },
+  { id: "G33", name: "Marke führt zur Übersicht", from: "#/status", reach: async (c) => { await c.tap(c.page.locator(".brand-link").first()); await expect(c.page.locator(".dashboard")).toBeVisible(); } },
   { id: "G58", name: "Neue Session: Skill oder Agent wählen", from: "#/neu", reach: async (c) => { await c.page.getByLabel("Adapter").selectOption("opencode"); await expect(c.page.getByRole("button", { name: "+ Skill/Agent" })).toBeVisible(); } },
 ];
 

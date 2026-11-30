@@ -56,9 +56,10 @@ async function openSection(page: Page, title: string) {
 }
 
 test.describe("Statistik-Zentrale (EPIC-P56/P66)", () => {
-  test("BUG-0257: eine Seite, vier Reiter — Metriken/Inferenz über denselben Menüpunkt, Altlinks leiten um", async ({ app }) => {
+  test("BUG-0257: eine Seite für Statistik, Hosts, Metrik, Inferenz und Evaluation, Altlinks leiten um", async ({ app }) => {
     await openStatistics(app);
-    await expect(app.getByRole("tab")).toHaveCount(4);
+    const tabs = app.getByRole("tablist", { name: /Statistik/ });
+    await expect(tabs.getByRole("tab")).toHaveText(["Statistik", "Hosts", "Metrik", "Inferenz", "Evaluation"]);
     await expect(app.getByRole("tab", { name: "Statistik" })).toHaveAttribute("aria-selected", "true");
     await app.getByRole("tab", { name: "Metrik" }).click();
     await expect(app).toHaveURL(/#\/statistik\/metriken$/);
