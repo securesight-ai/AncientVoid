@@ -32,6 +32,15 @@ Die gemeldete Antwort durch die Provider-Fehlerklassifizierung und die Kontingen
 
 `packages/contracts/test/harness/provider-error.test.ts`
 
+## Nachtrag am 30.11.2026
+
+Der erste Fix erkannte das Kontingent und gab die Provider-Uhrzeit aus.
+Bei der neuen Meldung mit `2026-12-01 08:24:19` entspricht der
+Reset `00:24:19 UTC` beziehungsweise `01:24:19` in Berlin. Die
+Kontingentzeile rechnet die UTC+8-Angabe in die Browser-Zeitzone um.
+Auch alte Events mit der ursprünglichen chinesischen Meldung reichen
+dafür aus. `harness.spec.ts` prüft die Anzeige mit `Europe/Berlin`.
+
 ## Handoff
 
 - [x] Datei im [Index](README.md)

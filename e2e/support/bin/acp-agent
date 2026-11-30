@@ -51,7 +51,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function prompt(id, { sessionId, prompt: blocks }) {
   const text = blocks.map((b) => (b.type === "text" ? b.text : `[${b.type}]`)).join(" ");
-  if (text.includes("KONTINGENT_1308")) return send({ id, error: { code: -32000, message: "429 已达到 5 小时的使用上限。您的限额将在 2026-11-21 06:34:19 重置。 (type=1308)" } });
+  if (text.includes("KONTINGENT_1308")) return send({ id, error: { code: -32000, message: "429 已达到 5 小时的使用上限。您的限额将在 2026-12-01 08:24:19 重置。 (type=1308)" } });
   if (text.includes("FEHLER")) return send({ id, error: { code: -32000, message: "Rate limit exceeded (429) — slow down" } });
   if (text.includes("STUMM")) return;
   if (text.includes("HINTERGRUND")) {

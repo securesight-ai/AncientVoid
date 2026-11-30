@@ -1,7 +1,8 @@
 # ADR-0135 — Kontextmessung nach nativer Verdichtung
 
-Status: angenommen · Bezug: [ADR-0131](0131-kontextmessung-und-fruehe-verdichtung.md), BUG-0316, K5/K7.
-Ersetzt aus [ADR-0099](0099-harness-metadaten.md) den Rückgriff auf Zugsummen.
+Status: angenommen · Bezug: [ADR-0131](0131-kontextmessung-und-fruehe-verdichtung.md), BUG-0316, BUG-0241, K5/K7.
+Ersetzt aus [ADR-0099](0099-harness-metadaten.md) den Rückgriff auf Zugsummen
+und die Z.ai-Reset-Zeit als reinen Text.
 
 OMP sendet `_omp/compaction/start` und `_omp/compaction/end` als ACP-Erweiterung.
 Der ACP-Adapter verwendet dafür die Ereignisse `acp.compaction_start` und
@@ -36,3 +37,10 @@ ganzen Thread
 Eine Usage mit 0 Eingabetokens stammt von einer abgebrochenen Antwort und
 lässt die letzte Messung stehen. Die Regeln gelten beim Lesen, bestehende
 Journale brauchen keine Umschreibung (K7).
+
+## Z.ai-Reset-Zeit
+
+Die Meldung mit Code 1308 nennt eine Pekinger Uhrzeit ohne Zeitzone. Das
+Fünf-Stunden-Fenster der gemeldeten Fälle passt nur zu UTC+8. Die
+Kontingentzeile zeigt den Zeitpunkt in der Zeitzone des Browsers. Das
+gespeicherte `resetAt` bleibt der Text des Anbieters.
