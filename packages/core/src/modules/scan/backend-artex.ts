@@ -118,7 +118,7 @@ export function createScanArtexBackend(
     return hit.id;
   }
 
-  /** Auf den Abschluss warten (done/failed). K9: die Zeitgrenze des Hubs tötet sichtbar. */
+  /** Auf den Abschluss warten (done/failed/timeout). K9: die Zeitgrenze des Hubs tötet sichtbar. */
   async function pollUntilDone(taskId: string, signal?: AbortSignal): Promise<string> {
     const deadline = Date.now() + opts.timeoutMs;
     for (;;) {
@@ -167,6 +167,10 @@ export function createScanArtexBackend(
       let output = page.data.items.map((f) => `${f.severity} · ${f.vulnclass}${f.summary ? ` — ${f.summary}` : ""}`).join("\n");
       // K5/Premortem 3: eine gekappte Fundliste bleibt sichtbar, sie wird nicht verschwiegen.
       if (page.data.total > page.data.items.length) output = `${output}\n[gekürzt: ${page.data.items.length} von ${page.data.total} Funden — ARTEX-Seite, Grenze ${SCAN_FINDINGS_MAX}]`.trim();
+      // BUG-0314: `timeout` ist ein echter Endzustand von ARTEX (Zeit-/Budget-Limit). Die
+      // Funde bis dahin bleiben erhalten; der vorzeitige Abbruch wird sichtbar, statt ihn
+      // als Formfehler auszugeben und die Funde zu verlieren.
+      if (endStatus === "timeout") output = `${output}\n[ARTEX: Auftrag im Limit beendet (timeout) — Fundliste kann unvollständig sein]`.trim();
       output = output.slice(0, SCAN_OUTPUT_MAX_CHARS);
       if (endStatus === "failed") throw new ScanBackendError("unreachable", `ARTEX meldet den Auftrag als fehlgeschlagen (Auftrag ${created.data.id}) — ${findings.length} Fund(e) bis dahin.`);
       return ScanBackendResponse.parse({ code: 0, parsed: { hosts: [], findings }, output: output || null });

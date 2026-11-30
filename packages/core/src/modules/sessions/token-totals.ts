@@ -1,4 +1,4 @@
-import { contextMetadataOf, createContextUsageReader, invalidatesContextFill, updateContextMetadata, type ContextMetadata, type NormalizedEvent } from "@ancientvoid/contracts";
+import { contextMetadataOf, contextFillOf, invalidatesContextFill, updateContextMetadata, type ContextMetadata, type NormalizedEvent } from "@ancientvoid/contracts";
 
 /**
  * ADR-0084: die Token-Bilanz einer Session, abgeleitet aus dem EventStore.
@@ -83,7 +83,6 @@ export function createTokenTally(): TokenTally {
   let cacheRead: number | null = null;
   let usageEvents = 0;
   let estimated = false;
-  const readContext = createContextUsageReader();
   return {
     add(events) {
       for (const e of events) {
@@ -93,8 +92,8 @@ export function createTokenTally(): TokenTally {
           if (invalidatesContextFill(e.payload, metadata, contextMetadata)) contextFill = null;
           contextMetadata = updateContextMetadata(contextMetadata, metadata);
         }
-        const fill = readContext(e.payload);
-        if (fill !== null) contextFill = fill;
+        const fill = contextFillOf(e.payload);
+        if (fill !== undefined) contextFill = fill;
         if (e.tokensSource === "estimated") estimated = true;
         if (r.est === null && r.output === null && r.input === null && r.cacheRead === null) continue;
         usageEvents += 1;

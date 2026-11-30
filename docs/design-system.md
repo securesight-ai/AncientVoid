@@ -177,6 +177,16 @@ vs `--accent`).
 
 Keine neuen Zahlen außerhalb dieser Leitern.
 
+Die Verlaufstaste im Composer übernimmt `--target`. Im mobilen Chat
+liefert die größere Taste den vertikalen Freiraum. Der Dock-Innenabstand
+berücksichtigt das, damit die Lesefläche bei 390 × 844 mindestens die
+halbe Höhe behält. `e2e/specs/breiten.spec.ts` und
+`e2e/specs/layout.spec.ts` prüfen beide Schwellen.
+
+Der Tiefeneinflug von Dateien- und Browser-Seitenfenstern endet an ihrer
+natürlichen Position. So bleiben die Fensterkanten auch bei verändertem
+UI-Zoom sichtbar. Die Milchglasfläche nutzt weiter die Farbtokens.
+
 ## 3. Bausteine
 
 Export: `apps/pwa/src/shared/ui/index.ts`. CSS: `apps/pwa/src/app/styles/ui/<name>.css`,

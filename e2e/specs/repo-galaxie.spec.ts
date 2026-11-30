@@ -32,9 +32,14 @@ test.describe("Repo-Galaxie (EPIC-P52)", () => {
     await openLists(app);
     await expect(app.getByRole("heading", { name: "Wird verwendet von (1)" })).toBeVisible();
 
-    const hits = await app.locator(".graph-node-hit").count();
-    await app.getByRole("button", { name: "Code", exact: true }).click();
-    await expect(app.locator(".graph-node-hit")).toHaveCount(hits);
+    await app.getByRole("button", { name: "Ganze Galaxie zeigen" }).click();
+    const readme = app.getByRole("button", { name: "Datei README.md auswählen" });
+    await expect(readme).toBeAttached();
+    const code = app.getByRole("button", { name: "Code", exact: true });
+    await code.click();
+    await expect(code).toHaveAttribute("aria-pressed", "true");
+    // Der Filter dimmt andere Gruppen, deren Dateien bleiben erreichbar.
+    await expect(readme).toBeAttached();
 
     await app.locator(".graph-pane").focus();
     await app.keyboard.press("/");
@@ -50,6 +55,7 @@ test.describe("Repo-Galaxie (EPIC-P52)", () => {
     await expect(app).toHaveURL(url => url.hash === `#/sessions/${id}/graph`);
     await expect(app.locator(".session-topbar")).toBeHidden();
     await expect(app.locator(".dock-stack")).toBeHidden();
+    await expect(app.locator("#app > .session-live")).toHaveCSS("transform", "none");
     const back = app.getByRole("button", { name: "Vollbild verlassen" });
     const box = await back.boundingBox();
     expect(box).toBeTruthy();

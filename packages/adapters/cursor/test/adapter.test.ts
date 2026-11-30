@@ -93,4 +93,12 @@ describe("cursor adapter", () => {
     expect(models.map((m) => m.id)).toEqual(["auto", "claude-sonnet-5", "gpt-5.3-codex"]);
     expect(models[0]).toMatchObject({ label: "Auto (default)" });
   });
+
+  it("meldet den Anmeldefehler auf stderr vor der ersten nativen Session", async () => {
+    const ctx = context();
+    await createAdapter({ command: agent }).start({ adapter: "cursor", project: process.cwd(), prompt: "CURSOR_ANMELDUNG" }, ctx);
+    await waitFor(() => ctx.events.some((event) => event.summary.includes("exited with code 1")));
+    expect(kind(ctx.events, "provider.error")?.payload).toMatchObject({ provider: "cursor", category: "auth" });
+    expect(kind(ctx.events, "cursor.native_session")).toBeUndefined();
+  });
 });

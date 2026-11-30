@@ -50,6 +50,13 @@
   gap: 8px;
 }
 
+@media (max-width: 699px) {
+  /* Das Verlaufsziel bringt seinen eigenen vertikalen Freiraum mit. */
+  .dock-actions:has(.composer-history) {
+    padding-block: 0 2px;
+  }
+}
+
 .dock-actions .row {
   justify-content: flex-end;
   gap: 8px;

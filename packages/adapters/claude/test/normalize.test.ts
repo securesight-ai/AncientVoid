@@ -204,3 +204,26 @@ describe("BUG-0046: leerer Denk-Block (der Anbieter redigiert den Text)", () => 
     expect(event!.payload).toEqual({ text: "17*23 = 391" });
   });
 });
+
+describe("BUG-0316: native Verdichtung (Mitschnitt claude 2.1.3xx, 30.11.2026)", () => {
+  const status = (rest: Record<string, unknown>) => normalizeClaudeLine({ type: "system", subtype: "status", ...rest })[0]!;
+
+  it("meldet den Beginn genau einmal, die Fortschrittszeilen bleiben unbenannt", () => {
+    expect(status({ status: "compacting", compact_output_chars: 0 })).toMatchObject({ summary: "claude: Kontext wird komprimiert", payload: { kind: "claude.compaction_start" } });
+    expect(status({ status: "compacting", compact_output_chars: 8961 }).payload).not.toHaveProperty("kind");
+    expect(status({ status: "requesting" }).payload).not.toHaveProperty("kind");
+    expect(status({ status: null, compact_result: "success" }).payload).not.toHaveProperty("kind");
+  });
+
+  it("meldet den Abschluss an der compact_boundary", () => {
+    const [event] = normalizeClaudeLine({ type: "system", subtype: "compact_boundary", compact_metadata: { trigger: "auto", pre_tokens: 366_776, post_tokens: 21_965 } });
+    expect(event).toMatchObject({ summary: "claude: Kontext komprimiert", payload: { kind: "claude.compaction_end", trigger: "auto", preTokens: 366_776 } });
+  });
+
+  it("meldet einen Fehlschlag mit Grund", () => {
+    expect(status({ status: null, compact_result: "failed", compact_error: "Prompt is too long" })).toMatchObject({
+      summary: "claude: Komprimierung fehlgeschlagen: Prompt is too long",
+      payload: { kind: "claude.compaction_end", success: false },
+    });
+  });
+});

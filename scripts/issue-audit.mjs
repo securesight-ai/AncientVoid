@@ -48,7 +48,8 @@ const BUG_DATEI = /^bug-(\d{4})-.+\.md$/;
 const EPIC_TOKEN = /\bEPIC-P(\d+(?:\.\d+)?)\b/g;
 const AUSNAHME_SCHLUESSEL = /^(EPIC-P\d+(?:\.\d+)?|BUG-\d{4}|#\d+)$/;
 const STATUSZEILE = /^\*\*Status:\*\*\s*(.+)$/;
-const PIN_MUTATION = "mutation($id: ID!) { updateIssue(input: { id: $id, pinned: true }) { issue { number } } }";
+const PIN_STATUS_QUERY = "query($id: ID!) { node(id: $id) { ... on Issue { isPinned } } }";
+const PIN_MUTATION = "mutation($id: ID!) { pinIssue(input: { issueId: $id }) { issue { isPinned } } }";
 const STAND_QUERY = "query($owner:String!,$name:String!,$number:Int!) { repository(owner:$owner,name:$name) { issue(number:$number) { lastEditedAt } } }";
 
 export function githubGraphql(token, request = globalThis.fetch) {
@@ -317,6 +318,7 @@ export async function runAudit(api, { bugsDir, bugsReadme, epicsDir, issuesDoc, 
   let aktion = "keine";
   let gepinnt = null;
   let nummer = drift?.number ?? null;
+  let nodeId = drift?.node_id;
   if (findings.length === 0) {
     if (drift?.state === "open") {
       aktion = "geschlossen";
@@ -330,15 +332,7 @@ export async function runAudit(api, { bugsDir, bugsReadme, epicsDir, issuesDoc, 
     if (!dryRun) {
       const created = await api("POST", "issues", { title: DRIFT_TITLE, body });
       nummer = created.number;
-      if (graphql) {
-        try {
-          await graphql(PIN_MUTATION, { id: created.node_id });
-          gepinnt = true;
-        } catch (error) {
-          gepinnt = false;
-          warnungen.push(`Drift-Issue #${created.number} nicht gepinnt: ${error.message}`);
-        }
-      }
+      nodeId = created.node_id;
     }
   } else if (drift.state === "closed") {
     aktion = "wieder-geöffnet";
@@ -347,6 +341,16 @@ export async function runAudit(api, { bugsDir, bugsReadme, epicsDir, issuesDoc, 
     aktion = "aktualisiert";
     await schreibe("PATCH", `issues/${drift.number}`, { body });
   } else aktion = "unverändert";
+  if (!dryRun && findings.length && nodeId && graphql) {
+    try {
+      const current = drift ? (await graphql(PIN_STATUS_QUERY, { id: nodeId })).node : null;
+      if (!current?.isPinned) await graphql(PIN_MUTATION, { id: nodeId });
+      gepinnt = true;
+    } catch (error) {
+      gepinnt = false;
+      warnungen.push(`Drift-Issue #${nummer} nicht gepinnt: ${error.message}`);
+    }
+  }
   actions.drift = { nummer, aktion: dryRun && aktion !== "keine" && aktion !== "unverändert" ? `würde ${aktion} (dry-run)` : aktion, gepinnt, warnung: warnungen.join("; ") || null };
 
   const zaehler = Object.fromEntries(REIHENFOLGE.map((k) => [k, findings.filter((f) => f.klasse === k).length]));

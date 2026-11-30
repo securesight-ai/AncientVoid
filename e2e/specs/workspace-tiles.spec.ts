@@ -36,11 +36,10 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
     for (const [n, name] of ["Eins", "Zwei", "Drei", "Vier"].entries()) {
       await expect(card(app, `Aufgabe ${name}`).locator(".card-tile-no")).toHaveText(String(n + 1));
     }
-    // T86.7 (Nutzerwunsch 26.11.2026): der Zustand steht neben dem Titel,
-    // nicht erst in der Zeile darunter.
-    const row = tile(app, 1).locator(".session-top-titlerow");
-    await expect(row.locator(".session-top-title")).toHaveText("Aufgabe Eins");
-    await expect(row.locator(".status")).toBeVisible();
+    // Der Titel öffnet seit P90 die Sitzungsdetails; den Zustand zeigt weiter der Kachelkopf.
+    const head = tile(app, 1).locator(".session-topbar");
+    await expect(head.locator(".session-top-heading .session-top-title")).toHaveText("Aufgabe Eins");
+    await expect(head.locator(".session-top-titlerow .status")).toBeVisible();
     // Half-height tiles: every tile folds its controls, not only new ones.
     for (const n of [1, 2, 3, 4]) await expect(tile(app, n).getByRole("button", { name: "Steuerung einblenden" })).toBeVisible();
   });
