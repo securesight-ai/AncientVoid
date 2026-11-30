@@ -6,7 +6,7 @@ severity: S2
 area: core
 instance: local
 commit: ""
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/144"
 epic: "ADR-0074 + ADR-0076, PRD K7"
 created: 2026-11-18
 reporter: "Nutzerfund: Qwen-Session hing 9 h auf „arbeitet“, obwohl Aufgabe gemerged"

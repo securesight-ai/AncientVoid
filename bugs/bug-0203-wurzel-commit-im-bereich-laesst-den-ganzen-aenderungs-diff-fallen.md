@@ -6,7 +6,7 @@ severity: S2
 area: hub
 instance: pc
 commit: "fix/0202-wurzel-commit-laesst-den-ganzen-diff-fallen"
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/118"
 epic: ""
 ---
 

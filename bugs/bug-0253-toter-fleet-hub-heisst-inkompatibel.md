@@ -6,7 +6,7 @@ severity: S2
 area: core
 instance: prod
 commit: "92dc27b9"
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/268"
 epic: ""
 created: 2026-11-21
 reporter: Pi-Session 2026-11-21 (Nutzerbericht „kaisgamingdesk nicht mehr sichtbar“ + Live-Befund)

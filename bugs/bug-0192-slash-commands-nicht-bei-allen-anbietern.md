@@ -6,7 +6,7 @@ severity: S3
 area: adapters
 instance: dev
 commit: "f5fbed08"
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/76"
 created: 2026-11-17
 reporter: "Jan (PWA, Nutzerauftrag 17.11.2026)"
 epic: "EPIC-P25 (T25.6 Folge)"
