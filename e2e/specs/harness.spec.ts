@@ -211,11 +211,15 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
     await expect(app.locator(".run-strip")).toContainText("Kontext 25 % · frei 135 von 180");
   });
 
-  test("BUG-0241: ACP zeigt das Kontingent mit der Reset-Zeit des Providers", async ({ app, hub }) => {
-    const id = await hub.createSession({ adapter: "acp", prompt: "KONTINGENT_1308" });
-    await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
-    await expect(app.locator(".run-strip .run-quota")).toHaveText("5 h: erschöpft · frei ab 2026-11-21 06:34:19");
+  test.describe("Resetzeiten in Berlin", () => {
+    test.use({ timezoneId: "Europe/Berlin" });
+
+    test("ACP zeigt die UTC+8-Reset-Zeit in der Browser-Zeitzone", async ({ app, hub }) => {
+      const id = await hub.createSession({ adapter: "acp", prompt: "KONTINGENT_1308" });
+      await app.goto(`${hub.origin}/#/sessions/${id}`);
+      await app.getByRole("button", { name: "Chat" }).click();
+      await expect(app.locator(".run-strip .run-quota")).toHaveText("5 h: erschöpft · frei ab 01.12.2026, 01:24:19");
+    });
   });
 
   test("OMP-Compaction bleibt im Chat sichtbar und der Kontext erholt sich mit der nächsten Messung", async ({ app, hub }) => {
