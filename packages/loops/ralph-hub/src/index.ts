@@ -263,6 +263,8 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
           : []),
       ].join("\n").replaceAll("${target}", run.target).concat(run.briefFile ? `\n${readBrief(run.briefFile).join("\n")}` : "");
     }
+    // ADR-0133 Nachtrag: Ein Zug, der die weitergelaufene Basis holt, darf mergen — sonst nie.
+    const baseSync = run.dark ? run.darkCursor?.feedback?.syncBase : undefined;
     return [
       `Du arbeitest im Ralph-Goal-Gate-Loop am Ziel „${run.target}“ im Verzeichnis ${run.ctx.workdir}.`,
       `State-Datei (Wahrheit über Fortschritt): ${run.stateFile}`,
@@ -276,7 +278,9 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
       "4. Alle Aufgaben grün und verifiziert → status \"wartend\". Wirklich blockiert → status \"blocked\" mit Grund in notes.",
       ...(run.dark
         ? [
-            `5. Dark-Lauf (ADR-0129): Der Branch ${run.dark.branch} ist ausgecheckt. Committe dort alles; kein pull, rebase oder merge, nie auf den Basis-Branch.`,
+            baseSync
+              ? `5. Dark-Lauf (ADR-0129): Der Branch ${run.dark.branch} steht im Konflikt mit origin/${baseSync}. Hol die Basis mit \`git merge origin/${baseSync}\` in den Branch und löse die Konflikte (kein Rebase, kein Force-Push, nie auf den Basis-Branch). Danach alles committen. Das Holen der Basis gilt nur für diesen Zug.`
+              : `5. Dark-Lauf (ADR-0129): Der Branch ${run.dark.branch} ist ausgecheckt. Committe dort alles; kein pull, rebase oder merge, nie auf den Basis-Branch.`,
             "Kein Push, kein PR, kein Merge — das macht ausschließlich der Hub, gh ist gesperrt. Nichts unter .github/ ändern.",
           ]
         : ["5. Arbeite auf einem Branch ralph/${target} — keine Commits auf main, kein Push/Merge ohne Anweisung."]),

@@ -2,12 +2,20 @@
  * Die Antworten von `gh pr list|view --json`. Fremde Daten: Was nicht die
  * erwartete Form hat, wirft — ein geratenes „grün“ gibt es nicht (Regel 6).
  */
+
+/** `mergeable` aus `gh pr list|view --json`; nach jedem Push rechnet GitHub neu (dann „UNKNOWN“). */
+type Mergeable = "MERGEABLE" | "CONFLICTING" | "UNKNOWN";
+
+const MERGEABLES: Record<string, true> = { MERGEABLE: true, CONFLICTING: true, UNKNOWN: true };
+
 export interface PullRequest {
   number: number;
   url: string;
   state: "OPEN" | "CLOSED" | "MERGED";
   headRefOid: string;
   autoMerge: boolean;
+  /** ADR-0133 Nachtrag: „CONFLICTING“ heißt, der Branch passt nicht mehr konfliktfrei auf die Basis. */
+  mergeable: Mergeable;
   checks: Check[];
 }
 
@@ -19,7 +27,7 @@ export interface Check {
   url?: string;
 }
 
-export const PR_FIELDS = "number,url,state,headRefOid,autoMergeRequest,isCrossRepository";
+export const PR_FIELDS = "number,url,state,headRefOid,autoMergeRequest,isCrossRepository,mergeable";
 export const PR_VIEW_FIELDS = `${PR_FIELDS},statusCheckRollup`;
 
 const obj = (x: unknown, what: string): Record<string, unknown> => {
@@ -68,12 +76,14 @@ function parsePr(raw: unknown, withChecks: boolean): PullRequest & { fork: boole
   if (state !== "OPEN" && state !== "CLOSED" && state !== "MERGED") throw new Error(`unbekanntes gh-Format: PR-Zustand „${String(state).slice(0, 40)}“`);
   if (typeof p.number !== "number" || typeof p.isCrossRepository !== "boolean" || !("autoMergeRequest" in p)) throw new Error("unbekanntes gh-Format: PR-Felder fehlen");
   if (withChecks && !Array.isArray(p.statusCheckRollup)) throw new Error("unbekanntes gh-Format: statusCheckRollup fehlt");
+  if (typeof p.mergeable !== "string" || !MERGEABLES[p.mergeable]) throw new Error(`unbekanntes gh-Format: mergeable „${String(p.mergeable).slice(0, 40)}“`);
   return {
     number: p.number,
     url: text(p.url, "url"),
     state,
     headRefOid: text(p.headRefOid, "headRefOid"),
     autoMerge: p.autoMergeRequest !== null,
+    mergeable: p.mergeable as Mergeable,
     checks: withChecks ? (p.statusCheckRollup as unknown[]).map(parseCheck) : [],
     fork: p.isCrossRepository,
   };
