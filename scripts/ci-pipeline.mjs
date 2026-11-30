@@ -201,8 +201,14 @@ async function upsertRunTicket(api, run, failures, reportDir) {
   const issues = await listAll(api, "issues?state=open&labels=bug", openBugs);
   const existing = issues.find((issue) => issue.body?.includes(markerOf(RUN_KEY)));
   if (!existing) return (await api("POST", "issues", { title: `CI-Bug: ${RUN_KEY}`, labels: ["bug"], body: `${block}\n` })).number;
-  // Updating the body is idempotent, even when workflow_run is redelivered.
-  if (existing.body.includes(occurrence)) return existing.number;
+  if (existing.body.includes(occurrence)) {
+    // Eine erneute Zustellung kann Berichte ergänzen, etwa nach einem Downloadfehler.
+    // Bereits belegte Befunde bleiben erhalten, wenn ein Artefakt inzwischen fehlt.
+    const reports = reported.flatMap(({ report }) => report ? [report] : []);
+    const wasMissing = ({ artifact }) => existing.body.includes(`Berichtsartefakt \`${artifact}\` fehlt`);
+    if (!reports.some((report) => !report.missing && wasMissing(report))
+      || reports.some((report) => report.missing && !wasMissing(report))) return existing.number;
+  }
   await api("PATCH", `issues/${existing.number}`, { body: replaceBlock(existing.body, block) });
   // Ein Kommentar entsteht nur, wenn sich die Liste der roten Spec-Dateien ändert; sonst wächst nur der Zähler im Body.
   const previous = existing.body.match(/<!-- specs:(\[[^\]]*\]) -->/)?.[1];
