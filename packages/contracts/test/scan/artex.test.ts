@@ -6,6 +6,7 @@ import {
   ArtexLlmProfilesResponse,
   ArtexLoginResponse,
   ArtexTask,
+  artexTaskDone,
   SCAN_FINDINGS_MAX,
   ScanFinding,
   ScanProfile,
@@ -119,6 +120,14 @@ describe("ARTEX-Antworten (festgemachte Fixtures, Stand 16d3a3f5)", () => {
     expect(seite.items).toHaveLength(2);
     expect(seite.items[0]?.severity).toBe("high");
     expect(seite.items[0]?.verification_status).toBe("verified");
+  });
+
+  it("kennt `timeout` als abschließenden Zustand — live gemessen, nicht erdacht (BUG-0314)", () => {
+    // Echte Antwort von GET /api/tasks/1 einer laufenden ARTEX-Instanz (0.7.1, 30.11.2026):
+    // Ein Auftrag, der im Zeit- oder Budget-Limit endet, endet mit `timeout`.
+    const liveTimeout = { id: "1", status: "timeout", description: "Smoke-Test der Sandbox-Kette.", goal: "…", end_reason: null, completed_at: "2026-11-30T20:49:12Z" };
+    expect(ArtexTask.parse(liveTimeout).status).toBe("timeout");
+    expect(artexTaskDone("timeout")).toBe(true);
   });
 
   it("weist formfremde Antworten ab statt sie zu raten (fail loud)", () => {
