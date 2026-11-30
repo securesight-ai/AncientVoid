@@ -142,7 +142,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S15 | Archivieren/Zurückholen | „⋯“ → „Archivieren“ | — | inventar |
 | S16 | Löschen | „⋯“ → „Löschen“ | — | inventar |
 | S19 | Kopf: Projekt, Adapter, Modell, Host, Zustand, Arbeitsort, Verbindung | immer sichtbar | T43.2/T43.4 | inventar |
-| S20 | Tokens, Kontext, Kontingent, Kontextleiste | Statuszeile unter dem Kopf: „erzeugt“ und „verarbeitet“ stehen getrennt da (ADR-0084, BUG-0184); Kontingent und Fenster immer im Bericht | T43.4 | inventar |
+| S20 | Tokens, Kontext, Kontingent, Kontextleiste | Statuszeile unter dem Kopf: „erzeugt“ und „verarbeitet“ stehen getrennt da (ADR-0084, BUG-0184); Restkontingent nach Antippen des Titels, Kontingent und Fenster auch im Bericht | T43.4 | inventar |
 | S21 | Antworten und Senden | Composer | T43.4 | inventar |
 | S22 | Anhang | Composer → Büroklammer | T43.4 | inventar |
 | S23 | Eingabe maximieren | Composer → „⤢“ | T43.4 | inventar |

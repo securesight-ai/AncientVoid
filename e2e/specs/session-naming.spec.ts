@@ -82,8 +82,15 @@ test("Titel und Ursprung kürzen sich je auf eine Zeile; Antippen zeigt beide ko
   await app.keyboard.press("Escape");
   await expect(modal).not.toBeVisible();
 });
+  const resetsAt = "2026-12-01T00:00:00.000Z";
+  await app.route("**/api/adapters/claude/usage", (route) => route.fulfill({
+    json: {
+      adapterId: "claude", supported: true, observedAt: "2026-11-30T12:00:00.000Z",
+      quota: { windows: [{ id: "five_hour", utilization: 0.2, resetsAt }, { id: "seven_day", utilization: 0.6, resetsAt }] },
+    },
+  }));
 
-test("der Sitzungstitel öffnet Harness, Modell und Berechtigungsmodus", async ({ app, hub }) => {
+test("der Sitzungstitel öffnet Harness, Modell, Berechtigungsmodus und Restkontingent", async ({ app, hub }) => {
   const result = await hub.api<SessionRecord>("/api/sessions", {
     body: { project: hub.alpha, adapter: "claude", model: "sonnet", permissionMode: "plan", prompt: "Titel-Details" },
   });
@@ -91,6 +98,8 @@ test("der Sitzungstitel öffnet Harness, Modell und Berechtigungsmodus", async (
   await app.goto(`${hub.origin}/#/sessions/${result.body.id}`);
   await app.locator(".session-top-title").click();
   const dialog = app.getByRole("dialog", { name: "Sitzungsdetails" });
+  await expect(detail("Kontingent (Adapter-weit)")).toContainText("5h: 80 % frei");
+  await expect(detail("Kontingent (Adapter-weit)")).toContainText("7d: 40 % frei");
   const detail = (label: string) => dialog.locator(".kv-row").filter({ has: app.getByText(label, { exact: true }) }).locator("dd");
   await expect(detail("Harness")).toHaveText("claude · CLI");
   await expect(detail("Modell")).toHaveText(/sonnet/);

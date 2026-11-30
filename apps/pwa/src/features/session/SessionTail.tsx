@@ -3162,6 +3162,7 @@ export function SessionTail({
         <dl class="kv-list session-title-details">
           {[
             [t("status.harness"), isLoop ? harnessLabel : `${record.adapter} · ${harnessLabel}`],
+            [t("session.quota_adapter_wide"), quota.level === "none" ? t("session.no_report") : quota.text],
             [t("common.model"), isLoop && !modelLabel ? t("session.no_report") : shownModel],
             [t("loops.loop"), isLoop ? record.adapter.slice("loop:".length) : t("loops.no_loop")],
             ...(loopView ? [
