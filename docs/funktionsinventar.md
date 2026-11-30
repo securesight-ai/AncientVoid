@@ -207,6 +207,8 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S83 | Der erste Gedanke einer Sitzung bleibt: der unveränderliche Ursprung steht in Kopf und Karte; der änderbare Fokus (Umbenennung, thematisch abweichende Übergabe, Modell-Bitte) übersteuert den Titel, und eine angenommene Übergabe trägt das ↪-Badge, ohne den Titel zu beschlagnahmen | Sitzungskopf/Karte: Ursprungszeile, Fokus als Titel, ↪-Badge; „⋯“ → „Umbenennen“ | EPIC-P90 / ADR-0127 | spec:session-naming.spec.ts |
 | S84 | Kopf kürzt sich selbst: Titel und Ursprungszeile sind je eine Zeile mit Auslassung — der Kopf fraß sonst die Bildfläche (am Handy gemessen ~160 px Höhe allein für den Ursprung). Antippen klappt beide Zeilen aus und wieder zu | Sitzungskopf: Titel oder Ursprungszeile antippen | Nutzerwunsch 28.11.2026 | spec:session-naming.spec.ts |
 | S85 | Eingabe mit einem Tipp leeren, statt den Text von Hand zu löschen; die Taste taucht erst mit Inhalt auf | Composer → „×“ (zwischen Ablage und Maximieren) | Nutzerwunsch 28.11.2026 | spec:qol.spec.ts |
+| S86 | Was ein Agent im Zug neu erzeugt (kein Programmtext), steht als Karte unter der Antwort — Tipp öffnet den Betrachter, Knopf lädt herunter; was er ausdrücklich nennt, wird als Snapshot gesichert und überlebt den Arbeitsordner | Chat: Karte unter der Antwort → Öffnen/Herunterladen/Sichern; Link auf relatives Ziel der eigenen Session | EPIC-P92 / ADR-0130 | spec:ergebnisse-im-chat.spec.ts |
+| S87 | Anhänge und Arbeitsordner-Dateien teilen sich einen Betrachter — dieselben Formate, mit Download; ein hochgeladenes PDF oder Dokument öffnet ihn mit Download-Knopf | Chat-Chip oder Ergebnis-Karte → Betrachter → „herunterladen“ | EPIC-P92 / ADR-0058 | spec:anhang-betrachter.spec.ts |
 
 ## PC-Arbeitsfläche
 
