@@ -30,6 +30,7 @@ Vier Zustände, die zusammen „Tracker im Gleichgang" ausmachen:
 | Epics nach P71 ohne Tracker-Issue | P86, P91, P93 |
 | Zeitplan: Soll 03:00/15:00 UTC, Ist 7–10 h später | letzte 12 Planläufe: 11:26–13:04 und 22:03–23:47 UTC |
 | Triage-Regel neun Läufe lang nicht ausgeführt | `docs/issues.md`: „Bestand (Sichtung 18.11.2026)" ist die letzte Sichtung |
+| Nutzermeldung 30.11.2026, Blatt-Stapelung: Schließen-Taste der Kürzel-Übersicht klebt am Titel; Zwischenablage-Blatt öffnet hinter dem Neue-Session-Modal (Tablet, PC) | BUG-0304 (#547), BUG-0305 (#548) — an `a9780b75` nachgestellt; verwandt: BUG-0303, BUG-0292 |
 
 Seit `dae00453` bis zum 30.11. mittag: 81 PRs gemergt, 72 Commits auf
 `apps/pwa/src` (100 Dateien), 58 auf `e2e/specs`. Der PR-Gate `verify` fährt
@@ -53,7 +54,8 @@ nicht Teil des Epics). Hub-Sessions waren nicht einsehbar (`hubctl sessions`:
 **In:**
 
 - E2E-Angleiche über den `bugfix`-Weg: eine Akte, Fixe je Fehlerklasse,
-  Beleg über den Nightly (T94.1).
+  Beleg über den Nightly (T94.1); dazu die zwei Nutzermeldungen zur
+  Blatt-Stapelung, BUG-0304 und BUG-0305.
 - Bestand: #440/BUG-0290, #6, #421, offene Akten ohne Issue, Tracker-Issues
   für P86/P91/P93, Doppel-IDs `EPIC-P91` und `bug-0188` (T94.2).
 - `scripts/ci-pipeline.mjs`: ein Lauf-Ticket je Workflow mit Spec-Liste und
@@ -210,7 +212,7 @@ Nightly. Keine K-Verletzung durch die Änderungen (kein Produkt-Code).
 Reihenfolge: T94.1 → T94.2 → T94.3 → T94.4 → T94.6 → T94.5 → T94.7 → T94.8 →
 T94.9 → T94.10. Jeder Defekt-PR trägt `Fixes #<nr>` (`docs/issues.md`).
 
-- [ ] **T94.1 E2E-Angleiche.** Akte über `bug-report` mit Issue; Befund aus dem jüngsten roten Lauf ableiten; vier Klassen nach §3.1, je Klasse ein PR. Beleg: zwei aufeinanderfolgende grüne Nightly-Läufe (Run-IDs) in der Akte; #450/#451/#452/#460/#466 geschlossen.
+- [ ] **T94.1 E2E-Angleiche.** Akte über `bug-report` mit Issue; Befund aus dem jüngsten roten Lauf ableiten; vier Klassen nach §3.1, je Klasse ein PR. Dazu die beiden Nutzermeldungen zur Blatt-Stapelung aus §1 (BUG-0304, BUG-0305 — Akten liegen schon) und, sobald die Stapelreihenfolge angefasst wird, BUG-0303. Beleg: zwei aufeinanderfolgende grüne Nightly-Läufe (Run-IDs) in der Akte; #450/#451/#452/#460/#466 geschlossen; BUG-0304 und BUG-0305 auf `done`.
 - [ ] **T94.2 Bestand.** #440/BUG-0290 (Akte auf `done` mit P000-Verweis oder Issue neu öffnen), #6 (Link auf `securesight-ai/AncientVoid`, Body auf Stand), #421 (Body „in Umsetzung"); BUG-0170 und BUG-0302: Issue anlegen oder als Ausnahme in `docs/issues.md` benennen; Tracker-Issues für P86, P91 und P93 anlegen, für Epics vor P71 ohne Tracker die Ausnahme in `docs/issues.md` festhalten; Doppel-IDs auflösen — `EPIC-P91`: der Entwurf „Kontingent und Strom" bekommt die nächste freie Nummer (Vorschlag; „Dark-Factory-Loops" steht in neun gemergten PRs und ADR-0129/0132/0133), `bug-0188`: die später angelegte Akte umnummerieren; Verweise in Indizes und ADRs nachziehen.
 - [ ] **T94.3 Lauf-Ticket.** `reportFailures` und `closeResolved` um den Lauf-Schlüssel erweitern; Spec-Liste über `parseJUnit` aus den Berichtsartefakten; Zähler der roten Läufe in Folge; Kommentar bei geänderter Spec-Liste; Artefakt-Download im `report`-Job (`github-token`, Run-ID). Tests mit aufgezeichnetem Bericht als Fixture, rot→grün.
 - [ ] **T94.4 Live-Beweis und Doku.** Erster roter Lauf nach dem Merge zeigt Spec-Liste und Zähler; `docs/ci-runbook.md` §7 und `docs/issues.md` fortschreiben; Zeit von Laufende bis Ticket messen und hier eintragen.
