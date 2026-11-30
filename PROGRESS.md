@@ -1,5 +1,28 @@
 # PROGRESS — AncientVoid (Lagebericht)
 
+## 30.11.2026 — Vier PRs gemergt, Hub auf neuen Stand (Sitzung 4c66915b)
+
+Lage: Auf Nutzerauftrag die vier offenen PRs gemergt — #527 Dark Factory
+autonom (e15e1184), #529 Lauf-Leiste am Handy in einer Zeile (ca7c0d65),
+#530 Vorgabemodelle glm-5.4 (1f1ac28a), #526 Bug-Doku (8572743a). Der
+Escape-Bug führt die Nummer **0303**: 0301 war parallel durch PR #528 belegt
+und 0302 durch PR #532 — umnummeriert wie früher 0210 und 0282 (Issue #525
+und PR-Titel nachgezogen). main = 8572743a, kein offener PR.
+`hub.config.json` trägt seit 01:30 die Defaults glm-5.4 (opencode,
+SecureSight Harnez, maki, dsh, omp, aider) und gpt-6.2-sol (codex); Sicherung
+`~/.config/ancientvoid/config-backups/hub.config.json.before-model-defaults-glm-5-4-2026-11-30`.
+Der laufende Hub (37c3526c, Start 01:47) meldet sie bereits über
+`/api/adapters/:id/models` — live je Pfad „OK“ geprüft (maki, dsh, omp, aider,
+codex, Factory-Anthropic-Pfad; ein glm-5.4-flash gibt es nicht).
+Rückfall-Stand für den Hub-Neustart: 37c3526c (ausgeliefert, deployment
+konsistent). Wiederaufnahme bei Abbruch: (1) Haupt-Checkout `git pull
+--ff-only`, `npm -w @ancientvoid/pwa run build`, Bundle-Kenner notieren;
+(2) DB-Kopie nach `data/backups/hub-vor-auslieferung-*.db`; (3) Wachhund
+starten — Leerlauf über `/api/health` → `sessions.byStatus` (workerRunner
+ist tmux, der Kindprozess-Test des Skills reicht hier nicht), Protokoll in
+`/tmp/hub-neustart-watch.log`; (4) Nachweis: drei Shas gleich main,
+`runtimeDirty` false, Feature-Route 401 statt 404, Defaults über die Hub-API.
+
 ## 27.11.2026 — EPIC-P90 angelegt; Hub-Neustart auf Auftrag des Nutzers
 
 Lage: `epics/EPIC-P90-namen-scroll-prompt-enhancer.md` neu (Namen mit
