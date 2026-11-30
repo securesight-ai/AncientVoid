@@ -114,6 +114,12 @@ describe("ARTEX-Adapter (T93.2)", () => {
     expect(ergebnis.output).toContain("[gekürzt: 1 von 3 Funden");
   });
 
+  it("ein Auftrag im Limit (timeout) behält die Funde und bleibt sichtbar (BUG-0314)", async () => {
+    const ergebnis = await backend({ "/api/tasks/4711": () => ({ body: task("timeout") }) }).scan("100.64.0.7", "mission");
+    expect(ergebnis.parsed.findings).toHaveLength(1);
+    expect(ergebnis.output).toContain("[ARTEX: Auftrag im Limit beendet (timeout)");
+  });
+
   it("gibt den Goal-Text des Menschen weiter, wenn er einen hat (mission)", async () => {
     await backend().scan("100.64.0.7", "mission", undefined, { goal: "Zeige, dass der Login gegen 100.64.0.7 anmeldbar ist, und belege jeden Fund." });
     expect((JSON.parse(log[1]!.body) as { goal: string }).goal).toMatch(/anmeldbar/);
