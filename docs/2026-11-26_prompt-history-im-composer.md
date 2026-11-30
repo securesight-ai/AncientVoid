@@ -53,3 +53,20 @@ Enter bzw. dem „Queue up"-Knopf vorbehalten (testiert).
 - Handy-Liste: Chip `↑ History · 3`, Liste 104 px hoch, drei Einträge unter-
   einander (x 538, y 395/427/459, je 700 × 30), Tipp auf Eintrag 2 lädt ihn ins
   Feld, Liste schließt, Fokus bleibt im Feld.
+
+## Nachtrag: der Ring war in langen Sitzungen leer (Nutzerfund im Live-Betrieb)
+
+Im ausgelieferten Stand (`index-cYWaaxp9.js`) zeigte der Chip keine Einträge. Der
+Nachzug aus dem Protokold benutzte `events.slice(-300)` — in Kais Suche-Sitzung
+(Gemessen: 13 899 Ereignisse, 36 Prompte, letzter Prompt bei seq 13 138) enthalten
+die letzten 300 Ereignisse **keinen** Prompt. Außerdem war die Ereignisform nur im
+eigenen Test nachgebaut, nie gegen die echte API geprüft: `GET
+/api/sessions/:id/events` liefert `payload` als `unknown` mit Zusatzfeldern
+(`actor`, `summary`, `blobRef`).
+
+Fix: der Nachzug nimmt den ganzen Client-Schwanz, und wenn der promptfrei ist **eine**
+begrenzte Seite Protokold (`afterSeq = letzteSeq − 2000`, API-Höchstgröße, pro Sitzung
+höchstens ein Versuch). Der Payload wird abgetastet (`promptTextAusEreignis`) statt
+vorauszusetzen — fremde Payloads ergeben null, sie werfen nicht. Die neuen Tests bauen
+die **nachgemessene** Ereignisform nach (inkl. `actor`/`blobRef`, Payload `null`,
+fremde `kind`), damit diese Annahme nicht nochmal ungeprüft im Code steht.

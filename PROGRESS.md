@@ -35,8 +35,14 @@ Dateien: `features/composer/prompt-history.ts` (Regel), `prompt-history-store.ts
 Entwurf/Entscheidung in `docs/2026-11-26_prompt-history-im-composer.md`.
 
 
-Zwischenstand: PR #531 (Branch `phone-prompt-history-impl`), noch nicht ausgeliefert —
-das ausgelieferte Bundle (`index-CeBE9rCF.js`) enthält die History noch nicht.
+Zwischenstand: PR #531 gemerged (main `4ed5222a`), Hub ausgeliefert (`runtimeSha ==
+checkoutSha == pwaSha == 4ed5222a`, dirty false, Bundle `index-cYWaaxp9.js`).
+**Live-Fund danach:** in langen Sitzungen blieb der Ring leer — `events.slice(-300)`
+trägt in Kais Suche-Sitzung (13 899 Ereignisse, 36 Prompte, letzter bei seq 13 138) keinen
+einzigen Prompt, und die Ereignisform war nur im Test nachgebaut, nie gegen die echte API
+geprüft. Fix (folgt als PR): ganzer Client-Schwanz **plus** eine begrenzte Protokollseite
+(`afterSeq = letzteSeq − 2000`, ein Versuch pro Sitzung), Payload abgetastet
+(`promptTextAusEreignis`) statt vorausgesetzt, Tests auf die nachgemessene Form umgestellt.
 
 ## 26.11.2026 — Der Denk-Strom gehört zum Schwanz (BUG-0288, PR #446, main 5aab9b8a)
 
