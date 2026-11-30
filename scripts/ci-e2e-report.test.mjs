@@ -21,7 +21,11 @@ const withSkipsAndFailure = `<?xml version="1.0"?>
 
 describe("ci-e2e-report (EPIC-P28 T28.4)", () => {
   it("zählt Tests, Failures und benannte Skips korrekt", () => {
-    expect(parseJUnit(green)).toEqual({ tests: 3, failures: 0, errors: 0, skipped: [] });
+    expect(parseJUnit(green)).toEqual({ tests: 3, failures: 0, errors: 0, skipped: [], cases: [
+      { file: "e2e/specs/a.spec.ts", name: "läuft", line: undefined, project: "", status: "passed" },
+      { file: "e2e/specs/a.spec.ts", name: "läuft auch", line: undefined, project: "", status: "passed" },
+      { file: "e2e/specs/b.spec.ts", name: "drittens", line: undefined, project: "", status: "passed" },
+    ] });
     const data = parseJUnit(withSkipsAndFailure);
     expect(data.tests).toBe(4);
     expect(data.failures).toBe(1);
@@ -31,6 +35,25 @@ describe("ci-e2e-report (EPIC-P28 T28.4)", () => {
   it("zählt Failures selbst nach, wenn das Summary-Attribut fehlt", () => {
     const noSummary = withSkipsAndFailure.replace('tests="4" failures="1" errors="0" skipped="1"', 'tests="4"');
     expect(parseJUnit(noSummary).failures).toBe(1);
+  });
+
+  it("zerlegt die Testcases nach Status, Spec-Datei, Zeile und Projekt (EPIC-P94 T94.3) — gegen die aufgezeichneten Berichte", () => {
+    const fixture = (name) => readFileSync(join(import.meta.dirname, "fixtures", "ci-pipeline", name), "utf-8");
+    const e2e = parseJUnit(fixture("e2e-junit.xml")).cases;
+    expect(e2e.map((c) => [c.file, c.line, c.project, c.status])).toEqual([
+      ["breiten.spec.ts", undefined, "mobile", "passed"],
+      ["breiten.spec.ts", "80:3", "mobile", "failed"],
+      ["breiten.spec.ts", undefined, "mobile", "flaky"],
+      ["android-device.spec.ts", undefined, "mobile", "passed"],
+      ["android-device.spec.ts", undefined, "mobile", "skipped"],
+    ]);
+    expect(e2e[1].name).toContain("› Start, Session und Nyx-Blatt");
+    const vitest = parseJUnit(fixture("vitest-junit.xml")).cases;
+    expect(vitest).toEqual([
+      { file: "apps/companion/test/companion.test.ts", name: "desktop companion against a real hub (T11.2/T11.3/T11.5) > the person sees the focused window, sends text; the companion types it once into exactly that window", line: undefined, project: "runner", status: "passed" },
+      { file: "packages/core/test/logger.test.ts", name: "redactFields > replaces authorization with [redacted]", line: undefined, project: "runner", status: "failed" },
+    ]);
+    expect(parseJUnit('<testsuite name="e.spec.ts"><testcase file="e.spec.ts" classname="e.spec.ts" name="x"><error message="boom"/></testcase></testsuite>').cases).toEqual([{ file: "e.spec.ts", name: "x", line: undefined, project: "", status: "error" }]);
   });
 
   it("Benennt Null-Tests und macht Skips im Bericht sichtbar", () => {
