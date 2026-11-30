@@ -119,3 +119,23 @@ lässt einen blockierten Lauf derselben Session neu zu;
 - Die Automations-Historie behält das Ergebnis des ersten Endes.
 - Die Grenzen aus ADR-0129 §2 bleiben: keine Sandbox, Branch-Protection ist
   Pflicht. Belegt ist alles mit Attrappen; den echten Probelauf gibt Jan frei.
+
+## Nachtrag 30.11.2026 — Push-Ablehnung und CI-Wackler (T91.17)
+
+Gefunden bei der Vorbereitung des ersten echten Laufs: zwei Stellen, an denen
+ein Lauf unnötig auf einen Menschen wartet oder in die falsche Richtung
+repariert.
+
+- **Push:** Scheitert `git push` und ist das Remote erreichbar (pre-push-Hook,
+  Ablehnung), ist das Gate `merge` mit Nacharbeit heilbar; der Agent bekommt
+  die Ausgabe als Datei. Ist das Remote nicht erreichbar, bleibt der Lauf wie
+  bisher angehalten. Der Push darf 10 Minuten dauern, die Hooks laufen mit.
+- **CI:** Je Push stößt der Connector rote Actions-Jobs einmal neu an
+  (`gh run rerun --failed`), bevor er repariert. Solange GitHub noch die alten
+  Job-Seiten zeigt, zählt deren Ergebnis nicht; das CI-Zeitlimit gilt weiter.
+  Checks ohne Actions-Lauf werden nicht neu angestoßen. Ein echter Fehler
+  kostet so einen CI-Durchlauf mehr; ein Wackler keinen Reparaturversuch.
+- **Protokolle:** bis 1 Mio. Zeichen statt 20 000, damit frühe Fehler eines
+  langen CI-Schritts nicht abgeschnitten werden. Sie liegen als Datei im
+  Laufverzeichnis, nicht in Events (K5).
+

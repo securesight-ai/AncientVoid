@@ -25,6 +25,13 @@ if (group === "run" && action === "view") {
   console.log(state.runLog ?? "FEHLER: Test rot");
   process.exit(0);
 }
+if (group === "run" && action === "rerun") {
+  if (state.rerunFails) die("run cannot be rerun");
+  // Wie GitHub: der neue Versuch bekommt eine neue Job-Seite; `rerunStale` zeigt noch die alte.
+  if (!state.rerunStale) state.checks = state.rerunChecks ?? state.checks.map((c) => ({ ...c, ...(c.detailsUrl ? { detailsUrl: `${c.detailsUrl}0` } : {}) }));
+  save();
+  process.exit(0);
+}
 if (group !== "pr") die(`fake-gh: unbekannt: ${args.join(" ")}`);
 if (action === "list") {
   console.log(JSON.stringify(state.prs.filter((p) => p.head === flag("--head")).map(fresh)));
