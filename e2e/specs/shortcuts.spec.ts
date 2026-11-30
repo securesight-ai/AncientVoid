@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { installSpeechRecognition } from "../support/speech.ts";
 import { test, expect } from "../support/fixtures.ts";
 import { mkdirSync } from "node:fs";
@@ -36,7 +37,7 @@ test.describe("Esc schließt Overlays und gibt den Fokus zurück (EPIC-P51 T51.6
     await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
     await app.getByRole("button", { name: /Benachrichtigungen/ }).click();
     await expect(app.locator(".notif-panel")).toBeVisible();
-    await expect(app.locator(".notif-panel-head").getByRole("button", { name: "✕" })).toBeFocused();
+    await expect(app.locator(".notif-panel-head").getByRole("button", { name: "Meldung schließen", exact: true })).toBeFocused();
     await app.keyboard.press("Escape");
     await expect(app.locator(".notif-panel")).toHaveCount(0);
     await expect(app.locator(".notif-bell")).toBeFocused();
@@ -97,7 +98,47 @@ test.describe("?-Kürzelübersicht (EPIC-P51 T51.7, aus T43.6 gezogen)", () => {
     await expect(app.locator(".cheatsheet")).toHaveCount(0);
     await expect(app.getByPlaceholder("Antworten…")).toHaveValue("Frage? Ja");
   });
+
+  test("BUG-0303: Esc lässt das Benachrichtigungs-Panel unter der Kürzel-Übersicht offen", async ({ app }) => {
+    await app.getByRole("button", { name: /Benachrichtigungen/ }).click();
+    const notifications = app.getByRole("dialog", { name: "Benachrichtigungen" });
+    await expect(notifications.getByRole("button", { name: "Meldung schließen", exact: true })).toBeFocused();
+    await app.keyboard.press("Shift+Slash");
+    const sheet = app.getByRole("dialog", { name: "Kürzel-Übersicht" });
+    await expect(sheet).toBeVisible();
+
+    await app.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(notifications).toBeVisible();
+    await app.keyboard.press("Escape");
+    await expect(notifications).toHaveCount(0);
+  });
+
+  test("BUG-0304: die Schließen-Taste sitzt rechts oben in der Ecke des Blatts, getrennt vom Titel @tablet @desktop", async ({ app, hub }) => {
+    await hub.createSession({ adapter: "dummy", prompt: "Kürzel" });
+    await app.keyboard.press("Shift+Slash");
+    const sheet = app.locator(".cheatsheet");
+    const close = sheet.getByRole("button", { name: "Kürzel-Übersicht schließen" });
+    const title = sheet.getByText("Tastatur-Kürzel", { exact: true });
+    await expect(close).toBeVisible();
+    await expect(title).toBeVisible();
+    // Der Einflug aus der Tiefe (EPIC-P86) skaliert das Blatt — erst am Ende messen.
+    await settled(sheet);
+    const [s, c, t] = (await Promise.all([sheet.boundingBox(), close.boundingBox(), title.boundingBox()])) as [DOMBox, DOMBox, DOMBox];
+    // Rechts oben in der Ecke: die Taste endet am Innenrand des Blatts (Abstand = Blatt-Padding).
+    // Vorher: die Kopfzeile war ein Block ohne Regel, die Taste klebte am Titel.
+    expect(s.x + s.width - (c.x + c.width), `Abstand der Taste zum rechten Blattrand: ${JSON.stringify({ s, c })}`).toBeLessThanOrEqual(24);
+    expect(c.x - (t.x + t.width), "Titel und Taste haben Abstand").toBeGreaterThanOrEqual(8);
+    expect(Math.abs(t.y + t.height / 2 - (c.y + c.height / 2)), "Titel und Taste in einer Zeile").toBeLessThanOrEqual(4);
+  });
 });
+
+type DOMBox = { x: number; y: number; width: number; height: number };
+
+/** Wartet, bis die Einflug-Animation (EPIC-P86) des Elements beendet ist — kein Sleep. */
+async function settled(el: Locator): Promise<void> {
+  await el.evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)));
+}
 
 test.describe("Shortcut-Hinweis-Pill und Setting (EPIC-P51 T51.8)", () => {
   test("Klick auf eine Aktion mit Kürzel zeigt die Pill kurz, dann verschwindet sie", async ({ app, hub }) => {
@@ -193,12 +234,14 @@ test.describe("Roving-Pfeil-Navigation (EPIC-P51 T51.6)", () => {
     await app.locator('[data-testid=vault-choose]').click();
     await app.getByLabel("Neue Notiz").fill("Alpha");
     await app.getByRole("button", { name: "Anlegen" }).click();
+    await app.getByRole("button", { name: "← Liste", exact: true }).click();
     await expect(app.locator(".vault-row").filter({ hasText: "Alpha.md" })).toBeVisible();
     await app.getByLabel("Neue Notiz").fill("Beta");
     await app.getByRole("button", { name: "Anlegen" }).click();
     const rows = app.locator(".vault-row");
-    await rows.nth(0).click();
-    await rows.nth(0).waitFor();
+    await app.getByRole("button", { name: "← Liste", exact: true }).click();
+    await expect(rows).toHaveCount(2);
+    await rows.nth(0).focus();
     await app.keyboard.press("ArrowDown");
     await expect(rows.nth(1)).toBeFocused();
     await app.keyboard.press("ArrowUp");

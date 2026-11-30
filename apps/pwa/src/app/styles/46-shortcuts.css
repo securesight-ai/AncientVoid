@@ -1,5 +1,6 @@
 /* EPIC-P51 T51.7: Kürzel-Übersicht (CheatSheet.tsx) — Registry-getrieben. */
 .cheatsheet { display: grid; gap: 6px; min-width: min(420px, calc(100vw / var(--ui-zoom) - 32px)); }
+.cheatsheet-title { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .cheatsheet-head { margin-top: 8px; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; }
 .cheatsheet-row { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: baseline; }
 .cheatsheet-key { font-family: var(--font-mono); font-size: var(--text-sm); background: var(--bg-chip); border-radius: var(--radius-sm); padding: 2px 6px; text-align: center; white-space: nowrap; }

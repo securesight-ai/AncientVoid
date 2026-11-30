@@ -1,7 +1,7 @@
 ---
 id: BUG-0304
 slug: kuerzel-uebersicht-schliessen-am-titel
-status: open
+status: done
 severity: S4
 area: pwa
 instance: dev
@@ -82,8 +82,12 @@ einen eigenen (`new-session-modal-head` mit `tool-pane-close`,
 `apps/pwa/src/features/new-session/NewSessionModal.tsx`). Ob die Zeile je eine
 Flex-Regel hatte, ist nicht geklärt.
 
+## Fix
+
+Die Kopfzeile der Kürzel-Übersicht richtet Titel und Schließen-Taste per Flexbox an gegenüberliegenden Rändern aus. Der Abstand und die Lage der Taste werden in `e2e/specs/shortcuts.spec.ts` gemessen.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen — eingearbeitet in EPIC-P94, T94.1
+- [x] `bugfix`
