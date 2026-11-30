@@ -338,8 +338,8 @@ test.describe("ACP-Harness (T7.2)", () => {
     await card.getByRole("button", { name: "Erlauben" }).click();
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Bitte WERKZEUG · ACP · Ausgabe hallo-acp \(allow-once\)/)).toBeVisible();
     await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "idle");
-    // ADR-0032: token sums and the context window percentage, both live.
-    await expect(app.locator(".run-strip .run-tokens")).toHaveText("12 Tokens erzeugt · 42 Tokens verarbeitet · Kontext 15 % · frei 170 von 200");
+    // The local model has no measured window. The adjacent model-specific test checks percentage and remaining tokens.
+    await expect(app.locator(".run-strip .run-tokens")).toHaveText("12 Tokens erzeugt · 42 Tokens verarbeitet · Kontext 30 Tokens");
     await expect(app.locator(".tail-scroll .turn-stats").first()).toContainText("12 Tokens erzeugt · 42 verarbeitet");
     await expect(app.locator(".tail-scroll .turn-stats").first()).toContainText("Kontext 30");
     await app.getByPlaceholder("Antworten…").fill("Noch eine Frage");

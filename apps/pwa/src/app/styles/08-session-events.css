@@ -329,6 +329,18 @@
   gap: 6px;
 }
 
+/* Beim Umbruch der Composer-Tasten bleiben Aktion und Zustellwahl beieinander. */
+.composer-delivery {
+  display: flex;
+  flex: 1 1 auto;
+  gap: inherit;
+  min-width: 0;
+}
+.composer-delivery > .ui-button {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 /* ADR-0085 (Nachtrag 18.11.): Zustellwahl im Dock — Baustein `Chip` mit Linienzeichen,
  * rechts vom Hauptknopf. Bewusst keine zwei Knöpfe: im niedrigen Querformat ist neben der
  * Eingabe kein Platz (BUG-0053), und der Hauptknopf behält seine eine Stelle. Die Höhe folgt
