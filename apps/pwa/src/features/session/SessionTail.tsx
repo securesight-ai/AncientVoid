@@ -3015,7 +3015,7 @@ export function SessionTail({
                             // ADR-0085: der Chip wählt, was der Knopf tut. Er steht rechts vom
                             // Hauptknopf (Zuerst die Handlung, dann die Art) und ist der Baustein
                             // `Chip` mit Linienzeichen — Nutzerfund 18.11.: das Emoji wirkte billig.
-                            <>
+                            <div class="composer-delivery">
                               <Button
                                 aria-busy={replyBusy}
                                 data-testid={
@@ -3070,7 +3070,7 @@ export function SessionTail({
                                   {delivery === "now" ? "lenken" : t("session.at_turn_end")}
                                 </Chip>
                               )}
-                            </>
+                            </div>
                           ) : (
                             <Button
                               aria-busy={replyBusy}

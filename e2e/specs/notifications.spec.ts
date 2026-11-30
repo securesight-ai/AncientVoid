@@ -98,7 +98,7 @@ test.describe("Fehler und Benachrichtigungen (ADR-0015)", () => {
     await app.getByRole("button", { name: /Benachrichtigungen/ }).click();
     const head = app.locator(".notif-panel-head");
     const sound = (await head.locator('[data-testid="notif-sound-toggle"]').boundingBox())!;
-    const close = (await head.getByRole("button", { name: "✕" }).boundingBox())!;
+    const close = (await head.getByRole("button", { name: "Meldung schließen", exact: true }).boundingBox())!;
     expect(sound, "Sound-Taste vorhanden").toBeTruthy();
     expect(close, "✕ vorhanden").toBeTruthy();
     // Gleiche Zeile: beide Zentren liegen auf der Kopfzeile.
@@ -126,6 +126,7 @@ test.describe("Fehler und Benachrichtigungen (ADR-0015)", () => {
   });
 
   test("im Fluss-Modus liegt das Panel bündig über den Session-Karten @desktop", async ({ app, hub }) => {
+    await app.setViewportSize({ width: 1440, height: 900 });
     await hub.createSession({ adapter: "opencode", prompt: "Kartenbund" });
     // Geometrie untransformiert messen: 3D aus (der Bündig-Vergleich würde
     // sonst die Schwebungs-Skalierung von Panel und Karten sehen).
@@ -172,7 +173,7 @@ test.describe("Fehler und Benachrichtigungen (ADR-0015)", () => {
     await expect(fold("Rückfrage")).toHaveAttribute("aria-expanded", "true");
     await expect(fold("Fertig")).toHaveAttribute("aria-expanded", "true");
     await expect(app.locator(".notif-item").filter({ hasText: "Kontingent erschöpft" })).toBeVisible();
-    await app.locator(".notif-panel-head").getByRole("button", { name: "✕" }).click();
+    await app.locator(".notif-panel-head").getByRole("button", { name: "Meldung schließen", exact: true }).click();
 
     // Zweiter Öffnen: alles gesehen → zu. Nur eine noch live offene Freigabe
     // bleibt Vorgabe-offen (Read-Mark löscht keine offene Frage, wie der Glow).
@@ -268,12 +269,13 @@ test.describe("Benachrichtigungen bei UI-Skalierung (Nutzerfund 2026-10-30)", ()
     await app.getByRole("button", { name: /Benachrichtigungen/ }).click();
     const panel = app.locator(".notif-panel");
     await expect(panel).toBeVisible();
+    await panel.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
     const vw = await app.evaluate(() => window.innerWidth);
     const box = (await panel.boundingBox())!;
     // zoom skaliert die gerenderte Größe — beide Kanten müssen im Viewport bleiben.
     expect(box.x).toBeGreaterThanOrEqual(-0.5);
     expect(box.x + box.width).toBeLessThanOrEqual(vw + 0.5);
-    const close = (await panel.locator(".notif-panel-head").getByRole("button", { name: "✕" }).boundingBox())!;
+    const close = (await panel.locator(".notif-panel-head").getByRole("button", { name: "Meldung schließen", exact: true }).boundingBox())!;
     expect(close.x).toBeGreaterThanOrEqual(-0.5);
     expect(close.x + close.width).toBeLessThanOrEqual(vw + 0.5);
   });
@@ -287,13 +289,17 @@ test.describe("Benachrichtigungen bei UI-Skalierung (Nutzerfund 2026-10-30)", ()
       await app.getByRole("button", { name: /Benachrichtigungen/ }).click();
       const panel = app.locator(".notif-panel");
       await expect(panel).toBeVisible();
+      await panel.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
       const { vw, vh } = await app.evaluate(() => ({ vw: window.innerWidth, vh: window.innerHeight }));
-      for (const box of [(await panel.boundingBox())!, (await panel.locator(".notif-panel-head").getByRole("button", { name: "✕" }).boundingBox())!]) {
+      const close = panel.getByRole("button", { name: "Meldung schließen", exact: true });
+      for (const box of [(await panel.boundingBox())!, (await close.boundingBox())!]) {
         expect(box.x).toBeGreaterThanOrEqual(-0.5);
         expect(box.y).toBeGreaterThanOrEqual(-0.5);
         expect(box.x + box.width).toBeLessThanOrEqual(vw + 0.5);
         expect(box.y + box.height).toBeLessThanOrEqual(vh + 0.5);
       }
+      await close.click();
+      await expect(panel).toHaveCount(0);
     });
 
     test(`Meldung oben überdeckt die Glocke nicht bei ${Math.round(Number(scale) * 100)} %`, async ({ app, hub }) => {
@@ -314,6 +320,11 @@ test.describe("Benachrichtigungen bei UI-Skalierung (Nutzerfund 2026-10-30)", ()
 test.describe("Glocke am PC: Listenkopf wenn die Liste offen, Fenstereck wenn zu (EPIC-P64 T64.4 löst T51.4 ab) @desktop", () => {
   // Läuft in beiden Projekten als PC-Szenario (Muster: zoom-flaechen „Desktop-Fläche").
   test.use({ viewport: { width: 1440, height: 900 } });
+  // Hier zählt der Layout-Anker. Den 3D-Flug prüft der Fenster-Test separat.
+  test.beforeEach(async ({ app }) => {
+    await app.evaluate(() => localStorage.setItem("ancientvoid.depth3d", "0"));
+    await app.reload();
+  });
   const CORNER_TOLERANCE = 14; // 8 px Anker + Subpixel-/Rundungstoleranz
 
   async function expectCornered(page: Page, zoomNote = "") {
@@ -329,14 +340,11 @@ test.describe("Glocke am PC: Listenkopf wenn die Liste offen, Fenstereck wenn zu
     expect(box.x, `Panel links im Bild ${zoomNote}`).toBeGreaterThanOrEqual(-0.5);
     expect(box.y, `Panel oben im Bild ${zoomNote}`).toBeGreaterThanOrEqual(-0.5);
     expect(box.y + box.height, `Panel unten im Bild ${zoomNote}`).toBeLessThanOrEqual(vh + 0.5);
-    await panel.locator(".notif-panel-head").getByRole("button", { name: "✕" }).click();
+    await panel.locator(".notif-panel-head").getByRole("button", { name: "Meldung schließen", exact: true }).click();
     await expect(panel).toHaveCount(0);
   }
 
-  /** T64.4: Fluss-Modus — Glocke liegt im Kopf der Listenspalte, größer als
-   * die Umgebung (44 px), überdeckt nichts (kein fixed), Panel hängt gemessen
-   * rechtsbündig unter ihr. Größen und Abstände gelten in CSS-px: mit
-   * --ui-zoom (CSS `zoom`) skalieren gerenderte Boxen entsprechend. */
+  // Die Glocke sitzt in der Kopfzeile, das Panel richtet sich an der ganzen Spalte aus.
   async function expectInListHead(page: Page, note = "") {
     const zoom = await page.evaluate(() => Number(document.documentElement.style.getPropertyValue("--ui-zoom")) || 1);
     const bell = (await page.locator(".notif-bell").boundingBox())!;
@@ -356,15 +364,15 @@ test.describe("Glocke am PC: Listenkopf wenn die Liste offen, Fenstereck wenn zu
     const panel = page.locator(".notif-panel");
     await expect(panel).toBeVisible();
     const box = (await panel.boundingBox())!;
-    // Panel hängt unter der Glocke, rechtsbündig zu ihr — nie mittig.
-    expect(Math.abs(box.y - (bell.y + bell.height + 8 * zoom)), `Panel unter der Glocke ${note}`).toBeLessThanOrEqual(2 * zoom + 1);
-    expect(Math.abs(box.x + box.width - (bell.x + bell.width)), `Panel rechtsbündig ${note}`).toBeLessThanOrEqual(2 * zoom + 1);
+    expect(Math.abs(box.y - (topbar.y + topbar.height + 8 * zoom)), `Panel unter der Listenkopfzeile ${note}`).toBeLessThanOrEqual(2 * zoom + 1);
+    expect(Math.abs(box.x - topbar.x), `Panel am linken Rand der Listenkopfzeile ${note}`).toBeLessThanOrEqual(2 * zoom + 1);
+    expect(Math.abs(box.x + box.width - (topbar.x + topbar.width)), `Panel am rechten Rand der Listenkopfzeile ${note}`).toBeLessThanOrEqual(2 * zoom + 1);
     const { vw: vw2, vh } = await page.evaluate(() => ({ vw: window.innerWidth, vh: window.innerHeight }));
     expect(box.x).toBeGreaterThanOrEqual(-0.5);
     expect(box.y).toBeGreaterThanOrEqual(-0.5);
     expect(box.x + box.width).toBeLessThanOrEqual(vw2 + 0.5);
     expect(box.y + box.height).toBeLessThanOrEqual(vh + 0.5);
-    await panel.locator(".notif-panel-head").getByRole("button", { name: "✕" }).click();
+    await panel.locator(".notif-panel-head").getByRole("button", { name: "Meldung schließen", exact: true }).click();
     await expect(panel).toHaveCount(0);
   }
 

@@ -1,5 +1,6 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
+import { createPortal } from "preact/compat";
 import { Sheet } from "../../shared/ui/Sheet.tsx";
 import { Button, EmptyState, Switch } from "../../shared/ui/index.ts";
 import { ago } from "../../shared/status.ts";
@@ -230,8 +231,10 @@ export function ClipboardShelf() {
     syncVoice();
   };
 
-  return (
-    <Sheet open={open} onClose={() => setOpen(false)} label={t("clipboard.clipboard_shelf")} testid="clipboard-shelf">
+  if (!open) return null;
+  // BUG-0305: Die Ablage öffnet auch über dem Neue-Session-Modal in #app.
+  return createPortal(
+    <Sheet open onClose={() => setOpen(false)} label={t("clipboard.clipboard_shelf")} testid="clipboard-shelf">
       <div class="shelf">
         <header class="shelf-head">
           <h2 class="shelf-title">{t("clipboard.shelf")}</h2>
@@ -347,7 +350,8 @@ export function ClipboardShelf() {
           {t("clipboard.device_only")} {SHELF_LEVELS} {t("clipboard.levels_until")} {SHELF_MAX}{t("clipboard.images_separate")}
         </p>
       </div>
-    </Sheet>
+    </Sheet>,
+    document.body,
   );
 }
 

@@ -67,6 +67,25 @@ test.describe("Werkzeugfläche am Desktop (EPIC-P34)", () => {
     await expect(neu).toBeVisible();
   });
 
+  test("BUG-0303: zwei Esc ohne Pause schließen Dialog und Modal — das zweite wird nicht verschluckt @desktop", async ({ app }) => {
+    await app.locator(".dock").getByRole("button", { name: "Neue Session" }).click();
+    const neu = app.getByRole("dialog", { name: "Neue Session" });
+    await expect(neu).toBeVisible();
+    await neu.getByLabel("Adapter").selectOption("pi");
+    await neu.getByRole("button", { name: /Eigenes Modell/ }).click();
+    const dialog = app.getByRole("dialog", { name: /Eigenes Modell oder Endpunkt/ });
+    await expect(dialog).toBeVisible();
+    // Erst der Fokus im Dialog belegt die Registry des oberen Blatts — das erste
+    // Esc trifft sicher den Dialog. Danach kein Wartepunkt: das zweite Esc folgt
+    // sofort (Tasten-Wiederholung). Vorher blieb der geschlossene Dialog bis zum
+    // Effekt-Aufräumen nach dem nächsten Frame oben auf dem Stapel und schluckte es.
+    await expect(dialog.locator("button").first()).toBeFocused();
+    await app.keyboard.press("Escape");
+    await app.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(neu).toHaveCount(0);
+  });
+
   test("AC-P34-2: Öffnen und Schließen baut keine Kachel-Verbindung neu auf, der Entwurf bleibt @desktop", async ({ app, hub }) => {
     await app.addInitScript(() => {
       const w = window as unknown as { __ws: number };

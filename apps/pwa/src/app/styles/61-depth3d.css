@@ -19,7 +19,6 @@
   --depth3d-dist: 1100px;
   --depth3d-time: 300ms;
   --depth3d-lift: 50px;      /* wie nah ein offenes Fenster schwebt */
-  --depth3d-lift-side: 26px; /* Seitenfenster heben sich weniger ab */
   --depth3d-recede: 0.97;    /* der Hintergrund weicht so weit zurück */
   --depth3d-shadow: 0 28px 90px 18px color-mix(in srgb, black 55%, transparent);
 }
@@ -68,11 +67,10 @@
   animation: depth3d-approach var(--depth3d-time) var(--ease-out) 1;
 }
 
-/* ── Seitenfenster von rechts (Browser-Arbeitsplatz, Geräte) und der
- *    Dateibaum-Drawer: Milchglas — der Inhalt dahinter scheint durch. ── */
+/* Seitenfenster landen an der Fensterkante. Ein bleibender Z-Versatz
+ * würde sie über den Rand vergrößern. */
 :root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .browser-panel,
 :root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .files-sidebar.drawer {
-  transform: perspective(var(--depth3d-dist)) translateZ(var(--depth3d-lift-side));
   background: color-mix(in srgb, var(--bg-elev) 86%, transparent);
   backdrop-filter: blur(12px) brightness(0.92);
   box-shadow: var(--depth3d-shadow);
@@ -183,7 +181,7 @@
 @keyframes depth3d-side {
   from { transform: perspective(var(--depth3d-dist)) translateZ(-140px) translateX(5%); opacity: 0; }
   55% { opacity: 1; }
-  to { transform: perspective(var(--depth3d-dist)) translateZ(var(--depth3d-lift-side)); opacity: 1; }
+  to { transform: none; opacity: 1; }
 }
 
 @keyframes depth3d-focus-glow {

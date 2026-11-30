@@ -1,7 +1,7 @@
 ---
 id: BUG-0305
 slug: ablage-unter-neue-session-modal
-status: open
+status: done
 severity: S2
 area: pwa
 instance: dev
@@ -82,8 +82,12 @@ entscheidet die DOM-Reihenfolge, das später stehende Modal gewinnt. Der Sheet-B
 die Ebene. Gleicher Fundort wie BUG-0292 (Blatt unter dem Dock, dort als Body-Portal
 gelöst) und BUG-0303 (Esc nach gestapeltem Blatt).
 
+## Fix
+
+Das Zwischenablage-Blatt rendert per Portal am Ende von `document.body` und liegt dadurch über dem Neue-Session-Modal. `e2e/specs/clipboard-shelf.spec.ts` prüft die Treffer entlang der Blattmitte und die Escape-Reihenfolge.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen — eingearbeitet in EPIC-P94, T94.1
+- [x] `bugfix`
