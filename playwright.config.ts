@@ -62,8 +62,10 @@ export default defineConfig({
   workers: process.env.CI ? 1 : 2,
   timeout: 45_000,
   expect: { timeout: 10_000 },
+  // junit mit includeRetries: Vorversuche stehen als <flakyFailure>/<rerunFailure> im Bericht,
+  // daraus zählt das Lauf-Ticket flaky Tests (EPIC-P94 T94.3, scripts/ci-pipeline.mjs).
   reporter: process.env.CI
-    ? [["list"], ["junit", { outputFile: `${OUT}/e2e-junit.xml` }], ["html", { open: "never", outputFolder: REPORT }]]
+    ? [["list"], ["junit", { outputFile: `${OUT}/e2e-junit.xml`, includeRetries: true }], ["html", { open: "never", outputFolder: REPORT }]]
     : [["list"], ["html", { open: "never", outputFolder: REPORT }]],
   use: {
     trace: "retain-on-failure",

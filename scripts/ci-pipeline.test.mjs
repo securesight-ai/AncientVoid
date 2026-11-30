@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cpSync, mkdtempSync, readFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { URL } from "node:url";
@@ -16,6 +16,7 @@ function reportDir() {
   const dir = mkdtempSync(join(tmpdir(), "ancientvoid-ci-reports-"));
   cpSync(fixture("e2e-junit.xml"), join(dir, "e2e-report-shard-2", "test-results", "e2e-junit.xml"), { recursive: true });
   cpSync(fixture("vitest-junit.xml"), join(dir, "vitest-junit", "vitest-junit.xml"), { recursive: true });
+  cpSync(fixture("e2e-junit-retries.xml"), join(dir, "e2e-report-shard-3", "test-results", "e2e-junit.xml"), { recursive: true });
   return dir;
 }
 const noReports = () => mkdtempSync(join(tmpdir(), "ancientvoid-ci-reports-leer-"));
@@ -126,25 +127,39 @@ describe("nightly Lauf-Ticket (EPIC-P94 T94.3)", () => {
     expect(body).toContain("### [e2e-shards (2)](");
     expect(body).toContain("### [vitest-full](");
     expect(body).toContain("| Spec-Datei | fehlgeschlagen | flaky | übersprungen |");
-    expect(body).toContain("| `breiten.spec.ts` | 1 | 1 | 0 |");
+    expect(body).toContain("| `breiten.spec.ts` | 1 | 0 | 0 |");
     expect(body).toContain("| `packages/core/test/logger.test.ts` | 1 | 0 | 0 |");
     // Dateien mit nur bestandenen oder übersprungenen Tests sind keine rote Spec-Datei.
     expect(body).not.toContain("android-device.spec.ts");
     expect(body).not.toContain("companion.test.ts");
     expect(body).toContain("`breiten.spec.ts:80:3` › Vier Breiten (EPIC-P43 AC-P43-6 / EPIC-P50 T50.6) › Start, Session und Nyx-Blatt: nichts ragt heraus, Ziele groß genug @tablet @desktop (mobile)");
-    expect(body).toContain("`breiten.spec.ts` › Vier Breiten (EPIC-P43 AC-P43-6 / EPIC-P50 T50.6) › Werkzeugseiten und Formulare: Einstellungen und Neue Session in vier Breiten @tablet @desktop (mobile) · flaky");
     expect(body).toContain("<!-- specs:[\"breiten.spec.ts\",\"packages/core/test/logger.test.ts\"] -->");
   });
 
-  it("nennt ein fehlendes Berichtsartefakt ausdrücklich — und nur bei roten Jobs, ohne Zurückfallen auf die Job-Ebene", async () => {
-    const shard3 = { name: "e2e-shards (3)", conclusion: "failure", html_url: `${run.html_url}/job/3` };
-    const api = scripted(jobs([job, shard3, { name: "e2e-shards (1)", conclusion: "success" }]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", { number: 17 }]);
+  it("zählt flaky Tests aus dem includeRetries-Bericht: Zähler je Spec-Datei, Testname mit „· flaky“", async () => {
+    const probe = { name: "e2e-shards (3)", conclusion: "failure", html_url: `${run.html_url}/job/3` };
+    const api = scripted(jobs([probe]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", { number: 17 }]);
     await reportFailures(api, run, { reportDir: reportDir() });
     const body = api.mock.calls[3][2].body;
-    expect(body).toContain("Berichtsartefakt `e2e-report-shard-3` fehlt — keine Testliste für diesen Lauf.");
-    expect(body).not.toContain("Berichtsartefakt `e2e-report-shard-1`");
-    expect(body).toContain("| `breiten.spec.ts` | 1 | 1 | 0 |");
-    expect(body).toMatch(/\| \[e2e-shards \(3\)\]\([^)]*\) \| failure \| — \|/);
+    expect(body).toContain(`| [e2e-shards (3)](${probe.html_url}) | failure | 1 | 1 |`);
+    expect(body).toContain("| `_zz-flaky-probe.spec.ts` | 1 | 1 | 0 |");
+    expect(body).toContain("- `_zz-flaky-probe.spec.ts:5:1` › failing probe (mobile)");
+    expect(body).toContain("- `_zz-flaky-probe.spec.ts` › flaky probe (mobile) · flaky");
+    expect(body).not.toContain("clean probe");
+  });
+
+  it("nennt ein fehlendes Berichtsartefakt ausdrücklich — und nur bei roten Jobs, ohne Zurückfallen auf die Job-Ebene", async () => {
+    const dir = reportDir();
+    const empty = { name: "e2e-shards (4)", conclusion: "failure", html_url: `${run.html_url}/job/4` };
+    mkdirSync(join(dir, "e2e-report-shard-4", "test-results"), { recursive: true });
+    writeFileSync(join(dir, "e2e-report-shard-4", "test-results", "e2e-junit.xml"), '<testsuites name="e2e" tests="0"></testsuites>');
+    const api = scripted(jobs([job, empty]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", { number: 17 }]);
+    await reportFailures(api, run, { reportDir: dir });
+    const body = api.mock.calls[3][2].body;
+    expect(body).toContain("Berichtsartefakt `e2e-report-shard-4` fehlt oder enthält keinen Test — keine Testliste für diesen Lauf.");
+    expect(body).not.toContain("| `_zz-flaky-probe.spec.ts`");
+    expect(body).toContain("| `breiten.spec.ts` | 1 | 0 | 0 |");
+    expect(body).toMatch(/\| \[e2e-shards \(4\)\]\([^)]*\) \| failure \| — \|/);
   });
 
   it("ohne Artefakt-Verzeichnis bleibt das Ticket nicht aus: jeder rote E2E-Job nennt das fehlende Artefakt", async () => {

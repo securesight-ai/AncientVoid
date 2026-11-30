@@ -95,13 +95,13 @@ function readReport(job, reportDir) {
   const report = REPORTS.find((candidate) => candidate.job.test(job));
   if (!report) return undefined;
   const artifact = report.artifact(job);
-  if (!reportDir) return { artifact, missing: true };
+  if (!reportDir) return { artifact, missing: "fehlt" };
   try {
     const { tests, cases } = parseJUnit(readFileSync(join(reportDir, artifact, ...report.file), "utf-8"));
     // Playwright trägt das Projekt (mobile/desktop) als testsuite-hostname, vitest den Runner.
-    return tests > 0 ? { artifact, cases: report.projects ? cases : cases.map((entry) => ({ ...entry, project: "" })) } : { artifact, missing: true };
+    return tests > 0 ? { artifact, cases: report.projects ? cases : cases.map((entry) => ({ ...entry, project: "" })) } : { artifact, missing: "fehlt oder enthält keinen Test" };
   } catch {
-    return { artifact, missing: true };
+    return { artifact, missing: "fehlt" };
   }
 }
 
@@ -171,7 +171,7 @@ async function upsertRunTicket(api, run, failures, reportDir) {
     if (!report) continue;
     sections.push("", `### [${job.name}](${job.html_url}) — Bericht \`${report.artifact}\``, "");
     if (report.missing) {
-      sections.push(`Berichtsartefakt \`${report.artifact}\` fehlt — keine Testliste für diesen Lauf.`);
+      sections.push(`Berichtsartefakt \`${report.artifact}\` ${report.missing} — keine Testliste für diesen Lauf.`);
     } else if (red.length === 0) {
       sections.push("Bericht ohne fehlgeschlagenen Test — der Job ist außerhalb der Tests rot (Timeout, Hook, Abbruch).");
     } else {

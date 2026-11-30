@@ -43,7 +43,6 @@ describe("ci-e2e-report (EPIC-P28 T28.4)", () => {
     expect(e2e.map((c) => [c.file, c.line, c.project, c.status])).toEqual([
       ["breiten.spec.ts", undefined, "mobile", "passed"],
       ["breiten.spec.ts", "80:3", "mobile", "failed"],
-      ["breiten.spec.ts", undefined, "mobile", "flaky"],
       ["android-device.spec.ts", undefined, "mobile", "passed"],
       ["android-device.spec.ts", undefined, "mobile", "skipped"],
     ]);
@@ -54,6 +53,17 @@ describe("ci-e2e-report (EPIC-P28 T28.4)", () => {
       { file: "packages/core/test/logger.test.ts", name: "redactFields > replaces authorization with [redacted]", line: undefined, project: "runner", status: "failed" },
     ]);
     expect(parseJUnit('<testsuite name="e.spec.ts"><testcase file="e.spec.ts" classname="e.spec.ts" name="x"><error message="boom"/></testcase></testsuite>').cases).toEqual([{ file: "e.spec.ts", name: "x", line: undefined, project: "", status: "error" }]);
+  });
+
+  it("liest flaky und erneuerte Fehlversuche aus den includeRetries-Elementen, ohne die Zähler zu verändern", () => {
+    const data = parseJUnit(readFileSync(join(import.meta.dirname, "fixtures", "ci-pipeline", "e2e-junit-retries.xml"), "utf-8"));
+    expect(data.cases.map((c) => [c.name, c.status, c.line])).toEqual([
+      ["flaky probe", "flaky", undefined],
+      ["clean probe", "passed", undefined],
+      ["failing probe", "failed", "5:1"],
+    ]);
+    // flakyFailure/rerunFailure sind kein <failure>: der Vorversuch zählt nicht noch einmal.
+    expect(data).toMatchObject({ tests: 3, failures: 1, errors: 0, skipped: [] });
   });
 
   it("Benennt Null-Tests und macht Skips im Bericht sichtbar", () => {

@@ -41,10 +41,11 @@ export function parseJUnit(xml) {
     const name = attrs.match(/\bname="([^"]*)"/)?.[1] ?? "?";
     const cls = attrs.match(/\bclassname="([^"]*)"/)?.[1] ?? "";
     if (/<skipped\b/.test(body)) skipped.push(`${cls} › ${name}`.trim());
-    // Flaky: Playwright führt einen wiederholten Test ohne <failure> auf, nennt aber
-    // dessen Retry-Artefakte im <system-out> (…-retry1/).
-    const status =
-      /<failure\b/.test(inner) ? "failed" : /<error\b/.test(inner) ? "error" : /<skipped\b/.test(inner) ? "skipped" : /-retry\d+\//.test(inner) ? "flaky" : "passed";
+    // Status aus dem Elementnamen: Playwright schreibt mit includeRetries fehlgeschlagene
+    // Vorversuche als <flakyFailure>/<rerunFailure>, nicht als <failure> — die Zähler bleiben unverändert.
+    const status = /<(flakyFailure|flakyError)\b/.test(inner)
+      ? "flaky"
+      : /<failure\b/.test(inner) ? "failed" : /<error\b/.test(inner) ? "error" : /<skipped\b/.test(inner) ? "skipped" : "passed";
     // Datei und Zeile trägt Playwright nur im Fehlertext („[mobile] › x.spec.ts:80:3 › …“).
     const location = inner.match(/› \S+?:(\d+:\d+) › /)?.[1];
     cases.push({
