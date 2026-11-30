@@ -1,3 +1,17 @@
+---
+id: BUG-0177
+slug: spracheingabe-bricht-ab-und-ist-nicht-stoppbar
+status: done
+severity: S1
+area: pwa
+instance: live
+commit: ""
+forge: ""
+epic: ""
+created: 2026-11-16
+reporter: "Nutzerbericht 16.11.2026 (Handy-PWA)"
+---
+
 # BUG-0177 — Spracheingabe bricht nach Sekunden ab, kein Wort-für-Wort, nicht stoppbar
 
 **Status:** done · **Schweregrad:** S1 · **Bereich:** pwa · **Found on:** Handy-PWA über

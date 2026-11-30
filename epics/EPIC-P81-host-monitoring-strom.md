@@ -1,6 +1,6 @@
 # EPIC-P81 — Host-Monitoring und Strom: alle Werte aller Hosts, schick und ehrlich
 
-**Status:** Abgeschlossen (25.11.2026) · **Phase:** P81 · **Dauer:** 3–4 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** keine blockierende (Quer-Epic wie P59/P66); P59 und P66 abgeschlossen. P30/P31 On hold bleiben unberührt. Tracker-Issue: #361.
+**Status:** Abgeschlossen (25.11.2026) · **Phase:** P81 · **Dauer:** 3–4 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** keine blockierende (Quer-Epic wie P59/P66); P59 und P66 abgeschlossen. P30/P31 On hold bleiben unberührt. **Tracker:** [#361](https://github.com/securesight-ai/AncientVoid/issues/361).
 
 ## 1. Ziel & Entscheidung
 

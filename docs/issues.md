@@ -69,6 +69,24 @@ werden. Konfiguration über die `issues`-Sektion der Hub-Config (ADR-0094 §1).
 - Sichtbar sind Bridge-Zustand und GitHub-Actions-Läufe in der PWA unter
   Automatismen → „Externe Automatismen" (`GET /api/automations/external`).
 
+## Ausnahmen des Tracker-Audits
+
+Ausnahmen sind explizit und begründet; `scripts/issue-audit.mjs` (EPIC-P94 T94.5)
+liest diese Tabelle. Eine Ausnahme, die kein driftendes Objekt mehr betrifft, ist
+veraltet und wird gestrichen. Epics **vor P71** (P0–P70) sind von Klasse f
+ausgenommen: Die Tracker-Pflicht gilt seit P71 (18.11.2026); für sie wird kein
+Issue nachträglich angelegt.
+
+| Schlüssel | Klasse | Begründung |
+|---|---|---|
+| EPIC-P71 | f | führt die Tracker-Pflicht selbst ein und ist seit 18.11.2026 umgesetzt — kein offener Rest, kein Issue nachträglich |
+| EPIC-P72 | f | abgeschlossen 21.11.2026 in der Übergangszeit nach P71, Checkliste komplett — kein Issue nachträglich |
+| EPIC-P73 | f | abgeschlossen 21.11.2026 in der Übergangszeit nach P71 — kein Issue nachträglich |
+| EPIC-P75 | f | abgeschlossen 22.11.2026 (Menschen-Abnahme nach P000 verschoben, T000.30) — kein Issue nachträglich |
+| EPIC-P79 | f | abgeschlossen 25.11.2026 (Geräteabnahme nach P000 verschoben, T000.38) — kein Issue nachträglich |
+| EPIC-P80 | f | abgeschlossen 25.11.2026 (Menschen-Abnahme nach P000 verschoben, T000.37) — kein Issue nachträglich |
+| EPIC-P93 | f | abgeschlossen am 30.11.2026 (PR #554), nach der Tracker-Sichtung des Epics; Menschen-Abnahme nach P000 — kein offener Agentenrest, kein Issue nachträglich |
+
 ## Bestand (Sichtung 18.11.2026, EPIC-P71 T71.6)
 
 | Issue | Klasse/Bezug | Entscheidung |
