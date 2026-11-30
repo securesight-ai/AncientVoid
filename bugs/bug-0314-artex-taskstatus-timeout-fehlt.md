@@ -1,7 +1,7 @@
 ---
 id: BUG-0314
 slug: artex-taskstatus-timeout-fehlt
-status: in-progress
+status: done
 severity: S2
 area: contracts
 instance: dev
