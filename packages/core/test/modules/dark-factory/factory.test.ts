@@ -60,7 +60,7 @@ describe("Not-Aus", () => {
   it("die Limits kommen frisch aus der Config", async () => {
     config({ enabled: true, maxDiffLines: 7, requiredChecks: ["verify", "e2e"], baseBranch: "trunk", ciTimeoutMinutes: 2, reviewTimeoutMinutes: 3 });
     const gate = factory().gateFor("s1");
-    expect(await gate.admit(run("a", "EPIC-1"))).toEqual({ ok: true, mergeAuthorized: false, limits: { baseBranch: "trunk", requiredChecks: ["verify", "e2e"], maxDiffLines: 7, ciTimeoutMs: 120_000, reviewTimeoutMs: 180_000 } });
+    expect(await gate.admit(run("a", "EPIC-1"))).toEqual({ ok: true, mergeAuthorized: false, limits: { baseBranch: "trunk", requiredChecks: ["verify", "e2e"], maxDiffLines: 7, ciTimeoutMs: 120_000, reviewTimeoutMs: 180_000, maxRepairs: 3 } });
   });
 });
 
@@ -120,8 +120,58 @@ describe("Dedupe und Tageslimits", () => {
   });
 });
 
+describe("ADR-0133: Wiederaufnahme und Vorgänger", () => {
+  const state = { branch: "ralph/EPIC-1", baseSha: "a".repeat(40), criteria: [{ id: "T1.1", text: "Erste" }], requirement: "Baue den Export" };
+  const blocked = { result: "blocked" as const, gate: "ci" as const, reason: "CI rot: verify" };
+
+  it("ein blockierter Lauf wird neu zugelassen und bekommt Branch, Basis, Kriterien und Grund zurück", async () => {
+    const gate = factory().gateFor("s1");
+    await gate.admit(run("a", "EPIC-1"));
+    gate.record!(state);
+    gate.settle(blocked);
+    const restarted = factory();
+    expect(await restarted.gateFor("s1").admit(run("a", "EPIC-1"))).toMatchObject({ ok: true, mergeAuthorized: false, previous: { ...state, merged: false, gate: "ci", reason: "CI rot: verify" } });
+    expect(restarted.outcome("s1")).toBe("open");
+    expect(restarted.status().today.runs).toBe(2);
+    // Auch nach einem weiteren Neustart bleibt der Branch bekannt.
+    restarted.gateFor("s1").settle(blocked);
+    expect(await factory().gateFor("s2").admit(run("a", "EPIC-1"))).toMatchObject({ ok: true, previous: { branch: "ralph/EPIC-1" } });
+  });
+
+  it("die Wiederaufnahme geht durch alle Bremsen: Not-Aus, Tageslimit, ein Lauf pro Ziel", async () => {
+    const f = factory();
+    await f.gateFor("s1").admit(run("a", "EPIC-1"));
+    f.gateFor("s1").settle(blocked);
+    config({ enabled: false });
+    expect(await f.gateFor("s1").admit(run("a", "EPIC-1"))).toMatchObject({ ok: false, reason: expect.stringContaining("Not-Aus") });
+    config({ enabled: true, maxRunsPerDay: 1 });
+    expect(await f.gateFor("s1").admit(run("a", "EPIC-1"))).toMatchObject({ ok: false, reason: expect.stringContaining("Tageslimit Läufe") });
+    config({ enabled: true });
+    await f.gateFor("s2").admit(run("a", "EPIC-1"));
+    expect(await f.gateFor("s1").admit(run("a", "EPIC-1"))).toMatchObject({ ok: false, reason: expect.stringContaining("läuft schon") });
+  });
+
+  it("ein gemergter Lauf wird nie neu zugelassen; sein Nachfolger sieht ihn als gemergt", async () => {
+    const gate = factory().gateFor("s1");
+    await gate.admit(run("a", "EPIC-1"));
+    gate.record!(state);
+    gate.settle(merged);
+    expect(await factory().gateFor("s1").admit(run("a", "EPIC-1"))).toMatchObject({ ok: false });
+    expect(await factory().gateFor("s2").admit(run("a", "EPIC-1"))).toMatchObject({ ok: true, previous: { merged: true } });
+  });
+
+  it("ein Eintrag über den Branch zählt nur am offenen Lauf, ohne Lauf gar nicht", async () => {
+    const f = factory();
+    f.gateFor("nie").record!(state);
+    await f.gateFor("s1").admit(run("a", "EPIC-1"));
+    f.gateFor("s1").settle(blocked);
+    f.gateFor("s1").record!(state);
+    expect(await factory().gateFor("s2").admit(run("a", "EPIC-1"))).not.toHaveProperty("previous");
+  });
+});
+
 describe("K7: Journal", () => {
-  it("offener Lauf und Ergebnis überleben den Neustart; beendet bleibt beendet", async () => {
+  it("offener Lauf und Ergebnis überleben den Neustart; beendet bleibt beendet, bis neu zugelassen wird", async () => {
     await factory().gateFor("s1").admit(run("a", "EPIC-1"));
     const restarted = factory();
     expect(restarted.outcome("s1")).toBe("open");
@@ -131,7 +181,7 @@ describe("K7: Journal", () => {
     const outcome = third.outcome("s1");
     expect(outcome).toMatchObject({ result: "blocked", gate: "ci" });
     expect(typeof outcome === "object" && outcome?.result === "blocked" ? outcome.reason.length : 0).toBe(300);
-    expect((await third.gateFor("s1").admit(run("a", "EPIC-1"))).ok).toBe(false);
+    expect(await third.gateFor("s1").check()).toMatchObject({ ok: false, reason: expect.stringContaining("bereits beendet") });
   });
 
   it("ein halb geschriebener Schluss wird verworfen", async () => {

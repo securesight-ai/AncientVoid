@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Adapter, NormalizedEvent } from "@ancientvoid/contracts";
 import { basicFeatures } from "@ancientvoid/contracts";
+import type { ResumableAdapter } from "../../../src/platform/index.ts";
 import { EventStore, HubDatabase, SessionManager, AdapterRegistry } from "../../../src/index.ts";
 import { buildHandoverPrompt, HANDOVER_PROMPT_MAX, redactSecrets } from "../../../src/modules/handover/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
@@ -44,6 +45,30 @@ describe("buildHandoverPrompt", () => {
     expect(text).not.toContain("sk-abcdefghijklmnop1234567890");
     expect(text).not.toContain("geheim12345678");
     expect(text).toContain("[entfernt]");
+  });
+
+  it("ADR-0133: ein Dark-Lauf wird mit Anforderung, Branch, PR und Halt übergeben", () => {
+    seq = 0;
+    const loop = (kind: string, payload: Record<string, unknown>) => ev("system", { loop: "ralph-hub", kind, mode: "dark", ...payload });
+    const halted = [
+      ev("user", { kind: "session.prompt", text: "Baue den Export" }),
+      loop("loop.info", { epic: "export-csv", branch: "ralph/export-csv", requirement: "Der Export enthält Umlaute" }),
+      loop("loop.info", { epic: "export-csv", criteria: ["AC-1", "REQ"] }),
+      loop("loop.progress", { epic: "export-csv", prUrl: "https://github.test/o/r/pull/7" }),
+      loop("loop.notify", { epic: "export-csv", status: "blocked", gate: "ci", reason: "Dark-Lauf blockiert am Gate ci: CI rot: verify" }),
+    ];
+    const text = buildHandoverPrompt(halted, { adapter: "loop:ralph-hub", model: null });
+    expect(text).toContain("Dark-Lauf am Ziel export-csv (ohne Menschen, Merge sonst nur durch den Hub) — angehalten am Gate ci.");
+    expect(text).toContain("CI rot: verify");
+    expect(text).toContain("Anforderung: Der Export enthält Umlaute");
+    expect(text).toContain("Abnahmekriterien: AC-1, REQ");
+    expect(text).toContain("Pull Request: https://github.test/o/r/pull/7");
+    expect(text).toContain("git switch ralph/export-csv");
+    expect(text).toContain("Merge nur mit ausdrücklichem Auftrag");
+    expect(text.length).toBeLessThanOrEqual(HANDOVER_PROMPT_MAX);
+    // Nach „Weiter“ ist der alte Halt überholt.
+    const running = buildHandoverPrompt([...halted, loop("loop.command", { command: "resume" })], { adapter: "loop:ralph-hub", model: null });
+    expect(running).toContain("— unterbrochen.");
   });
 
   it("redactSecrets lässt normalen Text unberührt", () => {
@@ -104,6 +129,26 @@ describe("SessionManager.handover (EPIC-P21 T21.2)", () => {
       await expect(manager.handover(source.id, { adapter: "gibt-es-nicht", prompt: "x" })).rejects.toThrow();
       await expect(manager.handoverDraft("unbekannt")).rejects.toThrow(/unknown session/);
     } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("ADR-0133: eine Quelle, die mit der Übergabe endet, wird vor dem Start des Ziels gestoppt", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-handover-dark-"));
+    const order: string[] = [];
+    const dark: ResumableAdapter = { ...quiet("alt"), endsOnHandover: async () => true, stop: async () => void order.push("Quelle gestoppt") };
+    const next: Adapter = { ...quiet("neu"), start: async (spec, ctx) => { order.push("Ziel gestartet"); return quiet("neu").start(spec, ctx); } };
+    const registry = new AdapterRegistry();
+    registry.register("alt", () => dark);
+    registry.register("neu", () => next);
+    const manager = new SessionManager(new HubDatabase(":memory:"), new EventStore(dir), registry, new ProcessRunner());
+    try {
+      const source = await manager.create({ adapter: "alt", project: dir, prompt: "Dark" });
+      await manager.handover(source.id, { adapter: "neu", prompt: "Übernimm" });
+      expect(order).toEqual(["Quelle gestoppt", "Ziel gestartet"]);
+      expect(manager.get(source.id)?.status).toBe("stopped");
+    } finally {
+      await manager.shutdown();
       await rm(dir, { recursive: true, force: true });
     }
   });

@@ -17,6 +17,7 @@ import { BudgetGuard } from "./budget-guard.ts";
 import { ToolPermissions, type ToolGate } from "./tool-permissions.ts";
 import type { ApprovalService } from "../approvals/index.ts";
 import { createConsoleLogger } from "../../platform/index.ts";
+import type { ResumableAdapter } from "../../platform/index.ts";
 import { dedupeDiscovered, filterDiscovered, pageDiscovered } from "../discovery/index.ts";
 import { notificationHorizonCutoff, notificationFor, projectName, type NotificationDraft } from "../notifications/index.ts";
 import { parseNotificationAction, parseNotificationParams } from "../notifications/index.ts";
@@ -926,6 +927,10 @@ export abstract class SessionManagerRuntime {
     const previous = words(oldTitle ?? "");
     const next = [...words(proposed ?? "")];
     const changed = proposed && next.length > 0 && next.filter((word) => previous.has(word)).length / next.length < 0.5;
+    // ADR-0133: ein Dark-Lauf endet VOR der Übernahme — nie arbeiten beide im selben Checkout.
+    const sourceLive = this.live.get(sessionId);
+    const ends = sourceLive !== undefined && (await (sourceLive.adapter as ResumableAdapter).endsOnHandover?.(sessionId)) === true;
+    if (ends && sourceLive.record.status !== "stopped") await this.stop(sessionId, actor);
     const created = await this.create({ adapter: input.adapter, project: source.project, prompt: input.prompt, ...(input.model ? { model: input.model } : {}) }, actor, {
       naming: {
         originIntent: await this.sessionOrigin(source) ?? originFromPrompt(source.title ?? ""),
@@ -942,7 +947,7 @@ export abstract class SessionManagerRuntime {
     // sie läuft nicht weiter und kostet nicht doppelt, während die Arbeit im
     // Ziel weiterläuft. parkFor fail-closed: ein freilaufender Adapterprozess
     // bekommt das echte Park-Signal (T2.7/ADR-0008), nicht nur ein neues Label.
-    if (from && from.record.status !== "parked" && from.record.status !== "stopped") await this.parkFor(from, "manual", actor);
+    if (!ends && from && from.record.status !== "parked" && from.record.status !== "stopped") await this.parkFor(from, "manual", actor);
     return created;
   }
 

@@ -12,16 +12,22 @@ appendFileSync(`${stateFile}.calls`, `${JSON.stringify(args)}\n`);
 const save = () => writeFileSync(stateFile, JSON.stringify(state, null, 2));
 const flag = (name) => args[args.indexOf(name) + 1];
 const remote = (...a) => execFileSync("git", ["-C", state.origin, ...a], { encoding: "utf8" }).trim();
-const view = (pr) => ({ ...pr, statusCheckRollup: state.checks });
+// Wie GitHub: ein offener PR zeigt immer auf den Stand seines Branches.
+const fresh = (pr) => (pr.state === "OPEN" && !state.frozenHeads ? { ...pr, headRefOid: remote("rev-parse", `refs/heads/${pr.head}`) } : pr);
+const view = (pr) => ({ ...fresh(pr), statusCheckRollup: state.checks });
 const die = (message) => {
   console.error(message);
   process.exit(1);
 };
 
 const [group, action] = args;
+if (group === "run" && action === "view") {
+  console.log(state.runLog ?? "FEHLER: Test rot");
+  process.exit(0);
+}
 if (group !== "pr") die(`fake-gh: unbekannt: ${args.join(" ")}`);
 if (action === "list") {
-  console.log(JSON.stringify(state.prs.filter((p) => p.head === flag("--head"))));
+  console.log(JSON.stringify(state.prs.filter((p) => p.head === flag("--head")).map(fresh)));
 } else if (action === "create") {
   const head = flag("--head");
   if (state.prs.some((p) => p.head === head && p.state === "OPEN")) die("a pull request already exists");
@@ -33,6 +39,7 @@ if (action === "list") {
 } else {
   const pr = state.prs.find((p) => p.number === Number(args[2]));
   if (!pr) die("fake-gh: kein PR");
+  Object.assign(pr, fresh(pr));
   if (action === "view") {
     if (state.viewFailures > 0) {
       state.viewFailures -= 1;
