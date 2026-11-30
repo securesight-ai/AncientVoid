@@ -1,4 +1,4 @@
-# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P92)
+# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P93)
 
 **On hold seit 15.11.2026 (Nutzerentscheid): P30 und P31.** Beide bleiben
 im Inventar, sind aber aus Empfehlungen für die nächste Arbeit ausgeschlossen.
@@ -382,6 +382,10 @@ eigenes Go.
 ## Nutzerauftrag vom 29.11.2026 — Ergebnisse im Chat anklicken, ansehen, herunterladen
 
 [P92](EPIC-P92-ergebnisse-im-chat.md) plant, was ein Agent an Dateien erzeugt, als Karte unter der Antwort zu zeigen — Öffnen im Betrachter, Herunterladen, für jede Adapter-Familie und ohne Token. Gemessen fehlen heute der Eingang (Agenten-Upload ist `deny`), die Karte außerhalb der Zug-Faltung, ein Betrachter mit Download für Anhänge und der Halt über den Arbeitsordner hinaus. **abgeschlossen 29.11.2026** (Menschen-Abnahme über P000); berührt P85 (Link-Policy, Tool-Resolver). Geschätzt 3–4 Agenten-Wochen.
+
+## Nutzerauftrag vom 30.11.2026 — Pentest-Backends: beide, je nach Stärke
+
+[P93](EPIC-P93-artex-zweites-pentest-backend.md) setzt Entscheidung C um: das SiLenT-Deck bleibt Backend #1 für schnelle Scans (bestehender Vertrag, P80), ARTEX (AGPL, eigener Deploy, Pflichtmodell halogen) wird Backend #2 für zielgetriebene Missionen mit Evidence-Findings — Adapter auf ARTEXs HTTP-API, additiver Contract (ADR-0118-Nachtrag), Backend-Badge, Allowlisten und Approval-Gate unverändert, ARTEXs eigene UI bleibt die Tiefe. Analyse: [docs/2026-11-30_artex-vs-silent-deck.md](../docs/2026-11-30_artex-vs-silent-deck.md). **offen (beauftragt 30.11.2026)**; keine blockierende Abhängigkeit; P30/P31 On hold unberührt; externe Abhängigkeiten: laufender Deck + ARTEX-Deploy (Docker/Postgres). Geschätzt 2–3 Agenten-Wochen.
 
 ## Reihenfolge & Gating
 
