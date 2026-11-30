@@ -108,6 +108,19 @@ describe("nightly bugs", () => {
     expect(await reportFailures(api, { ...run, conclusion: "timed_out" })).toEqual([19]);
     expect(api.mock.calls[2][2].body).toContain("timed_out");
   });
+  it("meldet den Aggregations-Job e2e nicht neben roten Shards — das Shard-Ticket nennt den Befund", async () => {
+    const shard = { name: "e2e-shards (3)", conclusion: "failure", html_url: `${run.html_url}/job/3` };
+    const aggregate = { name: "e2e", conclusion: "failure", html_url: `${run.html_url}/job/4` };
+    const api = vi.fn().mockResolvedValueOnce({ jobs: [shard, aggregate, { name: "k8", conclusion: "success" }] }).mockResolvedValueOnce([{ number: 452, body: "<!-- ancientvoid-nightly:e2e -->" }]).mockResolvedValueOnce({ number: 21 });
+    expect(await reportFailures(api, run)).toEqual([21]);
+    expect(api.mock.calls[2][2].title).toBe("CI-Bug: nightly / e2e-shards (3)");
+    expect(api.mock.calls.some((call) => call[1] === "issues/452")).toBe(false);
+  });
+  it("meldet den Aggregations-Job, wenn alle Shards grün sind", async () => {
+    const api = vi.fn().mockResolvedValueOnce({ jobs: [{ name: "e2e-shards (1)", conclusion: "success" }, redJob] }).mockResolvedValueOnce([]).mockResolvedValueOnce({ number: 22 });
+    expect(await reportFailures(api, run)).toEqual([22]);
+    expect(api.mock.calls[2][2].title).toBe("CI-Bug: nightly / e2e");
+  });
   it("fails on API errors without exposing the token or response body", async () => {
     const request = vi.fn().mockResolvedValue({ ok: false, status: 403 });
     await expect(githubApi("private-token", "a/b", request)("POST", "issues", {})).rejects.toThrow("HTTP 403");
@@ -134,6 +147,25 @@ describe("closeResolved (EPIC-P71 auto-close)", () => {
     const issues = [{ number: 18, body: "<!-- ancientvoid-nightly:e2e -->" }, { number: 21, body: "<!-- ancientvoid-nightly:pipeline-sync/e2e -->" }];
     const api = vi.fn().mockResolvedValueOnce({ jobs: [greenJob, redJob] }).mockResolvedValueOnce(issues);
     expect(await closeResolved(api, greenRun)).toEqual([]);
+    expect(api).toHaveBeenCalledTimes(2);
+  });
+  it("schließt Tickets von Jobs, die der Lauf nicht mehr kennt — mit Evidenz", async () => {
+    const issue = { number: 30, created_at: "2026-11-20T00:00:00Z", body: "<!-- ancientvoid-nightly:loadtest -->" };
+    const api = vi.fn().mockResolvedValueOnce({ jobs: [greenJob] }).mockResolvedValueOnce([issue]).mockResolvedValueOnce({}).mockResolvedValueOnce({});
+    expect(await closeResolved(api, { ...greenRun, created_at: "2026-11-21T00:00:00Z" })).toEqual([30]);
+    expect(api.mock.calls[2][2].body).toContain("loadtest");
+    expect(api.mock.calls[2][2].body).toContain("existiert in diesem Lauf nicht mehr");
+    expect(api.mock.calls[3].slice(0, 2)).toEqual(["PATCH", "issues/30"]);
+    expect(api.mock.calls[3][2].state).toBe("closed");
+  });
+  it("lässt Tickets zu, wenn der Lauf älter ist als das Ticket, fremde Workflows oder der Startup-Fall", async () => {
+    const issues = [
+      { number: 31, created_at: "2026-11-22T00:00:00Z", body: "<!-- ancientvoid-nightly:loadtest -->" },
+      { number: 32, created_at: "2026-11-01T00:00:00Z", body: "<!-- ancientvoid-nightly:pipeline-sync/sync -->" },
+      { number: 33, created_at: "2026-11-01T00:00:00Z", body: "<!-- ancientvoid-nightly:workflow startup -->" },
+    ];
+    const api = vi.fn().mockResolvedValueOnce({ jobs: [greenJob] }).mockResolvedValueOnce(issues);
+    expect(await closeResolved(api, { ...greenRun, conclusion: "failure", created_at: "2026-11-21T00:00:00Z" })).toEqual([]);
     expect(api).toHaveBeenCalledTimes(2);
   });
   it("fetches no issues when no job is green", async () => {

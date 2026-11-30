@@ -40,8 +40,12 @@ Workflow, kein Auto-Labeling) zu zwei verpflichtenden Zeitpunkten:
   Evidenz-Kommentar (Run-ID, SHA, Job-Link) — `closeResolved` in
   `scripts/ci-pipeline.mjs`, Close-Job in `nightly-bugs.yml`. Ein erneuter
   Fehler erzeugt wie bisher eine neue Issue.
+- Ergänzung 30.11.2026: Tickets von Jobs, die ein Lauf nicht mehr kennt
+  (umbenannt oder entfernt), schließen sich mit Evidenz.
 - **Re-Open:** Falsch geschlossen (z. B. Flake)? `gh issue reopen <nr>` und
   kurz im Issue begründen; der nächste rote Lauf aktualisiert sie.
+- Ergänzung 30.11.2026: Der Aggregations-Job `e2e` bekommt kein eigenes Ticket
+  neben roten Shards.
 - Bug-Dateien (`bugs/`) führen den Fachstand (status, Fix, Tests); die
   Indexzeile in `bugs/README.md` wird mitgeführt.
 

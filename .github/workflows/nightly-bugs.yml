@@ -22,6 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The aggregate e2e job gets no ticket beside a red shard (it would only duplicate the shards').
   report:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON('["failure", "timed_out", "action_required", "startup_failure"]'), github.event.workflow_run.conclusion)
     runs-on: ubuntu-latest
@@ -41,6 +42,7 @@ jobs:
 
   # EPIC-P71: a completed nightly run also closes CI-bug issues of jobs that went green
   # (evidence comment + close). Cancelled runs close nothing; report stays failure-only.
+  # Jobs a run no longer knows (renamed or removed) are closed the same way.
   close:
     if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'nightly' && contains(fromJSON('["success", "failure", "timed_out", "action_required"]'), github.event.workflow_run.conclusion)
     runs-on: ubuntu-latest

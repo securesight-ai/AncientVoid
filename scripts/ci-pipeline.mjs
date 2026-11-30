@@ -58,16 +58,25 @@ export async function resolvePipeline(api, { waitMs = 90_000, stepMs = 5_000, sl
   }
 }
 
+const SYNC_WORKFLOW = "pipeline-sync";
+
+// Der Aggregations-Job `e2e` fällt, sobald ein Shard rot ist (ci-e2e-aggregate.mjs), und
+// beschreibt dann keinen eigenen Befund — sein Ticket wäre die Dublette der Shard-Tickets
+// (gesehen: #452 neben #450/#451/#460/#466, 26.–30.11.2026).
+const SHARD = /^e2e-shards \(\d+\)$/;
+const AGGREGATE = "e2e";
+
 export async function reportFailures(api, run) {
   const failed = (conclusion) => ["failure", "timed_out", "action_required", "startup_failure"].includes(conclusion);
-  if (!["nightly", "pipeline-sync"].includes(run.name) || run.event === "pull_request" || !failed(run.conclusion)) return [];
+  if (!["nightly", SYNC_WORKFLOW].includes(run.name) || run.event === "pull_request" || !failed(run.conclusion)) return [];
   const jobs = [];
   for (let page = 1; ; page++) {
     const result = await api("GET", `actions/runs/${run.id}/jobs?filter=latest&per_page=100&page=${page}`);
     jobs.push(...result.jobs);
     if (result.jobs.length < 100) break;
   }
-  const failures = jobs.filter((job) => failed(job.conclusion));
+  const shardRed = jobs.some((job) => SHARD.test(job.name) && failed(job.conclusion));
+  const failures = jobs.filter((job) => failed(job.conclusion) && !(shardRed && job.name === AGGREGATE));
   // A workflow can fail before a runner/job starts; that must still create a bug.
   if (failures.length === 0) failures.push({ name: "workflow startup", conclusion: run.conclusion, html_url: run.html_url });
   const issues = [];
@@ -107,6 +116,8 @@ export async function reportFailures(api, run) {
  * SHA, Job-Link), dem Muster des manuellen Schließens von #54–#57. Rot
  * gebliebene Jobs bleiben offen und werden von reportFailures aktualisiert;
  * nach dem Schließen erzeugt ein neuer Fehler wie bisher eine neue Issue.
+ * Tickets von Jobs, die der Lauf nicht mehr kennt (umbenannt oder entfernt),
+ * schließt er genauso; ein Lauf, der älter ist als das Ticket, beweist das nicht.
  * Abgebrochene Läufe schließen nichts. Redelivery ist idempotent: geschlossene
  * Issues tauchen im Open-Listing nicht mehr auf, die Concurrency-Gruppe
  * serialisiert report/close desselben Ereignisses.
@@ -122,6 +133,10 @@ export async function closeResolved(api, run) {
   const byName = new Map(jobs.map((job) => [job.name, job]));
   // Startup-Fehlern hat kein Job entsprochen; ein insgesamt grüner Lauf belegt, dass der Start wieder geht.
   const resolved = (key) => (key === "workflow startup" && run.conclusion === "success") || byName.get(key)?.conclusion === "success";
+  // Ein Job, den dieser Lauf nicht mehr kennt (umbenannt oder entfernt), wird nie mehr grün —
+  // sein Ticket bliebe sonst ewig offen. Läufe, die älter sind als das Ticket (Re-Run eines
+  // alten Laufs), konnten seinen Job noch nicht kennen und beweisen nichts.
+  const orphan = (key, issue) => key !== "workflow startup" && !key.startsWith(`${SYNC_WORKFLOW}/`) && !byName.has(key) && Date.parse(run.created_at) >= Date.parse(issue.created_at);
   if (!jobs.some((job) => job.conclusion === "success")) return [];
   const issues = [];
   for (let page = 1; ; page++) {
@@ -132,9 +147,11 @@ export async function closeResolved(api, run) {
   const numbers = [];
   for (const issue of issues) {
     const key = issue.body?.match(/<!-- ancientvoid-nightly:(.+?) -->/)?.[1];
-    if (!key || !resolved(key)) continue;
+    if (!key) continue;
+    const gone = orphan(key, issue);
+    if (!resolved(key) && !gone) continue;
     const job = byName.get(key);
-    const evidence = `Automatisch geschlossen (EPIC-P71): Job »${key}« ist in diesem Lauf grün.\nRun: ${run.html_url} (ID ${run.id}, Versuch ${run.run_attempt})\nCommit: ${run.head_sha}${job ? `\nJob: ${job.html_url}` : ""}\n\nTritt der Fehler erneut auf, erzeugt der nächste rote Lauf automatisch eine neue Issue; Re-Open: \`gh issue reopen ${issue.number}\` (docs/issues.md).`;
+    const evidence = `Automatisch geschlossen (EPIC-P71): Job »${key}« ${gone ? "existiert in diesem Lauf nicht mehr (umbenannt oder entfernt)" : "ist in diesem Lauf grün"}.\nRun: ${run.html_url} (ID ${run.id}, Versuch ${run.run_attempt})\nCommit: ${run.head_sha}${job ? `\nJob: ${job.html_url}` : ""}\n\nTritt der Fehler erneut auf, erzeugt der nächste rote Lauf automatisch eine neue Issue; Re-Open: \`gh issue reopen ${issue.number}\` (docs/issues.md).`;
     await api("POST", `issues/${issue.number}/comments`, { body: evidence });
     await api("PATCH", `issues/${issue.number}`, { state: "closed", state_reason: "completed" });
     numbers.push(issue.number);
