@@ -64,6 +64,7 @@ import {
 import { Composer } from "../composer/Composer.tsx";
 import { leseVerlauf, verlaufAuffrischen, verlaufErweitern } from "../composer/prompt-history-store.ts";
 import type { SlashCommand } from "../composer/slash.ts";
+import type { SessionTab } from "../workspace/content.ts";
 import { SessionConfigure } from "./SessionConfigure.tsx";
 import { WorkplaceBadge } from "./WorkplaceBadge.tsx";
 import { QueueList } from "./QueueList.tsx";
@@ -267,7 +268,7 @@ export function SessionTail({
   /** EPIC-P48 / ADR-0071: Graph-, Git- oder Datei-Tab (Hash-Routen). */
   initialTab?: "graph" | "git" | "datei";
   initialFile?: string | null;
-  workspaceTab?: import("../workspace/content.ts").SessionTab;
+  workspaceTab?: SessionTab;
   tile?: TileContext;
 }) {
   // EPIC-P6: every call of this view goes to the session's own host.
@@ -896,7 +897,7 @@ export function SessionTail({
     if (filter !== "lesen") setLastVerlaufFilter(filter);
   }, [filter]);
 
-  const selectTab = (tab: import("../workspace/content.ts").SessionTab) => {
+  const selectTab = (tab: SessionTab) => {
     if (openWorkspaceContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab } })) return;
     setActiveTab(tab);
     if (tab === "chat") setFilter("lesen");

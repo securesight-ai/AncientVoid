@@ -17,8 +17,9 @@ export function leseVerlauf(sessionId: string): string[] {
   }
 }
 
-/** Ring schreiben; ein Fehler ist stumm, aber ohne Schaden am bestehenden Stand. */
-export function schreibeVerlauf(sessionId: string, liste: readonly string[]): void {
+/** Ring schreiben; ein Fehler ist stumm, aber ohne Schaden am bestehenden Stand.
+ * Modulintern — nach außen hin nur über `verlaufErweitern` / `verlaufAuffrischen`. */
+function schreibeVerlauf(sessionId: string, liste: readonly string[]): void {
   if (typeof sessionId !== "string" || sessionId === "") return;
   try {
     localStorage.setItem(verlaufSchlüssel(sessionId), verlaufSchreiben(liste));
