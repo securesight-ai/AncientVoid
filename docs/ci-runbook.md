@@ -209,6 +209,11 @@ Auto-Close unberührt (Sync-Ausfall, kein Testversagen) und werden manuell
 geschlossen. Abgebrochene Läufe erzeugen keinen Produktbug, schließen
 nichts und bleiben als Abbruch sichtbar.
 
+**Verwaiste Tickets (Ergänzung 30.11.2026):** Tickets von Jobs, die ein
+abgeschlossener Lauf nicht mehr kennt (umbenannt oder entfernt), schließt der
+Close-Job mit Evidenz — ein Lauf, der älter ist als das Ticket (Re-Run eines alten
+Laufs), beweist das nicht und schließt nichts.
+
 Der Reporter führt ausschließlich Code von `main` aus, liest Job-Metadaten
 über die API und führt weder Logs noch Artefakte aus. Nur dieser Workflow
 hat `issues: write`; nur `pipeline-sync.yml` hat `contents: write`. Tests selbst

@@ -42,6 +42,7 @@ jobs:
 
   # EPIC-P71: a completed nightly run also closes CI-bug issues of jobs that went green
   # (evidence comment + close). Cancelled runs close nothing; report stays failure-only.
+  # Jobs a run no longer knows (renamed or removed) are closed the same way.
   close:
     if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'nightly' && contains(fromJSON('["success", "failure", "timed_out", "action_required"]'), github.event.workflow_run.conclusion)
     runs-on: ubuntu-latest

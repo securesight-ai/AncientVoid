@@ -149,6 +149,25 @@ describe("closeResolved (EPIC-P71 auto-close)", () => {
     expect(await closeResolved(api, greenRun)).toEqual([]);
     expect(api).toHaveBeenCalledTimes(2);
   });
+  it("schließt Tickets von Jobs, die der Lauf nicht mehr kennt — mit Evidenz", async () => {
+    const issue = { number: 30, created_at: "2026-11-20T00:00:00Z", body: "<!-- ancientvoid-nightly:loadtest -->" };
+    const api = vi.fn().mockResolvedValueOnce({ jobs: [greenJob] }).mockResolvedValueOnce([issue]).mockResolvedValueOnce({}).mockResolvedValueOnce({});
+    expect(await closeResolved(api, { ...greenRun, created_at: "2026-11-21T00:00:00Z" })).toEqual([30]);
+    expect(api.mock.calls[2][2].body).toContain("loadtest");
+    expect(api.mock.calls[2][2].body).toContain("existiert in diesem Lauf nicht mehr");
+    expect(api.mock.calls[3].slice(0, 2)).toEqual(["PATCH", "issues/30"]);
+    expect(api.mock.calls[3][2].state).toBe("closed");
+  });
+  it("lässt Tickets zu, wenn der Lauf älter ist als das Ticket, fremde Workflows oder der Startup-Fall", async () => {
+    const issues = [
+      { number: 31, created_at: "2026-11-22T00:00:00Z", body: "<!-- ancientvoid-nightly:loadtest -->" },
+      { number: 32, created_at: "2026-11-01T00:00:00Z", body: "<!-- ancientvoid-nightly:pipeline-sync/sync -->" },
+      { number: 33, created_at: "2026-11-01T00:00:00Z", body: "<!-- ancientvoid-nightly:workflow startup -->" },
+    ];
+    const api = vi.fn().mockResolvedValueOnce({ jobs: [greenJob] }).mockResolvedValueOnce(issues);
+    expect(await closeResolved(api, { ...greenRun, conclusion: "failure", created_at: "2026-11-21T00:00:00Z" })).toEqual([]);
+    expect(api).toHaveBeenCalledTimes(2);
+  });
   it("fetches no issues when no job is green", async () => {
     const api = vi.fn().mockResolvedValueOnce({ jobs: [redJob] });
     expect(await closeResolved(api, { ...greenRun, conclusion: "failure" })).toEqual([]);
