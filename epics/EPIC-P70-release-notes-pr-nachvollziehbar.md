@@ -1,6 +1,6 @@
 # EPIC-P70 — Release-Notes: pro PR nachvollziehen, was geändert wurde und warum
 
-**Status:** umgesetzt (T70.1–T70.6, 18.11.2026, PR #172, `verify` grün; AC-Bilanz und ehrliche Gates-Angabe unten) · **Phase:** P70 · **Dauer:** 2–3 Agenten-Tage · **Abhängigkeit:** keine blockierende — Quer-Epic wie P58–P67; P67 (höchste laufende Phase) ist umgesetzt (T67.1–T67.9 auf main, PRs #149/#151–#158, alle `verify`-grün; offen bleibt allein T67.10-Abnahme als **Nutzeraufgabe**, die P70 nicht berührt — keine gemeinsamen Codeflächen). P30/P31 bleiben On hold und unberührt.
+**Status:** abgeschlossen 2026-11-18 (T70.1–T70.6, PR #172, `verify` grün; AC-Bilanz und ehrliche Gates-Angabe unten) · **Phase:** P70 · **Dauer:** 2–3 Agenten-Tage · **Abhängigkeit:** keine blockierende — Quer-Epic wie P58–P67; P67 abgeschlossen (T67.1–T67.9; T67.10 nach P000 T000.17). P30/P31 bleiben On hold und unberührt.
 
 Quelle: Nutzerauftrag vom 18.11.2026 — „eine Release-Notes-Ansicht, die pro PR
 nachvollziehbar zeigt, was geändert wurde und warum — mit klappbaren Details, so dass
