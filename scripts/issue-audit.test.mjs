@@ -157,7 +157,7 @@ describe("Klasse d — forge: ohne Issue-Nummer oder ohne Akte", () => {
   it("done mit leerem forge: nach dem Umzug ein Fund, vor dem Umzug Altbestand; PR-Link und GitLab-Archiv sind kein Fund", async () => {
     const { report } = await audit({ bugs: { "0001": akte("0001", "done", "", "2026-11-20"), "0002": akte("0002", "done", "", "2026-11-01"), "0003": akte("0003", "done", "!124", "2026-11-20"), "0004": akte("0004", "done", PULL(40)), "0005": akte("0005", "done", "https://gitlab.com/SiLenT_Tz/AncientVoid/-/work_items/31") } });
     expect(funde(report, "d").map((f) => `${f.schluessel}: ${f.detail}`).sort()).toEqual(["BUG-0001: Akte done, forge leer", "BUG-0003: Akte done, forge „!124“ (kein GitHub-Issue)"]);
-    expect(report.altbestand).toEqual({ gitlabArchiv: 1, ohneForgeVorUmzug: 1, forgeNurIndex: 0 });
+    expect(report.altbestand).toEqual({ gitlabArchiv: 1, ohneForgeVorUmzug: 1, forgeNurIndex: 0, epicsVorP71: 0 });
   });
   it("done mit leerem forge: in der Datei, aber Issue in der Indexzeile — der Rückverweis lebt in beiden, kein Fund", async () => {
     const readme = `| ID | Titel | Status | Schwere | Bereich | Forge |\n|---|---|---|---|---|---|\n${indexZeile("0001", "done", `[#5](${ISSUE(5)})`)}\n`;
@@ -165,7 +165,7 @@ describe("Klasse d — forge: ohne Issue-Nummer oder ohne Akte", () => {
     expect(funde(report, "d")).toEqual([]);
     // Die Indexzeile trägt das Issue: Akte done gegen offenes Issue ist Klasse c.
     expect(funde(report, "c")).toEqual([{ klasse: "c", schluessel: "BUG-0001", detail: "Akte done, Issue #5 offen" }]);
-    expect(report.altbestand).toEqual({ gitlabArchiv: 0, ohneForgeVorUmzug: 0, forgeNurIndex: 1 });
+    expect(report.altbestand).toEqual({ gitlabArchiv: 0, ohneForgeVorUmzug: 0, forgeNurIndex: 1, epicsVorP71: 0 });
   });
   it("d ohne Akte: Issue verweist auf BUG-NNNN, es gibt keine Datei", async () => {
     const { report } = await audit({ bugs: { "0001": akte("0001", "done", ISSUE(3)) }, issues: [issue(3, "closed", "BUG-0001: x"), issue(558, "open", "BUG-0310: Terminal-Resize")] });
@@ -190,13 +190,18 @@ describe("Klasse e — offene Akte ohne Issue", () => {
 });
 
 describe("Klasse f — Epic-Statuszeile ohne Tracker-Nummer", () => {
-  it("meldet Epics ohne Tracker-Nummer, auch bei „noch nicht angelegt“; eine PR-Nummer ist kein Tracker", async () => {
-    const { report } = await audit({ epics: { "P9": epic("P9", "abgeschlossen"), "P76": `**Status:** Planungsentwurf · **Tracker:** noch nicht angelegt\n`, "P61": `**Status:** Code steht, Exit offen · **Issue:** [#6](${ISSUE(6)})\n`, "P85": `**Status:** Umsetzung läuft · **Tracker:** [#441](${ISSUE(441)}); Defekt [#440](${ISSUE(440)})\n`, "P70": `**Status:** umgesetzt (PR #172, verify grün) · **Phase:** P70\n` } });
+  it("meldet Epics ab P71 ohne Tracker-Nummer, auch bei „noch nicht angelegt“; eine PR-Nummer ist kein Tracker", async () => {
+    const { report } = await audit({ epics: { "P74": epic("P74", "abgeschlossen"), "P76": `**Status:** Planungsentwurf · **Tracker:** noch nicht angelegt\n`, "P61": `**Status:** Code steht, Exit offen · **Issue:** [#6](${ISSUE(6)})\n`, "P85": `**Status:** Umsetzung läuft · **Tracker:** [#441](${ISSUE(441)}); Defekt [#440](${ISSUE(440)})\n`, "P72": `**Status:** umgesetzt (PR #172, verify grün) · **Phase:** P72\n` } });
     expect(funde(report, "f")).toEqual([
-      { klasse: "f", schluessel: "EPIC-P9", detail: "Statuszeile ohne Tracker-Nummer: „abgeschlossen“" },
-      { klasse: "f", schluessel: "EPIC-P70", detail: "Statuszeile ohne Tracker-Nummer: „umgesetzt (PR #172, verify grün)“" },
+      { klasse: "f", schluessel: "EPIC-P72", detail: "Statuszeile ohne Tracker-Nummer: „umgesetzt (PR #172, verify grün)“" },
+      { klasse: "f", schluessel: "EPIC-P74", detail: "Statuszeile ohne Tracker-Nummer: „abgeschlossen“" },
       { klasse: "f", schluessel: "EPIC-P76", detail: "Statuszeile ohne Tracker-Nummer: „Planungsentwurf“" },
     ]);
+  });
+  it("Klasse f gilt erst ab P71: Epics davor unterlagen keiner Tracker-Pflicht — gezählt, kein Fund; P71 selbst zählt", async () => {
+    const { report } = await audit({ epics: { "P000": epic("P000", "permanent"), "P1.5": epic("P1.5", "abgeschlossen"), "P20": epic("P20", "abgeschlossen"), "P70.5": epic("P70.5", "abgeschlossen"), "P71": epic("P71", "umgesetzt") } });
+    expect(funde(report, "f").map((f) => f.schluessel)).toEqual(["EPIC-P71"]);
+    expect(report.altbestand.epicsVorP71).toBe(4);
   });
 });
 
@@ -245,7 +250,7 @@ describe("Altbestand und unlesbare Akten", () => {
     expect(funde(report, "c")).toEqual([]);
     expect(funde(report, "d")).toEqual([]);
     expect(funde(report, "e").map((f) => f.schluessel)).toEqual(["BUG-0202"]);
-    expect(report.altbestand).toEqual({ gitlabArchiv: 0, ohneForgeVorUmzug: 1, forgeNurIndex: 0 });
+    expect(report.altbestand).toEqual({ gitlabArchiv: 0, ohneForgeVorUmzug: 1, forgeNurIndex: 0, epicsVorP71: 0 });
   });
   it("meldet eine Akte ohne lesbaren Status laut, statt sie zu überspringen", async () => {
     const readme = `| ID | Titel | Status | Schwere | Bereich | Forge |\n|---|---|---|---|---|---|\n${indexZeile("0002", "fixed", "—")}\n`;
@@ -266,10 +271,10 @@ describe("Altbestand und unlesbare Akten", () => {
 describe("Ausnahmen aus docs/issues.md", () => {
   const abschnitt = (zeilen) => `# Issues\n\n## Pflicht\n\nText\n\n## Ausnahmen des Tracker-Audits\n\nAusnahmen sind explizit und begründet.\n\n| Schlüssel | Klasse | Begründung |\n|---|---|---|\n${zeilen.join("\n")}\n\n## Nächster Abschnitt\n\n| EPIC-P99 | f | gehört nicht mehr zur Tabelle |\n`;
   it("entfernt Funde der Klassen b–g, Schlüssel für Schlüssel, und weist die Ausnahmen als angewendet aus", async () => {
-    const ausnahmen = abschnitt(["| EPIC-P9 | f | vor P71 |", "| BUG-0170 | e | Windows-Repo |"]);
-    const { report } = await audit({ ausnahmen, bugs: { "0170": akte("0170", "open", "", "2026-11-16") }, epics: { "P9": epic("P9", "abgeschlossen") } });
+    const ausnahmen = abschnitt(["| EPIC-P74 | f | Übergangszeit nach P71 |", "| BUG-0170 | e | Windows-Repo |"]);
+    const { report } = await audit({ ausnahmen, bugs: { "0170": akte("0170", "open", "", "2026-11-16") }, epics: { "P74": epic("P74", "abgeschlossen") } });
     expect(report.findings).toEqual([]);
-    expect(report.ausnahmen).toEqual([{ schluessel: "EPIC-P9", klasse: "f", begruendung: "vor P71", angewendet: true }, { schluessel: "BUG-0170", klasse: "e", begruendung: "Windows-Repo", angewendet: true }]);
+    expect(report.ausnahmen).toEqual([{ schluessel: "EPIC-P74", klasse: "f", begruendung: "Übergangszeit nach P71", angewendet: true }, { schluessel: "BUG-0170", klasse: "e", begruendung: "Windows-Repo", angewendet: true }]);
   });
   it("lässt Klasse a nie als Ausnahme zu — der Fund bleibt", async () => {
     const { report } = await audit({ epics: { "P72": epic("P72", "abgeschlossen") }, issues: [issue(6, "open", "EPIC-P72: x")], ausnahmen: abschnitt(["| EPIC-P72 | a | soll offen bleiben |"]) });

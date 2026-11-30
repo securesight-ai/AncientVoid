@@ -104,6 +104,8 @@ der Indexzeile, gilt er). CI-Bug-Issues, das Drift-Issue und PRs zählen nicht
 als Akten-Issue. Der Stand einer Issue (Klasse g) kommt aus der Timeline
 (`commented`/`edited`), nicht aus `updated_at` — Label, Umbenennung und
 Zuweisung schieben es ebenfalls.
+Klasse f gilt für Epics ab P71: Die Tracker-Pflicht gilt seit EPIC-P71
+(18.11.2026), Epics davor sind kein Fund, sondern gezählter Altbestand.
 
 **Altbestand (Umzug GitLab → GitHub am 16.11.2026, Tracker-Pflicht seit
 EPIC-P71):** `forge:`-Links auf `gitlab.com/SiLenT_Tz/…` sind das private

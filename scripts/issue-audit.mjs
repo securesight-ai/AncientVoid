@@ -12,7 +12,8 @@
 // bei done/wont-fix kein Drift, bei open/in-progress „kein GitHub-Issue“ (Klasse e).
 // Akten ohne Frontmatter oder mit created: vor dem 16.11.2026 unterlagen keiner
 // Tracker-Pflicht: ein leeres oder nicht-GitHub forge: ist bei done/wont-fix dann kein
-// Klasse-d-Fund. Der Bestand wird gezählt und im Bericht ausgewiesen, nie still übersprungen.
+// Klasse-d-Fund. Klasse f gilt für Epics ab P71; davor gab es keine Tracker-Pflicht.
+// Der Bestand wird gezählt und im Bericht ausgewiesen, nie still übersprungen.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -39,6 +40,7 @@ const OFFEN = new Set(["open", "in-progress"]);
 const GESCHLOSSEN = new Set(["done", "wont-fix"]);
 const UMZUG = "2026-11-16";
 const STALE_TAGE = 14;
+const TRACKER_PFLICHT_AB = 71; // EPIC-P71 führt die Tracker-Pflicht ein (18.11.2026)
 const TAG = 86_400_000;
 const CI_MARKER = "<!-- ancientvoid-nightly:";
 const BUG_TITEL = /^BUG-(\d{4})\b/;
@@ -137,7 +139,7 @@ function liesEpics(epicsDir) {
     const segment = (e.segment ?? "").toLowerCase();
     // Abgeschlossen verlangt eine Statuszeile: classifyEpicText allein ließe eine Datei
     // ohne Statuszeile und leerer Checkliste als „nicht offen“ durch.
-    return { ...e, id: `EPIC-${e.phase}`, zeile, tracker, abgeschlossen: zeile !== null && !e.open, entwurf: segment.includes("planungsentwurf") || /\bon hold\b/.test(segment) };
+    return { ...e, id: `EPIC-${e.phase}`, zeile, tracker, abgeschlossen: zeile !== null && !e.open, entwurf: segment.includes("planungsentwurf") || /\bon hold\b/.test(segment), trackerPflicht: Number.parseFloat(e.phase.slice(1)) >= TRACKER_PFLICHT_AB };
   });
 }
 
@@ -267,7 +269,7 @@ export async function runAudit(api, { bugsDir, bugsReadme, epicsDir, issuesDoc, 
     if (!akten.some((a) => a.nummer === n)) for (const issue of liste) findings.push({ klasse: "d", schluessel: `#${issue.number}`, detail: `Issue ${issue.state} verweist auf BUG-${String(n).padStart(4, "0")}, keine Akte bugs/bug-${String(n).padStart(4, "0")}-*.md` });
   }
 
-  for (const epic of epics) if (epic.tracker.size === 0) findings.push({ klasse: "f", schluessel: epic.id, detail: epic.zeile === null ? "keine Statuszeile" : `Statuszeile ohne Tracker-Nummer: „${epic.segment}“` });
+  for (const epic of epics) if (epic.trackerPflicht && epic.tracker.size === 0) findings.push({ klasse: "f", schluessel: epic.id, detail: epic.zeile === null ? "keine Statuszeile" : `Statuszeile ohne Tracker-Nummer: „${epic.segment}“` });
 
   // g — offene Issue ohne Stand älter als 14 Tage; Planungsentwürfe und On-hold-Epics sind bewusst ruhig.
   for (const issue of relevant) {
@@ -338,6 +340,7 @@ export async function runAudit(api, { bugsDir, bugsReadme, epicsDir, issuesDoc, 
     gitlabArchiv: akten.filter((a) => a.lesbar && GESCHLOSSEN.has(a.status) && a.forge.art === "gitlab").length,
     ohneForgeVorUmzug: akten.filter((a) => a.lesbar && GESCHLOSSEN.has(a.status) && a.alt && a.forge.art !== "issue" && a.forge.art !== "pr" && a.forge.art !== "gitlab").length,
     forgeNurIndex: akten.filter((a) => a.nurIndex).length,
+    epicsVorP71: epics.filter((e) => !e.trackerPflicht).length,
   };
   return { zeit, schwelle: new Date(schwelle), findings, ausnahmen, zaehler, altbestand, actions, autoClose, dryRun };
 }
@@ -353,7 +356,7 @@ export function renderReport(report) {
     zeilen.push(`  ${klasse}  ${zaehler[klasse]}  ${KLASSEN[klasse] ?? (klasse === "unlesbar" ? "Akte ohne lesbaren Status" : "Ausnahmen veraltet, unlesbar oder unzulässig")}`);
     zeilen.push(...funde.map((f) => `     ${f.schluessel}  ${f.detail}`));
   }
-  zeilen.push(`Altbestand (Regel, nicht gemeldet): ${altbestand.gitlabArchiv} GitLab-Archiv-Links bei done/wont-fix · ${altbestand.ohneForgeVorUmzug} Akten ohne forge: vor dem ${UMZUG} oder ohne Frontmatter (done/wont-fix) · ${altbestand.forgeNurIndex} Akten mit forge: nur in der Indexzeile`);
+  zeilen.push(`Altbestand (Regel, nicht gemeldet): ${altbestand.gitlabArchiv} GitLab-Archiv-Links bei done/wont-fix · ${altbestand.ohneForgeVorUmzug} Akten ohne forge: vor dem ${UMZUG} oder ohne Frontmatter (done/wont-fix) · ${altbestand.forgeNurIndex} Akten mit forge: nur in der Indexzeile · ${altbestand.epicsVorP71} Epics vor P${TRACKER_PFLICHT_AB} ohne Tracker-Pflicht`);
   zeilen.push(`Drift-Issue: ${actions.drift.nummer === null ? "—" : `#${actions.drift.nummer}`} — ${actions.drift.aktion}${actions.drift.gepinnt === false ? " (nicht gepinnt)" : ""}`);
   zeilen.push(`Automatisch geschlossen: ${actions.geschlossen.length ? actions.geschlossen.map((g) => `#${g.nummer} (${g.epic})`).join(", ") : "—"}`);
   return zeilen.join("\n");
