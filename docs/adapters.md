@@ -66,7 +66,7 @@ dieselben Provider und Modelle sehen, steht derselbe Provider-Block in beiden:
   name: "@deepseek-ai/dsh-llm-pi-ai"
   config:
     providers:
-      zai:     { apiKeyEnv: ZAI_API_KEY }          # GLM-4.7 … GLM-5.3 (7 Modelle)
+      zai:     { apiKeyEnv: ZAI_API_KEY }          # GLM-4.7 … GLM-5.4
       google:  { apiKeyEnv: GEMINI_API_KEY }       # Gemini (23 Modelle)
       evo-local:                                    # llama.cpp auf gpubox, OpenAI-kompatibel
         displayName: Evo Local (gpubox)
@@ -76,14 +76,15 @@ dieselben Provider und Modelle sehen, steht derselbe Provider-Block in beiden:
         models: [{ id: halogen-qwen3.8-flash-next-uncensored-iq4xs, name: Halogen Qwen3.8 Flash, contextWindow: 216064, maxTokens: 65536, input: [text] }]
 - id: agent-default-model
   name: "@deepseek-ai/dsh-agent-default-model"
-  config: { provider: zai, model: glm-5.3 }
+  config: { provider: zai, model: glm-5.4 }
 ```
 
 Die Schlüssel stehen **nicht** im Patch, sondern in `~/.dsh/.env` (Modus 0600; `dsh` liest sie selbst, auch
 ohne Variablen in der Shell oder im Hub-Dienst): `ZAI_API_KEY`, `GEMINI_API_KEY`, `GPUBOX_API_KEY`. Das
 Rechte-Preset steht nur im PC-Profil (`danger-full-access`); der Hub setzt `DSH_PERMISSION_MODE=read-only`
 und fragt am Handy. Die Modellliste (alle Provider und Modelle von dsh) holt der Adapter über ACP
-`session/new`; den Default fürs Startformular setzt `"model": "zai/glm-5.3"` in der Adapter-Config.
+`session/new`; den Default fürs Startformular setzt `"model": "zai/glm-5.4"` in der Adapter-Config
+(das jeweils neueste Modell — am 30.11.2026 von 5.3 auf 5.4 gehoben; der Hub liest die Config nur beim Start).
 Weitere Provider: dort ergänzen, den Schlüssel in `~/.dsh/.env` ablegen; sie erscheinen ohne Codeänderung.
 
 **Nicht über dsh nutzbar:** Claude, Codex, Cursor und Copilot laufen über Abonnements ohne API-Schlüssel.
@@ -97,13 +98,13 @@ Modell-Dropdown im Startformular:
 
 ```json
 { "id": "securesight-factory", "module": "@ancientvoid/adapter-acp",
-  "config": { "preset": "opencode", "label": "SecureSight Factory", "model": "zai-coding-plan/glm-5.3" } }
+  "config": { "preset": "opencode", "label": "SecureSight Factory", "model": "zai-coding-plan/glm-5.4" } }
 ```
 
 `model` ist der Default (im Dropdown vorausgewählt und markiert, läuft bei
 Sessions ohne eigene Wahl); der Katalog kommt bei `… acp`-Agenten
 automatisch über die `models`-Variante des Kommandos (opencode:
-`opencode models` — glm-5.3 von zai und die Zen-Claude-Modelle), explizit
+`opencode models` — die GLM-Modelle von zai und die Zen-Claude-Modelle), explizit
 über `modelsCommand`.
 
 Tool-Freigaben kommen als `session/request_permission` aufs Handy. Ob ein

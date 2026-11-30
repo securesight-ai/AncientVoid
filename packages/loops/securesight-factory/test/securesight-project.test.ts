@@ -233,7 +233,7 @@ describe("Modellwahl beim Anbinden: Projekt-Override policies/modell-routing.jso
     const modell = caps.onboarding?.fields.find((f) => f.key === "modell");
     expect(modell?.kind).toBe("select");
     expect(modell?.choices?.[0]).toMatchObject({ value: "", label: expect.stringContaining("Standard-Routing") });
-    expect(modell?.choices?.map((c) => c.value)).toContain("zai/glm-5.3");
+    expect(modell?.choices?.map((c) => c.value)).toContain("zai/glm-5.4");
     expect(modell?.choices?.map((c) => c.value)).toContain("anthropic/claude-opus-5-5");
   });
 
@@ -242,14 +242,14 @@ describe("Modellwahl beim Anbinden: Projekt-Override policies/modell-routing.jso
     const bin = join(dir, "factory.sh");
     writeFileSync(bin, `#!/bin/sh\nFACTORY_HOME='${home}'\nif [ "$1" = "init" ]; then printf '%s\\n' "$@" > '${join(dir, "args.txt")}'; cat '${initOut()}'; exit 0; fi\n`, { mode: 0o755 });
     const project = join(dir, "proj");
-    const res = await onboard(bin, { root: project, modus: "a", provider: "anthropic", modell: "zai/glm-5.3" });
+    const res = await onboard(bin, { root: project, modus: "a", provider: "anthropic", modell: "zai/glm-5.4" });
     expect(res).toMatchObject({ ok: true });
-    expect(res?.ok && res.detail).toContain("modell: glm-5.3 (zai)");
+    expect(res?.ok && res.detail).toContain("modell: glm-5.4 (zai)");
     // Modell schlägt das Provider-Feld: init läuft mit zai.
     expect(readFileSync(join(dir, "args.txt"), "utf8").split("\n").join(" ")).toContain("--provider zai");
     const policy = JSON.parse(readFileSync(join(project, "policies", "modell-routing.json"), "utf8"));
     expect(policy.default_provider).toBe("zai");
-    expect(policy.providers.zai.tier_models).toEqual({ planung: "glm-5.3", mittel: "glm-5.3", einfach: "glm-5.3" });
+    expect(policy.providers.zai.tier_models).toEqual({ planung: "glm-5.4", mittel: "glm-5.4", einfach: "glm-5.4" });
     // tiers bleiben beim Anthropic-Standard — der zai-Pfad läuft über tier_models.
     expect(policy.tiers.mittel.model).toBe("claude-sonnet-5-5");
   });
@@ -283,10 +283,12 @@ describe("Modellwahl beim Anbinden: Projekt-Override policies/modell-routing.jso
     writeFileSync(binOk, `#!/bin/sh\nFACTORY_HOME='${home}'\nif [ "$1" = "init" ]; then cat '${initOut()}'; exit 0; fi\n`, { mode: 0o755 });
     expect(await onboard(binOk, { root: "/tmp/p", modus: "a", provider: "zai", modell: "openai/x" })).toMatchObject({ ok: false });
     expect(await onboard(binOk, { root: "/tmp/p", modus: "a", provider: "zai", modell: "zai/glm-4" })).toMatchObject({ ok: false });
+    // glm-5.3 ist seit dem 30.11.2026 nicht mehr in der Liste — die Vorgabe ist glm-5.4.
+    expect(await onboard(binOk, { root: "/tmp/p", modus: "a", provider: "zai", modell: "zai/glm-5.3" })).toMatchObject({ ok: false });
 
     const binOhneHome = join(dir, "factory-ohne.sh");
     writeFileSync(binOhneHome, `#!/bin/sh\nif [ "$1" = "init" ]; then cat '${initOut()}'; exit 0; fi\n`, { mode: 0o755 });
-    const res = await onboard(binOhneHome, { root: "/tmp/p", modus: "a", provider: "zai", modell: "zai/glm-5.3" });
+    const res = await onboard(binOhneHome, { root: "/tmp/p", modus: "a", provider: "zai", modell: "zai/glm-5.4" });
     expect(res).toMatchObject({ ok: false });
     expect(res && !res.ok && res.detail).toContain("Standard-Policy");
   });
