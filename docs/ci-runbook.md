@@ -2,7 +2,7 @@
 
 **Art:** how-to
 
-Stand: 16.11.2026 · Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) ·
+Stand: 30.11.2026 · Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) ·
 Inventar: [CI-Gate-Inventar](ci-gate-inventar.md) · Historie: [EPIC-P28](../epics/EPIC-P28-reproduzierbare-ci.md),
 [ADR-0049](adr/0049-selbstverwalteter-ci-runner.md)
 
@@ -53,7 +53,8 @@ sichtbar. **Major-Bumps** mergt bewusst niemand automatisch: API-Brüche deckt
 nur die volle Messlatte im Nightly auf, und Exaktpins (z. B. `typescript`)
 gehen solche Bumps gar nicht erst ein. Security-Advisories übersteuern nicht —
 auch sie laufen durch den PR-Gate (2026-11-24).
-Die vollen Läufe (`nightly.yml`) laufen um 03:00/15:00 UTC und per
+Die vollen Läufe (`nightly.yml`) laufen um 04:37/16:37 UTC (seit 30.11.2026,
+Cron abseits der vollen Stunde — Messreihe unten) und per
 `workflow_dispatch`; alle Jobs prüfen denselben beim Start festgehaltenen SHA.
 Dafür wartet `prepare` bis zu 90 s, bis `ci/full-suite` dem main-HEAD entspricht
 — ein manueller Start direkt nach einem Merge kann sonst den Vorgänger-Stand
@@ -67,6 +68,36 @@ steht ausschließlich in `ci.yml` und `nightly.yml`. **K8 bleibt
 20 Sessions × 30 Events/s**, lokal wie in CI; keine Job-Konfiguration darf
 diese Messlatte entschärfen. Fehlt in CI der Browser, muss `e2e` rot enden,
 nicht still skippen.
+
+### Zeitplan: Startverspätung der Planläufe (EPIC-P94 T94.9)
+
+Bis 30.11.2026 stand der Cron auf `0 3,15 * * *`. Gemessene Starts der
+Planläufe (`createdAt`, `gh run list --workflow nightly.yml --event schedule`;
+Soll war 03:00/15:00 UTC):
+
+| Run | Soll-Slot | Ist-Start (UTC) | Verspätung | Ergebnis |
+|---|---|---|---|---|
+| 45309380216 | 23.11. 15:00 | 24.11. 02:02 | +11 h 02 | failure |
+| 45402898672 | 24.11. 03:00 | 24.11. 13:23 | +10 h 23 | failure |
+| 45512916766 | 24.11. 15:00 | 24.11. 23:47 | +8 h 47 | failure |
+| 45612029753 | 25.11. 03:00 | 25.11. 12:15 | +9 h 15 | success |
+| 45721686012 | 25.11. 15:00 | 25.11. 23:28 | +8 h 28 | success |
+| 45815476829 | 26.11. 03:00 | 26.11. 11:59 | +8 h 59 | failure |
+| 45911512885 | 26.11. 15:00 | 26.11. 23:32 | +8 h 32 | failure |
+| 45993867799 | 27.11. 03:00 | 27.11. 11:51 | +8 h 51 | failure |
+| 46081518349 | 27.11. 15:00 | 27.11. 23:16 | +8 h 16 | failure |
+| 46139916945 | 28.11. 03:00 | 28.11. 11:26 | +8 h 26 | failure |
+| 46194660968 | 28.11. 15:00 | 28.11. 22:03 | +7 h 03 | failure |
+| 46258229559 | 29.11. 03:00 | 29.11. 11:38 | +8 h 38 | failure |
+| 46315569141 | 29.11. 15:00 | 29.11. 22:03 | +7 h 03 | failure |
+| 46424777759 | 30.11. 03:00 | 30.11. 13:04 | +10 h 04 | failure |
+
+Vierzehn Läufe in Folge starteten 7–11 h nach ihrem Slot: GitHub führt
+`schedule`-Events nur best effort aus, und die vollen Stunden sind dort die
+Zeiten höchster Last. Deshalb steht der Cron seit 30.11.2026 auf
+`37 4,16 * * *` (04:37/16:37 UTC). Die Ist-Starts nach der Umstellung werden
+hier fortgeschrieben, sobald Läufe gelaufen sind (EPIC-P94 T94.9: sechs
+Läufe); Maßstab ist der Cron-Eintrag.
 
 ### Parallelitaet der Test-Tiers
 

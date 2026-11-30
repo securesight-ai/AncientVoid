@@ -12,7 +12,7 @@ ausschließlich nach `AGENTS.md` und `docs/ci-runbook.md`:
 - GitHub Actions (`.github/workflows/ci.yml`, Job `verify`) läuft auf jedem
   PR und ist Pflicht-Check für den Merge nach `main` (`gh pr checks <nr>`).
   Die Vollsuite (`nightly.yml`, inklusive K8/E2E) läuft zweimal täglich
-  auf `ci/full-suite`; jeder main-Push synchronisiert diesen Zweig.
+  (04:37/16:37 UTC) auf `ci/full-suite`; jeder main-Push synchronisiert diesen Zweig.
   Fehler erzeugen GitHub-Bugs (`nightly-bugs.yml`). Details und rote Läufe:
   `docs/ci-runbook.md`.
 - Lokale Gates bleiben zusätzlich verbindlich und blockierend — grüne CI
