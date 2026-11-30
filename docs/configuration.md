@@ -120,6 +120,7 @@ arbeitet dann ohne Menschen bis zum Merge. Ohne diesen Abschnitt ist alles aus.
   "baseBranch": "main",
   "ciTimeoutMinutes": 60,
   "reviewTimeoutMinutes": 120,
+  "maxRepairAttempts": 3,
   "triggerPollSeconds": 60
 }
 ```
@@ -135,6 +136,7 @@ arbeitet dann ohne Menschen bis zum Merge. Ohne diesen Abschnitt ist alles aus.
 | `baseBranch` | `"main"` | Ziel des Pull Requests |
 | `ciTimeoutMinutes` | `60` | Wartezeit auf CI und Merge |
 | `reviewTimeoutMinutes` | `120` | Wartezeit auf das Review-Urteil |
+| `maxRepairAttempts` | `3` | so oft repariert ein Lauf ein rotes Gate selbst (`0` bis `10`, [ADR-0133](adr/0133-dark-factory-autonom.md)) |
 | `triggerPollSeconds` | `60` | Takt der Automations-Auslöser (mindestens 10) |
 
 - Der Hub liest den Abschnitt **bei jeder Entscheidung neu**: Änderungen und

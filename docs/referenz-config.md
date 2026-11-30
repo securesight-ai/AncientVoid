@@ -23,6 +23,7 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `darkFactory.maxRunsPerDay` | integer | 3 |
 | `darkFactory.maxMergesPerDay` | integer | 3 |
 | `darkFactory.maxDiffLines` | integer | 800 |
+| `darkFactory.maxRepairAttempts` | integer | 3 |
 | `darkFactory.requiredChecks` | array<string> | ["verify"] |
 | `darkFactory.baseBranch` | string | "main" |
 | `darkFactory.ciTimeoutMinutes` | integer | 60 |
