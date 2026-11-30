@@ -209,4 +209,24 @@ jobs:
           path: shards
           merge-multiple: false
       - name: Aggregation (rot = fehlender Shard-Bericht, null Tests oder Failures)
-        run: EXPECTED_SHARDS=4 node scripts/ci-e2e-aggregate.mjs shards
+        id: agg
+        run: |
+          mkdir -p ci-artifacts
+          EXPECTED_SHARDS=4 node scripts/ci-e2e-aggregate.mjs shards > ci-artifacts/e2e-aggregation.log 2>&1
+          code=$?
+          cat ci-artifacts/e2e-aggregation.log
+          exit $code
+      # Der Haken des Checks bleibt wegen continue-on-error grün. Rot deshalb als Annotation
+      # (liegt am Check und in der PR-Checks-Liste) und in der Job-Übersicht; ohne weitere Rechte.
+      - name: Annotation und Job-Übersicht
+        if: always()
+        run: |
+          berichte=$(find shards -name e2e-junit.xml 2>/dev/null | wc -l)
+          if [ -f ci-artifacts/e2e-aggregation.log ]; then cat ci-artifacts/e2e-aggregation.log >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ "${{ steps.agg.outcome }}" = "success" ]; then
+            printf '\n## e2e-pr: grün (%s/4 Shard-Berichte)\n' "$berichte" >> "$GITHUB_STEP_SUMMARY"
+          else
+            fehlen=$((4 - berichte)); [ "$fehlen" -lt 0 ] && fehlen=0
+            printf '\n## e2e-pr: ROT (%s/4 Shard-Berichte, %s fehlen)\n' "$berichte" "$fehlen" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::e2e-pr rot — ${berichte}/4 Shard-Berichte vorhanden, ${fehlen} fehlen; Details im Schritt „Aggregation“ und in den Artefakten e2e-pr-report-shard-*"
+          fi
