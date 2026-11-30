@@ -90,6 +90,11 @@ Auswahl (`is-selected` → `--bg-elev`) sind sichtbar; Enter/Leertaste laden den
 Die Liste ist auf `min(38vh, 300px)` begrenzt und scrollt intern, damit sie in niedrigen
 Fenstern die Lesefläche nicht auffrisst.
 
+Zeilen tragen zusätzlich einen dezenten Aufwärts-Haken (`::before`, `↑`) — auf dem Handy
+gibt es kein Hover, der Haken zeigt aber, dass die Zeile ins Eingabefeld gehört. Polster
+auf 9 px, Zeilenhöhe gemessen 31 px, Liste 241 px (unten 494 von 633), kein Tooltip-Element
+über der Liste.
+
 Nachweis im ausgelieferten Stand: ↑ markiert Zeile 0 (`history-entry is-selected`,
 `aria-selected=true`, Hintergrund `rgb(18,19,22)` gegen durchsichtige Nachbarn), Enter auf
 Zeile 3 lädt „ja das thinking wird jetzt sauber gestreamt …“ und schließt die Liste, der
