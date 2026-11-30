@@ -6,7 +6,7 @@ severity: S3
 area: repo
 instance: dev
 commit: ""
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/96"
 epic: ""
 created: 2026-11-17
 reporter: ""
