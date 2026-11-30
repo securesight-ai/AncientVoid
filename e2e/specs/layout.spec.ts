@@ -7,15 +7,18 @@ test.describe("Layout (T8.5, AC-P8-5)", () => {
 
   test("390×844 ohne Tastatur: mindestens die Hälfte der Höhe gehört dem Inhalt", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Hallo" });
+    await hub.until(async () => (await hub.sessions()).some((session) => session.id === id && session.status === "idle"), "Zug abgeschlossen");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await expect(app.getByPlaceholder("Antworten…")).toBeVisible();
-    const share = await app.evaluate(() => {
-      const tail = document.querySelector(".tail-scroll")!.getBoundingClientRect();
-      const dock = document.querySelector(".dock-stack")!.getBoundingClientRect();
-      return (dock.top - tail.top) / innerHeight;
-    });
-    test.info().annotations.push({ type: "Inhaltsanteil", description: `${Math.round(share * 1000) / 10} %` });
-    expect(share).toBeGreaterThanOrEqual(0.5);
+    const session = app.locator("#app > .session-live");
+    // Die Eintrittsanimation verschiebt auch den fixierten Dock.
+    await expect(session).toHaveCSS("transform", "none");
+    await expect.poll(() => session.evaluate((root) => {
+      const tail = root.querySelector(".tail-scroll")!.getBoundingClientRect();
+      const dock = root.querySelector(".dock-stack")!.getBoundingClientRect();
+      const visibleHeight = Math.min(tail.bottom, dock.top, innerHeight) - Math.max(0, tail.top);
+      return Math.max(0, visibleHeight) / innerHeight;
+    }), { message: "Sichtbarer Inhaltsanteil bei ruhender Sitzung" }).toBeGreaterThanOrEqual(0.5);
   });
 
   test("Stop steht abseits von Senden, Zurück führt zur Übersicht, ⋯ hält den Rest", async ({ app, hub }) => {
