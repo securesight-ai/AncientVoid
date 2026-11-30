@@ -479,6 +479,13 @@ export function Composer({
             entwurfRef.current = "";
             return;
           }
+          // Zweiter Druck (oder Druck ohne Auswahl) schließt die Liste — sonst bleibt sie
+          // offen stehen, obwohl niemand mehr darin blättert.
+          if (verlaufOffen && e.key === "Escape") {
+            e.preventDefault();
+            setVerlaufOffen(false);
+            return;
+          }
           if (onSubmit && (e.metaKey || e.ctrlKey) && e.key === "Enter" && !disabled) {
             e.preventDefault();
             onSubmit();
