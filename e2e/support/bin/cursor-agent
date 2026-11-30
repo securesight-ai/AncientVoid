@@ -23,6 +23,11 @@ const emit = (o) => process.stdout.write(`${JSON.stringify(o)}\n`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
+  if (prompt.includes("CURSOR_ANMELDUNG")) {
+    process.stderr.write("Error: Authentication required. Please run 'agent login' first, or set CURSOR_API_KEY environment variable.");
+    process.exitCode = 1;
+    return;
+  }
   emit({ type: "system", subtype: "init", apiKeySource: "login", session_id: chat, cwd: process.cwd(), model, permissionMode: "default" });
   emit({ type: "user", message: { role: "user", content: [{ type: "text", text: prompt }] }, session_id: chat });
   if (prompt.includes("FEHLER")) {

@@ -17,19 +17,34 @@ export interface ProviderErrorInfo {
   window?: string;
 }
 
-const RESET_RE = /reset at ([0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9:]{5,8})/i;
+const RESET_STAMP = "([0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}(?::[0-9]{2})?(?:Z|[+-][0-9]{2}:?[0-9]{2})?)";
+const RESET_RE = new RegExp("reset at " + RESET_STAMP, "i");
 const CYCLE_RE = /ends on ([0-9]{1,2}\/[0-9]{1,2}\/[0-9]{4})/i;
 const LOCAL_QUOTA_RE = /已达到\s*(\d+)\s*小时的使用上限/;
-const LOCAL_RESET_RE = /限额将在\s*([0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9:]{5,8})\s*重置/;
+const LOCAL_RESET_RE = new RegExp("限额将在\\s*" + RESET_STAMP + "\\s*重置", "i");
+const RESET_OFFSET = /(?:Z|[+-][0-9]{2}:?[0-9]{2})$/i;
+
+/** Epoch for an unambiguous reset, including older journal entries with the original z.ai message. */
+export function providerQuotaResetTime(raw: string): number | null {
+  const localized = LOCAL_RESET_RE.exec(raw)?.[1];
+  const stamp = localized ?? RESET_RE.exec(raw)?.[1];
+  if (!stamp) return null;
+  const explicitOffset = RESET_OFFSET.test(stamp);
+  if (!explicitOffset && !localized && !/\b1308\b/.test(raw)) return null;
+  // The Chinese quota message and z.ai's code 1308 use Beijing time.
+  const epoch = Date.parse(stamp.replace(" ", "T") + (explicitOffset ? "" : "+08:00"));
+  return Number.isFinite(epoch) ? epoch : null;
+}
 
 function quotaInfo(text: string, refNote: string, window?: string): ProviderErrorInfo {
-  const resetAt = RESET_RE.exec(text)?.[1] ?? CYCLE_RE.exec(text)?.[1] ?? LOCAL_RESET_RE.exec(text)?.[1];
+  const resetAt = LOCAL_RESET_RE.exec(text)?.[1] ?? RESET_RE.exec(text)?.[1] ?? CYCLE_RE.exec(text)?.[1];
+  const zone = resetAt && !RESET_OFFSET.test(resetAt) && providerQuotaResetTime(text) !== null ? "UTC+8" : "Provider-Zeit";
   const named = /usage limit for ([A-Za-z0-9._-]+)/i.exec(text)?.[1]?.replace(/[._-]+$/, "");
   const label = window ?? named;
   return {
     category: "quota",
     title: `Kontingent erschöpft${label ? ` (${label})` : ""}`,
-    detail: `${resetAt ? `Der Provider ist wieder frei ab ${resetAt} (Provider-Zeit).` : "Der Provider nennt keine Freigabezeit."} Danach mit „Weiter“ fortsetzen oder die Arbeit an eine andere Session übergeben.${refNote}`,
+    detail: `${resetAt ? `Der Provider ist wieder frei ab ${resetAt} (${zone}).` : "Der Provider nennt keine Freigabezeit."} Danach mit „Weiter“ fortsetzen oder die Arbeit an eine andere Session übergeben.${refNote}`,
     ...(resetAt ? { resetAt } : {}),
     ...(window ? { window } : {}),
   };

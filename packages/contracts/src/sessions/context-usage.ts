@@ -1,22 +1,36 @@
-/** ADR-0099: a per-request context report outranks the cumulative usage of
- * the same turn. Older adapters still expose their input count as a fallback. */
-export function createContextUsageReader(): (payload: Readonly<Record<string, unknown>>) => number | null {
-  let precise = false;
-  return (payload) => {
-    if (typeof payload.contextInputTokens === "number" && Number.isSafeInteger(payload.contextInputTokens) && payload.contextInputTokens >= 0) {
-      precise = true;
-      return payload.contextInputTokens;
-    }
-    if (payload.kind === "claude.result" || payload.kind === "acp.turn_end") {
-      const hadReport = precise;
-      precise = false;
-      if (hadReport) return null;
-    }
-    if (typeof payload.usage !== "object" || payload.usage === null) return null;
-    const usage = payload.usage as Record<string, unknown>;
-    const input = usage.input ?? usage.inputTokens ?? usage.input_tokens;
-    return typeof input === "number" && Number.isFinite(input) ? input : null;
-  };
+/** These reports add up several model requests (a turn, or a whole thread). They
+ * count tokens, they never say how full the window is. */
+const USAGE_SUMS = new Set<unknown>(["acp.turn_end", "claude.result", "codex.turn_complete", "cursor.result"]);
+
+/** A successful native compaction: the measurement before it no longer holds. */
+function discardsContextFill(payload: Readonly<Record<string, unknown>>): boolean {
+  switch (payload.kind) {
+    case "codex.compaction_end":
+      return true;
+    case "acp.compaction_end":
+    case "claude.compaction_end":
+      return payload.success !== false;
+    case "pi.compaction_end":
+    case "pi.auto_compaction_end":
+      return payload.success !== false && payload.aborted !== true && !payload.errorMessage && !payload.finalError;
+    case "pi.context":
+      return payload.contextInputTokens === null;
+    default:
+      return false;
+  }
+}
+
+/** ADR-0135: the context fill one event reports. A number is a measurement of the
+ * active window, null discards the prior one, undefined leaves it intact. */
+export function contextFillOf(payload: Readonly<Record<string, unknown>>): number | null | undefined {
+  if (discardsContextFill(payload)) return null;
+  const exact = payload.contextInputTokens;
+  if (typeof exact === "number" && Number.isSafeInteger(exact) && exact >= 0) return exact;
+  if (USAGE_SUMS.has(payload.kind) || typeof payload.usage !== "object" || payload.usage === null) return undefined;
+  const usage = payload.usage as Record<string, unknown>;
+  const input = usage.input ?? usage.inputTokens ?? usage.input_tokens;
+  // A request always carries input; 0 comes from an aborted reply.
+  return typeof input === "number" && Number.isSafeInteger(input) && input > 0 ? input : undefined;
 }
 
 export interface ContextMetadata {
@@ -56,8 +70,7 @@ export function updateContextMetadata(previous: ContextMetadata | null, update: 
   };
 }
 
-/** A native reset means the previous fill no longer describes the active context. */
+/** A model change invalidates the previous model's measurement. */
 export function invalidatesContextFill(payload: Readonly<Record<string, unknown>>, next: ContextMetadata, previous: ContextMetadata | null): boolean {
-  return (payload.kind === "pi.context" && payload.contextInputTokens === null) ||
-    (isContextModelSelection(payload) && next.model !== null && next.model !== previous?.model);
+  return isContextModelSelection(payload) && next.model !== null && next.model !== previous?.model;
 }

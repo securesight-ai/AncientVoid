@@ -12,7 +12,7 @@ import type {
   SteerInput,
   WorkerProcess,
 } from "@ancientvoid/contracts";
-import { basicFeatures, promptWithAttachments, providerErrorEvent, spawnArgv } from "@ancientvoid/contracts";
+import { basicFeatures, classifyProviderError, promptWithAttachments, providerErrorEvent, spawnArgv } from "@ancientvoid/contracts";
 import { contextWindowFor } from "@ancientvoid/models";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -73,46 +73,65 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
   function attach(sessionId: string, proc: WorkerProcess, ctx: AdapterContext, meta: SessionMeta): void {
     sessions.set(sessionId, meta);
     let buffer = "";
+    let stderr = "";
+    let reportedFailure = false;
     const lineState = { thinking: "" };
+    function reportFailure(detail: string): void {
+      if (reportedFailure || !detail) return;
+      reportedFailure = true;
+      ctx.emit(providerErrorEvent("cursor", detail));
+    }
+
+    function readLine(line: string): void {
+      if (!line) return;
+      let parsed: CursorLine;
+      try {
+        parsed = JSON.parse(line) as CursorLine;
+      } catch {
+        // ActionRequiredError ("You've hit your usage limit" / "out of usage")
+        // is Cursor's account limit. It must be a provider.error (ADR-0015),
+        // otherwise the turn looks interrupted and a promptless resume
+        // leaves the session "working" with no visible failure (BUG-0149).
+        if (classifyProviderError(line).category !== "unknown") reportFailure(line);
+        else {
+          ctx.emit({
+            type: "system",
+            summary: "cursor: non-JSON stdout line",
+            payload: { kind: "cursor.noise", line: line.slice(0, 500) },
+          });
+        }
+        return;
+      }
+      for (const e of normalizeCursorLine(parsed, lineState)) {
+        if ((e.payload as { kind?: string }).kind === "cursor.native_session") {
+          const native = (e.payload as { nativeSessionId?: string }).nativeSessionId;
+          if (native) meta.resumeSessionId = native;
+        }
+        ctx.emit(e);
+      }
+      if (parsed.type === "result" && parsed.is_error === true && typeof parsed.result === "string") {
+        reportFailure(parsed.result.trim());
+      }
+    }
+
+    proc.onStderr((chunk) => {
+      stderr = (stderr + chunk).slice(-2000);
+    });
     proc.onStdout((chunk) => {
       buffer += chunk;
       let nl: number;
       while ((nl = buffer.indexOf("\n")) >= 0) {
         const line = buffer.slice(0, nl).trim();
         buffer = buffer.slice(nl + 1);
-        if (!line) continue;
-        let parsed: CursorLine;
-        try {
-          parsed = JSON.parse(line) as CursorLine;
-        } catch {
-          // ActionRequiredError ("You've hit your usage limit" / "out of usage")
-          // is Cursor's account limit. It must be a provider.error (ADR-0015),
-          // otherwise the turn looks interrupted and a promptless resume
-          // leaves the session "working" with no visible failure (BUG-0149).
-          const usage = /out of usage|ActionRequiredError|hit your usage limit|usage limit/i.test(line);
-          if (usage) ctx.emit(providerErrorEvent("cursor", line));
-          else {
-            ctx.emit({
-              type: "system",
-              summary: "cursor: non-JSON stdout line",
-              payload: { kind: "cursor.noise", line: line.slice(0, 500) },
-            });
-          }
-          continue;
-        }
-        for (const e of normalizeCursorLine(parsed, lineState)) {
-          if ((e.payload as { kind?: string }).kind === "cursor.native_session") {
-            const native = (e.payload as { nativeSessionId?: string }).nativeSessionId;
-            if (native) meta.resumeSessionId = native;
-          }
-          ctx.emit(e);
-        }
+        readLine(line);
       }
     });
     proc.onExit((code) => {
+      readLine(buffer.trim());
       // cursor-agent -p is one-shot per turn, same as claude -p — a clean
       // exit is the turn finishing normally, not the adapter going down.
       if (code !== 0 && code !== null) {
+        reportFailure(stderr.trim());
         meta.healthy = false;
         ctx.emit({ type: "system", summary: `cursor: process exited with code ${code}`, payload: { code } });
       }
