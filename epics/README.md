@@ -1,4 +1,4 @@
-# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P95)
+# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P96)
 
 **On hold seit 15.11.2026 (Nutzerentscheid): P30 und P31.** Beide bleiben
 im Inventar, sind aber aus Empfehlungen für die nächste Arbeit ausgeschlossen.
@@ -390,6 +390,10 @@ eigenes Go.
 ## Nutzerauftrag vom 30.11.2026 — Tracker im Gleichgang: roter Nightly, Drift, doppelte IDs
 
 [P94](EPIC-P94-tracker-im-gleichgang.md) folgt der Tracker-Sichtung vom 30.11.2026: Der Nightly ist seit 26.11. in jedem Lauf rot (E2E: 40 fehlgeschlagene Tests in 17 Spec-Dateien), und `bugs/`/`epics/` und GitHub driften auseinander (#440 geschlossen bei Akte `in-progress`, `EPIC-P91` und `bug-0188` je doppelt). Das Epic gleicht die E2E-Suite an, macht rote Läufe im Ticket sichtbar (Spec-Liste, Zahl der Läufe in Folge), auditiert SSOT gegen Tracker, zieht doppelte IDs ins PR-Gate und entscheidet über E2E im PR-Gate. **offen (beauftragt 30.11.2026)**; keine blockierende Abhängigkeit (Nutzerauftrag); P30/P31 On hold unberührt; Tracker [#545](https://github.com/securesight-ai/AncientVoid/issues/545). Geschätzt 2–3 Agenten-Wochen.
+
+## Nutzerauftrag vom 30.11.2026 — Dark Factory nach Anthropics Verifikations-Schleifen
+
+[P96](EPIC-P96-dark-factory-schattenmodus-fingerabdruecke.md) übernimmt aus „Migrating our Messages API to Rust“ drei Gedanken für den Dark-Lauf: Im Schattenmodus misst die Factory ihr Urteil am Menschen (gemergt, nachgezogen, geschlossen, revertet), bevor sie selbst merged; bekannte Störungsarten kosten keine Reparaturversuche mehr; ein Prüfbefehl an jedem Abnahmekriterium ersetzt Behaupten durch Messen. **offen (Epic angelegt 30.11.2026; Start braucht Go)**; keine blockierende Abhängigkeit, baut auf P91 Spur A auf; Schwester-Entwurf 0058 im Repo `securesight-factory`; P30/P31 On hold unberührt. Geschätzt 2–3 Agenten-Wochen.
 
 ## Reihenfolge & Gating
 
