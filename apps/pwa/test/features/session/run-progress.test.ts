@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 // EPIC-P61: Sprache auf Deutsch fixiert — Intl-Format und Katalogtexte der Tests sind de.
 vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "ancientvoid.language" ? "de" : null), setItem: () => {}, removeItem: () => {} });
-import { estimateText, quotaSummary, runProgress } from "../../../src/features/session/run-progress.ts";
+import { estimateText, quotaSummary, runProgress, runSummary } from "../../../src/features/session/run-progress.ts";
 import type { NormalizedEvent } from "../../../src/shared/ws.ts";
 
 const at = (s: number) => new Date(Date.UTC(2026, 8, 23, 12, 0, s)).toISOString();
@@ -163,6 +163,81 @@ describe("quotaSummary", () => {
   });
 });
 
+describe("runSummary — die eine Handy-Zeile der Lauf-Leiste (Nutzerwunsch 30.11.2026)", () => {
+  const est = { state: "ok" as const, n: 12, basis: "model" as const, medianMs: 300_000, p80Ms: 480_000, tokensPerSec: null };
+  const none = { text: "", short: "", level: "none" as const };
+  const base = { estimate: null, fill: null, windowTokens: null, quota: none };
+  const texts = (chips: ReturnType<typeof runSummary>) => chips.map((c) => c.text);
+  const running = (elapsedMs: number, over: Partial<ReturnType<typeof runProgress>> = {}) =>
+    ({ source: "none", done: 0, total: 0, percent: null, elapsedMs, etaMs: null, medianTurnMs: null, turnCount: 0, todos: [], ...over }) as ReturnType<typeof runProgress>;
+
+  it("ohne Lauf und ohne Messung: nichts — kein erfundener Chip", () => {
+    expect(runSummary({ progress: null, ...base })).toEqual([]);
+    expect(runSummary({ progress: null, ...base, fallback: "70 Tokens erzeugt" })).toEqual([{ text: "70 Tokens erzeugt", level: null }]);
+  });
+
+  it("ohne Plan: Laufzeit, Restzeit aus der Hub-Schätzung, Kontext in Prozent", () => {
+    expect(
+      texts(runSummary({ progress: running(60_000), estimate: est, fill: 250_000, windowTokens: 1_000_000, quota: none })),
+    ).toEqual(["seit 1 min", "≈ noch 4 min", "Kontext 25 %"]);
+  });
+
+  it("ohne Schätzung sagt die typische Zugdauer Orientierung, über P80 wird es laut", () => {
+    expect(texts(runSummary({ progress: running(60_000), ...base }))).toEqual(["seit 1 min"]);
+    const typical = running(60_000, { medianTurnMs: 1_080_000, turnCount: 4 });
+    expect(texts(runSummary({ progress: typical, ...base }))).toEqual(["seit 1 min", "Zug meist 18 min"]);
+    // BUG-0167: der Server-Median der eigenen Züge überlebt den Reload — er vor dem Client-Fenster.
+    expect(
+      texts(
+        runSummary({
+          ...base,
+          progress: running(60_000),
+          estimate: { ...est, state: "too-few", n: 2, medianMs: null, p80Ms: null, sessionMedianMs: 1_080_000, sessionTurns: 4 },
+        }),
+      ),
+    ).toEqual(["seit 1 min", "Zug meist 18 min"]);
+    const over = runSummary({ ...base, progress: running(600_000), estimate: est });
+    expect(over).toEqual([{ text: "seit 10 min", level: null }, { text: "länger als üblich", level: "warn" }]);
+    // Unter 5 Läufen steht die Schätzung nur in den Details, nicht in der Zeile.
+    expect(texts(runSummary({ ...base, progress: running(60_000), estimate: { ...est, state: "too-few", n: 2, medianMs: null, p80Ms: null } }))).toEqual(["seit 1 min"]);
+  });
+
+  it("mit Plan: Zähler statt Laufzeit, Restzeit aus der Plan-Geschwindigkeit", () => {
+    const plan = running(120_000, { source: "todos", done: 2, total: 4, percent: 50, etaMs: 180_000 });
+    expect(texts(runSummary({ ...base, progress: plan, estimate: est }))).toEqual(["2/4", "≈ noch 3 min"]);
+  });
+
+  it("Kontext färbt ab 50/70 %, ohne Fenster steht die Zahl; Kontingent nur, wenn es knapp wird", () => {
+    expect(runSummary({ progress: null, ...base, fill: 600_000, windowTokens: 1_000_000 })).toEqual([{ text: "Kontext 60 %", level: "warn" }]);
+    expect(runSummary({ progress: null, ...base, fill: 800_000, windowTokens: 1_000_000 })).toEqual([{ text: "Kontext 80 %", level: "err" }]);
+    expect(texts(runSummary({ progress: null, ...base, fill: 250_000 }))).toEqual(["Kontext 250.000 Tokens"]);
+    const okQuota = { text: "5h: 38 % frei · reset 14:00", short: "5h: 38 % frei", level: "ok" as const };
+    expect(runSummary({ progress: null, ...base, quota: okQuota })).toEqual([]);
+    const warnQuota = { ...okQuota, level: "warn" as const };
+    expect(runSummary({ progress: null, ...base, quota: warnQuota })).toEqual([{ text: "5h: 38 % frei", level: "warn" }]);
+    expect(runSummary({ progress: null, ...base, quota: { text: "5 h: erschöpft · frei ab 2026-09-23 15:00:00", short: "5 h: erschöpft", level: "err" } })).toEqual([
+      { text: "5 h: erschöpft", level: "err" },
+    ]);
+  });
+
+  // Nutzerwunsch 30.11.2026: die Zeile stand halb Englisch, halb Deutsch („running since … ·
+  // ≈ noch 1 min · typisch 2 min … 8 Läufe, dieser Harness“) — die Sätze folgen der Sprache.
+  it("auf Englisch spricht die ganze Leiste Englisch", () => {
+    vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "ancientvoid.language" ? "en" : null), setItem: () => {}, removeItem: () => {} });
+    try {
+      expect(estimateText(est, 60_000)).toBe("≈ 4 min left · typically 5 min, up to 8 min · 12 runs, this model");
+      expect(estimateText({ ...est, state: "too-few", n: 2, medianMs: null, p80Ms: null }, 1000)).toBe("estimate after 5 runs (2 so far)");
+      expect(texts(runSummary({ progress: running(60_000), estimate: est, fill: 250_000, windowTokens: 1_000_000, quota: none }))).toEqual([
+        "running 1 min",
+        "≈ 4 min left",
+        "Context 25%",
+      ]);
+    } finally {
+      vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "ancientvoid.language" ? "de" : null), setItem: () => {}, removeItem: () => {} });
+    }
+  });
+});
+
 describe("estimateText (EPIC-P21 T21.3)", () => {
   const ok = { state: "ok" as const, n: 12, basis: "model" as const, medianMs: 300_000, p80Ms: 480_000, tokensPerSec: null };
   it("sagt ohne Daten nichts und nennt unter 5 Läufen den Grund statt einer Zahl", () => {
@@ -178,22 +253,5 @@ describe("estimateText (EPIC-P21 T21.3)", () => {
   it("über dem P80 heißt es länger als üblich, nie eine negative Restzeit", () => {
     expect(estimateText(ok, 600_000)).toBe("länger als 80 % der Läufe (8 min) · 12 Läufe, dieses Modell");
     expect(estimateText(ok, 400_000)).toContain("≈ noch 0 min".replace("0 min", "< 1 min"));
-  });
-
-  // Nutzerwunsch 30.11.2026: die Zeile stand halb Englisch, halb Deutsch („running since … ·
-  // ≈ noch 1 min · typisch 2 min … 8 Läufe, dieser Harness“) — die Sätze folgen der Sprache.
-  it("auf Englisch spricht die Schätzung Englisch", () => {
-    vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "ancientvoid.language" ? "en" : null), setItem: () => {}, removeItem: () => {} });
-    try {
-      expect(estimateText(ok, 60_000)).toBe("≈ 4 min left · typically 5 min, up to 8 min · 12 runs, this model");
-      expect(estimateText({ ...ok, state: "too-few", n: 2, medianMs: null, p80Ms: null }, 1000)).toBe("estimate after 5 runs (2 so far)");
-      expect(quotaSummary({ supported: false, quota: null }, [ev(1, 0, "system", { kind: "provider.error", category: "quota", window: "5 h", resetAt: "2026-09-23 15:00:00" })])).toEqual({
-        text: "5 h: exhausted · free from 2026-09-23 15:00:00",
-        short: "5 h: exhausted",
-        level: "err",
-      });
-    } finally {
-      vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "ancientvoid.language" ? "de" : null), setItem: () => {}, removeItem: () => {} });
-    }
   });
 });

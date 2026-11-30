@@ -1,10 +1,17 @@
-/* Run strip: plan progress + ETA of the current turn, provider quota. */
+/* Run strip: plan progress + ETA of the current turn, provider quota.
+ * Die Leiste ist ihr eigener Container: die Zusammenfassung (unten) richtet sich nach der
+ * Leistenbreite, nicht nach dem Fenster — eine schmale Kachel klappt wie das Handy zusammen.
+ * Der Abstand zwischen den Zeilen kommt von margin (nicht von grid-gap), damit eine
+ * zusammengeklappte Zeile ohne Höhe auch keinen Abstand hinterlässt. */
 .run-strip {
   position: relative;
   display: grid;
-  gap: 4px;
   padding: 4px 2px 6px;
   font-size: var(--text-sm);
+  container-type: inline-size;
+}
+.run-details + .status-line {
+  margin-top: 4px;
 }
 .run-progress {
   display: flex;
@@ -104,6 +111,76 @@ button.run-progress {
 .run-todo-list .todo-marker { flex: 0 0 auto; }
 .run-todo-list .todo-text.done { text-decoration: line-through; opacity: 0.55; }
 .run-todo-list li.todo-in_progress .todo-text, .run-todo-list li.todo-in-progress .todo-text { font-weight: 600; }
+
+/* Nutzerwunsch 30.11.2026: am Handy brachen Laufzeit, Schätzung und Tokenbilanz über vier
+ * bis sechs Zeilen um (~80 px Kopfhöhe im Lauf). Unter 700 px Leistenbreite steht nur die
+ * Zusammenfassungszeile — ein Antipp öffnet die ganzen Sätze; ab 700 px sind sie immer zu
+ * sehen und die Zusammenfassung entfällt. */
+.run-summary {
+  display: none;
+  position: relative;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  padding: 5px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* Trefffläche 44 px (Design-System: --target) ohne layoutete Zeilenhöhe: die Zeile ist
+ * 27 px hoch, der Rest sind ihre Ränder — oben liegt nur die Meta-Zeile, unten der Chat. */
+.run-summary::before {
+  content: "";
+  position: absolute;
+  inset: -8px -2px;
+}
+.run-chips {
+  display: block;
+  min-width: 0;
+}
+.run-chip {
+  display: inline-block;
+  white-space: nowrap;
+}
+.run-chip.warn {
+  color: var(--warn);
+}
+.run-chip.err {
+  color: var(--err);
+}
+.run-caret {
+  flex: none;
+  color: var(--fg-dim);
+}
+@container (max-width: 699px) {
+  .run-summary {
+    display: flex;
+  }
+  .run-summary ~ .run-details,
+  .run-summary ~ .status-line {
+    margin-top: 4px;
+  }
+  /* Zusammengeklappt bleiben nur die Zusammenfassung und die dünne Kontextlinie (EPIC-P20):
+   * die Linie hängt absolut an der Leiste und überlebt damit das display:none ihrer Texte. */
+  .run-strip:not([data-open="true"]) > .run-details,
+  .run-strip:not([data-open="true"]) > .status-line > :not(.ctx-bar) {
+    display: none;
+  }
+  .run-strip:not([data-open="true"]) > .status-line {
+    margin-top: 0;
+  }
+  .run-summary .run-bar {
+    flex-basis: 60px;
+  }
+  /* Die Planzeile wiederholt Balken und Zähler der Zusammenfassung — die Liste steht direkt darunter. */
+  .run-details button.run-progress {
+    display: none;
+  }
+}
 
 /* EPIC-P20 T20.5: context window as a shimmering bar. Only transform/opacity
  * animate (no layout); reduced motion or the setting stops the shimmer. */

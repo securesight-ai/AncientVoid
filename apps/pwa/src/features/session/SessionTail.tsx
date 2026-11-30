@@ -96,8 +96,9 @@ import {
   formatMinutes,
   quotaSummary,
   runProgress,
+  runSummary,
 } from "./run-progress.ts";
-import { StatusLine } from "./StatusLine.tsx";
+import { StatusLine, statusLineParts } from "./StatusLine.tsx";
 import { ChangesHead, changeSummary } from "./ChangesHead.tsx";
 import { openLayer } from "../../shared/layers.ts";
 import { ChatTurns, itemFirstSeq, itemLastSeq } from "./ChatTurns.tsx";
@@ -331,8 +332,9 @@ export function SessionTail({
   /** ADR-0083: Teiltexte des Adapters, bis der dauerhafte Block eintrifft. Kein
    * Nacherzählen: was hier steht, ist wirklich schon uebertragen worden. */
   const [liveText, setLiveText] = useState<LiveText>({ assistant: "", thinking: "" });
-  // 2026-10-25: click-to-expand for the run strip's todo plan (transparency).
-  const [todosOpen, setTodosOpen] = useState(false);
+  // 2026-10-25: click-to-expand for the run strip's todo plan (transparency); seit dem
+  // 30.11.2026 öffnet derselbe Schalter am Handy auch die Zahlen der Leiste.
+  const [runOpen, setRunOpen] = useState(false);
   const [recoveryHandover, setRecoveryHandover] = useState(false);
   // T8.2: what this device saw last — until live events arrive.
   const hostKey = remoteHost(session.hostId) ?? "local";
@@ -1016,6 +1018,12 @@ export function SessionTail({
     };
   }, [session.adapter]);
   const progress = runProgress(events, status, now);
+  // Nutzerwunsch 30.11.2026: am Ende des Laufs klappt die Leiste von selbst zu — wer nur für
+  // einen Blick geöffnet hat, bekommt den Platz ohne zweites Antipp zurück.
+  const inTurn = status === "working" || status === "waiting_approval";
+  useEffect(() => {
+    if (!inTurn) setRunOpen(false);
+  }, [inTurn]);
   const activeBackground = useMemo(
     () => record.openActivities?.filter(({ id }) => !id.startsWith("tool:")) ?? backgroundActivities(events),
     [events, record.openActivities],
@@ -1097,6 +1105,24 @@ export function SessionTail({
   );
   const windowTokens = contextMetadata ? contextMetadata.windowTokens : contextWindow;
   const context = contextText(liveContextFill, windowTokens);
+  // Lauf-Leiste: die ganze Statuszeile plus die Zusammenfassung für die eine Handy-Zeile.
+  const statusLine = {
+    totals: tokenTotals,
+    processedFallback: tokensKnown ? record.tokensEst : null,
+    fill: liveContextFill,
+    windowTokens,
+    maxOutputTokens: contextMetadata?.maxOutputTokens ?? null,
+    quota,
+  };
+  const line = statusLineParts(statusLine);
+  const summary = runSummary({
+    progress,
+    estimate,
+    fill: liveContextFill,
+    windowTokens,
+    quota,
+    fallback: line.tokenTexts[0] ?? line.contextTexts[0] ?? line.outputLimit ?? (line.quotaKnown ? quota.text : null),
+  });
   const [tokenRefresh, setTokenRefresh] = useState(0);
   useEffect(() => setTokenTotals(null), [session.id]);
   useEffect(() => {
@@ -2153,71 +2179,100 @@ export function SessionTail({
               {t("composer.offline_draft_kept")}
             </div>
           )}
-          <div class="run-strip">
-            {progress &&
-              (progress.percent !== null ? (
-                <div class="run-progress-wrap">
-                  <button
-                    type="button"
-                    class="run-progress"
-                    title={t("session.todo_list_hint")}
-                    onClick={() => setTodosOpen((v) => !v)}
-                  >
-                    <div class="run-bar">
-                      <span style={`width: ${progress.percent}%`} />
-                    </div>
-                    <span>
-                      {todosOpen ? "▾" : "▸"} {progress.done}/{progress.total}{" "}
-                      {t("composer.tasks")} {progress.percent} %
-                      {progress.etaMs !== null ? t("session.eta_suffix", { "eta": formatMinutes(progress.etaMs) }) : ""}
-                    </span>
-                  </button>
-                  {todosOpen && progress.todos.length > 0 && (
-                    <ol class="run-todo-list">
-                      {progress.todos.map((t, idx) => (
-                        <li key={idx} class={`todo-${t.status}`}>
-                          <span class="todo-marker">
-                            {t.status === "completed"
-                              ? "✔"
-                              : t.status === "in_progress" ||
-                                  t.status === "in-progress"
-                                ? "▶"
-                                : t.status === "cancelled"
-                                  ? "✖"
-                                  : "○"}
-                          </span>
-                          <span
-                            class={`todo-text ${t.status === "completed" ? "done" : ""}`}
-                          >
-                            {t.text}
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </div>
-              ) : (
-                <div class="run-progress dim">
-                  {t("session.running_since")} {formatMinutes(progress.elapsedMs)}
-                  {/* BUG-0167: Server-Median vorziehen — der Client-Rechner kennt nur sein gekapptes Fenster. */}
-                  {estimate?.sessionMedianMs != null
-                    ? t("session.turn_median", { "med": formatMinutes(estimate.sessionMedianMs), "count": estimate.sessionTurns ?? 0 })
-                    : progress.medianTurnMs !== null
-                      ? t("session.turn_median", { "med": formatMinutes(progress.medianTurnMs), "count": progress.turnCount })
-                      : t("session.no_plan_suffix")}
-                  {estimateText(estimate, progress.elapsedMs)
-                    ? ` · ${estimateText(estimate, progress.elapsedMs)}`
-                    : ""}
-                </div>
-              ))}
-            <StatusLine
-              totals={tokenTotals}
-              processedFallback={tokensKnown ? record.tokensEst : null}
-              fill={liveContextFill}
-              windowTokens={windowTokens}
-              maxOutputTokens={contextMetadata?.maxOutputTokens ?? null}
-              quota={quota}
-            />
+          <div class="run-strip" data-open={runOpen ? "true" : "false"}>
+            {/* Nutzerwunsch 30.11.2026: am Handy eine Zeile statt vier bis sechs — Laufzeit
+                * oder Plan, Restzeit, Kontext, das Kontingent nur, wenn es knapp wird. Ein
+                * Antipp zeigt die ganzen Sätze darunter; ab 700 px Leistenbreite stehen sie
+                * immer da (15-run-strip.css). */}
+            {(summary.length > 0 || progress !== null || !line.empty) && (
+              <button
+                type="button"
+                class="run-summary"
+                aria-expanded={runOpen}
+                aria-controls={progress ? "run-details" : undefined}
+                title={t("session.run_details_hint")}
+                onClick={() => setRunOpen((v) => !v)}
+              >
+                {progress?.percent != null && (
+                  <div class="run-bar">
+                    <span style={`width: ${progress.percent}%`} />
+                  </div>
+                )}
+                <span class="run-chips">
+                  {summary.map((chip, idx) => (
+                    <Fragment key={idx}>
+                      {/* Echter Text, kein ::before — der Name des Knopfes (Screenreader) trägt die Trenner mit. */}
+                      {idx > 0 ? " · " : null}
+                      <span class={`run-chip ${chip.level ?? ""}`}>{chip.text}</span>
+                    </Fragment>
+                  ))}
+                </span>
+                <span class="run-caret" aria-hidden="true">
+                  {runOpen ? "▾" : "▸"}
+                </span>
+              </button>
+            )}
+            {progress && (
+              <div class="run-details" id="run-details">
+                {progress.percent !== null ? (
+                  <div class="run-progress-wrap">
+                    <button
+                      type="button"
+                      class="run-progress"
+                      title={t("session.todo_list_hint")}
+                      aria-expanded={runOpen}
+                      onClick={() => setRunOpen((v) => !v)}
+                    >
+                      <div class="run-bar">
+                        <span style={`width: ${progress.percent}%`} />
+                      </div>
+                      <span>
+                        {runOpen ? "▾" : "▸"} {progress.done}/{progress.total}{" "}
+                        {t("composer.tasks")} {progress.percent} %
+                        {progress.etaMs !== null ? t("session.eta_suffix", { "eta": formatMinutes(progress.etaMs) }) : ""}
+                      </span>
+                    </button>
+                    {runOpen && progress.todos.length > 0 && (
+                      <ol class="run-todo-list">
+                        {progress.todos.map((item, idx) => (
+                          <li key={idx} class={`todo-${item.status}`}>
+                            <span class="todo-marker">
+                              {item.status === "completed"
+                                ? "✔"
+                                : item.status === "in_progress" ||
+                                    item.status === "in-progress"
+                                  ? "▶"
+                                  : item.status === "cancelled"
+                                    ? "✖"
+                                    : "○"}
+                            </span>
+                            <span
+                              class={`todo-text ${item.status === "completed" ? "done" : ""}`}
+                            >
+                              {item.text}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </div>
+                ) : (
+                  <div class="run-progress dim">
+                    {t("session.running_since")} {formatMinutes(progress.elapsedMs)}
+                    {/* BUG-0167: Server-Median vorziehen — der Client-Rechner kennt nur sein gekapptes Fenster. */}
+                    {estimate?.sessionMedianMs != null
+                      ? t("session.turn_median", { "med": formatMinutes(estimate.sessionMedianMs), "count": estimate.sessionTurns ?? 0 })
+                      : progress.medianTurnMs !== null
+                        ? t("session.turn_median", { "med": formatMinutes(progress.medianTurnMs), "count": progress.turnCount })
+                        : t("session.no_plan_suffix")}
+                    {estimateText(estimate, progress.elapsedMs)
+                      ? ` · ${estimateText(estimate, progress.elapsedMs)}`
+                      : ""}
+                  </div>
+                )}
+              </div>
+            )}
+            <StatusLine {...statusLine} />
           </div>
 
           {factoryLink?.partner && (
