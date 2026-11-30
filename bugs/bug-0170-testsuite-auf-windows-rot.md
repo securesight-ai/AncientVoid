@@ -6,7 +6,7 @@ severity: S2
 area: tests
 instance: dev
 commit: "88364357"
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/issues/569"
 epic: ""
 created: 2026-11-16
 reporter: Pi-Session 2026-11-16 (Gate für BUG-0171 bis 0174 sollte gefahren werden)

@@ -1,6 +1,6 @@
 # EPIC-P77 — Separate mobile Session-Instanzen
 
-**Status:** Planungsentwurf (20.11.2026), Umsetzung gesperrt · **Phase:** P77 · **Dauer:** 0,5–1 Agenten-Woche Evaluation + 1–2 Umsetzung bei tragfähigem Web-Pfad · **Tracker:** noch nicht angelegt
+**Status:** Planungsentwurf (20.11.2026), Umsetzung gesperrt · **Phase:** P77 · **Dauer:** 0,5–1 Agenten-Woche Evaluation + 1–2 Umsetzung bei tragfähigem Web-Pfad · **Tracker:** [#563](https://github.com/securesight-ai/AncientVoid/issues/563)
 **Abhängigkeit:** [P76](EPIC-P76-adapterspezifische-modellkataloge.md) Exit grün vor Implementierungsstart; keine fachliche Kopplung an dessen Modellkatalog. Basis: P8/P18/P34/P43, ADR-0053/0068. Der ausdrückliche Planungsauftrag erlaubt den Entwurf vor grünen Vorgängern, keine Umsetzung. P30/P31 bleiben On hold. [P32](EPIC-P32-mobile-client-entscheidung.md) bleibt vertagt; dieses Epic erteilt kein Go für eine native Shell.
 
 ## 1. Ziel

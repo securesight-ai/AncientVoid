@@ -1,6 +1,6 @@
 # EPIC-P78 — Token-effiziente MCP-Anbindung: Progressive Disclosure statt Tool-Flut
 
-**Status:** Planungsentwurf (Nutzerauftrag 20.11.2026) · **Phase:** P78 · **Dauer:** ~1–2 Agenten-Tage · **Abhängigkeit:** baut auf EPIC-P74 (`KnowledgeSource`-Contract, ADR-0096, MCP-Fassade) auf; kein harter Blocker — solange nur der Librarian als Backend dient, ist dringender Handlungsbedarf Null (5 Tools ≈ ein paar hundert Token/Session).
+**Status:** Planungsentwurf (Nutzerauftrag 20.11.2026) · **Phase:** P78 · **Dauer:** ~1–2 Agenten-Tage · **Abhängigkeit:** baut auf EPIC-P74 (`KnowledgeSource`-Contract, ADR-0096, MCP-Fassade) auf; kein harter Blocker — solange nur der Librarian als Backend dient, ist dringender Handlungsbedarf Null (5 Tools ≈ ein paar hundert Token/Session). · **Tracker:** [#564](https://github.com/securesight-ai/AncientVoid/issues/564)
 
 ## 1. Ziel
 
