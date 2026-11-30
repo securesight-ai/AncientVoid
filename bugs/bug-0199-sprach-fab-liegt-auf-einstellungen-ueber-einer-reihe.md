@@ -1,3 +1,17 @@
+---
+id: BUG-0199
+slug: sprach-fab-liegt-auf-einstellungen-ueber-einer-reihe
+status: done
+severity: S2
+area: pwa
+instance: live
+commit: ""
+forge: ""
+epic: ""
+created: 2026-11-17
+reporter: ""
+---
+
 # BUG-0199 — der Sprach-FAB liegt auf der Einstellungen-Seite über einer Reihe und nimmt der Reihe das Bedienelement weg
 
 - **Status:** done (Ausweichen der automatischen Platzierung; gezogene bleibt heil)

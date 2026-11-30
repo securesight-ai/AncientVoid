@@ -1,3 +1,17 @@
+---
+id: BUG-0201
+slug: nyx-fab-am-pc-liegt-ueber-dem-verlauf
+status: done
+severity: S3
+area: pwa
+instance: dev
+commit: ""
+forge: "https://github.com/securesight-ai/AncientVoid/issues/126"
+epic: ""
+created: 2026-11-17
+reporter: ""
+---
+
 # BUG-0201 — am PC liegt der Nyx-FAB mitten über dem Chat-Verlauf
 
 - **Status:** done (Platzierung geändert, gemessen)
