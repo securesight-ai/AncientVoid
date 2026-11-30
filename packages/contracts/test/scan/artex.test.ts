@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ArtexCreateTask,
-  ArtexFindingsPage,
+  ArtexFindingsList,
   ArtexHealth,
   ArtexLlmProfilesResponse,
   ArtexLoginResponse,
@@ -28,10 +28,10 @@ const loginFixture = { token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ0.pinned" };
 // GET /api/health — server/server.go: ohne Token nur `{ok}`, erst mit Token vollständig.
 const healthFixture = { ok: true, service: "artex", version: "16d3a3f", build: "16d3a3f (2026-11-30)" };
 
-// GET /api/llm/profiles — db/config.go, das Pflichtmodell (halogen-Finetune).
+// GET /api/llm/profiles — das DTO der HTTP-Schicht (`server/dto.go`): die id als String.
 const profilesFixture = {
   profiles: [
-    { id: 7, name: "halogen", model: "Qwen3.8-Flash-Next-uncensored", rate_per_second: 0, rate_per_minute: 0, context_window_k: 200, thinking_type: "", reasoning_effort: "" },
+    { id: "7", name: "halogen", model: "Qwen3.8-Flash-Next-uncensored", rate_per_second: 0, rate_per_minute: 0, context_window_k: 200, thinking_type: "", reasoning_effort: "" },
   ],
 };
 
@@ -63,9 +63,8 @@ const taskFixture = {
   source_task_ids: [],
 };
 
-// GET /api/exploration/findings?...&page=1&limit=200 — FindingDTO-Seite (server/dto.go).
-const findingsFixture = {
-  items: [
+// GET /api/exploration/findings?task=4711 — nacktes Array von FindingDTO (live, BUG-0319).
+const findingsFixture = [
     {
       traffic_count: 3,
       evidence_version: 2,
@@ -101,25 +100,40 @@ const findingsFixture = {
       ts: "2026-12-01T09:20:00Z",
       task_id: "4711",
     },
-  ],
-  total: 2,
-  page: 1,
-  page_size: 200,
-};
+];
 
 describe("ARTEX-Antworten (festgemachte Fixtures, Stand 16d3a3f5)", () => {
   it("liest Login, Health und Profile in der festgemachten Form", () => {
     expect(ArtexLoginResponse.parse(loginFixture).token).toBeTruthy();
     expect(ArtexHealth.parse(healthFixture).service).toBe("artex");
     expect(ArtexLlmProfilesResponse.parse(profilesFixture).profiles[0]?.name).toBe("halogen");
+    expect(ArtexLlmProfilesResponse.parse(profilesFixture).profiles[0]?.id).toBe(7);
   });
 
-  it("liest Task und Findings-Seite in der gepinnten Form", () => {
+  it("liest Task und Fundeliste in der Form, die ARTEX wirklich sendet", () => {
     expect(ArtexTask.parse(taskFixture).status).toBe("running");
-    const seite = ArtexFindingsPage.parse(findingsFixture);
-    expect(seite.items).toHaveLength(2);
-    expect(seite.items[0]?.severity).toBe("high");
-    expect(seite.items[0]?.verification_status).toBe("verified");
+    const liste = ArtexFindingsList.parse(findingsFixture);
+    expect(liste).toHaveLength(2);
+    expect(liste[0]?.severity).toBe("high");
+    expect(liste[0]?.verification_status).toBe("verified");
+  });
+
+  it("liest die Profil-id als Zahl, auch wenn ARTEX sie als String schreibt (BUG-0319)", () => {
+    // Live gemessen am 30.11.2026 gegen 0.7.1: GET /api/llm/profiles antwortet mit
+    // `{"profiles":[{"id":"1",…}]}` — die DTO-Schicht serialisiert int64 als String
+    // (`server/dto.go: i64s`). Der Adapter braucht die Zahl für `llm_profile_ids`.
+    const live = { profiles: [{ id: "1", name: "halogen", format: "openai", model: "halogen-qwen3.8-flash-next-uncensored-iq4xs" }] };
+    expect(ArtexLlmProfilesResponse.parse(live).profiles[0]?.id).toBe(1);
+  });
+
+  it("liest die Funde eines Auftrags als nacktes Array — der Task-Zweig paginiert nicht (BUG-0319)", () => {
+    // Live gemessen am 30.11.2026: `GET /api/exploration/findings?task=1` antwortet mit
+    // einem nackten Array (server.go: Paginierung nur ohne `task`-Parameter, Cap 200).
+    const live = [
+      { id: "1", finding_id: "1", vulnclass: "sqli", severity: "high", status: "pending", verification_status: "unverified", summary: "Marker im Login.", assets: [{ id: "1", type: "domain", label: "example.com" }], ts: "2026-12-01T09:20:00Z" },
+    ];
+    expect(ArtexFindingsList.parse(live)).toHaveLength(1);
+    expect(ArtexFindingsList.parse(live)[0]?.severity).toBe("high");
   });
 
   it("kennt `timeout` als abschließenden Zustand — live gemessen, nicht erdacht (BUG-0314)", () => {
@@ -134,8 +148,8 @@ describe("ARTEX-Antworten (festgemachte Fixtures, Stand 16d3a3f5)", () => {
     expect(ArtexLoginResponse.safeParse({ token: 7 }).success).toBe(false);
     expect(ArtexHealth.safeParse({ ok: "ja" }).success).toBe(false);
     expect(ArtexTask.safeParse({ id: "1", status: "fertig" }).success).toBe(false);
-    expect(ArtexFindingsPage.safeParse({ items: [{ id: 1 }], total: 1, page: 1, page_size: 200 }).success).toBe(false);
-    expect(ArtexFindingsPage.safeParse({ items: [{ id: "f", vulnclass: "", severity: "katastrophal", status: "pending" }], total: 1, page: 1, page_size: 200 }).success).toBe(false);
+    expect(ArtexFindingsList.safeParse([{ id: "f", vulnclass: "", severity: "katastrophal", status: "pending" }]).success).toBe(false);
+    expect(ArtexFindingsList.safeParse([{ id: 1 }]).success).toBe(false);
   });
 
   it("nimmt den Task-Payload, den der Adapter selbst schickt", () => {
@@ -168,9 +182,9 @@ describe("Additive Erweiterung (P93) — Bestehendes bleibt grün", () => {
     expect(ScanFinding.parse(fund).severity).toBe("high");
     expect(ScanFinding.safeParse({ ...fund, summary: "z".repeat(1_001) }).success).toBe(false);
     const artexFund = { id: "f-1", vulnclass: "x", severity: "high", status: "pending", summary: "y" };
-    const seite = (n: number) => ({ items: Array.from({ length: n }, (_, i) => ({ ...artexFund, id: `f-${i}` })), total: n, page: 1, page_size: 200 });
-    expect(ArtexFindingsPage.safeParse(seite(SCAN_FINDINGS_MAX)).success).toBe(true);
-    expect(ArtexFindingsPage.safeParse(seite(SCAN_FINDINGS_MAX + 1)).success).toBe(false);
+    const liste = (n: number) => Array.from({ length: n }, (_, i) => ({ ...artexFund, id: `f-${i}` }));
+    expect(ArtexFindingsList.safeParse(liste(SCAN_FINDINGS_MAX)).success).toBe(true);
+    expect(ArtexFindingsList.safeParse(liste(SCAN_FINDINGS_MAX + 1)).success).toBe(false);
   });
 
   it("lässt die Backend-Deklaration nur mit Dateireferenz fürs Secret zu (ADR-0011)", () => {

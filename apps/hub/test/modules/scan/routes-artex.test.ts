@@ -86,7 +86,7 @@ async function build(db: HubDatabase): Promise<{ app: FastifyInstance; sessions:
           if (u.pathname === "/api/tasks" && init?.method === "POST") return Response.json({ id: "4711", status: "done" });
           if (u.pathname === "/api/tasks/4711/assets") return Response.json({ ok: true });
           if (u.pathname === "/api/tasks/4711") return Response.json({ id: "4711", status: "done" });
-          if (u.pathname === "/api/exploration/findings") return Response.json({ items: [{ id: "f-1", vulnclass: "offene Stelle", severity: "high", status: "confirmed", verification_status: "verified", summary: "belegt" }], total: 1, page: 1, page_size: 200 });
+          if (u.pathname === "/api/exploration/findings") return Response.json([{ id: "f-1", vulnclass: "offene Stelle", severity: "high", status: "confirmed", verification_status: "verified", summary: "belegt" }]);
         }
         return Response.json({ error: "not found" }, { status: 404 });
       },

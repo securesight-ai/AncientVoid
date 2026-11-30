@@ -28,7 +28,9 @@ export type ArtexHealth = z.infer<typeof ArtexHealth>;
 
 /** GET /api/llm/profiles — der Mensch pflegt Namen, ARTEX nimmt IDs (AC-P93-7). */
 export const ArtexLlmProfile = z.object({
-  id: z.number().int().positive(),
+  /** ARTEX serialisiert die int64-IDs als String (`server/dto.go: i64s`, BUG-0319) —
+   *  der Adapter braucht die Zahl, weil der Task-Payload `[]int64` erwartet. */
+  id: z.coerce.number().int().positive(),
   name: z.string().max(200),
   model: z.string().max(300).nullish(),
 });
@@ -99,11 +101,11 @@ export const ArtexFinding = z.object({
 });
 export type ArtexFinding = z.infer<typeof ArtexFinding>;
 
-/** ARTEX antwortet paginiert, wenn `page`/`limit` gesetzt sind (sonst nacktes Array). */
-export const ArtexFindingsPage = z.object({
-  items: z.array(ArtexFinding).max(SCAN_FINDINGS_MAX),
-  total: z.number().int().nonnegative(),
-  page: z.number().int().positive(),
-  page_size: z.number().int().positive(),
-});
-export type ArtexFindingsPage = z.infer<typeof ArtexFindingsPage>;
+/**
+ * Die Funde eines Auftrags: der Task-Zweig (`?task=<id>`) antwortet mit dem nackten
+ * Array, Cap 200 — die paginierte Form `{items,total,…}` gibt es nur ohne
+ * `task`-Parameter (`server.go`, live gemessen am 30.11.2026, BUG-0319). Wir fragen
+ * je Auftrag ab, also ist das Array die Form, die uns interessiert.
+ */
+export const ArtexFindingsList = z.array(ArtexFinding).max(SCAN_FINDINGS_MAX);
+export type ArtexFindingsList = z.infer<typeof ArtexFindingsList>;

@@ -1,6 +1,6 @@
 import {
   ArtexCreateTask,
-  ArtexFindingsPage,
+  ArtexFindingsList,
   ArtexHealth,
   ArtexLlmProfilesResponse,
   ArtexLoginResponse,
@@ -154,9 +154,9 @@ export function createScanArtexBackend(
       // Der Scope folgt nach dem Anlegen — ARTEX ordnet ihn dem Auftrag zu.
       await call(`/api/tasks/${encodeURIComponent(created.data.id)}/assets`, { method: "POST", body: JSON.stringify({ scope: [{ kind: artexScopeKind(target), value: target }] }) }, signal);
       const endStatus = await pollUntilDone(created.data.id, signal);
-      const page = ArtexFindingsPage.safeParse(await call(`/api/exploration/findings?task=${encodeURIComponent(created.data.id)}&page=1&limit=200`, { method: "GET" }, signal));
-      if (!page.success) throw new ScanBackendError("protocol", `Fund-Antwort formfremd: ${page.error.issues[0]?.path.join(".") ?? "?"} — ${page.error.issues[0]?.message ?? "ungültig"}`);
-      const findings: ScanFinding[] = page.data.items.map((f) => ScanFinding.parse({
+      const funde = ArtexFindingsList.safeParse(await call(`/api/exploration/findings?task=${encodeURIComponent(created.data.id)}`, { method: "GET" }, signal));
+      if (!funde.success) throw new ScanBackendError("protocol", `Fund-Antwort formfremd: ${funde.error.issues[0]?.path.join(".") ?? "?"} — ${funde.error.issues[0]?.message ?? "ungültig"}`);
+      const findings: ScanFinding[] = funde.data.map((f) => ScanFinding.parse({
         ref: f.finding_id ?? f.id,
         severity: f.severity,
         vulnclass: f.vulnclass || null,
@@ -164,9 +164,11 @@ export function createScanArtexBackend(
         asset: f.assets?.[0]?.label ?? null,
         summary: f.summary?.slice(0, 1_000) ?? null,
       }));
-      let output = page.data.items.map((f) => `${f.severity} · ${f.vulnclass}${f.summary ? ` — ${f.summary}` : ""}`).join("\n");
+      let output = funde.data.map((f) => `${f.severity} · ${f.vulnclass}${f.summary ? ` — ${f.summary}` : ""}`).join("\n");
       // K5/Premortem 3: eine gekappte Fundliste bleibt sichtbar, sie wird nicht verschwiegen.
-      if (page.data.total > page.data.items.length) output = `${output}\n[gekürzt: ${page.data.items.length} von ${page.data.total} Funden — ARTEX-Seite, Grenze ${SCAN_FINDINGS_MAX}]`.trim();
+      // Der Task-Zweig liefert bei ARTEX höchstens SCAN_FINDINGS_MAX Funde (`server.go`) —
+      // ist die Liste voll, kann sie gekappt sein, und genau das wird gesagt (BUG-0319).
+      if (funde.data.length >= SCAN_FINDINGS_MAX) output = `${output}\n[gekürzt: ARTEX liefert auf diesem Pfad höchstens ${SCAN_FINDINGS_MAX} Funde — Liste könnte unvollständig sein]`.trim();
       // BUG-0314: `timeout` ist ein echter Endzustand von ARTEX (Zeit-/Budget-Limit). Die
       // Funde bis dahin bleiben erhalten; der vorzeitige Abbruch wird sichtbar, statt ihn
       // als Formfehler auszugeben und die Funde zu verlieren.

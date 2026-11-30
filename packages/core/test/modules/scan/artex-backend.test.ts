@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createScanArtexBackend } from "../../../src/modules/scan/backend-artex.ts";
 import { ScanBackendError } from "@ancientvoid/core";
+import { SCAN_FINDINGS_MAX } from "@ancientvoid/contracts";
 
 /**
  * EPIC-P93 T93.2/T93.4: der ARTEX-Adapter gegen eine injizierte ARTEX-Antwort
@@ -14,16 +15,12 @@ import { ScanBackendError } from "@ancientvoid/core";
 type Log = { path: string; method: string; body: string; auth: string | null }[];
 
 const health = { ok: true, service: "artex", version: "16d3a3f", build: "x" };
-const profiles = { profiles: [{ id: 7, name: "halogen", model: "m", rate_per_second: 0, rate_per_minute: 0, context_window_k: 200 }] };
+const profiles = { profiles: [{ id: "7", name: "halogen", model: "m", rate_per_second: 0, rate_per_minute: 0, context_window_k: 200 }] };
 const task = (status: string) => ({ id: "4711", status, description: "Hub-Auftrag", goal: "g" });
-const findingsPage = {
-  items: [
-    { id: "f-1", finding_id: "handle-1", vulnclass: "SQL injection", severity: "high", status: "confirmed", verification_status: "verified", summary: "Login spiegelt das Marker.", assets: [{ id: "a-1", type: "url", label: "100.64.0.7" }], ts: "2026-12-01T09:12:00Z" },
-  ],
-  total: 1,
-  page: 1,
-  page_size: 200,
-};
+// Der Task-Zweig antwortet nacktem Array (live gemessen, BUG-0319).
+const findingsList = [
+  { id: "f-1", finding_id: "handle-1", vulnclass: "SQL injection", severity: "high", status: "confirmed", verification_status: "verified", summary: "Login spiegelt das Marker.", assets: [{ id: "a-1", type: "url", label: "100.64.0.7" }], ts: "2026-12-01T09:12:00Z" },
+];
 
 /** Antwortform wie bei ARTEX; `status` nur bei den Fehlerfällen gesetzt. */
 type Antwort = { status?: number; body: unknown };
@@ -43,7 +40,7 @@ function server(log: Log, over: Record<string, () => Antwort> = {}) {
     if (u.pathname === "/api/tasks" && init?.method === "POST") return Response.json(task("queued"));
     if (u.pathname === "/api/tasks/4711/assets" && init?.method === "POST") return Response.json({ ok: true });
     if (u.pathname === "/api/tasks/4711") return Response.json(task(pollCount++ === 0 ? "running" : "done"));
-    if (u.pathname === "/api/exploration/findings") return Response.json(findingsPage);
+    if (u.pathname === "/api/exploration/findings") return Response.json(findingsList);
     return Response.json({ error: "not found" }, { status: 404 });
   };
 }
@@ -107,11 +104,16 @@ describe("ARTEX-Adapter (T93.2)", () => {
   });
 
   it("eine gekappte Fundliste bleibt sichtbar (K5, Premortem 3)", async () => {
+    // ARTEX liefert auf dem Task-Pfad höchstens SCAN_FINDINGS_MAX Funde; ist die Liste voll,
+    // kann sie gekappt sein — und genau das sagt der Adapter, statt still zu kürzen.
+    const voll = Array.from({ length: SCAN_FINDINGS_MAX }, (_, i) => ({
+      id: `f-${i}`, vulnclass: "x", severity: "low", status: "pending", verification_status: "unverified", summary: `Fund ${i}`,
+    }));
     const ergebnis = await backend({
-      "/api/exploration/findings": () => ({ body: { ...findingsPage, total: 3 } }),
+      "/api/exploration/findings": () => ({ body: voll }),
     }).scan("100.64.0.7", "mission");
-    expect(ergebnis.parsed.findings).toHaveLength(1);
-    expect(ergebnis.output).toContain("[gekürzt: 1 von 3 Funden");
+    expect(ergebnis.parsed.findings).toHaveLength(SCAN_FINDINGS_MAX);
+    expect(ergebnis.output).toContain("könnte unvollständig sein");
   });
 
   it("ein Auftrag im Limit (timeout) behält die Funde und bleibt sichtbar (BUG-0314)", async () => {

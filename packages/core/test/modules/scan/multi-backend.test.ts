@@ -63,11 +63,11 @@ function deps() {
       if (u.hostname === "artex.invalid") {
         if (u.pathname === "/api/auth/login") return Response.json({ token: "jwt-1" });
         if (u.pathname === "/api/health") return Response.json({ ok: true, service: "artex", version: "x", build: "x" });
-        if (u.pathname === "/api/llm/profiles") return Response.json({ profiles: [{ id: 7, name: "halogen", model: "m" }] });
+        if (u.pathname === "/api/llm/profiles") return Response.json({ profiles: [{ id: "7", name: "halogen", model: "m" }] });
         if (u.pathname === "/api/tasks" && init?.method === "POST") return Response.json({ id: "4711", status: "done" });
         if (u.pathname === "/api/tasks/4711/assets") return Response.json({ ok: true });
         if (u.pathname === "/api/tasks/4711") return Response.json({ id: "4711", status: "done" });
-        if (u.pathname === "/api/exploration/findings") return Response.json({ items: [{ id: "f-1", vulnclass: "offene Stelle", severity: "medium", status: "confirmed", verification_status: "verified", summary: "belegt" }], total: 1, page: 1, page_size: 200 });
+        if (u.pathname === "/api/exploration/findings") return Response.json([{ id: "f-1", vulnclass: "offene Stelle", severity: "medium", status: "confirmed", verification_status: "verified", summary: "belegt" }]);
       }
       return Response.json({ error: "not found" }, { status: 404 });
     },
