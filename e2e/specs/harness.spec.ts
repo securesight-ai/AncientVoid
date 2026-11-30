@@ -38,6 +38,17 @@ test.describe("Harness-Parität (EPIC-P7)", () => {
     const model = app.getByLabel("Modell");
     await expect(model).toHaveValue("auto");
     await expect(model.locator("option")).toHaveText(["Standard des Harness", "Auto (default) (Standard)", "Claude Sonnet 5", "Codex 5.3"]);
+    await model.selectOption("claude-sonnet-5");
+    await app.getByPlaceholder("Refactore den Auth-Flow…").fill("Hallo Sonnet");
+    await app.getByRole("button", { name: "Starten" }).click();
+    await expect(app.locator(".session-topbar")).toContainText("cursor · claude-sonnet-5");
+  });
+
+  test("Cursor erklärt einen Anmeldefehler vor der ersten nativen Session", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "cursor", prompt: "CURSOR_ANMELDUNG" });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await app.getByRole("button", { name: "Chat" }).click();
+    await expect(app.locator(".tail-scroll").getByText(/Anmeldung beim Provider fehlgeschlagen/)).toBeVisible();
   });
 
   test("T7.1: der Server lehnt ab, was der Harness nicht kann — mit Grund", async ({ hub }) => {
@@ -182,6 +193,15 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
     await app.reload();
     await app.getByRole("button", { name: "Chat" }).click();
     await expect(app.locator(".run-strip")).toContainText("Kontext 12 % · frei 880 von 1.000");
+  });
+
+  test("BUG-0317: ein gescheiterter Cursor-Katalog nennt den Grund und lässt das Modell frei eintippen", async ({ app }) => {
+    await app.route("**/api/adapters/cursor/models", (route) => route.fulfill({ json: { adapterId: "cursor", models: null, defaultModel: "auto", customIds: [], catalogError: "Anmeldung beim Provider fehlgeschlagen" } }));
+    await app.getByRole("button", { name: "Neue Session" }).click();
+    await app.getByLabel("Adapter").selectOption("cursor");
+    await expect(app.getByText("Modellkatalog nicht verfügbar: Anmeldung beim Provider fehlgeschlagen")).toBeVisible();
+    await app.getByLabel("Modell").fill("claude-opus-eintippbar");
+    await expect(app.getByLabel("Modell")).toHaveValue("claude-opus-eintippbar");
   });
 
   test("BUG-0242: ACP usage_update erscheint mit seiner nativen Fenstergröße", async ({ app, hub }) => {
