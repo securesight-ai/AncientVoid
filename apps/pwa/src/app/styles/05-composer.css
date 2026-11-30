@@ -134,27 +134,59 @@
   color: var(--err);
 }
 
-/* ADR-0104: Prompt-Verlauf. Am Handy ist der Knopf der einzige Zugang (dort gibt es kein
- * ↑), auf der Tastatur sind ↑/↓ derselbe Weg — die Liste nennt ihn im Titel. Die Liste
- * wächst nach unten und scrollt selbst, damit sie das Eingabefeld nie aus dem Fenster
- * drängt (BUG-0289: in niedrigen Fenstern ist unter der Eingabe schon zu wenig Platz). */
+/* ADR-0104: Prompt-Verlauf. Der Knopf sitzt als kleine Zeile über dem Eingabefeld, die
+ * Liste wächst nach oben — unter dem Feld sind auf dem Handy Aktionstasten, Tab-Leiste und
+ * Leseraum, dazwischen quetschte sich der Knopf. Auf der Tastatur sind ↑/↓ derselbe Weg. */
 .composer-history {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
+  flex-direction: column;
+  gap: 4px;
+  /* Ohne min-width:0 richtet sich die Spalte nach der Liste aus: die Einträge sind
+   * einzeilig (ellipsis), also wurde der ganze Composer 983 px breit und der Knopf
+   * verschwand im Handy-Viewport rechts aus dem Bild. */
+  min-width: 0;
+}
+
+.composer-history-bar {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .composer-history .history-toggle {
-  flex: 0 0 auto;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-dim);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.composer-history .history-toggle:hover {
+  color: var(--fg);
+  background: var(--bg-chip);
+}
+
+.composer-history .history-toggle:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.composer-history .history-toggle[aria-expanded="true"] {
+  color: var(--accent);
 }
 
 .composer-history-list {
-  flex: 1 1 100%;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  max-height: min(38vh, 300px);
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  /* nach oben, damit das Eingabefeld an seinem Platz bleibt */
+  max-height: min(30vh, 220px);
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--border);
@@ -182,10 +214,10 @@
   line-height: 1.35;
 }
 
-/* Vorn ein dezenter Aufwärts-Haken: auf dem Handy gibt es kein Hover, aber der Haken
- * sagt, dass die Zeile ins Eingabefeld gehört. */
+/* Vorn ein dezenten Abwärts-Haken: die Liste hängt über dem Feld und tippen schiebt den
+ * Prompt nach unten hinein. Auf dem Handy gibt es kein Hover, der Haken ersetzt es nicht. */
 .composer-history-list .history-entry::before {
-  content: "\2191";
+  content: "\2193";
   display: inline-block;
   margin-right: 8px;
   opacity: 0.55;

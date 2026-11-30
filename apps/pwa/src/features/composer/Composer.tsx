@@ -378,6 +378,59 @@ export function Composer({
         void ausPfadenEinhaengen(pfade);
       }}
     >
+      {/* ADR-0104: der Verlauf sitzt über der Antwortzeile, nicht zwischen Feld und Tasten
+       * — dort quetschte er sich auf dem Handy zwischen beides. Die Liste wächst nach oben:
+       * unter dem Feld stehen Tasten, Tab-Leiste und der Leseraum, das wäre kein Platz. */}
+      {historyScope ? (
+        <div class="composer-history" data-testid="composer-history">
+          {verlaufOffen ? (
+            <div
+              class="composer-history-list"
+              role="listbox"
+              aria-label={t("composer.history_label")}
+              data-testid="composer-history-list"
+            >
+              {verlauf.length === 0 ? (
+                <div class="dim" data-testid="composer-history-empty">
+                  {t("composer.history_empty")}
+                </div>
+              ) : (
+                verlauf.slice(0, 20).map((eintrag, i) => (
+                  <div
+                    key={`${i}:${eintrag.slice(0, 32)}`}
+                    class={i === verlaufIndex ? "history-entry is-selected" : "history-entry"}
+                    role="option"
+                    tabIndex={0}
+                    aria-selected={i === verlaufIndex}
+                    data-testid="composer-history-entry"
+                    onClick={() => eintragNehmen(eintrag)}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter" && e.key !== " ") return;
+                      e.preventDefault();
+                      eintragNehmen(eintrag);
+                    }}
+                  >
+                    {verlaufKurz(eintrag)}
+                  </div>
+                ))
+              )}
+            </div>
+          ) : null}
+          <div class="composer-history-bar">
+            <button
+              type="button"
+              class="history-toggle"
+              data-testid="composer-history-toggle"
+              aria-expanded={verlaufOffen}
+              title={t("composer.history_hint")}
+              onClick={() => setVerlaufOffen((offen) => !offen)}
+            >
+              {`\u2193 ${t("composer.history_button")}`}
+              {verlauf.length > 0 ? ` \u00b7 ${verlauf.length}` : ""}
+            </button>
+          </div>
+        </div>
+      ) : null}
       <textarea
         ref={inputRef}
         class="composer-input"
@@ -426,6 +479,13 @@ export function Composer({
             entwurfRef.current = "";
             return;
           }
+          // Zweiter Druck (oder Druck ohne Auswahl) schließt die Liste — sonst bleibt sie
+          // offen stehen, obwohl niemand mehr darin blättert.
+          if (verlaufOffen && e.key === "Escape") {
+            e.preventDefault();
+            setVerlaufOffen(false);
+            return;
+          }
           if (onSubmit && (e.metaKey || e.ctrlKey) && e.key === "Enter" && !disabled) {
             e.preventDefault();
             onSubmit();
@@ -433,58 +493,6 @@ export function Composer({
         }}
         title={onSubmit ? t("composer.send_hint") : undefined}
       />
-      {/* ADR-0104: am Handy gibt es keinen ↑-Knopf, also ist der Verlauf hier ein
-       * sichtbarer Knopf mit Liste. Auf der Tastatur sind ↑/↓ derselbe Weg (Hint im
-       * Titel) — deshalb zeigt die Liste ihn selbst auch so. */}
-      {historyScope ? (
-        <div class="composer-history" data-testid="composer-history">
-          <Button
-            variant="subtle"
-            size="sm"
-            class="history-toggle"
-            data-testid="composer-history-toggle"
-            aria-expanded={verlaufOffen}
-            title={t("composer.history_hint")}
-            onClick={() => setVerlaufOffen((offen) => !offen)}
-          >
-            {`\u2191 ${t("composer.history_button")}`}
-            {verlauf.length > 0 ? ` \u00b7 ${verlauf.length}` : ""}
-          </Button>
-          {verlaufOffen && (
-            <div
-              class="composer-history-list"
-              role="listbox"
-              aria-label={t("composer.history_label")}
-              data-testid="composer-history-list"
-            >
-              {verlauf.length === 0 ? (
-                <div class="dim" data-testid="composer-history-empty">
-                  {t("composer.history_empty")}
-                </div>
-              ) : (
-                verlauf.slice(0, 20).map((eintrag, i) => (
-                  <div
-                    key={`${i}:${eintrag.slice(0, 32)}`}
-                    class={i === verlaufIndex ? "history-entry is-selected" : "history-entry"}
-                    role="option"
-                    tabIndex={0}
-                    aria-selected={i === verlaufIndex}
-                    data-testid="composer-history-entry"
-                    onClick={() => eintragNehmen(eintrag)}
-                    onKeyDown={(e) => {
-                      if (e.key !== "Enter" && e.key !== " ") return;
-                      e.preventDefault();
-                      eintragNehmen(eintrag);
-                    }}
-                  >
-                    {verlaufKurz(eintrag)}
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-      ) : null}
       {suggestions.length > 0 && (
         <div class="composer-notice" role="listbox" aria-label={t("composer.commands")}>
           {suggestions.map((c, i) => (

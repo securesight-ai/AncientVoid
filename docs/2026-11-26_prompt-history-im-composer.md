@@ -99,3 +99,37 @@ Nachweis im ausgelieferten Stand: ↑ markiert Zeile 0 (`history-entry is-select
 `aria-selected=true`, Hintergrund `rgb(18,19,22)` gegen durchsichtige Nachbarn), Enter auf
 Zeile 3 lädt „ja das thinking wird jetzt sauber gestreamt …“ und schließt die Liste, der
 Hover einer Zeile zeigt `rgb(33,37,44)`, kein Tooltip-Element über der Liste.
+
+## Nachtrag Handy: der Knopf quetschte sich — jetzt über der Antwortzeile (30.11.)
+
+Kais Rückmeldung vom Handy: der `↑ History`-Knopf sei „zwischendrin gequetscht“. Im
+Handy-Viewport 412×915 nachgemessen: der Knopf (Zeile 30 px, `w 106`) lag **zwischen**
+Eingabefeld (688–732) und Aktionstasten (774–818) — eine einsame Zeile mitten im Composer.
+
+Umgebaut: der Knopf ist jetzt eine kleine, rechtsbündige Zeile **über** dem Feld (17 px,
+randlos, `--fg-dim`, `--accent` wenn offen), die Liste öffnet sich **nach oben** (unter dem
+Feld sind Tasten, Tab-Leiste und Leseraum). Der Haken in den Zeilen zeigt abwärts (`↓`),
+denn tippen schiebt den Prompt nach unten ins Feld.
+
+**Erster Versuch war kaputt und wurde im Bild gesehen, nicht gelobt:** die Liste blähte den
+Composer auf **983 px** in einem 412-px-Fenster (`document.scrollWidth 983`). Grund:
+einzeilige Einträge (`white-space: nowrap`) bestimmen die Mindestbreite einer Flex-Spalte,
+`min-width` war `auto`. Folge: der rechtsbündige Knopf lag bei `right 983` außerhalb des
+Bildschirms (im Screenshot gar nicht zu sehen), die Liste schnitt Texte ab. Behoben mit
+`min-width: 0` an Spalte und Liste.
+
+Gemessen im ausgelieferten Stand (Bundle `index-C6BBVkGk.js`):
+
+| Viewport | Dokumentbreite | Knopf | Liste | Feld |
+|---|---|---|---|---|
+| 412×915 | 412 | 701–718, `w 78`, `right 400` | 580–697, `w 388` | 724–768 |
+| 412×680 | 412 | 397–414 | 277–393, `h 117` | 420–483, sichtbar |
+| 1280×720 | — | 507–524, `right 1243` (= Feldkante) | max. 38 vh | 530–574 |
+
+Abläufe durchgespielt (stets maschinenlesbar abgelesen, nicht aus dem Bild geschlossen):
+↑ bei Cursor am Ende eines gefüllten Feldes blättert **nicht** (`markiert -1`, Wert unverändert);
+↑ nach `Home` lädt Eintrag 0 („Ich hätte gern ein kleines neues Ancient…“, `markiert 0`),
+nochmal ↑ Eintrag 1; Tipp auf Zeile 2 lädt und schließt (`offenNachTipp false`); Esc gibt den
+eigenen Entwurf zurück und schließt die Liste jetzt ebenfalls (vorher blieb sie offen stehen).
+Über den ganzen Testverlauf blieb die Zahl eigener Nachrichten konstant **1** — es wurde nichts
+beim Blättern abgeschickt.
