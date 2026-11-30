@@ -6,7 +6,7 @@ severity: S1
 area: pwa
 instance: live
 commit: ""
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/33"
 epic: ""
 created: 2026-11-16
 reporter: "Nutzerbericht 16.11.2026 (Handy-PWA)"

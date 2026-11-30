@@ -6,7 +6,7 @@ severity: S2
 area: pwa
 instance: prod
 commit: ""
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/41"
 epic: ""
 created: 2026-11-16
 reporter: kai (Handy über Tailnet)

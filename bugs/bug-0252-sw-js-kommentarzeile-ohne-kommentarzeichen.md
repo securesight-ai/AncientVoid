@@ -6,7 +6,7 @@ severity: S3
 area: pwa
 instance: dev
 commit: ""
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/258"
 epic: "EPIC-P61"
 created: 2026-11-22
 reporter: "T61.5-Verifikation (E2E-Vollaufbau)"

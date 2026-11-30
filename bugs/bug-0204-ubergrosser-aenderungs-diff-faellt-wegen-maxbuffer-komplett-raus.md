@@ -6,7 +6,7 @@ severity: S2
 area: hub
 instance: pc
 commit: "fix/0204-grosser-diff-teilausweis"
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/124"
 epic: ""
 ---
 

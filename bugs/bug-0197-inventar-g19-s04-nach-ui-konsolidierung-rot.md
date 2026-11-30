@@ -6,7 +6,7 @@ severity: S2
 area: pwa
 instance: dev
 commit: ""
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/105"
 epic: ""
 created: 2026-11-17
 reporter: ""
