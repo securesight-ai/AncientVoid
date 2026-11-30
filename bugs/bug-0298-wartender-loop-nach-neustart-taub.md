@@ -1,7 +1,7 @@
 ---
 id: BUG-0298
 slug: wartender-loop-nach-neustart-taub
-status: open
+status: done
 severity: S2
 area: core
 instance: dev
@@ -98,8 +98,18 @@ neuer `SessionManager`, `recoverAll()` ruft `start` des Connectors wieder auf.
   [PR #507](https://github.com/securesight-ai/AncientVoid/pull/507)
   (`resumesWhileIdle`); `goal-gate` blieb dort absichtlich unverändert.
 
+## Fix
+
+[ADR-0133](../docs/adr/0133-dark-factory-autonom.md) §1 (EPIC-P91 T91.13): Der
+Connector meldet je Lauf über `resumesAfterRestart`, ob er weitermachen muss;
+`ralph-hub` führt dafür `open` und die laufende Review im Cursor. Rot ohne Fix:
+`packages/core/test/modules/loops/dark-recovery.test.ts` und
+`packages/loops/ralph-hub/test/ralph-hub.resume.test.ts` „goal-gate übersteht
+den Neustart“. Läufe, die vor dem Fix begonnen haben, kennen `open` nicht und
+bleiben wie zuvor liegen.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt: https://github.com/securesight-ai/AncientVoid/issues/513
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix`

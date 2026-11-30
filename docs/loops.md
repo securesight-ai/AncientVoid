@@ -23,9 +23,10 @@ Start-Formular ──POST /api/sessions {loop}──▶ Hub ──▶ Session mi
 - **Ohne Worktree:** ein Loop arbeitet im Projekt des Loop-Systems selbst.
 - **Steuern über den normalen Weg:** Pause/Fortsetzen = `park`/`resume`, Betriebsart = „Modus“ (`configure`), „nächste Aufgabe“ = Prompt.
 - **Wiederanlauf (K7):** je Session liegt `data/loops/<sessionId>.json` (Startvorgabe + Leseposition). Nach einem Hub-Neustart
-  liest der Connector ab dort weiter — nichts doppelt, nichts fehlt.
+  liest der Connector ab dort weiter — nichts doppelt, nichts fehlt. Wartet ein Lauf zwischen zwei Zügen (Status
+  `idle`), meldet der Connector das über `resumesAfterRestart`; der Hub stoppt ihn dann auch ohne tmux nicht (ADR-0133).
 - **Ereignisse:** `system`-Events mit `payload.kind` = `loop.info | loop.state | loop.progress | loop.gate | loop.stats | loop.report |
-  loop.broken | loop.command | loop.notify | loop.trail`. Inhalte, die der Loop als Agenten-Output liefert, erscheinen als normale Chat-Events.
+  loop.broken | loop.recovered | loop.hold | loop.command | loop.notify | loop.repair | loop.trail`. Inhalte, die der Loop als Agenten-Output liefert, erscheinen als normale Chat-Events.
 - **Fragen** des Loops kommen als Freigaben (`AskUserQuestion` bzw. Tool-Freigabe) in die vorhandene Ansicht; Antwort nur einmalig
   `allow`/`deny` bzw. Auswahl, nie „immer erlauben“.
 
@@ -68,9 +69,10 @@ und LLM wählst du über den Befehl, der Hub liefert nur die Schleife:
     "turnTimeoutMs": 3600000, "maxTurns": 40 } }
 ```
 
-Start-Optionen: `target` (Epic oder Bug, z. B. `EPIC-P54`), `command`
+Start-Optionen: `target` (z. B. `EPIC-P54`), `command`
 (Agenten-Befehl mit `{prompt}`-Platzhalter, sonst hängt der Hinten, z. B.
-`claude -p {prompt}` oder `codex exec {prompt}`), `maxTurns`. Ablauf: Der
+`claude -p {prompt}` oder `codex exec {prompt}`), `maxTurns` und für `dark`
+`existing`. Ablauf: Der
 Connector sät `<workdir>/.ralph/<target>-state.json` aus der Epic-Datei,
 spawn`t pro Turn einen Agenten mit dem Ralph-Protokoll-Prompt, meldet
 Fortschritt/Gates als `loop.*`-Events (Ausgabe gekürzt + Blob, K5) und stoppt
@@ -92,8 +94,9 @@ beantwortet beantwortbare Fragen selbständig und schreibt ihr Fazit in die
 Review-State-Datei; erst deren `wartend` meldet der Arbeitslauf grün
 (`loop.review`-Events mit Fazit, blockiert = Level 2). Ohne Session-Starter
 bleibt das Mensch-Gate — laut benannt. Während jedes Agenten-Turns sendet der
-Connector alle 30 s ein `loop.heartbeat`-Event; nach Hub-Neustart nimmt der
-Lauf aus State-Datei + Session-Snapshot wieder auf (K7, nichts doppelt).
+Connector alle 30 s ein `loop.heartbeat`-Event; nach Hub-Neustart nimmt ein
+offener Lauf aus State-Datei + Session-Snapshot wieder auf und wartet auf
+dieselbe Review (K7, nichts doppelt).
 
 ### Betriebsart `dark`: vom Ziel bis zum Merge (ADR-0129)
 
@@ -103,10 +106,19 @@ Gerät) und läuft ohne Menschen. Jeder Start geht durch die Bremsen des Hubs
 Not-Aus (Vorgabe: aus), Tageslimits, ein offener Lauf je Ziel und Projekt,
 Diff-Grenze. Ohne diese Bremsen lehnt der Connector `dark` ab.
 
+#### Anforderung rein, geprüftes Ergebnis raus (ADR-0133)
+
+1. **Auftrag** ist der Text beim Start (Prompt-Feld) samt der Bug-Datei des
+   Ziels; ein Epic zählt über seine Tasks. Ziel darf `EPIC-…`, `BUG-…` oder ein neuer
+   Kurzname sein. Ohne Auftrag beginnt nichts.
+2. **Abnahmekriterien** sind die Epic-Tasks; ohne Epic plant der Agent sie im
+   ersten Zug. Mit Auftragstext kommt `REQ` dazu. Sie werden festgehalten.
+3. **Review** urteilt je Kriterium; gemergt wird nur, wenn jedes `ok` ist.
+
 | Gate | Grün heißt | Rot endet als `blocked` bei |
 |---|---|---|
-| `verify` | State `wartend`, alle Aufgaben erledigt, Commits auf `ralph/<target>`, sauberer Arbeitsbaum | Diff über dem Limit, Binärdatei, Änderung unter `.github/`, Branch existierte schon |
-| `review` | Review-Rolle meldet `wartend` in einer frischen State-Datei, Stand unverändert | `blocked`/`stopped`, Zeitlimit, Turn-Limit ohne Urteil, Stand geändert |
+| `verify` | State `wartend`, alle Aufgaben erledigt, Kriterien festgehalten, Commits auf `ralph/<target>`, sauberer Arbeitsbaum | kein Auftrag oder Plan, Diff über dem Limit, Binärdatei, Änderung unter `.github/`, fremder Branch gleichen Namens |
+| `review` | Review-Rolle meldet `wartend` und jedes Kriterium `ok` in einer frischen State-Datei, Stand unverändert | `blocked`/`stopped`, Kriterium offen, Zeitlimit, Turn-Limit ohne Urteil, Stand geändert |
 | `ci` | jeder Pflicht-Check erfolgreich, kein anderer Check rot oder offen | roter, fehlender oder übersprungener Pflicht-Check, Zeitlimit, unbekanntes `gh`-Format |
 | `merge` | `gh pr merge --auto --merge --match-head-commit <sha>`, PR gemergt | Ablehnung, Zeitlimit, Merge oder Auto-Merge außerhalb des Connectors |
 
@@ -114,21 +126,36 @@ Diff-Grenze. Ohne diese Bremsen lehnt der Connector `dark` ab.
   gesperrtes `gh`; ein Merge-Versuch beendet den Lauf. Das ist keine Sandbox
   (ADR-0129 §2): Branch-Protection auf dem Ziel-Repo bleibt Pflicht.
 - Voraussetzungen im Projekt: POSIX-Host, `gh` angemeldet, Remote `origin`,
-  sauberer Arbeitsbaum, Branch `ralph/<target>` existiert noch nicht. Am
-  besten ein eigener Checkout, denn der Lauf wechselt den Branch. `.ralph/`
-  trägt er in `.git/info/exclude` ein.
-- Nach `blocked` bleiben Branch und PR stehen; ein Mensch entscheidet.
+  sauberer Arbeitsbaum. Am besten ein eigener Checkout, denn der Lauf
+  wechselt den Branch. `.ralph/` trägt er in `.git/info/exclude` ein.
+- Der Agent läuft ohne Menschen: Der Befehl muss ohne Rückfragen arbeiten und
+  committen dürfen (die Rechte stellt die Agenten-CLI ein).
 - Ist Entire verbunden, verknüpft der Hub den Branch nach dem PR als Trail
   `Ralph dark: <Ziel>` (`loop.trail`, [Entire](entire.md#dark-läufe-als-trail)).
   Sonst wird laut übersprungen; ein Trail entscheidet nie über den Lauf.
-- Nach einem Hub-Neustart (K7) geht es in der gespeicherten Phase weiter; ein
-  vorhandener PR wird übernommen, kein zweiter angelegt. Das gilt nach einem
-  Absturz und mit dem tmux-Runner. Ohne tmux stoppt ein geordnetes
-  Herunterfahren alle Sessions; ein offener Dark-Lauf endet dann `blocked`.
+- Nach einem Hub-Neustart (K7) geht es in der gespeicherten Phase weiter, mit
+  und ohne tmux; ein vorhandener PR wird übernommen, kein zweiter angelegt.
+  Stürzt die Schleife selbst ab, startet ihr Wächter sie bis zu dreimal neu.
 - „Stop“ beendet den Lauf als `blocked`. Ein bereits aktivierter Auto-Merge
   lässt sich dann womöglich nicht mehr abschalten — das steht als
   `loop.broken` im Verlauf.
 - Connector-Config: `ciPollMs` (Vorgabe 20000), `ghCommand` (Vorgabe `gh`).
+
+#### Rotes Gate: reparieren, fortsetzen, übergeben (ADR-0133)
+
+- Der Lauf **repariert selbst** (`loop.repair`), bis zu
+  `darkFactory.maxRepairAttempts` Mal: roter Test, offene Aufgabe, nicht
+  erfülltes Kriterium oder rote CI gehen als neuer Arbeitszug an den Agenten
+  (CI-Protokoll inklusive); eine Review ohne Urteil wird neu gestartet.
+- Nie repariert: Not-Aus, Merge-Versuch oder Merge am Connector vorbei,
+  umgeschriebener Branch, CI-Zeitlimit, „Stop“, alles nach der Merge-Freigabe.
+- Danach ist der Lauf **angehalten** (`loop.hold`), Branch und PR bleiben:
+  - **Weiter** (Session → Loop) nimmt ihn auf seinem Branch wieder auf. Er
+    geht erneut durch alle Bremsen und zählt ins Tageslimit.
+  - **Übergeben** reicht Auftrag, Branch, PR und Halt an eine andere Session
+    und beendet den Dark-Lauf.
+  - **Neu starten** am selben Ziel: „früherer Lauf am Ziel“ auf
+    `weiterführen` (Vorgabe) oder `neu beginnen` (`ralph/<Ziel>-2`).
 
 #### Start per Automation
 

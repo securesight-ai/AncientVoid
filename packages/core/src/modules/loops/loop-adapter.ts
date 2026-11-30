@@ -129,10 +129,19 @@ export function loopAsAdapter(connector: LoopConnector, opts: { stateDir: string
       await rm(file(handle.sessionId), { force: true });
     },
 
-    /** ADR-0129: Dark-Lauf und Dark-Review warten zwischen den Zügen; `goal-gate` bleibt, wie es war. */
+    /** ADR-0133: der Connector sagt je Lauf, ob er nach einem Neustart weitermachen muss. */
     async resumesWhileIdle(sessionId: string): Promise<boolean> {
-      const spec = (await load(sessionId))?.spec;
-      return spec !== undefined && (spec.mode === LOOP_DARK_MODE || spec.options?.darkRun !== undefined);
+      await (writes.get(sessionId) ?? Promise.resolve()).catch(() => undefined);
+      const snapshot = await load(sessionId);
+      return snapshot !== null && connector.resumesAfterRestart?.(snapshot.spec, snapshot.cursor) === true;
+    },
+
+    async detach(sessionId: string): Promise<void> {
+      await (writes.get(sessionId) ?? Promise.resolve()).catch(() => undefined);
+    },
+
+    async endsOnHandover(sessionId: string): Promise<boolean> {
+      return (specs.get(sessionId) ?? (await load(sessionId))?.spec)?.mode === LOOP_DARK_MODE;
     },
 
     /** K7: Startvorgabe und Leseposition aus dem Snapshot; ohne Snapshot ist die Session nicht wiederherstellbar. */

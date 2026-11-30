@@ -7,6 +7,8 @@ Auto-Merge bei Grün) · **Betrifft:** EPIC-P91 Spur A, Nachtrag zu
 [ADR-0038](0038-loop-dark-factory.md); `packages/contracts` (`loops/`,
 `approvals/policy.ts`, `automations/`), `packages/core`, `apps/hub`,
 `packages/loops/ralph-hub`
+**Nachtrag:** [ADR-0133](0133-dark-factory-autonom.md) ändert, was nach einem
+roten Gate geschieht (Selbstreparatur, Wiederaufnahme) und den Wiederanlauf.
 
 ## Kontext
 

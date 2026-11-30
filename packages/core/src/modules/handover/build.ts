@@ -35,6 +35,37 @@ const textOf = (e: NormalizedEvent): string => {
 };
 
 /**
+ * ADR-0133: ein Dark-Lauf wird vollständig übergeben — Auftrag, Kriterien,
+ * Branch, PR und der Halt, an dem er steht. Alles aus seinen `loop.*`-Ereignissen.
+ */
+function darkRun(sorted: readonly NormalizedEvent[]): { lines: string[]; branch: string | null } | null {
+  const loop = sorted.flatMap((e) => (e.type === "system" ? [{ seq: e.seq, p: e.payload as Record<string, unknown> }] : [])).filter((e) => e.p.mode === "dark" && typeof e.p.kind === "string");
+  if (loop.length === 0) return null;
+  const text = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
+  const latest = (pick: (p: Record<string, unknown>) => unknown) => loop.findLast((e) => pick(e.p) !== undefined && pick(e.p) !== null);
+  const field = (key: string, kind?: string): string | null => text(latest((p) => (!kind || p.kind === kind ? p[key] : undefined))?.p[key]);
+  const criteria = latest((p) => (Array.isArray(p.criteria) ? p.criteria : undefined))?.p.criteria as unknown[] | undefined;
+  const end = loop.findLast((e) => e.p.kind === "loop.notify");
+  const resumed = loop.findLast((e) => e.p.kind === "loop.command" && e.p.command === "resume");
+  const halted = end && end.seq > (resumed?.seq ?? 0) && end.p.status === "blocked" ? end.p : null;
+  const branch = field("branch");
+  const requirement = field("requirement");
+  const prUrl = field("prUrl");
+  return {
+    branch,
+    lines: [
+      "",
+      `Dark-Lauf am Ziel ${field("epic") ?? "?"} (ohne Menschen, Merge sonst nur durch den Hub) — ${halted ? `angehalten am Gate ${text(halted.gate) ?? "?"}` : "unterbrochen"}.`,
+      ...(halted ? [clip(text(halted.reason) ?? "", 300)] : []),
+      ...(requirement ? [`Anforderung: ${clip(requirement, 600)}`] : []),
+      ...(criteria?.length ? [`Abnahmekriterien: ${clip(criteria.join(", "), 200)}`] : []),
+      ...(branch ? [`Branch: ${branch}`] : []),
+      ...(prUrl ? [`Pull Request: ${prUrl}`] : []),
+    ],
+  };
+}
+
+/**
  * EPIC-P21 T21.2: what the next provider needs to carry on — the task, where it stood, what ran.
  * Derived from the event stream only; the working directory holds the actual changes.
  */
@@ -50,17 +81,21 @@ export function buildHandoverPrompt(events: readonly NormalizedEvent[], ctx: Han
     const name = String((e.payload as { name?: unknown }).name ?? e.summary.split("(")[0] ?? "Werkzeug");
     tools.set(name, (tools.get(name) ?? 0) + 1);
   }
+  const dark = darkRun(sorted);
   const lines = [
     `Übergabe: Diese Arbeit lief bisher mit ${ctx.adapter}${ctx.model ? ` (${ctx.model})` : ""} und wird bei dir fortgesetzt.`,
     ...(ctx.reason ? [`Grund: ${ctx.reason.title}. ${clip(ctx.reason.detail, 200)}`] : []),
     "",
     "Ursprünglicher Auftrag:",
     task ? clip(textOf(task), 1000) : "(nicht im Verlauf)",
+    ...(dark?.lines ?? []),
     ...(lastPrompt ? ["", "Letzte Eingabe:", clip(textOf(lastPrompt), 600)] : []),
     ...(answers.length > 0 ? ["", "Zuletzt gesagt:", ...answers.map((e) => `- ${clip(textOf(e), 300)}`)] : []),
     ...(tools.size > 0 ? ["", `Werkzeuge bisher: ${[...tools].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([n, c]) => `${n} ×${c}`).join(", ")}`] : []),
     "",
-    "Das Arbeitsverzeichnis enthält schon die bisherigen Änderungen. Prüfe zuerst `git status` und `git diff`, wiederhole nichts Erledigtes und mache dort weiter, wo es aufgehört hat.",
+    dark?.branch
+      ? `Wechsle auf den Branch (\`git switch ${dark.branch}\`; ist er anderswo ausgecheckt, arbeite dort), prüfe \`git status\` und \`git log\`, wiederhole nichts Erledigtes und führe die Arbeit zu Ende. Merge nur mit ausdrücklichem Auftrag.`
+      : "Das Arbeitsverzeichnis enthält schon die bisherigen Änderungen. Prüfe zuerst `git status` und `git diff`, wiederhole nichts Erledigtes und mache dort weiter, wo es aufgehört hat.",
   ];
   const text = redactSecrets(lines.join("\n"));
   return text.length > HANDOVER_PROMPT_MAX ? `${text.slice(0, HANDOVER_PROMPT_MAX - 1)}…` : text;

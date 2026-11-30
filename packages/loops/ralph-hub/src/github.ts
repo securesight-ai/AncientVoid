@@ -15,6 +15,8 @@ type CheckResult = "success" | "neutral" | "pending" | "failed";
 export interface Check {
   name: string;
   result: CheckResult;
+  /** Seite des Laufs; daraus holt der Connector das Protokoll eines roten Checks. */
+  url?: string;
 }
 
 export const PR_FIELDS = "number,url,state,headRefOid,autoMergeRequest,isCrossRepository";
@@ -49,7 +51,7 @@ function parseCheck(raw: unknown): Check {
     if (c.status !== "COMPLETED") return { name, result: "pending" };
     const result = RUN_CONCLUSIONS[String(c.conclusion)];
     if (!result) throw new Error(`unbekanntes gh-Format: conclusion „${String(c.conclusion).slice(0, 40)}“`);
-    return { name, result };
+    return { name, result, ...(typeof c.detailsUrl === "string" ? { url: c.detailsUrl } : {}) };
   }
   if (c.__typename === "StatusContext") {
     const name = text(c.context, "status context");

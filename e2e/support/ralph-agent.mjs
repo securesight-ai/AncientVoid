@@ -19,6 +19,9 @@ if (reviewHit) {
   doc.status = "wartend";
   doc.notes = "Stand-in-Review (deterministisch, kein LLM): Aufgaben laut Arbeits-State erledigt und geprüft.";
   doc.last_progress_at = new Date().toISOString();
+  // EPIC-P91: die Dark-Review urteilt je Abnahmekriterium aus dem Prompt.
+  const ids = [...(prompt.split("Datenblock — Abnahmekriterien")[1] ?? "").matchAll(/^- ([A-Za-z0-9./_-]+)(?::|$)/gm)].map((m) => m[1]);
+  doc.criteria = ids.map((id) => ({ id, ok: true, evidence: "Stand-in" }));
   writeFileSync(file, `${JSON.stringify(doc, null, 2)}\n`);
   console.log("ralph-agent: Review grün — wartend");
   process.exit(0);
@@ -34,6 +37,8 @@ const commit = (name) => {
   execFileSync("git", ["add", "--", path]);
   execFileSync("git", ["commit", "-q", "-m", `e2e: ${name}`]);
 };
+// EPIC-P91: ohne Epic plant der Agent seine Abnahmekriterien zuerst.
+if (prompt.includes("Plan zuerst")) doc.acceptance = [{ id: "AC-1", text: "Der Fehler ist behoben" }];
 const total = Array.isArray(doc.tasks_total) ? doc.tasks_total : [];
 const done = Array.isArray(doc.tasks_done) ? doc.tasks_done : [];
 const next = total.find((t) => !done.includes(t));

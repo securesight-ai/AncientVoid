@@ -1048,6 +1048,13 @@ export class SessionManager extends SessionManagerWorkspace {
     }
     for (const [id, session] of this.live) {
       if (session.record.status === "stopped" || session.record.status === "stopping") continue;
+      // ADR-0133: ein wiederaufnehmbarer Lauf wird nur getrennt — „Stop“ wäre sein Ende.
+      const adapter = this.registry.get(session.record.adapter)?.adapter as ResumableAdapter | undefined;
+      if (await adapter?.resumesWhileIdle?.(id).catch(() => false)) {
+        session.abort.abort();
+        await adapter!.detach?.(id);
+        continue;
+      }
       await this.stop(id).catch(() => undefined);
     }
     await this.store.flush();
