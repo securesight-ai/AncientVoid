@@ -1,4 +1,4 @@
-import { ActionDefinition, InferenceGateConfig } from "@ancientvoid/contracts";
+import { ActionDefinition, InferenceGateConfig, ScanBackendDecl } from "@ancientvoid/contracts";
 import { z } from "zod";
 import type { AdapterFactory, ReportingSink } from "@ancientvoid/contracts";
 
@@ -447,6 +447,12 @@ export const HubConfig = z.object({
         )
         .max(20)
         .default([{ tool: "nmap", risky: false }]),
+      /**
+       * EPIC-P93 (ADR-0118 Nachtrag): die Backends dieser Installation — das
+       * Deck (P80) und ARTEX, jedes für seinen Zweck. Leerer Liste: `backendUrl`
+       * allein genügt wie bisher (P80, unverändert).
+       */
+      backends: z.array(ScanBackendDecl).max(10).default([]),
     })
     .optional(),
   /**
