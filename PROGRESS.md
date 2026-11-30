@@ -12,6 +12,51 @@ T90.1 → T90.2/T90.3 und T90.4 → T90.5 → T90.6 → T90.7 → T90.8.
 Hub-Neustart (Nutzerauftrag, ohne neuen Code: main unverändert
 `ae50cbd9`, version.json dirty:false); Rückfall-Stand = `ae50cbd9`.
 
+## 26.11.2026 — Prompt-History im Composer ( ↑/↓ + Handy-Chip)
+
+Neu: der eigene Prompt-Verlauf pro Sitzung liegt **am Gerät** (`localStorage`,
+Schlüssel `ancientvoid.promptHistory.<sessionId>`, max. 50, Duplikate zusammengezogen) —
+bewusst **nicht** der Hub-Ring, weil der Modell-Kontext meint, nicht die Eingabegeschichte.
+Tastatur: ↑ (nur bei leerem Feld oder Cursor am Anfang — sonst blockiert) und ↓; eigener
+Entwurf bleibt beim Blättern erhalten und kommt per ↑/↓ oder Esc zurück. Handy: Chip
+`↑ History · n` unter dem Feld öffnet eine Liste im Lesefluss, ein Tipp lädt ins Feld.
+Der Ring wird beim Senden **und** beim ersten Öffnen aus den Prompt-Events der Sitzung
+aufgefüllt, sonst ist er auf einem frischen Handy leer. Senden bleibt Enter/„Queue up"
+vorbehalten (testiert).
+
+Nachweis: `test/features/composer/prompt-history.test.ts` 21 Fälle grün (Ring, Duplikate,
+Cursor-Regel, kein Fehlversand, Speicherbegrenzung). Live im ausgelieferten Bundle
+(`index-BVmAuDgo.js`): ↑ → „aelterer Prompt …", ↑ → „der neueste Prompt …", ↓↓ → zurück
+auf den leeren Start; Cursor-Regel gemessen (Cursor 12 bleibt 12, `Home` + ↑ lädt den
+Eintrag, Esc gibt den Tipp zurück); Handy-Liste 104 px, drei Einträge untereinander
+(x 538, y 395/427/459, je 700 × 30), Tipp auf Eintrag 2 lädt ihn und schließt die Liste.
+Dateien: `features/composer/prompt-history.ts` (Regel), `prompt-history-store.ts`
+(localStorage), `Composer.tsx`, `SessionTail.tsx`, `styles/05-composer.css`;
+Entwurf/Entscheidung in `docs/2026-11-26_prompt-history-im-composer.md`.
+
+
+Stand: ausgeliefert und **live nachgemessen** — main `898dcb16`, Hub-Neustart mit
+`runtimeSha == checkoutSha == pwaSha == 898dcb16`, `runtimeDirty false`, Bundle
+`index-BCHozrNU.js` (HTML verweist darauf, 200). Verlaufs-PRs #531, #533, #534, #535.
+
+Zwei Live-Funde nach dem ersten Merge, beide gemessen statt vermutet:
+1. Ring blieb leer. Nicht die Seitenzahl, sondern der Abbruch: der Effekt setzte
+   `alive = false`, sobald er erneut durchlief — und er läuft bei jedem neuen Ereignis neu,
+   der Nachzug war also praktisch immer weg, bevor die Antwort kam (Netzwerk zeigte 200 auf
+   `afterSeq=11626`, aber keinen Schreib). Wirksam erst ohne Abbruch (idempotent) und
+   rückwärts über max. drei Seiten à 2 000 Ereignisse: Chip `↑ History · 7`, sieben echte
+   Prompte dieser Sitzung (13 899 Ereignisse, 36 Prompte, letzter bei seq 13 138).
+2. Bildmangel: der globale Tooltip legte einen Kasten über die Nachbarzeilen, die
+   ↑/↓-Auswahl war unsichtbar. Einträge sind jetzt eigene `div[role="option"]`-Zeilen mit
+   Hover (`--bg-chip`), Fokus-Ring, `is-selected` (`--bg-elev`), Enter/Leertaste und `↑`-Haken;
+   Liste max. `min(38vh, 300px)` mit eigenem Scroll. Gemessen: 7 Zeilen je 31 px, Liste
+   241 px (unten 494 von 633), 0 Überlappungen, kein Tooltip-Element über der Liste,
+   ↑ markiert Zeile 0 (`aria-selected=true`, Hintergrund `rgb(18,19,22)`).
+
+Beweise und Entscheidungen: `docs/2026-11-26_prompt-history-im-composer.md`.
+Offen bleibt BUG-0289 (Lesefläche der fokussierten Kachel: 48 px in `layout-2v`,
+`bugs/bug-0289-leseflaeche-in-kacheln-auf-48-pixelt.md`).
+
 ## 26.11.2026 — Der Denk-Strom gehört zum Schwanz (BUG-0288, PR #446, main 5aab9b8a)
 
 Lage: main = `5aab9b8a`, Hub ausgeliefert (`health=200`,
@@ -523,7 +568,7 @@ erst, wenn **beide** Hubs denselben main haben.
   Fokusfalle, Esc/Tipp am Rand/✕ schliesst). Bewiesen in `e2e/specs/anhang-bilder.spec.ts`
   (2 passed, mobile): natuerliche Bildmasse 320×200 im Vorschaubild, Vollbild-BBox
   > 200×100, Deep-Link oeffnet und fuehrt session-intern zurueck; Dokument-Chips bleiben die
-  Text-Ansicht („4711“). Agenten-Rezept: `docs/bild-links-fuer-agenten.md`, Leitplanke in
+  Text-Ansicht („4711“). Agenten-Rezept: `docs/datei-links-fuer-agenten.md`, Leitplanke in
   `AGENTS.md` (kein Bild als Dateipfad abliefern).
   **Live bewiesen am produktiven Hub** (23.11., Bundel `assets/index-7aVYSFO8.js`,
   `version.json` sha `1034942f`, kein Hub-Neustart nötig — nur Static): Upload ueber

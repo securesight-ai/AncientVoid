@@ -296,6 +296,16 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   Einträge an den Commit-Zeilen, Höhe und inneres Rollen der Bänder, Platz der
   Bänder ohne Zweig im Spaltenkopf. Beleg: Datum, Geräte, CLI-Version, Urteil.
 
+### Übernommen aus EPIC-P92 (2026-11-29)
+
+- [ ] **T000.43 — Ergebnisse im Chat am echten Gerät abnehmen.** (Herkunft:
+  [EPIC-P92](EPIC-P92-ergebnisse-im-chat.md) T92.12/AC-P92-8) Echte laufende
+  Session: der Agent erzeugt PDF, Bild und Markdown mit relativem Bildlink —
+  Karte je Ergebnis ohne Zutun des Agenten; Tipp öffnet Betrachter bzw.
+  Vollbild, Download landet in Dateien/Downloads (Hash gleich), ein benanntes
+  Ergebnis überlebt Session-Ende und Worktree-Räumen; eigener Hub-Link bleibt
+  in-app. Beleg: Datum, Gerät, Urteil.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine

@@ -58,6 +58,10 @@ Vorarbeit: pstack-Analyse vom 29.11.2026 (Konzeptphase; Stand pstack 0.15.49,
 - Entire-Anbindung im Hub (CLI, Ansicht read-only) und Trail-/Checkpoint-Ansicht
   neben dem Git-Graphen; Dark-Läufe als Trail verknüpft.
 - Not-Aus: globaler Schalter „Dark Factory aus“, Tageslimit an Läufen/Merges.
+- Autonomie (Nutzerauftrag 30.11.2026): Läufe überstehen Neustarts, reparieren
+  rote Gates selbst, lassen sich wieder aufnehmen, übergeben oder neu starten,
+  und prüfen das Ergebnis gegen die Anforderung
+  ([ADR-0133](../docs/adr/0133-dark-factory-autonom.md)).
 
 ### Out
 - Dark-Modus für andere Loop-Connectoren (aSPARK hat eigenen, securesight
@@ -193,6 +197,27 @@ einen zweiten Merge-Weg aufmachen). Cursor-only-Schritte werden laut
   per Nutzerentscheid 29.11.2026 (ADR-0132 Nr. 9); `trail create`/`link` nur
   gegen Attrappe (P000)
 
+- [x] **T91.13** Läufe überstehen Neustart und Absturz (mit und ohne tmux),
+  `goal-gate` eingeschlossen (BUG-0298); Wächter um die Schleife. → AC-P91-10 —
+  Beleg: `modules/loops/dark-recovery.test.ts` „Recovery wartender
+  Loop-Läufe“, `ralph-hub.resume.test.ts` „AC-P91-10: goal-gate übersteht den
+  Neustart (BUG-0298)“, `ralph-hub.dark-autonomy.test.ts` „Wächter: …“
+- [x] **T91.14** Selbstreparatur roter Gates, begrenzt durch
+  `maxRepairAttempts`; nie bei Not-Aus, Merge am Connector vorbei oder nach der
+  Merge-Freigabe. → AC-P91-11 — Beleg: `ralph-hub.dark-autonomy.test.ts`
+  „AC-P91-11: Selbstreparatur“
+- [x] **T91.15** Angehaltene Läufe: „Weiter“, „Übergeben“, neuer Start mit
+  `weiterführen`/`neu beginnen`. → AC-P91-12 — Beleg:
+  `ralph-hub.resume.test.ts` „AC-P91-12: …“, `modules/handover/handover.test.ts`
+  „ADR-0133: …“, `modules/dark-factory/factory.test.ts` „ADR-0133:
+  Wiederaufnahme und Vorgänger“, `e2e/specs/ralph-hub.spec.ts` „rotes CI → der
+  Lauf repariert, hält an, und „Weiter“ führt ihn zum Merge (AC-P91-11/12)“
+- [x] **T91.16** Anforderung rein, geprüftes Ergebnis raus: Auftrag aus Text,
+  Epic oder Bug, festgehaltene Abnahmekriterien, Review-Urteil je Kriterium.
+  → AC-P91-13 — Beleg: `ralph-hub.dark-autonomy.test.ts` „AC-P91-13:
+  Anforderung → geprüftes Ergebnis“. Nur mit Agenten-Attrappe; ob ein echtes
+  Modell gut plant und prüft, zeigt erst der Probelauf (P000)
+
 Reihenfolge: T91.1 → T91.2 → T91.3 → T91.4 (Spur A). T91.5 → T91.6 → T91.7 →
 T91.8 (Spur B, T91.8 nur mit Go). T91.9 → T91.10 → T91.11 → T91.12 (Spur C,
 unabhängig von A/B bis auf T91.12).
@@ -226,6 +251,18 @@ unabhängig von A/B bis auf T91.12).
   geometrisch belegt; die Sichtabnahme am Gerät ist nach
   [P000](EPIC-000-testsuite-fuer-menschen.md) verschoben.
 
+- **AC-P91-10 (Neustart):** Nach Hub-Neustart oder Absturz läuft jeder offene
+  Loop-Lauf weiter, ohne zweite Review und ohne zweiten PR; beendete Läufe
+  rühren nichts an.
+- **AC-P91-11 (Selbstreparatur):** Ein heilbares rotes Gate führt höchstens
+  `maxRepairAttempts` Mal zu Nacharbeit oder neuer Review; Not-Aus,
+  Merge-Versuche und freigegebene Merges werden nie repariert.
+- **AC-P91-12 (Nie verloren):** Ein angehaltener Lauf lässt sich wieder
+  aufnehmen (durch alle Bremsen), übergeben (der Dark-Lauf endet dabei) oder
+  am selben Ziel weiterführen bzw. neu beginnen.
+- **AC-P91-13 (Anforderung erfüllt):** Ohne Auftrag beginnt nichts; gemergt
+  wird nur, wenn die Review jedes festgehaltene Abnahmekriterium bestätigt.
+
 ## 6. Premortem
 
 **Ende P91, gescheitert. Warum?**
@@ -248,7 +285,7 @@ unabhängig von A/B bis auf T91.12).
 
 ## 7. Definition of Done
 
-- T91.1–T91.7 und T91.9–T91.12 erledigt, AC-P91-1…5 und -7…8 je durch
+- T91.1–T91.7 und T91.9–T91.16 erledigt, AC-P91-1…5, -7…8 und -10…13 je durch
   benannten Test belegt; T91.8/AC-P91-6 entweder mit Serienbericht oder
   ausdrücklich bis zum Go vertagt.
 - ADR gemergt; [docs/loops.md](../docs/loops.md), [docs/entire.md](../docs/entire.md)

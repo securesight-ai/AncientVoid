@@ -54,6 +54,8 @@ export const DarkFactoryConfig = z.strictObject({
   maxRunsPerDay: z.number().int().min(0).max(100).default(3),
   maxMergesPerDay: z.number().int().min(0).max(100).default(3),
   maxDiffLines: z.number().int().min(1).max(100_000).default(800),
+  /** ADR-0133: Reparaturversuche je Lauf, bevor er als blockiert endet. */
+  maxRepairAttempts: z.number().int().min(0).max(10).default(3),
   requiredChecks: z.array(z.string().min(1).max(100)).min(1).max(20).default(["verify"]),
   baseBranch: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$/).default("main"),
   ciTimeoutMinutes: z.number().int().min(1).max(1_440).default(60),

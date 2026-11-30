@@ -28,6 +28,7 @@ export function FileViewer({
   displayName,
   source = "workspace",
   compact = false,
+  initialMode,
 }: {
   target: string;
   path: string;
@@ -40,6 +41,8 @@ export function FileViewer({
   source?: "workspace" | "attachment";
   /** Notizen (EPIC-P49): Name und Diagnose entfallen, der Aufrufer zeigt sie schon. */
   compact?: boolean;
+  /** EPIC-P92: Ergebnis-Karten öffnen einen Bericht gerendert statt im Quelltext (gilt nur, wenn die Datei eine gerenderte Ansicht hat). */
+  initialMode?: "rendered";
 }) {
   const angezeigt = displayName ?? path;
   const api = hostApi(hostId);
@@ -77,13 +80,13 @@ export function FileViewer({
       .then((m) => {
         if (!alive) return;
         setMeta(m);
-        setMode(renderKindOf(m, displayName) && m.family !== "text" ? "rendered" : m.family === "text" ? "source" : m.family === "binary" ? "hex" : "preview");
+        setMode(initialMode === "rendered" && renderKindOf(m, displayName) ? "rendered" : renderKindOf(m, displayName) && m.family !== "text" ? "rendered" : m.family === "text" ? "source" : m.family === "binary" ? "hex" : "preview");
       })
       .catch((err) => alive && setError(err instanceof Error ? err.message : "Datei nicht lesbar"));
     return () => {
       alive = false;
     };
-  }, [target, path, reload, hostId]);
+  }, [target, path, reload, hostId, displayName, initialMode]);
 
   const markStale = () => {
     setStale(true);

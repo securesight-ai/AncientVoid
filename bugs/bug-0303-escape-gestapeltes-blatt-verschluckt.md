@@ -1,5 +1,5 @@
 ---
-id: BUG-0301
+id: BUG-0303
 slug: escape-gestapeltes-blatt-verschluckt
 status: open
 severity: S4
@@ -12,7 +12,7 @@ created: 2026-11-30
 reporter: "Agent (Fund bei EPIC-P91 T91.11)"
 ---
 
-# BUG-0301 — Zweites Escape nach einem gestapelten Blatt wird verschluckt
+# BUG-0303 — Zweites Escape nach einem gestapelten Blatt wird verschluckt
 
 ## Gesehen
 

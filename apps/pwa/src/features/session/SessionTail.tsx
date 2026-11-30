@@ -62,7 +62,9 @@ import {
   type TailConnection,
 } from "../../shared/ws.ts";
 import { Composer } from "../composer/Composer.tsx";
+import { leseVerlauf, verlaufAuffrischen, verlaufErweitern } from "../composer/prompt-history-store.ts";
 import type { SlashCommand } from "../composer/slash.ts";
+import type { SessionTab } from "../workspace/content.ts";
 import { SessionConfigure } from "./SessionConfigure.tsx";
 import { WorkplaceBadge } from "./WorkplaceBadge.tsx";
 import { QueueList } from "./QueueList.tsx";
@@ -266,7 +268,7 @@ export function SessionTail({
   /** EPIC-P48 / ADR-0071: Graph-, Git- oder Datei-Tab (Hash-Routen). */
   initialTab?: "graph" | "git" | "datei";
   initialFile?: string | null;
-  workspaceTab?: import("../workspace/content.ts").SessionTab;
+  workspaceTab?: SessionTab;
   tile?: TileContext;
 }) {
   // EPIC-P6: every call of this view goes to the session's own host.
@@ -569,6 +571,8 @@ export function SessionTail({
   }, [session.id, session.hostId]);
   /** EPIC-P48: im Datei-Tab geöffnete Datei (Knoten-Klick aus dem Graph). */
   const [openFile, setOpenFile] = useState<string | null>(initialFile ?? null);
+  // EPIC-P92: aus der Ergebnis-Karte geöffnet → gerendert (ein Bericht ist kein Quelltext); andere Wege: Quelltext.
+  const [openFileRendered, setOpenFileRendered] = useState(false);
 
   // T1.5-6: the PWA could watch and stop a session, but never reply to
   // one — POST /api/sessions/:id/steer existed server-side and both real
@@ -662,6 +666,44 @@ export function SessionTail({
   const [features, setFeatures] = useState<HarnessFeatures | null>(null);
   // EPIC-P15 T15.3: neu laden, wenn etwas vorgemerkt wurde.
   const [queueTick, setQueueTick] = useState(0);
+  // ADR-0104: Prompt-Verlauf dieses Geräts je Sitzung. Der Ring lebt im lokalen
+  // Speicher; der Zähler sagt dem Composer nur „lies ihn neu“.
+  const [promptVerlaufTick, setPromptVerlaufTick] = useState(0);
+  const verlaufNachgezogen = useRef<string | null>(null);
+  useEffect(() => {
+    if (events.length === 0) return;
+    if (leseVerlauf(session.id).length > 0) return; // das Gerät weiß schon genug
+    if (verlaufAuffrischen(session.id, events).length > 0) {
+      setPromptVerlaufTick((n) => n + 1);
+      return;
+    }
+    // Lange Sitzungen: der Schwanz, den der Client hält, kann promptfrei sein
+    // (gemessen 26.11.2026 an Kais Suche-Sitzung: 13 899 Ereignisse, 36 Prompte, der letzte
+    // bei seq 13 138 — das Ende enthielt keinen einzigen). Rückwärts über höchstens drei
+    // Protokollseiten zu je 2 000 (API-Maximum); es ist Komfort, kein Suchindex.
+    const letzteSeq = events[events.length - 1]?.seq ?? 0;
+    if (letzteSeq <= 0 || verlaufNachgezogen.current === session.id) return;
+    verlaufNachgezogen.current = session.id;
+    // Bewusst NICHT abgebrochen, wenn der Effekt erneut durchläuft: er läuft bei jedem
+    // neuen Ereignis neu, und ein abgebrochener Nachzug wäre endgültig verloren — genau so
+    // ist der Ring im Live-Betrieb leer geblieben. Der Nachzug ist idempotent: der Ring
+    // wird nur gefüllt, wenn er noch leer ist.
+    void (async () => {
+      try {
+        for (let seite = 0; seite < 3; seite++) {
+          const von = Math.max(0, letzteSeq - 2000 * (seite + 1));
+          const ereignisse = await api.events(session.id, von, 2000);
+          if (verlaufAuffrischen(session.id, ereignisse).length > 0) {
+            setPromptVerlaufTick((n) => n + 1);
+            return;
+          }
+          if (von === 0) break;
+        }
+      } catch {
+        /* Der Ring bleibt leer; Wiedervorholung ist Komfort, keine Kernfunktion. */
+      }
+    })();
+  }, [session.id, events.length]);
 
   useEffect(() => {
     let alive = true;
@@ -884,7 +926,7 @@ export function SessionTail({
     if (filter !== "lesen") setLastVerlaufFilter(filter);
   }, [filter]);
 
-  const selectTab = (tab: import("../workspace/content.ts").SessionTab) => {
+  const selectTab = (tab: SessionTab) => {
     if (openWorkspaceContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab } })) return;
     setActiveTab(tab);
     if (tab === "chat") setFilter("lesen");
@@ -1621,6 +1663,13 @@ export function SessionTail({
         queue,
       );
       if (ack.ok) {
+        // ADR-0104: die eigene Eingabe in den Geräte-Ring — was der Nutzer tippte,
+        // nicht der angehängte Quellenblock (sonst wiederholt ↑ halbe Kataloge).
+        const eigenerText = (reply.trim() ? reply : text).trim();
+        if (eigenerText) {
+          verlaufErweitern(session.id, eigenerText);
+          setPromptVerlaufTick((n) => n + 1);
+        }
         if (queue || ack.detail === "queued") setQueueTick((t) => t + 1);
         pendingInput.current = null;
         setReply("");
@@ -2531,6 +2580,7 @@ export function SessionTail({
                   onOpenFile={(path) => {
                     if (openWorkspaceContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab: "datei", file: path } })) return;
                     setOpenFile(path);
+                    setOpenFileRendered(false);
                     setActiveTab("datei");
                     // BUG-0233: am PC/Tablet den Dateibaum mit aufgehen lassen —
                     // die Auswahl im Kontext des Repos lesen (ab 700 px wie TABLET/WIDE).
@@ -2578,6 +2628,7 @@ export function SessionTail({
                     path={openFile}
                     hostId={remoteHost(session.hostId) ?? null}
                     sessionId={session.id}
+                    initialMode={openFileRendered ? "rendered" : undefined}
                   />
                 ) : (
                   <CodePane
@@ -2638,7 +2689,10 @@ export function SessionTail({
                     onOpenFile={(path) => {
                       // EPIC-P92: Ergebnis-Karte → Datei-Tab der Session; am PC im eigenen Fenster, sonst Deeplink wie beim Code-Tab.
                       if (path && openWorkspaceContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab: "datei", file: path } })) return;
-                      if (path) setOpenFile(path);
+                      if (path) {
+                        setOpenFile(path);
+                        setOpenFileRendered(true);
+                      }
                       setActiveTab("datei");
                       if (matchMedia("(min-width: 700px)").matches) openLayer("files");
                       if (path) location.hash = fileHash(session.id, path, remoteHost(session.hostId));
@@ -2722,6 +2776,7 @@ export function SessionTail({
                           onOpen: (path) => {
                             if (openWorkspaceContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab: "datei", file: path } })) return;
                             setOpenFile(path);
+                            setOpenFileRendered(false);
                             setActiveTab("datei");
                             if (matchMedia("(min-width: 700px)").matches) openLayer("files");
                             location.hash = fileHash(session.id, path, remoteHost(session.hostId));
@@ -2894,6 +2949,8 @@ export function SessionTail({
                       value={reply}
                       onChange={setReply}
                       fieldId="reply"
+                      historyScope={session.id}
+                      historyTick={promptVerlaufTick}
                       placeholder={t("session.answer_ph")}
                       disabled={replyBusy}
                       adapter={session.adapter}

@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileS
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeRecordingContext, waitFor, type RecordingContext } from "@ancientvoid/adapter-testkit";
-import type { LoopDarkGate, LoopDarkLimits, LoopDarkOutcome, LoopSessionStarter, WorkerProcess } from "@ancientvoid/contracts";
+import type { LoopDarkBranch, LoopDarkGate, LoopDarkLimits, LoopDarkOutcome, LoopDarkPrevious, LoopSessionStarter, WorkerProcess } from "@ancientvoid/contracts";
 import { createLoopConnector } from "../../src/index.ts";
 
 /**
@@ -11,7 +11,7 @@ import { createLoopConnector } from "../../src/index.ts";
  * ein lokales Bare-Repo, `gh` und Agent als Attrappen, die Hub-Bremsen als
  * Aufzeichnung. Kein Push und kein Merge verlassen das Temp-Verzeichnis.
  */
-const LIMITS: LoopDarkLimits = { baseBranch: "main", requiredChecks: ["verify"], maxDiffLines: 100, ciTimeoutMs: 3_000, reviewTimeoutMs: 8_000 };
+const LIMITS: LoopDarkLimits = { baseBranch: "main", requiredChecks: ["verify"], maxDiffLines: 100, ciTimeoutMs: 3_000, reviewTimeoutMs: 8_000, maxRepairs: 0 };
 export const check = (conclusion: string | null, name = "verify") => ({ __typename: "CheckRun", name, status: conclusion === null ? "IN_PROGRESS" : "COMPLETED", conclusion });
 
 /** Echter Prozess wie der ProcessRunner des Hubs: Env über der Prozess-Env, cwd = Workdir. */
@@ -47,6 +47,11 @@ export class DarkWorld {
   off: string | null = null;
   refuseMerge: string | null = null;
   authorized = false;
+  /** Was der Lauf dem Hub über seinen Branch gemeldet hat; `previous` nennt der Test bei der Zulassung. */
+  readonly branches: LoopDarkBranch[] = [];
+  previous: LoopDarkPrevious | undefined;
+  /** Prompts aller Agenten-Züge (Arbeit und Review). */
+  readonly prompts: string[] = [];
 
   constructor() {
     this.git(this.root, "init", "-q", "--bare", "-b", "main", this.origin);
@@ -107,8 +112,10 @@ export class DarkWorld {
     return {
       admit: async (run) => {
         this.gateLog.push(`admit ${run.target}`);
-        return verdict();
+        const answer = verdict();
+        return answer.ok && this.previous ? { ...answer, previous: this.previous } : answer;
       },
+      record: (state) => void this.branches.push(structuredClone(state)),
       check: async () => verdict(),
       authorizeMerge: async () => {
         this.gateLog.push(`authorizeMerge nach ${this.ghCalls("pr merge").length} Merge-Aufrufen`);
@@ -127,6 +134,9 @@ export class DarkWorld {
       spawnWorker: async (argv, opts) => {
         if (ctx.signal.aborted) throw new Error("Session-Kontext beendet");
         ctx.spawned.push(argv);
+        // Nur Agenten-Züge: der Connector startet auch git und gh über spawnWorker.
+        const prompt = argv.find((a) => a.startsWith("Du "));
+        if (prompt) this.prompts.push(prompt);
         return realSpawn(this.dir, argv, opts?.env);
       },
     });

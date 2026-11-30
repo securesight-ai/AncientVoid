@@ -1,4 +1,4 @@
-import type { LoopDarkGate, LoopDarkOutcome, LoopDarkTrail, LoopDarkVerdict } from "@ancientvoid/contracts";
+import type { LoopDarkBranch, LoopDarkGate, LoopDarkOutcome, LoopDarkPrevious, LoopDarkTrail, LoopDarkVerdict } from "@ancientvoid/contracts";
 import type { DarkFactoryConfig } from "../../platform/index.ts";
 import { DarkLedger, type DarkRefusal, type DarkRefusalCode, type DarkRunRecord } from "./ledger.ts";
 import { canonicalProject, readDarkSettings, type DarkSettings } from "./settings.ts";
@@ -99,6 +99,7 @@ export class DarkFactory {
       check: async () => this.verdict(sessionId),
       authorizeMerge: async () => this.authorizeMerge(sessionId),
       settle: (outcome) => this.settle(sessionId, outcome),
+      record: (state) => this.record(sessionId, state),
       linkTrail: (publication) => this.linkTrail(sessionId, publication),
     };
   }
@@ -124,15 +125,44 @@ export class DarkFactory {
     const known = this.ledger.run(sessionId);
     if (known) {
       if (known.project !== project || known.target !== target) return { ok: false, reason: "Session gehört zu einem anderen Dark-Lauf", mergeAuthorized: false };
-      return this.verdict(sessionId);
+      // ADR-0133: nur ein blockierter Lauf wird neu zugelassen, mit allen Bremsen.
+      if (known.outcome?.result !== "blocked") return this.verdict(sessionId);
     }
+    const previous = this.previous(project, target);
     const blocker = this.blocker(project, target);
     if (blocker) {
       this.refuse(project, target, blocker, sessionId);
       return { ok: false, reason: blocker.reason, mergeAuthorized: false };
     }
     this.ledger.append({ type: "admitted", at: this.iso(), sessionId, project, target });
-    return this.verdict(sessionId);
+    const verdict = this.verdict(sessionId);
+    return verdict.ok && previous ? { ...verdict, previous } : verdict;
+  }
+
+  /** Der zuletzt beendete Lauf am Ziel, der einen Branch hatte. */
+  private previous(project: string, target: string): LoopDarkPrevious | undefined {
+    const last = this.ledger
+      .runs()
+      .filter((r) => r.project === project && r.target === target && r.branch && r.baseSha && r.outcome)
+      .sort((a, b) => a.settledAt!.localeCompare(b.settledAt!))
+      .at(-1);
+    if (!last) return undefined;
+    const outcome = last.outcome!;
+    return {
+      branch: last.branch!,
+      baseSha: last.baseSha!,
+      ...(last.criteria ? { criteria: last.criteria } : {}),
+      ...(last.requirement ? { requirement: last.requirement } : {}),
+      merged: outcome.result === "merged",
+      ...(outcome.result === "blocked" ? { gate: outcome.gate, reason: outcome.reason } : {}),
+    };
+  }
+
+  private record(sessionId: string, state: LoopDarkBranch): void {
+    const run = this.ledger.run(sessionId);
+    if (!run || run.settledAt || this.ledger.broken) return;
+    const criteria = state.criteria?.slice(0, 200).map((c) => ({ id: clip(c.id, 60), text: clip(c.text) }));
+    this.ledger.append({ type: "branch", at: this.iso(), sessionId, branch: clip(state.branch), baseSha: clip(state.baseSha, 64), ...(criteria ? { criteria } : {}), ...(state.requirement ? { requirement: clip(state.requirement, 2_000) } : {}) });
   }
 
   private verdict(sessionId: string): LoopDarkVerdict {
@@ -176,7 +206,9 @@ export class DarkFactory {
     const verdict = this.verdict(sessionId);
     if (!verdict.ok) return { linked: false, detail: clip(verdict.reason) };
     const { project, target } = this.ledger.run(sessionId)!;
-    if (!publication.branch.endsWith(`/${target}`)) return { linked: false, detail: "Branch gehört nicht zum Ziel dieses Laufs" };
+    // Eigener Branch: `…/<Ziel>` oder `…/<Ziel>-<n>` nach „neu beginnen“.
+    const tail = publication.branch.slice(publication.branch.lastIndexOf("/") + 1);
+    if (!publication.branch.includes("/") || (tail !== target && !(tail.startsWith(`${target}-`) && /^\d{1,3}$/.test(tail.slice(target.length + 1))))) return { linked: false, detail: "Branch gehört nicht zum Ziel dieses Laufs" };
     const result: LoopDarkTrail = this.deps.linkTrail
       ? await this.deps
           .linkTrail({ project, target, branch: publication.branch, baseBranch: verdict.limits.baseBranch, prUrl: clip(publication.prUrl) })
@@ -222,7 +254,7 @@ export class DarkFactory {
 
   private runsToday(): number {
     const day = this.iso().slice(0, 10);
-    return this.ledger.runs().filter((r) => r.admittedAt.startsWith(day)).length;
+    return this.ledger.admissions().filter((at) => at.startsWith(day)).length;
   }
 
   private mergesToday(): number {
@@ -237,4 +269,5 @@ const limitsOf = (config: DarkFactoryConfig) => ({
   maxDiffLines: config.maxDiffLines,
   ciTimeoutMs: config.ciTimeoutMinutes * 60_000,
   reviewTimeoutMs: config.reviewTimeoutMinutes * 60_000,
+  maxRepairs: config.maxRepairAttempts,
 });

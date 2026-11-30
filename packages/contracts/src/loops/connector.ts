@@ -106,11 +106,35 @@ export interface LoopDarkLimits {
   maxDiffLines: number;
   ciTimeoutMs: number;
   reviewTimeoutMs: number;
+  /** ADR-0133: so oft darf ein Lauf ein rotes Gate selbst reparieren (0 = nie). */
+  maxRepairs: number;
+}
+
+/** ADR-0133: ein Abnahmekriterium; nach dem Einfrieren prüft die Review genau diese. */
+export interface LoopDarkCriterion {
+  id: string;
+  text: string;
+}
+
+/** ADR-0133: Arbeitsstand eines Laufs, den der Hub außerhalb des Projekts festhält. */
+export interface LoopDarkBranch {
+  branch: string;
+  baseSha: string;
+  /** Der Auftragstext, damit ein Nachfolger ihn nicht neu braucht. */
+  requirement?: string;
+  criteria?: readonly LoopDarkCriterion[];
+}
+
+/** ADR-0133: der letzte frühere Lauf am selben Ziel — Grundlage zum Weiterführen. */
+export interface LoopDarkPrevious extends LoopDarkBranch {
+  merged: boolean;
+  gate?: LoopDarkGateName;
+  reason?: string;
 }
 
 /** `mergeAuthorized`: Für diesen Lauf ist der Merge-Befehl bereits freigegeben (K7) — auch wenn der Hub inzwischen ablehnt. */
 export type LoopDarkVerdict =
-  | { ok: true; limits: LoopDarkLimits; mergeAuthorized: boolean }
+  | { ok: true; limits: LoopDarkLimits; mergeAuthorized: boolean; /** Nur von `admit`. */ previous?: LoopDarkPrevious }
   | { ok: false; reason: string; mergeAuthorized: boolean };
 
 export type LoopDarkOutcome =
@@ -129,12 +153,17 @@ export interface LoopDarkTrail {
  * vor jedem Schritt mit Außenwirkung und meldet genau ein Ergebnis zurück.
  */
 export interface LoopDarkGate {
-  /** Zulassung eines Laufs; für dieselbe Session wiederholbar (K7), zählt dann nicht neu. */
+  /**
+   * Zulassung eines Laufs; für dieselbe offene Session wiederholbar (K7), zählt dann nicht neu.
+   * ADR-0133: ein blockierter Lauf derselben Session wird damit neu zugelassen.
+   */
   admit(run: { project: string; target: string }): Promise<LoopDarkVerdict>;
   check(): Promise<LoopDarkVerdict>;
   /** Unmittelbar vor dem Merge-Befehl: schreibt die Freigabe dauerhaft. */
   authorizeMerge(): Promise<LoopDarkVerdict>;
   settle(outcome: LoopDarkOutcome): void;
+  /** ADR-0133: Branch und eingefrorene Abnahmekriterien dieses Laufs festhalten. */
+  record?(state: LoopDarkBranch): void;
   /**
    * ADR-0132: den veröffentlichten Branch dieses Laufs als Trail verknüpfen.
    * Wiederholbar; Sichtbarkeit, nie ein Gate. Ohne Entire `linked: false`.
@@ -159,6 +188,12 @@ export interface LoopConnector {
   readonly version: string;
   capabilities(): LoopCapabilities;
   start(spec: LoopStartSpec, ctx: AdapterContext, io: LoopIo): Promise<SessionHandle>;
+  /**
+   * ADR-0133: Arbeitet dieser Lauf zwischen zwei Zügen selbst weiter bzw. wartet er
+   * auf etwas? Dann nimmt der Hub ihn nach einem Neustart wieder auf (`start` mit
+   * dem gespeicherten Cursor) und beendet ihn beim Herunterfahren nicht.
+   */
+  resumesAfterRestart?(spec: LoopStartSpec, cursor: unknown): boolean;
   control(handle: SessionHandle, input: LoopControlInput, ctx: AdapterContext): Promise<Ack>;
   status(handle: SessionHandle): Promise<HealthReport>;
   /** Richtet das Loop-System für ein Repo ein (nur mit `capabilities().onboarding`). Wirft nie; Fehler als `ok: false`. */

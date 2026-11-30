@@ -22,7 +22,7 @@ test.describe("Ralph im Hub (EPIC-P54)", () => {
     await app.getByRole("button", { name: "Neue Session" }).click();
     const loop = app.getByLabel("Loop", { exact: true });
     await loop.selectOption("ralph-hub");
-    await app.getByLabel("Ziel (Epic oder Bug)").fill("EPIC-T1");
+    await app.getByLabel("Ziel (Epic, Bug oder neuer Kurzname)").fill("EPIC-T1");
     await app.getByLabel(/Agenten-Befehl/).fill(agent);
     await app.getByRole("button", { name: "Starten" }).click();
     await expect(app).toHaveURL(/#\/sessions\//, { timeout: 15_000 });
@@ -48,7 +48,7 @@ test.describe("Ralph im Hub (EPIC-P54)", () => {
   test("ohne Agenten-Befehl kein Start — Pflichtfeld blockiert laut (AC-P54-3)", async ({ app }) => {
     await app.getByRole("button", { name: "Neue Session" }).click();
     await app.getByLabel("Loop", { exact: true }).selectOption("ralph-hub");
-    await app.getByLabel("Ziel (Epic oder Bug)").fill("EPIC-T1");
+    await app.getByLabel("Ziel (Epic, Bug oder neuer Kurzname)").fill("EPIC-T1");
     const start = app.getByRole("button", { name: "Starten" });
     await expect(start).toBeDisabled();
     await expect(app.locator(".loop-block")).toContainText(/fehlt/);
@@ -93,7 +93,7 @@ test.describe("Dark Factory (EPIC-P91, ADR-0129)", () => {
     await app.getByRole("button", { name: "Neue Session" }).click();
     await app.getByLabel("Loop", { exact: true }).selectOption("ralph-hub");
     await expect(app.getByLabel("Betriebsart")).toHaveValue("goal-gate");
-    await app.getByLabel("Ziel (Epic oder Bug)").fill("EPIC-T2");
+    await app.getByLabel("Ziel (Epic, Bug oder neuer Kurzname)").fill("EPIC-T2");
     await app.getByLabel(/Agenten-Befehl/).fill(agent);
     await app.getByLabel("Betriebsart").selectOption("dark");
     const start = app.getByRole("button", { name: "Starten" });
@@ -114,6 +114,36 @@ test.describe("Dark Factory (EPIC-P91, ADR-0129)", () => {
     expect((await hub.api<DarkStatus>("/api/dark-factory")).body.runs).toMatchObject([{ sessionId: id, target: "EPIC-T2", outcome: { result: "merged" } }]);
     // T91.12/AC-P91-8: das Projekt kennt Entire nicht — der Trail wird laut übersprungen, der Lauf merged trotzdem.
     expect(events.filter((e) => e.payload?.kind === "loop.trail").map((e) => e.payload.linked)).toEqual([false, false]);
+  });
+
+  test("rotes CI → der Lauf repariert, hält an, und „Weiter“ führt ihn zum Merge (AC-P91-11/12)", async ({ app, hub }) => {
+    test.setTimeout(120_000);
+    const repo = darkRepo(hub);
+    repo.push("epics/EPIC-T3-weiter.md", "# EPIC-T3\n\n- [ ] **T3.1** Eine Aufgabe\n");
+    repo.setChecks("FAILURE");
+    await app.getByRole("button", { name: "Neue Session" }).click();
+    await app.getByLabel("Loop", { exact: true }).selectOption("ralph-hub");
+    await app.getByLabel("Ziel (Epic, Bug oder neuer Kurzname)").fill("EPIC-T3");
+    await app.getByLabel(/Agenten-Befehl/).fill(agent);
+    await app.getByLabel("Betriebsart").selectOption("dark");
+    await app.getByLabel("Außenwirkung bestätigen").check();
+    await app.getByRole("button", { name: "Starten" }).click();
+    await expect(app).toHaveURL(/#\/sessions\//, { timeout: 15_000 });
+    const id = app.url().split("/sessions/")[1]!.split(/[?#]/)[0]!;
+    const ends = async () => (await hub.events(id)).filter((e) => e.payload?.kind === "loop.notify" && e.payload?.mode === "dark").map((e) => e.payload.status);
+
+    await expect.poll(ends, { timeout: 60_000 }).toEqual(["blocked"]);
+    expect((await hub.events(id)).filter((e) => e.payload?.kind === "loop.repair").map((e) => e.payload.attempt)).toEqual([1, 2, 3]);
+    await expect(app.getByText(/„Weiter“ nimmt den Lauf wieder auf/).first()).toBeVisible({ timeout: 10_000 });
+    // Auch ein Hub-Neustart verliert den angehaltenen Lauf nicht.
+    await hub.restart();
+    await app.reload();
+    repo.setChecks("SUCCESS");
+    await app.getByRole("button", { name: "Weiter", exact: true }).click();
+    await expect.poll(ends, { timeout: 60_000 }).toEqual(["blocked", "merged"]);
+    expect(repo.ghCalls("pr create")).toHaveLength(1);
+    expect(repo.git("rev-parse", "main")).toBe(repo.git("rev-parse", "ralph/EPIC-T3"));
+    expect((await hub.api<DarkStatus>("/api/dark-factory")).body.runs.map((r) => r.outcome?.result)).toEqual(["merged"]);
   });
 
   test("„Bug angelegt“ startet per Automation; Hub-Neustart in der CI-Wartezeit ergibt keinen zweiten PR (AC-P91-3, K7)", async ({ hub }) => {

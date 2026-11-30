@@ -1,19 +1,41 @@
 import { randomBytes } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
-import type { AdapterContext, LoopDarkGate, LoopDarkGateName, LoopDarkLimits, LoopDarkOutcome, LoopSessionStarter } from "@ancientvoid/contracts";
+import type { AdapterContext, LoopDarkCriterion, LoopDarkGate, LoopDarkGateName, LoopDarkLimits, LoopDarkOutcome, LoopDarkPrevious, LoopSessionStarter } from "@ancientvoid/contracts";
 import { evaluateChecks, parsePrList, parsePrView, PR_FIELDS, PR_VIEW_FIELDS, type PullRequest } from "./github.ts";
+import { composeCriteria } from "./plan.ts";
 import { runCommand, type CommandResult } from "./shell.ts";
 
 /** ADR-0129: die Phasen eines Dark-Laufs. `done` ist endgültig (K7: nichts läuft erneut). */
 export type DarkPhase = "prepare" | "work" | "review" | "publish" | "ci" | "merge" | "done";
 
+/** ADR-0133: Rückmeldung eines roten Gates an den nächsten Arbeitszug. */
+export interface DarkFeedback {
+  gate: LoopDarkGateName;
+  reason: string;
+  /** Datei mit dem Protokoll roter CI-Checks. */
+  log?: string;
+}
+
 /** Teil des Loop-Cursors (K7). */
 export interface DarkCursor {
   phase: DarkPhase;
   originalBranch?: string;
+  /** Ohne Angabe `ralph/<Ziel>`. */
+  branch?: string;
   baseSha?: string;
   headSha?: string;
+  /** Stände, die dieser Lauf selbst gepusht hat (oder beim Weiterführen vorfand). */
+  pushed?: string[];
+  /** Verbrauchte Reparaturversuche. */
+  repairs?: number;
+  feedback?: DarkFeedback;
+  /** Auftragstext, gelesen vor dem ersten Zug (danach kann ihn der Lauf nicht ändern). */
+  requirement?: string;
+  /** Eingefrorene Abnahmekriterien: die Review prüft genau diese. */
+  criteria?: LoopDarkCriterion[];
+  /** Der frühere Lauf am Ziel, wie ihn der Hub bei der Zulassung nannte. */
+  previous?: LoopDarkPrevious;
   review?: { nonce: string; sessionId: string; since: number };
   pr?: { number: number; url: string };
   /** ADR-0132: der Branch ist als Trail verknüpft. */
@@ -26,6 +48,10 @@ export interface DarkCursor {
 interface ReviewVerdict {
   status: string;
   notes?: string;
+  /** Die Review kam nicht zu einem Urteil (Turn-Limit). */
+  noVerdict?: boolean;
+  /** Urteil je Abnahmekriterium. */
+  criteria: Record<string, boolean>;
 }
 
 export interface DarkHost {
@@ -51,14 +77,33 @@ export interface DarkHost {
   note(kind: string, summary: string, payload: Record<string, unknown>): void;
   readReview(file: string): ReviewVerdict | null;
   tasksOpen(): string | null;
+  /** „neu beginnen“ statt einen früheren Branch weiterzuführen. */
+  fresh: boolean;
+  /** Gibt es einen Auftrag: Text vom Start oder Epic-/Bug-Datei auf der Basis? */
+  hasAssignment(basePaths: readonly string[]): boolean;
+  /** Der Branch ist ausgecheckt: Tasks, Auftrag und State von dort übernehmen. */
+  branchReady(continued: boolean): void;
+  /** Kriterien aus Epic oder Plan (samt Auftrag); leer, solange kein Plan da ist. */
+  proposedCriteria(): LoopDarkCriterion[];
+  /** Den Arbeits-State für einen weiteren Versuch öffnen. */
+  reopen(feedback: DarkFeedback | undefined): void;
+  /** Auftrag und Kriterien für die Review-Session ablegen. */
+  writeBrief(nonce: string): void;
 }
 
-/** Ein rotes Gate: benannt, endgültig, nie still. */
+/** Was ein rotes Gate heilen kann: ein weiterer Arbeitszug oder eine neue Review. */
+export type DarkRetry = "work" | "review";
+
+/** Ein rotes Gate: benannt, nie still. Ohne `retry` endet der Lauf sofort. */
 class Blocked extends Error {
   readonly gate: LoopDarkGateName;
-  constructor(gate: LoopDarkGateName, reason: string) {
+  readonly retry: DarkRetry | undefined;
+  readonly log: string | undefined;
+  constructor(gate: LoopDarkGateName, reason: string, retry?: DarkRetry, log?: string) {
     super(reason);
     this.gate = gate;
+    this.retry = retry;
+    this.log = log;
   }
 }
 /** Die Session wurde getrennt: kein Ergebnis, der Cursor trägt den Stand. */
@@ -68,9 +113,11 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const clip = (s: string, max = 200) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
 const firstLine = (s: string) => clip(s.trim().split("\n")[0] ?? "", 160);
 
-const darkBranch = (target: string): string => `ralph/${target}`;
+/** Versuche für Netzbefehle, die ohne Schaden wiederholt werden dürfen. */
+const NETWORK_TRIES = 3;
+const LOG_CHARS = 20_000;
 export const reviewFileName = (target: string, nonce: string): string => `${target}-review-${nonce}-state.json`;
-const mergeMarker = (runDir: string): string => join(runDir, "merge-attempt");
+export const mergeMarker = (runDir: string): string => join(runDir, "merge-attempt");
 
 /** Wo gerade steht, benennt auch das Gate eines unerwarteten Fehlers. */
 const GATE_OF: Record<Exclude<DarkPhase, "done">, LoopDarkGateName> = { prepare: "verify", work: "verify", review: "review", publish: "merge", ci: "ci", merge: "merge" };
@@ -86,30 +133,114 @@ export class DarkRun {
     return this.h.cursor.phase === "done";
   }
 
-  /** Vor dem ersten Zug: sauberer Arbeitsbaum und ein frischer Branch von der Basis. */
+  get branch(): string {
+    return this.h.cursor.branch ?? `ralph/${this.h.target}`;
+  }
+
+  /**
+   * Vor dem ersten Zug: sauberer Arbeitsbaum, dann der Branch eines früheren
+   * Laufs (weiterführen) oder ein frischer von der Basis.
+   */
   async prepare(): Promise<boolean> {
     if (this.h.cursor.phase !== "prepare") return !this.done;
     return this.guarded(async () => {
       const limits = await this.allow("verify");
-      const branch = darkBranch(this.h.target);
       await this.ignoreStateDir();
-      if ((await this.out("verify", ["git", "status", "--porcelain"])) !== "") throw new Blocked("verify", "Arbeitsbaum nicht sauber — ein Dark-Lauf übernimmt keine fremden Änderungen");
       const current = await this.out("verify", ["git", "rev-parse", "--abbrev-ref", "HEAD"]);
-      await this.must("verify", ["git", "fetch", "--no-tags", "origin", limits.baseBranch]);
-      const baseSha = await this.out("verify", ["git", "rev-parse", `refs/remotes/origin/${limits.baseBranch}`]);
-      const local = (await this.run(["git", "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`])).code === 0;
-      const remote = (await this.out("verify", ["git", "ls-remote", "--heads", "origin", branch])) !== "";
-      const adopted = local && !remote && current === branch && (await this.out("verify", ["git", "rev-parse", "HEAD"])) === baseSha;
-      if ((local || remote) && !adopted) throw new Blocked("verify", `Branch ${branch} existiert bereits — erst von einem Menschen prüfen oder löschen`);
-      if (!adopted) {
-        this.h.cursor.originalBranch = current === "HEAD" ? await this.out("verify", ["git", "rev-parse", "HEAD"]) : current;
-        this.h.save();
-        await this.must("verify", ["git", "checkout", "--no-track", "-b", branch, baseSha]);
-      }
-      this.h.cursor.baseSha = baseSha;
-      this.enter("work");
-      this.gateEvent("verify", "running", `Branch ${branch} von origin/${limits.baseBranch} angelegt`);
+      const previous = this.h.cursor.previous;
+      const resume = previous && !previous.merged && !this.h.fresh ? previous : null;
+      // Unfertiges auf dem eigenen Branch eines früheren Laufs gehört zu dessen Arbeit.
+      if (resume?.branch !== current && (await this.out("verify", ["git", "status", "--porcelain"])) !== "") throw new Blocked("verify", "Arbeitsbaum nicht sauber — ein Dark-Lauf übernimmt keine fremden Änderungen");
+      await this.network("verify", ["git", "fetch", "--no-tags", "origin", limits.baseBranch]);
+      const listed = await this.out("verify", ["git", "ls-tree", "-r", "--name-only", `refs/remotes/origin/${limits.baseBranch}`, "--", "epics", "bugs"]);
+      if (!resume?.criteria?.length && !this.h.hasAssignment(listed.split("\n"))) throw new Blocked("verify", `Kein Auftrag: weder Anforderungstext noch Epic- oder Bug-Datei zu ${this.h.target}`);
+      if (resume && (await this.branchState(resume.branch)).exists) await this.continueBranch(resume, current);
+      else await this.freshBranch(limits, current);
     });
+  }
+
+  private async branchState(branch: string): Promise<{ local: boolean; remote: string | null; exists: boolean }> {
+    const local = (await this.run(["git", "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`])).code === 0;
+    const listed = (await this.network("verify", ["git", "ls-remote", "--heads", "origin", `refs/heads/${branch}`])).stdout.trim();
+    const remote = listed ? listed.split(/\s/)[0]! : null;
+    return { local, remote, exists: local || remote !== null };
+  }
+
+  private async freshBranch(limits: LoopDarkLimits, current: string): Promise<void> {
+    const baseSha = await this.out("verify", ["git", "rev-parse", `refs/remotes/origin/${limits.baseBranch}`]);
+    let branch = `ralph/${this.h.target}`;
+    const state = await this.branchState(branch);
+    // Ein beim Anlegen unterbrochener Lauf: der leere Branch ist schon ausgecheckt.
+    const adopted = state.local && state.remote === null && current === branch && (await this.out("verify", ["git", "rev-parse", "HEAD"])) === baseSha;
+    if (state.exists && !adopted) {
+      if (!this.h.fresh && !this.h.cursor.previous) throw new Blocked("verify", `Branch ${branch} existiert bereits und stammt aus keinem Dark-Lauf dieses Hubs — mit „neu beginnen“ starten oder prüfen und löschen`);
+      let free: string | null = null;
+      for (let n = 2; n <= 20 && !free; n++) if (!(await this.branchState(`${branch}-${n}`)).exists) free = `${branch}-${n}`;
+      if (!free) throw new Blocked("verify", `Kein freier Branch-Name für ${this.h.target} — alte Branches aufräumen`);
+      branch = free;
+    }
+    this.h.cursor.branch = branch;
+    if (!adopted) {
+      this.h.cursor.originalBranch = current === "HEAD" ? await this.out("verify", ["git", "rev-parse", "HEAD"]) : current;
+      this.h.save();
+      await this.must("verify", ["git", "checkout", "--no-track", "-b", branch, baseSha]);
+    }
+    this.h.branchReady(false);
+    this.ready(baseSha, `Branch ${branch} von origin/${limits.baseBranch} angelegt`);
+  }
+
+  /** ADR-0133: Branch, Basis und Kriterien kommen vom Hub, nicht aus dem Projekt. */
+  private async continueBranch(previous: LoopDarkPrevious, current: string): Promise<void> {
+    const { branch, baseSha } = previous;
+    const state = await this.branchState(branch);
+    if (current !== branch && current !== "HEAD") this.h.cursor.originalBranch = current;
+    this.h.save();
+    if (state.remote) await this.network("verify", ["git", "fetch", "--no-tags", "origin", branch]);
+    if (state.local) {
+      await this.must("verify", ["git", "checkout", branch]);
+      if (state.remote && (await this.run(["git", "merge-base", "--is-ancestor", state.remote, "HEAD"])).code !== 0) await this.must("verify", ["git", "merge", "--ff-only", state.remote]);
+    } else await this.must("verify", ["git", "checkout", "--no-track", "-b", branch, state.remote!]);
+    if ((await this.run(["git", "merge-base", "--is-ancestor", baseSha, "HEAD"])).code !== 0) throw new Blocked("verify", `Branch ${branch} steht nicht mehr auf seiner Basis (umgeschrieben)`);
+    this.h.cursor.branch = branch;
+    this.h.cursor.pushed = state.remote ? [state.remote] : [];
+    this.h.branchReady(true);
+    // Die früher festgehaltenen Kriterien gelten weiter, auch wenn der Branch sein Epic geändert hat.
+    const kept = composeCriteria(previous.criteria ?? [], this.h.cursor.requirement ?? null);
+    if (kept.length > 0) this.h.cursor.criteria = kept;
+    const feedback = previous.gate && previous.reason ? { gate: previous.gate, reason: previous.reason } : undefined;
+    if (feedback) this.h.cursor.feedback = feedback;
+    this.h.reopen(feedback);
+    this.ready(baseSha, `Branch ${branch} eines früheren Laufs weitergeführt`);
+  }
+
+  private ready(baseSha: string, detail: string): void {
+    this.h.cursor.baseSha = baseSha;
+    this.enter("work");
+    this.freeze();
+    this.record();
+    const requirement = this.h.cursor.requirement;
+    this.h.note("loop.info", `ralph-hub dark: Arbeit auf Branch ${this.branch}`, { source: "ralph-hub", epic: this.h.target, mode: "dark", branch: this.branch, ...(requirement ? { requirement: clip(requirement, 600) } : {}) });
+    this.gateEvent("verify", "running", detail);
+  }
+
+  private record(): void {
+    const { baseSha, criteria, requirement } = this.h.cursor;
+    if (baseSha) this.h.gate.record?.({ branch: this.branch, baseSha, ...(criteria ? { criteria } : {}), ...(requirement ? { requirement } : {}) });
+  }
+
+  /** Kriterien einfrieren, sobald es sie gibt; spätere Änderungen am State zählen nicht. */
+  freezeCriteria(): void {
+    if (!this.done && this.freeze()) this.record();
+  }
+
+  private freeze(): boolean {
+    if (this.h.cursor.criteria?.length) return false;
+    const criteria = this.h.proposedCriteria();
+    if (criteria.length === 0) return false;
+    this.h.cursor.criteria = criteria;
+    this.h.save();
+    this.h.note("loop.info", `ralph-hub dark: ${criteria.length} Abnahmekriterien festgehalten`, { source: "ralph-hub", epic: this.h.target, mode: "dark", criteria: criteria.map((c) => c.id).slice(0, 30) });
+    return true;
   }
 
   /** Nach jedem Agenten-Zug: ein Merge-Versuch beendet den Lauf laut. */
@@ -117,23 +248,35 @@ export class DarkRun {
     return this.guarded(async () => this.checkMarker());
   }
 
-  /** Der Arbeitslauf endete ohne grünes Gate (blockiert, gestoppt, Turn-Limit, State unlesbar). */
-  async fail(gate: LoopDarkGateName, reason: string): Promise<void> {
+  /**
+   * Der Arbeitslauf endete ohne grünes Gate (blockiert, gestoppt, Turn-Limit,
+   * State unlesbar). `retry`: ein weiterer Versuch kann es heilen.
+   */
+  async fail(gate: LoopDarkGateName, reason: string, retry?: DarkRetry): Promise<void> {
     await this.guarded(async () => {
       this.checkMarker();
-      throw new Blocked(gate, reason);
+      throw new Blocked(gate, reason, retry);
     });
   }
 
-  /** Ab grünem Arbeitsstand bis zum Merge; nach einem Neustart ab der gespeicherten Phase. */
+  /**
+   * Ab grünem Arbeitsstand bis zum Merge; nach einem Neustart ab der
+   * gespeicherten Phase. Kehrt zurück, wenn der Lauf beendet ist oder wieder
+   * Arbeit braucht (Phase `work`).
+   */
   async conclude(): Promise<void> {
-    await this.guarded(async () => {
-      if (this.h.cursor.phase === "work") await this.verify();
-      if (this.h.cursor.phase === "review") await this.review();
-      if (this.h.cursor.phase === "publish") await this.publish();
-      if (this.h.cursor.phase === "ci") await this.waitForCi();
-      if (this.h.cursor.phase === "merge") await this.merge();
-    });
+    let go = true;
+    while (go) {
+      go = await this.guarded(async () => {
+        if (this.h.cursor.phase === "work") await this.verify();
+        if (this.h.cursor.phase === "review") await this.review();
+        if (this.h.cursor.phase === "publish") await this.publish();
+        if (this.h.cursor.phase === "ci") await this.waitForCi();
+        if (this.h.cursor.phase === "merge") await this.merge();
+      });
+      // `true` heißt: ein Gate wird wiederholt. Neue Arbeit macht die Zug-Schleife.
+      if (this.h.cursor.phase === "work") return;
+    }
   }
 
   /** Mensch stoppt die Session: Auto-Merge zurücknehmen und das Ergebnis festhalten. */
@@ -152,16 +295,18 @@ export class DarkRun {
     const limits = await this.allow("verify");
     this.checkMarker();
     const open = this.h.tasksOpen();
-    if (open) throw new Blocked("verify", open);
-    const branch = darkBranch(this.h.target);
-    if ((await this.out("verify", ["git", "rev-parse", "--abbrev-ref", "HEAD"])) !== branch) throw new Blocked("verify", `Arbeitsstand liegt nicht auf ${branch}`);
-    if ((await this.out("verify", ["git", "status", "--porcelain"])) !== "") throw new Blocked("verify", "Nicht alles committet — der Arbeitsbaum ist nicht sauber");
+    if (open) throw new Blocked("verify", open, "work");
+    this.freezeCriteria();
+    if (!this.h.cursor.criteria?.length) throw new Blocked("verify", "Plan fehlt: keine Abnahmekriterien in der State-Datei (acceptance)", "work");
+    const branch = this.branch;
+    if ((await this.out("verify", ["git", "rev-parse", "--abbrev-ref", "HEAD"])) !== branch) throw new Blocked("verify", `Arbeitsstand liegt nicht auf ${branch}`, "work");
+    if ((await this.out("verify", ["git", "status", "--porcelain"])) !== "") throw new Blocked("verify", "Nicht alles committet — der Arbeitsbaum ist nicht sauber", "work");
     const head = await this.out("verify", ["git", "rev-parse", "HEAD"]);
     const base = this.h.cursor.baseSha!;
     if ((await this.run(["git", "merge-base", "--is-ancestor", base, head])).code !== 0) throw new Blocked("verify", "Branch steht nicht mehr auf seiner Basis (umgeschrieben)");
-    await this.must("verify", ["git", "fetch", "--no-tags", "origin", limits.baseBranch]);
+    await this.network("verify", ["git", "fetch", "--no-tags", "origin", limits.baseBranch]);
     const total = Number(await this.out("verify", ["git", "rev-list", "--count", `${base}..${head}`]));
-    if (!(total > 0)) throw new Blocked("verify", "Keine Commits auf dem Branch — nichts zu mergen");
+    if (!(total > 0)) throw new Blocked("verify", "Keine Commits auf dem Branch — nichts zu mergen", "work");
     await this.notOnBase(limits, base, head, total);
     const diff = await this.must("verify", ["git", "diff", "--numstat", "--no-renames", "-z", `origin/${limits.baseBranch}...${head}`]);
     let lines = 0;
@@ -169,12 +314,12 @@ export class DarkRun {
       const [added, deleted, ...rest] = entry.split("\t");
       const path = rest.join("\t");
       if (!path) throw new Blocked("verify", "git diff --numstat: unbekanntes Format");
-      if (path.startsWith(".github/")) throw new Blocked("verify", `Änderung an der CI (${clip(path, 80)}) — ein Lauf ändert nicht, was ihn freigibt`);
-      if (path === this.h.stateDirName || path.startsWith(`${this.h.stateDirName}/`)) throw new Blocked("verify", `State-Datei im Commit (${clip(path, 80)})`);
-      if (added === "-" || deleted === "-") throw new Blocked("verify", `Binärdatei im Diff (${clip(path, 80)}) — Größe nicht prüfbar`);
+      if (path.startsWith(".github/")) throw new Blocked("verify", `Änderung an der CI (${clip(path, 80)}) — ein Lauf ändert nicht, was ihn freigibt`, "work");
+      if (path === this.h.stateDirName || path.startsWith(`${this.h.stateDirName}/`)) throw new Blocked("verify", `State-Datei im Commit (${clip(path, 80)})`, "work");
+      if (added === "-" || deleted === "-") throw new Blocked("verify", `Binärdatei im Diff (${clip(path, 80)}) — Größe nicht prüfbar`, "work");
       lines += Number(added) + Number(deleted);
     }
-    if (!(lines <= limits.maxDiffLines)) throw new Blocked("verify", `Diff zu groß: ${lines} Zeilen, erlaubt ${limits.maxDiffLines}`);
+    if (!(lines <= limits.maxDiffLines)) throw new Blocked("verify", `Diff zu groß: ${lines} Zeilen, erlaubt ${limits.maxDiffLines}`, "work");
     this.h.cursor.headSha = head;
     this.gateEvent("verify", "green", `${total} Commit(s), ${lines} Zeilen`);
     this.enter("review");
@@ -187,6 +332,7 @@ export class DarkRun {
     if (!review) {
       if (!this.h.startSession) throw new Blocked("review", "Kein Review-Starter — ohne Review-Rolle wird nicht gemergt");
       const nonce = randomBytes(8).toString("hex");
+      this.h.writeBrief(nonce);
       const started = await this.h.startSession({
         project: this.h.project,
         goal: `Ralph Dark-Review: ${this.h.target}`,
@@ -201,7 +347,7 @@ export class DarkRun {
         },
       });
       this.alive();
-      if ("error" in started) throw new Blocked("review", `Review nicht startbar: ${firstLine(started.error)}`);
+      if ("error" in started) throw new Blocked("review", `Review nicht startbar: ${firstLine(started.error)}`, "review");
       review = { nonce, sessionId: started.sessionId, since: Date.now() };
       this.h.cursor.review = review;
       this.h.save();
@@ -214,13 +360,19 @@ export class DarkRun {
       this.checkMarker();
       const verdict = this.h.readReview(file);
       if (verdict) {
-        const ok = verdict.status === "wartend";
+        const ids = (this.h.cursor.criteria ?? []).map((c) => c.id);
+        const failed = ids.filter((id) => verdict.criteria[id] === false);
+        const missing = ids.filter((id) => verdict.criteria[id] === undefined);
+        const ok = verdict.status === "wartend" && !verdict.noVerdict && failed.length === 0 && missing.length === 0;
         const summary = verdict.notes ?? "ohne Fazit";
         this.h.note("loop.review", `ralph-hub dark: Review ${ok ? "grün" : `rot (${clip(verdict.status, 40)})`}: ${summary}`, { source: "ralph-hub", epic: this.h.target, reviewSession: review.sessionId, ok });
-        if (!ok) throw new Blocked("review", `Review ${clip(verdict.status, 40)}: ${summary}`);
+        if (verdict.noVerdict) throw new Blocked("review", `Review ohne Urteil: ${summary}`, "review");
+        if (failed.length > 0) throw new Blocked("review", `Abnahmekriterien nicht erfüllt: ${clip(failed.join(", "), 80)} — ${summary}`, "work");
+        if (verdict.status !== "wartend") throw new Blocked("review", `Review ${clip(verdict.status, 40)}: ${summary}`, verdict.status === "blocked" ? "work" : undefined);
+        if (missing.length > 0) throw new Blocked("review", `Review ohne Urteil zu: ${clip(missing.join(", "), 100)}`, "review");
         break;
       }
-      if (Date.now() - review.since > limits.reviewTimeoutMs) throw new Blocked("review", `Review ohne Fazit nach ${Math.round(limits.reviewTimeoutMs / 60_000)} min`);
+      if (Date.now() - review.since > limits.reviewTimeoutMs) throw new Blocked("review", `Review ohne Fazit nach ${Math.round(limits.reviewTimeoutMs / 60_000)} min`, "review");
       await sleep(this.h.pollMs);
       await this.allow("review");
     }
@@ -232,30 +384,45 @@ export class DarkRun {
   private async publish(): Promise<void> {
     const limits = await this.allow("merge");
     const head = this.h.cursor.headSha!;
-    const branch = darkBranch(this.h.target);
+    const branch = this.branch;
     let pr = await this.findPr(limits);
     if (pr === "merged") return;
     if (!pr) {
       await this.unchanged();
-      await this.must("merge", ["git", "push", "origin", `${head}:refs/heads/${branch}`]);
+      // Vor dem Push merken: nach einem Absturz gilt dieser Stand als eigener.
+      this.h.cursor.pushed = [...new Set([...(this.h.cursor.pushed ?? []), head])];
+      this.h.save();
+      await this.network("merge", ["git", "push", "origin", `${head}:refs/heads/${branch}`]);
       this.alive();
-      const body = [
-        `Automatischer Dark-Lauf (ADR-0129) am Ziel ${this.h.target}.`,
-        "",
-        `- Geprüfter Stand: ${head}`,
-        `- Review-Session: ${this.h.cursor.review?.sessionId ?? "?"}`,
-        "- Merge nur durch den Hub-Connector nach grünen Pflicht-Checks.",
-      ].join("\n");
-      await this.must("merge", [this.h.gh, "pr", "create", "--head", branch, "--base", limits.baseBranch, "--title", this.title(), "--body", body]);
-      this.alive();
+      // Nach einer Reparatur zeigt der offene PR jetzt auf den neuen Stand.
       pr = await this.findPr(limits);
       if (pr === "merged") return;
-      if (!pr) throw new Blocked("merge", "PR nach dem Anlegen nicht auffindbar");
     }
+    if (!pr) pr = await this.createPr(limits);
+    if (pr === "merged") return;
     this.h.cursor.pr = { number: pr.number, url: pr.url };
     this.h.cursor.since = Date.now();
     this.enter("ci");
     this.gateEvent("ci", "running", `PR #${pr.number} wartet auf Checks`);
+  }
+
+  private async createPr(limits: LoopDarkLimits): Promise<PullRequest | "merged"> {
+    const body = [
+      `Automatischer Dark-Lauf (ADR-0129) am Ziel ${this.h.target}.`,
+      "",
+      `- Geprüfter Stand: ${this.h.cursor.headSha}`,
+      `- Review-Session: ${this.h.cursor.review?.sessionId ?? "?"}`,
+      ...(this.h.cursor.criteria ?? []).map((c) => `- [x] ${c.id}: ${clip(c.text, 160)}`),
+      "- Merge nur durch den Hub-Connector nach grünen Pflicht-Checks.",
+    ].join("\n");
+    for (let attempt = 1; ; attempt++) {
+      const result = await this.run([this.h.gh, "pr", "create", "--head", this.branch, "--base", limits.baseBranch, "--title", this.title(), "--body", body]);
+      // Auch nach einem Fehler nachsehen: die Antwort kann verloren gegangen sein.
+      const pr = await this.findPr(limits);
+      if (pr) return pr;
+      if (attempt >= NETWORK_TRIES) throw new Blocked("merge", result.code !== 0 ? `gh pr create fehlgeschlagen: ${firstLine(result.stderr)}` : "PR nach dem Anlegen nicht auffindbar");
+      await this.backoff(attempt);
+    }
   }
 
   private async waitForCi(): Promise<void> {
@@ -265,7 +432,7 @@ export class DarkRun {
       if (await this.judgePr(pr)) return;
       const limits = await this.allow("ci");
       const verdict = evaluateChecks(pr.checks, limits.requiredChecks);
-      if (verdict.state === "red") throw new Blocked("ci", `CI rot: ${clip(verdict.failed.join(", "), 140)}`);
+      if (verdict.state === "red") throw new Blocked("ci", `CI rot: ${clip(verdict.failed.join(", "), 140)}`, "work", await this.ciLog(pr, verdict.failed));
       if (verdict.state === "green") {
         this.gateEvent("ci", "green", `Pflicht-Checks grün: ${limits.requiredChecks.join(", ")}`);
         this.enter("merge");
@@ -328,11 +495,12 @@ export class DarkRun {
   }
 
   private async findPr(limits: LoopDarkLimits): Promise<PullRequest | "merged" | null> {
-    const branch = darkBranch(this.h.target);
-    const result = await this.must("merge", [this.h.gh, "pr", "list", "--head", branch, "--base", limits.baseBranch, "--state", "all", "--limit", "30", "--json", PR_FIELDS]);
+    const result = await this.network("merge", [this.h.gh, "pr", "list", "--head", this.branch, "--base", limits.baseBranch, "--state", "all", "--limit", "30", "--json", PR_FIELDS]);
     this.alive();
     const list = parsePrList(result.stdout);
-    const stale = list.find((p) => p.state === "OPEN" && p.headRefOid !== this.h.cursor.headSha);
+    // Ein offener PR auf einem Stand, den dieser Lauf selbst gepusht hat, wird beim Push nachgezogen.
+    const ours = new Set([this.h.cursor.headSha, ...(this.h.cursor.pushed ?? [])]);
+    const stale = list.find((p) => p.state === "OPEN" && !ours.has(p.headRefOid));
     if (stale) throw new Blocked("merge", `Offener PR mit anderem Stand: ${stale.url}`);
     const own = list.find((p) => p.headRefOid === this.h.cursor.headSha);
     if (!own) return null;
@@ -377,9 +545,9 @@ export class DarkRun {
     const head = await this.out("review", ["git", "rev-parse", "HEAD"]);
     const branch = await this.out("review", ["git", "rev-parse", "--abbrev-ref", "HEAD"]);
     const dirty = await this.out("review", ["git", "status", "--porcelain"]);
-    if (head !== this.h.cursor.headSha || branch !== darkBranch(this.h.target) || dirty !== "") throw new Blocked("review", "Stand nach der Prüfung geändert — geprüft ist nicht, was gemergt würde");
+    if (head !== this.h.cursor.headSha || branch !== this.branch || dirty !== "") throw new Blocked("review", "Stand nach der Prüfung geändert — geprüft ist nicht, was gemergt würde", "work");
     const limits = await this.allow("review");
-    await this.must("review", ["git", "fetch", "--no-tags", "origin", limits.baseBranch]);
+    await this.network("review", ["git", "fetch", "--no-tags", "origin", limits.baseBranch]);
     const base = this.h.cursor.baseSha!;
     await this.notOnBase(limits, base, head, Number(await this.out("review", ["git", "rev-list", "--count", `${base}..${head}`])));
   }
@@ -399,6 +567,56 @@ export class DarkRun {
     // Erst aufräumen, dann buchen: mit dem Ergebnis ist der Checkout wieder frei.
     await this.restore(true);
     this.settle({ result: "merged", prUrl });
+  }
+
+  /**
+   * ADR-0133: ein rotes Gate selbst heilen — begrenzt vom Hub, nie bei Not-Aus
+   * und nie, nachdem der Merge freigegeben war.
+   */
+  private async repair(blocked: Blocked): Promise<boolean> {
+    if (!blocked.retry) return false;
+    const verdict = await this.h.gate.check();
+    this.alive();
+    const used = this.h.cursor.repairs ?? 0;
+    if (!verdict.ok || verdict.mergeAuthorized || used >= verdict.limits.maxRepairs) return false;
+    const attempt = used + 1;
+    this.gateEvent(blocked.gate, "red", blocked.message, this.h.cursor.pr?.url);
+    this.h.note("loop.repair", `ralph-hub dark: Versuch ${attempt} von ${verdict.limits.maxRepairs} (${blocked.retry === "review" ? "neue Review" : "nacharbeiten"}) — Gate ${blocked.gate}: ${clip(blocked.message, 90)}`, {
+      source: "ralph-hub",
+      epic: this.h.target,
+      mode: "dark",
+      attempt,
+      retry: blocked.retry,
+      gate: blocked.gate,
+      reason: clip(blocked.message),
+    });
+    this.h.cursor.repairs = attempt;
+    delete this.h.cursor.review;
+    delete this.h.cursor.since;
+    if (blocked.retry === "work") {
+      const feedback: DarkFeedback = { gate: blocked.gate, reason: clip(blocked.message, 600), ...(blocked.log ? { log: blocked.log } : {}) };
+      this.h.cursor.feedback = feedback;
+      this.h.reopen(feedback);
+    }
+    this.enter(blocked.retry);
+    return true;
+  }
+
+  /** Protokoll der roten Checks für den Agenten; ohne Protokoll genügt der Name. */
+  private async ciLog(pr: PullRequest, failed: readonly string[]): Promise<string | undefined> {
+    const ids = [...new Set(pr.checks.filter((c) => c.result === "failed" && failed.includes(c.name)).flatMap((c) => /\/actions\/runs\/(\d+)/.exec(c.url ?? "")?.[1] ?? []))].slice(0, 3);
+    let log = "";
+    for (const id of ids) {
+      const result = await this.run([this.h.gh, "run", "view", id, "--log-failed"]).catch((err: unknown) => {
+        if (err instanceof Closed) throw err;
+        return null;
+      });
+      if (result?.code === 0) log += result.stdout;
+    }
+    if (!log) return undefined;
+    const file = join(this.h.runDir, "ci-log.txt");
+    writeFileSync(file, log.slice(-LOG_CHARS));
+    return file;
   }
 
   private async block(gate: LoopDarkGateName, reason: string): Promise<void> {
@@ -430,6 +648,19 @@ export class DarkRun {
       ...(outcome.result === "blocked" ? { gate: outcome.gate } : {}),
       ...(outcome.prUrl ? { prUrl: clip(outcome.prUrl, 300) } : {}),
     });
+    if (outcome.result === "merged") return;
+    // ADR-0133: ein blockierter Lauf ist angehalten, nicht verloren.
+    const next = "„Weiter“ nimmt den Lauf wieder auf, „Übergeben“ reicht ihn weiter";
+    this.h.note("loop.hold", `ralph-hub dark: angehalten — ${next}`, {
+      source: "ralph-hub",
+      epic: this.h.target,
+      mode: "dark",
+      gate: outcome.gate,
+      reason: clip(`Gate ${outcome.gate}: ${clip(outcome.reason, 120)} — ${next}`, 240),
+      ...(this.h.cursor.baseSha ? { branch: this.branch } : {}),
+      ...(outcome.prUrl ? { prUrl: clip(outcome.prUrl, 300) } : {}),
+    });
+    this.h.note("loop.command", "ralph-hub dark: angehalten", { source: "ralph-hub", mode: "dark", command: "pause", paused: true });
   }
 
   /** Den Checkout zurückgeben; nach einem roten Gate bleibt der Branch zur Ansicht stehen. */
@@ -440,7 +671,7 @@ export class DarkRun {
       const status = await this.run(["git", "status", "--porcelain"]);
       if (status.code !== 0 || status.stdout.trim() !== "") return;
       if ((await this.run(["git", "checkout", original])).code !== 0) return;
-      if (merged) await this.run(["git", "branch", "-D", darkBranch(this.h.target)]);
+      if (merged) await this.run(["git", "branch", "-D", this.branch]);
     } catch (err) {
       this.h.ctx.log("warn", "dark: checkout not restored", { error: String(err) });
     }
@@ -466,7 +697,7 @@ export class DarkRun {
     const pr = this.h.cursor.pr;
     if (this.h.cursor.trail || !this.h.gate.linkTrail || !pr) return;
     const result = await this.h.gate
-      .linkTrail({ branch: darkBranch(this.h.target), prUrl: pr.url })
+      .linkTrail({ branch: this.branch, prUrl: pr.url })
       .catch((err: unknown) => ({ linked: false, detail: err instanceof Error ? firstLine(err.message) : "unbekannter Fehler" }));
     this.alive();
     if (result.linked) {
@@ -522,14 +753,29 @@ export class DarkRun {
     return result;
   }
 
-  private async must(gate: LoopDarkGateName, argv: string[]): Promise<CommandResult> {
-    const result = await this.run(argv);
+  private async must(gate: LoopDarkGateName, argv: string[], tries = 1): Promise<CommandResult> {
+    let result = await this.run(argv);
+    for (let attempt = 1; result.code !== 0 && attempt < tries; attempt++) {
+      await this.backoff(attempt);
+      await this.allow(gate);
+      result = await this.run(argv);
+    }
     if (result.code !== 0) {
       const blob = await this.h.ctx.blob(result.stderr || result.stdout || "(keine Ausgabe)").catch(() => null);
       if (blob) this.h.note("loop.report", `ralph-hub dark: Ausgabe von ${argv[1] ?? argv[0]}`, { blob: blob.hash });
       throw new Blocked(gate, `${clip(argv.slice(0, 3).join(" "), 60)} fehlgeschlagen: ${firstLine(result.stderr)}`);
     }
     return result;
+  }
+
+  /** Ein wiederholbarer Netzbefehl: kurze Störungen beenden keinen Lauf. */
+  private network(gate: LoopDarkGateName, argv: string[]): Promise<CommandResult> {
+    return this.must(gate, argv, NETWORK_TRIES);
+  }
+
+  private async backoff(attempt: number): Promise<void> {
+    await sleep(Math.min(this.h.ciPollMs, 5_000) * attempt);
+    this.alive();
   }
 
   private async out(gate: LoopDarkGateName, argv: string[]): Promise<string> {
@@ -556,6 +802,8 @@ export class DarkRun {
       if (err instanceof Closed || this.abandoned || this.h.closed()) return false;
       const phase = this.h.cursor.phase as Exclude<DarkPhase, "done">;
       const blocked = err instanceof Blocked ? err : new Blocked(GATE_OF[phase] ?? "merge", err instanceof Error ? firstLine(err.message) : "unbekannter Fehler");
+      if (await this.repair(blocked).catch(() => false)) return true;
+      if (this.abandoned || this.h.closed()) return false;
       await this.block(blocked.gate, blocked.message);
       return false;
     }
