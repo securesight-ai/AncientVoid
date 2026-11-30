@@ -112,6 +112,15 @@ describe("ehrliche Token-Beschriftung (BUG-0184, ADR-0084)", () => {
     expect(tokenParts({ generated: null, processed: null, estimated: false })).toEqual([]);
   });
 
+  it("die Beschriftung folgt der Sprache (ADR-0101) — keine deutschen Sätze im englischen Kopf", () => {
+    vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "ancientvoid.language" ? "en" : null), setItem: () => {}, removeItem: () => {} });
+    try {
+      expect(tokenParts({ generated: 947_340, processed: 272_613_546, estimated: true })).toEqual(["947,340 tokens generated", "272.6 M tokens processed (parts estimated)"]);
+    } finally {
+      vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "ancientvoid.language" ? "de" : null), setItem: () => {}, removeItem: () => {} });
+    }
+  });
+
   it("Zug-Zeile unterscheidet erzeugt und verarbeitet", () => {
     const turns = turnTokenStats([
       ev("system", { usage: { input: 150_000, output: 40 } }, { tokensEst: 150_040 }),

@@ -2169,9 +2169,7 @@ export function SessionTail({
                     <span>
                       {todosOpen ? "▾" : "▸"} {progress.done}/{progress.total}{" "}
                       {t("composer.tasks")} {progress.percent} %
-                      {progress.etaMs !== null
-                        ? ` · noch ca. ${formatMinutes(progress.etaMs)}`
-                        : ""}
+                      {progress.etaMs !== null ? t("session.eta_suffix", { "eta": formatMinutes(progress.etaMs) }) : ""}
                     </span>
                   </button>
                   {todosOpen && progress.todos.length > 0 && (
@@ -2206,7 +2204,7 @@ export function SessionTail({
                     ? t("session.turn_median", { "med": formatMinutes(estimate.sessionMedianMs), "count": estimate.sessionTurns ?? 0 })
                     : progress.medianTurnMs !== null
                       ? t("session.turn_median", { "med": formatMinutes(progress.medianTurnMs), "count": progress.turnCount })
-                      : " · ohne Plan kein Fortschritt messbar"}
+                      : t("session.no_plan_suffix")}
                   {estimateText(estimate, progress.elapsedMs)
                     ? ` · ${estimateText(estimate, progress.elapsedMs)}`
                     : ""}

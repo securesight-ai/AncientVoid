@@ -144,6 +144,8 @@ describe("quotaSummary", () => {
     const s = quotaSummary(usage, []);
     expect(s.level).toBe("ok");
     expect(s.text).toMatch(/^5h: 38 % frei · reset \d\d:\d\d · 7d: 80 % frei/);
+    // Kurzform ohne Reset-Zeit — die Zusammenfassungszeile hat nur eine Zeile Platz.
+    expect(s.short).toBe("5h: 38 % frei · 7d: 80 % frei");
   });
 
   it("warns when a window is nearly used up", () => {
@@ -153,11 +155,11 @@ describe("quotaSummary", () => {
 
   it("falls back to the provider's own limit error", () => {
     const events = [ev(1, 0, "system", { kind: "provider.error", category: "quota", window: "5 h", resetAt: "2026-09-23 15:00:00" })];
-    expect(quotaSummary({ supported: false, quota: null }, events)).toEqual({ text: "5 h: erschöpft · frei ab 2026-09-23 15:00:00", level: "err" });
+    expect(quotaSummary({ supported: false, quota: null }, events)).toEqual({ text: "5 h: erschöpft · frei ab 2026-09-23 15:00:00", short: "5 h: erschöpft", level: "err" });
   });
 
   it("says so when nothing is known", () => {
-    expect(quotaSummary(null, [])).toEqual({ text: "Kontingent: Provider meldet nichts", level: "none" });
+    expect(quotaSummary(null, [])).toEqual({ text: "Kontingent: Provider meldet nichts", short: "", level: "none" });
   });
 });
 
@@ -176,5 +178,22 @@ describe("estimateText (EPIC-P21 T21.3)", () => {
   it("über dem P80 heißt es länger als üblich, nie eine negative Restzeit", () => {
     expect(estimateText(ok, 600_000)).toBe("länger als 80 % der Läufe (8 min) · 12 Läufe, dieses Modell");
     expect(estimateText(ok, 400_000)).toContain("≈ noch 0 min".replace("0 min", "< 1 min"));
+  });
+
+  // Nutzerwunsch 30.11.2026: die Zeile stand halb Englisch, halb Deutsch („running since … ·
+  // ≈ noch 1 min · typisch 2 min … 8 Läufe, dieser Harness“) — die Sätze folgen der Sprache.
+  it("auf Englisch spricht die Schätzung Englisch", () => {
+    vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "ancientvoid.language" ? "en" : null), setItem: () => {}, removeItem: () => {} });
+    try {
+      expect(estimateText(ok, 60_000)).toBe("≈ 4 min left · typically 5 min, up to 8 min · 12 runs, this model");
+      expect(estimateText({ ...ok, state: "too-few", n: 2, medianMs: null, p80Ms: null }, 1000)).toBe("estimate after 5 runs (2 so far)");
+      expect(quotaSummary({ supported: false, quota: null }, [ev(1, 0, "system", { kind: "provider.error", category: "quota", window: "5 h", resetAt: "2026-09-23 15:00:00" })])).toEqual({
+        text: "5 h: exhausted · free from 2026-09-23 15:00:00",
+        short: "5 h: exhausted",
+        level: "err",
+      });
+    } finally {
+      vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "ancientvoid.language" ? "de" : null), setItem: () => {}, removeItem: () => {} });
+    }
   });
 });
