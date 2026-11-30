@@ -1,6 +1,6 @@
 # EPIC-P83 — Team: gemeinsam arbeiten über mehrere AncientVoid-Instanzen
 
-**Status:** In Umsetzung — T83.0–T83.3 fertig (Zwischen-PR #438); T83.4 S1/S2 (Umschlag + Journal) begonnen, Sync/Verlauf offen; nächste Aufgabe T83.4 S3 · **Phase:** P83 · **Dauer:** 13–18 Agenten-Wochen · **Abhängigkeit:** [P82 abgeschlossen](EPIC-P82-audit-raeumen-inventar-schnitt-haertung.md) und im [Nightly auf `4f8533cf`](https://github.com/securesight-ai/AncientVoid/actions/runs/45566415645) enthalten, P6/P60 fachlich umgesetzt, P45-No-go bleibt, P30/P31 On hold unberührt. Tracker-Issue: #421.
+**Status:** In Umsetzung — T83.0–T83.3 fertig (Zwischen-PR #438); T83.4 S1/S2 (Umschlag + Journal) begonnen, Sync/Verlauf offen; nächste Aufgabe T83.4 S3 · **Phase:** P83 · **Dauer:** 13–18 Agenten-Wochen · **Abhängigkeit:** [P82 abgeschlossen](EPIC-P82-audit-raeumen-inventar-schnitt-haertung.md) und im [Nightly auf `4f8533cf`](https://github.com/securesight-ai/AncientVoid/actions/runs/45566415645) enthalten, P6/P60 fachlich umgesetzt, P45-No-go bleibt, P30/P31 On hold unberührt. **Tracker:** [#421](https://github.com/securesight-ai/AncientVoid/issues/421).
 
 Grundlagen: [Recherche und Threat Model](../docs/2026-11-24_team-kollaboration-recherche.md) ·
 [Feinkonzept](../docs/2026-11-24_team-feinkonzept.md) ·
