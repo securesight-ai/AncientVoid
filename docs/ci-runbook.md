@@ -212,18 +212,31 @@ Belege (Run-IDs) im jeweiligen PR bzw. Epic unter Abschlussnachweisen.
 ## 7. Automatische CI-Bugs (EPIC-P28, K1–K10)
 
 `nightly-bugs.yml` reagiert auf fehlgeschlagene `nightly`- und
-`pipeline-sync`-Läufe, auch wenn
-das Setup oder die Branch-Synchronisierung scheitert. Pro fehlgeschlagenem
-Job entsteht ein GitHub-Issue mit Label `bug`, SHA, Branch, Run-/Job-Link
-und Reproduktionshinweis. Ein vorhandener offener Bug desselben Jobs wird
-auf das jüngste Auftreten aktualisiert; nach Schließen erzeugt ein neuer
-Fehler einen neuen Bug.
+`pipeline-sync`-Läufe, auch wenn das Setup oder die Branch-Synchronisierung
+scheitert.
 
-**Aggregat-Job (Ergänzung 30.11.2026):** Der Aggregations-Job `e2e` wird nicht
-gemeldet, solange ein Shard rot ist — er fällt dann per Konstruktion, und sein
-Ticket wäre nur die Dublette der Shard-Tickets (#452 neben #450/#451/#460/#466).
-Ist er bei grünen Shards rot (fehlender Bericht, null Tests, benannte Skips),
-bleibt es beim Ticket.
+**Lauf-Ticket (EPIC-P94 T94.3, seit 30.11.2026):** Für `nightly` entsteht je
+rotem Lauf genau **ein** Ticket — `CI-Bug: nightly`, Marker
+`ancientvoid-nightly:nightly` — offen, solange der Workflow rot ist. Der
+verwaltete Block im Body führt Lauf-Link, SHA, Laufzeit, „N. roter Lauf in
+Folge“ (abgebrochene Läufe zählen nicht) und je Job das Ergebnis. Für
+E2E-Shards und `vitest-full` steht dort die Liste der fehlgeschlagenen Tests je
+Spec-Datei mit Zählern (fehlgeschlagen, flaky, übersprungen), gelesen aus den
+JUnit-Artefakten des Laufs (`e2e-junit.xml` je Shard, `vitest-junit.xml`) mit
+`parseJUnit` aus `scripts/ci-e2e-report.mjs`. Fehlt ein Artefakt, sagt das
+Ticket das ausdrücklich („Berichtsartefakt `e2e-report-shard-2` fehlt — keine
+Testliste für diesen Lauf“); es gibt kein stilles Zurückfallen auf die
+Job-Ebene. Ändert sich die Liste der roten Spec-Dateien gegenüber dem letzten
+roten Lauf, kommentiert der Reporter die Änderung (+/− Dateien); sonst wächst
+nur der Zähler im Body. Text außerhalb des verwalteten Blocks bleibt — dort
+trägt die Triage den Akte-Bezug je Spec-Datei. `pipeline-sync` bleibt beim
+Ticket je Job. Job-Tickets des Nightly aus der Zeit vor dieser Regel (#450,
+#451, #460, #466) schließen sich, sobald ihr Job grün läuft.
+
+**Aggregat-Job (Ergänzung 30.11.2026):** Der Aggregations-Job `e2e` steht
+solange nicht in der Job-Tabelle, wie ein Shard rot ist — er fällt dann per
+Konstruktion und beschreibt keinen eigenen Befund. Ist er bei grünen Shards
+rot (fehlender Bericht, null Tests, benannte Skips), steht er in der Tabelle.
 
 **Auto-Close (EPIC-P71, 18.11.2026 — löst die frühere Regel „Grüne Läufe
 schließen Bugs nicht automatisch" ab):** Jeder abgeschlossene `nightly`-Lauf
@@ -232,6 +245,7 @@ der Jobs, die in diesem Lauf grün waren, mit Evidenz-Kommentar (Run-ID,
 SHA, Job-Link) — das Muster des manuellen Schließens von #54–#57, jetzt
 automatisch (`closeResolved` in `scripts/ci-pipeline.mjs`, Close-Job in
 `nightly-bugs.yml`, dieselbe Concurrency-Gruppe, Code nur von `main`).
+Das Lauf-Ticket `CI-Bug: nightly` schließt nur ein komplett grüner Lauf.
 Bewusster Trade-off: Flaked ein Job zufällig grün, erzeugt ein erneutes
 Auftreten wie bisher eine neue Issue; Re-Open per `gh issue reopen <nr>`
 (Lebenszyklus: `docs/issues.md`). „workflow startup"-Bugs schließt nur ein
@@ -246,10 +260,13 @@ Close-Job mit Evidenz — ein Lauf, der älter ist als das Ticket (Re-Run eines 
 Laufs), beweist das nicht und schließt nichts.
 
 Der Reporter führt ausschließlich Code von `main` aus, liest Job-Metadaten
-über die API und führt weder Logs noch Artefakte aus. Nur dieser Workflow
-hat `issues: write`; nur `pipeline-sync.yml` hat `contents: write`. Tests selbst
-haben Leserechte. Die Implementierung und Negativfälle stehen in
-`scripts/ci-pipeline.mjs` und `scripts/ci-pipeline.test.mjs`.
+über die API und führt weder Logs noch Artefakte aus. Die Berichtsartefakte des
+roten Laufs lädt der `report`-Job herunter (`actions: read`) und liest sie
+ausschließlich als Daten (`parseJUnit`); ein misslungener Download lässt das
+Ticket trotzdem entstehen. Nur dieser Workflow hat `issues: write`; nur
+`pipeline-sync.yml` hat `contents: write`. Tests selbst haben Leserechte. Die
+Implementierung und Negativfälle stehen in `scripts/ci-pipeline.mjs` und
+`scripts/ci-pipeline.test.mjs`.
 
 Historische Fehler lassen sich per `gh workflow run nightly-bugs.yml -f run_id=<ID>`
 nacherfassen (z. B. nach einem Reporter-Ausfall). Es werden nur fehlgeschlagene
