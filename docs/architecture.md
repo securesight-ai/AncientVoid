@@ -8,8 +8,9 @@ Live-Deltas ADR-0083, Host-Metriken P81) sind eingearbeitet, soweit sie
 Struktur verändern — fachliche Details und Verlauf leben in `epics/`
 (Index: `epics/README.md`). Nachgetragen 2026-11-23: Notification-Feed mit
 Horizont/Retention im Core (BUG-0226), `RunEstimate` trägt additiv den
-Session-Median (BUG-0167), fastify wieder ungebunden. Abweichungen =
-ADR-Pflicht. Der
+Session-Median (BUG-0167), fastify wieder ungebunden. Durchgesehen
+2026-11-30: Modulliste, Kontingent- und Auth-Angaben sowie das
+Entscheidungs-Log bis ADR-0135. Abweichungen = ADR-Pflicht. Der
 P0-Grundriss gilt weiterhin, die Abschnitte „Erweiterungen“ fassen zusammen,
 was seitdem dazugekommen ist, ohne den Grundriss neu zu schreiben.
 
@@ -41,16 +42,17 @@ apps/                            lauffähige Programme
   site/           Promo-Seite (GitHub Pages, ADR-0082)
 packages/                        Bibliotheken
   contracts/src/<modul>/         Verträge
-  core/src/modules/<modul>/      aimetrics, approvals, attachments, automations,
-                                 browser, code, commands, connections,
-                                 custom-models, desktop, devices, diagnostics,
-                                 discovery, fleet, forge, gatekeeper, git-graph,
+  core/src/modules/<modul>/      aimetrics, approvals, artifacts, attachments,
+                                 automations, browser, code, commands,
+                                 connections, custom-models, dark-factory,
+                                 desktop, devices, diagnostics, discovery,
+                                 entire, fleet, forge, gatekeeper, git-graph,
                                  graph, handover, harness, hostmetrics, identity,
                                  inference, issues, knowledge, loops, media,
                                  notifications, observability, push,
-                                 release-notes, reporting, reviews, runs, search,
-                                 sessions, skills, statistics, team, vault,
-                                 workspace
+                                 release-notes, reporting, reviews, runs, scan,
+                                 search, sessions, skills, statistics, swarm,
+                                 team, vault, workspace
   core/src/platform/             db, eventstore, config, logger, metrics
   workers/                       WorkerRunner (tmux, process)
   adapters/<name>/               acp, aider, claude, claude-clip, codex, copilot,
@@ -155,7 +157,8 @@ Regeln:
   Kontingent-Schnappschuss (ein Wert pro Adapter, nicht pro Session), aus
   `SessionManager.usageByAdapter` (In-Memory, nicht K7-persistiert, nicht
   über Sessions summiert). `supported:false` statt geratenem Wert für
-  Adapter ohne Quota-Signal (heute: `codex`).
+  Adapter ohne Quota-Signal (`capabilities().usage` ist `false`, etwa Codex
+  im Exec-Modus).
 - **T1.5-4:** `GET /api/projects` — Host-Projekt-Erkennung aus
   `projectRoots` (`docs/configuration.md`), Tiefe 1, `.git`-Filter.
 - **T1.5-5:** `POST /api/sessions` lehnt einen `project`-Pfad außerhalb der
@@ -171,7 +174,9 @@ Regeln:
   Entwurf, ohne zweiten Modellaufruf. `POST /api/skills` legt die Datei an
   und überschreibt nichts.
 - Auth-Hook: Device-Token (Bearer/Query), optional Tailnet-Identitätszwang
-  (`Tailscale-User-Login`-Header). `/api/health` bleibt offen.
+  (`Tailscale-User-Login`-Header). `/api/health` bleibt offen. Der
+  Session-Tail nimmt kein Token in der URL an: Browser und hubctl holen ein
+  kurzlebiges Einmal-Ticket (ADR-0124).
 - **WS-Delta-Protokoll (ADR-P0-4):** `hello{lastSeq}` → nummerierte
   `events`-Batches mit `highWater`; Client erkennt Lücken → `resync{since}`;
   **drop-on-slow**: Socket-Puffer max 100 Events, ältere werden gedroppt und
@@ -207,8 +212,8 @@ ADR-0062), Git-Commit-Graph (ADR-0071),
 Forge-Integration GitLab (P37), Browser-Testarbeitsplatz (P39,
 ADR-0059), Desktop-Flächen (P18/P34, Companion P11/ADR-0031),
 Live-Deltas über `ctx.stream` (ADR-0083, transient am WS-Tail),
-Statistik-Modul + Rollup (P56, ADR-0079), Agenten-Teams (P60,
-ADR-0077), einheitliche UI-Bausteine unter `shared/ui` als einzige Form der
+Statistik-Modul + Rollup (P56, ADR-0079), Agenten-Schwärme (P60,
+ADR-0077; seit ADR-0123 heißt das „Swarm“, „Team“ meint Menschen), einheitliche UI-Bausteine unter `shared/ui` als einzige Form der
 Button-/Form-Sprache (P63), Terminal-Tab mit Allowlist-SSH und den installierten Login-Shells über den Hub —
 keine nativen PTY-Module (ADR-0087), Volltextsuche über Sitzungen und Doku
 auch über gekoppelte Hubs (`core/modules/search`) und Status-Sounds rein clientseitig als
@@ -308,5 +313,24 @@ gemessen: 306 Tokens.
 | [0007](adr/0007-approval-service-contract.md) | Approval-Signatur ist ein HMAC über den rohen Device-Token (write), nie eine Bool-Attrappe | ADR-0007 begründet, warum das kein Behelfs-Downgrade ist, bis T2.5s WebAuthn für `destructive` übernimmt |
 | [0008](adr/0008-session-park-reason.md) | `SessionRecord.parkReason` unterscheidet manuell/budget/Tages-Cap | ein Budget-Top-up darf nur eine wegen Budget geparkte Session automatisch fortsetzen |
 | [0087](adr/0087-pwa-terminal-ssh.md) | Terminal im Browser führt Shells über Allowlist-Konfiguration, nie über freie Client-Hostnamen | kein natives PTY-Modul; Auth und Containment bleiben beim Hub |
+| [0121](adr/0121-geteilte-sessions.md) | Eine Session wird einzeln mit einer Person geteilt (`observe`/`steer`, befristet) — angenommen, Umsetzung offen | Fremde Eingaben wirken auf dem Rechner des Gastgebers; Werkzeugfreigaben bleiben bei ihm |
+| [0122](adr/0122-sandbox-fuer-worker.md) | Sessions mit Team-Inhalt laufen in bubblewrap, ohne Rückfall — angenommen, Umsetzung offen (T83.8) | die Grenze zieht das Betriebssystem, für jeden Adapter gleich |
+| [0123](adr/0123-swarm-und-team.md) | Agentengruppen heißen Swarm, „Team“ bezeichnet Menschen | ein Wort darf nicht zwei Fachbegriffe tragen |
+| [0124](adr/0124-session-tail-tickets.md) | Der Session-Tail wird mit kurzlebigen Einmal-Tickets geöffnet | kein Device-Token in URLs |
+| [0125](adr/0125-inferenz-token-tempo.md) | Eigene, enger getaktete Messreihe für lokales Inferenztempo | Prefill, Decode und erste Antwortzeit gehen in der groben Zeitreihe unter |
+| [0126](adr/0126-evaluation-in-turn-metriken.md) | Die Abnahme eines Laufs steht im Session-Journal | K7: Ergebnis und Turn-Metriken stammen aus denselben Ereignissen |
+| [0127](adr/0127-cache-token-getrennt-bepreisen.md) | Cache-Lese- und -Schreib-Tokens getrennt erfassen und bepreisen | Anbieter berechnen sie verschieden |
+| [0127](adr/0127-sitzungsursprung-fokus-und-prompt-verbesserer.md) | Sitzungen tragen Ursprung, Fokus und Übergabe-Bezug | Namen bleiben über Übergaben hinweg nachvollziehbar |
+| [0128](adr/0128-zeitlimit-und-rueckfrage-als-ergebnis.md) | Zeitlimit und offene Rückfrage zählen als Ergebnis eines Laufs | weggelassene Läufe verzerren die Auswertung |
+| [0129](adr/0129-dark-factory-ralph-connector-merge.md) | In der Dark Factory führt nur der Connector den Merge aus, als Akteur `automation` | erst grüne Gates, dann Merge-Befehl |
+| [0130](adr/0130-ergebnisse-im-chat.md) | Der Hub erkennt, welche Dateien ein Zug erzeugt hat | Ergebnisse sollen im Chat ansehbar und ladbar sein |
+| [0131](adr/0131-kontextmessung-und-fruehe-verdichtung.md) | Modellfenster und Füllung kommen aus Journal und Live-Tail; native Verdichtung greift früh | ohne Messung keine Prozentzahl |
+| [0132](adr/0132-entire-neben-git.md) | Entire ergänzt die Git-Seite, Git bleibt führend | Checkpoints erklären Commits, ersetzen sie nicht |
+| [0133](adr/0133-dark-factory-autonom.md) | Dunkle Läufe reparieren sich selbst und überleben den Neustart | Anforderung rein, geprüftes Ergebnis raus |
+| [0134](adr/0134-e2e-im-pr-gate-fuer-oberflaechen-prs.md) | Oberflächen-PRs bekommen E2E-Läufe im PR-Gate | Fehler vor dem Merge sehen, ohne den schnellen Kern zu bremsen |
+| [0135](adr/0135-kontext-nach-nativer-verdichtung.md) | Nur Messungen je Modellanfrage zählen; eine Verdichtung entwertet die alte Füllung | Zugsummen sagen nichts über das Fenster |
+
+Die Tabelle springt von 0087 auf 0121; die Entscheidungen dazwischen stehen
+nur in `docs/adr/`.
 
 Neue Architekturentscheidungen: `docs/adr/` + PR.
