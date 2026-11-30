@@ -62,7 +62,9 @@ import {
   type TailConnection,
 } from "../../shared/ws.ts";
 import { Composer } from "../composer/Composer.tsx";
+import { leseVerlauf, verlaufAuffrischen, verlaufErweitern } from "../composer/prompt-history-store.ts";
 import type { SlashCommand } from "../composer/slash.ts";
+import type { SessionTab } from "../workspace/content.ts";
 import { SessionConfigure } from "./SessionConfigure.tsx";
 import { WorkplaceBadge } from "./WorkplaceBadge.tsx";
 import { QueueList } from "./QueueList.tsx";
@@ -266,7 +268,7 @@ export function SessionTail({
   /** EPIC-P48 / ADR-0071: Graph-, Git- oder Datei-Tab (Hash-Routen). */
   initialTab?: "graph" | "git" | "datei";
   initialFile?: string | null;
-  workspaceTab?: import("../workspace/content.ts").SessionTab;
+  workspaceTab?: SessionTab;
   tile?: TileContext;
 }) {
   // EPIC-P6: every call of this view goes to the session's own host.
@@ -664,6 +666,15 @@ export function SessionTail({
   const [features, setFeatures] = useState<HarnessFeatures | null>(null);
   // EPIC-P15 T15.3: neu laden, wenn etwas vorgemerkt wurde.
   const [queueTick, setQueueTick] = useState(0);
+  // ADR-0104: Prompt-Verlauf dieses Geräts je Sitzung. Der Ring lebt im lokalen
+  // Speicher; der Zähler sagt dem Composer nur „lies ihn neu“.
+  const [promptVerlaufTick, setPromptVerlaufTick] = useState(0);
+  useEffect(() => {
+    if (events.length === 0) return;
+    if (leseVerlauf(session.id).length > 0) return; // das Gerät weiß schon genug
+    if (verlaufAuffrischen(session.id, events.slice(-300)).length > 0)
+      setPromptVerlaufTick((n) => n + 1);
+  }, [session.id, events.length]);
 
   useEffect(() => {
     let alive = true;
@@ -886,7 +897,7 @@ export function SessionTail({
     if (filter !== "lesen") setLastVerlaufFilter(filter);
   }, [filter]);
 
-  const selectTab = (tab: import("../workspace/content.ts").SessionTab) => {
+  const selectTab = (tab: SessionTab) => {
     if (openWorkspaceContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab } })) return;
     setActiveTab(tab);
     if (tab === "chat") setFilter("lesen");
@@ -1623,6 +1634,13 @@ export function SessionTail({
         queue,
       );
       if (ack.ok) {
+        // ADR-0104: die eigene Eingabe in den Geräte-Ring — was der Nutzer tippte,
+        // nicht der angehängte Quellenblock (sonst wiederholt ↑ halbe Kataloge).
+        const eigenerText = (reply.trim() ? reply : text).trim();
+        if (eigenerText) {
+          verlaufErweitern(session.id, eigenerText);
+          setPromptVerlaufTick((n) => n + 1);
+        }
         if (queue || ack.detail === "queued") setQueueTick((t) => t + 1);
         pendingInput.current = null;
         setReply("");
@@ -2902,6 +2920,8 @@ export function SessionTail({
                       value={reply}
                       onChange={setReply}
                       fieldId="reply"
+                      historyScope={session.id}
+                      historyTick={promptVerlaufTick}
                       placeholder={t("session.answer_ph")}
                       disabled={replyBusy}
                       adapter={session.adapter}
