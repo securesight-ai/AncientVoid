@@ -168,7 +168,7 @@
   display: block;
   width: 100%;
   box-sizing: border-box;
-  padding: 5px 8px;
+  padding: 9px 10px;
   border: 0;
   border-radius: 7px;
   background: transparent;
@@ -180,6 +180,15 @@
   text-overflow: ellipsis;
   font-size: var(--text-sm);
   line-height: 1.35;
+}
+
+/* Vorn ein dezenter Aufwärts-Haken: auf dem Handy gibt es kein Hover, aber der Haken
+ * sagt, dass die Zeile ins Eingabefeld gehört. */
+.composer-history-list .history-entry::before {
+  content: "\2191";
+  display: inline-block;
+  margin-right: 8px;
+  opacity: 0.55;
 }
 
 .composer-history-list .history-entry:hover {
