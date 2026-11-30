@@ -44,6 +44,16 @@ export function showInChat(event: NormalizedEvent): boolean {
     payload.kind === "opencode.model" ||
     payload.kind === "opencode.step_start" ||
     payload.kind === "acp.model" ||
+    payload.kind === "acp.compaction_start" ||
+    payload.kind === "acp.compaction_end" ||
+    payload.kind === "claude.compaction_start" ||
+    payload.kind === "claude.compaction_end" ||
+    payload.kind === "codex.compaction_start" ||
+    payload.kind === "codex.compaction_end" ||
+    payload.kind === "pi.compaction_start" ||
+    payload.kind === "pi.compaction_end" ||
+    payload.kind === "pi.auto_compaction_start" ||
+    payload.kind === "pi.auto_compaction_end" ||
     payload.kind === "session.skill_chain" ||
     payload.kind === "provider.error" ||
     payload.kind === "cursor.usage_limit" ||

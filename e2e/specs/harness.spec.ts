@@ -167,6 +167,23 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
     await expect(app.locator(".run-strip")).toContainText("Kontext 50 % · frei 100 von 200");
   });
 
+  test("BUG-0316: Claude zeigt die Verdichtung und danach die neu gemessene Füllung", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "claude", prompt: "VERDICHTEN" });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await app.getByRole("button", { name: "Chat" }).click();
+    await expect(app.locator(".tail-scroll").getByText("claude: Kontext wird komprimiert")).toBeVisible();
+    await expect(app.locator(".tail-scroll").getByText("claude: Kontext komprimiert")).toBeVisible();
+    // Weder die Messung von vorher (94 %) noch die Zugsumme (400 %) gelten weiter.
+    await expect(app.locator(".run-strip .run-tokens")).toContainText("Kontextfenster 1.000 Tokens");
+    await expect(app.locator(".run-strip .run-tokens")).not.toContainText("%");
+    await app.getByPlaceholder("Antworten…").fill("KONTEXT");
+    await app.getByRole("button", { name: "Senden" }).click();
+    await expect(app.locator(".run-strip")).toContainText("Kontext 12 % · frei 880 von 1.000");
+    await app.reload();
+    await app.getByRole("button", { name: "Chat" }).click();
+    await expect(app.locator(".run-strip")).toContainText("Kontext 12 % · frei 880 von 1.000");
+  });
+
   test("BUG-0242: ACP usage_update erscheint mit seiner nativen Fenstergröße", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "acp", prompt: "NATIVER_KONTEXT" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
@@ -179,6 +196,21 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await app.getByRole("button", { name: "Chat" }).click();
     await expect(app.locator(".run-strip .run-quota")).toHaveText("5 h: erschöpft · frei ab 2026-11-21 06:34:19");
+  });
+
+  test("OMP-Compaction bleibt im Chat sichtbar und der Kontext erholt sich mit der nächsten Messung", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "acp", prompt: "OMP_KOMPAKT" });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await app.getByRole("button", { name: "Chat" }).click();
+    await expect(app.locator(".tail-scroll").getByText(/Kontext wird komprimiert/)).toBeVisible();
+    await expect(app.locator(".tail-scroll").getByText(/Kontext komprimiert/)).toBeVisible();
+    await expect(app.locator(".run-strip")).not.toContainText("Kontext 94 %");
+    await app.getByPlaceholder("Antworten…").fill("NATIVER_KONTEXT");
+    await app.getByRole("button", { name: "Senden" }).click();
+    await expect(app.locator(".run-strip")).toContainText("Kontext 25 % · frei 135 von 180");
+    await app.reload();
+    await app.getByRole("button", { name: "Chat" }).click();
+    await expect(app.locator(".run-strip")).toContainText("Kontext 25 % · frei 135 von 180");
   });
 
   test("BUG-0237: ACP erlaubt Antworten ohne optionale Freitextfelder", async ({ app, hub }) => {
@@ -338,10 +370,10 @@ test.describe("ACP-Harness (T7.2)", () => {
     await card.getByRole("button", { name: "Erlauben" }).click();
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Bitte WERKZEUG · ACP · Ausgabe hallo-acp \(allow-once\)/)).toBeVisible();
     await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "idle");
-    // The local model has no measured window. The adjacent model-specific test checks percentage and remaining tokens.
-    await expect(app.locator(".run-strip .run-tokens")).toHaveText("12 Tokens erzeugt · 42 Tokens verarbeitet · Kontext 30 Tokens");
+    // Prompt usage is cumulative. This harness reports no context in this turn.
+    await expect(app.locator(".run-strip .run-tokens")).toHaveText("12 Tokens erzeugt · 42 Tokens verarbeitet");
     await expect(app.locator(".tail-scroll .turn-stats").first()).toContainText("12 Tokens erzeugt · 42 verarbeitet");
-    await expect(app.locator(".tail-scroll .turn-stats").first()).toContainText("Kontext 30");
+    await expect(app.locator(".tail-scroll .turn-stats").first()).not.toContainText("Kontext");
     await app.getByPlaceholder("Antworten…").fill("Noch eine Frage");
     await app.getByRole("button", { name: "Senden" }).click();
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Noch eine Frage · ACP/)).toBeVisible();
@@ -352,9 +384,9 @@ test.describe("ACP-Harness (T7.2)", () => {
     const id = await hub.createSession({ adapter: "acp", prompt: "Hallo", model: "lokal/glm-5.3" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "turn over");
-    // glm-5.3 hat ein kuratiertes Fenster von 1.000.000 Tokens — nicht die
-    // statische Adapter-Zahl (200 aus der E2E-Konfiguration).
-    await expect(app.locator(".run-strip .run-tokens")).toHaveText("12 Tokens erzeugt · 42 Tokens verarbeitet · Kontext 0 % · frei 999.970 von 1.000.000");
+    // Die Modellansage kennt die Fenstergröße. Der Füllstand braucht eine Messung.
+    await expect(app.locator(".run-strip .run-tokens")).toContainText("1.000.000");
+    await expect(app.locator(".run-strip .run-tokens")).not.toContainText("%");
   });
 
   test("Startformular: Modellkatalog als Dropdown, konfigurierter Default vorausgewählt (Factory-Muster)", async ({ app, hub }) => {

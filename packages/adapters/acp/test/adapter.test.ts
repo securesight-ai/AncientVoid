@@ -33,6 +33,23 @@ function context(opts: { answer?: "allow" | "deny"; asked?: ToolPermissionReques
 const texts = (events: EmittedEvent[], type: string) => events.filter((e) => e.type === type).map((e) => (e.payload as { text?: string }).text);
 
 describe("acp adapter (T7.2)", () => {
+  it("meldet Start und erfolgreichen Abschluss der nativen OMP-Compaction", async () => {
+    const turns: string[] = [];
+    const ctx = context({ turns });
+    const adapter = createAdapter({ preset: "omp", command: [agent] });
+    const handle = await adapter.start({ adapter: "acp", project: process.cwd(), prompt: "OMP_KOMPAKT" }, ctx);
+    try {
+      await waitFor(() => turns.includes("idle"));
+      expect(ctx.events.filter((event) => String(event.payload.kind).startsWith("acp.compaction_")).map((event) => event.payload))
+        .toEqual([
+          { kind: "acp.compaction_start", reason: "threshold" },
+          { kind: "acp.compaction_end", tokensBefore: 170 },
+        ]);
+    } finally {
+      await adapter.stop(handle, ctx);
+    }
+  });
+
   it("presets: the opencode preset makes opencode ask (ADR-0018)", () => {
     expect(ACP_PRESETS.copilot.command).toEqual(["copilot", "--acp"]);
     expect(JSON.parse(ACP_PRESETS.opencode.env.OPENCODE_CONFIG_CONTENT).permission).toEqual({ edit: "ask", bash: "ask", webfetch: "ask" });
@@ -75,7 +92,7 @@ describe("acp adapter (T7.2)", () => {
     expect((native?.payload as { nativeSessionId?: string }).nativeSessionId).toMatch(/^acp_/);
     const turnEnd = ctx.events.find((e) => (e.payload as { kind?: string }).kind === "acp.turn_end");
     expect(turnEnd?.tokensEst).toBe(42);
-    // ADR-0032: the input part is the context fill — it travels on the event.
+    // The prompt's input and output totals remain in the journal for accounting.
     expect((turnEnd?.payload as { usage?: { input?: number; output?: number } }).usage).toMatchObject({ input: 30, output: 12 });
     expect(createAdapter({ command: [agent], contextWindowTokens: 200_000 }).capabilities().contextWindowTokens).toBe(200_000);
     expect(turns).toEqual(["working", "idle"]);

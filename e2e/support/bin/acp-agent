@@ -70,6 +70,11 @@ async function prompt(id, { sessionId, prompt: blocks }) {
   update(sessionId, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: " kurz." } });
   let tail = "";
   if (text.includes("NATIVER_KONTEXT")) update(sessionId, { sessionUpdate: "usage_update", used: 45, size: 180 });
+  if (text.includes("OMP_KOMPAKT")) {
+    update(sessionId, { sessionUpdate: "usage_update", used: 170, size: 180 });
+    send({ method: "_omp/compaction/start", params: { sessionId, reason: "threshold", action: "compact" } });
+    send({ method: "_omp/compaction/end", params: { sessionId, action: "compact", aborted: false, willRetry: false, tokensBefore: 170 } });
+  }
   if (text.includes("PLAN")) {
     update(sessionId, { sessionUpdate: "plan", entries: [{ content: "Lesen", status: "completed", priority: "high" }, { content: "Ändern", status: "in_progress", priority: "high" }, { content: "Testen", status: "pending", priority: "medium" }] });
   }
