@@ -136,17 +136,24 @@
 }
 
 /* T8.5: session header — Übersicht-Knopf (BUG-0279), title, Stop apart from Senden, ⋯ menu. */
-.session-topbar {
+.topbar.session-topbar {
   gap: 8px;
   /* BUG-0118: das „⋯“-Menü hängt am Kopf. Kopf und Steuerung (.dock-stack) hatten beide z-index 10,
    * die Steuerung steht später im DOM — in einer niedrigen Kachel lag sie über den unteren Menüpunkten. */
   z-index: var(--z-sticky);
-  /* Nutzerwunsch 29.11.2026: Die Kopf-Knöpfe (←, Stopp, ⋯) teilen das Band
-   * mit der Titelzeile statt sich am ganzen Hauptblock zu zentrieren —
-   * vorher hingen sie ~30 px unter dem (kleiner gewordenen) Titel und
-   * wirkten schief. Alle Kopf-Knöpfe haben dasselbe 44-px-Mindestmaß wie
-   * der Titel-Knopf, flex-start legt sie exakt aufs selbe Band. */
+  display: block;
+  padding-right: 0;
+}
+
+.session-top-actions {
+  display: flex;
   align-items: flex-start;
+  gap: inherit;
+  padding-right: 44px;
+}
+
+.session-topbar > .session-top-heading {
+  width: 100%;
 }
 
 .session-topbar .back-btn {
@@ -174,9 +181,8 @@
   min-width: 0;
 }
 
-/* EPIC-P43 T43.6: im Kachelkopf behält der Titel Platz; ist die Kachel schmal, rücken Reiter und
- * Tasten in eine zweite Zeile statt den Titel auf „L…“ zu kürzen. */
-.tile-top {
+/* EPIC-P43 T43.6: Reiter und Tasten können in schmalen Kacheln umbrechen. */
+.tile-top .session-top-actions {
   flex-wrap: wrap;
   justify-content: flex-start;
   row-gap: 4px;
@@ -225,28 +231,10 @@
   white-space: nowrap;
 }
 
-/* EPIC-P86 T86.7 (Nutzerwunsch 26.11.2026): Zustand rechts neben dem Titel —
- * in schmalen Kacheln immer sichtbar; der Titel kürzt sich zuerst, der
- * Zustand nie. Wrap erlaubt: der Ursprung bricht als eigene Zeile über die
- * volle Kopfbreite um (stets lesbarer Präfix). */
 .session-top-titlerow {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 2px 10px;
-  min-width: 0;
-}
-
-.session-top-titlerow .session-top-heading,
-.session-top-titlerow .rename-form {
-  flex: 1;
-  min-width: 0;
-}
-
-/* Der Ursprung ist selbst ein Knopf mit voller Zeilenbreite und öffnet
- * dasselbe Titel-Modal. */
-.session-top-titlerow .session-origin {
-  flex-basis: 100%;
+  gap: 10px;
 }
 
 .session-top-titlerow .status {

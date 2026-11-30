@@ -27,7 +27,7 @@ test("P90 zeigt den Ursprung nach dem Umbenennen und hält ihn bei der Übergabe
   });
 });
 
-test("Titel und Ursprung kürzen sich je auf eine Zeile; Antippen zeigt beide komplett im Modal (Nutzerwunsch 28./29.11.2026)", async ({ app, hub }) => {
+test("der Titel nutzt die Breite des Kopfs; Antippen zeigt Titel und Ursprung komplett", async ({ app, hub }) => {
   const id = await hub.createSession({ adapter: "dummy", prompt: "Sehr langer ursprünglicher Auftrag der im Sitzungskopf ohne Kürzung über viele Zeilen umbrach und die Bildfläche fraß, obwohl er nur beiläufig wichtig ist" });
   // Titel underhalb des 80-Zeichen-Limits (session-manager-workspace.ts
   // kürzt beim Speichern) — lang genug, um im Kopf auf eine Zeile zu kürzen.
@@ -48,19 +48,13 @@ test("Titel und Ursprung kürzen sich je auf eine Zeile; Antippen zeigt beide ko
   const titelPx = await titel.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   const kopfPx = await kopf.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(titelPx, "Titel kleiner als der Kopf").toBeLessThan(kopfPx);
-  // Nutzerwunsch 29.11.2026: Die Kopf-Knöpfe (Stopp, ⋯) teilen das Band mit
-  // der Titelzeile — vorher zentrierten sie sich am ganzen Kopf-Block und
-  // hingen ~30 px unter dem Titel (gemessen: Titel-Mitte 38, Knöpfe 68).
-  const mitte = async (sel: string) =>
-    app.locator(sel).first().evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      return r.top + r.height / 2;
-    });
-  const titelMitte = await mitte(".session-top-title");
-  const stopMitte = await mitte(".session-topbar .stop-btn");
-  const menueMitte = await mitte(".session-menu summary");
-  expect(Math.abs(stopMitte - titelMitte), "Stopp-Knopf auf Titel-Ebene").toBeLessThanOrEqual(2);
-  expect(Math.abs(menueMitte - titelMitte), "Menü-Knopf auf Titel-Ebene").toBeLessThanOrEqual(2);
+  const titleBox = (await titel.boundingBox())!;
+  const headerBox = (await kopf.boundingBox())!;
+  expect(titleBox.width).toBeGreaterThan(headerBox.width * 0.9);
+  for (const selector of [".stop-btn", ".session-menu summary"]) {
+    const actionBox = (await kopf.locator(selector).boundingBox())!;
+    expect(actionBox.y + actionBox.height).toBeLessThanOrEqual(titleBox.y + 1);
+  }
   const zu = await kopf.evaluate((el) => el.getBoundingClientRect().height);
   // Antippen öffnet das Modal: kompletter Titel und Ursprung, umgebrochen —
   // der Kopf selbst bleibt niedrig, der lange Text lebt im Modal.
@@ -82,6 +76,12 @@ test("Titel und Ursprung kürzen sich je auf eine Zeile; Antippen zeigt beide ko
   await app.keyboard.press("Escape");
   await expect(modal).not.toBeVisible();
 });
+
+test("der Sitzungstitel öffnet Harness, Modell, Berechtigungsmodus und Restkontingent", async ({ app, hub }) => {
+  const result = await hub.api<SessionRecord>("/api/sessions", {
+    body: { project: hub.alpha, adapter: "claude", model: "sonnet", permissionMode: "plan", prompt: "Titel-Details" },
+  });
+  expect(result.status).toBe(201);
   const resetsAt = "2026-12-01T00:00:00.000Z";
   await app.route("**/api/adapters/claude/usage", (route) => route.fulfill({
     json: {
@@ -89,21 +89,15 @@ test("Titel und Ursprung kürzen sich je auf eine Zeile; Antippen zeigt beide ko
       quota: { windows: [{ id: "five_hour", utilization: 0.2, resetsAt }, { id: "seven_day", utilization: 0.6, resetsAt }] },
     },
   }));
-
-test("der Sitzungstitel öffnet Harness, Modell, Berechtigungsmodus und Restkontingent", async ({ app, hub }) => {
-  const result = await hub.api<SessionRecord>("/api/sessions", {
-    body: { project: hub.alpha, adapter: "claude", model: "sonnet", permissionMode: "plan", prompt: "Titel-Details" },
-  });
-  expect(result.status).toBe(201);
   await app.goto(`${hub.origin}/#/sessions/${result.body.id}`);
   await app.locator(".session-top-title").click();
   const dialog = app.getByRole("dialog", { name: "Sitzungsdetails" });
-  await expect(detail("Kontingent (Adapter-weit)")).toContainText("5h: 80 % frei");
-  await expect(detail("Kontingent (Adapter-weit)")).toContainText("7d: 40 % frei");
   const detail = (label: string) => dialog.locator(".kv-row").filter({ has: app.getByText(label, { exact: true }) }).locator("dd");
   await expect(detail("Harness")).toHaveText("claude · CLI");
   await expect(detail("Modell")).toHaveText(/sonnet/);
   // Die Claude-Attrappe meldet nach dem Start den tatsächlich laufenden Modus.
   await expect(detail("Berechtigungsmodus")).toHaveText("auto");
   await expect(detail("Loop")).toHaveText("kein Loop");
+  await expect(detail("Kontingent (Adapter-weit)")).toContainText("5h: 80 % frei");
+  await expect(detail("Kontingent (Adapter-weit)")).toContainText("7d: 40 % frei");
 });

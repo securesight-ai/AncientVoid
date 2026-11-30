@@ -1733,8 +1733,49 @@ export function SessionTail({
     status === "waiting_approval";
   const showReply = steerSupported;
   const pc = usePcState(api, showReply && (!tile?.only || tile.only === "umgebung") ? session.id : null);
-  // T1.6-3/AC-P1.6-2: no back-arrow up top anymore — "Übersicht" in the
-  // dock below is the one way back, reachable from anywhere with one tap.
+  const titleControl = renaming ? (
+    <form
+      class="rename-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void saveTitle();
+      }}
+    >
+      <input
+        aria-label={t("session.new_title")}
+        value={titleDraft}
+        maxLength={80}
+        onFocus={() => touchField("session_title")}
+        onInput={(e) =>
+          setTitleDraft((e.target as HTMLInputElement).value)
+        }
+      />
+      <Button type="submit" variant="primary">
+        {t("common.ok")}
+      </Button>
+    </form>
+  ) : (
+    <button
+      type="button"
+      class="session-top-heading session-top-title"
+      aria-haspopup="dialog"
+      title={t("session.show_full_title")}
+      onClick={() => setTitleModalOpen(true)}
+    >
+      {title ?? projectName(session.project)}
+    </button>
+  );
+  const originControl = record.originIntent && (
+    <button
+      type="button"
+      class="session-top-heading session-origin"
+      aria-haspopup="dialog"
+      title={t("session.show_full_title")}
+      onClick={() => setTitleModalOpen(true)}
+    >
+      {t("session.origin_intent", { text: record.originIntent })}
+    </button>
+  );
   const modelLabel = contextMetadata?.model ?? record.model;
   const shownModel = modelLabel || t("common.default_model");
   const hostLabel = record.hostId && record.hostId !== "local"
@@ -1972,239 +2013,190 @@ export function SessionTail({
            * der Knopf am Handy deterministisch in die Übersicht; der Stack
            * pendelte sonst zwischen Sessions. */}
           <div class={`topbar session-topbar${tile ? " tile-top" : ""}`}>
-            {tile?.head?.start}
-            <Button
-              aria-label={t("app.to_overview")}
-              title={t("app.to_overview")}
-              onClick={() => onNavigate("dashboard")}
-              class="back-btn"
-            >
-              <TabIcon name="uebersicht" />
-            </Button>
-            <div class="session-top-main">
-              {/* Nutzerwunsch 26.11.2026 (EPIC-P86 T86.7): der Zustand steht
-                  rechts neben dem Titel — auch in schmalen Kacheln immer
-                  sichtbar, nicht erst in der Zeile darunter. */}
-              <div class="session-top-titlerow">
-              {renaming ? (
-                <form
-                  class="rename-form"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void saveTitle();
-                  }}
-                >
-                  <input
-                    aria-label={t("session.new_title")}
-                    value={titleDraft}
-                    maxLength={80}
-                    onFocus={() => touchField("session_title")}
-                    onInput={(e) =>
-                      setTitleDraft((e.target as HTMLInputElement).value)
-                    }
-                  />
-                  <Button type="submit" variant="primary">
-                    {t("common.ok")}
-                  </Button>
-                </form>
-              ) : (
-                /* Nutzerwunsch 28.11./29.11.2026: Titel und Ursprungszeile
-                 * kürzen sich je auf eine Zeile (CSS in
-                 * 10-voice-and-dock.css), der Titel läuft eine Stufe
-                 * kleiner. Antippen zeigt beide komplett im Modal. Der
-                 * Titel trägt den Zustands-Chip der Zeile (T86.7); der
-                 * Ursprung bricht als eigene, volle Breite um — immer
-                 * lesbarer Präfix, immer 40-px-Ziel. */
-                <button
-                  type="button"
-                  class="session-top-heading session-top-title"
-                  aria-haspopup="dialog"
-                  title={t("session.show_full_title")}
-                  onClick={() => setTitleModalOpen(true)}
-                >
-                  {title ?? projectName(session.project)}
-                </button>
-              )}
-                {record.handoverFrom && <span class="session-handover-mark" aria-label={t("session.handover_badge")} title={t("session.handover_badge")}>↪</span>}
-                <LiveStatus sessionId={session.id} status={status} />
-                {record.originIntent && (
-                  <button
-                    type="button"
-                    class="session-top-heading session-origin"
-                    aria-haspopup="dialog"
-                    title={t("session.show_full_title")}
-                    onClick={() => setTitleModalOpen(true)}
-                  >
-                    {t("session.origin_intent", { text: record.originIntent })}
-                  </button>
-                )}
+            <div class="session-top-actions">
+              {tile?.head?.start}
+              <Button
+                aria-label={t("app.to_overview")}
+                title={t("app.to_overview")}
+                onClick={() => onNavigate("dashboard")}
+                class="back-btn"
+              >
+                <TabIcon name="uebersicht" />
+              </Button>
+              <div class="session-top-main">
+                <div class="session-top-titlerow">
+                  {record.handoverFrom && <span class="session-handover-mark" aria-label={t("session.handover_badge")} title={t("session.handover_badge")}>↪</span>}
+                  <LiveStatus sessionId={session.id} status={status} />
+                </div>
+                <div class="dim session-top-meta">
+                  {mainSync && mainSync.behind > 0 && (
+                    <>
+                      {/* ADR-0102: Der Hinweis ist der Knopf — Klick pullt main und mischt
+                       * ihn ein (Konflikte gunsten der Session), der Ablauf im Modal. */}
+                      <button
+                        type="button"
+                        class="mainsync-badge"
+                        data-testid="mainsync-behind"
+                        title={t("session.main_sync_badge_action")}
+                        onClick={() => setMainSyncModalOpen(true)}
+                      >
+                        {mainSync.behind} {t("session.behind_main")}
+                      </button>
+                      {" · "}
+                    </>
+                  )}
+                  {projectName(session.project)} ·{" "}
+                  {loopView ? (
+                    <LoopBadge adapter={session.adapter} view={loopView} />
+                  ) : (
+                    session.adapter
+                  )}{" "}
+                  · {loopView ? "" : `${shownModel} · `}
+                  {hostLabel}
+                  {session.controlMode !== "mirror" && (
+                    <>
+                      {" · "}
+                      <WorkplaceBadge session={record} />
+                    </>
+                  )}
+                </div>
               </div>
-              <div class="dim session-top-meta">
-                {mainSync && mainSync.behind > 0 && (
-                  <>
-                    {/* ADR-0102: Der Hinweis ist der Knopf — Klick pullt main und mischt
-                     * ihn ein (Konflikte gunsten der Session), der Ablauf im Modal. */}
+              {tile && !tile.only && (
+                <nav class="subtabs-wrap tile-tabs" aria-label={t("session.views")}>
+                  {tabButtons}
+                </nav>
+              )}
+              {!tile?.only &&
+                !observerOnly &&
+                features?.interrupt &&
+                (status === "working" ||
+                  status === "starting" ||
+                  status === "waiting_approval") && (
+                  <Button onClick={() => void pause()}>{t("session.pause")}</Button>
+                )}
+              {!tile?.only && !observerOnly && status !== "stopped" && (
+                <Button onClick={stop} variant="danger" class="stop-btn">
+                  {t("session.stop")}
+                </Button>
+              )}
+              {!tile?.only && (
+                <details
+                  class="session-menu"
+                  ref={menuRef}
+                  onToggle={(e) => fitSessionMenu(e.currentTarget)}
+                >
+                  <summary aria-label={t("session.more_actions")} title={t("session.more_actions")}>
+                    ⋯
+                  </summary>
+                  <div class="session-menu-items">
+                    <StatusNote sessionId={session.id} />
+                    {mainSync && (
+                      <div class="mainsync-menu" data-testid="mainsync-menu">
+                        <button
+                          type="button"
+                          disabled={mainSyncBusy}
+                          onClick={() =>
+                            void (async () => {
+                              setMainSyncBusy(true);
+                              setMainSyncResult(null);
+                              try {
+                                const check = await api.mainSyncCheck(session.id);
+                                setMainSync(check);
+                                setMainSyncResult(
+                                  check.behind === 0
+                                    ? t("session.up_to_date", { "branch": check.branch })
+                                    : check.conflicts && check.conflicts.length > 0
+                                      ? t("session.conflict_in_session", { "behind": check.behind, "branch": check.branch, "conflicts": check.conflicts.join(", ") })
+                                      : t("session.dry_run_clean", { "behind": check.behind, "branch": check.branch }),
+                                );
+                              } catch {
+                                setMainSyncResult(t("session.check_failed"));
+                              } finally {
+                                setMainSyncBusy(false);
+                              }
+                            })()
+                          }
+                        >
+                          {t("session.check_main")}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={mainSyncBusy || (mainSync.behind === 0 && mainSync.conflicts === null && !mainSyncResult)}
+                          onClick={() =>
+                            void (async () => {
+                              setMainSyncBusy(true);
+                              setMainSyncResult(null);
+                              try {
+                                const result = await api.mainSyncApply(session.id);
+                                if (result.outcome === "applied") setMainSyncResult(t("session.merged_into_main", { "to": result.to }));
+                                else if (result.outcome === "conflict") setMainSyncResult(t("session.conflict_nothing", { "files": (result.files ?? []).join(", ") }));
+                                else if (result.outcome === "failed") setMainSyncResult(t("session.failed_reason", { "reason": result.reason }));
+                                else setMainSyncResult(t("session.skipped_detail", { "reason": result.reason, "detail": result.detail ? `: ${result.detail}` : "" }));
+                                const check = await api.mainSyncCheck(session.id);
+                                setMainSync(check);
+                              } catch {
+                                setMainSyncResult(t("session.merge_failed"));
+                              } finally {
+                                setMainSyncBusy(false);
+                              }
+                            })()
+                          }
+                        >
+                          {t("session.merge_main")}
+                        </button>
+                        <span class="dim mainsync-last">
+                          {t("session.last_reconciled")} {mainSync.lastSyncedAt ? new Date(mainSync.lastSyncedAt).toLocaleTimeString() : t("common.never")}
+                        </span>
+                        {mainSyncResult && (
+                          <p class="dim mainsync-result" role="status" data-testid="mainsync-result">
+                            {mainSyncResult}
+                          </p>
+                        )}
+                      </div>
+                    )}
                     <button
                       type="button"
-                      class="mainsync-badge"
-                      data-testid="mainsync-behind"
-                      title={t("session.main_sync_badge_action")}
-                      onClick={() => setMainSyncModalOpen(true)}
+                      onClick={() =>
+                        menuDo(() => {
+                          setTitleDraft(title ?? "");
+                          setRenaming(true);
+                        })
+                      }
                     >
-                      {mainSync.behind} {t("session.behind_main")}
+                      {t("session.rename")}
                     </button>
-                    {" · "}
-                  </>
-                )}
-                {projectName(session.project)} ·{" "}
-                {loopView ? (
-                  <LoopBadge adapter={session.adapter} view={loopView} />
-                ) : (
-                  session.adapter
-                )}{" "}
-                · {loopView ? "" : `${shownModel} · `}
-                {hostLabel}
-                {session.controlMode !== "mirror" && (
-                  <>
-                    {" · "}
-                    <WorkplaceBadge session={record} />
-                  </>
-                )}
-              </div>
-            </div>
-            {tile && !tile.only && (
-              <nav class="subtabs-wrap tile-tabs" aria-label={t("session.views")}>
-                {tabButtons}
-              </nav>
-            )}
-            {!tile?.only &&
-              !observerOnly &&
-              features?.interrupt &&
-              (status === "working" ||
-                status === "starting" ||
-                status === "waiting_approval") && (
-                <Button onClick={() => void pause()}>{t("session.pause")}</Button>
+                    <button type="button" disabled={suggestingFocus} onClick={() => menuDo(() => void suggestFocus())}>
+                      {t("session.suggest_focus")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => menuDo(() => void togglePin())}
+                    >
+                      {pinned ? t("common.detach") : t("common.pin")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => menuDo(() => void toggleArchive())}
+                    >
+                      {archived ? t("common.unarchive") : t("common.archive_btn")}
+                    </button>
+                    <button
+                      type="button"
+                      class="danger"
+                      onClick={() =>
+                        menuDo(() => setDeleteAsk(true))
+                      }
+                    >
+                      {t("common.delete")}
+                    </button>
+                  </div>
+                </details>
               )}
-            {!tile?.only && !observerOnly && status !== "stopped" && (
-              <Button onClick={stop} variant="danger" class="stop-btn">
-                {t("session.stop")}
-              </Button>
-            )}
-            {!tile?.only && (
-              <details
-                class="session-menu"
-                ref={menuRef}
-                onToggle={(e) => fitSessionMenu(e.currentTarget)}
-              >
-                <summary aria-label={t("session.more_actions")} title={t("session.more_actions")}>
-                  ⋯
-                </summary>
-                <div class="session-menu-items">
-                  <StatusNote sessionId={session.id} />
-                  {mainSync && (
-                    <div class="mainsync-menu" data-testid="mainsync-menu">
-                      <button
-                        type="button"
-                        disabled={mainSyncBusy}
-                        onClick={() =>
-                          void (async () => {
-                            setMainSyncBusy(true);
-                            setMainSyncResult(null);
-                            try {
-                              const check = await api.mainSyncCheck(session.id);
-                              setMainSync(check);
-                              setMainSyncResult(
-                                check.behind === 0
-                                  ? t("session.up_to_date", { "branch": check.branch })
-                                  : check.conflicts && check.conflicts.length > 0
-                                    ? t("session.conflict_in_session", { "behind": check.behind, "branch": check.branch, "conflicts": check.conflicts.join(", ") })
-                                    : t("session.dry_run_clean", { "behind": check.behind, "branch": check.branch }),
-                              );
-                            } catch {
-                              setMainSyncResult(t("session.check_failed"));
-                            } finally {
-                              setMainSyncBusy(false);
-                            }
-                          })()
-                        }
-                      >
-                        {t("session.check_main")}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={mainSyncBusy || (mainSync.behind === 0 && mainSync.conflicts === null && !mainSyncResult)}
-                        onClick={() =>
-                          void (async () => {
-                            setMainSyncBusy(true);
-                            setMainSyncResult(null);
-                            try {
-                              const result = await api.mainSyncApply(session.id);
-                              if (result.outcome === "applied") setMainSyncResult(t("session.merged_into_main", { "to": result.to }));
-                              else if (result.outcome === "conflict") setMainSyncResult(t("session.conflict_nothing", { "files": (result.files ?? []).join(", ") }));
-                              else if (result.outcome === "failed") setMainSyncResult(t("session.failed_reason", { "reason": result.reason }));
-                              else setMainSyncResult(t("session.skipped_detail", { "reason": result.reason, "detail": result.detail ? `: ${result.detail}` : "" }));
-                              const check = await api.mainSyncCheck(session.id);
-                              setMainSync(check);
-                            } catch {
-                              setMainSyncResult(t("session.merge_failed"));
-                            } finally {
-                              setMainSyncBusy(false);
-                            }
-                          })()
-                        }
-                      >
-                        {t("session.merge_main")}
-                      </button>
-                      <span class="dim mainsync-last">
-                        {t("session.last_reconciled")} {mainSync.lastSyncedAt ? new Date(mainSync.lastSyncedAt).toLocaleTimeString() : t("common.never")}
-                      </span>
-                      {mainSyncResult && (
-                        <p class="dim mainsync-result" role="status" data-testid="mainsync-result">
-                          {mainSyncResult}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      menuDo(() => {
-                        setTitleDraft(title ?? "");
-                        setRenaming(true);
-                      })
-                    }
-                  >
-                    {t("session.rename")}
-                  </button>
-                  <button type="button" disabled={suggestingFocus} onClick={() => menuDo(() => void suggestFocus())}>
-                    {t("session.suggest_focus")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => menuDo(() => void togglePin())}
-                  >
-                    {pinned ? t("common.detach") : t("common.pin")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => menuDo(() => void toggleArchive())}
-                  >
-                    {archived ? t("common.unarchive") : t("common.archive_btn")}
-                  </button>
-                  <button
-                    type="button"
-                    class="danger"
-                    onClick={() =>
-                      menuDo(() => setDeleteAsk(true))
-                    }
-                  >
-                    {t("common.delete")}
-                  </button>
-                </div>
-              </details>
-            )}
-            <div class={`conn-dot ${conn}`} title={conn} />
-            {tile?.head?.end}
+              <div class={`conn-dot ${conn}`} title={conn} />
+              {tile?.head?.end}
+            </div>
+            {titleControl}
+            {originControl}
           </div>
 
           {fromCache && cached && (
@@ -3162,7 +3154,6 @@ export function SessionTail({
         <dl class="kv-list session-title-details">
           {[
             [t("status.harness"), isLoop ? harnessLabel : `${record.adapter} · ${harnessLabel}`],
-            [t("session.quota_adapter_wide"), quota.level === "none" ? t("session.no_report") : quota.text],
             [t("common.model"), isLoop && !modelLabel ? t("session.no_report") : shownModel],
             [t("loops.loop"), isLoop ? record.adapter.slice("loop:".length) : t("loops.no_loop")],
             ...(loopView ? [
@@ -3171,6 +3162,7 @@ export function SessionTail({
             ] : []),
             ...(record.permissionMode || !isLoop ? [[t("session.details_permission"), record.permissionMode ?? t("session.no_report")]] : []),
             [t("session.details_control"), record.controlMode],
+            [t("session.quota_adapter_wide"), quota.level === "none" ? t("session.no_report") : quota.text],
             [t("common.host"), hostLabel],
           ].map(([label, value]) => (
             <div class="kv-row" key={label}>

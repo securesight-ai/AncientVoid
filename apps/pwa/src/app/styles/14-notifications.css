@@ -1,11 +1,4 @@
 /* ADR-0015: notifications — bell, toasts top right, panel */
-/* The phone's session header has no room for a second round button: the title would shrink to "a…".
- * Settings stay one tap away there (back to the overview, dock). */
-@media (max-width: 639px) {
-  .topbar.session-topbar {
-    padding-right: 44px;
-  }
-}
 .notif-bell {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 8px);
@@ -328,7 +321,8 @@
 }
 /* Der 44-px-Reserve der Topbar (unten) bedarf es nicht, wenn die Glocke
  * selbst in der Topbar liegt. */
-.app-page:has(.notif-bell.flow) .topbar {
+.app-page:has(.notif-bell.flow) .topbar,
+.app-page:has(.notif-bell.flow) .session-topbar .session-top-actions {
   padding-right: 0;
 }
 /* EPIC-P64 T64.4: die 44-px-Glocke macht die Topbar der schmalen
