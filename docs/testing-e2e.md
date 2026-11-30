@@ -12,7 +12,10 @@ lokal grün sein; UI-Funktionen und Abläufe brauchen eigene Specs.
 E2E-Shard-Lauf (`.github/workflows/nightly.yml`, GitHub-gehostete Runner)
 läuft auf `ci/full-suite` zweimal täglich (04:37/16:37 UTC) und per Hand.
 Jeder Push nach `main` synchronisiert diesen Testbranch, ohne die Vollsuite
-zu starten; Fehler erzeugen automatisch GitHub-Bugs. der PR-Gate (`ci.yml`) ist der schnelle Kern.
+zu starten; Fehler erzeugen automatisch GitHub-Bugs. der PR-Gate (`ci.yml`) ist der schnelle Kern;
+seit 30.11.2026 fährt er zusätzlich informativ `e2e-pr` (4 Shards) auf PRs mit Änderungen an
+`apps/pwa/src/**`, `e2e/**` oder `packages/contracts/src/**` — 14 Tage Messung, dann Required
+([ADR-0134](adr/0134-e2e-im-pr-gate-fuer-oberflaechen-prs.md)).
 Zusätzlich bleibt `npm run test:e2e` lokal vor UI-PRs verbindlich. Rot
 allein wegen der Umgebung wird benannt und
 einmal neu gestartet, nie als Pass gezählt; Skips sind keine Pässe. Lokale
