@@ -1,4 +1,4 @@
-# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P94)
+# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P95)
 
 **On hold seit 15.11.2026 (Nutzerentscheid): P30 und P31.** Beide bleiben
 im Inventar, sind aber aus Empfehlungen für die nächste Arbeit ausgeschlossen.
@@ -377,7 +377,7 @@ eigenes Go.
 
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
 |---|---|---|---|
-| [P91 — Statusseite: Kontingent für alle Provider, Strom für lokale Modelle](EPIC-P91-kontingent-und-strom-statusseite.md) | Verbraucht/REST je Provider mit exakten Reset-Zeiten (5-h-/7-d-Fenster, Gerätezeitzone); GLM-Zeiten aus dem Host berechnet (API liefert falsche Werte, Korrektur nur auf Capture-Basis); PAYG-Konten belegbar einsehbar; lokale Modelle: Ø-Strom letzte 5 h und 7 Tage aus P81-Daten — **Planungsentwurf, Umsetzung braucht Go** | keine blockierende (Quer-Epic wie P80–P90); ADR nötig; P30/P31 On hold unberührt | 1–2 |
+| [P95 — Statusseite: Kontingent für alle Provider, Strom für lokale Modelle](EPIC-P95-kontingent-und-strom-statusseite.md) | Verbraucht/REST je Provider mit exakten Reset-Zeiten (5-h-/7-d-Fenster, Gerätezeitzone); GLM-Zeiten aus dem Host berechnet (API liefert falsche Werte, Korrektur nur auf Capture-Basis); PAYG-Konten belegbar einsehbar; lokale Modelle: Ø-Strom letzte 5 h und 7 Tage aus P81-Daten — **Planungsentwurf, Umsetzung braucht Go** | keine blockierende (Quer-Epic wie P80–P90); ADR nötig; P30/P31 On hold unberührt | 1–2 |
 
 ## Nutzerauftrag vom 29.11.2026 — Ergebnisse im Chat anklicken, ansehen, herunterladen
 
