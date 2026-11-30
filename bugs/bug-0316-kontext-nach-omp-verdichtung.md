@@ -1,11 +1,11 @@
 ---
 id: BUG-0316
 slug: kontext-nach-omp-verdichtung
-status: in-progress
+status: done
 severity: S2
 area: adapters, contracts, pwa, core
 instance: dev
-commit: ""
+commit: "6c77fe10"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/597"
 epic: ""
 created: 2026-11-30
