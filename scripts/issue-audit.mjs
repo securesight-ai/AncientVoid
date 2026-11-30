@@ -49,6 +49,7 @@ const EPIC_TOKEN = /\bEPIC-P(\d+(?:\.\d+)?)\b/g;
 const AUSNAHME_SCHLUESSEL = /^(EPIC-P\d+(?:\.\d+)?|BUG-\d{4}|#\d+)$/;
 const STATUSZEILE = /^\*\*Status:\*\*\s*(.+)$/;
 const PIN_MUTATION = "mutation($id: ID!) { updateIssue(input: { id: $id, pinned: true }) { issue { number } } }";
+const STAND_QUERY = "query($owner:String!,$name:String!,$number:Int!) { repository(owner:$owner,name:$name) { issue(number:$number) { lastEditedAt } } }";
 
 export function githubGraphql(token, request = globalThis.fetch) {
   if (!token) throw new Error("GitHub token missing");
@@ -153,19 +154,31 @@ async function listAll(api, base) {
   return alles;
 }
 
-// Stand = letzter Kommentar oder letzte Body-Änderung (Timeline). updated_at reicht nicht:
-// Label, Umbenennung und Zuweisung schieben es ebenfalls, Referenzen dagegen nicht.
-async function letzterStand(api, issue) {
+// Stand = letzter Kommentar (REST-Timeline, `commented`) oder letzte Body-Änderung (GraphQL
+// lastEditedAt — Body-Edits stehen nicht in der REST-Timeline). updated_at reicht nicht: Label,
+// Umbenennung und Zuweisung schieben es ebenfalls, Referenzen dagegen nicht.
+async function letzterStand(api, graphql, issue, repository) {
   let stand = { zeit: Date.parse(issue.created_at), herkunft: "Issue-Erstellung" };
   for (let page = 1; ; page++) {
     const events = await api("GET", `issues/${issue.number}/timeline?per_page=100&page=${page}`);
     for (const event of events) {
-      if (event.event !== "commented" && event.event !== "edited") continue;
+      if (event.event !== "commented") continue;
       const zeit = Date.parse(event.created_at);
-      if (zeit > stand.zeit) stand = { zeit, herkunft: event.event === "commented" ? "Kommentar" : "Body-Änderung" };
+      if (zeit > stand.zeit) stand = { zeit, herkunft: "Kommentar" };
     }
     if (events.length < 100) break;
   }
+  if (typeof graphql !== "function") return { fehler: "Stand nicht lesbar (GraphQL: kein Client injiziert)" };
+  const [owner, name] = repository.split("/");
+  let lastEditedAt;
+  try {
+    lastEditedAt = (await graphql(STAND_QUERY, { owner, name, number: issue.number }))?.repository?.issue?.lastEditedAt;
+  } catch (error) {
+    return { fehler: `Stand nicht lesbar (GraphQL: ${error.message.replace(/^(GitHub GraphQL|GraphQL): /, "")})` };
+  }
+  const zeit = Date.parse(lastEditedAt ?? "");
+  if (lastEditedAt != null && Number.isNaN(zeit)) return { fehler: `Stand nicht lesbar (GraphQL: lastEditedAt „${lastEditedAt}“)` };
+  if (zeit > stand.zeit) stand = { zeit, herkunft: "Body-Änderung" };
   return stand;
 }
 
@@ -276,8 +289,9 @@ export async function runAudit(api, { bugsDir, bugsReadme, epicsDir, issuesDoc, 
     if (issue.state !== "open") continue;
     const bezug = epics.filter((e) => epicTokens(issue.title).has(e.phase));
     if (bezug.length && bezug.every((e) => e.entwurf)) continue;
-    const stand = await letzterStand(api, issue);
-    if (stand.zeit < schwelle) findings.push({ klasse: "g", schluessel: `#${issue.number}`, detail: `„${issue.title}“ — ${stand.herkunft} ${new Date(stand.zeit).toISOString()}, Schwelle ${new Date(schwelle).toISOString()}` });
+    const stand = await letzterStand(api, graphql, issue, repository);
+    if (stand.fehler) findings.push({ klasse: "g", schluessel: `#${issue.number}`, detail: `„${issue.title}“ — ${stand.fehler}` });
+    else if (stand.zeit < schwelle) findings.push({ klasse: "g", schluessel: `#${issue.number}`, detail: `„${issue.title}“ — ${stand.herkunft} ${new Date(stand.zeit).toISOString()}, Schwelle ${new Date(schwelle).toISOString()}` });
   }
 
   // Dokumentierte Ausnahmen: nehmen den Fund aus der Zählung; was nicht greift, ist selbst ein Fund (Ratsche nur nach unten).

@@ -107,9 +107,11 @@ Entscheidung. Lokal ohne Schreibzugriff:
 Zuordnung: Epic ↔ Issue über das Token `EPIC-P<n>` im Titel; Akte ↔ Issue über
 `BUG-NNNN` am Titelanfang oder `/issues/<n>` in `forge:` (steht der Link nur in
 der Indexzeile, gilt er). CI-Bug-Issues, das Drift-Issue und PRs zählen nicht
-als Akten-Issue. Der Stand einer Issue (Klasse g) kommt aus der Timeline
-(`commented`/`edited`), nicht aus `updated_at` — Label, Umbenennung und
-Zuweisung schieben es ebenfalls.
+als Akten-Issue. Der Stand einer Issue (Klasse g) ist der letzte Kommentar aus
+der Timeline (`commented`) oder die letzte Body-Änderung (GraphQL
+`lastEditedAt` — Body-Edits stehen nicht in der REST-Timeline), nie
+`updated_at`: Label, Umbenennung und Zuweisung schieben es ebenfalls. Ist der
+Stand nicht lesbar (GraphQL-Fehler), ist das selbst ein Klasse-g-Fund.
 Klasse f gilt für Epics ab P71: Die Tracker-Pflicht gilt seit EPIC-P71
 (18.11.2026), Epics davor sind kein Fund, sondern gezählter Altbestand.
 

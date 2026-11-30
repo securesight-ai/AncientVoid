@@ -11,7 +11,6 @@ const vor = (tage) => new Date(NOW.getTime() - tage * 86_400_000).toISOString();
 const ISSUE = (n) => `https://github.com/a/b/issues/${n}`;
 const PULL = (n) => `https://github.com/a/b/pull/${n}`;
 const kommentar = (tage) => ({ event: "commented", created_at: vor(tage) });
-const bearbeitet = (tage) => ({ event: "edited", created_at: vor(tage) });
 
 const akte = (id, status, forge = "", created = "2026-11-20") => `---\nid: BUG-${id}\nslug: x\nstatus: ${status}\nforge: "${forge}"   # GitHub-Issue- oder PR-URL\ncreated: ${created}\n---\n\n# BUG-${id} — x\n`;
 const ohneFrontmatter = (id, status) => `# BUG-${id} — x\n\n**Status:** ${status} · **Schweregrad:** S1 · **Bereich:** pwa\n`;
@@ -39,6 +38,16 @@ function fakeApi({ issues = [], pulls = [], timelines = {} } = {}) {
   return api;
 }
 const schreibzugriffe = (api) => api.mock.calls.filter(([method]) => method !== "GET");
+// GraphQL-Fake: Stand-Abfrage (lastEditedAt) je Issue; Mutation (Pinnen) gelingt oder scheitert kontrolliert.
+function graphqlFake({ lastEdited = {}, pinFehler } = {}) {
+  return vi.fn(async (query, variables) => {
+    if (query.startsWith("mutation")) {
+      if (pinFehler) throw new Error(pinFehler);
+      return { updateIssue: { issue: { number: 900 } } };
+    }
+    return { repository: { issue: { lastEditedAt: lastEdited[variables.number] ?? null } } };
+  });
+}
 
 let root;
 beforeAll(() => {
@@ -49,7 +58,7 @@ afterAll(() => {
 });
 
 let welt = 0;
-async function audit({ bugs = {}, readme, epics = {}, issues = [], pulls = [], timelines = {}, ausnahmen, graphql, ...override } = {}) {
+async function audit({ bugs = {}, readme, epics = {}, issues = [], pulls = [], timelines = {}, lastEdited = {}, ausnahmen, graphql, ...override } = {}) {
   const dir = join(root, `welt-${welt++}`);
   for (const sub of ["bugs", "epics", "docs"]) mkdirSync(join(dir, sub), { recursive: true });
   for (const [name, text] of Object.entries(bugs)) writeFileSync(join(dir, "bugs", `bug-${name}-x.md`), text);
@@ -57,7 +66,7 @@ async function audit({ bugs = {}, readme, epics = {}, issues = [], pulls = [], t
   for (const [name, text] of Object.entries(epics)) writeFileSync(join(dir, "epics", `EPIC-${name}-x.md`), text);
   if (ausnahmen !== undefined) writeFileSync(join(dir, "docs", "issues.md"), ausnahmen);
   const api = fakeApi({ issues, pulls, timelines });
-  const options = { bugsDir: join(dir, "bugs"), bugsReadme: join(dir, "bugs", "README.md"), epicsDir: join(dir, "epics"), issuesDoc: join(dir, "docs", "issues.md"), now: NOW, repository: "a/b", graphql, dryRun: true, ...override };
+  const options = { bugsDir: join(dir, "bugs"), bugsReadme: join(dir, "bugs", "README.md"), epicsDir: join(dir, "epics"), issuesDoc: join(dir, "docs", "issues.md"), now: NOW, repository: "a/b", graphql: graphql === undefined ? graphqlFake({ lastEdited }) : graphql, dryRun: true, ...override };
   return { api, options, report: await runAudit(api, options) };
 }
 
@@ -216,10 +225,26 @@ describe("Klasse g — offene Issue ohne Stand älter als 14 Tage", () => {
     ]);
     expect(api.mock.calls.filter(([, path]) => path.includes("/timeline")).length).toBe(2);
   });
-  it("nicht bei Kommentar, Body-Änderung oder junger Issue", async () => {
-    const timelines = { 1: [kommentar(2)], 2: [bearbeitet(3)], 3: [] };
-    const { report } = await audit({ issues: [issue(1, "open", "a", { ...alt, updated_at: vor(2) }), issue(2, "open", "b", { ...alt, updated_at: vor(3) }), issue(3, "open", "c", { created_at: vor(10) })], timelines });
-    expect(funde(report, "g")).toEqual([]);
+  it("nicht bei Kommentar, junger Issue oder Body-Änderung — die zählt nur aus GraphQL lastEditedAt, nicht aus REST-Events", async () => {
+    const timelines = { 1: [kommentar(2)], 2: [{ event: "edited", created_at: vor(3) }], 3: [], 4: [] };
+    const { options, report } = await audit({ issues: [issue(1, "open", "a", alt), issue(2, "open", "b", alt), issue(3, "open", "c", { created_at: vor(10) }), issue(4, "open", "d", alt)], timelines, lastEdited: { 2: vor(25), 4: vor(3) } });
+    expect(funde(report, "g")).toEqual([{ klasse: "g", schluessel: "#2", detail: "„b“ — Body-Änderung 2026-11-05T20:00:00.000Z, Schwelle 2026-11-16T20:00:00.000Z" }]);
+    expect(options.graphql.mock.calls.map(([query, variables]) => [query.includes("lastEditedAt"), variables])).toEqual([[true, { owner: "a", name: "b", number: 1 }], [true, { owner: "a", name: "b", number: 2 }], [true, { owner: "a", name: "b", number: 3 }], [true, { owner: "a", name: "b", number: 4 }]]);
+  });
+  it("Body-Edit per GraphQL hebt den Stand — die REST-Timeline zeigt ihn nicht (#6)", async () => {
+    const timelines = { 6: [{ event: "labeled", created_at: vor(30) }, { event: "cross-referenced", created_at: vor(2) }, { event: "renamed", created_at: vor(2) }] };
+    const frisch = await audit({ issues: [issue(6, "open", "EPIC-P61: English UI", alt)], timelines, lastEdited: { 6: vor(2) } });
+    expect(funde(frisch.report, "g")).toEqual([]);
+    const altEdit = await audit({ issues: [issue(6, "open", "EPIC-P61: English UI", alt)], timelines, lastEdited: { 6: vor(20) } });
+    expect(funde(altEdit.report, "g")).toEqual([{ klasse: "g", schluessel: "#6", detail: "„EPIC-P61: English UI“ — Body-Änderung 2026-11-10T20:00:00.000Z, Schwelle 2026-11-16T20:00:00.000Z" }]);
+  });
+  it("GraphQL-Fehler (oder fehlender Client) ist ein lauter Klasse-g-Fund — auch bei junger Issue, nie still veraltet oder aktuell", async () => {
+    const versagt = graphqlFake();
+    versagt.mockRejectedValue(new Error("GraphQL: Resource not accessible by integration"));
+    const { report } = await audit({ issues: [issue(1, "open", "a", { created_at: vor(1) })], graphql: versagt });
+    expect(funde(report, "g")).toEqual([{ klasse: "g", schluessel: "#1", detail: "„a“ — Stand nicht lesbar (GraphQL: Resource not accessible by integration)" }]);
+    const ohne = await audit({ issues: [issue(1, "open", "a", { created_at: vor(1) })], graphql: null });
+    expect(funde(ohne.report, "g").map((f) => f.detail)).toEqual(["„a“ — Stand nicht lesbar (GraphQL: kein Client injiziert)"]);
   });
   it("liest den Stand paginiert: ein Kommentar auf Seite 2 zählt", async () => {
     const seite1 = Array.from({ length: 100 }, () => ({ event: "referenced", created_at: vor(30) }));
@@ -312,7 +337,7 @@ describe("Drift-Issue „Tracker-Drift (automatisch)“", () => {
     expect(schreibzugriffe(api)).toEqual([]);
   });
   it("legt das Issue mit Marker an und pinnt es einmal über GraphQL", async () => {
-    const graphql = vi.fn().mockResolvedValue({ updateIssue: { issue: { number: 900 } } });
+    const graphql = graphqlFake();
     const { api, report } = await audit({ epics, issues: fund, graphql, dryRun: false, runUrl: "https://github.com/a/b/actions/runs/42" });
     const [, , created] = api.mock.calls.find(([method, path]) => method === "POST" && path === "issues");
     expect(created.title).toBe(DRIFT_TITLE);
@@ -323,12 +348,10 @@ describe("Drift-Issue „Tracker-Drift (automatisch)“", () => {
     expect(created.body).toContain("| EPIC-P72 | Issue #6 offen — würde geschlossen (Schattenbetrieb) |");
     expect(created.body).toContain("dokumentierte Ausnahmen: 0");
     expect(report.actions.drift).toEqual({ nummer: 900, aktion: "angelegt", gepinnt: true, warnung: null });
-    expect(graphql).toHaveBeenCalledTimes(1);
-    expect(graphql.mock.calls[0][0]).toContain("pinned: true");
-    expect(graphql.mock.calls[0][1]).toEqual({ id: "NODE_900" });
+    expect(graphql.mock.calls.filter(([query]) => query.startsWith("mutation"))).toEqual([["mutation($id: ID!) { updateIssue(input: { id: $id, pinned: true }) { issue { number } } }", { id: "NODE_900" }]]);
   });
   it("verliert den Bericht nicht, wenn Pinnen verweigert wird — Warnung statt Abbruch", async () => {
-    const graphql = vi.fn().mockRejectedValue(new Error("GraphQL: Resource not accessible by integration"));
+    const graphql = graphqlFake({ pinFehler: "GraphQL: Resource not accessible by integration" });
     const { api, report } = await audit({ epics, issues: fund, graphql, dryRun: false });
     expect(api.mock.calls.some(([method, path]) => method === "POST" && path === "issues")).toBe(true);
     expect(report.actions.drift).toMatchObject({ nummer: 900, aktion: "angelegt", gepinnt: false, warnung: "Drift-Issue #900 nicht gepinnt: GraphQL: Resource not accessible by integration" });
@@ -336,7 +359,7 @@ describe("Drift-Issue „Tracker-Drift (automatisch)“", () => {
   it("aktualisiert den Body nur, wenn er sich unterscheidet (Redelivery ist idempotent)", async () => {
     const erste = await audit({ epics, issues: fund, dryRun: false });
     const body = erste.api.mock.calls.find(([method, path]) => method === "POST" && path === "issues")[2].body;
-    const gleiche = await audit({ epics, issues: [...fund, drift(12, "open", body)], graphql: vi.fn(), dryRun: false });
+    const gleiche = await audit({ epics, issues: [...fund, drift(12, "open", body)], graphql: graphqlFake(), dryRun: false });
     expect(gleiche.report.actions.drift).toEqual({ nummer: 12, aktion: "unverändert", gepinnt: null, warnung: null });
     expect(schreibzugriffe(gleiche.api)).toEqual([]);
   });
@@ -362,9 +385,10 @@ describe("Drift-Issue „Tracker-Drift (automatisch)“", () => {
     expect(veraltet.report.actions.drift.aktion).toBe("aktualisiert");
   });
   it("schreibt im dry-run nichts, auch nicht das Drift-Issue", async () => {
-    const { api, report } = await audit({ epics, issues: fund, graphql: vi.fn() });
+    const { api, options, report } = await audit({ epics, issues: fund });
     expect(report.actions.drift).toEqual({ nummer: null, aktion: "würde angelegt (dry-run)", gepinnt: null, warnung: null });
     expect(schreibzugriffe(api)).toEqual([]);
+    expect(options.graphql.mock.calls.every(([query]) => query.startsWith("query") && query.includes("lastEditedAt"))).toBe(true);
   });
 });
 
