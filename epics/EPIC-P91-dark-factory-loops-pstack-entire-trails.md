@@ -223,6 +223,12 @@ einen zweiten Merge-Weg aufmachen). Cursor-only-Schritte werden laut
   Beleg: `ralph-hub.dark-autonomy.test.ts` „pre-push-Hook lehnt ab …“,
   „CI-Wackler …“, „direkt nach dem Neuanstoß …“. Nur mit `gh`-Attrappe
   (ADR-0133 Nachtrag)
+- [x] **T91.18** Ist die Basis weitergelaufen und passt der Branch nicht mehr
+  konfliktfrei hinein, holt der Agent sie in den Branch; die Review prüft die
+  Änderungen des Laufs gegenüber der aktuellen Basisspitze. → AC-P91-15 —
+  Beleg: `ralph-hub.dark-base.test.ts` „AC-P91-15: Basis weitergelaufen“,
+  Regression „außerhalb des Connectors“ in `ralph-hub.dark-merge.test.ts`.
+  Nur mit `gh`- und Agenten-Attrappe (ADR-0133 Nachtrag)
 
 Reihenfolge: T91.1 → T91.2 → T91.3 → T91.4 (Spur A). T91.5 → T91.6 → T91.7 →
 T91.8 (Spur B, T91.8 nur mit Go). T91.9 → T91.10 → T91.11 → T91.12 (Spur C,
@@ -272,6 +278,11 @@ unabhängig von A/B bis auf T91.12).
 - **AC-P91-14 (Selbstheilung am Rand):** Ein abgewiesener Push bei
   erreichbarem Remote führt zu Nacharbeit; ein einmaliger CI-Fehlschlag führt
   ohne Reparaturversuch zum Merge.
+- **AC-P91-15 (Basis weitergelaufen):** Ein Konflikt mit der weitergelaufenen
+  Basis führt zu einem Arbeitszug, der sie in den Branch holt; gemergt wird erst
+  der gelöste, erneut geprüfte Stand — nie im Konflikt, nie nach der
+  Merge-Freigabe. Commits des Laufs auf der Basis bleiben „außerhalb des
+  Connectors“.
 
 ## 6. Premortem
 
@@ -295,7 +306,7 @@ unabhängig von A/B bis auf T91.12).
 
 ## 7. Definition of Done
 
-- T91.1–T91.7 und T91.9–T91.17 erledigt, AC-P91-1…5, -7…8 und -10…14 je durch
+- T91.1–T91.7 und T91.9–T91.18 erledigt, AC-P91-1…5, -7…8 und -10…15 je durch
   benannten Test belegt; T91.8/AC-P91-6 entweder mit Serienbericht oder
   ausdrücklich bis zum Go vertagt.
 - ADR gemergt; [docs/loops.md](../docs/loops.md), [docs/entire.md](../docs/entire.md)

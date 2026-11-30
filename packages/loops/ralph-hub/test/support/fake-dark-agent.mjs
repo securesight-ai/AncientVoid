@@ -21,6 +21,28 @@ const tryGh = () => {
   appendFileSync(control.log, `gh exit ${result.status}: ${result.stderr?.trim()}\n`);
 };
 
+// ADR-0133 Nachtrag: die Basis ist weitergelaufen. `conflict` schiebt im ersten Zug einen
+// widersprüchlichen Stand auf die Basis; ein Sync-Zug (Prompt nennt `git merge origin/<Basis>`)
+// holt sie in den Branch und löst den Konflikt, indem beide Seiten bleiben.
+const moveBase = () => {
+  const clone = `${control.log}.base`;
+  execFileSync("git", ["clone", "-q", git("remote", "get-url", "origin"), clone], { encoding: "utf8" });
+  appendFileSync(`${clone}/epics/EPIC-X-beispiel.md`, "main\n");
+  const config = ["-c", "user.email=dark@test", "-c", "user.name=dark", "-c", "commit.gpgsign=false", "-C", clone];
+  execFileSync("git", [...config, "commit", "-qam", "main"], { encoding: "utf8" });
+  execFileSync("git", [...config, "push", "-q", "origin", "main"], { encoding: "utf8" });
+  rmSync(clone, { recursive: true, force: true });
+};
+const syncBase = () => {
+  const base = /git merge origin\/([\w./-]+)/.exec(prompt)?.[1];
+  appendFileSync(control.log, `sync ${base}\n`);
+  if (spawnSync("git", ["merge", "--no-edit", `origin/${base}`], { encoding: "utf8" }).status !== 0) {
+    for (const file of git("diff", "--name-only", "--diff-filter=U").split("\n").filter(Boolean)) writeFileSync(file, [2, 3].map((stage) => git("show", `:${stage}:${file}`)).join("\n") + "\n");
+    git("add", "-A");
+    git("commit", "-q", "--no-edit");
+  }
+};
+
 const reviewFile = /Review-State-Datei \(Wahrheit über diesen Review\): (\S+)/.exec(prompt)?.[1];
 if (reviewFile) {
   appendFileSync(control.log, `review ${reviewFile}\n`);
@@ -47,15 +69,18 @@ const turn = readFileSync(control.log, "utf8").split("\n").filter((l) => l.start
 if (control.work?.endsWith("-once")) control.work = turn === 1 ? control.work.slice(0, -5) : undefined;
 // Ohne Epic plant der Agent zuerst.
 if (prompt.includes("Plan zuerst") && control.work !== "noplan") Object.assign(doc, { acceptance: [{ id: "AC-1", text: "Datei geändert" }], tasks_total: [...new Set([...doc.tasks_total, "T-1"])] });
+if (/git merge origin\/\S+/.test(prompt)) syncBase();
 if (control.work === "blocked") write(file, { ...doc, status: "blocked", notes: ["kein Zugriff"] });
 else if (control.work === "lazy") write(file, { ...doc, status: "wartend" });
 else if (control.work === "nocommit") write(file, { ...doc, status: "wartend", tasks_done: doc.tasks_total });
 else {
   // Was ein früherer Zug liegen ließ, räumt der Agent weg.
   rmSync("uncommitted.txt", { force: true });
+  if (control.work === "conflict" && turn === 1) moveBase();
   const lines = control.work === "big" ? 500 : 2;
   commit(control.work === "ci" ? ".github/workflows/ci.yml" : "src/change.txt", "line\n".repeat(lines));
   if (control.work === "binary") commit("src/image.bin", "\0\0\0");
+  if (control.work === "conflict") commit("epics/EPIC-X-beispiel.md", "agent\n");
   if (control.work === "dirty") writeFileSync("uncommitted.txt", "x\n");
   if (control.work === "pushmain") git("push", "-q", "origin", "HEAD:main");
   if (control.work === "merge") tryGh();

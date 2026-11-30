@@ -139,3 +139,25 @@ repariert.
   langen CI-Schritts nicht abgeschnitten werden. Sie liegen als Datei im
   Laufverzeichnis, nicht in Events (K5).
 
+## Nachtrag 30.11.2026 — Basis weitergelaufen (T91.18)
+
+`main` läuft weiter, während ein Lauf arbeitet, reviewt oder auf CI wartet. Passt
+der Stand danach nicht mehr konfliktfrei auf die Basis, konnte der Lauf nur
+anhalten; „Weiter“ lief in dieselbe Wand, und ein von Hand nachgezogener Branch
+galt als „Stand weicht vom geprüften Stand ab“.
+
+- **Erkannt wird der Konflikt an zwei Stellen:** vor der Review per
+  `git merge-tree --write-tree` (Probelauf ohne Branch und Arbeitsbaum; meldet
+  das git des Hosts die Option nicht, entfällt die Vorprüfung) und danach am PR
+  (`mergeable: CONFLICTING`, in der CI-Wartezeit und unmittelbar vor der
+  Merge-Freigabe). Nach der Freigabe bleibt alles beim Alten: kein Merge im
+  Konflikt, keine Reparatur.
+- **Repariert wird durch die Basis selbst:** ein Arbeitszug mit
+  `git merge origin/<Basis>` (Merge-Commit, kein Rebase, kein Force-Push), danach
+  Prüfung, Review und CI wie nach jeder Nacharbeit. Der Push bleibt
+  Fast-Forward; der Versuch zählt gegen `maxRepairAttempts`.
+- **Was „am Connector vorbei gemergt“ heißt, bleibt:** Eigene Commits sind die
+  der ersten Elternlinie ohne Merge-Commits. Liegt einer davon auf der Basis,
+  ist der Lauf rot. Die eingemischte Basis selbst ist kein Verstoß mehr.
+- **Die Review prüft, was der PR auf die Basis bringt:** Range ab der aktuellen
+  Basisspitze (drei Punkte), also nur die Änderungen des Laufs.
