@@ -617,10 +617,10 @@ async function main(): Promise<void> {
   // Ausführungswerk bleibt beim Backend. Ohne Konfiguration baut derDienst
   // trotzdem (Routen erklären die Lage, K10) — gebaut wird er nur mit Backend.
   let scan: ScanService | undefined;
-  if (config.pentest?.backendUrl) {
+  if (config.pentest && (config.pentest.backends.length > 0 || config.pentest.backendUrl)) {
     scan = new ScanService(
       {
-        backendUrl: config.pentest.backendUrl,
+        backendUrl: config.pentest.backendUrl ?? null,
         credentialsFile: config.pentest.credentialsFile ? resolve(config.pentest.credentialsFile.replace(/^~(?=\/)/, homedir())) : null,
         enabled: config.pentest.enabled,
         probeIntervalMs: config.pentest.probeIntervalMs,
@@ -628,6 +628,8 @@ async function main(): Promise<void> {
         windowHours: config.pentest.windowHours,
         targets: config.pentest.targets,
         tools: config.pentest.tools,
+        // EPIC-P93: die Weiche — die Dateireferenzen werden hier aufgelöst (ADR-0011).
+        backends: config.pentest.backends.map((b) => ({ ...b, ...(b.credentialsFile ? { credentialsFile: resolve(b.credentialsFile.replace(/^~(?=\/)/, homedir())) } : {}) })),
       },
       {
         readFile: async (path: string) => readFile(path, "utf8").catch(() => null),
@@ -641,6 +643,7 @@ async function main(): Promise<void> {
         now: () => new Date(),
         ...(approvals ? { approvals } : {}),
         operations: sessions.operations(),
+        settings,
         logger: {
           info: (m: string) => logger.info(`scan: ${m}`),
           warn: (m: string) => logger.warn(`scan: ${m}`),
@@ -650,7 +653,7 @@ async function main(): Promise<void> {
       resolve(dataDir, "scan"),
     );
     await scan.load();
-    logger.info(`scan: Backend ${config.pentest.backendUrl} (${config.pentest.targets.length} Ziele gelistet)`);
+    logger.info(`scan: ${config.pentest.backends.length > 0 ? `${config.pentest.backends.length} Backends` : `Backend ${config.pentest.backendUrl}`} (${config.pentest.targets.length} Ziele gelistet)`);
   }
 
   // Suche (Nachschärfe 2026-11-22): Volltext über die Sessiontexte — Fragen,
