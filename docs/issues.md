@@ -35,6 +35,12 @@ Workflow, kein Auto-Labeling) zu zwei verpflichtenden Zeitpunkten:
   Tracker-Issue behebt — auch Epic-Task-PRs** (Wurzel von #84: der Fix lief
   über T63.2, nicht über einen `bugfix`-PR, darum blieb die Issue offen).
   GitHub schließt die Issue erst mit Merge des PR.
+- **Closing-Keywords nur im Fix-PR (EPIC-P94 §3.5):** `Fixes`/`Closes`/`Resolves #n`
+  trägt nur der PR, der den Defekt behebt. Planungs-, Doku- und Vorbereitungs-PRs
+  verweisen ohne Keyword (`#440`, nicht `Closes #440`) — sonst schließt GitHub die
+  Issue, bevor ein Fix vorlag (gesehen: #442 schloss #440 am 26.11. per `Closes`,
+  der Fix PR #512 folgte am 29.11.; die Issue wurde erneut geöffnet). Bei einer
+  Akte mit mehreren Fix-PRs trägt das Keyword der letzte; `pr-review` prüft das.
 - **Auto-Close für CI-Bug-Issues:** Ein abgeschlossener `nightly`-Lauf
   schließt offene CI-Bugs der Jobs, die in diesem Lauf grün waren, mit
   Evidenz-Kommentar (Run-ID, SHA, Job-Link) — `closeResolved` in
