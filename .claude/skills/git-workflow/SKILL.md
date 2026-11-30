@@ -113,7 +113,8 @@ gh pr merge <nr> --merge --delete-branch \
 - **Warten ist Produktivzeit:** `gh pr checks --watch` kehrt zurück, sobald
   `verify` grün wird; `sleep`-Schleifen sind der Fehler, nicht die Vorsicht.
 - Body: Warum, Testplan, Issue-Link (`Fixes #<nr>` — Pflicht für jeden
-  Defekt-PR, auch Epic-Task-PRs; Standard `docs/issues.md`).
+  Defekt-PR, auch Epic-Task-PRs; Standard `docs/issues.md`). Keyword nur im Fix-PR
+  (Regel ebd.).
 
 ### 4.1 PR-Pipeline — CI überlappt die nächste Aufgabe (Standard)
 

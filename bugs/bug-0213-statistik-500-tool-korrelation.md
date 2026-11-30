@@ -6,7 +6,7 @@ severity: S2
 area: core
 instance: dev
 commit: "1ca58f3e"
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/164"
 epic: "EPIC-P56 (Statistik), K5/K7 (Ursache)"
 created: 2026-11-18
 reporter: Nutzer („Terminal Server Error" in der Statistik, 18.11.2026)

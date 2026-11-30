@@ -2,7 +2,7 @@
 
 **Art:** how-to
 
-Stand: 16.11.2026 · Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) ·
+Stand: 30.11.2026 · Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) ·
 Inventar: [CI-Gate-Inventar](ci-gate-inventar.md) · Historie: [EPIC-P28](../epics/EPIC-P28-reproduzierbare-ci.md),
 [ADR-0049](adr/0049-selbstverwalteter-ci-runner.md)
 
@@ -16,6 +16,7 @@ CI ist **GitHub Actions** auf GitHub-gehosteten `ubuntu`-Runnern.
 | Lokale Gates (`AGENTS.md`, Abschnitt Kommandos) | ja, vor jedem PR |
 | GitHub Actions PR-Gate (`ci.yml`, Job `verify`: schnelle Kern-Tests, Lint, Typecheck, Build) | ja, Required Check per Branch-Protection |
 | GitHub Actions volle Messlatte (`nightly.yml`: volle Vitest-Suite inkl. Slow-Tests, `k8`, `e2e` als Shard-Matrix) | nein — sie läuft auf `ci/full-suite` zweimal täglich im Zeitlauf (laufzeit-Beschluss 16.11.2026) |
+| GitHub Actions `e2e-pr` (`ci.yml`, 4 Shards auf dem Merge-Ref, nur bei Treffer in `apps/pwa/src/**`, `e2e/**`, `packages/contracts/src/**`) | nein — informativ seit 30.11.2026, 14 Tage Messung, dann Required ([ADR-0134](adr/0134-e2e-im-pr-gate-fuer-oberflaechen-prs.md)) |
 
 - Beide Nachweise gelten **zusätzlich**, keiner ersetzt den anderen.
 - Ein roter Lauf blockiert den Merge. Liegt die Ursache nachweislich nur in
@@ -44,6 +45,7 @@ Links auf `gitlab.com/SiLenT_Tz/…` zeigen auf das private Archiv.
 | `vitest-full` (`nightly.yml`) | die komplette Vitest-Suite inkl. Slow-Tests (Liste `scripts/slow-tests.json`, Generator `scripts/gen-slow-tests.mjs`, Drift-Vorschlag im Log); Checkout mit voller Historie (`fetch-depth: 0`), weil der P84-Korpustest Commits aus der Repo-Geschichte liest ([BUG-0296](../bugs/bug-0296-nightly-ohne-historie-korpustest-rot.md)) | `npm test` |
 | `k8` (`nightly.yml`) | Lasttest 20 Sessions × 30 ev/s | `npm run loadtest` |
 | `e2e-shards` + `e2e` (`nightly.yml`) | Playwright Chromium gegen einen echten Hub, danach Skip-Bericht (4 Shards parallel, Browser-Cache); der Aggregations-Job `e2e` fasst die Shard-Berichte nach denselben Regeln zusammen (fehlender Bericht, null Tests, Failures — `scripts/ci-e2e-aggregate.mjs`) | `npm run test:e2e` |
+| `e2e-scope` + `e2e-pr-shards` + `e2e-pr` (`ci.yml`, seit 30.11.2026) | informativ ([ADR-0134](adr/0134-e2e-im-pr-gate-fuer-oberflaechen-prs.md)): `e2e-scope` prüft den Merge-Ref per `git diff` auf `apps/pwa/src/**`, `e2e/**`, `packages/contracts/src/**`; bei Treffer fahren 4 Shards dieselben Schritte wie im Nightly, `e2e-pr` aggregiert (`continue-on-error`: der Haken bleibt grün, Rot steht als Annotation am Check und in der Job-Übersicht); ein neuer Push bricht den Lauf ab | `npm run test:e2e` |
 
 Der PR-Gate läuft auf jedem PR (auch reine Doku- und Dependabot-PRs);
 `dependabot-automerge.yml` stellt auf jedem Dependabot-PR mit **Patch-/Minor**-Bump
@@ -53,7 +55,8 @@ sichtbar. **Major-Bumps** mergt bewusst niemand automatisch: API-Brüche deckt
 nur die volle Messlatte im Nightly auf, und Exaktpins (z. B. `typescript`)
 gehen solche Bumps gar nicht erst ein. Security-Advisories übersteuern nicht —
 auch sie laufen durch den PR-Gate (2026-11-24).
-Die vollen Läufe (`nightly.yml`) laufen um 03:00/15:00 UTC und per
+Die vollen Läufe (`nightly.yml`) laufen um 04:37/16:37 UTC (seit 30.11.2026,
+Cron abseits der vollen Stunde — Messreihe unten) und per
 `workflow_dispatch`; alle Jobs prüfen denselben beim Start festgehaltenen SHA.
 Dafür wartet `prepare` bis zu 90 s, bis `ci/full-suite` dem main-HEAD entspricht
 — ein manueller Start direkt nach einem Merge kann sonst den Vorgänger-Stand
@@ -67,6 +70,36 @@ steht ausschließlich in `ci.yml` und `nightly.yml`. **K8 bleibt
 20 Sessions × 30 Events/s**, lokal wie in CI; keine Job-Konfiguration darf
 diese Messlatte entschärfen. Fehlt in CI der Browser, muss `e2e` rot enden,
 nicht still skippen.
+
+### Zeitplan: Startverspätung der Planläufe (EPIC-P94 T94.9)
+
+Bis 30.11.2026 stand der Cron auf `0 3,15 * * *`. Gemessene Starts der
+Planläufe (`createdAt`, `gh run list --workflow nightly.yml --event schedule`;
+Soll war 03:00/15:00 UTC):
+
+| Run | Soll-Slot | Ist-Start (UTC) | Verspätung | Ergebnis |
+|---|---|---|---|---|
+| 45309380216 | 23.11. 15:00 | 24.11. 02:02 | +11 h 02 | failure |
+| 45402898672 | 24.11. 03:00 | 24.11. 13:23 | +10 h 23 | failure |
+| 45512916766 | 24.11. 15:00 | 24.11. 23:47 | +8 h 47 | failure |
+| 45612029753 | 25.11. 03:00 | 25.11. 12:15 | +9 h 15 | success |
+| 45721686012 | 25.11. 15:00 | 25.11. 23:28 | +8 h 28 | success |
+| 45815476829 | 26.11. 03:00 | 26.11. 11:59 | +8 h 59 | failure |
+| 45911512885 | 26.11. 15:00 | 26.11. 23:32 | +8 h 32 | failure |
+| 45993867799 | 27.11. 03:00 | 27.11. 11:51 | +8 h 51 | failure |
+| 46081518349 | 27.11. 15:00 | 27.11. 23:16 | +8 h 16 | failure |
+| 46139916945 | 28.11. 03:00 | 28.11. 11:26 | +8 h 26 | failure |
+| 46194660968 | 28.11. 15:00 | 28.11. 22:03 | +7 h 03 | failure |
+| 46258229559 | 29.11. 03:00 | 29.11. 11:38 | +8 h 38 | failure |
+| 46315569141 | 29.11. 15:00 | 29.11. 22:03 | +7 h 03 | failure |
+| 46424777759 | 30.11. 03:00 | 30.11. 13:04 | +10 h 04 | failure |
+
+Vierzehn Läufe in Folge starteten 7–11 h nach ihrem Slot: GitHub führt
+`schedule`-Events nur best effort aus, und die vollen Stunden sind dort die
+Zeiten höchster Last. Deshalb steht der Cron seit 30.11.2026 auf
+`37 4,16 * * *` (04:37/16:37 UTC). Die Ist-Starts nach der Umstellung werden
+hier fortgeschrieben, sobald Läufe gelaufen sind (EPIC-P94 T94.9: sechs
+Läufe); Maßstab ist der Cron-Eintrag.
 
 ### Parallelitaet der Test-Tiers
 
@@ -181,18 +214,31 @@ Belege (Run-IDs) im jeweiligen PR bzw. Epic unter Abschlussnachweisen.
 ## 7. Automatische CI-Bugs (EPIC-P28, K1–K10)
 
 `nightly-bugs.yml` reagiert auf fehlgeschlagene `nightly`- und
-`pipeline-sync`-Läufe, auch wenn
-das Setup oder die Branch-Synchronisierung scheitert. Pro fehlgeschlagenem
-Job entsteht ein GitHub-Issue mit Label `bug`, SHA, Branch, Run-/Job-Link
-und Reproduktionshinweis. Ein vorhandener offener Bug desselben Jobs wird
-auf das jüngste Auftreten aktualisiert; nach Schließen erzeugt ein neuer
-Fehler einen neuen Bug.
+`pipeline-sync`-Läufe, auch wenn das Setup oder die Branch-Synchronisierung
+scheitert.
 
-**Aggregat-Job (Ergänzung 30.11.2026):** Der Aggregations-Job `e2e` wird nicht
-gemeldet, solange ein Shard rot ist — er fällt dann per Konstruktion, und sein
-Ticket wäre nur die Dublette der Shard-Tickets (#452 neben #450/#451/#460/#466).
-Ist er bei grünen Shards rot (fehlender Bericht, null Tests, benannte Skips),
-bleibt es beim Ticket.
+**Lauf-Ticket (EPIC-P94 T94.3, seit 30.11.2026):** Für `nightly` entsteht je
+rotem Lauf genau **ein** Ticket — `CI-Bug: nightly`, Marker
+`ancientvoid-nightly:nightly` — offen, solange der Workflow rot ist. Der
+verwaltete Block im Body führt Lauf-Link, SHA, Laufzeit, „N. roter Lauf in
+Folge“ (abgebrochene Läufe zählen nicht) und je Job das Ergebnis. Für
+E2E-Shards und `vitest-full` steht dort die Liste der fehlgeschlagenen Tests je
+Spec-Datei mit Zählern (fehlgeschlagen, flaky, übersprungen), gelesen aus den
+JUnit-Artefakten des Laufs (`e2e-junit.xml` je Shard, `vitest-junit.xml`) mit
+`parseJUnit` aus `scripts/ci-e2e-report.mjs`. Fehlt ein Artefakt, sagt das
+Ticket das ausdrücklich („Berichtsartefakt `e2e-report-shard-2` fehlt — keine
+Testliste für diesen Lauf“); es gibt kein stilles Zurückfallen auf die
+Job-Ebene. Ändert sich die Liste der roten Spec-Dateien gegenüber dem letzten
+roten Lauf, kommentiert der Reporter die Änderung (+/− Dateien); sonst wächst
+nur der Zähler im Body. Text außerhalb des verwalteten Blocks bleibt — dort
+trägt die Triage den Akte-Bezug je Spec-Datei. `pipeline-sync` bleibt beim
+Ticket je Job. Job-Tickets des Nightly aus der Zeit vor dieser Regel (#450,
+#451, #460, #466) schließen sich, sobald ihr Job grün läuft.
+
+**Aggregat-Job (Ergänzung 30.11.2026):** Der Aggregations-Job `e2e` steht
+solange nicht in der Job-Tabelle, wie ein Shard rot ist — er fällt dann per
+Konstruktion und beschreibt keinen eigenen Befund. Ist er bei grünen Shards
+rot (fehlender Bericht, null Tests, benannte Skips), steht er in der Tabelle.
 
 **Auto-Close (EPIC-P71, 18.11.2026 — löst die frühere Regel „Grüne Läufe
 schließen Bugs nicht automatisch" ab):** Jeder abgeschlossene `nightly`-Lauf
@@ -201,6 +247,7 @@ der Jobs, die in diesem Lauf grün waren, mit Evidenz-Kommentar (Run-ID,
 SHA, Job-Link) — das Muster des manuellen Schließens von #54–#57, jetzt
 automatisch (`closeResolved` in `scripts/ci-pipeline.mjs`, Close-Job in
 `nightly-bugs.yml`, dieselbe Concurrency-Gruppe, Code nur von `main`).
+Das Lauf-Ticket `CI-Bug: nightly` schließt nur ein komplett grüner Lauf.
 Bewusster Trade-off: Flaked ein Job zufällig grün, erzeugt ein erneutes
 Auftreten wie bisher eine neue Issue; Re-Open per `gh issue reopen <nr>`
 (Lebenszyklus: `docs/issues.md`). „workflow startup"-Bugs schließt nur ein
@@ -215,10 +262,13 @@ Close-Job mit Evidenz — ein Lauf, der älter ist als das Ticket (Re-Run eines 
 Laufs), beweist das nicht und schließt nichts.
 
 Der Reporter führt ausschließlich Code von `main` aus, liest Job-Metadaten
-über die API und führt weder Logs noch Artefakte aus. Nur dieser Workflow
-hat `issues: write`; nur `pipeline-sync.yml` hat `contents: write`. Tests selbst
-haben Leserechte. Die Implementierung und Negativfälle stehen in
-`scripts/ci-pipeline.mjs` und `scripts/ci-pipeline.test.mjs`.
+über die API und führt weder Logs noch Artefakte aus. Die Berichtsartefakte des
+roten Laufs lädt der `report`-Job herunter (`actions: read`) und liest sie
+ausschließlich als Daten (`parseJUnit`); ein misslungener Download lässt das
+Ticket trotzdem entstehen. Nur dieser Workflow hat `issues: write`; nur
+`pipeline-sync.yml` hat `contents: write`. Tests selbst haben Leserechte. Die
+Implementierung und Negativfälle stehen in `scripts/ci-pipeline.mjs` und
+`scripts/ci-pipeline.test.mjs`.
 
 Historische Fehler lassen sich per `gh workflow run nightly-bugs.yml -f run_id=<ID>`
 nacherfassen (z. B. nach einem Reporter-Ausfall). Es werden nur fehlgeschlagene

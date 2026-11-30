@@ -39,7 +39,7 @@ export function initialAdapter(last: { adapter?: string } | undefined, adapters:
   return last?.adapter ?? adapters[0]?.id ?? "dummy";
 }
 
-/** BUG-0188: Anlegen und Nachladen laufen über denselben (host-gebundenen)
+/** BUG-0311: Anlegen und Nachladen laufen über denselben (host-gebundenen)
  * API-Stub — ein neues Projekt landet auf dem gewählten Host, nicht
  * versehentlich auf dem heimischen, und Liste wie Pfad kommen von dort. */
 export async function createProjectOnHost(
@@ -134,7 +134,7 @@ export function CreateSession({
     setCreating(true);
     setError("");
     try {
-      // BUG-0188: über den host-gebundenen API-Stub (`api`), nicht hubApi —
+      // BUG-0311: über den host-gebundenen API-Stub (`api`), nicht hubApi —
       // sonst git-init't der heimische Hub und der Pfad stammt vom falschen Host.
       const made = await createProjectOnHost(api, name);
       if (made) {
@@ -330,7 +330,7 @@ export function CreateSession({
     {/* BUG-0244: zwei Spalten ab ausreichender Container-Breite (Kachel wie Modal), weniger Scrollen am PC/Tablet. */}
     <Card class="form-grid new-session-form">
       <div class="new-session-col">
-      {/* BUG-0188: Der Host führt das Formular an — Pfad, wählbares Repo,
+      {/* BUG-0311: Der Host führt das Formular an — Pfad, wählbares Repo,
           Adapter und Skills hängen alle von ihm ab; erst danach folgen
           Projekt und Pfad. */}
       {hosts.length > 1 && (

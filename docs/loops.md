@@ -150,6 +150,11 @@ Diff-Grenze. Ohne diese Bremsen lehnt der Connector `dark` ab.
   der pre-push-Hook den Stand ab, bekommt der Agent dessen Ausgabe.
 - Rote CI-Jobs werden je Push zuerst **einmal neu angestoßen** — ein Wackler
   kostet keinen Reparaturversuch.
+- Ist die **Basis weitergelaufen** und passt der Branch nicht mehr
+  konfliktfrei hinein, holt der Agent sie per `git merge origin/<Basis>` in den
+  Branch (Merge-Commit, nie Rebase oder Force-Push). Erkannt vor der Review am
+  Merge-Probelauf, danach am PR (`mergeable: CONFLICTING`); nach der
+  Merge-Freigabe gibt es keinen Merge im Konflikt.
 - Nie repariert: Not-Aus, Merge-Versuch oder Merge am Connector vorbei,
   umgeschriebener Branch, CI-Zeitlimit, „Stop“, alles nach der Merge-Freigabe.
 - Danach ist der Lauf **angehalten** (`loop.hold`), Branch und PR bleiben:

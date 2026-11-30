@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Getrimmt aus Lauf 46424777759, vitest-junit.xml. Der fehlgeschlagene Testcase ist synthetisch (der echte Lauf war grün) in der Form des vitest-JUnit-Reporters. -->
+<testsuites name="vitest tests" tests="2" failures="1" errors="0" time="3.3">
+    <testsuite name="apps/companion/test/companion.test.ts" hostname="runner" tests="1" failures="0" errors="0" skipped="0" time="3.2">
+        <testcase classname="apps/companion/test/companion.test.ts" name="desktop companion against a real hub (T11.2/T11.3/T11.5) &gt; the person sees the focused window, sends text; the companion types it once into exactly that window" time="0.248987687">
+        </testcase>
+    </testsuite>
+    <testsuite name="packages/core/test/logger.test.ts" hostname="runner" tests="1" failures="1" errors="0" skipped="0" time="0.1">
+        <testcase classname="packages/core/test/logger.test.ts" name="redactFields &gt; replaces authorization with [redacted]" time="0.00173129">
+            <failure message="expected 'Bearer …' to be '[redacted]'" type="AssertionError"><![CDATA[normalized
+]]></failure>
+        </testcase>
+    </testsuite>
+</testsuites>

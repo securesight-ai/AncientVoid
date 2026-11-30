@@ -1,5 +1,5 @@
 ---
-id: BUG-0188
+id: BUG-0311
 slug: projekt-anlegen-ignoriert-host
 status: done
 severity: S2
@@ -12,7 +12,7 @@ created: 2026-11-17
 reporter: "Nutzer"
 ---
 
-# BUG-0188 — Projekt-Anlegen in der Neuanlage ignoriert den gewählten Host
+# BUG-0311 — Projekt-Anlegen in der Neuanlage ignoriert den gewählten Host
 
 ## Gesehen
 
@@ -72,8 +72,8 @@ der Defekt sitzt allein im PWA-Call. E2E-Beweis siehe Repro.
 
 | Ring | Befund / Datei | Stand vor dem Fix |
 |---|---|---|
-| E2E | `e2e/specs/fleet.spec.ts` → „BUG-0188: neues Projekt wird auf dem gewählten Host angelegt" | neu, rot (Pfad zeigte auf Heimat-Hub) |
-| Integration | `apps/hub/test/modules/fleet/fleet-routing.test.ts` → „Fleet-Projektanlage (BUG-0188)" | neu, rot (502 durch die Policy-Lücke) |
+| E2E | `e2e/specs/fleet.spec.ts` → „BUG-0311: neues Projekt wird auf dem gewählten Host angelegt" | neu, rot (Pfad zeigte auf Heimat-Hub) |
+| Integration | `apps/hub/test/modules/fleet/fleet-routing.test.ts` → „Fleet-Projektanlage (BUG-0311)" | neu, rot (502 durch die Policy-Lücke) |
 | Contract | `packages/contracts/test/approvals/policy.test.ts` → `projects.create` | neu |
 | Unit | `apps/pwa/test/features/new-session/project-create.test.ts` (`createProjectOnHost`) | neu |
 

@@ -6,7 +6,7 @@ severity: S2
 area: core
 instance: dev
 commit: "3aef99e5"
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/17"
 epic: ""
 created: 2026-11-16
 reporter: Pi-Session 2026-11-16 (Nutzerbericht + Code-/Datenbefund)

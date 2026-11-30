@@ -1,3 +1,17 @@
+---
+id: BUG-0197
+slug: inventar-g19-s04-nach-ui-konsolidierung-rot
+status: done
+severity: S2
+area: pwa
+instance: dev
+commit: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/105"
+epic: ""
+created: 2026-11-17
+reporter: ""
+---
+
 # BUG-0197 — nach der UI-Konsolidierung (PR #94) sind zwei Inventar-Pfade rot: Freigaben-Leerzustand und „Änderungen“ ohne Änderungen
 
 - **Status:** done (G19 und S04); der Rest laeuft unter BUG-0200 weiter

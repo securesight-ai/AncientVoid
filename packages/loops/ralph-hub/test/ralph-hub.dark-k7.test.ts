@@ -65,12 +65,13 @@ describe("K7: ein Neustart erzeugt keinen zweiten PR", () => {
 });
 
 describe("gh-Antworten", () => {
-  const pr = { number: 1, url: "u", state: "OPEN", headRefOid: "a", autoMergeRequest: null, isCrossRepository: false };
+  const pr = { number: 1, url: "u", state: "OPEN", headRefOid: "a", autoMergeRequest: null, isCrossRepository: false, mergeable: "MERGEABLE" };
 
   it("fremde Forks zählen nie, unbekannte Formen werfen", () => {
     expect(parsePrList(JSON.stringify([{ ...pr, isCrossRepository: true }]))).toEqual([]);
     expect(() => parsePrList("{}")).toThrow(/unbekanntes gh-Format/);
     expect(() => parsePrList(JSON.stringify([{ ...pr, state: "DRAFTISH" }]))).toThrow(/unbekanntes gh-Format/);
+    expect(() => parsePrList(JSON.stringify([{ ...pr, mergeable: "DIRTY" }]))).toThrow(/unbekanntes gh-Format/);
     expect(() => parsePrView(JSON.stringify(pr))).toThrow(/statusCheckRollup/);
     expect(() => parsePrView("nix")).toThrow(/keine JSON-Antwort/);
   });

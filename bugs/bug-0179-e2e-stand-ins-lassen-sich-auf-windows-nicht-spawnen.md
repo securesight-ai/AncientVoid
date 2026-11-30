@@ -1,3 +1,17 @@
+---
+id: BUG-0179
+slug: e2e-stand-ins-lassen-sich-auf-windows-nicht-spawnen
+status: done
+severity: S2
+area: e2e
+instance: dev
+commit: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/86"
+epic: ""
+created: 2026-11-16
+reporter: ""
+---
+
 # BUG-0179 — E2E-Stand-in-CLIs lassen sich auf Windows nicht spawnen
 
 - **Status:** done

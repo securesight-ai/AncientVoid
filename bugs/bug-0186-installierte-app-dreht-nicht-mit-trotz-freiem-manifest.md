@@ -6,7 +6,7 @@ severity: S2
 area: pwa
 instance: handy
 commit: "fix/drehen-installierter-stand"
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/113"
 epic: ""
 created: 2026-11-16
 reporter: kai (Handy über Tailnet)

@@ -6,7 +6,7 @@ severity: S3
 area: server
 instance: dev
 commit: "a67c9675"
-forge: "https://github.com/securesight-ai/AncientVoid/pull/532"
+forge: "https://github.com/securesight-ai/AncientVoid/issues/568"
 epic: ""
 created: 2026-11-30
 reporter: "pi (Selbstbeobachtung im CI)"

@@ -6,7 +6,7 @@ severity: S2
 area: core
 instance: dev
 commit: ""
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/423"
 epic: "P82"
 created: 2026-11-25
 reporter: "EPIC-P82 Abschlussprüfung (volle E2E-Suite)"

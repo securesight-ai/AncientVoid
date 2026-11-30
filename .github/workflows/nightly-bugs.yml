@@ -26,7 +26,10 @@ jobs:
   report:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON('["failure", "timed_out", "action_required", "startup_failure"]'), github.event.workflow_run.conclusion)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # AC-P94-2: the run ticket exists at most 10 minutes after the failed run ended.
+    timeout-minutes: 10
+    env:
+      CI_REPORT_DIR: ci-reports
     steps:
       # Trusted default-branch code only. Never execute code/artifacts from the failed run.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,9 +39,32 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+      # Report artifacts of the failed run, read as data only (parseJUnit in ci-e2e-report.mjs).
+      # The four shard artifacts total ≈1.1 GB; a slow or expired download must not keep the
+      # ticket from being created — the script then names the missing artifact in the ticket.
+      # That is the only reason these steps may fail without failing the job.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
+          pattern: e2e-report-shard-*
+          path: ${{ env.CI_REPORT_DIR }}
+          merge-multiple: false
+        continue-on-error: true
+        timeout-minutes: 3
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
+          pattern: vitest-junit
+          path: ${{ env.CI_REPORT_DIR }}
+          merge-multiple: false
+        continue-on-error: true
+        timeout-minutes: 3
       - run: node scripts/ci-pipeline.mjs report
         env:
           GH_TOKEN: ${{ github.token }}
+          CI_REPORT_DIR: ${{ env.CI_REPORT_DIR }}
 
   # EPIC-P71: a completed nightly run also closes CI-bug issues of jobs that went green
   # (evidence comment + close). Cancelled runs close nothing; report stays failure-only.
@@ -57,5 +83,25 @@ jobs:
         with:
           node-version: 24
       - run: node scripts/ci-pipeline.mjs close
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # EPIC-P94 T94.5: Drift-Audit SSOT (bugs/, bugs/README.md, epics/) against the GitHub tracker.
+  # Reports classes a–g in the pinned "Tracker-Drift (automatisch)" issue; shadow mode closes
+  # nothing. Runs after every completed nightly and on dispatch, like close.
+  audit:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'nightly' && contains(fromJSON('["success", "failure", "timed_out", "action_required"]'), github.event.workflow_run.conclusion))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Trusted default-branch code only. Never execute code/artifacts from the watched run.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: node scripts/issue-audit.mjs
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,6 +1,6 @@
 # EPIC-P76 — Aktuelle, adapterspezifische Modellkataloge
 
-**Status:** Planungsentwurf (20.11.2026), Umsetzung gesperrt · **Phase:** P76 · **Dauer:** 1–2 Agenten-Wochen · **Tracker:** noch nicht angelegt
+**Status:** Planungsentwurf (20.11.2026), Umsetzung gesperrt · **Phase:** P76 · **Dauer:** 1–2 Agenten-Wochen · **Tracker:** [#562](https://github.com/securesight-ai/AncientVoid/issues/562)
 **Abhängigkeit:** [P75](EPIC-P75-sprachausgabe-chat-vorlesen.md) ist offen; dessen Exit-Kriterien vor Implementierungsstart mit aktueller Evidenz prüfen. Fachliche Basis: P15/P35, ADR-0018/0054/0060/0061. Der ausdrückliche Auftrag erlaubt diesen Entwurf vor grünem Vorgänger, keine Umsetzung oder neue Gating-Ausnahme. P30/P31 bleiben On hold und werden nicht vorausgesetzt oder reaktiviert.
 
 ## 1. Ziel

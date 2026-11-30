@@ -12,9 +12,12 @@ ausschließlich nach `AGENTS.md` und `docs/ci-runbook.md`:
 - GitHub Actions (`.github/workflows/ci.yml`, Job `verify`) läuft auf jedem
   PR und ist Pflicht-Check für den Merge nach `main` (`gh pr checks <nr>`).
   Die Vollsuite (`nightly.yml`, inklusive K8/E2E) läuft zweimal täglich
-  auf `ci/full-suite`; jeder main-Push synchronisiert diesen Zweig.
+  (04:37/16:37 UTC) auf `ci/full-suite`; jeder main-Push synchronisiert diesen Zweig.
   Fehler erzeugen GitHub-Bugs (`nightly-bugs.yml`). Details und rote Läufe:
   `docs/ci-runbook.md`.
+  Informativ dazu: `e2e-pr` (ci.yml) fährt die E2E-Shards auf PRs mit Änderungen an
+  `apps/pwa/src/**`, `e2e/**` oder `packages/contracts/src/**`; sein Haken bleibt bis zur
+  Messung am 14.12.2026 grün (ADR-0134), Rot steht als Annotation am Check.
 - Lokale Gates bleiben zusätzlich verbindlich und blockierend — grüne CI
   ersetzt sie nicht, sie ersetzen grüne CI nicht.
 - Rot allein wegen der Umgebung (Runner-Flake, Dienst-Ausfall) wird benannt
@@ -51,6 +54,7 @@ npm run test:slow         # langsamer Satz (VITEST_SET=slow) — Liste scripts/s
 npm run test:e2e          # Playwright-E2E-Gate (docs/testing-e2e.md)
 npm run gate              # check:* + typecheck + lint + volle Suite + test:e2e
 npm run check:epics       # Status-/Checklisten-Drift der Epics (exit 1 bei Drift)
+npm run check:ids         # doppelte/verwaiste Bug- und Epic-IDs, Bug-Index (EPIC-P94)
 npm run lint              # eslint .
 npm run typecheck         # tsc -p . --noEmit
 npm run loadtest          # K8: 20 Sessions × 30 ev/s

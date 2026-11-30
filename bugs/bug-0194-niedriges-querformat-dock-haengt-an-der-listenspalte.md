@@ -1,3 +1,17 @@
+---
+id: BUG-0194
+slug: niedriges-querformat-dock-haengt-an-der-listenspalte
+status: done
+severity: S2
+area: pwa
+instance: live
+commit: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/87"
+epic: ""
+created: 2026-11-17
+reporter: ""
+---
+
 # BUG-0194 — niedriges Querformat: Dock hängt an der Listenspalte, Warteschlangen-Text unlesbar
 
 - **Status:** done

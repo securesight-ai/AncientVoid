@@ -12,16 +12,16 @@ dieser Standard ist der Weg dorthin. CI-seitige Details: [`ci-runbook.md`](ci-ru
 | Klasse | Anlage-Weg |
 |---|---|
 | Produkt-Defekt | Skill `bug-report`: `bugs/bug-NNNN-slug.md` (SSOT) + `gh issue create --label bug` + `forge:`-Rückverweis in Datei und Indexzeile |
-| CI-Fehler | `nightly-bugs.yml` → `reportFailures`: pro fehlgeschlagenem `nightly`/`pipeline-sync`-Job eine Issue (Titelpräfix `CI-Bug:`, Marker-Dedup, Update bei Wiederholung) — automatisch |
+| CI-Fehler | `nightly-bugs.yml` → `reportFailures`: für `nightly` ein Lauf-Ticket je rotem Lauf (`CI-Bug: nightly`, Marker-Dedup, Spec-Liste aus den JUnit-Artefakten, Zähler der roten Läufe in Folge, Kommentar bei geänderter Spec-Liste); für `pipeline-sync` eine Issue je fehlgeschlagenem Job (Titelpräfix `CI-Bug:`) — automatisch |
 | Feature/Epic | `epic-creation` + Tracker-Issue mit `enhancement`-Label und `EPIC-Pn`-Bezug im Titel; die Epic-Statuszeile führt die Issue-Nummer (Muster: EPIC-P61 ↔ #6) |
 | Fremd-Report | `.github/ISSUE_TEMPLATE/` (bug_report.md, feature_request.md) → Triage |
 
 ## Pflicht-Zuordnung und Triage
 
-Jede offene Issue gehört zu genau einer Klasse und trägt — außer CI-Bugs —
-einen `BUG-NNNN`- oder `EPIC-Pn`-Bezug (Titel oder erste Body-Zeile). Eine
-Issue ohne Zuordnung wird zugeordnet oder mit Begründung geschlossen — nie
-liegen gelassen.
+Jede offene Issue gehört zu genau einer Klasse und trägt — außer CI-Bugs und
+dem Drift-Issue des Tracker-Audits — einen `BUG-NNNN`- oder `EPIC-Pn`-Bezug
+(Titel oder erste Body-Zeile). Eine Issue ohne Zuordnung wird zugeordnet oder
+mit Begründung geschlossen — nie liegen gelassen.
 
 Triage ist Agenten-/Nutzerarbeit per `gh issue list --state open` (kein
 Workflow, kein Auto-Labeling) zu zwei verpflichtenden Zeitpunkten:
@@ -29,17 +29,28 @@ Workflow, kein Auto-Labeling) zu zwei verpflichtenden Zeitpunkten:
 1. nach jedem `nightly-bugs`-Bericht-Lauf,
 2. vor jedem Epic-Abschluss (dann werden alle Issues des Epics gesichtet).
 
+Im Lauf-Ticket trägt die Triage den Akte-Bezug je Spec-Datei außerhalb des
+verwalteten Blocks ein (EPIC-P94 §3.2).
+
 ## Abarbeiten und Schließen
 
 - **`Fixes #<nr>` im PR-Body ist Pflicht für jeden PR, der einen Defekt mit
   Tracker-Issue behebt — auch Epic-Task-PRs** (Wurzel von #84: der Fix lief
   über T63.2, nicht über einen `bugfix`-PR, darum blieb die Issue offen).
   GitHub schließt die Issue erst mit Merge des PR.
+- **Closing-Keywords nur im Fix-PR (EPIC-P94 §3.5):** `Fixes`/`Closes`/`Resolves #n`
+  trägt nur der PR, der den Defekt behebt. Planungs-, Doku- und Vorbereitungs-PRs
+  verweisen ohne Keyword (`#440`, nicht `Closes #440`) — sonst schließt GitHub die
+  Issue, bevor ein Fix vorlag (gesehen: #442 schloss #440 am 26.11. per `Closes`,
+  der Fix PR #512 folgte am 29.11.; die Issue wurde erneut geöffnet). Bei einer
+  Akte mit mehreren Fix-PRs trägt das Keyword der letzte; `pr-review` prüft das.
 - **Auto-Close für CI-Bug-Issues:** Ein abgeschlossener `nightly`-Lauf
   schließt offene CI-Bugs der Jobs, die in diesem Lauf grün waren, mit
   Evidenz-Kommentar (Run-ID, SHA, Job-Link) — `closeResolved` in
   `scripts/ci-pipeline.mjs`, Close-Job in `nightly-bugs.yml`. Ein erneuter
   Fehler erzeugt wie bisher eine neue Issue.
+  Das Lauf-Ticket `CI-Bug: nightly` schließt der erste komplett grüne Lauf
+  (EPIC-P94 T94.3).
 - Ergänzung 30.11.2026: Tickets von Jobs, die ein Lauf nicht mehr kennt
   (umbenannt oder entfernt), schließen sich mit Evidenz.
 - **Re-Open:** Falsch geschlossen (z. B. Flake)? `gh issue reopen <nr>` und
@@ -69,16 +80,72 @@ werden. Konfiguration über die `issues`-Sektion der Hub-Config (ADR-0094 §1).
 - Sichtbar sind Bridge-Zustand und GitHub-Actions-Läufe in der PWA unter
   Automatismen → „Externe Automatismen" (`GET /api/automations/external`).
 
-## Bestand (Sichtung 18.11.2026, EPIC-P71 T71.6)
+## Tracker-Audit (EPIC-P94 T94.5)
 
-| Issue | Klasse/Bezug | Entscheidung |
+`scripts/issue-audit.mjs` vergleicht bei jedem abgeschlossenen `nightly`-Lauf
+(Job `audit` in `nightly-bugs.yml`, dieselbe Concurrency-Gruppe, Code nur von
+`main`) den SSOT (`bugs/`, `bugs/README.md`, `epics/`) mit dem Tracker und
+meldet Drift in sieben Klassen:
+
+| Klasse | Fund |
+|---|---|
+| a | Epic abgeschlossen (Vokabular und Regel K2 aus `scripts/epic-status.mjs`), Tracker-Issue offen |
+| b | Akte `open` oder `in-progress`, Issue geschlossen |
+| c | Akte `done`, Issue offen (ohne CI-Marker) |
+| d | `forge:` ohne Issue-Nummer oder ohne Akte |
+| e | offene Akte ohne Issue |
+| f | Epic-Statuszeile ohne Tracker-Nummer |
+| g | offene Issue ohne Stand (Kommentar oder Body-Änderung) älter als 14 Tage, außer Planungsentwürfen und On-hold |
+
+Die Funde stehen im gepinnten Issue „Tracker-Drift (automatisch)“ (Marker
+`<!-- ancientvoid-tracker-drift -->`), das der Job aktualisiert, bei null
+Funden mit Evidenz schließt und bei neuen Funden wieder öffnet — nie ein
+zweites. Es löst die frühere Hand-Tabelle „Bestand“ ab. **Automatisch
+geschlossen wird nur Klasse a** — mit Evidenz-Kommentar und Re-Open-Weg
+(`gh issue reopen <nr>`), und nur, wenn kein offener PR das Epic im Titel
+führt. Bis zum Umschalten (`SCHATTENBETRIEB` im Skript, nach zwei Läufen ohne
+Fehlalarm in Klasse a) meldet der Job Klasse a nur. Bug-Akte-gegen-Issue-Drift
+(b–e) wird nie automatisch geschlossen: `done` oder Re-Open ist eine fachliche
+Entscheidung. Lokal ohne Schreibzugriff:
+`GH_TOKEN=$(gh auth token) GITHUB_REPOSITORY=securesight-ai/AncientVoid node scripts/issue-audit.mjs --dry-run`.
+
+Zuordnung: Epic ↔ Issue über das Token `EPIC-P<n>` im Titel; Akte ↔ Issue über
+`BUG-NNNN` am Titelanfang oder `/issues/<n>` in `forge:` (steht der Link nur in
+der Indexzeile, gilt er). CI-Bug-Issues, das Drift-Issue und PRs zählen nicht
+als Akten-Issue. Der Stand einer Issue (Klasse g) ist der letzte Kommentar aus
+der Timeline (`commented`) oder die letzte Body-Änderung (GraphQL
+`lastEditedAt` — Body-Edits stehen nicht in der REST-Timeline), nie
+`updated_at`: Label, Umbenennung und Zuweisung schieben es ebenfalls. Ist der
+Stand nicht lesbar (GraphQL-Fehler), ist das selbst ein Klasse-g-Fund.
+Klasse f gilt für Epics ab P71: Die Tracker-Pflicht gilt seit EPIC-P71
+(18.11.2026), Epics davor sind kein Fund, sondern gezählter Altbestand.
+
+**Altbestand (Umzug GitLab → GitHub am 16.11.2026, Tracker-Pflicht seit
+EPIC-P71):** `forge:`-Links auf `gitlab.com/SiLenT_Tz/…` sind das private
+Archiv ohne GitHub-Issue — bei `done`/`wont-fix` kein Drift, bei
+`open`/`in-progress` „kein GitHub-Issue“ (Klasse e). Akten ohne Frontmatter
+oder mit `created:` vor dem 16.11.2026 unterlagen keiner Tracker-Pflicht: ein
+leeres oder nicht-GitHub `forge:` ist bei `done`/`wont-fix` dann kein
+Klasse-d-Fund. Der Audit zählt diesen Bestand und weist ihn im Bericht aus —
+nichts wird still übersprungen; eine Akte ohne lesbaren Status ist ein Fund
+(`unlesbar`).
+
+## Ausnahmen des Tracker-Audits
+
+Ausnahmen sind explizit und begründet; `scripts/issue-audit.mjs` liest diese
+Tabelle. Schlüssel ist `EPIC-P<n>`, `BUG-NNNN` oder `#<nummer>`, Klasse ein
+Buchstabe b–g (a ist nie zulässig). Eine Ausnahme nimmt den Fund aus der
+Zählung; eine Zeile ohne aktuellen Fund ist selbst ein Fund („Ausnahme
+veraltet“) — die Ratsche geht nur nach unten. Epics **vor P71** (P0–P70) sind
+von Klasse f ausgenommen: Die Tracker-Pflicht gilt seit P71 (18.11.2026); für
+sie wird kein Issue nachträglich angelegt.
+
+| Schlüssel | Klasse | Begründung |
 |---|---|---|
-| #5 | BUG-0167 (offen, Pin fastify 5.12.5) | bleibt offen — echter Bug, macOS-gebunden |
-| #6 | EPIC-P61 (offen) | bleibt offen — trackt Epic-Umsetzung |
-| #28 | BUG-0176 (offen, E2E-Flake) | bleibt offen — echter Bug |
-| #83 | BUG-0217 (nachgezogen), Label `bug` | offen — Zeitrenne Hosted-Runner, BUG-0170-Umfeld |
-| #84 | BUG-0187 (fixed, EPIC-P63 T63.2/AC-P63-2, PR #94) | geschlossen mit Evidenz-Kommentar |
-| #85 | BUG-0218 (nachgezogen), Label `bug` | offen — zeitkritische Flakes Tier A, BUG-0170-Umfeld |
-| #100–#104 | CI-Bugs (Nightly 44293072822) | bleiben offen bis ihr Job grün läuft → Auto-Close |
-
-Sichtung wiederholen: siehe Triage-Zeitpunkte oben.
+| EPIC-P71 | f | führt die Tracker-Pflicht selbst ein und ist seit 18.11.2026 umgesetzt — kein offener Rest, kein Issue nachträglich |
+| EPIC-P72 | f | abgeschlossen 21.11.2026 in der Übergangszeit nach P71, Checkliste komplett — kein Issue nachträglich |
+| EPIC-P73 | f | abgeschlossen 21.11.2026 in der Übergangszeit nach P71 — kein Issue nachträglich |
+| EPIC-P75 | f | abgeschlossen 22.11.2026 (Menschen-Abnahme nach P000 verschoben, T000.30) — kein Issue nachträglich |
+| EPIC-P79 | f | abgeschlossen 25.11.2026 (Geräteabnahme nach P000 verschoben, T000.38) — kein Issue nachträglich |
+| EPIC-P80 | f | abgeschlossen 25.11.2026 (Menschen-Abnahme nach P000 verschoben, T000.37) — kein Issue nachträglich |
+| EPIC-P93 | f | abgeschlossen am 30.11.2026 (PR #554), nach der Tracker-Sichtung des Epics; Menschen-Abnahme nach P000 — kein offener Agentenrest, kein Issue nachträglich |

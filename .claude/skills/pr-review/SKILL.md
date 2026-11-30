@@ -75,6 +75,7 @@ Merge-Konflikt gegen `origin/main` ist Blocker.
 | Gate | Was | Kommando |
 |---|---|---|
 | 0 Requirements (blocking) | Jedes AC ↔ Code oder Test | Issue/Epic-Task vs. Diff-Matrix |
+| 0b Closing-Keyword | `Fixes`/`Closes #n` trägt nur der PR, der den Defekt behebt — Planungs-, Doku- und Teilfix-PRs verweisen ohne Keyword; ein Fix-PR mit offenem Tracker-Issue ohne Keyword ist ebenso ein Befund (Auftragsachse, `docs/issues.md`) | `gh pr view <nr> --json body` ↔ Stand der Akte/Issue |
 | A Tests | betroffene Packages | `npm test` |
 | B Lint/Types | ESLint + tsc | `npm run lint && npm run typecheck` |
 | C PWA-Build | nur bei `apps/pwa/**` | `npm -w @ancientvoid/pwa run build` |

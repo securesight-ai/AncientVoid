@@ -1,3 +1,17 @@
+---
+id: BUG-0195
+slug: live-thinking-groesser-als-die-denk-notiz
+status: done
+severity: S3
+area: pwa
+instance: dev
+commit: ""
+forge: "https://github.com/securesight-ai/AncientVoid/issues/126"
+epic: ""
+created: 2026-11-17
+reporter: ""
+---
+
 # BUG-0195 — das live übertragene Denken war größer und kastiger als das Denken sonst in der App
 
 - **Status:** done

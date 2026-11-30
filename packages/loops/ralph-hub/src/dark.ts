@@ -15,6 +15,8 @@ export interface DarkFeedback {
   reason: string;
   /** Datei mit dem Protokoll roter CI-Checks. */
   log?: string;
+  /** ADR-0133 Nachtrag: Name der Basis, die dieser Zug mit `git merge origin/<Basis>` in den Branch holt. */
+  syncBase?: string;
 }
 
 /** Teil des Loop-Cursors (K7). */
@@ -101,11 +103,14 @@ class Blocked extends Error {
   readonly gate: LoopDarkGateName;
   readonly retry: DarkRetry | undefined;
   readonly log: string | undefined;
-  constructor(gate: LoopDarkGateName, reason: string, retry?: DarkRetry, log?: string) {
+  /** ADR-0133 Nachtrag: Name der Basis, die der nächste Zug in den Branch holt. */
+  readonly syncBase: string | undefined;
+  constructor(gate: LoopDarkGateName, reason: string, retry?: DarkRetry, log?: string, syncBase?: string) {
     super(reason);
     this.gate = gate;
     this.retry = retry;
     this.log = log;
+    this.syncBase = syncBase;
   }
 }
 /** Die Session wurde getrennt: kein Ergebnis, der Cursor trägt den Stand. */
@@ -315,7 +320,7 @@ export class DarkRun {
     await this.network("verify", ["git", "fetch", "--no-tags", "origin", limits.baseBranch]);
     const total = Number(await this.out("verify", ["git", "rev-list", "--count", `${base}..${head}`]));
     if (!(total > 0)) throw new Blocked("verify", "Keine Commits auf dem Branch — nichts zu mergen", "work");
-    await this.notOnBase(limits, base, head, total);
+    await this.notOnBase(limits, base, head);
     const diff = await this.must("verify", ["git", "diff", "--numstat", "--no-renames", "-z", `origin/${limits.baseBranch}...${head}`]);
     let lines = 0;
     for (const entry of diff.stdout.split("\0").filter(Boolean)) {
@@ -328,6 +333,7 @@ export class DarkRun {
       lines += Number(added) + Number(deleted);
     }
     if (!(lines <= limits.maxDiffLines)) throw new Blocked("verify", `Diff zu groß: ${lines} Zeilen, erlaubt ${limits.maxDiffLines}`, "work");
+    await this.noBaseConflict(limits, head);
     this.h.cursor.headSha = head;
     this.gateEvent("verify", "green", `${total} Commit(s), ${lines} Zeilen`);
     this.enter("review");
@@ -341,6 +347,9 @@ export class DarkRun {
       if (!this.h.startSession) throw new Blocked("review", "Kein Review-Starter — ohne Review-Rolle wird nicht gemergt");
       const nonce = randomBytes(8).toString("hex");
       this.h.writeBrief(nonce);
+      // Geprüft wird, was der PR auf die Basis bringt: die Änderungen des Laufs gegenüber der aktuellen Basisspitze.
+      await this.network("review", ["git", "fetch", "--no-tags", "origin", limits.baseBranch]);
+      const baseTip = await this.out("review", ["git", "rev-parse", "--verify", `refs/remotes/origin/${limits.baseBranch}`]);
       const started = await this.h.startSession({
         project: this.h.project,
         goal: `Ralph Dark-Review: ${this.h.target}`,
@@ -351,7 +360,7 @@ export class DarkRun {
           maxTurns: String(this.h.reviewTurns),
           darkRun: this.h.runId,
           reviewRun: nonce,
-          reviewRange: `${this.h.cursor.baseSha}...${this.h.cursor.headSha}`,
+          reviewRange: `${baseTip}...${this.h.cursor.headSha}`,
         },
       });
       this.alive();
@@ -534,7 +543,8 @@ export class DarkRun {
    */
   private async judgePr(pr: PullRequest): Promise<boolean> {
     // Auch bei Not-Aus zählt ein zuvor freigegebener, vollzogener Merge als Ergebnis.
-    const { mergeAuthorized: known } = await this.h.gate.check();
+    const verdict = await this.h.gate.check();
+    const known = verdict.mergeAuthorized;
     this.alive();
     if (pr.headRefOid !== this.h.cursor.headSha) throw new Blocked("review", "PR-Stand weicht vom geprüften Stand ab");
     if (pr.state === "MERGED") {
@@ -548,6 +558,9 @@ export class DarkRun {
       await this.disableAutoMerge();
       throw new Blocked("merge", "Auto-Merge wurde außerhalb des Connectors aktiviert");
     }
+    // ADR-0133 Nachtrag: passt der Stand nicht mehr auf die weitergelaufene Basis, ist das Arbeit.
+    // Ob daraus ein Zug wird, entscheidet `repair` (Bremsen, Merge noch nicht freigegeben).
+    if (verdict.ok && pr.mergeable === "CONFLICTING") throw new Blocked("merge", `PR #${pr.number} steht im Konflikt mit origin/${verdict.limits.baseBranch}`, "work", undefined, verdict.limits.baseBranch);
     return false;
   }
 
@@ -591,10 +604,34 @@ export class DarkRun {
     }
   }
 
-  /** Commits dieses Laufs liegen schon auf der Basis → jemand hat am Connector vorbei gemergt. */
-  private async notOnBase(limits: LoopDarkLimits, base: string, head: string, total: number): Promise<void> {
-    const missing = Number(await this.out("verify", ["git", "rev-list", "--count", head, `^origin/${limits.baseBranch}`, `^${base}`]));
-    if (missing < total) throw new Blocked("merge", `Merge außerhalb des Connectors: Commits des Laufs liegen schon auf ${limits.baseBranch} (oder die Basis wurde eingemischt)`);
+  /**
+   * Commits dieses Laufs — die erste Elternlinie ohne Merge-Commits — liegen schon
+   * auf der Basis → jemand hat am Connector vorbei gemergt. Die selbst geholte Basis
+   * (Merge-Commit, ADR-0133 Nachtrag) ist kein Verstoß.
+   */
+  private async notOnBase(limits: LoopDarkLimits, base: string, head: string): Promise<void> {
+    const own = ["--first-parent", "--no-merges"];
+    const expected = Number(await this.out("verify", ["git", "rev-list", "--count", ...own, `${base}..${head}`]));
+    const missing = Number(await this.out("verify", ["git", "rev-list", "--count", ...own, head, `^origin/${limits.baseBranch}`, `^${base}`]));
+    if (missing < expected) throw new Blocked("merge", `Merge außerhalb des Connectors: Commits des Laufs liegen schon auf ${limits.baseBranch}`);
+  }
+
+  /**
+   * ADR-0133 Nachtrag: Ist die Basis so weitergelaufen, dass der Branch nicht mehr
+   * konfliktfrei hineinpasst, ist das Arbeit — der Agent holt sie in den Branch.
+   * Der Merge-Probelauf rührt weder Branch noch Arbeitsbaum an. Meldet das git des
+   * Hosts die Option nicht, entfällt die Vorprüfung; der PR sagt den Konflikt später.
+   */
+  private async noBaseConflict(limits: LoopDarkLimits, head: string): Promise<void> {
+    const probe = await this.run(["git", "merge-tree", "--write-tree", "--name-only", `refs/remotes/origin/${limits.baseBranch}`, head]);
+    if (probe.code === 0) return;
+    if (probe.code !== 1) {
+      this.h.ctx.log("warn", "dark: merge-tree nicht auswertbar", { code: probe.code, stderr: firstLine(probe.stderr) });
+      return;
+    }
+    // Bis zur ersten Leerzeile stehen die Konfliktdateien; danach nur Meldungen zum Probelauf.
+    const files = (probe.stdout.split("\n\n")[0] ?? "").split("\n").slice(1).filter(Boolean);
+    throw new Blocked("verify", `Branch ${this.branch} steht im Konflikt mit origin/${limits.baseBranch}: ${clip(files.join(", "), 160) || "Dateien nicht genannt"}`, "work", undefined, limits.baseBranch);
   }
 
   private async unchanged(): Promise<void> {
@@ -606,7 +643,7 @@ export class DarkRun {
     const limits = await this.allow("review");
     await this.network("review", ["git", "fetch", "--no-tags", "origin", limits.baseBranch]);
     const base = this.h.cursor.baseSha!;
-    await this.notOnBase(limits, base, head, Number(await this.out("review", ["git", "rev-list", "--count", `${base}..${head}`])));
+    await this.notOnBase(limits, base, head);
   }
 
   private checkMarker(): void {
@@ -651,7 +688,7 @@ export class DarkRun {
     delete this.h.cursor.review;
     delete this.h.cursor.since;
     if (blocked.retry === "work") {
-      const feedback: DarkFeedback = { gate: blocked.gate, reason: clip(blocked.message, 600), ...(blocked.log ? { log: blocked.log } : {}) };
+      const feedback: DarkFeedback = { gate: blocked.gate, reason: clip(blocked.message, 600), ...(blocked.log ? { log: blocked.log } : {}), ...(blocked.syncBase ? { syncBase: blocked.syncBase } : {}) };
       this.h.cursor.feedback = feedback;
       this.h.reopen(feedback);
     }

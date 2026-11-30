@@ -1,3 +1,17 @@
+---
+id: BUG-0193
+slug: schneller-testloop-laeuft-auf-windows-nicht
+status: done
+severity: S2
+area: repo
+instance: dev
+commit: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/86"
+epic: ""
+created: 2026-11-17
+reporter: ""
+---
+
 # BUG-0193 — `test:fast` und `test:slow` sind auf Windows unbenutzbar
 
 - **Status:** done

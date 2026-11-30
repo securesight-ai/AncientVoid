@@ -6,7 +6,7 @@ severity: S3
 area: hub
 instance: dev
 commit: ""
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/168"
 epic: "ADR-0028 (lokale Spracherkennung), EPIC-P10 (Diktat)"
 created: 2026-11-18
 reporter: Agent (am laufenden Hub nachgemessen)

@@ -6,7 +6,7 @@ severity: S2
 area: server
 instance: dev
 commit: "1ca58f3e"
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/163"
 epic: "ADR-0087 (betroffenes Feature)"
 created: 2026-11-18
 reporter: Nutzer (Terminal-Ziel-Auswahl „funktioniert nicht", 18.11.2026)

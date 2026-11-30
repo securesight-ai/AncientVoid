@@ -1,3 +1,17 @@
+---
+id: BUG-0180
+slug: z-fold-ausgeklappt-verschenkt-die-breite
+status: done
+severity: S2
+area: pwa
+instance: dev
+commit: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/40"
+epic: ""
+created: 2026-11-16
+reporter: ""
+---
+
 # BUG-0180 — Ausgeklappter Z Fold verschenkt die Breite: 680-px-Spalte mitten im Screen
 
 - **Status:** done
