@@ -11,7 +11,7 @@ Zwei Nutzerbefunde vom 25.11.2026, zusammengefasst:
    Standardbrowser. Zielzustand: Ein Klick auf einen externen Link führt
    garantiert dorthin, wo der Nutzer erwartet hinzukommen (Standardbrowser),
    auf jedem unterstützten Client-Weg; eigene Hub-Links bleiben
-   in-app (Vollbild/Route, wie [`docs/bild-links-fuer-agenten.md`](../docs/bild-links-fuer-agenten.md)
+   in-app (Vollbild/Route, wie [`docs/datei-links-fuer-agenten.md`](../docs/datei-links-fuer-agenten.md)
    es verspricht). Was ein Weg nicht kann, bleibt sichtbar — nie still.
    PRD §9: K2/K6/K10; Fail-loud-Regel AGENTS.md.
 2. **Bildvorschau für alle.** Das Pi-Feature (Bild gelesen → Mini-Screenshot
@@ -149,7 +149,7 @@ Contract-/Adapter-Wechsel, keine ADR-Pflicht):
   (`tool-image.test.ts` rot→grün).
 - [x] **T85.5 — Deklarative Registry** §3.4 inkl. Shell-Scan über Resolver;
   Grenze aider/hermes/jsonrpc dokumentiert sichtbar (kein stiller Drop).
-- [ ] **T85.6 — Doku:** `docs/bild-links-fuer-agenten.md` (Was passiert
+- [ ] **T85.6 — Doku:** `docs/datei-links-fuer-agenten.md` (Was passiert
   woorhin — je Client-Weg; Stand je Adapter-Familie), Funktionsinventar S82,
   `docs/harness-matrix.md`-Fußnote falls sichtbar dargestellt.
 
@@ -159,7 +159,7 @@ Contract-/Adapter-Wechsel, keine ADR-Pflicht):
   einen externen Chat-Link nachweislich in den Standardbrowser oder in eine
   sichtbare, bedienbare Rückfall-Ansicht; nie „nichts passiert“.
 - **AC-P85-2:** Eigene Hub-Links (z. B. `#/anhang/<id>` aus dem Chat) öffnen
-  die In-App-Ansicht; das in `docs/bild-links-fuer-agenten.md` versprochene
+  die In-App-Ansicht; das in `docs/datei-links-fuer-agenten.md` versprochene
   Verhalten gilt auf jedem unterstützten Weg (mit dokumentierter Ausnahme,
   falls ein Weg sie nicht kann).
 - **AC-P85-3:** Bild-Lesevorgang zeigt Vorschau + Öffnungslink auf allen

@@ -1,15 +1,30 @@
-# Bild-Links: jedes Bild, das ein Agent bearbeitet, kommt mit anklickbarem Link
+# Datei-Links: was ein Agent bearbeitet oder erzeugt, kommt mit anklickbarem Link
 
 **Art:** how-to
 
-Stand: 2026-11-23 · Einführung: Nutzerwunsch 2026-11-23 · Oberfläche: [`funktionsinventar.md`](funktionsinventar.md) S82
+Stand: 2026-11-29 · Einführung: Nutzerwunsch 2026-11-23 · generalisiert: EPIC-P92 ·
+Oberfläche: [`funktionsinventar.md`](funktionsinventar.md) S82, S86, S87
 
-Wer als Agent mit Bildern arbeitet (Selbsttest-Screenshots, Diagnosebilder,
-Kritik an einer Oberfläche), liefert sie **nicht** als Pfad ab. Kai liest auf dem
-Handy und kann dort kein Dateiverzeichnis durchsuchen. Also: Bild hochladen, Link
-dazuschreiben — ein Klick, und das Bild ist im Vollbild.
+Wer als Agent mit Dateien arbeitet (erzeugte Berichte, Selbsttest-Screenshots,
+Diagnosebilder, Kritik an einer Oberfläche), liefert sie **nicht** als Pfad ab. Kai
+liest auf dem Handy und kann dort kein Dateiverzeichnis durchsuchen. Also: Datei in
+die Session geben, Link oder Karte dazuschreiben — ein Tipp, und sie ist im Viewer.
 
-## Bild hochladen — ein Request
+## Der vorgesehene Weg: Ergebnis in den Arbeitsordner (EPIC-P92)
+
+Ein Agent braucht **kein Token und kein Sonderwissen**: Er schreibt die Datei in den
+Arbeitsordner seiner Session (neu im Zug, kein Programmtext), und unter der Antwort
+erscheint automatisch eine **Karte** je Ergebnis — auch ohne Zutun. Ein Tipp öffnet
+den Betrachter (dieselben Formate wie im Arbeitsordner: Markdown samt relativen
+Bildern, Tabellen aus XLSX/ODS, PDF, Bild, Audio, Video, Archiv, Quelltext), ein
+Knopf lädt unter dem Originalnamen herunter.
+
+Was der Agent **ausdrücklich nennt** (Markdown-Link auf ein relatives Ziel oder Pfad
+in Backticks in der Antwort), wird zusätzlich als Snapshot gesichert — es überlebt
+Session-Ende und Worktree-Räumen ([ADR-0130](adr/0130-ergebnisse-im-chat.md)). Was
+nur *geändert* wurde, ist Diff, kein Ergebnis; Programmtext bekommt keine Karte.
+
+## Bild oder Datei hochladen — ein Request (Menschen-Pfad)
 
 ```bash
 curl -sS -X POST "http://127.0.0.1:7373/api/attachments" \
@@ -19,10 +34,12 @@ curl -sS -X POST "http://127.0.0.1:7373/api/attachments" \
   --data-binary "@data/tmp-debug/selbsttest-vollbild.png"
 ```
 
-Antwort: `{"id":"<64 Hex>", "kind":"image", "bytes":…,"extraction":…}`. Das Bild liegt
-danach im Hub-Datadir (`data/attachments/<sha256>`), der Hub liest es (OCR) wie jeden
+Antwort: `{"id":"<64 Hex>", "kind":"image", "bytes":…,"extraction":…}`. Die Datei liegt
+danach im Hub-Datadir (`data/attachments/<sha256>`), der Hub liest sie (OCR) wie jeden
 Anhang. Der Token ist ein Geräte-Token (siehe Skill `ancientvoid-live-hub`); für einen
-einmaligen Wurf ein Zweck-Token ausstellen und danach widerrufen.
+einmaligen Wurf ein Zweck-Token ausstellen und danach widerrufen. Ein Agent-Konto kommt
+hier nicht durch (Policy `attachments.upload` = deny, EPIC-P92-Befund) — deshalb oben
+der Arbeitsordner-Weg.
 
 ## Der Link, der im Chat anklickbar ist
 
@@ -30,6 +47,9 @@ einmaligen Wurf ein Zweck-Token ausstellen und danach widerrufen.
   `https://<hub>/#/sessions/<sessionId>/anhang/<id>`
 - **Geräteunabhängig** (funktioniert auch ohne offene Session):
   `https://<hub>/#/anhang/<id>`
+- **Relative Ziele der eigenen Session** (EPIC-P92 T92.5): `[Bericht](output/bericht.pdf)`
+  oder `#/sessions/<id>/datei/<pfad>` im Chat sind klickbar; relative Bilder in einem
+  Markdown-Anhang lösen über die Quelle auf (BUG-0301).
 
 Als **nackte URL in einer eigenen Zeile** senden — nur dann verlinkt der Chat-Renderer
 (keine Backticks, kein Auslassungspunkt, vollständiges `https://`). Am Hub läuft die
@@ -47,7 +67,11 @@ für Geräte mit Zugang lesbar — das ist Absicht.
 - In der Chat-Zeile erscheint ein **Vorschaubild** mit ⤢-Ecke und Dateiname. Ein Tipp
   öffnet das **Vollbild**: Name, Größe, „herunterladen“, Schließen durch ✕, Tipp neben
   das Bild oder Esc. Der Link aus einer Agent-Nachricht öffnet dieselbe Ansicht.
-- Dokumente bleiben Chips und öffnen die Text-Ansicht (wie bisher, T7.10).
+- Dokumente sind Chips und öffnen den **gemeinsamen Betrachter** (EPIC-P92 T92.6) —
+  er zeigt dieselben Formate wie die Arbeitsordner-Dateien und hat Download; der
+  Anhang-Betrachter mit nur-Auslesetext ist entfallen.
+- **Karten** unter der Antwort (EPIC-P92 T92.4): Name, Größe, Herkunft; Tipp öffnet
+  den Betrachter, Knöpfe laden herunter oder sichern den Snapshot.
 
 ## Was ein Klick tut (EPIC-P85)
 

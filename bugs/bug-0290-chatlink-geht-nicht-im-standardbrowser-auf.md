@@ -24,7 +24,7 @@ Wirkung. Regelmäßig, nicht einmalig.
 
 Externe Links öffnen den Standardbrowser; eigene Hub-Links (z. B.
 `…/#/anhang/<id>`) öffnen die In-App-Ansicht
-([`docs/bild-links-fuer-agenten.md`](../docs/bild-links-fuer-agenten.md)).
+([`docs/datei-links-fuer-agenten.md`](../docs/datei-links-fuer-agenten.md)).
 Was ein Client-Weg nicht kann, soll sichtbar sein, nie still.
 
 ## Repro

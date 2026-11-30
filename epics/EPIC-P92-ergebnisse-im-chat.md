@@ -1,6 +1,6 @@
 # EPIC-P92 — Ergebnisse im Chat: Von Agenten erzeugte Dateien anklicken, ansehen, herunterladen
 
-**Status:** In Umsetzung seit 29.11.2026 (Nutzerauftrag: offene Punkte umsetzen) — T92.1 fertig · **Phase:** P92 · **Dauer:** 3–4 Agenten-Wochen · **Tracker:** [#492](https://github.com/securesight-ai/AncientVoid/issues/492)
+**Status:** abgeschlossen 29.11.2026 (Code + automatisierte Tests grün, PR stehend) — Menschen-Abnahme nach P000 verschoben (T000.43) · **Phase:** P92 · **Dauer:** 3–4 Agenten-Wochen · **Tracker:** [#492](https://github.com/securesight-ai/AncientVoid/issues/492)
 **Abhängigkeit:** Epic-Gating regulär (P82 grün als letztes abgeschlossene Phase; P83–P91 in Umsetzung bzw. Entwurf). Der ausdrückliche Planungsauftrag erlaubt den Entwurf vor grünen Vorgängern, keine Umsetzung. Baut auf fertigem Grund: P7/T7.10 + [ADR-0022](../docs/adr/0022-attachments.md) (Anhänge), P43 (Chat in Zügen), P46 + [ADR-0058](../docs/adr/0058-projekt-explorer-dateizugriff.md) (Datei-Betrachter), P14 (Worktree-Hygiene). Berührt [P85](EPIC-P85-links-und-bildvorschau-fuer-alle-adapter.md) (Link-Klick-Policy T85.2, Tool-Resolver T85.4/5) — Schnittstelle in §3.8, keine Dopplung. Geräteabnahme → [P000](EPIC-000-testsuite-fuer-menschen.md).
 
 ## 1. Ziel
@@ -44,7 +44,7 @@ Node v26.13.1) — nicht gegen den laufenden Hub.
 | # | Befund | Beleg |
 |---|---|---|
 | 1 | Ein Agent hat **keinen Weg**, eine Datei in den Hub zu geben. `POST /api/attachments` ist die einzige Tür (ADR-0022); Policy `attachments.upload` = Agent **deny**. Kein Adapter reicht ein Hub-Token an den Harness (Env einer laufenden Sitzung: `ANCIENTVOID_SESSION_ID`, `ANCIENTVOID_WORKER_ID`, `ANCIENTVOID_CONFIG` — kein `ANCIENTVOID_TOKEN`; Ausnahme sind Eval-Läufe, `evaluation-launcher.ts`). | Upload mit `agent:pi` → **403** „Nicht erlaubt für agent:pi: attachments.upload“; ohne Token → 401. `apps/hub/src/platform/policy.ts`, `packages/contracts/src/approvals/policy.ts` |
-| 2 | Das Rezept in [`docs/bild-links-fuer-agenten.md`](../docs/bild-links-fuer-agenten.md) (`curl … Bearer $AV_TOKEN`) funktioniert nur mit dem **Geräte-Token eines Menschen** — der Agent handelt dann als Mensch. Das ist eine Umgehung, kein vorgesehener Weg. | ebd.; Policy-Tabelle |
+| 2 | Das Rezept in [`docs/datei-links-fuer-agenten.md`](../docs/datei-links-fuer-agenten.md) (`curl … Bearer $AV_TOKEN`) funktioniert nur mit dem **Geräte-Token eines Menschen** — der Agent handelt dann als Mensch. Das ist eine Umgehung, kein vorgesehener Weg. | ebd.; Policy-Tabelle |
 | 3 | Der Chat macht nur `http(s)`/`mailto` klickbar. `[Bericht](output/bericht.pdf)`, `#/sessions/<id>/datei/output/bericht.pdf` (nackt oder als Markdown-Link) bleiben **Text**. Klickbar wäre nur eine absolute `https://<hub>/…`-URL — die kennt der Agent nicht (kein Hub-URL im Env), und sie landet laut BUG-0290 im falschen Fenster. | `parseInline` (drei Fälle gemessen); `SAFE_HREF` in `apps/pwa/src/shared/markdown.ts` |
 | 4 | Was ein Agent **schreibt**, hat keine Karte. `tool-image.ts` kennt nur `read` (P85 §3.3); in der Zug-Ansicht hängen Vorschauen am Schritt, und die Arbeit **faltet am Zugende zu einer Zeile**. | `turns.ts` (`closeTurn`), `ChatTurns.tsx` (`WorkBlock`: offen nur, solange `running` oder vom Nutzer gewählt) |
 | 5 | **Zwei Betrachter, ungleiche Fähigkeiten.** `AttachmentViewer` (Anhänge, alles außer Bild) zeigt nur Auslesetext, hat keinen Download-Knopf, rendert kein PDF. `FileViewer` (Arbeitsordner, ADR-0058) kann Quelltext, Markdown, Mermaid, JSON, YAML, CSV, Notebook, SVG, HTML (Sandbox), Archiv, Office, Bild, Audio, Video, PDF, Hex, Download. Hub-seitig genauso: `/api/code/raw` liefert Range/206, ETag, nosniff, CSP-Sandbox, `download=1`; `/api/attachments/:id/content` liefert **keins davon**. | Messreihe: Range auf Anhang → 200 statt 206, kein ETag, keine CSP; ein PDF ohne Textlayer zeigt im Anhang-Betrachter „Kein Text im Bild erkannt…“ |
@@ -304,18 +304,18 @@ und belegt je Gerät.
 - [x] **T92.9 — Format-Lücken.** Markdown-Ansicht mit relativen Bildern (passiv,
   gleicher Fundort); XLSX/ODS als Tabelle (Zellen statt Abschnitte). Optional nach
   Nutzerverfolg: Verzeichnis für `tar*`/`7z`, PDF-Miniatur per `pdftoppm`.
-- [ ] **T92.10 — Doku und Regel.** `docs/datei-links-fuer-agenten.md` (umbenannt,
+- [x] **T92.10 — Doku und Regel.** `docs/datei-links-fuer-agenten.md` (umbenannt,
   allgemein gefasst; Verweise nachziehen: `AGENTS.md`, `docs/uebersicht.md`, P85,
   BUG-0290, `PROGRESS.md`; Abstimmung mit P85 T85.6 — eine Datei, neuer Name); `AGENTS.md`-Regel ersetzt das curl-Rezept (eine Regel,
   kein neuer Regelkörper); Funktionsinventar (nächste freie S-Nummern: Ergebnis-Karte,
   Anhang-Betrachter mit Download) mit Spec-Bezug; `check:context` grün.
-- [ ] **T92.11 — E2E.** `e2e/specs/ergebnisse-im-chat.spec.ts` (Stand-in-Provider
+- [x] **T92.11 — E2E.** `e2e/specs/ergebnisse-im-chat.spec.ts` (Stand-in-Provider
   schreibt `output/bericht.pdf`, ein Bild und eine Antwort mit Link → Karten,
   Öffnen, Download-Header, Sichern-Zustand) und `e2e/specs/anhang-betrachter.spec.ts`
   (hochgeladenes PDF öffnet den Betrachter mit Download); Handy, Tablet, PC —
   Vorbild `anhang-bilder.spec.ts`. Fehlt der Browser, skippt der Test sichtbar.
-- [ ] **T92.12 — Menschen-Abnahme am Handy** (nach P000 verschoben — Eintrag bei
-  Umsetzung anlegen). (Herkunft: AC-P92-8) Download landet in Dateien/Downloads,
+- [ ] **T92.12 — Menschen-Abnahme am Handy** (nach P000 verschoben → T000.43).
+  (Herkunft: AC-P92-8) Download landet in Dateien/Downloads,
   Vollbild, Karte in einer echten laufenden Session. Beleg: Datum, Gerät, Urteil.
 
 ## 5. Acceptance Criteria

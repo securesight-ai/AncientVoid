@@ -234,16 +234,17 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     if (!q.path) return reply.code(400).send({ error: "path required" });
     const t = await target(req, reply);
     if (!t) return;
-    if (!anhangPfad(t, q.path)) return reply.code(404).send({ error: "attachment path mismatch" });
-    const file = await resolveFile(t.root, q.path);
+    const anhang = anhangZiel(t, q.path);
+    if (t.attachment && !anhang) return reply.code(404).send({ error: "attachment path mismatch" });
+    const file = await resolveFile(t.root, anhang ? anhang.id : q.path);
     if (!file) return reply.code(404).send({ error: "file not found, not a regular file, or outside the workspace" });
     // Ein Anhang ist inhaltsadressiert: seine Id ist die Revision — unveränderlich, ideal für ETag.
-    const revision = t.attachment?.id ?? file.revision;
+    const revision = anhang?.id ?? file.revision;
     if (q.rev && q.rev !== revision) return reply.code(409).send({ error: "Die Datei hat sich geändert — neu laden.", revision });
-    const { mime, family } = mimeOf(t.attachment?.name ?? file.rel);
+    const { mime, family } = mimeOf(anhang?.name ?? file.rel);
     return sendRawFile(
       reply,
-      { real: file.real, size: file.size, revision, name: t.attachment?.name ?? basename(file.rel), mime: family === null && mime === "application/octet-stream" ? "application/octet-stream" : mime },
+      { real: file.real, size: file.size, revision, name: anhang?.name ?? basename(file.rel), mime: family === null && mime === "application/octet-stream" ? "application/octet-stream" : mime },
       { download: q.download === "1" },
     );
   });
@@ -257,6 +258,17 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
 
   function anhangPfad(t: Target, pfad: string): boolean {
     return !t.attachment || pfad === t.attachment.id;
+  }
+
+  /** BUG-0301 (EPIC-P92 §3.7): Relatives Geschwisterkind eines Markdown-Anhangs — aufgelöst über die Quelle (Session + Speicherpfad), damit das Bild aus dem gleichen Fundort kommt. Alles andere bleibt abgewiesen. */
+  function anhangZiel(t: Target, pfad: string): AttachmentRecord | null {
+    if (!t.attachment) return null;
+    if (pfad === t.attachment.id) return t.attachment;
+    const quelle = t.attachment.source;
+    if (!quelle || /^[a-z][a-z0-9+.-]*:/i.test(pfad) || pfad.startsWith("/") || pfad.includes("\\") || pfad.includes("\0")) return null;
+    const auf = resolve("/", dirname(quelle.path), pfad).slice(1);
+    if (!auf || auf.startsWith("../")) return null;
+    return deps.attachments?.bySource(quelle.sessionId, auf) ?? null;
   }
 
   /** Freigabe gilt für das Projekt (bei Sessions das Hauptprojekt, nicht der Worktree). */

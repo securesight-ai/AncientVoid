@@ -523,7 +523,7 @@ erst, wenn **beide** Hubs denselben main haben.
   Fokusfalle, Esc/Tipp am Rand/✕ schliesst). Bewiesen in `e2e/specs/anhang-bilder.spec.ts`
   (2 passed, mobile): natuerliche Bildmasse 320×200 im Vorschaubild, Vollbild-BBox
   > 200×100, Deep-Link oeffnet und fuehrt session-intern zurueck; Dokument-Chips bleiben die
-  Text-Ansicht („4711“). Agenten-Rezept: `docs/bild-links-fuer-agenten.md`, Leitplanke in
+  Text-Ansicht („4711“). Agenten-Rezept: `docs/datei-links-fuer-agenten.md`, Leitplanke in
   `AGENTS.md` (kein Bild als Dateipfad abliefern).
   **Live bewiesen am produktiven Hub** (23.11., Bundel `assets/index-7aVYSFO8.js`,
   `version.json` sha `1034942f`, kein Hub-Neustart nötig — nur Static): Upload ueber

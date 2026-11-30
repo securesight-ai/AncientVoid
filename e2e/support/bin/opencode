@@ -10,11 +10,13 @@
 //   LIMIT    end at the length limit, reasoning only, no answer
 //   GROSS    a tool result above the 2 KB chat threshold
 //   DATEI    write e2e-change.txt into the working directory (diff tab)
+//   ERGEBNIS erzeugt Ergebnisse im Arbeitsordner (output/chart.png, output/bericht.md),
+//            nennt sie als Schreib-Werkzeug und mit relativen Markdown-Links (EPIC-P92)
 //   WARTE<n> answer only after n seconds (a turn that outlives a hub kill)
 //   PLAN     writes a todo list (1 of 4 done) like opencode's todowrite
 //   KONTINGENT   z.ai usage-limit error line, exit 1
 //   SERVERFEHLER opencode's opaque UnknownError line (real, 2026-09-23), exit 1
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const argv = process.argv.slice(2);
@@ -109,6 +111,15 @@ if (has("FEHLER")) {
   process.exit(3);
 }
 if (has("DATEI")) writeFileSync(join(process.cwd(), "e2e-change.txt"), "geändert durch E2E\n");
+// EPIC-P92: ein Zug, der Dateien erzeugt — ein Bild, ein Markdown-Bericht mit relativem Bild,
+// ein Schreib-Werkzeug darüber und eine Antwort, die beides mit relativen Links benennt.
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==", "base64");
+if (has("ERGEBNIS")) {
+  mkdirSync(join(process.cwd(), "output"), { recursive: true });
+  writeFileSync(join(process.cwd(), "output", "chart.png"), PNG);
+  writeFileSync(join(process.cwd(), "output", "bericht.md"), "# Bericht\n\nDas Chart:\n\n![Chart](chart.png)\n\nEnde.\n");
+  emit({ type: "tool_use", sessionID: sid, part: { type: "tool", tool: "write", callID: "call_write_1", state: { status: "completed", input: { filePath: "output/bericht.md", content: "# Berich…" }, output: "ok" } } });
+}
 if (has("LANGSAM")) {
   process.on("SIGTERM", () => process.exit(143));
   process.on("SIGINT", () => process.exit(130));
@@ -124,6 +135,6 @@ if (has("LIMIT")) {
 emit({
   type: "text",
   sessionID: sid,
-  part: { text: has("BREITENTEST") ? prompt : `Antwort auf: ${prompt.split("\n\n[Anhang")[0].split("\n").pop()} · Session ${sid}${resumed ? " (fortgesetzt)" : ""} · cwd ${process.cwd()}${attachmentNote()}` },
+  part: { text: has("BREITENTEST") ? prompt : `${has("ERGEBNIS") ? "Fertig: [Chart](output/chart.png) und [Bericht](output/bericht.md) · " : ""}Antwort auf: ${prompt.split("\n\n[Anhang")[0].split("\n").pop()} · Session ${sid}${resumed ? " (fortgesetzt)" : ""} · cwd ${process.cwd()}${attachmentNote()}` },
 });
 emit({ type: "step_finish", sessionID: sid, part: { reason: "stop", cost: 0.0012, tokens: { total: 321, input: 300, output: 21 } } });

@@ -114,6 +114,14 @@ export class AttachmentStore {
     return row ? toRecord(row) : undefined;
   }
 
+  /** EPIC-P92 §3.7 (BUG-0301): siblings at the same source location — markdown in a stored report references relative images. The latest snapshot wins. */
+  bySource(sessionId: string, path: string): AttachmentRecord | undefined {
+    const row = this.db
+      .prepare("SELECT * FROM attachments WHERE session_id = ? AND source_path = ? ORDER BY created_at DESC, id LIMIT 1")
+      .get(sessionId, path) as unknown as AttachmentRow | undefined;
+    return row ? toRecord(row) : undefined;
+  }
+
   /** Waits for a running extraction (at most `timeoutMs`). */
   async settled(id: string, timeoutMs = 120_000): Promise<AttachmentRecord | undefined> {
     const job = this.running.get(id);

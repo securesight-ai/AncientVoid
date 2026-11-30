@@ -347,7 +347,7 @@ Reihenfolge: P60 quer wie P50–P53 (je Aufgabe eigener Branch/MR nach main; ADR
 
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
 |---|---|---|---|
-| [P85 — Externe Links im Standardbrowser; Bildvorschau modular für alle Adapter](EPIC-P85-links-und-bildvorschau-fuer-alle-adapter.md) | Zentrale Link-Klick-Policy (eigener Ursprung → in-app, extern → Standardbrowser inkl. Plattformwege für installierte Clients; BUG-0290) + deklarativen Visualizer-Registry für die Bildvorschau: das Pi-Feature (`tool-image.ts`, nur exakt `name:"read"`) auf alle Familien mit feingranularen Events ausweiten (claude/cursor `Read`, codex `view_image`, `tool`-Schlüssel-Familie, ACP-`kind:read`) — **Planungsentwurf (Nutzerauftrag 25.11.2026)** | keine blockierende (Quer-Epic); P30/P31 On hold unberührt; Geräteläufe nach P000; Tracker #441 | 1–2 |
+| [P85 — Externe Links im Standardbrowser; Bildvorschau modular für alle Adapter](EPIC-P85-links-und-bildvorschau-fuer-alle-adapter.md) | Zentrale Link-Klick-Policy (eigener Ursprung → in-app, extern → Standardbrowser inkl. Plattformwege für installierte Clients; BUG-0290) + deklarativen Visualizer-Registry für die Bildvorschau: das Pi-Feature (`tool-image.ts`, nur exakt `name:"read"`) auf alle Familien mit feingranularen Events ausweiten (claude/cursor `Read`, codex `view_image`, `tool`-Schlüssel-Familie, ACP-`kind:read`) — **Umsetzung läuft**; Quer-Epic; Geräteläufe nach P000; Tracker #441 | 1–2 |
 
 ## Nutzerauftrag vom 26.11.2026 — 3D-Tiefe und lebendige Oberfläche
 
@@ -381,7 +381,7 @@ eigenes Go.
 
 ## Nutzerauftrag vom 29.11.2026 — Ergebnisse im Chat anklicken, ansehen, herunterladen
 
-[P92](EPIC-P92-ergebnisse-im-chat.md) plant, was ein Agent an Dateien erzeugt, als Karte unter der Antwort zu zeigen — Öffnen im Betrachter, Herunterladen, für jede Adapter-Familie und ohne Token. Gemessen fehlen heute der Eingang (Agenten-Upload ist `deny`), die Karte außerhalb der Zug-Faltung, ein Betrachter mit Download für Anhänge und der Halt über den Arbeitsordner hinaus. **Planungsentwurf**; berührt P85 (Link-Policy, Tool-Resolver). Geschätzt 3–4 Agenten-Wochen.
+[P92](EPIC-P92-ergebnisse-im-chat.md) plant, was ein Agent an Dateien erzeugt, als Karte unter der Antwort zu zeigen — Öffnen im Betrachter, Herunterladen, für jede Adapter-Familie und ohne Token. Gemessen fehlen heute der Eingang (Agenten-Upload ist `deny`), die Karte außerhalb der Zug-Faltung, ein Betrachter mit Download für Anhänge und der Halt über den Arbeitsordner hinaus. **abgeschlossen 29.11.2026** (Menschen-Abnahme über P000); berührt P85 (Link-Policy, Tool-Resolver). Geschätzt 3–4 Agenten-Wochen.
 
 ## Reihenfolge & Gating
 

@@ -368,7 +368,7 @@ function AttachmentFileView({ attachment, onClose, hostId }: { attachment: Attac
         </span>
       </div>
       <div class="attachment-lightbox-stage">
-        <FileViewer target={`attachment=${attachment.id}`} path={attachment.id} displayName={attachment.name} hostId={hostId ?? null} source="attachment" />
+        <FileViewer target={`attachment=${attachment.id}`} path={attachment.id} displayName={attachment.name} hostId={hostId ?? null} source="attachment" initialMode="rendered" />
       </div>
     </div>,
     document.body,
