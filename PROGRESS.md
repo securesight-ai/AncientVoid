@@ -59,7 +59,10 @@ Dateien: `features/composer/prompt-history.ts` (Regel), `prompt-history-store.ts
 Entwurf/Entscheidung in `docs/2026-11-26_prompt-history-im-composer.md`.
 
 
-Stand: ausgeliefert und **live nachgemessen** — main `898dcb16`, Hub-Neustart mit
+Stand: ausgeliefert und **live nachgemessen** — main `9078ccd5` (nach PR #540: der
+Verlaufs-Knopf sitzt auf dem Handy **über** der Antwortzeile, die Liste öffnet nach oben;
+dabei gefunden und behoben: die Liste war 983 px breit und schob den Knopf aus dem Bild),
+Hub-Neustart mit
 `runtimeSha == checkoutSha == pwaSha == 898dcb16`, `runtimeDirty false`, Bundle
 `index-BCHozrNU.js` (HTML verweist darauf, 200). Verlaufs-PRs #531, #533, #534, #535.
 
