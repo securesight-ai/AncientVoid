@@ -56,9 +56,8 @@ jobs:
         with:
           github-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
-          pattern: vitest-junit
-          path: ${{ env.CI_REPORT_DIR }}
-          merge-multiple: false
+          name: vitest-junit
+          path: ${{ env.CI_REPORT_DIR }}/vitest-junit
         continue-on-error: true
         timeout-minutes: 3
       - run: node scripts/ci-pipeline.mjs report
