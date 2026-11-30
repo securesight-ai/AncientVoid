@@ -8,8 +8,9 @@ autonom (e15e1184), #529 Lauf-Leiste am Handy in einer Zeile (ca7c0d65),
 Escape-Bug führt die Nummer **0303**: 0301 war parallel durch PR #528 belegt
 und 0302 durch PR #532 — umnummeriert wie früher 0210 und 0282 (Issue #525
 und PR-Titel nachgezogen). main = 8572743a, kein offener PR.
-`hub.config.json` trägt seit 01:30 die Defaults glm-5.4 (opencode,
-SecureSight Harnez, maki, dsh, omp, aider) und gpt-6.2-sol (codex); Sicherung
+`hub.config.json` trägt seit 01:30 die Defaults glm-5.4 (opencode
+und sein zweiter Fabrik-Adapter, maki, dsh, omp, aider) sowie
+gpt-6.2-sol (codex); Sicherung
 `~/.config/ancientvoid/config-backups/hub.config.json.before-model-defaults-glm-5-4-2026-11-30`.
 Der laufende Hub (37c3526c, Start 01:47) meldet sie bereits über
 `/api/adapters/:id/models` — live je Pfad „OK“ geprüft (maki, dsh, omp, aider,
