@@ -385,7 +385,7 @@ eigenes Go.
 
 ## Nutzerauftrag vom 30.11.2026 — Pentest-Backends: beide, je nach Stärke
 
-[P93](EPIC-P93-artex-zweites-pentest-backend.md) setzt Entscheidung C um: das SiLenT-Deck bleibt Backend #1 für schnelle Scans (bestehender Vertrag, P80), ARTEX (AGPL, eigener Deploy, Pflichtmodell halogen) wird Backend #2 für zielgetriebene Missionen mit Evidence-Findings — Adapter auf ARTEXs HTTP-API, additiver Contract (ADR-0118-Nachtrag), Backend-Badge, Allowlisten und Approval-Gate unverändert, ARTEXs eigene UI bleibt die Tiefe. Analyse: [docs/2026-11-30_artex-vs-silent-deck.md](../docs/2026-11-30_artex-vs-silent-deck.md). **offen (beauftragt 30.11.2026)**; keine blockierende Abhängigkeit; P30/P31 On hold unberührt; externe Abhängigkeiten: laufender Deck + ARTEX-Deploy (Docker/Postgres). Geschätzt 2–3 Agenten-Wochen.
+[P93](EPIC-P93-artex-zweites-pentest-backend.md) setzt Entscheidung C um: das SiLenT-Deck bleibt Backend #1 für schnelle Scans (bestehender Vertrag, P80), ARTEX (AGPL, eigener Deploy, Pflichtmodell halogen) wird Backend #2 für zielgetriebene Missionen mit Evidence-Findings — Adapter auf ARTEXs HTTP-API, additiver Contract (ADR-0118-Nachtrag), Pentest-Modell in den Settings je Backend (Default halogen), Backend-Badge, Allowlisten und Approval-Gate unverändert, ARTEXs eigene UI bleibt die Tiefe. Analyse: [docs/2026-11-30_artex-vs-silent-deck.md](../docs/2026-11-30_artex-vs-silent-deck.md). **offen (beauftragt 30.11.2026)**; keine blockierende Abhängigkeit; P30/P31 On hold unberührt; externe Abhängigkeiten: laufender Deck + ARTEX-Deploy (Docker/Postgres). Geschätzt 2–3 Agenten-Wochen.
 
 ## Reihenfolge & Gating
 
