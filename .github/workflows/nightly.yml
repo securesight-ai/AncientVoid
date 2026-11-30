@@ -5,13 +5,14 @@
 # BUG-0093/0094/0095 bleibt) mit Skip-Bericht je Shard und Aggregation
 # (EPIC-P28 T28.4: fehlender Bericht, null Tests, Failures — nie grün).
 # pipeline-sync.yml aktualisiert ci/full-suite; die Tests laufen zweimal täglich
-# (03:00/15:00 UTC) und per Hand auf dessen festgehaltenem Commit. PRs haben nur den schnellen Gate (ci.yml) —
-# beschlossener Laufzeit-Kompromiss, 16.11.2026.
+# (04:37/16:37 UTC — abseits der vollen Stunde, Startverspätung gemessen in
+# docs/ci-runbook.md §1) und per Hand auf dessen festgehaltenen Commit. PRs haben
+# nur den schnellen Gate (ci.yml) — beschlossener Laufzeit-Kompromiss, 16.11.2026.
 name: nightly
 
 on:
   schedule:
-    - cron: "0 3,15 * * *"
+    - cron: "37 4,16 * * *"
   workflow_dispatch:
 
 permissions:
