@@ -12,7 +12,7 @@ dieser Standard ist der Weg dorthin. CI-seitige Details: [`ci-runbook.md`](ci-ru
 | Klasse | Anlage-Weg |
 |---|---|
 | Produkt-Defekt | Skill `bug-report`: `bugs/bug-NNNN-slug.md` (SSOT) + `gh issue create --label bug` + `forge:`-Rückverweis in Datei und Indexzeile |
-| CI-Fehler | `nightly-bugs.yml` → `reportFailures`: pro fehlgeschlagenem `nightly`/`pipeline-sync`-Job eine Issue (Titelpräfix `CI-Bug:`, Marker-Dedup, Update bei Wiederholung) — automatisch |
+| CI-Fehler | `nightly-bugs.yml` → `reportFailures`: für `nightly` ein Lauf-Ticket je rotem Lauf (`CI-Bug: nightly`, Marker-Dedup, Spec-Liste aus den JUnit-Artefakten, Zähler der roten Läufe in Folge, Kommentar bei geänderter Spec-Liste); für `pipeline-sync` eine Issue je fehlgeschlagenem Job (Titelpräfix `CI-Bug:`) — automatisch |
 | Feature/Epic | `epic-creation` + Tracker-Issue mit `enhancement`-Label und `EPIC-Pn`-Bezug im Titel; die Epic-Statuszeile führt die Issue-Nummer (Muster: EPIC-P61 ↔ #6) |
 | Fremd-Report | `.github/ISSUE_TEMPLATE/` (bug_report.md, feature_request.md) → Triage |
 
@@ -28,6 +28,9 @@ Workflow, kein Auto-Labeling) zu zwei verpflichtenden Zeitpunkten:
 
 1. nach jedem `nightly-bugs`-Bericht-Lauf,
 2. vor jedem Epic-Abschluss (dann werden alle Issues des Epics gesichtet).
+
+Im Lauf-Ticket trägt die Triage den Akte-Bezug je Spec-Datei außerhalb des
+verwalteten Blocks ein (EPIC-P94 §3.2).
 
 ## Abarbeiten und Schließen
 
@@ -46,6 +49,8 @@ Workflow, kein Auto-Labeling) zu zwei verpflichtenden Zeitpunkten:
   Evidenz-Kommentar (Run-ID, SHA, Job-Link) — `closeResolved` in
   `scripts/ci-pipeline.mjs`, Close-Job in `nightly-bugs.yml`. Ein erneuter
   Fehler erzeugt wie bisher eine neue Issue.
+  Das Lauf-Ticket `CI-Bug: nightly` schließt der erste komplett grüne Lauf
+  (EPIC-P94 T94.3).
 - Ergänzung 30.11.2026: Tickets von Jobs, die ein Lauf nicht mehr kennt
   (umbenannt oder entfernt), schließen sich mit Evidenz.
 - **Re-Open:** Falsch geschlossen (z. B. Flake)? `gh issue reopen <nr>` und
