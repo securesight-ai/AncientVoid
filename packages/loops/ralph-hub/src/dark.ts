@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { AdapterContext, LoopDarkCriterion, LoopDarkGate, LoopDarkGateName, LoopDarkLimits, LoopDarkOutcome, LoopDarkPrevious, LoopSessionStarter } from "@ancientvoid/contracts";
-import { evaluateChecks, parsePrList, parsePrView, PR_FIELDS, PR_VIEW_FIELDS, type PullRequest } from "./github.ts";
+import { evaluateChecks, parsePrList, parsePrView, PR_FIELDS, PR_VIEW_FIELDS, type Check, type PullRequest } from "./github.ts";
 import { composeCriteria } from "./plan.ts";
 import { runCommand, type CommandResult } from "./shell.ts";
 
@@ -42,6 +42,8 @@ export interface DarkCursor {
   trail?: true;
   /** Beginn der laufenden Wartephase (Epoch-ms) für ihr Zeitlimit. */
   since?: number;
+  /** Einmal neu angestoßene CI-Jobs: die alten Check-Seiten zählen nicht mehr als Urteil. */
+  rerun?: string[];
   outcome?: LoopDarkOutcome;
 }
 
@@ -115,7 +117,13 @@ const firstLine = (s: string) => clip(s.trim().split("\n")[0] ?? "", 160);
 
 /** Versuche für Netzbefehle, die ohne Schaden wiederholt werden dürfen. */
 const NETWORK_TRIES = 3;
-const LOG_CHARS = 20_000;
+/** Protokolle liegen als Datei im Laufverzeichnis — lang genug für frühe Fehler eines langen Schritts. */
+const LOG_CHARS = 1_000_000;
+const COMMAND_TIMEOUT_MS = 120_000;
+/** `git push` fährt die Hooks des Projekts (hier Lint und Typecheck) mit. */
+const PUSH_TIMEOUT_MS = 600_000;
+/** Nummer des Actions-Laufs hinter einem Check; ohne sie gibt es weder Protokoll noch Neuanstoß. */
+const runId = (check: Check): string | undefined => /\/actions\/runs\/(\d+)/.exec(check.url ?? "")?.[1];
 export const reviewFileName = (target: string, nonce: string): string => `${target}-review-${nonce}-state.json`;
 export const mergeMarker = (runDir: string): string => join(runDir, "merge-attempt");
 
@@ -384,7 +392,6 @@ export class DarkRun {
   private async publish(): Promise<void> {
     const limits = await this.allow("merge");
     const head = this.h.cursor.headSha!;
-    const branch = this.branch;
     let pr = await this.findPr(limits);
     if (pr === "merged") return;
     if (!pr) {
@@ -392,8 +399,9 @@ export class DarkRun {
       // Vor dem Push merken: nach einem Absturz gilt dieser Stand als eigener.
       this.h.cursor.pushed = [...new Set([...(this.h.cursor.pushed ?? []), head])];
       this.h.save();
-      await this.network("merge", ["git", "push", "origin", `${head}:refs/heads/${branch}`]);
-      this.alive();
+      // Neuer Push, neue CI: der eine Neuanstoß steht wieder zur Verfügung.
+      delete this.h.cursor.rerun;
+      await this.push(head);
       // Nach einer Reparatur zeigt der offene PR jetzt auf den neuen Stand.
       pr = await this.findPr(limits);
       if (pr === "merged") return;
@@ -404,6 +412,25 @@ export class DarkRun {
     this.h.cursor.since = Date.now();
     this.enter("ci");
     this.gateEvent("ci", "running", `PR #${pr.number} wartet auf Checks`);
+  }
+
+  /**
+   * Netzfehler werden wiederholt. Weist der pre-push-Hook oder ein erreichbares
+   * Remote den Stand ab, ist das Arbeit: der Agent bekommt das Protokoll.
+   */
+  private async push(head: string): Promise<void> {
+    const argv = ["git", "push", "origin", `${head}:refs/heads/${this.branch}`];
+    let result = await this.run(argv, PUSH_TIMEOUT_MS);
+    for (let attempt = 1; result.code !== 0 && attempt < NETWORK_TRIES; attempt++) {
+      await this.backoff(attempt);
+      await this.allow("merge");
+      result = await this.run(argv, PUSH_TIMEOUT_MS);
+    }
+    if (result.code === 0) return;
+    const reachable = (await this.run(["git", "ls-remote", "--heads", "origin"])).code === 0;
+    const file = join(this.h.runDir, "push-log.txt");
+    writeFileSync(file, `${result.stdout}${result.stderr}`.slice(-LOG_CHARS));
+    throw new Blocked("merge", `git push fehlgeschlagen: ${firstLine(result.stderr || result.stdout)}`, reachable ? "work" : undefined, file);
   }
 
   private async createPr(limits: LoopDarkLimits): Promise<PullRequest | "merged"> {
@@ -432,16 +459,46 @@ export class DarkRun {
       if (await this.judgePr(pr)) return;
       const limits = await this.allow("ci");
       const verdict = evaluateChecks(pr.checks, limits.requiredChecks);
-      if (verdict.state === "red") throw new Blocked("ci", `CI rot: ${clip(verdict.failed.join(", "), 140)}`, "work", await this.ciLog(pr, verdict.failed));
+      if (verdict.state === "red") {
+        const failed = pr.checks.filter((c) => c.result === "failed");
+        // Direkt nach dem Neuanstoß zeigt GitHub noch das alte Ergebnis.
+        const stale = failed.length > 0 && failed.every((c) => c.url && this.h.cursor.rerun?.includes(c.url));
+        if (!stale && (await this.rerunCi(failed))) continue;
+        if (!stale || Date.now() - this.h.cursor.since! > limits.ciTimeoutMs) throw new Blocked("ci", `CI rot: ${clip(verdict.failed.join(", "), 140)}`, "work", await this.ciLog(pr, verdict.failed));
+      }
       if (verdict.state === "green") {
         this.gateEvent("ci", "green", `Pflicht-Checks grün: ${limits.requiredChecks.join(", ")}`);
         this.enter("merge");
         return;
       }
-      if (Date.now() - this.h.cursor.since! > limits.ciTimeoutMs) throw new Blocked("ci", `CI nicht grün nach ${Math.round(limits.ciTimeoutMs / 60_000)} min: ${clip(verdict.waiting.join(", "), 100)} offen`);
+      if (verdict.state === "pending" && Date.now() - this.h.cursor.since! > limits.ciTimeoutMs) throw new Blocked("ci", `CI nicht grün nach ${Math.round(limits.ciTimeoutMs / 60_000)} min: ${clip(verdict.waiting.join(", "), 100)} offen`);
       await sleep(this.h.ciPollMs);
       this.alive();
     }
+  }
+
+  /**
+   * Ein Wackler soll keinen Reparaturversuch kosten und keinen erfundenen Fix
+   * auslösen: je Push werden die roten Jobs einmal neu angestoßen.
+   */
+  private async rerunCi(failed: readonly Check[]): Promise<boolean> {
+    if (this.h.cursor.rerun) return false;
+    const ids = failed.map((c) => runId(c));
+    if (failed.length === 0 || ids.includes(undefined)) return false;
+    // Vor dem Befehl merken: nach einem Absturz wird nicht zweimal angestoßen.
+    this.h.cursor.rerun = failed.map((c) => c.url!);
+    this.h.save();
+    for (const id of new Set(ids as string[])) {
+      const result = await this.run([this.h.gh, "run", "rerun", id, "--failed"]).catch((err: unknown) => {
+        if (err instanceof Closed) throw err;
+        return null;
+      });
+      if (result?.code !== 0) return false;
+    }
+    this.h.cursor.since = Date.now();
+    this.h.save();
+    this.gateEvent("ci", "running", `rot (${clip(failed.map((c) => c.name).join(", "), 100)}) — Jobs einmal neu angestoßen`, this.h.cursor.pr?.url);
+    return true;
   }
 
   private async merge(): Promise<void> {
@@ -604,7 +661,7 @@ export class DarkRun {
 
   /** Protokoll der roten Checks für den Agenten; ohne Protokoll genügt der Name. */
   private async ciLog(pr: PullRequest, failed: readonly string[]): Promise<string | undefined> {
-    const ids = [...new Set(pr.checks.filter((c) => c.result === "failed" && failed.includes(c.name)).flatMap((c) => /\/actions\/runs\/(\d+)/.exec(c.url ?? "")?.[1] ?? []))].slice(0, 3);
+    const ids = [...new Set(pr.checks.filter((c) => c.result === "failed" && failed.includes(c.name)).flatMap((c) => runId(c) ?? []))].slice(0, 3);
     let log = "";
     for (const id of ids) {
       const result = await this.run([this.h.gh, "run", "view", id, "--log-failed"]).catch((err: unknown) => {
@@ -746,9 +803,9 @@ export class DarkRun {
     return `! ${/^BUG-/i.test(this.h.target) ? "B" : "F"} ralph: Dark-Lauf ${this.h.target}`;
   }
 
-  private async run(argv: string[]): Promise<CommandResult> {
+  private async run(argv: string[], timeoutMs = COMMAND_TIMEOUT_MS): Promise<CommandResult> {
     this.alive();
-    const result = await runCommand(this.h.ctx, this.h.runDir, argv, 120_000);
+    const result = await runCommand(this.h.ctx, this.h.runDir, argv, timeoutMs);
     this.alive();
     return result;
   }

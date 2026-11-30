@@ -218,6 +218,12 @@ einen zweiten Merge-Weg aufmachen). Cursor-only-Schritte werden laut
   Anforderung → geprüftes Ergebnis“. Nur mit Agenten-Attrappe; ob ein echtes
   Modell gut plant und prüft, zeigt erst der Probelauf (P000)
 
+- [x] **T91.17** Push-Ablehnung wird nachgearbeitet, rote CI-Jobs werden je
+  Push einmal neu angestoßen, Protokolle bleiben vollständig. → AC-P91-14 —
+  Beleg: `ralph-hub.dark-autonomy.test.ts` „pre-push-Hook lehnt ab …“,
+  „CI-Wackler …“, „direkt nach dem Neuanstoß …“. Nur mit `gh`-Attrappe
+  (ADR-0133 Nachtrag)
+
 Reihenfolge: T91.1 → T91.2 → T91.3 → T91.4 (Spur A). T91.5 → T91.6 → T91.7 →
 T91.8 (Spur B, T91.8 nur mit Go). T91.9 → T91.10 → T91.11 → T91.12 (Spur C,
 unabhängig von A/B bis auf T91.12).
@@ -263,6 +269,10 @@ unabhängig von A/B bis auf T91.12).
 - **AC-P91-13 (Anforderung erfüllt):** Ohne Auftrag beginnt nichts; gemergt
   wird nur, wenn die Review jedes festgehaltene Abnahmekriterium bestätigt.
 
+- **AC-P91-14 (Selbstheilung am Rand):** Ein abgewiesener Push bei
+  erreichbarem Remote führt zu Nacharbeit; ein einmaliger CI-Fehlschlag führt
+  ohne Reparaturversuch zum Merge.
+
 ## 6. Premortem
 
 **Ende P91, gescheitert. Warum?**
@@ -285,7 +295,7 @@ unabhängig von A/B bis auf T91.12).
 
 ## 7. Definition of Done
 
-- T91.1–T91.7 und T91.9–T91.16 erledigt, AC-P91-1…5, -7…8 und -10…13 je durch
+- T91.1–T91.7 und T91.9–T91.17 erledigt, AC-P91-1…5, -7…8 und -10…14 je durch
   benannten Test belegt; T91.8/AC-P91-6 entweder mit Serienbericht oder
   ausdrücklich bis zum Go vertagt.
 - ADR gemergt; [docs/loops.md](../docs/loops.md), [docs/entire.md](../docs/entire.md)

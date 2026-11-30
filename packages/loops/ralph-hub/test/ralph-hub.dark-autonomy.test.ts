@@ -67,7 +67,8 @@ describe("AC-P91-11: Selbstreparatur", () => {
     world.setGh({ checks: [check("SUCCESS")] });
     expect(await run.end()).toMatchObject({ status: "merged" });
     expect(repairs(run)).toEqual(["ci:work"]);
-    expect(world.ghCalls("run view")).toEqual(["run view 42 --log-failed"]);
+    expect(world.ghCalls("run rerun")[0]).toBe("run rerun 42 --failed");
+    expect(world.ghCalls("run view")[0]).toBe("run view 42 --log-failed");
     const log = join(world.dir, ".ralph", "dark", "dark-session", "ci-log.txt");
     expect(readFileSync(log, "utf8")).toContain("AssertionError: kaputt");
     expect(world.prompts.find((p) => p.includes("Nacharbeit"))).toContain(log);
@@ -76,6 +77,68 @@ describe("AC-P91-11: Selbstreparatur", () => {
     expect(merges()).toHaveLength(1);
     expect(world.remoteHead("main")).toBe(world.gh().prs[0]!.headRefOid);
     expect(world.git(world.origin, "rev-list", "--count", `${world.baseSha}..main`)).toBe("2");
+  });
+
+  const redRun = { ...check("FAILURE"), detailsUrl: "https://github.test/o/r/actions/runs/42/job/1" };
+
+  it("CI-Wackler: die roten Jobs werden einmal neu angestoßen, ohne Reparatur", async () => {
+    world.setGh({ checks: [redRun], rerunChecks: [check("SUCCESS")] });
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "merged" });
+    expect(world.ghCalls("run rerun")).toEqual(["run rerun 42 --failed"]);
+    expect(repairs(run)).toEqual([]);
+    expect(turns()).toBe(1);
+  });
+
+  it("direkt nach dem Neuanstoß zählt das alte rote Ergebnis nicht", async () => {
+    world.setGh({ checks: [redRun], rerunStale: true });
+    world.limits.ciTimeoutMs = 20_000;
+    const run = await world.start();
+    await waitFor(() => world.ghCalls("run rerun").length > 0, 12_000);
+    const seen = world.ghCalls("pr view").length;
+    await waitFor(() => world.ghCalls("pr view").length >= seen + 3, 12_000);
+    expect(repairs(run)).toEqual([]);
+    world.setGh({ checks: [check("SUCCESS")] });
+    expect(await run.end()).toMatchObject({ status: "merged" });
+    expect(world.ghCalls("run rerun")).toHaveLength(1);
+    expect(repairs(run)).toEqual([]);
+  });
+
+  it("lässt sich nichts neu anstoßen, wird sofort nachgearbeitet", async () => {
+    world.setGh({ checks: [redRun], rerunFails: true });
+    world.limits.maxRepairs = 0;
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "blocked", gate: "ci" });
+    expect(world.ghCalls("run rerun")).toHaveLength(1);
+  });
+
+  /** Echter pre-push-Hook im Projekt des Laufs. */
+  const prePush = (script: string) => {
+    const hooks = join(world.root, "hooks");
+    mkdirSync(hooks, { recursive: true });
+    writeFileSync(join(hooks, "pre-push"), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+    world.git(world.dir, "config", "core.hooksPath", hooks);
+  };
+
+  it("pre-push-Hook lehnt ab → Protokoll an den Agenten, neuer Stand wird gepusht", async () => {
+    const healed = join(world.root, "healed");
+    // Rot, bis der Agent einen weiteren Zug hatte.
+    prePush(`[ -e '${healed}' ] && exit 0\n[ "$(grep -c '^work ' '${world.agentLog}')" -ge 2 ] && touch '${healed}' && exit 0\necho 'lint: kaputt' >&2\nexit 1`);
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "merged" });
+    expect(repairs(run)).toEqual(["merge:work"]);
+    expect(turns()).toBe(2);
+    const log = join(world.dir, ".ralph", "dark", "dark-session", "push-log.txt");
+    expect(readFileSync(log, "utf8")).toContain("lint: kaputt");
+    expect(world.prompts.find((p) => p.includes("Nacharbeit"))).toContain(log);
+    expect(world.ghCalls("pr create")).toHaveLength(1);
+  });
+
+  it("ist das Remote weg, ist ein gescheiterter Push keine Nacharbeit", async () => {
+    prePush(`mv '${world.origin}' '${world.origin}.weg'\nexit 1`);
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "blocked", gate: "merge", reason: expect.stringContaining("git push") });
+    expect(repairs(run)).toEqual([]);
   });
 
   it("die Versuche sind begrenzt; dann ist der Lauf angehalten und sagt, wie es weitergeht", async () => {

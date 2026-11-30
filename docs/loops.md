@@ -146,7 +146,10 @@ Diff-Grenze. Ohne diese Bremsen lehnt der Connector `dark` ab.
 - Der Lauf **repariert selbst** (`loop.repair`), bis zu
   `darkFactory.maxRepairAttempts` Mal: roter Test, offene Aufgabe, nicht
   erfülltes Kriterium oder rote CI gehen als neuer Arbeitszug an den Agenten
-  (CI-Protokoll inklusive); eine Review ohne Urteil wird neu gestartet.
+  (CI-Protokoll inklusive); eine Review ohne Urteil wird neu gestartet. Weist
+  der pre-push-Hook den Stand ab, bekommt der Agent dessen Ausgabe.
+- Rote CI-Jobs werden je Push zuerst **einmal neu angestoßen** — ein Wackler
+  kostet keinen Reparaturversuch.
 - Nie repariert: Not-Aus, Merge-Versuch oder Merge am Connector vorbei,
   umgeschriebener Branch, CI-Zeitlimit, „Stop“, alles nach der Merge-Freigabe.
 - Danach ist der Lauf **angehalten** (`loop.hold`), Branch und PR bleiben:
