@@ -3,6 +3,7 @@ import {
   MAX_EVENT_PAYLOAD_BYTES,
   NormalizedEvent,
   blobRefToString,
+  secretGuard,
   type BlobRef,
 } from "@ancientvoid/contracts";
 import { createReadStream } from "node:fs";
@@ -26,6 +27,29 @@ const TAIL_SLACK = 256;
 const FSYNC_INTERVAL_MS = 100;
 const FSYNC_MAX_EVENTS = 50;
 const PREVIEW_CHARS = 256;
+
+/**
+ * BUG-0320 / ADR-0136: an event as it may be stored and shown. Payload first,
+ * so a password named in a prompt is already known when the summary is read.
+ */
+export function redactEvent<E extends Pick<NormalizedEvent, "type" | "summary" | "payload">>(event: E): E {
+  const options = { fromUser: event.type === "user" };
+  const payload = secretGuard.redactValue(event.payload, options);
+  return { ...event, payload, summary: secretGuard.redact(event.summary, options) };
+}
+
+/** Text blobs lose their secrets, same length; binary content stays as it is. */
+function maskBlob(data: Buffer): Buffer {
+  if (data.includes(0)) return data;
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(data);
+  } catch {
+    return data;
+  }
+  const masked = secretGuard.mask(text);
+  return masked === text ? data : Buffer.from(masked, "utf8");
+}
 
 interface PendingWrite {
   handle: FileHandle;
@@ -78,7 +102,7 @@ export class EventStore {
    * Offload content to a blob, referenced by sha256. Deduplicated per session.
    */
   async writeBlob(sessionId: string, data: string | Uint8Array): Promise<BlobRef> {
-    const buf = typeof data === "string" ? Buffer.from(data, "utf8") : Buffer.from(data);
+    const buf = maskBlob(typeof data === "string" ? Buffer.from(data, "utf8") : Buffer.from(data));
     const hash = createHash("sha256").update(buf).digest("hex");
     const dir = this.blobDir(sessionId);
     await mkdir(dir, { recursive: true });
@@ -103,7 +127,8 @@ export class EventStore {
     // niedrigerer seq HINTER ihnen auf der Platte — der Client sah eine
     // Lücke und schickte endlos resync (Heap-OOM-Schleife des Hubs).
     await this.chain(sessionId, async () => {
-      for (const ev of events) {
+      for (const unredacted of events) {
+        const ev = redactEvent(unredacted);
         const raw = JSON.stringify(ev.payload ?? {});
         if (raw.length <= MAX_EVENT_PAYLOAD_BYTES || ev.blobRef) {
           enforced.push(ev);

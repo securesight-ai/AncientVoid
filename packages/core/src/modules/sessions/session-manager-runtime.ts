@@ -5,7 +5,7 @@ import type { ActivityReport, SessionActivity } from "@ancientvoid/contracts";
 import { existsSync } from "node:fs";
 import type { PromptAttachment, ToolPermissionAnswer, ToolPermissionPoll, ToolPermissionRequest, SessionMetricsState, AdapterContext, BlobRef, EmittedEvent, EmittedStreamFrame, WsStreamFrames, HubLogger, HubMetrics, NormalizedEvent, SessionRecord, SessionSnapshot, SessionStatus, SteerInput, Ack, WorkerProcess, WorkerRunner, UsageQuota, ReportingSink, DiscoverySource, DiscoveredSession, HubNotification, NotificationAction, PendingOperation, RunEstimate, TurnMetric, MainSyncSettings } from "@ancientvoid/contracts";
 import { blobRefToString, countMetrics, currentProviderFailureFromEvents, metricsState, isLoopAdapter, unsupportedResume, EmittedStreamFrame as StreamFrameSchema } from "@ancientvoid/contracts";
-import type { EventStore } from "../../platform/index.ts";
+import { redactEvent, type EventStore } from "../../platform/index.ts";
 import type { Pforte } from "../inference/index.ts";
 import type { AdapterRegistry } from "../harness/index.ts";
 import type { HubDatabase } from "../../platform/index.ts";
@@ -1216,7 +1216,8 @@ export abstract class SessionManagerRuntime {
   }
 
   protected async emitEvents(session: LiveSession, emitted: EmittedEvent[]): Promise<void> {
-    const events: NormalizedEvent[] = emitted.map((e) => ({
+    // BUG-0320: redact before anything is derived from the event (card text, title, notification).
+    const events: NormalizedEvent[] = emitted.map((e) => redactEvent({
       seq: ++session.record.lastSeq,
       ts: e.ts ?? new Date().toISOString(),
       sessionId: session.record.id,
@@ -1229,7 +1230,7 @@ export abstract class SessionManagerRuntime {
       ...(e.tokensSource !== undefined ? { tokensSource: e.tokensSource } : {}),
       ...(e.costSource !== undefined ? { costSource: e.costSource } : {}),
       ...(e.usageQuota !== undefined ? { usageQuota: e.usageQuota } : {}),
-    }));
+    } satisfies NormalizedEvent));
     // ADR-0003: costUsd is per-event, not cumulative — the hub sums it.
     let sawCost = false;
     for (const e of events) {

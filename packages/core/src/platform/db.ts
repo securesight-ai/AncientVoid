@@ -699,6 +699,8 @@ export class HubDatabase {
       mkdirSync(directory, { recursive: true, mode: 0o700 });
       db = new DatabaseSync(path);
       this.db = db;
+      // BUG-0320: deleted rows (a sent queue entry, say) are overwritten, not just unlinked.
+      this.db.exec("PRAGMA secure_delete = ON;");
       this.db.exec("PRAGMA journal_mode = WAL;");
       this.db.exec("PRAGMA foreign_keys = ON;");
       chmodSync(path, 0o600);
