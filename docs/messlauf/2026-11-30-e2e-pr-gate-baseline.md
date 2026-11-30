@@ -198,9 +198,7 @@ PRs ohne auswertbaren Commit-Zeitstempel (in b nicht gezählt): 0.
 - **Kein `e2e-pr`-Check vor dem Merge dieses PRs.** Die Spalte ist leer, weil es den Job noch
   nicht gibt; sie ist weder grün noch rot.
 - **Das Fenster ist klein und das Verfahren neu:** 8 Tage, eine Abfrage, 206 Merges. Die
-  Zahlen des Votums (152 gemergte PRs, 82 mit Treffer, 54 in `e2e/`) stammen aus einer früheren
-  Abfrage am 30.11.; das Skript zählt bis einschließlich 30.11. und sieht 206/114/73 — derselbe
-  Trend, andere Zahlen je nach Zeitpunkt und Fensterrand.
+  Fenster zählt bis einschließlich 30.11.; eine Woche davor (bis 29.11.) sind es 176/101.
 - **Ein Runner, ein Stand:** auf dem geteilten Desktop laufen andere Sessions; die Rohzeiten
   kommen aus GitHub und leiden nicht darunter, die Laufzeit des Skripts (35–60 s) schon.
 - **p90 ist bei n = 114 der 103. Wert** (Nearest-Rank), also empirisch: ein einzelner langsamer PR

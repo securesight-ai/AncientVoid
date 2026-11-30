@@ -22,17 +22,14 @@ bereits gemergt ist.
 |---|---|---|
 | PR-Gate `verify` | 3–5 min | letzte 12 grüne `ci.yml`-Läufe |
 | E2E im Nightly | 33–36 min Wanduhr, längster Shard immer `e2e-shards (2)` | Läufe 46139916945, 46194660968, 46258229559, 46296527437, 46315569141, 46424777759 |
-| Gemergte PRs in 7 Tagen (23.–30.11.) | 152, davon 82 mit Treffer in den drei Pfaden, 54 in `e2e/` | Abfrage zum Votum, 30.11. |
 | Baseline des Messskripts (23.11.–30.11. einschließlich) | 206 gemergt, 114 mit Treffer (55,3 %): `apps/pwa/src` 90, `e2e` 73, `packages/contracts/src` 40 | `node scripts/messlauf-e2e-pr-gate.mjs --since 2026-11-23 --until 2026-11-30`, 30.11. 20:19 UTC |
-| Öffnung → Merge (Pfad-PRs) | Median 0,2 h, p90 4,2 h, Maximum 24,6 h (PR #474) | dieselbe Abfrage |
-| letzter Commit → Merge (Pfad-PRs) | Median 0,1 h, p90 3,5 h, Maximum 19,5 h (PR #439) | dieselbe Abfrage |
+| Öffnung → Merge (Pfad-PRs, Baseline) | Median 0,2 h, p90 4,2 h, Maximum 24,6 h (PR #474) | dieselbe Abfrage |
+| letzter Commit → Merge (Pfad-PRs, Baseline) | Median 0,1 h, p90 3,5 h, Maximum 19,5 h (PR #439) | dieselbe Abfrage |
 | Nightly | seit 26.11. rot: 14 Planläufe 23.11.–30.11., letzter grüner 25.11. (45721686012) | `gh run list --workflow nightly.yml` |
 | Lauf 46424777759 | 45 fehlgeschlagene Tests in 18 Spec-Dateien | Nightly 30.11. |
-| PRs seit dem letzten grünen Nightly | 81 gemergt, keiner mit Spec-Lauf im PR | 25.11.–30.11. |
+| PRs seit dem letzten grünen Nightly | 81 gemergt, keiner mit Spec-Lauf im PR | Epic §3.6 |
 
-Die zwei Zählungen (152/82/54 und 206/114/73) weichen ab, weil Fenster und Zeitpunkt der
-Abfrage nicht gleich sind: Das Skript zählt bis einschließlich 30.11. und zum späteren Zeitpunkt. Die
-Richtung stimmt in beiden — mehr als die Hälfte der Merges berührt die drei Pfade.
+Mehr als die Hälfte der Merges berührt die drei Pfade (114 von 206).
 
 Befund: Der Nightly ist seit fünf Tagen rot, und 81 PRs sind seit dem letzten grünen Lauf
 ohne jeden Spec-Lauf auf `main` gelandet. Die Idee „E2E läuft ja im Nightly“ trägt aktuell
@@ -93,10 +90,11 @@ nicht, weil der Nightly nichts mehr grün bescheinigt.
 - **Der Pfad-Filter ist bewusst eng.** `apps/pwa/test/**`, `docs/**` und
   `packages/contracts/test/**` lösen ihn nicht aus. Das Messskript zeigt über die
   Pfad-Zählung, ob der Filter etwas Wichtiges verpasst.
-- **Rot ist nur über die Schritte des Jobs erkennbar.** Weil `e2e-pr` mit
-  `continue-on-error` läuft, meldet der Check-Run Erfolg auch bei rotem Schritt; das
-  Messskript liest deshalb `actions/jobs/<id>`. Ein Blick auf den Haken im PR reicht in der
-  Messphase nicht.
+- **Rot steht als Annotation am Check und in der Job-Übersicht; der Haken bleibt in der
+  Messphase grün.** Weil `e2e-pr` mit `continue-on-error` läuft, meldet der Check-Run Erfolg
+  auch bei rotem Schritt. Der Job schreibt deshalb bei Rot `::error::` als Annotation (an
+  Check und PR-Checks-Liste) und die Aggregations-Ausgabe in die Job-Übersicht; das
+  Messskript liest die Schritte über `actions/jobs/<id>`.
 
 ## Messplan (bis 14.12.2026)
 
