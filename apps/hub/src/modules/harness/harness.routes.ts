@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { CustomModelStore, probeHarnesses, HARNESS_CATALOG, spawnProbeRunner, writePiProvider } from "@ancientvoid/core";
-import { CustomModelInput, PiProviderInput, isLoopAdapter, type ModelOption } from "@ancientvoid/contracts";
+import { classifyProviderError, CustomModelInput, PiProviderInput, isLoopAdapter, type ModelOption } from "@ancientvoid/contracts";
 import type { RouteContext } from "../../route-context.ts";
 
 /** Adapters, model catalog, quota and harness inventory (ADR-0004, ADR-0012, ADR-0018). */
@@ -49,7 +49,9 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: RouteContext): 
       models = registered.adapter.models ? await registered.adapter.models() : null;
     } catch (err) {
       req.log.warn({ adapter: id, err: err instanceof Error ? err.message : String(err) }, "model catalog failed");
-      return respond(null);
+      // BUG-0317: the form says why only the free-text field is left. Title only — CLI output stays in the log.
+      const info = classifyProviderError(err instanceof Error ? err.message : String(err));
+      return { ...respond(null), catalogError: info.category === "unknown" ? "Modellkatalog nicht abrufbar" : info.title };
     }
     modelCache.set(id, { at: Date.now(), models });
     return respond(models);

@@ -26,6 +26,12 @@ describe("showInChat (BUG-0033: gleiche Marker für ACP wie für CLI-Adapter)", 
     expect(showInChat(event({ type: "system", summary: "ACP-Agent: Nachricht wartet bis der Zug endet", payload: { kind: "acp.queued", queued: 1 } }))).toBe(true);
   });
 
+  it.each(["acp", "claude", "codex", "pi"])("BUG-0316: %s zeigt Beginn und Ende der Verdichtung", (adapter) => {
+    for (const phase of ["compaction_start", "compaction_end"]) {
+      expect(showInChat(event({ type: "system", summary: "Kontext", payload: { kind: `${adapter}.${phase}` } }))).toBe(true);
+    }
+  });
+
   it("keeps hiding unrelated system events", () => {
     expect(showInChat(event({ type: "system", summary: "session.steer", payload: { kind: "session.turn_end" } }))).toBe(false);
     expect(showInChat(event({ type: "gate", summary: "Shell: ls" }))).toBe(false);

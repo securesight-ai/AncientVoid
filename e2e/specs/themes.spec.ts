@@ -49,6 +49,9 @@ function makeFactoryProject(hub: TestHub): string {
 test.describe("Themes folgen den Tokens (BUG-0187)", () => {
   test("Diff, Dateien, Arbeitsort, Graph, Loops, Settings tragen Token-Farben in beiden Themes", async ({ app, hub }, info) => {
     test.setTimeout(240_000);
+    // P63 prüft die Grundpalette; P86 legt bei 3D einen eigenen Glas-Effekt darüber.
+    await app.evaluate(() => localStorage.setItem("ancientvoid.depth3d", "0"));
+    await app.reload();
     // Epic-Punkt im Baum braucht eine EPIC-*.md im Projekt (Muster: dateibaum-epic-status.spec.ts).
     const epicDir = join(hub.projectsDir, "alpha", "epics");
     mkdirSync(epicDir, { recursive: true });

@@ -16,12 +16,12 @@ const CONTROL_SEL =
   ".topbar button, .dock button, .card-decision button, .nyx-sheet button, .session-topbar button, .composer button, .tool-pane button, .settings-page button, .settings-page select, .form-field select, .form-field button, .settings-page input:not([type=checkbox]):not([type=radio]):not([type=range]), .form-field input:not([type=checkbox]):not([type=radio]):not([type=range]), .ui-sheet button, .ui-sheet select, .ui-sheet input:not([type=checkbox]):not([type=radio]):not([type=range])";
 
 /** Sichtbare Bedienelemente, die den Rand überragen oder kleiner als `min` sind. */
-function problems(page: Page, min: number): Promise<{ overflow: number; cut: string[]; small: string[] }> {
+function problems(page: Page, min: number, scope = "html"): Promise<{ overflow: number; cut: string[]; small: string[] }> {
   return page.evaluate(
-    ({ min, sel }) => {
+    ({ min, sel, scope }) => {
       const vw = window.innerWidth;
       const label = (el: Element) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")} „${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 30)}“`;
-      const controls = [...document.querySelectorAll(sel)].filter((el) => {
+      const controls = [...(document.querySelector(scope)?.querySelectorAll(sel) ?? [])].filter((el) => {
         const r = el.getBoundingClientRect();
         const st = getComputedStyle(el);
         return r.width > 0 && r.height > 0 && st.visibility !== "hidden";
@@ -39,7 +39,7 @@ function problems(page: Page, min: number): Promise<{ overflow: number; cut: str
           .map(label),
       };
     },
-    { min, sel: CONTROL_SEL },
+    { min, sel: CONTROL_SEL, scope },
   );
 }
 
@@ -91,10 +91,13 @@ test.describe("Vier Breiten (EPIC-P43 AC-P43-6 / EPIC-P50 T50.6)", () => {
       const start = await problems(app, min);
       await app.locator(".topbar .nyx-button").click();
       await expect(app.getByRole("dialog", { name: "Nyx" })).toBeVisible();
-      const nyx = await problems(app, min);
+      await app.getByRole("dialog", { name: "Nyx" }).evaluate((node) =>
+        Promise.all(node.getAnimations().map((animation) => animation.finished)));
+      const nyx = await problems(app, min, ".nyx-sheet");
       await app.keyboard.press("Escape");
       await app.goto(`${hub.origin}/#/sessions/${id}`);
       await expect(app.locator(".session-top-title").first()).toBeVisible();
+      if (w === 412) await expect(app.locator("#app > .session-live")).toHaveCSS("transform", "none");
       const session = await problems(app, min);
       for (const [view, p] of [["Start", start], ["Nyx", nyx], ["Session", session]] as const) {
         if (p.overflow > 0) found.push(`${w}px ${view}: ${p.overflow}px horizontal`);

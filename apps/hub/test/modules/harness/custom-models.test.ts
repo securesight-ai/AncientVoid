@@ -52,6 +52,9 @@ describe("eigene Modelle und Endpunkte (ADR-0060)", () => {
     registry.register("pi", () => adapter("pi", async () => []));
     registry.register("maki", () => adapter("maki", async () => [{ id: "zai/glm-5.3" }]));
     registry.register("plain", () => adapter("plain", undefined, "none"));
+    registry.register("cursor", () => adapter("cursor", async () => {
+      throw new Error("Command failed: cursor-agent --list-models\nError: Authentication required. Run 'agent login'.");
+    }));
     sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
     app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], settings: new SettingsStore(db) });
     human = tokens.issue("pixel").token;
@@ -81,6 +84,13 @@ describe("eigene Modelle und Endpunkte (ADR-0060)", () => {
     expect((await call("DELETE", "/api/models/custom?id=anthropic%2Fclaude-opus-5-5", agent)).status).toBe(403);
     expect((await call("DELETE", "/api/models/custom?id=anthropic%2Fclaude-opus-5-5", human)).status).toBe(200);
     expect((await call("GET", "/api/adapters/maki/models", human)).body.customIds).toEqual([]);
+  });
+
+  it("BUG-0317: ein gescheiterter Modellkatalog nennt den Grund, ohne die rohe Ausgabe durchzureichen", async () => {
+    const res = (await call("GET", "/api/adapters/cursor/models", human)).body;
+    expect(res).toMatchObject({ models: null, catalogError: "Anmeldung beim Provider fehlgeschlagen" });
+    expect(JSON.stringify(res)).not.toContain("Command failed");
+    expect((await call("GET", "/api/adapters/maki/models", human)).body).not.toHaveProperty("catalogError");
   });
 
   it("ein Endpunkt landet in pi's models.json und sofort im Katalog; Doppeltes braucht Bestätigung; andere Harnesses: 501", async () => {

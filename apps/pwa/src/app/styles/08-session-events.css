@@ -50,6 +50,13 @@
   gap: 8px;
 }
 
+@media (max-width: 699px) {
+  /* Das Verlaufsziel bringt seinen eigenen vertikalen Freiraum mit. */
+  .dock-actions:has(.composer-history) {
+    padding-block: 0 2px;
+  }
+}
+
 .dock-actions .row {
   justify-content: flex-end;
   gap: 8px;
@@ -327,6 +334,18 @@
 .queue-edit-actions {
   display: flex;
   gap: 6px;
+}
+
+/* Beim Umbruch der Composer-Tasten bleiben Aktion und Zustellwahl beieinander. */
+.composer-delivery {
+  display: flex;
+  flex: 1 1 auto;
+  gap: inherit;
+  min-width: 0;
+}
+.composer-delivery > .ui-button {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 /* ADR-0085 (Nachtrag 18.11.): Zustellwahl im Dock — Baustein `Chip` mit Linienzeichen,

@@ -807,6 +807,7 @@ export const de = {
   "newsession.add_create": "+ Anlegen",
   "newsession.add_entry": "Eintragen",
   "newsession.add_own_model_endpoint": "＋ Eigenes Modell / Endpunkt",
+  "newsession.catalog_failed": "Modellkatalog nicht verfügbar: {reason}",
   "newsession.add_skill_agent": "+ Skill/Agent",
   "newsession.agent_works_in_project": "Der Agent arbeitet im Projektordner selbst. In Git-Projekten schreibt höchstens eine Session; Ordner ohne Git können mehrere Sessions teilen — nach ausdrücklicher Bestätigung.",
   "newsession.all_paren": "(alle)",

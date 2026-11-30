@@ -1086,7 +1086,7 @@ function createHubApi(P: (path: string) => string) {
     api<{ gemini: { configured: boolean; model: string } }>(P("/api/settings/gemini"), { method: "PUT", body: JSON.stringify(body) }),
   /** ADR-0018: null when the adapter has no catalog (free text then);
    * defaultModel is the registration's configured model. */
-  adapterModels: (id: string) => api<{ models: ModelOption[] | null; defaultModel: string | null; customIds?: string[] }>(P(`/api/adapters/${encodeURIComponent(id)}/models`)),
+  adapterModels: (id: string) => api<{ models: ModelOption[] | null; defaultModel: string | null; customIds?: string[]; catalogError?: string }>(P(`/api/adapters/${encodeURIComponent(id)}/models`)),
   /** ADR-0060: eigene Modelle (Hub-Register) und Endpunkte (pi). */
   customModels: () => api<{ items: CustomModel[] }>(P("/api/models/custom")),
   addCustomModel: (body: { id: string; label?: string; adapters: string[] }) => api<{ ok: boolean; model: CustomModel }>(P("/api/models/custom"), { method: "POST", body: JSON.stringify(body) }),
