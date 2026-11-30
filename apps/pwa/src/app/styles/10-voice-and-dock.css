@@ -201,21 +201,15 @@
   padding: 4px 10px;
 }
 
-/* Nutzerwunsch 28.11.2026: Titel und Ursprungszeile im Kopf kürzen sich je
- * auf eine Zeile — vorher brach die Ursprungszeile ungekürzt über viele
- * Zeilen um (am Handy gemessen ~160 px Kopfhöhe allein dafür). Nutzerwunsch
- * 29.11.2026: Der Titel läuft eine Stufe kleiner, Antippen zeigt beide
- * komplett im Modal statt inline auszuklappen. Knöpfe ohne Knopfoptik, aber
- * mit 44-px-Tipp-Ziel wie jede Steuerung im Kopf — die Entry-Animation
- * skaliert kurz auf 0,985, 40 px wären dabei schon unterschritten
- * (layout.spec misst in dem Fenster). */
+/* Titel und Ursprung teilen sich das 44-px-Tippziel zum selben Dialog. */
 .session-top-heading {
   display: block;
   min-height: 44px;
-  padding: 11px 0;
+  padding: 4px 0;
   border: none;
   background: none;
   font: inherit;
+  line-height: 1.25;
   color: inherit;
   text-align: left;
   cursor: pointer;
@@ -342,7 +336,7 @@
 }
 
 /* Der Ursprung als Ausklappknopf: gedämpft wie die Zeile vorher („dim“). */
-.session-top-heading.session-origin {
+.session-top-heading .session-origin {
   color: var(--fg-dim);
 }
 

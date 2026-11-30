@@ -1757,23 +1757,17 @@ export function SessionTail({
   ) : (
     <button
       type="button"
-      class="session-top-heading session-top-title"
+      class="session-top-heading"
       aria-haspopup="dialog"
       title={t("session.show_full_title")}
       onClick={() => setTitleModalOpen(true)}
     >
-      {title ?? projectName(session.project)}
-    </button>
-  );
-  const originControl = record.originIntent && (
-    <button
-      type="button"
-      class="session-top-heading session-origin"
-      aria-haspopup="dialog"
-      title={t("session.show_full_title")}
-      onClick={() => setTitleModalOpen(true)}
-    >
-      {t("session.origin_intent", { text: record.originIntent })}
+      <span class="session-top-title">{title ?? projectName(session.project)}</span>
+      {record.originIntent && (
+        <span class="session-origin">
+          {t("session.origin_intent", { text: record.originIntent })}
+        </span>
+      )}
     </button>
   );
   const modelLabel = contextMetadata?.model ?? record.model;
@@ -2196,7 +2190,6 @@ export function SessionTail({
               {tile?.head?.end}
             </div>
             {titleControl}
-            {originControl}
           </div>
 
           {fromCache && cached && (
