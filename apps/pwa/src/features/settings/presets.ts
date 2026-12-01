@@ -45,15 +45,21 @@ export function parsePreset(raw: string): DevicePreset {
   if (raw.length > 800_000) throw new Error("Preset zu groß (maximal 800 KB).");
   let value: unknown;
   try { value = JSON.parse(raw); } catch { throw new Error("Ungültiges Preset-JSON."); }
-  const legacy = object(value, ["version", "windows", "theme", "appearance", "codeScale", "density", "chatWidth", "surface", "border", "radius", "background", "layout", "accent", "fontUi", "fontCode", "fontScale"]);
+  const legacy = object(value, ["version", "windows", "theme", "appearance", "codeScale", "density", "chatWidth", "surface", "border", "radius", "background", "layout", "accent", "fontUi", "fontCode", "fontScale", "vcsColors"]);
   // Migration des bisherigen, unversionierten Geräteformats. Unbekannte Felder bleiben verboten.
-  const migrated = legacy.version === undefined && "fontUi" in legacy ? { ...defaultPreset(), appearance: object(legacy, ["accent", "fontUi", "fontCode", "fontScale"]) } : legacy;
+  const migrated = legacy.version === undefined && "fontUi" in legacy ? { ...defaultPreset(), appearance: object(legacy, ["accent", "fontUi", "fontCode", "fontScale", "vcsColors"]) } : legacy;
   const d = object(migrated, ["version", "windows", "theme", "appearance", "codeScale", "density", "chatWidth", "surface", "border", "radius", "background", "layout"]);
   if (d.version !== 1) throw new Error("Nicht unterstützte Preset-Version.");
   const theme = choice(d.theme, ["dark", "light"] as const);
-  const a = object(d.appearance, ["accent", "fontUi", "fontCode", "fontScale"]);
+  const a = object(d.appearance, ["accent", "fontUi", "fontCode", "fontScale", "vcsColors"]);
   const accent = object(a.accent, ["dark", "light"]);
-  const appearance: Appearance = { accent: { dark: color(accent.dark), light: color(accent.light) }, fontUi: choice(a.fontUi, FONTS.map(f => f.id)), fontCode: choice(a.fontCode, FONTS.filter(f => f.mono).map(f => f.id)), fontScale: number(a.fontScale, 0.85, 1.3) };
+  const appearance: Appearance = {
+    accent: { dark: color(accent.dark), light: color(accent.light) },
+    fontUi: choice(a.fontUi, FONTS.map(f => f.id)),
+    fontCode: choice(a.fontCode, FONTS.filter(f => f.mono).map(f => f.id)),
+    fontScale: number(a.fontScale, 0.85, 1.3),
+    vcsColors: {},
+  };
   for (const t of ["dark", "light"] as const) if (appearance.accent[t] && accentWarnings(appearance.accent[t], t).length) throw new Error("Akzent: unzureichender Kontrast oder Verwechslung mit Statusfarben.");
   const surface = color(d.surface);
   const fg = theme === "dark" ? "#7b8391" : "#666d7d";

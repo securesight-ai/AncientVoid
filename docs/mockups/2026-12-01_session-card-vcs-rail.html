@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>2026-12-01 Session-Karten — VCS-Rail Wireframes</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0c1016;
+    --fg: #e8edf5;
+    --dim: #8b95a8;
+    --chip: #1a2230;
+    --line: #243044;
+    --accent: #5ee0a0;
+    --call: #ff8f6b;
+    --font: "IBM Plex Sans", "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 15px/1.45 var(--font);
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #152033 0%, transparent 55%),
+      var(--bg);
+    color: var(--fg);
+    padding: 28px 20px 64px;
+  }
+  h1 { font-size: 1.45rem; margin: 0 0 6px; letter-spacing: -0.02em; }
+  .lede { color: var(--dim); max-width: 62ch; margin-bottom: 28px; }
+  .grid { display: grid; gap: 28px; }
+  @media (min-width: 980px) { .grid { grid-template-columns: 1fr 1fr 1fr; } }
+  figure { margin: 0; }
+  figcaption { margin: 10px 0 0; color: var(--dim); font-size: 0.92rem; }
+  figcaption strong { color: var(--fg); }
+  img {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #000;
+    display: block;
+  }
+  .pick {
+    margin-top: 36px;
+    padding: 18px 20px;
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+    max-width: 72ch;
+  }
+  .pick code { font-family: var(--mono); font-size: 0.9em; }
+  a { color: var(--accent); }
+</style>
+<body>
+  <h1>Session-Karten · VCS-Rail</h1>
+  <p class="lede">
+    Entscheidungen: Hybrid-Open (Session-Fläche wenn vorhanden, sonst externe URL)
+    und nur verfügbare Provider je Session/Repo. Jedes Projekt = ein Git-Repo als SSOT.
+  </p>
+  <div class="grid">
+    <figure>
+      <img src="2026-12-01_session-card-wf1-split-rail.jpg" alt="Wireframe 1 Split Rail" />
+      <figcaption><strong>WF1 — Split Rail.</strong> VCS links, Housekeeping rechts. Geringer Umbau, klar getrennt.</figcaption>
+    </figure>
+    <figure>
+      <img src="2026-12-01_session-card-wf2-repo-identity.jpg" alt="Wireframe 2 Repo Identity" />
+      <figcaption><strong>WF2 — Repo Identity.</strong> Projekt als Repo-Pfad + Branch; VCS-Kürzel als Stempel unter der Identität.</figcaption>
+    </figure>
+    <figure>
+      <img src="2026-12-01_session-card-wf3-signal-deck.jpg" alt="Wireframe 3 Signal Deck" />
+      <figcaption><strong>WF3 — Signal Deck.</strong> Status-Spine, Tool-Deck unten, „neu“ als Tick statt Badge.</figcaption>
+    </figure>
+  </div>
+  <div class="pick">
+    <strong>Empfehlung:</strong> WF3 als Chassis + WF2-Identitätszeile
+    (<code>owner/repo</code> · Branch). VCS-Kürzel und Graph teilen ein Provider-Registry;
+    Pin/Archiv bleiben im <code>⋯</code>.
+  </div>
+</body>
+</html>

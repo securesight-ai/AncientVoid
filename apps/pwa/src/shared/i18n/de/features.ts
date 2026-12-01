@@ -1833,4 +1833,13 @@ export const de = {
   "settings.enhancer.knowledge": "Wissensquelle für den Repo-Scan",
   "settings.enhancer.knowledgeHint": "Beim Scan werden aufgelöste Repo-Begriffe an die Quelle gesendet. Treffer fließen in die Vorschau ein.",
   "settings.enhancer.knowledgeOff": "Keine Wissensabfrage",
+  "vcs.git": "Git",
+  "vcs.gitlab": "GitLab",
+  "vcs.github": "GitHub",
+  "vcs.entire": "Entire",
+  "vcs.rail_label": "Versionskontrolle für {name}",
+  "vcs.open_for": "{provider} für {name} öffnen",
+  "settings.vcs_colors": "Provider-Farben",
+  "settings.vcs_colors_hint": "Farben der Versionskürzel auf den Session-Karten",
+  "settings.vcs_color_reset": "Standard",
 } as const;
