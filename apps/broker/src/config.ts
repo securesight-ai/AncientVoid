@@ -6,7 +6,7 @@
 import { readFile } from "node:fs/promises";
 import { isAbsolute, join, normalize } from "node:path";
 
-interface HttpRule {
+export interface HttpRule {
   port: number;
   /** Origin only; the one place the value is ever sent. */
   upstream: URL;
@@ -30,7 +30,7 @@ interface PostgresRule {
   /** PEM file inside the configuration directory. */
   ca?: string;
 }
-interface SshRule {
+export interface SshRule {
   host: string;
   user: string;
   port: number;

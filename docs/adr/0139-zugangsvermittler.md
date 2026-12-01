@@ -43,8 +43,29 @@ durchsetzt.
   mit benanntem Grund weg; sie wird nie großzügiger ausgelegt.
 - Änderungen an beiden Dateien gelten ohne Neustart.
 
+### API-Schlüssel
+
+- Je Regel ein Port auf `127.0.0.1`. Ziel, Kopfzeile und erlaubte Pfade stehen in
+  der Regel; der Aufrufer wählt Methode, Pfad darunter und Inhalt.
+- Eigene Zugangs-Kopfzeilen des Aufrufers werden verworfen. Aus der Antwort
+  verschwindet der Wert, `Set-Cookie` entfällt; gepackte Antworten und
+  Umleitungen zu anderen Zielen werden abgelehnt.
+- Anfragen mit `Origin` oder `Sec-Fetch-Site` und mit fremdem `Host` werden
+  abgelehnt: auch eine Webseite im Browser erreicht Loopback-Ports.
+
+### SSH
+
+- Der Vermittler startet `/usr/bin/ssh` ohne Konfigurationsdatei, mit strenger
+  Host-Prüfung gegen die eigene `known_hosts`, ohne Agent und Weiterleitungen.
+  Der Befehl steht hinter `--` und Ziel; er läuft nur auf der Gegenseite.
+- Passwort oder Passphrase gelangen über `SSH_ASKPASS` in diesen einen Prozess.
+- `av-zugang ssh` nimmt die Befehlszeile von `ssh` an (für `git`, `rsync`) und
+  verwirft alle Optionen.
+
 ## Verworfen
 
+- Einen SSH-Agenten durchreichen: Der Aufrufer wählte damit Ziel und Optionen
+  selbst und könnte den Schlüssel an jedem Rechner verwenden.
 - Verschlüsselung unter demselben Konto: der Schlüssel läge daneben.
 - Eine Weboberfläche zum Eintragen: jeder Agent unter dem Konto erreicht sie.
 - Fremde Passwort-Manager als Dienst: Sie geben Werte an den Aufrufer heraus;

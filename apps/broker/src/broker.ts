@@ -51,7 +51,7 @@ export function answer(socket: Socket, body: object): void {
   socket.write(`${JSON.stringify(body)}\n`);
 }
 
-function refuse(socket: Socket, error: string): void {
+export function refuse(socket: Socket, error: string): void {
   socket.end(`${JSON.stringify({ ok: false, error })}\n`);
 }
 
@@ -59,7 +59,7 @@ export class Broker {
   private readonly options: BrokerOptions;
   private config!: BrokerConfig;
   private control: Server | undefined;
-  private readonly open = new Map<string, { server: Server; signature: string }>();
+  private readonly open = new Map<string, { server: Server; signature: string; accepted: Set<Socket> }>();
   private listenProblems: string[] = [];
   private readonly sockets = new Set<Socket>();
   private timer: NodeJS.Timeout | undefined;
@@ -119,17 +119,23 @@ export class Broker {
       if (wanted.get(key)?.signature === entry.signature) continue;
       this.open.delete(key);
       entry.server.close();
+      for (const socket of entry.accepted) socket.destroy();
     }
     const problems: string[] = [];
     for (const [key, listener] of wanted) {
       if (this.open.has(key)) continue;
-      const server = createServer({ pauseOnConnect: true }, (socket) => void this.admit(socket, listener));
+      const accepted = new Set<Socket>();
+      const server = createServer({ pauseOnConnect: true }, (socket) => {
+        accepted.add(socket);
+        socket.once("close", () => accepted.delete(socket));
+        void this.admit(socket, listener);
+      });
       try {
         await new Promise<void>((resolve, reject) => {
           server.once("error", reject);
           server.listen(listener.port, "127.0.0.1", resolve);
         });
-        this.open.set(key, { server, signature: listener.signature });
+        this.open.set(key, { server, signature: listener.signature, accepted });
       } catch (err) {
         problems.push(`${key}: Port ${listener.port} nicht nutzbar (${(err as NodeJS.ErrnoException).code ?? "?"})`);
       }
