@@ -2,7 +2,8 @@
 
 **Art:** tutorial
 
-Stand 2026-12-01. Der Erststart führt vom Setup-Wizard über den Device-Token
+Stand 2026-12-01 (Review der beobachteten Bereiche: `setup.sh`, `hubctl`, PWA-Dock,
+Tailscale-Skript — Ablauf hält). Der Erststart führt vom Setup-Wizard über den Device-Token
 zur ersten Session mit dem eingebauten Übungsagenten. Titel und ursprünglicher
 Auftrag lassen sich durch Antippen im Sitzungskopf vollständig lesen. In der
 Übersicht bleiben die Karten unverändert; verfügbare VCS-Kürzel sitzen unten
@@ -87,7 +88,8 @@ Danach findest du in „Neue Session“ dein Repo als Projekt.
 
 Öffne `http://127.0.0.1:7373`, trage unter **Device-Token** dein Token ein und
 tippe **Verbinden**. Die Übersicht zeigt den Einstieg für den Erststart. Tippe
-auf **Probe-Session (dummy)** — oder unten im Dock auf **Neue Session**, wähle
+auf **Probe-Session (dummy)** — oder unten im Dock auf **Neue Session** (es öffnet
+sich ein Fenster), wähle
 den Adapter `dummy` und dein Projekt und tippe **Starten**. Die Session
 startet auf dem aktuellen `origin/main` und erscheint in der Übersicht; sie
 füllt sich mit Ereignissen.
