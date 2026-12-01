@@ -113,6 +113,14 @@ export interface TerminalPointerTarget {
   host: HTMLElement;
   /** xterms `.xterm-screen`: Ziel der synthetischen Ereignisse der Touch-Auswahl. */
   screen: HTMLElement;
+  /**
+   * Die Anwendung fordert Mausereignisse an (herdr, vim): xterm schaltet dann
+   * die Auswahl ab und meldet den Druck — nur Shift erzwingt die Auswahl und
+   * hält die Meldung zurück (BUG-0333).
+   */
+  mouseTracking?: () => boolean;
+  /** Markier-Modus der Seite: Ziehen markiert sofort, ohne Langdruck. */
+  selectMode?: () => boolean;
 }
 
 /** Ereignisse, deren Koordinaten xterm in Zellen umrechnet. */
@@ -134,12 +142,14 @@ function firesTouchEvents(ev: Event): boolean {
  * preventDefault wird gespiegelt, damit Fokus und Standardverhalten wie
  * ohne Zoom bleiben. Bei 100 % läuft alles unverändert durch.
  *
- * Touch (auf der Screen-Fläche): Langdruck → mousedown im Wortmodus
- * (detail 2, wie native Textauswahl), Ziehen → mousemove, Loslassen →
- * mouseup — jeweils mit preventDefault gegen Scrollen, Kompatibilitäts-
- * maus und Langdruck-Menü. Kurzer Tipp und Wischen bleiben beim Browser.
+ * Touch (auf der Screen-Fläche): Langdruck — oder im Markier-Modus das
+ * bloße Antippen — → mousedown im Wortmodus (detail 2, wie native
+ * Textauswahl), Ziehen → mousemove, Loslassen → mouseup, jeweils mit
+ * preventDefault gegen Scrollen, Kompatibilitätsmaus und Langdruck-Menü.
+ * Meldet die Anwendung Mausereignisse, trägt jedes dieser Ereignisse Shift
+ * (xterms Zwang zur Auswahl). Kurzer Tipp und Wischen bleiben beim Browser.
  */
-export function installTerminalPointer({ host, screen }: TerminalPointerTarget): () => void {
+export function installTerminalPointer({ host, screen, mouseTracking, selectMode }: TerminalPointerTarget): () => void {
   const doc = screen.ownerDocument;
   const view = doc.defaultView;
   const frame = (): Point & { zoom: number } => {
@@ -150,6 +160,9 @@ export function installTerminalPointer({ host, screen }: TerminalPointerTarget):
   let redispatching = false;
   let dragging = false;
   let tracking = false;
+  let active = false;
+  let forced = false;
+  let last: Point | null = null;
   let swallowMouseUntil = 0;
 
   /** Synthetisches Mausereignis, in Layout-Pixel umgerechnet; true = xterm hat preventDefault gerufen. */
@@ -200,10 +213,21 @@ export function installTerminalPointer({ host, screen }: TerminalPointerTarget):
     if (prevented) ev.preventDefault();
   };
 
-  const gesture = createLongPress((p) => fire("mousedown", screen, p, { detail: 2, button: 0, buttons: 1 }));
+  /** Auswahl beginnt an p — mit Shift, wenn die Anwendung Mausereignisse fordert. */
+  const begin = (p: Point): void => {
+    active = true;
+    forced = mouseTracking?.() ?? false;
+    last = p;
+    fire("mousedown", screen, p, { detail: 2, button: 0, buttons: 1, shiftKey: forced });
+  };
+  const gesture = createLongPress(begin);
   const touchPoint = (ev: TouchEvent): Point | null => {
     const t = ev.touches[0] ?? ev.changedTouches[0];
     return t ? { x: t.clientX, y: t.clientY } : null;
+  };
+  const finish = (p: Point): void => {
+    fire("mouseup", screen, p, { detail: 2, button: 0, buttons: 0, shiftKey: forced });
+    swallowMouseUntil = performance.now() + COMPAT_MOUSE_GRACE_MS;
   };
   const onTouchStart = (ev: TouchEvent): void => {
     if (ev.touches.length !== 1) {
@@ -214,30 +238,44 @@ export function installTerminalPointer({ host, screen }: TerminalPointerTarget):
     const p = touchPoint(ev);
     if (!p) return;
     tracking = true;
+    active = false;
+    if (selectMode?.()) {
+      ev.preventDefault();
+      begin(p);
+      return;
+    }
     gesture.start(p);
   };
   const onTouchMove = (ev: TouchEvent): void => {
     if (!tracking) return;
     const p = touchPoint(ev);
-    if (p && gesture.move(p) === "select") {
-      ev.preventDefault();
-      fire("mousemove", screen, p, { button: 0, buttons: 1 });
-    }
+    if (!p) return;
+    if (!active && gesture.move(p) !== "select") return;
+    active = true;
+    last = p;
+    ev.preventDefault();
+    fire("mousemove", screen, p, { button: 0, buttons: 1, shiftKey: forced });
   };
   const onTouchEnd = (ev: TouchEvent): void => {
     if (!tracking) return;
     const p = touchPoint(ev);
-    const result = gesture.end();
+    if (!active) gesture.end();
     tracking = false;
-    if (result !== "select" || !p) return;
+    if (!active || !p) {
+      active = false;
+      return;
+    }
+    active = false;
     ev.preventDefault();
-    fire("mouseup", screen, p, { detail: 2, button: 0, buttons: 0 });
-    swallowMouseUntil = performance.now() + COMPAT_MOUSE_GRACE_MS;
+    finish(p);
   };
+  // Browser übernimmt die Geste (touchcancel): Auswahl abschließen, damit xterms Drag nicht hängen bleibt.
   const onTouchCancel = (): void => {
     if (!tracking) return;
+    if (active && last) finish(last);
+    else gesture.cancel();
     tracking = false;
-    gesture.cancel();
+    active = false;
   };
 
   for (const type of MOUSE_TYPES) doc.addEventListener(type, onMouse, true);

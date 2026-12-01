@@ -49,10 +49,17 @@ export function TerminalPage() {
   const [state, setState] = useState<ConnState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [hasSelection, setHasSelection] = useState(false);
-  // ADR-0087 Nachtrag 2026-12-01: Die Auswahl-Geste ist unsichtbar — auf
-  // Touch-Geräten steht ihr Hinweis fest unter der Leiste (statisch, damit
-  // fit() die Zeile einrechnet und das Layout nicht springt).
+  // ADR-0087 Nachtrag 2026-12-01: Markier-Modus für Touch-Geräte — Ziehen
+  // markiert ohne Langdruck (Scrollen ist dabei aus). State fürs Rendern,
+  // Ref für die Touch-Behandlung im gemounteten Effekt. Beendet: Kopieren,
+  // erneutes Tippen, neue Verbindung.
   const [coarse] = useState(() => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
+  const [selectMode, setSelectMode] = useState(false);
+  const selectModeRef = useRef(false);
+  const leaveSelectMode = () => {
+    selectModeRef.current = false;
+    setSelectMode(false);
+  };
   // ADR-0087 Nachtrag 2026-11-28: Sticky-Modifikatoren der Tastenleiste —
   // State fürs Rendern, Ref für die onData-Bearbeitung im gemounteten Effekt.
   const [sticky, setSticky] = useState<KeyModifiers>(NO_MODS);
@@ -107,9 +114,15 @@ export function TerminalPage() {
     termRef.current = term;
     fitRef.current = fit;
     // ADR-0087 Nachtrag 2026-12-01: Maus unter UI-Zoom trifft die Zelle
-    // (BUG-0330), Langdruck + Ziehen markiert am Handy (BUG-0329).
+    // (BUG-0330), Langdruck + Ziehen markiert am Handy (BUG-0329), in TUIs
+    // mit Maus-Tracking nur mit erzwungener Auswahl (BUG-0333).
     const screen = el.querySelector<HTMLElement>(".xterm-screen");
-    const offPointer = screen ? installTerminalPointer({ host: el, screen }) : () => {};
+    const offPointer = screen ? installTerminalPointer({
+      host: el,
+      screen,
+      mouseTracking: () => (termRef.current?.modes.mouseTrackingMode ?? "none") !== "none",
+      selectMode: () => selectModeRef.current,
+    }) : () => {};
     // Copy/Paste-Shortcuts (ADR-0087 Nachtrag 2026-11-23): paste wird nicht
     // abgefangen, sondern nur aus xterms Tastenlogik genommen (false) — der
     // Browser feuert dann sein natives paste-Event auf xterms Textarea und
@@ -210,6 +223,7 @@ export function TerminalPage() {
       return;
     }
     setError(null);
+    leaveSelectMode();
     void copyIntoShelf(selection, "markierung");
   };
 
@@ -245,6 +259,7 @@ export function TerminalPage() {
     if (!target || !termRef.current) return;
     setError(null);
     setState("connecting");
+    leaveSelectMode();
     termRef.current.reset();
     dataDispRef.current?.dispose();
     dataDispRef.current = null;
@@ -348,6 +363,21 @@ export function TerminalPage() {
             Tastatur (Handy) — Shortcuts decken den PC ab. */}
         <Button size="sm" onClick={pasteFromClipboard} disabled={state !== "open"}>{t("terminal.paste")}</Button>
         <Button size="sm" onClick={copySelection} disabled={state !== "open" || !hasSelection}>{t("terminal.copy")}</Button>
+        {coarse && (
+          <Button
+            size="sm"
+            variant={selectMode ? "primary" : undefined}
+            aria-pressed={selectMode}
+            title={t("terminal.select_mode_hint")}
+            disabled={state !== "open"}
+            onClick={() => {
+              selectModeRef.current = !selectModeRef.current;
+              setSelectMode(selectModeRef.current);
+            }}
+          >
+            {t("terminal.select_mode")}
+          </Button>
+        )}
         <span class="terminal-state dim" aria-live="polite">
           {state === "idle" && "bereit"}
           {state === "connecting" && "verbinde…"}
@@ -356,16 +386,13 @@ export function TerminalPage() {
           {state === "error" && "Fehler"}
         </span>
       </header>
-      {coarse && (
-        <p class="terminal-hint dim" data-testid="terminal-select-hint">{t("terminal.select_hint")}</p>
-      )}
       {empty && (
         <div data-testid="terminal-empty">
           <EmptyState text={t("terminal.no_targets")} />
         </div>
       )}
       {error && <p class="ui-error" role="alert">{error}</p>}
-      <div class="terminal-host" ref={hostRef} data-testid="terminal-xterm" />
+      <div class={selectMode ? "terminal-host terminal-selecting" : "terminal-host"} ref={hostRef} data-testid="terminal-xterm" />
       {/* ADR-0087 Nachtrag 2026-11-28: Tastenleiste im Termux-Muster — immer
           gerendert, damit das Layout stabil bleibt und fit() die Leiste
           einrechnet; Pfeile/Esc/Tab/Ctrl/Alt für Navigation ohne Hardware-

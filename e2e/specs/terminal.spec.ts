@@ -214,6 +214,67 @@ test.describe("Zwischenablage im Terminal (Nutzerreport 23.11.2026)", () => {
   });
 });
 
+test.describe("Markieren in einer TUI mit Mausmodus (herdr, BUG-0333)", () => {
+  test.use({
+    hubOptions: {
+      terminalAutodetect: false,
+      terminals: [{ id: "herdr", label: "Herdr", local: true, shell: "herdr" }],
+    },
+  });
+  const BANNER = "herdr-standin 0.9.5 bereit";
+
+  async function connectHerdr(page: Page): Promise<void> {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.setViewportSize({ width: 412, height: 850 });
+    await openTerminalDirect(page);
+    await page.getByRole("button", { name: "Verbinden" }).click();
+    await expect(page.getByTestId("terminal-page").getByText("verbunden")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("terminal-xterm")).toContainText(BANNER, { timeout: 15_000 });
+  }
+
+  async function touchDrag(page: Page, bounds: { x1: number; x2: number; y: number }, holdMs: number): Promise<void> {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: bounds.x1, y: bounds.y }] });
+    // Haltdauer ist die Geste selbst (Langdruck), 0 = Ziehen ohne Halten.
+    if (holdMs) await page.waitForTimeout(holdMs);
+    for (let i = 1; i <= 8; i++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: bounds.x1 + ((bounds.x2 - bounds.x1) * i) / 8, y: bounds.y }],
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  }
+
+  test("Handy: langes Drücken + Ziehen markiert trotz Maus-Tracking der TUI (BUG-0333)", async ({ app }, info) => {
+    // herdr schaltet ?1000h/?1002h — xterm schaltet dann die Auswahl ab und
+    // meldet den Druck der Anwendung; nur Shift erzwingt die Auswahl.
+    test.skip(info.project.name !== "mobile", "Touch-Geste per CDP im Handy-Projekt");
+    test.setTimeout(60_000);
+    await connectHerdr(app);
+    await touchDrag(app, await markBounds(app, BANNER), 600);
+    const copy = app.getByRole("button", { name: "Kopieren" });
+    await expect(copy).toBeEnabled();
+    await copy.click();
+    await expect.poll(() => app.evaluate(() => navigator.clipboard.readText())).toBe(BANNER);
+  });
+
+  test("Handy: Markieren-Taste — Ziehen ohne Halten markiert, Kopieren beendet den Modus (BUG-0333)", async ({ app }, info) => {
+    test.skip(info.project.name !== "mobile", "Touch-Geste per CDP im Handy-Projekt");
+    test.setTimeout(60_000);
+    await connectHerdr(app);
+    const toggle = app.getByRole("button", { name: "Markieren" });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await touchDrag(app, await markBounds(app, BANNER), 0);
+    const copy = app.getByRole("button", { name: "Kopieren" });
+    await expect(copy).toBeEnabled();
+    await copy.click();
+    await expect.poll(() => app.evaluate(() => navigator.clipboard.readText())).toBe(BANNER);
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  });
+});
+
 /** Direkt zur Terminal-Seite (Hash + Reload) — mit optionalem UI-Zoom, wie ui-scale ihn speichert. */
 async function openTerminalDirect(page: Page, uiScale?: number): Promise<void> {
   await page.evaluate((scale) => {

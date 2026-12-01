@@ -44,10 +44,10 @@ html:has(.app-page > .terminal-page) body {
 .terminal-state {
   font-size: var(--text-sm);
 }
-/* ADR-0087 Nachtrag 2026-12-01: Hinweis auf die Auswahl-Geste (Touch-Geräte). */
-.terminal-hint {
-  margin: 0;
-  font-size: var(--text-sm);
+/* ADR-0087 Nachtrag 2026-12-01: Markier-Modus (Touch) — Ziehen markiert,
+ * der Browser bekommt die Geste nicht (kein Scrollen), das Terminal bleibt. */
+.terminal-host.terminal-selecting .xterm {
+  touch-action: none;
 }
 .terminal-host {
   flex: 1;

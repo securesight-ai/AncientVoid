@@ -290,6 +290,66 @@ describe("terminal routes (ADR-0087)", () => {
     }
   });
 
+  it("BUG-0332: Wiederanhängen stößt die TUI zum Neuzeichnen an (Reihe kurz weg, wieder her)", async () => {
+    // Der Backlog ist nur ein Schwanz (64 000 Zeichen) — eine diff-basierte TUI
+    // wie herdr ergibt darauf ein zerstückeltes Bild. Jedes SIGWINCH lässt sie
+    // komplett neu zeichnen; eine unveränderte Größe schickt keins.
+    const sizes: [number, number][] = [];
+    const real = pty.resizePty;
+    const stty = vi.spyOn(pty, "resizePty").mockImplementation(async (slave, cols, rows, run) => {
+      sizes.push([cols, rows]);
+      return run ? real(slave, cols, rows, run) : real(slave, cols, rows);
+    });
+    await app.listen({ host: "127.0.0.1", port: 0 });
+    const address = app.addresses()[0] as { address: string; port: number };
+    const base = `http://${address.address}:${address.port}`;
+    const open = async (session?: string) => {
+      const res = await fetch(`${base}/api/terminals/hub/ticket`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: "{}",
+      });
+      const { ticket } = (await res.json()) as { ticket: string };
+      const extra = session ? `&session=${encodeURIComponent(session)}` : "";
+      const ws = new WebSocket(`${base.replace("http", "ws")}/api/terminals/hub/stream?ticket=${encodeURIComponent(ticket)}&cols=80&rows=24${extra}`);
+      const frames: { t: string; d?: string; id?: string }[] = [];
+      ws.on("message", (raw) => frames.push(JSON.parse(String(raw)) as { t: string; d?: string; id?: string }));
+      await new Promise((done, fail) => {
+        ws.once("open", done);
+        ws.once("error", fail);
+      });
+      return { ws, frames };
+    };
+    const output = (frames: { t: string; d?: string }[]) => frames.filter((f) => f.t === "o").map((f) => f.d).join("");
+    const close = async (ws: WebSocket) => {
+      ws.close(1000, "Tab verlassen");
+      await once(ws, "close");
+    };
+    try {
+      const first = await open();
+      await until(() => Boolean(first.frames.find((f) => f.t === "s")), "Sitzungs-id");
+      const id = first.frames.find((f) => f.t === "s")!.id!;
+      first.ws.send(JSON.stringify({ t: "i", d: "stty size\n" }));
+      await until(() => output(first.frames).includes("24 80"), "Größe vor dem Trennen");
+      await close(first.ws);
+      expect(sizes, "erste Verbindung dimensioniert per stty-Präfix, ohne resizePty").toEqual([]);
+
+      const back = await open(id);
+      await until(() => sizes.length >= 3, "Größe des neuen Clients plus zwei Stör-SIGWINCH", 15_000);
+      // Erst die Größe des Clients, dann Reihe kurz weg und wieder her — am Ende die echte Größe.
+      expect(sizes).toEqual([[80, 24], [80, 23], [80, 24]]);
+      back.ws.send(JSON.stringify({ t: "i", d: "stty size\n" }));
+      await until(() => output(back.frames).includes("24 80"), "Größe nach dem Wiederanhängen");
+      back.ws.send(JSON.stringify({ t: "r", cols: 90, rows: 20 }));
+      await until(() => sizes.at(-1)?.[0] === 90, "Live-Resize");
+      expect(sizes.at(-1)).toEqual([90, 20]);
+      back.ws.close(4000, "beenden");
+      await once(back.ws, "close");
+    } finally {
+      stty.mockRestore();
+    }
+  }, 30_000);
+
   it("ohne terminals[]: leere Liste", async () => {
     await sessions.shutdown();
     await app.close();
