@@ -9,6 +9,64 @@
   font-size: var(--text-sm);
 }
 
+/* ADR-0142: das Ziel aus den Dokumenten des Projekts — Liste mit Suche und Art-Filter. */
+.loop-targets {
+  font-size: var(--text-sm);
+}
+.loop-targets > summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.loop-targets > input[type="search"] {
+  margin: 8px 0 6px;
+}
+.loop-target-list {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.loop-target {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.loop-target:hover,
+.loop-target:focus-visible {
+  background: var(--bg-chip);
+}
+.loop-target.chosen {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.loop-target-id {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.loop-target-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.loop-target-done {
+  color: var(--fg-dim);
+  font-size: var(--text-xs);
+}
+
 /* Warum der Start noch nicht geht: laut am Knopf, kein graues Flüstern —
  * „es passiert nichts“ war der Nutzerfund 2026-10-30. */
 .loop-block.warn {
