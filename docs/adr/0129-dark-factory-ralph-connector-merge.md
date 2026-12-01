@@ -136,7 +136,9 @@ nichts.
 ## Folgen
 
 - Freigegebene Projekte sollten eigene Checkouts sein: Der Lauf wechselt
-  dort den Branch und verlangt einen sauberen Arbeitsbaum.
+  dort den Branch und verlangt einen sauberen Arbeitsbaum. **Nachtrag
+  (ADR-0141, 01.12.2026):** nicht mehr — der Lauf arbeitet in seinem eigenen
+  Worktree; der Checkout des Menschen bleibt unberührt.
 - Der Branch `ralph/<target>` darf beim Start nicht existieren; nach einem
   `blocked` entscheidet ein Mensch über Branch und PR.
 - `dark` läuft nur auf POSIX-Hosts (`sh`); anderswo scheitert der Start laut.

@@ -130,7 +130,7 @@ Diff-Grenze. Ohne diese Bremsen lehnt der Connector `dark` ab.
 
 | Gate | Grün heißt | Rot endet als `blocked` bei |
 |---|---|---|
-| `verify` | State `wartend`, alle Aufgaben erledigt, Kriterien festgehalten, Commits auf `ralph/<target>`, sauberer Arbeitsbaum | kein Auftrag oder Plan, Diff über dem Limit, Binärdatei, Änderung unter `.github/`, fremder Branch gleichen Namens |
+| `verify` | State `wartend`, alle Aufgaben erledigt, Kriterien festgehalten, Commits auf `ralph/<target>`, sauberer Worktree des Laufs | kein Auftrag oder Plan, Diff über dem Limit, Binärdatei, Änderung unter `.github/`, fremder Branch gleichen Namens |
 | `review` | Review-Rolle meldet `wartend` und jedes Kriterium `ok` in einer frischen State-Datei, Stand unverändert | `blocked`/`stopped`, Kriterium offen, Zeitlimit, Turn-Limit ohne Urteil, Stand geändert |
 | `ci` | jeder Pflicht-Check erfolgreich, kein anderer Check rot oder offen | roter, fehlender oder übersprungener Pflicht-Check, Zeitlimit, unbekanntes `gh`-Format |
 | `merge` | `gh pr merge --auto --merge --match-head-commit <sha>`, PR gemergt | Ablehnung, Zeitlimit, Merge oder Auto-Merge außerhalb des Connectors |
@@ -138,9 +138,18 @@ Diff-Grenze. Ohne diese Bremsen lehnt der Connector `dark` ab.
 - Push, PR und Merge macht **nur der Connector**. Agenten-Züge bekommen ein
   gesperrtes `gh`; ein Merge-Versuch beendet den Lauf. Das ist keine Sandbox
   (ADR-0129 §2): Branch-Protection auf dem Ziel-Repo bleibt Pflicht.
-- Voraussetzungen im Projekt: POSIX-Host, `gh` angemeldet, Remote `origin`,
-  sauberer Arbeitsbaum. Am besten ein eigener Checkout, denn der Lauf
-  wechselt den Branch. `.ralph/` trägt er in `.git/info/exclude` ein.
+- Voraussetzungen im Projekt: POSIX-Host, `gh` angemeldet, Remote `origin`.
+  Der Lauf zieht selbst (`fetch`) und arbeitet in seinem **eigenen Worktree**
+  von `origin/<Basis>` ([ADR-0141](adr/0141-dark-lauf-eigener-worktree.md)):
+  Dein Checkout bleibt, wie er ist — kein sauberer Arbeitsbaum nötig, kein
+  Zweigwechsel; auch der Checkout, von dem der Hub läuft, taugt als Projekt.
+  Wo die Worktrees liegen: Connector-Option `worktreeDir`, sonst
+  `<stateDir>/dark/worktrees` bzw. `../.<Projekt>-ralph/dark/worktrees`, wenn
+  das State-Verzeichnis im Projekt liegt. Nach dem Merge räumt der Lauf seinen
+  Worktree weg; nach einem roten Gate bleibt er für „Weiter“ und zur Ansicht
+  (`git worktree list`). Ein frischer Worktree hat keine installierten
+  Abhängigkeiten — der Agent installiert sie bei Bedarf selbst. `.ralph/`
+  trägt er in `.git/info/exclude` ein.
 - Der Agent läuft ohne Menschen: Der Befehl muss ohne Rückfragen arbeiten und
   committen dürfen (die Rechte stellt die Agenten-CLI ein).
 - Ist Entire verbunden, verknüpft der Hub den Branch nach dem PR als Trail
@@ -152,7 +161,9 @@ Diff-Grenze. Ohne diese Bremsen lehnt der Connector `dark` ab.
 - „Stop“ beendet den Lauf als `blocked`. Ein bereits aktivierter Auto-Merge
   lässt sich dann womöglich nicht mehr abschalten — das steht als
   `loop.broken` im Verlauf.
-- Connector-Config: `ciPollMs` (Vorgabe 20000), `ghCommand` (Vorgabe `gh`).
+- Connector-Config: `ciPollMs` (Vorgabe 20000), `ghCommand` (Vorgabe `gh`),
+  `worktreeDir` (wo Dark-Läufe ihre Worktrees anlegen, ADR-0141; Vorgabe beim
+  State-Verzeichnis bzw. neben dem Projekt).
 
 #### Rotes Gate: reparieren, fortsetzen, übergeben (ADR-0133)
 
