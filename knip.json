@@ -45,6 +45,7 @@
     },
     "apps/broker": {
       "entry": [
+        "src/main.ts",
         "src/client.ts"
       ]
     },
