@@ -129,6 +129,13 @@ describe("claude adapter — lifecycle against a real captured stream", () => {
     expect(typeof adapter.recover).toBe("function");
   });
 
+  it("headless: ein Zug ohne Menschen in Standardform, ohne die extraArgs der Registrierung (ADR-0140, live 01.12.2026)", () => {
+    expect(createAdapter({ command: "/opt/claude", extraArgs: ["--model", "opus"] }).capabilities().headless).toEqual({
+      argv: ["/opt/claude", "-p", "--dangerously-skip-permissions", "{prompt}"],
+      model: ["--model", "{model}"],
+    });
+  });
+
   it("EPIC-P35 T35.7/ADR-0054: modelsCommand schlägt die dokumentierten Aliase; ohne Config bleiben sie", async () => {
     expect(await createAdapter().models!()).toEqual([
       { id: "fable", label: "Fable" },

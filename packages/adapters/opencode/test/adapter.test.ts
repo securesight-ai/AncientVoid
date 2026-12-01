@@ -52,6 +52,13 @@ describe("opencode adapter — lifecycle against a real captured stream", () => 
     expect(createAdapter({ extraArgs: ["--auto"] }).capabilities().features.toolGate).toBe("bypass");
   });
 
+  it("headless: ein Zug ohne Menschen in Standardform, ohne die extraArgs der Registrierung (ADR-0140, live 01.12.2026)", () => {
+    expect(createAdapter({ command: "/opt/opencode", extraArgs: ["--eigene", "1"] }).capabilities().headless).toEqual({
+      argv: ["/opt/opencode", "run", "--auto", "{prompt}"],
+      model: ["--model", "{model}"],
+    });
+  });
+
   it("start() spawns `opencode run <prompt> --format json` and emits schema-valid events", async () => {
     const spawnedCmds: string[][] = [];
     const ctx = makeRecordingContext({

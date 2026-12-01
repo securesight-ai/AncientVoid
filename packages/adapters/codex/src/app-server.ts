@@ -19,6 +19,7 @@ import {
 import { JsonRpcConnection, RpcError } from "@ancientvoid/adapter-jsonrpc";
 import { itemCompleted, itemStarted, planEvent, quotaOf, toolOf, type CodexItem } from "./app-server-events.ts";
 import { estimateCostUsd } from "./pricing.ts";
+import { headlessForm } from "./headless.ts";
 
 /**
  * codex in app-server mode (T7.2, ADR-0018 §3): one `codex app-server`
@@ -253,6 +254,7 @@ export function createAppServerAdapter(cfg: AppServerConfig): Adapter {
         nativeDiscovery: "none",
         nativeResume: "native",
         resume: { argv: ["codex", "resume", "{sessionId}"], ref: "native", hub: true, auto: true },
+        headless: headlessForm(cfg.command),
         features: basicFeatures({
           toolGate: cfg.approvalPolicy === "never" ? (cfg.sandbox === "danger-full-access" ? "bypass" : "sandbox") : "native",
           questions: cfg.approvalPolicy !== "never",

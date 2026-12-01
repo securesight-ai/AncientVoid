@@ -192,6 +192,9 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
         // (2026-09-23, Tetris-Handlauf), die promptlose Übernahme (start ohne
         // Prompt) ist der Idle-Pfad wie recover() ohne Worker.
         resume: { argv: ["opencode", "--session", "{sessionId}"], ref: "native", hub: true },
+        // ADR-0140: ein Zug ohne Menschen für Loops — live belegt 01.12.2026 (opencode 2.4.3): `--auto`
+        // nimmt alles an, was nicht ausdrücklich verweigert ist; Datei anlegen und committen ohne Rückfrage.
+        headless: { argv: [cfg.command, "run", "--auto", "{prompt}"], model: ["--model", "{model}"] },
         features: { followUp: true, interrupt: true, toolGate: cfg.extraArgs.includes("--auto") ? "bypass" : "allowlist", questions: false, modelChoice: "start", modelSwitch: false, permissionModes: [], skills: true, agents: true, images: true, files: true, contextFork: false } };
     },
 

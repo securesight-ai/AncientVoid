@@ -159,6 +159,10 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
         // wie Follow-up-Steers; hub:true schaltet den Banner-Button frei.
         // Promptloses Weitermachen bleibt idle (kein leerer -p-Zug), nächster Prompt resumed.
         resume: { argv: [cfg.command, "--resume", "{sessionId}"], ref: "native", hub: true, auto: true },
+        // ADR-0140: ein Zug ohne Menschen für Loops — live belegt 01.12.2026 (cursor-agent 2026.12.01):
+        // Datei anlegen und committen ohne Rückfrage. Ohne die extraArgs der Registrierung (deren
+        // Default-Modell ist der Katalog-Default; doppelte Flags blieben).
+        headless: { argv: [cfg.command, "-p", "--output-format", "text", "--trust", "--force", ...(cfg.mode ? ["--mode", cfg.mode] : []), "--", "{prompt}"], model: ["--model", "{model}"] },
         features: basicFeatures({ toolGate: cfg.extraArgs.includes("--yolo") || cfg.extraArgs.includes("--force") ? "bypass" : "allowlist", modelChoice: "start" }),
       };
     },

@@ -92,6 +92,25 @@ export interface AdapterResume {
 }
 
 /**
+ * ADR-0140: one turn of this harness WITHOUT a human — the prompt (and a
+ * model) as arguments, no question ever asked. The standard form a loop uses
+ * when it drives agents itself (ralph-hub). Declared only with evidence like
+ * `resume` (documented for the driven mode or live-verified); absent = not a
+ * loop agent, a loop then needs the command spelled out.
+ */
+export interface AdapterHeadless {
+  /** Argv template; `argv[0]` is the CLI as configured. `{prompt}` exactly
+   * once, no other whitespace inside a part — loops pass commands as one
+   * line. Includes the harness's own unattended switch (a loop has nobody to
+   * ask), e.g. `--force`, `--dangerously-skip-permissions`. */
+  argv: string[];
+  /** Argv part with `{model}` exactly once; the hub inserts it in front of
+   * the prompt part (in front of a `--` that separates the prompt). Absent =
+   * the harness takes no model at start. */
+  model?: string[];
+}
+
+/**
  * ADR-0042: a slash command the harness provably executes when driven
  * by the hub — declared only with evidence (documented for the driven mode
  * or live-verified); picker-only commands are never declared.
@@ -154,6 +173,9 @@ export interface AdapterCapabilities {
    * installed CLI (R9.7: no invented flags). Absent = no known external
    * continuation path — an honest state, not an error. */
   resume?: AdapterResume;
+  /** ADR-0140: one turn without a human, for loops that drive agents
+   * themselves. Absent = no verified unattended form. */
+  headless?: AdapterHeadless;
   /** ADR-0018: the per-function matrix. `steer` stays as the short form
    * (`followUp || interrupt`). */
   features: HarnessFeatures;

@@ -231,6 +231,26 @@ frische native Session; der Prompt läuft dort, die neue Bindung folgt dem
 aufbauen)" (`POST /api/sessions/:id/repair`: tote Bindung raus, Übergabe-Entwurf
 als nächster Prompt) und die Übergabe an eine andere Session.
 
+## Zug ohne Menschen deklarieren (`headless`, ADR-0140)
+
+`capabilities().headless?: { argv, model? }` benennt den CLI-Aufruf für **einen
+Zug ohne Menschen** — der Standard, nach dem ein Loop (ralph-hub) seinen Agenten
+startet. Template wie `resume`: `argv[0]` ist die aufgerufene CLI, `{prompt}`
+steht genau einmal darin, kein Teil enthält Leerraum (Loops übergeben Befehle als
+eine Zeile); `model` ist der Teil mit `{model}` und gehört genau dann dazu, wenn
+`features.modelChoice === "start"` ist (Testkit-Invariant). Der Hub fügt den
+Modellteil vor dem Prompt-Teil ein — vor einem `--`, das den Prompt abtrennt.
+
+Gilt nur mit Beleg: ein Live-Lauf gegen die installierte CLI, der im Wegwerf-Repo
+eine Datei anlegt **und committet**, ohne zu fragen (Version und Form im Commit
+bzw. ADR nennen). Die Form enthält den Unattended-Schalter des Harness — ein Loop
+hat niemanden zum Fragen —, aber nicht die `extraArgs` der Registrierung (deren
+`--model` ist der Katalog-Default, doppelte Flags blieben). Aktuell deklariert:
+cursor-agent, claude, opencode, codex
+([ADR-0140](adr/0140-loop-agenten-aus-dem-katalog.md) nennt die vier belegten
+Formen und Versionen). Ohne `headless` ist der Harness kein Loop-Agent; der Weg
+über den eigenen Befehl bleibt.
+
 ## Automatische Kontextverdichtung
 
 [ADR-0131](adr/0131-kontextmessung-und-fruehe-verdichtung.md) beschreibt die
