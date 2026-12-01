@@ -167,6 +167,21 @@ describe("ARTEX-Adapter (T93.2)", () => {
     expect(log.map((l) => l.path)).toEqual(["/api/auth/login", "/api/llm/profiles"]);
   });
 
+  it("meldet die Auftrags-id des Backends, sobald der Auftrag steht (BUG-0324)", async () => {
+    const gemeldet: string[] = [];
+    await backend().scan("100.64.0.7", "mission", undefined, { onSourceRef: (ref) => { gemeldet.push(ref); } });
+    expect(gemeldet).toEqual(["4711"]);
+    // gemeldet wird es nach dem Anlegen — vorher gibt es nichts wiederzufinden
+    expect(log.map((l) => l.path).indexOf("/api/tasks") ).toBeLessThan(log.length - 1);
+  });
+
+  it("holt das Ergebnis eines bestehenden Auftrags, ohne ihn neu anzulegen (BUG-0324)", async () => {
+    const ergebnis = await backend().resume!("4711");
+    expect(log.map((l) => l.path)).toEqual(["/api/auth/login", "/api/tasks/4711", "/api/tasks/4711", "/api/exploration/findings"]);
+    expect(ergebnis.parsed.findings).toHaveLength(1);
+    expect(ergebnis.parsed.findings[0]!.severity).toBe("high");
+  });
+
   it("meldet einen fehlgeschlagenen Auftrag als Fehler, nicht als leeren Erfolg", async () => {
     const err = await backend({ "/api/tasks/4711": () => ({ body: task("failed") }) }).scan("100.64.0.7", "mission").catch((e: unknown) => e);
     expect((err as ScanBackendError).state).toBe("unreachable");
