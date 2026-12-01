@@ -2,8 +2,6 @@ import type { VcsProviderId, VcsSurface } from "@ancientvoid/contracts";
 import { forgeHash, gitHash } from "../../app/route.ts";
 import { remoteHost } from "../../shared/api.ts";
 
-export { DEFAULT_VCS_COLORS } from "../../app/appearance.ts";
-
 export const VCS_LABEL_KEY: Record<VcsProviderId, string> = {
   git: "vcs.git",
   gitlab: "vcs.gitlab",
