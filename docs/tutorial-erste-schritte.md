@@ -2,9 +2,11 @@
 
 **Art:** tutorial
 
-Stand 2026-11-30. Der Erststart führt vom Setup-Wizard über den Device-Token
+Stand 2026-12-01. Der Erststart führt vom Setup-Wizard über den Device-Token
 zur ersten Session mit dem eingebauten Übungsagenten. Titel und ursprünglicher
-Auftrag lassen sich durch Antippen im Sitzungskopf vollständig lesen.
+Auftrag lassen sich durch Antippen im Sitzungskopf vollständig lesen. In der
+Übersicht bleiben die Karten unverändert; verfügbare VCS-Kürzel sitzen unten
+links und öffnen die Session-Registerkarte oder die externe Forge.
 
 Ziel: Du hast einen laufenden Hub, dein Handy zeigt ihn an, und du hast von
 dort aus eine Nachricht an eine laufende Agent-Session geschickt. Wir nehmen
@@ -138,9 +140,10 @@ Handy-Wischgeste führt über die Seiten zurück, die du wirklich besucht
 hast: aus einer Sitzung zurück in die Übersicht, von dort zurück auf die
 Seite davor. Die Übersicht steht sofort — die eigenen Sitzungen kommen
 zuerst, die Sitzungen anderer Rechner des Verbunds einen Moment später,
-weil der Hub dafür jeden Partner befragen muss. (Bei 30+ Änderungen an
-diesen Seiten am 24.11.2026 geprüft: `history.length` wächst beim Öffnen
-einer Sitzung um eins, `history.back()` landet auf der Übersicht.)
+weil der Hub dafür jeden Partner befragen muss. (Am 01.12.2026 geprüft:
+`history.length` wächst beim Öffnen einer Sitzung um eins,
+`history.back()` landet auf der Übersicht; Dock-Griff bleibt sticky;
+VCS-Kürzel nur wenn Forge/Repo greifbar.)
 
 ## Weiter
 
