@@ -101,6 +101,7 @@ export function TerminalPage() {
     if (!el) return;
     const term = new Terminal({
       cursorBlink: true,
+      macOptionClickForcesSelection: true,
       fontFamily: cssColor("--font-mono", "ui-monospace, monospace"),
       fontSize: 13,
       // ADR-0087 Nachtrag 2026-11-23: komplette ANSI-Palette aus den

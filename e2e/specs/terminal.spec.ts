@@ -248,7 +248,7 @@ test.describe("Markieren in einer TUI mit Mausmodus (herdr, BUG-0333)", () => {
 
   test("Handy: langes Drücken + Ziehen markiert trotz Maus-Tracking der TUI (BUG-0333)", async ({ app }, info) => {
     // herdr schaltet ?1000h/?1002h — xterm schaltet dann die Auswahl ab und
-    // meldet den Druck der Anwendung; nur Shift erzwingt die Auswahl.
+    // meldet den Druck der Anwendung, sofern die Geste die Auswahl nicht erzwingt.
     test.skip(info.project.name !== "mobile", "Touch-Geste per CDP im Handy-Projekt");
     test.setTimeout(60_000);
     await connectHerdr(app);
@@ -259,20 +259,25 @@ test.describe("Markieren in einer TUI mit Mausmodus (herdr, BUG-0333)", () => {
     await expect.poll(() => app.evaluate(() => navigator.clipboard.readText())).toBe(BANNER);
   });
 
-  test("Handy: Markieren-Taste — Ziehen ohne Halten markiert, Kopieren beendet den Modus (BUG-0333)", async ({ app }, info) => {
-    test.skip(info.project.name !== "mobile", "Touch-Geste per CDP im Handy-Projekt");
-    test.setTimeout(60_000);
-    await connectHerdr(app);
-    const toggle = app.getByRole("button", { name: "Markieren" });
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
-    await touchDrag(app, await markBounds(app, BANNER), 0);
-    const copy = app.getByRole("button", { name: "Kopieren" });
-    await expect(copy).toBeEnabled();
-    await copy.click();
-    await expect.poll(() => app.evaluate(() => navigator.clipboard.readText())).toBe(BANNER);
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
-  });
+  for (const platform of ["Android", "MacIntel"]) {
+    test(`Handy (${platform}): Markieren und Kopieren trotz TUI-Mausmodus (BUG-0333)`, async ({ app }, info) => {
+      test.skip(info.project.name !== "mobile", "Touch-Geste per CDP im Handy-Projekt");
+      test.setTimeout(60_000);
+      if (platform === "MacIntel") {
+        await app.addInitScript(() => Object.defineProperty(navigator, "platform", { value: "MacIntel" }));
+      }
+      await connectHerdr(app);
+      const toggle = app.getByRole("button", { name: "Markieren" });
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-pressed", "true");
+      await touchDrag(app, await markBounds(app, BANNER), 0);
+      const copy = app.getByRole("button", { name: "Kopieren" });
+      await expect(copy).toBeEnabled();
+      await copy.click();
+      await expect.poll(() => app.evaluate(() => navigator.clipboard.readText())).toBe(BANNER);
+      await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    });
+  }
 });
 
 /** Direkt zur Terminal-Seite (Hash + Reload) — mit optionalem UI-Zoom, wie ui-scale ihn speichert. */

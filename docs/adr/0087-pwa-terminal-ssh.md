@@ -166,9 +166,11 @@ und überlappen, und ich kann nichts kopieren." Drei Ursachen, drei Fixes:
   100 % läuft alles unverändert durch; FitAddon war nie betroffen.
 - **Auswahl in TUIs mit Maus-Tracking (BUG-0333):** herdr schaltet
   `?1000h`/`?1002h` (am echten Client 0.9.5 gemessen); xterm schaltet dann
-  die Auswahl ab und meldet den Druck der Anwendung — nur Shift erzwingt
-  sie (`shouldForceSelection`). Die Touch-Geste trägt Shift, wenn
-  `terminal.modes.mouseTrackingMode` nicht `none` ist. Dazu der
+  die Auswahl ab und meldet den Druck der Anwendung. xterm prüft Shift
+  oder auf Mac-Plattformen Option (`shouldForceSelection`). Die Touch-Geste
+  setzt beide Modifikatoren bei aktivem Maus-Tracking. Mit
+  `macOptionClickForcesSelection` funktioniert Option auch in Browsern,
+  die auf einem Touch-Gerät `MacIntel` melden. Dazu der
   **Markier-Modus** als Taste in der Leiste (Touch-Geräte): Ziehen
   markiert ohne Langdruck, `touch-action: none` hält die Geste vom
   Browser; Kopieren, neue Verbindung oder erneutes Tippen beenden ihn.
