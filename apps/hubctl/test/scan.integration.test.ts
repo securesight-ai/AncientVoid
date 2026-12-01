@@ -22,7 +22,7 @@ function fakeHub(): Promise<{ url: string; close: () => Promise<void>; requests:
       requests.push({ method: req.method ?? "GET", url: req.url ?? "", body });
       if (req.method === "POST" && req.url === "/api/pentest/scan") {
         const parsed = JSON.parse(body) as { target: string; profile: string };
-        if (parsed.target !== "100.64.0.1" && parsed.target !== "100.64.0.2") {
+        if (parsed.target !== "100.64.0.1" && parsed.target !== "100.64.0.2" && parsed.target !== "100.64.0.3") {
           // D5: Allowlisten-Abbruch bleibt sichtbar — nie still.
           res.statusCode = 422;
           res.end(JSON.stringify({ error: `Ziel „${parsed.target}" steht nicht auf der Allowliste (D5).` }));
@@ -35,12 +35,24 @@ function fakeHub(): Promise<{ url: string; close: () => Promise<void>; requests:
           res.end(JSON.stringify({ job: { id: "job-poll", target: parsed.target, profile: parsed.profile, state: "running", summary: null } }));
           return;
         }
+        if (parsed.target === "100.64.0.3") {
+          // BUG-0323 Nachlass: im ersten Poll-Tick fehlt jede Antwort (Netz aus dem Lauf).
+          polls = 0;
+          res.statusCode = 202;
+          res.end(JSON.stringify({ job: { id: "job-netz", target: parsed.target, profile: parsed.profile, state: "running", summary: null } }));
+          return;
+        }
         res.statusCode = 202;
         res.end(JSON.stringify({ job: { id: "6f6a8f3e-1f5d-4c60-9b4c-7a2f3d1e0b12", target: parsed.target, profile: parsed.profile, state: "done", summary: { hosts: 2, hostsUp: 1, portsOpen: 3, truncated: false } } }));
         return;
       }
       if (req.method === "GET" && (req.url ?? "").startsWith("/api/pentest/jobs/")) {
         polls++;
+        if ((req.url ?? "").endsWith("job-netz") && polls === 1) {
+          // Der Hub ist in diesem Moment nicht erreichbar — die Verbindung geht ohne Antwort kaputt.
+          res.socket?.destroy();
+          return;
+        }
         res.statusCode = 202;
         res.end(JSON.stringify(polls >= 2
           ? { job: { id: "job-poll", target: "100.64.0.2", profile: "services", state: "done", summary: { hosts: 1, hostsUp: 1, portsOpen: 0, findings: 2, truncated: false } }, parsed: null, output: "Host is up\n", truncated: false }
@@ -130,6 +142,19 @@ it("BUG-0323: antwortet der Start mit einem laufenden Job, pollt hubctl ihn bis 
     expect(gedruckt.job?.state).toBe("done");
     expect(gedruckt.output).toContain("Host is up");
     expect(hub.polls()).toBeGreaterThanOrEqual(2);
+  } finally {
+    await hub.close();
+  }
+}, 30_000);
+
+it("BUG-0323 (Nachlass): ein ausfallender Poll-Tick wirft den Lesezyklus nicht raus — der nächste bringt das Ergebnis", async () => {
+  const hub = await fakeHub();
+  try {
+    const out = await run(hub.url, ["scan", "100.64.0.3"]);
+    const gedruckt = JSON.parse(out.stdout.slice(out.stdout.indexOf("{"))) as { job?: { state?: string }; output?: string };
+    expect(gedruckt.job?.state).toBe("done");
+    expect(out.stderr).toContain("job-netz");
+    expect(out.stderr).toMatch(/erreichbar|reachable/);
   } finally {
     await hub.close();
   }

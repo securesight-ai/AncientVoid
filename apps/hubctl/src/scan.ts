@@ -58,7 +58,15 @@ async function erledigen(res: ScanResponse): Promise<ScanResponse> {
   let letzter = res;
   while (Date.now() < grenze) {
     await new Promise((r) => setTimeout(r, 1_000));
-    letzter = await api<ScanResponse>(`/api/pentest/jobs/${id}`);
+    try {
+      letzter = await api<ScanResponse>(`/api/pentest/jobs/${id}`);
+    } catch (e) {
+      // BUG-0323 Nachlass: ein Tick ohne Antwort (Hub-Ausfall, Neustartfenster) kostet den Lauf nicht.
+      // Eine Antwort mit Fehlerstatus bleibt fail-loud — nur der Antwortausfall wird überlesen.
+      if (typeof (e as { cause?: unknown }).cause === "number") throw e;
+      process.stderr.write(`${t("scan_hub_offline", { id })}\n`);
+      continue;
+    }
     if (terminal(letzter.job?.state)) return letzter;
   }
   process.stderr.write(`${t("scan_still_running", { id })}\n`);
