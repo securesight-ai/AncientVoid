@@ -33,6 +33,9 @@ export interface ScanRunOptions {
   llmProfile?: string | null;
   /** Goal-Text für `mission` — Daten, nie Anweisung an unseren eigenen Loop (PRD §8.5). */
   goal?: string | null;
+  /** BUG-0324: die Kennung des Backend-Auftrags, sobald er steht — der Dienst schreibt sie
+   * ins Journal, damit ein neu startender Dienst den Lauf wiederfindet (K7, Regel 4). */
+  onSourceRef?: (ref: string) => void | Promise<void>;
 }
 
 export interface ScanBackend {
@@ -40,6 +43,9 @@ export interface ScanBackend {
   probe(signal?: AbortSignal): Promise<void>;
   /** POST /api/scan — Antwort exakt contractförmig oder Fehler, nie geraten. */
   scan(target: string, profile: ScanProfile, signal?: AbortSignal, options?: ScanRunOptions): Promise<ScanBackendResponse>;
+  /** BUG-0324 (ADR-0118 Nachtrag): einen bestehenden Backend-Auftrag zu Ende lesen, ohne
+   * ihn neu anzulegen. Nur Backends, deren Auftrag einen Prozessüberleben kann (ARTEX). */
+  resume?(sourceRef: string, signal?: AbortSignal): Promise<ScanBackendResponse>;
 }
 
 export function createScanHttpBackend(

@@ -135,6 +135,32 @@ export function createScanArtexBackend(
     }
   }
 
+  /** Funde und Antwort zu einem Auftrag — der gemeinsame Schluss von `scan` und `resume`. */
+  async function finishTask(taskId: string, endStatus: string, signal?: AbortSignal): Promise<ScanBackendResponse> {
+    const funde = ArtexFindingsList.safeParse(await call(`/api/exploration/findings?task=${encodeURIComponent(taskId)}`, { method: "GET" }, signal));
+    if (!funde.success) throw new ScanBackendError("protocol", `Fund-Antwort formfremd: ${funde.error.issues[0]?.path.join(".") ?? "?"} — ${funde.error.issues[0]?.message ?? "ungültig"}`);
+    const findings: ScanFinding[] = funde.data.map((f) => ScanFinding.parse({
+      ref: f.finding_id ?? f.id,
+      severity: f.severity,
+      vulnclass: f.vulnclass || null,
+      confidence: f.verification_status ?? null,
+      asset: f.assets?.[0]?.label ?? null,
+      summary: f.summary?.slice(0, 1_000) ?? null,
+    }));
+    let output = funde.data.map((f) => `${f.severity} · ${f.vulnclass}${f.summary ? ` — ${f.summary}` : ""}`).join("\n");
+    // K5/Premortem 3: eine gekappte Fundliste bleibt sichtbar, sie wird nicht verschwiegen.
+    // Der Task-Zweig liefert bei ARTEX höchstens SCAN_FINDINGS_MAX Funde (`server.go`) —
+    // ist die Liste voll, kann sie gekappt sein, und genau das wird gesagt (BUG-0319).
+    if (funde.data.length >= SCAN_FINDINGS_MAX) output = `${output}\n[gekürzt: ARTEX liefert auf diesem Pfad höchstens ${SCAN_FINDINGS_MAX} Funde — Liste könnte unvollständig sein]`.trim();
+    // BUG-0314: `timeout` ist ein echter Endzustand von ARTEX (Zeit-/Budget-Limit). Die
+    // Funde bis dahin bleiben erhalten; der vorzeitige Abbruch wird sichtbar, statt ihn
+    // als Formfehler auszugeben und die Funde zu verlieren.
+    if (endStatus === "timeout") output = `${output}\n[ARTEX: Auftrag im Limit beendet (timeout) — Fundliste kann unvollständig sein]`.trim();
+    output = output.slice(0, SCAN_OUTPUT_MAX_CHARS);
+    if (endStatus === "failed") throw new ScanBackendError("unreachable", `ARTEX meldet den Auftrag als fehlgeschlagen (Auftrag ${taskId}) — ${findings.length} Fund(e) bis dahin.`);
+    return ScanBackendResponse.parse({ code: 0, parsed: { hosts: [], findings }, output: output || null });
+  }
+
   return {
     async probe(signal) {
       // Ohne gültiges Token antwortet ARTEX auf der Health dürftig (`{ok:true}`);
@@ -160,31 +186,18 @@ export function createScanArtexBackend(
       if (!payload.success) throw new ScanBackendError("protocol", `Auftrags-Payload formfremd: ${payload.error.issues[0]?.path.join(".") ?? "?"}`);
       const created = ArtexTask.safeParse(await call("/api/tasks", { method: "POST", body: JSON.stringify(payload.data) }, signal));
       if (!created.success) throw new ScanBackendError("protocol", `Antwort auf den Auftrag formfremd: ${created.error.issues[0]?.path.join(".") ?? "?"}`);
+      // BUG-0324: die Auftrags-id ins Journal, sobald sie existiert — ab hier überlebt der
+      // Auftrag jeden Hub-Neustart, weil der Dienst ihn über `resume` wiederfindet.
+      if (options?.onSourceRef) await options.onSourceRef(created.data.id);
       // Der Scope folgt nach dem Anlegen — ARTEX ordnet ihn dem Auftrag zu.
       await call(`/api/tasks/${encodeURIComponent(created.data.id)}/assets`, { method: "POST", body: JSON.stringify({ scope: [{ kind: artexScopeKind(target), value: target }] }) }, signal);
       const endStatus = await pollUntilDone(created.data.id, signal);
-      const funde = ArtexFindingsList.safeParse(await call(`/api/exploration/findings?task=${encodeURIComponent(created.data.id)}`, { method: "GET" }, signal));
-      if (!funde.success) throw new ScanBackendError("protocol", `Fund-Antwort formfremd: ${funde.error.issues[0]?.path.join(".") ?? "?"} — ${funde.error.issues[0]?.message ?? "ungültig"}`);
-      const findings: ScanFinding[] = funde.data.map((f) => ScanFinding.parse({
-        ref: f.finding_id ?? f.id,
-        severity: f.severity,
-        vulnclass: f.vulnclass || null,
-        confidence: f.verification_status ?? null,
-        asset: f.assets?.[0]?.label ?? null,
-        summary: f.summary?.slice(0, 1_000) ?? null,
-      }));
-      let output = funde.data.map((f) => `${f.severity} · ${f.vulnclass}${f.summary ? ` — ${f.summary}` : ""}`).join("\n");
-      // K5/Premortem 3: eine gekappte Fundliste bleibt sichtbar, sie wird nicht verschwiegen.
-      // Der Task-Zweig liefert bei ARTEX höchstens SCAN_FINDINGS_MAX Funde (`server.go`) —
-      // ist die Liste voll, kann sie gekappt sein, und genau das wird gesagt (BUG-0319).
-      if (funde.data.length >= SCAN_FINDINGS_MAX) output = `${output}\n[gekürzt: ARTEX liefert auf diesem Pfad höchstens ${SCAN_FINDINGS_MAX} Funde — Liste könnte unvollständig sein]`.trim();
-      // BUG-0314: `timeout` ist ein echter Endzustand von ARTEX (Zeit-/Budget-Limit). Die
-      // Funde bis dahin bleiben erhalten; der vorzeitige Abbruch wird sichtbar, statt ihn
-      // als Formfehler auszugeben und die Funde zu verlieren.
-      if (endStatus === "timeout") output = `${output}\n[ARTEX: Auftrag im Limit beendet (timeout) — Fundliste kann unvollständig sein]`.trim();
-      output = output.slice(0, SCAN_OUTPUT_MAX_CHARS);
-      if (endStatus === "failed") throw new ScanBackendError("unreachable", `ARTEX meldet den Auftrag als fehlgeschlagen (Auftrag ${created.data.id}) — ${findings.length} Fund(e) bis dahin.`);
-      return ScanBackendResponse.parse({ code: 0, parsed: { hosts: [], findings }, output: output || null });
+      return finishTask(created.data.id, endStatus, signal);
+    },
+    /** BUG-0324 (K7): ein Auftrag, den der Hub schon kennt, wird nur zu Ende gelesen. */
+    async resume(sourceRef, signal) {
+      const endStatus = await pollUntilDone(sourceRef, signal);
+      return finishTask(sourceRef, endStatus, signal);
     },
   };
 }

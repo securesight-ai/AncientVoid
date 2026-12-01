@@ -6,7 +6,7 @@ import { t } from "./i18n/index.ts";
 /** External work uses the same journal and heartbeat as provider activity. */
 export async function activityCommand(args: string[]): Promise<void> {
   const [sessionId, id, action, ...command] = args;
-  if (!sessionId || !id || !action) throw new Error("activity <sessionId> <id> running|completed|failed|run [command ...]");
+  if (!sessionId || !id || !action) throw new Error("activity <sessionId> <id> running|completed|failed|run [--keep-token] [command ...]");
   const report = async (state: "running" | "completed" | "failed") => {
     const body = ActivityReport.parse({ id, kind: "job", state, label: id.slice(0, 160) });
     const ack = await api<Ack>(`/api/sessions/${encodeURIComponent(sessionId)}/activity`, { method: "POST", body: JSON.stringify(body) });
@@ -17,7 +17,11 @@ export async function activityCommand(args: string[]): Promise<void> {
     await report(action);
     return;
   }
-  const argv = command[0] === "--" ? command.slice(1) : command;
+  // BUG-0325: das Kind sieht das Token nur, wenn es ihm ausdrücklich gegeben wird —
+  // der Guard bleibt der Default, `--keep-token` ist der Weg für Innenkommandos mit Hub-Zugang.
+  const trenner = command.indexOf("--");
+  const keepToken = (trenner >= 0 ? command.slice(0, trenner) : command).includes("--keep-token");
+  const argv = (trenner >= 0 ? command.slice(trenner + 1) : command).filter((a) => a !== "--keep-token");
   if (!argv[0]) throw new Error(t("activity_run_needs_cmd"));
   await report("running");
   let heartbeatFailure: unknown;
@@ -42,7 +46,7 @@ export async function activityCommand(args: string[]): Promise<void> {
   }, ACTIVITY_HEARTBEAT_MS);
   let code = 1;
   const jobEnv = { ...process.env };
-  delete jobEnv.ANCIENTVOID_TOKEN;
+  if (!keepToken) delete jobEnv.ANCIENTVOID_TOKEN;
   try {
     code = await new Promise<number>((resolve, reject) => {
       child = spawn(argv[0]!, argv.slice(1), { stdio: "inherit", env: jobEnv });

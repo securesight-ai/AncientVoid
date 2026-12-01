@@ -3,7 +3,9 @@ import { z } from "zod";
 import type {
   PentestJobDetail,
   PentestScanJob,
-  PentestStatus} from "@ancientvoid/contracts";
+  PentestStatus,
+  ScanBackendResponse,
+} from "@ancientvoid/contracts";
 import {
   PentestScanRequest,
   ScanBackendResponse as ScanBackendResponseSchema,
@@ -172,11 +174,17 @@ export class ScanService {
     return { ok: true };
   }
 
-  /** K7: Journal neu aufbauen; Läufe aus einem früheren Prozess sterben sichtbar. */
+  /** K7: Journal neu aufbauen; Läufe aus einem früheren Prozess sterben sichtbar —
+   * außer das Backend kennt den Lauf noch und kann ihn zu Ende lesen (BUG-0324, ADR-0118). */
   async load(): Promise<void> {
     await this.journal.load();
     for (const job of this.journal.jobs()) {
       if (job.state !== "queued" && job.state !== "running") continue;
+      const entry = job.sourceRef ? this.backends.find((b) => b.decl.id === job.backend || b.decl.label === job.backend) : undefined;
+      if (entry?.backend.resume && this.leine(job, entry) > 0) {
+        this.wiederan(entry, job);
+        continue;
+      }
       await this.journal.append({ ...job, state: "failed", finishedAt: this.now(), error: "Hub neu gestartet — der Lauf endete nicht (K7-Aufarbeitung)", approvalId: job.approvalId });
     }
   }
@@ -406,18 +414,51 @@ export class ScanService {
   private async execute(entry: ScanBackendEntry, job: PentestScanJob, request: PentestScanRequest): Promise<ScanCall<{ job: PentestScanJob }>> {
     let response;
     try {
-      const timeoutMs = entry.decl.jobTimeoutMs ?? this.config.timeoutMs;
-      response = await entry.backend.scan(request.target, request.profile, AbortSignal.timeout(timeoutMs), {
+      response = await entry.backend.scan(request.target, request.profile, AbortSignal.timeout(this.leine(job, entry)), {
         llmProfile: this.llmProfileFor(entry.decl),
         goal: request.goal ?? null,
+        // BUG-0324: die Backend-Kennung ins Journal, sobald sie existiert — nur so findet
+        // ein neu startender Dienst den Lauf wieder (K7, Regel 4).
+        onSourceRef: async (ref: string) => {
+          job.sourceRef = ref;
+          await this.journal.append(job);
+        },
       });
     } catch (err) {
-      job.state = isTimeout(err) ? "timeout" : "failed";
-      job.error = err instanceof Error ? err.message : String(err);
-      job.finishedAt = this.now();
-      await this.journal.append(job);
-      return { ok: false, error: job.error };
+      return this.fail(job, err);
     }
+    return this.finish(job, response);
+  }
+
+  /** BUG-0324: einen Lauf, den das Backend noch kennt, nach einem Neustart zu Ende lesen. */
+  private wiederan(entry: ScanBackendEntry, job: PentestScanJob): void {
+    void (async () => {
+      let response;
+      try {
+        response = await entry.backend.resume!(job.sourceRef!, AbortSignal.timeout(this.leine(job, entry)));
+      } catch (err) {
+        return this.fail(job, err);
+      }
+      return this.finish(job, response);
+    })().catch((err: unknown) => {
+      this.deps.logger?.error(`Wiederangesetzter Lauf ${job.id} fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`);
+    });
+  }
+
+  /** Restliche Zeitgrenze des Hubs für diesen Lauf (K9). */
+  private leine(job: PentestScanJob, entry: ScanBackendEntry): number {
+    return (entry.decl.jobTimeoutMs ?? this.config.timeoutMs) - (Date.now() - Date.parse(job.startedAt ?? job.createdAt));
+  }
+
+  private async fail(job: PentestScanJob, err: unknown): Promise<ScanCall<{ job: PentestScanJob }>> {
+    job.state = isTimeout(err) ? "timeout" : "failed";
+    job.error = err instanceof Error ? err.message : String(err);
+    job.finishedAt = this.now();
+    await this.journal.append(job);
+    return { ok: false, error: job.error };
+  }
+
+  private async finish(job: PentestScanJob, response: ScanBackendResponse): Promise<ScanCall<{ job: PentestScanJob }>> {
 
     const summary: PentestJobSummary = {
       hosts: response.parsed.hosts.length,

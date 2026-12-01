@@ -33,6 +33,29 @@ describe("registered external jobs through the real hubctl process", () => {
     } finally { await new Promise<void>(resolve => server.close(() => resolve())); }
   });
 
+  it("mit --keep-token sieht der Innenbefehl das Zugang-Token (BUG-0325)", async () => {
+    // Der Guard bleibt der Default: ohne das Wort sieht das Kind das Token nicht.
+    // Wer seinen Innenkommandos den Zugang ausdrücklich gibt, tut es mit --keep-token —
+    // sonst kann `hubctl activity … run -- hubctl …` nie antworten (401).
+    const states: string[] = [];
+    const server = createServer((req, reply) => {
+      let body = "";
+      req.on("data", chunk => { body += String(chunk); });
+      req.on("end", () => {
+        states.push((JSON.parse(body) as { state: string }).state);
+        reply.setHeader("content-type", "application/json");
+        reply.end('{"ok":true}');
+      });
+    });
+    await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as { port: number }).port;
+    try {
+      const result = await exec(process.execPath, [cli, "activity", "test-session", "gate", "run", "--keep-token", "--", process.execPath, "-e", "process.exit(process.env.ANCIENTVOID_TOKEN === \"test-token\" ? 0 : 99)"], { env: { ...process.env, ANCIENTVOID_URL: `http://127.0.0.1:${port}`, ANCIENTVOID_TOKEN: "test-token" } }).then(() => 0, (err: { code: number }) => err.code);
+      expect(result).toBe(0);
+      expect(states).toEqual(["running", "completed"]);
+    } finally { await new Promise<void>(resolve => server.close(() => resolve())); }
+  });
+
   it("does not launch unregistered work when the hub refuses registration", async () => {
     const root = mkdtempSync(join(tmpdir(), "av-job-not-started-"));
     const marker = join(root, "ran");

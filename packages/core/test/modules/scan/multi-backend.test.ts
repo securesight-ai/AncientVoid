@@ -42,6 +42,9 @@ let settings: Map<string, string>;
 let credFile: string;
 /** BUG-0323: der Auftrag antwortet verspätet — der Start darf trotzdem sofort kommen. */
 let trödelMs = 0;
+/** BUG-0324: der Auftrag will nicht enden (Poll ins Leere) bzw. das Deck antwortet spät. */
+let nieFertig = false;
+let deckTrödelt = 0;
 
 function deps() {
   return {
@@ -60,7 +63,10 @@ function deps() {
       log.push({ host: u.hostname, path: u.pathname, body: String(init?.body ?? "") });
       if (u.hostname === "deck.invalid") {
         if (u.pathname === "/api/health") return Response.json({ ok: true, llm: "kein LLM gesetzt", host: "fake" });
-        if (u.pathname === "/api/scan") return Response.json({ code: 0, parsed: { hosts: [{ ip: "100.1.1.1", hostname: null, status: "Up", ports: ["22/tcp:open"] }] }, output: "Nmap done" });
+        if (u.pathname === "/api/scan") {
+          if (deckTrödelt) await new Promise((r) => setTimeout(r, deckTrödelt));
+          return Response.json({ code: 0, parsed: { hosts: [{ ip: "100.1.1.1", hostname: null, status: "Up", ports: ["22/tcp:open"] }] }, output: "Nmap done" });
+        }
       }
       if (u.hostname === "artex.invalid") {
         if (u.pathname === "/api/auth/login") return Response.json({ token: "jwt-1" });
@@ -71,7 +77,7 @@ function deps() {
           return Response.json({ id: "4711", status: "done" });
         }
         if (u.pathname === "/api/tasks/4711/assets") return Response.json({ ok: true });
-        if (u.pathname === "/api/tasks/4711") return Response.json({ id: "4711", status: "done" });
+        if (u.pathname === "/api/tasks/4711") return Response.json({ id: "4711", status: nieFertig ? "running" : "done" });
         if (u.pathname === "/api/exploration/findings") return Response.json([{ id: "f-1", vulnclass: "offene Stelle", severity: "medium", status: "confirmed", verification_status: "verified", summary: "belegt" }]);
       }
       return Response.json({ error: "not found" }, { status: 404 });
@@ -101,10 +107,13 @@ beforeEach(async () => {
   await writeFile(credFile, "ARTEX:geheim\n", "utf8");
   log = [];
   trödelMs = 0;
+  nieFertig = false;
+  deckTrödelt = 0;
 });
 
 afterEach(async () => {
-  await rm(dir, { recursive: true, force: true });
+  // Läufer aus früheren Tests können noch ins Verzeichnis schreiben — Retry, kein Wettlauf.
+  await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 });
 
 describe("Die Weiche (EPIC-P93)", () => {
@@ -209,5 +218,58 @@ describe("Die Weiche (EPIC-P93)", () => {
     await zweiter.load();
     expect(zweiter.jobs().at(-1)?.backend).toBe("ARTEX");
     expect(zweiter.jobs().at(-1)?.state).toBe("done");
+  });
+});
+
+describe("K7 nach Neustart: Läufe werden wieder angefasst (BUG-0324)", () => {
+  it("ein ARTEX-Lauf mit Quellenangabe wird nach dem Neustart zu Ende gelesen", async () => {
+    nieFertig = true;
+    const erster = new ScanService(config(), deps(), dir);
+    await erster.load();
+    const start = await erster.startScan({ target: "100.2.2.2", profile: "mission" }, "mensch");
+    expect(start.ok).toBe(true);
+    if (!start.ok) return;
+    // Der Auftrag steht bei ARTEX und die Quellenangabe muss im Journal stehen — sonst
+    // kann kein Dienst, der neu startet, ihn je wiederfinden.
+    await expect.poll(async () => erster.jobs().at(-1)?.sourceRef, { timeout: 4_000 }).toBe("4711");
+    nieFertig = false;
+    const zweiter = new ScanService(config(), deps(), dir);
+    await zweiter.load();
+    await expect.poll(async () => zweiter.jobs().at(-1)?.state, { timeout: 4_000 }).toBe("done");
+    const letze = zweiter.jobs().at(-1);
+    expect(letze?.error ?? "").not.toMatch(/endete nicht/);
+    expect(letze?.summary?.findings).toBe(1);
+    expect(zweiter.jobs().some((j) => j.error && /endete nicht/.test(j.error))).toBe(false);
+  });
+
+  it("ohne Quellenangabe (das Deck) bleibt das Abschreiben der Weg — K7 schreibt redlich", async () => {
+    deckTrödelt = 2_000;
+    const erster = new ScanService(config(), deps(), dir);
+    await erster.load();
+    const start = await erster.startScan({ target: "100.1.1.1", profile: "quick" }, "mensch");
+    expect(start.ok).toBe(true);
+    deckTrödelt = 0;
+    const zweiter = new ScanService(config(), deps(), dir);
+    await zweiter.load();
+    const letze = zweiter.jobs().at(-1);
+    expect(letze?.state).toBe("failed");
+    expect(letze?.error).toMatch(/endete nicht/);
+  });
+
+  it("ist die Leine schon abgelaufen, wird auch mit Quellenangabe nicht wieder angefasst", async () => {
+    nieFertig = true;
+    const erster = new ScanService(config(), deps(), dir);
+    await erster.load();
+    const start = await erster.startScan({ target: "100.2.2.2", profile: "mission" }, "mensch");
+    expect(start.ok).toBe(true);
+    if (!start.ok) return;
+    await expect.poll(async () => erster.jobs().at(-1)?.sourceRef, { timeout: 4_000 }).toBe("4711");
+    await new Promise((r) => setTimeout(r, 80));
+    const zweiter = new ScanService(config({ timeoutMs: 20 }), deps(), dir);
+    await zweiter.load();
+    const letze = zweiter.jobs().at(-1);
+    expect(letze?.state).toBe("failed");
+    expect(letze?.error).toMatch(/endete nicht/);
+    nieFertig = false;
   });
 });
