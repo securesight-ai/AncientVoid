@@ -1,11 +1,11 @@
 ---
 id: BUG-0325
 slug: activity-innenkommando-erbt-kein-token
-status: in-progress
+status: done
 severity: S3
 area: hubctl
 instance: dev
-commit: "00000000"
+commit: "e7a67e24"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/637"
 epic: EPIC-P93
 created: 2026-12-01
@@ -66,8 +66,10 @@ durchgereicht werden, und ohne Ausweg ist das Rezept halbvoll.
 | Integration | `apps/hubctl/test/activity.integration.test.ts` (`--keep-token`) | rot (neuer Fall) |
 | Integration | ebenda (Default: Kind sieht das Token nicht) | grün, unverändert |
 
-**Live-Re-Verify (ausstehend, nach Deploy):** `hubctl activity … run
---keep-token -- hubctl status` gegen den laufenden Hub.
+**Live-Re-Verify (01.12.2026, gemergt in `d5cdb44b`):** am laufenden Hub —
+Kontrolle ohne das Wort: das Innenkommando gibt `401 Unauthorized` zurück,
+gerade wie der Guard es will; mit `--keep-token` antwortet das Innenkommando
+mit voller Sitzungsliste.
 
 ## Eingrenzung
 
@@ -78,5 +80,5 @@ Sicherheit) und `docs/referenz-hubctl.md` nennen das Wort.
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
-- [ ] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
+- [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
 - [x] `bugfix` — Fix im zugehörigen PR (Test rot ohne Fix, grün mit Fix)
