@@ -147,7 +147,7 @@ scheitern Aktionen sichtbar — kein Rückfall auf direktes Lesen.
 ### Stufe 2
 - [x] **T97.7** ADR + Probeläufe: Vermittler, Konto, Protokoll, Datenbank-
   Verfahren; Einrichtungs- und Rückbau-Skript. → AC-P97-7
-- [ ] **T97.8** Aktionen API-Schlüssel und SSH. → AC-P97-8
+- [x] **T97.8** Aktionen API-Schlüssel und SSH. → AC-P97-8
 - [ ] **T97.9** Aktionen Datenbank und `sudo`. → AC-P97-9
 - [ ] **T97.10** Geführter Umzug der Werte, Prüfliste „alte Fundorte“. → AC-P97-10
 

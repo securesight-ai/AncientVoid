@@ -1,10 +1,16 @@
 #!/usr/bin/env node
 /** av-zugang — what an agent or a person calls to use the broker. */
 import { brokerList, DEFAULT_SOCKET, type BrokerList } from "./control-client.ts";
+import { runSsh } from "./ssh-client.ts";
 
 const USAGE = `av-zugang — Zugänge nutzen, ohne sie zu sehen (EPIC-P97)
 
   av-zugang list                     Dienste, Namen, Probleme und Warnungen
+  av-zugang url <name>               lokale Adresse einer API-Regel (statt der echten Adresse nutzen)
+  av-zugang ssh <name|user@host> <befehl…>
+                                     Befehl auf dem Rechner der Regel; auch für git und rsync:
+                                     GIT_SSH_COMMAND="av-zugang ssh" git fetch
+                                     rsync -e "av-zugang ssh" ordner/ user@host:ziel/
 `;
 
 function print(list: BrokerList): void {
@@ -22,11 +28,22 @@ function print(list: BrokerList): void {
 
 async function main(argv: string[]): Promise<number> {
   const socket = process.env.AV_ZUGANG_SOCKET ?? DEFAULT_SOCKET;
-  const [command] = argv;
+  const [command, ...args] = argv;
   if (command === "list") {
     print(await brokerList(socket));
     return 0;
   }
+  if (command === "url") {
+    const list = await brokerList(socket);
+    const found = list.http.find((rule) => rule.name === args[0]);
+    if (!found) {
+      console.error(`Keine API-Regel "${args[0] ?? ""}". Vorhanden: ${list.http.map((rule) => rule.name).join(", ") || "keine"}`);
+      return 2;
+    }
+    console.log(found.url);
+    return 0;
+  }
+  if (command === "ssh") return runSsh(socket, args, { input: process.stdin, out: process.stdout, err: process.stderr });
   console.log(USAGE);
   return command === undefined || command === "help" ? 0 : 2;
 }

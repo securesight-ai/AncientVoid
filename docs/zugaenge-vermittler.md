@@ -38,7 +38,72 @@ sudoedit /etc/ancientvoid-broker/rules.json    # wofür ein Wert benutzt werden 
 av-zugang list                                 # Namen, Regeln, Probleme
 ```
 
-Änderungen gelten nach wenigen Sekunden.
+Änderungen gelten nach wenigen Sekunden. Namen in `rules.json` bestehen aus
+`a–z`, `0–9` und `-`.
+
+## API-Schlüssel
+
+Eine Regel öffnet einen lokalen Port. Das Programm nutzt dessen Adresse statt
+der echten; der Vermittler hängt den Schlüssel an.
+
+```json
+"http": {
+  "beispiel": {
+    "port": 17391,
+    "upstream": "https://api.example.org",
+    "secret": "BEISPIEL_KEY",
+    "header": "authorization",
+    "value": "Bearer {secret}",
+    "paths": ["/v1"]
+  }
+}
+```
+
+`header` und `value` sind frei (etwa `"header": "x-api-key", "value": "{secret}"`).
+`upstream` ist nur Schema, Host und Port; ohne TLS nur auf diesem Rechner. Ohne
+`paths` sind alle Pfade erlaubt.
+
+```bash
+av-zugang url beispiel      # http://127.0.0.1:17391
+# Programme: Basisadresse darauf stellen, als Schlüssel einen beliebigen Platzhalter angeben.
+curl "$(av-zugang url beispiel)/v1/models"
+```
+
+Abgewiesen werden andere Konten, Anfragen aus Webseiten, fremde Ziele,
+Umleitungen zu anderen Rechnern und gepackte Antworten. Der Wert wird aus der
+Antwort entfernt. WebSockets gehen nicht.
+
+## SSH
+
+Schlüssel gehören nach `/etc/ancientvoid-broker/keys/`, der geprüfte Schlüssel
+des Rechners nach `known_hosts`:
+
+```bash
+sudo install -m 0640 -o root -g av-broker <schlüsseldatei> /etc/ancientvoid-broker/keys/kiste
+ssh-keygen -F kiste.example.org | grep -v '^#' | sudo tee -a /etc/ancientvoid-broker/known_hosts
+```
+
+Die zweite Zeile übernimmt einen Rechner, den du schon kennst. Einen neuen
+prüfst du zuerst selbst.
+
+```json
+"ssh": {
+  "kiste": { "host": "kiste.example.org", "user": "pflege", "key": "keys/kiste" },
+  "alt":   { "host": "alt.example.org", "user": "pflege", "port": 2222, "secret": "ALT_PW" }
+}
+```
+
+`secret` ist das Passwort oder, zusammen mit `key`, dessen Passphrase.
+
+```bash
+av-zugang ssh kiste uptime
+av-zugang ssh kiste sh < skript.sh
+GIT_SSH_COMMAND="av-zugang ssh" git fetch          # Ziel muss zu genau einer Regel passen
+rsync -a -e "av-zugang ssh" ordner/ kiste:ziel/
+```
+
+SSH-Optionen werden verworfen. Es gibt keine Weiterleitungen, kein `scp` und
+keine interaktive Anmeldung; dafür nimmst du dein eigenes `ssh`.
 
 ## Entfernen
 
