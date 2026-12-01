@@ -1,5 +1,18 @@
 # PROGRESS — AncientVoid (Lagebericht)
 
+## 01.12.2026 — Terminal-Fixes gemergt, Hub auf da551606 (Sitzung ee88001e)
+
+Lage: Nutzerreport „falsch dargestellt, überlappen, nichts kopieren" —
+drei Defekte gefixt und mit PR #653 gemergt (da551606): BUG-0331 UTF-8 über
+PTY-Chunk-Grenzen (Hub, `StringDecoder`), BUG-0329 Touch-Auswahl per
+Langdruck (xterm.js hört nur auf Maus), BUG-0330 Maus-Auswahl unter
+UI-Zoom (visuelle vs. Layout-Pixel). Nicht unserer: Readline mit
+mehrzeiligem Starship-Prompt bei schmalem Terminal (ADR-0087 Nachtrag
+01.12.). Hub um 23:14 per Wachhund neu gestartet — der Prozess stand seit
+16:55 auf d4c07b7b und hing damit auch hinter ADR-0140 (Loop-Start wählt
+Agent und Modell); jetzt runtime == checkout == pwa == da551606.
+Offen: Menschen-Abnahme der Geste am echten Handy (P000 T000.47).
+
 ## 30.11.2026 — Vier PRs gemergt, Hub auf neuen Stand (Sitzung 4c66915b)
 
 Lage: Auf Nutzerauftrag die vier offenen PRs gemergt — #527 Dark Factory
