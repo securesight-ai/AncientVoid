@@ -316,6 +316,15 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   erreicht ARTEX im nächsten Auftrag (AC-P93-7). ARTEX aus → Statuskarte sagt es binnen
   des Prüfzyklus, Deck-Läufe bleiben nutzbar (K9/K10). Beleg: Datum, Geräte, Urteil.
 
+### Übernommen aus EPIC-P97 (2026-12-01)
+
+- [ ] **T000.45 — Zugänge am echten Handy.** (Herkunft:
+  [EPIC-P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md) T97.6/AC-P97-6) Einstellungen →
+  Zugänge am Handy: Pfad kopieren, Wert am PC eintragen, Name erscheint; ein erfundenes
+  Passwort in den Chat tippen → Dialog hält an, Entwurf bleibt; neue `.env` anlegen →
+  Push und Glocke führen in die Ansicht; Flugmodus zeigt letzten Stand mit Zeit (K10).
+  Beleg: Datum, Gerät, Urteil.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine

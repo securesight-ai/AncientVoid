@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { appendFile, mkdir, writeFile } from "node:fs/promises";
+import { appendFile, chmod, mkdir, writeFile } from "node:fs/promises";
 import { test, expect } from "../support/fixtures.ts";
 
 /**
@@ -71,5 +71,26 @@ test.describe("Zugangs-Überwachung (EPIC-P97 T97.4)", () => {
     await expect(panel.getByText("Neuer Zugang: .neu/.env")).toHaveCount(1);
     await expect(panel).toContainText("API_KEY");
     await expect(panel).not.toContainText("erfunden-123456");
+
+    // T97.6: die Meldung führt zur Ansicht; dort Pfad, Grenze, Funde und „Jetzt prüfen“.
+    await panel.getByText("Neuer Zugang: .neu/.env").click();
+    await expect(app).toHaveURL(/#\/einstellungen\/zugaenge$/);
+    const view = app.getByTestId("access-settings");
+    await expect(view).toBeInViewport();
+    await expect(view.getByTestId("access-file-path")).toHaveText(join(hub.root, "secrets.env"));
+    await expect(view).toContainText("Stufe 1: Agenten laufen unter demselben Konto");
+    await expect(view).toContainText("Noch keine Einträge.");
+    await expect(view.getByTestId("access-inventory")).toContainText(join(hub.root, "home", ".neu", ".env"));
+    await appendFile(join(hub.root, "secrets.env"), "API_KEY=erfunden-654321\n");
+    await hub.until(async () => (await hub.accessNames()).includes("API_KEY"), "secrets file reread");
+    await writeFile(join(folder, ".env"), "SECOND_TOKEN=erfunden-123456\n", { mode: 0o644 });
+    await mkdir(join(hub.root, "home", ".offen"), { recursive: true });
+    await writeFile(join(hub.root, "home", ".offen", ".env"), "DB_PASSWORD=erfunden-123456\n", { mode: 0o644 });
+    await chmod(join(hub.root, "home", ".offen", ".env"), 0o644);
+    await view.getByRole("button", { name: "Jetzt prüfen" }).click();
+    await expect(view.getByTestId("access-inventory")).toContainText("Rechte 644: für andere lesbar");
+    await app.reload();
+    await expect(view.getByText("API_KEY", { exact: true }).first()).toBeVisible();
+    await expect(view).not.toContainText("erfunden-");
   });
 });

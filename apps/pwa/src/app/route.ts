@@ -142,6 +142,8 @@ export function parseAppHash(hash: string): AppRoute {
   if (/^#\/geraete\/?$/.test(hash)) return { view: "devices" };
   // BUG-0128: Fenster-Route der Datei-Seitenleiste — vor dem Slug-Match prüfen.
   if (/^#\/dateibaum\/?$/.test(hash)) return { view: "filetree" };
+  // EPIC-P97 T97.6: Ziel der Zugangs-Meldungen; der Abschnitt rückt sich selbst ins Bild.
+  if (/^#\/einstellungen\/zugaenge\/?$/.test(hash)) return { view: "list", page: "settings" };
   // BUG-0257: Reiter der Analyse-Seite vor dem Slug-Match prüfen (Pfad-Segmente!).
   const statTab = /^#\/statistik\/(hosts|metriken|inferenz|evaluation)(?:\/[^/]*)?\/?$/.exec(hash);
   if (statTab?.[1]) return { view: "list", page: "statistics", statTab: statTab[1] as "hosts" | "metriken" | "inferenz" | "evaluation" };

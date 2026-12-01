@@ -548,3 +548,51 @@
   text-align: right;
 }
 
+
+/* EPIC-P97 T97.6: Zugänge — Pfade brechen um, Warnungen stehen am Fund. */
+.access-limit {
+  color: var(--warn);
+}
+.access-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.access-entries,
+.access-problems,
+.access-findings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+.access-entries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.access-entries li {
+  background: var(--bg-chip);
+  border-radius: var(--radius);
+  padding: 2px 8px;
+  overflow-wrap: anywhere;
+}
+.access-finding,
+.access-problems li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--bg-chip);
+}
+.access-kind,
+.access-names {
+  display: block;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.access-warning {
+  display: inline-block;
+  margin-right: 8px;
+  color: var(--warn);
+  font-size: var(--text-sm);
+}

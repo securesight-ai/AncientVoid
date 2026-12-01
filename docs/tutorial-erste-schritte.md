@@ -2,7 +2,7 @@
 
 **Art:** tutorial
 
-Stand 2026-11-30. Der Erststart führt vom Setup-Wizard über den Device-Token
+Stand 2026-12-01. Der Erststart führt vom Setup-Wizard über den Device-Token
 zur ersten Session mit dem eingebauten Übungsagenten. Titel und ursprünglicher
 Auftrag lassen sich durch Antippen im Sitzungskopf vollständig lesen.
 
@@ -148,6 +148,9 @@ einer Sitzung um eins, `history.back()` landet auf der Übersicht.)
   Adapter-Status in der README-Matrix.
 - **Freigaben** (der Agent will etwas schreiben, du entscheidest vom Handy):
   erscheinen unter „Du bist dran“ in der Übersicht.
+- **Passwörter und Schlüssel:** nie in den Chat. Trage sie am Rechner in die
+  Zugangsdatei ein; ihr Pfad steht unter Einstellungen → „Zugänge“
+  ([`configuration.md`](configuration.md), Abschnitt „Zugangsdatei“).
 - **Alle Befehle und Felder nachschlagen:** [`referenz-hubctl.md`](referenz-hubctl.md),
   [`referenz-config.md`](referenz-config.md).
 - **Brauche ich VoidWarden?** Das ist ein optionales Zusatzgerät (altes
