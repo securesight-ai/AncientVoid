@@ -36,3 +36,34 @@ export const AccessState = z.object({
   agentsCanRead: z.boolean(),
 });
 export type AccessState = z.infer<typeof AccessState>;
+
+/** T97.4: what the hub's watch found on the machine — names, paths and modes only. */
+export const accessInventoryPath = "/api/access/inventory";
+/** Runs the watch now and answers with the new inventory. */
+export const accessScanPath = "/api/access/scan";
+export const AccessFindingKind = z.enum(["env_file", "ssh_host", "ssh_key", "auth_file"]);
+export type AccessFindingKind = z.infer<typeof AccessFindingKind>;
+export const AccessWarning = z.enum(["open_mode", "no_passphrase"]);
+export type AccessWarning = z.infer<typeof AccessWarning>;
+export const AccessFinding = z.object({
+  kind: AccessFindingKind,
+  /** The file: the env or key file, or the SSH config naming the hosts. */
+  path: z.string(),
+  /** Variable names or host aliases; empty for key and tool files. */
+  names: z.array(z.string()),
+  mode: z.string(),
+  warnings: z.array(AccessWarning),
+  firstSeen: z.string(),
+});
+export type AccessFinding = z.infer<typeof AccessFinding>;
+export const AccessInventory = z.object({
+  /** First run; null: the watch has not finished a run yet. */
+  baselineAt: z.string().nullable(),
+  lastRunAt: z.string().nullable(),
+  /** False: the last run stopped at a limit, so something may be missing. */
+  complete: z.boolean(),
+  /** Directories the last run could not read. */
+  unreadable: z.number().int().nonnegative(),
+  findings: z.array(AccessFinding),
+});
+export type AccessInventory = z.infer<typeof AccessInventory>;

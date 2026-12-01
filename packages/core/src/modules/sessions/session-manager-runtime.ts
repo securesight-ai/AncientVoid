@@ -626,7 +626,15 @@ export abstract class SessionManagerRuntime {
    * Rückgabewert ist die gespeicherte Meldung oder null bei unbekannter Session.
    */
   pushNotification(sessionId: string, draft: NotificationDraft, action?: NotificationAction | null): HubNotification | null {
-    if (!this.get(sessionId)) return null;
+    return this.get(sessionId) ? this.storeNotification(sessionId, draft, action) : null;
+  }
+
+  /** EPIC-P97: a message about the machine itself, belonging to no session. */
+  pushHubNotification(draft: NotificationDraft): HubNotification {
+    return this.storeNotification("", draft);
+  }
+
+  private storeNotification(sessionId: string, draft: NotificationDraft, action?: NotificationAction | null): HubNotification {
     const ts = new Date().toISOString();
     const res = this.db
       .prepare("INSERT INTO notifications (session_id, level, title, detail, kind, created_at, action, message_key, params) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")

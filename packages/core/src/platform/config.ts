@@ -91,6 +91,18 @@ export const HubConfig = z.object({
   /** EPIC-P97 (ADR-0137): file for secrets a person enters by hand. Default:
    * `$XDG_CONFIG_HOME/ancientvoid/secrets.env` (usually under `~/.config`). */
   secretsFile: z.string().min(1).optional(),
+  /** EPIC-P97 T97.4: watch for new accesses on this machine (env files, SSH
+   * hosts and keys, tool logins) in the home directory, the project roots and
+   * `roots`. Names, paths and modes only. */
+  accessWatch: z
+    .object({
+      enabled: z.boolean().default(true),
+      /** Default: the home directory of the hub's account. */
+      home: z.string().min(1).optional(),
+      roots: z.array(z.string().min(1)).default([]),
+      intervalMinutes: z.number().int().min(1).max(1440).default(15),
+    })
+    .prefault({}),
   /** EPIC-P91 (ADR-0129): Dark Factory — Vorgabe aus. */
   darkFactory: DarkFactoryConfig.prefault({}),
   /** Worker runner kind: "tmux" (default) | "process". */

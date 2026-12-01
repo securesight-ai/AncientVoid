@@ -29,6 +29,8 @@ import {
   ApprovalService,
   EventStore,
   AccessFile,
+  AccessWatch,
+  scanAccess,
   secretsFilePath,
   HubDatabase,
   acquireHubPidLock,
@@ -364,6 +366,17 @@ async function main(): Promise<void> {
 
   // K7: recover sessions from JSONL + snapshots before accepting traffic.
   sessions.enableAccess(access);
+  // EPIC-P97 T97.4: new env files, SSH hosts, keys and tool logins get one notification each.
+  const accessWatch = config.accessWatch.enabled
+    ? new AccessWatch({
+        db,
+        scan: (signal) =>
+          scanAccess({ home: config.accessWatch.home ?? homedir(), roots: [...config.projectRoots, ...config.accessWatch.roots], ignore: [access.state().path], signal }),
+        notify: (draft) => void sessions.pushHubNotification(draft),
+        intervalMs: config.accessWatch.intervalMinutes * 60_000,
+        log: (line) => logger.warn(line),
+      })
+    : undefined;
   const recovery = await sessions.recoverAll();
   logger.info("recovery finished", {
     recovered: recovery.recovered,
@@ -688,6 +701,7 @@ async function main(): Promise<void> {
     : null;
   const app = await createHubApp({
     access,
+    ...(accessWatch ? { accessWatch } : {}),
     sessions,
     browser,
     devices,
@@ -785,6 +799,7 @@ async function main(): Promise<void> {
   aimetrics?.start();
   hostMetrics?.start();
   scan?.start();
+  accessWatch?.start();
   // EPIC-P67 T67.5/T67.6: laufende Main-Synchronisation — ein Fetch je Projekt
   // je Takt (K8). Meldungen werden persistente Benachrichtigungen (mit
   // Aktionsknopf im ask-Modus) und gehen über onNotification an Web-Push.
@@ -852,6 +867,7 @@ async function main(): Promise<void> {
   const shutdown = async (sig: string) => {
     clearInterval(transcriptRefresh);
     access.stop();
+    accessWatch?.stop();
     automations.stop();
     darkTriggers.stop();
     issueBridge?.stop();

@@ -40,7 +40,10 @@ export type NotificationMessageKey =
   | "notification.recovered_uncontrollable"
   | "notification.process_exit"
   | "notification.access_needed"
-  | "notification.access_secret_seen";
+  | "notification.access_secret_seen"
+  | "notification.access_baseline"
+  | "notification.access_found"
+  | "notification.access_found_many";
 
 export interface HubNotification {
   id: number;

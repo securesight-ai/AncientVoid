@@ -20,6 +20,8 @@ const binDir = resolve(import.meta.dirname, "bin");
 export interface HubOptions {
   /** "process" (default) or "tmux" — the tmux runner gets a private tmux server. */
   runner?: "process" | "tmux";
+  /** EPIC-P97: watch the hub's own empty `home` and the project roots for new accesses. */
+  accessWatch?: boolean;
   interruptedDummy?: { resume: boolean; auto?: boolean; failResume?: boolean };
   /** ADR-0076 Nachtrag: der Dummy stirbt im ersten Zug am Kontingent —
    * Suite für die Limit-Wiederaufnahme (e2e/specs/limit-auto-resume.spec.ts). */
@@ -209,6 +211,8 @@ export class TestHub {
       dataDir: this.dataDir,
       // EPIC-P97: never the real secrets file of the machine the specs run on.
       secretsFile: join(this.root, "secrets.env"),
+      // Off unless a spec asks: and then only ever on a home of its own.
+      accessWatch: { enabled: this.options.accessWatch ?? false, home: join(this.root, "home") },
       autoResumeInterrupted: this.options.interruptedDummy?.auto ?? false,
       ...(this.options.hostId ? { hostId: this.options.hostId } : {}),
       ...(this.options.label ? { hostLabel: this.options.label } : {}),

@@ -138,7 +138,7 @@ scheitern Aktionen sichtbar — kein Rückfall auf direktes Lesen.
   → AC-P97-2
 - [x] **T97.3** Anhalten vor dem Senden (Hub + Eingabefeld), „Trotzdem senden“.
   → AC-P97-3
-- [ ] **T97.4** Überwachung auf neue Zugänge mit Bestand, Meldung und
+- [x] **T97.4** Überwachung auf neue Zugänge mit Bestand, Meldung und
   Rechte-Hinweisen. → AC-P97-4
 - [ ] **T97.5** `hubctl secrets run` und Mitteilung an Sitzungen. → AC-P97-5
 - [ ] **T97.6** Ansicht „Zugänge“ (Pfad mit Kopieren, Namen, Funde, offene

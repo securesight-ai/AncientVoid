@@ -66,6 +66,21 @@ Nicht angehalten werden die aus Funden zusammengesetzten Aufträge (Code-, Forge
 Browser- und Review-Rückmeldungen; sie zitieren Quelltext) und der Inhalt von
 Anhängen. Dort greift nur die Schwärzung.
 
+## Überwachung auf neue Zugänge (T97.4)
+
+Beim Start und alle 15 Minuten (`accessWatch`) sucht der Hub im Home-Verzeichnis,
+in den Projektwurzeln und in `accessWatch.roots` nach `.env`-artigen Dateien mit
+Zugangsvariablen, SSH-Hosts, privaten Schlüsseln und Anmeldedateien bekannter
+Werkzeuge. Gespeichert werden Art, Pfad, Name und Rechte; Werte werden weder
+gespeichert noch verglichen. Der erste Lauf meldet eine Übersicht, danach jede
+Neuerung einmal (ab sechs Fundorten gebündelt) als Benachrichtigung ohne Session.
+Ein Lauf an einer Grenze gilt als unvollständig und vergisst nichts.
+
+Ausgelassen werden Abhängigkeits-, Bau-, Cache- und Datenordner (auch `data` und
+`worktrees`, damit Session-Kopien nicht als neu gelten), verlinkte Ordner und
+alles tiefer als vier Ebenen unter `~/.config`. Was dort liegt, meldet die
+Überwachung nicht.
+
 ## Verworfen
 
 - Verschlüsselte Ablage: Hub und Agenten teilen sich das Konto, der Schlüssel
