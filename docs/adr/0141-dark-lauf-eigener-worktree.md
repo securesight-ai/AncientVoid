@@ -1,6 +1,6 @@
 # ADR-0141 — Ein Dark-Lauf zieht selbst und arbeitet in seinem eigenen Worktree
 
-Status: angenommen (Nutzermeldung 01.12.2026, BUG-0332: „Wenn ein Loop startet, muss zuerst
+Status: angenommen (Nutzermeldung 01.12.2026, BUG-0334: „Wenn ein Loop startet, muss zuerst
 alles sauber gezogen werden, vom System selbst ohne User, so dass der Loop sauber starten und
 durchlaufen kann") · Bezug: ADR-0129, ADR-0133, EPIC-P91.
 

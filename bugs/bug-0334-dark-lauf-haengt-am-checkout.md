@@ -1,5 +1,5 @@
 ---
-id: BUG-0332
+id: BUG-0334
 slug: dark-lauf-haengt-am-checkout
 status: in-progress
 severity: S2
@@ -12,7 +12,7 @@ created: 2026-12-01
 reporter: "Nutzer (PWA, Meldung 01.12.2026); Ursache Agent"
 ---
 
-# BUG-0332 — Dark-Lauf blockiert am Zustand des Projekt-Checkouts, statt selbst sauber zu ziehen
+# BUG-0334 — Dark-Lauf blockiert am Zustand des Projekt-Checkouts, statt selbst sauber zu ziehen
 
 ## Gesehen
 
@@ -77,6 +77,12 @@ Arbeitsbaum nicht sauber — ein Dark-Lauf übernimmt keine fremden Änderungen�
 vor dem ersten Zug, Zweig per `checkout -b` im Projekt-Checkout, am Ende Zurückstellen des
 ursprünglichen Zweigs. `packages/loops/ralph-hub/src/index.ts`, `seedState()`: las die
 Epic-Datei aus dem Checkout statt von der Basis.
+
+## Nachtrag
+
+Umnummeriert von BUG-0332 auf BUG-0334 (01.12.2026): Auf `main` wurde die 0332 zwischenzeitlich
+für einen Terminal-Fix vergeben; der Fix-Commit dieses PR trägt noch die alte Nummer in seiner
+Zusammenfassung — gemeint ist diese Akte.
 
 ## Handoff
 
