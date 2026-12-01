@@ -7,8 +7,9 @@ export type LoopControl = (typeof LOOP_CONTROLS)[number];
 export interface LoopOption {
   key: string;
   label: string;
-  /** `model`: a model from the catalog of the adapter named by `of` (ADR-0140). */
-  kind: "select" | "text" | "toggle" | "model";
+  /** `model`: a model from the catalog of the adapter named by `of` (ADR-0140).
+   * `target`: a target of the loop — typed, or picked from `listTargets()` (ADR-0142). */
+  kind: "select" | "text" | "toggle" | "model" | "target";
   choices?: readonly { value: string; label: string }[];
   required?: boolean;
   /** ADR-0140: required only while the named option has no value (the command is owed only without an agent). */
@@ -65,6 +66,22 @@ export interface LoopCapabilities {
   options: readonly LoopOption[];
   /** Nur Loops mit Einrichtung pro Repo. */
   onboarding?: LoopOnboarding;
+}
+
+/**
+ * ADR-0142: ein Dokument, das ein Loop als Ziel nimmt — der Loop listet es, niemand tippt eine Kennung.
+ * Die Art ist der Wortschatz des Loops (ralph-hub: `task`, `epic`, `bug`, `adr`, `prd`).
+ */
+export interface LoopTarget {
+  /** Was in die Ziel-Option kommt (z. B. `EPIC-P96`, `T96.1`, `BUG-0334`, `ADR-0141`). */
+  id: string;
+  kind: string;
+  /** Titel für die Liste. */
+  label: string;
+  /** Pfad im Projekt. */
+  path: string;
+  /** Erledigt: wird gelistet, aber nicht für einen neuen Lauf nahegelegt. */
+  done?: boolean;
 }
 
 /** Startauswahl, wie der Connector sie sieht (Projekt und Ziel kommen vom Hub). */
@@ -205,6 +222,11 @@ export interface LoopConnector {
   onboard?(input: { options: Record<string, string>; secret?: string }, signal: AbortSignal): Promise<LoopOnboardResult>;
   /** Trennt den Hub vom Loop. Das Loop-System selbst läuft weiter (nur beobachtet/gesteuert, nie beendet). */
   stop(handle: SessionHandle, ctx: AdapterContext): Promise<void>;
+  /**
+   * ADR-0142: die Ziele eines Projekts, die dieser Loop nehmen kann. Wirft nie — ohne Projekt
+   * oder ohne Dokumente kommt eine leere Liste. Absent = Ziele werden getippt.
+   */
+  listTargets?(project: string): Promise<LoopTarget[]>;
 }
 
 export type LoopConnectorFactory = (config?: Readonly<Record<string, unknown>>) => LoopConnector;

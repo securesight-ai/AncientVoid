@@ -53,9 +53,6 @@
     "apps/hub": {
       "entry": [
         "test/fixtures/**"
-      ],
-      "ignoreDependencies": [
-        "@ancientvoid/loop-ralph-hub"
       ]
     }
   }

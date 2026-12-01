@@ -47,7 +47,22 @@ export async function runLoopContractTests(
     for (const o of c.options) {
       if (!o.key || !o.label) throw new Error("option braucht key und label");
       if (o.kind === "select" && !o.choices?.length) throw new Error(`select-Option „${o.key}“ ohne choices`);
+      if (o.kind === "model" && !o.of) throw new Error(`model-Option „${o.key}“ ohne of`);
+      // ADR-0142: eine Ziel-Auswahl ohne Liste wäre ein Feld, das nichts anbieten kann.
+      if (o.kind === "target" && !connector.listTargets) throw new Error(`target-Option „${o.key}“, aber listTargets() fehlt`);
     }
+  });
+
+  await check("listTargets(): Einträge mit id, kind, label, path; ohne Dokumente leer, nie ein Wurf (ADR-0142)", async () => {
+    if (!connector.listTargets) return;
+    const targets = await connector.listTargets(process.cwd());
+    if (!Array.isArray(targets)) throw new Error("listTargets() muss ein Array liefern");
+    for (const t of targets) {
+      for (const key of ["id", "kind", "label", "path"] as const) {
+        if (typeof t[key] !== "string" || !t[key]) throw new Error(`Ziel ohne ${key}: ${JSON.stringify(t)}`);
+      }
+    }
+    if (targets.some((t) => !/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(t.id))) throw new Error("Ziel-Kennung outside what the target option accepts");
   });
 
   await check("onboarding: Felder stimmig, onboard() vorhanden und lehnt ein leeres Geheimnis laut ab", async () => {

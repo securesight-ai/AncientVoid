@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { LoopInfo, LoopOnboardResult } from "@ancientvoid/contracts";
+import { isProjectPathAllowed } from "@ancientvoid/core";
 import type { RouteContext } from "../../route-context.ts";
 
 const ONBOARD_TIMEOUT_MS = 180_000;
@@ -7,6 +8,18 @@ const ONBOARD_TIMEOUT_MS = 180_000;
 /** EPIC-P19: welche Loops es gibt und ob sie startbar sind. Keine Secrets, nur Fähigkeiten und Gründe. */
 export function registerLoopsRoutes(app: FastifyInstance, ctx: RouteContext): void {
   app.get("/api/loops", async (): Promise<LoopInfo[]> => ctx.loops.list());
+
+  // ADR-0142: die Ziele eines Loops im Projekt — gelesen, nicht getippt. Lesend (Policy `read`);
+  // der Pfad nur innerhalb der projectRoots, wie beim Session-Start.
+  app.get<{ Params: { id: string }; Querystring: { project?: string } }>("/api/loops/:id/targets", async (req, reply) => {
+    const project = req.query.project;
+    if (!project) return reply.code(400).send({ error: "project fehlt" });
+    if (!(await isProjectPathAllowed(project, ctx.projectRoots ?? []))) return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
+    const connector = ctx.loops.connector(req.params.id);
+    if (!connector) return reply.code(404).send({ error: "unbekannter Loop" });
+    if (!connector.listTargets) return reply.code(404).send({ error: `Loop „${req.params.id}“ listet keine Ziele — das Ziel wird getippt` });
+    return connector.listTargets(project);
+  });
 
   // EPIC-P91 (ADR-0129 §4): Not-Aus, Limits und Laufhistorie — nur lesend; geschaltet wird in der Hub-Config.
   app.get("/api/dark-factory", async (_req, reply) => {

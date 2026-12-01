@@ -168,7 +168,9 @@ export class DarkRun {
       const listed = await this.out("verify", ["git", "ls-tree", "-r", "--name-only", `refs/remotes/origin/${limits.baseBranch}`, "--", "epics", "bugs"]);
       const previous = this.h.cursor.previous;
       const resume = previous && !previous.merged && !this.h.fresh ? previous : null;
-      if (!resume?.criteria?.length && !this.h.hasAssignment(listed.split("\n"))) throw new Blocked("verify", `Kein Auftrag: weder Anforderungstext noch Epic- oder Bug-Datei zu ${this.h.target}`);
+      // ADR-0142: auch eine Aufgabe aus einem Epic der Basis ist ein Auftrag — sie steht nicht in der Pfadliste.
+      if (!resume?.criteria?.length && !this.h.hasAssignment(listed.split("\n")) && !(await this.taskOnBase(`refs/remotes/origin/${limits.baseBranch}`, this.h.target)))
+        throw new Blocked("verify", `Kein Auftrag: weder Anforderungstext noch Epic-, Bug- oder ADR-Datei noch Aufgabe zu ${this.h.target}`);
       if (resume && (await this.branchState(resume.branch)).exists) await this.continueBranch(resume);
       else await this.freshBranch(limits);
     });
@@ -185,6 +187,12 @@ export class DarkRun {
    */
   private worktreeOf(branch: string): string {
     return join(this.h.worktreesDir, branch.replaceAll("/", "_"));
+  }
+
+  /** Steht die Aufgabe (`T96.1`) als Zeile in einem Epic der Basis? Feste Zeichenkette, kein Muster. */
+  private async taskOnBase(ref: string, task: string): Promise<boolean> {
+    if (!/^T\d+\.\d+$/.test(task)) return false;
+    return (await this.run(["git", "grep", "-q", "-F", `**${task}**`, ref, "--", "epics"])).code === 0;
   }
 
   /** Der Zweig, auf den ein Verzeichnis ausgecheckt ist. */

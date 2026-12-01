@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LoopInfo, LoopCapabilities, LoopOnboarding } from "@ancientvoid/contracts";
 import { loopBlocker, onboardProjectDefaults, onboardSelectDefaults } from "../../../src/features/loops/loop-form.ts";
+import { filterTargets } from "../../../src/features/loops/LoopPicker.tsx";
 
 const caps = (over: Partial<LoopCapabilities>): LoopCapabilities => ({ agents: "external", intake: ["backlog"], modes: [], riskyModes: [], orchestrators: [], controls: [], gates: [], asks: "none", options: [], ...over });
 const info = (c: LoopCapabilities): LoopInfo => ({ id: "x", label: "X", description: "", transport: "cli", available: true, capabilities: c });
@@ -118,5 +119,28 @@ describe("loopBlocker: Pflicht nur ohne Agent (ADR-0140)", () => {
   it("ein erfundener Agent bleibt ein eigener Weg: ohne Agent und ohne Befehl fehlt der Befehl, nicht das Ziel", () => {
     expect(loopBlocker(i, { id: "x", options: { target: "T1" } }, true)).toBe(`${befehl} fehlt`);
     expect(loopBlocker(i, { id: "x", options: { agent: "cursor" } }, true)).toBe("Ziel fehlt");
+  });
+});
+
+describe("filterTargets: die Ziele eines Loops mit Suche und Art-Filter (ADR-0142)", () => {
+  const t = (id: string, kind: string, label: string, done = false) => ({ id, kind, label, path: `${kind}/${id}.md`, ...(done ? { done: true } : {}) });
+  const targets = [t("T96.0", "task", "EPIC-P96: Epic anlegen", true), t("EPIC-P96", "epic", "EPIC-P96 — Dark Fabric"), t("T96.1", "task", "EPIC-P96: ADR-Entwurf"), t("ADR-0141", "adr", "ADR-0141 — Worktree"), t("BUG-0334", "bug", "BUG-0334 — Checkout")];
+
+  it("ohne Suche alles, Offene vor Erledigten", () => {
+    expect(filterTargets(targets, "", "").map((x) => x.id)).toEqual(["EPIC-P96", "T96.1", "ADR-0141", "BUG-0334", "T96.0"]);
+  });
+
+  it("jedes Wort muss in Kennung, Art oder Titel stecken; die Art grenzt ein", () => {
+    // Treffer in Kennung, Art oder Titel — in der Reihenfolge der Liste.
+    expect(filterTargets(targets, "adr", "").map((x) => x.id)).toEqual(["T96.1", "ADR-0141"]);
+    expect(filterTargets(targets, "ADR", "adr").map((x) => x.id)).toEqual(["ADR-0141"]);
+    expect(filterTargets(targets, "epic-p96 entwurf", "task").map((x) => x.id)).toEqual(["T96.1"]);
+    expect(filterTargets(targets, "gibt-es-nicht", "")).toEqual([]);
+  });
+
+  it("höchstens 50 Treffer — der Rest steht in der Hinweiszeile", () => {
+    const many = Array.from({ length: 80 }, (_, i) => t(`BUG-${String(i).padStart(4, "0")}`, "bug", `Bug ${i}`));
+    expect(filterTargets(many, "", "")).toHaveLength(50);
+    expect(filterTargets(many, "", "", 80)).toHaveLength(80);
   });
 });

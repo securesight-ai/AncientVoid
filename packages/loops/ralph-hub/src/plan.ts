@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import type { LoopDarkCriterion } from "@ancientvoid/contracts";
+import type { LoopDarkCriterion, LoopTarget } from "@ancientvoid/contracts";
 
 /**
  * ADR-0133: woraus ein Dark-Lauf seinen Auftrag und seine Abnahmekriterien
@@ -23,9 +23,21 @@ const clip = (s: string, max: number): string => (s.length > max ? `${s.slice(0,
 /** `<Ziel>.md` oder `<Ziel>-….md`: `EPIC-P9` meint nie `EPIC-P90`. */
 const namesTarget = (file: string, target: string): boolean => file === `${target}.md` || (file.startsWith(`${target}-`) && file.endsWith(".md"));
 
-/** Gibt es unter diesen Repo-Pfaden eine Epic- oder Bug-Datei zum Ziel? */
+/** `ADR-0141` → `0141`: ADRs heißen nach ihrer Nummer, nicht nach ihrer Kennung. */
+const adrNumber = (target: string): string | undefined => /^ADR-(\d{1,4})$/i.exec(target)?.[1]?.padStart(4, "0");
+
+/** Gibt es unter diesen Repo-Pfaden eine Epic-, Bug-, ADR- oder PRD-Datei zum Ziel? */
 export const hasTargetFile = (paths: readonly string[], target: string): boolean =>
-  paths.some((p) => (p.startsWith("epics/") && namesTarget(p.slice(6), target)) || (p.startsWith("bugs/") && namesTarget(p.slice(5), target.toLowerCase())));
+  paths.some((p) => {
+    if (p.startsWith("epics/")) {
+      const file = p.slice(6);
+      if (/^PRD$/i.test(target)) return file.includes("PRD");
+      return namesTarget(file, target);
+    }
+    if (p.startsWith("bugs/")) return namesTarget(p.slice(5), target.toLowerCase());
+    if (p.startsWith("docs/adr/")) return adrNumber(target) !== undefined && p.slice(9).startsWith(`${adrNumber(target)}-`);
+    return false;
+  });
 
 /**
  * Tasks aus der Epic-Datei des Ziels (epics/<target>*.md); ohne Datei leer.
@@ -44,11 +56,94 @@ export function epicTasks(workdir: string, target: string, exact = false): LoopD
   return [...tasks].slice(0, 500).map(([id, text]) => ({ id, text: text || id }));
 }
 
-/** Der Auftrag eines Laufs: der Text vom Start und die Bug-Datei des Ziels, soweit vorhanden. */
+const readOr = (path: string): string | null => {
+  try {
+    return readFileSync(path, "utf8");
+  } catch {
+    return null;
+  }
+};
+const titleOf = (text: string): string => clip((text.split("\n").find((l) => l.startsWith("# ")) ?? "").replace(/^#\s+/, "").trim(), 160);
+const filesIn = (dir: string): string[] => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".md")).sort() : []);
+
+/**
+ * ADR-0142: die Ziele eines Projekts, die ein Loop nehmen kann — Epics mit ihren Aufgaben, Bugs,
+ * ADRs, die PRD. Gelesen aus dem Checkout; erledigte Aufgaben und Bugs stehen mit `done` dabei.
+ */
+export function listTargets(workdir: string): LoopTarget[] {
+  const out: LoopTarget[] = [];
+  for (const file of filesIn(join(workdir, "epics"))) {
+    const text = readOr(join(workdir, "epics", file));
+    if (text === null || file === "README.md") continue;
+    if (file.includes("PRD")) {
+      out.push({ id: "PRD", kind: "prd", label: titleOf(text) || file, path: `epics/${file}` });
+      continue;
+    }
+    const id = /^EPIC-[A-Za-z]?\d+/.exec(file)?.[0];
+    if (!id) continue;
+    out.push({ id, kind: "epic", label: titleOf(text) || file, path: `epics/${file}` });
+    for (const line of text.split("\n")) {
+      const hit = TASK_LINE.exec(line);
+      if (!hit || !/^T\d/.test(hit[1]!)) continue;
+      // Der Titel endet vor den Vermerken der Zeile (→ Gate, **Loop:**, **AC:**, **Deps:**).
+      const text = hit[2]!.replace(/^[\s:—–-]+/, "").split(/\s*(?:→|·\s*\*\*|\*\*(?:Loop|AC|Dep|Deps|Depends)\b)/)[0]!.trim();
+      out.push({ id: hit[1]!, kind: "task", label: `${id}: ${text || hit[1]!}`, path: `epics/${file}`, done: /\[[xX]\]/.test(hit[0]) });
+    }
+  }
+  for (const file of filesIn(join(workdir, "bugs"))) {
+    const text = readOr(join(workdir, "bugs", file));
+    const number = /^bug-(\d+)-/.exec(file)?.[1];
+    if (text === null || !number) continue;
+    out.push({ id: `BUG-${number}`, kind: "bug", label: titleOf(text) || file, path: `bugs/${file}`, done: /^status:\s*(done|wont-fix)\b/m.test(text) });
+  }
+  for (const file of filesIn(join(workdir, "docs", "adr"))) {
+    const text = readOr(join(workdir, "docs", "adr", file));
+    const number = /^(\d{4})-/.exec(file)?.[1];
+    if (text === null || !number) continue;
+    out.push({ id: `ADR-${number}`, kind: "adr", label: titleOf(text) || file, path: `docs/adr/${file}` });
+  }
+  return out;
+}
+
+/** Die Aufgabe eines Epics als Auftrag: die Zeile samt der Abnahmekriterien, die sie nennt (`→ AC-P96-1/2/5`). */
+function taskRequirement(workdir: string, task: string): string | null {
+  if (!/^T\d+\.\d+$/.test(task)) return null;
+  for (const file of filesIn(join(workdir, "epics"))) {
+    const text = readOr(join(workdir, "epics", file));
+    if (text === null) continue;
+    const line = text.split("\n").find((l) => TASK_LINE.exec(l)?.[1] === task);
+    if (!line) continue;
+    const epic = /^EPIC-[A-Za-z]?\d+/.exec(file)?.[0] ?? file;
+    const named = /AC-[A-Za-z]+\d+-[\d/]+/.exec(line)?.[0];
+    const criteria = named
+      ? [...new Set(named.replace(/^AC-[A-Za-z]+\d+-/, "").split("/").map((n) => `${named.split("-").slice(0, -1).join("-")}-${n}`))]
+          .flatMap((id) => {
+            const hit = text.split("\n").find((l) => l.startsWith(`- **${id}`));
+            return hit ? [`- ${hit.replace(/^[-\s]+/, "").replace(/\*\*/g, "").trim()}`] : [];
+          })
+      : [];
+    return [`Aufgabe ${task} aus ${epic} (${file}):`, TASK_LINE.exec(line)![2]!.replace(/^[\s:—–-]+/, "").trim(), ...(criteria.length ? ["", "Abnahmekriterien des Epics dazu:", ...criteria] : [])].join("\n");
+  }
+  return null;
+}
+
+/**
+ * Der Auftrag eines Laufs: der Text vom Start, die Bug-Datei oder das ADR des Ziels, oder die
+ * Aufgabe aus ihrem Epic — soweit vorhanden. Der Text ist gekürzt; der Agent liest das Dokument selbst.
+ */
 export function readRequirement(workdir: string, target: string, goal: string | null): string | null {
-  const dir = join(workdir, "bugs");
-  const file = existsSync(dir) ? readdirSync(dir).find((f) => namesTarget(f, target.toLowerCase())) : undefined;
-  const text = [goal, file ? readFileSync(join(dir, file), "utf8") : null].map((part) => part?.trim()).filter(Boolean).join("\n\n");
+  const bugDir = join(workdir, "bugs");
+  const bug = existsSync(bugDir) ? readdirSync(bugDir).find((f) => namesTarget(f, target.toLowerCase())) : undefined;
+  const adr = adrNumber(target) ? filesIn(join(workdir, "docs", "adr")).find((f) => f.startsWith(`${adrNumber(target)}-`)) : undefined;
+  const doc = bug ? readOr(join(bugDir, bug)) : adr ? readOr(join(workdir, "docs", "adr", adr)) : null;
+  const text = [
+    goal,
+    doc ? (adr ? `Setze ${target.toUpperCase()} um. Dokument: docs/adr/${adr} (Text gekürzt — lies die Datei im Projekt):\n${doc}` : doc) : null,
+    taskRequirement(workdir, target),
+  ]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join("\n\n");
   return text ? clip(text, REQUIREMENT_CHARS) : null;
 }
 

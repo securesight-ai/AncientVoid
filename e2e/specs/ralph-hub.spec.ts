@@ -23,7 +23,7 @@ test.describe("Ralph im Hub (EPIC-P54)", () => {
     await app.getByRole("button", { name: "Neue Session" }).click();
     const loop = app.getByLabel("Loop", { exact: true });
     await loop.selectOption("ralph-hub");
-    await app.getByLabel("Ziel (Epic, Bug oder neuer Kurzname)").fill("EPIC-T1");
+    await app.getByLabel("Ziel (Epic, Aufgabe, Bug, ADR oder neuer Kurzname)").fill("EPIC-T1");
     await app.getByLabel(/Agenten-Befehl/).fill(agent);
     await app.getByRole("button", { name: "Starten" }).click();
     await expect(app).toHaveURL(/#\/sessions\//, { timeout: 15_000 });
@@ -49,7 +49,7 @@ test.describe("Ralph im Hub (EPIC-P54)", () => {
   test("ohne Agenten-Befehl kein Start — Pflichtfeld blockiert laut (AC-P54-3)", async ({ app }) => {
     await app.getByRole("button", { name: "Neue Session" }).click();
     await app.getByLabel("Loop", { exact: true }).selectOption("ralph-hub");
-    await app.getByLabel("Ziel (Epic, Bug oder neuer Kurzname)").fill("EPIC-T1");
+    await app.getByLabel("Ziel (Epic, Aufgabe, Bug, ADR oder neuer Kurzname)").fill("EPIC-T1");
     // Mit einem Standard-Agenten des Hubs ist der Befehl freiwillig; „Eigener Befehl“ verlangt ihn (ADR-0140).
     await expect(app.getByRole("button", { name: "Starten" })).toBeEnabled();
     await app.getByLabel("Agent", { exact: true }).selectOption("");
@@ -58,6 +58,40 @@ test.describe("Ralph im Hub (EPIC-P54)", () => {
     await expect(app.locator(".loop-block")).toContainText(/fehlt/);
     await app.getByLabel(/Agenten-Befehl/).fill(agent);
     await expect(start).toBeEnabled();
+  });
+
+  test("Das Ziel kommt aus den Dokumenten des Projekts — Liste mit Suche statt getippter Kennung (ADR-0142)", async ({ app, hub }) => {
+    // Was ein Projekt an Zielen trägt: ein Epic mit einer Aufgabe, ein ADR, ein Bug.
+    mkdirSync(`${hub.alpha}/epics`, { recursive: true });
+    mkdirSync(`${hub.alpha}/docs/adr`, { recursive: true });
+    mkdirSync(`${hub.alpha}/bugs`, { recursive: true });
+    writeFileSync(`${hub.alpha}/epics/EPIC-T1-e2e.md`, "# EPIC-T1 — Testepic\n\n- [ ] **T1.1** Erste Aufgabe\n");
+    writeFileSync(`${hub.alpha}/docs/adr/0001-test.md`, "# ADR-0001 — Testentscheidung\n");
+    writeFileSync(`${hub.alpha}/bugs/bug-0001-test.md`, "---\nstatus: open\n---\n\n# BUG-0001 — Testfehler\n");
+    await app.getByRole("button", { name: "Neue Session" }).click();
+    await app.getByLabel("Loop", { exact: true }).selectOption("ralph-hub");
+    const ziel = app.getByLabel("Ziel (Epic, Aufgabe, Bug, ADR oder neuer Kurzname)");
+    await app.getByText("Aus den Dokumenten des Projekts wählen").click();
+    const list = app.locator(".loop-target-list");
+    await expect(list).toContainText("EPIC-T1");
+    await expect(list).toContainText("T1.1");
+    await expect(list).toContainText("ADR-0001");
+    await expect(list).toContainText("BUG-0001");
+    // Die Suche grenzt ein; ein Antippeln setzt die Kennung ins Feld.
+    const suche = app.getByLabel("Suchen: Epic, Aufgabe, Bug, ADR …");
+    await suche.fill("ADR");
+    await expect(list.locator("li")).toHaveCount(1);
+    await list.getByRole("button", { name: /ADR-0001/ }).click();
+    await expect(ziel).toHaveValue("ADR-0001");
+    await suche.fill("T1.1");
+    await list.getByRole("button", { name: /T1\.1/ }).click();
+    await expect(ziel).toHaveValue("T1.1");
+    // Gewählt ist gewählt: der Start nimmt die Kennung aus dem Feld, ohne dass jemand sie tippte.
+    await app.getByRole("button", { name: "Starten" }).click();
+    await expect(app).toHaveURL(/#\/sessions\//, { timeout: 15_000 });
+    const id = app.url().split("/sessions/")[1]!.split(/[?#]/)[0]!;
+    const created = (await hub.events(id)).find((e) => e.payload?.kind === "session.created");
+    expect((created?.payload?.args as { loop?: { options?: Record<string, string> } })?.loop?.options?.target).toBe("T1.1");
   });
 
   test("Agent und Modell kommen aus dem Katalog, der Befehl folgt dem Standard — kein Freitext nötig (ADR-0140, EPIC-P88 T88.8a)", async ({ app, hub }) => {
@@ -78,7 +112,7 @@ test.describe("Ralph im Hub (EPIC-P54)", () => {
     await modell.selectOption("");
     await expect(modell).toHaveValue("");
     await modell.selectOption("claude-sonnet-5");
-    await app.getByLabel("Ziel (Epic, Bug oder neuer Kurzname)").fill("EPIC-T1");
+    await app.getByLabel("Ziel (Epic, Aufgabe, Bug, ADR oder neuer Kurzname)").fill("EPIC-T1");
     const start = app.getByRole("button", { name: "Starten" });
     await expect(start).toBeEnabled();
     await start.click();
@@ -134,7 +168,7 @@ test.describe("Dark Factory (EPIC-P91, ADR-0129)", () => {
     await app.getByRole("button", { name: "Neue Session" }).click();
     await app.getByLabel("Loop", { exact: true }).selectOption("ralph-hub");
     await expect(app.getByLabel("Betriebsart")).toHaveValue("goal-gate");
-    await app.getByLabel("Ziel (Epic, Bug oder neuer Kurzname)").fill("EPIC-T2");
+    await app.getByLabel("Ziel (Epic, Aufgabe, Bug, ADR oder neuer Kurzname)").fill("EPIC-T2");
     await app.getByLabel(/Agenten-Befehl/).fill(agent);
     await app.getByLabel("Betriebsart").selectOption("dark");
     const start = app.getByRole("button", { name: "Starten" });
@@ -164,7 +198,7 @@ test.describe("Dark Factory (EPIC-P91, ADR-0129)", () => {
     repo.setChecks("FAILURE");
     await app.getByRole("button", { name: "Neue Session" }).click();
     await app.getByLabel("Loop", { exact: true }).selectOption("ralph-hub");
-    await app.getByLabel("Ziel (Epic, Bug oder neuer Kurzname)").fill("EPIC-T3");
+    await app.getByLabel("Ziel (Epic, Aufgabe, Bug, ADR oder neuer Kurzname)").fill("EPIC-T3");
     await app.getByLabel(/Agenten-Befehl/).fill(agent);
     await app.getByLabel("Betriebsart").selectOption("dark");
     await app.getByLabel("Außenwirkung bestätigen").check();
