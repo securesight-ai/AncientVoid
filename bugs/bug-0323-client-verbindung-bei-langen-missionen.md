@@ -80,6 +80,12 @@ Job (Vorlauf, 00:03Z): state failed, "Hub neu gestartet — der Lauf endete
 | Integration | `apps/hubctl/test/scan.integration.test.ts` — hubctl pollt den Job bis zum Ende | rot ohne Fix, grün mit Fix |
 | E2E | `e2e/specs/pentest-zwei-backends.spec.ts` — Lauf über die Oberfläche, Ergebnis im Verlauf | grün (18,3 s: der schnelle Zyklus holt es) |
 
+**Live-Re-Verify (01.12.2026, Code gemergt in `cd5bc653`):** Der Start antwortet
+sofort und hubctl lies den Job auf der laufenden Instanz — auch über einen
+Hub-Neustart mitten im Lauf hinweg (der Auftrag selbst wurde nach dem Neustart
+zu Ende gelesen, K7 hielt). Nachlass: Der Poll soll einen kurzen Hub-Ausfall
+sauber überstehen statt mit `fetch failed` abzubrechen — Entscheidung beim Nutzer.
+
 ## Fix
 
 Auftragsgemäß (Auftrag des Nutzers am 01.12.2026): der Start antwortet sofort mit dem Job,

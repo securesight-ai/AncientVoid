@@ -1,7 +1,7 @@
 ---
 id: BUG-0324
 slug: missionen-ueberleben-den-hub-neustart-nicht
-status: in-progress
+status: done
 severity: S2
 area: core
 instance: dev
@@ -80,8 +80,10 @@ der Zeitgrenze des Hubs (K9)." — ARTEXs Settle-Runde lief noch
 | Unit | `packages/core/test/modules/scan/multi-backend.test.ts` (Wiederansetzen, ohne Quelle, Leine abgelaufen) | rot (neue Fälle) |
 | Unit | `packages/core/test/modules/scan/artex-backend.test.ts` (`onSourceRef`, `resume`) | rot (neue Fälle) |
 
-**Live-Re-Verify (ausstehend, nach Deploy):** Mission starten, Hub mitten im
-Lauf neu starten, Job muss danach im Journal zu Ende gelesen werden.
+**Live-Re-Verify (01.12.2026, gemergt in `d5cdb44b`):** echte Mission über die
+laufende Instanz (Job `c2c84a60`, ARTEX-Auftrag 9, Quellenangabe im Journal).
+Hub mitten im Lauf neu gestartet — der Job wurde wieder angesetzt und las zu
+Ende: done, finishedAt 14:11:03Z, Zusammenfassung da.
 
 ## Eingrenzung
 
@@ -95,5 +97,5 @@ beim Abschreiben. ADR-0118, Nachtrag vom 2026-12-01.
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
-- [ ] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
+- [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
 - [x] `bugfix` — Fix im zugehörigen PR (Test rot ohne Fix, grün mit Fix)
