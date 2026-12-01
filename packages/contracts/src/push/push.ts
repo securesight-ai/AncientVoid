@@ -85,6 +85,8 @@ export interface PushPayload {
   category: PushCategory;
   sessionId: string;
   hostId: string;
+  /** EPIC-P97: a message without a session; the app opens this view. */
+  view?: "access";
   /** EPIC-P61 / ADR-0101: rendered from the server catalog in the subscription's language. */
   title?: string;
   body?: string;

@@ -1,5 +1,6 @@
-import { promptEnhancerSettingsPath, type PromptEnhancerPreferences, type PromptEnhancerSettings } from "@ancientvoid/contracts";
+import { accessInventoryPath, accessPath, accessScanPath, promptEnhancerSettingsPath, type PromptEnhancerPreferences, type PromptEnhancerSettings } from "@ancientvoid/contracts";
 import { fetchHeld } from "./secret-hold.ts";
+import type { AccessInventory, AccessState } from "@ancientvoid/contracts";
 import type { EvalLaunch, EvalLaunchList } from "@ancientvoid/contracts";
 import { compactionSettingsPath, type CompactionSettings, type ContextMetadata } from "@ancientvoid/contracts";
 import { errorText } from "./i18n/index.ts";
@@ -981,6 +982,12 @@ async function apiResponse(path: string, init?: RequestInit): Promise<Response> 
   return res;
 }
 
+/** K10: the answer and, when the service worker replayed a saved one, from when. */
+async function stamped<T>(path: string): Promise<{ data: T; cachedAt: string | null }> {
+  const res = await apiResponse(path);
+  return { data: (await res.json()) as T, cachedAt: res.headers.get("X-AncientVoid-Cached-At") };
+}
+
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await apiResponse(path, init);
   if (res.status === 204) return undefined as T;
@@ -1202,6 +1209,10 @@ function createHubApi(P: (path: string) => string) {
     api<TeamPairingStatus>(P("/api/teams/pairings/current/confirm"), { method: "POST", body: JSON.stringify({ code }) }),
   teamConfirmCodeA: (code: string) =>
     api<TeamPairingStatus>(P("/api/teams/join/confirm"), { method: "POST", body: JSON.stringify({ code }) }),
+  // EPIC-P97: names, paths and modes — the hub never sends a value.
+  accessState: () => stamped<AccessState>(P(accessPath)),
+  accessInventory: () => stamped<AccessInventory>(P(accessInventoryPath)),
+  accessScan: () => api<AccessInventory>(P(accessScanPath), { method: "POST", body: "{}" }),
   fleetPeers: () => api<FleetPeer[]>(P("/api/fleet/peers")),
   fleetAddPeer: (url: string, code: string) =>
     api<FleetPeer>(P("/api/fleet/peers"), { method: "POST", body: JSON.stringify({ url, code }) }),

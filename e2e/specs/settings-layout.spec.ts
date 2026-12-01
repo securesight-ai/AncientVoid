@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
  * Die Liste entspricht der DOM-Reihenfolge auf dem Handy. */
 const GROUPS = [
   "Darstellung", "Sidebar", "Schrift", "Darstellungs- und Layout-Presets", "Vorschau",
-  "Benachrichtigungen", "Töne", "Spracheingabe", "Sprachausgabe", "Geräte", "Flotte",
+  "Benachrichtigungen", "Töne", "Spracheingabe", "Sprachausgabe", "Zugänge", "Geräte", "Flotte",
   "Team-Kopplung", "Verbindungen", "Wissensquellen", "Main-Synchronisation", "Dienste",
   "Modell-Inferenz (manuelle Anbindung)", "Prompt-Verbesserer", "Sicherheit & Verbindung",
 ];

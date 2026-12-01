@@ -317,7 +317,7 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
       // EPIC-P67 T67.6: derselbe Endpunkt wie das Session-Menü — auf dem
       // Host der Benachrichtigung (Fleet-Hosts haben eigene Sessions).
       await hostApi(n.hostId).runNotificationAction(n.action.path);
-      goTo(n.sessionId, n.hostId);
+      goTo(n.sessionId, n.hostId, n.kind);
     } catch {
       // Fail loud (AGENTS.md): ein gescheiterter Aktionsruf darf nicht nur den
       // Knopf freigeben — der Nutzer sieht sonst nicht, dass nichts passierte.
@@ -331,7 +331,7 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
 
   const row = (n: FleetNotification) => (
     <div key={n.key} class={`notif-item ${n.level}`}>
-      <button class="notif-item-main" type="button" onClick={() => goTo(n.sessionId, n.hostId)}>
+      <button class="notif-item-main" type="button" onClick={() => goTo(n.sessionId, n.hostId, n.kind)}>
         <span>{n.title}</span>
         {n.detail && <span class="notif-item-detail">{n.detail}</span>}
         <span class="notif-item-time">{timeAgo(n.createdAt)}</span>
@@ -379,9 +379,11 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
     setRead(marks);
   };
 
-  const goTo = (sessionId: string | null, hostId: string | null) => {
+  const goTo = (sessionId: string | null, hostId: string | null, kind: string | null) => {
     closePanel();
     if (sessionId) location.hash = sessionHash(sessionId, hostId);
+    // EPIC-P97: a message about this hub's machine belongs to its access view.
+    else if (!hostId && kind?.startsWith("access.")) location.hash = "#/einstellungen/zugaenge";
   };
 
   return (
@@ -399,7 +401,7 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
       <div class="toast-stack" role="status" aria-live="polite">
         {visibleToasts(toasts).map((toastItem) => (
           <div key={toastItem.key} class={`toast ${toastItem.level}${isQuestionKind(toastItem.kind) ? " question" : ""}`}>
-            <button class="toast-body" type="button" onClick={() => goTo(toastItem.sessionId, toastItem.hostId)}>
+            <button class="toast-body" type="button" onClick={() => goTo(toastItem.sessionId, toastItem.hostId, toastItem.kind)}>
               <strong>{toastItem.title}</strong>
               {toastItem.detail && <span>{toastItem.detail}</span>}
             </button>

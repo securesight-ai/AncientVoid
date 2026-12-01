@@ -1,3 +1,4 @@
+import { AccessSettings } from "../access/AccessSettings.tsx";
 import { SidebarSettings } from "./SidebarSettings.tsx";
 import { FleetSettings } from "../fleet/Fleet.tsx";
 import { TeamPairingSettings } from "../team/TeamPairingSettings.tsx";
@@ -38,6 +39,7 @@ export function SettingsPage({ onSwitchToken }: { onSwitchToken: () => void }) {
           <VoiceSettings />
         </div>
         <div class="settings-col">
+          <AccessSettings />
           <DevicesSettings />
           <FleetSettings />
           <TeamPairingSettings />

@@ -153,9 +153,11 @@ export class PushService {
    * dessen Sprache. Gerendert wird nur, was Katalogschlüssel ist; Prosadaten
    * (detail/summary) bleiben aus der Lockscreen-Payload draußen (ADR-0026).
    */
-  private payloadFor(n: { id: number; sessionId: string; messageKey?: string | null; params?: Record<string, string | number> | null }, r: Row | null, category: PushCategory, titleKey?: string, bodyKey?: string): PushPayload {
+  private payloadFor(n: { id: number; sessionId: string; kind?: string; messageKey?: string | null; params?: Record<string, string | number> | null }, r: Row | null, category: PushCategory, titleKey?: string, bodyKey?: string): PushPayload {
     const locale: "de" | "en" = r?.locale === "en" ? "en" : "de";
     const payload: PushPayload = { id: n.id, category, sessionId: n.sessionId, hostId: this.opts.hostId ?? "local" };
+    // EPIC-P97: a message about the machine opens the access view instead of a session.
+    if (!n.sessionId && n.kind?.startsWith("access.")) payload.view = "access";
     const title = renderServerMessage(titleKey ?? n.messageKey ?? `push.category.${category}.title`, locale, n.params ?? {});
     const body = renderServerMessage(bodyKey ?? `push.category.${category}.body`, locale, {});
     if (title) payload.title = title;
