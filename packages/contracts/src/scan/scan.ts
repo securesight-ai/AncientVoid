@@ -122,6 +122,9 @@ export type ScanBackendHealth = z.infer<typeof ScanBackendHealth>;
 export const PentestJobState = z.enum(["queued", "running", "done", "failed", "timeout", "cancelled"]);
 export type PentestJobState = z.infer<typeof PentestJobState>;
 
+/** BUG-0323: in diesen Zuständen ändert sich ein Job nicht mehr — hier endet das Nachlesen. */
+export const SCAN_JOB_TERMINAL: readonly PentestJobState[] = ["done", "failed", "timeout", "cancelled"];
+
 /** K5: die Journal-Zeile trägt Zusammenfassung + Blob-Referenz, nie den Volltext. */
 export const PentestJobSummary = z.object({
   hosts: z.number().int().nonnegative(),
