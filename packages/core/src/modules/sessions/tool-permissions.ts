@@ -151,7 +151,7 @@ export class ToolPermissions {
       const input = this.autoInputs.get(id);
       return input ? { state: "answered", id, answer: { behavior: "allow", updatedInput: input } } : undefined;
     }
-    const op = this.operations.get(id);
+    const op = this.operations.exact(id);
     if (!op || op.sessionId !== sessionId || op.kind !== "tool.permission") return undefined;
     const decision = this.gate.approvals.get(id);
     if (!decision) return undefined;

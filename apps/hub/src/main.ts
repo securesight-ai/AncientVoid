@@ -28,6 +28,8 @@ import {
   AdapterRegistry,
   ApprovalService,
   EventStore,
+  AccessFile,
+  secretsFilePath,
   HubDatabase,
   acquireHubPidLock,
   SessionManager,
@@ -158,6 +160,10 @@ async function main(): Promise<void> {
       "projectRoots is empty — any authenticated device can start a session against ANY filesystem path the hub process can read. Set projectRoots in hub.config.json to restrict this.",
     );
   }
+
+  // EPIC-P97 (ADR-0137): read before anything is written, so recovery already redacts stored values.
+  const access = new AccessFile({ path: secretsFilePath(config.secretsFile), log: (line) => logger.warn(line) });
+  access.start();
 
   const db = new HubDatabase(resolve(dataDir, "hub.db"));
   const store = new EventStore(dataDir);
@@ -357,6 +363,7 @@ async function main(): Promise<void> {
     : undefined;
 
   // K7: recover sessions from JSONL + snapshots before accepting traffic.
+  sessions.enableAccessNotices(access);
   const recovery = await sessions.recoverAll();
   logger.info("recovery finished", {
     recovered: recovery.recovered,
@@ -680,6 +687,7 @@ async function main(): Promise<void> {
     ? herdrTerminalTarget(config.terminals, findHerdrOnPath(process.env.PATH ?? ""))
     : null;
   const app = await createHubApp({
+    access,
     sessions,
     browser,
     devices,
@@ -843,6 +851,7 @@ async function main(): Promise<void> {
 
   const shutdown = async (sig: string) => {
     clearInterval(transcriptRefresh);
+    access.stop();
     automations.stop();
     darkTriggers.stop();
     issueBridge?.stop();

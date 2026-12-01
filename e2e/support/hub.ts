@@ -207,6 +207,8 @@ export class TestHub {
     odb.close();
     const config = {
       dataDir: this.dataDir,
+      // EPIC-P97: never the real secrets file of the machine the specs run on.
+      secretsFile: join(this.root, "secrets.env"),
       autoResumeInterrupted: this.options.interruptedDummy?.auto ?? false,
       ...(this.options.hostId ? { hostId: this.options.hostId } : {}),
       ...(this.options.label ? { hostLabel: this.options.label } : {}),
@@ -539,6 +541,11 @@ export class TestHub {
     });
     if (res.status !== 201 || !res.body.id) throw new Error(`create failed: ${res.status} ${JSON.stringify(res.body)}`);
     return res.body.id;
+  }
+
+  /** EPIC-P97: the entry names the hub currently reads from its secrets file. */
+  async accessNames(): Promise<string[]> {
+    return (await this.api<{ names: string[] }>("/api/access")).body.names;
   }
 
   async events(sessionId: string): Promise<{ seq: number; ts: string; type: string; summary: string; payload: Record<string, unknown> }[]> {

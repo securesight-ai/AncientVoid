@@ -4,6 +4,8 @@ import type { de } from "./de.ts";
 export const en: Record<keyof typeof de, string> = {
   "notification.start_failed": "{project} · {adapter}: start failed",
   "notification.recovery_failed": "{project} · recovery failed",
+  "notification.access_needed": "{project} · access missing",
+  "notification.access_secret_seen": "{project} · new secret seen",
   "notification.adapter_down": "{project} · {adapter} is not responding",
   "notification.session_interrupted": "{project} · session interrupted",
   "notification.turn_failed": "{project} · turn failed",

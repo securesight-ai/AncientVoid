@@ -3,6 +3,8 @@
 export const de = {
   "notification.start_failed": "{project} · {adapter}: Start fehlgeschlagen",
   "notification.recovery_failed": "{project} · Wiederherstellung fehlgeschlagen",
+  "notification.access_needed": "{project} · Zugang fehlt",
+  "notification.access_secret_seen": "{project} · neues Geheimnis gesehen",
   "notification.adapter_down": "{project} · {adapter} antwortet nicht",
   "notification.session_interrupted": "{project} · Session unterbrochen",
   "notification.turn_failed": "{project} · Zug fehlgeschlagen",

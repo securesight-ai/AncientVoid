@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { OperationKind, OperationState, PendingOperation } from "@ancientvoid/contracts";
+import { secretGuard, type OperationKind, type OperationState, type PendingOperation } from "@ancientvoid/contracts";
 import type { HubDatabase } from "../../platform/index.ts";
 
 interface OperationRow {
@@ -55,6 +55,8 @@ function toOperation(row: OperationRow): PendingOperation {
  */
 export class OperationStore {
   private readonly db: HubDatabase;
+  /** BUG-0320: arguments as approved, for a provider that asks again — memory only. */
+  private readonly unredacted = new Map<string, unknown>();
 
   constructor(db: HubDatabase) {
     this.db = db;
@@ -78,6 +80,12 @@ export class OperationStore {
     return row ? toOperation(row) : undefined;
   }
 
+  /** `get`, with the arguments as approved even after the stored record was redacted. */
+  exact(id: string): PendingOperation | undefined {
+    const op = this.get(id);
+    return op && this.unredacted.has(id) ? { ...op, payload: this.unredacted.get(id) } : op;
+  }
+
   list(states: readonly OperationState[], sessionId?: string): PendingOperation[] {
     // Only literal placeholders belong in SQL. Bind all states separately.
     const marks = states.map(() => "?").join(",");
@@ -97,7 +105,20 @@ export class OperationStore {
     const res = this.db
       .prepare(`UPDATE operations SET state = ?, outcome = COALESCE(?, outcome), updated_at = ? WHERE id = ? AND state IN (${marks})`)
       .run(to, outcome ?? null, new Date().toISOString(), id, ...from);
-    return Number(res.changes) === 1;
+    const moved = Number(res.changes) === 1;
+    // BUG-0320: the arguments had to stay exact until they ran; the record that remains must not keep secrets.
+    if (moved && to !== "pending" && to !== "dispatching") this.redactStored(id);
+    return moved;
+  }
+
+  private redactStored(id: string): void {
+    const row = this.db.prepare("SELECT payload FROM operations WHERE id = ?").get(id) as { payload: string };
+    const payload = JSON.parse(row.payload) as unknown;
+    const clean = JSON.stringify(secretGuard.redactValue(payload, { fromUser: true }));
+    if (clean === row.payload) return;
+    this.unredacted.set(id, payload);
+    if (this.unredacted.size > 200) this.unredacted.delete(this.unredacted.keys().next().value as string);
+    this.db.prepare("UPDATE operations SET payload = ? WHERE id = ?").run(clean, id);
   }
 
   /** T7.2: the human's answer, stored next to (not inside) the payload. */

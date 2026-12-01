@@ -284,6 +284,20 @@
 .event.system.provider-error {
   border-color: var(--err);
 }
+/* EPIC-P97: Zugangs-Hinweis — der Pfad muss vollständig lesbar und kopierbar sein. */
+.event.system.access-notice {
+  border-color: var(--warn);
+}
+.access-title {
+  display: block;
+  color: var(--warn);
+}
+.access-path {
+  display: block;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
 
 .toast-more {
   pointer-events: auto;

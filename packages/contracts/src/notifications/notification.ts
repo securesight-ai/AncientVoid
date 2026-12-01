@@ -38,7 +38,9 @@ export type NotificationMessageKey =
   | "notification.operation_rejected"
   | "notification.recovery_blocked"
   | "notification.recovered_uncontrollable"
-  | "notification.process_exit";
+  | "notification.process_exit"
+  | "notification.access_needed"
+  | "notification.access_secret_seen";
 
 export interface HubNotification {
   id: number;

@@ -46,6 +46,21 @@ export function notificationFor(event: NormalizedEvent, ctx: NotificationContext
   const where = projectName(ctx.project);
   const text = (value: unknown): string | null => (typeof value === "string" && value.length > 0 ? value : null);
   switch (kind) {
+    // EPIC-P97: one warning each — as an error it would count as the run's one failure.
+    case "access.needed":
+    case "access.secret_seen": {
+      const name = text(payload.name) ?? "?";
+      const missing = kind === "access.needed";
+      return {
+        level: "warning",
+        title: `${where} · ${missing ? "Zugang fehlt" : "Neues Geheimnis gesehen"}`,
+        // A key file has several lines: it never belongs into the NAME=value file.
+        detail: name === "PRIVATE_KEY" ? "Ein privater Schlüssel gehört in eine eigene Datei, nicht in den Chat." : `Trage ${name} in ${text(payload.path) ?? "die Zugangsdatei"} ein.`,
+        kind,
+        messageKey: missing ? "notification.access_needed" : "notification.access_secret_seen",
+        params: { project: where, name },
+      };
+    }
     case "provider.error":
       return { level: "error", title: `${where} · ${event.summary}`, detail: text(payload.detail), kind };
     case "session.start_failed":

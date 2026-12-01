@@ -407,7 +407,6 @@ Allowlisted SSH/local shell — see [page:terminal](#pageterminal--terminal). Sp
 ### feature:vault
 
 Notes — see [page:vault](#pagevault--notes). Spec: [vault.spec.ts](../../e2e/specs/vault.spec.ts)
-
 ### feature:vcs
 
 VCS chips on session cards (`git`/`gl`/`gh`/`et`). Spec: [session.spec.ts](../../e2e/specs/session.spec.ts)

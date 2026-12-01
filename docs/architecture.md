@@ -329,6 +329,8 @@ gemessen: 306 Tokens.
 | [0133](adr/0133-dark-factory-autonom.md) | Dunkle Läufe reparieren sich selbst und überleben den Neustart | Anforderung rein, geprüftes Ergebnis raus |
 | [0134](adr/0134-e2e-im-pr-gate-fuer-oberflaechen-prs.md) | Oberflächen-PRs bekommen E2E-Läufe im PR-Gate | Fehler vor dem Merge sehen, ohne den schnellen Kern zu bremsen |
 | [0135](adr/0135-kontext-nach-nativer-verdichtung.md) | Nur Messungen je Modellanfrage zählen; eine Verdichtung entwertet die alte Füllung | Zugsummen sagen nichts über das Fenster |
+| [0136](adr/0136-geheimnisse-nicht-ablegen.md) | Der Hub legt keine Geheimnisse im Klartext ab | Ein Verlauf wird gelesen und weitergegeben |
+| [0137](adr/0137-zugangsdatei.md) | Eine Zugangsdatei, die der Hub liest und nie zeigt; keine Sperre gegen Agenten | Ein fester Ort statt Passwörtern im Chat |
 | [0138](adr/0138-vcs-surfaces-auf-session-karten.md) | VCS-Surfaces-Registry für Karten-Kürzel (git/gl/gh/et), Hybrid-Open | Provider parallel anbindbar ohne Card-Sondercode |
 
 Die Tabelle springt von 0087 auf 0121; die Entscheidungen dazwischen stehen
