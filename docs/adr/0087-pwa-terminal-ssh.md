@@ -144,3 +144,41 @@ Bildschirmtastatur-Zeile.
   Pfeil/Tab/Bksp-Sequenzen, Sticky-Ctrl, Meta-Regression, schrumpfender
   Viewport resized die Sitzung live) — `e2e/specs/terminal.spec.ts`,
   `--repeat-each=3` grün.
+
+## Nachtrag 2026-12-01 — Touch-Auswahl, Maus unter UI-Zoom, UTF-8 über Chunk-Grenzen
+
+Nutzerreport: „Im Terminal sind teilweise Nachrichten falsch dargestellt
+und überlappen, und ich kann nichts kopieren." Drei Ursachen, drei Fixes:
+
+- **Touch-Auswahl (BUG-0329):** xterm.js hört nur auf Mausereignisse; Chrome
+  erzeugt für einen Touch-Drag keine. `terminal-pointer.ts` übersetzt die
+  Geste: Halten (450 ms) → synthetisches `mousedown` im Wortmodus (detail 2,
+  wie die native Textauswahl), Ziehen → `mousemove`, Loslassen → `mouseup`
+  — jeweils mit preventDefault gegen Scrollen, Kompatibilitätsmaus und
+  Chromes Langdruck-Menü (xterm würde sonst die Textarea fokussieren).
+  Kurzer Tipp und Wischen bleiben beim Browser (Scrollen, Fokus). Auf
+  Touch-Geräten (`pointer: coarse`) steht der Hinweis „Markieren: Text
+  halten und ziehen" fest unter der Leiste — statisch, damit fit() die
+  Zeile einrechnet und das Layout nicht springt.
+- **Maus unter UI-Zoom (BUG-0330):** xterm teilt `clientX − rect.left`
+  (visuelle Pixel) durch `css.cell.width` (Layout-Pixel aus measureText);
+  unter `html { zoom }` (EPIC-P20) lag die Zelle um den Zoom-Faktor daneben.
+  Der Zeiger misst den effektiven Zoom an der Screen-Fläche (sichtbare /
+  Layout-Breite) und löst Mausereignisse mit umgerechneten Koordinaten neu
+  aus (Capture am Dokument, xterms preventDefault wird gespiegelt). Bei
+  100 % läuft alles unverändert durch; FitAddon war nie betroffen.
+- **UTF-8 über Chunk-Grenzen (BUG-0331):** Der Hub dekodierte jeden
+  PTY-Chunk einzeln — ein mehrbyteiges Zeichen über zwei Reads wurde zu
+  zwei �. Jetzt `StringDecoder` je Stream; Backlog-Kürzung und Replay-Stücke
+  zerreissen kein Surrogatpaar mehr (`tailWellFormed`, `splitBacklog`).
+- **Nicht unserer:** Eine Eingabezeile, die bei schmalem Terminal (z. B. 34
+  Spalten bei 130 % Zoom) mitten im Prompt „überlappt" (erstes Zeichen am
+  Zeilenende, Rest in der Folgezeile), kommt von Bash-Readline mit einem
+  mehrzeiligen Starship-Prompt — im echten PTY ohne xterm identisch
+  (`ESC[C`-Salve nach dem Prompt; bug-bash 5.3.0-beta, Jan 2025). Abhilfe:
+  Prompt kürzen oder Terminal breiter (weniger UI-Zoom).
+- Tests: Unit für Zoom-Rechnung und Geste (`terminal-pointer.test.ts`),
+  Hub-Integration mit absichtlich geteiltem „ä", E2E im Handy-Projekt
+  (Langdruck + Ziehen → „Kopieren" → Zwischenablage exakt) und im
+  Desktop-Projekt (Maus bei 130 %/70 %), `--repeat-each=3` grün — je rot
+  gegen den Stand ohne Fix.

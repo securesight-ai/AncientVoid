@@ -9,7 +9,17 @@ import { AdapterRegistry, EventStore, HubDatabase, SessionManager, TokenService 
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
+import { splitBacklog, tailWellFormed } from "../../../src/modules/terminal/terminal.routes.ts";
 import * as pty from "../../../src/modules/terminal/pty-resize.ts";
+
+/** Wartet, bis die Bedingung steht — ohne feste Pausen. */
+async function until(check: () => boolean, label = "Bedingung", ms = 10_000): Promise<void> {
+  const stop = Date.now() + ms;
+  while (!check()) {
+    if (Date.now() > stop) throw new Error(`timeout: ${label}`);
+    await new Promise((r) => setTimeout(r, 25));
+  }
+}
 
 describe("terminal routes (ADR-0087)", () => {
   let dir: string;
@@ -297,5 +307,76 @@ describe("terminal routes (ADR-0087)", () => {
     const res = await app.inject({ method: "GET", url: "/api/terminals", headers: { authorization: `Bearer ${t}` } });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ terminals: [] });
+  });
+
+  it("BUG-0331: UTF-8 über Chunk-Grenzen bleibt heil", async () => {
+    await sessions.shutdown();
+    await app.close();
+    // „ä“ = C3 A4, absichtlich in zwei PTY-Schreibungen: die Pause erzwingt
+    // zwei data-Chunks mit der Byte-Grenze mitten im Zeichen.
+    const split = join(dir, "split.sh");
+    await writeFile(split, "#!/bin/sh\nprintf '\\303'\nsleep 0.2\nprintf '\\244\\n'\n", { mode: 0o755 });
+    const db = new HubDatabase(":memory:");
+    const registry = new AdapterRegistry();
+    const tokens = new TokenService(db);
+    sessions = new SessionManager(db, new EventStore(join(dir, "data3")), registry, new ProcessRunner());
+    app = await createHubApp({
+      sessions,
+      tokens,
+      registry,
+      auth: { tokens, enforceTailnetIdentity: false },
+      terminals: [{ id: "split", label: "Split", local: true, shell: split }],
+    });
+    const t = tokens.issue("pixel3").token;
+    await app.listen({ host: "127.0.0.1", port: 0 });
+    const address = app.addresses()[0] as { address: string; port: number };
+    const base = `http://${address.address}:${address.port}`;
+    const res = await fetch(`${base}/api/terminals/split/ticket`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${t}`, "content-type": "application/json" },
+      body: "{}",
+    });
+    const { ticket } = (await res.json()) as { ticket: string };
+    const ws = new WebSocket(`${base.replace("http", "ws")}/api/terminals/split/stream?ticket=${encodeURIComponent(ticket)}&cols=80&rows=24`);
+    const frames: { t: string; d?: string }[] = [];
+    ws.on("message", (raw) => frames.push(JSON.parse(String(raw)) as { t: string; d?: string }));
+    await new Promise((done, fail) => {
+      ws.once("open", done);
+      ws.once("error", fail);
+    });
+    // Das Skript endet von selbst: der x-Frame ist das fertige Signal; der
+    // Hub schließt danach selbst (1000 „exit“) — nur warten, wenn noch offen.
+    await until(() => frames.some((f) => f.t === "x"));
+    if (ws.readyState !== WebSocket.CLOSED) {
+      ws.close(4000, "beenden");
+      await once(ws, "close");
+    }
+    const output = frames.filter((f) => f.t === "o").map((f) => f.d).join("");
+    // Das PTY übersetzt `\n` zu `\r\n` — das Zeichen selbst muss heil sein.
+    expect(output).toContain("\u00e4\r\n");
+    expect(output).not.toContain("\uFFFD");
+  });
+});
+
+describe("splitBacklog", () => {
+  it("teilt ohne Surrogatpaare zu zerreissen (4-Byte-Zeichen am Rand)", () => {
+    const text = `${"a".repeat(15)}\u{1F600}b`;
+    expect(splitBacklog(text, 16)).toEqual([`${"a".repeat(15)}\u{1F600}`, "b"]);
+  });
+
+  it("ASCII wird an der vorgegebenen Stelle geteilt", () => {
+    expect(splitBacklog("abc", 2)).toEqual(["ab", "c"]);
+    expect(splitBacklog("", 16)).toEqual([]);
+  });
+});
+
+describe("tailWellFormed", () => {
+  it("fällt eine abgeschnittene zweite Paarhälfte am Anfang weg", () => {
+    // Schnitt mitten im Paar: die zweite Hälfte allein wäre ein � — weg.
+    expect(tailWellFormed(`x\u{1F600}yz`, 3)).toBe("yz");
+    // Schnitt genau vor dem Paar: es bleibt heil.
+    expect(tailWellFormed(`x\u{1F600}yz`, 4)).toBe(`\u{1F600}yz`);
+    expect(tailWellFormed("abcdef", 3)).toBe("def");
+    expect(tailWellFormed("ab", 5)).toBe("ab");
   });
 });

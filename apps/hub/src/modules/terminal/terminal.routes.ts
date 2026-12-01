@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { StringDecoder } from "node:string_decoder";
 import {
   TERMINAL_BACKLOG_CHARS,
   TERMINAL_CLOSE_END,
@@ -108,6 +109,32 @@ interface TerminalSession {
 
 const REPLAY_CHUNK = 16_000;
 
+function isLowSurrogate(code: number): boolean {
+  return code >= 0xDC00 && code <= 0xDFFF;
+}
+
+/**
+ * BUG-0331: Backlog-Stücke dürfen kein Surrogatpaar (4-Byte-Zeichen, Emoji)
+ * zerreissen — sonst bekommt der Client zwei einsame Hälften (zwei �).
+ * Beginnt der Rest genau mit der zweiten Hälfte, gehört sie noch zum Stück.
+ */
+export function splitBacklog(text: string, size: number): string[] {
+  const chunks: string[] = [];
+  for (let i = 0; i < text.length; ) {
+    let end = Math.min(i + size, text.length);
+    if (end < text.length && isLowSurrogate(text.charCodeAt(end))) end++;
+    chunks.push(text.slice(i, end));
+    i = end;
+  }
+  return chunks;
+}
+
+/** Letzte n Zeichen; eine abgeschnittene zweite Paarhälfte am Anfang fällt weg. */
+export function tailWellFormed(text: string, n: number): string {
+  const start = Math.max(0, text.length - n);
+  return start < text.length && isLowSurrogate(text.charCodeAt(start)) ? text.slice(start + 1) : text.slice(start);
+}
+
 /**
  * ADR-0087: Allowlist-Terminals über Ticket-WebSocket.
  * Ohne Config: leere Liste. Spawn nur für konfigurierte ids.
@@ -192,13 +219,18 @@ export function registerTerminalRoutes(
       resizing: false,
     };
     sessions.set(session.id, session);
-    const onOutput = (buf: Buffer): void => {
-      const d = buf.toString("utf8");
-      session.backlog = (session.backlog + d).slice(-TERMINAL_BACKLOG_CHARS);
+    // BUG-0331: je Stream ein Decoder — er hält einen angefangenen Codepunkt
+    // über die Chunk-Grenze zurück, statt ihn als � zu ersetzen.
+    const stdout = new StringDecoder("utf8");
+    const stderr = new StringDecoder("utf8");
+    const onOutput = (decode: StringDecoder) => (buf: Buffer): void => {
+      const d = decode.write(buf);
+      if (!d) return;
+      session.backlog = tailWellFormed(session.backlog + d, TERMINAL_BACKLOG_CHARS);
       if (session.socket) send(session.socket, { t: "o", d });
     };
-    child.stdout.on("data", onOutput);
-    child.stderr.on("data", onOutput);
+    child.stdout.on("data", onOutput(stdout));
+    child.stderr.on("data", onOutput(stderr));
     child.on("error", (err) => {
       if (session.socket) {
         send(session.socket, { t: "e", m: err.message.slice(0, 200) });
@@ -225,8 +257,8 @@ export function registerTerminalRoutes(
     session.reaper = null;
     if (previous && previous !== browser) previous.close(4409, "terminal taken over");
     send(browser, { t: "s", id: session.id });
-    for (let i = 0; i < session.backlog.length; i += REPLAY_CHUNK) {
-      send(browser, { t: "o", d: session.backlog.slice(i, i + REPLAY_CHUNK) });
+    for (const chunk of splitBacklog(session.backlog, REPLAY_CHUNK)) {
+      send(browser, { t: "o", d: chunk });
     }
     browser.on("message", (raw) => {
       const frame = parseFrame(raw);

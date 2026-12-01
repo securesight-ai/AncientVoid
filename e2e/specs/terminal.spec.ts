@@ -213,3 +213,106 @@ test.describe("Zwischenablage im Terminal (Nutzerreport 23.11.2026)", () => {
     await expect(app.getByTestId("terminal-xterm")).toContainText("paste-42", { timeout: 15_000 });
   });
 });
+
+/** Direkt zur Terminal-Seite (Hash + Reload) — mit optionalem UI-Zoom, wie ui-scale ihn speichert. */
+async function openTerminalDirect(page: Page, uiScale?: number): Promise<void> {
+  await page.evaluate((scale) => {
+    if (scale === undefined) localStorage.removeItem("ancientvoid.uiScale");
+    else localStorage.setItem("ancientvoid.uiScale", String(scale));
+    location.hash = "#/terminal";
+  }, uiScale);
+  await page.reload();
+  await expect(page).toHaveURL(/#\/terminal$/);
+  await expect(page.getByTestId("terminal-page")).toBeVisible();
+}
+
+async function connectAndEcho(page: Page, mark: string): Promise<void> {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Verbinden" }).click();
+  await expect(page.getByTestId("terminal-page").getByText("verbunden")).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId("terminal-xterm").click();
+  await page.keyboard.type(`echo ${mark}\n`);
+  // Die getippte Zeile enthält die Marke sofort — warten auf die Ausgabezeile.
+  await expect.poll(() => markBounds(page, mark).then(() => true, () => false), { timeout: 15_000 }).toBe(true);
+}
+
+/** Rand des ersten und letzten Zeichens der Ausgabezeile (die ohne „echo“), in CSS-Pixeln. */
+async function markBounds(page: Page, mark: string): Promise<{ x1: number; x2: number; y: number }> {
+  return page.evaluate((m) => {
+    for (const row of document.querySelectorAll(".xterm-rows > div")) {
+      if ((row.textContent ?? "").includes("echo")) continue;
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      let node = walker.nextNode();
+      while (node) {
+        const text = node as Text;
+        const at = text.data.indexOf(m);
+        node = walker.nextNode();
+        if (at === -1) continue;
+        const edge = (from: number, to: number): DOMRect => {
+          const range = document.createRange();
+          range.setStart(text, from);
+          range.setEnd(text, to);
+          return range.getBoundingClientRect();
+        };
+        const first = edge(at, at + 1);
+        const last = edge(at + m.length - 1, at + m.length);
+        return { x1: first.left + 1, x2: last.right - 1, y: first.top + first.height / 2 };
+      }
+    }
+    return null;
+  }, mark).then((b) => {
+    if (!b) throw new Error("Ausgabezeile nicht im DOM");
+    return b;
+  });
+}
+
+test.describe("Markieren und Kopieren (Nutzerreport 01.12.2026)", () => {
+  const MARK = "MARKERABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+  test("Handy: langes Drücken + Ziehen markiert, Kopieren schreibt den Text (BUG-0329)", async ({ app }, info) => {
+    // xterm.js hört nur auf Mausereignisse; Chrome (Android) erzeugt für einen
+    // Touch-Drag keine. Die Geste: halten → Auswahl beginnt, ziehen → erweitert.
+    test.skip(info.project.name !== "mobile", "Touch-Geste per CDP im Handy-Projekt");
+    test.setTimeout(60_000);
+    await openTerminal(app);
+    await connectAndEcho(app, MARK);
+    const bounds = await markBounds(app, MARK);
+    const cdp = await app.context().newCDPSession(app);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: bounds.x1, y: bounds.y }] });
+    // Der Langdruck ist per Definition ein Zeitmaß — keine Wartebedingung.
+    await app.waitForTimeout(600);
+    for (let i = 1; i <= 8; i++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: bounds.x1 + ((bounds.x2 - bounds.x1) * i) / 8, y: bounds.y }],
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+
+    const copy = app.getByRole("button", { name: "Kopieren" });
+    await expect(copy).toBeEnabled();
+    await copy.click();
+    await expect.poll(() => app.evaluate(() => navigator.clipboard.readText())).toBe(MARK);
+  });
+
+  for (const uiScale of [1.3, 0.7]) {
+    test(`Maus: Auswahl trifft bei UI-Zoom ${uiScale * 100} % genau die gezogene Zeile (BUG-0330) @desktop`, async ({ app }, info) => {
+      // Unter html { zoom } teilt xterm visuelle Pixel durch Layout-Zellmaße —
+      // ohne Korrektiv fehlte bei 130 % das erste Zeichen, bei 70 % wurde
+      // eine Prompt-Zeile weiter oben kopiert.
+      test.skip(info.project.name !== "desktop", "Maus-Drag im Desktop-Projekt");
+      test.setTimeout(60_000);
+      await openTerminalDirect(app, uiScale);
+      await connectAndEcho(app, MARK);
+      const bounds = await markBounds(app, MARK);
+      await app.mouse.move(bounds.x1, bounds.y);
+      await app.mouse.down();
+      await app.mouse.move(bounds.x2, bounds.y, { steps: 8 });
+      await app.mouse.up();
+      const copy = app.getByRole("button", { name: "Kopieren" });
+      await expect(copy).toBeEnabled();
+      await copy.click();
+      await expect.poll(() => app.evaluate(() => navigator.clipboard.readText())).toBe(MARK);
+    });
+  }
+});
