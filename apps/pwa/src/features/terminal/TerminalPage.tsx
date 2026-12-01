@@ -106,8 +106,8 @@ export function TerminalPage() {
     fit.fit();
     termRef.current = term;
     fitRef.current = fit;
-    // ADR-0087 Nachtrag 2026-12-01: Langdruck + Ziehen markiert am Handy
-    // (BUG-0329).
+    // ADR-0087 Nachtrag 2026-12-01: Maus unter UI-Zoom trifft die Zelle
+    // (BUG-0330), Langdruck + Ziehen markiert am Handy (BUG-0329).
     const screen = el.querySelector<HTMLElement>(".xterm-screen");
     const offPointer = screen ? installTerminalPointer({ host: el, screen }) : () => {};
     // Copy/Paste-Shortcuts (ADR-0087 Nachtrag 2026-11-23): paste wird nicht

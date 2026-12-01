@@ -1,5 +1,39 @@
 import { describe, expect, it, vi } from "vitest";
-import { LONG_PRESS_MS, TOUCH_SLOP_PX, createLongPress } from "../../../src/features/terminal/terminal-pointer.ts";
+import {
+  LONG_PRESS_MS,
+  TOUCH_SLOP_PX,
+  createLongPress,
+  effectiveZoom,
+  needsZoomFix,
+  toLayoutPoint,
+} from "../../../src/features/terminal/terminal-pointer.ts";
+
+/** BUG-0330: xterm teilt visuelle Pixel durch Layout-Zellmaße — unter html { zoom } daneben. */
+describe("effectiveZoom / toLayoutPoint", () => {
+  it("misst den Zoom aus sichtbarer und Layout-Breite (Handy-Messung 01.12.2026: 353,6 px für 272 px)", () => {
+    expect(effectiveZoom(272, 272)).toBe(1);
+    expect(effectiveZoom(353.6, 272)).toBeCloseTo(1.3, 10);
+  });
+
+  it("ohne Layout-Breite (noch nicht geöffnet) oder mit NaN: unverzerrt", () => {
+    expect(effectiveZoom(353.6, 0)).toBe(1);
+    expect(effectiveZoom(Number.NaN, 272)).toBe(1);
+  });
+
+  it("rechnet einen visuellen Punkt relativ zum Elementursprung in Layout-Pixel zurück", () => {
+    const origin = { x: 100, y: 50 };
+    // 13 visuelle px ins Feld sind bei 130 % genau 10 Layout-px.
+    expect(toLayoutPoint({ x: 113, y: 76 }, origin, 1.3)).toEqual({ x: 110, y: 70 });
+    expect(toLayoutPoint({ x: 113, y: 76 }, origin, 1)).toEqual({ x: 113, y: 76 });
+  });
+
+  it("korrigiert nur bei echter Abweichung — 100 % bleibt unangetastet", () => {
+    expect(needsZoomFix(1)).toBe(false);
+    expect(needsZoomFix(1.0005)).toBe(false);
+    expect(needsZoomFix(1.3)).toBe(true);
+    expect(needsZoomFix(0.7)).toBe(true);
+  });
+});
 
 /** BUG-0329: Halten beginnt die Auswahl, Ziehen vorher ist ein Wischen. */
 describe("createLongPress", () => {

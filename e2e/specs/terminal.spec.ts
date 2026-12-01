@@ -214,6 +214,18 @@ test.describe("Zwischenablage im Terminal (Nutzerreport 23.11.2026)", () => {
   });
 });
 
+/** Direkt zur Terminal-Seite (Hash + Reload) — mit optionalem UI-Zoom, wie ui-scale ihn speichert. */
+async function openTerminalDirect(page: Page, uiScale?: number): Promise<void> {
+  await page.evaluate((scale) => {
+    if (scale === undefined) localStorage.removeItem("ancientvoid.uiScale");
+    else localStorage.setItem("ancientvoid.uiScale", String(scale));
+    location.hash = "#/terminal";
+  }, uiScale);
+  await page.reload();
+  await expect(page).toHaveURL(/#\/terminal$/);
+  await expect(page.getByTestId("terminal-page")).toBeVisible();
+}
+
 async function connectAndEcho(page: Page, mark: string): Promise<void> {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByRole("button", { name: "Verbinden" }).click();
@@ -282,4 +294,25 @@ test.describe("Markieren und Kopieren (Nutzerreport 01.12.2026)", () => {
     await copy.click();
     await expect.poll(() => app.evaluate(() => navigator.clipboard.readText())).toBe(MARK);
   });
+
+  for (const uiScale of [1.3, 0.7]) {
+    test(`Maus: Auswahl trifft bei UI-Zoom ${uiScale * 100} % genau die gezogene Zeile (BUG-0330) @desktop`, async ({ app }, info) => {
+      // Unter html { zoom } teilt xterm visuelle Pixel durch Layout-Zellmaße —
+      // ohne Korrektiv fehlte bei 130 % das erste Zeichen, bei 70 % wurde
+      // eine Prompt-Zeile weiter oben kopiert.
+      test.skip(info.project.name !== "desktop", "Maus-Drag im Desktop-Projekt");
+      test.setTimeout(60_000);
+      await openTerminalDirect(app, uiScale);
+      await connectAndEcho(app, MARK);
+      const bounds = await markBounds(app, MARK);
+      await app.mouse.move(bounds.x1, bounds.y);
+      await app.mouse.down();
+      await app.mouse.move(bounds.x2, bounds.y, { steps: 8 });
+      await app.mouse.up();
+      const copy = app.getByRole("button", { name: "Kopieren" });
+      await expect(copy).toBeEnabled();
+      await copy.click();
+      await expect.poll(() => app.evaluate(() => navigator.clipboard.readText())).toBe(MARK);
+    });
+  }
 });
