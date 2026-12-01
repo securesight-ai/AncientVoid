@@ -5,7 +5,7 @@
  */
 import { createServer, request as plainRequest, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from "node:http";
 import { request as tlsRequest } from "node:https";
-import type { Service } from "./broker.ts";
+import { chosen, type Service } from "./broker.ts";
 import { secretsFile, type BrokerConfig, type HttpRule } from "./config.ts";
 import { formsOf, redactor } from "./redact.ts";
 
@@ -114,8 +114,38 @@ function relay(rule: HttpRule, secret: string, reply: IncomingMessage, res: Serv
   reply.on("error", () => res.destroy());
 }
 
+/** One GET of the rule's `check` path, with the value added as usual. */
+function tryRule(rule: HttpRule, secret: string | undefined): Promise<{ ok: boolean | null; detail: string }> {
+  if (rule.check === undefined) return Promise.resolve({ ok: null, detail: 'no "check" path in the rule' });
+  if (secret === undefined) return Promise.resolve({ ok: false, detail: `${rule.secret} has no value` });
+  return new Promise((resolve) => {
+    const failed = (detail: string) => resolve({ ok: false, detail });
+    try {
+      const outgoing = (rule.upstream.protocol === "https:" ? tlsRequest : plainRequest)(new URL(rule.check!, rule.upstream), {
+        headers: { [rule.header]: rule.value.split("{secret}").join(secret) },
+        timeout: 15_000,
+      });
+      outgoing.on("timeout", () => outgoing.destroy(Object.assign(new Error("idle"), { code: "ETIMEDOUT" })));
+      outgoing.on("error", (err: NodeJS.ErrnoException) => failed(`target not reachable (${err.code ?? "error"})`));
+      outgoing.on("response", (reply) => {
+        reply.destroy();
+        const status = reply.statusCode ?? 0;
+        resolve({ ok: status >= 200 && status < 300, detail: `HTTP ${status}` });
+      });
+      outgoing.end();
+    } catch {
+      failed("the request could not be built");
+    }
+  });
+}
+
 export function httpService(): Service {
   return {
+    check: async (config, name) => {
+      const results = [];
+      for (const [key, rule] of chosen(config.rules.http, name)) results.push({ kind: "http" as const, name: key, ...(await tryRule(rule, config.secrets.get(rule.secret))) });
+      return results;
+    },
     listeners: (current, config) =>
       [...config.rules.http].map(([name, rule]) => {
         const server = createServer((req, res) => {

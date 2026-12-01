@@ -5,6 +5,7 @@ import { connect, createServer, type Server, type Socket } from "node:net";
 import { join } from "node:path";
 import { createSecureContext, TLSSocket } from "node:tls";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { brokerCheck } from "../src/control-client.ts";
 import { postgresService } from "../src/pg-proxy.ts";
 import { scram } from "../src/scram.ts";
 import { freePort, testBroker } from "./support.ts";
@@ -183,6 +184,16 @@ describe("database proxy (EPIC-P97 AC-P97-9, ADR-0139)", () => {
     expect(text).toContain(reason);
     expect(text).not.toContain("Kratzbeere");
     expect(seen.received).toBe("");
+  });
+
+  it("checks a rule by logging in", async () => {
+    const seen = await setup({ method: "scram" });
+    expect(await brokerCheck(broker.socketPath)).toEqual([{ kind: "postgres", name: "lager", ok: true, detail: "login accepted" }]);
+    await expect.poll(() => seen.received.startsWith("X")).toBe(true);
+    await broker.secrets({ LAGER_PW: "falsch-Kratzbeere" });
+    upstream!.close();
+    const [failed] = await brokerCheck(broker.socketPath);
+    expect(failed).toMatchObject({ ok: false, detail: expect.stringContaining("could not be reached") as string });
   });
 
   it("offers neither another database nor replication", async () => {

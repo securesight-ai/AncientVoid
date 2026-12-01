@@ -213,6 +213,8 @@ export class TestHub {
       secretsFile: join(this.root, "secrets.env"),
       // Off unless a spec asks: and then only ever on a home of its own.
       accessWatch: { enabled: this.options.accessWatch ?? false, home: join(this.root, "home") },
+      // Never a broker installed on that machine: only one a spec starts here.
+      broker: { configDir: join(this.root, "broker"), socket: join(this.root, "broker.sock") },
       autoResumeInterrupted: this.options.interruptedDummy?.auto ?? false,
       ...(this.options.hostId ? { hostId: this.options.hostId } : {}),
       ...(this.options.label ? { hostLabel: this.options.label } : {}),

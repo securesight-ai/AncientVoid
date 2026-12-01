@@ -4,11 +4,12 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { basicFeatures, type Adapter, type AdapterContext, type HubNotification, type NormalizedEvent } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { AccessFile } from "../../../src/modules/access/index.ts";
+import { AccessFile, AccessNotices } from "../../../src/modules/access/index.ts";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
+import { notificationFor } from "../../../src/modules/notifications/index.ts";
 
 let dir: string;
 beforeEach(async () => {
@@ -79,4 +80,17 @@ it("meldet fehlende Zugänge und neue Werte einmal je Session mit Pfad und Namen
   await restarted.shutdown();
   file.stop();
   db.close();
+});
+
+it("verlangt mit Vermittler für sudo eine Regel statt eines Passworts (EPIC-P97 T97.10)", () => {
+  const broker = { reachable: true, rulesPath: "/etc/vermittler/rules.json", rules: [], problems: [], dockerGroup: false, filePath: "/alt.env", fileNames: [] };
+  const notices = new AccessNotices({
+    file: { state: () => ({ path: "/etc/vermittler/secrets.env", names: ["SUDO_PASSWORD"], problems: [], readAt: null, agentsCanRead: false, broker }) },
+    told: () => false,
+  });
+  const [notice] = notices.for("s1", [{ type: "error", summary: "x", payload: { content: "sudo: a password is required" } }]);
+  expect(notice!.payload).toMatchObject({ kind: "access.needed", path: broker.rulesPath, rule: true, present: false });
+  expect(notificationFor({ ...notice!, seq: 1, ts: new Date().toISOString(), sessionId: "s1" } as NormalizedEvent, { project: "/p", adapter: "rec" })!.detail).toBe(
+    "Nimm den Befehl als sudo-Regel in /etc/vermittler/rules.json auf.",
+  );
 });

@@ -86,6 +86,17 @@ durchsetzt.
   ohne dieses Konto erreicht (T97.11). Bis dahin führt der Mensch solche
   Befehle selbst aus.
 
+### Hub und Umzug
+
+- Der Hub erkennt den Vermittler an Ordner oder Socket und fragt alle fünf
+  Sekunden `list`. Pfade in Hinweisen und Ansicht zeigen dann auf ihn; für
+  `sudo` nennt der Hinweis die Regeldatei statt eines Passworts.
+- Antwortet er nicht, zeigt die Ansicht das; nichts gilt dann als geschützt.
+- Werte des Vermittlers kennt der Hub nicht und schwärzt sie deshalb nicht
+  selbst; sie erreichen Sessions gar nicht erst. Getipptes hält ADR-0137 an.
+- `import.sh` kopiert, überschreibt und löscht nichts. `av-zugang umzug` nennt
+  einen Eintrag erst „belegt“, wenn jede Regel, die ihn benutzt, `check` besteht.
+
 ## Verworfen
 
 - Das `sudo`-Passwort beim Vermittler: Wer es nutzen kann, ist root; jede

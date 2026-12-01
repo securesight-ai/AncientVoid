@@ -6,7 +6,7 @@ import { userInfo } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { brokerList } from "../src/control-client.ts";
+import { brokerCheck, brokerList } from "../src/control-client.ts";
 import { findRule, parseSshCall, runSsh } from "../src/ssh-client.ts";
 import { sshArguments, sshService } from "../src/ssh.ts";
 import { freePort, testBroker } from "./support.ts";
@@ -84,7 +84,7 @@ describe("ssh action with a stand-in program", () => {
     expect(missing).toMatchObject({ code: 255, out: "" });
     expect(missing.err).toMatch(/KISTE_PW has no value .* sudoedit .*secrets\.env/);
     expect((await over(broker.socketPath, ["fremd.example", "los"])).err).toContain("Rules: kiste (pflege@kiste.example:22)");
-    expect((await brokerList(broker.socketPath)).ssh).toEqual([{ name: "kiste", target: "pflege@kiste.example:22", ready: false }]);
+    expect((await brokerList(broker.socketPath)).ssh).toEqual([{ name: "kiste", target: "pflege@kiste.example:22", secret: "KISTE_PW", ready: false }]);
   });
 });
 
@@ -144,6 +144,15 @@ describe.skipIf(!existsSync(SSHD))("ssh action against a real sshd of the test's
     const result = await over(broker.socketPath, ["selbst", "cat"], data);
     expect(result.code).toBe(0);
     expect(Buffer.from(result.out, "latin1").equals(Buffer.from(data))).toBe(true);
+  });
+
+  it("tries each rule and says which one fails", async () => {
+    const results = await brokerCheck(broker.socketPath);
+    expect(results).toEqual([
+      { kind: "ssh", name: "selbst", ok: true, detail: "login and command worked" },
+      { kind: "ssh", name: "fremd", ok: false, detail: expect.stringContaining("Permission denied") as string },
+    ]);
+    expect(await brokerCheck(broker.socketPath, "selbst")).toHaveLength(1);
   });
 
   it("never lets the command change how ssh connects", async () => {

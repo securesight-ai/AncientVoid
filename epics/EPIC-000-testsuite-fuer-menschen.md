@@ -325,6 +325,14 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   Push und Glocke führen in die Ansicht; Flugmodus zeigt letzten Stand mit Zeit (K10).
   Beleg: Datum, Gerät, Urteil.
 
+- [ ] **T000.46 — Zugangs-Vermittler am echten Rechner.** (Herkunft:
+  [EPIC-P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md) T97.7–T97.10, AC-P97-7)
+  Nach [`zugaenge-vermittler.md`](../docs/zugaenge-vermittler.md) unter echtem
+  systemd einrichten: `verify.sh` ohne `FAIL` (jede `WARN` bewertet),
+  `av-zugang check` für eine API-, SSH- und Datenbank-Regel `OK`, eine
+  `sudo`-Regel läuft mit `sudo -n`, die Ansicht „Zugänge“ zeigt die Regeln, nach
+  Neustart des Rechners läuft der Dienst wieder. Beleg: Datum, Ausgaben ohne Werte.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine

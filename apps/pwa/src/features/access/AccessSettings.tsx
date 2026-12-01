@@ -43,6 +43,12 @@ async function load<T>(read: () => Promise<{ data: T; cachedAt: string | null }>
   }
 }
 
+/** What the active stage protects against, in one sentence. */
+function limit(state: AccessState | null): string {
+  if (!state?.broker) return t("access.limit_stage1");
+  return state.agentsCanRead ? t("access.limit_broker_open") : t("access.limit_broker");
+}
+
 /**
  * EPIC-P97 T97.6: where accesses are entered, which names exist, what the watch
  * found and what is still open. Names, paths and modes only — never a value.
@@ -90,6 +96,7 @@ export function AccessSettings() {
   };
 
   const state = file.data;
+  const broker = state?.broker;
   const open = state ? notices.filter((n) => !state.names.includes(String(n.params?.name ?? ""))) : [];
   const findings = [...(inventory.data?.findings ?? [])].sort((a, b) => b.warnings.length - a.warnings.length || a.path.localeCompare(b.path));
   const first = findings.filter((f, index) => f.warnings.length > 0 || index < SHOWN);
@@ -112,7 +119,9 @@ export function AccessSettings() {
   return (
     <div ref={anchor}>
       <SettingsSection title={t("access.title")} testid="access-settings">
-        <p class="settings-intro access-limit">{state?.agentsCanRead === false ? t("access.limit_broker") : t("access.limit_stage1")}</p>
+        <p class="settings-intro access-limit">{limit(state)}</p>
+        {broker && !broker.reachable && <p class="push-status warn">{t("access.broker_unreachable")}</p>}
+        {broker?.dockerGroup && <p class="push-status warn">{t("access.broker_docker")}</p>}
         {stale && (
           <p class="push-status warn" data-testid="access-asof">
             {t("app.data_from")} <time dateTime={stale}>{fmtDateTime(stale)}</time>
@@ -124,7 +133,7 @@ export function AccessSettings() {
             <div class="access-block">
               <span class="setting-title">{t("access.file")}</span>
               <code class="access-path" data-testid="access-file-path">{state.path}</code>
-              <span class="dim setting-hint">{t("access.file_hint")}</span>
+              <span class="dim setting-hint">{broker ? t("access.broker_file_hint", { path: state.path }) : t("access.file_hint")}</span>
               <Button onClick={() => void copyIntoShelf(state.path, "eintrag").then(setCopied)}>{copied ? t("session.copied") : t("access.copy_path")}</Button>
             </div>
             {state.problems.length > 0 && (
@@ -135,6 +144,35 @@ export function AccessSettings() {
                   </li>
                 ))}
               </ul>
+            )}
+            {broker && (
+              <div class="access-block" data-testid="access-broker">
+                <span class="setting-title">{t("access.broker_rules")}</span>
+                <span class="dim setting-hint">{t("access.broker_rules_hint", { path: broker.rulesPath })}</span>
+                {broker.rules.length === 0 ? (
+                  <span class="dim">{t("access.broker_rules_none")}</span>
+                ) : (
+                  <ul class="access-findings">
+                    {broker.rules.map((r) => (
+                      <li key={`${r.kind}:${r.name}`} class="access-finding">
+                        <span class="access-kind">{`${r.kind} · ${r.name}`}</span>
+                        <code class="access-path">{r.target}</code>
+                        {!r.ready && <span class="access-warning">{t("access.broker_not_ready")}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {broker.problems.map((problem) => (
+                  <span key={problem} class="push-status warn">{problem}</span>
+                ))}
+              </div>
+            )}
+            {broker && broker.fileNames.length > 0 && (
+              <div class="access-block" data-testid="access-unmoved">
+                <span class="setting-title">{t("access.broker_unmoved")}</span>
+                <span class="push-status warn">{broker.fileNames.join(", ")}</span>
+                <code class="access-path">{broker.filePath}</code>
+              </div>
             )}
             <div class="access-block">
               <span class="setting-title">{t("access.names")}</span>

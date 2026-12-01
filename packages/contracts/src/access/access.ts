@@ -24,6 +24,32 @@ export const AccessProblem = z.object({
 });
 export type AccessProblem = z.infer<typeof AccessProblem>;
 
+/** One thing the access broker can do (ADR-0139). */
+export const AccessBrokerRule = z.object({
+  kind: z.enum(["http", "postgres", "ssh", "sudo"]),
+  name: z.string(),
+  /** Local address, `user@host:port` or the command; never a value. */
+  target: z.string(),
+  ready: z.boolean(),
+});
+export type AccessBrokerRule = z.infer<typeof AccessBrokerRule>;
+
+/** T97.10: present when the access broker is installed. */
+export const AccessBroker = z.object({
+  /** False: it does not answer; its accesses fail until it does. */
+  reachable: z.boolean(),
+  /** The file saying what each value may be used for. */
+  rulesPath: z.string(),
+  rules: z.array(AccessBrokerRule),
+  problems: z.array(z.string()),
+  /** The hub's account is in the docker group: it is root and can read everything. */
+  dockerGroup: z.boolean(),
+  /** The older file and the names still in it — agents can read those. */
+  filePath: z.string(),
+  fileNames: z.array(z.string()),
+});
+export type AccessBroker = z.infer<typeof AccessBroker>;
+
 export const AccessState = z.object({
   /** Absolute path of the file to edit. */
   path: z.string(),
@@ -32,8 +58,9 @@ export const AccessState = z.object({
   problems: z.array(AccessProblem),
   /** When the file was last read successfully; null: never. */
   readAt: z.string().nullable(),
-  /** Stage 1: hub and agents share one account, so agents can read the file. */
+  /** Whether agents can read at least one stored value (always without the broker). */
   agentsCanRead: z.boolean(),
+  broker: AccessBroker.optional(),
 });
 export type AccessState = z.infer<typeof AccessState>;
 

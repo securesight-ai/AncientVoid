@@ -4,11 +4,11 @@
  *
  *   node sudoers.ts --config /etc/ancientvoid-broker --user <account>
  */
-import { lstat, realpath } from "node:fs/promises";
-import { dirname, isAbsolute } from "node:path";
+import { lstat, readFile, realpath } from "node:fs/promises";
+import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Service } from "./broker.ts";
-import { forbiddenProgram, readConfig, type SudoRule } from "./config.ts";
+import { chosen, type Service } from "./broker.ts";
+import { forbiddenProgram, readConfig, type BrokerConfig, type SudoRule } from "./config.ts";
 
 /** In sudoers these separate things; the rule means them literally. */
 const escape = (word: string) => word.replace(/[=:,\\]/g, "\\$&");
@@ -56,9 +56,29 @@ export async function sudoersFor(user: string, rules: Map<string, SudoRule>, own
   return { text, problems };
 }
 
+/** Which rules apply.sh has put into force: it leaves a copy of what it wrote. */
+async function inForce(config: BrokerConfig): Promise<(rule: SudoRule) => boolean> {
+  const read = (name: string) => readFile(join(config.directory, name), "utf8").catch(() => "");
+  const [user, applied] = await Promise.all([read("user"), read("sudo-applied")]);
+  const lines = new Set(applied.split("\n"));
+  return (rule) => lines.has(sudoersLine(user.trim(), rule));
+}
+
 export function sudoService(): Service {
   return {
-    describe: (config) => ({ sudo: [...config.rules.sudo].map(([name, rule]) => ({ name, command: rule.command.join(" ") })) }),
+    describe: async (config) => {
+      const ready = await inForce(config);
+      return { sudo: [...config.rules.sudo].map(([name, rule]) => ({ name, command: rule.command.join(" "), ready: ready(rule) })) };
+    },
+    check: async (config, name) => {
+      const ready = await inForce(config);
+      return chosen(config.rules.sudo, name).map(([key, rule]) => ({
+        kind: "sudo" as const,
+        name: key,
+        ok: ready(rule),
+        detail: ready(rule) ? "in force" : "not in force: run apply.sh",
+      }));
+    },
   };
 }
 

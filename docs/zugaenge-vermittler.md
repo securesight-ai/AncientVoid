@@ -163,6 +163,26 @@ sudo -n /usr/bin/systemctl restart beispiel.service       # so nutzt es der Agen
 - Alles andere läuft nicht ohne dein Passwort. Eine Freigabe am Handy gibt es
   nicht (EPIC-P97 T97.11).
 
+## Prüfen und umziehen
+
+```bash
+av-zugang check                 # jede Regel gegen ihr Ziel
+sudo /usr/local/lib/ancientvoid-broker/install/import.sh      # Einträge der alten Datei übernehmen
+av-zugang umzug                 # Checkliste: was ist belegt?
+av-zugang umzug ~/projekt/.env  # dieselbe Frage für andere alte Dateien
+```
+
+- `check` meldet bei API-Regeln den Status des `check`-Pfads (`"check": "/v1/models"`
+  in der Regel; ohne ihn `--`), meldet sich bei Datenbanken an und führt per SSH
+  `true` aus.
+- `import.sh` übernimmt nur Namen, die der Vermittler noch nicht hat, nennt
+  Abweichungen und ändert die alte Datei nicht. Andere Quelle: `--from <datei>`.
+- Reihenfolge je Zugang: eintragen → Regel schreiben → `check` ist `OK` →
+  Programm auf den Vermittler umstellen → erst dann die alte Stelle entfernen.
+- Nichts wird von selbst gelöscht. Ein Programm, das seine `.env` selbst liest,
+  braucht sie weiter, bis du es umgestellt hast.
+- Ein umgezogenes Passwort war lesbar. Ändere es bei Gelegenheit am Ziel.
+
 ## Entfernen
 
 ```bash

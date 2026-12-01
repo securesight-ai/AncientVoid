@@ -11,11 +11,22 @@ export interface BrokerList {
   names: string[];
   http: { name: string; url: string; secret: string; ready: boolean }[];
   postgres: { name: string; url: string; secret: string; ready: boolean }[];
-  ssh: { name: string; target: string; ready: boolean }[];
-  sudo: { name: string; command: string }[];
+  /** `secret`: the entry used as password or passphrase, if any. */
+  ssh: { name: string; target: string; ready: boolean; secret?: string }[];
+  /** `ready`: apply.sh has put the rule into force. */
+  sudo: { name: string; command: string; ready: boolean }[];
   problems: string[];
   /** "docker_group": an allowed account is root-equivalent and could read everything. */
   warnings: string[];
+}
+
+/** What `check` found out about one rule; `detail` never holds a value. */
+export interface CheckResult {
+  kind: "http" | "postgres" | "ssh" | "sudo";
+  name: string;
+  /** null: the rule has nothing that could be tried. */
+  ok: boolean | null;
+  detail: string;
 }
 
 export interface BrokerAnswer {
@@ -65,4 +76,12 @@ export async function brokerList(path = DEFAULT_SOCKET, timeoutMs = 5_000): Prom
   answer.socket.destroy();
   if (!answer.head.ok) throw new Error(answer.head.error ?? "broker refused");
   return answer.head as unknown as BrokerList;
+}
+
+/** Tries every rule (or the named one) against its target. */
+export async function brokerCheck(path = DEFAULT_SOCKET, name?: string, timeoutMs = 180_000): Promise<CheckResult[]> {
+  const answer = await request(path, { op: "check", ...(name === undefined ? {} : { name }) }, timeoutMs);
+  answer.socket.destroy();
+  if (!answer.head.ok) throw new Error(answer.head.error ?? "broker refused");
+  return answer.head.results as CheckResult[];
 }

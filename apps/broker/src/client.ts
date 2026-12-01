@@ -1,11 +1,16 @@
 #!/usr/bin/env node
 /** av-zugang — what an agent or a person calls to use the broker. */
-import { brokerList, DEFAULT_SOCKET, type BrokerList } from "./control-client.ts";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { brokerCheck, brokerList, DEFAULT_SOCKET, type BrokerList } from "./control-client.ts";
+import { checklist } from "./moving.ts";
 import { runSsh } from "./ssh-client.ts";
 
 const USAGE = `av-zugang — Zugänge nutzen, ohne sie zu sehen (EPIC-P97)
 
   av-zugang list                     Dienste, Namen, Probleme und Warnungen
+  av-zugang check [name]             jede Regel gegen ihr Ziel ausprobieren
+  av-zugang umzug [datei…]           alte Dateien: was ist schon im Vermittler belegt?
   av-zugang url <name>               lokale Adresse einer API- oder Datenbank-Regel
                                      psql "$(av-zugang url <name>)"
   av-zugang ssh <name|user@host> <befehl…>
@@ -22,8 +27,7 @@ function print(list: BrokerList): void {
   for (const s of list.http) console.log(`http      ${s.name}  ${s.url}  (${s.secret}, ${state(s.ready)})`);
   for (const s of list.postgres) console.log(`postgres  ${s.name}  ${s.url}  (${s.secret}, ${state(s.ready)})`);
   for (const s of list.ssh) console.log(`ssh       ${s.name}  ${s.target}  (${state(s.ready)})`);
-  for (const s of list.sudo) console.log(`sudo      ${s.name}  sudo -n ${s.command}`);
-  if (list.sudo.length) console.log("          (sudo-Regeln gelten erst nach apply.sh)");
+  for (const s of list.sudo) console.log(`sudo      ${s.name}  sudo -n ${s.command}  (${s.ready ? "gilt" : "gilt erst nach apply.sh"})`);
   for (const problem of list.problems) console.log(`Problem:  ${problem}`);
   if (list.warnings.includes("docker_group")) console.log("WARNUNG:  Ein zugelassenes Konto ist in der Gruppe docker. Damit ist es root und kann alles hier lesen.");
 }
@@ -33,6 +37,19 @@ async function main(argv: string[]): Promise<number> {
   const [command, ...args] = argv;
   if (command === "list") {
     print(await brokerList(socket));
+    return 0;
+  }
+  if (command === "check") {
+    const results = await brokerCheck(socket, args[0]);
+    for (const r of results) console.log(`${r.ok === null ? "--  " : r.ok ? "OK  " : "FAIL"}  ${r.kind.padEnd(8)}  ${r.name}  ${r.detail}`);
+    if (results.length === 0) console.log(args[0] === undefined ? "Noch keine Regeln." : `Keine Regel "${args[0]}".`);
+    return results.some((r) => r.ok === false) || (args[0] !== undefined && results.length === 0) ? 1 : 0;
+  }
+  if (command === "umzug") {
+    const home = process.env.XDG_CONFIG_HOME || join(homedir(), ".config");
+    const files = args.length ? args : [join(home, "ancientvoid", "secrets.env")];
+    const [list, results] = [await brokerList(socket), await brokerCheck(socket)];
+    for (const line of await checklist(files, list, results)) console.log(line);
     return 0;
   }
   if (command === "url") {

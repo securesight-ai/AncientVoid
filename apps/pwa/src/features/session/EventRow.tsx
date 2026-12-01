@@ -405,12 +405,14 @@ interface Access {
   name: string;
   path: string;
   present: boolean;
+  /** T97.10: sudo gets no password with the broker; the path is the rules file. */
+  rule: boolean;
 }
 
 function accessNoticeOf(event: NormalizedEvent): Access | null {
-  const { kind, name, path, present } = event.payload as { kind?: unknown; name?: unknown; path?: unknown; present?: unknown };
+  const { kind, name, path, present, rule } = event.payload as { kind?: unknown; name?: unknown; path?: unknown; present?: unknown; rule?: unknown };
   if (event.type !== "system" || (kind !== "access.needed" && kind !== "access.secret_seen")) return null;
-  return typeof name === "string" && typeof path === "string" ? { kind, name, path, present: present === true } : null;
+  return typeof name === "string" && typeof path === "string" ? { kind, name, path, present: present === true, rule: rule === true } : null;
 }
 
 /** EPIC-P97: where to enter the access by hand — path and entry name, never a value. */
@@ -425,7 +427,15 @@ function AccessNotice({ event, notice, time }: { event: NormalizedEvent; notice:
         <span>{time}</span>
       </div>
       <strong class="access-title">{title}</strong>
-      <div class="summary prose">{keyFile ? t("session.access_key_file") : notice.present ? t("session.access_check", { name: notice.name }) : t("session.access_enter", { name: notice.name })}</div>
+      <div class="summary prose">
+        {keyFile
+          ? t("session.access_key_file")
+          : notice.rule
+            ? t("session.access_sudo_rule")
+            : notice.present
+              ? t("session.access_check", { name: notice.name })
+              : t("session.access_enter", { name: notice.name })}
+      </div>
       {!keyFile && (
         <>
           <code class="access-path">{notice.path}</code>
