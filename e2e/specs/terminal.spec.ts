@@ -410,6 +410,15 @@ test.describe("Verlauf und Kopierhilfe am Desktop", () => {
     await expect(screen).toContainText("schluss-marke");
     await expect(jump).toHaveCount(0);
   });
+
+  for (const [platform, shortcut] of [["Win32", "Strg+Umschalt+C"], ["MacIntel", "⌘⇧C"]] as const) {
+    test(`Kopieren zeigt das Tastenkürzel für ${platform} @desktop`, async ({ app }) => {
+      await app.addInitScript((value) => Object.defineProperty(navigator, "platform", { value }), platform);
+      await openTerminalDirect(app);
+      await app.getByRole("button", { name: "Kopieren" }).hover();
+      await expect(app.getByRole("tooltip")).toHaveText(shortcut);
+    });
+  }
 });
 
 test.describe("Markieren und Kopieren (Nutzerreport 01.12.2026)", () => {

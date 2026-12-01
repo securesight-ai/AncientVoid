@@ -1790,6 +1790,8 @@ export const de = {
   "terminal.terminal_target": "Terminal-Ziel",
   "terminal.paste": "Einfügen",
   "terminal.copy": "Kopieren",
+  "terminal.copy_shortcut": "Strg+Umschalt+C",
+  "terminal.copy_shortcut_mac": "⌘⇧C",
   "terminal.search": "Im Verlauf suchen",
   "terminal.search_next": "Nächster Treffer",
   "terminal.search_previous": "Vorheriger Treffer",

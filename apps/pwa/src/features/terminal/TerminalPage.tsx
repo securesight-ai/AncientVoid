@@ -58,6 +58,7 @@ export function TerminalPage() {
   // Ref für die Touch-Behandlung im gemounteten Effekt. Beendet: Kopieren,
   // erneutes Tippen, neue Verbindung.
   const [coarse] = useState(() => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
+  const mac = navigator.platform.startsWith("Mac");
   const [selectMode, setSelectMode] = useState(false);
   const selectModeRef = useRef(false);
   const leaveSelectMode = () => {
@@ -402,7 +403,15 @@ export function TerminalPage() {
         {/* ADR-0087 Nachtrag 2026-11-23: Einfügen/Kopieren auch ohne
             Tastatur (Handy) — Shortcuts decken den PC ab. */}
         <Button size="sm" onClick={pasteFromClipboard} disabled={state !== "open"}>{t("terminal.paste")}</Button>
-        <Button size="sm" onClick={copySelection} disabled={state !== "open" || !hasSelection}>{t("terminal.copy")}</Button>
+        <Button
+          size="sm"
+          onClick={copySelection}
+          disabled={state !== "open" || !hasSelection}
+          data-tip={coarse ? undefined : t(mac ? "terminal.copy_shortcut_mac" : "terminal.copy_shortcut")}
+          aria-keyshortcuts={mac ? "Meta+Shift+C" : "Control+Shift+C"}
+        >
+          {t("terminal.copy")}
+        </Button>
         {!coarse && (
           <Button size="sm" aria-expanded={searchOpen} disabled={state !== "open"} onClick={toggleSearch}>
             {t("terminal.search")}

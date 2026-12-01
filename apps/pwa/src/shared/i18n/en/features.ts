@@ -1791,6 +1791,8 @@ export const en = {
   "terminal.terminal_target": "Terminal target",
   "terminal.paste": "Paste",
   "terminal.copy": "Copy",
+  "terminal.copy_shortcut": "Ctrl+Shift+C",
+  "terminal.copy_shortcut_mac": "⌘⇧C",
   "terminal.search": "Search terminal history",
   "terminal.search_next": "Next match",
   "terminal.search_previous": "Previous match",
