@@ -243,6 +243,10 @@ Spec: [auth.spec.ts](../../e2e/specs/auth.spec.ts)
 ## Features
 
 
+### feature:access
+
+Input carrying a password or key is held before it is stored: the dialog names the entry file and a name, the draft stays, “send anyway” delivers it. Spec: [zugaenge-hinweis.spec.ts](../../e2e/specs/zugaenge-hinweis.spec.ts)
+
 ### feature:approvals
 
 Approve, reject or answer requests — see [page:approvals](#pageapprovals--approvals). Spec: [quick-confirm.spec.ts](../../e2e/specs/quick-confirm.spec.ts)
@@ -262,9 +266,7 @@ The hosted browser test workspace — see [layer:browser](#layerbrowser--browser
 
 ### feature:clipboard
 
-Multi-level clipboard shelf in the browser: up to six pasteable stages
-(dictation, selection, command, entry, id). Tokens stay out of the shelf.
-Opens from the composer shelf button. Spec: [clipboard-shelf.spec.ts](../../e2e/specs/clipboard-shelf.spec.ts)
+Multi-level clipboard shelf in the browser: up to six pasteable stages (dictation, selection, command, entry, id). Tokens stay out of the shelf. Opens from the composer shelf button. Spec: [clipboard-shelf.spec.ts](../../e2e/specs/clipboard-shelf.spec.ts)
 
 ### feature:code
 
@@ -350,9 +352,7 @@ it from anywhere. Spec: [nyx-blatt.spec.ts](../../e2e/specs/nyx-blatt.spec.ts)
 
 ### feature:pentest
 
-The pentest page's own feature folder: status card, scan form, findings list
-and hub job history — see [page:pentest](#pagepentest--pentest).
-Spec: [pentest-seite.spec.ts](../../e2e/specs/pentest-seite.spec.ts)
+The pentest page's own feature folder: status card, scan form, findings list and hub job history — see [page:pentest](#pagepentest--pentest). Spec: [pentest-seite.spec.ts](../../e2e/specs/pentest-seite.spec.ts)
 
 ### feature:overview
 
@@ -380,13 +380,11 @@ App shell: dock, layout, frame — the parts every page shares. Spec: [layout.sp
 
 ### feature:status
 
-The status line shows only measured values; the unknown moves to the
-report. Spec: [zustandssprache.spec.ts](../../e2e/specs/zustandssprache.spec.ts)
+The status line shows only measured values; the unknown moves to the report. Spec: [zustandssprache.spec.ts](../../e2e/specs/zustandssprache.spec.ts)
 
 ### feature:statistics
 
-Session, turn, gate, tool and swarm statistics with time/project/host/harness
-slices — see [page:statistics](#pagestatistics--statistiken). Spec: [statistik.spec.ts](../../e2e/specs/statistik.spec.ts)
+Session, turn, gate, tool and swarm statistics with time/project/host/harness slices — see [page:statistics](#pagestatistics--statistiken). Spec: [statistik.spec.ts](../../e2e/specs/statistik.spec.ts)
 
 ### feature:stt
 
@@ -413,7 +411,7 @@ VCS chips on session cards (`git`/`gl`/`gh`/`et`). Spec: [session.spec.ts](../..
 
 ### feature:windows
 
-Popout windows; targets survive reloads. Spec: [windows.spec.ts](../../e2e/specs/windows.spec.ts)
+Popout windows: session, graph, file or vault as their own window; targets survive reloads. Spec: [windows.spec.ts](../../e2e/specs/windows.spec.ts)
 
 ### feature:workspace
 

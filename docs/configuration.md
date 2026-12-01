@@ -157,6 +157,9 @@ legt die Datei an, wenn sie fehlt, und ändert sie danach nie. Er liest Änderun
 binnen einer Sekunde und schwärzt jeden Wert in Verläufen und Logs. Deshalb
 gehören nur Geheimnisse hinein. Fehlt in einer Session ein Zugang oder taucht ein
 noch nicht hinterlegter Wert auf, nennt der Chat diesen Pfad und einen Namen.
+Eine Eingabe mit erkennbarem Geheimnis hält der Hub vor jeder Ablage an (`428
+secret_held`); bewusst zugestellt wird sie nur mit der Kopfzeile
+`x-ancientvoid-allow-secrets: 1`.
 `GET /api/access` nennt Pfad, Namen und Probleme.
 Grenze: Agenten unter demselben Konto können die Datei lesen
 ([ADR-0137](adr/0137-zugangsdatei.md)).

@@ -180,7 +180,7 @@ export function registerBrowserRoutes(app: FastifyInstance, ctx: RouteContext): 
     }
     const prompt = composeBrowserFeedback(parsed.data.pick, parsed.data.note, parsed.data.includeScreenshot ? attached ?? false : null);
     try {
-      const ack = await deps.sessions.steer(target, attachments ? { kind: "prompt", text: prompt, attachments } : { kind: "prompt", text: prompt }, callerLabel(req) ?? undefined, { inputId: parsed.data.operationId });
+      const ack = await deps.sessions.steer(target, attachments ? { kind: "prompt", text: prompt, attachments } : { kind: "prompt", text: prompt }, callerLabel(req) ?? undefined, { inputId: parsed.data.operationId, allowSecrets: true });
       return ack.ok ? { ok: true } : reply.code(422).send({ ok: false, detail: ack.detail ?? "Versand fehlgeschlagen" });
     } catch (err) {
       return reply.code(422).send({ ok: false, detail: err instanceof Error ? err.message : "Versandfehler" });

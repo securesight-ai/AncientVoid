@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { extractToken } from "../../platform/auth.ts";
 import { DecideApprovalInput, ApprovalStatus, actorKind, displayAnswerable, displayAnswersValid } from "@ancientvoid/contracts";
 import { z } from "zod";
+import { allowsSecrets, sendHold } from "../access/secret-hold.ts";
 import type { RouteContext } from "../../route-context.ts";
 
 /** Approval queue and decisions, signed or by passkey (ADR-0007, ADR-0019). */
@@ -90,6 +91,8 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
     if (pendingRequest?.action === "tool.question" && parsed.data.decision === "approve") {
       const answers = parsed.data.answers ?? {};
       if (Object.keys(answers).length === 0) return reply.code(422).send({ ok: false, detail: "Antwort fehlt." });
+      const held = allowsSecrets(req) ? null : deps.sessions.secretHold(answers);
+      if (held) return sendHold(reply, held);
       if (!deps.sessions.answerToolQuestion(id, answers)) return reply.code(422).send({ ok: false, detail: "Rückfrage ist nicht mehr offen." });
     }
     const result = deps.approvals.decide(id, parsed.data.decision, rawToken, identity.label, parsed.data.reason);

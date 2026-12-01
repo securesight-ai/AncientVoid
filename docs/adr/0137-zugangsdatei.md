@@ -48,6 +48,24 @@ Die Muster raten nicht: ein unbekanntes Fehlerformat bleibt still und wird als
 Testfall in die Tabelle aufgenommen. Anmeldefehler des Modellanbieters selbst
 (`provider.error`) meldet weiterhin ADR-0015.
 
+## Anhalten vor dem Senden (T97.3)
+
+Der Hub prüft Startauftrag, Nachricht, Warteschlange, Übergabe, Automation,
+Schwarm und Rückfrage-Antworten **vor** der ersten Ablage. Bei einem Fund
+antwortet er mit `428 secret_held`, Pfad und Namensvorschlägen; gespeichert und
+zugestellt wird nichts. Erst eine zweite Handlung (Kopfzeile
+`x-ancientvoid-allow-secrets: 1`, in der PWA „Trotzdem senden“) stellt zu; die
+Schwärzung gilt weiter. Die Issue-Bridge kann nicht nachfragen und meldet den
+Fund am Ticket.
+
+Angehalten wird nur bei hoher Trefferschärfe (`SecretGuard.holds`): hinterlegte
+Werte, Befehle mit Passwort, Schlüsselformen und „Passwort ist X“, wenn X als
+Wert erkennbar ist. Fehlalarme werden Testfälle.
+
+Nicht angehalten werden die aus Funden zusammengesetzten Aufträge (Code-, Forge-,
+Browser- und Review-Rückmeldungen; sie zitieren Quelltext) und der Inhalt von
+Anhängen. Dort greift nur die Schwärzung.
+
 ## Verworfen
 
 - Verschlüsselte Ablage: Hub und Agenten teilen sich das Konto, der Schlüssel

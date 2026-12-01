@@ -364,7 +364,7 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     const target = prep.body.targetSessionId ?? prep.id;
     if (!deps.sessions.get(target)) return reply.code(404).send({ ok: false, detail: "Empfänger-Session unbekannt" });
     try {
-      const ack = await deps.sessions.steer(target, { kind: "prompt", text: prep.prompt }, callerLabel(req) ?? undefined, { inputId: prep.body.operationId });
+      const ack = await deps.sessions.steer(target, { kind: "prompt", text: prep.prompt }, callerLabel(req) ?? undefined, { inputId: prep.body.operationId, allowSecrets: true });
       return ack.ok ? { ok: true } : reply.code(422).send({ ok: false, detail: ack.detail ?? "Versand fehlgeschlagen" });
     } catch (err) {
       return reply.code(422).send({ ok: false, detail: err instanceof Error ? err.message : "Versandfehler" });

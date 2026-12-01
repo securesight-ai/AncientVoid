@@ -125,9 +125,9 @@ export class AccessFile {
       if (!value) continue;
       names.push(name);
       if (value.length < 4) problems.push({ code: "too_short", name });
-      guard.protect(value);
+      guard.protect(value, name);
       const password = URL_PASSWORD.exec(value)?.[1];
-      if (password) guard.protect(password);
+      if (password) guard.protect(password, name);
     }
     this.current = { ...this.current, names: names.sort(), problems, readAt: new Date().toISOString() };
   }

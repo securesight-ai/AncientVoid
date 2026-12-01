@@ -20,7 +20,7 @@ import { createConsoleLogger } from "../../platform/index.ts";
 import type { ResumableAdapter } from "../../platform/index.ts";
 import { dedupeDiscovered, filterDiscovered, pageDiscovered } from "../discovery/index.ts";
 import { notificationHorizonCutoff, notificationFor, projectName, type NotificationDraft } from "../notifications/index.ts";
-import { AccessNotices } from "../access/index.ts";
+import { AccessNotices, secretHold, type SecretHeldError } from "../access/index.ts";
 import { parseNotificationAction, parseNotificationParams } from "../notifications/index.ts";
 import { EVAL_COMPLETE_EVENT, EvalResult, type EvalRunInput } from "@ancientvoid/contracts";
 import { deriveTurnMetrics, measureEvaluationPhase, readEvaluation, TurnMetricStore } from "../runs/index.ts";
@@ -98,6 +98,7 @@ export abstract class SessionManagerRuntime {
   /** EPIC-P92 (ADR-0130): Ergebnis-Suche am Zugende — gesetzt vom Hub (enableArtifacts). */
   private artifacts: ArtifactCollector | undefined;
   private accessNotices: AccessNotices | undefined;
+  private accessFile: { state(): AccessState } | undefined;
   /** Tail of the per-session steer chain (see steer()). */
   protected readonly steerQueue = new Map<string, Promise<void>>();
   /** T17.4: input ids with a submission still running — its wait may have
@@ -255,7 +256,8 @@ export abstract class SessionManagerRuntime {
         continueStopped: (session, input, actor) => this.continueStopped(session, input, actor),
         context: (session) => this.makeContext(session),
         applyBudgetTopUp: (sessionId, usd, actor) => this.applyBudgetTopUp(sessionId, usd, actor),
-        createSession: (spec, actor) => this.create(spec, actor),
+        // A person released this request in the approval queue.
+        createSession: (spec, actor) => this.create(spec, actor, { allowSecrets: true }),
         stopSession: (sessionId, actor) => this.stop(sessionId, actor),
         parkSession: (sessionId, actor) => this.steer(sessionId, { kind: "park" }, actor),
         resolveWorkspaceSetup: (op, decidedByLabel) => this.resolveWorkspaceSetup(op, decidedByLabel),
@@ -709,8 +711,15 @@ export abstract class SessionManagerRuntime {
     this.artifacts = collector;
   }
 
-  /** EPIC-P97 T97.2: report missing accesses and unstored secrets in the session. */
-  enableAccessNotices(file: { state(): AccessState }): void {
+  /** EPIC-P97 T97.3: the refusal for a text containing a secret; null when it may pass. */
+  secretHold(input: unknown): SecretHeldError | null {
+    // state() re-reads a changed file first, so a value entered just now is known.
+    return this.accessFile ? secretHold(this.accessFile.state().path, input) : null;
+  }
+
+  /** EPIC-P97: hold messages with secrets, report missing accesses and unstored secrets. */
+  enableAccess(file: { state(): AccessState }): void {
+    this.accessFile = file;
     this.accessNotices = new AccessNotices({
       file,
       told: (sessionId, kind, name) =>
@@ -927,7 +936,9 @@ export abstract class SessionManagerRuntime {
   }
 
   /** Starts a new session at another adapter/model with the (edited) handover text; both sides record the link. */
-  async handover(sessionId: string, input: { adapter: string; model?: string | undefined; prompt: string }, actor?: string): Promise<SessionRecord> {
+  async handover(sessionId: string, input: { adapter: string; model?: string | undefined; prompt: string }, actor?: string, options: { allowSecrets?: boolean } = {}): Promise<SessionRecord> {
+    const held = options.allowSecrets ? null : this.secretHold(input.prompt);
+    if (held) throw held;
     const source = this.live.get(sessionId)?.record ?? this.list().find((r) => r.id === sessionId);
     if (!source) throw new Error("unknown session");
     if (input.prompt.length === 0 || input.prompt.length > HANDOVER_PROMPT_MAX) throw new Error(`handover prompt must be 1–${HANDOVER_PROMPT_MAX} characters`);
@@ -943,6 +954,7 @@ export abstract class SessionManagerRuntime {
     const ends = sourceLive !== undefined && (await (sourceLive.adapter as ResumableAdapter).endsOnHandover?.(sessionId)) === true;
     if (ends && sourceLive.record.status !== "stopped") await this.stop(sessionId, actor);
     const created = await this.create({ adapter: input.adapter, project: source.project, prompt: input.prompt, ...(input.model ? { model: input.model } : {}) }, actor, {
+      allowSecrets: true,
       naming: {
         originIntent: await this.sessionOrigin(source) ?? originFromPrompt(source.title ?? ""),
         title: oldTitle,

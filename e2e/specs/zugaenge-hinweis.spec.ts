@@ -3,31 +3,51 @@ import { appendFile } from "node:fs/promises";
 import { test, expect } from "../support/fixtures.ts";
 
 /**
- * EPIC-P97 T97.2: Taucht ein Passwort auf, nennt der Chat den Pfad der Zugangsdatei und einen
- * Namen — nie den Wert. Ein dort hinterlegter Wert löst keinen Hinweis mehr aus.
+ * EPIC-P97 T97.2/T97.3: Eine Nachricht mit Passwort wird angehalten; der Entwurf bleibt. „Trotzdem
+ * senden“ stellt zu, und der Chat nennt Pfad und Namen — nie den Wert. Ein hinterlegter Wert bleibt
+ * unsichtbar, und sein Name genügt.
  */
-test.describe("Hinweis auf neue Zugänge (EPIC-P97)", () => {
-  test("neues Passwort: Chat nennt Pfad und Namen; hinterlegt bleibt es still und unsichtbar", async ({ app, hub }) => {
+test.describe("Zugänge im Chat (EPIC-P97)", () => {
+  test("Passwort: angehalten, Entwurf bleibt, bewusst gesendet folgt der Hinweis mit Pfad", async ({ app, hub }) => {
     const value = `Holunder-${Date.now()}`;
-    const id = await hub.createSession({ adapter: "opencode", prompt: `Sudo pw ist ${value}` });
+    const id = await hub.createSession({ adapter: "opencode", prompt: "Start" });
+    await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "first answer");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await app.getByRole("button", { name: "Chat" }).click();
+    const feld = app.locator(".composer-input");
+    await feld.fill(`Sudo pw ist ${value}`);
+    await app.getByRole("button", { name: "Senden" }).click();
 
+    const held = app.getByTestId("secret-hold");
+    await expect(held).toContainText("SUDO_PASSWORD");
+    await expect(held.locator(".access-path")).toHaveText(join(hub.root, "secrets.env"));
+    await held.getByRole("button", { name: "Nicht senden" }).click();
+    await expect(held).toHaveCount(0);
+    await expect(feld).toHaveValue(`Sudo pw ist ${value}`);
+    expect(JSON.stringify(await hub.events(id))).not.toContain("Sudo pw");
+
+    await app.getByRole("button", { name: "Senden" }).click();
+    await held.getByRole("button", { name: "Trotzdem senden" }).click();
     const notice = app.getByTestId("access-notice");
     await expect(notice).toHaveCount(1);
     await expect(notice.getByText("Neues Geheimnis gesehen")).toBeVisible();
-    await expect(notice).toContainText("SUDO_PASSWORD");
     await expect(notice.locator(".access-path")).toHaveText(join(hub.root, "secrets.env"));
+    await expect(feld).toHaveValue("");
     await expect(app.locator(".tail-scroll")).not.toContainText(value);
 
-    // Von Hand eingetragen: dieselbe Art Nachricht meldet nichts mehr, der Wert bleibt unkenntlich.
+    // Von Hand eingetragen: der Name geht durch und meldet nichts, der Wert selbst wird weiter angehalten.
     const stored = `Wacholder-${Date.now()}`;
     await appendFile(join(hub.root, "secrets.env"), `OTHER_PASSWORD=${stored}\n`);
     await hub.until(async () => (await hub.accessNames()).includes("OTHER_PASSWORD"), "secrets file reread");
-    const second = await hub.createSession({ adapter: "opencode", prompt: `OTHER_PASSWORD=${stored} bitte nutzen` });
-    await hub.until(async () => (await hub.events(second)).some((e) => e.type === "assistant"), "answer");
-    const events = await hub.events(second);
-    expect(events.filter((e) => String(e.payload.kind).startsWith("access."))).toEqual([]);
-    expect(JSON.stringify(events)).not.toContain(stored);
+    await hub.until(async () => (await hub.events(id)).filter((e) => e.payload.kind === "session.turn_end").length >= 2, "second turn done");
+    await feld.fill(`benutze ${stored}`);
+    await app.getByRole("button", { name: "Senden" }).click();
+    await expect(held).toContainText("OTHER_PASSWORD");
+    await held.getByRole("button", { name: "Nicht senden" }).click();
+    await feld.fill("benutze OTHER_PASSWORD");
+    await app.getByRole("button", { name: "Senden" }).click();
+    await expect(feld).toHaveValue("");
+    expect((await hub.events(id)).filter((e) => String(e.payload.kind).startsWith("access."))).toHaveLength(1);
+    expect(JSON.stringify(await hub.events(id))).not.toContain(stored);
   });
 });

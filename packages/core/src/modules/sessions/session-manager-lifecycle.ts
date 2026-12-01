@@ -395,6 +395,9 @@ export class SessionManager extends SessionManagerWorkspace {
    * lease checks only hold if no second steer passes them while the first
    * is still awaiting (BUG-0017: two clients reopened a stopped run twice). */
   steer(sessionId: string, input: SteerInput, actor?: string, meta?: SteerMeta): Promise<Ack> {
+    // EPIC-P97: before the queue, the journal and the adapter see it.
+    const held = input.kind === "prompt" && !meta?.allowSecrets && !meta?.fromQueue ? this.secretHold(input.text) : null;
+    if (held) return Promise.reject(held);
     const previous = this.steerQueue.get(sessionId) ?? Promise.resolve();
     const run = previous.then(() => this.steerNow(sessionId, input, actor, meta));
     const settled = run.then(
@@ -1241,7 +1244,9 @@ export class SessionManager extends SessionManagerWorkspace {
    * einzige Quelle; eine Annahme mit unklarem Ausgang (uncertainQueue) ist tabu, weil der
    * Prompt dann laeuft und sein Wort bereits beim Adapter liegt.
    */
-  async editQueued(sessionId: string, queueId: string, patch: { text?: string | undefined; move?: "front" | "back" | undefined }, actor?: string): Promise<Ack> {
+  async editQueued(sessionId: string, queueId: string, patch: { text?: string | undefined; move?: "front" | "back" | undefined }, actor?: string, options: { allowSecrets?: boolean } = {}): Promise<Ack> {
+    const held = options.allowSecrets ? null : this.secretHold(patch.text);
+    if (held) throw held;
     return this.chainWork(sessionId, async () => {
       const entry = this.queue.list(sessionId).find(q => q.id === queueId);
       if (!entry) return { ok: false, detail: "nicht mehr in der Warteschlange" };
