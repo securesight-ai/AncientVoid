@@ -167,6 +167,14 @@ und überlappen, und ich kann nichts kopieren." Drei Ursachen, drei Fixes:
   Layout-Breite) und löst Mausereignisse mit umgerechneten Koordinaten neu
   aus (Capture am Dokument, xterms preventDefault wird gespiegelt). Bei
   100 % läuft alles unverändert durch; FitAddon war nie betroffen.
+- **TUI nach dem Wiederanhängen (BUG-0332):** Der Hub hält 64 000 Zeichen
+  Backlog — für diff-basierte TUIs (herdr: eine Vollzeichnung ~8–9 KB) ein
+  Schwanz ohne Anfang; aufs geleerte Terminal gespielt ergeben sich
+  Panels, die „überlappen". Jetzt stößt der Hub nach dem Wiederanhängen ein
+  Voll-Neuzeichnen an: zwei SIGWINCH (Reihe kurz weg, wieder her) — am
+  echten herdr 0.9.5 gemessen, jedes SIGWINCH löst ~7,8 KB Neuzeichnung
+  aus; Shells zeichnen nur die Prompt-Zeile. Belegt: Hub-Integration
+  (resizePty-Aufrufe `[80,24] [80,23] [80,24]`; rot ohne Fix).
 - **UTF-8 über Chunk-Grenzen (BUG-0331):** Der Hub dekodierte jeden
   PTY-Chunk einzeln — ein mehrbyteiges Zeichen über zwei Reads wurde zu
   zwei �. Jetzt `StringDecoder` je Stream; Backlog-Kürzung und Replay-Stücke
