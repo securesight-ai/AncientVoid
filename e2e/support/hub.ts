@@ -543,6 +543,11 @@ export class TestHub {
     return res.body.id;
   }
 
+  /** EPIC-P97: the entry names the hub currently reads from its secrets file. */
+  async accessNames(): Promise<string[]> {
+    return (await this.api<{ names: string[] }>("/api/access")).body.names;
+  }
+
   async events(sessionId: string): Promise<{ seq: number; ts: string; type: string; summary: string; payload: Record<string, unknown> }[]> {
     return (await this.api<{ seq: number; ts: string; type: string; summary: string; payload: Record<string, unknown> }[]>(
       `/api/sessions/${sessionId}/events?limit=2000`,

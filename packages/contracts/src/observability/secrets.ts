@@ -65,6 +65,30 @@ const ESCAPED_BREAK = /\\[ntr]$/;
 const WORD = /[\p{L}\p{N}_]/u;
 const SECRET_KEY = /^(?:password|passwd|sudo_?password|passwort|kennwort|client_?secret|api_?key|authorization)$/i;
 
+const NAME_BY_PREFIX: readonly [RegExp, string][] = [
+  [/^-----BEGIN/, "PRIVATE_KEY"],
+  [/^(?:gh[pousr]_|github_pat_)/, "GITHUB_TOKEN"],
+  [/^glpat-/, "GITLAB_TOKEN"],
+  [/^sk-ant-/, "ANTHROPIC_API_KEY"],
+  [/^sk-/, "OPENAI_API_KEY"],
+  [/^AKIA/, "AWS_ACCESS_KEY_ID"],
+  [/^AIza/, "GOOGLE_API_KEY"],
+  [/^xox/, "SLACK_TOKEN"],
+];
+
+/** The entry name a found secret would get: its variable, its kind of key, or its use. */
+function entryName(context: string, value: string): string {
+  const variable = /([A-Z][A-Z0-9_]{2,80})=/.exec(context)?.[1];
+  if (variable) return variable;
+  const known = NAME_BY_PREFIX.find(([prefix]) => prefix.test(value))?.[1];
+  if (known) return known;
+  if (/sshpass/.test(context)) return "SSH_PASSWORD";
+  if (/sudo|root/i.test(context)) return "SUDO_PASSWORD";
+  if (/:\/\//.test(context)) return "URL_PASSWORD";
+  if (/^Bearer/i.test(context) || /^eyJ/.test(value)) return "API_TOKEN";
+  return "PASSWORT";
+}
+
 export interface RedactOptions {
   /** The text was typed by a person: also read passwords named in plain words. */
   fromUser?: boolean;
@@ -73,6 +97,7 @@ export interface RedactOptions {
 export class SecretGuard {
   private readonly known = new Set<string>();
   private readonly stored = new Set<string>();
+  private readonly filed = new Set<string>();
 
   private learn(value: string): void {
     // Short or ordinary words would blank out half of every later text.
@@ -86,8 +111,31 @@ export class SecretGuard {
   protect(value: string): void {
     if (value.length < 4) return;
     for (const form of [value, JSON.stringify(value).slice(1, -1), encodeURIComponent(value)]) {
+      this.filed.add(form);
       (form.length >= 8 ? this.stored : this.known).add(form);
     }
+  }
+
+  /**
+   * Secrets in the text that nobody has stored yet, as entry names to suggest
+   * (EPIC-P97). Never the value. `tokensOnly`: only shapes that are secret by
+   * themselves, for output that also quotes program code.
+   */
+  unstored(text: string, options: RedactOptions & { tokensOnly?: boolean } = {}): string[] {
+    const names = new Set<string>();
+    const patterns = [...(options.tokensOnly ? [] : COMMANDS), ...(options.fromUser ? [NAMED, SUDO_BARE] : []), ...TOKENS];
+    for (const pattern of patterns) {
+      for (const match of text.matchAll(pattern)) {
+        const groups = match.indices!.groups;
+        const key = groups ? (["q", "s", "b", "v"] as const).find((k) => groups[k]) : undefined;
+        const [start, end] = (key ? groups![key] : match.indices![0])!;
+        const raw = text.slice(start, end);
+        const value = pattern === NAMED || pattern === SUDO_BARE ? raw.replace(TRAILING, "") : raw;
+        if (value.length < 4 || value === SECRET_MARK || ORDINARY.has(value.toLowerCase()) || this.filed.has(value)) continue;
+        names.add(entryName(match[0], value));
+      }
+    }
+    return [...names];
   }
 
   private ranges(text: string, options: RedactOptions): Range[] {

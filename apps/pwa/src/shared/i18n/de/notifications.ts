@@ -1,6 +1,8 @@
 // EPIC-P61: Katalog-Sektion "notifications" — generiert aus scripts/i18n-catalog/notifications.json.
 export const de = {
   "common.running": "läuft…",
+  "notification.access_needed": "{project} · Zugang fehlt",
+  "notification.access_secret_seen": "{project} · neues Geheimnis gesehen",
   "notification.adapter_down": "{project} · {adapter} antwortet nicht",
   "notification.applied": "{project} · ins Projekt übernommen",
   "notification.approval_needed": "{project} · Freigabe nötig",

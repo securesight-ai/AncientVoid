@@ -2,6 +2,8 @@
 // Typgeprüft gegen de —Keys dieses Bereichs; tsc gleicht Vollständige ab.
 export const en = {
   "common.running": "running…",
+  "notification.access_needed": "{project} · access missing",
+  "notification.access_secret_seen": "{project} · new secret seen",
   "notification.adapter_down": "{project} · {adapter} is not responding",
   "notification.applied": "{project} · applied to the project",
   "notification.approval_needed": "{project} · approval needed",
