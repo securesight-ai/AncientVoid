@@ -1,11 +1,11 @@
 ---
 id: BUG-0327
 slug: loop-start-schickt-verstecktes-modell
-status: in-progress
+status: done
 severity: S2
 area: pwa
 instance: dev
-commit: ""
+commit: "8754a5d0"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/643"
 epic: EPIC-P19
 created: 2026-12-01
@@ -100,4 +100,5 @@ gehen Reste in `args`: `permissionMode` („kennt den Modus … nicht“) und `a
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [x] `bugfix` — PR folgt
+- [x] `bugfix` — PR #644 gemergt (`0f7deb37`), PWA ausgeliefert
+- [x] Live-Verify 01.12.2026: Start aus dem Formular mit Loop `ralph-hub` (dark) geht durch — die Session entstand, Agent `cursor` und Modell `auto` wurden vom Hub in den Befehl umgesetzt (PR #648)
