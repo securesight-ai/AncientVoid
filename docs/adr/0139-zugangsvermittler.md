@@ -17,7 +17,7 @@ durchsetzt.
   `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`).
 - Werte (`secrets.env`), Regeln (`rules.json`), SSH-Schlüssel (`keys/`) und
   `known_hosts` liegen in `/etc/ancientvoid-broker` (`root:av-broker`, `0750`
-  bzw. `0640`). Eingetragen wird mit `sudoedit`; der Dienst liest nur.
+  bzw. `0640`). Eingetragen wird mit `av-zugang-edit`; der Dienst liest nur.
 - Programme liegen in `/usr/local/lib/ancientvoid-broker`, gehören root und
   nutzen allein die Node-Standardbibliothek (`check:arch`:
   `broker-stands-alone`). Gestartet wird `/usr/bin/node`, nie ein Node aus dem
@@ -86,8 +86,21 @@ durchsetzt.
   ohne dieses Konto erreicht (T97.11). Bis dahin führt der Mensch solche
   Befehle selbst aus.
 
+### Hub und Umzug
+
+- Der Hub erkennt den Vermittler an Ordner oder Socket und fragt alle fünf
+  Sekunden `list`. Pfade in Hinweisen und Ansicht zeigen dann auf ihn; für
+  `sudo` nennt der Hinweis die Regeldatei statt eines Passworts.
+- Antwortet er nicht, zeigt die Ansicht das; nichts gilt dann als geschützt.
+- Werte des Vermittlers kennt der Hub nicht und schwärzt sie deshalb nicht
+  selbst; sie erreichen Sessions gar nicht erst. Getipptes hält ADR-0137 an.
+- `import.sh` kopiert, überschreibt und löscht nichts. `av-zugang umzug` nennt
+  einen Eintrag erst „belegt“, wenn jede Regel, die ihn benutzt, `check` besteht.
+
 ## Verworfen
 
+- `sudoedit` zum Eintragen: Die Arbeitskopie gehört dem aufrufenden Konto, und
+  der Editor läuft mit dessen Einstellungen (etwa dauerhafte Änderungshistorie).
 - Das `sudo`-Passwort beim Vermittler: Wer es nutzen kann, ist root; jede
   Regelprüfung darum wäre wirkungslos.
 - `psql` durch den Vermittler starten: Meta-Befehle führen Programme aus.
@@ -102,6 +115,10 @@ durchsetzt.
 
 ## Folgen und Grenzen
 
+- Die Sitzung des Menschen (Shell-Einstellungen, Terminal, Tastatur) gehört
+  demselben Konto wie die Agenten. Ein gezielt bösartiges Programm könnte dort
+  mitlesen, etwa das `sudo`-Passwort. Der Vermittler schützt vor Lesen der
+  Ablage, nicht vor einem übernommenen Arbeitsplatz.
 - **Root-Rechte heben alles auf.** Wer in der Gruppe `docker` ist, ist root;
   der Vermittler meldet das (`docker_group`), beheben muss es ein Mensch.
 - Ein Konto, das mit Passwort alles als root darf, ist nur so geschützt wie

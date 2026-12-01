@@ -1,5 +1,5 @@
 {
-  "$comment": "Edit with: sudoedit /etc/ancientvoid-broker/rules.json  -  examples: docs/zugaenge-vermittler.md",
+  "$comment": "Edit with: sudo av-zugang-edit rules  -  examples: docs/zugaenge-vermittler.md",
   "http": {},
   "postgres": {},
   "ssh": {},

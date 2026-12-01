@@ -6,7 +6,7 @@ import { userInfo } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { brokerList } from "../src/control-client.ts";
+import { brokerCheck, brokerList } from "../src/control-client.ts";
 import { findRule, parseSshCall, runSsh } from "../src/ssh-client.ts";
 import { sshArguments, sshService } from "../src/ssh.ts";
 import { freePort, testBroker } from "./support.ts";
@@ -39,6 +39,8 @@ describe("av-zugang ssh command line (EPIC-P97 AC-P97-8)", () => {
     const args = sshArguments("/conf", { host: "h", user: "u", port: 22, key: "keys/k" }, "-oProxyCommand=x");
     expect(args.slice(-3)).toEqual(["--", "u@h", "-oProxyCommand=x"]);
     expect(args).toEqual(expect.arrayContaining(["StrictHostKeyChecking=yes", "BatchMode=yes", "ForwardAgent=no", "ClearAllForwardings=yes", "/conf/keys/k"]));
+    // A passphrase is never offered to the host as a password.
+    expect(sshArguments("/conf", { host: "h", user: "u", port: 22, key: "k", secret: "PHRASE" }, "")).toEqual(expect.arrayContaining(["PasswordAuthentication=no", "KbdInteractiveAuthentication=no"]));
     const password = sshArguments("/conf", { host: "h", user: "u", port: 22, secret: "PW" }, "");
     expect(password).toEqual(expect.arrayContaining(["PubkeyAuthentication=no", "NumberOfPasswordPrompts=1"]));
     expect(password).not.toContain("BatchMode=yes");
@@ -75,6 +77,14 @@ describe("ssh action with a stand-in program", () => {
     expect(result.out + result.err).not.toContain("Mispel");
   });
 
+  it("counts a login as working when only the test command is refused", async () => {
+    broker = await testBroker([sshService(join(import.meta.dirname, "fixtures/fake-ssh.sh"))]);
+    await broker.secrets({ KISTE_PW: "Mispel-4471" });
+    await broker.rules({ ssh: { forge: { host: "forge.example", user: "git", secret: "KISTE_PW" } } });
+    await broker.broker.start();
+    expect(await brokerCheck(broker.socketPath)).toEqual([{ kind: "ssh", name: "forge", ok: true, detail: "login worked, the host answered the test command with 3" }]);
+  });
+
   it("says what is missing instead of connecting", async () => {
     broker = await testBroker([sshService("/bin/false")]);
     await broker.secrets({});
@@ -82,9 +92,9 @@ describe("ssh action with a stand-in program", () => {
     await broker.broker.start();
     const missing = await over(broker.socketPath, ["kiste", "los"]);
     expect(missing).toMatchObject({ code: 255, out: "" });
-    expect(missing.err).toMatch(/KISTE_PW has no value .* sudoedit .*secrets\.env/);
+    expect(missing.err).toMatch(/KISTE_PW has no value .* sudo av-zugang-edit secrets/);
     expect((await over(broker.socketPath, ["fremd.example", "los"])).err).toContain("Rules: kiste (pflege@kiste.example:22)");
-    expect((await brokerList(broker.socketPath)).ssh).toEqual([{ name: "kiste", target: "pflege@kiste.example:22", ready: false }]);
+    expect((await brokerList(broker.socketPath)).ssh).toEqual([{ name: "kiste", target: "pflege@kiste.example:22", secret: "KISTE_PW", ready: false }]);
   });
 });
 
@@ -144,6 +154,15 @@ describe.skipIf(!existsSync(SSHD))("ssh action against a real sshd of the test's
     const result = await over(broker.socketPath, ["selbst", "cat"], data);
     expect(result.code).toBe(0);
     expect(Buffer.from(result.out, "latin1").equals(Buffer.from(data))).toBe(true);
+  });
+
+  it("tries each rule and says which one fails", async () => {
+    const results = await brokerCheck(broker.socketPath);
+    expect(results).toEqual([
+      { kind: "ssh", name: "selbst", ok: true, detail: "login and command worked" },
+      { kind: "ssh", name: "fremd", ok: false, detail: expect.stringContaining("Permission denied") as string },
+    ]);
+    expect(await brokerCheck(broker.socketPath, "selbst")).toHaveLength(1);
   });
 
   it("never lets the command change how ssh connects", async () => {

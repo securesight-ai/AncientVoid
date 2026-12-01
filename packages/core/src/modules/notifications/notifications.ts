@@ -55,7 +55,12 @@ export function notificationFor(event: NormalizedEvent, ctx: NotificationContext
         level: "warning",
         title: `${where} · ${missing ? "Zugang fehlt" : "Neues Geheimnis gesehen"}`,
         // A key file has several lines: it never belongs into the NAME=value file.
-        detail: name === "PRIVATE_KEY" ? "Ein privater Schlüssel gehört in eine eigene Datei, nicht in den Chat." : `Trage ${name} in ${text(payload.path) ?? "die Zugangsdatei"} ein.`,
+        detail:
+          name === "PRIVATE_KEY"
+            ? "Ein privater Schlüssel gehört in eine eigene Datei, nicht in den Chat."
+            : payload.rule === true
+              ? `Nimm den Befehl als sudo-Regel in ${text(payload.path) ?? "rules.json"} auf.`
+              : `Trage ${name} in ${text(payload.path) ?? "die Zugangsdatei"} ein.`,
         kind,
         messageKey: missing ? "notification.access_needed" : "notification.access_secret_seen",
         params: { project: where, name },

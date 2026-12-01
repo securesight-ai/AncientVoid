@@ -63,16 +63,20 @@ export class AccessNotices {
     if (this.seen.has(key)) return;
     this.seen.add(key);
     if (this.options.told(sessionId, kind, name)) return;
-    const { path, names } = this.options.file.state();
-    const present = names.includes(name);
-    const summary =
-      name === "PRIVATE_KEY"
+    const { path, names, broker } = this.options.file.state();
+    // With the broker, sudo gets no password: the command becomes a rule.
+    const rule = broker !== undefined && need?.access === "sudo";
+    const present = !rule && names.includes(name);
+    const summary = rule
+      ? "sudo verlangt ein Passwort — nimm den Befehl als Regel in den Vermittler auf"
+      : name === "PRIVATE_KEY"
         ? "Privater Schlüssel gesehen — er gehört in eine eigene Datei"
         : kind === "access.secret_seen"
         ? `Neues Geheimnis gesehen — gehört in die Zugangsdatei, Name ${name}`
         : present
           ? `Zugang scheiterte — Eintrag ${name} in der Zugangsdatei prüfen`
           : `Zugang fehlt — in der Zugangsdatei eintragen, Name ${name}`;
-    notices.push({ type: "system", summary, payload: { kind, name, path, present, ...(need ? { access: need.access } : {}) } });
+    const payload = { kind, name, path: rule ? broker.rulesPath : path, present, ...(need ? { access: need.access } : {}), ...(rule ? { rule } : {}) };
+    notices.push({ type: "system", summary, payload });
   }
 }

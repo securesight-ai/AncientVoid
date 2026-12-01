@@ -183,6 +183,39 @@ echo '{ "sudo": { "wer": ["/usr/bin/id", "-u"] } }' > "$CONF/rules.json"
 "$LIB/install/apply.sh" >/dev/null
 agent "$LIB/install/verify.sh" >/dev/null || fail "verify failed with sudo rules"
 
+step "AC-P97-10: moving the old file in, proving it, deleting nothing"
+install -d -m 0700 -o agent -g agent /home/agent/.config /home/agent/.config/ancientvoid
+OLD=/home/agent/.config/ancientvoid/secrets.env
+printf 'UMZUG_KEY=%s\nOHNE_REGEL=Mehlbeere-1002\n' "$APIKEY" > "$OLD"
+chown agent:agent "$OLD"; chmod 0600 "$OLD"
+cp "$OLD" /tmp/old.before
+cat > "$CONF/rules.json" <<'JSON'
+{
+  "http": { "dienst": { "port": 17390, "upstream": "http://127.0.0.1:19000", "secret": "UMZUG_KEY", "check": "/v1/ich" } },
+  "sudo": { "wer": ["/usr/bin/id", "-u"] }
+}
+JSON
+"$LIB/install/apply.sh" >/dev/null
+moved=$("$LIB/install/import.sh") || fail "import: $moved"
+echo "$moved" | grep -q "UMZUG_KEY, OHNE_REGEL" || fail "import said: $moved"
+echo "$moved" | grep -Eq "$APIKEY|Mehlbeere" && fail "import printed a value"
+cmp -s "$OLD" /tmp/old.before || fail "the old file changed"
+checked=$(agent av-zugang check) || fail "check: $checked"
+echo "$checked" | grep -q "OK    http      dienst  HTTP 200" || fail "check said: $checked"
+echo "$checked" | grep -q "OK    sudo      wer  in force" || fail "check said: $checked"
+list=$(agent av-zugang umzug)
+echo "$list" | grep -q "UMZUG_KEY: \[x\]" || fail "checklist: $list"
+echo "$list" | grep -q "OHNE_REGEL: \[ \]" || fail "checklist: $list"
+agent "$LIB/install/verify.sh" >/dev/null || fail "verify failed after moving in"
+
+step "entering values: as root, without the account's editor settings"
+DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends nano util-linux >/dev/null
+if agent av-zugang-edit secrets >/dev/null 2>&1; then fail "the agent opened the editor"; fi
+# Ctrl+X leaves nano without changes; "script" gives it a terminal.
+printf '\030' | TERM=xterm timeout 20 script -qec "av-zugang-edit secrets" /dev/null >/tmp/edit.out 2>&1 || fail "edit: $(cat /tmp/edit.out)"
+grep -q "av-zugang check" /tmp/edit.out || fail "editor did not return: $(cat -v /tmp/edit.out | tail -5)"
+[ "$(stat -c '%U:%G %a' "$CONF/secrets.env")" = "root:av-broker 640" ] || fail "owner or mode changed"
+
 step "verify notices an open file"
 chmod 0755 "$CONF"; chmod 0644 "$CONF/secrets.env"
 if agent "$LIB/install/verify.sh" >/tmp/open; then fail "verify passed with readable values"; fi

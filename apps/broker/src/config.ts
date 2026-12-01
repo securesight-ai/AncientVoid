@@ -65,6 +65,7 @@ const SECRET_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const HOST = /^[A-Za-z0-9[][A-Za-z0-9.:_\]-]{0,253}$/;
 const USER = /^[A-Za-z_][A-Za-z0-9_.-]{0,62}$/;
 const HEADER = /^[A-Za-z0-9-]{1,64}$/;
+const FRAMING_HEADERS = new Set(["host", "connection", "content-length", "transfer-encoding", "upgrade", "te", "trailer", "expect"]);
 const LINE = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$/;
 
 export function isLoopback(host: string): boolean {
@@ -134,12 +135,15 @@ function httpRule(raw: Raw): HttpRule {
   const paths = raw.paths ?? ["/"];
   need(Array.isArray(paths) && paths.length > 0 && paths.every((p) => typeof p === "string" && p.startsWith("/")), '"paths" ist eine Liste von Pfadanfängen');
   const check = raw.check;
-  need(check === undefined || (typeof check === "string" && check.startsWith("/")), '"check" ist ein Pfad');
+  // "//host" would name another target than the rule's.
+  need(check === undefined || (typeof check === "string" && /^\/(?![/\\])/.test(check)), '"check" ist ein Pfad');
+  const header = text(raw, "header", HEADER, "authorization").toLowerCase();
+  need(!FRAMING_HEADERS.has(header), `"header": ${header} steuert die Verbindung und trägt keinen Zugang`);
   return {
     port: port(raw, "port", 1024),
     upstream,
     secret: text(raw, "secret", SECRET_NAME),
-    header: text(raw, "header", HEADER, "authorization").toLowerCase(),
+    header,
     value,
     paths: paths as string[],
     ...(check === undefined ? {} : { check: check as string }),

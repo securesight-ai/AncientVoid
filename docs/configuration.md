@@ -171,6 +171,18 @@ node apps/hubctl/src/cli.ts secrets run SUDO_PASSWORD -- sh -c 'printf "%s\n" "$
 node apps/hubctl/src/cli.ts secrets run PGPASSWORD=DATABASE_PASSWORD -- psql -h db.example.com -U app -c "select 1"
 ```
 
+## Zugangs-Vermittler (`broker`)
+
+Ist der Vermittler installiert ([`zugaenge-vermittler.md`](zugaenge-vermittler.md)),
+nennen Chat, Ansicht und Hinweise dessen Dateien und Regeln; die Zugangsdatei oben
+gilt als „noch nicht umgezogen“. Der Hub erkennt ihn am Ordner oder Socket:
+
+```json
+{ "broker": { "configDir": "/etc/ancientvoid-broker", "socket": "/run/ancientvoid-broker/control.sock" } }
+```
+
+Das sind die Vorgaben; ein Eintrag ist nur bei abweichenden Pfaden nötig.
+
 ## Zugangs-Überwachung (`accessWatch`)
 
 ```json

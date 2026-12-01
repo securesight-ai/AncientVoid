@@ -1,5 +1,7 @@
 import { join } from "node:path";
 import { appendFile, chmod, mkdir, writeFile } from "node:fs/promises";
+import { Broker } from "../../apps/broker/src/broker.ts";
+import { services } from "../../apps/broker/src/services.ts";
 import { test, expect } from "../support/fixtures.ts";
 
 /**
@@ -92,5 +94,38 @@ test.describe("Zugangs-Überwachung (EPIC-P97 T97.4)", () => {
     await app.reload();
     await expect(view.getByText("API_KEY", { exact: true }).first()).toBeVisible();
     await expect(view).not.toContainText("erfunden-");
+  });
+});
+
+test.describe("Zugangs-Vermittler (EPIC-P97 T97.10)", () => {
+  test("Ansicht nennt seine Dateien und Regeln, den Rest der alten Datei und seinen Ausfall", async ({ app, hub }) => {
+    const configDir = join(hub.root, "broker");
+    await mkdir(configDir, { recursive: true });
+    await writeFile(join(configDir, "secrets.env"), "DIENST_KEY=Berberitze-7712\n", { mode: 0o600 });
+    await writeFile(join(configDir, "rules.json"), JSON.stringify({ sudo: { dienst: ["/usr/bin/systemctl", "restart", "beispiel.service"] }, ssh: { kiste: { host: "kiste.example", user: "pflege", secret: "FEHLT_PW" } } }));
+    await writeFile(join(configDir, "group"), "");
+    await appendFile(join(hub.root, "secrets.env"), "ALT_PASSWORD=Eberesche-3305\n");
+    const broker = new Broker({ configDir, socketPath: join(hub.root, "broker.sock"), allowUids: [process.getuid!()], services: services(), groupFile: join(configDir, "group") });
+    await broker.start();
+    try {
+      await hub.until(async () => (await hub.api<{ broker?: { reachable: boolean } }>("/api/access")).body.broker?.reachable === true, "broker seen", 15_000);
+      await app.goto(`${hub.origin}/#/einstellungen/zugaenge`);
+      const view = app.getByTestId("access-settings");
+      await expect(view.getByTestId("access-file-path")).toHaveText(join(configDir, "secrets.env"));
+      await expect(view).toContainText("sudo av-zugang-edit secrets");
+      const rules = view.getByTestId("access-broker");
+      await expect(rules).toContainText("/usr/bin/systemctl restart beispiel.service");
+      await expect(rules).toContainText("pflege@kiste.example:22");
+      await expect(rules.getByText("nicht bereit")).toHaveCount(2);
+      await expect(view.getByTestId("access-unmoved")).toContainText("ALT_PASSWORD");
+      await expect(view).toContainText("noch können Agenten Werte lesen");
+      await expect(view).not.toContainText("Berberitze");
+      await expect(view).not.toContainText("Eberesche");
+    } finally {
+      await broker.stop();
+    }
+    await hub.until(async () => (await hub.api<{ broker?: { reachable: boolean } }>("/api/access")).body.broker?.reachable === false, "broker gone", 15_000);
+    await app.reload();
+    await expect(app.getByTestId("access-settings")).toContainText("Der Vermittler antwortet nicht");
   });
 });

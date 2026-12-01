@@ -1,6 +1,14 @@
 // EPIC-P61: Katalog-Sektion "features" — generiert aus scripts/i18n-catalog/features.json.
 // Typgeprüft gegen de —Keys dieses Bereichs; tsc gleicht Vollständige ab.
 export const en = {
+  "access.broker_docker": "The hub's account is in the docker group: that makes it root, able to read the broker's values too.",
+  "access.broker_file_hint": "Enter values on the machine: sudo av-zugang-edit secrets",
+  "access.broker_not_ready": "not ready",
+  "access.broker_rules": "What agents can use",
+  "access.broker_rules_hint": "Change the rules with: sudo av-zugang-edit rules",
+  "access.broker_rules_none": "No rules yet.",
+  "access.broker_unmoved": "Still in the old file (agents can read it)",
+  "access.broker_unreachable": "The broker does not answer. Its accesses fail until it runs again.",
   "access.file": "Secrets file",
   "access.file_hint": "Enter passwords and keys here by hand, one NAME=value per line.",
   "access.found": "Found on this machine",
@@ -11,6 +19,7 @@ export const en = {
   "access.kind_ssh_key": "Private key",
   "access.last_run": "Last checked: {when}",
   "access.limit_broker": "The broker keeps the values. Agents can use them but not read them.",
+  "access.limit_broker_open": "The broker is running, but agents can still read values. The reason is shown here.",
   "access.limit_stage1": "Stage 1: agents run under the same account and can read the file. This only prevents showing values by accident.",
   "access.more": "Show {n} more",
   "access.names": "Stored names",
@@ -1169,6 +1178,7 @@ export const en = {
   "session.access_check": "Check the entry {name} in this file:",
   "session.access_enter": "Enter {name} into this file by hand:",
   "session.access_failed": "Access failed",
+  "session.access_sudo_rule": "sudo wants a password. Add the command as a rule to this file (then run apply.sh):",
   "session.access_key_file": "A private key belongs in a file of its own, not in the chat.",
   "session.access_needed": "Access missing",
   "session.access_secret_seen": "New secret seen",

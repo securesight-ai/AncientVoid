@@ -6,7 +6,7 @@
 import { chmod, readFile, rm, stat } from "node:fs/promises";
 import { createServer, type Server, type Socket } from "node:net";
 import { readConfig, rulesFile, secretsFile, type BrokerConfig } from "./config.ts";
-import type { BrokerList } from "./control-client.ts";
+import type { BrokerList, CheckResult } from "./control-client.ts";
 import { peerUid } from "./peer.ts";
 
 const MAX_REQUEST = 64 * 1024;
@@ -32,7 +32,9 @@ export interface Service {
   listeners?(current: () => BrokerConfig, config: BrokerConfig): Listener[];
   /** Control socket operations; each writes its own answer line. */
   operations?: Record<string, (operation: Operation) => Promise<void>>;
-  describe?(config: BrokerConfig, listening: (key: string) => boolean): Partial<BrokerList>;
+  describe?(config: BrokerConfig, listening: (key: string) => boolean): Partial<BrokerList> | Promise<Partial<BrokerList>>;
+  /** Tries the rules of this kind, all of them or the named one. */
+  check?(config: BrokerConfig, name?: string): Promise<CheckResult[]>;
 }
 
 export interface BrokerOptions {
@@ -45,6 +47,11 @@ export interface BrokerOptions {
   pollMs?: number;
   groupFile?: string;
   passwdFile?: string;
+}
+
+/** The rules of one kind that a check asks for. */
+export function chosen<T>(rules: Map<string, T>, name?: string): [string, T][] {
+  return [...rules].filter(([key]) => name === undefined || key === name);
 }
 
 export function answer(socket: Socket, body: object): void {
@@ -177,7 +184,8 @@ export class Broker {
       socket.pause();
       socket.setTimeout(0);
       void this.dispatch(socket, buffer.subarray(0, end).toString(), buffer.subarray(end + 1)).catch((err) => {
-        this.log(`operation failed: ${err instanceof Error ? err.message : String(err)}`);
+        // Only the kind of error: a message may quote what it was given.
+        this.log(`operation failed: ${(err as NodeJS.ErrnoException).code ?? (err as Error).name}`);
         refuse(socket, "operation failed");
       });
     };
@@ -194,6 +202,14 @@ export class Broker {
     await this.reload();
     if (body.op === "list") {
       socket.end(`${JSON.stringify({ ok: true, ...(await this.list()) })}\n`);
+      return;
+    }
+    if (body.op === "check") {
+      const name = typeof body.name === "string" ? body.name : undefined;
+      const results: CheckResult[] = [];
+      // One after the other: a check logs in, and servers count attempts.
+      for (const service of this.options.services ?? []) results.push(...((await service.check?.(this.config, name)) ?? []));
+      socket.end(`${JSON.stringify({ ok: true, results })}\n`);
       return;
     }
     const operation = (this.options.services ?? []).map((s) => s.operations?.[String(body.op)]).find(Boolean);
@@ -213,7 +229,7 @@ export class Broker {
       problems: [...this.config.problems, ...this.listenProblems],
       warnings: (await this.dockerMember()) ? ["docker_group"] : [],
     };
-    for (const service of this.options.services ?? []) Object.assign(result, service.describe?.(this.config, (key) => this.open.has(key)) ?? {});
+    for (const service of this.options.services ?? []) Object.assign(result, (await service.describe?.(this.config, (key) => this.open.has(key))) ?? {});
     return result;
   }
 

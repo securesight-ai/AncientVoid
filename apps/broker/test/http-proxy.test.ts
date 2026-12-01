@@ -2,7 +2,7 @@ import { createServer, request, type IncomingHttpHeaders, type Server, type Serv
 import { connect } from "node:net";
 import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { brokerList } from "../src/control-client.ts";
+import { brokerCheck, brokerList } from "../src/control-client.ts";
 import { httpService, refusal } from "../src/http-proxy.ts";
 import { freePort, testBroker } from "./support.ts";
 
@@ -64,14 +64,14 @@ describe("API proxy (EPIC-P97 AC-P97-8, ADR-0139)", () => {
   it("adds the value, drops what the caller brought, and passes the request on", async () => {
     const result = await call("/v1/models?x=1", {
       method: "POST",
-      headers: { authorization: "Bearer fremd", cookie: "a=b", "x-api-key": "fremd", "accept-encoding": "gzip", "x-eigen": "bleibt", connection: "x-weg", "x-weg": "1" },
+      headers: { authorization: "Bearer fremd", cookie: "a=b", "x-api-key": "fremd", "accept-encoding": "gzip", range: "bytes=0-3", "x-eigen": "bleibt", connection: "x-weg", "x-weg": "1" },
       chunks: ["teil1 ", "teil2"],
     });
     expect(result).toMatchObject({ status: 200, body: "ok" });
     expect(seen).toHaveLength(1);
     expect(seen[0]).toMatchObject({ method: "POST", url: "/v1/models?x=1", body: "teil1 teil2" });
     expect(seen[0]!.headers).toMatchObject({ authorization: `Bearer ${KEY}`, host: new URL(upstreamUrl).host, "accept-encoding": "identity", "x-eigen": "bleibt" });
-    for (const name of ["cookie", "x-api-key", "x-weg"]) expect(seen[0]!.headers[name]).toBeUndefined();
+    for (const name of ["cookie", "x-api-key", "x-weg", "range"]) expect(seen[0]!.headers[name]).toBeUndefined();
   });
 
   it("carries a chunked body on a method that has none by default", async () => {
@@ -162,11 +162,27 @@ describe("API proxy (EPIC-P97 AC-P97-8, ADR-0139)", () => {
     const result = await call("/v1/x");
     expect(result.status).toBe(503);
     expect(result.body).toContain("DIENST_KEY");
-    expect(result.body).toContain("secrets.env");
+    expect(result.body).toContain("sudo av-zugang-edit secrets");
     expect(seen).toEqual([]);
     await broker.secrets({ DIENST_KEY: "neu-Sanddorn-1" });
     await expect.poll(async () => (await call("/v1/x")).status).toBe(200);
     expect(seen.at(-1)!.headers.authorization).toBe("Bearer neu-Sanddorn-1");
+  });
+
+  it("checks a rule at its check path and repeats nothing the target says", async () => {
+    const rule = { port, upstream: upstreamUrl, secret: "DIENST_KEY" };
+    await broker.rules({ http: { gut: { ...rule, check: "/v1/ich" }, ohne: { ...rule, port: await freePort() } } });
+    reply = (res) => void res.end(KEY);
+    expect(await brokerCheck(broker.socketPath)).toEqual([
+      { kind: "http", name: "gut", ok: true, detail: "HTTP 200" },
+      { kind: "http", name: "ohne", ok: null, detail: 'no "check" path in the rule' },
+    ]);
+    expect(seen.at(-1)).toMatchObject({ method: "GET", url: "/v1/ich" });
+    expect(seen.at(-1)!.headers.authorization).toContain("Bearer ");
+    reply = (res) => void res.writeHead(401).end(KEY);
+    expect(await brokerCheck(broker.socketPath, "gut")).toEqual([{ kind: "http", name: "gut", ok: false, detail: "HTTP 401" }]);
+    await broker.rules({ http: { dienst: { ...rule, paths: ["/v1"] } } });
+    reply = (res) => void res.end("ok");
   });
 
   it("reports an unreachable target and closes the port with its rule", async () => {

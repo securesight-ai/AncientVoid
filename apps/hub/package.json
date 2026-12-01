@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@ancientvoid/adapter-dummy": "0.1.0",
+    "@ancientvoid/broker": "0.1.0",
     "@ancientvoid/contracts": "0.1.0",
     "@ancientvoid/core": "0.1.0",
     "@ancientvoid/loop-ralph-hub": "0.1.0",

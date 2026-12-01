@@ -19,6 +19,8 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `adapters` | array<object> | [] |
 | `loops` | array<object> | [] |
 | `secretsFile` | string | — |
+| `broker.configDir` | string | "/etc/ancientvoid-broker" |
+| `broker.socket` | string | "/run/ancientvoid-broker/control.sock" |
 | `accessWatch.enabled` | boolean | true |
 | `accessWatch.home` | string | — |
 | `accessWatch.roots` | array<string> | [] |

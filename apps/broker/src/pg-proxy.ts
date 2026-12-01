@@ -8,8 +8,8 @@ import { readFile } from "node:fs/promises";
 import { connect, isIP, type Socket } from "node:net";
 import { join } from "node:path";
 import { connect as tlsConnect } from "node:tls";
-import type { Service } from "./broker.ts";
-import { isLoopback, secretsFile, type BrokerConfig, type PostgresRule } from "./config.ts";
+import { chosen, type Service } from "./broker.ts";
+import { isLoopback, type BrokerConfig, type PostgresRule } from "./config.ts";
 import { scram, type Scram } from "./scram.ts";
 
 const SSL_REQUEST = 80877103;
@@ -109,7 +109,8 @@ function startupFor(rule: PostgresRule, body: Buffer): Buffer {
 class Refusal extends Error {}
 
 async function open(rule: PostgresRule, config: BrokerConfig, opened: Socket[]): Promise<Socket> {
-  const plain = connect(rule.dbPort, rule.host.replace(/^\[|\]$/g, ""));
+  // A late second error must end this connection, not the service.
+  const plain = connect(rule.dbPort, rule.host.replace(/^\[|\]$/g, "")).on("error", () => undefined);
   opened.push(plain);
   await new Promise<void>((resolve, reject) => plain.once("connect", resolve).once("error", reject));
   if (rule.tls === "off") return plain;
@@ -122,6 +123,7 @@ async function open(rule: PostgresRule, config: BrokerConfig, opened: Socket[]):
   const ca = rule.ca === undefined ? undefined : await readFile(join(config.directory, rule.ca));
   const host = rule.host.replace(/^\[|\]$/g, "");
   const secured = tlsConnect({ socket: plain, host, ...(isIP(host) ? {} : { servername: host }), ...(ca === undefined ? {} : { ca }), rejectUnauthorized: rule.tls === "verify" });
+  secured.on("error", () => undefined);
   opened.push(secured);
   await new Promise<void>((resolve, reject) => secured.once("secureConnect", resolve).once("error", reject));
   return secured;
@@ -189,7 +191,7 @@ async function serve(rule: PostgresRule, current: () => BrokerConfig, client: So
   if (body.readUInt16BE(0) !== 3) throw new Refusal("only protocol version 3 is spoken");
   const startup = startupFor(rule, body);
   const password = config.secrets.get(rule.secret);
-  if (password === undefined) throw new Refusal(`${rule.secret} has no value — enter it with: sudoedit ${secretsFile(config.directory)}`);
+  if (password === undefined) throw new Refusal(`${rule.secret} has no value — enter it with: sudo av-zugang-edit secrets`);
   const server = await open(rule, config, opened);
   const fromServer = reader(server);
   server.write(startup);
@@ -222,8 +224,38 @@ function accept(rule: PostgresRule, current: () => BrokerConfig, client: Socket)
   });
 }
 
+/** Logs in as the rule says and leaves again. */
+async function tryRule(rule: PostgresRule, config: BrokerConfig): Promise<{ ok: boolean; detail: string }> {
+  const password = config.secrets.get(rule.secret);
+  if (password === undefined) return { ok: false, detail: `${rule.secret} has no value` };
+  const opened: Socket[] = [];
+  const timer = setTimeout(() => {
+    for (const socket of opened) socket.destroy();
+  }, 15_000);
+  try {
+    const server = await open(rule, config, opened);
+    const from = reader(server);
+    const parameters = Buffer.concat([int32(196608), cstring("user"), cstring(rule.user), cstring("database"), cstring(rule.database), Buffer.from([0])]);
+    server.write(Buffer.concat([int32(parameters.length + 4), parameters]));
+    await login(rule, password, server, from);
+    server.end(message("X", Buffer.alloc(0)));
+    return { ok: true, detail: "login accepted" };
+  } catch (err) {
+    const { code, message: text } = err as NodeJS.ErrnoException;
+    return { ok: false, detail: err instanceof Refusal ? err.message : `the database could not be reached (${code ?? text})` };
+  } finally {
+    clearTimeout(timer);
+    for (const socket of opened) socket.destroy();
+  }
+}
+
 export function postgresService(): Service {
   return {
+    check: async (config, name) => {
+      const results = [];
+      for (const [key, rule] of chosen(config.rules.postgres, name)) results.push({ kind: "postgres" as const, name: key, ...(await tryRule(rule, config)) });
+      return results;
+    },
     listeners: (current, config) =>
       [...config.rules.postgres].map(([name, rule]) => ({
         key: `postgres.${name}`,

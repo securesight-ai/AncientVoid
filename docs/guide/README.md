@@ -245,7 +245,7 @@ Spec: [auth.spec.ts](../../e2e/specs/auth.spec.ts)
 
 ### feature:access
 
-Settings → Accesses (`#/einstellungen/zugaenge`): entry file, stored names, open notices and what the machine watch found — never a value. Input carrying a password or key is held before it is stored; the draft stays, “send anyway” delivers it. Spec: [zugaenge-hinweis.spec.ts](../../e2e/specs/zugaenge-hinweis.spec.ts)
+Settings → Accesses (`#/einstellungen/zugaenge`): entry file, stored names, broker rules, open notices and what the machine watch found — never a value. Input carrying a password or key is held before it is stored; the draft stays, “send anyway” delivers it. Spec: [zugaenge-hinweis.spec.ts](../../e2e/specs/zugaenge-hinweis.spec.ts)
 
 ### feature:approvals
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { loadOrCreateTeamIdentity, teamListenBindAddress } from "@ancientvoid/core";
+import { BrokerLink } from "./modules/access/broker-link.ts";
 import { createHubSwarm } from "./modules/swarm/index.ts";
 import { startTeamListener, type TeamListener } from "./modules/team/team-listener.ts";
 import { TeamPairingService } from "./modules/team/team-pairing-service.ts";
@@ -166,8 +167,11 @@ async function main(): Promise<void> {
   }
 
   // EPIC-P97 (ADR-0137): read before anything is written, so recovery already redacts stored values.
-  const access = new AccessFile({ path: secretsFilePath(config.secretsFile), log: (line) => logger.warn(line) });
-  access.start();
+  const accessFile = new AccessFile({ path: secretsFilePath(config.secretsFile), log: (line) => logger.warn(line) });
+  accessFile.start();
+  // T97.10: if the access broker is installed, it is where accesses live now.
+  const access = new BrokerLink({ file: accessFile, ...config.broker, log: (line) => logger.warn(line) });
+  await access.start();
 
   const db = new HubDatabase(resolve(dataDir, "hub.db"));
   const store = new EventStore(dataDir);
@@ -374,7 +378,7 @@ async function main(): Promise<void> {
     ? new AccessWatch({
         db,
         scan: (signal) =>
-          scanAccess({ home: config.accessWatch.home ?? homedir(), roots: [...config.projectRoots, ...config.accessWatch.roots], ignore: [access.state().path], signal }),
+          scanAccess({ home: config.accessWatch.home ?? homedir(), roots: [...config.projectRoots, ...config.accessWatch.roots], ignore: [accessFile.state().path], signal }),
         notify: (draft) => void sessions.pushHubNotification(draft),
         intervalMs: config.accessWatch.intervalMinutes * 60_000,
         log: (line) => logger.warn(line),
@@ -870,6 +874,7 @@ async function main(): Promise<void> {
   const shutdown = async (sig: string) => {
     clearInterval(transcriptRefresh);
     access.stop();
+    accessFile.stop();
     accessWatch?.stop();
     automations.stop();
     darkTriggers.stop();
