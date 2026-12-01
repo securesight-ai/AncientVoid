@@ -1,0 +1,69 @@
+# ADR-0138 — Ein Vermittler unter eigenem Konto hält die Zugänge
+
+Status: angenommen (Nutzerauftrag 01.12.2026) · Bezug: EPIC-P97 (Stufe 2), ADR-0137, PRD §8.
+
+## Kontext
+
+Die Zugangsdatei aus ADR-0137 ist keine Sperre: Hub und Agenten laufen unter
+demselben Konto. Eine Sperre braucht eine Grenze, die das Betriebssystem
+durchsetzt.
+
+## Entscheidung
+
+### Konto, Dateien, Programme
+
+- Der Dienst `ancientvoid-broker.service` läuft als Systemkonto `av-broker` ohne
+  Anmeldung, mit den Sandbox-Schaltern der Unit (`LimitCORE=0`,
+  `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`).
+- Werte (`secrets.env`), Regeln (`rules.json`), SSH-Schlüssel (`keys/`) und
+  `known_hosts` liegen in `/etc/ancientvoid-broker` (`root:av-broker`, `0750`
+  bzw. `0640`). Eingetragen wird mit `sudoedit`; der Dienst liest nur.
+- Programme liegen in `/usr/local/lib/ancientvoid-broker`, gehören root und
+  nutzen allein die Node-Standardbibliothek (`check:arch`:
+  `broker-stands-alone`). Gestartet wird `/usr/bin/node`, nie ein Node aus dem
+  Home-Verzeichnis.
+- Installiert wird aus einer Kopie, die nur root ändern kann; sonst bricht
+  `install.sh` ab. Ein Agent könnte sonst ändern, was als root läuft.
+
+### Wer fragen darf
+
+- Der Steuer-Socket `/run/ancientvoid-broker/control.sock` ist über eine
+  Zugriffsliste genau für das beim Installieren genannte Konto erreichbar.
+- Lauschende Ports binden nur `127.0.0.1`. Der Dienst liest die Kennung des
+  Gegenübers aus `/proc/net/tcp` und trennt jedes andere Konto, auch wenn sie
+  nicht zu bestimmen ist.
+- Protokoll: eine JSON-Zeile Anfrage, eine JSON-Zeile Antwort. Keine Anfrage
+  liefert einen Wert; `list` nennt Pfade, Namen, Regeln und Probleme.
+
+### Regeln
+
+- Ein Wert wirkt nur durch eine Regel, die Art und Ziel festschreibt. Ein
+  Aufrufer kann weder Ziel noch Befehl mit Rechten wählen.
+- Eine Regel mit unbekanntem Feld, fremdem Pfad oder gefährlichem Befehl fällt
+  mit benanntem Grund weg; sie wird nie großzügiger ausgelegt.
+- Änderungen an beiden Dateien gelten ohne Neustart.
+
+## Verworfen
+
+- Verschlüsselung unter demselben Konto: der Schlüssel läge daneben.
+- Eine Weboberfläche zum Eintragen: jeder Agent unter dem Konto erreicht sie.
+- Fremde Passwort-Manager als Dienst: Sie geben Werte an den Aufrufer heraus;
+  hier soll der Aufrufer sie nie erhalten.
+- Python oder Go: Node ist da, wird mit dem Repository geprüft und braucht
+  keinen Bauschritt.
+
+## Folgen und Grenzen
+
+- **Root-Rechte heben alles auf.** Wer in der Gruppe `docker` ist, ist root;
+  der Vermittler meldet das (`docker_group`), beheben muss es ein Mensch.
+- Ein Konto, das mit Passwort alles als root darf, ist nur so geschützt wie
+  dieses Passwort.
+- Der Agent nutzt die Zugänge weiterhin: Was eine Regel erlaubt, kann er damit
+  tun. Der Vermittler verhindert, dass er den Wert bekommt oder ihn anderswohin
+  trägt, nicht dass er die erlaubte Tür benutzt.
+- Fällt der Dienst aus, scheitern die Zugänge sichtbar; es gibt keinen Rückfall
+  auf direktes Lesen.
+- Nur Linux mit systemd.
+- K7: Der Zustand entsteht beim Start vollständig aus den Dateien.
+- Beleg: `apps/broker/test/`, `scripts/test-broker-container.sh` (Installation,
+  Trennung, Rückbau im Wegwerf-Container).

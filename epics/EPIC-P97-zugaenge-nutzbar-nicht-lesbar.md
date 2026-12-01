@@ -145,7 +145,7 @@ scheitern Aktionen sichtbar — kein Rückfall auf direktes Lesen.
   Hinweise), i18n, E2E-Spec, Guide-Eintrag, P000-Eintrag. → AC-P97-6
 
 ### Stufe 2
-- [ ] **T97.7** ADR + Probeläufe: Vermittler, Konto, Protokoll, Datenbank-
+- [x] **T97.7** ADR + Probeläufe: Vermittler, Konto, Protokoll, Datenbank-
   Verfahren; Einrichtungs- und Rückbau-Skript. → AC-P97-7
 - [ ] **T97.8** Aktionen API-Schlüssel und SSH. → AC-P97-8
 - [ ] **T97.9** Aktionen Datenbank und `sudo`. → AC-P97-9

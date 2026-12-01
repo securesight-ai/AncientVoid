@@ -17,6 +17,8 @@
     "apps/hub/test",
     "apps/hubctl/src",
     "apps/hubctl/test",
+    "apps/broker/src",
+    "apps/broker/test",
     "apps/gateway-mcp/src",
     "apps/gateway-mcp/test",
     "apps/companion/src",
