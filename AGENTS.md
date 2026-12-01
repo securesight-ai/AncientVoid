@@ -127,7 +127,9 @@ Belege und konkreten Verbesserungsbedarf. Verfahren und Umsetzung stehen in
 Ausgelagerte Jobs einer Session über `hubctl activity <sessionId> <id> run -- <Kommando>`
 mit vorhandenem Hub-Zugang registrieren (ADR-0074). Der Wrapper meldet Start,
 Heartbeat und Ende. Kein bloßes „läuft im Hintergrund“ als Abschlussnachweis;
-bei fehlendem Reporter-Zugang im Vordergrund bleiben.
+bei fehlendem Reporter-Zugang im Vordergrund bleiben. Das Kind sieht das Token
+nicht; ein Innenkommando, das selbst Hub-Zugang braucht, bekommt es über
+`run --keep-token` (BUG-0325).
 
 `data/` (SQLite, JSONL, Blobs, Worker-Logs) ist git-ignored und bleibt es.
 Keine Secrets in Config-Commits; Tokens nur als Hash. Kein Code, der Agenten-

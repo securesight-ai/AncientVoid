@@ -5,7 +5,7 @@ status: in-progress
 severity: S2
 area: core
 instance: dev
-commit: "00000000"
+commit: "14bbc889"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/636"
 epic: EPIC-P93
 created: 2026-12-01
