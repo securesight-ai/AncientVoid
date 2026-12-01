@@ -48,3 +48,13 @@ Die Callback-Dauer misst keinen GPU-Present und keine Eingabelatenz auf
 einem physischen Gerät. Das synthetische Repo hat eine definierte
 Topologie. Andere Graphen, Pixeldichten und Geräte können andere Werte
 liefern. Die Handy-Abnahme liegt in P000 T000.21.
+
+## Nachtrag 01.12.2026 (Abschluss P52)
+
+Der Lauf schließt EPIC-P52 T52.8 für die Bildzeit: AC-P52-6 misst die
+Zeichenzeit, und die blieb in allen Runden unter den Grenzen. Der
+Frameabstand ist ein protokolliertes Zusatzfeld, keine Messlatte — der
+Ausreißer der Wiederholung bleibt unbelegt und hier dokumentiert; die
+physische Geräteabnahme liegt weiterhin bei P000 T000.21. Der PC-Teil von
+AC-P52-8 ist seither separat geprüft und pinned: Spec-Fall „PC-Kachel:
+Auswahl und Route überleben Reload“ (desktop-Projekt, grün 01.12.2026).

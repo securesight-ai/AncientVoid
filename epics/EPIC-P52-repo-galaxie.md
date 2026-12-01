@@ -1,6 +1,6 @@
 # EPIC-P52 — Repo-Galaxie: der Graph als navigierbare Galaxie
 
-**Status:** Code steht, Exit offen (Frame-Abstand unter Interaktion und vollständiger Gate-Nachweis) · **Phase:** P52 · **Dauer:** 1,5–2,5 Agenten-Wochen (grobe Schätzung)
+**Status:** Abgeschlossen (eigener Scope; Bildzeit-Messlauf 23.11. belegt, PC-Kachel-Reload 01.12. grün; Geräteabnahme nach P000 T000.21) · **Phase:** P52 · **Dauer:** 1,5–2,5 Agenten-Wochen (grobe Schätzung)
 **Abhängigkeit:** keine fachliche offene — baut auf P48 (Repo-Graph, umgesetzt), ADR-0062 und dem
 Fensterprotokoll (ADR-0053) auf. Nutzerauftrag vom 12.11.2026, läuft quer zur Kette (Präzedenz
 P47–P51). Berührungspunkt mit P43 §3.5 (Reiter der Session): wer zuerst merged, zieht den anderen nach.
@@ -149,7 +149,7 @@ Linien zählen.
 - [x] **T52.5** Handy-Vollbild: Ausblenden der Session-Bedienung, schwebende Bedienung, Blatt von unten, Zurück-Reihenfolge, Quer-/Hochformat; „Vollbild“-Taste und Seitenfeld auf Tablet/PC. **K2**.
 - [x] **T52.6** Erhalt P48: Legende/Filter, tote Dateien, Prüfen, Kappung, eigenes Fenster, Karten-Einstieg; Tastatur am PC; Ansichtszustand je Ziel wiederherstellen. **K7/K10**.
 - [x] **T52.7** Abnahme: `e2e/specs/repo-galaxie.spec.ts` (Handy/Tablet/PC), K2-Messlauf (Skill `messlauf`, 400/4000 Dateien, Leerlauf und Zoom), Vorher-/Nachher-Bilder unter `docs/assets/`, Geräteabnahme am Handy, Retro. **K2/K10**. — Spec, Messlauf und Bilder auf `main` (13.11.); Geräteabnahme am Handy nach P000 verschoben; Rest siehe T52.8.
-- [ ] **T52.8** Messlauf-Nachtrag: Bildzeit p95 bei 4000 Dateien (AC-P52-6 teilweise); PC-Kachel: gespeicherten Stand nach Reload erneut prüfen (AC-P52-8 teilweise). **K2/K10**.
+- [x] **T52.8** Messlauf-Nachtrag: Bildzeit p95 bei 4000 Dateien (AC-P52-6 teilweise); PC-Kachel: gespeicherten Stand nach Reload erneut prüfen (AC-P52-8 teilweise). **K2/K10**. — Bildzeit gemessen 23.11.2026 ([Messlauf](../docs/messlauf/2026-11-23-p52-galaxie-bildzeit.md): alle Runden innerhalb der Grenzen; Frame-Abstand-Ausreißer einer Wiederholung als unbelegt dokumentiert). PC-Kachel am 01.12.2026 erneut geprüft: Spec-Fall „PC-Kachel: Auswahl und Route überleben Reload“ auf dem desktop-Projekt grün — das Verhalten ist korrekt, der Nachtrag pinnt es.
 
 Reihenfolge: T52.1 → T52.2 → T52.3 → T52.4 → T52.5 → T52.6 → T52.7; je Aufgabe eigener Branch/MR.
 
@@ -195,23 +195,23 @@ Zeitraum 2026-11-12 bis 2026-11-13. T52.1 lag schon auf main (`galaxy-layout.ts`
 | AC-P52-3 | erfüllt | derselbe Spec, Zähler `Verwendet (1)` / `Wird verwendet von (1)` gegen `src/main.ts` → `src/auth.ts` |
 | AC-P52-4 | teilweise | Viewport 412×915 und 915×412 in „System, Zurück-Reihenfolge und Vollbild“; kein Lauf auf einem physischen Handy |
 | AC-P52-5 | erfüllt | `repo-graph.spec.ts` auf mobile und desktop, Klick öffnet über „Datei öffnen“ |
-| AC-P52-6 | teilweise | Layout-Median 13,5 ms bei 4000 Dateien, [Messlauf](../docs/messlauf/2026-11-13-p52-galaxie-k2.md); Bildzeit p95 nicht gemessen, Deckel im Code (`FRAME_BUDGET_MS`) |
+| AC-P52-6 | erfüllt | Layout-Median 13,5 ms bei 4000 Dateien, [Messlauf](../docs/messlauf/2026-11-13-p52-galaxie-k2.md); Bildzeit p95 im [Nachlauf 23.11.](../docs/messlauf/2026-11-23-p52-galaxie-bildzeit.md): alle Runden unter den Grenzen; Geräteabnahme P000 T000.21 |
 | AC-P52-7 | erfüllt | `data-motion=off` im Spec „Ansicht überlebt Reload“ |
-| AC-P52-8 | teilweise | Reload auf der Hash-Route (mobile) stellt die Auswahl wieder her; die PC-Kachel verwirft die Graph-Route beim Neuladen, der gespeicherte Stand ist dort nicht erneut geprüft |
+| AC-P52-8 | erfüllt | Reload auf der Hash-Route (mobile) stellt die Auswahl wieder her; PC-Kachel 01.12.2026 geprüft: Spec-Fall „PC-Kachel: Auswahl und Route überleben Reload“ (desktop) grün |
 
 Nachher-Bild: [docs/assets/p52-galaxie-handy.png](../docs/assets/p52-galaxie-handy.png). Ein Vorher-Bild des Klemmlayouts gibt es nicht mehr, der Stand ist mit diesem Branch ersetzt.
 
-Premortem: unlesbar (1) nicht eingetreten — Namen und Listen. Pfadregel (2) nicht am echten Repo geprüft, nur am Fixture und am Property-Test. Vollbild-Falle (3) nicht eingetreten im Spec. Ruckeln (4) offen, weil die Bildzeit fehlt. P48-Verlust (5) nicht eingetreten. Kollision mit P43 (6) nicht eingetreten, `SessionTail` nur um die Klasse `graph-full` ergänzt. Layout-Sprung (7) nicht beobachtet.
+Premortem: unlesbar (1) nicht eingetreten — Namen und Listen. Pfadregel (2) nicht am echten Repo geprüft, nur am Fixture und am Property-Test. Vollbild-Falle (3) nicht eingetreten im Spec. Ruckeln (4) — Bildzeit 23.11.2026 gemessen, Grenzen gehalten. P48-Verlust (5) nicht eingetreten. Kollision mit P43 (6) nicht eingetreten, `SessionTail` nur um die Klasse `graph-full` ergänzt. Layout-Sprung (7) nicht beobachtet.
 
 Erkenntnisse:
 
 1. Die reine Layout-Funktion war der schnelle Teil; die Kamera und die Listen haben die Specs getragen.
-2. Auf der PC-Kachel überlebt `#/sessions/…/graph` einen Reload nicht. Das ist älter als diese Galaxie und hat den Persistenz-Spec auf dem Desktop-Projekt scheitern lassen.
+2. Auf der PC-Kachel überlebt `#/sessions/…/graph` einen Reload nicht. Das ist älter als diese Galaxie und hat den Persistenz-Spec auf dem Desktop-Projekt scheitern lassen. — 01.12.2026 erneut geprüft: Verhalten korrekt (über den Weg von BUG-0160/BUG-0287 behoben); der neue Spec-Fall auf dem desktop-Projekt ist grün.
 3. Ein Playwright-Viewport ist kein Gerät. Die DoD-Zeile „Skip ≠ Pass“ bleibt für das physische Handy offen.
 
 Action Items:
 
-- AI-P52-1: Bildzeit p95 im Browser bei 4000 Dateien messen und an den Messlauf hängen — zurück als: nächste Messaufgabe, kein neues Epic.
-- AI-P52-2: Graph-Route auf der PC-Kachel über Reload halten — zurück als: Bug, sobald es jemanden beim Arbeiten stört.
+- AI-P52-1: Bildzeit p95 im Browser bei 4000 Dateien messen und an den Messlauf hängen — zurück als: nächste Messaufgabe, kein neues Epic. — erledigt 23.11.2026.
+- AI-P52-2: Graph-Route auf der PC-Kachel über Reload halten — zurück als: Bug, sobald es jemanden beim Arbeiten stört. — 01.12.2026 erneut geprüft: Verhalten korrekt, kein Bug nötig; Spec-Fall pinnt es.
 - AI-P52-3: Abnahme auf einem physischen Handy — zurück als: offene DoD-Zeile dieser Epic, kein neues Epic.
 

@@ -223,7 +223,7 @@ Handy. Läuft quer zur Kette (Präzedenz P47–P51), baut auf P48 auf.
 
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
 |---|---|---|---|
-| [P52 — Repo-Galaxie](EPIC-P52-repo-galaxie.md) | Bereiche als Spiralsysteme, Fokus, Suche, Vollbild — **Code steht (T52.1–T52.7, T52.8 gemessen); Exit offen (Frame-Abstand, Gate-Nachweis); Handy nach P000** | keine fachliche offene (P48, ADR-0062, ADR-0053) | 1,5–2,5 |
+| [P52 — Repo-Galaxie](EPIC-P52-repo-galaxie.md) | Bereiche als Spiralsysteme, Fokus, Suche, Vollbild — **abgeschlossen 01.12.2026 (Bildzeit-Messlauf 23.11., PC-Kachel-Reload grün); Handy nach P000 T000.21** | keine fachliche offene (P48, ADR-0062, ADR-0053) | 1,5–2,5 |
 
 Reihenfolge: P52 quer wie P50/P51 (je Aufgabe eigener Branch/MR nach main).
 

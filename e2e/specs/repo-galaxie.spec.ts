@@ -108,4 +108,21 @@ test.describe("Repo-Galaxie (EPIC-P52)", () => {
     await app.reload();
     await expect(app.locator("[data-testid=graph-selection]")).toContainText("README.md");
   });
+
+  // T52.8: die PC-Kachel — der Reload-Weg existierte nur als Handy-Fall.
+  // BUG-0160 und BUG-0287 sind später gefixt worden; dieser Fall prüft
+  // erneut, was der Retro vom 13.11. offen ließ: Route und Stand bleiben.
+  test("PC-Kachel: Auswahl und Route überleben Reload @desktop", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "dummy", prompt: "Galaxie PC-Kachel", workspaceMode: "direct", confirmDirty: true });
+    await app.goto(`${hub.origin}/#/sessions/${id}/graph`);
+    await expect(app.locator(".graph-pane")).toBeVisible();
+    const search = app.getByRole("searchbox", { name: "Dateien suchen" });
+    await search.click();
+    await search.fill("README");
+    await app.getByRole("button", { name: "Treffer README.md" }).click();
+    await expect(app.locator("[data-testid=graph-selection]")).toContainText("README.md");
+    await app.reload();
+    await expect(app).toHaveURL(url => url.hash === `#/sessions/${id}/graph`);
+    await expect(app.locator("[data-testid=graph-selection]")).toContainText("README.md", { timeout: 30_000 });
+  });
 });
