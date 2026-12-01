@@ -393,6 +393,9 @@ eigenes Go.
 
 [P94](EPIC-P94-tracker-im-gleichgang.md) folgt der Tracker-Sichtung vom 30.11.2026: Der Nightly ist seit 26.11. in jedem Lauf rot (E2E: 40 fehlgeschlagene Tests in 17 Spec-Dateien), und `bugs/`/`epics/` und GitHub driften auseinander (#440 geschlossen bei Akte `in-progress`, `EPIC-P91` und `bug-0188` je doppelt). Das Epic gleicht die E2E-Suite an, macht rote Läufe im Ticket sichtbar (Spec-Liste, Zahl der Läufe in Folge), auditiert SSOT gegen Tracker, zieht doppelte IDs ins PR-Gate und entscheidet über E2E im PR-Gate. **offen (beauftragt 30.11.2026)**; keine blockierende Abhängigkeit (Nutzerauftrag); P30/P31 On hold unberührt; Tracker [#545](https://github.com/securesight-ai/AncientVoid/issues/545). Geschätzt 2–3 Agenten-Wochen.
 
+## Nutzerauftrag vom 01.12.2026 — Zugänge nutzen, ohne sie preiszugeben
+[P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md): ein fester Ort für `sudo`, SSH, API-Schlüssel und Datenbanken, dessen Pfad der Chat nennt; neue Zugänge werden erkannt und gemeldet (Stufe 1), danach ein Vermittler unter eigenem Konto, damit Agenten die Werte nicht lesen können (Stufe 2, nach Nutzerfreigabe).
+
 ## Reihenfolge & Gating
 
 Reihenfolge: **P0 → P1 → P1.5 → P1.6 → P2 → P3 → P4 → P4.5 → P5 → P6 → P7 → P8 → P9 → P10 → P10.5 → P11 → P12 → P13 → P14 → P15 → P16 → P17 → P18 → P19 → P21 → P22 → P23 → P24 → P26** (P13/P14/P17/P18/P19 unabhängig: Adaptermuster aus P3, Worktree-Hygiene bzw. Laufzeit-Robustheit auf bestehendem P5/P7/P15-Code; P16 ist die Handy-Liste, kein Start vor geklärter P12-Abnahme).
