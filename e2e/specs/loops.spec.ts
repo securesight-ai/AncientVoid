@@ -56,6 +56,23 @@ test.describe("Loop / Dark Factory im Start-Formular", () => {
     expect(info?.payload).toMatchObject({ line: "alpha", mode: "scharf" });
   });
 
+  test("Loop-Start schickt kein Modell des verdeckten Adapters mit — der Loop bestimmt es selbst (BUG-0327)", async ({ app, hub }) => {
+    await app.getByRole("button", { name: "Neue Session" }).click();
+    // Erst ein Harness mit Modellwahl: sein Default-Modell steht vorbefüllt im Formular …
+    await app.getByLabel("Adapter").selectOption("opencode");
+    await expect(app.getByLabel("Modell")).toHaveValue("e2e/fake-model");
+    // … und bleibt im Zustand, obwohl der Loop die Felder Adapter/Modell/Modus verdeckt.
+    await app.getByLabel("Loop", { exact: true }).selectOption("fake-loop");
+    await expect(app.getByLabel("Adapter")).toHaveCount(0);
+    await app.getByRole("button", { name: "Starten" }).click();
+
+    // Vor dem Fix blieb das Formular mit „loop:fake-loop kann beim Start kein Modell wählen.“ stehen.
+    await expect(app).toHaveURL(/#\/sessions\//);
+    const [record] = await hub.sessions();
+    expect(record?.adapter).toBe("loop:fake-loop");
+    expect((await hub.api<{ model: string | null }>(`/api/sessions/${record!.id}`)).body.model).toBeNull();
+  });
+
   const startLoop = async (app: Page, goal = "") => {
     await app.getByRole("button", { name: "Neue Session" }).click();
     await app.getByLabel("Loop", { exact: true }).selectOption("fake-loop");
