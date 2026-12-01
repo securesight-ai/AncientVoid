@@ -357,6 +357,9 @@ function EventRowView({
     );
   }
 
+  const access = accessNoticeOf(event);
+  if (access) return <AccessNotice event={event} notice={access} time={time} />;
+
   // The hub's own record of what the user typed (session.prompt).
   const prompt = event.type === "user" && (event.payload as { kind?: unknown }).kind === "session.prompt";
   const device = prompt ? (event.payload as { actor?: unknown }).actor : null;
@@ -393,6 +396,42 @@ function EventRowView({
       {/* EPIC-P75: Antworten am Lauf-Ende sind hörbar — voller sichtbarer Text, am Cap sichtbar gekürzt. */}
       {event.type === "assistant" && <SpeakButton text={visible} />}
       {expanded && <EventDetail event={rowEvent} />}
+    </div>
+  );
+}
+
+interface Access {
+  kind: "access.needed" | "access.secret_seen";
+  name: string;
+  path: string;
+  present: boolean;
+}
+
+function accessNoticeOf(event: NormalizedEvent): Access | null {
+  const { kind, name, path, present } = event.payload as { kind?: unknown; name?: unknown; path?: unknown; present?: unknown };
+  if (event.type !== "system" || (kind !== "access.needed" && kind !== "access.secret_seen")) return null;
+  return typeof name === "string" && typeof path === "string" ? { kind, name, path, present: present === true } : null;
+}
+
+/** EPIC-P97: where to enter the access by hand — path and entry name, never a value. */
+function AccessNotice({ event, notice, time }: { event: NormalizedEvent; notice: Access; time: string }) {
+  const keyFile = notice.name === "PRIVATE_KEY";
+  const title =
+    notice.kind === "access.secret_seen" ? t("session.access_secret_seen") : notice.present ? t("session.access_failed") : t("session.access_needed");
+  return (
+    <div class="event system access-notice" data-seq={event.seq} data-testid="access-notice">
+      <div class="meta">
+        <span>#{event.seq} · {event.type}</span>
+        <span>{time}</span>
+      </div>
+      <strong class="access-title">{title}</strong>
+      <div class="summary prose">{keyFile ? t("session.access_key_file") : notice.present ? t("session.access_check", { name: notice.name }) : t("session.access_enter", { name: notice.name })}</div>
+      {!keyFile && (
+        <>
+          <code class="access-path">{notice.path}</code>
+          <CopyButton text={notice.path} />
+        </>
+      )}
     </div>
   );
 }

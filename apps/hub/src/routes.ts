@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { createRouteContext, type RouteDeps } from "./route-context.ts";
+import { registerAccessRoutes } from "./modules/access/access.routes.ts";
 import { registerSystemRoutes } from "./modules/system/system.routes.ts";
 import { registerHarnessRoutes } from "./modules/harness/harness.routes.ts";
 import { registerPromptsRoutes } from "./modules/prompts/prompts.routes.ts";
@@ -84,4 +85,5 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerConnectionRoutes(app, ctx);
   registerKnowledgeRoutes(app, ctx);
   registerScanRoutes(app, ctx);
+  registerAccessRoutes(app, ctx);
 }

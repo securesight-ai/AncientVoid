@@ -56,6 +56,8 @@ export function showInChat(event: NormalizedEvent): boolean {
     payload.kind === "pi.auto_compaction_end" ||
     payload.kind === "session.skill_chain" ||
     payload.kind === "provider.error" ||
+    payload.kind === "access.needed" ||
+    payload.kind === "access.secret_seen" ||
     payload.kind === "cursor.usage_limit" ||
     payload.kind === "acp.queued" ||
     (payload.kind === "session.steer" && payload.ok === false) ||

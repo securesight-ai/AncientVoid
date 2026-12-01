@@ -2,6 +2,7 @@
 export * from "./platform/index.ts";
 export * from "./modules/reporting/index.ts";
 export * from "./modules/workspace/index.ts";
+export * from "./modules/access/index.ts";
 export * from "./modules/skills/index.ts";
 export * from "./modules/sessions/index.ts";
 export * from "./modules/observability/index.ts";

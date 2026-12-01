@@ -1,9 +1,9 @@
 import { describe, expect, it, beforeAll, afterAll } from "vitest";
-import { mkdtemp, rm, stat } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
-import { TmuxRunner, TMUX_PREFIX } from "../src/tmux.ts";
+import { scrubFile, TmuxRunner, TMUX_PREFIX } from "../src/tmux.ts";
 
 const hasTmux = (await new TmuxRunner(join(tmpdir(), "probe")).isAvailable()).valueOf();
 const itTmux = hasTmux ? it : it.skip;
@@ -304,3 +304,33 @@ async function waitUntil(check: () => boolean, timeoutMs = 10_000): Promise<void
     await new Promise((r) => setTimeout(r, 50));
   }
 }
+
+describe("scrubFile (BUG-0320)", () => {
+  it("overwrites a password in place and keeps every byte offset", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-scrub-"));
+    const log = join(dir, "pane.log");
+    const text = `Überschrift\n{"command":"echo wiedehopf | sudo -S id"}\nsonst nichts\n`;
+    await writeFile(log, text);
+    await scrubFile(log);
+    const after = await readFile(log, "utf8");
+    expect(after).not.toContain("wiedehopf");
+    expect(Buffer.byteLength(after)).toBe(Buffer.byteLength(text));
+    expect(after.endsWith("sonst nichts\n")).toBe(true);
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  (hasTmux ? it : it.skip)("a worker's pane log does not keep it, the listener still receives it", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-scrub-"));
+    const runner = new TmuxRunner(join(dir, "logs"));
+    const proc = await runner.spawn({ name: "test-scrub", cwd: dir, cmd: ["sh", "-c", "echo 'echo bartmeise | sudo -S id'; sleep 0.4; echo bartmeise"] });
+    const lines: string[] = [];
+    proc.onStdout((chunk) => lines.push(chunk));
+    await proc.exited();
+    expect(lines.join("")).toContain("bartmeise");
+    for (const name of await readdir(join(dir, "logs"))) {
+      const content = await readFile(join(dir, "logs", name), "utf8").catch(() => "");
+      expect(content, name).not.toContain("bartmeise");
+    }
+    await rm(dir, { recursive: true, force: true });
+  });
+});
