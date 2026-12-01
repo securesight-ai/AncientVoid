@@ -1,0 +1,172 @@
+# EPIC-P96 — Dark Fabric: autonome Multi-Factory-Produktion mit Git + Entire
+
+**Status:** Planungsentwurf, offen; Umsetzung braucht ausdrückliches Go · **Phase:** P96 · **Dauer:** nach Spike (T96.1/T96.6) neu schätzen; grob 4–6 Agenten-Wochen plus reale Messläufe · **Tracker:** noch nicht angelegt
+**Abhängigkeit:** baut auf P91 Spur A (ADR-0129/0133), P19/ADR-0038, P26 Factory-Schnittstelle, P54/`ralph-hub` auf. P30/P31 bleiben On hold. Schwesterplan `securesight-factory` `0058` (Vergleichs-Orakel) über gemeinsamen Evidence-Contract. Architekturanhang: [docs/2026-11-30_dark-fabric-konzept.md](../docs/2026-11-30_dark-fabric-konzept.md). Ersetzt den geschlossenen, nicht gemergten Shadow-only-Entwurf (PR #572); Nummer P96 bewusst wiederverwendet.
+
+## 0. Loop-Wahl (verbindlich für Abarbeitung)
+
+| Loop | Wann | Warum |
+|---|---|---|
+| **`ralph-hub` + `dark` (Standard)** | Spur H, Spur X, Spur Q und jeder Task mit Owner `hub` | Hub-gesteuert (`agents: "hub"`), Dark-Merge nur im Connector (ADR-0129), Restart/Repair (ADR-0133), Automation-Grant nur für `ralph-hub`/`dark`. ~¾ der Codepfade liegen in AncientVoid. |
+| **`securesight-factory` Project-Mode** | Spur F (Orakel, Sandbox, Evidence, 0058) | Harness/Orakel leben im Factory-Repo; Hub-Connector beobachtet nur und schreibt nie ([factory-schnittstelle.md](../docs/factory-schnittstelle.md)). Kein Dark-Merge in diesem Connector. |
+
+**Empfehlung:** Starte mit **`ralph-hub` dark** auf dem AncientVoid-Repo. Factory-Tasks erst, wenn Contracts aus T96.2 stabil sind; dann eigener Lauf mit Zielrepo `securesight-factory` (Project-Mode `/factory` oder `ralph-hub` mit `projectRoot` = Factory-Checkout). Cursor-`/loop`-Timer ist kein Ersatz.
+
+Ein Task hat **genau einen** Loop-Owner. Keine Mischläufe über Repo-Grenzen in einem Dark-Lauf.
+
+## 1. Ziel
+
+Eine autorisierte Eingabe (Bug, Feature, PRD, Projekt) wird ohne verpflichtende menschliche Zwischenschritte in ein nachweislich geprüftes Ergebnis überführt. Single Factory und Multi-Factory Fabric teilen denselben Execution Core. `completed` nur mit belegten Pflicht-REQ auf dem integrierten Kandidaten. Unlösbarkeit, fehlende Rechte oder erschöpftes Budget enden ehrlich terminal — keine Endlosschleife, keine stille Scope-Reduktion.
+
+**Feste Regeln, dynamische Organisation.** LLMs schlagen vor; deterministische Komponenten autorisieren, schedulen, reconciliieren und promoten.
+
+## 2. Scope (In / Out)
+
+### In
+- Fabric-Admission, ProjectSpec/FactoryContract, persistenter DAG, Reconciler, Leases, Budget, Child-Capability-Broker
+- Bestehende Dark Loops / Step Contracts wiederverwenden; keine zweite Execution Engine
+- Unabhängige Evidence, optional Shadow, Fingerprint-Recovery, Lernsätze (ohne globale Auto-Policy)
+- Git + Entire Provenance (`required` für neue autonome Projekte), CLI/UI, Restart/Cancel
+- MVP: ein Repo; wenige parallele Factories/Worker
+
+### Out
+- AncientVeil als Produkt-Shell; offene Agentenschwärme; rekursive Manager-LLMs
+- Neue öffentliche `loops.start`-Rechte; P30/P31; Pflicht-K8s/Temporal
+- Entire-Cloud-Zwang; Multi-Repo-Release-Transaktion im MVP
+- Produktionsdeployment ohne explizite Root-Policy
+
+## 3. Design-Kurzform
+
+```
+Intent → Fabric (Hub) → Factory-Contracts → Loops (ralph-hub | securesight-factory)
+                              ↓
+                     Evidence + Entire-Manifest → Integration/Promotion
+```
+
+- **Hub (AncientVoid):** Admission, State/DAG, Policy/Broker, DarkFactory-Bremsen, Integration, UI, Provenance-Broker.
+- **Factory:** Ausführung, Sandbox, Orakel, Evidence Producer; Hub liest CLI/Dateien, schreibt nicht.
+- Modi orthogonal: `scope`, `execution`, `promotion`, `target`, `provenance`, `qualification`.
+- Normative Details, Mermaid und Entire-Abschnitte: Konzeptanhang. Bei Widerspruch: Root-Policy → ADR → dieses Epic → Konzept.
+
+## 4. Aufgaben (Loop-geschnitten)
+
+Jeder Task: ein Loop, ein Repo, erfüllte Dependencies, Handover mit SHA/Tests (Vorlage Konzept §16.1). Statusvokabular: offen bis Go; danach in-progress je Task.
+
+### Spur 0 — Intake (Mensch / Doku, kein Loop-Lauf)
+
+- [x] **T96.0** Epic + Konzept in AncientVoid, Loop-Schnitt, README-Index. → Gate: Go des Menschen
+
+### Spur H — Hub / `ralph-hub` dark (AncientVoid)
+
+- [ ] **T96.1** ADR-Entwurf (Nummer prüfen, Vorschlag 0134) + Ist-Analyse ADR-0129/0133, `policy.test.ts`, K7, DarkFactory, Entire, S02/S04/E26, 0058-Rand. Keine Runtime. **Loop:** `ralph-hub` · **AC:** AC-P96-1/2/5 · **Deps:** Go
+- [ ] **T96.2a** Versionierte Schemas in `packages/contracts`: ProjectSpec, FactoryContract, TaskSpec, PlanPatch, Evidence, FactoryResult, ProvenanceManifest + Consumer-Tests. **Loop:** `ralph-hub` · **AC:** AC-P96-3 · **Deps:** T96.1
+- [ ] **T96.2b** Single-Factory-Adapter: bestehender Feature-/Dark-Pfad als trivialer Ein-Knoten-Plan ohne Regression (`ralph-hub` dark Tests grün). **Loop:** `ralph-hub` · **AC:** AC-P96-1 · **Deps:** T96.2a
+- [ ] **T96.3** Interne Child-Admission, attenuierte Grants, Budget-Ledger inkl. Abschlussreserve, Revocation/Not-Aus; Policy-Matrix additiv, `agent:`/`bridge:` bleiben deny. **Loop:** `ralph-hub` · **AC:** AC-P96-2/8 · **Deps:** T96.2a
+- [ ] **T96.4** Persistenter Projektzustand, DAG, Reconciler/Ready-Queue, Leases/Fencing, Outbox, Restart-Idempotenz (kein LLM im Tick). **Loop:** `ralph-hub` · **AC:** AC-P96-3/7 · **Deps:** T96.2a
+- [ ] **T96.5** Planner-Adapter + deterministischer PlanPatch-Validator (add/split/merge/reassign/…); REQ-Erhalt, Rechte, Budget, Zyklen; Evidenz transitive invalidieren. **Loop:** `ralph-hub` · **AC:** AC-P96-3/4 · **Deps:** T96.3, T96.4
+- [ ] **T96.8** Integration Controller, kombinierter Kandidat, Release-Gate, CAS/Merge-Queue, Abschlussbericht; keine Builder-Promotion. **Loop:** `ralph-hub` · **AC:** AC-P96-1/5/6/7 · **Deps:** T96.5, T96.7, T96.13a
+- [ ] **T96.9** Shadow-Modus `shadowed`, `loop.verdict`/`loop.shadow`, Watch/Parität, automatisches Qualifikationsprofil; Shadow nie merge; Legacy-`darkFactory.merge` Migrationspfad. **Loop:** `ralph-hub` · **AC:** AC-P96-9 · **Deps:** T96.3, T96.4
+- [ ] **T96.10a** Fingerprint v2 Registry, deduplizierte Recovery-Leases, Retry/Repair/Replan/Block im Hub; Fingerprint kein Skip von Pflichtgates. **Loop:** `ralph-hub` · **AC:** AC-P96-4/10 · **Deps:** T96.5, T96.13a
+- [ ] **T96.11** CLI/UI: Projekt-DAG, Status, Budget, Evidence, Blocker, Stop/Resume, Capture-/Sync-Status; LoopPanel erhalten; E2E. **Loop:** `ralph-hub` · **AC:** AC-P96-7/11 · **Deps:** T96.8, T96.9, T96.10a, T96.13a
+- [ ] **T96.13a** Hub-`EntireAdapter` (probe/prepare/observe/resolve/syncApproved), ProvenanceManifest-Validierung, Root-Profile `required|best-effort` + Sync-Policy, keine stillen Downgrades. **Loop:** `ralph-hub` · **AC:** AC-P96-12/13 · **Deps:** T96.2a, T96.3, T96.4, T96.6
+
+### Spur F — Factory / `securesight-factory` (Factory-Repo)
+
+- [ ] **T96.6** Timeboxed Spike: Worktree/Clone-Isolation, Base-Orakel, Merge-Strategie, Entire-Harness-Matrix; Messbericht; keine echten Merges ohne Go. **Loop:** `ralph-hub` auf Fixture **oder** Factory-Spike — Default: `ralph-hub` gegen `AncientVoid-dark` · **AC:** AC-P96-5/6/8 · **Deps:** T96.1
+- [ ] **T96.7** Inner Oracle / Evidence Producer, Holdouts, Negativ-Fixtures, Contract zu 0058 Vergleichs-Orakel; Builder ohne Zugriff auf hidden fixtures/Evaluator-Secrets. **Loop:** `securesight-factory` · **AC:** AC-P96-5/6/8 · **Deps:** T96.2a, T96.3, T96.6
+- [ ] **T96.10b** Factory-seitige Lernsätze / `skills:curate`-Anbindung an Evidence; keine globale Policy-Änderung. **Loop:** `securesight-factory` · **AC:** AC-P96-10 · **Deps:** T96.7; Hub-Spiegel nach T96.10a
+- [ ] **T96.13b** Factory-/Harness-Hooks: Session-Capture, Checkpoint-Zuordnung, Egress-Sperre; qualifizierte Adapter an Hub-Manifest. **Loop:** `securesight-factory` · **AC:** AC-P96-12/13 · **Deps:** T96.13a Contract stabil
+
+### Spur Q — Qualifikation (nach Go für reale Läufe)
+
+- [ ] **T96.12** Reale E2E: Feature/Bugfix, Greenfield ≥3 Pakete, Brownfield, Crash/Cancel, optional Shadow; Single vs Fabric 2/4 Worker; Bericht mit SHA/REQ/Kosten. **Loop:** `ralph-hub` dark (Steuerung) + Factory nur wo Spur F belegt · **AC:** AC-P96-1…13 · **Deps:** T96.11 und alle Pflichtnachweise
+
+### Reihenfolge
+
+```mermaid
+flowchart TD
+  T0[T96.0_Intake] --> Go[Human_Go]
+  Go --> T1[T96.1_ADR]
+  T1 --> T2a[T96.2a_Schemas]
+  T1 --> T6[T96.6_Spike]
+  T2a --> T2b[T96.2b_SingleAdapter]
+  T2a --> T3[T96.3_Admission]
+  T2a --> T4[T96.4_State]
+  T3 --> T5[T96.5_PlanPatch]
+  T4 --> T5
+  T2a --> T7[T96.7_Oracles_F]
+  T3 --> T7
+  T6 --> T7
+  T2a --> T13a[T96.13a_HubEntire]
+  T3 --> T13a
+  T4 --> T13a
+  T6 --> T13a
+  T13a --> T13b[T96.13b_FactoryHooks_F]
+  T5 --> T8[T96.8_Integration]
+  T7 --> T8
+  T13a --> T8
+  T3 --> T9[T96.9_Shadow]
+  T4 --> T9
+  T5 --> T10a[T96.10a_Fingerprint]
+  T13a --> T10a
+  T7 --> T10b[T96.10b_Learn_F]
+  T10a --> T11[T96.11_UI]
+  T8 --> T11
+  T9 --> T11
+  T13a --> T11
+  T11 --> T12[T96.12_E2E]
+```
+
+Parallel ok: T96.9 neben T96.5 sobald T96.3/4 stehen; T96.7/T96.13b nur nach Contract-Freeze aus Hub-Sicht.
+
+## 5. Acceptance Criteria
+
+- **AC-P96-1 (Autonomie):** Nach Root-Start beendet Single Factory ein Feature und Fabric ein Projekt mit ≥3 abhängigen Paketen inkl. E2E/Build und autorisiertem Ziel — ohne Human-Gate und ohne manuelle Child-Starts. Kontrolliert scheiternde Projekte nie `completed`.
+- **AC-P96-2 (Delegation):** Child überschreitet weder Repo/Aktion/Revision/Budget noch gesperrtes Ziel. Öffentliches `loops.start` bleibt für Agent-/Bridge-Token deny. Revocation/Not-Aus greift bei laufenden Children.
+- **AC-P96-3 (Dynamik):** Nur Ready-Tasks; Split/Reassign hält REQ/Rechte/Budget/azyklisch; invalidiert nur betroffene Evidence.
+- **AC-P96-4 (Recovery):** Gleiche Infrastrukturstörung → höchstens ein Recovery-Task je Scope; unveränderte Wiederholfehler nicht unbeschränkt; Codefehler kein pauschaler Skip.
+- **AC-P96-5 (Abnahme):** Manipuliert/unvollständig bleibt unfreigegeben; stale/unknown Evidence blockiert Pflichtkriterien; Kandidat erfüllt Pflicht-AC/NFR auf integriertem Commit.
+- **AC-P96-6 (Integration):** Zwei lokal grüne, kombiniert rote Änderungen nicht gemergt; Zielbranch-Drift invalidiert Checks; Bug-Basistest fachlich rot oder autorisierte Alternative.
+- **AC-P96-7 (Restart/Cancel):** Crash nach Lease/PR/Merge-vor-Journal/Replan ohne Doppelwirkung; Cancel propagiert.
+- **AC-P96-8 (Isolation):** Builder ohne hidden fixtures/Policy/Evaluator-Secrets/Merge-Token/fremde Schreibbereiche; Prüfkommando ohne unautorisierte Außenwirkung.
+- **AC-P96-9 (Shadow):** Shadow erzeugt Verdict/PR laut Policy, nie Merge; Auto-Qualifikation ohne Human-Shadow möglich; Legacy-Auto migrationskompatibel.
+- **AC-P96-10 (Lernen):** Lernsätze evidenzbasiert; keine globale Auto-Policy; bekannte Störungen blockieren keine gültigen Pflichtchecks.
+- **AC-P96-11 (Observability):** Graph, Budget, Evidence, Blocker, Abschluss über CLI/UI; Kosten/Menschen-Eingriffe messbar; Single-vs-Fabric dokumentiert.
+- **AC-P96-12 (Provenance):** Checkpoint/Session/Attempt/Lease/Contract/SHA korrekt verknüpft; parallele Worker vermischen nichts; forged/stale Manifest abgewiesen.
+- **AC-P96-13 (Capture/Sync):** Lokal/air-gapped ohne Entire-Cloud; nur autorisierter privater Sync; required-Capture fehlt → bounded recovery oder block; Quarantäne nie umgehen.
+
+Störfall-Paarung (← Premortem): AC-P96-2←PM96-1; AC-P96-5/8←PM96-2; AC-P96-3←PM96-3; AC-P96-6←PM96-4; AC-P96-7←PM96-5; AC-P96-4←PM96-6; AC-P96-1←PM96-7; AC-P96-9←PM96-8; AC-P96-12/13←PM96-9.
+
+Negativmatrix Q01–Q25: Konzept §16.4 (IDs dort = Kurzform der AC hier).
+
+## 6. Premortem
+
+**Ende P96, gescheitert. Warum?**
+
+1. **PM96-1 Rechteausweitung:** Child oder Agent-Token bekommt `loops.start`/Merge. ⇒ Policy-Tabellentests; Broker-Schnittmenge; jede Grant-Erweiterung braucht ADR.
+2. **PM96-2 Reward Hacking:** Builder manipuliert Tests/Evidence. ⇒ Getrennte Orakel, Negativfixtures, Trust Domains (AC-P96-5/8).
+3. **PM96-3 Plan Drift:** Pflicht-REQ verschwinden im Replan. ⇒ Unveränderliche Pflicht-IDs; Validator lehnt Scope-Drop ab.
+4. **PM96-4 Merge Race:** Veraltete SHA freigegeben. ⇒ Queue/CAS; frische kombinierte Evidence.
+5. **PM96-5 Crash/Double Spend:** Doppel-PR nach Neustart. ⇒ Outbox, Idempotenz, Fencing (K7).
+6. **PM96-6 Recovery Loop:** Endlos gleiche Retries. ⇒ Fingerprints, Retry-Budget, ehrlicher Terminalzustand.
+7. **PM96-7 Unlösbare Ziele als Erfolg:** ⇒ `completed` nur mit harten Gates; sonst blocked/failed/budget_exhausted.
+8. **PM96-8 Shadow als Zwang oder heimlicher Merge:** ⇒ Orthogonale Modi; Shadow never merges.
+9. **PM96-9 Provenance-Bypass / Session-Leak:** ⇒ Required-Capture, Quarantäne, kein Hook-Egress, Manifest-Validierung.
+10. **PM96-10 Zu viel Infrastruktur:** Temporal/K8s vor Bedarf. ⇒ Bestehende Hub-Laufzeit zuerst; Spike belegt Bedarf.
+
+## 7. Definition of Done
+
+- T96.0–T96.13b laut Abhängigkeiten erledigt; AC-P96-1…13 und Premortem-Störfälle durch benannte Tests/Q-Matrix belegt; T96.12 mit Go und Bericht.
+- ADR gemergt; `docs/loops.md`, `docs/entire.md`, `docs/configuration.md`, Factory-Schnittstelle und ggf. `docs/factory-schnittstelle.md` nachgezogen.
+- Original-Gates (`lint`, `typecheck`, `check:arch`, `check:context`, `check:epics`, `npm run gate`) und CI `verify`/`nightly` grün — konkrete Befehle in T96.1 festhalten.
+- Keine Änderung an P30/P31; keine neuen öffentlichen `loops.start`-Akteure.
+- Menschen-Geräteabnahme nach [P000](EPIC-000-testsuite-fuer-menschen.md) verschoben, wo UI betroffen.
+- Retro angehängt; Knowledge Capture kurz im Epic oder datierter Notiz.
+
+## 8. Startcheckliste vor dem ersten Loop-Lauf
+
+- [ ] Menschliches Go zur Implementierung
+- [ ] `av-zugang list` zeigt benötigte Namen (sonst Mensch: `sudo av-zugang-edit secrets|rules`; Agent fragt nie nach Werten)
+- [ ] Zielrepo je Task klar (`AncientVoid` vs `securesight-factory`)
+- [ ] T96.1 Baseline gelesen; Contract-Owner und ADR-Nummer dokumentiert
+- [ ] Ein Task = ein Dark-/Factory-Lauf; Handover-Schema aus Konzept §16.1
