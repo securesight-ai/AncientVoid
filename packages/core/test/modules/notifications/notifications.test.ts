@@ -154,6 +154,7 @@ describe("Loop-Benachrichtigungen (EPIC-P19, AC-P19-2)", () => {
   it("ein Halt für eine Person, eine Störung und eine Eskalation erreichen das Handy", () => {
     expect(notificationFor(ev({ kind: "loop.hold", reason: "Gates dreimal rot" }), ctx)).toEqual({ level: "warning", title: "securesight · Loop wartet auf dich", detail: "Gates dreimal rot", kind: "loop.hold", messageKey: "notification.loop_hold", params: { project: "securesight" } });
     expect(notificationFor(ev({ kind: "loop.broken", reason: "Watchdog ausgefallen" }), ctx)).toMatchObject({ level: "error", title: "securesight · Loop gestört", detail: "Watchdog ausgefallen" });
+    expect(notificationFor(ev({ kind: "access.secret_seen", name: "PRIVATE_KEY", path: "/x/secrets.env" }), ctx)?.detail).toBe("Ein privater Schlüssel gehört in eine eigene Datei, nicht in den Chat.");
     expect(notificationFor(ev({ kind: "loop.notify", level: "2", reason: "gates-rot" }), ctx)).toMatchObject({ level: "warning", title: "securesight · Loop eskaliert (Stufe 2)" });
   });
 

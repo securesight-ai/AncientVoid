@@ -363,6 +363,7 @@ async function main(): Promise<void> {
     : undefined;
 
   // K7: recover sessions from JSONL + snapshots before accepting traffic.
+  sessions.enableAccessNotices(access);
   const recovery = await sessions.recoverAll();
   logger.info("recovery finished", {
     recovered: recovery.recovered,

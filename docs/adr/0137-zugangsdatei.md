@@ -27,6 +27,27 @@ vergisst Gelerntes beim Neustart. Gewünscht ist ein fester Ort zum Eintragen.
 - `GET /api/access` nennt Pfad, Namen, Lesezeitpunkt und Probleme (Code, Zeile,
   Name, Rechte), nie Werte oder Zeileninhalte.
 
+## Erkennen und melden (T97.2)
+
+Der Hub sieht sich die Ereignisse einer Session an, bevor er sie schwärzt:
+
+- **Zugang fehlt:** Fehlerausgaben von `sudo`, SSH, Datenbanken und APIs
+  (`detectAccessNeeds`) in Werkzeugergebnissen und Fehlern. Ergebnisse lesender
+  Werkzeuge bleiben außen vor: Dateiinhalt zitiert solche Meldungen nur.
+- **Neues Geheimnis:** Was `SecretGuard` erkennt und nicht in der Datei steht
+  (`unstored`). In Nutzernachrichten zählt auch der Wortlaut, in
+  Werkzeugausgaben nur selbsterklärende Schlüsselformen.
+
+Je Fund entsteht ein Systemereignis (`access.needed`, `access.secret_seen`) mit
+Pfad und Namensvorschlag, dazu eine Benachrichtigung (Warnung, mit Push). Je
+Session und Name nur einmal, auch nach einem Neustart (Abgleich mit den
+gespeicherten Benachrichtigungen, deren Horizont 14 Tage beträgt). Der Wert und
+die auslösende Zeile stehen weder im Ereignis noch in der Meldung.
+
+Die Muster raten nicht: ein unbekanntes Fehlerformat bleibt still und wird als
+Testfall in die Tabelle aufgenommen. Anmeldefehler des Modellanbieters selbst
+(`provider.error`) meldet weiterhin ADR-0015.
+
 ## Verworfen
 
 - Verschlüsselte Ablage: Hub und Agenten teilen sich das Konto, der Schlüssel

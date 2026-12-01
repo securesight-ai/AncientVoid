@@ -133,7 +133,7 @@ scheitern Aktionen sichtbar — kein Rückfall auf direktes Lesen.
 - [x] **T97.1** ADR (Datei, Format, Grenzen der Stufe 1) + Zugangsdatei im Hub:
   anlegen, lesen, neu laden, Rechteprüfung, Werte an die Schwärzung, API mit
   Pfad und Namen. → AC-P97-1
-- [ ] **T97.2** Erkennung fehlender Zugänge und neuer Werte in Sitzungen:
+- [x] **T97.2** Erkennung fehlender Zugänge und neuer Werte in Sitzungen:
   Hinweis im Chat, Benachrichtigung, Push, mit Pfad und Namensvorschlag.
   → AC-P97-2
 - [ ] **T97.3** Anhalten vor dem Senden (Hub + Eingabefeld), „Trotzdem senden“.
