@@ -47,6 +47,7 @@ import {
   LoopRegistry,
   loadLoops,
   loopAsAdapter,
+  loopAgents,
   internalLoopStarter,
   DarkFactory,
   DarkTriggers,
@@ -210,7 +211,8 @@ async function main(): Promise<void> {
     log: (line) => logger.info(`dark factory: ${line}`),
   });
   // EPIC-P19: Loops / Dark Factories. Jeder geladene Connector wird als interner Adapter `loop:<id>` registriert.
-  const loops = new LoopRegistry();
+  // ADR-0140: dieselbe Agentenquelle (Adapter mit Standardform für einen Zug ohne Menschen) für Katalog und Start.
+  const loops = new LoopRegistry(() => loopAgents(registry));
   if (config.loops.length > 0) {
     for (const error of await loadLoops(loops, config.loops, configPath)) logger.warn("loop not loaded", { error });
   }
@@ -228,6 +230,7 @@ async function main(): Promise<void> {
             startSession: internalLoopStarter(connector.id, (spec, actor) => sessions.create(spec, actor)),
             // ADR-0129: Not-Aus, Limits und Dedupe entscheidet der Hub.
             dark: (sessionId) => darkFactory.gateFor(sessionId),
+            agents: () => loopAgents(registry),
           }),
         undefined,
         `loop:${connector.id}`,

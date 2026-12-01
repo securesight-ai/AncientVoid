@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { LoopStartSpec } from "@ancientvoid/contracts";
 import { createFakeLoopConnector, makeRecordingContext } from "@ancientvoid/adapter-testkit";
 import { loopAsAdapter } from "../../../src/modules/loops/loop-adapter.ts";
+import { createHubLoop } from "./hub-loop.ts";
 
 const kinds = (events: { payload?: unknown }[]) => events.map((e) => (e.payload as { kind?: string })?.kind);
 
@@ -69,5 +71,19 @@ describe("loopAsAdapter (T19.2)", () => {
     expect(commands).toEqual(["pause", "resume", "setMode", "workNext"]);
     await adapter.stop(handle, ctx);
     await expect(readFile(join(dir, "s3.json"), "utf8")).rejects.toThrow();
+  });
+
+  it("Agent und Modell werden zum Befehl — im Snapshot steht der Befehl, nicht die Wahl (ADR-0140, K7)", async () => {
+    const seen: LoopStartSpec[] = [];
+    const cursor = { id: "cursor", argv: ["cursor-agent", "-p", "--trust", "--force", "--", "{prompt}"], model: ["--model", "{model}"] };
+    const adapter = loopAsAdapter(createHubLoop((spec) => seen.push(spec)), { stateDir: dir, agents: () => [cursor] });
+    const start = { adapter: "loop:hub-loop", project: "/tmp/x", args: { loop: { project: "/tmp/x", options: { target: "T1", agent: "cursor", model: "sonnet" } } } };
+    await adapter.start(start, makeRecordingContext({ sessionId: "s9" }));
+    expect(seen[0]?.options.command).toBe("cursor-agent -p --trust --force --model sonnet -- {prompt}");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(JSON.parse(await readFile(join(dir, "s9.json"), "utf8")).spec.options.command).toBe("cursor-agent -p --trust --force --model sonnet -- {prompt}");
+    // Ein Agent ohne Standardform wird laut abgelehnt, bevor der Loop etwas tut.
+    await expect(adapter.start({ ...start, args: { loop: { ...start.args.loop, options: { target: "T1", agent: "deepseek" } } } }, makeRecordingContext({ sessionId: "s10" }))).rejects.toThrow(/deepseek/);
+    expect(seen).toHaveLength(1);
   });
 });

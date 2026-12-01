@@ -7,9 +7,14 @@ export type LoopControl = (typeof LOOP_CONTROLS)[number];
 export interface LoopOption {
   key: string;
   label: string;
-  kind: "select" | "text" | "toggle";
+  /** `model`: a model from the catalog of the adapter named by `of` (ADR-0140). */
+  kind: "select" | "text" | "toggle" | "model";
   choices?: readonly { value: string; label: string }[];
   required?: boolean;
+  /** ADR-0140: required only while the named option has no value (the command is owed only without an agent). */
+  requiredUnless?: string;
+  /** With `kind: "model"`: key of the option that names the adapter. */
+  of?: string;
   placeholder?: string;
 }
 
