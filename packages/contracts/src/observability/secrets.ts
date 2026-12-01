@@ -72,10 +72,22 @@ export interface RedactOptions {
 
 export class SecretGuard {
   private readonly known = new Set<string>();
+  private readonly stored = new Set<string>();
 
   private learn(value: string): void {
     // Short or ordinary words would blank out half of every later text.
     if (value.length >= 4 && !ORDINARY.has(value.toLowerCase())) this.known.add(value);
+  }
+
+  /**
+   * A value somebody stored as a secret: removed wherever it stands, also as it
+   * looks inside JSON or a URL. Short ones only as whole words (EPIC-P97).
+   */
+  protect(value: string): void {
+    if (value.length < 4) return;
+    for (const form of [value, JSON.stringify(value).slice(1, -1), encodeURIComponent(value)]) {
+      (form.length >= 8 ? this.stored : this.known).add(form);
+    }
   }
 
   private ranges(text: string, options: RedactOptions): Range[] {
@@ -105,6 +117,9 @@ export class SecretGuard {
         const before = at === 0 || !WORD.test(text[at - 1]!) || ESCAPED_BREAK.test(text.slice(Math.max(0, at - 2), at));
         if (before && (end === text.length || !WORD.test(text[end]!))) found.push([at, end]);
       }
+    }
+    for (const value of this.stored) {
+      for (let at = text.indexOf(value); at >= 0; at = text.indexOf(value, at + value.length)) found.push([at, at + value.length]);
     }
     found.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
     const merged: [number, number][] = [];

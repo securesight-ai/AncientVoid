@@ -1,6 +1,6 @@
 # EPIC-P97 — Zugänge: nutzen ohne preiszugeben, Neues wird gemeldet
 
-**Status:** offen (Nutzerauftrag 01.12.2026) · **Phase:** P97 · **Dauer:** Stufe 1: 1–2 Agenten-Wochen, Stufe 2: 2–3 Agenten-Wochen · **Tracker:** [#619](https://github.com/securesight-ai/AncientVoid/issues/619)
+**Status:** offen, in Umsetzung (Nutzerauftrag 01.12.2026) · **Phase:** P97 · **Dauer:** Stufe 1: 1–2 Agenten-Wochen, Stufe 2: 2–3 Agenten-Wochen · **Tracker:** [#619](https://github.com/securesight-ai/AncientVoid/issues/619)
 **Abhängigkeit:** keine blockierende (Quer-Epic wie P80–P95); baut auf der Schwärzung aus [BUG-0320](../bugs/bug-0320-geheimnisse-im-klartext-im-journal.md) / [ADR-0136](../docs/adr/0136-geheimnisse-nicht-ablegen.md). Stufe 2 startet erst, wenn die AC der Stufe 1 grün sind und der Nutzer die einmalige Einrichtung mit Root-Rechten freigibt. Die Nummer P96 bleibt frei (geschlossener, nicht gemergter PR #572).
 
 ## 1. Ziel
@@ -59,7 +59,7 @@ liefert Stufe 2.
 - Standardpfad `~/.config/ancientvoid/secrets.env`, in der Hub-Konfiguration
   änderbar. Verzeichnis `0700`, Datei `0600`; der Hub legt eine leere Datei mit
   Erklärung an, wenn keine da ist, und überschreibt nie eine vorhandene.
-- Format: `NAME=wert` je Zeile, `#`-Kommentare. Namen `[A-Z][A-Z0-9_]*`.
+- Format: `NAME=wert` je Zeile, `#`-Kommentare. Namen `[A-Za-z_][A-Za-z0-9_]*`.
 - Der Hub liest die Datei bei Änderung neu und gibt die Werte an die
   Schwärzung (`SecretGuard`) weiter — damit gilt sie auch nach Neustarts.
 - API, Oberfläche, Journal und Logs kennen **nur Namen**, nie Werte.
@@ -130,7 +130,7 @@ scheitern Aktionen sichtbar — kein Rückfall auf direktes Lesen.
 ## 4. Aufgaben
 
 ### Stufe 1
-- [ ] **T97.1** ADR (Datei, Format, Grenzen der Stufe 1) + Zugangsdatei im Hub:
+- [x] **T97.1** ADR (Datei, Format, Grenzen der Stufe 1) + Zugangsdatei im Hub:
   anlegen, lesen, neu laden, Rechteprüfung, Werte an die Schwärzung, API mit
   Pfad und Namen. → AC-P97-1
 - [ ] **T97.2** Erkennung fehlender Zugänge und neuer Werte in Sitzungen:

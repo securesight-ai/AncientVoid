@@ -88,6 +88,9 @@ export const HubConfig = z.object({
   adapters: z.array(AdapterRegistration).default([]),
   /** EPIC-P19: Loops / Dark Factories (Connector-Module). */
   loops: z.array(LoopRegistration).default([]),
+  /** EPIC-P97 (ADR-0137): file for secrets a person enters by hand. Default:
+   * `$XDG_CONFIG_HOME/ancientvoid/secrets.env` (usually under `~/.config`). */
+  secretsFile: z.string().min(1).optional(),
   /** EPIC-P91 (ADR-0129): Dark Factory — Vorgabe aus. */
   darkFactory: DarkFactoryConfig.prefault({}),
   /** Worker runner kind: "tmux" (default) | "process". */
