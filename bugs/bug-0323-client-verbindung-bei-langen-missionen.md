@@ -88,6 +88,12 @@ zu Ende gelesen, K7 hielt). Nachlass nach Nutzerentscheid vom 01.12.2026
 umgesetzt: ein Poll-Tick ohne Antwort wird überlesen, der nächste zählt —
 Antworten mit Fehlerstatus bleiben fail-loud. IntegrationsTest rot→grün.
 
+Live verifiziert (01.12.2026, nach `5ee68e5d`): Mission über die laufende
+Instanz (Job `a5df0a92`), Hub im Poll-Fenster neu gestartet — der Client
+übersteht zwei Ticks im Ausfallfenster, liest weiter und gibt das volle
+Ergebnis selbst (done, Blob 140 B). Ein Parallel-lauf mit gestorbenem
+Altfall-Client wurde auf der Hubseite trotzdem zu Ende gebracht.
+
 ## Fix
 
 Auftragsgemäß (Auftrag des Nutzers am 01.12.2026): der Start antwortet sofort mit dem Job,
