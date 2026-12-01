@@ -1,7 +1,7 @@
 ---
 id: BUG-0323
 slug: client-verbindung-bei-langen-artex-missionen
-status: in-progress
+status: done
 severity: S3
 area: pwa
 instance: dev
@@ -78,13 +78,15 @@ Job (Vorlauf, 00:03Z): state failed, "Hub neu gestartet — der Lauf endete
 | Unit | `packages/core/test/modules/scan/multi-backend.test.ts` — der Start antwortet vor dem Backend | rot ohne Fix, grün mit Fix |
 | Integration | `apps/hub/test/modules/scan/routes.test.ts`, `routes-artex.test.ts` — Start sofort, Ergebnis über die Detail-Route | rot ohne Fix, grün mit Fix |
 | Integration | `apps/hubctl/test/scan.integration.test.ts` — hubctl pollt den Job bis zum Ende | rot ohne Fix, grün mit Fix |
+| Integration | ebenda — ein Tick ohne Antwort wirft den Lesezyklus nicht raus | rot (neuer Fall), grün mit Fix |
 | E2E | `e2e/specs/pentest-zwei-backends.spec.ts` — Lauf über die Oberfläche, Ergebnis im Verlauf | grün (18,3 s: der schnelle Zyklus holt es) |
 
 **Live-Re-Verify (01.12.2026, Code gemergt in `cd5bc653`):** Der Start antwortet
 sofort und hubctl lies den Job auf der laufenden Instanz — auch über einen
 Hub-Neustart mitten im Lauf hinweg (der Auftrag selbst wurde nach dem Neustart
-zu Ende gelesen, K7 hielt). Nachlass: Der Poll soll einen kurzen Hub-Ausfall
-sauber überstehen statt mit `fetch failed` abzubrechen — Entscheidung beim Nutzer.
+zu Ende gelesen, K7 hielt). Nachlass nach Nutzerentscheid vom 01.12.2026
+umgesetzt: ein Poll-Tick ohne Antwort wird überlesen, der nächste zählt —
+Antworten mit Fehlerstatus bleiben fail-loud. IntegrationsTest rot→grün.
 
 ## Fix
 
