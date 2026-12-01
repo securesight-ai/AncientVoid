@@ -94,3 +94,29 @@ describe("onboardProjectDefaults: prefill „project“ füllt aus der Dialog-Au
     expect(onboardProjectDefaults(onboarding, {}, "").values).toEqual({});
   });
 });
+
+describe("loopBlocker: Pflicht nur ohne Agent (ADR-0140)", () => {
+  const befehl = "Agenten-Befehl (Prompt als {prompt} oder letztes Argument)";
+  const i = info(
+    caps({
+      agents: "hub",
+      options: [
+        { key: "target", label: "Ziel", kind: "text", required: true },
+        { key: "agent", label: "Agent", kind: "select", choices: [{ value: "cursor", label: "cursor" }, { value: "", label: "Eigener Befehl (unten)" }] },
+        { key: "model", label: "Modell", kind: "model", of: "agent" },
+        { key: "command", label: befehl, kind: "text", requiredUnless: "agent" },
+      ],
+    }),
+  );
+
+  it("mit Agent ist kein Befehl nötig; die Wahl „Eigener Befehl“ verlangt ihn", () => {
+    expect(loopBlocker(i, { id: "x", options: { target: "T1", agent: "cursor", model: "sonnet" } }, true)).toBeNull();
+    expect(loopBlocker(i, { id: "x", options: { target: "T1", agent: "" } }, true)).toBe(`${befehl} fehlt`);
+    expect(loopBlocker(i, { id: "x", options: { target: "T1", agent: "", command: "claude -p {prompt}" } }, true)).toBeNull();
+  });
+
+  it("ein erfundener Agent bleibt ein eigener Weg: ohne Agent und ohne Befehl fehlt der Befehl, nicht das Ziel", () => {
+    expect(loopBlocker(i, { id: "x", options: { target: "T1" } }, true)).toBe(`${befehl} fehlt`);
+    expect(loopBlocker(i, { id: "x", options: { agent: "cursor" } }, true)).toBe("Ziel fehlt");
+  });
+});

@@ -1,8 +1,71 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { LoopInfo, LoopSpec } from "@ancientvoid/contracts";
-import type { hubApi } from "../../shared/api.ts";
+import type { ModelOption, hubApi } from "../../shared/api.ts";
 import { defaultLoopSpec, isOnboarding, onboardProjectDefaults, onboardSelectDefaults, type OnboardDraft } from "./loop-form.ts";
+
+/**
+ * ADR-0140: ein Modell aus dem Katalog des gewählten Adapters — dieselbe Quelle wie das
+ * Modell-Feld einer Session. Der Katalog-Default ist vorbefüllt: Er ist, was der Harness ohne
+ * Wahl fährt. Ohne Katalog freier Text; lädt der Katalog nicht, bleibt es beim Feld.
+ */
+function ModelSelect({ api, adapterId, label, value, onChange }: { api: Pick<typeof hubApi, "adapterModels">; adapterId: string; label: string; value: string; onChange: (next: string) => void }) {
+  const [catalog, setCatalog] = useState<{ adapterId: string; models: ModelOption[] | null; defaultModel: string | null; customIds: string[] } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    api
+      .adapterModels(adapterId)
+      .then((res) => {
+        if (alive) setCatalog({ adapterId, models: res.models, defaultModel: res.defaultModel, customIds: res.customIds ?? [] });
+      })
+      .catch(() => alive && setCatalog({ adapterId, models: null, defaultModel: null, customIds: [] }));
+    return () => {
+      alive = false;
+    };
+  }, [api, adapterId]);
+  const change = useRef(onChange);
+  change.current = onChange;
+  // Einmal je Agent: der Default kommt nur, wenn nichts gewählt ist — „Standard des Harness“ bleibt leer.
+  const prefilled = useRef<string | null>(null);
+  useEffect(() => {
+    if (catalog?.adapterId !== adapterId || prefilled.current === adapterId) return;
+    prefilled.current = adapterId;
+    if (!value && catalog.defaultModel) change.current(catalog.defaultModel);
+  }, [catalog, adapterId, value]);
+  if (catalog?.adapterId !== adapterId) {
+    return (
+      <select aria-label={label} value={value} disabled>
+        <option value="">{t("common.loading_short")}</option>
+      </select>
+    );
+  }
+  if (!catalog.models || catalog.models.length === 0) {
+    return (
+      <input
+        type="text"
+        aria-label={label}
+        value={value}
+        placeholder={t("session.harness_default")}
+        onInput={(e) => onChange((e.target as HTMLInputElement).value)}
+        autocapitalize="off"
+        autocorrect="off"
+        spellcheck={false}
+      />
+    );
+  }
+  return (
+    <select aria-label={label} value={catalog.models.some((m) => m.id === value) ? value : ""} onChange={(e) => onChange((e.target as HTMLSelectElement).value)}>
+      <option value="">{t("session.harness_default")}</option>
+      {catalog.models.map((m) => (
+        <option key={m.id} value={m.id}>
+          {m.label ?? m.id}
+          {m.id === catalog.defaultModel ? t("newsession.default_suffix") : ""}
+          {catalog.customIds.includes(m.id) ? t("newsession.own_suffix") : ""}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 /**
  * EPIC-P19: Auswahl „Loop / Dark Factory“ im Start-Formular. Die Liste und alle Felder kommen vom Hub
@@ -20,8 +83,9 @@ export function LoopPicker({
   reload = 0,
   initial = null,
   project = "",
+  modelChoice = () => true,
 }: {
-  api: Pick<typeof hubApi, "loops">;
+  api: Pick<typeof hubApi, "loops" | "adapterModels">;
   value: LoopSpec | null;
   confirmed: boolean;
   onChange: (next: LoopSpec | null, info: LoopInfo | null) => void;
@@ -36,6 +100,8 @@ export function LoopPicker({
   /** ADR-0045: aktueller Projektpfad des Start-Dialogs — füllt Onboarding-Felder
    * mit `prefill: "project"` vor, solange der Nutzer dort selbst nichts tippt. */
   project?: string;
+  /** ADR-0140: nimmt der Adapter ein Modell beim Start? Sonst zeigt der Loop kein Modell-Feld. */
+  modelChoice?: (adapterId: string) => boolean;
 }) {
   const [loops, setLoops] = useState<LoopInfo[] | null>(null);
   // Hat der Nutzer selbst gewählt (auch „kein Loop“), schlägt die Erinnerung nicht mehr zu.
@@ -77,7 +143,12 @@ export function LoopPicker({
     if (values !== onboard.values) onOnboard({ ...onboard, values });
   }, [onboardCaps, onboardOpen, onboard, project]);
   const set = (patch: Partial<LoopSpec>) => value && chosen && onChange({ ...value, ...patch }, chosen);
-  const setOption = (key: string, v: string) => set({ options: { ...value?.options, [key]: v } });
+  const setOption = (key: string, v: string) => {
+    if (!value || !chosen) return;
+    // ADR-0140: ein Modell gehört zum Agenten — wechselt der Agent, wechselt die Modellwahl mit.
+    const cleared = Object.fromEntries((chosen.capabilities?.options ?? []).filter((o) => o.kind === "model" && o.of === key).map((o) => [o.key, ""]));
+    onChange({ ...value, options: { ...value.options, ...cleared, [key]: v } }, chosen);
+  };
   const risky = !!(value?.mode && caps?.riskyModes.includes(value.mode));
   const blocked = loops.filter((l) => !l.available);
 
@@ -106,7 +177,13 @@ export function LoopPicker({
       </label>
       {caps && value && (
         <>
-          <div class="dim">{value.id === "securesight-factory" ? "Ein Lauf besteht aus Treiber (Chat) und Beobachter (Fortschritt). Adapter und Modell unten wählen den Treiber; die Factory-Worker nutzen das Routing im Projekt." : "Adapter, Modell und Modus bestimmt der Loop selbst."}</div>
+          <div class="dim">
+            {value.id === "securesight-factory"
+              ? "Ein Lauf besteht aus Treiber (Chat) und Beobachter (Fortschritt). Adapter und Modell unten wählen den Treiber; die Factory-Worker nutzen das Routing im Projekt."
+              : caps.options.some((o) => o.key === "agent")
+                ? t("loops.agent_hint")
+                : "Adapter, Modell und Modus bestimmt der Loop selbst."}
+          </div>
           {caps.modes.length > 0 && (
             <label>
               {t("loops.mode")}
@@ -139,25 +216,32 @@ export function LoopPicker({
               </select>
             </label>
           )}
-          {caps.options.map((o) => (
-            <label key={o.key}>
-              {o.label}
-              {o.required ? " *" : ""}
-              {o.kind === "select" ? (
-                <select aria-label={o.label} value={value.options?.[o.key] ?? ""} onChange={(e) => setOption(o.key, (e.target as HTMLSelectElement).value)}>
-                  {o.choices?.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              ) : o.kind === "toggle" ? (
-                <input type="checkbox" aria-label={o.label} checked={value.options?.[o.key] === "true"} onChange={(e) => setOption(o.key, (e.target as HTMLInputElement).checked ? "true" : "false")} />
-              ) : (
-                <input type="text" aria-label={o.label} placeholder={o.placeholder ?? ""} value={value.options?.[o.key] ?? ""} onInput={(e) => setOption(o.key, (e.target as HTMLInputElement).value)} autocapitalize="off" autocorrect="off" spellcheck={false} />
-              )}
-            </label>
-          ))}
+          {caps.options.map((o) => {
+            // ADR-0140: das Modell gehört zum Adapter einer anderen Option; ohne ihn oder ohne Modellwahl kein Feld.
+            const agentId = o.kind === "model" ? (value.options?.[o.of ?? ""] ?? "") : "";
+            if (o.kind === "model" && (!agentId || !modelChoice(agentId))) return null;
+            return (
+              <label key={o.key}>
+                {o.label}
+                {o.required ? " *" : ""}
+                {o.kind === "select" ? (
+                  <select aria-label={o.label} value={value.options?.[o.key] ?? ""} onChange={(e) => setOption(o.key, (e.target as HTMLSelectElement).value)}>
+                    {o.choices?.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : o.kind === "toggle" ? (
+                  <input type="checkbox" aria-label={o.label} checked={value.options?.[o.key] === "true"} onChange={(e) => setOption(o.key, (e.target as HTMLInputElement).checked ? "true" : "false")} />
+                ) : o.kind === "model" ? (
+                  <ModelSelect api={api} adapterId={agentId} label={o.label} value={value.options?.[o.key] ?? ""} onChange={(next) => setOption(o.key, next)} />
+                ) : (
+                  <input type="text" aria-label={o.label} placeholder={o.placeholder ?? ""} value={value.options?.[o.key] ?? ""} onInput={(e) => setOption(o.key, (e.target as HTMLInputElement).value)} autocapitalize="off" autocorrect="off" spellcheck={false} />
+                )}
+              </label>
+            );
+          })}
           {caps.onboarding && isOnboarding(chosen ?? null, value) && (
             <fieldset class="loop-onboard">
               <legend>{caps.onboarding.label}</legend>

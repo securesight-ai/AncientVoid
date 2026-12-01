@@ -69,7 +69,8 @@ und LLM wählst du über den Befehl, der Hub liefert nur die Schleife:
     "turnTimeoutMs": 3600000, "maxTurns": 40 } }
 ```
 
-Start-Optionen: `target` (z. B. `EPIC-P54`), `command`
+Start-Optionen: `target` (z. B. `EPIC-P54`), `agent` und `model`
+(aus dem Katalog, unten), `command`
 (Agenten-Befehl mit `{prompt}`-Platzhalter, sonst hängt der Hinten, z. B.
 `claude -p {prompt}` oder `codex exec {prompt}`), `maxTurns` und für `dark`
 `existing`. Ablauf: Der
@@ -78,6 +79,18 @@ spawn`t pro Turn einen Agenten mit dem Ralph-Protokoll-Prompt, meldet
 Fortschritt/Gates als `loop.*`-Events (Ausgabe gekürzt + Blob, K5) und stoppt
 bei `wartend` — Abnahme bleibt deins (Betriebsart `goal-gate`). Pause stoppt
 neue Turns.
+
+**Agent und Modell statt Freitext (ADR-0140):** Jeder Adapter, der die Standardform eines
+Zugs ohne Menschen erklärt (`capabilities.headless`), steht im Start-Formular als **Agent** zur
+Wahl — in der Reihenfolge der Registry, der erste vorgewählt: cursor-agent, claude, opencode,
+codex. Das **Modell** ist der Katalog des Harness, der Registrierungs-Default ist vorbefüllt.
+Der Hub setzt beides in `command` um (eine Stelle, auch für `hubctl` und Automationen): die
+Standardform des Harness mit dem Prompt als Argument. Sie enthält dessen Unattended-Schalter,
+denn ein Loop kann niemanden fragen — der Agent committet und ändert ohne Rückfrage, Push, PR
+und Merge macht nur der Loop. Ein direkt angegebener `command` gewinnt (Auswahl **„Eigener
+Befehl“**); ohne solchen Adapter bleibt der Befehl Pflicht wie bisher. Der entstandene Befehl
+liegt im Snapshot (K7). Ein neuer Harness ist Loop-Agent, sobald sein Adapter `headless`
+erklärt — mit Beleg am installierten CLI (ADR-0140 nennt die vier belegten Formen und Versionen).
 
 **Genau ein Ralph-Loop (BUG-0259):** Registriere `ralph-hub` **oder** den
 Hermes-Beobachter `ralph`, nie beide — zwei Frontends für dasselbe

@@ -1,6 +1,6 @@
 # EPIC-P88 — Empfehlungen und Routing: welche Kombination wofür
 
-**Status:** Planungsentwurf (Nutzerauftrag 27.11.2026) · **Phase:** P88 · **Dauer:** 2–3 Agenten-Wochen · **Tracker:** [#469](https://github.com/securesight-ai/AncientVoid/issues/469)
+**Status:** Planungsentwurf; T88.8a umgesetzt 01.12.2026 (Nutzerauftrag: Agenten der Loops vordefiniert statt Freitext) · **Phase:** P88 · **Dauer:** 2–3 Agenten-Wochen · **Tracker:** [#469](https://github.com/securesight-ai/AncientVoid/issues/469)
 **Abhängigkeit:** Ergebnisvertrag aus [P84](EPIC-P84-ai-arbeit-evaluation-benchmark.md) (T84.1–T84.5); belegte Klassenwerte aus [P87](EPIC-P87-messserie-aufgabenklassen.md). Der Planungsauftrag erlaubt den Entwurf vor grünen Vorgängern, die Umsetzung braucht ein eigenes Go. Automatische Auswahl erst mit P87-Daten.
 
 ## 1. Ziel
@@ -103,6 +103,9 @@ Regeln oder Einstellungen. Budgetdeckel und Freigaben gelten unverändert.
 - [ ] **T88.5** Reiter „Empfehlungen“ mit Spec (K10). → AC-P88-5
 - [ ] **T88.6** Vorschlag beim Anlegen und Routing-Einstellungen. → AC-P88-5
 - [ ] **T88.7** Swarm/Teams anbinden. → AC-P88-6
+- [x] **T88.8a** Loops wählen Agent und Modell aus dem Katalog statt Freitext: Adapter erklären die
+  Standardform eines Zugs ohne Menschen (`capabilities.headless`), der Hub setzt die Wahl in den
+  Befehl um ([ADR-0140](../docs/adr/0140-loop-agenten-aus-dem-katalog.md)). → AC-P88-8
 - [ ] **T88.8** Loops und Automationen anbinden. → AC-P88-6
 - [ ] **T88.9** Rückmeldung je Entscheidung (Ergebnis der Prüfungen,
   Überstimmung). → AC-P88-4
@@ -122,6 +125,11 @@ Regeln oder Einstellungen. Budgetdeckel und Freigaben gelten unverändert.
   erreichbar; offline mit Zeitstempel.
 - **AC-P88-6:** Modus `aus` ändert das Verhalten keines Verbrauchers.
 - **AC-P88-7:** Eskalation überschreitet nie Versuchs- oder Kostendeckel.
+- **AC-P88-8:** Ein Loop-Start nimmt Agent und Modell aus dem Katalog des Hubs (Adapter mit
+  erklärter Standardform); der Hub setzt die Wahl in die Standardform um, ein direkt gegebener
+  Befehl gewinnt, ohne solchen Adapter bleibt der Befehl Pflicht. Beleg:
+  `packages/core/test/modules/loops/agents.test.ts`, `registry.test.ts`, `loop-adapter.test.ts`,
+  `apps/hub/test/modules/loops/loop-agents.test.ts`, `e2e/specs/ralph-hub.spec.ts`.
 
 ## 6. Premortem
 
