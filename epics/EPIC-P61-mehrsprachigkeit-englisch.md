@@ -1,6 +1,6 @@
 # EPIC-P61 — Mehrsprachigkeit: Oberfläche auf Englisch oder per Spracheinstellung
 
-**Status:** Code steht, Exit offen (K2-Langlauf überschreitet 200 ms, §8) · **Issue:** [#6](https://github.com/securesight-ai/AncientVoid/issues/6) · **Phase:** P61 · **Dauer:** 4–6 Agenten-Wochen (gemessen, s. §3.1)
+**Status:** abgeschlossen (K2-Nachweis §8 angenommen 01.12.2026; Aussetzer nach BUG-0328 ausgelagert; K6 `en` nach P000) · **Issue:** [#6](https://github.com/securesight-ai/AncientVoid/issues/6) · **Phase:** P61 · **Dauer:** 4–6 Agenten-Wochen (gemessen, s. §3.1)
 **Abhängigkeit:** keine fachliche offene (Quer-Epic, Präzedenz P50–P53/P58–P60; Vorgänger P60 umgesetzt 14.11.2026). Berührt P33 (englische Einstiegsdoku, „vertagt") nur an der Grenze: P33 = Doku, P61 = Produktoberfläche.
 
 Quelle: Nutzerauftrag vom 15.11.2026 im Zuge der Veröffentlichung
@@ -261,6 +261,12 @@ hart verdrahtet. Für „praktisch alle Sprachen" gilt:
   (zwei Geräte, zwei Sprachen, ein Ereignis).
 - **AC-P61-6:** K2 unverändert: Session-Tail bei 30 Events/s ohne neuen
   Frame-Lag (`t()` ist Map-Lookup; Messlauf-Vergleich vor/nach).
+  Erfüllt 01.12.2026: der Vorher-/Nachher-Vergleich in §8 ist unverändert
+  (p95 33/34/34 → 32/34/33 ms, Frame-Abstand je 16,8 ms). Die sporadischen
+  Aussetzer über 200 ms traten auch im Vorher-Lauf auf — kein neuer Lag
+  durch P61 — und sind nach
+  [BUG-0328](../bugs/bug-0328-session-tail-langlauf-aussetzer.md)
+  ausgelagert.
 - **AC-P61-7:** `hubctl --lang en status` und `--lang de` liefern
   übersetzte Ausgabe; `--json` byte-identisch in beiden Sprachen.
 - **AC-P61-8:** K6-Messlauf mit englischer Spracheingabe ≤ 1,5 s.
@@ -364,3 +370,18 @@ bleiben bis zum belastbaren K2-Nachweis offen.
 Der [Nightly auf `30336417`](https://github.com/securesight-ai/AncientVoid/actions/runs/45599047312)
 belegt Vitest, alle vier E2E-Shards und K8. Das lokale K2-Budget ist ein
 eigener Nachweis. Hosted Runner überspringen ihn gemäß BUG-0163 sichtbar.
+
+### Abschluss (01.12.2026, Nutzerauftrag)
+
+Der Vorher-/Nachher-Vergleich dieses Abschnitts gilt als belastbarer
+K2-Nachweis für AC-P61-6: p95 und Frame-Abstand sind zwischen beiden
+Ständen unverändert, und die Aussetzer über 200 ms traten auch im
+Vorher-Lauf auf — sie sind kein neuer Lag durch P61. Die Ursache
+(Mitroll-Layout in `SessionTail.tsx`, einzelne Ausreißer bis 815 ms,
+Probeänderung verworfen) ist als bestehender Defekt nach
+[BUG-0328](../bugs/bug-0328-session-tail-langlauf-aussetzer.md)
+([#645](https://github.com/securesight-ai/AncientVoid/issues/645))
+ausgelagert. Issue #6 wird mit diesem Abschluss geschlossen. Der
+englische K6-Gerätemesslauf bleibt als P000 T000.29 liegen (Menschenarbeit,
+je ein Eintrag ein Ort). Damit sind alle T61.* erfüllt und alle AC-P61-*
+entweder mit Beleg oder als Menschenabnahme in P000 dokumentiert.
