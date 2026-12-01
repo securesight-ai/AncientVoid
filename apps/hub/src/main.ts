@@ -462,6 +462,7 @@ async function main(): Promise<void> {
   const automations = createHubAutomationService({
     swarm,
     darkFactory,
+    loops,
     dataDir,
     hostId: config.hostId ?? toHostId(hostname()),
     sessions,

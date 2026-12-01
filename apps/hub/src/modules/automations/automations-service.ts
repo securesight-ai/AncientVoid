@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { resolve as pathResolve } from "node:path";
 import {
-  AutomationService, BUILTIN_ACTIONS, detectedActions, isProjectPathAllowed,
+  AutomationService, BUILTIN_ACTIONS, detectedActions, isProjectPathAllowed, loopSessionTitle, type LoopRegistry,
   type AutomationLauncher, type AutomationPrechecker, type DarkFactory, type DarkRefusalCode, type DispatchResult, type PrecheckResult, type SessionManager,
 } from "@ancientvoid/core";
 import { actionArgv, automationPolicyFor, isLoopAdapter, loopAdapterId, AUTOMATION_ACTOR, LOOP_ARG, SwarmStart, AUTOMATION_LIMITS, type ActionDefinition, type AutomationDefinition, type AutomationOutcome, type LoopStartSpec } from "@ancientvoid/contracts";
@@ -13,6 +13,8 @@ export interface HubAutomationDeps {
   swarm?: HubSwarm;
   /** EPIC-P91: ohne sie startet kein Loop-Ziel. */
   darkFactory?: DarkFactory;
+  /** BUG-0335: benennt einen Loop-Lauf ohne Auftragstext nach seinem Ziel (Titel aus der Liste des Loops). */
+  loops?: LoopRegistry;
   actions?: ActionDefinition[];
   log?: (line: string) => void;
 }
@@ -47,8 +49,10 @@ async function launchDark(deps: HubAutomationDeps, target: LoopTarget, goal: str
     mode: target.mode,
     options: { target: target.target, command: target.command, ...(target.maxTurns ? { maxTurns: String(target.maxTurns) } : {}) },
   };
+  // BUG-0335: ohne Auftragstext trägt der Lauf den Namen seines Ziels.
+  const title = goal ? undefined : deps.loops ? await loopSessionTitle(deps.loops, { id: target.loop, options: start.options }, target.project) : undefined;
   const record = await deps.sessions.create(
-    { adapter: loopAdapterId(target.loop), project: target.project, ...(goal ? { prompt: goal } : {}), args: { [LOOP_ARG]: start } },
+    { adapter: loopAdapterId(target.loop), project: target.project, ...(goal ? { prompt: goal } : {}), ...(title ? { title } : {}), args: { [LOOP_ARG]: start } },
     `${AUTOMATION_ACTOR}:${claimKey}`,
     { allowSecrets: true },
   );

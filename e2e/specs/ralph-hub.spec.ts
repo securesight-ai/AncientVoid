@@ -92,6 +92,8 @@ test.describe("Ralph im Hub (EPIC-P54)", () => {
     const id = app.url().split("/sessions/")[1]!.split(/[?#]/)[0]!;
     const created = (await hub.events(id)).find((e) => e.payload?.kind === "session.created");
     expect((created?.payload?.args as { loop?: { options?: Record<string, string> } })?.loop?.options?.target).toBe("T1.1");
+    // BUG-0335: die Karte zeigt das gewählte Ziel als Namen — nicht „ohne Auftrag“.
+    expect((await hub.api<{ title: string | null }>(`/api/sessions/${id}`)).body.title).toBe("EPIC-T1: Erste Aufgabe");
   });
 
   test("Agent und Modell kommen aus dem Katalog, der Befehl folgt dem Standard — kein Freitext nötig (ADR-0140, EPIC-P88 T88.8a)", async ({ app, hub }) => {
