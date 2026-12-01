@@ -7,7 +7,9 @@ Type=simple
 User=av-broker
 Group=av-broker
 RuntimeDirectory=ancientvoid-broker
-RuntimeDirectoryMode=0700
+# systemd re-applies this mode before ExecStart; on a directory with an access
+# list the group bits are its mask. 0700 would cancel the entry below.
+RuntimeDirectoryMode=0710
 # Only the one allowed account may reach the control socket.
 ExecStartPre=+/usr/bin/setfacl -m u:@UID@:x -m d:u:@UID@:rw /run/ancientvoid-broker
 ExecStart=/usr/bin/node /usr/local/lib/ancientvoid-broker/src/main.ts --config /etc/ancientvoid-broker --run /run/ancientvoid-broker --allow-uid @UID@

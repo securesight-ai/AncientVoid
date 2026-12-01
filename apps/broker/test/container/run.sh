@@ -35,11 +35,14 @@ echo "TEST=$SECRET" >> "$CONF/secrets.env"
 "$SRC/install/install.sh" --user agent --no-service
 grep -q "$SECRET" "$CONF/secrets.env" || fail "values were overwritten"
 
-# What the unit does, without systemd.
+# What the unit does, without systemd. systemd applies RuntimeDirectoryMode
+# before every command of the unit, so again after ExecStartPre.
+mode=$(sed -n 's/^RuntimeDirectoryMode=//p' /etc/systemd/system/ancientvoid-broker.service)
 start_broker() {
   rm -rf /run/ancientvoid-broker
-  install -d -m 0700 -o av-broker -g av-broker /run/ancientvoid-broker
+  install -d -m "$mode" -o av-broker -g av-broker /run/ancientvoid-broker
   setfacl -m "u:$uid:x" -m "d:u:$uid:rw" /run/ancientvoid-broker
+  chmod "$mode" /run/ancientvoid-broker
   (umask 077; exec setpriv --reuid=av-broker --regid=av-broker --init-groups env -i /usr/bin/node "$LIB/src/main.ts" --config "$CONF" --run /run/ancientvoid-broker --allow-uid "$uid") >/tmp/broker.log 2>&1 &
   i=0
   until grep -q ready /tmp/broker.log; do
