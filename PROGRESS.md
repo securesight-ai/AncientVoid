@@ -1,5 +1,18 @@
 # PROGRESS — AncientVoid (Lagebericht)
 
+## 01.12.2026 — Terminal in herdr: Neuzeichnen und Auswahl (Sitzung ee88001e, zweite Runde)
+
+Lage: Nach #653 meldete das Handy „geht noch nicht, Darstellung noch nicht
+korrekt" — die Arbeit läuft in **herdr** (TUI). Zwei weitere Defekte, PR #658
+gemergt (ea0dc30d): BUG-0332 der 64-KB-Backlog ist für herdr ein Schwanz
+ohne Anfang (eine Vollzeichnung ~8–9 KB) → nach dem Wiederanhängen zerstückelte
+Panels; jetzt stößt der Hub per doppeltem SIGWINCH ein Voll-Neuzeichnen an.
+BUG-0333 herdr schaltet Maus-Tracking, xterm schaltet dann die Auswahl ab →
+die Touch-Geste trägt Shift; dazu Taste „Markieren" (Ziehen ohne Langdruck).
+Hub um 23:55 per Wachhund neu gestartet (runtime == checkout == pwa ==
+ea0dc30d); die Leer-Messung zählt Terminal-Sitzungen (`script`) seitdem nicht
+mehr als Zug. Offen: Menschen-Abnahme am Handy in herdr (P000 T000.47).
+
 ## 01.12.2026 — Terminal-Fixes gemergt, Hub auf da551606 (Sitzung ee88001e)
 
 Lage: Nutzerreport „falsch dargestellt, überlappen, nichts kopieren" —

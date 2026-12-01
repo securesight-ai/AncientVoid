@@ -65,6 +65,14 @@ Mit `setsid nohup <skript> >/dev/null 2>&1 &` starten, Protokoll mit
 `health`, den drei Shas und einer Feature-Route nach `/tmp/hub-neustart-watch.log`
 schreiben — sonst ist nach dem Neustart unklar, wer was warum getan hat.
 
+**Terminal-Sitzungen sind keine Züge (01.12.2026):** Jede Sitzung des
+Terminal-Tabs (ADR-0087) ist ein dauerhaftes `script`-Kind des Hubs — mit
+herdr oder bash darin. Der Leer-Test oben wartet dann bis zum Abbruch,
+obwohl kein Zug läuft. Nur Kinder **außer** `script` zählen
+(`[ "$(ps -o comm= -p "$c")" = "script" ] || echo x`). Der Neustart beendet
+diese Sitzungen (K7, flüchtig): herdrs Panes hält der herdr-Server, einmal
+neu verbinden holt sie zurück — im Bericht sagen.
+
 ## Was hier verboten ist
 
 - `pkill node` / `killall node`: der Pi-Prozess läuft auf Node — man schießt sich selbst ab.

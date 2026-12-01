@@ -335,14 +335,19 @@ Entscheidungstore bleiben offen), Doku-Pflege.
 
 ### Übernommen aus BUG-0329 (2026-12-01)
 
-- [ ] **T000.47 — Terminal: Markieren am echten Handy.** (Herkunft:
-  [BUG-0329](../bugs/bug-0329-terminal-touch-auswahl-unmoeglich.md), PR #653) Im
-  Terminal-Tab bei verbundener Shell eine Ausgabezeile **halten** (≈½ s) und
-  ziehen: die Auswahl wird sichtbar, „Kopieren“ wird aktiv und schreibt genau
-  den markierten Text; ein kurzer Tipp fokussiert weiter die Eingabe, ein
-  Wischen scrollt den Verlauf, ohne dass die Bildschirmtastatur auf- oder
+- [ ] **T000.47 — Terminal: Markieren am echten Handy, in Shell und herdr.**
+  (Herkunft: [BUG-0329](../bugs/bug-0329-terminal-touch-auswahl-unmoeglich.md),
+  [BUG-0333](../bugs/bug-0333-terminal-tui-mausmodus-nichts-markierbar.md),
+  [BUG-0332](../bugs/bug-0332-terminal-tui-nach-wiederanhangen-zerstoert.md);
+  PR #653, #658) Im Terminal-Tab (a) in einer Shell und (b) in herdr ein Wort
+  **halten** (≈½ s) und ziehen, sowie Taste „Markieren“ und ohne Halten ziehen:
+  die Auswahl wird sichtbar, „Kopieren“ schreibt genau den markierten Text
+  (in herdr bekommt die Anwendung keinen Klick). (c) In herdr die App in den
+  Hintergrund und zurück, Tab wechseln und zurück: das Bild ist vollständig,
+  keine überlappenden Panels. Ein kurzer Tipp fokussiert weiter die Eingabe,
+  ein Wischen scrollt den Verlauf, ohne dass die Bildschirmtastatur auf- oder
   zuklappt. Einmal am Android-Telefon und einmal am iPhone/iPad (sofern
-  vorhanden). Beleg: Datum, Gerät, Urteil.
+  vorhanden). Beleg: Datum, Gerät, Urteil je Fall.
 
 ## 5. Acceptance Criteria
 
