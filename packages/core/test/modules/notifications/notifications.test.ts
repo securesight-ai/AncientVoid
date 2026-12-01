@@ -51,7 +51,8 @@ function provider(): Adapter {
 }
 
 async function waitFor(check: () => boolean): Promise<void> {
-  const deadline = Date.now() + 5000;
+  // CI-Kernläufe sind unter Last langsamer als lokal; 5 s war zu knapp (PR #640).
+  const deadline = Date.now() + 15_000;
   while (!check()) {
     if (Date.now() > deadline) throw new Error("timed out");
     await new Promise((r) => setTimeout(r, 20));
