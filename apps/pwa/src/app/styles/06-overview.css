@@ -242,9 +242,55 @@
 
 .session-card-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
   gap: 14px;
   margin-top: 6px;
+}
+
+.session-card-actions-end {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+
+/* ADR-0138: WF3-Kürzel-Rail — immer sichtbar, Farben aus --vcs-*. */
+.vcs-rail {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vcs-chip {
+  --vcs-chip: var(--fg-dim);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--vcs-chip) 42%, transparent);
+  background: color-mix(in srgb, var(--vcs-chip) 14%, transparent);
+  color: var(--vcs-chip);
+  font: 700 10px/1 var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  cursor: pointer;
+}
+
+.vcs-chip[data-vcs="git"] { --vcs-chip: var(--vcs-git); }
+.vcs-chip[data-vcs="gitlab"] { --vcs-chip: var(--vcs-gitlab); }
+.vcs-chip[data-vcs="github"] { --vcs-chip: var(--vcs-github); }
+.vcs-chip[data-vcs="entire"] { --vcs-chip: var(--vcs-entire); }
+
+.vcs-chip:hover,
+.vcs-chip:focus-visible {
+  background: color-mix(in srgb, var(--vcs-chip) 24%, transparent);
+  outline: none;
 }
 
 .more-sessions {
@@ -321,9 +367,6 @@
   }
 }
 
-.session-card-actions {
-  align-items: center;
-}
 
 .row-menu-wrap {
   position: relative;
