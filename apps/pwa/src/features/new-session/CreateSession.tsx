@@ -52,6 +52,22 @@ export async function createProjectOnHost(
   return { projects: list.projects, project: res.project.path };
 }
 
+/**
+ * Modell, Skill und Modus, die der Harness neben dem Projekt braucht. Ein Loop bekommt nichts davon:
+ * Er bestimmt Adapter, Modell und Modus selbst — der Zustand des verdeckten Adapters (sein vorbefülltes
+ * Default-Modell) lehnt der Hub sonst ab (BUG-0327).
+ */
+export function harnessExtras(
+  loop: LoopSpec | null,
+  pick: { modelChoice: boolean; model: string; skill: SelectedSkill | null; mode: string },
+): Pick<Parameters<HubApi["createSession"]>[0], "model" | "args"> {
+  if (loop) return {};
+  return {
+    ...(pick.modelChoice && pick.model.trim() ? { model: pick.model.trim() } : {}),
+    ...(pick.skill || pick.mode ? { args: { ...(pick.skill ? { [pick.skill.kind]: pick.skill.name } : {}), ...(pick.mode ? { permissionMode: pick.mode } : {}) } } : {}),
+  };
+}
+
 export function CreateSession({
   adapters: localAdapters,
   hosts,
@@ -309,8 +325,7 @@ export function CreateSession({
             ...(startLoop ? { loop: startLoop } : { adapter }),
             project,
             ...(prompt ? { prompt: withSources(withWorkflow(prompt), selectedSources) } : {}),
-            ...(modelChoice && model.trim() ? { model: model.trim() } : {}),
-            ...(skill || mode ? { args: { ...(skill ? { [skill.kind]: skill.name } : {}), ...(mode ? { permissionMode: mode } : {}) } } : {}),
+            ...harnessExtras(startLoop, { modelChoice, model, skill, mode }),
             ...(attachments.length > 0 ? { attachmentIds: attachments.map((a) => a.id) } : {}),
             // Loops arbeiten immer im Projekt des Loop-Systems — dort gibt es keine Arbeitsort-Wahl.
             ...(startLoop ? {} : { workspaceMode: workplace, ...(workplace === "direct" && confirmDirty ? { confirmDirty: true } : {}), ...(workplace === "direct" && confirmShared ? { confirmSharedFolder: true } : {}) }),
