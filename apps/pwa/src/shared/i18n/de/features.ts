@@ -1795,6 +1795,7 @@ export const de = {
   "terminal.search_previous": "Vorheriger Treffer",
   "terminal.search_close": "Suche schließen",
   "terminal.search_missing": "Kein Treffer im Terminalverlauf",
+  "terminal.jump_latest": "Zur neuesten Ausgabe",
   "terminal.clipboard_denied": "Zwischenablage nicht lesbar — der Browser hat den Zugriff verweigert.",
   "terminal.clipboard_unsupported": "Dieser Browser kann die Zwischenablage nicht lesen (kein HTTPS oder alte Version).",
   "terminal.copy_empty": "Nichts markiert.",

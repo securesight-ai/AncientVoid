@@ -51,6 +51,7 @@ export function TerminalPage() {
   const [state, setState] = useState<ConnState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [hasSelection, setHasSelection] = useState(false);
+  const [scrolledBack, setScrolledBack] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   // ADR-0087 Nachtrag 2026-12-01: Markier-Modus für Touch-Geräte — Ziehen
   // markiert ohne Langdruck (Scrollen ist dabei aus). State fürs Rendern,
@@ -143,9 +144,16 @@ export function TerminalPage() {
       return false;
     });
     const selDisp = term.onSelectionChange(() => setHasSelection(term.hasSelection()));
+    const updateScroll = () => {
+      const { viewportY, baseY } = term.buffer.active;
+      setScrolledBack(viewportY < baseY);
+    };
+    const scrollDisp = term.onScroll(updateScroll);
+    const bufferDisp = term.buffer.onBufferChange(updateScroll);
     // Fit-Änderungen (Fenster, Drehung, Layout) als r-Frame melden — der Hub
     // resized best effort per /proc + stty (ADR-0087 Nachtrag 2026-11-28).
     const resizeDisp = term.onResize(({ cols, rows }) => {
+      updateScroll();
       const ws = wsRef.current;
       if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "r", cols, rows }));
     });
@@ -158,6 +166,8 @@ export function TerminalPage() {
       hostResize.disconnect();
       window.removeEventListener("resize", onResize);
       resizeDisp.dispose();
+      scrollDisp.dispose();
+      bufferDisp.dispose();
       selDisp.dispose();
       offPointer();
       wsRef.current?.close();
@@ -271,6 +281,7 @@ export function TerminalPage() {
     setState("connecting");
     leaveSelectMode();
     setSearchOpen(false);
+    setScrolledBack(false);
     termRef.current.reset();
     dataDispRef.current?.dispose();
     dataDispRef.current = null;
@@ -427,7 +438,21 @@ export function TerminalPage() {
         </div>
       )}
       {error && <p class="ui-error" role="alert">{error}</p>}
-      <div class={selectMode ? "terminal-host terminal-selecting" : "terminal-host"} ref={hostRef} data-testid="terminal-xterm" />
+      <div class="terminal-surface">
+        <div class={selectMode ? "terminal-host terminal-selecting" : "terminal-host"} ref={hostRef} data-testid="terminal-xterm" />
+        {!coarse && scrolledBack && (
+          <Button
+            class="terminal-jump"
+            size="sm"
+            onClick={() => {
+              termRef.current?.scrollToBottom();
+              termRef.current?.focus();
+            }}
+          >
+            {t("terminal.jump_latest")}
+          </Button>
+        )}
+      </div>
       {coarse && (
         <TerminalKeys disabled={state !== "open"} sticky={sticky} onToggleSticky={toggleSticky} onKey={onSpecialKey} />
       )}

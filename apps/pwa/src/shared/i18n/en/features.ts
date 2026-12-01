@@ -1796,6 +1796,7 @@ export const en = {
   "terminal.search_previous": "Previous match",
   "terminal.search_close": "Close search",
   "terminal.search_missing": "No match in terminal history",
+  "terminal.jump_latest": "Jump to latest output",
   "terminal.clipboard_denied": "Clipboard unreadable — the browser denied access.",
   "terminal.clipboard_unsupported": "This browser cannot read the clipboard (no HTTPS or too old).",
   "terminal.copy_empty": "Nothing selected.",

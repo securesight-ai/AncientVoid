@@ -390,6 +390,26 @@ test.describe("Verlauf und Kopierhilfe am Desktop", () => {
     await app.getByRole("button", { name: "Kopieren" }).click();
     await expect.poll(() => app.evaluate(() => navigator.clipboard.readText())).toBe("pruefwort-42");
   });
+
+  test("springt nach dem Hochscrollen zur neuesten Ausgabe @desktop", async ({ app }) => {
+    await openTerminalDirect(app);
+    await connectAndEcho(app, "terminal-bereit");
+    const screen = app.getByTestId("terminal-xterm");
+    await app.keyboard.type("seq 1 160; printf 'schluss-%s\\n' marke\n");
+    await expect(screen).toContainText("schluss-marke");
+    const rows = screen.locator(".xterm-rows > div");
+    const rowsBefore = await rows.count();
+    const jump = app.getByRole("button", { name: "Zur neuesten Ausgabe" });
+    await expect(jump).toHaveCount(0);
+    await screen.hover();
+    await app.mouse.wheel(0, -1800);
+    await expect(jump).toBeVisible();
+    await expect(rows).toHaveCount(rowsBefore);
+    await expect(screen).not.toContainText("schluss-marke");
+    await jump.click();
+    await expect(screen).toContainText("schluss-marke");
+    await expect(jump).toHaveCount(0);
+  });
 });
 
 test.describe("Markieren und Kopieren (Nutzerreport 01.12.2026)", () => {

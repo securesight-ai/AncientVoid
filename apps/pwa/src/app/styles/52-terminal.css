@@ -54,13 +54,27 @@ html:has(.app-page > .terminal-page) body {
   color: var(--fg);
   font: inherit;
 }
+.terminal-surface {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 6rem;
+}
+.terminal-jump {
+  position: absolute;
+  z-index: var(--z-base);
+  inset-inline-end: 1rem;
+  bottom: 0.5rem;
+}
 /* ADR-0087 Nachtrag 2026-12-01: Markier-Modus (Touch) — Ziehen markiert,
  * der Browser bekommt die Geste nicht (kein Scrollen), das Terminal bleibt. */
 .terminal-host.terminal-selecting .xterm {
   touch-action: none;
 }
 .terminal-host {
+  isolation: isolate;
   flex: 1;
+  min-width: 0;
   min-height: 6rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
