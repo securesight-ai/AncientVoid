@@ -273,6 +273,9 @@ vorhandenen Zug-/Session-Fakten; T56.1a ist abgeschlossen (24 neue Tests,
 vollständiges lokales Gate grün). [Metrikdefinitionen](../docs/statistik-metriken.md)
 und [Epic](EPIC-P56-statistiken-page-metrik-suite.md). P30/P31 bleiben On hold;
 T56.5, Katalognormalisierung/EUR-Preise und P55-Compression bleiben gesperrt.
+P56 ist auf dem eigenen Scope **abgeschlossen (01.12.2026, Nutzentscheid;**
+Abschluss im Epic §10); die gesperrten Anbindungen werden bei Tor-Freigabe
+von P55/P31 aus gezogen, die Nutzerabnahme liegt als P000 T000.22 bereit.
 Die Grundlage ist keine Freigabe des gesamten Epics und keine fertige PWA-Seite.
 
 ## Nutzerauftrag vom 14.11.2026 — Agenten-Teams (ehemals Runs)
