@@ -4,6 +4,7 @@ import {
   browserHash,
   codeHash,
   filetreeHash,
+  projectFileHash,
   isToolPage,
   pageHash,
   PAGE_SLUG,
@@ -125,6 +126,15 @@ describe("Dateibaum-Fenster-Route (BUG-0128)", () => {
   });
 });
 
+
+describe("Projekt-Datei-Route (EPIC-P46 T46.8)", () => {
+  it("projektFileHash und parseAppHash kehren sich um — ohne und mit Host", () => {
+    expect(projectFileHash("/srv/projekt", "src/a.md")).toBe("#/datei/projekt/%2Fsrv%2Fprojekt/src/a.md");
+    expect(projectFileHash("/srv/projekt", "src/a.md", "h2")).toBe("#/hosts/h2/datei/projekt/%2Fsrv%2Fprojekt/src/a.md");
+    expect(parseAppHash("#/datei/projekt/%2Fsrv%2Fprojekt/src/a.md")).toEqual({ view: "projectfile", projectPath: "/srv/projekt", file: "src/a.md" });
+    expect(parseAppHash("#/hosts/h2/datei/projekt/%2Fsrv%2Fprojekt/tief%20gelegt/a.md")).toEqual({ view: "projectfile", projectPath: "/srv/projekt", file: "tief gelegt/a.md", hostId: "h2" });
+  });
+});
 
 describe("Anhang-Route (Bild-Link aus einer Agent-Nachricht)", () => {
   it("baut die Hashes — einzeln und innerhalb der Session", () => {

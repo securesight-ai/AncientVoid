@@ -2,7 +2,7 @@ import { fmtDateTime } from "../shared/i18n/format.ts";
 import { SecretHoldDialog } from "../features/access/SecretHoldDialog.tsx";
 import { loadFilter } from "../features/session/event-filter.ts";
 import { contentHash, warVorwaertsSchritt } from "../features/workspace/content.ts";
-import { onWorkspaceOpen } from "../features/workspace/open-content.ts";
+import { onWorkspaceOpen, openWorkspaceContent } from "../features/workspace/open-content.ts";
 import { onLayerOpen } from "../shared/layers.ts";
 import { peekView, popEntry, popView, rememberView } from "../shared/nav-history.ts";
 import { initPresentation, type DevicePreset } from "../features/settings/presets.ts";
@@ -329,6 +329,13 @@ function Main() {
       if (parsed.view === "filetree") {
         // BUG-0128: `#/dateibaum` ist die Fenster-Route des Dateibaum-Popouts; im Hauptfenster geht es zur Übersicht.
         setRoute({ view: "list", page: "dashboard" });
+        return;
+      }
+      if (parsed.view === "projectfile") {
+        // EPIC-P46 T46.8: Tieflink/Fenster-Route für eine Datei aus einer Projekt-Wurzel; im Hauptfenster
+        // öffnet sie das Raster als Karte (Handy: bestandsicherer Fallback auf die Übersicht).
+        setRoute({ view: "list", page: "dashboard" });
+        openWorkspaceContent({ sessionId: "", content: { kind: "file", target: `project=${encodeURIComponent(parsed.projectPath)}`, path: parsed.file }, ...(parsed.hostId ? { hostId: parsed.hostId } : {}) });
         return;
       }
       if (parsed.view !== "tail") {

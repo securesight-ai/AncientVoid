@@ -1,4 +1,4 @@
-import { browserHash, devicesHash, fileHash, filetreeHash, graphHash, isToolPage, pageHash, sessionHash, TOOL_PAGE_IDS, vaultFileHash, type ToolPageId } from "../../app/route.ts";
+import { browserHash, devicesHash, fileHash, filetreeHash, graphHash, isToolPage, pageHash, projectFileHash, sessionHash, TOOL_PAGE_IDS, vaultFileHash, type ToolPageId } from "../../app/route.ts";
 import type { TileRef } from "../workspace/tiles.ts";
 
 /**
@@ -30,7 +30,8 @@ export type WindowTarget =
   | { kind: "nyx" }
   | { kind: "tool"; page: ToolPageId }
   | { kind: "graph"; sessionId: string; hostId?: string }
-  | { kind: "file"; sessionId: string; path: string; hostId?: string }
+  /** EPIC-P48 §3.2: `project` für Dateien eines Projekt-Roots ohne Session dahinter (EPIC-P46 T46.8); sonst `sessionId`. */
+  | { kind: "file"; sessionId?: string; project?: string; path: string; hostId?: string }
   | { kind: "vault"; path?: string }
   | { kind: "browser"; sessionId: string; hostId?: string }
   | { kind: "device" }
@@ -67,7 +68,7 @@ export function targetKey(target: WindowTarget): string {
   if (isViewKind(target.kind)) return `${target.kind}:${host}|${target.sessionId}`;
   if (target.kind === "browser") return `browser:${host}|${target.sessionId}`;
   if (target.kind === "graph") return `graph:${host}|${target.sessionId}`;
-  if (target.kind === "file") return `file:${host}|${target.sessionId}|${target.path}`;
+  if (target.kind === "file") return `file:${host}|${target.project ? `p:${target.project}` : target.sessionId}|${target.path}`;
   return `session:${host}|${target.sessionId}`;
 }
 
@@ -103,7 +104,7 @@ export function popoutUrl(target: WindowTarget): string {
   if (target.kind === "tool") return `/?window=1${pageHash(target.page)}`;
   if (target.kind === "filetree") return `/?window=1${filetreeHash()}`;
   if (target.kind === "graph") return `/?window=1${graphHash(target.sessionId, target.hostId)}`;
-  if (target.kind === "file") return `/?window=1${fileHash(target.sessionId, target.path, target.hostId)}`;
+  if (target.kind === "file") return `/?window=1${target.project ? projectFileHash(target.project, target.path, target.hostId) : fileHash(target.sessionId!, target.path, target.hostId)}`;
   if (target.kind === "vault") return `/?window=1${target.path ? vaultFileHash(target.path) : pageHash("vault")}`;
   if (target.kind === "browser") return `/?window=1${browserHash(target.sessionId, target.hostId)}`;
   if (target.kind === "device") return `/?window=1${devicesHash()}`;
@@ -115,7 +116,7 @@ export function popoutUrl(target: WindowTarget): string {
 
 function parseTarget(raw: unknown): WindowTarget | null {
   if (!raw || typeof raw !== "object") return null;
-  const t = raw as { kind?: unknown; sessionId?: unknown; hostId?: unknown; page?: unknown; path?: unknown };
+  const t = raw as { kind?: unknown; sessionId?: unknown; hostId?: unknown; project?: unknown; page?: unknown; path?: unknown };
   if (t.kind === "tool") return (TOOL_PAGE_IDS as readonly unknown[]).includes(t.page) ? { kind: "tool", page: t.page as ToolPageId } : null;
   if (t.kind === "session" && typeof t.sessionId === "string" && t.sessionId) {
     return typeof t.hostId === "string" && t.hostId ? { kind: "session", sessionId: t.sessionId, hostId: t.hostId } : { kind: "session", sessionId: t.sessionId };
@@ -123,8 +124,10 @@ function parseTarget(raw: unknown): WindowTarget | null {
   if (t.kind === "graph" && typeof t.sessionId === "string" && t.sessionId) {
     return typeof t.hostId === "string" && t.hostId ? { kind: "graph", sessionId: t.sessionId, hostId: t.hostId } : { kind: "graph", sessionId: t.sessionId };
   }
-  if (t.kind === "file" && typeof t.sessionId === "string" && t.sessionId && typeof t.path === "string" && t.path) {
-    return typeof t.hostId === "string" && t.hostId ? { kind: "file", sessionId: t.sessionId, path: t.path, hostId: t.hostId } : { kind: "file", sessionId: t.sessionId, path: t.path };
+  if (t.kind === "file" && typeof t.path === "string" && t.path && ((typeof t.sessionId === "string" && t.sessionId) || (typeof t.project === "string" && t.project))) {
+    const host = typeof t.hostId === "string" && t.hostId ? { hostId: t.hostId } : {};
+    if (typeof t.project === "string" && t.project) return { kind: "file", project: t.project, path: t.path, ...host };
+    return { kind: "file", sessionId: t.sessionId as string, path: t.path, ...host };
   }
   if (t.kind === "vault") {
     return typeof t.path === "string" && t.path ? { kind: "vault", path: t.path } : { kind: "vault" };

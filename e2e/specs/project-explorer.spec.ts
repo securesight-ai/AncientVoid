@@ -109,4 +109,38 @@ test.describe("Projekt-Explorer (EPIC-P46)", () => {
     await expect(app.getByLabel("Dateiquelle")).toHaveValue(`p:${hub.alpha}`);
     await expect(app.getByRole("tab", { name: "punkt.png" })).toBeVisible();
   });
+
+  test("Projekt-Datei-Route: Popout-URL und Hauptfenster öffnen die Datei ohne Session-Klick; die Adresszeile hält die Route über Reload (EPIC-P46 T46.8) @desktop", async ({ app, hub, context }) => {
+    await app.setViewportSize({ width: 1440, height: 900 });
+    writeFileSync(join(hub.alpha, "popout.txt"), "ZEILE-EINS\nPOPOUT-MARKE\n");
+    const hash = `#/datei/projekt/${encodeURIComponent(hub.alpha)}/popout.txt`;
+    // Popout-Fenster: die Route öffnet die Datei direkt, schlanke Hülle ohne Dock und Liste.
+    const win = await context.newPage();
+    await win.goto(`${hub.origin}/?window=1${hash}`);
+    await expect(win.getByTestId("file-viewer")).toContainText("POPOUT-MARKE");
+    await expect(win.locator(".dock, .split-list, .tile-bar")).toHaveCount(0);
+    await win.close();
+    // Hauptfenster: die Route rekonstruiert die Dateikarte, die Adresszeile hält sie.
+    await app.goto(`${hub.origin}${hash}`);
+    await expect(app.locator(".tile .file-card").first()).toContainText("POPOUT-MARKE");
+    expect(app.url()).toContain(hash);
+    await app.reload();
+    await expect(app.locator(".tile .file-card").first()).toContainText("POPOUT-MARKE");
+    expect(app.url()).toContain(hash);
+  });
+
+  test("Offline: geladene Bereiche bleiben mit Zeitstempel sichtbar, nicht geladene werden als offline gekennzeichnet und nach Reconnect geladen (EPIC-P46 T46.8)", async ({ app, hub, context }) => {
+    const line = "Zeile mit fulltext und Umlauten äöü damit der Bereich nach einem Abschnitt umbricht\n";
+    writeFileSync(join(hub.alpha, "offline-bereiche.txt"), line.repeat(4200) + "LETZTER-BEREICH-MARKE\n");
+    await openFiles(app, hub);
+    await app.getByTestId("files-sidebar").locator('[data-path="offline-bereiche.txt"]').click();
+    await expect(app.getByTestId("file-freshness")).toContainText("Stand der Datei");
+    await expect(app.getByTestId("file-text")).toContainText("Zeile mit fulltext");
+    await context.setOffline(true);
+    await app.getByRole("button", { name: "Nächster Abschnitt" }).click();
+    await expect(app.getByTestId("file-offline-range")).toBeVisible();
+    await expect(app.getByTestId("file-text")).toContainText("Zeile mit fulltext");
+    await context.setOffline(false);
+    await expect(app.getByTestId("file-text")).toContainText("LETZTER-BEREICH-MARKE", { timeout: 15_000 });
+  });
 });

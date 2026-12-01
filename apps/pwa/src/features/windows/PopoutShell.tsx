@@ -35,6 +35,8 @@ function targetFromHash(hash: string): WindowTarget | null {
   if (route.view === "list" && route.page === "vault") return route.vaultFile ? { kind: "vault", path: route.vaultFile } : { kind: "vault" };
   if (route.view === "devices") return { kind: "device" };
   if (route.view === "filetree") return { kind: "filetree" };
+  // EPIC-P46 T46.8: Projekt-Root-Datei ohne Session dahinter — Fensterziel deckungsgleich mit der Hash-Route.
+  if (route.view === "projectfile") return { kind: "file", project: route.projectPath, path: route.file, ...(route.hostId ? { hostId: route.hostId } : {}) };
   // Ein Anhang ist kein eigenes Popout-Fenster — das Hauptfenster oeffnet ihn als Vollbild.
   if (route.view === "attachment") return null;
   if (route.view === "tail") {
@@ -116,7 +118,7 @@ export function PopoutShell() {
   }, []);
 
   useEffect(() => {
-    if (!target || !("sessionId" in target)) return;
+    if (!target || !("sessionId" in target) || !target.sessionId) return;
     hostApi(target.hostId)
       .session(target.sessionId)
       .then((s) => {
@@ -217,7 +219,7 @@ export function PopoutShell() {
           <div class="ui-empty">{error}</div>
         ) : (
           <div class="popout-file">
-            <FileViewer target={`session=${encodeURIComponent(target.sessionId)}`} path={target.path} hostId={target.hostId ?? null} />
+            <FileViewer target={target.project ? `project=${encodeURIComponent(target.project)}` : `session=${encodeURIComponent(target.sessionId!)}`} path={target.path} hostId={target.hostId ?? null} />
           </div>
         )
       ) : target.kind === "vault" ? (

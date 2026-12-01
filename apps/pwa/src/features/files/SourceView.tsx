@@ -34,6 +34,21 @@ export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFe
   const [query, setQuery] = useState("");
   const [cs, setCs] = useState(false);
   const [findNote, setFindNote] = useState("");
+  // EPIC-P46 T46.8: Offline-Bereichsstatus — geladene Bereiche bleiben sichtbar, ein offline ausgefallenes
+  // Nachladen wird gemeldet und nach dem Reconnect automatisch nachgeholt.
+  const [offlineNote, setOfflineNote] = useState("");
+  const pendingOffline = useRef(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const on = () => {
+      if (!pendingOffline.current) return;
+      pendingOffline.current = false;
+      setOfflineNote("");
+      setRetry((n) => n + 1);
+    };
+    window.addEventListener("online", on);
+    return () => window.removeEventListener("online", on);
+  }, []);
   const lastFind = useRef<{ line: number } | null>(null);
   const body = useRef<HTMLDivElement>(null);
 
@@ -49,11 +64,19 @@ export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFe
     api
       .codeRange(target, meta.path, { offset: at, length: TEXT_PAGE_BYTES, rev: meta.revision, as: "text", encoding: meta.encoding })
       .then((r) => alive && setPage({ offset: r.offset, length: r.length, text: r.text ?? "", nextOffset: r.nextOffset, startLine: r.startLine }))
-      .catch((err) => alive && setError(fail(err)));
+      .catch((err) => {
+        if (!alive) return;
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          pendingOffline.current = true;
+          setOfflineNote("Offline — dieser Bereich ist noch nicht geladen; er folgt automatisch nach dem Reconnect.");
+          return;
+        }
+        setError(fail(err));
+      });
     return () => {
       alive = false;
     };
-  }, [target, meta.path, meta.revision, at]);
+  }, [target, meta.path, meta.revision, at, retry]);
 
   const lines = useMemo(() => {
     if (!page) return [];
@@ -203,6 +226,7 @@ export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFe
       )}
       {colored === null && page.text.length > HIGHLIGHT_MAX_CHARS && HLJS_LANGUAGES[meta.language] && <div class="dim file-note" data-testid="file-nocolor">{t("files.syntax_off")} {HIGHLIGHT_MAX_CHARS.toLocaleString("de-DE")} {t("files.characters")}</div>}
       {findNote && <div class="dim file-find-note" role="status" data-testid="file-find-note">{findNote}</div>}
+      {offlineNote && <div class="dim file-note" role="status" data-testid="file-offline-range">{offlineNote}</div>}
       {(!compact || !whole) && (
         <div class="file-pager">
           <Button disabled={trail.length === 0} aria-label={t("files.prev_section")} onClick={() => { const prev = trail[trail.length - 1]!; setTrail(trail.slice(0, -1)); setAt(prev); setFocus(null); }}>‹</Button>
