@@ -54,7 +54,7 @@ Jeder Task: ein Loop, ein Repo, erfüllte Dependencies, Handover mit SHA/Tests (
 
 ### Spur 0 — Intake (Mensch / Doku, kein Loop-Lauf)
 
-- [x] **T96.0** Epic + Konzept in AncientVoid, Loop-Schnitt, README-Index. → Gate: Go des Menschen
+- [x] **T96.0** Epic + Konzept in AncientVoid, Loop-Schnitt, README-Index. Verifiziert 02.12.2026 (`check:epics`/`check:ids`, Konzept §16.1/§16.4 geschlossen). → Gate: Go des Menschen
 
 ### Spur H — Hub / `ralph-hub` dark (AncientVoid)
 
