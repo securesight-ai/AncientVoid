@@ -145,7 +145,7 @@ Bildschirmtastatur-Zeile.
   Viewport resized die Sitzung live) — `e2e/specs/terminal.spec.ts`,
   `--repeat-each=3` grün.
 
-## Nachtrag 2026-12-01 — Touch-Auswahl, Maus unter UI-Zoom, UTF-8 über Chunk-Grenzen
+## Nachtrag 2026-12-01 — Touch-Auswahl, Maus unter UI-Zoom, UTF-8 über Chunk-Grenzen, TUIs
 
 Nutzerreport: „Im Terminal sind teilweise Nachrichten falsch dargestellt
 und überlappen, und ich kann nichts kopieren." Drei Ursachen, drei Fixes:
@@ -156,10 +156,7 @@ und überlappen, und ich kann nichts kopieren." Drei Ursachen, drei Fixes:
   wie die native Textauswahl), Ziehen → `mousemove`, Loslassen → `mouseup`
   — jeweils mit preventDefault gegen Scrollen, Kompatibilitätsmaus und
   Chromes Langdruck-Menü (xterm würde sonst die Textarea fokussieren).
-  Kurzer Tipp und Wischen bleiben beim Browser (Scrollen, Fokus). Auf
-  Touch-Geräten (`pointer: coarse`) steht der Hinweis „Markieren: Text
-  halten und ziehen" fest unter der Leiste — statisch, damit fit() die
-  Zeile einrechnet und das Layout nicht springt.
+  Kurzer Tipp und Wischen bleiben beim Browser (Scrollen, Fokus).
 - **Maus unter UI-Zoom (BUG-0330):** xterm teilt `clientX − rect.left`
   (visuelle Pixel) durch `css.cell.width` (Layout-Pixel aus measureText);
   unter `html { zoom }` (EPIC-P20) lag die Zelle um den Zoom-Faktor daneben.
@@ -167,6 +164,22 @@ und überlappen, und ich kann nichts kopieren." Drei Ursachen, drei Fixes:
   Layout-Breite) und löst Mausereignisse mit umgerechneten Koordinaten neu
   aus (Capture am Dokument, xterms preventDefault wird gespiegelt). Bei
   100 % läuft alles unverändert durch; FitAddon war nie betroffen.
+- **Auswahl in TUIs mit Maus-Tracking (BUG-0333):** herdr schaltet
+  `?1000h`/`?1002h` (am echten Client 0.9.5 gemessen); xterm schaltet dann
+  die Auswahl ab und meldet den Druck der Anwendung — nur Shift erzwingt
+  sie (`shouldForceSelection`). Die Touch-Geste trägt Shift, wenn
+  `terminal.modes.mouseTrackingMode` nicht `none` ist. Dazu der
+  **Markier-Modus** als Taste in der Leiste (Touch-Geräte): Ziehen
+  markiert ohne Langdruck, `touch-action: none` hält die Geste vom
+  Browser; Kopieren, neue Verbindung oder erneutes Tippen beenden ihn.
+- **TUI nach dem Wiederanhängen (BUG-0332):** Der Hub hält 64 000 Zeichen
+  Backlog — für diff-basierte TUIs (herdr: eine Vollzeichnung ~8–9 KB) ein
+  Schwanz ohne Anfang; aufs geleerte Terminal gespielt ergeben sich
+  Panels, die „überlappen". Jetzt stößt der Hub nach dem Wiederanhängen ein
+  Voll-Neuzeichnen an: zwei SIGWINCH (Reihe kurz weg, wieder her) — am
+  echten herdr 0.9.5 gemessen, jedes SIGWINCH löst ~7,8 KB Neuzeichnung
+  aus; Shells zeichnen nur die Prompt-Zeile. Belegt: Hub-Integration
+  (resizePty-Aufrufe `[80,24] [80,23] [80,24]`; rot ohne Fix).
 - **UTF-8 über Chunk-Grenzen (BUG-0331):** Der Hub dekodierte jeden
   PTY-Chunk einzeln — ein mehrbyteiges Zeichen über zwei Reads wurde zu
   zwei �. Jetzt `StringDecoder` je Stream; Backlog-Kürzung und Replay-Stücke
@@ -178,7 +191,10 @@ und überlappen, und ich kann nichts kopieren." Drei Ursachen, drei Fixes:
   (`ESC[C`-Salve nach dem Prompt; bug-bash 5.3.0-beta, Jan 2025). Abhilfe:
   Prompt kürzen oder Terminal breiter (weniger UI-Zoom).
 - Tests: Unit für Zoom-Rechnung und Geste (`terminal-pointer.test.ts`),
-  Hub-Integration mit absichtlich geteiltem „ä", E2E im Handy-Projekt
-  (Langdruck + Ziehen → „Kopieren" → Zwischenablage exakt) und im
-  Desktop-Projekt (Maus bei 130 %/70 %), `--repeat-each=3` grün — je rot
-  gegen den Stand ohne Fix.
+  Hub-Integration mit absichtlich geteiltem „ä" und mit dem Stör-Stapel
+  nach dem Wiederanhängen, E2E im Handy-Projekt (Langdruck + Ziehen in
+  Shell und in der Mausmodus-TUI, Markier-Taste → „Kopieren" →
+  Zwischenablage exakt) und im Desktop-Projekt (Maus bei 130 %/70 %),
+  `--repeat-each=3` grün — je rot gegen den Stand ohne Fix. Der
+  herdr-Stand-in schaltet Alternativ-Bildschirm und Maus-Tracking wie der
+  echte Client.

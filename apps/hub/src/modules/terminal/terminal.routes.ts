@@ -104,6 +104,10 @@ interface TerminalSession {
   ptyPath: string | null;
   ptyReady: Promise<boolean>;
   pendingResize: { cols: number; rows: number } | null;
+  /** Nach dem Wiederanhängen: TUI zum Voll-Neuzeichnen stoßen (BUG-0332). */
+  pendingRepaint: boolean;
+  /** Zuletzt gesetzte PTY-Größe (für den Stör-Stapel). */
+  size: { cols: number; rows: number } | null;
   resizing: boolean;
 }
 
@@ -182,9 +186,17 @@ export function registerTerminalRoutes(
     return true;
   };
 
-  // Erst nach dem initialen stty und immer seriell anwenden, damit die jüngste Größe gewinnt.
-  const resize = async (session: TerminalSession, cols: number, rows: number): Promise<void> => {
+  /**
+   * Erst nach dem initialen stty und immer seriell anwenden, damit die jüngste
+   * Größe gewinnt. `repaint` (BUG-0332): nach dem Wiederanhängen ist der
+   * Backlog nur ein Schwanz — diff-basierte TUIs (herdr) ergeben darauf ein
+   * zerstückeltes Bild. Zwei SIGWINCH (Reihe kurz weg, wieder her) lassen sie
+   * komplett neu zeichnen; Shells zeichnen nur die Prompt-Zeile. Ein
+   * zwischenzeitlich eingetroffenes r-Frame gewinnt: erst dimensionieren.
+   */
+  const resize = async (session: TerminalSession, cols: number, rows: number, repaint = false): Promise<void> => {
     session.pendingResize = { cols, rows };
+    if (repaint) session.pendingRepaint = true;
     if (session.resizing) return;
     session.resizing = true;
     try {
@@ -192,10 +204,17 @@ export function registerTerminalRoutes(
       if (session.ptyPath === null && session.child.pid !== undefined) {
         session.ptyPath = await ptySlavePath(session.child.pid);
       }
-      while (session.pendingResize && session.ptyPath !== null && sessions.has(session.id)) {
+      while ((session.pendingResize || session.pendingRepaint) && session.ptyPath !== null && sessions.has(session.id)) {
         const size = session.pendingResize;
         session.pendingResize = null;
-        await resizePty(session.ptyPath, size.cols, size.rows);
+        if (size) {
+          await resizePty(session.ptyPath, size.cols, size.rows);
+          session.size = size;
+        }
+        if (session.pendingResize || !session.pendingRepaint || !session.size || session.size.rows <= 2) continue;
+        session.pendingRepaint = false;
+        await resizePty(session.ptyPath, session.size.cols, session.size.rows - 1);
+        await resizePty(session.ptyPath, session.size.cols, session.size.rows);
       }
     } finally {
       session.pendingResize = null;
@@ -216,6 +235,8 @@ export function registerTerminalRoutes(
       ptyPath: null,
       ptyReady,
       pendingResize: null,
+      pendingRepaint: false,
+      size: null,
       resizing: false,
     };
     sessions.set(session.id, session);
@@ -315,8 +336,9 @@ export function registerTerminalRoutes(
     const resume = typeof query?.session === "string" ? sessions.get(query.session) : undefined;
     if (resume && resume.targetId === id) {
       attach(resume, browser);
-      // Der neue Client bringt seine eigene Größe — best effort übernehmen.
-      void resize(resume, cols, rows);
+      // Der neue Client bringt seine eigene Größe — best effort übernehmen und
+      // die Anwendung nach dem Backlog-Schwanz komplett neu zeichnen lassen.
+      void resize(resume, cols, rows, true);
       return;
     }
     if (!makeRoom()) {

@@ -5,6 +5,8 @@
 // Stand-in meldet eine Version, schaltet danach die PTY auf raw/echo-aus und
 // schreibt stdin sichtbar zurück (Steuerzeichen in ^X-Karettnotation wie
 // cat -v), damit die Specs die Escape-Sequenzen der Tastenleiste sehen.
+// Wie der echte Client (0.9.5, 01.12.2026 gemessen): Alternativ-Bildschirm
+// und Maus-Tracking — xterm schaltet dann die Auswahl ab (BUG-0333).
 import { spawnSync } from "node:child_process";
 
 if (process.argv.includes("--version")) {
@@ -12,6 +14,7 @@ if (process.argv.includes("--version")) {
   process.exit(0);
 }
 
+process.stdout.write("\x1b[?1049h\x1b[?1000h\x1b[?1002h");
 process.stdout.write("herdr-standin 0.9.5 bereit\r\n");
 // stdio inherit: stty muss die PTY des Prozesses sehen (stdin), sonst
 // (Pipe-Default) scheitert es lautlos und der E2E sieht die Kanonik-
