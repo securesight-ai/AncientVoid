@@ -164,6 +164,13 @@ secret_held`); bewusst zugestellt wird sie nur mit der Kopfzeile
 Grenze: Agenten unter demselben Konto können die Datei lesen
 ([ADR-0137](adr/0137-zugangsdatei.md)).
 
+```bash
+node apps/hubctl/src/cli.ts secrets list
+node apps/hubctl/src/cli.ts secrets run API_KEY -- sh -c 'curl -s -H "Authorization: Bearer $API_KEY" https://api.example.com/v1/models'
+node apps/hubctl/src/cli.ts secrets run SUDO_PASSWORD -- sh -c 'printf "%s\n" "$SUDO_PASSWORD" | sudo -S -p "" systemctl status nginx'
+node apps/hubctl/src/cli.ts secrets run PGPASSWORD=DATABASE_PASSWORD -- psql -h db.example.com -U app -c "select 1"
+```
+
 ## Zugangs-Überwachung (`accessWatch`)
 
 ```json

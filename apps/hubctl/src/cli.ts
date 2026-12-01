@@ -135,6 +135,8 @@ async function main(): Promise<void> {
   const raw = process.argv.slice(2);
   const argv: string[] = [];
   for (let i = 0; i < raw.length; i++) {
+    // Behind "--" stands somebody else's command: nothing there is ours.
+    if (raw[i] === "--") { argv.push(...raw.slice(i)); break; }
     if (raw[i] === "--lang") { setCliLang(raw[i + 1]); i++; continue; }
     if (raw[i]?.startsWith("--lang=")) { setCliLang(raw[i]!.slice("--lang=".length)); continue; }
     argv.push(raw[i]!);
@@ -342,6 +344,12 @@ async function main(): Promise<void> {
       } else {
         usage();
       }
+      break;
+    }
+    case "secrets": {
+      // EPIC-P97 T97.5: local, reads the secrets file itself — no hub, no token.
+      const { secretsCommand } = await import("./secrets.ts");
+      process.exitCode = await secretsCommand(args);
       break;
     }
     case "worktrees": {

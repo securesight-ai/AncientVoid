@@ -81,6 +81,17 @@ Ausgelassen werden Abhängigkeits-, Bau-, Cache- und Datenordner (auch `data` un
 alles tiefer als vier Ebenen unter `~/.config`. Was dort liegt, meldet die
 Überwachung nicht.
 
+## Nutzen ohne Eintippen (T97.5)
+
+`hubctl secrets run NAME[,VARIABLE=NAME] -- <befehl>` liest die Datei selbst,
+setzt nur die genannten Werte in die Umgebung dieses Befehls und ersetzt in
+dessen Ausgabe jeden hinterlegten Wert (auch JSON-, URL- und Base64-Form) durch
+`***NAME***`. Der erste Auftrag einer Session je Hub-Lauf nennt dem Agenten
+Datei, Namen und diesen Aufruf; im Chat und im Journal steht der Hinweis nicht.
+
+Grenze: Der Befehl selbst sieht den Wert. Ein Agent kann ihn umkodiert ausgeben
+oder die Datei direkt lesen; verhindert wird nur das versehentliche Wandern.
+
 ## Verworfen
 
 - Verschlüsselte Ablage: Hub und Agenten teilen sich das Konto, der Schlüssel

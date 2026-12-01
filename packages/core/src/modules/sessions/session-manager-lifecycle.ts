@@ -528,6 +528,7 @@ export class SessionManager extends SessionManagerWorkspace {
     if (gated) return gated;
     if (input.kind === "prompt") await this.emitPrompt(session, input.text, actor, input.attachments);
     if (delivered.kind === "prompt") delivered = this.withAttachments(session, delivered);
+    if (input.kind === "prompt" && delivered.kind === "prompt") delivered = { ...delivered, text: this.withAccessHint(session, input.text, delivered.text) };
     if (reopening && delivered.kind === "prompt") {
       // BUG-0016: the reopen is a steer like any other — without the
       // commit, a retried input id started the provider a second time.

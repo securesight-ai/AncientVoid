@@ -20,7 +20,7 @@ import { createConsoleLogger } from "../../platform/index.ts";
 import type { ResumableAdapter } from "../../platform/index.ts";
 import { dedupeDiscovered, filterDiscovered, pageDiscovered } from "../discovery/index.ts";
 import { notificationHorizonCutoff, notificationFor, projectName, type NotificationDraft } from "../notifications/index.ts";
-import { AccessNotices, secretHold, type SecretHeldError } from "../access/index.ts";
+import { accessHint, AccessNotices, secretHold, type SecretHeldError } from "../access/index.ts";
 import { parseNotificationAction, parseNotificationParams } from "../notifications/index.ts";
 import { EVAL_COMPLETE_EVENT, EvalResult, type EvalRunInput } from "@ancientvoid/contracts";
 import { deriveTurnMetrics, measureEvaluationPhase, readEvaluation, TurnMetricStore } from "../runs/index.ts";
@@ -99,6 +99,7 @@ export abstract class SessionManagerRuntime {
   private artifacts: ArtifactCollector | undefined;
   private accessNotices: AccessNotices | undefined;
   private accessFile: { state(): AccessState } | undefined;
+  private accessCommand: string | undefined;
   /** Tail of the per-session steer chain (see steer()). */
   protected readonly steerQueue = new Map<string, Promise<void>>();
   /** T17.4: input ids with a submission still running — its wait may have
@@ -725,14 +726,31 @@ export abstract class SessionManagerRuntime {
     return this.accessFile ? secretHold(this.accessFile.state().path, input) : null;
   }
 
-  /** EPIC-P97: hold messages with secrets, report missing accesses and unstored secrets. */
-  enableAccess(file: { state(): AccessState }): void {
+  /**
+   * EPIC-P97: hold messages with secrets, report missing accesses and unstored
+   * secrets. `command` runs hubctl; with it, sessions learn how to use entries.
+   */
+  enableAccess(file: { state(): AccessState }, command?: string): void {
     this.accessFile = file;
+    this.accessCommand = command;
     this.accessNotices = new AccessNotices({
       file,
       told: (sessionId, kind, name) =>
         this.db.prepare("SELECT 1 FROM notifications WHERE session_id = ? AND kind = ? AND json_extract(params, '$.name') = ? LIMIT 1").get(sessionId, kind, name) !== undefined,
     });
+  }
+
+  /**
+   * T97.5: the first prompt of a session in this hub run also names the stored
+   * accesses. Slash commands and loops get their text unchanged.
+   */
+  protected withAccessHint(session: LiveSession, typed: string, delivered: string): string {
+    if (!this.accessFile || !this.accessCommand || session.accessHinted || isLoopAdapter(session.record.adapter)) return delivered;
+    if (!typed.trim() || typed.trimStart().startsWith("/")) return delivered;
+    const hint = accessHint(this.accessFile.state(), this.accessCommand);
+    if (!hint) return delivered;
+    session.accessHinted = true;
+    return `${delivered}\n\n${hint}`;
   }
 
   /** EPIC-P92: Schreib-Pfade und Antworttexte des laufenden Zugs — begrenzt, im Speicher; die Wahrheit liegt im Journal. */

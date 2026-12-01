@@ -26,6 +26,8 @@ Usage:
   hubctl fleet invite [--db <hub.db>]     one-time code for another hub to pair (10 min)
   hubctl fleet peers [--db <hub.db>]      hubs this one is paired with
   hubctl team invite|join|confirm|status|complete|pins   Team pairing (EPIC-P83)
+  hubctl secrets list|path [--file <file>]          names or path of the secrets file (local, EPIC-P97)
+  hubctl secrets run NAME[,VAR=NAME] [--file <file>] -- <command…>   give values to this command only, output redacted
   hubctl workers list                     show orphaned ancientvoid workers (local, BUG-0034)
   hubctl workers prune                    remove orphaned ancientvoid workers (local)
   hubctl worktrees [--db <hub.db>]        session worktrees with state and size (local, EPIC-P14)

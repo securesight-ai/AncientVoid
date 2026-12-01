@@ -402,6 +402,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
       const converted = this.withAttachments(session, { text: startSpec.prompt ?? "", attachments: startSpec.attachments });
       startSpec = { ...startSpec, prompt: converted.text, ...(converted.attachments ? { attachments: converted.attachments } : { attachments: undefined }) };
     }
+    if (startSpec.prompt !== undefined) startSpec = { ...startSpec, prompt: this.withAccessHint(session, parsed.prompt ?? "", startSpec.prompt) };
     // EPIC-P29 T29.3 (ADR-0051 §3): bei einem Manifest an der Basis-SHA
     // läuft Freigabe + Include + Setup VOR dem Agenten — der Agent startet
     // nie in einem unvorbereiteten Workspace (AC-P29-3). Ohne Manifest
