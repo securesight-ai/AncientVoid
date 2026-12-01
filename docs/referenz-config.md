@@ -19,6 +19,10 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `adapters` | array<object> | [] |
 | `loops` | array<object> | [] |
 | `secretsFile` | string | — |
+| `accessWatch.enabled` | boolean | true |
+| `accessWatch.home` | string | — |
+| `accessWatch.roots` | array<string> | [] |
+| `accessWatch.intervalMinutes` | integer | 15 |
 | `darkFactory.enabled` | boolean | false |
 | `darkFactory.projects` | array<string> | [] |
 | `darkFactory.maxRunsPerDay` | integer | 3 |

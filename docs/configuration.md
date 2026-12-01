@@ -164,6 +164,17 @@ secret_held`); bewusst zugestellt wird sie nur mit der Kopfzeile
 Grenze: Agenten unter demselben Konto können die Datei lesen
 ([ADR-0137](adr/0137-zugangsdatei.md)).
 
+## Zugangs-Überwachung (`accessWatch`)
+
+```json
+{ "accessWatch": { "enabled": true, "roots": ["/pfad/zu/weiteren/projekten"], "intervalMinutes": 15 } }
+```
+
+Durchsucht werden das Home-Verzeichnis (oberste Ebene, versteckte Ordner,
+`~/.ssh`, `~/.config`), `projectRoots` und `roots`. Neues erscheint als
+Benachrichtigung; `GET /api/access/inventory` nennt den Bestand (Pfade, Namen,
+Rechte, nie Werte), `POST /api/access/scan` prüft sofort.
+
 ## Device-Tokens
 
 ```bash

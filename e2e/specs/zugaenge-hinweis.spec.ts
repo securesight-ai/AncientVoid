@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { appendFile } from "node:fs/promises";
+import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { test, expect } from "../support/fixtures.ts";
 
 /**
@@ -49,5 +49,27 @@ test.describe("Zugänge im Chat (EPIC-P97)", () => {
     await expect(feld).toHaveValue("");
     expect((await hub.events(id)).filter((e) => String(e.payload.kind).startsWith("access."))).toHaveLength(1);
     expect(JSON.stringify(await hub.events(id))).not.toContain(stored);
+  });
+});
+
+test.describe("Zugangs-Überwachung (EPIC-P97 T97.4)", () => {
+  test.use({ hubOptions: { accessWatch: true } });
+
+  test("erst die Übersicht, dann jede neue Datei einmal in der Glocke", async ({ app, hub }) => {
+    const scan = () => hub.api("/api/access/scan", { method: "POST" });
+    await scan();
+    const folder = join(hub.root, "home", "neues-werkzeug");
+    await mkdir(join(hub.root, "home", ".neu"), { recursive: true });
+    await mkdir(folder, { recursive: true });
+    await writeFile(join(hub.root, "home", ".neu", ".env"), "API_KEY=erfunden-123456\n", { mode: 0o600 });
+    await scan();
+    await scan();
+    await app.reload();
+    await app.locator(".notif-bell").click();
+    const panel = app.getByRole("dialog", { name: "Benachrichtigungen" });
+    await expect(panel.getByText(/Zugänge erfasst/)).toBeVisible();
+    await expect(panel.getByText("Neuer Zugang: .neu/.env")).toHaveCount(1);
+    await expect(panel).toContainText("API_KEY");
+    await expect(panel).not.toContainText("erfunden-123456");
   });
 });

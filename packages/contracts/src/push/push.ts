@@ -14,6 +14,7 @@ export const PUSH_KIND_CATEGORY: Readonly<Record<string, PushCategory>> = {
   "tool.permission_requested": "approval",
   "access.needed": "error",
   "access.secret_seen": "error",
+  "access.found": "error",
   "session.steer_pending_approval": "approval",
   "operation.uncertain": "error",
   "provider.error": "error",
