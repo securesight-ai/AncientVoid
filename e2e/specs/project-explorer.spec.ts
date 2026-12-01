@@ -128,4 +128,19 @@ test.describe("Projekt-Explorer (EPIC-P46)", () => {
     await expect(app.locator(".tile .file-card").first()).toContainText("POPOUT-MARKE");
     expect(app.url()).toContain(hash);
   });
+
+  test("Offline: geladene Bereiche bleiben mit Zeitstempel sichtbar, nicht geladene werden als offline gekennzeichnet und nach Reconnect geladen (EPIC-P46 T46.8)", async ({ app, hub, context }) => {
+    const line = "Zeile mit fulltext und Umlauten äöü damit der Bereich nach einem Abschnitt umbricht\n";
+    writeFileSync(join(hub.alpha, "offline-bereiche.txt"), line.repeat(4200) + "LETZTER-BEREICH-MARKE\n");
+    await openFiles(app, hub);
+    await app.getByTestId("files-sidebar").locator('[data-path="offline-bereiche.txt"]').click();
+    await expect(app.getByTestId("file-freshness")).toContainText("Stand der Datei");
+    await expect(app.getByTestId("file-text")).toContainText("Zeile mit fulltext");
+    await context.setOffline(true);
+    await app.getByRole("button", { name: "Nächster Abschnitt" }).click();
+    await expect(app.getByTestId("file-offline-range")).toBeVisible();
+    await expect(app.getByTestId("file-text")).toContainText("Zeile mit fulltext");
+    await context.setOffline(false);
+    await expect(app.getByTestId("file-text")).toContainText("LETZTER-BEREICH-MARKE", { timeout: 15_000 });
+  });
 });
