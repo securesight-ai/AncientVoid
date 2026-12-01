@@ -146,8 +146,12 @@ export function TerminalPage() {
       if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "r", cols, rows }));
     });
     const onResize = () => fit.fit();
+    // Toolbar und Statusmeldungen verändern die Fläche auch ohne Fenster-Resize.
+    const hostResize = new ResizeObserver(onResize);
+    hostResize.observe(el);
     window.addEventListener("resize", onResize);
     return () => {
+      hostResize.disconnect();
       window.removeEventListener("resize", onResize);
       resizeDisp.dispose();
       selDisp.dispose();

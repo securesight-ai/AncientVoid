@@ -197,6 +197,29 @@ test.describe("Tastatur-Overlay (ADR-0087 Nachtrag 2026-11-28)", () => {
     await app.getByRole("button", { name: "Beenden" }).click();
     await expect(app.getByText("getrennt")).toBeVisible();
   });
+
+  test("Höhere Terminal-Leiste passt Raster an und meldet Zeilenzahl an den Hub", async ({ app }) => {
+    const sizes: number[] = [];
+    app.on("websocket", (socket) => {
+      if (!socket.url().includes("/api/terminals/")) return;
+      socket.on("framesent", ({ payload }) => {
+        const frame = JSON.parse(String(payload)) as { t: string; rows?: number };
+        if (frame.t === "r" && frame.rows !== undefined) sizes.push(frame.rows);
+      });
+    });
+    await openTerminal(app);
+    await app.getByRole("button", { name: "Verbinden" }).click();
+    await expect(app.getByText("verbunden")).toBeVisible();
+    const rows = app.locator(".xterm-rows > div");
+    const rowsBefore = await rows.count();
+    expect(rowsBefore).toBeGreaterThan(10);
+    // Ein Umbruch in der Leiste belegt auch ohne Viewport-Änderung Platz.
+    await app.locator(".terminal-toolbar").evaluate((toolbar: HTMLElement) => {
+      toolbar.style.minHeight = `${toolbar.offsetHeight + 96}px`;
+    });
+    await expect.poll(() => rows.count()).toBeLessThan(rowsBefore);
+    await expect.poll(() => sizes.at(-1)).toBe(await rows.count());
+  });
 });
 
 test.describe("Zwischenablage im Terminal (Nutzerreport 23.11.2026)", () => {

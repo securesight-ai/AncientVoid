@@ -138,6 +138,9 @@ Bildschirmtastatur-Zeile.
      darüber — für iOS/ältere Browser, wo das Layout nicht mitschrumpft;
      mit resizes-content bleibt der Streifen 0. Beide Wege enden im
      fit → `r`-Frame → Live-Resize der PTY.
+  Wenn die Terminal-Leiste umbricht oder eine Statusmeldung Platz
+  beansprucht, ändert sich die Terminal-Fläche auch bei gleichbleibendem
+  Viewport. Ein ResizeObserver am Terminal-Host löst dann denselben Fit aus.
 - Tests: Unit für Codierung/Transformation/Tastatur-Streifen,
   Herdr-Erkennung und PTY-Resize; Route-Integration gegen echtes
   `script`/bash (`stty size` als Zeuge); E2E mit herdr-Stand-in (Banner,
