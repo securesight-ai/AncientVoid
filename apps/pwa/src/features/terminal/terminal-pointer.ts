@@ -39,8 +39,8 @@ export const LONG_PRESS_MS = 450;
 /** Fingerbewegung, ab der die Geste ein Wischen (Scrollen) ist. */
 export const TOUCH_SLOP_PX = 10;
 
-export type TouchPhase = "idle" | "pending" | "scroll" | "select";
-export type TouchResult = "select" | "tap" | "scroll";
+type TouchPhase = "idle" | "pending" | "scroll" | "select";
+type TouchResult = "select" | "tap" | "scroll";
 
 export interface LongPress {
   start(p: Point): void;
