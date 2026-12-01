@@ -6,12 +6,12 @@
 import { createServer, request as plainRequest, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from "node:http";
 import { request as tlsRequest } from "node:https";
 import { chosen, type Service } from "./broker.ts";
-import { secretsFile, type BrokerConfig, type HttpRule } from "./config.ts";
+import { type BrokerConfig, type HttpRule } from "./config.ts";
 import { formsOf, redactor } from "./redact.ts";
 
 const HOP = ["connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "proxy-connection", "te", "trailer", "transfer-encoding", "upgrade"];
 /** Credentials the caller may not bring along, whatever the rule uses. */
-const NOT_FORWARDED = [...HOP, "host", "authorization", "cookie", "x-api-key", "api-key", "x-goog-api-key", "accept-encoding", "expect"];
+const NOT_FORWARDED = [...HOP, "host", "authorization", "cookie", "x-api-key", "api-key", "x-goog-api-key", "accept-encoding", "expect", "range", "if-range"];
 const IDLE_MS = 10 * 60_000;
 
 /** Why a request is not passed on; null when it may be. */
@@ -46,7 +46,7 @@ function forward(rule: HttpRule, config: BrokerConfig, req: IncomingMessage, res
   const reason = refusal(rule, url, req.headers);
   if (reason) return sendError(res, 403, reason);
   const secret = config.secrets.get(rule.secret);
-  if (secret === undefined) return sendError(res, 503, `${rule.secret} has no value — enter it with: sudoedit ${secretsFile(config.directory)}`);
+  if (secret === undefined) return sendError(res, 503, `${rule.secret} has no value — enter it with: sudo av-zugang-edit secrets`);
   const headers = without(req.headers, [...NOT_FORWARDED, rule.header]);
   headers.host = rule.upstream.host;
   headers["accept-encoding"] = "identity";

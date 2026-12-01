@@ -1,10 +1,10 @@
 // EPIC-P61: Katalog-Sektion "features" — generiert aus scripts/i18n-catalog/features.json.
 export const de = {
   "access.broker_docker": "Das Konto des Hubs ist in der Gruppe docker: Es ist damit root und kann auch die Werte des Vermittlers lesen.",
-  "access.broker_file_hint": "Werte trägst du am Rechner ein: sudoedit {path}",
+  "access.broker_file_hint": "Werte trägst du am Rechner ein: sudo av-zugang-edit secrets",
   "access.broker_not_ready": "nicht bereit",
   "access.broker_rules": "Was Agenten benutzen können",
-  "access.broker_rules_hint": "Regeln änderst du mit: sudoedit {path}",
+  "access.broker_rules_hint": "Regeln änderst du mit: sudo av-zugang-edit rules",
   "access.broker_rules_none": "Noch keine Regeln.",
   "access.broker_unmoved": "Noch in der alten Datei (für Agenten lesbar)",
   "access.broker_unreachable": "Der Vermittler antwortet nicht. Seine Zugänge scheitern, bis er wieder läuft.",

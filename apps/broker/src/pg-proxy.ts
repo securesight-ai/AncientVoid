@@ -9,7 +9,7 @@ import { connect, isIP, type Socket } from "node:net";
 import { join } from "node:path";
 import { connect as tlsConnect } from "node:tls";
 import { chosen, type Service } from "./broker.ts";
-import { isLoopback, secretsFile, type BrokerConfig, type PostgresRule } from "./config.ts";
+import { isLoopback, type BrokerConfig, type PostgresRule } from "./config.ts";
 import { scram, type Scram } from "./scram.ts";
 
 const SSL_REQUEST = 80877103;
@@ -109,7 +109,8 @@ function startupFor(rule: PostgresRule, body: Buffer): Buffer {
 class Refusal extends Error {}
 
 async function open(rule: PostgresRule, config: BrokerConfig, opened: Socket[]): Promise<Socket> {
-  const plain = connect(rule.dbPort, rule.host.replace(/^\[|\]$/g, ""));
+  // A late second error must end this connection, not the service.
+  const plain = connect(rule.dbPort, rule.host.replace(/^\[|\]$/g, "")).on("error", () => undefined);
   opened.push(plain);
   await new Promise<void>((resolve, reject) => plain.once("connect", resolve).once("error", reject));
   if (rule.tls === "off") return plain;
@@ -122,6 +123,7 @@ async function open(rule: PostgresRule, config: BrokerConfig, opened: Socket[]):
   const ca = rule.ca === undefined ? undefined : await readFile(join(config.directory, rule.ca));
   const host = rule.host.replace(/^\[|\]$/g, "");
   const secured = tlsConnect({ socket: plain, host, ...(isIP(host) ? {} : { servername: host }), ...(ca === undefined ? {} : { ca }), rejectUnauthorized: rule.tls === "verify" });
+  secured.on("error", () => undefined);
   opened.push(secured);
   await new Promise<void>((resolve, reject) => secured.once("secureConnect", resolve).once("error", reject));
   return secured;
@@ -189,7 +191,7 @@ async function serve(rule: PostgresRule, current: () => BrokerConfig, client: So
   if (body.readUInt16BE(0) !== 3) throw new Refusal("only protocol version 3 is spoken");
   const startup = startupFor(rule, body);
   const password = config.secrets.get(rule.secret);
-  if (password === undefined) throw new Refusal(`${rule.secret} has no value — enter it with: sudoedit ${secretsFile(config.directory)}`);
+  if (password === undefined) throw new Refusal(`${rule.secret} has no value — enter it with: sudo av-zugang-edit secrets`);
   const server = await open(rule, config, opened);
   const fromServer = reader(server);
   server.write(startup);

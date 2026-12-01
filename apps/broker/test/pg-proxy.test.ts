@@ -215,7 +215,7 @@ describe("database proxy (EPIC-P97 AC-P97-9, ADR-0139)", () => {
     const seen = await setup({ method: "scram" });
     await broker.secrets({});
     await broker.broker.reload();
-    expect(await login()).toMatch(/LAGER_PW has no value .* sudoedit .*secrets\.env/);
+    expect(await login()).toMatch(/LAGER_PW has no value .* sudo av-zugang-edit secrets/);
     expect(seen.startups).toEqual([]);
   });
 

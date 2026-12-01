@@ -27,7 +27,7 @@ else
   bad "Vermittler läuft nicht"
 fi
 
-for path in /usr/local/bin/av-zugang "$LIB" "$LIB/src" "$LIB"/src/*.ts "$LIB"/install/*.sh /etc/systemd/system/ancientvoid-broker.service "$CONF"; do
+for path in /usr/local/bin/av-zugang /usr/local/bin/av-zugang-edit "$LIB" "$LIB/src" "$LIB"/src/*.ts "$LIB"/install/*.sh /etc/systemd/system/ancientvoid-broker.service "$CONF"; do
   if [ -e "$path" ] && [ -w "$path" ]; then bad "$path ist änderbar"; fi
 done
 [ "$failed" = 1 ] || ok "installierte Dateien nicht änderbar"

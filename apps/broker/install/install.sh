@@ -12,6 +12,7 @@ export PATH
 NODE=/usr/bin/node
 LIB=/usr/local/lib/ancientvoid-broker
 BIN=/usr/local/bin/av-zugang
+EDIT=/usr/local/bin/av-zugang-edit
 CONF=/etc/ancientvoid-broker
 UNIT=/etc/systemd/system/ancientvoid-broker.service
 ACCOUNT=av-broker
@@ -71,8 +72,9 @@ for script in "$here"/*.sh; do
 done
 
 printf '#!/bin/sh\nexec %s %s/src/client.ts "$@"\n' "$NODE" "$LIB" > "$BIN"
-chown root:root "$BIN"
-chmod 0755 "$BIN"
+printf '#!/bin/sh\nexec %s/install/edit.sh "$@"\n' "$LIB" > "$EDIT"
+chown root:root "$BIN" "$EDIT"
+chmod 0755 "$BIN" "$EDIT"
 
 install -d -m 0750 -o root -g "$ACCOUNT" "$CONF" "$CONF/keys"
 [ -e "$CONF/secrets.env" ] || install -m 0640 -o root -g "$ACCOUNT" "$here/secrets.env.template" "$CONF/secrets.env"
@@ -98,7 +100,6 @@ fi
 "$LIB/install/apply.sh" || echo "install: Hinweis: sudo-Regeln nicht übernommen, siehe apply.sh" >&2
 
 echo "install: fertig für das Konto $user."
-echo "  Werte eintragen:  sudoedit $CONF/secrets.env"
-echo "  Regeln:           sudoedit $CONF/rules.json"
-echo "  sudo-Regeln:      sudo $LIB/install/apply.sh"
+echo "  Werte eintragen:  sudo av-zugang-edit secrets"
+echo "  Regeln:           sudo av-zugang-edit rules"
 echo "  Prüfen (ohne sudo, als $user):  $LIB/install/verify.sh"

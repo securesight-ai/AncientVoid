@@ -24,7 +24,7 @@ done
 if [ "$service" = 1 ] && [ -e "$UNIT" ]; then
   systemctl disable --now --quiet ancientvoid-broker.service || die "Dienst ließ sich nicht stoppen"
 fi
-rm -f "$UNIT" /etc/sudoers.d/ancientvoid-broker "$CONF/sudo-applied" /usr/local/bin/av-zugang
+rm -f "$UNIT" /etc/sudoers.d/ancientvoid-broker "$CONF/sudo-applied" /usr/local/bin/av-zugang /usr/local/bin/av-zugang-edit
 rm -rf /usr/local/lib/ancientvoid-broker
 [ "$service" = 1 ] && systemctl daemon-reload
 

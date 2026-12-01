@@ -112,7 +112,7 @@ test.describe("Zugangs-Vermittler (EPIC-P97 T97.10)", () => {
       await app.goto(`${hub.origin}/#/einstellungen/zugaenge`);
       const view = app.getByTestId("access-settings");
       await expect(view.getByTestId("access-file-path")).toHaveText(join(configDir, "secrets.env"));
-      await expect(view).toContainText("sudoedit");
+      await expect(view).toContainText("sudo av-zugang-edit secrets");
       const rules = view.getByTestId("access-broker");
       await expect(rules).toContainText("/usr/bin/systemctl restart beispiel.service");
       await expect(rules).toContainText("pflege@kiste.example:22");

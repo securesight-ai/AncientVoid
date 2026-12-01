@@ -27,7 +27,7 @@ function brokerHint(state: AccessState, command: string): string {
     ...(old.length
       ? [`Noch nicht umgezogen: ${old.join(", ")} — Aufruf: ${command} secrets run NAME[,VARIABLE=NAME] --file ${shellWord(broker!.filePath)} -- <befehl>`]
       : []),
-    `Fehlt ein Zugang, bitte den Menschen: Wert mit \`sudoedit ${state.path}\`, Verwendung mit \`sudoedit ${broker!.rulesPath}\`. Frag nie nach dem Wert und lies keine Zugangsdatei.`,
+    `Fehlt ein Zugang, bitte den Menschen: Wert mit \`sudo av-zugang-edit secrets\`, Verwendung mit \`sudo av-zugang-edit rules\`. Frag nie nach dem Wert und lies keine Zugangsdatei.`,
   ].join("\n");
 }
 

@@ -9,7 +9,7 @@ import { join } from "node:path";
 import type { Socket } from "node:net";
 import { fileURLToPath } from "node:url";
 import { answer, chosen, refuse, type Service } from "./broker.ts";
-import { secretsFile, type BrokerConfig, type SshRule } from "./config.ts";
+import { type BrokerConfig, type SshRule } from "./config.ts";
 import { Frame, frame, frameReader, type FrameType } from "./frames.ts";
 import { formsOf, redactor } from "./redact.ts";
 
@@ -31,7 +31,8 @@ export function sshArguments(directory: string, rule: SshRule, command: string):
     "ControlPath=none",
     "ConnectTimeout=20",
     "ServerAliveInterval=30",
-    ...(rule.key === undefined ? ["PubkeyAuthentication=no"] : []),
+    // With a key the secret is its passphrase; it must never be offered as a password.
+    ...(rule.key === undefined ? ["PubkeyAuthentication=no"] : ["PasswordAuthentication=no", "KbdInteractiveAuthentication=no"]),
     ...(rule.secret === undefined ? ["BatchMode=yes"] : ["NumberOfPasswordPrompts=1"]),
   ];
   return [
@@ -79,7 +80,10 @@ function tryRule(program: string, config: BrokerConfig, rule: SshRule): Promise<
     child.on("close", (code) => {
       clearTimeout(timer);
       const last = (said + filter.end().toString()).trim().split("\n").pop();
-      resolve(code === 0 ? { ok: true, detail: "login and command worked" } : { ok: false, detail: last || `ssh ended with ${code ?? "a signal"}` });
+      // 255 is ssh's own failure. Any other status came from the other side after the login — git hosts refuse "true".
+      if (code === 0) resolve({ ok: true, detail: "login and command worked" });
+      else if (code !== null && code !== 255) resolve({ ok: true, detail: `login worked, the host answered the test command with ${code}` });
+      else resolve({ ok: false, detail: last || "ssh ended without a status" });
     });
   });
 }
@@ -157,7 +161,7 @@ export function sshService(program = "/usr/bin/ssh"): Service {
         const command = body.command ?? "";
         if (typeof command !== "string" || command.includes("\0")) return refuse(socket, "command must be text");
         if (rule.secret !== undefined && !config.secrets.has(rule.secret)) {
-          return refuse(socket, `${rule.secret} has no value — enter it with: sudoedit ${secretsFile(config.directory)}`);
+          return refuse(socket, `${rule.secret} has no value — enter it with: sudo av-zugang-edit secrets`);
         }
         answer(socket, { ok: true });
         run(program, config, rule, command, socket, rest);

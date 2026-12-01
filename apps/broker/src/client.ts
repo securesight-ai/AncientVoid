@@ -20,8 +20,8 @@ const USAGE = `av-zugang — Zugänge nutzen, ohne sie zu sehen (EPIC-P97)
 `;
 
 function print(list: BrokerList): void {
-  console.log(`Eintragen mit:  sudoedit ${list.secretsPath}`);
-  console.log(`Regeln:         sudoedit ${list.rulesPath}`);
+  console.log(`Eintragen mit:  sudo av-zugang-edit secrets   (${list.secretsPath})`);
+  console.log(`Regeln:         sudo av-zugang-edit rules     (${list.rulesPath})`);
   console.log(`Namen:          ${list.names.join(", ") || "keine"}`);
   const state = (ready: boolean) => (ready ? "bereit" : "nicht bereit");
   for (const s of list.http) console.log(`http      ${s.name}  ${s.url}  (${s.secret}, ${state(s.ready)})`);

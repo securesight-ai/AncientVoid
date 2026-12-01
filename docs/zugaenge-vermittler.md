@@ -33,10 +33,21 @@ Aktualisieren: `git -C /root/ancientvoid-src fetch`, neuen Stand auschecken,
 ## Eintragen
 
 ```bash
-sudoedit /etc/ancientvoid-broker/secrets.env   # NAME=wert, eine Zeile je Wert
-sudoedit /etc/ancientvoid-broker/rules.json    # wofür ein Wert benutzt werden darf
-av-zugang list                                 # Namen, Regeln, Probleme
+sudo av-zugang-edit secrets    # NAME=wert, eine Zeile je Wert
+sudo av-zugang-edit rules      # wofür ein Wert benutzt werden darf
+sudo av-zugang-edit hosts      # geprüfte SSH-Rechner (known_hosts)
+av-zugang list                 # Namen, Regeln, Probleme
 ```
+
+**Nicht `sudoedit` benutzen:** Es legt dem Editor eine Kopie hin, die dein Konto
+lesen kann, und startet ihn mit deinen Einstellungen (Änderungshistorie,
+Erweiterungen). `av-zugang-edit` öffnet die Datei als root mit `nano`, `vim`
+oder `nvim` ohne Einstellungen. Tippe in einem normalen Terminalfenster oder auf
+einer Textkonsole, nicht in tmux: Dessen Bildschirm kann dein Konto auslesen.
+Schreib beim Eintragen die vollen Pfade
+(`/usr/bin/sudo /usr/local/bin/av-zugang-edit …`): Liegt in deinem `PATH` ein
+für dein Konto beschreibbarer Ordner vor `/usr/bin`, könnte dort ein falsches
+`sudo` das Passwort abfangen.
 
 Änderungen gelten nach wenigen Sekunden. Namen in `rules.json` bestehen aus
 `a–z`, `0–9` und `-`.
@@ -69,7 +80,8 @@ av-zugang url beispiel      # http://127.0.0.1:17391
 curl "$(av-zugang url beispiel)/v1/models"
 ```
 
-Abgewiesen werden andere Konten, Anfragen aus Webseiten, fremde Ziele,
+Ein Ziel, das den Schlüssel umkodiert oder in Stücken zurückgibt, erkennt die
+Entfernung nicht. Abgewiesen werden andere Konten, Anfragen aus Webseiten, fremde Ziele,
 Umleitungen zu anderen Rechnern und gepackte Antworten. Der Wert wird aus der
 Antwort entfernt. WebSockets gehen nicht.
 
@@ -149,8 +161,8 @@ Statt eines Passworts: eine Liste fester Befehle, die ohne Passwort laufen.
 ```
 
 ```bash
-sudo /usr/local/lib/ancientvoid-broker/install/apply.sh   # nach jeder Änderung
-sudo -n /usr/bin/systemctl restart beispiel.service       # so nutzt es der Agent
+sudo av-zugang-edit rules                             # setzt die Regeln gleich in Kraft
+sudo -n /usr/bin/systemctl restart beispiel.service   # so nutzt es der Agent
 ```
 
 - Genau diese Wörter, keine Platzhalter, keine zusätzlichen Argumente.

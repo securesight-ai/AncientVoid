@@ -39,6 +39,8 @@ describe("av-zugang ssh command line (EPIC-P97 AC-P97-8)", () => {
     const args = sshArguments("/conf", { host: "h", user: "u", port: 22, key: "keys/k" }, "-oProxyCommand=x");
     expect(args.slice(-3)).toEqual(["--", "u@h", "-oProxyCommand=x"]);
     expect(args).toEqual(expect.arrayContaining(["StrictHostKeyChecking=yes", "BatchMode=yes", "ForwardAgent=no", "ClearAllForwardings=yes", "/conf/keys/k"]));
+    // A passphrase is never offered to the host as a password.
+    expect(sshArguments("/conf", { host: "h", user: "u", port: 22, key: "k", secret: "PHRASE" }, "")).toEqual(expect.arrayContaining(["PasswordAuthentication=no", "KbdInteractiveAuthentication=no"]));
     const password = sshArguments("/conf", { host: "h", user: "u", port: 22, secret: "PW" }, "");
     expect(password).toEqual(expect.arrayContaining(["PubkeyAuthentication=no", "NumberOfPasswordPrompts=1"]));
     expect(password).not.toContain("BatchMode=yes");
@@ -75,6 +77,14 @@ describe("ssh action with a stand-in program", () => {
     expect(result.out + result.err).not.toContain("Mispel");
   });
 
+  it("counts a login as working when only the test command is refused", async () => {
+    broker = await testBroker([sshService(join(import.meta.dirname, "fixtures/fake-ssh.sh"))]);
+    await broker.secrets({ KISTE_PW: "Mispel-4471" });
+    await broker.rules({ ssh: { forge: { host: "forge.example", user: "git", secret: "KISTE_PW" } } });
+    await broker.broker.start();
+    expect(await brokerCheck(broker.socketPath)).toEqual([{ kind: "ssh", name: "forge", ok: true, detail: "login worked, the host answered the test command with 3" }]);
+  });
+
   it("says what is missing instead of connecting", async () => {
     broker = await testBroker([sshService("/bin/false")]);
     await broker.secrets({});
@@ -82,7 +92,7 @@ describe("ssh action with a stand-in program", () => {
     await broker.broker.start();
     const missing = await over(broker.socketPath, ["kiste", "los"]);
     expect(missing).toMatchObject({ code: 255, out: "" });
-    expect(missing.err).toMatch(/KISTE_PW has no value .* sudoedit .*secrets\.env/);
+    expect(missing.err).toMatch(/KISTE_PW has no value .* sudo av-zugang-edit secrets/);
     expect((await over(broker.socketPath, ["fremd.example", "los"])).err).toContain("Rules: kiste (pflege@kiste.example:22)");
     expect((await brokerList(broker.socketPath)).ssh).toEqual([{ name: "kiste", target: "pflege@kiste.example:22", secret: "KISTE_PW", ready: false }]);
   });

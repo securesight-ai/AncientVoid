@@ -53,7 +53,7 @@ it("zeigt ohne Vermittler genau die Zugangsdatei, mit ihm dessen Pfade, und fäl
   const hint = accessHint(moved, "hubctl")!;
   expect(hint).toContain("av-zugang list");
   expect(hint).toContain(`--file ${path}`);
-  expect(hint).toContain(`sudoedit ${join(configDir, "secrets.env")}`);
+  expect(hint).toContain("sudo av-zugang-edit secrets");
 
   await writeFile(path, "");
   await expect.poll(() => link.state().agentsCanRead).toBe(false);

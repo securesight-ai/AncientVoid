@@ -133,7 +133,7 @@ export function AccessSettings() {
             <div class="access-block">
               <span class="setting-title">{t("access.file")}</span>
               <code class="access-path" data-testid="access-file-path">{state.path}</code>
-              <span class="dim setting-hint">{broker ? t("access.broker_file_hint", { path: state.path }) : t("access.file_hint")}</span>
+              <span class="dim setting-hint">{broker ? t("access.broker_file_hint") : t("access.file_hint")}</span>
               <Button onClick={() => void copyIntoShelf(state.path, "eintrag").then(setCopied)}>{copied ? t("session.copied") : t("access.copy_path")}</Button>
             </div>
             {state.problems.length > 0 && (
@@ -148,7 +148,8 @@ export function AccessSettings() {
             {broker && (
               <div class="access-block" data-testid="access-broker">
                 <span class="setting-title">{t("access.broker_rules")}</span>
-                <span class="dim setting-hint">{t("access.broker_rules_hint", { path: broker.rulesPath })}</span>
+                <span class="dim setting-hint">{t("access.broker_rules_hint")}</span>
+                <code class="access-path">{broker.rulesPath}</code>
                 {broker.rules.length === 0 ? (
                   <span class="dim">{t("access.broker_rules_none")}</span>
                 ) : (

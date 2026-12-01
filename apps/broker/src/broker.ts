@@ -184,7 +184,8 @@ export class Broker {
       socket.pause();
       socket.setTimeout(0);
       void this.dispatch(socket, buffer.subarray(0, end).toString(), buffer.subarray(end + 1)).catch((err) => {
-        this.log(`operation failed: ${err instanceof Error ? err.message : String(err)}`);
+        // Only the kind of error: a message may quote what it was given.
+        this.log(`operation failed: ${(err as NodeJS.ErrnoException).code ?? (err as Error).name}`);
         refuse(socket, "operation failed");
       });
     };

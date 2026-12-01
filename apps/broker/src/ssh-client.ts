@@ -68,7 +68,7 @@ export async function runSsh(socketPath: string, argv: string[], io: Streams): P
   const name = findRule(list.ssh, call.destination, call.user);
   if (name === null) {
     io.err.write(`av-zugang: no single ssh rule for "${call.destination}". Rules: ${list.ssh.map((rule) => `${rule.name} (${rule.target})`).join(", ") || "none"}\n`);
-    io.err.write(`Add one with: sudoedit ${list.rulesPath}\n`);
+    io.err.write(`Add one with: sudo av-zugang-edit rules\n`);
     return 255;
   }
   // A terminal's input is not forwarded: there is no remote terminal to type into.

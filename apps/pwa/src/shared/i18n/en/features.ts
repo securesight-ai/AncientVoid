@@ -2,10 +2,10 @@
 // Typgeprüft gegen de —Keys dieses Bereichs; tsc gleicht Vollständige ab.
 export const en = {
   "access.broker_docker": "The hub's account is in the docker group: that makes it root, able to read the broker's values too.",
-  "access.broker_file_hint": "Enter values on the machine: sudoedit {path}",
+  "access.broker_file_hint": "Enter values on the machine: sudo av-zugang-edit secrets",
   "access.broker_not_ready": "not ready",
   "access.broker_rules": "What agents can use",
-  "access.broker_rules_hint": "Change the rules with: sudoedit {path}",
+  "access.broker_rules_hint": "Change the rules with: sudo av-zugang-edit rules",
   "access.broker_rules_none": "No rules yet.",
   "access.broker_unmoved": "Still in the old file (agents can read it)",
   "access.broker_unreachable": "The broker does not answer. Its accesses fail until it runs again.",

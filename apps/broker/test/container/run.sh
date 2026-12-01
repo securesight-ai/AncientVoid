@@ -208,6 +208,14 @@ echo "$list" | grep -q "UMZUG_KEY: \[x\]" || fail "checklist: $list"
 echo "$list" | grep -q "OHNE_REGEL: \[ \]" || fail "checklist: $list"
 agent "$LIB/install/verify.sh" >/dev/null || fail "verify failed after moving in"
 
+step "entering values: as root, without the account's editor settings"
+DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends nano util-linux >/dev/null
+if agent av-zugang-edit secrets >/dev/null 2>&1; then fail "the agent opened the editor"; fi
+# Ctrl+X leaves nano without changes; "script" gives it a terminal.
+printf '\030' | TERM=xterm timeout 20 script -qec "av-zugang-edit secrets" /dev/null >/tmp/edit.out 2>&1 || fail "edit: $(cat /tmp/edit.out)"
+grep -q "av-zugang check" /tmp/edit.out || fail "editor did not return: $(cat -v /tmp/edit.out | tail -5)"
+[ "$(stat -c '%U:%G %a' "$CONF/secrets.env")" = "root:av-broker 640" ] || fail "owner or mode changed"
+
 step "verify notices an open file"
 chmod 0755 "$CONF"; chmod 0644 "$CONF/secrets.env"
 if agent "$LIB/install/verify.sh" >/tmp/open; then fail "verify passed with readable values"; fi
