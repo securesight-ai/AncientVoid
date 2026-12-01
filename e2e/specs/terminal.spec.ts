@@ -363,6 +363,35 @@ async function markBounds(page: Page, mark: string): Promise<{ x1: number; x2: n
   });
 }
 
+test.describe("Verlauf und Kopierhilfe am Desktop", () => {
+  test.skip(({ isMobile }) => isMobile, "Desktop-Terminal");
+
+  test("findet ältere Ausgaben und markiert Treffer zum Kopieren @desktop", async ({ app }) => {
+    await openTerminalDirect(app);
+    await connectAndEcho(app, "terminal-bereit");
+    const screen = app.getByTestId("terminal-xterm");
+    await app.keyboard.type("printf 'frueh-pruefwort-%s\\n' 42; seq 1 125; printf 'spaet-pruefwort-%s\\n' 42\n");
+    await expect(screen).toContainText("spaet-pruefwort-42");
+    await app.getByRole("button", { name: "Im Verlauf suchen" }).click();
+    const query = app.getByRole("searchbox", { name: "Im Verlauf suchen" });
+    await expect(query).toBeFocused();
+    await query.fill("unauffindbar-42");
+    await query.press("Enter");
+    await expect(app.getByText("Kein Treffer im Terminalverlauf")).toBeVisible();
+    await query.fill("pruefwort-42");
+    await query.press("Enter");
+    await expect(screen).toContainText("frueh-pruefwort-42");
+    await app.getByRole("button", { name: "Nächster Treffer" }).click();
+    await expect(screen).toContainText("spaet-pruefwort-42");
+    await app.getByRole("button", { name: "Vorheriger Treffer" }).click();
+    await expect(screen).toContainText("frueh-pruefwort-42");
+    await query.press("Escape");
+    await expect(query).toHaveCount(0);
+    await app.getByRole("button", { name: "Kopieren" }).click();
+    await expect.poll(() => app.evaluate(() => navigator.clipboard.readText())).toBe("pruefwort-42");
+  });
+});
+
 test.describe("Markieren und Kopieren (Nutzerreport 01.12.2026)", () => {
   const MARK = "MARKERABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 

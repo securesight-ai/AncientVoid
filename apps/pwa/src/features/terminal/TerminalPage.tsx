@@ -2,6 +2,7 @@ import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
+import { SearchAddon } from "@xterm/addon-search";
 import "@xterm/xterm/css/xterm.css";
 import { hubApi, type TerminalTarget } from "../../shared/api.ts";
 import { Button, EmptyState } from "../../shared/ui/index.ts";
@@ -13,6 +14,7 @@ import { encodeSpecialKey, NO_MODS, transformInput, type KeyModifiers, type Spec
 import { keyboardInset } from "./terminal-viewport.ts";
 import { installTerminalPointer } from "./terminal-pointer.ts";
 import { TerminalKeys } from "./TerminalKeys.tsx";
+import { TerminalSearch } from "./TerminalSearch.tsx";
 
 function cssColor(name: string, fallback: string): string {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -49,6 +51,7 @@ export function TerminalPage() {
   const [state, setState] = useState<ConnState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [hasSelection, setHasSelection] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   // ADR-0087 Nachtrag 2026-12-01: Markier-Modus für Touch-Geräte — Ziehen
   // markiert ohne Langdruck (Scrollen ist dabei aus). State fürs Rendern,
   // Ref für die Touch-Behandlung im gemounteten Effekt. Beendet: Kopieren,
@@ -67,6 +70,7 @@ export function TerminalPage() {
   const hostRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
+  const searchRef = useRef<SearchAddon | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const dataDispRef = useRef<{ dispose(): void } | null>(null);
@@ -160,6 +164,7 @@ export function TerminalPage() {
       wsRef.current = null;
       term.dispose();
       termRef.current = null;
+      searchRef.current = null;
       fitRef.current = null;
     };
   }, []);
@@ -265,6 +270,7 @@ export function TerminalPage() {
     setError(null);
     setState("connecting");
     leaveSelectMode();
+    setSearchOpen(false);
     termRef.current.reset();
     dataDispRef.current?.dispose();
     dataDispRef.current = null;
@@ -339,6 +345,24 @@ export function TerminalPage() {
   }, []);
 
   const empty = targets !== null && targets.length === 0;
+  const closeSearch = () => {
+    setSearchOpen(false);
+    termRef.current?.focus();
+  };
+  const toggleSearch = () => {
+    if (searchOpen) {
+      closeSearch();
+      return;
+    }
+    const term = termRef.current;
+    if (!term) return;
+    if (!searchRef.current) {
+      const search = new SearchAddon();
+      term.loadAddon(search);
+      searchRef.current = search;
+    }
+    setSearchOpen(true);
+  };
 
   return (
     <div class="terminal-page" data-testid="terminal-page" ref={pageRef}>
@@ -368,6 +392,11 @@ export function TerminalPage() {
             Tastatur (Handy) — Shortcuts decken den PC ab. */}
         <Button size="sm" onClick={pasteFromClipboard} disabled={state !== "open"}>{t("terminal.paste")}</Button>
         <Button size="sm" onClick={copySelection} disabled={state !== "open" || !hasSelection}>{t("terminal.copy")}</Button>
+        {!coarse && (
+          <Button size="sm" aria-expanded={searchOpen} disabled={state !== "open"} onClick={toggleSearch}>
+            {t("terminal.search")}
+          </Button>
+        )}
         {coarse && (
           <Button
             size="sm"
@@ -391,6 +420,7 @@ export function TerminalPage() {
           {state === "error" && "Fehler"}
         </span>
       </header>
+      {searchOpen && searchRef.current && <TerminalSearch search={searchRef.current} onClose={closeSearch} />}
       {empty && (
         <div data-testid="terminal-empty">
           <EmptyState text={t("terminal.no_targets")} />
