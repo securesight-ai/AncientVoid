@@ -4,7 +4,7 @@ import { projectTarget } from "../../platform/project-target.ts";
 import type { RouteContext } from "../../route-context.ts";
 
 /**
- * ADR-0136: verfügbare VCS-Surfaces für Session-Karten.
+ * ADR-0138: verfügbare VCS-Surfaces für Session-Karten.
  * Zielwahl wie `/api/git-graph` (`session=` / `project=`).
  */
 export function registerVcsRoutes(app: FastifyInstance, ctx: RouteContext): void {

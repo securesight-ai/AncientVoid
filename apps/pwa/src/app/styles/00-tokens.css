@@ -79,6 +79,15 @@
   --data-orange-400: #d95926;
   --data-orange-600: #eb6834;
   --data-aqua-400: #199e70;
+  /* ADR-0138: VCS-Provider-Farben (Primitives; Semantik referenziert sie) */
+  --vcs-git-400: #e06c5c;
+  --vcs-git-700: #c24b3c;
+  --vcs-gitlab-400: #e24329;
+  --vcs-gitlab-700: #c93a1a;
+  --vcs-github-400: #8b949e;
+  --vcs-github-700: #57606a;
+  --vcs-entire-400: #5ec8a0;
+  --vcs-entire-700: #1f8a64;
 
   /* ─── Schicht 2: Semantik — Flächen, Text, Linien ─── */
   --bg: var(--gray-950);
@@ -97,11 +106,11 @@
   --accent-ink: var(--void-ink);
   --call: var(--amber-400);
   --call-ink: var(--amber-ink);
-  /* ADR-0136: VCS-Kürzel auf Session-Karten (Appearance darf überschreiben). */
-  --vcs-git: #e06c5c;
-  --vcs-gitlab: #e24329;
-  --vcs-github: #8b949e;
-  --vcs-entire: #5ec8a0;
+  /* ADR-0138: VCS-Kürzel auf Session-Karten (Appearance darf überschreiben). */
+  --vcs-git: var(--vcs-git-400);
+  --vcs-gitlab: var(--vcs-gitlab-400);
+  --vcs-github: var(--vcs-github-400);
+  --vcs-entire: var(--vcs-entire-400);
   --info: var(--cyan-400);
   --info-ink: var(--cyan-ink);
   --ok: var(--mint-400);
@@ -211,10 +220,10 @@
   --accent-ink: var(--paper);
   --call: var(--amber-700);
   --call-ink: var(--paper);
-  --vcs-git: #c24b3c;
-  --vcs-gitlab: #c93a1a;
-  --vcs-github: #57606a;
-  --vcs-entire: #1f8a64;
+  --vcs-git: var(--vcs-git-700);
+  --vcs-gitlab: var(--vcs-gitlab-700);
+  --vcs-github: var(--vcs-github-700);
+  --vcs-entire: var(--vcs-entire-700);
   --info: var(--cyan-700);
   --info-ink: var(--paper);
   /* EPIC-P43 AC-P43-4 / AI-P43-2: ≥ 4,5:1 auf --bg und --bg-elev. */

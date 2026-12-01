@@ -11,12 +11,8 @@ export const VCS_LABEL_KEY: Record<VcsProviderId, string> = {
   entire: "vcs.entire",
 };
 
-export function vcsCssVar(id: VcsProviderId): string {
-  return `--vcs-${id}`;
-}
-
 /**
- * Hybrid-Open (ADR-0136): Session-Tab wenn vorhanden, sonst externe URL.
+ * Hybrid-Open (ADR-0138): Session-Tab wenn vorhanden, sonst externe URL.
  * `external` ohne URL ist ein No-Op (Provider ohne Fläche).
  */
 export function openVcsSurface(

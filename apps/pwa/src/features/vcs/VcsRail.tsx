@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import type { VcsSurface } from "@ancientvoid/contracts";
 import type { SessionRecord } from "../../shared/api.ts";
-import { openVcsSurface, VCS_LABEL_KEY, vcsCssVar } from "./providers.ts";
+import { openVcsSurface, VCS_LABEL_KEY } from "./providers.ts";
 import { useVcsSurfaces } from "./use-vcs-surfaces.ts";
 
 /** WF3-Kürzel links unten auf der Session-Karte — nur verfügbare Provider. */
@@ -23,7 +23,6 @@ function VcsChip({ surface, session, name }: { surface: VcsSurface; session: Ses
     <button
       type="button"
       class="vcs-chip"
-      style={{ "--vcs-chip": `var(${vcsCssVar(surface.id)})` } as Record<string, string>}
       data-vcs={surface.id}
       data-testid={`vcs-chip-${surface.id}`}
       aria-label={t("vcs.open_for", { provider: label, name })}

@@ -1429,7 +1429,7 @@ function createHubApi(P: (path: string) => string) {
   graphDiagnose: (target: string) => api<GraphDiagnosis>(P(`/api/graph/diagnose?${target}`), { method: "POST", body: "{}" }),
   /** ADR-0071: Commit-DAG mit Branches/Parents/Dateien. */
   gitGraph: (target: string) => api<GitGraphReport>(P(`/api/git-graph?${target}`)),
-  /** ADR-0136: verfügbare VCS-Surfaces für Session-Karten. */
+  /** ADR-0138: verfügbare VCS-Surfaces für Session-Karten. */
   vcsSurfaces: (sessionId: string) => api<VcsSurfacesReport>(P(`/api/vcs-surfaces?session=${encodeURIComponent(sessionId)}`)),
   /** ADR-0132: Entire neben der Git-Seite, nur lesend. „Nicht verbunden“ kommt als `ok: false`. */
   entireTrails: (target: string) => api<EntireResult<EntireTrails>>(P(`/api/entire/trails?${target}`), entireInit()),

@@ -17,7 +17,7 @@ vi.stubGlobal("window", { open });
 
 const { openVcsSurface } = await import("../../../src/features/vcs/providers.ts");
 
-describe("openVcsSurface (ADR-0136 Hybrid)", () => {
+describe("openVcsSurface (ADR-0138 Hybrid)", () => {
   beforeEach(() => {
     locationState.hash = "";
     open.mockReset();

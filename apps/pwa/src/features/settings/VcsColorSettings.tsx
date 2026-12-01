@@ -13,7 +13,7 @@ import { VCS_LABEL_KEY } from "../vcs/providers.ts";
 import { SettingRow } from "./parts.tsx";
 import { Button } from "../../shared/ui/index.ts";
 
-/** ADR-0136: dezente Farben der VCS-Kürzel — Gerätevorliebe unter Darstellung. */
+/** ADR-0138: dezente Farben der VCS-Kürzel — Gerätevorliebe unter Darstellung. */
 export function VcsColorSettings() {
   const [appearance, setState] = useState<Appearance>(getAppearance());
   useEffect(() => {
@@ -34,7 +34,13 @@ export function VcsColorSettings() {
           const custom = typeof appearance.vcsColors[id] === "string";
           return (
             <label class="vcs-color-row" key={id}>
-              <span class="vcs-color-swatch" style={{ background: current }} aria-hidden="true" />
+              <span
+                class="vcs-color-swatch"
+                aria-hidden="true"
+                ref={(el) => {
+                  if (el) el.style.background = current;
+                }}
+              />
               <span class="vcs-color-name">{t(VCS_LABEL_KEY[id])}</span>
               <span class="mono dim vcs-color-abbrev">{VCS_ABBREV[id]}</span>
               <input

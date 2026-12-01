@@ -99,5 +99,6 @@ Regeln:
 | feature:team | Team pairing across hubs: invite text, exporter codes, pins (EPIC-P83) | team-pairing |
 | feature:terminal | Allowlisted hub SSH/local terminal (xterm) | terminal |
 | feature:vault | Vault notes: editor, folders, popout | vault |
+| feature:vcs | Version-control chips on session cards (git/gl/gh/et) | session |
 | feature:windows | Popout windows and window targets | windows |
 | feature:workspace | Archive, approvals flow, budget, composer flows | workspace |

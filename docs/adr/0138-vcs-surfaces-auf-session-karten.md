@@ -1,4 +1,4 @@
-# ADR-0136 — VCS-Surfaces auf Session-Karten (Registry)
+# ADR-0138 — VCS-Surfaces auf Session-Karten (Registry)
 
 **Status:** akzeptiert (Nutzerauftrag 01.12.2026) ·
 **Betrifft:** Nachtrag zu [ADR-0056](0056-forge-modul-gitlab-im-session-kontext.md),

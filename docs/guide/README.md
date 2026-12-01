@@ -408,11 +408,14 @@ Allowlisted SSH/local shell — see [page:terminal](#pageterminal--terminal). Sp
 
 Notes — see [page:vault](#pagevault--notes). Spec: [vault.spec.ts](../../e2e/specs/vault.spec.ts)
 
+### feature:vcs
+
+VCS chips on session cards (`git`/`gl`/`gh`/`et`). Spec: [session.spec.ts](../../e2e/specs/session.spec.ts)
+
 ### feature:windows
 
-Popout windows: session, graph, file or vault as their own window; targets
-survive reloads. Spec: [windows.spec.ts](../../e2e/specs/windows.spec.ts)
+Popout windows; targets survive reloads. Spec: [windows.spec.ts](../../e2e/specs/windows.spec.ts)
 
 ### feature:workspace
 
-Archive, approvals flow, budget, composer flows around a session. Spec: [workspace.spec.ts](../../e2e/specs/workspace.spec.ts)
+Archive, approvals, budget, composer flows. Spec: [workspace.spec.ts](../../e2e/specs/workspace.spec.ts)

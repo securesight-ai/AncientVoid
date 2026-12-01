@@ -18,7 +18,7 @@ async function gitInit(root: string, origin?: string): Promise<void> {
   if (origin) await execFileAsync("git", ["-C", root, "remote", "add", "origin", origin]);
 }
 
-describe("listVcsSurfaces (ADR-0136)", () => {
+describe("listVcsSurfaces (ADR-0138)", () => {
   const dirs: string[] = [];
   afterEach(async () => {
     await Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true })));

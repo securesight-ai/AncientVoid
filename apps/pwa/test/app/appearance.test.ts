@@ -178,7 +178,7 @@ describe("EPIC-P43 T43.1: neue Standards, Bestandsschutz der gespeicherten Wahl 
     expect(a.getAppearance().fontUi).toBe("jetbrains-mono");
   });
 
-  it("ADR-0136: VCS-Farben werden nur bei Abweichung gesetzt", () => {
+  it("ADR-0138: VCS-Farben werden nur bei Abweichung gesetzt", () => {
     a.applyAppearance({ ...a.DEFAULT_APPEARANCE, vcsColors: { github: "#abcdef" } }, "dark", root);
     expect(props.get("--vcs-github")).toBe("#abcdef");
     expect(props.has("--vcs-git")).toBe(false);

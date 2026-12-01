@@ -10,7 +10,7 @@ Struktur verändern — fachliche Details und Verlauf leben in `epics/`
 Horizont/Retention im Core (BUG-0226), `RunEstimate` trägt additiv den
 Session-Median (BUG-0167), fastify wieder ungebunden. Durchgesehen
 2026-11-30: Modulliste, Kontingent- und Auth-Angaben sowie das
-Entscheidungs-Log bis ADR-0136. Abweichungen = ADR-Pflicht. Der
+Entscheidungs-Log bis ADR-0138. Abweichungen = ADR-Pflicht. Der
 P0-Grundriss gilt weiterhin, die Abschnitte „Erweiterungen“ fassen zusammen,
 was seitdem dazugekommen ist, ohne den Grundriss neu zu schreiben.
 
@@ -329,7 +329,7 @@ gemessen: 306 Tokens.
 | [0133](adr/0133-dark-factory-autonom.md) | Dunkle Läufe reparieren sich selbst und überleben den Neustart | Anforderung rein, geprüftes Ergebnis raus |
 | [0134](adr/0134-e2e-im-pr-gate-fuer-oberflaechen-prs.md) | Oberflächen-PRs bekommen E2E-Läufe im PR-Gate | Fehler vor dem Merge sehen, ohne den schnellen Kern zu bremsen |
 | [0135](adr/0135-kontext-nach-nativer-verdichtung.md) | Nur Messungen je Modellanfrage zählen; eine Verdichtung entwertet die alte Füllung | Zugsummen sagen nichts über das Fenster |
-| [0136](adr/0136-vcs-surfaces-auf-session-karten.md) | VCS-Surfaces-Registry für Karten-Kürzel (git/gl/gh/et), Hybrid-Open | Provider parallel anbindbar ohne Card-Sondercode |
+| [0138](adr/0138-vcs-surfaces-auf-session-karten.md) | VCS-Surfaces-Registry für Karten-Kürzel (git/gl/gh/et), Hybrid-Open | Provider parallel anbindbar ohne Card-Sondercode |
 
 Die Tabelle springt von 0087 auf 0121; die Entscheidungen dazwischen stehen
 nur in `docs/adr/`.

@@ -16,12 +16,12 @@ export function graphHash(sessionId: string, hostId?: string | null): string {
   return `${sessionHash(sessionId, hostId)}/graph`;
 }
 
-/** ADR-0071 / ADR-0136: Git-Seite der Session — `…/git`. */
+/** ADR-0071 / ADR-0138: Git-Seite der Session — `…/git`. */
 export function gitHash(sessionId: string, hostId?: string | null): string {
   return `${sessionHash(sessionId, hostId)}/git`;
 }
 
-/** ADR-0056 / ADR-0136: Forge-(GitLab-)Tab der Session — `…/forge`. */
+/** ADR-0056 / ADR-0138: Forge-(GitLab-)Tab der Session — `…/forge`. */
 export function forgeHash(sessionId: string, hostId?: string | null): string {
   return `${sessionHash(sessionId, hostId)}/forge`;
 }
@@ -81,7 +81,7 @@ export interface CodeTarget {
   line: number | null;
 }
 
-/** Tabs, die eine eigene Hash-Route haben (EPIC-P48 / ADR-0071 / ADR-0136) — `datei` trägt den Pfad in `file`. */
+/** Tabs, die eine eigene Hash-Route haben (EPIC-P48 / ADR-0071 / ADR-0138) — `datei` trägt den Pfad in `file`. */
 export type TailTab = "graph" | "git" | "datei" | "forge";
 
 /** T8.1: every page has a URL, so Back in the browser goes back.

@@ -255,7 +255,7 @@
   margin-left: auto;
 }
 
-/* ADR-0136: WF3-Kürzel-Rail — immer sichtbar, Farben aus --vcs-*. */
+/* ADR-0138: WF3-Kürzel-Rail — immer sichtbar, Farben aus --vcs-*. */
 .vcs-rail {
   display: inline-flex;
   flex-wrap: wrap;
@@ -281,6 +281,11 @@
   text-transform: lowercase;
   cursor: pointer;
 }
+
+.vcs-chip[data-vcs="git"] { --vcs-chip: var(--vcs-git); }
+.vcs-chip[data-vcs="gitlab"] { --vcs-chip: var(--vcs-gitlab); }
+.vcs-chip[data-vcs="github"] { --vcs-chip: var(--vcs-github); }
+.vcs-chip[data-vcs="entire"] { --vcs-chip: var(--vcs-entire); }
 
 .vcs-chip:hover,
 .vcs-chip:focus-visible {

@@ -39,7 +39,7 @@ export interface Appearance {
   fontUi: FontId;
   fontCode: FontId;
   fontScale: number;
-  /** ADR-0136: Provider-Farben der VCS-Kürzel; null/fehlend = Default je Provider. */
+  /** ADR-0138: Provider-Farben der VCS-Kürzel; null/fehlend = Default je Provider. */
   vcsColors: Partial<Record<VcsProviderId, string | null>>;
 }
 
@@ -48,7 +48,7 @@ export const DEFAULT_ACCENT = { dark: "#b58cff", light: "#6a3cc9" } as const;
 /** EPIC-P43 T43.1 (E1): die Ruf-Farbe („du bist dran“) ist fest und nie der Akzent; Werte wie --call in 01-base.css. */
 export const CALL_COLOR = { dark: "#ff9a3c", light: "#9c4d00" } as const;
 
-/** ADR-0136: dezente Defaults je VCS-Provider (Karten-Kürzel). */
+/** ADR-0138: dezente Defaults je VCS-Provider (Karten-Kürzel). */
 export const DEFAULT_VCS_COLORS: Record<VcsProviderId, string> = {
   git: "#e06c5c",
   gitlab: "#e24329",

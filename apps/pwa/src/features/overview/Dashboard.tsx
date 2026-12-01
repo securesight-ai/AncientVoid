@@ -782,7 +782,7 @@ function SessionRow({
       )}
       {approval && decidableOnCard(approval) && <CardDecision req={approval} onDecided={() => onDecided(approval.id)} />}
       <div class="session-card-actions">
-        {/* ADR-0136: VCS-Kürzel links unten; Housekeeping rechts bleibt wie bisher. */}
+        {/* ADR-0138: VCS-Kürzel links unten; Housekeeping rechts bleibt wie bisher. */}
         <VcsRail session={session} name={name} />
         <div class="session-card-actions-end">
           {/* EPIC-P48: Repo-Graph dieser Session direkt aus der Übersichtskarte. */}

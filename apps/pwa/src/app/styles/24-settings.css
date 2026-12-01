@@ -548,7 +548,7 @@
   text-align: right;
 }
 
-/* ADR-0136: Provider-Farben der VCS-Kürzel. */
+/* ADR-0138: Provider-Farben der VCS-Kürzel. */
 .vcs-color-list {
   display: grid;
   gap: 8px;

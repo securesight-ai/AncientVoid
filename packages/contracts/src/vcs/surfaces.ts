@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * ADR-0136: Versionsflächen einer Session/eines Repo — Registry-fähig,
+ * ADR-0138: Versionsflächen einer Session/eines Repo — Registry-fähig,
  * damit Git / GitLab / GitHub / Entire (und spätere Provider) parallel und
  * ohne Card-Sondercode angebunden werden.
  */
