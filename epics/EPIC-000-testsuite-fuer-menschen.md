@@ -333,6 +333,17 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   `sudo`-Regel läuft mit `sudo -n`, die Ansicht „Zugänge“ zeigt die Regeln, nach
   Neustart des Rechners läuft der Dienst wieder. Beleg: Datum, Ausgaben ohne Werte.
 
+### Übernommen aus BUG-0329 (2026-12-01)
+
+- [ ] **T000.47 — Terminal: Markieren am echten Handy.** (Herkunft:
+  [BUG-0329](../bugs/bug-0329-terminal-touch-auswahl-unmoeglich.md), PR #653) Im
+  Terminal-Tab bei verbundener Shell eine Ausgabezeile **halten** (≈½ s) und
+  ziehen: die Auswahl wird sichtbar, „Kopieren“ wird aktiv und schreibt genau
+  den markierten Text; ein kurzer Tipp fokussiert weiter die Eingabe, ein
+  Wischen scrollt den Verlauf, ohne dass die Bildschirmtastatur auf- oder
+  zuklappt. Einmal am Android-Telefon und einmal am iPhone/iPad (sofern
+  vorhanden). Beleg: Datum, Gerät, Urteil.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine
