@@ -1,4 +1,5 @@
 import { promptEnhancerSettingsPath, type PromptEnhancerPreferences, type PromptEnhancerSettings } from "@ancientvoid/contracts";
+import { fetchHeld } from "./secret-hold.ts";
 import type { EvalLaunch, EvalLaunchList } from "@ancientvoid/contracts";
 import { compactionSettingsPath, type CompactionSettings, type ContextMetadata } from "@ancientvoid/contracts";
 import { errorText } from "./i18n/index.ts";
@@ -961,13 +962,13 @@ export function announceDataFreshness(res: Response): void {
 }
 
 async function apiResponse(path: string, init?: RequestInit): Promise<Response> {
-  const res = await fetch(path, {
+  const res = await fetchHeld(path, {
     ...init,
     headers: {
       // Fastify weist JSON-Content-Type mit leerem Body ab (400) — ein DELETE ohne Body darf ihn nicht tragen.
       ...(init?.body !== undefined && init.body !== null ? { "content-type": "application/json" } : {}),
       authorization: `Bearer ${getToken()}`,
-      ...(init?.headers ?? {}),
+      ...(init?.headers as Record<string, string> | undefined),
     },
   });
   announceDataFreshness(res);
@@ -1773,12 +1774,14 @@ function createHubApi(P: (path: string) => string) {
   automationHistory: async (id: string): Promise<AutomationHistoryEntry[]> =>
     (await api<{ history: AutomationHistoryEntry[] }>(P(`/api/automations/${encodeURIComponent(id)}/history`))).history,
   steer: async (id: string, input: SteerInput, inputId?: string, takeover = false, queue?: boolean): Promise<Ack> => {
-    const res = await fetch(P(`/api/sessions/${id}/steer`), {
+    const res = await fetchHeld(P(`/api/sessions/${id}/steer`), {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${getToken()}` },
       body: JSON.stringify({ ...input, clientId: clientId(), ...(inputId ? { inputId } : {}), ...(takeover ? { takeover } : {}), ...(queue !== undefined ? { queue } : {}) }),
     });
-    const body = (await res.json().catch(() => ({}))) as { ok?: boolean; detail?: string; error?: string };
+    const body = (await res.json().catch(() => ({}))) as { ok?: boolean; detail?: string; error?: string; code?: string };
+    // Held and not released: the draft stays in the composer.
+    if (res.status === 428) return { ok: false, detail: errorText(body.code, body.detail ?? "428") };
     // Two possible failure shapes from the server: a rejected Ack
     // ({ok:false, detail}) or a validation error ({error}, e.g. empty
     // text) — normalize both into one Ack so callers only check one thing.

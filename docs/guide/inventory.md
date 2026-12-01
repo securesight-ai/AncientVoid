@@ -62,6 +62,7 @@ Regeln:
 
 | ID | English description | e2e spec |
 |---|---|---|
+| feature:access | Held message that carries a credential: entry path, suggested name, send anyway | zugaenge-hinweis |
 | feature:approvals | Approve, reject or answer agent requests | quick-confirm |
 | feature:attachments | Attach files to prompts | attachments |
 | feature:automations | Automation plans: create, activate, history | automations |

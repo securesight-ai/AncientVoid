@@ -58,3 +58,46 @@ describe("SecretGuard.unstored (EPIC-P97)", () => {
     expect(new SecretGuard().unstored("Das Passwort ist falsch", { fromUser: true })).toEqual([]);
   });
 });
+
+describe("SecretGuard.holds (EPIC-P97 T97.3, AC-P97-3)", () => {
+  const guard = () => new SecretGuard();
+
+  it.each([
+    "Sudo pw ist temporär kranich bitte nutze es",
+    "Das Passwort ist Kranich-77",
+    "Das Kennwort lautet kranich.",
+    "passwort: kranich",
+    'Das Passwort ist "kranich" und bleibt so',
+    "sudo pw kra9nich und weiter",
+    "printf 'kranich\\n' | sudo -S id",
+    "sshpass -p kranich ssh host",
+    "SERVER_PASSWORD=kranich ./start",
+    `nimm ${["ghp_", "a1B2".repeat(10)].join("")}`,
+    "postgres://app:kranich@db.invalid/app",
+  ])("hält an: %s", (text) => {
+    expect(guard().holds(text).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    "Das Passwort ist leider falsch, bitte prüfen",
+    "Das sudo Passwort ist nicht gesetzt",
+    "Das Passwort ist im Tresor",
+    "The password is stored in the vault",
+    "Das Kennwort ist mindestens acht Zeichen lang",
+    "Bitte baue ein Feld für das Passwort ein",
+    "Nutze SERVER_PASSWORD aus der Zugangsdatei",
+    "export SERVER_PASSWORD=$OTHER",
+    "Passwort-Reset ist kaputt",
+  ])("lässt durch: %s", (text) => {
+    expect(guard().holds(text)).toEqual([]);
+  });
+
+  it("nennt für einen hinterlegten Wert den Eintragsnamen", () => {
+    const stored = guard();
+    stored.protect("Schlehe-9920-Ried", "SERVER_PASSWORD");
+    stored.protect("elster", "VOGEL");
+    expect(stored.holds("melde dich mit Schlehe-9920-Ried an")).toEqual(["SERVER_PASSWORD"]);
+    expect(stored.holds("elster ist da")).toEqual(["VOGEL"]);
+    expect(stored.holds("elsternest")).toEqual([]);
+  });
+});

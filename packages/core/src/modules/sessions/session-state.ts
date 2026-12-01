@@ -37,6 +37,8 @@ export interface SteerMeta {
   queue?: boolean;
   /** EPIC-P15 T15.3: sent by the hub itself from the queue — never queued again. */
   fromQueue?: boolean;
+  /** EPIC-P97 T97.3: "send anyway", or a text the hub composed from content already shown. */
+  allowSecrets?: boolean;
 }
 
 export interface LiveSession {
@@ -124,6 +126,8 @@ const LEAD =
 
 export interface SessionCreateOptions {
   workInProject?: boolean;
+  /** EPIC-P97 T97.3: do not hold a start prompt containing a secret. */
+  allowSecrets?: boolean;
   naming?: Pick<SessionRecord, "originIntent" | "focus" | "handoverFrom"> & { title: string | null };
 }
 

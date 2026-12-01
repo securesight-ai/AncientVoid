@@ -50,6 +50,7 @@ async function launchDark(deps: HubAutomationDeps, target: LoopTarget, goal: str
   const record = await deps.sessions.create(
     { adapter: loopAdapterId(target.loop), project: target.project, ...(goal ? { prompt: goal } : {}), args: { [LOOP_ARG]: start } },
     `${AUTOMATION_ACTOR}:${claimKey}`,
+    { allowSecrets: true },
   );
   if (record.status !== "error") return { ok: true, sessionId: record.id };
   const refusal = dark.refusalFor(record.id);
@@ -106,7 +107,9 @@ export function createHubAutomationService(deps: HubAutomationDeps): AutomationS
         if (isLoopAdapter(target.harness)) return { ok: false, reason: "auth", detail: "Loops startet eine Automation nur als Ziel „loop“" };
         if (deps.projectRoots.length && !(await isProjectPathAllowed(target.project, deps.projectRoots))) return { ok: false, reason: "auth", detail: "Projekt außerhalb der freigegebenen Wurzeln" };
         const record = await deps.sessions.create({ adapter: target.harness, project: target.project, prompt: text,
-          ...(target.model ? { model: target.model } : {}), workspaceMode: target.workdir }, `automation:${claimKey}`);
+          ...(target.model ? { model: target.model } : {}), workspaceMode: target.workdir }, `automation:${claimKey}`,
+          // EPIC-P97: the text was held (or released) when the automation was saved.
+          { allowSecrets: true });
         return { ok: true, sessionId: record.id };
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);

@@ -1,3 +1,4 @@
+import { SecretHeldError } from "../access/index.ts";
 import type { ExternalJobInfo } from "@ancientvoid/contracts";
 import type { IssueView } from "./github-client.ts";
 import type { BridgeEntry, BridgeOutcome, IssueBridgeJournal } from "./issue-journal.ts";
@@ -140,6 +141,12 @@ export class IssueSessionBridge {
         );
         sessionId = record.id;
       } catch (err) {
+        if (err instanceof SecretHeldError) {
+          // EPIC-P97: retrying cannot help — the text has to change; the next edit is polled again.
+          this.fail(`session-start #${issue.number}`, new Error("issue text contains a secret"));
+          this.comment(issue.number, "[AncientVoid Issue-Bridge] Keine Session gestartet: Der Issue-Text enthält etwas, das wie ein Passwort oder Schlüssel aussieht. Bitte entfernen und den Wert als ungültig behandeln.");
+          continue;
+        }
         this.fail(`session-start #${issue.number}`, err);
         dispatchFailed = true; // Cursor steht — nächster Poll versucht es erneut
         continue;

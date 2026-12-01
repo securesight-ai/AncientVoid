@@ -186,7 +186,8 @@ export function registerReviewsRoutes(app: FastifyInstance, ctx: RouteContext): 
           ? { kind: "prompt", text: promptToSend, attachments: await deps.attachments!.resolve(attachmentIds) }
           : { kind: "prompt", text: promptToSend },
         callerLabel(req) ?? undefined,
-        { inputId: operationId },
+        // EPIC-P97: composed from review notes that quote code — redacted, not held.
+        { inputId: operationId, allowSecrets: true },
       );
     } catch (err) {
       const detail = err instanceof Error ? err.message : "Versandfehler";

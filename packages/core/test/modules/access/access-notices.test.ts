@@ -40,14 +40,14 @@ it("meldet fehlende Zugänge und neue Werte einmal je Session mit Pfad und Namen
   const db = new HubDatabase(join(dir, "hub.db"));
   const manager = () => {
     const created = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
-    created.enableAccessNotices(file);
+    created.enableAccess(file);
     return created;
   };
   const sessions = manager();
   const sent: HubNotification[] = [];
   sessions.onNotification((n) => void sent.push(n));
   const typed = `Vogelbeere-${Date.now()}`;
-  const record = await sessions.create({ adapter: "rec", project: dir, workspaceMode: "direct", prompt: `Sudo pw ist ${typed}` });
+  const record = await sessions.create({ adapter: "rec", project: dir, workspaceMode: "direct", prompt: `Sudo pw ist ${typed}` }, undefined, { allowSecrets: true });
   const events = async (): Promise<NormalizedEvent[]> => new EventStore(dir).replay(record.id);
   const notices = async () => (await events()).filter((e) => String(e.payload.kind).startsWith("access."));
   const say = (type: "tool_use" | "tool_result", payload: Record<string, unknown>) => context!.emit({ type, summary: type, payload });

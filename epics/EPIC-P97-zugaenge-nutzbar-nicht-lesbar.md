@@ -136,7 +136,7 @@ scheitern Aktionen sichtbar — kein Rückfall auf direktes Lesen.
 - [x] **T97.2** Erkennung fehlender Zugänge und neuer Werte in Sitzungen:
   Hinweis im Chat, Benachrichtigung, Push, mit Pfad und Namensvorschlag.
   → AC-P97-2
-- [ ] **T97.3** Anhalten vor dem Senden (Hub + Eingabefeld), „Trotzdem senden“.
+- [x] **T97.3** Anhalten vor dem Senden (Hub + Eingabefeld), „Trotzdem senden“.
   → AC-P97-3
 - [ ] **T97.4** Überwachung auf neue Zugänge mit Bestand, Meldung und
   Rechte-Hinweisen. → AC-P97-4

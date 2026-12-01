@@ -3,6 +3,7 @@ import { z } from "zod";
 import { SwarmStart } from "@ancientvoid/contracts";
 import { SwarmError } from "@ancientvoid/core";
 import { createHubSwarm } from "./index.ts";
+import { allowsSecrets, sendHold } from "../access/secret-hold.ts";
 import type { RouteContext } from "../../route-context.ts";
 
 /**
@@ -40,6 +41,8 @@ export function registerSwarmRoutes(app: FastifyInstance, ctx: RouteContext): vo
     if (body.data.frame.adapters.some((a) => a.startsWith("loop:"))) {
       return reply.code(422).send({ error: "Loop-Adapter sind als Swarm-Worker nicht freigegeben.", code: "adapter_not_allowed" });
     }
+    const held = allowsSecrets(req) ? null : deps.sessions.secretHold(req.body);
+    if (held) return sendHold(reply, held);
     try {
       const swarm = await coordinator.start(body.data, req.policy?.actor ?? "human");
       return reply.code(201).send(swarm);
@@ -59,6 +62,8 @@ export function registerSwarmRoutes(app: FastifyInstance, ctx: RouteContext): vo
     const { id } = req.params as { id: string };
     const body = z.object({ gateId: z.string().min(1), label: z.string().min(1) }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "gateId und label erforderlich." });
+    const held = allowsSecrets(req) ? null : deps.sessions.secretHold(req.body);
+    if (held) return sendHold(reply, held);
     try {
       const swarm = await coordinator.answer(id, body.data.gateId, body.data.label, req.policy?.actor ?? "human");
       if (!swarm) return reply.code(404).send({ error: "Swarm unbekannt." });

@@ -216,6 +216,9 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
    */
   async create(spec: unknown, actor?: string, options: SessionCreateOptions = {}): Promise<SessionRecord> {
     const requested = SessionSpecSchema.parse(spec);
+    // EPIC-P97: before anything is stored or started.
+    const held = options.allowSecrets ? null : this.secretHold(requested.prompt);
+    if (held) throw held;
     if (requested.mirrorNativeSessionId) return this.createMirror(requested, actor);
     const registered = this.registry.require(requested.adapter);
     if (requested.prompt && isCompactionCommand(requested.prompt)) {

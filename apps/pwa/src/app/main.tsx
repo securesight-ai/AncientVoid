@@ -1,4 +1,5 @@
 import { fmtDateTime } from "../shared/i18n/format.ts";
+import { SecretHoldDialog } from "../features/access/SecretHoldDialog.tsx";
 import { loadFilter } from "../features/session/event-filter.ts";
 import { contentHash, warVorwaertsSchritt } from "../features/workspace/content.ts";
 import { onWorkspaceOpen } from "../features/workspace/open-content.ts";
@@ -625,6 +626,7 @@ function Main() {
       <CommandBar />
       <ClipboardShelf />
       <CheatSheet />
+      <SecretHoldDialog />
       {wide && (
         <RestoreBar
           ws={ws}

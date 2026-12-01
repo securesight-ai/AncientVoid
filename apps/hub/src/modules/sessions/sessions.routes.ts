@@ -1,9 +1,11 @@
+import { SecretHeldError } from "@ancientvoid/core";
 import { ActivityReport, AttachmentId, LOOP_ARG, LoopSpec, SaveDraftInput, WorkspaceMode, loopAdapterId, ToolPermissionRequest, type SteerInput } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import { DraftStore, isProjectPathAllowed, ensureProjectDir, toStartSpec } from "@ancientvoid/core";
 import { getSessionDiff, getSessionFileHunks } from "./diff.ts";
 import { ENV_VAR_NAME } from "@ancientvoid/contracts";
 import { z } from "zod";
+import { allowsSecrets, sendHold } from "../access/secret-hold.ts";
 import type { RouteContext } from "../../route-context.ts";
 
 const CreateSessionBody = z.object({
@@ -146,9 +148,10 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
       await catalogRootFor(body.project);
       const { attachmentIds, ...spec } = body;
       const attachments = attachmentIds?.length ? await resolveAttachments(attachmentIds) : undefined;
-      const record = await deps.sessions.create({ ...spec, ...(attachments ? { attachments } : {}) }, callerLabel(req) ?? undefined);
+      const record = await deps.sessions.create({ ...spec, ...(attachments ? { attachments } : {}) }, callerLabel(req) ?? undefined, { allowSecrets: allowsSecrets(req) });
       return reply.code(201).send({ ...record, hostId });
     } catch (err) {
+      if (err instanceof SecretHeldError) return sendHold(reply, err);
       return reply.code(422).send({
         error: err instanceof Error ? err.message : "session creation failed",
       });
@@ -308,7 +311,10 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
             : { ok: false, detail: "Agenten können eine Session nur mit einem Prompt fortsetzen." };
       return reply.code("approvalId" in ack && ack.approvalId ? 202 : 422).send(ack);
     }
+    const held = input.kind === "prompt" && !allowsSecrets(req) ? deps.sessions.secretHold(input.text) : null;
+    if (held) return sendHold(reply, held);
     const ack = await deps.sessions.steer(id, input, callerLabel(req) ?? undefined, {
+      allowSecrets: true,
       ...(inputId !== undefined ? { inputId } : {}),
       ...(revision !== undefined ? { revision } : {}),
       ...(clientId !== undefined ? { clientId } : {}),
@@ -365,7 +371,9 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
     const parsed = QueueEditRequest.safeParse(req.body ?? {});
     if (!parsed.success) return reply.code(422).send({ ok: false, detail: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") });
     if (parsed.data.text === undefined && !parsed.data.move) return reply.code(422).send({ ok: false, detail: "weder Text noch Stelle angegeben" });
-    const ack = await deps.sessions.editQueued(id, queueId, parsed.data, callerLabel(req) ?? undefined);
+    const held = allowsSecrets(req) ? null : deps.sessions.secretHold(parsed.data.text);
+    if (held) return sendHold(reply, held);
+    const ack = await deps.sessions.editQueued(id, queueId, parsed.data, callerLabel(req) ?? undefined, { allowSecrets: true });
     return ack.ok ? ack : reply.code(422).send(ack);
   });
 

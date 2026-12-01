@@ -57,6 +57,7 @@ const SUDO_BARE = new RegExp(String.raw`(?<![\p{L}])(?:sudo|root)[\s_-]?(?:passw
 const ORDINARY = new Set(
   ("falsch richtig korrekt nicht kein keine leer abgelaufen gesetzt geändert ungültig unbekannt noch schon auch wird wurde sind eine einen einer mein dein unser sein ihre " +
     "erforderlich nötig notwendig falls immer wieder sicher unsicher gespeichert hinterlegt wrong incorrect correct required invalid needed expired empty changed " +
+    "leider nämlich immer bereits dasselbe gleich dort hier dann sowieso vermutlich wahrscheinlich bekannt veraltet kaputt weg neu alt " +
     "your very still already missing unknown stored saved hidden masked redacted optional string null undefined none true false changeme example xxxx ****").split(" "),
 );
 
@@ -64,6 +65,52 @@ const TRAILING = /[.,;:!?)\]}>]+$/u;
 const ESCAPED_BREAK = /\\[ntr]$/;
 const WORD = /[\p{L}\p{N}_]/u;
 const SECRET_KEY = /^(?:password|passwd|sudo_?password|passwort|kennwort|client_?secret|api_?key|authorization)$/i;
+
+interface Finding {
+  pattern: RegExp;
+  /** The whole match, e.g. `sudo pw ist …`. */
+  context: string;
+  value: string;
+  end: number;
+  quoted: boolean;
+}
+
+function findings(text: string, patterns: readonly RegExp[]): Finding[] {
+  const found: Finding[] = [];
+  for (const pattern of patterns) {
+    for (const match of text.matchAll(pattern)) {
+      const groups = match.indices!.groups;
+      const key = groups ? (["q", "s", "b", "v"] as const).find((k) => groups[k]) : undefined;
+      const [start, end] = (key ? groups![key] : match.indices![0])!;
+      const raw = text.slice(start, end);
+      const value = pattern === NAMED || pattern === SUDO_BARE ? raw.replace(TRAILING, "") : raw;
+      if (value.length < 4 || value === SECRET_MARK || ORDINARY.has(value.toLowerCase())) continue;
+      found.push({ pattern, context: match[0], value, end: start + value.length, quoted: key !== undefined && key !== "v" });
+    }
+  }
+  return found;
+}
+
+/** "password is X": X is a password if it is marked as one, looks like one, ends the clause, or concerns sudo. */
+function clearlyNamed(text: string, found: Finding): boolean {
+  const before = found.context.slice(0, found.context.lastIndexOf(found.value));
+  if (found.quoted || /[:=]/.test(before) || /sudo|root/i.test(before)) return true;
+  if (/[\d!#$%&*+?@^~]|\p{Ll}\p{Lu}/u.test(found.value)) return true;
+  return /^[.,;:!?)\]]*\s*(?:$|\n|bitte\b|please\b)/i.test(text.slice(found.end));
+}
+
+function wholeWordAt(text: string, at: number, length: number): boolean {
+  const end = at + length;
+  const before = at === 0 || !WORD.test(text[at - 1]!) || ESCAPED_BREAK.test(text.slice(Math.max(0, at - 2), at));
+  return before && (end === text.length || !WORD.test(text[end]!));
+}
+
+function wholeWord(text: string, value: string): boolean {
+  for (let at = text.indexOf(value); at >= 0; at = text.indexOf(value, at + value.length)) {
+    if (wholeWordAt(text, at, value.length)) return true;
+  }
+  return false;
+}
 
 const NAME_BY_PREFIX: readonly [RegExp, string][] = [
   [/^-----BEGIN/, "PRIVATE_KEY"],
@@ -97,7 +144,7 @@ export interface RedactOptions {
 export class SecretGuard {
   private readonly known = new Set<string>();
   private readonly stored = new Set<string>();
-  private readonly filed = new Set<string>();
+  private readonly filed = new Map<string, string>();
 
   private learn(value: string): void {
     // Short or ordinary words would blank out half of every later text.
@@ -108,10 +155,10 @@ export class SecretGuard {
    * A value somebody stored as a secret: removed wherever it stands, also as it
    * looks inside JSON or a URL. Short ones only as whole words (EPIC-P97).
    */
-  protect(value: string): void {
+  protect(value: string, name = "PASSWORT"): void {
     if (value.length < 4) return;
     for (const form of [value, JSON.stringify(value).slice(1, -1), encodeURIComponent(value)]) {
-      this.filed.add(form);
+      this.filed.set(form, name);
       (form.length >= 8 ? this.stored : this.known).add(form);
     }
   }
@@ -122,18 +169,24 @@ export class SecretGuard {
    * themselves, for output that also quotes program code.
    */
   unstored(text: string, options: RedactOptions & { tokensOnly?: boolean } = {}): string[] {
-    const names = new Set<string>();
     const patterns = [...(options.tokensOnly ? [] : COMMANDS), ...(options.fromUser ? [NAMED, SUDO_BARE] : []), ...TOKENS];
-    for (const pattern of patterns) {
-      for (const match of text.matchAll(pattern)) {
-        const groups = match.indices!.groups;
-        const key = groups ? (["q", "s", "b", "v"] as const).find((k) => groups[k]) : undefined;
-        const [start, end] = (key ? groups![key] : match.indices![0])!;
-        const raw = text.slice(start, end);
-        const value = pattern === NAMED || pattern === SUDO_BARE ? raw.replace(TRAILING, "") : raw;
-        if (value.length < 4 || value === SECRET_MARK || ORDINARY.has(value.toLowerCase()) || this.filed.has(value)) continue;
-        names.add(entryName(match[0], value));
-      }
+    return [...new Set(findings(text, patterns).filter((f) => !this.filed.has(f.value)).map((f) => entryName(f.context, f.value)))];
+  }
+
+  /**
+   * Entry names of the secrets a person is about to send (EPIC-P97 T97.3): what
+   * is stored already, and what clearly is a password or key. Stricter than
+   * redaction — a false alarm here stops somebody's message.
+   */
+  holds(text: string): string[] {
+    const names = new Set<string>();
+    for (const [form, name] of this.filed) {
+      // Short stored values only as whole words, like redaction.
+      if (form.length >= 8 ? text.includes(form) : wholeWord(text, form)) names.add(name);
+    }
+    for (const found of findings(text, [...COMMANDS, NAMED, SUDO_BARE, ...TOKENS])) {
+      if (this.filed.has(found.value) || (found.pattern === NAMED && !clearlyNamed(text, found))) continue;
+      names.add(entryName(found.context, found.value));
     }
     return [...names];
   }
@@ -161,9 +214,7 @@ export class SecretGuard {
     for (const pattern of TOKENS) take(pattern, false);
     for (const value of this.known) {
       for (let at = text.indexOf(value); at >= 0; at = text.indexOf(value, at + value.length)) {
-        const end = at + value.length;
-        const before = at === 0 || !WORD.test(text[at - 1]!) || ESCAPED_BREAK.test(text.slice(Math.max(0, at - 2), at));
-        if (before && (end === text.length || !WORD.test(text[end]!))) found.push([at, end]);
+        if (wholeWordAt(text, at, value.length)) found.push([at, at + value.length]);
       }
     }
     for (const value of this.stored) {

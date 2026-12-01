@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { allowsSecrets, sendHold } from "../access/secret-hold.ts";
 import type { RouteContext } from "../../route-context.ts";
 
 const HandoverBody = z.object({
@@ -25,8 +26,10 @@ export function registerHandoverRoutes(app: FastifyInstance, ctx: RouteContext):
     if (req.policy?.decision === "approve") return reply.code(403).send({ error: "Übergabe braucht einen Menschen, nicht einen Agenten" });
     const parsed = HandoverBody.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid handover", issues: parsed.error.issues });
+    const held = allowsSecrets(req) ? null : deps.sessions.secretHold(parsed.data.prompt);
+    if (held) return sendHold(reply, held);
     try {
-      const record = await deps.sessions.handover(id, parsed.data, ctx.callerLabel(req) ?? undefined);
+      const record = await deps.sessions.handover(id, parsed.data, ctx.callerLabel(req) ?? undefined, { allowSecrets: true });
       return reply.code(201).send({ ...record, hostId: ctx.hostId });
     } catch (err) {
       return reply.code(422).send({ error: err instanceof Error ? err.message : String(err) });

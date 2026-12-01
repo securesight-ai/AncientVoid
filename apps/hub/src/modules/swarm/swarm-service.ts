@@ -20,11 +20,13 @@ export function createHubSwarm(deps: { sessions: SessionManager; dataDir?: strin
           ...(spec.title ? { title: spec.title } : {}),
         },
         actor,
+        // EPIC-P97: a person's goal is held at the swarm route; the rest is the coordinator's text.
+        { allowSecrets: true },
       );
       return { id: record.id };
     },
     async steer(sessionId, prompt, actor) {
-      return deps.sessions.steer(sessionId, { kind: "prompt", text: prompt }, actor);
+      return deps.sessions.steer(sessionId, { kind: "prompt", text: prompt }, actor, { allowSecrets: true });
     },
     async stop(sessionId, actor) {
       return deps.sessions.stop(sessionId, actor);
