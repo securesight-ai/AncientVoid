@@ -1,0 +1,19 @@
+{
+  "name": "@ancientvoid/broker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Access broker under its own account: holds secrets, offers fixed actions, never hands out values (EPIC-P97, ADR-0139). Node standard library only.",
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "exports": {
+    "./redact": "./src/redact.ts",
+    "./client": "./src/control-client.ts"
+  },
+  "devDependencies": {
+    "@ancientvoid/core": "0.1.0"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ../.. --noEmit",
+    "test": "vitest run"
+  }
+}

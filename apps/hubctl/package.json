@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@ancientvoid/broker": "0.1.0",
     "@ancientvoid/contracts": "0.1.0",
     "@ancientvoid/core": "0.1.0",
     "@ancientvoid/workers": "0.1.0"

@@ -5,7 +5,8 @@ import { PassThrough } from "node:stream";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { formsOf, parseSelection, redactor, secretsCommand } from "../src/secrets.ts";
+import { formsOf, redactor } from "@ancientvoid/broker/redact";
+import { parseSelection, secretsCommand } from "../src/secrets.ts";
 
 const VALUE = "Preiselbeere-7741/Au";
 const OTHER = "Moosbeere-0093";

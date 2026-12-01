@@ -50,11 +50,18 @@ module.exports = {
       to: { path: "^(apps/|packages/(core|workers|adapters)/)" },
     },
     {
+      name: "broker-stands-alone",
+      severity: "error",
+      comment: "EPIC-P97 / ADR-0139: the broker is installed as root-owned files of its own; it uses Node and nothing from this repo.",
+      from: { path: "^apps/broker/src/" },
+      to: { path: "^(apps|packages|node_modules)/", pathNot: "^apps/broker/" },
+    },
+    {
       name: "pwa-no-hub-internals",
       severity: "error",
       comment: "The PWA talks to the hub over HTTP/WS only; it mirrors the types it needs.",
       from: { path: "^apps/pwa/" },
-      to: { path: "^(packages/(core|workers|adapters)|apps/(hub|hubctl|gateway-mcp))/" },
+      to: { path: "^(packages/(core|workers|adapters)|apps/(hub|hubctl|broker|gateway-mcp))/" },
     },
     {
       name: "pwa-shared-below-features",

@@ -52,6 +52,7 @@
     "hubctl": "node apps/hubctl/src/cli.ts",
     "gate": "npm run check:workspace-links && npm run typecheck && npm run lint && npm run check:commits && npm run check:arch && npm run check:knip && npm run check:names && npm run check:adapter-matrix && npm run check:context && npm run check:epics && npm run check:ids && npm run check:skills && npm run check:i18n && npm run check:media && npm test && npm run test:e2e",
     "test:live": "scripts/test-live.sh",
+    "test:broker-container": "scripts/test-broker-container.sh",
     "test:phone": "node scripts/phone-e2e.mjs",
     "check:workspace-links": "node scripts/check-workspace-links.mjs",
     "epics:status": "node scripts/epic-status.mjs",

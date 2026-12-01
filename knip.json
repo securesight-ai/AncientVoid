@@ -43,6 +43,12 @@
         "@fontsource/*"
       ]
     },
+    "apps/broker": {
+      "entry": [
+        "src/main.ts",
+        "src/client.ts"
+      ]
+    },
     "apps/hub": {
       "entry": [
         "test/fixtures/**"

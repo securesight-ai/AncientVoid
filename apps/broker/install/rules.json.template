@@ -1,0 +1,7 @@
+{
+  "$comment": "Edit with: sudoedit /etc/ancientvoid-broker/rules.json  -  examples: docs/zugaenge-vermittler.md",
+  "http": {},
+  "postgres": {},
+  "ssh": {},
+  "sudo": {}
+}
