@@ -69,7 +69,7 @@ und LLM wählst du über den Befehl, der Hub liefert nur die Schleife:
     "turnTimeoutMs": 3600000, "maxTurns": 40 } }
 ```
 
-Start-Optionen: `target` (z. B. `EPIC-P54`), `agent` und `model`
+Start-Optionen: `target` (aus der Liste der Projekt-Dokumente gewählt, unten), `agent` und `model`
 (aus dem Katalog, unten), `command`
 (Agenten-Befehl mit `{prompt}`-Platzhalter, sonst hängt der Hinten, z. B.
 `claude -p {prompt}` oder `codex exec {prompt}`), `maxTurns` und für `dark`
@@ -91,6 +91,15 @@ und Merge macht nur der Loop. Ein direkt angegebener `command` gewinnt (Auswahl 
 Befehl“**); ohne solchen Adapter bleibt der Befehl Pflicht wie bisher. Der entstandene Befehl
 liegt im Snapshot (K7). Ein neuer Harness ist Loop-Agent, sobald sein Adapter `headless`
 erklärt — mit Beleg am installierten CLI (ADR-0140 nennt die vier belegten Formen und Versionen).
+
+**Ziel aus den Dokumenten statt getippt (ADR-0142):** Unter dem Zielfeld steht „Aus den
+Dokumenten des Projekts wählen": Was das Projekt an Zielen trägt, mit Suche und Art-Filter —
+Epics (`EPIC-P96`) mit ihren Aufgaben (`T96.1`), Bugs (`BUG-0334`), ADRs (`ADR-0141`), die PRD.
+Ein Antippen setzt die Kennung ins Feld; ein neuer Kurzname bleibt getippt. Eine **Aufgabe** ist
+ohne eigenen Auftragstext ein Lauf: Der Connector nimmt die Aufgabenzeile aus ihrem Epic samt der
+Abnahmekriterien, die sie nennt. Ein **ADR** als Ziel heißt „ADR umsetzen" (Text gekürzt, der
+Agent liest die Datei). Die Liste kommt aus dem gewählten Checkout
+(`GET /api/loops/<id>/targets?project=…`), der Lauf arbeitet von `origin/<Basis>`.
 
 **Genau ein Ralph-Loop (BUG-0259):** Registriere `ralph-hub` **oder** den
 Hermes-Beobachter `ralph`, nie beide — zwei Frontends für dasselbe
