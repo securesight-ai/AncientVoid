@@ -13,6 +13,7 @@ import { sttModuleConfig } from "./modules/voice/stt-wiring.ts";
  */
 import { chmodSync, mkdirSync, existsSync } from "node:fs";
 import { appendFile, readFile, readdir, mkdir, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { homedir, hostname, loadavg, cpus, totalmem, freemem } from "node:os";
 import { compactionSettingsKey, toHostId, sessionMainSyncPath } from "@ancientvoid/contracts";
 import { projectName, ScanService } from "@ancientvoid/core";
@@ -31,6 +32,7 @@ import {
   AccessFile,
   AccessWatch,
   scanAccess,
+  shellWord,
   secretsFilePath,
   HubDatabase,
   acquireHubPidLock,
@@ -365,7 +367,8 @@ async function main(): Promise<void> {
     : undefined;
 
   // K7: recover sessions from JSONL + snapshots before accepting traffic.
-  sessions.enableAccess(access);
+  // T97.5: how a session uses a stored entry without seeing it.
+  sessions.enableAccess(access, `${shellWord(process.execPath)} ${shellWord(fileURLToPath(new URL("../../hubctl/src/cli.ts", import.meta.url)))}`);
   // EPIC-P97 T97.4: new env files, SSH hosts, keys and tool logins get one notification each.
   const accessWatch = config.accessWatch.enabled
     ? new AccessWatch({

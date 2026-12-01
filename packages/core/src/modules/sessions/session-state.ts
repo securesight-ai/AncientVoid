@@ -46,6 +46,8 @@ export interface LiveSession {
   /** ADR-0100 (EPIC-P72): wurde der Ketten-Block in dieser Laufzeit schon
    * geliefert — bei Adaptern mit fortbestehendem Kontext nicht noch einmal. */
   skillChainInjected?: boolean;
+  /** EPIC-P97: the stored accesses were named to this session in this hub run. */
+  accessHinted?: boolean;
   lifecycle?: Promise<void>;
   turnFailed?: boolean;
   /** ADR-0015 Nachtrag 2026-11-15: Provider-Fehler dieses Laufs, zurückgehalten

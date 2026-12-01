@@ -140,7 +140,7 @@ scheitern Aktionen sichtbar — kein Rückfall auf direktes Lesen.
   → AC-P97-3
 - [x] **T97.4** Überwachung auf neue Zugänge mit Bestand, Meldung und
   Rechte-Hinweisen. → AC-P97-4
-- [ ] **T97.5** `hubctl secrets run` und Mitteilung an Sitzungen. → AC-P97-5
+- [x] **T97.5** `hubctl secrets run` und Mitteilung an Sitzungen. → AC-P97-5
 - [ ] **T97.6** Ansicht „Zugänge“ (Pfad mit Kopieren, Namen, Funde, offene
   Hinweise), i18n, E2E-Spec, Guide-Eintrag, P000-Eintrag. → AC-P97-6
 
