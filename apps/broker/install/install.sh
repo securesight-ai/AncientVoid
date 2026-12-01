@@ -95,7 +95,10 @@ if [ "$service" = 1 ]; then
   systemctl is-active --quiet ancientvoid-broker.service || die "Dienst läuft nicht: journalctl -u ancientvoid-broker.service"
 fi
 
+"$LIB/install/apply.sh" || echo "install: Hinweis: sudo-Regeln nicht übernommen, siehe apply.sh" >&2
+
 echo "install: fertig für das Konto $user."
 echo "  Werte eintragen:  sudoedit $CONF/secrets.env"
 echo "  Regeln:           sudoedit $CONF/rules.json"
+echo "  sudo-Regeln:      sudo $LIB/install/apply.sh"
 echo "  Prüfen (ohne sudo, als $user):  $LIB/install/verify.sh"

@@ -120,7 +120,7 @@ festgelegte Aktionen:
 | API-Schlüssel | lokaler Weiterreicher, der den Schlüssel nur an das eingetragene Ziel anhängt (keine Weiterleitungen) |
 | SSH | Schlüssel bleibt beim Vermittler; Anmeldung nur an eingetragene Hosts |
 | Datenbank | Anmeldung durch den Vermittler (Verfahren je Datenbank im ADR, mit Probelauf) |
-| `sudo` | **kein Passwort**: feste Befehlsliste, alles andere als Freigabe auf dem Handy |
+| `sudo` | **kein Passwort**: feste Befehlsliste, alles andere läuft nur mit dem Passwort des Menschen (Handy-Freigabe: T97.11) |
 
 Die Einrichtung braucht einmalig Root-Rechte; sie liegt als lesbares Skript vor,
 das der Nutzer selbst ausführt. Der Pfad zum Eintragen ändert sich mit dem
@@ -148,8 +148,11 @@ scheitern Aktionen sichtbar — kein Rückfall auf direktes Lesen.
 - [x] **T97.7** ADR + Probeläufe: Vermittler, Konto, Protokoll, Datenbank-
   Verfahren; Einrichtungs- und Rückbau-Skript. → AC-P97-7
 - [x] **T97.8** Aktionen API-Schlüssel und SSH. → AC-P97-8
-- [ ] **T97.9** Aktionen Datenbank und `sudo`. → AC-P97-9
+- [x] **T97.9** Aktionen Datenbank und `sudo`. → AC-P97-9
 - [ ] **T97.10** Geführter Umzug der Werte, Prüfliste „alte Fundorte“. → AC-P97-10
+- [ ] **T97.11** Freigabe am Handy für `sudo`-Befehle außerhalb der Liste, auf
+  einem Weg, den ein Agent unter dem Nutzerkonto nicht selbst bedienen kann
+  (Hub-Freigaben genügen dafür nicht, ADR-0139). → AC-P97-9
 
 ## 5. Acceptance Criteria
 
