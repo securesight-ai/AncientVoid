@@ -11,6 +11,7 @@ import { clipboardShortcut } from "./terminal-clipboard.ts";
 import { copyIntoShelf } from "../../shared/clipboard-copy.ts";
 import { encodeSpecialKey, NO_MODS, transformInput, type KeyModifiers, type SpecialKey } from "./terminal-keys.ts";
 import { keyboardInset } from "./terminal-viewport.ts";
+import { installTerminalPointer } from "./terminal-pointer.ts";
 import { TerminalKeys } from "./TerminalKeys.tsx";
 
 function cssColor(name: string, fallback: string): string {
@@ -48,6 +49,10 @@ export function TerminalPage() {
   const [state, setState] = useState<ConnState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [hasSelection, setHasSelection] = useState(false);
+  // ADR-0087 Nachtrag 2026-12-01: Die Auswahl-Geste ist unsichtbar — auf
+  // Touch-Geräten steht ihr Hinweis fest unter der Leiste (statisch, damit
+  // fit() die Zeile einrechnet und das Layout nicht springt).
+  const [coarse] = useState(() => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
   // ADR-0087 Nachtrag 2026-11-28: Sticky-Modifikatoren der Tastenleiste —
   // State fürs Rendern, Ref für die onData-Bearbeitung im gemounteten Effekt.
   const [sticky, setSticky] = useState<KeyModifiers>(NO_MODS);
@@ -101,6 +106,10 @@ export function TerminalPage() {
     fit.fit();
     termRef.current = term;
     fitRef.current = fit;
+    // ADR-0087 Nachtrag 2026-12-01: Langdruck + Ziehen markiert am Handy
+    // (BUG-0329).
+    const screen = el.querySelector<HTMLElement>(".xterm-screen");
+    const offPointer = screen ? installTerminalPointer({ host: el, screen }) : () => {};
     // Copy/Paste-Shortcuts (ADR-0087 Nachtrag 2026-11-23): paste wird nicht
     // abgefangen, sondern nur aus xterms Tastenlogik genommen (false) — der
     // Browser feuert dann sein natives paste-Event auf xterms Textarea und
@@ -128,6 +137,7 @@ export function TerminalPage() {
       window.removeEventListener("resize", onResize);
       resizeDisp.dispose();
       selDisp.dispose();
+      offPointer();
       wsRef.current?.close();
       wsRef.current = null;
       term.dispose();
@@ -346,6 +356,9 @@ export function TerminalPage() {
           {state === "error" && "Fehler"}
         </span>
       </header>
+      {coarse && (
+        <p class="terminal-hint dim" data-testid="terminal-select-hint">{t("terminal.select_hint")}</p>
+      )}
       {empty && (
         <div data-testid="terminal-empty">
           <EmptyState text={t("terminal.no_targets")} />

@@ -1792,6 +1792,7 @@ export const de = {
   "terminal.clipboard_denied": "Zwischenablage nicht lesbar — der Browser hat den Zugriff verweigert.",
   "terminal.clipboard_unsupported": "Dieser Browser kann die Zwischenablage nicht lesen (kein HTTPS oder alte Version).",
   "terminal.copy_empty": "Nichts markiert.",
+  "terminal.select_hint": "Markieren: Text halten und ziehen",
   "terminal.keys_row": "Terminal-Tasten",
   "terminal.key_ctrl": "Strg (gilt für die nächste Taste)",
   "terminal.key_alt": "Alt (gilt für die nächste Taste)",

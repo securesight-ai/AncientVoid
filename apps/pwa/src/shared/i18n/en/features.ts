@@ -1793,6 +1793,7 @@ export const en = {
   "terminal.clipboard_denied": "Clipboard unreadable — the browser denied access.",
   "terminal.clipboard_unsupported": "This browser cannot read the clipboard (no HTTPS or too old).",
   "terminal.copy_empty": "Nothing selected.",
+  "terminal.select_hint": "To select: press and hold, then drag",
   "terminal.keys_row": "Terminal keys",
   "terminal.key_ctrl": "Ctrl (applies to the next key)",
   "terminal.key_alt": "Alt (applies to the next key)",
