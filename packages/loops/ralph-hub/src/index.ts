@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join } from "node:path";
-import { LOOP_DARK_MODE, type Ack, type AdapterContext, type HealthReport, type LoopCapabilities, type LoopConnector, type LoopControlInput, type LoopIo, type LoopOnboardResult, type LoopStartSpec, type SessionHandle, type WorkerProcess } from "@ancientvoid/contracts";
+import { LOOP_DARK_MODE, type Ack, type AdapterContext, type HealthReport, type LoopCapabilities, type LoopConnector, type LoopControlInput, type LoopIo, type LoopOnboardResult, type LoopStartSpec, type LoopTarget, type SessionHandle, type WorkerProcess } from "@ancientvoid/contracts";
 import { DarkRun, mergeMarker, reviewFileName, type DarkCursor, type DarkFeedback } from "./dark.ts";
-import { briefBlock, composeCriteria, epicTasks, hasTargetFile, parseCriteria, plannedCriteria, readRequirement, reviewCriteria } from "./plan.ts";
+import { briefBlock, composeCriteria, epicTasks, hasTargetFile, listTargets, parseCriteria, plannedCriteria, readRequirement, reviewCriteria } from "./plan.ts";
 import { agentGuard, readExitFile, wrapAgentTurn } from "./shell.ts";
 
 /** Ziel-Schlüssel (Epic oder Bug), gleiche Form wie im Beobachter-Connector `ralph`. */
@@ -129,7 +129,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
     gates: ["verify", "review", "ci", "merge"],
     asks: "none",
     options: [
-      { key: "target", label: "Ziel (Epic, Bug oder neuer Kurzname)", kind: "text", required: true, placeholder: "z. B. EPIC-P54, BUG-0170 oder export-csv" },
+      { key: "target", label: "Ziel (Epic, Aufgabe, Bug, ADR oder neuer Kurzname)", kind: "target", required: true, placeholder: "aus der Liste wählen oder z. B. EPIC-P54, T54.1, BUG-0170, ADR-0141, export-csv" },
       { key: "command", label: "Agenten-Befehl (Prompt als {prompt} oder letztes Argument)", kind: "text", required: true, placeholder: "claude -p {prompt} · codex exec {prompt} · pi {prompt}" },
       { key: "maxTurns", label: "Turn-Limit", kind: "text", placeholder: String(defaultMaxTurns) },
       { key: "existing", label: "Dark: früherer Lauf am Ziel", kind: "select", choices: [{ value: "continue", label: "weiterführen" }, { value: "fresh", label: "neu beginnen" }] },
@@ -733,6 +733,10 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
     },
     async onboard(): Promise<LoopOnboardResult> {
       return { ok: false, detail: "ralph-hub braucht keine Einrichtung pro Repo" };
+    },
+    /** ADR-0142: die Dokumente des Projekts als Ziele — Epics mit Aufgaben, Bugs, ADRs, PRD. Ein Lesefehler lässt Einträge weg, nie den Wurf. */
+    async listTargets(project: string): Promise<LoopTarget[]> {
+      return listTargets(project);
     },
     resumesAfterRestart(spec: LoopStartSpec, cursor: unknown): boolean {
       // Ein Dark-Lauf ist nie „fertig und vergessen“: auch blockiert muss er „Weiter“ annehmen.
