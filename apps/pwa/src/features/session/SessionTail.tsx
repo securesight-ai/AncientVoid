@@ -267,7 +267,7 @@ export function SessionTail({
   /** Marke derselben Bitte: ein zweiter Tipp auf dieselbe Karte ist eine neue Bitte. */
   seqAt?: number;
   /** EPIC-P48 / ADR-0071: Graph-, Git- oder Datei-Tab (Hash-Routen). */
-  initialTab?: "graph" | "git" | "datei";
+  initialTab?: "graph" | "git" | "datei" | "forge";
   initialFile?: string | null;
   workspaceTab?: SessionTab;
   tile?: TileContext;
@@ -522,11 +522,13 @@ export function SessionTail({
           ? "graph"
           : initialTab === "git"
             ? "git"
-            : initialFile
-              ? "datei"
-              : loadFilter() === "lesen"
-                ? "chat"
-                : "verlauf"),
+            : initialTab === "forge"
+              ? "forge"
+              : initialFile
+                ? "datei"
+                : loadFilter() === "lesen"
+                  ? "chat"
+                  : "verlauf"),
   );
   const [graphFull, setGraphFull] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -1858,7 +1860,10 @@ export function SessionTail({
       id: "forge",
       label: t("session.gitlab_tab"),
       icon: "forge",
-      show: () => setActiveTab("forge"),
+      show: () => {
+        setActiveTab("forge");
+        location.hash = `${sessionHash(session.id, remoteHost(session.hostId))}/forge`;
+      },
     },
     { id: "suche", label: t("session.search"), icon: "suche", show: showSucheTab },
     ...(workspacePossible || pc.open || activeTab === "umgebung"

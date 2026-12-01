@@ -52,6 +52,7 @@ export * from "./workspace/runtime.ts";
 export * from "./workspace/main-sync.ts";
 export * from "./reviews/review.ts";
 export * from "./forge/forge.ts";
+export * from "./vcs/surfaces.ts";
 export * from "./graph/graph.ts";
 export * from "./git-graph/git-graph.ts";
 export * from "./entire/entire.ts";

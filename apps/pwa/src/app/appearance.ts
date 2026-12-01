@@ -1,3 +1,4 @@
+import { VCS_PROVIDER_IDS, type VcsProviderId } from "@ancientvoid/contracts";
 import { getTheme, THEME_KEY, type Theme } from "./theme.ts";
 
 /**
@@ -9,6 +10,7 @@ const KEY = "ancientvoid.appearance";
 export const APPEARANCE_EVENT = "ancientvoid:appearance";
 
 export type FontId = "jetbrains-mono" | "ibm-plex-mono" | "inter" | "atkinson" | "system-sans" | "system-mono";
+export type { VcsProviderId };
 
 export interface FontChoice {
   id: FontId;
@@ -37,6 +39,8 @@ export interface Appearance {
   fontUi: FontId;
   fontCode: FontId;
   fontScale: number;
+  /** ADR-0136: Provider-Farben der VCS-Kürzel; null/fehlend = Default je Provider. */
+  vcsColors: Partial<Record<VcsProviderId, string | null>>;
 }
 
 /** EPIC-P43 T43.1 (E2): Void-Violett. Wer schon gewählt hat, behält seine Farbe — gespeichert wird nur die Abweichung. */
@@ -44,12 +48,21 @@ export const DEFAULT_ACCENT = { dark: "#b58cff", light: "#6a3cc9" } as const;
 /** EPIC-P43 T43.1 (E1): die Ruf-Farbe („du bist dran“) ist fest und nie der Akzent; Werte wie --call in 01-base.css. */
 export const CALL_COLOR = { dark: "#ff9a3c", light: "#9c4d00" } as const;
 
+/** ADR-0136: dezente Defaults je VCS-Provider (Karten-Kürzel). */
+export const DEFAULT_VCS_COLORS: Record<VcsProviderId, string> = {
+  git: "#e06c5c",
+  gitlab: "#e24329",
+  github: "#8b949e",
+  entire: "#5ec8a0",
+};
+
 export const DEFAULT_APPEARANCE: Appearance = {
   accent: { dark: null, light: null },
   // EPIC-P43 T43.1 (E3): Inter für Text und Bedienung. Eine gespeicherte Wahl (auch JetBrains Mono) bleibt.
   fontUi: "inter",
   fontCode: "jetbrains-mono",
   fontScale: 1,
+  vcsColors: {},
 };
 
 // ---------- Farbmathematik ----------
@@ -187,7 +200,13 @@ export function parseAppearance(raw: string | null): Appearance {
     return DEFAULT_APPEARANCE;
   }
   if (!data || typeof data !== "object" || Array.isArray(data)) return DEFAULT_APPEARANCE;
-  const d = data as { accent?: { dark?: unknown; light?: unknown }; fontUi?: unknown; fontCode?: unknown; fontScale?: unknown };
+  const d = data as {
+    accent?: { dark?: unknown; light?: unknown };
+    fontUi?: unknown;
+    fontCode?: unknown;
+    fontScale?: unknown;
+    vcsColors?: unknown;
+  };
   const ui = FONTS.find((f) => f.id === d.fontUi);
   const code = FONTS.find((f) => f.id === d.fontCode && f.mono);
   return {
@@ -195,11 +214,37 @@ export function parseAppearance(raw: string | null): Appearance {
     fontUi: ui?.id ?? DEFAULT_APPEARANCE.fontUi,
     fontCode: code?.id ?? DEFAULT_APPEARANCE.fontCode,
     fontScale: typeof d.fontScale === "number" ? clampFontScale(d.fontScale) : 1,
+    vcsColors: parseVcsColors(d.vcsColors),
   };
 }
 
+function parseVcsColors(raw: unknown): Partial<Record<VcsProviderId, string | null>> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: Partial<Record<VcsProviderId, string | null>> = {};
+  for (const id of VCS_PROVIDER_IDS) {
+    const value = (raw as Record<string, unknown>)[id];
+    if (value === null) out[id] = null;
+    else if (typeof value === "string") {
+      const hex = normalizeHex(value);
+      if (hex) out[id] = hex;
+    }
+  }
+  return out;
+}
+
+function vcsColorsAreDefault(colors: Partial<Record<VcsProviderId, string | null>>): boolean {
+  return VCS_PROVIDER_IDS.every((id) => colors[id] == null);
+}
+
 export function isDefaultAppearance(a: Appearance): boolean {
-  return a.accent.dark === null && a.accent.light === null && a.fontUi === DEFAULT_APPEARANCE.fontUi && a.fontCode === DEFAULT_APPEARANCE.fontCode && a.fontScale === 1;
+  return (
+    a.accent.dark === null &&
+    a.accent.light === null &&
+    a.fontUi === DEFAULT_APPEARANCE.fontUi &&
+    a.fontCode === DEFAULT_APPEARANCE.fontCode &&
+    a.fontScale === 1 &&
+    vcsColorsAreDefault(a.vcsColors)
+  );
 }
 
 export function getAppearance(): Appearance {
@@ -224,6 +269,11 @@ export function applyAppearance(a: Appearance, theme: Theme, root: StyleTarget =
   set("--font-ui", a.fontUi === DEFAULT_APPEARANCE.fontUi ? null : (font(a.fontUi)?.stack ?? null));
   set("--font-code", a.fontCode === DEFAULT_APPEARANCE.fontCode ? null : (font(a.fontCode)?.stack ?? null));
   set("--font-scale", a.fontScale === 1 ? null : String(a.fontScale));
+  for (const id of VCS_PROVIDER_IDS) {
+    const chosen = a.vcsColors[id];
+    if (typeof chosen === "string") root.style.setProperty(`--vcs-${id}`, chosen);
+    else root.style.removeProperty(`--vcs-${id}`);
+  }
 }
 
 /** Live-Vorschau (Farbwähler, Schriftwahl): wirkt auf die Seite, ohne zu speichern. */

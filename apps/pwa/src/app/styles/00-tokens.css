@@ -97,6 +97,11 @@
   --accent-ink: var(--void-ink);
   --call: var(--amber-400);
   --call-ink: var(--amber-ink);
+  /* ADR-0136: VCS-Kürzel auf Session-Karten (Appearance darf überschreiben). */
+  --vcs-git: #e06c5c;
+  --vcs-gitlab: #e24329;
+  --vcs-github: #8b949e;
+  --vcs-entire: #5ec8a0;
   --info: var(--cyan-400);
   --info-ink: var(--cyan-ink);
   --ok: var(--mint-400);
@@ -206,6 +211,10 @@
   --accent-ink: var(--paper);
   --call: var(--amber-700);
   --call-ink: var(--paper);
+  --vcs-git: #c24b3c;
+  --vcs-gitlab: #c93a1a;
+  --vcs-github: #57606a;
+  --vcs-entire: #1f8a64;
   --info: var(--cyan-700);
   --info-ink: var(--paper);
   /* EPIC-P43 AC-P43-4 / AI-P43-2: ≥ 4,5:1 auf --bg und --bg-elev. */

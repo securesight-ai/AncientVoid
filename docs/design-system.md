@@ -88,6 +88,10 @@ Drei Schichten: **Primitiv** (nur Hex/rgb, nur in `00-tokens.css`) →
 | `--accent-ink` | semantik | `var(--void-ink)` |
 | `--call` | semantik | `var(--amber-400)` |
 | `--call-ink` | semantik | `var(--amber-ink)` |
+| `--vcs-git` | semantik | `#e06c5c` |
+| `--vcs-gitlab` | semantik | `#e24329` |
+| `--vcs-github` | semantik | `#8b949e` |
+| `--vcs-entire` | semantik | `#5ec8a0` |
 | `--info` | semantik | `var(--cyan-400)` |
 | `--info-ink` | semantik | `var(--cyan-ink)` |
 | `--ok` | semantik | `var(--mint-400)` |

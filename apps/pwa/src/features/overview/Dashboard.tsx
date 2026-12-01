@@ -20,6 +20,7 @@ import { runProgress } from "../session/run-progress.ts";
 import { metricView, totalCostText } from "../../shared/metrics.ts";
 import { ago } from "../../shared/status.ts";
 import { StatusDot } from "../../shared/StatusDot.tsx";
+import { VcsRail } from "../vcs/VcsRail.tsx";
 import { StartGuide, FirstSuccessSignal } from "./StartGuide.tsx";
 import { emptyText, showStartGuide } from "./start-guide.ts";
 import { initSeen, isUnseen, seenKey } from "../../shared/seen.ts";
@@ -781,50 +782,54 @@ function SessionRow({
       )}
       {approval && decidableOnCard(approval) && <CardDecision req={approval} onDecided={() => onDecided(approval.id)} />}
       <div class="session-card-actions">
-        {/* EPIC-P48: Repo-Graph dieser Session direkt aus der Übersichtskarte (unten links). */}
-        <button
-          class="link-btn graph-open row-action"
-          type="button"
-          aria-label={t("common.open_repo_graph", { "name": name })}
-          title={t("common.repo_graph")}
-          onClick={() => (location.hash = graphHash(session.id, remoteHost(session.hostId)))}
-        >
-          <TabIcon name="graph" />
-        </button>
-        <button class="link-btn row-action" type="button" aria-pressed={session.pinned === true} onClick={() => void onPin(session)}>
-          {session.pinned ? t("common.detach") : t("common.pin")}
-        </button>
-        <button class="link-btn row-action" type="button" onClick={() => void onArchive(session)}>
-          {session.archived ? t("common.unarchive") : t("common.archive_btn")}
-        </button>
-        {session.archived && (
-          <button class="link-btn danger row-action" type="button" onClick={() => onDelete(session)}>
-            {t("common.delete")}
+        {/* ADR-0136: VCS-Kürzel links unten; Housekeeping rechts bleibt wie bisher. */}
+        <VcsRail session={session} name={name} />
+        <div class="session-card-actions-end">
+          {/* EPIC-P48: Repo-Graph dieser Session direkt aus der Übersichtskarte. */}
+          <button
+            class="link-btn graph-open row-action"
+            type="button"
+            aria-label={t("common.open_repo_graph", { "name": name })}
+            title={t("common.repo_graph")}
+            onClick={() => (location.hash = graphHash(session.id, remoteHost(session.hostId)))}
+          >
+            <TabIcon name="graph" />
           </button>
-        )}
-        <span class="row-menu-wrap">
-          <button class="link-btn row-menu-btn" type="button" aria-label={t("common.actions_for", { "name": name })} title={t("common.actions")} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((on) => !on)}>
-            <TabIcon name={"mehr"} />
+          <button class="link-btn row-action" type="button" aria-pressed={session.pinned === true} onClick={() => void onPin(session)}>
+            {session.pinned ? t("common.detach") : t("common.pin")}
           </button>
-          {menuOpen && (
-            <div class="row-menu" role="menu" aria-label={t("common.actions_for", { "name": name })}>
-              {actions.map((a) => (
-                <button
-                  key={a.label}
-                  type="button"
-                  role="menuitem"
-                  class={a.danger ? "danger" : ""}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    a.run();
-                  }}
-                >
-                  {a.label}
-                </button>
-              ))}
-            </div>
+          <button class="link-btn row-action" type="button" onClick={() => void onArchive(session)}>
+            {session.archived ? t("common.unarchive") : t("common.archive_btn")}
+          </button>
+          {session.archived && (
+            <button class="link-btn danger row-action" type="button" onClick={() => onDelete(session)}>
+              {t("common.delete")}
+            </button>
           )}
-        </span>
+          <span class="row-menu-wrap">
+            <button class="link-btn row-menu-btn" type="button" aria-label={t("common.actions_for", { "name": name })} title={t("common.actions")} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((on) => !on)}>
+              <TabIcon name={"mehr"} />
+            </button>
+            {menuOpen && (
+              <div class="row-menu" role="menu" aria-label={t("common.actions_for", { "name": name })}>
+                {actions.map((a) => (
+                  <button
+                    key={a.label}
+                    type="button"
+                    role="menuitem"
+                    class={a.danger ? "danger" : ""}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      a.run();
+                    }}
+                  >
+                    {a.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </span>
+        </div>
       </div>
       {handoverOpen && (
         <HandoverModal

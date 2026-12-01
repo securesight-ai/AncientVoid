@@ -151,4 +151,10 @@ describe("Anhang-Route (Bild-Link aus einer Agent-Nachricht)", () => {
     expect(parseAppHash("#/sessions/s1/browser")).toEqual({ view: "tail", sessionId: "s1", browser: true });
     expect(parseAppHash("#/hosts/h2/sessions/s1/code/src%2Fa.ts:L12")).toEqual({ view: "tail", hostId: "h2", sessionId: "s1", code: { path: "src/a.ts", line: 12 } });
   });
+
+  it("ADR-0136: git- und forge-Hashes öffnen den Session-Tab", () => {
+    expect(parseAppHash("#/sessions/s1/git")).toEqual({ view: "tail", sessionId: "s1", tab: "git" });
+    expect(parseAppHash("#/sessions/s1/forge")).toEqual({ view: "tail", sessionId: "s1", tab: "forge" });
+    expect(parseAppHash("#/hosts/h2/sessions/s1/forge")).toEqual({ view: "tail", hostId: "h2", sessionId: "s1", tab: "forge" });
+  });
 });

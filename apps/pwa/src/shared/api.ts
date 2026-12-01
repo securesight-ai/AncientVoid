@@ -7,7 +7,7 @@ import type { KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, Kno
 import type { PentestJobDetail, PentestScanJob, PentestSettingsResponse, PentestStatus, PentestTargetsResponse, ScanProfile, ScanTargetEntry, ScanTool, ScanToolDecl } from "@ancientvoid/contracts";
 export type { PromptRecommendation, SkillArtifact, RewriteEngine, SkippedEngine };
 import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, BrowserAction, BrowserFeedbackInput, BrowserPick, BrowserStatus, BrowserTestCase, BrowserTestRun, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, GraphDiagnosis, GraphReport, ProjectTrust, FileRange, TreeListing, LoopInfo, LoopOnboardResult, LoopSpec, ReleaseNotesDetail, ReleaseNotesListReport, SttStreamTicket, TerminalList, TerminalTarget, TerminalTicket, VaultBrowse, VaultFile, VaultListing, VaultRead, VaultState, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
-import type { EntireCheckpoint, EntireResult, EntireTimeline, EntireTrails } from "@ancientvoid/contracts";
+import type { EntireCheckpoint, EntireResult, EntireTimeline, EntireTrails, VcsSurfacesReport } from "@ancientvoid/contracts";
 export type { TerminalTarget };
 import type { TtsSettingsPatch, TtsSettingsView, TtsStatusResponse } from "@ancientvoid/contracts";
 import type { SessionTextSearchResponse, TranscriptRole, UnifiedSearchResponse } from "@ancientvoid/contracts";
@@ -1429,6 +1429,8 @@ function createHubApi(P: (path: string) => string) {
   graphDiagnose: (target: string) => api<GraphDiagnosis>(P(`/api/graph/diagnose?${target}`), { method: "POST", body: "{}" }),
   /** ADR-0071: Commit-DAG mit Branches/Parents/Dateien. */
   gitGraph: (target: string) => api<GitGraphReport>(P(`/api/git-graph?${target}`)),
+  /** ADR-0136: verfügbare VCS-Surfaces für Session-Karten. */
+  vcsSurfaces: (sessionId: string) => api<VcsSurfacesReport>(P(`/api/vcs-surfaces?session=${encodeURIComponent(sessionId)}`)),
   /** ADR-0132: Entire neben der Git-Seite, nur lesend. „Nicht verbunden“ kommt als `ok: false`. */
   entireTrails: (target: string) => api<EntireResult<EntireTrails>>(P(`/api/entire/trails?${target}`), entireInit()),
   entireTimeline: (target: string, trail: number, branch: string) =>
