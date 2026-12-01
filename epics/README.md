@@ -1,4 +1,4 @@
-# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P98)
+# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P98; P96 Dark Fabric)
 
 **On hold seit 15.11.2026 (Nutzerentscheid): P30 und P31.** Beide bleiben
 im Inventar, sind aber aus Empfehlungen für die nächste Arbeit ausgeschlossen.
@@ -392,6 +392,10 @@ eigenes Go.
 ## Nutzerauftrag vom 30.11.2026 — Tracker im Gleichgang: roter Nightly, Drift, doppelte IDs
 
 [P94](EPIC-P94-tracker-im-gleichgang.md) folgt der Tracker-Sichtung vom 30.11.2026: Der Nightly ist seit 26.11. in jedem Lauf rot (E2E: 40 fehlgeschlagene Tests in 17 Spec-Dateien), und `bugs/`/`epics/` und GitHub driften auseinander (#440 geschlossen bei Akte `in-progress`, `EPIC-P91` und `bug-0188` je doppelt). Das Epic gleicht die E2E-Suite an, macht rote Läufe im Ticket sichtbar (Spec-Liste, Zahl der Läufe in Folge), auditiert SSOT gegen Tracker, zieht doppelte IDs ins PR-Gate und entscheidet über E2E im PR-Gate. **offen (beauftragt 30.11.2026)**; keine blockierende Abhängigkeit (Nutzerauftrag); P30/P31 On hold unberührt; Tracker [#545](https://github.com/securesight-ai/AncientVoid/issues/545). Geschätzt 2–3 Agenten-Wochen.
+
+## Nutzerauftrag vom 01.12.2026 — Dark Fabric (autonome Multi-Factory)
+
+[P96](EPIC-P96-dark-fabric-entire.md) plant Fabric-Admission, Contracts, DAG/Reconciler, Child-Broker, Evidence, Shadow, Fingerprints und Git+Entire-Provenance auf der Hub-Laufzeit; Spur F (Orakel/0058) in `securesight-factory`. Abarbeitung standardmäßig über `ralph-hub` dark, Factory-Tasks getrennt. Architekturanhang: [docs/2026-11-30_dark-fabric-konzept.md](../docs/2026-11-30_dark-fabric-konzept.md). **Planungsentwurf, Umsetzung braucht Go**; Nummer wiederverwendet nach PR #572. Quer-Epic auf P91/P19/P26. Geschätzt 4–6 Agenten-Wochen plus Messläufe.
 
 ## Nutzerauftrag vom 01.12.2026 — Zugänge nutzen, ohne sie preiszugeben
 [P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md): ein fester Ort für `sudo`, SSH, API-Schlüssel und Datenbanken, dessen Pfad der Chat nennt; neue Zugänge werden erkannt und gemeldet (Stufe 1), danach ein Vermittler unter eigenem Konto, damit Agenten die Werte nicht lesen können (Stufe 2, nach Nutzerfreigabe).

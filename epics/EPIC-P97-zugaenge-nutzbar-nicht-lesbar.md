@@ -1,7 +1,7 @@
 # EPIC-P97 — Zugänge: nutzen ohne preiszugeben, Neues wird gemeldet
 
 **Status:** offen, in Umsetzung (Nutzerauftrag 01.12.2026) · **Phase:** P97 · **Dauer:** Stufe 1: 1–2 Agenten-Wochen, Stufe 2: 2–3 Agenten-Wochen · **Tracker:** [#619](https://github.com/securesight-ai/AncientVoid/issues/619)
-**Abhängigkeit:** keine blockierende (Quer-Epic wie P80–P95); baut auf der Schwärzung aus [BUG-0320](../bugs/bug-0320-geheimnisse-im-klartext-im-journal.md) / [ADR-0136](../docs/adr/0136-geheimnisse-nicht-ablegen.md). Stufe 2 startet erst, wenn die AC der Stufe 1 grün sind und der Nutzer die einmalige Einrichtung mit Root-Rechten freigibt. Die Nummer P96 bleibt frei (geschlossener, nicht gemergter PR #572).
+**Abhängigkeit:** keine blockierende (Quer-Epic wie P80–P95); baut auf der Schwärzung aus [BUG-0320](../bugs/bug-0320-geheimnisse-im-klartext-im-journal.md) / [ADR-0136](../docs/adr/0136-geheimnisse-nicht-ablegen.md). Stufe 2 startet erst, wenn die AC der Stufe 1 grün sind und der Nutzer die einmalige Einrichtung mit Root-Rechten freigibt. P96 ist [Dark Fabric](EPIC-P96-dark-fabric-entire.md) (Nummer wiederverwendet nach geschlossenem PR #572).
 
 ## 1. Ziel
 
