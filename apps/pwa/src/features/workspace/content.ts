@@ -41,7 +41,7 @@ export function contentHash(ref: import("./tiles.ts").TileRef | null | undefined
   if (content?.kind === "session") {
     if (content.code) return codeHash(ref.sessionId, content.code.path, content.code.line, ref.hostId);
     if (content.tab === "datei" && content.file) return fileHash(ref.sessionId, content.file, ref.hostId);
-    if (content.tab === "graph" || content.tab === "git") return `${sessionHash(ref.sessionId, ref.hostId)}/${content.tab}`;
+    if (content.tab === "graph" || content.tab === "git" || content.tab === "forge") return `${sessionHash(ref.sessionId, ref.hostId)}/${content.tab}`;
     if (content.tab !== "chat" && content.tab !== "verlauf") return "#/";
   }
   return sessionHash(ref.sessionId, ref.hostId);

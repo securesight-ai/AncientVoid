@@ -6,6 +6,7 @@ import { applyShortcutHints, shortcutHintsOn } from "../../shared/shortcut-hint.
 import { applyDepth3d, depth3dOn } from "../../app/depth3d.ts";
 import { AccentSetting } from "./AccentPicker.tsx";
 import { LanguageSettingRow } from "./LanguageSettings.tsx";
+import { VcsColorSettings } from "./VcsColorSettings.tsx";
 import { SettingRow, SettingsSection, Segmented, Switch } from "./parts.tsx";
 import { Button } from "../../shared/ui/index.ts";
 
@@ -48,6 +49,7 @@ export function AppearanceSettings() {
         />
       </SettingRow>
       <AccentSetting />
+      <VcsColorSettings />
       <SettingRow label={t("settings.ui_zoom")} hint="Strg + Mausrad, Strg + / − , Strg + 0 — 50 % bis 200 %">
         <span class="scale-control">
           <Button aria-label={t("settings.smaller")} title={t("settings.smaller")} disabled={scale <= SCALE_MIN} onClick={() => setScale(scale - SCALE_STEP)}>

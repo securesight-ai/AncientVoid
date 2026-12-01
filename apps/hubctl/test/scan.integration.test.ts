@@ -9,8 +9,9 @@ process.env.AV_LANG = "de";
 
 /** EPIC-P80 (ADR-0118, D6): hubctl scan gegen einen Fake-Hub — dieselbe Route wie die PWA. */
 
-function fakeHub(): Promise<{ url: string; close: () => Promise<void>; requests: { method: string; url: string; body: string }[] }> {
+function fakeHub(): Promise<{ url: string; close: () => Promise<void>; requests: { method: string; url: string; body: string }[]; polls: () => number }> {
   const requests: { method: string; url: string; body: string }[] = [];
+  let polls = 0;
   const server = createServer((req, res) => {
     res.setHeader("content-type", "application/json");
     let body = "";
@@ -21,14 +22,29 @@ function fakeHub(): Promise<{ url: string; close: () => Promise<void>; requests:
       requests.push({ method: req.method ?? "GET", url: req.url ?? "", body });
       if (req.method === "POST" && req.url === "/api/pentest/scan") {
         const parsed = JSON.parse(body) as { target: string; profile: string };
-        if (parsed.target !== "100.64.0.1") {
+        if (parsed.target !== "100.64.0.1" && parsed.target !== "100.64.0.2") {
           // D5: Allowlisten-Abbruch bleibt sichtbar — nie still.
           res.statusCode = 422;
           res.end(JSON.stringify({ error: `Ziel „${parsed.target}" steht nicht auf der Allowliste (D5).` }));
           return;
         }
+        if (parsed.target === "100.64.0.2") {
+          // BUG-0323: der Start antwortet sofort — das Ergebnis kommt erst über die Detail-Route.
+          polls = 0;
+          res.statusCode = 202;
+          res.end(JSON.stringify({ job: { id: "job-poll", target: parsed.target, profile: parsed.profile, state: "running", summary: null } }));
+          return;
+        }
         res.statusCode = 202;
         res.end(JSON.stringify({ job: { id: "6f6a8f3e-1f5d-4c60-9b4c-7a2f3d1e0b12", target: parsed.target, profile: parsed.profile, state: "done", summary: { hosts: 2, hostsUp: 1, portsOpen: 3, truncated: false } } }));
+        return;
+      }
+      if (req.method === "GET" && (req.url ?? "").startsWith("/api/pentest/jobs/")) {
+        polls++;
+        res.statusCode = 202;
+        res.end(JSON.stringify(polls >= 2
+          ? { job: { id: "job-poll", target: "100.64.0.2", profile: "services", state: "done", summary: { hosts: 1, hostsUp: 1, portsOpen: 0, findings: 2, truncated: false } }, parsed: null, output: "Host is up\n", truncated: false }
+          : { job: { id: "job-poll", target: "100.64.0.2", profile: "services", state: "running", summary: null }, parsed: null, output: null, truncated: false }));
         return;
       }
       res.statusCode = 404;
@@ -41,6 +57,7 @@ function fakeHub(): Promise<{ url: string; close: () => Promise<void>; requests:
         url: `http://127.0.0.1:${(server.address() as { port: number }).port}`,
         close: () => new Promise<void>((done, fail) => server.close((err) => (err ? fail(err) : done()))),
         requests,
+        polls: () => polls,
       });
     });
   });
@@ -104,3 +121,16 @@ it("P93: ein unbekanntes Profil bleibt bei der Benutzung-Zeile — die Route ruf
     await hub.close();
   }
 });
+
+it("BUG-0323: antwortet der Start mit einem laufenden Job, pollt hubctl ihn bis zum Ende", async () => {
+  const hub = await fakeHub();
+  try {
+    const out = await run(hub.url, ["scan", "100.64.0.2", "--profile", "services"]);
+    const gedruckt = JSON.parse(out.stdout.slice(out.stdout.indexOf("{"))) as { job?: { state?: string }; output?: string };
+    expect(gedruckt.job?.state).toBe("done");
+    expect(gedruckt.output).toContain("Host is up");
+    expect(hub.polls()).toBeGreaterThanOrEqual(2);
+  } finally {
+    await hub.close();
+  }
+}, 30_000);

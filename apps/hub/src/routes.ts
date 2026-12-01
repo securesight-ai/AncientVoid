@@ -20,6 +20,7 @@ import { registerCodeRoutes } from "./modules/code/code.routes.ts";
 import { registerGraphRoutes } from "./modules/graph/graph.routes.ts";
 import { registerEntireRoutes } from "./modules/entire/entire.routes.ts";
 import { registerGitGraphRoutes } from "./modules/git-graph/git-graph.routes.ts";
+import { registerVcsRoutes } from "./modules/vcs/vcs.routes.ts";
 import { registerReleaseNotesRoutes } from "./modules/release-notes/release-notes.routes.ts";
 import { registerVaultRoutes } from "./modules/vault/vault.routes.ts";
 import { registerSwarmRoutes } from "./modules/swarm/swarm.routes.ts";
@@ -63,6 +64,7 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerCodeRoutes(app, ctx);
   registerGraphRoutes(app, ctx);
   registerGitGraphRoutes(app, ctx);
+  registerVcsRoutes(app, ctx);
   registerEntireRoutes(app, ctx);
   registerReleaseNotesRoutes(app, ctx);
   registerVaultRoutes(app, ctx);

@@ -11,6 +11,7 @@ export * from "./modules/harness/index.ts";
 export * from "./modules/approvals/index.ts";
 export * from "./modules/reviews/index.ts";
 export * from "./modules/forge/index.ts";
+export * from "./modules/vcs/index.ts";
 export * from "./modules/identity/index.ts";
 export * from "./modules/notifications/index.ts";
 export * from "./modules/runs/index.ts";

@@ -1,7 +1,7 @@
 ---
 id: BUG-0321
 slug: artex-zeitgrenze-laeuft-gleich-wie-die-hub-leine
-status: in-progress
+status: done
 severity: S3
 area: core
 instance: dev
@@ -75,6 +75,10 @@ Aufträge 1–3 (kleinere Grenze, direkt bei ARTEX): endete jeweils `timeout` �
 | Ring | Befehl / Datei | Stand vor dem Fix |
 |---|---|---|
 | Unit | `packages/core/test/modules/scan/artex-backend.test.ts` | rot (neuer Fall) |
+
+**Live-Re-Verify (01.12.2026, gemergt in `d7e097d0`):** ein echter Auftrag lief bis an die
+Settle-Grenze und endete im Endzustand — der Hub sah ihn und schrieb das Ergebnis (Job
+`368dc737`, 00:47:09Z). Vor dem Fix brach hier immer der Hub ab.
 
 ## Eingrenzung
 
