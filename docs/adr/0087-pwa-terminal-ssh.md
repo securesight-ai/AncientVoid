@@ -144,3 +144,27 @@ Bildschirmtastatur-Zeile.
   Pfeil/Tab/Bksp-Sequenzen, Sticky-Ctrl, Meta-Regression, schrumpfender
   Viewport resized die Sitzung live) — `e2e/specs/terminal.spec.ts`,
   `--repeat-each=3` grün.
+
+## Nachtrag 2026-12-01 — Touch-Auswahl, UTF-8 über Chunk-Grenzen
+
+Nutzerreport: „Im Terminal sind teilweise Nachrichten falsch dargestellt
+und überlappen, und ich kann nichts kopieren." Drei Ursachen, drei Fixes
+(der dritte folgt mit BUG-0330):
+
+- **Touch-Auswahl (BUG-0329):** xterm.js hört nur auf Mausereignisse; Chrome
+  erzeugt für einen Touch-Drag keine. `terminal-pointer.ts` übersetzt die
+  Geste: Halten (450 ms) → synthetisches `mousedown` im Wortmodus (detail 2,
+  wie die native Textauswahl), Ziehen → `mousemove`, Loslassen → `mouseup`
+  — jeweils mit preventDefault gegen Scrollen, Kompatibilitätsmaus und
+  Chromes Langdruck-Menü (xterm würde sonst die Textarea fokussieren).
+  Kurzer Tipp und Wischen bleiben beim Browser (Scrollen, Fokus). Auf
+  Touch-Geräten (`pointer: coarse`) steht der Hinweis „Markieren: Text
+  halten und ziehen" fest unter der Leiste — statisch, damit fit() die
+  Zeile einrechnet und das Layout nicht springt. Belegt: Unit für die
+  Geste, E2E im Handy-Projekt (Langdruck + Ziehen → „Kopieren" →
+  Zwischenablage exakt; rot ohne Fix).
+- **UTF-8 über Chunk-Grenzen (BUG-0331):** Der Hub dekodierte jeden
+  PTY-Chunk einzeln — ein mehrbyteiges Zeichen über zwei Reads wurde zu
+  zwei �. Jetzt `StringDecoder` je Stream; Backlog-Kürzung und Replay-Stücke
+  zerreissen kein Surrogatpaar mehr (`tailWellFormed`, `splitBacklog`).
+  Belegt: Hub-Integration mit absichtlich geteiltem „ä" (rot ohne Fix).
