@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { Adapter, NormalizedEvent, SessionActivity, SessionHandle, SessionRecord, SessionStatus } from "@ancientvoid/contracts";
+import { secretGuard, type Adapter, type NormalizedEvent, type SessionActivity, type SessionHandle, type SessionRecord, type SessionStatus } from "@ancientvoid/contracts";
 import type { NotificationDraft } from "../notifications/index.ts";
 
 export const WRITER_LEASE_MS = 30_000;
@@ -128,7 +128,7 @@ export interface SessionCreateOptions {
 }
 
 export function originFromPrompt(text: string): string | null {
-  const compact = text.replace(/\s+/gu, " ").trim();
+  const compact = secretGuard.redact(text, { fromUser: true }).replace(/\s+/gu, " ").trim();
   return compact.length > 240 ? `${compact.slice(0, 239).trimEnd()}…` : compact || null;
 }
 
@@ -136,7 +136,7 @@ export function originFromPrompt(text: string): string | null {
  * prefixes the composer adds (Workflow:, /skill, Agent:, Ziel:) and without
  * filler words in front of the actual task. */
 export function sessionTitle(prompt: string): string | null {
-  const line = prompt
+  const line = secretGuard.redact(prompt, { fromUser: true })
     .split("\n")
     .map((l) => l.trim())
     .find((l) => l.length > 0 && !/^(workflow|agent):\s/i.test(l) && !/^\/[\w-]+$/.test(l));

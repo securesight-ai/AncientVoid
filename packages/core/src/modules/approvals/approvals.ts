@@ -1,5 +1,5 @@
 import { randomUUID, createHmac } from "node:crypto";
-import { ToolAssessment, type ApprovalClass, type ApprovalRequest, type ApprovalStatus } from "@ancientvoid/contracts";
+import { secretGuard, ToolAssessment, type ApprovalClass, type ApprovalRequest, type ApprovalStatus } from "@ancientvoid/contracts";
 import type { HubDatabase } from "../../platform/index.ts";
 
 /**
@@ -94,7 +94,7 @@ export class ApprovalService {
       session_id: sessionId,
       class: cls,
       action,
-      summary,
+      summary: secretGuard.redact(summary),
       created_at: now.toISOString(),
       timeout_at: new Date(now.getTime() + timeoutMs).toISOString(),
       status: "pending",

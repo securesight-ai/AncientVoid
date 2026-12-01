@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { symlink, open, readFile, stat, mkdir, rm, writeFile } from "node:fs/promises";
 import { watch } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import type { WorkerProcess, WorkerRunner, WorkerInfo, WorkerSpec } from "@ancientvoid/contracts";
+import { secretGuard, type WorkerProcess, type WorkerRunner, type WorkerInfo, type WorkerSpec } from "@ancientvoid/contracts";
 
 export const TMUX_PREFIX = "ancientvoid-";
 
@@ -85,9 +85,43 @@ function offsetPath(logPath: string): string {
   return `${logPath}.offset`;
 }
 
+/**
+ * BUG-0320: the pane log is on disk before anyone can look at it, so secrets
+ * are overwritten in place — same length, so byte offsets stay valid and
+ * `cat >>` keeps appending. Lines are the unit; invalid UTF-8 stays untouched.
+ */
+export async function scrubFile(path: string, from = 0, to?: number): Promise<void> {
+  const fh = await open(path, "r+");
+  try {
+    const end = to ?? (await fh.stat()).size;
+    if (end <= from) return;
+    const buf = Buffer.alloc(end - from);
+    await fh.read(buf, 0, buf.length, from);
+    const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+    for (let start = 0; start < buf.length; ) {
+      const newline = buf.indexOf(10, start);
+      const stop = newline < 0 ? buf.length : newline;
+      let line: string | null = null;
+      try {
+        line = decoder.decode(buf.subarray(start, stop));
+      } catch {
+        // not text — leave it
+      }
+      if (line !== null) {
+        const masked = secretGuard.mask(line);
+        if (masked !== line) await fh.write(Buffer.from(masked, "utf8"), 0, stop - start, from + start);
+      }
+      start = stop + 1;
+    }
+  } finally {
+    await fh.close();
+  }
+}
+
 /** Tail a file line by line; used to stream pane output captured via pipe-pane. */
 class FileTailer {
   private offset = 0;
+  private scrubbed = 0;
   private watcher?: ReturnType<typeof watch>;
   private closed = false;
   private pumping = false;
@@ -117,6 +151,7 @@ class FileTailer {
     // the existing suite; same class of race P12 T12.2 called "tmux
     // unreliability").
     this.offset = this.startOffset;
+    this.scrubbed = this.startOffset;
     this.watcher = watch(this.path, { persistent: false }, () => void this.pump());
     this.pollTimer = setInterval(() => void this.pump(), 250);
     this.pollTimer.unref();
@@ -144,7 +179,11 @@ class FileTailer {
           // T5.6: bytes of complete, delivered lines — where an adopting
           // hub continues after a crash.
           if (lines.length > 0) {
-            await writeFile(offsetPath(this.path), String(this.offset - Buffer.byteLength(this.buffer, "utf8")));
+            const delivered = this.offset - Buffer.byteLength(this.buffer, "utf8");
+            await writeFile(offsetPath(this.path), String(delivered));
+            // Listeners got the line as written (an adapter may send it back); the file does not keep it.
+            await scrubFile(this.path, this.scrubbed, delivered);
+            this.scrubbed = delivered;
           }
         } finally {
           await fh.close();
@@ -426,6 +465,9 @@ ${wrapperBody}
       }
       tailer.stop();
       pipe?.close();
+      // Once more over everything: a password may have become known only after earlier lines.
+      // The wrapper holds the command line, which can carry the prompt.
+      for (const file of [logPath, `${logPath}.sh`]) await scrubFile(file).catch(() => undefined);
       for (const cb of exitCbs) cb(exitCode);
       // Clean up the remained pane — the log file keeps the evidence.
       // BUG-0157: nur, wenn die Session noch UNSERE Pane enthält — einer
