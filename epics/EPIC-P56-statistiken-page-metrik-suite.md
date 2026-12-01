@@ -1,6 +1,6 @@
 # EPIC-P56 — Statistiken-Page: Modell-, Provider- und Session-Kennzahlen
 
-**Status:** Code steht (Statistik-Grundumfang), Exit offen (Orchestrator-Vergleich und Anbindungen) · **Phase:** P56
+**Status:** Abgeschlossen (eigener Scope; Menschenabnahme nach P000 T000.22; Anbindungen folgen aus ihren Toren) · **Phase:** P56
 **Dauer:** 2 Agenten-Wochen (grobe Schätzung)
 **Abhängigkeit:** Die Grundlage nutzt bestehende Session-/Zug-/Team-Fakten (P21/P40/P60). T56.5, Katalognormalisierung und EUR-Kosten warten auf P31; Compression und AC-P56-6 auf P55. P30/P31 bleiben ausdrücklich On hold.
 
@@ -178,3 +178,20 @@ T56.6 Abnahme; T56.5 bleibt gesperrt.
 ## 9. Definition of Done
 
 Alle T56.* und AC-P56-* mit Evidenz; Reconciliation-Test grün; Abnahme mit Nutzer an echten Sessions.
+
+## 10. Abschluss (01.12.2026, Nutzerauftrag)
+
+Nach dokumentiertem Nutzentscheid wird P56 auf dem **eigenen Scope**
+abgeschlossen: T56.1a/T56.1b, T56.2–T56.4 sind belegt (Reconciliation-Test
+grün, AC-P56-2 bis AC-P56-5 erfüllt; Klein-n und beschreibender Hinweis
+stehen). Die Nutzerabnahme an echten Daten liegt als P000 T000.22 — ein
+Eintrag, ein Ort zum Abhaken.
+
+Was nicht hierher gehört und **nicht** als offener Produktarbeitspunkt
+geführt wird: T56.5 (P55-Compression-Kennzahlen, P31-Katalognamen, EUR-
+Preise) wartet auf seine Tore — P55 ist Planungsentwurf, P30/P31 bleiben
+On hold (Nutzerentscheid 15.11.2026) — und wird bei Freigabe von dort aus
+gezogen. Der Orchestrator-Vergleich (§3.5) bleibt als Notiz stehen, bis
+eine belegte Faktenbasis existiert (P54: Orchestrator lebt auf Team/Loop;
+Live-Lauf ist P000 T000.31). Damit ist der Counter ehrlich: dieses Epic
+hat keine eigene offene Agentenarbeit mehr.
