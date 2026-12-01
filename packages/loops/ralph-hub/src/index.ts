@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, isAbsolute, join } from "node:path";
 import { LOOP_DARK_MODE, type Ack, type AdapterContext, type HealthReport, type LoopCapabilities, type LoopConnector, type LoopControlInput, type LoopIo, type LoopOnboardResult, type LoopStartSpec, type SessionHandle, type WorkerProcess } from "@ancientvoid/contracts";
 import { DarkRun, mergeMarker, reviewFileName, type DarkCursor, type DarkFeedback } from "./dark.ts";
 import { briefBlock, composeCriteria, epicTasks, hasTargetFile, parseCriteria, plannedCriteria, readRequirement, reviewCriteria } from "./plan.ts";
@@ -78,7 +78,15 @@ interface Run {
   /** ADR-0129: Agenten-Züge ohne `gh` (Dark-Arbeit und ihre Review). */
   guardDir: string | null;
   reviewRange: string | null;
+  /**
+   * ADR-0141: wo die Agenten-Züge arbeiten — bei dark der eigene Worktree des Laufs (und der
+   * seiner Review), sonst das Projekt. Epic-Datei, Bug-Datei und Prompt nennen dieses Verzeichnis.
+   */
+  workDir: string;
 }
+
+/** ADR-0141: der Stand des Laufs im Cursor ist führend (K7 — nach einem Neustart steht er wieder da). */
+const workDirOf = (run: Run): string => run.darkCursor?.workDir ?? run.workDir;
 
 /**
  * Ralph im Hub (ADR-0110): der Connector treibt selbst Agenten — JEDE CLI, die einen
@@ -96,6 +104,16 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
   /** ADR-0129: Abfragetakt für PR und Checks (Tests stellen ihn klein). */
   const ciPollMs = typeof config.ciPollMs === "number" && config.ciPollMs >= 1 ? config.ciPollMs : 20_000;
   const gh = typeof config.ghCommand === "string" && config.ghCommand ? config.ghCommand : "gh";
+  /** ADR-0141: wo Dark-Läufe ihre Worktrees anlegen; Vorgabe beim State-Verzeichnis bzw. neben dem Projekt. */
+  const worktreeDirName = typeof config.worktreeDir === "string" && config.worktreeDir ? config.worktreeDir : "";
+  /**
+   * ADR-0141: Worktrees der Dark-Läufe. Liegt das State-Verzeichnis im Projekt (Vorgabe `.ralph`), kommt der
+   * Worktree daneben — ein verschachtelter Checkout im Projekt würde jedes Werkzeug des Projekts stören.
+   */
+  const worktreesDirOf = (project: string): string => {
+    const absolute = stateDirName.includes("/") ? stateDirName : join(project, stateDirName);
+    return worktreeDirName.includes("/") ? worktreeDirName : join(stateDirName.includes("/") ? absolute : join(dirname(project), `.${basename(project)}-ralph`), "dark", "worktrees");
+  };
   /** BUG-0259: Heartbeat-Intervall während eines Agenten-Turns (Tests stellen ihn klein). */
   const heartbeatMs = typeof config.heartbeatMs === "number" && config.heartbeatMs >= 1 ? config.heartbeatMs : 30_000;
 
@@ -148,14 +166,17 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
   /** ADR-0113: State-Datei der Review-Session zum selben Ziel. */
   const reviewStateFile = (workState: string): string => workState.replace(/-state\.json$/, "-review-state.json");
 
-  /** State VOR dem ersten Agenten-Turn anlegen (Deploy-Regel des Ralph-Protokolls). */
-  const seedState = (run: Run, workdir: string): void => {
+  /**
+   * State VOR dem ersten Agenten-Turn anlegen (Deploy-Regel des Ralph-Protokolls). Die Aufgaben kommen aus
+   * dem Arbeitsverzeichnis des Laufs (ADR-0141: sein Worktree), die Datei liegt, wo der Lauf sie hingestellt hat.
+   */
+  const seedState = (run: Run): void => {
     if (existsSync(run.stateFile)) return;
-    const dir = stateDirName.includes("/") ? join(workdir, stateDirName) : join(workdir, stateDirName);
-    mkdirSync(dir, { recursive: true });
-    const tasks = tasksFromEpic(workdir, run.target);
+    const tasks = tasksFromEpic(workDirOf(run), run.target);
+    const total = tasksFromEpic(workDirOf(run), run.target);
+    mkdirSync(dirname(run.stateFile), { recursive: true });
     writeFileSync(run.stateFile, `${JSON.stringify(run.role === "review"
-      ? { epic: run.target, review_of: run.target, status: "running", started_at: new Date().toISOString(), last_progress_at: new Date().toISOString(), tasks_done: [], tasks_total: tasksFromEpic(workdir, run.target), current_task: tasksFromEpic(workdir, run.target)[0] ?? null, notes: ["Review gesät (ADR-0113): deterministische Endchecks laufen lassen, Fazit je Aufgabe in notes schreiben."] }
+      ? { epic: run.target, review_of: run.target, status: "running", started_at: new Date().toISOString(), last_progress_at: new Date().toISOString(), tasks_done: [], tasks_total: total, current_task: total[0] ?? null, notes: ["Review gesät (ADR-0113): deterministische Endchecks laufen lassen, Fazit je Aufgabe in notes schreiben."] }
       : { epic: run.target, status: "running", started_at: new Date().toISOString(), last_progress_at: new Date().toISOString(), tasks_done: [], tasks_total: tasks, current_task: tasks[0] ?? null, notes: [] }, null, 2)}\n`);
   };
 
@@ -185,18 +206,18 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
   /** ADR-0133: Der Branch steht — Tasks und Auftrag kommen von dort, ein neuer Lauf beginnt mit frischem State. */
   const branchReady = (run: Run, continued: boolean): void => {
     const cursor = run.darkCursor!;
-    cursor.tasks = tasksFromEpic(run.ctx.workdir, run.target, true);
-    const requirement = inheritedRequirement(run) ?? readRequirement(run.ctx.workdir, run.target, run.goal);
+    cursor.tasks = tasksFromEpic(workDirOf(run), run.target, true);
+    const requirement = inheritedRequirement(run) ?? readRequirement(workDirOf(run), run.target, run.goal);
     if (requirement) cursor.requirement = requirement;
     const state = readState(run.stateFile);
     if (!continued || !state.ok || strings(state.value.tasks_done).length === 0) rmSync(run.stateFile, { force: true });
-    seedState(run, run.ctx.workdir);
+    seedState(run);
   };
 
   /** ADR-0133: Den Arbeits-State für einen weiteren Versuch öffnen. */
   const reopenState = (run: Run, feedback: DarkFeedback | undefined): void => {
     if (!readState(run.stateFile).ok) rmSync(run.stateFile, { force: true });
-    seedState(run, run.ctx.workdir);
+    seedState(run);
     const doc = readState(run.stateFile);
     if (!doc.ok) return;
     const total = strings(doc.value.tasks_total);
@@ -241,7 +262,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
     const done = count(state.tasks_done) ?? 0;
     if (run.role === "review") {
       return [
-        `Du bist der Agent-Review des Ralph-Loop-Ziels „${run.target}“ im Verzeichnis ${run.ctx.workdir}.`,
+        `Du bist der Agent-Review des Ralph-Loop-Ziels „${run.target}“ im Verzeichnis ${workDirOf(run)}.`,
         `Review-State-Datei (Wahrheit über diesen Review): ${run.stateFile}`,
         `Arbeits-State des Ziels: ${run.stateFile.replace(/-review-state\.json$/, "-state.json")}`,
         "",
@@ -266,7 +287,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
     // ADR-0133 Nachtrag: Ein Zug, der die weitergelaufene Basis holt, darf mergen — sonst nie.
     const baseSync = run.dark ? run.darkCursor?.feedback?.syncBase : undefined;
     return [
-      `Du arbeitest im Ralph-Goal-Gate-Loop am Ziel „${run.target}“ im Verzeichnis ${run.ctx.workdir}.`,
+      `Du arbeitest im Ralph-Goal-Gate-Loop am Ziel „${run.target}“ im Verzeichnis ${workDirOf(run)}.`,
       `State-Datei (Wahrheit über Fortschritt): ${run.stateFile}`,
       `Stand: ${done} von ${total} Aufgaben erledigt, aktuelle Aufgabe: ${s(state.current_task, 120) ?? "erste offene Aufgabe"}.`,
       `Turn ${run.turns + 1} von maximal ${turnBudget(run)}${lastExit !== null ? `, letzter Agenten-Exit-Code: ${lastExit}` : ""}.`,
@@ -280,7 +301,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
         ? [
             baseSync
               ? `5. Dark-Lauf (ADR-0129): Der Branch ${run.dark.branch} steht im Konflikt mit origin/${baseSync}. Hol die Basis mit \`git merge origin/${baseSync}\` in den Branch und löse die Konflikte (kein Rebase, kein Force-Push, nie auf den Basis-Branch). Danach alles committen. Das Holen der Basis gilt nur für diesen Zug.`
-              : `5. Dark-Lauf (ADR-0129): Der Branch ${run.dark.branch} ist ausgecheckt. Committe dort alles; kein pull, rebase oder merge, nie auf den Basis-Branch.`,
+              : `5. Dark-Lauf (ADR-0129): Der Branch ${run.dark.branch} ist ausgecheckt${run.darkCursor?.workDir ? " — in einem eigenen Worktree dieses Laufs, frisch von der Basis; Abhängigkeiten des Projekts installierst du bei Bedarf selbst" : ""}. Committe dort alles; kein pull, rebase oder merge, nie auf den Basis-Branch.`,
             "Kein Push, kein PR, kein Merge — das macht ausschließlich der Hub, gh ist gesperrt. Nichts unter .github/ ändern.",
           ]
         : ["5. Arbeite auf einem Branch ralph/${target} — keine Commits auf main, kein Push/Merge ohne Anweisung."]),
@@ -437,7 +458,8 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
         // ADR-0129: Dark-Züge laufen ohne gh; die Hülle hält den echten Exit-Code fest.
         const guard = run.guardDir ? agentGuard(run.guardDir) : null;
         const exitFile = run.guardDir ? join(run.guardDir, `turn-${run.role}.code`) : null;
-        run.worker = await run.ctx.spawnWorker(exitFile ? wrapAgentTurn(argv, exitFile) : argv, { name, ...(guard ? { env: guard.env } : {}) });
+        const cwd = workDirOf(run) !== run.ctx.workdir ? workDirOf(run) : undefined;
+        run.worker = await run.ctx.spawnWorker(exitFile ? wrapAgentTurn(argv, exitFile, cwd) : argv, { name, ...(guard ? { env: guard.env } : {}) });
         run.worker.onStdout((chunk) => {
           run.tail = (run.tail + chunk).slice(-TAIL_BYTES);
         });
@@ -528,6 +550,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
       stateDirName,
       runDir,
       runId: run.ctx.sessionId,
+      worktreesDir: worktreesDirOf(run.ctx.workdir),
       gh,
       pollMs,
       ciPollMs,
@@ -547,7 +570,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
       branchReady: (continued) => branchReady(run, continued),
       proposedCriteria: () => {
         const cursor = run.darkCursor!;
-        const tasks = epicTasks(run.ctx.workdir, run.target, true).filter((t) => cursor.tasks.includes(t.id));
+        const tasks = epicTasks(workDirOf(run), run.target, true).filter((t) => cursor.tasks.includes(t.id));
         const doc = readState(run.stateFile);
         const base = tasks.length > 0 ? tasks : plannedCriteria(doc.ok ? doc.value.acceptance : undefined);
         return composeCriteria(base, cursor.requirement ?? null);
@@ -583,12 +606,14 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
         phase: "prepare",
         tasks: old.tasks,
         ...(old.originalBranch ? { originalBranch: old.originalBranch } : {}),
+        ...(old.workDir ? { workDir: old.workDir } : {}),
         ...(verdict.previous ? { previous: verdict.previous } : {}),
       };
       run.turns = 0;
       run.paused = false;
       run.open = true;
       run.last.clear();
+      run.workDir = old.workDir ?? run.workDir;
       run.dark = darkRunFor(run, false);
       run.health = { state: "healthy" };
       save(run);
@@ -629,8 +654,11 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
       const dark = spec.mode === LOOP_DARK_MODE;
       const darkRun = spec.options.darkRun;
       const reviewRun = spec.options.reviewRun;
-      if (darkRun !== undefined || reviewRun !== undefined) {
+      // ADR-0141: die Review eines Dark-Laufs prüft in dessen Worktree; der Hub (der Lauf) nennt ihn.
+      const reviewWorkDir = spec.options.workDir;
+      if (darkRun !== undefined || reviewRun !== undefined || reviewWorkDir !== undefined) {
         if (role !== "review" || !RUN_KEY.test(darkRun ?? "") || !RUN_KEY.test(reviewRun ?? "")) throw new Error("darkRun/reviewRun gibt es nur gemeinsam an einer Dark-Review");
+        if (reviewWorkDir !== undefined && !isAbsolute(reviewWorkDir)) throw new Error("workDir einer Dark-Review muss ein absoluter Pfad sein");
       }
       if (dark) {
         if (role !== "work") throw new Error("Betriebsart dark gilt nur für den Arbeitslauf");
@@ -672,6 +700,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
         briefFile: darkRun ? join(absolute, "dark", darkRun, `brief-${reviewRun}.json`) : null,
         guardDir: dark ? join(absolute, "dark", runId) : darkRun ? join(absolute, "dark", darkRun) : null,
         reviewRange: darkRun ? (spec.options.reviewRange ?? "").replace(/[^0-9a-f.]/g, "") || null : null,
+        workDir: reviewWorkDir ?? resumed?.dark?.workDir ?? ctx.workdir,
       };
       if (dark) {
         run.dark = darkRunFor(run, spec.options.existing === "fresh");
@@ -681,7 +710,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
       // Ein beendeter Lauf rührt nach einem Neustart nichts mehr an — auch keine State-Datei,
       // die inzwischen ein neuer Lauf am selben Ziel benutzen kann.
       if (!run.open) run.health = { state: "degraded", detail: "Lauf beendet" };
-      else if (!dark || !run.dark!.done) seedState(run, ctx.workdir);
+      else if (!dark || !run.dark!.done) seedState(run);
       runs.set(ctx.sessionId, run);
       ctx.signal.addEventListener("abort", () => closeRun(runs.get(ctx.sessionId) ?? run), { once: true });
       if (run.open) run.grinding = supervise(run);

@@ -38,7 +38,7 @@ const textOf = (e: NormalizedEvent): string => {
  * ADR-0133: ein Dark-Lauf wird vollständig übergeben — Auftrag, Kriterien,
  * Branch, PR und der Halt, an dem er steht. Alles aus seinen `loop.*`-Ereignissen.
  */
-function darkRun(sorted: readonly NormalizedEvent[]): { lines: string[]; branch: string | null } | null {
+function darkRun(sorted: readonly NormalizedEvent[]): { lines: string[]; branch: string | null; workDir: string | null } | null {
   const loop = sorted.flatMap((e) => (e.type === "system" ? [{ seq: e.seq, p: e.payload as Record<string, unknown> }] : [])).filter((e) => e.p.mode === "dark" && typeof e.p.kind === "string");
   if (loop.length === 0) return null;
   const text = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
@@ -51,8 +51,11 @@ function darkRun(sorted: readonly NormalizedEvent[]): { lines: string[]; branch:
   const branch = field("branch");
   const requirement = field("requirement");
   const prUrl = field("prUrl");
+  // ADR-0141: der Lauf arbeitete in seinem eigenen Worktree — dort liegt der Branch ausgecheckt.
+  const workDir = field("workDir");
   return {
     branch,
+    workDir,
     lines: [
       "",
       `Dark-Lauf am Ziel ${field("epic") ?? "?"} (ohne Menschen, Merge sonst nur durch den Hub) — ${halted ? `angehalten am Gate ${text(halted.gate) ?? "?"}` : "unterbrochen"}.`,
@@ -60,6 +63,7 @@ function darkRun(sorted: readonly NormalizedEvent[]): { lines: string[]; branch:
       ...(requirement ? [`Anforderung: ${clip(requirement, 600)}`] : []),
       ...(criteria?.length ? [`Abnahmekriterien: ${clip(criteria.join(", "), 200)}`] : []),
       ...(branch ? [`Branch: ${branch}`] : []),
+      ...(workDir ? [`Worktree: ${workDir} (der Branch liegt dort ausgecheckt)`] : []),
       ...(prUrl ? [`Pull Request: ${prUrl}`] : []),
     ],
   };
@@ -93,7 +97,9 @@ export function buildHandoverPrompt(events: readonly NormalizedEvent[], ctx: Han
     ...(answers.length > 0 ? ["", "Zuletzt gesagt:", ...answers.map((e) => `- ${clip(textOf(e), 300)}`)] : []),
     ...(tools.size > 0 ? ["", `Werkzeuge bisher: ${[...tools].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([n, c]) => `${n} ×${c}`).join(", ")}`] : []),
     "",
-    dark?.branch
+    dark?.workDir
+      ? `Wechsle in den Worktree (\`cd ${dark.workDir}\`; dort ist ${dark.branch} ausgecheckt — ein zweiter Checkout desselben Branches scheitert), prüfe \`git status\` und \`git log\`, wiederhole nichts Erledigtes und führe die Arbeit zu Ende. Merge nur mit ausdrücklichem Auftrag.`
+      : dark?.branch
       ? `Wechsle auf den Branch (\`git switch ${dark.branch}\`; ist er anderswo ausgecheckt, arbeite dort), prüfe \`git status\` und \`git log\`, wiederhole nichts Erledigtes und führe die Arbeit zu Ende. Merge nur mit ausdrücklichem Auftrag.`
       : "Das Arbeitsverzeichnis enthält schon die bisherigen Änderungen. Prüfe zuerst `git status` und `git diff`, wiederhole nichts Erledigtes und mache dort weiter, wo es aufgehört hat.",
   ];
