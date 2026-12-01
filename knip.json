@@ -21,6 +21,7 @@
     "mosquitto",
     "mosquitto_passwd",
     "opencode",
+    "openssl",
     "rg",
     "script",
     "tesseract",

@@ -18,7 +18,7 @@ export interface HttpRule {
   /** Path for `av-zugang check`. */
   check?: string;
 }
-interface PostgresRule {
+export interface PostgresRule {
   port: number;
   host: string;
   dbPort: number;
@@ -39,7 +39,7 @@ export interface SshRule {
   /** Password, or the key's passphrase. */
   secret?: string;
 }
-interface SudoRule {
+export interface SudoRule {
   command: string[];
   /** Whether the command may start further programs. */
   allowExec: boolean;
@@ -67,7 +67,7 @@ const USER = /^[A-Za-z_][A-Za-z0-9_.-]{0,62}$/;
 const HEADER = /^[A-Za-z0-9-]{1,64}$/;
 const LINE = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$/;
 
-function isLoopback(host: string): boolean {
+export function isLoopback(host: string): boolean {
   return host === "localhost" || host === "::1" || host === "[::1]" || /^127\.\d+\.\d+\.\d+$/.test(host);
 }
 
@@ -185,6 +185,10 @@ const NEVER_AS_ROOT = new Set([
   "rsync", "scp", "ssh", "chmod", "chown", "docker", "podman", "nsenter", "chroot", "unshare", "su", "sudo", "visudo", "passwd", "useradd",
   "usermod", "systemd-run", "mount", "umount", "busybox", "git", "curl", "wget",
 ]);
+export function forbiddenProgram(path: string): boolean {
+  const base = path.slice(path.lastIndexOf("/") + 1);
+  return NEVER_AS_ROOT.has(base) || NEVER_AS_ROOT.has(base.replace(/[\d.]+$/, ""));
+}
 /** What sudoers reads literally: no wildcard, no separator, no quoting. */
 const SUDO_WORD = /^[A-Za-z0-9_@%+./=:-]+$/;
 const SYSTEMCTL_VERBS = new Set(["start", "stop", "restart", "reload", "status", "is-active", "try-restart"]);
@@ -198,7 +202,7 @@ function sudoRule(raw: unknown): SudoRule {
   const [program, ...args] = command as string[];
   need(isAbsolute(program!) && normalize(program!) === program, "das Programm braucht einen absoluten Pfad");
   const base = program!.slice(program!.lastIndexOf("/") + 1);
-  need(!NEVER_AS_ROOT.has(base.replace(/[\d.]+$/, "")) && !NEVER_AS_ROOT.has(base), `${base} gäbe volle Root-Rechte`);
+  need(!forbiddenProgram(program!), `${base} gäbe volle Root-Rechte`);
   if (base === "systemctl") {
     const verb = args.find((arg) => !arg.startsWith("-"));
     need(verb !== undefined && SYSTEMCTL_VERBS.has(verb), `systemctl nur mit ${[...SYSTEMCTL_VERBS].join(", ")}`);

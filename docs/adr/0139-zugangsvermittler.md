@@ -62,8 +62,35 @@ durchsetzt.
 - `av-zugang ssh` nimmt die Befehlszeile von `ssh` an (für `git`, `rsync`) und
   verwirft alle Optionen.
 
+### Datenbank
+
+- Je Regel ein Port auf `127.0.0.1` für PostgreSQL. Der Vermittler ersetzt Nutzer
+  und Datenbank durch die der Regel, meldet sich selbst an und reicht danach
+  Bytes durch. Der Aufrufer wird nie nach einem Passwort gefragt.
+- SCRAM-SHA-256 ohne Kanalbindung; die Server-Signatur wird geprüft, bevor die
+  Anmeldung gilt. Passwort im Klartext oder als MD5 nur bei geprüftem TLS oder
+  auf diesem Rechner. Bytes, die mit der TLS-Zusage kommen, brechen ab.
+- Probelauf (01.12.2026, `postgres:17-alpine`): Anmeldung mit TLS und ohne,
+  `COPY`, große Antworten, falsches Zertifikat und Passwort abgelehnt.
+
+### sudo
+
+- Kein Passwort beim Vermittler. `apply.sh` (root) schreibt aus den Regeln je
+  eine Zeile mit festem Befehl nach `/etc/sudoers.d`, geprüft mit `visudo`,
+  standardmäßig `NOEXEC`.
+- Abgelehnt werden Programme, die Root-Rechte weiterreichen, und alles, was
+  außer root jemand ändern kann.
+- **Abweichung vom Epic:** Eine Freigabe am Handy für andere Befehle ist nicht
+  gebaut. Freigaben laufen über den Hub unter dem Agenten-Konto; ein Agent
+  könnte sie selbst erteilen. Dafür braucht es einen Weg, der den Vermittler
+  ohne dieses Konto erreicht (T97.11). Bis dahin führt der Mensch solche
+  Befehle selbst aus.
+
 ## Verworfen
 
+- Das `sudo`-Passwort beim Vermittler: Wer es nutzen kann, ist root; jede
+  Regelprüfung darum wäre wirkungslos.
+- `psql` durch den Vermittler starten: Meta-Befehle führen Programme aus.
 - Einen SSH-Agenten durchreichen: Der Aufrufer wählte damit Ziel und Optionen
   selbst und könnte den Schlüssel an jedem Rechner verwenden.
 - Verschlüsselung unter demselben Konto: der Schlüssel läge daneben.

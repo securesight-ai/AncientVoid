@@ -108,6 +108,81 @@ agent av-zugang list | grep -Eq "$PASSWORD|$APIKEY" && fail "value in the listin
 agent "$LIB/install/verify.sh" >/dev/null || fail "verify failed with rules in place"
 grep -Eq "$PASSWORD|$APIKEY" /tmp/broker.log && fail "value in the log"
 
+step "AC-P97-9: PostgreSQL without a password at the agent"
+DBPASSWORD=Felsenbirne-6120
+i=0
+until pg_isready -q -h p97pg -U leser -d lager; do
+  i=$((i + 1)); [ "$i" -lt 600 ] || fail "database did not come up"; sleep 0.2
+done
+install -m 0640 -o root -g av-broker /mnt/pg-ca.pem "$CONF/pg-ca.pem"
+echo "LAGER_PW=$DBPASSWORD" >> "$CONF/secrets.env"
+cat > "$CONF/rules.json" <<'JSON'
+{
+  "postgres": {
+    "lager": { "port": 17391, "host": "p97pg", "user": "leser", "database": "lager", "secret": "LAGER_PW", "tls": "verify", "ca": "pg-ca.pem" },
+    "lager-offen": { "port": 17392, "host": "p97pg", "user": "leser", "database": "lager", "secret": "LAGER_PW", "tls": "off" },
+    "lager-fremd": { "port": 17393, "host": "p97pg", "user": "leser", "database": "lager", "secret": "LAGER_PW", "tls": "verify" }
+  }
+}
+JSON
+url=$(agent av-zugang url lager)
+sql() { agent psql "$url" -v ON_ERROR_STOP=1 -tAqc "$1"; }
+[ "$(sql 'select current_user, current_database()')" = "leser|lager" ] || fail "login over TLS: $(sql 'select 1' 2>&1)"
+[ "$(sql 'select ssl from pg_stat_ssl where pid = pg_backend_pid()')" = t ] || fail "not encrypted"
+[ "$(sql "select length(repeat('x', 5000000))")" = 5000000 ] || fail "large value"
+[ "$(sql "select repeat('y', 3000000)" | wc -c)" = 3000001 ] || fail "large result"
+sql 'create table t (a text)'
+printf 'eins\nzwei\n' | agent psql "$url" -v ON_ERROR_STOP=1 -qc 'copy t from stdin' || fail "copy from stdin"
+[ "$(sql 'select count(*) from t')" = 2 ] || fail "copy did not arrive"
+[ "$(agent psql "$(agent av-zugang url lager-offen)" -tAqc 'select ssl from pg_stat_ssl where pid = pg_backend_pid()')" = f ] || fail "SCRAM without TLS"
+if agent psql "$(agent av-zugang url lager-fremd)" -c 'select 1' 2>/tmp/pg.err; then fail "unknown certificate accepted"; fi
+grep -q "could not be reached" /tmp/pg.err || fail "wrong error: $(cat /tmp/pg.err)"
+if agent psql "postgresql://leser@127.0.0.1:17391/postgres?sslmode=disable" -c 'select 1' 2>/tmp/pg.err; then fail "another database"; fi
+grep -q 'database "lager" only' /tmp/pg.err || fail "wrong error: $(cat /tmp/pg.err)"
+if runuser -u other -- psql "$url" -c 'select 1' >/dev/null 2>&1; then fail "another account used the database port"; fi
+echo "LAGER_PW=falsch-0000" >> "$CONF/secrets.env"
+sleep 3
+if sql 'select 1' 2>/tmp/pg.err; then fail "a wrong password got in"; fi
+grep -q "refused the login" /tmp/pg.err || fail "wrong error: $(cat /tmp/pg.err)"
+grep -Eq "$DBPASSWORD|falsch-0000" /tmp/broker.log /tmp/pg.err && fail "password in an output"
+
+step "AC-P97-9: sudo only for the listed command"
+cat > /usr/local/sbin/zeige-kennung <<'SH'
+#!/bin/sh
+/usr/bin/id -u
+SH
+chmod 0755 /usr/local/sbin/zeige-kennung
+install -m 0755 -o agent -g agent /usr/local/sbin/zeige-kennung /home/agent/eigenes
+cat > "$CONF/rules.json" <<'JSON'
+{
+  "sudo": {
+    "wer": ["/usr/bin/id", "-u"],
+    "ohne-nachstart": ["/usr/local/sbin/zeige-kennung"],
+    "mit-nachstart": { "command": ["/usr/local/sbin/zeige-kennung", "gross"], "allowExec": true },
+    "fremd": ["/home/agent/eigenes"]
+  }
+}
+JSON
+if agent sudo -n /usr/bin/id -u >/dev/null 2>&1; then fail "sudo before apply"; fi
+"$LIB/install/apply.sh" >/tmp/apply.out 2>&1 || fail "apply: $(cat /tmp/apply.out)"
+grep -q "sudo.fremd: .*nicht root" /tmp/apply.out || fail "changeable program accepted: $(cat /tmp/apply.out)"
+[ "$(agent sudo -n /usr/bin/id -u)" = 0 ] || fail "listed command"
+for refused in "/usr/bin/id" "/usr/bin/id -g" "/usr/bin/id -u -r" "/bin/sh -c id" "/home/agent/eigenes" "/usr/bin/cat /etc/ancientvoid-broker/secrets.env"; do
+  # shellcheck disable=SC2086
+  if agent sudo -n $refused >/dev/null 2>&1; then fail "sudo ran: $refused"; fi
+done
+if agent sudo -n /usr/local/sbin/zeige-kennung >/dev/null 2>&1; then fail "NOEXEC did not stop the child process"; fi
+[ "$(agent sudo -n /usr/local/sbin/zeige-kennung gross)" = 0 ] || fail "allowExec"
+echo '{ kaputt' > "$CONF/rules.json"
+if "$LIB/install/apply.sh" >/dev/null 2>&1; then fail "apply accepted broken rules"; fi
+[ "$(agent sudo -n /usr/bin/id -u)" = 0 ] || fail "broken rules removed what was in force"
+echo '{}' > "$CONF/rules.json"
+"$LIB/install/apply.sh" >/dev/null
+if agent sudo -n /usr/bin/id -u >/dev/null 2>&1; then fail "sudo after the rule was removed"; fi
+echo '{ "sudo": { "wer": ["/usr/bin/id", "-u"] } }' > "$CONF/rules.json"
+"$LIB/install/apply.sh" >/dev/null
+agent "$LIB/install/verify.sh" >/dev/null || fail "verify failed with sudo rules"
+
 step "verify notices an open file"
 chmod 0755 "$CONF"; chmod 0644 "$CONF/secrets.env"
 if agent "$LIB/install/verify.sh" >/tmp/open; then fail "verify passed with readable values"; fi

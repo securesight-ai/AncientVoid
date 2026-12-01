@@ -6,7 +6,8 @@ import { runSsh } from "./ssh-client.ts";
 const USAGE = `av-zugang — Zugänge nutzen, ohne sie zu sehen (EPIC-P97)
 
   av-zugang list                     Dienste, Namen, Probleme und Warnungen
-  av-zugang url <name>               lokale Adresse einer API-Regel (statt der echten Adresse nutzen)
+  av-zugang url <name>               lokale Adresse einer API- oder Datenbank-Regel
+                                     psql "$(av-zugang url <name>)"
   av-zugang ssh <name|user@host> <befehl…>
                                      Befehl auf dem Rechner der Regel; auch für git und rsync:
                                      GIT_SSH_COMMAND="av-zugang ssh" git fetch
@@ -22,6 +23,7 @@ function print(list: BrokerList): void {
   for (const s of list.postgres) console.log(`postgres  ${s.name}  ${s.url}  (${s.secret}, ${state(s.ready)})`);
   for (const s of list.ssh) console.log(`ssh       ${s.name}  ${s.target}  (${state(s.ready)})`);
   for (const s of list.sudo) console.log(`sudo      ${s.name}  sudo -n ${s.command}`);
+  if (list.sudo.length) console.log("          (sudo-Regeln gelten erst nach apply.sh)");
   for (const problem of list.problems) console.log(`Problem:  ${problem}`);
   if (list.warnings.includes("docker_group")) console.log("WARNUNG:  Ein zugelassenes Konto ist in der Gruppe docker. Damit ist es root und kann alles hier lesen.");
 }
@@ -35,9 +37,10 @@ async function main(argv: string[]): Promise<number> {
   }
   if (command === "url") {
     const list = await brokerList(socket);
-    const found = list.http.find((rule) => rule.name === args[0]);
+    const rules = [...list.http, ...list.postgres];
+    const found = rules.find((rule) => rule.name === args[0]);
     if (!found) {
-      console.error(`Keine API-Regel "${args[0] ?? ""}". Vorhanden: ${list.http.map((rule) => rule.name).join(", ") || "keine"}`);
+      console.error(`Keine API- oder Datenbank-Regel "${args[0] ?? ""}". Vorhanden: ${rules.map((rule) => rule.name).join(", ") || "keine"}`);
       return 2;
     }
     console.log(found.url);

@@ -7,7 +7,7 @@ benutzen sie, ohne sie zu bekommen. Entscheidung und Grenzen:
 [ADR-0139](adr/0139-zugangsvermittler.md).
 
 Voraussetzungen: Linux mit systemd, `/usr/bin/node` ab 22.18 (gehört root),
-`setfacl` (Paket `acl`), für SSH `ssh`.
+`setfacl` (Paket `acl`), für SSH `ssh`, für sudo-Regeln `sudo`.
 
 ## Einrichten
 
@@ -104,6 +104,64 @@ rsync -a -e "av-zugang ssh" ordner/ kiste:ziel/
 
 SSH-Optionen werden verworfen. Es gibt keine Weiterleitungen, kein `scp` und
 keine interaktive Anmeldung; dafür nimmst du dein eigenes `ssh`.
+
+## Datenbank (PostgreSQL)
+
+```json
+"postgres": {
+  "lager": {
+    "port": 17392,
+    "host": "db.example.org",
+    "dbPort": 5432,
+    "user": "lager_lesen",
+    "database": "lager",
+    "secret": "LAGER_PW",
+    "tls": "verify"
+  }
+}
+```
+
+```bash
+psql "$(av-zugang url lager)"                      # ohne Passwort
+DATABASE_URL="$(av-zugang url lager)" npm run dev   # genauso für Anwendungen
+```
+
+| `tls` | Bedeutung |
+|---|---|
+| `verify` (Standard) | verschlüsselt, Zertifikat geprüft; eigene Zertifizierungsstelle mit `"ca": "meine-ca.pem"` (Datei im Konfigurationsordner) |
+| `require` | verschlüsselt, ungeprüft; Anmeldung nur mit SCRAM |
+| `off` | unverschlüsselt, etwa für eine Datenbank auf diesem Rechner; fremde Rechner nur mit SCRAM |
+
+Nutzer und Datenbank stehen in der Regel fest. Lege dafür einen Datenbanknutzer
+mit genau den Rechten an, die ein Agent haben soll: Was dieser Nutzer darf, darf
+der Agent. Keine Replikation, andere Datenbanksysteme gibt es noch nicht.
+
+## sudo
+
+Statt eines Passworts: eine Liste fester Befehle, die ohne Passwort laufen.
+
+```json
+"sudo": {
+  "dienst-neu": ["/usr/bin/systemctl", "restart", "beispiel.service"],
+  "dienst-stand": ["/usr/bin/systemctl", "status", "--no-pager", "beispiel.service"],
+  "sicherung": { "command": ["/usr/local/sbin/sicherung"], "allowExec": true }
+}
+```
+
+```bash
+sudo /usr/local/lib/ancientvoid-broker/install/apply.sh   # nach jeder Änderung
+sudo -n /usr/bin/systemctl restart beispiel.service       # so nutzt es der Agent
+```
+
+- Genau diese Wörter, keine Platzhalter, keine zusätzlichen Argumente.
+- Das Programm und jede genannte Datei darf nur root ändern können. Dateien in
+  Argumenten stehen mit absolutem Pfad.
+- Shells, Interpreter, Editoren, Dateiwerkzeuge, `docker` und Ähnliches sind
+  ausgeschlossen: sie gäben volle Root-Rechte.
+- Ohne `allowExec` kann der Befehl keine weiteren Programme starten. Ein eigenes
+  Skript braucht `"allowExec": true`; prüfe dann, was es mit Eingaben tut.
+- Alles andere läuft nicht ohne dein Passwort. Eine Freigabe am Handy gibt es
+  nicht (EPIC-P97 T97.11).
 
 ## Entfernen
 
