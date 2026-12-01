@@ -6,7 +6,7 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { ClaudeLive, DesktopService, AttachmentStore, PlannerModelConfig, PushService, SettingsStore, SessionManager, SessionTextIndex, TokenService, AdapterRegistry, LoopRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, KnowledgeService, MainSyncSettingsService } from "@ancientvoid/core";
+import type { AccessFile, ClaudeLive, DesktopService, AttachmentStore, PlannerModelConfig, PushService, SettingsStore, SessionManager, SessionTextIndex, TokenService, AdapterRegistry, LoopRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, KnowledgeService, MainSyncSettingsService } from "@ancientvoid/core";
 import type { ForgeService } from "./modules/forge/forge-service.ts";
 import type { StatisticsService } from "./modules/statistics/statistics.service.ts";
 import type { ExternalJobsService } from "./modules/automations/external-jobs.ts";
@@ -35,6 +35,8 @@ export interface HubAppDeps {
   /** T7.10: attachments and hub settings (Gemini key). */
   attachments?: AttachmentStore;
   settings?: SettingsStore;
+  /** EPIC-P97 (ADR-0137): the secrets file — without it the route answers 501. */
+  access?: AccessFile;
   /** EPIC-P67 T67.3: Main-Sync-Einstellungen (config-Tabelle) — ohne Angabe 501 auf der Settings-Route. */
   mainSync?: MainSyncSettingsService;
   /** EPIC-P41 (ADR-0064): Automationen — ohne Angabe ehrliche Abschaltung (501). */

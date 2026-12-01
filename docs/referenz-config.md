@@ -18,6 +18,7 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `server.pwaDir` | string | — |
 | `adapters` | array<object> | [] |
 | `loops` | array<object> | [] |
+| `secretsFile` | string | — |
 | `darkFactory.enabled` | boolean | false |
 | `darkFactory.projects` | array<string> | [] |
 | `darkFactory.maxRunsPerDay` | integer | 3 |

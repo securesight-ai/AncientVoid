@@ -107,3 +107,24 @@ describe("SecretGuard (BUG-0320)", () => {
     expect(guard.mask(`out: ${PW}`)).toBe(`out: ${"*".repeat(PW.length)}`);
   });
 });
+
+describe("SecretGuard: hinterlegte Werte (EPIC-P97)", () => {
+  const stored = 'Ab3"x\\y z/9?';
+
+  it("entfernt hinterlegte Werte überall, auch ohne Wortgrenze, in JSON und in URLs", () => {
+    const guard = new SecretGuard();
+    guard.protect(stored);
+    for (const text of [`vor${stored}nach`, JSON.stringify({ command: stored }), `https://h/?k=${encodeURIComponent(stored)}`]) {
+      const out = guard.redact(text);
+      expect(out).toContain(SECRET_MARK);
+      for (const form of [stored, JSON.stringify(stored).slice(1, -1), encodeURIComponent(stored)]) expect(out).not.toContain(form);
+    }
+  });
+
+  it("entfernt kurze Werte nur als ganzes Wort und übergeht Winzlinge", () => {
+    const guard = new SecretGuard();
+    guard.protect("elster");
+    guard.protect("ab1");
+    expect(guard.redact("elster elsternest ab1")).toBe(`${SECRET_MARK} elsternest ab1`);
+  });
+});

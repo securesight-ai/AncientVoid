@@ -207,6 +207,8 @@ export class TestHub {
     odb.close();
     const config = {
       dataDir: this.dataDir,
+      // EPIC-P97: never the real secrets file of the machine the specs run on.
+      secretsFile: join(this.root, "secrets.env"),
       autoResumeInterrupted: this.options.interruptedDummy?.auto ?? false,
       ...(this.options.hostId ? { hostId: this.options.hostId } : {}),
       ...(this.options.label ? { hostLabel: this.options.label } : {}),
