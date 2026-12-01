@@ -89,7 +89,9 @@ export function loopBlocker(info: LoopInfo | null, spec: LoopSpec | null, confir
   }
   for (const o of caps.options) {
     if (ob && o.key === ob.optionKey && isOnboarding(info, spec)) continue;
-    if (o.required && !spec.options?.[o.key]?.trim()) return `${o.label} fehlt`;
+    // ADR-0140: `requiredUnless` — geschuldet nur, solange die genannte Option leer bleibt (Befehl ohne Agent).
+    const owed = o.required || (o.requiredUnless !== undefined && !spec.options?.[o.requiredUnless]?.trim());
+    if (owed && !spec.options?.[o.key]?.trim()) return `${o.label} fehlt`;
   }
   if (spec.mode && caps.riskyModes.includes(spec.mode) && !confirmed) return `Betriebsart „${spec.mode}“ braucht deine Bestätigung`;
   return null;

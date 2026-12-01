@@ -15,6 +15,7 @@ import type {
 import { normalizeCodexLine, summarize } from "./normalize.ts";
 import { modelsFromCommand } from "@ancientvoid/models";
 import { createAppServerAdapter } from "./app-server.ts";
+import { headlessForm } from "./headless.ts";
 
 /**
  * codex adapter (P1, T1.3). Spawns the real CLI via ctx.spawnWorker (never
@@ -238,6 +239,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
         // ADR-0036: `codex --help`: "resume — Resume a previous interactive
         // session"; the adapter drives the same subcommand (index.ts spawn).
         resume: { argv: ["codex", "resume", "{sessionId}"], ref: "native" },
+        headless: headlessForm(cfg.command),
         features: {
           followUp: true,
           interrupt: true,

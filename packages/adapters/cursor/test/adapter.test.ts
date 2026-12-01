@@ -27,6 +27,14 @@ describe("cursor adapter", () => {
     expect(caps.resume?.argv).toContain("{sessionId}");
   });
 
+  it("headless: ein Zug ohne Menschen in Standardform, ohne die extraArgs der Registrierung (ADR-0140, live 01.12.2026)", () => {
+    expect(createAdapter({ command: "cursor-agent", extraArgs: ["--eigene", "1"] }).capabilities().headless).toEqual({
+      argv: ["cursor-agent", "-p", "--output-format", "text", "--trust", "--force", "--", "{prompt}"],
+      model: ["--model", "{model}"],
+    });
+    expect(createAdapter({ mode: "plan" }).capabilities().headless?.argv).toEqual(["cursor-agent", "-p", "--output-format", "text", "--trust", "--force", "--mode", "plan", "--", "{prompt}"]);
+  });
+
   it("promptloses Resume bleibt idle — kein Worker, nächster Prompt resumed", async () => {
     const ctx = context();
     const adapter = createAdapter({ command: [agent].join(" ") });

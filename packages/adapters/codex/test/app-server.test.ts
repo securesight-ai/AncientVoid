@@ -137,6 +137,13 @@ describe("codex app-server mode (T7.2)", () => {
     expect(createAdapter().capabilities().features.toolGate, "app-server is the default").toBe("native");
   });
 
+  it("headless: ein Zug ohne Menschen in Standardform — workspace-write hält .git schreibgeschützt (ADR-0140, live 01.12.2026)", () => {
+    expect(createAdapter({ command: "/opt/codex", extraArgs: ["--eigene", "1"] }).capabilities().headless).toEqual({
+      argv: ["/opt/codex", "exec", "--sandbox", "danger-full-access", "{prompt}"],
+      model: ["--model", "{model}"],
+    });
+  });
+
   it("a turn: thread id, plan as todos, reasoning, answer, tokens, quota windows", async () => {
     const { ctx, turns } = context();
     await createAdapter({ mode: "app-server", command: fakeCodex }).start({ adapter: "codex", project: process.cwd(), prompt: "Hallo" }, ctx);

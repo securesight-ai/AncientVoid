@@ -100,6 +100,18 @@ export async function runContractTests(
     if (f.modelChoice !== "start" && f.modelChoice !== "none") throw new Error("capabilities.features.modelChoice must be start or none");
     if (caps.steer !== (f.followUp || f.interrupt)) throw new Error("capabilities.steer must equal features.followUp || features.interrupt");
     if (!caps.tools && f.toolGate !== "none") throw new Error("an adapter without tools has toolGate none");
+    // ADR-0140: the unattended form of a turn — a loop passes it as one line, so no whitespace
+    // inside a part; `{prompt}` exactly once, `{model}` the same way when the harness takes a model.
+    if (caps.headless) {
+      for (const [name, parts, mark] of [["argv", caps.headless.argv, "{prompt}"], ["model", caps.headless.model, "{model}"]] as const) {
+        if (parts === undefined) continue;
+        if (!Array.isArray(parts) || parts.length === 0 || parts.some((p) => typeof p !== "string" || /\s/.test(p))) throw new Error(`capabilities.headless.${name}: string parts without whitespace`);
+        if (parts.filter((p) => p === mark).length !== 1) throw new Error(`capabilities.headless.${name} needs "${mark}" exactly once`);
+      }
+      if (typeof caps.headless.argv[0] !== "string" || !caps.headless.argv[0]) throw new Error("capabilities.headless.argv: the CLI comes first");
+      // A model at start (ADR-0018) needs the model part of the unattended form — a loop passes it nowhere else.
+      if ((f.modelChoice === "start") !== (caps.headless.model !== undefined)) throw new Error("capabilities.headless.model: exactly when features.modelChoice is start");
+    }
   });
 
   const ctx = makeRecordingContext(opts.spawnWorker ? { spawnWorker: opts.spawnWorker } : {});

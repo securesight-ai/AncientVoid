@@ -391,6 +391,10 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
           { name: "/clear", description: "Gesprächsverlauf leeren — neuer Kontext in derselben Session", scope: "both" },
           { name: "/compact", description: "Kontext komprimieren, optional mit Anleitung als Text", scope: "both" },
         ],
+        // ADR-0140: ein Zug ohne Menschen für Loops — live belegt 01.12.2026 (Claude Code 2.1.333):
+        // ohne --dangerously-skip-permissions fragt `-p` niemanden und committet nicht. Ohne die
+        // extraArgs der Registrierung (deren --model ist der Katalog-Default; doppelte Flags blieben).
+        headless: { argv: [cfg.command, "-p", "--dangerously-skip-permissions", "{prompt}"], model: ["--model", "{model}"] },
         // ADR-0018. Hub prompts: every tool that needs a decision is asked
         // on the phone (native). Off: `claude -p` denies every tool that
         // would ask — a fixed list (settings/--allowedTools), nobody asked.

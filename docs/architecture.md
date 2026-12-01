@@ -333,6 +333,7 @@ gemessen: 306 Tokens.
 | [0137](adr/0137-zugangsdatei.md) | Eine Zugangsdatei, die der Hub liest und nie zeigt; keine Sperre gegen Agenten | Ein fester Ort statt Passwörtern im Chat |
 | [0138](adr/0138-vcs-surfaces-auf-session-karten.md) | VCS-Surfaces-Registry für Karten-Kürzel (git/gl/gh/et), Hybrid-Open | Provider parallel anbindbar ohne Card-Sondercode |
 | [0139](adr/0139-zugangsvermittler.md) | Ein Vermittler unter eigenem Konto hält die Zugänge und benutzt sie nur nach festen Regeln | Erst eine Grenze des Betriebssystems sperrt Agenten aus |
+| [0140](adr/0140-loop-agenten-aus-dem-katalog.md) | Loops wählen Agent und Modell aus dem Katalog des Hubs; der Adapter erklärt die Standardform eines Zugs ohne Menschen | Ein Loop kann niemanden fragen — der Befehl folgt dem Standard, nicht dem getippten Text |
 
 Die Tabelle springt von 0087 auf 0121; die Entscheidungen dazwischen stehen
 nur in `docs/adr/`.

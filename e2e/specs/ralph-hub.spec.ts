@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "../support/fixtures.ts";
 import { repoRoot, type TestHub } from "../support/hub.ts";
+import { standIn } from "../support/stand-in.ts";
 
 /**
  * EPIC-P54 (ADR-0110): Ralph im Hub — die Schleife treibt jede promptbare CLI.
@@ -49,11 +50,51 @@ test.describe("Ralph im Hub (EPIC-P54)", () => {
     await app.getByRole("button", { name: "Neue Session" }).click();
     await app.getByLabel("Loop", { exact: true }).selectOption("ralph-hub");
     await app.getByLabel("Ziel (Epic, Bug oder neuer Kurzname)").fill("EPIC-T1");
+    // Mit einem Standard-Agenten des Hubs ist der Befehl freiwillig; „Eigener Befehl“ verlangt ihn (ADR-0140).
+    await expect(app.getByRole("button", { name: "Starten" })).toBeEnabled();
+    await app.getByLabel("Agent", { exact: true }).selectOption("");
     const start = app.getByRole("button", { name: "Starten" });
     await expect(start).toBeDisabled();
     await expect(app.locator(".loop-block")).toContainText(/fehlt/);
     await app.getByLabel(/Agenten-Befehl/).fill(agent);
     await expect(start).toBeEnabled();
+  });
+
+  test("Agent und Modell kommen aus dem Katalog, der Befehl folgt dem Standard — kein Freitext nötig (ADR-0140, EPIC-P88 T88.8a)", async ({ app, hub }) => {
+    await app.getByRole("button", { name: "Neue Session" }).click();
+    await app.getByLabel("Loop", { exact: true }).selectOption("ralph-hub");
+    // Der Loop treibt den Agenten selbst: zur Wahl stehen die Harnesses des Hubs mit Standardform, in
+    // Registry-Reihenfolge, der erste vorgewählt — der Weg „Eigener Befehl“ bleibt ausdrücklich wählbar.
+    const agentSelect = app.getByLabel("Agent", { exact: true });
+    await expect(agentSelect.locator("option")).toHaveText(["opencode", "claude", "codex", "cursor", "Eigener Befehl (unten)"]);
+    await expect(agentSelect).toHaveValue("opencode");
+    await expect(app.getByText(/ohne Rückfragen/)).toBeVisible();
+    await agentSelect.selectOption("cursor");
+    // … und das Modell ist der Katalog des Harness mit dessen Default, wie beim Start einer Session.
+    const modell = app.getByLabel("Modell", { exact: true });
+    await expect(modell.locator("option")).toHaveText(["Standard des Harness", "Auto (default) (Standard)", "Claude Sonnet 5", "Codex 5.3"]);
+    await expect(modell).toHaveValue("auto");
+    // „Standard des Harness“ bleibt die leere Wahl — die Vorberelegung setzt sich nicht sofort wieder durch.
+    await modell.selectOption("");
+    await expect(modell).toHaveValue("");
+    await modell.selectOption("claude-sonnet-5");
+    await app.getByLabel("Ziel (Epic, Bug oder neuer Kurzname)").fill("EPIC-T1");
+    const start = app.getByRole("button", { name: "Starten" });
+    await expect(start).toBeEnabled();
+    await start.click();
+    await expect(app).toHaveURL(/#\/sessions\//, { timeout: 15_000 });
+
+    // Im Ereignis steht die Wahl; der Hub hat sie beim Start in die Standardform des Harness umgesetzt —
+    // der Loop sah nur diesen Befehl, und er steht im Snapshot (K7), nicht an der früheren Stelle des Ereignisses.
+    const id = app.url().split("/sessions/")[1]!.split(/[?#]/)[0]!;
+    const created = (await hub.events(id)).find((e) => e.payload?.kind === "session.created");
+    const options = (created?.payload?.args as { loop?: { options?: Record<string, string> } })?.loop?.options;
+    expect(options).toMatchObject({ target: "EPIC-T1", agent: "cursor", model: "claude-sonnet-5" });
+    expect(options?.command).toBeUndefined();
+    const snapshot = JSON.parse(readFileSync(join(hub.dataDir, "loops", `${id}.json`), "utf8")) as { spec: { options: Record<string, string> } };
+    expect(snapshot.spec.options.command).toBe(`${standIn("cursor-agent")} -p --output-format text --trust --force --model claude-sonnet-5 -- {prompt}`);
+    // Und der Zug läuft damit: die Stand-in-CLI nimmt die Form an.
+    await hub.until(async () => (await hub.events(id)).some((e) => e.payload?.kind === "loop.turn" && e.payload?.exit === 0), "Agenten-Zug mit dem Standardbefehl");
   });
 });
 

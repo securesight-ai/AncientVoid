@@ -775,6 +775,7 @@ export const en = {
   "knowledge.use_in_notes": "Use in the notes area",
   "knowledge.x_api_key": "X-Api-Key",
   "loops.a_auto_merge": "a — merges automatically (external effect)",
+  "loops.agent_hint": "The loop drives the agent: it runs without asking, its command follows the harness's standard form. Push, PR and merge are the loop's alone.",
   "loops.anthropic": "Anthropic",
   "loops.confirm_external": "Confirm external effect",
   "loops.daily_report": "Daily report",

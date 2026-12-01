@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { basicFeatures, LOOP_DARK_MODE, loopAdapterId } from "@ancientvoid/contracts";
 import type { Ack, AdapterCapabilities, AdapterContext, HealthReport, LoopConnector, LoopDarkGate, LoopSessionStarter, LoopStartSpec, SessionHandle, SessionSpec, SteerInput } from "@ancientvoid/contracts";
 import type { ResumableAdapter } from "../../platform/index.ts";
+import { withAgentCommand, type LoopAgent } from "./agents.ts";
 
 interface Snapshot {
   spec: LoopStartSpec;
@@ -15,7 +16,7 @@ interface Snapshot {
  * Der Snapshot (Startvorgabe + Leseposition) liegt je Session unter `stateDir` — der Recovery-Pfad für K7:
  * nach einem Hub-Neustart liest der Connector ab dieser Position weiter, nichts doppelt, nichts fehlt.
  */
-export function loopAsAdapter(connector: LoopConnector, opts: { stateDir: string; startSession?: LoopSessionStarter; dark?: (sessionId: string) => LoopDarkGate }): ResumableAdapter {
+export function loopAsAdapter(connector: LoopConnector, opts: { stateDir: string; startSession?: LoopSessionStarter; dark?: (sessionId: string) => LoopDarkGate; agents?: () => LoopAgent[] }): ResumableAdapter {
   const file = (sessionId: string) => join(opts.stateDir, `${sessionId}.json`);
   const cursors = new Map<string, unknown>();
   const specs = new Map<string, LoopStartSpec>();
@@ -92,7 +93,8 @@ export function loopAsAdapter(connector: LoopConnector, opts: { stateDir: string
         ...(spec.prompt ? { goal: spec.prompt } : {}),
         ...(raw.mode ? { mode: raw.mode } : {}),
         ...(raw.orchestrator ? { orchestrator: raw.orchestrator } : {}),
-        options: raw.options ?? {},
+        // ADR-0140: ein gewählter Agent wird hier zum Befehl — eine Stelle für PWA, hubctl und Automationen.
+        options: withAgentCommand(raw.options ?? {}, opts.agents),
       };
       const handle = await open(ctx.sessionId, start, null, ctx);
       await save(ctx.sessionId);

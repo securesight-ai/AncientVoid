@@ -1,5 +1,6 @@
 import { LOOP_NEW } from "@ancientvoid/contracts";
 import type { LoopConnector, LoopInfo, LoopSpec, LoopStartSpec } from "@ancientvoid/contracts";
+import { withAgentOptions, type LoopAgent } from "./agents.ts";
 
 /**
  * Bekannte Loops (EPIC-P19). Sie stehen in der Auswahl, sobald dieser Katalog sie kennt; startbar werden sie
@@ -15,6 +16,12 @@ export const NOT_CONFIGURED_REASON = "nicht eingerichtet — Eintrag in loops[] 
 export class LoopRegistry {
   private readonly connectors = new Map<string, LoopConnector>();
   private readonly failures = new Map<string, string>();
+  private readonly agents: () => LoopAgent[];
+
+  /** `agents`: die Standard-Agenten des Hubs (ADR-0140), frisch je Abfrage — die Adapter-Registry füllt sich nach diesem Konstruktor. */
+  constructor(agents: () => LoopAgent[] = () => []) {
+    this.agents = agents;
+  }
 
   /** Ein geladener Connector macht seinen Loop startbar. */
   register(connector: LoopConnector): void {
@@ -36,9 +43,11 @@ export class LoopRegistry {
     for (const id of [...this.connectors.keys(), ...this.failures.keys()]) {
       if (!known.has(id)) known.set(id, { id, label: id, description: "Loop aus hub.config.json", transport: "cli" });
     }
+    // ADR-0140: hub-getriebene Loops wählen ihren Agenten aus dem Katalog — dieselbe Liste für Anzeige und Prüfung.
+    const agents = this.agents();
     return [...known.values()].map((meta): LoopInfo => {
       const connector = this.connectors.get(meta.id);
-      if (connector) return { ...meta, available: true, capabilities: connector.capabilities() };
+      if (connector) return { ...meta, available: true, capabilities: withAgentOptions(connector.capabilities(), agents) };
       return { ...meta, available: false, reason: this.failures.get(meta.id) ?? NOT_CONFIGURED_REASON, capabilities: null };
     });
   }
@@ -59,7 +68,8 @@ export class LoopRegistry {
     }
     for (const o of caps.options) {
       const value = options[o.key];
-      if (o.required && !value?.trim()) throw new Error(`Option „${o.label}“ fehlt`);
+      // ADR-0140: Pflicht nur, solange die benannte Option leer bleibt (der Befehl ohne Agent).
+      if ((o.required || (o.requiredUnless !== undefined && !options[o.requiredUnless]?.trim())) && !value?.trim()) throw new Error(`Option „${o.label}“ fehlt`);
       if (value === LOOP_NEW) throw new Error(`„${o.label}“: das neue Repo muss erst angebunden werden`);
       if (value !== undefined && o.kind === "select" && !o.choices?.some((c) => c.value === value)) throw new Error(`Option „${o.label}“ hat keinen Wert „${value}“`);
     }

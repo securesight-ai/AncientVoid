@@ -1,6 +1,33 @@
 import { describe, expect, it } from "vitest";
 import { createFakeLoopConnector } from "@ancientvoid/adapter-testkit";
 import { LoopRegistry, NOT_CONFIGURED_REASON } from "../../../src/modules/loops/registry.ts";
+import { createHubLoop } from "./hub-loop.ts";
+
+describe("LoopRegistry: Standard-Agenten hub-getriebener Loops (ADR-0140)", () => {
+  const cursor = { id: "cursor", argv: ["cursor-agent", "-p", "--trust", "--force", "--", "{prompt}"], model: ["--model", "{model}"] };
+  const keys = (loops: LoopRegistry) => loops.list().find((l) => l.id === "hub-loop")?.capabilities?.options.map((o) => o.key);
+
+  it("ohne Standard-Agenten bleibt der Loop unverändert — der Befehl ist Pflicht", () => {
+    const loops = new LoopRegistry();
+    loops.register(createHubLoop());
+    expect(keys(loops)).toEqual(["target", "command", "maxTurns"]);
+    expect(() => loops.assertStartable({ id: "hub-loop", options: { target: "T1" } })).toThrow(/Option „Agenten-Befehl/);
+  });
+
+  it("mit Standard-Agenten zeigt list() „agent“ und „model“; assertStartable prüft gegen dieselbe Liste", () => {
+    const loops = new LoopRegistry(() => [cursor]);
+    loops.register(createHubLoop());
+    expect(keys(loops)).toEqual(["target", "agent", "model", "command", "maxTurns"]);
+    // Der Befehl ist nur ohne Agent Pflicht; die Wahl „Eigener Befehl“ ist der Weg dorthin.
+    expect(() => loops.assertStartable({ id: "hub-loop", options: { target: "T1" } })).toThrow(/Option „Agenten-Befehl/);
+    expect(() => loops.assertStartable({ id: "hub-loop", options: { target: "T1", agent: "" } })).toThrow(/Option „Agenten-Befehl/);
+    expect(() => loops.assertStartable({ id: "hub-loop", options: { target: "T1", agent: "cursor" } })).not.toThrow();
+    expect(() => loops.assertStartable({ id: "hub-loop", options: { target: "T1", command: "claude -p {prompt}" } })).not.toThrow();
+    // Nur Agenten des Hubs; das Modell kommt aus dem Katalog des Harness (dort gültig, hier nicht geprüft).
+    expect(() => loops.assertStartable({ id: "hub-loop", options: { target: "T1", agent: "deepseek" } })).toThrow(/keinen Wert „deepseek“/);
+    expect(() => loops.assertStartable({ id: "hub-loop", options: { target: "T1", agent: "cursor", model: "claude-sonnet-5" } })).not.toThrow();
+  });
+});
 
 describe("LoopRegistry", () => {
   it("der Katalog zeigt beide Loops, ohne Connector gesperrt und mit Grund", () => {
