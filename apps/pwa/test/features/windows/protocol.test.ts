@@ -121,3 +121,27 @@ describe("Dateibaum-Fenster (BUG-0128)", () => {
     expect(parseWindowMessage({ type: "hello", id: "w9", target: filetree })).toEqual({ type: "hello", id: "w9", target: filetree });
   });
 });
+
+describe("Projekt-Datei-Fenster (EPIC-P46 T46.8)", () => {
+  const pf = { kind: "file", project: "/srv/projekt", path: "src/a.md" } as const;
+  const pfRemote = { kind: "file", project: "/srv/projekt", path: "src/a.md", hostId: "h2" } as const;
+  const sf = { kind: "file", sessionId: "s1", path: "src/a.md" } as const;
+
+  it("URL und Schlüssel — Projekt-Root-Dateien ohne Session, Hash-Route vorhanden", () => {
+    expect(popoutUrl(pf)).toBe("/?window=1#/datei/projekt/%2Fsrv%2Fprojekt/src/a.md");
+    expect(popoutUrl(pfRemote)).toBe("/?window=1#/hosts/h2/datei/projekt/%2Fsrv%2Fprojekt/src/a.md");
+    expect(popoutUrl(pf)).not.toMatch(/token/i);
+    expect(targetKey(pf)).toBe("file:|p:/srv/projekt|src/a.md");
+    expect(targetKey(pf)).toBe(targetKey({ kind: "file", project: "/srv/projekt", path: "src/a.md" }));
+    expect(targetKey(sf)).toBe("file:|s1|src/a.md");
+    expect(new Set([targetKey(pf), targetKey(pfRemote), targetKey(sf)]).size).toBe(3);
+    expect(windowName(pf)).toMatch(/^av_[a-zA-Z0-9_-]+$/);
+    expect(windowName(pf)).toBe(windowName({ ...pf }));
+  });
+
+  it("parseTarget will sessionId oder Projekt — keins von beiden ist ungültig", () => {
+    expect(parseWindowMessage({ type: "hello", id: "w", target: pf })).toEqual({ type: "hello", id: "w", target: pf });
+    expect(parseWindowMessage({ type: "hello", id: "w", target: pfRemote })).toEqual({ type: "hello", id: "w", target: pfRemote });
+    expect(parseWindowMessage({ type: "hello", id: "w", target: { kind: "file", path: "x.md" } })).toBeNull();
+  });
+});

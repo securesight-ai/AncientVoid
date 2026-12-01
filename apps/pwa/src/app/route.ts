@@ -60,6 +60,12 @@ export function filetreeHash(): string {
   return "#/dateibaum";
 }
 
+/** EPIC-P46 T46.8: eine Datei eines Projekt-Roots ohne Session dahinter — `#/datei/projekt/<pfad>/<datei>`. */
+export function projectFileHash(projectPath: string, path: string, hostId?: string | null): string {
+  const seg = `datei/projekt/${encodeURIComponent(projectPath)}/${path.split("/").map(encodeURIComponent).join("/")}`;
+  return hostId ? `#/hosts/${encodeURIComponent(hostId)}/${seg}` : `#/${seg}`;
+}
+
 /** EPIC-P49: eine Vault-Datei als eigene Seite/Fenster — `#/notizen/datei/<path>`. */
 export function vaultFileHash(path: string): string {
   return `#/notizen/datei/${path.split("/").map(encodeURIComponent).join("/")}`;
@@ -132,7 +138,8 @@ export type AppRoute =
   | { view: "tail"; sessionId: string; hostId?: string; code?: CodeTarget; tab?: TailTab; file?: string; browser?: true; attachment?: string; seq?: number }
   | { view: "attachment"; attachmentId: string }
   | { view: "devices" }
-  | { view: "filetree" };
+  | { view: "filetree" }
+  | { view: "projectfile"; projectPath: string; file: string; hostId?: string };
 
 function codeTarget(raw: string | undefined): CodeTarget | undefined {
   if (!raw) return undefined;
@@ -152,6 +159,11 @@ export function parseAppHash(hash: string): AppRoute {
   if (/^#\/geraete\/?$/.test(hash)) return { view: "devices" };
   // BUG-0128: Fenster-Route der Datei-Seitenleiste — vor dem Slug-Match prüfen.
   if (/^#\/dateibaum\/?$/.test(hash)) return { view: "filetree" };
+  // EPIC-P46 T46.8: Projekt-Root-Datei ohne Session dahinter — vor dem Slug-Match prüfen.
+  const projFileHost = /^#\/hosts\/([^/?#]+)\/datei\/projekt\/([^/?#]+)\/(.+)$/.exec(hash);
+  if (projFileHost) return { view: "projectfile", hostId: decodeURIComponent(projFileHost[1]), projectPath: decodeURIComponent(projFileHost[2]), file: fileTarget(projFileHost[3])! };
+  const projFile = /^#\/datei\/projekt\/([^/?#]+)\/(.+)$/.exec(hash);
+  if (projFile) return { view: "projectfile", projectPath: decodeURIComponent(projFile[1]), file: fileTarget(projFile[2])! };
   // EPIC-P97 T97.6: Ziel der Zugangs-Meldungen; der Abschnitt rückt sich selbst ins Bild.
   if (/^#\/einstellungen\/zugaenge\/?$/.test(hash)) return { view: "list", page: "settings" };
   // BUG-0257: Reiter der Analyse-Seite vor dem Slug-Match prüfen (Pfad-Segmente!).

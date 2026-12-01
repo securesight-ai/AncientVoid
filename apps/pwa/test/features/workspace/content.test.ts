@@ -59,3 +59,12 @@ describe("Vorwärtsschritt oder Fokus-Sprung (Nutzerfund 24.11.2026: Zurück war
     for (const ziel of offen) expect(warVorwaertsSchritt(3, 3, ziel, offen)).toBe(false);
   });
 });
+
+describe("Projekt-Root-Datei-Karten (EPIC-P46 T46.8)", () => {
+  it("bekommen die eigene Hash-Route — Session-Wurzeln behalten ihre Rekonstruktion über die Session", () => {
+    expect(contentHash({ sessionId: "", content: { kind: "file", target: "project=%2Fsrv%2Fprojekt", path: "src/a.md" } })).toBe("#/datei/projekt/%2Fsrv%2Fprojekt/src/a.md");
+    expect(contentHash({ sessionId: "", content: { kind: "file", target: "project=%2Fsrv%2Fprojekt", path: "src/a.md" }, hostId: "h2" })).toBe("#/hosts/h2/datei/projekt/%2Fsrv%2Fprojekt/src/a.md");
+    // Session-Wurzeln: unverändert — ihre Karten rekonstruieren über die Session, nicht über die neue Route.
+    expect(contentHash({ sessionId: "a", content: { kind: "file", target: "session=a", path: "src/a.md" } })).toBe("#/");
+  });
+});
