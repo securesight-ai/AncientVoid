@@ -71,6 +71,20 @@ describe("buildHandoverPrompt", () => {
     expect(running).toContain("— unterbrochen.");
   });
 
+  it("ADR-0141: ein Dark-Lauf mit eigenem Worktree übergibt dessen Pfad — der Branch liegt dort ausgecheckt", () => {
+    seq = 0;
+    const loop = (kind: string, payload: Record<string, unknown>) => ev("system", { loop: "ralph-hub", kind, mode: "dark", ...payload });
+    const halted = [
+      loop("loop.info", { epic: "EPIC-X", branch: "ralph/EPIC-X", workDir: "/wt/ralph_EPIC-X" }),
+      loop("loop.notify", { epic: "EPIC-X", status: "blocked", gate: "verify", reason: "1 Aufgabe(n) offen: T1.1" }),
+    ];
+    const text = buildHandoverPrompt(halted, { adapter: "loop:ralph-hub", model: null });
+    expect(text).toContain("Worktree: /wt/ralph_EPIC-X");
+    expect(text).toContain("cd /wt/ralph_EPIC-X");
+    // Ein zweiter Checkout desselben Branches scheitert an git — die Übergabe rät nicht mehr dazu.
+    expect(text).not.toContain("git switch ralph/EPIC-X");
+  });
+
   it("redactSecrets lässt normalen Text unberührt", () => {
     expect(redactSecrets("Bearer abcdefghijklmnopqrstuvwxyz0123")).toBe("[entfernt]");
     expect(redactSecrets("keine Geheimnisse, nur Text 12345")).toBe("keine Geheimnisse, nur Text 12345");

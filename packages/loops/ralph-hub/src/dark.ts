@@ -25,6 +25,8 @@ export interface DarkCursor {
   originalBranch?: string;
   /** Ohne Angabe `ralph/<Ziel>`. */
   branch?: string;
+  /** ADR-0141: der eigene Worktree des Laufs (absolut). Fehlt bei Läufen von vorher, die im Projekt-Checkout arbeiteten. */
+  workDir?: string;
   baseSha?: string;
   headSha?: string;
   /** Stände, die dieser Lauf selbst gepusht hat (oder beim Weiterführen vorfand). */
@@ -72,6 +74,8 @@ export interface DarkHost {
   /** Laufverzeichnis: Befehls-Ausgaben, gh-Hilfsprogramm, Merge-Vermerk. */
   runDir: string;
   runId: string;
+  /** ADR-0141: hier liegen die Worktrees der Läufe, je Lauf `worktreesDir/<runId>`. */
+  worktreesDir: string;
   gh: string;
   pollMs: number;
   ciPollMs: number;
@@ -151,25 +155,63 @@ export class DarkRun {
   }
 
   /**
-   * Vor dem ersten Zug: sauberer Arbeitsbaum, dann der Branch eines früheren
-   * Laufs (weiterführen) oder ein frischer von der Basis.
+   * ADR-0141: Vor dem ersten Zug zieht der Lauf — `fetch`, dann seinen eigenen Worktree von der
+   * Basis oder den Branch eines früheren Laufs. Der Checkout des Menschen bleibt, wie er ist:
+   * unsauber, auf einem anderen Zweig, mitten in Arbeit. Der Lauf hängt an keinem davon.
    */
   async prepare(): Promise<boolean> {
     if (this.h.cursor.phase !== "prepare") return !this.done;
     return this.guarded(async () => {
       const limits = await this.allow("verify");
       await this.ignoreStateDir();
-      const current = await this.out("verify", ["git", "rev-parse", "--abbrev-ref", "HEAD"]);
-      const previous = this.h.cursor.previous;
-      const resume = previous && !previous.merged && !this.h.fresh ? previous : null;
-      // Unfertiges auf dem eigenen Branch eines früheren Laufs gehört zu dessen Arbeit.
-      if (resume?.branch !== current && (await this.out("verify", ["git", "status", "--porcelain"])) !== "") throw new Blocked("verify", "Arbeitsbaum nicht sauber — ein Dark-Lauf übernimmt keine fremden Änderungen");
       await this.network("verify", ["git", "fetch", "--no-tags", "origin", limits.baseBranch]);
       const listed = await this.out("verify", ["git", "ls-tree", "-r", "--name-only", `refs/remotes/origin/${limits.baseBranch}`, "--", "epics", "bugs"]);
+      const previous = this.h.cursor.previous;
+      const resume = previous && !previous.merged && !this.h.fresh ? previous : null;
       if (!resume?.criteria?.length && !this.h.hasAssignment(listed.split("\n"))) throw new Blocked("verify", `Kein Auftrag: weder Anforderungstext noch Epic- oder Bug-Datei zu ${this.h.target}`);
-      if (resume && (await this.branchState(resume.branch)).exists) await this.continueBranch(resume, current);
-      else await this.freshBranch(limits, current);
+      if (resume && (await this.branchState(resume.branch)).exists) await this.continueBranch(resume);
+      else await this.freshBranch(limits);
     });
+  }
+
+  /** ADR-0141: wo der Lauf arbeitet — sein eigener Worktree, bei Läufen von vorher der Projekt-Checkout. */
+  private get work(): string {
+    return this.h.cursor.workDir ?? this.h.ctx.workdir;
+  }
+
+  /**
+   * Der Worktree des Branches: über Neustarts (K7) und über „Weiter“ in einer neuen Session derselbe —
+   * der Branch liegt genau einmal ausgecheckt. `ralph/<Ziel>` wird zu `ralph_<Ziel>` (Ziele haben keinen Schrägstrich).
+   */
+  private worktreeOf(branch: string): string {
+    return join(this.h.worktreesDir, branch.replaceAll("/", "_"));
+  }
+
+  /** Der Zweig, auf den ein Verzeichnis ausgecheckt ist. */
+  private async branchAt(dir: string): Promise<string> {
+    return this.out("verify", ["git", "rev-parse", "--abbrev-ref", "HEAD"], dir);
+  }
+
+  /** Der Stand eines lokalen Branches; leer, wenn es ihn nicht gibt. */
+  private async headOf(branch: string): Promise<string> {
+    const result = await this.run(["git", "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`]);
+    return result.code === 0 ? result.stdout.trim() : "";
+  }
+
+  /**
+   * Die Verwaltung der Worktrees läuft immer aus dem Projekt-Checkout: `add` legt das Verzeichnis erst an,
+   * `remove` löscht es — hineinwechseln darf die Hülle dort nie.
+   */
+  private worktreeCommand(argv: string[]): Promise<CommandResult> {
+    return this.must("verify", argv, 1, this.h.ctx.workdir);
+  }
+
+  /** Worktree und seinen Branch entfernen — nur was dieser Lauf selbst angelegt hat. */
+  private async clearWorktree(workDir: string, branch: string): Promise<void> {
+    const project = this.h.ctx.workdir;
+    await this.run(["git", "worktree", "remove", "--force", workDir], COMMAND_TIMEOUT_MS, project);
+    await this.run(["git", "worktree", "prune"], COMMAND_TIMEOUT_MS, project);
+    await this.run(["git", "branch", "-D", branch], COMMAND_TIMEOUT_MS, project);
   }
 
   private async branchState(branch: string): Promise<{ local: boolean; remote: string | null; exists: boolean }> {
@@ -179,13 +221,17 @@ export class DarkRun {
     return { local, remote, exists: local || remote !== null };
   }
 
-  private async freshBranch(limits: LoopDarkLimits, current: string): Promise<void> {
+  private async freshBranch(limits: LoopDarkLimits): Promise<void> {
     const baseSha = await this.out("verify", ["git", "rev-parse", `refs/remotes/origin/${limits.baseBranch}`]);
     let branch = `ralph/${this.h.target}`;
     const state = await this.branchState(branch);
-    // Ein beim Anlegen unterbrochener Lauf: der leere Branch ist schon ausgecheckt.
-    const adopted = state.local && state.remote === null && current === branch && (await this.out("verify", ["git", "rev-parse", "HEAD"])) === baseSha;
-    if (state.exists && !adopted) {
+    // Ein beim Anlegen unterbrochener Lauf (K7): sein Worktree und sein noch leerer Branch gehören ihm.
+    let mine = this.h.cursor.workDir === this.worktreeOf(branch) && state.local && state.remote === null && (await this.headOf(branch)) === baseSha;
+    if (mine && !existsSync(join(this.h.cursor.workDir!))) {
+      await this.clearWorktree(this.h.cursor.workDir!, branch);
+      mine = false;
+    }
+    if (state.exists && !mine) {
       if (!this.h.fresh && !this.h.cursor.previous) throw new Blocked("verify", `Branch ${branch} existiert bereits und stammt aus keinem Dark-Lauf dieses Hubs — mit „neu beginnen“ starten oder prüfen und löschen`);
       let free: string | null = null;
       for (let n = 2; n <= 20 && !free; n++) if (!(await this.branchState(`${branch}-${n}`)).exists) free = `${branch}-${n}`;
@@ -193,26 +239,40 @@ export class DarkRun {
       branch = free;
     }
     this.h.cursor.branch = branch;
-    if (!adopted) {
-      this.h.cursor.originalBranch = current === "HEAD" ? await this.out("verify", ["git", "rev-parse", "HEAD"]) : current;
+    const workDir = this.worktreeOf(branch);
+    if (!mine) {
+      this.h.cursor.workDir = workDir;
       this.h.save();
-      await this.must("verify", ["git", "checkout", "--no-track", "-b", branch, baseSha]);
+      await this.worktreeCommand(["git", "worktree", "add", "-b", branch, workDir, baseSha]);
     }
     this.h.branchReady(false);
-    this.ready(baseSha, `Branch ${branch} von origin/${limits.baseBranch} angelegt`);
+    this.ready(baseSha, `Branch ${branch} von origin/${limits.baseBranch} im eigenen Worktree`);
   }
 
   /** ADR-0133: Branch, Basis und Kriterien kommen vom Hub, nicht aus dem Projekt. */
-  private async continueBranch(previous: LoopDarkPrevious, current: string): Promise<void> {
+  private async continueBranch(previous: LoopDarkPrevious): Promise<void> {
     const { branch, baseSha } = previous;
     const state = await this.branchState(branch);
-    if (current !== branch && current !== "HEAD") this.h.cursor.originalBranch = current;
-    this.h.save();
     if (state.remote) await this.network("verify", ["git", "fetch", "--no-tags", "origin", branch]);
-    if (state.local) {
-      await this.must("verify", ["git", "checkout", branch]);
-      if (state.remote && (await this.run(["git", "merge-base", "--is-ancestor", state.remote, "HEAD"])).code !== 0) await this.must("verify", ["git", "merge", "--ff-only", state.remote]);
-    } else await this.must("verify", ["git", "checkout", "--no-track", "-b", branch, state.remote!]);
+    const current = await this.out("verify", ["git", "rev-parse", "--abbrev-ref", "HEAD"]);
+    // Ein Lauf von vor ADR-0141 arbeitete im Projekt-Checkout; steht der noch auf seinem Branch, bleibt es dabei.
+    const inPlace = !this.h.cursor.workDir && current === branch;
+    if (inPlace) {
+      if (current !== "HEAD") this.h.cursor.originalBranch = current;
+    } else {
+      const workDir = this.worktreeOf(branch);
+      // K7: fehlt der Worktree des Laufs (unterbrochen angelegt), wird er neu angelegt.
+      if (!existsSync(join(workDir, ".git"))) await this.run(["git", "worktree", "prune"], COMMAND_TIMEOUT_MS, this.h.ctx.workdir);
+      if (!existsSync(join(workDir, ".git")) || (await this.branchAt(workDir)) !== branch) {
+        this.h.cursor.workDir = workDir;
+        this.h.save();
+        await this.worktreeCommand(state.local ? ["git", "worktree", "add", workDir, branch] : ["git", "worktree", "add", "-b", branch, workDir, state.remote!]);
+      }
+      // Ab hier arbeitet der Lauf dort — nach „Weiter“ und nach einem Neustart (K7) denselbe Worktree.
+      this.h.cursor.workDir = workDir;
+    }
+    this.h.save();
+    if (state.local && state.remote && (await this.run(["git", "merge-base", "--is-ancestor", state.remote, "HEAD"])).code !== 0) await this.must("verify", ["git", "merge", "--ff-only", state.remote]);
     if ((await this.run(["git", "merge-base", "--is-ancestor", baseSha, "HEAD"])).code !== 0) throw new Blocked("verify", `Branch ${branch} steht nicht mehr auf seiner Basis (umgeschrieben)`);
     this.h.cursor.branch = branch;
     this.h.cursor.pushed = state.remote ? [state.remote] : [];
@@ -232,7 +292,7 @@ export class DarkRun {
     this.freeze();
     this.record();
     const requirement = this.h.cursor.requirement;
-    this.h.note("loop.info", `ralph-hub dark: Arbeit auf Branch ${this.branch}`, { source: "ralph-hub", epic: this.h.target, mode: "dark", branch: this.branch, ...(requirement ? { requirement: clip(requirement, 600) } : {}) });
+    this.h.note("loop.info", `ralph-hub dark: Arbeit auf Branch ${this.branch}`, { source: "ralph-hub", epic: this.h.target, mode: "dark", branch: this.branch, ...(this.h.cursor.workDir ? { workDir: this.h.cursor.workDir } : {}), ...(requirement ? { requirement: clip(requirement, 600) } : {}) });
     this.gateEvent("verify", "running", detail);
   }
 
@@ -361,6 +421,7 @@ export class DarkRun {
           darkRun: this.h.runId,
           reviewRun: nonce,
           reviewRange: `${baseTip}...${this.h.cursor.headSha}`,
+          ...(this.h.cursor.workDir ? { workDir: this.h.cursor.workDir } : {}),
         },
       });
       this.alive();
@@ -752,6 +813,7 @@ export class DarkRun {
       gate: outcome.gate,
       reason: clip(`Gate ${outcome.gate}: ${clip(outcome.reason, 120)} — ${next}`, 240),
       ...(this.h.cursor.baseSha ? { branch: this.branch } : {}),
+      ...(this.h.cursor.workDir ? { workDir: this.h.cursor.workDir } : {}),
       ...(outcome.prUrl ? { prUrl: clip(outcome.prUrl, 300) } : {}),
     });
     this.h.note("loop.command", "ralph-hub dark: angehalten", { source: "ralph-hub", mode: "dark", command: "pause", paused: true });
@@ -759,6 +821,19 @@ export class DarkRun {
 
   /** Den Checkout zurückgeben; nach einem roten Gate bleibt der Branch zur Ansicht stehen. */
   private async restore(merged: boolean): Promise<void> {
+    const workDir = this.h.cursor.workDir;
+    // ADR-0141: der Projekt-Checkout wurde nie berührt. Nach dem Merge räumt der Lauf seinen Worktree weg;
+    // nach einem roten Gate bleibt er für „Weiter“ und zur Ansicht stehen.
+    if (workDir) {
+      if (merged && !this.h.closed()) {
+        try {
+          await this.clearWorktree(workDir, this.branch);
+        } catch (err) {
+          this.h.ctx.log("warn", "dark: worktree not removed", { error: String(err) });
+        }
+      }
+      return;
+    }
     const original = this.h.cursor.originalBranch;
     if (!original || this.h.closed()) return;
     try {
@@ -840,19 +915,20 @@ export class DarkRun {
     return `! ${/^BUG-/i.test(this.h.target) ? "B" : "F"} ralph: Dark-Lauf ${this.h.target}`;
   }
 
-  private async run(argv: string[], timeoutMs = COMMAND_TIMEOUT_MS): Promise<CommandResult> {
+  private async run(argv: string[], timeoutMs = COMMAND_TIMEOUT_MS, cwd: string = this.work): Promise<CommandResult> {
     this.alive();
-    const result = await runCommand(this.h.ctx, this.h.runDir, argv, timeoutMs);
+    // ADR-0141: Befehle des Laufs laufen in seinem Worktree, solange er keinen hat im Projekt-Checkout.
+    const result = await runCommand(this.h.ctx, this.h.runDir, argv, timeoutMs, cwd !== this.h.ctx.workdir ? cwd : undefined);
     this.alive();
     return result;
   }
 
-  private async must(gate: LoopDarkGateName, argv: string[], tries = 1): Promise<CommandResult> {
-    let result = await this.run(argv);
+  private async must(gate: LoopDarkGateName, argv: string[], tries = 1, cwd: string = this.work): Promise<CommandResult> {
+    let result = await this.run(argv, COMMAND_TIMEOUT_MS, cwd);
     for (let attempt = 1; result.code !== 0 && attempt < tries; attempt++) {
       await this.backoff(attempt);
       await this.allow(gate);
-      result = await this.run(argv);
+      result = await this.run(argv, COMMAND_TIMEOUT_MS, cwd);
     }
     if (result.code !== 0) {
       const blob = await this.h.ctx.blob(result.stderr || result.stdout || "(keine Ausgabe)").catch(() => null);
@@ -872,8 +948,8 @@ export class DarkRun {
     this.alive();
   }
 
-  private async out(gate: LoopDarkGateName, argv: string[]): Promise<string> {
-    return (await this.must(gate, argv)).stdout.trim();
+  private async out(gate: LoopDarkGateName, argv: string[], cwd: string = this.work): Promise<string> {
+    return (await this.must(gate, argv, 1, cwd)).stdout.trim();
   }
 
   private gateEvent(name: LoopDarkGateName, state: "running" | "green" | "red", detail: string, prUrl?: string): void {

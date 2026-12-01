@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { rmSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { waitFor } from "@ancientvoid/adapter-testkit";
 import type { LoopDarkPrevious } from "@ancientvoid/contracts";
 import { check, DarkWorld } from "./support/dark-world.ts";
@@ -12,6 +13,8 @@ beforeEach(() => {
 afterEach(() => rmSync(world.root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
 
 const BRANCH = "ralph/EPIC-X";
+/** ADR-0141: der Worktree des Branches liegt neben dem Projekt (State-Verzeichnis `.ralph` ist im Projekt). */
+const worktree = () => join(dirname(world.dir), ".project-ralph", "dark", "worktrees", "ralph_EPIC-X");
 const turns = () => world.agentRuns().split("\n").filter((l) => l.startsWith("work ")).length;
 /** Was der Hub bei der Zulassung über den letzten Lauf sagt. */
 const previous = (): LoopDarkPrevious => {
@@ -28,8 +31,9 @@ describe("AC-P91-12: „Weiter“ an einem blockierten Lauf", () => {
     expect(await ends(run, 1)).toMatchObject({ status: "blocked" });
     world.previous = previous();
     world.behave({});
-    // „dirty“: das Unfertige liegt noch auf dem Branch des Laufs und gehört zu ihm.
-    if (work === "dirty") expect(world.git(world.dir, "status", "--porcelain")).toContain("uncommitted.txt");
+    // „dirty“: das Unfertige liegt noch im Worktree des Laufs und gehört zu ihm; der Projekt-Checkout bleibt sauber.
+    if (work === "dirty") expect(world.git(worktree(), "status", "--porcelain")).toContain("uncommitted.txt");
+    expect(world.git(world.dir, "status", "--porcelain")).toBe("");
     expect(await run.connector.control(run.handle, { kind: "resume" }, run.ctx)).toMatchObject({ ok: true });
     expect(await ends(run, 2)).toMatchObject({ status: "merged" });
     expect(world.gateLog.filter((l) => l.startsWith("admit"))).toHaveLength(2);
@@ -37,6 +41,7 @@ describe("AC-P91-12: „Weiter“ an einem blockierten Lauf", () => {
     expect(run.payloads("loop.recovered")).toEqual([expect.objectContaining({ what: "hold" }), expect.objectContaining({ all: true })]);
     expect(run.payloads("loop.command").at(-1)).toMatchObject({ command: "resume", paused: false });
     expect(world.ghCalls("pr create")).toHaveLength(1);
+    expect(existsSync(join(worktree(), ".git"))).toBe(false);
   });
 
   it("ein Lauf mit rotem CI behält PR und Commits", async () => {
@@ -91,8 +96,13 @@ describe("AC-P91-12: neuer Lauf am selben Ziel", () => {
 
   it("führt den Branch des früheren Laufs weiter (Vorgabe)", async () => {
     await blockedFirst();
+    // ADR-0141: der angehaltene Lauf lässt seinen Worktree stehen; die neue Session führt genau dort weiter.
+    expect(world.git(worktree(), "rev-parse", "--abbrev-ref", "HEAD")).toBe(BRANCH);
+    expect(world.git(world.dir, "rev-parse", "--abbrev-ref", "HEAD")).toBe("main");
     const second = await world.start({ sessionId: "zweiter" });
     expect(await second.end()).toMatchObject({ status: "merged" });
+    expect((second.cursors.at(-1)!.dark as { workDir: string }).workDir).toBe(worktree());
+    expect(existsSync(join(worktree(), ".git"))).toBe(false);
     expect(second.payloads("loop.progress").find((p) => p.gate)).toMatchObject({ gate: { detail: expect.stringContaining("weitergeführt") } });
     expect(world.prompts.findLast((p) => p.includes("Nacharbeit"))).toContain("CI rot: verify");
     expect(world.gh().prs).toHaveLength(1);

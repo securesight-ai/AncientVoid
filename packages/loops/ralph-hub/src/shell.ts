@@ -11,6 +11,12 @@ import type { AdapterContext, WorkerProcess } from "@ancientvoid/contracts";
  */
 const CAPTURE = '"$@" >"$0.out" 2>"$0.err"; echo $? >"$0.code"';
 const TURN = '"$@"; echo $? >"$0"';
+/**
+ * ADR-0141: derselbe Lauf in einem anderen Verzeichnis (der Worktree des Laufs). `$1` ist das
+ * Verzeichnis; ein misslungenes `cd` hinterlässt keine Code-Datei — das bleibt laut.
+ */
+const CAPTURE_IN = 'cd "$1" && shift && { "$@" >"$0.out" 2>"$0.err"; echo $? >"$0.code"; }';
+const TURN_IN = 'cd "$1" || exit 127; shift; "$@"; echo $? >"$0"';
 
 /** Ruhige, nicht-interaktive Umgebung für die Befehle des Connectors. */
 const QUIET_ENV = { GIT_TERMINAL_PROMPT: "0", GIT_PAGER: "cat", GH_PAGER: "cat", GH_PROMPT_DISABLED: "1", NO_COLOR: "1" };
@@ -30,11 +36,11 @@ export const readExitFile = (file: string): number | null => {
   }
 };
 
-export async function runCommand(ctx: AdapterContext, dir: string, argv: string[], timeoutMs: number): Promise<CommandResult> {
+export async function runCommand(ctx: AdapterContext, dir: string, argv: string[], timeoutMs: number, cwd?: string): Promise<CommandResult> {
   mkdirSync(dir, { recursive: true });
   const base = join(dir, "cmd");
   for (const ext of ["out", "err", "code"]) rmSync(`${base}.${ext}`, { force: true });
-  const worker = await ctx.spawnWorker(["sh", "-c", CAPTURE, base, ...argv], { env: QUIET_ENV, name: "ralph-dark-cmd" });
+  const worker = await ctx.spawnWorker(cwd ? ["sh", "-c", CAPTURE_IN, base, cwd, ...argv] : ["sh", "-c", CAPTURE, base, ...argv], { env: QUIET_ENV, name: "ralph-dark-cmd" });
   if (!(await exitsWithin(worker, timeoutMs))) {
     await worker.kill("SIGKILL").catch(() => undefined);
     throw new Error(`${argv.slice(0, 3).join(" ")}: Zeitlimit (${Math.round(timeoutMs / 1000)} s)`);
@@ -93,8 +99,8 @@ export function agentGuard(runDir: string): AgentGuard {
   };
 }
 
-/** Agenten-Zug in der Hülle: der echte Exit-Code steht danach in `exitFile`. */
-export const wrapAgentTurn = (argv: string[], exitFile: string): string[] => {
+/** Agenten-Zug in der Hülle: der echte Exit-Code steht danach in `exitFile`; mit `cwd` im Worktree des Laufs. */
+export const wrapAgentTurn = (argv: string[], exitFile: string, cwd?: string): string[] => {
   rmSync(exitFile, { force: true });
-  return ["sh", "-c", TURN, exitFile, ...argv];
+  return cwd ? ["sh", "-c", TURN_IN, exitFile, cwd, ...argv] : ["sh", "-c", TURN, exitFile, ...argv];
 };

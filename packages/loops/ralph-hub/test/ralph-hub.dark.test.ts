@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { waitFor } from "@ancientvoid/adapter-testkit";
 import { DarkWorld } from "./support/dark-world.ts";
 
@@ -129,12 +129,39 @@ describe("AC-P91-2: Merge nur bei Grün", () => {
     expect(await run.end()).toMatchObject({ status: "blocked", gate: "review", reason: expect.stringContaining("Turn-Limit") });
   });
 
-  it("rot: Arbeitsbaum beim Start nicht sauber — kein einziger Agenten-Zug", async () => {
+  it("ADR-0141: ein unsauberer Projekt-Checkout stört den Start nicht — der Lauf zieht sich seinen eigenen Worktree", async () => {
+    // Fremde Handarbeit im Checkout: eine untracked Datei, ein untracked Verzeichnis, eine geänderte Datei.
     writeFileSync(join(world.dir, "fremd.txt"), "Handarbeit\n");
+    mkdirSync(join(world.dir, "untracked-dir"));
+    writeFileSync(join(world.dir, "untracked-dir", "x.txt"), "x\n");
+    writeFileSync(join(world.dir, "epics", "EPIC-X-beispiel.md"), "# geändert\n");
+    const before = world.git(world.dir, "status", "--porcelain");
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "merged", level: "1" });
+    const dark = run.cursors.at(-1)!.dark as { workDir: string; branch: string };
+    expect(dark).toMatchObject({ branch: BRANCH, workDir: join(dirname(world.dir), ".project-ralph", "dark", "worktrees", "ralph_EPIC-X") });
+    // Der Agent hat im Worktree gearbeitet ( Epic-Datei der Basis, nicht die geänderte im Checkout) …
+    expect(world.agentRuns()).toContain("work ");
+    expect(run.payloads("loop.info").some((p) => p.workDir === dark.workDir)).toBe(true);
+    // … und der Checkout des Menschen ist exakt wie vorher.
+    expect(world.git(world.dir, "status", "--porcelain")).toBe(before);
+    expect(readFileSync(join(world.dir, "fremd.txt"), "utf8")).toBe("Handarbeit\n");
+    expect(world.git(world.dir, "rev-parse", "--abbrev-ref", "HEAD")).toBe("main");
+    expect(world.git(world.dir, "branch", "--list", "ralph/*")).toBe("");
+    // Nach dem Merge räumt der Lauf seinen Worktree weg.
+    expect(existsSync(dark.workDir)).toBe(false);
+    expect(world.git(world.dir, "worktree", "list")).not.toContain("ralph_EPIC-X");
+  });
+
+  it("ADR-0141: ein angehaltener Lauf behält seinen Worktree — „Weiter“ arbeitet dort weiter", async () => {
+    world.behave({ work: "blocked" });
     const run = await world.start();
     expect(await run.end()).toMatchObject({ status: "blocked", gate: "verify" });
-    expect(world.agentRuns()).toBe("");
-    expect(readFileSync(join(world.dir, "fremd.txt"), "utf8")).toBe("Handarbeit\n");
+    const workDir = (run.cursors.at(-1)!.dark as { workDir: string }).workDir;
+    expect(world.git(workDir, "rev-parse", "--abbrev-ref", "HEAD")).toBe(BRANCH);
+    expect(world.git(world.dir, "worktree", "list")).toContain("ralph_EPIC-X");
+    expect(world.git(world.dir, "rev-parse", "--abbrev-ref", "HEAD")).toBe("main");
+    expect(run.payloads("loop.hold").at(-1)).toMatchObject({ workDir });
   });
 
   it("rot: Branch ralph/<ziel> existiert schon", async () => {
