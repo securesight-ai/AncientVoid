@@ -398,11 +398,9 @@ export function TerminalPage() {
       )}
       {error && <p class="ui-error" role="alert">{error}</p>}
       <div class={selectMode ? "terminal-host terminal-selecting" : "terminal-host"} ref={hostRef} data-testid="terminal-xterm" />
-      {/* ADR-0087 Nachtrag 2026-11-28: Tastenleiste im Termux-Muster — immer
-          gerendert, damit das Layout stabil bleibt und fit() die Leiste
-          einrechnet; Pfeile/Esc/Tab/Ctrl/Alt für Navigation ohne Hardware-
-          Tastatur. */}
-      <TerminalKeys disabled={state !== "open"} sticky={sticky} onToggleSticky={toggleSticky} onKey={onSpecialKey} />
+      {coarse && (
+        <TerminalKeys disabled={state !== "open"} sticky={sticky} onToggleSticky={toggleSticky} onKey={onSpecialKey} />
+      )}
     </div>
   );
 }

@@ -111,7 +111,7 @@ Bildschirmtastatur-Zeile.
   herdr-Server — Sitzungen überleben damit Hub-Neustarts (schließt die
   K7-Flüchtigkeit aus dem Nachtrag 2026-11-20 für dieses Ziel).
 - **Tastenleiste im Termux-Muster** (`TerminalKeys.tsx` + reine Codierung
-  in `terminal-keys.ts`): zwei immer sichtbare Reihen — Esc/Tab/Ctrl/Alt/
+  in `terminal-keys.ts`): zwei Reihen bei primärer Touch-Eingabe — Esc/Tab/Ctrl/Alt/
   PgUp/PgDn/Home/End und Pfeile/Ins/Del/Bksp/Enter. Codierung: CSI im
   Normalmodus, SS3 bei Application-Cursor-Keys (xterm `terminal.modes`),
   Modifikatoren als `CSI 1;{mod}`-Parameter. **Sticky Ctrl/Alt**

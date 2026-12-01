@@ -128,6 +128,14 @@ test.describe("Herdr-Ziel und Tastenleiste (ADR-0087 Nachtrag 2026-11-28)", () =
     await expect(app.getByTestId("terminal-xterm")).toContainText("herdr-standin", { timeout: 15_000 });
   });
 
+  test("Bildschirm-Tastenleiste bleibt auf dem Desktop auch im schmalen Fenster ausgeblendet @desktop", async ({ app }, info) => {
+    test.skip(info.project.name !== "desktop", "Schmales Fenster mit Maus als primärer Eingabe");
+    await openTerminal(app);
+    await app.getByRole("button", { name: "Verbinden" }).click();
+    await expect(app.getByTestId("terminal-xterm")).toContainText("herdr-standin");
+    await expect(app.getByTestId("terminal-keys")).toHaveCount(0);
+  });
+
   test("Pfeil-, Tab- und Rückschritttaste senden Escape-Sequenzen", async ({ app }) => {
     // Handy ohne Hardware-Tastatur: Navigation in Shell/TUI geht nur über
     // die Leiste — jede Taste muss als korrekte Sequenz ankommen.

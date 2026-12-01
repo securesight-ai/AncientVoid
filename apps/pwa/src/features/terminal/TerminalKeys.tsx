@@ -3,8 +3,8 @@ import type { KeyModifiers, SpecialKey } from "./terminal-keys.ts";
 
 /**
  * ADR-0087 Nachtrag 2026-11-28: Terminal-Tastenleiste im Termux-Muster —
- * zwei Reihen über dem Terminal, immer sichtbar (das Layout bleibt damit
- * stabil, das fit beim Verbinden rechnet die Leiste ein). Rein darstellend:
+ * zwei Reihen unter dem Terminal bei primärer Touch-Eingabe. Die Leiste
+ * belegt schon vor dem Verbinden Platz für einen stabilen Fit. Rein darstellend:
  * die Seite (TerminalPage) besitzt Codierung, Sticky-Zustand und Versand.
  * pointerdown wird nie fokussiert — der Fokus bleibt in xterms Textarea,
  * sonst schließt jede Taste die Bildschirmtastatur.
