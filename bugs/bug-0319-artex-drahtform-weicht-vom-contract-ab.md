@@ -1,7 +1,7 @@
 ---
 id: BUG-0319
 slug: artex-drahtform-weicht-vom-contract-ab
-status: in-progress
+status: done
 severity: S2
 area: contracts
 instance: dev
@@ -103,5 +103,5 @@ auf die Antwort der DTO-Schicht — dieselbe Lernstelle wie BUG-0314 (Statusraum
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
-- [ ] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
+- [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
 - [x] `bugfix` — Fix im zugehörigen PR (Test rot ohne Fix, grün mit Fix)
