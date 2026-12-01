@@ -1840,4 +1840,13 @@ export const en = {
   "settings.enhancer.knowledge": "Knowledge source for the repository scan",
   "settings.enhancer.knowledgeHint": "When scanning, resolved repository terms are sent to the source. Matches are included in the preview.",
   "settings.enhancer.knowledgeOff": "No knowledge lookup",
+  "vcs.git": "Git",
+  "vcs.gitlab": "GitLab",
+  "vcs.github": "GitHub",
+  "vcs.entire": "Entire",
+  "vcs.rail_label": "Version control for {name}",
+  "vcs.open_for": "Open {provider} for {name}",
+  "settings.vcs_colors": "Provider colors",
+  "settings.vcs_colors_hint": "Colors of the version-control chips on session cards",
+  "settings.vcs_color_reset": "Default",
 } as const;

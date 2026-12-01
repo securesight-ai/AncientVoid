@@ -1,7 +1,7 @@
 ---
 id: BUG-0323
 slug: client-verbindung-bei-langen-artex-missionen
-status: open
+status: in-progress
 severity: S3
 area: pwa
 instance: dev
@@ -75,7 +75,19 @@ Job (Vorlauf, 00:03Z): state failed, "Hub neu gestartet — der Lauf endete
 
 | Ring | Befehl / Datei | Stand vor dem Fix |
 |---|---|---|
-| E2E | `e2e/specs/pentest-zwei-backends.spec.ts` | grün (Mock antwortet schnell — der lange Fall fehlt) |
+| Unit | `packages/core/test/modules/scan/multi-backend.test.ts` — der Start antwortet vor dem Backend | rot ohne Fix, grün mit Fix |
+| Integration | `apps/hub/test/modules/scan/routes.test.ts`, `routes-artex.test.ts` — Start sofort, Ergebnis über die Detail-Route | rot ohne Fix, grün mit Fix |
+| Integration | `apps/hubctl/test/scan.integration.test.ts` — hubctl pollt den Job bis zum Ende | rot ohne Fix, grün mit Fix |
+| E2E | `e2e/specs/pentest-zwei-backends.spec.ts` — Lauf über die Oberfläche, Ergebnis im Verlauf | grün (18,3 s: der schnelle Zyklus holt es) |
+
+## Fix
+
+Auftragsgemäß (Auftrag des Nutzers am 01.12.2026): der Start antwortet sofort mit dem Job,
+das Ergebnis kommt nach. Im Dienst heißt das `startScan` (anantworten, Lauf im Hintergrund
+weiterlaufen lassen) neben `scanNow` (wartend, für Aufrufer, die das Ergebnis wirklich sofort
+brauchen); der Freigabepfad antwortet ebenso. PWA und hubctl lesen das Ergebnis über
+`GET /api/pentest/jobs/:id` nach — die Seite in ihrem Zyklus und schneller, solange ein Job
+läuft, hubctl bis zum Endzustand. Contract-Seite: ADR-0118, Nachtrag vom 01.12.2026.
 
 ## Eingrenzung
 
@@ -89,4 +101,4 @@ einen Endzustand.
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` — noch kein Fix (Entscheidung offen)
+- [x] `bugfix` — Fix im zugehörigen PR (Test rot ohne Fix, grün mit Fix)

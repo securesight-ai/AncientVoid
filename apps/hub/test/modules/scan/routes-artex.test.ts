@@ -37,6 +37,8 @@ const ARTEX: ScanBackendDecl = {
 
 let credFile = "";
 let settings = new Map<string, string>();
+/** BUG-0323: ARTEX trödelt auf dem Auftragspfad — die Start-Antwort darf das nicht bremsen. */
+let trödelMs = 0;
 
 async function build(db: HubDatabase): Promise<{ app: FastifyInstance; sessions: SessionManager; tokens: TokenService; dir: string }> {
   const dir = await mkdtemp(join(tmpdir(), "ancientvoid-artex-route-"));
@@ -83,7 +85,10 @@ async function build(db: HubDatabase): Promise<{ app: FastifyInstance; sessions:
         if (u.hostname === "artex.fake") {
           if (u.pathname === "/api/auth/login") return Response.json({ token: "jwt-1" });
           if (u.pathname === "/api/health") return Response.json({ ok: true, service: "artex", version: "x", build: "x" });
-          if (u.pathname === "/api/tasks" && init?.method === "POST") return Response.json({ id: "4711", status: "done" });
+          if (u.pathname === "/api/tasks" && init?.method === "POST") {
+            if (trödelMs) await new Promise((r) => setTimeout(r, trödelMs));
+            return Response.json({ id: "4711", status: "done" });
+          }
           if (u.pathname === "/api/tasks/4711/assets") return Response.json({ ok: true });
           if (u.pathname === "/api/tasks/4711") return Response.json({ id: "4711", status: "done" });
           if (u.pathname === "/api/exploration/findings") return Response.json([{ id: "f-1", vulnclass: "offene Stelle", severity: "high", status: "confirmed", verification_status: "verified", summary: "belegt" }]);
@@ -120,6 +125,7 @@ async function call(method: "GET" | "PUT" | "POST", url: string, payload?: unkno
 }
 
 beforeEach(async () => {
+  trödelMs = 0;
   db = new HubDatabase(":memory:");
   const built = await build(db);
   app = built.app;
@@ -173,8 +179,21 @@ describe("Pentest mit zwei Backends (/api/pentest, /api/settings/pentest)", () =
   it("ein mission-Lauf geht an ARTEX und zeigt die Funde im Journal", async () => {
     const res = await call("POST", "/api/pentest/scan", { target: "100.200.300.40", profile: "mission", goal: "Zeige, dass der Login anmeldbar ist, und belege jeden Fund mit Evidence." });
     expect(res.status).toBe(202);
-    expect(res.body.job?.state).toBe("done");
-    expect(res.body.job?.backend ?? (await call("GET", `/api/pentest/jobs/${res.body.job?.id}`)).body.job?.backend).toBeTruthy();
+    expect(res.body.job?.state).toBe("running");
+    await expect.poll(async () => (await call("GET", `/api/pentest/jobs/${res.body.job?.id}`)).body.job?.state, { timeout: 4_000 }).toBe("done");
+    const detail = await call("GET", `/api/pentest/jobs/${res.body.job?.id}`);
+    expect(detail.body.job?.backend).toBe("ARTEX");
+    expect(detail.body.parsed?.parsed?.findings?.[0]?.severity).toBe("high");
+  });
+
+  it("der Start antwortet sofort, das Ergebnis kommt über die Detail-Route (BUG-0323)", async () => {
+    trödelMs = 500;
+    const start = Date.now();
+    const res = await call("POST", "/api/pentest/scan", { target: "100.200.300.40", profile: "mission", goal: "Zeige, dass der Start sofort antwortet, und belege jeden Fund mit Evidence." });
+    expect(res.status).toBe(202);
+    expect(Date.now() - start).toBeLessThan(350);
+    expect(res.body.job?.state).toBe("running");
+    await expect.poll(async () => (await call("GET", `/api/pentest/jobs/${res.body.job?.id}`)).body.job?.state, { timeout: 4_000 }).toBe("done");
     const detail = await call("GET", `/api/pentest/jobs/${res.body.job?.id}`);
     expect(detail.body.parsed?.parsed?.findings?.[0]?.severity).toBe("high");
   });
@@ -182,7 +201,7 @@ describe("Pentest mit zwei Backends (/api/pentest, /api/settings/pentest)", () =
   it("ein quick-Lauf geht an das Deck (Routing nach Profil)", async () => {
     const res = await call("POST", "/api/pentest/scan", { target: "100.200.300.40", profile: "quick" });
     expect(res.status).toBe(202);
-    expect(res.body.job?.state).toBe("done");
-    expect(res.body.job?.summary?.hosts).toBe(1);
+    expect(res.body.job?.state).toBe("running");
+    await expect.poll(async () => (await call("GET", `/api/pentest/jobs/${res.body.job?.id}`)).body.job?.summary?.hosts, { timeout: 4_000 }).toBe(1);
   });
 });

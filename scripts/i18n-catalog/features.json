@@ -4270,6 +4270,11 @@
       "en": "Resume"
     },
     {
+      "key": "loops.risky_mode_q",
+      "de": "Betriebsart „{mode}“ hat Außenwirkung (z. B. Merge ohne Mensch). Wirklich wechseln?",
+      "en": "Mode “{mode}” has external effects (e.g. merge without a human). Switch anyway?"
+    },
+    {
       "match": "Lauf:",
       "key": "loops.run_colon",
       "de": "Lauf:",
@@ -5865,6 +5870,11 @@
       "en": "{pct}% ({fill} / {window})"
     },
     {
+      "key": "session.context_pct_short",
+      "de": "Kontext {pct} %",
+      "en": "Context {pct}%"
+    },
+    {
       "match": "`Kontext ${fmt.format(fill)} Tokens`",
       "key": "session.context_tokens_dyn",
       "de": "Kontext {n} Tokens",
@@ -6114,6 +6124,41 @@
       "only": [
         "SessionTail.tsx"
       ]
+    },
+    {
+      "key": "session.estimate_basis_adapter",
+      "de": "{n} Läufe, dieser Harness",
+      "en": "{n} runs, this harness"
+    },
+    {
+      "key": "session.estimate_basis_model",
+      "de": "{n} Läufe, dieses Modell",
+      "en": "{n} runs, this model"
+    },
+    {
+      "key": "session.estimate_basis_session",
+      "de": "{n} Läufe, diese Session",
+      "en": "{n} runs, this session"
+    },
+    {
+      "key": "session.estimate_left",
+      "de": "≈ noch {left} · typisch {median}, bis {p80} · {basis}",
+      "en": "≈ {left} left · typically {median}, up to {p80} · {basis}"
+    },
+    {
+      "key": "session.estimate_overrun",
+      "de": "länger als 80 % der Läufe ({p80}) · {basis}",
+      "en": "longer than 80 % of runs ({p80}) · {basis}"
+    },
+    {
+      "key": "session.estimate_too_few",
+      "de": "Schätzung ab 5 Läufen (bisher {n})",
+      "en": "estimate after 5 runs ({n} so far)"
+    },
+    {
+      "key": "session.eta_short",
+      "de": "≈ noch {eta}",
+      "en": "≈ {eta} left"
     },
     {
       "match": " · noch ca. ${formatMinutes(progress.etaMs)}",
@@ -6523,6 +6568,41 @@
       "en": "Main branch has moved ahead — actions in the menu (⋯)"
     },
     {
+      "key": "session.main_sync_autoresolved",
+      "de": "Automatisch gunsten der Session gelöst: {files}",
+      "en": "Auto-resolved in favor of the session: {files}"
+    },
+    {
+      "key": "session.main_sync_badge_action",
+      "de": "main einmischen — Konflikte gunsten der Session lösen",
+      "en": "Merge from main — resolve conflicts in favor of the session"
+    },
+    {
+      "key": "session.main_sync_conflicts_hint",
+      "de": "Konflikte in {files} — sie werden gunsten dieser Session gelöst.",
+      "en": "Conflicts in {files} — they will be resolved in favor of this session."
+    },
+    {
+      "key": "session.main_sync_modal_title",
+      "de": "main einmischen",
+      "en": "Merge from main"
+    },
+    {
+      "key": "session.main_sync_step_check",
+      "de": "Stand prüfen",
+      "en": "Check state"
+    },
+    {
+      "key": "session.main_sync_step_done",
+      "de": "Fertig",
+      "en": "Done"
+    },
+    {
+      "key": "session.main_sync_step_merge",
+      "de": "main holen und einmischen",
+      "en": "Pull and merge main"
+    },
+    {
       "match": "markiert ist nur, was sich wirklich ändert",
       "key": "session.marked_only_real_changes",
       "de": "markiert ist nur, was sich wirklich ändert",
@@ -6884,6 +6964,11 @@
       "en": "Output limit"
     },
     {
+      "key": "session.overrun_short",
+      "de": "länger als üblich",
+      "en": "longer than usual"
+    },
+    {
       "match": "Eigener Git-Worktree — trennt Dateien, keine Sandbox",
       "key": "session.own_git_worktree",
       "de": "Eigener Git-Worktree — trennt Dateien, keine Sandbox",
@@ -7076,6 +7161,31 @@
       "en": "Quota (adapter-wide)"
     },
     {
+      "key": "session.quota_exhausted_short",
+      "de": "{window}: erschöpft",
+      "en": "{window}: exhausted"
+    },
+    {
+      "key": "session.quota_free_from",
+      "de": "frei ab {resetAt}",
+      "en": "free from {resetAt}"
+    },
+    {
+      "key": "session.quota_none",
+      "de": "Kontingent: Provider meldet nichts",
+      "en": "Quota: provider reports nothing"
+    },
+    {
+      "key": "session.quota_window",
+      "de": "{window}: {left} % frei · reset {reset}",
+      "en": "{window}: {left}% free · resets {reset}"
+    },
+    {
+      "key": "session.quota_window_short",
+      "de": "{window}: {left} % frei",
+      "en": "{window}: {left}% free"
+    },
+    {
       "match": "Empfänger",
       "key": "session.recipient",
       "de": "Empfänger",
@@ -7202,6 +7312,11 @@
       "en": "Review notes"
     },
     {
+      "key": "session.run_details_hint",
+      "de": "Lauf, Kontext und Tokens ein- und ausklappen",
+      "en": "Toggle run, context and token details"
+    },
+    {
       "match": "läuft",
       "key": "session.running",
       "de": "läuft",
@@ -7209,6 +7324,11 @@
       "only": [
         "ChatTurns.tsx"
       ]
+    },
+    {
+      "key": "session.running_short",
+      "de": "seit {elapsed}",
+      "en": "running {elapsed}"
     },
     {
       "match": "läuft seit",
@@ -7617,10 +7737,25 @@
       "en": "Agent's to-do list — click to expand"
     },
     {
+      "key": "session.tokens_estimated_suffix",
+      "de": " (Anteile geschätzt)",
+      "en": " (parts estimated)"
+    },
+    {
+      "key": "session.tokens_generated_phrase",
+      "de": "{n} Tokens erzeugt",
+      "en": "{n} tokens generated"
+    },
+    {
       "match": "Tokens verarbeitet",
       "key": "session.tokens_processed",
       "de": "Tokens verarbeitet",
       "en": "Tokens processed"
+    },
+    {
+      "key": "session.tokens_processed_phrase",
+      "de": "{n} Tokens verarbeitet",
+      "en": "{n} tokens processed"
     },
     {
       "match": "__manual__tokens_unknown",
@@ -7637,6 +7772,11 @@
         "formatMinutes(progress.medianTurnMs)": "med",
         "progress.turnCount": "count"
       }
+    },
+    {
+      "key": "session.turn_median_short",
+      "de": "Zug meist {med}",
+      "en": "turns ~{med}"
     },
     {
       "match": "Nicht committete Änderungen",
@@ -8721,6 +8861,24 @@
       "key": "settings.variant",
       "de": "Variante",
       "en": "Variant"
+    },
+    {
+      "match": "Standardfarbe",
+      "key": "settings.vcs_color_reset",
+      "de": "Standard",
+      "en": "Default"
+    },
+    {
+      "match": "Provider-Farben",
+      "key": "settings.vcs_colors",
+      "de": "Provider-Farben",
+      "en": "Provider colors"
+    },
+    {
+      "match": "Farben der Versionskürzel",
+      "key": "settings.vcs_colors_hint",
+      "de": "Farben der Versionskürzel auf den Session-Karten",
+      "en": "Colors of the version-control chips on session cards"
     },
     {
       "match": "Videoerkennung",
@@ -9872,6 +10030,11 @@
       "en": "Stop team"
     },
     {
+      "key": "team.stop_team_q",
+      "de": "Dieses Team wirklich stoppen?",
+      "en": "Really stop this team?"
+    },
+    {
       "match": "Tasks erledigt ·",
       "key": "team.tasks_done",
       "de": "Tasks erledigt ·",
@@ -10050,6 +10213,42 @@
       "key": "vault.view",
       "de": "Ansehen",
       "en": "View"
+    },
+    {
+      "match": "Entire",
+      "key": "vcs.entire",
+      "de": "Entire",
+      "en": "Entire"
+    },
+    {
+      "match": "Git",
+      "key": "vcs.git",
+      "de": "Git",
+      "en": "Git"
+    },
+    {
+      "match": "GitHub",
+      "key": "vcs.github",
+      "de": "GitHub",
+      "en": "GitHub"
+    },
+    {
+      "match": "GitLab",
+      "key": "vcs.gitlab",
+      "de": "GitLab",
+      "en": "GitLab"
+    },
+    {
+      "match": "öffnen",
+      "key": "vcs.open_for",
+      "de": "{provider} für {name} öffnen",
+      "en": "Open {provider} for {name}"
+    },
+    {
+      "match": "Versionskontrolle",
+      "key": "vcs.rail_label",
+      "de": "Versionskontrolle für {name}",
+      "en": "Version control for {name}"
     },
     {
       "match": "In die App zurück",
@@ -10266,151 +10465,6 @@
       "key": "workspace.tile_layout",
       "de": "Kachel-Layout",
       "en": "Tile layout"
-    },
-    {
-      "key": "session.main_sync_badge_action",
-      "de": "main einmischen — Konflikte gunsten der Session lösen",
-      "en": "Merge from main — resolve conflicts in favor of the session"
-    },
-    {
-      "key": "session.main_sync_modal_title",
-      "de": "main einmischen",
-      "en": "Merge from main"
-    },
-    {
-      "key": "session.main_sync_step_check",
-      "de": "Stand prüfen",
-      "en": "Check state"
-    },
-    {
-      "key": "session.main_sync_step_merge",
-      "de": "main holen und einmischen",
-      "en": "Pull and merge main"
-    },
-    {
-      "key": "session.main_sync_step_done",
-      "de": "Fertig",
-      "en": "Done"
-    },
-    {
-      "key": "session.main_sync_autoresolved",
-      "de": "Automatisch gunsten der Session gelöst: {files}",
-      "en": "Auto-resolved in favor of the session: {files}"
-    },
-    {
-      "key": "session.main_sync_conflicts_hint",
-      "de": "Konflikte in {files} — sie werden gunsten dieser Session gelöst.",
-      "en": "Conflicts in {files} — they will be resolved in favor of this session."
-    },
-    {
-      "key": "loops.risky_mode_q",
-      "de": "Betriebsart „{mode}“ hat Außenwirkung (z. B. Merge ohne Mensch). Wirklich wechseln?",
-      "en": "Mode “{mode}” has external effects (e.g. merge without a human). Switch anyway?"
-    },
-    {
-      "key": "team.stop_team_q",
-      "de": "Dieses Team wirklich stoppen?",
-      "en": "Really stop this team?"
-    },
-    {
-      "key": "session.run_details_hint",
-      "de": "Lauf, Kontext und Tokens ein- und ausklappen",
-      "en": "Toggle run, context and token details"
-    },
-    {
-      "key": "session.running_short",
-      "de": "seit {elapsed}",
-      "en": "running {elapsed}"
-    },
-    {
-      "key": "session.eta_short",
-      "de": "≈ noch {eta}",
-      "en": "≈ {eta} left"
-    },
-    {
-      "key": "session.turn_median_short",
-      "de": "Zug meist {med}",
-      "en": "turns ~{med}"
-    },
-    {
-      "key": "session.overrun_short",
-      "de": "länger als üblich",
-      "en": "longer than usual"
-    },
-    {
-      "key": "session.context_pct_short",
-      "de": "Kontext {pct} %",
-      "en": "Context {pct}%"
-    },
-    {
-      "key": "session.quota_window",
-      "de": "{window}: {left} % frei · reset {reset}",
-      "en": "{window}: {left}% free · resets {reset}"
-    },
-    {
-      "key": "session.quota_window_short",
-      "de": "{window}: {left} % frei",
-      "en": "{window}: {left}% free"
-    },
-    {
-      "key": "session.quota_exhausted_short",
-      "de": "{window}: erschöpft",
-      "en": "{window}: exhausted"
-    },
-    {
-      "key": "session.quota_free_from",
-      "de": "frei ab {resetAt}",
-      "en": "free from {resetAt}"
-    },
-    {
-      "key": "session.quota_none",
-      "de": "Kontingent: Provider meldet nichts",
-      "en": "Quota: provider reports nothing"
-    },
-    {
-      "key": "session.tokens_generated_phrase",
-      "de": "{n} Tokens erzeugt",
-      "en": "{n} tokens generated"
-    },
-    {
-      "key": "session.tokens_processed_phrase",
-      "de": "{n} Tokens verarbeitet",
-      "en": "{n} tokens processed"
-    },
-    {
-      "key": "session.tokens_estimated_suffix",
-      "de": " (Anteile geschätzt)",
-      "en": " (parts estimated)"
-    },
-    {
-      "key": "session.estimate_too_few",
-      "de": "Schätzung ab 5 Läufen (bisher {n})",
-      "en": "estimate after 5 runs ({n} so far)"
-    },
-    {
-      "key": "session.estimate_left",
-      "de": "≈ noch {left} · typisch {median}, bis {p80} · {basis}",
-      "en": "≈ {left} left · typically {median}, up to {p80} · {basis}"
-    },
-    {
-      "key": "session.estimate_overrun",
-      "de": "länger als 80 % der Läufe ({p80}) · {basis}",
-      "en": "longer than 80 % of runs ({p80}) · {basis}"
-    },
-    {
-      "key": "session.estimate_basis_session",
-      "de": "{n} Läufe, diese Session",
-      "en": "{n} runs, this session"
-    },
-    {
-      "key": "session.estimate_basis_adapter",
-      "de": "{n} Läufe, dieser Harness",
-      "en": "{n} runs, this harness"
-    },
-    {
-      "key": "session.estimate_basis_model",
-      "de": "{n} Läufe, dieses Modell",
-      "en": "{n} runs, this model"
     }
   ]
 }

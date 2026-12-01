@@ -66,7 +66,7 @@ export function registerScanRoutes(app: FastifyInstance, ctx: RouteContext): voi
       if ("error" in res) return reply.code(422).send({ error: res.error });
       return reply.code(202).send({ ok: false, detail: `pending approval ${res.approvalId}`, approvalId: res.approvalId, summary: res.summary });
     }
-    const res = await ctx.scan.scanNow(body.data, req.policy?.actor ?? null);
+    const res = await ctx.scan.startScan(body.data, req.policy?.actor ?? null);
     if (!res.ok) return reply.code(422).send({ error: res.error });
     return reply.code(202).send({ job: res.job });
   });

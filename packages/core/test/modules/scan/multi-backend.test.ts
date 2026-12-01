@@ -40,6 +40,8 @@ let dir: string;
 let log: Log;
 let settings: Map<string, string>;
 let credFile: string;
+/** BUG-0323: der Auftrag antwortet verspätet — der Start darf trotzdem sofort kommen. */
+let trödelMs = 0;
 
 function deps() {
   return {
@@ -64,7 +66,10 @@ function deps() {
         if (u.pathname === "/api/auth/login") return Response.json({ token: "jwt-1" });
         if (u.pathname === "/api/health") return Response.json({ ok: true, service: "artex", version: "x", build: "x" });
         if (u.pathname === "/api/llm/profiles") return Response.json({ profiles: [{ id: "7", name: "halogen", model: "m" }] });
-        if (u.pathname === "/api/tasks" && init?.method === "POST") return Response.json({ id: "4711", status: "done" });
+        if (u.pathname === "/api/tasks" && init?.method === "POST") {
+          if (trödelMs) await new Promise((r) => setTimeout(r, trödelMs));
+          return Response.json({ id: "4711", status: "done" });
+        }
         if (u.pathname === "/api/tasks/4711/assets") return Response.json({ ok: true });
         if (u.pathname === "/api/tasks/4711") return Response.json({ id: "4711", status: "done" });
         if (u.pathname === "/api/exploration/findings") return Response.json([{ id: "f-1", vulnclass: "offene Stelle", severity: "medium", status: "confirmed", verification_status: "verified", summary: "belegt" }]);
@@ -95,6 +100,7 @@ beforeEach(async () => {
   credFile = join(dir, "artex.cred");
   await writeFile(credFile, "ARTEX:geheim\n", "utf8");
   log = [];
+  trödelMs = 0;
 });
 
 afterEach(async () => {
@@ -178,6 +184,21 @@ describe("Die Weiche (EPIC-P93)", () => {
     expect(status.backends).toEqual([]);
     const leer = await svc.scanNow({ target: "100.1.1.1", profile: "quick" }, "mensch");
     expect(leer.ok).toBe(false);
+  });
+
+  it("der Start antwortet sofort mit dem laufenden Job — der Lauf läuft im Hintergrund fertig (BUG-0323)", async () => {
+    trödelMs = 400;
+    const svc = new ScanService(config(), deps(), dir);
+    await svc.load();
+    const start = Date.now();
+    const res = await svc.startScan({ target: "100.2.2.2", profile: "mission" }, "mensch");
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(Date.now() - start).toBeLessThan(300);
+    expect(res.job.state).toBe("running");
+    await expect.poll(async () => (await svc.detail(res.job.id))?.job.state, { timeout: 4_000 }).toBe("done");
+    const detail = await svc.detail(res.job.id);
+    expect(detail?.parsed?.parsed?.findings?.[0]?.severity).toBe("medium");
   });
 
   it("K7: ein Lauf überlebt den Neuaufbau aus Journal und Snapshot", async () => {

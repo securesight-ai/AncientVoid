@@ -294,7 +294,19 @@ export class ScanService {
   async scanNow(raw: unknown, actor: string | null): Promise<ScanCall<{ job: PentestScanJob }>> {
     const request = PentestScanRequest.safeParse(raw);
     if (!request.success) return { ok: false, error: `${request.error.issues[0]?.path.join(".") || "target"}: ${request.error.issues[0]?.message ?? "ungültig"}` };
-    return this.run(request.data, null, actor);
+    const begun = await this.begin(request.data, null, actor);
+    if (!begun.ok) return begun;
+    return this.execute(begun.entry, begun.job, request.data);
+  }
+
+  /** BUG-0323: Start und Antwort — der Lauf läuft im Hintergrund, das Ergebnis kommt über detail(). */
+  async startScan(raw: unknown, actor: string | null): Promise<ScanCall<{ job: PentestScanJob }>> {
+    const request = PentestScanRequest.safeParse(raw);
+    if (!request.success) return { ok: false, error: `${request.error.issues[0]?.path.join(".") || "target"}: ${request.error.issues[0]?.message ?? "ungültig"}` };
+    const begun = await this.begin(request.data, null, actor);
+    if (!begun.ok) return begun;
+    this.feuer(begun.entry, begun.job, request.data);
+    return { ok: true, job: begun.job };
   }
 
   /** Freigabe-Weg (Policy `approve`): einwerfen, entscheiden lassen, ausführen. */
@@ -322,13 +334,14 @@ export class ScanService {
     const payload = ScanRunPayload.safeParse(op.payload);
     if (!payload.success) return { ok: false, detail: "Payload der Freigabe hat die erwartete Form nicht mehr." };
     if (!ops.transition(op.id, ["pending"], "dispatching")) return { ok: false, detail: `operation already ${ops.get(op.id)?.state ?? "gone"}` };
-    const res = await this.run(payload.data.request, approvalId, payload.data.actor);
-    if (!res.ok) {
-      ops.transition(op.id, ["dispatching"], "failed", res.error);
-      return { ok: false, detail: res.error };
+    const begun = await this.begin(payload.data.request, approvalId, payload.data.actor);
+    if (!begun.ok) {
+      ops.transition(op.id, ["dispatching"], "failed", begun.error);
+      return { ok: false, detail: begun.error };
     }
-    ops.transition(op.id, ["dispatching"], "done", `job ${res.job.id}`);
-    return { ok: true, detail: res.job.id };
+    this.feuer(begun.entry, begun.job, payload.data.request);
+    ops.transition(op.id, ["dispatching"], "done", `job ${begun.job.id}`);
+    return { ok: true, detail: begun.job.id };
   }
 
   // ——— intern ———
@@ -355,7 +368,8 @@ export class ScanService {
       ?? null;
   }
 
-  private async run(request: PentestScanRequest, approvalId: string | null, _actor: string | null): Promise<ScanCall<{ job: PentestScanJob }>> {
+  /** Prüft die Vorgaben, nimmt den Job an und schreibt ihn als laufend ins Journal. */
+  private async begin(request: PentestScanRequest, approvalId: string | null, _actor: string | null): Promise<ScanCall<{ entry: ScanBackendEntry; job: PentestScanJob }>> {
     const entry = this.pick(request);
     if (!entry) {
       if (request.backend) return { ok: false, error: `Kein Backend „${request.backend}" — die Liste oben nennt die.` };
@@ -385,7 +399,11 @@ export class ScanService {
     job.state = "running";
     job.startedAt = this.now();
     await this.journal.append(job);
+    return { ok: true, entry, job };
+  }
 
+  /** Führt den angenommenen Job zu Ende — Ergebnis ins Journal, Detail Sichtbar über detail(). */
+  private async execute(entry: ScanBackendEntry, job: PentestScanJob, request: PentestScanRequest): Promise<ScanCall<{ job: PentestScanJob }>> {
     let response;
     try {
       const timeoutMs = entry.decl.jobTimeoutMs ?? this.config.timeoutMs;
@@ -419,6 +437,13 @@ export class ScanService {
     job.blob = blob;
     await this.journal.append(job);
     return { ok: true, job };
+  }
+
+  /** Läuft im Hintergrund — der Start soll antworten, während das Backend noch arbeitet (BUG-0323). */
+  private feuer(entry: ScanBackendEntry, job: PentestScanJob, request: PentestScanRequest): void {
+    this.execute(entry, job, request).catch((err) => {
+      this.deps.logger?.error(`Scan-Lauf ${job.id} im Hintergrund fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`);
+    });
   }
 
   private now(): string {

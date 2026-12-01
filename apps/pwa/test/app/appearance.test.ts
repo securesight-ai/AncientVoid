@@ -163,7 +163,7 @@ describe("EPIC-P43 T43.1: neue Standards, Bestandsschutz der gespeicherten Wahl 
     // So lag der Eintrag vor P43 im Speicher, wenn jemand nur den Akzent geändert hatte.
     mem.set("ancientvoid.appearance", JSON.stringify({ accent: { dark: "#ff9a3c", light: null }, fontUi: "jetbrains-mono", fontCode: "jetbrains-mono", fontScale: 1.1 }));
     const kept = a.getAppearance();
-    expect(kept).toEqual({ accent: { dark: "#ff9a3c", light: null }, fontUi: "jetbrains-mono", fontCode: "jetbrains-mono", fontScale: 1.1 });
+    expect(kept).toEqual({ accent: { dark: "#ff9a3c", light: null }, fontUi: "jetbrains-mono", fontCode: "jetbrains-mono", fontScale: 1.1, vcsColors: {} });
     a.applyAppearance(kept, "dark", root);
     expect(props.get("--accent")).toBe("#ff9a3c");
     expect(props.get("--font-ui")).toContain("JetBrains Mono");
@@ -176,6 +176,14 @@ describe("EPIC-P43 T43.1: neue Standards, Bestandsschutz der gespeicherten Wahl 
   it("wer JetBrains Mono nach dem Update wählt, behält es über einen Neustart", () => {
     a.setAppearance({ ...a.DEFAULT_APPEARANCE, fontUi: "jetbrains-mono" });
     expect(a.getAppearance().fontUi).toBe("jetbrains-mono");
+  });
+
+  it("ADR-0138: VCS-Farben werden nur bei Abweichung gesetzt", () => {
+    a.applyAppearance({ ...a.DEFAULT_APPEARANCE, vcsColors: { github: "#abcdef" } }, "dark", root);
+    expect(props.get("--vcs-github")).toBe("#abcdef");
+    expect(props.has("--vcs-git")).toBe(false);
+    a.applyAppearance(a.DEFAULT_APPEARANCE, "dark", root);
+    expect(props.has("--vcs-github")).toBe(false);
   });
 
   it("der Farbwähler warnt bei Nähe zur Ruf-Farbe, in beiden Erscheinungsbildern", () => {
