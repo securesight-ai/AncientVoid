@@ -82,11 +82,17 @@
   color: var(--warn);
 }
 
-/* Show/hide the session controls; a small handle on top of the dock. */
+/* Show/hide the session controls; a small handle on top of the dock.
+ * BUG-0098 / EPIC-P94: Wenn .dock-stack selbst scrollt, bleibt der Griff
+ * am oberen Rand des Scrollports — sonst wandert er mit dem Inhalt über
+ * den Bildschirmrand (toggleTop < 0). */
 .dock-toggle {
   display: block;
+  position: sticky;
+  top: 0;
+  z-index: var(--z-base);
   width: 100%;
-  background: none;
+  background: var(--bg-elev);
   border: none;
   border-top: 1px solid var(--bg-chip);
   color: var(--fg-dim);

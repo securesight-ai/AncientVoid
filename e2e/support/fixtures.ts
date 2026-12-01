@@ -59,6 +59,20 @@ export const test = base.extend<Fixtures>({
   },
 });
 
+/**
+ * EPIC-P94 / P86: Produkt-Default der Tiefenebene wiederherstellen.
+ * Der Harness lässt 3D sonst aus (`signIn`); Specs, die Flug/Blur prüfen,
+ * rufen dies vor dem Reload.
+ */
+export async function enableProductDepth3d(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    localStorage.setItem("ancientvoid.e2e.depth3d", "product");
+    localStorage.removeItem("ancientvoid.depth3d");
+  });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => document.documentElement.getAttribute("data-ctx-3d"))).toBe("on");
+}
+
 export async function signIn(page: Page, hub: TestHub): Promise<void> {
   // Always replace. On the phone, Chrome keeps localStorage per 127.0.0.1 port.
   // A recycled port still holds the previous hub's token, and the gate then
@@ -74,6 +88,14 @@ export async function signIn(page: Page, hub: TestHub): Promise<void> {
       // Set-default: Das Sprach-Spec schreibt den Wert selbst und behält ihn
       // über Reloads (addInitScript läuft vor jeder Navigation).
       if (!localStorage.getItem("ancientvoid.language")) localStorage.setItem("ancientvoid.language", "de");
+      // EPIC-P94 T94.1 / P86: Produkt-Default ist 3D an. Für Layout-, Klick- und
+      // Geometrie-Specs bleibt die Tiefe aus — sonst sind Ziele „not stable“ und
+      // Transform-Messungen (transform: none) greifen daneben. Specs, die die
+      // Tiefe prüfen, setzen `ancientvoid.e2e.depth3d` auf „product“ und lassen
+      // den Produkt-Default (Key fehlt = an) bzw. den UI-Schalter wirken.
+      if (localStorage.getItem("ancientvoid.e2e.depth3d") !== "product") {
+        localStorage.setItem("ancientvoid.depth3d", "0");
+      }
     }
   }, hub.token);
 }

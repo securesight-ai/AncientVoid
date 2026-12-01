@@ -1,4 +1,4 @@
-# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P94)
+# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P98)
 
 **On hold seit 15.11.2026 (Nutzerentscheid): P30 und P31.** Beide bleiben
 im Inventar, sind aber aus Empfehlungen für die nächste Arbeit ausgeschlossen.
@@ -395,6 +395,16 @@ eigenes Go.
 
 ## Nutzerauftrag vom 01.12.2026 — Zugänge nutzen, ohne sie preiszugeben
 [P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md): ein fester Ort für `sudo`, SSH, API-Schlüssel und Datenbanken, dessen Pfad der Chat nennt; neue Zugänge werden erkannt und gemeldet (Stufe 1), danach ein Vermittler unter eigenem Konto, damit Agenten die Werte nicht lesen können (Stufe 2, nach Nutzerfreigabe).
+
+## Nutzerauftrag vom 30.11.2026 — Störfall-Kriterien aus dem Premortem
+
+[P98](EPIC-P98-ears-stoerfall-kriterien.md) ist ein Prozess-Epic ohne Produktcode: Zu jedem
+Premortem-Punkt eines offenen Epics soll eine prüfbare Bedingung der Form „Wenn ⟨Störfall⟩,
+dann muss ⟨System⟩ ⟨Reaktion⟩" stehen (EARS-Muster für unerwünschtes Verhalten) und den
+Test nennen, der sie beweist. Gemessen ist die Paarung heute nicht da: 95 Epics mit
+Premortem, aber nur 34 Störfall-Akzeptanzzeilen über alle 98 Dateien. Schreibkonvention
+statt Werkzeug; Nutzen als Messhypothese über vier Wochen; abgeschlossene Epics bleiben
+unberührt.
 
 ## Reihenfolge & Gating
 
