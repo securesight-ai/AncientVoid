@@ -12,7 +12,7 @@ const valid = {
   sudo: { neustart: ["/usr/bin/systemctl", "restart", "beispiel.service"] },
 };
 
-describe("broker rules (EPIC-P97, ADR-0138)", () => {
+describe("broker rules (EPIC-P97, ADR-0139)", () => {
   it("reads a complete document with defaults", () => {
     const { rules, problems } = parseRules(JSON.stringify(valid));
     expect(problems).toEqual([]);

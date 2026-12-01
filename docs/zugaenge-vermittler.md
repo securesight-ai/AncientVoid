@@ -4,7 +4,7 @@
 
 Der Vermittler hält Passwörter und Schlüssel unter einem eigenen Konto. Agenten
 benutzen sie, ohne sie zu bekommen. Entscheidung und Grenzen:
-[ADR-0138](adr/0138-zugangsvermittler.md).
+[ADR-0139](adr/0139-zugangsvermittler.md).
 
 Voraussetzungen: Linux mit systemd, `/usr/bin/node` ab 22.18 (gehört root),
 `setfacl` (Paket `acl`), für SSH `ssh`.

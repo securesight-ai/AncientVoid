@@ -1,7 +1,7 @@
 ---
 id: BUG-0322
 slug: artex-goal-nennt-kein-ziel
-status: in-progress
+status: done
 severity: S3
 area: core
 instance: dev
@@ -79,6 +79,9 @@ GLEICHER Auftrag mit Ziel im Goal → Task 4 angelegt, gelaufen ✓
 |---|---|---|
 | Unit | `packages/core/test/modules/scan/artex-backend.test.ts` | rot (neuer Fall) |
 
+**Live-Re-Verify (01.12.2026, gemergt in `d7e097d0`):** echter Auftrag über die laufende Instanz —
+erstes Ziel ohne Zielnennung im Goal wurde angelegt, der Lauf endete im Endzustand und das
+Ergebnis lag im Journal (Job `368dc737`, 00:47:09Z, Blob 140 B).
 ## Eingrenzung
 
 `packages/core/src/modules/scan/backend-artex.ts` (`artexMissionText`):

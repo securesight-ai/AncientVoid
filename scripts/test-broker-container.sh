@@ -1,5 +1,5 @@
 #!/bin/sh
-# EPIC-P97 / ADR-0138: installs the access broker in a throwaway container and
+# EPIC-P97 / ADR-0139: installs the access broker in a throwaway container and
 # proves the separation there. Needs docker and the image node:26; publishes no port.
 set -eu
 repo=$(cd "$(dirname "$0")/.." && pwd -P)

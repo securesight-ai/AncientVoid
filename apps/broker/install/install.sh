@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs or updates the AncientVoid access broker (EPIC-P97, ADR-0138).
+# Installs or updates the AncientVoid access broker (EPIC-P97, ADR-0139).
 # Run as root from a copy of the repository that only root can write:
 #
 #   /usr/bin/sudo /root/ancientvoid-src/apps/broker/install/install.sh --user <account>

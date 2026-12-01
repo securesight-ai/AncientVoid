@@ -548,7 +548,6 @@
   text-align: right;
 }
 
-
 /* EPIC-P97 T97.6: Zugänge — Pfade brechen um, Warnungen stehen am Fund. */
 .access-limit {
   color: var(--warn);
@@ -596,3 +595,44 @@
   color: var(--warn);
   font-size: var(--text-sm);
 }
+
+/* ADR-0138: Provider-Farben der VCS-Kürzel. */
+.vcs-color-list {
+  display: grid;
+  gap: 8px;
+  justify-items: stretch;
+  width: min(100%, 320px);
+}
+
+.vcs-color-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.vcs-color-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+}
+
+.vcs-color-name {
+  font-size: var(--text-sm);
+}
+
+.vcs-color-abbrev {
+  font-size: var(--text-xs);
+}
+
+.vcs-color-row input[type="color"] {
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--bg-chip);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+}
+

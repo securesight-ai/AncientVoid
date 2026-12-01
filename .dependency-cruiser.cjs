@@ -52,7 +52,7 @@ module.exports = {
     {
       name: "broker-stands-alone",
       severity: "error",
-      comment: "EPIC-P97 / ADR-0138: the broker is installed as root-owned files of its own; it uses Node and nothing from this repo.",
+      comment: "EPIC-P97 / ADR-0139: the broker is installed as root-owned files of its own; it uses Node and nothing from this repo.",
       from: { path: "^apps/broker/src/" },
       to: { path: "^(apps|packages|node_modules)/", pathNot: "^apps/broker/" },
     },

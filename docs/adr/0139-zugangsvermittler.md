@@ -1,4 +1,4 @@
-# ADR-0138 — Ein Vermittler unter eigenem Konto hält die Zugänge
+# ADR-0139 — Ein Vermittler unter eigenem Konto hält die Zugänge
 
 Status: angenommen (Nutzerauftrag 01.12.2026) · Bezug: EPIC-P97 (Stufe 2), ADR-0137, PRD §8.
 

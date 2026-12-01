@@ -1,5 +1,5 @@
 [Unit]
-Description=AncientVoid access broker (EPIC-P97, ADR-0138)
+Description=AncientVoid access broker (EPIC-P97, ADR-0139)
 After=network.target
 
 [Service]

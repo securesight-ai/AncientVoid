@@ -70,7 +70,7 @@ const read = (port: number) =>
 
 const rule = (port: number) => ({ http: { gruss: { port, upstream: "https://example.org", secret: "EINS" } } });
 
-describe("broker (EPIC-P97, ADR-0138)", () => {
+describe("broker (EPIC-P97, ADR-0139)", () => {
   it("lists names and paths, never a value", async () => {
     const socketPath = await start({});
     const list = await brokerList(socketPath);

@@ -141,7 +141,8 @@ describe("Pentest-Routen (/api/pentest)", () => {
   it("AC-P80-1 (HTTP-Naht): Menschen-Scan läuft direkt und ist danach voll da", async () => {
     const res = await call("POST", "/api/pentest/scan", human, { target: TARGET, profile: "quick" });
     expect(res.status).toBe(202);
-    expect(res.body.job?.state).toBe("done");
+    expect(res.body.job?.state).toBe("running"); // BUG-0323: der Start antwortet sofort, das Ergebnis kommt nach
+    await expect.poll(async () => (await call("GET", `/api/pentest/jobs/${res.body.job?.id}`, human)).body.job?.state, { timeout: 4_000, message: "Job wurde nicht fertig" }).toBe("done");
     const jobs = await call("GET", "/api/pentest/jobs", human);
     expect(jobs.body.jobs?.[0]?.state).toBe("done");
     const detail = await call("GET", `/api/pentest/jobs/${res.body.job?.id}`, human);
@@ -155,6 +156,7 @@ describe("Pentest-Routen (/api/pentest)", () => {
     expect((await call("GET", "/api/pentest/jobs", human)).body.jobs?.length ?? 0).toBe(0);
     const decided = await call("POST", `/api/approvals/${res.body.approvalId}/decide`, human, { decision: "approve" });
     expect(decided.status).toBe(200);
+    await expect.poll(async () => (await call("GET", "/api/pentest/jobs", human)).body.jobs?.[0]?.state, { timeout: 4_000 }).toBe("done");
     const jobs = await call("GET", "/api/pentest/jobs", human);
     expect(jobs.body.jobs?.[0]?.state).toBe("done");
   });
