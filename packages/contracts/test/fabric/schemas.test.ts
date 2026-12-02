@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ChildGrant,
   Evidence,
   FABRIC_SCHEMA_VERSION,
   FactoryContract,
@@ -8,6 +9,7 @@ import {
   PlanPatch,
   ProjectSpec,
   ProvenanceManifest,
+  RootProjectGrant,
   TaskSpec,
 } from "@ancientvoid/contracts";
 
@@ -255,6 +257,59 @@ describe("EPIC-P96 T96.2a: Fabric schemas (ADR-0143) — Consumer", () => {
         status: "blocked",
       }).status,
     ).toBe("blocked");
+  });
+
+  it("RootProjectGrant/ChildGrant: Builder ohne Merge-Capability (T96.3)", () => {
+    const root = RootProjectGrant.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      id: "grant-root-001",
+      projectId: "project-001",
+      role: "root",
+      capabilities: ["task.execute", "integration.merge", "policy.read"],
+      ownership: { write: ["**"], read: ["**"], resources: [] },
+      budget,
+      target: { repo: "/srv/repos/demo", targetRef: "main", baseSha: sha(1) },
+      policyRef: "project-policy-v1",
+      issuedAt: "2026-12-02T01:00:00.000Z",
+      revokedAt: null,
+    });
+    expect(root.role).toBe("root");
+    expect(
+      ChildGrant.safeParse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        id: "grant-child-001",
+        parentGrantId: root.id,
+        projectId: "project-001",
+        factoryId: "factory-authentication-01",
+        taskId: null,
+        role: "builder",
+        capabilities: ["task.execute", "integration.merge"],
+        ownership: { write: ["src/auth/**"], read: ["contracts/**"], resources: [] },
+        budget: { ...budget, completionReserveMinutes: 0 },
+        target: { repo: "/srv/repos/demo", targetRef: "main" },
+        policyRef: "project-policy-v1",
+        contractRevision: 1,
+        issuedAt: "2026-12-02T01:00:00.000Z",
+        revokedAt: null,
+      }).success,
+    ).toBe(false);
+    expect(
+      ChildGrant.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        id: "grant-child-001",
+        parentGrantId: root.id,
+        projectId: "project-001",
+        factoryId: "factory-authentication-01",
+        role: "builder",
+        capabilities: ["task.execute", "workspace.write"],
+        ownership: { write: ["src/auth/**"], read: ["contracts/**"], resources: [] },
+        budget: { ...budget, completionReserveMinutes: 0 },
+        target: { repo: "/srv/repos/demo", targetRef: "main" },
+        policyRef: "project-policy-v1",
+        contractRevision: 1,
+        issuedAt: "2026-12-02T01:00:00.000Z",
+      }).role,
+    ).toBe("builder");
   });
 
   it("ProvenanceManifest: Konzept §11.4; captured ohne Checkpoint wird abgelehnt", () => {

@@ -128,6 +128,12 @@ export const POLICY_OPERATIONS = [
   /** EPIC-P80 (ADR-0118): Scan auslösen (Mensch/Fleet direkt, Agent erfragt) und lesen. */
   "scan.run",
   "scan.read",
+  /**
+   * EPIC-P96 T96.3 / ADR-0143: interne Child-Admission.
+   * Über HTTP für niemanden (inkl. Mensch) — nur der Fabric-Broker intern.
+   * Öffentliches `loops.start` bleibt unberührt; `agent:`/`bridge:` bleiben deny.
+   */
+  "fabric.childAdmit",
 ] as const;
 export type PolicyOperation = (typeof POLICY_OPERATIONS)[number];
 
@@ -235,6 +241,8 @@ export const POLICY: Readonly<Record<PolicyOperation, Readonly<Record<TokenActor
   "scan.run": { human: HUMAN, fleet: "allow", agent: "approve", bridge: "deny", companion: "deny", display: "deny" },
   /** EPIC-P80 (ADR-0118): Status, Targets und Jobs lesen — wie das generische `read`. */
   "scan.read": { human: HUMAN, fleet: "allow", agent: "allow", bridge: "deny", companion: "deny", display: "allow" },
+  /** EPIC-P96 T96.3: Child-Admission nur intern — HTTP-Matrix durchgängig deny. */
+  "fabric.childAdmit": { human: "deny", fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
 };
 
 export function policyFor(operation: PolicyOperation, label: string | null | undefined): PolicyDecision {
@@ -248,5 +256,28 @@ export const AUTOMATION_GRANT = { operation: "loops.start", loop: "ralph-hub", m
 /** Interne Prüfung vor dem Dispatch; `projectAllowed` heißt: in `darkFactory.projects`. */
 export function automationPolicyFor(operation: PolicyOperation, scope: { loop?: string; mode?: string; projectAllowed?: boolean }): "allow" | "deny" {
   const granted = operation === AUTOMATION_GRANT.operation && scope.loop === AUTOMATION_GRANT.loop && scope.mode === AUTOMATION_GRANT.mode && scope.projectAllowed === true;
+  return granted ? "allow" : "deny";
+}
+
+/**
+ * ADR-0143 / T96.3: einzige interne Aktion für Child-Admission.
+ * Keine HTTP-Akteure; `agent:`/`bridge:` bleiben über `policyFor` deny.
+ * Jede Erweiterung der öffentlichen Matrix braucht einen neuen ADR.
+ */
+export const FABRIC_CHILD_GRANT = { operation: "fabric.childAdmit" as const };
+
+/**
+ * Interne Prüfung vor Child-Admission (Capability-Broker).
+ * `fabricEnabled` = frischer Not-Aus (wie `darkFactory.enabled`); `parentActive` = Parent nicht revoked.
+ */
+export function fabricChildPolicyFor(
+  operation: PolicyOperation,
+  scope: { fabricEnabled?: boolean; parentActive?: boolean; projectAllowed?: boolean },
+): "allow" | "deny" {
+  const granted =
+    operation === FABRIC_CHILD_GRANT.operation &&
+    scope.fabricEnabled === true &&
+    scope.parentActive === true &&
+    scope.projectAllowed === true;
   return granted ? "allow" : "deny";
 }

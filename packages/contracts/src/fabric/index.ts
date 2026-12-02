@@ -34,3 +34,15 @@ export {
   ProvenanceManifest,
   SyncStatus,
 } from "./provenance.ts";
+export {
+  BUILDER_DEFAULT_CAPABILITIES,
+  BUILDER_FORBIDDEN_CAPABILITIES,
+  BUILDER_FORBIDDEN_RESOURCES,
+  BUILDER_FORBIDDEN_WRITE_GLOBS,
+  ChildGrant,
+  FabricCapability,
+  FabricGrantRole,
+  FabricGrantTarget,
+  RootProjectGrant,
+  type FabricGrant,
+} from "./grant.ts";
