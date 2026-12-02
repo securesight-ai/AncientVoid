@@ -1,6 +1,6 @@
 # EPIC-P91 — Dark-Factory-Loops: Ralph und pstack ohne Mensch, Auto-Merge bei Grün, Entire-Trails neben Git
 
-**Status:** in Umsetzung, offen (Go 29.11.2026 für Spur A und C; Spur B wartet auf Budgetfreigabe) · **Phase:** P91 · **Dauer:** 3–4 Agenten-Wochen (Schätzung) zuzüglich Messzeit für Spur C · **Abhängigkeit:** keine blockierende (Quer-Epic wie P84–P90). Baut auf P19/ADR-0038 (Loop-Contract), P54/ADR-0110 (`ralph-hub`), ADR-0113 (Review-Rolle), P41 (Automationen), P73 (Issue-Session-Bridge), P90 Spur D (`repoVariant`) und der Entire-Anbindung (PR #487, [docs/entire.md](../docs/entire.md)) auf. P30/P31 bleiben On hold und unberührt. · **Tracker:** [#566](https://github.com/securesight-ai/AncientVoid/issues/566)
+**Status:** In Umsetzung — Spur A (Dark-Factory T91.1–T91.4, T91.13–T91.18) und Spur C (Entire T91.9–T91.12) fertig; Spur B (pstack T91.5–T91.8) wartet auf Budgetfreigabe · **Phase:** P91 · **Dauer:** 3–4 Agenten-Wochen (Schätzung) zuzüglich Messzeit für Spur B · **Abhängigkeit:** keine blockierende (Quer-Epic wie P84–P90). Baut auf P19/ADR-0038 (Loop-Contract), P54/ADR-0110 (`ralph-hub`), ADR-0113 (Review-Rolle), P41 (Automationen), P73 (Issue-Session-Bridge), P90 Spur D (`repoVariant`) und der Entire-Anbindung (PR #487, [docs/entire.md](../docs/entire.md)) auf. P30/P31 bleiben On hold und unberührt. · **Tracker:** [#566](https://github.com/securesight-ai/AncientVoid/issues/566)
 
 Quelle: Nutzeraufträge vom 29.11.2026 —
 „Wir brauchen in den Loops Ralph und pstack; beides darf dort ohne Human in

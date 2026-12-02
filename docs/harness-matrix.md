@@ -102,6 +102,12 @@ pdftotext, tesseract (deu+eng) und die Office-XML, sonst über Gemini, wenn
 ein Schlüssel hinterlegt ist. Belege: `packages/core/test/modules/attachments/extract.test.ts`
 (echte PNG/PDF/DOCX/XLSX/CSV), Adapter-Tests je Weg.
 
+**Bildvorschau im Chat (EPIC-P85):** Unabhängig von der Anhangs-Spalte oben
+zeigt die PWA eine Vorschau, wenn ein Adapter feingranulare `tool_use`-Ereignisse
+mit Bildpfad liefert (pi/claude/cursor/codex/opencode/ACP — Registry
+`visualizers/`). aider/hermes/jsonrpc haben diese Ereignisse nicht → keine
+Vorschau, dokumentierte Grenze. Klick-Verhalten: [`datei-links-fuer-agenten.md`](datei-links-fuer-agenten.md).
+
 ## Live-Konfiguration auf workstation (Stand 2026-09-23)
 
 Der Heim-Hub weicht von der Standard-Konfiguration ab: claude mit

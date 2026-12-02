@@ -352,13 +352,13 @@ Reihenfolge: P60 quer wie P50–P53 (je Aufgabe eigener Branch/MR nach main; ADR
 
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
 |---|---|---|---|
-| [P85 — Externe Links im Standardbrowser; Bildvorschau modular für alle Adapter](EPIC-P85-links-und-bildvorschau-fuer-alle-adapter.md) | Zentrale Link-Klick-Policy (eigener Ursprung → in-app, extern → Standardbrowser inkl. Plattformwege für installierte Clients; BUG-0290) + deklarativen Visualizer-Registry für die Bildvorschau: das Pi-Feature (`tool-image.ts`, nur exakt `name:"read"`) auf alle Familien mit feingranularen Events ausweiten (claude/cursor `Read`, codex `view_image`, `tool`-Schlüssel-Familie, ACP-`kind:read`) — **Umsetzung läuft**; Quer-Epic; Geräteläufe nach P000; Tracker #441 | 1–2 |
+| [P85 — Externe Links im Standardbrowser; Bildvorschau modular für alle Adapter](EPIC-P85-links-und-bildvorschau-fuer-alle-adapter.md) | Zentrale Link-Klick-Policy + Visualizer-Registry für Bildvorschau über alle Familien mit feingranularen Events (BUG-0290) — **abgeschlossen 02.12.2026** (PR #512); Geräteläufe → P000 T000.48; Tracker #441 | 1–2 |
 
 ## Nutzerauftrag vom 26.11.2026 — 3D-Tiefe und lebendige Oberfläche
 
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
 |---|---|---|---|
-| [P86 — 3D-Tiefe: Fensterflug und lebendige Oberfläche (zuschaltbar)](EPIC-P86-3d-tiefe-fensterflug-lebendigkeit.md) | Stufe 1 (CSS-3D, ohne three.js), „herausgelöst“: Hintergrund weicht zurück (scale + Unschärfe/Abdunkeln über Hinterlegung), Fenster schweben persistend davor, Seitenfenster Milchglas, Ansichten fliegen ein, Press-Tiefe, fokussierte Kachel glüht im zustandsfarbenen Puls; Schalter „3D an/aus“ in Einstellungen, Sidebar (PC) und „Mehr“-Blatt (Handy) mit Kaskade prefers-reduced-motion > Bewegung > 3D, Default an; T86.7 Layout-Orientierung (Kachel-Nummer auf der Karte, Status neben dem Titel), T86.8 Benachrichtigungs-Panel als bündiges Fenster; Doku der Kaskade in docs/einstellungen-empfehlungen.md; **Stufe 2 (three.js) entfallen** per Nutzerentscheid („lightweight und performant“); Blaupause: securesight-Keynote (bunker-world3d) — **Stufe 1 fertig auf `feat/p86-3d-tiefe-stufe1` (PR offen), Nutzer-Vorabnahme 26./27.11.; Rest: T86.4 K2-Messung (Loadtest auf ausdrücklichen Auftrag); Live-Abnahme in P000 T000.40** | keine blockierende (Quer-Epic); P30/P31 On hold unberührt; K2/K10 Messlatte | 1–2 |
+| [P86 — 3D-Tiefe: Fensterflug und lebendige Oberfläche (zuschaltbar)](EPIC-P86-3d-tiefe-fensterflug-lebendigkeit.md) | Stufe 1 (CSS-3D) gemergt (PR #464): Fensterflug, Press-Tiefe, Kachel-Glüh, Schalter-Kaskade; Stufe 2 entfallen — **offen nur T86.4-Rest K2-Messung** (Loadtest auf ausdrücklichen Auftrag); Live-Abnahme P000 T000.40 | Quer-Epic; K2/K10 | 1–2 |
 
 ## Nutzerauftrag vom 27.11.2026 — Messserie, Empfehlungen, eigene kleine Modelle
 
@@ -377,7 +377,7 @@ eigenes Go.
 
 ## Nutzerauftrag vom 29.11.2026 — Dark-Factory-Loops, pstack, Entire-Trails
 
-[P91](EPIC-P91-dark-factory-loops-pstack-entire-trails.md) plant die Betriebsart `dark` für `ralph-hub` (Start auch per Automation, Auto-Merge nur bei grünem `verify` + Review + CI, Not-Aus und Limits), pstack als gepinntes Loop-Profil mit Eval-Beleg über `repoVariant` und eine Entire-Trail-/Checkpoint-Spalte neben dem Git-Graphen. **Planungsentwurf**, Umsetzung braucht ein eigenes Go; Eval-Serie nur mit Budgetfreigabe. Quer-Epic auf P19/P54/P41/P73/P90. Geschätzt 3–4 Agenten-Wochen plus Messzeit.
+[P91](EPIC-P91-dark-factory-loops-pstack-entire-trails.md) Dark-Modus für `ralph-hub` (Automation, Auto-Merge bei Grün, Not-Aus) und Entire-Trails neben Git — **Spur A+C umgesetzt**; Spur B (pstack T91.5–T91.8) wartet auf Budgetfreigabe. Quer-Epic auf P19/P54/P41/P73/P90. Geschätzt 3–4 Agenten-Wochen plus Messzeit.
 ## Nutzerauftrag vom 29.11.2026 — Kontingent und Strom auf der Statusseite
 
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
