@@ -41,6 +41,9 @@ import {
   RootProjectGrant,
   ShadowFinalizeResult,
   TaskSpec,
+  LearningLesson,
+  LearningCurateFeed,
+  LearningApplyVerdict,
 } from "@ancientvoid/contracts";
 
 const digest = (n = 1) => `sha256:${n.toString(16).padStart(64, "0")}`;
@@ -726,6 +729,75 @@ describe("EPIC-P96 T96.2a: Fabric schemas (ADR-0143) — Consumer", () => {
         createdAt: "2026-12-02T04:00:00.000Z",
       }).kind,
     ).toBe("fingerprint.notify");
+  });
+});
+
+describe("EPIC-P96 T96.10b: LearningLesson / CurateFeed (AC-P96-10)", () => {
+  it("LearningLesson: Evidence-Bezug, kein Gate-Waiver, keine globale Auto-Mutation", () => {
+    const lesson = LearningLesson.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      id: "learn-auth-cookie",
+      projectId: "project-001",
+      scope: "factory",
+      classification: "deterministic",
+      cause: "login redirect missing session cookie",
+      decisions: ["recovery:repair"],
+      evidenceIds: ["evidence-auth-fail", "evidence-auth-fail-2"],
+      requirement: "REQ-AUTH-001",
+      before: "failure@e2e",
+      after: "recovery:repair; reverification=true",
+      ruleSuggestion: "assert session cookie after login",
+      authorization: "project_local",
+      skipsMandatoryGates: false,
+      mutatesGlobalPolicy: false,
+      recordedAt: "2026-12-02T04:00:00.000Z",
+    });
+    expect(lesson.evidenceIds).toHaveLength(2);
+    expect(
+      LearningLesson.safeParse({ ...lesson, skipsMandatoryGates: true }).success,
+    ).toBe(false);
+    expect(
+      LearningLesson.safeParse({ ...lesson, mutatesGlobalPolicy: true }).success,
+    ).toBe(false);
+    expect(
+      LearningLesson.safeParse({
+        ...lesson,
+        scope: "global",
+        authorization: "project_local",
+      }).success,
+    ).toBe(false);
+
+    const feed = LearningCurateFeed.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      source: "fabric-evidence",
+      projectId: "project-001",
+      lessons: [lesson],
+      generatedAt: "2026-12-02T04:00:00.000Z",
+    });
+    expect(feed.source).toBe("fabric-evidence");
+
+    expect(
+      LearningApplyVerdict.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        ok: false,
+        code: "rejected_global_auto",
+        lessonId: "learn-global",
+        detail: "globale Regel nur mit human_authorized",
+        mutatesGlobalPolicy: false,
+        proposalOnly: true,
+      }).code,
+    ).toBe("rejected_global_auto");
+
+    expect(
+      FabricOutboxEntry.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        id: "outbox-learn",
+        projectId: "project-001",
+        idempotencyKey: "learning.emit:learn-auth-cookie",
+        kind: "learning.emit",
+        createdAt: "2026-12-02T04:00:00.000Z",
+      }).kind,
+    ).toBe("learning.emit");
   });
 });
 

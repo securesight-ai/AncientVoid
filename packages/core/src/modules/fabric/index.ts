@@ -190,3 +190,13 @@ export {
   runNegativFixtures,
   type ProduceEvidenceContext,
 } from "./evidence-producer.ts";
+
+export {
+  buildLearningCurateFeed,
+  curateLessonsFromFeed,
+  evaluateLearningApply,
+  produceLearningLesson,
+  toSkillCurateLesson,
+  type ProduceLearningLessonInput,
+  type SkillCurateLesson,
+} from "./learning-producer.ts";

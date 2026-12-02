@@ -144,3 +144,12 @@ export {
   OracleKind,
   OracleRunObservation,
 } from "./oracle.ts";
+export {
+  LearningApplyCode,
+  LearningApplyVerdict,
+  LearningAuthorization,
+  LearningClassification,
+  LearningCurateFeed,
+  LearningLesson,
+  LearningMemoryScope,
+} from "./learning.ts";

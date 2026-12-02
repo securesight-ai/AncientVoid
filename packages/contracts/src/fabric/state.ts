@@ -87,6 +87,8 @@ export const FabricOutboxKind = z.enum([
   "recovery.dispatch",
   /** T96.10a: Einmalige Benachrichtigung je neuer Fingerprint-Art. */
   "fingerprint.notify",
+  /** T96.10b: Lernsatz an skills:curate (kein Policy-Write). */
+  "learning.emit",
 ]);
 export type FabricOutboxKind = z.infer<typeof FabricOutboxKind>;
 
