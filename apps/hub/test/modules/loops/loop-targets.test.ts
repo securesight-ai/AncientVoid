@@ -88,6 +88,19 @@ describe("GET /api/loops/:id/targets (ADR-0142)", () => {
     expect(listing).toEqual({ status: 200, body: fixed });
   });
 
+  it("BUG-0335: eine Loop-Session ohne Prompt-Text heißt nach ihrem Ziel — dem Dokumenttitel, sonst Kennung und Loop", async () => {
+    const start = (body: Record<string, unknown>) => app.inject({ method: "POST", url: "/api/sessions", headers: { authorization: `Bearer ${human}` }, payload: body as object }).then((r) => ({ status: r.statusCode, body: r.json() as Record<string, unknown> }));
+    const loop = (options: Record<string, string>) => ({ id: "ralph-hub", options: { command: "true", maxTurns: "1", ...options } });
+    const epic = await start({ project, loop: loop({ target: "EPIC-P1" }) });
+    expect(epic.status).toBe(201);
+    expect(epic.body.title).toBe("EPIC-P1 — Eins");
+    expect((await start({ project, loop: loop({ target: "T1.1" }) })).body.title).toBe("EPIC-P1: Erste Aufgabe");
+    expect((await start({ project, loop: loop({ target: "export-csv" }) })).body.title).toBe("export-csv · ralph-hub");
+    // Mit Auftragstext bleibt die erste Zeile der Name — und ein ausdrücklicher Titel gewinnt immer.
+    expect((await start({ project, prompt: "Baue den Export", loop: loop({ target: "export-csv" }) })).body.title).toBe("Baue den Export");
+    expect((await start({ project, title: "Mein Name", loop: loop({ target: "EPIC-P1" }) })).body.title).toBe("Mein Name");
+  });
+
   it("ein Loop ohne Liste, ein unbekannter Loop, ein Pfad außerhalb der Wurzeln und ein fehlendes Projekt: laut", async () => {
     // Ein Loop ohne Liste sagt es — hier der nicht angebundene Katalogeintrag (kein Connector geladen).
     const ohne = await call(`/api/loops/aspark-factory/targets?project=${encodeURIComponent(project)}`, human);

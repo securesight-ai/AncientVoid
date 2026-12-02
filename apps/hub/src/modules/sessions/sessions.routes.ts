@@ -1,7 +1,7 @@
 import { SecretHeldError } from "@ancientvoid/core";
 import { ActivityReport, AttachmentId, LOOP_ARG, LoopSpec, SaveDraftInput, WorkspaceMode, loopAdapterId, ToolPermissionRequest, type SteerInput } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
-import { DraftStore, isProjectPathAllowed, ensureProjectDir, toStartSpec } from "@ancientvoid/core";
+import { DraftStore, isProjectPathAllowed, ensureProjectDir, loopSessionTitle, toStartSpec } from "@ancientvoid/core";
 import { getSessionDiff, getSessionFileHunks } from "./diff.ts";
 import { ENV_VAR_NAME } from "@ancientvoid/contracts";
 import { z } from "zod";
@@ -138,6 +138,8 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
       }
       const { loop, ...rest } = parsed.data;
       body = { ...rest, adapter: loopAdapterId(loop.id), args: { ...rest.args, [LOOP_ARG]: toStartSpec(loop, { project: rest.project, goal: rest.prompt }) } };
+      // BUG-0335: eine Loop-Session ohne Prompt-Text heißt nach ihrem Ziel — die Karte sagt nicht „ohne Auftrag“.
+      if (!body.title && !rest.prompt?.trim()) body.title = await loopSessionTitle(ctx.loops, loop, rest.project);
     }
     // T7.4: an agent only requests — a human starts it from the queue.
     if (req.policy?.decision === "approve") {

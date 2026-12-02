@@ -77,6 +77,21 @@ export class LoopRegistry {
   }
 }
 
+/**
+ * BUG-0335: wie eine Loop-Session heißt, die ohne Prompt-Text startet — nach ihrem Ziel: der Titel
+ * des Dokuments aus der Liste des Loops („EPIC-P96 — Dark Fabric …“), sonst die Kennung mit dem
+ * Loop („export-csv · ralph-hub“). Ohne Ziel-Option bleibt es beim bisherigen Namen; Läufe mit
+ * Auftragstext heißen weiter nach dessen erster Zeile.
+ */
+export async function loopSessionTitle(loops: LoopRegistry, spec: LoopSpec, project: string): Promise<string | undefined> {
+  const target = spec.options?.target?.trim();
+  if (!target) return undefined;
+  const connector = loops.connector(spec.id);
+  const listed = connector?.listTargets ? await connector.listTargets(project).catch(() => []) : [];
+  const title = listed.find((t) => t.id === target)?.label ?? `${target} · ${spec.id}`;
+  return title.slice(0, 120);
+}
+
 /** Die Auswahl des Clients als Startvorgabe des Connectors; Voreinstellungen füllt der Connector selbst. */
 export function toStartSpec(spec: LoopSpec, base: { project: string; goal?: string | undefined }): LoopStartSpec {
   return {
