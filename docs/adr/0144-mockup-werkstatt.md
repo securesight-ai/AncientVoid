@@ -30,6 +30,12 @@ auf Handy, Tablet und PC responsiv zeigt.
 8. **Komponentenquellen** (shadcn-Registry u. a.) bekommen einen eigenen Vertrag in einer Folge-ADR (T99.15);
    dieses Schema trägt dafür nur `components[]`.
 
+9. **Offline (K10)**: Liste, Plan und Ansicht sind im Service-Worker-Cache (`/api/mockups…`, nur GET); die Seite zeigt
+   „Stand von …“. Die Entscheidung (POST) wird nie gepuffert.
+10. **Fleet nicht in v1**: `/api/mockups` steht nicht in `FLEET_ROUTABLE`; die Seite arbeitet mit den Projekten dieses
+    Hubs. Eine Aufnahme ist ein eigener Schritt (lesen ginge, `settings.manage` ist für Flotte ohnehin `deny`).
+11. **Teilen** heißt: derselbe Hub, dieselbe Anmeldung — die Seite nennt die Adresse, es gibt keinen öffentlichen Link.
+
 ## Folgen
 
 - Eine Seite, ein Format, eine Prüfung für alle Entwürfe; der Bestand bleibt unberührt.

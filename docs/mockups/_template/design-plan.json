@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "__ID__",
+  "title": "__TITLE__",
+  "created": "__CREATED__",
+  "brief": { "goal": "__GOAL__", "constraints": [] },
+  "screens": [
+    {
+      "id": "start",
+      "title": "Start",
+      "anatomy": [],
+      "files": [{ "fidelity": "lo", "variant": "a", "path": "screens/start.lo.html" }]
+    }
+  ],
+  "interactive": false,
+  "flow": [],
+  "gates": { "overrides": [] },
+  "components": []
+}

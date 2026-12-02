@@ -124,7 +124,7 @@ werden als `unknownFields` sichtbar, nie still verworfen (Regel 6).
 |---|---|
 | `GET /api/mockups?project=` | Liste: Sets mit Plan-Kopf, Zahl der Screens, Stand, Prüfstatus; plus Einzeldateien |
 | `GET /api/mockups/:id?project=` | Plan + Screen-Liste + Prüfbericht |
-| `GET /api/mockups/:id/screens/:file?project=` | Bytes, `Content-Type: text/html`, **CSP**: `default-src 'none'; style-src 'unsafe-inline' <kit>; img-src data: blob:; font-src data:; script-src` nur bei `interactive: true` im Plan; `X-Content-Type-Options: nosniff` |
+| `GET /api/mockups/:id/render?path=` (umgesetzt) | eine selbstenthaltende HTML-Datei, **CSP**: `default-src 'none'; style-src 'unsafe-inline' <kit>; img-src data: blob:; font-src data:; script-src` nur bei `interactive: true` im Plan; `X-Content-Type-Options: nosniff` |
 | `GET /api/mockups/:id/kit/*` | nur `_kit/`, Pfad-Flucht → 404 |
 
 - Pfade nur innerhalb der `projectRoots`; Symlinks nach draußen → 404 (Muster P92/ADR-0058).
@@ -265,30 +265,52 @@ und Kataloge sind Plug-ins dahinter:
 - [x] **T99.1 — ADR + Vertrag.** ADR 0144 (0143 wurde währenddessen von Dark Fabric belegt), Typen `MockupSet`, `MockupScreen`,
   `DesignPlan` (Schema v1) in `packages/contracts`; Schema-Test mit gültigem/ungültigem Fixture;
   `unknownFields` sichtbar. *Messlatte: K5, K7.*
-- [ ] **T99.2 — Hub-Modul `mockups`.** Liste/Plan/Screen/Kit-Routen, CSP, Pfad-Grenze, Einzeldatei-
-  Bestand, `mockup.updated`-Ereignis ≤ 4 KB, Fleet-Test (Muster `fleet-anhang-hochladen.test.ts`),
-  Policy-Einträge. Rot-dann-grün: Pfad-Flucht → 404, Symlink → 404, HTML nie ohne CSP.
-- [ ] **T99.3 — Seite „Entwürfe“: Liste.** `ListPage`/`PAGE_SLUG`/`TITLES`/Sidebar-Eintrag,
+- [x] **T99.2 — Hub-Modul `mockups`.** Umgesetzt in `packages/core/src/modules/mockups/` (Lesen,
+  Prüfen, Entscheidung, selbstenthaltende Ansicht) und `apps/hub/src/modules/mockups/`
+  (`GET /api/mockups`, `GET /api/mockups/:id`, `GET /api/mockups/:id/render?path=`,
+  `POST /api/mockups/:id/decision`). Einzeldatei-Bestand, CSP ohne Netz, Pfad-Flucht/Symlink → 404,
+  Tests rot-dann-grün. **Abweichungen von §3.3:** (1) statt Roh-Bytes und Kit-Route liefert `render` **eine**
+  HTML-Datei mit eingebettetem Kit und Bildern (ein Iframe per `srcdoc` kann ohne Token keine
+  Unterdateien laden); (2) die Entscheidung läuft über `settings.manage` (Mensch ja, Agent nein) statt
+  einer neuen Operation `approve`; (3) das Ereignis `mockup.updated` entfällt in v1 — die Seite lädt beim
+  Öffnen und per Intervall neu, K5 bleibt trivial erfüllt; (4) Fleet-Test folgt mit T99.9
+  (Offline/Teilen).
+- [x] **T99.3 — Seite „Entwürfe“: Liste.** `ListPage`/`PAGE_SLUG`/`TITLES`/Sidebar-Eintrag,
   `EntwuerfePage.tsx` in `ToolPane`, Karten, Suche, Filter, Leer-Zustand mit Einstieg
   „Entwurf anlegen“ (öffnet Session mit Skill `mockup`).
-- [ ] **T99.4 — Betrachter mit echten Breiten.** Geräte-Leiste aus `breakpoints[]`, Regler,
+- [x] **T99.4 — Betrachter mit echten Breiten.** Geräte-Leiste aus `breakpoints[]`, Regler,
   Drehen, Einpassen per `transform`, Modi *Rahmen* und *Echt*; Geometrie-Test gegen die
   Skalierungs-Falle (AC-P99-2).
-- [ ] **T99.5 — Nebeneinander und Vergleich.** Handy + Tablet + PC im Blick, Variante A | B;
-  Hell/Dunkel, Schrift-Faktor, Breitengrenzen-Overlay. *K2: kein Frame-Lag beim Wechsel.*
-- [ ] **T99.6 — Anmerkungen und Entscheidung.** Feedback-Korb je Screen/Breite, „An Agent
-  senden“, `POST …/decision` (Policy `approve`), schreibt `design-plan.json`.
-- [ ] **T99.7 — Skills und Workflow.** `mockup`, `mockup-intake`, `-direction`, `-anatomy`,
-  `-build`, `-verify`, `-polish` + `_shared`-Verweis; `.claude/skills/README.md`-Tabelle;
-  `check:skills` grün. `docs/mockups/_kit/wire.css` und Vorlage `_template/`.
-- [ ] **T99.8 — `hubctl mockup`.** `new`, `validate`, `manifest --json`, `doctor`, `--dense`;
-  Tests je Befehl.
-- [ ] **T99.9a — Klickbarer Prototyp.** `flow[]` im Schema (Screen → Ziel-Screen, Auslöser),
-  Prototyp-Modus im Betrachter (Navigation innerhalb der Sandbox über `postMessage` an die
-  Seite, nie Navigation der PWA), Pfad-Anzeige/Zurück, Gate-Regel „toter Link im Flow“.
-  Test: Flow A→B→C im Fixture, bösartiger Link bleibt in der Sandbox.
-- [ ] **T99.9 — Offline und Teilen.** Cache mit Zeitstempel (K10); „Auf dem Handy öffnen“ als
-  Verweis auf den eigenen Hub (Token bleibt Pflicht, kein öffentlicher Link).
+- [x] **T99.5 — Nebeneinander und Vergleich.** Handy + Tablet + PC im Blick (ein gemeinsamer Maßstab,
+  echte Breiten), Variantenvergleich A | B (bis 3), Hell/Dunkel (schreibt die `prefers-color-scheme`-Abfragen des
+  Entwurfs um), Schrift-Faktor 100/125/150 %, Breitengrenzen des Entwurfs mit der hier geltenden Regel als
+  Textzeile. **Abweichung:** statt eines gezeichneten Raster-Overlays zeigt die Seite die erkannten
+  `min-/max-width`-Schwellen als Zeile (kein Zeichnen in die Sandbox nötig); Reduced-Motion-Schalter folgt mit
+  der Render-Prüfung (T99.11). *K2: Wechsel ohne Neuladen der Nachbarn; Messlauf bleibt bei T99.18.*
+- [x] **T99.6 — Anmerkungen und Entscheidung.** Anmerkungen je Screen/Variante/Breite mit Vorschau des
+  Sendetextes, „An Agent senden“ per `steer` an `plan.session` (ohne Session: Text kopieren);
+  `POST …/decision` aus T99.2/T99.4. **Abweichung:** der vorhandene Feedback-Korb ist an Datei-Zeilen
+  gebunden (`path`, `startLine`) — statt ihn zu verbiegen, nutzt die Seite ein eigenes flüchtiges Panel
+  mit demselben Muster (Vorschau vor Senden, nichts wird still gesendet).
+- [x] **T99.7 — Skills und Workflow.** **Ein** Einstiegs-Skill `mockup` mit sechs Stufen-Playbooks unter
+  `.claude/skills/mockup/stages/` (Briefing, Richtung, Aufbau, Bau, Prüfung, Pässe), dazu `docs/mockups/_kit/wire.css`,
+  Vorlage `docs/mockups/_template/` und `docs/mockup-werkstatt.md`. **Abweichung (bewusst):** statt sieben Skills
+  nur einer — die Beschreibung jedes Skills liegt dauerhaft im Kontext und `check:skills` hält die Summe als
+  Ratchet (nur +233 Zeichen für `mockup`, in `skill-checks.json` und `skills.test.ts` nachgezogen). Die Tiefe
+  liegt in den Playbooks (Progressive Disclosure Level 3), die der Agent erst bei Bedarf liest. Der Funktionsumfang
+  der geplanten Skill-Kette ist erhalten, die Checkpoints stehen in der Stufen-Tabelle.
+- [x] **T99.8 — `hubctl mockup`.** `new`, `validate`, `manifest --json`, `doctor`, `--json`/`--dense`, lokal ohne Hub
+  (`apps/hubctl/src/mockups.ts`); `verify` ist bis T99.10/T99.11 ein ehrlicher Fehler (Exit 2, „Kein Grün ohne
+  Prüfung“) statt einer vorgetäuschten Prüfung. Tests je Befehl; `--dense` ist messbar kürzer.
+- [x] **T99.9a — Klickbarer Prototyp.** `flow[]` im Schema (T99.1), `docs/mockups/_kit/wire.js` meldet
+  `data-flow`-Auslöser per `postMessage`, die Seite prüft die Quelle (nur eigene Iframes), folgt nur Kanten aus dem
+  Plan und zeigt Pfad und Zurück. Der Render sperrt Links nach außen und Refresh-Weiterleitungen (Hinweis „Link
+  gesperrt“) und setzt `<base href="about:srcdoc">` — sonst lösen `#`-Links gegen die PWA-URL auf und laden sie ins
+  Iframe (im E2E gefunden). Tests: Modell (Übergänge), Core (Navigation gesperrt), E2E A → B → C mit bösartigem Link.
+- [x] **T99.9 — Offline und Teilen.** `/api/mockups…` im Service-Worker-Cache, die Seite zeigt „Stand von …“ (K10);
+  „Teilen“ = Adresse des eigenen Hubs mit Hinweis auf Modus „Echt“ (kein öffentlicher Link). **Abweichung:** der Fleet-Test
+  entfällt in v1 — `/api/mockups` ist bewusst nicht fleet-routbar (ADR-0144 Nr. 10); die Seite arbeitet mit den
+  Projekten dieses Hubs. Der Offline-Pfad ist per Muster-Test belegt (E2E blockiert Service Worker); Geräteprobe → P000.
 
 ### M2 — Prüfen und Nachbessern
 - [ ] **T99.10 — Gate-Engine v1.** Reine Funktion, ≥ 40 Regeln in drei Tiers, eigenformuliert,

@@ -2,8 +2,8 @@
 
 **Art:** tutorial
 
-Stand 2026-12-01 (Review der beobachteten Bereiche: `setup.sh`, `hubctl`, PWA-Dock,
-Tailscale-Skript — Ablauf hält). Der Erststart führt vom Setup-Wizard über den Device-Token
+Stand 2026-12-02 (Review der beobachteten Bereiche: `setup.sh`, `hubctl`, PWA-Dock,
+Tailscale-Skript — Ablauf hält; die neuen Werkzeugseiten Fabric und Entwürfe ändern den Erststart nicht). Der Erststart führt vom Setup-Wizard über den Device-Token
 zur ersten Session mit dem eingebauten Übungsagenten. Titel und ursprünglicher
 Auftrag lassen sich durch Antippen im Sitzungskopf vollständig lesen. In der
 Übersicht bleiben die Karten unverändert; verfügbare VCS-Kürzel sitzen unten

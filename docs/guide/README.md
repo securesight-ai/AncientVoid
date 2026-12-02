@@ -189,6 +189,17 @@ configured the page explains why (K10). How-to: [pentest-seite.md](../pentest-se
 
 Spec: [pentest-seite.spec.ts](../../e2e/specs/pentest-seite.spec.ts)
 
+### page:mockups — Mockups
+
+`#/entwuerfe`. Wireframes and mockups of a project (`docs/mockups/<id>/`, EPIC-P99, ADR-0144) at
+real phone, tablet and desktop width: the frame is the device's CSS width, only the display is scaled,
+so the mockup's media queries fire as on the device. "Real" mode drops the frame and fills the screen
+to view the mockup on the device itself. Variants can be compared and one picked (written to
+`design-plan.json`; people only). Mockup HTML is untrusted: sandboxed, no network, no scripts unless
+the plan is marked interactive.
+
+Spec: [mockups-seite.spec.ts](../../e2e/specs/mockups-seite.spec.ts)
+
 ## Views
 
 ### view:list — The list shell
@@ -365,6 +376,10 @@ it from anywhere. Spec: [nyx-blatt.spec.ts](../../e2e/specs/nyx-blatt.spec.ts)
 ### feature:pentest
 
 The pentest page's own feature folder: status card, scan form, findings list and hub job history — see [page:pentest](#pagepentest--pentest). Spec: [pentest-seite.spec.ts](../../e2e/specs/pentest-seite.spec.ts)
+
+### feature:mockups
+
+The mockups page's own feature folder: set list, device stage with real widths, variant and fidelity pickers and the decision button — see [page:mockups](#pagemockups--mockups). Spec: [mockups-seite.spec.ts](../../e2e/specs/mockups-seite.spec.ts)
 
 ### feature:overview
 

@@ -51,7 +51,7 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
   test("AC-P34-1: das Dock führt Medien statt Voice, die Kopfzeile nur Befehl und Status @desktop", async ({ app, isMobile }) => {
     const primary = ["Medien", "Notizen"];
     const secondary = ["Automationen", "Einstellungen"];
-    const moreTools = ["Statistik", "Terminal", "Release-Notes", "Pentest"];
+    const moreTools = ["Statistik", "Terminal", "Release-Notes", "Pentest", "Entwürfe"];
     const labels = isMobile
       ? ["Start", "Suchen", "Swarms", "Mehr", ...primary, "Fabric", ...secondary, ...moreTools, "Dateibaum"]
       : ["Start", "Suchen", "Projektansicht", "Session", "Swarms", "Fabric", ...primary, ...secondary, "3D an/aus", ...moreTools];
