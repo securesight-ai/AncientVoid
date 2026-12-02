@@ -122,3 +122,26 @@ function injectHead(html: string, fragment: string): string {
   if (csp) return html.slice(0, csp.index + csp[0].length) + fragment + html.slice(csp.index + csp[0].length);
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => `${h}${fragment}`) : `${fragment}${html}`;
 }
+
+/** Anmerkung zu einem Screen in einer Breite — flüchtig im Tab, Versand nur nach Vorschau (wie der Feedback-Korb). */
+export interface MockupNote {
+  screenId: string;
+  screenTitle: string;
+  variant: string;
+  width: number;
+  text: string;
+}
+export const NOTE_MAX = 600;
+export const NOTES_MAX = 30;
+
+export function addNote(notes: readonly MockupNote[], note: MockupNote): MockupNote[] {
+  const text = note.text.trim().slice(0, NOTE_MAX);
+  if (!text) return [...notes];
+  return [...notes, { ...note, text }].slice(-NOTES_MAX);
+}
+
+/** Der Text, der an den Agenten geht — die Vorschau zeigt genau diese Zeichenkette. */
+export function notesPrompt(setId: string, title: string, notes: readonly MockupNote[]): string {
+  const lines = notes.map((n, i) => `${i + 1}. ${n.screenTitle} (Screen ${n.screenId}, Variante ${n.variant.toUpperCase()}, ${n.width} px): ${n.text}`);
+  return [`Anmerkungen zum Entwurf „${title}“ (docs/mockups/${setId}/):`, ...lines, "", "Bitte die Screens entsprechend überarbeiten und danach `hubctl mockup verify` fahren."].join("\n");
+}

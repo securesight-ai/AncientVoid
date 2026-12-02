@@ -3,8 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { DesignPlan, MockupFidelity, MockupScreen, MockupSetSummary } from "@ancientvoid/contracts";
 import { hubApi } from "../../shared/api.ts";
 import { EmptyState } from "../../shared/ui/index.ts";
-import { CUSTOM_DEVICE, FONT_FACTORS, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, mediaBreakpoints, multiDevices, oriented, renderPath, screenFile, variantsOf } from "./mockups-model.ts";
-import type { DeviceSize, MockupMode, MockupScheme } from "./mockups-model.ts";
+import { CUSTOM_DEVICE, FONT_FACTORS, addNote, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, mediaBreakpoints, multiDevices, oriented, renderPath, screenFile, variantsOf } from "./mockups-model.ts";
+import type { DeviceSize, MockupMode, MockupNote, MockupScheme } from "./mockups-model.ts";
 
 const KEY = "ancientvoid.mockups.v1";
 const REFRESH_MS = 30_000;
@@ -261,6 +261,16 @@ function MockupViewer({ project, summary, onBack }: { project: string; summary: 
           title={screen?.title ?? summary.title}
         />
       )}
+      {plan && screen && (
+        <NotesPanel
+          setId={summary.id}
+          title={summary.title}
+          session={plan.session ?? null}
+          screen={screen}
+          variant={variant}
+          width={noteWidth(plan, device, custom, landscape)}
+        />
+      )}
       {plan && screen && summary.status === "ok" && (
         <div class="mk-decide">
           <button type="button" class="mk-primary" data-testid="mk-decide" onClick={decide}>
@@ -463,5 +473,96 @@ function MockupPane({ pane, scale, real, p }: { pane: PaneSpec; scale: number; r
         </>
       )}
     </figure>
+  );
+}
+
+function noteWidth(plan: DesignPlan, device: string, custom: number, landscape: boolean): number {
+  if (device === CUSTOM_DEVICE) return clampWidth(custom);
+  const bp = plan.breakpoints.find((b) => b.name === device) ?? plan.breakpoints[0];
+  return bp ? oriented(bp, landscape).width : 390;
+}
+
+/** Anmerkungen sammeln, Vorschau des Sendetextes zeigen, an die verknüpfte Session schicken. */
+function NotesPanel({ setId, title, session, screen, variant, width }: { setId: string; title: string; session: string | null; screen: MockupScreen; variant: string; width: number }) {
+  const [notes, setNotes] = useState<MockupNote[]>([]);
+  const [draft, setDraft] = useState("");
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const prompt = notesPrompt(setId, title, notes);
+
+  const add = (): void => {
+    setNotes((cur) => addNote(cur, { screenId: screen.id, screenTitle: screen.title, variant, width, text: draft }));
+    setDraft("");
+    setStatus("");
+  };
+  const send = (): void => {
+    if (!session) return;
+    setBusy(true);
+    hubApi
+      .steer(session, { kind: "prompt", text: prompt }, crypto.randomUUID())
+      .then((ack) => {
+        if (ack.ok === false) throw new Error(ack.detail ?? "abgelehnt");
+        setNotes([]);
+        setStatus(t("mockups.notes_sent"));
+      })
+      .catch((e: unknown) => setStatus(t("mockups.notes_error", { error: message(e) })))
+      .finally(() => setBusy(false));
+  };
+  const copy = (): void => {
+    void navigator.clipboard?.writeText(prompt);
+  };
+
+  return (
+    <section class="mk-notes" data-testid="mk-notes" aria-label={t("mockups.notes")}>
+      <h3>{t("mockups.notes")}</h3>
+      <textarea
+        data-testid="mk-note-text"
+        rows={2}
+        maxLength={600}
+        placeholder={t("mockups.note_placeholder")}
+        value={draft}
+        onInput={(e) => setDraft((e.currentTarget as HTMLTextAreaElement).value)}
+      />
+      <button type="button" class="mk-chip" data-testid="mk-note-add" disabled={!draft.trim()} onClick={add}>
+        {t("mockups.note_add")}
+      </button>
+      {notes.length > 0 && (
+        <>
+          <ul class="mk-note-list">
+            {notes.map((n, i) => (
+              <li key={`${i}:${n.text}`} data-testid="mk-note">
+                <span>
+                  <em>{t("mockups.note_context", { screen: n.screenTitle, variant: n.variant.toUpperCase(), width: n.width })}</em> — {n.text}
+                </span>
+                <button type="button" class="mk-chip" aria-label={t("mockups.note_remove")} onClick={() => setNotes(notes.filter((_, k) => k !== i))}>
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+          <details open>
+            <summary>{t("mockups.notes_preview")}</summary>
+            <pre class="mk-prompt" data-testid="mk-note-preview">{prompt}</pre>
+          </details>
+          {session ? (
+            <button type="button" class="mk-primary" data-testid="mk-note-send" disabled={busy} onClick={send}>
+              {t("mockups.notes_send")}
+            </button>
+          ) : (
+            <>
+              <p class="mk-hint">{t("mockups.notes_no_session")}</p>
+              <button type="button" class="mk-chip" onClick={copy}>
+                {t("mockups.notes_copy")}
+              </button>
+            </>
+          )}
+        </>
+      )}
+      {status && (
+        <p class="mk-note" role="status">
+          {status}
+        </p>
+      )}
+    </section>
   );
 }

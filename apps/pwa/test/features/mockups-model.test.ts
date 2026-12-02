@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BREAKPOINTS, DesignPlan } from "@ancientvoid/contracts";
-import { WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, fitScale, mediaBreakpoints, multiDevices, oriented, screenFile, variantsOf } from "../../src/features/mockups/mockups-model.ts";
+import { NOTES_MAX, NOTE_MAX, addNote, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, fitScale, mediaBreakpoints, multiDevices, oriented, screenFile, variantsOf } from "../../src/features/mockups/mockups-model.ts";
 
 const plan = DesignPlan.parse({
   schema: 1,
@@ -88,5 +88,25 @@ describe("Nebeneinander, Vergleich, Hell/Dunkel (EPIC-P99 T99.5)", () => {
   it("applyFontFactor setzt die Basisgröße, 100 % bleibt unverändert", () => {
     expect(applyFontFactor("<head></head>", 100)).toBe("<head></head>");
     expect(applyFontFactor("<head></head>", 125)).toContain("html{font-size:125%}");
+  });
+});
+
+describe("Anmerkungen (EPIC-P99 T99.6)", () => {
+  const n = (text: string) => ({ screenId: "start", screenTitle: "Start", variant: "b", width: 390, text });
+
+  it("leere Anmerkungen werden nicht aufgenommen, lange gekürzt, Obergrenze gilt", () => {
+    expect(addNote([], n("   "))).toEqual([]);
+    expect(addNote([], n("x".repeat(NOTE_MAX + 50)))[0]!.text).toHaveLength(NOTE_MAX);
+    let list: ReturnType<typeof addNote> = [];
+    for (let i = 0; i < NOTES_MAX + 5; i++) list = addNote(list, n(`a${i}`));
+    expect(list).toHaveLength(NOTES_MAX);
+    expect(list.at(-1)!.text).toBe(`a${NOTES_MAX + 4}`);
+  });
+
+  it("der Prompt nennt Screen, Variante, Breite und Text — und den Pfad des Satzes", () => {
+    const text = notesPrompt("demo", "Demo-Entwurf", [n("Knopf größer"), { ...n("Abstand"), variant: "a", width: 820 }]);
+    expect(text).toContain("docs/mockups/demo/");
+    expect(text).toContain("1. Start (Screen start, Variante B, 390 px): Knopf größer");
+    expect(text).toContain("2. Start (Screen start, Variante A, 820 px): Abstand");
   });
 });

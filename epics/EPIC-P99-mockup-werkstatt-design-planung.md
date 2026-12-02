@@ -287,8 +287,11 @@ und Kataloge sind Plug-ins dahinter:
   Textzeile. **Abweichung:** statt eines gezeichneten Raster-Overlays zeigt die Seite die erkannten
   `min-/max-width`-Schwellen als Zeile (kein Zeichnen in die Sandbox nötig); Reduced-Motion-Schalter folgt mit
   der Render-Prüfung (T99.11). *K2: Wechsel ohne Neuladen der Nachbarn; Messlauf bleibt bei T99.18.*
-- [ ] **T99.6 — Anmerkungen und Entscheidung.** Feedback-Korb je Screen/Breite, „An Agent
-  senden“, `POST …/decision` (Policy `approve`), schreibt `design-plan.json`.
+- [x] **T99.6 — Anmerkungen und Entscheidung.** Anmerkungen je Screen/Variante/Breite mit Vorschau des
+  Sendetextes, „An Agent senden“ per `steer` an `plan.session` (ohne Session: Text kopieren);
+  `POST …/decision` aus T99.2/T99.4. **Abweichung:** der vorhandene Feedback-Korb ist an Datei-Zeilen
+  gebunden (`path`, `startLine`) — statt ihn zu verbiegen, nutzt die Seite ein eigenes flüchtiges Panel
+  mit demselben Muster (Vorschau vor Senden, nichts wird still gesendet).
 - [ ] **T99.7 — Skills und Workflow.** `mockup`, `mockup-intake`, `-direction`, `-anatomy`,
   `-build`, `-verify`, `-polish` + `_shared`-Verweis; `.claude/skills/README.md`-Tabelle;
   `check:skills` grün. `docs/mockups/_kit/wire.css` und Vorlage `_template/`.

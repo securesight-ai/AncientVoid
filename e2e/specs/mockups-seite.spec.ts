@@ -119,4 +119,42 @@ test.describe("Entwürfe (EPIC-P99, ADR-0143)", () => {
     await app.getByTestId("mk-scheme-light").click();
     await expect.poll(() => h1.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(200, 200, 200)");
   });
+
+  test("Anmerkungen: Vorschau zeigt den Sendetext, Senden geht an die verknüpfte Session", async ({ app, hub }) => {
+    seed(hub.alpha);
+    const root = join(hub.alpha, "docs", "mockups", "demo");
+    writeFileSync(join(root, "design-plan.json"), JSON.stringify({ ...PLAN, session: "sess-anmerkung" }));
+    const sent: { kind?: string; text?: string }[] = [];
+    await app.route("**/api/sessions/sess-anmerkung/steer", async (route) => {
+      sent.push(route.request().postDataJSON() as { kind?: string; text?: string });
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
+    });
+    await openPage(app);
+    await app.locator('[data-testid="mockup-set"][data-status="ok"]').click();
+    await app.locator('[data-testid="mk-variant"]', { hasText: "B" }).click();
+    await app.locator('[data-testid="mk-device"][data-device="phone"]').click();
+    await app.getByTestId("mk-note-text").fill("Der Knopf ist zu klein");
+    await app.getByTestId("mk-note-add").click();
+    await expect(app.getByTestId("mk-note")).toHaveCount(1);
+    const preview = app.getByTestId("mk-note-preview");
+    await expect(preview).toContainText("Start (Screen start, Variante B, 390 px): Der Knopf ist zu klein");
+    const shown = await preview.innerText();
+    await app.getByTestId("mk-note-send").click();
+    await expect(app.getByRole("status").filter({ hasText: "Gesendet" })).toBeVisible({ timeout: 15_000 });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.kind).toBe("prompt");
+    expect(sent[0]!.text).toBe(shown);
+    await expect(app.getByTestId("mk-note")).toHaveCount(0);
+  });
+
+  test("Ohne verknüpfte Session gibt es keinen Senden-Knopf, nur Kopieren", async ({ app, hub }) => {
+    seed(hub.alpha);
+    await openPage(app);
+    await app.locator('[data-testid="mockup-set"][data-status="ok"]').click();
+    await app.getByTestId("mk-note-text").fill("Abstand prüfen");
+    await app.getByTestId("mk-note-add").click();
+    await expect(app.getByTestId("mk-note")).toHaveCount(1);
+    await expect(app.getByTestId("mk-note-send")).toHaveCount(0);
+    await expect(app.getByText("Keine Session verknüpft")).toBeVisible();
+  });
 });
