@@ -26,8 +26,12 @@ export type AdmitChildRole = ChildGrantT["role"];
 
 export interface AdmitChildInput {
   root: RootProjectGrant;
-  /** Parent-Grant (Root oder bereits attenuiertes Child); Default = Root. */
-  parent?: { id: string; capabilities: readonly FabricCapability[]; ownership: FabricOwnership; target: RootProjectGrant["target"]; policyRef: string; revokedAt: string | null };
+  /**
+   * Parent-Grant als Referenz (Root oder bereits attenuiertes Child); Default = Root.
+   * PM96-1: der Broker löst die ID im eigenen Ledger auf — ein Aufrufer kann einem Parent
+   * keine Capabilities, Ownership oder „nicht widerrufen" unterschieben.
+   */
+  parent?: { id: string };
   contract: FactoryContract;
   role: AdmitChildRole;
   /** Gewünschtes Budget-Slice; Default = Contract-Budget (gedeckelt). */
@@ -186,14 +190,10 @@ export class FabricAdmission {
   }
 
   admitChild(input: AdmitChildInput): AdmitChildResult {
-    const parent = input.parent ?? {
-      id: this.root.id,
-      capabilities: this.root.capabilities,
-      ownership: this.root.ownership,
-      target: this.root.target,
-      policyRef: this.root.policyRef,
-      revokedAt: this.root.revokedAt,
-    };
+    const parentId = input.parent?.id ?? this.root.id;
+    // PM96-1: die Wahrheit über den Parent steht im Ledger, nie im Aufruf.
+    const parent = parentId === this.root.id ? this.root : this.grants.get(parentId);
+    if (!parent) return { ok: false, reason: "Parent-Grant unbekannt" };
 
     if (fabricChildPolicyFor("fabric.childAdmit", {
       fabricEnabled: input.fabricEnabled,

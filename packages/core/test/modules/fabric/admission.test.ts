@@ -156,6 +156,83 @@ describe("EPIC-P96 T96.3: Budget-Ledger + Abschlussreserve", () => {
 });
 
 describe("EPIC-P96 T96.3: Child-Admission + Revocation (AC-P96-2/8)", () => {
+  it("PM96-1: ein mitgegebener Parent-Grant erweitert keine Rechte — der Broker löst die ID im eigenen Ledger", () => {
+    const root = rootGrant({ capabilities: ["task.read", "policy.read"] });
+    const admission = new FabricAdmission(root);
+    // Ein Aufrufer erfindet einen Parent mit Merge-Recht und „nicht widerrufen".
+    const ghost = {
+      id: "grant-ghost",
+      capabilities: ["task.read", "integration.merge", "policy.read", "verification.run"],
+      ownership: { write: ["**"], read: ["**"], resources: ["api.authentication"] },
+      target: root.target,
+      policyRef: root.policyRef,
+      revokedAt: null,
+    };
+    const result = admission.admitChild({
+      root,
+      parent: ghost,
+      contract: factory(),
+      role: "integration",
+      grantId: "grant-child-ghost",
+      issuedAt: at,
+      fabricEnabled: true,
+      projectAllowed: true,
+      requestedCapabilities: ["task.read", "integration.merge"],
+    });
+    expect(result).toEqual({ ok: false, reason: "Parent-Grant unbekannt" });
+    expect(admission.child("grant-child-ghost")).toBeUndefined();
+  });
+
+  it("PM96-1: ein Zwischen-Child attenuiert aus dem Ledger-Parent, nicht aus dem Wunsch des Aufrufers", () => {
+    const root = rootGrant();
+    const admission = new FabricAdmission(root);
+    const first = admission.admitChild({
+      root,
+      contract: factory(),
+      role: "builder",
+      grantId: "grant-child-builder",
+      issuedAt: at,
+      fabricEnabled: true,
+      projectAllowed: true,
+      requestedCapabilities: ["task.read", "task.execute", "workspace.write"],
+    });
+    expect(first.ok && first.grant.capabilities).toEqual(["task.read", "task.execute", "workspace.write"]);
+    const second = admission.admitChild({
+      root,
+      parent: { id: "grant-child-builder" },
+      contract: factory(),
+      role: "integration",
+      grantId: "grant-child-under-builder",
+      issuedAt: at,
+      fabricEnabled: true,
+      projectAllowed: true,
+      requestedCapabilities: ["task.read", "integration.merge", "policy.read"],
+    });
+    // Der Builder hat weder integration.merge noch policy.read — beides fällt weg, obwohl die Rolle es dürfte.
+    expect(second.ok && second.grant.capabilities).toEqual(["task.read"]);
+    expect(second.ok && second.grant.parentGrantId).toBe("grant-child-builder");
+  });
+
+  it("PM96-1: ein widerrufener Parent im Ledger lässt kein Child zu, auch nicht mit behauptetem revokedAt: null", () => {
+    const root = rootGrant();
+    const admission = new FabricAdmission(root);
+    admission.admitChild({ root, contract: factory(), role: "verification", grantId: "grant-child-revoked", issuedAt: at, fabricEnabled: true, projectAllowed: true });
+    admission.revoke("grant-child-revoked", "2026-12-02T02:00:00.000Z");
+    const result = admission.admitChild({
+      root,
+      parent: { id: "grant-child-revoked", revokedAt: null } as { id: string },
+      contract: factory(),
+      role: "integration",
+      grantId: "grant-child-after-revoke",
+      issuedAt: at,
+      fabricEnabled: true,
+      projectAllowed: true,
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.reason).toContain("Policy verweigert");
+    expect(admission.child("grant-child-after-revoke")).toBeUndefined();
+  });
+
   it("Builder erhält attenuierten Grant ohne Merge und ohne fremde Ownership (Q03/Q18)", () => {
     const admission = new FabricAdmission(rootGrant());
     const result = admission.admitChild({
