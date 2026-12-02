@@ -309,7 +309,7 @@ und Kataloge sind Plug-ins dahinter:
   Iframe (im E2E gefunden). Tests: Modell (Übergänge), Core (Navigation gesperrt), E2E A → B → C mit bösartigem Link.
 - [x] **T99.9 — Offline und Teilen.** `/api/mockups…` im Service-Worker-Cache, die Seite zeigt „Stand von …“ (K10);
   „Teilen“ = Adresse des eigenen Hubs mit Hinweis auf Modus „Echt“ (kein öffentlicher Link). **Abweichung:** der Fleet-Test
-  entfällt in v1 — `/api/mockups` ist bewusst nicht fleet-routbar (ADR-0143 Nr. 10); die Seite arbeitet mit den
+  entfällt in v1 — `/api/mockups` ist bewusst nicht fleet-routbar (ADR-0144 Nr. 10); die Seite arbeitet mit den
   Projekten dieses Hubs. Der Offline-Pfad ist per Muster-Test belegt (E2E blockiert Service Worker); Geräteprobe → P000.
 
 ### M2 — Prüfen und Nachbessern

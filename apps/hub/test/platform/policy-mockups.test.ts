@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { policyFor } from "@ancientvoid/contracts";
 import { operationOf } from "../../src/platform/policy.ts";
 
-/** EPIC-P99 (ADR-0143): Entwürfe ansehen ist Lesen; die Entscheidung festhalten ist Menschensache. */
+/** EPIC-P99 (ADR-0144): Entwürfe ansehen ist Lesen; die Entscheidung festhalten ist Menschensache. */
 describe("policy: Mockup-Werkstatt", () => {
   it("Ansehen läuft über `read`, die Entscheidung über `settings.manage`", () => {
     expect(operationOf("GET", "/api/mockups?project=x", undefined)).toBe("read");

@@ -1,4 +1,4 @@
-/* EPIC-P99 (ADR-0143): Entwürfe-Seite. Nur Tokens aus 00-tokens.css (EPIC-P63-Ratchet: kein neuer Hex-Wert). */
+/* EPIC-P99 (ADR-0144): Entwürfe-Seite. Nur Tokens aus 00-tokens.css (EPIC-P63-Ratchet: kein neuer Hex-Wert). */
 .mk-page { display: flex; flex-direction: column; gap: 12px; }
 .mk-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .mk-head h2 { margin: 0; }

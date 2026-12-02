@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
-/** EPIC-P99 (ADR-0143, T99.3/T99.4): Seite „Entwürfe“ — Liste, echte Geräte-Breiten, Echt-Modus, Entscheidung. */
+/** EPIC-P99 (ADR-0144, T99.3/T99.4): Seite „Entwürfe“ — Liste, echte Geräte-Breiten, Echt-Modus, Entscheidung. */
 
 const PLAN = {
   schema: 1,
@@ -35,7 +35,7 @@ async function openPage(app: Page): Promise<void> {
   await app.getByTestId("mk-project").selectOption({ label: "alpha" });
 }
 
-test.describe("Entwürfe (EPIC-P99, ADR-0143)", () => {
+test.describe("Entwürfe (EPIC-P99, ADR-0144)", () => {
   test("Liste: gültiger Satz, kaputter Plan mit Fehler, Einzeldatei", async ({ app, hub }) => {
     seed(hub.alpha);
     await openPage(app);

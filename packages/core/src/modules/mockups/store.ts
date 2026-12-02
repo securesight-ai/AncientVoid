@@ -5,7 +5,7 @@ import { basename, extname, join, resolve, sep } from "node:path";
 import { DesignPlan, MOCKUPS_ROOT, MockupId, MockupSetSummary, planProblems, unknownPlanFields } from "@ancientvoid/contracts";
 
 /**
- * EPIC-P99 (ADR-0143): Entwurfs-Sätze lesen. Git/Dateien sind die Quelle der Wahrheit (K7) —
+ * EPIC-P99 (ADR-0144): Entwurfs-Sätze lesen. Git/Dateien sind die Quelle der Wahrheit (K7) —
  * hier liegt kein Zustand, nur Lesen, Prüfen und das Festhalten einer Entscheidung.
  */
 export const PLAN_FILE = "design-plan.json";

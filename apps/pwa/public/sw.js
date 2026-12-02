@@ -125,7 +125,7 @@ const CACHEABLE_API_PATTERNS = [
   /^\/api\/notifications$/,
   // EPIC-P97: names, paths and modes of the stored accesses.
   /^\/api\/access(\/inventory)?$/,
-  // EPIC-P99 (ADR-0143): Entwürfe — Liste, Plan und die selbstenthaltende Ansicht; offline mit „Stand von …“ (K10).
+  // EPIC-P99 (ADR-0144): Entwürfe — Liste, Plan und die selbstenthaltende Ansicht; offline mit „Stand von …“ (K10).
   /^\/api\/mockups$/,
   /^\/api\/mockups\/[^/]+$/,
   /^\/api\/mockups\/[^/]+\/render$/,

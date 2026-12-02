@@ -1,4 +1,4 @@
-// EPIC-P99 (ADR-0143): Entwürfe-Seite — Katalog Deutsch (Quelle der Wahrheit).
+// EPIC-P99 (ADR-0144): Entwürfe-Seite — Katalog Deutsch (Quelle der Wahrheit).
 export const de = {
   "mockups.title": "Entwürfe",
   "mockups.dock_title": "Entwürfe: Wireframes und Mockups in Handy-, Tablet- und PC-Breite ansehen (EPIC-P99)",

@@ -92,7 +92,7 @@ describe("resolveMockupFile — Grenzen (AC-P99-5)", () => {
   });
 });
 
-describe("renderMockupHtml — selbstenthaltend, ohne Netz (ADR-0143 §5)", () => {
+describe("renderMockupHtml — selbstenthaltend, ohne Netz (ADR-0144 §5)", () => {
   it("bettet Kit-Stil und Bild ein, stellt die CSP voran, meldet Unauflösbares", async () => {
     await satz();
     const r = await renderMockupHtml(root, "satz/screens/start.lo.html", false);
