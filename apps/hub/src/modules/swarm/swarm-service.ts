@@ -1,3 +1,4 @@
+import { BLOB_HASH_PREFIX } from "@ancientvoid/contracts";
 import { SwarmStore, SwarmCoordinator, type SwarmSessionPort, type SessionManager } from "@ancientvoid/core";
 
 export interface HubSwarm {
@@ -6,9 +7,9 @@ export interface HubSwarm {
   ready: Promise<void>;
 }
 
-/** P40/P41 teilen einen Ausführungseigentümer (ADR-0065); Run→Team→Swarm (ADR-0077/0123). */
-export function createHubSwarm(deps: { sessions: SessionManager; dataDir?: string }): HubSwarm {
-  const port: SwarmSessionPort = {
+/** Sitzungs-Port des Koordinators; eigene Funktion, damit `lastAssistant` ohne Hub-Schleife prüfbar ist. */
+export function createSwarmSessionPort(deps: { sessions: SessionManager }): SwarmSessionPort {
+  return {
     async create(spec, actor) {
       const record = await deps.sessions.create(
         {
@@ -37,21 +38,38 @@ export function createHubSwarm(deps: { sessions: SessionManager; dataDir?: strin
     async lastAssistant(sessionId) {
       if (!deps.sessions.get(sessionId)) return null;
       const events = await deps.sessions.tail(sessionId, 0, 10_000);
-      let last: string | null = null;
-      for (const e of events) {
-        if (e.type !== "assistant") continue;
-        const raw = (e.payload as { text?: unknown }).text;
-        // Nicht jeder Harness schreibt payload.text (dummy: n/adapter) — die
-        // Event-Summary ist die ehrliche Ergebnisvorschau, nie erfunden.
-        last = typeof raw === "string" ? raw : (e.summary ?? "(Assistant-Antwort ohne Text)");
-      }
-      if (last === null) return null;
+      const lastEvent = events.findLast((e) => e.type === "assistant");
+      if (!lastEvent) return null;
+      const raw = (lastEvent.payload as { text?: unknown }).text;
+      // Payload > 4 KiB lagert der EventStore als Blob aus (payload = Vorschau);
+      // ohne Nachladen sah der Koordinator nur die 300-Zeichen-Summary, und jeder
+      // längere Plan endete als plan_unreadable.
+      const fromBlob = typeof raw === "string" ? null : await readBlobText(deps.sessions, sessionId, lastEvent.blobRef);
+      // Nicht jeder Harness schreibt payload.text (dummy: n/adapter) — die
+      // Event-Summary ist die ehrliche Ergebnisvorschau, nie erfunden.
+      const last = typeof raw === "string" ? raw : (fromBlob ?? lastEvent.summary ?? "(Assistant-Antwort ohne Text)");
       return { text: last, bytes: Buffer.byteLength(last, "utf8"), blobRef: null };
     },
     async writeBlob(sessionId, text) {
       return deps.sessions.writeBlobRef(sessionId, text);
     },
   };
+}
+
+async function readBlobText(sessions: SessionManager, sessionId: string, blobRef: string | null | undefined): Promise<string | null> {
+  const hash = blobRef?.startsWith(BLOB_HASH_PREFIX) ? blobRef.slice(BLOB_HASH_PREFIX.length) : null;
+  if (!hash || !/^[a-f0-9]{64}$/.test(hash)) return null;
+  try {
+    const text = (JSON.parse((await sessions.readBlob(sessionId, hash)).toString("utf8")) as { text?: unknown }).text;
+    return typeof text === "string" ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+/** P40/P41 teilen einen Ausführungseigentümer (ADR-0065); Run→Team→Swarm (ADR-0077/0123). */
+export function createHubSwarm(deps: { sessions: SessionManager; dataDir?: string }): HubSwarm {
+  const port = createSwarmSessionPort(deps);
 
   const store = new SwarmStore(deps.dataDir ?? ".");
   const coordinator = new SwarmCoordinator(store, port, { pollMs: 2000 });
