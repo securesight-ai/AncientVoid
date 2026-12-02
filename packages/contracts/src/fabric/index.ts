@@ -116,3 +116,18 @@ export {
   FabricProjectView,
   FabricTopologyMode,
 } from "./observability.ts";
+export {
+  BaseOracleCode,
+  BaseOracleFailureClass,
+  BaseOracleKind,
+  BaseOracleVerdict,
+  FabricIsolationDecision,
+  FabricIsolationMode,
+  FabricIsolationReason,
+  FabricMergeStrategy,
+  FabricSpikeFinding,
+  FabricSpikeTopic,
+  HarnessMatrixCell,
+  HarnessMatrixReport,
+  MergeLineageAssessment,
+} from "./isolation.ts";

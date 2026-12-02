@@ -24,6 +24,11 @@ import {
   ProvenanceValidation,
   EntireProbeResult,
   EntireSyncApprovedResult,
+  BaseOracleVerdict,
+  FabricIsolationDecision,
+  FabricSpikeFinding,
+  HarnessMatrixReport,
+  MergeLineageAssessment,
   QualificationProfile,
   RecoveryDecision,
   RecoveryLease,
@@ -332,6 +337,71 @@ describe("EPIC-P96 T96.2a: Fabric schemas (ADR-0143) — Consumer", () => {
         issuedAt: "2026-12-02T01:00:00.000Z",
       }).role,
     ).toBe("builder");
+  });
+
+  it("T96.6 Isolation-/BaseOracle-/Merge-/Harness-Schemas", () => {
+    expect(
+      FabricIsolationDecision.parse({
+        schemaVersion: 1,
+        mode: "disposable_clone",
+        reason: "shared_git_admin",
+        sharedGitAdminAccess: true,
+        sandboxClaimed: false,
+        builderCanReachSiblingWorkspaces: true,
+        detail: "shared gitdir",
+      }).mode,
+    ).toBe("disposable_clone");
+    expect(
+      BaseOracleVerdict.parse({
+        schemaVersion: 1,
+        ok: false,
+        code: "setup_failure_not_valid_red",
+        kind: "bugfix_baseline",
+        baseSha: sha(1),
+        candidateSha: sha(2),
+        detail: "setup",
+      }).code,
+    ).toBe("setup_failure_not_valid_red");
+    expect(
+      MergeLineageAssessment.parse({
+        schemaVersion: 1,
+        strategy: "merge_commit",
+        lineagePreserved: true,
+        requiresExplicitMapping: false,
+        parentCount: 2,
+        detail: "ok",
+      }).strategy,
+    ).toBe("merge_commit");
+    expect(
+      HarnessMatrixReport.parse({
+        schemaVersion: 1,
+        id: "spike-harness-matrix",
+        entireVersion: "0.13.5",
+        backend: "git-refs",
+        pinnedAt: "2026-12-02T03:00:00.000Z",
+        rows: [
+          {
+            schemaVersion: 1,
+            harness: "opencode",
+            capability: "supported",
+            headlessOk: true,
+            worktreeOk: true,
+            captureOk: true,
+            notes: "ok",
+          },
+        ],
+        detail: "spike",
+      }).entireVersion,
+    ).toBe("0.13.5");
+    expect(
+      FabricSpikeFinding.parse({
+        schemaVersion: 1,
+        topic: "isolation",
+        decision: "disposable_clone",
+        evidence: "fixture",
+        realMergesPerformed: false,
+      }).realMergesPerformed,
+    ).toBe(false);
   });
 
   it("T96.13a EntireAdapter-/ProvenanceValidation-Schemas + syncPolicy", () => {

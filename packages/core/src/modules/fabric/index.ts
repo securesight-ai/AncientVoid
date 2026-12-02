@@ -161,3 +161,23 @@ export {
 } from "./service.ts";
 
 export { normalizeFabricProjectRecord } from "./project-runtime.ts";
+
+export {
+  SPIKE_ENTIRE_0135_HARNESS_ROWS,
+  assertBuilderWorkspaceIsolation,
+  assessMergeLineage,
+  buildHarnessMatrixReport,
+  chooseIsolationMode,
+  evaluateBaseOracle,
+  measureLocalMergeParents,
+  probeGitIsolation,
+  recommendMergeStrategy,
+  spikeFindings,
+  type BuilderIsolationCheckInput,
+  type BuilderIsolationCheckResult,
+  type ChooseIsolationInput,
+  type EvaluateBaseOracleInput,
+  type GitIsolationProbeResult,
+  type HarnessProbeRow,
+  type AssessMergeLineageInput,
+} from "./isolation-spike.ts";
