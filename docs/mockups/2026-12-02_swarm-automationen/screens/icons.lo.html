@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Icon-Tafel Swarm &amp; Fabric — Wireframe</title>
+<link rel="stylesheet" href="../../_kit/wire.css">
+<style>
+  .dim { color: var(--wf-dim); margin: 0; }
+  .cand h3 { font-size: 1rem; margin-top: var(--wf-gap); }
+  .cand.rec { border-color: var(--wf-accent); box-shadow: inset 0 0 0 1px var(--wf-accent); }
+  .big { display: inline-grid; place-items: center; width: 72px; height: 72px; border-radius: var(--wf-radius); background: var(--wf-bg); }
+  .small { display: inline-grid; place-items: center; width: var(--wf-tap); height: var(--wf-tap); border: 1px solid var(--wf-line); border-radius: var(--wf-radius); }
+  .rail { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border: 1px solid var(--wf-line); border-radius: var(--wf-radius); background: var(--wf-fill); }
+  .slot { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 64px; min-height: 56px; border-radius: var(--wf-radius); color: var(--wf-fg); }
+  .slot small { font-size: 0.75rem; color: var(--wf-dim); }
+  .slot.hit { background: var(--wf-bg); outline: 2px dashed var(--wf-accent); outline-offset: -2px; }
+</style>
+</head>
+<body>
+<main class="wf-page">
+  <header class="wf-stack">
+    <h1>Icons für Swarms und Fabric</h1>
+    <p class="dim">Strich-Icons im 24er-Raster wie in der Leiste (1,8 px Strich). Groß zur Beurteilung, klein in echter Leistengröße.</p>
+  </header>
+
+  <section class="wf-stack" aria-labelledby="h-heute">
+    <h2 id="h-heute">Heute: zweimal dasselbe Zeichen</h2>
+    <nav class="rail" aria-label="Leiste"><span class="slot"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><small>Session</small></span><span class="slot hit"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M5 21l3-4h8l3 4M4 8h16v6H4z"/></svg><small>Swarms</small></span><span class="slot hit"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M5 21l3-4h8l3 4M4 8h16v6H4z"/></svg><small>Fabric</small></span><span class="slot"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v12H4zM10 9.5v5l4.5-2.5z"/></svg><small>Medien</small></span><span class="slot"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v5M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 12l3.5-2M7 12h1M16 12h1M12 16h.01"/></svg><small>Automationen</small></span></nav>
+  </section>
+
+  <section class="wf-stack" aria-labelledby="h-swarm">
+    <h2 id="h-swarm">Swarm — viele Agenten, ein Koordinator</h2>
+    <div class="wf-grid cols-3">
+      <article class="wf-card cand rec">
+      <div class="wf-row"><span class="big"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.7l3.64 2.1v4.2L12 13.1l-3.64-2.1V6.8zM8.36 11l3.64 2.1v4.2l-3.64 2.1-3.64-2.1v-4.2zM15.64 11l3.64 2.1v4.2l-3.64 2.1-3.64-2.1v-4.2zM12 8.9h.01"/></svg></span><span class="small"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.7l3.64 2.1v4.2L12 13.1l-3.64-2.1V6.8zM8.36 11l3.64 2.1v4.2l-3.64 2.1-3.64-2.1v-4.2zM15.64 11l3.64 2.1v4.2l-3.64 2.1-3.64-2.1v-4.2zM12 8.9h.01"/></svg></span><span class="wf-tag">Empfehlung</span></div>
+      <h3>S1 · Wabe</h3><p class="dim">Drei Waben, Punkt im Kern = Koordinator. Liest sich sofort als Schwarm.</p></article>
+      <article class="wf-card cand">
+      <div class="wf-row"><span class="big"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 3.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM5 17a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM19 17a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM12 6.5V10M10.5 13.4l-4.4 4M13.5 13.4l4.4 4"/></svg></span><span class="small"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 3.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM5 17a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM19 17a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM12 6.5V10M10.5 13.4l-4.4 4M13.5 13.4l4.4 4"/></svg></span></div>
+      <h3>S2 · Formation</h3><p class="dim">Kern mit drei Knoten — zeigt Verteilung, ähnelt aber dem Graph-Icon.</p></article>
+      <article class="wf-card cand">
+      <div class="wf-row"><span class="big"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l3.5 2.5L10 8M14 8l3.5 2.5L21 8M8.5 15l3.5 2.5 3.5-2.5"/></svg></span><span class="small"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l3.5 2.5L10 8M14 8l3.5 2.5L21 8M8.5 15l3.5 2.5 3.5-2.5"/></svg></span></div>
+      <h3>S3 · Zugvögel</h3><p class="dim">V-Formation in Bewegung — lebendig, aber abstrakter.</p></article>
+    </div>
+  </section>
+
+  <section class="wf-stack" aria-labelledby="h-fabric">
+    <h2 id="h-fabric">Fabric — baut Projekte selbstständig</h2>
+    <div class="wf-grid cols-3">
+      <article class="wf-card cand rec">
+      <div class="wf-row"><span class="big"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5L21 20H3zM8.2 12.5h7.6M6 16.5h12"/></svg></span><span class="small"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5L21 20H3zM8.2 12.5h7.6M6 16.5h12"/></svg></span><span class="wf-tag">Empfehlung</span></div>
+      <h3>F1 · Pyramide</h3><p class="dim">Schicht auf Schicht gebaut, ägyptischer Anklang an „Ancient“Void.</p></article>
+      <article class="wf-card cand">
+      <div class="wf-row"><span class="big"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9c2.7-2.5 5.3 2.5 8 0s5.3-2.5 8 0M4 15c2.7-2.5 5.3 2.5 8 0s5.3-2.5 8 0M8 4v16M16 4v16"/></svg></span><span class="small"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9c2.7-2.5 5.3 2.5 8 0s5.3-2.5 8 0M4 15c2.7-2.5 5.3 2.5 8 0s5.3-2.5 8 0M8 4v16M16 4v16"/></svg></span></div>
+      <h3>F2 · Gewebe</h3><p class="dim">Verwobene Fäden — wörtlich „Fabric“, bei 22 px etwas unruhig.</p></article>
+      <article class="wf-card cand">
+      <div class="wf-row"><span class="big"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20V11l5 3v-3l5 3V5h5v15zM2 20h20"/></svg></span><span class="small"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20V11l5 3v-3l5 3V5h5v15zM2 20h20"/></svg></span></div>
+      <h3>F3 · Fabrikdach</h3><p class="dim">Sägezahndach — eindeutig Fabrik, wirkt aber nüchtern.</p></article>
+    </div>
+  </section>
+
+  <section class="wf-stack" aria-labelledby="h-probe">
+    <h2 id="h-probe">Probe in der Leiste (Empfehlung S1 + F1)</h2>
+    <nav class="rail" aria-label="Leiste"><span class="slot"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><small>Session</small></span><span class="slot hit"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.7l3.64 2.1v4.2L12 13.1l-3.64-2.1V6.8zM8.36 11l3.64 2.1v4.2l-3.64 2.1-3.64-2.1v-4.2zM15.64 11l3.64 2.1v4.2l-3.64 2.1-3.64-2.1v-4.2zM12 8.9h.01"/></svg><small>Swarms</small></span><span class="slot hit"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5L21 20H3zM8.2 12.5h7.6M6 16.5h12"/></svg><small>Fabric</small></span><span class="slot"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v12H4zM10 9.5v5l4.5-2.5z"/></svg><small>Medien</small></span><span class="slot"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v5M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 12l3.5-2M7 12h1M16 12h1M12 16h.01"/></svg><small>Automationen</small></span></nav>
+    <div class="wf-row"><button class="wf-btn primary" type="button">S1 + F1 übernehmen</button><button class="wf-btn" type="button">Andere Kombination</button></div>
+  </section>
+</main>
+</body>
+</html>

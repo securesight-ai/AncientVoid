@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "2026-12-02_swarm-automationen",
+  "title": "Swarms & Automationen — Neuaufbau",
+  "created": "2026-12-02T22:15:28.197Z",
+  "brief": {
+    "goal": "Swarms und Automationen so umbauen, dass man auf einen Blick sieht, was läuft, was wartet und was man als Nächstes tun muss — und beides in wenigen Schritten startet",
+    "audience": "Eine Person, die AncientVoid am Handy und am PC steuert und mehrere Agenten parallel laufen lässt",
+    "job": "Die Seite zeigt den Zustand aller Swarms und geplanten Läufe, holt offene Rückfragen nach vorn und startet neue Swarms oder Automationen in höchstens drei Schritten",
+    "constraints": [
+      "dark-first, Tokens aus apps/pwa/src/app/styles/00-tokens.css, Void-Violett-Akzent",
+      "--call (Amber) nur für „du bist dran“, Farbe nie alleiniges Signal (P43)",
+      "Handy 360 px bis PC 1440 px, Tippflächen ≥ 44 px",
+      "offline-tolerant: letzter Stand mit Zeitstempel bleibt lesbar (K10)",
+      "Swarm und Fabric brauchen verschiedene Icons in der Leiste"
+    ]
+  },
+  "screens": [
+    {
+      "id": "icons",
+      "title": "Icon-Tafel Swarm & Fabric",
+      "anatomy": ["Leiste heute (Problem)", "Swarm-Kandidaten", "Fabric-Kandidaten", "Leisten-Probe mit Empfehlung"],
+      "files": [{ "fidelity": "lo", "variant": "a", "path": "screens/icons.lo.html" }]
+    }
+  ],
+  "interactive": false,
+  "flow": [],
+  "gates": { "overrides": [] },
+  "components": []
+}
