@@ -1,0 +1,52 @@
+handoverVersion: 1
+taskId: T96.4
+loop: ralph-hub
+repo: AncientVoid
+baseSha: a8bcd36d4bdf47ac1814668f8bc0aad35ed58c27
+headSha: PENDING
+depsSatisfied: [T96.2a]
+tests:
+  - cmd: npx vitest run packages/contracts/test/fabric/schemas.test.ts
+    result: green
+    evidence: stdout 12/12 passed (inkl. Lease/Outbox/Phasen)
+  - cmd: npx vitest run packages/core/test/modules/fabric/
+    result: green
+    evidence: stdout 19/19 passed (admission + single-factory + reconciler)
+  - cmd: npx vitest run packages/core/test/modules/dark-factory/factory.test.ts
+    result: green
+    evidence: stdout 24/24 passed (Regression)
+  - cmd: npm run typecheck
+    result: green
+    evidence: stdout exit 0
+  - cmd: npx eslint packages/contracts/src/fabric packages/contracts/test/fabric packages/core/src/modules/fabric packages/core/test/modules/fabric
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:arch
+    result: green
+    evidence: stdout no dependency violations
+  - cmd: npm run check:epics
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:ids
+    result: green
+    evidence: stdout exit 0
+gates:
+  - name: fabric/reconciler.test.ts (Ready/Lease/Outbox/Restart/Cancel)
+    result: green
+  - name: contracts fabric schemas (state)
+    result: green
+  - name: typecheck
+    result: green
+  - name: check:arch
+    result: green
+  - name: check:epics
+    result: green
+blockers: []
+provenance:
+  capture: none
+  checkpointId: null
+  manifestRef: null
+notes: >
+  Persistenter Fabric-Projektzustand unter packages/core/src/modules/fabric
+  (DAG, Runtime, Store K7, Reconciler ohne LLM). Contracts: state.ts
+  (Phasen/Lease/Outbox). Nächste Aufgabe T96.5 (Planner/PlanPatch-Validator).
