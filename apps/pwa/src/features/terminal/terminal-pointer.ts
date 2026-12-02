@@ -115,8 +115,8 @@ export interface TerminalPointerTarget {
   screen: HTMLElement;
   /**
    * Die Anwendung fordert Mausereignisse an (herdr, vim): xterm schaltet dann
-   * die Auswahl ab und meldet den Druck — nur Shift erzwingt die Auswahl und
-   * hält die Meldung zurück (BUG-0333).
+   * die Auswahl ab und meldet den Druck. Shift bzw. Option auf Mac
+   * erzwingt die Auswahl und hält die Meldung zurück (BUG-0333).
    */
   mouseTracking?: () => boolean;
   /** Markier-Modus der Seite: Ziehen markiert sofort, ohne Langdruck. */
@@ -146,7 +146,7 @@ function firesTouchEvents(ev: Event): boolean {
  * bloße Antippen — → mousedown im Wortmodus (detail 2, wie native
  * Textauswahl), Ziehen → mousemove, Loslassen → mouseup, jeweils mit
  * preventDefault gegen Scrollen, Kompatibilitätsmaus und Langdruck-Menü.
- * Meldet die Anwendung Mausereignisse, trägt jedes dieser Ereignisse Shift
+ * Meldet die Anwendung Mausereignisse, trägt die Auswahlgeste Shift und Option
  * (xterms Zwang zur Auswahl). Kurzer Tipp und Wischen bleiben beim Browser.
  */
 export function installTerminalPointer({ host, screen, mouseTracking, selectMode }: TerminalPointerTarget): () => void {
@@ -213,12 +213,12 @@ export function installTerminalPointer({ host, screen, mouseTracking, selectMode
     if (prevented) ev.preventDefault();
   };
 
-  /** Auswahl beginnt an p — mit Shift, wenn die Anwendung Mausereignisse fordert. */
+  // xterm prüft je nach Plattform Shift oder (mit macOptionClickForcesSelection) Option.
   const begin = (p: Point): void => {
     active = true;
     forced = mouseTracking?.() ?? false;
     last = p;
-    fire("mousedown", screen, p, { detail: 2, button: 0, buttons: 1, shiftKey: forced });
+    fire("mousedown", screen, p, { detail: 2, button: 0, buttons: 1, shiftKey: forced, altKey: forced });
   };
   const gesture = createLongPress(begin);
   const touchPoint = (ev: TouchEvent): Point | null => {
@@ -226,7 +226,7 @@ export function installTerminalPointer({ host, screen, mouseTracking, selectMode
     return t ? { x: t.clientX, y: t.clientY } : null;
   };
   const finish = (p: Point): void => {
-    fire("mouseup", screen, p, { detail: 2, button: 0, buttons: 0, shiftKey: forced });
+    fire("mouseup", screen, p, { detail: 2, button: 0, buttons: 0, shiftKey: forced, altKey: forced });
     swallowMouseUntil = performance.now() + COMPAT_MOUSE_GRACE_MS;
   };
   const onTouchStart = (ev: TouchEvent): void => {
@@ -254,7 +254,7 @@ export function installTerminalPointer({ host, screen, mouseTracking, selectMode
     active = true;
     last = p;
     ev.preventDefault();
-    fire("mousemove", screen, p, { button: 0, buttons: 1, shiftKey: forced });
+    fire("mousemove", screen, p, { button: 0, buttons: 1, shiftKey: forced, altKey: forced });
   };
   const onTouchEnd = (ev: TouchEvent): void => {
     if (!tracking) return;

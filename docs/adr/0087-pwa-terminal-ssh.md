@@ -111,7 +111,7 @@ Bildschirmtastatur-Zeile.
   herdr-Server — Sitzungen überleben damit Hub-Neustarts (schließt die
   K7-Flüchtigkeit aus dem Nachtrag 2026-11-20 für dieses Ziel).
 - **Tastenleiste im Termux-Muster** (`TerminalKeys.tsx` + reine Codierung
-  in `terminal-keys.ts`): zwei immer sichtbare Reihen — Esc/Tab/Ctrl/Alt/
+  in `terminal-keys.ts`): zwei Reihen bei primärer Touch-Eingabe — Esc/Tab/Ctrl/Alt/
   PgUp/PgDn/Home/End und Pfeile/Ins/Del/Bksp/Enter. Codierung: CSI im
   Normalmodus, SS3 bei Application-Cursor-Keys (xterm `terminal.modes`),
   Modifikatoren als `CSI 1;{mod}`-Parameter. **Sticky Ctrl/Alt**
@@ -138,6 +138,9 @@ Bildschirmtastatur-Zeile.
      darüber — für iOS/ältere Browser, wo das Layout nicht mitschrumpft;
      mit resizes-content bleibt der Streifen 0. Beide Wege enden im
      fit → `r`-Frame → Live-Resize der PTY.
+  Wenn die Terminal-Leiste umbricht oder eine Statusmeldung Platz
+  beansprucht, ändert sich die Terminal-Fläche auch bei gleichbleibendem
+  Viewport. Ein ResizeObserver am Terminal-Host löst dann denselben Fit aus.
 - Tests: Unit für Codierung/Transformation/Tastatur-Streifen,
   Herdr-Erkennung und PTY-Resize; Route-Integration gegen echtes
   `script`/bash (`stty size` als Zeuge); E2E mit herdr-Stand-in (Banner,
@@ -166,9 +169,11 @@ und überlappen, und ich kann nichts kopieren." Drei Ursachen, drei Fixes:
   100 % läuft alles unverändert durch; FitAddon war nie betroffen.
 - **Auswahl in TUIs mit Maus-Tracking (BUG-0333):** herdr schaltet
   `?1000h`/`?1002h` (am echten Client 0.9.5 gemessen); xterm schaltet dann
-  die Auswahl ab und meldet den Druck der Anwendung — nur Shift erzwingt
-  sie (`shouldForceSelection`). Die Touch-Geste trägt Shift, wenn
-  `terminal.modes.mouseTrackingMode` nicht `none` ist. Dazu der
+  die Auswahl ab und meldet den Druck der Anwendung. xterm prüft Shift
+  oder auf Mac-Plattformen Option (`shouldForceSelection`). Die Touch-Geste
+  setzt beide Modifikatoren bei aktivem Maus-Tracking. Mit
+  `macOptionClickForcesSelection` funktioniert Option auch in Browsern,
+  die auf einem Touch-Gerät `MacIntel` melden. Dazu der
   **Markier-Modus** als Taste in der Leiste (Touch-Geräte): Ziehen
   markiert ohne Langdruck, `touch-action: none` hält die Geste vom
   Browser; Kopieren, neue Verbindung oder erneutes Tippen beenden ihn.

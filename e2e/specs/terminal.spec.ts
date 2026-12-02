@@ -128,6 +128,14 @@ test.describe("Herdr-Ziel und Tastenleiste (ADR-0087 Nachtrag 2026-11-28)", () =
     await expect(app.getByTestId("terminal-xterm")).toContainText("herdr-standin", { timeout: 15_000 });
   });
 
+  test("Bildschirm-Tastenleiste bleibt auf dem Desktop auch im schmalen Fenster ausgeblendet @desktop", async ({ app }, info) => {
+    test.skip(info.project.name !== "desktop", "Schmales Fenster mit Maus als primärer Eingabe");
+    await openTerminal(app);
+    await app.getByRole("button", { name: "Verbinden" }).click();
+    await expect(app.getByTestId("terminal-xterm")).toContainText("herdr-standin");
+    await expect(app.getByTestId("terminal-keys")).toHaveCount(0);
+  });
+
   test("Pfeil-, Tab- und Rückschritttaste senden Escape-Sequenzen", async ({ app }) => {
     // Handy ohne Hardware-Tastatur: Navigation in Shell/TUI geht nur über
     // die Leiste — jede Taste muss als korrekte Sequenz ankommen.
@@ -197,6 +205,29 @@ test.describe("Tastatur-Overlay (ADR-0087 Nachtrag 2026-11-28)", () => {
     await app.getByRole("button", { name: "Beenden" }).click();
     await expect(app.getByText("getrennt")).toBeVisible();
   });
+
+  test("Höhere Terminal-Leiste passt Raster an und meldet Zeilenzahl an den Hub", async ({ app }) => {
+    const sizes: number[] = [];
+    app.on("websocket", (socket) => {
+      if (!socket.url().includes("/api/terminals/")) return;
+      socket.on("framesent", ({ payload }) => {
+        const frame = JSON.parse(String(payload)) as { t: string; rows?: number };
+        if (frame.t === "r" && frame.rows !== undefined) sizes.push(frame.rows);
+      });
+    });
+    await openTerminal(app);
+    await app.getByRole("button", { name: "Verbinden" }).click();
+    await expect(app.getByText("verbunden")).toBeVisible();
+    const rows = app.locator(".xterm-rows > div");
+    const rowsBefore = await rows.count();
+    expect(rowsBefore).toBeGreaterThan(10);
+    // Ein Umbruch in der Leiste belegt auch ohne Viewport-Änderung Platz.
+    await app.locator(".terminal-toolbar").evaluate((toolbar: HTMLElement) => {
+      toolbar.style.minHeight = `${toolbar.offsetHeight + 96}px`;
+    });
+    await expect.poll(() => rows.count()).toBeLessThan(rowsBefore);
+    await expect.poll(() => sizes.at(-1)).toBe(await rows.count());
+  });
 });
 
 test.describe("Zwischenablage im Terminal (Nutzerreport 23.11.2026)", () => {
@@ -248,7 +279,7 @@ test.describe("Markieren in einer TUI mit Mausmodus (herdr, BUG-0333)", () => {
 
   test("Handy: langes Drücken + Ziehen markiert trotz Maus-Tracking der TUI (BUG-0333)", async ({ app }, info) => {
     // herdr schaltet ?1000h/?1002h — xterm schaltet dann die Auswahl ab und
-    // meldet den Druck der Anwendung; nur Shift erzwingt die Auswahl.
+    // meldet den Druck der Anwendung, sofern die Geste die Auswahl nicht erzwingt.
     test.skip(info.project.name !== "mobile", "Touch-Geste per CDP im Handy-Projekt");
     test.setTimeout(60_000);
     await connectHerdr(app);
@@ -259,20 +290,25 @@ test.describe("Markieren in einer TUI mit Mausmodus (herdr, BUG-0333)", () => {
     await expect.poll(() => app.evaluate(() => navigator.clipboard.readText())).toBe(BANNER);
   });
 
-  test("Handy: Markieren-Taste — Ziehen ohne Halten markiert, Kopieren beendet den Modus (BUG-0333)", async ({ app }, info) => {
-    test.skip(info.project.name !== "mobile", "Touch-Geste per CDP im Handy-Projekt");
-    test.setTimeout(60_000);
-    await connectHerdr(app);
-    const toggle = app.getByRole("button", { name: "Markieren" });
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
-    await touchDrag(app, await markBounds(app, BANNER), 0);
-    const copy = app.getByRole("button", { name: "Kopieren" });
-    await expect(copy).toBeEnabled();
-    await copy.click();
-    await expect.poll(() => app.evaluate(() => navigator.clipboard.readText())).toBe(BANNER);
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
-  });
+  for (const platform of ["Android", "MacIntel"]) {
+    test(`Handy (${platform}): Markieren und Kopieren trotz TUI-Mausmodus (BUG-0333)`, async ({ app }, info) => {
+      test.skip(info.project.name !== "mobile", "Touch-Geste per CDP im Handy-Projekt");
+      test.setTimeout(60_000);
+      if (platform === "MacIntel") {
+        await app.addInitScript(() => Object.defineProperty(navigator, "platform", { value: "MacIntel" }));
+      }
+      await connectHerdr(app);
+      const toggle = app.getByRole("button", { name: "Markieren" });
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-pressed", "true");
+      await touchDrag(app, await markBounds(app, BANNER), 0);
+      const copy = app.getByRole("button", { name: "Kopieren" });
+      await expect(copy).toBeEnabled();
+      await copy.click();
+      await expect.poll(() => app.evaluate(() => navigator.clipboard.readText())).toBe(BANNER);
+      await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    });
+  }
 });
 
 /** Direkt zur Terminal-Seite (Hash + Reload) — mit optionalem UI-Zoom, wie ui-scale ihn speichert. */
@@ -326,6 +362,64 @@ async function markBounds(page: Page, mark: string): Promise<{ x1: number; x2: n
     return b;
   });
 }
+
+test.describe("Verlauf und Kopierhilfe am Desktop", () => {
+  test.skip(({ isMobile }) => isMobile, "Desktop-Terminal");
+
+  test("findet ältere Ausgaben und markiert Treffer zum Kopieren @desktop", async ({ app }) => {
+    await openTerminalDirect(app);
+    await connectAndEcho(app, "terminal-bereit");
+    const screen = app.getByTestId("terminal-xterm");
+    await app.keyboard.type("printf 'frueh-pruefwort-%s\\n' 42; seq 1 125; printf 'spaet-pruefwort-%s\\n' 42\n");
+    await expect(screen).toContainText("spaet-pruefwort-42");
+    await app.getByRole("button", { name: "Im Verlauf suchen" }).click();
+    const query = app.getByRole("searchbox", { name: "Im Verlauf suchen" });
+    await expect(query).toBeFocused();
+    await query.fill("unauffindbar-42");
+    await query.press("Enter");
+    await expect(app.getByText("Kein Treffer im Terminalverlauf")).toBeVisible();
+    await query.fill("pruefwort-42");
+    await query.press("Enter");
+    await expect(screen).toContainText("frueh-pruefwort-42");
+    await app.getByRole("button", { name: "Nächster Treffer" }).click();
+    await expect(screen).toContainText("spaet-pruefwort-42");
+    await app.getByRole("button", { name: "Vorheriger Treffer" }).click();
+    await expect(screen).toContainText("frueh-pruefwort-42");
+    await query.press("Escape");
+    await expect(query).toHaveCount(0);
+    await app.getByRole("button", { name: "Kopieren" }).click();
+    await expect.poll(() => app.evaluate(() => navigator.clipboard.readText())).toBe("pruefwort-42");
+  });
+
+  test("springt nach dem Hochscrollen zur neuesten Ausgabe @desktop", async ({ app }) => {
+    await openTerminalDirect(app);
+    await connectAndEcho(app, "terminal-bereit");
+    const screen = app.getByTestId("terminal-xterm");
+    await app.keyboard.type("seq 1 160; printf 'schluss-%s\\n' marke\n");
+    await expect(screen).toContainText("schluss-marke");
+    const rows = screen.locator(".xterm-rows > div");
+    const rowsBefore = await rows.count();
+    const jump = app.getByRole("button", { name: "Zur neuesten Ausgabe" });
+    await expect(jump).toHaveCount(0);
+    await screen.hover();
+    await app.mouse.wheel(0, -1800);
+    await expect(jump).toBeVisible();
+    await expect(rows).toHaveCount(rowsBefore);
+    await expect(screen).not.toContainText("schluss-marke");
+    await jump.click();
+    await expect(screen).toContainText("schluss-marke");
+    await expect(jump).toHaveCount(0);
+  });
+
+  for (const [platform, shortcut] of [["Win32", "Strg+Umschalt+C"], ["MacIntel", "⌘⇧C"]] as const) {
+    test(`Kopieren zeigt das Tastenkürzel für ${platform} @desktop`, async ({ app }) => {
+      await app.addInitScript((value) => Object.defineProperty(navigator, "platform", { value }), platform);
+      await openTerminalDirect(app);
+      await app.getByRole("button", { name: "Kopieren" }).hover();
+      await expect(app.getByRole("tooltip")).toHaveText(shortcut);
+    });
+  }
+});
 
 test.describe("Markieren und Kopieren (Nutzerreport 01.12.2026)", () => {
   const MARK = "MARKERABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
