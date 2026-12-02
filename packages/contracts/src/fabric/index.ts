@@ -10,6 +10,7 @@ export {
   FabricOwnership,
   FabricPromotion,
   FabricProvenanceProfile,
+  FabricQualification,
   FabricRiskProfile,
   GitSha,
   NfrId,
@@ -64,3 +65,16 @@ export {
   ReleaseGateCode,
   ReleaseGateVerdict,
 } from "./integration.ts";
+export {
+  LegacyDarkMergeMigration,
+  LoopShadowNote,
+  LoopVerdictNote,
+  QualificationFixtureResult,
+  QualificationProfile,
+  QualificationVerdict,
+  ShadowDecision,
+  ShadowFinalizeResult,
+  ShadowParityPair,
+  ShadowParityReport,
+  ShadowWatch,
+} from "./shadow.ts";

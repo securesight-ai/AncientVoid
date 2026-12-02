@@ -350,7 +350,15 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
     if (!outcome) return;
     // Gemeldet ist gemeldet: ein späterer Neustart wiederholt das Ergebnis nicht.
     if (changed(run, "end", outcome)) save(run);
-    run.health = { state: "degraded", detail: outcome.result === "merged" ? "Dark-Lauf gemergt" : `Dark-Lauf blockiert am Gate ${outcome.gate}` };
+    run.health = {
+      state: "degraded",
+      detail:
+        outcome.result === "merged"
+          ? "Dark-Lauf gemergt"
+          : outcome.result === "shadowed"
+            ? "Dark-Lauf shadowed (kein Merge)"
+            : `Dark-Lauf blockiert am Gate ${outcome.gate}`,
+    };
   };
 
   async function grind(run: Run): Promise<void> {

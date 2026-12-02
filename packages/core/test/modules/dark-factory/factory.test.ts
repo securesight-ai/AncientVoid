@@ -60,7 +60,56 @@ describe("Not-Aus", () => {
   it("die Limits kommen frisch aus der Config", async () => {
     config({ enabled: true, maxDiffLines: 7, requiredChecks: ["verify", "e2e"], baseBranch: "trunk", ciTimeoutMinutes: 2, reviewTimeoutMinutes: 3 });
     const gate = factory().gateFor("s1");
-    expect(await gate.admit(run("a", "EPIC-1"))).toEqual({ ok: true, mergeAuthorized: false, limits: { baseBranch: "trunk", requiredChecks: ["verify", "e2e"], maxDiffLines: 7, ciTimeoutMs: 120_000, reviewTimeoutMs: 180_000, maxRepairs: 3 } });
+    expect(await gate.admit(run("a", "EPIC-1"))).toEqual({
+      ok: true,
+      mergeAuthorized: false,
+      limits: {
+        baseBranch: "trunk",
+        requiredChecks: ["verify", "e2e"],
+        maxDiffLines: 7,
+        ciTimeoutMs: 120_000,
+        reviewTimeoutMs: 180_000,
+        maxRepairs: 3,
+        promotion: "auto",
+        shadowWatchMinutes: 0,
+      },
+    });
+  });
+});
+
+describe("EPIC-P96 T96.9: Shadow und Legacy-merge", () => {
+  it("Legacy darkFactory.merge:false wird akzeptiert und mapped auf shadowed (Q21)", async () => {
+    config({ enabled: true, merge: false });
+    const gate = factory().gateFor("s1");
+    const verdict = await gate.admit(run("a", "EPIC-1"));
+    expect(verdict).toMatchObject({ ok: true, limits: { promotion: "shadowed" } });
+    expect(await gate.authorizeMerge()).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining("Shadow"),
+      mergeAuthorized: false,
+    });
+  });
+
+  it("promotion:shadowed: authorizeMerge nie; settle shadowed (Q20)", async () => {
+    config({ enabled: true, promotion: "shadowed" });
+    const f = factory();
+    const gate = f.gateFor("s1");
+    await gate.admit(run("a", "EPIC-1"));
+    expect(await gate.authorizeMerge()).toMatchObject({ ok: false, mergeAuthorized: false });
+    gate.settle({ result: "shadowed", prUrl: "https://github.test/o/r/pull/9", reason: "Shadow" });
+    expect(f.outcome("s1")).toEqual({
+      result: "shadowed",
+      prUrl: "https://github.test/o/r/pull/9",
+      reason: "Shadow",
+    });
+    expect(f.status().today.merges).toBe(0);
+  });
+
+  it("explizites promotion schlägt Legacy-merge", async () => {
+    config({ enabled: true, merge: false, promotion: "auto" });
+    const gate = factory().gateFor("s1");
+    expect(await gate.admit(run("a", "EPIC-1"))).toMatchObject({ ok: true, limits: { promotion: "auto" } });
+    expect(await gate.authorizeMerge()).toMatchObject({ ok: true, mergeAuthorized: true });
   });
 });
 
@@ -138,7 +187,7 @@ describe("EPIC-P96 T96.2b: Single-Factory-Plan am Dark-Pfad", () => {
     const plan = f.singleFactoryPlan("s1");
     expect(plan).toMatchObject({
       planRevision: 1,
-      project: { id: "project-epic-1", promotion: "auto", provenanceProfile: "best-effort" },
+      project: { id: "project-epic-1", promotion: "auto", qualification: "automated", provenanceProfile: "best-effort" },
       factory: { id: "factory-epic-1", blueprint: "general-purpose", dependencies: [] },
       task: { id: "task-epic-1", dependsOn: [] },
     });

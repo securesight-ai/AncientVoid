@@ -6,6 +6,7 @@ import {
   FabricId,
   FabricPromotion,
   FabricProvenanceProfile,
+  FabricQualification,
   FabricRiskProfile,
   GitSha,
   NfrId,
@@ -45,6 +46,8 @@ export const ProjectSpec = z
     policyRef: z.string().min(1).max(120),
     acceptanceProfile: z.string().min(1).max(120),
     promotion: FabricPromotion.default("ask"),
+    /** T96.9: Qualifikation; `automated` ohne Human-Shadow (AC-P96-9). */
+    qualification: FabricQualification.default("automated"),
     provenanceProfile: FabricProvenanceProfile.default("required"),
   })
   .strict()

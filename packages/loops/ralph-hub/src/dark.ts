@@ -564,6 +564,11 @@ export class DarkRun {
       }
       if (verdict.state === "green") {
         this.gateEvent("ci", "green", `Pflicht-Checks grün: ${limits.requiredChecks.join(", ")}`);
+        // T96.9: Shadow endet nach CI/PR ohne Merge (AC-P96-9 / Q20).
+        if (limits.promotion === "shadowed") {
+          await this.shadowed(this.h.cursor.pr?.url);
+          return;
+        }
         this.enter("merge");
         return;
       }
@@ -599,6 +604,12 @@ export class DarkRun {
 
   private async merge(): Promise<void> {
     this.checkMarker();
+    // T96.9: Shadow nie in den Merge-Befehl (auch nach Restart in phase=merge).
+    const limits = await this.allow("merge");
+    if (limits.promotion === "shadowed") {
+      await this.shadowed(this.h.cursor.pr?.url);
+      return;
+    }
     if (await this.judgePr(await this.viewPr("merge", Date.now()))) return;
     // Zweiter Versuch, solange der Branch sicher noch existiert.
     await this.linkTrail();
@@ -751,6 +762,46 @@ export class DarkRun {
   }
 
   /**
+   * EPIC-P96 T96.9: Shadow-Abschluss nach grüner CI — Verdict/PR ja, Merge nie.
+   * `loop.verdict` / `loop.shadow` für Watch/Parität; Worktree bleibt wie bei blocked.
+   */
+  private async shadowed(prUrl?: string): Promise<void> {
+    const head = this.h.cursor.headSha;
+    const detail = "Shadow-Promotion: Gates bis CI grün, Merge unterbleibt";
+    this.h.note("loop.verdict", `ralph-hub dark: ${detail}`, {
+      source: "ralph-hub",
+      epic: this.h.target,
+      mode: "dark",
+      kind: "loop.verdict",
+      decision: "merge",
+      promotion: "shadowed",
+      ...(head ? { candidateSha: head } : {}),
+      ...(prUrl ? { prUrl: clip(prUrl, 300) } : {}),
+    });
+    this.h.note("loop.shadow", "ralph-hub dark: Shadow-Parität — Merge unterbleibt", {
+      source: "ralph-hub",
+      epic: this.h.target,
+      mode: "dark",
+      kind: "loop.shadow",
+      mergeAgreement: true,
+      blockAgreement: true,
+      unknownCount: 0,
+      invalidatedByRevert: false,
+      watchComplete: true,
+      promotion: "shadowed",
+      ...(head ? { candidateSha: head } : {}),
+      ...(prUrl ? { prUrl: clip(prUrl, 300) } : {}),
+    });
+    this.gateEvent("merge", "green", "shadowed — kein Merge", prUrl);
+    await this.restore(false);
+    this.settle({
+      result: "shadowed",
+      reason: detail,
+      ...(prUrl ? { prUrl } : {}),
+    });
+  }
+
+  /**
    * ADR-0133: ein rotes Gate selbst heilen — begrenzt vom Hub, nie bei Not-Aus
    * und nie, nachdem der Merge freigegeben war.
    */
@@ -821,18 +872,23 @@ export class DarkRun {
 
   /** Das Endergebnis als Ereignis — auch beim Wiederanlauf eines beendeten Laufs. */
   report(outcome: LoopDarkOutcome): void {
-    const reason = outcome.result === "merged" ? "Dark-Lauf gemergt" : `Dark-Lauf blockiert am Gate ${outcome.gate}: ${outcome.reason}`;
+    const reason =
+      outcome.result === "merged"
+        ? "Dark-Lauf gemergt"
+        : outcome.result === "shadowed"
+          ? `Dark-Lauf shadowed${outcome.reason ? `: ${outcome.reason}` : " — kein Merge"}`
+          : `Dark-Lauf blockiert am Gate ${outcome.gate}: ${outcome.reason}`;
     this.h.note("loop.notify", `ralph-hub: ${reason}`, {
       source: "ralph-hub",
       epic: this.h.target,
       mode: "dark",
       status: outcome.result,
-      level: outcome.result === "merged" ? "1" : "2",
+      level: outcome.result === "merged" || outcome.result === "shadowed" ? "1" : "2",
       reason: clip(reason),
       ...(outcome.result === "blocked" ? { gate: outcome.gate } : {}),
       ...(outcome.prUrl ? { prUrl: clip(outcome.prUrl, 300) } : {}),
     });
-    if (outcome.result === "merged") return;
+    if (outcome.result === "merged" || outcome.result === "shadowed") return;
     // ADR-0133: ein blockierter Lauf ist angehalten, nicht verloren.
     const next = "„Weiter“ nimmt den Lauf wieder auf, „Übergeben“ reicht ihn weiter";
     this.h.note("loop.hold", `ralph-hub dark: angehalten — ${next}`, {

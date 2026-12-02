@@ -81,6 +81,8 @@ export const FabricOutboxKind = z.enum([
   "integration.promote",
   /** T96.8: Abschlussbericht geschrieben. */
   "integration.report",
+  /** T96.9: Shadow-Abschluss (nie Merge). */
+  "shadow.finalize",
 ]);
 export type FabricOutboxKind = z.infer<typeof FabricOutboxKind>;
 

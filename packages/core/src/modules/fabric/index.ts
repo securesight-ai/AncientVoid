@@ -104,3 +104,15 @@ export {
   type IntegrateAndEnqueueInput,
   type IntegrateAndEnqueueResult,
 } from "./integration-controller.ts";
+
+export {
+  buildShadowWatch,
+  defaultAutomatedQualificationProfile,
+  evaluateQualification,
+  evaluateShadowParity,
+  finalizeShadow,
+  isShadowWatchComplete,
+  migrateLegacyDarkMerge,
+  shadowAllowsMerge,
+  type FinalizeShadowInput,
+} from "./shadow.ts";

@@ -11,13 +11,17 @@ import {
   FabricProjectPhase,
   FabricTaskStatus,
   IntegrationCandidate,
+  LoopShadowNote,
+  LoopVerdictNote,
   MergeQueueEntry,
   OwnershipPath,
   PlanPatch,
   ProjectSpec,
   ProvenanceManifest,
+  QualificationProfile,
   ReleaseGateVerdict,
   RootProjectGrant,
+  ShadowFinalizeResult,
   TaskSpec,
 } from "@ancientvoid/contracts";
 
@@ -89,6 +93,7 @@ describe("EPIC-P96 T96.2a: Fabric schemas (ADR-0143) — Consumer", () => {
     const parsed = ProjectSpec.parse(projectMinimal);
     expect(parsed.schemaVersion).toBe(1);
     expect(parsed.promotion).toBe("ask");
+    expect(parsed.qualification).toBe("automated");
     expect(parsed.provenanceProfile).toBe("required");
     expect(parsed.riskProfile).toBe("medium");
     expect(parsed.budget.completionReserveMinutes).toBe(0);
@@ -446,5 +451,64 @@ describe("EPIC-P96 T96.2a: Fabric schemas (ADR-0143) — Consumer", () => {
         recordedAt: "2026-12-02T02:30:00.000Z",
       }).status,
     ).toBe("completed");
+  });
+
+  it("T96.9 Shadow: loop.verdict/loop.shadow, Qualifikation, Finalize merged:false", () => {
+    const verdict = LoopVerdictNote.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      kind: "loop.verdict",
+      projectId: "project-001",
+      candidateSha: sha(2),
+      decision: "merge",
+      promotion: "shadowed",
+      detail: "würde mergen",
+      at: "2026-12-02T03:00:00.000Z",
+    });
+    expect(verdict.kind).toBe("loop.verdict");
+
+    const shadow = LoopShadowNote.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      kind: "loop.shadow",
+      projectId: "project-001",
+      mergeAgreement: true,
+      blockAgreement: true,
+      unknownCount: 0,
+      detail: "ok",
+      at: "2026-12-02T03:00:00.000Z",
+    });
+    expect(shadow.watchComplete).toBe(true);
+
+    expect(
+      QualificationProfile.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        id: "qual-automated",
+        mode: "automated",
+      }).requiredCategories.length,
+    ).toBeGreaterThanOrEqual(6);
+
+    const fin = ShadowFinalizeResult.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      status: "shadowed",
+      merged: false,
+      projectId: "project-001",
+      candidateSha: sha(2),
+      prUrl: null,
+      verdict,
+      shadow,
+      at: "2026-12-02T03:00:00.000Z",
+    });
+    expect(fin.merged).toBe(false);
+    expect(ShadowFinalizeResult.safeParse({ ...fin, merged: true }).success).toBe(false);
+
+    expect(
+      FabricOutboxEntry.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        id: "outbox-shadow",
+        projectId: "project-001",
+        idempotencyKey: "shadow.finalize:project-001",
+        kind: "shadow.finalize",
+        createdAt: "2026-12-02T03:00:00.000Z",
+      }).kind,
+    ).toBe("shadow.finalize");
   });
 });

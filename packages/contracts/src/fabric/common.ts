@@ -85,6 +85,14 @@ export type FabricRiskProfile = z.infer<typeof FabricRiskProfile>;
 export const FabricPromotion = z.enum(["auto", "shadowed", "ask"]);
 export type FabricPromotion = z.infer<typeof FabricPromotion>;
 
+/**
+ * Qualifikationsmodus (T96.9 / Konzept §6): `none` schaltet nur zusätzliche
+ * Qualifikationsprüfungen ab, nie Pflicht-Abnahme. `automated` braucht keinen
+ * Human-Shadow (AC-P96-9).
+ */
+export const FabricQualification = z.enum(["automated", "human-shadow", "both", "none"]);
+export type FabricQualification = z.infer<typeof FabricQualification>;
+
 /** Entire-/Capture-Profil neuer autonomer Projekte (T96.13a). */
 export const FabricProvenanceProfile = z.enum(["required", "best-effort"]);
 export type FabricProvenanceProfile = z.infer<typeof FabricProvenanceProfile>;
