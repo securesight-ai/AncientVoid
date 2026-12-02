@@ -1,0 +1,68 @@
+# Abschluss-Wächter: `npm run finish-gate`
+
+**Art:** how-to
+
+„Fertig" ist ein Exit-Code, kein Urteil. Ein Pull Request gilt erst als
+abgeschlossen, wenn **jede** Check-Zeile auf dem aktuellen Head grün ist — der
+Required Check `verify` genauso wie der informative `e2e-pr` (PR #669 ging mit
+rotem `e2e-pr` durch `main` und ließ eine Spec rot). Eine Aufgabe im Epic wird
+erst mit Beleg abgehakt. Der Agent entscheidet das nicht; das Skript tut es,
+deterministisch, ohne LLM: `gh` + `git`.
+
+## Drei Befehle
+
+```bash
+npm run finish-gate -- check --pr 674            # Exit 0 = fertig · 1 = missing-Liste
+npm run finish-gate -- merge --pr 674            # check, dann Auto-Merge; bei Rot kein Merge
+npm run finish-gate -- tick  --pr 674 --epic P96 --tasks T96.14,T96.16
+```
+
+`check` liest `gh pr view --json …` und bewertet: PR offen, Basis `main`,
+`MERGEABLE` (ein `UNKNOWN` direkt nach einem Push wird einmal nachgefragt),
+`verify` grün, keine Check-Zeile mit `FAILURE`/`CANCELLED`/`TIMED_OUT`, nichts
+Ausstehendes. `SKIPPED` gilt nicht. Die Ausgabe ist eine Liste mit Check und
+Link — genau das, was noch fehlt; `--json` für Maschinen. `--allow-failed name`
+ist ein benannter Ausnahmeantrag (Runner-Flake, siehe `docs/ci-runbook.md`),
+kein Standard.
+
+`merge` ist `check` mit anschließendem `gh pr merge --auto --merge
+--delete-branch`. Der Merge passiert also erst, wenn GitHub den Required Check
+grün sieht — und nur, wenn das Skript vorher alles andere grün gesehen hat.
+
+`tick` setzt nach dem Merge den Beleg im Epic: aus `- [ ] **T96.14** …` wird
+`- [x] **T96.14** … Beleg: <PR-URL> @<Merge-SHA>`. Das passiert in einem
+Wegwerf-Worktree von `origin/main` als eigener Docs-PR mit Auto-Merge — das
+Checkout des Aufrufers bleibt unberührt, und auf `main` wird nie direkt
+committet. Vor dem Merge gibt es keinen Beleg (das Skript bricht ab).
+
+## Regel K3 in `check:epics`
+
+Ein Epic, das die Zeile `**Abschluss-Wächter:** finish-gate` trägt, darf
+Aufgaben (Zeilen mit `**T<n>.<m>**`) nur mit `Beleg: <PR-URL> @<40-hex>`
+abgehakt haben. `npm run check:epics` meldet sonst Drift `K3` — und `verify`
+wird rot, also repariert der Loop es („zurück auf `[ ]`"). DoD- und
+Startchecklisten-Punkte ohne Task-Kennung brauchen keinen Beleg. Epics ohne
+die Zeile bleiben unberührt (Opt-in; Altlasten werden nicht rückwirkend rot).
+
+## Im Dark-Lauf (`ralph-hub`)
+
+- Regel 8 im Prompt: der Agent hakt nichts selbst ab und schreibt keinen Beleg.
+  Was erledigt ist, steht in der State-Datei (`tasks_done`).
+- Nach dem Merge ruft der Hub `finish-gate tick` mit PR, Epic und den
+  erledigten Aufgaben aus der State-Datei — im Projekt-Checkout, mit dem
+  `gh` des Hub. Das Ergebnis steht als `loop.evidence` im Verlauf (`ok: true`
+  mit Docs-PR, oder `ok: false` mit Grund). Fehlt das Skript im Projekt oder
+  scheitert der Aufruf, bleibt es bei der Notiz — der Merge selbst steht.
+- Hat der Agent trotzdem abgehakt, wird `check:epics` im PR rot; seit
+  [PR #682](https://github.com/securesight-ai/AncientVoid/pull/682) nennt die
+  Check-Run-Annotation den Guard (`check:epics ist rot`), und der
+  Reparatur-Agent bekommt sie als Grund.
+
+## Was der Wächter nicht entscheidet
+
+Ob die Acceptance Criteria *inhaltlich* erfüllt sind, messen die Gates nicht
+(`gates`-Skill). Der Wächter erzwingt, dass die Messung stattgefunden hat,
+bevor etwas „fertig" heißt; die inhaltliche Prüfung bleibt `pr-review`. Für
+Fabric-Projekte ist das Release-Gate (`packages/core/src/modules/fabric/release-gate.ts`)
+die Generalisierung: Evidence auf dem integrierten Kandidaten, Trust-Domain
+statt Best-of.

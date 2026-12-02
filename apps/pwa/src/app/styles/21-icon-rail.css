@@ -153,8 +153,12 @@
  * Die senkrechte Leiste je Kachel entfällt. Gilt auch im eigenen Fenster (oft schmaler als 1280 px). */
 .tile-tabs {
   flex: none;
-  gap: 2px;
+  gap: 6px;
   border-top: 0;
+  /* Trennhaar zwischen Ansichts-Reitern und Sitzungs-Tasten: ohne es laufen beide Gruppen
+   * ineinander über, die Zeile liest sich als Brei aus Symbolen (02.12.2026). */
+  padding-right: 12px;
+  border-right: 1px solid var(--border);
 }
 
 .tile-tabs button {
@@ -163,10 +167,12 @@
   place-items: center;
   position: relative;
   width: 36px;
-  min-height: 32px;
+  min-height: 36px;
   padding: 0;
   border-radius: var(--radius-sm);
-  border-bottom: 2px solid transparent;
+  /* Rand wie die Tasten nebenan: ohne Umriss verschmelzen die Symbole mit dem Kopf, und es ist
+   * nicht ablesbar, wo ein Knopf anfängt und aufhört. */
+  border: 1px solid var(--border-strong);
 }
 
 @media (hover: none) and (min-width: 700px) {
@@ -178,9 +184,54 @@
 
 .tile-tabs button.active {
   /* Die Akzentlinie braucht eine sichtbare Platte, sonst hängt sie als einziger Strich
-   * in der Kopfzeile — besonders wenn der aktive Reiter in „Mehr“ steckt (02.12.2026). */
+   * in der Kopfzeile — besonders wenn der aktive Reiter in „Mehr“ steckt (02.12.2026).
+   * Die Linie liegt innen auf der Platte: als untere Randlinie lief sie eckig aus der
+   * Rundung heraus und wirkte wie ein fremder Strich (3×-Screenshot, 02.12.2026). */
   background: var(--bg-active);
-  border-bottom-color: var(--accent);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Der Akzentstrich sitzt innen, mit Luft zu den Seiten und runden Enden: als durchgehende
+ * Randlinie lief er eckig über die Runder der Platte hinaus und wirkte wie ein fremder
+ * Strich unter dem Knopf (3×-Screenshot, 02.12.2026). */
+.tile-tabs button.active::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: 1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* Wenn Platz ist, nennt den aktiven Reiter sein Wort: sonst hängen Platte und Akzentlinie an
+ * einem nackten ⋯ — und rechts in derselben Zeile steht ein zweites, gleich aussehendes ⋯
+ * (Sitzungs-Menü). Das Wort kommt aus dem vorhandenen `.lb`; Name und Tooltip bleiben gleich.
+ * Gemessen an der Kopfzeile selbst (Container), nicht am Fenster: zwei Kacheln nebeneinander
+ * sind bei 1280 px Fenster je nur ~365 px breit, dort bleibt das Wort weg. */
+@media (min-width: 1280px) {
+  .tile-grid.layout-1 .tile-tabs button.active {
+    width: auto;
+    padding-inline: 10px;
+    grid-auto-flow: column;
+    gap: 6px;
+  }
+
+  .tile-grid.layout-1 .tile-tabs button.active .lb {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    font-size: var(--text-sm);
+    /* Die Knopf-Grundregel schreibt Grobbuchstaben mit Sperrung — für ein einzelnes Wort
+     * im Kachelkopf zu laut. */
+    text-transform: none;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
 }
 
 .tile-tabs .tab-count {

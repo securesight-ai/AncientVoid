@@ -90,6 +90,35 @@ describe("epic-status — Inhaltsmarker (C1/C2)", () => {
   });
 });
 
+describe("epic-status — K3 Abschluss-Wächter (Nutzerauftrag 02.12.2026)", () => {
+  const marker = "**Abschluss-Wächter:** finish-gate — Beleg über scripts/finish-gate.mjs tick\n\n";
+  const beleg = " Beleg: https://github.com/o/r/pull/674 @0123456789abcdef0123456789abcdef01234567";
+  const entry = (text) => ({ file: "EPIC-P9-x.md", epic: true, segment: "offen", ...classifyEpicText(text) });
+
+  it("ohne Kennzeile bleibt alles wie bisher — Altlasten werden nicht rückwirkend rot", () => {
+    const r = classifyEpicText("**Status:** offen · **Phase:** P1\n\n- [x] **T1.1** gebaut\n");
+    expect(r.finishGate).toBe(false);
+    expect(r.withoutEvidence).toEqual([]);
+    expect(checkFindings([entry("**Status:** offen\n\n- [x] **T1.1** gebaut\n")]).map((f) => f.rule)).not.toContain("K3");
+  });
+
+  it("mit Kennzeile: abgehakte Aufgabe ohne Beleg ist Drift K3 — mit Beleg nicht", () => {
+    const rot = classifyEpicText(`**Status:** offen\n\n${marker}- [x] **T1.1** gebaut\n`);
+    expect(rot.finishGate).toBe(true);
+    expect(rot.withoutEvidence).toEqual([{ line: 5, task: "T1.1" }]);
+    const findings = checkFindings([{ file: "EPIC-P9-x.md", epic: true, segment: "offen", ...rot }]);
+    expect(findings.map((f) => f.rule)).toEqual(["K3"]);
+    expect(findings[0].label).toContain("T1.1 abgehakt ohne Beleg");
+    const gruen = classifyEpicText(`**Status:** offen\n\n${marker}- [x] **T1.1** gebaut.${beleg}\n- [ ] **T1.2** offen\n`);
+    expect(gruen.withoutEvidence).toEqual([]);
+  });
+
+  it("nur Aufgaben-Zeilen: DoD- und Startchecklisten-Punkte ohne Task-Kennung brauchen keinen Beleg", () => {
+    const r = classifyEpicText(`**Status:** offen\n\n${marker}- [x] Original-Gates grün\n- [x] **Startcheckliste** ohne Nummer\n- [x] **T2.10a** mit Beleg${beleg}\n`);
+    expect(r.withoutEvidence).toEqual([]);
+  });
+});
+
 describe("epic-status — Verzeichnis, Baum und JSON", () => {
   let dir;
   beforeEach(async () => {
@@ -156,7 +185,7 @@ describe("epic-status — Verzeichnis, Baum und JSON", () => {
     await fixture("EPIC-P1-offen.md", "**Status:** Planungsentwurf · **Phase:** P1\n\n- [ ] T1.1\n");
     const data = JSON.parse(renderJson(scanEpicsDir(dir)));
     expect(data.summary).toEqual({ total: 1, open: 1, closed: 0 });
-    expect(Object.keys(data.rules)).toEqual(["S1", "S2", "C1", "C2"]);
+    expect(Object.keys(data.rules)).toEqual(["S1", "S2", "C1", "C2", "K3"]);
     expect(data.files[0]).toMatchObject({ file: "EPIC-P1-offen.md", phase: "P1", open: true });
     expect(rule(data.files[0].reasons)).toEqual(["S2", "C1"]);
     expect(data.files[0].counts.openCheckboxes).toBe(1);

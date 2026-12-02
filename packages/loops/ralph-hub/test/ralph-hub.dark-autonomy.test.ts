@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { waitFor } from "@ancientvoid/adapter-testkit";
+import { annotationsToText } from "../src/dark.ts";
 import { check, DarkWorld } from "./support/dark-world.ts";
 
 /**
@@ -19,6 +20,20 @@ const BRANCH = "ralph/EPIC-X";
 const turns = () => world.agentRuns().split("\n").filter((l) => l.startsWith("work ")).length;
 const merges = () => world.ghCalls("pr merge").filter((c) => !c.includes("--disable-auto"));
 const repairs = (run: { payloads: (k: string) => Array<Record<string, unknown>> }) => run.payloads("loop.repair").map((p) => `${String(p.gate)}:${String(p.retry)}`);
+
+describe("annotationsToText — Fehlerbild aus Check-Run-Annotationen", () => {
+  const note = (message: string, annotation_level = "failure") => ({ annotation_level, message, path: ".github/workflows/ci.yml", start_line: 84 });
+
+  it("jede Fehl-Annotation ist eine Zeile, die Abschlusszeile und Doppelte zählen nicht", () => {
+    expect(annotationsToText(JSON.stringify([note("check:knip ist rot — Ausgabe in der Gruppe check:knip"), note("Process completed with exit code 1."), note("check:knip ist rot — Ausgabe in der Gruppe check:knip"), note("nur eine Warnung", "warning")]), "verify")).toBe("verify:\n- check:knip ist rot — Ausgabe in der Gruppe check:knip\n");
+  });
+
+  it("nur die Abschlusszeile, kaputtes JSON oder kein Array: leer — der Aufrufer fällt aufs Protokoll zurück", () => {
+    expect(annotationsToText(JSON.stringify([note("Process completed with exit code 1.")]), "verify")).toBe("");
+    expect(annotationsToText("kein json", "verify")).toBe("");
+    expect(annotationsToText(JSON.stringify({ message: "x" }), "verify")).toBe("");
+  });
+});
 
 describe("AC-P91-11: Selbstreparatur", () => {
   it("„blocked“ des Agenten → neuer Zug mit Rückmeldung, danach gemergt", async () => {
@@ -132,6 +147,29 @@ describe("AC-P91-11: Selbstreparatur", () => {
     expect(readFileSync(log, "utf8")).toContain("lint: kaputt");
     expect(world.prompts.find((p) => p.includes("Nacharbeit"))).toContain(log);
     expect(world.ghCalls("pr create")).toHaveLength(1);
+  });
+
+  it("CI rot mit Guard-Annotation → der Grund nennt den Guard, kein Protokoll-Rauschen", async () => {
+    // Vorher bekam der Agent die letzten 1 MB eines Compound-Steps (grüner Test-Output); der Fehler
+    // stand in Zeile 299 von 9.284 — REPAIR-3/4 am P96-Lauf arbeiteten daran vorbei.
+    world.setGh({
+      checks: [{ ...check("FAILURE"), detailsUrl: "https://github.test/o/r/actions/runs/43/job/7" }],
+      runLog: "✓ 550 Testdateien grün — hier stünde 1 MB Ausgabe, aber kein Fehler",
+      // Der erste Rerun bekommt eine neue Job-Seite (job/70) — wie auf GitHub; deren Annotationen zählen.
+      annotations: { "70": [{ annotation_level: "failure", message: "check:knip ist rot — Ausgabe in der Gruppe check:knip", path: ".github/workflows/ci.yml", start_line: 84 }, { annotation_level: "failure", message: "Process completed with exit code 1." }] },
+    });
+    world.limits.ciTimeoutMs = 20_000;
+    const run = await world.start();
+    await waitFor(() => run.payloads("loop.repair").length > 0, 12_000);
+    const repair = run.payloads("loop.repair")[0]!;
+    expect(repair).toMatchObject({ gate: "ci", retry: "work" });
+    expect(String(repair.reason)).toContain("check:knip ist rot");
+    expect(world.ghCalls("api")).toContain("api repos/{owner}/{repo}/check-runs/70/annotations");
+    expect(world.ghCalls("run view")).toEqual([]);
+    const log = join(world.dir, ".ralph", "dark", "dark-session", "ci-log.txt");
+    expect(readFileSync(log, "utf8")).toBe("verify:\n- check:knip ist rot — Ausgabe in der Gruppe check:knip\n");
+    world.setGh({ checks: [check("SUCCESS")] });
+    expect(await run.end()).toMatchObject({ status: "merged" });
   });
 
   it("ist das Remote weg, ist ein gescheiterter Push keine Nacharbeit", async () => {

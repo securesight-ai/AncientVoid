@@ -27,6 +27,12 @@ const die = (message) => {
 };
 
 const [group, action] = args;
+if (group === "api") {
+  // Check-Run-Annotationen: state.annotations[jobId] — seit ci.yml eine ::error:: je Guard. Ohne Eintrag: [].
+  const job = /check-runs\/(\d+)/.exec(args[1] ?? "")?.[1];
+  console.log(JSON.stringify(job ? state.annotations?.[job] ?? [] : []));
+  process.exit(0);
+}
 if (group === "run" && action === "view") {
   console.log(state.runLog ?? "FEHLER: Test rot");
   process.exit(0);

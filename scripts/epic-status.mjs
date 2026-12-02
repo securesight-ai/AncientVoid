@@ -39,6 +39,14 @@ const TODO_MARKER = /\bTODO:/;
 
 const EPIC_FILE = /^EPIC-P?[\d.]+-.+\.md$/; // EPIC-000-* = Sortierplatz ganz oben (ID P000 bleibt im Text)
 
+// K3 — Abschluss-Wächter (Nutzerauftrag 02.12.2026): Ein Epic mit der Zeile
+// „**Abschluss-Wächter:** finish-gate“ hat Aufgaben (Zeilen mit **T<n>.<m>**) nur mit Beleg
+// abgehakt: „Beleg: <PR-URL> @<40-hex>“. Den Beleg setzt scripts/finish-gate.mjs nach dem
+// Merge — die Checkbox ist Ausgabe des Gates, nicht Urteil des Agenten. Opt-in je Epic.
+const FINISH_GATE_MARKER = /^\*\*Abschluss-Wächter:\*\*\s*finish-gate\b/m;
+const TASK_ID_IN_LINE = /\*\*(T[A-Za-z0-9]*\.\d+[a-z]?)\*\*/;
+const EVIDENCE = /Beleg: https:\/\/\S+ @[0-9a-f]{40}/;
+
 
 export function classifyEpicText(text) {
   const lines = text.split("\n");
@@ -46,13 +54,19 @@ export function classifyEpicText(text) {
   const segment = statusLine ? statusLine.match(STATUS_LINE)[1].split(STATUS_SEGMENT_SEP)[0].trim() : null;
 
   const counts = { openCheckboxes: 0, delegatedCheckboxes: 0, doneCheckboxes: 0, todo: 0 };
-  for (const line of lines) {
+  const finishGate = FINISH_GATE_MARKER.test(text);
+  const withoutEvidence = [];
+  lines.forEach((line, i) => {
     if (OPEN_CHECKBOX.test(line)) {
       if (DELEGATED_LINE.test(line)) counts.delegatedCheckboxes += 1;
       else counts.openCheckboxes += 1;
     } else if (DONE_CHECKBOX.test(line)) counts.doneCheckboxes += 1;
     if (TODO_MARKER.test(line)) counts.todo += 1;
-  }
+    // K3: nur Aufgaben-Zeilen — DoD- und Startchecklisten-Punkte tragen keine Task-Kennung.
+    if (finishGate && DONE_CHECKBOX.test(line) && TASK_ID_IN_LINE.test(line) && !EVIDENCE.test(line)) {
+      withoutEvidence.push({ line: i + 1, task: line.match(TASK_ID_IN_LINE)[1] });
+    }
+  });
 
   const reasons = [];
   if (segment !== null) {
@@ -64,10 +78,10 @@ export function classifyEpicText(text) {
   if (counts.openCheckboxes > 0) reasons.push({ rule: "C1", label: `${counts.openCheckboxes} offene Checkbox(en)` });
   if (counts.todo > 0) reasons.push({ rule: "C2", label: "TODO-Marker" });
 
-  return { open: reasons.length > 0, reasons, counts, closedVocabulary: segment !== null && CLOSED_STATUS_PREFIXES.some((p) => segment.toLowerCase().startsWith(p)), segment };
+  return { open: reasons.length > 0, reasons, counts, finishGate, withoutEvidence, closedVocabulary: segment !== null && CLOSED_STATUS_PREFIXES.some((p) => segment.toLowerCase().startsWith(p)), segment };
 }
 
-// --check — Statuszeile und Checkliste müssen zusammenpassen (Regel K1/K2).
+// --check — Statuszeile und Checkliste müssen zusammenpassen (Regel K1/K2); K3: Beleg-Pflicht im finish-gate-Epic.
 // K1: Checkliste benutzt und vollständig abgearbeitet, aber der Statustext
 //     schließt nicht und nennt keinen Grund fürs Offensein.
 // K2: Statustext schließt, aber die Checkliste hat noch offene Punkte
@@ -82,6 +96,8 @@ export function checkFindings(entries) {
       findings.push({ file: e.file, rule: "K1", label: "Checkliste abgeschlossen, Statustext aber nicht im Abschluss-Vokabular — Statuszeile (und epics/README) synchronisieren" });
     if (e.closedVocabulary && (e.counts.openCheckboxes > 0 || e.counts.todo > 0))
       findings.push({ file: e.file, rule: "K2", label: "Statustext schließt, aber offene Checkbox/TODO ohne Delegationsvermerk vorhanden" });
+    for (const w of e.withoutEvidence ?? [])
+      findings.push({ file: e.file, rule: "K3", label: `${w.task} abgehakt ohne Beleg (Zeile ${w.line}) — „Beleg: <PR-URL> @<sha>“ über scripts/finish-gate.mjs tick setzen oder zurück auf [ ]` });
   }
   return findings;
 }
@@ -91,9 +107,9 @@ export function scanEpicsDir(epicsDir) {
   names.sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
   return names.map((name) => {
     if (!EPIC_FILE.test(name)) return { file: name, epic: false };
-    const { open, reasons, counts, closedVocabulary, segment } = classifyEpicText(readFileSync(join(epicsDir, name), "utf8"));
+    const { open, reasons, counts, finishGate, withoutEvidence, closedVocabulary, segment } = classifyEpicText(readFileSync(join(epicsDir, name), "utf8"));
     const phase = name.match(/^EPIC-P?([\d.]+)-/)[1];
-    return { file: name, epic: true, phase: `P${phase}`, open, reasons, counts, closedVocabulary, segment };
+    return { file: name, epic: true, phase: `P${phase}`, open, reasons, counts, finishGate, withoutEvidence, closedVocabulary, segment };
   });
 }
 
@@ -128,7 +144,8 @@ export function renderTree(entries, color) {
   out.push(`    ${c(BOLD_YELLOW, "S2")} Statustext beginnt nicht mit Abschluss-Vokabular (${CLOSED_STATUS_PREFIXES.join(", ")}) — konservativ: nur ausdrücklicher Abschluss schließt`);
   out.push(`    ${c(BOLD_YELLOW, "C1")} offene Checkbox „- [ ]“ ohne Delegationsvermerk („verschoben nach …“ / „nach P<n>“) in der Zeile`);
   out.push(`    ${c(BOLD_YELLOW, "C2")} expliziter „TODO:“-Marker`);
-  out.push("  --check (Gate, exit 1 bei Drift): K1 Checkliste durchgearbeitet, Statustext aber ohne Abschluss; K2 Statustext schließt, Checkliste aber offen");
+  out.push(`    ${c(BOLD_YELLOW, "K3")} Epic mit „**Abschluss-Wächter:** finish-gate“: Aufgabe (**T<n>.<m>**) abgehakt ohne „Beleg: <PR-URL> @<sha>“ (setzt scripts/finish-gate.mjs tick)`);
+  out.push("  --check (Gate, exit 1 bei Drift): K1 Checkliste durchgearbeitet, Statustext aber ohne Abschluss; K2 Statustext schließt, Checkliste aber offen; K3 Aufgabe ohne Beleg abgehakt");
   return out.join("\n");
 }
 
@@ -137,7 +154,7 @@ export function renderJson(entries) {
   return JSON.stringify(
     {
       summary: { total: epics.length, open: epics.filter((e) => e.open).length, closed: epics.filter((e) => !e.open).length },
-      rules: { S1: "Statustext nennt offen/teilweise/bis auf", S2: "Statustext ohne Abschluss-Vokabular", C1: "offene Checkbox ohne Delegation", C2: "TODO:-Marker" },
+      rules: { S1: "Statustext nennt offen/teilweise/bis auf", S2: "Statustext ohne Abschluss-Vokabular", C1: "offene Checkbox ohne Delegation", C2: "TODO:-Marker", K3: "finish-gate-Epic: Aufgabe ohne Beleg abgehakt" },
       files: epics.map(({ file, phase, open, reasons, counts }) => ({ file, phase, open, reasons, counts })),
     },
     null,

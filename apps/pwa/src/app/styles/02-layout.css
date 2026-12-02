@@ -591,7 +591,8 @@ a {
   place-items: center;
   min-width: var(--icon-target);
   background: none;
-  border: none;
+  /* Umriss wie die Taste daneben: ohne Rand ist das ✕ kein Knopf, sondern ein Zeichen. */
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   color: var(--fg-dim);
   font-size: var(--icon-glyph-lg);
@@ -602,6 +603,7 @@ a {
 
 .tile-close:hover {
   color: var(--err);
+  border-color: color-mix(in srgb, var(--err) 55%, transparent);
 }
 
 /* AC-P43-6 (T43.9): Kopfzeile und Kachel-Tasten erreichen die Zielhöhe — 44 px bei Touch, 30 px mit Maus. */
