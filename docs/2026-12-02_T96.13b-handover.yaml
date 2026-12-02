@@ -7,7 +7,7 @@ note: >
   Factory-CLI schreibt Capture/Evidence/Learning unter .factory/evidence/fabric/;
   Hub liest und validiert. Kein Hook-Egress.
 baseSha: 8a683fb055edb4e56509c4b96e3f4d27faf245d0
-headSha: de08d03bae09ab7b3f6cb3a0ddf9e028a299d473
+headSha: 927414e65b610e00bc8b29c11c71ac6f7bde4a33
 depsSatisfied: [T96.13a, T96.7, T96.10b]
 depsDeferred: []
 tests:
