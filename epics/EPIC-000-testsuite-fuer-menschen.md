@@ -361,6 +361,36 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   zuklappt. Einmal am Android-Telefon und einmal am iPhone/iPad (sofern
   vorhanden). Beleg: Datum, Gerät, Urteil je Fall.
 
+### Übernommen aus EPIC-P84–P91 (2026-12-02, Abschluss-Go)
+
+- [ ] **T000.49 — P84/P87 Messserien-Ergebnis am Gerät sichten.**
+  (Herkunft: [P84](EPIC-P84-ai-arbeit-evaluation-benchmark.md) AC-P84-7 /
+  [P87](EPIC-P87-messserie-aufgabenklassen.md) DoD) Nach dem ersten
+  Kernserien-Report und der P87-Stufe-1: Statistik → Evaluation öffnen,
+  eine Serie wählen, Rangfolge und Diagnosezeilen lesen; fünf mechanisch
+  erfolgreiche Patches derselben Aufgaben blind auf Klarheit bewerten
+  (ergänzt T000.39). Beleg: Datum, Serie-ID, Kurzurteil.
+
+- [ ] **T000.50 — P88 Empfehlungen und Routing am Handy.**
+  (Herkunft: [P88](EPIC-P88-empfehlungen-routing.md) DoD) Reiter
+  „Empfehlungen“: ohne Daten keine Scheinempfehlung; mit Beleg Begründung
+  und Rohwerte sichtbar; Session anlegen zeigt Vorschlag; Modus `aus`
+  ändert nichts. Offline: Zeitstempel. Beleg: Datum, Gerät, Urteil.
+
+- [ ] **T000.51 — P89 Finetuning-Oberfläche (falls Spur Go).**
+  (Herkunft: [P89](EPIC-P89-eigene-kleine-modelle.md) AC-P89-6) Nur wenn
+  T89.1 Go für mindestens eine Spur: von Datensatz über Training bis
+  aktivem Modell bzw. begründeter Ablehnung durchklicken. Bei No-go:
+  Eintrag mit „No-go, entfällt“ schließen. Beleg: Datum, Spur, Urteil.
+
+- [ ] **T000.52 — P91 Dark-Factory-Probelauf mit echtem Agenten.**
+  (Herkunft: [P91](EPIC-P91-dark-factory-loops-pstack-entire-trails.md)
+  T91.2/T91.3/T91.16) Ein `ralph-hub`/`dark`-Lauf gegen ein kleines
+  freigegebenes Ziel: Bestätigung, Gates, genau ein Merge durch den
+  Connector (oder `blocked` mit benanntem Gate); Abzeichen `dark` sichtbar;
+  Not-Aus stoppt neue Starts. Optional mit Profil `pstack`, wenn freigegeben.
+  Beleg: Datum, Ziel, PR-URL oder Block-Grund.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine

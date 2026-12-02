@@ -358,7 +358,7 @@ Reihenfolge: P60 quer wie P50–P53 (je Aufgabe eigener Branch/MR nach main; ADR
 
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
 |---|---|---|---|
-| [P86 — 3D-Tiefe: Fensterflug und lebendige Oberfläche (zuschaltbar)](EPIC-P86-3d-tiefe-fensterflug-lebendigkeit.md) | Stufe 1 (CSS-3D) gemergt (PR #464): Fensterflug, Press-Tiefe, Kachel-Glüh, Schalter-Kaskade; Stufe 2 entfallen — **offen nur T86.4-Rest K2-Messung** (Loadtest auf ausdrücklichen Auftrag); Live-Abnahme P000 T000.40 | Quer-Epic; K2/K10 | 1–2 |
+| [P86 — 3D-Tiefe: Fensterflug und lebendige Oberfläche (zuschaltbar)](EPIC-P86-3d-tiefe-fensterflug-lebendigkeit.md) | Stufe 1 + K2-Messung — **abgeschlossen 02.12.2026**; Live-Abnahme P000 T000.40 | Quer-Epic; K2/K10 | 1–2 |
 
 ## Nutzerauftrag vom 27.11.2026 — Messserie, Empfehlungen, eigene kleine Modelle
 
