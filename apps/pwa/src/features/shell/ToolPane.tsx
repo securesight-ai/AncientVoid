@@ -14,6 +14,7 @@ import { AutomationsPane } from "../automations/AutomationsPane.tsx";
 import { TerminalPage } from "../terminal/TerminalPage.tsx";
 import { ReleaseNotesPage } from "../release-notes/ReleaseNotesPage.tsx";
 import { PentestPage } from "../pentest/PentestPage.tsx";
+import { MockupsPage } from "../mockups/MockupsPage.tsx";
 import { useHubStatus } from "./hub-status.ts";
 
 export const TITLES: Partial<Record<ListPage, string>> = {
@@ -29,6 +30,7 @@ export const TITLES: Partial<Record<ListPage, string>> = {
   terminal: t("common.terminal"),
   releasenotes: t("common.release_notes"),
   pentest: t("pentest.title"),
+  mockups: t("mockups.title"),
 };
 
 /**
@@ -112,6 +114,7 @@ export function ToolPane({
         {page === "automationen" && <AutomationsPane />}
         {page === "terminal" && <TerminalPage />}
         {page === "releasenotes" && <ReleaseNotesPage />}
+        {page === "mockups" && <MockupsPage />}
         {page === "pentest" && <PentestPage />}
       </div>
     </section>

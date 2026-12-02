@@ -1,0 +1,92 @@
+import { test, expect } from "../support/fixtures.ts";
+import type { Page } from "@playwright/test";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+/** EPIC-P99 (ADR-0143, T99.3/T99.4): Seite „Entwürfe“ — Liste, echte Geräte-Breiten, Echt-Modus, Entscheidung. */
+
+const PLAN = {
+  schema: 1,
+  id: "demo",
+  title: "Demo-Entwurf",
+  created: "2026-12-05T10:00:00.000Z",
+  brief: { goal: "Breiten prüfen" },
+  screens: [{ id: "start", title: "Start", files: [{ fidelity: "lo", path: "screens/start.lo.html" }, { fidelity: "lo", variant: "b", path: "screens/start.b.lo.html" }] }],
+};
+// Hintergrund wechselt unter 600 px — beweist, dass das Iframe die Gerätebreite sieht, nicht die der PWA.
+const HTML = (label: string) => `<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width"><title>${label}</title><style>body{margin:0;background:rgb(9,9,9);color:#fff}@media (max-width:600px){body{background:rgb(1,2,3)}}</style></head><body><p>${label}</p></body></html>`;
+
+function seed(project: string): void {
+  const root = join(project, "docs", "mockups");
+  mkdirSync(join(root, "demo", "screens"), { recursive: true });
+  mkdirSync(join(root, "kaputt"), { recursive: true });
+  writeFileSync(join(root, "demo", "design-plan.json"), JSON.stringify(PLAN));
+  writeFileSync(join(root, "demo", "screens", "start.lo.html"), HTML("Variante A"));
+  writeFileSync(join(root, "demo", "screens", "start.b.lo.html"), HTML("Variante B"));
+  writeFileSync(join(root, "kaputt", "design-plan.json"), "{ kaputt");
+  writeFileSync(join(root, "alt.html"), HTML("Einzeldatei"));
+}
+
+async function openPage(app: Page): Promise<void> {
+  await app.getByRole("button", { name: /Mehr/ }).first().click();
+  await app.getByRole("dialog", { name: "Mehr" }).getByRole("button", { name: "Entwürfe" }).click();
+  await expect(app).toHaveURL(/#\/entwuerfe$/);
+  await app.getByTestId("mk-project").selectOption({ label: "alpha" });
+}
+
+test.describe("Entwürfe (EPIC-P99, ADR-0143)", () => {
+  test("Liste: gültiger Satz, kaputter Plan mit Fehler, Einzeldatei", async ({ app, hub }) => {
+    seed(hub.alpha);
+    await openPage(app);
+    const cards = app.getByTestId("mockup-set");
+    await expect(cards).toHaveCount(3, { timeout: 15_000 });
+    await expect(app.locator('[data-testid="mockup-set"][data-status="ok"]')).toContainText("Demo-Entwurf");
+    await expect(app.locator('[data-testid="mockup-set"][data-status="invalid"]')).toContainText("nicht lesbar");
+    await expect(app.locator('[data-testid="mockup-set"][data-status="single"]')).toContainText("alt.html");
+  });
+
+  test("Geräte-Breite ist echt: Handy sieht die Mobilregel, Tablet nicht — und die Sandbox bleibt zu", async ({ app, hub }) => {
+    seed(hub.alpha);
+    await openPage(app);
+    await app.locator('[data-testid="mockup-set"][data-status="ok"]').click();
+    const iframe = app.getByTestId("mk-iframe");
+    await expect(iframe).toBeVisible({ timeout: 15_000 });
+
+    await app.locator('[data-testid="mk-device"][data-device="phone"]').click();
+    await expect.poll(() => iframe.evaluate((el) => (el as HTMLIFrameElement).offsetWidth)).toBe(390);
+    const body = app.frameLocator('[data-testid="mk-iframe"]').locator("body");
+    await expect.poll(() => body.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(1, 2, 3)");
+
+    await app.locator('[data-testid="mk-device"][data-device="tablet"]').click();
+    await expect.poll(() => iframe.evaluate((el) => (el as HTMLIFrameElement).offsetWidth)).toBe(820);
+    await expect.poll(() => body.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(9, 9, 9)");
+
+    expect(await iframe.getAttribute("sandbox")).toBe("");
+  });
+
+  test("Echt-Modus: kein Rahmen, kein seitliches Scrollen, volle Breite", async ({ app, hub }) => {
+    seed(hub.alpha);
+    await openPage(app);
+    await app.locator('[data-testid="mockup-set"][data-status="ok"]').click();
+    await app.getByTestId("mk-real").click();
+    const iframe = app.getByTestId("mk-iframe");
+    await expect(iframe).toBeVisible({ timeout: 15_000 });
+    const geometry = await app.evaluate(() => {
+      const f = document.querySelector('[data-testid="mk-iframe"]') as HTMLIFrameElement;
+      return { frame: f.getBoundingClientRect().width, scroll: document.documentElement.scrollWidth, inner: window.innerWidth };
+    });
+    expect(geometry.scroll).toBeLessThanOrEqual(geometry.inner);
+    expect(geometry.frame).toBeGreaterThan(geometry.inner * 0.6);
+  });
+
+  test("Entscheidung wird in design-plan.json festgehalten", async ({ app, hub }) => {
+    seed(hub.alpha);
+    await openPage(app);
+    await app.locator('[data-testid="mockup-set"][data-status="ok"]').click();
+    await app.locator('[data-testid="mk-variant"]', { hasText: "B" }).click();
+    await app.getByTestId("mk-decide").click();
+    await expect(app.getByRole("status").filter({ hasText: "Entscheidung festgehalten" })).toBeVisible({ timeout: 15_000 });
+    const saved = JSON.parse(readFileSync(join(hub.alpha, "docs", "mockups", "demo", "design-plan.json"), "utf8")) as { decision: { variants: Record<string, string> } };
+    expect(saved.decision.variants).toEqual({ start: "b" });
+  });
+});

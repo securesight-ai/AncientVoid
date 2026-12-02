@@ -1,0 +1,392 @@
+import { t } from "../../shared/i18n/index.ts";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import type { DesignPlan, MockupFidelity, MockupScreen, MockupSetSummary } from "@ancientvoid/contracts";
+import { hubApi } from "../../shared/api.ts";
+import { EmptyState } from "../../shared/ui/index.ts";
+import { CUSTOM_DEVICE, WIDTH_MAX, WIDTH_MIN, clampWidth, defaultVariant, fidelitiesOf, fitScale, oriented, renderPath, screenFile, variantsOf } from "./mockups-model.ts";
+
+const KEY = "ancientvoid.mockups.v1";
+const REFRESH_MS = 30_000;
+
+const loadProject = (): string | null => {
+  try {
+    return (JSON.parse(localStorage.getItem(KEY) ?? "{}") as { project?: string }).project ?? null;
+  } catch {
+    return null;
+  }
+};
+const saveProject = (project: string | null): void => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ project }));
+  } catch {
+    /* Speicher gesperrt: die Wahl gilt nur für diese Sitzung. */
+  }
+};
+const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const target = (project: string): string => `project=${encodeURIComponent(project)}`;
+
+/**
+ * EPIC-P99 (ADR-0143): Entwürfe — Wireframes und Mockups eines Projekts in Handy-, Tablet- und PC-Breite.
+ * Liste der Sätze aus `docs/mockups/`, darunter der Betrachter mit echten Geräte-Breiten.
+ */
+export function MockupsPage() {
+  const [project, setProject] = useState<string | null>(loadProject);
+  const [projects, setProjects] = useState<{ name: string; path: string }[]>([]);
+  const [sets, setSets] = useState<MockupSetSummary[] | null>(null);
+  const [error, setError] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    hubApi
+      .projects()
+      .then((r) => alive && setProjects(r.projects.map((p) => ({ name: p.name, path: p.path }))))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!project) return;
+    let alive = true;
+    const load = (): void => {
+      hubApi
+        .mockups(target(project))
+        .then((r) => {
+          if (!alive) return;
+          setSets(r.sets);
+          setError("");
+        })
+        .catch((e: unknown) => alive && setError(message(e)));
+    };
+    setSets(null);
+    setError("");
+    load();
+    const timer = setInterval(() => document.visibilityState === "visible" && load(), REFRESH_MS);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [project]);
+
+  const choose = (path: string | null): void => {
+    setProject(path);
+    saveProject(path);
+    setOpen(null);
+  };
+  const label = (path: string): string => projects.find((p) => p.path === path)?.name ?? path;
+  const opened = sets?.find((s) => s.id === open) ?? null;
+
+  return (
+    <section class="mk-page" data-testid="mockups-page" aria-label={t("mockups.title")}>
+      <header class="mk-head">
+        <h2>{t("mockups.title")}</h2>
+        <label class="mk-project">
+          <span>{t("mockups.project")}</span>
+          <select data-testid="mk-project" value={project ?? ""} onChange={(e) => choose((e.currentTarget as HTMLSelectElement).value || null)}>
+            <option value="" disabled>
+              {t("mockups.choose_project_option")}
+            </option>
+            {projects.map((p) => (
+              <option key={p.path} value={p.path}>
+                {label(p.path)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </header>
+
+      {!project && <EmptyState icon="▤" text={t("mockups.choose_project")} />}
+      {project && error && <EmptyState icon="⚠" text={t("mockups.load_error", { error })} />}
+      {project && !error && !sets && <EmptyState icon="▤" text={t("mockups.loading")} />}
+      {project && sets && sets.length === 0 && <EmptyState icon="▤" text={t("mockups.none")} />}
+      {project && sets && opened && <MockupViewer project={project} summary={opened} onBack={() => setOpen(null)} />}
+      {project && sets && sets.length > 0 && !opened && (
+        <ul class="mk-list" data-testid="mk-list">
+          {sets.map((s) => (
+            <li key={s.id}>
+              <button type="button" class="mk-card" data-testid="mockup-set" data-status={s.status} onClick={() => setOpen(s.id)}>
+                <span class="mk-card-title">{s.title}</span>
+                <span class="mk-card-meta">
+                  <span class={`mk-badge mk-${s.status}`}>{t(`mockups.status_${s.status}`)}</span>
+                  {s.status !== "single" && <span>{t("mockups.screens", { count: s.screens })}</span>}
+                  {s.status !== "single" && <span>{t("mockups.variants", { count: s.variants })}</span>}
+                  {s.status === "ok" && <span>{s.decided ? t("mockups.decided") : t("mockups.open_decision")}</span>}
+                  {s.status !== "single" && <span>{s.floorFindings === null ? t("mockups.not_verified") : t("mockups.floor", { count: s.floorFindings })}</span>}
+                </span>
+                {s.problems.length > 0 && <span class="mk-problems">{s.problems.slice(0, 2).join(" · ")}</span>}
+                {s.unknownFields.length > 0 && <span class="mk-unknown">{t("mockups.unknown_fields", { fields: s.unknownFields.join(", ") })}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function MockupViewer({ project, summary, onBack }: { project: string; summary: MockupSetSummary; onBack: () => void }) {
+  const [plan, setPlan] = useState<DesignPlan | null>(null);
+  const [problem, setProblem] = useState("");
+  const [reload, setReload] = useState(0);
+  const [screenId, setScreenId] = useState<string | null>(null);
+  const [variant, setVariant] = useState("a");
+  const [fidelity, setFidelity] = useState<MockupFidelity>("lo");
+  const [device, setDevice] = useState("phone");
+  const [custom, setCustom] = useState(600);
+  const [landscape, setLandscape] = useState(false);
+  const [real, setReal] = useState(false);
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    if (summary.status === "single") return;
+    let alive = true;
+    hubApi
+      .mockup(summary.id, target(project))
+      .then((r) => {
+        if (!alive) return;
+        setPlan(r.plan);
+        setProblem("");
+        if (r.plan) {
+          const first = r.plan.screens[0];
+          setScreenId((cur) => cur ?? first?.id ?? null);
+          if (first && screenId === null) setVariant(defaultVariant(r.plan, first));
+        }
+      })
+      .catch((e: unknown) => alive && setProblem(message(e)));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `screenId` nur beim ersten Laden gesetzt.
+  }, [project, summary.id, summary.status, summary.updatedAt, reload]);
+
+  const screen: MockupScreen | null = plan?.screens.find((s) => s.id === screenId) ?? null;
+  const file = summary.status === "single" ? null : screen ? screenFile(screen, variant, fidelity) : null;
+  const interactive = plan?.interactive === true;
+  const path = summary.status === "single" ? "" : file ? renderPath(file) : null;
+
+  const pick = (id: string): void => {
+    setScreenId(id);
+    const next = plan?.screens.find((s) => s.id === id);
+    if (plan && next) setVariant(defaultVariant(plan, next));
+  };
+
+  const decide = (): void => {
+    if (!screen) return;
+    setNote("");
+    hubApi
+      .mockupDecide(summary.id, target(project), { variants: { [screen.id]: variant } })
+      .then(() => {
+        setNote(t("mockups.decide_saved"));
+        setReload((n) => n + 1);
+      })
+      .catch((e: unknown) => setNote(t("mockups.decide_error", { error: message(e) })));
+  };
+
+  return (
+    <div class="mk-viewer" data-testid="mk-viewer">
+      <div class="mk-bar">
+        <button type="button" class="mk-back" onClick={onBack}>
+          ← {t("mockups.back")}
+        </button>
+        <strong>{summary.title}</strong>
+      </div>
+      {summary.status === "single" && <p class="mk-hint">{t("mockups.single_hint")}</p>}
+      {summary.status !== "single" && problem && <EmptyState icon="⚠" text={t("mockups.load_error", { error: problem })} />}
+      {summary.status === "invalid" && (
+        <div class="mk-problems-box" role="alert">
+          <p>{t("mockups.problems")}</p>
+          <ul>
+            {summary.problems.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {plan && screen && (
+        <div class="mk-controls">
+          <fieldset class="mk-group">
+            <legend>{t("mockups.screen")}</legend>
+            {plan.screens.map((s) => (
+              <button key={s.id} type="button" class="mk-chip" aria-pressed={s.id === screenId} data-testid="mk-screen" onClick={() => pick(s.id)}>
+                {s.title}
+              </button>
+            ))}
+          </fieldset>
+          <fieldset class="mk-group">
+            <legend>{t("mockups.variant")}</legend>
+            {variantsOf(screen).map((v) => (
+              <button key={v} type="button" class="mk-chip" aria-pressed={v === variant} data-testid="mk-variant" onClick={() => setVariant(v)}>
+                {v.toUpperCase()}
+              </button>
+            ))}
+          </fieldset>
+          <fieldset class="mk-group">
+            <legend>{t("mockups.fidelity")}</legend>
+            {(["lo", "hi"] as const).map((f) => (
+              <button key={f} type="button" class="mk-chip" aria-pressed={fidelity === f} disabled={!fidelitiesOf(screen, variant).includes(f)} onClick={() => setFidelity(f)}>
+                {t(`mockups.fidelity_${f}`)}
+              </button>
+            ))}
+          </fieldset>
+        </div>
+      )}
+      {(plan || summary.status === "single") && (
+        <DeviceStage
+          key={summary.id}
+          plan={plan}
+          device={device}
+          custom={custom}
+          landscape={landscape}
+          real={real}
+          setDevice={setDevice}
+          setCustom={setCustom}
+          setLandscape={setLandscape}
+          setReal={setReal}
+          project={project}
+          setId={summary.id}
+          path={path}
+          interactive={interactive}
+          title={screen?.title ?? summary.title}
+        />
+      )}
+      {plan && screen && summary.status === "ok" && (
+        <div class="mk-decide">
+          <button type="button" class="mk-primary" data-testid="mk-decide" onClick={decide}>
+            {t("mockups.decide")} ({screen.title}: {variant.toUpperCase()})
+          </button>
+          {note && (
+            <span role="status" class="mk-note">
+              {note}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface StageProps {
+  plan: DesignPlan | null;
+  device: string;
+  custom: number;
+  landscape: boolean;
+  real: boolean;
+  setDevice: (v: string) => void;
+  setCustom: (v: number) => void;
+  setLandscape: (v: boolean) => void;
+  setReal: (v: boolean) => void;
+  project: string;
+  setId: string;
+  /** null = keine Datei zur Auswahl; "" = Einzeldatei. */
+  path: string | null;
+  interactive: boolean;
+  title: string;
+}
+
+function DeviceStage(p: StageProps) {
+  const breakpoints = p.plan?.breakpoints ?? [];
+  const stage = useRef<HTMLDivElement>(null);
+  const [avail, setAvail] = useState(0);
+  const [html, setHtml] = useState<string | null>(null);
+  const [renderError, setRenderError] = useState("");
+  const [unresolved, setUnresolved] = useState(0);
+
+  useEffect(() => {
+    const el = stage.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setAvail(el.clientWidth));
+    ro.observe(el);
+    setAvail(el.clientWidth);
+    return () => ro.disconnect();
+  }, [p.real]);
+
+  useEffect(() => {
+    if (p.path === null) {
+      setHtml(null);
+      return;
+    }
+    let alive = true;
+    setHtml(null);
+    setRenderError("");
+    hubApi
+      .mockupRender(p.setId, target(p.project), p.path)
+      .then((r) => {
+        if (!alive) return;
+        setHtml(r.html);
+        setUnresolved(r.unresolved);
+      })
+      .catch((e: unknown) => alive && setRenderError(message(e)));
+    return () => {
+      alive = false;
+    };
+  }, [p.project, p.setId, p.path]);
+
+  const size = useMemo(() => {
+    if (p.device === CUSTOM_DEVICE) return { name: CUSTOM_DEVICE, width: clampWidth(p.custom), height: Math.round(clampWidth(p.custom) * 1.6) };
+    const bp = breakpoints.find((b) => b.name === p.device) ?? breakpoints[0] ?? { name: "phone", width: 390, height: 844 };
+    return oriented(bp, p.landscape);
+  }, [p.device, p.custom, p.landscape, breakpoints]);
+  const scale = p.real ? 1 : fitScale(size.width, avail);
+  const sandbox = p.interactive ? "allow-scripts" : "";
+
+  return (
+    <div class="mk-stage-wrap">
+      <div class="mk-controls">
+        <fieldset class="mk-group">
+          <legend>{t("mockups.device")}</legend>
+          {breakpoints.map((b) => (
+            <button key={b.name} type="button" class="mk-chip" aria-pressed={p.device === b.name} data-testid="mk-device" data-device={b.name} onClick={() => p.setDevice(b.name)}>
+              {b.name} · {b.width}
+            </button>
+          ))}
+          <button type="button" class="mk-chip" aria-pressed={p.device === CUSTOM_DEVICE} onClick={() => p.setDevice(CUSTOM_DEVICE)}>
+            {t("mockups.device_custom")}
+          </button>
+        </fieldset>
+        {p.device === CUSTOM_DEVICE && (
+          <label class="mk-group">
+            <span>{t("mockups.width")}</span>
+            <input type="range" min={WIDTH_MIN} max={WIDTH_MAX} value={p.custom} data-testid="mk-width" onInput={(e) => p.setCustom(Number((e.currentTarget as HTMLInputElement).value))} />
+            <output>{clampWidth(p.custom)}</output>
+          </label>
+        )}
+        <fieldset class="mk-group">
+          <legend>{t("mockups.mode")}</legend>
+          <button type="button" class="mk-chip" aria-pressed={!p.real} onClick={() => p.setReal(false)}>
+            {t("mockups.mode_frame")}
+          </button>
+          <button type="button" class="mk-chip" aria-pressed={p.real} data-testid="mk-real" onClick={() => p.setReal(true)}>
+            {t("mockups.mode_real")}
+          </button>
+          {!p.real && p.device !== CUSTOM_DEVICE && (
+            <button type="button" class="mk-chip" aria-pressed={p.landscape} onClick={() => p.setLandscape(!p.landscape)}>
+              {t("mockups.rotate")}
+            </button>
+          )}
+        </fieldset>
+      </div>
+      {p.real && <p class="mk-hint">{t("mockups.mode_real_hint")}</p>}
+      {renderError && <EmptyState icon="⚠" text={t("mockups.render_error", { error: renderError })} />}
+      {unresolved > 0 && <p class="mk-hint" role="status">{t("mockups.render_unresolved", { count: unresolved })}</p>}
+      {p.path === null && <EmptyState icon="▤" text={t("mockups.no_file")} />}
+      {p.path !== null && !renderError && html === null && <EmptyState icon="▤" text={t("mockups.rendering")} />}
+      {p.path !== null && html !== null && (
+        <div class={`mk-stage${p.real ? " mk-real" : ""}`} ref={stage} data-testid="mk-stage">
+          {!p.real && <p class="mk-size">{t("mockups.frame_size", { width: size.width, height: size.height, percent: Math.round(scale * 100) })}</p>}
+          <div class="mk-frame" style={p.real ? undefined : { width: `${size.width * scale}px`, height: `${size.height * scale}px` }}>
+            <iframe
+              data-testid="mk-iframe"
+              title={t("mockups.iframe_title", { name: p.title })}
+              sandbox={sandbox}
+              referrerPolicy="no-referrer"
+              srcDoc={html}
+              style={p.real ? undefined : { width: `${size.width}px`, height: `${size.height}px`, transform: `scale(${scale})`, transformOrigin: "0 0" }}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

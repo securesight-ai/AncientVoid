@@ -16,6 +16,7 @@ export const SIDEBAR_ENTRIES: readonly { id: string; label: string; icon: TabIco
   { id: "terminal", label: "Terminal", icon: "terminal", page: "terminal" },
   { id: "releasenotes", label: "Release-Notes", icon: "verlauf", page: "releasenotes" },
   { id: "pentest", label: "Pentest", icon: "scan", page: "pentest" },
+  { id: "mockups", label: "Entwürfe", icon: "entwuerfe", page: "mockups" },
 ];
 export interface SidebarPreferences { order: string[]; hidden: string[]; minimized: boolean }
 export const SIDEBAR_KEY = "ancientvoid.sidebar.v1";

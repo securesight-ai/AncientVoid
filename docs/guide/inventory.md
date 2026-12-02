@@ -40,6 +40,7 @@ Regeln:
 | page:terminal | Allowlisted SSH/local shell in the PWA | `#/terminal` | terminal |
 | page:releasenotes | Release notes: merged PRs with what changed and why | `#/releasenotes` | release-notes |
 | page:pentest | Pentest page: scan allowlisted targets through the attached pentest backend; profiles, findings, hub job history | `#/pentest` | pentest-seite |
+| page:mockups | Mockups page: wireframes and mockups of a project at phone, tablet and desktop width; frame and real mode, variants, decision | `#/entwuerfe` | mockups-seite |
 
 ## Views (Hauptansichten)
 
@@ -88,6 +89,7 @@ Regeln:
 | feature:nyx | Nyx assistant: sheet and FAB | nyx-blatt |
 | feature:overview | Overview lists and view switch (sessions/projects/hosts/discovery) | overview-shell |
 | feature:pentest | Pentest scan form, status card, findings and hub job history for the attached pentest backend | pentest-seite |
+| feature:mockups | Mockups set list, device stage with real widths, variant picker and decision | mockups-seite |
 | feature:release-notes | Release notes list with per-PR collapsible details | release-notes |
 | feature:search | Quick search across inventory and files | schnellsuche |
 | feature:session | Session chat, steering, turns and tabs | session |

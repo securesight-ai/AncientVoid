@@ -275,10 +275,10 @@ und Kataloge sind Plug-ins dahinter:
   einer neuen Operation `approve`; (3) das Ereignis `mockup.updated` entfällt in v1 — die Seite lädt beim
   Öffnen und per Intervall neu, K5 bleibt trivial erfüllt; (4) Fleet-Test folgt mit T99.9
   (Offline/Teilen).
-- [ ] **T99.3 — Seite „Entwürfe“: Liste.** `ListPage`/`PAGE_SLUG`/`TITLES`/Sidebar-Eintrag,
+- [x] **T99.3 — Seite „Entwürfe“: Liste.** `ListPage`/`PAGE_SLUG`/`TITLES`/Sidebar-Eintrag,
   `EntwuerfePage.tsx` in `ToolPane`, Karten, Suche, Filter, Leer-Zustand mit Einstieg
   „Entwurf anlegen“ (öffnet Session mit Skill `mockup`).
-- [ ] **T99.4 — Betrachter mit echten Breiten.** Geräte-Leiste aus `breakpoints[]`, Regler,
+- [x] **T99.4 — Betrachter mit echten Breiten.** Geräte-Leiste aus `breakpoints[]`, Regler,
   Drehen, Einpassen per `transform`, Modi *Rahmen* und *Echt*; Geometrie-Test gegen die
   Skalierungs-Falle (AC-P99-2).
 - [ ] **T99.5 — Nebeneinander und Vergleich.** Handy + Tablet + PC im Blick, Variante A | B;
