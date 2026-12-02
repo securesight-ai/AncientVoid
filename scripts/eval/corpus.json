@@ -319,6 +319,76 @@
       ],
       "split": false,
       "contaminationRisk": true
+    },
+    {
+      "id": "dark-worktree",
+      "createdOn": "2026-12-02",
+      "start": "07c66bd47047856a845beac20316c3443ed3d2e4",
+      "reference": "3fa8d9fa0efe5c04cad277f8a34976413b9c3aaa",
+      "test": "packages/loops/ralph-hub/test/ralph-hub.dark.test.ts",
+      "selector": "ADR-0141",
+      "prompt": "Ein Dark-Lauf darf den Checkout des Menschen nicht anfassen. prepare() zieht zuerst (git fetch) und legt den Branch per git worktree add außerhalb des Projekt-Checkouts an; der Sauber-Check auf den Checkout entfällt. Alle Befehle des Laufs und die Agenten-Züge (Arbeit und Review) laufen im Worktree — wrapAgentTurn und runCommand wechseln vorher das Verzeichnis (CAPTURE_IN, TURN_IN, cwd). Worktree-Verwaltung (add/remove/prune) läuft aus dem Projekt-Checkout, weil add das Verzeichnis erst anlegt. Der Cursor trägt workDir; workDirOf liest ihn. Vorgabe-Pfad: neben dem Projekt unter .<Projekt>-ralph/dark/worktrees/<branch mit / als _>. „Weiter“ in neuer Session, Neustart (K7) und Review finden denselben Worktree (resumeDark und continueBranch führen workDir mit). seedState liest Epic-Datei und Aufgaben vom Arbeitsverzeichnis des Laufs. Handover.build nennt den Worktree statt zu einem zweiten Checkout desselben Branches zu raten. Nach dem Merge räumt der Lauf seinen Worktree weg; nach einem roten Gate bleibt er. Läufe von vorher (Cursor ohne workDir) arbeiten im Projekt-Checkout wie bisher. loop.info und loop.hold tragen workDir.",
+      "editable": [
+        "packages/core/src/modules/handover/build.ts",
+        "packages/loops/ralph-hub/src/dark.ts",
+        "packages/loops/ralph-hub/src/index.ts",
+        "packages/loops/ralph-hub/src/shell.ts"
+      ],
+      "split": false,
+      "contaminationRisk": true
+    },
+    {
+      "id": "finish-gate-evidence",
+      "createdOn": "2026-12-02",
+      "start": "61f5f0c3397badf13e3e7abb5324d043261c1b8e",
+      "reference": "adfe0733e47e5c40e8b0a46e2be3cbca1650ce8b",
+      "test": "packages/loops/ralph-hub/test/ralph-hub.dark.test.ts",
+      "selector": "Abschluss-Wächter",
+      "prompt": "Die Checkbox im Epic ist Ausgabe des Gates, nicht des Agenten. Regel 8 im Dark-Prompt verbietet, Aufgaben im Epic abzuhaken oder einen Beleg zu schreiben (Was erledigt ist, steht in der State-Datei). Nach dem Merge ruft DarkRun scripts/finish-gate.mjs tick mit --pr, --epic und --tasks (erledigte Aufgaben aus der State-Datei) — im Projekt-Checkout, mit FINISH_GATE_GH = gh des Hub. Das Ergebnis steht als loop.evidence im Verlauf (ok mit tasks-Zahl oder ok: false mit reason); fehlt finish-gate.mjs im Projekt oder scheitert der Aufruf, bleibt es bei der Notiz, der Merge steht.",
+      "editable": [
+        "packages/loops/ralph-hub/src/dark.ts",
+        "packages/loops/ralph-hub/src/index.ts"
+      ],
+      "split": false,
+      "contaminationRisk": true
+    },
+    {
+      "id": "loop-notify-status",
+      "createdOn": "2026-12-02",
+      "start": "b4f26d0d1b08319feb9ec57b235bc98f9472214f",
+      "reference": "9104eb26366463cc249294ce2a6d8ba03b345117",
+      "test": "packages/core/test/modules/notifications/notifications.test.ts",
+      "selector": "BUG-0340",
+      "prompt": "notificationFor bei loop.notify darf nicht pauschal „eskaliert“ melden. Dark gemergt (payload.mode dark, payload.status merged, level 1) ist ein Ergebnis mit Epic (payload.epic) und PR — messageKey notification.loop_done, Titel „Loop fertig“, kein „eskaliert“. Ein blockierter oder gescheiterter Dark-Lauf hat schon loop.hold gesetzt: loop.notify mit mode dark und status ungleich merged/shadowed liefert null (kein Doppel). Nicht-Dark am Menschen-Gate (status wartend) heißt „wartet auf dich“ mit notification.loop_hold; Stufe 2 (level \"2\") „gestoppt“ mit notification.loop_stopped; fremde Stufen bleiben notification.loop_escalated. Katalog: notification.loop_done und notification.loop_stopped in contracts NotificationMessageKey, i18n de/en und scripts/i18n-catalog/notifications.json.",
+      "editable": [
+        "apps/pwa/src/shared/i18n/de/notifications.ts",
+        "apps/pwa/src/shared/i18n/en/notifications.ts",
+        "packages/contracts/src/notifications/notification.ts",
+        "packages/core/src/modules/notifications/i18n/de.ts",
+        "packages/core/src/modules/notifications/i18n/en.ts",
+        "packages/core/src/modules/notifications/notifications.ts",
+        "scripts/i18n-catalog/notifications.json"
+      ],
+      "split": false,
+      "contaminationRisk": true
+    },
+    {
+      "id": "loop-session-title",
+      "createdOn": "2026-12-02",
+      "start": "91bf0be1b4fe21090b870f422d0744ce89ff0388",
+      "reference": "99bcbfe2a81b40ab2d57d7fa730bb6392503d489",
+      "test": "apps/hub/test/modules/loops/loop-targets.test.ts",
+      "selector": "BUG-0335",
+      "prompt": "Eine Loop-Session ohne Prompt-Text heißt nach ihrem Ziel statt „ohne Auftrag“. loopSessionTitle(loops, spec, project) in registry.ts: options.target, listTargets des Connectors, Dokumenttitel (label) oder `${target} · ${spec.id}`, auf 120 Zeichen. Der Hub (sessions.routes und launchDark in automations-service) setzt title nur wenn kein Prompt da ist; mit Auftragstext bleibt die erste Zeile. Export aus packages/core/src/modules/loops/index.ts. main.ts reicht die LoopRegistry in die Automationen.",
+      "editable": [
+        "apps/hub/src/main.ts",
+        "apps/hub/src/modules/automations/automations-service.ts",
+        "apps/hub/src/modules/sessions/sessions.routes.ts",
+        "packages/core/src/modules/loops/index.ts",
+        "packages/core/src/modules/loops/registry.ts"
+      ],
+      "split": false,
+      "contaminationRisk": true
     }
   ]
 }

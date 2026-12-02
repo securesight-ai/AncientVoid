@@ -1,7 +1,7 @@
 ---
 id: BUG-0340
 slug: loop-notify-immer-eskalation
-status: in-progress
+status: done
 severity: S3
 area: core
 instance: dev
@@ -64,3 +64,8 @@ PROBE   [warning] alpha · Loop eskaliert (Stufe 2) — Dark-Lauf blockiert am G
 |---|---|---|
 | Unit | `notifications.test.ts` — Dark gemergt → `notification.loop_done`; blocked/failed/budget_exhausted (dark) → `null`; `wartend` → `loop_hold`; Stufe 3 → weiter `loop_escalated` | neu; vorher „eskaliert" |
 | Integration | `e2e/specs/ralph-hub.spec.ts` — `feedFor()`: genau ein `loop.notify` (Erfolg), genau ein `loop.hold` | neu; vorher 2 + 1 |
+
+## Abschluss
+
+Fix gemergt über PR #677 (Commit `9eaaf181`) — Akte und Issue damit deckungsgleich
+(Triage des Drift-Audits #587, EPIC-P94 T94.5; Gates des Fix-PRs grün).

@@ -176,6 +176,8 @@ const AutomationTargetBase = z.discriminatedUnion("kind", [
     /** Epic oder Bug; bei Ereignis-Automationen liefert das Ereignis das Ziel. */
     target: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/).optional(),
     maxTurns: z.number().int().min(1).max(200).optional(),
+    /** ADR-0129 §7: Loop-Profil; ohne Feld bleiben Repo-Skills (pstack nicht Vorgabe). */
+    profile: z.literal("pstack").optional(),
   }),
 ]);
 /** ADR-0077/ADR-0123: persistierte Ziele mit `kind: "run"` (bis P60) oder `"team"` (bis P83) werden toleriert gelesen und auf `"swarm"` normalisiert. */

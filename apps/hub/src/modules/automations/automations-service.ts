@@ -47,7 +47,7 @@ async function launchDark(deps: HubAutomationDeps, target: LoopTarget, goal: str
     project: target.project,
     ...(goal ? { goal } : {}),
     mode: target.mode,
-    options: { target: target.target, command: target.command, ...(target.maxTurns ? { maxTurns: String(target.maxTurns) } : {}) },
+    options: { target: target.target, command: target.command, ...(target.maxTurns ? { maxTurns: String(target.maxTurns) } : {}), ...(target.profile ? { profile: target.profile } : {}) },
   };
   // BUG-0335: ohne Auftragstext trägt der Lauf den Namen seines Ziels.
   const title = goal ? undefined : deps.loops ? await loopSessionTitle(deps.loops, { id: target.loop, options: start.options }, target.project) : undefined;

@@ -44,9 +44,9 @@ function measured(series) {
   });
 }
 
-it("plans a complete balanced 1260-run matrix (19 regressions + negative control) with the same four tasks in every split arm", () => {
+it("plans a complete balanced 1500-run matrix (23 regressions + negative control) with the same four tasks in every split arm", () => {
   expect(plan.arms).toHaveLength(15);
-  expect(plan.jobs).toHaveLength(1260);
+  expect(plan.jobs).toHaveLength(1500);
   const split = plan.arms.filter((arm) => arm.group === "split");
   const ids = split.map((arm) => [...new Set(plan.jobs.filter((job) => job.arm === arm).map((job) => job.task.id))]);
   expect(ids[0]).toHaveLength(4);
@@ -218,9 +218,28 @@ it("ADR-0128: reports time limit and open question as a structured outcome inste
 const corpus = readCorpus();
 const withCells = (mutate) => planSeries(mutate(JSON.parse(JSON.stringify(testProtocol))), corpus);
 
+it("P87 rejects GLM cloud cells for maki, omp and aider", () => {
+  for (const harness of ["maki", "omp", "aider"]) {
+    expect(() => withCells((p) => {
+      p.providerBudgetUsd.zai = 5;
+      p.cells.push({
+        ...p.cells[1], id: `${harness}-glm`, harness, adapter: harness, model: "zai-coding-plan/glm-5.3",
+        fingerprint: "glm-5.3", provider: "zai",
+      });
+      return p;
+    })).toThrow(/local-only \(coding-plan tool list\)/);
+  }
+  expect(() => withCells((p) => {
+    p.cells.push({ ...p.cells[0], id: "maki-local", harness: "maki", adapter: "maki" });
+    return p;
+  })).not.toThrow();
+});
+
 it("rejects protocols that would confound or leave a provider unbudgeted", () => {
   expect(() => withCells((p) => { delete p.providerBudgetUsd.fixture; return p; })).toThrow(/providerBudgetUsd/);
-  expect(() => withCells((p) => { p.cells[1].fingerprint = "shared-local"; return p; })).toThrow(/different models/);
+  // Fingerprint ist die logische Modell-ID — Katalog-IDs dürfen je Adapter
+  // abweichen (Halogen: evo-evox2/… vs. evo-local/…).
+  expect(() => withCells((p) => { p.cells[1].fingerprint = "shared-local"; return p; })).not.toThrow();
   expect(() => withCells((p) => { p.splits[0].build = "claude-cloud"; return p; })).toThrow(/one harness/);
   expect(() => withCells((p) => { p.cells.push({ ...p.cells[0] }); return p; })).toThrow(/Duplicate/);
   expect(() => withCells((p) => { p.cells = p.cells.filter((c) => c.harness === "pi"); return p; })).toThrow(/two harnesses/);
@@ -279,7 +298,7 @@ it("exports a complete series immutably with a hash manifest and marks partial s
     writeFileSync(invalid, JSON.stringify({ key: "x", attempt: 1, cause: "infrastructure" }) + "\n");
     const meta = { date: "2026-11-26", commit: "fixture", runtime: "fixture" };
     const done = exportSeries({ rows, receipts, invalid, plan, meta, out: join(dir, "ok") });
-    expect(done.manifest).toMatchObject({ lauf_id: "2026-11-26-serie-a", laeufe_erwartet: 1260, laeufe_erfasst: 1260, infrastruktur_versuche_verworfen: 1, messung_gueltig: true });
+    expect(done.manifest).toMatchObject({ lauf_id: "2026-11-26-serie-a", laeufe_erwartet: 1500, laeufe_erfasst: 1500, infrastruktur_versuche_verworfen: 1, messung_gueltig: true });
     expect(done.manifest.kosten_cloud_usd_je_provider.fixture).toBeGreaterThan(0);
     expect(readFileSync(join(dir, "ok", "manifest.sha256"), "utf8")).toContain("  lauf.yaml");
     expect(() => exportSeries({ rows, receipts, invalid, plan, meta, out: join(dir, "ok") })).toThrow(/EEXIST/);
@@ -290,7 +309,7 @@ it("exports a complete series immutably with a hash manifest and marks partial s
     expect(partial.manifest.laeufe_abgebrochen).toBe(1);
     expect(partial.files).toEqual(expect.arrayContaining(["aborted.jsonl", "diagnose.jsonl", "diagnose.md"]));
     expect(readFileSync(join(dir, "teil2", "manifest.sha256"), "utf8")).toContain("  diagnose.jsonl");
-    expect(partial.manifest).toMatchObject({ messung_gueltig: false, laeufe_erfasst: 1259 });
+    expect(partial.manifest).toMatchObject({ messung_gueltig: false, laeufe_erfasst: 1499 });
     expect(partial.manifest.grund_ungueltig).toMatch(/Incomplete/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -302,7 +321,7 @@ it("renders the pilot report from the same summary and table as the PWA tab", ()
   const meta = { date: "2026-11-26", commit: "fixture", runtime: "fixture", valid: true, invalidReason: "" };
   const markdown = renderPilotReport(summary, plan, meta);
   const table = evaluationTable(summary);
-  expect(summary.runs).toBe(1260);
+  expect(summary.runs).toBe(1500);
   expect(markdown).toContain(`| ${table.columns.join(" | ")} |`);
   for (const row of table.rows) expect(markdown).toContain(`| ${row.join(" | ")} |`);
   expect(markdown).toContain("Pflichtangaben");
