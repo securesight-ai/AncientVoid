@@ -377,7 +377,7 @@ eigenes Go.
 
 ## Nutzerauftrag vom 29.11.2026 — Dark-Factory-Loops, pstack, Entire-Trails
 
-[P91](EPIC-P91-dark-factory-loops-pstack-entire-trails.md) Dark-Modus für `ralph-hub` (Automation, Auto-Merge bei Grün, Not-Aus) und Entire-Trails neben Git — **Spur A+C umgesetzt**; Spur B (pstack T91.5–T91.8) wartet auf Budgetfreigabe. Quer-Epic auf P19/P54/P41/P73/P90. Geschätzt 3–4 Agenten-Wochen plus Messzeit.
+[P91](EPIC-P91-dark-factory-loops-pstack-entire-trails.md) Dark-Modus für `ralph-hub` (Automation, Auto-Merge bei Grün, Not-Aus) und Entire-Trails neben Git — **Spur A+C und Spur B T91.5–T91.7 umgesetzt**; T91.8 (Eval pstack) wartet auf Go und Budget. Quer-Epic auf P19/P54/P41/P73/P90. Geschätzt 3–4 Agenten-Wochen plus Messzeit.
 ## Nutzerauftrag vom 29.11.2026 — Kontingent und Strom auf der Statusseite
 
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
