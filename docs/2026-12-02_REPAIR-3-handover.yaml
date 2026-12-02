@@ -8,7 +8,7 @@ note: >
   Docs loops/entire/configuration/factory-schnittstelle nachgezogen,
   ADR-0143 Status Accepted. T96.7/10b/13b/12 Abnahme damit belegbar.
 baseSha: 4b3bb4ae8d3afaf8be9cb616965b308ab283fc36
-headSha: PLACEHOLDER
+headSha: d6a20aaaba749f79c1ef6963b3a3b61812a50567
 depsSatisfied: [T96.7, T96.10b, T96.13b, T96.12, REPAIR-1, REPAIR-2]
 depsDeferred: []
 tests:
