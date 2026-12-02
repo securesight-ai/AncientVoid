@@ -1,3 +1,4 @@
+import type { GateOverride } from "@ancientvoid/contracts";
 import type { Scan } from "./scan.ts";
 
 /** Floor blockiert, Reflex ist mit Begründung überstimmbar, Finish ist informativ. */
@@ -33,8 +34,4 @@ export interface Finding {
   overridden?: { reason: string };
 }
 
-export interface GateOverride {
-  rule: string;
-  reason: string;
-  screen?: string;
-}
+export type { GateOverride };

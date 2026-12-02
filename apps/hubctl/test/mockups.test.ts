@@ -11,6 +11,7 @@ beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), "av-mockup-cli-"));
   await mkdir(join(dir, "docs", "mockups"), { recursive: true });
   await cp(join(repo, "docs", "mockups", "_template"), join(dir, "docs", "mockups", "_template"), { recursive: true });
+  await cp(join(repo, "docs", "mockups", "_kit"), join(dir, "docs", "mockups", "_kit"), { recursive: true });
 });
 afterEach(() => rm(dir, { recursive: true, force: true }));
 
@@ -69,11 +70,34 @@ describe("hubctl mockup (EPIC-P99 T99.8)", () => {
     expect(dense.length).toBeLessThan(json.length / 3);
   });
 
-  it("verify gibt nie grün ohne Prüfung (Exit 2)", async () => {
+  it("verify: Vorlage ist Floor-sauber, ein kaputter Screen gibt Exit 1 und schreibt den Bericht", async () => {
     await run("new", "satz", "--goal", "x");
-    const r = await run("verify", "2026-12-05_satz", "--render");
-    expect(r.code).toBe(2);
-    expect(r.err).toContain("Kein Grün ohne Prüfung");
+    const ok = await run("verify", "2026-12-05_satz");
+    expect(ok.code).toBe(0);
+    expect(ok.out).toContain("floor=0");
+    await writeFile(join(dir, "docs", "mockups", "2026-12-05_satz", "screens", "start.lo.html"), "<html><body><img src=a.png></body></html>");
+    const bad = await run("verify", "2026-12-05_satz", "--dense");
+    expect(bad.code).toBe(1);
+    expect(bad.out).toContain("floor.lang");
+    const report = JSON.parse(await readFile(join(dir, "docs", "mockups", "2026-12-05_satz", "verify", "report.json"), "utf8")) as { floorFindings: number };
+    expect(report.floorFindings).toBeGreaterThan(0);
+  });
+
+  it("verify --render meldet entweder Messung oder sichtbar „Render nicht gelaufen“ (nie stilles Grün)", async () => {
+    await run("new", "satz", "--goal", "x");
+    const r = await run("verify", "2026-12-05_satz", "--render", "--json");
+    const j = JSON.parse(r.out) as { ok: boolean; report: { render: { ran: boolean; reason?: string } } };
+    if (j.report.render.ran) expect(r.code).toBe(0);
+    else {
+      expect(r.code).toBe(2);
+      expect(j.ok).toBe(false);
+      expect(j.report.render.reason).toBeTruthy();
+    }
+  }, 60000);
+
+  it("verify ohne Kennung oder mit unbekannter Kennung ist ein Fehler", async () => {
+    expect((await run("verify")).code).toBe(1);
+    expect((await run("verify", "gibts-nicht")).code).toBe(2);
   });
 
   it("manifest listet jeden Befehl versioniert", async () => {

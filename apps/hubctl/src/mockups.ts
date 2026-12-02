@@ -2,7 +2,7 @@ import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { Writable } from "node:stream";
 import { MOCKUP_SCHEMA_VERSION, MockupId } from "@ancientvoid/contracts";
-import { listMockups, missingScreenFiles, mockupsDir, readMockup } from "@ancientvoid/core";
+import { MockupError, listMockups, missingScreenFiles, mockupsDir, readMockup, verifyMockup } from "@ancientvoid/core";
 
 /**
  * EPIC-P99 (ADR-0143) T99.8: `hubctl mockup` — lokal, ohne Hub und Token. Jede Ausgabe mit `--json` ist
@@ -29,7 +29,7 @@ interface CommandInfo {
 export const MOCKUP_COMMANDS: readonly CommandInfo[] = [
   { name: "new", summary: "Legt docs/mockups/<datum>_<slug>/ aus der Vorlage an", args: ["<slug>"], flags: ["--goal <text>", "--title <text>", "--project <dir>", "--json"], exit: "0 angelegt · 1 existiert/ungültig · 2 Fehler" },
   { name: "validate", summary: "Prüft Plan (Schema, Verweise) und Dateien eines Satzes oder aller Sätze", args: ["[<id>]"], flags: ["--project <dir>", "--json", "--dense"], exit: "0 gültig · 1 Befund · 2 Fehler" },
-  { name: "verify", summary: "Gates und Render-Prüfung (folgt mit T99.10/T99.11 — bis dahin nur Hinweis)", args: ["<id>"], flags: ["--render", "--project <dir>", "--json", "--dense"], exit: "2 nicht verfügbar" },
+  { name: "verify", summary: "Statische Gates (Floor/Reflex/Finish) und mit --render die Messung an fünf Breiten; schreibt verify/report.json", args: ["<id>"], flags: ["--render", "--project <dir>", "--json", "--dense"], exit: "0 Floor sauber · 1 Floor-Befund · 2 Fehler oder Render verlangt, aber nicht gelaufen" },
   { name: "manifest", summary: "Beschreibt alle Befehle maschinenlesbar", args: [], flags: ["--json"], exit: "0" },
   { name: "doctor", summary: "Prüft, ob Baukasten, Vorlage, Skill und Doku zusammenpassen", args: [], flags: ["--project <dir>", "--json"], exit: "0 ok · 1 Befund" },
 ];
@@ -128,7 +128,31 @@ export async function mockupCommand(argv: string[], io: MockupIo = { out: proces
       return ok ? 0 : 1;
     }
     case "verify": {
-      return fail("verify (Gates, Render) ist noch nicht gebaut — T99.10/T99.11. Bis dahin: hubctl mockup validate <id>. Kein Grün ohne Prüfung.");
+      const id = args[0];
+      if (!id) return fail("verify braucht eine Entwurfs-Kennung", 1);
+      const render = hasFlag(args, "--render");
+      let r;
+      try {
+        r = await verifyMockup(root, id, { render, now: io.now() });
+      } catch (e) {
+        return fail(e instanceof MockupError ? e.message : `Prüfung fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
+      }
+      const renderMissing = render && !r.render.ran;
+      const ok = r.floorFindings === 0 && !renderMissing;
+      if (json) print(io.out, { schema: MOCKUP_CLI_SCHEMA, ok, report: r });
+      else {
+        const line = `${ok ? "ok" : "BEFUND"} ${id} floor=${r.floorFindings} reflex=${r.reflexFindings} finish=${r.finishFindings}${renderMissing ? " render=NICHT-GELAUFEN" : render ? ` render=${r.render.durationMs}ms` : ""}`;
+        print(io.out, line);
+        if (renderMissing) print(io.out, `Render nicht gelaufen: ${r.render.reason ?? "unbekannt"} — kein Grün ohne Messung.`);
+        if (!dense) {
+          for (const sc of r.screens) {
+            for (const f of sc.findings.filter((x) => !x.overridden && (x.tier === "floor" || x.tier === "reflex"))) print(io.out, `  ${f.tier.padEnd(6)} ${sc.key}  ${f.rule}: ${f.message}${f.at ? ` [${f.at}]` : ""}`);
+          }
+        } else {
+          for (const sc of r.screens) for (const f of sc.findings.filter((x) => !x.overridden && x.tier === "floor")) print(io.out, `${sc.key} ${f.rule}`);
+        }
+      }
+      return renderMissing ? 2 : r.floorFindings > 0 ? 1 : 0;
     }
     case "doctor": {
       const need = [

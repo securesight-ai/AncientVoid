@@ -42,7 +42,7 @@ body { margin: 0; background: var(--wf-bg); color: var(--wf-fg); font: 1rem/1.45
 .wf-btn.primary { background: var(--wf-accent); color: var(--wf-accent-ink); border-color: var(--wf-accent); }
 .wf-btn:focus-visible, a:focus-visible { outline: 3px solid var(--wf-accent); outline-offset: 2px; }
 .wf-nav { display: flex; gap: var(--wf-gap); flex-wrap: wrap; padding: var(--wf-gap); border-bottom: 1px solid var(--wf-line); }
-.wf-nav a { min-height: var(--wf-tap); display: inline-flex; align-items: center; color: var(--wf-fg); }
+.wf-nav a { min-height: var(--wf-tap); min-width: var(--wf-tap); justify-content: center; display: inline-flex; align-items: center; color: var(--wf-fg); }
 .wf-tag { display: inline-block; padding: 0 0.5rem; border-radius: 999px; background: var(--wf-fill); color: var(--wf-dim); font-size: 0.85rem; }
 [data-ph] { background: color-mix(in srgb, var(--wf-dim) 12%, transparent); border-bottom: 1px dashed var(--wf-dim); }
 h1, h2, h3 { margin: 0; line-height: 1.2; }
