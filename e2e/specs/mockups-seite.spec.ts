@@ -14,7 +14,7 @@ const PLAN = {
   screens: [{ id: "start", title: "Start", files: [{ fidelity: "lo", path: "screens/start.lo.html" }, { fidelity: "lo", variant: "b", path: "screens/start.b.lo.html" }] }],
 };
 // Hintergrund wechselt unter 600 px — beweist, dass das Iframe die Gerätebreite sieht, nicht die der PWA.
-const HTML = (label: string) => `<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width"><title>${label}</title><style>body{margin:0;background:rgb(9,9,9);color:#fff}@media (max-width:600px){body{background:rgb(1,2,3)}}</style></head><body><p>${label}</p></body></html>`;
+const HTML = (label: string) => `<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width"><title>${label}</title><style>body{margin:0;background:rgb(9,9,9);color:#fff}@media (max-width:600px){body{background:rgb(1,2,3)}}h1{color:rgb(200,200,200)}@media (prefers-color-scheme: dark){h1{color:rgb(7,7,7)}}</style></head><body><h1>${label}</h1></body></html>`;
 
 function seed(project: string): void {
   const root = join(project, "docs", "mockups");
@@ -68,7 +68,7 @@ test.describe("Entwürfe (EPIC-P99, ADR-0143)", () => {
     seed(hub.alpha);
     await openPage(app);
     await app.locator('[data-testid="mockup-set"][data-status="ok"]').click();
-    await app.getByTestId("mk-real").click();
+    await app.getByTestId("mk-mode-real").click();
     const iframe = app.getByTestId("mk-iframe");
     await expect(iframe).toBeVisible({ timeout: 15_000 });
     const geometry = await app.evaluate(() => {
@@ -88,5 +88,35 @@ test.describe("Entwürfe (EPIC-P99, ADR-0143)", () => {
     await expect(app.getByRole("status").filter({ hasText: "Entscheidung festgehalten" })).toBeVisible({ timeout: 15_000 });
     const saved = JSON.parse(readFileSync(join(hub.alpha, "docs", "mockups", "demo", "design-plan.json"), "utf8")) as { decision: { variants: Record<string, string> } };
     expect(saved.decision.variants).toEqual({ start: "b" });
+  });
+
+  test("Nebeneinander: Handy, Tablet und PC gleichzeitig in echten Breiten; Vergleich zeigt A und B", async ({ app, hub }) => {
+    seed(hub.alpha);
+    await openPage(app);
+    await app.locator('[data-testid="mockup-set"][data-status="ok"]').click();
+    await app.getByTestId("mk-mode-multi").click();
+    const iframes = app.getByTestId("mk-iframe");
+    await expect(iframes).toHaveCount(3, { timeout: 15_000 });
+    const widths = await iframes.evaluateAll((els) => els.map((e) => (e as HTMLIFrameElement).offsetWidth));
+    expect(widths).toEqual([390, 820, 1440]);
+    // Breitengrenzen des Entwurfs werden genannt (AC-P99-4).
+    await expect(app.getByTestId("mk-limits").first()).toContainText("600");
+
+    await app.getByTestId("mk-mode-compare").click();
+    await expect(app.getByTestId("mk-iframe")).toHaveCount(2, { timeout: 15_000 });
+    await expect(app.frameLocator('[data-testid="mk-iframe"]').first().locator("h1")).toHaveText("Variante A");
+    await expect(app.frameLocator('[data-testid="mk-iframe"]').nth(1).locator("h1")).toHaveText("Variante B");
+  });
+
+  test("Hell/Dunkel wirkt im Entwurf, obwohl das System hell ist", async ({ app, hub }) => {
+    seed(hub.alpha);
+    await openPage(app);
+    await app.locator('[data-testid="mockup-set"][data-status="ok"]').click();
+    const h1 = app.frameLocator('[data-testid="mk-iframe"]').locator("h1");
+    await expect.poll(() => h1.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(200, 200, 200)");
+    await app.getByTestId("mk-scheme-dark").click();
+    await expect.poll(() => h1.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(7, 7, 7)");
+    await app.getByTestId("mk-scheme-light").click();
+    await expect.poll(() => h1.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(200, 200, 200)");
   });
 });

@@ -281,8 +281,12 @@ und Kataloge sind Plug-ins dahinter:
 - [x] **T99.4 — Betrachter mit echten Breiten.** Geräte-Leiste aus `breakpoints[]`, Regler,
   Drehen, Einpassen per `transform`, Modi *Rahmen* und *Echt*; Geometrie-Test gegen die
   Skalierungs-Falle (AC-P99-2).
-- [ ] **T99.5 — Nebeneinander und Vergleich.** Handy + Tablet + PC im Blick, Variante A | B;
-  Hell/Dunkel, Schrift-Faktor, Breitengrenzen-Overlay. *K2: kein Frame-Lag beim Wechsel.*
+- [x] **T99.5 — Nebeneinander und Vergleich.** Handy + Tablet + PC im Blick (ein gemeinsamer Maßstab,
+  echte Breiten), Variantenvergleich A | B (bis 3), Hell/Dunkel (schreibt die `prefers-color-scheme`-Abfragen des
+  Entwurfs um), Schrift-Faktor 100/125/150 %, Breitengrenzen des Entwurfs mit der hier geltenden Regel als
+  Textzeile. **Abweichung:** statt eines gezeichneten Raster-Overlays zeigt die Seite die erkannten
+  `min-/max-width`-Schwellen als Zeile (kein Zeichnen in die Sandbox nötig); Reduced-Motion-Schalter folgt mit
+  der Render-Prüfung (T99.11). *K2: Wechsel ohne Neuladen der Nachbarn; Messlauf bleibt bei T99.18.*
 - [ ] **T99.6 — Anmerkungen und Entscheidung.** Feedback-Korb je Screen/Breite, „An Agent
   senden“, `POST …/decision` (Policy `approve`), schreibt `design-plan.json`.
 - [ ] **T99.7 — Skills und Workflow.** `mockup`, `mockup-intake`, `-direction`, `-anatomy`,

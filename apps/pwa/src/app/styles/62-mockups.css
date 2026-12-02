@@ -9,9 +9,9 @@
 .mk-card-title { font-weight: 600; overflow-wrap: anywhere; }
 .mk-card-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: var(--text-sm); color: var(--fg-dim); }
 .mk-badge { padding: 0 8px; border-radius: 999px; background: var(--bg-chip); }
-.mk-badge.mk-invalid { outline: 1px solid var(--err)); }
+.mk-badge.mk-invalid { outline: 1px solid var(--err); }
 .mk-problems, .mk-unknown { font-size: var(--text-sm); overflow-wrap: anywhere; }
-.mk-problems { color: var(--err)); }
+.mk-problems { color: var(--err); }
 .mk-viewer { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .mk-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .mk-back, .mk-chip, .mk-primary { min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-chip); color: var(--fg); cursor: pointer; }
@@ -22,7 +22,7 @@
 .mk-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border: 0; margin: 0; padding: 0; min-width: 0; }
 .mk-group legend { font-size: var(--text-xs); color: var(--fg-dim); padding: 0; margin-bottom: 4px; }
 .mk-hint, .mk-size, .mk-note { font-size: var(--text-sm); margin: 0; color: var(--fg-dim); }
-.mk-problems-box { border: 1px solid var(--err)); border-radius: var(--radius); padding: 8px 12px; }
+.mk-problems-box { border: 1px solid var(--err); border-radius: var(--radius); padding: 8px 12px; }
 .mk-decide { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .mk-stage-wrap { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .mk-stage { overflow: auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border: 1px dashed var(--border); border-radius: var(--radius); background: var(--bg); }
@@ -32,3 +32,7 @@
 .mk-stage.mk-real { padding: 0; border: 0; align-items: stretch; background: transparent; }
 .mk-stage.mk-real .mk-frame { width: 100%; border-radius: 0; border-left: 0; border-right: 0; }
 .mk-stage.mk-real iframe { width: 100%; height: calc(100dvh - 11rem); min-height: 24rem; }
+/* Mehrfachansicht: Geräte/Varianten nebeneinander, gemeinsamer Maßstab. */
+.mk-pane { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.mk-pane-label, .mk-limits { font-size: var(--text-sm); color: var(--fg-dim); margin: 0; overflow-wrap: anywhere; text-align: center; }
+.mk-stage.mk-multi { flex-direction: row; align-items: flex-start; justify-content: center; gap: 12px; }

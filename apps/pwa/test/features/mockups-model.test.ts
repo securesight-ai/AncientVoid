@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BREAKPOINTS, DesignPlan } from "@ancientvoid/contracts";
-import { WIDTH_MAX, WIDTH_MIN, clampWidth, defaultVariant, fidelitiesOf, fitScale, oriented, screenFile, variantsOf } from "../../src/features/mockups/mockups-model.ts";
+import { WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, fitScale, mediaBreakpoints, multiDevices, oriented, screenFile, variantsOf } from "../../src/features/mockups/mockups-model.ts";
 
 const plan = DesignPlan.parse({
   schema: 1,
@@ -47,5 +47,46 @@ describe("Entwürfe-Modell (EPIC-P99 T99.4)", () => {
     expect(defaultVariant(plan, screen)).toBe("a");
     const decided = DesignPlan.parse({ ...plan, decision: { variants: { s: "b" }, decidedAt: "2026-12-06T10:00:00.000Z" } });
     expect(defaultVariant(decided, decided.screens[0]!)).toBe("b");
+  });
+});
+
+describe("Nebeneinander, Vergleich, Hell/Dunkel (EPIC-P99 T99.5)", () => {
+  it("fitRow: ein Maßstab für alle, nie vergrößert, Lücken eingerechnet", () => {
+    expect(fitRow([390, 820, 1440], 10_000)).toBe(1);
+    expect(fitRow([400, 400], 412, 12)).toBeCloseTo(0.5, 2);
+    expect(fitRow([100], 0)).toBe(1);
+    expect(fitRow([5000], 100)).toBe(0.1);
+  });
+
+  it("multiDevices: Handy, Tablet, PC (quer) aus den Vorgaben; sonst klein/mittel/groß", () => {
+    const d = multiDevices(DEFAULT_BREAKPOINTS);
+    expect(d.map((x) => `${x.name}:${x.width}`)).toEqual(["phone:390", "tablet:820", "desktop:1440"]);
+    const eigen = multiDevices([{ name: "a", width: 300, height: 600 }, { name: "b", width: 700, height: 900 }, { name: "c", width: 1200, height: 800 }, { name: "d", width: 2000, height: 1000 }]);
+    expect(eigen.map((x) => x.name)).toEqual(["a", "b", "d"]);
+    expect(multiDevices([])).toEqual([]);
+    expect(multiDevices([{ name: "x", width: 500, height: 800 }])).toHaveLength(1);
+  });
+
+  it("liest Breitenschwellen und zeigt, welche bei einer Breite gelten", () => {
+    const html = "<style>@media (max-width: 600px){a{}} @media (min-width:900px){b{}} @media(max-width:600px){c{}}</style>";
+    expect(mediaBreakpoints(html)).toEqual([600, 900]);
+    expect(activeBreakpoints(html, 390)).toEqual(["max-width 600"]);
+    expect(activeBreakpoints(html, 1000)).toEqual(["min-width 900"]);
+    expect(activeBreakpoints(html, 700)).toEqual([]);
+  });
+
+  it("applyScheme erzwingt dunkel/hell in den Abfragen und lässt die CSP vorn", () => {
+    const html = '<head><meta http-equiv="Content-Security-Policy" content="x"><style>@media (prefers-color-scheme: dark){body{color:#fff}} @media (prefers-color-scheme: light){body{color:#000}}</style></head>';
+    const dark = applyScheme(html, "dark");
+    expect(dark).toContain("@media (min-width: 0px){body{color:#fff}}");
+    expect(dark).toContain("@media (max-width: -1px){body{color:#000}}");
+    expect(dark.indexOf("Content-Security-Policy")).toBeLessThan(dark.indexOf("color-scheme"));
+    expect(applyScheme(html, "light")).toContain("@media (max-width: -1px){body{color:#fff}}");
+    expect(applyScheme(html, "auto")).toBe(html);
+  });
+
+  it("applyFontFactor setzt die Basisgröße, 100 % bleibt unverändert", () => {
+    expect(applyFontFactor("<head></head>", 100)).toBe("<head></head>");
+    expect(applyFontFactor("<head></head>", 125)).toContain("html{font-size:125%}");
   });
 });

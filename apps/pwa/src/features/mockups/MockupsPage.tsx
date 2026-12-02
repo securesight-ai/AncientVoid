@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { DesignPlan, MockupFidelity, MockupScreen, MockupSetSummary } from "@ancientvoid/contracts";
 import { hubApi } from "../../shared/api.ts";
 import { EmptyState } from "../../shared/ui/index.ts";
-import { CUSTOM_DEVICE, WIDTH_MAX, WIDTH_MIN, clampWidth, defaultVariant, fidelitiesOf, fitScale, oriented, renderPath, screenFile, variantsOf } from "./mockups-model.ts";
+import { CUSTOM_DEVICE, FONT_FACTORS, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, mediaBreakpoints, multiDevices, oriented, renderPath, screenFile, variantsOf } from "./mockups-model.ts";
+import type { DeviceSize, MockupMode, MockupScheme } from "./mockups-model.ts";
 
 const KEY = "ancientvoid.mockups.v1";
 const REFRESH_MS = 30_000;
@@ -136,7 +137,9 @@ function MockupViewer({ project, summary, onBack }: { project: string; summary: 
   const [device, setDevice] = useState("phone");
   const [custom, setCustom] = useState(600);
   const [landscape, setLandscape] = useState(false);
-  const [real, setReal] = useState(false);
+  const [mode, setMode] = useState<MockupMode>("frame");
+  const [scheme, setScheme] = useState<MockupScheme>("auto");
+  const [fontPct, setFontPct] = useState<number>(100);
   const [note, setNote] = useState("");
 
   useEffect(() => {
@@ -235,18 +238,25 @@ function MockupViewer({ project, summary, onBack }: { project: string; summary: 
       {(plan || summary.status === "single") && (
         <DeviceStage
           key={summary.id}
-          plan={plan}
+          breakpoints={plan?.breakpoints ?? []}
           device={device}
           custom={custom}
           landscape={landscape}
-          real={real}
+          mode={mode}
+          scheme={scheme}
+          fontPct={fontPct}
           setDevice={setDevice}
           setCustom={setCustom}
           setLandscape={setLandscape}
-          setReal={setReal}
+          setMode={setMode}
+          setScheme={setScheme}
+          setFontPct={setFontPct}
           project={project}
           setId={summary.id}
-          path={path}
+          single={summary.status === "single"}
+          variants={screen ? variantsOf(screen) : []}
+          variant={variant}
+          pathFor={(v) => (summary.status === "single" ? "" : screen ? (screenFile(screen, v, fidelity) ? renderPath(screenFile(screen, v, fidelity)!) : null) : null)}
           interactive={interactive}
           title={screen?.title ?? summary.title}
         />
@@ -268,30 +278,43 @@ function MockupViewer({ project, summary, onBack }: { project: string; summary: 
 }
 
 interface StageProps {
-  plan: DesignPlan | null;
+  breakpoints: DesignPlan["breakpoints"];
   device: string;
   custom: number;
   landscape: boolean;
-  real: boolean;
+  mode: MockupMode;
+  scheme: MockupScheme;
+  fontPct: number;
   setDevice: (v: string) => void;
   setCustom: (v: number) => void;
   setLandscape: (v: boolean) => void;
-  setReal: (v: boolean) => void;
+  setMode: (v: MockupMode) => void;
+  setScheme: (v: MockupScheme) => void;
+  setFontPct: (v: number) => void;
   project: string;
   setId: string;
-  /** null = keine Datei zur Auswahl; "" = Einzeldatei. */
-  path: string | null;
+  single: boolean;
+  variants: string[];
+  variant: string;
+  /** Pfad der Datei für eine Variante; null = keine Datei; "" = Einzeldatei. */
+  pathFor: (variant: string) => string | null;
   interactive: boolean;
   title: string;
 }
 
+interface PaneSpec {
+  key: string;
+  label: string;
+  path: string;
+  size: DeviceSize;
+}
+
+const MODES: readonly MockupMode[] = ["frame", "multi", "compare", "real"];
+
 function DeviceStage(p: StageProps) {
-  const breakpoints = p.plan?.breakpoints ?? [];
   const stage = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState(0);
-  const [html, setHtml] = useState<string | null>(null);
-  const [renderError, setRenderError] = useState("");
-  const [unresolved, setUnresolved] = useState(0);
+  const real = p.mode === "real";
 
   useEffect(() => {
     const el = stage.current;
@@ -300,52 +323,39 @@ function DeviceStage(p: StageProps) {
     ro.observe(el);
     setAvail(el.clientWidth);
     return () => ro.disconnect();
-  }, [p.real]);
+  }, [p.mode]);
 
-  useEffect(() => {
-    if (p.path === null) {
-      setHtml(null);
-      return;
-    }
-    let alive = true;
-    setHtml(null);
-    setRenderError("");
-    hubApi
-      .mockupRender(p.setId, target(p.project), p.path)
-      .then((r) => {
-        if (!alive) return;
-        setHtml(r.html);
-        setUnresolved(r.unresolved);
-      })
-      .catch((e: unknown) => alive && setRenderError(message(e)));
-    return () => {
-      alive = false;
-    };
-  }, [p.project, p.setId, p.path]);
-
-  const size = useMemo(() => {
+  const single = useMemo<DeviceSize>(() => {
     if (p.device === CUSTOM_DEVICE) return { name: CUSTOM_DEVICE, width: clampWidth(p.custom), height: Math.round(clampWidth(p.custom) * 1.6) };
-    const bp = breakpoints.find((b) => b.name === p.device) ?? breakpoints[0] ?? { name: "phone", width: 390, height: 844 };
+    const bp = p.breakpoints.find((b) => b.name === p.device) ?? p.breakpoints[0] ?? { name: "phone", width: 390, height: 844 };
     return oriented(bp, p.landscape);
-  }, [p.device, p.custom, p.landscape, breakpoints]);
-  const scale = p.real ? 1 : fitScale(size.width, avail);
-  const sandbox = p.interactive ? "allow-scripts" : "";
+  }, [p.device, p.custom, p.landscape, p.breakpoints]);
+
+  const panes = useMemo<PaneSpec[]>(() => {
+    const own = p.pathFor(p.variant);
+    if (p.mode === "multi") return own === null ? [] : multiDevices(p.breakpoints.length > 0 ? p.breakpoints : [{ name: "phone", width: 390, height: 844 }]).map((d) => ({ key: d.name, label: `${d.name} · ${d.width}`, path: own, size: d }));
+    if (p.mode === "compare") return p.variants.slice(0, 3).flatMap((v) => (p.pathFor(v) === null ? [] : [{ key: v, label: `${p.variant === v ? "▶ " : ""}${v.toUpperCase()}`, path: p.pathFor(v)!, size: single }]));
+    return own === null ? [] : [{ key: "one", label: "", path: own, size: single }];
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `pathFor` ist je Render neu, die Eingaben stehen oben.
+  }, [p.mode, p.variant, p.variants, p.breakpoints, single, p.setId, p.variants.map((v) => p.pathFor(v)).join("|")]);
+
+  const scale = real ? 1 : fitRow(panes.map((x) => x.size.width), avail);
 
   return (
     <div class="mk-stage-wrap">
       <div class="mk-controls">
         <fieldset class="mk-group">
           <legend>{t("mockups.device")}</legend>
-          {breakpoints.map((b) => (
-            <button key={b.name} type="button" class="mk-chip" aria-pressed={p.device === b.name} data-testid="mk-device" data-device={b.name} onClick={() => p.setDevice(b.name)}>
+          {p.breakpoints.map((b) => (
+            <button key={b.name} type="button" class="mk-chip" aria-pressed={p.device === b.name} disabled={p.mode === "multi"} data-testid="mk-device" data-device={b.name} onClick={() => p.setDevice(b.name)}>
               {b.name} · {b.width}
             </button>
           ))}
-          <button type="button" class="mk-chip" aria-pressed={p.device === CUSTOM_DEVICE} onClick={() => p.setDevice(CUSTOM_DEVICE)}>
+          <button type="button" class="mk-chip" aria-pressed={p.device === CUSTOM_DEVICE} disabled={p.mode === "multi"} onClick={() => p.setDevice(CUSTOM_DEVICE)}>
             {t("mockups.device_custom")}
           </button>
         </fieldset>
-        {p.device === CUSTOM_DEVICE && (
+        {p.device === CUSTOM_DEVICE && p.mode !== "multi" && (
           <label class="mk-group">
             <span>{t("mockups.width")}</span>
             <input type="range" min={WIDTH_MIN} max={WIDTH_MAX} value={p.custom} data-testid="mk-width" onInput={(e) => p.setCustom(Number((e.currentTarget as HTMLInputElement).value))} />
@@ -354,39 +364,104 @@ function DeviceStage(p: StageProps) {
         )}
         <fieldset class="mk-group">
           <legend>{t("mockups.mode")}</legend>
-          <button type="button" class="mk-chip" aria-pressed={!p.real} onClick={() => p.setReal(false)}>
-            {t("mockups.mode_frame")}
-          </button>
-          <button type="button" class="mk-chip" aria-pressed={p.real} data-testid="mk-real" onClick={() => p.setReal(true)}>
-            {t("mockups.mode_real")}
-          </button>
-          {!p.real && p.device !== CUSTOM_DEVICE && (
+          {MODES.map((m) => (
+            <button key={m} type="button" class="mk-chip" aria-pressed={p.mode === m} data-testid={`mk-mode-${m}`} disabled={m === "compare" && p.variants.length < 2} onClick={() => p.setMode(m)}>
+              {t(`mockups.mode_${m}`)}
+            </button>
+          ))}
+          {(p.mode === "frame" || p.mode === "compare") && p.device !== CUSTOM_DEVICE && (
             <button type="button" class="mk-chip" aria-pressed={p.landscape} onClick={() => p.setLandscape(!p.landscape)}>
               {t("mockups.rotate")}
             </button>
           )}
         </fieldset>
+        <fieldset class="mk-group">
+          <legend>{t("mockups.scheme")}</legend>
+          {(["auto", "light", "dark"] as const).map((sc) => (
+            <button key={sc} type="button" class="mk-chip" aria-pressed={p.scheme === sc} data-testid={`mk-scheme-${sc}`} onClick={() => p.setScheme(sc)}>
+              {t(`mockups.scheme_${sc}`)}
+            </button>
+          ))}
+        </fieldset>
+        <fieldset class="mk-group">
+          <legend>{t("mockups.font")}</legend>
+          {FONT_FACTORS.map((f) => (
+            <button key={f} type="button" class="mk-chip" aria-pressed={p.fontPct === f} onClick={() => p.setFontPct(f)}>
+              {f} %
+            </button>
+          ))}
+        </fieldset>
       </div>
-      {p.real && <p class="mk-hint">{t("mockups.mode_real_hint")}</p>}
-      {renderError && <EmptyState icon="⚠" text={t("mockups.render_error", { error: renderError })} />}
-      {unresolved > 0 && <p class="mk-hint" role="status">{t("mockups.render_unresolved", { count: unresolved })}</p>}
-      {p.path === null && <EmptyState icon="▤" text={t("mockups.no_file")} />}
-      {p.path !== null && !renderError && html === null && <EmptyState icon="▤" text={t("mockups.rendering")} />}
-      {p.path !== null && html !== null && (
-        <div class={`mk-stage${p.real ? " mk-real" : ""}`} ref={stage} data-testid="mk-stage">
-          {!p.real && <p class="mk-size">{t("mockups.frame_size", { width: size.width, height: size.height, percent: Math.round(scale * 100) })}</p>}
-          <div class="mk-frame" style={p.real ? undefined : { width: `${size.width * scale}px`, height: `${size.height * scale}px` }}>
-            <iframe
-              data-testid="mk-iframe"
-              title={t("mockups.iframe_title", { name: p.title })}
-              sandbox={sandbox}
-              referrerPolicy="no-referrer"
-              srcDoc={html}
-              style={p.real ? undefined : { width: `${size.width}px`, height: `${size.height}px`, transform: `scale(${scale})`, transformOrigin: "0 0" }}
-            />
-          </div>
+      {real && <p class="mk-hint">{t("mockups.mode_real_hint")}</p>}
+      {panes.length === 0 && <EmptyState icon="▤" text={t("mockups.no_file")} />}
+      {panes.length > 0 && (
+        <div class={`mk-stage${real ? " mk-real" : ""}${panes.length > 1 ? " mk-multi" : ""}`} ref={stage} data-testid="mk-stage">
+          {panes.map((pane) => (
+            <MockupPane key={`${pane.key}:${pane.path}`} pane={pane} scale={scale} real={real} p={p} />
+          ))}
         </div>
       )}
     </div>
+  );
+}
+
+function MockupPane({ pane, scale, real, p }: { pane: PaneSpec; scale: number; real: boolean; p: StageProps }) {
+  const [html, setHtml] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [unresolved, setUnresolved] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    setHtml(null);
+    setError("");
+    hubApi
+      .mockupRender(p.setId, target(p.project), pane.path)
+      .then((r) => {
+        if (!alive) return;
+        setHtml(r.html);
+        setUnresolved(r.unresolved);
+      })
+      .catch((e: unknown) => alive && setError(message(e)));
+    return () => {
+      alive = false;
+    };
+  }, [p.project, p.setId, pane.path]);
+
+  const doc = useMemo(() => (html === null ? null : applyFontFactor(applyScheme(html, p.scheme), p.fontPct)), [html, p.scheme, p.fontPct]);
+  const limits = useMemo(() => (html === null ? [] : mediaBreakpoints(html)), [html]);
+  const active = useMemo(() => (html === null ? [] : activeBreakpoints(html, pane.size.width)), [html, pane.size.width]);
+  const { size } = pane;
+
+  return (
+    <figure class="mk-pane" data-testid="mk-pane">
+      {pane.label && <figcaption class="mk-pane-label">{pane.label}</figcaption>}
+      {error && <EmptyState icon="⚠" text={t("mockups.render_error", { error })} />}
+      {!error && doc === null && <EmptyState icon="▤" text={t("mockups.rendering")} />}
+      {unresolved > 0 && (
+        <p class="mk-hint" role="status">
+          {t("mockups.render_unresolved", { count: unresolved })}
+        </p>
+      )}
+      {doc !== null && (
+        <>
+          {!real && <p class="mk-size">{t("mockups.frame_size", { width: size.width, height: size.height, percent: Math.round(scale * 100) })}</p>}
+          <div class="mk-frame" style={real ? undefined : { width: `${size.width * scale}px`, height: `${size.height * scale}px` }}>
+            <iframe
+              data-testid="mk-iframe"
+              title={t("mockups.iframe_title", { name: p.title })}
+              sandbox={p.interactive ? "allow-scripts" : ""}
+              referrerPolicy="no-referrer"
+              srcDoc={doc}
+              style={real ? undefined : { width: `${size.width}px`, height: `${size.height}px`, transform: `scale(${scale})`, transformOrigin: "0 0" }}
+            />
+          </div>
+          {limits.length > 0 && (
+            <p class="mk-limits" data-testid="mk-limits">
+              {t("mockups.limits", { limits: limits.join(", "), active: active.length > 0 ? active.join(", ") : t("mockups.limits_none") })}
+            </p>
+          )}
+        </>
+      )}
+    </figure>
   );
 }

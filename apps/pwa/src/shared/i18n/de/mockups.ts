@@ -44,4 +44,13 @@ export const de = {
   "mockups.problems": "Der Plan ist fehlerhaft:",
   "mockups.single_hint": "Einzeldatei ohne Plan — nur die Ansicht, keine Varianten.",
   "mockups.stale": "Stand von {time}",
+  "mockups.mode_multi": "Nebeneinander",
+  "mockups.mode_compare": "Vergleich",
+  "mockups.scheme": "Darstellung",
+  "mockups.scheme_auto": "System",
+  "mockups.scheme_light": "Hell",
+  "mockups.scheme_dark": "Dunkel",
+  "mockups.font": "Schrift",
+  "mockups.limits": "Breitengrenzen im Entwurf: {limits} — hier gilt: {active}",
+  "mockups.limits_none": "keine",
 } as const;

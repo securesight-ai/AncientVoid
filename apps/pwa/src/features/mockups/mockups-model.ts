@@ -53,3 +53,72 @@ export function defaultVariant(plan: DesignPlan, screen: MockupScreen): string {
 
 /** Pfad der Datei relativ zu `docs/mockups/<id>/`, wie ihn die Render-Route erwartet. */
 export const renderPath = (file: ScreenFile): string => file.path;
+
+export type MockupMode = "frame" | "multi" | "compare" | "real";
+export type MockupScheme = "auto" | "light" | "dark";
+export const FONT_FACTORS = [100, 125, 150] as const;
+
+/**
+ * Gemeinsamer Maßstab für mehrere Geräte nebeneinander: alle Geräte teilen einen Faktor, damit die
+ * Größenverhältnisse stimmen (Handy neben PC bleibt klein neben groß).
+ */
+export function fitRow(widths: readonly number[], available: number, gap = 12): number {
+  const total = widths.reduce((a, b) => a + b, 0) + gap * Math.max(0, widths.length - 1);
+  if (!(available > 0) || !(total > 0)) return 1;
+  return Math.max(0.1, Math.min(1, (available - gap * Math.max(0, widths.length - 1)) / widths.reduce((a, b) => a + b, 0)));
+}
+
+/** Drei Geräte für „Nebeneinander“: Handy, Tablet, PC — nach Name, sonst kleinstes/mittleres/größtes. */
+export function multiDevices(breakpoints: readonly Pick<Breakpoint, "name" | "width" | "height">[]): DeviceSize[] {
+  if (breakpoints.length === 0) return [];
+  const named = ["phone", "tablet", "desktop"].map((n) => breakpoints.find((b) => b.name === n)).filter((b): b is (typeof breakpoints)[number] => b !== undefined);
+  if (named.length === 3) return named.map((b) => oriented(b, false)).map((d, i) => (i === 2 ? oriented(named[2]!, true) : d));
+  const sorted = [...breakpoints].sort((a, b) => a.width - b.width);
+  const pick = [sorted[0]!, sorted[Math.floor((sorted.length - 1) / 2)]!, sorted[sorted.length - 1]!];
+  return [...new Map(pick.map((b) => [b.name, b])).values()].map((b) => oriented(b, b.width > b.height));
+}
+
+/** Breitenschwellen, die der Entwurf in seinen Medienabfragen selbst nennt (aufsteigend, ohne Doppelte). */
+export function mediaBreakpoints(html: string): number[] {
+  const found = new Set<number>();
+  for (const m of html.matchAll(/\(\s*(?:min|max)-width\s*:\s*(\d+(?:\.\d+)?)px\s*\)/gi)) found.add(Math.round(Number(m[1])));
+  return [...found].sort((a, b) => a - b);
+}
+
+/** Schwellen, die bei gegebener Breite gelten (min-width ≤ Breite, max-width ≥ Breite) — als Kurzliste für die Anzeige. */
+export function activeBreakpoints(html: string, width: number): string[] {
+  const out: string[] = [];
+  for (const m of html.matchAll(/\(\s*(min|max)-width\s*:\s*(\d+(?:\.\d+)?)px\s*\)/gi)) {
+    const kind = m[1]!.toLowerCase();
+    const px = Math.round(Number(m[2]));
+    const on = kind === "min" ? width >= px : width <= px;
+    const label = `${kind}-width ${px}`;
+    if (on && !out.includes(label)) out.push(label);
+  }
+  return out;
+}
+
+/**
+ * Hell/Dunkel erzwingen: `prefers-color-scheme` im Iframe folgt dem System, nicht der Seite. Wir schreiben die
+ * Abfragen des Entwurfs um (dunkel gewählt → „dark“ gilt immer, „light“ nie) und setzen `color-scheme`.
+ */
+export function applyScheme(html: string, scheme: MockupScheme): string {
+  if (scheme === "auto") return html;
+  const always = "(min-width: 0px)";
+  const never = "(max-width: -1px)";
+  const out = html.replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/gi, (_m, which: string) => (which.toLowerCase() === scheme ? always : never));
+  return injectHead(out, `<meta name="color-scheme" content="${scheme}"><style>:root{color-scheme:${scheme}}</style>`);
+}
+
+/** Schriftfaktor des Geräts: Basisgröße der Seite in Prozent (wirkt auf rem-Größen). */
+export function applyFontFactor(html: string, percent: number): string {
+  if (percent === 100) return html;
+  return injectHead(html, `<style>html{font-size:${Math.round(percent)}%}</style>`);
+}
+
+function injectHead(html: string, fragment: string): string {
+  // Hinter die vom Hub vorangestellte CSP-Meta setzen, damit diese die erste Anweisung bleibt.
+  const csp = /<meta[^>]*Content-Security-Policy[^>]*>/i.exec(html);
+  if (csp) return html.slice(0, csp.index + csp[0].length) + fragment + html.slice(csp.index + csp[0].length);
+  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => `${h}${fragment}`) : `${fragment}${html}`;
+}

@@ -44,4 +44,13 @@ export const en = {
   "mockups.problems": "The plan is invalid:",
   "mockups.single_hint": "Single file without a plan — view only, no variants.",
   "mockups.stale": "As of {time}",
+  "mockups.mode_multi": "Side by side",
+  "mockups.mode_compare": "Compare",
+  "mockups.scheme": "Appearance",
+  "mockups.scheme_auto": "System",
+  "mockups.scheme_light": "Light",
+  "mockups.scheme_dark": "Dark",
+  "mockups.font": "Text size",
+  "mockups.limits": "Breakpoints in the mockup: {limits} — applying here: {active}",
+  "mockups.limits_none": "none",
 } as const;
