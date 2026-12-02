@@ -52,6 +52,10 @@ export class DarkWorld {
   previous: LoopDarkPrevious | undefined;
   /** Prompts aller Agenten-Züge (Arbeit und Review). */
   readonly prompts: string[] = [];
+  /** Env der Agenten-Züge (pstack: CLAUDE_CODE_PLUGIN_DIRS). */
+  readonly agentEnvs: Array<Record<string, string>> = [];
+  /** ADR-0129 §7: Claude-Code-Harness-Baum für Profil pstack; Tests setzen die Fixture. */
+  pstackDir = "";
 
   constructor() {
     this.git(this.root, "init", "-q", "--bare", "-b", "main", this.origin);
@@ -136,7 +140,10 @@ export class DarkWorld {
         ctx.spawned.push(argv);
         // Nur Agenten-Züge: der Connector startet auch git und gh über spawnWorker.
         const prompt = argv.find((a) => a.startsWith("Du "));
-        if (prompt) this.prompts.push(prompt);
+        if (prompt) {
+          this.prompts.push(prompt);
+          this.agentEnvs.push(opts?.env ?? {});
+        }
         return realSpawn(this.dir, argv, opts?.env);
       },
     });
@@ -144,7 +151,7 @@ export class DarkWorld {
   }
 
   connector() {
-    return createLoopConnector({ stateDir: ".ralph", turnTimeoutMs: 10_000, maxTurns: 3, ciPollMs: 20, ghCommand: this.ghBin });
+    return createLoopConnector({ stateDir: ".ralph", turnTimeoutMs: 10_000, maxTurns: 3, ciPollMs: 20, ghCommand: this.ghBin, ...(this.pstackDir ? { pstackDir: this.pstackDir } : {}) });
   }
 
   command(): string {

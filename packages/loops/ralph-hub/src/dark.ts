@@ -64,6 +64,9 @@ export interface DarkCursor {
   pr?: { number: number; url: string };
   /** ADR-0132: der Branch ist als Trail verknüpft. */
   trail?: true;
+  /** ADR-0129 §7: Profil und Fingerprint (K7 — nach einem Neustart dieselbe Arbeitsweise). */
+  profile?: string;
+  fingerprint?: string;
   /** Beginn der laufenden Wartephase (Epoch-ms) für ihr Zeitlimit. */
   since?: number;
   /** Einmal neu angestoßene CI-Jobs: die alten Check-Seiten zählen nicht mehr als Urteil. */

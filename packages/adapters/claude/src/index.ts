@@ -16,6 +16,7 @@ import { promptWithAttachments } from "@ancientvoid/contracts";
 import { createLivePump, type StreamKind } from "@ancientvoid/contracts"; // ADR-0083
 import { modelsFromCommand } from "@ancientvoid/models";
 import { claudeStreamDelta, normalizeClaudeLine } from "./normalize.ts";
+import { answerDirectControl, usesDirectControl } from "./control-request.ts";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -44,6 +45,8 @@ const ClaudeConfig = z.object({
   /** ADR-0033: adapter-wide fallback when neither the hub nor the session names a mode. */
   permissionMode: z.string().min(1).optional(),
   permissionPrompts: z.enum(["hub", "off"]).default("hub"),
+  /** P87 T87.3: maki erwartet `behavior` direkt in `control_response.response`. */
+  controlResponse: z.enum(["nested", "direct"]).optional(),
   /** ADR-0032: context window of the models this instance runs (tokens),
    * configured — claude does not report it in band. */
   contextWindowTokens: z.number().int().positive().optional(),
@@ -129,11 +132,12 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
    * `skill` is applied by the caller wrapping `prompt` before calling this
    * (applies to every turn). */
   const askHub = cfg.permissionPrompts === "hub" && !bypassesPermissions(cfg.extraArgs);
+  const directControl = usesDirectControl(cfg.command, cfg.controlResponse);
 
   /** ADR-0018 §3: route permission prompts to the hub, when it offers a
    * bridge. Without one (a hub that doesn't), say so in the tail. */
   async function permissionArgs(ctx: AdapterContext): Promise<string[]> {
-    if (!askHub) return [];
+    if (directControl || !askHub) return [];
     const bridge = await ctx.permissionBridge?.();
     if (!bridge) {
       ctx.emit({ type: "system", summary: "claude: keine Freigabe-Brücke — Tools, die fragen müssten, werden abgelehnt", payload: { kind: "claude.no_permission_bridge" } });
@@ -288,6 +292,10 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
         }
         if (!parsed || typeof parsed !== "object") {
           for (const event of normalizeClaudeLine(parsed)) ctx.emit(event);
+          continue;
+        }
+        if ("type" in parsed && parsed.type === "control_request" && directControl) {
+          void answerDirectControl(parsed as Record<string, unknown>, (line) => proc.write(line), ctx, askHub);
           continue;
         }
         if ("type" in parsed && parsed.type === "control_response") {

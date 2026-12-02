@@ -99,4 +99,11 @@ describe("Dark-Automationen (EPIC-P91 T91.4)", () => {
     expect(ok(event, { ...loop, loop: "aspark-factory" })).toBe(false);
     expect(ok(cron, { ...loop, target: "../x" })).toBe(false);
   });
+
+  it("Profil pstack ist optional am Loop-Ziel, anderes Profil nicht", () => {
+    expect(ok(event, { ...loop, profile: "pstack" })).toBe(true);
+    expect(ok(cron, { ...loop, target: "EPIC-P1", profile: "pstack" })).toBe(true);
+    expect(ok(event, { ...loop, profile: "none" })).toBe(false);
+    expect(ok(event, { ...loop, profile: "autopilot" })).toBe(false);
+  });
 });

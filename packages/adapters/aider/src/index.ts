@@ -1,6 +1,8 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
+import { join } from "node:path";
 import { z } from "zod";
+import { readAnalyticsLog } from "./analytics.ts";
 import type {
   Adapter,
   AdapterCapabilities,
@@ -88,7 +90,15 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
   const procs = new Map<string, WorkerProcess>();
   const sessions = new Map<string, SessionMeta>();
 
-  function buildArgs(prompt: string, model: string): string[] {
+  function analyticsPath(workdir: string): string {
+    return join(workdir, ".aider.analytics.jsonl");
+  }
+
+  function historyPath(workdir: string): string {
+    return join(workdir, ".aider.llm.history");
+  }
+
+  function buildArgs(prompt: string, model: string, workdir: string): string[] {
     return [
       cfg.command,
       "--message",
@@ -98,6 +108,11 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       "--yes-always",
       "--no-pretty",
       "--no-stream",
+      "--no-analytics",
+      "--analytics-log",
+      analyticsPath(workdir),
+      "--llm-history-file",
+      historyPath(workdir),
       ...cfg.extraArgs,
     ];
   }
@@ -119,14 +134,39 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       ctx.log("warn", "aider stderr", { chunk: chunk.slice(0, 500) });
     });
     proc.onExit((code) => {
-      if (stdout.trim()) {
-        ctx.emit({ type: "assistant", summary: stdout.trim().slice(0, 200), payload: { text: stdout.trim() } });
-      }
-      if (code !== 0 && code !== null) {
-        meta.healthy = false;
-        ctx.emit({ type: "system", summary: `aider: process exited with code ${code}`, payload: { code } });
-      }
-      if (procs.get(sessionId) === proc) procs.delete(sessionId);
+      void (async () => {
+        if (stdout.trim()) {
+          ctx.emit({ type: "assistant", summary: stdout.trim().slice(0, 200), payload: { text: stdout.trim() } });
+        }
+        const usage = readAnalyticsLog(analyticsPath(ctx.workdir));
+        if (usage) {
+          ctx.emit({
+            type: "system",
+            summary: `aider: ${usage.input + usage.output} Tokens`,
+            payload: { kind: "aider.usage", usage: { input: usage.input, output: usage.output } },
+            tokensEst: usage.input + usage.output,
+          });
+        } else {
+          ctx.emit({ type: "system", summary: "aider: Analytics-Log ohne Token", payload: { kind: "aider.usage_missing" } });
+        }
+        const history = historyPath(ctx.workdir);
+        if (existsSync(history)) {
+          const bytes = readFileSync(history);
+          if (bytes.length > 0) {
+            const ref = await ctx.blob(bytes);
+            ctx.emit({
+              type: "system",
+              summary: "aider: LLM-Mitschnitt",
+              payload: { kind: "aider.llm_history", blobRef: `sha256:${ref.hash}`, bytes: ref.bytes },
+            });
+          }
+        }
+        if (code !== 0 && code !== null) {
+          meta.healthy = false;
+          ctx.emit({ type: "system", summary: `aider: process exited with code ${code}`, payload: { code } });
+        }
+        if (procs.get(sessionId) === proc) procs.delete(sessionId);
+      })();
     });
   }
 
@@ -135,8 +175,8 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
     version: "0.1.0",
 
     capabilities(): AdapterCapabilities {
-      // cost/usage: false — no structured signal for either was ever
-      // observed (see doc comment point 4), not guessed as present.
+      // cost/usageQuota: false — analytics-log has tokens, not account windows.
+      // Token usage is emitted from `--analytics-log` (P87 T87.4).
       // ADR-0042 (EPIC-P25): documented — `--message` runs in-chat "/"
       // commands too (aider.chat/docs/usage/scripting). scope: start only —
       // followUp is false, there is no steer channel to send them later.
@@ -173,7 +213,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       }
       const meta: SessionMeta = { healthy: true };
       const proc = await ctx.spawnWorker(
-        buildArgs(spec.prompt ?? "", model),
+        buildArgs(spec.prompt ?? "", model, ctx.workdir),
         { env: { ...providerEnv(), ...spec.env } },
       );
       attach(ctx.sessionId, proc, ctx, meta);

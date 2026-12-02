@@ -1,6 +1,6 @@
 # EPIC-P91 — Dark-Factory-Loops: Ralph und pstack ohne Mensch, Auto-Merge bei Grün, Entire-Trails neben Git
 
-**Status:** In Umsetzung — Spur A (Dark-Factory T91.1–T91.4, T91.13–T91.18) und Spur C (Entire T91.9–T91.12) fertig; Spur B (pstack T91.5–T91.8) wartet auf Budgetfreigabe · **Phase:** P91 · **Dauer:** 3–4 Agenten-Wochen (Schätzung) zuzüglich Messzeit für Spur B · **Abhängigkeit:** keine blockierende (Quer-Epic wie P84–P90). Baut auf P19/ADR-0038 (Loop-Contract), P54/ADR-0110 (`ralph-hub`), ADR-0113 (Review-Rolle), P41 (Automationen), P73 (Issue-Session-Bridge), P90 Spur D (`repoVariant`) und der Entire-Anbindung (PR #487, [docs/entire.md](../docs/entire.md)) auf. P30/P31 bleiben On hold und unberührt. · **Tracker:** [#566](https://github.com/securesight-ai/AncientVoid/issues/566)
+**Status:** In Umsetzung — Spur A (Dark-Factory T91.1–T91.4, T91.13–T91.18), Spur B T91.5–T91.7 und Spur C (Entire T91.9–T91.12) fertig; T91.8 (Eval pstack) wartet auf Go und Budget · **Phase:** P91 · **Dauer:** 3–4 Agenten-Wochen (Schätzung) zuzüglich Messzeit für Spur B · **Abhängigkeit:** keine blockierende (Quer-Epic wie P84–P90). Baut auf P19/ADR-0038 (Loop-Contract), P54/ADR-0110 (`ralph-hub`), ADR-0113 (Review-Rolle), P41 (Automationen), P73 (Issue-Session-Bridge), P90 Spur D (`repoVariant`) und der Entire-Anbindung (PR #487, [docs/entire.md](../docs/entire.md)) auf. P30/P31 bleiben On hold und unberührt. · **Tracker:** [#566](https://github.com/securesight-ai/AncientVoid/issues/566)
 
 Quelle: Nutzeraufträge vom 29.11.2026 —
 „Wir brauchen in den Loops Ralph und pstack; beides darf dort ohne Human in
@@ -150,18 +150,26 @@ einen zweiten Merge-Weg aufmachen). Cursor-only-Schritte werden laut
   `dark-recovery.test.ts` und `ralph-hub.spec.ts` „„Bug angelegt“ startet per
   Automation; Hub-Neustart in der CI-Wartezeit ergibt keinen zweiten PR“.
   Auslöser nur gegen Attrappen belegt
-- [ ] **T91.5** Spike: pstack nur für einen Loop laden (Claude-Code-Plugin,
+- [x] **T91.5** Spike: pstack nur für einen Loop laden (Claude-Code-Plugin,
   gepinnte Revision), ohne `.claude/skills/` und Nutzer-Config zu berühren;
-  Ergebnis als Abschnitt im ADR. → AC-P91-5
-- [ ] **T91.6** Profil `pstack` im Start-Formular und Automationsziel,
+  Ergebnis als Abschnitt im ADR. → AC-P91-5 — Beleg:
+  [ADR-0129](../docs/adr/0129-dark-factory-ralph-connector-merge.md) §7
+- [x] **T91.6** Profil `pstack` im Start-Formular und Automationsziel,
   Playbook-Sperrliste, Fingerprint (Version + Profil) im Lauf.
-  Test: Profiltest (Plugin im Loop da, im Repo-Root nicht); `check:skills` unverändert. → AC-P91-5
-- [ ] **T91.7** Korpus mit Spielraum nach oben (pilot-6: 104/105 bestanden):
+  Test: Profiltest (Plugin im Loop da, im Repo-Root nicht); `check:skills` unverändert. → AC-P91-5 —
+  Beleg: `ralph-hub.pstack.test.ts` „AC-P91-5: pstack gekapselt“;
+  `automation.test.ts` „Profil pstack ist optional am Loop-Ziel“
+- [x] **T91.7** Korpus mit Spielraum nach oben (pilot-6: 104/105 bestanden):
   3–5 Aufgaben mit Regressionsfalle bzw. Kontextbedarf, Start rot/Referenz grün.
-  Test: `scripts/eval/corpus.test.mjs`. → AC-P91-6
-- [ ] **T91.8** Eval-Serie Ralph-dark ohne/mit pstack als `repoVariant`
+  Test: `scripts/eval/corpus.test.mjs`. → AC-P91-6 —
+  Beleg: `dark-worktree`, `finish-gate-evidence`, `loop-notify-status`,
+  `loop-session-title` in `scripts/eval/corpus.json` (Schema-Max 25)
+- [ ] **T91.8** Eval-Serie Ralph-dark ohne/mit pstack als `configurationFingerprint`
   (Harness und Modell fest, ≥ 5 gepaarte Wiederholungen, Primärmetrik vorab);
-  nur auf ausdrückliches Go und mit Budget. → AC-P91-6
+  nur auf ausdrückliches Go und mit Budget. Vorbereitung:
+  [2026-12-02-p91-pstack-eval-vorbereitung.md](../docs/messlauf/2026-12-02-p91-pstack-eval-vorbereitung.md)
+  (`repoVariant` vergleicht eine Datei — pstack ist Loop-Profil, ADR-0129 §7).
+  → AC-P91-6
 - [x] **T91.9** Git-Graph liest `Entire-Checkpoint`-Trailer; Abzeichen je Commit.
   Test: `packages/core/test/modules/git-graph/build.test.ts`. → AC-P91-7 —
   Daten belegt durch `build.test.ts` „T91.9: Entire-Checkpoint-Trailer je

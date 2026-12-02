@@ -481,7 +481,13 @@ in der Config), Katalog und Züge laufen mit derselben Env:
 | pi | `pi --list-models` (Provider mit Anmeldung) | Cloud: `ZAI_API_KEY` (GLM-4.7 … 5.4); lokal: Provider in `~/.pi/agent/models.json` (z. B. gpubox, llama.cpp, Ollama — `openai-completions`, baseUrl) |
 | ACP: dsh, maki, omp | Agent-Antwort der ACP-Session (`probeModelCatalog`) bzw. `modelsCommand` | Keys je Agent, z. B. `ZHIPU_API_KEY`/`ZAI_API_KEY` via `envFiles`; dsh-Provider in dessen eigener Config (`apiKeyEnv`) |
 | opencode | `opencode models` (konfigurierte Provider) | Cloud: Keys der Provider aus `~/.config/opencode/opencode.json` via `envFiles`; lokal: Ollama/Llama-Provider in der opencode-Config |
-| aider | kein List-Kommando verifiziert — Auswahl über das Hub-Register (ADR-0060), freie Eingabe | Cloud: litellm-Keys (`ZAI_API_KEY`, `OPENROUTER_API_KEY`) via `env/envFiles`, Modell `zai/glm-5.3`; lokal: `apiBase`/`apiKeyFile` auf Ollama/gpubox, Modell `openai/<id>` |
+| aider | kein List-Kommando verifiziert — Auswahl über das Hub-Register (ADR-0060), freie Eingabe | GLM Coding Plan: nicht. Lokal: `apiBase`/`apiKeyFile` auf Ollama/gpubox, Modell `openai/<id>`; andere Cloud nur mit eigenem API-Zugang |
+
+**GLM Coding Plan — Werkzeugliste (P87):** z.ai erlaubt den Plan nur in den
+[unterstützten Werkzeugen](https://docs.z.ai/devpack/tool/others) (Claude Code,
+Codex, OpenCode, Pi, Cursor). maki, omp und aider stehen nicht darauf — GLM dort
+nur lokal. Die Benchmark-Konfiguration lehnt Cloud-Zellen mit GLM in diesen drei
+Harnesses ab.
 
 Fehlt die Anmeldung, scheitert der Zug sichtbar beim Provider (ADR-0054/0060 —
 nie ein Ersatzmodell). Session-eigene Env (`spec.env`) gewinnt überall über die
