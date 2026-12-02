@@ -53,3 +53,29 @@ export {
   type ReconcileOptions,
   type ReconcileResult,
 } from "./reconciler.ts";
+
+export {
+  evidenceSeedsForScope,
+  invalidateEvidenceTransitive,
+  type FabricEvidenceRef,
+  type InvalidateEvidenceResult,
+} from "./evidence-index.ts";
+
+export {
+  projectPlanPatch,
+  validatePlanPatch,
+  type PlanPatchRejectCode,
+  type PlanPatchValidationContext,
+  type PlanPatchValidationErr,
+  type PlanPatchValidationOk,
+  type PlanPatchValidationResult,
+} from "./plan-patch-validator.ts";
+
+export {
+  applyValidatedPlanPatch,
+  FabricPlannerAdapter,
+  previewPlanPatch,
+  type ApplyPlanPatchOk,
+  type ApplyPlanPatchOptions,
+  type ApplyPlanPatchResult,
+} from "./planner.ts";
