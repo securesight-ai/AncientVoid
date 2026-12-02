@@ -16,6 +16,9 @@ body {
   min-width: 0;
   overflow-wrap: anywhere;
   overflow-x: hidden;
+  /* Der Tagesabschnitt klebt oben (08-session-events): mit Einrückung bleibt die anvisierte
+   * Zeile ganz unter ihm sichtbar statt halb hinter ihm zu verschwinden. */
+  scroll-padding-top: 34px;
 }
 /* BUG-0211: Zeile ueber dem ersten sichtbaren Eintrag — sie holt die frueheren, damit der
  * Anfang eines langen Chats erreichbar bleibt. */
