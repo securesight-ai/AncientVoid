@@ -398,7 +398,7 @@ eigenes Go.
 
 ## Nutzerauftrag vom 01.12.2026 — Dark Fabric (autonome Multi-Factory)
 
-[P96](EPIC-P96-dark-fabric-entire.md) plant Fabric-Admission, Contracts, DAG/Reconciler, Child-Broker, Evidence, Shadow, Fingerprints und Git+Entire-Provenance auf der Hub-Laufzeit; Spur F (Orakel/0058) in `securesight-factory`. Abarbeitung standardmäßig über `ralph-hub` dark, Factory-Tasks getrennt. Architekturanhang: [docs/2026-11-30_dark-fabric-konzept.md](../docs/2026-11-30_dark-fabric-konzept.md). **Planungsentwurf, Umsetzung braucht Go**; Nummer wiederverwendet nach PR #572. Quer-Epic auf P91/P19/P26. Geschätzt 4–6 Agenten-Wochen plus Messläufe.
+[P96](EPIC-P96-dark-fabric-entire.md) plant Fabric-Admission, Contracts, DAG/Reconciler, Child-Broker, Evidence, Shadow, Fingerprints und Git+Entire-Provenance auf der Hub-Laufzeit; Spur F (Orakel/0058) in `securesight-factory`. Abarbeitung standardmäßig über `ralph-hub` dark, Factory-Tasks getrennt. Architekturanhang: [docs/2026-11-30_dark-fabric-konzept.md](../docs/2026-11-30_dark-fabric-konzept.md). **Planungsentwurf, offen; Umsetzung freigegeben (Dark-Lauf = Go)**; Nummer wiederverwendet nach PR #572. Quer-Epic auf P91/P19/P26. Geschätzt 4–6 Agenten-Wochen plus Messläufe.
 
 ## Nutzerauftrag vom 01.12.2026 — Zugänge nutzen, ohne sie preiszugeben
 [P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md): ein fester Ort für `sudo`, SSH, API-Schlüssel und Datenbanken, dessen Pfad der Chat nennt; neue Zugänge werden erkannt und gemeldet (Stufe 1), danach ein Vermittler unter eigenem Konto, damit Agenten die Werte nicht lesen können (Stufe 2, nach Nutzerfreigabe).

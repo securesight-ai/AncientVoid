@@ -1030,7 +1030,7 @@ flowchart TD
 | D Shadow & Recovery | T96.9–10 | Parität, Fingerprints, Recovery, Lernen |
 | E Qualification | T96.11–12 | UI/CLI, reale autonome E2E, Benchmarks |
 
-Konkrete Tasks, Abhängigkeiten und AC stehen in der separaten [`EPIC-P96-dark-fabric-entire.md`](../epics/EPIC-P96-dark-fabric-entire.md). Die alte Schätzung 2–3 Agenten-Wochen ist wegen des größeren Scopes neu zu bewerten. Tracker und ADR-Nummer erst nach Repo-Abgleich. Implementierungsstart braucht Go, Child-Aufträge danach autonom.
+Konkrete Tasks, Abhängigkeiten und AC stehen in der separaten [`EPIC-P96-dark-fabric-entire.md`](../epics/EPIC-P96-dark-fabric-entire.md). Die alte Schätzung 2–3 Agenten-Wochen ist wegen des größeren Scopes neu zu bewerten. Tracker und ADR-Nummer erst nach Repo-Abgleich. Menschliches Go erteilt (Dark-Lauf 02.12.2026 = Startcheck Go); Child-Aufträge danach autonom.
 
 ### 15.1 Acceptance Criteria im Überblick
 
@@ -1107,7 +1107,7 @@ Autoritative Tabelle: Epic §0. Hub-Pfade → `ralph-hub` dark; Orakel/Sandbox/0
 
 ### 16.3 Startcheck vor dem ersten Implementierungs-Lauf
 
-Autoritative Liste: Epic §8 (menschliches Go, `av-zugang`, Zielrepo, T96.1-Baseline, ein Task je Lauf). Ohne Go keine Runtime ab T96.1.
+Autoritative Liste: Epic §8 (menschliches Go, `av-zugang`, Zielrepo, T96.1-Baseline, ein Task je Lauf). Dark-Lauf-Start = Go (BUG-0338); ohne Go keine Runtime ab T96.1.
 
 ### 16.4 Negativmatrix Q01–Q25
 
