@@ -1,0 +1,60 @@
+# Abschluss-Wächter als Pipeline-Stück (Nutzerauftrag 02.12.2026): Ein PR mit dem Label
+# `automerge` merged nur über scripts/finish-gate.mjs — jede Check-Zeile grün (Required UND
+# informative), MERGEABLE, Basis main. `gh pr merge --auto` allein wartet nur auf den Required
+# Check; so gingen #669 und #680 mit rotem e2e-pr durch main. Auslöser: das Label (oder
+# „ready for review“) und das Ende jeder Check-Suite. Solange Checks laufen, wartet der Wächter
+# geräuschlos (--pending-ok); rot bleibt rot — der Lauf meldet es, und ein Rerun bei belegtem
+# Flake ist Menschenwerk (docs/ci-runbook.md). Die eigene Suite löst nicht erneut aus.
+# Konvention im Repo: Actions per SHA.
+name: automerge
+on:
+  pull_request:
+    branches: [main]
+    types: [labeled, ready_for_review]
+  check_suite:
+    types: [completed]
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+concurrency:
+  group: automerge-${{ github.event.check_suite.head_sha || github.event.pull_request.head.sha }}
+  cancel-in-progress: false
+jobs:
+  gate:
+    # Nur PRs nach main; die Suite dieses Workflows selbst startet keinen zweiten Lauf.
+    if: github.event_name == 'pull_request' || (github.event.check_suite.head_branch != 'main' && github.event.check_suite.name != 'automerge')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: PR-Nummer auflösen und Label prüfen
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -u
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            number="${{ github.event.pull_request.number }}"
+            labeled="${{ contains(github.event.pull_request.labels.*.name, 'automerge') }}"
+          else
+            sha="${{ github.event.check_suite.head_sha }}"
+            number="$(gh api "repos/${GH_REPO}/commits/${sha}/pulls" --jq '[.[] | select(.state == "open")][0].number // empty')"
+            labeled=false
+            if [ -n "$number" ] && gh api "repos/${GH_REPO}/issues/${number}/labels" --jq '.[].name' | grep -qx automerge; then labeled=true; fi
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "labeled=$labeled" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.pr.outputs.labeled == 'true'
+        with:
+          # Der Wächter läuft in der Version von main, nicht in der des PRs.
+          ref: main
+          persist-credentials: false
+      - name: Wächter — Merge nur über finish-gate
+        if: steps.pr.outputs.labeled == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Ohne Checkout-Kontext setzt GH_REPO das Repo für gh (wie dependabot-automerge).
+          GH_REPO: ${{ github.repository }}
+        run: node scripts/finish-gate.mjs merge --pr "${{ steps.pr.outputs.number }}" --pending-ok
