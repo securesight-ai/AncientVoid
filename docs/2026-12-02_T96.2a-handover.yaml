@@ -1,0 +1,43 @@
+handoverVersion: 1
+taskId: T96.2a
+loop: ralph-hub
+repo: AncientVoid
+baseSha: 8d422ced8534fe231b82bfeb69620c4e17ee8ce0
+headSha: PENDING
+depsSatisfied: [T96.1]
+tests:
+  - cmd: npx vitest run packages/contracts/test/fabric/schemas.test.ts
+    result: green
+    evidence: stdout 10/10 passed
+  - cmd: npx vitest run packages/contracts/test/exports.test.ts packages/contracts/test/fabric/schemas.test.ts
+    result: green
+    evidence: stdout 16/16 passed
+  - cmd: npm run typecheck
+    result: green
+    evidence: stdout exit 0
+  - cmd: npx eslint packages/contracts/src/fabric packages/contracts/test/fabric packages/contracts/src/index.ts
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:epics
+    result: green
+    evidence: stdout exit 0
+gates:
+  - name: fabric/schemas.test.ts
+    result: green
+  - name: typecheck
+    result: green
+  - name: eslint fabric
+    result: green
+  - name: check:epics
+    result: green
+blockers: []
+provenance:
+  capture: none
+  checkpointId: null
+  manifestRef: null
+notes: >
+  Versionierte Zod-Schemas unter packages/contracts/src/fabric/:
+  ProjectSpec, FactoryContract, TaskSpec, PlanPatch, Evidence,
+  FactoryResult, ProvenanceManifest (schemaVersion=1, strict).
+  Consumer-Tests packages/contracts/test/fabric/schemas.test.ts.
+  Keine Runtime. Nächste Aufgabe T96.2b (Single-Factory-Adapter).
