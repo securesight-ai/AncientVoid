@@ -1,0 +1,53 @@
+handoverVersion: 1
+taskId: T96.11
+loop: ralph-hub
+repo: AncientVoid
+depsSatisfied: [T96.8, T96.9, T96.10a]
+depsDeferred:
+  - id: T96.13a
+    note: Capture/Sync in View als entireAdapter=deferred + not-applicable/not-required; EntireAdapter folgt in T96.13a
+tests:
+  - cmd: npx vitest run packages/core/test/modules/fabric/observability.test.ts
+    result: green
+    evidence: stdout passed (DAG/Budget/Evidence/Q23, pause/resume Reconciler, FabricService K7)
+  - cmd: npx vitest run packages/contracts/test/fabric/schemas.test.ts packages/contracts/test/approvals/policy.test.ts packages/core/test/modules/fabric/ apps/hubctl/test/fabric.test.ts apps/hub/test/modules/fabric/fabric.routes.test.ts packages/core/test/modules/dark-factory/factory.test.ts
+    result: green
+    evidence: stdout 126/126 passed
+  - cmd: npx playwright test e2e/specs/fabric.spec.ts --project=mobile
+    result: green
+    evidence: stdout 2/2 passed (API+Pane Stop/Resume; LoopPanel erhalten)
+  - cmd: npm run typecheck
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:arch
+    result: green
+    evidence: stdout no dependency violations
+  - cmd: npm run check:epics
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:ids
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:i18n
+    result: green
+    evidence: stdout OK
+gates:
+  - name: observability + fabric routes + e2e (AC-P96-7/11 Q23)
+    result: green
+  - name: typecheck
+    result: green
+  - name: check:arch
+    result: green
+  - name: check:epics
+    result: green
+blockers: []
+provenance:
+  capture: none
+  checkpointId: null
+  manifestRef: null
+notes: >
+  Fabric-Observability: Contracts FabricProjectView, Core buildFabricProjectView +
+  FabricService (pause/resume/cancel), Hub /api/fabric/projects(+stop/resume/cancel),
+  hubctl fabric, PWA FabricPane (#/fabric), Policy fabric.read/control.
+  Soft-Stop pausiert Reconciler; Cancel propagiert. LoopPanel unverändert.
+  T96.13a deferred. Nächste Aufgabe laut State T96.13a.

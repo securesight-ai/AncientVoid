@@ -2,13 +2,14 @@ import {
   appendFileSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   renameSync,
   truncateSync,
   writeFileSync,
 } from "node:fs";
 import { resolve } from "node:path";
-import type { FabricProjectRecord } from "./project-runtime.ts";
+import { normalizeFabricProjectRecord, type FabricProjectRecord } from "./project-runtime.ts";
 
 /**
  * EPIC-P96 T96.4 / ADR-0143 / K7: Fabric-Projektzustand als Journal + Snapshot.
@@ -29,7 +30,7 @@ interface SnapshotFile {
 }
 
 export class FabricProjectStore {
-  private readonly root: string;
+  readonly root: string;
   private readonly byId = new Map<string, { seq: number; record: FabricProjectRecord }>();
   readonly broken: string | null;
 
@@ -103,8 +104,22 @@ export class FabricProjectStore {
     }
 
     if (!record) return null;
+    record = normalizeFabricProjectRecord(record);
     this.byId.set(projectId, { seq, record });
     return structuredClone(record);
+  }
+
+  /** Projekt-IDs unter dem Root (Verzeichnisse mit Snapshot oder Journal). */
+  listProjectIds(): string[] {
+    if (this.broken) throw new Error(this.broken);
+    if (!existsSync(this.root)) return [];
+    const ids: string[] = [];
+    for (const name of readdirSync(this.root, { withFileTypes: true })) {
+      if (!name.isDirectory()) continue;
+      const id = name.name;
+      if (existsSync(this.snapshotPath(id)) || existsSync(this.journalPath(id))) ids.push(id);
+    }
+    return ids.sort();
   }
 
   /** Persistiert den kompletten Record (K7 put, append-before-effect). */

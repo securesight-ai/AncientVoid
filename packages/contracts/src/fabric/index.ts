@@ -88,3 +88,17 @@ export {
   RecoveryLease,
   VerificationGate,
 } from "./fingerprint.ts";
+export {
+  FabricBlocker,
+  FabricBlockerCode,
+  FabricBudgetView,
+  FabricCaptureSyncView,
+  FabricCompletionView,
+  FabricDagNode,
+  FabricDagNodeKind,
+  FabricEvidenceCounts,
+  FabricEvidenceEntryView,
+  FabricProjectSummary,
+  FabricProjectView,
+  FabricTopologyMode,
+} from "./observability.ts";

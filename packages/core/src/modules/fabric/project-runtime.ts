@@ -47,6 +47,8 @@ export interface FabricProjectRecord {
   outbox: FabricOutboxEntryT[];
   /** Nächster Fencing-Token (monoton, projektweit). */
   nextFencingToken: number;
+  /** T96.11: Soft-Stop — Reconciler pausiert; Cancel bleibt hart. */
+  pausedAt: string | null;
   cancelledAt: string | null;
   updatedAt: string;
 }
@@ -132,16 +134,24 @@ export function createFabricProjectRecord(input: {
     leases: [],
     outbox: [],
     nextFencingToken: 1,
+    pausedAt: null,
     cancelledAt: null,
     updatedAt: input.at,
   };
+}
+
+/** Ältere Journal-Snapshots ohne `pausedAt` nachziehen (K7-kompatibel). */
+export function normalizeFabricProjectRecord(record: FabricProjectRecord): FabricProjectRecord {
+  const next = structuredClone(record) as FabricProjectRecord & { pausedAt?: string | null };
+  if (!("pausedAt" in next) || next.pausedAt === undefined) next.pausedAt = null;
+  return next;
 }
 
 export class FabricProjectRuntime {
   private record: FabricProjectRecord;
 
   constructor(record: FabricProjectRecord) {
-    this.record = structuredClone(record);
+    this.record = normalizeFabricProjectRecord(record);
   }
 
   snapshot(): FabricProjectRecord {
@@ -149,7 +159,7 @@ export class FabricProjectRuntime {
   }
 
   replace(record: FabricProjectRecord): void {
-    this.record = structuredClone(record);
+    this.record = normalizeFabricProjectRecord(record);
   }
 
   phase(): FabricProjectPhase {
@@ -359,6 +369,33 @@ export class FabricProjectRuntime {
     return this.record.outbox.filter((e) => e.completedAt === null);
   }
 
+  isPaused(): boolean {
+    return this.record.pausedAt !== null && !this.record.cancelledAt;
+  }
+
+  /**
+   * Soft-Stop (T96.11): Reconciler/Dispatch pausieren; Zustand bleibt rekonstruierbar.
+   * Terminales oder bereits cancelled Projekt lässt sich nicht pausieren.
+   */
+  pause(at: string): { ok: true } | { ok: false; reason: string } {
+    if (this.record.cancelledAt) return { ok: false, reason: "Projekt ist cancelled" };
+    if (this.isTerminal()) return { ok: false, reason: `Projekt ist terminal (${this.record.phase})` };
+    if (this.record.pausedAt) return { ok: true };
+    this.record.pausedAt = at;
+    this.record.updatedAt = at;
+    return { ok: true };
+  }
+
+  /** Soft-Resume: nur nach pause; Cancel bleibt endgültig. */
+  resume(at: string): { ok: true } | { ok: false; reason: string } {
+    if (this.record.cancelledAt) return { ok: false, reason: "Projekt ist cancelled" };
+    if (this.isTerminal()) return { ok: false, reason: `Projekt ist terminal (${this.record.phase})` };
+    if (!this.record.pausedAt) return { ok: false, reason: "Projekt ist nicht pausiert" };
+    this.record.pausedAt = null;
+    this.record.updatedAt = at;
+    return { ok: true };
+  }
+
   /**
    * Cancel propagiert: neue Arbeit stoppt, Leases revoke, Tasks/Factories non-terminal → cancelled.
    * Outbox: project.cancel einmalig.
@@ -366,6 +403,7 @@ export class FabricProjectRuntime {
   cancel(at: string): void {
     if (this.record.cancelledAt) return;
     this.record.cancelledAt = at;
+    this.record.pausedAt = null;
     this.record.phase = "cancelled";
     for (const lease of this.record.leases) {
       if (!lease.revokedAt) lease.revokedAt = at;

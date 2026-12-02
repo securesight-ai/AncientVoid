@@ -44,6 +44,18 @@ export function reconcileFabricProject(
     };
   }
 
+  // T96.11 Soft-Stop: kein Dispatch, keine Ready-Promotion — Pause ist sichtbar.
+  if (runtime.isPaused()) {
+    return {
+      recoveredLeases: [],
+      promotedReady: [],
+      promotedFactories: [],
+      outboxPending: runtime.pendingOutbox(),
+      phase: runtime.phase(),
+      persisted: false,
+    };
+  }
+
   let dirty = false;
   const recoveredLeases = runtime.recoverExpiredLeases(at);
   if (recoveredLeases.length > 0) {

@@ -19,6 +19,7 @@ import type { ListPage as Page } from "./route.ts";
 const MORE: readonly { page: Page; icon: TabIconName; label: string; title: string }[] = [
   { page: "media", icon: "medien", label: t("dock.media"), title: t("dock.mediaTitle") },
   { page: "vault", icon: "notizen", label: t("dock.vault"), title: t("dock.vaultTitle") },
+  { page: "fabric", icon: "teams", label: t("dock.fabric"), title: t("dock.fabricTitle") },
   { page: "automationen", icon: "automationen", label: t("dock.automations"), title: t("dock.automationsTitle") },
   { page: "settings", icon: "einstellungen", label: t("dock.settings"), title: t("dock.settingsTitle") },
   { page: "statistics", icon: "bericht", label: t("dock.statistics"), title: t("dock.statisticsTitle") },

@@ -23,7 +23,7 @@ describe("policy table (T7.4)", () => {
   });
 
   it("invariant: an agent never writes directly — at most it requests", () => {
-    const READ_OP: Record<string, true> = { read: true, "swarm.read": true, "team.read": true, "knowledge.read": true, "scan.read": true };
+    const READ_OP: Record<string, true> = { read: true, "swarm.read": true, "team.read": true, "knowledge.read": true, "scan.read": true, "fabric.read": true };
     for (const op of POLICY_OPERATIONS) {
       // Lese-Operationen mit demselben Allow-Set wie das generische `read`
       // der Fläche (ADR-0077 Teams, ADR-0096 Nachtrag Knowledge) — kein Schreiben.
@@ -81,7 +81,7 @@ describe("policy table (T7.4)", () => {
   });
 
   it("ADR-0048/0069: a display reads, decides write approvals, and may write drafts — nothing else", () => {
-    const allow = new Set(["read", "swarm.read", "team.read", "knowledge.read", "scan.read", "approvals.decide", "drafts.write"]);
+    const allow = new Set(["read", "swarm.read", "team.read", "knowledge.read", "scan.read", "fabric.read", "approvals.decide", "drafts.write"]);
     for (const op of POLICY_OPERATIONS) expect(POLICY[op].display, op).toBe(allow.has(op) ? "allow" : "deny");
     expect(policyFor("approvals.decide", "display:nyx")).toBe("allow");
     expect(policyFor("drafts.write", "display:nyx")).toBe("allow");
@@ -187,5 +187,13 @@ describe("policy table — Dark Fabric Child-Admission (EPIC-P96 T96.3, ADR-0143
       expect(fabricChildPolicyFor("fabric.childAdmit", scope), JSON.stringify(scope)).toBe("deny");
     }
     expect(fabricChildPolicyFor("loops.start", childOk)).toBe("deny");
+  });
+
+  it("fabric.read/control: Lesen für Agent, Steuerung nur Mensch (T96.11)", () => {
+    expect(policyFor("fabric.read", "handy")).toBe("allow");
+    expect(policyFor("fabric.read", "agent:mcp")).toBe("allow");
+    expect(policyFor("fabric.control", "handy")).toBe("allow");
+    expect(policyFor("fabric.control", "agent:mcp")).toBe("deny");
+    expect(policyFor("fabric.control", "bridge:s1")).toBe("deny");
   });
 });

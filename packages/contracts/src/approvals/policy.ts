@@ -134,6 +134,10 @@ export const POLICY_OPERATIONS = [
    * Öffentliches `loops.start` bleibt unberührt; `agent:`/`bridge:` bleiben deny.
    */
   "fabric.childAdmit",
+  /** EPIC-P96 T96.11: Fabric-Projekt lesen (DAG/Budget/Evidence/Blocker) — wie swarm.read. */
+  "fabric.read",
+  /** EPIC-P96 T96.11: Soft-Stop/Resume/Cancel — nur Mensch. */
+  "fabric.control",
 ] as const;
 export type PolicyOperation = (typeof POLICY_OPERATIONS)[number];
 
@@ -243,6 +247,8 @@ export const POLICY: Readonly<Record<PolicyOperation, Readonly<Record<TokenActor
   "scan.read": { human: HUMAN, fleet: "allow", agent: "allow", bridge: "deny", companion: "deny", display: "allow" },
   /** EPIC-P96 T96.3: Child-Admission nur intern — HTTP-Matrix durchgängig deny. */
   "fabric.childAdmit": { human: "deny", fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
+  "fabric.read": { human: HUMAN, fleet: "allow", agent: "allow", bridge: "deny", companion: "deny", display: "allow" },
+  "fabric.control": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
 };
 
 export function policyFor(operation: PolicyOperation, label: string | null | undefined): PolicyDecision {

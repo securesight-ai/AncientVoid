@@ -10,6 +10,7 @@ import {
   FabricLease,
   FabricOutboxEntry,
   FabricProjectPhase,
+  FabricProjectView,
   FabricTaskStatus,
   FingerprintRegistryEntry,
   IntegrationCandidate,
@@ -602,5 +603,53 @@ describe("EPIC-P96 T96.2a: Fabric schemas (ADR-0143) — Consumer", () => {
         createdAt: "2026-12-02T04:00:00.000Z",
       }).kind,
     ).toBe("fingerprint.notify");
+  });
+});
+
+describe("EPIC-P96 T96.11: FabricProjectView schema (AC-P96-11)", () => {
+  it("akzeptiert volle Observability-Projektion inkl. Capture/Sync", () => {
+    const view = FabricProjectView.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      projectId: "project-001",
+      rootIntent: "Observability",
+      phase: "executing",
+      planRevision: 1,
+      topology: "fabric",
+      paused: false,
+      pausedAt: null,
+      cancelledAt: null,
+      updatedAt: "2026-12-02T04:00:00.000Z",
+      readyTaskIds: [],
+      readyFactoryIds: [],
+      dag: [
+        {
+          id: "factory-authentication-01",
+          kind: "factory",
+          status: "ready",
+          dependsOn: [],
+          factoryId: null,
+          requirements: ["REQ-AUTH-001"],
+        },
+      ],
+      budget: {
+        root: budget,
+        remainingSpendable: { ...budget, completionReserveMinutes: 0 },
+        remainingReserveMinutes: 0,
+        activeReservations: 0,
+      },
+      evidence: { counts: { total: 0, pass: 0, fail: 0, stale: 0, unknown: 0 }, entries: [] },
+      blockers: [],
+      captureSync: {
+        captureStatus: "not-applicable",
+        syncStatus: "not-required",
+        entireAdapter: "deferred",
+        note: "T96.13a",
+      },
+      completion: { status: "none", reportId: null, humanInterventions: 0, estimatedCostMinutes: null },
+      factoryStatuses: {},
+      taskStatuses: {},
+    });
+    expect(view.topology).toBe("fabric");
+    expect(view.captureSync.entireAdapter).toBe("deferred");
   });
 });

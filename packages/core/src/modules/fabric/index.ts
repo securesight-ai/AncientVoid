@@ -131,3 +131,16 @@ export {
   type ObserveFingerprintInput,
   type ObserveFingerprintResult,
 } from "./fingerprint-registry.ts";
+
+export {
+  buildFabricProjectView,
+  toFabricProjectSummary,
+  type BuildFabricProjectViewInput,
+} from "./observability.ts";
+
+export {
+  FabricService,
+  type FabricControlResult,
+} from "./service.ts";
+
+export { normalizeFabricProjectRecord } from "./project-runtime.ts";
