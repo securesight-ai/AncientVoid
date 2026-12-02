@@ -263,6 +263,18 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   Klarheit und unnötige Änderungen je Patch mit Kurzbegründung bewerten.
   Beleg: Datum, anonymisierte Patch-IDs und Einzelurteile.
 
+### Übernommen aus EPIC-P85 (2026-12-02)
+
+- [ ] **T000.48 — Link-Klick und Bildvorschau auf den echten Geräten.**
+  (Herkunft: [EPIC-P85](EPIC-P85-links-und-bildvorschau-fuer-alle-adapter.md)
+  T85.1/T85.3, AC-P85-1/AC-P85-6, [BUG-0290](../bugs/bug-0290-chatlink-geht-nicht-im-standardbrowser-auf.md))
+  Evidenzmatrix `supported | unsupported | not_run` mit Datum/Gerät/
+  Installationsart: Desktop-Browser-Tab, Android installiert, iOS Home-Screen.
+  Externer Chat-Link → Standardbrowser oder sichtbare Rückfall-Ablage mit URL
+  (nie „nichts passiert“); eigener Hub-Link (`#/anhang/<id>`) bleibt in-app.
+  Bildvorschau in einer echten Pi-/Claude-/Codex-Session prüfen. Plattformwege
+  (z. B. intent-URI) nur aus gemessener Evidenz nachziehen. Beleg: Matrix + Urteil.
+
 ### Übernommen aus EPIC-P86 (2026-11-27)
 
 - [ ] **T000.40 — 3D-Tiefe auf den echten Geräten abnehmen.**

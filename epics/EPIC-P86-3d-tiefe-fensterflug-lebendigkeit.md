@@ -1,6 +1,6 @@
 # EPIC-P86 — 3D-Tiefe: Fensterflug und lebendige Oberfläche (zuschaltbar)
 
-**Status:** In Umsetzung — Stufe 1 (T86.1–T86.3, „herausgelöst“), T86.7/T86.8 (Layout-Orientierung, Benachrichtigungs-Fenster) und der Kachel-Gluh (T86.4 teils) fertig auf `feat/p86-3d-tiefe-stufe1`, Nutzer-Vorabnahme 26./27.11.2026 (Dev-Server), Live-Abnahme nach P000 (T000.40); **Stufe 2 (three.js) entfallen** per Nutzerentscheid („lightweight und performant“, T86.0/T86.5). Offen: T86.4-Rest K2-Messung (Loadtest nur auf ausdrücklichen Auftrag) · **Phase:** P86 · **Dauer:** 1–2 Agenten-Wochen (Stufe 1) + 0,5–1 (Stufe 2 nach T86.0-Beschluss) · **Tracker:** [#565](https://github.com/securesight-ai/AncientVoid/issues/565)
+**Status:** In Umsetzung — Stufe-1-Code gemergt (PR #464; T86.1–T86.3, T86.4 Mikro-Tiefe, T86.6–T86.8); Stufe 2 entfallen (T86.0/T86.5); Live-Abnahme nach P000 (T000.40). Offen: nur T86.4-Rest K2-Messung (Loadtest nur auf ausdrücklichen Auftrag) · **Phase:** P86 · **Dauer:** 1–2 Agenten-Wochen (Stufe 1) · **Tracker:** [#565](https://github.com/securesight-ai/AncientVoid/issues/565)
 **Abhängigkeit:** keine blockierende (Quer-Epic, Muster P80/P85); P30/P31 bleiben On hold und unberührt. Sichtabnahme auf echtem Handy → [P000](EPIC-000-testsuite-fuer-menschen.md).
 
 ## 1. Ziel
@@ -183,25 +183,13 @@ Ablage nach `app/ui-scale.ts`-Muster (`ancientvoid.ctxMotion`):
   bestehende Layout-/z-index-Tests (dock-visibility, css-tokens) grün.
   Karten-Fokus-Flug (Session-Karte → Detail) bleibt für T86.4, wenn Stufe 1
   vom Nutzer als gut bewertet ist.
-- [ ] **T86.4 — Mikro-Tiefe + K2-Referenzmessung:** Press-/Hover-Lift,
-  Working-Punkt-Puls in Tiefe; Frame-Budget-Messung Session-Tail
-  (K2-Vergleich vorher/nachher, dokumentiert im Task-PR). Angefangen
-  (Nutzerwunsch 26.11.2026): der Rand der **fokussierten Kachel** glüht im
-  Puls (`depth3d-focus-glow`, 2.4 s Schleife) — die **Farbe folgt dem
-  Zustand** der Session (Akzent = arbeitet, `--call` = Frage/Freigabe/fertig,
-  `--err` = Fehler, `--fg-dim` ohne Puls = still), gelesen über den
-  StatusDot im Titelabschnitt (`:has`, T86.7). Nutzerfund 26.11.2026: der
-  erste Ansatz hob die Kachel per `translateZ` — das machte den Text unscharf
-  (Dauer-Skalierung); Transform auf Textflächen ist seither verboten,
-  Unschärfe gehört allein zu offenen Fenstern (`transform: none` ist als
-  Regressionstest in `workspace-tiles.spec.ts` verankert). Nutzerauftrag
-  27.11.2026 („dezent, subtil, mit Zweck“): ergänzt — **Press-Tiefe** für
-  Karten und Dock-Tasten (`:active`-Hub mit 140-ms-Übergang, nur während des
-  Drucks — greifbares Feedback) und **Ansicht öffnet sich als Fenster**:
-  Session-Ansicht am Handy (Karte → Detail) und Bildvorschau-Lightbox
-  fliegen einmal aus der Tiefe ein (`depth3d-enter`, endet exakt auf
-  `transform: none`, belegt in `3d-tiefe.spec.ts`). Offen: K2-Messung
-  (vor dem Abschluss-PR).
+- [x] **T86.4a — Mikro-Tiefe (Code):** Press-/Hover-Lift; fokussierte Kachel
+  glüht im zustandsfarbenen Puls (`depth3d-focus-glow`); Transform auf
+  Textflächen verboten (`workspace-tiles.spec.ts`); Press-Tiefe für
+  Karten/Dock; Session-Ansicht und Bildvorschau fliegen einmal ein
+  (`3d-tiefe.spec.ts`). Beleg: PR #464.
+- [ ] **T86.4b — K2-Referenzmessung:** Frame-Budget Session-Tail bei 30 ev/s
+  mit/ohne 3D (AC-P86-4); Loadtest nur auf ausdrücklichen Auftrag.
 - [x] **T86.7 — Layout-Orientierung (Nutzerwunsch 26.11.2026):**
   (a) Übersichtskarte zeigt links unten die **Kachel-Nummer** (`.card-tile-no`
   = `.tile-no` des Fensters, Schlüssel wie `tileRefOf`; main.tsx → App →
