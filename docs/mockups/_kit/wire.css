@@ -1,4 +1,4 @@
-/* EPIC-P99 (ADR-0143): Wireframe-Baukasten. Mobil zuerst, ohne Netz, ohne Web-Fonts.
+/* EPIC-P99 (ADR-0144): Wireframe-Baukasten. Mobil zuerst, ohne Netz, ohne Web-Fonts.
  * Bausteine: .wf-page .wf-stack .wf-row .wf-grid .wf-card .wf-box .wf-line .wf-img .wf-btn .wf-nav .wf-tag
  * Platzhalter: [data-ph] wird gestrichelt unterlegt — zeigt „hier kommt echter Inhalt“.
  * Grenzen: Handy < 600 px, Tablet ab 600 px, PC ab 900 px. Tokens über :root überschreibbar. */

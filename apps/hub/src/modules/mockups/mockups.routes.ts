@@ -5,7 +5,7 @@ import { MockupError, decideMockup, isProjectPathAllowed, listMockups, mockupCsp
 import type { RouteContext } from "../../route-context.ts";
 
 /**
- * EPIC-P99 (ADR-0143): Mockup-Werkstatt. Lesen ist `read`; die Entscheidung ist die einzige
+ * EPIC-P99 (ADR-0144): Mockup-Werkstatt. Lesen ist `read`; die Entscheidung ist die einzige
  * Schreibstelle und per Policy (`settings.manage`) Menschen vorbehalten. Zielwahl wie
  * `/api/release-notes` (`session=`/`project=`), Pfade nur innerhalb der `projectRoots`.
  */

@@ -1,7 +1,7 @@
 import type { Breakpoint, DesignPlan, MockupFidelity, MockupScreen, ScreenFile } from "@ancientvoid/contracts";
 
 /**
- * EPIC-P99 (ADR-0143): reine Logik der Entwürfe-Seite — Geräte, Einpassen, Dateiwahl.
+ * EPIC-P99 (ADR-0144): reine Logik der Entwürfe-Seite — Geräte, Einpassen, Dateiwahl.
  * Kernregel (AC-P99-2): das Iframe bekommt die **echte** CSS-Breite des Geräts; nur die Anzeige
  * wird skaliert, damit Medienabfragen des Entwurfs die Gerätebreite auswerten.
  */

@@ -8,7 +8,7 @@ import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService 
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 
-/** EPIC-P99 (ADR-0143): Mockup-Routen — Liste, Plan, selbstenthaltende Ansicht, Entscheidung, Grenzen. */
+/** EPIC-P99 (ADR-0144): Mockup-Routen — Liste, Plan, selbstenthaltende Ansicht, Entscheidung, Grenzen. */
 let base: string;
 let proj: string;
 let outside: string;
@@ -77,7 +77,7 @@ afterAll(async () => {
 const headers = (): { authorization: string } => ({ authorization: `Bearer ${token}` });
 const q = (extra = ""): string => `project=${encodeURIComponent(proj)}${extra}`;
 
-describe("mockups routes (integration, ADR-0143)", () => {
+describe("mockups routes (integration, ADR-0144)", () => {
   it("verlangt Anmeldung", async () => {
     expect((await app.inject({ method: "GET", url: `/api/mockups?${q()}` })).statusCode).toBe(401);
   });

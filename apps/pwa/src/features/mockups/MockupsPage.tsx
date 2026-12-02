@@ -27,7 +27,7 @@ const message = (e: unknown): string => (e instanceof Error ? e.message : String
 const target = (project: string): string => `project=${encodeURIComponent(project)}`;
 
 /**
- * EPIC-P99 (ADR-0143): Entwürfe — Wireframes und Mockups eines Projekts in Handy-, Tablet- und PC-Breite.
+ * EPIC-P99 (ADR-0144): Entwürfe — Wireframes und Mockups eines Projekts in Handy-, Tablet- und PC-Breite.
  * Liste der Sätze aus `docs/mockups/`, darunter der Betrachter mit echten Geräte-Breiten.
  */
 export function MockupsPage() {

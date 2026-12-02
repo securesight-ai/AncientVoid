@@ -1454,7 +1454,7 @@ function createHubApi(P: (path: string) => string) {
   releaseNotes: (target: string) => api<ReleaseNotesListReport>(P(`/api/release-notes?${target}`)),
   releaseNotesDetail: (target: string, mergeSha: string) =>
     api<ReleaseNotesDetail>(P(`/api/release-notes/detail?${target}&merge=${encodeURIComponent(mergeSha)}`)),
-  /** EPIC-P99 (ADR-0143): Entwürfe — lesen, selbstenthaltende Ansicht, Entscheidung. */
+  /** EPIC-P99 (ADR-0144): Entwürfe — lesen, selbstenthaltende Ansicht, Entscheidung. */
   mockups: (target: string) => stamped<{ sets: MockupSetSummary[] }>(P(`/api/mockups?${target}`)),
   mockup: (id: string, target: string) => stamped<{ summary: MockupSetSummary; plan: DesignPlan | null; report: unknown }>(P(`/api/mockups/${encodeURIComponent(id)}?${target}`)),
   mockupRender: async (id: string, target: string, path: string): Promise<{ html: string; unresolved: number; cachedAt: string | null }> => {

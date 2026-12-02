@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ArtifactPath } from "../attachments/artifact.ts";
 
 /**
- * EPIC-P99 (ADR-0143): Mockup-Werkstatt. Ein Entwurfs-Satz liegt als Ordner im Projekt
+ * EPIC-P99 (ADR-0144): Mockup-Werkstatt. Ein Entwurfs-Satz liegt als Ordner im Projekt
  * (`docs/mockups/<id>/`), Git ist die Quelle der Wahrheit (K7). Der Vertrag beschreibt nur
  * `design-plan.json` und die Listen-Antwort des Hubs — die Screens bleiben HTML-Dateien.
  */
@@ -108,7 +108,7 @@ export const DesignPlan = z.looseObject({
   brief: MockupBrief,
   breakpoints: z.array(Breakpoint).min(1).max(12).default([...DEFAULT_BREAKPOINTS]),
   screens: z.array(MockupScreen).min(1).max(60),
-  /** Klickbarer Prototyp erlaubt Skripte in der Sandbox (ADR-0143 §Sicherheit). */
+  /** Klickbarer Prototyp erlaubt Skripte in der Sandbox (ADR-0144 §Sicherheit). */
   interactive: z.boolean().default(false),
   flow: z.array(FlowEdge).max(300).default([]),
   direction: z.object({ ref: z.string().max(200).optional(), tokens: z.record(z.string(), z.string()).default({}) }).optional(),

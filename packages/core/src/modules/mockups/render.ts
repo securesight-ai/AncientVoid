@@ -3,7 +3,7 @@ import { dirname, posix } from "node:path";
 import { MOCKUP_FILE_MAX_BYTES, MockupError, resolveMockupFile } from "./store.ts";
 
 /**
- * EPIC-P99 (ADR-0143 §5): Ein Entwurf wird als **eine selbstenthaltene** HTML-Datei ausgeliefert —
+ * EPIC-P99 (ADR-0144 §5): Ein Entwurf wird als **eine selbstenthaltene** HTML-Datei ausgeliefert —
  * `_kit/`-Stile, Skripte (nur interaktiv) und lokale Bilder werden eingebettet, eine CSP ohne Netz
  * wird vorangestellt. Die PWA zeigt sie per `srcdoc` in einer Sandbox (Bearer-Token bleibt außerhalb).
  */

@@ -1,4 +1,4 @@
-// EPIC-P99 (ADR-0143): Entwürfe-Seite — Katalog Englisch (typgeprüft gegen de).
+// EPIC-P99 (ADR-0144): Entwürfe-Seite — Katalog Englisch (typgeprüft gegen de).
 export const en = {
   "mockups.title": "Mockups",
   "mockups.dock_title": "Mockups: view wireframes and mockups at phone, tablet and desktop width (EPIC-P99)",

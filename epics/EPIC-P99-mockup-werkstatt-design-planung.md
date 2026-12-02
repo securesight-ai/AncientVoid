@@ -61,7 +61,7 @@ gelesen (T99.9, Premortem 5).
 - **Prüfung (M2):** Gate-Engine statisch (Floor/Reflex/Finish, ≥ 40 eigenformulierte Regeln),
   Render-Prüfung an ≥ 5 Breiten mit dem vorhandenen Playwright, Fresh-Context-Review über das
   bestehende `reviews`-Modul, geordnete Nachbesserungs-Pässe mit Re-Prüfung.
-- ADR (nächstfreie Nummer, Stand heute 0143), i18n (Englisch-Pfad), Guide-Eintrag, E2E-Specs,
+- ADR (nächstfreie Nummer, Stand beim Schreiben 0143; durch Dark Fabric belegt, daher 0144), i18n (Englisch-Pfad), Guide-Eintrag, E2E-Specs,
   P000-Eintrag.
 
 ### Out
@@ -262,7 +262,7 @@ und Kataloge sind Plug-ins dahinter:
 ## 4. Aufgaben
 
 ### M1 — Sicht und Workflow (Nutzen sofort)
-- [x] **T99.1 — ADR + Vertrag.** ADR (0143 oder nächstfreie), Typen `MockupSet`, `MockupScreen`,
+- [x] **T99.1 — ADR + Vertrag.** ADR 0144 (0143 wurde währenddessen von Dark Fabric belegt), Typen `MockupSet`, `MockupScreen`,
   `DesignPlan` (Schema v1) in `packages/contracts`; Schema-Test mit gültigem/ungültigem Fixture;
   `unknownFields` sichtbar. *Messlatte: K5, K7.*
 - [x] **T99.2 — Hub-Modul `mockups`.** Umgesetzt in `packages/core/src/modules/mockups/` (Lesen,
@@ -309,7 +309,7 @@ und Kataloge sind Plug-ins dahinter:
   Iframe (im E2E gefunden). Tests: Modell (Übergänge), Core (Navigation gesperrt), E2E A → B → C mit bösartigem Link.
 - [x] **T99.9 — Offline und Teilen.** `/api/mockups…` im Service-Worker-Cache, die Seite zeigt „Stand von …“ (K10);
   „Teilen“ = Adresse des eigenen Hubs mit Hinweis auf Modus „Echt“ (kein öffentlicher Link). **Abweichung:** der Fleet-Test
-  entfällt in v1 — `/api/mockups` ist bewusst nicht fleet-routbar (ADR-0143 Nr. 10); die Seite arbeitet mit den
+  entfällt in v1 — `/api/mockups` ist bewusst nicht fleet-routbar (ADR-0144 Nr. 10); die Seite arbeitet mit den
   Projekten dieses Hubs. Der Offline-Pfad ist per Muster-Test belegt (E2E blockiert Service Worker); Geräteprobe → P000.
 
 ### M2 — Prüfen und Nachbessern

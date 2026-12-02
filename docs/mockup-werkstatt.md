@@ -3,7 +3,7 @@
 **Art:** how-to
 
 Wireframes und Mockups entstehen als Dateien unter `docs/mockups/<id>/` und erscheinen in der PWA unter
-**Mehr → Entwürfe** (`#/entwuerfe`). Vertrag und Grenzen: [ADR-0143](adr/0143-mockup-werkstatt.md).
+**Mehr → Entwürfe** (`#/entwuerfe`). Vertrag und Grenzen: [ADR-0144](adr/0144-mockup-werkstatt.md).
 
 ## Einen Entwurf anlegen
 

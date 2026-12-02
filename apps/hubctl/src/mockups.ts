@@ -5,7 +5,7 @@ import { MOCKUP_SCHEMA_VERSION, MockupId } from "@ancientvoid/contracts";
 import { MockupError, inventoryLoss, inventoryOf, listMockups, mergeReview, missingScreenFiles, mockupsDir, readMockup, reviewBriefFor, verifyMockup } from "@ancientvoid/core";
 
 /**
- * EPIC-P99 (ADR-0143) T99.8: `hubctl mockup` — lokal, ohne Hub und Token. Jede Ausgabe mit `--json` ist
+ * EPIC-P99 (ADR-0144) T99.8: `hubctl mockup` — lokal, ohne Hub und Token. Jede Ausgabe mit `--json` ist
  * versioniert (`schema`) und sprachneutral; `--dense` ist die kurze Textform für Agenten (Kontext sparen).
  * Exit 0/1/2 = ok/Befund/Fehler (Skript-Skill-Muster).
  */
@@ -207,7 +207,7 @@ export async function mockupCommand(argv: string[], io: MockupIo = { out: proces
         ".claude/skills/mockup/stages/verify.md",
         ".claude/skills/mockup/stages/polish.md",
         "docs/mockup-werkstatt.md",
-        "docs/adr/0143-mockup-werkstatt.md",
+        "docs/adr/0144-mockup-werkstatt.md",
       ];
       const checks: { path: string; ok: boolean }[] = [];
       for (const p of need) checks.push({ path: p, ok: await exists(join(root, p)) });

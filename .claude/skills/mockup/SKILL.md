@@ -6,7 +6,7 @@ description: Wireframes und Mockups planen, bauen, prüfen, nachbessern — Brie
 # Skill: mockup
 
 Querschnitts-Regeln: [`AGENTS.md`](../../../AGENTS.md). Dieser Skill dupliziert sie nicht.
-Vertrag und Sicherheitsgrenzen: [`ADR-0143`](../../../docs/adr/0143-mockup-werkstatt.md);
+Vertrag und Sicherheitsgrenzen: [`ADR-0144`](../../../docs/adr/0144-mockup-werkstatt.md);
 Epic: [`EPIC-P99`](../../../epics/EPIC-P99-mockup-werkstatt-design-planung.md).
 
 ## Zweck

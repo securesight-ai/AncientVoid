@@ -191,7 +191,7 @@ Spec: [pentest-seite.spec.ts](../../e2e/specs/pentest-seite.spec.ts)
 
 ### page:mockups — Mockups
 
-`#/entwuerfe`. Wireframes and mockups of a project (`docs/mockups/<id>/`, EPIC-P99, ADR-0143) at
+`#/entwuerfe`. Wireframes and mockups of a project (`docs/mockups/<id>/`, EPIC-P99, ADR-0144) at
 real phone, tablet and desktop width: the frame is the device's CSS width, only the display is scaled,
 so the mockup's media queries fire as on the device. "Real" mode drops the frame and fills the screen
 to view the mockup on the device itself. Variants can be compared and one picked (written to

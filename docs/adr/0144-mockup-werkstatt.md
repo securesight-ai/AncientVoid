@@ -1,4 +1,4 @@
-# ADR-0143 — Mockup-Werkstatt: Entwurfs-Sätze als Dateien, Ansicht in echter Gerätebreite
+# ADR-0144 — Mockup-Werkstatt: Entwurfs-Sätze als Dateien, Ansicht in echter Gerätebreite
 
 Status: angenommen (Nutzerauftrag 02.12.2026, „arbeite alles sauber ab“) · Bezug: EPIC-P99, ADR-0058
 (Datei-Betrachter, Sandbox), ADR-0130 (Ergebnisse im Chat), ADR-0142 (Ziele aus Dokumenten).
