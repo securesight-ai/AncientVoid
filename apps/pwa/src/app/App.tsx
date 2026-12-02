@@ -15,6 +15,7 @@ import { MediaPage } from "../features/media/MediaPage.tsx";
 import { DesktopPage } from "../features/desktop/DesktopPage.tsx";
 import { VaultTabs } from "../features/vault/VaultTabs.tsx";
 import { SwarmsPane } from "../features/swarm/SwarmsPane.tsx";
+import { FabricPane } from "../features/fabric/FabricPane.tsx";
 import { AutomationsPane } from "../features/automations/AutomationsPane.tsx";
 import { StatisticsPage } from "../features/statistics/StatisticsPage.tsx";
 import { TerminalPage } from "../features/terminal/TerminalPage.tsx";
@@ -222,6 +223,7 @@ export function App({
 
       {shown === "vault" && <VaultTabs {...(vaultFile ? { initialFile: vaultFile } : {})} initialTab={vaultTab} />}
       {shown === "swarms" && <SwarmsPane />}
+      {shown === "fabric" && <FabricPane />}
       {shown === "automationen" && <AutomationsPane />}
       {shown === "statistics" && <StatisticsPage {...(statTab ? { tab: statTab } : {})} />}
       {shown === "terminal" && <TerminalPage />}

@@ -110,6 +110,9 @@ Ein [Dark-Lauf](loops.md) verknüpft seinen Branch nach dem Pull Request als
 Trail `Ralph dark: <Ziel>` (`entire trail create` bzw. `link`). Das ist der
 einzige schreibende Zugriff des Hubs (ADR-0132 Nr. 9).
 
+- **Fabric (ADR-0143):** Hub-`EntireAdapter` (probe/prepare/observe/resolve/
+  syncApproved) validiert ProvenanceManifest; Profile `required|best-effort`,
+  Sync nur autorisiert privat — kein stiller Downgrade ([EPIC-P96](../epics/EPIC-P96-dark-fabric-entire.md)).
 - Not-Aus (`darkFactory.enabled`) stoppt auch das Schreiben.
 - Ohne CLI, Login oder Verknüpfung steht „Entire-Trail übersprungen — …“ im
   Verlauf; der Lauf geht unverändert weiter.

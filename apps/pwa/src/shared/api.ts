@@ -9,7 +9,7 @@ import type { KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, Kno
 import type { PentestJobDetail, PentestScanJob, PentestSettingsResponse, PentestStatus, PentestTargetsResponse, ScanProfile, ScanTargetEntry, ScanTool, ScanToolDecl } from "@ancientvoid/contracts";
 export type { PromptRecommendation, SkillArtifact, RewriteEngine, SkippedEngine };
 import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, BrowserAction, BrowserFeedbackInput, BrowserPick, BrowserStatus, BrowserTestCase, BrowserTestRun, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, GraphDiagnosis, GraphReport, ProjectTrust, FileRange, TreeListing, LoopInfo, LoopOnboardResult, LoopSpec, LoopTarget, ReleaseNotesDetail, ReleaseNotesListReport, DesignPlan, MockupSetSummary, SttStreamTicket, TerminalList, TerminalTarget, TerminalTicket, VaultBrowse, VaultFile, VaultListing, VaultRead, VaultState, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
-import type { EntireCheckpoint, EntireResult, EntireTimeline, EntireTrails, VcsSurfacesReport } from "@ancientvoid/contracts";
+import type { EntireCheckpoint, EntireResult, EntireTimeline, EntireTrails, FabricProjectSummary, FabricProjectView, VcsSurfacesReport } from "@ancientvoid/contracts";
 export type { TerminalTarget };
 import type { TtsSettingsPatch, TtsSettingsView, TtsStatusResponse } from "@ancientvoid/contracts";
 import type { SessionTextSearchResponse, TranscriptRole, UnifiedSearchResponse } from "@ancientvoid/contracts";
@@ -1768,6 +1768,12 @@ function createHubApi(P: (path: string) => string) {
   editQueued: (id: string, queueId: string, patch: QueuePatch) =>
     api<Ack>(P(`/api/sessions/${id}/queue/${queueId}`), { method: "PATCH", body: JSON.stringify(patch) }),
   /** EPIC-P40/EPIC-P60/EPIC-P83: Agenten-Swarms (Run→Team→Swarm, ADR-0077/0123). */
+  /** EPIC-P96 T96.11: Fabric-Observability. */
+  fabricList: async () => (await api<{ projects: FabricProjectSummary[] }>(P("/api/fabric/projects"))).projects,
+  fabricGet: (id: string) => api<FabricProjectView>(P(`/api/fabric/projects/${encodeURIComponent(id)}`)),
+  fabricStop: (id: string) => api<FabricProjectView>(P(`/api/fabric/projects/${encodeURIComponent(id)}/stop`), { method: "POST", body: "{}" }),
+  fabricResume: (id: string) => api<FabricProjectView>(P(`/api/fabric/projects/${encodeURIComponent(id)}/resume`), { method: "POST", body: "{}" }),
+  fabricCancel: (id: string) => api<FabricProjectView>(P(`/api/fabric/projects/${encodeURIComponent(id)}/cancel`), { method: "POST", body: "{}" }),
   swarmsScope: P("/api/swarms"),
   swarmList: () => api<Swarm[]>(P("/api/swarms")),
   swarmStart: (input: SwarmStart) =>

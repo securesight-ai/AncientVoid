@@ -40,6 +40,9 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   // EPIC-P40/EPIC-P60 (ADR-0064 §4, ADR-0077), EPIC-P83 (ADR-0123): Swarms steuern nur Menschen;
   // Lesen ist eine eigene Operation mit dem Allow-Set des bisherigen generischen `read`.
   if (path.startsWith("/api/swarms")) return method === "GET" || method === "HEAD" ? "swarm.read" : "swarm.manage";
+  // EPIC-P96 T96.11: Fabric-Observability — Lesen breit, Stop/Resume/Cancel nur Mensch.
+  if (path.startsWith("/api/fabric")) return method === "GET" || method === "HEAD" ? "fabric.read" : "fabric.control";
+
   // EPIC-P75 (ADR-0097): Sprachausgabe — Status wie Synthese sind die Fläche
   // eines Menschen; Agenten/Flotte/Displays beschallen den Dienst nicht.
   if (path === "/api/tts") return "voice.speak";

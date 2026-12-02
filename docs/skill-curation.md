@@ -37,6 +37,7 @@ node scripts/skill-runs.mjs extract [--since ISO] [--project P]   # Run-Datensä
 node scripts/skill-runs.mjs evaluate                          # Regeltreffer über den Bestand
 node scripts/skill-runs.mjs mine                              # wiederkehrende Befehlsfolgen
 npm run skills:curate -- [--since ISO] [--project P] [--apply] # Aggregation + Klassifikation
+npm run skills:curate -- --lessons <LearningCurateFeed.json>   # EPIC-P96 T96.10b Evidence-Quelle
 ```
 
 `--apply` wendet Diffs an, validiert mit `check:skills` +
@@ -44,6 +45,15 @@ npm run skills:curate -- [--since ISO] [--project P] [--apply] # Aggregation + K
 Erfolg ist nie Beleg: eine Lektion braucht ≥ `minRuns` (Default 2)
 verschiedene Sessions; maximal zwei Lektionen pro Lauf. Exit 0/1/2 = ok /
 Befund / Fehler. `--json` liefert dieselben Daten maschinenlesbar.
+
+### Fabric-Evidence (`--lessons`, EPIC-P96 T96.10b / AC-P96-10)
+
+`LearningCurateFeed` (`source: "fabric-evidence"`) aus Hub-/Factory-Evidence
+wird als zusätzliche Quelle gelesen. Projektlokale deterministische Lernsätze
+können als Regel-Kandidaten erscheinen; **globale** Lernsätze und alle mit
+`mutatesGlobalPolicy` landen nur unter `data/skill-curation/proposals/` — nie
+als Skill-/Policy-Diff. `skipsMandatoryGates: true` wird verworfen (Q11).
+Separate Human-/ADR-Freigabe bleibt Pflicht für globale Regeln (Q22).
 
 ## Startregeln und Muster
 

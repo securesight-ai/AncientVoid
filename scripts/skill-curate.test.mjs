@@ -119,6 +119,86 @@ describe("skill-curate (T72.9/T72.10)", () => {
     expect(git(root, "status", "--porcelain")).not.toBe(""); // Diff liegt im Arbeitsbaum
   });
 
+  it("T96.10b / AC-P96-10: Fabric-Evidence-Feed wird Quelle; global nur Proposal ohne Diff", async () => {
+    const feed = {
+      schemaVersion: 1,
+      source: "fabric-evidence",
+      projectId: "project-001",
+      generatedAt: "2026-12-02T04:00:00.000Z",
+      lessons: [
+        {
+          schemaVersion: 1,
+          id: "learn-local-cookie",
+          projectId: "project-001",
+          scope: "factory",
+          classification: "deterministic",
+          cause: "login redirect missing session cookie",
+          decisions: ["recovery:repair"],
+          evidenceIds: ["evidence-a", "evidence-b"],
+          requirement: "REQ-AUTH-001",
+          before: "failure@e2e",
+          after: "recovery:repair",
+          ruleSuggestion: "assert session cookie",
+          authorization: "project_local",
+          skipsMandatoryGates: false,
+          mutatesGlobalPolicy: false,
+          recordedAt: "2026-12-02T04:00:00.000Z",
+        },
+        {
+          schemaVersion: 1,
+          id: "learn-global-deny",
+          projectId: "project-001",
+          scope: "global",
+          classification: "deterministic",
+          cause: "would soften policy",
+          decisions: [],
+          evidenceIds: ["evidence-c"],
+          requirement: "REQ-AUTH-001",
+          before: "strict",
+          after: "loose",
+          ruleSuggestion: "allow agent loops.start",
+          authorization: "none",
+          skipsMandatoryGates: false,
+          mutatesGlobalPolicy: false,
+          recordedAt: "2026-12-02T04:00:00.000Z",
+        },
+      ],
+    };
+    const feedFile = join(tmp, "feed.json");
+    writeFileSync(feedFile, JSON.stringify(feed));
+    const stateDir = join(tmp, "state");
+    const r = await curate({ runs: [], stateDir, lessonsFile: feedFile });
+    expect(r.verdict).toBe("ACCEPTED");
+    expect(r.fabric_lessons_ingested).toBe(2);
+    expect(r.lessons.length).toBe(2);
+    expect(r.lessons.every((l) => l.diffs.length === 0)).toBe(true);
+    const global = r.lessons.find((l) => l.id === "learn-global-deny");
+    expect(global.fabric.proposalOnly).toBe(true);
+    expect(global.fabric.mutatesGlobalPolicy).toBe(false);
+    expect(existsSync(join(stateDir, "proposals", "learn-global-deny.json"))).toBe(true);
+  });
+
+  it("T96.10b Q22: mutatesGlobalPolicy=true im Feed wird verworfen", async () => {
+    const feed = {
+      schemaVersion: 1,
+      source: "fabric-evidence",
+      lessons: [
+        {
+          id: "learn-evil",
+          scope: "global",
+          classification: "deterministic",
+          evidenceIds: ["evidence-x"],
+          mutatesGlobalPolicy: true,
+          skipsMandatoryGates: false,
+        },
+      ],
+    };
+    const r = await curate({ runs: [], stateDir: join(tmp, "state"), lessonsFile: feed });
+    expect(r.fabric_lessons_ingested).toBe(0);
+    expect(r.lessons).toEqual([]);
+    expect(r.verdict).toBe("NO_CHANGE");
+  });
+
   it("Falscher Anker im Ziel-Arbeitsbaum → REJECTED (check:skills rot)", async () => {
     const root = mirrorForApply();
     const catalogPath = join(root, ".claude", "skills", "_shared", "skill-checks.json");

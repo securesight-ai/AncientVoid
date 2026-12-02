@@ -115,6 +115,14 @@ here (ADR-0123).
 
 Spec: [swarm.spec.ts](../../e2e/specs/swarm.spec.ts)
 
+### page:fabric — Dark Fabric projects
+
+`#/fabric`. Dark Fabric projects (EPIC-P96, ADR-0143): list with
+phase/topology/blockers; detail shows DAG, budget/reserve, evidence,
+capture/sync, soft-stop/resume/cancel. LoopPanel unchanged.
+
+Spec: [fabric.spec.ts](../../e2e/specs/fabric.spec.ts)
+
 ### page:automationen — Automations
 
 ![Automations list with a weekly audit plan](assets/automationen-01.png)
@@ -310,6 +318,10 @@ without a prompt or as a copy; "runs elsewhere" is shown. Spec: [discovery.spec.
 ### feature:evaluation
 
 Evaluation series on the Statistics page (`#/statistik/evaluation`), same table as the Markdown report. Spec: [evaluation.spec.ts](../../e2e/specs/evaluation.spec.ts)
+
+### feature:fabric
+
+Dark Fabric project pane — see [page:fabric](#pagefabric--dark-fabric-projects). Spec: [fabric.spec.ts](../../e2e/specs/fabric.spec.ts)
 
 ### feature:files
 

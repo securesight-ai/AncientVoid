@@ -1,0 +1,49 @@
+handoverVersion: 1
+taskId: T96.5
+loop: ralph-hub
+repo: AncientVoid
+baseSha: b697c9570a2faf20ce7b75190e2181302def50ba
+headSha: 6e7c21f391fe1ea01826642df1a7757ab8917cee
+depsSatisfied: [T96.3, T96.4]
+tests:
+  - cmd: npx vitest run packages/core/test/modules/fabric/plan-patch.test.ts
+    result: green
+    evidence: stdout 10/10 passed (Q06/Q07/Q08, split/merge/apply/CAS)
+  - cmd: npx vitest run packages/core/test/modules/fabric/ packages/contracts/test/fabric/schemas.test.ts packages/core/test/modules/dark-factory/factory.test.ts
+    result: green
+    evidence: stdout 65/65 passed (fabric + schemas + dark Regression)
+  - cmd: npm run typecheck
+    result: green
+    evidence: stdout exit 0
+  - cmd: npx eslint packages/core/src/modules/fabric packages/core/test/modules/fabric
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:arch
+    result: green
+    evidence: stdout no dependency violations
+  - cmd: npm run check:epics
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:ids
+    result: green
+    evidence: stdout exit 0
+gates:
+  - name: fabric/plan-patch.test.ts (Validator/Planner/Evidence)
+    result: green
+  - name: typecheck
+    result: green
+  - name: check:arch
+    result: green
+  - name: check:epics
+    result: green
+blockers: []
+provenance:
+  capture: none
+  checkpointId: null
+  manifestRef: null
+notes: >
+  Planner-Adapter (FabricPlannerAdapter) und deterministischer PlanPatch-Validator
+  unter packages/core/src/modules/fabric. REQ-Erhalt, Ownership/Budget, Zyklen, CAS;
+  Apply drainet betroffene Leases und invalidiert Evidence transitiv (unbetroffene
+  Factories bleiben gültig). Nächste Hub-Aufgabe T96.8 (Integration) oder parallel
+  T96.9 (Shadow) — laut Epic-Reihenfolge.

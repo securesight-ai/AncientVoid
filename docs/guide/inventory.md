@@ -2,7 +2,7 @@
 
 **Art:** referenz
 
-**Stand:** 2026-11-16 (EPIC-P62 T62.1) · **Zweck:** verbindliche Flächenliste für
+**Stand:** 2026-12-02 (EPIC-P96 T96.11 / REPAIR-4) · **Zweck:** verbindliche Flächenliste für
 Guide (T62.4), Videos (T62.5) und Promo-Feature-Grid (T62.6). · **Gate:**
 `apps/pwa/test/guide-inventory.test.ts` — neue Seite/Layer/Feature ohne
 Eintrag ist rot (AC-P62-1, Fail loud).
@@ -35,6 +35,7 @@ Regeln:
 | page:pc | PC workspace: session tiles and layouts | `#/pc` | desktop |
 | page:vault | Notes vault with folder picker | `#/notizen` | vault |
 | page:swarms | Agent swarms: plan, dispatch, gates, deliveries | `#/swarms` | swarm |
+| page:fabric | Dark Fabric projects: DAG, budget, evidence, blockers, soft-stop/resume/cancel | `#/fabric` | fabric |
 | page:automationen | Automations: schedules and run history | `#/automationen` | automations |
 | page:statistics | One analysis page with tabs: session/turn/gate/tool statistics, host monitoring, AI server metrics, inference token tempo, evaluation series | `#/statistik` (+`/hosts`, `/hosts/<id>`, `/metriken`, `/inferenz`, `/evaluation`) | statistik |
 | page:terminal | Allowlisted SSH/local shell in the PWA | `#/terminal` | terminal |
@@ -76,6 +77,7 @@ Regeln:
 | feature:devices | Device pairing and token management | auth |
 | feature:discovery | Discovered sessions: preview and takeover | discovery |
 | feature:evaluation | Evaluation series: raw values per arm and task as median, mean and range (EPIC-P84) | evaluation |
+| feature:fabric | Dark Fabric project pane: DAG, budget, evidence, capture/sync, stop/resume/cancel (EPIC-P96) | fabric |
 | feature:files | File viewers and language diagnostics | file-viewers |
 | feature:fleet | Multi-host fleet views and steering | fleet |
 | feature:forge | Forge context: issues, reviews, CI | forge-review |

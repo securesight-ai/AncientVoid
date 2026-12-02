@@ -1,0 +1,56 @@
+handoverVersion: 1
+taskId: T96.3
+loop: ralph-hub
+repo: AncientVoid
+baseSha: b485770cae31ac421885f5aecc65862093d6aca2
+headSha: 60c25adc81552f6e6b4fa004b9639c54d26781e5
+depsSatisfied: [T96.2a]
+tests:
+  - cmd: npx vitest run packages/contracts/test/approvals/policy.test.ts
+    result: green
+    evidence: stdout 19/19 passed (inkl. T96.3 Child-Admission-Block)
+  - cmd: npx vitest run packages/contracts/test/fabric/schemas.test.ts
+    result: green
+    evidence: stdout 11/11 passed (inkl. Root/ChildGrant)
+  - cmd: npx vitest run packages/core/test/modules/fabric/
+    result: green
+    evidence: stdout 12/12 passed (admission + single-factory)
+  - cmd: npx vitest run packages/core/test/modules/dark-factory/factory.test.ts
+    result: green
+    evidence: stdout 24/24 passed (Regression)
+  - cmd: npm run typecheck
+    result: green
+    evidence: stdout exit 0
+  - cmd: npx eslint packages/contracts/src/approvals/policy.ts packages/contracts/src/fabric packages/core/src/modules/fabric packages/core/test/modules/fabric
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:arch
+    result: green
+    evidence: stdout no dependency violations
+  - cmd: npm run check:epics
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:ids
+    result: green
+    evidence: stdout exit 0
+gates:
+  - name: policy.test.ts + fabricChildPolicyFor
+    result: green
+  - name: fabric/admission.test.ts
+    result: green
+  - name: typecheck
+    result: green
+  - name: check:arch
+    result: green
+  - name: check:epics
+    result: green
+blockers: []
+provenance:
+  capture: none
+  checkpointId: null
+  manifestRef: null
+notes: >
+  Policy additiv: fabric.childAdmit HTTP-deny überall; agent:/bridge: loops.start
+  weiter deny. FabricAdmission = Capability-Broker (Schnittmenge), Budget-Ledger
+  mit Abschlussreserve, Revocation/Not-Aus via mayAct. Nächste Aufgabe T96.4
+  (persistenter Projektzustand/DAG) parallel möglich.
