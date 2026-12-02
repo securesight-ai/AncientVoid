@@ -184,7 +184,10 @@
 /* EPIC-P43 T43.6: Reiter und Tasten können in schmalen Kacheln umbrechen. */
 .tile-top .session-top-actions {
   flex-wrap: wrap;
-  justify-content: flex-start;
+  /* Rechts bundig: Verbindungspunkt, Herauslösen und Schließen passen in einer schmalen
+   * Kachel nicht in die erste Zeile. Links bundig standen sie als vereinzelte Symbole am
+   * linken Rand unter dem Titel; rechts bundig setzen sie die Tastenzeile fort (02.12.2026). */
+  justify-content: flex-end;
   align-items: center;
   row-gap: 4px;
 }
@@ -292,12 +295,17 @@
   place-items: center;
   font-size: var(--text-xl);
   border-radius: var(--radius);
+  /* Wie die Reiter links: ein Rand macht aus dem ⋮ einen greifbaren Knopf. */
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-sizing: border-box;
 }
 /* Gleiche Rückmeldung wie die Reiter nebenan: der Kopf soll sich wie eine
  * zusammengehörige Leiste bedienen lassen, nicht wie ein Haufen einzelner Symbole. */
 .session-menu summary:hover,
 .session-menu summary:focus-visible {
   background: var(--bg-hover);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .session-menu summary::-webkit-details-marker {
