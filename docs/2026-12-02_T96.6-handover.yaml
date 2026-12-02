@@ -3,7 +3,7 @@ taskId: T96.6
 loop: ralph-hub
 repo: AncientVoid
 baseSha: 3701c01af2df86f359241c30f3cdb2b8ec2f20a1
-headSha: PENDING
+headSha: PENDING_FINAL
 depsSatisfied: [T96.1]
 depsDeferred: []
 tests:
