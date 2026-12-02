@@ -231,7 +231,12 @@ T94.9 → T94.10. Jeder Defekt-PR trägt `Fixes #<nr>` (`docs/issues.md`).
   Beleg: Lauf `46504630718` endete 30.11.20:50:41Z, Ticket #586 um 20:51:06Z angelegt —
   **25 Sekunden** von Laufende bis Ticket. Doku: `af8a5d41`, `a5425ae6`.
 - [ ] **T94.5 Drift-Audit.** `scripts/issue-audit.mjs` mit Test (Vokabular und `classifyEpicText` aus `scripts/epic-status.mjs` wiederverwenden); Job `audit` in `nightly-bugs.yml`; zwei Läufe Schattenbetrieb, dann Auto-Close für Klasse a; gepinntes Drift-Issue; „Bestand"-Tabelle in `docs/issues.md` streichen. Beleg: Audit-Ausgabe zweier Läufe.
-- [ ] **T94.6 `check:ids`.** Skript mit Test; `npm run check:ids` in `gate` und `verify`; Negativprobe mit Wegwerf-Branch (Beleg: roter `verify` mit Run-ID); `main` ohne Doppel-IDs; Baseline nach der Bereinigung wieder entfernen.
+- [x] **T94.6 `check:ids`.** Skript mit Test; `npm run check:ids` in `gate` und `verify`; Negativprobe mit Wegwerf-Branch (Beleg: roter `verify` mit Run-ID); `main` ohne Doppel-IDs; Baseline nach der Bereinigung wieder entfernen.
+
+  Beleg: Negativprobe PR #695 (Wegwerf-Zweig, geschlossen) — `verify` rot in Lauf
+  [`46937714346`](https://github.com/securesight-ai/AncientVoid/actions/runs/46937714346),
+  Ursache genau `check:ids`; `main` ohne Doppel-IDs (dieser PR); eine Baseline war nie nötig
+  (`main` war zur Merge-Zeit sauber).
 - [x] **T94.7 Closing-Keywords.** Regel nach §3.5 in `docs/issues.md`, PR-Template und `pr-review`; Verweis in `git-workflow`. (Beleg: `07499fe0`, PR #574.)
 - [ ] **T94.8 E2E im PR-Gate.** Entscheidungsvorlage nach §3.6; Nutzervotum; bei Variante A: Job, Messbericht nach 14 Tagen (Merge-Durchlaufzeit vorher/nachher, Skill `messlauf`), dann Required; bei Variante B: ADR mit Begründung und Ersatzabsicherung. AGENTS.md, Runbook und Skill `gates` nachziehen.
 - [ ] **T94.9 Zeitplan.** Cron abseits der vollen Stunde; Soll-Zeiten an den vier Stellen nachziehen; Messreihe über sechs Läufe im Runbook.
