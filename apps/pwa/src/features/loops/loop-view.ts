@@ -6,7 +6,7 @@ interface LoopGate {
   detail?: string;
 }
 
-export interface LoopTask {
+interface LoopTask {
   id: string;
   text: string;
   status: "open" | "current" | "done";
