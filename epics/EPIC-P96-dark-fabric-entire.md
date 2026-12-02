@@ -58,7 +58,7 @@ Jeder Task: ein Loop, ein Repo, erfüllte Dependencies, Handover mit SHA/Tests (
 
 ### Spur H — Hub / `ralph-hub` dark (AncientVoid)
 
-- [ ] **T96.1** ADR-Entwurf (Nummer prüfen, Vorschlag 0134) + Ist-Analyse ADR-0129/0133, `policy.test.ts`, K7, DarkFactory, Entire, S02/S04/E26, 0058-Rand. Keine Runtime. **Loop:** `ralph-hub` · **AC:** AC-P96-1/2/5 · **Deps:** Go
+- [x] **T96.1** ADR-Entwurf (**0143**; Vorschlag 0134 belegt) + Ist-Analyse ADR-0129/0133, `policy.test.ts`, K7, DarkFactory, Entire, S02/S04/E26, 0058-Rand. Keine Runtime. Verifiziert 02.12.2026. **Loop:** `ralph-hub` · **AC:** AC-P96-1/2/5 · **Deps:** Go · Belege: [ADR-0143](../docs/adr/0143-dark-fabric.md), [Ist-Analyse](../docs/2026-12-02_T96.1-ist-analyse-dark-fabric.md)
 - [ ] **T96.2a** Versionierte Schemas in `packages/contracts`: ProjectSpec, FactoryContract, TaskSpec, PlanPatch, Evidence, FactoryResult, ProvenanceManifest + Consumer-Tests. **Loop:** `ralph-hub` · **AC:** AC-P96-3 · **Deps:** T96.1
 - [ ] **T96.2b** Single-Factory-Adapter: bestehender Feature-/Dark-Pfad als trivialer Ein-Knoten-Plan ohne Regression (`ralph-hub` dark Tests grün). **Loop:** `ralph-hub` · **AC:** AC-P96-1 · **Deps:** T96.2a
 - [ ] **T96.3** Interne Child-Admission, attenuierte Grants, Budget-Ledger inkl. Abschlussreserve, Revocation/Not-Aus; Policy-Matrix additiv, `agent:`/`bridge:` bleiben deny. **Loop:** `ralph-hub` · **AC:** AC-P96-2/8 · **Deps:** T96.2a
@@ -168,5 +168,5 @@ Negativmatrix Q01–Q25: Konzept §16.4 (IDs dort = Kurzform der AC hier).
 - [x] Menschliches Go zur Implementierung
 - [ ] `av-zugang list` zeigt benötigte Namen (sonst Mensch: `sudo av-zugang-edit secrets|rules`; Agent fragt nie nach Werten)
 - [ ] Zielrepo je Task klar (`AncientVoid` vs `securesight-factory`)
-- [ ] T96.1 Baseline gelesen; Contract-Owner und ADR-Nummer dokumentiert
+- [x] T96.1 Baseline gelesen; Contract-Owner (`@ancientvoid/contracts`) und ADR-Nummer (**0143**) dokumentiert
 - [ ] Ein Task = ein Dark-/Factory-Lauf; Handover-Schema aus Konzept §16.1

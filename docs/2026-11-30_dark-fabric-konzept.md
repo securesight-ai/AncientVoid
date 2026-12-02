@@ -25,7 +25,7 @@ Die Architektur trennt kognitive Arbeit (LLMs) von deterministischer Steuerung (
 | Ausschließlich menschlicher Start | Keine autonome Delegation | Begrenzter interner Child-Admission-Pfad |
 | Lernsätze aus menschlicher Korrektur | Verpasst autonome Erkenntnisse | Evidence-basierte Lernschleife |
 
-Die Stärken von P96 bleiben: Shadowing, Paritätsbericht, Differenz-Fingerprints, innere Prüfung, Lernsätze, Journal, Not-Aus, Policies und Limits. Das ursprüngliche P96 (30.11.2026) ist die Ausgangsbasis, nicht ein bereits implementiertes System. P91 Spur A, ADR-0129/0133, S02/S04, E26, K7 und Planentwurf 0058 müssen im Code verifiziert werden. P30/P31 bleiben On hold; P95 wird nicht pauschal gegated.
+Die Stärken von P96 bleiben: Shadowing, Paritätsbericht, Differenz-Fingerprints, innere Prüfung, Lernsätze, Journal, Not-Aus, Policies und Limits. Das ursprüngliche P96 (30.11.2026) ist die Ausgangsbasis, nicht ein bereits implementiertes System. P91 Spur A, ADR-0129/0133, S02/S04, E26, K7 und Planentwurf 0058: Baseline in T96.1 verifiziert ([Ist-Analyse](2026-12-02_T96.1-ist-analyse-dark-fabric.md), [ADR-0143](adr/0143-dark-fabric.md)). P30/P31 bleiben On hold; P95 wird nicht pauschal gegated.
 
 ## 2. Forschungsgrundlagen und Ableitung
 
@@ -1030,7 +1030,7 @@ flowchart TD
 | D Shadow & Recovery | T96.9–10 | Parität, Fingerprints, Recovery, Lernen |
 | E Qualification | T96.11–12 | UI/CLI, reale autonome E2E, Benchmarks |
 
-Konkrete Tasks, Abhängigkeiten und AC stehen in der separaten [`EPIC-P96-dark-fabric-entire.md`](../epics/EPIC-P96-dark-fabric-entire.md). Die alte Schätzung 2–3 Agenten-Wochen ist wegen des größeren Scopes neu zu bewerten. Tracker und ADR-Nummer erst nach Repo-Abgleich. Menschliches Go erteilt (Dark-Lauf 02.12.2026 = Startcheck Go); Child-Aufträge danach autonom.
+Konkrete Tasks, Abhängigkeiten und AC stehen in der separaten [`EPIC-P96-dark-fabric-entire.md`](../epics/EPIC-P96-dark-fabric-entire.md). Die alte Schätzung 2–3 Agenten-Wochen ist wegen des größeren Scopes neu zu bewerten. ADR-Nummer nach Repo-Abgleich: **0143** (Entwurf T96.1). Tracker ggf. später. Menschliches Go erteilt (Dark-Lauf 02.12.2026 = Startcheck Go); Child-Aufträge danach autonom.
 
 ### 15.1 Acceptance Criteria im Überblick
 
