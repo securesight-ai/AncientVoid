@@ -16,7 +16,7 @@
 //
 // Exit 0 = fertig; 1 = missing-Liste (abarbeiten, dann wieder aufrufen); 2 = Aufruf falsch.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -139,6 +139,9 @@ export function tick({ pr: prNumber, epic, tasks, cwd = process.cwd() }) {
     // bleibt unter 100 Zeichen (commit-msg-Hook), die Liste steht im Body.
     const titel = done.length > 3 ? `${done.length} Aufgaben` : done.join(", ");
     git(dir, ["commit", "--quiet", "-m", `. d epic-${epic.toLowerCase()}: Beleg für ${titel} nach Merge von PR #${prNumber}\n\nAufgaben: ${done.join(", ")}\n\nCo-Authored-By: finish-gate <noreply@ancientvoid.local>`]);
+    // Der pre-push-Hook fährt lint und typecheck — ohne node_modules im Wegwerf-Worktree findet er
+    // eslint nicht (gesehen am Beleg für EPIC-P96). Abhängigkeiten des Aufrufers leihen, nie --no-verify.
+    if (!existsSync(join(dir, "node_modules")) && existsSync(join(root, "node_modules"))) symlinkSync(join(root, "node_modules"), join(dir, "node_modules"), "dir");
     git(dir, ["push", "--quiet", "-u", "origin", branch]);
     const url = gh(["pr", "create", "--base", "main", "--head", branch, "--title", `. d epic-${epic.toLowerCase()}: Beleg für ${titel} nach Merge von PR #${prNumber}`, "--body", `Setzt den Beleg für ${done.map((t) => `**${t}**`).join(", ")} aus PR #${prNumber} (Merge ${evidence.sha}). Erstellt von \`scripts/finish-gate.mjs tick\` — die Checkbox ist Ausgabe des Gates, nicht des Agenten.`]);
     gh(["pr", "merge", String(url.split("/").pop()), "--auto", "--merge", "--delete-branch"]);
