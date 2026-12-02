@@ -414,7 +414,7 @@ statt Werkzeug; Nutzen als Messhypothese über vier Wochen; abgeschlossene Epics
 unberührt.
 
 ## Nutzerauftrag vom 02.12.2026 — Mockup-Werkstatt
-[P99](EPIC-P99-mockup-werkstatt-design-planung.md): Seite „Entwürfe“ mit Wireframes in echter Handy-/Tablet-/PC-Breite, Skill-Workflow und `hubctl mockup`; Prüfung (Gates, Render, Review) in M2. **Planungsentwurf, Umsetzung braucht Go**; 5–7 Agenten-Wochen.
+[P99](EPIC-P99-mockup-werkstatt-design-planung.md): Seite „Entwürfe“ mit Wireframes in echter Handy-/Tablet-/PC-Breite, Skill-Workflow und `hubctl mockup`; Prüfung (Gates, Render, Review) in M2. **in Umsetzung seit 02.12.2026** (Tracker #701); 5–7 Agenten-Wochen.
 
 ## Reihenfolge & Gating
 
