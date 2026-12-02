@@ -213,6 +213,16 @@ describe("EPIC-P96 T96.3: Child-Admission + Revocation (AC-P96-2/8)", () => {
     expect(second.ok && second.grant.parentGrantId).toBe("grant-child-builder");
   });
 
+  it("Reserve aufgebraucht: Admission scheitert ehrlich statt mit ZodError", () => {
+    const admission = new FabricAdmission(rootGrant());
+    // verification und integration zahlen beide aus der Abschlussreserve (20 min) — der erste verzehrt sie.
+    const first = admission.admitChild({ root: rootGrant(), contract: factory(), role: "verification", grantId: "grant-verifier-1", issuedAt: at, fabricEnabled: true, projectAllowed: true });
+    expect(first.ok).toBe(true);
+    const second = admission.admitChild({ root: rootGrant(), contract: factory(), role: "integration", grantId: "grant-integration-2", issuedAt: at, fabricEnabled: true, projectAllowed: true });
+    expect(second).toEqual({ ok: false, reason: expect.stringContaining("Reserve") });
+    expect(admission.child("grant-integration-2")).toBeUndefined();
+  });
+
   it("PM96-1: ein widerrufener Parent im Ledger lässt kein Child zu, auch nicht mit behauptetem revokedAt: null", () => {
     const root = rootGrant();
     const admission = new FabricAdmission(root);

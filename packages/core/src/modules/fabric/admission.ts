@@ -247,8 +247,8 @@ export class FabricAdmission {
             completionReserveMinutes: 0,
           };
     const slice = clampBudget(requested, ceiling);
-    if (slice.maxRuntimeMinutes < 1 && pool === "spendable") {
-      return { ok: false, reason: "Kein Spendable-Budget (Abschlussreserve geschützt)" };
+    if (slice.maxRuntimeMinutes < 1) {
+      return { ok: false, reason: pool === "spendable" ? "Kein Spendable-Budget (Abschlussreserve geschützt)" : "Kein Reserve-Budget (Abschlussreserve aufgebraucht)" };
     }
 
     const reserved = this.ledger.reserve(input.grantId, slice, pool);
