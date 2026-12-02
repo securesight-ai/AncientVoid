@@ -12,6 +12,16 @@ Wireframes und Mockups entstehen als Dateien unter `docs/mockups/<id>/` und ersc
 2. Oder von Hand: `hubctl mockup new <slug> --goal "<Ziel>"` legt den Ordner aus
    [`docs/mockups/_template/`](mockups/_template/design-plan.json) an.
 
+## Prüfen und nachbessern
+
+- `hubctl mockup verify <id> [--render]` — 46 statische Regeln in drei Stufen (Floor blockiert, Reflex ist mit
+  begründetem Eintrag in `gates.overrides[]` überstimmbar, Finish ist Hinweis); mit `--render` zusätzlich Messung an
+  360, 390, 820, 1180 und 1440 px (Überlauf, Tippfläche, Überdeckung, Konsole). Ohne Browser steht im Bericht
+  „Render nicht gelaufen“ (Exit 2), nie ein stilles Grün.
+- `hubctl mockup review-brief <id>` und `review-merge <id> <datei>` — frische Durchsicht ohne Baukontext.
+- `hubctl mockup compare <vorher> <nachher>` — Inventar-Schutz bei Nachbesserungen.
+- Die Seite Entwürfe zeigt Floor/Reflex/Finish je Screen, das Alter des Berichts und springt zur Fundstelle.
+
 ## Aufbau eines Satzes
 
 | Datei | Zweck |
@@ -19,7 +29,7 @@ Wireframes und Mockups entstehen als Dateien unter `docs/mockups/<id>/` und ersc
 | `design-plan.json` | maschinenlesbarer Plan (Schema v1: Ziel, Breiten, Screens, Varianten, Flow, Entscheidung) |
 | `DESIGN.md`, `DIRECTION.md` | Begründungen und Richtungen für Menschen |
 | `screens/<id>.lo.html` | Wireframe; `<id>.b.lo.html` ist Variante B, `*.hi.html` die ausgearbeitete Fassung |
-| `verify/report.json` | Prüfbericht (Floor-Befunde, Render gelaufen ja/nein) |
+| `verify/report.json` | Prüfbericht (Floor/Reflex/Finish je Screen, Render gelaufen ja/nein, frische Durchsicht) |
 
 Gemeinsamer Baukasten: [`docs/mockups/_kit/wire.css`](mockups/_kit/wire.css).
 
