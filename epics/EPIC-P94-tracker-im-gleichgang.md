@@ -219,7 +219,7 @@ T94.9 → T94.10. Jeder Defekt-PR trägt `Fixes #<nr>` (`docs/issues.md`).
   #421 „in Umsetzung“; BUG-0170→#569, BUG-0302→#568; Tracker-Issues P86→#565, P91→#566,
   P96→#696, P98→#697; Altbestand-Ausnahme (inkl. P93/#554) in `docs/issues.md`;
   Doppel-IDs gelöst: `bug-0188` (Akte umnummeriert) und `bug-0335` (diese Akte →
-  `BUG-0344`, Issue-#665-Titel angeglichen; die freie Nummer 0335 bleibt dem früheren
+  `BUG-0345`, Issue-#665-Titel angeglichen; die freie Nummer 0335 bleibt dem früheren
   Issue #663 für seine noch ausstehende Akte); `check:ids` grün.
 - [x] **T94.3 Lauf-Ticket.** `reportFailures` und `closeResolved` um den Lauf-Schlüssel erweitern; Spec-Liste über `parseJUnit` aus den Berichtsartefakten; Zähler der roten Läufe in Folge; Kommentar bei geänderter Spec-Liste; Artefakt-Download im `report`-Job (`github-token`, Run-ID). Tests mit aufgezeichnetem Bericht als Fixture, rot→grün.
 
