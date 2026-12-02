@@ -1,0 +1,36 @@
+/** EPIC-P96 / ADR-0143: Dark-Fabric-Verträge (Schema-Owner `@ancientvoid/contracts`). */
+
+export {
+  AcId,
+  ContentDigest,
+  FABRIC_SCHEMA_VERSION,
+  FabricBlueprint,
+  FabricBudget,
+  FabricId,
+  FabricOwnership,
+  FabricPromotion,
+  FabricProvenanceProfile,
+  FabricRiskProfile,
+  GitSha,
+  NfrId,
+  OwnershipPath,
+  ReqId,
+  RequirementId,
+} from "./common.ts";
+
+export { ProjectSpec, ProjectTarget } from "./project.ts";
+export { Evidence, EvidenceResult } from "./evidence.ts";
+export {
+  FactoryContract,
+  FactoryResult,
+  FactoryResultStatus,
+  TaskSpec,
+} from "./factory.ts";
+export { PlanPatch, PlanPatchType } from "./plan.ts";
+export {
+  CaptureStatus,
+  ProvenanceEntire,
+  ProvenanceHarness,
+  ProvenanceManifest,
+  SyncStatus,
+} from "./provenance.ts";

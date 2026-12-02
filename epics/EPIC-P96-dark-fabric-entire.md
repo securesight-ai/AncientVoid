@@ -59,7 +59,7 @@ Jeder Task: ein Loop, ein Repo, erfüllte Dependencies, Handover mit SHA/Tests (
 ### Spur H — Hub / `ralph-hub` dark (AncientVoid)
 
 - [x] **T96.1** ADR-Entwurf (**0143**; Vorschlag 0134 belegt) + Ist-Analyse ADR-0129/0133, `policy.test.ts`, K7, DarkFactory, Entire, S02/S04/E26, 0058-Rand. Keine Runtime. Verifiziert 02.12.2026. **Loop:** `ralph-hub` · **AC:** AC-P96-1/2/5 · **Deps:** Go · Belege: [ADR-0143](../docs/adr/0143-dark-fabric.md), [Ist-Analyse](../docs/2026-12-02_T96.1-ist-analyse-dark-fabric.md)
-- [ ] **T96.2a** Versionierte Schemas in `packages/contracts`: ProjectSpec, FactoryContract, TaskSpec, PlanPatch, Evidence, FactoryResult, ProvenanceManifest + Consumer-Tests. **Loop:** `ralph-hub` · **AC:** AC-P96-3 · **Deps:** T96.1
+- [x] **T96.2a** Versionierte Schemas in `packages/contracts`: ProjectSpec, FactoryContract, TaskSpec, PlanPatch, Evidence, FactoryResult, ProvenanceManifest + Consumer-Tests. Verifiziert 02.12.2026. **Loop:** `ralph-hub` · **AC:** AC-P96-3 · **Deps:** T96.1 · Belege: `packages/contracts/src/fabric/`, `packages/contracts/test/fabric/schemas.test.ts`
 - [ ] **T96.2b** Single-Factory-Adapter: bestehender Feature-/Dark-Pfad als trivialer Ein-Knoten-Plan ohne Regression (`ralph-hub` dark Tests grün). **Loop:** `ralph-hub` · **AC:** AC-P96-1 · **Deps:** T96.2a
 - [ ] **T96.3** Interne Child-Admission, attenuierte Grants, Budget-Ledger inkl. Abschlussreserve, Revocation/Not-Aus; Policy-Matrix additiv, `agent:`/`bridge:` bleiben deny. **Loop:** `ralph-hub` · **AC:** AC-P96-2/8 · **Deps:** T96.2a
 - [ ] **T96.4** Persistenter Projektzustand, DAG, Reconciler/Ready-Queue, Leases/Fencing, Outbox, Restart-Idempotenz (kein LLM im Tick). **Loop:** `ralph-hub` · **AC:** AC-P96-3/7 · **Deps:** T96.2a
