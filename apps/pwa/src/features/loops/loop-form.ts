@@ -9,6 +9,18 @@ export interface OnboardDraft {
 
 export const emptyOnboard: OnboardDraft = { values: {}, secret: "" };
 
+/**
+ * BUG-0337: Loop-Patches als Funktion auf den **aktuellen** Stand. Ein später
+ * Effekt (Modell-Vorberelegung) darf eine neuere Wahl (Betriebsart) nicht mit
+ * einem veralteten Verschluss überschreiben.
+ */
+export function applyLoopSpec(
+  current: LoopSpec | null,
+  next: LoopSpec | null | ((prev: LoopSpec | null) => LoopSpec | null),
+): LoopSpec | null {
+  return typeof next === "function" ? next(current) : next;
+}
+
 /** Öffnet die Auswahl das Anbinden-Formular? */
 export function isOnboarding(info: LoopInfo | null, spec: LoopSpec | null): boolean {
   const ob = info?.capabilities?.onboarding;

@@ -1,7 +1,25 @@
 import { describe, expect, it } from "vitest";
 import type { LoopInfo, LoopCapabilities, LoopOnboarding } from "@ancientvoid/contracts";
-import { loopBlocker, onboardProjectDefaults, onboardSelectDefaults } from "../../../src/features/loops/loop-form.ts";
+import { applyLoopSpec, loopBlocker, onboardProjectDefaults, onboardSelectDefaults } from "../../../src/features/loops/loop-form.ts";
 import { filterTargets } from "../../../src/features/loops/LoopPicker.tsx";
+
+describe("applyLoopSpec (BUG-0337)", () => {
+  it("eine späte Options-Patch-Funktion behält die neuere Betriebsart", () => {
+    const afterDark = { id: "ralph-hub", mode: "dark", options: { agent: "cursor" } };
+    // Vorberelegung kam mit dem Stand vor der Dark-Wahl (goal-gate) — als Funktion auf den aktuellen Stand.
+    const next = applyLoopSpec(afterDark, (prev) =>
+      prev ? { ...prev, options: { ...prev.options, model: "auto" } } : prev,
+    );
+    expect(next).toEqual({ id: "ralph-hub", mode: "dark", options: { agent: "cursor", model: "auto" } });
+  });
+
+  it("ein absoluter Stand ersetzt den aktuellen", () => {
+    expect(applyLoopSpec({ id: "ralph-hub", mode: "goal-gate" }, { id: "ralph-hub", mode: "dark" })).toEqual({
+      id: "ralph-hub",
+      mode: "dark",
+    });
+  });
+});
 
 const caps = (over: Partial<LoopCapabilities>): LoopCapabilities => ({ agents: "external", intake: ["backlog"], modes: [], riskyModes: [], orchestrators: [], controls: [], gates: [], asks: "none", options: [], ...over });
 const info = (c: LoopCapabilities): LoopInfo => ({ id: "x", label: "X", description: "", transport: "cli", available: true, capabilities: c });
