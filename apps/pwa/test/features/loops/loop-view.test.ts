@@ -24,6 +24,25 @@ describe("deriveLoopView (T19.6)", () => {
     expect(v.gate).toEqual({ name: "ci", state: "passed" });
   });
 
+  it("faltet die Aufgabenliste aus loop.progress.tasks (aufklappbares Panel)", () => {
+    const v = deriveLoopView([
+      ev({
+        kind: "loop.progress",
+        done: 1,
+        total: 2,
+        tasks: [
+          { id: "T96.0", text: "Intake", status: "done" },
+          { id: "T96.1", text: "ADR", status: "current" },
+          { id: "junk", text: "x", status: "maybe" },
+        ],
+      }),
+    ]);
+    expect(v.tasks).toEqual([
+      { id: "T96.0", text: "Intake", status: "done" },
+      { id: "T96.1", text: "ADR", status: "current" },
+    ]);
+  });
+
   it("Störungen und Halt bleiben bis loop.recovered, einzeln oder gesammelt", () => {
     const base = [ev({ kind: "loop.broken", reason: "A" }), ev({ kind: "loop.broken", reason: "B" }), ev({ kind: "loop.hold", reason: "Gates rot" })];
     expect(deriveLoopView(base)).toMatchObject({ broken: ["A", "B"], hold: "Gates rot" });

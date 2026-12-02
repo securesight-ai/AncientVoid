@@ -323,6 +323,16 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
   const turnBudget = (run: Run): number => run.maxTurns * (1 + (run.darkCursor?.repairs ?? 0));
 
   const reportProgress = (run: Run, state: RalphState) => {
+    const doneIds = new Set(strings(state.tasks_done));
+    const totalIds = strings(state.tasks_total);
+    const current = s(state.current_task, 100);
+    const labels = new Map((run.darkCursor?.criteria ?? []).map((c) => [c.id, c.text] as const));
+    // K5: höchstens 40 Einträge, Kurztext — die Liste bleibt unter 4 KB.
+    const tasks = totalIds.slice(0, 40).map((id) => ({
+      id,
+      text: (labels.get(id) ?? id).replaceAll("\n", " ").slice(0, 80),
+      status: doneIds.has(id) ? "done" : id === current ? "current" : "open",
+    }));
     const payload = {
       done: count(state.tasks_done),
       total: count(state.tasks_total),
@@ -330,6 +340,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
       step: s(state.current_task, 100),
       turns: run.turns,
       paused: run.paused || undefined,
+      ...(tasks.length > 0 ? { tasks } : {}),
     };
     if (changed(run, "progress", payload)) {
       note(run.ctx, "loop.progress", `Ralph ${payload.status}: ${payload.done ?? 0} von ${payload.total ?? 0} (Turn ${run.turns})`, { source: "ralph-hub", epic: run.target, ...payload });
