@@ -1,7 +1,7 @@
 ---
 id: BUG-0344
 slug: live-streaming-misst-gegen-rohe-kante
-status: in-progress
+status: done
 severity: S3
 area: e2e
 instance: ci
@@ -52,3 +52,16 @@ Expected: "ok"  Received: "kein Nachrichtenanfang oben ausgerichtet"
 | Ring | Befehl / Datei | Stand vor dem Fix |
 |---|---|---|
 | E2E | `live-streaming.spec.ts` — Messung gegen Kante + `scroll-padding-top` | rot (oben); nach Fix 8 passed |
+
+## Abschluss
+
+Fixed über PR #694 (Merge-Commit `bffc2cfc`); GitHub-Issue #693 schloss am
+02.12.2026 als `completed`. Re-Verify: gezielte Spec-Lauf lokal rot→grün
+(Tests-Tabelle oben); der vollständige Gegenbeweis folgt über den nächsten
+grünen Nightly (EPIC-P94 T94.1).
+
+## Handoff
+
+- [x] Datei im Index [`README.md`](README.md)
+- [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
+- [x] `bugfix` — Fix gemerged, Abschluss siehe oben (Triage EPIC-P94 T94.5)
