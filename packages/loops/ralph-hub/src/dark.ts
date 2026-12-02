@@ -151,6 +151,32 @@ const COMMAND_TIMEOUT_MS = 120_000;
 const PUSH_TIMEOUT_MS = 600_000;
 /** Nummer des Actions-Laufs hinter einem Check; ohne sie gibt es weder Protokoll noch Neuanstoß. */
 const runId = (check: Check): string | undefined => /\/actions\/runs\/(\d+)/.exec(check.url ?? "")?.[1];
+/** Check-Run-ID aus der Job-Seite (GitHub: Job-ID = Check-Run-ID) — der Schlüssel für Annotationen. */
+const checkRunId = (check: Check): string | undefined => /\/actions\/runs\/\d+\/job\/(\d+)/.exec(check.url ?? "")?.[1];
+
+/**
+ * Fehlerbild aus den Annotationen eines Checks. Seit ci.yml setzt jeder rote Guard eine
+ * `::error::`-Zeile — GitHub speichert sie strukturiert, und sie benennt den Fehler in einer
+ * Zeile statt in 9.000 Zeilen Test-Output. Die generische Abschlusszeile taucht nur auf,
+ * wenn sonst nichts da ist; dann weiß der Agent immerhin, dass das Workflow-Layout alt ist.
+ */
+export function annotationsToText(raw: string, name: string): string {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return "";
+  }
+  if (!Array.isArray(parsed)) return "";
+  const messages = parsed.flatMap((a) => {
+    const level = (a as { annotation_level?: unknown })?.annotation_level;
+    const message = (a as { message?: unknown })?.message;
+    return level === "failure" && typeof message === "string" ? [message.trim()] : [];
+  });
+  const named = messages.filter((m) => !/^Process completed with exit code \d+\.?$/.test(m));
+  if (named.length === 0) return "";
+  return `${name}:\n${[...new Set(named)].map((m) => `- ${m}`).join("\n")}\n`;
+}
 export const reviewFileName = (target: string, nonce: string): string => `${target}-review-${nonce}-state.json`;
 export const mergeMarker = (runDir: string): string => join(runDir, "merge-attempt");
 
@@ -560,7 +586,10 @@ export class DarkRun {
         // Direkt nach dem Neuanstoß zeigt GitHub noch das alte Ergebnis.
         const stale = failed.length > 0 && failed.every((c) => c.url && this.h.cursor.rerun?.includes(c.url));
         if (!stale && (await this.rerunCi(failed))) continue;
-        if (!stale || Date.now() - this.h.cursor.since! > limits.ciTimeoutMs) throw new Blocked("ci", `CI rot: ${clip(verdict.failed.join(", "), 140)}`, "work", await this.ciLog(pr, verdict.failed));
+        if (!stale || Date.now() - this.h.cursor.since! > limits.ciTimeoutMs) {
+          const log = await this.ciLog(pr, verdict.failed);
+          throw new Blocked("ci", `CI rot: ${clip(verdict.failed.join(", "), 140)}${log.summary ? ` — ${clip(log.summary, 400)}` : ""}`, "work", log.file);
+        }
       }
       if (verdict.state === "green") {
         this.gateEvent("ci", "green", `Pflicht-Checks grün: ${limits.requiredChecks.join(", ")}`);
@@ -786,9 +815,31 @@ export class DarkRun {
     return true;
   }
 
-  /** Protokoll der roten Checks für den Agenten; ohne Protokoll genügt der Name. */
-  private async ciLog(pr: PullRequest, failed: readonly string[]): Promise<string | undefined> {
-    const ids = [...new Set(pr.checks.filter((c) => c.result === "failed" && failed.includes(c.name)).flatMap((c) => runId(c) ?? []))].slice(0, 3);
+  /**
+   * Fehlerbild der roten Checks für den Agenten. Zuerst die Annotationen der Checks (eine
+   * `::error::` je Guard seit ci.yml) — kurz, und sie landen im Grund des Blocks. Ohne
+   * Annotationen (altes Workflow-Layout) das Protokoll-Ende wie bisher. Vorher bekam der
+   * Agent die letzten 1 MB eines Compound-Steps, dessen Ende grüner Test-Output ist — der
+   * eigentliche Fehler (zeile 299 von 9.284) lag außerhalb: REPAIR-3/4 am P96-Lauf.
+   */
+  private async ciLog(pr: PullRequest, failed: readonly string[]): Promise<{ file?: string; summary: string }> {
+    const checks = pr.checks.filter((c) => c.result === "failed" && failed.includes(c.name));
+    let text = "";
+    for (const c of checks.slice(0, 4)) {
+      const id = checkRunId(c);
+      if (!id) continue;
+      const result = await this.run([this.h.gh, "api", `repos/{owner}/{repo}/check-runs/${id}/annotations`]).catch((err: unknown) => {
+        if (err instanceof Closed) throw err;
+        return null;
+      });
+      if (result?.code === 0) text += annotationsToText(result.stdout, c.name);
+    }
+    if (text) {
+      const file = join(this.h.runDir, "ci-log.txt");
+      writeFileSync(file, text);
+      return { file, summary: text.trim() };
+    }
+    const ids = [...new Set(checks.flatMap((c) => runId(c) ?? []))].slice(0, 3);
     let log = "";
     for (const id of ids) {
       const result = await this.run([this.h.gh, "run", "view", id, "--log-failed"]).catch((err: unknown) => {
@@ -797,10 +848,10 @@ export class DarkRun {
       });
       if (result?.code === 0) log += result.stdout;
     }
-    if (!log) return undefined;
+    if (!log) return { summary: "" };
     const file = join(this.h.runDir, "ci-log.txt");
     writeFileSync(file, log.slice(-LOG_CHARS));
-    return file;
+    return { file, summary: "" };
   }
 
   private async block(gate: LoopDarkGateName, reason: string): Promise<void> {

@@ -79,29 +79,35 @@ jobs:
           fi
           npm rebuild esbuild
           fehler=0
+          # Jeder rote Guard setzt eine Annotation (::error::) — GitHub speichert sie strukturiert am
+          # Check-Run. Sie ist das Fehlerbild für Menschen und für den Reparatur-Agenten eines Dark-Laufs
+          # (ralph-hub ciLog liest sie über die Check-Run-Annotationen-API): eine Zeile je Guard statt
+          # 9.000 Zeilen Test-Output, an deren Ende der Fehler vorher nicht stand.
           for gate in check:workspace-links typecheck lint check:commits check:arch check:knip check:names check:adapter-matrix check:context check:epics check:ids check:skills check:i18n check:secrets; do
             echo "::group::$gate"
-            npm run -s "$gate" || fehler=1
+            npm run -s "$gate" || { fehler=1; echo "::error::$gate ist rot — Ausgabe in der Gruppe $gate"; }
             echo "::endgroup::"
           done
-          wait "$apt_pid" || fehler=1
+          wait "$apt_pid" || { fehler=1; echo "::error::apt: System-Werkzeuge (tmux, ffmpeg, pdftotext, tesseract) nicht installierbar"; }
           npm run test:fast -- --reporter=junit --reporter=default --outputFile=test-results/vitest-junit.xml > test-results/fast-tests.log 2>&1 &
           tests=$!
           echo "::group::pwa-build"
-          npm -w @ancientvoid/pwa run build || fehler=1
+          npm -w @ancientvoid/pwa run build || { fehler=1; echo "::error::pwa-build ist rot"; }
           echo "::endgroup::"
           echo "::group::check:media"
-          npm run -s check:media || fehler=1
+          npm run -s check:media || { fehler=1; echo "::error::check:media ist rot"; }
           echo "::endgroup::"
           # AC-P1-6: Secret-Scan bleibt wiederholtes Gate (Guard-Liste oben). EPIC-P62 T62.2
           # (AC-P62-5): Medien-Leak-Guard hier zusätzlich mit OCR über neue/geänderte
           # Guide-/Site-Screenshots — dafür ist tesseract inzwischen installiert.
           echo "::group::check:media --ocr"
-          npm run -s check:media -- --ocr || fehler=1
+          npm run -s check:media -- --ocr || { fehler=1; echo "::error::check:media --ocr ist rot"; }
           echo "::endgroup::"
-          wait "$tests" || fehler=1
+          wait "$tests" || { fehler=1; echo "::error::test:fast ist rot — fehlgeschlagene Dateien unten in der Zusammenfassung"; }
           echo "::group::schnelle Kern-Tests (Slow-Liste: scripts/slow-tests.json)"
-          cat test-results/fast-tests.log
+          # Das vollständige Protokoll steht im Schritt; der Log-Schwanz bleibt kurz, damit die
+          # Guard-Annotationen darin nicht untergehen (gh run view --log-failed liefert den ganzen Schritt).
+          if grep -q -E "Test Files .*failed" test-results/fast-tests.log; then tail -n 400 test-results/fast-tests.log; else tail -n 15 test-results/fast-tests.log; fi
           echo "::endgroup::"
           [ "$fehler" -eq 0 ]
       - if: always()
