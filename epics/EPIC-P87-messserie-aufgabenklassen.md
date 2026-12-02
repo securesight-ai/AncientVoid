@@ -1,6 +1,6 @@
 # EPIC-P87 — Zweite Messserie: wo kleine Modelle kippen (pi, maki, omp, aider, opencode)
 
-**Status:** In Umsetzung — T87.1–T87.4 (Klassen, GLM-Zugang, maki-Gate, aider-Token); Messläufe T87.8+ warten auf Freigabe · **Phase:** P87 · **Dauer:** 2 Agenten-Wochen zuzüglich Messzeit · **Tracker:** [#468](https://github.com/securesight-ai/AncientVoid/issues/468)
+**Status:** In Umsetzung — T87.1–T87.4 erledigt; Stufe-1-lokal Protokoll/Preset bereit (`protokoll-p87-stufe1-lokal.json`, 40 Läufe); Start nach P84 `kern-lokal-a` und P90-Scan (gleiche Halogen-GPU); Cloud-Zellen weiter kontingentbedingt offen · **Phase:** P87 · **Dauer:** 2 Agenten-Wochen zuzüglich Messzeit · **Tracker:** [#468](https://github.com/securesight-ai/AncientVoid/issues/468)
 **Abhängigkeit:** [P84](EPIC-P84-ai-arbeit-evaluation-benchmark.md) ist offen; Korpus, Runner und Diagnose daraus liegen vor (T84.1–T84.5, T84.9, T84.11). Jede Serie startet **nur auf ausdrücklichen Auftrag**.
 
 ## 1. Ziel
