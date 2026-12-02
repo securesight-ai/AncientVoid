@@ -77,12 +77,4 @@ export const de = {
   "mockups.tier_floor": "Floor {count}",
   "mockups.tier_reflex": "Reflex {count}",
   "mockups.tier_finish": "Finish {count}",
-  "mockups.components": "Komponenten",
-  "mockups.components_chosen": "Im Plan gewählt:",
-  "mockups.components_query": "Suchbegriff",
-  "mockups.components_search": "Suchen",
-  "mockups.components_error": "Suche fehlgeschlagen: {error}",
-  "mockups.components_cached": "Stand {at}",
-  "mockups.components_none": "Keine Treffer.",
-  "mockups.components_license_unknown": "Lizenz unbekannt",
 } as const;

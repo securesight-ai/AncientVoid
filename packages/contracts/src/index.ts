@@ -78,4 +78,3 @@ export * from "./search/search.ts";
 export * from "./scan/scan.ts";
 export * from "./scan/artex.ts";
 export * from "./mockups/mockups.ts";
-export * from "./mockups/components.ts";

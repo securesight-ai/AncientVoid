@@ -122,23 +122,13 @@ describe("hubctl mockup (EPIC-P99 T99.8)", () => {
     expect((await run("compare", "v.html", "v.html")).code).toBe(0);
   });
 
-  it("components: lokale Treffer, nicht eingerichtete Registry sichtbar, --json versioniert", async () => {
-    const r = await run("components", "card");
-    expect(r.code).toBe(0);
-    expect(r.out).toContain("local:wf-card");
-    expect(r.out).toContain("Quelle shadcn: nicht eingerichtet");
-    const j = JSON.parse((await run("components", "--json")).out) as { schema: number; results: unknown[]; sources: { id: string }[] };
-    expect(j.schema).toBe(1);
-    expect(j.sources.map((s) => s.id)).toContain("local");
-  });
-
   it("manifest listet jeden Befehl versioniert", async () => {
     const r = await run("manifest", "--json");
     const m = JSON.parse(r.out) as { schema: number; planSchema: number; commands: { name: string }[] };
     expect(m.schema).toBe(1);
     expect(m.planSchema).toBe(1);
     expect(m.commands.map((c) => c.name)).toEqual(MOCKUP_COMMANDS.map((c) => c.name));
-    expect(m.commands.map((c) => c.name)).toEqual(["new", "validate", "verify", "review-brief", "review-merge", "compare", "components", "manifest", "doctor"]);
+    expect(m.commands.map((c) => c.name)).toEqual(["new", "validate", "verify", "review-brief", "review-merge", "compare", "manifest", "doctor"]);
   });
 
   it("doctor findet fehlende Teile und ist im echten Repo grün", async () => {

@@ -9,7 +9,6 @@ import type { KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, Kno
 import type { PentestJobDetail, PentestScanJob, PentestSettingsResponse, PentestStatus, PentestTargetsResponse, ScanProfile, ScanTargetEntry, ScanTool, ScanToolDecl } from "@ancientvoid/contracts";
 export type { PromptRecommendation, SkillArtifact, RewriteEngine, SkippedEngine };
 import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, BrowserAction, BrowserFeedbackInput, BrowserPick, BrowserStatus, BrowserTestCase, BrowserTestRun, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, GraphDiagnosis, GraphReport, ProjectTrust, FileRange, TreeListing, LoopInfo, LoopOnboardResult, LoopSpec, LoopTarget, ReleaseNotesDetail, ReleaseNotesListReport, DesignPlan, MockupSetSummary, SttStreamTicket, TerminalList, TerminalTarget, TerminalTicket, VaultBrowse, VaultFile, VaultListing, VaultRead, VaultState, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
-import type { ComponentSearchResult } from "@ancientvoid/contracts";
 import type { EntireCheckpoint, EntireResult, EntireTimeline, EntireTrails, FabricProjectSummary, FabricProjectView, VcsSurfacesReport } from "@ancientvoid/contracts";
 export type { TerminalTarget };
 import type { TtsSettingsPatch, TtsSettingsView, TtsStatusResponse } from "@ancientvoid/contracts";
@@ -1462,7 +1461,6 @@ function createHubApi(P: (path: string) => string) {
     const res = await apiResponse(P(`/api/mockups/${encodeURIComponent(id)}/render?${target}&path=${encodeURIComponent(path)}`));
     return { html: await res.text(), unresolved: Number(res.headers.get("x-mockup-unresolved") ?? 0) || 0, cachedAt: res.headers.get("X-AncientVoid-Cached-At") };
   },
-  mockupComponents: (target: string, text: string) => api<ComponentSearchResult>(P(`/api/mockups/components?${target}&text=${encodeURIComponent(text)}`)),
   mockupDecide: (id: string, target: string, body: { variants: Record<string, string>; reason?: string }) =>
     api<{ decision: unknown }>(P(`/api/mockups/${encodeURIComponent(id)}/decision?${target}`), { method: "POST", body: JSON.stringify(body) }),
   /** EPIC-P49 (ADR-0063): Knowledge Vault — Menschenfläche, Agenten bekommen 403. */

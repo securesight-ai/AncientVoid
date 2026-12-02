@@ -77,12 +77,4 @@ export const en = {
   "mockups.tier_floor": "Floor {count}",
   "mockups.tier_reflex": "Reflex {count}",
   "mockups.tier_finish": "Finish {count}",
-  "mockups.components": "Components",
-  "mockups.components_chosen": "Chosen in the plan:",
-  "mockups.components_query": "Search term",
-  "mockups.components_search": "Search",
-  "mockups.components_error": "Search failed: {error}",
-  "mockups.components_cached": "as of {at}",
-  "mockups.components_none": "No results.",
-  "mockups.components_license_unknown": "license unknown",
 } as const;

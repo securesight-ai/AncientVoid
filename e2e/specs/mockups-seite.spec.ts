@@ -122,22 +122,6 @@ test.describe("Entwürfe (EPIC-P99, ADR-0144)", () => {
     await expect(app.getByRole("status").filter({ hasText: "Entscheidung festgehalten" })).toBeVisible({ timeout: 15_000 });
   });
 
-  test("Komponenten: lokale Quelle antwortet, nicht eingerichtete Registry wird benannt, Plan-Auswahl sichtbar (AC-P99-11b)", async ({ app, hub }) => {
-    seed(hub.alpha);
-    const root = join(hub.alpha, "docs", "mockups");
-    writeFileSync(join(root, "components.json"), JSON.stringify({ components: [{ ref: { name: "hero" }, title: "Hero-Block", description: "Großer Einstieg", framework: "html", license: "MIT" }] }));
-    writeFileSync(join(root, "demo", "design-plan.json"), JSON.stringify({ ...PLAN, components: [{ source: "local", name: "hero", version: "1" }] }));
-    await openPage(app);
-    await app.locator('[data-testid="mockup-set"][data-status="ok"]').click();
-    await app.getByTestId("mk-components").locator("summary").click();
-    await expect(app.getByTestId("mk-components-chosen")).toContainText("local:hero@1");
-    await app.getByTestId("mk-components-q").fill("hero");
-    await app.getByTestId("mk-components-go").click();
-    await expect(app.getByTestId("mk-component")).toHaveCount(1, { timeout: 15_000 });
-    await expect(app.getByTestId("mk-component")).toContainText("local:hero");
-    await expect(app.getByTestId("mk-components-note")).toContainText("nicht eingerichtet");
-  });
-
   test("Nebeneinander: Handy, Tablet und PC gleichzeitig in echten Breiten; Vergleich zeigt A und B", async ({ app, hub }) => {
     seed(hub.alpha);
     await openPage(app);
