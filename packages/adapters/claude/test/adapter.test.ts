@@ -622,6 +622,24 @@ describe("Streaming-Input-Prozess (ADR-0098 / BUG-0235)", () => {
     expect(turns).toEqual(["working", "idle", "working"]);
   });
 
+  it("Inhalt nach einem result ohne neuen Prompt meldet wieder ctx.turn(working), das nächste result beendet ihn (Hänger auf „arbeitet“)", async () => {
+    const turns: string[] = [];
+    const proc = fakeStreamingClaude();
+    const ctx = makeRecordingContext({ spawnWorker: async () => proc, turn: (state) => turns.push(state) });
+    await createAdapter().start({ adapter: "claude", project: "/tmp", prompt: "eins" }, ctx);
+    proc.pushLines(RESULT_LINE);
+    await waitFor(() => turns.includes("idle"));
+    // Claude setzt von selbst fort (z. B. nach einer Hintergrundjob-Meldung).
+    proc.pushLines(JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text: "weiter" }] } }) + "\n");
+    await waitFor(() => turns.length === 3);
+    expect(turns).toEqual(["working", "idle", "working"]);
+    // weiterer Inhalt desselben Zugs meldet nicht erneut
+    proc.pushLines(JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text: "noch mehr" }] } }) + "\n");
+    proc.pushLines(RESULT_LINE);
+    await waitFor(() => turns.length === 4);
+    expect(turns).toEqual(["working", "idle", "working", "idle"]);
+  });
+
   it("nach sauberem Exit startet der nächste Prompt einen --resume-Prozess (Prompt weiterhin auf stdin)", async () => {
     const spawned: string[][] = [];
     const procs = [fakeStreamingClaude(), fakeStreamingClaude()];
