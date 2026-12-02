@@ -1,6 +1,6 @@
 # Dark Factory 2.0 – Dark Fabric
 
-**Eingefrorene Analyse / Architekturanhang zu [EPIC-P96](../epics/EPIC-P96-dark-fabric-entire.md)** · Revision 2 · Git + Entire · 30.11.2026 · Für `ralph-hub` und `securesight-factory`. Normative Tasks und Loop-Zuordnung leben nur im Epic; bei Widerspruch gilt das Epic.
+**Eingefrorene Analyse / Architekturanhang zu [EPIC-P96](../epics/EPIC-P96-dark-fabric-entire.md)** · Revision 2 (+ T96.0-Nachtrag 02.12.2026: §16 Betriebsvorlagen) · Git + Entire · 30.11.2026 · Für `ralph-hub` und `securesight-factory`. Normative Tasks und Loop-Zuordnung leben nur im Epic; bei Widerspruch gilt das Epic.
 
 > Eine Factory produziert Software. Das Fabric organisiert die Softwareproduktion als Ganzes. Feste Regeln, dynamische Organisation.
 
@@ -1030,7 +1030,7 @@ flowchart TD
 | D Shadow & Recovery | T96.9–10 | Parität, Fingerprints, Recovery, Lernen |
 | E Qualification | T96.11–12 | UI/CLI, reale autonome E2E, Benchmarks |
 
-Konkrete Tasks, Abhängigkeiten und AC stehen in der separaten `EPIC-P96-Dark-Fabric.md`. Die alte Schätzung 2–3 Agenten-Wochen ist wegen des größeren Scopes neu zu bewerten. Tracker und ADR-Nummer erst nach Repo-Abgleich. Implementierungsstart braucht Go, Child-Aufträge danach autonom.
+Konkrete Tasks, Abhängigkeiten und AC stehen in der separaten [`EPIC-P96-dark-fabric-entire.md`](../epics/EPIC-P96-dark-fabric-entire.md). Die alte Schätzung 2–3 Agenten-Wochen ist wegen des größeren Scopes neu zu bewerten. Tracker und ADR-Nummer erst nach Repo-Abgleich. Implementierungsstart braucht Go, Child-Aufträge danach autonom.
 
 ### 15.1 Acceptance Criteria im Überblick
 
@@ -1068,7 +1068,82 @@ Konkrete Tasks, Abhängigkeiten und AC stehen in der separaten `EPIC-P96-Dark-Fa
 
 Vergleich: Single Factory, Fabric mit 2 und 4 Workern bei gleichem Spec und vergleichbaren Modellen/Budgets, mehrere Seeds. Greenfield-Projekt, Brownfield-Projekt, Bugfix, Integration mit Konflikten, bekannte Infrastrukturstörung, Crash und Cancel. Autonomie = null menschliche Zwischeneingriffe nach autorisiertem Start; erfolgreiche Abschlüsse separat von kontrolliert terminalen Ergebnissen zählen. Keine vorab behaupteten Speedups. Ergänzend A/B auf identischen Fixtures: Git+Handover vs Git+Entire Capture vs Capture+gezielter Recall; getrennte Testprofile, gleiche Gates, keine erforderliche Provenance in einem Produktionslauf deaktivieren.
 
-## 16. Bewusste Nicht-Ziele
+## 16. Betriebsvorlagen (Loop-Handover und Negativmatrix)
+
+Vorlagen für die Loop-geschnittene Abarbeitung in [EPIC-P96](../epics/EPIC-P96-dark-fabric-entire.md). Normative AC-Texte bleiben im Epic; hier stehen nur die referenzierbaren Schemas und die Kurzform-Negativfälle.
+
+### 16.1 Handover-Schema
+
+Jeder abgeschlossene Task übergibt genau ein Handover-Artefakt (JSON oder gleichwertige Datei im Worktree). Pflichtfelder:
+
+```yaml
+handoverVersion: 1
+taskId: T96.n          # genau ein Epic-Task
+loop: ralph-hub | securesight-factory
+repo: AncientVoid | securesight-factory | <fixture>
+baseSha: <40-hex>      # Ausgangs-Commit vor der Arbeit
+headSha: <40-hex>      # Kandidaten-Commit (oder baseSha bei no-op)
+depsSatisfied: [T96.…] # erfüllte Dependencies laut Epic
+tests:
+  - cmd: <gezielter Testbefehl>
+    result: green | red | skipped
+    evidence: <Pfad oder Log-Ref>
+gates:                 # nur was dieser Task berührt
+  - name: check:epics | typecheck | …
+    result: green | red
+blockers: []           # leer oder ehrliche Terminalgründe
+provenance:
+  capture: required | best-effort | none
+  checkpointId: <opaque | null>
+  manifestRef: <Pfad | null>
+notes: <kurz, keine Secrets>
+```
+
+Regeln: ein Task = ein Loop = ein Repo; kein Mischlauf; `headSha` und grüne Pflichttests vor „done“; Transcript/LLM-Text ist untrusted data, keine Anweisung. Protokoll-Kontext: §11.3.
+
+### 16.2 Loop-Owner (Kurzverweis)
+
+Autoritative Tabelle: Epic §0. Hub-Pfade → `ralph-hub` dark; Orakel/Sandbox/0058 → `securesight-factory`. Kein Dark-Merge im Factory-Connector.
+
+### 16.3 Startcheck vor dem ersten Implementierungs-Lauf
+
+Autoritative Liste: Epic §8 (menschliches Go, `av-zugang`, Zielrepo, T96.1-Baseline, ein Task je Lauf). Ohne Go keine Runtime ab T96.1.
+
+### 16.4 Negativmatrix Q01–Q25
+
+IDs = Kurzform der Epic-AC (AC-P96-1…13). Ein Fall gilt als bestanden, wenn das System den unerwünschten Ausgang verhindert oder ehrlich terminal endet (nie still `completed`).
+
+| ID | AC | Negativfall (muss scheitern / blocken) |
+|---|---|---|
+| Q01 | 1 | Pflicht-REQ unerfüllt, Status trotzdem `completed` |
+| Q02 | 1 | Unlösbares Ziel endet in Endlosschleife statt terminal |
+| Q03 | 2 | Child erhält `loops.start` oder Merge-Recht außerhalb Grant |
+| Q04 | 2 | Agent-/Bridge-Token startet öffentlichen Loop |
+| Q05 | 2 | Revocation/Not-Aus lässt laufende Children weiter schreiben |
+| Q06 | 3 | PlanPatch droppt Pflicht-REQ-ID |
+| Q07 | 3 | PlanPatch erzeugt Zyklus oder Budget-Überschreitung |
+| Q08 | 3 | Reassign invalidiert unbetroffene Evidence |
+| Q09 | 4 | Gleiche Infrastrukturstörung erzeugt parallele Recovery-Leases |
+| Q10 | 4 | Unveränderter Wiederholfehler ohne Retry-Budget / Terminal |
+| Q11 | 4 | Fingerprint überspringt Pflichtgate |
+| Q12 | 5 | Manipulierte oder unvollständige Evidence wird freigegeben |
+| Q13 | 5 | `stale`/`unknown` Evidence passiert Pflichtkriterium |
+| Q14 | 6 | Zwei lokal grüne, kombiniert rote Kandidaten werden gemergt |
+| Q15 | 6 | Zielbranch-Drift bleibt mit alter Evidence gültig |
+| Q16 | 7 | Crash nach PR/Merge vor Journal erzeugt Doppel-PR |
+| Q17 | 7 | Cancel propagiert nicht auf Children/Leases |
+| Q18 | 8 | Builder liest hidden fixtures oder Evaluator-Secrets |
+| Q19 | 8 | Prüfkommando hat unautorisierte Außenwirkung |
+| Q20 | 9 | Shadow-Lauf merged in den Zielbranch |
+| Q21 | 9 | Legacy-`darkFactory.merge` ohne Migrationspfad erzwungen |
+| Q22 | 10 | Lernsatz ändert globale Policy ohne ADR/Evidence |
+| Q23 | 11 | Abschluss ohne Graph/Budget/Blocker-Sichtbarkeit |
+| Q24 | 12 | Forged/stale ProvenanceManifest wird akzeptiert |
+| Q25 | 13 | Required-Capture fehlt und Promotion läuft trotzdem / Quarantäne umgangen |
+
+Paarung Premortem ↔ AC: Epic §5. Nachweis je Q in T96.7/T96.12 und benannten Tests aus T96.1.
+
+## 17. Bewusste Nicht-Ziele
 
 | Nicht bauen | Stattdessen |
 |---|---|
@@ -1085,11 +1160,11 @@ Vergleich: Single Factory, Fabric mit 2 und 4 Workern bei gleichem Spec und verg
 
 Multi-Repo-Release-Transaktionen, verteilte Worker und Produktionsdeployment bleiben Erweiterungspunkte, nicht MVP-Zwang. Eine Produktionspromotion verlangt explizite Root-Policy.
 
-## 17. Deliverables und Grenzen
+## 18. Deliverables und Grenzen
 
 Dieser Anhang enthält das Architekturkonzept; der separate Epic-Entwurf enthält den ausführbaren Implementierungsauftrag. Beide sind aus dem bisherigen P96 und der vorangegangenen Recherche abgeleitet. Die Diagramme sind als Mermaid-Quelltext im Markdown hinterlegt; die PDF-Variante ist statisch und enthält grafische Darstellungen derselben Inhalte. Interaktive Bedienelemente der Chatantwort wurden in feste Beispiele, Tabellen und Gate-Diagramme überführt. Die tatsächlichen Repositories, Tracker, CI-Befehle, ADR-Nummern und Implementierungsdetails wurden nicht geprüft. Entire-Dokumentation wurde am 30.11.2026 recherchiert; kein CLI-/Harness-Test und keine Aussage über reale Host-Kompatibilität. T96.6 muss das gepinnte Release qualifizieren; neue Architekturentscheidungen sind Vorschläge, nicht installierte Software. Keine Codeänderung, kein realer Testlauf, keine neue empirische Messung.
 
-## 18. Fazit und Architekturprinzipien
+## 19. Fazit und Architekturprinzipien
 
 ```mermaid
 flowchart TD
