@@ -77,6 +77,10 @@ export const FabricOutboxKind = z.enum([
   "lease.recover",
   "project.cancel",
   "external.reconcile",
+  /** T96.8: CAS-Promotion in die Merge-Queue (idempotent). */
+  "integration.promote",
+  /** T96.8: Abschlussbericht geschrieben. */
+  "integration.report",
 ]);
 export type FabricOutboxKind = z.infer<typeof FabricOutboxKind>;
 

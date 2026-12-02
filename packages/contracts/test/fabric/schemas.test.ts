@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ChildGrant,
+  CompletionReport,
   Evidence,
   FABRIC_SCHEMA_VERSION,
   FactoryContract,
@@ -9,10 +10,13 @@ import {
   FabricOutboxEntry,
   FabricProjectPhase,
   FabricTaskStatus,
+  IntegrationCandidate,
+  MergeQueueEntry,
   OwnershipPath,
   PlanPatch,
   ProjectSpec,
   ProvenanceManifest,
+  ReleaseGateVerdict,
   RootProjectGrant,
   TaskSpec,
 } from "@ancientvoid/contracts";
@@ -375,5 +379,72 @@ describe("EPIC-P96 T96.2a: Fabric schemas (ADR-0143) — Consumer", () => {
     expect(
       FabricOutboxEntry.safeParse({ ...outbox, kind: "task.merge" }).success,
     ).toBe(false);
+    expect(
+      FabricOutboxEntry.parse({
+        ...outbox,
+        id: "outbox-promote-1",
+        idempotencyKey: "integration.promote:project-001:sha:r1",
+        kind: "integration.promote",
+      }).kind,
+    ).toBe("integration.promote");
+  });
+
+  it("T96.8 IntegrationCandidate/MergeQueue/CompletionReport/ReleaseGate", () => {
+    const cand = IntegrationCandidate.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      id: "cand-001",
+      projectId: "project-001",
+      baseSha: sha(1),
+      combinedSha: sha(9),
+      constituents: [
+        {
+          schemaVersion: FABRIC_SCHEMA_VERSION,
+          taskId: "task-a",
+          factoryId: "factory-a",
+          candidateSha: sha(2),
+        },
+      ],
+      planRevision: 3,
+      builtAt: "2026-12-02T02:00:00.000Z",
+    });
+    expect(cand.combinedSha).toBe(sha(9));
+    expect(IntegrationCandidate.safeParse({ ...cand, constituents: [] }).success).toBe(false);
+
+    const entry = MergeQueueEntry.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      id: "merge-001",
+      projectId: "project-001",
+      candidateId: cand.id,
+      expectedBaseSha: sha(1),
+      candidateSha: sha(9),
+      idempotencyKey: "integration.promote:project-001:x",
+      status: "queued",
+      createdAt: "2026-12-02T02:00:00.000Z",
+    });
+    expect(entry.finalSha).toBeNull();
+
+    expect(
+      ReleaseGateVerdict.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        ok: false,
+        code: "builder_promotion_forbidden",
+        detail: "no",
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      CompletionReport.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        id: "report-001",
+        projectId: "project-001",
+        status: "completed",
+        finalSha: sha(9),
+        baseSha: sha(1),
+        targetRef: "main",
+        planRevision: 3,
+        satisfiedRequirements: ["REQ-AUTH-001"],
+        recordedAt: "2026-12-02T02:30:00.000Z",
+      }).status,
+    ).toBe("completed");
   });
 });

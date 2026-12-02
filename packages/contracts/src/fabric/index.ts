@@ -54,3 +54,13 @@ export {
   FabricProjectPhase,
   FabricTaskStatus,
 } from "./state.ts";
+export {
+  CompletionReport,
+  CompletionReportStatus,
+  IntegrationCandidate,
+  IntegrationConstituent,
+  MergeQueueEntry,
+  MergeQueueEntryStatus,
+  ReleaseGateCode,
+  ReleaseGateVerdict,
+} from "./integration.ts";

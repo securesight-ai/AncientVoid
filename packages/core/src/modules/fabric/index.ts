@@ -79,3 +79,28 @@ export {
   type ApplyPlanPatchOptions,
   type ApplyPlanPatchResult,
 } from "./planner.ts";
+
+export {
+  evaluateReleaseGate,
+  type EvaluateReleaseGateInput,
+  type ReleaseGateActor,
+} from "./release-gate.ts";
+
+export {
+  FabricMergeQueue,
+  type CasPromoteResult,
+  type MergeEnqueueResult,
+} from "./merge-queue.ts";
+
+export {
+  FabricIntegrationController,
+  buildCombinedCandidate,
+  buildCompletionReport,
+  ownershipConflicts,
+  type BuildCandidateResult,
+  type ConstituentOffer,
+  type FinalizePromotionInput,
+  type FinalizePromotionResult,
+  type IntegrateAndEnqueueInput,
+  type IntegrateAndEnqueueResult,
+} from "./integration-controller.ts";
