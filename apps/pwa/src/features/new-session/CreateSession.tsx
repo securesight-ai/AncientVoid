@@ -7,7 +7,7 @@ import { sourcesBlock, sourcesOf, consumeSources, type SourceRef } from "../../s
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { LoopPicker } from "../loops/LoopPicker.tsx";
 import type { LoopInfo, LoopSpec } from "@ancientvoid/contracts";
-import { emptyOnboard, isOnboarding, loopBlocker, type OnboardDraft } from "../loops/loop-form.ts";
+import { applyLoopSpec, emptyOnboard, isOnboarding, loopBlocker, type OnboardDraft } from "../loops/loop-form.ts";
 import { hubApi, hostApi, type AdapterInfo, type DiscoveredProject, type FleetHost, type HubApi, type ModelOption, type SessionRecord } from "../../shared/api.ts";
 import type { AttachmentRecord } from "../../shared/api.ts";
 import { ApiContext } from "../../shared/api-context.ts";
@@ -422,7 +422,7 @@ export function CreateSession({
       </label>
       </div>
       <div class="new-session-col">
-      <LoopPicker api={api} value={loop} confirmed={loopConfirmed} onConfirmed={setLoopConfirmed} onChange={(next, info) => { setLoop(next); setLoopInfo(info); setOnboard(emptyOnboard); }} onboard={onboard} onOnboard={setOnboard} reload={loopReload} initial={last.loop ?? null} project={project} modelChoice={(agentId) => adapters.find((a) => a.id === agentId)?.capabilities.features?.modelChoice === "start"} />
+      <LoopPicker api={api} value={loop} confirmed={loopConfirmed} onConfirmed={setLoopConfirmed} onChange={(next, info) => { setLoop((current) => applyLoopSpec(current, next)); setLoopInfo(info); setOnboard(emptyOnboard); }} onboard={onboard} onOnboard={setOnboard} reload={loopReload} initial={last.loop ?? null} project={project} modelChoice={(agentId) => adapters.find((a) => a.id === agentId)?.capabilities.features?.modelChoice === "start"} />
       {(!loop || loop.id === "securesight-factory") && (
         <>
       <label>

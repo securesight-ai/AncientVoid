@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { LoopDarkCriterion, LoopTarget } from "@ancientvoid/contracts";
 
@@ -182,6 +182,26 @@ export function reviewCriteria(value: unknown): Record<string, boolean> {
     verdicts[id] = ok === true && verdicts[id] !== false;
   }
   return verdicts;
+}
+
+/**
+ * BUG-0338: Ein gestarteter Dark-Lauf *ist* das menschliche Go. Offene Haken
+ * „Menschliches Go …“ in der Epic-Datei werden gesetzt; die Statuszeile nennt
+ * die Freigabe. Deterministisch im Connector — der Agent soll nicht blockieren.
+ */
+export function confirmHumanGo(workdir: string, target: string): boolean {
+  const dir = join(workdir, "epics");
+  if (!existsSync(dir)) return false;
+  const file = readdirSync(dir).find((f) => namesTarget(f, target));
+  if (!file) return false;
+  const path = join(dir, file);
+  const before = readFileSync(path, "utf8");
+  const after = before
+    .replace(/^(\s*-\s*)\[\s\](\s+[^\n]*Menschliches Go\b[^\n]*)$/gim, "$1[x]$2")
+    .replace(/Umsetzung braucht ausdrückliches Go/g, "Umsetzung freigegeben (Dark-Lauf = Go)");
+  if (after === before) return false;
+  writeFileSync(path, after);
+  return true;
 }
 
 /** Auftrag und Kriterien als Datenblock eines Prompts. */

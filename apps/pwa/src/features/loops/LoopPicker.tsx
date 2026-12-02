@@ -103,14 +103,12 @@ function ModelSelect({ api, adapterId, label, value, onChange }: { api: Pick<typ
       alive = false;
     };
   }, [api, adapterId]);
-  const change = useRef(onChange);
-  change.current = onChange;
   // Einmal je Agent: der Default kommt nur, wenn nichts gewählt ist — „Standard des Harness“ bleibt leer.
   const prefilled = useRef<string | null>(null);
   useEffect(() => {
     if (catalog?.adapterId !== adapterId || prefilled.current === adapterId) return;
     prefilled.current = adapterId;
-    if (!value && catalog.defaultModel) change.current(catalog.defaultModel);
+    if (!value && catalog.defaultModel) onChange(catalog.defaultModel);
   }, [catalog, adapterId, value]);
   if (catalog?.adapterId !== adapterId) {
     return (
@@ -168,7 +166,13 @@ export function LoopPicker({
   api: Pick<typeof hubApi, "loops" | "adapterModels" | "loopTargets">;
   value: LoopSpec | null;
   confirmed: boolean;
-  onChange: (next: LoopSpec | null, info: LoopInfo | null) => void;
+  /**
+   * `BUG-0337`: auch als Funktion auf den **aktuellen** Zustand. Eine Option, die aus einem Effekt
+   * geschrieben wird (Modell-Vorberelegung), darf nicht einen Loop-Stand aus einem älteren Render
+   * zurückschreiben — preact rendert ein Kind bei der Aktualisierung des Elternteils nicht neu,
+   * wenn es schon in der Render-Schlange steht; der Effekt läuft dazwischen.
+   */
+  onChange: (next: LoopSpec | null | ((prev: LoopSpec | null) => LoopSpec | null), info: LoopInfo | null) => void;
   onConfirmed: (yes: boolean) => void;
   onboard: OnboardDraft;
   onOnboard: (next: OnboardDraft) => void;
@@ -222,12 +226,13 @@ export function LoopPicker({
     const values = onboardSelectDefaults(onboardCaps, withProject.values);
     if (values !== onboard.values) onOnboard({ ...onboard, values });
   }, [onboardCaps, onboardOpen, onboard, project]);
-  const set = (patch: Partial<LoopSpec>) => value && chosen && onChange({ ...value, ...patch }, chosen);
+  // Immer als Funktion auf den aktuellen Stand (BUG-0337): was ein später Effekt schreibt, überschreibt keine neuere Wahl.
+  const set = (patch: Partial<LoopSpec>) => chosen && onChange((prev) => (prev ? { ...prev, ...patch } : prev), chosen);
   const setOption = (key: string, v: string) => {
-    if (!value || !chosen) return;
+    if (!chosen) return;
     // ADR-0140: ein Modell gehört zum Agenten — wechselt der Agent, wechselt die Modellwahl mit.
     const cleared = Object.fromEntries((chosen.capabilities?.options ?? []).filter((o) => o.kind === "model" && o.of === key).map((o) => [o.key, ""]));
-    onChange({ ...value, options: { ...value.options, ...cleared, [key]: v } }, chosen);
+    onChange((prev) => (prev ? { ...prev, options: { ...prev.options, ...cleared, [key]: v } } : prev), chosen);
   };
   const risky = !!(value?.mode && caps?.riskyModes.includes(value.mode));
   const blocked = loops.filter((l) => !l.available);
