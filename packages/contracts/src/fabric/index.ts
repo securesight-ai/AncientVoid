@@ -78,3 +78,13 @@ export {
   ShadowParityReport,
   ShadowWatch,
 } from "./shadow.ts";
+export {
+  FailureCategory,
+  FailureFingerprint,
+  FingerprintRegistryEntry,
+  FingerprintRegistryStatus,
+  RecoveryAction,
+  RecoveryDecision,
+  RecoveryLease,
+  VerificationGate,
+} from "./fingerprint.ts";

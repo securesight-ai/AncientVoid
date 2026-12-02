@@ -83,6 +83,10 @@ export const FabricOutboxKind = z.enum([
   "integration.report",
   /** T96.9: Shadow-Abschluss (nie Merge). */
   "shadow.finalize",
+  /** T96.10a: Deduplizierter Recovery-Dispatch. */
+  "recovery.dispatch",
+  /** T96.10a: Einmalige Benachrichtigung je neuer Fingerprint-Art. */
+  "fingerprint.notify",
 ]);
 export type FabricOutboxKind = z.infer<typeof FabricOutboxKind>;
 

@@ -6,10 +6,12 @@ import {
   FABRIC_SCHEMA_VERSION,
   FactoryContract,
   FactoryResult,
+  FailureFingerprint,
   FabricLease,
   FabricOutboxEntry,
   FabricProjectPhase,
   FabricTaskStatus,
+  FingerprintRegistryEntry,
   IntegrationCandidate,
   LoopShadowNote,
   LoopVerdictNote,
@@ -19,6 +21,8 @@ import {
   ProjectSpec,
   ProvenanceManifest,
   QualificationProfile,
+  RecoveryDecision,
+  RecoveryLease,
   ReleaseGateVerdict,
   RootProjectGrant,
   ShadowFinalizeResult,
@@ -510,5 +514,93 @@ describe("EPIC-P96 T96.2a: Fabric schemas (ADR-0143) — Consumer", () => {
         createdAt: "2026-12-02T03:00:00.000Z",
       }).kind,
     ).toBe("shadow.finalize");
+  });
+
+  it("T96.10a Fingerprint v2: Registry/Lease/Decision; skipsMandatoryGates immer false", () => {
+    const grouping = digest(11);
+    const exact = digest(12);
+    const fp = FailureFingerprint.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      exactDigest: exact,
+      groupingDigest: grouping,
+      category: "environment",
+      gate: "integration",
+      normalizedFailure: "deps cache missing",
+      contractRevision: 1,
+      scopeId: "scope-deps",
+      projectId: "project-001",
+      recordedAt: "2026-12-02T04:00:00.000Z",
+    });
+    expect(fp.exactDigest).toBe(exact);
+
+    expect(
+      FingerprintRegistryEntry.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        id: "fp-entry-001",
+        projectId: "project-001",
+        scopeId: "scope-deps",
+        groupingDigest: grouping,
+        exactDigest: exact,
+        category: "environment",
+        gate: "integration",
+        status: "new",
+        observationCount: 1,
+        identicalStreak: 1,
+        firstSeenAt: "2026-12-02T04:00:00.000Z",
+        lastSeenAt: "2026-12-02T04:00:00.000Z",
+      }).status,
+    ).toBe("new");
+
+    const lease = RecoveryLease.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      id: "rcv-lease-001",
+      projectId: "project-001",
+      scopeId: "scope-deps",
+      groupingDigest: grouping,
+      action: "recover",
+      holderId: "fabric-hub",
+      acquiredAt: "2026-12-02T04:00:00.000Z",
+      expiresAt: "2026-12-02T04:15:00.000Z",
+    });
+    expect(lease.action).toBe("recover");
+
+    const decision = RecoveryDecision.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      action: "recover",
+      reason: "Systemstörung",
+      fingerprintId: "fp-entry-001",
+      groupingDigest: grouping,
+      identicalStreak: 1,
+      skipsMandatoryGates: false,
+      requiresReverification: true,
+      lease,
+      registryStatus: "new",
+      at: "2026-12-02T04:00:00.000Z",
+    });
+    expect(decision.skipsMandatoryGates).toBe(false);
+    expect(
+      RecoveryDecision.safeParse({ ...decision, skipsMandatoryGates: true }).success,
+    ).toBe(false);
+
+    expect(
+      FabricOutboxEntry.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        id: "outbox-recovery",
+        projectId: "project-001",
+        idempotencyKey: "recovery.dispatch:scope-deps",
+        kind: "recovery.dispatch",
+        createdAt: "2026-12-02T04:00:00.000Z",
+      }).kind,
+    ).toBe("recovery.dispatch");
+    expect(
+      FabricOutboxEntry.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        id: "outbox-fp-notify",
+        projectId: "project-001",
+        idempotencyKey: "fingerprint.notify:fp-entry-001",
+        kind: "fingerprint.notify",
+        createdAt: "2026-12-02T04:00:00.000Z",
+      }).kind,
+    ).toBe("fingerprint.notify");
   });
 });

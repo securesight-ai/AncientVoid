@@ -116,3 +116,18 @@ export {
   shadowAllowsMerge,
   type FinalizeShadowInput,
 } from "./shadow.ts";
+
+export {
+  FabricFingerprintRegistry,
+  acquireRecoveryLease,
+  buildFailureFingerprint,
+  computeExactDigest,
+  computeGroupingDigest,
+  fingerprintSkipsMandatoryGates,
+  normalizeFailureText,
+  requiredGatesAfterFingerprint,
+  requiresReverification,
+  type FingerprintSeed,
+  type ObserveFingerprintInput,
+  type ObserveFingerprintResult,
+} from "./fingerprint-registry.ts";
