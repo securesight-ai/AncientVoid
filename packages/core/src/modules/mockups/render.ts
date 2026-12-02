@@ -11,7 +11,7 @@ const IMG_BUDGET_BYTES = 1024 * 1024;
 const IMG_TYPES: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml" };
 
 export function mockupCsp(interactive: boolean): string {
-  return ["default-src 'none'", "style-src 'unsafe-inline'", "img-src data:", "font-src data:", interactive ? "script-src 'unsafe-inline'" : "script-src 'none'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'self'"].join("; ");
+  return ["default-src 'none'", "style-src 'unsafe-inline'", "img-src data:", "font-src data:", interactive ? "script-src 'unsafe-inline'" : "script-src 'none'", "base-uri about:", "form-action 'none'", "frame-ancestors 'self'"].join("; ");
 }
 
 export interface RenderedMockup {
@@ -91,7 +91,19 @@ export async function renderMockupHtml(root: string, rel: string, interactive: b
     return m[0].replace(src, `data:${type};base64,${r.buf.toString("base64")}`);
   });
 
-  const meta = `<meta http-equiv="Content-Security-Policy" content="${mockupCsp(interactive)}">`;
+  // Ohne eigene Basis lösen `#`-Links gegen die URL der PWA auf und laden diese ins Iframe — `about:srcdoc` hält sie im Dokument.
+  // Navigation sperren: Links nach außen und Weiterleitungen (die Sandbox verhindert Top-Navigation, nicht die des Iframes selbst).
+  html = html.replace(/<a\b[^>]*>/gi, (tag) =>
+    tag.replace(/\bhref\s*=\s*(["'])(.*?)\1/i, (whole, _q: string, value: string) => {
+      const v = value.trim();
+      if (v === "" || v.startsWith("#")) return whole;
+      unresolved.push(`${v.slice(0, 200)} (Link gesperrt)`);
+      return `href="#" data-blocked-href="${v.replace(/[^\w./:?=&%#-]/g, "").slice(0, 200)}"`;
+    }),
+  );
+  html = html.replace(/<meta\b[^>]*http-equiv\s*=\s*["']?refresh[^>]*>/gi, "");
+
+  const meta = `<meta http-equiv="Content-Security-Policy" content="${mockupCsp(interactive)}"><base href="about:srcdoc">`;
   html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => `${h}${meta}`) : `<!doctype html><html><head>${meta}</head><body>${html}</body></html>`;
   return { html, unresolved };
 }

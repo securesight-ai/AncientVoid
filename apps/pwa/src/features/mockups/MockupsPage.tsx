@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { DesignPlan, MockupFidelity, MockupScreen, MockupSetSummary } from "@ancientvoid/contracts";
 import { hubApi } from "../../shared/api.ts";
 import { EmptyState } from "../../shared/ui/index.ts";
-import { CUSTOM_DEVICE, FONT_FACTORS, addNote, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, mediaBreakpoints, multiDevices, oriented, renderPath, screenFile, variantsOf } from "./mockups-model.ts";
+import { CUSTOM_DEVICE, FONT_FACTORS, addNote, flowTrigger, nextScreen, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, mediaBreakpoints, multiDevices, oriented, renderPath, screenFile, variantsOf } from "./mockups-model.ts";
 import type { DeviceSize, MockupMode, MockupNote, MockupScheme } from "./mockups-model.ts";
 
 const KEY = "ancientvoid.mockups.v1";
@@ -141,6 +141,8 @@ function MockupViewer({ project, summary, onBack }: { project: string; summary: 
   const [scheme, setScheme] = useState<MockupScheme>("auto");
   const [fontPct, setFontPct] = useState<number>(100);
   const [note, setNote] = useState("");
+  /** Prototyp: besuchte Screens, der letzte ist der aktuelle. */
+  const [trail, setTrail] = useState<string[]>([]);
 
   useEffect(() => {
     if (summary.status === "single") return;
@@ -169,7 +171,36 @@ function MockupViewer({ project, summary, onBack }: { project: string; summary: 
   const interactive = plan?.interactive === true;
   const path = summary.status === "single" ? "" : file ? renderPath(file) : null;
 
+  const prototype = plan !== null && plan.interactive && plan.flow.length > 0;
+  useEffect(() => {
+    if (!prototype || !plan) return;
+    const onMessage = (ev: MessageEvent): void => {
+      // Nur Nachrichten der eigenen Entwurfs-Iframes zählen (Quelle prüfen, nie nach Herkunftsbehauptung).
+      const frames = [...document.querySelectorAll<HTMLIFrameElement>('[data-testid="mk-iframe"]')];
+      if (!frames.some((f) => f.contentWindow === ev.source)) return;
+      const trigger = flowTrigger(ev.data);
+      const to = screenId && trigger ? nextScreen(plan, screenId, trigger) : null;
+      if (!to) return;
+      setTrail((cur) => [...(cur.length === 0 && screenId ? [screenId] : cur), to]);
+      setScreenId(to);
+      const next = plan.screens.find((s) => s.id === to);
+      if (next) setVariant(defaultVariant(plan, next));
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [prototype, plan, screenId]);
+
+  const back = (): void => {
+    const prev = trail.at(-2);
+    if (!prev || !plan) return;
+    setTrail((cur) => cur.slice(0, -1));
+    setScreenId(prev);
+    const s2 = plan.screens.find((sc) => sc.id === prev);
+    if (s2) setVariant(defaultVariant(plan, s2));
+  };
+
   const pick = (id: string): void => {
+    setTrail([]);
     setScreenId(id);
     const next = plan?.screens.find((s) => s.id === id);
     if (plan && next) setVariant(defaultVariant(plan, next));
@@ -206,6 +237,17 @@ function MockupViewer({ project, summary, onBack }: { project: string; summary: 
             ))}
           </ul>
         </div>
+      )}
+      {prototype && plan && (
+        <p class="mk-trail" data-testid="mk-trail">
+          <span>{t("mockups.prototype")}</span>{" "}
+          {(trail.length > 0 ? trail : screenId ? [screenId] : []).map((id) => plan.screens.find((s) => s.id === id)?.title ?? id).join(" → ")}
+          {trail.length > 1 && (
+            <button type="button" class="mk-chip" data-testid="mk-trail-back" onClick={back}>
+              {t("mockups.prototype_back")}
+            </button>
+          )}
+        </p>
       )}
       {plan && screen && (
         <div class="mk-controls">

@@ -64,4 +64,6 @@ export const en = {
   "mockups.notes_error": "Not sent: {error}",
   "mockups.notes_no_session": "No session linked (session in design-plan.json) — you can copy the text.",
   "mockups.notes_copy": "Copy text",
+  "mockups.prototype": "Prototype — path:",
+  "mockups.prototype_back": "Back",
 } as const;

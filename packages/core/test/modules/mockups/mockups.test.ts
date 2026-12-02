@@ -98,6 +98,7 @@ describe("renderMockupHtml — selbstenthaltend, ohne Netz (ADR-0143 §5)", () =
     const r = await renderMockupHtml(root, "satz/screens/start.lo.html", false);
     expect(r.html).toContain("body{color:red}");
     expect(r.html).toContain("Content-Security-Policy");
+    expect(r.html).toContain('<base href="about:srcdoc">');
     expect(r.html).toContain(mockupCsp(false));
     expect(r.html).not.toContain("wire.js");
     expect(r.html).toContain("https://boese.example");
@@ -113,8 +114,22 @@ describe("renderMockupHtml — selbstenthaltend, ohne Netz (ADR-0143 §5)", () =
     const r = await renderMockupHtml(root, "satz/screens/start.lo.html", true);
     expect(r.html).toContain("window.x=1");
     expect(r.html).toContain("data:image/png;base64,");
-    expect(r.unresolved).toEqual([]);
+    expect(r.unresolved).toEqual(["https://boese.example (Link gesperrt)"]);
     expect(mockupCsp(true)).toContain("script-src 'unsafe-inline'");
+  });
+});
+
+describe("renderMockupHtml — Navigation gesperrt (T99.9a, AC-P99-11a)", () => {
+  it("Links nach außen und Refresh-Weiterleitungen verlieren ihr Ziel, Anker bleiben", async () => {
+    await satz();
+    await writeFile(dir("satz", "screens", "nav.lo.html"), `<html><head><meta http-equiv="refresh" content="0;url=https://boese.example"></head><body><a href="https://boese.example/x" class="a">außen</a><a href="seite-b.html">rel</a><a href="#oben">anker</a><button data-flow="weiter">Weiter</button></body></html>`);
+    const r = await renderMockupHtml(root, "satz/screens/nav.lo.html", true);
+    expect(r.html).not.toMatch(/\shref="https?:/);
+    expect(r.html).not.toContain('http-equiv="refresh"');
+    expect(r.html).toContain('href="#oben"');
+    expect(r.html).toContain('data-flow="weiter"');
+    expect(r.html.match(/href="#" data-blocked-href=/g)).toHaveLength(2);
+    expect(r.unresolved.filter((u) => u.includes("Link gesperrt"))).toHaveLength(2);
   });
 });
 

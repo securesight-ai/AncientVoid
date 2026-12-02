@@ -145,3 +145,17 @@ export function notesPrompt(setId: string, title: string, notes: readonly Mockup
   const lines = notes.map((n, i) => `${i + 1}. ${n.screenTitle} (Screen ${n.screenId}, Variante ${n.variant.toUpperCase()}, ${n.width} px): ${n.text}`);
   return [`Anmerkungen zum Entwurf „${title}“ (docs/mockups/${setId}/):`, ...lines, "", "Bitte die Screens entsprechend überarbeiten und danach `hubctl mockup verify` fahren."].join("\n");
 }
+
+/** Prototyp (T99.9a): Ziel-Screen für einen Auslöser im aktuellen Screen; null = kein Übergang (nie raten). */
+export function nextScreen(plan: Pick<DesignPlan, "flow" | "screens">, from: string, trigger: unknown): string | null {
+  if (typeof trigger !== "string" || trigger.length === 0 || trigger.length > 100) return null;
+  const edge = plan.flow.find((e) => e.from === from && e.trigger === trigger);
+  return edge && plan.screens.some((s) => s.id === edge.to) ? edge.to : null;
+}
+
+/** Nachricht eines Entwurfs (wire.js) → Auslöser; alles andere wird verworfen. */
+export function flowTrigger(data: unknown): string | null {
+  if (typeof data !== "object" || data === null) return null;
+  const d = data as { mockup?: unknown; trigger?: unknown };
+  return d.mockup === "flow" && typeof d.trigger === "string" ? d.trigger : null;
+}

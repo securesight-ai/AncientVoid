@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BREAKPOINTS, DesignPlan } from "@ancientvoid/contracts";
-import { NOTES_MAX, NOTE_MAX, addNote, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, fitScale, mediaBreakpoints, multiDevices, oriented, screenFile, variantsOf } from "../../src/features/mockups/mockups-model.ts";
+import { flowTrigger, nextScreen, NOTES_MAX, NOTE_MAX, addNote, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, fitScale, mediaBreakpoints, multiDevices, oriented, screenFile, variantsOf } from "../../src/features/mockups/mockups-model.ts";
 
 const plan = DesignPlan.parse({
   schema: 1,
@@ -108,5 +108,32 @@ describe("Anmerkungen (EPIC-P99 T99.6)", () => {
     expect(text).toContain("docs/mockups/demo/");
     expect(text).toContain("1. Start (Screen start, Variante B, 390 px): Knopf größer");
     expect(text).toContain("2. Start (Screen start, Variante A, 820 px): Abstand");
+  });
+});
+
+describe("Prototyp-Übergänge (EPIC-P99 T99.9a)", () => {
+  const proto = DesignPlan.parse({
+    schema: 1,
+    id: "p",
+    title: "P",
+    created: "2026-12-05T10:00:00.000Z",
+    brief: { goal: "g" },
+    interactive: true,
+    screens: [{ id: "a", title: "A", files: [{ fidelity: "lo", path: "a.html" }] }, { id: "b", title: "B", files: [{ fidelity: "lo", path: "b.html" }] }],
+    flow: [{ from: "a", to: "b", trigger: "weiter" }, { from: "b", to: "gibts-nicht", trigger: "kaputt" }],
+  });
+
+  it("folgt nur Kanten aus dem Plan, aus dem aktuellen Screen, zu vorhandenen Screens", () => {
+    expect(nextScreen(proto, "a", "weiter")).toBe("b");
+    expect(nextScreen(proto, "b", "weiter")).toBeNull();
+    expect(nextScreen(proto, "b", "kaputt")).toBeNull();
+    expect(nextScreen(proto, "a", "unbekannt")).toBeNull();
+    expect(nextScreen(proto, "a", 42)).toBeNull();
+    expect(nextScreen(proto, "a", "x".repeat(101))).toBeNull();
+  });
+
+  it("flowTrigger nimmt nur die Nachricht von wire.js an", () => {
+    expect(flowTrigger({ mockup: "flow", trigger: "weiter" })).toBe("weiter");
+    for (const bad of [null, "weiter", { trigger: "x" }, { mockup: "other", trigger: "x" }, { mockup: "flow", trigger: 3 }]) expect(flowTrigger(bad)).toBeNull();
   });
 });

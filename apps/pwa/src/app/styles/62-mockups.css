@@ -43,3 +43,5 @@
 .mk-note-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 40rem; }
 .mk-note-list li { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; overflow-wrap: anywhere; }
 .mk-prompt { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 40rem; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); font-size: var(--text-sm); margin: 4px 0 0; }
+/* Prototyp-Pfad */
+.mk-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: var(--text-sm); }

@@ -302,10 +302,11 @@ und Kataloge sind Plug-ins dahinter:
 - [x] **T99.8 — `hubctl mockup`.** `new`, `validate`, `manifest --json`, `doctor`, `--json`/`--dense`, lokal ohne Hub
   (`apps/hubctl/src/mockups.ts`); `verify` ist bis T99.10/T99.11 ein ehrlicher Fehler (Exit 2, „Kein Grün ohne
   Prüfung“) statt einer vorgetäuschten Prüfung. Tests je Befehl; `--dense` ist messbar kürzer.
-- [ ] **T99.9a — Klickbarer Prototyp.** `flow[]` im Schema (Screen → Ziel-Screen, Auslöser),
-  Prototyp-Modus im Betrachter (Navigation innerhalb der Sandbox über `postMessage` an die
-  Seite, nie Navigation der PWA), Pfad-Anzeige/Zurück, Gate-Regel „toter Link im Flow“.
-  Test: Flow A→B→C im Fixture, bösartiger Link bleibt in der Sandbox.
+- [x] **T99.9a — Klickbarer Prototyp.** `flow[]` im Schema (T99.1), `docs/mockups/_kit/wire.js` meldet
+  `data-flow`-Auslöser per `postMessage`, die Seite prüft die Quelle (nur eigene Iframes), folgt nur Kanten aus dem
+  Plan und zeigt Pfad und Zurück. Der Render sperrt Links nach außen und Refresh-Weiterleitungen (Hinweis „Link
+  gesperrt“) und setzt `<base href="about:srcdoc">` — sonst lösen `#`-Links gegen die PWA-URL auf und laden sie ins
+  Iframe (im E2E gefunden). Tests: Modell (Übergänge), Core (Navigation gesperrt), E2E A → B → C mit bösartigem Link.
 - [ ] **T99.9 — Offline und Teilen.** Cache mit Zeitstempel (K10); „Auf dem Handy öffnen“ als
   Verweis auf den eigenen Hub (Token bleibt Pflicht, kein öffentlicher Link).
 

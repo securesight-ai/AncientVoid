@@ -64,4 +64,6 @@ export const de = {
   "mockups.notes_error": "Nicht gesendet: {error}",
   "mockups.notes_no_session": "Keine Session verknüpft (session in design-plan.json) — der Text lässt sich kopieren.",
   "mockups.notes_copy": "Text kopieren",
+  "mockups.prototype": "Prototyp — Pfad:",
+  "mockups.prototype_back": "Zurück",
 } as const;

@@ -1,6 +1,7 @@
 import { test, expect } from "../support/fixtures.ts";
 import type { Page } from "@playwright/test";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
 /** EPIC-P99 (ADR-0143, T99.3/T99.4): Seite „Entwürfe“ — Liste, echte Geräte-Breiten, Echt-Modus, Entscheidung. */
@@ -156,5 +157,46 @@ test.describe("Entwürfe (EPIC-P99, ADR-0143)", () => {
     await expect(app.getByTestId("mk-note")).toHaveCount(1);
     await expect(app.getByTestId("mk-note-send")).toHaveCount(0);
     await expect(app.getByText("Keine Session verknüpft")).toBeVisible();
+  });
+
+  test("Prototyp: durchklicken A → B → C, Zurück, Link nach außen bleibt wirkungslos (AC-P99-11a)", async ({ app, hub }) => {
+    const root = join(hub.alpha, "docs", "mockups");
+    mkdirSync(join(root, "_kit"), { recursive: true });
+    copyFileSync(fileURLToPath(new URL("../../docs/mockups/_kit/wire.js", import.meta.url)), join(root, "_kit", "wire.js"));
+    mkdirSync(join(root, "proto", "screens"), { recursive: true });
+    const screen = (id: string, next: string | null) =>
+      `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${id}</title></head><body><h1>Screen ${id}</h1>${next ? `<button data-flow="weiter">Weiter</button>` : ""}<a href="https://boese.example/weg">außen</a><script src="../../_kit/wire.js"></script></body></html>`;
+    for (const [id, next] of [["a", "b"], ["b", "c"], ["c", null]] as const) writeFileSync(join(root, "proto", "screens", `${id}.lo.html`), screen(id, next));
+    writeFileSync(
+      join(root, "proto", "design-plan.json"),
+      JSON.stringify({
+        schema: 1,
+        id: "proto",
+        title: "Prototyp",
+        created: "2026-12-05T10:00:00.000Z",
+        brief: { goal: "Durchklicken" },
+        interactive: true,
+        screens: ["a", "b", "c"].map((id) => ({ id, title: id.toUpperCase(), files: [{ fidelity: "lo", path: `screens/${id}.lo.html` }] })),
+        flow: [{ from: "a", to: "b", trigger: "weiter" }, { from: "b", to: "c", trigger: "weiter" }],
+      }),
+    );
+    await openPage(app);
+    await app.locator('[data-testid="mockup-set"]', { hasText: "Prototyp" }).click();
+    const frame = app.frameLocator('[data-testid="mk-iframe"]');
+    await expect(frame.locator("h1")).toHaveText("Screen a", { timeout: 15_000 });
+    expect(await app.getByTestId("mk-iframe").getAttribute("sandbox")).toBe("allow-scripts");
+
+    await frame.getByRole("button", { name: "Weiter" }).click();
+    await expect(frame.locator("h1")).toHaveText("Screen b");
+    await frame.getByRole("button", { name: "Weiter" }).click();
+    await expect(frame.locator("h1")).toHaveText("Screen c");
+    await expect(app.getByTestId("mk-trail")).toContainText("A → B → C");
+
+    await frame.getByRole("link", { name: "außen" }).click();
+    await expect(frame.locator("h1")).toHaveText("Screen c");
+    await expect(app).toHaveURL(/#\/entwuerfe$/);
+
+    await app.getByTestId("mk-trail-back").click();
+    await expect(frame.locator("h1")).toHaveText("Screen b");
   });
 });
