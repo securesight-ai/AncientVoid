@@ -9,18 +9,18 @@ name: ci
 on:
   pull_request:
     branches: [main]
-    # `edited`: Ein gestapelter PR wird nach dem Merge seiner Basis auf main umgebogen — das
-    # feuert kein synchronize. Nur ein Basiswechsel soll CI auslösen (ein if je Job); Titel- und
-    # Body-Änderungen bekommen eine eigene Concurrency-Gruppe, damit sie den laufenden CI-Lauf
-    # nicht abbrechen (cancel-in-progress). Befund 02.12.2026: PR #672 hatte nie eine CI-Lauf.
-    types: [opened, synchronize, reopened, edited]
+  # Aufrufbar aus ci-retarget.yml: ein gestapelter PR wird nach dem Merge seiner Basis auf main
+  # umgebogen, und das feuert kein synchronize (PR #672 hatte nie eine CI-Lauf). `edited` direkt
+  # hier würde bei jedem Titel-/Body-Edit übersprungene Jobs mit denselben Check-Namen anlegen
+  # und die echten Checks im Rollup überschatten (live gemessen an #686) — deshalb der Aufrufer.
+  workflow_call:
 
 # Minimalrechte für GITHUB_TOKEN — der Workflow liest nur.
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}${{ github.event.action == 'edited' && '-edited' || '' }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -35,7 +35,6 @@ env:
 
 jobs:
   verify:
-    if: github.event.action != 'edited' || github.event.changes.base != null
     # PR-Gate: schneller Kern. Die volle Suite (inkl. Slow-Tests >10 s)
     # fährt nightly.yml auf ci/full-suite im Zeitplan oder per Hand.
     runs-on: ubuntu-latest
@@ -129,7 +128,6 @@ jobs:
   # jedem PR. Auf `pull_request` ist HEAD der Merge-Commit refs/pull/<n>/merge, also
   # genau der Stand, den die Shards prüfen sollen.
   e2e-scope:
-    if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:

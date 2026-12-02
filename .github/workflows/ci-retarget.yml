@@ -1,0 +1,18 @@
+# Gestapelte PRs nach dem Retarget: Ein PR, dessen Basis (ein anderer Feature-Branch) gemerged
+# wurde, zeigt danach auf main — ohne synchronize-Event, also ohne CI-Lauf (PR #672, 02.12.2026).
+# Dieses Workflow lauscht auf `edited` und ruft ci.yml nur bei Basiswechsel als reusable
+# Workflow auf: dieselben Jobs, dieselben Check-Namen, dieselbe Concurrency-Gruppe (ein neuer
+# Lauf ersetzt den alten). Titel- und Body-Edits überspringen den einen Job hier — sein Check
+# heißt `retarget` und überschattet `verify` nicht (das wäre bei `edited` direkt in ci.yml
+# passiert, live gemessen an #686). Actions per SHA, wie im Repo üblich.
+name: ci-retarget
+on:
+  pull_request:
+    branches: [main]
+    types: [edited]
+permissions:
+  contents: read
+jobs:
+  retarget:
+    if: github.event.changes.base != null
+    uses: ./.github/workflows/ci.yml
