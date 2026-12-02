@@ -230,7 +230,14 @@ T94.9 → T94.10. Jeder Defekt-PR trägt `Fixes #<nr>` (`docs/issues.md`).
 
   Beleg: Lauf `46504630718` endete 30.11.20:50:41Z, Ticket #586 um 20:51:06Z angelegt —
   **25 Sekunden** von Laufende bis Ticket. Doku: `af8a5d41`, `a5425ae6`.
-- [ ] **T94.5 Drift-Audit.** `scripts/issue-audit.mjs` mit Test (Vokabular und `classifyEpicText` aus `scripts/epic-status.mjs` wiederverwenden); Job `audit` in `nightly-bugs.yml`; zwei Läufe Schattenbetrieb, dann Auto-Close für Klasse a; gepinntes Drift-Issue; „Bestand"-Tabelle in `docs/issues.md` streichen. Beleg: Audit-Ausgabe zweier Läufe.
+- [x] **T94.5 Drift-Audit.** `scripts/issue-audit.mjs` mit Test (Vokabular und `classifyEpicText` aus `scripts/epic-status.mjs` wiederverwenden); Job `audit` in `nightly-bugs.yml`; zwei Läufe Schattenbetrieb, dann Auto-Close für Klasse a; gepinntes Drift-Issue; „Bestand"-Tabelle in `docs/issues.md` streichen. Beleg: Audit-Ausgabe zweier Läufe.
+
+  Beleg (02.12.2026): Schattenbetrieb-Läufe [`46974314669`](https://github.com/securesight-ai/AncientVoid/actions/runs/46974314669)
+  und [`46976000444`](https://github.com/securesight-ai/AncientVoid/actions/runs/46976000444) — jeweils Funde 0 bei den
+  sieben dokumentierten Ausnahmen, Klasse a sauber; Triage der offenen Funde in PR #715
+  (Akten 0343/0344 abgeschlossen, 0326→#713); das gepinnte Drift-Issue #587 wurde beim ersten
+  Lauf mit null Funden geschlossen; `SCHATTENBETRIEB` in diesem PR auf `false` (Auto-Close für
+  Klasse a aktiv).
 - [x] **T94.6 `check:ids`.** Skript mit Test; `npm run check:ids` in `gate` und `verify`; Negativprobe mit Wegwerf-Branch (Beleg: roter `verify` mit Run-ID); `main` ohne Doppel-IDs; Baseline nach der Bereinigung wieder entfernen.
 
   Beleg: Negativprobe PR #695 (Wegwerf-Zweig, geschlossen) — `verify` rot in Lauf
