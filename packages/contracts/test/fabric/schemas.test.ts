@@ -25,10 +25,15 @@ import {
   EntireProbeResult,
   EntireSyncApprovedResult,
   BaseOracleVerdict,
+  ComparisonOracleSpec,
   FabricIsolationDecision,
   FabricSpikeFinding,
   HarnessMatrixReport,
+  HoldoutScenario,
   MergeLineageAssessment,
+  NegativFixture,
+  OracleRunObservation,
+  EvidenceProducerVerdict,
   QualificationProfile,
   RecoveryDecision,
   RecoveryLease,
@@ -721,6 +726,99 @@ describe("EPIC-P96 T96.2a: Fabric schemas (ADR-0143) — Consumer", () => {
         createdAt: "2026-12-02T04:00:00.000Z",
       }).kind,
     ).toBe("fingerprint.notify");
+  });
+});
+
+describe("EPIC-P96 T96.7: Oracle / Holdout / Negativ-Fixture schemas (0058-Rand)", () => {
+  const oracleMinimal = {
+    schemaVersion: FABRIC_SCHEMA_VERSION,
+    id: "authentication-e2e",
+    version: "1.0.0",
+    kind: "comparison" as const,
+    requirement: "REQ-AUTH-001",
+    trustDomain: "protected-verification" as const,
+    fixtureDigest: digest(10),
+    contractDigest: digest(11),
+    frozenAt: "2026-12-02T02:00:00.000Z",
+  };
+
+  it("ComparisonOracleSpec: Holdout/Comparison brauchen protected-verification", () => {
+    expect(ComparisonOracleSpec.parse(oracleMinimal).sisterPlanRef).toBe(
+      "factory-0058-comparison-oracle",
+    );
+    expect(
+      ComparisonOracleSpec.safeParse({
+        ...oracleMinimal,
+        trustDomain: "builder-workspace",
+      }).success,
+    ).toBe(false);
+    expect(
+      ComparisonOracleSpec.safeParse({
+        ...oracleMinimal,
+        kind: "llm-grader",
+        rubricDigest: null,
+      }).success,
+    ).toBe(false);
+    expect(
+      ComparisonOracleSpec.parse({
+        ...oracleMinimal,
+        kind: "llm-grader",
+        rubricDigest: digest(12),
+      }).rubricDigest,
+    ).toBe(digest(12));
+  });
+
+  it("HoldoutScenario + NegativFixture + OracleRunObservation + Verdict parsebar", () => {
+    expect(
+      HoldoutScenario.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        id: "holdout-auth-tenant",
+        oracleId: "authentication-e2e",
+        requirement: "REQ-AUTH-001",
+        inputDigest: digest(10),
+        trustDomain: "protected-verification",
+        frozenAt: "2026-12-02T02:00:00.000Z",
+      }).mandatory,
+    ).toBe(true);
+
+    expect(
+      NegativFixture.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        id: "neg-builder-self",
+        kind: "builder_self_attest",
+        oracleId: "authentication-e2e",
+        requirement: "REQ-AUTH-001",
+        expectedRejectCode: "builder_self_attest",
+      }).kind,
+    ).toBe("builder_self_attest");
+
+    const obs = OracleRunObservation.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      oracleId: "authentication-e2e",
+      oracleVersion: "1.0.0",
+      requirement: "REQ-AUTH-001",
+      result: "pass",
+      inputDigest: digest(10),
+      contractDigest: digest(11),
+      baseSha: sha(1),
+      candidateSha: sha(2),
+      toolchainDigest: digest(4),
+      environmentDigest: digest(5),
+      runnerId: "runner-verifier-1",
+      producerRole: "verification",
+      durationMs: 50,
+      recordedAt: "2026-12-02T03:00:00.000Z",
+    });
+    expect(obs.producerRole).toBe("verification");
+
+    expect(
+      EvidenceProducerVerdict.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        ok: true,
+        code: "ok",
+        detail: "ok",
+      }).evidenceId,
+    ).toBeNull();
   });
 });
 

@@ -131,3 +131,16 @@ export {
   HarnessMatrixReport,
   MergeLineageAssessment,
 } from "./isolation.ts";
+export {
+  ComparisonOracleSpec,
+  EvidenceProducerRejectCode,
+  EvidenceProducerVerdict,
+  FabricTrustDomain,
+  HoldoutBatchVerdict,
+  HoldoutScenario,
+  NegativFixture,
+  NegativFixtureBatchVerdict,
+  NegativFixtureKind,
+  OracleKind,
+  OracleRunObservation,
+} from "./oracle.ts";

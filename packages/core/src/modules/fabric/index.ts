@@ -181,3 +181,12 @@ export {
   type HarnessProbeRow,
   type AssessMergeLineageInput,
 } from "./isolation-spike.ts";
+
+export {
+  cleanBuilderIsolation,
+  evaluateHoldoutBatch,
+  produceEvidence,
+  resourcesExposeEvaluatorSecrets,
+  runNegativFixtures,
+  type ProduceEvidenceContext,
+} from "./evidence-producer.ts";
