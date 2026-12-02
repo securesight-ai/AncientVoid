@@ -130,9 +130,12 @@ export function tick({ pr: prNumber, epic, tasks, cwd = process.cwd() }) {
     git(root, ["worktree", "add", "--quiet", "-b", branch, dir, "origin/main"]);
     writeFileSync(join(dir, file), text);
     git(dir, ["add", file]);
-    git(dir, ["commit", "--quiet", "-m", `. d epic-${epic.toLowerCase()}: Beleg für ${done.join(", ")} nach Merge von PR #${prNumber}\n\nCo-Authored-By: finish-gate <noreply@ancientvoid.local>`]);
+    // Bis drei Aufgaben stehen namentlich im Titel, sonst die Anzahl — die Zusammenfassung
+    // bleibt unter 100 Zeichen (commit-msg-Hook), die Liste steht im Body.
+    const titel = done.length > 3 ? `${done.length} Aufgaben` : done.join(", ");
+    git(dir, ["commit", "--quiet", "-m", `. d epic-${epic.toLowerCase()}: Beleg für ${titel} nach Merge von PR #${prNumber}\n\nAufgaben: ${done.join(", ")}\n\nCo-Authored-By: finish-gate <noreply@ancientvoid.local>`]);
     git(dir, ["push", "--quiet", "-u", "origin", branch]);
-    const url = gh(["pr", "create", "--base", "main", "--head", branch, "--title", `. d epic-${epic.toLowerCase()}: Beleg für ${done.join(", ")} nach Merge von PR #${prNumber}`, "--body", `Setzt den Beleg für ${done.map((t) => `**${t}**`).join(", ")} aus PR #${prNumber} (Merge ${evidence.sha}). Erstellt von \`scripts/finish-gate.mjs tick\` — die Checkbox ist Ausgabe des Gates, nicht des Agenten.`]);
+    const url = gh(["pr", "create", "--base", "main", "--head", branch, "--title", `. d epic-${epic.toLowerCase()}: Beleg für ${titel} nach Merge von PR #${prNumber}`, "--body", `Setzt den Beleg für ${done.map((t) => `**${t}**`).join(", ")} aus PR #${prNumber} (Merge ${evidence.sha}). Erstellt von \`scripts/finish-gate.mjs tick\` — die Checkbox ist Ausgabe des Gates, nicht des Agenten.`]);
     gh(["pr", "merge", String(url.split("/").pop()), "--auto", "--merge", "--delete-branch"]);
     return { ok: true, tasks: done, evidence, docsPr: url };
   } finally {
