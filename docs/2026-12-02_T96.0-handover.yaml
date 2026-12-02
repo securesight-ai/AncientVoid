@@ -1,0 +1,28 @@
+handoverVersion: 1
+taskId: T96.0
+loop: ralph-hub
+repo: AncientVoid
+baseSha: ef561060c89e402d5e13abfb7fe19a5de6f5843a
+headSha: PENDING_COMMIT
+depsSatisfied: []
+tests:
+  - cmd: npm run check:epics
+    result: green
+    evidence: stdout exit 0 (Statuszeilen und Checklisten konsistent)
+  - cmd: npm run check:ids
+    result: green
+    evidence: stdout exit 0 (337 Bugs, 103 Epics, keine Doppel-/Waisen-IDs)
+gates:
+  - name: check:epics
+    result: green
+  - name: check:ids
+    result: green
+blockers: []
+provenance:
+  capture: none
+  checkpointId: null
+  manifestRef: null
+notes: >
+  Intake geschlossen: Epic Loop-Schnitt §0, Konzept §16.1/§16.4 vorhanden,
+  epics/README.md P96-Index auf Dark-Lauf=Go, Startcheck Go abgehakt.
+  Nächste Aufgabe T96.1 (ADR + Ist-Analyse, keine Runtime).
