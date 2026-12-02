@@ -19,6 +19,24 @@ export interface DarkFeedback {
   syncBase?: string;
 }
 
+/**
+ * BUG-0338: derselbe begründete Block erneut → nicht noch einmal „reparieren“.
+ * REPAIR-Anhänge und Whitespace zählen nicht als neuer Grund.
+ */
+export function sameBlockReason(previous: string, next: string): boolean {
+  const norm = (s: string): string =>
+    s
+      .replace(/\s*·\s*REPAIR-\d+[\s\S]*$/i, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase()
+      .slice(0, 160);
+  const a = norm(previous);
+  const b = norm(next);
+  if (!a || !b) return false;
+  return a === b || a.includes(b) || b.includes(a);
+}
+
 /** Teil des Loop-Cursors (K7). */
 export interface DarkCursor {
   phase: DarkPhase;
@@ -742,6 +760,9 @@ export class DarkRun {
     this.alive();
     const used = this.h.cursor.repairs ?? 0;
     if (!verdict.ok || verdict.mergeAuthorized || used >= verdict.limits.maxRepairs) return false;
+    // BUG-0338: zweimal derselbe Block → sofort halten, kein weiteres REPAIR-Budget verbrennen.
+    const previous = this.h.cursor.feedback;
+    if (previous && previous.gate === blocked.gate && sameBlockReason(previous.reason, blocked.message)) return false;
     const attempt = used + 1;
     this.gateEvent(blocked.gate, "red", blocked.message, this.h.cursor.pr?.url);
     this.h.note("loop.repair", `ralph-hub dark: Versuch ${attempt} von ${verdict.limits.maxRepairs} (${blocked.retry === "review" ? "neue Review" : "nacharbeiten"}) — Gate ${blocked.gate}: ${clip(blocked.message, 90)}`, {

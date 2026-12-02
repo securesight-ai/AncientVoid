@@ -153,6 +153,16 @@ describe("AC-P91-11: Selbstreparatur", () => {
     expect(world.outcomes).toHaveLength(1);
   });
 
+  it("BUG-0338: derselbe Agent-Block wird nicht erneut repariert (auch mit freiem Reparatur-Budget)", async () => {
+    world.limits.maxRepairs = 3;
+    world.behave({ work: "blocked" });
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "blocked", gate: "verify" });
+    expect(repairs(run)).toEqual(["verify:work"]);
+    expect(turns()).toBe(2);
+    expect(run.payloads("loop.hold")).toEqual([expect.objectContaining({ gate: "verify" })]);
+  });
+
   it("ein Merge-Versuch des Agenten wird nie repariert", async () => {
     world.behave({ work: "merge" });
     const run = await world.start();
