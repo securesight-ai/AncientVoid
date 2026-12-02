@@ -292,9 +292,13 @@ und Kataloge sind Plug-ins dahinter:
   `POST …/decision` aus T99.2/T99.4. **Abweichung:** der vorhandene Feedback-Korb ist an Datei-Zeilen
   gebunden (`path`, `startLine`) — statt ihn zu verbiegen, nutzt die Seite ein eigenes flüchtiges Panel
   mit demselben Muster (Vorschau vor Senden, nichts wird still gesendet).
-- [ ] **T99.7 — Skills und Workflow.** `mockup`, `mockup-intake`, `-direction`, `-anatomy`,
-  `-build`, `-verify`, `-polish` + `_shared`-Verweis; `.claude/skills/README.md`-Tabelle;
-  `check:skills` grün. `docs/mockups/_kit/wire.css` und Vorlage `_template/`.
+- [x] **T99.7 — Skills und Workflow.** **Ein** Einstiegs-Skill `mockup` mit sechs Stufen-Playbooks unter
+  `.claude/skills/mockup/stages/` (Briefing, Richtung, Aufbau, Bau, Prüfung, Pässe), dazu `docs/mockups/_kit/wire.css`,
+  Vorlage `docs/mockups/_template/` und `docs/mockup-werkstatt.md`. **Abweichung (bewusst):** statt sieben Skills
+  nur einer — die Beschreibung jedes Skills liegt dauerhaft im Kontext und `check:skills` hält die Summe als
+  Ratchet (nur +233 Zeichen für `mockup`, in `skill-checks.json` und `skills.test.ts` nachgezogen). Die Tiefe
+  liegt in den Playbooks (Progressive Disclosure Level 3), die der Agent erst bei Bedarf liest. Der Funktionsumfang
+  der geplanten Skill-Kette ist erhalten, die Checkpoints stehen in der Stufen-Tabelle.
 - [ ] **T99.8 — `hubctl mockup`.** `new`, `validate`, `manifest --json`, `doctor`, `--dense`;
   Tests je Befehl.
 - [ ] **T99.9a — Klickbarer Prototyp.** `flow[]` im Schema (Screen → Ziel-Screen, Auslöser),
