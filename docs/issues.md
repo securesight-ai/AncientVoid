@@ -103,8 +103,8 @@ Funden mit Evidenz schließt und bei neuen Funden wieder öffnet — nie ein
 zweites. Es löst die frühere Hand-Tabelle „Bestand“ ab. **Automatisch
 geschlossen wird nur Klasse a** — mit Evidenz-Kommentar und Re-Open-Weg
 (`gh issue reopen <nr>`), und nur, wenn kein offener PR das Epic im Titel
-führt. Bis zum Umschalten (`SCHATTENBETRIEB` im Skript, nach zwei Läufen ohne
-Fehlalarm in Klasse a) meldet der Job Klasse a nur. Bug-Akte-gegen-Issue-Drift
+führt; scharf seit 02.12.2026 nach zwei Schattenläufen ohne Fehlalarm
+(`SCHATTENBETRIEB = false` im Skript, EPIC-P94 T94.5). Bug-Akte-gegen-Issue-Drift
 (b–e) wird nie automatisch geschlossen: `done` oder Re-Open ist eine fachliche
 Entscheidung. Lokal ohne Schreibzugriff:
 `GH_TOKEN=$(gh auth token) GITHUB_REPOSITORY=securesight-ai/AncientVoid node scripts/issue-audit.mjs --dry-run`.

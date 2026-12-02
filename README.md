@@ -18,8 +18,8 @@ Self-hosted · open source · no cloud: the only server is yours.
 </picture>
 
 <sub>Real recording from a demo hub with a stand-in agent, no real data
-(<a href="scripts/readme-demo.mjs">reproducible</a>). The UI is German today;
-an English UI is <a href="epics/EPIC-P61-mehrsprachigkeit-englisch.md">in progress</a>.</sub>
+(<a href="scripts/readme-demo.mjs">reproducible</a>). The UI speaks German and
+English (per-device language switch, follows the system language).</sub>
 
 [Quick start](#quick-start) · [Why](#why-ancientvoid) · [Features](#what-you-can-do) · [Agents](#works-with-the-agents-you-already-use) · [Security](#security-model) · [FAQ](#faq) · [User guide](docs/guide/README.md)
 
