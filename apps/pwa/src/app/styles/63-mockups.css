@@ -59,3 +59,7 @@
 .mk-finding { margin: 0; }
 .mk-tier-reflex { color: var(--fg); }
 .mk-tier-finish { color: var(--fg-dim); }
+
+/* Komponenten (T99.15) */
+.mk-components { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3); }
+.mk-components-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: end; }

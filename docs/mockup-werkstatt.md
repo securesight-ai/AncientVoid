@@ -22,6 +22,16 @@ Wireframes und Mockups entstehen als Dateien unter `docs/mockups/<id>/` und ersc
 - `hubctl mockup compare <vorher> <nachher>` — Inventar-Schutz bei Nachbesserungen.
 - Die Seite Entwürfe zeigt Floor/Reflex/Finish je Screen, das Alter des Berichts und springt zur Fundstelle.
 
+## Komponenten finden
+
+Die Seite Entwürfe (Bereich „Komponenten“) und `hubctl mockup components <text>` durchsuchen **Quellen hinter einem
+Vertrag** ([ADR-0145](adr/0145-komponentenquellen.md)): `local` (Bausteine des Kits, eigene Einträge in
+`docs/mockups/components.json`) und `shadcn` (Registry-Format über HTTP/JSON; Namensräume stehen unter `registries` in
+derselben Datei, z. B. `"@acme": "https://acme.example/r/{name}.json"`). Fällt eine Quelle aus, antwortet die lokale
+weiter und der Grund steht sichtbar daneben; ein Zwischenspeicher-Treffer trägt seine Zeit. Ranking: Textnähe,
+Framework, schon gewählte Komponenten. Gewählte Komponenten gehören mit Quelle und Version in
+`design-plan.json#components[]`.
+
 ## Aufbau eines Satzes
 
 | Datei | Zweck |

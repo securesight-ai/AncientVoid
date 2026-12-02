@@ -2,7 +2,7 @@ import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { Writable } from "node:stream";
 import { MOCKUP_SCHEMA_VERSION, MockupId } from "@ancientvoid/contracts";
-import { MockupError, inventoryLoss, inventoryOf, listMockups, mergeReview, missingScreenFiles, mockupsDir, readMockup, reviewBriefFor, verifyMockup } from "@ancientvoid/core";
+import { MockupError, inventoryLoss, inventoryOf, listMockups, mergeReview, missingScreenFiles, mockupsDir, readMockup, reviewBriefFor, searchComponents, verifyMockup } from "@ancientvoid/core";
 
 /**
  * EPIC-P99 (ADR-0144) T99.8: `hubctl mockup` — lokal, ohne Hub und Token. Jede Ausgabe mit `--json` ist
@@ -33,6 +33,7 @@ export const MOCKUP_COMMANDS: readonly CommandInfo[] = [
   { name: "review-brief", summary: "Gibt den Auftragstext für die frische Durchsicht aus (nur Plan, Screens, Katalog — kein Baukontext)", args: ["<id>"], flags: ["--project <dir>"], exit: "0 · 2 Fehler" },
   { name: "review-merge", summary: "Liest die Antwort der Durchsicht (Datei) und trägt Befunde in verify/report.json ein; Floor zählt mit", args: ["<id>", "<antwort-datei>"], flags: ["--project <dir>", "--json"], exit: "0 sauber · 1 Floor-Befund · 2 Fehler/unlesbar" },
   { name: "compare", summary: "Inventar-Schutz: Überschriften, Links, Felder, Handler vorher/nachher", args: ["<vorher.html>", "<nachher.html>"], flags: ["--json"], exit: "0 nichts verloren · 1 Verlust · 2 Fehler" },
+  { name: "components", summary: "Sucht Komponenten in lokaler Quelle und eingerichteten Registries (docs/mockups/components.json); Ausfälle stehen in sources", args: ["[<text>]"], flags: ["--framework <name>", "--project <dir>", "--json"], exit: "0 · 2 Fehler" },
   { name: "manifest", summary: "Beschreibt alle Befehle maschinenlesbar", args: [], flags: ["--json"], exit: "0" },
   { name: "doctor", summary: "Prüft, ob Baukasten, Vorlage, Skill und Doku zusammenpassen", args: [], flags: ["--project <dir>", "--json"], exit: "0 ok · 1 Befund" },
 ];
@@ -194,6 +195,17 @@ export async function mockupCommand(argv: string[], io: MockupIo = { out: proces
       else print(io.out, loss.length === 0 ? "ok nichts verloren" : ["VERLUST", ...loss.map((l) => `  - ${l}`)].join("\n"));
       return loss.length === 0 ? 0 : 1;
     }
+    case "components": {
+      const framework = takeFlag(args, "--framework");
+      const r = await searchComponents(root, { text: args.join(" "), ...(framework ? { framework } : {}) });
+      if (json) print(io.out, { schema: MOCKUP_CLI_SCHEMA, ok: true, ...r });
+      else {
+        for (const c of r.results) print(io.out, `${c.ref.source}:${c.ref.name}${c.framework ? ` [${c.framework}]` : ""}${c.license ? ` (${c.license})` : " (Lizenz unbekannt)"} — ${c.title || c.description}`);
+        for (const s of r.sources.filter((x) => !x.ok)) print(io.out, `Quelle ${s.id}: ${s.note ?? "ohne Angabe"}`);
+        if (r.results.length === 0) print(io.out, "keine Treffer");
+      }
+      return 0;
+    }
     case "doctor": {
       const need = [
         "docs/mockups/_kit/wire.css",
@@ -220,7 +232,7 @@ export async function mockupCommand(argv: string[], io: MockupIo = { out: proces
       return ok ? 0 : 1;
     }
     default:
-      print(io.err, `hubctl mockup new|validate|verify|review-brief|review-merge|compare|manifest|doctor — siehe: hubctl mockup manifest`);
+      print(io.err, `hubctl mockup new|validate|verify|review-brief|review-merge|compare|components|manifest|doctor — siehe: hubctl mockup manifest`);
       return sub === undefined ? 1 : 2;
   }
 }

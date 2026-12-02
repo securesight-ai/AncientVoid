@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { resolve } from "node:path";
 import { z } from "zod";
-import { MockupError, decideMockup, isProjectPathAllowed, listMockups, mockupCsp, readMockup, renderMockupHtml, resolveMockupFile } from "@ancientvoid/core";
+import { MockupError, decideMockup, isProjectPathAllowed, listMockups, mockupCsp, readMockup, renderMockupHtml, resolveMockupFile, searchComponents } from "@ancientvoid/core";
 import type { RouteContext } from "../../route-context.ts";
 
 /**
@@ -45,6 +45,16 @@ export function registerMockupsRoutes(app: FastifyInstance, ctx: RouteContext): 
     const root = await target(req, reply);
     if (!root) return;
     return { sets: await listMockups(root) };
+  });
+
+  /** ADR-0145: Komponenten suchen (lesend). Ausfälle einzelner Quellen stehen in `sources[]`, nie als Fehlerseite. */
+  app.get("/api/mockups/components", async (req, reply) => {
+    const root = await target(req, reply);
+    if (!root) return;
+    const { text, framework, chosen } = req.query as { text?: string; framework?: string; chosen?: string };
+    const parsed = z.object({ text: z.string().max(200).default(""), framework: z.string().max(40).optional(), chosen: z.string().max(5000).optional() }).safeParse({ text, framework, chosen });
+    if (!parsed.success) return reply.code(422).send({ error: "invalid query" });
+    return searchComponents(root, { text: parsed.data.text, ...(parsed.data.framework ? { framework: parsed.data.framework } : {}) }, { ...(parsed.data.framework ? { framework: parsed.data.framework } : {}), chosen: (parsed.data.chosen ?? "").split(",").filter(Boolean).slice(0, 200) });
   });
 
   app.get<{ Params: { id: string } }>("/api/mockups/:id", async (req, reply) => {

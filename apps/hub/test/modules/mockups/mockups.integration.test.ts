@@ -31,7 +31,7 @@ beforeAll(async () => {
   const m = join(proj, "docs", "mockups");
   await mkdir(join(m, "satz", "screens"), { recursive: true });
   await mkdir(join(m, "_kit"), { recursive: true });
-  await writeFile(join(m, "_kit", "wire.css"), "body{margin:0}");
+  await writeFile(join(m, "_kit", "wire.css"), "/* Bausteine: .wf-page .wf-card */\nbody{margin:0}");
   await writeFile(join(m, "satz", "design-plan.json"), JSON.stringify(plan));
   await writeFile(join(m, "satz", "screens", "start.lo.html"), `<!doctype html><html><head><link rel="stylesheet" href="../../_kit/wire.css"></head><body><script>fetch("https://boese.example")</script><p>Start</p></body></html>`);
   await writeFile(join(m, "alt.html"), "<p>alt</p>");
@@ -130,5 +130,16 @@ describe("mockups routes (integration, ADR-0144)", () => {
     expect(saved.decision.variants).toEqual({ start: "b" });
     const list = (await app.inject({ method: "GET", url: `/api/mockups?${q()}`, headers: headers() })).json() as { sets: { id: string; decided: boolean }[] };
     expect(list.sets.find((s) => s.id === "satz")!.decided).toBe(true);
+  });
+
+  it("Komponenten-Suche: lokal immer, shadcn als „nicht eingerichtet“ benannt, Parameter geprüft (ADR-0145)", async () => {
+    const res = await app.inject({ method: "GET", url: `/api/mockups/components?${q("&text=card")}`, headers: headers() });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { results: { ref: { source: string; name: string } }[]; sources: { id: string; ok: boolean; note?: string }[] };
+    expect(body.results.map((r) => r.ref.name)).toEqual(["wf-card"]);
+    expect(body.sources.find((s) => s.id === "local")?.ok).toBe(true);
+    expect(body.sources.find((s) => s.id === "shadcn")?.note).toMatch(/nicht eingerichtet/);
+    expect((await app.inject({ method: "GET", url: `/api/mockups/components?${q(`&text=${"x".repeat(300)}`)}`, headers: headers() })).statusCode).toBe(422);
+    expect((await app.inject({ method: "GET", url: `/api/mockups/components?project=${encodeURIComponent(outside)}`, headers: headers() })).statusCode).toBe(422);
   });
 });
