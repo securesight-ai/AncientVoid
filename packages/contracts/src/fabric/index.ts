@@ -46,3 +46,11 @@ export {
   RootProjectGrant,
   type FabricGrant,
 } from "./grant.ts";
+export {
+  FabricFactoryStatus,
+  FabricLease,
+  FabricOutboxEntry,
+  FabricOutboxKind,
+  FabricProjectPhase,
+  FabricTaskStatus,
+} from "./state.ts";

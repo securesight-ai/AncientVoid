@@ -5,6 +5,10 @@ import {
   FABRIC_SCHEMA_VERSION,
   FactoryContract,
   FactoryResult,
+  FabricLease,
+  FabricOutboxEntry,
+  FabricProjectPhase,
+  FabricTaskStatus,
   OwnershipPath,
   PlanPatch,
   ProjectSpec,
@@ -339,5 +343,37 @@ describe("EPIC-P96 T96.2a: Fabric schemas (ADR-0143) — Consumer", () => {
         checkpointIds: [],
       }).syncStatus,
     ).toBe("not-required");
+  });
+
+  it("T96.4 FabricLease/Outbox/Phasen: Fencing und Idempotenz-Felder", () => {
+    expect(FabricProjectPhase.options).toContain("executing");
+    expect(FabricTaskStatus.options).toContain("leased");
+    const lease = FabricLease.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      id: "lease-task-a-1",
+      projectId: "project-001",
+      taskId: "task-auth-01",
+      holderId: "worker-1",
+      fencingToken: 1,
+      acquiredAt: "2026-12-02T02:00:00.000Z",
+      expiresAt: "2026-12-02T02:15:00.000Z",
+    });
+    expect(lease.revokedAt).toBeNull();
+    expect(FabricLease.safeParse({ ...lease, fencingToken: 0 }).success).toBe(false);
+
+    const outbox = FabricOutboxEntry.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      id: "outbox-dispatch-1",
+      projectId: "project-001",
+      idempotencyKey: "task.dispatch:task-auth-01:r1:f0",
+      kind: "task.dispatch",
+      payload: { taskId: "task-auth-01", planRevision: 1 },
+      createdAt: "2026-12-02T02:00:00.000Z",
+    });
+    expect(outbox.dispatchedAt).toBeNull();
+    expect(outbox.completedAt).toBeNull();
+    expect(
+      FabricOutboxEntry.safeParse({ ...outbox, kind: "task.merge" }).success,
+    ).toBe(false);
   });
 });
