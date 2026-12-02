@@ -177,6 +177,9 @@
 }
 
 .tile-tabs button.active {
+  /* Die Akzentlinie braucht eine sichtbare Platte, sonst hängt sie als einziger Strich
+   * in der Kopfzeile — besonders wenn der aktive Reiter in „Mehr“ steckt (02.12.2026). */
+  background: var(--bg-active);
   border-bottom-color: var(--accent);
 }
 
@@ -188,6 +191,7 @@
 }
 
 .tile-tabs button:hover {
+  background: var(--bg-hover);
   color: var(--fg);
 }
 
