@@ -240,6 +240,29 @@ describe("loop-ralph-hub", () => {
     expect((await connector.status(handle)).state).toBe("down");
   });
 
+  it("Nutzerwunsch 02.12.2026: loop.task_done einmal je erledigter Aufgabe — Absturz mitten im Lauf meldet Erledigtes nicht nach", async () => {
+    mkdirSync(join(dir, ".ralph"), { recursive: true });
+    writeFileSync(stateFile(), JSON.stringify({ epic: "EPIC-X", status: "running", tasks_done: [], tasks_total: ["T1", "T2"], current_task: "T1" }));
+    // Der Agent erledigt nur T1 und tut danach nichts: nach T1 „stürzt der Hub ab" (Stop), T2 bleibt offen.
+    let calls = 0;
+    const once: RecordingContext["spawnWorker"] = async (argv) => {
+      calls += 1;
+      return fakeWorker(0, calls === 1 ? advance(argv) : "nix getan");
+    };
+    const first = await connect({ agent: once });
+    await waitFor(() => of(first.ctx, "loop.task_done").some((p) => p.task === "T1"), 15_000);
+    await first.connector.stop(first.handle, makeRecordingContext());
+    expect(of(first.ctx, "loop.task_done").map((p) => [p.task, p.done, p.total])).toEqual([["T1", 1, 2]]);
+    expect((JSON.parse(readFileSync(stateFile(), "utf8")) as { tasks_done: string[] }).tasks_done).toEqual(["T1"]);
+    // Neustart mit dem persistierten Cursor (Zugzähler frisch): nur T2 ist ein neuer Übergang.
+    const cursor = first.cursors.at(-1) as Record<string, unknown>;
+    expect(Object.keys((cursor.last as Record<string, string>) ?? {})).toContain("progress:done");
+    const second = await connect({ resume: { ...cursor, turns: 0, open: true } });
+    await waitFor(() => of(second.ctx, "loop.progress").some((p) => p.status === "wartend"), 15_000);
+    expect(of(second.ctx, "loop.task_done").map((p) => [p.task, p.done, p.total])).toEqual([["T2", 2, 2]]);
+    await second.connector.stop(second.handle, makeRecordingContext());
+  }, 45_000);
+
   it("BUG-0259: alle Aufgaben grün → wartend am Menschen-Gate (deterministische AC-Abarbeitung)", async () => {
     mkdirSync(join(dir, ".ralph"), { recursive: true });
     writeFileSync(stateFile(), JSON.stringify({ epic: "EPIC-X", status: "running", tasks_done: [], tasks_total: ["T1", "T2"], current_task: "T1" }));

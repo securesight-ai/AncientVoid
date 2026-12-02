@@ -13,6 +13,12 @@ import { standIn } from "../support/stand-in.ts";
  */
 const agent = `node ${repoRoot}/e2e/support/ralph-agent.mjs {prompt}`;
 
+/** BUG-0339/0340: die Notifications einer Loop-Session — Ziel statt Ordner, Zugende stumm, kein Doppel. */
+type Feed = { sessionId: string; kind: string; level: string; title: string };
+const feedFor = async (hub: TestHub, id: string): Promise<Feed[]> =>
+  (await hub.api<{ items: Feed[] }>("/api/notifications?limit=200")).body.items.filter((n) => n.sessionId === id);
+
+
 test.describe("Ralph im Hub (EPIC-P54)", () => {
   test.use({ hubOptions: { ralphHub: true } });
 
@@ -44,6 +50,12 @@ test.describe("Ralph im Hub (EPIC-P54)", () => {
     expect(events.some((e) => e.payload?.kind === "loop.turn" && typeof e.payload?.outputBlob === "string")).toBe(true);
     // Sichtbar im Chat: das Gate wartet auf Abnahme.
     await expect(app.getByText(/wartet auf Abnahme/).first()).toBeVisible({ timeout: 10_000 });
+    // BUG-0339/0340: kein „Zug fertig“ für eine Loop-Session, eine Meldung je Aufgabe, das Ziel statt des Ordners.
+    const feed = await feedFor(hub, id);
+    expect(feed.filter((n) => n.kind === "session.turn_end")).toEqual([]);
+    // Der Feed ist neueste zuerst.
+    expect(feed.filter((n) => n.kind === "loop.task_done").map((n) => n.title)).toEqual(["EPIC-T1 · T1.2 erledigt", "EPIC-T1 · T1.1 erledigt"]);
+    expect(feed.filter((n) => n.kind === "loop.notify")).toMatchObject([{ level: "warning", title: "EPIC-T1 · Loop wartet auf dich" }]);
   });
 
   test("ohne Agenten-Befehl kein Start — Pflichtfeld blockiert laut (AC-P54-3)", async ({ app }) => {
@@ -191,6 +203,10 @@ test.describe("Dark Factory (EPIC-P91, ADR-0129)", () => {
     expect((await hub.api<DarkStatus>("/api/dark-factory")).body.runs).toMatchObject([{ sessionId: id, target: "EPIC-T2", outcome: { result: "merged" } }]);
     // T91.12/AC-P91-8: das Projekt kennt Entire nicht — der Trail wird laut übersprungen, der Lauf merged trotzdem.
     expect(events.filter((e) => e.payload?.kind === "loop.trail").map((e) => e.payload.linked)).toEqual([false, false]);
+    // BUG-0340: ein gemergter Lauf ist ein Ergebnis, keine Eskalation; BUG-0339: kein „Zug fertig“ dazu.
+    const feed = await feedFor(hub, id);
+    expect(feed.filter((n) => n.kind === "session.turn_end")).toEqual([]);
+    expect(feed.filter((n) => n.kind === "loop.notify")).toMatchObject([{ level: "success", title: "EPIC-T2 · Loop fertig" }]);
   });
 
   test("rotes CI → der Lauf repariert, hält an, und „Weiter“ führt ihn zum Merge (AC-P91-11/12)", async ({ app, hub }) => {
@@ -223,6 +239,12 @@ test.describe("Dark Factory (EPIC-P91, ADR-0129)", () => {
     expect(repo.ghCalls("pr create")).toHaveLength(1);
     expect(repo.git("rev-parse", "main")).toBe(repo.git("rev-parse", "ralph/EPIC-T3"));
     expect((await hub.api<DarkStatus>("/api/dark-factory")).body.runs.map((r) => r.outcome?.result)).toEqual(["merged"]);
+    // BUG-0339/0340: vorher 11 Meldungen (7 × „Zug fertig“, Eskalation statt Ergebnis, Halt doppelt) —
+    // jetzt genau der Halt (mit Gate) und das Ergebnis.
+    const feed = await feedFor(hub, id);
+    expect(feed.filter((n) => n.kind === "session.turn_end")).toEqual([]);
+    expect(feed.filter((n) => n.kind === "loop.hold").map((n) => n.title)).toEqual(["EPIC-T3 · Loop wartet auf dich"]);
+    expect(feed.filter((n) => n.kind === "loop.notify")).toMatchObject([{ level: "success", title: "EPIC-T3 · Loop fertig" }]);
   });
 
   test("„Bug angelegt“ startet per Automation; Hub-Neustart in der CI-Wartezeit ergibt keinen zweiten PR (AC-P91-3, K7)", async ({ hub }) => {
