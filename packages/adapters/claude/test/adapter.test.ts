@@ -502,6 +502,32 @@ describe("claude adapter — lifecycle against a real captured stream", () => {
     expect(ctx.events.some((e) => (e.payload as { kind?: string }).kind === "claude.no_permission_bridge")).toBe(true);
   });
 
+  it("T87.3: maki control_request answers with behavior directly in response", async () => {
+    const asked: { toolName: string; input: Record<string, unknown> }[] = [];
+    const proc = fakeStreamingClaude();
+    const ctx = makeRecordingContext({
+      spawnWorker: async (cmd) => {
+        expect(cmd).not.toContain("--permission-prompt-tool");
+        return proc;
+      },
+      requestToolPermission: async (req) => {
+        asked.push({ toolName: req.toolName, input: req.input });
+        return { behavior: "allow", updatedInput: req.input };
+      },
+    });
+    await createAdapter({ command: "maki" }).start({ adapter: "claude", project: "/tmp", prompt: "go" }, ctx);
+    proc.pushLines(`${JSON.stringify({
+      type: "control_request",
+      request_id: "req-1",
+      request: { subtype: "can_use_tool", tool_name: "Bash", input: { command: "ls" } },
+    })}\n`);
+    await waitFor(() => proc.writes.some((line) => line.includes("control_response")));
+    const reply = JSON.parse(proc.writes.find((line) => line.includes("control_response"))!);
+    expect(reply).toEqual({ type: "control_response", response: { request_id: "req-1", behavior: "allow" } });
+    expect(reply.response.response).toBeUndefined();
+    expect(asked).toEqual([{ toolName: "Bash", input: { command: "ls" } }]);
+  });
+
   it("T7.10: images and PDFs by path with --add-dir, other files as text", async () => {
     const calls: string[][] = [];
     const proc = fakeStreamingClaude();
