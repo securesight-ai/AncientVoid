@@ -17,7 +17,6 @@
     "dsh",
     "ffmpeg",
     "foot",
-    "mkfifo",
     "mosquitto",
     "mosquitto_passwd",
     "opencode",
