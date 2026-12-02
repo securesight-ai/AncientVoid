@@ -9,6 +9,11 @@ name: ci
 on:
   pull_request:
     branches: [main]
+  # Aufrufbar aus ci-retarget.yml: ein gestapelter PR wird nach dem Merge seiner Basis auf main
+  # umgebogen, und das feuert kein synchronize (PR #672 hatte nie eine CI-Lauf). `edited` direkt
+  # hier würde bei jedem Titel-/Body-Edit übersprungene Jobs mit denselben Check-Namen anlegen
+  # und die echten Checks im Rollup überschatten (live gemessen an #686) — deshalb der Aufrufer.
+  workflow_call:
 
 # Minimalrechte für GITHUB_TOKEN — der Workflow liest nur.
 permissions:

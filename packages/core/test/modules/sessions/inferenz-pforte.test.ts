@@ -109,6 +109,9 @@ describe("BUG-0272: Pforte pro Modell-Endpoint", () => {
       f.endTurn(a.id);
       await waitFor("B1 kommt", () => f.prompts().includes("B1"), 8000);
       await waitFor("B hält den Platz", () => f.pforte.zustand("strata")?.plaetze.map((x) => x.inhaber)[0] === b.id);
+      // BUG-0342: Slot-Übernahme und das Entfernen aus der Warteschlange sind zwei Schritte —
+      // die Assertion direkt dahinter gewinnt unter Last das Rennen (CI-Lauf 46915949387).
+      await waitFor("B1 ist aus der Warteschlange", () => f.sessions.queued(b.id).length === 0, 5000);
       expect(f.sessions.queued(b.id)).toHaveLength(0);
     } finally {
       await f.done();
