@@ -120,6 +120,35 @@ describe("Dedupe und Tageslimits", () => {
   });
 });
 
+describe("EPIC-P96 T96.2b: Single-Factory-Plan am Dark-Pfad", () => {
+  it("ohne Branch null; nach record Ein-Knoten-Plan ohne Regression der Bremsen", async () => {
+    const f = factory();
+    const gate = f.gateFor("s1");
+    await gate.admit(run("a", "EPIC-1"));
+    expect(f.singleFactoryPlan("s1")).toBeNull();
+    gate.record!({
+      branch: "ralph/EPIC-1",
+      baseSha: "a".repeat(40),
+      criteria: [
+        { id: "T1.1", text: "Erste" },
+        { id: "AC-P91-1", text: "Trennung" },
+      ],
+      requirement: "Baue den Export",
+    });
+    const plan = f.singleFactoryPlan("s1");
+    expect(plan).toMatchObject({
+      planRevision: 1,
+      project: { id: "project-epic-1", promotion: "auto", provenanceProfile: "best-effort" },
+      factory: { id: "factory-epic-1", blueprint: "general-purpose", dependencies: [] },
+      task: { id: "task-epic-1", dependsOn: [] },
+    });
+    expect(plan!.project.requirements).toContain("REQ-T1-1");
+    expect(plan!.project.acceptanceCriteria).toEqual(["AC-P91-1"]);
+    expect(plan!.factory.projectId).toBe(plan!.project.id);
+    expect((await gate.check()).ok).toBe(true);
+  });
+});
+
 describe("ADR-0133: Wiederaufnahme und Vorgänger", () => {
   const state = { branch: "ralph/EPIC-1", baseSha: "a".repeat(40), criteria: [{ id: "T1.1", text: "Erste" }], requirement: "Baue den Export" };
   const blocked = { result: "blocked" as const, gate: "ci" as const, reason: "CI rot: verify" };

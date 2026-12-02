@@ -1,5 +1,6 @@
 import type { LoopDarkBranch, LoopDarkGate, LoopDarkOutcome, LoopDarkPrevious, LoopDarkTrail, LoopDarkVerdict } from "@ancientvoid/contracts";
 import type { DarkFactoryConfig } from "../../platform/index.ts";
+import { buildSingleFactoryPlan, type SingleFactoryPlan } from "../fabric/index.ts";
 import { DarkLedger, type DarkRefusal, type DarkRefusalCode, type DarkRunRecord } from "./ledger.ts";
 import { canonicalProject, readDarkSettings, type DarkSettings } from "./settings.ts";
 
@@ -163,6 +164,36 @@ export class DarkFactory {
     if (!run || run.settledAt || this.ledger.broken) return;
     const criteria = state.criteria?.slice(0, 200).map((c) => ({ id: clip(c.id, 60), text: clip(c.text) }));
     this.ledger.append({ type: "branch", at: this.iso(), sessionId, branch: clip(state.branch), baseSha: clip(state.baseSha, 64), ...(criteria ? { criteria } : {}), ...(state.requirement ? { requirement: clip(state.requirement, 2_000) } : {}) });
+    // EPIC-P96 T96.2b: Dark-Pfad als Ein-Knoten-Plan abbilden — Validierung laut, ohne Gate-Wirkung.
+    try {
+      this.singleFactoryPlan(sessionId);
+    } catch (err: unknown) {
+      const detail = err instanceof Error ? err.message.split("\n")[0]! : String(err);
+      this.deps.log?.(`dark ${sessionId}: Single-Factory-Plan ungültig — ${clip(detail)}`);
+    }
+  }
+
+  /**
+   * EPIC-P96 T96.2b / ADR-0143: bestehender Dark-Lauf als trivialer Ein-Knoten-Plan.
+   * `null`, solange noch kein Branch/Base-SHA festgehalten ist. Ändert keine Bremsen.
+   */
+  singleFactoryPlan(sessionId: string): SingleFactoryPlan | null {
+    this.reconcile();
+    const run = this.ledger.run(sessionId);
+    if (!run?.baseSha) return null;
+    const settings = this.settings();
+    const limits = settings.ok ? limitsOf(settings.config) : undefined;
+    return buildSingleFactoryPlan({
+      project: run.project,
+      target: run.target,
+      baseSha: run.baseSha,
+      ...(limits?.baseBranch ? { targetRef: limits.baseBranch } : {}),
+      ...(run.requirement ? { requirement: run.requirement } : {}),
+      ...(run.criteria ? { criteria: run.criteria } : {}),
+      ...(limits ? { limits } : {}),
+      promotion: "auto",
+      provenanceProfile: "best-effort",
+    });
   }
 
   private verdict(sessionId: string): LoopDarkVerdict {
