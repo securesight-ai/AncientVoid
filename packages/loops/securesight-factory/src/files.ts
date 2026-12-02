@@ -12,6 +12,17 @@ export async function listFiles(dir: string, pattern: RegExp): Promise<string[]>
   }
 }
 
+/** Unterverzeichnisse (keine Symlinks), sortiert; fehlendes Verzeichnis = leer. */
+export async function listDirs(dir: string): Promise<string[]> {
+  try {
+    const entries = await readdir(dir, { withFileTypes: true });
+    return entries.filter((e) => e.isDirectory()).map((e) => e.name).sort();
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw err;
+  }
+}
+
 export async function readJson(file: string): Promise<{ ok: true; value: Record<string, unknown> } | { ok: false; reason: "missing" | "invalid" }> {
   let text: string;
   try {

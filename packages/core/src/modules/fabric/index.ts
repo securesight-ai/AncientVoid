@@ -218,6 +218,16 @@ export {
 } from "./harness-hooks.ts";
 
 export {
+  fabricEvidenceAttemptDir,
+  readFactoryHarnessFiles,
+  writeFactoryHarnessFiles,
+  type HarnessEmissionPayloads,
+  type ReadFactoryHarnessFilesResult,
+  type WriteFactoryHarnessFilesInput,
+  type WriteFactoryHarnessFilesResult,
+} from "./harness-emission-fs.ts";
+
+export {
   formatQualificationE2EReportMarkdown,
   runQualificationE2E,
   type RunQualificationE2EInput,
