@@ -1,11 +1,11 @@
 ---
 id: BUG-0338
 slug: dark-lauf-menschen-gates
-status: in-progress
+status: done
 severity: S2
 area: loops
 instance: live
-commit: ""
+commit: "c7071c44"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/670"
 epic: EPIC-P96
 created: 2026-12-02
@@ -63,6 +63,11 @@ State-Notes: „Dark-Lauf allein ersetzt das Go nicht“; REPAIR-1…3 „kein F
 - `packages/loops/ralph-hub/src/plan.ts` — Go im Epic setzen
 - `packages/loops/ralph-hub/src/dark.ts` `repair` — gleicher Block → kein Retry
 - `packages/loops/ralph-hub/src/index.ts` — Prompt-Regel + `branchReady`
+
+## Abschluss
+
+Fix gemergt über PR #671 (Commit `c7071c44`) — Akte und Issue damit deckungsgleich
+(Triage des Drift-Audits #587, EPIC-P94 T94.5; Gates des Fix-PRs grün).
 
 ## Handoff
 

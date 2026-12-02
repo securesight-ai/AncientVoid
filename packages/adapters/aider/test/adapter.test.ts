@@ -81,6 +81,32 @@ describe("aider adapter — lifecycle against a synthetic (unverified-happy-path
     expect(spawnedCmds[0]).toContain("--yes-always");
     expect(spawnedCmds[0]).toContain("--no-pretty");
     expect(spawnedCmds[0]).toContain("--no-stream");
+    expect(spawnedCmds[0]).toContain("--no-analytics");
+    expect(spawnedCmds[0]).toContain("--analytics-log");
+    expect(spawnedCmds[0]).toContain("--llm-history-file");
+  });
+
+  it("T87.4: native tokens come from the analytics log; llm-history is a blob", async () => {
+    const { mkdtempSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const dir = mkdtempSync(join(tmpdir(), "aider-analytics-"));
+    writeFileSync(join(dir, ".aider.analytics.jsonl"), `${JSON.stringify({
+      event: "message_send", properties: { prompt_tokens: 120, completion_tokens: 40 }, user_id: "u", time: 1,
+    })}\n`);
+    writeFileSync(join(dir, ".aider.llm.history"), "user: hi\nassistant: ok\n");
+    const ctx = makeRecordingContext({
+      workdir: dir,
+      spawnWorker: async () => fakeAiderProcess("ok\n"),
+    });
+    await createAdapter().start({ adapter: "aider", project: dir, prompt: "go", model: "m" }, ctx);
+    await waitFor(() => ctx.events.some((e) => (e.payload as { kind?: string }).kind === "aider.usage"));
+    const usage = ctx.events.find((e) => (e.payload as { kind?: string }).kind === "aider.usage");
+    expect(usage).toMatchObject({ payload: { usage: { input: 120, output: 40 } }, tokensEst: 160 });
+    await waitFor(() => ctx.events.some((e) => (e.payload as { kind?: string }).kind === "aider.llm_history"));
+    const history = ctx.events.find((e) => (e.payload as { kind?: string }).kind === "aider.llm_history");
+    expect((history!.payload as { blobRef?: string }).blobRef).toMatch(/^sha256:[a-f0-9]{64}$/);
+    expect(JSON.stringify(ctx.events)).not.toContain("user: hi");
   });
 
   it("the whole stdout blob becomes a single assistant event — no fabricated fine-grained parsing", async () => {

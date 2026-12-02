@@ -7,10 +7,10 @@ import { readCorpus } from "./corpus.mjs";
 import { selectedSource, testNames, unnamed } from "./solvability.mjs";
 
 describe("P84 frozen corpus", () => {
-  it("pins twenty distinct historical changes, one negative control and a shared split subset", () => {
+  it("pins twenty-four distinct historical changes, one negative control and a shared split subset", () => {
     const { tasks, hash } = readCorpus();
-    expect(tasks).toHaveLength(20);
-    expect(new Set(tasks.map((task) => task.start)).size).toBe(20);
+    expect(tasks).toHaveLength(24);
+    expect(new Set(tasks.map((task) => task.start)).size).toBe(24);
     expect(tasks.filter((task) => task.split)).toHaveLength(4);
     const negative = tasks.filter((task) => task.negative);
     expect(negative).toHaveLength(1);

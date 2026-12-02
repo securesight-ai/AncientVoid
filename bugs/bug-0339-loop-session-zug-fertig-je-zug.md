@@ -1,7 +1,7 @@
 ---
 id: BUG-0339
 slug: loop-session-zug-fertig-je-zug
-status: in-progress
+status: done
 severity: S3
 area: core
 instance: dev
@@ -59,3 +59,8 @@ PROBE   [success] alpha · Zug fertig — loop:ralph-hub wartet auf den nächste
 |---|---|---|
 | Unit | `packages/core/test/modules/notifications/notifications.test.ts` — `turn_end` mit `loop:ralph-hub` → `null` | neu; vorher „Zug fertig" |
 | Integration | `e2e/specs/ralph-hub.spec.ts` — `feedFor()`: kein `session.turn_end` für die Loop-Session | neu |
+
+## Abschluss
+
+Fix gemergt über PR #677 (Commit `9eaaf181`) — Akte und Issue damit deckungsgleich
+(Triage des Drift-Audits #587, EPIC-P94 T94.5; Gates des Fix-PRs grün).

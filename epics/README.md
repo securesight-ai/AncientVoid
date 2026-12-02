@@ -1,4 +1,4 @@
-# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P98; P96 Dark Fabric)
+# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P99; P96 Dark Fabric)
 
 **On hold seit 15.11.2026 (Nutzerentscheid): P30 und P31.** Beide bleiben
 im Inventar, sind aber aus Empfehlungen für die nächste Arbeit ausgeschlossen.
@@ -358,16 +358,16 @@ Reihenfolge: P60 quer wie P50–P53 (je Aufgabe eigener Branch/MR nach main; ADR
 
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
 |---|---|---|---|
-| [P86 — 3D-Tiefe: Fensterflug und lebendige Oberfläche (zuschaltbar)](EPIC-P86-3d-tiefe-fensterflug-lebendigkeit.md) | Stufe 1 (CSS-3D) gemergt (PR #464): Fensterflug, Press-Tiefe, Kachel-Glüh, Schalter-Kaskade; Stufe 2 entfallen — **offen nur T86.4-Rest K2-Messung** (Loadtest auf ausdrücklichen Auftrag); Live-Abnahme P000 T000.40 | Quer-Epic; K2/K10 | 1–2 |
+| [P86 — 3D-Tiefe: Fensterflug und lebendige Oberfläche (zuschaltbar)](EPIC-P86-3d-tiefe-fensterflug-lebendigkeit.md) | Stufe 1 + K2-Messung — **abgeschlossen 02.12.2026**; Live-Abnahme P000 T000.40 | Quer-Epic; K2/K10 | 1–2 |
 
 ## Nutzerauftrag vom 27.11.2026 — Messserie, Empfehlungen, eigene kleine Modelle
 
-Alle drei sind **Planungsentwürfe**; Umsetzung und Messlauf brauchen ein
+P87 T87.1–T87.4 in Umsetzung; P88/P89 und der P87-Messlauf brauchen weiter ein
 eigenes Go.
 
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
 |---|---|---|---|
-| [P87 — Wo kleine Modelle kippen](EPIC-P87-messserie-aufgabenklassen.md) | pi, maki, omp, aider, opencode mit lokalen Modellen und GLM, kleine Cloud-Modelle: Klassen, Kontextstufen, Kipppunkt | P84-Werkzeuge; Startfreigabe | 2 + Messzeit |
+| [P87 — Wo kleine Modelle kippen](EPIC-P87-messserie-aufgabenklassen.md) | pi, maki, omp, aider, opencode mit lokalen Modellen und GLM — **T87.1–T87.4 in Umsetzung**; Messlauf auf Freigabe | P84-Werkzeuge; Startfreigabe | 2 + Messzeit |
 | [P88 — Empfehlungen und Routing](EPIC-P88-empfehlungen-routing.md) | Empfehlungen mit Beleglage im UI; eine Auswahl für Sessions, Teams, Loops, Automationen — **T88.8a/T88.8b umgesetzt 02.12.2026** (Loops wählen Agent und Modell aus dem Katalog, ADR-0140; Ziele aus den Projekt-Dokumenten mit Suche, ADR-0142); Rest Entwurf | P84-Ergebnisvertrag; Automatik erst mit P87-Daten | 2–3 |
 | [P89 — Eigene kleine Modelle](EPIC-P89-eigene-kleine-modelle.md) | Arbeitsmodelle und Router finetunen: Mitschnitt, Rechte je Quelle, zurückgehaltene Aufgaben, Nutzung nur bei belegtem Vorteil | P87-Daten (Spur A), P88 (Spur B); Daten-Spike mit Go/No-go | 4–6 |
 
@@ -377,7 +377,7 @@ eigenes Go.
 
 ## Nutzerauftrag vom 29.11.2026 — Dark-Factory-Loops, pstack, Entire-Trails
 
-[P91](EPIC-P91-dark-factory-loops-pstack-entire-trails.md) Dark-Modus für `ralph-hub` (Automation, Auto-Merge bei Grün, Not-Aus) und Entire-Trails neben Git — **Spur A+C umgesetzt**; Spur B (pstack T91.5–T91.8) wartet auf Budgetfreigabe. Quer-Epic auf P19/P54/P41/P73/P90. Geschätzt 3–4 Agenten-Wochen plus Messzeit.
+[P91](EPIC-P91-dark-factory-loops-pstack-entire-trails.md) Dark-Modus für `ralph-hub` (Automation, Auto-Merge bei Grün, Not-Aus) und Entire-Trails neben Git — **Spur A+C und Spur B T91.5–T91.7 umgesetzt**; T91.8 (Eval pstack) wartet auf Go und Budget. Quer-Epic auf P19/P54/P41/P73/P90. Geschätzt 3–4 Agenten-Wochen plus Messzeit.
 ## Nutzerauftrag vom 29.11.2026 — Kontingent und Strom auf der Statusseite
 
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
@@ -412,6 +412,9 @@ Test nennen, der sie beweist. Gemessen ist die Paarung heute nicht da: 95 Epics 
 Premortem, aber nur 34 Störfall-Akzeptanzzeilen über alle 98 Dateien. Schreibkonvention
 statt Werkzeug; Nutzen als Messhypothese über vier Wochen; abgeschlossene Epics bleiben
 unberührt.
+
+## Nutzerauftrag vom 02.12.2026 — Mockup-Werkstatt
+[P99](EPIC-P99-mockup-werkstatt-design-planung.md): Seite „Entwürfe“ mit Wireframes in echter Handy-/Tablet-/PC-Breite, Skill-Workflow und `hubctl mockup`; Prüfung (Gates, Render, Review) in M2. **Planungsentwurf, Umsetzung braucht Go**; 5–7 Agenten-Wochen.
 
 ## Reihenfolge & Gating
 
