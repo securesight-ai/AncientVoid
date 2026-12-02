@@ -236,7 +236,8 @@ const GROUPS: { title: string; entries: Entry[] }[] = [
 
 const DOC = resolve(repoRoot, "docs/funktionsinventar.md");
 
-/** Zeilen der Inventar-Tabellen: `| G01 | … | inventar |` bzw. `| X01 | … | spec:name.spec.ts |`. */
+/** Zeilen der Inventar-Tabellen: `| G01 | … | inventar |` bzw. `| X01 | … | spec:name.spec.ts |`,
+ * Nachweis auch als Liste `spec:a.spec.ts, b.spec.ts` (eine Funktion, mehrere Specs — jede muss existieren). */
 function docRows(): { id: string; proof: string }[] {
   return readFileSync(DOC, "utf8")
     .split("\n")
@@ -252,9 +253,10 @@ test.describe("Funktionsinventar (EPIC-P43 T43.0, AC-P43-1)", () => {
     expect(new Set(here).size, "doppelte ID im Spec").toBe(here.length);
     expect(rows.filter((r) => r.proof === "inventar").map((r) => r.id).sort()).toEqual(here);
     for (const row of rows.filter((r) => r.proof !== "inventar")) {
-      const file = /^spec:([\w.-]+\.spec\.ts)$/.exec(row.proof)?.[1];
-      expect(file, `${row.id}: Nachweis „${row.proof}“ ist weder „inventar“ noch „spec:<datei>“`).toBeTruthy();
-      expect(existsSync(resolve(repoRoot, "e2e/specs", file!)), `${row.id}: ${file} fehlt`).toBe(true);
+      // BUG-0343: eine Funktion kann mehrere Specs als Nachweis führen (S82: Bild + Chat-Link, P85).
+      const files = /^spec:(.+)$/.exec(row.proof)?.[1]?.split(",").map((f) => f.trim()) ?? [];
+      expect(files.length > 0 && files.every((f) => /^[\w.-]+\.spec\.ts$/.test(f)), `${row.id}: Nachweis „${row.proof}“ ist weder „inventar“ noch „spec:<datei>[, <datei>]“`).toBe(true);
+      for (const file of files) expect(existsSync(resolve(repoRoot, "e2e/specs", file)), `${row.id}: ${file} fehlt`).toBe(true);
     }
   });
 
