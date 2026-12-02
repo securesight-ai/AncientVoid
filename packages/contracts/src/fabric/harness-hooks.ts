@@ -29,7 +29,6 @@ export const FABRIC_CANDIDATE_HARNESSES = [
 export type FabricCandidateHarness = (typeof FABRIC_CANDIDATE_HARNESSES)[number];
 
 export const FabricCandidateHarness = z.enum(FABRIC_CANDIDATE_HARNESSES);
-export type FabricCandidateHarnessZod = z.infer<typeof FabricCandidateHarness>;
 
 /** Session ↔ Attempt ↔ Task (kein Worker-Mixing, Konzept §11.3). */
 export const SessionCaptureBinding = z

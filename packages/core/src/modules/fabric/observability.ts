@@ -213,6 +213,3 @@ export function toFabricProjectSummary(view: FabricProjectViewT): FabricProjectS
     rootIntent: view.rootIntent,
   };
 }
-
-/** Re-export für Callsites, die Evidence-Refs am Index-Typ hängen. */
-export type { FabricEvidenceRef };
