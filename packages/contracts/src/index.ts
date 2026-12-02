@@ -77,3 +77,4 @@ export * from "./release-notes/release-notes.ts";
 export * from "./search/search.ts";
 export * from "./scan/scan.ts";
 export * from "./scan/artex.ts";
+export * from "./mockups/mockups.ts";
