@@ -1,6 +1,6 @@
 # EPIC-P99 — Mockup-Werkstatt: Wireframes und Entwürfe planen, prüfen und auf jedem Gerät ansehen
 
-**Status:** in Umsetzung (Go 02.12.2026) · **Phase:** P99 · **Dauer:** 5–7 Agenten-Wochen (M1 allein 2–3) · **Tracker:** [#701](https://github.com/securesight-ai/AncientVoid/issues/701) ([`docs/issues.md`](../docs/issues.md))
+**Status:** abgeschlossen am 02.12.2026 (Code und automatisierte Tests; Menschen-Abnahme nach P000/T000.53; T99.16/T99.17 bewusst nicht umgesetzt) · **Phase:** P99 · **Dauer:** 5–7 Agenten-Wochen (M1 allein 2–3) · **Tracker:** [#701](https://github.com/securesight-ai/AncientVoid/issues/701) ([`docs/issues.md`](../docs/issues.md))
 **Abhängigkeit:** keine blockierende (Quer-Epic wie P80–P98); baut auf abgeschlossenem Grund: P34 (`ToolPane`, Werkzeugseiten), P46 + [ADR-0058](../docs/adr/0058-projekt-explorer-dateizugriff.md) (Datei-Betrachter, Sandbox-Iframe), P92 (ein Betrachter, Karten im Chat), P43/P43.5 (Darstellungs-Presets), P72 (Skill-Kur, `check:skills`). P30/P31 bleiben On hold und unberührt. Quelle: Recherche-Dokument „ancientvoid — Research & Epic-Vorlage: Feature Design Planning“ (02.12.2026, Anhang des Auftrags). **Startvermerk 02.12.2026:** offene PRs #674 (Dark-Lauf P96), #690 (P86/P000), #692/#694 (E2E-Fixes) — keiner berührt `mockups`, `ToolPane` oder `docs/mockups/`; keine Session im Scope bekannt (Hub-Abfrage nicht gefahren, bleibt vor Start offen).
 
 ## 1. Ziel
@@ -458,3 +458,16 @@ ADR angenommen; Tracker-Issue angelegt und in der Statuszeile geführt; jeder De
 Erreichbarkeit: Seite in Sidebar, Route und Chat-Karte aktiv, Skills im Index, `hubctl mockup`
 im `manifest` — hinter keinem Schalter. M3 ist beschlossen (T99.15 gehört zum Abschluss); nur T99.16 und T99.17 sind optional und blockieren den Abschluss
 nicht, sofern ihr Verzicht im Status vermerkt ist.
+
+## 8. Retro (02.12.2026)
+
+**Belege:** PRs #702, #703, #706, #707 (alle gemergt), ADR-0144/0145, 46 Gate-Regeln, 11 E2E-Specs `mockups-seite`.
+- **AC-P99-1…10, 11a, 11b:** durch Tests belegt (Core, Hub-Integration, hubctl, PWA-Modell, E2E). AC-P99-4 (K2) nur als
+  Stichprobe; AC-P99-7 (aufgezeichnete Session als Fixture) **nicht** belegt — der Workflow ist als Skill geschrieben, aber
+  nicht in einer echten Session aufgezeichnet. AC-P99-11 ohne eigene Chat-Karte (generische P92-Karte). AC-P99-12 → T000.53.
+- **Gelernt:** (1) ADR-Nummern vor dem Schreiben gegen `main` prüfen (0143 kollidierte mit Dark Fabric). (2) Gestapelte PRs
+  vervielfachen CI-Läufe; kleiner schneiden oder früher mergen. (3) Neue Dock-Einträge brechen Dock-Specs auf Mobile und
+  Desktop unterschiedlich. (4) Auto-Merge kann PRs mit rotem, nicht erforderlichem E2E-Check mergen — Spec-Nachzug lief als
+  eigener PR.
+- **Folge-Aufgaben:** Deep-Link `#/entwuerfe/<id>` und Hub-Erkennung neuer Sätze; Knopf „Entwurf anlegen“; echter
+  Probelauf `/mockup` mit Aufzeichnung (AC-P99-7); optional Edit-Hook und hairline-Registry (T99.16/T99.17).
