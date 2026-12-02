@@ -73,9 +73,9 @@ Jeder Task: ein Loop, ein Repo, erfüllte Dependencies, Handover mit SHA/Tests (
 ### Spur F — Factory / `securesight-factory` (Factory-Repo)
 
 - [x] **T96.6** Timeboxed Spike: Worktree/Clone-Isolation, Base-Orakel, Merge-Strategie, Entire-Harness-Matrix; Messbericht; keine echten Merges ohne Go. Verifiziert 02.12.2026. **Loop:** `ralph-hub` auf Fixture **oder** Factory-Spike — Default: `ralph-hub` gegen `AncientVoid-dark` · **AC:** AC-P96-5/6/8 · **Deps:** T96.1 · Belege: [Messbericht](../docs/2026-12-02_T96.6-spike-messbericht.md), `packages/core/src/modules/fabric/isolation-spike.ts`, `isolation-spike.test.ts`
-- [x] **T96.7** Inner Oracle / Evidence Producer, Holdouts, Negativ-Fixtures, Contract zu 0058 Vergleichs-Orakel; Builder ohne Zugriff auf hidden fixtures/Evaluator-Secrets. Verifiziert 02.12.2026. **Loop:** `securesight-factory` (Contract/Producer in Hub-Schema-Owner; Factory-Harness-Wiring → T96.13b) · **AC:** AC-P96-5/6/8 · **Deps:** T96.2a, T96.3, T96.6 · Belege: [Contract](../docs/2026-12-02_T96.7-oracle-0058-contract.md), `packages/contracts/src/fabric/oracle.ts`, `packages/core/src/modules/fabric/evidence-producer.ts`, `evidence-producer.test.ts`
-- [x] **T96.10b** Factory-seitige Lernsätze / `skills:curate`-Anbindung an Evidence; keine globale Policy-Änderung. Verifiziert 02.12.2026. **Loop:** `securesight-factory` (Contract/Producer in Hub-Schema-Owner; Factory-Harness-Emission → T96.13b) · **AC:** AC-P96-10 · **Deps:** T96.7; Hub-Spiegel nach T96.10a · Belege: [Contract](../docs/2026-12-02_T96.10b-learning-curate-contract.md), `packages/contracts/src/fabric/learning.ts`, `packages/core/src/modules/fabric/learning-producer.ts`, `scripts/skill-curate.mjs` (`--lessons`)
-- [x] **T96.13b** Factory-/Harness-Hooks: Session-Capture, Checkpoint-Zuordnung, Egress-Sperre; qualifizierte Adapter an Hub-Manifest. Verifiziert 02.12.2026. **Loop:** `securesight-factory` (Contract/Producer in Hub-Schema-Owner; Factory-CLI-Emission im Factory-Repo) · **AC:** AC-P96-12/13 · **Deps:** T96.13a Contract stabil · Belege: [Contract](../docs/2026-12-02_T96.13b-harness-hooks-contract.md), `packages/contracts/src/fabric/harness-hooks.ts`, `packages/core/src/modules/fabric/harness-hooks.ts`, `harness-hooks.test.ts`
+- [x] **T96.7** Inner Oracle / Evidence Producer, Holdouts, Negativ-Fixtures, Contract zu 0058 Vergleichs-Orakel; Builder ohne Zugriff auf hidden fixtures/Evaluator-Secrets. Verifiziert 02.12.2026 (+ REPAIR-3 Emission). **Loop:** `securesight-factory` · **AC:** AC-P96-5/6/8 · **Deps:** T96.2a, T96.3, T96.6 · Belege: [Contract](../docs/2026-12-02_T96.7-oracle-0058-contract.md), `oracle.ts`, `evidence-producer.ts`, FS-Emission `oracle-observation.json`
+- [x] **T96.10b** Factory-seitige Lernsätze / `skills:curate`-Anbindung an Evidence; keine globale Policy-Änderung. Verifiziert 02.12.2026 (+ REPAIR-3 Emission). **Loop:** `securesight-factory` · **AC:** AC-P96-10 · **Deps:** T96.7; Hub-Spiegel nach T96.10a · Belege: [Contract](../docs/2026-12-02_T96.10b-learning-curate-contract.md), `learning-producer.ts`, `skill-curate --lessons`, FS-Emission `learning-feed.json`
+- [x] **T96.13b** Factory-/Harness-Hooks: Session-Capture, Checkpoint-Zuordnung, Egress-Sperre; qualifizierte Adapter an Hub-Manifest. Verifiziert 02.12.2026 (+ REPAIR-3 CLI/FS). **Loop:** `securesight-factory` · **AC:** AC-P96-12/13 · **Deps:** T96.13a Contract stabil · Belege: [Contract](../docs/2026-12-02_T96.13b-harness-hooks-contract.md), `harness-emission-fs.ts`, `scripts/fabric-harness-emit.mjs`, Connector-Poll `fabric-harness`
 
 ### Spur Q — Qualifikation (nach Go für reale Läufe)
 
@@ -156,12 +156,12 @@ Negativmatrix Q01–Q25: Konzept §16.4 (IDs dort = Kurzform der AC hier).
 
 ## 7. Definition of Done
 
-- T96.0–T96.13b laut Abhängigkeiten erledigt; AC-P96-1…13 und Premortem-Störfälle durch benannte Tests/Q-Matrix belegt; T96.12 mit Go und Bericht.
-- ADR gemergt; `docs/loops.md`, `docs/entire.md`, `docs/configuration.md`, Factory-Schnittstelle und ggf. `docs/factory-schnittstelle.md` nachgezogen.
-- Original-Gates (`lint`, `typecheck`, `check:arch`, `check:context`, `check:epics`, `npm run gate`) und CI `verify`/`nightly` grün — konkrete Befehle in T96.1 festhalten.
-- Keine Änderung an P30/P31; keine neuen öffentlichen `loops.start`-Akteure.
-- Menschen-Geräteabnahme nach [P000](EPIC-000-testsuite-fuer-menschen.md) verschoben, wo UI betroffen.
-- Retro angehängt; Knowledge Capture kurz im Epic oder datierter Notiz.
+- [x] T96.0–T96.13b laut Abhängigkeiten erledigt; AC-P96-1…13 und Premortem-Störfälle durch benannte Tests/Q-Matrix belegt; T96.12 mit Go und Bericht.
+- [x] ADR-0143 Accepted (Runtime); `docs/loops.md`, `docs/entire.md`, `docs/configuration.md`, `docs/factory-schnittstelle.md` nachgezogen (REPAIR-3).
+- [ ] Original-Gates (`lint`, `typecheck`, `check:arch`, `check:context`, `check:epics`, `npm run gate`) und CI `verify`/`nightly` grün — Hub-CI nach Merge; lokale gezielte Tests in Handovers.
+- [x] Keine Änderung an P30/P31; keine neuen öffentlichen `loops.start`-Akteure.
+- [x] Menschen-Geräteabnahme nach [P000](EPIC-000-testsuite-fuer-menschen.md) verschoben, wo UI betroffen.
+- [ ] Retro angehängt; Knowledge Capture kurz im Epic oder datierter Notiz.
 
 ## 8. Startcheckliste vor dem ersten Loop-Lauf
 

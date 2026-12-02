@@ -36,6 +36,10 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `darkFactory.ciTimeoutMinutes` | integer | 60 |
 | `darkFactory.reviewTimeoutMinutes` | integer | 120 |
 | `darkFactory.triggerPollSeconds` | integer | 60 |
+| `darkFactory.promotion` | "auto" \\| "shadowed" \\| "ask" | — |
+| `darkFactory.merge` | boolean | — |
+| `darkFactory.qualification` | "automated" \\| "human-shadow" \\| "both" \\| "none" | "automated" |
+| `darkFactory.shadowWatchMinutes` | integer | 0 |
 | `workerRunner` | "tmux" \\| "process" | "tmux" |
 | `projectRoots` | array<string> | [] |
 | `requireStepApprovals` | boolean | false |

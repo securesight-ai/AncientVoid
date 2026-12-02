@@ -36,6 +36,7 @@ Usage:
   hubctl workspace logs <sessionId> <serviceId>     service logs (truncated tail)
   hubctl workspace retry <sessionId>                manual retry after failed setup
   hubctl workspace preview <sessionId> <serviceId>  preview URL with 5-minute ticket
+  hubctl fabric list|status|stop|resume|cancel   fabric projects (EPIC-P96)
   hubctl main-sync <sessionId> [--check|--apply]    measurement/dry run or merge origin/main (EPIC-P67)
   hubctl main-sync --project <path> [--check|--apply]   all worktree sessions of the project
   hubctl main-sync --settings                       main-sync settings (global + overrides)

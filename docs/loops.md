@@ -128,6 +128,11 @@ Gerät) und läuft ohne Menschen. Jeder Start geht durch die Bremsen des Hubs
 Not-Aus (Vorgabe: aus), Tageslimits, ein offener Lauf je Ziel und Projekt,
 Diff-Grenze. Ohne diese Bremsen lehnt der Connector `dark` ab.
 
+**Dark Fabric (ADR-0143 / EPIC-P96):** Multi-Factory-Projekte teilen denselben
+Execution Core; `hubctl fabric` zeigt DAG/Budget/Evidence. Spur F emittiert
+unter `.factory/evidence/fabric/` ([factory-schnittstelle.md](factory-schnittstelle.md));
+Shadow (`shadowed`) merged nie.
+
 #### Anforderung rein, geprüftes Ergebnis raus (ADR-0133)
 
 1. **Auftrag** ist der Text beim Start (Prompt-Feld) samt der Bug-Datei des

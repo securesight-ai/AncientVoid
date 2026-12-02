@@ -1,11 +1,12 @@
 # ADR-0143 — Dark Fabric: ein Execution Core, Hub steuert, Factory belegt
 
-**Status:** Entwurf (EPIC-P96 T96.1, 02.12.2026; noch keine Runtime) · **Betrifft:**
+**Status:** Accepted (EPIC-P96 Runtime T96.2–T96.13b + Qualifikation T96.12,
+02.12.2026; Merge nach `main` über Hub/CI) · **Betrifft:**
 Nachtrag zu [ADR-0129](0129-dark-factory-ralph-connector-merge.md),
 [ADR-0133](0133-dark-factory-autonom.md), [ADR-0132](0132-entire-neben-git.md),
 [ADR-0038](0038-loop-dark-factory.md); `packages/contracts`, `packages/core`
-(DarkFactory / künftig Fabric), `packages/loops/ralph-hub`, Spur F in
-`securesight-factory` · **Grundlage:**
+(DarkFactory / Fabric), `packages/loops/ralph-hub`, Spur F /
+`packages/loops/securesight-factory` · **Grundlage:**
 [EPIC-P96](../../epics/EPIC-P96-dark-fabric-entire.md),
 [Konzept](../2026-11-30_dark-fabric-konzept.md),
 [Ist-Analyse T96.1](../2026-12-02_T96.1-ist-analyse-dark-fabric.md)
@@ -102,9 +103,10 @@ Umbau bestehender Installationen.
 - T96.2b mappt den bestehenden Dark-Pfad auf einen Ein-Knoten-Plan ohne
   Regression der `ralph-hub` dark Tests.
 - T96.3/T96.4 erweitern Policy und Persistenz additiv; `agent:`/`bridge:` bleiben deny.
-- Spur F (T96.6/7/10b/13b) arbeitet im Factory-Repo gegen denselben Evidence-Contract;
-  kein Dark-Merge dort.
-- Runtime-Code ändert dieser Entwurf nicht — Umsetzung folgt den Tasks.
+- Spur F (T96.6/7/10b/13b): Evidence-Contract + FS-Emission
+  (`writeFactoryHarnessFiles` / `scripts/fabric-harness-emit.mjs`); Hub-Connector
+  beobachtet `.factory/evidence/fabric/`; kein Dark-Merge im Factory-Connector.
+- Runtime liegt in `@ancientvoid/contracts` / `@ancientvoid/core` / Loops.
 
 ## Beleg (T96.1)
 
