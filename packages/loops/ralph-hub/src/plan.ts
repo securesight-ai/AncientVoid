@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { LoopDarkCriterion, LoopTarget } from "@ancientvoid/contracts";
+import { MAX_EVENT_PAYLOAD_BYTES, type LoopDarkCriterion, type LoopTarget } from "@ancientvoid/contracts";
 
 /**
  * ADR-0133: woraus ein Dark-Lauf seinen Auftrag und seine Abnahmekriterien
@@ -218,4 +218,26 @@ export function briefBlock(requirement: string | null, criteria: readonly LoopDa
     lines.push(line);
   }
   return lines;
+}
+
+interface ProgressTask {
+  id: string;
+  text: string;
+  status: "open" | "current" | "done";
+}
+
+/**
+ * Aufgabenliste für `loop.progress` (Panel). K5: der EventStore lagert Payloads über
+ * MAX_EVENT_PAYLOAD_BYTES in einen Blob aus — dann fehlten im Panel auch done/total.
+ * Die Liste wird deshalb nach serialisierter Größe gekürzt; `total` bleibt wahr.
+ */
+export function progressTasks(total: readonly string[], done: ReadonlySet<string>, current: string | undefined, labels: ReadonlyMap<string, string>, envelope: Record<string, unknown>): ProgressTask[] {
+  const all: ProgressTask[] = total.map((id) => ({
+    id,
+    text: (labels.get(id) ?? id).replaceAll("\n", " ").slice(0, 80),
+    status: done.has(id) ? "done" : id === current ? "current" : "open",
+  }));
+  let tasks = all;
+  while (tasks.length > 0 && JSON.stringify({ ...envelope, tasks }).length > MAX_EVENT_PAYLOAD_BYTES) tasks = tasks.slice(0, -1);
+  return tasks;
 }
