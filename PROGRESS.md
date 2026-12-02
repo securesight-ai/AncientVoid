@@ -920,3 +920,18 @@ inkl. Zeitspalte), Typecheck/Lint/i18n/arch/context grün, Screenshots 1280/710/
 - **PWA im Hautton der App**, nicht als schwarzes Terminal: übernommen ist die
   Disziplin (Herkunft an jeder Zahl, fehlende Blöcke verschwinden), nicht die
   Green-on-Black-Optik von tokdeck.
+
+## Ausgeliefert 2026-12-02 — Hauptzweig 658d9c36 (Hub läuft darauf)
+- **#679 Kachelkopf, hell:** Rand-Token statt Text-Token, weiche Gefahrenfläche für „Stop“,
+  Platte unter dem aktiven Reiter, Kopfzeile mittig ausgerichtet (Punkt/Knöpfe Mitte y=128).
+- **#680 Umriss im Kachelkopf:** jede Taste mit `--border-strong`, Trennhaar zwischen
+  Ansichts-Reitern und Sitzungs-Tasten, Akzentstrich innen statt eckig über die Rundung,
+  aktiver Reiter mit Wort („⋯ Verlauf“) im Einzelkachel-Raster, Sitzungs-Menü `⋮` statt `⋯`
+  (zwei gleiche ⋯-Knöpfe waren ununterscheidbar), `diff`-Symbol als lesbares `+ −`.
+- **#684 Tagesmarke:** `day-sep` klebt oben und blockierte Klicks auf Chat-Knöpfe
+  (`intercepts pointer events`) — `pointer-events: none` plus `scroll-padding-top: 34px` an
+  `.tail-scroll`. Ausgelöst durch #680 (Kopf 4 px höher), belegt durch Vergleich mit einem
+  Worktree auf 0df7ef1c.
+- **Kein breiter lokaler Lauf mehr:** Extension `~/.pi/agent/extensions/no-long-tests.ts` sperrt
+  Playwright/e2e, ganze npm-/vitest-Suiten, Gate-Skripte und Tests mit hohem timeout;
+  Rezept und CI-Log-Technik im Skill `fast-local-verification`.
