@@ -162,7 +162,7 @@ export function flowTrigger(data: unknown): string | null {
 
 // --- Prüfstatus (T99.14) ---
 
-export type CheckTier = "floor" | "reflex" | "finish";
+type CheckTier = "floor" | "reflex" | "finish";
 
 export interface CheckFinding {
   rule: string;
