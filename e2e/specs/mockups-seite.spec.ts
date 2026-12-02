@@ -91,6 +91,37 @@ test.describe("Entwürfe (EPIC-P99, ADR-0143)", () => {
     expect(saved.decision.variants).toEqual({ start: "b" });
   });
 
+  test("Prüfstatus: Floor/Reflex/Finish, Render-Lücke sichtbar, Fundstelle springt, Entscheidung bleibt möglich (T99.14)", async ({ app, hub }) => {
+    seed(hub.alpha);
+    mkdirSync(join(hub.alpha, "docs", "mockups", "demo", "verify"), { recursive: true });
+    writeFileSync(
+      join(hub.alpha, "docs", "mockups", "demo", "verify", "report.json"),
+      JSON.stringify({
+        schema: 1,
+        id: "demo",
+        generatedAt: "2026-12-05T11:00:00.000Z",
+        floorFindings: 1,
+        render: { requested: true, ran: false, reason: "kein Browser", widths: [], durationMs: 0 },
+        screens: [
+          { key: "start/lo/a", findings: [{ rule: "reflex.lorem", tier: "reflex", title: "Blindtext", message: "Lorem ipsum im Text.", screen: "start/lo/a" }] },
+          { key: "start/lo/b", findings: [{ rule: "floor.contrast", tier: "floor", title: "Kontrast unter 4,5 : 1", message: "Kontrast 2.1 : 1", screen: "start/lo/b", at: "p" }] },
+        ],
+      }),
+    );
+    await openPage(app);
+    await app.locator('[data-testid="mockup-set"][data-status="ok"]').click();
+    await expect(app.getByTestId("mk-checks-floor")).toContainText("Floor 1", { timeout: 15_000 });
+    await expect(app.getByTestId("mk-checks-render-missing")).toContainText("kein Browser");
+    await expect(app.getByTestId("mk-finding")).toHaveCount(2);
+    // Fundstelle der Variante B anspringen
+    await app.getByTestId("mk-finding").filter({ hasText: "Kontrast" }).getByRole("button").click();
+    await expect(app.locator('[data-testid="mk-variant"][aria-pressed="true"]')).toHaveText("B");
+    // roter Floor sperrt die Entscheidung nicht, markiert sie aber
+    await expect(app.getByTestId("mk-decide-floor")).toBeVisible();
+    await app.getByTestId("mk-decide").click();
+    await expect(app.getByRole("status").filter({ hasText: "Entscheidung festgehalten" })).toBeVisible({ timeout: 15_000 });
+  });
+
   test("Nebeneinander: Handy, Tablet und PC gleichzeitig in echten Breiten; Vergleich zeigt A und B", async ({ app, hub }) => {
     seed(hub.alpha);
     await openPage(app);

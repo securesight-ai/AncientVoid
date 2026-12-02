@@ -159,3 +159,79 @@ export function flowTrigger(data: unknown): string | null {
   const d = data as { mockup?: unknown; trigger?: unknown };
   return d.mockup === "flow" && typeof d.trigger === "string" ? d.trigger : null;
 }
+
+// --- Prüfstatus (T99.14) ---
+
+export type CheckTier = "floor" | "reflex" | "finish";
+
+export interface CheckFinding {
+  rule: string;
+  tier: CheckTier;
+  title: string;
+  message: string;
+  at?: string;
+  /** `<screen>/<fidelity>/<variant>` */
+  screen?: string;
+  overridden?: boolean;
+}
+
+export interface CheckReport {
+  generatedAt: string;
+  floor: number;
+  reflex: number;
+  finish: number;
+  /** Render verlangt, aber nicht gelaufen → sichtbarer Hinweis statt Grün. */
+  renderMissing: string | null;
+  renderRan: boolean;
+  review: { floor: number; reflex: number; finish: number } | null;
+  findings: CheckFinding[];
+}
+
+const isTier = (v: unknown): v is CheckTier => v === "floor" || v === "reflex" || v === "finish";
+const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+
+/** Liest `verify/report.json` defensiv; Unlesbares ergibt `null` (= ungeprüft), nie ein falsches Grün. */
+export function readCheckReport(raw: unknown): CheckReport | null {
+  const r = raw as Record<string, unknown> | null;
+  if (!r || typeof r !== "object" || typeof r["generatedAt"] !== "string" || !Array.isArray(r["screens"])) return null;
+  const findings: CheckFinding[] = [];
+  for (const sc of r["screens"] as Record<string, unknown>[]) {
+    for (const f of Array.isArray(sc?.["findings"]) ? (sc["findings"] as Record<string, unknown>[]) : []) {
+      if (!isTier(f["tier"]) || typeof f["rule"] !== "string" || typeof f["message"] !== "string") continue;
+      const item: CheckFinding = { rule: f["rule"], tier: f["tier"], title: typeof f["title"] === "string" ? f["title"] : f["rule"], message: f["message"], screen: typeof f["screen"] === "string" ? f["screen"] : String(sc["key"] ?? "") };
+      if (typeof f["at"] === "string") item.at = f["at"];
+      if (f["overridden"]) item.overridden = true;
+      findings.push(item);
+    }
+  }
+  const rev = r["review"] as Record<string, unknown> | undefined;
+  const reviewFindings = Array.isArray(rev?.["findings"]) ? (rev["findings"] as Record<string, unknown>[]) : [];
+  for (const f of reviewFindings) {
+    if (isTier(f["tier"]) && typeof f["rule"] === "string" && typeof f["message"] === "string") findings.push({ rule: f["rule"], tier: f["tier"], title: typeof f["title"] === "string" ? f["title"] : f["rule"], message: f["message"], ...(typeof f["screen"] === "string" ? { screen: f["screen"] } : {}), ...(typeof f["at"] === "string" ? { at: f["at"] } : {}) });
+  }
+  const render = r["render"] as Record<string, unknown> | undefined;
+  const missing = render?.["requested"] === true && render["ran"] !== true;
+  const open = (t: CheckTier): number => findings.filter((f) => f.tier === t && !f.overridden).length;
+  return {
+    generatedAt: r["generatedAt"],
+    floor: Math.max(num(r["floorFindings"]), open("floor")),
+    reflex: open("reflex"),
+    finish: open("finish"),
+    renderMissing: missing ? (typeof render?.["reason"] === "string" ? render["reason"] : "unbekannt") : null,
+    renderRan: render?.["ran"] === true,
+    review: rev ? { floor: num(rev["floor"]), reflex: num(rev["reflex"]), finish: num(rev["finish"]) } : null,
+    findings,
+  };
+}
+
+/** Ordnet einen Fundstellen-Schlüssel (`screen/fidelity/variant`) den Reglern der Seite zu. */
+export function parseFindingKey(key: string | undefined): { screen: string; fidelity: MockupFidelity; variant: string } | null {
+  const m = /^([a-z0-9-]+)\/(lo|hi)\/([a-z0-9-]+)$/.exec(key ?? "");
+  return m ? { screen: m[1]!, fidelity: m[2] as MockupFidelity, variant: m[3]! } : null;
+}
+
+/** Offene Befunde eines Screens (alle Varianten), Floor zuerst. */
+export function findingsOfScreen(report: CheckReport, screenId: string): CheckFinding[] {
+  const order: Record<CheckTier, number> = { floor: 0, reflex: 1, finish: 2 };
+  return report.findings.filter((f) => !f.overridden && (f.screen ?? "").split("/")[0] === screenId).sort((a, b) => order[a.tier] - order[b.tier]);
+}

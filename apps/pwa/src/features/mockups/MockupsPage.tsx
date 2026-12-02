@@ -3,8 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { DesignPlan, MockupFidelity, MockupScreen, MockupSetSummary } from "@ancientvoid/contracts";
 import { hubApi } from "../../shared/api.ts";
 import { EmptyState } from "../../shared/ui/index.ts";
-import { CUSTOM_DEVICE, FONT_FACTORS, addNote, flowTrigger, nextScreen, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, mediaBreakpoints, multiDevices, oriented, renderPath, screenFile, variantsOf } from "./mockups-model.ts";
-import type { DeviceSize, MockupMode, MockupNote, MockupScheme } from "./mockups-model.ts";
+import { CUSTOM_DEVICE, FONT_FACTORS, findingsOfScreen, parseFindingKey, readCheckReport, addNote, flowTrigger, nextScreen, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, mediaBreakpoints, multiDevices, oriented, renderPath, screenFile, variantsOf } from "./mockups-model.ts";
+import type { CheckReport, DeviceSize, MockupMode, MockupNote, MockupScheme } from "./mockups-model.ts";
 
 const KEY = "ancientvoid.mockups.v1";
 const REFRESH_MS = 30_000;
@@ -137,6 +137,7 @@ export function MockupsPage() {
 
 function MockupViewer({ project, summary, onBack }: { project: string; summary: MockupSetSummary; onBack: () => void }) {
   const [plan, setPlan] = useState<DesignPlan | null>(null);
+  const [report, setReport] = useState<CheckReport | null>(null);
   const [problem, setProblem] = useState("");
   const [reload, setReload] = useState(0);
   const [screenId, setScreenId] = useState<string | null>(null);
@@ -160,6 +161,7 @@ function MockupViewer({ project, summary, onBack }: { project: string; summary: 
       .then(({ data: r }) => {
         if (!alive) return;
         setPlan(r.plan);
+        setReport(readCheckReport(r.report));
         setProblem("");
         if (r.plan) {
           const first = r.plan.screens[0];
@@ -212,6 +214,15 @@ function MockupViewer({ project, summary, onBack }: { project: string; summary: 
     setScreenId(id);
     const next = plan?.screens.find((s) => s.id === id);
     if (plan && next) setVariant(defaultVariant(plan, next));
+  };
+
+  const jump = (key: string | undefined): void => {
+    const k = parseFindingKey(key);
+    if (!k || !plan) return;
+    setTrail([]);
+    setScreenId(k.screen);
+    setVariant(k.variant);
+    setFidelity(k.fidelity);
   };
 
   const decide = (): void => {
@@ -311,6 +322,7 @@ function MockupViewer({ project, summary, onBack }: { project: string; summary: 
           title={screen?.title ?? summary.title}
         />
       )}
+      {plan && screen && summary.status !== "single" && <ChecksPanel report={report} screenId={screen.id} onJump={jump} />}
       {plan && screen && (
         <NotesPanel
           setId={summary.id}
@@ -326,6 +338,11 @@ function MockupViewer({ project, summary, onBack }: { project: string; summary: 
           <button type="button" class="mk-primary" data-testid="mk-decide" onClick={decide}>
             {t("mockups.decide")} ({screen.title}: {variant.toUpperCase()})
           </button>
+          {report && report.floor > 0 && (
+            <span class="mk-note mk-floor-warn" data-testid="mk-decide-floor">
+              {t("mockups.decide_floor", { count: report.floor })}
+            </span>
+          )}
           {note && (
             <span role="status" class="mk-note">
               {note}
@@ -334,6 +351,55 @@ function MockupViewer({ project, summary, onBack }: { project: string; summary: 
         </div>
       )}
     </div>
+  );
+}
+
+function ChecksPanel({ report, screenId, onJump }: { report: CheckReport | null; screenId: string; onJump: (key: string | undefined) => void }) {
+  if (!report) {
+    return (
+      <p class="mk-hint" data-testid="mk-checks-none">
+        {t("mockups.checks_none")}
+      </p>
+    );
+  }
+  const own = findingsOfScreen(report, screenId);
+  return (
+    <section class="mk-checks" data-testid="mk-checks" aria-label={t("mockups.checks")}>
+      <h3>{t("mockups.checks")}</h3>
+      <p class="mk-checks-counts">
+        <span class={`mk-tier mk-tier-floor${report.floor > 0 ? " on" : ""}`} data-testid="mk-checks-floor">
+          {t("mockups.tier_floor", { count: report.floor })}
+        </span>
+        <span class="mk-tier mk-tier-reflex">{t("mockups.tier_reflex", { count: report.reflex })}</span>
+        <span class="mk-tier mk-tier-finish">{t("mockups.tier_finish", { count: report.finish })}</span>
+        <span class="mk-checks-age">{t("mockups.checks_age", { at: new Date(report.generatedAt).toLocaleString() })}</span>
+      </p>
+      {report.renderMissing !== null && (
+        <p class="mk-floor-warn" role="alert" data-testid="mk-checks-render-missing">
+          {t("mockups.checks_render_missing", { reason: report.renderMissing })}
+        </p>
+      )}
+      {report.review && (
+        <p class="mk-hint" data-testid="mk-checks-review">
+          {t("mockups.checks_review", { floor: report.review.floor, reflex: report.review.reflex, finish: report.review.finish })}
+        </p>
+      )}
+      {own.length === 0 ? (
+        <p class="mk-hint">{t("mockups.checks_screen_clean")}</p>
+      ) : (
+        <ul class="mk-findings">
+          {own.map((f, i) => (
+            <li key={`${f.rule}${f.at ?? ""}${i}`} class={`mk-finding mk-finding-${f.tier}`} data-testid="mk-finding">
+              <button type="button" class="mk-chip" disabled={parseFindingKey(f.screen) === null} onClick={() => onJump(f.screen)}>
+                {f.screen ?? screenId}
+              </button>{" "}
+              <strong>{f.title}</strong> — {f.message}
+              {f.at ? <code> {f.at}</code> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
