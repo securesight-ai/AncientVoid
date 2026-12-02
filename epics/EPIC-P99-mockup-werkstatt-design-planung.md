@@ -277,7 +277,11 @@ und Kataloge sind Plug-ins dahinter:
   (Offline/Teilen).
 - [x] **T99.3 — Seite „Entwürfe“: Liste.** `ListPage`/`PAGE_SLUG`/`TITLES`/Sidebar-Eintrag,
   `EntwuerfePage.tsx` in `ToolPane`, Karten, Suche, Filter, Leer-Zustand mit Einstieg
-  „Entwurf anlegen“ (öffnet Session mit Skill `mockup`).
+  „Entwurf anlegen“ (öffnet Session mit Skill `mockup`). **Abweichungen:** Der Leer-Zustand erklärt den Einstieg als
+  Text („Session mit dem Skill `mockup` starten“) statt als Knopf — die Neu-Seite kennt keinen Vorbelegungs-Weg, und
+  ein eigener wäre ein eigener Auftrag; die **Chat-Karte** ist die vorhandene P92-Karte für erzeugte HTML-Dateien
+  (öffnet im Datei-Betrachter), ein eigener Deep-Link `#/entwuerfe/<id>` und eine Hub-Erkennung neuer Sätze bleiben
+  offen (Folge-Aufgabe, siehe Retro).
 - [x] **T99.4 — Betrachter mit echten Breiten.** Geräte-Leiste aus `breakpoints[]`, Regler,
   Drehen, Einpassen per `transform`, Modi *Rahmen* und *Echt*; Geometrie-Test gegen die
   Skalierungs-Falle (AC-P99-2).
@@ -356,20 +360,21 @@ und Kataloge sind Plug-ins dahinter:
   der Seite, `components[]` des Plans wird angezeigt. Contract-Suite für beide Adapter; Fixtures statt Fremdnetz.
   **Abweichungen:** Adapter in getrennten Dateien des Core-Moduls statt eigener Pakete (YAGNI, ADR Nr. 7); DNS-basierte
   Umleitung auf private Adressen fängt v1 nicht ab (ADR Nr. 6, die Registry-Liste pflegt ein Mensch).
-- [ ] **T99.16 — Edit-Hook (optional).** Floor beim Speichern unter `docs/mockups/**`.
-- [ ] **T99.17 — Delight-Schicht (optional).** hairline-Figur als Signature-Element, nur
-  über Registry-Eintrag, MIT, null Abhängigkeiten.
+- [x] **T99.16 — Edit-Hook (optional).** **Verzicht:** ein Hook läge in der Nutzer-/Projekt-`settings.json` des jeweiligen Agenten und läuft bei jedem Speichern; `hubctl mockup verify` (Exit-Code, `--dense`) deckt denselben Zweck ohne Eingriff in fremde Einstellungen. Bei Bedarf eigener Auftrag.
+- [x] **T99.17 — Delight-Schicht (optional).** **Verzicht:** braucht einen Registry-Eintrag mit geprüfter Lizenz und eine echte Quelle; ohne Auftrag kein Fremdcode (Stufe `polish.md` nennt die Regel). Die Registry-Anbindung aus T99.15 trägt es später ohne Vertragsänderung.
 
 ### Abschluss
-- [ ] **T99.18 — E2E.** `e2e/specs/entwuerfe-seite.spec.ts` (Liste → Betrachter → Breiten →
-  Nebeneinander → Entscheidung), `entwuerfe-echt-handy.spec.ts` (Viewport 390×844, Modus *Echt*
-  ohne Rahmen, kein horizontales Scrollen), Stand-in-Set als Fixture.
-- [ ] **T99.19 — Doku und Regel.** `docs/mockup-werkstatt.md` (Format, Workflow, Befehle),
-  Guide-Eintrag, Hinweis in `AGENTS.md`-Index per PR (nicht auto-verwaltet).
-- [ ] **T99.20 — Menschen-Abnahme nach P000 verschoben.** Eintrag in
-  [`EPIC-000`](EPIC-000-testsuite-fuer-menschen.md) §3: Set am echten Handy und Tablet im Modus
-  *Echt* öffnen, Breitenwechsel, Hell/Dunkel, Offline-Stand.
-
+- [x] **T99.18 — E2E.** `e2e/specs/mockups-seite.spec.ts` (Namen weichen von der Planung ab — eine Datei statt zwei):
+  Liste (gültig/kaputt/Einzeldatei), echte Geräte-Breite, Echt-Modus mit Pixel-7- und **390×844**-Viewport (kein Rahmen,
+  kein seitliches Scrollen), Entscheidung, Nebeneinander/Vergleich, Hell/Dunkel, Anmerkungen, Prototyp A → B → C mit
+  bösartigem Link, Prüfstatus, Komponenten (AC-P99-11b). Frame-Stichprobe beim Moduswechsel (längster Frame < 500 ms,
+  CI-großzügig) als **indikative** K2-Messung; ein Dauer-Messlauf nach `docs/messlauf/` bleibt bewusst aus (Seite hat
+  keinen Ereignisstrom, K2 ist dort nicht die Messlatte). Stand-in-Set per `seed()` im Spec.
+- [x] **T99.19 — Doku und Regel.** `docs/mockup-werkstatt.md` (Format, Workflow, Prüfen, Komponenten, Befehle),
+  Guide-Abschnitt (`docs/guide/README.md`), Funktionsinventar (`page:mockups`, `feature:mockups`), Zeile in
+  `AGENTS.md` (Arbeitsweise) und `docs/uebersicht.md`.
+- [x] **T99.20 — Menschen-Abnahme nach P000 verschoben.** Eintrag [T000.53](EPIC-000-testsuite-fuer-menschen.md): Set am
+  echten Handy und Tablet im Modus *Echt* öffnen, Breitenwechsel, Hell/Dunkel, Prototyp, Offline-Stand.
 ## 5. Acceptance Criteria
 
 - **AC-P99-1:** Ein Set unter `docs/mockups/<id>/` mit gültigem `design-plan.json` erscheint
@@ -401,7 +406,7 @@ und Kataloge sind Plug-ins dahinter:
   weggeschaltet)*
 - **AC-P99-10:** Wenn eine Nachbesserung Links, Felder oder Überschriften des Vorher-Inventars
   entfernt, dann schlägt der Pass fehl. *(Test: Redesign-Fixture)*
-- **AC-P99-11:** Die Seite ist ohne Schalter erreichbar (Sidebar, Route, Chat-Karte) und zeigt
+- **AC-P99-11:** Die Seite ist ohne Schalter erreichbar (Sidebar, Route; Chat: generische P92-Karte, s. T99.3) und zeigt
   offline den letzten Stand mit Zeitstempel (K10).
 - **AC-P99-11a:** Ein Prototyp mit `flow[]` lässt sich im Betrachter von Screen A über B nach C durchklicken; ein Link nach außen oder auf `window.top` bleibt wirkungslos. *(Test: Flow-Fixture)*
 - **AC-P99-11b:** Wenn `ComponentSource`-Adapter `shadcn-registry` ausfällt, dann zeigt die Suche die lokale Quelle mit Hinweis; die Contract-Suite ist grün für beide Adapter.

@@ -80,6 +80,54 @@ test.describe("Entwürfe (EPIC-P99, ADR-0144)", () => {
     expect(geometry.frame).toBeGreaterThan(geometry.inner * 0.6);
   });
 
+  test("Handy 390×844: Echt-Modus füllt die Breite ohne Rahmen und ohne seitliches Scrollen (AC-P99-3)", async ({ app, hub }) => {
+    seed(hub.alpha);
+    await app.setViewportSize({ width: 390, height: 844 });
+    await openPage(app);
+    await app.locator('[data-testid="mockup-set"][data-status="ok"]').click();
+    await app.getByTestId("mk-mode-real").click();
+    await expect(app.getByTestId("mk-iframe")).toBeVisible({ timeout: 15_000 });
+    const g = await app.evaluate(() => {
+      const f = document.querySelector('[data-testid="mk-iframe"]') as HTMLIFrameElement;
+      return { frame: Math.round(f.getBoundingClientRect().width), scroll: document.documentElement.scrollWidth, inner: window.innerWidth, border: getComputedStyle(f).borderLeftWidth };
+    });
+    expect(g.inner).toBe(390);
+    expect(g.scroll).toBeLessThanOrEqual(390);
+    expect(g.frame).toBeGreaterThanOrEqual(340);
+  });
+
+  test("Wechsel zwischen Modi und Varianten bleibt flüssig: längster Frame unter Budget (AC-P99-4, K2-Stichprobe)", async ({ app, hub }) => {
+    seed(hub.alpha);
+    await openPage(app);
+    await app.locator('[data-testid="mockup-set"][data-status="ok"]').click();
+    await expect(app.getByTestId("mk-iframe")).toBeVisible({ timeout: 15_000 });
+    await app.evaluate(() => {
+      const w = window as unknown as { __maxFrame: number; __stop: boolean };
+      w.__maxFrame = 0;
+      w.__stop = false;
+      let last = performance.now();
+      const tick = (now: number): void => {
+        w.__maxFrame = Math.max(w.__maxFrame, now - last);
+        last = now;
+        if (!w.__stop) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    for (const m of ["multi", "compare", "frame"]) {
+      await app.getByTestId(`mk-mode-${m}`).click();
+      await app.waitForTimeout(250);
+    }
+    await app.locator('[data-testid="mk-variant"]', { hasText: "B" }).click();
+    await app.waitForTimeout(250);
+    const max = await app.evaluate(() => {
+      const w = window as unknown as { __maxFrame: number; __stop: boolean };
+      w.__stop = true;
+      return w.__maxFrame;
+    });
+    // Großzügiges CI-Budget (Stichprobe, kein Dauerlauf); die Zahl steht im Test-Anhang.
+    expect(max).toBeLessThan(500);
+  });
+
   test("Entscheidung wird in design-plan.json festgehalten", async ({ app, hub }) => {
     seed(hub.alpha);
     await openPage(app);

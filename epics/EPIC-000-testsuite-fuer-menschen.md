@@ -391,6 +391,14 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   Not-Aus stoppt neue Starts. Optional mit Profil `pstack`, wenn freigegeben.
   Beleg: Datum, Ziel, PR-URL oder Block-Grund.
 
+- [ ] **T000.53 — P99 Entwürfe am echten Handy und Tablet.**
+  (Herkunft: [P99](EPIC-P99-mockup-werkstatt-design-planung.md) AC-P99-12/T99.20)
+  Einen Entwurfs-Satz (`hubctl mockup new …` oder bestehenden) auf Handy und
+  Tablet in der PWA öffnen: Modus „Echt“ ohne Rahmen und ohne seitliches
+  Scrollen, Wechsel der Geräte-Breite (Handy sieht die Mobilregel, Tablet nicht),
+  Hell/Dunkel, Prototyp durchklicken, Prüfstatus lesbar, nach Flugmodus bleibt
+  der letzte Stand mit „Stand von …“ sichtbar. Beleg: Datum, Geräte, Urteil.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine
