@@ -55,6 +55,11 @@ lesen — nie schreiben (ADR-0038 / P26).
   aus Root-Grant, aktueller Policy, Factory-Contract und Restbudget — nie als
   Vereinigung. Revocation/Not-Aus wird vor Außenwirkung frisch gelesen
   (wie `darkFactory.enabled` heute).
+- Drei interne Operationen, additiv (T96.18): `fabric.childAdmit` nur der Hub selbst — für jeden
+  HTTP-Akteur deny; `fabric.read` für Mensch, Fleet, Agent und Display; `fabric.control`
+  (Stop/Resume/Cancel) nur für den Menschen. Matrix in `packages/contracts/src/approvals/policy.ts`,
+  belegt in `policy.test.ts`. Die Policy-Prüfung schlägt jede Grant-Erweiterung; der Broker selbst
+  liest den Parent-Grant nur aus seinem Ledger (PM96-1).
 
 ### 4. Abnahme nur mit unabhängiger Evidence
 

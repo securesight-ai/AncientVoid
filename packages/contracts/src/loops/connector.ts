@@ -135,8 +135,6 @@ export interface LoopDarkLimits {
    * Fehlt der Wert (ältere Hubs), gilt `auto`.
    */
   promotion?: "auto" | "shadowed" | "ask";
-  /** Minuten Watch-Frist nach Shadow-PR; `0` = sofort abschließen. */
-  shadowWatchMinutes?: number;
 }
 
 /** ADR-0133: ein Abnahmekriterium; nach dem Einfrieren prüft die Review genau diese. */

@@ -279,8 +279,8 @@ export class FabricProjectRuntime {
     return { ok: true, lease };
   }
 
-  /** Fencing: nur aktuelles Token darf Ergebnis liefern. */
-  assertFence(taskId: string, fencingToken: number): LeaseFenceResult {
+  /** Fencing: nur aktuelles Token darf Ergebnis liefern. Mit `at` gilt auch die Frist der Lease (T96.18). */
+  assertFence(taskId: string, fencingToken: number, at?: string): LeaseFenceResult {
     const node = this.record.tasks.find((t) => t.spec.id === taskId);
     if (!node) return { ok: false, reason: `Unbekannter Task ${taskId}` };
     if (node.lastFencingToken !== fencingToken) {
@@ -292,6 +292,9 @@ export class FabricProjectRuntime {
     }
     if (lease.fencingToken !== fencingToken) {
       return { ok: false, reason: `Fencing mismatch lease=${lease.fencingToken} got=${fencingToken}` };
+    }
+    if (at !== undefined && Date.parse(lease.expiresAt) <= Date.parse(at)) {
+      return { ok: false, reason: `Lease ${lease.id} abgelaufen (${lease.expiresAt})` };
     }
     return { ok: true };
   }

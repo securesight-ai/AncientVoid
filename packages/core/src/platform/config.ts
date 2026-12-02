@@ -71,10 +71,6 @@ export const DarkFactoryConfig = z.strictObject({
    * Migrationspfad Q21 — kein stiller Bruch bestehender Installationen.
    */
   merge: z.boolean().optional(),
-  /** Qualifikationsmodus; Vorgabe automated ohne Human-Shadow-Zwang. */
-  qualification: z.enum(["automated", "human-shadow", "both", "none"]).default("automated"),
-  /** Watch-Frist nach Shadow-PR in Minuten (`0` = sofort terminal shadowed). */
-  shadowWatchMinutes: z.number().int().min(0).max(10_080).default(0),
 });
 export type DarkFactoryConfig = z.infer<typeof DarkFactoryConfig>;
 

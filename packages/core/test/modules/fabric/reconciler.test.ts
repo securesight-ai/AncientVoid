@@ -144,6 +144,11 @@ describe("EPIC-P96 T96.4: DAG / Ready-Queue / Leases / Outbox / Restart", () => 
     if (!first.ok) return;
     expect(first.lease.fencingToken).toBe(1);
     expect(runtime.assertFence("task-a", 1).ok).toBe(true);
+    // T96.18: mit Zeitstempel gilt die Frist — eine abgelaufene, noch nicht reconcilte Lease liefert nicht weiter.
+    expect(runtime.assertFence("task-a", 1, at(30)).ok).toBe(true);
+    const expired = runtime.assertFence("task-a", 1, at(62));
+    expect(expired.ok).toBe(false);
+    if (!expired.ok) expect(expired.reason).toMatch(/abgelaufen/);
 
     runtime.revokeLease(first.lease.id, at(3), "stale");
     reconcileFabricProject(runtime, at(4));

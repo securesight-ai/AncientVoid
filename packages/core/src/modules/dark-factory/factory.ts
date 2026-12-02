@@ -346,5 +346,4 @@ const limitsOf = (config: DarkFactoryConfig) => ({
     ...(config.promotion !== undefined ? { promotion: config.promotion } : {}),
     ...(config.merge !== undefined ? { merge: config.merge } : {}),
   }),
-  shadowWatchMinutes: config.shadowWatchMinutes,
 });

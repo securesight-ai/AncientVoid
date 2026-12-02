@@ -38,8 +38,6 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `darkFactory.triggerPollSeconds` | integer | 60 |
 | `darkFactory.promotion` | "auto" \\| "shadowed" \\| "ask" | — |
 | `darkFactory.merge` | boolean | — |
-| `darkFactory.qualification` | "automated" \\| "human-shadow" \\| "both" \\| "none" | "automated" |
-| `darkFactory.shadowWatchMinutes` | integer | 0 |
 | `workerRunner` | "tmux" \\| "process" | "tmux" |
 | `projectRoots` | array<string> | [] |
 | `requireStepApprovals` | boolean | false |

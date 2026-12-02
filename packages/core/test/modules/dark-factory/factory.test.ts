@@ -71,7 +71,6 @@ describe("Not-Aus", () => {
         reviewTimeoutMs: 180_000,
         maxRepairs: 3,
         promotion: "auto",
-        shadowWatchMinutes: 0,
       },
     });
   });
