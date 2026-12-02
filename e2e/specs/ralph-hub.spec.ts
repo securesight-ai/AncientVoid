@@ -210,7 +210,9 @@ test.describe("Dark Factory (EPIC-P91, ADR-0129)", () => {
     const ends = async () => (await hub.events(id)).filter((e) => e.payload?.kind === "loop.notify" && e.payload?.mode === "dark").map((e) => e.payload.status);
 
     await expect.poll(ends, { timeout: 60_000 }).toEqual(["blocked"]);
-    expect((await hub.events(id)).filter((e) => e.payload?.kind === "loop.repair").map((e) => e.payload.attempt)).toEqual([1, 2, 3]);
+    // BUG-0338: derselbe begründete Block wird höchstens einmal nachgearbeitet — das Fake-CI
+    // bleibt rot, also hält der Lauf nach REPAIR-1 statt das Budget bis 3 zu verbrennen.
+    expect((await hub.events(id)).filter((e) => e.payload?.kind === "loop.repair").map((e) => e.payload.attempt)).toEqual([1]);
     await expect(app.getByText(/„Weiter“ nimmt den Lauf wieder auf/).first()).toBeVisible({ timeout: 10_000 });
     // Auch ein Hub-Neustart verliert den angehaltenen Lauf nicht.
     await hub.restart();
