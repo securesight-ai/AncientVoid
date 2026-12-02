@@ -218,6 +218,23 @@ it("ADR-0128: reports time limit and open question as a structured outcome inste
 const corpus = readCorpus();
 const withCells = (mutate) => planSeries(mutate(JSON.parse(JSON.stringify(testProtocol))), corpus);
 
+it("P87 rejects GLM cloud cells for maki, omp and aider", () => {
+  for (const harness of ["maki", "omp", "aider"]) {
+    expect(() => withCells((p) => {
+      p.providerBudgetUsd.zai = 5;
+      p.cells.push({
+        ...p.cells[1], id: `${harness}-glm`, harness, adapter: harness, model: "zai-coding-plan/glm-5.3",
+        fingerprint: "glm-5.3", provider: "zai",
+      });
+      return p;
+    })).toThrow(/local-only \(coding-plan tool list\)/);
+  }
+  expect(() => withCells((p) => {
+    p.cells.push({ ...p.cells[0], id: "maki-local", harness: "maki", adapter: "maki" });
+    return p;
+  })).not.toThrow();
+});
+
 it("rejects protocols that would confound or leave a provider unbudgeted", () => {
   expect(() => withCells((p) => { delete p.providerBudgetUsd.fixture; return p; })).toThrow(/providerBudgetUsd/);
   // Fingerprint ist die logische Modell-ID — Katalog-IDs dürfen je Adapter

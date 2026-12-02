@@ -65,6 +65,13 @@ const protocol = z.strictObject({
 
 export const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 
+/** z.ai Coding Plan: nur Claude Code, Codex, OpenCode, Pi, Cursor. maki/omp/aider nur lokal. */
+const GLM_LOCAL_ONLY = new Set(["maki", "omp", "aider"]);
+function glmCloudForbidden(cell) {
+  if (cell.billing.kind !== "cloud" || !GLM_LOCAL_ONLY.has(cell.harness)) return false;
+  return cell.provider === "zai" || /glm|zai-coding-plan/i.test(`${cell.model} ${cell.fingerprint}`);
+}
+
 export function planSeries(raw, corpus) {
   const config = protocol.parse(raw);
   const protocolHash = sha256(JSON.stringify(config));
@@ -73,6 +80,7 @@ export function planSeries(raw, corpus) {
     if (cells.has(entry.id)) throw new Error(`Duplicate cell ${entry.id}`);
     if (entry.billing.kind === "cloud" && !entry.budgetUsd) throw new Error(`${entry.id}: cloud cells need budgetUsd`);
     if (entry.billing.kind === "cloud" && !(entry.provider in config.providerBudgetUsd)) throw new Error(`${entry.id}: no providerBudgetUsd for ${entry.provider}`);
+    if (glmCloudForbidden(entry)) throw new Error(`${entry.id}: GLM in ${entry.harness} is local-only (coding-plan tool list)`);
     cells.set(entry.id, entry);
   }
   // Fingerprint = logische Modellidentität (AC-P84-6). Katalog-IDs dürfen
