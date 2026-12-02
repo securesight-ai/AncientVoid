@@ -88,3 +88,61 @@ dispatcht und integriert — ist die eigentliche AC-P96-1 und eine Designaufgabe
 - PRs: [#672](https://github.com/securesight-ai/AncientVoid/pull/672) (gemergt `243e9726`), [#677](https://github.com/securesight-ai/AncientVoid/pull/677) (`9eaaf181`), [#682](https://github.com/securesight-ai/AncientVoid/pull/682) (`cf0f7827`), [#683](https://github.com/securesight-ai/AncientVoid/pull/683), [#674](https://github.com/securesight-ai/AncientVoid/pull/674) (offen)
 - CI-Läufe: 46818798539 (knip/Specs), 46809690656, 46862164579, 46860476933
 - Akten: BUG-0339, BUG-0340, BUG-0341; Doku: [finish-gate.md](finish-gate.md), [ci-runbook.md](ci-runbook.md)
+
+## 6. Nachtrag Abend (02.12.2026, 17:40–20:45 UTC)
+
+**GitHub-Ausfall.** Von ~17:40 bis ~19:25 UTC meldete GitHub
+„Incident with Webhooks and Actions" (Actions `major_outage`): PR-Opens,
+Pushes und Label-Events kamen nicht an oder mit Minuten Verzug. Zwei
+Wiederanläufe (18:29, 19:29) haben nur geprüft; Close/Reopen war danach der
+zuverlässige Auslöser.
+
+**Dritter und vierter Regress auf `main` — beide aus PRs mit grünem `verify`:**
+
+| Ursache | Symptom | Fix |
+|---|---|---|
+| #687 (nur Doku): S82-Nachweis mit zwei Specs; `e2e-scope` startet bei Doku-Änderungen keine Shards, obwohl die Spec die Doku liest | `funktionsinventar.spec.ts` rot | [BUG-0343](../bugs/bug-0343-funktionsinventar-nachweis-liste-doku-pr-ohne-shards.md), [#692](https://github.com/securesight-ai/AncientVoid/pull/692): Liste erlaubt, `docs/funktionsinventar.md` löst Shards aus |
+| #684 (Tagesmarke): `scroll-padding-top: 34px`, die BUG-0208-Spec misst gegen die rohe Kante | `live-streaming.spec.ts` rot | [BUG-0344](../bugs/bug-0344-live-streaming-misst-gegen-rohe-kante.md), [#694](https://github.com/securesight-ai/AncientVoid/pull/694): sichtbarer Rand |
+
+Dazu ein Timing-Flake in `inferenz-pforte.test.ts` als fünfter Befund
+([BUG-0342](../bugs/bug-0342-inferenz-pforte-test-flake-warteschlange.md),
+[#689](https://github.com/securesight-ai/AncientVoid/pull/689): `waitFor`).
+Am aktuellen `main` sind alle vier Specs lokal grün.
+
+**Natives „Enable auto-merge" umgeht den Wächter.** Um 19:27 wurde auf
+#692, #694 und #674 GitHub-Auto-Merge eingeschaltet. Der merged nach dem
+*Required* Check allein: #692 (19:29) und #674 (19:32, `51c20618`) landeten
+auf `main`, **bevor ihre E2E-Shards fertig waren** — bei #674 mit drei roten
+Shards des vor-Merge-Stands (S82, BUG-0208, ein Flake; am aktuellen `main`
+grün). [#686](https://github.com/securesight-ai/AncientVoid/pull/686) hatte
+genau das schließen sollen; der Label-Workflow war zu dem Zeitpunkt noch nicht
+live-fähig (siehe unten). Konsequenz: für den strengen Weg **nur das Label
+`automerge`**, nicht „Enable auto-merge" — oder `e2e-pr` jetzt Required machen
+(ADR-0134 sieht den 14.12. vor; der Vierzeiler in `ci.yml` macht `e2e-pr`
+bei nicht betroffenen PRs grün statt übersprungen).
+
+**Der Label-Workflow wurde echt geprüft — drei Fehler gefunden und behoben:**
+
+| Befund im Live-Lauf | Fix |
+|---|---|
+| `gh pr view` meldet laufende Checks mit `conclusion: ""`; die Härtung aus #686 las das als „übersprungen" — der Wächter scheiterte an jedem laufenden `verify` | [#705](https://github.com/securesight-ai/AncientVoid/pull/705): `""` ist ausstehend |
+| Der eigene Check `gate` ist während der Prüfung ausstehend — ohne Ausnahme käme der Wächter nie zu „alles grün" | #705: `--ignore gate` |
+| `check_suite.completed` löste nach dem Ende der `ci`-Suite nichts aus | #705: `workflow_run` auf `ci` (wie `nightly-bugs`) |
+| `tick` mit 18 Aufgaben: Subject über 100 Zeichen, `commit-msg` lehnte ab | [#704](https://github.com/securesight-ai/AncientVoid/pull/704): Anzahl im Titel, Liste im Body |
+| `tick` scheiterte am `pre-push`-Hook (kein `node_modules` im Wegwerf-Worktree) | [#708](https://github.com/securesight-ai/AncientVoid/pull/708): Abhängigkeiten leihen, kein `--no-verify` |
+
+**Erster vollständiger Durchlauf:** [#708](https://github.com/securesight-ai/AncientVoid/pull/708)
+mit Label, ohne nativen Auto-Merge — `labeled`-Lauf: Wächter wartet grün
+(`gate` pass); nach `ci`-Ende (`workflow_run`): Wächter sieht alles grün,
+stellt Auto-Merge; **Merge 20:33:53 durch `app/github-actions`**.
+
+**EPIC-P96.** #674 ist seit 19:32 auf `main` (Merge durch native Auto-Merge,
+nicht durch den Dark-Lauf — der Hub-Pfad `loop.evidence` griff deshalb nicht).
+Der Beleg ist mit `finish-gate tick` nachgeholt ([#709](https://github.com/securesight-ai/AncientVoid/pull/709)):
+19 Aufgaben mit `Beleg: …/pull/674 @51c20618…`, offen und ehrlich:
+T96.12, T96.14 (Laufzeit-Anbindung), T96.16 (K7), T96.17 (Metriken).
+
+**V1 ist umgesetzt** (`ci-retarget.yml`, #686; erster Ansatz `edited` direkt in
+`ci.yml` überschattete im Live-Test die Checks und ist ersetzt). **V2** (i18n-
+Generator-Drift) und **V3–V6** bleiben offen; **V7 neu:** native Auto-Merge-
+Knöpfe für das Repo abschalten oder `e2e-pr` Required ziehen.
