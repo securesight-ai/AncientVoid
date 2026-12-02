@@ -102,15 +102,6 @@ export function buildFabricProjectView(input: BuildFabricProjectViewInput): Fabr
       blockers.push({ code: "task", message: `Task ${t.spec.id}: failed`, ref: t.spec.id });
     }
   }
-  for (const e of evidence) {
-    if (e.result === "stale" || e.result === "unknown" || e.result === "fail") {
-      blockers.push({
-        code: "evidence",
-        message: `Evidence ${e.id}: ${e.result}`,
-        ref: e.id,
-      });
-    }
-  }
   const remaining = ledger.remainingSpendable();
   if (remaining.maxRuntimeMinutes <= 0 && snap.phase !== "completed" && snap.phase !== "shadowed") {
     blockers.push({ code: "budget", message: "Spendable-Runtime erschöpft", ref: snap.project.id });
@@ -145,6 +136,17 @@ export function buildFabricProjectView(input: BuildFabricProjectViewInput): Fabr
       blockers.push({ code: "lease", message: `Lease ${lease.id} abgelaufen`, ref: lease.id });
     }
   }
+  // Evidence-Blocker zuletzt: die View listet höchstens 64 (Schema), und Phase, Budget, Capture
+  // oder Lease dürfen nicht hinter 100 stale Evidence-Einträgen verschwinden. counts trägt die Wahrheit.
+  for (const e of evidence) {
+    if (e.result === "stale" || e.result === "unknown" || e.result === "fail") {
+      blockers.push({
+        code: "evidence",
+        message: `Evidence ${e.id}: ${e.result}`,
+        ref: e.id,
+      });
+    }
+  }
 
   const view = {
     schemaVersion: 1 as const,
@@ -176,7 +178,7 @@ export function buildFabricProjectView(input: BuildFabricProjectViewInput): Fabr
         result: e.result,
       })),
     },
-    blockers,
+    blockers: blockers.slice(0, 64),
     captureSync: {
       captureStatus,
       syncStatus,

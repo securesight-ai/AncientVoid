@@ -14,6 +14,7 @@ import {
   FabricProjectRuntime,
   FabricService,
   reconcileFabricProject,
+  toFabricProjectSummary,
 } from "../../../src/modules/fabric/index.ts";
 
 const sha = (n = 1) => n.toString(16).padStart(40, "0");
@@ -118,6 +119,17 @@ describe("EPIC-P96 T96.11: Observability / Stop-Resume (AC-P96-7/11 Q23)", () =>
     expect(view.captureSync.entireAdapter).toBe("deferred");
     expect(view.captureSync.captureStatus).toBe("not-applicable");
     expect(view.completion.status).toBe("none");
+  });
+
+  it("mehr als 64 Blocker: die View bleibt gültig, strukturelle Blocker stehen vor Evidence", () => {
+    const evidence = Array.from({ length: 100 }, (_, i) => ({ id: `ev-${i}`, requirement: "REQ-A-001", factoryId: "factory-a", taskId: "task-a", result: "stale" as const, dependsOn: [] }));
+    // Vorher: ZodError (Schema .max(64)) → service.list() 500 für alle Projekte.
+    const view = buildFabricProjectView({ record: { ...twoNodeRecord(), pausedAt: at(1) }, evidence });
+    expect(view.blockers).toHaveLength(64);
+    expect(view.blockers[0]).toMatchObject({ code: "paused" });
+    expect(view.blockers.filter((b) => b.code === "evidence")).toHaveLength(63);
+    expect(view.evidence.counts.stale).toBe(100);
+    expect(toFabricProjectSummary(view).blockerCount).toBe(64);
   });
 
   it("Single-Factory-Plan wird als topology=single markiert", () => {
