@@ -8,7 +8,7 @@ note: >
   Brownfield/Crash/Cancel/Shadow/Worker 1·2·4 + AC-10/12/13-Attestation.
   Bericht mit SHA/REQ/Kosten.
 baseSha: b35b558f61e23dcc5c1d6bd6666263fe428f0850
-headSha: PENDING
+headSha: 704fa2ce86f686d5bf9fa5c75c69d1530a96e9a1
 depsSatisfied: [T96.11, T96.13b, T96.10b, T96.7, T96.8, T96.9, T96.10a, T96.13a]
 depsDeferred: []
 tests:
