@@ -335,10 +335,13 @@ umgesetzt und gezielt getestet (rot-dann-grün, Spec-Namen je Haken). Die
 Pilotserie des Scan-Vergleichs ist gültig gelaufen und exportiert
 („verbessert“ auf einer Aufgabe); die Vollserie (10 Aufgaben, 100 Läufe,
 Preset `p90-scan-full`) und der Übertragbarkeitsvergleich am zweiten Repo
-(rea, eigenes Korpus, Preset `p90-rea-scan`) laufen über den Laufstart der
-Eval-Suite. Offen bis zum Epic-Abschluss: die vollständige Serie mit
-Go-Entscheidung (T90.7), die isolierten Skill-/Hook-/Guardrail-/Regelvergleiche
-(T90.11, Mechanik `repoVariant` steht) und die Abschluss-Notiz (T90.8).
+(rea, eigenes Korpus, Preset `p90-rea-scan`) waren als „laufend“ vermerkt —
+**Nachtrag 02.12.2026:** Protokolle und Presets sind registriert und geplant
+(100 bzw. 30 Jobs), Start wartet auf Ende von P84 `kern-lokal-a` und
+Hub-Neustart (Enhance mit `scan`/`model`). Offen bis zum Epic-Abschluss: die
+vollständige Serie mit Go-Entscheidung (T90.7), die isolierten
+Skill-/Hook-/Guardrail-/Regelvergleiche (T90.11, Mechanik `repoVariant` steht)
+und die Abschluss-Notiz (T90.8).
 **Nachtrag 29.11.2026:** T90.12 angehängt — der `entire-context`-Skill aus
 der Entire-Integration (PR #487) wird als erster konkreter Skill-Vergleich
 nach §3.6 geführt; die Übertragbarkeits-Vergleiche am Zweit-Repo (T90.11)
