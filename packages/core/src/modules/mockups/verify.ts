@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { readMockup, MockupError, mockupsDir } from "./store.ts";
 import { renderMockupHtml } from "./render.ts";
 import { GATE_CATALOG_VERSION, runGates, summarizeFindings, type Finding } from "./gates/index.ts";
+import { buildReviewBrief, parseReviewFindings } from "./review.ts";
 import { renderCheck, type BrowserLauncher, type RenderCheckResult, type RenderItem } from "./render-check.ts";
 
 export interface VerifyScreenReport {
@@ -26,6 +27,10 @@ export interface VerifyReport {
   reflexFindings: number;
   finishFindings: number;
   /** Render wurde verlangt/lief: nie ein stilles Grün, wenn nicht gelaufen. */
+  /** Floor-Anteil aus Gates und Render, ohne frische Durchsicht (`floorFindings` = base + review.floor). */
+  floorBase?: number;
+  /** Fresh-Context-Review (T99.12): letzte Stimme bei Floor. */
+  review?: { at: string; floor: number; reflex: number; finish: number; rejected: number; findings: Finding[] };
   render: { requested: boolean; ran: boolean; reason?: string; widths: number[]; durationMs: number };
   screens: VerifyScreenReport[];
 }
@@ -80,6 +85,7 @@ export async function verifyMockup(root: string, id: string, opts: { render?: bo
     id,
     generatedAt: (opts.now ?? new Date()).toISOString(),
     floorFindings: total("floor"),
+    floorBase: total("floor"),
     reflexFindings: total("reflex"),
     finishFindings: total("finish"),
     render: { requested: !!opts.render, ran: render.ran, ...(render.reason ? { reason: render.reason } : {}), widths: render.widths, durationMs: render.durationMs },
@@ -91,4 +97,44 @@ export async function verifyMockup(root: string, id: string, opts: { render?: bo
   await writeFile(tmp, `${JSON.stringify(report, null, 2)}\n`, "utf8");
   await rename(tmp, join(dir, "report.json"));
   return report;
+}
+
+/** Trägt die Befunde einer frischen Durchsicht in `verify/report.json` ein; Floor der Durchsicht zählt mit. */
+export async function mergeReview(root: string, id: string, answer: string, now: Date = new Date()): Promise<{ report: VerifyReport; rejected: number; unreadable: boolean }> {
+  const file = join(mockupsDir(root), id, "verify", "report.json");
+  let report: VerifyReport;
+  try {
+    report = JSON.parse(await readFile(file, "utf8")) as VerifyReport;
+  } catch {
+    throw new MockupError("not_found", "Noch kein Prüfbericht — zuerst `hubctl mockup verify` laufen lassen");
+  }
+  const parsed = parseReviewFindings(answer);
+  if (!parsed.unreadable) {
+    const count = (t: Finding["tier"]): number => parsed.findings.filter((f) => f.tier === t).length;
+    const base = report.floorBase ?? report.floorFindings;
+    report.floorBase = base;
+    report.review = { at: now.toISOString(), floor: count("floor"), reflex: count("reflex"), finish: count("finish"), rejected: parsed.rejected, findings: parsed.findings };
+    report.floorFindings = base + report.review.floor;
+    const tmp = join(mockupsDir(root), id, "verify", `.report.${process.pid}.tmp`);
+    await writeFile(tmp, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+    await rename(tmp, file);
+  }
+  return { report, rejected: parsed.rejected, unreadable: parsed.unreadable };
+}
+
+/** Auftragstext für die frische Durchsicht eines gespeicherten Satzes. */
+export async function reviewBriefFor(root: string, id: string): Promise<string> {
+  const detail = await readMockup(root, id);
+  if (!detail.plan) throw new MockupError("invalid", `Plan ungültig: ${detail.summary.problems.join("; ") || "unbekannt"}`);
+  const screens: { key: string; html: string }[] = [];
+  for (const s of detail.plan.screens) {
+    for (const f of s.files) {
+      try {
+        screens.push({ key: `${s.id}/${f.fidelity}/${f.variant}`, html: await readFile(join(mockupsDir(root), id, f.path), "utf8") });
+      } catch {
+        /* fehlende Datei meldet verify als Floor-Befund */
+      }
+    }
+  }
+  return buildReviewBrief({ plan: detail.plan, screens });
 }

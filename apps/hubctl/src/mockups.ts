@@ -2,7 +2,7 @@ import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { Writable } from "node:stream";
 import { MOCKUP_SCHEMA_VERSION, MockupId } from "@ancientvoid/contracts";
-import { MockupError, listMockups, missingScreenFiles, mockupsDir, readMockup, verifyMockup } from "@ancientvoid/core";
+import { MockupError, inventoryLoss, inventoryOf, listMockups, mergeReview, missingScreenFiles, mockupsDir, readMockup, reviewBriefFor, verifyMockup } from "@ancientvoid/core";
 
 /**
  * EPIC-P99 (ADR-0143) T99.8: `hubctl mockup` — lokal, ohne Hub und Token. Jede Ausgabe mit `--json` ist
@@ -30,6 +30,9 @@ export const MOCKUP_COMMANDS: readonly CommandInfo[] = [
   { name: "new", summary: "Legt docs/mockups/<datum>_<slug>/ aus der Vorlage an", args: ["<slug>"], flags: ["--goal <text>", "--title <text>", "--project <dir>", "--json"], exit: "0 angelegt · 1 existiert/ungültig · 2 Fehler" },
   { name: "validate", summary: "Prüft Plan (Schema, Verweise) und Dateien eines Satzes oder aller Sätze", args: ["[<id>]"], flags: ["--project <dir>", "--json", "--dense"], exit: "0 gültig · 1 Befund · 2 Fehler" },
   { name: "verify", summary: "Statische Gates (Floor/Reflex/Finish) und mit --render die Messung an fünf Breiten; schreibt verify/report.json", args: ["<id>"], flags: ["--render", "--project <dir>", "--json", "--dense"], exit: "0 Floor sauber · 1 Floor-Befund · 2 Fehler oder Render verlangt, aber nicht gelaufen" },
+  { name: "review-brief", summary: "Gibt den Auftragstext für die frische Durchsicht aus (nur Plan, Screens, Katalog — kein Baukontext)", args: ["<id>"], flags: ["--project <dir>"], exit: "0 · 2 Fehler" },
+  { name: "review-merge", summary: "Liest die Antwort der Durchsicht (Datei) und trägt Befunde in verify/report.json ein; Floor zählt mit", args: ["<id>", "<antwort-datei>"], flags: ["--project <dir>", "--json"], exit: "0 sauber · 1 Floor-Befund · 2 Fehler/unlesbar" },
+  { name: "compare", summary: "Inventar-Schutz: Überschriften, Links, Felder, Handler vorher/nachher", args: ["<vorher.html>", "<nachher.html>"], flags: ["--json"], exit: "0 nichts verloren · 1 Verlust · 2 Fehler" },
   { name: "manifest", summary: "Beschreibt alle Befehle maschinenlesbar", args: [], flags: ["--json"], exit: "0" },
   { name: "doctor", summary: "Prüft, ob Baukasten, Vorlage, Skill und Doku zusammenpassen", args: [], flags: ["--project <dir>", "--json"], exit: "0 ok · 1 Befund" },
 ];
@@ -154,6 +157,43 @@ export async function mockupCommand(argv: string[], io: MockupIo = { out: proces
       }
       return renderMissing ? 2 : r.floorFindings > 0 ? 1 : 0;
     }
+    case "review-brief": {
+      const id = args[0];
+      if (!id) return fail("review-brief braucht eine Entwurfs-Kennung", 1);
+      try {
+        print(io.out, await reviewBriefFor(root, id));
+        return 0;
+      } catch (e) {
+        return fail(e instanceof MockupError ? e.message : `fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    case "review-merge": {
+      const [id, file] = args;
+      if (!id || !file) return fail("review-merge braucht <id> und <antwort-datei>", 1);
+      try {
+        const r = await mergeReview(root, id, await readFile(resolve(io.cwd, file), "utf8"), io.now());
+        if (r.unreadable) return fail("Antwort enthält kein lesbares JSON-Array — nichts eingetragen");
+        const rev = r.report.review;
+        if (json) print(io.out, { schema: MOCKUP_CLI_SCHEMA, ok: r.report.floorFindings === 0, review: rev, rejected: r.rejected });
+        else print(io.out, `${r.report.floorFindings === 0 ? "ok" : "BEFUND"} ${id} durchsicht floor=${rev?.floor ?? 0} reflex=${rev?.reflex ?? 0} finish=${rev?.finish ?? 0}${r.rejected ? ` abgelehnt=${r.rejected}` : ""}`);
+        return r.report.floorFindings === 0 ? 0 : 1;
+      } catch (e) {
+        return fail(e instanceof MockupError ? e.message : `fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    case "compare": {
+      const [a, b] = args;
+      if (!a || !b) return fail("compare braucht <vorher.html> und <nachher.html>", 1);
+      let loss: string[];
+      try {
+        loss = inventoryLoss(inventoryOf(await readFile(resolve(io.cwd, a), "utf8")), inventoryOf(await readFile(resolve(io.cwd, b), "utf8")));
+      } catch (e) {
+        return fail(`Datei nicht lesbar: ${e instanceof Error ? e.message : String(e)}`);
+      }
+      if (json) print(io.out, { schema: MOCKUP_CLI_SCHEMA, ok: loss.length === 0, loss });
+      else print(io.out, loss.length === 0 ? "ok nichts verloren" : ["VERLUST", ...loss.map((l) => `  - ${l}`)].join("\n"));
+      return loss.length === 0 ? 0 : 1;
+    }
     case "doctor": {
       const need = [
         "docs/mockups/_kit/wire.css",
@@ -180,7 +220,7 @@ export async function mockupCommand(argv: string[], io: MockupIo = { out: proces
       return ok ? 0 : 1;
     }
     default:
-      print(io.err, `hubctl mockup new|validate|verify|manifest|doctor — siehe: hubctl mockup manifest`);
+      print(io.err, `hubctl mockup new|validate|verify|review-brief|review-merge|compare|manifest|doctor — siehe: hubctl mockup manifest`);
       return sub === undefined ? 1 : 2;
   }
 }

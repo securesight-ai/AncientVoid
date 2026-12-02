@@ -100,13 +100,35 @@ describe("hubctl mockup (EPIC-P99 T99.8)", () => {
     expect((await run("verify", "gibts-nicht")).code).toBe(2);
   });
 
+  it("review-brief, review-merge und compare: Durchsicht ohne Baukontext, Floor zählt, Inventar schützt", async () => {
+    await run("new", "satz", "--goal", "Ziel X");
+    const id = "2026-12-05_satz";
+    const brief = await run("review-brief", id);
+    expect(brief.code).toBe(0);
+    expect(brief.out).toContain("Ziel X");
+    expect((await run("review-merge", id, "antwort.txt")).code).toBe(2);
+    await run("verify", id);
+    await writeFile(join(dir, "antwort.txt"), '```json\n[{"tier":"floor","screen":"start/lo/a","message":"Aktion fehlt"}]\n```');
+    const m = await run("review-merge", id, "antwort.txt");
+    expect(m.code).toBe(1);
+    expect(m.out).toContain("durchsicht floor=1");
+    await writeFile(join(dir, "kaputt.txt"), "nur Prosa");
+    expect((await run("review-merge", id, "kaputt.txt")).code).toBe(2);
+    await writeFile(join(dir, "v.html"), "<h1>A</h1><h2>B</h2>");
+    await writeFile(join(dir, "n.html"), "<h1>A</h1>");
+    const c = await run("compare", "v.html", "n.html");
+    expect(c.code).toBe(1);
+    expect(c.out).toContain("headings: „B“");
+    expect((await run("compare", "v.html", "v.html")).code).toBe(0);
+  });
+
   it("manifest listet jeden Befehl versioniert", async () => {
     const r = await run("manifest", "--json");
     const m = JSON.parse(r.out) as { schema: number; planSchema: number; commands: { name: string }[] };
     expect(m.schema).toBe(1);
     expect(m.planSchema).toBe(1);
     expect(m.commands.map((c) => c.name)).toEqual(MOCKUP_COMMANDS.map((c) => c.name));
-    expect(m.commands.map((c) => c.name)).toEqual(["new", "validate", "verify", "manifest", "doctor"]);
+    expect(m.commands.map((c) => c.name)).toEqual(["new", "validate", "verify", "review-brief", "review-merge", "compare", "manifest", "doctor"]);
   });
 
   it("doctor findet fehlende Teile und ist im echten Repo grün", async () => {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { listMockups, renderCheck, verifyMockup, type BrowserLauncher } from "../../../src/index.ts";
+import { POLISH_PASSES, inventoryLoss, inventoryOf, listMockups, mergeReview, nextPass, parseReviewFindings, renderCheck, reviewBriefFor, verifyMockup, type BrowserLauncher } from "../../../src/index.ts";
 
 let root: string;
 const dir = (...p: string[]) => join(root, "docs", "mockups", ...p);
@@ -80,4 +80,60 @@ describe("renderCheck mit echtem Browser", () => {
     const clean = await renderCheck([{ key: "b", html: GOOD }]);
     expect(clean.findings.filter((f) => f.tier === "floor")).toEqual([]);
   }, 60000);
+});
+
+describe("Fresh-Context-Review und Nachbesserung (T99.12/T99.13)", () => {
+  const plan = { schema: 1, id: "satz", title: "T", created: "2026-12-05T10:00:00.000Z", brief: { goal: "Ziel" }, session: "geheime-session", decision: { variants: { start: "a" }, decidedAt: "2026-12-05T10:00:00.000Z" }, screens: [{ id: "start", title: "Start", files: [{ fidelity: "lo", path: "screens/start.lo.html" }] }] };
+
+  it("Brief enthält Plan, Screens und Katalog — aber keinen Baukontext", async () => {
+    await satz(GOOD, plan);
+    const brief = await reviewBriefFor(root, "satz");
+    expect(brief).toContain("floor.contrast");
+    expect(brief).toContain("<h1>Titel</h1>");
+    expect(brief).toContain("Ziel");
+    expect(brief).not.toContain("geheime-session");
+    expect(brief).not.toContain("decidedAt");
+  });
+
+  it("parseReviewFindings liest das Format, zählt Unpassendes, meldet Unlesbares", () => {
+    const ok = parseReviewFindings('Text\n```json\n[{"tier":"floor","screen":"start/lo/a","rule":"floor.contrast","message":"zu blass"},{"tier":"quatsch","message":"x"},{"tier":"reflex","message":""}]\n```');
+    expect(ok.findings).toHaveLength(1);
+    expect(ok.findings[0]).toMatchObject({ rule: "review.floor.contrast", tier: "floor", title: "Kontrast unter 4,5 : 1" });
+    expect(ok.rejected).toBe(2);
+    expect(parseReviewFindings("keine Liste").unreadable).toBe(true);
+    expect(parseReviewFindings("```json\n[]\n```")).toMatchObject({ findings: [], unreadable: false });
+  });
+
+  it("mergeReview: Floor der Durchsicht zählt mit, ohne Bericht ein Fehler", async () => {
+    await satz(GOOD);
+    await expect(mergeReview(root, "satz", "[]")).rejects.toThrow(/Prüfbericht/);
+    await verifyMockup(root, "satz");
+    const r = await mergeReview(root, "satz", '```json\n[{"tier":"floor","screen":"start/lo/a","message":"Hauptaktion nicht zu finden"}]\n```');
+    expect(r.report.floorFindings).toBe(1);
+    expect(r.report.floorBase).toBe(0);
+    expect((await listMockups(root))[0]?.floorFindings).toBe(1);
+    const again = await mergeReview(root, "satz", "```json\n[]\n```");
+    expect(again.report.floorFindings).toBe(0);
+  });
+
+  it("Pässe laufen in fester Reihenfolge und enden, sobald Floor sauber ist", () => {
+    const f = (rule: string, tier: "floor" | "reflex" | "finish") => ({ rule, tier, title: "t", message: "m" });
+    expect(nextPass([f("floor.reduced-motion", "floor"), f("floor.contrast", "floor")])).toBe("color");
+    expect(nextPass([f("floor.reduced-motion", "floor"), f("floor.lang", "floor")])).toBe("details");
+    expect(nextPass([f("reflex.lorem", "reflex"), f("finish.duplicate-id", "finish")])).toBeNull();
+    expect(nextPass([{ ...f("floor.contrast", "floor"), overridden: { reason: "x" } }])).toBeNull();
+    expect(POLISH_PASSES[0]).toBe("spacing");
+    expect(POLISH_PASSES.at(-1)).toBe("motion");
+  });
+
+  it("Inventar-Schutz erkennt verlorene Überschriften, Links, Felder und Handler", () => {
+    const before = inventoryOf(`<h1>Titel</h1><h2>Preise</h2><a href="#a">x</a><input name="mail"><button onclick="go()" data-flow="weiter">w</button>`);
+    expect(inventoryLoss(before, before)).toEqual([]);
+    const after = inventoryOf(`<h1>Titel</h1><a href="#a">x</a><button data-flow="weiter">w</button>`);
+    const loss = inventoryLoss(before, after);
+    expect(loss.join("\n")).toMatch(/headings: „Preise“/);
+    expect(loss.join("\n")).toMatch(/fields: „mail“/);
+    expect(loss.join("\n")).toMatch(/handlers: „onclick“/);
+    expect(loss).toHaveLength(3);
+  });
 });
