@@ -183,6 +183,20 @@ else { console.error("fake: " + args.join(" ")); process.exit(1); }
     expect(git(root, "log", "-1", "--format=%s", "origin/docs/beleg-p9-pr-7")).toBe(". d epic-p9: Beleg für T9.1, T9.2 nach Merge von PR #7");
   });
 
+  it("ab vier Aufgaben steht die Anzahl im Titel — die Zusammenfassung bleibt unter 100 Zeichen", () => {
+    const epicPath = join(root, "epics", "EPIC-P9-test.md");
+    writeFileSync(epicPath, readFileSync(epicPath, "utf8") + "- [ ] **T9.3** Dritte\n- [ ] **T9.4** Vierte\n");
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", ". d epics: zwei Aufgaben mehr");
+    git(root, "push", "-q", "origin", "main");
+    const out = tick({ pr: 7, epic: "P9", tasks: ["T9.1", "T9.2", "T9.3", "T9.4"], cwd: root });
+    expect(out.docsPr).toBe("https://github.test/o/r/pull/8");
+    const subject = git(root, "log", "-1", "--format=%s", "origin/docs/beleg-p9-pr-7");
+    expect(subject).toBe(". d epic-p9: Beleg für 4 Aufgaben nach Merge von PR #7");
+    expect(subject.length).toBeLessThan(100);
+    expect(git(root, "log", "-1", "--format=%b", "origin/docs/beleg-p9-pr-7")).toContain("Aufgaben: T9.1, T9.2, T9.3, T9.4");
+  });
+
   it("vor dem Merge gibt es keinen Beleg; ohne Task-Kennung auch nicht — nichts wird gepusht", () => {
     process.env.FAKE_PR_STATE = "OPEN";
     try {
