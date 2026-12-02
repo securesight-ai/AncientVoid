@@ -6,12 +6,20 @@ interface LoopGate {
   detail?: string;
 }
 
+interface LoopTask {
+  id: string;
+  text: string;
+  status: "open" | "current" | "done";
+}
+
 export interface LoopView {
   line: string | null;
   mode: string | null;
   activity: string | null;
   paused: boolean;
   progress: { done: number; total: number; phase: string | null; step: string | null; source: string | null } | null;
+  /** Aus `loop.progress.tasks` — aufklappbare Liste im Panel (ohne Fabric). */
+  tasks: LoopTask[];
   gate: LoopGate | null;
   /** Der Loop wartet auf eine Person (securesight Exit 3). */
   hold: string | null;
@@ -39,7 +47,7 @@ const num = (x: unknown): number | null => (typeof x === "number" && Number.isFi
 export function deriveLoopView(events: readonly NormalizedEvent[]): LoopView {
   const sessionState = new Map<string, string>();
   const progressOf = new Map<string, NonNullable<LoopView["progress"]>>();
-  const v: LoopView = { line: null, mode: null, activity: null, paused: false, progress: null, gate: null, hold: null, broken: [], stats: null, report: null, notices: [], intake: null, lauf: null, lastCommand: null, orchestrator: null };
+  const v: LoopView = { line: null, mode: null, activity: null, paused: false, progress: null, tasks: [], gate: null, hold: null, broken: [], stats: null, report: null, notices: [], intake: null, lauf: null, lastCommand: null, orchestrator: null };
   for (const e of events) {
     if (e.type !== "system") continue;
     const p = e.payload as Record<string, unknown>;
@@ -70,6 +78,15 @@ export function deriveLoopView(events: readonly NormalizedEvent[]): LoopView {
           v.progress = { done, total, phase: str(p.phase), step: str(p.step), source: str(p.source) };
           const session = str(p.session);
           if (session) progressOf.set(session, v.progress);
+        }
+        if (Array.isArray(p.tasks)) {
+          v.tasks = p.tasks.flatMap((raw) => {
+            const t = raw as Record<string, unknown>;
+            const id = str(t.id);
+            const status = str(t.status);
+            if (!id || (status !== "open" && status !== "current" && status !== "done")) return [];
+            return [{ id, text: str(t.text) ?? id, status }];
+          });
         }
         const g = p.gate as Record<string, unknown> | undefined;
         if (g && str(g.name) && str(g.state)) v.gate = { name: str(g.name)!, state: str(g.state)!, ...(str(g.detail) ? { detail: str(g.detail)! } : {}) };

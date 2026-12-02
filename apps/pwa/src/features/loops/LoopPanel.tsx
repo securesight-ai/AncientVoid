@@ -205,6 +205,22 @@ export function LoopPanel({
           </span>
         </div>
       )}
+      {view.tasks.length > 0 && (
+        <details class="loop-tasks" open={view.tasks.some((task) => task.status === "current")}>
+          <summary>
+            {t("loops.tasks")} ({view.tasks.filter((task) => task.status === "done").length}/{view.tasks.length})
+          </summary>
+          <ul>
+            {view.tasks.map((task) => (
+              <li key={task.id} data-status={task.status} class={task.status === "current" ? "loop-task-current" : task.status === "done" ? "dim" : undefined}>
+                <span aria-hidden="true">{task.status === "done" ? "✓" : task.status === "current" ? "→" : "○"}</span>{" "}
+                <strong>{task.id}</strong>
+                {task.text && task.text !== task.id ? ` — ${task.text}` : ""}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {view.gate && (
         <div data-testid="loop-gate">
           {t("loops.gate")} <strong>{view.gate.name}</strong>: <span class={`gate-${view.gate.state === "pass" ? "passed" : view.gate.state === "fail" ? "failed" : view.gate.state}`}>{GATE_STATE[view.gate.state] ?? view.gate.state}</span>
