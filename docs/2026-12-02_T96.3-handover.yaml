@@ -3,7 +3,7 @@ taskId: T96.3
 loop: ralph-hub
 repo: AncientVoid
 baseSha: b485770cae31ac421885f5aecc65862093d6aca2
-headSha: 1f76a460967a45e6991c68e4aac6c8d5ff0caac9
+headSha: 60c25adc81552f6e6b4fa004b9639c54d26781e5
 depsSatisfied: [T96.2a]
 tests:
   - cmd: npx vitest run packages/contracts/test/approvals/policy.test.ts
