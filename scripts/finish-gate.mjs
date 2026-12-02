@@ -7,7 +7,7 @@
 // @<Merge-SHA>". agenten schreiben den Beleg nicht selbst — das tut `tick` nach dem Merge.
 // Kein LLM: gh + git, deterministisch, JSON-Ausgabe.
 //
-//   node scripts/finish-gate.mjs check --pr <N> [--allow-failed name,…] [--json]
+//   node scripts/finish-gate.mjs check --pr <N> [--allow-failed name,…] [--ignore name,…] [--json]
 //   node scripts/finish-gate.mjs merge --pr <N> [--allow-failed name,…] [--pending-ok]
 //                                                                         check, dann Auto-Merge; --pending-ok:
 //                                                                         noch laufende Checks sind kein Fehler (Exit 0)
@@ -50,12 +50,17 @@ const PR_FIELDS = "number,url,title,state,baseRefName,headRefOid,mergeable,merge
  * Das Urteil über einen PR — rein, aus dem `gh pr view`-Objekt. Jede Check-Zeile zählt:
  * FAILURE blockiert (außer in allowFailed), Ausstehendes blockiert, SKIPPED gilt nicht.
  */
-export function evaluatePr(pr, { allowFailed = [] } = {}) {
+export function evaluatePr(pr, { allowFailed = [], ignore = [] } = {}) {
   const missing = [];
   if (pr.state !== "OPEN") missing.push({ check: "state", detail: `PR ist ${pr.state}, nicht offen` });
   if (pr.baseRefName !== "main") missing.push({ check: "base", detail: `Basis ist ${pr.baseRefName}, nicht main` });
   if (pr.mergeable !== "MERGEABLE") missing.push({ check: "mergeable", detail: `Mergebarkeit: ${pr.mergeable} (${pr.mergeStateStatus ?? "?"})` });
-  const checks = (pr.statusCheckRollup ?? []).map((c) => ({ name: c.name ?? c.context, conclusion: c.conclusion ?? c.state, url: c.detailsUrl ?? c.targetUrl }));
+  // gh meldet einen laufenden Check mit conclusion "" — wie null behandeln, sonst gilt er als „übersprungen“
+  // (erster Live-Lauf des automerge-Workflows an #704). `ignore` nimmt Check-Zeilen ganz heraus —
+  // der Workflow ignoriert damit seinen eigenen Check, der während der Prüfung immer ausstehend ist.
+  const checks = (pr.statusCheckRollup ?? [])
+    .map((c) => ({ name: c.name ?? c.context, conclusion: c.conclusion || c.state || null, url: c.detailsUrl ?? c.targetUrl }))
+    .filter((c) => !ignore.includes(c.name));
   // Der Required-Check muss da UND erfolgreich sein — übersprungen (SKIPPED/NEUTRAL) ist kein Grün.
   const required = checks.find((c) => c.name === REQUIRED_CHECK);
   if (!required) missing.push({ check: REQUIRED_CHECK, detail: `${REQUIRED_CHECK} fehlt im Check-Rollup` });
@@ -155,6 +160,7 @@ function parse(args) {
     epic: flag("--epic"),
     tasks: (flag("--tasks") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
     allowFailed: (flag("--allow-failed") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
+    ignore: (flag("--ignore") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
     json: args.includes("--json"),
     pendingOk: args.includes("--pending-ok"),
   };
@@ -173,7 +179,7 @@ function main() {
       console.log(JSON.stringify(tick(opts)));
       return;
     }
-    const r = check(opts.pr, { allowFailed: opts.allowFailed });
+    const r = check(opts.pr, { allowFailed: opts.allowFailed, ignore: opts.ignore });
     if (opts.json) console.log(JSON.stringify(r, null, 2));
     else if (r.ok) console.log(`finish-gate: PR #${r.pr.number} ist fertig — Head ${r.pr.headSha.slice(0, 8)}, ${r.checks.length} Checks grün`);
     else {

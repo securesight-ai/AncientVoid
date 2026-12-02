@@ -38,8 +38,9 @@ committet. Vor dem Merge gibt es keinen Beleg (das Skript bricht ab).
 ## Im Pipeline-Betrieb: Label `automerge`
 
 Ein PR mit dem Label **`automerge`** braucht keinen Menschen und keinen Agenten
-am Merge-Knopf: `automerge.yml` prüft ihn nach jedem Ende einer Check-Suite und
-beim Setzen des Labels mit `finish-gate merge --pending-ok`. Solange Checks
+am Merge-Knopf: `automerge.yml` prüft ihn nach jedem Ende der `ci`-Workflow-Läufe (`workflow_run`)
+und beim Setzen des Labels mit `finish-gate merge --pending-ok --ignore gate` —
+den eigenen Check lässt er beiseite, er ist während der Prüfung ausstehend. Solange Checks
 laufen, wartet er; ist alles grün, stellt er den Auto-Merge; ist etwas rot,
 meldet der Lauf es und es wird nicht gemerged. Der Wächter läuft dabei in der
 Version von `main`, nicht in der des PRs.
