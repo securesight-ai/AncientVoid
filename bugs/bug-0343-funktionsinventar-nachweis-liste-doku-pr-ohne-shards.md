@@ -1,7 +1,7 @@
 ---
 id: BUG-0343
 slug: funktionsinventar-nachweis-liste-doku-pr-ohne-shards
-status: in-progress
+status: done
 severity: S3
 area: e2e
 instance: ci
@@ -57,3 +57,16 @@ am main-Checkout `02fe9bf7` → 1 failed. **Häufigkeit:** immer.
 |---|---|---|
 | E2E | `funktionsinventar.spec.ts` — Liste nach `spec:`, jede Datei muss existieren | rot (oben); nach Fix 4 passed |
 | Gate | `ci.yml` `e2e-scope` um `docs/funktionsinventar.md` ergänzt | Doku-PR lief ohne Shards |
+
+## Abschluss
+
+Fixed über PR #692 (Merge-Commit `bb91b7b2`); GitHub-Issue #691 schloss am
+02.12.2026 als `completed`. Re-Verify: gezielter Spec-Lauf lokal rot→grün
+(Tests-Tabelle oben); der vollständige Gegenbeweis folgt über den nächsten
+grünen Nightly (EPIC-P94 T94.1).
+
+## Handoff
+
+- [x] Datei im Index [`README.md`](README.md)
+- [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
+- [x] `bugfix` — Fix gemerged, Abschluss siehe oben (Triage EPIC-P94 T94.5)

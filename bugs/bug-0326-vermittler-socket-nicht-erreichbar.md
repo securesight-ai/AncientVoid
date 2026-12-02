@@ -6,7 +6,7 @@ severity: S2
 area: server
 instance: dev
 commit: "451fd8f1"
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/issues/713"
 epic: EPIC-P97
 created: 2026-12-01
 reporter: agent
