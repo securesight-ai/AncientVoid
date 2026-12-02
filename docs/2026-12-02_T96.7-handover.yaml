@@ -7,7 +7,7 @@ note: >
   Factory-Harness-Wiring (Observation-Dateien/CLI) folgt in T96.13b /
   eigenem Factory-Dark-Lauf; Contract ist eingefroren.
 baseSha: 84cce0326d50ca6d1f1a10a07a696d80cd33b13d
-headSha: PENDING
+headSha: 647819211e9d417706ea18f1062cf6abf9b8495d
 depsSatisfied: [T96.2a, T96.3, T96.6]
 depsDeferred:
   - id: T96.13b
