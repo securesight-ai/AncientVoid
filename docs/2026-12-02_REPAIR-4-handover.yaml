@@ -1,0 +1,25 @@
+# REPAIR-4 — CI verify (guide-inventory + css-tokens)
+task: REPAIR-4
+epic: EPIC-P96
+at: "2026-12-02T05:35:00Z"
+baseSha: ef561060c89e402d5e13abfb7fe19a5de6f5843a
+headSha: 16258d9b017166dc7d2256247ed68b7903291c23
+problem: >
+  Gate ci / Job verify rot auf PR #674 (SHA 275d7e90): guide-inventory und
+  css-tokens — page/feature fabric fehlten; Klassen fabric-pane/list/detail
+  ohne CSS-Regeln.
+fix:
+  - docs/guide/inventory.md: page:fabric + feature:fabric → e2e fabric
+  - docs/guide/README.md: Abschnitte page:fabric / feature:fabric
+  - docs/funktionsinventar.md: G84
+  - apps/pwa/src/app/styles/62-fabric.css + index.css Import
+  - docs/guide Budget 420→430 (check-context.mjs + docs/check-context.md)
+verified:
+  - "npx vitest run apps/pwa/test/guide-inventory.test.ts apps/pwa/test/css-tokens.test.ts → 21/21"
+  - "npm run check:context → OK"
+  - "npm run lint → OK"
+  - "npm run typecheck → OK"
+commit: 16258d9b
+notes: >
+  e2e-pr war ebenfalls rot (informativ, ADR-0134); Ursache war der gleiche
+  Oberflächen-Diff (apps/pwa/src/**). Kein Push/PR durch den Dark-Agenten.
