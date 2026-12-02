@@ -1,4 +1,4 @@
-# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P98; P96 Dark Fabric)
+# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P99; P96 Dark Fabric)
 
 **On hold seit 15.11.2026 (Nutzerentscheid): P30 und P31.** Beide bleiben
 im Inventar, sind aber aus Empfehlungen für die nächste Arbeit ausgeschlossen.
@@ -412,6 +412,9 @@ Test nennen, der sie beweist. Gemessen ist die Paarung heute nicht da: 95 Epics 
 Premortem, aber nur 34 Störfall-Akzeptanzzeilen über alle 98 Dateien. Schreibkonvention
 statt Werkzeug; Nutzen als Messhypothese über vier Wochen; abgeschlossene Epics bleiben
 unberührt.
+
+## Nutzerauftrag vom 02.12.2026 — Mockup-Werkstatt
+[P99](EPIC-P99-mockup-werkstatt-design-planung.md): Seite „Entwürfe“ mit Wireframes in echter Handy-/Tablet-/PC-Breite, Skill-Workflow und `hubctl mockup`; Prüfung (Gates, Render, Review) in M2. **Planungsentwurf, Umsetzung braucht Go**; 5–7 Agenten-Wochen.
 
 ## Reihenfolge & Gating
 
