@@ -4,26 +4,29 @@
 # Check; so gingen #669 und #680 mit rotem e2e-pr durch main. Auslöser: das Label (oder
 # „ready for review“) und das Ende jeder Check-Suite. Solange Checks laufen, wartet der Wächter
 # geräuschlos (--pending-ok); rot bleibt rot — der Lauf meldet es, und ein Rerun bei belegtem
-# Flake ist Menschenwerk (docs/ci-runbook.md). Die eigene Suite löst nicht erneut aus.
+# Flake ist Menschenwerk (docs/ci-runbook.md). Auslöser: das Label und das Ende der ci-Workflow-
+# Läufe (workflow_run, wie nightly-bugs — check_suite lieferte am 02.12.2026 keinen Lauf).
+# Der Wächter ignoriert seinen eigenen Check `gate`: er ist während der Prüfung ausstehend.
 # Konvention im Repo: Actions per SHA.
 name: automerge
 on:
   pull_request:
     branches: [main]
     types: [labeled, ready_for_review]
-  check_suite:
+  workflow_run:
+    workflows: [ci]
     types: [completed]
 permissions:
   contents: write
   pull-requests: write
   checks: read
 concurrency:
-  group: automerge-${{ github.event.check_suite.head_sha || github.event.pull_request.head.sha }}
+  group: automerge-${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
   cancel-in-progress: false
 jobs:
   gate:
-    # Nur PRs nach main; die Suite dieses Workflows selbst startet keinen zweiten Lauf.
-    if: github.event_name == 'pull_request' || (github.event.check_suite.head_branch != 'main' && github.event.check_suite.name != 'automerge')
+    # Nur PR-Läufe nach main, nicht die ci-Läufe von main selbst.
+    if: github.event_name == 'pull_request' || github.event.workflow_run.head_branch != 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -38,8 +41,9 @@ jobs:
             number="${{ github.event.pull_request.number }}"
             labeled="${{ contains(github.event.pull_request.labels.*.name, 'automerge') }}"
           else
-            sha="${{ github.event.check_suite.head_sha }}"
-            number="$(gh api "repos/${GH_REPO}/commits/${sha}/pulls" --jq '[.[] | select(.state == "open")][0].number // empty')"
+            sha="${{ github.event.workflow_run.head_sha }}"
+            number="${{ github.event.workflow_run.pull_requests[0].number || '' }}"
+            [ -n "$number" ] || number="$(gh api "repos/${GH_REPO}/commits/${sha}/pulls" --jq '[.[] | select(.state == "open")][0].number // empty')"
             labeled=false
             if [ -n "$number" ] && gh api "repos/${GH_REPO}/issues/${number}/labels" --jq '.[].name' | grep -qx automerge; then labeled=true; fi
           fi
@@ -57,4 +61,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Ohne Checkout-Kontext setzt GH_REPO das Repo für gh (wie dependabot-automerge).
           GH_REPO: ${{ github.repository }}
-        run: node scripts/finish-gate.mjs merge --pr "${{ steps.pr.outputs.number }}" --pending-ok
+        run: node scripts/finish-gate.mjs merge --pr "${{ steps.pr.outputs.number }}" --pending-ok --ignore gate

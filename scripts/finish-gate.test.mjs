@@ -34,6 +34,17 @@ describe("finish-gate check — jede Check-Zeile zählt", () => {
     expect(evaluatePr(pr([ok("verify"), { name: "e2e-pr-shards (3)", conclusion: "SKIPPED" }])).ok).toBe(true);
   });
 
+  it("ein laufender Check kommt von gh mit conclusion \"\" — das ist ausstehend, nicht übersprungen (#704)", () => {
+    const r = evaluatePr(pr([{ name: "verify", conclusion: "" }, { name: "e2e-pr", conclusion: "" }]));
+    expect(r.missing).toEqual([{ check: "verify", detail: "läuft noch (pending)" }, { check: "e2e-pr", detail: "läuft noch (pending)" }]);
+    expect(r.pendingOnly).toBe(true);
+  });
+
+  it("--ignore nimmt Check-Zeilen ganz heraus — der Workflow lässt seinen eigenen `gate` beiseite", () => {
+    expect(evaluatePr(pr([ok("verify"), { name: "gate", conclusion: null }]), { ignore: ["gate"] }).ok).toBe(true);
+    expect(evaluatePr(pr([ok("verify"), { name: "gate", conclusion: null }])).ok).toBe(false);
+  });
+
   it("verify fehlt im Rollup: fertig gibt es nicht; --allow-failed ist ein benannter Ausnahmeantrag", () => {
     expect(evaluatePr(pr([ok("e2e-pr")])).missing).toEqual([{ check: "verify", detail: "verify fehlt im Check-Rollup" }]);
     expect(evaluatePr(pr([ok("verify"), { name: "e2e-pr", conclusion: "FAILURE" }]), { allowFailed: ["e2e-pr"] }).ok).toBe(true);
@@ -92,6 +103,9 @@ describe("finish-gate CLI — Exit-Codes mit gh-Attrappe", () => {
       expect(run(["check", "--pr", "7", "--pending-ok"], [ok("verify"), { name: "e2e-pr", conclusion: "FAILURE" }]).code).toBe(1);
       expect(run(["check", "--pr", "7"], [ok("verify"), ok("e2e-pr")]).code).toBe(0);
       expect(run(["check", "--pr", "7"], [{ name: "verify", conclusion: "SKIPPED" }]).code).toBe(1);
+      expect(run(["check", "--pr", "7"], [{ name: "verify", conclusion: "" }]).code).toBe(1);
+      expect(run(["check", "--pr", "7", "--pending-ok"], [{ name: "verify", conclusion: "" }]).code).toBe(0);
+      expect(run(["check", "--pr", "7", "--ignore", "gate"], [ok("verify"), { name: "gate", conclusion: "" }]).code).toBe(0);
     } finally {
       delete process.env.FINISH_GATE_GH;
     }
