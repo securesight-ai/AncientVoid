@@ -132,6 +132,59 @@ nichts.
   weitergebbar und gilt für HTTP. Verworfen.
 - **Worktree je Dark-Lauf:** erlaubt parallele Läufe, braucht aber ein
   Arbeitsverzeichnis je Spawn im Adapter-Vertrag. Zurückgestellt.
+- **pstack in `.claude/skills/` oder in der Nutzer-Config:** würde
+  interaktive Sessions und den Inventar-Lint treffen. Verworfen (T91.5).
+
+### 7. Profil `pstack` (T91.5, Spike 02.12.2026)
+
+pstack ist die **Arbeitsweise eines Loop-Zugs**, nicht die Schleife und
+nicht das Merge. Ralph bleibt die einzige Lifecycle-Autorität, der
+Connector die einzige Merge-Instanz. Das Profil ist wählbar und **nicht**
+die Vorgabe (AC-P91-6), bis T91.8 mit Budget belegt, dass es nützt.
+
+**Pin.** Version `0.15.49` (Analyse 29.11.2026) an Revision
+`4d5593ed7f5d978ab643800443aad3d8c131d289` des Repos `cursor/plugins`
+(MIT). Upstream ist am 30.11.2026 auf `0.15.50` weitergegangen — genau
+deshalb gilt der Pin, nicht „latest“. Die Hub-Config des Connectors nennt
+`pstackDir`: den **Claude-Code-Harness-Baum** (`harness/pstack` dieser
+Revision) mit `.claude-plugin/plugin.json`. Der Cursor-Quellbaum
+(`.cursor-plugin/`) ist kein Ladeweg.
+
+**Laden, ohne Repo oder Nutzer anzufassen.** Claude Code lädt ein Plugin
+für genau eine Sitzung über `--plugin-dir` bzw. die Umgebungsvariable
+`CLAUDE_CODE_PLUGIN_DIRS` (ab v2.1.280; Projekt- und Local-Settings
+können sie nicht setzen). Der Connector
+
+1. kopiert den gepinnten Baum in das **Run-Verzeichnis** des Loops
+   (`.ralph/dark/<sessionId>/pstack`, neben Guard und Brief — nicht in
+   den Worktree, nicht in den Projekt-Checkout, nicht nach
+   `.claude/skills/`, nicht nach `~/.claude/`);
+2. setzt `CLAUDE_CODE_PLUGIN_DIRS` auf diesen Pfad;
+3. hängt `--plugin-dir <pfad>` an, wenn das erste Argument `claude` ist.
+
+Fehlt das Plugin oder driftet die Version, startet der Lauf trotzdem:
+der **erste Zug** endet als `loop.broken` (Dark: Gate `verify` rot).
+`goal-gate` und interaktive Sessions lehnen `profile=pstack` laut ab.
+`setup-pstack` (Schreiben nach `~/.claude/rules/`) ist im Loop verboten.
+
+**Prompt.** `poteto-mode` ja. Gesperrt, weil sie eine zweite Schleife
+oder einen zweiten Merge aufmachen: `autopilot-full`, `autopilot-stack`,
+`shipping`, `babysit`, `autonomous-run`. Cursor-only-Schritte (Bugbot,
+Cursor-Automationen, Cloud-Agenten) werden laut übersprungen — eine
+Zeile `Skipped in Claude Code: …`, dann weiter (Harness-Doku).
+
+**Fingerprint.** `pstack@<version>+<revision>` steht im `loop.info` und
+im Dark-Cursor (K7). Ein Automationsziel `loop` darf `profile: "pstack"`
+setzen; ohne Feld bleiben Repo-Skills.
+
+**Eval (T91.8).** Wartet auf ausdrückliches Go und Budget. Arme sind
+Ralph-dark ohne/mit Profil, gleiches Harness und Modell, mindestens fünf
+gepaarte Wiederholungen; Primärmetrik vorab: Bestehensrate auf den
+schwereren Korpus-Aufgaben aus T91.7. `repoVariant` (P90) vergleicht zwei
+Git-Revisionen **einer Datei** — pstack ist eine Loop-Config, kein
+Repo-Skill. Die Serie nutzt deshalb zwei `configurationFingerprint` und
+nicht `repoVariant`, solange niemand den Pin als Dateivergleich
+umdeutet.
 
 ## Folgen
 

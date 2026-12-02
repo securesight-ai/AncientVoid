@@ -1,6 +1,6 @@
 # EPIC-P90 — Session-Namen mit Ursprung und Fokus; Chat bis oben scrollbar; Prompt-Verbesserer mit Beleg, Einstellungen und deterministischem Scan
 
-**Status:** In Umsetzung — Code komplett und getestet; Vollserie des Scan-Vergleichs und Übertragbarkeitsvergleich (rea) laufen über die Eval-Suite; Go-Entscheidung, Regel-/Hook-/Guardrail-/Skill-Vergleiche und Abschluss-Notiz offen · **Phase:** P90 · **Dauer:** 3–4 Agenten-Wochen plus Messlaufzeit (Schätzung) · **Abhängigkeit:** Quer-Epic wie P87–P89; baut auf P68 (Engine-Kette, ADR-0089) und P72 (Skill-Pflege, beide abgeschlossen) auf; P74 liefert optionale Wissensquellen; die Repo-Eval baut auf den vorhandenen P84-Werkzeugen und ADR-0126 auf. P30/P31 bleiben On hold. Tracker [#479](https://github.com/securesight-ai/AncientVoid/issues/479).
+**Status:** In Umsetzung — Code komplett und getestet; Presets/`protokoll-p90-scan-full` und `p90-rea-scan` angelegt (02.12.2026), Start wartet auf Ende von P84 `kern-lokal-a` und Hub-Neustart (aktueller Bench-Hub ohne Enhance-`scan`-Feld); Go-Entscheidung, Regel-/Hook-/Guardrail-/Skill-Vergleiche und Abschluss-Notiz offen · **Phase:** P90 · **Dauer:** 3–4 Agenten-Wochen plus Messlaufzeit (Schätzung) · **Abhängigkeit:** Quer-Epic wie P87–P89; baut auf P68 (Engine-Kette, ADR-0089) und P72 (Skill-Pflege, beide abgeschlossen) auf; P74 liefert optionale Wissensquellen; die Repo-Eval baut auf den vorhandenen P84-Werkzeugen und ADR-0126 auf. P30/P31 bleiben On hold. Tracker [#479](https://github.com/securesight-ai/AncientVoid/issues/479).
 
 Quelle: Nutzerauftrag vom 27.11.2026, drei Punkte: (1) Session-Namen sind oft
 nichtssagend — der **initiale Gedanke darf nicht verloren gehen**, und ein
@@ -277,10 +277,10 @@ konkrete Befunde stehen in der Eval-Suite und im Messlaufprotokoll.
   [Bericht](../docs/2026-11-28_p84-p90-repo-scan-pilot.md), „verbessert“, aber
   eine Aufgabe); Feedback-JSONL ausgewertet
   ([Skript](../scripts/eval/optimizer-feedback.mjs), 79/79, Baseline). Die
-  **Vollserie (10 Aufgaben, 100 Läufe) läuft über den Laufstart der
-  Eval-Suite** (Preset `p90-scan-full`); die Go-Entscheidung für den Standard
-  wird erst nach vollständiger Serie gefällt — bis dahin bleibt der Scan
-  Opt-in.
+  **Vollserie (10 Aufgaben, 100 Läufe):** Protokoll und Preset `p90-scan-full`
+  sind registriert; Start nach P84-Kernserie und Hub-Neustart (Enhance muss
+  `scan`/`model` liefern). Go-Entscheidung erst nach vollständiger Serie —
+  bis dahin bleibt der Scan Opt-in.
 - [ ] **T90.8** `docs/funktionsinventar.md` (S83, G82 ergänzt),
   `docs/einstellungen-empfehlungen.md`, Epic-Abschluss-Notiz. Geräte- und
   Alltagsabnahme in [T000.41](EPIC-000-testsuite-fuer-menschen.md). — Doku
@@ -301,8 +301,8 @@ konkrete Befunde stehen in der Eval-Suite und im Messlaufprotokoll.
   Hook-, Guardrail- und Regeländerungen je einen isolierten Vergleich mit
   nachvollziehbarer Wirkung bzw. einem gezielt erwarteten Fehlbefund testen.
   — Korpus für **rea** eingefroren ([rea-tasks.json](../../../ancientvoid-benchmarks/evaluation/rea-tasks.json),
-  3 Aufgaben aus realer Historie, rot/grün nachgestellt), der
-  Kontextvergleich läuft über dasselbe Preset-Verfahren (`p90-rea-scan`); der
+  3 Aufgaben aus realer Historie, rot/grün nachgestellt), Preset/`protokoll-p90-rea-scan`
+  registriert (Start nach Hub-Neustart); der
   `repoVariant`-Vergleich für Skill/Hook/Guardrail/Regel ist gebaut und
   getestet (Protokoll-Schema, Git-Revisionen sauber anwendbar), die isolierten
   Vergleiche je Änderungsart stehen noch aus.
@@ -335,10 +335,13 @@ umgesetzt und gezielt getestet (rot-dann-grün, Spec-Namen je Haken). Die
 Pilotserie des Scan-Vergleichs ist gültig gelaufen und exportiert
 („verbessert“ auf einer Aufgabe); die Vollserie (10 Aufgaben, 100 Läufe,
 Preset `p90-scan-full`) und der Übertragbarkeitsvergleich am zweiten Repo
-(rea, eigenes Korpus, Preset `p90-rea-scan`) laufen über den Laufstart der
-Eval-Suite. Offen bis zum Epic-Abschluss: die vollständige Serie mit
-Go-Entscheidung (T90.7), die isolierten Skill-/Hook-/Guardrail-/Regelvergleiche
-(T90.11, Mechanik `repoVariant` steht) und die Abschluss-Notiz (T90.8).
+(rea, eigenes Korpus, Preset `p90-rea-scan`) waren als „laufend“ vermerkt —
+**Nachtrag 02.12.2026:** Protokolle und Presets sind registriert und geplant
+(100 bzw. 30 Jobs), Start wartet auf Ende von P84 `kern-lokal-a` und
+Hub-Neustart (Enhance mit `scan`/`model`). Offen bis zum Epic-Abschluss: die
+vollständige Serie mit Go-Entscheidung (T90.7), die isolierten
+Skill-/Hook-/Guardrail-/Regelvergleiche (T90.11, Mechanik `repoVariant` steht)
+und die Abschluss-Notiz (T90.8).
 **Nachtrag 29.11.2026:** T90.12 angehängt — der `entire-context`-Skill aus
 der Entire-Integration (PR #487) wird als erster konkreter Skill-Vergleich
 nach §3.6 geführt; die Übertragbarkeits-Vergleiche am Zweit-Repo (T90.11)

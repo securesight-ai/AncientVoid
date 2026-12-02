@@ -3,6 +3,7 @@ import { basename, dirname, isAbsolute, join } from "node:path";
 import { LOOP_DARK_MODE, type Ack, type AdapterContext, type HealthReport, type LoopCapabilities, type LoopConnector, type LoopControlInput, type LoopIo, type LoopOnboardResult, type LoopStartSpec, type LoopTarget, type SessionHandle, type WorkerProcess } from "@ancientvoid/contracts";
 import { DarkRun, mergeMarker, reviewFileName, type DarkCursor, type DarkFeedback } from "./dark.ts";
 import { briefBlock, composeCriteria, confirmHumanGo, epicTasks, hasTargetFile, listTargets, parseCriteria, plannedCriteria, progressTasks, readRequirement, reviewCriteria } from "./plan.ts";
+import { materializePstack, parseProfile, pluginEnv, pstackFingerprint, pstackPromptBlock, withPluginDir, type PstackLoad, PSTACK_PROFILE } from "./pstack.ts";
 import { agentGuard, readExitFile, wrapAgentTurn } from "./shell.ts";
 
 /** Ziel-Schlüssel (Epic oder Bug), gleiche Form wie im Beobachter-Connector `ralph`. */
@@ -83,6 +84,8 @@ interface Run {
    * seiner Review), sonst das Projekt. Epic-Datei, Bug-Datei und Prompt nennen dieses Verzeichnis.
    */
   workDir: string;
+  /** ADR-0129 §7: Profil pstack — Kopie im Run-Verzeichnis oder Fehlergrund für den ersten Zug. */
+  pstack: PstackLoad | null;
 }
 
 /** ADR-0141: der Stand des Laufs im Cursor ist führend (K7 — nach einem Neustart steht er wieder da). */
@@ -106,6 +109,8 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
   const gh = typeof config.ghCommand === "string" && config.ghCommand ? config.ghCommand : "gh";
   /** ADR-0141: wo Dark-Läufe ihre Worktrees anlegen; Vorgabe beim State-Verzeichnis bzw. neben dem Projekt. */
   const worktreeDirName = typeof config.worktreeDir === "string" && config.worktreeDir ? config.worktreeDir : "";
+  /** ADR-0129 §7: Claude-Code-Harness-Baum der gepinnten pstack-Revision; leer = Profil fehlt laut. */
+  const pstackDir = typeof config.pstackDir === "string" ? config.pstackDir : "";
   /**
    * ADR-0141: Worktrees der Dark-Läufe. Liegt das State-Verzeichnis im Projekt (Vorgabe `.ralph`), kommt der
    * Worktree daneben — ein verschachtelter Checkout im Projekt würde jedes Werkzeug des Projekts stören.
@@ -133,6 +138,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
       { key: "command", label: "Agenten-Befehl (Prompt als {prompt} oder letztes Argument)", kind: "text", required: true, placeholder: "claude -p {prompt} · codex exec {prompt} · pi {prompt}" },
       { key: "maxTurns", label: "Turn-Limit", kind: "text", placeholder: String(defaultMaxTurns) },
       { key: "existing", label: "Dark: früherer Lauf am Ziel", kind: "select", choices: [{ value: "continue", label: "weiterführen" }, { value: "fresh", label: "neu beginnen" }] },
+      { key: "profile", label: "Arbeitsweise (nur dark)", kind: "select", choices: [{ value: "none", label: "Repo-Skills (ohne pstack)" }, { value: PSTACK_PROFILE, label: "pstack (gepinnt, nur dieser Loop)" }] },
     ],
   };
 
@@ -318,7 +324,8 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
       .join("\n")
       .replaceAll("${target}", run.target)
       // Datenblöcke hängen unverändert an: darin wird nichts ersetzt.
-      .concat(run.dark ? `\n${darkBlocks(run).join("\n")}` : "");
+      .concat(run.dark ? `\n${darkBlocks(run).join("\n")}` : "")
+      .concat(run.pstack && "dest" in run.pstack ? `\n${pstackPromptBlock(run.pstack.dest)}` : "");
   };
 
   /** Jeder Reparaturversuch bringt sein eigenes Turn-Budget mit. */
@@ -389,6 +396,17 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
 
   async function grind(run: Run): Promise<void> {
     let lastExit: number | null = null;
+    if (run.pstack && "error" in run.pstack) {
+      run.turns += 1;
+      save(run);
+      note(run.ctx, "loop.broken", `ralph-hub: ${run.pstack.error}`, { source: "ralph-hub", reason: run.pstack.error, turn: run.turns, profile: PSTACK_PROFILE });
+      if (run.dark) {
+        await run.dark.fail("verify", run.pstack.error);
+        return darkEnded(run);
+      }
+      finish(run, "2", run.pstack.error, "broken");
+      return;
+    }
     if (run.dark) {
       // K7: ein beendeter Lauf meldet nur sein Ergebnis; nichts läuft erneut.
       if (run.dark.done) {
@@ -494,12 +512,14 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
       let exit: number | null;
       try {
         const name = run.role === "review" ? `ralph-review-${run.target}-${run.turns}` : `ralph-${run.target}-${run.turns}`;
-        const argv = argvWithPrompt(run.command, prompt);
+        const dest = run.pstack && "dest" in run.pstack ? run.pstack.dest : undefined;
+        const argv = withPluginDir(argvWithPrompt(run.command, prompt), dest);
         // ADR-0129: Dark-Züge laufen ohne gh; die Hülle hält den echten Exit-Code fest.
         const guard = run.guardDir ? agentGuard(run.guardDir) : null;
         const exitFile = run.guardDir ? join(run.guardDir, `turn-${run.role}.code`) : null;
         const cwd = workDirOf(run) !== run.ctx.workdir ? workDirOf(run) : undefined;
-        run.worker = await run.ctx.spawnWorker(exitFile ? wrapAgentTurn(argv, exitFile, cwd) : argv, { name, ...(guard ? { env: guard.env } : {}) });
+        const env = { ...(guard?.env ?? {}), ...pluginEnv(dest) };
+        run.worker = await run.ctx.spawnWorker(exitFile ? wrapAgentTurn(argv, exitFile, cwd) : argv, { name, ...(Object.keys(env).length > 0 ? { env } : {}) });
         run.worker.onStdout((chunk) => {
           run.tail = (run.tail + chunk).slice(-TAIL_BYTES);
         });
@@ -651,6 +671,8 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
         tasks: old.tasks,
         ...(old.originalBranch ? { originalBranch: old.originalBranch } : {}),
         ...(old.workDir ? { workDir: old.workDir } : {}),
+        ...(old.profile ? { profile: old.profile } : {}),
+        ...(old.fingerprint ? { fingerprint: old.fingerprint } : {}),
         ...(verdict.previous ? { previous: verdict.previous } : {}),
       };
       run.turns = 0;
@@ -658,6 +680,10 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
       run.open = true;
       run.last.clear();
       run.workDir = old.workDir ?? run.workDir;
+      if (old.profile === PSTACK_PROFILE && run.guardDir) {
+        mkdirSync(run.guardDir, { recursive: true });
+        run.pstack = materializePstack(pstackDir, join(run.guardDir, "pstack"));
+      }
       run.dark = darkRunFor(run, false);
       run.health = { state: "healthy" };
       save(run);
@@ -696,6 +722,8 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
       if (spec.mode !== undefined && !CAPABILITIES.modes.includes(spec.mode)) throw new Error(`Betriebsart „${spec.mode}“ gibt es bei ralph-hub nicht (${CAPABILITIES.modes.join(", ")})`);
       const role = spec.options.role === "review" ? "review" : "work";
       const dark = spec.mode === LOOP_DARK_MODE;
+      const profile = parseProfile(spec.options.profile) ?? (resumed?.dark?.profile === PSTACK_PROFILE ? PSTACK_PROFILE : null);
+      if (profile && !dark) throw new Error("Profil pstack gibt es nur in der Betriebsart dark");
       const darkRun = spec.options.darkRun;
       const reviewRun = spec.options.reviewRun;
       // ADR-0141: die Review eines Dark-Laufs prüft in dessen Worktree; der Hub (der Lauf) nennt ihn.
@@ -745,11 +773,27 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
         guardDir: dark ? join(absolute, "dark", runId) : darkRun ? join(absolute, "dark", darkRun) : null,
         reviewRange: darkRun ? (spec.options.reviewRange ?? "").replace(/[^0-9a-f.]/g, "") || null : null,
         workDir: reviewWorkDir ?? resumed?.dark?.workDir ?? ctx.workdir,
+        pstack: null,
       };
+      if (profile && run.guardDir) {
+        mkdirSync(run.guardDir, { recursive: true });
+        run.pstack = materializePstack(pstackDir, join(run.guardDir, "pstack"));
+        if (run.darkCursor) {
+          run.darkCursor.profile = PSTACK_PROFILE;
+          run.darkCursor.fingerprint = run.pstack && "fingerprint" in run.pstack ? run.pstack.fingerprint : pstackFingerprint();
+        }
+      }
       if (dark) {
         run.dark = darkRunFor(run, spec.options.existing === "fresh");
         save(run);
-        if (!run.dark.done) note(ctx, "loop.info", `ralph-hub: Dark-Lauf ${target} (ohne Menschen, Merge nur durch den Hub)`, { source: "ralph-hub", epic: target, mode: LOOP_DARK_MODE });
+        if (!run.dark.done) {
+          note(ctx, "loop.info", `ralph-hub: Dark-Lauf ${target} (ohne Menschen, Merge nur durch den Hub)`, {
+            source: "ralph-hub",
+            epic: target,
+            mode: LOOP_DARK_MODE,
+            ...(profile ? { profile: PSTACK_PROFILE, fingerprint: run.darkCursor?.fingerprint ?? pstackFingerprint() } : {}),
+          });
+        }
       }
       // Ein beendeter Lauf rührt nach einem Neustart nichts mehr an — auch keine State-Datei,
       // die inzwischen ein neuer Lauf am selben Ziel benutzen kann.

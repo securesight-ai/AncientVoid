@@ -2,14 +2,16 @@
 
 **Art:** how-to
 
-Der [eingefrorene Korpus](../scripts/eval/corpus.json) enthält 19
+Der [eingefrorene Korpus](../scripts/eval/corpus.json) enthält 23
 historische Änderungen plus eine Negativkontrolle mit Start-Commit,
 Referenz-Commit, Aufgabentext, Dateiumfang, Abnahme-Selektor und dem Datum
 der ursprünglichen Referenz. Erste Abnahme: 25.11. (12 Änderungen), am
 27.11. um drei schwere Aufgaben ergänzt
 ([Abnahme](messlauf/2026-11-25-p84-korpus.md)); die vier Aufgabenarten vom
 27.11. (Symptom-Fehlersuche, Adapter, UI, Verständnisfrage) ergänzen ihn
-auf 20 — [Abnahme](messlauf/2026-11-27-p84-korpus-arten.md). Der
+auf 20 — [Abnahme](messlauf/2026-11-27-p84-korpus-arten.md). EPIC-P91 T91.7
+ergänzt vier schwerere Aufgaben (Worktree-Isolation, Abschluss-Wächter,
+Loop-Notify nach Status, Loop-Sessiontitel) auf 24. Der
 [SHA-256](../scripts/eval/corpus.sha256) bindet das Manifest
 einschließlich der über die Git-Objekte adressierten Referenztests. Ein
 vollständiger lokaler Git-Verlauf ist erforderlich.

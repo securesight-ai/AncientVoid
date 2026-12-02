@@ -44,14 +44,23 @@ Eval-Suite gestartet (siehe unten); sie wiederholt beide Arme mit demselben
 Protokoll und liefert die begründete Go-Entscheidung für den Standard. Bis
 dahin gilt: `repoFacts` ist Opt-in (Einstellung „Repo-Scan für die Vorschau“).
 
-## Vollserie (registriert, läuft)
+## Vollserie (Presets bereit, Start nach Hub-Neustart)
 
 - Protokoll: 10 Aufgaben aus dem P84-Korpus (bugfix-artig, feature-artig,
-  quer-zu-modulen), 5 Wiederholungen, 12 Minuten je Bau-Zug, 100 Läufe.
-- Start über die Eval-Suite (Laufstart, registriertes Preset `p90-scan-full`
-  am isolierten Hub) — nicht über ein Ad-hoc-Kommando. Start und Ende stehen
-  im Launcher-Journal (`<dataDir>/evaluation/run-<serie>.jsonl`), Abbrüche
-  in `aborted.jsonl`/`invalid.jsonl`, Prüfstandfehler im gleichnamigen `.log`.
+  quer-zu-modulen), 5 Wiederholungen, 12 Minuten je Bau-Zug, 100 Läufe —
+  Datei `ancientvoid-benchmarks/evaluation/protokoll-p90-scan-full.json`
+  (validiert: 100 Jobs).
+- Preset `p90-scan-full` liegt unter
+  `<dataDir>/evaluation/presets.json` am Benchmark-Hub. **Start erst**, wenn
+  (1) die P84-Kernserie `kern-lokal-a` fertig ist und (2) der Hub von
+  `.scratch/av-code` (Stand pilot-6, ohne `scan`/`model` in der
+  Enhance-Antwort) auf den aktuellen Worktree/main neu gestartet ist und der
+  Enhancer auf `pi` + Halogen-Modell gepinnt ist. Sonst bricht der Runner am
+  Protokoll-Abgleich ab.
+- Start über die Eval-Suite (Laufstart) — nicht über ein Ad-hoc-Kommando.
+  Start und Ende stehen im Launcher-Journal
+  (`<dataDir>/evaluation/run-<serie>.jsonl`), Abbrüche in
+  `aborted.jsonl`/`invalid.jsonl`, Prüfstandfehler im gleichnamigen `.log`.
 - Auswertung: `pilot-report` schreibt den datierten Bericht aus derselben
   Quelle, die auch die Eval-Seite zeigt; `export` sichert die Belege ins
   Benchmark-Repo. Die Go-Entscheidung wird erst nach vollständiger Serie
@@ -63,10 +72,13 @@ Dieselbe Bauart mit eigenem Korpus: [rea-tasks.json](../../../ancientvoid-benchm
 (3 Aufgaben aus der realen Git-Historie, jeweils rot am Startstand und grün
 am Referenzstand nachgestellt — `electron-preference-keys`,
 `response-endpoint`, `directive-fingerprints`; SHA-256-geprüft). Das Preset
-`p90-rea-scan` läuft über denselben Laufstart. Für Skill-, Hook-, Guardrail-
-und Regeländerungen steht der `repoVariant`-Vergleich bereit (zwei Git-Revisionen
-derselben Datei als Referenz/Kandidat, Beobachtungsereignis je Arm); die
-isolierten Vergleiche je Änderungsart folgen derselben Bauart.
+Preset `p90-rea-scan` und Protokoll
+`protokoll-p90-rea-scan.json` sind registriert (30 Jobs, Korpus
+`rea-tasks.json`); Start analog zur Vollserie nach Hub-Neustart. Für Skill-,
+Hook-, Guardrail- und Regeländerungen steht der `repoVariant`-Vergleich bereit
+(zwei Git-Revisionen derselben Datei als Referenz/Kandidat,
+Beobachtungsereignis je Arm); die isolierten Vergleiche je Änderungsart folgen
+derselben Bauart.
 
 ## Feedback-JSONL (Metrik b, Nutzungssignal)
 

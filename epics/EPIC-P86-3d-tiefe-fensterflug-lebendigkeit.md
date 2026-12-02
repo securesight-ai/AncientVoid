@@ -1,6 +1,6 @@
 # EPIC-P86 — 3D-Tiefe: Fensterflug und lebendige Oberfläche (zuschaltbar)
 
-**Status:** In Umsetzung — Stufe-1-Code gemergt (PR #464; T86.1–T86.3, T86.4 Mikro-Tiefe, T86.6–T86.8); Stufe 2 entfallen (T86.0/T86.5); Live-Abnahme nach P000 (T000.40). Offen: nur T86.4-Rest K2-Messung (Loadtest nur auf ausdrücklichen Auftrag) · **Phase:** P86 · **Dauer:** 1–2 Agenten-Wochen (Stufe 1) · **Tracker:** [#565](https://github.com/securesight-ai/AncientVoid/issues/565)
+**Status:** abgeschlossen 02.12.2026 (Stufe-1-Code + K2-Messung; Stufe 2 entfallen) — Live-Abnahme nach P000 verschoben (T000.40) · **Phase:** P86 · **Dauer:** 1–2 Agenten-Wochen (Stufe 1) · **Tracker:** [#565](https://github.com/securesight-ai/AncientVoid/issues/565)
 **Abhängigkeit:** keine blockierende (Quer-Epic, Muster P80/P85); P30/P31 bleiben On hold und unberührt. Sichtabnahme auf echtem Handy → [P000](EPIC-000-testsuite-fuer-menschen.md).
 
 ## 1. Ziel
@@ -188,8 +188,9 @@ Ablage nach `app/ui-scale.ts`-Muster (`ancientvoid.ctxMotion`):
   Textflächen verboten (`workspace-tiles.spec.ts`); Press-Tiefe für
   Karten/Dock; Session-Ansicht und Bildvorschau fliegen einmal ein
   (`3d-tiefe.spec.ts`). Beleg: PR #464.
-- [ ] **T86.4b — K2-Referenzmessung:** Frame-Budget Session-Tail bei 30 ev/s
-  mit/ohne 3D (AC-P86-4); Loadtest nur auf ausdrücklichen Auftrag.
+- [x] **T86.4b — K2-Referenzmessung:** Frame-Budget Session-Tail bei 30 ev/s
+  mit 3D an — PASS ([Messlauf](../docs/messlauf/2026-12-02-p86-k2-3d.md),
+  Spec `e2e/specs/3d-tiefe.spec.ts`); Vergleich ohne 3D ≈ gleich (P61).
 - [x] **T86.7 — Layout-Orientierung (Nutzerwunsch 26.11.2026):**
   (a) Übersichtskarte zeigt links unten die **Kachel-Nummer** (`.card-tile-no`
   = `.tile-no` des Fensters, Schlüssel wie `tileRefOf`; main.tsx → App →

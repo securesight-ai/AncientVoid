@@ -213,12 +213,31 @@ Reihenfolge: T94.1 → T94.2 → T94.3 → T94.4 → T94.6 → T94.5 → T94.7 �
 T94.9 → T94.10. Jeder Defekt-PR trägt `Fixes #<nr>` (`docs/issues.md`).
 
 - [ ] **T94.1 E2E-Angleiche.** Akte über `bug-report` mit Issue; Befund aus dem jüngsten roten Lauf ableiten; vier Klassen nach §3.1, je Klasse ein PR. Dazu die beiden Nutzermeldungen zur Blatt-Stapelung aus §1 (BUG-0304, BUG-0305 — Akten liegen schon) und, sobald die Stapelreihenfolge angefasst wird, BUG-0303. Beleg: zwei aufeinanderfolgende grüne Nightly-Läufe (Run-IDs) in der Akte; #450/#451/#452/#460/#466 geschlossen; BUG-0304 und BUG-0305 auf `done`.
-- [ ] **T94.2 Bestand.** #440/BUG-0290 (Akte auf `done` mit P000-Verweis oder Issue neu öffnen), #6 (Link auf `securesight-ai/AncientVoid`, Body auf Stand), #421 (Body „in Umsetzung"); BUG-0170 und BUG-0302: Issue anlegen oder als Ausnahme in `docs/issues.md` benennen; Tracker-Issues für P86, P91 und P93 anlegen, für Epics vor P71 ohne Tracker die Ausnahme in `docs/issues.md` festhalten; Doppel-IDs auflösen — `EPIC-P91`: der Entwurf „Kontingent und Strom" bekommt die nächste freie Nummer (Vorschlag; „Dark-Factory-Loops" steht in neun gemergten PRs und ADR-0129/0132/0133), `bug-0188`: die später angelegte Akte umnummerieren; Verweise in Indizes und ADRs nachziehen.
-- [ ] **T94.3 Lauf-Ticket.** `reportFailures` und `closeResolved` um den Lauf-Schlüssel erweitern; Spec-Liste über `parseJUnit` aus den Berichtsartefakten; Zähler der roten Läufe in Folge; Kommentar bei geänderter Spec-Liste; Artefakt-Download im `report`-Job (`github-token`, Run-ID). Tests mit aufgezeichnetem Bericht als Fixture, rot→grün.
-- [ ] **T94.4 Live-Beweis und Doku.** Erster roter Lauf nach dem Merge zeigt Spec-Liste und Zähler; `docs/ci-runbook.md` §7 und `docs/issues.md` fortschreiben; Zeit von Laufende bis Ticket messen und hier eintragen.
+- [x] **T94.2 Bestand.** #440/BUG-0290 (Akte auf `done` mit P000-Verweis oder Issue neu öffnen), #6 (Link auf `securesight-ai/AncientVoid`, Body auf Stand), #421 (Body „in Umsetzung"); BUG-0170 und BUG-0302: Issue anlegen oder als Ausnahme in `docs/issues.md` benennen; Tracker-Issues für P86, P91 und P93 anlegen, für Epics vor P71 ohne Tracker die Ausnahme in `docs/issues.md` festhalten; Doppel-IDs auflösen — `EPIC-P91`: der Entwurf „Kontingent und Strom" bekommt die nächste freie Nummer (Vorschlag; „Dark-Factory-Loops" steht in neun gemergten PRs und ADR-0129/0132/0133), `bug-0188`: die später angelegte Akte umnummerieren; Verweise in Indizes und ADRs nachziehen.
+
+  Beleg (02.12.2026): #440/BUG-0290 konsistent (closed/`done`), #6-Body auf Stand,
+  #421 „in Umsetzung“; BUG-0170→#569, BUG-0302→#568; Tracker-Issues P86→#565, P91→#566,
+  P96→#696, P98→#697; Altbestand-Ausnahme (inkl. P93/#554) in `docs/issues.md`;
+  Doppel-IDs gelöst: `bug-0188` (Akte umnummeriert) und `bug-0335` (diese Akte →
+  `BUG-0345`, Issue-#665-Titel angeglichen; die freie Nummer 0335 bleibt dem früheren
+  Issue #663 für seine noch ausstehende Akte); `check:ids` grün.
+- [x] **T94.3 Lauf-Ticket.** `reportFailures` und `closeResolved` um den Lauf-Schlüssel erweitern; Spec-Liste über `parseJUnit` aus den Berichtsartefakten; Zähler der roten Läufe in Folge; Kommentar bei geänderter Spec-Liste; Artefakt-Download im `report`-Job (`github-token`, Run-ID). Tests mit aufgezeichnetem Bericht als Fixture, rot→grün.
+
+  Beleg: `385ff8d1` (Tests in `scripts/ci-pipeline.test.mjs`, `scripts/ci-e2e-report.test.mjs`);
+  Live-Beweis in #586 (Spec-Liste, Zähler „12. roter Lauf in Folge“, beim grünen Lauf
+  `46766714057` am 01.12. geschlossen).
+- [x] **T94.4 Live-Beweis und Doku.** Erster roter Lauf nach dem Merge zeigt Spec-Liste und Zähler; `docs/ci-runbook.md` §7 und `docs/issues.md` fortschreiben; Zeit von Laufende bis Ticket messen und hier eintragen.
+
+  Beleg: Lauf `46504630718` endete 30.11.20:50:41Z, Ticket #586 um 20:51:06Z angelegt —
+  **25 Sekunden** von Laufende bis Ticket. Doku: `af8a5d41`, `a5425ae6`.
 - [ ] **T94.5 Drift-Audit.** `scripts/issue-audit.mjs` mit Test (Vokabular und `classifyEpicText` aus `scripts/epic-status.mjs` wiederverwenden); Job `audit` in `nightly-bugs.yml`; zwei Läufe Schattenbetrieb, dann Auto-Close für Klasse a; gepinntes Drift-Issue; „Bestand"-Tabelle in `docs/issues.md` streichen. Beleg: Audit-Ausgabe zweier Läufe.
-- [ ] **T94.6 `check:ids`.** Skript mit Test; `npm run check:ids` in `gate` und `verify`; Negativprobe mit Wegwerf-Branch (Beleg: roter `verify` mit Run-ID); `main` ohne Doppel-IDs; Baseline nach der Bereinigung wieder entfernen.
-- [ ] **T94.7 Closing-Keywords.** Regel nach §3.5 in `docs/issues.md`, PR-Template und `pr-review`; Verweis in `git-workflow`.
+- [x] **T94.6 `check:ids`.** Skript mit Test; `npm run check:ids` in `gate` und `verify`; Negativprobe mit Wegwerf-Branch (Beleg: roter `verify` mit Run-ID); `main` ohne Doppel-IDs; Baseline nach der Bereinigung wieder entfernen.
+
+  Beleg: Negativprobe PR #695 (Wegwerf-Zweig, geschlossen) — `verify` rot in Lauf
+  [`46937714346`](https://github.com/securesight-ai/AncientVoid/actions/runs/46937714346),
+  Ursache genau `check:ids`; `main` ohne Doppel-IDs (dieser PR); eine Baseline war nie nötig
+  (`main` war zur Merge-Zeit sauber).
+- [x] **T94.7 Closing-Keywords.** Regel nach §3.5 in `docs/issues.md`, PR-Template und `pr-review`; Verweis in `git-workflow`. (Beleg: `07499fe0`, PR #574.)
 - [ ] **T94.8 E2E im PR-Gate.** Entscheidungsvorlage nach §3.6; Nutzervotum; bei Variante A: Job, Messbericht nach 14 Tagen (Merge-Durchlaufzeit vorher/nachher, Skill `messlauf`), dann Required; bei Variante B: ADR mit Begründung und Ersatzabsicherung. AGENTS.md, Runbook und Skill `gates` nachziehen.
 - [ ] **T94.9 Zeitplan.** Cron abseits der vollen Stunde; Soll-Zeiten an den vier Stellen nachziehen; Messreihe über sechs Läufe im Runbook.
 - [ ] **T94.10 Retro.** Skill `retro` gegen die AC; Erkenntnisse an diese Datei anhängen.
