@@ -8,7 +8,7 @@ note: >
   bleibt verboten (Q22). Factory-Harness-Emission der Feed-Datei folgt in
   T96.13b / eigenem Factory-Dark-Lauf.
 baseSha: 48668a1f3f8104ee661946762fa9d0779a114112
-headSha: 5d1c09d58561f3ccfdf95b8e09fb6bf6830a8981
+headSha: d7f8a59431c9e0bdd907083f1e8028edec4c86d7
 depsSatisfied: [T96.7, T96.10a]
 depsDeferred:
   - id: T96.13b
