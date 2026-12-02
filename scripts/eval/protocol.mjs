@@ -75,11 +75,11 @@ export function planSeries(raw, corpus) {
     if (entry.billing.kind === "cloud" && !(entry.provider in config.providerBudgetUsd)) throw new Error(`${entry.id}: no providerBudgetUsd for ${entry.provider}`);
     cells.set(entry.id, entry);
   }
+  // Fingerprint = logische Modellidentität (AC-P84-6). Katalog-IDs dürfen
+  // je Adapter abweichen (z. B. evo-evox2/… vs. evo-local/… für dasselbe Halogen).
   const byFingerprint = new Map();
   for (const entry of cells.values()) {
-    const known = byFingerprint.get(entry.fingerprint);
-    if (known && known.model !== entry.model) throw new Error(`Fingerprint ${entry.fingerprint} is shared by different models`);
-    byFingerprint.set(entry.fingerprint, entry);
+    if (!byFingerprint.has(entry.fingerprint)) byFingerprint.set(entry.fingerprint, entry);
   }
   const candidate = (entry) => ({
     cellId: entry.id, harnessId: entry.harness, adapter: entry.adapter, harnessVersion: entry.version, model: entry.model,

@@ -220,7 +220,9 @@ const withCells = (mutate) => planSeries(mutate(JSON.parse(JSON.stringify(testPr
 
 it("rejects protocols that would confound or leave a provider unbudgeted", () => {
   expect(() => withCells((p) => { delete p.providerBudgetUsd.fixture; return p; })).toThrow(/providerBudgetUsd/);
-  expect(() => withCells((p) => { p.cells[1].fingerprint = "shared-local"; return p; })).toThrow(/different models/);
+  // Fingerprint ist die logische Modell-ID — Katalog-IDs dürfen je Adapter
+  // abweichen (Halogen: evo-evox2/… vs. evo-local/…).
+  expect(() => withCells((p) => { p.cells[1].fingerprint = "shared-local"; return p; })).not.toThrow();
   expect(() => withCells((p) => { p.splits[0].build = "claude-cloud"; return p; })).toThrow(/one harness/);
   expect(() => withCells((p) => { p.cells.push({ ...p.cells[0] }); return p; })).toThrow(/Duplicate/);
   expect(() => withCells((p) => { p.cells = p.cells.filter((c) => c.harness === "pi"); return p; })).toThrow(/two harnesses/);
