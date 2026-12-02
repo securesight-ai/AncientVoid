@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "corpusHash": "9362ea1efccec91178c42467e2fdd3e6b9b250b42ce88f76a60fc85ba4c72737",
+  "klein": [
+    "notizen-route",
+    "halogen-endpoints",
+    "halogen-throughput",
+    "millions-format",
+    "continue-link",
+    "host-power",
+    "steer-lag-symptom",
+    "pi-env-files"
+  ],
+  "mittel": [
+    "session-median",
+    "notification-retention",
+    "local-image",
+    "inference-share",
+    "queue-steering",
+    "halogen-rates"
+  ],
+  "schwer": [
+    "transcript-typo",
+    "queue-order",
+    "sync-notices",
+    "neu-modal"
+  ]
+}
