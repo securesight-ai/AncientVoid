@@ -1,5 +1,5 @@
 import { win32 } from "node:path";
-import type { NormalizedEvent, NotificationAction, NotificationLevel, NotificationMessageKey } from "@ancientvoid/contracts";
+import { LOOP_ADAPTER_PREFIX, type NormalizedEvent, type NotificationAction, type NotificationLevel, type NotificationMessageKey } from "@ancientvoid/contracts";
 
 export interface NotificationDraft {
   level: NotificationLevel;
@@ -84,6 +84,9 @@ export function notificationFor(event: NormalizedEvent, ctx: NotificationContext
       if (payload.reason === "error") {
         return { level: "error", title: `${where} · Zug fehlgeschlagen`, detail: text(payload.detail) ?? "Der Zug endete mit einem Fehler — Details im Verlauf.", kind: "session.turn_failed", messageKey: "notification.turn_failed", params: { project: where } };
       }
+      // BUG-0339: eine Loop führt die Session selbst — ihr Zugende wartet auf niemanden, und jedes
+      // Neu-Anstoßen (Reparatur, „Weiter“, Neustart) meldete. Was die Person wissen muss, melden loop.*.
+      if (ctx.adapter.startsWith(LOOP_ADAPTER_PREFIX)) return null;
       return { level: "success", title: `${where} · Zug fertig`, detail: `${ctx.adapter} wartet auf den nächsten Prompt.`, kind, messageKey: "notification.turn_done", params: { project: where } };
     case "tool.permission_requested":
       return {

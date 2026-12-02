@@ -156,7 +156,8 @@ describe("Loop-Benachrichtigungen (EPIC-P19, AC-P19-2)", () => {
     expect(notificationFor(ev({ kind: "loop.hold", reason: "Gates dreimal rot" }), ctx)).toEqual({ level: "warning", title: "securesight · Loop wartet auf dich", detail: "Gates dreimal rot", kind: "loop.hold", messageKey: "notification.loop_hold", params: { project: "securesight" } });
     expect(notificationFor(ev({ kind: "loop.broken", reason: "Watchdog ausgefallen" }), ctx)).toMatchObject({ level: "error", title: "securesight · Loop gestört", detail: "Watchdog ausgefallen" });
     expect(notificationFor(ev({ kind: "access.secret_seen", name: "PRIVATE_KEY", path: "/x/secrets.env" }), ctx)?.detail).toBe("Ein privater Schlüssel gehört in eine eigene Datei, nicht in den Chat.");
-    expect(notificationFor(ev({ kind: "loop.notify", level: "2", reason: "gates-rot" }), ctx)).toMatchObject({ level: "warning", title: "securesight · Loop eskaliert (Stufe 2)" });
+    expect(notificationFor(ev({ kind: "loop.notify", level: "2", reason: "gates-rot" }), ctx)).toMatchObject({ level: "warning", title: "securesight · Loop gestoppt" });
+    expect(notificationFor(ev({ kind: "loop.notify", level: "3", reason: "Exit 3" }), ctx)).toMatchObject({ level: "warning", title: "securesight · Loop eskaliert (Stufe 3)" });
   });
 
   it("Routinemeldungen (Info, Fortschritt, Wiederherstellung) bleiben im Verlauf", () => {
@@ -207,6 +208,19 @@ describe("Abbruch und blockierte Hintergrundarbeit (ADR-0015 Nachtrag 2026-11-15
 
 // EPIC-P61 T61.7 / ADR-0101: der Hub erzeugt Katalogschlüssel statt Prosadaten —
 // title/detail bleiben als deutscher Fallback (Alt-Journal, Alt-Clients).
+describe("BUG-0339: Zugende einer Loop-Session ist keine Meldung", () => {
+  const ev = (payload: Record<string, unknown>) => ({ seq: 1, ts: "t", sessionId: "s", type: "system", summary: "x", payload, blobRef: null }) as never;
+  const loopCtx = { adapter: "loop:ralph-hub", project: "/p/alpha" };
+  const agentCtx = { adapter: "cursor", project: "/p/alpha" };
+
+  it("BUG-0339: das Zugende einer Loop-Session wartet auf niemanden — kein „Zug fertig“, Fehler bleiben", () => {
+    expect(notificationFor(ev({ kind: "session.turn_end", reason: "end_turn" }), loopCtx)).toBeNull();
+    expect(notificationFor(ev({ kind: "session.turn_end", reason: "end_turn" }), agentCtx)).toMatchObject({ level: "success", title: "alpha · Zug fertig" });
+    expect(notificationFor(ev({ kind: "session.turn_end", reason: "error", detail: "boom" }), loopCtx)).toMatchObject({ level: "error", title: "alpha · Zug fehlgeschlagen" });
+  });
+
+});
+
 describe("EPIC-P61 T61.7: messageKey und Params für determinierte Texte", () => {
   const ev = (payload: Record<string, unknown>, summary = "x") => ({ seq: 1, ts: "t", sessionId: "s", type: "system", summary, payload, blobRef: null }) as never;
   const ctx = { adapter: "acp", project: "/p/galaxy" };
