@@ -153,3 +153,19 @@ export {
   LearningLesson,
   LearningMemoryScope,
 } from "./learning.ts";
+export {
+  CheckpointBinding,
+  FABRIC_CANDIDATE_HARNESSES,
+  FabricCandidateHarness,
+  FactoryHarnessBundle,
+  FactoryHarnessEmission,
+  FactoryHarnessEmissionKind,
+  HookEgressChannel,
+  HookEgressVerdict,
+  HookEgressVerdictCode,
+  HubHarnessManifest,
+  QualifiedHarnessAdapter,
+  SessionCaptureBinding,
+  SessionCaptureRejectCode,
+  SessionCaptureVerdict,
+} from "./harness-hooks.ts";

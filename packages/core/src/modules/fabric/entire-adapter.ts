@@ -16,20 +16,13 @@ import {
   type ProvenanceValidationCode,
   FABRIC_SCHEMA_VERSION,
 } from "@ancientvoid/contracts";
+import { QUALIFIED_HARNESS_CANDIDATES } from "./harness-hooks.ts";
 
 /**
  * EPIC-P96 T96.13a: Hub-EntireAdapter + Broker-Provenance-Validierung.
  * Keine Entire-Server-APIs; CLI nur über injizierbaren Runner (AC-P96-12/13).
+ * Kandidaten-Harnesses: shared mit T96.13b Harness-Hooks.
  */
-
-const QUALIFIED_HARNESSES = new Set([
-  "claude-code",
-  "opencode",
-  "codex",
-  "pi",
-  "cursor",
-  "copilot-cli",
-]);
 
 export type EntireCliRunner = (
   args: readonly string[],
@@ -458,7 +451,7 @@ export function provenanceValidationToReleaseCode(
 
 /**
  * Hub-EntireAdapter: Fabric-interne Namen, kein Server-API.
- * Harness-Hooks (Session-Capture) folgen in T96.13b.
+ * Factory Session-Capture: harness-hooks.ts (T96.13b).
  */
 export class FabricEntireAdapter {
   private readonly opts: FabricEntireAdapterOptions;
@@ -475,7 +468,7 @@ export class FabricEntireAdapter {
 
   async probe(input: EntireProbeInput = {}): Promise<EntireProbeResult> {
     const harness = input.harness?.trim() || null;
-    if (harness && !QUALIFIED_HARNESSES.has(harness)) {
+    if (harness && !QUALIFIED_HARNESS_CANDIDATES.has(harness)) {
       const result = EntireProbeResult.parse({
         schemaVersion: FABRIC_SCHEMA_VERSION,
         capability: "unsupported" satisfies EntireCapability,

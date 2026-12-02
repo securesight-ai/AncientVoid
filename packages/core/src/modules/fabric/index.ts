@@ -200,3 +200,19 @@ export {
   type ProduceLearningLessonInput,
   type SkillCurateLesson,
 } from "./learning-producer.ts";
+
+export {
+  QUALIFIED_HARNESS_CANDIDATES,
+  assertHookEgressLocked,
+  bindCheckpoint,
+  bindSessionCapture,
+  buildHubHarnessManifest,
+  emitFactoryHarnessBundle,
+  qualifyHarnessAdapter,
+  type BindCheckpointInput,
+  type BindSessionCaptureInput,
+  type BuildHubHarnessManifestInput,
+  type EmitFactoryHarnessBundleInput,
+  type HookEgressCheckInput,
+  type QualifyHarnessInput,
+} from "./harness-hooks.ts";

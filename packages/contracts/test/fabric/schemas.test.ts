@@ -44,6 +44,13 @@ import {
   LearningLesson,
   LearningCurateFeed,
   LearningApplyVerdict,
+  SessionCaptureBinding,
+  CheckpointBinding,
+  HookEgressVerdict,
+  HubHarnessManifest,
+  FactoryHarnessBundle,
+  FactoryHarnessEmission,
+  SessionCaptureVerdict,
 } from "@ancientvoid/contracts";
 
 const digest = (n = 1) => `sha256:${n.toString(16).padStart(64, "0")}`;
@@ -798,6 +805,137 @@ describe("EPIC-P96 T96.10b: LearningLesson / CurateFeed (AC-P96-10)", () => {
         createdAt: "2026-12-02T04:00:00.000Z",
       }).kind,
     ).toBe("learning.emit");
+  });
+});
+
+describe("EPIC-P96 T96.13b: Harness-Hooks / Capture / Manifest (AC-P96-12/13)", () => {
+  it("SessionCaptureBinding + CheckpointBinding + EgressVerdict", () => {
+    const session = SessionCaptureBinding.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      bindingId: "scb-attempt-02-sess-a",
+      projectId: "project-001",
+      factoryId: "factory-authentication-01",
+      taskId: "task-auth-03",
+      attemptId: "attempt-02",
+      sessionId: "sess-a",
+      harness: "opencode",
+      workspaceId: "ws-a",
+      leaseId: "lease-01",
+      fencingToken: "fence-1",
+      capturedAt: "2026-12-02T05:00:00.000Z",
+    });
+    expect(session.harness).toBe("opencode");
+
+    const ckpt = CheckpointBinding.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      bindingId: "ckb-attempt-02-ckpt",
+      projectId: "project-001",
+      taskId: "task-auth-03",
+      attemptId: "attempt-02",
+      sessionId: "sess-a",
+      checkpointId: "ckpt-001",
+      resolved: true,
+      boundAt: "2026-12-02T05:00:00.000Z",
+    });
+    expect(ckpt.resolved).toBe(true);
+
+    expect(
+      HookEgressVerdict.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        ok: false,
+        code: "egress_blocked",
+        channel: "cloud_sync",
+        detail: "gesperrt",
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      SessionCaptureVerdict.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        ok: false,
+        code: "capture_required_missing",
+        detail: "required fehlt",
+        recoverySuggested: true,
+      }).recoverySuggested,
+    ).toBe(true);
+  });
+
+  it("HubHarnessManifest + FactoryHarnessBundle + Outbox capture.emit/harness.qualify", () => {
+    const manifest = HubHarnessManifest.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      id: "hub-harness-manifest",
+      entireVersion: "0.13.5",
+      backend: "git-refs",
+      adapters: [
+        {
+          schemaVersion: FABRIC_SCHEMA_VERSION,
+          harness: "opencode",
+          capability: "supported",
+          adapterVersion: "fabric-1",
+          entireVersion: "0.13.5",
+          backend: "git-refs",
+          headlessOk: true,
+          worktreeOk: true,
+          captureOk: true,
+          qualifiedAt: "2026-12-02T05:00:00.000Z",
+        },
+      ],
+      updatedAt: "2026-12-02T05:00:00.000Z",
+      detail: "qualified",
+    });
+    expect(manifest.adapters).toHaveLength(1);
+
+    const emission = FactoryHarnessEmission.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      kind: "session_capture",
+      relativePath: ".factory/evidence/fabric/attempt-02/session-capture.json",
+      attemptId: "attempt-02",
+      sessionId: "sess-a",
+      emittedAt: "2026-12-02T05:00:00.000Z",
+    });
+    expect(
+      FactoryHarnessEmission.safeParse({
+        ...emission,
+        relativePath: "../secret.json",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      FactoryHarnessBundle.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        projectId: "project-001",
+        factoryId: "factory-authentication-01",
+        taskId: "task-auth-03",
+        attemptId: "attempt-02",
+        profile: "required",
+        syncPolicy: "local-only",
+        captureStatus: "captured",
+        syncStatus: "local",
+        emissions: [emission],
+        detail: "ok",
+      }).emissions,
+    ).toHaveLength(1);
+
+    expect(
+      FabricOutboxEntry.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        id: "outbox-capture",
+        projectId: "project-001",
+        idempotencyKey: "capture.emit:attempt-02",
+        kind: "capture.emit",
+        createdAt: "2026-12-02T05:00:00.000Z",
+      }).kind,
+    ).toBe("capture.emit");
+    expect(
+      FabricOutboxEntry.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        id: "outbox-qualify",
+        projectId: "project-001",
+        idempotencyKey: "harness.qualify:opencode",
+        kind: "harness.qualify",
+        createdAt: "2026-12-02T05:00:00.000Z",
+      }).kind,
+    ).toBe("harness.qualify");
   });
 });
 

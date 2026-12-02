@@ -89,6 +89,10 @@ export const FabricOutboxKind = z.enum([
   "fingerprint.notify",
   /** T96.10b: Lernsatz an skills:curate (kein Policy-Write). */
   "learning.emit",
+  /** T96.13b: Session-Capture / Checkpoint-Emission (Factory-Harness). */
+  "capture.emit",
+  /** T96.13b: Qualifizierter Harness am Hub-Manifest registriert. */
+  "harness.qualify",
 ]);
 export type FabricOutboxKind = z.infer<typeof FabricOutboxKind>;
 
