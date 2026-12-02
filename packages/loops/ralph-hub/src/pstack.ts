@@ -15,9 +15,7 @@ export const CLAUDE_PLUGIN_DIRS_ENV = "CLAUDE_CODE_PLUGIN_DIRS";
 
 export const pstackFingerprint = (): string => `pstack@${PSTACK_VERSION}+${PSTACK_REVISION}`;
 
-export type PstackReady = { dest: string; fingerprint: string };
-export type PstackMissing = { error: string };
-export type PstackLoad = PstackReady | PstackMissing;
+export type PstackLoad = { dest: string; fingerprint: string } | { error: string };
 
 /** `"none"` / leer = Repo-Skills; nur `pstack` ist das Profil. Unbekanntes fail loud. */
 export function parseProfile(value: string | undefined): typeof PSTACK_PROFILE | null {
@@ -36,7 +34,7 @@ const manifestAt = (dir: string): string | null => {
 };
 
 /** Liest name/version; Cursor-Bäume (`.cursor-plugin/`) sind kein Ladeweg. */
-export function readPluginManifest(dir: string): { name: string; version: string } | { error: string } {
+function readPluginManifest(dir: string): { name: string; version: string } | { error: string } {
   if (existsSync(join(dir, ".cursor-plugin", "plugin.json")) && !existsSync(join(dir, ".claude-plugin", "plugin.json"))) {
     return { error: "pstackDir muss der Claude-Code-Harness-Baum sein (harness/pstack mit .claude-plugin/), nicht der Cursor-Quellbaum" };
   }

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "corpusHash": "9362ea1efccec91178c42467e2fdd3e6b9b250b42ce88f76a60fc85ba4c72737",
+  "corpusHash": "85f28ec7edcb70a58826d720c1d9acd251715cf82bc4dfe8fe46c20d2f7b04ea",
   "klein": [
     "notizen-route",
     "halogen-endpoints",
@@ -9,7 +9,8 @@
     "continue-link",
     "host-power",
     "steer-lag-symptom",
-    "pi-env-files"
+    "pi-env-files",
+    "finish-gate-evidence"
   ],
   "mittel": [
     "session-median",
@@ -17,12 +18,15 @@
     "local-image",
     "inference-share",
     "queue-steering",
-    "halogen-rates"
+    "halogen-rates",
+    "loop-notify-status",
+    "loop-session-title"
   ],
   "schwer": [
     "transcript-typo",
     "queue-order",
     "sync-notices",
-    "neu-modal"
+    "neu-modal",
+    "dark-worktree"
   ]
 }

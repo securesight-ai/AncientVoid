@@ -15,14 +15,16 @@ describe("P87 task classes", () => {
     const { corpusHash, byClass, of, unclassified } = readClasses();
     expect(corpusHash).toBe(corpus.hash);
     expect([...byClass.klein].sort()).toEqual([
-      "continue-link", "halogen-endpoints", "halogen-throughput", "host-power",
-      "millions-format", "notizen-route", "pi-env-files", "steer-lag-symptom",
+      "continue-link", "finish-gate-evidence", "halogen-endpoints", "halogen-throughput",
+      "host-power", "millions-format", "notizen-route", "pi-env-files", "steer-lag-symptom",
     ]);
     expect([...byClass.mittel].sort()).toEqual([
-      "halogen-rates", "inference-share", "local-image", "notification-retention",
-      "queue-steering", "session-median",
+      "halogen-rates", "inference-share", "local-image", "loop-notify-status",
+      "loop-session-title", "notification-retention", "queue-steering", "session-median",
     ]);
-    expect([...byClass.schwer].sort()).toEqual(["neu-modal", "queue-order", "sync-notices", "transcript-typo"]);
+    expect([...byClass.schwer].sort()).toEqual([
+      "dark-worktree", "neu-modal", "queue-order", "sync-notices", "transcript-typo",
+    ]);
     expect([...unclassified].sort()).toEqual(["k7-verstaendnis", "notizen-route-negativ"]);
     expect(of["notizen-route"]).toBe("klein");
     expect(of["session-median"]).toBe("mittel");
