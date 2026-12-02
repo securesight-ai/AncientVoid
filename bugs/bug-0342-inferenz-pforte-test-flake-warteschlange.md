@@ -1,7 +1,7 @@
 ---
 id: BUG-0342
 slug: inferenz-pforte-test-flake-warteschlange
-status: in-progress
+status: done
 severity: S4
 area: core
 instance: ci
@@ -55,3 +55,8 @@ AssertionError: expected [ { …(7) } ] to have a length of +0 but got 1
 | Ring | Befehl / Datei | Stand vor dem Fix |
 |---|---|---|
 | Unit | `inferenz-pforte.test.ts` — `waitFor` auf `queued(b.id).length === 0`, dann Assertion | Fix im selben Test |
+
+## Abschluss
+
+Fix gemergt über PR #689 (Commit `02fe9bf7`) — Akte und Issue damit deckungsgleich
+(Triage des Drift-Audits #587, EPIC-P94 T94.5; Gates des Fix-PRs grün).
