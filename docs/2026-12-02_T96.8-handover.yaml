@@ -1,0 +1,58 @@
+handoverVersion: 1
+taskId: T96.8
+loop: ralph-hub
+repo: AncientVoid
+baseSha: 63c263c3a3e033fbd73724b754f9ebd8466239d3
+headSha: 8adb80645a02ad0432f50524fabd1916ed0c00ae
+depsSatisfied: [T96.5]
+depsDeferred:
+  - id: T96.7
+    note: Evidence kommt als Contract-Input; Orakel-Producer folgt in Factory-Spur
+  - id: T96.13a
+    note: provenancePresent-Hook im Release-Gate; EntireAdapter folgt separat
+tests:
+  - cmd: npx vitest run packages/core/test/modules/fabric/integration.test.ts
+    result: green
+    evidence: stdout 9/9 passed (Q03/Q12–Q16, Ownership-Konflikt, CAS, Shadow/ask)
+  - cmd: npx vitest run packages/contracts/test/fabric/schemas.test.ts
+    result: green
+    evidence: stdout 13/13 passed (inkl. IntegrationCandidate/MergeQueue/CompletionReport)
+  - cmd: npx vitest run packages/core/test/modules/fabric/ packages/contracts/test/fabric/schemas.test.ts packages/core/test/modules/dark-factory/factory.test.ts
+    result: green
+    evidence: stdout 75/75 passed (fabric + schemas + dark Regression)
+  - cmd: npm run typecheck
+    result: green
+    evidence: stdout exit 0
+  - cmd: npx eslint packages/core/src/modules/fabric packages/core/test/modules/fabric packages/contracts/src/fabric packages/contracts/test/fabric
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:arch
+    result: green
+    evidence: stdout no dependency violations
+  - cmd: npm run check:epics
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:ids
+    result: green
+    evidence: stdout exit 0
+gates:
+  - name: fabric/integration.test.ts (Controller/Gate/CAS/Report)
+    result: green
+  - name: typecheck
+    result: green
+  - name: check:arch
+    result: green
+  - name: check:epics
+    result: green
+blockers: []
+provenance:
+  capture: none
+  checkpointId: null
+  manifestRef: null
+notes: >
+  Integration Controller unter packages/core/src/modules/fabric: kombinierter
+  Kandidat mit Ownership-Konfliktcheck, Release-Gate (Builder nie merge,
+  stale/unknown/fail/Drift blockieren), FabricMergeQueue mit Tip-CAS und
+  Idempotenz, CompletionReport + Outbox kinds integration.promote/report.
+  Schemas in packages/contracts/src/fabric/integration.ts. Nächste Hub-Aufgabe
+  laut State-Reihenfolge T96.9 (Shadow) — parallel zu späteren Orakel/Entire-Deps.
