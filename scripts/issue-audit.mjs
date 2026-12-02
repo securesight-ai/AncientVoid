@@ -22,9 +22,10 @@ import { scanEpicsDir } from "./epic-status.mjs";
 
 export const DRIFT_TITLE = "Tracker-Drift (automatisch)";
 export const DRIFT_MARKER = "<!-- ancientvoid-tracker-drift -->";
-// Schattenbetrieb (EPIC-P94 T94.5): Klasse a wird nur gemeldet. Nach zwei Läufen ohne
-// Fehlalarm in Klasse a auf `false` drehen — das ist die einzige Stelle.
-export const SCHATTENBETRIEB = true;
+// Schattenbetrieb (EPIC-P94 T94.5): umgeschaltet am 02.12.2026 nach zwei Läufen ohne
+// Fehlalarm in Klasse a (Läufe 46974314669 und 46976000444, Funde jeweils 0 bei den
+// sieben dokumentierten Ausnahmen; Triage in PR #715). Das ist die einzige Stelle.
+export const SCHATTENBETRIEB = false;
 
 const KLASSEN = {
   a: "Epic abgeschlossen, Tracker-Issue offen",
