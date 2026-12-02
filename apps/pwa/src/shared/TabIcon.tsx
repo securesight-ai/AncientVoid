@@ -3,7 +3,7 @@ const PATHS = {
   chat: "M4 5h16v10H9l-5 4z",
   verlauf: "M4 6h16M4 12h16M4 18h10",
   bericht: "M5 20V10M12 20V4M19 20v-7",
-  diff: "M8 4v16M4 8h8M14 16h6M17 4l-3 3 3 3M17 20l3-3-3-3",
+  diff: "M4 8h8M8 4v8M14 18h8",
   suche: "M10.5 17a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13zM15.5 15.5 20 20",
   scan: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8.5v7M8.5 12h7",
   code: "M9 7l-5 5 5 5M15 7l5 5-5 5",

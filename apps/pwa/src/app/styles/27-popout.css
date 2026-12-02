@@ -115,7 +115,10 @@ html:has(.popout-shell) body {
 .tile-popout,
 .tool-pane-popout {
   background: none;
-  border: 0;
+  /* Sichtbarer Umriss: ohne ihn sitzt das Symbol als farbloses Zeichen in der Zeile und der
+   * Knopf ist als Fläche nicht ablesbar (02.12.2026). */
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
   color: var(--fg-faint);
   font: inherit;
   cursor: pointer;
@@ -129,6 +132,7 @@ html:has(.popout-shell) body {
 .tile-popout:hover,
 .tool-pane-popout:hover {
   color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 /* Ziehgriff der Kachel (T34.11): nur Zeiger; die Tastatur nimmt ⧉. */
@@ -221,7 +225,7 @@ html:has(.popout-shell) body {
   padding: 0 6px;
   color: var(--fg-dim);
   background: none;
-  border: 1px solid transparent;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   font: inherit;
   font-size: var(--icon-glyph);
@@ -232,7 +236,7 @@ html:has(.popout-shell) body {
 .detach-btn:hover,
 .detach-btn:focus-visible {
   color: var(--accent);
-  border-color: var(--bg-chip);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .detach-word {

@@ -2085,7 +2085,10 @@ export function SessionTail({
                   onToggle={(e) => fitSessionMenu(e.currentTarget)}
                 >
                   <summary aria-label={t("session.more_actions")} title={t("session.more_actions")}>
-                    ⋯
+                    {/* Senkrekte Punkte, nicht wagerechte: direkt links in derselben Zeile sitzt das
+                     * „Mehr“ der Anichtsreiter — zwei gleich aussehende ⋯-Knöpfe waren nicht
+                     * unterscheidbar (02.12.2026). Der Name bleibt der aria-label. */}
+                    ⋮
                   </summary>
                   <div class="session-menu-items">
                     <StatusNote sessionId={session.id} />
