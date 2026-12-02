@@ -214,3 +214,16 @@ export async function decideMockup(root: string, id: string, input: { variants: 
   await rename(tmp, file);
   return DesignPlan.parse(next);
 }
+
+/** Dateien, die der Plan nennt, aber nicht (als normale Datei innerhalb des Satzes) existieren. */
+export async function missingScreenFiles(root: string, id: string, plan: DesignPlan): Promise<string[]> {
+  const out: string[] = [];
+  for (const file of plan.screens.flatMap((sc) => sc.files)) {
+    try {
+      await resolveMockupFile(root, `${id}/${file.path}`);
+    } catch {
+      out.push(file.path);
+    }
+  }
+  return [...new Set(out)];
+}

@@ -352,6 +352,12 @@ async function main(): Promise<void> {
       process.exitCode = await secretsCommand(args);
       break;
     }
+    case "mockup": {
+      // EPIC-P99 T99.8: lokal, liest das Projekt selbst — kein Hub, kein Token.
+      const { mockupCommand } = await import("./mockups.ts");
+      process.exitCode = await mockupCommand(args);
+      break;
+    }
     case "worktrees": {
       const { runWorktrees } = await import("./worktrees.ts");
       await runWorktrees(args);

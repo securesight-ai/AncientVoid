@@ -299,8 +299,9 @@ und Kataloge sind Plug-ins dahinter:
   Ratchet (nur +233 Zeichen für `mockup`, in `skill-checks.json` und `skills.test.ts` nachgezogen). Die Tiefe
   liegt in den Playbooks (Progressive Disclosure Level 3), die der Agent erst bei Bedarf liest. Der Funktionsumfang
   der geplanten Skill-Kette ist erhalten, die Checkpoints stehen in der Stufen-Tabelle.
-- [ ] **T99.8 — `hubctl mockup`.** `new`, `validate`, `manifest --json`, `doctor`, `--dense`;
-  Tests je Befehl.
+- [x] **T99.8 — `hubctl mockup`.** `new`, `validate`, `manifest --json`, `doctor`, `--json`/`--dense`, lokal ohne Hub
+  (`apps/hubctl/src/mockups.ts`); `verify` ist bis T99.10/T99.11 ein ehrlicher Fehler (Exit 2, „Kein Grün ohne
+  Prüfung“) statt einer vorgetäuschten Prüfung. Tests je Befehl; `--dense` ist messbar kürzer.
 - [ ] **T99.9a — Klickbarer Prototyp.** `flow[]` im Schema (Screen → Ziel-Screen, Auslöser),
   Prototyp-Modus im Betrachter (Navigation innerhalb der Sandbox über `postMessage` an die
   Seite, nie Navigation der PWA), Pfad-Anzeige/Zurück, Gate-Regel „toter Link im Flow“.
