@@ -3,7 +3,7 @@ taskId: T96.5
 loop: ralph-hub
 repo: AncientVoid
 baseSha: b697c9570a2faf20ce7b75190e2181302def50ba
-headSha: 6f90fb9684cf16be2611acf7b2216dcb089fed53
+headSha: 6e7c21f391fe1ea01826642df1a7757ab8917cee
 depsSatisfied: [T96.3, T96.4]
 tests:
   - cmd: npx vitest run packages/core/test/modules/fabric/plan-patch.test.ts
