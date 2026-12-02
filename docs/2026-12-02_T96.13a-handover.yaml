@@ -1,0 +1,52 @@
+handoverVersion: 1
+taskId: T96.13a
+loop: ralph-hub
+repo: AncientVoid
+baseSha: 07aaecf0037966d738247a9bf617a57ab0d3e120
+headSha: 17e7bd20a2d59313c12cab99bd18da7f22d8b970
+depsSatisfied: [T96.2a, T96.3, T96.4]
+depsDeferred:
+  - id: T96.6
+    note: Spike-Messbericht folgt; Adapter nutzt injizierbaren CLI-Runner ohne Server-API
+tests:
+  - cmd: npx vitest run packages/core/test/modules/fabric/entire-adapter.test.ts
+    result: green
+    evidence: stdout 13/13 (probe/prepare/observe/resolve/syncApproved, Q24 forged/stale, sync-policy, no downgrade)
+  - cmd: npx vitest run packages/core/test/modules/fabric/ packages/contracts/test/fabric/schemas.test.ts packages/contracts/test/approvals/policy.test.ts packages/core/test/modules/dark-factory/factory.test.ts apps/hub/test/modules/fabric/fabric.routes.test.ts apps/hubctl/test/fabric.test.ts
+    result: green
+    evidence: stdout 140/140 passed
+  - cmd: npm run typecheck
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:arch
+    result: green
+    evidence: stdout no dependency violations
+  - cmd: npm run check:epics
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:ids
+    result: green
+    evidence: stdout exit 0
+  - cmd: npx eslint packages/contracts/src/fabric/ packages/core/src/modules/fabric/entire-adapter.ts packages/core/src/modules/fabric/release-gate.ts packages/core/src/modules/fabric/service.ts packages/core/src/modules/fabric/observability.ts packages/core/src/modules/fabric/integration-controller.ts packages/core/src/modules/fabric/index.ts packages/core/test/modules/fabric/entire-adapter.test.ts
+    result: green
+    evidence: stdout exit 0
+gates:
+  - name: EntireAdapter + ProvenanceValidation (AC-P96-12/13 Q24)
+    result: green
+  - name: typecheck
+    result: green
+  - name: check:arch
+    result: green
+  - name: check:epics
+    result: green
+blockers: []
+provenance:
+  capture: none
+  checkpointId: null
+  manifestRef: null
+notes: >
+  Hub FabricEntireAdapter (probe/prepare/observe/resolve/syncApproved/restoreContext/cleanup)
+  ohne Entire-Server-API; Broker validateProvenanceManifest weist forged/stale ab;
+  Root-Profile required|best-effort + FabricSyncPolicy local-only|private-required;
+  keine stillen Downgrades; Quarantäne blockiert Sync/Promotion; Release-Gate konsumiert
+  ProvenanceValidation. T96.13b Factory-Hooks folgen. Nächste Aufgabe laut State T96.6.
