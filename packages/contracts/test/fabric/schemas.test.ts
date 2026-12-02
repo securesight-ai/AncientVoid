@@ -48,6 +48,8 @@ import {
   CheckpointBinding,
   HookEgressVerdict,
   HubHarnessManifest,
+  QualificationE2EReport,
+  QualificationScenarioResult,
   FactoryHarnessBundle,
   FactoryHarnessEmission,
   SessionCaptureVerdict,
@@ -1077,5 +1079,52 @@ describe("EPIC-P96 T96.11: FabricProjectView schema (AC-P96-11)", () => {
     });
     expect(view.topology).toBe("fabric");
     expect(view.captureSync.entireAdapter).toBe("deferred");
+  });
+
+  it("T96.12 Qualifikations-E2E: Scenario/Report mit SHA/REQ/Kosten", () => {
+    const scenario = QualificationScenarioResult.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      id: "scn-greenfield-3",
+      kind: "greenfield",
+      topology: "fabric-2",
+      status: "completed",
+      baseSha: sha(1),
+      finalSha: sha(9),
+      planRevision: 1,
+      satisfiedRequirements: ["REQ-P1-001", "REQ-P2-001", "REQ-P3-001"],
+      blockedRequirements: [],
+      coveredAc: ["AC-P96-1"],
+      coveredQ: ["Q01"],
+      costs: {
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        wallClockTicks: 4,
+        criticalPathTicks: 2,
+        budgetMinutesUsed: 4,
+        estimatedTokens: 3000,
+        humanInterventions: 0,
+        maxWorkers: 2,
+        packageCount: 3,
+      },
+      note: "fixture",
+      recordedAt: "2026-12-02T05:00:00.000Z",
+    });
+    expect(scenario.finalSha).toBe(sha(9));
+    expect(scenario.costs.packageCount).toBe(3);
+
+    const report = QualificationE2EReport.parse({
+      schemaVersion: FABRIC_SCHEMA_VERSION,
+      id: "qual-e2e-p96",
+      projectLabel: "T96.12",
+      worktreeBaseSha: sha(96),
+      scenarios: [scenario],
+      coveredAc: ["AC-P96-1"],
+      coveredQ: ["Q01"],
+      ok: true,
+      seed: 12,
+      recordedAt: "2026-12-02T05:01:00.000Z",
+      note: "ok",
+    });
+    expect(report.ok).toBe(true);
+    expect(report.worktreeBaseSha).toMatch(/^[0-9a-f]{40}$/);
   });
 });

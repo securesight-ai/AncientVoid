@@ -169,3 +169,10 @@ export {
   SessionCaptureRejectCode,
   SessionCaptureVerdict,
 } from "./harness-hooks.ts";
+export {
+  QualificationCostMetrics,
+  QualificationE2EReport,
+  QualificationScenarioKind,
+  QualificationScenarioResult,
+  QualificationTopology,
+} from "./qualification-e2e.ts";
