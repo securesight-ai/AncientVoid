@@ -213,6 +213,47 @@ describe("EPIC-P96 T96.8: Integration Controller / Release-Gate / CAS", () => {
     expect(ctrl.queue.nextQueued()).toBeUndefined();
   });
 
+  it("T96.15 (PM96-2): ein pass auf demselben Kandidaten schlägt kein fail — widersprüchliche Evidence blockiert", () => {
+    const cand = candidate();
+    const ctrl = new FabricIntegrationController();
+    const ev = (req: string, result: "pass" | "fail", runnerId = "runner-verifier-1") => ({ ...evidence(req, result, cand.combinedSha), id: `evidence-${req.toLowerCase()}-${result}-${runnerId}`, runnerId });
+    const result = ctrl.integrateAndEnqueue({
+      project: project(),
+      candidate: cand,
+      evidence: [ev("REQ-A-001", "pass"), ev("REQ-B-001", "pass"), ev("REQ-B-001", "fail"), ev("AC-P96-1", "pass")],
+      observedTargetSha: sha(1),
+      actor: { role: "integration", capabilities: integrationCaps },
+      at: at(2),
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error("expected block");
+    expect(result.gate.code).toBe("combined_fail");
+    expect(result.gate.blocked).toContain("REQ-B-001");
+  });
+
+  it("T96.15 (PM96-2): Evidence eines nicht vertrauenswürdigen Runners zählt am Gate nicht — Allowlist hier, nicht beim Producer", () => {
+    const cand = candidate();
+    const ctrl = new FabricIntegrationController();
+    const untrusted = { ...evidence("REQ-B-001", "pass", cand.combinedSha), runnerId: "builder-self-1" };
+    const input = (extra: { trustedRunnerIds?: readonly string[] } = {}) => ({
+      project: project(),
+      candidate: cand,
+      evidence: [evidence("REQ-A-001", "pass", cand.combinedSha), untrusted, evidence("AC-P96-1", "pass", cand.combinedSha)],
+      observedTargetSha: sha(1),
+      actor: { role: "integration" as const, capabilities: integrationCaps },
+      at: at(2),
+      ...extra,
+    });
+    const blocked = ctrl.integrateAndEnqueue(input());
+    expect(blocked.ok).toBe(false);
+    if (blocked.ok) throw new Error("expected block");
+    expect(blocked.gate.code).toBe("evidence_unknown");
+    expect(blocked.gate.blocked).toContain("REQ-B-001");
+    // Die Allowlist des Hub hebt den Runner — der Producer allein war vorher die einzige Schranke.
+    const allowed = ctrl.integrateAndEnqueue(input({ trustedRunnerIds: ["runner-verifier-1", "builder-self-1"] }));
+    expect(allowed.ok).toBe(true);
+  });
+
   it("Q15: Zielbranch-Drift invalidiert Evidence/Freigabe", () => {
     const cand = candidate(sha(9), sha(1));
     const gate = evaluateReleaseGate({

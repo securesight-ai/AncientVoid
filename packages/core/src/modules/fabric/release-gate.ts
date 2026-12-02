@@ -12,6 +12,7 @@ import {
   type SyncStatus,
 } from "@ancientvoid/contracts";
 import { provenanceValidationToReleaseCode } from "./entire-adapter.ts";
+import { isTrustedRunner } from "./evidence-producer.ts";
 
 /**
  * EPIC-P96 T96.8: deterministisches Release-Gate auf dem kombinierten Kandidaten.
@@ -44,6 +45,8 @@ export interface EvaluateReleaseGateInput {
   /** Beobachteter Sync-Status (private-required braucht verified-remote). */
   syncStatus?: SyncStatus;
   cancelled?: boolean;
+  /** T96.15: Runner-Allowlist des Hub für Evidence — ohne Liste gelten die vertrauten Präfixe wie im Producer. */
+  trustedRunnerIds?: readonly string[];
 }
 
 function verdict(partial: {
@@ -67,7 +70,11 @@ function mandatoryIds(project: ProjectSpec): string[] {
   return [...project.requirements, ...project.acceptanceCriteria, ...project.nfrs];
 }
 
-/** Beste Evidence je Requirement auf dem kombinierten SHA (pass > fail > stale/unknown). */
+/**
+ * Evidence je Requirement auf dem kombinierten SHA. T96.15 (PM96-2): ein `fail` auf demselben
+ * Kandidaten schlägt jedes `pass` — gleicher SHA heißt gleicher Code, ein Fix erzeugt einen neuen
+ * Kandidaten. Sonst pass > stale > unknown.
+ */
 function pickEvidence(
   evidence: readonly Evidence[],
   requirement: string,
@@ -77,6 +84,8 @@ function pickEvidence(
     (e) => e.requirement === requirement && e.candidateSha === candidateSha,
   );
   if (matches.length === 0) return undefined;
+  const failed = matches.find((e) => e.result === "fail");
+  if (failed) return failed;
   const rank = (r: Evidence["result"]): number =>
     r === "pass" ? 0 : r === "fail" ? 1 : r === "stale" ? 2 : 3;
   return [...matches].sort((a, b) => rank(a.result) - rank(b.result))[0];
@@ -205,6 +214,13 @@ export function evaluateReleaseGate(input: EvaluateReleaseGateInput): ReleaseGat
       blocked.push(id);
       failCode ??= "evidence_sha_mismatch";
       failDetail ||= `Evidence ${ev.id} baseSha ${ev.baseSha} ≠ Kandidat-Base ${candidate.baseSha}`;
+      continue;
+    }
+    if (!isTrustedRunner(ev.runnerId, input.trustedRunnerIds)) {
+      // T96.15: Vertrauen wird am Gate geprüft, nicht nur dort, wo Evidence entsteht.
+      blocked.push(id);
+      failCode ??= "evidence_unknown";
+      failDetail ||= `Evidence ${ev.id} für ${id}: Runner ${ev.runnerId} nicht vertrauenswürdig`;
       continue;
     }
     if (ev.result !== "pass") {

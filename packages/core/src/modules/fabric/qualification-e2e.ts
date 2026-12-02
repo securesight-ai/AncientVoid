@@ -54,6 +54,9 @@ const INTEGRATION_CAPS: FabricCapability[] = [
   "verification.run",
 ];
 
+/** T96.15: das Harness vertraut nur seinem eigenen Runner — am Gate deklariert, nicht per Präfix. */
+const QUAL_TRUSTED_RUNNERS = ["runner-qual-e2e"] as const;
+
 export interface RunQualificationE2EInput {
   /** Ausgangs-SHA des AncientVoid-Worktrees (Berichtskopf). */
   worktreeBaseSha: string;
@@ -309,6 +312,7 @@ function integrateHappy(
       evidence,
       observedTargetSha: opts.observedTip ?? baseSha,
       actor: { role: "integration", capabilities: INTEGRATION_CAPS },
+      trustedRunnerIds: QUAL_TRUSTED_RUNNERS,
       cancelled: runtime.snapshot().cancelledAt != null,
     });
     if (project.promotion === "shadowed") {
@@ -343,6 +347,7 @@ function integrateHappy(
     evidence,
     observedTargetSha: opts.observedTip ?? baseSha,
     actor: { role: "integration", capabilities: INTEGRATION_CAPS },
+    trustedRunnerIds: QUAL_TRUSTED_RUNNERS,
     at: ctx.nextAt(),
     runtime,
   });
@@ -838,6 +843,7 @@ function runCancelScenario(ctx: ScenarioCtx): QualificationScenarioResultT {
     evidence: [],
     observedTargetSha: baseSha,
     actor: { role: "integration", capabilities: INTEGRATION_CAPS },
+    trustedRunnerIds: QUAL_TRUSTED_RUNNERS,
     cancelled: true,
   });
   const ok =
@@ -1102,6 +1108,7 @@ function runControlledFailScenario(ctx: ScenarioCtx): QualificationScenarioResul
     evidence: [],
     observedTargetSha: baseSha,
     actor: { role: "integration", capabilities: INTEGRATION_CAPS },
+    trustedRunnerIds: QUAL_TRUSTED_RUNNERS,
     at: ctx.nextAt(),
     runtime,
   });

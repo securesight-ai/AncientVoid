@@ -47,6 +47,8 @@ export interface IntegrateAndEnqueueInput {
   provenanceValidation?: ProvenanceValidation;
   syncStatus?: SyncStatus;
   cancelled?: boolean;
+  /** T96.15: Runner-Allowlist des Hub — reicht das Gate durch. */
+  trustedRunnerIds?: readonly string[];
   at: string;
   /** Optional: Outbox an Runtime anhängen (idempotent). */
   runtime?: FabricProjectRuntime;
@@ -228,6 +230,7 @@ export class FabricIntegrationController {
     if (input.provenanceValidation !== undefined) gateInput.provenanceValidation = input.provenanceValidation;
     if (input.syncStatus !== undefined) gateInput.syncStatus = input.syncStatus;
     if (input.cancelled !== undefined) gateInput.cancelled = input.cancelled;
+    if (input.trustedRunnerIds !== undefined) gateInput.trustedRunnerIds = input.trustedRunnerIds;
     const gate = evaluateReleaseGate(gateInput);
 
     if (!gate.ok) {

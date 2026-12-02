@@ -59,7 +59,8 @@ function verdict(partial: {
   });
 }
 
-function isTrustedRunner(
+/** T96.15: dieselbe Regel für Producer und Release-Gate — Allowlist des Hub, sonst Präfixe. */
+export function isTrustedRunner(
   runnerId: string,
   allowlist: readonly string[] | undefined,
 ): boolean {
