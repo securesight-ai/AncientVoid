@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BREAKPOINTS, DesignPlan } from "@ancientvoid/contracts";
-import { flowTrigger, nextScreen, NOTES_MAX, NOTE_MAX, addNote, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, fitScale, mediaBreakpoints, multiDevices, oriented, screenFile, variantsOf } from "../../src/features/mockups/mockups-model.ts";
+import { findingsOfScreen, parseFindingKey, readCheckReport, flowTrigger, nextScreen, NOTES_MAX, NOTE_MAX, addNote, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, fitScale, mediaBreakpoints, multiDevices, oriented, screenFile, variantsOf } from "../../src/features/mockups/mockups-model.ts";
 
 const plan = DesignPlan.parse({
   schema: 1,
@@ -135,5 +135,40 @@ describe("Prototyp-Übergänge (EPIC-P99 T99.9a)", () => {
   it("flowTrigger nimmt nur die Nachricht von wire.js an", () => {
     expect(flowTrigger({ mockup: "flow", trigger: "weiter" })).toBe("weiter");
     for (const bad of [null, "weiter", { trigger: "x" }, { mockup: "other", trigger: "x" }, { mockup: "flow", trigger: 3 }]) expect(flowTrigger(bad)).toBeNull();
+  });
+});
+
+describe("Prüfstatus (T99.14)", () => {
+  const raw = {
+    generatedAt: "2026-12-05T11:00:00.000Z",
+    floorFindings: 3,
+    render: { requested: true, ran: false, reason: "kein Browser" },
+    screens: [
+      { key: "start/lo/a", findings: [{ rule: "floor.lang", tier: "floor", title: "Seitensprache fehlt", message: "x" }, { rule: "reflex.lorem", tier: "reflex", title: "Blindtext", message: "y", overridden: { reason: "bewusst" } }, { rule: "finish.z-index", tier: "finish", title: "z", message: "z" }] },
+      { key: "detail/lo/b", findings: [{ rule: "floor.contrast", tier: "floor", title: "Kontrast", message: "k", at: "p" }] },
+    ],
+    review: { floor: 1, reflex: 0, finish: 0, findings: [{ rule: "review.allgemein", tier: "floor", title: "Durchsicht", message: "Aktion fehlt", screen: "start/lo/a" }] },
+  };
+
+  it("liest Zahlen, überstimmte Befunde zählen nicht, Render-Lücke bleibt sichtbar", () => {
+    const r = readCheckReport(raw)!;
+    expect(r.floor).toBe(3);
+    expect(r.reflex).toBe(0);
+    expect(r.finish).toBe(1);
+    expect(r.renderMissing).toBe("kein Browser");
+    expect(r.review).toEqual({ floor: 1, reflex: 0, finish: 0 });
+  });
+
+  it("Unlesbares ist ungeprüft, nie grün", () => {
+    expect(readCheckReport(null)).toBeNull();
+    expect(readCheckReport({ generatedAt: 3 })).toBeNull();
+    expect(readCheckReport({ generatedAt: "x", screens: "kaputt" })).toBeNull();
+  });
+
+  it("Fundstelle springt zu Screen, Auflösung und Variante; Befunde pro Screen mit Floor zuerst", () => {
+    expect(parseFindingKey("detail/lo/b")).toEqual({ screen: "detail", fidelity: "lo", variant: "b" });
+    expect(parseFindingKey("unsinn")).toBeNull();
+    const own = findingsOfScreen(readCheckReport(raw)!, "start");
+    expect(own.map((f) => f.rule)).toEqual(["floor.lang", "review.allgemein", "finish.z-index"]);
   });
 });

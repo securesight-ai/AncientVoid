@@ -45,3 +45,21 @@
 .mk-prompt { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 40rem; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); font-size: var(--text-sm); margin: 4px 0 0; }
 /* Prototyp-Pfad */
 .mk-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: var(--text-sm); }
+
+/* Prüfstatus (T99.14) */
+.mk-checks { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3); display: grid; gap: var(--space-2); }
+.mk-checks h3 { margin: 0; font-size: var(--text-sm); }
+.mk-checks-counts { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: 0; }
+.mk-tier { padding: 0 var(--space-2); border-radius: var(--radius); background: var(--bg-elev); }
+.mk-tier-floor.on { background: var(--err); color: var(--bg); }
+.mk-checks-age { color: var(--fg-dim); font-size: var(--text-xs); }
+.mk-findings { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.mk-finding-floor { border-left: 3px solid var(--err); padding-left: var(--space-2); }
+.mk-floor-warn { color: var(--err); margin: 0; }
+.mk-finding { margin: 0; }
+.mk-tier-reflex { color: var(--fg); }
+.mk-tier-finish { color: var(--fg-dim); }
+
+/* Komponenten (T99.15) */
+.mk-components { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3); }
+.mk-components-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: end; }

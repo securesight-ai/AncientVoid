@@ -80,6 +80,54 @@ test.describe("Entwürfe (EPIC-P99, ADR-0144)", () => {
     expect(geometry.frame).toBeGreaterThan(geometry.inner * 0.6);
   });
 
+  test("Handy 390×844: Echt-Modus füllt die Breite ohne Rahmen und ohne seitliches Scrollen (AC-P99-3)", async ({ app, hub }) => {
+    seed(hub.alpha);
+    await app.setViewportSize({ width: 390, height: 844 });
+    await openPage(app);
+    await app.locator('[data-testid="mockup-set"][data-status="ok"]').click();
+    await app.getByTestId("mk-mode-real").click();
+    await expect(app.getByTestId("mk-iframe")).toBeVisible({ timeout: 15_000 });
+    const g = await app.evaluate(() => {
+      const f = document.querySelector('[data-testid="mk-iframe"]') as HTMLIFrameElement;
+      return { frame: Math.round(f.getBoundingClientRect().width), scroll: document.documentElement.scrollWidth, inner: window.innerWidth, border: getComputedStyle(f).borderLeftWidth };
+    });
+    expect(g.inner).toBe(390);
+    expect(g.scroll).toBeLessThanOrEqual(390);
+    expect(g.frame).toBeGreaterThanOrEqual(340);
+  });
+
+  test("Wechsel zwischen Modi und Varianten bleibt flüssig: längster Frame unter Budget (AC-P99-4, K2-Stichprobe)", async ({ app, hub }) => {
+    seed(hub.alpha);
+    await openPage(app);
+    await app.locator('[data-testid="mockup-set"][data-status="ok"]').click();
+    await expect(app.getByTestId("mk-iframe")).toBeVisible({ timeout: 15_000 });
+    await app.evaluate(() => {
+      const w = window as unknown as { __maxFrame: number; __stop: boolean };
+      w.__maxFrame = 0;
+      w.__stop = false;
+      let last = performance.now();
+      const tick = (now: number): void => {
+        w.__maxFrame = Math.max(w.__maxFrame, now - last);
+        last = now;
+        if (!w.__stop) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    for (const m of ["multi", "compare", "frame"]) {
+      await app.getByTestId(`mk-mode-${m}`).click();
+      await app.waitForTimeout(250);
+    }
+    await app.locator('[data-testid="mk-variant"]', { hasText: "B" }).click();
+    await app.waitForTimeout(250);
+    const max = await app.evaluate(() => {
+      const w = window as unknown as { __maxFrame: number; __stop: boolean };
+      w.__stop = true;
+      return w.__maxFrame;
+    });
+    // Großzügiges CI-Budget (Stichprobe, kein Dauerlauf); die Zahl steht im Test-Anhang.
+    expect(max).toBeLessThan(500);
+  });
+
   test("Entscheidung wird in design-plan.json festgehalten", async ({ app, hub }) => {
     seed(hub.alpha);
     await openPage(app);
@@ -89,6 +137,53 @@ test.describe("Entwürfe (EPIC-P99, ADR-0144)", () => {
     await expect(app.getByRole("status").filter({ hasText: "Entscheidung festgehalten" })).toBeVisible({ timeout: 15_000 });
     const saved = JSON.parse(readFileSync(join(hub.alpha, "docs", "mockups", "demo", "design-plan.json"), "utf8")) as { decision: { variants: Record<string, string> } };
     expect(saved.decision.variants).toEqual({ start: "b" });
+  });
+
+  test("Prüfstatus: Floor/Reflex/Finish, Render-Lücke sichtbar, Fundstelle springt, Entscheidung bleibt möglich (T99.14)", async ({ app, hub }) => {
+    seed(hub.alpha);
+    mkdirSync(join(hub.alpha, "docs", "mockups", "demo", "verify"), { recursive: true });
+    writeFileSync(
+      join(hub.alpha, "docs", "mockups", "demo", "verify", "report.json"),
+      JSON.stringify({
+        schema: 1,
+        id: "demo",
+        generatedAt: "2026-12-05T11:00:00.000Z",
+        floorFindings: 1,
+        render: { requested: true, ran: false, reason: "kein Browser", widths: [], durationMs: 0 },
+        screens: [
+          { key: "start/lo/a", findings: [{ rule: "reflex.lorem", tier: "reflex", title: "Blindtext", message: "Lorem ipsum im Text.", screen: "start/lo/a" }] },
+          { key: "start/lo/b", findings: [{ rule: "floor.contrast", tier: "floor", title: "Kontrast unter 4,5 : 1", message: "Kontrast 2.1 : 1", screen: "start/lo/b", at: "p" }] },
+        ],
+      }),
+    );
+    await openPage(app);
+    await app.locator('[data-testid="mockup-set"][data-status="ok"]').click();
+    await expect(app.getByTestId("mk-checks-floor")).toContainText("Floor 1", { timeout: 15_000 });
+    await expect(app.getByTestId("mk-checks-render-missing")).toContainText("kein Browser");
+    await expect(app.getByTestId("mk-finding")).toHaveCount(2);
+    // Fundstelle der Variante B anspringen
+    await app.getByTestId("mk-finding").filter({ hasText: "Kontrast" }).getByRole("button").click();
+    await expect(app.locator('[data-testid="mk-variant"][aria-pressed="true"]')).toHaveText("B");
+    // roter Floor sperrt die Entscheidung nicht, markiert sie aber
+    await expect(app.getByTestId("mk-decide-floor")).toBeVisible();
+    await app.getByTestId("mk-decide").click();
+    await expect(app.getByRole("status").filter({ hasText: "Entscheidung festgehalten" })).toBeVisible({ timeout: 15_000 });
+  });
+
+  test("Komponenten: lokale Quelle antwortet, nicht eingerichtete Registry wird benannt, Plan-Auswahl sichtbar (AC-P99-11b)", async ({ app, hub }) => {
+    seed(hub.alpha);
+    const root = join(hub.alpha, "docs", "mockups");
+    writeFileSync(join(root, "components.json"), JSON.stringify({ components: [{ ref: { name: "hero" }, title: "Hero-Block", description: "Großer Einstieg", framework: "html", license: "MIT" }] }));
+    writeFileSync(join(root, "demo", "design-plan.json"), JSON.stringify({ ...PLAN, components: [{ source: "local", name: "hero", version: "1" }] }));
+    await openPage(app);
+    await app.locator('[data-testid="mockup-set"][data-status="ok"]').click();
+    await app.getByTestId("mk-components").locator("summary").click();
+    await expect(app.getByTestId("mk-components-chosen")).toContainText("local:hero@1");
+    await app.getByTestId("mk-components-q").fill("hero");
+    await app.getByTestId("mk-components-go").click();
+    await expect(app.getByTestId("mk-component")).toHaveCount(1, { timeout: 15_000 });
+    await expect(app.getByTestId("mk-component")).toContainText("local:hero");
+    await expect(app.getByTestId("mk-components-note")).toContainText("nicht eingerichtet");
   });
 
   test("Nebeneinander: Handy, Tablet und PC gleichzeitig in echten Breiten; Vergleich zeigt A und B", async ({ app, hub }) => {

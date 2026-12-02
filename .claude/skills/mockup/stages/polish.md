@@ -5,8 +5,9 @@ Ziel: Befunde in fester Reihenfolge abarbeiten, jeder Pass mit Re-Prüfung.
 Reihenfolge: **Abstände → Farbe → Icons → Text → Schrift → Layout → Details → Bewegung.**
 Pro Pass: nur diese Art Änderung, dann `hubctl mockup verify <id>`; Floor darf nie steigen.
 
-Vor jedem Pass ein **Inventar** sichern (Überschriften, Links, Felder, `data-flow`-Auslöser, Anmerkungen des
-Nutzers). Nach dem Pass vergleichen: geht etwas verloren, ist der Pass **fehlgeschlagen** und wird zurückgenommen.
+Vor jedem Pass die Datei sichern (Kopie), danach `hubctl mockup compare <vorher.html> <nachher.html>` — es
+vergleicht Überschriften, Links, Felder, Handler und `data-flow`-Auslöser. Exit 1 = etwas ging verloren: der Pass
+ist **fehlgeschlagen** und wird zurückgenommen. Anmerkungen des Nutzers prüfst du selbst gegen die Liste.
 
 Abbruch: Floor = 0 und keine offenen Anmerkungen. Dann `hi` zeigen (**Checkpoint**) und auf die Entscheidung
 in der Seite Entwürfe warten (nur der Mensch hält sie fest).
