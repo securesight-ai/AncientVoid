@@ -39,6 +39,8 @@ export function sameBlockReason(previous: string, next: string): boolean {
 
 /** Teil des Loop-Cursors (K7). */
 export interface DarkCursor {
+  /** Aufgaben des Laufs (Kennungen aus dem Epic); der Connector setzt sie beim Start. */
+  tasks?: string[];
   phase: DarkPhase;
   originalBranch?: string;
   /** Ohne Angabe `ralph/<Ziel>`. */
@@ -98,6 +100,8 @@ export interface DarkHost {
   pollMs: number;
   ciPollMs: number;
   cursor: DarkCursor;
+  /** Erledigte Aufgaben laut State-Datei (Wahrheit des Laufs) — für den Beleg nach dem Merge. */
+  doneTasks: () => string[];
   save(): void;
   closed(): boolean;
   note(kind: string, summary: string, payload: Record<string, unknown>): void;
@@ -747,7 +751,32 @@ export class DarkRun {
     this.gateEvent("merge", "green", "gemergt", prUrl);
     // Erst aufräumen, dann buchen: mit dem Ergebnis ist der Checkout wieder frei.
     await this.restore(true);
+    await this.setEvidence();
     this.settle({ result: "merged", prUrl });
+  }
+
+  /**
+   * Abschluss-Wächter (Nutzerauftrag 02.12.2026): die Checkbox ist Ausgabe des Gates. Nach dem
+   * Merge setzt der Hub den Beleg im Epic (Docs-PR über scripts/finish-gate.mjs tick); der Agent
+   * hakt selbst nichts ab (Regel K3 in check:epics). Fehlt das Skript im Projekt oder scheitert
+   * der Aufruf, bleibt es laut bei einer Notiz — der Merge selbst steht.
+   */
+  private async setEvidence(): Promise<void> {
+    const script = join(this.h.project, "scripts", "finish-gate.mjs");
+    const pr = this.h.cursor.pr;
+    const tasks = [...new Set(this.h.doneTasks())].filter((t) => (this.h.cursor.tasks ?? []).includes(t)).slice(0, 60);
+    const base = { source: "ralph-hub", epic: this.h.target, mode: "dark" };
+    if (!existsSync(script) || !pr || tasks.length === 0) {
+      const reason = !existsSync(script) ? "finish-gate.mjs fehlt im Projekt" : !pr ? "kein PR" : "keine erledigte Aufgabe";
+      this.h.note("loop.evidence", `ralph-hub dark: Beleg im Epic nicht gesetzt — ${reason}`, { ...base, ok: false, reason, tasks: tasks.length });
+      return;
+    }
+    const result = await this.run(["env", `FINISH_GATE_GH=${this.h.gh}`, process.execPath, script, "tick", "--pr", String(pr.number), "--epic", this.h.target.replace(/^EPIC-/, ""), "--tasks", tasks.join(",")], COMMAND_TIMEOUT_MS * 2, this.h.project).catch((err: unknown) => {
+      if (err instanceof Closed) throw err;
+      return null;
+    });
+    if (result?.code === 0) this.h.note("loop.evidence", `ralph-hub dark: Beleg im Epic gesetzt für ${tasks.length} Aufgabe(n) — Docs-PR`, { ...base, ok: true, tasks: tasks.length, result: clip(firstLine(result.stdout), 300) });
+    else this.h.note("loop.evidence", "ralph-hub dark: Beleg im Epic nicht gesetzt", { ...base, ok: false, tasks: tasks.length, reason: clip(firstLine(result?.stderr ?? "unbekannt"), 200) });
   }
 
   /**

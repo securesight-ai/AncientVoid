@@ -78,6 +78,29 @@ describe("AC-P91-2: Merge nur bei Grün", () => {
     for (const event of run.ctx.events) expect(JSON.stringify(event).length).toBeLessThan(4 * 1024);
   });
 
+  it("Abschluss-Wächter: der Agent bekommt Regel 8; fehlt das Skript im Projekt, bleibt der Beleg laut aus — der Merge steht", async () => {
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "merged" });
+    expect(world.prompts.some((p) => p.includes("Hake Aufgaben im Epic nicht selbst ab"))).toBe(true);
+    expect(run.payloads("loop.evidence")).toMatchObject([{ ok: false, reason: "finish-gate.mjs fehlt im Projekt" }]);
+  });
+
+  it("Abschluss-Wächter: nach dem Merge setzt der Hub den Beleg — PR, Epic, erledigte Aufgaben, gh des Hub, im Projekt-Checkout", async () => {
+    const calls = join(world.dir, "finish-gate.calls");
+    mkdirSync(join(world.dir, "scripts"), { recursive: true });
+    writeFileSync(
+      join(world.dir, "scripts", "finish-gate.mjs"),
+      `import { appendFileSync } from "node:fs";\nappendFileSync(${JSON.stringify(calls)}, JSON.stringify({ args: process.argv.slice(2), gh: process.env.FINISH_GATE_GH, cwd: process.cwd() }) + "\\n");\nconsole.log(JSON.stringify({ ok: true, tasks: ["T1.1"] }));\n`,
+    );
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "merged" });
+    const call = JSON.parse(readFileSync(calls, "utf8"));
+    expect(call.args).toEqual(["tick", "--pr", "1", "--epic", "X", "--tasks", "T1.1"]);
+    expect(call.gh).toMatch(/fake-gh$/);
+    expect(call.cwd).toBe(world.dir);
+    expect(run.payloads("loop.evidence")).toMatchObject([{ ok: true, tasks: 1 }]);
+  });
+
   it("die Review läuft mit frischer State-Datei, geprüftem Bereich und ohne eigene Betriebsart", async () => {
     mkdirSync(join(world.dir, ".ralph"), { recursive: true });
     // Altes grünes Urteil unter dem Namen von ADR-0113 — darf nichts freigeben.
