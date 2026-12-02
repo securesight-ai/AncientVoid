@@ -61,7 +61,7 @@ gelesen (T99.9, Premortem 5).
 - **Prüfung (M2):** Gate-Engine statisch (Floor/Reflex/Finish, ≥ 40 eigenformulierte Regeln),
   Render-Prüfung an ≥ 5 Breiten mit dem vorhandenen Playwright, Fresh-Context-Review über das
   bestehende `reviews`-Modul, geordnete Nachbesserungs-Pässe mit Re-Prüfung.
-- ADR (nächstfreie Nummer, Stand heute 0143), i18n (Englisch-Pfad), Guide-Eintrag, E2E-Specs,
+- ADR (nächstfreie Nummer, Stand beim Schreiben 0143; durch Dark Fabric belegt, daher 0144), i18n (Englisch-Pfad), Guide-Eintrag, E2E-Specs,
   P000-Eintrag.
 
 ### Out
@@ -262,7 +262,7 @@ und Kataloge sind Plug-ins dahinter:
 ## 4. Aufgaben
 
 ### M1 — Sicht und Workflow (Nutzen sofort)
-- [x] **T99.1 — ADR + Vertrag.** ADR (0143 oder nächstfreie), Typen `MockupSet`, `MockupScreen`,
+- [x] **T99.1 — ADR + Vertrag.** ADR 0144 (0143 wurde währenddessen von Dark Fabric belegt), Typen `MockupSet`, `MockupScreen`,
   `DesignPlan` (Schema v1) in `packages/contracts`; Schema-Test mit gültigem/ungültigem Fixture;
   `unknownFields` sichtbar. *Messlatte: K5, K7.*
 - [ ] **T99.2 — Hub-Modul `mockups`.** Liste/Plan/Screen/Kit-Routen, CSP, Pfad-Grenze, Einzeldatei-
