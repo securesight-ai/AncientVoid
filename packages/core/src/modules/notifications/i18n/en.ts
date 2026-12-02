@@ -18,6 +18,8 @@ export const en: Record<keyof typeof de, string> = {
   "notification.loop_hold": "{project} · loop is waiting for you",
   "notification.loop_broken": "{project} · loop disturbed",
   "notification.loop_escalated": "{project} · loop escalated (level {level})",
+  "notification.loop_done": "{project} · loop finished",
+  "notification.loop_stopped": "{project} · loop stopped",
   "notification.budget_paused": "{project} · budget reached, paused",
   "notification.applied": "{project} · applied to the project",
   "notification.writer_takeover": "{project} · device taken over",

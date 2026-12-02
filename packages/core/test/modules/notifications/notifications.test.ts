@@ -218,7 +218,44 @@ describe("BUG-0339: Zugende einer Loop-Session ist keine Meldung", () => {
     expect(notificationFor(ev({ kind: "session.turn_end", reason: "end_turn" }), agentCtx)).toMatchObject({ level: "success", title: "alpha · Zug fertig" });
     expect(notificationFor(ev({ kind: "session.turn_end", reason: "error", detail: "boom" }), loopCtx)).toMatchObject({ level: "error", title: "alpha · Zug fehlgeschlagen" });
   });
+});
 
+describe("BUG-0340: loop.notify nach Status und Stufe, mit Ziel des Laufs und PR", () => {
+  const ev = (payload: Record<string, unknown>) => ({ seq: 1, ts: "t", sessionId: "s", type: "system", summary: "x", payload, blobRef: null }) as never;
+  const loopCtx = { adapter: "loop:ralph-hub", project: "/p/alpha" };
+  const agentCtx = { adapter: "cursor", project: "/p/alpha" };
+
+  it("BUG-0340: Dark gemergt ist ein Ergebnis mit Epic und PR, kein „eskaliert“", () => {
+    expect(notificationFor(ev({ kind: "loop.notify", mode: "dark", status: "merged", level: "1", epic: "EPIC-P96", reason: "Dark-Lauf gemergt", prUrl: "https://x/pr/674" }), loopCtx)).toEqual({
+      level: "success",
+      title: "EPIC-P96 · Loop fertig",
+      detail: "Dark-Lauf gemergt · PR: https://x/pr/674",
+      kind: "loop.notify",
+      messageKey: "notification.loop_done",
+      params: { project: "EPIC-P96" },
+    });
+    expect(notificationFor(ev({ kind: "loop.notify", mode: "dark", status: "shadowed", level: "1", epic: "EPIC-P96", reason: "Shadow" }), loopCtx)).toMatchObject({ level: "success", title: "EPIC-P96 · Loop fertig" });
+  });
+
+  it("BUG-0340: ein blockierter oder gescheiterter Dark-Lauf meldet sich nur über loop.hold — nicht doppelt", () => {
+    for (const status of ["blocked", "failed", "budget_exhausted"]) {
+      expect(notificationFor(ev({ kind: "loop.notify", mode: "dark", status, level: "2", epic: "EPIC-P96", reason: "Gate ci rot" }), loopCtx)).toBeNull();
+    }
+    expect(notificationFor(ev({ kind: "loop.hold", epic: "EPIC-P96", gate: "ci", reason: "Gate ci: CI rot: verify — „Weiter“ nimmt den Lauf wieder auf", prUrl: "https://x/pr/674" }), loopCtx)).toEqual({
+      level: "warning",
+      title: "EPIC-P96 · Loop wartet auf dich",
+      detail: "Gate ci: CI rot: verify — „Weiter“ nimmt den Lauf wieder auf · PR: https://x/pr/674",
+      kind: "loop.hold",
+      messageKey: "notification.loop_hold",
+      params: { project: "EPIC-P96" },
+    });
+  });
+
+  it("BUG-0340: nicht-Dark am Menschen-Gate heißt „wartet auf dich“, Stufe 2 „gestoppt“, fremde Stufen bleiben Eskalation", () => {
+    expect(notificationFor(ev({ kind: "loop.notify", status: "wartend", level: "1", epic: "EPIC-T1", reason: "Gate grün, Agent-Review grün — wartet auf Abnahme" }), loopCtx)).toMatchObject({ level: "warning", title: "EPIC-T1 · Loop wartet auf dich", messageKey: "notification.loop_hold" });
+    expect(notificationFor(ev({ kind: "loop.notify", status: "blocked", level: "2", epic: "EPIC-T1", reason: "Agent-Review blockiert" }), loopCtx)).toMatchObject({ level: "warning", title: "EPIC-T1 · Loop gestoppt", messageKey: "notification.loop_stopped" });
+    expect(notificationFor(ev({ kind: "loop.notify", level: "3", reason: "Exit 3" }), loopCtx)).toMatchObject({ level: "warning", title: "alpha · Loop eskaliert (Stufe 3)", messageKey: "notification.loop_escalated" });
+  });
 });
 
 describe("EPIC-P61 T61.7: messageKey und Params für determinierte Texte", () => {

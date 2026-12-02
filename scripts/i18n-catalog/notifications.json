@@ -69,6 +69,18 @@
   },
   {
    "match": null,
+   "key": "notification.loop_done",
+   "de": "{project} · Loop fertig",
+   "en": "{project} · loop finished"
+  },
+  {
+   "match": null,
+   "key": "notification.loop_stopped",
+   "de": "{project} · Loop gestoppt",
+   "en": "{project} · loop stopped"
+  },
+  {
+   "match": null,
    "key": "notification.budget_paused",
    "de": "{project} · Budget erreicht, pausiert",
    "en": "{project} · budget reached, paused"

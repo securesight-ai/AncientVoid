@@ -45,6 +45,11 @@ export function notificationFor(event: NormalizedEvent, ctx: NotificationContext
   const kind = typeof payload.kind === "string" ? payload.kind : "";
   const where = projectName(ctx.project);
   const text = (value: unknown): string | null => (typeof value === "string" && value.length > 0 ? value : null);
+  // BUG-0340: Loop-Meldungen nennen das Ziel des Laufs (Epic, Aufgabe, Bug), nicht den Projektordner,
+  // und hängen den PR an, wenn es einen gibt.
+  const loop = text(payload.epic) ?? where;
+  const prUrl = text(payload.prUrl);
+  const withPr = (detail: string | null): string | null => (prUrl ? `${detail ? `${detail} · ` : ""}PR: ${prUrl}` : detail);
   switch (kind) {
     // EPIC-P97: one warning each — as an error it would count as the run's one failure.
     case "access.needed":
@@ -101,11 +106,25 @@ export function notificationFor(event: NormalizedEvent, ctx: NotificationContext
       return { level: "warning", title: `${where} · Freigabe nötig`, detail: "Eine Antwort wartet in den Freigaben.", kind, messageKey: "notification.approval_needed", params: { project: where } };
     // EPIC-P19: ein Loop meldet selbst, wann er eine Person braucht oder gestört ist (AC-P19-2, K9).
     case "loop.hold":
-      return { level: "warning", title: `${where} · Loop wartet auf dich`, detail: text(payload.reason), kind, messageKey: "notification.loop_hold", params: { project: where } };
+      return { level: "warning", title: `${loop} · Loop wartet auf dich`, detail: withPr(text(payload.reason)), kind, messageKey: "notification.loop_hold", params: { project: loop } };
     case "loop.broken":
-      return { level: "error", title: `${where} · Loop gestört`, detail: text(payload.reason), kind, messageKey: "notification.loop_broken", params: { project: where } };
-    case "loop.notify":
-      return { level: "warning", title: `${where} · Loop eskaliert (Stufe ${text(payload.level) ?? "?"})`, detail: text(payload.reason), kind, messageKey: "notification.loop_escalated", params: { project: where, level: text(payload.level) ?? "?" } };
+      return { level: "error", title: `${loop} · Loop gestört`, detail: withPr(text(payload.reason)), kind, messageKey: "notification.loop_broken", params: { project: loop } };
+    // BUG-0340: das Ergebnis nach Status/Stufe, nicht pauschal „eskaliert“ — andere Connectors
+    // (securesight-factory: Eskalationsstufe, „factory“) behalten das alte Wort.
+    case "loop.notify": {
+      const status = text(payload.status);
+      const level = text(payload.level);
+      const detail = withPr(text(payload.reason));
+      // Dark: alles außer gemergt/shadowed hat schon loop.hold gesetzt (mit Gate und Grund) — nicht doppelt.
+      if (payload.mode === "dark" && status !== "merged" && status !== "shadowed") return null;
+      // Nicht-Dark am Menschen-Gate: der Lauf hat gearbeitet und wartet auf Abnahme — dieselbe Meldung wie der Dark-Halt.
+      if (status === "wartend") return { level: "warning", title: `${loop} · Loop wartet auf dich`, detail, kind, messageKey: "notification.loop_hold", params: { project: loop } };
+      if (status === "merged" || status === "shadowed" || level === "1") {
+        return { level: "success", title: `${loop} · Loop fertig`, detail, kind, messageKey: "notification.loop_done", params: { project: loop } };
+      }
+      if (level === "2") return { level: "warning", title: `${loop} · Loop gestoppt`, detail, kind, messageKey: "notification.loop_stopped", params: { project: loop } };
+      return { level: "warning", title: `${loop} · Loop eskaliert (Stufe ${level ?? "?"})`, detail, kind, messageKey: "notification.loop_escalated", params: { project: loop, level: level ?? "?" } };
+    }
     case "session.budget_exceeded":
     case "session.daily_cap_exceeded":
       return { level: "warning", title: `${where} · Budget erreicht, pausiert`, detail: null, kind, messageKey: "notification.budget_paused", params: { project: where } };
