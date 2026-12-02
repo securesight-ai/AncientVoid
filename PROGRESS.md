@@ -1,5 +1,34 @@
 # PROGRESS — AncientVoid (Lagebericht)
 
+## 02.12.2026 — Hub von c9181194 auf 243e9726 (262 Commits), sauber übernommen
+
+Lage: Der laufende Hub (Start 30.11. 14:19) stand auf `c9181194`, main war **262 Commits
+voraus** (`243e9726`, Loop-Aufgabenliste EPIC-P96 UI-1). Ausgeliefert nach dem üblichen
+Ablauf: DB + WAL nach `data/backups/hub-vor-auslieferung-2026-12-02.db{,-wal}` kopiert,
+altes PWA-Bundle nach `data/backups/pwa-dist-c9181194-2026-12-02.tar.gz`,
+`git pull --ff-only`, `npm install` (neues Workspace **apps/broker**, EPIC-P97; plus
+`@fastify/static` 11, `@xterm/addon-search`, knip/vitest-Punkte), PWA-Neubau
+(`assets/index-DK3aL78I.js`), Neustart über `/tmp/hub-update-2026-12-02.sh`
+(detacht, Protokoll `/tmp/hub-neustart-watch.log`, Rückbau auf `c9181194` eingebaut).
+
+Nachweis: health 200 nach 2 s, `runtimeSha == checkoutSha == pwaSha == main == 243e9726`,
+`runtimeDirty` false, `consistent` true, `recovery finished recovered: 9 failed: 0 reaped: 0`,
+keine Fehler im Journal seit Neustart, fünf tmux-Worker blieben erhalten (die eigene
+Session lief währenddessen weiter). `/api/vcs-surfaces` und `/api/settings/pentest`
+liefern 401 statt 404 — die Datei `apps/hub/src/modules/vcs/vcs.routes.ts` existiert in
+`c9181194` noch nicht, der alte Prozess konnte die Route also nicht haben. Rückfall-Stand
+für einen erneuten Neustart: `c9181194` (Bundle im Backup).
+
+Neues sichtbar geprüft (Kratz-Hub auf 7399, eigene DB, Token nur gegen diese DB):
+Der Zugangs-Vermittler (EPIC-P97) scannt beim ersten Start und meldet
+`/home/kaib/.config/Deskflow/tls/deskflow.pem` **Modus 644** und drei Schlüssel ohne
+Passphrase — die Glocke im Live-Hub zeigt dieselbe Meldung. Pentest-Seite erklärt ehrlich,
+dass der `pentest`-Block in `hub.config.json` fehlt (bewusst nicht gesetzt).
+
+Fund + PR #678: Die Pentest-Statuszeile klebt (`configuration unreadablenever checked`) —
+Inline-`gap` ohne Flex-Container; Rechtecke gemessen Abstand 0, mit injiziertem
+`display:flex` 8 px. Fix (3 Zeilen CSS) als PR #678 gestellt, main nicht angefasst.
+
 ## 01.12.2026 — Terminal in herdr: Neuzeichnen und Auswahl (Sitzung ee88001e, zweite Runde)
 
 Lage: Nach #653 meldete das Handy „geht noch nicht, Darstellung noch nicht
