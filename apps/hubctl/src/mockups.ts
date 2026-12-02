@@ -9,7 +9,7 @@ import { listMockups, missingScreenFiles, mockupsDir, readMockup } from "@ancien
  * versioniert (`schema`) und sprachneutral; `--dense` ist die kurze Textform für Agenten (Kontext sparen).
  * Exit 0/1/2 = ok/Befund/Fehler (Skript-Skill-Muster).
  */
-export const MOCKUP_CLI_SCHEMA = 1;
+const MOCKUP_CLI_SCHEMA = 1;
 
 export interface MockupIo {
   out: Writable;
