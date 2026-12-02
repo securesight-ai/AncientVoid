@@ -1,6 +1,6 @@
 # EPIC-P98 — EARS-Störfall-Kriterien: Aus jedem Premortem-Risiko eine prüfbare Akzeptanzbedingung
 
-**Status:** offen (Entwurf auf ausdrücklichen Nutzerauftrag vom 30.11.2026; Umsetzung betrifft nur Doku, Skill-Vorlage und offene Epics — kein Produktcode) · **Phase:** P98 (Prozess-Epic, parallel zu allen Code-Phasen zulässig) · **Dauer:** 0,5–1 Agenten-Woche · **Tracker:** Issue folgt mit dem ersten PR (noch nicht angelegt)
+**Status:** offen (Entwurf auf ausdrücklichen Nutzerauftrag vom 30.11.2026; Umsetzung betrifft nur Doku, Skill-Vorlage und offene Epics — kein Produktcode) · **Phase:** P98 (Prozess-Epic, parallel zu allen Code-Phasen zulässig) · **Dauer:** 0,5–1 Agenten-Woche · **Tracker:** [#697](https://github.com/securesight-ai/AncientVoid/issues/697)
 **Abhängigkeit:** keine Code-Phase. Epic-Gating für Produktverhalten bleibt unberührt: P(n) startet erst, wenn die Exit-Kriterien von P(n−1) grün sind. Vorlage und Begründung: Evaluationsnotiz „Beads + EARS" (Hivemind, 30.11.2026) — übernommen wird nur die Schreibkonvention, kein Werkzeug.
 
 ## 1. Ziel

@@ -1,6 +1,6 @@
 # EPIC-P96 — Dark Fabric: autonome Multi-Factory-Produktion mit Git + Entire
 
-**Status:** Planungsentwurf, offen; Umsetzung braucht ausdrückliches Go · **Phase:** P96 · **Dauer:** nach Spike (T96.1/T96.6) neu schätzen; grob 4–6 Agenten-Wochen plus reale Messläufe · **Tracker:** noch nicht angelegt
+**Status:** Planungsentwurf, offen; Umsetzung braucht ausdrückliches Go · **Phase:** P96 · **Dauer:** nach Spike (T96.1/T96.6) neu schätzen; grob 4–6 Agenten-Wochen plus reale Messläufe · **Tracker:** [#696](https://github.com/securesight-ai/AncientVoid/issues/696)
 **Abschluss-Wächter:** finish-gate — Aufgaben werden nur mit Beleg (`scripts/finish-gate.mjs tick`, Regel K3 in `check:epics`) abgehakt; ein Agent hakt selbst nichts ab.
 
 **Abhängigkeit:** baut auf P91 Spur A (ADR-0129/0133), P19/ADR-0038, P26 Factory-Schnittstelle, P54/`ralph-hub` auf. P30/P31 bleiben On hold. Schwesterplan `securesight-factory` `0058` (Vergleichs-Orakel) über gemeinsamen Evidence-Contract. Architekturanhang: [docs/2026-11-30_dark-fabric-konzept.md](../docs/2026-11-30_dark-fabric-konzept.md). Ersetzt den geschlossenen, nicht gemergten Shadow-only-Entwurf (PR #572); Nummer P96 bewusst wiederverwendet.
