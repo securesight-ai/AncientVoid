@@ -300,8 +300,8 @@ und Kataloge sind Plug-ins dahinter:
   liegt in den Playbooks (Progressive Disclosure Level 3), die der Agent erst bei Bedarf liest. Der Funktionsumfang
   der geplanten Skill-Kette ist erhalten, die Checkpoints stehen in der Stufen-Tabelle.
 - [x] **T99.8 — `hubctl mockup`.** `new`, `validate`, `manifest --json`, `doctor`, `--json`/`--dense`, lokal ohne Hub
-  (`apps/hubctl/src/mockups.ts`); `verify` ist bis T99.10/T99.11 ein ehrlicher Fehler (Exit 2, „Kein Grün ohne
-  Prüfung“) statt einer vorgetäuschten Prüfung. Tests je Befehl; `--dense` ist messbar kürzer.
+  (`apps/hubctl/src/mockups.ts`); `verify` war bis T99.10/T99.11 ein ehrlicher Fehler (Exit 2, „Kein Grün ohne
+  Prüfung“) und ist seitdem echt. Tests je Befehl; `--dense` ist messbar kürzer.
 - [x] **T99.9a — Klickbarer Prototyp.** `flow[]` im Schema (T99.1), `docs/mockups/_kit/wire.js` meldet
   `data-flow`-Auslöser per `postMessage`, die Seite prüft die Quelle (nur eigene Iframes), folgt nur Kanten aus dem
   Plan und zeigt Pfad und Zurück. Der Render sperrt Links nach außen und Refresh-Weiterleitungen (Hinweis „Link
@@ -313,23 +313,49 @@ und Kataloge sind Plug-ins dahinter:
   Projekten dieses Hubs. Der Offline-Pfad ist per Muster-Test belegt (E2E blockiert Service Worker); Geräteprobe → P000.
 
 ### M2 — Prüfen und Nachbessern
-- [ ] **T99.10 — Gate-Engine v1.** Reine Funktion, ≥ 40 Regeln in drei Tiers, eigenformuliert,
-  je Regel Fixture-Test; Lizenzlese der Vorbilder protokolliert (`docs/` Notiz). Override mit
-  Begründung wird im Plan protokolliert.
-- [ ] **T99.11 — Render-Prüfung.** Playwright an ≥ 5 Breiten, Überlauf/Überdeckung/Tippfläche/
-  Konsole; Rückfall mit sichtbarem Hinweis; Messlauf-Beleg (Dauer pro Set).
-- [ ] **T99.12 — Fresh-Context-Review.** Reviewer-Session über `reviews`; gleiches Finding-
-  Format; Test, dass der Reviewer **keinen** Baukontext bekommt.
-- [ ] **T99.13 — Nachbesserungs-Pässe.** Reihenfolge Spacing → Farbe → Icons → Text → Schrift →
-  Layout → Details → Bewegung (neu formuliert), Re-Prüfung je Pass, Inventar-Schutz bei Redesign.
-- [ ] **T99.14 — Prüfstatus in der Seite.** Floor/Reflex/Finish je Screen, Fundstelle anspringen,
-  Prüfbericht-Alter; roter Floor sperrt „Entscheidung festhalten“ nicht, markiert sie aber.
-
+- [x] **T99.10 — Gate-Engine v1.** `packages/core/src/modules/mockups/gates/`: reine Funktion `runGates(html, config)`,
+  **46 Regeln** (14 Floor, 21 Reflex, 11 Finish), eigenformuliert, stabile Kennungen `tier.name`, je Regel Beispiel
+  gut/schlecht als Fixture (104 Tests laufen aus dem Katalog, ein Test pro Regel und Richtung). Statt eines
+  `rules/v1/*.json`-Verzeichnisses liegen Text und Prüfung **zusammen** in TypeScript (`rules-*.ts`) — eine Quelle, kein
+  Auseinanderlaufen; der Katalog ist über `GATE_CATALOG_VERSION` versioniert. Floor lässt sich nie überstimmen, Reflex nur
+  mit begründetem `gates.overrides[]`-Eintrag (`overridden.reason` bleibt im Bericht sichtbar). Kontrast rechnet nach
+  WCAG; die kleine HTML/CSS-Leseschicht (`scan.ts`) ist bewusst kein Parser. **Lizenzlese der Vorbilder:** es wurde kein
+  Regeltext, Skript oder Code aus hallmark/unslop/impeccable übernommen; die Regeln sind aus den Anforderungen (WCAG,
+  Handy-Tippflächen, Modell-Standards) neu formuliert — Attribution entfällt, weil nichts übernommen wurde.
+- [x] **T99.11 — Render-Prüfung.** `render-check.ts`: Playwright (dynamisch geladen, kein Laufzeit-Muss) an 360, 390, 820,
+  1180, 1440 px — Überlauf, zu breite und zu kleine (< 44 px nur bis 820 px) Bedienelemente, Überdeckung per
+  `elementFromPoint`, Konsolenfehler; Befunde werden je Mangel mit allen betroffenen Breiten zusammengefasst. Ohne Browser:
+  `render.ran=false` mit Grund, `hubctl mockup verify --render` endet mit **Exit 2** und „Render nicht gelaufen“ — nie ein
+  stilles Grün. `hubctl mockup verify` ist damit echt (schreibt `verify/report.json`, `--json`/`--dense`). Die Messung am
+  Vorlagen-Screen fand zwei echte Mängel (Kit-Nav 34 px breit, CSP-Meldung zu `frame-ancestors`), beide behoben.
+  *Messlauf-Beleg:* Vorlagen-Satz, 1 Screen × 5 Breiten ≈ 0,4 s (lokal, Chromium); eine Zeitreihe für größere Sätze folgt
+  mit T99.18.
+- [x] **T99.12 — Fresh-Context-Review.** `review.ts`: `buildReviewBrief` baut den Auftragstext **nur** aus Plan-Sicht
+  (Titel, Briefing, Richtung, Screens), Screen-HTML und Regelkatalog — ohne `session`, `decision`, Notizen oder frühere
+  Berichte (Test prüft das); `parseReviewFindings` liest das Antwort-Array in dasselbe Befundformat, zählt Unpassendes
+  als `rejected` und meldet Unlesbares (`unreadable`), nie still verworfen. `mergeReview` trägt die Befunde ein, Floor der
+  Durchsicht zählt in `floorFindings` mit („letzte Stimme bei Floor“). hubctl: `review-brief`, `review-merge`.
+  **Abweichung:** das `reviews`-Modul ist die Notiz-Rückmeldung von Menschen an Sessions, kein Reviewer-Starter — die
+  frische Session startet der Skill (`stages/verify.md`) über die vorhandene Session-Erzeugung.
+- [x] **T99.13 — Nachbesserungs-Pässe.** `polish.ts`: feste Reihenfolge `spacing → color → icons → text → type →
+  layout → details → motion`, `passOf`/`nextPass` ordnen Befunde zu und enden, sobald kein Floor offen ist; Inventar-Schutz
+  `inventoryOf`/`inventoryLoss` (Überschriften, Links, Felder, Handler, `data-flow`) mit Mehrfachzählung; hubctl
+  `compare <vorher> <nachher>` (Exit 1 bei Verlust). Stufen-Playbook `polish.md` nennt die Befehle.
+- [x] **T99.14 — Prüfstatus in der Seite.** Bereich „Prüfung“ im Betrachter: Floor/Reflex/Finish, Alter des Berichts,
+  „Render nicht gelaufen“ als Warnung, frische Durchsicht, Befunde des Screens mit Sprung zur Fundstelle
+  (Screen/Variante/Auflösung); roter Floor sperrt „Diese Variante nehmen“ nicht, markiert sie aber. Unlesbarer Bericht
+  = „ungeprüft“, nie grün (Modelltest). E2E belegt Zahlen, Warnung, Sprung und Entscheidung.
 ### M3 — Komponentenquellen (beschlossen) und Optionales
-- [ ] **T99.15 — Komponentenquellen.** Vertrag `ComponentSource` + ADR (§3.10); Adapter `local`
-  und `shadcn-registry` (HTTP/JSON, Namespaces), Contract-Suite, Ranking gegen Plan-Kontext
-  (eigener Nachbau des `get_inspiration`-Gedankens), `components[]` im Plan, Anzeige in der
-  Seite. Fixtures statt Fremdnetz im Test; `mcp`-Transport und 21st bleiben spätere Plug-ins.
+- [x] **T99.15 — Komponentenquellen.** [ADR-0145](../docs/adr/0145-komponentenquellen.md); Vertrag `ComponentSource`
+  (+ `ComponentDescriptor`, `SourceCapabilities`, `RankContext`, `ComponentSearchResult`) in
+  `packages/contracts/src/mockups/components.ts`; Adapter `local` (Kit-Bausteine, `components.json`) und
+  `shadcn-registry` (HTTP/JSON, Namensräume, `install` liefert Dateien ohne zu schreiben) in
+  `packages/core/src/modules/mockups/components/`; Ranking über den Quellen (`rankComponents`); `searchComponents` mit
+  Zeitlimit je Quelle, Zwischenspeicher (10 min, mit `cachedAt`) und sichtbarem Ausfallgrund; Netz-Schutz für
+  Registry-Adressen. Route `GET /api/mockups/components` (`read`), hubctl `mockup components`, Bereich „Komponenten“ in
+  der Seite, `components[]` des Plans wird angezeigt. Contract-Suite für beide Adapter; Fixtures statt Fremdnetz.
+  **Abweichungen:** Adapter in getrennten Dateien des Core-Moduls statt eigener Pakete (YAGNI, ADR Nr. 7); DNS-basierte
+  Umleitung auf private Adressen fängt v1 nicht ab (ADR Nr. 6, die Registry-Liste pflegt ein Mensch).
 - [ ] **T99.16 — Edit-Hook (optional).** Floor beim Speichern unter `docs/mockups/**`.
 - [ ] **T99.17 — Delight-Schicht (optional).** hairline-Figur als Signature-Element, nur
   über Registry-Eintrag, MIT, null Abhängigkeiten.
