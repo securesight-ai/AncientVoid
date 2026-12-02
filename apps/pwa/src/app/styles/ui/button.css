@@ -2,14 +2,25 @@
  * Komponenten-Tokens nur hier; Werte folgen der Semantik aus 00-tokens.css. */
 .ui-button {
   --btn-pad: 9px 14px;
+  /* Schicht 3 (Komponente): eigene Mischungen, aber nur aus Semantik — nie Hex. */
+  --btn-hover: color-mix(in srgb, var(--fg) 12%, var(--bg-chip));
+  --btn-danger-fill: color-mix(in srgb, var(--err) 14%, var(--bg-elev));
+  --btn-danger-hover: color-mix(in srgb, var(--err) 22%, var(--bg-elev));
+  --btn-danger-line: color-mix(in srgb, var(--err) 45%, var(--border-strong));
   background: var(--bg-chip);
   color: var(--fg);
-  border: 1px solid var(--fg-dim);
+  /* Rand gehört zur Linien-Semantik, nicht zum Tertiärtext: mit --fg-dim wirkte jeder
+   * Knopf im hellen Thema wie schlecht ausgedruckt (Review der Kachel-Kopfzeile 02.12.2026). */
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   padding: var(--btn-pad);
   font: inherit;
   cursor: pointer;
   min-height: 44px;
+}
+
+.ui-button:hover:not(:disabled) {
+  background: var(--btn-hover);
 }
 
 .ui-button:active {
@@ -24,8 +35,13 @@
 }
 
 .ui-button--danger {
-  border-color: var(--err);
+  background: var(--btn-danger-fill);
+  border-color: var(--btn-danger-line);
   color: var(--err);
+}
+
+.ui-button--danger:hover:not(:disabled) {
+  background: var(--btn-danger-hover);
 }
 
 .ui-button--link {
