@@ -8,7 +8,9 @@
 // Kein LLM: gh + git, deterministisch, JSON-Ausgabe.
 //
 //   node scripts/finish-gate.mjs check --pr <N> [--allow-failed name,…] [--json]
-//   node scripts/finish-gate.mjs merge --pr <N> [--allow-failed name,…]      check, dann Auto-Merge
+//   node scripts/finish-gate.mjs merge --pr <N> [--allow-failed name,…] [--pending-ok]
+//                                                                         check, dann Auto-Merge; --pending-ok:
+//                                                                         noch laufende Checks sind kein Fehler (Exit 0)
 //   node scripts/finish-gate.mjs tick  --pr <N> --epic P96 --tasks T96.4,T96.5
 //                                                                         Docs-PR mit Beleg-Zeilen, Auto-Merge
 //
@@ -54,7 +56,11 @@ export function evaluatePr(pr, { allowFailed = [] } = {}) {
   if (pr.baseRefName !== "main") missing.push({ check: "base", detail: `Basis ist ${pr.baseRefName}, nicht main` });
   if (pr.mergeable !== "MERGEABLE") missing.push({ check: "mergeable", detail: `Mergebarkeit: ${pr.mergeable} (${pr.mergeStateStatus ?? "?"})` });
   const checks = (pr.statusCheckRollup ?? []).map((c) => ({ name: c.name ?? c.context, conclusion: c.conclusion ?? c.state, url: c.detailsUrl ?? c.targetUrl }));
-  if (!checks.some((c) => c.name === REQUIRED_CHECK)) missing.push({ check: REQUIRED_CHECK, detail: `${REQUIRED_CHECK} fehlt im Check-Rollup` });
+  // Der Required-Check muss da UND erfolgreich sein — übersprungen (SKIPPED/NEUTRAL) ist kein Grün.
+  const required = checks.find((c) => c.name === REQUIRED_CHECK);
+  if (!required) missing.push({ check: REQUIRED_CHECK, detail: `${REQUIRED_CHECK} fehlt im Check-Rollup` });
+  else if (required.conclusion !== "SUCCESS" && required.conclusion !== "FAILURE" && required.conclusion !== "CANCELLED" && required.conclusion !== "TIMED_OUT" && required.conclusion !== null && required.conclusion !== undefined)
+    missing.push({ check: REQUIRED_CHECK, detail: `${REQUIRED_CHECK} ${required.conclusion} — übersprungen ist kein Grün` });
   for (const c of checks) {
     if (c.conclusion === "SUCCESS" || c.conclusion === "SKIPPED" || c.conclusion === "NEUTRAL") continue;
     if (c.conclusion === "FAILURE" || c.conclusion === "CANCELLED" || c.conclusion === "TIMED_OUT") {
@@ -63,7 +69,8 @@ export function evaluatePr(pr, { allowFailed = [] } = {}) {
     }
     missing.push({ check: c.name, detail: `läuft noch (${c.conclusion ?? "pending"})` });
   }
-  return { ok: missing.length === 0, pr: { number: pr.number, url: pr.url, headSha: pr.headRefOid }, missing, checks };
+  const pendingOnly = missing.length > 0 && missing.every((m) => m.detail.startsWith("läuft noch") || m.check === "mergeable" && m.detail.startsWith("Mergebarkeit: UNKNOWN"));
+  return { ok: missing.length === 0, pendingOnly, pr: { number: pr.number, url: pr.url, headSha: pr.headRefOid }, missing, checks };
 }
 
 export function check(prNumber, opts = {}) {
@@ -146,6 +153,7 @@ function parse(args) {
     tasks: (flag("--tasks") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
     allowFailed: (flag("--allow-failed") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
     json: args.includes("--json"),
+    pendingOk: args.includes("--pending-ok"),
   };
 }
 
@@ -169,11 +177,12 @@ function main() {
       console.error(`finish-gate: PR #${r.pr.number} ist NICHT fertig (Head ${r.pr.headSha.slice(0, 8)}):`);
       for (const m of r.missing) console.error(`  - ${m.check}: ${m.detail}`);
     }
-    if (!r.ok) process.exitCode = 1;
-    else if (opts.command === "merge") {
+    if (r.ok && opts.command === "merge") {
       gh(["pr", "merge", String(r.pr.number), "--auto", "--merge", "--delete-branch"]);
       console.log(`finish-gate: Auto-Merge eingestellt für PR #${r.pr.number}`);
-    }
+    } else if (!r.ok && r.pendingOnly && opts.pendingOk) {
+      if (!opts.json) console.log(`finish-gate: PR #${r.pr.number} wartet auf ${r.missing.length} Check(s) — Head ${r.pr.headSha.slice(0, 8)}`);
+    } else if (!r.ok) process.exitCode = 1;
   } catch (err) {
     fail(err);
   }

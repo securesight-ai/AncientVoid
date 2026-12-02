@@ -1,9 +1,11 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { execFileSync } from "node:child_process";
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
+import { fileURLToPath } from "node:url";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { evaluatePr, tickLines, tick } from "./finish-gate.mjs";
+import { evaluateChecks } from "../packages/loops/ralph-hub/src/github.ts";
 import { classifyEpicText } from "./epic-status.mjs";
 
 // Abschluss-Wächter: „fertig" ist ein Exit-Code. Die Urteilsfunktion ist rein; `tick` fährt
@@ -35,6 +37,64 @@ describe("finish-gate check — jede Check-Zeile zählt", () => {
   it("verify fehlt im Rollup: fertig gibt es nicht; --allow-failed ist ein benannter Ausnahmeantrag", () => {
     expect(evaluatePr(pr([ok("e2e-pr")])).missing).toEqual([{ check: "verify", detail: "verify fehlt im Check-Rollup" }]);
     expect(evaluatePr(pr([ok("verify"), { name: "e2e-pr", conclusion: "FAILURE" }]), { allowFailed: ["e2e-pr"] }).ok).toBe(true);
+  });
+});
+
+describe("finish-gate ↔ Hub-Gate — eine Regel, gleiche Urteile", () => {
+  const hub = (roll) => {
+    const checks = roll.map((c) => ({ name: c.name, result: c.conclusion === null ? "pending" : c.conclusion === "SUCCESS" ? "success" : c.conclusion === "SKIPPED" ? "neutral" : "failed" }));
+    return evaluateChecks(checks, ["verify"]);
+  };
+  const rolls = [
+    [ok("verify"), ok("e2e-pr"), ok("e2e-scope")],
+    [ok("verify"), { name: "e2e-pr", conclusion: "FAILURE" }],
+    [ok("verify"), { name: "e2e-pr", conclusion: null }],
+    [{ name: "verify", conclusion: "SKIPPED" }, ok("e2e-pr")],
+    [ok("verify")],
+  ];
+  it("grün / rot / ausstehend / übersprungen: evaluatePr und evaluateChecks kommen zum selben Schluss", () => {
+    const expected = ["green", "red", "pending", "red", "green"];
+    rolls.forEach((roll, i) => {
+      const gate = evaluatePr(pr(roll));
+      const h = hub(roll);
+      expect(h.state, `Rolle ${i}`).toBe(expected[i]);
+      expect(gate.ok, `Rolle ${i}: Wächter ok`).toBe(expected[i] === "green");
+      if (expected[i] === "pending") expect(gate.pendingOnly).toBe(true);
+    });
+  });
+  it("gemischte Rolle: ein roter Check neben ausstehenden ist kein „wartet nur“", () => {
+    expect(evaluatePr(pr([{ name: "verify", conclusion: null }, { name: "e2e-pr", conclusion: "FAILURE" }])).pendingOnly).toBe(false);
+  });
+});
+
+describe("finish-gate CLI — Exit-Codes mit gh-Attrappe", () => {
+  const run = (args, roll, env = {}) => {
+    const fake = pr(roll);
+    const res = spawnSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), "finish-gate.mjs"), ...args], {
+      encoding: "utf8",
+      env: { ...process.env, FINISH_GATE_GH: process.env.FINISH_GATE_GH ?? "", FAKE_PR_JSON: JSON.stringify(fake), ...env },
+    });
+    return { code: res.status, out: res.stdout + res.stderr };
+  };
+  let ghBin;
+  beforeAll(() => {
+    // Attrappe ohne Zustand: gibt FAKE_PR_JSON zurück (Prüfstand der CLI, kein Netz).
+    const dir = mkdtempSync(join(tmpdir(), "finish-gate-cli-"));
+    ghBin = join(dir, "gh");
+    writeFileSync(ghBin, "#!/usr/bin/env node\nconsole.log(process.env.FAKE_PR_JSON ?? \"{}\");\n");
+    execFileSync("chmod", ["+x", ghBin]);
+  });
+  it("--pending-ok: ausstehende Checks sind Exit 0, rote Exit 1, grün Exit 0, übersprungener verify Exit 1", () => {
+    process.env.FINISH_GATE_GH = ghBin;
+    try {
+      expect(run(["check", "--pr", "7"], [{ name: "verify", conclusion: null }]).code).toBe(1);
+      expect(run(["check", "--pr", "7", "--pending-ok"], [{ name: "verify", conclusion: null }]).code).toBe(0);
+      expect(run(["check", "--pr", "7", "--pending-ok"], [ok("verify"), { name: "e2e-pr", conclusion: "FAILURE" }]).code).toBe(1);
+      expect(run(["check", "--pr", "7"], [ok("verify"), ok("e2e-pr")]).code).toBe(0);
+      expect(run(["check", "--pr", "7"], [{ name: "verify", conclusion: "SKIPPED" }]).code).toBe(1);
+    } finally {
+      delete process.env.FINISH_GATE_GH;
+    }
   });
 });
 
@@ -96,7 +156,7 @@ describe("finish-gate tick — Ende-zu-Ende gegen Attrappe und Bare-Repo", () =>
 import { appendFileSync } from "node:fs";
 const args = process.argv.slice(2);
 appendFileSync("${ghBin}.calls", JSON.stringify(args) + "\\n");
-if (args[0] === "pr" && args[1] === "view") console.log(JSON.stringify({ number: 7, url: "https://github.test/o/r/pull/7", title: "! F ralph: Dark-Lauf", state: process.env.FAKE_PR_STATE ?? "MERGED", mergeCommit: { oid: "${SHA}" }, baseRefName: "main", headRefOid: "b".repeat(40), mergeable: "MERGEABLE", statusCheckRollup: [] }));
+if (args[0] === "pr" && args[1] === "view") console.log(process.env.FAKE_PR_JSON ?? JSON.stringify({ number: 7, url: "https://github.test/o/r/pull/7", title: "! F ralph: Dark-Lauf", state: process.env.FAKE_PR_STATE ?? "MERGED", mergeCommit: { oid: "${SHA}" }, baseRefName: "main", headRefOid: "b".repeat(40), mergeable: "MERGEABLE", statusCheckRollup: [] }));
 else if (args[0] === "pr" && args[1] === "create") console.log("https://github.test/o/r/pull/8");
 else if (args[0] === "pr" && args[1] === "merge") console.log("");
 else { console.error("fake: " + args.join(" ")); process.exit(1); }
