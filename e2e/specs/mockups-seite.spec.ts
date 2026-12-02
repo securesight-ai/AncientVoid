@@ -95,6 +95,7 @@ test.describe("Entwürfe (EPIC-P99, ADR-0143)", () => {
     seed(hub.alpha);
     await openPage(app);
     await app.locator('[data-testid="mockup-set"][data-status="ok"]').click();
+    await expect(app.getByTestId("mk-open-hint")).toContainText("#/entwuerfe");
     await app.getByTestId("mk-mode-multi").click();
     const iframes = app.getByTestId("mk-iframe");
     await expect(iframes).toHaveCount(3, { timeout: 15_000 });

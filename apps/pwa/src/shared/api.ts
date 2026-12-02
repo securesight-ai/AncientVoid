@@ -1455,11 +1455,11 @@ function createHubApi(P: (path: string) => string) {
   releaseNotesDetail: (target: string, mergeSha: string) =>
     api<ReleaseNotesDetail>(P(`/api/release-notes/detail?${target}&merge=${encodeURIComponent(mergeSha)}`)),
   /** EPIC-P99 (ADR-0143): Entwürfe — lesen, selbstenthaltende Ansicht, Entscheidung. */
-  mockups: (target: string) => api<{ sets: MockupSetSummary[] }>(P(`/api/mockups?${target}`)),
-  mockup: (id: string, target: string) => api<{ summary: MockupSetSummary; plan: DesignPlan | null; report: unknown }>(P(`/api/mockups/${encodeURIComponent(id)}?${target}`)),
-  mockupRender: async (id: string, target: string, path: string): Promise<{ html: string; unresolved: number }> => {
+  mockups: (target: string) => stamped<{ sets: MockupSetSummary[] }>(P(`/api/mockups?${target}`)),
+  mockup: (id: string, target: string) => stamped<{ summary: MockupSetSummary; plan: DesignPlan | null; report: unknown }>(P(`/api/mockups/${encodeURIComponent(id)}?${target}`)),
+  mockupRender: async (id: string, target: string, path: string): Promise<{ html: string; unresolved: number; cachedAt: string | null }> => {
     const res = await apiResponse(P(`/api/mockups/${encodeURIComponent(id)}/render?${target}&path=${encodeURIComponent(path)}`));
-    return { html: await res.text(), unresolved: Number(res.headers.get("x-mockup-unresolved") ?? 0) || 0 };
+    return { html: await res.text(), unresolved: Number(res.headers.get("x-mockup-unresolved") ?? 0) || 0, cachedAt: res.headers.get("X-AncientVoid-Cached-At") };
   },
   mockupDecide: (id: string, target: string, body: { variants: Record<string, string>; reason?: string }) =>
     api<{ decision: unknown }>(P(`/api/mockups/${encodeURIComponent(id)}/decision?${target}`), { method: "POST", body: JSON.stringify(body) }),

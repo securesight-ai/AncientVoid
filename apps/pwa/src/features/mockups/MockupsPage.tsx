@@ -36,6 +36,8 @@ export function MockupsPage() {
   const [sets, setSets] = useState<MockupSetSummary[] | null>(null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  /** K10: gesetzt, wenn der Service Worker die gespeicherte Liste liefert. */
+  const [cachedAt, setCachedAt] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -56,7 +58,8 @@ export function MockupsPage() {
         .mockups(target(project))
         .then((r) => {
           if (!alive) return;
-          setSets(r.sets);
+          setSets(r.data.sets);
+          setCachedAt(r.cachedAt);
           setError("");
         })
         .catch((e: unknown) => alive && setError(message(e)));
@@ -99,6 +102,11 @@ export function MockupsPage() {
       </header>
 
       {!project && <EmptyState icon="▤" text={t("mockups.choose_project")} />}
+      {project && cachedAt && (
+        <p class="mk-hint" role="status" data-testid="mk-stale">
+          {t("mockups.stale", { time: new Date(cachedAt).toLocaleString("de-DE") })}
+        </p>
+      )}
       {project && error && <EmptyState icon="⚠" text={t("mockups.load_error", { error })} />}
       {project && !error && !sets && <EmptyState icon="▤" text={t("mockups.loading")} />}
       {project && sets && sets.length === 0 && <EmptyState icon="▤" text={t("mockups.none")} />}
@@ -149,7 +157,7 @@ function MockupViewer({ project, summary, onBack }: { project: string; summary: 
     let alive = true;
     hubApi
       .mockup(summary.id, target(project))
-      .then((r) => {
+      .then(({ data: r }) => {
         if (!alive) return;
         setPlan(r.plan);
         setProblem("");
@@ -445,6 +453,11 @@ function DeviceStage(p: StageProps) {
         </fieldset>
       </div>
       {real && <p class="mk-hint">{t("mockups.mode_real_hint")}</p>}
+      {!real && (
+        <p class="mk-hint" data-testid="mk-open-hint">
+          {t("mockups.open_on_device", { url: `${location.origin}${location.pathname}#/entwuerfe` })}
+        </p>
+      )}
       {panes.length === 0 && <EmptyState icon="▤" text={t("mockups.no_file")} />}
       {panes.length > 0 && (
         <div class={`mk-stage${real ? " mk-real" : ""}${panes.length > 1 ? " mk-multi" : ""}`} ref={stage} data-testid="mk-stage">
@@ -461,6 +474,7 @@ function MockupPane({ pane, scale, real, p }: { pane: PaneSpec; scale: number; r
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [unresolved, setUnresolved] = useState(0);
+  const [cachedAt, setCachedAt] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -472,6 +486,7 @@ function MockupPane({ pane, scale, real, p }: { pane: PaneSpec; scale: number; r
         if (!alive) return;
         setHtml(r.html);
         setUnresolved(r.unresolved);
+        setCachedAt(r.cachedAt);
       })
       .catch((e: unknown) => alive && setError(message(e)));
     return () => {
@@ -489,6 +504,11 @@ function MockupPane({ pane, scale, real, p }: { pane: PaneSpec; scale: number; r
       {pane.label && <figcaption class="mk-pane-label">{pane.label}</figcaption>}
       {error && <EmptyState icon="⚠" text={t("mockups.render_error", { error })} />}
       {!error && doc === null && <EmptyState icon="▤" text={t("mockups.rendering")} />}
+      {cachedAt && (
+        <p class="mk-hint" role="status">
+          {t("mockups.stale", { time: new Date(cachedAt).toLocaleString("de-DE") })}
+        </p>
+      )}
       {unresolved > 0 && (
         <p class="mk-hint" role="status">
           {t("mockups.render_unresolved", { count: unresolved })}

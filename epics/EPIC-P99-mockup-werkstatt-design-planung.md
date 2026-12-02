@@ -307,8 +307,10 @@ und Kataloge sind Plug-ins dahinter:
   Plan und zeigt Pfad und Zurück. Der Render sperrt Links nach außen und Refresh-Weiterleitungen (Hinweis „Link
   gesperrt“) und setzt `<base href="about:srcdoc">` — sonst lösen `#`-Links gegen die PWA-URL auf und laden sie ins
   Iframe (im E2E gefunden). Tests: Modell (Übergänge), Core (Navigation gesperrt), E2E A → B → C mit bösartigem Link.
-- [ ] **T99.9 — Offline und Teilen.** Cache mit Zeitstempel (K10); „Auf dem Handy öffnen“ als
-  Verweis auf den eigenen Hub (Token bleibt Pflicht, kein öffentlicher Link).
+- [x] **T99.9 — Offline und Teilen.** `/api/mockups…` im Service-Worker-Cache, die Seite zeigt „Stand von …“ (K10);
+  „Teilen“ = Adresse des eigenen Hubs mit Hinweis auf Modus „Echt“ (kein öffentlicher Link). **Abweichung:** der Fleet-Test
+  entfällt in v1 — `/api/mockups` ist bewusst nicht fleet-routbar (ADR-0143 Nr. 10); die Seite arbeitet mit den
+  Projekten dieses Hubs. Der Offline-Pfad ist per Muster-Test belegt (E2E blockiert Service Worker); Geräteprobe → P000.
 
 ### M2 — Prüfen und Nachbessern
 - [ ] **T99.10 — Gate-Engine v1.** Reine Funktion, ≥ 40 Regeln in drei Tiers, eigenformuliert,

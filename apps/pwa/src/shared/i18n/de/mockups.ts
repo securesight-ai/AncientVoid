@@ -66,4 +66,5 @@ export const de = {
   "mockups.notes_copy": "Text kopieren",
   "mockups.prototype": "Prototyp — Pfad:",
   "mockups.prototype_back": "Zurück",
+  "mockups.open_on_device": "Auf Handy oder Tablet öffnen: {url} — in der PWA mit demselben Hub, dann Modus „Echt“. Es gibt keinen öffentlichen Link; die Anmeldung am Hub bleibt nötig.",
 } as const;

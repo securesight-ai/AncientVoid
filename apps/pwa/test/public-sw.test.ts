@@ -40,6 +40,17 @@ describe("Service Worker: Manifest bleibt draußen (BUG-0186)", () => {
   });
 });
 
+describe("Service Worker: Entwürfe offline (EPIC-P99 T99.9, K10)", () => {
+  const body = sw.match(/const CACHEABLE_API_PATTERNS = \[([\s\S]*?)\n\];/)![1]!;
+
+  it("Liste, Plan und Ansicht eines Entwurfs sind cachebar — die Entscheidung (POST) nicht", () => {
+    expect(body).toContain("\\/api\\/mockups$/");
+    expect(body).toContain("\\/api\\/mockups\\/[^/]+$/");
+    expect(body).toContain("\\/api\\/mockups\\/[^/]+\\/render$/");
+    expect(body).not.toContain("decision");
+  });
+});
+
 describe("Service Worker: Push nicht doppelt zur offenen App (BUG-0223)", () => {
   it("der push-Handler prüft sichtbare Fenster, bevor er eine OS-Meldung zeigt", () => {
     // Ist ein App-Fenster sichtbar, übernimmt der In-App-Toast — die OS-Meldung
