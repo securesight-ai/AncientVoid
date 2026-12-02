@@ -1,7 +1,7 @@
 ---
-id: BUG-0335
+id: BUG-0344
 slug: loop-session-ohne-auftrag-titel
-status: in-progress
+status: done
 severity: S3
 area: pwa
 instance: live
@@ -10,6 +10,13 @@ forge: "https://github.com/securesight-ai/AncientVoid/issues/665"
 epic: EPIC-P88
 created: 2026-12-02
 reporter: Nutzer
+
+## Nachtrag
+
+Umnummeriert von BUG-0335 auf BUG-0344 (02.12.2026, EPIC-P94 T94.2): Die Nummer war doppelt
+vergeben — auf `main` steht diese Akte, das GitHub-Issue #663 (Terminal-Auswahl-Geste)
+führt die Nummer noch und bekommt seine Akte unter der nächsten freien Nummer. Das zugehörige
+Issue #665 heißt jetzt BUG-0344.
 ---
 
 # BUG-0335 — Loop-Session ohne Prompt-Text heißt „<Projekt> — ohne Auftrag“ statt nach ihrem Ziel
