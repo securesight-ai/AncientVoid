@@ -13,7 +13,8 @@ nennt den Nachweis:
   Spec dieselben IDs führen.
 - `spec:<datei>` — die Funktion braucht einen besonderen Zustand (laufender Zug, Freigabe,
   zweites Gerät …) und ist in diesem bestehenden Spec belegt. Der Inventar-Spec prüft, dass
-  die Datei existiert.
+  die Datei existiert. Mehrere Specs als Nachweis einer Funktion: `spec:a.spec.ts, b.spec.ts`
+  (jede muss existieren).
 
 **Regeln.** Ein Umbau ändert Weg, Zeile und Spec-Eintrag im selben Commit. Eine Zeile entfällt
 nur mit dokumentierter Nutzerentscheidung (Datum, Wortlaut in der Zeile). Obergrenze für
