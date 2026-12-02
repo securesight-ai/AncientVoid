@@ -26,3 +26,30 @@ export {
 } from "./budget-ledger.ts";
 
 export { intersectOwnership, pathCoveredBy } from "./ownership.ts";
+
+export {
+  factoryDependencyGraph,
+  hasCycle,
+  resolveReadyFactoryIds,
+  resolveReadyTaskIds,
+  taskDependencyGraph,
+} from "./dag.ts";
+
+export {
+  createFabricProjectRecord,
+  FabricProjectRuntime,
+  type FabricFactoryNode,
+  type FabricProjectRecord,
+  type FabricTaskNode,
+  type LeaseAcquireResult,
+  type LeaseFenceResult,
+  type OutboxEnqueueResult,
+} from "./project-runtime.ts";
+
+export { FabricProjectStore } from "./store.ts";
+
+export {
+  reconcileFabricProject,
+  type ReconcileOptions,
+  type ReconcileResult,
+} from "./reconciler.ts";
