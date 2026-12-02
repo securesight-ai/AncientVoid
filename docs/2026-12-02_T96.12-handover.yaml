@@ -8,7 +8,7 @@ note: >
   Brownfield/Crash/Cancel/Shadow/Worker 1·2·4 + AC-10/12/13-Attestation.
   Kein Remote-Merge, kein LLM. Review-Blocker (synthetische 0000…-SHAs) behoben.
 baseSha: c552a2ab8d3afaf8be9cb616965b308ab283fc36
-headSha: PENDING
+headSha: e051899b43e2800e5e5e481c1600316110183785
 depsSatisfied: [T96.11, T96.13b, T96.10b, T96.7, T96.8, T96.9, T96.10a, T96.13a]
 depsDeferred: []
 tests:
