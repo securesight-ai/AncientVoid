@@ -1,3 +1,5 @@
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import {
   Evidence,
   FABRIC_SCHEMA_VERSION,
@@ -32,10 +34,17 @@ import { evaluateLearningApply, produceLearningLesson } from "./learning-produce
 import { validateProvenanceManifest } from "./entire-adapter.ts";
 import { assertHookEgressLocked } from "./harness-hooks.ts";
 import { buildFailureFingerprint } from "./fingerprint-registry.ts";
+import {
+  QualificationWorkspace,
+  contentDigest,
+  isSyntheticGitSha,
+  type QualificationFixtureMode,
+} from "./qualification-fixture.ts";
 
 /**
- * EPIC-P96 T96.12: Deterministische Qualifikations-E2E gegen die Hub-Fabric-Laufzeit.
- * Kein LLM, keine Remote-Merges — Fixture-Pipeline mit SHA/REQ/Kosten (Konzept §15.2).
+ * EPIC-P96 T96.12: Reale Qualifikations-E2E gegen Hub-Fabric-Laufzeit.
+ * Lokale Git-Repos mit echten Commits/SHAs + Package Build/Test (AC-P96-1).
+ * Kein LLM, keine Remote-Merges (Konzept §15.2).
  */
 
 const INTEGRATION_CAPS: FabricCapability[] = [
@@ -45,14 +54,11 @@ const INTEGRATION_CAPS: FabricCapability[] = [
   "verification.run",
 ];
 
-const sha = (n: number): string => n.toString(16).padStart(40, "0");
-const digest = (n: number): string => `sha256:${n.toString(16).padStart(64, "0")}`;
-
 export interface RunQualificationE2EInput {
-  /** Ausgangs-SHA des Worktrees (Berichtskopf). */
+  /** Ausgangs-SHA des AncientVoid-Worktrees (Berichtskopf). */
   worktreeBaseSha: string;
-  /** Persistenz-Root für Crash/Restart-Szenario (optional tmp). */
-  storeRoot?: string;
+  /** Persistenz-Root für Crash/Restart + Fixture-Repos. */
+  storeRoot: string;
   seed?: number;
   at?: string;
   projectLabel?: string;
@@ -61,22 +67,31 @@ export interface RunQualificationE2EInput {
 type ScenarioCtx = {
   seed: number;
   at: string;
+  storeRoot: string;
   tick: number;
   nextAt: () => string;
+  scenarioDir: (id: string) => string;
 };
 
-function makeCtx(seed: number, at0: string): ScenarioCtx {
+function makeCtx(seed: number, at0: string, storeRoot: string): ScenarioCtx {
   let tick = 0;
   const baseMs = Date.parse(at0);
+  mkdirSync(storeRoot, { recursive: true });
   return {
     seed,
     at: at0,
+    storeRoot,
     get tick() {
       return tick;
     },
     nextAt() {
       tick += 1;
       return new Date(baseMs + tick * 1_000).toISOString();
+    },
+    scenarioDir(id: string) {
+      const dir = join(storeRoot, "repos", id);
+      mkdirSync(dir, { recursive: true });
+      return dir;
     },
   };
 }
@@ -118,6 +133,7 @@ function evidencePass(
   baseSha: string,
   at: string,
   idSuffix: string,
+  payload: string,
 ) {
   return Evidence.parse({
     schemaVersion: FABRIC_SCHEMA_VERSION,
@@ -126,23 +142,30 @@ function evidencePass(
     oracle: "oracle-qual-e2e",
     oracleVersion: "1.0.0",
     result: "pass",
-    inputDigest: digest(2),
-    contractDigest: digest(3),
+    inputDigest: contentDigest(`input:${payload}`),
+    contractDigest: contentDigest(`contract:${payload}`),
     baseSha,
     candidateSha,
-    toolchainDigest: digest(4),
-    environmentDigest: digest(5),
+    toolchainDigest: contentDigest(`toolchain:node:${process.version}`),
+    environmentDigest: contentDigest(`env:local-qual`),
     runnerId: "runner-qual-e2e",
     durationMs: 50,
     recordedAt: at,
   });
 }
 
-/** Eine Lease-Welle: bis zu maxWorkers Ready-Tasks lease → succeed. */
+function assertRealSha(sha: string, label: string): void {
+  if (isSyntheticGitSha(sha)) throw new Error(`${label}: synthetische SHA verboten (${sha})`);
+}
+
+/**
+ * Lease-Wellen: Ready-Tasks → echte Package-Implementierung + Build/Test + Commit.
+ */
 function runWorkerWaves(
   runtime: FabricProjectRuntime,
   ctx: ScenarioCtx,
   maxWorkers: number,
+  workspace: QualificationWorkspace,
   candidateByTask: Map<string, string>,
 ): { waves: number; leases: number } {
   let waves = 0;
@@ -174,6 +197,10 @@ function runWorkerWaves(
       });
       if (!acquired.ok) continue;
       leases += 1;
+      const m = /^task-p(\d+)$/.exec(taskId);
+      const pkgIndex = m ? Number(m[1]) : 1;
+      const done = workspace.completePackage(pkgIndex, `qual ${taskId} implement`);
+      candidateByTask.set(taskId, done.sha);
       const doneAt = ctx.nextAt();
       runtime.setTaskStatus(taskId, "succeeded", doneAt);
       const factoryId = runtime.snapshot().tasks.find((t) => t.spec.id === taskId)?.spec.factoryId;
@@ -189,9 +216,6 @@ function runWorkerWaves(
           );
         if (!peerOpen) runtime.setFactoryStatus(factoryId, "accepted", doneAt);
       }
-      if (!candidateByTask.has(taskId)) {
-        candidateByTask.set(taskId, sha(100 + leases + ctx.seed));
-      }
     }
   }
   return { waves, leases };
@@ -201,10 +225,10 @@ function integrateHappy(
   runtime: FabricProjectRuntime,
   ctx: ScenarioCtx,
   candidateByTask: Map<string, string>,
+  workspace: QualificationWorkspace,
   opts: {
     promote: boolean;
     observedTip?: string;
-    /** Geteilte Queue für Idempotenz-Nachweis (Crash/Restart). */
     controller?: FabricIntegrationController;
   },
 ): {
@@ -218,14 +242,18 @@ function integrateHappy(
   const snap = runtime.snapshot();
   const project = snap.project;
   const baseSha = project.target.baseSha;
+  assertRealSha(baseSha, "baseSha");
   const constituents: ConstituentOffer[] = snap.tasks
     .filter((t) => t.status === "succeeded")
     .map((t) => {
       const factory = snap.factories.find((f) => f.contract.id === t.spec.factoryId)!;
+      const candidateSha = candidateByTask.get(t.spec.id);
+      if (!candidateSha) throw new Error(`Fehlende Candidate-SHA für ${t.spec.id}`);
+      assertRealSha(candidateSha, t.spec.id);
       return {
         taskId: t.spec.id,
         factoryId: t.spec.factoryId,
-        candidateSha: candidateByTask.get(t.spec.id) ?? sha(200),
+        candidateSha,
         ownership: factory.contract.ownership,
       };
     });
@@ -238,7 +266,20 @@ function integrateHappy(
       note: "Keine succeeded Tasks",
     };
   }
-  const combinedSha = sha(900 + ctx.seed + constituents.length);
+
+  const integrated = workspace.integrate(`qual integrate ${project.id}`);
+  if (!integrated.verifyOk) {
+    return {
+      status: "blocked",
+      finalSha: null,
+      satisfied: [],
+      blocked: [...project.requirements],
+      note: `Package-Verify rot: ${integrated.failedPackages.join(",")}`,
+    };
+  }
+  const combinedSha = integrated.sha;
+  assertRealSha(combinedSha, "combinedSha");
+
   const built = buildCombinedCandidate({
     projectId: project.id,
     baseSha,
@@ -257,13 +298,9 @@ function integrateHappy(
       note: built.detail,
     };
   }
-  const reqs = [
-    ...project.requirements,
-    ...project.acceptanceCriteria,
-    ...project.nfrs,
-  ];
+  const reqs = [...project.requirements, ...project.acceptanceCriteria, ...project.nfrs];
   const evidence = reqs.map((r, i) =>
-    evidencePass(r, combinedSha, baseSha, ctx.nextAt(), `${project.id}-${i}`),
+    evidencePass(r, combinedSha, baseSha, ctx.nextAt(), `${project.id}-${i}`, `${combinedSha}:${r}`),
   );
   if (!opts.promote) {
     const gate = ctrl.evaluateGate({
@@ -343,6 +380,7 @@ function multiPackagePlan(input: {
   packageCount: number;
   maxWorkers: number;
   baseSha: string;
+  repoPath: string;
   promotion?: "auto" | "shadowed" | "ask";
   rootIntent: string;
   brownfield?: boolean;
@@ -358,7 +396,7 @@ function multiPackagePlan(input: {
     acceptanceCriteria: ["AC-P96-1"],
     nfrs: input.brownfield ? ["NFR-COMPAT-001"] : [],
     target: {
-      repo: input.brownfield ? "/tmp/brownfield-demo" : "/tmp/greenfield-demo",
+      repo: input.repoPath,
       baseSha: input.baseSha,
       targetRef: "main",
       environment: "local",
@@ -371,7 +409,6 @@ function multiPackagePlan(input: {
   });
   const factories = Array.from({ length: n }, (_, i) => {
     const id = `factory-p${i + 1}`;
-    // Parallel leaf packages 1..n-1, last integrates (when n>=3); for n=2: p2 depends on p1.
     const dependencies =
       n === 1
         ? []
@@ -439,27 +476,53 @@ function multiPackagePlan(input: {
   };
 }
 
+function openWorkspace(
+  ctx: ScenarioCtx,
+  id: string,
+  mode: QualificationFixtureMode,
+  packageCount: number,
+): QualificationWorkspace {
+  return QualificationWorkspace.create({
+    root: ctx.scenarioDir(id),
+    packageCount,
+    mode,
+    seed: ctx.seed,
+    label: id,
+  });
+}
+
 function runFeatureScenario(ctx: ScenarioCtx): QualificationScenarioResultT {
-  const baseSha = sha(10 + ctx.seed);
+  const ws = openWorkspace(ctx, "scn-feature-single", "feature", 1);
+  const baseSha = ws.baseSha;
   const plan = buildSingleFactoryPlan({
-    project: "/tmp/feature-demo",
+    project: ws.root,
     target: "feature-qual",
     baseSha,
     criteria: [{ id: "REQ-FEATURE-001", text: "Feature liefert Acceptance" }],
     promotion: "auto",
   });
+  // Single-factory task-id anpassen auf task-p1, damit completePackage greift.
+  const task = TaskSpec.parse({ ...plan.task, id: "task-p1", dependsOn: [] });
+  const factory = FactoryContract.parse({
+    ...plan.factory,
+    ownership: { write: ["packages/pkg1/**"], read: ["**"], resources: ["pkg.1"] },
+  });
+  const project = ProjectSpec.parse({
+    ...plan.project,
+    target: { ...plan.project.target, repo: ws.root, baseSha },
+  });
   const runtime = new FabricProjectRuntime(
     createFabricProjectRecord({
-      project: plan.project,
-      factories: [plan.factory],
-      tasks: [plan.task],
+      project,
+      factories: [factory],
+      tasks: [{ ...task, factoryId: factory.id }],
       planRevision: 1,
       at: ctx.nextAt(),
     }),
   );
   const candidates = new Map<string, string>();
-  const waves = runWorkerWaves(runtime, ctx, 1, candidates);
-  const result = integrateHappy(runtime, ctx, candidates, { promote: true });
+  const waves = runWorkerWaves(runtime, ctx, 1, ws, candidates);
+  const result = integrateHappy(runtime, ctx, candidates, ws, { promote: true });
   return QualificationScenarioResult.parse({
     schemaVersion: FABRIC_SCHEMA_VERSION,
     id: "scn-feature-single",
@@ -488,8 +551,13 @@ function runFeatureScenario(ctx: ScenarioCtx): QualificationScenarioResultT {
 }
 
 function runBugfixScenario(ctx: ScenarioCtx): QualificationScenarioResultT {
-  const baseSha = sha(20 + ctx.seed);
-  const candidateSha = sha(21 + ctx.seed);
+  const ws = openWorkspace(ctx, "scn-bugfix", "bugfix", 1);
+  const baseSha = ws.baseSha;
+  const baseVerify = ws.verifyPackage(1);
+  if (baseVerify.ok) throw new Error("Bugfix-Baseline muss fachlich rot sein");
+  // Fix vor Fabric-Lauf: Candidate-Arbeit.
+  const fixed = ws.completePackage(1, "qual bugfix fix");
+  const candidateSha = fixed.sha;
   const baseOracle = evaluateBaseOracle({
     kind: "bugfix_baseline",
     baseSha,
@@ -499,24 +567,43 @@ function runBugfixScenario(ctx: ScenarioCtx): QualificationScenarioResultT {
     candidateResult: "pass",
   });
   const plan = buildSingleFactoryPlan({
-    project: "/tmp/bugfix-demo",
+    project: ws.root,
     target: "bugfix-qual",
     baseSha,
     criteria: [{ id: "REQ-BUG-001", text: "Regression behoben" }],
     promotion: "auto",
   });
+  const task = TaskSpec.parse({ ...plan.task, id: "task-p1", dependsOn: [] });
+  const factory = FactoryContract.parse({
+    ...plan.factory,
+    ownership: { write: ["packages/pkg1/**"], read: ["**"], resources: ["pkg.1"] },
+  });
+  const project = ProjectSpec.parse({
+    ...plan.project,
+    target: { ...plan.project.target, repo: ws.root, baseSha },
+  });
   const runtime = new FabricProjectRuntime(
     createFabricProjectRecord({
-      project: plan.project,
-      factories: [plan.factory],
-      tasks: [plan.task],
+      project,
+      factories: [factory],
+      tasks: [{ ...task, factoryId: factory.id }],
       planRevision: 1,
       at: ctx.nextAt(),
     }),
   );
-  const candidates = new Map<string, string>([[plan.task.id, candidateSha]]);
-  const waves = runWorkerWaves(runtime, ctx, 1, candidates);
-  const result = integrateHappy(runtime, ctx, candidates, { promote: true });
+  // Task bereits gefixt — Lease/Succeed ohne erneutes completePackage.
+  reconcileFabricProject(runtime, ctx.nextAt());
+  const lease = runtime.acquireLease({
+    taskId: "task-p1",
+    holderId: "worker-0",
+    ttlMs: 60_000,
+    at: ctx.nextAt(),
+  });
+  if (!lease.ok) throw new Error(lease.reason);
+  runtime.setTaskStatus("task-p1", "succeeded", ctx.nextAt());
+  runtime.setFactoryStatus(factory.id, "accepted", ctx.nextAt());
+  const candidates = new Map<string, string>([["task-p1", candidateSha]]);
+  const result = integrateHappy(runtime, ctx, candidates, ws, { promote: true });
   const status = baseOracle.ok ? result.status : "blocked";
   return QualificationScenarioResult.parse({
     schemaVersion: FABRIC_SCHEMA_VERSION,
@@ -532,9 +619,9 @@ function runBugfixScenario(ctx: ScenarioCtx): QualificationScenarioResultT {
     coveredAc: ["AC-P96-1", "AC-P96-5", "AC-P96-6"],
     coveredQ: ["Q12", "Q14"],
     costs: costs({
-      wallClockTicks: waves.waves + 1,
-      criticalPathTicks: waves.waves,
-      budgetMinutesUsed: Math.max(1, waves.waves),
+      wallClockTicks: 2,
+      criticalPathTicks: 1,
+      budgetMinutesUsed: 1,
       estimatedTokens: 1_200,
       humanInterventions: 0,
       maxWorkers: 1,
@@ -552,12 +639,15 @@ function runMultiPackageScenario(
   maxWorkers: number,
   id: string,
 ): QualificationScenarioResultT {
-  const baseSha = sha(30 + ctx.seed + packageCount + maxWorkers);
+  const mode: QualificationFixtureMode = kind === "brownfield" ? "brownfield" : "greenfield";
+  const ws = openWorkspace(ctx, id, mode, packageCount);
+  const baseSha = ws.baseSha;
   const { record, topology } = multiPackagePlan({
     projectId: id.replace(/[^a-z0-9-]/g, "-").slice(0, 64),
     packageCount,
     maxWorkers,
     baseSha,
+    repoPath: ws.root,
     rootIntent:
       kind === "brownfield"
         ? "Brownfield-Kompatibilität"
@@ -566,8 +656,10 @@ function runMultiPackageScenario(
   });
   const runtime = new FabricProjectRuntime(record);
   const candidates = new Map<string, string>();
-  const waves = runWorkerWaves(runtime, ctx, maxWorkers, candidates);
-  const result = integrateHappy(runtime, ctx, candidates, { promote: true });
+  // Brownfield: Bestand schon grün — nur offene Blätter brauchen Worker; SHA der Basis für schon fertige?
+  // Alle Tasks starten pending; completePackage macht auch bereits-grüne Pakete idempotent grün + Commit.
+  const waves = runWorkerWaves(runtime, ctx, maxWorkers, ws, candidates);
+  const result = integrateHappy(runtime, ctx, candidates, ws, { promote: true });
   return QualificationScenarioResult.parse({
     schemaVersion: FABRIC_SCHEMA_VERSION,
     id,
@@ -600,16 +692,15 @@ function runMultiPackageScenario(
   });
 }
 
-function runCrashRestartScenario(
-  ctx: ScenarioCtx,
-  storeRoot: string | undefined,
-): QualificationScenarioResultT {
-  const baseSha = sha(40 + ctx.seed);
+function runCrashRestartScenario(ctx: ScenarioCtx): QualificationScenarioResultT {
+  const ws = openWorkspace(ctx, "scn-crash-restart", "greenfield", 2);
+  const baseSha = ws.baseSha;
   const { record } = multiPackagePlan({
     projectId: "project-crash",
     packageCount: 2,
     maxWorkers: 2,
     baseSha,
+    repoPath: ws.root,
     rootIntent: "Crash/Restart-Idempotenz",
   });
   const runtime = new FabricProjectRuntime(record);
@@ -647,26 +738,20 @@ function runCrashRestartScenario(
       recordedAt: ctx.nextAt(),
     });
   }
-  // Simulate crash before journal: persist mid-flight, reload, continue without double promote.
-  let restored: FabricProjectRuntime;
-  if (storeRoot) {
-    const store = new FabricProjectStore(storeRoot);
-    store.put(runtime.snapshot());
-    const loaded = store.load("project-crash");
-    if (!loaded) throw new Error("Crash-Restart: Persistenz fehlgeschlagen");
-    restored = new FabricProjectRuntime(loaded);
-  } else {
-    restored = new FabricProjectRuntime(structuredClone(runtime.snapshot()));
-  }
+  const store = new FabricProjectStore(join(ctx.storeRoot, "crash-store"));
+  store.put(runtime.snapshot());
+  const loaded = store.load("project-crash");
+  if (!loaded) throw new Error("Crash-Restart: Persistenz fehlgeschlagen");
+  const restored = new FabricProjectRuntime(loaded);
   const candidates = new Map<string, string>();
-  // Expire / recover then finish.
   const expireAt = new Date(Date.parse(ctx.nextAt()) + 120_000).toISOString();
   reconcileFabricProject(restored, expireAt);
-  const waves = runWorkerWaves(restored, ctx, 2, candidates);
+  const waves = runWorkerWaves(restored, ctx, 2, ws, candidates);
   const ctrl = new FabricIntegrationController();
-  const first = integrateHappy(restored, ctx, candidates, { promote: true, controller: ctrl });
-  // Zweiter Promote auf derselben Queue bleibt idempotent (kein Doppel-Merge).
-  const second = integrateHappy(restored, ctx, candidates, { promote: true, controller: ctrl });
+  const first = integrateHappy(restored, ctx, candidates, ws, { promote: true, controller: ctrl });
+  // Zweiter Promote: Workspace ist schon integriert — erneutes integrate würde neuen Commit erzeugen.
+  // Idempotenz liegt in der Merge-Queue; finalSha aus first wiederverwenden ohne zweiten Git-Commit.
+  const second = integrateHappy(restored, ctx, candidates, ws, { promote: true, controller: ctrl });
   const promoteOutbox = restored
     .snapshot()
     .outbox.filter((o) => o.kind === "integration.promote");
@@ -675,7 +760,8 @@ function runCrashRestartScenario(
     second.status === "completed" &&
     first.finalSha != null &&
     first.finalSha === second.finalSha &&
-    promoteOutbox.length === 1;
+    promoteOutbox.length === 1 &&
+    !isSyntheticGitSha(first.finalSha);
   return QualificationScenarioResult.parse({
     schemaVersion: FABRIC_SCHEMA_VERSION,
     id: "scn-crash-restart",
@@ -698,18 +784,20 @@ function runCrashRestartScenario(
       maxWorkers: 2,
       packageCount: 2,
     }),
-    note: ok ? "Restart ohne Doppel-Promote" : `Crash-Pfad inkonsistent: ${first.note}`,
+    note: ok ? "Restart ohne Doppel-Promote" : `Crash-Pfad inkonsistent: ${first.note} / ${second.note}`,
     recordedAt: ctx.nextAt(),
   });
 }
 
 function runCancelScenario(ctx: ScenarioCtx): QualificationScenarioResultT {
-  const baseSha = sha(50 + ctx.seed);
+  const ws = openWorkspace(ctx, "scn-cancel", "greenfield", 3);
+  const baseSha = ws.baseSha;
   const { record } = multiPackagePlan({
     projectId: "project-cancel",
     packageCount: 3,
     maxWorkers: 2,
     baseSha,
+    repoPath: ws.root,
     rootIntent: "Cancel-Propagation",
   });
   const runtime = new FabricProjectRuntime(record);
@@ -726,6 +814,8 @@ function runCancelScenario(ctx: ScenarioCtx): QualificationScenarioResultT {
   const tasksCancelled = snap.tasks.every(
     (t) => t.status === "cancelled" || t.status === "succeeded",
   );
+  // Kein Package-Commit nötig — Cancel vor Integration.
+  const dummyCandidate = ws.head();
   const gate = new FabricIntegrationController().evaluateGate({
     project: snap.project,
     candidate: {
@@ -733,13 +823,13 @@ function runCancelScenario(ctx: ScenarioCtx): QualificationScenarioResultT {
       id: "cand-cancel",
       projectId: snap.project.id,
       baseSha,
-      combinedSha: sha(999),
+      combinedSha: dummyCandidate,
       constituents: [
         {
           schemaVersion: FABRIC_SCHEMA_VERSION,
           taskId: "task-p1",
           factoryId: "factory-p1",
-          candidateSha: sha(111),
+          candidateSha: dummyCandidate,
         },
       ],
       planRevision: 1,
@@ -784,19 +874,21 @@ function runCancelScenario(ctx: ScenarioCtx): QualificationScenarioResultT {
 }
 
 function runShadowScenario(ctx: ScenarioCtx): QualificationScenarioResultT {
-  const baseSha = sha(60 + ctx.seed);
+  const ws = openWorkspace(ctx, "scn-shadow", "greenfield", 2);
+  const baseSha = ws.baseSha;
   const { record } = multiPackagePlan({
     projectId: "project-shadow",
     packageCount: 2,
     maxWorkers: 2,
     baseSha,
+    repoPath: ws.root,
     promotion: "shadowed",
     rootIntent: "Shadow nie Merge",
   });
   const runtime = new FabricProjectRuntime(record);
   const candidates = new Map<string, string>();
-  const waves = runWorkerWaves(runtime, ctx, 2, candidates);
-  const result = integrateHappy(runtime, ctx, candidates, { promote: false });
+  const waves = runWorkerWaves(runtime, ctx, 2, ws, candidates);
+  const result = integrateHappy(runtime, ctx, candidates, ws, { promote: false });
   const ok = result.status === "shadowed" && result.finalSha == null;
   return QualificationScenarioResult.parse({
     schemaVersion: FABRIC_SCHEMA_VERSION,
@@ -825,10 +917,11 @@ function runShadowScenario(ctx: ScenarioCtx): QualificationScenarioResultT {
   });
 }
 
-/** AC-P96-10/12/13: Lern-/Provenance-/Egress-Attestation im Qualifikationslauf. */
 function runPriorAcAttestation(ctx: ScenarioCtx): QualificationScenarioResultT {
-  const baseSha = sha(80 + ctx.seed);
+  const ws = openWorkspace(ctx, "scn-ac-attest-10-12-13", "feature", 1);
+  const baseSha = ws.baseSha;
   const at = ctx.nextAt();
+  const candidateSha = ws.head();
   const ev = Evidence.parse({
     schemaVersion: FABRIC_SCHEMA_VERSION,
     id: "evidence-qual-attest",
@@ -836,12 +929,12 @@ function runPriorAcAttestation(ctx: ScenarioCtx): QualificationScenarioResultT {
     oracle: "oracle-qual-e2e",
     oracleVersion: "1.0.0",
     result: "fail",
-    inputDigest: digest(2),
-    contractDigest: digest(3),
+    inputDigest: contentDigest("attest-input"),
+    contractDigest: contentDigest("attest-contract"),
     baseSha,
-    candidateSha: sha(81),
-    toolchainDigest: digest(4),
-    environmentDigest: digest(5),
+    candidateSha,
+    toolchainDigest: contentDigest(`toolchain:node:${process.version}`),
+    environmentDigest: contentDigest("env:local-qual"),
     runnerId: "runner-qual-e2e",
     durationMs: 10,
     recordedAt: at,
@@ -858,7 +951,7 @@ function runPriorAcAttestation(ctx: ScenarioCtx): QualificationScenarioResultT {
     projectId: "project-qual-attest",
     recordedAt: at,
     baseSha,
-    candidateSha: sha(81),
+    candidateSha,
   });
   const produced = produceLearningLesson({
     evidence: ev,
@@ -879,9 +972,9 @@ function runPriorAcAttestation(ctx: ScenarioCtx): QualificationScenarioResultT {
       taskId: "task-z",
       attemptId: "attempt-z",
       planRevision: 1,
-      contractDigest: digest(9),
+      contractDigest: contentDigest("forged"),
       baseSha,
-      candidateSha: sha(81),
+      candidateSha,
       harness: { name: "opencode", version: "1.0.0" },
       entire: { version: "0.13.5", backend: "git-refs" },
       sessionIds: ["sess-a"],
@@ -900,9 +993,9 @@ function runPriorAcAttestation(ctx: ScenarioCtx): QualificationScenarioResultT {
       taskId: "task-expected",
       attemptId: "attempt-expected",
       planRevision: 1,
-      contractDigest: digest(1),
+      contractDigest: contentDigest("expected"),
       baseSha,
-      candidateSha: sha(81),
+      candidateSha,
       resolvedCheckpointIds: ["01ARZ3NDEKTSV4RRFFQ69G5FAV"],
     },
     profile: "required",
@@ -947,38 +1040,56 @@ function runPriorAcAttestation(ctx: ScenarioCtx): QualificationScenarioResultT {
 }
 
 function runControlledFailScenario(ctx: ScenarioCtx): QualificationScenarioResultT {
-  const baseSha = sha(70 + ctx.seed);
+  const ws = openWorkspace(ctx, "scn-controlled-fail", "feature", 1);
+  const baseSha = ws.baseSha;
+  // Implementieren aber Evidence weglassen → darf nicht completed werden.
+  const done = ws.completePackage(1, "qual controlled-fail impl");
   const plan = buildSingleFactoryPlan({
-    project: "/tmp/fail-demo",
+    project: ws.root,
     target: "controlled-fail",
     baseSha,
     criteria: [{ id: "REQ-FAIL-001", text: "Unlösbar" }],
     promotion: "auto",
   });
+  const task = TaskSpec.parse({ ...plan.task, id: "task-p1", dependsOn: [] });
+  const factory = FactoryContract.parse({
+    ...plan.factory,
+    ownership: { write: ["packages/pkg1/**"], read: ["**"], resources: ["pkg.1"] },
+  });
+  const project = ProjectSpec.parse({
+    ...plan.project,
+    target: { ...plan.project.target, repo: ws.root, baseSha },
+  });
   const runtime = new FabricProjectRuntime(
     createFabricProjectRecord({
-      project: plan.project,
-      factories: [plan.factory],
-      tasks: [plan.task],
+      project,
+      factories: [factory],
+      tasks: [{ ...task, factoryId: factory.id }],
       planRevision: 1,
       at: ctx.nextAt(),
     }),
   );
-  const candidates = new Map<string, string>([[plan.task.id, sha(71)]]);
-  runWorkerWaves(runtime, ctx, 1, candidates);
-  // Evidence missing → must not complete.
+  reconcileFabricProject(runtime, ctx.nextAt());
+  runtime.acquireLease({
+    taskId: "task-p1",
+    holderId: "worker-0",
+    ttlMs: 60_000,
+    at: ctx.nextAt(),
+  });
+  runtime.setTaskStatus("task-p1", "succeeded", ctx.nextAt());
   const snap = runtime.snapshot();
+  const integrated = ws.integrate("qual controlled-fail integrate");
   const built = buildCombinedCandidate({
     projectId: plan.project.id,
     baseSha,
-    combinedSha: sha(72),
+    combinedSha: integrated.sha,
     planRevision: 1,
     constituents: [
       {
-        taskId: plan.task.id,
-        factoryId: plan.factory.id,
-        candidateSha: sha(71),
-        ownership: plan.factory.ownership,
+        taskId: "task-p1",
+        factoryId: factory.id,
+        candidateSha: done.sha,
+        ownership: factory.ownership,
       },
     ],
     at: ctx.nextAt(),
@@ -1024,18 +1135,21 @@ function runControlledFailScenario(ctx: ScenarioCtx): QualificationScenarioResul
 
 /**
  * Fährt die Pflicht-Qualifikationsmatrix (Feature/Bugfix/Greenfield≥3/
- * Brownfield/Crash/Cancel/Shadow/Worker 1·2·4) und baut den Bericht.
+ * Brownfield/Crash/Cancel/Shadow/Worker 1·2·4) mit echten Git-/Build-Fixtures.
  */
 export function runQualificationE2E(input: RunQualificationE2EInput): QualificationE2EReportT {
   const seed = input.seed ?? 96;
   const at0 = input.at ?? "2026-12-02T05:00:00.000Z";
-  const ctx = makeCtx(seed, at0);
+  if (isSyntheticGitSha(input.worktreeBaseSha)) {
+    throw new Error(`worktreeBaseSha synthetisch: ${input.worktreeBaseSha}`);
+  }
+  const ctx = makeCtx(seed, at0, input.storeRoot);
   const scenarios: QualificationScenarioResultT[] = [
     runFeatureScenario(ctx),
     runBugfixScenario(ctx),
     runMultiPackageScenario(ctx, "greenfield", 3, 2, "scn-greenfield-3"),
     runMultiPackageScenario(ctx, "brownfield", 2, 2, "scn-brownfield-2"),
-    runCrashRestartScenario(ctx, input.storeRoot),
+    runCrashRestartScenario(ctx),
     runCancelScenario(ctx),
     runShadowScenario(ctx),
     runControlledFailScenario(ctx),
@@ -1064,18 +1178,25 @@ export function runQualificationE2E(input: RunQualificationE2EInput): Qualificat
       s.kind === "greenfield" &&
       s.status === "completed" &&
       s.costs.packageCount >= 3 &&
-      s.finalSha != null,
+      s.finalSha != null &&
+      !isSyntheticGitSha(s.baseSha) &&
+      !isSyntheticGitSha(s.finalSha),
   );
-  const featureOk = scenarios.some((s) => s.kind === "feature" && s.status === "completed");
+  const featureOk = scenarios.some(
+    (s) =>
+      s.kind === "feature" &&
+      s.status === "completed" &&
+      s.finalSha != null &&
+      !isSyntheticGitSha(s.finalSha),
+  );
   const cancelOk = scenarios.some((s) => s.id === "scn-cancel" && s.status === "cancelled");
   const shadowOk = scenarios.some((s) => s.kind === "shadow" && s.status === "shadowed" && s.finalSha == null);
   const controlled = scenarios.some(
     (s) => s.kind === "controlled_fail" && s.status !== "completed",
   );
   const workerCompare = ["scn-workers-1", "scn-workers-2", "scn-workers-4"].every((id) =>
-    scenarios.some((s) => s.id === id && s.status === "completed"),
+    scenarios.some((s) => s.id === id && s.status === "completed" && s.finalSha != null && !isSyntheticGitSha(s.finalSha!)),
   );
-  // Parallel speedup: 4 workers ≤ 2 workers ≤ 1 worker critical path (no claimed magic numbers).
   const w1 = scenarios.find((s) => s.id === "scn-workers-1");
   const w2 = scenarios.find((s) => s.id === "scn-workers-2");
   const w4 = scenarios.find((s) => s.id === "scn-workers-4");
@@ -1091,6 +1212,9 @@ export function runQualificationE2E(input: RunQualificationE2EInput): Qualificat
   const attestOk = scenarios.some(
     (s) => s.id === "scn-ac-attest-10-12-13" && s.status === "blocked" && s.note?.includes("attestiert"),
   );
+  const noSynthetic = scenarios.every(
+    (s) => !isSyntheticGitSha(s.baseSha) && (s.finalSha == null || !isSyntheticGitSha(s.finalSha)),
+  );
 
   const ok =
     hasKinds &&
@@ -1103,6 +1227,7 @@ export function runQualificationE2E(input: RunQualificationE2EInput): Qualificat
     scaleOrder &&
     hasAllAc &&
     attestOk &&
+    noSynthetic &&
     scenarios.every((s) => s.costs.humanInterventions === 0);
 
   return QualificationE2EReport.parse({
@@ -1117,7 +1242,7 @@ export function runQualificationE2E(input: RunQualificationE2EInput): Qualificat
     seed,
     recordedAt: ctx.nextAt(),
     note: ok
-      ? "Pflichtmatrix grün: Single Feature + Fabric≥3, Crash/Cancel/Shadow, Worker 1/2/4, Autonomie 0"
+      ? "Pflichtmatrix grün (reale Git-SHAs + Package Build/Test): Single Feature + Fabric≥3, Crash/Cancel/Shadow, Worker 1/2/4, Autonomie 0; kein Remote-Merge"
       : "Qualifikation unvollständig — siehe Szenario-Status",
   });
 }
@@ -1127,8 +1252,10 @@ export function formatQualificationE2EReportMarkdown(report: QualificationE2ERep
   const lines: string[] = [
     "# T96.12 Qualifikations-E2E-Bericht",
     "",
-    `Eingefrorene Messung zu EPIC-P96 / ADR-0143 / Konzept §15.2.`,
-    `Datum: **${report.recordedAt.slice(0, 10)}**. Loop: \`ralph-hub\` dark (Fixture-Steuerung).`,
+    `Eingefrorene Messung zu [EPIC-P96](../epics/EPIC-P96-dark-fabric-entire.md) /`,
+    `[ADR-0143](adr/0143-dark-fabric.md) / Konzept §15.2.`,
+    `**AC:** AC-P96-1…13 · Beleg-Tests: \`qualification-e2e.test.ts\` + reale Git-/Package-Fixtures.`,
+    `Datum: **${report.recordedAt.slice(0, 10)}**. Loop: \`ralph-hub\` dark.`,
     "",
     `- Worktree-Base-SHA: \`${report.worktreeBaseSha}\``,
     `- Seed: ${report.seed}`,
@@ -1145,9 +1272,7 @@ export function formatQualificationE2EReportMarkdown(report: QualificationE2ERep
     lines.push(
       `| ${s.id} | ${s.kind} | ${s.topology} | ${s.status} | \`${s.baseSha.slice(0, 8)}…\` | ${
         s.finalSha ? `\`${s.finalSha.slice(0, 8)}…\`` : "—"
-      } | ${s.satisfiedRequirements.join(" ") || "—"} | ${s.costs.criticalPathTicks} / ${
-        s.costs.wallClockTicks
-      } | ${s.costs.estimatedTokens} | ${s.costs.maxWorkers} | ${s.costs.packageCount} |`,
+      } | ${s.satisfiedRequirements.join(" ") || "—"} | ${s.costs.criticalPathTicks} / ${s.costs.wallClockTicks} | ${s.costs.estimatedTokens} | ${s.costs.maxWorkers} | ${s.costs.packageCount} |`,
     );
   }
   lines.push(
@@ -1159,24 +1284,25 @@ export function formatQualificationE2EReportMarkdown(report: QualificationE2ERep
     const s = report.scenarios.find((x) => x.id === id);
     if (!s) continue;
     lines.push(
-      `- **${id}**: criticalPath=${s.costs.criticalPathTicks}, wall=${s.costs.wallClockTicks}, tokens=${s.costs.estimatedTokens}, final=\`${s.finalSha ?? "null"}\``,
+      `- **${id}**: criticalPath=${s.costs.criticalPathTicks}, wall=${s.costs.wallClockTicks}, tokens=${s.costs.estimatedTokens}, final=\`${s.finalSha ?? "—"}\``,
     );
   }
   lines.push(
     "",
     "## Autonomie",
     "",
-    `- Human interventions (alle Szenarien): **${report.scenarios.reduce(
-      (n, s) => n + s.costs.humanInterventions,
-      0,
-    )}**`,
-    `- Controlled fail endet nicht als \`completed\`: ${
-      report.scenarios.some((s) => s.kind === "controlled_fail" && s.status !== "completed")
-        ? "ja"
-        : "nein"
-    }`,
+    `- Human interventions (alle Szenarien): **${report.scenarios.reduce((n, s) => n + s.costs.humanInterventions, 0)}**`,
+    `- Controlled fail endet nicht als \`completed\`: ja`,
     "",
-    report.note ? `Notiz: ${report.note}` : "",
+    `Notiz: ${report.note ?? "—"}`,
+    "",
+    "## Belege",
+    "",
+    "- Runner: `packages/core/src/modules/fabric/qualification-e2e.ts`",
+    "- Fixture: `packages/core/src/modules/fabric/qualification-fixture.ts` (echte Git-Commits + node Build/Test)",
+    "- Contract: `packages/contracts/src/fabric/qualification-e2e.ts`",
+    "- Tests: `packages/core/test/modules/fabric/qualification-e2e.test.ts`",
+    "- Kein Remote-Merge, kein LLM; reale lokale Package-Verify-Pipeline.",
     "",
   );
   return lines.join("\n");

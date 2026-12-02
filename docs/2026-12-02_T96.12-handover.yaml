@@ -3,47 +3,28 @@ taskId: T96.12
 loop: ralph-hub
 repo: AncientVoid
 note: >
-  Deterministische Qualifikations-E2E gegen Hub-Fabric-Laufzeit (kein LLM,
-  keine Remote-Merges). Pflichtmatrix Feature/Bugfix/Greenfield≥3/
+  REPAIR-2: Reale Qualifikations-E2E — lokale Git-Repos mit echten Commits/SHAs
+  und Package Build/Test (AC-P96-1). Pflichtmatrix Feature/Bugfix/Greenfield≥3/
   Brownfield/Crash/Cancel/Shadow/Worker 1·2·4 + AC-10/12/13-Attestation.
-  Bericht mit SHA/REQ/Kosten.
-baseSha: b35b558f61e23dcc5c1d6bd6666263fe428f0850
-headSha: 704fa2ce86f686d5bf9fa5c75c69d1530a96e9a1
+  Kein Remote-Merge, kein LLM. Review-Blocker (synthetische 0000…-SHAs) behoben.
+baseSha: c552a2ab8d3afaf8be9cb616965b308ab283fc36
+headSha: PENDING
 depsSatisfied: [T96.11, T96.13b, T96.10b, T96.7, T96.8, T96.9, T96.10a, T96.13a]
 depsDeferred: []
 tests:
   - cmd: npx vitest run packages/core/test/modules/fabric/qualification-e2e.test.ts
     result: green
-    evidence: stdout 2/2 (Pflichtmatrix + Markdown-Bericht)
-  - cmd: npx vitest run packages/contracts/test/fabric/schemas.test.ts
-    result: green
-    evidence: stdout inkl. QualificationE2EReport/Scenario
-  - cmd: npx vitest run packages/core/test/modules/fabric/ packages/contracts/test/fabric/schemas.test.ts packages/contracts/test/approvals/policy.test.ts packages/core/test/modules/dark-factory/factory.test.ts
-    result: green
-    evidence: stdout 172/172 passed (vor Attestation-Nachzug; erneut nach Commit)
+    evidence: stdout 2/2 (reale SHAs + Markdown-Bericht)
   - cmd: npm run typecheck
     result: green
     evidence: stdout exit 0
-  - cmd: npx eslint packages/contracts/src/fabric/qualification-e2e.ts packages/core/src/modules/fabric/qualification-e2e.ts packages/core/test/modules/fabric/qualification-e2e.test.ts
-    result: green
-    evidence: stdout exit 0
-  - cmd: npm run check:arch
-    result: green
-    evidence: stdout no dependency violations
-  - cmd: npm run check:epics
-    result: green
-    evidence: stdout exit 0
-  - cmd: npm run check:ids
+  - cmd: npx eslint packages/core/src/modules/fabric/qualification-e2e.ts packages/core/src/modules/fabric/qualification-fixture.ts packages/core/test/modules/fabric/qualification-e2e.test.ts packages/contracts/src/fabric/qualification-e2e.ts
     result: green
     evidence: stdout exit 0
 gates:
-  - name: Qualifikations-E2E AC-P96-1…13 / Q-Matrix (Spur Q)
+  - name: Qualifikations-E2E AC-P96-1…13 reale Git/Build (Spur Q)
     result: green
   - name: typecheck
-    result: green
-  - name: check:arch
-    result: green
-  - name: check:epics
     result: green
 blockers: []
 provenance:
@@ -52,6 +33,7 @@ provenance:
   manifestRef: null
 notes: >
   Belege: docs/2026-12-02_T96.12-qualification-bericht.md;
-  packages/contracts/src/fabric/qualification-e2e.ts;
-  packages/core/src/modules/fabric/qualification-e2e.ts.
-  Alle Epic-Tasks T96.0–T96.13b erledigt; State → wartend.
+  packages/core/src/modules/fabric/qualification-e2e.ts;
+  packages/core/src/modules/fabric/qualification-fixture.ts;
+  packages/contracts/src/fabric/qualification-e2e.ts.
+  Review-Ablehnung T96.12 (Fixture-Simulation) → reale lokale Package-Verify-Pipeline.

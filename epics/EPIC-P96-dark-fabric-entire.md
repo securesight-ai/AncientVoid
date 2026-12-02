@@ -79,7 +79,7 @@ Jeder Task: ein Loop, ein Repo, erfüllte Dependencies, Handover mit SHA/Tests (
 
 ### Spur Q — Qualifikation (nach Go für reale Läufe)
 
-- [x] **T96.12** Reale E2E: Feature/Bugfix, Greenfield ≥3 Pakete, Brownfield, Crash/Cancel, optional Shadow; Single vs Fabric 2/4 Worker; Bericht mit SHA/REQ/Kosten. Verifiziert 02.12.2026. **Loop:** `ralph-hub` dark (Steuerung) + Factory nur wo Spur F belegt · **AC:** AC-P96-1…13 · **Deps:** T96.11 und alle Pflichtnachweise · Belege: [Bericht](../docs/2026-12-02_T96.12-qualification-bericht.md), `packages/core/src/modules/fabric/qualification-e2e.ts`, `qualification-e2e.test.ts`
+- [x] **T96.12** Reale E2E: Feature/Bugfix, Greenfield ≥3 Pakete, Brownfield, Crash/Cancel, optional Shadow; Single vs Fabric 2/4 Worker; Bericht mit SHA/REQ/Kosten. Verifiziert 02.12.2026 (REPAIR-2: echte Git-SHAs + Package Build/Test, keine synthetischen `0000…`). **Loop:** `ralph-hub` dark (Steuerung) + Factory nur wo Spur F belegt · **AC:** AC-P96-1…13 · **Deps:** T96.11 und alle Pflichtnachweise · Belege: [Bericht](../docs/2026-12-02_T96.12-qualification-bericht.md), `packages/core/src/modules/fabric/qualification-{e2e,fixture}.ts`, `qualification-e2e.test.ts`
 
 ### Reihenfolge
 

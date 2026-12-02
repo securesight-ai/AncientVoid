@@ -222,3 +222,11 @@ export {
   runQualificationE2E,
   type RunQualificationE2EInput,
 } from "./qualification-e2e.ts";
+
+export {
+  QualificationWorkspace,
+  contentDigest,
+  isSyntheticGitSha,
+  type CreateQualificationFixtureInput,
+  type QualificationFixtureMode,
+} from "./qualification-fixture.ts";

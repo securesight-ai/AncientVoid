@@ -9,7 +9,7 @@ import { CompletionReportStatus } from "./integration.ts";
 
 /**
  * EPIC-P96 T96.12 / ADR-0143: Qualifikations-E2E-Bericht (Konzept §15.2).
- * Deterministische Fixture-Läufe — kein LLM, keine Remote-Merges.
+ * Reale lokale Git-Commits + Package Build/Test — kein LLM, keine Remote-Merges.
  * Bericht trägt SHA / REQ / Kosten für Single vs Fabric 2/4 Worker.
  */
 
