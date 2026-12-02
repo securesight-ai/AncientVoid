@@ -19,6 +19,7 @@ export const de = {
   "notification.loop_escalated": "{project} · Loop eskaliert (Stufe {level})",
   "notification.loop_done": "{project} · Loop fertig",
   "notification.loop_stopped": "{project} · Loop gestoppt",
+  "notification.loop_task_done": "{project} · {task} erledigt",
   "notification.budget_paused": "{project} · Budget erreicht, pausiert",
   "notification.applied": "{project} · ins Projekt übernommen",
   "notification.writer_takeover": "{project} · Gerät übernommen",

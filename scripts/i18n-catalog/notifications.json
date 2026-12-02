@@ -81,6 +81,12 @@
   },
   {
    "match": null,
+   "key": "notification.loop_task_done",
+   "de": "{project} · {task} erledigt",
+   "en": "{project} · {task} done"
+  },
+  {
+   "match": null,
    "key": "notification.budget_paused",
    "de": "{project} · Budget erreicht, pausiert",
    "en": "{project} · budget reached, paused"

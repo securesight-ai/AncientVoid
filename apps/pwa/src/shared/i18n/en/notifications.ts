@@ -15,6 +15,7 @@ export const en = {
   "notification.loop_escalated": "{project} · loop escalated (level {level})",
   "notification.loop_done": "{project} · loop finished",
   "notification.loop_stopped": "{project} · loop stopped",
+  "notification.loop_task_done": "{project} · {task} done",
   "notification.loop_hold": "{project} · loop is waiting for you",
   "notification.operation_rejected": "{project} · action not executed",
   "notification.operation_uncertain": "{project} · execution uncertain",

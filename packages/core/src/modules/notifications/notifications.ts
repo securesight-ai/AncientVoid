@@ -125,6 +125,12 @@ export function notificationFor(event: NormalizedEvent, ctx: NotificationContext
       if (level === "2") return { level: "warning", title: `${loop} · Loop gestoppt`, detail, kind, messageKey: "notification.loop_stopped", params: { project: loop } };
       return { level: "warning", title: `${loop} · Loop eskaliert (Stufe ${level ?? "?"})`, detail, kind, messageKey: "notification.loop_escalated", params: { project: loop, level: level ?? "?" } };
     }
+    // Nutzerwunsch 02.12.2026: eine Meldung je erledigter Aufgabe — nicht je Zug.
+    case "loop.task_done": {
+      const task = text(payload.task) ?? "?";
+      const count = typeof payload.done === "number" && typeof payload.total === "number" ? `${payload.done} von ${payload.total} Aufgaben` : null;
+      return { level: "success", title: `${loop} · ${task} erledigt`, detail: [text(payload.text), count].filter(Boolean).join(" — ") || null, kind, messageKey: "notification.loop_task_done", params: { project: loop, task } };
+    }
     case "session.budget_exceeded":
     case "session.daily_cap_exceeded":
       return { level: "warning", title: `${where} · Budget erreicht, pausiert`, detail: null, kind, messageKey: "notification.budget_paused", params: { project: where } };

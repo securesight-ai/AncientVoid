@@ -33,6 +33,7 @@ export type NotificationMessageKey =
   | "notification.loop_escalated"
   | "notification.loop_done"
   | "notification.loop_stopped"
+  | "notification.loop_task_done"
   | "notification.budget_paused"
   | "notification.applied"
   | "notification.writer_takeover"
