@@ -222,7 +222,10 @@ test.describe("nach dem Strom steht der Anfang einer Nachricht oben (BUG-0208)",
         if (!box) return "kein Lesefenster";
         const overflows = box.scrollHeight - box.clientHeight;
         const footGap = Math.round(box.scrollHeight - box.clientHeight - box.scrollTop);
-        const top = box.getBoundingClientRect().top;
+        // Sichtbarer oberer Rand = Kante + scroll-padding: seit #684 klebt die Tagesmarke oben und die
+        // angesprungene Zeile liegt bewusst unter ihr (34 px) — gegen die rohe Kante gemessen wäre das
+        // nie „ausgerichtet“ (BUG-0344).
+        const top = box.getBoundingClientRect().top + (parseFloat(getComputedStyle(box).scrollPaddingTop) || 0);
         const aligned = [...document.querySelectorAll<HTMLElement>(".event.assistant[data-seq]")].some(
           (el) => Math.abs(el.getBoundingClientRect().top - top) <= 24,
         );
