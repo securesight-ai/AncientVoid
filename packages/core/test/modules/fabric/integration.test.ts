@@ -3,6 +3,7 @@ import {
   Evidence,
   FABRIC_SCHEMA_VERSION,
   ProjectSpec,
+  ProvenanceValidation,
   type FabricCapability,
 } from "@ancientvoid/contracts";
 import {
@@ -477,5 +478,38 @@ describe("EPIC-P96 T96.8: Integration Controller / Release-Gate / CAS", () => {
       provenancePresent: false,
     });
     expect(gate.code).toBe("provenance_required_missing");
+  });
+
+  it("AC-P96-13: Quarantäne umgeht nichts — auch mit grüner Evidence; air-gapped läuft mit best-effort weiter", () => {
+    const cand = candidate();
+    const green = [evidence("REQ-A-001", "pass", cand.combinedSha), evidence("REQ-B-001", "pass", cand.combinedSha), evidence("AC-P96-1", "pass", cand.combinedSha)];
+    const validation = (syncStatus: "local" | "quarantined", profile: "required" | "best-effort") =>
+      ProvenanceValidation.parse({
+        schemaVersion: FABRIC_SCHEMA_VERSION,
+        ok: true,
+        code: "ok",
+        detail: "Manifest validiert",
+        captureStatus: "captured",
+        syncStatus,
+        provenancePresent: true,
+        profile,
+        syncPolicy: profile === "required" ? "private-required" : "local-only",
+      });
+    const gate = (project: ProjectSpec, provenanceValidation: ProvenanceValidation) =>
+      evaluateReleaseGate({ project, candidate: cand, evidence: green, observedTargetSha: sha(1), actor: { role: "integration", capabilities: integrationCaps }, provenanceValidation });
+
+    // Quarantäne: alle Pflichtkriterien grün, Sync unter Quarantäne — keine Freigabe, in beiden Profilen.
+    for (const profile of ["best-effort", "required"] as const) {
+      const quarantined = gate(project({ provenanceProfile: profile }), validation("quarantined", profile));
+      expect(quarantined.ok).toBe(false);
+      if (!quarantined.ok) expect(quarantined.code).toBe("provenance_quarantined");
+    }
+    // Air-gapped/local ohne Entire-Cloud: best-effort bleibt lauffähig.
+    const offline = gate(project(), validation("local", "best-effort"));
+    expect(offline.ok).toBe(true);
+    // required-Profil mit privater Sync-Pflicht: lokal alleine reicht nicht — kein stiller Downgrade.
+    const localOnly = gate(project({ provenanceProfile: "required", syncPolicy: "private-required" }), validation("local", "required"));
+    expect(localOnly.ok).toBe(false);
+    if (!localOnly.ok) expect(localOnly.code).toBe("sync_policy_violation");
   });
 });
