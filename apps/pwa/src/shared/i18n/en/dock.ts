@@ -7,6 +7,8 @@ export const en: Record<keyof typeof deDock, string> = {
   "dock.search": "Search",
   "dock.searchTitle": "Search and voice command ({combo})",
   "dock.newSession": "New session",
+  "dock.fabric": "Fabric",
+  "dock.fabricTitle": "Fabric projects (DAG, budget, evidence)",
   "dock.swarms": "Swarms (agent swarm)",
   "dock.more": "More",
   "dock.depth3d": "3D depth",

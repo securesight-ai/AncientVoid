@@ -130,6 +130,11 @@ export interface LoopDarkLimits {
   reviewTimeoutMs: number;
   /** ADR-0133: so oft darf ein Lauf ein rotes Gate selbst reparieren (0 = nie). */
   maxRepairs: number;
+  /**
+   * EPIC-P96 T96.9: Promotion-Modus. `shadowed` erlaubt PR/Verdict, nie Merge.
+   * Fehlt der Wert (ältere Hubs), gilt `auto`.
+   */
+  promotion?: "auto" | "shadowed" | "ask";
 }
 
 /** ADR-0133: ein Abnahmekriterium; nach dem Einfrieren prüft die Review genau diese. */
@@ -161,6 +166,8 @@ export type LoopDarkVerdict =
 
 export type LoopDarkOutcome =
   | { result: "merged"; prUrl: string }
+  /** T96.9: Shadow-Lauf endet terminal ohne Merge (AC-P96-9 / Q20). */
+  | { result: "shadowed"; prUrl?: string; reason?: string }
   | { result: "blocked"; gate: LoopDarkGateName; reason: string; prUrl?: string };
 
 /** ADR-0132: ob der Branch eines Dark-Laufs als Entire-Trail sichtbar ist. */

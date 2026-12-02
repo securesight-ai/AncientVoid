@@ -123,6 +123,17 @@ einen Menschen mit Bestätigungsdialog auslösen (AC-P26-5).
 Alle anonymisiert und secret-gescannt (Muster `token|api[-_]?key|password|secret|bearer`);
 nie Roh-Logs committen.
 
+## Dark Fabric Evidence (EPIC-P96 / ADR-0143)
+
+Fabric-Harness schreibt unter `.factory/evidence/fabric/<attemptId>/`
+(Session-Capture, Checkpoint, Provenance, optional Oracle/Learning). Der Hub
+liest nur — Referenz-CLI `node scripts/fabric-harness-emit.mjs --root … --request …`
+(Producer in `@ancientvoid/core`: `writeFactoryHarnessFiles` /
+`readFactoryHarnessFiles`). Connector meldet neue `bundle.json` als
+`loop.info` (`source: fabric-harness`). Kein Hook-Egress, kein Hub-Schreiben
+in Projektdateien. Contract:
+[2026-12-02_T96.13b-harness-hooks-contract.md](2026-12-02_T96.13b-harness-hooks-contract.md).
+
 ## Offene Wünsche an die Factory (nicht blockierend, EPIC-P26 §3.6)
 
 1. `factory capabilities --json` (Harnesses, Provider, Version) — bis dahin
@@ -132,3 +143,5 @@ nie Roh-Logs committen.
 3. Dokumentierter Exit-Code-/JSON-Vertrag für `factory init` und
    `factory progress show` factory-seitig (dieses Dokument beschreibt das
    faktische Verhalten; ein factory-eigener Vertrag bleibt gewünscht).
+4. Factory-Produkt-Repo kann die Referenz-CLI/`writeFactoryHarnessFiles`
+   spiegeln; Schema-Owner bleibt `@ancientvoid/contracts`.

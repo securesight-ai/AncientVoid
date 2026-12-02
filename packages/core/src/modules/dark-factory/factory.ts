@@ -1,5 +1,11 @@
 import type { LoopDarkBranch, LoopDarkGate, LoopDarkOutcome, LoopDarkPrevious, LoopDarkTrail, LoopDarkVerdict } from "@ancientvoid/contracts";
 import type { DarkFactoryConfig } from "../../platform/index.ts";
+import {
+  buildSingleFactoryPlan,
+  migrateLegacyDarkMerge,
+  shadowAllowsMerge,
+  type SingleFactoryPlan,
+} from "../fabric/index.ts";
 import { DarkLedger, type DarkRefusal, type DarkRefusalCode, type DarkRunRecord } from "./ledger.ts";
 import { canonicalProject, readDarkSettings, type DarkSettings } from "./settings.ts";
 
@@ -163,6 +169,43 @@ export class DarkFactory {
     if (!run || run.settledAt || this.ledger.broken) return;
     const criteria = state.criteria?.slice(0, 200).map((c) => ({ id: clip(c.id, 60), text: clip(c.text) }));
     this.ledger.append({ type: "branch", at: this.iso(), sessionId, branch: clip(state.branch), baseSha: clip(state.baseSha, 64), ...(criteria ? { criteria } : {}), ...(state.requirement ? { requirement: clip(state.requirement, 2_000) } : {}) });
+    // EPIC-P96 T96.2b: Dark-Pfad als Ein-Knoten-Plan abbilden — Validierung laut, ohne Gate-Wirkung.
+    try {
+      this.singleFactoryPlan(sessionId);
+    } catch (err: unknown) {
+      const detail = err instanceof Error ? err.message.split("\n")[0]! : String(err);
+      this.deps.log?.(`dark ${sessionId}: Single-Factory-Plan ungültig — ${clip(detail)}`);
+    }
+  }
+
+  /**
+   * EPIC-P96 T96.2b / ADR-0143: bestehender Dark-Lauf als trivialer Ein-Knoten-Plan.
+   * `null`, solange noch kein Branch/Base-SHA festgehalten ist. Ändert keine Bremsen.
+   */
+  singleFactoryPlan(sessionId: string): SingleFactoryPlan | null {
+    this.reconcile();
+    const run = this.ledger.run(sessionId);
+    if (!run?.baseSha) return null;
+    const settings = this.settings();
+    const limits = settings.ok ? limitsOf(settings.config) : undefined;
+    const settingsOk = this.settings();
+    const promotion = settingsOk.ok
+      ? migrateLegacyDarkMerge({
+          ...(settingsOk.config.promotion !== undefined ? { promotion: settingsOk.config.promotion } : {}),
+          ...(settingsOk.config.merge !== undefined ? { merge: settingsOk.config.merge } : {}),
+        })
+      : "auto";
+    return buildSingleFactoryPlan({
+      project: run.project,
+      target: run.target,
+      baseSha: run.baseSha,
+      ...(limits?.baseBranch ? { targetRef: limits.baseBranch } : {}),
+      ...(run.requirement ? { requirement: run.requirement } : {}),
+      ...(run.criteria ? { criteria: run.criteria } : {}),
+      ...(limits ? { limits } : {}),
+      promotion,
+      provenanceProfile: "best-effort",
+    });
   }
 
   private verdict(sessionId: string): LoopDarkVerdict {
@@ -183,6 +226,23 @@ export class DarkFactory {
     // Einmal freigegeben bleibt freigegeben (Wiederanlauf zählt nicht doppelt).
     if (!verdict.ok || verdict.mergeAuthorized) return verdict;
     const settings = this.settings();
+    const promotion = settings.ok
+      ? migrateLegacyDarkMerge({
+          ...(settings.config.promotion !== undefined ? { promotion: settings.config.promotion } : {}),
+          ...(settings.config.merge !== undefined ? { merge: settings.config.merge } : {}),
+        })
+      : "auto";
+    // T96.9 / Q20: Shadow (und ask) erteilen nie Merge-Freigabe.
+    if (!shadowAllowsMerge(promotion)) {
+      return {
+        ok: false,
+        reason:
+          promotion === "shadowed"
+            ? "Shadow-Promotion merged nie (AC-P96-9)"
+            : "promotion:ask — automatische Merge-Freigabe verweigert",
+        mergeAuthorized: false,
+      };
+    }
     const limit = settings.ok ? settings.config.maxMergesPerDay : 0;
     if (this.mergesToday() >= limit) return { ok: false, reason: `Tageslimit Merges erreicht (${limit} je UTC-Tag)`, mergeAuthorized: false };
     this.ledger.append({ type: "merge_authorized", at: this.iso(), sessionId });
@@ -195,9 +255,21 @@ export class DarkFactory {
       this.deps.log?.(`dark ${sessionId}: Ergebnis ${outcome.result} nicht gebucht (${this.ledger.broken ?? (run ? "schon beendet" : "unbekannter Lauf")})`);
       return;
     }
-    const compact: LoopDarkOutcome = outcome.result === "merged"
-      ? { result: "merged", prUrl: clip(outcome.prUrl) }
-      : { result: "blocked", gate: outcome.gate, reason: clip(outcome.reason), ...(outcome.prUrl ? { prUrl: clip(outcome.prUrl) } : {}) };
+    const compact: LoopDarkOutcome =
+      outcome.result === "merged"
+        ? { result: "merged", prUrl: clip(outcome.prUrl) }
+        : outcome.result === "shadowed"
+          ? {
+              result: "shadowed",
+              ...(outcome.prUrl ? { prUrl: clip(outcome.prUrl) } : {}),
+              ...(outcome.reason ? { reason: clip(outcome.reason) } : {}),
+            }
+          : {
+              result: "blocked",
+              gate: outcome.gate,
+              reason: clip(outcome.reason),
+              ...(outcome.prUrl ? { prUrl: clip(outcome.prUrl) } : {}),
+            };
     this.ledger.append({ type: "settled", at: this.iso(), sessionId, outcome: compact });
   }
 
@@ -270,4 +342,8 @@ const limitsOf = (config: DarkFactoryConfig) => ({
   ciTimeoutMs: config.ciTimeoutMinutes * 60_000,
   reviewTimeoutMs: config.reviewTimeoutMinutes * 60_000,
   maxRepairs: config.maxRepairAttempts,
+  promotion: migrateLegacyDarkMerge({
+    ...(config.promotion !== undefined ? { promotion: config.promotion } : {}),
+    ...(config.merge !== undefined ? { merge: config.merge } : {}),
+  }),
 });

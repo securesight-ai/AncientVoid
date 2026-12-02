@@ -1,0 +1,54 @@
+handoverVersion: 1
+taskId: REPAIR-3
+loop: ralph-hub
+repo: AncientVoid
+note: >
+  Gate-Review-Blocker Spur F + DoD: Factory-CLI/FS-Emission geschlossen
+  (write/read + scripts/fabric-harness-emit.mjs + Connector-Poll),
+  Docs loops/entire/configuration/factory-schnittstelle nachgezogen,
+  ADR-0143 Status Accepted. T96.7/10b/13b/12 Abnahme damit belegbar.
+baseSha: 4b3bb4ae8d3afaf8be9cb616965b308ab283fc36
+headSha: d6a20aaaba749f79c1ef6963b3a3b61812a50567
+depsSatisfied: [T96.7, T96.10b, T96.13b, T96.12, REPAIR-1, REPAIR-2]
+depsDeferred: []
+tests:
+  - cmd: npx vitest run packages/core/test/modules/fabric/harness-emission-fs.test.ts
+    result: green
+    evidence: stdout 2/2
+  - cmd: npx vitest run scripts/fabric-harness-emit.test.mjs
+    result: green
+    evidence: stdout 1/1
+  - cmd: npx vitest run packages/loops/securesight-factory/test/securesight-project.test.ts
+    result: green
+    evidence: stdout inkl. Fabric-Harness-Bundle Poll
+  - cmd: npx vitest run packages/core/test/modules/fabric/ packages/contracts/test/fabric/schemas.test.ts packages/contracts/test/approvals/policy.test.ts packages/core/test/modules/dark-factory/
+    result: green
+    evidence: stdout 181/181
+  - cmd: npm run typecheck
+    result: green
+    evidence: stdout exit 0
+  - cmd: npx eslint packages/core/src/modules/fabric/harness-emission-fs.ts packages/loops/securesight-factory/src/{index,files}.ts scripts/fabric-harness-emit.mjs
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:epics
+    result: green
+  - cmd: npm run check:ids
+    result: green
+  - cmd: npm run check:arch
+    result: green
+  - cmd: npm run check:context
+    result: green
+    evidence: nach docs:reference
+gates:
+  - name: Spur-F FS-Emission Roundtrip (AC-P96-5/10/12/13)
+    result: green
+  - name: DoD Docs + ADR Accepted
+    result: green
+blockers: []
+provenance:
+  capture: none
+  checkpointId: null
+  manifestRef: null
+notes: >
+  Belege: harness-emission-fs.ts, fabric-harness-emit.mjs,
+  securesight-factory poll fabric bundles, docs + ADR-0143 Accepted.

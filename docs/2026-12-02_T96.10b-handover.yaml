@@ -1,0 +1,64 @@
+handoverVersion: 1
+taskId: T96.10b
+loop: securesight-factory
+repo: AncientVoid
+note: >
+  Schema-Owner und Learning-Producer liegen in AncientVoid (ADR-0143).
+  skills:curate --lessons speist LearningCurateFeed; globale Auto-Policy
+  bleibt verboten (Q22). Factory-Harness-Emission der Feed-Datei folgt in
+  T96.13b / eigenem Factory-Dark-Lauf.
+baseSha: 48668a1f3f8104ee661946762fa9d0779a114112
+headSha: d7f8a59431c9e0bdd907083f1e8028edec4c86d7
+depsSatisfied: [T96.7, T96.10a]
+depsDeferred:
+  - id: T96.13b
+    note: Factory-/Harness-Emission LearningCurateFeed neben Evidence/Capture
+tests:
+  - cmd: npx vitest run packages/core/test/modules/fabric/learning-producer.test.ts
+    result: green
+    evidence: stdout 6/6 (Producer, Q22, Feed, Recovery/Q11)
+  - cmd: npx vitest run packages/contracts/test/fabric/schemas.test.ts
+    result: green
+    evidence: stdout inkl. LearningLesson/CurateFeed/ApplyVerdict/learning.emit
+  - cmd: npx vitest run scripts/skill-curate.test.mjs
+    result: green
+    evidence: stdout inkl. T96.10b Feed + mutatesGlobalPolicy verworfen
+  - cmd: npx vitest run packages/core/test/modules/fabric/ packages/contracts/test/fabric/schemas.test.ts packages/contracts/test/approvals/policy.test.ts packages/core/test/modules/dark-factory/factory.test.ts scripts/skill-curate.test.mjs
+    result: green
+    evidence: stdout 172/172 passed
+  - cmd: npm run typecheck
+    result: green
+    evidence: stdout exit 0
+  - cmd: npx eslint packages/contracts/src/fabric/learning.ts packages/core/src/modules/fabric/learning-producer.ts packages/core/test/modules/fabric/learning-producer.test.ts packages/contracts/test/fabric/schemas.test.ts scripts/skill-curate.mjs scripts/skill-curate.test.mjs
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:arch
+    result: green
+    evidence: stdout no dependency violations
+  - cmd: npm run check:epics
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:ids
+    result: green
+    evidence: stdout exit 0
+gates:
+  - name: Learning / skills:curate Evidence (AC-P96-10 Q22)
+    result: green
+  - name: typecheck
+    result: green
+  - name: check:arch
+    result: green
+  - name: check:epics
+    result: green
+blockers: []
+provenance:
+  capture: none
+  checkpointId: null
+  manifestRef: null
+notes: >
+  LearningLesson + LearningCurateFeed + LearningApplyVerdict unter
+  packages/contracts/src/fabric/learning.ts; Producer learning-producer.ts;
+  Outbox learning.emit; skills:curate --lessons. Globale Lernsätze nur
+  Proposals; mutatesGlobalPolicy/skipsMandatoryGates literal false bzw.
+  verworfen. Belege: docs/2026-12-02_T96.10b-learning-curate-contract.md.
+  Nächste Aufgabe laut State T96.13b.

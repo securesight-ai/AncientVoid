@@ -1,0 +1,61 @@
+handoverVersion: 1
+taskId: T96.9
+loop: ralph-hub
+repo: AncientVoid
+baseSha: b82ce5295062b456e0d12f1843a7da32749a40b5
+headSha: 421888c396d92e2ce1ec5966f81f056506d0b378
+depsSatisfied: [T96.3, T96.4]
+depsDeferred: []
+tests:
+  - cmd: npx vitest run packages/core/test/modules/fabric/shadow.test.ts
+    result: green
+    evidence: stdout passed (Legacy-merge Q21, Parität, Auto-Qualifikation, finalizeShadow Q20)
+  - cmd: npx vitest run packages/contracts/test/fabric/schemas.test.ts
+    result: green
+    evidence: stdout passed (inkl. loop.verdict/shadow, QualificationProfile, ShadowFinalizeResult, shadow.finalize Outbox)
+  - cmd: npx vitest run packages/core/test/modules/dark-factory/factory.test.ts
+    result: green
+    evidence: stdout passed (Legacy merge:false→shadowed, authorizeMerge deny, settle shadowed)
+  - cmd: npx vitest run packages/loops/ralph-hub/test/ralph-hub.dark-shadow.test.ts
+    result: green
+    evidence: stdout passed (PR ja, kein gh pr merge, loop.verdict/loop.shadow)
+  - cmd: npx vitest run packages/core/test/modules/fabric/ packages/contracts/test/fabric/schemas.test.ts packages/core/test/modules/dark-factory/factory.test.ts packages/loops/ralph-hub/test/ralph-hub.dark-shadow.test.ts packages/loops/ralph-hub/test/ralph-hub.dark.test.ts
+    result: green
+    evidence: stdout 106/106 passed
+  - cmd: npm run typecheck
+    result: green
+    evidence: stdout exit 0
+  - cmd: npx eslint packages/core/src/modules/fabric packages/core/src/modules/dark-factory packages/contracts/src/fabric packages/loops/ralph-hub/src/dark.ts
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:arch
+    result: green
+    evidence: stdout no dependency violations
+  - cmd: npm run check:epics
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:ids
+    result: green
+    evidence: stdout exit 0
+gates:
+  - name: fabric/shadow.test.ts + dark-shadow + factory shadow
+    result: green
+  - name: typecheck
+    result: green
+  - name: check:arch
+    result: green
+  - name: check:epics
+    result: green
+blockers: []
+provenance:
+  capture: none
+  checkpointId: null
+  manifestRef: null
+notes: >
+  Shadow-Subsystem unter packages/contracts/src/fabric/shadow.ts und
+  packages/core/src/modules/fabric/shadow.ts: Parität, Watch, automatisches
+  Qualifikationsprofil (ohne Human-Shadow), finalizeShadow immer merged:false.
+  DarkFactoryConfig akzeptiert Legacy-merge und mappt auf promotion (Q21);
+  authorizeMerge verweigert shadowed/ask. ralph-hub dark endet nach CI als
+  shadowed mit loop.verdict/loop.shadow, ohne gh pr merge (Q20). Nächste
+  Hub-Aufgabe laut State-Reihenfolge T96.10a.

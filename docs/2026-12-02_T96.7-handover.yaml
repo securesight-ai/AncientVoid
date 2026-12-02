@@ -1,0 +1,60 @@
+handoverVersion: 1
+taskId: T96.7
+loop: securesight-factory
+repo: AncientVoid
+note: >
+  Schema-Owner und Evidence-Producer liegen in AncientVoid (ADR-0143).
+  Factory-Harness-Wiring (Observation-Dateien/CLI) folgt in T96.13b /
+  eigenem Factory-Dark-Lauf; Contract ist eingefroren.
+baseSha: 84cce0326d50ca6d1f1a10a07a696d80cd33b13d
+headSha: 647819211e9d417706ea18f1062cf6abf9b8495d
+depsSatisfied: [T96.2a, T96.3, T96.6]
+depsDeferred:
+  - id: T96.13b
+    note: Factory-/Harness-Hooks Session-Capture und Orakel-CLI-Emission
+tests:
+  - cmd: npx vitest run packages/core/test/modules/fabric/evidence-producer.test.ts
+    result: green
+    evidence: stdout 6/6 (Producer, Q12/Q18, Holdouts, Negativ-Fixtures, Q13 Gate)
+  - cmd: npx vitest run packages/contracts/test/fabric/schemas.test.ts
+    result: green
+    evidence: stdout inkl. ComparisonOracleSpec/Holdout/Negativ/Observation
+  - cmd: npx vitest run packages/core/test/modules/fabric/ packages/contracts/test/fabric/schemas.test.ts packages/contracts/test/approvals/policy.test.ts packages/core/test/modules/dark-factory/factory.test.ts
+    result: green
+    evidence: stdout 153/153 passed
+  - cmd: npm run typecheck
+    result: green
+    evidence: stdout exit 0
+  - cmd: npx eslint packages/contracts/src/fabric/oracle.ts packages/core/src/modules/fabric/evidence-producer.ts packages/core/test/modules/fabric/evidence-producer.test.ts packages/contracts/test/fabric/schemas.test.ts
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:arch
+    result: green
+    evidence: stdout no dependency violations
+  - cmd: npm run check:epics
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:ids
+    result: green
+    evidence: stdout exit 0
+gates:
+  - name: Evidence Producer / Holdouts / Negativ (AC-P96-5/6/8)
+    result: green
+  - name: typecheck
+    result: green
+  - name: check:arch
+    result: green
+  - name: check:epics
+    result: green
+blockers: []
+provenance:
+  capture: none
+  checkpointId: null
+  manifestRef: null
+notes: >
+  ComparisonOracleSpec (0058-Rand), HoldoutScenario, NegativFixture und
+  Evidence Producer in Hub. Builder ohne protected-verification /
+  Hidden-Fixtures / Evaluator-Secrets; untrusted Runner und manipulierter
+  pass abgelehnt; Holdout-Batch und Negativ-Selbsttest; Release-Gate bleibt
+  bei unknown blockiert. Belege: docs/2026-12-02_T96.7-oracle-0058-contract.md.
+  Nächste Aufgabe laut State T96.10b (Factory-Lernsätze).
