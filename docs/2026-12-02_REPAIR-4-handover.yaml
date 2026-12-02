@@ -3,7 +3,7 @@ task: REPAIR-4
 epic: EPIC-P96
 at: "2026-12-02T05:35:00Z"
 baseSha: ef561060c89e402d5e13abfb7fe19a5de6f5843a
-headSha: 16258d9b017166dc7d2256247ed68b7903291c23
+headSha: e544ede8a6c6be2a984129ecfbd2ef8286592dc1
 problem: >
   Gate ci / Job verify rot auf PR #674 (SHA 275d7e90): guide-inventory und
   css-tokens — page/feature fabric fehlten; Klassen fabric-pane/list/detail
