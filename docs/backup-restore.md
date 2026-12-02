@@ -2,6 +2,9 @@
 
 **Art:** how-to
 
+Review 2026-12-02: gegen den Stand von `apps/hubctl/src/backup.ts` gelesen; seit der letzten Durchsicht kam nur der
+de/en-Ausgabekatalog dazu (Doku pinnt `en`), neue `hubctl`-Unterbefehle wie `mockup` berühren das Backup nicht.
+
 `hubctl backup` erstellt ein authentifiziert verschlüsseltes Archiv aus der
 Hub-Datenbank, Session-JSONL, Snapshots und Blobs, Attachments, Medienjobs,
 Workern, Worktrees sowie der Hub-Konfiguration. Das Archiv enthält damit auch
