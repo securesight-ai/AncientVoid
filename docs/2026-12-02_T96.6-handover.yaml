@@ -1,0 +1,53 @@
+handoverVersion: 1
+taskId: T96.6
+loop: ralph-hub
+repo: AncientVoid
+baseSha: 3701c01af2df86f359241c30f3cdb2b8ec2f20a1
+headSha: PENDING
+depsSatisfied: [T96.1]
+depsDeferred: []
+tests:
+  - cmd: npx vitest run packages/core/test/modules/fabric/isolation-spike.test.ts
+    result: green
+    evidence: stdout 8/8 (isolation, Q18/Q19, base-oracle, merge lineage, harness matrix, fixture gitdir/merge parents)
+  - cmd: npx vitest run packages/contracts/test/fabric/schemas.test.ts
+    result: green
+    evidence: stdout inkl. T96.6 Isolation-/BaseOracle-/Merge-/Harness-Schemas
+  - cmd: npx vitest run packages/core/test/modules/fabric/ packages/contracts/test/fabric/schemas.test.ts packages/contracts/test/approvals/policy.test.ts packages/core/test/modules/dark-factory/factory.test.ts
+    result: green
+    evidence: stdout 145/145 passed
+  - cmd: npm run typecheck
+    result: green
+    evidence: stdout exit 0
+  - cmd: npx eslint packages/contracts/src/fabric/ packages/core/src/modules/fabric/isolation-spike.ts packages/core/src/modules/fabric/index.ts packages/core/test/modules/fabric/isolation-spike.test.ts packages/contracts/test/fabric/schemas.test.ts
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:arch
+    result: green
+    evidence: stdout no dependency violations
+  - cmd: npm run check:epics
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:ids
+    result: green
+    evidence: stdout exit 0
+gates:
+  - name: Isolation/BaseOracle/Merge/Harness Spike (AC-P96-5/6/8)
+    result: green
+  - name: typecheck
+    result: green
+  - name: check:arch
+    result: green
+  - name: check:epics
+    result: green
+blockers: []
+provenance:
+  capture: none
+  checkpointId: null
+  manifestRef: null
+notes: >
+  Timeboxed Spike ohne Remote-Merges: disposable_clone Default ohne Sandbox-Nachweis;
+  Base-Orakel verlangt funktionales Rot; Merge-Default merge_commit + CAS;
+  Entire 0.13.5 Harness-Matrix (opencode supported). Messbericht
+  docs/2026-12-02_T96.6-spike-messbericht.md. Nächste Aufgabe laut State T96.7
+  (Factory Inner Oracle).

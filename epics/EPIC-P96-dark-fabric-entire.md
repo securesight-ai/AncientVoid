@@ -72,7 +72,7 @@ Jeder Task: ein Loop, ein Repo, erfüllte Dependencies, Handover mit SHA/Tests (
 
 ### Spur F — Factory / `securesight-factory` (Factory-Repo)
 
-- [ ] **T96.6** Timeboxed Spike: Worktree/Clone-Isolation, Base-Orakel, Merge-Strategie, Entire-Harness-Matrix; Messbericht; keine echten Merges ohne Go. **Loop:** `ralph-hub` auf Fixture **oder** Factory-Spike — Default: `ralph-hub` gegen `AncientVoid-dark` · **AC:** AC-P96-5/6/8 · **Deps:** T96.1
+- [x] **T96.6** Timeboxed Spike: Worktree/Clone-Isolation, Base-Orakel, Merge-Strategie, Entire-Harness-Matrix; Messbericht; keine echten Merges ohne Go. Verifiziert 02.12.2026. **Loop:** `ralph-hub` auf Fixture **oder** Factory-Spike — Default: `ralph-hub` gegen `AncientVoid-dark` · **AC:** AC-P96-5/6/8 · **Deps:** T96.1 · Belege: [Messbericht](../docs/2026-12-02_T96.6-spike-messbericht.md), `packages/core/src/modules/fabric/isolation-spike.ts`, `isolation-spike.test.ts`
 - [ ] **T96.7** Inner Oracle / Evidence Producer, Holdouts, Negativ-Fixtures, Contract zu 0058 Vergleichs-Orakel; Builder ohne Zugriff auf hidden fixtures/Evaluator-Secrets. **Loop:** `securesight-factory` · **AC:** AC-P96-5/6/8 · **Deps:** T96.2a, T96.3, T96.6
 - [ ] **T96.10b** Factory-seitige Lernsätze / `skills:curate`-Anbindung an Evidence; keine globale Policy-Änderung. **Loop:** `securesight-factory` · **AC:** AC-P96-10 · **Deps:** T96.7; Hub-Spiegel nach T96.10a
 - [ ] **T96.13b** Factory-/Harness-Hooks: Session-Capture, Checkpoint-Zuordnung, Egress-Sperre; qualifizierte Adapter an Hub-Manifest. **Loop:** `securesight-factory` · **AC:** AC-P96-12/13 · **Deps:** T96.13a Contract stabil
