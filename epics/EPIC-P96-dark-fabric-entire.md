@@ -90,7 +90,7 @@ Review nach `pr-review` am Stand `34260750`: CI grün, 246 Fabric-Tests grün �
 - [ ] **T96.16** K7 für Grants, Budget-Reservierungen, Merge-Queue, Evidence-/Capture-Status: Journal + Snapshot + Replay über den Hub-Neustart — heute reine In-Memory-Maps (PM96-5, Double Spend). **Loop:** `ralph-hub` dark · **AC:** AC-P96-7/12 · **Deps:** T96.4
 - [ ] **T96.17** AC-P96-11 messbar: `humanInterventions` und `estimatedCostMinutes` aus echten Quellen statt `0`/`—`; die Budget-Zeile zeigt den Rest, nicht das Root-Budget. **Loop:** `ralph-hub` dark · **AC:** AC-P96-11 · **Deps:** T96.11
 - [x] **T96.18** Config ehrlich: `shadowWatchMinutes` (ungelesen) und `qualification` (kein Leser) entfernt; `merge` bleibt — es hat einen Leser (`migrateLegacyDarkMerge`, Migrationspfad Q21); ADR-0143 §3 nennt `fabric.read`/`fabric.control`; `assertFence` prüft mit `at` die Frist. Erledigt 02.12.2026 (`3c4b2d4f`; Test `reconciler.test.ts`). **Loop:** `ralph-hub` dark · **AC:** AC-P96-2 · **Deps:** T96.13a
-- [ ] **T96.19** AC-P96-13 mit benanntem Test: required-Capture fehlt → bounded recovery oder block; Quarantäne nie umgehen. **Loop:** `ralph-hub` dark · **AC:** AC-P96-13 · **Deps:** T96.13a, T96.16
+- [x] **T96.19** AC-P96-13 mit benanntem Test: required-Capture fehlt → bounded recovery oder block; Quarantäne nie umgehen. Erledigt 02.12.2026 (`integration.test.ts`: provenance_quarantined in beiden Profilen, air-gapped mit best-effort, required + private-required lokal → sync_policy_violation). **Loop:** `ralph-hub` dark · **AC:** AC-P96-13 · **Deps:** T96.13a, T96.16
 
 ### Reihenfolge
 
