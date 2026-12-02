@@ -1,6 +1,6 @@
 # EPIC-P87 — Zweite Messserie: wo kleine Modelle kippen (pi, maki, omp, aider, opencode)
 
-**Status:** Planungsentwurf (Nutzerauftrag 27.11.2026: festhalten, nicht starten) · **Phase:** P87 · **Dauer:** 2 Agenten-Wochen zuzüglich Messzeit · **Tracker:** [#468](https://github.com/securesight-ai/AncientVoid/issues/468)
+**Status:** In Umsetzung — T87.1–T87.4 (Klassen, GLM-Zugang, maki-Gate, aider-Token); Messläufe T87.8+ warten auf Freigabe · **Phase:** P87 · **Dauer:** 2 Agenten-Wochen zuzüglich Messzeit · **Tracker:** [#468](https://github.com/securesight-ai/AncientVoid/issues/468)
 **Abhängigkeit:** [P84](EPIC-P84-ai-arbeit-evaluation-benchmark.md) ist offen; Korpus, Runner und Diagnose daraus liegen vor (T84.1–T84.5, T84.9, T84.11). Jede Serie startet **nur auf ausdrücklichen Auftrag**.
 
 ## 1. Ziel
@@ -144,12 +144,12 @@ ausdrücklichen Auftrag.
 
 ## 4. Aufgaben
 
-- [ ] **T87.1** Klassenzuordnung als Datei mit Test. → AC-P87-1
-- [ ] **T87.2** Zugang je Zelle: Benchmark-Konfiguration nur mit erlaubten
+- [x] **T87.1** Klassenzuordnung als Datei mit Test. → AC-P87-1
+- [x] **T87.2** Zugang je Zelle: Benchmark-Konfiguration nur mit erlaubten
   Kombinationen; Hinweis zur Werkzeugliste in `docs/adapters.md`. → AC-P87-3
-- [ ] **T87.3** maki messbar: `control_request` über das Hub-Gate beantworten
+- [x] **T87.3** maki messbar: `control_request` über das Hub-Gate beantworten
   (Test rot→grün, K9). → AC-P87-2
-- [ ] **T87.4** aider messbar: Token aus dem Analytics-Log, Mitschnitt,
+- [x] **T87.4** aider messbar: Token aus dem Analytics-Log, Mitschnitt,
   Diagnose ohne Werkzeugschleife. → AC-P87-2
 - [ ] **T87.5** Durchstich je Zelle mit Shell- und Schreibaufruf, Token je
   Richtung, `manual`-Modus (T84.10). → AC-P87-2

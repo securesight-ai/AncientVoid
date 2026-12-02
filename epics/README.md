@@ -362,12 +362,12 @@ Reihenfolge: P60 quer wie P50–P53 (je Aufgabe eigener Branch/MR nach main; ADR
 
 ## Nutzerauftrag vom 27.11.2026 — Messserie, Empfehlungen, eigene kleine Modelle
 
-Alle drei sind **Planungsentwürfe**; Umsetzung und Messlauf brauchen ein
+P87 T87.1–T87.4 in Umsetzung; P88/P89 und der P87-Messlauf brauchen weiter ein
 eigenes Go.
 
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
 |---|---|---|---|
-| [P87 — Wo kleine Modelle kippen](EPIC-P87-messserie-aufgabenklassen.md) | pi, maki, omp, aider, opencode mit lokalen Modellen und GLM, kleine Cloud-Modelle: Klassen, Kontextstufen, Kipppunkt | P84-Werkzeuge; Startfreigabe | 2 + Messzeit |
+| [P87 — Wo kleine Modelle kippen](EPIC-P87-messserie-aufgabenklassen.md) | pi, maki, omp, aider, opencode mit lokalen Modellen und GLM — **T87.1–T87.4 in Umsetzung**; Messlauf auf Freigabe | P84-Werkzeuge; Startfreigabe | 2 + Messzeit |
 | [P88 — Empfehlungen und Routing](EPIC-P88-empfehlungen-routing.md) | Empfehlungen mit Beleglage im UI; eine Auswahl für Sessions, Teams, Loops, Automationen — **T88.8a/T88.8b umgesetzt 02.12.2026** (Loops wählen Agent und Modell aus dem Katalog, ADR-0140; Ziele aus den Projekt-Dokumenten mit Suche, ADR-0142); Rest Entwurf | P84-Ergebnisvertrag; Automatik erst mit P87-Daten | 2–3 |
 | [P89 — Eigene kleine Modelle](EPIC-P89-eigene-kleine-modelle.md) | Arbeitsmodelle und Router finetunen: Mitschnitt, Rechte je Quelle, zurückgehaltene Aufgaben, Nutzung nur bei belegtem Vorteil | P87-Daten (Spur A), P88 (Spur B); Daten-Spike mit Go/No-go | 4–6 |
 
