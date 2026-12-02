@@ -57,6 +57,7 @@
     "check:workspace-links": "node scripts/check-workspace-links.mjs",
     "epics:status": "node scripts/epic-status.mjs",
     "check:epics": "node scripts/epic-status.mjs --check",
+    "finish-gate": "node scripts/finish-gate.mjs",
     "check:ids": "node scripts/check-ids.mjs",
     "pretest:e2e": "npm run check:workspace-links",
     "check:names": "node scripts/check-names.mjs",

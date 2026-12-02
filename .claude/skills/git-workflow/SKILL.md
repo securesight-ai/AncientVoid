@@ -97,14 +97,14 @@ Zusammenfassung ≤ 100 Zeichen, Bereich = Paket/Modul. Keine Secrets.
 ```bash
 git push -u origin feat/adapter-local-llm    # erst sichern, dass Push und PR wirklich existieren
 gh pr create --base main --title "^ F …" --body-file pr-desc.md   # Vorlage: .github/pull_request_template.md
-gh pr checks --watch                          # blockiert bis grün — NICHT mit sleep-Schleifen pollern
-gh pr merge <nr> --merge --delete-branch \
-  --subject "$(gh pr view <nr> --json title -q .title)"   # Self-Merge zulässig (Solo-Projekt)
+npm run finish-gate -- merge --pr <nr>   # Wächter: alle Checks grün → Auto-Merge, sonst missing-Liste
 ```
 
-- **Auto-Merge:** Nach belegten lokalen Gates `gh pr merge --auto --merge --delete-branch`
-  setzen. Vor Handoff Auto-Merge und `verify` am PR gegen `main` bestätigen.
-  Bei einem Stack die Basis und Integrationsreihenfolge festhalten.
+**Abschluss-Wächter:** „fertig" ist der Exit-Code von `scripts/finish-gate.mjs`, nicht
+das Urteil des Agenten. Epics mit `**Abschluss-Wächter:** finish-gate` nehmen Aufgaben nur
+mit `Beleg: <PR-URL> @<Merge-SHA>`; Agenten haken nichts selbst ab. Siehe `docs/finish-gate.md`.
+
+- Vor Handoff `verify` am PR bestätigen; Stack: Basis und Reihenfolge festhalten.
 - Status: `gh pr view <nr>`, `gh pr checks <nr>`; roter Lauf →
   [`docs/ci-runbook.md`](../../../docs/ci-runbook.md) (`gh run view --log-failed`).
 - Branch-Protection auf `main` verlangt die CI-Checks; `gh pr merge`

@@ -1,0 +1,187 @@
+#!/usr/bin/env node
+// Abschluss-Wächter (Nutzerauftrag 02.12.2026): „fertig" ist ein Exit-Code, kein Urteil.
+//
+// Ein Pull Request gilt erst als abgeschlossen, wenn seine Checks auf dem aktuellen Head
+// grün sind (Required UND informative — ein roter e2e-pr ist kein Pass). Eine Aufgabe im
+// Epic wird erst mit Beleg abgehakt (Regel K3 in scripts/epic-status.mjs): „Beleg: <PR-URL>
+// @<Merge-SHA>". agenten schreiben den Beleg nicht selbst — das tut `tick` nach dem Merge.
+// Kein LLM: gh + git, deterministisch, JSON-Ausgabe.
+//
+//   node scripts/finish-gate.mjs check --pr <N> [--allow-failed name,…] [--json]
+//   node scripts/finish-gate.mjs merge --pr <N> [--allow-failed name,…]      check, dann Auto-Merge
+//   node scripts/finish-gate.mjs tick  --pr <N> --epic P96 --tasks T96.4,T96.5
+//                                                                         Docs-PR mit Beleg-Zeilen, Auto-Merge
+//
+// Exit 0 = fertig; 1 = missing-Liste (abarbeiten, dann wieder aufrufen); 2 = Aufruf falsch.
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+/** gh-Programm — zur Aufrufzeit gelesen, Tests zeigen es auf eine Attrappe (FINISH_GATE_GH). */
+const GH = () => process.env.FINISH_GATE_GH ?? "gh";
+export const REQUIRED_CHECK = "verify";
+
+/** `gh … --json` als Objekt; wirft mit der Fehlerzeile von gh. */
+function ghJson(args) {
+  const res = spawnSync(GH(), args, { encoding: "utf8" });
+  if (res.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(" ")}: ${(res.stderr || res.stdout).trim().split("\n")[0]}`);
+  return JSON.parse(res.stdout);
+}
+
+function gh(args) {
+  const res = spawnSync(GH(), args, { encoding: "utf8" });
+  if (res.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(" ")}: ${(res.stderr || res.stdout).trim().split("\n")[0]}`);
+  return res.stdout.trim();
+}
+
+function git(cwd, args) {
+  const res = spawnSync("git", args, { cwd, encoding: "utf8" });
+  if (res.status !== 0) throw new Error(`git ${args[0]}: ${(res.stderr || res.stdout).trim().split("\n")[0]}`);
+  return res.stdout.trim();
+}
+
+const PR_FIELDS = "number,url,title,state,baseRefName,headRefOid,mergeable,mergeStateStatus,statusCheckRollup,mergeCommit";
+
+/**
+ * Das Urteil über einen PR — rein, aus dem `gh pr view`-Objekt. Jede Check-Zeile zählt:
+ * FAILURE blockiert (außer in allowFailed), Ausstehendes blockiert, SKIPPED gilt nicht.
+ */
+export function evaluatePr(pr, { allowFailed = [] } = {}) {
+  const missing = [];
+  if (pr.state !== "OPEN") missing.push({ check: "state", detail: `PR ist ${pr.state}, nicht offen` });
+  if (pr.baseRefName !== "main") missing.push({ check: "base", detail: `Basis ist ${pr.baseRefName}, nicht main` });
+  if (pr.mergeable !== "MERGEABLE") missing.push({ check: "mergeable", detail: `Mergebarkeit: ${pr.mergeable} (${pr.mergeStateStatus ?? "?"})` });
+  const checks = (pr.statusCheckRollup ?? []).map((c) => ({ name: c.name ?? c.context, conclusion: c.conclusion ?? c.state, url: c.detailsUrl ?? c.targetUrl }));
+  if (!checks.some((c) => c.name === REQUIRED_CHECK)) missing.push({ check: REQUIRED_CHECK, detail: `${REQUIRED_CHECK} fehlt im Check-Rollup` });
+  for (const c of checks) {
+    if (c.conclusion === "SUCCESS" || c.conclusion === "SKIPPED" || c.conclusion === "NEUTRAL") continue;
+    if (c.conclusion === "FAILURE" || c.conclusion === "CANCELLED" || c.conclusion === "TIMED_OUT") {
+      if (!allowFailed.includes(c.name)) missing.push({ check: c.name, detail: `${c.conclusion}: ${c.url ?? ""}`.trim() });
+      continue;
+    }
+    missing.push({ check: c.name, detail: `läuft noch (${c.conclusion ?? "pending"})` });
+  }
+  return { ok: missing.length === 0, pr: { number: pr.number, url: pr.url, headSha: pr.headRefOid }, missing, checks };
+}
+
+export function check(prNumber, opts = {}) {
+  let pr = ghJson(["pr", "view", String(prNumber), "--json", PR_FIELDS]);
+  // GitHub berechnet die Mergebarkeit träge; direkt nach einem Push kommt erst UNKNOWN. Einmal nachfragen.
+  if (pr.mergeable === "UNKNOWN") {
+    spawnSync(process.execPath, ["-e", "setTimeout(() => {}, 3000)"]);
+    pr = ghJson(["pr", "view", String(prNumber), "--json", PR_FIELDS]);
+  }
+  return evaluatePr(pr, opts);
+}
+
+/** Beleg-Zeile im Epic: `- [ ] **T96.4** …` → `- [x] **T96.4** … Beleg: <url> @<sha>`. */
+export function tickLines(text, tasks, evidence) {
+  const lines = text.split("\n");
+  const done = [];
+  for (const task of tasks) {
+    const re = new RegExp(`^(\\s*- )\\[( |x)\\](\\s+\\*\\*${task.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\*\\*)(.*)$`);
+    let found = false;
+    for (let i = 0; i < lines.length; i++) {
+      const m = re.exec(lines[i]);
+      if (!m) continue;
+      found = true;
+      const rest = m[4].replace(/\s*Beleg: \S+ @[0-9a-f]{40}.*$/, "");
+      lines[i] = `${m[1]}[x]${m[3]}${rest} Beleg: ${evidence.url} @${evidence.sha}`;
+      done.push(task);
+      break;
+    }
+    if (!found) throw new Error(`Aufgabe ${task} nicht als Checkbox-Zeile im Epic`);
+  }
+  return { text: lines.join("\n"), done };
+}
+
+function epicFile(root, id) {
+  const re = new RegExp(`^EPIC-${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-.+\\.md$`);
+  const hit = readdirSync(join(root, "epics")).find((n) => re.test(n));
+  if (!hit) throw new Error(`keine Epic-Datei für ${id} in epics/`);
+  return join("epics", hit);
+}
+
+/**
+ * Nach dem Merge: Beleg-Zeilen im Epic, als eigener Docs-PR von origin/main — in einem
+ * Wegwerf-Worktree, damit das Checkout des Aufrufers unberührt bleibt.
+ */
+export function tick({ pr: prNumber, epic, tasks, cwd = process.cwd() }) {
+  const pr = ghJson(["pr", "view", String(prNumber), "--json", "number,url,title,state,mergeCommit"]);
+  if (pr.state !== "MERGED") throw new Error(`PR #${prNumber} ist ${pr.state} — Beleg erst nach Merge`);
+  const evidence = { url: pr.url, sha: pr.mergeCommit.oid };
+  const root = git(cwd, ["rev-parse", "--show-toplevel"]);
+  const file = epicFile(root, epic);
+  const { text, done } = tickLines(readFileSync(join(root, file), "utf8"), tasks, evidence);
+
+  const branch = `docs/beleg-${epic.toLowerCase()}-pr-${prNumber}`;
+  const dir = mkdtempSync(join(tmpdir(), "finish-gate-"));
+  try {
+    git(root, ["fetch", "--quiet", "origin", "main"]);
+    git(root, ["worktree", "add", "--quiet", "-b", branch, dir, "origin/main"]);
+    writeFileSync(join(dir, file), text);
+    git(dir, ["add", file]);
+    git(dir, ["commit", "--quiet", "-m", `. d epic-${epic.toLowerCase()}: Beleg für ${done.join(", ")} nach Merge von PR #${prNumber}\n\nCo-Authored-By: finish-gate <noreply@ancientvoid.local>`]);
+    git(dir, ["push", "--quiet", "-u", "origin", branch]);
+    const url = gh(["pr", "create", "--base", "main", "--head", branch, "--title", `. d epic-${epic.toLowerCase()}: Beleg für ${done.join(", ")} nach Merge von PR #${prNumber}`, "--body", `Setzt den Beleg für ${done.map((t) => `**${t}**`).join(", ")} aus PR #${prNumber} (Merge ${evidence.sha}). Erstellt von \`scripts/finish-gate.mjs tick\` — die Checkbox ist Ausgabe des Gates, nicht des Agenten.`]);
+    gh(["pr", "merge", String(url.split("/").pop()), "--auto", "--merge", "--delete-branch"]);
+    return { ok: true, tasks: done, evidence, docsPr: url };
+  } finally {
+    spawnSync("git", ["worktree", "remove", "--force", dir], { cwd: root, encoding: "utf8" });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+}
+
+function parse(args) {
+  const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+  const command = args[0];
+  const pr = Number(flag("--pr"));
+  if (!["check", "merge", "tick"].includes(command) || !Number.isInteger(pr)) return null;
+  return {
+    command,
+    pr,
+    epic: flag("--epic"),
+    tasks: (flag("--tasks") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
+    allowFailed: (flag("--allow-failed") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
+    json: args.includes("--json"),
+  };
+}
+
+function main() {
+  const opts = parse(process.argv.slice(2));
+  if (!opts) {
+    console.error("Aufruf: finish-gate check|merge --pr <N> [--allow-failed a,b] [--json] | tick --pr <N> --epic P96 --tasks T96.4,T96.5");
+    process.exitCode = 2;
+    return;
+  }
+  try {
+    if (opts.command === "tick") {
+      if (!opts.epic || opts.tasks.length === 0) throw new Error("tick braucht --epic und --tasks");
+      console.log(JSON.stringify(tick(opts)));
+      return;
+    }
+    const r = check(opts.pr, { allowFailed: opts.allowFailed });
+    if (opts.json) console.log(JSON.stringify(r, null, 2));
+    else if (r.ok) console.log(`finish-gate: PR #${r.pr.number} ist fertig — Head ${r.pr.headSha.slice(0, 8)}, ${r.checks.length} Checks grün`);
+    else {
+      console.error(`finish-gate: PR #${r.pr.number} ist NICHT fertig (Head ${r.pr.headSha.slice(0, 8)}):`);
+      for (const m of r.missing) console.error(`  - ${m.check}: ${m.detail}`);
+    }
+    if (!r.ok) process.exitCode = 1;
+    else if (opts.command === "merge") {
+      gh(["pr", "merge", String(r.pr.number), "--auto", "--merge", "--delete-branch"]);
+      console.log(`finish-gate: Auto-Merge eingestellt für PR #${r.pr.number}`);
+    }
+  } catch (err) {
+    fail(err);
+  }
+}
+
+function fail(err) {
+  console.error(`finish-gate: ${err instanceof Error ? err.message : String(err)}`);
+  process.exitCode = 1;
+}
+
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main();
