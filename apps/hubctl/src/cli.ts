@@ -311,6 +311,12 @@ async function main(): Promise<void> {
       await scanCommand(args);
       break;
     }
+    case "fabric": {
+      // EPIC-P96 T96.11: Fabric-Projekt-DAG/Status/Stop/Resume (AC-P96-11).
+      const { runFabric } = await import("./fabric.ts");
+      await runFabric(args);
+      break;
+    }
     case "backup": {
       const sub = args[0] ?? usage();
       const option = (name: string): string => {

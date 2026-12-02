@@ -50,6 +50,7 @@ export * from "./runs/evaluation.ts";
 export * from "./runs/evaluation-summary.ts";
 export * from "./loops/loop.ts";
 export * from "./loops/connector.ts";
+export * from "./fabric/index.ts";
 export * from "./workspace/manifest.ts";
 export * from "./workspace/runtime.ts";
 export * from "./workspace/main-sync.ts";

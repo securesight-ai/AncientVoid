@@ -1,0 +1,38 @@
+handoverVersion: 1
+taskId: T96.1
+loop: ralph-hub
+repo: AncientVoid
+baseSha: 4bcc9048296934bde6f54154d234dca888c58781
+headSha: 60a20b19ecec2f3bc0780ab19cadd8e2130d5b0b
+depsSatisfied: [T96.0]
+tests:
+  - cmd: npx vitest run packages/contracts/test/approvals/policy.test.ts
+    result: green
+    evidence: stdout 16/16 passed
+  - cmd: npm run check:epics
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:ids
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:context
+    result: green
+    evidence: stdout exit 0
+gates:
+  - name: check:epics
+    result: green
+  - name: check:ids
+    result: green
+  - name: check:context
+    result: green
+  - name: policy.test.ts
+    result: green
+blockers: []
+provenance:
+  capture: none
+  checkpointId: null
+  manifestRef: null
+notes: >
+  ADR-0143 Entwurf (0134 belegt). Contract-Owner @ancientvoid/contracts.
+  Ist-Analyse docs/2026-12-02_T96.1-ist-analyse-dark-fabric.md.
+  Keine Runtime. Nächste Aufgabe T96.2a (Schemas) parallel zu T96.6 (Spike).

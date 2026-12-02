@@ -131,7 +131,7 @@ arbeitet dann ohne Menschen bis zum Merge. Ohne diesen Abschnitt ist alles aus.
 | `projects` | `[]` | Allowlist für Automationen und Auslöser (Ordnerpfade). Menschen starten `dark` auch außerhalb |
 | `maxRunsPerDay` | `3` | zugelassene Läufe je UTC-Tag |
 | `maxMergesPerDay` | `3` | Merge-Freigaben je UTC-Tag |
-| `maxDiffLines` | `800` | größere Diffs enden am Gate `verify` |
+| `maxDiffLines` | `800` | größere Diffs enden am Gate `verify` (P96-Fabric-Läufe oft höher, Schema max `100000`) |
 | `requiredChecks` | `["verify"]` | CI-Checks, die erfolgreich sein müssen |
 | `baseBranch` | `"main"` | Ziel des Pull Requests |
 | `ciTimeoutMinutes` | `60` | Wartezeit auf CI und Merge |
@@ -146,6 +146,9 @@ arbeitet dann ohne Menschen bis zum Merge. Ohne diesen Abschnitt ist alles aus.
   Config wie sonst auch laut.
 - Journal der Läufe: `<dataDir>/dark/`. Ist es beschädigt, startet und merged
   nichts, bis ein Mensch es repariert; `GET /api/dark-factory` nennt die Zeile.
+- **Fabric (ADR-0143):** Projektzustand/DAG unter Fabric-Store; API
+  `/api/fabric`, CLI `hubctl fabric`. Child-Admission und `fabric.childAdmit`
+  bleiben eng (kein öffentliches `loops.start` für Agent/Bridge).
 - Nur auf POSIX-Hosts; das Projekt braucht `gh` mit Anmeldung und `origin`.
   Auf dem Ziel-Repo bleibt Branch-Protection Pflicht.
 

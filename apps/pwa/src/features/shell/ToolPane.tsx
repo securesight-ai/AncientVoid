@@ -10,6 +10,7 @@ import { SettingsPage } from "../settings/SettingsPage.tsx";
 import { StatusPage } from "../status/StatusPage.tsx";
 import { VaultTabs } from "../vault/VaultTabs.tsx";
 import { SwarmsPane } from "../swarm/SwarmsPane.tsx";
+import { FabricPane } from "../fabric/FabricPane.tsx";
 import { AutomationsPane } from "../automations/AutomationsPane.tsx";
 import { TerminalPage } from "../terminal/TerminalPage.tsx";
 import { ReleaseNotesPage } from "../release-notes/ReleaseNotesPage.tsx";
@@ -25,6 +26,7 @@ export const TITLES: Partial<Record<ListPage, string>> = {
   status: "Provider-Status",
   vault: "Notizen",
   swarms: "Agenten-Swarms",
+  fabric: "Fabric",
   automationen: "Automationen",
   terminal: t("common.terminal"),
   releasenotes: t("common.release_notes"),
@@ -109,6 +111,7 @@ export function ToolPane({
         {page === "status" && <StatusPage adapters={hub.adapters} usage={hub.usage} />}
         {page === "vault" && <VaultTabs {...(vaultFile ? { initialFile: vaultFile } : {})} initialTab={vaultTab} />}
         {page === "swarms" && <SwarmsPane initialHash={initialHash} />}
+        {page === "fabric" && <FabricPane />}
         {page === "automationen" && <AutomationsPane />}
         {page === "terminal" && <TerminalPage />}
         {page === "releasenotes" && <ReleaseNotesPage />}

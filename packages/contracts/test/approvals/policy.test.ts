@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { AUTOMATION_GRANT, POLICY, POLICY_OPERATIONS, actorKind, automationPolicyFor, policyFor } from "../../src/approvals/policy.ts";
+import {
+  AUTOMATION_GRANT,
+  FABRIC_CHILD_GRANT,
+  POLICY,
+  POLICY_OPERATIONS,
+  actorKind,
+  automationPolicyFor,
+  fabricChildPolicyFor,
+  policyFor,
+} from "../../src/approvals/policy.ts";
 import { displayTokenAllows } from "../../src/approvals/display.ts";
 
 describe("policy table (T7.4)", () => {
@@ -14,7 +23,7 @@ describe("policy table (T7.4)", () => {
   });
 
   it("invariant: an agent never writes directly — at most it requests", () => {
-    const READ_OP: Record<string, true> = { read: true, "swarm.read": true, "team.read": true, "knowledge.read": true, "scan.read": true };
+    const READ_OP: Record<string, true> = { read: true, "swarm.read": true, "team.read": true, "knowledge.read": true, "scan.read": true, "fabric.read": true };
     for (const op of POLICY_OPERATIONS) {
       // Lese-Operationen mit demselben Allow-Set wie das generische `read`
       // der Fläche (ADR-0077 Teams, ADR-0096 Nachtrag Knowledge) — kein Schreiben.
@@ -72,7 +81,7 @@ describe("policy table (T7.4)", () => {
   });
 
   it("ADR-0048/0069: a display reads, decides write approvals, and may write drafts — nothing else", () => {
-    const allow = new Set(["read", "swarm.read", "team.read", "knowledge.read", "scan.read", "approvals.decide", "drafts.write"]);
+    const allow = new Set(["read", "swarm.read", "team.read", "knowledge.read", "scan.read", "fabric.read", "approvals.decide", "drafts.write"]);
     for (const op of POLICY_OPERATIONS) expect(POLICY[op].display, op).toBe(allow.has(op) ? "allow" : "deny");
     expect(policyFor("approvals.decide", "display:nyx")).toBe("allow");
     expect(policyFor("drafts.write", "display:nyx")).toBe("allow");
@@ -137,5 +146,54 @@ describe("policy table — Dark Factory (EPIC-P91 T91.4, ADR-0129 §5)", () => {
       { ...granted, projectAllowed: false },
       { loop: "ralph-hub", mode: "dark" },
     ]) expect(automationPolicyFor("loops.start", scope), JSON.stringify(scope)).toBe("deny");
+  });
+});
+
+describe("policy table — Dark Fabric Child-Admission (EPIC-P96 T96.3, ADR-0143)", () => {
+  const childOk = { fabricEnabled: true, parentActive: true, projectAllowed: true };
+
+  it("fabric.childAdmit ist HTTP-deny für alle Token-Akteure inkl. Mensch (Q04)", () => {
+    expect(POLICY["fabric.childAdmit"]).toEqual({
+      human: "deny",
+      fleet: "deny",
+      agent: "deny",
+      bridge: "deny",
+      companion: "deny",
+      display: "deny",
+    });
+    for (const label of ["pixel-9", "agent:mcp", "bridge:s1", "fleet:home", "display:nyx", "companion:pc", "automation:x"]) {
+      expect(policyFor("fabric.childAdmit", label), label).toBe("deny");
+    }
+  });
+
+  it("agent:/bridge: behalten loops.start deny — Matrix bleibt additiv (AC-P96-2)", () => {
+    expect(policyFor("loops.start", "agent:mcp")).toBe("deny");
+    expect(policyFor("loops.start", "bridge:s1")).toBe("deny");
+    expect(POLICY["loops.start"].agent).toBe("deny");
+    expect(POLICY["loops.start"].bridge).toBe("deny");
+  });
+
+  it("intern nur fabric.childAdmit bei frischem Not-Aus, aktivem Parent und Allowlist-Projekt", () => {
+    expect(FABRIC_CHILD_GRANT).toEqual({ operation: "fabric.childAdmit" });
+    expect(POLICY_OPERATIONS.filter((op) => fabricChildPolicyFor(op, childOk) === "allow")).toEqual(["fabric.childAdmit"]);
+    for (const scope of [
+      { ...childOk, fabricEnabled: false },
+      { ...childOk, parentActive: false },
+      { ...childOk, projectAllowed: false },
+      { fabricEnabled: true, parentActive: true },
+      { fabricEnabled: true, projectAllowed: true },
+      { parentActive: true, projectAllowed: true },
+    ]) {
+      expect(fabricChildPolicyFor("fabric.childAdmit", scope), JSON.stringify(scope)).toBe("deny");
+    }
+    expect(fabricChildPolicyFor("loops.start", childOk)).toBe("deny");
+  });
+
+  it("fabric.read/control: Lesen für Agent, Steuerung nur Mensch (T96.11)", () => {
+    expect(policyFor("fabric.read", "handy")).toBe("allow");
+    expect(policyFor("fabric.read", "agent:mcp")).toBe("allow");
+    expect(policyFor("fabric.control", "handy")).toBe("allow");
+    expect(policyFor("fabric.control", "agent:mcp")).toBe("deny");
+    expect(policyFor("fabric.control", "bridge:s1")).toBe("deny");
   });
 });
