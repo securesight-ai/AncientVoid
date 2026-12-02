@@ -6,14 +6,18 @@ import {
   type FabricGrantRole,
   type IntegrationCandidate,
   type ProjectSpec,
+  type ProvenanceValidation,
   type ReleaseGateCode,
   type ReleaseGateVerdict as ReleaseGateVerdictT,
+  type SyncStatus,
 } from "@ancientvoid/contracts";
+import { provenanceValidationToReleaseCode } from "./entire-adapter.ts";
 
 /**
  * EPIC-P96 T96.8: deterministisches Release-Gate auf dem kombinierten Kandidaten.
  * stale/unknown/fail/fehlende Evidence blockieren Pflichtkriterien (AC-P96-5/6).
  * Builder ohne `integration.merge` promoten nie (AC-P96-8 / Q03).
+ * T96.13a: ProvenanceValidation + Sync-Policy (AC-P96-12/13).
  */
 
 export interface ReleaseGateActor {
@@ -32,8 +36,13 @@ export interface EvaluateReleaseGateInput {
    * Provenance-Presence für `required`-Profil (T96.13a).
    * `undefined` = noch nicht geprüft (Gate überspringt Provenance).
    * `false` bei required blockiert Promotion.
+   * Wird von `provenanceValidation` überschrieben, falls gesetzt.
    */
   provenancePresent?: boolean;
+  /** Broker-Validierung (forged/stale/quarantine/sync) — bevorzugter Pfad. */
+  provenanceValidation?: ProvenanceValidation;
+  /** Beobachteter Sync-Status (private-required braucht verified-remote). */
+  syncStatus?: SyncStatus;
   cancelled?: boolean;
 }
 
@@ -142,11 +151,39 @@ export function evaluateReleaseGate(input: EvaluateReleaseGateInput): ReleaseGat
     });
   }
 
-  if (project.provenanceProfile === "required" && input.provenancePresent === false) {
+  if (input.provenanceValidation) {
+    const pv = input.provenanceValidation;
+    if (!pv.ok || !pv.provenancePresent) {
+      return verdict({
+        ok: false,
+        code: provenanceValidationToReleaseCode(pv.code),
+        detail: pv.detail,
+        candidateSha,
+      });
+    }
+  } else if (project.provenanceProfile === "required" && input.provenancePresent === false) {
     return verdict({
       ok: false,
       code: "provenance_required_missing",
       detail: "provenanceProfile=required, Capture/Manifest fehlt",
+      candidateSha,
+    });
+  }
+
+  const syncStatus = input.syncStatus ?? input.provenanceValidation?.syncStatus;
+  if (syncStatus === "quarantined") {
+    return verdict({
+      ok: false,
+      code: "provenance_quarantined",
+      detail: "Sync quarantined — Promotion verweigert",
+      candidateSha,
+    });
+  }
+  if (project.syncPolicy === "private-required" && syncStatus !== undefined && syncStatus !== "verified-remote") {
+    return verdict({
+      ok: false,
+      code: "sync_policy_violation",
+      detail: `syncPolicy=private-required, syncStatus=${syncStatus}`,
       candidateSha,
     });
   }

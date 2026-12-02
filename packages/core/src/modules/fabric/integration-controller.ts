@@ -8,7 +8,9 @@ import {
   type FabricOwnership,
   type IntegrationCandidate as IntegrationCandidateT,
   type ProjectSpec,
+  type ProvenanceValidation,
   type ReleaseGateVerdict,
+  type SyncStatus,
 } from "@ancientvoid/contracts";
 import { FabricMergeQueue, type CasPromoteResult, type MergeEnqueueResult } from "./merge-queue.ts";
 import { pathCoveredBy } from "./ownership.ts";
@@ -42,6 +44,8 @@ export interface IntegrateAndEnqueueInput {
   observedTargetSha: string;
   actor: ReleaseGateActor;
   provenancePresent?: boolean;
+  provenanceValidation?: ProvenanceValidation;
+  syncStatus?: SyncStatus;
   cancelled?: boolean;
   at: string;
   /** Optional: Outbox an Runtime anhängen (idempotent). */
@@ -221,6 +225,8 @@ export class FabricIntegrationController {
       actor: input.actor,
     };
     if (input.provenancePresent !== undefined) gateInput.provenancePresent = input.provenancePresent;
+    if (input.provenanceValidation !== undefined) gateInput.provenanceValidation = input.provenanceValidation;
+    if (input.syncStatus !== undefined) gateInput.syncStatus = input.syncStatus;
     if (input.cancelled !== undefined) gateInput.cancelled = input.cancelled;
     const gate = evaluateReleaseGate(gateInput);
 

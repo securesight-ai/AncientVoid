@@ -97,6 +97,14 @@ export type FabricQualification = z.infer<typeof FabricQualification>;
 export const FabricProvenanceProfile = z.enum(["required", "best-effort"]);
 export type FabricProvenanceProfile = z.infer<typeof FabricProvenanceProfile>;
 
+/**
+ * Remote-Sync-Policy (T96.13a / Konzept §11.7).
+ * `local-only`: kein Remote-Sync; `private-required`: nur autorisiertes privates Backup.
+ * Nie Cloud-Zwang; Quarantäne umgeht keine Policy.
+ */
+export const FabricSyncPolicy = z.enum(["local-only", "private-required"]);
+export type FabricSyncPolicy = z.infer<typeof FabricSyncPolicy>;
+
 export const FabricBlueprint = z.enum([
   "general-purpose",
   "architecture",

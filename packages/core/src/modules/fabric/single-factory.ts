@@ -44,6 +44,7 @@ export interface SingleFactoryPlanInput {
   promotion?: "auto" | "shadowed" | "ask";
   /** Legacy-Dark: Entire best-effort (ADR-0132); neue Projekte später `required`. */
   provenanceProfile?: "required" | "best-effort";
+  syncPolicy?: "local-only" | "private-required";
   policyRef?: string;
   acceptanceProfile?: string;
 }
@@ -177,6 +178,7 @@ export function buildSingleFactoryPlan(input: SingleFactoryPlanInput): SingleFac
     acceptanceProfile,
     promotion: input.promotion ?? "auto",
     provenanceProfile: input.provenanceProfile ?? "best-effort",
+    syncPolicy: input.syncPolicy ?? "local-only",
   });
 
   const factory = FactoryContract.parse({

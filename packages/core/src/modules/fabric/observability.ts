@@ -11,7 +11,8 @@ import { FabricProjectRuntime, type FabricProjectRecord } from "./project-runtim
 
 /**
  * EPIC-P96 T96.11 / AC-P96-11 / Q23: deterministische Projektprojektion für CLI/UI.
- * Capture/Sync ohne EntireAdapter (T96.13a deferred) bleiben transparent.
+ * T96.13a: EntireAdapter-Status (ready/unavailable) steuert Capture-Blocker;
+ * deferred bleibt Legacy-transparent ohne stillen Downgrade.
  */
 
 export interface BuildFabricProjectViewInput {
@@ -115,10 +116,22 @@ export function buildFabricProjectView(input: BuildFabricProjectViewInput): Fabr
     blockers.push({ code: "budget", message: "Spendable-Runtime erschöpft", ref: snap.project.id });
   }
   const entireAdapter = input.entireAdapter ?? "deferred";
-  // Ohne EntireAdapter (T96.13a): Status sichtbar, aber kein falscher Capture-Blocker.
-  const captureStatus = input.captureStatus ?? (entireAdapter === "deferred" ? "not-applicable" : "pending");
-  const syncStatus = input.syncStatus ?? (entireAdapter === "deferred" ? "not-required" : "local");
-  if (entireAdapter === "ready" && (captureStatus === "unavailable" || captureStatus === "pending")) {
+  const captureStatus =
+    input.captureStatus ??
+    (entireAdapter === "deferred" ? "not-applicable" : entireAdapter === "unavailable" ? "unavailable" : "pending");
+  const syncStatus =
+    input.syncStatus ?? (entireAdapter === "deferred" ? "not-required" : "local");
+  const requiredCapture =
+    snap.project.provenanceProfile === "required" &&
+    (entireAdapter === "ready" || entireAdapter === "unavailable") &&
+    (captureStatus === "unavailable" || captureStatus === "pending");
+  if (requiredCapture) {
+    blockers.push({
+      code: "capture",
+      message: input.captureNote ?? "Capture fehlt oder steht aus (required)",
+      ref: snap.project.id,
+    });
+  } else if (entireAdapter === "ready" && (captureStatus === "unavailable" || captureStatus === "pending")) {
     blockers.push({
       code: "capture",
       message: input.captureNote ?? "Capture fehlt oder steht aus",
@@ -168,7 +181,13 @@ export function buildFabricProjectView(input: BuildFabricProjectViewInput): Fabr
       captureStatus,
       syncStatus,
       entireAdapter,
-      note: input.captureNote ?? (entireAdapter === "deferred" ? "EntireAdapter folgt in T96.13a" : null),
+      note:
+        input.captureNote ??
+        (entireAdapter === "deferred"
+          ? "EntireAdapter nicht angebunden"
+          : entireAdapter === "unavailable"
+            ? "Entire unavailable (air-gapped/local)"
+            : null),
     },
     completion: {
       status: completionStatus(snap.phase),

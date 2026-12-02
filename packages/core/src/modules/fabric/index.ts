@@ -139,6 +139,23 @@ export {
 } from "./observability.ts";
 
 export {
+  FabricEntireAdapter,
+  provenanceValidationToReleaseCode,
+  validateProvenanceManifest,
+  type EntireCleanupInput,
+  type EntireCliRunner,
+  type EntireObserveInput,
+  type EntirePrepareInput,
+  type EntireProbeInput,
+  type EntireResolveInput,
+  type EntireRestoreContextInput,
+  type EntireSyncApprovedInput,
+  type FabricEntireAdapterOptions,
+  type ProvenanceExpectedContext,
+  type ValidateProvenanceInput,
+} from "./entire-adapter.ts";
+
+export {
   FabricService,
   type FabricControlResult,
 } from "./service.ts";

@@ -85,7 +85,7 @@ export const FabricCaptureSyncView = z
   .object({
     captureStatus: CaptureStatus,
     syncStatus: SyncStatus,
-    /** T96.13a deferred: fehlender EntireAdapter → transparent, kein stiller Downgrade. */
+    /** T96.13a: ready | unavailable nach Probe; deferred nur Legacy ohne Adapter. */
     entireAdapter: z.enum(["ready", "deferred", "unavailable"]).default("deferred"),
     note: z.string().max(400).nullable().default(null),
   })

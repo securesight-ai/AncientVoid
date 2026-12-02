@@ -8,6 +8,7 @@ import {
   FabricProvenanceProfile,
   FabricQualification,
   FabricRiskProfile,
+  FabricSyncPolicy,
   GitSha,
   NfrId,
   ReqId,
@@ -49,6 +50,8 @@ export const ProjectSpec = z
     /** T96.9: Qualifikation; `automated` ohne Human-Shadow (AC-P96-9). */
     qualification: FabricQualification.default("automated"),
     provenanceProfile: FabricProvenanceProfile.default("required"),
+    /** T96.13a: Remote-Sync getrennt von Capture-Profil. */
+    syncPolicy: FabricSyncPolicy.default("local-only"),
   })
   .strict()
   .superRefine((spec, ctx) => {

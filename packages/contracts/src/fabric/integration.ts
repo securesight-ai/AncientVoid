@@ -59,6 +59,10 @@ export const ReleaseGateCode = z.enum([
   "combined_fail",
   "ownership_conflict",
   "provenance_required_missing",
+  "provenance_forged",
+  "provenance_stale",
+  "provenance_quarantined",
+  "sync_policy_violation",
   "cancelled",
 ]);
 export type ReleaseGateCode = z.infer<typeof ReleaseGateCode>;

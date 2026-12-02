@@ -43,7 +43,7 @@ const view = {
     captureStatus: "not-applicable",
     syncStatus: "not-required",
     entireAdapter: "deferred",
-    note: "EntireAdapter folgt in T96.13a",
+    note: "EntireAdapter nicht angebunden",
   },
   completion: { status: "none", reportId: null, humanInterventions: 0, estimatedCostMinutes: null },
   factoryStatuses: { "factory-a": "ready" },

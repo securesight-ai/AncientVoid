@@ -21,6 +21,9 @@ import {
   PlanPatch,
   ProjectSpec,
   ProvenanceManifest,
+  ProvenanceValidation,
+  EntireProbeResult,
+  EntireSyncApprovedResult,
   QualificationProfile,
   RecoveryDecision,
   RecoveryLease,
@@ -100,6 +103,7 @@ describe("EPIC-P96 T96.2a: Fabric schemas (ADR-0143) — Consumer", () => {
     expect(parsed.promotion).toBe("ask");
     expect(parsed.qualification).toBe("automated");
     expect(parsed.provenanceProfile).toBe("required");
+    expect(parsed.syncPolicy).toBe("local-only");
     expect(parsed.riskProfile).toBe("medium");
     expect(parsed.budget.completionReserveMinutes).toBe(0);
     expect(parsed.target.environment).toBe("local");
@@ -328,6 +332,50 @@ describe("EPIC-P96 T96.2a: Fabric schemas (ADR-0143) — Consumer", () => {
         issuedAt: "2026-12-02T01:00:00.000Z",
       }).role,
     ).toBe("builder");
+  });
+
+  it("T96.13a EntireAdapter-/ProvenanceValidation-Schemas + syncPolicy", () => {
+    expect(
+      EntireProbeResult.parse({
+        schemaVersion: 1,
+        capability: "supported",
+        adapterStatus: "ready",
+        entireVersion: "0.9.0",
+        backend: "git-refs",
+        harness: "opencode",
+        detail: "ok",
+      }).adapterStatus,
+    ).toBe("ready");
+    expect(
+      EntireSyncApprovedResult.parse({
+        schemaVersion: 1,
+        approved: false,
+        syncStatus: "local",
+        detail: "local-only",
+      }).approved,
+    ).toBe(false);
+    expect(
+      ProvenanceValidation.parse({
+        schemaVersion: 1,
+        ok: false,
+        code: "forged_ids",
+        detail: "forge",
+        captureStatus: "captured",
+        syncStatus: "local",
+        provenancePresent: false,
+        profile: "required",
+        syncPolicy: "local-only",
+      }).code,
+    ).toBe("forged_ids");
+    expect(ProjectSpec.parse({ ...projectMinimal, syncPolicy: "private-required" }).syncPolicy).toBe(
+      "private-required",
+    );
+    expect(ReleaseGateVerdict.parse({
+      schemaVersion: 1,
+      ok: false,
+      code: "provenance_forged",
+      detail: "forge",
+    }).code).toBe("provenance_forged");
   });
 
   it("ProvenanceManifest: Konzept §11.4; captured ohne Checkpoint wird abgelehnt", () => {

@@ -1,14 +1,18 @@
 import type {
+  CaptureStatus,
   FabricProjectSummary,
   FabricProjectView as FabricProjectViewT,
+  SyncStatus,
 } from "@ancientvoid/contracts";
 import type { FabricEvidenceRef } from "./evidence-index.ts";
+import type { FabricEntireAdapter } from "./entire-adapter.ts";
 import { buildFabricProjectView, toFabricProjectSummary } from "./observability.ts";
 import { FabricProjectRuntime, type FabricProjectRecord } from "./project-runtime.ts";
 import { FabricProjectStore } from "./store.ts";
 
 /**
  * EPIC-P96 T96.11: Hub-seitige Fabric-Observability + Soft-Stop/Resume.
+ * T96.13a: optionaler EntireAdapter für Capture-/Sync-Status.
  * Persistenz bleibt FabricProjectStore (K7); kein LLM.
  */
 
@@ -19,9 +23,26 @@ export type FabricControlResult =
 export class FabricService {
   private readonly store: FabricProjectStore;
   private readonly evidenceByProject = new Map<string, FabricEvidenceRef[]>();
+  private entireAdapter: FabricEntireAdapter | null = null;
+  private captureByProject = new Map<
+    string,
+    { captureStatus: CaptureStatus; syncStatus: SyncStatus; note?: string | null }
+  >();
 
   constructor(root: string) {
     this.store = new FabricProjectStore(root);
+  }
+
+  /** T96.13a: EntireAdapter anbinden (Probe-Status → View). */
+  setEntireAdapter(adapter: FabricEntireAdapter | null): void {
+    this.entireAdapter = adapter;
+  }
+
+  setCaptureSync(
+    projectId: string,
+    status: { captureStatus: CaptureStatus; syncStatus: SyncStatus; note?: string | null },
+  ): void {
+    this.captureByProject.set(projectId, status);
   }
 
   /** Test-/Admission-Hilfe: Record schreiben. */
@@ -45,10 +66,15 @@ export class FabricService {
   view(projectId: string): FabricProjectViewT | null {
     const record = this.store.load(projectId);
     if (!record) return null;
+    const capture = this.captureByProject.get(projectId);
+    const entireAdapter = this.entireAdapter?.adapterStatus ?? "deferred";
     return buildFabricProjectView({
       record,
       evidence: this.evidenceByProject.get(projectId) ?? [],
-      entireAdapter: "deferred",
+      entireAdapter,
+      ...(capture?.captureStatus !== undefined ? { captureStatus: capture.captureStatus } : {}),
+      ...(capture?.syncStatus !== undefined ? { syncStatus: capture.syncStatus } : {}),
+      ...(capture?.note !== undefined ? { captureNote: capture.note } : {}),
     });
   }
 

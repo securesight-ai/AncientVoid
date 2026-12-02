@@ -12,6 +12,7 @@ export {
   FabricProvenanceProfile,
   FabricQualification,
   FabricRiskProfile,
+  FabricSyncPolicy,
   GitSha,
   NfrId,
   OwnershipPath,
@@ -35,6 +36,19 @@ export {
   ProvenanceManifest,
   SyncStatus,
 } from "./provenance.ts";
+export {
+  EntireAdapterStatus,
+  EntireCapability,
+  EntireCleanupResult,
+  EntireObserveResult,
+  EntirePrepareResult,
+  EntireProbeResult,
+  EntireResolveResult,
+  EntireRestoreContextResult,
+  EntireSyncApprovedResult,
+  ProvenanceValidation,
+  ProvenanceValidationCode,
+} from "./entire-adapter.ts";
 export {
   BUILDER_DEFAULT_CAPABILITIES,
   BUILDER_FORBIDDEN_CAPABILITIES,
