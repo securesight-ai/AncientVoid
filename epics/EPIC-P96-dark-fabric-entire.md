@@ -79,7 +79,18 @@ Jeder Task: ein Loop, ein Repo, erfüllte Dependencies, Handover mit SHA/Tests (
 
 ### Spur Q — Qualifikation (nach Go für reale Läufe)
 
-- [x] **T96.12** Reale E2E: Feature/Bugfix, Greenfield ≥3 Pakete, Brownfield, Crash/Cancel, optional Shadow; Single vs Fabric 2/4 Worker; Bericht mit SHA/REQ/Kosten. Verifiziert 02.12.2026 (REPAIR-2: echte Git-SHAs + Package Build/Test, keine synthetischen `0000…`). **Loop:** `ralph-hub` dark (Steuerung) + Factory nur wo Spur F belegt · **AC:** AC-P96-1…13 · **Deps:** T96.11 und alle Pflichtnachweise · Belege: [Bericht](../docs/2026-12-02_T96.12-qualification-bericht.md), `packages/core/src/modules/fabric/qualification-{e2e,fixture}.ts`, `qualification-e2e.test.ts`
+- [ ] **T96.12** Reale E2E: Feature/Bugfix, Greenfield ≥3 Pakete, Brownfield, Crash/Cancel, optional Shadow; Single vs Fabric 2/4 Worker; Bericht mit SHA/REQ/Kosten. Stand 02.12.2026 (PR #674-Review): das Qualifikations-Harness lief mit echten Git-SHAs, säht das Projekt aber per test-only `service.put()` — real erst mit T96.14; zurückgesetzt. **Loop:** `ralph-hub` dark (Steuerung) + Factory nur wo Spur F belegt · **AC:** AC-P96-1…13 · **Deps:** T96.11 und alle Pflichtnachweise · Belege: [Bericht](../docs/2026-12-02_T96.12-qualification-bericht.md), `packages/core/src/modules/fabric/qualification-{e2e,fixture}.ts`, `qualification-e2e.test.ts`
+
+### Spur R — Review-Nacharbeit (PR #674, 02.12.2026)
+
+Review nach `pr-review` am Stand `34260750`: CI grün, 246 Fabric-Tests grün — aber Fabric ist eine Bibliothek mit Qualifikations-Harness, kein Laufzeitpfad. Behoben im Review selbst: PM96-1 (Broker vertraute dem übergebenen Parent-Grant), View-Absturz ab 65 Blockern, erschöpfte Reserve. Offen:
+
+- [ ] **T96.14** Laufzeit-Anbindung: ein Intent legt ein Projekt über `FabricService` an, der Tick reconciled, Children werden über den Broker (`admitChild`) zugelassen und dispatcht, der Integration-Controller läuft — ohne test-only `service.put()`; heute ist nur Lesen/Stop/Resume/Cancel angebunden (`apps/hub/src/main.ts`). **Loop:** `ralph-hub` dark · **AC:** AC-P96-1/3/7 · **Deps:** T96.8, T96.11
+- [ ] **T96.15** Release-Gate als Trust-Domain: `fail` auf derselben `candidateSha` schlägt `pass`; `oracle`/`runnerId` werden am Gate geprüft, nicht nur im Producer (PM96-2). **Loop:** `ralph-hub` dark · **AC:** AC-P96-5/8 · **Deps:** T96.8
+- [ ] **T96.16** K7 für Grants, Budget-Reservierungen, Merge-Queue, Evidence-/Capture-Status: Journal + Snapshot + Replay über den Hub-Neustart — heute reine In-Memory-Maps (PM96-5, Double Spend). **Loop:** `ralph-hub` dark · **AC:** AC-P96-7/12 · **Deps:** T96.4
+- [ ] **T96.17** AC-P96-11 messbar: `humanInterventions` und `estimatedCostMinutes` aus echten Quellen statt `0`/`—`; die Budget-Zeile zeigt den Rest, nicht das Root-Budget. **Loop:** `ralph-hub` dark · **AC:** AC-P96-11 · **Deps:** T96.11
+- [ ] **T96.18** Config ehrlich: `merge` („Legacy" ohne Legacy), `shadowWatchMinutes` (ungelesen), `qualification` (kein Leser) anbinden oder entfernen; ADR-0143 nennt `fabric.read`/`fabric.control`; `assertFence` prüft `expiresAt`. **Loop:** `ralph-hub` dark · **AC:** AC-P96-2 · **Deps:** T96.13a
+- [ ] **T96.19** AC-P96-13 mit benanntem Test: required-Capture fehlt → bounded recovery oder block; Quarantäne nie umgehen. **Loop:** `ralph-hub` dark · **AC:** AC-P96-13 · **Deps:** T96.13a, T96.16
 
 ### Reihenfolge
 
@@ -115,6 +126,16 @@ flowchart TD
   T9 --> T11
   T13a --> T11
   T11 --> T12[T96.12_E2E]
+  T8 --> T14[T96.14_Laufzeit]
+  T11 --> T14
+  T8 --> T15[T96.15_Gate_Trust]
+  T4 --> T16[T96.16_K7]
+  T11 --> T17[T96.17_Metriken]
+  T13a --> T18[T96.18_Config]
+  T13a --> T19[T96.19_AC13_Test]
+  T16 --> T19
+  T14 --> T12
+  T15 --> T12
 ```
 
 Parallel ok: T96.9 neben T96.5 sobald T96.3/4 stehen; T96.7/T96.13b nur nach Contract-Freeze aus Hub-Sicht.
@@ -156,7 +177,7 @@ Negativmatrix Q01–Q25: Konzept §16.4 (IDs dort = Kurzform der AC hier).
 
 ## 7. Definition of Done
 
-- [x] T96.0–T96.13b laut Abhängigkeiten erledigt; AC-P96-1…13 und Premortem-Störfälle durch benannte Tests/Q-Matrix belegt; T96.12 mit Go und Bericht.
+- [ ] T96.0–T96.13b und T96.14–T96.19 laut Abhängigkeiten erledigt; AC-P96-1…13 und Premortem-Störfälle durch benannte Tests/Q-Matrix belegt; T96.12 mit Go und Bericht. Stand 02.12.2026: Spur R offen (PR #674-Review), T96.12 zurückgesetzt.
 - [x] ADR-0143 Accepted (Runtime); `docs/loops.md`, `docs/entire.md`, `docs/configuration.md`, `docs/factory-schnittstelle.md` nachgezogen (REPAIR-3).
 - [ ] Original-Gates (`lint`, `typecheck`, `check:arch`, `check:context`, `check:epics`, `npm run gate`) und CI `verify`/`nightly` grün — Hub-CI nach Merge; lokale gezielte Tests in Handovers.
 - [x] Keine Änderung an P30/P31; keine neuen öffentlichen `loops.start`-Akteure.
