@@ -124,7 +124,7 @@ werden als `unknownFields` sichtbar, nie still verworfen (Regel 6).
 |---|---|
 | `GET /api/mockups?project=` | Liste: Sets mit Plan-Kopf, Zahl der Screens, Stand, Prüfstatus; plus Einzeldateien |
 | `GET /api/mockups/:id?project=` | Plan + Screen-Liste + Prüfbericht |
-| `GET /api/mockups/:id/screens/:file?project=` | Bytes, `Content-Type: text/html`, **CSP**: `default-src 'none'; style-src 'unsafe-inline' <kit>; img-src data: blob:; font-src data:; script-src` nur bei `interactive: true` im Plan; `X-Content-Type-Options: nosniff` |
+| `GET /api/mockups/:id/render?path=` (umgesetzt) | eine selbstenthaltende HTML-Datei, **CSP**: `default-src 'none'; style-src 'unsafe-inline' <kit>; img-src data: blob:; font-src data:; script-src` nur bei `interactive: true` im Plan; `X-Content-Type-Options: nosniff` |
 | `GET /api/mockups/:id/kit/*` | nur `_kit/`, Pfad-Flucht → 404 |
 
 - Pfade nur innerhalb der `projectRoots`; Symlinks nach draußen → 404 (Muster P92/ADR-0058).
@@ -265,9 +265,16 @@ und Kataloge sind Plug-ins dahinter:
 - [x] **T99.1 — ADR + Vertrag.** ADR (0143 oder nächstfreie), Typen `MockupSet`, `MockupScreen`,
   `DesignPlan` (Schema v1) in `packages/contracts`; Schema-Test mit gültigem/ungültigem Fixture;
   `unknownFields` sichtbar. *Messlatte: K5, K7.*
-- [ ] **T99.2 — Hub-Modul `mockups`.** Liste/Plan/Screen/Kit-Routen, CSP, Pfad-Grenze, Einzeldatei-
-  Bestand, `mockup.updated`-Ereignis ≤ 4 KB, Fleet-Test (Muster `fleet-anhang-hochladen.test.ts`),
-  Policy-Einträge. Rot-dann-grün: Pfad-Flucht → 404, Symlink → 404, HTML nie ohne CSP.
+- [x] **T99.2 — Hub-Modul `mockups`.** Umgesetzt in `packages/core/src/modules/mockups/` (Lesen,
+  Prüfen, Entscheidung, selbstenthaltende Ansicht) und `apps/hub/src/modules/mockups/`
+  (`GET /api/mockups`, `GET /api/mockups/:id`, `GET /api/mockups/:id/render?path=`,
+  `POST /api/mockups/:id/decision`). Einzeldatei-Bestand, CSP ohne Netz, Pfad-Flucht/Symlink → 404,
+  Tests rot-dann-grün. **Abweichungen von §3.3:** (1) statt Roh-Bytes und Kit-Route liefert `render` **eine**
+  HTML-Datei mit eingebettetem Kit und Bildern (ein Iframe per `srcdoc` kann ohne Token keine
+  Unterdateien laden); (2) die Entscheidung läuft über `settings.manage` (Mensch ja, Agent nein) statt
+  einer neuen Operation `approve`; (3) das Ereignis `mockup.updated` entfällt in v1 — die Seite lädt beim
+  Öffnen und per Intervall neu, K5 bleibt trivial erfüllt; (4) Fleet-Test folgt mit T99.9
+  (Offline/Teilen).
 - [ ] **T99.3 — Seite „Entwürfe“: Liste.** `ListPage`/`PAGE_SLUG`/`TITLES`/Sidebar-Eintrag,
   `EntwuerfePage.tsx` in `ToolPane`, Karten, Suche, Filter, Leer-Zustand mit Einstieg
   „Entwurf anlegen“ (öffnet Session mit Skill `mockup`).

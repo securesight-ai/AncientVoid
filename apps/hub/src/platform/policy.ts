@@ -45,6 +45,8 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   if (path === "/api/tts") return "voice.speak";
   if (/^\/api\/sessions\/[^/]+\/(evaluation|focus)$/.test(path)) return "settings.manage";
   if (path === "/api/evaluation/runs") return "settings.manage";
+  // EPIC-P99 (ADR-0143): Entwürfe ansehen ist `read`; eine Entscheidung festhalten ist Menschensache.
+  if (/^\/api\/mockups\/[^/]+\/decision$/.test(path)) return "settings.manage";
   if (method === "GET" || method === "HEAD") return "read";
   if ((path === "/api/stt" || path === "/api/stt/stream-ticket") && method === "POST") return "voice.transcribe";
   if (path.startsWith("/api/media/")) return "media.analyze";
