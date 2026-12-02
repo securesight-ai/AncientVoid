@@ -40,6 +40,33 @@ describe("P84 run diagnosis", () => {
   const temporary = [];
   afterEach(() => temporary.splice(0).forEach((path) => rmSync(path, { recursive: true, force: true })));
 
+  it("diagnoses an aider run that edits files without a tool loop", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "p87-aider-diag-"));
+    temporary.push(dir);
+    const workspace = join(dir, "build");
+    mkdirSync(join(workspace, "apps"), { recursive: true });
+    writeFileSync(join(workspace, "apps/a.ts"), "one\n");
+    await snapshotWorkspace(workspace);
+    writeFileSync(join(workspace, "apps/a.ts"), "two\n");
+    const sessionId = "44444444-4444-4444-8444-444444444444";
+    mkdirSync(join(dir, "sessions", sessionId), { recursive: true });
+    const events = [
+      event(0, "system", { kind: "session.created", project: workspace }, "session.created"),
+      event(1, "user", { kind: "session.prompt", text: "Aufgabe" }),
+      event(8, "assistant", { text: "Datei geändert" }),
+      event(9, "system", { kind: "session.turn_end", code: 0 }),
+      { type: "system", ts: at(10), summary: "evaluation.completed", payload: { kind: "evaluation.completed", result: { input: { acceptance: true, lint: true, typecheck: true }, phases: [{ turnErrors: 0 }] } } },
+    ];
+    writeFileSync(join(dir, "sessions", sessionId, "events.jsonl"), events.map((entry) => JSON.stringify(entry)).join("\n") + "\n");
+    writeFileSync(join(dir, "sessions.jsonl"), `${JSON.stringify({ key: "aider-plain/task/1", sessionId })}\n`);
+    const [row] = await diagnoseSeries({ receipts: join(dir, "sessions.jsonl"), data: dir, tasks: [{ id: "task", editable: ["apps/a.ts"] }] });
+    expect(row).toMatchObject({
+      outcome: "pass",
+      journal: { tools: { read: 0, search: 0, edit: 0, execute: 0, other: 0 }, toolErrors: 0, deniedCalls: 0, msToFirstEdit: null },
+      workspace: { files: [{ path: "apps/a.ts", added: 1, removed: 1, allowed: true }], testFiles: [], outsideEditable: [] },
+    });
+  });
+
   it("counts tools, own checks, failures and the final answer across harness names", () => {
     expect(journalFacts(journal("/w"))).toEqual({
       durationMs: 19_000,
