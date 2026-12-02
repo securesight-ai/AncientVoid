@@ -1,0 +1,57 @@
+handoverVersion: 1
+taskId: T96.10a
+loop: ralph-hub
+repo: AncientVoid
+baseSha: 647e2c079e78f1fe76f7b79efec256f4f360be5c
+headSha: b02971295ffed7d7b8487332ebe2ac4837d1e7e5
+depsSatisfied: [T96.5]
+depsDeferred:
+  - id: T96.13a
+    note: Fingerprint-Registry braucht keinen EntireAdapter; Capture-Recovery-Hooks folgen mit T96.13a
+tests:
+  - cmd: npx vitest run packages/core/test/modules/fabric/fingerprint.test.ts
+    result: green
+    evidence: stdout passed (Digests, Dedup-Lease, Streak-Block, Q11 Gate-Waiver, Budget-Block)
+  - cmd: npx vitest run packages/contracts/test/fabric/schemas.test.ts
+    result: green
+    evidence: stdout passed (inkl. FailureFingerprint/Registry/Lease/Decision, recovery.dispatch Outbox)
+  - cmd: npx vitest run packages/core/test/modules/fabric/ packages/contracts/test/fabric/schemas.test.ts packages/core/test/modules/dark-factory/factory.test.ts packages/loops/ralph-hub/test/ralph-hub.dark.test.ts packages/loops/ralph-hub/test/ralph-hub.dark-shadow.test.ts
+    result: green
+    evidence: stdout 117/117 passed
+  - cmd: npm run typecheck
+    result: green
+    evidence: stdout exit 0
+  - cmd: npx eslint packages/core/src/modules/fabric packages/core/test/modules/fabric packages/contracts/src/fabric packages/contracts/test/fabric
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:arch
+    result: green
+    evidence: stdout no dependency violations
+  - cmd: npm run check:epics
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:ids
+    result: green
+    evidence: stdout exit 0
+gates:
+  - name: fabric/fingerprint.test.ts (AC-P96-4/10 Q11)
+    result: green
+  - name: typecheck
+    result: green
+  - name: check:arch
+    result: green
+  - name: check:epics
+    result: green
+blockers: []
+provenance:
+  capture: none
+  checkpointId: null
+  manifestRef: null
+notes: >
+  Fingerprint v2 unter packages/contracts/src/fabric/fingerprint.ts und
+  packages/core/src/modules/fabric/fingerprint-registry.ts: Exact/Grouping-Digest,
+  Registry new/recurring/confirmed/mitigated/resolved, deduplizierte Recovery-Leases
+  je Scope+Gruppierung, Retry/Repair/Replan/Recover/Block mit Budget/Streak-Limit.
+  skipsMandatoryGates ist Schema-literal false; requiredGatesAfterFingerprint
+  ändert Pflichtgates nie (Q11). Outbox kinds recovery.dispatch / fingerprint.notify.
+  T96.13a deferred. Nächste Hub-Aufgabe laut State-Reihenfolge T96.11.

@@ -61,6 +61,16 @@ export const DarkFactoryConfig = z.strictObject({
   ciTimeoutMinutes: z.number().int().min(1).max(1_440).default(60),
   reviewTimeoutMinutes: z.number().int().min(1).max(1_440).default(120),
   triggerPollSeconds: z.number().int().min(10).max(3_600).default(60),
+  /**
+   * EPIC-P96 T96.9: Promotion. Explizit gesetzt schlägt Legacy-`merge`.
+   * Ohne beides bleibt Verhalten wie bisher (`auto`).
+   */
+  promotion: z.enum(["auto", "shadowed", "ask"]).optional(),
+  /**
+   * Legacy (vor Fabric-Promotion): `true`≈auto-merge, `false`≈shadow.
+   * Migrationspfad Q21 — kein stiller Bruch bestehender Installationen.
+   */
+  merge: z.boolean().optional(),
 });
 export type DarkFactoryConfig = z.infer<typeof DarkFactoryConfig>;
 

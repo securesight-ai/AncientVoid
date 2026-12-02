@@ -79,6 +79,32 @@ describe("securesight-Connector im Modus project (T26.3, EPIC-P26)", () => {
     await connector.stop(handle, ctx);
   });
 
+  it("Fabric-Harness-Bundle (P96) wird einmal als loop.info gemeldet", async () => {
+    mkdirSync(join(root, ".factory", "evidence", "fabric", "attempt-02"), { recursive: true });
+    writeFileSync(
+      join(root, ".factory", "evidence", "fabric", "attempt-02", "bundle.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        projectId: "project-001",
+        factoryId: "factory-authentication-01",
+        taskId: "task-auth-03",
+        attemptId: "attempt-02",
+        profile: "required",
+        syncPolicy: "local-only",
+        captureStatus: "captured",
+        syncStatus: "local",
+        emissions: [{ kind: "session_capture" }, { kind: "oracle_observation" }],
+        recoverySuggested: false,
+        detail: "fixture",
+      }),
+    );
+    const { ctx, connector, handle } = await connect();
+    await waitFor(() =>
+      of(ctx, "loop.info").some((p) => p.source === "fabric-harness" && p.attemptId === "attempt-02" && p.emissions === 2),
+    );
+    await connector.stop(handle, ctx);
+  });
+
   it("Fehlerbelege (Bootstrap/Lauf-Ende) werden einmal gemeldet — auch nach Wiederanlauf nicht doppelt (K7)", async () => {
     const { ctx, connector, handle, saved } = await connect();
     await waitFor(() => of(ctx, "loop.notify").length === 2);

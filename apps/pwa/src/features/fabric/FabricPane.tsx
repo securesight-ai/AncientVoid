@@ -1,0 +1,201 @@
+import { t } from "../../shared/i18n/index.ts";
+import { useApi } from "../../shared/api-context.ts";
+import { useCallback, useEffect, useState } from "preact/hooks";
+import type { FabricProjectSummary, FabricProjectView } from "@ancientvoid/contracts";
+import { Button, ConfirmDialog } from "../../shared/ui/index.ts";
+
+/**
+ * EPIC-P96 T96.11 / AC-P96-11: Fabric-Projekte — DAG, Budget, Evidence, Blocker,
+ * Capture/Sync, Soft-Stop/Resume. LoopPanel bleibt unverändert (Session-Tail).
+ */
+
+export function FabricPane() {
+  const api = useApi();
+  const [projects, setProjects] = useState<FabricProjectSummary[]>([]);
+  const [selected, setSelected] = useState<FabricProjectView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState<{ body: string; run: () => void } | null>(null);
+
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const list = await api.fabricList();
+      setProjects(list);
+      setError(null);
+      if (selectedId) {
+        const next = await api.fabricGet(selectedId);
+        setSelected(next);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }, [api, selectedId]);
+
+  useEffect(() => {
+    void refresh();
+    const timer = setInterval(() => void refresh(), 8_000);
+    return () => clearInterval(timer);
+  }, [refresh]);
+
+  const open = async (id: string) => {
+    setBusy(true);
+    try {
+      setSelectedId(id);
+      setSelected(await api.fabricGet(id));
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const control = async (action: "stop" | "resume" | "cancel") => {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const view =
+        action === "stop"
+          ? await api.fabricStop(selected.projectId)
+          : action === "resume"
+            ? await api.fabricResume(selected.projectId)
+            : await api.fabricCancel(selected.projectId);
+      setSelected(view);
+      const list = await api.fabricList();
+      setProjects(list);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section class="fabric-pane" data-testid="fabric-pane" aria-label={t("fabric.title")}>
+      <header class="row" style="gap: 0.75rem; align-items: baseline; margin-bottom: 0.75rem">
+        <h2 style="margin: 0">{t("fabric.title")}</h2>
+        <span class="dim">{t("fabric.subtitle")}</span>
+        <Button disabled={busy} onClick={() => void refresh()}>
+          {t("workspace.refresh")}
+        </Button>
+      </header>
+      {error && (
+        <div class="loop-alert bad" role="alert">
+          {error}
+        </div>
+      )}
+      {projects.length === 0 ? (
+        <p class="dim" data-testid="fabric-empty">
+          {t("fabric.empty")}
+        </p>
+      ) : (
+        <ul class="fabric-list" data-testid="fabric-list">
+          {projects.map((p) => (
+            <li key={p.projectId}>
+              <button type="button" class="link-btn" disabled={busy} onClick={() => void open(p.projectId)} data-testid={`fabric-project-${p.projectId}`}>
+                {p.projectId}
+              </button>{" "}
+              <span class="dim">
+                {p.phase} · {p.topology}
+                {p.paused ? ` · ${t("fabric.paused")}` : ""} · {t("fabric.blockers_n", { n: p.blockerCount })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {selected && (
+        <article class="fabric-detail" data-testid="fabric-detail" aria-label={selected.projectId}>
+          <h3>
+            {selected.projectId}{" "}
+            <span class="dim">
+              {selected.phase} · {selected.topology}
+              {selected.paused ? ` · ${t("fabric.paused")}` : ""}
+            </span>
+          </h3>
+          <p>{selected.rootIntent}</p>
+          <p class="dim" data-testid="fabric-budget">
+            {t("fabric.budget_line", {
+              agents: selected.budget.root.maxActiveAgents,
+              runtime: selected.budget.root.maxRuntimeMinutes,
+              left: selected.budget.remainingSpendable?.maxRuntimeMinutes ?? "—",
+              reserve: selected.budget.remainingReserveMinutes ?? 0,
+            })}
+          </p>
+          <p class="dim" data-testid="fabric-evidence">
+            {t("fabric.evidence_line", {
+              total: selected.evidence.counts.total,
+              pass: selected.evidence.counts.pass,
+              fail: selected.evidence.counts.fail,
+              stale: selected.evidence.counts.stale,
+            })}
+          </p>
+          <p class="dim" data-testid="fabric-capture">
+            {t("fabric.capture_line", {
+              capture: selected.captureSync.captureStatus,
+              sync: selected.captureSync.syncStatus,
+              entire: selected.captureSync.entireAdapter,
+            })}
+          </p>
+          <div data-testid="fabric-blockers">
+            <strong>{t("fabric.blockers")}</strong>
+            {selected.blockers.length === 0 ? (
+              <p class="dim">{t("fabric.blockers_none")}</p>
+            ) : (
+              <ul>
+                {selected.blockers.map((b, i) => (
+                  <li key={`${b.code}-${i}`}>
+                    [{b.code}] {b.message}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div data-testid="fabric-dag">
+            <strong>{t("fabric.dag")}</strong>
+            <ul>
+              {selected.dag.map((n) => (
+                <li key={n.id}>
+                  {n.kind} {n.id}: {n.status}
+                  {n.dependsOn.length ? ` ← ${n.dependsOn.join(", ")}` : ""}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div class="loop-controls">
+            <Button disabled={busy || selected.paused || !!selected.cancelledAt} onClick={() => void control("stop")}>
+              {t("fabric.stop")}
+            </Button>
+            <Button disabled={busy || !selected.paused} onClick={() => void control("resume")}>
+              {t("fabric.resume")}
+            </Button>
+            <Button
+              disabled={busy || !!selected.cancelledAt}
+              onClick={() =>
+                setAsk({
+                  body: t("fabric.cancel_q"),
+                  run: () => void control("cancel"),
+                })
+              }
+            >
+              {t("fabric.cancel")}
+            </Button>
+          </div>
+        </article>
+      )}
+      <ConfirmDialog
+        open={ask !== null}
+        onClose={() => setAsk(null)}
+        onConfirm={() => {
+          const run = ask?.run;
+          setAsk(null);
+          run?.();
+        }}
+        title={t("common.confirm_title")}
+        body={ask?.body ?? ""}
+      />
+    </section>
+  );
+}

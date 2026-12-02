@@ -47,12 +47,14 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
 
   // EPIC-P34 T34.1 (AC-P34-1): Voice außerhalb einer Session entfällt, Medien rückt ins Dock, PC in die Einstellungen.
   // Das Voice-Sheet in der Session deckt weiter workspace.spec.ts ab („Sprache“).
+  // EPIC-P96 T96.11: „Fabric“ steht im Desktop-Dock hinter Swarms (sidebar.ts), im „Mehr“-Sheet und damit im Mobile-Dock hinter Notizen (ToolPane.tsx).
   test("AC-P34-1: das Dock führt Medien statt Voice, die Kopfzeile nur Befehl und Status @desktop", async ({ app, isMobile }) => {
-    const tools = ["Medien", "Notizen", "Automationen", "Einstellungen"];
+    const primary = ["Medien", "Notizen"];
+    const secondary = ["Automationen", "Einstellungen"];
     const moreTools = ["Statistik", "Terminal", "Release-Notes", "Pentest"];
     const labels = isMobile
-      ? ["Start", "Suchen", "Swarms", "Mehr", ...tools, ...moreTools, "Dateibaum"]
-      : ["Start", "Suchen", "Projektansicht", "Session", "Swarms", ...tools, "3D an/aus", ...moreTools];
+      ? ["Start", "Suchen", "Swarms", "Mehr", ...primary, "Fabric", ...secondary, ...moreTools, "Dateibaum"]
+      : ["Start", "Suchen", "Projektansicht", "Session", "Swarms", "Fabric", ...primary, ...secondary, "3D an/aus", ...moreTools];
     await expect(app.locator(".dock .lb")).toHaveText(labels);
     await expect(app.locator(".dock").getByRole("button", { name: "Voice" })).toHaveCount(0);
     const head = app.locator(".topbar").first();
