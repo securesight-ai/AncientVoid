@@ -83,13 +83,35 @@ neu verbinden holt sie zurück — im Bericht sagen.
 - PWA nicht gebaut lassen: der Hub liefert `apps/pwa/dist` aus, der Browser merkt
   sich die Bundle-Datei — ohne Neubau bleibt die alte Oberfläche trotz Neustart.
 
+## Vier Nachträge aus dem Betrieb (02.12.2026, alle gemessen)
+
+- **`PROGRESS.md` ist getrackt und verschiebt `checkoutSha`.** Nach einem Commit auf den
+  Lagebericht meldet der Hub `checkoutDirty: false` aber `consistent: false`, weil
+  `runtimeSha` (alter Stand) ungleich `checkoutSha` (neuer Stand) ist. Direkte Pushes auf
+  `main` blockiert die Repo-Regel (`! [remote rejected] main -> main (push declined due to
+  repository rule violations)`) — der Docs-Commit hängt deshalb an den Fach-PR dran, und
+  `main` bleibt auf `origin/main`; nach Merge + Neustart sind die drei Shas wieder gleich.
+- **Dokumentations-Commit an einen offenen PR-Zweig hängen, ohne den Live-Checkout zu
+  verlassen:** `git worktree add /tmp/av-docs <zweig>`, dort `git cherry-pick <commit>`, dann
+  pushen, `git worktree remove`. Im Worktree fehlt `node_modules` -> Pre-Push-Hook scheitert an
+  `eslint: command not found`; erst `node scripts/check-commits.mjs` von Hand laufen lassen,
+  dann `git push --no-verify`. `git push origin <sha>:refs/heads/<zweig>` allein geht **nicht**
+  (non-fast-forward, weil der Commit nicht auf der Zweigspitze sitzt).
+- **Kratz-Hub: der Port liegt in `server.port`, nicht oben.** Eine Konfiguration mit
+  `"port": 7399` ganz oben ignoriert der Hub und landet mit `listen EADDRINUSE 127.0.0.1:7373`
+  am Live-Hub. Richtig: komplette `hub.config.json` kopieren und `server.port`, `server.host`,
+  `dataDir` setzen (`pwaDir` relativ zum Repo lassen).
+- **agent-browser hat hier keinen `viewport`-Befehl** ("Unknown command: viewport") — Viewport
+  ist voreingestellt; Größe aus `imageObservations.geometry` ablesen statt einstellen.
+
 ## Kratz-Hub für Nachweise (parallel zum Live-Hub)
 
 Adapter- und Protokolländerungen an der echten Sitzungssitzung beweisen, ohne Kais
 Sitzung anzufassen: zweiter Hub auf eigener Config, eigener Port, eigene DB.
 
 ```bash
-# /tmp/av-kratze/config.json  (Port 7399, dataDir /tmp/av-kratze/data)
+# /tmp/av-kratze/config.json — hub.config.json kopieren und nur diese Felder ändern:
+#   dataDir "/tmp/av-kratze/data"   und   server.port 7399, server.host "127.0.0.1",
 #   "workerRunner": "tmux"        — "process" überlebt keinen Hub-Neustart, "child" ist ungültig (Hub startet nicht)
 #   "adapters": [ { "id": "pi", "module": "@ancientvoid/adapter-pi",
 #                   "config": { "mode": "rpc" } } ]

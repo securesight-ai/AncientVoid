@@ -185,6 +185,7 @@
 .tile-top .session-top-actions {
   flex-wrap: wrap;
   justify-content: flex-start;
+  align-items: center;
   row-gap: 4px;
 }
 
@@ -291,6 +292,12 @@
   place-items: center;
   font-size: var(--text-xl);
   border-radius: var(--radius);
+}
+/* Gleiche Rückmeldung wie die Reiter nebenan: der Kopf soll sich wie eine
+ * zusammengehörige Leiste bedienen lassen, nicht wie ein Haufen einzelner Symbole. */
+.session-menu summary:hover,
+.session-menu summary:focus-visible {
+  background: var(--bg-hover);
 }
 
 .session-menu summary::-webkit-details-marker {

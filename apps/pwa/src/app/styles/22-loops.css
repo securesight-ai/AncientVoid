@@ -115,6 +115,18 @@
   overflow: hidden;
 }
 .loop-bar > div { height: 100%; background: var(--ok); }
+.loop-tasks { font-size: var(--text-sm); }
+.loop-tasks ul {
+  margin: 6px 0 0;
+  padding-left: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  max-height: 40vh;
+  overflow: auto;
+}
+.loop-tasks li { display: flex; gap: 6px; align-items: baseline; }
+.loop-task-current { font-weight: 600; }
 .gate-passed { color: var(--ok); }
 .gate-failed { color: var(--err); }
 .loop-notices { margin: 0; padding-left: 18px; font-size: var(--text-sm); }

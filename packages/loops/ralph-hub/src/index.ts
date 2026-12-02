@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { basename, dirname, isAbsolute, join } from "node:path";
 import { LOOP_DARK_MODE, type Ack, type AdapterContext, type HealthReport, type LoopCapabilities, type LoopConnector, type LoopControlInput, type LoopIo, type LoopOnboardResult, type LoopStartSpec, type LoopTarget, type SessionHandle, type WorkerProcess } from "@ancientvoid/contracts";
 import { DarkRun, mergeMarker, reviewFileName, type DarkCursor, type DarkFeedback } from "./dark.ts";
-import { briefBlock, composeCriteria, confirmHumanGo, epicTasks, hasTargetFile, listTargets, parseCriteria, plannedCriteria, readRequirement, reviewCriteria } from "./plan.ts";
+import { briefBlock, composeCriteria, confirmHumanGo, epicTasks, hasTargetFile, listTargets, parseCriteria, plannedCriteria, progressTasks, readRequirement, reviewCriteria } from "./plan.ts";
 import { agentGuard, readExitFile, wrapAgentTurn } from "./shell.ts";
 
 /** Ziel-Schlüssel (Epic oder Bug), gleiche Form wie im Beobachter-Connector `ralph`. */
@@ -323,14 +323,38 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
   const turnBudget = (run: Run): number => run.maxTurns * (1 + (run.darkCursor?.repairs ?? 0));
 
   const reportProgress = (run: Run, state: RalphState) => {
-    const payload = {
+    const step = s(state.current_task, 100);
+    const base = {
       done: count(state.tasks_done),
       total: count(state.tasks_total),
       status: s(state.status, 40),
-      step: s(state.current_task, 100),
+      step,
       turns: run.turns,
       paused: run.paused || undefined,
     };
+    const labels = new Map((run.darkCursor?.criteria ?? []).map((c) => [c.id, c.text] as const));
+    // K5: nach serialisierter Größe gekürzt — der EventStore lagert sonst den ganzen Fortschritt in einen Blob aus.
+    const tasks = progressTasks(strings(state.tasks_total), new Set(strings(state.tasks_done)), step, labels, { source: "ralph-hub", epic: run.target, ...base });
+    const payload = { ...base, ...(tasks.length > 0 ? { tasks } : {}) };
+    // Eine Meldung je Übergang zu „erledigt" — nur was dieser Lauf beobachtet: beim ersten Bericht
+    // (oder nach Neustart, run.last ist persistiert) wird der Stand nur baseline-t, nicht nachgemeldet.
+    const doneIds = strings(state.tasks_done);
+    const seen = run.last.get("progress:done");
+    if (seen !== undefined) {
+      const before = new Set(JSON.parse(seen) as string[]);
+      for (const id of doneIds) {
+        if (before.has(id)) continue;
+        note(run.ctx, "loop.task_done", `Ralph: ${id} erledigt (${doneIds.length} von ${base.total ?? 0})`, {
+          source: "ralph-hub",
+          epic: run.target,
+          task: id,
+          text: (labels.get(id) ?? id).replaceAll("\n", " ").slice(0, 80),
+          done: doneIds.length,
+          total: base.total,
+        });
+      }
+    }
+    changed(run, "progress:done", doneIds);
     if (changed(run, "progress", payload)) {
       note(run.ctx, "loop.progress", `Ralph ${payload.status}: ${payload.done ?? 0} von ${payload.total ?? 0} (Turn ${run.turns})`, { source: "ralph-hub", epic: run.target, ...payload });
     }

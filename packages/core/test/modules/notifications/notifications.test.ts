@@ -156,7 +156,8 @@ describe("Loop-Benachrichtigungen (EPIC-P19, AC-P19-2)", () => {
     expect(notificationFor(ev({ kind: "loop.hold", reason: "Gates dreimal rot" }), ctx)).toEqual({ level: "warning", title: "securesight · Loop wartet auf dich", detail: "Gates dreimal rot", kind: "loop.hold", messageKey: "notification.loop_hold", params: { project: "securesight" } });
     expect(notificationFor(ev({ kind: "loop.broken", reason: "Watchdog ausgefallen" }), ctx)).toMatchObject({ level: "error", title: "securesight · Loop gestört", detail: "Watchdog ausgefallen" });
     expect(notificationFor(ev({ kind: "access.secret_seen", name: "PRIVATE_KEY", path: "/x/secrets.env" }), ctx)?.detail).toBe("Ein privater Schlüssel gehört in eine eigene Datei, nicht in den Chat.");
-    expect(notificationFor(ev({ kind: "loop.notify", level: "2", reason: "gates-rot" }), ctx)).toMatchObject({ level: "warning", title: "securesight · Loop eskaliert (Stufe 2)" });
+    expect(notificationFor(ev({ kind: "loop.notify", level: "2", reason: "gates-rot" }), ctx)).toMatchObject({ level: "warning", title: "securesight · Loop gestoppt" });
+    expect(notificationFor(ev({ kind: "loop.notify", level: "3", reason: "Exit 3" }), ctx)).toMatchObject({ level: "warning", title: "securesight · Loop eskaliert (Stufe 3)" });
   });
 
   it("Routinemeldungen (Info, Fortschritt, Wiederherstellung) bleiben im Verlauf", () => {
@@ -207,6 +208,71 @@ describe("Abbruch und blockierte Hintergrundarbeit (ADR-0015 Nachtrag 2026-11-15
 
 // EPIC-P61 T61.7 / ADR-0101: der Hub erzeugt Katalogschlüssel statt Prosadaten —
 // title/detail bleiben als deutscher Fallback (Alt-Journal, Alt-Clients).
+describe("BUG-0339: Zugende einer Loop-Session ist keine Meldung", () => {
+  const ev = (payload: Record<string, unknown>) => ({ seq: 1, ts: "t", sessionId: "s", type: "system", summary: "x", payload, blobRef: null }) as never;
+  const loopCtx = { adapter: "loop:ralph-hub", project: "/p/alpha" };
+  const agentCtx = { adapter: "cursor", project: "/p/alpha" };
+
+  it("BUG-0339: das Zugende einer Loop-Session wartet auf niemanden — kein „Zug fertig“, Fehler bleiben", () => {
+    expect(notificationFor(ev({ kind: "session.turn_end", reason: "end_turn" }), loopCtx)).toBeNull();
+    expect(notificationFor(ev({ kind: "session.turn_end", reason: "end_turn" }), agentCtx)).toMatchObject({ level: "success", title: "alpha · Zug fertig" });
+    expect(notificationFor(ev({ kind: "session.turn_end", reason: "error", detail: "boom" }), loopCtx)).toMatchObject({ level: "error", title: "alpha · Zug fehlgeschlagen" });
+  });
+});
+
+describe("BUG-0340: loop.notify nach Status und Stufe, mit Ziel des Laufs und PR", () => {
+  const ev = (payload: Record<string, unknown>) => ({ seq: 1, ts: "t", sessionId: "s", type: "system", summary: "x", payload, blobRef: null }) as never;
+  const loopCtx = { adapter: "loop:ralph-hub", project: "/p/alpha" };
+
+  it("BUG-0340: Dark gemergt ist ein Ergebnis mit Epic und PR, kein „eskaliert“", () => {
+    expect(notificationFor(ev({ kind: "loop.notify", mode: "dark", status: "merged", level: "1", epic: "EPIC-P96", reason: "Dark-Lauf gemergt", prUrl: "https://x/pr/674" }), loopCtx)).toEqual({
+      level: "success",
+      title: "EPIC-P96 · Loop fertig",
+      detail: "Dark-Lauf gemergt · PR: https://x/pr/674",
+      kind: "loop.notify",
+      messageKey: "notification.loop_done",
+      params: { project: "EPIC-P96" },
+    });
+    expect(notificationFor(ev({ kind: "loop.notify", mode: "dark", status: "shadowed", level: "1", epic: "EPIC-P96", reason: "Shadow" }), loopCtx)).toMatchObject({ level: "success", title: "EPIC-P96 · Loop fertig" });
+  });
+
+  it("BUG-0340: ein blockierter oder gescheiterter Dark-Lauf meldet sich nur über loop.hold — nicht doppelt", () => {
+    for (const status of ["blocked", "failed", "budget_exhausted"]) {
+      expect(notificationFor(ev({ kind: "loop.notify", mode: "dark", status, level: "2", epic: "EPIC-P96", reason: "Gate ci rot" }), loopCtx)).toBeNull();
+    }
+    expect(notificationFor(ev({ kind: "loop.hold", epic: "EPIC-P96", gate: "ci", reason: "Gate ci: CI rot: verify — „Weiter“ nimmt den Lauf wieder auf", prUrl: "https://x/pr/674" }), loopCtx)).toEqual({
+      level: "warning",
+      title: "EPIC-P96 · Loop wartet auf dich",
+      detail: "Gate ci: CI rot: verify — „Weiter“ nimmt den Lauf wieder auf · PR: https://x/pr/674",
+      kind: "loop.hold",
+      messageKey: "notification.loop_hold",
+      params: { project: "EPIC-P96" },
+    });
+  });
+
+  it("BUG-0340: nicht-Dark am Menschen-Gate heißt „wartet auf dich“, Stufe 2 „gestoppt“, fremde Stufen bleiben Eskalation", () => {
+    expect(notificationFor(ev({ kind: "loop.notify", status: "wartend", level: "1", epic: "EPIC-T1", reason: "Gate grün, Agent-Review grün — wartet auf Abnahme" }), loopCtx)).toMatchObject({ level: "warning", title: "EPIC-T1 · Loop wartet auf dich", messageKey: "notification.loop_hold" });
+    expect(notificationFor(ev({ kind: "loop.notify", status: "blocked", level: "2", epic: "EPIC-T1", reason: "Agent-Review blockiert" }), loopCtx)).toMatchObject({ level: "warning", title: "EPIC-T1 · Loop gestoppt", messageKey: "notification.loop_stopped" });
+    expect(notificationFor(ev({ kind: "loop.notify", level: "3", reason: "Exit 3" }), loopCtx)).toMatchObject({ level: "warning", title: "alpha · Loop eskaliert (Stufe 3)", messageKey: "notification.loop_escalated" });
+  });
+});
+
+describe("Nutzerwunsch 02.12.2026: eine Meldung je erledigter Aufgabe", () => {
+  const ev = (payload: Record<string, unknown>) => ({ seq: 1, ts: "t", sessionId: "s", type: "system", summary: "x", payload, blobRef: null }) as never;
+  const loopCtx = { adapter: "loop:ralph-hub", project: "/p/alpha" };
+
+  it("Nutzerwunsch 02.12.2026: eine Meldung je erledigter Aufgabe mit Text und Stand", () => {
+    expect(notificationFor(ev({ kind: "loop.task_done", epic: "EPIC-P96", task: "T96.4", text: "Persistenter Projektzustand", done: 4, total: 17 }), loopCtx)).toEqual({
+      level: "success",
+      title: "EPIC-P96 · T96.4 erledigt",
+      detail: "Persistenter Projektzustand — 4 von 17 Aufgaben",
+      kind: "loop.task_done",
+      messageKey: "notification.loop_task_done",
+      params: { project: "EPIC-P96", task: "T96.4" },
+    });
+  });
+});
+
 describe("EPIC-P61 T61.7: messageKey und Params für determinierte Texte", () => {
   const ev = (payload: Record<string, unknown>, summary = "x") => ({ seq: 1, ts: "t", sessionId: "s", type: "system", summary, payload, blobRef: null }) as never;
   const ctx = { adapter: "acp", project: "/p/galaxy" };
