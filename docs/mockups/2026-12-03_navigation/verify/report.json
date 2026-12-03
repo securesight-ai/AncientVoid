@@ -1,0 +1,192 @@
+{
+  "schema": 1,
+  "catalog": 1,
+  "id": "2026-12-03_navigation",
+  "generatedAt": "2026-12-03T09:48:20.824Z",
+  "floorFindings": 0,
+  "floorBase": 0,
+  "reflexFindings": 0,
+  "finishFindings": 14,
+  "render": {
+    "requested": true,
+    "ran": true,
+    "widths": [
+      360,
+      390,
+      820,
+      1180,
+      1440
+    ],
+    "durationMs": 1554
+  },
+  "screens": [
+    {
+      "key": "bestand/lo/a",
+      "path": "screens/bestand.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 2,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "16 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "bestand/lo/a"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "bestand/lo/a"
+        }
+      ]
+    },
+    {
+      "key": "shell/lo/a",
+      "path": "screens/shell.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 2,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "10 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "shell/lo/a"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "shell/lo/a"
+        }
+      ]
+    },
+    {
+      "key": "shell/lo/b",
+      "path": "screens/shell.b.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 2,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "10 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "shell/lo/b"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "shell/lo/b"
+        }
+      ]
+    },
+    {
+      "key": "shell/lo/c",
+      "path": "screens/shell.c.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 2,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "11 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "shell/lo/c"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "shell/lo/c"
+        }
+      ]
+    },
+    {
+      "key": "session/lo/a",
+      "path": "screens/session.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 2,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "15 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "session/lo/a"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "session/lo/a"
+        }
+      ]
+    },
+    {
+      "key": "session/lo/b",
+      "path": "screens/session.b.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 2,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "15 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "session/lo/b"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "session/lo/b"
+        }
+      ]
+    },
+    {
+      "key": "session/lo/c",
+      "path": "screens/session.c.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 2,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "15 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "session/lo/c"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "session/lo/c"
+        }
+      ]
+    }
+  ]
+}

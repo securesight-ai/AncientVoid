@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bestand Navigation — Wireframe</title>
+<link rel="stylesheet" href="../../_kit/wire.css">
+<style>
+  :root { --rail: 15rem; }
+  body { overflow-x: hidden; }
+  .dim { color: var(--wf-dim); margin: 0; }
+  .note { font-size: .85rem; color: var(--wf-dim); border-left: 3px solid var(--wf-accent); padding: 2px 8px; margin: 0; }
+  .ic { flex: none; }
+  .tap { min-height: var(--wf-tap); min-width: var(--wf-tap); display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: none; color: inherit; font: inherit; border-radius: var(--wf-radius); padding: 0 8px; }
+  .tap.on { background: var(--wf-fill); outline: 2px solid var(--wf-accent); outline-offset: -2px; }
+  .app { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); }
+  .brand-name { display: none; }
+  main.content, .body, .seg { min-width: 0; }
+  .top { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--wf-line); background: var(--wf-bg); }
+  .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+  .logo { width: 28px; height: 28px; border-radius: 8px; background: var(--wf-accent); }
+  .grow { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; min-height: var(--wf-tap); padding: 0 12px; border: 1px solid var(--wf-line); border-radius: 999px; background: var(--wf-fill); font: inherit; color: inherit; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--wf-accent); display: inline-block; }
+  .badge { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--wf-fg); color: var(--wf-bg); font-size: .75rem; text-align: center; }
+  .search { display: none; }
+  .wide-only { display: none; }
+  .brand span:last-child { white-space: nowrap; }
+  .body { display: block; }
+  .side { display: none; }
+  main.content { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .seg { display: flex; gap: 4px; overflow-x: auto; border: 1px solid var(--wf-line); border-radius: var(--wf-radius); padding: 3px; background: var(--wf-fill); }
+  .seg .tap { flex: 1; white-space: nowrap; }
+  .dock { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--wf-line); background: var(--wf-bg); padding: 4px 4px 8px; }
+  .dock .tap { flex-direction: column; gap: 2px; font-size: .72rem; min-height: 56px; }
+  .dock .main { align-self: center; justify-self: center; width: 56px; height: 56px; border-radius: 50%; background: var(--wf-accent); color: var(--wf-accent-ink); }
+  .sheet { border: 1px solid var(--wf-line); border-radius: 16px 16px var(--wf-radius) var(--wf-radius); padding: 12px; background: var(--wf-bg); display: flex; flex-direction: column; gap: 10px; }
+  .sheet h2, .sheet h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--wf-dim); }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tiles .tap { flex-direction: column; min-height: 64px; border: 1px solid var(--wf-line); font-size: .8rem; }
+  .group { display: flex; flex-direction: column; gap: 2px; }
+  .group h2, .group h3 { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--wf-dim); margin: 10px 8px 2px; }
+  .side .tap { justify-content: flex-start; width: 100%; }
+  .statusbar { display: none; }
+  .popover { border: 1px solid var(--wf-line); border-radius: var(--wf-radius); padding: 10px; background: var(--wf-fill); display: grid; gap: 6px; }
+  .popover .wf-row { justify-content: space-between; }
+  .cardlist { display: grid; gap: 8px; }
+  .zone { outline: 1px dashed var(--wf-dim); outline-offset: 2px; position: relative; }
+  .tag { position: absolute; top: -10px; right: 6px; font-size: .7rem; background: var(--wf-accent); color: var(--wf-accent-ink); padding: 0 6px; border-radius: 6px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (min-width: 600px) {
+    .brand-name { display: inline; }
+    .tiles { grid-template-columns: repeat(4, 1fr); }
+    .cardlist { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (min-width: 900px) {
+    .dock, .phone-only { display: none !important; }
+    .wide-only { display: inline; }
+    .search { display: flex; flex: 0 1 32rem; margin: 0 auto; }
+    .body { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); }
+    .side { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-right: 1px solid var(--wf-line); background: var(--wf-bg); }
+    .statusbar { display: flex; gap: 16px; align-items: center; padding: 4px 12px; border-top: 1px solid var(--wf-line); font-size: .8rem; color: var(--wf-dim); }
+    .cardlist { grid-template-columns: repeat(3, 1fr); }
+    main.content { padding: 16px 24px; }
+  }
+
+  .issues { display: grid; gap: 10px; }
+  .issue { border: 1px solid var(--wf-line); border-radius: var(--wf-radius); padding: 10px; background: var(--wf-fill); }
+  .issue h3 { font-size: 1rem; }
+  .num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--wf-accent); color: var(--wf-accent-ink); font-size: .8rem; margin-right: 6px; }
+  .today { display: grid; gap: 10px; }
+  .strip { display: flex; flex-wrap: wrap; gap: 4px; border: 1px solid var(--wf-line); border-radius: var(--wf-radius); padding: 6px; }
+  .strip span { border: 1px solid var(--wf-line); border-radius: 6px; padding: 2px 6px; font-size: .8rem; background: var(--wf-bg); }
+  .strip span.bad { outline: 2px solid var(--wf-accent); }
+  @media (min-width: 900px) { .issues { grid-template-columns: repeat(2, 1fr); } .today { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<main class="wf-page">
+  <header class="wf-stack">
+    <h1>Bestand: Navigation heute</h1>
+    <p class="dim">Was heute an Leisten, Köpfen und Menüs existiert, und wo es hakt. Markierte Einträge sind Schalter statt Seiten oder doppelt.</p>
+  </header>
+  <section class="today" aria-label="Heutige Leisten">
+    <div class="wf-stack"><strong>PC-Leiste (16)</strong><div class="strip"><span class="">Start</span><span class="bad">Suchen</span><span class="bad">Projektansicht</span><span class="">Session</span><span class="">Swarms</span><span class="">Fabric</span><span class="">Medien</span><span class="">Notizen</span><span class="">Automationen</span><span class="">Einstellungen</span><span class="bad">3D an/aus</span><span class="">Statistik</span><span class="">Terminal</span><span class="">Release-Notes</span><span class="">Pentest</span><span class="">Entwürfe</span></div></div>
+    <div class="wf-stack"><strong>Handy-Dock (5) + Mehr-Sheet (13)</strong><div class="strip"><span class="">Start</span><span class="bad">Suchen</span><span class="">＋</span><span class="">Swarms</span><span class="">Mehr</span><span class="">│</span><span class="">Medien</span><span class="">Notizen</span><span class="">Fabric</span><span class="">Automationen</span><span class="">Einstellungen</span><span class="">Statistik</span><span class="">Terminal</span><span class="">Release-Notes</span><span class="">Entwürfe</span><span class="">Pentest</span><span class="">Provider-Status</span><span class="bad">Dateibaum</span><span class="bad">3D</span></div></div>
+    <div class="wf-stack"><strong>Kopfzeile</strong><div class="strip"><span class="">Logo</span><span class="bad">Nyx</span><span class="">Befehl</span><span class="bad">Status</span><span class="bad">Punkt</span><span class="">Warteschlange</span><span class="">Glocke</span></div></div>
+    <div class="wf-stack"><strong>Statusleiste (nur PC)</strong><div class="strip"><span class="bad">Verbunden</span><span class="">Flotte</span><span class="">n laufen · n warten · n Fehler</span><span class="">Freigaben</span><span class="">Fenster</span><span class="">Fokus-Session</span></div></div>
+    <div class="wf-stack"><strong>Session-Kopf</strong><div class="strip"><span class="">←</span><span class="">Titel</span><span class="">Arbeitsplatz</span><span class="">Loop</span><span class="">Live</span><span class="">Main-Sync</span><span class="">Übergabe</span><span class="">Chat</span><span class="">Änderungen</span><span class="">Befehle</span><span class="">Verlauf</span><span class="">Bericht</span><span class="">Pause</span><span class="">Stopp</span><span class="">⋯</span></div></div>
+    <div class="wf-stack"><strong>Session-⋯-Menü</strong><div class="strip"><span class="">Main prüfen</span><span class="">Main einmischen</span><span class="">Umbenennen</span><span class="">Anheften</span><span class="">Eigenes Fenster</span><span class="">Archivieren</span><span class="bad">Löschen</span></div></div>
+  </section>
+  <section class="wf-stack" aria-labelledby="h-probleme">
+    <h2 id="h-probleme">Acht Befunde</h2>
+    <div class="issues"><article class="issue"><h3><span class="num">1</span>Zwei Kataloge, zwei Reihenfolgen</h3><p class="dim">PC-Leiste (sidebar.ts) und Handy-Mehr-Sheet (Dock.tsx) pflegen die Einträge getrennt — Reihenfolge und Inhalt laufen auseinander (zuletzt Pentest/Entwürfe).</p></article><article class="issue"><h3><span class="num">2</span>Seiten und Schalter gemischt</h3><p class="dim">„Suchen“, „3D an/aus“ und „Dateibaum“ stehen zwischen echten Seiten; ein Tipp darauf navigiert nicht, sondern schaltet.</p></article><article class="issue"><h3><span class="num">3</span>Keine Gruppen</h3><p class="dim">16 Einträge flach: Agenten-Werkzeuge (Swarms, Fabric, Automationen), Wissen (Notizen, Medien, Entwürfe) und System liegen verstreut; Einstellungen mitten in der Liste.</p></article><article class="issue"><h3><span class="num">4</span>Verbindung dreifach</h3><p class="dim">Kopf-Punkt, Nyx und Statusleiste melden den Hub-Zustand je für sich; Freigaben und Glocke an zwei weiteren Stellen.</p></article><article class="issue"><h3><span class="num">5</span>Kopf ohne Ordnung</h3><p class="dim">Kopfzeile: Nyx, Befehls-Stern, Text-Link „Status“, Punkt, Warteschlange, Glocke — gleich groß, ohne Gruppe, nur teils beschriftet.</p></article><article class="issue"><h3><span class="num">6</span>Session-Kopf überladen</h3><p class="dim">Badges, Unter-Tabs, Pause, Stopp und ⋯ konkurrieren in einer Zeile; das ⋯-Menü mischt Main-Sync, Umbenennen und Löschen ohne Trennung.</p></article><article class="issue"><h3><span class="num">7</span>Gleiche Icons</h3><p class="dim">Swarms und Fabric teilen „teams“ (entschieden: Wabe und Pyramide).</p></article><article class="issue"><h3><span class="num">8</span>PC und Handy ungleich</h3><p class="dim">Statusleiste nur am PC; am Handy fehlt die Übersicht, dafür steht Swarms direkt im Dock und Fabric im Mehr-Sheet.</p></article></div>
+  </section>
+  <section class="wf-stack" aria-labelledby="h-regeln">
+    <h2 id="h-regeln">Regeln für alle drei Varianten</h2>
+    <ul>
+      <li>Ein Katalog für alle Geräte: gleiche Gruppen, gleiche Reihenfolge.</li>
+      <li>Navigation führt zu Seiten; Schalter (3D, Dateibaum) wohnen im Ansicht-Menü oder in den Einstellungen.</li>
+      <li>Ein Ort für den Hub-Zustand: eine Status-Pille oben rechts (Verbindung, Freigaben, Meldungen).</li>
+      <li>Primäraktion „Neue Session“ hat genau einen Platz je Breite.</li>
+      <li>Session-Menü in Gruppen: Session · Main · Gefahr (Löschen zuletzt, abgesetzt).</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

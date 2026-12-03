@@ -9,7 +9,10 @@ Automationen-Übersicht, Automation anlegen. Jetzt vorhanden: Icon-Tafel.
 
 ## Entscheidungen
 
-(noch keine — die Entscheidung hält der Mensch in der Seite „Entwürfe“ fest)
+- 03.12.2026 (Seite Entwürfe): Icon-Tafel freigegeben → Swarm = **S1 Wabe**, Fabric = **F1 Pyramide**.
+- Richtung: **1 Leitstand** mit den Antwort-Knöpfen aus Richtung 3 (keine Gegenwahl, Annahme gilt).
+- Nächster Schritt: lo-Screens Swarms/Automationen im Bereich „Agenten“ des Navigations-Satzes
+  `2026-12-03_navigation`, sobald dort der Rahmen gewählt ist.
 
 ## Offene Fragen und Annahmen
 

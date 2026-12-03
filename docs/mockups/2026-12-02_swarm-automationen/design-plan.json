@@ -19,12 +19,31 @@
     {
       "id": "icons",
       "title": "Icon-Tafel Swarm & Fabric",
-      "anatomy": ["Leiste heute (Problem)", "Swarm-Kandidaten", "Fabric-Kandidaten", "Leisten-Probe mit Empfehlung"],
-      "files": [{ "fidelity": "lo", "variant": "a", "path": "screens/icons.lo.html" }]
+      "anatomy": [
+        "Leiste heute (Problem)",
+        "Swarm-Kandidaten",
+        "Fabric-Kandidaten",
+        "Leisten-Probe mit Empfehlung"
+      ],
+      "files": [
+        {
+          "fidelity": "lo",
+          "variant": "a",
+          "path": "screens/icons.lo.html"
+        }
+      ]
     }
   ],
   "interactive": false,
   "flow": [],
-  "gates": { "overrides": [] },
-  "components": []
+  "gates": {
+    "overrides": []
+  },
+  "components": [],
+  "decision": {
+    "variants": {
+      "icons": "a"
+    },
+    "decidedAt": "2026-12-03T09:41:40.224Z"
+  }
 }
