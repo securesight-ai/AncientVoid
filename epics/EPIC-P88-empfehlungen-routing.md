@@ -3,6 +3,8 @@
 **Status:** Planungsentwurf; T88.8a und T88.8b umgesetzt 01.12.2026 (Nutzerauftrag: Agenten und Ziele der Loops vordefiniert statt Freitext) · **Phase:** P88 · **Dauer:** 2–3 Agenten-Wochen · **Tracker:** [#469](https://github.com/securesight-ai/AncientVoid/issues/469)
 **Abhängigkeit:** Ergebnisvertrag aus [P84](EPIC-P84-ai-arbeit-evaluation-benchmark.md) (T84.1–T84.5); belegte Klassenwerte aus [P87](EPIC-P87-messserie-aufgabenklassen.md). Der Planungsauftrag erlaubt den Entwurf vor grünen Vorgängern, die Umsetzung braucht ein eigenes Go. Automatische Auswahl erst mit P87-Daten.
 
+**Vorgezogen (04.12.2026):** Die Regelstufe für Loops und Swarm (T88.7, T88.8, T88.9 für Loops/Swarm, T88.10; T88.1/T88.3 in schmaler Form) setzt [P102](EPIC-P102-routing-loops-swarm-lokal-zuerst.md) um. Hier bleiben Beleglage, Empfehlungs-Reiter und Vorschlag beim Anlegen.
+
 ## 1. Ziel
 
 In der Oberfläche steht, welche Kombination aus Harness, Modell und Anbieter für

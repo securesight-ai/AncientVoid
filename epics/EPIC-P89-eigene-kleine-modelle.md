@@ -3,6 +3,8 @@
 **Status:** Planungsentwurf (Nutzerauftrag 27.11.2026) · **Phase:** P89 · **Dauer:** 4–6 Agenten-Wochen nach dem Daten-Spike · **Tracker:** [#470](https://github.com/securesight-ai/AncientVoid/issues/470)
 **Abhängigkeit:** Spur A (Arbeitsmodelle) braucht Messwerte und Mitschnitt aus [P87](EPIC-P87-messserie-aufgabenklassen.md); Spur B (Router) braucht [P88](EPIC-P88-empfehlungen-routing.md) grün. Umsetzung gesperrt; vor jedem Bau entscheidet T89.1 mit Go oder No-go.
 
+**Vorgezogen (04.12.2026):** Spur B, also der Router-Spike (Teil von T89.1) und die Inferenz hinter den Regeln (T89.8), läuft in [P102](EPIC-P102-routing-loops-swarm-lokal-zuerst.md). Spur A bleibt hier.
+
 ## 1. Ziel
 
 - **Spur A:** Wissen, ab wann kleine Modelle bei produktiver Arbeit scheitern
