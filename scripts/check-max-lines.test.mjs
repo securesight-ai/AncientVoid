@@ -48,11 +48,13 @@ describe("helpers", () => {
     expect(limitForPath("readme.md")).toBe(null);
   });
 
-  it("D7 diHardLimitForPath: composition 150; main 200 nur mit Composition", () => {
+  it("D7 diHardLimitForPath: composition 150; main 200 nur mit Composition; legacy carve-out", () => {
     expect(diHardLimitForPath("apps/hub/src/composition/sessions.ts")).toBe(150);
+    expect(diHardLimitForPath("apps/hub/src/composition/legacy.ts")).toBe(null);
     expect(diHardLimitForPath("apps/hub/src/main.ts")).toBe(null);
     expect(diHardLimitForPath("apps/hub/src/main.ts", { compositionExists: true })).toBe(200);
     expect(limitForPath("apps/hub/src/composition/x.ts")).toBe(150);
+    expect(limitForPath("apps/hub/src/composition/legacy.ts")).toBe(400);
   });
 
   it("isI18nTextPath skips locale payloads, not runtime", () => {

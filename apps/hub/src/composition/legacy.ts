@@ -1,17 +1,14 @@
-#!/usr/bin/env node
-import { loadOrCreateTeamIdentity, teamListenBindAddress } from "@ancientvoid/core";
-import { BrokerLink } from "./modules/access/broker-link.ts";
-import { createHubSwarm } from "./modules/swarm/index.ts";
-import { startTeamListener, type TeamListener } from "./modules/team/team-listener.ts";
-import { TeamPairingService } from "./modules/team/team-pairing-service.ts";
-import { sttModuleConfig } from "./modules/voice/stt-wiring.ts";
 /**
- * AncientVoid hub daemon entry.
- *
- *   ANCIENTVOID_CONFIG=./hub.config.json node src/main.ts
- *
- * Boot order (P0): config → db → adapters → recovery (K7) → HTTP/WS → PWA.
+ * Composition: Legacy-Verdrahtung (EPIC-P101 T101.34).
+ * Heutiger Boot-Körper — schrumpft, sobald Features eigene composition/<f>.ts haben.
+ * main.ts ruft wireLegacy() + startAll/stopAll; kein Verhalten geändert.
  */
+import { loadOrCreateTeamIdentity, teamListenBindAddress } from "@ancientvoid/core";
+import { BrokerLink } from "../modules/access/broker-link.ts";
+import { createHubSwarm } from "../modules/swarm/index.ts";
+import { startTeamListener, type TeamListener } from "../modules/team/team-listener.ts";
+import { TeamPairingService } from "../modules/team/team-pairing-service.ts";
+import { sttModuleConfig } from "../modules/voice/stt-wiring.ts";
 import { chmodSync, mkdirSync, existsSync } from "node:fs";
 import { appendFile, readFile, readdir, mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -20,7 +17,8 @@ import { compactionSettingsKey, toHostId, sessionMainSyncPath } from "@ancientvo
 import { projectName, ScanService } from "@ancientvoid/core";
 import { resolve, dirname } from "node:path";
 import type { WorkerRunner, DiscoverySource } from "@ancientvoid/contracts";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { Startable, Stoppable } from "./lifecycle.ts";
+import { wireVault } from "./vault.ts";
 import {
   Gatekeeper,
   PushService,
@@ -92,18 +90,18 @@ import {
   snapshotArtifact,
 } from "@ancientvoid/core";
 import { TmuxRunner, ProcessRunner } from "@ancientvoid/workers";
-import { relativeDataDir } from "./modules/search/search.ts";
+import { relativeDataDir } from "../modules/search/search.ts";
 import type { AdapterFactory } from "@ancientvoid/contracts";
-import { createHubApp } from "./app.ts";
-import { ForgeService } from "./modules/forge/forge-service.ts";
-import { createHubAutomationService } from "./modules/automations/automations-service.ts";
-import { ExternalJobsService } from "./modules/automations/external-jobs.ts";
-import { nvidiaSmi, sshProbe, statfsBytes } from "./modules/hostmetrics/probes.ts";
+import { createHubApp } from "../app.ts";
+import { ForgeService } from "../modules/forge/forge-service.ts";
+import { createHubAutomationService } from "../modules/automations/automations-service.ts";
+import { ExternalJobsService } from "../modules/automations/external-jobs.ts";
+import { nvidiaSmi, sshProbe, statfsBytes } from "../modules/hostmetrics/probes.ts";
 import { createAiMetricsSampler, createHostCollector, createHostMetricsService, createSshHostCollector, HostMetricsHistoryStore, localFiles, createInferenceTracker, type HostMetricsService, createPforte, type AiMetricsSamplerServer, type InferenceEngineConfig, type InferenceTracker } from "@ancientvoid/core";
-import { StatisticsService } from "./modules/statistics/statistics.service.ts";
-import { createPermissionBridge } from "./modules/approvals/permission-bridge.ts";
-import { detectLocalShells, mergeLocalShells } from "./modules/terminal/local-shells.ts";
-import { findHerdrOnPath, herdrTerminalTarget } from "./modules/terminal/herdr-target.ts";
+import { StatisticsService } from "../modules/statistics/statistics.service.ts";
+import { createPermissionBridge } from "../modules/approvals/permission-bridge.ts";
+import { detectLocalShells, mergeLocalShells } from "../modules/terminal/local-shells.ts";
+import { findHerdrOnPath, herdrTerminalTarget } from "../modules/terminal/herdr-target.ts";
 
 // `dummy` used to be hardcoded here, always visible in every real hub's
 // adapter list/status rows regardless of whether anyone wanted it — real
@@ -119,18 +117,11 @@ export function getReleaseHubPidLock(): (() => Promise<void>) | undefined {
   return releaseHubPidLock;
 }
 
-/** Structural — main reicht `wireVault` aus composition/ herein (D3). */
-export type VaultWirer = (input: {
-  db: HubDatabase;
-  dataDir: string;
-  projectRoots: readonly string[];
-  settings: SettingsStore | null;
-}) => {
-  registerRoutes(
-    app: FastifyInstance,
-    opts: { callerLabel(req: FastifyRequest): string | null },
-  ): void;
-};
+/** Ergebnis von wireLegacy — main startet/stoppt über startAll/stopAll. */
+export interface LegacyComposition {
+  startup: Startable[];
+  shutdown: Stoppable[];
+}
 
 function discoverySources(config: HubConfig, claudeLive: ClaudeLive): DiscoverySource[] {
   const sources: DiscoverySource[] = [];
@@ -158,7 +149,7 @@ function discoverySources(config: HubConfig, claudeLive: ClaudeLive): DiscoveryS
   return sources;
 }
 
-export async function bootHub(opts: { wireVault: VaultWirer }): Promise<void> {
+export async function wireLegacy(): Promise<LegacyComposition> {
   // Hub data includes local credentials and user content; future files,
   // WAL/SHM sidecars, worker logs and attachment directories stay private.
   process.umask(0o077);
@@ -284,7 +275,7 @@ export async function bootHub(opts: { wireVault: VaultWirer }): Promise<void> {
   // T7.10 + EPIC-P67 T67.3: Settings müssen vor dem SessionManager stehen —
   // dessen Main-Sync-Resolver (Stufe 1, ADR-0088) liest sie je Session-Start.
   const settings = new SettingsStore(db);
-  const vault = opts.wireVault({
+  const vault = wireVault({
     db,
     dataDir,
     projectRoots: config.projectRoots.map((root) => resolve(root)),
@@ -832,14 +823,6 @@ export async function bootHub(opts: { wireVault: VaultWirer }): Promise<void> {
   const listen = config.server.host === "127.0.0.1" && process.env.ANCIENTVOID_EXPOSE === "1"
     ? "0.0.0.0"
     : config.server.host;
-  await app.listen({ port: config.server.port, host: listen });
-  automations.start();
-  darkTriggers.start();
-  issueBridge?.start();
-  aimetrics?.start();
-  hostMetrics?.start();
-  scan?.start();
-  accessWatch?.start();
   // EPIC-P67 T67.5/T67.6: laufende Main-Synchronisation — ein Fetch je Projekt
   // je Takt (K8). Meldungen werden persistente Benachrichtigungen (mit
   // Aktionsknopf im ask-Modus) und gehen über onNotification an Web-Push.
@@ -895,40 +878,86 @@ export async function bootHub(opts: { wireVault: VaultWirer }): Promise<void> {
       });
     },
   });
-  mainSyncScheduler.start();
-  void mainSyncScheduler.tick(); // Nachholen beim Start (§3.4) — kein persistenter Timer-Zustand (K7)
-  logger.info("listening", { host: config.server.host, port: config.server.port, dataDir });
-  const resumed = media?.resume() ?? 0;
-  if (resumed) logger.info("media jobs resumed", { count: resumed });
-  if (config.server.host === "127.0.0.1" && !process.env.ANCIENTVOID_EXPOSE) {
-    logger.info("bound to loopback — expose via tailscale serve, never via public bind");
-  }
 
-  const shutdown = async (sig: string) => {
-    clearInterval(transcriptRefresh);
-    access.stop();
-    accessFile.stop();
-    accessWatch?.stop();
-    automations.stop();
-    darkTriggers.stop();
-    issueBridge?.stop();
-    aimetrics?.stop();
-    hostMetrics?.stop();
-  inference?.stop();
-  scan?.stop();
-    mainSyncScheduler.stop();
-    logger.info("shutting down", { signal: sig });
-    // tmux workers outlive the hub: a planned restart keeps them running and
-    // the next start takes them over instead of stopping every session.
-    const keepWorkers = runner.kind === "tmux";
-    logger.info("stopping hub", { keepWorkers });
-    await browser.closeAll().catch(() => undefined);
-    await sessions.shutdown({ keepWorkers }).catch(() => undefined);
-    await teamListener?.close().catch(() => undefined);
-    db.close();
-    await releaseHubPidLock?.();
-    process.exit(0);
-  };
-  process.on("SIGINT", () => void shutdown("SIGINT"));
-  process.on("SIGTERM", () => void shutdown("SIGTERM"));
+  // Start-Reihenfolge (vorwärts); Stopp-Liste ist so gebaut, dass stopAll
+  // (umgekehrt) die bisherige Shutdown-Reihenfolge ergibt.
+  const startup: Startable[] = [
+    {
+      name: "http",
+      start: async () => {
+        await app.listen({ port: config.server.port, host: listen });
+      },
+    },
+    { name: "automations", start: () => { automations.start(); } },
+    { name: "darkTriggers", start: () => { darkTriggers.start(); } },
+    { name: "issueBridge", start: () => { issueBridge?.start(); } },
+    { name: "aimetrics", start: () => { aimetrics?.start(); } },
+    { name: "hostMetrics", start: () => { hostMetrics?.start(); } },
+    { name: "scan", start: () => { scan?.start(); } },
+    { name: "accessWatch", start: () => { accessWatch?.start(); } },
+    {
+      name: "mainSyncScheduler",
+      start: () => {
+        mainSyncScheduler.start();
+        void mainSyncScheduler.tick(); // Nachholen beim Start (§3.4) — kein persistenter Timer-Zustand (K7)
+      },
+    },
+    {
+      name: "announce",
+      start: () => {
+        logger.info("listening", { host: config.server.host, port: config.server.port, dataDir });
+        const resumed = media?.resume() ?? 0;
+        if (resumed) logger.info("media jobs resumed", { count: resumed });
+        if (config.server.host === "127.0.0.1" && !process.env.ANCIENTVOID_EXPOSE) {
+          logger.info("bound to loopback — expose via tailscale serve, never via public bind");
+        }
+      },
+    },
+  ];
+
+  const shutdown: Stoppable[] = [
+    {
+      name: "pidLock",
+      stop: async () => {
+        await releaseHubPidLock?.();
+      },
+    },
+    { name: "db", stop: () => { db.close(); } },
+    {
+      name: "teamListener",
+      stop: async () => {
+        await teamListener?.close().catch(() => undefined);
+      },
+    },
+    {
+      name: "sessions",
+      stop: async () => {
+        // tmux workers outlive the hub: a planned restart keeps them running and
+        // the next start takes them over instead of stopping every session.
+        const keepWorkers = runner.kind === "tmux";
+        logger.info("stopping hub", { keepWorkers });
+        await sessions.shutdown({ keepWorkers }).catch(() => undefined);
+      },
+    },
+    {
+      name: "browser",
+      stop: async () => {
+        await browser.closeAll().catch(() => undefined);
+      },
+    },
+    { name: "mainSyncScheduler", stop: () => { mainSyncScheduler.stop(); } },
+    { name: "scan", stop: () => { scan?.stop(); } },
+    { name: "inference", stop: () => { inference?.stop(); } },
+    { name: "hostMetrics", stop: () => { hostMetrics?.stop(); } },
+    { name: "aimetrics", stop: () => { aimetrics?.stop(); } },
+    { name: "issueBridge", stop: () => { issueBridge?.stop(); } },
+    { name: "darkTriggers", stop: () => { darkTriggers.stop(); } },
+    { name: "automations", stop: () => { automations.stop(); } },
+    { name: "accessWatch", stop: () => { accessWatch?.stop(); } },
+    { name: "accessFile", stop: () => { accessFile.stop(); } },
+    { name: "access", stop: () => { access.stop(); } },
+    { name: "transcriptRefresh", stop: () => { clearInterval(transcriptRefresh); } },
+  ];
+
+  return { startup, shutdown };
 }

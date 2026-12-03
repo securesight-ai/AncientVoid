@@ -75,6 +75,9 @@ export function countLines(text) {
  * @returns {number | null}
  */
 export function diHardLimitForPath(relPosix, opts = {}) {
+  // T101.34: transitional dump of pre-feature wiring; shrinks as features
+  // migrate into composition/<f>.ts. Not on the Ausnahmeliste (D7) — named carve-out.
+  if (relPosix === "apps/hub/src/composition/legacy.ts") return null;
   const parts = relPosix.split("/");
   const comp = parts.indexOf("composition");
   if (

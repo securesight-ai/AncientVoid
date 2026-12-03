@@ -1,16 +1,29 @@
 #!/usr/bin/env node
 /**
- * Hub-Einstieg — nur Composition-Aufrufe (ADR-0146 / T101.14).
- * Boot-Logik liegt in hub-boot.ts, bis T101.34 startAll/stopAll einführt.
+ * Hub-Einstieg — nur Composition (ADR-0146 / EPIC-P101 T101.34):
+ * wire…(), startAll, stopAll.
  */
 import { createJsonLogger } from "@ancientvoid/core";
-import { wireVault } from "./composition/vault.ts";
-import { bootHub, getReleaseHubPidLock } from "./hub-boot.ts";
+import { getReleaseHubPidLock, wireLegacy } from "./composition/legacy.ts";
+import { startAll, stopAll } from "./composition/lifecycle.ts";
 
-bootHub({ wireVault }).catch(async (err) => {
-  await getReleaseHubPidLock()?.();
-  createJsonLogger({ fields: { service: "ancientvoid-hub" } }).error("fatal", {
-    err: err instanceof Error ? err.message : String(err),
+const logger = createJsonLogger({ fields: { service: "ancientvoid-hub" } });
+
+wireLegacy()
+  .then(async (hub) => {
+    await startAll(hub.startup);
+    const shutdown = async (sig: string) => {
+      logger.info("shutting down", { signal: sig });
+      await stopAll(hub.shutdown);
+      process.exit(0);
+    };
+    process.on("SIGINT", () => void shutdown("SIGINT"));
+    process.on("SIGTERM", () => void shutdown("SIGTERM"));
+  })
+  .catch(async (err) => {
+    await getReleaseHubPidLock()?.();
+    logger.error("fatal", {
+      err: err instanceof Error ? err.message : String(err),
+    });
+    process.exit(1);
   });
-  process.exit(1);
-});

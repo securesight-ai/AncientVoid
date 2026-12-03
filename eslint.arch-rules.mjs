@@ -440,6 +440,8 @@ export function buildDiEslintConfigs(opts = {}) {
     {
       name: "p101/di/max-lines-composition",
       files: compositionFiles,
+      // T101.34: legacy.ts is the transitional dump (D7 carve-out, check-max-lines).
+      ignores: ["apps/hub/src/composition/legacy.ts"],
       rules: {
         "max-lines": [
           "error",
