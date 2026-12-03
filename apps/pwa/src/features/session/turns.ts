@@ -58,7 +58,26 @@ export interface ArtifactsItem {
   saveErrors: Record<string, string>;
 }
 
-export type ChatItem = { kind: "event"; event: NormalizedEvent } | Work | ArtifactsItem | { kind: "unknown"; key: string; count: number; firstSeq: number };
+/**
+ * BUG-0342: die Kontext- und Verdichtungs-Meldungen eines Zugs werden zu EINER
+ * Sammelzeile zusammengezogen. Einzeln standen sie nach der Antwort im Chat, und
+ * weil sie den Puffer der offenen Agententexte ins Arbeits-Block zurueckwarfen,
+ * versank die Antwort im zugeklappten „Arbeit“-Block — uebrig blieb als letzter
+ * sichtbarer Satz: „pi: Kontext verdichtet“. Der Leser hielt das fuer die Antwort.
+ */
+export interface KontextItem {
+  kind: "kontext";
+  key: string;
+  seq: number;
+  text: string;
+}
+
+export type ChatItem =
+  | { kind: "event"; event: NormalizedEvent }
+  | Work
+  | ArtifactsItem
+  | KontextItem
+  | { kind: "unknown"; key: string; count: number; firstSeq: number };
 
 /** Zeitstempel eines Chat-Eintrags — für den Tages-Trenner (Sammelzeile ohne Zeit: undefined). */
 export function itemTs(item: ChatItem): string | undefined {
@@ -151,6 +170,57 @@ function inChat(e: NormalizedEvent): boolean {
   return showInChat(e) && !(e.type === "system" && QUIET_SYSTEM.has(e.payload.kind));
 }
 
+/** Messwerte und Verdichtungs-Meldungen: die zeigen, wie voll der Kontext ist — nie ein Ergebnis. */
+const KONTEXT_KINDEN = new Set<string>([
+  "pi.usage",
+  "pi.context",
+  "pi.early_compaction",
+  "pi.compaction_start",
+  "pi.compaction_end",
+  "pi.auto_compaction_start",
+  "pi.auto_compaction_end",
+  "acp.compaction_start",
+  "acp.compaction_end",
+  "claude.compaction_start",
+  "claude.compaction_end",
+  "codex.compaction_start",
+  "codex.compaction_end",
+]);
+
+function istKontextMeldung(e: NormalizedEvent): boolean {
+  return e.type === "system" && KONTEXT_KINDEN.has(String(e.payload.kind));
+}
+
+const tausender = (v: unknown): string | null =>
+  typeof v === "number" && v > 0 ? `${Math.round(v / 1000)} K` : null;
+
+/** Eine Zeile aus der Meldungsfolge — nur wenn wirklich verdichtet wurde. Reine
+ * Messwerte bleiben weg, die stehen schon in der Kontextleiste oben. */
+function kontextNotiz(meldungen: readonly NormalizedEvent[]): { text: string; seq: number } | null {
+  let verdichtet = false;
+  let fenster: string | null = null;
+  let vorher: string | null = null;
+  let nachher: string | null = null;
+  let knick = false;
+  let seq = 0;
+  for (const e of meldungen) {
+    const p = e.payload as { kind?: unknown; contextInputTokens?: unknown; contextWindowTokens?: unknown };
+    seq = e.seq;
+    if (String(p.kind ?? "").includes("compaction")) verdichtet = true;
+    if (String(p.kind ?? "").endsWith("compaction_start")) knick = true;
+    fenster ??= tausender(p.contextWindowTokens);
+    const wert = tausender(p.contextInputTokens);
+    if (!wert) continue;
+    if (knick) nachher ??= wert;
+    else vorher ??= wert;
+  }
+  if (!verdichtet) return null;
+  const teile = ["Kontext verdichtet"];
+  if (vorher && nachher) teile.push(`${vorher} → ${nachher}`);
+  if (fenster) teile.push(`Fenster ${fenster}`);
+  return { text: teile.join(" · "), seq };
+}
+
 function isTurnStart(e: NormalizedEvent): boolean {
   const kind = e.payload.kind;
   return e.type === "user" || kind === "session.prompt" || kind === "session.resumed";
@@ -177,10 +247,19 @@ export function turnsOf(events: readonly NormalizedEvent[], live: boolean): Chat
   // Agententext nach dem letzten Schritt: Zwischentext, falls noch ein Schritt kommt, sonst Antwort.
   let pending: NormalizedEvent[] = [];
   const byTool = new Map<string, Step>();
+  // Kontextmeldungen des laufenden Zugs — sie werden am Zugende zu einer Zeile.
+  let kontextMeldungen: NormalizedEvent[] = [];
+
+  const flushKontext = () => {
+    const notiz = kontextNotiz(kontextMeldungen);
+    kontextMeldungen = [];
+    if (notiz) items.push({ kind: "kontext", key: `kontext-${notiz.seq}`, seq: notiz.seq, text: notiz.text });
+  };
 
   const flushAsAnswer = () => {
     for (const e of pending) items.push({ kind: "event", event: e });
     pending = [];
+    flushKontext();
   };
   const closeTurn = (ended: NormalizedEvent | null) => {
     if (work) {
@@ -196,6 +275,12 @@ export function turnsOf(events: readonly NormalizedEvent[], live: boolean): Chat
   for (const e of events) {
     if (!KNOWN_TYPES.has(e.type)) {
       unknownItem(items, e);
+      continue;
+    }
+    // Vor aller Antwort-Mechanik: eine Kontextmeldung darf niemals der Grund sein,
+    // dass ein offener Agententext (die Antwort!) in den Arbeits-Block faellt.
+    if (istKontextMeldung(e)) {
+      kontextMeldungen.push(e);
       continue;
     }
     if (e.type === "system" && e.payload.kind === "session.artifacts") {
