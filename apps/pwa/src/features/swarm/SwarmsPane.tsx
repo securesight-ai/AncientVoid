@@ -104,7 +104,19 @@ function TaskCard({ task, swarmTitle }: { task: Swarm["tasks"][number]; swarmTit
   );
 }
 
-function SwarmDetail({ swarm, onAnswer, onCancel, busy, offline }: { swarm: Swarm; onAnswer: (gateId: string, label: string) => void; onCancel: () => void; busy: boolean; offline: boolean }) {
+const swarmEnded = (s: Swarm): boolean => s.status === "done" || s.status === "failed" || s.status === "cancelled";
+
+interface SwarmDetailProps {
+  swarm: Swarm;
+  onAnswer: (gateId: string, label: string) => void;
+  onCancel: () => void;
+  onArchive: () => void;
+  onDelete: () => void;
+  busy: boolean;
+  offline: boolean;
+}
+
+function SwarmDetail({ swarm, onAnswer, onCancel, onArchive, onDelete, busy, offline }: SwarmDetailProps) {
   const done = swarm.tasks.filter((t) => t.status === "done").length;
   const openGates = swarm.gates.filter((g) => !g.answeredAt);
   const progress = swarm.tasks.length === 0 ? 0 : done / swarm.tasks.length;
@@ -117,6 +129,15 @@ function SwarmDetail({ swarm, onAnswer, onCancel, busy, offline }: { swarm: Swar
           <span class="status-label">{label(swarm.status)}</span>
         </span>
       </header>
+      <div class="swarm-actions" data-testid="swarm-actions">
+        {!swarmEnded(swarm) && swarm.gates.every((g) => g.answeredAt) && (
+          <Button disabled={busy || offline} onClick={onCancel} class="swarm-cancel">{t("swarm.stop_swarm")}</Button>
+        )}
+        <Button disabled={busy || offline} onClick={onArchive}>{swarm.archived ? t("swarm.unarchive") : t("swarm.archive")}</Button>
+        {(swarmEnded(swarm) || swarm.archived) && (
+          <Button disabled={busy || offline} onClick={onDelete} class="swarm-delete">{t("swarm.delete")}</Button>
+        )}
+      </div>
       <p class="swarm-goal">{swarm.goal}</p>
       <p class="swarm-meta">
         {t("swarm.project_colon")} <span class="swarm-chip">{swarm.project}</span> {t("swarm.plan_frag")} {swarm.planSource === "coordinator" ? t("swarm.coordinator") : "übergeben"} {t("swarm.adapter_frag")} {swarm.frame.adapters.join(", ")} {t("swarm.parallelism_frag")} {swarm.frame.maxParallel}
@@ -326,6 +347,9 @@ function SwarmsHostPane({ initialHash }: { initialHash: string }) {
   }, []);
 
   const selected = swarms?.find((t) => t.id === selectedId) ?? null;
+  const [showArchive, setShowArchive] = useState(false);
+  const archivedCount = swarms?.filter((s) => s.archived).length ?? 0;
+  const visible = swarms?.filter((s) => Boolean(s.archived) === showArchive) ?? null;
 
   const refresh = async () => {
     try {
@@ -373,6 +397,40 @@ function SwarmsHostPane({ initialHash }: { initialHash: string }) {
     }
   };
 
+  const archive = async () => {
+    if (!selected) return;
+    const archived = !selected.archived;
+    setBusy(true);
+    try {
+      const swarm = await api.swarmArchive(selected.id, archived);
+      setSwarms((prev) => (prev ? prev.map((t) => (t.id === swarm.id ? swarm : t)) : prev));
+      // Archiviert verschwindet er aus der aktiven Liste — die Auswahl folgt nicht ins Archiv.
+      if (archived !== showArchive) setSelectedId(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Archivieren fehlgeschlagen");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const [deleteAsk, setDeleteAsk] = useState(false);
+  const deleteSwarm = async () => {
+    setDeleteAsk(false);
+    if (!selected) return;
+    const id = selected.id;
+    setBusy(true);
+    try {
+      await api.swarmDelete(id);
+      setSelectedId(null);
+      setSwarms((prev) => (prev ? prev.filter((t) => t.id !== id) : prev));
+      void refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Löschen fehlgeschlagen");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div class="swarms-pane" data-testid="swarms-pane">
       <div class="swarms-list">
@@ -399,9 +457,16 @@ function SwarmsHostPane({ initialHash }: { initialHash: string }) {
             }}
           />
         )}
-        {swarms === null ? (
+        {(archivedCount > 0 || showArchive) && (
+          <button type="button" class={`swarm-archive-toggle ${showArchive ? "on" : ""}`} aria-pressed={showArchive} onClick={() => { setShowArchive((v) => !v); setSelectedId(null); }}>
+            {showArchive ? t("swarm.back_to_active") : `${t("swarm.archive_list")} (${archivedCount})`}
+          </button>
+        )}
+        {visible === null ? (
           <div class="ui-empty">{offline ? "Kein gespeicherter Stand vorhanden." : "lade…"}</div>
-        ) : swarms.length === 0 ? (
+        ) : visible.length === 0 && showArchive ? (
+          <div class="ui-empty">{t("swarm.archive_empty")}</div>
+        ) : visible.length === 0 ? (
           <Card data-testid="swarms-empty">
             <h3>{t("swarm.no_swarms")}</h3>
             <p class="dim">{t("swarm.swarm_explain")}</p>
@@ -410,7 +475,7 @@ function SwarmsHostPane({ initialHash }: { initialHash: string }) {
         ) : (
           <ul >
             {/* Stabile Keys je Swarm-ID: Poll-Aktualisierung ohne Flackern (K2). */}
-            {swarms.map((swarm) => {
+            {visible.map((swarm) => {
               const done = swarm.tasks.filter((t) => t.status === "done").length;
               return (
                 <li key={swarm.id}>
@@ -428,7 +493,18 @@ function SwarmsHostPane({ initialHash }: { initialHash: string }) {
           </ul>
         )}
       </div>
-      {selected && <SwarmDetail swarm={selected} onAnswer={answer} onCancel={cancel} busy={busy} offline={offline} />}
+      {selected && (
+        <SwarmDetail swarm={selected} onAnswer={answer} onCancel={cancel} onArchive={() => void archive()} onDelete={() => setDeleteAsk(true)} busy={busy} offline={offline} />
+      )}
+      <ConfirmDialog
+        open={deleteAsk}
+        onClose={() => setDeleteAsk(false)}
+        onConfirm={() => void deleteSwarm()}
+        title={t("swarm.delete")}
+        body={t("swarm.delete_q")}
+        danger
+        confirmLabel={t("swarm.delete")}
+      />
       <ConfirmDialog
         open={stopAsk}
         onClose={() => setStopAsk(false)}

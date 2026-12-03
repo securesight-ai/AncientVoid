@@ -21,15 +21,13 @@ export interface SwarmRecoveryReport {
   migratedSkippedLines?: number;
 }
 
-interface JournalLine {
-  seq: number;
-  at: string;
-  op: "put";
-  swarm: Swarm;
-}
+type JournalLine =
+  | { seq: number; at: string; op: "put"; swarm: Swarm }
+  /** Endgültig gelöscht: beim Nachlauf fällt der Swarm weg. */
+  | { seq: number; at: string; op: "delete"; id: string };
 
 /** Persistierte Grenzform: Journalzeilen bis P83 hießen den Datensatz `run`, Snapshots bis P83 `runs`. */
-type LegacyJournalLine = Partial<JournalLine> & { run?: Swarm };
+type LegacyJournalLine = { seq?: number; op?: string; id?: string; swarm?: Swarm; run?: Swarm };
 type LegacySnapshot = Partial<Snapshot> & { runs?: Swarm[] };
 
 interface Snapshot {
@@ -131,6 +129,13 @@ export class SwarmStore {
         if (line.trim() === "") continue;
         try {
           const entry = JSON.parse(line) as LegacyJournalLine;
+          if (entry.op === "delete") {
+            if (typeof entry.seq !== "number" || typeof entry.id !== "string") throw new Error("unvollständige Zeile");
+            if (entry.seq <= seq) continue;
+            swarms.delete(entry.id);
+            seq = entry.seq;
+            continue;
+          }
           const record = entry.swarm ?? entry.run;
           if (typeof entry.seq !== "number" || !record) throw new Error("unvollständige Zeile");
           if (entry.seq <= seq) continue;
@@ -183,6 +188,22 @@ export class SwarmStore {
     const tmp = join(this.dir, `.snapshot-${process.pid}-${this.seq}.tmp`);
     await writeFile(tmp, JSON.stringify(snap));
     await rename(tmp, join(this.dir, "snapshot.json"));
+  }
+
+  /** Endgültig löschen: Journalzeile `delete`, dann Snapshot ohne den Swarm. false = unbekannt. */
+  remove(id: string): Promise<boolean> {
+    const next = this.writes.then(async () => {
+      if (!this.runs.has(id)) return false;
+      await mkdir(this.dir, { recursive: true });
+      const entry: JournalLine = { seq: ++this.seq, at: new Date().toISOString(), op: "delete", id };
+      await writeFile(join(this.dir, "swarms.jsonl"), JSON.stringify(entry) + "\n", { flag: "a" });
+      this.runs.delete(id);
+      this.written.delete(id);
+      await this.persistSnapshot();
+      return true;
+    });
+    this.writes = next.catch(() => undefined);
+    return next;
   }
 
   async put(swarm: Swarm): Promise<Swarm> {

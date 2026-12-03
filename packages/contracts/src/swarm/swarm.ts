@@ -134,6 +134,8 @@ export const Swarm = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   endedAt: z.string().nullable().default(null),
+  /** Archiviert: aus der Liste geräumt, nicht gelöscht (wie Sessions). Fehlt bei Altdaten = false. */
+  archived: z.boolean().optional(),
 });
 export type Swarm = z.infer<typeof Swarm>;
 

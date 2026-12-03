@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { SwarmPlan, type SwarmDispatch, type Swarm, type SwarmStart, type SwarmOrigin } from "@ancientvoid/contracts";
-import { answerGate as engineAnswer, applyOutcome, cancelRun, contextPacket, nextDispatches, openGate, tasksFromPlan, validatePlan } from "./engine.ts";
+import { answerGate as engineAnswer, applyOutcome, cancelRun, contextPacket, isSwarmEnded, nextDispatches, openGate, tasksFromPlan, validatePlan } from "./engine.ts";
 import type { SwarmStore } from "./store.ts";
 
 /**
@@ -274,6 +274,32 @@ export class SwarmCoordinator {
     if (run.coordinatorSessionId) await this.port.stop(run.coordinatorSessionId, actor).catch(() => undefined);
     await this.store.update(runId, () => undefined);
     return run;
+  }
+
+  /**
+   * Archivieren wie bei Sessions: ein noch aktiver Swarm wird dabei gestoppt (sonst arbeitete er
+   * unsichtbar weiter). Zurückholen setzt nur das Kennzeichen zurück. null = unbekannt.
+   */
+  async archive(runId: string, archived: boolean, actor: string): Promise<Swarm | null> {
+    const run = this.store.get(runId);
+    if (!run) return null;
+    if (archived && !isSwarmEnded(run)) await this.cancel(runId, "Beim Archivieren gestoppt.", actor);
+    return this.store.update(runId, (s) => {
+      s.archived = archived;
+    });
+  }
+
+  /**
+   * Endgültig löschen. Ein laufender Swarm muss erst gestoppt oder archiviert sein (wie Sessions).
+   * Die Sessions der Worker und des Koordinators bleiben — sie haben eigenes Archiv und Löschen.
+   */
+  async remove(runId: string): Promise<{ ok: true } | { ok: false; detail: string } | null> {
+    const run = this.store.get(runId);
+    if (!run) return null;
+    if (!isSwarmEnded(run) && !run.archived) return { ok: false, detail: "Der Swarm läuft noch — erst stoppen, dann löschen." };
+    this.rejected.delete(runId);
+    await this.store.remove(runId);
+    return { ok: true };
   }
 
   /** Recovery nach Hub-Neustart (K7): aktive Dispatches mit unklarem Ausgang → unknown, kein blindes Retry (AC-P40-5). */

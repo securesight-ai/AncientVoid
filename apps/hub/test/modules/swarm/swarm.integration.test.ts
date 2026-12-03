@@ -144,6 +144,26 @@ describe("swarm routes (integration, EPIC-P40/P60/P83)", () => {
     }
   });
 
+  it("Archivieren und Löschen wie bei Sessions: Archiv stoppt, Löschen erst danach, Agent darf beides nicht", async () => {
+    const res = await app.inject({ method: "POST", url: "/api/swarms", headers: human, payload: startRun() });
+    const id = res.json().id;
+    const early = await app.inject({ method: "DELETE", url: `/api/swarms/${id}`, headers: human, payload: {} });
+    expect(early.statusCode).toBe(409);
+    expect(early.json().error).toContain("erst stoppen");
+
+    expect((await app.inject({ method: "POST", url: `/api/swarms/${id}/archive`, headers: agent, payload: { archived: true } })).statusCode).toBe(403);
+    expect((await app.inject({ method: "POST", url: `/api/swarms/${id}/archive`, headers: human, payload: {} })).statusCode).toBe(400);
+    const archived = await app.inject({ method: "POST", url: `/api/swarms/${id}/archive`, headers: human, payload: { archived: true } });
+    expect(archived.statusCode).toBe(200);
+    expect(archived.json()).toMatchObject({ archived: true, status: "cancelled" });
+
+    expect((await app.inject({ method: "DELETE", url: `/api/swarms/${id}`, headers: agent, payload: {} })).statusCode).toBe(403);
+    const del = await app.inject({ method: "DELETE", url: `/api/swarms/${id}`, headers: human, payload: {} });
+    expect(del.statusCode).toBe(204);
+    expect((await app.inject({ method: "GET", url: `/api/swarms/${id}`, headers: human })).statusCode).toBe(404);
+    expect((await app.inject({ method: "DELETE", url: `/api/swarms/${id}`, headers: human, payload: {} })).statusCode).toBe(404);
+  });
+
   it("Hub-Neustart: aktive Dispatches werden unknown, kein blindes Retry (AC-P40-5)", async () => {
     // Neuer Hub auf gleichem dataDir: Recovery aus Journal+Snapshot. Poll auf das
     // Recovery-Signal (keine aktiven Dispatches mehr) — kein Uhrzeit-Sleep.

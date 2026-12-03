@@ -639,6 +639,50 @@ describe("Swarm — Erneut planen, Neustart, Journal-Leerlauf", () => {
   });
 });
 
+describe("Swarm — Archivieren und Löschen (wie Sessions)", () => {
+  it("Archivieren stoppt einen aktiven Swarm samt Koordinator und überlebt den Neustart; Zurückholen setzt nur das Kennzeichen", async () => {
+    const { dir, fake, orch, run } = await setup(null);
+    const stopped: string[] = [];
+    fake.port.stop = async (id) => (stopped.push(id), null);
+    const archived = await orch.archive(run.id, true, "tester");
+    expect(archived).toMatchObject({ archived: true, status: "cancelled" });
+    expect(stopped).toEqual([run.coordinatorSessionId]);
+
+    const store2 = new SwarmStore(dir);
+    await store2.init();
+    expect(store2.get(run.id)).toMatchObject({ archived: true, status: "cancelled" });
+
+    const back = await orch.archive(run.id, false, "tester");
+    expect(back).toMatchObject({ archived: false, status: "cancelled" });
+    expect(await orch.archive("gibt-es-nicht", true, "tester")).toBeNull();
+  });
+
+  it("Löschen: laufend abgelehnt, nach Stopp endgültig weg — auch nach dem Neustart", async () => {
+    const { dir, store, orch, run } = await setup(null);
+    expect(await orch.remove(run.id)).toEqual({ ok: false, detail: expect.stringContaining("erst stoppen") });
+    expect(store.get(run.id)).toBeDefined();
+
+    await orch.cancel(run.id, "Test", "tester");
+    expect(await orch.remove(run.id)).toEqual({ ok: true });
+    expect(store.get(run.id)).toBeUndefined();
+    expect(await orch.remove(run.id)).toBeNull();
+
+    const store2 = new SwarmStore(dir);
+    await store2.init();
+    expect(store2.get(run.id)).toBeUndefined();
+    const journal = readFileSync(join(dir, "swarm", "swarms.jsonl"), "utf8");
+    expect(journal).toContain(`"op":"delete","id":"${run.id}"`);
+  });
+
+  it("Löschen eines archivierten Swarms; ein Nachbar bleibt unberührt", async () => {
+    const { store, orch, run } = await setup(null);
+    const other = await orch.start(startInput(null), "tester");
+    await orch.archive(run.id, true, "tester");
+    expect(await orch.remove(run.id)).toEqual({ ok: true });
+    expect(store.list().map((s) => s.id)).toEqual([other.id]);
+  });
+});
+
 describe("EPIC-P40 Orchestrierung — parsePlan", () => {
   const plan = { tasks: [taskPlan("T1")] };
 

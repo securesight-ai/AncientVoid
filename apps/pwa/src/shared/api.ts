@@ -1786,6 +1786,10 @@ function createHubApi(P: (path: string) => string) {
     api<Swarm>(P(`/api/swarms/${encodeURIComponent(id)}/answer`), { method: "POST", body: JSON.stringify({ gateId, label }) }),
   swarmCancel: (id: string, reason: string) =>
     api<Swarm>(P(`/api/swarms/${encodeURIComponent(id)}/cancel`), { method: "POST", body: JSON.stringify({ reason }) }),
+  swarmArchive: (id: string, archived: boolean) =>
+    api<Swarm>(P(`/api/swarms/${encodeURIComponent(id)}/archive`), { method: "POST", body: JSON.stringify({ archived }) }),
+  /** Endgültig löschen — 409, solange er läuft und nicht archiviert ist. */
+  swarmDelete: (id: string) => api<void>(P(`/api/swarms/${encodeURIComponent(id)}`), { method: "DELETE", body: "{}" }),
   /** EPIC-P41 (ADR-0064): Automationen — Verwaltung, Run-now und Verlauf. */
   automationsScope: P("/api/automations"),
   automations: async (): Promise<AutomationInfo[]> => (await api<{ automations: AutomationInfo[] }>(P("/api/automations"))).automations,
