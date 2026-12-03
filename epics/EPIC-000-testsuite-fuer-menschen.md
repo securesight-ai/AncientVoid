@@ -408,6 +408,16 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   einklappbare Story-Sektion aufklappen und Einträge prüfen. Beleg: Datum,
   Geräte, Urteil.
 
+### Übernommen aus EPIC-P103 (2026-12-04)
+
+- [ ] **T000.55 — P103 Rahmen A und Leitstand am Gerät.**
+  (Herkunft: [EPIC-P103](EPIC-P103-rahmen-a-leitstand.md))
+  Handy, Tablet und PC: Dock Start · Sessions · ＋ · Agenten · Mehr, Mehr-Sheet
+  in Gruppen, Status-Pille geöffnet (Verbindung, Flotte, Freigaben, Glocke),
+  Session-Kopf in drei Zeilen mit „Steuern“-Blatt und Menü in Gruppen; Swarm
+  mit offener Rückfrage aus der Übersicht beantworten; Automation anlegen und
+  aktivieren. Beleg: Datum, Geräte, Urteil.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine
