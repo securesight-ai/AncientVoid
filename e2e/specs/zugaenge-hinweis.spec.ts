@@ -51,6 +51,15 @@ test.describe("Zugänge im Chat (EPIC-P97)", () => {
     await expect(feld).toHaveValue("");
     expect((await hub.events(id)).filter((e) => String(e.payload.kind).startsWith("access."))).toHaveLength(1);
     expect(JSON.stringify(await hub.events(id))).not.toContain(stored);
+
+    // Nutzerauftrag über Issue #171: Die Karte hat einen Anleitung-Knopf — er
+    // öffnet das Neusitzungsformular, vorbefüllt mit dem Auftrag (Name und Pfad,
+    // nie ein Wert).
+    await expect(notice.getByRole("button", { name: "Um Anleitung bitten" })).toBeVisible();
+    await notice.getByRole("button", { name: "Um Anleitung bitten" }).click();
+    await expect(app).toHaveURL(/#\/neu$/);
+    await expect(feld).toHaveValue(/SUDO_PASSWORD/);
+    await expect(feld).toHaveValue(/Erklär/);
   });
 });
 

@@ -4,6 +4,7 @@ import { CustomModelDialog } from "./CustomModelDialog.tsx";
 import { takeHandOver } from "../../shared/media.ts";
 import { takeShareInbox } from "../../app/share-inbox.ts";
 import { sourcesBlock, sourcesOf, consumeSources, type SourceRef } from "../../shared/sources.ts";
+import { readLast, LAST_KEY, PROMPT_KEY } from "./prefill.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { LoopPicker } from "../loops/LoopPicker.tsx";
 import type { LoopInfo, LoopSpec } from "@ancientvoid/contracts";
@@ -14,22 +15,6 @@ import { ApiContext } from "../../shared/api-context.ts";
 import { Composer } from "../composer/Composer.tsx";
 import { SkillPicker, loadSelectedWorkflow, rememberedSkill, type SelectedSkill } from "../composer/SkillOverlay.tsx";
 import { Button, Card } from "../../shared/ui/index.ts";
-
-const LAST_KEY = "ancientvoid.newSession.last";
-const PROMPT_KEY = "ancientvoid.newSession.prompt";
-
-function readLast(): { host?: string | null; adapter?: string; project?: string; loop?: LoopSpec | null } {
-  try {
-    return (JSON.parse(localStorage.getItem(LAST_KEY) ?? "{}") ?? {}) as { host?: string | null; adapter?: string; project?: string; loop?: LoopSpec | null };
-  } catch {
-    return {};
-  }
-}
-
-/** EPIC-P43 T43.6: die Schnellsuche springt mit einem Projekt in „Neue Session“ — über dieselbe Merkung. */
-export function preselectProject(path: string): void {
-  localStorage.setItem(LAST_KEY, JSON.stringify({ ...readLast(), project: path }));
-}
 
 /** BUG-0096: Die Merkung ist die stärkste Quelle für den Start-Adapter —
  * die Adapterliste kann beim Mount noch leer sein (async Abruf), und der
