@@ -1,0 +1,351 @@
+import {
+  hostApi,
+  remoteHost,
+  getSeen,
+  markSeen,
+  seenKey,
+  type SessionRecord,
+  type NormalizedEvent,
+} from "../session-deps.ts";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import type { RefObject } from "preact";
+
+import { loadTail, saveTail } from "../tail-cache.ts";
+import {
+  lastUserPrompt,
+  useRecoveredPrompt,
+} from "../last-prompt.ts";
+import { useChatEvents } from "../event-blobs.ts";
+import { showActorSuffix } from "../domain/actor-display.ts";
+import { turnsOf } from "../domain/turns.ts";
+import {
+  type FilterPreset,
+  FILTERS,
+  loadFilter,
+  toolIdOf,
+} from "../event-filter.ts";
+import type { LiveText } from "../domain/live-frames.ts";
+import {
+  leseVerlauf,
+  verlaufAuffrischen,
+} from "../composer-facade.ts";
+import { BACKGROUND_ROWS } from "./tail-constants.ts";
+import { escapeForRegExp } from "./escape-for-regexp.ts";
+import { openTailConnection } from "./tail-connection.ts";
+import { useTailScrollJump } from "./useTailScrollJump.ts";
+import type { TileContext } from "./tile-context.ts";
+import type { SessionTab } from "../domain/session-tab.ts";
+
+type Api = ReturnType<typeof hostApi>;
+
+export function useTailEvents(opts: {
+  api: Api;
+  session: SessionRecord;
+  tile?: TileContext;
+  activeTab: SessionTab;
+  setActiveTab: (t: SessionTab) => void;
+  hashTick: number;
+  setHashTick: (fn: (n: number) => number) => void;
+  menuRef: RefObject<HTMLDetailsElement | null>;
+  wsStatusRef: { current: { status: string; at: number } | null };
+  initialSeq?: number;
+  seqAt?: number;
+}) {
+  const { api, session, tile, activeTab, setActiveTab, hashTick, setHashTick, menuRef, wsStatusRef, initialSeq, seqAt } = opts;
+
+  const [events, setEvents] = useState<NormalizedEvent[]>([]);
+  /** ADR-0083: Teiltexte des Adapters, bis der dauerhafte Block eintrifft. Kein
+   * Nacherzählen: was hier steht, ist wirklich schon uebertragen worden. */
+  const [liveText, setLiveText] = useState<LiveText>({ assistant: "", thinking: "" });
+  const hostKey = remoteHost(session.hostId) ?? "local";
+  const [cached] = useState(() => loadTail(hostKey, session.id));
+  const [online, setOnline] = useState(() => navigator.onLine);
+  const [conn, setConn] = useState<
+    "connecting" | "live" | "reconnecting" | "closed"
+  >("connecting");
+  const [filter, setFilter] = useState<FilterPreset>(loadFilter);
+  const [status, setStatus] = useState(session.status);
+  const [expanded, setExpanded] = useState<Set<number>>(new Set());
+  const [olderNote, setOlderNote] = useState<
+    "mehr" /* i18n-ignore: Daten-Key */ | "laden" | "ende" | "fehler"
+  >("mehr" /* i18n-ignore: Daten-Key */);
+  const [jumpTick, setJumpTick] = useState(0);
+  const [tailMaxHeight, setTailMaxHeight] = useState<number | null>(null);
+  const [lastVerlaufFilter, setLastVerlaufFilter] = useState<
+    Exclude<FilterPreset, "lesen">
+  >(() => {
+    const stored = loadFilter();
+    return stored === "lesen" ? "ueberwachen" : stored;
+  });
+  // ADR-0104: Prompt-Verlauf dieses Geräts je Sitzung. Der Ring lebt im lokalen
+  // Speicher; der Zähler sagt dem Composer nur „lies ihn neu“.
+  const [promptVerlaufTick, setPromptVerlaufTick] = useState(0);
+  const verlaufNachgezogen = useRef<string | null>(null);
+
+  const tailRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  const stickRef = useRef(true);
+  const userInputAt = useRef(0);
+  const touchY = useRef<number | null>(null);
+  const awayRef = useRef(false);
+  const floorSeqRef = useRef(0);
+  const jumpHoldRef = useRef<number | null>(null);
+  const anchorRef = useRef<{ seq: number; floor: number; offset: number } | null>(null);
+  const loadingOlderRef = useRef(false);
+  const jumpSeqRef = useRef<number | null>(null);
+  const jumpIsHitRef = useRef(false);
+  const openTurnsRef = useRef(new Set<string>());
+  const liveLensRef = useRef({ assistant: 0, thinking: 0 });
+  const connRef = useRef(null as import("../session-deps.ts").TailConnection | null);
+  const pendingRef = useRef<NormalizedEvent[]>([]);
+  const flushRef = useRef<number | null>(null);
+  const activeRef = useRef(tile?.active ?? true);
+  activeRef.current = tile?.active ?? true;
+  const seenAt = useRef(getSeen(seenKey(session.hostId ?? "", session.id)));
+  const jumpedSeqRef = useRef<number | string | null>(null);
+  const jumpHoldUntilRef = useRef(0);
+  const pendingSeqRef = useRef<number | null>(
+    (() => {
+      if (initialSeq != null) return initialSeq;
+      const anchor = new RegExp(
+        `sessions/${escapeForRegExp(session.id)}(?:/[^/]+)*/seq/(\d+)$`,
+      );
+      const m = anchor.exec(location.hash);
+      return m ? Number(m[1]) : null;
+    })(),
+  );
+
+  useEffect(() => {
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  }, []);
+
+  const tailEvents = events.length === 0 && cached ? cached.events : events;
+  const recoveredPrompt = useRecoveredPrompt(tailEvents, api, session.id);
+  const shownEvents = useMemo(
+    () =>
+      recoveredPrompt.prompt
+        ? [recoveredPrompt.prompt, ...tailEvents]
+        : tailEvents,
+    [tailEvents, recoveredPrompt.prompt],
+  );
+  useEffect(() => {
+    const t = setTimeout(() => saveTail(hostKey, session.id, shownEvents), 1000);
+    return () => clearTimeout(t);
+  }, [shownEvents, hostKey, session.id]);
+  useEffect(() => {
+    const last = events.at(-1)?.seq;
+    if (last === undefined) return;
+    const t = setTimeout(
+      () => markSeen(seenKey(session.hostId ?? "", session.id), last),
+      1500,
+    );
+    return () => clearTimeout(t);
+  }, [events, session.hostId, session.id]);
+  const fromCache = events.length === 0 && cached !== null;
+
+  useLayoutEffect(() => {
+    localStorage.setItem("ancientvoid.filter", filter);
+    if (filter !== "lesen") setLastVerlaufFilter(filter);
+  }, [filter]);
+
+  useEffect(() => {
+    if (events.length === 0) return;
+    if (leseVerlauf(session.id).length > 0) return;
+    if (verlaufAuffrischen(session.id, events).length > 0) {
+      setPromptVerlaufTick((n) => n + 1);
+      return;
+    }
+    const letzteSeq = events[events.length - 1]?.seq ?? 0;
+    if (letzteSeq <= 0 || verlaufNachgezogen.current === session.id) return;
+    verlaufNachgezogen.current = session.id;
+    void (async () => {
+      try {
+        for (let seite = 0; seite < 3; seite++) {
+          const von = Math.max(0, letzteSeq - 2000 * (seite + 1));
+          const ereignisse = await api.events(session.id, von, 2000);
+          if (verlaufAuffrischen(session.id, ereignisse).length > 0) {
+            setPromptVerlaufTick((n) => n + 1);
+            return;
+          }
+          if (von === 0) break;
+        }
+      } catch {
+        /* Der Ring bleibt leer; Wiedervorholung ist Komfort, keine Kernfunktion. */
+      }
+    })();
+  }, [session.id, events.length, api, events]);
+
+  useEffect(() => {
+    return openTailConnection({
+      sessionId: session.id,
+      hostId: session.hostId,
+      refs: {
+        pendingRef,
+        flushRef,
+        activeRef,
+        floorSeqRef,
+        wsStatusRef,
+        jumpSeqRef,
+        jumpIsHitRef,
+        jumpHoldUntilRef,
+        liveLensRef,
+        openTurnsRef,
+        awayRef,
+        stickRef,
+        connRef,
+      },
+      setEvents,
+      setStatus,
+      setLiveText,
+      setConn,
+    });
+  }, [session.id, session.hostId]);
+
+  const live = status === "working" || status === "starting";
+  const chat = useChatEvents(shownEvents, api);
+  const backgroundTile = tile !== undefined && !tile.active;
+  const filtered = useMemo(() => {
+    const preset = FILTERS.find((f) => f.id === filter)!;
+    return shownEvents.filter(preset.keep);
+  }, [shownEvents, filter]);
+  const visible = useMemo(
+    () =>
+      backgroundTile && filtered.length > BACKGROUND_ROWS
+        ? filtered.slice(-BACKGROUND_ROWS)
+        : filtered,
+    [filtered, backgroundTile],
+  );
+  const hiddenOlder = filtered.length - visible.length;
+  const chatMultiActor = useMemo(
+    () => showActorSuffix(visible.map((e) => (e.payload as { actor?: string }).actor)),
+    [visible],
+  );
+  const lastPrompt = lastUserPrompt(shownEvents);
+  const chatItems = useMemo(() => {
+    const all = turnsOf(chat.events, live);
+    if (!backgroundTile || all.length <= BACKGROUND_ROWS) return all;
+    const recent = all.slice(-BACKGROUND_ROWS);
+    const prompt = all.find(
+      (item) => item.kind === "event" && item.event.seq === lastPrompt?.seq,
+    );
+    return prompt && !recent.includes(prompt)
+      ? [prompt, ...recent.slice(1)]
+      : recent;
+  }, [chat.events, live, backgroundTile, lastPrompt]);
+  const firstNew =
+    seenAt.current !== null && seenAt.current > 0
+      ? visible.find((e) => e.seq > seenAt.current!)
+      : undefined;
+  const newCount = firstNew
+    ? visible.filter((e) => e.seq >= firstNew.seq).length
+    : 0;
+  const toolResultByToolId = useMemo(() => {
+    const map = new Map<string, NormalizedEvent>();
+    for (const e of shownEvents) {
+      if (e.type === "tool_result") {
+        const id = toolIdOf(e);
+        if (id) map.set(id, e);
+      }
+    }
+    return map;
+  }, [shownEvents]);
+
+  const toggleExpanded = (seq: number) => {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(seq)) next.delete(seq);
+      else next.add(seq);
+      return next;
+    });
+  };
+
+  const scrollJump = useTailScrollJump({
+    api,
+    sessionId: session.id,
+    hostId: session.hostId,
+    events,
+    setEvents,
+    activeTab,
+    setActiveTab,
+    liveText,
+    filter,
+    chatEvents: chat.events,
+    jumpTick,
+    setJumpTick,
+    initialSeq,
+    seqAt,
+    hashTick,
+    setHashTick,
+    setOlderNote,
+    setTailMaxHeight,
+    tailRef,
+    dockRef,
+    menuRef,
+    stickRef,
+    awayRef,
+    userInputAt,
+    floorSeqRef,
+    jumpHoldRef,
+    anchorRef,
+    loadingOlderRef,
+    jumpSeqRef,
+    jumpIsHitRef,
+    jumpHoldUntilRef,
+    openTurnsRef,
+    pendingSeqRef,
+    jumpedSeqRef,
+    tailMaxHeight,
+  });
+
+  return {
+    events,
+    setEvents,
+    filter,
+    setFilter,
+    expanded,
+    toggleExpanded,
+    olderNote,
+    jumpTick,
+    tailMaxHeight,
+    lastVerlaufFilter,
+    promptVerlaufTick,
+    setPromptVerlaufTick,
+    liveText,
+    status,
+    setStatus,
+    conn,
+    online,
+    cached,
+    fromCache,
+    shownEvents,
+    recoveredPrompt,
+    visible,
+    hiddenOlder,
+    chatMultiActor,
+    chat,
+    chatItems,
+    lastPrompt,
+    firstNew,
+    newCount,
+    toolResultByToolId,
+    live,
+    tailRef,
+    dockRef,
+    stickRef,
+    userInputAt,
+    touchY,
+    awayRef,
+    wsStatusRef,
+    activeRef,
+    loadOlder: scrollJump.loadOlder,
+    jumpToSeq: scrollJump.jumpToSeq,
+    jumpTo: scrollJump.jumpTo,
+  };
+}

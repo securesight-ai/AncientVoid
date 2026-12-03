@@ -1,0 +1,196 @@
+import {
+  t,
+  hostApi,
+  getHere,
+  registerField,
+  setHere,
+  type SessionRecord,
+} from "../session-deps.ts";
+import { useEffect, useRef, useState } from "preact/hooks";
+
+
+type Api = ReturnType<typeof hostApi>;
+
+export function useSessionMeta(opts: {
+  api: Api;
+  session: SessionRecord;
+  ownsHere: boolean;
+  setStatus: (s: string) => void;
+  setReplyError: (s: string) => void;
+  onNavigate: (page: string) => void;
+  onArchived?: () => void;
+  tile?: { active?: boolean } | undefined;
+  wsStatusRef: { current: { status: string; at: number } | null };
+}) {
+  const {
+    api,
+    session,
+    ownsHere,
+    setStatus,
+    setReplyError,
+    onNavigate,
+    onArchived,
+    tile,
+    wsStatusRef,
+  } = opts;
+
+  const [record, setRecord] = useState<SessionRecord>(session);
+  const [pinned, setPinned] = useState(session.pinned === true);
+  const [renaming, setRenaming] = useState(false);
+  const [titleDraft, setTitleDraft] = useState("");
+  // Nutzerwunsch 28.11.2026: Titel und Ursprungszeile kürzen sich je auf
+  // eine Zeile — der Kopf fraß sonst die Bildfläche (am Handy gemessen:
+  // Ursprung brach ungekürzt über ~160 px Höhe um). Nutzerwunsch 29.11.2026:
+  // Antippen zeigt beide komplett im Modal statt inline auszuklappen.
+  const [titleModalOpen, setTitleModalOpen] = useState(false);
+  const [archived, setArchived] = useState(session.archived === true);
+  const [deleteAsk, setDeleteAsk] = useState(false);
+  const titleRef = useRef(titleDraft);
+  titleRef.current = titleDraft;
+  const wasArchived = useRef(session.archived === true);
+  const menuRef = useRef<HTMLDetailsElement>(null);
+
+  // T1.6-4: extends the existing 3s status poll to also carry costUsd/
+  // tokensEst/updatedAt for the Bericht tab — not a second independent
+  // timer (same principle as T1.5-3's usage poll).
+  useEffect(() => {
+    const timer = setInterval(async () => {
+      try {
+        const rec = await api.session(session.id);
+        const ws = wsStatusRef.current;
+        // Ein vor dem settle gestarteter Poll kann noch „working“ liefern, nachdem
+        // turn_end den Status bereits auf idle gesetzt hat — den Rückschritt verwerfen.
+        const staleWorking =
+          ws !== null &&
+          Date.now() - ws.at < 5_000 &&
+          ws.status === "idle" &&
+          rec.status === "working";
+        if (!staleWorking) {
+          setStatus(rec.status);
+          if (rec.status !== "working") wsStatusRef.current = null;
+        }
+        setRecord(rec);
+      } catch {
+        // offline — keep last state
+      }
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [session.id, api, setStatus, wsStatusRef]);
+
+  useEffect(() => {
+    if (!ownsHere) return;
+    setHere({
+      page: "session",
+      sessionId: session.id,
+      hostId: session.hostId ?? null,
+      sessionRevision: record.inputRevision ?? null,
+    });
+  }, [session.id, record.inputRevision, ownsHere, session.hostId]);
+
+  useEffect(() => {
+    if (!ownsHere) return;
+    return () => {
+      if (getHere().sessionId === session.id)
+        setHere({
+          page: "dashboard",
+          sessionId: null,
+          hostId: null,
+          sessionRevision: null,
+        });
+    };
+  }, [ownsHere, session.id]);
+
+  useEffect(
+    () =>
+      renaming
+        ? registerField("session_title", {
+            get: () => titleRef.current,
+            set: setTitleDraft,
+          })
+        : undefined,
+    [renaming],
+  );
+
+  const leaveArchived = () => {
+    if (tile) onArchived?.();
+    else onNavigate("dashboard");
+  };
+
+  // Eine Session, die ein anderes Gerät archiviert (am Handy archiviert →
+  // PC-Kachel, am PC archiviert → geöffnete Handy-Ansicht), verlässt den
+  // Vordergrund genauso wie nach dem eigenen Klick — der 3-s-Poll darüber
+  // meldet den Übergang. Eine schon archiviert geöffnete Session (Archiv-
+  // liste) bleibt offen: nur nicht-archiviert → archiviert löst aus.
+  useEffect(() => {
+    const now = record.archived === true;
+    if (now && !wasArchived.current) leaveArchived();
+    wasArchived.current = now;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [record.archived]);
+
+  const menuDo = (fn: () => void) => {
+    if (menuRef.current) menuRef.current.open = false;
+    fn();
+  };
+
+  const saveTitle = async () => {
+    try {
+      const updated = await api.setSessionMeta(session.id, {
+        title: titleDraft,
+      });
+      setRecord(updated);
+      setRenaming(false);
+    } catch (err) {
+      setReplyError(
+        err instanceof Error ? err.message : t("session.rename_failed"),
+      );
+    }
+  };
+
+  const togglePin = async () => {
+    try {
+      const updated = await api.setSessionMeta(session.id, { pinned: !pinned });
+      setPinned(updated.pinned === true);
+    } catch (err) {
+      setReplyError(
+        err instanceof Error ? err.message : t("session.pin_failed"),
+      );
+    }
+  };
+
+  const toggleArchive = async () => {
+    const next = !archived;
+    try {
+      const updated = await api.setArchived(session.id, next);
+      setArchived(updated.archived === true);
+      if (updated.archived === true) leaveArchived();
+    } catch (err) {
+      setReplyError(
+        err instanceof Error ? err.message : t("session.archive_failed"),
+      );
+    }
+  };
+
+  return {
+    record,
+    setRecord,
+    pinned,
+    setPinned,
+    renaming,
+    setRenaming,
+    titleDraft,
+    setTitleDraft,
+    titleModalOpen,
+    setTitleModalOpen,
+    archived,
+    setArchived,
+    deleteAsk,
+    setDeleteAsk,
+    menuRef,
+    menuDo,
+    saveTitle,
+    togglePin,
+    toggleArchive,
+    leaveArchived,
+  };
+}

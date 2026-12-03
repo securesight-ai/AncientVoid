@@ -1,0 +1,186 @@
+import {
+  t,
+  projectName,
+} from "../session-deps.ts";
+import { useMemo } from "preact/hooks";
+
+import {
+  estimateText,
+  formatMinutes,
+  quotaSummary,
+  runProgress,
+  runSummary,
+} from "../run-progress.ts";
+import { statusLineParts } from "../StatusLine.tsx";
+import { changeSummary } from "../ChangesHead.tsx";
+import {
+  turnTokenStats,
+  contextText,
+  sessionContext,
+} from "../run-stats.ts";
+import { backgroundActivities } from "../domain/background-activities.ts";
+import { currentProviderFailure } from "../domain/handover.ts";
+import { deriveLoopView } from "../loops-facade.ts";
+import { lastAssistantQuestion } from "../QuickConfirm.tsx";
+import { workspaceKindOf } from "../application/workspace-kind.ts";
+import type { SessionTailModel } from "../application/session-tail-model.ts";
+
+/** Pure derived view fields from the SessionTail model (no new state). */
+export function deriveSessionTailView(m: SessionTailModel) {
+  const {
+    events,
+    shownEvents,
+    status,
+    record,
+    tokenTotals,
+    contextWindow,
+    quotaUsage,
+    estimate,
+    now,
+    observerOnly,
+    session,
+    hostNames,
+    diff,
+  } = m;
+
+  const progress = runProgress(events, status, now);
+  const activeBackground =
+    record.openActivities?.filter(({ id }: { id: string }) => !id.startsWith("tool:")) ??
+    backgroundActivities(events);
+  const providerFailure = observerOnly ? null : currentProviderFailure(events);
+  let factoryLink: { role?: string; partner?: string } | null = null;
+  for (const e of events) {
+    const p = e.payload as {
+      kind?: string;
+      factory?: { role?: string; partner?: string };
+    };
+    if (
+      p.kind === "factory.linkage" &&
+      typeof p.factory?.partner === "string" &&
+      ["driver", "observer"].includes(p.factory.role ?? "")
+    ) {
+      factoryLink = p.factory;
+      break;
+    }
+  }
+  const isLoop = session.adapter.startsWith("loop:");
+  const loopView = isLoop ? deriveLoopView(events) : null;
+  let workspaceSeq = 0;
+  for (const e of events) {
+    const kind = (e.payload as { kind?: unknown }).kind;
+    if (typeof kind === "string" && kind.startsWith("workspace.")) workspaceSeq = e.seq;
+  }
+  const workspacePossible =
+    (events[0]?.seq ?? 1) > 1 ||
+    events.some((e: { payload: unknown }) => {
+      const kind = workspaceKindOf(e.payload);
+      return (
+        kind !== null &&
+        kind.startsWith("workspace.") &&
+        !kind.startsWith("workspace.main_sync_")
+      );
+    });
+  const quota = quotaSummary(quotaUsage, events);
+  const tokenStats = turnTokenStats(shownEvents);
+  const tokensKnown =
+    (record.metrics?.tokens ?? "unknown") !== "unknown" || record.tokensEst > 0;
+  const { fill: liveContextFill, metadata: contextMetadata } = sessionContext(
+    shownEvents,
+    tokenTotals,
+  );
+  const windowTokens = contextMetadata ? contextMetadata.windowTokens : contextWindow;
+  const context = contextText(liveContextFill, windowTokens);
+  const statusLine = {
+    totals: tokenTotals,
+    processedFallback: tokensKnown ? record.tokensEst : null,
+    fill: liveContextFill,
+    windowTokens,
+    maxOutputTokens: contextMetadata?.maxOutputTokens ?? null,
+    quota,
+  };
+  const line = statusLineParts(statusLine);
+  const summary = runSummary({
+    progress,
+    estimate,
+    fill: liveContextFill,
+    windowTokens,
+    quota,
+    fallback:
+      line.tokenTexts[0] ??
+      line.contextTexts[0] ??
+      line.outputLimit ??
+      (line.quotaKnown ? quota.text : null),
+  });
+  const title = record.focus?.text ?? record.title;
+  const modelLabel = contextMetadata?.model ?? record.model;
+  const shownModel = modelLabel || t("common.default_model");
+  const hostLabel =
+    record.hostId && record.hostId !== "local"
+      ? (hostNames.get(record.hostId) ?? record.hostId.slice(0, 8))
+      : t("common.this_machine");
+  const harnessLabel =
+    record.harness === "ide"
+      ? "IDE"
+      : record.harness === "desktop-app"
+        ? t("session.details_desktop_app")
+        : "CLI";
+  const agentQuestion = lastAssistantQuestion(shownEvents);
+  const changed = changeSummary(diff);
+  const noChanges = changed?.files === 0;
+  const turnRunning = status === "working" || status === "starting";
+  const running =
+    status === "working" ||
+    status === "starting" ||
+    status === "waiting_approval";
+
+  return {
+    progress,
+    activeBackground,
+    providerFailure,
+    factoryLink,
+    isLoop,
+    loopView,
+    workspaceSeq,
+    workspacePossible,
+    quota,
+    tokenStats,
+    liveContextFill,
+    contextMetadata,
+    windowTokens,
+    context,
+    statusLine,
+    line,
+    summary,
+    title,
+    modelLabel,
+    shownModel,
+    hostLabel,
+    harnessLabel,
+    agentQuestion,
+    changed,
+    noChanges,
+    turnRunning,
+    running,
+    projectLabel: projectName(session.project),
+    estimateText,
+    formatMinutes,
+  };
+}
+
+export function useSessionTailDerived(m: SessionTailModel) {
+  return useMemo(() => deriveSessionTailView(m), [
+    m.events,
+    m.shownEvents,
+    m.status,
+    m.record,
+    m.tokenTotals,
+    m.contextWindow,
+    m.quotaUsage,
+    m.estimate,
+    m.now,
+    m.observerOnly,
+    m.session,
+    m.hostNames,
+    m.diff,
+  ]);
+}

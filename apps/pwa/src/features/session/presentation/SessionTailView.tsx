@@ -1,0 +1,65 @@
+
+
+import {
+  ApiContext,
+  remoteHost,
+  t,
+} from "../session-deps.ts";
+import {
+  useOpenWindows,
+  viewKindOfTab,
+  windowFor,
+  viewLabelOf,
+  DetachButton,
+} from "../frame.ts";
+import type { PopoutTarget as WindowTarget } from "../frame.ts";
+
+import { usePcState } from "../PcOpenNotice.tsx";
+import { useSessionTailModel } from "../application/session-tail-model.ts";
+import { SessionTailChrome } from "./SessionTailChrome.tsx";
+
+export function SessionTailView() {
+  const m = useSessionTailModel();
+  const { session, tile, api, showReply, activeTab, diff, diffErrorId } = m;
+  const showVerlaufFilterBar = activeTab === "verlauf";
+  const pc = usePcState(
+    api,
+    showReply && (!tile?.only || tile.only === "umgebung") ? session.id : null,
+  );
+  const openWindows = useOpenWindows();
+  const viewKind = tile && !tile.only ? viewKindOfTab(activeTab) : null;
+  const sessionHost = remoteHost(session.hostId);
+  const viewTarget: WindowTarget | null = viewKind
+    ? {
+        kind: viewKind,
+        sessionId: session.id,
+        ...(sessionHost ? { hostId: sessionHost } : {}),
+      }
+    : null;
+  const viewWindow = viewTarget ? windowFor(openWindows, viewTarget) : null;
+  const detach =
+    viewKind && viewTarget ? (
+      <DetachButton target={viewTarget} label={viewLabelOf(viewKind)} />
+    ) : null;
+  const detachHead = detach ? <div class="view-head">{detach}</div> : null;
+  const diffWarning =
+    diffErrorId === session.id ? (
+      <p class="dim" role="status" aria-label={t("session.diff_state")}>
+        {diff ? t("session.stale_loaded") : t("session.changes_load_failed")}
+      </p>
+    ) : null;
+
+  return (
+    <ApiContext.Provider value={api}>
+      <SessionTailChrome
+        pc={pc}
+        viewWindow={viewWindow}
+        viewKind={viewKind}
+        detach={detach}
+        detachHead={detachHead}
+        diffWarning={diffWarning}
+        showVerlaufFilterBar={showVerlaufFilterBar}
+      />
+    </ApiContext.Provider>
+  );
+}

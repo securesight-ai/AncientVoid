@@ -62,6 +62,9 @@ export type SessionFrame = {
   subscribeHubStatus: (fn: () => void) => () => void;
   /** P101 T101.12: Datei im Explorer ohne Feature→Feature-Import. */
   openFilesPath: (detail: FilesOpenPath) => void;
+  /** P101 T101.24: Hash-Helfer ohne Feature→app/route-Import. */
+  sessionHash: (sessionId: string, hostId?: string | null, seq?: number | null) => string;
+  fileHash: (sessionId: string, path: string, hostId?: string | null) => string;
 };
 
 const EMPTY_HUB: HubStatus = {
@@ -138,6 +141,14 @@ export function publishHubStatus(next: Partial<HubStatus>): void {
 
 export function openFilesPath(detail: FilesOpenPath): void {
   requireFrame().openFilesPath(detail);
+}
+
+export function sessionHash(sessionId: string, hostId?: string | null, seq?: number | null): string {
+  return requireFrame().sessionHash(sessionId, hostId, seq);
+}
+
+export function fileHash(sessionId: string, path: string, hostId?: string | null): string {
+  return requireFrame().fileHash(sessionId, path, hostId);
 }
 
 export function useHubStatus(everyMs = 1000): HubStatus {
