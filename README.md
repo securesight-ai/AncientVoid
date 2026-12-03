@@ -18,8 +18,8 @@ Self-hosted · open source · no cloud: the only server is yours.
 </picture>
 
 <sub>Real recording from a demo hub with a stand-in agent, no real data
-(<a href="scripts/readme-demo.mjs">reproducible</a>). The UI is German today;
-an English UI is <a href="epics/EPIC-P61-mehrsprachigkeit-englisch.md">in progress</a>.</sub>
+(<a href="scripts/readme-demo.mjs">reproducible</a>). The UI speaks German and
+English (per-device language switch, follows the system language).</sub>
 
 [Quick start](#quick-start) · [Why](#why-ancientvoid) · [Features](#what-you-can-do) · [Agents](#works-with-the-agents-you-already-use) · [Security](#security-model) · [FAQ](#faq) · [User guide](docs/guide/README.md)
 
@@ -271,9 +271,9 @@ a phone keyboard. On Linux, your sessions can still run in tmux.
 **Does it need API keys or cost anything?** No. It drives the CLIs you are
 already logged into. For local models, point it at your own endpoint.
 
-**Is it ready?** It is pre-1.0 and used daily by its author. It has 300+ test
-files, 100+ Playwright specs against a real hub, a load test and 80+ ADRs.
-Expect rough edges, and an English UI soon.
+**Is it ready?** It is pre-1.0 and used daily by its author. It has 550+ test
+files, 150+ Playwright specs against a real hub, a load test and 140+ ADRs.
+Expect rough edges — and a German or English UI, chosen per device.
 
 ## Contributing
 
