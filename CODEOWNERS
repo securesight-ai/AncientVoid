@@ -14,3 +14,4 @@ apps/*/src/shared/**
 .max-lines-exceptions.json
 eslint.arch-rules.mjs
 eslint.config.mjs
+scripts/check-di.mjs

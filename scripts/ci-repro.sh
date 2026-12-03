@@ -47,6 +47,7 @@ npm run check:arch-ratchet
 npm run check:feature-cycles
 npm run check:max-lines
 npm run check:shared-allowlist
+npm run check:di
 npm run check:adapter-matrix
 npm -w @ancientvoid/pwa run build
 mkdir -p test-results

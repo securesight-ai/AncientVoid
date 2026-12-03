@@ -43,7 +43,15 @@ export const P101_ESLINT_RULE_IDS = Object.freeze([
 /** Extra rule ids forbidden only under feature/composition/app trees. */
 export const P101_ARCH_PATH_RULE_IDS = Object.freeze([
   "no-restricted-imports",
+  "no-restricted-syntax",
+  "max-lines",
 ]);
+
+/** D7 — composition und slim main.ts (ohne Ausnahmeliste). */
+export const DI_MAX_LINES = Object.freeze({
+  composition: 150,
+  main: 200,
+});
 
 export const DI_PACKAGES = Object.freeze([
   "tsyringe",
@@ -380,9 +388,107 @@ export function buildRestrictedImportFlatConfigs() {
 }
 
 /**
- * Flat-config blocks for the repo eslint.config.mjs (boundaries + fallback).
+ * ESLint D5/D6/D7 — Nachinjektion, Decorators, Composition-Größe.
+ * Product globs match only four-layer / composition trees (empty on mainline hub).
+ * @param {{ files?: string[] }} [opts]
  * @returns {object[]}
  */
-export function buildArchEslintConfigs() {
-  return [buildBoundariesFlatConfig(), ...buildRestrictedImportFlatConfigs()];
+export function buildDiEslintConfigs(opts = {}) {
+  const featureFiles = opts.files ?? [
+    "apps/*/src/features/*/{domain,application,presentation,infrastructure}/**/*.{ts,tsx}",
+    "apps/*/src/features/*/index.ts",
+  ];
+  const compositionFiles = ["apps/hub/src/composition/**/*.{ts,tsx}"];
+  // main.ts D7 (200) greift erst mit Composition-Root (T101.34); bis dahin
+  // bleibt die T101.7-Ausnahme. Fixture-Tests setzen files explizit.
+  return [
+    {
+      name: "p101/di/no-late-inject-or-decorators",
+      files: featureFiles,
+      languageOptions: {
+        parser: tseslint.parser,
+        parserOptions: {
+          projectService: false,
+          ecmaVersion: 2023,
+          sourceType: "module",
+          // Decorator-AST für D6 (sonst kein Decorator-Node).
+          experimentalDecorators: true,
+        },
+      },
+      rules: {
+        "no-restricted-syntax": [
+          "error",
+          {
+            selector:
+              "MethodDefinition[key.name=/^(enable[A-Z].*|inject[A-Z].*|set[A-Za-z0-9]*Deps)$/]",
+            message:
+              "D5: keine Nachinjektion (enable*/inject*/set*Deps) in Features (EPIC-P101).",
+          },
+          {
+            selector:
+              "PropertyDefinition[key.name=/^(enable[A-Z].*|inject[A-Z].*|set[A-Za-z0-9]*Deps)$/]",
+            message:
+              "D5: keine Nachinjektion (enable*/inject*/set*Deps) in Features (EPIC-P101).",
+          },
+          {
+            selector: "Decorator",
+            message: "D6: keine Decorators / DI-Container (EPIC-P101).",
+          },
+        ],
+      },
+    },
+    {
+      name: "p101/di/max-lines-composition",
+      files: compositionFiles,
+      rules: {
+        "max-lines": [
+          "error",
+          {
+            max: DI_MAX_LINES.composition,
+            skipBlankLines: false,
+            skipComments: false,
+          },
+        ],
+      },
+    },
+  ];
+}
+
+/**
+ * Flat-config block: D7 max-lines for hub main.ts (200), ohne Ausnahmeliste.
+ * Nur aktivieren wenn Composition-Root existiert (sonst bricht Alt-main.ts).
+ * @returns {object | null}
+ */
+export function buildMainMaxLinesConfig() {
+  return {
+    name: "p101/di/max-lines-main",
+    files: ["apps/hub/src/main.ts"],
+    rules: {
+      "max-lines": [
+        "error",
+        {
+          max: DI_MAX_LINES.main,
+          skipBlankLines: false,
+          skipComments: false,
+        },
+      ],
+    },
+  };
+}
+
+/**
+ * Flat-config blocks for the repo eslint.config.mjs (boundaries + fallback + DI).
+ * @param {{ compositionExists?: boolean }} [opts]
+ * @returns {object[]}
+ */
+export function buildArchEslintConfigs(opts = {}) {
+  const blocks = [
+    buildBoundariesFlatConfig(),
+    ...buildRestrictedImportFlatConfigs(),
+    ...buildDiEslintConfigs(),
+  ];
+  if (opts.compositionExists) {
+    blocks.push(buildMainMaxLinesConfig());
+  }
+  return blocks;
 }

@@ -28,6 +28,12 @@ const DEFAULT_REF = "origin/main";
 
 export const LIMITS = Object.freeze({ ".ts": 400, ".tsx": 300 });
 
+/** D7 (T101.33): härtere Limits ohne Ausnahmeliste. */
+export const DI_LIMITS = Object.freeze({
+  composition: 150,
+  main: 200,
+});
+
 const SCAN_ROOTS = ["apps", "packages"];
 const SKIP_DIR_NAMES = new Set([
   "node_modules",
@@ -63,9 +69,35 @@ export function countLines(text) {
 }
 
 /**
+ * D7-Hartlimit: composition/** → 150; hub main.ts → 200 nur mit Composition-Root.
  * @param {string} relPosix
+ * @param {{ compositionExists?: boolean }} [opts]
+ * @returns {number | null}
  */
-export function limitForPath(relPosix) {
+export function diHardLimitForPath(relPosix, opts = {}) {
+  const parts = relPosix.split("/");
+  const comp = parts.indexOf("composition");
+  if (
+    comp >= 2 &&
+    parts[comp - 1] === "src" &&
+    (relPosix.endsWith(".ts") || relPosix.endsWith(".tsx")) &&
+    !relPosix.endsWith(".d.ts")
+  ) {
+    return DI_LIMITS.composition;
+  }
+  if (opts.compositionExists && relPosix === "apps/hub/src/main.ts") {
+    return DI_LIMITS.main;
+  }
+  return null;
+}
+
+/**
+ * @param {string} relPosix
+ * @param {{ compositionExists?: boolean }} [opts]
+ */
+export function limitForPath(relPosix, opts = {}) {
+  const hard = diHardLimitForPath(relPosix, opts);
+  if (hard != null) return hard;
   if (relPosix.endsWith(".tsx")) return LIMITS[".tsx"];
   if (relPosix.endsWith(".ts")) return LIMITS[".ts"];
   return null;
@@ -149,30 +181,42 @@ export function serializeExceptions(map) {
 /**
  * @param {string} root
  * @param {string[]} [scanRoots]
- * @returns {{ path: string, lines: number, limit: number }[]}
+ * @param {{ compositionExists?: boolean }} [opts]
+ * @returns {{ path: string, lines: number, limit: number, diHard?: boolean }[]}
  */
-export function measureOverLimit(root, scanRoots = SCAN_ROOTS) {
-  /** @type {{ path: string, lines: number, limit: number }[]} */
+export function measureOverLimit(root, scanRoots = SCAN_ROOTS, opts = {}) {
+  const compositionExists =
+    opts.compositionExists ?? existsSync(join(root, "apps", "hub", "src", "composition"));
+  /** @type {{ path: string, lines: number, limit: number, diHard?: boolean }[]} */
   const over = [];
   for (const abs of listSourceFiles(root, scanRoots)) {
     const rel = relative(root, abs).split(sep).join("/");
-    const limit = limitForPath(rel);
+    const hard = diHardLimitForPath(rel, { compositionExists });
+    const limit = hard ?? limitForPath(rel, { compositionExists });
     if (limit == null) continue;
     const lines = countLines(readFileSync(abs, "utf8"));
-    if (lines > limit) over.push({ path: rel, lines, limit });
+    if (lines > limit) {
+      over.push({ path: rel, lines, limit, ...(hard != null ? { diHard: true } : {}) });
+    }
   }
   over.sort((a, b) => a.path.localeCompare(b.path));
   return over;
 }
 
 /**
- * @param {{ over: { path: string, lines: number, limit: number }[], exceptions: Map<string, number>, refExceptions: Map<string, number> | null, ref?: string }} args
+ * @param {{ over: { path: string, lines: number, limit: number, diHard?: boolean }[], exceptions: Map<string, number>, refExceptions: Map<string, number> | null, ref?: string }} args
  */
 export function compareMaxLines({ over, exceptions, refExceptions, ref = DEFAULT_REF }) {
   /** @type {string[]} */
   const problems = [];
 
   for (const item of over) {
+    if (item.diHard) {
+      problems.push(
+        `${item.path}: ${item.lines} > D7-Limit ${item.limit} (ohne Ausnahmeliste)`,
+      );
+      continue;
+    }
     const allowed = exceptions.get(item.path);
     if (allowed == null) {
       problems.push(`${item.path}: ${item.lines} > ${item.limit} (neu, nicht in Ausnahmeliste)`);
@@ -272,7 +316,8 @@ export function checkMaxLines({
  * @param {{ root?: string, rel?: string, scanRoots?: string[] }} [opts]
  */
 export function writeExceptions({ root = REPO, rel = EXCEPTIONS_REL, scanRoots = SCAN_ROOTS } = {}) {
-  const over = measureOverLimit(root, scanRoots);
+  // D7-Hartlimits (composition/main) gehören nicht auf die Ausnahmeliste.
+  const over = measureOverLimit(root, scanRoots).filter((o) => !o.diHard);
   const map = new Map(over.map((o) => [o.path, o.lines]));
   const text = serializeExceptions(map);
   writeFileSync(join(root, rel), text);

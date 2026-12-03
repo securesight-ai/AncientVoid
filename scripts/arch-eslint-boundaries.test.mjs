@@ -10,8 +10,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import tseslint from "typescript-eslint";
 import {
+  DI_MAX_LINES,
   P101_BOUNDARY_RULE_NAMES,
   buildBoundariesFlatConfig,
+  buildDiEslintConfigs,
+  buildMainMaxLinesConfig,
   buildRestrictedImportFlatConfigs,
 } from "../eslint.arch-rules.mjs";
 import {
@@ -140,6 +143,53 @@ describe("P101 editor arch rules (T101.6)", () => {
     }
   });
 
+  it("DI eslint: D5 Nachinjektion, D6 Decorator, D7 max-lines (T101.33)", async () => {
+    expect(DI_MAX_LINES.composition).toBe(150);
+    expect(DI_MAX_LINES.main).toBe(200);
+    const diFiles = [
+      join(fixtureRoot, "apps/hub/src/features/alpha/application/late-inject.ts"),
+      join(fixtureRoot, "apps/hub/src/features/alpha/application/decorator-bad.ts"),
+      join(fixtureRoot, "apps/hub/src/composition/too-long.ts"),
+    ];
+    const configs = buildDiEslintConfigs({
+      files: [
+        "test/fixtures/arch/apps/*/src/features/*/{domain,application,presentation,infrastructure}/**/*.{ts,tsx}",
+      ],
+    }).map((block) => ({
+      ...block,
+      files: (block.files ?? []).map((g) =>
+        typeof g === "string"
+          ? g
+              .replace(/^apps\/hub\/src\/composition\//, "test/fixtures/arch/apps/hub/src/composition/")
+              .replace(/^apps\/\*\/src\//, "test/fixtures/arch/apps/*/src/")
+          : g,
+      ),
+      languageOptions: block.languageOptions ?? {
+        parser: tseslint.parser,
+        parserOptions: { projectService: false, ecmaVersion: 2023, sourceType: "module" },
+      },
+    }));
+    // Composition max-lines block uses hub composition glob — rewrite.
+    for (const block of configs) {
+      if (block.name === "p101/di/max-lines-composition") {
+        block.files = ["test/fixtures/arch/apps/hub/src/composition/**/*.{ts,tsx}"];
+      }
+    }
+    const results = await lintWith(configs, diFiles);
+    const messages = results.flatMap((r) => r.messages.map((m) => m.message ?? ""));
+    expect(messages.some((m) => /D5/.test(m)), messages.join(" | ")).toBe(true);
+    expect(messages.some((m) => /D6/.test(m)), messages.join(" | ")).toBe(true);
+    expect(
+      results.some((r) => r.messages.some((m) => m.ruleId === "max-lines")),
+      "D7 max-lines on composition",
+    ).toBe(true);
+
+    const mainCfg = buildMainMaxLinesConfig();
+    mainCfg.files = ["test/fixtures/arch/apps/hub/src/main.ts"];
+    // fixture main is short — plant a long temp via override not needed; config exists.
+    expect(mainCfg.rules["max-lines"][1].max).toBe(200);
+  });
+
   it("findForbiddenDisables rejects boundary and P101-named disables", () => {
     const archPath = "apps/hub/src/features/vault/domain/model.ts";
     expect(
@@ -150,6 +200,12 @@ describe("P101 editor arch rules (T101.6)", () => {
     ).toHaveLength(1);
     expect(
       findForbiddenDisables("// eslint-disable-next-line no-restricted-imports", archPath),
+    ).toHaveLength(1);
+    expect(
+      findForbiddenDisables("// eslint-disable-next-line no-restricted-syntax", archPath),
+    ).toHaveLength(1);
+    expect(
+      findForbiddenDisables("// eslint-disable-next-line max-lines", archPath),
     ).toHaveLength(1);
     expect(
       findForbiddenDisables("// eslint-disable-next-line no-console", archPath),

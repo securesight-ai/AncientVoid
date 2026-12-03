@@ -10,6 +10,7 @@ import {
   compareMaxLines,
   countLines,
   isI18nTextPath,
+  diHardLimitForPath,
   limitForPath,
   measureOverLimit,
   parseExceptions,
@@ -45,6 +46,13 @@ describe("helpers", () => {
     expect(limitForPath("apps/hub/src/main.ts")).toBe(400);
     expect(limitForPath("apps/pwa/src/features/session/SessionTail.tsx")).toBe(300);
     expect(limitForPath("readme.md")).toBe(null);
+  });
+
+  it("D7 diHardLimitForPath: composition 150; main 200 nur mit Composition", () => {
+    expect(diHardLimitForPath("apps/hub/src/composition/sessions.ts")).toBe(150);
+    expect(diHardLimitForPath("apps/hub/src/main.ts")).toBe(null);
+    expect(diHardLimitForPath("apps/hub/src/main.ts", { compositionExists: true })).toBe(200);
+    expect(limitForPath("apps/hub/src/composition/x.ts")).toBe(150);
   });
 
   it("isI18nTextPath skips locale payloads, not runtime", () => {

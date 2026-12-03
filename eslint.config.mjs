@@ -1,7 +1,13 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import eslintPluginN from "eslint-plugin-n";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { buildArchEslintConfigs } from "./eslint.arch-rules.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const hubCompositionExists = existsSync(join(here, "apps/hub/src/composition"));
 
 export default tseslint.config(
   {
@@ -127,6 +133,6 @@ export default tseslint.config(
       },
     },
   },
-  // EPIC-P101 T101.6: Editor Grenzregeln (boundaries + no-restricted-imports Fallback).
-  ...buildArchEslintConfigs(),
+  // EPIC-P101 T101.6/T101.33: Editor Grenzregeln + DI (D5–D7).
+  ...buildArchEslintConfigs({ compositionExists: hubCompositionExists }),
 );

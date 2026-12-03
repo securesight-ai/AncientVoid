@@ -108,6 +108,18 @@ describe("P101 arch rules (T101.3)", () => {
     expect(exceptions.some((e) => e.path.includes("SessionTail.tsx"))).toBe(true);
   });
 
+  it("check:di is wired into gate and pre-push (T101.33)", () => {
+    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+    expect(pkg.scripts["check:di"]).toMatch(/check-di\.mjs/);
+    expect(pkg.scripts.gate).toMatch(/check:di/);
+    const prePush = readFileSync(join(root, ".githooks/pre-push"), "utf8");
+    expect(prePush).toMatch(/check:di/);
+    const eslintArch = readFileSync(join(root, "eslint.arch-rules.mjs"), "utf8");
+    expect(eslintArch).toMatch(/buildDiEslintConfigs/);
+    expect(eslintArch).toMatch(/no-restricted-syntax/);
+    expect(eslintArch).toMatch(/DI_MAX_LINES/);
+  });
+
   it("fires each rule against intentional fixtures", () => {
     const report = cruiseFixtures();
     const hit = new Set((report.summary?.violations ?? []).map((v) => v.rule.name));
