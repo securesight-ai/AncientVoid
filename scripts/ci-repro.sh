@@ -44,6 +44,7 @@ npm run lint
 npm run check:commits
 npm run check:arch
 npm run check:arch-ratchet
+npm run check:feature-cycles
 npm run check:adapter-matrix
 npm -w @ancientvoid/pwa run build
 mkdir -p test-results

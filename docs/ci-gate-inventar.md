@@ -37,6 +37,7 @@ maßgeblich für Schritte und Artefakt-Namen sind die Workflow-Dateien:
 | `npm run check:commits` | `verify` | Job-Log (Anzahl geprüfter Commits) |
 | `npm run check:arch` (depcruise `--ignore-known`, Baseline `.dependency-cruiser-known-violations.json`; EPIC-P101 T101.4) | `verify` | Job-Log, Exit-Code |
 | `npm run check:arch-ratchet` (Baseline-Anzahl ≤ `origin/main`; EPIC-P101 T101.4) | lokal `gate`; CI-`verify`-Eintrag in `.github/workflows/ci.yml` nachziehen (Dark-Lauf schreibt dort nicht) | Job-Log, Exit-Code |
+| `npm run check:feature-cycles` (Tarjan-SCC Feature-/Modul-Graph inkl. Typ-Importe; Baseline `.feature-cycles-baseline.json`; größte SCC ≤ Baseline und ≤ `origin/main`; EPIC-P101 T101.5) | lokal `gate` + `ci-repro`; CI-`verify`-Eintrag in `.github/workflows/ci.yml` nachziehen (Dark-Lauf schreibt dort nicht) | Job-Log, Exit-Code |
 | `npm run check:adapter-matrix` | `verify` | Job-Log, Exit-Code |
 | `npm run check:names`, `check:context`, `check:secrets` | `verify` | Job-Log, Exit-Code |
 | `npm run check:ids` — doppelte/verwaiste Bug- und Epic-IDs, Frontmatter-id, Bug-Index (EPIC-P94 T94.6) | `verify` | Job-Log, Exit-Code |

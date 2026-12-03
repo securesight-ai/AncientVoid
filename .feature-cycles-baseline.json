@@ -1,0 +1,8 @@
+{
+  "scopes": {
+    "pwa": 26,
+    "hub": 0,
+    "core": 0
+  },
+  "note": "EPIC-P101 T101.5 — größte Feature-/Modul-SCC je Scope (Tarjan inkl. Typ-Importe). Darf sinken, nie steigen. PWA-Stand aus Architekturanalyse 2026-12-03."
+}
