@@ -41,7 +41,7 @@
   },
   {
     "path": "apps/pwa/src/app/main.tsx",
-    "lines": 773
+    "lines": 776
   },
   {
     "path": "apps/pwa/src/features/approvals/Approvals.tsx",
@@ -188,7 +188,7 @@
     "lines": 505
   },
   {
-    "path": "apps/pwa/src/features/windows/PhoneWindows.tsx",
+    "path": "apps/pwa/src/app/windows/PhoneWindows.tsx",
     "lines": 357
   },
   {

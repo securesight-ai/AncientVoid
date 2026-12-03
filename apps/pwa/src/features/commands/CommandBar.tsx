@@ -1,5 +1,5 @@
 import { t } from "../../shared/i18n/index.ts";
-import { openWorkspaceContent } from "../workspace/open-content.ts";
+import { openWorkspaceContent } from "./frame.ts";
 import { readStatusNote, STATUS_NOTE_EVENT } from "../../shared/status-notes.ts";
 import { jumpToSource, sourcesOf, SOURCES_EVENT } from "../../shared/sources.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";

@@ -1,4 +1,4 @@
-import { Sidebar } from "../features/shell/Sidebar.tsx";
+import { Sidebar } from "./shell/Sidebar.tsx";
 // EPIC-P43 T43.3: das Dock hat vier Ziele und eine Haupttaste — Start, Suchen, ＋, Teams, Mehr.
 // Alles Übrige (Medien, Notizen, Automationen, Einstellungen, Provider-Status) liegt einen
 // Tipp weiter im Blatt „Mehr“; am PC (Leiste links, 21-icon-rail.css) stehen diese Ziele weiterhin

@@ -1,7 +1,7 @@
 import { fmtDateTime } from "../../shared/i18n/format.ts";
 import { t } from "../../shared/i18n/index.ts";
 import { dayLabel, needsDaySeparator } from "../../shared/i18n/day-label.ts";
-import { openWorkspaceContent } from "../workspace/open-content.ts";
+import { openWorkspaceContent, openPopout, postWindowMessage, useOpenWindows, DetachButton, PhoneWindowMenuItem, viewKindOfTab, windowFor, viewLabelOf, getHubStatus, publishHubStatus, useHubStatus } from "./frame.ts";
 import { StatusNote } from "./StatusNote.tsx";
 import type { ComponentChildren } from "preact";
 import { InterruptedBanner } from "./InterruptedBanner.tsx";
@@ -19,20 +19,7 @@ import { HandoverBar } from "./Handover.tsx";
 import { RecoveryHandover } from "./RecoveryHandover.tsx";
 import { currentProviderFailure } from "./handover.ts";
 import { TabIcon, type TabIconName } from "../../shared/TabIcon.tsx";
-import {
-  openPopout,
-  postWindowMessage,
-  useOpenWindows,
-} from "../windows/windows.ts";
-import { DetachButton } from "../windows/DetachButton.tsx";
-import { PhoneWindowMenuItem } from "../windows/PhoneWindows.tsx";
-import {
-  VIEW_LABEL,
-  viewKindOfTab,
-  windowFor,
-  type ViewTab,
-  type WindowTarget,
-} from "../windows/protocol.ts";
+import type { PopoutTarget as WindowTarget } from "./frame.ts";
 import { Fragment } from "preact";
 import {
   useEffect,
@@ -65,13 +52,14 @@ import {
 import { Composer } from "../composer/Composer.tsx";
 import { leseVerlauf, verlaufAuffrischen, verlaufErweitern } from "../composer/prompt-history-store.ts";
 import type { SlashCommand } from "../composer/slash.ts";
-import type { SessionTab } from "../workspace/content.ts";
+import type { SessionTab } from "./session-tab.ts";
+type ViewTab = SessionTab;
 import { SessionConfigure } from "./SessionConfigure.tsx";
 import { WorkplaceBadge } from "./WorkplaceBadge.tsx";
 import { QueueList } from "./QueueList.tsx";
 import { sessionRefFor } from "./tool-image.ts";
 import { PcOpenNotice, usePcState } from "./PcOpenNotice.tsx";
-import { WorkspaceRuntimePane } from "../workspace/runtime/WorkspaceRuntimePane.tsx";
+import { WorkspaceRuntimePane } from "./runtime/WorkspaceRuntimePane.tsx";
 import type { Page } from "../../app/Dock.tsx";
 import { SearchPane } from "../search/Search.tsx";
 import { CodePane } from "../code/CodePane.tsx";
@@ -79,7 +67,6 @@ import { GraphPane } from "../graph/GraphPane.tsx";
 import { GitGraphPane } from "../git-graph/GitGraphPane.tsx";
 import { FileViewer } from "../files/FileViewer.tsx";
 import { StatusDot } from "../../shared/StatusDot.tsx";
-import { getHubStatus, publishHubStatus, useHubStatus } from "../shell/hub-status.ts";
 import { statusHintFromBatch } from "./status-from-events.ts";
 import {
   getHere,
@@ -1981,7 +1968,7 @@ export function SessionTail({
   const viewWindow = viewTarget ? windowFor(openWindows, viewTarget) : null;
   const detach =
     viewKind && viewTarget ? (
-      <DetachButton target={viewTarget} label={VIEW_LABEL[viewKind]} />
+      <DetachButton target={viewTarget} label={viewLabelOf(viewKind)} />
     ) : null;
   const detachHead = detach ? <div class="view-head">{detach}</div> : null;
   const diffWarning =
@@ -2525,7 +2512,7 @@ export function SessionTail({
             )}
             {viewWindow && viewKind ? (
               <div class="ui-empty detached-placeholder">
-                <p>{VIEW_LABEL[viewKind]} {t("session.runs_in_own_window")}</p>
+                <p>{viewLabelOf(viewKind)} {t("session.runs_in_own_window")}</p>
                 <div class="row">
                   <Button
                     onClick={() =>

@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { pageHash, sessionHash } from "../../app/route.ts";
 import { popView } from "../../shared/nav-history.ts";
-import { useHubStatus } from "../shell/hub-status.ts";
+import { useHubStatus } from "./frame.ts";
 import { Sheet } from "../../shared/ui/index.ts";
 import { CreateSession } from "./CreateSession.tsx";
 

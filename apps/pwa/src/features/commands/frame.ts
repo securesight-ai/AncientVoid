@@ -1,0 +1,26 @@
+/** P101 T101.11 — injizierte Fenster-/Shell-Callbacks für commands. */
+export type OpenContentRef = {
+  sessionId: string;
+  hostId?: string;
+  content?: Record<string, unknown> & { kind: string };
+};
+
+export type CommandsFrame = {
+  openContent: (ref: OpenContentRef) => boolean;
+};
+
+let wired: CommandsFrame | null = null;
+
+export function wireCommandsFrame(frame: CommandsFrame): void {
+  if (wired) throw new Error("commands frame already wired");
+  wired = frame;
+}
+
+function requireFrame(): CommandsFrame {
+  if (!wired) throw new Error("commands frame not wired");
+  return wired;
+}
+
+export function openWorkspaceContent(ref: OpenContentRef): boolean {
+  return requireFrame().openContent(ref);
+}

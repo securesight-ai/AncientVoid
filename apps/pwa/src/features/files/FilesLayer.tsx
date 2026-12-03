@@ -1,7 +1,7 @@
-import { openWorkspaceContent } from "../workspace/open-content.ts";
+import { openWorkspaceContent } from "./frame.ts";
 import { useEffect, useState } from "preact/hooks";
 import { hostApi, hubApi, remoteHost } from "../../shared/api.ts";
-import { getHubStatus, useHubStatus } from "../shell/hub-status.ts";
+import { getHubStatus, useHubStatus } from "./frame.ts";
 import { FilesSidebar, type FocusedSession } from "./FilesSidebar.tsx";
 import { onLayerOpen } from "../../shared/layers.ts";
 import { loadFilesState, rootKey, saveFilesState, type FilesState } from "./files-model.ts";

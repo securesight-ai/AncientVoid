@@ -1,11 +1,10 @@
 import { t } from "../../shared/i18n/index.ts";
-import { openWorkspaceContent } from "../workspace/open-content.ts";
+import { openWorkspaceContent, openPopout } from "./frame.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { VaultBrowse, VaultFile, VaultState } from "@ancientvoid/contracts";
 import { hubApi } from "../../shared/api.ts";
 import { FileViewer } from "../files/FileViewer.tsx";
 import { formatBytes } from "../files/files-model.ts";
-import { openPopout } from "../windows/windows.ts";
 import { pageHash, vaultFileHash } from "../../app/route.ts";
 import { Button, EmptyState } from "../../shared/ui/index.ts";
 import { copyIntoShelf } from "../../shared/clipboard-copy.ts";

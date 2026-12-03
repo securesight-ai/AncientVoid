@@ -1,5 +1,5 @@
 import { t } from "../../shared/i18n/index.ts";
-import { openWorkspaceContent } from "../workspace/open-content.ts";
+import { openWorkspaceContent } from "./frame.ts";
 import { useState } from "preact/hooks";
 import { pageHash, vaultKnowledgeHash } from "../../app/route.ts";
 import { KnowledgePanel } from "../knowledge/KnowledgePanel.tsx";

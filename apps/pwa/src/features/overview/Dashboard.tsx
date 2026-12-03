@@ -8,10 +8,9 @@ import type { ApprovalRequest, DiscoveredProject, FleetHost, SessionRecord } fro
 import { hostApi, hubApi, remoteHost } from "../../shared/api.ts";
 import { graphHash, sessionHash, FOUND_HASH_ALIAS } from "../../app/route.ts";
 import { HandoverModal } from "../session/Handover.tsx";
-import { targetKey } from "../windows/protocol.ts";
 import { TabIcon } from "../../shared/TabIcon.tsx";
-import { useOpenWindows } from "../windows/windows.ts";
-import { isLastSession, type LastSession } from "../shell/last-session.ts";
+import { useOpenWindows, targetKey } from "./frame.ts";
+import { isLastSession, type LastSession } from "../../shared/session/current.ts";
 import { compareByActivity, sessionsForOverview } from "./session-list.ts";
 import { compareQueue, decidableOnCard, pendingFor, quietOpen, SECTION_ORDER, SECTION_TITLE, sectionOf, type Section } from "./queue.ts";
 import { CardDecision } from "../approvals/Approvals.tsx";

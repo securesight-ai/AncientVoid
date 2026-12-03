@@ -1,8 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
-import { getOpenWindows, openPopout, windowGeometry } from "../windows/windows.ts";
+import { getOpenWindows, openPopout, windowGeometry, tileFractions, parseWorkspace } from "./frame.ts";
 import { useEffect, useState } from "preact/hooks";
 import { APPEARANCE_EVENT } from "../../app/appearance.ts";
-import { tileFractions, parseWorkspace } from "../workspace/tiles.ts";
 import { defaultPreset, getPreset, parsePreset, PRESET_EVENT, setPreset, type DevicePreset } from "./presets.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { Button } from "../../shared/ui/index.ts";

@@ -1,0 +1,156 @@
+/**
+ * P101 T101.11 — von app/ injizierte Fenster-/Shell-Callbacks.
+ * Features importieren nicht aus app/; app verdrahtet einmal beim Start.
+ */
+import type { ComponentChildren } from "preact";
+import { createContext } from "preact";
+import { useContext, useEffect, useState } from "preact/hooks";
+import type { AdapterInfo, AdapterUsage, FleetHost, SessionRecord } from "../../shared/api.ts";
+import type { SessionTab } from "./session-tab.ts";
+
+export type OpenContentRef = {
+  sessionId: string;
+  hostId?: string;
+  content?:
+    | { kind: "session"; tab: SessionTab; file?: string; code?: { path: string; line: number | null }; seq?: number; seqAt?: number }
+    | { kind: "page"; page: string; vaultFile?: string; vaultTab?: "wissen"; hash?: string }
+    | { kind: "file"; target: string; path: string; sha?: string }
+    | { kind: "search" }
+    | { kind: "browser" }
+    | { kind: "devices" };
+};
+
+export type PopoutTarget = Record<string, unknown> & { kind: string };
+export type PopoutResult = "opened" | "focused" | "blocked";
+
+export type HubStatus = {
+  connected: boolean;
+  error: string;
+  lastOkAt: number | null;
+  sessions: SessionRecord[];
+  hosts: FleetHost[];
+  pendingApprovals: number;
+  questionSessions: string[];
+  adapters: AdapterInfo[];
+  usage: Record<string, AdapterUsage>;
+};
+
+export type SessionViewKind = "changes" | "files" | "report" | "forge" | "search" | "environment";
+
+export type SessionFrame = {
+  openContent: (ref: OpenContentRef) => boolean;
+  openPopout: (target: PopoutTarget, drop?: { left: number; top: number }) => Promise<PopoutResult>;
+  postWindowMessage: (msg: { type: string; id: string; target?: PopoutTarget }) => void;
+  useOpenWindows: () => Record<string, { id: string; target: PopoutTarget; lastSeen: number }>;
+  windowFor: (
+    registry: Record<string, { id: string; target: PopoutTarget; lastSeen: number }>,
+    target: PopoutTarget,
+  ) => { id: string; target: PopoutTarget; lastSeen: number } | undefined;
+  viewKindOfTab: (tab: string) => SessionViewKind | null;
+  viewLabel: Record<SessionViewKind, string>;
+  DetachButton: (props: { target: PopoutTarget; label: string; onDetached?: () => void; class?: string }) => ComponentChildren;
+  PhoneWindowMenuItem: (props: { run: (fn: () => void) => void }) => ComponentChildren;
+  getHubStatus: () => HubStatus;
+  publishHubStatus: (next: Partial<HubStatus>) => void;
+  subscribeHubStatus: (fn: () => void) => () => void;
+};
+
+const EMPTY_HUB: HubStatus = {
+  connected: true,
+  error: "",
+  lastOkAt: null,
+  sessions: [],
+  hosts: [],
+  pendingApprovals: 0,
+  questionSessions: [],
+  adapters: [],
+  usage: {},
+};
+
+let wired: SessionFrame | null = null;
+
+/** Composition Root (app/) ruft das einmal beim Boot. */
+export function wireSessionFrame(frame: SessionFrame): void {
+  if (wired) throw new Error("session frame already wired");
+  wired = frame;
+}
+
+function requireFrame(): SessionFrame {
+  if (!wired) throw new Error("session frame not wired");
+  return wired;
+}
+
+export function openWorkspaceContent(ref: OpenContentRef): boolean {
+  return requireFrame().openContent(ref);
+}
+
+export function openPopout(target: PopoutTarget, drop?: { left: number; top: number }): Promise<PopoutResult> {
+  return requireFrame().openPopout(target, drop);
+}
+
+export function postWindowMessage(msg: { type: string; id: string; target?: PopoutTarget }): void {
+  requireFrame().postWindowMessage(msg);
+}
+
+export function useOpenWindows(): Record<string, { id: string; target: PopoutTarget; lastSeen: number }> {
+  return requireFrame().useOpenWindows();
+}
+
+export function windowFor(
+  registry: Record<string, { id: string; target: PopoutTarget; lastSeen: number }>,
+  target: PopoutTarget,
+): { id: string; target: PopoutTarget; lastSeen: number } | undefined {
+  return requireFrame().windowFor(registry, target);
+}
+
+export function viewKindOfTab(tab: string): SessionViewKind | null {
+  return requireFrame().viewKindOfTab(tab);
+}
+
+export function viewLabelOf(kind: SessionViewKind): string {
+  return requireFrame().viewLabel[kind];
+}
+
+export function DetachButton(props: { target: PopoutTarget; label: string; onDetached?: () => void; class?: string }): ComponentChildren {
+  return requireFrame().DetachButton(props);
+}
+
+export function PhoneWindowMenuItem(props: { run: (fn: () => void) => void }): ComponentChildren {
+  return requireFrame().PhoneWindowMenuItem(props);
+}
+
+export function getHubStatus(): HubStatus {
+  return wired?.getHubStatus() ?? EMPTY_HUB;
+}
+
+export function publishHubStatus(next: Partial<HubStatus>): void {
+  requireFrame().publishHubStatus(next);
+}
+
+export function useHubStatus(everyMs = 1000): HubStatus {
+  const frame = requireFrame();
+  const [snapshot, setSnapshot] = useState(frame.getHubStatus);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const flush = () => {
+      timer = null;
+      setSnapshot(frame.getHubStatus());
+    };
+    const onChange = () => {
+      if (timer === null) timer = setTimeout(flush, everyMs);
+    };
+    const off = frame.subscribeHubStatus(onChange);
+    flush();
+    return () => {
+      off();
+      if (timer !== null) clearTimeout(timer);
+    };
+  }, [everyMs, frame]);
+  return snapshot;
+}
+
+/** Optional context for tests that prefer Provider over module wire. */
+export const SessionFrameContext = createContext<SessionFrame | null>(null);
+export function useSessionFrame(): SessionFrame {
+  return useContext(SessionFrameContext) ?? requireFrame();
+}
