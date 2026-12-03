@@ -217,11 +217,12 @@ describe("AC-P91-11: Selbstreparatur", () => {
   });
 
   it("Wächter: stürzt die Schleife ab, läuft sie ab dem gespeicherten Stand weiter", async () => {
+    world.defineBug();
     const gate = world.gate();
     let failures = 1;
     const run = await world.start({
       goal: "Baue den Export",
-      options: { target: "export-csv" },
+      options: { target: "BUG-0008" },
       gate: {
         ...gate,
         // Der zweite Eintrag (Kriterien nach dem ersten Zug) fällt einmal aus.
@@ -251,18 +252,20 @@ describe("AC-P91-13: Anforderung → geprüftes Ergebnis", () => {
   });
 
   it("nur ein Auftrag (neuer Kurzname): der Agent plant, die Kriterien werden festgehalten", async () => {
-    const run = await world.start({ goal: "Baue den Export", options: { target: "export-csv" } });
+    world.defineBug();
+    const run = await world.start({ goal: "Baue den Export", options: { target: "BUG-0008" } });
     expect(await run.end()).toMatchObject({ status: "merged" });
     expect(world.prompts[0]).toContain("Plan zuerst");
     expect(criteriaOf()).toEqual(["AC-1", "REQ"]);
     expect(world.prompts.find((p) => p.includes("Agent-Review"))).toContain("- AC-1: Datei geändert");
-    expect(world.remoteHead("ralph/export-csv")).not.toBeNull();
+    expect(world.remoteHead("ralph/BUG-0008")).not.toBeNull();
   });
 
   it("ohne prüfbaren Plan gibt es keinen Merge", async () => {
+    world.defineBug();
     world.limits.maxRepairs = 0;
     world.behave({ work: "noplan" });
-    const run = await world.start({ goal: "Baue den Export", options: { target: "export-csv" } });
+    const run = await world.start({ goal: "Baue den Export", options: { target: "BUG-0008" } });
     expect(await run.end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("Plan fehlt") });
     expect(world.reviewSpecs).toEqual([]);
   });
@@ -281,8 +284,7 @@ describe("AC-P91-13: Anforderung → geprüftes Ergebnis", () => {
   });
 
   it("ohne Auftrag beginnt nichts: kein Branch, kein Zug", async () => {
-    const run = await world.start({ options: { target: "gibt-es-nicht" } });
-    expect(await run.end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("Kein Auftrag") });
+    await expect(world.start({ options: { target: "gibt-es-nicht" } })).rejects.toThrow("keine Epic-/Bug-Datei");
     expect(turns()).toBe(0);
     expect(world.git(world.dir, "branch", "--list", "ralph/*")).toBe("");
   });

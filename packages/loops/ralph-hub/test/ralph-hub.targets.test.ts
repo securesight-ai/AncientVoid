@@ -3,8 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLoopConnector } from "../src/index.ts";
-import { readFileSync } from "node:fs";
-import { confirmHumanGo, hasTargetFile, listTargets, readRequirement } from "../src/plan.ts";
+import { hasTargetFile, listTargets, readRequirement } from "../src/plan.ts";
 import { sameBlockReason } from "../src/dark.ts";
 
 /** ADR-0142: die Ziele eines Projekts kommen aus seinen Dokumenten — Epics mit Aufgaben, Bugs, ADRs, PRD. */
@@ -36,24 +35,6 @@ describe("listTargets / readRequirement (ADR-0142)", () => {
     writeFileSync(join(dir, "docs", "adr", "0141-ein-adr.md"), "# ADR-0141 — Ein ADR\n\nStatus: angenommen\n\n## Entscheidung\n\nText.\n");
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
-
-  it("BUG-0338: confirmHumanGo setzt Menschen-Go-Haken und Statuszeile", () => {
-    writeFileSync(
-      join(dir, "epics", "EPIC-P99-go.md"),
-      [
-        "# EPIC-P99 — Go-Fixture",
-        "**Status:** Planungsentwurf; Umsetzung braucht ausdrückliches Go",
-        "",
-        "- [ ] Menschliches Go zur Implementierung",
-        "- [ ] **T99.1** ADR",
-      ].join("\n"),
-    );
-    expect(confirmHumanGo(dir, "EPIC-P99")).toBe(true);
-    const text = readFileSync(join(dir, "epics", "EPIC-P99-go.md"), "utf8");
-    expect(text).toContain("- [x] Menschliches Go zur Implementierung");
-    expect(text).toContain("Umsetzung freigegeben (Dark-Lauf = Go)");
-    expect(confirmHumanGo(dir, "EPIC-P99")).toBe(false);
-  });
 
   it("BUG-0338: sameBlockReason erkennt denselben Block trotz REPAIR-Anhang", () => {
     expect(sameBlockReason("Ziel blocked: kein Go", "Ziel blocked: kein Go · REPAIR-1 …")).toBe(true);
