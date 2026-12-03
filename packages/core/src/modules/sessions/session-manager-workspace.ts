@@ -29,7 +29,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
 
   /** Hide or restore a session in the overview. Does not stop the worker. */
   /** T8.6/P90: pin the overview or journal the current focus. */
-  setMeta(sessionId: string, meta: { title?: string | null; pinned?: boolean }): Promise<SessionRecord> {
+  protected setMetaImpl(sessionId: string, meta: { title?: string | null; pinned?: boolean }): Promise<SessionRecord> {
     return this.chainWork(sessionId, async () => {
       const live = this.live.get(sessionId) ?? this.openStopped(sessionId);
       const record = live?.record ?? this.require(sessionId);
@@ -62,7 +62,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
     });
   }
 
-  setArchived(sessionId: string, archived: boolean): SessionRecord {
+  protected setArchivedImpl(sessionId: string, archived: boolean): SessionRecord {
     const live = this.live.get(sessionId);
     const record = live?.record ?? this.require(sessionId);
     record.archived = archived;
@@ -77,7 +77,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
    * Laufen, ADR-0076: „Kein HTTP-Agent kann … automatisches Resume
    * erzwingen"). Einschalten an einer fehlgeschlagenen Session überführt
    * den Limit-Fehler in die sichtbare Wiederaufnahme-Wartestellung. */
-  async setAutoResumeOnLimit(sessionId: string, on: boolean, actor?: string): Promise<SessionRecord> {
+  protected async setAutoResumeOnLimitImpl(sessionId: string, on: boolean, actor?: string): Promise<SessionRecord> {
     if (actorKind(actor) !== "human" && actorKind(actor) !== "fleet") throw new Error("Nur Menschen dürfen die Limit-Wiederaufnahme schalten.");
     const session = this.live.get(sessionId);
     const record = session?.record ?? this.require(sessionId);
@@ -103,7 +103,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
    * stays (and the session says why) while a turn runs, while a long-lived
    * worker has it as cwd, or when it holds work (BUG-0027: `hasWork`).
    */
-  archive(sessionId: string, archived: boolean, actor?: string): Promise<SessionRecord> {
+  protected archiveImpl(sessionId: string, archived: boolean, actor?: string): Promise<SessionRecord> {
     return this.chainWork(sessionId, () => this.archiveNow(sessionId, archived, actor));
   }
 
@@ -115,7 +115,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
       await this.stop(sessionId, actor);
       servicesAlreadyStopped = true;
     }
-    const record = this.setArchived(sessionId, archived);
+    const record = this.setArchivedImpl(sessionId, archived);
     if (archived) {
       this.checkoutLeases.release(sessionId); // ADR-0057: das direkte Projekt selbst bleibt unangetastet
       // EPIC-P29 T29.5/T29.7 (ADR-0051 §3): eigene Services beenden — auch
@@ -214,7 +214,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
    * site, every test) renders as `actor: null` — "no caller identity
    * available", not "system" or a guess.
    */
-  async create(spec: unknown, actor?: string, options: SessionCreateOptions = {}): Promise<SessionRecord> {
+  protected async createImpl(spec: unknown, actor?: string, options: SessionCreateOptions = {}): Promise<SessionRecord> {
     const requested = SessionSpecSchema.parse(spec);
     // EPIC-P97: before anything is stored or started.
     const held = options.allowSecrets ? null : this.secretHold(requested.prompt);
@@ -838,7 +838,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
    * die Dateien (ADR-0102). Ergebnis als Event im Verlauf; der nächste Zug
    * sieht den neuen Stand (kein Prompt-Eingriff).
    */
-  async mainSyncApply(sessionId: string, opts: { skipFetch?: boolean; conflictStrategy?: "abort" | "favor-session" } = {}): Promise<MainSyncApplyResult> {
+  protected async mainSyncApplyImpl(sessionId: string, opts: { skipFetch?: boolean; conflictStrategy?: "abort" | "favor-session" } = {}): Promise<MainSyncApplyResult> {
     const targets = this.mainSyncTargets(sessionId);
     if ("error" in targets) throw new Error(targets.error);
     const { session } = targets;
@@ -915,7 +915,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
   /**
    * EPIC-P29 T29.6: ein registrierter Service (Proxy-Ziel) oder null.
    */
-  workspaceService(sessionId: string, serviceId: string): { serviceId: string; state: string; port: number | null; pid: number | null } | null {
+  protected workspaceServiceImpl(sessionId: string, serviceId: string): { serviceId: string; state: string; port: number | null; pid: number | null } | null {
     return this.workspaceServices.service(sessionId, serviceId);
   }
 
@@ -1009,7 +1009,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
 
   /** Delta pull for a mirror session: everything opencode wrote since the
    * last watermark becomes chat events (pushed to subscribers live). */
-  async refreshMirror(sessionId: string): Promise<void> {
+  protected async refreshMirrorImpl(sessionId: string): Promise<void> {
     const record = this.get(sessionId);
     if (!record || record.controlMode !== "mirror" || !record.nativeSessionId) return;
     let session = this.live.get(sessionId);
@@ -1075,7 +1075,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
    * An archived run may still have a worker, so stop it before deleting.
    * Uncommitted agent work in a kept worktree goes with it.
    */
-  delete(sessionId: string, actor?: string): Promise<Ack> {
+  protected deleteImpl(sessionId: string, actor?: string): Promise<Ack> {
     return this.chainWork(sessionId, () => this.deleteNow(sessionId, actor));
   }
 

@@ -309,7 +309,7 @@
   },
   {
     "path": "packages/core/src/modules/sessions/session-manager-runtime.ts",
-    "lines": 1673
+    "lines": 1622
   },
   {
     "path": "packages/core/src/modules/sessions/session-manager-workspace.ts",

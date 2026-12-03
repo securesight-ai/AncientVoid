@@ -32,9 +32,9 @@ async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T) 
   return results;
 }
 
-/** Session lifecycle manager (K7): recover, resume, steer, stop and drain prompts. */
-export class SessionManager extends SessionManagerWorkspace {
-
+/** Session lifecycle Impl (K7): recover, resume, steer, stop and drain prompts.
+ * Öffentliche Fassade: `SessionManager` in session-manager.ts (T101.20). */
+export abstract class SessionManagerLifecycle extends SessionManagerWorkspace {
   /** BUG-0018: a stopped session enters `live` only once someone opens it
    * (tail subscription or steer), never at recovery. The shell is cheap:
    * skill and provider id are read from the log only when the run
@@ -233,7 +233,7 @@ export class SessionManager extends SessionManagerWorkspace {
   }
 
   /** ADR-0044: serialize native resume with every other session input. */
-  resume(sessionId: string, actor?: string): Promise<Ack> {
+  protected resumeImpl(sessionId: string, actor?: string): Promise<Ack> {
     const previous = this.steerQueue.get(sessionId) ?? Promise.resolve();
     const run = previous.then(() => this.resumeNow(sessionId, actor));
     const settled = run.then(() => undefined, () => undefined);
@@ -345,7 +345,7 @@ export class SessionManager extends SessionManagerWorkspace {
    * and continues in the SAME session with the handover draft as the next
    * prompt — the hub tail is the only surviving context, so it is rebuilt
    * from there. Serialized like every other session input. */
-  repair(sessionId: string, actor?: string): Promise<Ack> {
+  protected repairImpl(sessionId: string, actor?: string): Promise<Ack> {
     const previous = this.steerQueue.get(sessionId) ?? Promise.resolve();
     const run = previous.then(() => this.repairNow(sessionId, actor));
     const settled = run.then(() => undefined, () => undefined);
@@ -394,7 +394,7 @@ export class SessionManager extends SessionManagerWorkspace {
   /** Steers of one session run one after another. Input-id, revision and
    * lease checks only hold if no second steer passes them while the first
    * is still awaiting (BUG-0017: two clients reopened a stopped run twice). */
-  steer(sessionId: string, input: SteerInput, actor?: string, meta?: SteerMeta): Promise<Ack> {
+  protected steerImpl(sessionId: string, input: SteerInput, actor?: string, meta?: SteerMeta): Promise<Ack> {
     // EPIC-P97: before the queue, the journal and the adapter see it.
     const held = input.kind === "prompt" && !meta?.allowSecrets && !meta?.fromQueue ? this.secretHold(input.text) : null;
     if (held) return Promise.reject(held);
@@ -457,13 +457,13 @@ export class SessionManager extends SessionManagerWorkspace {
     if (refused) return { ok: false, detail: refused };
     if (input.kind === "stop") {
       if (session.record.status === "stopped") return { ok: true };
-      return this.stop(sessionId, actor);
+      return this.stopImpl(sessionId, actor);
     }
     if (input.kind === "park") {
       // EPIC-P15 T15.3: the phone's Pause. Reaches the adapter AND sets the status — a bare adapter
       // steer used to kill the process and leave the session "working".
       if (session.record.status === "parked") return { ok: true };
-      const done = await this.park(sessionId, actor);
+      const done = await this.parkImpl(sessionId, actor);
       if (done.ok) await this.commitSteer(session, meta, foreignWriter, actor);
       return done;
     }
@@ -706,7 +706,7 @@ export class SessionManager extends SessionManagerWorkspace {
     return this.inFlightInputs.get(sessionId)?.has(inputId) ?? false;
   }
 
-  async stop(sessionId: string, actor?: string): Promise<Ack> {
+  protected async stopImpl(sessionId: string, actor?: string): Promise<Ack> {
     const session = this.live.get(sessionId);
     if (!session) return { ok: false, detail: "session not live" };
     session.record.parkReason = null; // ADR-0008: leaving "parked" (if it was) for good, never a stale reason
@@ -764,7 +764,7 @@ export class SessionManager extends SessionManagerWorkspace {
     return { ok: true };
   }
 
-  async park(sessionId: string, actor?: string): Promise<Ack> {
+  protected async parkImpl(sessionId: string, actor?: string): Promise<Ack> {
     const session = this.live.get(sessionId);
     if (!session) return { ok: false, detail: "session not live" };
     await this.parkFor(session, "manual", actor);
@@ -801,7 +801,7 @@ export class SessionManager extends SessionManagerWorkspace {
     await this.emitSystem(session, "session.parked", { reason, actor: actor ?? null });
   }
 
-  async recoverAll(): Promise<{ recovered: number; failed: number; reaped: string[]; uncontrolled: number }> {
+  protected async recoverAllImpl(): Promise<{ recovered: number; failed: number; reaped: string[]; uncontrolled: number }> {
     const t0 = performance.now();
     const persisted = this.list();
     const keepWorkers: string[] = [];
@@ -1048,7 +1048,7 @@ export class SessionManager extends SessionManagerWorkspace {
    * the next start adopts them like after a crash (ADR-0014). Without it,
    * every session is stopped — workers that die with the hub.
    */
-  async shutdown(options: { keepWorkers?: boolean } = {}): Promise<void> {
+  protected async shutdownImpl(options: { keepWorkers?: boolean } = {}): Promise<void> {
     this.shuttingDown = true;
     clearInterval(this.heartbeatTimer);
     this.recovery.close();
@@ -1065,7 +1065,7 @@ export class SessionManager extends SessionManagerWorkspace {
         await adapter!.detach?.(id);
         continue;
       }
-      await this.stop(id).catch(() => undefined);
+      await this.stopImpl(id).catch(() => undefined);
     }
     await this.store.flush();
   }
@@ -1186,14 +1186,14 @@ export class SessionManager extends SessionManagerWorkspace {
   }
 
   /** EPIC-P15 T15.3: what is waiting in this session. */
-  queued(sessionId: string): QueuedPrompt[] {
+  protected queuedImpl(sessionId: string): QueuedPrompt[] {
     return this.queue.list(sessionId).map(item => this.uncertainQueue.has(item.id) ? { ...item, delivery: "unknown" as const } : item);
   }
 
   /** BUG-0114: einen vorgemerkten Prompt sofort steuern — mitten in den
    * laufenden Zug statt am Zugende. Ablehnung stellt die Vormerkung wieder
    * her (hinten, ehrlich sichtbar) — der Text geht nie verloren. */
-  async sendQueuedNow(sessionId: string, queueId: string, actor?: string): Promise<Ack> {
+  protected async sendQueuedNowImpl(sessionId: string, queueId: string, actor?: string): Promise<Ack> {
     return this.chainWork(sessionId, async () => {
       const item = this.queue.list(sessionId).find(q => q.id === queueId);
       if (!item) return { ok: false, detail: "nicht mehr in der Warteschlange" };
@@ -1237,7 +1237,7 @@ export class SessionManager extends SessionManagerWorkspace {
   }
 
   /** EPIC-P15 T15.3: drop one waiting prompt before it is sent. */
-  async unqueue(sessionId: string, queueId: string, actor?: string): Promise<boolean> {
+  protected async unqueueImpl(sessionId: string, queueId: string, actor?: string): Promise<boolean> {
     const removed = this.queue.remove(sessionId, queueId);
     if (removed) this.uncertainQueue.delete(queueId);
     const session = this.live.get(sessionId);
@@ -1251,7 +1251,7 @@ export class SessionManager extends SessionManagerWorkspace {
    * einzige Quelle; eine Annahme mit unklarem Ausgang (uncertainQueue) ist tabu, weil der
    * Prompt dann laeuft und sein Wort bereits beim Adapter liegt.
    */
-  async editQueued(sessionId: string, queueId: string, patch: { text?: string | undefined; move?: "front" | "back" | undefined }, actor?: string, options: { allowSecrets?: boolean } = {}): Promise<Ack> {
+  protected async editQueuedImpl(sessionId: string, queueId: string, patch: { text?: string | undefined; move?: "front" | "back" | undefined }, actor?: string, options: { allowSecrets?: boolean } = {}): Promise<Ack> {
     const held = options.allowSecrets ? null : this.secretHold(patch.text);
     if (held) throw held;
     return this.chainWork(sessionId, async () => {
