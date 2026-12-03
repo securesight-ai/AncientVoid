@@ -52,7 +52,7 @@ const errDetail = (err: unknown): string => {
 };
 
 export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { deps } = ctx;
+  const { deps, session: sessions } = ctx;
   const forge = deps.forge;
   if (!forge) {
     app.get("/api/sessions/:id/forge/overview", async () => ({ error: "Forge ist auf diesem Hub nicht eingerichtet." }));
@@ -60,9 +60,9 @@ export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext): vo
   }
 
   const workdirOf = (id: string): { workdir: string | null } => {
-    const session = deps.sessions.get(id);
-    if (!session) return { workdir: null };
-    return { workdir: deps.sessions.workdirOf(id) ?? session.project };
+    const record = sessions.get(id);
+    if (!record) return { workdir: null };
+    return { workdir: sessions.workdirOf(id) ?? record.project };
   };
 
   const linkOf = (id: string): ForgeMrRef | null => forge.store.getLink(id)?.mr ?? null;
@@ -70,7 +70,7 @@ export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext): vo
   /** Session-Kontext fürs Panel: Branch + Head des Workdirs (K7-Realität, nicht Cache). */
   app.get("/api/sessions/:id/forge/overview", async (req, reply) => {
     const { id } = req.params as { id: string };
-    if (!deps.sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
+    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
     const link = forge.store.getLink(id);
     const { workdir } = workdirOf(id);
     const sessionBranch = workdir ? await currentBranch(workdir) : null;
@@ -105,7 +105,7 @@ export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext): vo
   app.post("/api/sessions/:id/forge/link", async (req, reply) => {
     if (humanOnly(req, reply, "Forge-Verknüpfungen macht ein Mensch.")) return;
     const { id } = req.params as { id: string };
-    if (!deps.sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
+    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
     const parsed = LinkMrInput.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid link input", issues: parsed.error.issues });
     try {
@@ -218,7 +218,7 @@ export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext): vo
   app.post("/api/sessions/:id/forge/feedback", async (req, reply) => {
     if (humanOnly(req, reply, "Forge-Feedback versendet ein Mensch.")) return;
     const { id } = req.params as { id: string };
-    if (!deps.sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
+    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
     const parsed = SendForgeFeedbackInput.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid feedback input", issues: parsed.error.issues });
     const { operationId, finding, targetSessionId, ...sourceRef } = parsed.data;
@@ -240,7 +240,7 @@ export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext): vo
     }
 
     const target = targetSessionId ?? id;
-    if (!deps.sessions.get(target)) return reply.code(404).send({ ok: false, detail: "Empfänger-Session unbekannt" });
+    if (!sessions.get(target)) return reply.code(404).send({ ok: false, detail: "Empfänger-Session unbekannt" });
     const prompt = composeForgeFeedbackPrompt(finding, {
       host: link.mr.host,
       projectPath: link.mr.projectPath ?? null,
@@ -261,7 +261,7 @@ export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext): vo
   app.post("/api/sessions/:id/forge/mr/plan", async (req, reply) => {
     if (humanOnly(req, reply, "Draft-MR-Plan sieht ein Mensch.")) return;
     const { id } = req.params as { id: string };
-    const session = deps.sessions.get(id);
+    const session = sessions.get(id);
     if (!session) return reply.code(404).send({ error: "unknown session" });
     const { workdir } = workdirOf(id);
     if (!workdir) return reply.code(422).send({ error: "kein Workdir" });
@@ -294,7 +294,7 @@ export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext): vo
   app.post("/api/sessions/:id/forge/mr/create", async (req, reply) => {
     if (humanOnly(req, reply, "Draft-MR erstellt ein Mensch.")) return;
     const { id } = req.params as { id: string };
-    const session = deps.sessions.get(id);
+    const session = sessions.get(id);
     if (!session) return reply.code(404).send({ error: "unknown session" });
     const parsed = CreateDraftMrInput.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid draft-mr input", issues: parsed.error.issues });
@@ -344,7 +344,7 @@ export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext): vo
 
   app.get("/api/sessions/:id/forge/operations", async (req, reply) => {
     const { id } = req.params as { id: string };
-    if (!deps.sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
+    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
     return { items: forge.store.listOperations(id), journalSkippedLines: forge.store.skippedLines(id) };
   });
 }

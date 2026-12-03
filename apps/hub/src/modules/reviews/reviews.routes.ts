@@ -4,6 +4,7 @@ import type { ReviewNote, ReviewNoteView } from "@ancientvoid/contracts";
 import { CreateReviewNoteInput, REVIEW_NOTE_MAX_CHARS, SetReviewNoteStatusInput, SendReviewFeedbackInput } from "@ancientvoid/contracts";
 import { composeFeedbackPackage, composeFeedbackPrompt, promptNeedsAttachment } from "@ancientvoid/core";
 import type { AttachmentStore, SessionManager } from "@ancientvoid/core";
+import type { SessionContext } from "../../_p101_extract/session/index.ts";
 import type { RouteContext } from "../../route-context.ts";
 import { getSessionDiff, type SessionDiffResult } from "../sessions/diff.ts";
 import { currentHeadSha } from "./git-context.ts";
@@ -31,13 +32,13 @@ export function resetDiffCacheForTests(): void {
   diffCache.clear();
 }
 
-async function diffContextFor(sessions: SessionManager, id: string): Promise<{ diff: SessionDiffResult; head: string | null } | null> {
-  const session = sessions.get(id);
-  if (!session) return null;
+async function diffContextFor(sessions: SessionContext, id: string): Promise<{ diff: SessionDiffResult; head: string | null } | null> {
+  const record = sessions.get(id);
+  if (!record) return null;
   const cached = diffCache.get(id);
   if (cached && Date.now() - cached.at < DIFF_CACHE_TTL_MS) return cached;
-  const workdir = sessions.workdirOf(id) ?? session.project;
-  const [diff, head] = await Promise.all([getSessionDiff(workdir, session.worktreeSha), currentHeadSha(workdir)]);
+  const workdir = sessions.workdirOf(id) ?? record.project;
+  const [diff, head] = await Promise.all([getSessionDiff(workdir, record.worktreeSha), currentHeadSha(workdir)]);
   const entry = { at: Date.now(), diff, head };
   if (diffCache.size > 100) diffCache.clear();
   diffCache.set(id, entry);
@@ -45,7 +46,7 @@ async function diffContextFor(sessions: SessionManager, id: string): Promise<{ d
 }
 
 export function registerReviewsRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { deps, callerLabel } = ctx;
+  const { deps, callerLabel, session: sessions } = ctx;
   const reviews = deps.reviews;
   if (!reviews) {
     // Gleiches Muster wie Approvals/WebAuthn: ohne Store keine Halbfabrikate.
@@ -53,7 +54,7 @@ export function registerReviewsRoutes(app: FastifyInstance, ctx: RouteContext): 
     return;
   }
 
-  const viewsFor = async (sessions: SessionManager, id: string): Promise<ReviewNoteView[]> => {
+  const viewsFor = async (id: string): Promise<ReviewNoteView[]> => {
     const context = await diffContextFor(sessions, id);
     return reviews.list(id).map((note) => {
       if (!context || context.diff.error) {
@@ -66,21 +67,21 @@ export function registerReviewsRoutes(app: FastifyInstance, ctx: RouteContext): 
 
   app.get("/api/sessions/:id/reviews", async (req, reply) => {
     const { id } = req.params as { id: string };
-    if (!deps.sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
-    return { items: await viewsFor(deps.sessions, id), journalSkippedLines: reviews.recoveryReport(id).skippedLines };
+    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
+    return { items: await viewsFor(id), journalSkippedLines: reviews.recoveryReport(id).skippedLines };
   });
 
   app.post("/api/sessions/:id/reviews", async (req, reply) => {
     if (req.policy?.decision === "approve") return reply.code(403).send({ error: "Review-Notizen sind menschliche Eingaben." });
     const { id } = req.params as { id: string };
-    if (!deps.sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
+    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
     const parsed = CreateReviewNoteInput.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid review note", issues: parsed.error.issues });
     const input = parsed.data;
     // headSha ergänzt der Hub (ADR-0055 §1): die Identität des uncommitteten
     // Rests ist Server-Wissen, die PWA kennt nur baseRef.
     if (input.basis.scope.kind === "uncommitted" && (input.basis.headSha === null || input.basis.headSha === undefined)) {
-      const context = await diffContextFor(deps.sessions, id);
+      const context = await diffContextFor(sessions, id);
       input.basis.headSha = context?.head ?? null;
     }
     const note = reviews.create(id, input);
@@ -119,7 +120,7 @@ export function registerReviewsRoutes(app: FastifyInstance, ctx: RouteContext): 
   app.post("/api/sessions/:id/reviews/preview", async (req, reply) => {
     if (req.policy?.decision === "approve") return reply.code(403).send({ error: "Vorschau ist für Menschen." });
     const { id } = req.params as { id: string };
-    if (!deps.sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
+    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
     const parsed = z.object({ noteIds: z.array(z.string().uuid()).min(1) }).safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid preview input", issues: parsed.error.issues });
     const selected = parsed.data.noteIds
@@ -132,20 +133,20 @@ export function registerReviewsRoutes(app: FastifyInstance, ctx: RouteContext): 
   app.post("/api/sessions/:id/reviews/send", async (req, reply) => {
     if (req.policy?.decision === "approve") return reply.code(403).send({ error: "Review-Feedback versendet ein Mensch." });
     const { id } = req.params as { id: string };
-    if (!deps.sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
+    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
     const parsed = SendReviewFeedbackInput.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid send input", issues: parsed.error.issues });
     const { noteIds, targetSessionId, operationId } = parsed.data;
 
     const target = targetSessionId ?? id;
-    if (!deps.sessions.get(target)) return reply.code(404).send({ ok: false, detail: "Empfänger-Session unbekannt" });
+    if (!sessions.get(target)) return reply.code(404).send({ ok: false, detail: "Empfänger-Session unbekannt" });
 
     const selected: ReviewNote[] = noteIds.map((nid) => reviews.get(id, nid)).filter((n): n is ReviewNote => Boolean(n));
     const missing = noteIds.filter((nid) => !reviews.get(id, nid));
     if (missing.length > 0) return reply.code(422).send({ ok: false, detail: `Unbekannte Notizen: ${missing.join(", ")}` });
 
     // Veraltete Anker nicht versenden — der Bezug wäre nicht mehr nachvollziehbar (AC-P36-2).
-    const views = await viewsFor(deps.sessions, id);
+    const views = await viewsFor(id);
     const stale = views.filter((v) => v.anchorState === "stale" && noteIds.includes(v.id));
     if (stale.length > 0) {
       const detail = `Veraltete Anker zuerst neu verankern oder entfernen: ${stale.map((s) => `${s.anchor.path} (${s.staleReason})`).join("; ")}`;

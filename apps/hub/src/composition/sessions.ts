@@ -1,6 +1,7 @@
 /**
- * EPIC-P101 T101.19 — Composition-Bindung für sessions (ADR-0146 §3.8).
- * Hier und nur hier: Ports → SessionManager; Freigabe-Rückweg per onDecision.
+ * EPIC-P101 T101.19 / T101.21 — Composition-Bindung für sessions (ADR-0146 §3.8).
+ * Hier und nur hier: Ports → SessionManager; Freigabe-Rückweg per onDecision;
+ * SessionContext/SessionAuth für andere Features (E2 shared/session).
  */
 import type {
   HubNotification,
@@ -18,8 +19,15 @@ import {
   type PlannerModelConfig,
   type SessionManagerObservability,
   type ToolGate,
+  type TokenService,
   type WorktreeManager,
 } from "@ancientvoid/core";
+import {
+  sessionAuthFrom,
+  sessionContextFrom,
+  type SessionAuth,
+  type SessionContext,
+} from "../_p101_extract/session/index.ts";
 
 export interface WireSessionsInput {
   db: HubDatabase;
@@ -72,4 +80,14 @@ export function wireSessions(input: WireSessionsInput): SessionManager {
   });
 
   return sessions;
+}
+
+/** T101.21: Read-only Port für code/forge/reviews/files u. a. */
+export function wireSessionContext(sessions: SessionManager): SessionContext {
+  return sessionContextFrom(sessions);
+}
+
+/** T101.21: Auth-Port (E2) aus TokenService. */
+export function wireSessionAuth(tokens: TokenService): SessionAuth {
+  return sessionAuthFrom(tokens);
 }

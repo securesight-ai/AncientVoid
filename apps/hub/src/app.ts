@@ -30,6 +30,7 @@ import { registerWs } from "./modules/sessions/ws.ts";
 import { TailAccess } from "./modules/sessions/tail-access.ts";
 import { registerFleetRoutes } from "./modules/fleet/fleet.routes.ts";
 import { registerFleetProxy } from "./modules/fleet/fleet-proxy.ts";
+import type { SessionAuth, SessionContext } from "./_p101_extract/session/index.ts";
 
 /** Opaque Vault-HTTP (Composition liefert createVaultFeature); kein Feature-Import hier. */
 export interface VaultHttpRegistration {
@@ -66,6 +67,10 @@ export interface HubAppDeps {
   /** EPIC-P96 T96.11: Fabric-Observability — ohne Angabe 501. */
   fabric?: FabricService;
   sessions: SessionManager;
+  /** EPIC-P101 T101.21: Read-only Session-Port (E2); Default in createRouteContext. */
+  session?: SessionContext;
+  /** EPIC-P101 T101.21: Auth-Port (E2); Default in createRouteContext. */
+  sessionAuth?: SessionAuth;
   tokens: TokenService;
   registry: AdapterRegistry;
   auth: AuthOptions;

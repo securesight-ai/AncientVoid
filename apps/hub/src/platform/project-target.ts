@@ -8,12 +8,12 @@ import type { RouteContext } from "../route-context.ts";
  * Ordner oder beantwortet die Anfrage selbst und liefert `null`.
  */
 export async function projectTarget(ctx: RouteContext, req: FastifyRequest, reply: FastifyReply): Promise<string | null> {
-  const { deps, projectRoots } = ctx;
+  const { projectRoots, session: sessions } = ctx;
   const q = req.query as { session?: string; project?: string };
   if (q.session) {
-    const session = deps.sessions.get(q.session);
-    const root = session ? deps.sessions.workdirOf(q.session) : undefined;
-    if (!session || !root) {
+    const record = sessions.get(q.session);
+    const root = record ? sessions.workdirOf(q.session) : undefined;
+    if (!record || !root) {
       await reply.code(404).send({ error: "unknown session" });
       return null;
     }

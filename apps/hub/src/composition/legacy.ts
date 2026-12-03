@@ -19,7 +19,7 @@ import { resolve, dirname } from "node:path";
 import type { WorkerRunner, DiscoverySource } from "@ancientvoid/contracts";
 import type { Startable, Stoppable } from "./lifecycle.ts";
 import { wireVault } from "./vault.ts";
-import { wireSessions } from "./sessions.ts";
+import { wireSessionAuth, wireSessionContext, wireSessions } from "./sessions.ts";
 import {
   Gatekeeper,
   PushService,
@@ -723,6 +723,8 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     access,
     ...(accessWatch ? { accessWatch } : {}),
     sessions,
+    session: wireSessionContext(sessions),
+    sessionAuth: wireSessionAuth(tokens),
     browser,
     devices,
     tokens,

@@ -1,6 +1,6 @@
 /**
  * EPIC-P101 T101.20 — Gruppe Abfragen (ADR-0146 §3.5).
- * Andere Features lesen Sessions später über shared/session; hier die Use Cases.
+ * Andere Features lesen Sessions über apps/hub shared/session (T101.21); hier die Use Cases.
  */
 import { existsSync } from "node:fs";
 import {
