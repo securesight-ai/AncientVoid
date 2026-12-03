@@ -192,6 +192,11 @@ export function answerGate(run: Swarm, gateId: string, label: string): EngineRes
 }
 
 /** Stopp: keine neuen Dispatches; nur Swarm-eigene Dispatches werden markiert; Worktrees bleiben (AC-P40-6). */
+/** Swarm ist zu Ende (erledigt, gescheitert oder abgebrochen) — der Koordinator tut nichts mehr. */
+export function isSwarmEnded(run: Pick<Swarm, "status">): boolean {
+  return run.status === "done" || run.status === "failed" || run.status === "cancelled";
+}
+
 export function cancelRun(run: Swarm, reason: string): Swarm {
   const now = new Date().toISOString();
   for (const t of run.tasks) {

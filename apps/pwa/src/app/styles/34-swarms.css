@@ -67,3 +67,20 @@
   .swarms-pane { flex-direction: column; }
   .swarms-list { max-width: none; min-width: 0; max-height: 32vh; }
 }
+
+/* Archivieren und Löschen wie bei Sessions: Aktionen im Kopf, Archiv als eigene Liste. */
+.swarm-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.swarm-delete { border-color: var(--err); color: var(--err); }
+.swarm-archive-toggle {
+  align-self: flex-start;
+  min-height: var(--target);
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-chip);
+  color: var(--fg-dim);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.swarm-archive-toggle.on { color: var(--fg); border-color: var(--accent); }

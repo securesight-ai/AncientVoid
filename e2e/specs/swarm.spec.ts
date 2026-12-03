@@ -49,6 +49,29 @@ test.describe("Agenten-Swarms (EPIC-P40/P60/P83)", () => {
     await expect(app.getByTestId("swarm-detail")).toContainText("fertig");
   });
 
+  test("Archivieren räumt aus der Liste, Archiv zeigt ihn, Löschen entfernt ihn endgültig", async ({ app, hub }) => {
+    const start = await hub.api("/api/swarms", {
+      body: { title: "Archiv-Swarm", goal: "Archivieren und löschen.", project: hub.alpha, frame, plan },
+    });
+    expect(start.status).toBe(201);
+    const id = (start.body as { id: string }).id;
+
+    await app.goto(`${hub.origin}/#/swarms?swarm=${id}`);
+    const detail = app.getByTestId("swarm-detail");
+    await expect(detail).toContainText("Archiv-Swarm");
+    await detail.getByRole("button", { name: "Archivieren" }).click();
+    await expect(detail).toBeHidden();
+    await expect(app.getByTestId("swarm-row").filter({ hasText: "Archiv-Swarm" })).toHaveCount(0);
+
+    await app.getByRole("button", { name: /^Archiv \(1\)$/ }).click();
+    await app.getByTestId("swarm-row").filter({ hasText: "Archiv-Swarm" }).click();
+    await expect(detail.getByRole("button", { name: "Zurückholen" })).toBeVisible();
+    await detail.getByRole("button", { name: "Löschen" }).click();
+    await app.getByRole("dialog").getByRole("button", { name: "Löschen" }).click();
+    await expect(app.getByText("Keine archivierten Swarms.")).toBeVisible();
+    expect((await hub.api(`/api/swarms/${id}`)).status).toBe(404);
+  });
+
   test("Nicht freigegebener Adapter wird serverseitig verweigert (AC-P40-3)", async ({ hub }) => {
     const res = await hub.api("/api/swarms", {
       body: {

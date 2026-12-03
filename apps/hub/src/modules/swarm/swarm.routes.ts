@@ -81,4 +81,23 @@ export function registerSwarmRoutes(app: FastifyInstance, ctx: RouteContext): vo
     if (!swarm) return reply.code(404).send({ error: "Swarm unbekannt." });
     return swarm;
   });
+
+  // Wie Sessions: archivieren räumt aus der Liste (stoppt einen aktiven Swarm), zurückholen geht.
+  app.post("/api/swarms/:id/archive", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const body = z.object({ archived: z.boolean() }).safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "archived boolean required" });
+    const swarm = await coordinator.archive(id, body.data.archived, req.policy?.actor ?? "human");
+    if (!swarm) return reply.code(404).send({ error: "Swarm unbekannt." });
+    return swarm;
+  });
+
+  // Endgültig löschen; 409, solange er läuft und nicht archiviert ist. Die PWA fragt vorher.
+  app.delete("/api/swarms/:id", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const ack = await coordinator.remove(id);
+    if (!ack) return reply.code(404).send({ error: "Swarm unbekannt." });
+    if (!ack.ok) return reply.code(409).send({ error: ack.detail });
+    return reply.code(204).send();
+  });
 }
