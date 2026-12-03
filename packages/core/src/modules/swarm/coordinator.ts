@@ -33,6 +33,8 @@ export class SwarmCoordinator {
   private tickRequested = false;
   /** Laufzeitbeobachtung: welche Dispatches schon working/starting gesehen wurden (Erste-idle-Erkennung). */
   private readonly seen = new Set<string>();
+  /** Nach „Erneut versuchen“: die verworfene Koordinator-Antwort je Swarm — erst eine neue Antwort wird gelesen. */
+  private readonly rejected = new Map<string, string>();
 
   constructor(store: SwarmStore, port: SwarmSessionPort, opts: SwarmOptions = {}) {
     this.store = store;
@@ -125,6 +127,9 @@ export class SwarmCoordinator {
     if (status !== "idle") return;
     const last = await this.port.lastAssistant(run.coordinatorSessionId);
     const text = last?.text ?? "";
+    // Steuerung ist angekommen, der Koordinator hat aber noch nicht neu geantwortet.
+    if (this.rejected.get(runId) === text) return;
+    this.rejected.delete(runId);
     const parsed = parsePlan(text);
     if (!parsed) {
       const gate = openGate(run, {
@@ -241,8 +246,15 @@ export class SwarmCoordinator {
     const gate = run.gates.find((g) => g.id === gateId);
     const res = engineAnswer(run, gateId, label);
     if (!res.ok) throw new SwarmError(res.error.message, res.error.code);
-    if (gate?.options.find((o) => o.label === label)?.action === "retry_plan" && run.coordinatorSessionId) {
-      await this.port.steer(run.coordinatorSessionId, "Dein letzter Plan war nicht lesbar. Antworte ausschließlich mit dem ```swarm JSON-Block.", actor);
+    if (gate?.options.find((o) => o.label === label)?.action === "retry_plan" && run.coordinatorSessionId && run.status === "planning") {
+      // Ist die vorhandene Antwort inzwischen lesbar (z. B. nach einem Hub-Fix), gilt sie sofort;
+      // sonst den Koordinator erneut fragen und seine alte Antwort nicht noch einmal werten.
+      const text = (await this.port.lastAssistant(run.coordinatorSessionId))?.text ?? "";
+      const parsed = parsePlan(text);
+      if (!parsed || validatePlan(parsed, run.frame)) {
+        this.rejected.set(runId, text);
+        await this.port.steer(run.coordinatorSessionId, "Dein letzter Plan war nicht lesbar. Antworte ausschließlich mit dem ```swarm JSON-Block.", actor);
+      }
     }
     await this.store.update(runId, () => undefined);
     await this.tick();
@@ -279,8 +291,20 @@ export class SwarmCoordinator {
         if (t.dispatches.some((d) => d.status === "unknown") && (t.status === "running" || t.status === "ready")) t.status = "unknown";
       }
       if (run.status === "running" || run.status === "planning" || run.status === "awaiting_gate") {
-        run.status = run.tasks.some((t) => t.status === "unknown") ? "failed" : run.tasks.every((t) => t.status === "done") && run.tasks.length > 0 ? "done" : "running";
-        changed = true;
+        // Eine offene Rückfrage bleibt offen; ein Swarm ohne Aufgaben mit Koordinator plant weiter.
+        const next = run.gates.some((g) => g.answeredAt === null)
+          ? "awaiting_gate"
+          : run.tasks.some((t) => t.status === "unknown")
+            ? "failed"
+            : run.tasks.length === 0 && run.coordinatorSessionId
+              ? "planning"
+              : run.tasks.every((t) => t.status === "done") && run.tasks.length > 0
+                ? "done"
+                : "running";
+        if (next !== run.status) {
+          run.status = next;
+          changed = true;
+        }
       }
       if (changed) await this.store.update(run.id, () => undefined);
     }

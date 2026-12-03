@@ -60,6 +60,9 @@ export class SwarmStore {
   private readonly legacyDirs: string[];
   private seq = 0;
   private runs = new Map<string, Swarm>();
+  /** Zuletzt geschriebener Stand je Swarm: ein unveränderter Swarm erzeugt keine Journalzeile
+   * (der 2-s-Takt des Koordinators schrieb sonst je laufendem Swarm zwei Zeilen, auch im Leerlauf). */
+  private written = new Map<string, string>();
 
   constructor(dataDir: string) {
     this.dir = join(dataDir, "swarm");
@@ -71,6 +74,7 @@ export class SwarmStore {
     const loaded = await this.loadDir(this.dir);
     this.runs = loaded.swarms;
     this.seq = loaded.seq;
+    this.written = new Map([...this.runs].map(([id, swarm]) => [id, JSON.stringify(swarm)]));
     // ADR-0123: einmalige Migration des Altbestands, solange im neuen
     // Verzeichnis noch kein Journal liegt — danach nie wieder (kein Doppelimport).
     let migratedSwarms: number | undefined;
@@ -163,11 +167,14 @@ export class SwarmStore {
     const swarm = this.runs.get(id);
     if (!swarm) return null;
     mutate(swarm);
+    const serialized = JSON.stringify(swarm);
+    if (this.written.get(id) === serialized) return swarm;
     // Verzeichnis idempotent sicherstellen: update kann vor dem asynchronen init() laufen.
     await mkdir(this.dir, { recursive: true });
     const entry: JournalLine = { seq: ++this.seq, at: new Date().toISOString(), op: "put", swarm };
     await writeFile(join(this.dir, "swarms.jsonl"), JSON.stringify(entry) + "\n", { flag: "a" });
     await this.persistSnapshot();
+    this.written.set(id, serialized);
     return swarm;
   }
 

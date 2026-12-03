@@ -178,8 +178,12 @@ export function answerGate(run: Swarm, gateId: string, label: string): EngineRes
     case "retry_plan":
     case "continue":
     case "retry_task":
-      // Der Koordinator setzt den Zustand fort; Swarm zurück auf running, sofern nicht terminal.
-      if (run.status === "awaiting_gate") {
+      // Ohne Aufgaben heißt „erneut planen“ zurück in die Planung — sonst galt der leere Swarm
+      // als erledigt (every() auf leerer Liste) und ein neuer Plan wurde nie mehr gelesen.
+      if (run.status === "awaiting_gate" && option.action === "retry_plan" && run.tasks.length === 0) {
+        run.status = "planning";
+      } else if (run.status === "awaiting_gate") {
+        // Der Koordinator setzt den Zustand fort; Swarm zurück auf running, sofern nicht terminal.
         run.status = run.tasks.every((t) => terminal(t.status)) ? (run.tasks.some((t) => t.status !== "done") ? "failed" : "done") : "running";
       }
       break;
