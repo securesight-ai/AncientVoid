@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SwarmFrame, type SwarmDispatch, type SwarmPlan, type Swarm, type SwarmTaskPlan } from "@ancientvoid/contracts";
@@ -557,6 +557,85 @@ describe("EPIC-P40 Orchestrierung — SwarmCoordinator", () => {
     await orch2.tick();
     expect(fake.created.length).toBe(before); // kein blindes Retry
     expect(store2.get(run.id)?.tasks[0]?.dispatches).toHaveLength(1);
+  });
+});
+
+describe("Swarm — Erneut planen, Neustart, Journal-Leerlauf", () => {
+  const plan = (id: string) => "```swarm\n" + JSON.stringify({ tasks: [taskPlan(id)] }) + "\n```";
+
+  it("answerGate retry_plan ohne Aufgaben → planning statt done", () => {
+    const run = { ...mkRun({ tasks: [] }), tasks: [], status: "planning" as const };
+    const g = openGate(run, { id: "G1", reason: "plan_unreadable", taskId: null, question: "Plan?", options: [{ label: "Erneut", action: "retry_plan" }] });
+    expect(answerGate(run, g.id, "Erneut").ok).toBe(true);
+    expect(run.status).toBe("planning");
+  });
+
+  it("Erneut versuchen: fragt nach, wertet die alte Antwort nicht erneut und liest den neuen Plan", async () => {
+    const { store, fake, orch, run } = await setup(null);
+    const steered: string[] = [];
+    fake.port.steer = async (id) => (steered.push(id), null);
+    const sid = run.coordinatorSessionId!;
+    fake.statuses.set(sid, "idle");
+    fake.texts.set(sid, "Ich habe leider keinen Plan.");
+    await orch.tick();
+    const gate = store.get(run.id)!.gates[0]!;
+    const retry = gate.options.find((o) => o.action === "retry_plan")!;
+    await orch.answer(run.id, gate.id, retry.label, "tester");
+    expect(steered).toEqual([sid]);
+    let stored = store.get(run.id)!;
+    expect(stored.status).toBe("planning");
+    expect(stored.gates).toHaveLength(1); // alte Antwort öffnet keine zweite Rückfrage
+    fake.texts.set(sid, plan("T1"));
+    await orch.tick();
+    stored = store.get(run.id)!;
+    expect(stored.status).toBe("running");
+    expect(stored.tasks.map((t) => t.id)).toEqual(["T1"]);
+  });
+
+  it("Erneut versuchen: inzwischen lesbare Antwort gilt sofort, ohne Nachfrage", async () => {
+    const { store, fake, orch, run } = await setup(null);
+    const steered: string[] = [];
+    fake.port.steer = async (id) => (steered.push(id), null);
+    const sid = run.coordinatorSessionId!;
+    fake.statuses.set(sid, "idle");
+    fake.texts.set(sid, "kein Plan");
+    await orch.tick();
+    const gate = store.get(run.id)!.gates[0]!;
+    fake.texts.set(sid, plan("T1")); // z. B. nach einem Hub-Fix korrekt lesbar
+    await orch.answer(run.id, gate.id, gate.options.find((o) => o.action === "retry_plan")!.label, "tester");
+    expect(steered).toEqual([]);
+    expect(store.get(run.id)!.tasks.map((t) => t.id)).toEqual(["T1"]);
+  });
+
+  it("recover(): offene Rückfrage bleibt offen, Planung ohne Aufgaben bleibt Planung", async () => {
+    const a = await setup(null);
+    a.fake.statuses.set(a.run.coordinatorSessionId!, "idle");
+    a.fake.texts.set(a.run.coordinatorSessionId!, "kein Plan");
+    await a.orch.tick();
+    const b = await a.orch.start(startInput(null), "tester");
+    // Altzustand aus dem Feld: running ohne Aufgaben, Rückfrage noch offen.
+    await a.store.update(a.run.id, (r) => {
+      r.status = "running";
+    });
+    const store2 = new SwarmStore(a.dir);
+    await store2.init();
+    await new SwarmCoordinator(store2, a.fake.port, { pollMs: 3_600_000 }).recover();
+    expect(store2.get(a.run.id)?.status).toBe("awaiting_gate");
+    expect(store2.get(b.id)?.status).toBe("planning");
+  });
+
+  it("Store: unveränderter Swarm schreibt keine Journalzeile", async () => {
+    const { dir, store, orch, run } = await setup(null);
+    const lines = () => readFileSync(join(dir, "swarm", "swarms.jsonl"), "utf8").trim().split("\n").length;
+    const before = lines();
+    await orch.tick();
+    await orch.tick();
+    await store.update(run.id, () => undefined);
+    expect(lines()).toBe(before);
+    await store.update(run.id, (r) => {
+      r.title = "Neu";
+    });
+    expect(lines()).toBe(before + 1);
   });
 });
 
