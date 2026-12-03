@@ -1,5 +1,33 @@
 import type { Breakpoint, DesignPlan, MockupFidelity, MockupScreen, ScreenFile } from "@ancientvoid/contracts";
 
+/** Quelle der Entwürfe: ein Projektpfad oder `session:<id>` — der Worktree einer Session, in dem ein
+ * Entwurf entsteht, bevor er committet ist (die API liest beides, ADR-0144). */
+export const SESSION_TARGET_PREFIX = "session:";
+
+export function mockupTarget(key: string): string {
+  return key.startsWith(SESSION_TARGET_PREFIX)
+    ? `session=${encodeURIComponent(key.slice(SESSION_TARGET_PREFIX.length))}`
+    : `project=${encodeURIComponent(key)}`;
+}
+
+/** Sessions mit eigenem Worktree (nicht archiviert) als wählbare Quellen. */
+type SessionLike = { id: string; project: string; workspaceMode?: string; archived?: boolean; title?: string | null };
+
+export function sessionTargets(sessions: readonly SessionLike[]): { key: string; label: string }[] {
+  return sessions
+    .filter((s) => s.workspaceMode === "worktree" && !s.archived)
+    .map((s) => ({
+      key: `${SESSION_TARGET_PREFIX}${s.id}`,
+      label: `${s.title ?? s.id.slice(0, 8)} · ${s.project.split("/").filter(Boolean).pop() ?? s.project}`,
+    }));
+}
+
+/** `#/entwuerfe?session=<id>` wählt die Session direkt (Link aus der Übergabe des Skills). */
+export function targetFromHash(hash: string): string | null {
+  const id = new URLSearchParams(hash.split("?")[1] ?? "").get("session");
+  return id ? `${SESSION_TARGET_PREFIX}${id}` : null;
+}
+
 /**
  * EPIC-P99 (ADR-0144): reine Logik der Entwürfe-Seite — Geräte, Einpassen, Dateiwahl.
  * Kernregel (AC-P99-2): das Iframe bekommt die **echte** CSS-Breite des Geräts; nur die Anzeige
