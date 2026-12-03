@@ -1,7 +1,14 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
-import type { AdapterInfo, HubApi, SessionRecord } from "../../shared/api.ts";
+import type { AdapterInfo, SessionRecord } from "../../shared/api.ts";
+import type { SessionAwareApi } from "./application/ports.ts";
+
+/** Schmale Naht für Overview o. ä. (kein sessionAwareApi-Import nötig, wenn HubApi die Methoden hat). */
+export type HandoverApi = Pick<
+  SessionAwareApi,
+  "repairSession" | "handoverDraft" | "handover" | "adapters" | "adapterModels" | "enhancePrompt"
+>;
 import { HANDOVER_CATEGORIES, type ProviderFailure } from "./domain/handover.ts";
 import { Button, Sheet } from "../../shared/ui/index.ts";
 
@@ -10,7 +17,7 @@ import { Button, Sheet } from "../../shared/ui/index.ts";
  * move to another provider/harness/model with one tap. Nothing switches silently: the target is chosen and the
  * text the next agent starts from is shown, editable, before anything starts.
  */
-export function HandoverBar({ failure, session, api, onHandedOver, onRepaired }: { failure: ProviderFailure; session: SessionRecord; api: HubApi; onHandedOver: (created: SessionRecord) => void; onRepaired: () => Promise<void> }) {
+export function HandoverBar({ failure, session, api, onHandedOver, onRepaired }: { failure: ProviderFailure; session: SessionRecord; api: HandoverApi; onHandedOver: (created: SessionRecord) => void; onRepaired: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [repairing, setRepairing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +66,7 @@ export function HandoverBar({ failure, session, api, onHandedOver, onRepaired }:
  * Stapelzusammenhang unter dem Dock ein — Klicks auf die Knöpfe gingen an
  * den Dock, die Hinterlegung deckte nur die App-Spalte.
  */
-export function HandoverModal({ session, api, onClose, onHandedOver }: { session: SessionRecord; api: HubApi; onClose: () => void; onHandedOver: (created: SessionRecord) => void }) {
+export function HandoverModal({ session, api, onClose, onHandedOver }: { session: SessionRecord; api: HandoverApi; onClose: () => void; onHandedOver: (created: SessionRecord) => void }) {
   return createPortal(
     <Sheet open onClose={onClose} label={t("common.handover")} variant="modal" testid="handover-modal" class="new-session-modal">
       <div class="new-session-modal-head">
@@ -77,7 +84,7 @@ export function HandoverModal({ session, api, onClose, onHandedOver }: { session
   );
 }
 
-export function HandoverForm({ session, api, onCancel, onHandedOver }: { session: SessionRecord; api: HubApi; onCancel: () => void; onHandedOver: (created: SessionRecord) => void }) {
+export function HandoverForm({ session, api, onCancel, onHandedOver }: { session: SessionRecord; api: HandoverApi; onCancel: () => void; onHandedOver: (created: SessionRecord) => void }) {
   const [adapters, setAdapters] = useState<AdapterInfo[]>([]);
   const [target, setTarget] = useState("");
   const [model, setModel] = useState("");

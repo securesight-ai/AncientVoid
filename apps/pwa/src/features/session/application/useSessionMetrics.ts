@@ -1,12 +1,12 @@
 import { useEffect, useState } from "preact/hooks";
 import {
-  hostApi,
   type AdapterUsage,
   type RunEstimate,
   type SessionTokenTotals,
 } from "../session-deps.ts";
+import type { SessionAwareApi } from "./ports.ts";
 
-type Api = ReturnType<typeof hostApi>;
+type Api = SessionAwareApi;
 
 export function useSessionMetrics(api: Api, sessionId: string, adapter: string, status: string) {
   const [usage, setUsage] = useState<AdapterUsage | null>(null);

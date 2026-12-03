@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { fmtDateTime, fmtTime, fmtNumber } from "../../shared/i18n/format.ts";
 import { useMemo, useState } from "preact/hooks";
-import { useApi } from "../../shared/api-context.ts";
+import { useSessionApi } from "./use-session-api.ts";
 import { type SessionDiffResult, type SessionDiffFile, type DiffCommit, type DiffHunk } from "../../shared/api.ts";
 import { isOneSided, mapHunkLines, oversizeNote, pairHunkLines, type MappedDiffLine } from "./diff-lines.ts";
 import { wordDiff, wordMarksFor, type WordSeg } from "./domain/word-diff.ts";
@@ -77,7 +77,7 @@ function HunkCard({
   commit?: string;
   review?: ReviewHooks;
 }) {
-  const api = useApi();
+  const api = useSessionApi();
   const [expanded, setExpanded] = useState<DiffHunk | null>(null);
   const [loading, setLoading] = useState(false);
   const active = expanded ?? hunk;

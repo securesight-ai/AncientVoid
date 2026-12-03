@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { hostApi, type MainSyncCheckDto } from "../session-deps.ts";
+import { type MainSyncCheckDto } from "../session-deps.ts";
+import type { SessionAwareApi } from "./ports.ts";
 
-type Api = ReturnType<typeof hostApi>;
+type Api = SessionAwareApi;
 
 export function useMainSync(api: Api, sessionId: string, tileActive: boolean) {
   // EPIC-P67 T67.8: Main-Sync-Stand der Session (N hinter main). null = kein

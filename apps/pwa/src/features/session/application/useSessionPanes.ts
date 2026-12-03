@@ -1,7 +1,6 @@
 import { sessionHash, openWorkspaceContent } from "../frame.ts";
 import {
   registerShortcut,
-  hostApi,
   remoteHost,
   subscribeSourceJump,
   type SessionDiffResult,
@@ -13,8 +12,9 @@ import type { SessionTab } from "../domain/session-tab.ts";
 import { loadFilter, type FilterPreset } from "../event-filter.ts";
 import { SHORT_VIEWPORT_PX, READING_TABS } from "./tail-constants.ts";
 import type { TileContext } from "./tile-context.ts";
+import type { SessionAwareApi } from "./ports.ts";
 
-type Api = ReturnType<typeof hostApi>;
+type Api = SessionAwareApi;
 
 export function useSessionPanes(opts: {
   api: Api;

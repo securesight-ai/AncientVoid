@@ -1,6 +1,5 @@
 import {
   t,
-  hostApi,
   newInputId,
   steerRejectText,
   takeHandOver,
@@ -18,8 +17,9 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { useDraft } from "../draft.ts";
 import { verlaufErweitern } from "../composer-facade.ts";
 import type { SlashCommand } from "../composer-facade.ts";
+import type { SessionAwareApi } from "./ports.ts";
 
-type Api = ReturnType<typeof hostApi>;
+type Api = SessionAwareApi;
 
 export function useReply(opts: {
   api: Api;

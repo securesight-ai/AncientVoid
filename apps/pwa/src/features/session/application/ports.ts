@@ -1,0 +1,147 @@
+import type {
+  Ack,
+  CreateReviewNoteBody,
+  DiffHunk,
+  HubApi,
+  MainSyncApplyDto,
+  MainSyncCheckDto,
+  PcState,
+  QueuePatch,
+  QueuedPrompt,
+  ReviewNoteStatus,
+  ReviewNoteView,
+  RunEstimate,
+  SessionDiffResult,
+  SessionDraft,
+  SessionRecord,
+  SessionTokenTotals,
+  SteerInput,
+  WorkplaceStatus,
+} from "../../../shared/api.ts";
+import type { LoopSpec } from "@ancientvoid/contracts";
+import type { NormalizedEvent } from "../../../shared/ws.ts";
+
+/** Port: Session-HTTP (presentation/application nutzen ihn, nicht infrastructure/). */
+export interface SessionClient {
+  sessions(): Promise<SessionRecord[]>;
+  session(id: string): Promise<SessionRecord>;
+  createSession(body: {
+    adapter?: string;
+    project: string;
+    loop?: LoopSpec;
+    prompt?: string;
+    model?: string;
+    budgetUsd?: number | null;
+    args?: { skill?: string; agent?: string; permissionMode?: string };
+    workspaceMode?: "worktree" | "direct";
+    confirmDirty?: boolean;
+    confirmSharedFolder?: boolean;
+    adoptNativeSessionId?: string;
+    adoptFork?: boolean;
+    title?: string;
+    mirrorNativeSessionId?: string;
+    attachmentIds?: string[];
+  }): Promise<SessionRecord>;
+  steer(id: string, input: SteerInput, inputId?: string, takeover?: boolean, queue?: boolean): Promise<Ack>;
+  setSessionMeta(
+    id: string,
+    meta: { title?: string | null; pinned?: boolean; autoResumeOnLimit?: boolean },
+  ): Promise<SessionRecord>;
+  setArchived(id: string, archived: boolean): Promise<SessionRecord>;
+  deleteSession(id: string): Promise<void>;
+  mainSyncCheck(sessionId: string): Promise<MainSyncCheckDto>;
+  mainSyncApply(
+    sessionId: string,
+    opts?: { conflictStrategy?: "abort" | "favor-session" },
+  ): Promise<MainSyncApplyDto>;
+  sessionDiff(id: string): Promise<SessionDiffResult>;
+  sessionReviews(id: string): Promise<{ items: ReviewNoteView[]; journalSkippedLines: number }>;
+  createReviewNote(id: string, body: CreateReviewNoteBody): Promise<{ note: ReviewNoteView }>;
+  updateReviewNote(id: string, noteId: string, text: string): Promise<{ note: ReviewNoteView }>;
+  deleteReviewNote(id: string, noteId: string): Promise<{ ok: boolean }>;
+  setReviewNoteStatus(
+    id: string,
+    noteId: string,
+    status: ReviewNoteStatus,
+  ): Promise<{ note: ReviewNoteView }>;
+  previewReviewFeedback(
+    id: string,
+    noteIds: string[],
+  ): Promise<{ prompt: string; needsAttachment: boolean }>;
+  sendReviewFeedback(
+    id: string,
+    body: { noteIds: string[]; targetSessionId?: string; operationId: string },
+  ): Promise<{ ok: boolean; detail?: string; prompt?: string }>;
+  requestBudgetTopUp(
+    id: string,
+    budgetUsd: number,
+    reason?: string,
+  ): Promise<{ ok: boolean; detail?: string }>;
+  sessionDiffHunk(
+    id: string,
+    path: string,
+    commit?: string,
+  ): Promise<{ path: string; hunks: DiffHunk[] }>;
+  events(
+    id: string,
+    afterSeq?: number,
+    limit?: number,
+  ): Promise<
+    { seq: number; type: string; summary: string; ts: string; payload: unknown; blobRef: string | null }[]
+  >;
+  sessionTokens(id: string): Promise<SessionTokenTotals>;
+  eventBlob(sessionId: string, blobRef: string): Promise<string>;
+  workplace(id: string): Promise<WorkplaceStatus>;
+  applyToProject(
+    id: string,
+  ): Promise<{ ok: boolean; into?: string; commit?: string; files?: number; detail?: string }>;
+  resumeSession(id: string): Promise<{ ok: boolean; detail?: string }>;
+  repairSession(id: string): Promise<{ ok: boolean; detail?: string }>;
+  saveSessionArtifact(
+    sessionId: string,
+    path: string,
+  ): Promise<{ ok: boolean; attachmentId?: string; approvalId?: string; detail?: string }>;
+  stopSession(id: string): Promise<{ ok: boolean }>;
+  suggestFocus(id: string): Promise<SessionRecord>;
+  draft(id: string): Promise<SessionDraft>;
+  saveDraft(
+    id: string,
+    text: string,
+    attachmentIds: string[],
+    baseRevision: number,
+  ): Promise<{ ok: true; draft: SessionDraft } | { ok: false; current: SessionDraft }>;
+  sessionPc(id: string): Promise<PcState>;
+  handoverDraft(
+    id: string,
+  ): Promise<{
+    prompt: string;
+    adapter: string;
+    model: string | null;
+    reason: { category: string; title: string; detail: string } | null;
+  }>;
+  handover(
+    id: string,
+    body: { adapter: string; model?: string; prompt: string },
+  ): Promise<SessionRecord>;
+  runEstimate(id: string): Promise<RunEstimate>;
+  sessionQueue(id: string): Promise<QueuedPrompt[]>;
+  removeQueued(id: string, queueId: string): Promise<{ ok: boolean }>;
+  sendQueuedNow(id: string, queueId: string): Promise<Ack>;
+  editQueued(id: string, queueId: string, patch: QueuePatch): Promise<Ack>;
+}
+
+/** Port: Offline-Tail-Cache (localStorage) — Implementierung in infrastructure/. */
+export interface TailCache {
+  load(hostKey: string, id: string): CachedTail | null;
+  save(hostKey: string, id: string, events: NormalizedEvent[]): void;
+}
+
+export interface CachedTail {
+  at: string;
+  events: NormalizedEvent[];
+}
+
+/** HubApi plus session-exklusive HTTP (T101.25). */
+export type SessionAwareApi = HubApi & SessionClient;
+
+export type { SteerInput, Ack, QueuePatch, CreateReviewNoteBody, WorkplaceStatus };

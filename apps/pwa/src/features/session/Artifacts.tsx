@@ -1,7 +1,8 @@
 import { t } from "../../shared/i18n/index.ts";
 import type { ArtifactRef } from "@ancientvoid/contracts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { hostApi, type HubApi } from "../../shared/api.ts";
+import { sessionAwareApi } from "./session-api.ts";
+import type { SessionAwareApi } from "./application/ports.ts";
 import { formatBytes } from "../files/files-model.ts";
 import { LightboxShell } from "../attachments/Attachments.tsx";
 import type { ArtifactsItem } from "./domain/turns.ts";
@@ -49,7 +50,7 @@ export function artifactHasThumb(ref: ArtifactRef): boolean {
 type Ladestand = { status: "idle" | "loading" | "ok" | "missing" | "error"; url?: string; bytes?: number };
 
 /** Holt die Bytes einer Datei als Objekt-URL (Bild) und prüft sonst nur, ob sie noch da ist. */
-async function laden(api: HubApi, target: string, artifact: ArtifactRef): Promise<Ladestand> {
+async function laden(api: SessionAwareApi, target: string, artifact: ArtifactRef): Promise<Ladestand> {
   if (artifact.attachmentId) {
     const satz = await api.attachment(artifact.attachmentId);
     const url = artifactHasThumb(artifact) ? await api.attachmentUrl(artifact.attachmentId) : undefined;
@@ -63,7 +64,7 @@ function istWeg(err: unknown): boolean {
   return err instanceof Error && /404|unknown attachment|not found/.test(err.message);
 }
 
-function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: { api: HubApi; artifact: ArtifactRef; target: string; sessionId: string; saveError?: string; onOpen: (artifact: ArtifactRef, url: string | null) => void }) {
+function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: { api: SessionAwareApi; artifact: ArtifactRef; target: string; sessionId: string; saveError?: string; onOpen: (artifact: ArtifactRef, url: string | null) => void }) {
   const root = useRef<HTMLDivElement>(null);
   const [stand, setStand] = useState<Ladestand>({ status: "idle" });
   const [busy, setBusy] = useState(false);
@@ -211,7 +212,7 @@ function ArtifactLightbox({ artifact, url, onClose }: { artifact: ArtifactRef; u
 
 /** Die Zeile „Ergebnisse" unter der Antwort. `onOpenFile` öffnet den Datei-Tab der Session (ohne Pfad: nur den Tab). */
 export function ArtifactCards({ item, sessionId, hostId, onOpenFile }: { item: ArtifactsItem; sessionId: string; hostId?: string | null; onOpenFile?: (path?: string) => void }) {
-  const api = hostApi(hostId);
+  const api = sessionAwareApi(hostId);
   const target = `session=${encodeURIComponent(sessionId)}`;
   const [offen, setOffen] = useState<{ artifact: ArtifactRef; url: string } | null>(null);
   const oeffnen = (artifact: ArtifactRef, url: string | null) => {

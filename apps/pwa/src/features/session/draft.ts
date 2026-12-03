@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { AttachmentRecord, HubApi, SessionDraft } from "../../shared/api.ts";
+import type { AttachmentRecord, SessionDraft } from "../../shared/api.ts";
+import type { SessionAwareApi } from "./application/ports.ts";
 
 /**
  * T8.4 (ADR-0025): the reply field of a session survives navigation,
@@ -50,7 +51,7 @@ const SAVE_DELAY_MS = 700;
 const POLL_MS = 4000;
 
 export function useDraft(opts: {
-  api: HubApi;
+  api: SessionAwareApi;
   hostKey: string;
   sessionId: string;
   text: string;

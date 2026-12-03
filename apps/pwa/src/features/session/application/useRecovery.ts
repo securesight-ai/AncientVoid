@@ -1,12 +1,12 @@
 import {
   copyIntoShelf,
-  hostApi,
   type HarnessFeatures,
 } from "../session-deps.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { RefObject } from "preact";
+import type { SessionAwareApi } from "./ports.ts";
 
-type Api = ReturnType<typeof hostApi>;
+type Api = SessionAwareApi;
 
 export function useRecovery(
   api: Api,

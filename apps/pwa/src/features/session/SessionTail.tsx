@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { hostApi, remoteHost, type SessionRecord } from "./session-deps.ts";
+import { remoteHost, type SessionRecord } from "./session-deps.ts";
+import { sessionAwareApi } from "./session-api.ts";
+import { loadTail, saveTail } from "./infrastructure/tail-cache.ts";
+import type { TailCache } from "./application/ports.ts";
 import type { Page } from "../../app/Dock.tsx";
 import type { CodeTarget } from "../../app/route.ts";
 import type { FilterPreset } from "./event-filter.ts";
@@ -50,7 +53,12 @@ export function SessionTail(props: {
     tile,
   } = props;
   // EPIC-P6: every call of this view goes to the session's own host.
-  const api = useMemo(() => hostApi(session.hostId), [session.hostId]);
+  // T101.25: Session-HTTP aus infrastructure; HubApi nur noch Rest + gemeinsame Methoden.
+  const api = useMemo(() => sessionAwareApi(session.hostId), [session.hostId]);
+  const tailCache = useMemo<TailCache>(
+    () => ({ load: loadTail, save: saveTail }),
+    [],
+  );
   // Bildvorschau gelesener Bilder (Nutzerfund 2026-11-23): nur eigene Sitzungen,
   // weil die Rohroute die Projektwurzel dieses Hubs braucht. Fremde Sitzungen
   // zeigen deshalb keine Vorschau — auch keine falsche Fehlermeldung.
@@ -111,6 +119,7 @@ export function SessionTail(props: {
 
   const tail = useTailEvents({
     api,
+    tailCache,
     session,
     tile,
     activeTab: panes.activeTab,

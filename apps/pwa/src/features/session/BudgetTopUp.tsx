@@ -1,6 +1,6 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
-import { useApi } from "../../shared/api-context.ts";
+import { useSessionApi } from "./use-session-api.ts";
 import { Button, Card } from "../../shared/ui/index.ts";
 
 /**
@@ -19,7 +19,7 @@ import { Button, Card } from "../../shared/ui/index.ts";
  * an approval (still pending) or applied it immediately.
  */
 export function BudgetTopUp({ sessionId, currentBudgetUsd }: { sessionId: string; currentBudgetUsd: number | null }) {
-  const api = useApi();
+  const api = useSessionApi();
   const [amount, setAmount] = useState(String(((currentBudgetUsd ?? 1) * 2).toFixed(2)));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");

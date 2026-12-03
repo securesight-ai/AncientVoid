@@ -1,5 +1,4 @@
 import {
-  hostApi,
   remoteHost,
   type NormalizedEvent,
 } from "../session-deps.ts";
@@ -13,8 +12,9 @@ import { fitSessionMenu } from "./fit-session-menu.ts";
 import { loadOlderEvents } from "./tail-load-older.ts";
 import type { SessionTab } from "../domain/session-tab.ts";
 import type { LiveText } from "../domain/live-frames.ts";
+import type { SessionAwareApi } from "./ports.ts";
 
-type Api = ReturnType<typeof hostApi>;
+type Api = SessionAwareApi;
 type OlderNote = "mehr" | "laden" | "ende" | "fehler";
 
 /** Scroll, jump-to-seq, hash deep-link, and measure effects for the event tail. */

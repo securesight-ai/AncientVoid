@@ -1,5 +1,4 @@
 import {
-  hostApi,
   remoteHost,
   getSeen,
   markSeen,
@@ -10,12 +9,11 @@ import {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { RefObject } from "preact";
 
-import { loadTail, saveTail } from "../tail-cache.ts";
 import {
   lastUserPrompt,
   useRecoveredPrompt,
 } from "../last-prompt.ts";
-import { useChatEvents } from "../event-blobs.ts";
+import { useChatEvents } from "./event-blobs.ts";
 import { showActorSuffix } from "../domain/actor-display.ts";
 import { turnsOf } from "../domain/turns.ts";
 import {
@@ -35,11 +33,11 @@ import { openTailConnection } from "./tail-connection.ts";
 import { useTailScrollJump } from "./useTailScrollJump.ts";
 import type { TileContext } from "./tile-context.ts";
 import type { SessionTab } from "../domain/session-tab.ts";
-
-type Api = ReturnType<typeof hostApi>;
+import type { SessionAwareApi, TailCache } from "./ports.ts";
 
 export function useTailEvents(opts: {
-  api: Api;
+  api: SessionAwareApi;
+  tailCache: TailCache;
   session: SessionRecord;
   tile?: TileContext;
   activeTab: SessionTab;
@@ -51,14 +49,14 @@ export function useTailEvents(opts: {
   initialSeq?: number;
   seqAt?: number;
 }) {
-  const { api, session, tile, activeTab, setActiveTab, hashTick, setHashTick, menuRef, wsStatusRef, initialSeq, seqAt } = opts;
+  const { api, tailCache, session, tile, activeTab, setActiveTab, hashTick, setHashTick, menuRef, wsStatusRef, initialSeq, seqAt } = opts;
 
   const [events, setEvents] = useState<NormalizedEvent[]>([]);
   /** ADR-0083: Teiltexte des Adapters, bis der dauerhafte Block eintrifft. Kein
    * Nacherzählen: was hier steht, ist wirklich schon uebertragen worden. */
   const [liveText, setLiveText] = useState<LiveText>({ assistant: "", thinking: "" });
   const hostKey = remoteHost(session.hostId) ?? "local";
-  const [cached] = useState(() => loadTail(hostKey, session.id));
+  const [cached] = useState(() => tailCache.load(hostKey, session.id));
   const [online, setOnline] = useState(() => navigator.onLine);
   const [conn, setConn] = useState<
     "connecting" | "live" | "reconnecting" | "closed"
@@ -136,7 +134,7 @@ export function useTailEvents(opts: {
     [tailEvents, recoveredPrompt.prompt],
   );
   useEffect(() => {
-    const t = setTimeout(() => saveTail(hostKey, session.id, shownEvents), 1000);
+    const t = setTimeout(() => tailCache.save(hostKey, session.id, shownEvents), 1000);
     return () => clearTimeout(t);
   }, [shownEvents, hostKey, session.id]);
   useEffect(() => {

@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { fmtDateTime, fmtTime, fmtNumber } from "../../shared/i18n/format.ts";
 import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
-import { useApi } from "../../shared/api-context.ts";
+import { useSessionApi } from "./use-session-api.ts";
 import {
   newInputId,
   type ReviewNoteStatus,
@@ -52,7 +52,7 @@ const statusLabel: Record<ReviewNoteStatus, string> = { draft: "Entwurf", sent: 
 const sideLabel = (side: "old" | "new") => (side === "old" ? "alte" : "neue");
 
 export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; session: SessionRecord }) {
-  const api = useApi();
+  const api = useSessionApi();
   const [notes, setNotes] = useState<ReviewNoteView[]>([]);
   const [skippedLines, setSkippedLines] = useState(0);
   const [pickEnabled, setPickEnabled] = useState(false);

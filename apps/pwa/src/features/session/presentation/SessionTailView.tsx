@@ -5,6 +5,7 @@ import {
   remoteHost,
   t,
 } from "../session-deps.ts";
+import type { HubApi } from "../../../shared/api.ts";
 import {
   useOpenWindows,
   viewKindOfTab,
@@ -50,7 +51,7 @@ export function SessionTailView() {
     ) : null;
 
   return (
-    <ApiContext.Provider value={api}>
+    <ApiContext.Provider value={api as HubApi}>
       <SessionTailChrome
         pc={pc}
         viewWindow={viewWindow}

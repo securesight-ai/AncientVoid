@@ -1,13 +1,11 @@
-import {
-  hostApi,
-  type NormalizedEvent,
-} from "../session-deps.ts";
+import { type NormalizedEvent } from "../session-deps.ts";
 import type { RefObject } from "preact";
 
 import { tailWindow } from "../last-prompt.ts";
 import { TAIL_ROWS } from "./tail-constants.ts";
+import type { SessionAwareApi } from "./ports.ts";
 
-type Api = ReturnType<typeof hostApi>;
+type Api = SessionAwareApi;
 type OlderNote = "mehr" | "laden" | "ende" | "fehler";
 
 export async function loadOlderEvents(opts: {

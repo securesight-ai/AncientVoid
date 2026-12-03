@@ -34,9 +34,17 @@ export function SessionBanners() {
           </a>
         </div>
       )}
-      {(status === "interrupted" || status === "error") && (
+      {(() => {
+        // Poll aktualisiert `record` direkt; WS/`status` kann hinterherhinken
+        // (T101.24-Bridge). Banner an beidem: Hub-Stand im Record gewinnt.
+        const failed = record.status === "error" || (status === "error" && record.status !== "working" && record.status !== "idle");
+        const interrupted =
+          record.status === "interrupted" ||
+          (status === "interrupted" && record.status !== "working" && record.status !== "idle" && record.status !== "starting" && record.status !== "stopped");
+        if (!failed && !interrupted) return null;
+        return (
         <InterruptedBanner
-          failed={status === "error"}
+          failed={failed}
           events={events}
           since={record.updatedAt}
           nativeResume={adapterResume?.hub === true}
@@ -62,7 +70,8 @@ export function SessionBanners() {
             leaveArchived();
           }}
         />
-      )}
+        );
+      })()}
       {recoveryHandover && (
         <RecoveryHandover
           session={record}

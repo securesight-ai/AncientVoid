@@ -1,6 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { HarnessFeatures, HubApi, SessionRecord } from "../../shared/api.ts";
+import type { HarnessFeatures, SessionRecord } from "../../shared/api.ts";
+import type { SessionAwareApi } from "./application/ports.ts";
 
 /** ADR-0033: Namen, wie die Oberfläche sie zeigt; unbekannte Modi erscheinen unverändert. */
 const MODE_LABEL: Record<string, string> = {
@@ -24,7 +25,7 @@ export function SessionConfigure({
 }: {
   session: SessionRecord;
   features: HarnessFeatures | null;
-  api: HubApi;
+  api: SessionAwareApi;
   onChanged: (patch: Partial<SessionRecord>) => void;
 }) {
   const modes = features?.permissionModes ?? [];

@@ -1,15 +1,15 @@
 import {
   t,
-  hostApi,
   getHere,
   registerField,
   setHere,
   type SessionRecord,
 } from "../session-deps.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
+import type { SessionAwareApi } from "./ports.ts";
 
 
-type Api = ReturnType<typeof hostApi>;
+type Api = SessionAwareApi;
 
 export function useSessionMeta(opts: {
   api: Api;
