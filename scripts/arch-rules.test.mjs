@@ -87,6 +87,13 @@ describe("P101 arch rules (T101.3)", () => {
     expect(baseline.scopes.core).toBe(0);
   });
 
+  it("editor Grenzregeln: boundaries + disable-check (T101.6)", () => {
+    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+    expect(pkg.devDependencies["eslint-plugin-boundaries"]).toBeTruthy();
+    expect(pkg.scripts["check:eslint-disable-arch"]).toMatch(/check-eslint-disable-arch/);
+    expect(pkg.scripts.lint).toMatch(/check:eslint-disable-arch/);
+  });
+
   it("fires each rule against intentional fixtures", () => {
     const report = cruiseFixtures();
     const hit = new Set((report.summary?.violations ?? []).map((v) => v.rule.name));

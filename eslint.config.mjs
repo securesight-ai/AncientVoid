@@ -1,6 +1,7 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import eslintPluginN from "eslint-plugin-n";
+import { buildArchEslintConfigs } from "./eslint.arch-rules.mjs";
 
 export default tseslint.config(
   {
@@ -9,6 +10,8 @@ export default tseslint.config(
       "**/node_modules/**",
       "**/.claude/worktrees/**",
       "apps/pwa/**",
+      // Intentional arch violations (EPIC-P101); exercised via ESLint API in tests.
+      "test/fixtures/arch/**",
       // CommonJS config read by dependency-cruiser (ADR-0020).
       ".dependency-cruiser.cjs",
       // Playwright E2E gate output (HTML report bundles, traces).
@@ -124,4 +127,6 @@ export default tseslint.config(
       },
     },
   },
+  // EPIC-P101 T101.6: Editor Grenzregeln (boundaries + no-restricted-imports Fallback).
+  ...buildArchEslintConfigs(),
 );
