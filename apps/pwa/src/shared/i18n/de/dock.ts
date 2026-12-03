@@ -5,6 +5,8 @@ export const de = {
   "dock.search": "Suchen",
   "dock.searchTitle": "Suchen und Auftrag in Worten ({combo})",
   "dock.newSession": "Neue Session",
+  "dock.fabric": "Fabric",
+  "dock.fabricTitle": "Fabric-Projekte (DAG, Budget, Evidence)",
   "dock.swarms": "Swarms (Agenten-Schwarm)",
   "dock.more": "Mehr",
   "dock.depth3d": "3D-Tiefe",

@@ -81,15 +81,25 @@ künftige Renderer:
 
 - **Eigener Hub-Ursprung** (Hash-Route) → bleibt in-app, kein zweites Fenster.
 - **Externer Link im Browser-Tab** → neuer Tab (`target="_blank"`, unverändert).
-- **Externer Link in der installierten App** → Fensterweg; Plattformwege je Gerät
-  werden gemessen (EPIC-P85 T85.1, Geräteläufe über P000) — solang gilt: kann das
-  Fenster nicht nachweislich geöffnet werden, kommt sichtbare Rückmeldung mit URL
-  (Ablage mit Kopieren), nie ein stiller Drop.
+- **Externer Link in der installierten App** → `window.open`; scheitert der
+  Nachweis, landet die URL sichtbar in der Ablage (Kopieren) — nie still.
+  Geräteläufe und ggf. Plattformwege (intent-URI o. ä.) → [P000 T000.48](../epics/EPIC-000-testsuite-fuer-menschen.md).
 - **`mailto:` und Unbekanntes** → unverändert.
 
 Langergedrückte Links zeigen weiter den Tooltip und lösen nicht aus — die Policy
 arbeitet in der Bubble-Phase nach der Tooltip-Fangphase.
 
-Bildvorschau ist jetzt registry-basiert (`features/session/visualizers/`): neue
-Adapter-Familie = ein Eintrag plus Fixture-Test, kein Renderer-Sonderfall. Stand
-je Familie: EPIC-P85 §3.3.
+## Bildvorschau je Adapter-Familie (EPIC-P85)
+
+Registry in `apps/pwa/src/features/session/visualizers/` — neue Familie = Eintrag
+plus Fixture, kein Renderer-Sonderfall. Resolver teilt `toolName()`/`inputOf()`
+mit den Zügen (`turns.ts`).
+
+| Familie | Signal | Vorschau |
+|---|---|---|
+| pi | `name:"read"`, `input.path` | ja (`read-family`) |
+| claude / cursor | `name:"Read"`, `input.file_path` | ja (case-insensitiv) |
+| codex | `name:"view_image"` | ja |
+| opencode / copilot / cursor-clip | Schlüssel `tool` statt `name` | ja (gemeinsamer Resolver) |
+| acp | `kind:"read"` | ja (`kindSignal`) |
+| aider / hermes / jsonrpc | keine feingranularen tool_use-Ereignisse | Grenze — kein stiller Sonderfall |

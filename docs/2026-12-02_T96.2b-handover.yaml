@@ -1,0 +1,50 @@
+handoverVersion: 1
+taskId: T96.2b
+loop: ralph-hub
+repo: AncientVoid
+baseSha: 53e6f9ebda87d8abe0ffdcc7e475e8f21ea823f5
+headSha: b79c42ff29d9adc786939ebf3c96317f5878336b
+depsSatisfied: [T96.2a]
+tests:
+  - cmd: npx vitest run packages/core/test/modules/fabric/single-factory.test.ts
+    result: green
+    evidence: stdout 4/4 passed
+  - cmd: npx vitest run packages/core/test/modules/dark-factory/factory.test.ts
+    result: green
+    evidence: stdout 24/24 passed (inkl. Single-Factory-Plan am Dark-Pfad)
+  - cmd: npx vitest run packages/loops/ralph-hub/test/ralph-hub.dark.test.ts packages/loops/ralph-hub/test/ralph-hub.dark-base.test.ts packages/loops/ralph-hub/test/ralph-hub.dark-merge.test.ts packages/loops/ralph-hub/test/ralph-hub.dark-autonomy.test.ts packages/loops/ralph-hub/test/ralph-hub.dark-ci.test.ts packages/loops/ralph-hub/test/ralph-hub.dark-k7.test.ts packages/loops/ralph-hub/test/ralph-hub.dark-trail.test.ts packages/core/test/modules/dark-factory/
+    result: green
+    evidence: stdout 104/104 passed
+  - cmd: npm run typecheck
+    result: green
+    evidence: stdout exit 0
+  - cmd: npx eslint packages/core/src/modules/fabric packages/core/src/modules/dark-factory/factory.ts packages/core/src/index.ts packages/core/test/modules/fabric packages/core/test/modules/dark-factory/factory.test.ts
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:arch
+    result: green
+    evidence: stdout no dependency violations
+  - cmd: npm run check:epics
+    result: green
+    evidence: stdout exit 0
+gates:
+  - name: fabric/single-factory.test.ts
+    result: green
+  - name: dark-factory + ralph-hub dark regression
+    result: green
+  - name: typecheck
+    result: green
+  - name: check:arch
+    result: green
+  - name: check:epics
+    result: green
+blockers: []
+provenance:
+  capture: none
+  checkpointId: null
+  manifestRef: null
+notes: >
+  packages/core/src/modules/fabric: buildSingleFactoryPlan mappt Dark-/Feature-
+  Eingaben auf ProjectSpec + eine general-purpose Factory + einen Task
+  (keine Abhängigkeiten). DarkFactory.singleFactoryPlan nach record;
+  Validierung laut ohne Gate-Wirkung. Nächste Aufgabe T96.3.

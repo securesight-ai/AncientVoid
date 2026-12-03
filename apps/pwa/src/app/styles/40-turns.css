@@ -201,7 +201,7 @@
   font-size: var(--text-sm);
 }
 
-/* BUG-0342: die Verdichtung ist eine Fussnote am Zugende — klein und dim, damit sie
+/* BUG-0346: die Verdichtung ist eine Fussnote am Zugende — klein und dim, damit sie
  * nie als letzter (und damit als „die“) Satz eines Zugs gelesen wird. */
 .turn-kontext {
   margin: var(--space-1) 0;

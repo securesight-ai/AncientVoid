@@ -7,14 +7,16 @@
 // @<Merge-SHA>". agenten schreiben den Beleg nicht selbst — das tut `tick` nach dem Merge.
 // Kein LLM: gh + git, deterministisch, JSON-Ausgabe.
 //
-//   node scripts/finish-gate.mjs check --pr <N> [--allow-failed name,…] [--json]
-//   node scripts/finish-gate.mjs merge --pr <N> [--allow-failed name,…]      check, dann Auto-Merge
+//   node scripts/finish-gate.mjs check --pr <N> [--allow-failed name,…] [--ignore name,…] [--json]
+//   node scripts/finish-gate.mjs merge --pr <N> [--allow-failed name,…] [--pending-ok]
+//                                                                         check, dann Auto-Merge; --pending-ok:
+//                                                                         noch laufende Checks sind kein Fehler (Exit 0)
 //   node scripts/finish-gate.mjs tick  --pr <N> --epic P96 --tasks T96.4,T96.5
 //                                                                         Docs-PR mit Beleg-Zeilen, Auto-Merge
 //
 // Exit 0 = fertig; 1 = missing-Liste (abarbeiten, dann wieder aufrufen); 2 = Aufruf falsch.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,13 +50,22 @@ const PR_FIELDS = "number,url,title,state,baseRefName,headRefOid,mergeable,merge
  * Das Urteil über einen PR — rein, aus dem `gh pr view`-Objekt. Jede Check-Zeile zählt:
  * FAILURE blockiert (außer in allowFailed), Ausstehendes blockiert, SKIPPED gilt nicht.
  */
-export function evaluatePr(pr, { allowFailed = [] } = {}) {
+export function evaluatePr(pr, { allowFailed = [], ignore = [] } = {}) {
   const missing = [];
   if (pr.state !== "OPEN") missing.push({ check: "state", detail: `PR ist ${pr.state}, nicht offen` });
   if (pr.baseRefName !== "main") missing.push({ check: "base", detail: `Basis ist ${pr.baseRefName}, nicht main` });
   if (pr.mergeable !== "MERGEABLE") missing.push({ check: "mergeable", detail: `Mergebarkeit: ${pr.mergeable} (${pr.mergeStateStatus ?? "?"})` });
-  const checks = (pr.statusCheckRollup ?? []).map((c) => ({ name: c.name ?? c.context, conclusion: c.conclusion ?? c.state, url: c.detailsUrl ?? c.targetUrl }));
-  if (!checks.some((c) => c.name === REQUIRED_CHECK)) missing.push({ check: REQUIRED_CHECK, detail: `${REQUIRED_CHECK} fehlt im Check-Rollup` });
+  // gh meldet einen laufenden Check mit conclusion "" — wie null behandeln, sonst gilt er als „übersprungen“
+  // (erster Live-Lauf des automerge-Workflows an #704). `ignore` nimmt Check-Zeilen ganz heraus —
+  // der Workflow ignoriert damit seinen eigenen Check, der während der Prüfung immer ausstehend ist.
+  const checks = (pr.statusCheckRollup ?? [])
+    .map((c) => ({ name: c.name ?? c.context, conclusion: c.conclusion || c.state || null, url: c.detailsUrl ?? c.targetUrl }))
+    .filter((c) => !ignore.includes(c.name));
+  // Der Required-Check muss da UND erfolgreich sein — übersprungen (SKIPPED/NEUTRAL) ist kein Grün.
+  const required = checks.find((c) => c.name === REQUIRED_CHECK);
+  if (!required) missing.push({ check: REQUIRED_CHECK, detail: `${REQUIRED_CHECK} fehlt im Check-Rollup` });
+  else if (required.conclusion !== "SUCCESS" && required.conclusion !== "FAILURE" && required.conclusion !== "CANCELLED" && required.conclusion !== "TIMED_OUT" && required.conclusion !== null && required.conclusion !== undefined)
+    missing.push({ check: REQUIRED_CHECK, detail: `${REQUIRED_CHECK} ${required.conclusion} — übersprungen ist kein Grün` });
   for (const c of checks) {
     if (c.conclusion === "SUCCESS" || c.conclusion === "SKIPPED" || c.conclusion === "NEUTRAL") continue;
     if (c.conclusion === "FAILURE" || c.conclusion === "CANCELLED" || c.conclusion === "TIMED_OUT") {
@@ -63,7 +74,8 @@ export function evaluatePr(pr, { allowFailed = [] } = {}) {
     }
     missing.push({ check: c.name, detail: `läuft noch (${c.conclusion ?? "pending"})` });
   }
-  return { ok: missing.length === 0, pr: { number: pr.number, url: pr.url, headSha: pr.headRefOid }, missing, checks };
+  const pendingOnly = missing.length > 0 && missing.every((m) => m.detail.startsWith("läuft noch") || m.check === "mergeable" && m.detail.startsWith("Mergebarkeit: UNKNOWN"));
+  return { ok: missing.length === 0, pendingOnly, pr: { number: pr.number, url: pr.url, headSha: pr.headRefOid }, missing, checks };
 }
 
 export function check(prNumber, opts = {}) {
@@ -123,9 +135,15 @@ export function tick({ pr: prNumber, epic, tasks, cwd = process.cwd() }) {
     git(root, ["worktree", "add", "--quiet", "-b", branch, dir, "origin/main"]);
     writeFileSync(join(dir, file), text);
     git(dir, ["add", file]);
-    git(dir, ["commit", "--quiet", "-m", `. d epic-${epic.toLowerCase()}: Beleg für ${done.join(", ")} nach Merge von PR #${prNumber}\n\nCo-Authored-By: finish-gate <noreply@ancientvoid.local>`]);
+    // Bis drei Aufgaben stehen namentlich im Titel, sonst die Anzahl — die Zusammenfassung
+    // bleibt unter 100 Zeichen (commit-msg-Hook), die Liste steht im Body.
+    const titel = done.length > 3 ? `${done.length} Aufgaben` : done.join(", ");
+    git(dir, ["commit", "--quiet", "-m", `. d epic-${epic.toLowerCase()}: Beleg für ${titel} nach Merge von PR #${prNumber}\n\nAufgaben: ${done.join(", ")}\n\nCo-Authored-By: finish-gate <noreply@ancientvoid.local>`]);
+    // Der pre-push-Hook fährt lint und typecheck — ohne node_modules im Wegwerf-Worktree findet er
+    // eslint nicht (gesehen am Beleg für EPIC-P96). Abhängigkeiten des Aufrufers leihen, nie --no-verify.
+    if (!existsSync(join(dir, "node_modules")) && existsSync(join(root, "node_modules"))) symlinkSync(join(root, "node_modules"), join(dir, "node_modules"), "dir");
     git(dir, ["push", "--quiet", "-u", "origin", branch]);
-    const url = gh(["pr", "create", "--base", "main", "--head", branch, "--title", `. d epic-${epic.toLowerCase()}: Beleg für ${done.join(", ")} nach Merge von PR #${prNumber}`, "--body", `Setzt den Beleg für ${done.map((t) => `**${t}**`).join(", ")} aus PR #${prNumber} (Merge ${evidence.sha}). Erstellt von \`scripts/finish-gate.mjs tick\` — die Checkbox ist Ausgabe des Gates, nicht des Agenten.`]);
+    const url = gh(["pr", "create", "--base", "main", "--head", branch, "--title", `. d epic-${epic.toLowerCase()}: Beleg für ${titel} nach Merge von PR #${prNumber}`, "--body", `Setzt den Beleg für ${done.map((t) => `**${t}**`).join(", ")} aus PR #${prNumber} (Merge ${evidence.sha}). Erstellt von \`scripts/finish-gate.mjs tick\` — die Checkbox ist Ausgabe des Gates, nicht des Agenten.`]);
     gh(["pr", "merge", String(url.split("/").pop()), "--auto", "--merge", "--delete-branch"]);
     return { ok: true, tasks: done, evidence, docsPr: url };
   } finally {
@@ -145,7 +163,9 @@ function parse(args) {
     epic: flag("--epic"),
     tasks: (flag("--tasks") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
     allowFailed: (flag("--allow-failed") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
+    ignore: (flag("--ignore") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
     json: args.includes("--json"),
+    pendingOk: args.includes("--pending-ok"),
   };
 }
 
@@ -162,18 +182,19 @@ function main() {
       console.log(JSON.stringify(tick(opts)));
       return;
     }
-    const r = check(opts.pr, { allowFailed: opts.allowFailed });
+    const r = check(opts.pr, { allowFailed: opts.allowFailed, ignore: opts.ignore });
     if (opts.json) console.log(JSON.stringify(r, null, 2));
     else if (r.ok) console.log(`finish-gate: PR #${r.pr.number} ist fertig — Head ${r.pr.headSha.slice(0, 8)}, ${r.checks.length} Checks grün`);
     else {
       console.error(`finish-gate: PR #${r.pr.number} ist NICHT fertig (Head ${r.pr.headSha.slice(0, 8)}):`);
       for (const m of r.missing) console.error(`  - ${m.check}: ${m.detail}`);
     }
-    if (!r.ok) process.exitCode = 1;
-    else if (opts.command === "merge") {
+    if (r.ok && opts.command === "merge") {
       gh(["pr", "merge", String(r.pr.number), "--auto", "--merge", "--delete-branch"]);
       console.log(`finish-gate: Auto-Merge eingestellt für PR #${r.pr.number}`);
-    }
+    } else if (!r.ok && r.pendingOnly && opts.pendingOk) {
+      if (!opts.json) console.log(`finish-gate: PR #${r.pr.number} wartet auf ${r.missing.length} Check(s) — Head ${r.pr.headSha.slice(0, 8)}`);
+    } else if (!r.ok) process.exitCode = 1;
   } catch (err) {
     fail(err);
   }

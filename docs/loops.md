@@ -128,6 +128,11 @@ Gerät) und läuft ohne Menschen. Jeder Start geht durch die Bremsen des Hubs
 Not-Aus (Vorgabe: aus), Tageslimits, ein offener Lauf je Ziel und Projekt,
 Diff-Grenze. Ohne diese Bremsen lehnt der Connector `dark` ab.
 
+**Dark Fabric (ADR-0143 / EPIC-P96):** Multi-Factory-Projekte teilen denselben
+Execution Core; `hubctl fabric` zeigt DAG/Budget/Evidence. Spur F emittiert
+unter `.factory/evidence/fabric/` ([factory-schnittstelle.md](factory-schnittstelle.md));
+Shadow (`shadowed`) merged nie.
+
 #### Anforderung rein, geprüftes Ergebnis raus (ADR-0133)
 
 1. **Auftrag** ist der Text beim Start (Prompt-Feld) samt der Bug-Datei des
@@ -172,7 +177,21 @@ Diff-Grenze. Ohne diese Bremsen lehnt der Connector `dark` ab.
   `loop.broken` im Verlauf.
 - Connector-Config: `ciPollMs` (Vorgabe 20000), `ghCommand` (Vorgabe `gh`),
   `worktreeDir` (wo Dark-Läufe ihre Worktrees anlegen, ADR-0141; Vorgabe beim
-  State-Verzeichnis bzw. neben dem Projekt).
+  State-Verzeichnis bzw. neben dem Projekt), `pstackDir` (Claude-Code-Harness-
+  Baum der gepinnten pstack-Revision, ADR-0129 §7; ohne Pfad endet Profil
+  `pstack` laut als `loop.broken`).
+
+#### Profil `pstack` (ADR-0129 §7)
+
+Optional, nicht die Vorgabe. Pin `0.15.49`
+(`4d5593ed7f5d978ab643800443aad3d8c131d289` in `cursor/plugins`). Der Connector
+kopiert den Baum nach `.ralph/dark/<session>/pstack` und lädt ihn nur für den
+Agenten-Aufruf (`--plugin-dir` / `CLAUDE_CODE_PLUGIN_DIRS`). `.claude/skills/`
+und die Nutzer-Config bleiben unberührt. `poteto-mode` ja; Playbooks
+`autopilot-full`, `autopilot-stack`, `shipping`, `babysit`, `autonomous-run`
+sind gesperrt. Fingerprint `pstack@<version>+<revision>` steht im `loop.info`.
+Automationsziel `loop` darf `"profile": "pstack"` setzen. Eval-Serie ohne/mit
+Profil: T91.8, nur mit Go und Budget.
 
 #### Rotes Gate: reparieren, fortsetzen, übergeben (ADR-0133)
 
@@ -214,7 +233,8 @@ an, bearbeitet sie aber nicht.
   "target": {
     "kind": "loop", "loop": "ralph-hub", "mode": "dark",
     "project": "/srv/checkouts/mein-repo",
-    "command": "claude -p {prompt}"
+    "command": "claude -p {prompt}",
+    "profile": "pstack"
   }
 }
 ```

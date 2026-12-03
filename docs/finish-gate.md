@@ -35,6 +35,21 @@ Wegwerf-Worktree von `origin/main` als eigener Docs-PR mit Auto-Merge — das
 Checkout des Aufrufers bleibt unberührt, und auf `main` wird nie direkt
 committet. Vor dem Merge gibt es keinen Beleg (das Skript bricht ab).
 
+## Im Pipeline-Betrieb: Label `automerge`
+
+Ein PR mit dem Label **`automerge`** braucht keinen Menschen und keinen Agenten
+am Merge-Knopf: `automerge.yml` prüft ihn nach jedem Ende der `ci`-Workflow-Läufe (`workflow_run`)
+und beim Setzen des Labels mit `finish-gate merge --pending-ok --ignore gate` —
+den eigenen Check lässt er beiseite, er ist während der Prüfung ausstehend. Solange Checks
+laufen, wartet er; ist alles grün, stellt er den Auto-Merge; ist etwas rot,
+meldet der Lauf es und es wird nicht gemerged. Der Wächter läuft dabei in der
+Version von `main`, nicht in der des PRs.
+
+Das Label ist die ausdrückliche Freigabe „darf alleine mergen, wenn alles
+grün ist" — ohne Label passiert nichts. `gh pr merge --auto` allein genügt
+nicht: es wartet nur auf den Required Check, und so gingen #669 und #680 mit
+rotem `e2e-pr` durch `main`.
+
 ## Regel K3 in `check:epics`
 
 Ein Epic, das die Zeile `**Abschluss-Wächter:** finish-gate` trägt, darf

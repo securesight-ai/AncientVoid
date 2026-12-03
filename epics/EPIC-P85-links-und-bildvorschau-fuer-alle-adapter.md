@@ -1,7 +1,7 @@
 # EPIC-P85 — Externe Links im Standardbrowser; Bildvorschau modular für alle Adapter
 
-**Status:** Umsetzung läuft (T85.2, T85.4, T85.5 seit 29.11.2026; T85.1/T85.3 offen — Geräteläufe nach P000) · **Phase:** P85 · **Dauer:** 1–2 Agenten-Wochen · **Tracker:** [#441](https://github.com/securesight-ai/AncientVoid/issues/441); Defekt [BUG-0290 / #440](https://github.com/securesight-ai/AncientVoid/issues/440)
-**Abhängigkeit:** Epic-Gating regulär (P82 grün als letztes abgeschlossene Phase; P83/P84 sind in Umsetzung, P30/P31 bleiben On hold und unberührt). Der ausdrückliche Planungsauftrag erlaubt den Entwurf vor grünen Vorgängern, keine Umsetzung. Geräteabnahme → [P000](EPIC-000-testsuite-fuer-menschen.md).
+**Status:** abgeschlossen 02.12.2026 (Code + automatisierte Tests grün, PR #512) — Geräteläufe nach P000 verschoben (T000.48) · **Phase:** P85 · **Dauer:** 1–2 Agenten-Wochen · **Tracker:** [#441](https://github.com/securesight-ai/AncientVoid/issues/441); Defekt [BUG-0290 / #440](https://github.com/securesight-ai/AncientVoid/issues/440)
+**Abhängigkeit:** Epic-Gating regulär (P82 grün als letztes abgeschlossene Phase; P83/P84 sind in Umsetzung, P30/P31 bleiben On hold und unberührt). Geräteabnahme → [P000](EPIC-000-testsuite-fuer-menschen.md).
 
 ## 1. Ziel
 
@@ -128,30 +128,25 @@ Contract-/Adapter-Wechsel, keine ADR-Pflicht):
 
 ## 4. Aufgaben
 
-- [ ] **T85.1 — Evidenzmatrix Link-Klick** (Code-Sichtung §3.1 als Ausgang;
-  Matrix `supported | unsupported | not_run` mit Datum/Gerät/Installationsart
-  für Desktop-Browser, Android installiert, iOS Home-Screen, Browser-Tab):
-  messen wo `target="_blank"` heute landet; Emulation genügt nicht für
-  OS-Verhalten — Geräteläufe nach P000 delegieren (Gerätetermin notieren).
-  Ohne Messung kein Plattform-Claim.
+- [ ] **T85.1 — Evidenzmatrix Link-Klick** (nach P000 verschoben → T000.48).
 - [x] **T85.2 — Zentrale Link-Klick-Policy** §3.2: Klassifizierung +
   Behandlung an einer Stelle; rote Tests zuerst (`markdown.test.ts` um
   Klassifizierung erweitern, Unit für Policy-Entscheidung; E2E in der Spur
   von `anhang-bilder.spec.ts`: eigener Link bleibt in-app; externer Link im
-  Browser-Modus neuer Tab).
-- [ ] **T85.3 — Plattformwege** solo aus T85.1-Evidenz (intent-URI /
-  sichtbarer Fallback); Fail-loud-Rückmeldung; `fixes BUG-0290`.
+  Browser-Modus neuer Tab). Beleg: PR #512.
+- [ ] **T85.3 — Plattformwege** aus T85.1-Evidenz (nach P000 verschoben → T000.48);
+  Fail-loud-Fallback (`window.open` + Ablage mit URL) ist seit PR #512 aktiv;
+  intent-URI o. ä. nur nach gemessener Evidenz, nie geraten.
 - [x] **T85.4 — Gemeinsamen Tool-Resolver** aus `turns.ts` wiederverwenden:
   `tool-image.ts` auf Resolver umstellen (name-Exaktheit fällt; `tool`-Schlüssel
   werden sichtbar). Rote Tests zuerst je Familie: claude-`Read`+`file_path`,
   codex-`view_image`, opencode/`tool`-Schlüssel, acp-`kind:read` — Fixtures
   existieren bereits oder werden analog `pi-tool-use.json` ergänzt
-  (`tool-image.test.ts` rot→grün).
+  (`tool-image.test.ts` rot→grün). Beleg: PR #512.
 - [x] **T85.5 — Deklarative Registry** §3.4 inkl. Shell-Scan über Resolver;
-  Grenze aider/hermes/jsonrpc dokumentiert sichtbar (kein stiller Drop).
-- [ ] **T85.6 — Doku:** `docs/datei-links-fuer-agenten.md` (Was passiert
-  woorhin — je Client-Weg; Stand je Adapter-Familie), Funktionsinventar S82,
-  `docs/harness-matrix.md`-Fußnote falls sichtbar dargestellt.
+  Grenze aider/hermes/jsonrpc dokumentiert sichtbar (kein stiller Drop). Beleg: PR #512.
+- [x] **T85.6 — Doku:** `docs/datei-links-fuer-agenten.md` (Klick-Policy +
+  Familienstand), Funktionsinventar S82, Fußnote in `docs/harness-matrix.md`.
 
 ## 5. Acceptance Criteria
 
@@ -173,7 +168,7 @@ Contract-/Adapter-Wechsel, keine ADR-Pflicht):
   bestehenden Tests grün.
 - **AC-P85-6:** Menschen-Abnahme (Link-Klick auf den echten Geräten,
   Bildvorschau in echter Pi-/Claude-/Codex-Session) → nach P000 verschoben
-  (P000-Einträge anlegen).
+  (T000.48).
 
 ## 6. Premortem
 

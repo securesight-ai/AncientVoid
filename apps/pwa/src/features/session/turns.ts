@@ -59,7 +59,7 @@ export interface ArtifactsItem {
 }
 
 /**
- * BUG-0342: die Kontext- und Verdichtungs-Meldungen eines Zugs werden zu EINER
+ * BUG-0346: die Kontext- und Verdichtungs-Meldungen eines Zugs werden zu EINER
  * Sammelzeile zusammengezogen. Einzeln standen sie nach der Antwort im Chat, und
  * weil sie den Puffer der offenen Agententexte ins Arbeits-Block zurueckwarfen,
  * versank die Antwort im zugeklappten „Arbeit“-Block — uebrig blieb als letzter

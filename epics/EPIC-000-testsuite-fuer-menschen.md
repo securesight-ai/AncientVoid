@@ -263,6 +263,18 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   Klarheit und unnötige Änderungen je Patch mit Kurzbegründung bewerten.
   Beleg: Datum, anonymisierte Patch-IDs und Einzelurteile.
 
+### Übernommen aus EPIC-P85 (2026-12-02)
+
+- [ ] **T000.48 — Link-Klick und Bildvorschau auf den echten Geräten.**
+  (Herkunft: [EPIC-P85](EPIC-P85-links-und-bildvorschau-fuer-alle-adapter.md)
+  T85.1/T85.3, AC-P85-1/AC-P85-6, [BUG-0290](../bugs/bug-0290-chatlink-geht-nicht-im-standardbrowser-auf.md))
+  Evidenzmatrix `supported | unsupported | not_run` mit Datum/Gerät/
+  Installationsart: Desktop-Browser-Tab, Android installiert, iOS Home-Screen.
+  Externer Chat-Link → Standardbrowser oder sichtbare Rückfall-Ablage mit URL
+  (nie „nichts passiert“); eigener Hub-Link (`#/anhang/<id>`) bleibt in-app.
+  Bildvorschau in einer echten Pi-/Claude-/Codex-Session prüfen. Plattformwege
+  (z. B. intent-URI) nur aus gemessener Evidenz nachziehen. Beleg: Matrix + Urteil.
+
 ### Übernommen aus EPIC-P86 (2026-11-27)
 
 - [ ] **T000.40 — 3D-Tiefe auf den echten Geräten abnehmen.**
@@ -348,6 +360,44 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   ein Wischen scrollt den Verlauf, ohne dass die Bildschirmtastatur auf- oder
   zuklappt. Einmal am Android-Telefon und einmal am iPhone/iPad (sofern
   vorhanden). Beleg: Datum, Gerät, Urteil je Fall.
+
+### Übernommen aus EPIC-P84–P91 (2026-12-02, Abschluss-Go)
+
+- [ ] **T000.49 — P84/P87 Messserien-Ergebnis am Gerät sichten.**
+  (Herkunft: [P84](EPIC-P84-ai-arbeit-evaluation-benchmark.md) AC-P84-7 /
+  [P87](EPIC-P87-messserie-aufgabenklassen.md) DoD) Nach dem ersten
+  Kernserien-Report und der P87-Stufe-1: Statistik → Evaluation öffnen,
+  eine Serie wählen, Rangfolge und Diagnosezeilen lesen; fünf mechanisch
+  erfolgreiche Patches derselben Aufgaben blind auf Klarheit bewerten
+  (ergänzt T000.39). Beleg: Datum, Serie-ID, Kurzurteil.
+
+- [ ] **T000.50 — P88 Empfehlungen und Routing am Handy.**
+  (Herkunft: [P88](EPIC-P88-empfehlungen-routing.md) DoD) Reiter
+  „Empfehlungen“: ohne Daten keine Scheinempfehlung; mit Beleg Begründung
+  und Rohwerte sichtbar; Session anlegen zeigt Vorschlag; Modus `aus`
+  ändert nichts. Offline: Zeitstempel. Beleg: Datum, Gerät, Urteil.
+
+- [ ] **T000.51 — P89 Finetuning-Oberfläche (falls Spur Go).**
+  (Herkunft: [P89](EPIC-P89-eigene-kleine-modelle.md) AC-P89-6) Nur wenn
+  T89.1 Go für mindestens eine Spur: von Datensatz über Training bis
+  aktivem Modell bzw. begründeter Ablehnung durchklicken. Bei No-go:
+  Eintrag mit „No-go, entfällt“ schließen. Beleg: Datum, Spur, Urteil.
+
+- [ ] **T000.52 — P91 Dark-Factory-Probelauf mit echtem Agenten.**
+  (Herkunft: [P91](EPIC-P91-dark-factory-loops-pstack-entire-trails.md)
+  T91.2/T91.3/T91.16) Ein `ralph-hub`/`dark`-Lauf gegen ein kleines
+  freigegebenes Ziel: Bestätigung, Gates, genau ein Merge durch den
+  Connector (oder `blocked` mit benanntem Gate); Abzeichen `dark` sichtbar;
+  Not-Aus stoppt neue Starts. Optional mit Profil `pstack`, wenn freigegeben.
+  Beleg: Datum, Ziel, PR-URL oder Block-Grund.
+
+- [ ] **T000.53 — P99 Entwürfe am echten Handy und Tablet.**
+  (Herkunft: [P99](EPIC-P99-mockup-werkstatt-design-planung.md) AC-P99-12/T99.20)
+  Einen Entwurfs-Satz (`hubctl mockup new …` oder bestehenden) auf Handy und
+  Tablet in der PWA öffnen: Modus „Echt“ ohne Rahmen und ohne seitliches
+  Scrollen, Wechsel der Geräte-Breite (Handy sieht die Mobilregel, Tablet nicht),
+  Hell/Dunkel, Prototyp durchklicken, Prüfstatus lesbar, nach Flugmodus bleibt
+  der letzte Stand mit „Stand von …“ sichtbar. Beleg: Datum, Geräte, Urteil.
 
 ## 5. Acceptance Criteria
 

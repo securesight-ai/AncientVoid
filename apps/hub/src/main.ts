@@ -51,6 +51,7 @@ import {
   internalLoopStarter,
   DarkFactory,
   DarkTriggers,
+  FabricService,
   darkTrails,
   EntireService,
   InMemoryMetrics,
@@ -199,6 +200,8 @@ async function main(): Promise<void> {
   }
   // EPIC-P91 (ADR-0129): Bremsen der Dark Factory; die Config wird bei jeder Frage frisch gelesen.
   // `sessions` entsteht weiter unten — gefragt wird erst zur Laufzeit.
+  // EPIC-P96 T96.11: Fabric-Projektzustand (Observability CLI/UI).
+  const fabric = new FabricService(resolve(dataDir, "fabric"));
   const darkFactory = new DarkFactory({
     root: resolve(dataDir, "dark"),
     configPath,
@@ -765,6 +768,7 @@ async function main(): Promise<void> {
     automations,
     darkFactory,
     darkTriggers,
+    fabric,
     externalJobs,
     forgeTokens: {
       ...(ghTokenFile ? { githubTokenFile: ghTokenFile } : {}),

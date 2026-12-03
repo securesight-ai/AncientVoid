@@ -16,6 +16,7 @@ import { promptWithAttachments } from "@ancientvoid/contracts";
 import { createLivePump, type StreamKind } from "@ancientvoid/contracts"; // ADR-0083
 import { modelsFromCommand } from "@ancientvoid/models";
 import { claudeStreamDelta, normalizeClaudeLine } from "./normalize.ts";
+import { answerDirectControl, usesDirectControl } from "./control-request.ts";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -44,6 +45,8 @@ const ClaudeConfig = z.object({
   /** ADR-0033: adapter-wide fallback when neither the hub nor the session names a mode. */
   permissionMode: z.string().min(1).optional(),
   permissionPrompts: z.enum(["hub", "off"]).default("hub"),
+  /** P87 T87.3: maki erwartet `behavior` direkt in `control_response.response`. */
+  controlResponse: z.enum(["nested", "direct"]).optional(),
   /** ADR-0032: context window of the models this instance runs (tokens),
    * configured — claude does not report it in band. */
   contextWindowTokens: z.number().int().positive().optional(),
@@ -121,6 +124,10 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
   const cfg: ClaudeConfig = ClaudeConfig.parse(config ?? {});
   const procs = new Map<string, LiveClaude>();
   const sessions = new Map<string, SessionMeta>();
+  /** Prozesse, deren Zugende (`result`) der Hub schon als idle kennt. Kommt danach ohne neuen Prompt weiter Inhalt
+   * (Hintergrundjob-Meldung, Claude setzt selbst fort), muss der Hub wieder `working` sehen — sonst endet der
+   * nächste echte Zug ohne `turn_end` und die UI hängt auf „arbeitet“ (Pause war der einzige Ausweg). */
+  const idleReported = new WeakSet<WorkerProcess>();
 
   /** `agent`/`model` are only ever passed on the initial (non-resume)
    * spawn — see ClaudeSessionArgs' doc comment for `agent`; `model` follows
@@ -129,11 +136,12 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
    * `skill` is applied by the caller wrapping `prompt` before calling this
    * (applies to every turn). */
   const askHub = cfg.permissionPrompts === "hub" && !bypassesPermissions(cfg.extraArgs);
+  const directControl = usesDirectControl(cfg.command, cfg.controlResponse);
 
   /** ADR-0018 §3: route permission prompts to the hub, when it offers a
    * bridge. Without one (a hub that doesn't), say so in the tail. */
   async function permissionArgs(ctx: AdapterContext): Promise<string[]> {
-    if (!askHub) return [];
+    if (directControl || !askHub) return [];
     const bridge = await ctx.permissionBridge?.();
     if (!bridge) {
       ctx.emit({ type: "system", summary: "claude: keine Freigabe-Brücke — Tools, die fragen müssten, werden abgelehnt", payload: { kind: "claude.no_permission_bridge" } });
@@ -192,6 +200,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
    * meldet den Zugbeginn — Zugende meldet das result-Event des Streams. */
   function sendPrompt(proc: WorkerProcess, text: string, ctx: AdapterContext): void {
     proc.write(stdinLine(text));
+    idleReported.delete(proc);
     ctx.turn?.("working");
   }
 
@@ -290,6 +299,10 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
           for (const event of normalizeClaudeLine(parsed)) ctx.emit(event);
           continue;
         }
+        if ("type" in parsed && parsed.type === "control_request" && directControl) {
+          void answerDirectControl(parsed as Record<string, unknown>, (line) => proc.write(line), ctx, askHub);
+          continue;
+        }
         if ("type" in parsed && parsed.type === "control_response") {
           const reply = (parsed as { response?: { request_id?: unknown; subtype?: unknown; error?: unknown; response?: { model?: unknown } } }).response;
           const receive = typeof reply?.request_id === "string" ? pending.get(reply.request_id) : undefined;
@@ -307,6 +320,10 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
           if (task.subtype === "task_started") ctx.activity?.({ id: `task:${task.task_id}`, kind: "agent", state: "running", ...(typeof task.description === "string" ? { label: task.description.slice(0, 160) } : {}) });
           if (task.subtype === "task_notification") ctx.activity?.({ id: `task:${task.task_id}`, kind: "agent", state: task.status === "completed" ? "completed" : "failed" });
         }
+        if (idleReported.has(proc) && proc.stdinMode !== "tty" && (task.type === "assistant" || task.type === "stream_event" || task.type === "user")) {
+          idleReported.delete(proc);
+          ctx.turn?.("working");
+        }
         const part = live ? claudeStreamDelta(parsed as Record<string, unknown>) : null;
         if (part) {
           const kind = blockStream.get(part.index) ?? part.stream;
@@ -320,7 +337,10 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
           for (const event of normalizeClaudeLine(parsed, mainModel)) ctx.emit(event);
         }
         if (task.type === "result" && proc.stdinMode !== "tty" &&
-          !(typeof task.queued_turn_count === "number" && task.queued_turn_count > 0)) ctx.turn?.("idle");
+          !(typeof task.queued_turn_count === "number" && task.queued_turn_count > 0)) {
+          idleReported.add(proc);
+          ctx.turn?.("idle");
+        }
       }
     });
 

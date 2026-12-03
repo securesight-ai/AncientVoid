@@ -15,11 +15,13 @@ import { MediaPage } from "../features/media/MediaPage.tsx";
 import { DesktopPage } from "../features/desktop/DesktopPage.tsx";
 import { VaultTabs } from "../features/vault/VaultTabs.tsx";
 import { SwarmsPane } from "../features/swarm/SwarmsPane.tsx";
+import { FabricPane } from "../features/fabric/FabricPane.tsx";
 import { AutomationsPane } from "../features/automations/AutomationsPane.tsx";
 import { StatisticsPage } from "../features/statistics/StatisticsPage.tsx";
 import { TerminalPage } from "../features/terminal/TerminalPage.tsx";
 import { ReleaseNotesPage } from "../features/release-notes/ReleaseNotesPage.tsx";
 import { PentestPage } from "../features/pentest/PentestPage.tsx";
+import { MockupsPage } from "../features/mockups/MockupsPage.tsx";
 import { publishHubStatus } from "../features/shell/hub-status.ts";
 import { getLastSession } from "../features/shell/last-session.ts";
 import { DetachButton } from "../features/windows/DetachButton.tsx";
@@ -221,11 +223,13 @@ export function App({
 
       {shown === "vault" && <VaultTabs {...(vaultFile ? { initialFile: vaultFile } : {})} initialTab={vaultTab} />}
       {shown === "swarms" && <SwarmsPane />}
+      {shown === "fabric" && <FabricPane />}
       {shown === "automationen" && <AutomationsPane />}
       {shown === "statistics" && <StatisticsPage {...(statTab ? { tab: statTab } : {})} />}
       {shown === "terminal" && <TerminalPage />}
       {shown === "releasenotes" && <ReleaseNotesPage />}
       {shown === "pentest" && <PentestPage />}
+      {shown === "mockups" && <MockupsPage />}
       {shown === "dashboard" &&
         (sessions === null ? (
           <div class="empty">{t("common.loading_short")}</div>

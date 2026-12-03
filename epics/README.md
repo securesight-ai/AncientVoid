@@ -1,4 +1,4 @@
-# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P98; P96 Dark Fabric)
+# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P99; P96 Dark Fabric)
 
 **On hold seit 15.11.2026 (Nutzerentscheid): P30 und P31.** Beide bleiben
 im Inventar, sind aber aus Empfehlungen für die nächste Arbeit ausgeschlossen.
@@ -352,22 +352,22 @@ Reihenfolge: P60 quer wie P50–P53 (je Aufgabe eigener Branch/MR nach main; ADR
 
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
 |---|---|---|---|
-| [P85 — Externe Links im Standardbrowser; Bildvorschau modular für alle Adapter](EPIC-P85-links-und-bildvorschau-fuer-alle-adapter.md) | Zentrale Link-Klick-Policy (eigener Ursprung → in-app, extern → Standardbrowser inkl. Plattformwege für installierte Clients; BUG-0290) + deklarativen Visualizer-Registry für die Bildvorschau: das Pi-Feature (`tool-image.ts`, nur exakt `name:"read"`) auf alle Familien mit feingranularen Events ausweiten (claude/cursor `Read`, codex `view_image`, `tool`-Schlüssel-Familie, ACP-`kind:read`) — **Umsetzung läuft**; Quer-Epic; Geräteläufe nach P000; Tracker #441 | 1–2 |
+| [P85 — Externe Links im Standardbrowser; Bildvorschau modular für alle Adapter](EPIC-P85-links-und-bildvorschau-fuer-alle-adapter.md) | Zentrale Link-Klick-Policy + Visualizer-Registry für Bildvorschau über alle Familien mit feingranularen Events (BUG-0290) — **abgeschlossen 02.12.2026** (PR #512); Geräteläufe → P000 T000.48; Tracker #441 | 1–2 |
 
 ## Nutzerauftrag vom 26.11.2026 — 3D-Tiefe und lebendige Oberfläche
 
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
 |---|---|---|---|
-| [P86 — 3D-Tiefe: Fensterflug und lebendige Oberfläche (zuschaltbar)](EPIC-P86-3d-tiefe-fensterflug-lebendigkeit.md) | Stufe 1 (CSS-3D, ohne three.js), „herausgelöst“: Hintergrund weicht zurück (scale + Unschärfe/Abdunkeln über Hinterlegung), Fenster schweben persistend davor, Seitenfenster Milchglas, Ansichten fliegen ein, Press-Tiefe, fokussierte Kachel glüht im zustandsfarbenen Puls; Schalter „3D an/aus“ in Einstellungen, Sidebar (PC) und „Mehr“-Blatt (Handy) mit Kaskade prefers-reduced-motion > Bewegung > 3D, Default an; T86.7 Layout-Orientierung (Kachel-Nummer auf der Karte, Status neben dem Titel), T86.8 Benachrichtigungs-Panel als bündiges Fenster; Doku der Kaskade in docs/einstellungen-empfehlungen.md; **Stufe 2 (three.js) entfallen** per Nutzerentscheid („lightweight und performant“); Blaupause: securesight-Keynote (bunker-world3d) — **Stufe 1 fertig auf `feat/p86-3d-tiefe-stufe1` (PR offen), Nutzer-Vorabnahme 26./27.11.; Rest: T86.4 K2-Messung (Loadtest auf ausdrücklichen Auftrag); Live-Abnahme in P000 T000.40** | keine blockierende (Quer-Epic); P30/P31 On hold unberührt; K2/K10 Messlatte | 1–2 |
+| [P86 — 3D-Tiefe: Fensterflug und lebendige Oberfläche (zuschaltbar)](EPIC-P86-3d-tiefe-fensterflug-lebendigkeit.md) | Stufe 1 + K2-Messung — **abgeschlossen 02.12.2026**; Live-Abnahme P000 T000.40 | Quer-Epic; K2/K10 | 1–2 |
 
 ## Nutzerauftrag vom 27.11.2026 — Messserie, Empfehlungen, eigene kleine Modelle
 
-Alle drei sind **Planungsentwürfe**; Umsetzung und Messlauf brauchen ein
+P87 T87.1–T87.4 in Umsetzung; P88/P89 und der P87-Messlauf brauchen weiter ein
 eigenes Go.
 
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
 |---|---|---|---|
-| [P87 — Wo kleine Modelle kippen](EPIC-P87-messserie-aufgabenklassen.md) | pi, maki, omp, aider, opencode mit lokalen Modellen und GLM, kleine Cloud-Modelle: Klassen, Kontextstufen, Kipppunkt | P84-Werkzeuge; Startfreigabe | 2 + Messzeit |
+| [P87 — Wo kleine Modelle kippen](EPIC-P87-messserie-aufgabenklassen.md) | pi, maki, omp, aider, opencode mit lokalen Modellen und GLM — **T87.1–T87.4 in Umsetzung**; Messlauf auf Freigabe | P84-Werkzeuge; Startfreigabe | 2 + Messzeit |
 | [P88 — Empfehlungen und Routing](EPIC-P88-empfehlungen-routing.md) | Empfehlungen mit Beleglage im UI; eine Auswahl für Sessions, Teams, Loops, Automationen — **T88.8a/T88.8b umgesetzt 02.12.2026** (Loops wählen Agent und Modell aus dem Katalog, ADR-0140; Ziele aus den Projekt-Dokumenten mit Suche, ADR-0142); Rest Entwurf | P84-Ergebnisvertrag; Automatik erst mit P87-Daten | 2–3 |
 | [P89 — Eigene kleine Modelle](EPIC-P89-eigene-kleine-modelle.md) | Arbeitsmodelle und Router finetunen: Mitschnitt, Rechte je Quelle, zurückgehaltene Aufgaben, Nutzung nur bei belegtem Vorteil | P87-Daten (Spur A), P88 (Spur B); Daten-Spike mit Go/No-go | 4–6 |
 
@@ -377,7 +377,7 @@ eigenes Go.
 
 ## Nutzerauftrag vom 29.11.2026 — Dark-Factory-Loops, pstack, Entire-Trails
 
-[P91](EPIC-P91-dark-factory-loops-pstack-entire-trails.md) plant die Betriebsart `dark` für `ralph-hub` (Start auch per Automation, Auto-Merge nur bei grünem `verify` + Review + CI, Not-Aus und Limits), pstack als gepinntes Loop-Profil mit Eval-Beleg über `repoVariant` und eine Entire-Trail-/Checkpoint-Spalte neben dem Git-Graphen. **Planungsentwurf**, Umsetzung braucht ein eigenes Go; Eval-Serie nur mit Budgetfreigabe. Quer-Epic auf P19/P54/P41/P73/P90. Geschätzt 3–4 Agenten-Wochen plus Messzeit.
+[P91](EPIC-P91-dark-factory-loops-pstack-entire-trails.md) Dark-Modus für `ralph-hub` (Automation, Auto-Merge bei Grün, Not-Aus) und Entire-Trails neben Git — **Spur A+C und Spur B T91.5–T91.7 umgesetzt**; T91.8 (Eval pstack) wartet auf Go und Budget. Quer-Epic auf P19/P54/P41/P73/P90. Geschätzt 3–4 Agenten-Wochen plus Messzeit.
 ## Nutzerauftrag vom 29.11.2026 — Kontingent und Strom auf der Statusseite
 
 | Epic | Ergebnis | Abhängigkeit | Agenten-Wochen |
@@ -398,7 +398,7 @@ eigenes Go.
 
 ## Nutzerauftrag vom 01.12.2026 — Dark Fabric (autonome Multi-Factory)
 
-[P96](EPIC-P96-dark-fabric-entire.md) plant Fabric-Admission, Contracts, DAG/Reconciler, Child-Broker, Evidence, Shadow, Fingerprints und Git+Entire-Provenance auf der Hub-Laufzeit; Spur F (Orakel/0058) in `securesight-factory`. Abarbeitung standardmäßig über `ralph-hub` dark, Factory-Tasks getrennt. Architekturanhang: [docs/2026-11-30_dark-fabric-konzept.md](../docs/2026-11-30_dark-fabric-konzept.md). **Planungsentwurf, Umsetzung braucht Go**; Nummer wiederverwendet nach PR #572. Quer-Epic auf P91/P19/P26. Geschätzt 4–6 Agenten-Wochen plus Messläufe.
+[P96](EPIC-P96-dark-fabric-entire.md) liefert Fabric-Admission, Contracts, DAG/Reconciler, Child-Broker, Evidence, Shadow, Fingerprints und Git+Entire-Provenance; Spur F (Orakel/0058) via Factory-Harness-Emission. Abarbeitung `ralph-hub` dark + Factory-Poll. Architekturanhang: [docs/2026-11-30_dark-fabric-konzept.md](../docs/2026-11-30_dark-fabric-konzept.md). **Umsetzung fertig (Dark-Lauf)**; Tasks T96.0–T96.13b + T96.12 + REPAIR-1…3 ([ADR-0143](../docs/adr/0143-dark-fabric.md) Accepted, [Bericht](../docs/2026-12-02_T96.12-qualification-bericht.md), Docs nachgezogen); CI-Gate/`gate` und Retro offen bis Hub-Merge. Nummer wiederverwendet nach PR #572. Quer-Epic auf P91/P19/P26.
 
 ## Nutzerauftrag vom 01.12.2026 — Zugänge nutzen, ohne sie preiszugeben
 [P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md): ein fester Ort für `sudo`, SSH, API-Schlüssel und Datenbanken, dessen Pfad der Chat nennt; neue Zugänge werden erkannt und gemeldet (Stufe 1), danach ein Vermittler unter eigenem Konto, damit Agenten die Werte nicht lesen können (Stufe 2, nach Nutzerfreigabe).
@@ -412,6 +412,9 @@ Test nennen, der sie beweist. Gemessen ist die Paarung heute nicht da: 95 Epics 
 Premortem, aber nur 34 Störfall-Akzeptanzzeilen über alle 98 Dateien. Schreibkonvention
 statt Werkzeug; Nutzen als Messhypothese über vier Wochen; abgeschlossene Epics bleiben
 unberührt.
+
+## Nutzerauftrag vom 02.12.2026 — Mockup-Werkstatt
+[P99](EPIC-P99-mockup-werkstatt-design-planung.md): Seite „Entwürfe“ mit Wireframes in echter Handy-/Tablet-/PC-Breite, Skill-Workflow und `hubctl mockup`; Prüfung (Gates, Render, Review) in M2. **abgeschlossen am 02.12.2026** (Tracker #701; Abnahme am Gerät → P000/T000.53); 5–7 Agenten-Wochen.
 
 ## Reihenfolge & Gating
 

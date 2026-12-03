@@ -3,7 +3,7 @@ import type { NormalizedEvent } from "../../../src/shared/ws.ts";
 import { turnsOf } from "../../../src/features/session/turns.ts";
 
 /**
- * BUG-0342. Nach einer langen Recherche-Antwort (Sitzung „Web Recherche“, seq
+ * BUG-0346. Nach einer langen Recherche-Antwort (Sitzung „Web Recherche“, seq
  * 6690–6698) standen im Chat die Verdichtungs-Meldungen der Hub-Richtlinie
  * „ab 70 % verdichten“. Diese Systemzeilen haben den offenen Agententext in den
  * zugeklappten „Arbeit“-Block zurückgeworfen, deshalb war die letzte sichtbare
@@ -35,7 +35,7 @@ const nachRichFolge = (): NormalizedEvent[] => [
   ereignis({ seq: 6697, type: "system", summary: "session.turn_end", payload: { kind: "session.turn_end" } }),
 ];
 
-describe("turnsOf — BUG-0342: die Antwort bleibt die Antwort", () => {
+describe("turnsOf — BUG-0346: die Antwort bleibt die Antwort", () => {
   it("die Antwort steht als offenes Ereignis da, nicht im Arbeits-Block", () => {
     const items = turnsOf(nachRichFolge(), false);
     const antwort = items.find((item) => item.kind === "event" && item.event.seq === 6690);

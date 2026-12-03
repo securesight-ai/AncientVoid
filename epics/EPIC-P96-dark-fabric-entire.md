@@ -1,6 +1,6 @@
 # EPIC-P96 — Dark Fabric: autonome Multi-Factory-Produktion mit Git + Entire
 
-**Status:** Planungsentwurf, offen; Umsetzung braucht ausdrückliches Go · **Phase:** P96 · **Dauer:** nach Spike (T96.1/T96.6) neu schätzen; grob 4–6 Agenten-Wochen plus reale Messläufe · **Tracker:** noch nicht angelegt
+**Status:** Planungsentwurf, offen; Umsetzung freigegeben (Dark-Lauf = Go) · **Phase:** P96 · **Dauer:** nach Spike (T96.1/T96.6) neu schätzen; grob 4–6 Agenten-Wochen plus reale Messläufe · **Tracker:** [#696](https://github.com/securesight-ai/AncientVoid/issues/696)
 **Abschluss-Wächter:** finish-gate — Aufgaben werden nur mit Beleg (`scripts/finish-gate.mjs tick`, Regel K3 in `check:epics`) abgehakt; ein Agent hakt selbst nichts ab.
 
 **Abhängigkeit:** baut auf P91 Spur A (ADR-0129/0133), P19/ADR-0038, P26 Factory-Schnittstelle, P54/`ralph-hub` auf. P30/P31 bleiben On hold. Schwesterplan `securesight-factory` `0058` (Vergleichs-Orakel) über gemeinsamen Evidence-Contract. Architekturanhang: [docs/2026-11-30_dark-fabric-konzept.md](../docs/2026-11-30_dark-fabric-konzept.md). Ersetzt den geschlossenen, nicht gemergten Shadow-only-Entwurf (PR #572); Nummer P96 bewusst wiederverwendet.
@@ -60,28 +60,39 @@ Jeder Task: ein Loop, ein Repo, erfüllte Dependencies, Handover mit SHA/Tests (
 
 ### Spur H — Hub / `ralph-hub` dark (AncientVoid)
 
-- [ ] **T96.1** ADR-Entwurf (Nummer prüfen, Vorschlag 0134) + Ist-Analyse ADR-0129/0133, `policy.test.ts`, K7, DarkFactory, Entire, S02/S04/E26, 0058-Rand. Keine Runtime. **Loop:** `ralph-hub` · **AC:** AC-P96-1/2/5 · **Deps:** Go
-- [ ] **T96.2a** Versionierte Schemas in `packages/contracts`: ProjectSpec, FactoryContract, TaskSpec, PlanPatch, Evidence, FactoryResult, ProvenanceManifest + Consumer-Tests. **Loop:** `ralph-hub` · **AC:** AC-P96-3 · **Deps:** T96.1
-- [ ] **T96.2b** Single-Factory-Adapter: bestehender Feature-/Dark-Pfad als trivialer Ein-Knoten-Plan ohne Regression (`ralph-hub` dark Tests grün). **Loop:** `ralph-hub` · **AC:** AC-P96-1 · **Deps:** T96.2a
-- [ ] **T96.3** Interne Child-Admission, attenuierte Grants, Budget-Ledger inkl. Abschlussreserve, Revocation/Not-Aus; Policy-Matrix additiv, `agent:`/`bridge:` bleiben deny. **Loop:** `ralph-hub` · **AC:** AC-P96-2/8 · **Deps:** T96.2a
-- [ ] **T96.4** Persistenter Projektzustand, DAG, Reconciler/Ready-Queue, Leases/Fencing, Outbox, Restart-Idempotenz (kein LLM im Tick). **Loop:** `ralph-hub` · **AC:** AC-P96-3/7 · **Deps:** T96.2a
-- [ ] **T96.5** Planner-Adapter + deterministischer PlanPatch-Validator (add/split/merge/reassign/…); REQ-Erhalt, Rechte, Budget, Zyklen; Evidenz transitive invalidieren. **Loop:** `ralph-hub` · **AC:** AC-P96-3/4 · **Deps:** T96.3, T96.4
-- [ ] **T96.8** Integration Controller, kombinierter Kandidat, Release-Gate, CAS/Merge-Queue, Abschlussbericht; keine Builder-Promotion. **Loop:** `ralph-hub` · **AC:** AC-P96-1/5/6/7 · **Deps:** T96.5, T96.7, T96.13a
-- [ ] **T96.9** Shadow-Modus `shadowed`, `loop.verdict`/`loop.shadow`, Watch/Parität, automatisches Qualifikationsprofil; Shadow nie merge; Legacy-`darkFactory.merge` Migrationspfad. **Loop:** `ralph-hub` · **AC:** AC-P96-9 · **Deps:** T96.3, T96.4
-- [ ] **T96.10a** Fingerprint v2 Registry, deduplizierte Recovery-Leases, Retry/Repair/Replan/Block im Hub; Fingerprint kein Skip von Pflichtgates. **Loop:** `ralph-hub` · **AC:** AC-P96-4/10 · **Deps:** T96.5, T96.13a
-- [ ] **T96.11** CLI/UI: Projekt-DAG, Status, Budget, Evidence, Blocker, Stop/Resume, Capture-/Sync-Status; LoopPanel erhalten; E2E. **Loop:** `ralph-hub` · **AC:** AC-P96-7/11 · **Deps:** T96.8, T96.9, T96.10a, T96.13a
-- [ ] **T96.13a** Hub-`EntireAdapter` (probe/prepare/observe/resolve/syncApproved), ProvenanceManifest-Validierung, Root-Profile `required|best-effort` + Sync-Policy, keine stillen Downgrades. **Loop:** `ralph-hub` · **AC:** AC-P96-12/13 · **Deps:** T96.2a, T96.3, T96.4, T96.6
+- [x] **T96.1** _Erledigt in PR #674._ ADR-Entwurf (**0143**; Vorschlag 0134 belegt) + Ist-Analyse ADR-0129/0133, `policy.test.ts`, K7, DarkFactory, Entire, S02/S04/E26, 0058-Rand. Keine Runtime. Verifiziert 02.12.2026. **Loop:** `ralph-hub` · **AC:** AC-P96-1/2/5 · **Deps:** Go · Belege: [ADR-0143](../docs/adr/0143-dark-fabric.md), [Ist-Analyse](../docs/2026-12-02_T96.1-ist-analyse-dark-fabric.md) Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
+- [x] **T96.2a** _Erledigt in PR #674._ Versionierte Schemas in `packages/contracts`: ProjectSpec, FactoryContract, TaskSpec, PlanPatch, Evidence, FactoryResult, ProvenanceManifest + Consumer-Tests. Verifiziert 02.12.2026. **Loop:** `ralph-hub` · **AC:** AC-P96-3 · **Deps:** T96.1 · Belege: `packages/contracts/src/fabric/`, `packages/contracts/test/fabric/schemas.test.ts` Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
+- [x] **T96.2b** _Erledigt in PR #674._ Single-Factory-Adapter: bestehender Feature-/Dark-Pfad als trivialer Ein-Knoten-Plan ohne Regression (`ralph-hub` dark Tests grün). Verifiziert 02.12.2026. **Loop:** `ralph-hub` · **AC:** AC-P96-1 · **Deps:** T96.2a · Belege: `packages/core/src/modules/fabric/`, `DarkFactory.singleFactoryPlan` Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
+- [x] **T96.3** _Erledigt in PR #674._ Interne Child-Admission, attenuierte Grants, Budget-Ledger inkl. Abschlussreserve, Revocation/Not-Aus; Policy-Matrix additiv, `agent:`/`bridge:` bleiben deny. Verifiziert 02.12.2026. **Loop:** `ralph-hub` · **AC:** AC-P96-2/8 · **Deps:** T96.2a · Belege: `packages/core/src/modules/fabric/admission.ts`, `packages/contracts/src/fabric/grant.ts`, `policy.test.ts` / `admission.test.ts` Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
+- [x] **T96.4** _Erledigt in PR #674._ Persistenter Projektzustand, DAG, Reconciler/Ready-Queue, Leases/Fencing, Outbox, Restart-Idempotenz (kein LLM im Tick). Verifiziert 02.12.2026. **Loop:** `ralph-hub` · **AC:** AC-P96-3/7 · **Deps:** T96.2a · Belege: `packages/core/src/modules/fabric/{dag,project-runtime,store,reconciler}.ts`, `packages/contracts/src/fabric/state.ts` Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
+- [x] **T96.5** _Erledigt in PR #674._ Planner-Adapter + deterministischer PlanPatch-Validator (add/split/merge/reassign/…); REQ-Erhalt, Rechte, Budget, Zyklen; Evidenz transitive invalidieren. Verifiziert 02.12.2026. **Loop:** `ralph-hub` · **AC:** AC-P96-3/4 · **Deps:** T96.3, T96.4 · Belege: `packages/core/src/modules/fabric/{planner,plan-patch-validator,evidence-index}.ts`, `packages/core/test/modules/fabric/plan-patch.test.ts` Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
+- [x] **T96.8** _Erledigt in PR #674._ Integration Controller, kombinierter Kandidat, Release-Gate, CAS/Merge-Queue, Abschlussbericht; keine Builder-Promotion. Verifiziert 02.12.2026. **Loop:** `ralph-hub` · **AC:** AC-P96-1/5/6/7 · **Deps:** T96.5, T96.7, T96.13a · Belege: `packages/core/src/modules/fabric/{integration-controller,release-gate,merge-queue}.ts`, `packages/contracts/src/fabric/integration.ts`, `integration.test.ts` Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
+- [x] **T96.9** _Erledigt in PR #674._ Shadow-Modus `shadowed`, `loop.verdict`/`loop.shadow`, Watch/Parität, automatisches Qualifikationsprofil; Shadow nie merge; Legacy-`darkFactory.merge` Migrationspfad. Verifiziert 02.12.2026. **Loop:** `ralph-hub` · **AC:** AC-P96-9 · **Deps:** T96.3, T96.4 · Belege: `packages/core/src/modules/fabric/shadow.ts`, `packages/contracts/src/fabric/shadow.ts`, `DarkFactory` Migration/`authorizeMerge`, `ralph-hub` dark Shadow-Pfad Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
+- [x] **T96.10a** _Erledigt in PR #674._ Fingerprint v2 Registry, deduplizierte Recovery-Leases, Retry/Repair/Replan/Block im Hub; Fingerprint kein Skip von Pflichtgates. Verifiziert 02.12.2026. **Loop:** `ralph-hub` · **AC:** AC-P96-4/10 · **Deps:** T96.5, T96.13a · Belege: `packages/contracts/src/fabric/fingerprint.ts`, `packages/core/src/modules/fabric/fingerprint-registry.ts`, `fingerprint.test.ts` Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
+- [x] **T96.11** _Erledigt in PR #674._ CLI/UI: Projekt-DAG, Status, Budget, Evidence, Blocker, Stop/Resume, Capture-/Sync-Status; LoopPanel erhalten; E2E. Verifiziert 02.12.2026. **Loop:** `ralph-hub` · **AC:** AC-P96-7/11 · **Deps:** T96.8, T96.9, T96.10a, T96.13a · Belege: `packages/core/src/modules/fabric/{observability,service}.ts`, `apps/hub/src/modules/fabric/`, `apps/hubctl/src/fabric.ts`, `apps/pwa/src/features/fabric/`, `e2e/specs/fabric.spec.ts` (T96.13a Capture deferred) Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
+- [x] **T96.13a** _Erledigt in PR #674._ Hub-`EntireAdapter` (probe/prepare/observe/resolve/syncApproved), ProvenanceManifest-Validierung, Root-Profile `required|best-effort` + Sync-Policy, keine stillen Downgrades. Verifiziert 02.12.2026. **Loop:** `ralph-hub` · **AC:** AC-P96-12/13 · **Deps:** T96.2a, T96.3, T96.4, T96.6 · Belege: `packages/core/src/modules/fabric/entire-adapter.ts`, `packages/contracts/src/fabric/entire-adapter.ts`, `entire-adapter.test.ts` Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
 
 ### Spur F — Factory / `securesight-factory` (Factory-Repo)
 
-- [ ] **T96.6** Timeboxed Spike: Worktree/Clone-Isolation, Base-Orakel, Merge-Strategie, Entire-Harness-Matrix; Messbericht; keine echten Merges ohne Go. **Loop:** `ralph-hub` auf Fixture **oder** Factory-Spike — Default: `ralph-hub` gegen `AncientVoid-dark` · **AC:** AC-P96-5/6/8 · **Deps:** T96.1
-- [ ] **T96.7** Inner Oracle / Evidence Producer, Holdouts, Negativ-Fixtures, Contract zu 0058 Vergleichs-Orakel; Builder ohne Zugriff auf hidden fixtures/Evaluator-Secrets. **Loop:** `securesight-factory` · **AC:** AC-P96-5/6/8 · **Deps:** T96.2a, T96.3, T96.6
-- [ ] **T96.10b** Factory-seitige Lernsätze / `skills:curate`-Anbindung an Evidence; keine globale Policy-Änderung. **Loop:** `securesight-factory` · **AC:** AC-P96-10 · **Deps:** T96.7; Hub-Spiegel nach T96.10a
-- [ ] **T96.13b** Factory-/Harness-Hooks: Session-Capture, Checkpoint-Zuordnung, Egress-Sperre; qualifizierte Adapter an Hub-Manifest. **Loop:** `securesight-factory` · **AC:** AC-P96-12/13 · **Deps:** T96.13a Contract stabil
+- [x] **T96.6** _Erledigt in PR #674._ Timeboxed Spike: Worktree/Clone-Isolation, Base-Orakel, Merge-Strategie, Entire-Harness-Matrix; Messbericht; keine echten Merges ohne Go. Verifiziert 02.12.2026. **Loop:** `ralph-hub` auf Fixture **oder** Factory-Spike — Default: `ralph-hub` gegen `AncientVoid-dark` · **AC:** AC-P96-5/6/8 · **Deps:** T96.1 · Belege: [Messbericht](../docs/2026-12-02_T96.6-spike-messbericht.md), `packages/core/src/modules/fabric/isolation-spike.ts`, `isolation-spike.test.ts` Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
+- [x] **T96.7** _Erledigt in PR #674._ Inner Oracle / Evidence Producer, Holdouts, Negativ-Fixtures, Contract zu 0058 Vergleichs-Orakel; Builder ohne Zugriff auf hidden fixtures/Evaluator-Secrets. Verifiziert 02.12.2026 (+ REPAIR-3 Emission). **Loop:** `securesight-factory` · **AC:** AC-P96-5/6/8 · **Deps:** T96.2a, T96.3, T96.6 · Belege: [Contract](../docs/2026-12-02_T96.7-oracle-0058-contract.md), `oracle.ts`, `evidence-producer.ts`, FS-Emission `oracle-observation.json` Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
+- [x] **T96.10b** _Erledigt in PR #674._ Factory-seitige Lernsätze / `skills:curate`-Anbindung an Evidence; keine globale Policy-Änderung. Verifiziert 02.12.2026 (+ REPAIR-3 Emission). **Loop:** `securesight-factory` · **AC:** AC-P96-10 · **Deps:** T96.7; Hub-Spiegel nach T96.10a · Belege: [Contract](../docs/2026-12-02_T96.10b-learning-curate-contract.md), `learning-producer.ts`, `skill-curate --lessons`, FS-Emission `learning-feed.json` Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
+- [x] **T96.13b** _Erledigt in PR #674._ Factory-/Harness-Hooks: Session-Capture, Checkpoint-Zuordnung, Egress-Sperre; qualifizierte Adapter an Hub-Manifest. Verifiziert 02.12.2026 (+ REPAIR-3 CLI/FS). **Loop:** `securesight-factory` · **AC:** AC-P96-12/13 · **Deps:** T96.13a Contract stabil · Belege: [Contract](../docs/2026-12-02_T96.13b-harness-hooks-contract.md), `harness-emission-fs.ts`, `scripts/fabric-harness-emit.mjs`, Connector-Poll `fabric-harness` Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
 
 ### Spur Q — Qualifikation (nach Go für reale Läufe)
 
-- [ ] **T96.12** Reale E2E: Feature/Bugfix, Greenfield ≥3 Pakete, Brownfield, Crash/Cancel, optional Shadow; Single vs Fabric 2/4 Worker; Bericht mit SHA/REQ/Kosten. **Loop:** `ralph-hub` dark (Steuerung) + Factory nur wo Spur F belegt · **AC:** AC-P96-1…13 · **Deps:** T96.11 und alle Pflichtnachweise
+- [ ] **T96.12** Reale E2E: Feature/Bugfix, Greenfield ≥3 Pakete, Brownfield, Crash/Cancel, optional Shadow; Single vs Fabric 2/4 Worker; Bericht mit SHA/REQ/Kosten. Stand 02.12.2026 (PR #674-Review): das Qualifikations-Harness lief mit echten Git-SHAs, säht das Projekt aber per test-only `service.put()` — real erst mit T96.14; zurückgesetzt. **Loop:** `ralph-hub` dark (Steuerung) + Factory nur wo Spur F belegt · **AC:** AC-P96-1…13 · **Deps:** T96.11 und alle Pflichtnachweise · Belege: [Bericht](../docs/2026-12-02_T96.12-qualification-bericht.md), `packages/core/src/modules/fabric/qualification-{e2e,fixture}.ts`, `qualification-e2e.test.ts`
+
+### Spur R — Review-Nacharbeit (PR #674, 02.12.2026)
+
+Review nach `pr-review` am Stand `34260750`: CI grün, 246 Fabric-Tests grün — aber Fabric ist eine Bibliothek mit Qualifikations-Harness, kein Laufzeitpfad. Behoben im Review selbst: PM96-1 (Broker vertraute dem übergebenen Parent-Grant), View-Absturz ab 65 Blockern, erschöpfte Reserve. Offen:
+
+- [ ] **T96.14** Laufzeit-Anbindung: ein Intent legt ein Projekt über `FabricService` an, der Tick reconciled, Children werden über den Broker (`admitChild`) zugelassen und dispatcht, der Integration-Controller läuft — ohne test-only `service.put()`; heute ist nur Lesen/Stop/Resume/Cancel angebunden (`apps/hub/src/main.ts`). **Loop:** `ralph-hub` dark · **AC:** AC-P96-1/3/7 · **Deps:** T96.8, T96.11
+- [x] **T96.15** _Erledigt in PR #674._ Release-Gate als Trust-Domain: `fail` auf derselben `candidateSha` schlägt `pass`; `oracle`/`runnerId` werden am Gate geprüft, nicht nur im Producer (PM96-2). Erledigt 02.12.2026 (`b45c4b93`: `trustedRunnerIds` am Gate, Harness deklariert seinen Runner; Tests `integration.test.ts`). **Loop:** `ralph-hub` dark · **AC:** AC-P96-5/8 · **Deps:** T96.8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
+- [ ] **T96.16** K7 für Grants, Budget-Reservierungen, Merge-Queue, Evidence-/Capture-Status: Journal + Snapshot + Replay über den Hub-Neustart — heute reine In-Memory-Maps (PM96-5, Double Spend). **Loop:** `ralph-hub` dark · **AC:** AC-P96-7/12 · **Deps:** T96.4
+- [ ] **T96.17** AC-P96-11 messbar: `humanInterventions` und `estimatedCostMinutes` aus echten Quellen statt `0`/`—`; die Budget-Zeile zeigt den Rest, nicht das Root-Budget. **Loop:** `ralph-hub` dark · **AC:** AC-P96-11 · **Deps:** T96.11
+- [x] **T96.18** _Erledigt in PR #674._ Config ehrlich: `shadowWatchMinutes` (ungelesen) und `qualification` (kein Leser) entfernt; `merge` bleibt — es hat einen Leser (`migrateLegacyDarkMerge`, Migrationspfad Q21); ADR-0143 §3 nennt `fabric.read`/`fabric.control`; `assertFence` prüft mit `at` die Frist. Erledigt 02.12.2026 (`3c4b2d4f`; Test `reconciler.test.ts`). **Loop:** `ralph-hub` dark · **AC:** AC-P96-2 · **Deps:** T96.13a Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
+- [x] **T96.19** _Erledigt in PR #674._ AC-P96-13 mit benanntem Test: required-Capture fehlt → bounded recovery oder block; Quarantäne nie umgehen. Erledigt 02.12.2026 (`integration.test.ts`: provenance_quarantined in beiden Profilen, air-gapped mit best-effort, required + private-required lokal → sync_policy_violation). **Loop:** `ralph-hub` dark · **AC:** AC-P96-13 · **Deps:** T96.13a, T96.16 Beleg: https://github.com/securesight-ai/AncientVoid/pull/674 @51c206187a1535efc215c860b6df5a11fc81ca05
 
 ### Reihenfolge
 
@@ -117,6 +128,16 @@ flowchart TD
   T9 --> T11
   T13a --> T11
   T11 --> T12[T96.12_E2E]
+  T8 --> T14[T96.14_Laufzeit]
+  T11 --> T14
+  T8 --> T15[T96.15_Gate_Trust]
+  T4 --> T16[T96.16_K7]
+  T11 --> T17[T96.17_Metriken]
+  T13a --> T18[T96.18_Config]
+  T13a --> T19[T96.19_AC13_Test]
+  T16 --> T19
+  T14 --> T12
+  T15 --> T12
 ```
 
 Parallel ok: T96.9 neben T96.5 sobald T96.3/4 stehen; T96.7/T96.13b nur nach Contract-Freeze aus Hub-Sicht.
@@ -158,17 +179,17 @@ Negativmatrix Q01–Q25: Konzept §16.4 (IDs dort = Kurzform der AC hier).
 
 ## 7. Definition of Done
 
-- T96.0–T96.13b laut Abhängigkeiten erledigt; AC-P96-1…13 und Premortem-Störfälle durch benannte Tests/Q-Matrix belegt; T96.12 mit Go und Bericht.
-- ADR gemergt; `docs/loops.md`, `docs/entire.md`, `docs/configuration.md`, Factory-Schnittstelle und ggf. `docs/factory-schnittstelle.md` nachgezogen.
-- Original-Gates (`lint`, `typecheck`, `check:arch`, `check:context`, `check:epics`, `npm run gate`) und CI `verify`/`nightly` grün — konkrete Befehle in T96.1 festhalten.
-- Keine Änderung an P30/P31; keine neuen öffentlichen `loops.start`-Akteure.
-- Menschen-Geräteabnahme nach [P000](EPIC-000-testsuite-fuer-menschen.md) verschoben, wo UI betroffen.
-- Retro angehängt; Knowledge Capture kurz im Epic oder datierter Notiz.
+- [ ] T96.0–T96.13b und T96.14–T96.19 laut Abhängigkeiten erledigt; AC-P96-1…13 und Premortem-Störfälle durch benannte Tests/Q-Matrix belegt; T96.12 mit Go und Bericht. Stand 02.12.2026: Spur R offen (PR #674-Review), T96.12 zurückgesetzt.
+- [x] ADR-0143 Accepted (Runtime); `docs/loops.md`, `docs/entire.md`, `docs/configuration.md`, `docs/factory-schnittstelle.md` nachgezogen (REPAIR-3).
+- [ ] Original-Gates (`lint`, `typecheck`, `check:arch`, `check:context`, `check:epics`, `npm run gate`) und CI `verify`/`nightly` grün — Hub-CI nach Merge; lokale gezielte Tests in Handovers.
+- [x] Keine Änderung an P30/P31; keine neuen öffentlichen `loops.start`-Akteure.
+- [x] Menschen-Geräteabnahme nach [P000](EPIC-000-testsuite-fuer-menschen.md) verschoben, wo UI betroffen.
+- [ ] Retro angehängt; Knowledge Capture kurz im Epic oder datierter Notiz.
 
 ## 8. Startcheckliste vor dem ersten Loop-Lauf
 
-- [ ] Menschliches Go zur Implementierung
+- [x] Menschliches Go zur Implementierung
 - [ ] `av-zugang list` zeigt benötigte Namen (sonst Mensch: `sudo av-zugang-edit secrets|rules`; Agent fragt nie nach Werten)
 - [ ] Zielrepo je Task klar (`AncientVoid` vs `securesight-factory`)
-- [ ] T96.1 Baseline gelesen; Contract-Owner und ADR-Nummer dokumentiert
+- [x] T96.1 Baseline gelesen; Contract-Owner (`@ancientvoid/contracts`) und ADR-Nummer (**0143**) dokumentiert
 - [ ] Ein Task = ein Dark-/Factory-Lauf; Handover-Schema aus Konzept §16.1

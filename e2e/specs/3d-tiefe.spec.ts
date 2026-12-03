@@ -1,4 +1,4 @@
-import { test, expect, enableProductDepth3d } from "../support/fixtures.ts";
+import { test, expect, enableProductDepth3d, hostedRunner, sessionTab } from "../support/fixtures.ts";
 
 /**
  * EPIC-P86 T86.1–T86.3: die Tiefenebene. Geprüft wird über die computed
@@ -107,5 +107,71 @@ test.describe("3D-Tiefe", () => {
     await expect(toggle).toBeChecked();
     await expect(sidebar).toHaveAttribute("aria-pressed", "true");
     expect(await app.evaluate(() => document.documentElement.getAttribute("data-ctx-3d"))).toBe("on");
+  });
+});
+
+/** EPIC-P86 T86.4b / AC-P86-4: Session-Tail bei 30 ev/s mit 3D an bleibt unter 200 ms. */
+test.describe("P86 K2 mit 3D an", () => {
+  test.skip(hostedRunner, "BUG-0163: Frame-Budget-Messlatte misst lokale Hardware");
+  test.use({ hubOptions: { dummyAutoStop: 0, dummyEventsPerSecond: 30 } });
+  test("30 Events/s mit Produkt-3D ohne Frame-Lag über 200 ms @desktop", async ({ app, hub }, info) => {
+    await enableProductDepth3d(app);
+    await expect.poll(() => app.evaluate(() => document.documentElement.getAttribute("data-ctx-3d"))).toBe("on");
+    const id = await hub.createSession({ adapter: "dummy", prompt: "P86 K2 3D an" });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await expect(app.locator(".tail-scroll")).toBeVisible();
+    await sessionTab(app, "Verlauf");
+    await app.getByRole("button", { name: "Debuggen", exact: true }).click();
+    await app.evaluate(() => {
+      const times: Record<string, number> = {};
+      (window as unknown as { k2Rendered: Record<string, number> }).k2Rendered = times;
+      const root = document.querySelector(".tail-scroll")!;
+      let scheduled = false;
+      new MutationObserver(() => {
+        if (scheduled) return;
+        scheduled = true;
+        requestAnimationFrame(() => {
+          scheduled = false;
+          const now = Date.now();
+          root.querySelectorAll<HTMLElement>(".event[data-seq]").forEach((node) => {
+            times[node.dataset.seq!] ??= now;
+          });
+        });
+      }).observe(root, { childList: true, subtree: true });
+    });
+    const rounds: { renderMax: number; renderP95: number; rendered: number; events: number }[] = [];
+    for (let round = 0; round < 3; round++) {
+      const before = (await hub.events(id)).length;
+      const measurementStart = Date.now();
+      await app.evaluate(
+        async () =>
+          new Promise<void>((resolve) => {
+            const start = performance.now();
+            const tick = (now: number) => {
+              if (now - start >= 2100) resolve();
+              else requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+          }),
+      );
+      const events = (await hub.events(id)).length - before;
+      const renderedAt = await app.evaluate(() => (window as unknown as { k2Rendered: Record<string, number> }).k2Rendered);
+      const journal = (await hub.api<{ seq: number; ts: string }[]>(`/api/sessions/${id}/events?limit=2000`)).body;
+      const lags = journal
+        .filter((e) => Date.parse(e.ts) >= measurementStart && renderedAt[e.seq] !== undefined)
+        .map((e) => renderedAt[e.seq]! - Date.parse(e.ts))
+        .sort((a, b) => a - b);
+      expect(lags.length).toBeGreaterThanOrEqual(45);
+      const result = { renderMax: Math.max(...lags), renderP95: lags[Math.floor(lags.length * 0.95)]!, rendered: lags.length, events };
+      rounds.push(result);
+      expect(events).toBeGreaterThanOrEqual(45);
+      expect(result.renderMax).toBeLessThan(200);
+    }
+    await hub.api(`/api/sessions/${id}/stop`, { body: {} });
+    console.log("P86 K2 3D-on", JSON.stringify(rounds));
+    await info.attach("k2-p86-3d.json", {
+      body: JSON.stringify({ date: new Date().toISOString(), depth3d: "on", node: process.version, rounds }),
+      contentType: "application/json",
+    });
   });
 });

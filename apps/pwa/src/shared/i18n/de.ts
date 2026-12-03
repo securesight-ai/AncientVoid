@@ -9,6 +9,7 @@ import { de as inference } from "./de/inference.ts";
 import { de as hosts } from "./de/hosts.ts";
 import { de as evaluation } from "./de/evaluation.ts";
 import { de as pentest } from "./de/pentest.ts";
+import { de as mockups } from "./de/mockups.ts";
 
 export const de = {
   ...dock,
@@ -19,6 +20,7 @@ export const de = {
   ...hosts,
   ...evaluation,
   ...pentest,
+  ...mockups,
 
   "settings.language.title": "Sprache",
   "settings.language.hint": "Gerät-Einstellung; folgt dem System beim ersten Start. Ein Wechsel lädt neu — Entwürfe bleiben erhalten.",

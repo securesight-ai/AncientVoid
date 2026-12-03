@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { LOOP_NEW, spawnArgv } from "@ancientvoid/contracts";
 import type { Ack, AdapterContext, HealthReport, LoopCapabilities, LoopConnector, LoopControlInput, LoopIo, LoopOnboardResult, LoopStartSpec, SessionHandle } from "@ancientvoid/contracts";
-import { listFiles, readJson, tailLines, under } from "./files.ts";
+import { listDirs, listFiles, readJson, tailLines, under } from "./files.ts";
 
 /** Standard-Modellauswahl je Provider (factory-Policy 2026-10); via
  * `loops[].config.models` in hub.config.json ersetzbar. Der Wert „provider/model“
@@ -409,6 +409,41 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
         note(ctx, "loop.notify", `Fehlerbeleg ${art}: ${s(v.grund, 120) ?? "?"}`, compact({ level: "factory", reason: s(v.grund, 200), at: s(v.zeit, 40), fundstelle: s(v.fundstelle, 120) }));
       }
       run.cursor.notified = [...run.cursor.notified, name].slice(-KEEP_NOTIFIED);
+      touched = true;
+    }
+    // EPIC-P96 T96.13b: Fabric-Harness-Bundles (Hub liest, schreibt nie).
+    const fabricRoot = under(dir, "fabric");
+    for (const attempt of await listDirs(fabricRoot)) {
+      if (!/^[a-z][a-z0-9-]{0,63}$/.test(attempt)) continue;
+      const key = `fabric:${attempt}:bundle.json`;
+      if (run.cursor.notified.includes(key)) continue;
+      const doc = await readJson(under(fabricRoot, attempt, "bundle.json"));
+      if (!doc.ok) {
+        if (doc.reason === "invalid") {
+          broken(run, ctx, `fabric:${attempt}`, `Fabric-Bundle ${attempt} ist kein gültiges JSON`);
+        }
+        continue;
+      }
+      const v = doc.value;
+      if (v.schemaVersion !== 1) {
+        broken(run, ctx, `fabric:${attempt}`, `Fabric-Bundle ${attempt}: schemaVersion ${String(v.schemaVersion)} statt 1`);
+      } else {
+        const emissions = Array.isArray(v.emissions) ? v.emissions.length : 0;
+        note(
+          ctx,
+          "loop.info",
+          `Fabric-Harness ${attempt}: ${emissions} Emissionen · capture=${s(v.captureStatus, 40) ?? "?"}`,
+          compact({
+            source: "fabric-harness",
+            attemptId: attempt,
+            emissions,
+            captureStatus: s(v.captureStatus, 40),
+            syncStatus: s(v.syncStatus, 40),
+            profile: s(v.profile, 40),
+          }),
+        );
+      }
+      run.cursor.notified = [...run.cursor.notified, key].slice(-KEEP_NOTIFIED);
       touched = true;
     }
     if (touched) save(run);

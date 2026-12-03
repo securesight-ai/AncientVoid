@@ -2,7 +2,7 @@
 
 **Art:** referenz
 
-**Stand:** 2026-11-28 (P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84/S85 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen, Eingabe leeren)) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
+**Stand:** 2026-12-02 (P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84/S85 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen, Eingabe leeren); S82 um Link-Policy/Visualizer-Registry (EPIC-P85) ergänzt) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
 geht keine Funktion verloren. · **Gate:** [`e2e/specs/funktionsinventar.spec.ts`](../e2e/specs/funktionsinventar.spec.ts)
 
 Jede Zeile ist eine Funktion, die ein Mensch in der PWA erreichen kann. Die letzte Spalte
@@ -13,7 +13,8 @@ nennt den Nachweis:
   Spec dieselben IDs führen.
 - `spec:<datei>` — die Funktion braucht einen besonderen Zustand (laufender Zug, Freigabe,
   zweites Gerät …) und ist in diesem bestehenden Spec belegt. Der Inventar-Spec prüft, dass
-  die Datei existiert.
+  die Datei existiert. Mehrere Specs als Nachweis einer Funktion: `spec:a.spec.ts, b.spec.ts`
+  (jede muss existieren).
 
 **Regeln.** Ein Umbau ändert Weg, Zeile und Spec-Eintrag im selben Commit. Eine Zeile entfällt
 nur mit dokumentierter Nutzerentscheidung (Datum, Wortlaut in der Zeile). Obergrenze für
@@ -115,6 +116,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G81 | Pentest-Seite: Backend-Status sichtbar; gelistetes Ziel mit Profil und Werkzeug scannen; Funde und Rohoutput aus der Antwort; Verlauf aus dem Hub-Journal; Ziel außerhalb der Allowliste bricht sichtbar ab; ohne Backend erklärt die Seite die Lage | Dock „Mehr“ → „Pentest“ | EPIC-P80 / ADR-0118 | spec:pentest-seite.spec.ts |
 | G82 | Evaluation je Repo: Serien nach Repository getrennt; A/B-Vergleich (Kontext-, Skill-, Hook-, Guardrail-, Regeländerung) mit Befund je Aufgabe (verbessert/verschlechtert/kein Mehrwert/Evidenz fehlt), Prüfwerten beider Arme, Laufbeleg-Links und konkretem nächsten Prüfschritt; registrierte Messprotokolle starten direkt von der Seite, Laufzustand und Abbrüche bleiben sichtbar; ein Repo ohne Korpus nennt den fehlenden Vorbereitungsschritt | Statistik → Evaluation: Repository wählen, ggf. „Vergleich starten“ | EPIC-P90 / ADR-0126 (Nachtrag P90) | spec:evaluation.spec.ts |
 | G83 | Zugänge: Pfad der Zugangsdatei mit Kopieren, hinterlegte Namen, Dateiprobleme, offene Hinweise, Funde der Rechner-Überwachung mit Rechte-/Passphrase-Warnung, „Jetzt prüfen“; Grenze der Stufe sichtbar; mit Vermittler dessen Pfade, Regeln mit Bereitschaft, noch nicht umgezogene Namen, Ausfall und docker-Warnung; nie ein Wert. Eingaben mit Geheimnis werden angehalten („Trotzdem senden“) | Einstellungen → „Zugänge“; Meldung in der Glocke führt dorthin | EPIC-P97 / ADR-0137, ADR-0139 | spec:zugaenge-hinweis.spec.ts |
+| G84 | Dark Fabric: Projektliste mit Phase/Topologie/Blockern; Detail mit DAG, Budget (Laufzeit/Reserve), Evidence-Zählern, Capture/Sync-Status; Soft-Stop, Resume und Cancel mit Bestätigung; LoopPanel der Session unverändert | Dock „Mehr“ → „Fabric“ | EPIC-P96 / ADR-0143 | spec:fabric.spec.ts |
 
 ## Session
 
@@ -204,7 +206,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S79 | Diktat-Aufnahmen bleiben als Sprachnachricht in der Ablage (drei neueste, höchstens 12 MB) und lassen sich neu erkennen — auch nach einem Ausfall der eigenen Erkennung; ersetzt wird nur ein unveränderter Text | Composer → Ablage → Sprachnachricht → „neu erkennen“ | ADR-0092 (Nachträge) | spec:voice-local.spec.ts |
 | S80 | Die Ablage nimmt beim Wiederkommen auch extern Kopiertes auf — Text als „Andere App“, Screenshots als Bild-Stufe mit Vorschaubild — und hängt ein solches Bild an die Session an | Ablage-Blatt; automatisch beim Fokus | ADR-0093 | spec:clipboard-aussen.spec.ts |
 | S81 | Welche Spracheingabe ein Gerät benutzt, ist pro Gerät wählbar — Automatisch, Lokal (Hub) oder Browser (meist Cloud) — mit ehrlicher Quellenangabe, und „Lokal“ fällt nie still in die Cloud zurück | Mikro-Knopf gedrückt halten (Menü) oder Einstellungen → Spracheingabe | ADR-0095 (mit Nachtrag) | spec:stt-modus.spec.ts |
-| S82 | Ein Screenshot aus der Zwischenablage oder eine abgelegte Bilddatei wird mit einem Einfügen zum Anhang der Nachricht; die Chat-Zeile zeigt ein Vorschaubild, und ein Tipp — oder der Bild-Link eines Agenten — öffnet das Vollbild | Eingabefeld: Einfügen oder Ablegen; Vorschaubild in der Chat-Zeile; Link `#/anhang/<id>` | — | spec:anhang-bilder.spec.ts |
+| S82 | Screenshot/Bilddatei als Anhang mit Vorschaubild; Agenten-Bildlese zeigt Vorschau über die Visualizer-Registry (alle Familien mit feingranularen tool_use-Ereignissen); externer Chat-Link öffnet den Standardbrowser bzw. die Ablage-Rückmeldung, eigener Hub-Link bleibt in-app | Eingabefeld: Einfügen/Ablegen; Chat-Vorschau; Link `#/anhang/<id>`; Klick-Policy | EPIC-P85 / BUG-0290 | spec:anhang-bilder.spec.ts, link-policy.spec.ts |
 | S83 | Der erste Gedanke einer Sitzung bleibt: der unveränderliche Ursprung steht in Kopf und Karte; der änderbare Fokus (Umbenennung, thematisch abweichende Übergabe, Modell-Bitte) übersteuert den Titel, und eine angenommene Übergabe trägt das ↪-Badge, ohne den Titel zu beschlagnahmen | Sitzungskopf/Karte: Ursprungszeile, Fokus als Titel, ↪-Badge; „⋯“ → „Umbenennen“ | EPIC-P90 / ADR-0127 | spec:session-naming.spec.ts |
 | S84 | Kopf kürzt sich selbst: Titel und Ursprungszeile sind je eine Zeile mit Auslassung — der Kopf fraß sonst die Bildfläche (am Handy gemessen ~160 px Höhe allein für den Ursprung). Antippen klappt beide Zeilen aus und wieder zu | Sitzungskopf: Titel oder Ursprungszeile antippen | Nutzerwunsch 28.11.2026 | spec:session-naming.spec.ts |
 | S85 | Eingabe mit einem Tipp leeren, statt den Text von Hand zu löschen; die Taste taucht erst mit Inhalt auf | Composer → „×“ (zwischen Ablage und Maximieren) | Nutzerwunsch 28.11.2026 | spec:qol.spec.ts |

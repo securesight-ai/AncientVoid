@@ -111,4 +111,16 @@ export default tseslint.config(
       },
     },
   },
+  {
+    // EPIC-P99 T99.9a: Prototyp-Skript des Entwurfs-Baukastens läuft im Browser (Sandbox-Iframe), nicht in Node.
+    files: ["docs/mockups/_kit/wire.js"],
+    languageOptions: {
+      sourceType: "script",
+      globals: {
+        document: "readonly",
+        Element: "readonly",
+        parent: "readonly",
+      },
+    },
+  },
 );

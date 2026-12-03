@@ -311,6 +311,12 @@ async function main(): Promise<void> {
       await scanCommand(args);
       break;
     }
+    case "fabric": {
+      // EPIC-P96 T96.11: Fabric-Projekt-DAG/Status/Stop/Resume (AC-P96-11).
+      const { runFabric } = await import("./fabric.ts");
+      await runFabric(args);
+      break;
+    }
     case "backup": {
       const sub = args[0] ?? usage();
       const option = (name: string): string => {
@@ -350,6 +356,12 @@ async function main(): Promise<void> {
       // EPIC-P97 T97.5: local, reads the secrets file itself — no hub, no token.
       const { secretsCommand } = await import("./secrets.ts");
       process.exitCode = await secretsCommand(args);
+      break;
+    }
+    case "mockup": {
+      // EPIC-P99 T99.8: lokal, liest das Projekt selbst — kein Hub, kein Token.
+      const { mockupCommand } = await import("./mockups.ts");
+      process.exitCode = await mockupCommand(args);
       break;
     }
     case "worktrees": {

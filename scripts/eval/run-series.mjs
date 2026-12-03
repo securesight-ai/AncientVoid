@@ -58,7 +58,6 @@ export async function runSeries(api, root, scratch, series, plan, { resume = fal
       }
     }
   };
-  await runJobs(jobs, plan.config.parallelCloudRuns, attemptJob);
   // ADR-0128: Zeitlimit und offene Rückfrage sind Ergebnisse — der Lauf wird erfasst
   // (Fehlerquote 1, partielle Token/Kosten), nicht nur in aborted.jsonl sichtbar.
   const engineHung = async (arm) => {
@@ -163,6 +162,7 @@ export async function runSeries(api, root, scratch, series, plan, { resume = fal
       throw new Error(`P84 ${series}/${key} at ${directory}: ${error.message}`, { cause: error });
     }
   }
+  await runJobs(jobs, plan.config.parallelCloudRuns, attemptJob);
   return receipts;
 }
 

@@ -32,7 +32,7 @@ export function readCorpus(file) {
   const expected = digest.parse(readFileSync(file ? `${file}.sha256` : new URL("corpus.sha256", import.meta.url), "utf8").trim());
   const hash = createHash("sha256").update(bytes).digest("hex");
   if (hash !== expected) throw new Error("P84 corpus hash mismatch");
-  const { tasks } = z.strictObject({ version: z.literal(1), tasks: z.array(taskSchema).min(file ? 1 : 12).max(20) }).parse(JSON.parse(bytes));
+  const { tasks } = z.strictObject({ version: z.literal(1), tasks: z.array(taskSchema).min(file ? 1 : 12).max(25) }).parse(JSON.parse(bytes));
   if (new Set(tasks.map(({ id }) => id)).size !== tasks.length) throw new Error("Duplicate P84 task ID");
   for (const task of tasks) new RegExp(task.selector);
   return { hash, tasks };

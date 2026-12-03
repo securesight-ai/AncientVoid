@@ -1,7 +1,7 @@
 ---
 id: BUG-0341
 slug: dark-lauf-reparatur-sieht-den-fehler-nicht
-status: in-progress
+status: done
 severity: S2
 area: loops
 instance: ci
@@ -70,3 +70,8 @@ verify  2026-12-02T05:45:12.0422596Z ##[error]Process completed with exit code 1
 |---|---|---|
 | Unit | `ralph-hub.dark-autonomy.test.ts` „CI rot mit Guard-Annotation → der Grund nennt den Guard" | neu; vorher Grund „CI rot: verify" ohne Guard, `run view` statt `api` |
 | Unit | `annotationsToText` (reine Funktion) | neu |
+
+## Abschluss
+
+Fix gemergt über PR #682 (Commit `cf0f7827`) — Akte und Issue damit deckungsgleich
+(Triage des Drift-Audits #587, EPIC-P94 T94.5; Gates des Fix-PRs grün).

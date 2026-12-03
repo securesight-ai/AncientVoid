@@ -36,6 +36,7 @@ Usage:
   hubctl workspace logs <sessionId> <serviceId>     service logs (truncated tail)
   hubctl workspace retry <sessionId>                manual retry after failed setup
   hubctl workspace preview <sessionId> <serviceId>  preview URL with 5-minute ticket
+  hubctl fabric list|status|stop|resume|cancel   fabric projects (EPIC-P96)
   hubctl main-sync <sessionId> [--check|--apply]    measurement/dry run or merge origin/main (EPIC-P67)
   hubctl main-sync --project <path> [--check|--apply]   all worktree sessions of the project
   hubctl main-sync --settings                       main-sync settings (global + overrides)
@@ -53,6 +54,7 @@ Usage:
   hubctl automations run-now <id>                   own run now; the result comes from the referenced execution
   hubctl automations resolve <id> <claimKey> --note <text>  abandon an unclear start without a reference, releases the plan (ADR-0072)
   hubctl scan <target> [--profile quick|services|full|mission] [--backend <id>] [--goal <text>]   scan via the pentest backend — same route as the PWA (EPIC-P80, EPIC-P93)
+  hubctl mockup new|validate|verify|review-brief|review-merge|compare|components|manifest|doctor   create and check mockups (local, EPIC-P99)
   hubctl backup create --config <hub.config.json> --out <file> --key-file <file>
   hubctl backup restore --archive <file> --data-dir <empty-dir> --config-out <file> --key-file <file>
   hubctl backup prune --dir <archive-dir> --keep <count> [--apply]   preview unless --apply

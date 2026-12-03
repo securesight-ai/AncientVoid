@@ -8,8 +8,9 @@ import type { PromptRecommendation, SkillArtifact, RewriteEngine, SkippedEngine,
 import type { KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, KnowledgeSourceInputRaw, KnowledgeSourceView } from "@ancientvoid/contracts";
 import type { PentestJobDetail, PentestScanJob, PentestSettingsResponse, PentestStatus, PentestTargetsResponse, ScanProfile, ScanTargetEntry, ScanTool, ScanToolDecl } from "@ancientvoid/contracts";
 export type { PromptRecommendation, SkillArtifact, RewriteEngine, SkippedEngine };
-import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, BrowserAction, BrowserFeedbackInput, BrowserPick, BrowserStatus, BrowserTestCase, BrowserTestRun, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, GraphDiagnosis, GraphReport, ProjectTrust, FileRange, TreeListing, LoopInfo, LoopOnboardResult, LoopSpec, LoopTarget, ReleaseNotesDetail, ReleaseNotesListReport, SttStreamTicket, TerminalList, TerminalTarget, TerminalTicket, VaultBrowse, VaultFile, VaultListing, VaultRead, VaultState, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
-import type { EntireCheckpoint, EntireResult, EntireTimeline, EntireTrails, VcsSurfacesReport } from "@ancientvoid/contracts";
+import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, BrowserAction, BrowserFeedbackInput, BrowserPick, BrowserStatus, BrowserTestCase, BrowserTestRun, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, GraphDiagnosis, GraphReport, ProjectTrust, FileRange, TreeListing, LoopInfo, LoopOnboardResult, LoopSpec, LoopTarget, ReleaseNotesDetail, ReleaseNotesListReport, DesignPlan, MockupSetSummary, SttStreamTicket, TerminalList, TerminalTarget, TerminalTicket, VaultBrowse, VaultFile, VaultListing, VaultRead, VaultState, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
+import type { ComponentSearchResult } from "@ancientvoid/contracts";
+import type { EntireCheckpoint, EntireResult, EntireTimeline, EntireTrails, FabricProjectSummary, FabricProjectView, VcsSurfacesReport } from "@ancientvoid/contracts";
 export type { TerminalTarget };
 import type { TtsSettingsPatch, TtsSettingsView, TtsStatusResponse } from "@ancientvoid/contracts";
 import type { SessionTextSearchResponse, TranscriptRole, UnifiedSearchResponse } from "@ancientvoid/contracts";
@@ -1454,6 +1455,16 @@ function createHubApi(P: (path: string) => string) {
   releaseNotes: (target: string) => api<ReleaseNotesListReport>(P(`/api/release-notes?${target}`)),
   releaseNotesDetail: (target: string, mergeSha: string) =>
     api<ReleaseNotesDetail>(P(`/api/release-notes/detail?${target}&merge=${encodeURIComponent(mergeSha)}`)),
+  /** EPIC-P99 (ADR-0144): Entwürfe — lesen, selbstenthaltende Ansicht, Entscheidung. */
+  mockups: (target: string) => stamped<{ sets: MockupSetSummary[] }>(P(`/api/mockups?${target}`)),
+  mockup: (id: string, target: string) => stamped<{ summary: MockupSetSummary; plan: DesignPlan | null; report: unknown }>(P(`/api/mockups/${encodeURIComponent(id)}?${target}`)),
+  mockupRender: async (id: string, target: string, path: string): Promise<{ html: string; unresolved: number; cachedAt: string | null }> => {
+    const res = await apiResponse(P(`/api/mockups/${encodeURIComponent(id)}/render?${target}&path=${encodeURIComponent(path)}`));
+    return { html: await res.text(), unresolved: Number(res.headers.get("x-mockup-unresolved") ?? 0) || 0, cachedAt: res.headers.get("X-AncientVoid-Cached-At") };
+  },
+  mockupComponents: (target: string, text: string) => api<ComponentSearchResult>(P(`/api/mockups/components?${target}&text=${encodeURIComponent(text)}`)),
+  mockupDecide: (id: string, target: string, body: { variants: Record<string, string>; reason?: string }) =>
+    api<{ decision: unknown }>(P(`/api/mockups/${encodeURIComponent(id)}/decision?${target}`), { method: "POST", body: JSON.stringify(body) }),
   /** EPIC-P49 (ADR-0063): Knowledge Vault — Menschenfläche, Agenten bekommen 403. */
   vaultState: () => api<VaultState>(P("/api/vault/state")),
   vaultBrowse: (path?: string) => api<VaultBrowse>(P(`/api/vault/browse${path ? `?path=${encodeURIComponent(path)}` : ""}`)),
@@ -1759,6 +1770,12 @@ function createHubApi(P: (path: string) => string) {
   editQueued: (id: string, queueId: string, patch: QueuePatch) =>
     api<Ack>(P(`/api/sessions/${id}/queue/${queueId}`), { method: "PATCH", body: JSON.stringify(patch) }),
   /** EPIC-P40/EPIC-P60/EPIC-P83: Agenten-Swarms (Run→Team→Swarm, ADR-0077/0123). */
+  /** EPIC-P96 T96.11: Fabric-Observability. */
+  fabricList: async () => (await api<{ projects: FabricProjectSummary[] }>(P("/api/fabric/projects"))).projects,
+  fabricGet: (id: string) => api<FabricProjectView>(P(`/api/fabric/projects/${encodeURIComponent(id)}`)),
+  fabricStop: (id: string) => api<FabricProjectView>(P(`/api/fabric/projects/${encodeURIComponent(id)}/stop`), { method: "POST", body: "{}" }),
+  fabricResume: (id: string) => api<FabricProjectView>(P(`/api/fabric/projects/${encodeURIComponent(id)}/resume`), { method: "POST", body: "{}" }),
+  fabricCancel: (id: string) => api<FabricProjectView>(P(`/api/fabric/projects/${encodeURIComponent(id)}/cancel`), { method: "POST", body: "{}" }),
   swarmsScope: P("/api/swarms"),
   swarmList: () => api<Swarm[]>(P("/api/swarms")),
   swarmStart: (input: SwarmStart) =>

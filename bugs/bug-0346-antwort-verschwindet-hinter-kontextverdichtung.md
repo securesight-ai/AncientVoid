@@ -1,5 +1,5 @@
 ---
-id: BUG-0342
+id: BUG-0346
 slug: antwort-verschwindet-hinter-kontextverdichtung
 status: open
 severity: S1
@@ -12,7 +12,7 @@ created: 2026-12-03
 reporter: "Kai (Handy, Sitzung „Web Recherche“)"
 ---
 
-# BUG-0342 — Nach der Antwort steht im Chat nur „Kontext verdichtet“, die Antwort ist weg
+# BUG-0346 — Nach der Antwort steht im Chat nur „Kontext verdichtet“, die Antwort ist weg
 
 ## Gesehen
 

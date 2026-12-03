@@ -1,0 +1,57 @@
+handoverVersion: 1
+taskId: T96.13b
+loop: securesight-factory
+repo: AncientVoid
+note: >
+  Schema-Owner und Harness-Hook-Producer liegen in AncientVoid (ADR-0143).
+  Factory-CLI schreibt Capture/Evidence/Learning unter .factory/evidence/fabric/;
+  Hub liest und validiert. Kein Hook-Egress.
+baseSha: 8a683fb055edb4e56509c4b96e3f4d27faf245d0
+headSha: 927414e65b610e00bc8b29c11c71ac6f7bde4a33
+depsSatisfied: [T96.13a, T96.7, T96.10b]
+depsDeferred: []
+tests:
+  - cmd: npx vitest run packages/core/test/modules/fabric/harness-hooks.test.ts
+    result: green
+    evidence: stdout 7/7 (Session/Checkpoint, Egress, Manifest, Q25 Emission)
+  - cmd: npx vitest run packages/contracts/test/fabric/schemas.test.ts
+    result: green
+    evidence: stdout inkl. SessionCapture/Checkpoint/Egress/Manifest/Outbox
+  - cmd: npx vitest run packages/core/test/modules/fabric/ packages/contracts/test/fabric/schemas.test.ts packages/contracts/test/approvals/policy.test.ts packages/core/test/modules/dark-factory/factory.test.ts
+    result: green
+    evidence: stdout 169/169 passed
+  - cmd: npm run typecheck
+    result: green
+    evidence: stdout exit 0
+  - cmd: npx eslint packages/contracts/src/fabric/harness-hooks.ts packages/core/src/modules/fabric/harness-hooks.ts packages/core/src/modules/fabric/entire-adapter.ts packages/core/test/modules/fabric/harness-hooks.test.ts packages/contracts/test/fabric/schemas.test.ts
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:arch
+    result: green
+    evidence: stdout no dependency violations
+  - cmd: npm run check:epics
+    result: green
+    evidence: stdout exit 0
+  - cmd: npm run check:ids
+    result: green
+    evidence: stdout exit 0
+gates:
+  - name: Harness Hooks Capture/Egress/Manifest (AC-P96-12/13 Q24/Q25)
+    result: green
+  - name: typecheck
+    result: green
+  - name: check:arch
+    result: green
+  - name: check:epics
+    result: green
+blockers: []
+provenance:
+  capture: none
+  checkpointId: null
+  manifestRef: null
+notes: >
+  SessionCaptureBinding/CheckpointBinding/HookEgress/HubHarnessManifest/
+  FactoryHarnessBundle; Producer harness-hooks.ts; EntireAdapter teilt
+  FABRIC_CANDIDATE_HARNESSES. Belege:
+  docs/2026-12-02_T96.13b-harness-hooks-contract.md.
+  Nächste Aufgabe laut State T96.12.

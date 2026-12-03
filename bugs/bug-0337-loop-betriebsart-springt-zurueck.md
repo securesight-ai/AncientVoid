@@ -1,11 +1,11 @@
 ---
 id: BUG-0337
 slug: loop-betriebsart-springt-zurueck
-status: in-progress
+status: done
 severity: S2
 area: pwa
 instance: live
-commit: ""
+commit: "a67a5a7d"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/668"
 epic: EPIC-P88
 created: 2026-12-02
@@ -61,6 +61,11 @@ Dark-Wahl einen veralteten Loop-Stand (`mode=goal-gate`) zurück.
 `apps/pwa/src/features/loops/LoopPicker.tsx`: `set`/`setOption` und die Modell-
 Vorberelegung schrieben `{ ...value, … }` aus einem veralteten Render; Preact
 rendert das Kind bei Eltern-Update nicht neu, wenn es schon in der Queue steht.
+
+## Abschluss
+
+Fix gemergt über PR #669 (Commit `a67a5a7d`) — Akte und Issue damit deckungsgleich
+(Triage des Drift-Audits #587, EPIC-P94 T94.5; Gates des Fix-PRs grün).
 
 ## Handoff
 

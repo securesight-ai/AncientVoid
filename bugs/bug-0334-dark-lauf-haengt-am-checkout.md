@@ -1,7 +1,7 @@
 ---
 id: BUG-0334
 slug: dark-lauf-haengt-am-checkout
-status: in-progress
+status: done
 severity: S2
 area: loops
 instance: live
@@ -83,6 +83,12 @@ Epic-Datei aus dem Checkout statt von der Basis.
 Umnummeriert von BUG-0332 auf BUG-0334 (01.12.2026): Auf `main` wurde die 0332 zwischenzeitlich
 für einen Terminal-Fix vergeben; der Fix-Commit dieses PR trägt noch die alte Nummer in seiner
 Zusammenfassung — gemeint ist diese Akte.
+
+## Abschluss
+
+Fixed über PR #660 (Merge-Commit `13922467`, Zusammenfassung noch mit der alten Nummer
+BUG-0332 — siehe Nachtrag); GitHub-Issue #659 schloss mit dem Merge. Re-Verify: der
+Unit-Test aus dem Test-Ring oben ist im PR-Gate grün.
 
 ## Handoff
 

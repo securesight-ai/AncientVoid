@@ -1,9 +1,11 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { execFileSync } from "node:child_process";
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
+import { fileURLToPath } from "node:url";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { evaluatePr, tickLines, tick } from "./finish-gate.mjs";
+import { evaluateChecks } from "../packages/loops/ralph-hub/src/github.ts";
 import { classifyEpicText } from "./epic-status.mjs";
 
 // Abschluss-Wächter: „fertig" ist ein Exit-Code. Die Urteilsfunktion ist rein; `tick` fährt
@@ -32,9 +34,81 @@ describe("finish-gate check — jede Check-Zeile zählt", () => {
     expect(evaluatePr(pr([ok("verify"), { name: "e2e-pr-shards (3)", conclusion: "SKIPPED" }])).ok).toBe(true);
   });
 
+  it("ein laufender Check kommt von gh mit conclusion \"\" — das ist ausstehend, nicht übersprungen (#704)", () => {
+    const r = evaluatePr(pr([{ name: "verify", conclusion: "" }, { name: "e2e-pr", conclusion: "" }]));
+    expect(r.missing).toEqual([{ check: "verify", detail: "läuft noch (pending)" }, { check: "e2e-pr", detail: "läuft noch (pending)" }]);
+    expect(r.pendingOnly).toBe(true);
+  });
+
+  it("--ignore nimmt Check-Zeilen ganz heraus — der Workflow lässt seinen eigenen `gate` beiseite", () => {
+    expect(evaluatePr(pr([ok("verify"), { name: "gate", conclusion: null }]), { ignore: ["gate"] }).ok).toBe(true);
+    expect(evaluatePr(pr([ok("verify"), { name: "gate", conclusion: null }])).ok).toBe(false);
+  });
+
   it("verify fehlt im Rollup: fertig gibt es nicht; --allow-failed ist ein benannter Ausnahmeantrag", () => {
     expect(evaluatePr(pr([ok("e2e-pr")])).missing).toEqual([{ check: "verify", detail: "verify fehlt im Check-Rollup" }]);
     expect(evaluatePr(pr([ok("verify"), { name: "e2e-pr", conclusion: "FAILURE" }]), { allowFailed: ["e2e-pr"] }).ok).toBe(true);
+  });
+});
+
+describe("finish-gate ↔ Hub-Gate — eine Regel, gleiche Urteile", () => {
+  const hub = (roll) => {
+    const checks = roll.map((c) => ({ name: c.name, result: c.conclusion === null ? "pending" : c.conclusion === "SUCCESS" ? "success" : c.conclusion === "SKIPPED" ? "neutral" : "failed" }));
+    return evaluateChecks(checks, ["verify"]);
+  };
+  const rolls = [
+    [ok("verify"), ok("e2e-pr"), ok("e2e-scope")],
+    [ok("verify"), { name: "e2e-pr", conclusion: "FAILURE" }],
+    [ok("verify"), { name: "e2e-pr", conclusion: null }],
+    [{ name: "verify", conclusion: "SKIPPED" }, ok("e2e-pr")],
+    [ok("verify")],
+  ];
+  it("grün / rot / ausstehend / übersprungen: evaluatePr und evaluateChecks kommen zum selben Schluss", () => {
+    const expected = ["green", "red", "pending", "red", "green"];
+    rolls.forEach((roll, i) => {
+      const gate = evaluatePr(pr(roll));
+      const h = hub(roll);
+      expect(h.state, `Rolle ${i}`).toBe(expected[i]);
+      expect(gate.ok, `Rolle ${i}: Wächter ok`).toBe(expected[i] === "green");
+      if (expected[i] === "pending") expect(gate.pendingOnly).toBe(true);
+    });
+  });
+  it("gemischte Rolle: ein roter Check neben ausstehenden ist kein „wartet nur“", () => {
+    expect(evaluatePr(pr([{ name: "verify", conclusion: null }, { name: "e2e-pr", conclusion: "FAILURE" }])).pendingOnly).toBe(false);
+  });
+});
+
+describe("finish-gate CLI — Exit-Codes mit gh-Attrappe", () => {
+  const run = (args, roll, env = {}) => {
+    const fake = pr(roll);
+    const res = spawnSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), "finish-gate.mjs"), ...args], {
+      encoding: "utf8",
+      env: { ...process.env, FINISH_GATE_GH: process.env.FINISH_GATE_GH ?? "", FAKE_PR_JSON: JSON.stringify(fake), ...env },
+    });
+    return { code: res.status, out: res.stdout + res.stderr };
+  };
+  let ghBin;
+  beforeAll(() => {
+    // Attrappe ohne Zustand: gibt FAKE_PR_JSON zurück (Prüfstand der CLI, kein Netz).
+    const dir = mkdtempSync(join(tmpdir(), "finish-gate-cli-"));
+    ghBin = join(dir, "gh");
+    writeFileSync(ghBin, "#!/usr/bin/env node\nconsole.log(process.env.FAKE_PR_JSON ?? \"{}\");\n");
+    execFileSync("chmod", ["+x", ghBin]);
+  });
+  it("--pending-ok: ausstehende Checks sind Exit 0, rote Exit 1, grün Exit 0, übersprungener verify Exit 1", () => {
+    process.env.FINISH_GATE_GH = ghBin;
+    try {
+      expect(run(["check", "--pr", "7"], [{ name: "verify", conclusion: null }]).code).toBe(1);
+      expect(run(["check", "--pr", "7", "--pending-ok"], [{ name: "verify", conclusion: null }]).code).toBe(0);
+      expect(run(["check", "--pr", "7", "--pending-ok"], [ok("verify"), { name: "e2e-pr", conclusion: "FAILURE" }]).code).toBe(1);
+      expect(run(["check", "--pr", "7"], [ok("verify"), ok("e2e-pr")]).code).toBe(0);
+      expect(run(["check", "--pr", "7"], [{ name: "verify", conclusion: "SKIPPED" }]).code).toBe(1);
+      expect(run(["check", "--pr", "7"], [{ name: "verify", conclusion: "" }]).code).toBe(1);
+      expect(run(["check", "--pr", "7", "--pending-ok"], [{ name: "verify", conclusion: "" }]).code).toBe(0);
+      expect(run(["check", "--pr", "7", "--ignore", "gate"], [ok("verify"), { name: "gate", conclusion: "" }]).code).toBe(0);
+    } finally {
+      delete process.env.FINISH_GATE_GH;
+    }
   });
 });
 
@@ -96,7 +170,7 @@ describe("finish-gate tick — Ende-zu-Ende gegen Attrappe und Bare-Repo", () =>
 import { appendFileSync } from "node:fs";
 const args = process.argv.slice(2);
 appendFileSync("${ghBin}.calls", JSON.stringify(args) + "\\n");
-if (args[0] === "pr" && args[1] === "view") console.log(JSON.stringify({ number: 7, url: "https://github.test/o/r/pull/7", title: "! F ralph: Dark-Lauf", state: process.env.FAKE_PR_STATE ?? "MERGED", mergeCommit: { oid: "${SHA}" }, baseRefName: "main", headRefOid: "b".repeat(40), mergeable: "MERGEABLE", statusCheckRollup: [] }));
+if (args[0] === "pr" && args[1] === "view") console.log(process.env.FAKE_PR_JSON ?? JSON.stringify({ number: 7, url: "https://github.test/o/r/pull/7", title: "! F ralph: Dark-Lauf", state: process.env.FAKE_PR_STATE ?? "MERGED", mergeCommit: { oid: "${SHA}" }, baseRefName: "main", headRefOid: "b".repeat(40), mergeable: "MERGEABLE", statusCheckRollup: [] }));
 else if (args[0] === "pr" && args[1] === "create") console.log("https://github.test/o/r/pull/8");
 else if (args[0] === "pr" && args[1] === "merge") console.log("");
 else { console.error("fake: " + args.join(" ")); process.exit(1); }
@@ -121,6 +195,20 @@ else { console.error("fake: " + args.join(" ")); process.exit(1); }
     expect(git(root, "worktree", "list").split("\n")).toHaveLength(1);
     expect(calls().at(-1)).toBe("pr merge 8 --auto --merge --delete-branch");
     expect(git(root, "log", "-1", "--format=%s", "origin/docs/beleg-p9-pr-7")).toBe(". d epic-p9: Beleg für T9.1, T9.2 nach Merge von PR #7");
+  });
+
+  it("ab vier Aufgaben steht die Anzahl im Titel — die Zusammenfassung bleibt unter 100 Zeichen", () => {
+    const epicPath = join(root, "epics", "EPIC-P9-test.md");
+    writeFileSync(epicPath, readFileSync(epicPath, "utf8") + "- [ ] **T9.3** Dritte\n- [ ] **T9.4** Vierte\n");
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", ". d epics: zwei Aufgaben mehr");
+    git(root, "push", "-q", "origin", "main");
+    const out = tick({ pr: 7, epic: "P9", tasks: ["T9.1", "T9.2", "T9.3", "T9.4"], cwd: root });
+    expect(out.docsPr).toBe("https://github.test/o/r/pull/8");
+    const subject = git(root, "log", "-1", "--format=%s", "origin/docs/beleg-p9-pr-7");
+    expect(subject).toBe(". d epic-p9: Beleg für 4 Aufgaben nach Merge von PR #7");
+    expect(subject.length).toBeLessThan(100);
+    expect(git(root, "log", "-1", "--format=%b", "origin/docs/beleg-p9-pr-7")).toContain("Aufgaben: T9.1, T9.2, T9.3, T9.4");
   });
 
   it("vor dem Merge gibt es keinen Beleg; ohne Task-Kennung auch nicht — nichts wird gepusht", () => {
