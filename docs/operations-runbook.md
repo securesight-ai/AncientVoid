@@ -199,6 +199,18 @@ fortgesetzter Prompt legt einen fehlenden Worktree am selben Pfad neu an, mit
 dem aktuellen Projekt-HEAD als Basis. Entfernen heißt `git worktree remove` und
 `branch -D` im jeweiligen Projekt-Repo, nie `rm -rf`.
 
+Entwürfe aus einem Worktree sind vor dem Merge sichtbar: Die Seite **Entwürfe** bietet nach der
+Projektwahl die Auswahl **Stand** — Haupt-Checkout plus jeder Worktree, dessen `docs/mockups/` neu oder
+anders ist als im Haupt-Checkout (`GET /api/mockups/worktrees?project=`, Grenzen wie `/api/mockups`).
+Ein aufgeräumter Worktree verschwindet dort entsprechend. Details: [`mockup-werkstatt.md`](mockup-werkstatt.md).
+
+## Zugänge über den Vermittler (EPIC-P97)
+
+Passwörter, Token und Schlüssel hält der Vermittler unter eigenem Konto; Agenten nutzen sie über
+`av-zugang`, ohne die Werte zu sehen. Einrichten, Regeln, Prüfen und Entfernen:
+[`zugaenge-vermittler.md`](zugaenge-vermittler.md). Antwortet der Vermittler nicht, ist das ein
+Betriebsfehler, den ein Mensch behebt — nicht durch direkten Zugriff auf die Zugangsdatei umgehen.
+
 ## Session außerhalb des Hubs fortsetzen (ADR-0036)
 
 Adapter mit belegtem Resume-Pfad deklarieren ihn (`capabilities().resume`).
@@ -233,6 +245,12 @@ absichtlich weiterlaufen.
 5. Hub starten; Migrationen laufen beim Öffnen der Datenbank vor Annahme neuer
    Anfragen. `/api/health`, `/api/adapters`, die Session-Recovery und jeden
    Fleet-Peer prüfen.
+6. Auslieferung belegen, nicht annehmen: `curl -s http://127.0.0.1:7373/version.json`
+   muss `sha` = ausgecheckter HEAD und `dirty: false` zeigen — sonst läuft der
+   alte Stand, egal was `git log` sagt. Den Neustart mit Rückfallpfad fahren
+   (Skript, das bei ausbleibender Health auf den vorigen Commit zurückschaltet);
+   Ablauf: Skill [`hub-neustart-live`](../.claude/skills/hub-neustart-live/SKILL.md).
+   Der Browser hält das alte PWA-Bündel im Service-Worker, bis neu geladen wird.
 
 SQLite-Migrationen sind vorwärtsgerichtet; automatische `down`-Migrationen
 gibt es nicht. Für eine Rückkehr stoppe den neuen Hub, checke den vorherigen
