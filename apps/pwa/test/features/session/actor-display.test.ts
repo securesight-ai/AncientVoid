@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { showActorSuffix } from "../../../src/features/session/actor-display.ts";
+import { showActorSuffix } from "../../../src/features/session/domain/actor-display.ts";
 
 // BUG-0281: Der Geräte-Kurzlabel (Token-Name) ist nur Information, wenn mehrere
 // verschiedene Akteure im Chat erscheinen. Mit genau einem Akteur ist er

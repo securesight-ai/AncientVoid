@@ -6,7 +6,7 @@ import type { ComponentChildren } from "preact";
 import { createContext } from "preact";
 import { useContext, useEffect, useState } from "preact/hooks";
 import type { AdapterInfo, AdapterUsage, FleetHost, SessionRecord } from "../../shared/api.ts";
-import type { SessionTab } from "./session-tab.ts";
+import type { SessionTab } from "./domain/session-tab.ts";
 
 export type OpenContentRef = {
   sessionId: string;

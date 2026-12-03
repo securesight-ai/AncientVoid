@@ -1,12 +1,8 @@
 /**
- * P101 T101.13 — Kopie aus features/overview/Dashboard (kein Feature→Feature-Import).
+ * i18n-Fenstertext bleibt hier; reine USD-Formatierung in `domain/format-usage.ts`.
  */
+export { formatUsd } from "./domain/format-usage.ts";
 import { fmtTime } from "../../shared/i18n/format.ts";
-
-export function formatUsd(n: number): string {
-  if (n === 0) return "$0";
-  return n < 1 ? `$${n.toFixed(4)}` : `$${n.toFixed(2)}`;
-}
 
 /** Known window ids get a German label; anything else shows its raw id. */
 const WINDOW_LABELS: Record<string, string> = {

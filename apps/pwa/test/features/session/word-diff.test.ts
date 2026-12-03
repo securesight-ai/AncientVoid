@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { wordDiff, wordMarksFor } from "../../../src/features/session/word-diff.ts";
+import { wordDiff, wordMarksFor } from "../../../src/features/session/domain/word-diff.ts";
 
 describe("wortweise Diff-Segmente", () => {
   it("markiert nur die geaenderte Zahl, nicht die ganze Zeile", () => {

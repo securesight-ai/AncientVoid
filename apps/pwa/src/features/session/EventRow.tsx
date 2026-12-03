@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { useApi } from "../../shared/api-context.ts";
 import { fetchEventBlob, useFullEvent } from "./event-blobs.ts";
 import { type NormalizedEvent } from "../../shared/ws.ts";
-import { isOffloaded, visibleEventText, withBlobPayload } from "./event-text.ts";
+import { isOffloaded, visibleEventText, withBlobPayload } from "./domain/event-text.ts";
 import { isEmptyThinking, toolIdOf } from "./event-filter.ts";
 import { Markdown, type FileLinkContext } from "../../shared/Markdown.tsx";
 import { AttachmentChips, type AttachmentRef } from "../attachments/Attachments.tsx";
@@ -16,7 +16,7 @@ import { pageHash } from "../../app/route.ts";
 import { preselectProject, preselectPrompt } from "../new-session/prefill.ts";
 import { accessInstructionPrompt, accessPurposeLabel } from "./access-instruction.ts";
 import type { AccessKind } from "@ancientvoid/contracts";
-import { bildpfad, toolImageHits, type SessionRef, type ToolImageRef } from "./tool-image.ts";
+import { bildpfad, toolImageHits, type SessionRef, type ToolImageRef } from "./domain/tool-image.ts";
 
 /**
  * Den Vorschau-Block mitten in den sichtbaren Ausschnitt holen. `scrollIntoView`

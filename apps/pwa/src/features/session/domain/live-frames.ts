@@ -1,4 +1,7 @@
-import type { StreamFrameView } from "../../shared/ws.ts";
+import type { EmittedStreamFrame } from "@ancientvoid/contracts";
+
+/** Alias für den Wire-Rahmen — Domäne kennt nur den Contract-Typ. */
+export type StreamFrameView = EmittedStreamFrame;
 
 /** Was die Anzeige während eines laufenden Zugrahmens zeigt (angesammerte Teiltexte). */
 export interface LiveText {

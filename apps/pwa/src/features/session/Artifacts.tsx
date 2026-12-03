@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { hostApi, type HubApi } from "../../shared/api.ts";
 import { formatBytes } from "../files/files-model.ts";
 import { LightboxShell } from "../attachments/Attachments.tsx";
-import type { ArtifactsItem } from "./turns.ts";
+import type { ArtifactsItem } from "./domain/turns.ts";
 import { sessionAttachmentHash } from "../../app/route.ts";
 
 /**

@@ -19,7 +19,7 @@ import {
 } from "../../shared/sources.ts";
 import { HandoverBar } from "./Handover.tsx";
 import { RecoveryHandover } from "./RecoveryHandover.tsx";
-import { currentProviderFailure } from "./handover.ts";
+import { currentProviderFailure } from "./domain/handover.ts";
 import { TabIcon, type TabIconName } from "../../shared/TabIcon.tsx";
 import type { PopoutTarget as WindowTarget } from "./frame.ts";
 import { Fragment } from "preact";
@@ -54,12 +54,12 @@ import {
 import { Composer } from "../composer/Composer.tsx";
 import { leseVerlauf, verlaufAuffrischen, verlaufErweitern } from "../composer/prompt-history-store.ts";
 import type { SlashCommand } from "../composer/slash.ts";
-import type { SessionTab } from "./session-tab.ts";
+import type { SessionTab } from "./domain/session-tab.ts";
 type ViewTab = SessionTab;
 import { SessionConfigure } from "./SessionConfigure.tsx";
 import { WorkplaceBadge } from "./WorkplaceBadge.tsx";
 import { QueueList } from "./QueueList.tsx";
-import { sessionRefFor } from "./tool-image.ts";
+import { sessionRefFor } from "./domain/tool-image.ts";
 import { PcOpenNotice, usePcState } from "./PcOpenNotice.tsx";
 import { WorkspaceRuntimePane } from "./runtime/WorkspaceRuntimePane.tsx";
 import type { Page } from "../../app/Dock.tsx";
@@ -69,7 +69,7 @@ import { GraphPane } from "../graph/GraphPane.tsx";
 import { GitGraphPane } from "../git-graph/GitGraphPane.tsx";
 import { FileViewer } from "../files/FileViewer.tsx";
 import { StatusDot } from "../../shared/StatusDot.tsx";
-import { statusHintFromBatch } from "./status-from-events.ts";
+import { statusHintFromBatch } from "./domain/status-from-events.ts";
 import {
   getHere,
   registerField,
@@ -81,7 +81,7 @@ import { takeHandOver } from "../../shared/media.ts";
 import { getSeen, markSeen, seenKey } from "../../shared/seen.ts";
 import { loadTail, saveTail } from "./tail-cache.ts";
 import { QuickConfirm, lastAssistantQuestion } from "./QuickConfirm.tsx";
-import { backgroundActivities } from "./background-activities.ts";
+import { backgroundActivities } from "./domain/background-activities.ts";
 import type { CodeTarget } from "../../app/route.ts";
 import {
   estimateText,
@@ -95,8 +95,8 @@ import { ChangesHead, changeSummary } from "./ChangesHead.tsx";
 import { openLayer } from "../../shared/layers.ts";
 import { ChatTurns, itemFirstSeq, itemLastSeq } from "./ChatTurns.tsx";
 import { PendingOwnChat } from "./PendingOwnChat.tsx";
-import { turnsOf } from "./turns.ts";
-import { showActorSuffix } from "./actor-display.ts";
+import { turnsOf } from "./domain/turns.ts";
+import { showActorSuffix } from "./domain/actor-display.ts";
 import { PinnedPrompt } from "./PinnedPrompt.tsx";
 import {
   lastUserPrompt,
@@ -129,7 +129,7 @@ import { projectName } from "../../shared/project-name.ts";
 import { Button, Chip, ConfirmDialog, Modal } from "../../shared/ui/index.ts";
 import { MainSyncModal } from "./MainSyncModal.tsx";
 import { LiveStream } from "./LiveStream.tsx";
-import { liveZuwachs, type LiveText } from "./live-frames.ts";
+import { liveZuwachs, type LiveText } from "./domain/live-frames.ts";
 /** BUG-0053: below this window height (landscape) the dock is compacted and the controls start folded. */
 const SHORT_VIEWPORT_PX = 520;
 /** A tile without focus renders new events at most this often (K2 budget 200 ms). */

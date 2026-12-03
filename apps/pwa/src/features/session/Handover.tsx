@@ -2,7 +2,7 @@ import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
 import type { AdapterInfo, HubApi, SessionRecord } from "../../shared/api.ts";
-import { HANDOVER_CATEGORIES, type ProviderFailure } from "./handover.ts";
+import { HANDOVER_CATEGORIES, type ProviderFailure } from "./domain/handover.ts";
 import { Button, Sheet } from "../../shared/ui/index.ts";
 
 /**

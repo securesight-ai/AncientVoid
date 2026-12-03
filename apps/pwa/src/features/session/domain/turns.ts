@@ -1,4 +1,4 @@
-import type { NormalizedEvent } from "../../shared/ws.ts";
+import type { SessionEvent } from "./session-event.ts";
 import type { ArtifactRef } from "@ancientvoid/contracts";
 import { isEmptyThinking, showInChat, toolIdOf } from "./event-filter.ts";
 
@@ -16,8 +16,8 @@ type StepState = "running" | "ok" | "error" | "open";
 
 export interface Step {
   key: number;
-  use: NormalizedEvent | null;
-  result: NormalizedEvent | null;
+  use: SessionEvent | null;
+  result: SessionEvent | null;
   /** „Liest“, „Bearbeitet“, „Führt aus“ … oder der Werkzeugname, wenn er unbekannt ist. */
   verb: string;
   kind: StepKind;
@@ -29,7 +29,7 @@ export interface Step {
 
 type StepKind = "read" | "edit" | "run" | "search" | "fetch" | "plan" | "delegate" | "other";
 
-type WorkEntry = { kind: "step"; step: Step } | { kind: "note"; event: NormalizedEvent };
+type WorkEntry = { kind: "step"; step: Step } | { kind: "note"; event: SessionEvent };
 
 export interface Work {
   kind: "work";
@@ -73,7 +73,7 @@ interface KontextItem {
 }
 
 export type ChatItem =
-  | { kind: "event"; event: NormalizedEvent }
+  | { kind: "event"; event: SessionEvent }
   | Work
   | ArtifactsItem
   | KontextItem
@@ -90,7 +90,7 @@ export function itemTs(item: ChatItem): string | undefined {
 const str = (v: unknown, max = 4096): string | null => (typeof v === "string" && v.length > 0 && v.length <= max ? v : null);
 
 /** Verweise aus dem Ereignis — nur wohlgeformte; ein kaputtes Ereignis zählt als unbekannt (fail loud). */
-function artifactsOf(e: NormalizedEvent): ArtifactsItem | null {
+function artifactsOf(e: SessionEvent): ArtifactsItem | null {
   const p = e.payload as { artifacts?: unknown; omitted?: unknown; reason?: unknown };
   if (!Array.isArray(p.artifacts)) return null;
   const refs: ArtifactRef[] = [];
@@ -126,7 +126,7 @@ function artifactsOf(e: NormalizedEvent): ArtifactsItem | null {
 }
 
 /** Die automatische Sicherung eines Benannten ist gescheitert — der Grund gehört an die Karte. */
-function markSaveFailed(items: ChatItem[], e: NormalizedEvent): void {
+function markSaveFailed(items: ChatItem[], e: SessionEvent): void {
   const p = e.payload as { path?: unknown; detail?: unknown };
   const path = str(p.path);
   if (!path) return;
@@ -141,7 +141,7 @@ function markSaveFailed(items: ChatItem[], e: NormalizedEvent): void {
 }
 
 /** Der Snapshot ist da: der letzte Verweis dieses Pfads trägt jetzt die Anhang-Id. */
-function markSaved(items: ChatItem[], e: NormalizedEvent): void {
+function markSaved(items: ChatItem[], e: SessionEvent): void {
   const p = e.payload as { path?: unknown; attachmentId?: unknown };
   const path = str(p.path);
   const attachmentId = str(p.attachmentId, 64);
@@ -166,7 +166,7 @@ const KNOWN_TYPES: ReadonlySet<string> = new Set(["user", "assistant", "thinking
  */
 const QUIET_SYSTEM: ReadonlySet<unknown> = new Set(["opencode.step_start", "opencode.model", "acp.model"]);
 
-function inChat(e: NormalizedEvent): boolean {
+function inChat(e: SessionEvent): boolean {
   return showInChat(e) && !(e.type === "system" && QUIET_SYSTEM.has(e.payload.kind));
 }
 
@@ -187,7 +187,7 @@ const KONTEXT_KINDEN = new Set<string>([
   "codex.compaction_end",
 ]);
 
-function istKontextMeldung(e: NormalizedEvent): boolean {
+function istKontextMeldung(e: SessionEvent): boolean {
   return e.type === "system" && KONTEXT_KINDEN.has(String(e.payload.kind));
 }
 
@@ -196,7 +196,7 @@ const tausender = (v: unknown): string | null =>
 
 /** Eine Zeile aus der Meldungsfolge — nur wenn wirklich verdichtet wurde. Reine
  * Messwerte bleiben weg, die stehen schon in der Kontextleiste oben. */
-function kontextNotiz(meldungen: readonly NormalizedEvent[]): { text: string; seq: number } | null {
+function kontextNotiz(meldungen: readonly SessionEvent[]): { text: string; seq: number } | null {
   let verdichtet = false;
   let fenster: string | null = null;
   let vorher: string | null = null;
@@ -221,34 +221,34 @@ function kontextNotiz(meldungen: readonly NormalizedEvent[]): { text: string; se
   return { text: teile.join(" · "), seq };
 }
 
-function isTurnStart(e: NormalizedEvent): boolean {
+function isTurnStart(e: SessionEvent): boolean {
   const kind = e.payload.kind;
   return e.type === "user" || kind === "session.prompt" || kind === "session.resumed";
 }
 
-function isTurnEnd(e: NormalizedEvent): boolean {
+function isTurnEnd(e: SessionEvent): boolean {
   return e.payload.kind === "session.turn_end";
 }
 
 /** Text des Agenten, der zur Arbeit gehören kann (Zwischentext, Denken). */
-function isAgentText(e: NormalizedEvent): boolean {
+function isAgentText(e: SessionEvent): boolean {
   return (e.type === "assistant" || e.type === "thinking") && !isEmptyThinking(e);
 }
 
-function unknownItem(items: ChatItem[], e: NormalizedEvent): void {
+function unknownItem(items: ChatItem[], e: SessionEvent): void {
   const last = items.at(-1);
   if (last?.kind === "unknown") last.count += 1;
   else items.push({ kind: "unknown", key: `unknown-${e.seq}`, count: 1, firstSeq: e.seq });
 }
 
-export function turnsOf(events: readonly NormalizedEvent[], live: boolean): ChatItem[] {
+export function turnsOf(events: readonly SessionEvent[], live: boolean): ChatItem[] {
   const items: ChatItem[] = [];
   let work: Work | null = null;
   // Agententext nach dem letzten Schritt: Zwischentext, falls noch ein Schritt kommt, sonst Antwort.
-  let pending: NormalizedEvent[] = [];
+  let pending: SessionEvent[] = [];
   const byTool = new Map<string, Step>();
   // Kontextmeldungen des laufenden Zugs — sie werden am Zugende zu einer Zeile.
-  let kontextMeldungen: NormalizedEvent[] = [];
+  let kontextMeldungen: SessionEvent[] = [];
 
   const flushKontext = () => {
     const notiz = kontextNotiz(kontextMeldungen);
@@ -261,7 +261,7 @@ export function turnsOf(events: readonly NormalizedEvent[], live: boolean): Chat
     pending = [];
     flushKontext();
   };
-  const closeTurn = (ended: NormalizedEvent | null) => {
+  const closeTurn = (ended: SessionEvent | null) => {
     if (work) {
       work.running = false;
       if (ended) work.endTs = ended.ts;
@@ -375,7 +375,7 @@ const KIND_RULES: readonly [RegExp, StepKind, string][] = [
 
 // EPIC-P85 T85.4: geteilter Resolver — die Visualizer-Registry entscheidet über
 // denselben Namen, den die Züge zeigen, nicht über eine zweite Namensschnur.
-export function toolName(use: NormalizedEvent): string {
+export function toolName(use: SessionEvent): string {
   const p = use.payload as { name?: unknown; tool?: unknown; command?: unknown };
   if (typeof p.name === "string" && p.name) return p.name;
   if (typeof p.tool === "string" && p.tool) return p.tool;
@@ -383,7 +383,7 @@ export function toolName(use: NormalizedEvent): string {
   return "Werkzeug";
 }
 
-export function inputOf(use: NormalizedEvent): Record<string, unknown> {
+export function inputOf(use: SessionEvent): Record<string, unknown> {
   const raw = (use.payload as { input?: unknown }).input;
   if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw as Record<string, unknown>;
   if (typeof raw === "string") {
@@ -399,7 +399,7 @@ export function inputOf(use: NormalizedEvent): Record<string, unknown> {
 
 const TARGET_KEYS = ["command", "cmd", "file_path", "filePath", "path", "files", "pattern", "query", "url", "description", "prompt"] as const;
 
-function targetOf(use: NormalizedEvent, kind: StepKind): string {
+function targetOf(use: SessionEvent, kind: StepKind): string {
   const input = inputOf(use);
   const direct = (use.payload as { command?: unknown }).command;
   if (kind === "run" && typeof direct === "string") return oneLine(direct);
@@ -421,7 +421,7 @@ function oneLine(text: string, max = 120): string {
   return line.length > max ? `${line.slice(0, max - 1)}…` : line;
 }
 
-function resultShort(result: NormalizedEvent): string {
+function resultShort(result: SessionEvent): string {
   const p = result.payload as { error?: unknown; output?: unknown; content?: unknown; exitCode?: unknown };
   const text = [p.error, p.output, p.content].find((v) => typeof v === "string" && v.trim()) as string | undefined;
   const first = (text ?? result.summary ?? "")
@@ -431,12 +431,12 @@ function resultShort(result: NormalizedEvent): string {
   return first ? oneLine(first, 90) : "";
 }
 
-function isError(result: NormalizedEvent): boolean {
+function isError(result: SessionEvent): boolean {
   const p = result.payload as { isError?: unknown; exitCode?: unknown };
   return p.isError === true || (typeof p.exitCode === "number" && p.exitCode !== 0);
 }
 
-function describe(use: NormalizedEvent | null, result: NormalizedEvent | null): Step {
+function describe(use: SessionEvent | null, result: SessionEvent | null): Step {
   const event = (use ?? result)!;
   const name = toolName(event);
   const localName = name.split(/\.|__|\//).at(-1) ?? name;
@@ -459,7 +459,7 @@ function describe(use: NormalizedEvent | null, result: NormalizedEvent | null): 
   return step;
 }
 
-function settle(step: Step, result: NormalizedEvent): void {
+function settle(step: Step, result: SessionEvent): void {
   step.result = result;
   step.state = isError(result) ? "error" : "ok";
   step.short = resultShort(result);

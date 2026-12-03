@@ -1,6 +1,6 @@
 import type { HubApi } from "../../shared/api.ts";
 import type { NormalizedEvent } from "../../shared/ws.ts";
-import { isOffloaded, withBlobPayload } from "./event-text.ts";
+import { isOffloaded, withBlobPayload } from "./domain/event-text.ts";
 import { useEffect, useMemo, useState } from "preact/hooks";
 
 const caches = new WeakMap<HubApi, Map<string, Promise<string>>>();

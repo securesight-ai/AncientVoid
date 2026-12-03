@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import type { NormalizedEvent } from "../../shared/ws.ts";
 import { useApi } from "../../shared/api-context.ts";
-import { visibleEventText } from "./event-text.ts";
+import { visibleEventText } from "./domain/event-text.ts";
 import { useFullEvent } from "./event-blobs.ts";
 
 export function PinnedPrompt({ event, onJump }: { event: NormalizedEvent; onJump: () => void }) {

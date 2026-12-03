@@ -1,11 +1,11 @@
 // EPIC-P85 §3.4: Visualizer als Daten, nicht als Code im Chat-Renderer.
+import type { SessionEvent } from "../session-event.ts";
 // Eine neue Adapter-Familie mit feingranularen Werkzeug-Ereignissen ist ein
 // Eintrag hier plus ein Fixture-Test — nie ein Sonderfall im Renderer. Familien
 // ohne feingranulare Ereignisse (aider, hermes, jsonrpc) stehen in der
 // EPIC-Tabelle §3.3 als Grenze im Epic und haben hier nichts zu erfinden.
 // Der Namen-Resolver ist geteilt (turns.ts): die Registry entscheidet über
 // denselben Namen, den die Züge zeigen.
-import type { NormalizedEvent } from "../../../shared/ws.ts";
 import { inputOf, toolName } from "../turns.ts";
 
 export interface VisualizerEntry {
@@ -47,7 +47,7 @@ export const VISUALIZER_ENTRIES: readonly VisualizerEntry[] = [
 /** Der Registry-Eintrag zu einem Werkzeugaufruf — über den geteilten Resolver
  * (name/tool/command, lokaler Segment) oder über das Kategorie-Signal.
  * Deaktivierte Einträge werden übersprungen. */
-export function visualizerFuer(use: NormalizedEvent, eintraege: readonly VisualizerEntry[] = VISUALIZER_ENTRIES): VisualizerEntry | undefined {
+export function visualizerFuer(use: SessionEvent, eintraege: readonly VisualizerEntry[] = VISUALIZER_ENTRIES): VisualizerEntry | undefined {
   const name = toolName(use).toLowerCase();
   const lokal = name.split(/\.|__|\//).at(-1) ?? name;
   const kategorie = typeof (use.payload as { kind?: unknown }).kind === "string" ? String((use.payload as { kind: unknown }).kind) : "";
@@ -57,7 +57,7 @@ export function visualizerFuer(use: NormalizedEvent, eintraege: readonly Visuali
 }
 
 /** Pfad aus der (ggf. JSON-Zeichenketten-)Eingabe — Schlüssel pro Eintrag. */
-export function pfadAusEintrag(use: NormalizedEvent, eintrag: VisualizerEntry): string {
+export function pfadAusEintrag(use: SessionEvent, eintrag: VisualizerEntry): string {
   const input = inputOf(use);
   for (const schlüssel of eintrag.inputPathKeys) {
     if (typeof input[schlüssel] === "string" && input[schlüssel] !== "") return String(input[schlüssel]);

@@ -1,11 +1,11 @@
-import type { NormalizedEvent } from "../../shared/ws.ts";
+import type { SessionEvent } from "./session-event.ts";
 
 /**
  * Chat rows were rendering `summary`, which the adapter caps at 200
  * characters on one line. The full assistant text stays on `payload.text`
  * (the Claude URL close-out of 2026-09-22 was 1611 characters, summary 200).
  */
-export function visibleEventText(event: NormalizedEvent): string {
+export function visibleEventText(event: SessionEvent): string {
   if (event.type === "assistant" || event.type === "user") {
     const text = event.payload.text;
     if (typeof text === "string" && text.length > 0) return text;
@@ -22,13 +22,13 @@ export function visibleEventText(event: NormalizedEvent): string {
 /** BUG-0068: the EventStore moved this payload to a blob (K5) and left
  * `{truncated, bytes, preview}` behind. An adapter's own blobRef (raw
  * output next to a real payload) is not that. */
-export function isOffloaded(event: NormalizedEvent): boolean {
+export function isOffloaded(event: SessionEvent): boolean {
   return event.blobRef !== null && event.payload.truncated === true;
 }
 
 /** The event with its real payload from the blob — unchanged when the blob
  * is not a payload object, so a bad blob never blanks the row. */
-export function withBlobPayload(event: NormalizedEvent, raw: string): NormalizedEvent {
+export function withBlobPayload(event: SessionEvent, raw: string): SessionEvent {
   let payload: unknown;
   try {
     payload = JSON.parse(raw);

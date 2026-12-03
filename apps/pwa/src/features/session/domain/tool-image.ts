@@ -1,4 +1,4 @@
-import type { NormalizedEvent } from "../../shared/ws.ts";
+import type { SessionEvent } from "./session-event.ts";
 import { inputOf } from "./turns.ts";
 import { pfadAusEintrag, visualizerFuer } from "./visualizers/visualizers.ts";
 
@@ -46,7 +46,7 @@ const CD_IM_BEFEHL = /(?:^|[;&|\n\r(])\s*cd\s+(?:"([^"]+)"|'([^']+)'|([^\s;&|)]+
  * Registry-Entscheidung und Pfadfrage dieselbe Sicht auf das Ereignis haben
  * (EPIC-P85 §3.4).
  */
-function befehlAusEingabe(use: NormalizedEvent): string {
+function befehlAusEingabe(use: SessionEvent): string {
   const r = inputOf(use);
   for (const schlüssel of ["command", "cmd", "shell", "script"]) {
     if (typeof r[schlüssel] === "string") return r[schlüssel] as string;
@@ -140,7 +140,7 @@ function refFuerPfad(pfad: string, ref: SessionRef, praefix = ""): ToolImageRef 
  * absolute nur, wenn sie innerhalb der Projektwurzel liegen. Alles andere liefert
  * bewusst `null`, damit keine Vorschau ins Leere zeigt.
  */
-export function toolImageRef(event: NormalizedEvent, result: NormalizedEvent | undefined, ref: SessionRef | undefined): ToolImageRef | null {
+export function toolImageRef(event: SessionEvent, result: SessionEvent | undefined, ref: SessionRef | undefined): ToolImageRef | null {
   if (event.type !== "tool_use" || !ref) return null;
   const eintrag = visualizerFuer(event);
   if (!eintrag || eintrag.inputPathKeys.length === 0) return null;
@@ -153,7 +153,7 @@ export function toolImageRef(event: NormalizedEvent, result: NormalizedEvent | u
 }
 
 /** Text einer Werkzeugausgabe — Inhalte sind String oder Blöcke. */
-function werkzeugText(event: NormalizedEvent): string {
+function werkzeugText(event: SessionEvent): string {
   const payload = event.payload as { content?: unknown; summary?: unknown };
   if (typeof payload.content === "string") return payload.content;
   if (Array.isArray(payload.content)) {
@@ -171,8 +171,8 @@ function werkzeugText(event: NormalizedEvent): string {
  * Dateinamen in einer `ls`-Ausgabe lädt also nicht 30 Bilder.
  */
 export function toolImageHits(
-  event: NormalizedEvent,
-  result: NormalizedEvent | undefined,
+  event: SessionEvent,
+  result: SessionEvent | undefined,
   ref: SessionRef | undefined,
 ): { direkt: ToolImageRef[]; vorschlaege: ToolImageRef[]; nichtGezeigt: number } {
   const direkt: ToolImageRef[] = [];

@@ -1,6 +1,6 @@
-import type { NormalizedEvent } from "../../shared/ws.ts";
+import type { SessionEvent } from "./session-event.ts";
 
-export function backgroundActivities(events: readonly NormalizedEvent[]) {
+export function backgroundActivities(events: readonly SessionEvent[]) {
   const active = new Map<string, { id: string; label: string; startedAt: string }>();
   for (const { ts, payload } of events) {
     const { kind, id, label, startedAt } = payload;
