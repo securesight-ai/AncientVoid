@@ -27,7 +27,7 @@ import {
   sessionContextFrom,
   type SessionAuth,
   type SessionContext,
-} from "../_p101_extract/session/index.ts";
+} from "../shared/session/index.ts";
 
 export interface WireSessionsInput {
   db: HubDatabase;

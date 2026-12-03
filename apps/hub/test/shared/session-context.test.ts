@@ -17,7 +17,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import {
   sessionAuthFrom,
   sessionContextFrom,
-} from "../../src/_p101_extract/session/index.ts";
+} from "../../src/shared/session/index.ts";
 import { createRouteContext } from "../../src/route-context.ts";
 
 const dirs: string[] = [];

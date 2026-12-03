@@ -4,7 +4,7 @@ import type { ReviewNote, ReviewNoteView } from "@ancientvoid/contracts";
 import { CreateReviewNoteInput, REVIEW_NOTE_MAX_CHARS, SetReviewNoteStatusInput, SendReviewFeedbackInput } from "@ancientvoid/contracts";
 import { composeFeedbackPackage, composeFeedbackPrompt, promptNeedsAttachment } from "@ancientvoid/core";
 import type { AttachmentStore, SessionManager } from "@ancientvoid/core";
-import type { SessionContext } from "../../_p101_extract/session/index.ts";
+import type { SessionContext } from "../../shared/session/index.ts";
 import type { RouteContext } from "../../route-context.ts";
 import { getSessionDiff, type SessionDiffResult } from "../sessions/diff.ts";
 import { currentHeadSha } from "./git-context.ts";

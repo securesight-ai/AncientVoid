@@ -17,7 +17,7 @@ import {
   sessionContextFrom,
   type SessionAuth,
   type SessionContext,
-} from "./_p101_extract/session/index.ts";
+} from "./shared/session/index.ts";
 /** What the HTTP modules get from the hub (ADR-0020). */
 export interface RouteDeps {
   pwaDir?: string;

@@ -30,7 +30,7 @@ import { registerWs } from "./modules/sessions/ws.ts";
 import { TailAccess } from "./modules/sessions/tail-access.ts";
 import { registerFleetRoutes } from "./modules/fleet/fleet.routes.ts";
 import { registerFleetProxy } from "./modules/fleet/fleet-proxy.ts";
-import type { SessionAuth, SessionContext } from "./_p101_extract/session/index.ts";
+import type { SessionAuth, SessionContext } from "./shared/session/index.ts";
 
 /** Opaque Vault-HTTP (Composition liefert createVaultFeature); kein Feature-Import hier. */
 export interface VaultHttpRegistration {
