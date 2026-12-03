@@ -567,6 +567,12 @@ export class SessionManager extends SessionManagerWorkspace {
       session.record.parkReason = null;
       await this.setStatus(session, "working");
     }
+    // BUG-0349: „Weiter“ (resume) einer manuell geparkten Session folgt demselben Weg — ein Loop wird ohne
+    // neuen Prompt fortgesetzt und blieb sonst „pausiert“, während er lief. Budget- und Tageslimit-Parks bleiben.
+    if (ack.ok && input.kind === "resume" && session.record.status === "parked" && session.record.parkReason === "manual") {
+      session.record.parkReason = null;
+      await this.setStatus(session, "working");
+    }
     // BUG found via T2.8's own audit test: emitSystem() builds
     // `{ kind, ...payload }`, where `kind` is this call's own event-kind
     // string ("session.steer") — a payload field ALSO named `kind` (the

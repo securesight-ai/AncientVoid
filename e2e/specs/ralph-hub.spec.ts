@@ -12,6 +12,10 @@ import { standIn } from "../support/stand-in.ts";
  * das Menschen-Gate `wartend`. Echter Grind mit echtem LLM: T54.6 → P000.
  */
 const agent = `node ${repoRoot}/e2e/support/ralph-agent.mjs {prompt}`;
+/** BUG-0347: ein Zug, der läuft, bis die Prüfung ihn freigibt — die Oberfläche wird geprüft, während er läuft. */
+const slowAgent = `node ${repoRoot}/e2e/support/ralph-agent-slow.mjs {prompt}`;
+/** Gibt den laufenden Stand-in-Zug frei (die Datei im Projektverzeichnis). */
+const releaseTurn = (hub: TestHub) => writeFileSync(`${hub.alpha}/e2e-turn-go`, "go");
 
 /** BUG-0339/0340: die Notifications einer Loop-Session — Ziel statt Ordner, Zugende stumm, kein Doppel. */
 type Feed = { sessionId: string; kind: string; level: string; title: string };
@@ -56,6 +60,43 @@ test.describe("Ralph im Hub (EPIC-P54)", () => {
     // Der Feed ist neueste zuerst.
     expect(feed.filter((n) => n.kind === "loop.task_done").map((n) => n.title)).toEqual(["EPIC-T1 · T1.2 erledigt", "EPIC-T1 · T1.1 erledigt"]);
     expect(feed.filter((n) => n.kind === "loop.notify")).toMatchObject([{ level: "warning", title: "EPIC-T1 · Loop wartet auf dich" }]);
+  });
+
+  test("Das Panel sagt jederzeit, was der Loop tut — auch vor der ersten Aufgabe; Pause ist sofort zu sehen (BUG-0347/0348/0349)", async ({ app, hub }) => {
+    test.setTimeout(90_000);
+    // Ein Ziel ohne Aufgabenzeilen: der Agent plant zuerst — vorher stand da nur „0 von 0 Aufgaben“.
+    mkdirSync(`${hub.alpha}/epics`, { recursive: true });
+    writeFileSync(`${hub.alpha}/epics/PRD-e2e.md`, "# PRD\n\nOhne Aufgabenzeilen — der Agent plant zuerst.\n");
+    await app.getByRole("button", { name: "Neue Session" }).click();
+    await app.getByLabel("Loop", { exact: true }).selectOption("ralph-hub");
+    await app.getByLabel("Ziel (Epic, Aufgabe, Bug, ADR oder neuer Kurzname)").fill("PRD");
+    await app.getByLabel(/Agenten-Befehl/).fill(slowAgent);
+    await app.getByRole("button", { name: "Starten" }).click();
+    await expect(app).toHaveURL(/#\/sessions\//, { timeout: 15_000 });
+    const id = app.url().split("/sessions/")[1]!.split(/[?#]/)[0]!;
+    const badge = app.locator(".session-top-meta .loop-badge");
+    const live = app.getByTestId("loop-live");
+
+    // Zug 1 läuft: Nummer, Limit, laufende Uhr und der Grund, warum noch keine Aufgabe da ist.
+    await expect(live).toContainText("Zug 1 von 10 läuft", { timeout: 15_000 });
+    await expect(live.locator("time")).toHaveText(/^\d+:\d\d$/, { timeout: 10_000 });
+    await expect(live).toContainText("Aufgaben erscheinen");
+    await expect(app.getByTestId("loop-tasks")).toContainText("noch keine");
+
+    // Pause mitten im Zug: sofort sichtbar — nicht erst, wenn der Zug endet.
+    await app.getByRole("button", { name: "Pausieren" }).click();
+    await expect(badge).toHaveText("Loop · ralph-hub · pausiert");
+    await expect(live).toContainText("Der laufende Zug endet noch");
+    await app.getByRole("button", { name: "Weiter" }).click();
+    await expect(badge).toHaveText("Loop · ralph-hub");
+    await expect(app.getByRole("button", { name: "Pausieren" })).toBeVisible();
+
+    // Der Lauf geht weiter: nach dem Zug-Ende die Review, dann wartet er auf die Abnahme.
+    releaseTurn(hub);
+    await expect(live).toContainText("Review läuft", { timeout: 30_000 });
+    releaseTurn(hub);
+    await expect(live).toContainText("Wartet auf dich", { timeout: 30_000 });
+    expect((await hub.events(id)).filter((e) => e.payload?.kind === "loop.command").map((e) => e.payload.command)).toEqual(["pause", "resume"]);
   });
 
   test("ohne Agenten-Befehl kein Start — Pflichtfeld blockiert laut (AC-P54-3)", async ({ app }) => {

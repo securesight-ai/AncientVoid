@@ -116,7 +116,7 @@ import {
 } from "./last-prompt.ts";
 import { useChatEvents } from "./event-blobs.ts";
 import { LoopBadge, LoopPanel } from "../loops/LoopPanel.tsx";
-import { deriveLoopView } from "../loops/loop-view.ts";
+import { deriveLoopView, loopPaused } from "../loops/loop-view.ts";
 import {
   turnTokenStats,
   turnsClosedBetween,
@@ -2047,7 +2047,7 @@ export function SessionTail({
                   )}
                   {projectName(session.project)} ·{" "}
                   {loopView ? (
-                    <LoopBadge adapter={session.adapter} view={loopView} />
+                    <LoopBadge adapter={session.adapter} view={loopView} parked={loopPaused(loopView, status)} />
                   ) : (
                     session.adapter
                   )}{" "}
@@ -2404,6 +2404,7 @@ export function SessionTail({
               sessionId={session.id}
               adapter={session.adapter}
               view={loopView}
+              sessionStatus={status}
               disabled={observerOnly || status === "stopped"}
               api={api}
               onError={setReplyError}
