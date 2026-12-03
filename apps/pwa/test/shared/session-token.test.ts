@@ -37,8 +37,8 @@ Object.defineProperty(globalThis, "caches", {
   value: { delete: async () => true },
 });
 
-const { getToken, setToken } = await import("../../src/_p101_extract/session/token.ts");
-const { clientId, steerRejectText } = await import("../../src/_p101_extract/session/device.ts");
+const { getToken, setToken } = await import("../../src/shared/session/token.ts");
+const { clientId, steerRejectText } = await import("../../src/shared/session/device.ts");
 
 describe("shared/session token + device lease (P101 T101.10)", () => {
   afterEach(() => {

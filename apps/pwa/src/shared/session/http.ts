@@ -1,4 +1,4 @@
-import { errorText } from "../../shared/i18n/index.ts";
+import { errorText } from "../i18n/index.ts";
 import { announceDataFreshness } from "./freshness.ts";
 import { fetchHeld } from "./secret-hold.ts";
 import { getToken } from "./token.ts";

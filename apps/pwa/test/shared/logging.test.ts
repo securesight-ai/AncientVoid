@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createLogger } from "../../src/_p101_extract/logging/logger.ts";
+import { createLogger } from "../../src/shared/logging/logger.ts";
 
 describe("shared/logging (P101 T101.10)", () => {
   it("reicht warn an console.warn weiter", () => {

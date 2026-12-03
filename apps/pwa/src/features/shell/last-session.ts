@@ -4,4 +4,4 @@ export {
   rememberSession,
   isLastSession,
   type LastSession,
-} from "../../_p101_extract/session/current.ts";
+} from "../../shared/session/current.ts";

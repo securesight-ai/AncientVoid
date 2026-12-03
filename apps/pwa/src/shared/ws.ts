@@ -5,4 +5,4 @@ export {
   type TailConnection,
   type TailOptions,
   type StreamFrameView,
-} from "../_p101_extract/session/ws.ts";
+} from "./session/ws.ts";
