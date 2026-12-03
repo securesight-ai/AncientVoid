@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automationen — Leitstand — Wireframe</title>
+<link rel="stylesheet" href="../../_kit/wire.css">
+<style>
+  :root { --rail: 15rem; --call: #9a5b00; --ok: #2f7d4f; --err: #b42318; }
+  @media (prefers-color-scheme: dark) { :root { --call: #f2b968; --ok: #7bd8a0; --err: #ff938a; } }
+  body { overflow-x: hidden; }
+  .dim { color: var(--wf-dim); margin: 0; }
+  .note { font-size: .875rem; color: var(--wf-dim); border-left: 4px solid var(--wf-accent); padding: 4px 12px; margin: 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ic { flex: none; }
+  .grow { flex: 1; }
+  .app { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); }
+  .top { display: flex; align-items: center; gap: 8px; padding: 8px; border-bottom: 1px solid var(--wf-line); background: var(--wf-bg); }
+  .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+  .brand-name { display: none; }
+  .logo { width: 28px; height: 28px; border-radius: var(--wf-radius); background: var(--wf-accent); }
+  .pill { display: inline-flex; align-items: center; gap: 8px; min-height: var(--wf-tap); padding: 0 12px; border: 1px solid var(--wf-line); border-radius: 999px; background: var(--wf-fill); font: inherit; color: inherit; white-space: nowrap; }
+  .badge { min-width: 20px; padding: 0 8px; border-radius: 999px; background: var(--wf-fg); color: var(--wf-bg); font-size: .75rem; text-align: center; line-height: 20px; }
+  .tap { min-height: var(--wf-tap); min-width: var(--wf-tap); display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; background: none; color: inherit; font: inherit; border-radius: var(--wf-radius); padding: 0 8px; }
+  .tap.on { background: var(--wf-fill); outline: 2px solid var(--wf-accent); outline-offset: -2px; }
+  .body { display: block; }
+  main.content { padding: 12px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .seg { display: flex; gap: 4px; overflow-x: auto; border: 1px solid var(--wf-line); border-radius: var(--wf-radius); padding: 4px; background: var(--wf-fill); }
+  .seg .tap { flex: 1; white-space: nowrap; padding: 0 4px; gap: 4px; }
+  a.wf-btn { text-decoration: none; }
+  .bottom { position: sticky; bottom: 0; display: grid; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: var(--wf-bg); border-top: 1px solid var(--wf-line); }
+  .actionbar { display: flex; gap: 8px; }
+  .actionbar .wf-btn { flex: 1; }
+  .dock { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .dock .tap { flex-direction: column; gap: 4px; font-size: .75rem; min-height: 56px; }
+  .dock .main { align-self: center; justify-self: center; width: 56px; height: 56px; border-radius: 50%; background: var(--wf-accent); color: var(--wf-accent-ink); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+  .two { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .back { display: inline-flex; align-items: center; gap: 8px; min-height: var(--wf-tap); color: inherit; align-self: flex-start; }
+  .shape { flex: none; display: inline-block; width: 12px; height: 12px; }
+  .shape.dot { border-radius: 50%; background: var(--wf-fg); }
+  .shape.live { background: var(--ok); animation: breathe 2.4s ease-in-out infinite; }
+  .shape.halo { background: var(--call); box-shadow: 0 0 0 4px color-mix(in srgb, var(--call) 32%, transparent); }
+  .shape.ring { width: 16px; height: 16px; background: transparent; border: 4px solid var(--call); }
+  .shape.sq { background: var(--err); }
+  .shape.quiet { width: 8px; height: 8px; background: var(--wf-dim); }
+  @keyframes breathe { 50% { opacity: .45; } }
+  @media (prefers-reduced-motion: reduce) { .shape.live { animation: none; } }
+  .word { font-size: .875rem; color: var(--wf-dim); }
+  .word.call { color: var(--wf-fg); font-weight: 600; }
+  .word.err { color: var(--err); font-weight: 600; }
+  .meta { font-size: .875rem; color: var(--wf-dim); }
+  .chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border: 1px solid var(--wf-line); border-radius: 999px; font-size: .8125rem; background: var(--wf-bg); white-space: nowrap; }
+  button.chip, .tap.chip { min-height: var(--wf-tap); background: var(--wf-bg); color: inherit; font: inherit; cursor: pointer; }
+  .tap.chip.on { background: var(--wf-accent); color: var(--wf-accent-ink); border-color: var(--wf-accent); }
+  .phases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; list-style: none; margin: 0; padding: 0; }
+  .ph { display: flex; flex-direction: column; gap: 4px; font-size: .75rem; color: var(--wf-dim); border-top: 4px solid var(--wf-line); padding-top: 8px; overflow-wrap: anywhere; }
+  .ph b { font-weight: inherit; }
+  .ph.done { border-color: var(--wf-fg); color: var(--wf-fg); }
+  .ph.on { border-color: var(--wf-accent); color: var(--wf-fg); }
+  .ph.on b { font-weight: 600; }
+  .ph.err { border-color: var(--err); color: var(--err); }
+  .callout { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--call); border-radius: var(--wf-radius); background: color-mix(in srgb, var(--call) 12%, var(--wf-bg)); }
+  .cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
+  .card { border: 1px solid var(--wf-line); border-left: 4px solid var(--wf-line); border-radius: var(--wf-radius); background: var(--wf-fill); display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+  .card.edge-call { border-left-color: var(--call); }
+  .card.edge-ok { border-left-color: var(--ok); }
+  .card.edge-err { border-left-color: var(--err); }
+  .open { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 0; min-height: var(--wf-tap); cursor: pointer; }
+  .open strong { overflow-wrap: anywhere; }
+  .ask { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--call); border-radius: var(--wf-radius); background: color-mix(in srgb, var(--call) 12%, var(--wf-bg)); }
+  .ask .q { margin: 0; }
+  .who { font-weight: 600; }
+  .kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; margin: 0; font-size: .875rem; }
+  .kv div { display: contents; }
+  .kv dt { color: var(--wf-dim); }
+  .kv dd { margin: 0; overflow-wrap: anywhere; }
+  .tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .task { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--wf-line); border-radius: var(--wf-radius); background: var(--wf-fill); }
+  .t-main { flex: 1 1 12rem; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .t-main strong { overflow-wrap: anywhere; }
+  .group-h { font-size: .875rem; color: var(--wf-dim); margin: 8px 0 0; font-weight: 600; }
+  .result { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--wf-line); border-radius: var(--wf-radius); background: var(--wf-fill); }
+  .result pre { margin: 0; padding: 8px 12px; border: 1px dashed var(--wf-line); border-radius: var(--wf-radius); background: var(--wf-bg); font: .8125rem/1.45 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .wf-btn.danger { border-color: var(--err); color: var(--err); }
+  .menu { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--wf-line); border-radius: var(--wf-radius); background: var(--wf-bg); }
+  .menu .tap { justify-content: flex-start; }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
+  .steps li { display: flex; align-items: center; gap: 8px; min-height: var(--wf-tap); padding: 0 12px; border: 1px solid var(--wf-line); border-radius: var(--wf-radius); font-size: .875rem; color: var(--wf-dim); }
+  .steps li.on { border-color: var(--wf-accent); color: var(--wf-fg); }
+  .steps li.on b { font-weight: 600; }
+  .steps .n { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--wf-fill); display: inline-grid; place-items: center; font-size: .8125rem; }
+  .steps li.on .n { background: var(--wf-accent); color: var(--wf-accent-ink); }
+  fieldset { border: 1px solid var(--wf-line); border-radius: var(--wf-radius); padding: 12px; margin: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  fieldset.off { border-style: dashed; }
+  legend { padding: 0 8px; font-weight: 600; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: .875rem; min-width: 0; }
+  label.check { flex-direction: row; align-items: center; gap: 8px; min-height: var(--wf-tap); }
+  input, select, textarea { min-height: var(--wf-tap); min-width: 0; padding: 8px 12px; border: 1px solid var(--wf-line); border-radius: var(--wf-radius); background: var(--wf-bg); color: inherit; font: inherit; }
+  textarea { min-height: 96px; }
+  .check input { min-height: 24px; width: 24px; }
+  .hint { color: var(--wf-dim); }
+  .lbl { font-size: .875rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .stepper { display: inline-flex; align-items: center; gap: 8px; }
+  .cols { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+  .timeline { position: relative; height: 72px; margin: 0; }
+  .tick { position: absolute; bottom: 24px; width: 1px; height: 8px; background: var(--wf-line); }
+  .tick.first { left: 0 !important; }
+  .tick.last { left: auto !important; right: 0; }
+  .tick-l { position: absolute; bottom: 0; font-size: .75rem; color: var(--wf-dim); transform: translateX(-50%); }
+  .tick-l.first { transform: none; }
+  .tick-l.last { transform: translateX(-100%); }
+  .track { position: absolute; left: 0; right: 0; bottom: 32px; border-top: 1px solid var(--wf-line); }
+  .mark { position: absolute; bottom: 20px; transform: translateX(-50%); width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; display: grid; place-items: center; cursor: pointer; }
+  .mark .shape { width: 16px; height: 16px; }
+  .mark .shape.ring { border-width: 4px; }
+  .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .arow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--wf-line); border-left: 4px solid var(--wf-line); border-radius: var(--wf-radius); background: var(--wf-fill); }
+  .arow.edge-call { border-left-color: var(--call); }
+  .arow.edge-err { border-left-color: var(--err); }
+  .a-main { flex: 1 1 14rem; display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: var(--wf-tap); text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 0; justify-content: center; cursor: pointer; }
+  .a-main strong { overflow-wrap: anywhere; }
+  .switch { position: relative; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .switch::before { content: ""; position: absolute; left: 0; top: 14px; width: 44px; height: 16px; border-radius: 999px; background: var(--wf-line); }
+  .switch::after { content: ""; position: absolute; left: 0; top: 8px; width: 28px; height: 28px; border-radius: 50%; background: var(--wf-bg); border: 1px solid var(--wf-line); }
+  .switch.on::before { background: var(--wf-accent); }
+  .switch.on::after { left: 16px; background: var(--wf-accent); border-color: var(--wf-accent); }
+  details { border: 1px solid var(--wf-line); border-radius: var(--wf-radius); padding: 0 12px; background: var(--wf-fill); }
+  summary { display: flex; align-items: center; gap: 8px; min-height: var(--wf-tap); cursor: pointer; font-weight: 600; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: .8125rem; color: var(--wf-dim); }
+  .wide { width: 100%; }
+  /* Sichtbarkeit nach Breite: bewusst nach .pill/.tap, damit die Ausblendung gewinnt. */
+  .search, .wide-only, .side, .detail, .detail-side { display: none; }
+  @media (min-width: 600px) {
+    .brand-name { display: inline; }
+    .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 900px) {
+    .bottom, .phone-only { display: none !important; }
+    .wide-only { display: inline-flex; }
+    .search { display: inline-flex; flex: 0 1 32rem; margin: 0 auto; }
+    .body { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); }
+    .side { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-right: 1px solid var(--wf-line); background: var(--wf-bg); }
+    .side .tap { justify-content: flex-start; width: 100%; }
+    .detail, .detail-side { display: flex; flex-direction: column; gap: 12px; }
+    main.content { padding: 16px 24px; }
+    .two.list-detail { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); }
+    .two.aside-rail { grid-template-columns: minmax(0, 1fr) 16rem; }
+    .two.aside-left { grid-template-columns: 16rem minmax(0, 1fr); }
+    .cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="brand"><span class="logo" aria-hidden="true"></span><span class="brand-name">AncientVoid</span><span class="sr-only">AncientVoid</span></span>
+    <button class="pill search" type="button"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13zM15.5 15.5 20 20"/></svg>Suchen oder Befehl … (Strg K)</button>
+    <span class="grow phone-only"></span>
+    <button class="tap phone-only" type="button" aria-label="Suchen"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13zM15.5 15.5 20 20"/></svg></button>
+    <button class="pill" type="button" aria-label="Status, Freigaben und Meldungen"><span class="shape dot" aria-hidden="true"></span><span class="sr-only phone-only">Verbunden</span><span class="badge" data-ph>2</span><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4"/></svg></button>
+  </header>
+  <div class="body">
+    <nav class="side" aria-label="Bereiche"><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h7v7H4zM13 5h7v4h-7zM13 11h7v8h-7zM4 14h7v5H4z"/></svg><span>Start</span></button><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z"/></svg><span>Sessions</span></button><button class="tap on" aria-current="page" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.7l3.64 2.1v4.2L12 13.1l-3.64-2.1V6.8zM8.36 11l3.64 2.1v4.2l-3.64 2.1-3.64-2.1v-4.2zM15.64 11l3.64 2.1v4.2l-3.64 2.1-3.64-2.1v-4.2z"/></svg><span>Agenten</span></button><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v14l-3.5 4L10 17H7zM10 8h5M10 12h5"/></svg><span>Wissen</span></button><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>System</span></button>
+      <span class="grow"></span>
+      <button class="wf-btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neue Session</button>
+      <button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6"/></svg><span>Einstellungen</span></button>
+    </nav>
+    <main class="content">
+      <nav class="seg" aria-label="Agenten-Bereiche"><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.7l3.64 2.1v4.2L12 13.1l-3.64-2.1V6.8zM8.36 11l3.64 2.1v4.2l-3.64 2.1-3.64-2.1v-4.2zM15.64 11l3.64 2.1v4.2l-3.64 2.1-3.64-2.1v-4.2z"/></svg><span>Swarms</span></button><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5L21 20H3zM8.2 12.5h7.6M6 16.5h12"/></svg><span>Fabric</span></button><button class="tap on" aria-current="page" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v5M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 12l3.5-2M7 12h1M16 12h1M12 16h.01"/></svg><span>Automationen</span></button></nav>
+      <div class="row"><h1>Automationen</h1><span class="grow"></span><button class="tap chip wide-only" type="button" aria-label="Ausführungsort wählen">Auf: <span data-ph>dieser Rechner</span> ▾</button><button class="wf-btn primary wide-only" type="button"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neue Automation</button></div>
+      <section class="wf-stack" aria-labelledby="h-zeit">
+        <h2 id="h-zeit">Nächste 24 Stunden</h2>
+        <div class="timeline" role="group" aria-label="Zeitleiste der nächsten 24 Stunden mit den nächsten Läufen"><span class="track"></span><span class="tick first" style="left:0%"></span><span class="tick-l first" style="left:0%">0 h</span><span class="tick" style="left:25%"></span><span class="tick-l" style="left:25%">6 h</span><span class="tick" style="left:50%"></span><span class="tick-l" style="left:50%">12 h</span><span class="tick" style="left:75%"></span><span class="tick-l" style="left:75%">18 h</span><span class="tick last" style="left:100%"></span><span class="tick-l last" style="left:100%">24 h</span><button class="mark" type="button" style="left:8%" aria-label="Automation 1, um 02:00 Uhr"><span class="shape dot" aria-hidden="true"></span></button><button class="mark" type="button" style="left:24%" aria-label="Automation 2, um 06:00 Uhr"><span class="shape dot" aria-hidden="true"></span></button><button class="mark" type="button" style="left:40%" aria-label="Automation 3, um 09:30 Uhr"><span class="shape ring" aria-hidden="true"></span></button><button class="mark" type="button" style="left:58%" aria-label="Automation 4, um 14:00 Uhr"><span class="shape dot" aria-hidden="true"></span></button><button class="mark" type="button" style="left:76%" aria-label="Automation 5, um 18:15 Uhr"><span class="shape sq" aria-hidden="true"></span></button><button class="mark" type="button" style="left:92%" aria-label="Automation 6, um 22:00 Uhr"><span class="shape ring" aria-hidden="true"></span></button></div>
+        <div class="legend"><span><span class="shape dot" aria-hidden="true"></span> Session</span><span><span class="shape ring" aria-hidden="true"></span> Swarm</span><span><span class="shape sq" aria-hidden="true"></span> Skript</span></div>
+        <dl class="kv"><div><dt><span data-ph>02:00</span></dt><dd><span data-ph>Automation 1</span> · Session</dd></div><div><dt><span data-ph>06:00</span></dt><dd><span data-ph>Automation 2</span> · Session</dd></div><div><dt><span data-ph>09:00</span></dt><dd><span data-ph>Automation 3</span> · Swarm</dd></div></dl>
+      </section>
+      <div class="two list-detail">
+        <section class="wf-stack" aria-labelledby="h-plaene">
+          <h2 id="h-plaene">Pläne</h2>
+          <ul class="rows">
+            <li class="arow edge-call"><button class="switch on" type="button" role="switch" aria-checked="true" aria-label="Automation an oder aus"></button><button class="a-main" type="button" aria-label="Automation öffnen"><span class="row"><span class="shape dot halo" aria-hidden="true"></span><strong data-ph>Name der Automation</strong><span class="grow"></span><span class="chip">Session</span></span><span class="meta">täglich um <span data-ph>09:00</span> · nächster Lauf <span data-ph>morgen</span></span><span class="meta">Letztes: <span class="word call">Start unklar — prüfen</span></span></button><button class="wf-btn" type="button">Prüfen</button></li>
+            <li class="arow"><button class="switch on" type="button" role="switch" aria-checked="true" aria-label="Automation an oder aus"></button><button class="a-main" type="button" aria-label="Automation öffnen"><span class="row"><span class="shape dot" aria-hidden="true"></span><strong data-ph>Name der Automation</strong><span class="grow"></span><span class="chip">Session</span></span><span class="meta">täglich um <span data-ph>08:00</span> · nächster Lauf <span data-ph>heute</span></span><span class="meta">Letztes: <span class="word ">erfolgt</span></span></button></li>
+            <li class="arow"><button class="switch on" type="button" role="switch" aria-checked="true" aria-label="Automation an oder aus"></button><button class="a-main" type="button" aria-label="Automation öffnen"><span class="row"><span class="shape dot" aria-hidden="true"></span><strong data-ph>Name der Automation</strong><span class="grow"></span><span class="chip">Swarm</span></span><span class="meta">werktags um <span data-ph>09:00</span> · nächster Lauf <span data-ph>Montag</span></span><span class="meta">Letztes: <span class="word ">erfolgt</span></span></button></li>
+            <li class="arow"><button class="switch on" type="button" role="switch" aria-checked="true" aria-label="Automation an oder aus"></button><button class="a-main" type="button" aria-label="Automation öffnen"><span class="row"><span class="shape dot" aria-hidden="true"></span><strong data-ph>Name der Automation</strong><span class="grow"></span><span class="chip">Dark</span></span><span class="meta">bei neuem Bug · Ziel aus dem Ereignis</span><span class="meta">Letztes: <span class="word ">übersprungen — Dark-Tageslimit</span></span></button></li>
+            <li class="arow edge-err"><button class="switch on" type="button" role="switch" aria-checked="true" aria-label="Automation an oder aus"></button><button class="a-main" type="button" aria-label="Automation öffnen"><span class="row"><span class="shape sq" aria-hidden="true"></span><strong data-ph>Name der Automation</strong><span class="grow"></span><span class="chip">Skript</span></span><span class="meta">alle 15 min · nächster Lauf <span data-ph>in 12 min</span></span><span class="meta">Letztes: <span class="word err">fehlgeschlagen</span></span></button></li>
+            <li class="arow"><button class="switch " type="button" role="switch" aria-checked="false" aria-label="Automation an oder aus"></button><button class="a-main" type="button" aria-label="Automation öffnen"><span class="row"><span class="shape quiet" aria-hidden="true"></span><strong data-ph>Name der Automation</strong><span class="grow"></span><span class="chip">Session</span></span><span class="meta">wöchentlich, Montag <span data-ph>07:00</span> · aus</span><span class="meta">Letztes: <span class="word ">—</span></span></button></li>
+          </ul>
+          <p class="note">„Temporäre Session“ steht hier nicht mehr — die ＋-Taste macht das. Der Ausführungsort ist ein Feld im Kopf, kein freistehendes Auswahlmenü.</p>
+        </section>
+        <aside class="detail" aria-labelledby="h-plan">
+          <h2 id="h-plan">Ausgewählter Plan (nur PC)</h2>
+          <div class="row"><span class="shape dot halo" aria-hidden="true"></span><strong data-ph>Name der Automation</strong></div>
+          <section class="wf-stack" aria-labelledby="h-naechste"><h3 id="h-naechste">Die nächsten Termine</h3><dl class="kv"><div><dt>Ortszeit</dt><dd><span data-ph>Termin 1</span></dd></div><div><dt>Ortszeit</dt><dd><span data-ph>Termin 2</span></dd></div><div><dt>Ortszeit</dt><dd><span data-ph>Termin 3</span></dd></div></dl></section>
+          <section class="wf-stack" aria-labelledby="h-verlauf"><h3 id="h-verlauf">Verlauf</h3><dl class="kv"><div><dt><span data-ph>gestern</span></dt><dd><span class="word call">Start unklar — prüfen</span></dd></div><div><dt><span data-ph>vorgestern</span></dt><dd>erfolgt · <a href="#">Zur Session</a></dd></div></dl></section>
+          <div class="row"><button class="wf-btn primary" type="button">Jetzt starten</button><button class="wf-btn" type="button">Bearbeiten</button></div>
+        </aside>
+      </div>
+<section class="wf-stack" aria-labelledby="h-ext">
+        <div class="row"><h2 id="h-ext">Externe Jobs</h2><span class="badge" data-ph>3</span><span class="grow"></span><button class="tap" type="button" aria-label="Externe Jobs ein- oder ausklappen">▾</button></div>
+        <p class="dim">GitHub-Actions und Issue-Brücke — nur Anzeige, nie geplant. Standard: zugeklappt.</p>
+        <ul class="rows">
+          <li class="arow"><button class="a-main" type="button" aria-label="Externen Job öffnen"><span class="row"><span class="shape dot live" aria-hidden="true"></span><strong data-ph>Workflow-Name</strong><span class="grow"></span><span class="chip">GitHub</span></span><span class="meta">läuft · <span data-ph>vor 5 min</span></span></button></li>
+          <li class="arow"><button class="a-main" type="button" aria-label="Externen Job öffnen"><span class="row"><span class="shape sq" aria-hidden="true"></span><strong data-ph>Issue-Brücke</strong><span class="grow"></span><span class="chip">Brücke</span></span><span class="meta">fehlgeschlagen · <span data-ph>heute</span></span></button></li>
+        </ul>
+      </section>
+      <p class="note">Die Seite endet mit den externen Jobs: sie laufen außerhalb des Hub-Schedulers und sind nur verlinkt, nie geplant.</p>
+    </main>
+  </div>
+  <div class="bottom"><div class="actionbar phone-only"><button class="wf-btn primary" type="button">Neue Automation</button></div><nav class="dock" aria-label="Bereiche am Handy"><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h7v7H4zM13 5h7v4h-7zM13 11h7v8h-7zM4 14h7v5H4z"/></svg><span>Start</span></button><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z"/></svg><span>Sessions</span></button><button class="tap main" type="button" aria-label="Neue Session"><svg class="ic" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="tap on" aria-current="page"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.7l3.64 2.1v4.2L12 13.1l-3.64-2.1V6.8zM8.36 11l3.64 2.1v4.2l-3.64 2.1-3.64-2.1v-4.2zM15.64 11l3.64 2.1v4.2l-3.64 2.1-3.64-2.1v-4.2z"/></svg><span>Agenten</span></button><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>Mehr</span></button></nav></div>
+</div>
+</body>
+</html>
