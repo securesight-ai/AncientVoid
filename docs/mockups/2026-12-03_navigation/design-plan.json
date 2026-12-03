@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "id": "2026-12-03_navigation",
+  "title": "Navigation, Köpfe und Menüs — drei Varianten",
+  "created": "2026-12-03T09:45:31.908Z",
+  "brief": {
+    "goal": "Navigation, Kopfzeilen, Statusleisten und Menüs so ordnen, dass jedes Feature einen festen, verständlichen Platz hat — gleich auf Handy, Tablet und PC",
+    "audience": "Eine Person, die AncientVoid täglich am Handy und am PC bedient und viele Sessions, Swarms und Werkzeuge nutzt",
+    "job": "Der Rahmen zeigt in einem Blick, wo man ist, was der Hub gerade braucht, und führt mit höchstens zwei Tipps zu jedem Feature",
+    "constraints": [
+      "ein Katalog für alle Geräte (heute sidebar.ts und Dock.tsx getrennt)",
+      "Neue Session hat genau einen Platz je Breite, am Handy im Daumenbereich",
+      "Seiten und Schalter getrennt: 3D, Dateibaum gehören nicht in die Navigation",
+      "Hub-Zustand an genau einer Stelle",
+      "Icons: Swarm = Wabe, Fabric = Pyramide (entschieden im Satz 2026-12-02_swarm-automationen)",
+      "Anpassen (Ausblenden, Reihenfolge) bleibt möglich"
+    ]
+  },
+  "screens": [
+    {
+      "id": "bestand",
+      "title": "Bestand heute und Befunde",
+      "anatomy": ["Leisten heute (markiert)", "Acht Befunde", "Regeln für alle Varianten"],
+      "files": [{ "fidelity": "lo", "variant": "a", "path": "screens/bestand.lo.html" }]
+    },
+    {
+      "id": "shell",
+      "title": "App-Rahmen: Leiste, Kopf, Status, Mehr",
+      "anatomy": ["Kopf: Marke · Suche/Palette · Status-Pille", "Navigation (Leiste PC / Dock Handy)", "Bereichskopf mit Unterseiten", "Inhalt", "Status-Pille geöffnet bzw. Mehr-Sheet"],
+      "primaryAction": "Neue Session",
+      "files": [
+        { "fidelity": "lo", "variant": "a", "path": "screens/shell.lo.html" },
+        { "fidelity": "lo", "variant": "b", "path": "screens/shell.b.lo.html" },
+        { "fidelity": "lo", "variant": "c", "path": "screens/shell.c.lo.html" }
+      ]
+    },
+    {
+      "id": "session",
+      "title": "Session-Kopf und Session-Menü",
+      "anatomy": ["Identität + Status", "Steuerung (Pause/Stopp)", "Kontext-Chips", "Ansichten-Tabs", "Menü in Gruppen Session · Main · Gefahr", "Verlauf"],
+      "primaryAction": "Senden / Steuern",
+      "files": [
+        { "fidelity": "lo", "variant": "a", "path": "screens/session.lo.html" },
+        { "fidelity": "lo", "variant": "b", "path": "screens/session.b.lo.html" },
+        { "fidelity": "lo", "variant": "c", "path": "screens/session.c.lo.html" }
+      ]
+    }
+  ],
+  "interactive": false,
+  "flow": [],
+  "direction": { "ref": "2026-12-02_swarm-automationen Richtung 1 Leitstand", "tokens": {} },
+  "gates": { "overrides": [] },
+  "components": []
+}

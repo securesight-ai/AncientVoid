@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_BREAKPOINTS, DesignPlan, type SessionRecord } from "@ancientvoid/contracts";
-import { mockupTarget, sessionTargets, targetFromHash, SESSION_TARGET_PREFIX, findingsOfScreen, parseFindingKey, readCheckReport, flowTrigger, nextScreen, NOTES_MAX, NOTE_MAX, addNote, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, fitScale, mediaBreakpoints, multiDevices, oriented, screenFile, variantsOf } from "../../src/features/mockups/mockups-model.ts";
+import { DEFAULT_BREAKPOINTS, DesignPlan } from "@ancientvoid/contracts";
+import { mockupTarget, worktreeLabel, targetFromHash, SESSION_TARGET_PREFIX, findingsOfScreen, parseFindingKey, readCheckReport, flowTrigger, nextScreen, NOTES_MAX, NOTE_MAX, addNote, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, fitScale, mediaBreakpoints, multiDevices, oriented, screenFile, variantsOf } from "../../src/features/mockups/mockups-model.ts";
 
 const plan = DesignPlan.parse({
   schema: 1,
@@ -173,20 +173,19 @@ describe("Prüfstatus (T99.14)", () => {
   });
 });
 
-describe("Entwürfe-Quelle: Projekt oder Session-Worktree", () => {
-  const rec = (over: Record<string, unknown>) => ({ id: "abcdef1234", project: "/repos/AncientVoid", workspaceMode: "worktree", archived: false, title: null, ...over }) as unknown as SessionRecord;
-
-  it("Projektpfad fragt project=, Session-Schlüssel fragt session=", () => {
+describe("Entwürfe-Quelle: Projekt, Stand, Session", () => {
+  it("Pfad fragt project=, Session-Schlüssel fragt session=", () => {
     expect(mockupTarget("/repos/a b")).toBe("project=%2Frepos%2Fa%20b");
     expect(mockupTarget(`${SESSION_TARGET_PREFIX}s-1`)).toBe("session=s-1");
   });
 
-  it("nur nicht archivierte Worktree-Sessions sind wählbar, mit Titel und Projektname", () => {
-    const out = sessionTargets([rec({ title: "Mockup Swarm" }), rec({ id: "direct1", workspaceMode: "direct" }), rec({ id: "arch1", archived: true }), rec({})]);
-    expect(out).toEqual([
-      { key: "session:abcdef1234", label: "Mockup Swarm · AncientVoid" },
-      { key: "session:abcdef1234", label: "abcdef12 · AncientVoid" },
-    ]);
+  it("Stand-Beschriftung: Haupt-Checkout mit Branch, Worktree mit Session-Titel, sonst Branch", () => {
+    const main = worktreeLabel({ path: "/r/AV", branch: "main", main: true, sets: 8, changed: 0, session: null });
+    expect(main).toContain("(main)");
+    expect(main).toMatch(/ · 8 /);
+    expect(worktreeLabel({ path: "/r/AV/data/worktrees/abc", branch: "docs/x", main: false, sets: 9, changed: 2, session: { title: "Homepage" } })).toMatch(/^Homepage · 2 /);
+    expect(worktreeLabel({ path: "/r/AV/data/worktrees/abc", branch: "docs/x", main: false, sets: 8, changed: 1, session: null })).toMatch(/^docs\/x · 1 /);
+    expect(worktreeLabel({ path: "/r/AV/data/worktrees/abc", branch: null, main: false, sets: 8, changed: 1, session: null })).toMatch(/^abc · 1 /);
   });
 
   it("#/entwuerfe?session=<id> wählt die Session vor", () => {

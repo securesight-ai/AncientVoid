@@ -94,6 +94,16 @@ describe("mockups routes (integration, ADR-0144)", () => {
     expect((await app.inject({ method: "GET", url: "/api/mockups", headers: headers() })).statusCode).toBe(400);
   });
 
+  it("GET /api/mockups/worktrees: Stände des Projekts, Grenzen wie bei der Liste", async () => {
+    const ok = await app.inject({ method: "GET", url: `/api/mockups/worktrees?project=${encodeURIComponent(proj)}`, headers: headers() });
+    expect(ok.statusCode).toBe(200);
+    // Kein Git-Repo ⇒ genau der Projektordner als Haupt-Checkout mit seinen beiden Einträgen.
+    expect(ok.json().worktrees).toEqual([{ path: proj, branch: null, main: true, sets: 2, changed: 0, session: null }]);
+    expect((await app.inject({ method: "GET", url: `/api/mockups/worktrees?project=${encodeURIComponent(outside)}`, headers: headers() })).statusCode).toBe(422);
+    expect((await app.inject({ method: "GET", url: "/api/mockups/worktrees", headers: headers() })).statusCode).toBe(400);
+    expect((await app.inject({ method: "GET", url: `/api/mockups/worktrees?project=${encodeURIComponent(proj)}` })).statusCode).toBe(401);
+  });
+
   it("GET /api/mockups/:id liefert den Plan; unbekannt → 404", async () => {
     const ok = await app.inject({ method: "GET", url: `/api/mockups/satz?${q()}`, headers: headers() });
     expect((ok.json() as { plan: { title: string } }).plan.title).toBe("Testsatz");

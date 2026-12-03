@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import { z } from "zod";
-import { MockupError, decideMockup, isProjectPathAllowed, listMockups, mockupCsp, readMockup, renderMockupHtml, resolveMockupFile, searchComponents } from "@ancientvoid/core";
+import { MockupError, decideMockup, isProjectPathAllowed, listMockupWorktrees, listMockups, mockupCsp, readMockup, renderMockupHtml, resolveMockupFile, searchComponents } from "@ancientvoid/core";
 import type { RouteContext } from "../../route-context.ts";
 
 /**
@@ -45,6 +45,22 @@ export function registerMockupsRoutes(app: FastifyInstance, ctx: RouteContext): 
     const root = await target(req, reply);
     if (!root) return;
     return { sets: await listMockups(root) };
+  });
+
+  /** Stände eines Projekts mit Entwürfen (Haupt-Checkout + Git-Worktrees) — Entwürfe vor dem Merge ansehen. */
+  app.get("/api/mockups/worktrees", async (req, reply) => {
+    const { project } = req.query as { project?: string };
+    if (!project) return reply.code(400).send({ error: "project query param required" });
+    if (!(await isProjectPathAllowed(project, projectRoots))) {
+      return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
+    }
+    const worktrees = [];
+    for (const w of await listMockupWorktrees(project)) {
+      if (!w.main && !(await isProjectPathAllowed(w.path, projectRoots))) continue;
+      const session = w.main ? undefined : deps.sessions.get(basename(w.path));
+      worktrees.push({ ...w, session: session ? { id: session.id, title: session.title ?? null } : null });
+    }
+    return { worktrees };
   });
 
   /** ADR-0145: Komponenten suchen (lesend). Ausfälle einzelner Quellen stehen in `sources[]`, nie als Fehlerseite. */

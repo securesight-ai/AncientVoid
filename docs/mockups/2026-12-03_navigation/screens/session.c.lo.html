@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session-Kopf C — Steckbrief-Spalte — Wireframe</title>
+<link rel="stylesheet" href="../../_kit/wire.css">
+<style>
+  :root { --rail: 15rem; }
+  body { overflow-x: hidden; }
+  .dim { color: var(--wf-dim); margin: 0; }
+  .note { font-size: .85rem; color: var(--wf-dim); border-left: 3px solid var(--wf-accent); padding: 2px 8px; margin: 0; }
+  .ic { flex: none; }
+  .tap { min-height: var(--wf-tap); min-width: var(--wf-tap); display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: none; color: inherit; font: inherit; border-radius: var(--wf-radius); padding: 0 8px; }
+  .tap.on { background: var(--wf-fill); outline: 2px solid var(--wf-accent); outline-offset: -2px; }
+  .app { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); }
+  .brand-name { display: none; }
+  main.content, .body, .seg { min-width: 0; }
+  .top { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--wf-line); background: var(--wf-bg); }
+  .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+  .logo { width: 28px; height: 28px; border-radius: 8px; background: var(--wf-accent); }
+  .grow { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; min-height: var(--wf-tap); padding: 0 12px; border: 1px solid var(--wf-line); border-radius: 999px; background: var(--wf-fill); font: inherit; color: inherit; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--wf-accent); display: inline-block; }
+  .badge { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--wf-fg); color: var(--wf-bg); font-size: .75rem; text-align: center; }
+  .search { display: none; }
+  .wide-only { display: none; }
+  .brand span:last-child { white-space: nowrap; }
+  .body { display: block; }
+  .side { display: none; }
+  main.content { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .seg { display: flex; gap: 4px; overflow-x: auto; border: 1px solid var(--wf-line); border-radius: var(--wf-radius); padding: 3px; background: var(--wf-fill); }
+  .seg .tap { flex: 1; white-space: nowrap; }
+  .dock { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--wf-line); background: var(--wf-bg); padding: 4px 4px 8px; }
+  .dock .tap { flex-direction: column; gap: 2px; font-size: .72rem; min-height: 56px; }
+  .dock .main { align-self: center; justify-self: center; width: 56px; height: 56px; border-radius: 50%; background: var(--wf-accent); color: var(--wf-accent-ink); }
+  .sheet { border: 1px solid var(--wf-line); border-radius: 16px 16px var(--wf-radius) var(--wf-radius); padding: 12px; background: var(--wf-bg); display: flex; flex-direction: column; gap: 10px; }
+  .sheet h2, .sheet h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--wf-dim); }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tiles .tap { flex-direction: column; min-height: 64px; border: 1px solid var(--wf-line); font-size: .8rem; }
+  .group { display: flex; flex-direction: column; gap: 2px; }
+  .group h2, .group h3 { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--wf-dim); margin: 10px 8px 2px; }
+  .side .tap { justify-content: flex-start; width: 100%; }
+  .statusbar { display: none; }
+  .popover { border: 1px solid var(--wf-line); border-radius: var(--wf-radius); padding: 10px; background: var(--wf-fill); display: grid; gap: 6px; }
+  .popover .wf-row { justify-content: space-between; }
+  .cardlist { display: grid; gap: 8px; }
+  .zone { outline: 1px dashed var(--wf-dim); outline-offset: 2px; position: relative; }
+  .tag { position: absolute; top: -10px; right: 6px; font-size: .7rem; background: var(--wf-accent); color: var(--wf-accent-ink); padding: 0 6px; border-radius: 6px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (min-width: 600px) {
+    .brand-name { display: inline; }
+    .tiles { grid-template-columns: repeat(4, 1fr); }
+    .cardlist { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (min-width: 900px) {
+    .dock, .phone-only { display: none !important; }
+    .wide-only { display: inline; }
+    .search { display: flex; flex: 0 1 32rem; margin: 0 auto; }
+    .body { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); }
+    .side { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-right: 1px solid var(--wf-line); background: var(--wf-bg); }
+    .statusbar { display: flex; gap: 16px; align-items: center; padding: 4px 12px; border-top: 1px solid var(--wf-line); font-size: .8rem; color: var(--wf-dim); }
+    .cardlist { grid-template-columns: repeat(3, 1fr); }
+    main.content { padding: 16px 24px; }
+  }
+
+  .shead { display: grid; gap: 6px; padding: 8px; border-bottom: 1px solid var(--wf-line); }
+  .shead .wf-row { gap: 6px; flex-wrap: nowrap; }
+  .title { font-size: 1rem; margin: 0; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chips { display: flex; gap: 4px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--wf-line); border-radius: 999px; padding: 0 8px; font-size: .78rem; min-height: 24px; display: inline-flex; align-items: center; }
+  .tabs { display: flex; gap: 2px; overflow-x: auto; }
+  .tabs .tap { white-space: nowrap; }
+  .menu { border: 1px solid var(--wf-line); border-radius: var(--wf-radius); background: var(--wf-bg); padding: 6px; display: grid; gap: 2px; max-width: 20rem; }
+  .menu h2, .menu h3 { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--wf-dim); margin: 6px 8px 0; }
+  .menu .tap { justify-content: flex-start; width: 100%; }
+  .menu .danger { color: var(--wf-fg); border-top: 1px solid var(--wf-line); }
+  .chat { display: grid; gap: 8px; padding: 12px; }
+  .twocol { display: block; }
+  .meta { display: none; }
+  .ctl { display: none; }
+  @media (min-width: 600px) { .ctl { display: inline-flex; } .ctl-one { display: none; } }
+  @media (min-width: 900px) {
+    .twocol { display: grid; grid-template-columns: 16rem 1fr; }
+    .meta { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-right: 1px solid var(--wf-line); }
+    .meta-hide { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="shead">
+    <div class="wf-row">
+      <button class="tap" type="button" aria-label="Zurück"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span class="dot" aria-hidden="true"></span><h1 class="title grow"><span data-ph>Session-Titel</span></h1>
+      <button class="tap" type="button" aria-label="Session-Details"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6"/></svg></button>
+    </div>
+    <nav class="tabs" aria-label="Session-Ansichten"><button class="tap on" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z"/></svg><span>Chat</span></button><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v4H4zM14 10h6v4h-6zM14 17h6v4h-6zM7 8v11h7M7 12h7"/></svg><span>Änderungen</span></button><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM7 9l3 3-3 3M12 15h5"/></svg><span>Befehle</span></button><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Verlauf</span></button><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>Bericht</span></button></nav>
+  </header>
+  <div class="twocol">
+    <aside class="meta" aria-label="Session-Steckbrief">
+      <strong>Steckbrief</strong>
+      <span class="dim" data-ph>claude · Modell</span><span class="dim" data-ph>Projekt · Branch</span>
+      <div class="chips"><span class="chip">Worktree</span><span class="chip">Loop</span><span class="chip" data-ph>2 hinter main</span></div>
+      <div class="wf-row"><button class="wf-btn" type="button">Pause</button><button class="wf-btn" type="button">Stopp</button></div>
+      <section class="menu" aria-label="Session-Menü geöffnet">
+  <h2>Session</h2><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Umbenennen</span></button><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.2 7 19l1.2-5.6L4 9.6 9.6 9z"/></svg><span>Anheften</span></button><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg><span>Eigenes Fenster</span></button>
+  <h2>Main</h2><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13zM15.5 15.5 20 20"/></svg><span>Main prüfen</span></button><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v4H4zM14 10h6v4h-6zM14 17h6v4h-6zM7 8v11h7M7 12h7"/></svg><span>Main einmischen</span></button>
+  <h2>Gefahr</h2><button class="tap" type="button"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg><span>Archivieren</span></button><button class="tap danger" type="button"><span>Löschen …</span></button>
+</section>
+    </aside>
+    <main class="content">
+      <p class="note">PC: linke Steckbrief-Spalte mit Status, Kontext und allen Aktionen (Menü ausgeklappt, nichts versteckt). Handy: Steckbrief hinter dem Zahnrad als Sheet.</p>
+      <div class="chat"><article class="wf-card"><div class="wf-line"></div><div class="wf-line short"></div></article><article class="wf-card"><div class="wf-line"></div><div class="wf-line short"></div></article><article class="wf-card"><div class="wf-line"></div><div class="wf-line short"></div></article></div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

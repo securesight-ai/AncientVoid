@@ -6,3 +6,4 @@ export * from "./verify.ts";
 export * from "./review.ts";
 export * from "./polish.ts";
 export * from "./components/index.ts";
+export * from "./worktrees.ts";
