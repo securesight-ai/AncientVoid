@@ -369,8 +369,12 @@ function EventRowView({
   const errorDetail = providerError
     ? ((event.payload as { detail?: unknown }).detail ?? (event.payload as { hint?: unknown }).hint ?? (event.payload as { line?: unknown }).line)
     : null;
+  // Nutzerwunsch 2026-12-03: Was schon vollständig dasteht (die Antwort, die eigene Nachricht), klappt nicht
+  // noch einmal ungerendert auf — der Klick bleibt den Zeilen, deren Detail mehr zeigt als der Vorschau-Text.
+  const klappbar = eventDetail(event) !== visible;
+  const klapp = klappbar ? (expanded ? " expanded" : "") : " no-detail";
   return (
-    <div class={`event ${event.type}${prompt ? " own" : ""}${providerError ? " provider-error" : ""}${expanded ? " expanded" : ""}`} data-seq={event.seq} onClick={(ev) => onCardClick(ev, onToggleExpand)}>
+    <div class={`event ${event.type}${prompt ? " own" : ""}${providerError ? " provider-error" : ""}${klapp}`} data-seq={event.seq} onClick={klappbar ? (ev) => onCardClick(ev, onToggleExpand) : undefined}>
       <div class="meta">
         <span title={prompt && typeof device === "string" && device ? device : undefined}>
           {prompt ? t("session.you_suffix", { "suffix": showActor && typeof device === "string" && device ? ` · ${device}` : "" }) : `#${event.seq} · ${event.type}`}
@@ -395,7 +399,7 @@ function EventRowView({
       {(event.type === "assistant" || prompt) && <CopyButton text={visibleEventText(event)} />}
       {/* EPIC-P75: Antworten am Lauf-Ende sind hörbar — voller sichtbarer Text, am Cap sichtbar gekürzt. */}
       {event.type === "assistant" && <SpeakButton text={visible} />}
-      {expanded && <EventDetail event={rowEvent} />}
+      {klappbar && expanded && <EventDetail event={rowEvent} />}
     </div>
   );
 }
