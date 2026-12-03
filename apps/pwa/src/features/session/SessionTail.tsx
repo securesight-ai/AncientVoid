@@ -25,6 +25,7 @@ import {
   useOpenWindows,
 } from "../windows/windows.ts";
 import { DetachButton } from "../windows/DetachButton.tsx";
+import { PhoneWindowMenuItem } from "../windows/PhoneWindows.tsx";
 import {
   VIEW_LABEL,
   viewKindOfTab,
@@ -2156,6 +2157,7 @@ export function SessionTail({
                         )}
                       </div>
                     )}
+                    {!tile && <PhoneWindowMenuItem run={menuDo} />}
                     <button
                       type="button"
                       onClick={() =>

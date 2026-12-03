@@ -33,6 +33,7 @@ import { applyDepth3d, depth3dOn } from "./depth3d.ts";
 import { captureShareTarget, storeShareInbox } from "./share-inbox.ts";
 import { NotificationCenter } from "../features/notifications/Notifications.tsx";
 import { TileWorkspace } from "../features/workspace/TileWorkspace.tsx";
+import { PhoneWindowStage } from "../features/windows/PhoneWindows.tsx";
 import { StatusBar } from "../features/shell/StatusBar.tsx";
 import { getHubStatus } from "../features/shell/hub-status.ts";
 import { rememberSession } from "../features/shell/last-session.ts";
@@ -697,7 +698,9 @@ function Main() {
           <FilesLayer wide={filesWide} focusedSessionId={visibleTiles(ws)[ws.focus]?.sessionId ?? null} />
           <StatusBar focused={visibleTiles(ws)[ws.focus] ?? null} onOpenApprovals={() => (location.hash = pageHash("approvals"))} />
         </div>
-      ) : route.view === "list" ? (
+      ) : (
+        <PhoneWindowStage>
+      {route.view === "list" ? (
         <App
           onOpen={(session, opts) => {
             rememberSession(tileRefOf(session));
@@ -734,6 +737,8 @@ function Main() {
             }}
           />
         </>
+      )}
+        </PhoneWindowStage>
       )}
       {!wide && <FilesLayer wide={false} focusedSessionId={route.view === "tail" ? route.session.id : null} />}
       {!wide && <BrowserLayer focusedSessionId={route.view === "tail" ? route.session.id : null} />}
