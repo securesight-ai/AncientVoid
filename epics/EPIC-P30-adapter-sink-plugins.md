@@ -135,15 +135,25 @@ den Sessionabschluss gemäß bestehendem Vertrag nicht.
 - **AC-P30-5:** Adapter-Testkit und Architekturcheck grün, Events ≤4 KB;
   keine Secrets in Manifest, Ausgabe oder Journal, kein impliziter Netzwerk-Sink.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P30-6:** Wenn UI oder CLI das Testkit als Sicherheitszertifikat darstellen, dann muss der Hub nur Contract-Prüfung attestieren und Quelle sowie Code-Ausführungsrisiko sichtbar nennen (← PM30-1). Beweis: Adapter-Testkit-/UI-Texte; Contract-Tests.
+- **AC-P30-7:** Wenn ein Git-Tag für ein Plugin verschoben wird, dann muss der Hub volle SHA plus Inhaltshash speichern und automatische Aktualisierung ausschließen (← PM30-2). Beweis: Persistenz-/Import-Tests.
+- **AC-P30-8:** Wenn der Plugin-Import während des Hub-Starts scheitert, dann muss der Hub den kompatiblen aktiven Stand behalten, den Ladefehler konkret melden und nicht still auf einen anderen Adapter fallen (← PM30-3). Beweis: Start-/Import-Fehlertests.
+- **AC-P30-9:** Wenn ein Plugin entfernt wird, während Sessions es noch referenzieren, dann muss der Hub aktive Referenzen prüfen und die Artefaktversion bis Nutzungsende erhalten (← PM30-4). Beweis: Remove-/Resume-Tests.
+
+
 ## 6. Premortem (Failure-Modi + Mitigation)
 
-1. **Testkit wird als Sicherheitszertifikat missverstanden:** UI/CLI nennen
+1. **PM30-1 Testkit wird als Sicherheitszertifikat missverstanden:** UI/CLI nennen
    Quelle und Code-Ausführungsrisiko; nur Contract-Prüfung attestieren.
-2. **Git-Tag wird verschoben:** volle SHA plus Inhaltshash speichern,
+2. **PM30-2 Git-Tag wird verschoben:** volle SHA plus Inhaltshash speichern,
    automatische Aktualisierung ausgeschlossen.
-3. **Import scheitert während Hub-Start:** kompatiblen aktiven Stand behalten,
+3. **PM30-3 Import scheitert während Hub-Start:** kompatiblen aktiven Stand behalten,
    konkreten Ladefehler melden, kein stiller Fallback auf anderen Adapter.
-4. **Remove bricht Resume:** aktive Referenzen prüfen; Artefaktversion für
+4. **PM30-4 Remove bricht Resume:** aktive Referenzen prüfen; Artefaktversion für
    Sessions erhalten, bis Nutzung beendet ist.
 
 ## 7. Definition of Done

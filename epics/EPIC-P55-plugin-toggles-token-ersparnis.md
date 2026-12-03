@@ -66,12 +66,21 @@ Plugins wie **Headroom (Context Compression)** und vergleichbare Tools lassen si
 - **AC-P55-4:** Code/Diffs/IDs/Fehlermeldungen werden durch Protect-Regeln nachweislich nicht verändert.
 - **AC-P55-5:** Plugin-Ausfall verhält sich wie konfiguriert (Fail-open geloggt oder Fail-closed), ohne inkonsistenten Zustand; beide Toggle-Stellungen in E2E-Matrix.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P55-6:** Wenn Token-Zahlen schönhauen (nur erfolgreiche Feuern zählen), dann muss das System (laut Epic-Scope) sicherstellen: Skips/Fehler sind Pflichtfelder; 0-Beiträge sichtbar (← PM55-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P55-7:** Wenn Zweite Stats-Wahrheit neben EventStore, dann muss das System (laut Epic-Scope) sicherstellen: Plugin-Stats sind Events im EventStore, Aggregation abgeleitet (P56-Prinzip) (← PM55-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P55-8:** Wenn Qualitätsverlust unbemerkt, dann muss das System (laut Epic-Scope) sicherstellen: Qualität bewusst außen vor, aber A/B-Empfehlung + Gates; Nutzer entscheidet (Doku + Settings-Hinweis) (← PM55-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P55-9:** Wenn Cache-Invalidierung frisst Ersparnis, dann muss das System (laut Epic-Scope) sicherstellen: Cache-/Token-Modus als Option; Netto-Metriken in P56 (← PM55-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
 ## 6. Premortem (Failure-Modi + Mitigation)
 
-- **Token-Zahlen schönhauen** (nur erfolgreiche Feuern zählen) → Skips/Fehler sind Pflichtfelder; 0-Beiträge sichtbar.
-- **Zweite Stats-Wahrheit neben EventStore** → Plugin-Stats sind Events im EventStore, Aggregation abgeleitet (P56-Prinzip).
-- **Qualitätsverlust unbemerkt** → Qualität bewusst außen vor, aber A/B-Empfehlung + Gates; Nutzer entscheidet (Doku + Settings-Hinweis).
-- **Cache-Invalidierung frisst Ersparnis** → Cache-/Token-Modus als Option; Netto-Metriken in P56.
+- **PM55-1 Token-Zahlen schönhauen** (nur erfolgreiche Feuern zählen) → Skips/Fehler sind Pflichtfelder; 0-Beiträge sichtbar.
+- **PM55-2 Zweite Stats-Wahrheit neben EventStore** → Plugin-Stats sind Events im EventStore, Aggregation abgeleitet (P56-Prinzip).
+- **PM55-3 Qualitätsverlust unbemerkt** → Qualität bewusst außen vor, aber A/B-Empfehlung + Gates; Nutzer entscheidet (Doku + Settings-Hinweis).
+- **PM55-4 Cache-Invalidierung frisst Ersparnis** → Cache-/Token-Modus als Option; Netto-Metriken in P56.
 
 ## 7. Definition of Done
 

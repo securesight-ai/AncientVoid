@@ -116,17 +116,27 @@ Nebenstatus sind **zusätzliche** Signale. Beispiel: Session idle, aber
 - **AC-P100-6:** Ohne Farbe (Simulation/forced colors) bleiben die drei Arten
   über Form/Label unterscheidbar (P43-Disziplin).
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P100-7:** Wenn „Bereit“ wird abgeschafft oder umgefärbt — Nebenstatus sind Add-ons; Hauptstatus-Semantik bleibt; Tests für idle+background, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM100-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P100-8:** Wenn Verwechselbare Farben — eigene Tokens; Kontrast prüfen; Form/Motion Pflicht (AC-P100-6), dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM100-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P100-9:** Wenn Kartenflut durch viele Jobs — Sektion zugeklappt; Karte zeigt max. die drei Art-Badges, nicht jede Story, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM100-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P100-10:** Wenn Stale Background nach abgebrochenem Job — TTL/Heartbeat unverändert durchsetzen; fail loud bei inkonsistentem Register, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM100-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P100-11:** Wenn Cron ohne Session-Bezug rauscht rein — nur Automationen mit klarem Session- oder Projektbezug; sonst nicht anzeigen, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM100-5). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
 ## 6. Premortem (Failure-Modi + Mitigation)
 
-1. **„Bereit“ wird abgeschafft oder umgefärbt** — Nebenstatus sind Add-ons;
+1. **PM100-1 „Bereit“ wird abgeschafft oder umgefärbt** — Nebenstatus sind Add-ons;
    Hauptstatus-Semantik bleibt; Tests für idle+background.
-2. **Verwechselbare Farben** — eigene Tokens; Kontrast prüfen; Form/Motion
+2. **PM100-2 Verwechselbare Farben** — eigene Tokens; Kontrast prüfen; Form/Motion
    Pflicht (AC-P100-6).
-3. **Kartenflut durch viele Jobs** — Sektion zugeklappt; Karte zeigt max. die
+3. **PM100-3 Kartenflut durch viele Jobs** — Sektion zugeklappt; Karte zeigt max. die
    drei Art-Badges, nicht jede Story.
-4. **Stale Background nach abgebrochenem Job** — TTL/Heartbeat unverändert
+4. **PM100-4 Stale Background nach abgebrochenem Job** — TTL/Heartbeat unverändert
    durchsetzen; fail loud bei inkonsistentem Register.
-5. **Cron ohne Session-Bezug rauscht rein** — nur Automationen mit klarem
+5. **PM100-5 Cron ohne Session-Bezug rauscht rein** — nur Automationen mit klarem
    Session- oder Projektbezug; sonst nicht anzeigen.
 
 ## 7. Definition of Done

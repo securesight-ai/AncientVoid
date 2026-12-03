@@ -101,20 +101,39 @@ Jede Aufgabe ist ein eigener Branch und PR, rot-dann-grün, mit Erreichbarkeit i
 
 Menschen-Abnahmen (zwei Standorte, echte Geräte, Verständlichkeit des Gesprächs) sind nach P000 verschoben: T000.34–T000.36.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P83-21:** Wenn Die Grenze wird aus Bequemlichkeit aufgeweicht („Ben soll nur schnell starten dürfen“), dann muss das System (laut Epic-Scope) sicherstellen: Steuern nur je geteilter Session mit fester Befehlsliste; AC-P83-3/16 als Dauertest; Änderung nur per ADR (← PM83-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P83-22:** Wenn Ein neuer Session-Erzeuger vergisst `teamTaint`, dann muss das System (laut Epic-Scope) sicherstellen: Feld wird im Kern aus der Herkunft abgeleitet, Test über alle Aufrufer (← PM83-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P83-23:** Wenn Freigabe-Müdigkeit: jede Agentennachricht fragt, Menschen tippen blind, dann muss das System (laut Epic-Scope) sicherstellen: Entwürfe je Aufgabe bündeln, Kennzahl Freigaben je Aufgabe im Messlauf; Lockerung nur mit neuem Entscheid (← PM83-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P83-24:** Wenn Sandbox läuft auf einer Distribution nicht (keine User-Namespaces), dann muss das System (laut Epic-Scope) sicherstellen: Selbsttest mit Klartextgrund, Verfolgen bleibt möglich, Matrix in der Anleitung (← PM83-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P83-25:** Wenn Overlay-Einrichtung scheitert beim Partner, dann muss das System (laut Epic-Scope) sicherstellen: Diagnose mit einzelnen Schritten (erreichbar, Port, Pin, Version), Anleitung Tailscale/Headscale, Gerätetest vor Zusage (← PM83-5). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P83-26:** Wenn Heim offline blockiert, dann muss das System (laut Epic-Scope) sicherstellen: klare Anzeige, Heimwechsel, `supersedes`; Dauer im Messlauf beobachten (← PM83-6). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P83-27:** Wenn Backup-Rücksicherung erzeugt zwei Wahrheiten, dann muss das System (laut Epic-Scope) sicherstellen: Kopfvergleich vor Schreiben, Einfrieren, AC-P83-8 (← PM83-7). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P83-28:** Wenn Widerruf wirkt, aber Resumption läuft durch. Im PoC nachgewiesen, dann muss das System (laut Epic-Scope) sicherstellen: Pin je Verbindung und Kontextwechsel, AC-P83-5 (← PM83-8). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P83-29:** Wenn Die Bühne wird Spielerei und langsam, dann muss das System (laut Epic-Scope) sicherstellen: nur Ereignisse bewegen, Chat ohne Bühne vollständig, Budgets im Test (← PM83-9). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P83-30:** Wenn Die Sandbox wird löchrig, weil ein Harness mehr Zugriff „braucht“, dann muss das System (laut Epic-Scope) sicherstellen: Profile je Adapter im Testkit, Ausbruchstests, Erweiterung nur per ADR (← PM83-11). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P83-31:** Wenn Umbenennung trifft Altbestand, dann muss das System (laut Epic-Scope) sicherstellen: zwei PRs, Altwerte bedeuten immer Swarm (ADR-0123), Fixtures (← PM83-12). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
+Planungsunsicherheiten (kein Störfall):
+- PM83-10: Planungsunsicherheit, kein Störfall — Umfang läuft weg.
+
 ## 6. Premortem
 
-1. **Die Grenze wird aus Bequemlichkeit aufgeweicht** („Ben soll nur schnell starten dürfen“). Mitigation: Steuern nur je geteilter Session mit fester Befehlsliste; AC-P83-3/16 als Dauertest; Änderung nur per ADR.
-2. **Ein neuer Session-Erzeuger vergisst `teamTaint`.** Mitigation: Feld wird im Kern aus der Herkunft abgeleitet, Test über alle Aufrufer.
-3. **Freigabe-Müdigkeit:** jede Agentennachricht fragt, Menschen tippen blind. Mitigation: Entwürfe je Aufgabe bündeln, Kennzahl Freigaben je Aufgabe im Messlauf; Lockerung nur mit neuem Entscheid.
-4. **Sandbox läuft auf einer Distribution nicht** (keine User-Namespaces). Mitigation: Selbsttest mit Klartextgrund, Verfolgen bleibt möglich, Matrix in der Anleitung.
-5. **Overlay-Einrichtung scheitert beim Partner.** Mitigation: Diagnose mit einzelnen Schritten (erreichbar, Port, Pin, Version), Anleitung Tailscale/Headscale, Gerätetest vor Zusage.
-6. **Heim offline blockiert.** Mitigation: klare Anzeige, Heimwechsel, `supersedes`; Dauer im Messlauf beobachten.
-7. **Backup-Rücksicherung erzeugt zwei Wahrheiten.** Mitigation: Kopfvergleich vor Schreiben, Einfrieren, AC-P83-8.
-8. **Widerruf wirkt, aber Resumption läuft durch.** Im PoC nachgewiesen. Mitigation: Pin je Verbindung und Kontextwechsel, AC-P83-5.
-9. **Die Bühne wird Spielerei und langsam.** Mitigation: nur Ereignisse bewegen, Chat ohne Bühne vollständig, Budgets im Test.
-10. **Umfang läuft weg.** Mitigation: nach T83.8 nutzbarer Stand ohne Bühne; T83.10 Bundle optional.
-11. **Die Sandbox wird löchrig, weil ein Harness mehr Zugriff „braucht“.** Mitigation: Profile je Adapter im Testkit, Ausbruchstests, Erweiterung nur per ADR.
-12. **Umbenennung trifft Altbestand.** Mitigation: zwei PRs, Altwerte bedeuten immer Swarm (ADR-0123), Fixtures.
+1. **PM83-1 Die Grenze wird aus Bequemlichkeit aufgeweicht** („Ben soll nur schnell starten dürfen“). Mitigation: Steuern nur je geteilter Session mit fester Befehlsliste; AC-P83-3/16 als Dauertest; Änderung nur per ADR.
+2. **PM83-2 Ein neuer Session-Erzeuger vergisst `teamTaint`.** Mitigation: Feld wird im Kern aus der Herkunft abgeleitet, Test über alle Aufrufer.
+3. **PM83-3 Freigabe-Müdigkeit:** jede Agentennachricht fragt, Menschen tippen blind. Mitigation: Entwürfe je Aufgabe bündeln, Kennzahl Freigaben je Aufgabe im Messlauf; Lockerung nur mit neuem Entscheid.
+4. **PM83-4 Sandbox läuft auf einer Distribution nicht** (keine User-Namespaces). Mitigation: Selbsttest mit Klartextgrund, Verfolgen bleibt möglich, Matrix in der Anleitung.
+5. **PM83-5 Overlay-Einrichtung scheitert beim Partner.** Mitigation: Diagnose mit einzelnen Schritten (erreichbar, Port, Pin, Version), Anleitung Tailscale/Headscale, Gerätetest vor Zusage.
+6. **PM83-6 Heim offline blockiert.** Mitigation: klare Anzeige, Heimwechsel, `supersedes`; Dauer im Messlauf beobachten.
+7. **PM83-7 Backup-Rücksicherung erzeugt zwei Wahrheiten.** Mitigation: Kopfvergleich vor Schreiben, Einfrieren, AC-P83-8.
+8. **PM83-8 Widerruf wirkt, aber Resumption läuft durch.** Im PoC nachgewiesen. Mitigation: Pin je Verbindung und Kontextwechsel, AC-P83-5.
+9. **PM83-9 Die Bühne wird Spielerei und langsam.** Mitigation: nur Ereignisse bewegen, Chat ohne Bühne vollständig, Budgets im Test.
+10. **PM83-10 Umfang läuft weg.** _(Planungsunsicherheit, kein Störfall)_ Mitigation: nach T83.8 nutzbarer Stand ohne Bühne; T83.10 Bundle optional.
+11. **PM83-11 Die Sandbox wird löchrig, weil ein Harness mehr Zugriff „braucht“.** Mitigation: Profile je Adapter im Testkit, Ausbruchstests, Erweiterung nur per ADR.
+12. **PM83-12 Umbenennung trifft Altbestand.** Mitigation: zwei PRs, Altwerte bedeuten immer Swarm (ADR-0123), Fixtures.
 
 ## 7. Definition of Done
 

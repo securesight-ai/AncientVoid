@@ -109,17 +109,30 @@ gleichzeitig Halogen. Der Spike klärt Speicher, Laufzeit und Zeitfenster.
 - **AC-P89-6:** Ein Nutzer kommt mit Oberfläche und Anleitung von den Daten zum
   aktiven Modell oder zur begründeten Ablehnung.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P89-7:** Wenn Zu wenige erlaubte Daten. Die starken Cloud-Läufe fallen weg, dann muss das System (laut Epic-Scope) sicherstellen: Spike zählt nur erlaubte Quellen; Mitschnitt ab der ersten Serie (← PM89-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P89-8:** Wenn Das Modell lernt den Benchmark, dann muss das System (laut Epic-Scope) sicherstellen: Sperrliste mit Test (← PM89-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P89-9:** Wenn Eine Tabelle ist so gut wie der Router, dann muss das System (laut Epic-Scope) sicherstellen: Vergleich ist Aktivierungsbedingung (← PM89-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P89-10:** Wenn Private Inhalte im Datensatz, dann muss das System (laut Epic-Scope) sicherstellen: lokal, bereinigt, löschbar (← PM89-5). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
+Planungsunsicherheiten (kein Störfall):
+- PM89-3: Planungsunsicherheit, kein Störfall — Finetuning verschiebt die Grenze nicht.
+- PM89-6: Planungsunsicherheit, kein Störfall — Kein tragfähiger Trainingshost.
+
 ## 6. Premortem
 
-1. **Zu wenige erlaubte Daten.** Die starken Cloud-Läufe fallen weg.
+1. **PM89-1 Zu wenige erlaubte Daten.** Die starken Cloud-Läufe fallen weg.
    Mitigation: Spike zählt nur erlaubte Quellen; Mitschnitt ab der ersten Serie.
-2. **Das Modell lernt den Benchmark.** Mitigation: Sperrliste mit Test.
-3. **Finetuning verschiebt die Grenze nicht**; mehr Kontext (K1, K2) wirkt
+2. **PM89-2 Das Modell lernt den Benchmark.** Mitigation: Sperrliste mit Test.
+3. **PM89-3 Finetuning verschiebt die Grenze nicht** _(Planungsunsicherheit, kein Störfall)_ ; mehr Kontext (K1, K2) wirkt
    stärker. Mitigation: Kontextstufen aus P87 als Vergleich.
-4. **Eine Tabelle ist so gut wie der Router.** Mitigation: Vergleich ist
+4. **PM89-4 Eine Tabelle ist so gut wie der Router.** Mitigation: Vergleich ist
    Aktivierungsbedingung.
-5. **Private Inhalte im Datensatz.** Mitigation: lokal, bereinigt, löschbar.
-6. **Kein tragfähiger Trainingshost.** Mitigation: im Spike klären, bevor Code
+5. **PM89-5 Private Inhalte im Datensatz.** Mitigation: lokal, bereinigt, löschbar.
+6. **PM89-6 Kein tragfähiger Trainingshost.** _(Planungsunsicherheit, kein Störfall)_ Mitigation: im Spike klären, bevor Code
    entsteht.
 
 ## 7. Definition of Done

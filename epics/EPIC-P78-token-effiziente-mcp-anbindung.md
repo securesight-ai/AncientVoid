@@ -65,12 +65,23 @@ Regel: **Fixer Contract, wo eine Domäne existiert (Standard). Dynamic Tool Sear
 3. Sobald T78.3 getriggert: Benchmark mit ≥50-Tool-Testserver, Ersparnis in % dokumentiert (nicht geschätzt).
 4. P74-Epic verweist auf P78 (Progressive-Disclosure-Regel für Phase-2-Generik).
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P78-1:** Wenn F2 Code-Mode-Sicherheitsaufweichung: `execute(js)` auf der Fassade unterläuft „DB nur über Librarian" — der Code kann alles, was die API kann, inkl. Tenant-Nachbar-Zugriff bei Fehlkonfiguration, dann muss das System (laut Epic-Scope) sicherstellen: Code Mode nur hinter eigener Zustimmung (Nutzer-Gate) + nie am Multi-Tenant-Librarian ohne Sandbox-Isolat-Betrieb (← PM78-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P78-2:** Wenn F3 Ranking-Qualität: DTS filtert relevante Tools weg (false negatives), dann muss das System (laut Epic-Scope) sicherstellen: Agent sieht Critical-Op nicht (← PM78-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
+Planungsunsicherheiten (kein Störfall):
+- PM78-1: Planungsunsicherheit, kein Störfall — F1 Over-Engineering:.
+- PM78-4: Planungsunsicherheit, kein Störfall — F4 Messdaten-Recycling:.
+
 ## 6. Premortem (Failure-Modi + Mitigation)
 
-- **F1 Over-Engineering:** P78 bauen, obwohl nur der 5-Tool-Librarian live ist. → T78.3 hat expliziten Trigger (>1 Backend, >20 Tools); davor nur ADR + Hygiene.
-- **F2 Code-Mode-Sicherheitsaufweichung:** `execute(js)` auf der Fassade unterläuft „DB nur über Librarian" — der Code kann alles, was die API kann, inkl. Tenant-Nachbar-Zugriff bei Fehlkonfiguration. → Code Mode nur hinter eigener Zustimmung (Nutzer-Gate) + nie am Multi-Tenant-Librarian ohne Sandbox-Isolat-Betrieb.
-- **F3 Ranking-Qualität:** DTS filtert relevante Tools weg (false negatives) → Agent sieht Critical-Op nicht. → `knowledge_find_tools` liefert Top-k PLUS Hinweis auf Gesamtzahl/`overview()`-Fallback; Akzeptanzkriterium im späteren T78.3-Benchmark: Recall@5 ≥ 0,9 auf Testsuite.
-- **F4 Messdaten-Recycling:** Cloudflare/Heyer-Zahlen ungeprüft auf AV übertragen. → T78.4 misst am eigenen Stack; externe Zahlen nur als Motivation, nicht als Nachweis.
+- **PM78-1 F1 Over-Engineering:** _(Planungsunsicherheit, kein Störfall)_ P78 bauen, obwohl nur der 5-Tool-Librarian live ist. → T78.3 hat expliziten Trigger (>1 Backend, >20 Tools); davor nur ADR + Hygiene.
+- **PM78-2 F2 Code-Mode-Sicherheitsaufweichung:** `execute(js)` auf der Fassade unterläuft „DB nur über Librarian" — der Code kann alles, was die API kann, inkl. Tenant-Nachbar-Zugriff bei Fehlkonfiguration. → Code Mode nur hinter eigener Zustimmung (Nutzer-Gate) + nie am Multi-Tenant-Librarian ohne Sandbox-Isolat-Betrieb.
+- **PM78-3 F3 Ranking-Qualität:** DTS filtert relevante Tools weg (false negatives) → Agent sieht Critical-Op nicht. → `knowledge_find_tools` liefert Top-k PLUS Hinweis auf Gesamtzahl/`overview()`-Fallback; Akzeptanzkriterium im späteren T78.3-Benchmark: Recall@5 ≥ 0,9 auf Testsuite.
+- **PM78-4 F4 Messdaten-Recycling:** _(Planungsunsicherheit, kein Störfall)_ Cloudflare/Heyer-Zahlen ungeprüft auf AV übertragen. → T78.4 misst am eigenen Stack; externe Zahlen nur als Motivation, nicht als Nachweis.
 
 ## 7. Definition of Done
 

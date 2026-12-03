@@ -68,11 +68,11 @@ rg -c 'PM[0-9]+-[0-9]+' epics/EPIC-P*.md
 node scripts/epic-status.mjs | rg 'offen:'
 ```
 
-| Kennzahl | Basis (03.12.2026, vor Nachrüstung) | Vergleich (T98.5, Ziel ~28.12.2026) | Quelle |
-|---|---|---|---|
-| If–then-Bedingungen je offenen Epic | 0,35 (alle Epics, Stand 30.11.2026); offene Epics vor Nachrüstung: siehe Abschluss-PR | _folgt T98.5_ | `rg` oben |
-| Geschlossene Bugs der Klasse „Störfall nicht spezifiziert" | nicht erhoben | _folgt T98.5_ | Bug-Triage (`area` + Hinweis im Bug-Text) |
-| Wiedervorlagen im Review wegen unklarer AC | nicht erhoben | _folgt T98.5_ | PR-Review-Notizen |
+| Kennzahl | Basis (30.11.2026) | Nach Nachrüstung (03.12.2026) | Vergleich (T98.5, Ziel ~28.12.2026) | Quelle |
+|---|---|---|---|---|
+| If–then-Bedingungen je offenen Epic | 0,35 (alle Epics) | 5,16 (25 offene Epics; 129 If–then; 127 Störfall-PM, 14 Planungsunsicherheiten) | _folgt T98.5_ | `rg` / Zählskript oben |
+| Geschlossene Bugs der Klasse „Störfall nicht spezifiziert" | nicht erhoben | Erhebung startet mit dieser Doku (Hinweis im Bug-Text) | _folgt T98.5_ | Bug-Triage (`area` + Hinweis) |
+| Wiedervorlagen im Review wegen unklarer AC | nicht erhoben | Erhebung startet mit dieser Doku | _folgt T98.5_ | PR-Review-Notizen |
 
 Nach T98.5: Entscheidung festhalten — Konvention behalten · anpassen · Lint
 (dann eigener Epic; Standard bleibt kein Lint).

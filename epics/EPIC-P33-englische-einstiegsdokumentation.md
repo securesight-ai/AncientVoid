@@ -100,15 +100,24 @@ separater ausdrücklicher Nutzerentscheidung, kein Nebeneffekt von Dokuarbeit.
 - **AC-P33-4 (bei Go):** Zweisprachige Einstiege auffindbar, Pflegeweg benannt;
   keine Secrets/Roh-Logs oder ungeprüften Public-/Release-Claims ergänzt.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P33-5:** Wenn Übersetzung konserviert veraltete Pfade: Beispiele gegen aktuelle Exports und frisches Checkout ausführen, historische ADRs nur als Hintergrund, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM33-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P33-6:** Wenn Zwei READMEs widersprechen sich: Verantwortlichkeit pro Inhalt benennen, Contract-MR aktualisiert beide relevanten Einstiege, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM33-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P33-7:** Wenn OSS-Checkliste wird als Freigabe missverstanden: Veröffentlichung separat, offene P4/P12-Abnahmen mit Original-IDs sichtbar, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM33-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P33-8:** Wenn Quickstart leakt lokale Konfiguration: vollständig synthetische Beispiele und temporäres Datadir, hinzugefügte Zeilen auf Secrets prüfen, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM33-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
 ## 6. Premortem (Failure-Modi + Mitigation)
 
-1. **Übersetzung konserviert veraltete Pfade:** Beispiele gegen aktuelle Exports
+1. **PM33-1 Übersetzung konserviert veraltete Pfade:** Beispiele gegen aktuelle Exports
    und frisches Checkout ausführen, historische ADRs nur als Hintergrund.
-2. **Zwei READMEs widersprechen sich:** Verantwortlichkeit pro Inhalt benennen,
+2. **PM33-2 Zwei READMEs widersprechen sich:** Verantwortlichkeit pro Inhalt benennen,
    Contract-MR aktualisiert beide relevanten Einstiege.
-3. **OSS-Checkliste wird als Freigabe missverstanden:** Veröffentlichung separat,
+3. **PM33-3 OSS-Checkliste wird als Freigabe missverstanden:** Veröffentlichung separat,
    offene P4/P12-Abnahmen mit Original-IDs sichtbar.
-4. **Quickstart leakt lokale Konfiguration:** vollständig synthetische Beispiele
+4. **PM33-4 Quickstart leakt lokale Konfiguration:** vollständig synthetische Beispiele
    und temporäres Datadir, hinzugefügte Zeilen auf Secrets prüfen.
 
 ## 7. Definition of Done

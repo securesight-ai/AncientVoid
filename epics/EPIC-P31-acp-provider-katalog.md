@@ -121,15 +121,24 @@ P3-/P12-Aufgaben offen, keine künstlichen Wrapper nur für Kataloggröße.
 - **AC-P31-5:** E2E zeigt Fehler/stale/Offline und erfolgreichen Start;
   K8-Regression grün, bestehende Presets und native Adapter unverändert nutzbar.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P31-6:** Wenn Provider-Katalog wird Download-Launcher: lokale Executables und explizite Probe, keine Upstream-Installbefehle ungeprüft ausführen, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM31-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P31-7:** Wenn ACP-Handshake wird als volle Steuerung verkauft: konservative Capability- Matrix, Testkit plus getrennte Live-Nachweise je Version, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM31-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P31-8:** Wenn Probe hängt Hub-Restore auf: gecachte Projektion, asynchron/deadline-begrenzt, fehlende Provider blockieren nur betroffene Starts, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM31-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P31-9:** Wenn Native Resume-Refs gehen bei Migration verloren: keine ID-Umbenennung, alte Sessions bleiben bei ursprünglichem Adapter, Migration separat abnehmen, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM31-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
 ## 6. Premortem (Failure-Modi + Mitigation)
 
-1. **Provider-Katalog wird Download-Launcher:** lokale Executables und explizite
+1. **PM31-1 Provider-Katalog wird Download-Launcher:** lokale Executables und explizite
    Probe, keine Upstream-Installbefehle ungeprüft ausführen.
-2. **ACP-Handshake wird als volle Steuerung verkauft:** konservative Capability-
+2. **PM31-2 ACP-Handshake wird als volle Steuerung verkauft:** konservative Capability-
    Matrix, Testkit plus getrennte Live-Nachweise je Version.
-3. **Probe hängt Hub-Restore auf:** gecachte Projektion, asynchron/deadline-begrenzt,
+3. **PM31-3 Probe hängt Hub-Restore auf:** gecachte Projektion, asynchron/deadline-begrenzt,
    fehlende Provider blockieren nur betroffene Starts.
-4. **Native Resume-Refs gehen bei Migration verloren:** keine ID-Umbenennung,
+4. **PM31-4 Native Resume-Refs gehen bei Migration verloren:** keine ID-Umbenennung,
    alte Sessions bleiben bei ursprünglichem Adapter, Migration separat abnehmen.
 
 ## 7. Definition of Done

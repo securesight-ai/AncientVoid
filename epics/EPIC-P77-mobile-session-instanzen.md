@@ -166,16 +166,27 @@ Matrix auf Pixel/Android und iPhone/iPad als Gerätebeleg; fehlendes Gerät ist
 `not_run`. Reine spätere Menschen-Abnahme nach P000, erforderlicher technischer
 Spike bleibt Implementierungsgate und darf nicht als Restabnahme verschwinden.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P77-7:** Wenn Alle Links öffnen dieselbe PWA-Karte, dann muss das System (laut Epic-Scope) sicherstellen: Zwei-Session-Spike bei bereits installierter Haupt-App, stabile ID/Scope; nur belegt unterstützten Pfad anbieten, sonst Tab-Fallback. (← PM77-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P77-8:** Wenn Suspension sieht wie geschlossenes Fenster aus, dann muss das System (laut Epic-Scope) sicherstellen: Lifecycle-Revalidierung, TTL nur Hinweis; kein Detach/Autofokus daraus. (← PM77-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P77-9:** Wenn Wiederöffnung zeigt zuletzt aktive falsche Session, dann muss das System (laut Epic-Scope) sicherstellen: Bindung aus stabiler URL, hostbezogene Cache-/Entwurfsschlüssel; A/B/Kaltstart-Test. (← PM77-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P77-10:** Wenn Neue Installation startet ohne Anmeldung/offline leer, dann muss das System (laut Epic-Scope) sicherstellen: Bestehendes Pairing mit Rückkehrziel, eigene Offlineanzeige; keine Token-URL. (← PM77-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P77-11:** Wenn Verschachtelte Apps stören Haupt-App oder teilen ungewollt Storage, dann muss das System (laut Epic-Scope) sicherstellen: Haupt-App-ID unverändert, Manifest-/SW-Cachetests, Geräteprüfung und verständlicher Hinweis zu gemeinsamen lokalen Daten. (← PM77-5). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P77-12:** Wenn Mehrere Clients duplizieren Aktionen oder Last, dann muss das System (laut Epic-Scope) sicherstellen: Keine Wiederholung beim Lifecycle-Refresh, bestehende Idempotenz nutzen, K1/K2-Regression mit zwei Ansichten. (← PM77-6). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
 ## 6. Premortem (Failure-Modi + Mitigation)
 
 | Failure-Modus | Frühes Signal | Mitigation / Nachweis |
 |---|---|---|
-| Alle Links öffnen dieselbe PWA-Karte | B verdrängt A; Installation wird nicht angeboten | Zwei-Session-Spike bei bereits installierter Haupt-App, stabile ID/Scope; nur belegt unterstützten Pfad anbieten, sonst Tab-Fallback. |
-| Suspension sieht wie geschlossenes Fenster aus | Heartbeat fehlt nach Appwechsel | Lifecycle-Revalidierung, TTL nur Hinweis; kein Detach/Autofokus daraus. |
-| Wiederöffnung zeigt zuletzt aktive falsche Session | globaler Workspace überschreibt Einstieg | Bindung aus stabiler URL, hostbezogene Cache-/Entwurfsschlüssel; A/B/Kaltstart-Test. |
-| Neue Installation startet ohne Anmeldung/offline leer | Browser funktioniert, Session-App nicht | Bestehendes Pairing mit Rückkehrziel, eigene Offlineanzeige; keine Token-URL. |
-| Verschachtelte Apps stören Haupt-App oder teilen ungewollt Storage | Icon/Manifest ersetzt; Uninstall löscht lokalen Cache | Haupt-App-ID unverändert, Manifest-/SW-Cachetests, Geräteprüfung und verständlicher Hinweis zu gemeinsamen lokalen Daten. |
-| Mehrere Clients duplizieren Aktionen oder Last | zwei Prompts nach Resume; Tail laggt | Keine Wiederholung beim Lifecycle-Refresh, bestehende Idempotenz nutzen, K1/K2-Regression mit zwei Ansichten. |
+| **PM77-1** Alle Links öffnen dieselbe PWA-Karte | B verdrängt A; Installation wird nicht angeboten | Zwei-Session-Spike bei bereits installierter Haupt-App, stabile ID/Scope; nur belegt unterstützten Pfad anbieten, sonst Tab-Fallback. |
+| **PM77-2** Suspension sieht wie geschlossenes Fenster aus | Heartbeat fehlt nach Appwechsel | Lifecycle-Revalidierung, TTL nur Hinweis; kein Detach/Autofokus daraus. |
+| **PM77-3** Wiederöffnung zeigt zuletzt aktive falsche Session | globaler Workspace überschreibt Einstieg | Bindung aus stabiler URL, hostbezogene Cache-/Entwurfsschlüssel; A/B/Kaltstart-Test. |
+| **PM77-4** Neue Installation startet ohne Anmeldung/offline leer | Browser funktioniert, Session-App nicht | Bestehendes Pairing mit Rückkehrziel, eigene Offlineanzeige; keine Token-URL. |
+| **PM77-5** Verschachtelte Apps stören Haupt-App oder teilen ungewollt Storage | Icon/Manifest ersetzt; Uninstall löscht lokalen Cache | Haupt-App-ID unverändert, Manifest-/SW-Cachetests, Geräteprüfung und verständlicher Hinweis zu gemeinsamen lokalen Daten. |
+| **PM77-6** Mehrere Clients duplizieren Aktionen oder Last | zwei Prompts nach Resume; Tail laggt | Keine Wiederholung beim Lifecycle-Refresh, bestehende Idempotenz nutzen, K1/K2-Regression mit zwei Ansichten. |
 
 ## 7. Definition of Done
 

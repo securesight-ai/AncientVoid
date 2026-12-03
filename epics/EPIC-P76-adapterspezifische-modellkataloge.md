@@ -155,15 +155,25 @@ Recovery-Fall im Session-Modul. E2E: bestehende `harness.spec.ts`,
 unter `e2e/specs/` gezielt erweitern (inklusive Übergabe).
 Keine kostenpflichtigen Live-Aufrufe in CI, übersprungene Provider-Abnahme ist kein Pass.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P76-7:** Wenn Öffentliche Liste zeigt Modell ohne Accountzugriff, dann muss das System (laut Epic-Scope) sicherstellen: Herkunft/Prüftiefe; native Quelle vor globaler Liste; Ablehnungstest ohne Konfigurationsänderung. (← PM76-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P76-8:** Wenn CLI-Upgrade ändert Tabellen/Seitenstruktur, dann muss das System (laut Epic-Scope) sicherstellen: Versionierte Fixtures, Schemafehler statt leer, letzter Erfolg sichtbar stale. (← PM76-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P76-9:** Wenn Refresh-Sturm startet viele CLI-/ACP-Prozesse, dann muss das System (laut Epic-Scope) sicherstellen: Single-flight, Deadline, begrenztes Retry, Cleanup auf Erfolg/Fehler/Abbruch testen. (← PM76-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P76-10:** Wenn Alter Cache überlebt neue Provideranmeldung, dann muss das System (laut Epic-Scope) sicherstellen: Generation im Cache-Schlüssel, gezielte Invalidierung und Host-Trennung. (← PM76-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P76-11:** Wenn Neue Modell-ID bekommt alten Preis/Kontext, dann muss das System (laut Epic-Scope) sicherstellen: Metadatentabellen nicht als Verfügbarkeit verwenden; unbekannte Preise nicht extrapolieren; separate Pflegeaufgabe statt impliziter Vollzusage. (← PM76-5). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
 ## 6. Premortem (Failure-Modi + Mitigation)
 
 | Failure-Modus | Frühes Signal | Mitigation / Nachweis |
 |---|---|---|
-| Öffentliche Liste zeigt Modell ohne Accountzugriff | 403 trotz Dropdown-Eintrag | Herkunft/Prüftiefe; native Quelle vor globaler Liste; Ablehnungstest ohne Konfigurationsänderung. |
-| CLI-Upgrade ändert Tabellen/Seitenstruktur | Nichtleere Ausgabe wird zu null Modellen | Versionierte Fixtures, Schemafehler statt leer, letzter Erfolg sichtbar stale. |
-| Refresh-Sturm startet viele CLI-/ACP-Prozesse | steigende Prozesszahl, verwaiste Probe-Sessions | Single-flight, Deadline, begrenztes Retry, Cleanup auf Erfolg/Fehler/Abbruch testen. |
-| Alter Cache überlebt neue Provideranmeldung | fremde Modelle nach Configwechsel | Generation im Cache-Schlüssel, gezielte Invalidierung und Host-Trennung. |
-| Neue Modell-ID bekommt alten Preis/Kontext | pauschaler Prefix-Treffer | Metadatentabellen nicht als Verfügbarkeit verwenden; unbekannte Preise nicht extrapolieren; separate Pflegeaufgabe statt impliziter Vollzusage. |
+| **PM76-1** Öffentliche Liste zeigt Modell ohne Accountzugriff | 403 trotz Dropdown-Eintrag | Herkunft/Prüftiefe; native Quelle vor globaler Liste; Ablehnungstest ohne Konfigurationsänderung. |
+| **PM76-2** CLI-Upgrade ändert Tabellen/Seitenstruktur | Nichtleere Ausgabe wird zu null Modellen | Versionierte Fixtures, Schemafehler statt leer, letzter Erfolg sichtbar stale. |
+| **PM76-3** Refresh-Sturm startet viele CLI-/ACP-Prozesse | steigende Prozesszahl, verwaiste Probe-Sessions | Single-flight, Deadline, begrenztes Retry, Cleanup auf Erfolg/Fehler/Abbruch testen. |
+| **PM76-4** Alter Cache überlebt neue Provideranmeldung | fremde Modelle nach Configwechsel | Generation im Cache-Schlüssel, gezielte Invalidierung und Host-Trennung. |
+| **PM76-5** Neue Modell-ID bekommt alten Preis/Kontext | pauschaler Prefix-Treffer | Metadatentabellen nicht als Verfügbarkeit verwenden; unbekannte Preise nicht extrapolieren; separate Pflegeaufgabe statt impliziter Vollzusage. |
 
 ## 7. Definition of Done
 

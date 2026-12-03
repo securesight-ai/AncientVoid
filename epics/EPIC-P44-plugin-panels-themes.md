@@ -59,12 +59,21 @@ Alle Links auf Commit `bdeb388d75120b6e36dd619291286de0cc9aae02`. Einstufung ist
 - **AC-P44-5:** Disable/Update beendet Bridge/Abos, fehlendes Paket ist sichtbar broken; native Oberfläche bleibt bedienbar.
 - **AC-P44-6:** Theme bleibt offline nutzbar und verändert keine geschützten Statusfarben oder Netz-/Script-Befugnisse.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P44-7:** Wenn Zweite Pluginplattform driftet, dann muss das System (laut Epic-Scope) sicherstellen: P30 erweitern, ein Installer/Inventar/Journal (← PM44-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P44-8:** Wenn iframe fühlt sich isoliert an, Bridge ist Admin, dann muss das System (laut Epic-Scope) sicherstellen: minimale Daten, instanzgebundene Schemas und serverseitige Actor-Policy (← PM44-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P44-9:** Wenn Theme exfiltriert über CSS/URL, dann muss das System (laut Epic-Scope) sicherstellen: deklarative Tokens/lokale geprüfte Assets, keine freien Regeln (← PM44-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P44-10:** Wenn Update hinterlässt lebende Ports, dann muss das System (laut Epic-Scope) sicherstellen: Instanzgeneration und harte Revocation/Disable-Negativtests (← PM44-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
 ## 6. Premortem (Failure-Modi + Mitigation)
 
-1. Zweite Pluginplattform driftet → P30 erweitern, ein Installer/Inventar/Journal.
-2. iframe fühlt sich isoliert an, Bridge ist Admin → minimale Daten, instanzgebundene Schemas und serverseitige Actor-Policy.
-3. Theme exfiltriert über CSS/URL → deklarative Tokens/lokale geprüfte Assets, keine freien Regeln.
-4. Update hinterlässt lebende Ports → Instanzgeneration und harte Revocation/Disable-Negativtests.
+1. **PM44-1** Zweite Pluginplattform driftet → P30 erweitern, ein Installer/Inventar/Journal.
+2. **PM44-2** iframe fühlt sich isoliert an, Bridge ist Admin → minimale Daten, instanzgebundene Schemas und serverseitige Actor-Policy.
+3. **PM44-3** Theme exfiltriert über CSS/URL → deklarative Tokens/lokale geprüfte Assets, keine freien Regeln.
+4. **PM44-4** Update hinterlässt lebende Ports → Instanzgeneration und harte Revocation/Disable-Negativtests.
 
 ## 7. Definition of Done
 

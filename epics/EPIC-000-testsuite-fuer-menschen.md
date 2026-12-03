@@ -420,21 +420,32 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   Termins belegt sind oder sichtbar als „nicht geschafft" zurückliegen —
   kein stiller Rückfall.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P000-4:** Wenn Doppelbuchung: Eintrag wird hier UND im Ursprungsepic geführt und driftet, dann muss das System (laut Epic-Scope) sicherstellen: abhaken nur hier (Delegationsprinzip §3); `epic-status` zählt Delegationszeilen nicht als offen (← PM000-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
+Planungsunsicherheiten (kein Störfall):
+- PM000-1: Planungsunsicherheit, kein Störfall — Friedhofseffekt:.
+- PM000-3: Planungsunsicherheit, kein Störfall — Überdehnung:.
+- PM000-4: Planungsunsicherheit, kein Störfall — Referenzrot:.
+
 ## 6. Premortem (was schiefläuft, wenn das hier scheitert)
 
-1. **Friedhofseffekt:** Der Sammelordner wächst, niemand räumt ihn, und nach
+1. **PM000-1 Friedhofseffekt:** _(Planungsunsicherheit, kein Störfall)_ Der Sammelordner wächst, niemand räumt ihn, und nach
    sechs Monaten ist er das, was die offenen Checkboxen vorher waren.
    Gegenmittel: Aufnahme nur für echte Menschenarbeit (Aufnahmeregel §2),
    Termin auf Zuruf, Inventar bleibt kurz und ausführbar.
-2. **Doppelbuchung:** Eintrag wird hier UND im Ursprungsepic geführt und
+2. **PM000-2 Doppelbuchung:** Eintrag wird hier UND im Ursprungsepic geführt und
    driftet. Gegenmittel: abhaken nur hier (Delegationsprinzip §3);
    `epic-status` zählt Delegationszeilen nicht als offen.
-3. **Überdehnung:** Agentenarbeit wird als „Menschenarbeit“ umgelagert und
+3. **PM000-3 Überdehnung:** _(Planungsunsicherheit, kein Störfall)_ Agentenarbeit wird als „Menschenarbeit“ umgelagert und
    blockiert die Produktarbeit — oder Entscheidungen gehen hier ein und
    fehlen im Entscheidungsprozess.
    Gegenmittel: Aufnahmeregelung §2; Gegenprobe ist der epics-Counter —
    er muss nach Migration nur noch echte Arbeit und Tore zeigen.
-4. **Referenzrot:** Umbenennung/Umnummerierung von Herkunfts-Tasks lässt die
+4. **PM000-4 Referenzrot:** _(Planungsunsicherheit, kein Störfall)_ Umbenennung/Umnummerierung von Herkunfts-Tasks lässt die
    Bezüge verwaisen. Gegenmittel: voller Dateiname als Herkunft, ID im Klartext.
 
 ## 7. Definition of Done (permanent)
