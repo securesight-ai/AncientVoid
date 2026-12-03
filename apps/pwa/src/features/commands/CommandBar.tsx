@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { hubApi, remoteHost, type CommandPlan, type StepResult } from "../../shared/api.ts";
 import { commandContext, currentField, field, getHere, type FieldId } from "../../shared/command-context.ts";
 import { pageHash, sessionHash, type ListPage } from "../../app/route.ts";
-import { preselectProject } from "../new-session/CreateSession.tsx";
+import { preselectProject } from "../new-session/prefill.ts";
 import { COMMANDS as EXAMPLES, QUICK_KIND_LABEL, quickMatches, type QuickSources, type QuickTarget } from "./quick.ts";
 import { registerShortcut } from "../../shared/shortcuts/registry.ts";
 import { useOverlayFocus } from "../../shared/overlay-focus.ts";

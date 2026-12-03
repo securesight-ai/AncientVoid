@@ -12,6 +12,10 @@ import { Markdown, type FileLinkContext } from "../../shared/Markdown.tsx";
 import { AttachmentChips, type AttachmentRef } from "../attachments/Attachments.tsx";
 import { SpeakButton } from "../../shared/SpeakButton.tsx";
 import { copyIntoShelf } from "../../shared/clipboard-copy.ts";
+import { pageHash } from "../../app/route.ts";
+import { preselectProject, preselectPrompt } from "../new-session/prefill.ts";
+import { accessInstructionPrompt, accessPurposeLabel } from "./access-instruction.ts";
+import type { AccessKind } from "@ancientvoid/contracts";
 import { bildpfad, toolImageHits, type SessionRef, type ToolImageRef } from "./tool-image.ts";
 
 /**
@@ -358,7 +362,7 @@ function EventRowView({
   }
 
   const access = accessNoticeOf(event);
-  if (access) return <AccessNotice event={event} notice={access} time={time} />;
+  if (access) return <AccessNotice event={event} notice={access} time={time} project={sessionRef?.project} />;
 
   // The hub's own record of what the user typed (session.prompt).
   const prompt = event.type === "user" && (event.payload as { kind?: unknown }).kind === "session.prompt";
@@ -407,17 +411,30 @@ interface Access {
   present: boolean;
   /** T97.10: sudo gets no password with the broker; the path is the rules file. */
   rule: boolean;
+  /** Issue #171: die Erkennungsart sagt, wofür der Eintrag gebraucht wird —
+   * der Wert selbst bleibt draußen (ADR-0137), die Tür darf benannt werden. */
+  access?: AccessKind;
 }
 
-function accessNoticeOf(event: NormalizedEvent): Access | null {
-  const { kind, name, path, present, rule } = event.payload as { kind?: unknown; name?: unknown; path?: unknown; present?: unknown; rule?: unknown };
+export function accessNoticeOf(event: NormalizedEvent): Access | null {
+  const { kind, name, path, present, rule, access } = event.payload as { kind?: unknown; name?: unknown; path?: unknown; present?: unknown; rule?: unknown; access?: unknown };
   if (event.type !== "system" || (kind !== "access.needed" && kind !== "access.secret_seen")) return null;
-  return typeof name === "string" && typeof path === "string" ? { kind, name, path, present: present === true, rule: rule === true } : null;
+  const art = access === "sudo" || access === "ssh" || access === "database" || access === "api" ? access : undefined;
+  return typeof name === "string" && typeof path === "string" ? { kind, name, path, present: present === true, rule: rule === true, ...(art ? { access: art } : {}) } : null;
+}
+
+/** Der Anleitungsknopf: dasselbe Prefill wie die Suche — Formular öffnet
+ * vorbefüllt, den Start betätigt der Mensch selbst. */
+function askAgentForInstructions(notice: Access, project: string | undefined): void {
+  preselectPrompt(accessInstructionPrompt(notice));
+  if (project) preselectProject(project);
+  location.hash = pageHash("new");
 }
 
 /** EPIC-P97: where to enter the access by hand — path and entry name, never a value. */
-function AccessNotice({ event, notice, time }: { event: NormalizedEvent; notice: Access; time: string }) {
+export function AccessNotice({ event, notice, time, project }: { event: NormalizedEvent; notice: Access; time: string; project?: string }) {
   const keyFile = notice.name === "PRIVATE_KEY";
+  const purpose = accessPurposeLabel(notice.access);
   const title =
     notice.kind === "access.secret_seen" ? t("session.access_secret_seen") : notice.present ? t("session.access_failed") : t("session.access_needed");
   return (
@@ -436,12 +453,16 @@ function AccessNotice({ event, notice, time }: { event: NormalizedEvent; notice:
               ? t("session.access_check", { name: notice.name })
               : t("session.access_enter", { name: notice.name })}
       </div>
+      {purpose && <div class="dim access-purpose">{t("session.access_purpose", { purpose })}</div>}
       {!keyFile && (
         <>
           <code class="access-path">{notice.path}</code>
           <CopyButton text={notice.path} />
         </>
       )}
+      <button type="button" class="link-btn access-ask" onClick={() => askAgentForInstructions(notice, project)}>
+        {t("session.access_ask")}
+      </button>
     </div>
   );
 }
