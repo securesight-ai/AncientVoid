@@ -76,34 +76,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/access/AccessSettings.tsx",
-    "to": "apps/pwa/src/features/settings/parts.tsx",
-    "unresolvedTo": "../settings/parts.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/approvals/Approvals.tsx",
-    "to": "apps/pwa/src/features/nyx/nyx-state.ts",
-    "unresolvedTo": "../nyx/nyx-state.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/attachments/Attachments.tsx",
     "to": "apps/pwa/src/features/files/FileViewer.tsx",
     "unresolvedTo": "../files/FileViewer.tsx",
@@ -188,34 +160,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/fleet/Fleet.tsx",
-    "to": "apps/pwa/src/features/settings/parts.tsx",
-    "unresolvedTo": "../settings/parts.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/knowledge/KnowledgeSettings.tsx",
-    "to": "apps/pwa/src/features/settings/parts.tsx",
-    "unresolvedTo": "../settings/parts.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/new-session/CreateSession.tsx",
     "to": "apps/pwa/src/features/composer/Composer.tsx",
     "unresolvedTo": "../composer/Composer.tsx",
@@ -275,20 +219,6 @@
     "from": "apps/pwa/src/features/nyx/Nyx.tsx",
     "to": "apps/pwa/src/features/approvals/Approvals.tsx",
     "unresolvedTo": "../approvals/Approvals.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/nyx/Nyx.tsx",
-    "to": "apps/pwa/src/features/overview/queue.ts",
-    "unresolvedTo": "../overview/queue.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -429,20 +359,6 @@
     "from": "apps/pwa/src/features/session/EventRow.tsx",
     "to": "apps/pwa/src/features/new-session/prefill.ts",
     "unresolvedTo": "../new-session/prefill.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/ReportPane.tsx",
-    "to": "apps/pwa/src/features/overview/Dashboard.tsx",
-    "unresolvedTo": "../overview/Dashboard.tsx",
     "dependencyTypes": [
       "local",
       "import"
@@ -752,20 +668,6 @@
     "from": "apps/pwa/src/features/swarm/swarm-cache.ts",
     "to": "apps/pwa/src/features/automations/automation-labels.ts",
     "unresolvedTo": "../automations/automation-labels.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/team/TeamPairingSettings.tsx",
-    "to": "apps/pwa/src/features/settings/parts.tsx",
-    "unresolvedTo": "../settings/parts.tsx",
     "dependencyTypes": [
       "local",
       "import"
@@ -3644,6 +3546,21 @@
     "from": "apps/pwa/src/features/notifications/sound-category.ts",
     "to": "apps/pwa/src/shared/audio.ts",
     "unresolvedTo": "../../shared/audio.ts",
+    "dependencyTypes": [
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-nur-ausnahmeliste"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/pwa/src/features/nyx/decidable.ts",
+    "to": "apps/pwa/src/shared/api.ts",
+    "unresolvedTo": "../../shared/api.ts",
     "dependencyTypes": [
       "local",
       "type-only",

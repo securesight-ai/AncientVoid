@@ -6,7 +6,7 @@ import { copyIntoShelf } from "../../shared/clipboard-copy.ts";
 import { resolveNotificationTitle, t, type I18nKey } from "../../shared/i18n/index.ts";
 import { fmtDateTime } from "../../shared/i18n/format.ts";
 import { Button } from "../../shared/ui/index.ts";
-import { SettingsSection } from "../settings/parts.tsx";
+import { SettingsSection } from "./settings-ui.tsx";
 
 const ACCESS_HASH = "#/einstellungen/zugaenge";
 /** Findings without a warning beyond this stay folded away. */

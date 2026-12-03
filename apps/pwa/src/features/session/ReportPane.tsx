@@ -1,7 +1,7 @@
 import { fmtNumber } from "../../shared/i18n/format.ts";
 import { t } from "../../shared/i18n/index.ts";
 import { remoteHost, type SessionRecord, type AdapterUsage, type SessionDiffResult } from "../../shared/api.ts";
-import { formatUsd, formatWindow } from "../overview/Dashboard.tsx";
+import { formatUsd, formatWindow } from "./format-usage.ts";
 import { BudgetTopUp } from "./BudgetTopUp.tsx";
 import { metricView } from "../../shared/metrics.ts";
 import { onHost, WorktreeCard, ContinueCard, AttachCmdRow } from "./HostCommands.tsx";

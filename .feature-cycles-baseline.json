@@ -1,8 +1,8 @@
 {
   "scopes": {
-    "pwa": 8,
+    "pwa": 0,
     "hub": 0,
     "core": 0
   },
-  "note": "EPIC-P101 T101.11 \u2014 PWA-SCC nach Verschieben von shell/windows/workspace nach app/ (war 26)."
+  "note": "EPIC-P101 T101.13 — PWA-SCC=0 nach Auflösen der Zyklus-Kanten (Hilfen kopiert: option-heuristics, decidable, format-usage, settings-ui)."
 }
