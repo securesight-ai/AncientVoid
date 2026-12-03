@@ -1,3 +1,4 @@
+import { t } from "../../shared/i18n/index.ts";
 import type { Breakpoint, DesignPlan, MockupFidelity, MockupScreen, ScreenFile } from "@ancientvoid/contracts";
 
 /** Quelle der Entwürfe: ein Projektpfad oder `session:<id>` — der Worktree einer Session, in dem ein
@@ -10,16 +11,12 @@ export function mockupTarget(key: string): string {
     : `project=${encodeURIComponent(key)}`;
 }
 
-/** Sessions mit eigenem Worktree (nicht archiviert) als wählbare Quellen. */
-type SessionLike = { id: string; project: string; workspaceMode?: string; archived?: boolean; title?: string | null };
-
-export function sessionTargets(sessions: readonly SessionLike[]): { key: string; label: string }[] {
-  return sessions
-    .filter((s) => s.workspaceMode === "worktree" && !s.archived)
-    .map((s) => ({
-      key: `${SESSION_TARGET_PREFIX}${s.id}`,
-      label: `${s.title ?? s.id.slice(0, 8)} · ${s.project.split("/").filter(Boolean).pop() ?? s.project}`,
-    }));
+/** Beschriftung eines Stands: Haupt-Checkout mit allen Entwürfen, sonst Session-Titel oder Branch mit den neuen/geänderten. */
+export function worktreeLabel(w: { path: string; branch: string | null; main: boolean; sets: number; changed: number; session: { title: string | null } | null }): string {
+  const name = w.main
+    ? t("mockups.stand_main", { branch: w.branch ?? "—" })
+    : (w.session?.title ?? w.branch ?? w.path.split("/").filter(Boolean).pop() ?? w.path);
+  return `${name} · ${w.main ? t("mockups.stand_sets", { count: w.sets }) : t("mockups.stand_changed", { count: w.changed })}`;
 }
 
 /** `#/entwuerfe?session=<id>` wählt die Session direkt (Link aus der Übergabe des Skills). */

@@ -1,10 +1,10 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { ComponentSearchResult, DesignPlan, MockupFidelity, MockupScreen, MockupSetSummary } from "@ancientvoid/contracts";
+import type { ComponentSearchResult, DesignPlan, MockupFidelity, MockupScreen, MockupSetSummary, MockupWorktree } from "@ancientvoid/contracts";
 import { hubApi } from "../../shared/api.ts";
 import { EmptyState } from "../../shared/ui/index.ts";
 import { CUSTOM_DEVICE, FONT_FACTORS, findingsOfScreen, parseFindingKey, readCheckReport, addNote, flowTrigger, nextScreen, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, mediaBreakpoints, multiDevices, oriented, renderPath, screenFile, variantsOf } from "./mockups-model.ts";
-import { mockupTarget, sessionTargets, targetFromHash } from "./mockups-model.ts";
+import { SESSION_TARGET_PREFIX, mockupTarget, targetFromHash, worktreeLabel } from "./mockups-model.ts";
 import type { CheckReport, DeviceSize, MockupMode, MockupNote, MockupScheme } from "./mockups-model.ts";
 
 const KEY = "ancientvoid.mockups.v1";
@@ -34,7 +34,10 @@ const target = mockupTarget;
 export function MockupsPage() {
   const [project, setProject] = useState<string | null>(() => targetFromHash(location.hash) ?? loadProject());
   const [projects, setProjects] = useState<{ name: string; path: string }[]>([]);
-  const [sessions, setSessions] = useState<{ key: string; label: string }[]>([]);
+  /** Stände des Projekts (Haupt-Checkout + Worktrees mit Entwürfen); `stand` null = Haupt-Checkout. */
+  const [worktrees, setWorktrees] = useState<MockupWorktree[]>([]);
+  const [stand, setStand] = useState<string | null>(null);
+  const source = stand ?? project;
   const [sets, setSets] = useState<MockupSetSummary[] | null>(null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState<string | null>(null);
@@ -47,21 +50,31 @@ export function MockupsPage() {
       .projects()
       .then((r) => alive && setProjects(r.projects.map((p) => ({ name: p.name, path: p.path }))))
       .catch(() => undefined);
-    hubApi
-      .sessions()
-      .then((r) => alive && setSessions(sessionTargets(r)))
-      .catch(() => undefined);
     return () => {
       alive = false;
     };
   }, []);
 
   useEffect(() => {
-    if (!project) return;
+    setStand(null);
+    setWorktrees([]);
+    if (!project || project.startsWith(SESSION_TARGET_PREFIX)) return;
+    let alive = true;
+    hubApi
+      .mockupWorktrees(project)
+      .then((r) => alive && setWorktrees(r.worktrees))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [project]);
+
+  useEffect(() => {
+    if (!source) return;
     let alive = true;
     const load = (): void => {
       hubApi
-        .mockups(target(project))
+        .mockups(target(source))
         .then((r) => {
           if (!alive) return;
           setSets(r.data.sets);
@@ -78,14 +91,14 @@ export function MockupsPage() {
       alive = false;
       clearInterval(timer);
     };
-  }, [project]);
+  }, [source]);
 
   const choose = (path: string | null): void => {
     setProject(path);
     saveProject(path);
     setOpen(null);
   };
-  const label = (path: string): string => projects.find((p) => p.path === path)?.name ?? sessions.find((x) => x.key === path)?.label ?? path;
+  const label = (path: string): string => projects.find((p) => p.path === path)?.name ?? path;
   const opened = sets?.find((s) => s.id === open) ?? null;
 
   return (
@@ -98,27 +111,26 @@ export function MockupsPage() {
             <option value="" disabled>
               {t("mockups.choose_project_option")}
             </option>
-            <optgroup label={t("mockups.group_projects")}>
-              {projects.map((p) => (
-                <option key={p.path} value={p.path}>
-                  {label(p.path)}
-                </option>
-              ))}
-            </optgroup>
-            {sessions.length > 0 && (
-              <optgroup label={t("mockups.group_sessions")}>
-                {sessions.map((x) => (
-                  <option key={x.key} value={x.key}>
-                    {x.label}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {project && !projects.some((p) => p.path === project) && !sessions.some((x) => x.key === project) && (
-              <option value={project}>{label(project)}</option>
-            )}
+            {projects.map((p) => (
+              <option key={p.path} value={p.path}>
+                {label(p.path)}
+              </option>
+            ))}
+            {project && !projects.some((p) => p.path === project) && <option value={project}>{label(project)}</option>}
           </select>
         </label>
+        {worktrees.length > 1 && (
+          <label class="mk-project">
+            <span>{t("mockups.stand")}</span>
+            <select data-testid="mk-stand" value={stand ?? ""} onChange={(e) => { setStand((e.currentTarget as HTMLSelectElement).value || null); setOpen(null); }}>
+              {worktrees.map((w) => (
+                <option key={w.path} value={w.main ? "" : w.path}>
+                  {worktreeLabel(w)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </header>
 
       {!project && <EmptyState icon="▤" text={t("mockups.choose_project")} />}
@@ -130,7 +142,7 @@ export function MockupsPage() {
       {project && error && <EmptyState icon="⚠" text={t("mockups.load_error", { error })} />}
       {project && !error && !sets && <EmptyState icon="▤" text={t("mockups.loading")} />}
       {project && sets && sets.length === 0 && <EmptyState icon="▤" text={t("mockups.none")} />}
-      {project && sets && opened && <MockupViewer project={project} summary={opened} onBack={() => setOpen(null)} />}
+      {source && sets && opened && <MockupViewer project={source} summary={opened} onBack={() => setOpen(null)} />}
       {project && sets && sets.length > 0 && !opened && (
         <ul class="mk-list" data-testid="mk-list">
           {sets.map((s) => (
