@@ -17,8 +17,9 @@ const F = `^${FIX}apps/(hub|pwa)/src/features/([^/]+)/`;
 
 /**
  * Allowed shared/ subdirs from `.shared-allowlist.json` when present.
- * Until T101.9 creates that file, fall back to the human-decided exceptions
- * (E1/E2, 03.12.2026): logging, session, ui, i18n.
+ * Empty allowlist (T101.9 scaffolding before ADR-0146 acceptance + Code-Owner
+ * PR) falls back to the human-decided exceptions (E1/E2, 03.12.2026):
+ * logging, session, ui, i18n.
  */
 function sharedAllowlistPathNot() {
   const decided = ["logging", "session", "ui", "i18n"];

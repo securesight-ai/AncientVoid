@@ -56,6 +56,8 @@ const LAYER_TYPES = ["domain", "application", "presentation", "infrastructure", 
 
 /**
  * Allowed shared/ buckets (same source as .dependency-cruiser.cjs).
+ * Empty `.shared-allowlist.json` (T101.9 until ADR-0146 + Code-Owner-PR)
+ * keeps the E1/E2 fallback: logging, session, ui, i18n.
  * @returns {string[]}
  */
 export function sharedAllowlistBuckets() {
