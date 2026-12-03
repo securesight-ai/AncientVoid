@@ -25,6 +25,7 @@ import { MockupsPage } from "../features/mockups/MockupsPage.tsx";
 import { publishHubStatus } from "../features/shell/hub-status.ts";
 import { getLastSession } from "../features/shell/last-session.ts";
 import { DetachButton } from "../features/windows/DetachButton.tsx";
+import { PhoneWindowControls } from "../features/windows/PhoneWindows.tsx";
 import { NyxButton } from "../features/nyx/Nyx.tsx";
 import { Button } from "../shared/ui/index.ts";
 
@@ -188,6 +189,8 @@ export function App({
           <span class={`conn-dot ${error ? "closed" : "live"}`} title={error ? error : t("common.connected")} />
           {/* EPIC-P43 T43.7: die Warteschlange als eigenes Fenster (nur am PC, letzte Taste im Kopf). */}
           {shown === "dashboard" && <DetachButton target={{ kind: "queue" }} label={t("common.queue")} />}
+          {/* Fenster am Handy (Entwurf 2026-12-03_fenster): ⧉ legt die Seite ab, die Zahl öffnet den Wechsler. */}
+          {!wide && <PhoneWindowControls />}
           {/* EPIC-P64 T64.4: am PC mit sichtbarer Liste sitzt die Glocke als
            * Flusselement rechts im Kopf der Listenspalte — kein Overlay. */}
           {bell && <NotificationCenter flow />}

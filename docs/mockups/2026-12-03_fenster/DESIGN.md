@@ -9,6 +9,10 @@ Screens: `wechsler` (A Karten und Griff, B Fensterleiste), `ablegen` (Taste ⧉ 
 ## Entscheidungen
 
 - Rahmen: Navigation Variante A (Fünf Bereiche), Session-Kopf Variante A (Drei Zeilen) — Satz `2026-12-03_navigation`.
+- Wechsler: **Variante A ohne Griff** (2026-12-03) — die untere Leiste selbst ist die Wischfläche:
+  seitlich wischen wechselt, hochwischen zeigt alle Fenster. Umgesetzt in `apps/pwa/src/features/windows/PhoneWindows.tsx`.
+- Session-Kopf am Handy: ⧉ steht im ⋮-Menü (die Zeile gehört Titel, Zustand, Pause und Stop); Seitenköpfe tragen ⧉ und Fensterzahl.
+- Karten zeigen eine Momentaufnahme der Ansicht (geklonter Baum, ohne IDs, Medien als leere Flächen).
 
 ## Offene Fragen und Annahmen
 

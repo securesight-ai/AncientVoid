@@ -1,0 +1,164 @@
+/* Fenster am Handy (Entwurf 2026-12-03_fenster, Variante A ohne Griff).
+ * Leitstand: Violett nur auf dem Aktiven, Amber (--call) nur für „du bist dran“. Nur Tokens aus 00-tokens.css. */
+
+/* ─── Kopf: ⧉ ablegen und Fensterzahl ─── */
+.pw-controls { display: inline-flex; align-items: center; gap: 6px; }
+.pw-pin,
+.pw-count {
+  min-width: var(--target);
+  min-height: var(--target);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-chip);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-lg);
+  cursor: pointer;
+  transition: transform var(--motion-fast) var(--ease-out), background var(--motion-fast) var(--ease-out);
+}
+.pw-pin:active,
+.pw-count:active { transform: scale(0.92); }
+.pw-count { padding: 0 12px 0 10px; font-size: var(--text-md); font-weight: 600; position: relative; }
+.pw-count.in-window { background: var(--accent); border-color: var(--accent); color: var(--fg-on-accent); }
+/* Zwei versetzte Rahmen — das Zeichen für „mehrere Fenster“. */
+.pw-num { min-width: 1ch; text-align: center; font-variant-numeric: tabular-nums; }
+.pw-stack { position: relative; width: 16px; height: 16px; }
+.pw-stack::before,
+.pw-stack::after { content: ""; position: absolute; width: 10px; height: 10px; border: 1.6px solid currentColor; border-radius: 3px; }
+.pw-stack::before { left: 0; bottom: 0; opacity: 0.55; }
+.pw-stack::after { right: 0; top: 0; background: var(--bg-chip); }
+.pw-count.in-window .pw-stack::after { background: var(--accent); }
+.pw-count.flash { animation: pw-flash var(--motion-slow) var(--ease-spring); }
+.pw-count.flash::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 999px;
+  border: 2px solid var(--accent);
+  animation: pw-ring 700ms var(--ease-out) forwards;
+  pointer-events: none;
+}
+@keyframes pw-flash { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes pw-ring { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.8); } }
+
+/* ─── Bühne: der Inhalt gleitet aus der Wischrichtung herein ─── */
+:root[data-pw-dir="next"] #app > :is(.app-page, .session-live) { animation: pw-in-next var(--motion-base) var(--ease-out); }
+:root[data-pw-dir="prev"] #app > :is(.app-page, .session-live) { animation: pw-in-prev var(--motion-base) var(--ease-out); }
+@keyframes pw-in-next { from { transform: translateX(22%) scale(0.97); opacity: 0.35; } to { transform: none; opacity: 1; } }
+@keyframes pw-in-prev { from { transform: translateX(-22%) scale(0.97); opacity: 0.35; } to { transform: none; opacity: 1; } }
+
+/* ─── Wechsler: alle Fenster als Karten ─── */
+.pw-switcher {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
+  padding: max(12px, env(safe-area-inset-top)) 0 max(16px, env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(18px) saturate(1.3);
+  animation: pw-fade var(--motion-base) var(--ease-out);
+}
+.pw-switcher-head { display: flex; align-items: center; gap: 10px; padding: 0 16px; }
+.pw-switcher-head h2 { margin: 0; font-size: var(--text-xl); letter-spacing: 0.01em; }
+.pw-badge { min-width: 24px; padding: 2px 8px; border-radius: 999px; background: var(--fg); color: var(--bg); font-size: var(--text-sm); font-weight: 700; text-align: center; }
+.pw-grow { flex: 1; }
+.pw-ghost { min-height: var(--target); min-width: var(--target); padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-elev); color: var(--fg); font: inherit; cursor: pointer; }
+.pw-rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(74vw, 340px);
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 8px max(13vw, 16px) 8px;
+  align-items: center;
+  scrollbar-width: none;
+}
+.pw-rail::-webkit-scrollbar { display: none; }
+.pw-card {
+  scroll-snap-align: center;
+  height: min(46vh, 380px);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sheet);
+  overflow: hidden;
+  animation: pw-rise var(--motion-slow) var(--ease-spring) backwards;
+  transition: transform var(--motion-fast) var(--ease-out), opacity var(--motion-fast) var(--ease-out);
+}
+.pw-card:nth-child(2) { animation-delay: 40ms; }
+.pw-card:nth-child(3) { animation-delay: 80ms; }
+.pw-card:nth-child(n + 4) { animation-delay: 120ms; }
+.pw-card.current {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 24px 60px -24px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.pw-card.call { border-color: var(--call); animation: pw-rise var(--motion-slow) var(--ease-spring) backwards, pw-call 2.4s ease-in-out infinite; }
+.pw-card.lifting { transform: translateY(var(--pw-lift)); opacity: 0.6; transition: none; }
+.pw-card-head { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 14px; border-bottom: 1px solid var(--border); color: var(--fg-dim); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.08em; }
+.pw-card-kind { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw-card.main .pw-card-head { color: var(--accent); }
+.pw-card-close { min-width: var(--target); min-height: var(--target); border: 0; border-radius: 999px; background: none; color: var(--fg-dim); font-size: var(--text-xl); cursor: pointer; }
+.pw-card-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+  border: 0;
+  background:
+    radial-gradient(120% 70% at 100% 100%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+    var(--bg-elev);
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.pw-card.call .pw-card-body { background: radial-gradient(120% 70% at 100% 100%, color-mix(in srgb, var(--call) 18%, transparent), transparent 60%), var(--bg-elev); }
+.pw-card-title { font-size: var(--text-xl); font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pw-card-state { padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-chip); font-size: var(--text-sm); }
+.pw-card-state.call { background: var(--call); border-color: var(--call); color: var(--call-ink); font-weight: 700; }
+.pw-card-line { color: var(--fg-dim); font-size: var(--text-md); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+/* Momentaufnahme: die echte Ansicht, verkleinert und stumm; Titel und Zustand liegen unten darüber. */
+.pw-thumb { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pw-thumb-page { width: 100vw; height: 100vh; transform: scale(var(--pw-scale)); transform-origin: top left; background: var(--bg); }
+.pw-thumb.has ~ .pw-card-glyph { display: none; }
+.pw-thumb.has::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 30%, color-mix(in srgb, var(--bg-elev) 92%, transparent) 70%, var(--bg-elev));
+}
+.pw-card-body:has(.pw-thumb.has) { justify-content: flex-end; }
+.pw-card-title,
+.pw-card-state,
+.pw-card-line { position: relative; }
+/* Großes, blasses Zeichen als Wasserzeichen — jede Karte erkennt man am Umriss. */
+.pw-card-glyph { position: absolute; right: -18px; bottom: -22px; opacity: 0.06; pointer-events: none; }
+.pw-card-glyph svg { width: 160px; height: 160px; }
+.pw-hint { margin: 0; padding: 0 24px; text-align: center; color: var(--fg-dim); font-size: var(--text-sm); }
+@keyframes pw-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pw-rise { from { transform: translateY(40px) scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pw-call {
+  0%, 100% { box-shadow: 0 0 0 1px var(--call), 0 18px 50px -26px color-mix(in srgb, var(--call) 60%, transparent); }
+  50% { box-shadow: 0 0 0 1px var(--call), 0 18px 60px -14px color-mix(in srgb, var(--call) 85%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-pw-dir] #app > :is(.app-page, .session-live),
+  .pw-switcher,
+  .pw-card,
+  .pw-card.call,
+  .pw-count.flash,
+  .pw-count.flash::after { animation: none; }
+}

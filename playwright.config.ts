@@ -14,6 +14,7 @@ import { defineConfig, devices } from "@playwright/test";
 /** Auf dem Handy lauffähig: eine Seite, kein Mikrofon/Kamera/Push-Dialog, kein zweiter Hub. */
 const PHONE_SPECS = [
   "session.spec.ts",
+  "fenster.spec.ts",
   "steer.spec.ts",
   "modus-modell.spec.ts",
   "pause-queue.spec.ts",
