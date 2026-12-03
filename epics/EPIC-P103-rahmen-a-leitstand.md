@@ -1,0 +1,270 @@
+# EPIC-P103 — Rahmen A und Leitstand: Fünf Bereiche, Session-Kopf, Swarms & Automationen
+
+**Status:** offen (Planungsentwurf, beauftragt 04.12.2026) — Phase A–C starten nach Landung von P101, Phase D–E zusätzlich nach `lo`-Freigabe der Swarms-/Automationen-Screens · **Phase:** P103 · **Dauer:** 2–3 Agenten-Wochen · **Abhängigkeit:** [P101](EPIC-P101-architektur-feature-schichten.md) (Zielstruktur `apps/pwa/src/app/` und `features/*`; Zweig `ralph/EPIC-P101` in Umsetzung) und [P99](EPIC-P99-mockup-werkstatt-design-planung.md) (Entwurfssätze; Entscheidungen vom 03.12.2026). P30/P31 bleiben On hold. · **Tracker:** [#740](https://github.com/securesight-ai/AncientVoid/issues/740).
+
+Quelle: Nutzerauftrag 04.12.2026 — „Was ist aus unseren Entwürfen geworden für die
+Swarms, die Fabric-Icons und die verbesserte Menüführung? Das UI sieht noch alt aus."
+Befund am selben Tag: entschieden, aber nicht umgesetzt.
+
+| Entwurf | Entscheidung | Stand im Code |
+|---|---|---|
+| Icons Swarm/Fabric ([`2026-12-02_swarm-automationen`](../docs/mockups/2026-12-02_swarm-automationen)) | Swarm = S1 Wabe, Fabric = F1 Pyramide (03.12.) | **fehlt** — beide nutzen `teams` |
+| Navigation A und Session-Kopf A ([`2026-12-03_navigation`](../docs/mockups/2026-12-03_navigation)) | Rahmen A (Fünf Bereiche), Kopf A (Drei Zeilen) (03.12.) | **fehlt** — zwei Kataloge (16 flach + 13 im Mehr-Blatt), keine Status-Pille |
+| Fenster ([`2026-12-03_fenster`](../docs/mockups/2026-12-03_fenster)) | Wechsler A ohne Griff | umgesetzt (#731, `PhoneWindows.tsx`) |
+| Swarms & Automationen im Leitstand | Richtung 1 Leitstand | `lo`-Screens seit #739; UI **fehlt** |
+
+## 1. Ziel
+
+Die entschiedenen Entwürfe stehen in der PWA — auf Handy, Tablet und PC mit
+demselben Modell: fünf Bereiche überall gleich, ein Ort für den Hub-Zustand,
+ein Session-Kopf mit Menü in Gruppen, Swarms und Automationen als Leitstand,
+der auf einen Blick sagt, was läuft, was wartet und was der Nutzer als Nächstes
+tun muss. Es geht keine Funktion verloren (Leitplanke E10 aus
+[P43](EPIC-P43-ux-next-level.md)): jedes heutige Ziel hat einen neuen Ort,
+höchstens zwei Tipps entfernt.
+
+## 2. Scope (In / Out)
+
+**In**
+
+- PWA-Rahmen (`apps/pwa/src/app/`): ein Katalog für Leiste, Dock und Mehr-Sheet;
+  Kopf mit Suche und einer Status-Pille; die PC-Statusleiste entfällt.
+- Session-Kopf (`apps/pwa/src/features/session/presentation/`): drei Zeilen,
+  „Steuern“ am Handy, Menü „⋯“ in Gruppen.
+- Icons in `apps/pwa/src/shared/ui/TabIcon.tsx`: `swarms`, `fabric`.
+- `features/swarm/*` und `features/automations/*` nach den `lo`-Screens.
+- i18n de/en je Feature; E2E-Specs; Funktionsinventar; Geräteabnahme nach P000.
+
+**Out**
+
+- Neue Hub-Routen oder Verträge für Swarms/Automationen: die Phasen „Prüfung“ und
+  „Lieferung“ werden aus `status` und `archived` abgeleitet, der Start- und
+  Speicher-Payload bleibt unverändert (`SwarmStart`, `AutomationDefinition`).
+- Neue Befehlspalette: Strg K bleibt das vorhandene Feld, nur der Ort wechselt in
+  den Kopf.
+- Fenster (umgesetzt, #731), Fabric-UI (P96), Dark Factory, P30/P31.
+- `hi`-Fassung der Entwürfe, Routen und Hashes (bleiben stabil).
+
+## 3. Design-Details
+
+### 3.1 Ein Katalog für alle Geräte
+
+`apps/pwa/src/app/shell/areas.ts` ist die einzige Quelle. Die Reihenfolge der
+Bereiche ist fest; Unterseiten lassen sich ausblenden (heutige Einstellung der
+Leiste, `ancientvoid.sidebar.v1`).
+
+| Bereich | Unterseiten (Routen aus `route.ts`) | Handy |
+|---|---|---|
+| Start | `dashboard` | Dock |
+| Sessions | Session-Liste, nach Projekt gruppiert („Projektansicht“ heißt künftig „Sessions“) | Dock |
+| Agenten | `swarms` · `fabric` · `automationen` | Dock „Agenten“, Unterseiten als Segment |
+| Wissen | `vault` (Notizen) · `media` · `mockups` (Entwürfe) | „Mehr“ |
+| System | `statistics` · `terminal` · `pentest` · `releasenotes` · `status` (Anbieter-Status) · `pc` | „Mehr“ |
+| Konto | `settings` | „Mehr“; am PC unten in der Leiste |
+
+Nicht in der Navigation: `new` (die ＋-Taste), `approvals` (Freigaben über die
+Status-Pille; die Route bleibt), Dateibaum (Schalter: Kürzel und Ansicht-Menü),
+3D-Tiefe (Schalter in Einstellungen → Darstellung, bereits vorhanden).
+
+Am PC füllen Werkzeugseiten weiter die Detailspalte (`TOOL_PAGE_IDS`); das
+Segment oben im Bereich wechselt sie. Am Handy-Dock stehen **Start · Sessions ·
+＋ · Agenten · Mehr**; das Mehr-Sheet zeigt Wissen, System und Konto in
+denselben Gruppen.
+
+### 3.2 Kopf und Status-Pille
+
+Kopf: Marke · Suche/Befehl (Strg K; am Handy die Lupe) · **eine Status-Pille**
+(Verbindungspunkt, Freigaben-Zahl, Glocke). Nyx bleibt das Gesicht der Pille.
+Geöffnet zeigt die Pille, was heute die PC-Statusleiste und der Kopf zerstreut
+melden: Hub (Verbunden, sonst „keine Verbindung, letzter Stand …“), Flotte,
+Sessions nach Zustand, Freigaben öffnen, offene Fenster, Anbieter-Status.
+`status-summary.ts` speist die Pille; `StatusBar.tsx` wird entfernt. Die Uhr
+der Statusleiste entfällt — Zeitstempel stehen weiter an den Daten (K10).
+
+### 3.3 Session-Kopf A
+
+Drei feste Zeilen: **Identität und Steuerung** (Titel, Pause/Stopp; am Handy
+ein Knopf „Steuern“ mit beiden) · **Kontext-Chips** · **Ansichten-Tabs**. Das
+Menü „⋯“ ist gegliedert in **Session** (Umbenennen, Anheften, eigenes Fenster)
+· **Main** (Main prüfen, Main einmischen) · **Gefahr** (Archivieren, Löschen —
+zuletzt und abgesetzt). ⧉ bleibt am Handy im ⋮-Menü (Entscheidung Fenster-Satz).
+
+### 3.4 Leitstand Swarms
+
+- **Phasen-Schiene** Plan → Arbeit → Prüfung → Lieferung, abgeleitet in
+  `features/swarm/domain/status.ts`: Plan = `planning`; Arbeit = `running`;
+  Prüfung = `done` und nicht archiviert („fertig — dein Zug“); Lieferung =
+  archiviert. `failed` und `cancelled` sind Endzustände mit eigener Form.
+- **Rückfrage** (`awaiting_gate`) ist keine Phase: Amber-Kante an der Karte,
+  Frage und Antwort-Knöpfe direkt in der Karte, dazu die Leiste „Du bist dran“
+  über der Liste.
+- Reihenfolge der Übersicht: Rückfrage → läuft → plant → fertig → fehlgeschlagen.
+- Statuswort und Punkt stehen getrennt; die Karte zählt „n von m Aufgaben fertig“
+  statt „0/0“.
+- Start als Assistent in drei Schritten (Ziel · Team · Los): Adapter als
+  Schalter, Koordinator als Auswahl, Modelle als Chips, Parallelität als Zähler.
+- Am PC Liste und Auswahl nebeneinander; am Handy ist das Detail eine eigene Seite.
+
+### 3.5 Leitstand Automationen
+
+- **Zeitleiste der nächsten 24 Stunden** aus `nextOccurrences`, mit Lauf-Markern
+  nach Zielart (Session, Swarm, Skript).
+- **Planzeile**: Schalter (aktiv/aus über `automationSetEnabled` mit
+  `generation`), Name, Art, Zeitplan, nächster Lauf, letztes Ergebnis.
+- Ein unklarer Start ohne Referenz (`unknown`, ADR-0072) steht mit „Prüfen“ vorn;
+  Aufgeben bleibt nur dort möglich.
+- „Temporäre Session“ entfällt — die ＋-Taste startet dieselbe Session ohne
+  Automation-Claim. „Externe Jobs“ bleiben am Fuß als eigener, zugeklappter Block.
+- Anlegen in drei Schritten (Was · Wann · Sichern); gespeichert ist eine neue
+  Automation aus, Aktivieren bleibt ein eigener Schritt nach dem Terminvorschau.
+
+### 3.6 Disziplin
+
+Farbe ist nie alleiniges Signal (Form und Wort, P43); Amber nur für „du bist
+dran“; Tippflächen ≥ 44 px; `prefers-reduced-motion`; K10 — offline bleibt der
+letzte Stand mit Zeitstempel lesbar, Änderungen sind gesperrt; K2 — Polls der
+Navigation und der Pille rendern den Session-Tail nicht neu.
+
+## 4. Aufgaben (Checkliste T103.m)
+
+Startvermerk: Ein Branch je Aufgabe, Basis `main` nach gemergtem P101. Vor dem
+ersten Task Startcheck nach Skill `epic-creation` (offene PRs, laufende Sessions,
+P101 auf `main`).
+
+### Phase A — Icons
+
+- [ ] **T103.1** `TabIcon` erhält `swarms` (S1 Wabe) und `fabric` (F1 Pyramide);
+  `teams` entfällt, alle Nutzer (Dock, Katalog, Session-Menüs) sind umgestellt.
+  Messlatte: P43 (Zeichen ohne Farbe lesbar). Spec `e2e/specs/dock-visibility.spec.ts`.
+
+### Phase B — Rahmen A
+
+- [ ] **T103.2** Katalog `app/shell/areas.ts` mit Unit-Test (rot-dann-grün):
+  fünf Bereiche in fester Reihenfolge, jede Route genau einem Bereich zugeordnet,
+  Schalter sind keine Seiten, alte `ancientvoid.sidebar.v1`-Einträge mit
+  entfernten IDs laden fehlerfrei. Messlatte: K7 (Einstellungen bleiben lesbar).
+- [ ] **T103.3** PC-Leiste aus dem Katalog: Gruppen mit Unterseiten-Segment oben
+  im Bereich, Einstellungen unten, Ausblenden bleibt. Specs
+  `navigation-desktop.spec.ts`, `tool-pane.spec.ts`.
+- [ ] **T103.4** Handy-Dock Start · Sessions · ＋ · Agenten · Mehr und das
+  Mehr-Sheet in denselben Gruppen. Specs `navigation.spec.ts`,
+  `dock-visibility.spec.ts`, `tablet-layout.spec.ts`.
+- [ ] **T103.5** Kopf: Suche im Kopf, Status-Pille mit Aufklappfeld; Statusleiste
+  am PC entfernt, nachdem T103.6 ihren Inhalt abdeckt. Specs
+  `overview-shell.spec.ts`, `nyx-fab.spec.ts`, `nyx-blatt.spec.ts`.
+- [ ] **T103.6** Erreichbarkeit: Tabelle „heute → neu“ für jedes Ziel aus
+  `docs/funktionsinventar.md` (G-, S-, P-Gruppe), Dateibaum und 3D als Schalter;
+  Specs `funktionsinventar.spec.ts`, `layout-desktop.spec.ts`. Messlatte: E10.
+
+### Phase C — Session-Kopf
+
+- [ ] **T103.7** Drei Zeilen Identität und Steuerung · Kontext-Chips ·
+  Ansichten-Tabs; „Steuern“-Blatt am Handy. Specs `layout.spec.ts`,
+  `layout-desktop.spec.ts`.
+- [ ] **T103.8** Menü „⋯“ in Gruppen Session · Main · Gefahr. Spec `layout.spec.ts`.
+
+### Phase D — Swarms (nach `lo`-Freigabe, #739)
+
+- [ ] **T103.9** `features/swarm/domain/status.ts`: Phase und Anzeige aus
+  `status` und `archived`, Unit-Tests rot-dann-grün für planning, running,
+  awaiting_gate in Plan und in Arbeit, done, archived, failed, cancelled.
+- [ ] **T103.10** Übersicht: Leiste „Du bist dran“, Reihenfolge, Karten mit
+  Phasen-Schiene und Antwort-Knöpfen bei genau einer offenen Rückfrage.
+  Spec `swarm.spec.ts`.
+- [ ] **T103.11** Detail: Aufgaben nach Zustand, Lieferungen mit Vorschau.
+  Spec `swarm.spec.ts`.
+- [ ] **T103.12** Start-Assistent in drei Schritten, Payload unverändert.
+  Spec `swarm.spec.ts`.
+
+### Phase E — Automationen (nach `lo`-Freigabe, #739)
+
+- [ ] **T103.13** Übersicht: Zeitleiste, Planzeilen mit Schalter, „Prüfen“ bei
+  unklarem Start, externe Jobs zugeklappt. Spec `automations.spec.ts`.
+- [ ] **T103.14** „Temporäre Session“ entfernt; die ＋-Taste führt zum selben
+  Start. Specs `automations.spec.ts`, `navigation.spec.ts`.
+- [ ] **T103.15** Anlegen in drei Schritten. Spec `automations-lifecycle.spec.ts`.
+
+### Abschluss
+
+- [ ] **T103.16** `docs/funktionsinventar.md`, Guide und Skill
+  `architecture-best-practices` auf die neuen Pfade; Epic-Abschluss mit `retro`.
+  Geräteabnahme → [T000.55](EPIC-000-testsuite-fuer-menschen.md).
+
+## 5. Acceptance Criteria (AC-P103-k)
+
+- **AC-P103-1:** Leiste am PC, Dock am Handy und Mehr-Sheet zeigen dieselben
+  fünf Bereiche in derselben Reihenfolge, alle aus einem Katalog.
+- **AC-P103-2:** Am Handy hat das Dock fünf Ziele (Start · Sessions · ＋ ·
+  Agenten · Mehr); „Neue Session“ steht je Breite genau einmal.
+- **AC-P103-3:** Der Hub-Zustand steht an genau einer Stelle (Status-Pille);
+  die PC-Statusleiste ist entfernt, ihr Inhalt ist in der geöffneten Pille.
+- **AC-P103-4:** Swarms und Fabric haben verschiedene Icons in Leiste, Dock und
+  Mehr-Sheet.
+- **AC-P103-5:** Der Session-Kopf hat drei feste Zeilen; das Menü „⋯“ ist in
+  Session · Main · Gefahr gegliedert, Löschen zuletzt.
+- **AC-P103-6:** Jeder Eintrag des Funktionsinventars bleibt mit höchstens zwei
+  Tipps erreichbar — `funktionsinventar.spec.ts` grün, nichts übersprungen.
+- **AC-P103-7:** Eine Swarm-Karte zeigt Statuswort und Phase getrennt; bei genau
+  einer offenen Rückfrage stehen die Antwort-Knöpfe in der Karte.
+- **AC-P103-8:** Ein Swarm lässt sich in drei Schritten starten; der Hub
+  erhält denselben `SwarmStart`-Payload wie heute.
+- **AC-P103-9:** Die Automationen-Übersicht zeigt Zeitleiste und je Plan
+  Schalter, Zeitplan, nächsten Lauf und letztes Ergebnis; „Temporäre Session“
+  gibt es nicht mehr, die ＋-Taste startet die Session.
+- **AC-P103-10:** Ohne Farbe (forced colors) bleiben Bereich, aktive Unterseite
+  und jeder Zustand über Form oder Wort unterscheidbar.
+
+### Störfall-ACs (EPIC-P98)
+
+<!-- p98-stoerfall -->
+
+- **AC-P103-11:** Wenn ein früheres Navigationsziel nach dem Umbau keinen Erreichbarkeitspfad hat, dann muss das System (laut Epic-Scope) sicherstellen: `funktionsinventar.spec.ts` wird rot und nicht übersprungen (← PM103-1). Beweis: `e2e/specs/funktionsinventar.spec.ts`.
+- **AC-P103-12:** Wenn die gespeicherte Leisten-Einstellung IDs enthält, die es nicht mehr gibt, dann muss der Katalog ohne Fehler laden und alle fünf Bereiche zeigen (← PM103-2). Beweis: Unit-Test `app/shell/areas` (T103.2).
+- **AC-P103-13:** Wenn ein laufender Swarm archiviert wird, dann muss die Karte weiter „Arbeit“ zeigen und nicht „Lieferung“ (← PM103-3). Beweis: Unit-Test `features/swarm/domain/status` (T103.9).
+- **AC-P103-14:** Wenn eine Karte mehr als eine offene Rückfrage hat, dann muss die Übersicht nur den Sprung ins Detail anbieten und keine Antwort-Knöpfe (← PM103-4). Beweis: Spec `swarm.spec.ts` (T103.10).
+- **AC-P103-15:** Wenn der Hub nicht erreichbar ist, dann müssen Übersichten den letzten Stand mit Zeitstempel zeigen und Antwort-, Schalt- und Start Knöpfe gesperrt lassen (← PM103-5). Beweis: Spec `swarm.spec.ts`, `automations.spec.ts` (K10).
+- **AC-P103-16:** Wenn eine E2E-Spec ein entfallenes Ziel oder einen alten Selektor anspricht, dann muss sie rot sein und darf nicht per Skip grün werden (← PM103-6). Beweis: `verify` auf jedem Aufgaben-PR.
+- **AC-P103-17:** Wenn P101 noch nicht auf `main` ist, dann muss der Startcheck den Beginn von T103.1 verweigern (← PM103-7). Beweis: Startvermerk in dieser Datei nennt den Merge-Commit von P101.
+
+## 6. Premortem (Failure-Modi + Mitigation)
+
+1. **PM103-1 Funktion fällt unter den Tisch** — aus 16 flachen Einträgen und 13
+   Mehr-Einträgen werden fünf Bereiche, Schalter verlassen die Navigation.
+   ⇒ T103.6 legt vor dem Umbau die Tabelle „heute → neu“ für jeden
+   Inventareintrag an; das Inventar ist Spec und Gate.
+2. **PM103-2 Gespeicherte Leisten-Einstellungen verweisen auf entfernte Einträge**
+   — `ancientvoid.sidebar.v1` kennt `search`, `depth3d`, `projects`.
+   ⇒ Der Parser übernimmt nur bekannte Unterseiten; die Bereichsreihenfolge ist
+   fest; Unit-Test mit Altdaten.
+3. **PM103-3 Phasen lügen** — „Prüfung“ und „Lieferung“ sind abgeleitet, kein
+   Hub-Status; ein laufender Swarm lässt sich archivieren.
+   ⇒ Ableitung nur aus `status` und `archived`, `running` gewinnt gegen
+   `archived`; Unit-Test für genau diesen Fall.
+4. **PM103-4 Antwort in der Karte tippt daneben** — mehrere Rückfragen an einem
+   Swarm, ein Tipp zu viel.
+   ⇒ Antwort-Knöpfe nur bei genau einer offenen Rückfrage, sonst Sprung ins
+   Detail; Stoppen bleibt hinter einer Bestätigung.
+5. **PM103-5 Offline wirkt bedienbar** — K10: Listen zeigen den letzten Stand,
+   ein Tipp täte nichts oder Schlimmeres.
+   ⇒ Zeitstempel „Stand von …“, Schalter gesperrt, wie heute bei Swarms und
+   Automationen; Spec für beide Seiten.
+6. **PM103-6 E2E-Flut durch verschobene Ziele** — rund 20 Specs navigieren über
+   `.dock-item`, `.more-item` und Seiten-IDs.
+   ⇒ Hash-Routen und Kürzel bleiben stabil; jede Aufgabe zieht ihre Specs im
+   selben PR nach; kein Skip als Ersatz.
+7. **PM103-7 Konflikt mit P101** — der Umbau verschiebt nahezu jede PWA-Datei.
+   ⇒ P103 startet erst auf gemergtem P101, ein Branch je Aufgabe, Reihenfolge
+   in diesem Epic festgelegt.
+
+Planungsunsicherheiten (kein Störfall): Die `lo`-Freigabe der Swarms- und
+Automationen-Screens (#739) steht aus; Phase D–E warten darauf. Die `hi`-Fassung
+(atmende Phase, echte Typografie) ist nicht Teil dieses Epics.
+
+## 7. Definition of Done
+
+Alle T103.* und AC-P103-* mit Evidenz. Gezielte Tests rot-dann-grün mit Spec-Name,
+Lint und Typecheck grün; `npm run gate` vor dem Epic-Abschluss lokal grün;
+GitHub `verify` auf jedem Aufgaben-PR grün. Jede neue Oberfläche und jeder
+Ablauf hat eine Spec in `e2e/specs/`; das Funktionsinventar ist nachgezogen;
+das Tracker-Issue ist im Abschluss-PR genannt. Menschen-Abnahme am Gerät nach
+P000 T000.55 verschoben. P30/P31 bleiben unberührt.
