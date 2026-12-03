@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
-import { VaultError, VaultStore, type VaultStoreIo } from "../../../src/modules/vault/store.ts";
 import { VAULT_MAX_LIST } from "@ancientvoid/contracts";
+import type { VaultEnvironment, VaultRootRepository } from "../../../src/features/vault/application/ports.ts";
+import { VaultError } from "../../../src/features/vault/domain/vault-error.ts";
+import { VaultStore } from "../../../src/features/vault/infrastructure/vault-store.ts";
 
 const temporaryDirs: string[] = [];
 afterEach(() => {
@@ -21,31 +23,35 @@ function setup() {
   mkdirSync(join(base, "projekte", "alpha"), { recursive: true });
   mkdirSync(join(base, "hub-data"), { recursive: true });
   let root: string | null = null;
-  const io: VaultStoreIo = {
+  const rootRepo: VaultRootRepository = {
     getRoot: () => root,
     setRoot: (p) => {
       root = p;
     },
+  };
+  const env: VaultEnvironment = {
     browseRoots: () => [join(base, "projekte"), join(base, "mein-vault")],
     forbiddenRoot: () => join(base, "hub-data"),
+    // Wie früher homeOf(): echtes HOME, nicht die Test-Basis (sonst ist base immer Startpunkt).
+    home: () => process.env.HOME ?? process.cwd(),
   };
-  return { base, vaultDir, other, io, store: new VaultStore(io) };
+  return { base, vaultDir, other, rootRepo, env, store: new VaultStore({ root: rootRepo, env }) };
 }
 
-describe("EPIC-P49 VaultStore (ADR-0063)", () => {
+describe("EPIC-P49/P101 VaultStore (ADR-0063, Fakes je Port)", () => {
   it("state: unkonfiguriert ist ehrlich leer", () => {
     const { store } = setup();
     expect(store.state()).toEqual({ configured: false, root: null, label: null });
   });
 
   it("P51 setRoot: auch außerhalb der Startpunkte und über einen Symlink; Zustand rekonstruierbar", async () => {
-    const { store, vaultDir, other, base, io } = setup();
+    const { store, vaultDir, other, base, rootRepo, env } = setup();
     const state = await store.setRoot(vaultDir);
     expect(state.configured).toBe(true);
     expect(state.label).toBe("mein-vault");
     symlinkSync(other, join(base, "vault-link"));
     expect((await store.setRoot(join(base, "vault-link"))).root).toBe(other);
-    expect(new VaultStore(io).state()).toEqual(store.state());
+    expect(new VaultStore({ root: rootRepo, env }).state()).toEqual(store.state());
     expect((await store.browse(null)).roots).toContainEqual({ name: "anders", path: other });
     mkdirSync(join(other, "unter"));
     expect((await store.browse(other)).dirs).toEqual([{ name: "unter", path: join(other, "unter") }]);
@@ -104,10 +110,10 @@ describe("EPIC-P49 VaultStore (ADR-0063)", () => {
     symlinkSync(vaultDir, join(target, "zurueck"));
     symlinkSync(join(vaultDir, "fehlt"), join(vaultDir, "kaputt"));
     const browse = await store.browse(vaultDir);
-    expect(browse.dirs.map(d => d.name)).toEqual(["a-link", "z-ziel"]);
+    expect(browse.dirs.map((d) => d.name)).toEqual(["a-link", "z-ziel"]);
     expect((await store.browse(join(vaultDir, "a-link"))).path).toBe(target);
     const listing = await store.list();
-    expect(listing.files.map(f => f.path)).toEqual(["a-link/notiz.md"]);
+    expect(listing.files.map((f) => f.path)).toEqual(["a-link/notiz.md"]);
     expect(listing.truncated).toBe(false);
     const read = await store.read("a-link/notiz.md");
     expect(read.text).toBe("# Verlinkt\n");
@@ -143,7 +149,7 @@ describe("EPIC-P49 VaultStore (ADR-0063)", () => {
     const listing = await store.list();
     expect(listing.files).toHaveLength(VAULT_MAX_LIST);
     expect(listing.truncated).toBe(true);
-    expect(listing.files.every(f => f.path.startsWith("a-link/"))).toBe(true);
+    expect(listing.files.every((f) => f.path.startsWith("a-link/"))).toBe(true);
     rmSync(join(target, `notiz-${VAULT_MAX_LIST}.md`));
     const exact = await store.list();
     expect(exact.files).toHaveLength(VAULT_MAX_LIST);
@@ -182,7 +188,6 @@ describe("EPIC-P49 VaultStore (ADR-0063)", () => {
     const saved = await store.write("Test.md", "# Geändert\n", r1.revision);
     expect(saved.revision).not.toBe(r1.revision);
     expect(readFileSync(join(vaultDir, "Test.md"), "utf8")).toBe("# Geändert\n");
-    // Alte Revision nach der Änderung → 409, kein stiller Verlust.
     await expect(store.write("Test.md", "# Nochmal\n", r1.revision)).rejects.toMatchObject({ status: 409 });
     await expect(store.write("bild.png", "x", r1.revision)).rejects.toMatchObject({ status: 422 });
   });

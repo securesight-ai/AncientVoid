@@ -1,7 +1,7 @@
 [
   {
-    "path": "apps/hub/src/main.ts",
-    "lines": 917
+    "path": "apps/hub/src/hub-boot.ts",
+    "lines": 934
   },
   {
     "path": "apps/hub/src/modules/code/code.routes.ts",

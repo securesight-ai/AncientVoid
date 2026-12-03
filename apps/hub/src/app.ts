@@ -14,7 +14,7 @@ import { discoverProjects, FleetStore } from "@ancientvoid/core";
 import type { AccessState, HubMetrics, DiscoverySource } from "@ancientvoid/contracts";
 import { REDACT_LOG_KEYS, DEFAULT_HOST_ID } from "@ancientvoid/contracts";
 import type { WebAuthnConfig } from "./modules/identity/webauthn.ts";
-import { authHook, type AuthOptions } from "./platform/auth.ts";
+import { authHook, extractToken, type AuthOptions } from "./platform/auth.ts";
 import { registerRoutes } from "./routes.ts";
 import { registerLocalFileRoutes } from "./modules/attachments/local-files.routes.ts";
 import { registerAttachmentRoutes } from "./modules/attachments/attachments.routes.ts";
@@ -31,10 +31,20 @@ import { TailAccess } from "./modules/sessions/tail-access.ts";
 import { registerFleetRoutes } from "./modules/fleet/fleet.routes.ts";
 import { registerFleetProxy } from "./modules/fleet/fleet-proxy.ts";
 
+/** Opaque Vault-HTTP (Composition liefert createVaultFeature); kein Feature-Import hier. */
+export interface VaultHttpRegistration {
+  registerRoutes(
+    app: FastifyInstance,
+    opts: { callerLabel(req: FastifyRequest): string | null },
+  ): void;
+}
+
 export interface HubAppDeps {
   /** T7.10: attachments and hub settings (Gemini key). */
   attachments?: AttachmentStore;
   settings?: SettingsStore;
+  /** EPIC-P101 T101.14: verdrahtetes Vault-Feature; fehlt → 501. */
+  vault?: VaultHttpRegistration;
   /** EPIC-P97 (ADR-0137): the secrets file — without it the route answers 501. */
   access?: { state(): AccessState };
   accessWatch?: AccessWatch;
@@ -195,6 +205,22 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   const fleet = deps.fleet ?? new FleetStore(deps.tokens.database, deps.tokens);
   const hostId = deps.hostId ?? DEFAULT_HOST_ID;
   registerRoutes(app, { ...deps, projectRoots, fleet });
+  if (deps.vault) {
+    deps.vault.registerRoutes(app, {
+      callerLabel(req) {
+        const raw = extractToken(req);
+        if (!raw) return null;
+        return deps.tokens.identify(raw)?.label ?? null;
+      },
+    });
+  } else {
+    const msg = { error: "Vault ist nicht eingerichtet." };
+    for (const path of ["/api/vault/state", "/api/vault/browse", "/api/vault/root", "/api/vault/files", "/api/vault/file"]) {
+      app.get(path, async (_req, reply) => reply.code(501).send(msg));
+      app.post(path, async (_req, reply) => reply.code(501).send(msg));
+      app.put(path, async (_req, reply) => reply.code(501).send(msg));
+    }
+  }
   if (deps.attachments && deps.settings) registerAttachmentRoutes(app, { attachments: deps.attachments, settings: deps.settings });
   // Bild-Einfügen unter Linux: Bytes einer lokalen Bilddatei für den Composer.
   if (deps.attachments) registerLocalFileRoutes(app, { projectRoots });

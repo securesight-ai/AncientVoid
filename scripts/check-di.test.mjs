@@ -156,10 +156,12 @@ describe("checkDi integration", () => {
     expect(rules.has("D9")).toBe(true);
   });
 
-  it("Produktbaum: keine Vier-Schichten-Features → D4/D5 leer; disabled fehlt → D9 OK", () => {
+  it("Produktbaum: vault (T101.14) erfüllt D4; disabled fehlt → D9 OK", () => {
     const r = checkDi({ root: REPO });
     expect(r.ok).toBe(true);
-    expect(listFeatureIndexFiles(REPO)).toEqual([]);
+    expect(listFeatureIndexFiles(REPO)).toEqual([
+      join(REPO, "apps/hub/src/features/vault/index.ts"),
+    ]);
     expect(listDisabledModules(REPO)).toEqual([]);
   });
 });
