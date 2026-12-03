@@ -363,4 +363,44 @@ describe("loop-ralph-hub", () => {
     expect(doc.tasks_done).toEqual(["T1", "T2"]);
     await second.connector.stop(second.handle, makeRecordingContext());
   });
+
+  it("BUG-0347: ein Zug meldet sich beim Start — Herzschlag sofort statt erst nach 30 s, mit Zug-Limit und aktueller Aufgabe", async () => {
+    mkdirSync(join(dir, ".ralph"), { recursive: true });
+    writeFileSync(stateFile(), JSON.stringify({ epic: "EPIC-X", status: "running", tasks_done: [], tasks_total: ["T1", "T2"], current_task: "T1" }));
+    // Der erste Zug endet erst, wenn die Prüfung ihn freigibt — so steht der Herzschlag nachweislich vor dem Zug-Ende.
+    // Executor-Form: lib < es2024 kennt Promise.withResolvers nicht.
+    let openGate: () => void = () => undefined;
+    const gate = new Promise<{ code: number }>((resolve) => {
+      openGate = () => resolve({ code: 0 });
+    });
+    let calls = 0;
+    const gated: RecordingContext["spawnWorker"] = async (argv) => {
+      calls += 1;
+      const w = fakeWorker(0, advance(argv));
+      if (calls === 1) w.exited = () => gate;
+      return w;
+    };
+    const { ctx, connector, handle } = await connect({ agent: gated, maxTurns: "7" });
+    await waitFor(() => of(ctx, "loop.heartbeat").length >= 1, 5_000);
+    expect(of(ctx, "loop.heartbeat")[0]).toMatchObject({ turn: 1, maxTurns: 7, task: "T1" });
+    // Gemeldet ist der Start: der erste Zug läuft noch, kein Ende gemeldet.
+    expect(of(ctx, "loop.turn")).toEqual([]);
+    openGate();
+    await waitFor(() => of(ctx, "loop.notify").some((p) => p.status === "wartend"), 10_000);
+    // Drei Züge (T1, T2, Abschluss) — jeder beginnt mit einem Herzschlag.
+    expect(of(ctx, "loop.heartbeat").map((p) => p.turn)).toEqual([1, 2, 3]);
+    await connector.stop(handle, makeRecordingContext());
+  });
+
+  it("BUG-0347: Pause und Fortsetzen meldet der Connector sofort (loop.command) — nicht erst mit dem nächsten Fortschritt", async () => {
+    mkdirSync(join(dir, ".ralph"), { recursive: true });
+    writeFileSync(stateFile(), JSON.stringify({ epic: "EPIC-X", status: "running", tasks_done: [], tasks_total: ["T1"], current_task: "T1" }));
+    const { ctx, connector, handle } = await connect({ agent: fakeAgent({ never: true }) });
+    await waitFor(() => ctx.spawned.length >= 1, 5_000);
+    expect((await connector.control(handle, { kind: "pause" }, makeRecordingContext())).ok).toBe(true);
+    expect(of(ctx, "loop.command").at(-1)).toMatchObject({ command: "pause", paused: true });
+    expect((await connector.control(handle, { kind: "resume" }, makeRecordingContext())).ok).toBe(true);
+    expect(of(ctx, "loop.command").at(-1)).toMatchObject({ command: "resume", paused: false });
+    await connector.stop(handle, makeRecordingContext());
+  });
 });

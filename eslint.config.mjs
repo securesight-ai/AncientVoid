@@ -78,11 +78,12 @@ export default tseslint.config(
   },
   {
     // EPIC-P37: glab-Stub für Integrationstests/E2E — Node-Skript mit Shebang
-    files: ["apps/hub/test/fixtures/glab-stub.mjs", "e2e/support/ralph-agent.mjs"],
+    files: ["apps/hub/test/fixtures/glab-stub.mjs", "e2e/support/ralph-agent.mjs", "e2e/support/ralph-agent-slow.mjs"],
     languageOptions: {
       globals: {
         process: "readonly",
         console: "readonly",
+        setTimeout: "readonly",
       },
     },
   },

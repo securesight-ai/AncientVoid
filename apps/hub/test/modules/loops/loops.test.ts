@@ -175,5 +175,14 @@ describe("loops (EPIC-P19)", () => {
     const cmds = ((await call("GET", `/api/sessions/${id}/events?limit=200`, human)).body as unknown as { payload?: { kind?: string } }[]).filter((e) => e.payload?.kind === "loop.command");
     expect(cmds).toHaveLength(0);
   });
+
+  it("BUG-0349: „Weiter“ (resume) einer manuell geparkten Loop-Session lässt den Hub-Status folgen — er blieb „pausiert“, während der Loop lief", async () => {
+    const created = await call("POST", "/api/sessions", human, { project: dir, prompt: "los", loop: { id: "fake-loop", mode: "ruhig", options: { line: "alpha" } } });
+    const id = String(created.body.id);
+    expect((await call("POST", `/api/sessions/${id}/steer`, human, { kind: "park" })).status).toBe(200);
+    expect(sessions.get(id)).toMatchObject({ status: "parked", parkReason: "manual" });
+    expect((await call("POST", `/api/sessions/${id}/steer`, human, { kind: "resume" })).status).toBe(200);
+    expect(sessions.get(id)).toMatchObject({ status: "working", parkReason: null });
+  });
 });
 

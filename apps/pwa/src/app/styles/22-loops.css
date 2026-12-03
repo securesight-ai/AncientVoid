@@ -107,7 +107,60 @@
 }
 .loop-alert.bad { color: var(--err); }
 .loop-alert.warn { color: var(--warn); }
-.loop-progress { display: grid; gap: 4px; }
+/* BUG-0347: was der Loop gerade tut — Zeichen der Zustandssprache, Überschrift, Grund, laufende Uhr. */
+.loop-live {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: start;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--bg-chip);
+}
+.loop-live-body {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.loop-live-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.loop-live-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.loop-live-elapsed {
+  color: var(--fg-dim);
+  font-family: var(--font-code);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.loop-live-detail {
+  color: var(--fg-dim);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.loop-tasks-none {
+  margin: 0;
+  color: var(--fg-dim);
+}
+.loop-tasks-none strong { color: var(--fg); }
+.loop-live-stale {
+  color: var(--warn);
+  font-size: var(--text-sm);
+}
+.loop-live-pr {
+  justify-self: start;
+  font-size: var(--text-sm);
+}
+.loop-progress { display: grid; gap: var(--space-1); }
 .loop-bar {
   height: 6px;
   border-radius: 3px;
@@ -115,13 +168,74 @@
   overflow: hidden;
 }
 .loop-bar > div { height: 100%; background: var(--ok); }
-.loop-tasks { font-size: var(--text-sm); }
+/* BUG-0347: die Schritte des Laufs — erledigt, aktuell, rot, offen; Form und Farbe sagen dasselbe. */
+.loop-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.loop-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-faint);
+}
+.loop-step-label { white-space: nowrap; }
+.loop-step-mark {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.loop-step[data-state="green"] { color: var(--fg-dim); }
+.loop-step[data-state="green"] .loop-step-mark {
+  width: auto;
+  height: auto;
+  background: none;
+  box-shadow: none;
+  font-weight: 700;
+}
+.loop-step[data-state="running"] { color: var(--ok); font-weight: 600; }
+.loop-step[data-state="running"] .loop-step-mark {
+  background: currentColor;
+  box-shadow: none;
+}
+.loop-step[data-state="red"] { color: var(--err); font-weight: 600; }
+.loop-step[data-state="red"] .loop-step-mark {
+  background: currentColor;
+  border-radius: 2px;
+  box-shadow: none;
+}
+/* Aufgaben von Anfang an: die aktuelle oben, alle hinter einem Aufklapper. */
+.loop-tasks {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+.loop-task-now {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--bg-chip);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.loop-tasks-list > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
 .loop-tasks ul {
-  margin: 6px 0 0;
+  margin: var(--space-1) 0 0;
   padding-left: 0;
   list-style: none;
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
   max-height: 40vh;
   overflow: auto;
 }
@@ -129,6 +243,10 @@
 .loop-task-current { font-weight: 600; }
 .gate-passed { color: var(--ok); }
 .gate-failed { color: var(--err); }
+.loop-gate-line {
+  color: var(--fg-dim);
+  font-size: var(--text-sm);
+}
 .loop-notices { margin: 0; padding-left: 18px; font-size: var(--text-sm); }
 .loop-report pre { white-space: pre-wrap; max-height: 40vh; overflow: auto; }
 .loop-onboard {
