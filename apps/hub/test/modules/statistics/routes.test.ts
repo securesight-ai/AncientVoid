@@ -8,7 +8,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { StatisticsReport } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
-import { StatisticsService } from "../../../src/modules/statistics/statistics.service.ts";
+import { StatisticsService } from "../../../src/features/statistics/presentation/statistics.service.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 
 

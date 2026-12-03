@@ -6,7 +6,7 @@ import { AccessFile, accessHint } from "@ancientvoid/core";
 import { SecretGuard } from "@ancientvoid/contracts";
 import { Broker } from "../../../../broker/src/broker.ts";
 import { services } from "../../../../broker/src/services.ts";
-import { BrokerLink } from "../../../src/modules/access/broker-link.ts";
+import { BrokerLink } from "../../../src/features/access/presentation/broker-link.ts";
 
 let dir: string;
 beforeEach(async () => {

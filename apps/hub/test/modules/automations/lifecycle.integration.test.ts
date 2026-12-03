@@ -8,8 +8,8 @@ import { AdapterRegistry, EventStore, HubDatabase, SessionManager, TokenService,
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/app.ts";
-import { createHubSwarm, type HubSwarm } from "../../../src/modules/swarm/index.ts";
-import { createHubAutomationService } from "../../../src/modules/automations/automations-service.ts";
+import { createHubSwarm, type HubSwarm } from "../../../src/features/swarm/presentation/index.ts";
+import { createHubAutomationService } from "../../../src/features/automations/presentation/automations-service.ts";
 import type { AutomationDefinition, SwarmStart } from "@ancientvoid/contracts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 

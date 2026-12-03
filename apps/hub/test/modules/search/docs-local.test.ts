@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { queryTerms, searchProjectLocal } from "../../../src/modules/search/search.ts";
+import { queryTerms, searchProjectLocal } from "../../../src/features/search/presentation/search.ts";
 
 /**
  * Suche (Nachschärfe 2026-11-22): der Markdown-Durchlauf ohne qmd. Bisher war

@@ -3,6 +3,12 @@ export type { Clock, IdFactory } from "./clock.ts";
 export { BudgetGuard, type BudgetHost } from "./budget-guard.ts";
 export { SessionQueue, type QueuedPrompt, type SessionQueueStore } from "./session-queue.ts";
 export { cleanModelTitle } from "./session-title.ts";
+export {
+  buildHandoverPrompt,
+  redactSecrets,
+  HANDOVER_PROMPT_MAX,
+  type HandoverContext,
+} from "./handover.ts";
 export { createTokenTally, tokenTotalsOf, type SessionTokenTotals, type TokenTally } from "./token-totals.ts";
 export {
   WRITER_LEASE_MS,

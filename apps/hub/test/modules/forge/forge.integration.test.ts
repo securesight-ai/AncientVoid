@@ -9,7 +9,7 @@ import { basicFeatures, type Adapter, type AdapterContext, type SteerInput } fro
 import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService, WorktreeManager } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { ForgeService } from "../../../src/modules/forge/forge-service.ts";
+import { ForgeService } from "../../../src/features/forge/presentation/forge-service.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 
 

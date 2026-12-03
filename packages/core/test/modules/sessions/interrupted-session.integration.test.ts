@@ -54,6 +54,7 @@ async function fixture(options: { persistent?: boolean; native?: boolean; resume
                                        heartbeatIntervalMs: 60_000,
                                        dailyCapUsd: null,
                                        reportingSinks: [async summary => { digests.push(summary); }],
+                                       sessionSummary: buildSessionSummary,
                                        observability: { autoResumeInterrupted: options.auto ?? false },
                                      });
   cleanup.push(async () => { await manager.shutdown({ keepWorkers: crashed }); db.close(); await rm(dir, { recursive: true, force: true }); });

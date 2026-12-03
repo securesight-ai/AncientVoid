@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ptySlavePath, resizePty } from "../../../src/modules/terminal/pty-resize.ts";
+import { ptySlavePath, resizePty } from "../../../src/features/terminal/presentation/pty-resize.ts";
 
 /** ADR-0087 Nachtrag 2026-11-28: Live-Resize ohne natives PTY-Modul —
  * /proc/<script>/children liefert das Kind, dessen fd 0 der PTY-Slave ist;

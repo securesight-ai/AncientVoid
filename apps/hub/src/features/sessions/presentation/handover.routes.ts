@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { allowsSecrets, sendHold } from "../../../modules/access/secret-hold.ts";
+import { allowsSecrets, sendHold } from "./secret-hold.ts";
 import type { RouteContext } from "../../../route-context.ts";
 
 const HandoverBody = z.object({

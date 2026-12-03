@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { makeSttProbe, sttHealthUrl } from "../src/modules/voice/stt.routes.ts";
+import { makeSttProbe, sttHealthUrl } from "../src/features/voice/presentation/stt.routes.ts";
 
 /** BUG-0214: „verfügbar“ darf keine Behauptung aus der Konfiguration sein. */
 describe("Erreichbarkeit der eigenen Spracherkennung (BUG-0214)", () => {

@@ -23,7 +23,7 @@ import { accessHint, AccessNotices, secretHold, type SecretHeldError } from "../
 import { parseNotificationAction, parseNotificationParams } from "../notifications/index.ts";
 import { EVAL_COMPLETE_EVENT, EvalResult, type EvalRunInput } from "@ancientvoid/contracts";
 import { measureEvaluationPhase, readEvaluation, TurnMetricStore } from "../runs/index.ts";
-import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "../handover/index.ts";
+import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "./domain/handover.ts";
 import { createSessionQueue, systemClock, type SessionQueue } from "./session-queue.ts";
 import { askTitleModel } from "./session-title.ts";
 import type { SessionTokenTotals } from "./token-totals.ts";
@@ -120,6 +120,7 @@ export abstract class SessionManagerRuntime {
   private titleModel: PlannerModelConfig | undefined;
   protected readonly draining = new Set<string>();
   protected readonly reportingSinks: ReportingSink[];
+  protected readonly sessionSummary: SessionManagerOptions["sessionSummary"];
   protected readonly logger: HubLogger;
   protected readonly metrics: HubMetrics | undefined;
   protected readonly heartbeatTimer: NodeJS.Timeout;
@@ -245,7 +246,7 @@ export abstract class SessionManagerRuntime {
       approvals ?? undefined,
       this.operationStore,
     );
-    this.reportingSinks = reportingSinks;
+    this.reportingSinks = reportingSinks; this.sessionSummary = opts.sessionSummary;
     this.logger = observability.logger ?? createConsoleLogger();
     this.metrics = observability.metrics;
     this.recoveryBudgetMs = observability.recoveryBudgetMs ?? 3000;

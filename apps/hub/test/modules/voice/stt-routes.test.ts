@@ -8,7 +8,7 @@ import WebSocket, { WebSocketServer } from "ws";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
-import { projectVocabulary } from "../../../src/modules/voice/stt.routes.ts";
+import { projectVocabulary } from "../../../src/features/voice/presentation/stt.routes.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 
 

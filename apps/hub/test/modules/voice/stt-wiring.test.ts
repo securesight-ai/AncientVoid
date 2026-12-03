@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HubConfig } from "@ancientvoid/core";
-import { sttModuleConfig } from "../../../src/modules/voice/stt-wiring.ts";
+import { sttModuleConfig } from "../../../src/features/voice/presentation/stt-wiring.ts";
 
 /**
  * BUG-0216: Die Konfig-Datei darf nicht an der Stelle vorbeilaufen, an der das

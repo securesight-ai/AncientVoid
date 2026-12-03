@@ -7,7 +7,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { TTS_MAX_TEXT_BYTES } from "@ancientvoid/contracts";
 import { createHubApp } from "../../../src/app.ts";
-import { makeTtsProbe } from "../../../src/modules/voice/tts.routes.ts";
+import { makeTtsProbe } from "../../../src/features/voice/presentation/tts.routes.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 
 

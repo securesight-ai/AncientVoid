@@ -5,7 +5,7 @@ import { DraftStore, isProjectPathAllowed, ensureProjectDir, loopSessionTitle, t
 import { getSessionDiff, getSessionFileHunks } from "../../../modules/session-diff.ts";
 import { ENV_VAR_NAME } from "@ancientvoid/contracts";
 import { z } from "zod";
-import { allowsSecrets, sendHold } from "../../../modules/access/secret-hold.ts";
+import { allowsSecrets, sendHold } from "./secret-hold.ts";
 import type { RouteContext } from "../../../route-context.ts";
 
 const CreateSessionBody = z.object({
