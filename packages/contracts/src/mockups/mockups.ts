@@ -172,3 +172,18 @@ export const MockupSetSummary = z.object({
   updatedAt: z.string().datetime(),
 });
 export type MockupSetSummary = z.infer<typeof MockupSetSummary>;
+
+/** Ein Stand eines Projekts — Haupt-Checkout oder Git-Worktree — mit Entwürfen; Auswahl ohne Merge. */
+export const MockupWorktree = z.object({
+  path: z.string().min(1),
+  /** Kurzname des Branches; null bei losgelöstem HEAD. */
+  branch: z.string().nullable(),
+  main: z.boolean(),
+  /** Anzahl der Einträge unter docs/mockups/. */
+  sets: z.number().int().nonnegative(),
+  /** Sätze, die im Haupt-Checkout fehlen oder anders sind (Haupt-Checkout: 0). */
+  changed: z.number().int().nonnegative(),
+  /** Session, der dieser Worktree gehört (Hub-Worktrees), sonst null. */
+  session: z.object({ id: z.string(), title: z.string().nullable() }).nullable(),
+});
+export type MockupWorktree = z.infer<typeof MockupWorktree>;
