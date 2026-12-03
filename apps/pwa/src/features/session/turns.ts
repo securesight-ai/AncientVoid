@@ -65,7 +65,7 @@ export interface ArtifactsItem {
  * versank die Antwort im zugeklappten „Arbeit“-Block — uebrig blieb als letzter
  * sichtbarer Satz: „pi: Kontext verdichtet“. Der Leser hielt das fuer die Antwort.
  */
-export interface KontextItem {
+interface KontextItem {
   kind: "kontext";
   key: string;
   seq: number;
