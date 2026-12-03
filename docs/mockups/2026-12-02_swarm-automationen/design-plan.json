@@ -32,10 +32,119 @@
           "path": "screens/icons.lo.html"
         }
       ]
+    },
+    {
+      "id": "swarms",
+      "title": "Swarm-Übersicht",
+      "job": "In einem Blick sehen, welcher Swarm mich braucht, was läuft und was fertig ist",
+      "anatomy": [
+        "Leiste „Du bist dran“ (nur bei offener Rückfrage)",
+        "Kopf Swarms mit Primäraktion Neuer Swarm",
+        "Umschalter Aktiv · Archiv",
+        "Swarm-Karten: Statuswort getrennt vom Punkt, Phasen-Schiene, Zähler, Projekt, Zeit",
+        "Karte mit Rückfrage: Antwort-Knöpfe direkt in der Karte",
+        "Fuß: letzte Karte oder Leerzustand; am PC rechts die Auswahl"
+      ],
+      "primaryAction": "Neuer Swarm",
+      "files": [
+        {
+          "fidelity": "lo",
+          "variant": "a",
+          "path": "screens/swarms.lo.html"
+        }
+      ]
+    },
+    {
+      "id": "swarm-detail",
+      "title": "Swarm-Detail",
+      "job": "Ziel, Phase und jede Aufgabe mit ihrer Session lesen und eine offene Rückfrage beantworten",
+      "anatomy": [
+        "Kopf: Titel, Statuswort mit Form, Menü ⋯ in Gruppen",
+        "Ziel",
+        "Phasen-Schiene mit Zeiten",
+        "Rückfrage mit Antwort-Knöpfen (nur wenn offen)",
+        "Aufgaben nach Zustand: Läuft · Wartet · Fertig · Fehlgeschlagen",
+        "Lieferungen mit Vorschau",
+        "Fuß: Rahmen und Gefahr (Stoppen · Archivieren · Löschen zuletzt)"
+      ],
+      "primaryAction": "Rückfrage beantworten, sonst Steuern",
+      "files": [
+        {
+          "fidelity": "lo",
+          "variant": "a",
+          "path": "screens/swarm-detail.lo.html"
+        }
+      ]
+    },
+    {
+      "id": "swarm-start",
+      "title": "Swarm-Start (Assistent)",
+      "job": "Einen Swarm in drei Schritten starten, ohne Freitext für Koordinator und Modelle",
+      "anatomy": [
+        "Fortschritt: Ziel · Team · Los",
+        "Schritt 1 Ziel: Titel, Auftrag, Projekt",
+        "Schritt 2 Team: Adapter als Schalter, Koordinator als Auswahl, Modelle als Chips, Parallelität als Zähler",
+        "Schritt 3 Los: Zusammenfassung und Rahmen",
+        "Hilfe je Schritt",
+        "Fuß: Zurück · Weiter bzw. Swarm starten"
+      ],
+      "primaryAction": "Weiter, im letzten Schritt Swarm starten",
+      "files": [
+        {
+          "fidelity": "lo",
+          "variant": "a",
+          "path": "screens/swarm-start.lo.html"
+        }
+      ]
+    },
+    {
+      "id": "automationen",
+      "title": "Automationen-Übersicht",
+      "job": "Sehen, was als Nächstes läuft, ob der letzte Lauf geklappt hat, und was ich prüfen muss",
+      "anatomy": [
+        "Kopf Automationen mit Ausführungsort und Primäraktion Neue Automation",
+        "Zeitleiste der nächsten 24 Stunden mit Lauf-Markern",
+        "Pläne: Schalter, Name, Art, Zeitplan, letztes Ergebnis",
+        "Zeile mit unklarem Start: Prüfen",
+        "Externe Jobs als eigener, zugeklappter Block",
+        "Fuß: externe Jobs; am PC rechts der ausgewählte Plan"
+      ],
+      "primaryAction": "Neue Automation",
+      "files": [
+        {
+          "fidelity": "lo",
+          "variant": "a",
+          "path": "screens/automationen.lo.html"
+        }
+      ]
+    },
+    {
+      "id": "automation-neu",
+      "title": "Automation anlegen",
+      "job": "Eine Automation in drei Schritten anlegen; Aktivieren bleibt ein eigener Schritt",
+      "anatomy": [
+        "Fortschritt: Was · Wann · Sichern",
+        "Schritt 1 Was: Art als Umschalter, Name, Ziel der gewählten Art",
+        "Schritt 2 Wann: Rhythmus als Chips, Uhrzeit, Zeitzone, Wochentage, eigener Cron",
+        "Schritt 3 Sichern: nächste Termine, Ausführungsort, Vorprüfung, Grenzen",
+        "Fuß: Zurück · Speichern"
+      ],
+      "primaryAction": "Speichern",
+      "files": [
+        {
+          "fidelity": "lo",
+          "variant": "a",
+          "path": "screens/automation-neu.lo.html"
+        }
+      ]
     }
   ],
   "interactive": false,
   "flow": [],
+  "direction": {
+    "ref": "Richtung 1 Leitstand (DIRECTION.md dieses Satzes) im Rahmen Navigation A, Satz 2026-12-03_navigation",
+    "tokens": {}
+  },
   "gates": {
     "overrides": []
   },

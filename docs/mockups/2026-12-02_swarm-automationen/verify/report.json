@@ -2,7 +2,7 @@
   "schema": 1,
   "catalog": 1,
   "id": "2026-12-02_swarm-automationen",
-  "generatedAt": "2026-12-02T22:17:05.379Z",
+  "generatedAt": "2026-12-03T23:23:09.281Z",
   "floorFindings": 0,
   "floorBase": 0,
   "reflexFindings": 0,
@@ -17,12 +17,57 @@
       1180,
       1440
     ],
-    "durationMs": 489
+    "durationMs": 1526
   },
   "screens": [
     {
       "key": "icons/lo/a",
       "path": "screens/icons.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "swarms/lo/a",
+      "path": "screens/swarms.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "swarm-detail/lo/a",
+      "path": "screens/swarm-detail.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "swarm-start/lo/a",
+      "path": "screens/swarm-start.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "automationen/lo/a",
+      "path": "screens/automationen.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "automation-neu/lo/a",
+      "path": "screens/automation-neu.lo.html",
       "floor": 0,
       "reflex": 0,
       "finish": 0,
