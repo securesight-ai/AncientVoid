@@ -78,3 +78,11 @@ Nach den Änderungen: `check:knip` ohne Hint grün, `check:context` grün,
    bereits vollständig; die `examples/`-, `fixtures/`- und `public/`-Ordner sind
    bewusst knip-ignoriert und alle nachweislich referenziert oder Werkzeugmaterial.
    Bestand ist sauber — größerer Löschbedarf besteht nicht.
+5. **README-Medien demnächst erneuern** (Nutzerauftrag 03.12.2026, bewusst noch
+   nicht getan): Demo- und Architektur-WebP (`apps/site/assets/demo-*`,
+   `architecture-*`, erzeugbar via `scripts/readme-demo.mjs`) zeigen ältere
+   Oberfläche und sollten nach der nächsten UI-Stabilisierung neu aufgenommen
+   werden; die `docs/videos/`-Skripte analog.
+6. **`good first issue` ist leer:** Das Label existiert auf GitHub, hat aber null
+   offene Issues — der Contributing-Link läuft ins Leere. Beim nächsten Triage-Durch-
+   lauf ein paar gute Einstiege ( gern Adapter- oder Doku-Themen) labeln.

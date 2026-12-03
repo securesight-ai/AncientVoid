@@ -271,9 +271,9 @@ a phone keyboard. On Linux, your sessions can still run in tmux.
 **Does it need API keys or cost anything?** No. It drives the CLIs you are
 already logged into. For local models, point it at your own endpoint.
 
-**Is it ready?** It is pre-1.0 and used daily by its author. It has 300+ test
-files, 100+ Playwright specs against a real hub, a load test and 80+ ADRs.
-Expect rough edges, and an English UI soon.
+**Is it ready?** It is pre-1.0 and used daily by its author. It has 550+ test
+files, 150+ Playwright specs against a real hub, a load test and 140+ ADRs.
+Expect rough edges — and a German or English UI, chosen per device.
 
 ## Contributing
 
