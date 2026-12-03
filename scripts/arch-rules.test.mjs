@@ -1,0 +1,83 @@
+/**
+ * EPIC-P101 T101.3 — each Feature-Schichten rule has an intentional fixture
+ * violation under test/fixtures/arch/. depcruise must report every rule name.
+ */
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const fixtureRoot = join(root, "test/fixtures/arch");
+const fixtureApps = join(fixtureRoot, "apps");
+const stubPkg = join(fixtureRoot, "node_modules", "tsyringe");
+
+const P101_RULES = [
+  "domain-rein",
+  "application-ohne-infra",
+  "presentation-ohne-infra",
+  "features-isoliert",
+  "verdrahtung-nur-in-composition",
+  "composition-nur-aus-main",
+  "keine-di-container",
+  "features-nicht-in-app",
+  "shared-nur-ausnahmeliste",
+];
+
+function cruiseFixtures() {
+  const raw = execFileSync(
+    process.execPath,
+    [
+      join(root, "node_modules/dependency-cruiser/bin/dependency-cruiser.mjs"),
+      fixtureApps,
+      "--config",
+      join(root, ".dependency-cruiser.cjs"),
+      "-T",
+      "json",
+    ],
+    { cwd: root, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 },
+  );
+  return JSON.parse(raw);
+}
+
+describe("P101 arch rules (T101.3)", () => {
+  beforeAll(() => {
+    // tsyringe is not a product dependency; stub so keine-di-container resolves.
+    mkdirSync(stubPkg, { recursive: true });
+    writeFileSync(join(stubPkg, "index.js"), "export const container = {};\n");
+    writeFileSync(join(stubPkg, "package.json"), JSON.stringify({ name: "tsyringe", type: "module", main: "index.js" }));
+  });
+
+  afterAll(() => {
+    rmSync(join(fixtureRoot, "node_modules"), { recursive: true, force: true });
+  });
+
+  it("lists every Schicht-/DI-Regel in .dependency-cruiser.cjs", () => {
+    const src = readFileSync(join(root, ".dependency-cruiser.cjs"), "utf8");
+    for (const name of P101_RULES) {
+      expect(src, name).toContain(`name: "${name}"`);
+    }
+    expect(src).toContain("tsPreCompilationDeps: true");
+    expect(src).toMatch(/\.shared-allowlist\.json/);
+  });
+
+  it("fires each rule against intentional fixtures", () => {
+    const report = cruiseFixtures();
+    const hit = new Set((report.summary?.violations ?? []).map((v) => v.rule.name));
+    for (const name of P101_RULES) {
+      expect(hit.has(name), `expected fixture violation for ${name}`).toBe(true);
+    }
+  });
+
+  it("allows shared paths from the decided allowlist fallback", () => {
+    const report = cruiseFixtures();
+    const sharedHits = (report.summary?.violations ?? []).filter(
+      (v) => v.rule.name === "shared-nur-ausnahmeliste",
+    );
+    expect(sharedHits.some((v) => /shared\/secrets\//.test(v.to))).toBe(true);
+    expect(sharedHits.some((v) => /shared\/clipboard\//.test(v.to))).toBe(true);
+    expect(sharedHits.some((v) => /shared\/logging\//.test(v.to))).toBe(false);
+    expect(sharedHits.some((v) => /shared\/ui\//.test(v.to))).toBe(false);
+  });
+});
