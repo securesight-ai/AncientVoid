@@ -20,35 +20,94 @@
     {
       "id": "bestand",
       "title": "Bestand heute und Befunde",
-      "anatomy": ["Leisten heute (markiert)", "Acht Befunde", "Regeln für alle Varianten"],
-      "files": [{ "fidelity": "lo", "variant": "a", "path": "screens/bestand.lo.html" }]
+      "anatomy": [
+        "Leisten heute (markiert)",
+        "Acht Befunde",
+        "Regeln für alle Varianten"
+      ],
+      "files": [
+        {
+          "fidelity": "lo",
+          "variant": "a",
+          "path": "screens/bestand.lo.html"
+        }
+      ]
     },
     {
       "id": "shell",
       "title": "App-Rahmen: Leiste, Kopf, Status, Mehr",
-      "anatomy": ["Kopf: Marke · Suche/Palette · Status-Pille", "Navigation (Leiste PC / Dock Handy)", "Bereichskopf mit Unterseiten", "Inhalt", "Status-Pille geöffnet bzw. Mehr-Sheet"],
+      "anatomy": [
+        "Kopf: Marke · Suche/Palette · Status-Pille",
+        "Navigation (Leiste PC / Dock Handy)",
+        "Bereichskopf mit Unterseiten",
+        "Inhalt",
+        "Status-Pille geöffnet bzw. Mehr-Sheet"
+      ],
       "primaryAction": "Neue Session",
       "files": [
-        { "fidelity": "lo", "variant": "a", "path": "screens/shell.lo.html" },
-        { "fidelity": "lo", "variant": "b", "path": "screens/shell.b.lo.html" },
-        { "fidelity": "lo", "variant": "c", "path": "screens/shell.c.lo.html" }
+        {
+          "fidelity": "lo",
+          "variant": "a",
+          "path": "screens/shell.lo.html"
+        },
+        {
+          "fidelity": "lo",
+          "variant": "b",
+          "path": "screens/shell.b.lo.html"
+        },
+        {
+          "fidelity": "lo",
+          "variant": "c",
+          "path": "screens/shell.c.lo.html"
+        }
       ]
     },
     {
       "id": "session",
       "title": "Session-Kopf und Session-Menü",
-      "anatomy": ["Identität + Status", "Steuerung (Pause/Stopp)", "Kontext-Chips", "Ansichten-Tabs", "Menü in Gruppen Session · Main · Gefahr", "Verlauf"],
+      "anatomy": [
+        "Identität + Status",
+        "Steuerung (Pause/Stopp)",
+        "Kontext-Chips",
+        "Ansichten-Tabs",
+        "Menü in Gruppen Session · Main · Gefahr",
+        "Verlauf"
+      ],
       "primaryAction": "Senden / Steuern",
       "files": [
-        { "fidelity": "lo", "variant": "a", "path": "screens/session.lo.html" },
-        { "fidelity": "lo", "variant": "b", "path": "screens/session.b.lo.html" },
-        { "fidelity": "lo", "variant": "c", "path": "screens/session.c.lo.html" }
+        {
+          "fidelity": "lo",
+          "variant": "a",
+          "path": "screens/session.lo.html"
+        },
+        {
+          "fidelity": "lo",
+          "variant": "b",
+          "path": "screens/session.b.lo.html"
+        },
+        {
+          "fidelity": "lo",
+          "variant": "c",
+          "path": "screens/session.c.lo.html"
+        }
       ]
     }
   ],
   "interactive": false,
   "flow": [],
-  "direction": { "ref": "2026-12-02_swarm-automationen Richtung 1 Leitstand", "tokens": {} },
-  "gates": { "overrides": [] },
-  "components": []
+  "direction": {
+    "ref": "2026-12-02_swarm-automationen Richtung 1 Leitstand",
+    "tokens": {}
+  },
+  "gates": {
+    "overrides": []
+  },
+  "components": [],
+  "decision": {
+    "variants": {
+      "session": "a",
+      "shell": "a"
+    },
+    "decidedAt": "2026-12-03T11:34:45.818Z"
+  }
 }
