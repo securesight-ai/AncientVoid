@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { hostApi, remoteHost, type SessionRecord } from "./session-deps.ts";
 import type { Page } from "../../app/Dock.tsx";
 import type { CodeTarget } from "../../app/route.ts";
@@ -123,7 +123,11 @@ export function SessionTail(props: {
     seqAt,
   });
 
-  if (mirrorStatus !== tail.status) setMirrorStatus(tail.status);
+  // Status aus dem Tail-Hook für Hooks, die vor useTailEvents laufen müssen
+  // (Metrics/Panes). Sync nach dem Render — kein setState während des Renders.
+  useEffect(() => {
+    setMirrorStatus(tail.status);
+  }, [tail.status]);
   filterBridge.current = tail.setFilter;
   statusBridge.current = tail.setStatus;
   lastVerlaufFilterRef.current = tail.lastVerlaufFilter;
