@@ -14,8 +14,12 @@ import { wireNyxFrame } from "../features/nyx/frame.ts";
 import { wireOverviewFrame } from "../features/overview/frame.ts";
 import { wireSessionFrame } from "../features/session/frame.ts";
 import { wireSettingsFrame } from "../features/settings/frame.ts";
-import { wireVaultFrame } from "../features/vault/frame.ts";
+import { FileViewer } from "../features/files/FileViewer.tsx";
+import { KnowledgePanel } from "../features/knowledge/KnowledgePanel.tsx";
+import { createVaultFeature } from "../features/vault/index.ts";
+import { createVaultHttpClient } from "../features/vault/infrastructure/api.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
+import { pageHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
 import {
   SIDEBAR_ENTRIES,
   SIDEBAR_KEY,
@@ -65,8 +69,13 @@ function asWindowTarget(target: Record<string, unknown> & { kind: string }): Win
 
 let done = false;
 
+export type WirePwaFrameOptions = {
+  /** Vault-Kopieren: Ablage bleibt in main (shared/clipboard schon dort verdrahtet). */
+  copyText: (text: string) => Promise<boolean>;
+};
+
 /** Einmal vor dem ersten Feature-Render aufrufen. */
-export function wirePwaFrame(): void {
+export function wirePwaFrame(opts: WirePwaFrameOptions): void {
   if (done) return;
   done = true;
 
@@ -111,7 +120,19 @@ export function wirePwaFrame(): void {
     subscribeHubStatus: hub.subscribeHubStatus,
   });
 
-  wireVaultFrame({ openContent, openPopout: popout });
+  createVaultFeature({
+    api: createVaultHttpClient(),
+    openContent,
+    openPopout: popout,
+    hashes: {
+      pageVault: () => pageHash("vault"),
+      vaultFile: vaultFileHash,
+      vaultKnowledge: vaultKnowledgeHash,
+    },
+    renderFileViewer: (props) => h(FileViewer, { compact: true, target: "vault=1", path: props.path }),
+    renderKnowledge: () => h(KnowledgePanel, {}),
+    copyText: opts.copyText,
+  });
   wireBrowserFrame({
     openContent,
     openPopout: popout,

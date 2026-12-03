@@ -679,48 +679,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/vault/VaultPane.tsx",
-    "to": "apps/pwa/src/features/files/files-model.ts",
-    "unresolvedTo": "../files/files-model.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/vault/VaultPane.tsx",
-    "to": "apps/pwa/src/features/files/FileViewer.tsx",
-    "unresolvedTo": "../files/FileViewer.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/vault/VaultTabs.tsx",
-    "to": "apps/pwa/src/features/knowledge/KnowledgePanel.tsx",
-    "unresolvedTo": "../knowledge/KnowledgePanel.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/access/AccessSettings.tsx",
     "to": "apps/pwa/src/app/route.ts",
     "unresolvedTo": "../../app/route.ts",
@@ -1284,34 +1242,6 @@
   {
     "type": "dependency",
     "from": "apps/pwa/src/features/swarm/SwarmsPane.tsx",
-    "to": "apps/pwa/src/app/route.ts",
-    "unresolvedTo": "../../app/route.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-nicht-in-app"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/vault/VaultPane.tsx",
-    "to": "apps/pwa/src/app/route.ts",
-    "unresolvedTo": "../../app/route.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-nicht-in-app"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/vault/VaultTabs.tsx",
     "to": "apps/pwa/src/app/route.ts",
     "unresolvedTo": "../../app/route.ts",
     "dependencyTypes": [
@@ -5789,34 +5719,6 @@
   {
     "type": "dependency",
     "from": "apps/pwa/src/features/terminal/TerminalPage.tsx",
-    "to": "apps/pwa/src/shared/clipboard-copy.ts",
-    "unresolvedTo": "../../shared/clipboard-copy.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/vault/VaultPane.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/vault/VaultPane.tsx",
     "to": "apps/pwa/src/shared/clipboard-copy.ts",
     "unresolvedTo": "../../shared/clipboard-copy.ts",
     "dependencyTypes": [

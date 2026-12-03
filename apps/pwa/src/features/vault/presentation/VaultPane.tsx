@@ -1,13 +1,18 @@
-import { t } from "../../shared/i18n/index.ts";
-import { openWorkspaceContent, openPopout } from "./frame.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { VaultBrowse, VaultFile, VaultState } from "@ancientvoid/contracts";
-import { hubApi } from "../../shared/api.ts";
-import { FileViewer } from "../files/FileViewer.tsx";
-import { formatBytes } from "../files/files-model.ts";
-import { pageHash, vaultFileHash } from "../../app/route.ts";
-import { Button, EmptyState } from "../../shared/ui/index.ts";
-import { copyIntoShelf } from "../../shared/clipboard-copy.ts";
+import type { VaultFile, VaultState } from "@ancientvoid/contracts";
+import { Button, EmptyState } from "../../../shared/ui/index.ts";
+import { filterNotes } from "../domain/filter-notes.ts";
+import { formatBytes } from "../domain/format-bytes.ts";
+import {
+  openPopout,
+  openWorkspaceContent,
+  renderVaultFileViewer,
+  vaultApi,
+  vaultCopyText,
+  vaultHashes,
+} from "../frame.ts";
+import { tv } from "../i18n.ts";
+import { VaultPicker } from "./VaultPicker.tsx";
 
 const AUTOSAVE_MS = 600;
 /** Wie lange die Kopier-Taste ihre Rückmeldung zeigt (wie die Chat-Kopiertaste). */
@@ -35,9 +40,10 @@ function useVaultCopy(editMode: boolean, textRef: { current: string }, onError: 
     if (editMode) body = textRef.current;
     else {
       try {
-        const meta = await hubApi.codeMeta("vault=1", path);
+        const api = vaultApi();
+        const meta = await api.fileMeta(path);
         if (meta.family !== "text") return flash("binary");
-        const read = await hubApi.vaultRead(path);
+        const read = await api.read(path);
         if (read.text === null) return flash("large");
         body = read.text;
       } catch (err) {
@@ -45,14 +51,14 @@ function useVaultCopy(editMode: boolean, textRef: { current: string }, onError: 
         return;
       }
     }
-    flash((await copyIntoShelf(body, "text")) ? "ok" : "fail");
+    flash((await vaultCopyText(body)) ? "ok" : "fail");
   };
   const label =
-    state === "ok" ? t("session.copied")
-    : state === "fail" ? t("session.not_allowed")
-    : state === "large" ? t("vault.copy_too_large")
-    : state === "binary" ? t("vault.copy_binary")
-    : t("session.copy");
+    state === "ok" ? tv("vault.copied")
+    : state === "fail" ? tv("vault.not_allowed")
+    : state === "large" ? tv("vault.copy_too_large")
+    : state === "binary" ? tv("vault.copy_binary")
+    : tv("vault.copy");
   return { label, copy };
 }
 
@@ -61,6 +67,8 @@ function useVaultCopy(editMode: boolean, textRef: { current: string }, onError: 
  * Suche nach Dateiname; Markdown mit debounced Auto-Save (kein manueller Speichern-Button).
  */
 export function VaultPane({ initialFile = null }: { initialFile?: string | null }) {
+  const api = vaultApi();
+  const hashes = vaultHashes();
   const [state, setState] = useState<VaultState | null>(null);
   const [loadError, setLoadError] = useState("");
   const [files, setFiles] = useState<VaultFile[] | null>(null);
@@ -100,8 +108,8 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   }, []);
 
   const reloadState = () => {
-    hubApi
-      .vaultState()
+    api
+      .state()
       .then((s) => {
         setState(s);
         setLoadError("");
@@ -109,7 +117,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
       })
       .catch((err: unknown) => setLoadError(err instanceof Error ? err.message : "Vault-Status nicht erreichbar."));
   };
-  useEffect(reloadState, []);
+  useEffect(reloadState, [api]);
 
   useEffect(() => {
     if (initialFile === selectedRef.current) return;
@@ -122,15 +130,15 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
 
   const reloadFiles = () => {
     if (!state?.configured) return;
-    hubApi
-      .vaultFiles()
+    api
+      .files()
       .then((l) => {
         setFiles(l.files);
         setTruncated(l.truncated);
       })
       .catch((err: unknown) => setLoadError(err instanceof Error ? err.message : "Vault-Liste nicht erreichbar."));
   };
-  useEffect(reloadFiles, [state?.configured, state?.root]);
+  useEffect(reloadFiles, [api, state?.configured, state?.root]);
 
   const leaveEditor = async (next: () => void) => {
     if (leaving) return;
@@ -147,7 +155,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   };
 
   const openFile = (path: string, edit = false) => void leaveEditor(() => {
-    if (!edit && openWorkspaceContent({ sessionId: "", content: { kind: "page", page: "vault", vaultFile: path, hash: vaultFileHash(path) } })) return;
+    if (!edit && openWorkspaceContent({ sessionId: "", content: { kind: "page", page: "vault", vaultFile: path, hash: hashes.vaultFile(path) } })) return;
     selectedRef.current = path;
     setSelected(path);
     setEditMode(false);
@@ -155,7 +163,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
     setStale(false);
     setDirty(false);
     if (edit) void enterEdit(path);
-    else location.hash = vaultFileHash(path);
+    else location.hash = hashes.vaultFile(path);
   });
 
   const showList = () => void leaveEditor(() => {
@@ -163,13 +171,13 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
     setSelected(null);
     setEditMode(false);
     setEditorError("");
-    const hash = pageHash("vault");
+    const hash = hashes.pageVault();
     if (!openWorkspaceContent({ sessionId: "", content: { kind: "page", page: "vault", hash } })) location.hash = hash;
   });
 
   const enterEdit = (path: string) => {
-    hubApi
-      .vaultRead(path)
+    api
+      .read(path)
       .then((r) => {
         if (selectedRef.current !== path) return;
         if (r.text === null) {
@@ -198,8 +206,8 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
     if (body === savedText.current) return true;
     setSaving(true);
     // Eine zweite Änderung wartet auf die Revision des ersten Schreibvorgangs.
-    const request = hubApi
-      .vaultSave(path, body, revisionRef.current)
+    const request = api
+      .save(path, body, revisionRef.current)
       .then((r) => {
         if (selectedRef.current !== path) return false;
         revisionRef.current = r.revision;
@@ -243,8 +251,8 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
     const name = newName.trim();
     if (name === "" || creating) return;
     setCreating(true);
-    hubApi
-      .vaultCreate(name)
+    api
+      .create(name)
       .then((f) => {
         setCreating(false);
         setNewName("");
@@ -258,14 +266,12 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   };
 
   const filtered = useMemo(() => {
-    const q = filter.trim().toLowerCase();
     if (!files) return null;
-    if (!q) return files;
-    return files.filter((f) => f.path.toLowerCase().includes(q) || (f.path.split("/").pop() ?? "").toLowerCase().includes(q));
+    return filterNotes(files, filter);
   }, [files, filter]);
 
   if (loadError && !state) return <div class="files-error" role="alert">{loadError}</div>;
-  if (!state) return <EmptyState text={t("vault.vault_loading")} />;
+  if (!state) return <EmptyState text={tv("vault.vault_loading")} />;
   if (picker) {
     return (
       <VaultPicker
@@ -291,24 +297,24 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
       <div class="vault-toolbar">
         <div class="vault-head">
           <span class="vault-title" title={state.root ?? undefined}>📂 {state.label}</span>
-          <Button size="sm" variant="subtle" onClick={() => void leaveEditor(() => setPicker(true))}>{t("vault.change_folder")}</Button>
+          <Button size="sm" variant="subtle" onClick={() => void leaveEditor(() => setPicker(true))}>{tv("vault.change_folder")}</Button>
         </div>
         <div class="vault-new">
           <input
             type="text"
-            placeholder={t("vault.new_note_md")}
-            aria-label={t("vault.new_note")}
+            placeholder={tv("vault.new_note_md")}
+            aria-label={tv("vault.new_note")}
             value={newName}
             onInput={(e) => setNewName((e.target as HTMLInputElement).value)}
             onKeyDown={(e) => e.key === "Enter" && create()}
           />
-          <Button onClick={create} disabled={creating || newName.trim() === ""}>{t("vault.create")}</Button>
+          <Button onClick={create} disabled={creating || newName.trim() === ""}>{tv("vault.create")}</Button>
         </div>
         <div class="vault-search">
           <input
             type="search"
-            placeholder={t("vault.search_note2")}
-            aria-label={t("vault.search_note")}
+            placeholder={tv("vault.search_note2")}
+            aria-label={tv("vault.search_note")}
             data-testid="vault-search"
             value={filter}
             onInput={(e) => setFilter((e.target as HTMLInputElement).value)}
@@ -316,7 +322,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
         </div>
       </div>
       {editorError && <div class="files-error" role="alert">{editorError}</div>}
-      {truncated && <div class="graph-banner">{t("vault.list_capped")}</div>}
+      {truncated && <div class="graph-banner">{tv("vault.list_capped")}</div>}
       <div class="vault-body">
         <ul
           class="vault-list"
@@ -350,18 +356,18 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
         {selected && (
           <div class="vault-file">
             <div class="vault-file-head">
-              <Button class="vault-back" size="sm" variant="subtle" onClick={showList} disabled={leaving || (editMode && dirty && !online)}>{t("vault.back_to_list")}</Button>
+              <Button class="vault-back" size="sm" variant="subtle" onClick={showList} disabled={leaving || (editMode && dirty && !online)}>{tv("vault.back_to_list")}</Button>
               <strong class="vault-file-name" title={selected}>{selected.split("/").pop()}</strong>
-              <Button title={t("session.file_in_own_window")} aria-label={t("session.file_in_own_window")} onClick={() => void openPopout({ kind: "vault", path: selected })}>
-                <span aria-hidden="true">⧉</span><span class="vault-popout-text">{t("session.own_window")}</span>
+              <Button title={tv("vault.file_in_own_window")} aria-label={tv("vault.file_in_own_window")} onClick={() => void openPopout({ kind: "vault", path: selected })}>
+                <span aria-hidden="true">⧉</span><span class="vault-popout-text">{tv("vault.own_window")}</span>
               </Button>
               <span class="vault-file-actions">
                 {current?.editable && (
                   <>
                     {editMode ? (
-                      <Button onClick={() => void leaveEditor(() => setEditMode(false))} disabled={leaving || (dirty && !online)}>{t("vault.view")}</Button>
+                      <Button onClick={() => void leaveEditor(() => setEditMode(false))} disabled={leaving || (dirty && !online)}>{tv("vault.view")}</Button>
                     ) : (
-                      <Button onClick={() => void enterEdit(selected)}>{t("vault.edit")}</Button>
+                      <Button onClick={() => void enterEdit(selected)}>{tv("vault.edit")}</Button>
                     )}
                   </>
                 )}
@@ -370,8 +376,8 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
             </div>
             {editMode ? (
               <div class="vault-editor">
-                {stale && <div class="files-error" role="alert">{t("vault.note_changed")}</div>}
-                {!online && <div class="graph-banner">{t("vault.offline_locked")}</div>}
+                {stale && <div class="files-error" role="alert">{tv("vault.note_changed")}</div>}
+                {!online && <div class="graph-banner">{tv("vault.offline_locked")}</div>}
                 <textarea
                   class="vault-textarea"
                   spellcheck={false}
@@ -384,121 +390,11 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
                 </div>
               </div>
             ) : (
-              <FileViewer compact target="vault=1" path={selected} />
+              renderVaultFileViewer({ path: selected })
             )}
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-/** Serverseitiger Verzeichnis-Browser zur Root-Wahl (ADR-0063 §2): Startpunkte, containment-geprüft.
- * EPIC-P51 T51.3: dazu freie Pfad-Eingabe — Guards bleiben serverseitig, Ablehnungen als Klartext. */
-function VaultPicker({ onDone, currentRoot = null }: { onDone: (state: VaultState) => void; currentRoot?: string | null }) {
-  const [browse, setBrowse] = useState<VaultBrowse | null>(null);
-  const [path, setPath] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [manualPath, setManualPath] = useState("");
-  const [applying, setApplying] = useState(false);
-
-  useEffect(() => {
-    hubApi
-      .vaultBrowse(path ?? undefined)
-      .then((b) => {
-        setError("");
-        setBrowse(b);
-      })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Ordnerliste nicht erreichbar."));
-  }, [path]);
-
-  const choose = () => {
-    if (!path || busy || applying) return;
-    setBusy(true);
-    hubApi
-      .vaultSetRoot(path)
-      .then((s) => {
-        setBusy(false);
-        onDone(s);
-      })
-      .catch((err: unknown) => {
-        setBusy(false);
-        setError(err instanceof Error ? err.message : "Ordner nicht wählbar.");
-      });
-  };
-
-  const applyPath = () => {
-    const p = manualPath.trim();
-    if (p === "" || busy || applying) return;
-    setApplying(true);
-    hubApi
-      .vaultSetRoot(p)
-      .then((s) => {
-        setApplying(false);
-        onDone(s);
-      })
-      .catch((err: unknown) => {
-        setApplying(false);
-        setError(err instanceof Error ? err.message : "Ordner nicht wählbar.");
-      });
-  };
-
-  return (
-    <div class="vault-picker" data-testid="vault-picker">
-      <h2>{t("vault.choose_target")}</h2>
-      <p class="dim">{t("vault.vault_markdown")}</p>
-      {error && <div class="files-error" role="alert">{error}</div>}
-      {browse && (
-        <>
-          <div class="vault-crumbs">
-            {browse.path === "" ? <span class="dim">{t("vault.entry_points")}</span> : <Button onClick={() => setPath(browse.parent)}>{t("vault.parent_folder")}</Button>}
-            {browse.path !== "" && <code class="vault-path">{browse.path}</code>}
-          </div>
-          <ul class="vault-list">
-            {browse.roots.map((r) => (
-              <li key={r.path}>
-                <button type="button" class="vault-row" onClick={() => setPath(r.path)}>
-                  <span class="vault-name">📁 {r.name}</span>
-                  <span class="dim vault-meta">{r.path === currentRoot ? "Aktueller Ordner" : "Startpunkt"}</span>
-                </button>
-              </li>
-            ))}
-            {browse.dirs.map((d) => (
-              <li key={d.path}>
-                <button type="button" class="vault-row" onClick={() => setPath(d.path)}>
-                  <span class="vault-name">📁 {d.name}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {browse.path !== "" && (
-            <Button onClick={choose} disabled={busy} data-testid="vault-choose" class="vault-choose">
-              {busy ? "Wähle …" : "Diesen Ordner verwenden"}
-            </Button>
-          )}
-        </>
-      )}
-      <div class="vault-manual">
-        <input
-          type="text"
-          placeholder={t("vault.or_absolute")}
-          aria-label={t("vault.vault_path")}
-          data-testid="vault-path-input"
-          value={manualPath}
-          onInput={(e) => setManualPath((e.target as HTMLInputElement).value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              applyPath();
-            }
-          }}
-        />
-        <Button onClick={applyPath} disabled={applying || manualPath.trim() === ""} data-testid="vault-path-apply">
-          {applying ? "Wähle …" : "Pfad übernehmen"}
-        </Button>
-      </div>
-      {!browse && !error && <div class="ui-empty">{t("vault.load_folder")}</div>}
     </div>
   );
 }

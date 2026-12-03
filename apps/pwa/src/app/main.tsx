@@ -4,8 +4,6 @@ import { loadFilter } from "../features/session/event-filter.ts";
 import { wirePwaFrame } from "./wire-frame.ts";
 import { contentHash, warVorwaertsSchritt } from "./workspace/content.ts";
 import { onWorkspaceOpen, openWorkspaceContent } from "./workspace/open-content.ts";
-
-wirePwaFrame();
 import { onLayerOpen } from "../shared/layers.ts";
 import { subscribeFreshness } from "../shared/session/freshness.ts";
 import { subscribeRestoreLayout } from "../features/settings/layout-restore.ts";
@@ -28,6 +26,8 @@ import { installSoundUnlock } from "../shared/audio.ts";
 import { installLinkPolicy } from "../shared/link-policy.ts";
 import { copyIntoShelf } from "../shared/clipboard-copy.ts";
 import { openClipboardShelf } from "../shared/clipboard-shelf.ts";
+
+wirePwaFrame({ copyText: (text) => copyIntoShelf(text, "text") });
 import { classifyGateError, gateMessage, lastHubContact, noteHubContact } from "./token-gate.ts";
 import { applyTheme, getTheme } from "./theme.ts";
 import { t, applyLanguage } from "../shared/i18n/index.ts";
