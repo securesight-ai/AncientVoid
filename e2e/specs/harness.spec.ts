@@ -182,8 +182,8 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
     const id = await hub.createSession({ adapter: "claude", prompt: "VERDICHTEN" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await app.getByRole("button", { name: "Chat" }).click();
-    await expect(app.locator(".tail-scroll").getByText("claude: Kontext wird komprimiert")).toBeVisible();
-    await expect(app.locator(".tail-scroll").getByText("claude: Kontext komprimiert")).toBeVisible();
+    // BUG-0346 (vormals BUG-0342): Start und Ende der Verdichtung stehen als EINE Fußnote am Zugende.
+    await expect(app.locator(".tail-scroll .turn-kontext")).toContainText("Kontext verdichtet");
     // Weder die Messung von vorher (94 %) noch die Zugsumme (400 %) gelten weiter.
     await expect(app.locator(".run-strip .run-tokens")).toContainText("Kontextfenster 1.000 Tokens");
     await expect(app.locator(".run-strip .run-tokens")).not.toContainText("%");
@@ -226,8 +226,7 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
     const id = await hub.createSession({ adapter: "acp", prompt: "OMP_KOMPAKT" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await app.getByRole("button", { name: "Chat" }).click();
-    await expect(app.locator(".tail-scroll").getByText(/Kontext wird komprimiert/)).toBeVisible();
-    await expect(app.locator(".tail-scroll").getByText(/Kontext komprimiert/)).toBeVisible();
+    await expect(app.locator(".tail-scroll .turn-kontext")).toContainText("Kontext verdichtet");
     await expect(app.locator(".run-strip")).not.toContainText("Kontext 94 %");
     await app.getByPlaceholder("Antworten…").fill("NATIVER_KONTEXT");
     await app.getByRole("button", { name: "Senden" }).click();
