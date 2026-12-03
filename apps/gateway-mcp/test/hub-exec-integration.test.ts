@@ -10,6 +10,8 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "@ancientvoid/hub";
 import { buildGatewayServer } from "../src/server.ts";
+import { createSessionsFeature } from "../../hub/src/features/sessions/index.ts";
+
 
 /**
  * T4.6: hub_exec against a REAL running hub (real HTTP, real
@@ -49,7 +51,7 @@ describe("gateway-mcp hub_exec — real hub, real HTTP, real MCP client", () => 
     token = tokens.issue("agent:gateway-test").token;
     humanToken = tokens.issue("pixel").token;
     sessions.enableToolPermissions({ approvals, timeoutMs: 60_000 });
-    app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, approvals, projectRoots: [dir] });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, approvals, projectRoots: [dir] });
     await app.listen({ port: 0, host: "127.0.0.1" });
     baseUrl = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
 

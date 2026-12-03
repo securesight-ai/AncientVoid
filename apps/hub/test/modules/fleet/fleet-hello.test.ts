@@ -8,6 +8,8 @@ import { AdapterRegistry, EventStore, HubDatabase, SessionManager, TokenService 
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 describe("fleet identity (T6.1, ADR-0017)", () => {
   let dir: string;
@@ -28,7 +30,7 @@ describe("fleet identity (T6.1, ADR-0017)", () => {
                                   });
     const tokens = new TokenService(db);
     token = tokens.issue("t").token;
-    app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "workstation" });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "workstation" });
   });
 
   afterAll(async () => {

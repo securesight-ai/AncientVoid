@@ -15,7 +15,7 @@ export function registerMockupsRoutes(app: FastifyInstance, ctx: RouteContext): 
   async function target(req: FastifyRequest, reply: FastifyReply): Promise<string | null> {
     const q = req.query as { session?: string; project?: string };
     if (q.session) {
-      const root = deps.sessions.get(q.session) ? deps.sessions.workdirOf(q.session) : undefined;
+      const root = deps.session.get(q.session) ? deps.session.workdirOf(q.session) : undefined;
       if (!root) {
         await reply.code(404).send({ error: "unknown session" });
         return null;
@@ -57,7 +57,7 @@ export function registerMockupsRoutes(app: FastifyInstance, ctx: RouteContext): 
     const worktrees = [];
     for (const w of await listMockupWorktrees(project)) {
       if (!w.main && !(await isProjectPathAllowed(w.path, projectRoots))) continue;
-      const session = w.main ? undefined : deps.sessions.get(basename(w.path));
+      const session = w.main ? undefined : deps.session.get(basename(w.path));
       worktrees.push({ ...w, session: session ? { id: session.id, title: session.title ?? null } : null });
     }
     return { worktrees };

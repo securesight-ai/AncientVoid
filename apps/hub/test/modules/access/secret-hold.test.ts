@@ -7,6 +7,8 @@ import { ALLOW_SECRETS_HEADER } from "@ancientvoid/contracts";
 import { AccessFile, AdapterRegistry, EventStore, HubDatabase, SessionManager, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 it("hält Start, Nachricht und Warteschlange an, bevor etwas gespeichert wird (EPIC-P97 AC-P97-3)", async () => {
   const dir = await mkdtemp(join(tmpdir(), "p97-hold-"));
@@ -20,7 +22,7 @@ it("hält Start, Nachricht und Warteschlange an, bevor etwas gespeichert wird (E
   const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   sessions.enableAccess(access);
   const tokens = new TokenService(db);
-  const app = await createHubApp({ sessions, tokens, registry, store, access, projectRoots: [dir], auth: { tokens, enforceTailnetIdentity: false } });
+  const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, store, access, projectRoots: [dir], auth: { tokens, enforceTailnetIdentity: false } });
   const value = `Berberitze-${Date.now()}`;
   const text = `Sudo pw ist ${value}`;
   const filesWithValue = async (): Promise<string[]> => {

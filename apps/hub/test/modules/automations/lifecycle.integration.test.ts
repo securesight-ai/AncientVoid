@@ -11,6 +11,8 @@ import { createHubApp } from "../../../src/app.ts";
 import { createHubSwarm, type HubSwarm } from "../../../src/modules/swarm/index.ts";
 import { createHubAutomationService } from "../../../src/modules/automations/automations-service.ts";
 import type { AutomationDefinition, SwarmStart } from "@ancientvoid/contracts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 const prompt = "Ermittle das Ergebnis.";
 const sha = createHash("sha256").update(prompt).digest("hex");
@@ -51,7 +53,7 @@ describe("P41 real execution owners", () => {
     const tokens = new TokenService(db); token = tokens.issue("test-device").token;
     runtime = createHubSwarm({ sessions, dataDir: root }); await runtime.ready;
     automations = createHubAutomationService({ dataDir: root, hostId: "host", sessions, swarm: runtime, projectRoots: [root] });
-    app = await createHubApp({ sessions, tokens, registry, dataDir: root, store, hostId: "host", automations, swarm: runtime, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, dataDir: root, store, hostId: "host", automations, swarm: runtime, auth: { tokens, enforceTailnetIdentity: false } });
     await app.ready();
   });
   afterAll(async () => {

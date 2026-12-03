@@ -6,6 +6,8 @@ import type { FastifyInstance } from "fastify";
 import { AdapterRegistry, EventStore, HubDatabase, SessionManager, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../src/app.ts";
+import { createSessionsFeature } from "../../src/features/sessions/index.ts";
+
 
 /**
  * BUG-0131/BUG-0144: das OpenAI-Beispiel, geladen wie `setup.sh` es registriert, liefert im Hub
@@ -31,7 +33,7 @@ describe("examples/openai-compat im Hub (BUG-0131, BUG-0144)", () => {
     sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     auth = { authorization: `Bearer ${tokens.issue("test-device").token}` };
-    app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, store });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, store });
   });
 
   afterAll(async () => {

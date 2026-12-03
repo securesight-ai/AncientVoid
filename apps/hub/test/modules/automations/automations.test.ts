@@ -10,6 +10,8 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
 import { createHubAutomationService, mapLaunchFailure } from "../../../src/modules/automations/automations-service.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 /**
  * EPIC-P41 T41.4: Routen + Policy — Agenten dürfen die Liste sehen (read),
  * aber Verwaltung und Run-now gehören Mensch und Flotte (ADR-0064). Neue
@@ -63,7 +65,7 @@ describe("automations routes and policy (EPIC-P41 T41.4)", () => {
     };
     const prechecker: AutomationPrechecker = { async run() { return null; } };
     const automations = new AutomationService({ root: join(dir, "automations"), hostId: "host-test", launcher, prechecker });
-    app = await createHubApp({ sessions, tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, automations });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, automations });
     await app.listen({ port: 0, host: "127.0.0.1" });
   });
 
@@ -182,7 +184,7 @@ describe("script targets (ADR-0080)", () => {
     const tokens = new TokenService(db);
     humanToken = tokens.issue("test-device").token;
     service = createHubAutomationService({ dataDir: dir, hostId: "host-test", sessions, projectRoots: [dir], actions: ACTIONS });
-    app = await createHubApp({ sessions, tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, projectRoots: [dir], actions: ACTIONS, automations: service });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, projectRoots: [dir], actions: ACTIONS, automations: service });
     await app.listen({ port: 0, host: "127.0.0.1" });
   });
 

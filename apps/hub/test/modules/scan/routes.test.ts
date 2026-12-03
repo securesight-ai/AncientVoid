@@ -6,6 +6,8 @@ import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, ScanService,
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /**
  * EPIC-P80 T80.3 (ADR-0118) über die echte HTTP-Naht: Menschen-Scan läuft
@@ -103,8 +105,7 @@ describe("Pentest-Routen (/api/pentest)", () => {
       await scan.load();
       await scan.load();
     }
-    app = await createHubApp({
-      sessions,
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

@@ -78,7 +78,7 @@ export function registerAutomationsRoutes(app: FastifyInstance, ctx: RouteContex
     if (parsed.data.definition.target.kind === "script" && !(await resolveAutomationAction(deps.actions, resolve(parsed.data.definition.target.project), parsed.data.definition.target.actionId))) {
       return reply.code(400).send({ error: `Unbekannte Skript-Aktion ${parsed.data.definition.target.actionId}` });
     }
-    const held = allowsSecrets(req) ? null : deps.sessions.secretHold(req.body);
+    const held = allowsSecrets(req) ? null : deps.session.secretHold(req.body);
     if (held) return sendHold(reply, held);
     try {
       return reply.code(201).send(service.create(await service.prepare(parsed.data.definition), parsed.data.promptText));
@@ -94,7 +94,7 @@ export function registerAutomationsRoutes(app: FastifyInstance, ctx: RouteContex
     if (parsed.data.definition.target.kind === "script" && !(await resolveAutomationAction(deps.actions, resolve(parsed.data.definition.target.project), parsed.data.definition.target.actionId))) {
       return reply.code(400).send({ error: `Unbekannte Skript-Aktion ${parsed.data.definition.target.actionId}` });
     }
-    const held = allowsSecrets(req) ? null : deps.sessions.secretHold(req.body);
+    const held = allowsSecrets(req) ? null : deps.session.secretHold(req.body);
     if (held) return sendHold(reply, held);
     try {
       const stored = service.update(id, await service.prepare(parsed.data.definition), parsed.data.promptText);

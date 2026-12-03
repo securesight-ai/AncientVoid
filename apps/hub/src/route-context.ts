@@ -2,7 +2,7 @@ import type { HubSwarm } from "./modules/swarm/index.ts";
 import type { TeamPairingService } from "./modules/team/team-pairing-service.ts";
 import { resolve, sep } from "node:path";
 import type { FastifyRequest } from "fastify";
-import type { AccessWatch, ClaudeLive, PlannerModelConfig, SettingsStore, AttachmentStore, SessionManager, TokenService, AdapterRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, AiMetricsSampler, HostMetricsService, InferenceTracker, FleetStore, MainSyncSettingsService, ScanService } from "@ancientvoid/core";
+import type { AccessWatch, ClaudeLive, PlannerModelConfig, SettingsStore, AttachmentStore, SessionsService, TokenService, AdapterRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, AiMetricsSampler, HostMetricsService, InferenceTracker, FleetStore, MainSyncSettingsService, ScanService } from "@ancientvoid/core";
 import { KnowledgeService, nativeOpenCommand, scanProjectSkills, ensureBaseSkills, LoopRegistry, type SessionTextIndex } from "@ancientvoid/core";
 import type { ForgeService } from "./modules/forge/forge-service.ts";
 import type { StatisticsService } from "./modules/statistics/statistics.service.ts";
@@ -16,7 +16,6 @@ import {
   sessionAuthFrom,
   sessionContextFrom,
   type SessionAuth,
-  type SessionContext,
 } from "./shared/session/index.ts";
 /** What the HTTP modules get from the hub (ADR-0020). */
 export interface RouteDeps {
@@ -30,12 +29,11 @@ export interface RouteDeps {
   settings?: SettingsStore;
   /** EPIC-P67 T67.3: Main-Sync-Einstellungen (config-Tabelle) — fehlt in Tests vor T7.10 → 501. */
   mainSync?: MainSyncSettingsService;
-  sessions: SessionManager;
   /**
-   * EPIC-P101 T101.21: Read-only Session-Kontext (E2). Fehlt er, wird er aus
-   * `sessions` abgeleitet — Mutationen bleiben auf `sessions` bis T101.22.
+   * EPIC-P101 T101.22: Sessions-API (kein `sessions: SessionManager` mehr).
+   * E2-Leseport wird in createRouteContext abgeleitet.
    */
-  session?: SessionContext;
+  session: SessionsService;
   /** EPIC-P101 T101.21: Auth-Port (E2); Default aus `tokens`. */
   sessionAuth?: SessionAuth;
   tokens: TokenService;
@@ -132,7 +130,7 @@ export interface RouteDeps {
  */
 export function createRouteContext(deps: RouteDeps) {
   const projectRoots = deps.projectRoots ?? [];
-  const sessionCtx = deps.session ?? sessionContextFrom(deps.sessions);
+  const sessionCtx = sessionContextFrom(deps.session);
   const sessionAuth = deps.sessionAuth ?? sessionAuthFrom(deps.tokens);
 
   /** The configured root a project lives under, with its base skill
@@ -204,7 +202,7 @@ export function createRouteContext(deps: RouteDeps) {
   const loops = deps.loops ?? new LoopRegistry();
   // T74.6: einmalig aufgelöst — die Freigaben-Route und die Knowledge-Routen
   // teilen dieselbe Instanz (Freigabe-Antrag und Ausführung nach Entscheidung).
-  const knowledge = deps.knowledge ?? (deps.settings ? new KnowledgeService(deps.settings, { operations: deps.sessions.operations(), ...(deps.approvals ? { approvals: deps.approvals } : {}) }) : null);
+  const knowledge = deps.knowledge ?? (deps.settings ? new KnowledgeService(deps.settings, { operations: deps.session.operations(), ...(deps.approvals ? { approvals: deps.approvals } : {}) }) : null);
 
   return {
     deps,

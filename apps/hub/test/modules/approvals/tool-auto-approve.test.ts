@@ -8,6 +8,8 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createPermissionBridge } from "../../../src/modules/approvals/permission-bridge.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** toolApprovals: "auto" — „Alles freigeben“, aber sichtbar und ohne Rückfragen zu überspringen. */
 describe("toolApprovals: auto", () => {
@@ -38,7 +40,7 @@ describe("toolApprovals: auto", () => {
                                   });
     const bridge = createPermissionBridge({ tokens, hubUrl: "http://127.0.0.1:1", dir: join(dir, "bridges") });
     sessions.enableToolPermissions({ approvals, timeoutMs: 60_000, bridge, autoApprove: true });
-    app = await createHubApp({ sessions, tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } });
     device = tokens.issue("pixel").token;
     sessionId = (await sessions.create({ adapter: "dummy", project: dir })).id;
     const { mcpConfigPath } = await bridge(sessionId);

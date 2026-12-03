@@ -8,6 +8,8 @@ import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, SessionManag
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** Pi-Form: nimmt Meldungen erst im nächsten Zug an, kann aber lenken (ADR-0085). */
 const prompts: string[] = [];
@@ -70,8 +72,7 @@ async function hub(hostId: string): Promise<Hub> {
                                       });
   const tokens = new TokenService(db);
   const token = tokens.issue("phone").token;
-  const app = await createHubApp({
-    sessions,
+  const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
     tokens,
     registry,
     auth: { tokens, enforceTailnetIdentity: false },

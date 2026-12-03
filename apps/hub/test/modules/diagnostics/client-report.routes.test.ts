@@ -7,6 +7,8 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /**
  * BUG-0186: Ferndiagnose — das Geraet meldet Fensterwinkel, Anzeigemodus, Manifest und
@@ -48,8 +50,7 @@ describe("client-report routes (BUG-0186)", () => {
                                           adapters: registry,
                                           workers: new ProcessRunner(),
                                         });
-    app = await createHubApp({
-      sessions,
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

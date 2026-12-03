@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { CompactionSettings, compactionSettingsKey, compactionSettingsPath } from "@ancientvoid/contracts";
-import type { RouteContext } from "../../route-context.ts";
+import type { RouteContext } from "../../../route-context.ts";
 
 export function registerCompactionSettingsRoutes(app: FastifyInstance, { deps: { settings } }: RouteContext): void {
   app.get(compactionSettingsPath, async (_req, reply) => {

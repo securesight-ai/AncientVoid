@@ -16,6 +16,8 @@ import { FABRIC_SCHEMA_VERSION, FactoryContract, ProjectSpec, TaskSpec } from "@
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 const sha = (n = 1) => n.toString(16).padStart(40, "0");
 const budget = {
@@ -107,8 +109,7 @@ describe("EPIC-P96 T96.11: Fabric HTTP Observability", () => {
         phase: "executing",
       }),
     );
-    app = await createHubApp({
-      sessions,
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry: new AdapterRegistry(),
       auth: { tokens, enforceTailnetIdentity: false },

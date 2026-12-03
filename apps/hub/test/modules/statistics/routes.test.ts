@@ -9,6 +9,8 @@ import { StatisticsReport } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { StatisticsService } from "../../../src/modules/statistics/statistics.service.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /**
  * EPIC-P56 T56.3: GET /api/statistics — nur Aggregate aus dem Rollup-Cache,
@@ -32,8 +34,7 @@ describe("GET /api/statistics (EPIC-P56)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    return await createHubApp({
-      sessions,
+    return await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -78,7 +79,7 @@ describe("GET /api/statistics (EPIC-P56)", () => {
     expect(report.filter).toEqual({ project: null, hostId: null, harness: null, since: null, until: null });
     expect(report.slices.projects).toEqual([dir]);
     expect(report.sessions).toHaveLength(1);
-    expect(report.sessions[0]).toMatchObject({ adapter: "dummy", sessions: 1 });
+    expect(report.sessions[0]).toMatchObject({ adapter: "dummy", session: 1 });
     expect(report.turns).toHaveLength(1);
     expect(report.turns[0]!.turns).toBeGreaterThan(0);
 

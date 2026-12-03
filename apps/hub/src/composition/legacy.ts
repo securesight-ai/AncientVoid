@@ -19,7 +19,7 @@ import { resolve, dirname } from "node:path";
 import type { WorkerRunner, DiscoverySource } from "@ancientvoid/contracts";
 import type { Startable, Stoppable } from "./lifecycle.ts";
 import { wireVault } from "./vault.ts";
-import { wireSessionAuth, wireSessionContext, wireSessions } from "./sessions.ts";
+import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import {
   Gatekeeper,
   PushService,
@@ -313,7 +313,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   const assistantKey = assistantCfg?.apiKeyFile ? (await readFile(resolve(assistantCfg.apiKeyFile.replace(/^~(?=\/)/, homedir())), "utf8").catch(() => "")).split("\n")[0]?.trim() : undefined;
   const assistantModel = assistantCfg ? { url: assistantCfg.url, model: assistantCfg.model, ...(assistantKey ? { apiKey: assistantKey } : {}), ...(config.inference?.gate ? { pforte: inferenzPforte } : {}) } : undefined;
   const push = new PushService(db, settings, { hostId: config.hostId ?? toHostId(hostname()), subject: config.push.subject });
-  const sessions = wireSessions({
+  const { api: sessions, feature: sessionsFeature } = wireSessions({
     db,
     events: store,
     adapters: registry,
@@ -722,8 +722,8 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   const app = await createHubApp({
     access,
     ...(accessWatch ? { accessWatch } : {}),
-    sessions,
-    session: wireSessionContext(sessions),
+    session: sessions,
+    sessionsFeature,
     sessionAuth: wireSessionAuth(tokens),
     browser,
     devices,

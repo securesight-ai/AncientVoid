@@ -6,7 +6,7 @@ import type { WebSocket } from "ws";
 import { EventStore, SessionManager, AdapterRegistry, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
-import { createTailHandler } from "../../../src/modules/sessions/ws.ts";
+import { createTailHandler } from "../../../src/features/sessions/presentation/ws.ts";
 
 /**
  * BUG-0007 regression: a real Playwright + CDP-throttled run proved

@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { AdapterRegistry, EventStore, HubDatabase, SessionManager, SettingsStore, TokenService, type KnowledgeService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** EPIC-P90 T90.5/AC-P90-4: gepinnte Engine über die echte Route — die pi-Stufe
  * antwortet, ein Ausfall fällt sichtbar auf auto zurück. T90.6: Wissensquelle
@@ -60,8 +62,7 @@ async function setup(piCommand: string): Promise<Setup> {
     return Response.json({ choices: [{ message: { content: "Ziel: Login über lokal" } }] });
   }) as typeof fetch;
   const knowledge = { sources: [{ id: "11111111-2222-4333-8444-555555555555", label: "Brain" }], hits: [{ title: "Login-Regel", snippet: "Login geht über src/login.ts" }] };
-  const app = await createHubApp({
-    sessions,
+  const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
     settings: new SettingsStore(db),
     tokens,
     registry,

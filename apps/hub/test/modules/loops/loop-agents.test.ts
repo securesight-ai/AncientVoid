@@ -8,6 +8,8 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /**
  * EPIC-P88 T88.8a / ADR-0140: Die Agenten hub-getriebener Loops kommen aus dem Katalog des Hubs —
@@ -102,7 +104,7 @@ describe("loops: Standard-Agenten statt Freitext (ADR-0140)", () => {
                                     workers: new ProcessRunner(),
                                   });
     sessions.enableToolPermissions({ approvals, timeoutMs: 60_000 });
-    app = await createHubApp({ sessions, tokens, registry, approvals, loops, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir] });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, loops, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir] });
     human = tokens.issue("pixel").token;
   });
 

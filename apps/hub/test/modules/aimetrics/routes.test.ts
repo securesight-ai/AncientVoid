@@ -7,6 +7,8 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { AiMetricsReport } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** EPIC-P59 (ADR-0078): GET /api/aimetrics — normale API-Auth, Reportschema aus den Contracts. */
 describe("GET /api/aimetrics (EPIC-P59)", () => {
@@ -27,7 +29,7 @@ describe("GET /api/aimetrics (EPIC-P59)", () => {
                                     workers: new ProcessRunner(),
                                   });
     token = tokens.issue("pixel").token;
-    return await createHubApp({ sessions, tokens, registry, ...(aimetrics ? { aimetrics } : {}), auth: { tokens, enforceTailnetIdentity: false } });
+    return await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, ...(aimetrics ? { aimetrics } : {}), auth: { tokens, enforceTailnetIdentity: false } });
   }
 
   beforeEach(async () => {

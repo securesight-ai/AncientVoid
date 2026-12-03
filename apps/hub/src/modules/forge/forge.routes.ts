@@ -251,7 +251,7 @@ export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext): vo
       threadId: sourceRef.threadId ?? null,
       fetchedAt: link.lastFetchedAt,
     });
-    const ack = await deps.sessions.steer(target, { kind: "prompt", text: prompt }, ctx.callerLabel(req) ?? undefined, { inputId: operationId, allowSecrets: true });
+    const ack = await deps.session.steer(target, { kind: "prompt", text: prompt }, ctx.callerLabel(req) ?? undefined, { inputId: operationId, allowSecrets: true });
     forge.store.recordFeedback(id, { operationId, ok: ack.ok, detail: "detail" in ack && typeof ack.detail === "string" ? ack.detail : null, sha: link.lastSha, pipelineId: sourceRef.pipelineId ?? null, jobId: sourceRef.jobId ?? null });
     if (!ack.ok) return reply.code(422).send({ ok: false, detail: ack.detail ?? "Versand abgelehnt" });
     return { ok: true, prompt };

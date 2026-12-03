@@ -7,6 +7,8 @@ import { AdapterRegistry, EventStore, HubDatabase, SessionManager, TokenService 
 import { basicFeatures, type Adapter, type SteerInput } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** ADR-0033: POST /api/sessions/:id/steer { kind: "configure" } und der Default beim Anlegen. */
 describe("hub route — Modus und Modell (ADR-0033)", () => {
@@ -57,7 +59,7 @@ describe("hub route — Modus und Modell (ADR-0033)", () => {
                                         });
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
-    app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
   });
 
   afterAll(async () => {

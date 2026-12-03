@@ -8,6 +8,8 @@ import { AdapterRegistry, EventStore, HubDatabase, SessionManager, SettingsStore
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /**
  * Verbindungs-Registry über die echte HTTP-Naht (createHubApp + inject):
@@ -38,8 +40,7 @@ describe("Verbindungs-Registry (Optionen: VoidWarden + Endpoints)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({
-      sessions,
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

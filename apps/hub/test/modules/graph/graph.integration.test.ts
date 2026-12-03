@@ -9,6 +9,8 @@ import type { FastifyInstance } from "fastify";
 import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 const execAsync = promisify(execFile);
 
@@ -45,8 +47,7 @@ describe("graph routes (integration, EPIC-P48)", () => {
     await sessions.recoverAll();
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
-    const built = await createHubApp({
-      sessions,
+    const built = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

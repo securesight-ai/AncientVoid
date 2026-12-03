@@ -9,6 +9,8 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { projectVocabulary } from "../../../src/modules/voice/stt.routes.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** A 16 kHz mono 16-bit WAV of `ms` silence — what whisper-server wants. */
 function wav(ms: number): Buffer {
@@ -79,7 +81,7 @@ describe("local speech-to-text route (T10.2)", () => {
       }));
     }
     const stt = withStt ? { url: "http://stt/inference", engine: "whisper-test", language: "de", vocabulary: "Worktree, Vitest", timeoutMs: 5_000, fetch: fetchFake, ...(streaming ? { streaming } : {}) } : undefined;
-    app = await createHubApp({ sessions, tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], ...(stt ? { stt } : {}) });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], ...(stt ? { stt } : {}) });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
   }

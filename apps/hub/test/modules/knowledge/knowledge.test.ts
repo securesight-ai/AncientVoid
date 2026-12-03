@@ -8,6 +8,8 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createFakeFacade } from "../../../../../packages/core/test/modules/knowledge/fake-facade.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /**
  * EPIC-P74 T74.6a (ADR-0096) über die echte HTTP-Naht: Quelle anlegen,
@@ -57,8 +59,7 @@ describe("Wissensquellen-Routen (/api/knowledge)", () => {
                                   });
     const settings = new SettingsStore(db);
     const approvals = withGate ? new ApprovalService(db) : undefined;
-    app = await createHubApp({
-      sessions,
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

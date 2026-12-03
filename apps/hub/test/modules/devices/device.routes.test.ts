@@ -8,6 +8,8 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** EPIC-P42 (ADR-0067): Auth, Menschen-only, Eingabevalidierung und ehrliche Nichtverfügbarkeit der Geräte-Routen. */
 describe("device routes (EPIC-P42)", () => {
@@ -42,7 +44,7 @@ describe("device routes (EPIC-P42)", () => {
                                   });
     // Kein SDK: capabilities bleiben ehrlich „nicht bereit“, die Routen melden 503 mit Grund.
     const devices = new DeviceService({ dataDir: join(dir, "data"), sdkRoot: join(dir, "gibts-nicht-sdk"), kvmPath: join(dir, "kein-kvm") });
-    app = await createHubApp({ sessions, tokens, registry, devices, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data") });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, devices, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data") });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
     const created = await sessions.create({ adapter: "dummy", project });
@@ -56,7 +58,7 @@ describe("device routes (EPIC-P42)", () => {
   });
 
   it("alle Routen verlangen Auth; ohne Dienst antwortet /api/devices 501", async () => {
-    const bare = await createHubApp({ sessions, tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data-bare") });
+    const bare = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data-bare") });
     expect((await bare.inject({ method: "GET", url: "/api/devices" })).statusCode).toBe(401); // Auth zuerst
     expect((await bare.inject({ method: "GET", url: "/api/devices", headers: { authorization: `Bearer ${human}` } })).statusCode).toBe(501); // ehrliche Abschaltung
     await bare.close();

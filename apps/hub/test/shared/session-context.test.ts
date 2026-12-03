@@ -103,7 +103,7 @@ describe("T101.21 SessionContext (shared/session Port)", () => {
     try {
       const rec = await manager.create({ adapter: "idle", project: dir });
       const ctx = createRouteContext({
-        sessions: manager,
+        session: manager,
         tokens,
         registry,
       });

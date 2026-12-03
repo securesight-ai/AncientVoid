@@ -7,6 +7,8 @@ import { AdapterRegistry, EventStore, HubDatabase, SessionManager, TokenService 
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** EPIC-P15 T15.3: Vormerken und Pause über die HTTP-Routen. */
 describe("hub route — Warteschlange und Pause", () => {
@@ -53,7 +55,7 @@ describe("hub route — Warteschlange und Pause", () => {
                                         });
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
-    app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
   });
 
   afterAll(async () => {

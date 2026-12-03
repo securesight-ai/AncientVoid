@@ -7,7 +7,7 @@ import {
   type NormalizedEvent,
   type WsServerMessage,
 } from "@ancientvoid/contracts";
-import type { SessionManager } from "@ancientvoid/core";
+import type { SessionsService } from "@ancientvoid/core";
 import type { HubMetrics } from "@ancientvoid/contracts";
 import type { TailAccess } from "./tail-access.ts";
 
@@ -32,7 +32,7 @@ const MAX_WS_BUFFERED_BYTES = 64 * 1024;
  *    dropped:true — the client resyncs from the store. No backpressure
  *    lag, ever (K2), and no silent loss under a slow real network.
  */
-export function createTailHandler(sessions: SessionManager, metrics?: HubMetrics) {
+export function createTailHandler(sessions: SessionsService, metrics?: HubMetrics) {
   return (socket: WebSocket, req: { params: unknown }) => {
     metrics?.inc("ws_connects");
     const sessionId = (req.params as { id: string }).id;
@@ -181,7 +181,7 @@ export function createTailHandler(sessions: SessionManager, metrics?: HubMetrics
   };
 }
 
-export function registerWs(app: FastifyInstance, sessions: SessionManager, access: TailAccess, metrics?: HubMetrics): void {
+export function registerWs(app: FastifyInstance, sessions: SessionsService, access: TailAccess, metrics?: HubMetrics): void {
   const handle = createTailHandler(sessions, metrics);
   access.registerTicket(app, "/api/events/:id/tail", (req) =>
     sessions.get((req.params as { id: string }).id) ? null : "unknown session");

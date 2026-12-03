@@ -6,6 +6,8 @@ import type { FastifyInstance } from "fastify";
 import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../src/app.ts";
+import { createSessionsFeature } from "../../src/features/sessions/index.ts";
+
 
 /**
  * BUG-0108: policyHook brach bei leerem Label wie bei einer öffentlichen
@@ -31,8 +33,7 @@ describe("policy: unattributable token (BUG-0108)", () => {
     humanToken = tokens.issue("test-device").token;
     agentToken = tokens.issue("agent:test").token;
     emptyToken = tokens.issue("").token; // direct via TokenService — the API path requires min(1)
-    app = await createHubApp({
-      sessions,
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

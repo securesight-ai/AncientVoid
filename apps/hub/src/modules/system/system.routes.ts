@@ -26,7 +26,7 @@ export function registerSystemRoutes(app: FastifyInstance, ctx: RouteContext): v
   app.get("/api/health", async () =>
     ({ ...await collectHealth({
       startedAt,
-      sessions: deps.sessions,
+      sessions: deps.session,
       registry: deps.registry,
       ...(deps.store ? { store: deps.store } : {}),
     }), deployment: deployment() }),
@@ -36,7 +36,7 @@ export function registerSystemRoutes(app: FastifyInstance, ctx: RouteContext): v
   app.get("/api/ready", async (_req, reply) => {
     const report = await collectHealth({
       startedAt,
-      sessions: deps.sessions,
+      sessions: deps.session,
       registry: deps.registry,
       ...(deps.store ? { store: deps.store } : {}),
     });
@@ -48,7 +48,7 @@ export function registerSystemRoutes(app: FastifyInstance, ctx: RouteContext): v
 
   app.get("/api/metrics", async () => {
     const snapshot = deps.metrics?.snapshot() ?? { ts: new Date().toISOString(), counters: {}, gauges: {} };
-    const counts = deps.sessions.sessionCounts();
+    const counts = deps.session.sessionCounts();
     return {
       ...snapshot,
       gauges: {

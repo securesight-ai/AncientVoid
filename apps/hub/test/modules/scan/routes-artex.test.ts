@@ -7,6 +7,8 @@ import type { ScanBackendDecl } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /**
  * EPIC-P93 über die echte HTTP-Naht: die Weiche zeigt beide Backends, das Profil
@@ -104,7 +106,7 @@ async function build(db: HubDatabase): Promise<{ app: FastifyInstance; sessions:
     join(dir, "scan"),
   );
   await scan.load();
-  const app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], approvals, ...(scan ? { scan } : {}) });
+  const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], approvals, ...(scan ? { scan } : {}) });
   return { app, sessions, tokens, dir };
 }
 

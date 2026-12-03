@@ -8,6 +8,8 @@ import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { AdapterRegistry, AttachmentStore, collectArtifacts, EventStore, HubDatabase, SessionManager, SettingsStore, snapshotArtifact, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /**
  * EPIC-P92 T92.8: Eine Session auf einem fremden Host — die Karte zeigt ihre Ergebnisse, und
@@ -64,7 +66,7 @@ async function hub(hostId: string): Promise<Hub> {
   sessions.enableArtifacts({ collect: collectArtifacts, snapshot: (input) => snapshotArtifact({ attachments, ...input }) });
   const tokens = new TokenService(db);
   const token = tokens.issue("phone").token;
-  const app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId, projectRoots: [], attachments, settings: new SettingsStore(db) });
+  const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId, projectRoots: [], attachments, settings: new SettingsStore(db) });
   await app.listen({ port: 0, host: "127.0.0.1" });
   return { app, url: `http://127.0.0.1:${(app.server.address() as { port: number }).port}`, token, dir, sessions };
 }

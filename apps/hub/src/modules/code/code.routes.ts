@@ -4,7 +4,7 @@ import { z } from "zod";
 import { basename, dirname, resolve } from "node:path";
 import { AttachmentId, CodeSearchMode, type ActionDefinition, type AttachmentRecord, type WorkspaceIdentity } from "@ancientvoid/contracts";
 import { ActionRunner, BUILTIN_ACTIONS, FEEDBACK_MAX_ITEMS, FEEDBACK_NOTE_MAX_CHARS, composeFileFeedback, detectedActions, resolveFeedbackItems, runDiagnostics, fileMeta, findInFile, isProjectPathAllowed, listTree, listZip, mimeOf, officeSections, offsetOfLine, readCodeFile, readCodeFileAt, readRange, resolveFile, searchCode, workspaceIdentity } from "@ancientvoid/core";
-import { getSessionDiff } from "../sessions/diff.ts";
+import { getSessionDiff } from "../session-diff.ts";
 import { relativeDataDir } from "../search/search.ts";
 import type { RouteContext } from "../../route-context.ts";
 import { sendRawFile } from "./raw-file.ts";
@@ -27,7 +27,7 @@ const ATTACHMENT_ROUTES = new Set(["/api/code/meta", "/api/code/range", "/api/co
  */
 export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): void {
   const { deps, projectRoots, callerLabel, session: sessions } = ctx;
-  const runner = new ActionRunner({ record: (sessionId, events) => deps.sessions.recordHubEvents(sessionId, events) });
+  const runner = new ActionRunner({ record: (sessionId, events) => deps.session.recordHubEvents(sessionId, events) });
 
   async function target(req: FastifyRequest, reply: FastifyReply): Promise<Target | null> {
     const q = req.query as { session?: string; project?: string; vault?: string; attachment?: string };
@@ -364,7 +364,7 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     const target = prep.body.targetSessionId ?? prep.id;
     if (!sessions.get(target)) return reply.code(404).send({ ok: false, detail: "Empfänger-Session unbekannt" });
     try {
-      const ack = await deps.sessions.steer(target, { kind: "prompt", text: prep.prompt }, callerLabel(req) ?? undefined, { inputId: prep.body.operationId, allowSecrets: true });
+      const ack = await deps.session.steer(target, { kind: "prompt", text: prep.prompt }, callerLabel(req) ?? undefined, { inputId: prep.body.operationId, allowSecrets: true });
       return ack.ok ? { ok: true } : reply.code(422).send({ ok: false, detail: ack.detail ?? "Versand fehlgeschlagen" });
     } catch (err) {
       return reply.code(422).send({ ok: false, detail: err instanceof Error ? err.message : "Versandfehler" });

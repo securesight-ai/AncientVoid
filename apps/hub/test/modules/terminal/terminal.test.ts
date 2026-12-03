@@ -11,6 +11,8 @@ import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { splitBacklog, tailWellFormed } from "../../../src/modules/terminal/terminal.routes.ts";
 import * as pty from "../../../src/modules/terminal/pty-resize.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** Wartet, bis die Bedingung steht — ohne feste Pausen. */
 async function until(check: () => boolean, label = "Bedingung", ms = 10_000): Promise<void> {
@@ -38,8 +40,7 @@ describe("terminal routes (ADR-0087)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({
-      sessions,
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -367,8 +368,7 @@ describe("terminal routes (ADR-0087)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({
-      sessions,
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -395,8 +395,7 @@ describe("terminal routes (ADR-0087)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({
-      sessions,
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

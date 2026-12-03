@@ -6,7 +6,7 @@ import { composeFeedbackPackage, composeFeedbackPrompt, promptNeedsAttachment } 
 import type { AttachmentStore, SessionManager } from "@ancientvoid/core";
 import type { SessionContext } from "../../shared/session/index.ts";
 import type { RouteContext } from "../../route-context.ts";
-import { getSessionDiff, type SessionDiffResult } from "../sessions/diff.ts";
+import { getSessionDiff, type SessionDiffResult } from "../session-diff.ts";
 import { currentHeadSha } from "./git-context.ts";
 import { validateNote } from "./validate.ts";
 
@@ -181,7 +181,7 @@ export function registerReviewsRoutes(app: FastifyInstance, ctx: RouteContext): 
 
     let ack: Awaited<ReturnType<SessionManager["steer"]>>;
     try {
-      ack = await deps.sessions.steer(
+      ack = await deps.session.steer(
         target,
         attachmentIds
           ? { kind: "prompt", text: promptToSend, attachments: await deps.attachments!.resolve(attachmentIds) }

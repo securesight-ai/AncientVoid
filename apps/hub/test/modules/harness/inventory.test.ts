@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { EventStore, HubDatabase, SessionManager, TokenService, AdapterRegistry, claudeDiscoverySource } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 describe("GET /api/inventory and discovery sources", () => {
   it("returns probed cells without calling a real binary, and lists a scanned transcript", async () => {
@@ -19,8 +21,7 @@ describe("GET /api/inventory and discovery sources", () => {
     const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     const token = tokens.issue("phone").token;
-    const app = await createHubApp({
-      sessions,
+    const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

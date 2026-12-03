@@ -1,6 +1,6 @@
 /**
- * EPIC-P101 T101.19 / T101.21 — Composition-Bindung für sessions (ADR-0146 §3.8).
- * Hier und nur hier: Ports → SessionManager; Freigabe-Rückweg per onDecision;
+ * EPIC-P101 T101.19 / T101.21 / T101.22 — Composition-Bindung für sessions (ADR-0146 §3.8).
+ * Hier und nur hier: Ports → SessionsService; Feature-Presentation; Freigabe-Rückweg;
  * SessionContext/SessionAuth für andere Features (E2 shared/session).
  */
 import type {
@@ -10,7 +10,7 @@ import type {
   WorkerRunner,
 } from "@ancientvoid/contracts";
 import {
-  SessionManager,
+  SessionsService,
   type AdapterRegistry,
   type ApprovalService,
   type EventStore,
@@ -22,6 +22,7 @@ import {
   type TokenService,
   type WorktreeManager,
 } from "@ancientvoid/core";
+import { createSessionsFeature, type SessionsFeature } from "../features/sessions/index.ts";
 import {
   sessionAuthFrom,
   sessionContextFrom,
@@ -49,12 +50,17 @@ export interface WireSessionsInput {
   notifier: (n: HubNotification) => unknown;
 }
 
+export interface WiredSessions {
+  api: SessionsService;
+  feature: SessionsFeature;
+}
+
 /**
  * Bindet Sessions-Ports und abonniert approvals.onDecision → applyApprovedSteer.
  * Keine enable*-Nachinjektion auf dem Production-Pfad.
  */
-export function wireSessions(input: WireSessionsInput): SessionManager {
-  const sessions = new SessionManager({
+export function wireSessions(input: WireSessionsInput): WiredSessions {
+  const api = new SessionsService({
     db: input.db,
     events: input.events,
     adapters: input.adapters,
@@ -74,16 +80,13 @@ export function wireSessions(input: WireSessionsInput): SessionManager {
     notifier: input.notifier,
   });
 
-  input.approvals.onDecision(async (request, decidedByLabel) => {
-    if (request.status !== "approved" || request.action !== "steer.prompt") return;
-    await sessions.applyApprovedSteer(request.id, decidedByLabel);
-  });
+  // onDecision → applyApprovedSteer verdrahtet createHubApp (auch Tests ohne wireSessions).
 
-  return sessions;
+  return { api, feature: createSessionsFeature({ api }) };
 }
 
 /** T101.21: Read-only Port für code/forge/reviews/files u. a. */
-export function wireSessionContext(sessions: SessionManager): SessionContext {
+export function wireSessionContext(sessions: SessionsService): SessionContext {
   return sessionContextFrom(sessions);
 }
 

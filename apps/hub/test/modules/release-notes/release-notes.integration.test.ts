@@ -9,6 +9,8 @@ import type { FastifyInstance } from "fastify";
 import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 const exec = promisify(execFile);
 
@@ -77,8 +79,7 @@ beforeAll(async () => {
   await sessions.recoverAll();
   const tokens = new TokenService(db);
   token = tokens.issue("test-device").token;
-  app = await createHubApp({
-    sessions,
+  app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
     tokens,
     registry,
     auth: { tokens, enforceTailnetIdentity: false },

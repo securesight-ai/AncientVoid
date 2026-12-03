@@ -7,7 +7,7 @@ import { EventStore, SessionManager, AdapterRegistry, HubDatabase } from "@ancie
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import type { Adapter, AdapterContext, SessionSpec } from "@ancientvoid/contracts";
-import { createTailHandler } from "../../../src/modules/sessions/ws.ts";
+import { createTailHandler } from "../../../src/features/sessions/presentation/ws.ts";
 
 /**
  * BUG-0178 / ADR-0083: echtes Streaming darf keine erfundene Geschichte sein.

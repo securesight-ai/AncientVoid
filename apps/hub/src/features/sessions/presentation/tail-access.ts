@@ -2,7 +2,7 @@ import type { SessionTailTicket } from "@ancientvoid/contracts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { WebSocket } from "ws";
 import type { TokenService } from "@ancientvoid/core";
-import { StreamTickets } from "../../platform/stream-tickets.ts";
+import { StreamTickets } from "../../../platform/stream-tickets.ts";
 
 const TICKET_TTL_MS = 30_000;
 const MAX_PENDING_TICKETS = 512;

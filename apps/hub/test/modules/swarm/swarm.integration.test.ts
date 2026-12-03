@@ -9,6 +9,8 @@ import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService,
 import { createAdapter as createDummyAdapter } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 const execAsync = promisify(execFile);
 
@@ -45,8 +47,7 @@ describe("swarm routes (integration, EPIC-P40/P60/P83)", () => {
                                         });
     await sessions.recoverAll();
     const tokens = new TokenService(db);
-    const built = await createHubApp({
-      sessions,
+    const built = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

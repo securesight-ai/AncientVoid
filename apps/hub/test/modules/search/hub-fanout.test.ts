@@ -33,7 +33,7 @@ describe("searchPeers — Runde über die gekoppelten Hub-Rechner", () => {
           query: q.get("q"),
           mode: "and",
           scope: q.get("scope"),
-          sessions: [
+          session: [
             {
               sessionId: "s-remote",
               seq: 7,
@@ -53,7 +53,7 @@ describe("searchPeers — Runde über die gekoppelten Hub-Rechner", () => {
           docEngine: "local",
           docStatus: "ready",
           facets: [],
-          index: { engine: "fts5", sessions: 4, lines: 900, indexedAt: null },
+          index: { engine: "fts5", session: 4, lines: 900, indexedAt: null },
           sessionStatus: "ready",
         }),
       );
@@ -65,7 +65,7 @@ describe("searchPeers — Runde über die gekoppelten Hub-Rechner", () => {
       limit: 20,
       projectScoped: false,
     });
-    expect(res.hubs).toEqual([{ hostId: "kaisgamingdesk", label: "127.0.0.1", state: "ok", sessions: 3, docs: 1 }]);
+    expect(res.hubs).toEqual([{ hostId: "kaisgamingdesk", label: "127.0.0.1", state: "ok", session: 3, docs: 1 }]);
     expect(res.sessions[0]).toMatchObject({ sessionId: "s-remote", hub: "kaisgamingdesk", hubUrl: url });
     expect(res.docs[0]).toMatchObject({ file: "README.md", hub: "kaisgamingdesk" });
   });
@@ -94,7 +94,7 @@ describe("searchPeers — Runde über die gekoppelten Hub-Rechner", () => {
       projectScoped: true,
     });
     expect(res.hubs).toEqual([
-      { hostId: "anders", label: "127.0.0.1", state: "skipped", sessions: 0, docs: 0, note: "project_scope" },
+      { hostId: "anders", label: "127.0.0.1", state: "skipped", session: 0, docs: 0, note: "project_scope" },
     ]);
   });
 

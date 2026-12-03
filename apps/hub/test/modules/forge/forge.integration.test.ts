@@ -10,6 +10,8 @@ import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService,
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { ForgeService } from "../../../src/modules/forge/forge-service.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 const execAsync = promisify(execFile);
 
@@ -81,8 +83,7 @@ describe("forge routes (integration, glab-Stub)", () => {
     const tokens = new TokenService(db);
     const issued = tokens.issue("test-device").token;
     const forge = new ForgeService({ dataRoot: join(base, "hub"), command: stub, cacheTtlMs: 0 });
-    const built = await createHubApp({
-      sessions,
+    const built = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

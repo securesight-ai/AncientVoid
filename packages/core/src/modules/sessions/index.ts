@@ -1,10 +1,11 @@
 /** Public API of this module (ADR-0020). Other modules import only from here. */
 export {
-  SessionManager,
+  SessionsService,
+  SessionsService as SessionManager,
   type AdapterUsageSnapshot,
   type SessionManagerObservability,
   type SessionManagerOptions,
-} from "./session-manager.ts";
+} from "./session-manager-lifecycle.ts";
 export type {
   AdapterPort,
   ApprovalGate,

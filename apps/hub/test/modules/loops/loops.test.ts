@@ -9,6 +9,8 @@ import { createLoopConnector } from "@ancientvoid/loop-securesight-factory";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** EPIC-P19 T19.3: Loop-Katalog und Start-Policy. */
 describe("loops (EPIC-P19)", () => {
@@ -43,7 +45,7 @@ describe("loops (EPIC-P19)", () => {
                                     workers: new ProcessRunner(),
                                   });
     sessions.enableToolPermissions({ approvals, timeoutMs: 60_000 });
-    app = await createHubApp({ sessions, tokens, registry, approvals, loops, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir] });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, loops, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir] });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
   });

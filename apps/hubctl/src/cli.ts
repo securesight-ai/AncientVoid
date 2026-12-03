@@ -11,6 +11,12 @@ import type { NormalizedEvent, SessionTailTicket, WsServerMessage } from "@ancie
 import { DEFAULT_SERVER, findOrphanedWorkers, pruneOrphanedWorkers } from "@ancientvoid/workers";
 import { BASE, api } from "./api.ts";
 import { setCliLang, t } from "./i18n/index.ts";
+import {
+  hubctlListSessions,
+  hubctlSessionEvents,
+  hubctlSessionTailOnce,
+  hubctlShowSession,
+} from "../../hub/src/features/sessions/presentation/hubctl.ts";
 
 /** Exported for unit testing — building this by hand (vs. the URL API) is
  * exactly how BUG-0005 (ws:://host, an invalid URL) slipped in unnoticed. */
@@ -43,20 +49,6 @@ function usage(): never {
   process.exit(1);
 }
  
-interface SessionRow {
-  id: string;
-  adapter: string;
-  project: string;
-  status: string;
-  createdAt: string;
-  lastSeq: number;
-  workspaceMode?: string;
-}
-
-function printSession(s: SessionRow): void {
-  const short = s.id.slice(0, 8);
-  console.log(`${short}  ${s.status.padEnd(18)} ${s.adapter.padEnd(10)} ${(s.workspaceMode ?? "unknown").padEnd(8)} #${String(s.lastSeq).padEnd(6)} ${s.project}`);
-}
 
 function isClientError(err: unknown): boolean {
   const status = err instanceof Error ? err.cause : undefined;
@@ -173,9 +165,7 @@ async function main(): Promise<void> {
       break;
     }
     case "sessions": {
-      const sessions = await api<SessionRow[]>("/api/sessions");
-      if (sessions.length === 0) console.log(t("no_sessions"));
-      for (const s of sessions) printSession(s);
+      await hubctlListSessions(api, { emptyLabel: t("no_sessions"), write: (line) => console.log(line) });
       break;
     }
     case "discover": {
@@ -203,37 +193,17 @@ async function main(): Promise<void> {
     }
     case "show": {
       const id = args[0] ?? usage();
-      const s = await api<SessionRow>(`/api/sessions/${id}`);
-      console.log(JSON.stringify(s, null, 2));
-      // ADR-0057: Arbeitsort samt Drift gegen die Start-Baseline (read-only).
-      try {
-        const place = await api<{ mode: string; path: string; drift: { headMoved: boolean; branchChanged: boolean } | null }>(`/api/sessions/${id}/workplace`);
-        const drift = place.drift ? (place.drift.headMoved || place.drift.branchChanged ? t("drift_yes") : t("drift_no")) : "";
-        console.log(`workplace: ${place.mode} ${place.path}${drift}`);
-      } catch {
-        // ältere Hubs kennen die Route nicht
-      }
-      // ADR-0036 (EPIC-P17 T17.3): the adapter's declared external
-      // continuation command — display-only, placeholders stay visible.
-      try {
-        const adapters = await api<{ id: string; capabilities?: { resume?: { argv: string[] } } }[]>("/api/adapters");
-        const resume = adapters.find((a) => a.id === s.adapter)?.capabilities?.resume;
-        if (resume) {
-          const cmd = resume.argv
-            .map((part) => part.replaceAll("{sessionId}", "<session-id>").replaceAll("{token}", "<resume-token>"))
-            .join(" ");
-          console.log(`resume: ${cmd}`);
-        }
-      } catch {
-        // a hub without the adapters route still gets its session printed
-      }
+      await hubctlShowSession(api, id, {
+        driftYes: t("drift_yes"),
+        driftNo: t("drift_no"),
+        write: (line) => console.log(line),
+      });
       break;
     }
     case "events": {
       const id = args[0] ?? usage();
       const after = args[1] ?? "0";
-      const events = await api<NormalizedEvent[]>(`/api/sessions/${id}/events?afterSeq=${after}`);
-      for (const e of events) printEvent(e);
+      await hubctlSessionEvents(api, id, after, printEvent);
       break;
     }
     case "tail": {
@@ -242,8 +212,7 @@ async function main(): Promise<void> {
       if (follow) {
         for await (const ev of followWs(id)) printEvent(ev);
       } else {
-        const events = await api<NormalizedEvent[]>(`/api/sessions/${id}/events`);
-        for (const e of events) printEvent(e);
+        await hubctlSessionTailOnce(api, id, printEvent);
       }
       break;
     }

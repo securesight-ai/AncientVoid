@@ -7,6 +7,8 @@ import { AdapterRegistry, ClaudeLive, EventStore, HubDatabase, SessionManager, T
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** EPIC-P15 T15.4: GET /api/sessions/:id/pc — ist die Session am PC offen? */
 describe("hub route — am PC offen", () => {
@@ -44,7 +46,7 @@ describe("hub route — am PC offen", () => {
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
     const claudeLive = new ClaudeLive("claude", async () => JSON.stringify([{ pid: 4711, cwd: "/p/x", kind: "interactive", sessionId: OPEN, name: "AncientVoid-fc", status: "idle" }]));
-    app = await createHubApp({ sessions, tokens, registry, claudeLive, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, claudeLive, auth: { tokens, enforceTailnetIdentity: false } });
   });
 
   afterAll(async () => {

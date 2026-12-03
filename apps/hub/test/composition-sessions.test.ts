@@ -1,5 +1,5 @@
 /**
- * EPIC-P101 T101.19 — wireSessions bindet Ports und onDecision.
+ * EPIC-P101 T101.19 / T101.22 — createHubApp verdrahtet onDecision → applyApprovedSteer.
  */
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -11,9 +11,12 @@ import {
   ApprovalService,
   EventStore,
   HubDatabase,
+  TokenService,
   WorktreeManager,
 } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
+import { createHubApp } from "../src/app.ts";
+import { createSessionsFeature } from "../src/features/sessions/index.ts";
 import { wireSessions } from "../src/composition/sessions.ts";
 
 const dirs: string[] = [];
@@ -48,15 +51,15 @@ function idleAdapter(): Adapter {
   };
 }
 
-describe("wireSessions (T101.19)", () => {
-  it("abonniert approvals.onDecision für steer.prompt", async () => {
+describe("wireSessions + createHubApp (T101.19/T101.22)", () => {
+  it("createHubApp abonniert approvals.onDecision für steer.prompt", async () => {
     const dir = await mkdtemp(join(tmpdir(), "av-wire-sessions-"));
     dirs.push(dir);
     const db = new HubDatabase(":memory:");
     const approvals = new ApprovalService(db);
     const registry = new AdapterRegistry();
     registry.register("idle", () => idleAdapter());
-    const sessions = wireSessions({
+    const { api: sessions } = wireSessions({
       db,
       events: new EventStore(dir),
       adapters: registry,
@@ -75,7 +78,16 @@ describe("wireSessions (T101.19)", () => {
       aiTitles: null,
       notifier: () => undefined,
     });
+    const tokens = new TokenService(db);
     const apply = vi.spyOn(sessions, "applyApprovedSteer").mockResolvedValue({ ok: true });
+    const app = await createHubApp({
+      session: sessions,
+      sessionsFeature: createSessionsFeature({ api: sessions }),
+      tokens,
+      registry,
+      approvals,
+      auth: { tokens, enforceTailnetIdentity: false },
+    });
     try {
       const req = approvals.create("sess-1", "write", "steer.prompt", "prompt freigeben");
       expect(approvals.decide(req.id, "approve", "tok", "pixel").ok).toBe(true);
@@ -83,6 +95,7 @@ describe("wireSessions (T101.19)", () => {
       expect(apply).toHaveBeenCalledWith(req.id, "pixel");
     } finally {
       apply.mockRestore();
+      await app.close();
       await sessions.shutdown();
     }
   });

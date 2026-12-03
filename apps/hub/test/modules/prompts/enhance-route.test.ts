@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { AdapterRegistry, EventStore, HubDatabase, SessionManager, SettingsStore, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 const cleanups: (() => Promise<void>)[] = [];
 afterEach(async () => {
@@ -30,8 +32,7 @@ async function setup(chat: (body: { messages: { role: string; content: string }[
     seen.push(body);
     return chat(body);
   }) as typeof fetch;
-  const app = await createHubApp({
-    sessions,
+  const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
     settings: new SettingsStore(db),
     tokens,
     registry,
