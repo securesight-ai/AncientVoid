@@ -71,7 +71,7 @@ export class SessionInterruption {
     session.abort.abort();
     if (!failed) {
       const lastPrompt = events.findLast(e => e.payload.kind === "session.prompt");
-      const blockedUntil = limitOnly ? limitWindow(events).blockedUntil : undefined;
+      const blockedUntil = limitOnly ? limitWindow(events, Date.now()).blockedUntil : undefined;
       const payload: SessionInterruptionPayload = {
         kind: "session.interrupted", reason: limitOnly ? "provider_limit" : reason, since: new Date().toISOString(), lastTurnId: lastPrompt ? String(lastPrompt.seq) : null,
       };

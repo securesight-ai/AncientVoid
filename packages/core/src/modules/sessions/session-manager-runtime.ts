@@ -25,7 +25,7 @@ import { parseNotificationAction, parseNotificationParams } from "../notificatio
 import { EVAL_COMPLETE_EVENT, EvalResult, type EvalRunInput } from "@ancientvoid/contracts";
 import { deriveTurnMetrics, measureEvaluationPhase, readEvaluation, TurnMetricStore } from "../runs/index.ts";
 import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "../handover/index.ts";
-import { SessionQueue } from "./session-queue.ts";
+import { createSessionQueue, systemClock, type SessionQueue } from "./session-queue.ts";
 import { askTitleModel } from "./session-title.ts";
 import { createTokenTally, type SessionTokenTotals } from "./token-totals.ts";
 import { namedPathsOfText, writtenPathsOfToolUse, relativeHint, type ArtifactCollector } from "../artifacts/index.ts";
@@ -211,7 +211,7 @@ export abstract class SessionManagerRuntime {
     });
     this.defaultPermissionMode = defaultPermissionMode;
     this.mainSyncSettings = mainSyncSettings;
-    this.queue = new SessionQueue(db);
+    this.queue = createSessionQueue(db, systemClock);
     this.pforte = pforte;
     // Wird ein Platz frei, dürfen die wartenden Sitzungen dieses Endpoints wieder
     // an die Reihe — sonst bliebe die Warteschlange liegen, bis jemand zufällig
@@ -246,7 +246,7 @@ export abstract class SessionManagerRuntime {
         context: (session) => this.makeContext(session),
         persist: (record) => this.persist(record),
       },
-      dailyCapUsd,
+      dailyCapUsd, systemClock,
     );
     this.flow = new ApprovalFlow(
       {

@@ -86,9 +86,9 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
     this.persist(record);
     if (!on || !session || record.status !== "error") return record;
     const events = await this.store.replay(sessionId);
-    if (!limitFailureInEvents(events)) return record;
+    if (!limitFailureInEvents(events, Date.now())) return record;
     await this.setStatus(session, "interrupted");
-    const blockedUntil = limitWindow(events).blockedUntil;
+    const blockedUntil = limitWindow(events, Date.now()).blockedUntil;
     await this.emitSystem(session, "session.interrupted", {
       kind: "session.interrupted", reason: "provider_limit", since: new Date().toISOString(),
       lastTurnId: null, autoResumeEligible: true, limit: true, ...(blockedUntil !== undefined ? { resumesAt: blockedUntil } : {}),
