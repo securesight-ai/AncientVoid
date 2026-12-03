@@ -2,7 +2,7 @@
 
 **Art:** referenz
 
-**Stand:** 2026-12-02 (P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84/S85 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen, Eingabe leeren); S82 um Link-Policy/Visualizer-Registry (EPIC-P85) ergänzt) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
+**Stand:** 2026-12-03 (P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84/S85 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen, Eingabe leeren); S82 um Link-Policy/Visualizer-Registry (EPIC-P85) ergänzt; S88 ergänzt (Nutzerwunsch 2026-12-03 — Dateipfade im Chat klickbar, Antwort klappt nicht ungerendert auf)) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
 geht keine Funktion verloren. · **Gate:** [`e2e/specs/funktionsinventar.spec.ts`](../e2e/specs/funktionsinventar.spec.ts)
 
 Jede Zeile ist eine Funktion, die ein Mensch in der PWA erreichen kann. Die letzte Spalte
@@ -212,6 +212,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S85 | Eingabe mit einem Tipp leeren, statt den Text von Hand zu löschen; die Taste taucht erst mit Inhalt auf | Composer → „×“ (zwischen Ablage und Maximieren) | Nutzerwunsch 28.11.2026 | spec:qol.spec.ts |
 | S86 | Was ein Agent im Zug neu erzeugt (kein Programmtext), steht als Karte unter der Antwort — Tipp öffnet den Betrachter, Knopf lädt herunter; was er ausdrücklich nennt, wird als Snapshot gesichert und überlebt den Arbeitsordner | Chat: Karte unter der Antwort → Öffnen/Herunterladen/Sichern; Link auf relatives Ziel der eigenen Session | EPIC-P92 / ADR-0130 | spec:ergebnisse-im-chat.spec.ts |
 | S87 | Anhänge und Arbeitsordner-Dateien teilen sich einen Betrachter — dieselben Formate, mit Download; ein hochgeladenes PDF oder Dokument öffnet ihn mit Download-Knopf | Chat-Chip oder Ergebnis-Karte → Betrachter → „herunterladen“ | EPIC-P92 / ADR-0058 | spec:anhang-betrachter.spec.ts |
+| S88 | Dateien, die eine Antwort nur nennt (relativer Pfad, nackt oder in Backticks, auch mit `:Zeile`), sind klickbar und öffnen den Datei-Tab; die Antwort selbst klappt dabei nicht noch einmal ungerendert auf | Chat: Pfad in der Antwort antippen | Nutzerwunsch 2026-12-03 | spec:dateipfade-im-chat.spec.ts |
 
 ## PC-Arbeitsfläche
 

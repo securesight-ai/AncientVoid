@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { Fragment } from "preact";
 import { isInternalHref, parseMarkdown, parseInline, sessionFileTarget } from "../../src/shared/markdown.ts";
 import { Markdown } from "../../src/shared/Markdown.tsx";
+
+/** Alle VNodes unter einem gerenderten Baum, in Reihenfolge. */
+type Node = { type: unknown; props: Record<string, unknown>; children: unknown };
+const flach = (knoten: unknown): Node[] =>
+  Array.isArray(knoten)
+    ? knoten.flatMap(flach)
+    : knoten && typeof knoten === "object" && "type" in (knoten as Node)
+      ? [knoten as Node, ...flach((knoten as Node).props.children)]
+      : [];
 
 describe("parseMarkdown (BUG-0067)", () => {
   it("Überschriften, Absätze und Trennlinien", () => {
@@ -114,13 +124,6 @@ describe("Datei-Links der eigenen Session (EPIC-P92 T92.5)", () => {
   });
 
   it("Markdown macht interne Links nur mit Kontext klickbar — ohne bleibt der Quelltext, extern bleibt _blank", () => {
-    type Node = { type: unknown; props: Record<string, unknown>; children: unknown };
-    const flach = (knoten: unknown): Node[] =>
-      Array.isArray(knoten)
-        ? knoten.flatMap(flach)
-        : knoten && typeof knoten === "object" && "type" in (knoten as Node)
-          ? [knoten as Node, ...flach((knoten as Node).props.children)]
-          : [];
     const text = "[Bericht](output/bericht.pdf) und [Web](https://a.b/c).";
     const ohne = flach(Markdown({ text })).filter((n) => n.type === "a");
     expect(ohne.map((n) => n.props.href)).toEqual(["https://a.b/c"]);
@@ -135,5 +138,75 @@ describe("Datei-Links der eigenen Session (EPIC-P92 T92.5)", () => {
     (mit[0]!.props.onClick as (e: { preventDefault: () => void }) => void)({ preventDefault: () => (verhindert = true) });
     expect(geöffnet).toBe("output/bericht.pdf");
     expect(verhindert).toBe(true);
+  });
+});
+
+describe("Dateipfade im Text (Nutzerwunsch 2026-12-03)", () => {
+  it("nackte Pfade und Pfade in Backticks sind Datei-Knoten: angezeigt wird der Text, geöffnet der Pfad", () => {
+    expect(parseInline("Geändert: apps/pwa/src/shared/markdown.ts und `packages/core/src/index.ts:12`, siehe .github/workflows/ci.yml und ./scripts/x.mjs.")).toEqual([
+      { kind: "text", text: "Geändert: " },
+      { kind: "file", path: "apps/pwa/src/shared/markdown.ts", text: "apps/pwa/src/shared/markdown.ts", code: false },
+      { kind: "text", text: " und " },
+      { kind: "file", path: "packages/core/src/index.ts", text: "packages/core/src/index.ts:12", code: true },
+      { kind: "text", text: ", siehe " },
+      { kind: "file", path: ".github/workflows/ci.yml", text: ".github/workflows/ci.yml", code: false },
+      { kind: "text", text: " und " },
+      { kind: "file", path: "scripts/x.mjs", text: "./scripts/x.mjs", code: false },
+      { kind: "text", text: "." },
+    ]);
+  });
+
+  it("Prosa, Maßzahlen, absolute und fremde Pfade bleiben Text — was der Hub nicht ausliefert, wird kein Link", () => {
+    for (const text of [
+      "und/oder",
+      "z.B./d.h.",
+      "e.g./i.e.",
+      "04:37/16:37 UTC",
+      "Node/22.18",
+      "README.md",
+      "a/b/c ohne Endung",
+      "~/proj/src/a.ts",
+      "$HOME/proj/src/a.ts",
+      "/absolut/src/a.ts",
+      "../src/a.ts",
+      "@ancientvoid/contracts/src/index.ts",
+      "github.com/user/repo/blob/main/src/app.ts",
+      "www.example.com/a/b.txt",
+      "git@host:repo/src/a.ts",
+      "file:///home/u/p/a.ts",
+      "Linux/Ubuntu",
+      "python/3.12",
+    ]) {
+      expect(parseInline(text), text).toEqual([{ kind: "text", text }]);
+    }
+    // Eine URL bleibt ein Link, kein Pfad.
+    expect(parseInline("https://a.b/c/d.ts")).toEqual([{ kind: "link", href: "https://a.b/c/d.ts", children: [{ kind: "text", text: "https://a.b/c/d.ts" }] }]);
+  });
+
+  it("in Link-Texten und Code-Blöcken entsteht kein zweiter Link", () => {
+    expect(parseInline("[src/a.ts](src/a.ts) und [Web](https://a.b/c/d.ts)")).toEqual([
+      { kind: "link", href: "src/a.ts", internal: true, raw: "[src/a.ts](src/a.ts)", children: [{ kind: "text", text: "src/a.ts" }] },
+      { kind: "text", text: " und " },
+      { kind: "link", href: "https://a.b/c/d.ts", children: [{ kind: "text", text: "Web" }] },
+    ]);
+    expect(parseMarkdown('```\nimport x from "src/a.ts";\n```')).toEqual([{ kind: "code", lang: "", text: 'import x from "src/a.ts";' }]);
+  });
+
+  it("Markdown macht Datei-Knoten nur mit Kontext klickbar — ohne bleiben Text und Code, wie sie dastanden", () => {
+    const text = "Siehe src/a.ts und `src/b.ts:12`.";
+    const ohne = flach(Markdown({ text }));
+    expect(ohne.map((n) => n.type)).toEqual(["div", "p", Fragment, "code"]);
+    expect(ohne[3]!.props.children).toBe("src/b.ts:12");
+
+    const geöffnet: string[] = [];
+    const mit = flach(Markdown({ text, fileLinks: { sessionId: "s1", hrefFor: (p) => `#/sessions/s1/datei/${p}`, onOpen: (p) => geöffnet.push(p) } })).filter((n) => n.type === "a");
+    expect(mit.map((n) => [n.props.href, n.props.class, n.props["data-testid"]])).toEqual([
+      ["#/sessions/s1/datei/src/a.ts", "file-link", "file-link"],
+      ["#/sessions/s1/datei/src/b.ts", "file-link", "file-link"],
+    ]);
+    // Der Backtick-Pfad bleibt Code im Link; der Klick öffnet die Datei ohne Zeilennummer.
+    expect(flach(mit[1]!.props.children).map((n) => n.type)).toEqual(["code"]);
+    for (const n of mit) (n.props.onClick as (e: { preventDefault: () => void }) => void)({ preventDefault: () => undefined });
+    expect(geöffnet).toEqual(["src/a.ts", "src/b.ts"]);
   });
 });

@@ -15,7 +15,12 @@ export type Inline =
    * EPIC-P92: relatives Linkziel oder In-App-Route (`#/…`) — kein Schema. Klickbar nur, wo ein
    * Kontext (die eigene Session) es auflöst; sonst bleibt der Quelltext stehen (`raw`).
    */
-  | { kind: "link"; href: string; children: Inline[]; internal: true; raw: string };
+  | { kind: "link"; href: string; children: Inline[]; internal: true; raw: string }
+  /**
+   * Nutzerwunsch 2026-12-03: ein Dateipfad im Text — nackt oder in Backticks. Angezeigt wird `text`
+   * (mit `./` und Zeilennummer), geöffnet wird `path`. Klickbar nur mit Kontext, sonst Text bzw. Code wie bisher.
+   */
+  | { kind: "file"; path: string; text: string; code: boolean };
 
 interface ListItem {
   content: Inline[];
@@ -93,10 +98,10 @@ function parseLines(lines: string[]): Block[] {
       continue;
     }
     if (isTableRow(line) && i + 1 < lines.length && TABLE_SEP.test(lines[i + 1]!)) {
-      const head = cells(line).map(parseInline);
+      const head = cells(line).map((c) => parseInline(c));
       i += 2;
       const rows: Inline[][][] = [];
-      while (i < lines.length && isTableRow(lines[i]!) && lines[i]!.trim()) rows.push(cells(lines[i++]!).map(parseInline));
+      while (i < lines.length && isTableRow(lines[i]!) && lines[i]!.trim()) rows.push(cells(lines[i++]!).map((c) => parseInline(c)));
       blocks.push({ kind: "table", head, rows });
       continue;
     }
@@ -192,10 +197,29 @@ export function sessionFileTarget(href: string, session: { sessionId: string }):
   const path = route[2]!.split("/").map(dec);
   return path.every(Boolean) && !path.includes("..") ? path.join("/") : null;
 }
+
+/**
+ * Ein Stück eines relativen Pfads (Verzeichnis oder Name vor der Endung): beginnt mit Buchstabe, Ziffer,
+ * `_`, `+`, `-` oder Punkt (`.github`); endet nie auf einem Punkt — „z.B./d.h.“ und „e.g./i.e.“ bleiben Prosa.
+ */
+const STUECK = String.raw`\.?[\p{L}\p{N}_+-](?:[\p{L}\p{N}_.+-]*[\p{L}\p{N}_+-])?`;
+/**
+ * Dateipfad im Text (Nutzerwunsch 2026-12-03): relativ zum Arbeitsordner, mindestens ein Verzeichnis, Name
+ * mit Endung (beginnt mit einem Buchstaben, höchstens 12 Zeichen; `.gitignore` ohne Namen davor). Nie begonnen
+ * mitten in einem Wort, einer URL, einem absoluten, `~`-, `$`- oder `host:`-Pfad, nie mit einer Domain am Anfang
+ * (`github.com/…`) — was der Hub nicht ausliefert, wird kein Link.
+ */
+const PFAD = String.raw`(?:${STUECK}\/)+(?:${STUECK})?\.[A-Za-z]\w{0,11}`;
+const KEINE_DOMAIN = String.raw`(?![\p{L}\p{N}_+-]+(?:\/[\p{L}\p{N}_+-]+)?(?:\.[\p{L}]{2,})+\/)`;
+const PFAD_IM_TEXT = new RegExp(String.raw`(?<![\p{L}\p{N}_@~$:/.\-])(?:\./)?${KEINE_DOMAIN}(${PFAD})(?![\p{L}\p{N}_/\\])`, "gu");
+/** Ein Code-Span ist ein Pfad, wenn er ganz einer ist; `:Zeile[:Spalte]` darf folgen und gehört nur zur Anzeige. */
+const PFAD_IM_CODE = new RegExp(String.raw`^(?:\./)?${KEINE_DOMAIN}(${PFAD})(?::\d+(?::\d+)?)?$`, "u");
+
 // Order matters: code spans first, so nothing inside them is parsed.
 const INLINE = /(`+)([\s\S]*?[^`])\1(?!`)|\*\*(?=\S)([\s\S]*?\S)\*\*|__(?=\S)([\s\S]*?\S)__(?![\w])|~~(?=\S)([\s\S]*?\S)~~|(?<![\w*])\*(?=[^\s*])([^*]*?[^\s*])\*(?![\w*])|(?<![\w])_(?=\S)([^_]*?\S)_(?![\w])|\[([^\]\n]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"\]])/g;
 
-export function parseInline(text: string): Inline[] {
+/** `pfade` aus heißt: im Label eines Links — dort entsteht kein Anker im Anker. */
+export function parseInline(text: string, pfade = true): Inline[] {
   const out: Inline[] = [];
   let last = 0;
   const push = (node: Inline) => {
@@ -203,20 +227,33 @@ export function parseInline(text: string): Inline[] {
     if (node.kind === "text" && prev?.kind === "text") prev.text += node.text;
     else out.push(node);
   };
+  /** Text zwischen den Inline-Treffern — genannte Pfade werden Datei-Knoten. */
+  const prosa = (abschnitt: string) => {
+    let bis = 0;
+    for (const m of pfade ? abschnitt.matchAll(PFAD_IM_TEXT) : []) {
+      if (m.index > bis) push({ kind: "text", text: abschnitt.slice(bis, m.index) });
+      bis = m.index + m[0].length;
+      push({ kind: "file", path: m[1]!, text: m[0], code: false });
+    }
+    if (bis < abschnitt.length) push({ kind: "text", text: abschnitt.slice(bis) });
+  };
   for (const m of text.matchAll(INLINE)) {
     const at = m.index;
-    if (at > last) push({ kind: "text", text: text.slice(last, at) });
+    if (at > last) prosa(text.slice(last, at));
     last = at + m[0].length;
-    if (m[1] !== undefined) push({ kind: "code", text: m[2]!.replace(/^ (.*) $/, "$1") });
-    else if (m[3] !== undefined || m[4] !== undefined) push({ kind: "strong", children: parseInline((m[3] ?? m[4])!) });
-    else if (m[5] !== undefined) push({ kind: "del", children: parseInline(m[5]) });
-    else if (m[6] !== undefined || m[7] !== undefined) push({ kind: "em", children: parseInline((m[6] ?? m[7])!) });
+    if (m[1] !== undefined) {
+      const inhalt = m[2]!.replace(/^ (.*) $/, "$1");
+      const alsPfad = pfade ? PFAD_IM_CODE.exec(inhalt) : null;
+      push(alsPfad ? { kind: "file", path: alsPfad[1]!, text: inhalt, code: true } : { kind: "code", text: inhalt });
+    } else if (m[3] !== undefined || m[4] !== undefined) push({ kind: "strong", children: parseInline((m[3] ?? m[4])!, pfade) });
+    else if (m[5] !== undefined) push({ kind: "del", children: parseInline(m[5], pfade) });
+    else if (m[6] !== undefined || m[7] !== undefined) push({ kind: "em", children: parseInline((m[6] ?? m[7])!, pfade) });
     else if (m[8] !== undefined) {
-      if (SAFE_HREF.test(m[9]!)) push({ kind: "link", href: m[9]!, children: parseInline(m[8]) });
-      else if (isInternalHref(m[9]!)) push({ kind: "link", href: m[9]!, children: parseInline(m[8]), internal: true, raw: m[0] });
+      if (SAFE_HREF.test(m[9]!)) push({ kind: "link", href: m[9]!, children: parseInline(m[8], false) });
+      else if (isInternalHref(m[9]!)) push({ kind: "link", href: m[9]!, children: parseInline(m[8], false), internal: true, raw: m[0] });
       else push({ kind: "text", text: m[0] });
     } else if (m[10] !== undefined) push({ kind: "link", href: m[10], children: [{ kind: "text", text: m[10] }] });
   }
-  if (last < text.length) push({ kind: "text", text: text.slice(last) });
+  if (last < text.length) prosa(text.slice(last));
   return out;
 }
