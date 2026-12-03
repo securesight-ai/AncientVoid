@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "catalog": 1,
+  "id": "2026-12-03_fenster",
+  "generatedAt": "2026-12-03T11:50:31.977Z",
+  "floorFindings": 0,
+  "floorBase": 0,
+  "reflexFindings": 2,
+  "finishFindings": 8,
+  "render": {
+    "requested": true,
+    "ran": true,
+    "widths": [
+      360,
+      390,
+      820,
+      1180,
+      1440
+    ],
+    "durationMs": 3424
+  },
+  "screens": [
+    {
+      "key": "wechsler/lo/a",
+      "path": "screens/wechsler.lo.html",
+      "floor": 0,
+      "reflex": 2,
+      "finish": 2,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "22 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "wechsler/lo/a"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "wechsler/lo/a"
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "button „Fenster schließen“ ← span „Der Fenster-Knopf im Kopf zeig“",
+          "screen": "wechsler/lo/a"
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „Fenster schließen“ ← span „Griff über dem Dock: kurz nach“",
+          "screen": "wechsler/lo/a"
+        }
+      ]
+    },
+    {
+      "key": "wechsler/lo/b",
+      "path": "screens/wechsler.b.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 2,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "18 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "wechsler/lo/b"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "wechsler/lo/b"
+        }
+      ]
+    },
+    {
+      "key": "ablegen/lo/a",
+      "path": "screens/ablegen.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 2,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "21 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "ablegen/lo/a"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "ablegen/lo/a"
+        }
+      ]
+    },
+    {
+      "key": "geteilt/lo/a",
+      "path": "screens/geteilt.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 2,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "15 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "geteilt/lo/a"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "geteilt/lo/a"
+        }
+      ]
+    }
+  ]
+}

@@ -8,7 +8,9 @@ Am besten „Nebeneinander“ ansehen: Handy- und PC-Breite zeigen jeweils ihren
 
 ## Entscheidungen
 
-(noch keine — die Entscheidung hält der Mensch in der Seite „Entwürfe“ fest)
+- Rahmen: **Variante A — Fünf Bereiche** (2026-12-03).
+- Session-Kopf: **Variante A — Drei Zeilen** (2026-12-03, in „Entwürfe“ festgehalten).
+- Folgesatz: `2026-12-03_fenster` (Fenster ablegen und wechseln im Rahmen A).
 
 ## Offene Fragen und Annahmen
 

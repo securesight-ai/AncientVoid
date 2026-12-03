@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "id": "2026-12-03_fenster",
+  "title": "Fenster überall — ablegen, wechseln, nebeneinander",
+  "created": "2026-12-03T11:47:48.406Z",
+  "brief": {
+    "goal": "Jeder Bereich lässt sich als Fenster ablegen; am Handy, Tablet und PC springt man mit einer Geste zwischen den offenen Fenstern",
+    "audience": "Eine Person, die AncientVoid am Handy (OnePlus/Pixel), Tablet und PC bedient und mehrere Sessions, Swarms und Werkzeuge parallel verfolgt",
+    "job": "Zwischen laufenden Dingen springen, ohne den Platz zu verlieren — so selbstverständlich wie zwischen Apps",
+    "constraints": [
+      "Rahmen = Navigation Variante A (Fünf Bereiche, Dock Start · Sessions · ＋ · Agenten · Mehr)",
+      "⧉ an genau einer Stelle: im gemeinsamen Bereichskopf, für jede Komponente gleich",
+      "Am PC bleibt das echte Betriebssystem-Fenster (ADR-0053)",
+      "Eigene Android-Apps je Bereich erst nach Gerätetest",
+      "Fenster überleben Neuladen; Speicher am Handy begrenzt"
+    ]
+  },
+  "screens": [
+    {
+      "id": "wechsler",
+      "title": "Fenster-Wechsler",
+      "anatomy": [
+        "Fenster-Knopf mit Zahl im Kopf",
+        "Griff über dem Dock (wischen = vorheriges/nächstes)",
+        "Wechsler: Live-Karten mit Zustand",
+        "Neues Fenster aus den Bereichen"
+      ],
+      "primaryAction": "Zum Fenster springen",
+      "files": [
+        {
+          "fidelity": "lo",
+          "variant": "a",
+          "path": "screens/wechsler.lo.html"
+        },
+        {
+          "fidelity": "lo",
+          "variant": "b",
+          "path": "screens/wechsler.b.lo.html"
+        }
+      ]
+    },
+    {
+      "id": "ablegen",
+      "title": "Ablegen mit ⧉",
+      "anatomy": [
+        "Bereichskopf mit ⧉",
+        "Auswahl: Fenster · Nebeneinander · eigene App",
+        "Wo ⧉ überall sitzt",
+        "Regeln"
+      ],
+      "primaryAction": "Als Fenster ablegen",
+      "files": [
+        {
+          "fidelity": "lo",
+          "variant": "a",
+          "path": "screens/ablegen.lo.html"
+        }
+      ]
+    },
+    {
+      "id": "geteilt",
+      "title": "Nebeneinander (Tablet)",
+      "anatomy": [
+        "Zwei Fenster mit eigenem Kopf",
+        "Trenner zum Ziehen",
+        "Aktives Fenster markiert"
+      ],
+      "primaryAction": "Fenster nebeneinander legen",
+      "files": [
+        {
+          "fidelity": "lo",
+          "variant": "a",
+          "path": "screens/geteilt.lo.html"
+        }
+      ]
+    }
+  ],
+  "interactive": false,
+  "flow": [],
+  "gates": {
+    "overrides": []
+  },
+  "components": [],
+  "direction": {
+    "ref": "2026-12-02_swarm-automationen Richtung 1 Leitstand",
+    "tokens": {}
+  }
+}
