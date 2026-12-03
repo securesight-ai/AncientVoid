@@ -45,13 +45,23 @@ describe("recoverAll arbeitet parallel", () => {
   it("zwölf Sessions brauchen nicht zwölf Wartezeiten, höchstens sechs laufen gleichzeitig", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-recpar-"));
     const file = join(dir, "hub.db");
-    const first = new SessionManager(new HubDatabase(file), new EventStore(dir), make({ now: 0, max: 0 }), new ProcessRunner());
+    const first = new SessionManager({
+                                       db: new HubDatabase(file),
+                                       events: new EventStore(dir),
+                                       adapters: make({ now: 0, max: 0 }),
+                                       workers: new ProcessRunner(),
+                                     });
     const ids: string[] = [];
     for (let i = 0; i < 12; i++) ids.push((await first.create({ adapter: "slowrec", project: dir })).id);
     await first.shutdown({ keepWorkers: true });
 
     const inFlight = { now: 0, max: 0 };
-    const second = new SessionManager(new HubDatabase(file), new EventStore(dir), make(inFlight), new ProcessRunner());
+    const second = new SessionManager({
+                                        db: new HubDatabase(file),
+                                        events: new EventStore(dir),
+                                        adapters: make(inFlight),
+                                        workers: new ProcessRunner(),
+                                      });
     try {
       const t0 = Date.now();
       const result = await second.recoverAll();
@@ -71,10 +81,20 @@ describe("recoverAll arbeitet parallel", () => {
   it("ein fehlschlagender Adapter reißt die anderen nicht mit und wird gezählt", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-recpar-fail-"));
     const file = join(dir, "hub.db");
-    const first = new SessionManager(new HubDatabase(file), new EventStore(dir), make({ now: 0, max: 0 }), new ProcessRunner());
+    const first = new SessionManager({
+                                       db: new HubDatabase(file),
+                                       events: new EventStore(dir),
+                                       adapters: make({ now: 0, max: 0 }),
+                                       workers: new ProcessRunner(),
+                                     });
     for (let i = 0; i < 8; i++) await first.create({ adapter: "slowrec", project: dir });
     await first.shutdown({ keepWorkers: true });
-    const second = new SessionManager(new HubDatabase(file), new EventStore(dir), make({ now: 0, max: 0 }, true), new ProcessRunner());
+    const second = new SessionManager({
+                                        db: new HubDatabase(file),
+                                        events: new EventStore(dir),
+                                        adapters: make({ now: 0, max: 0 }, true),
+                                        workers: new ProcessRunner(),
+                                      });
     try {
       const result = await second.recoverAll();
       expect(result.failed + result.recovered + result.uncontrolled).toBe(8);
@@ -87,14 +107,27 @@ describe("recoverAll arbeitet parallel", () => {
   it("eine zu langsame Recovery nennt, welcher Adapter und welche Sessions die Zeit kosten", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-recdetail-"));
     const file = join(dir, "hub.db");
-    const first = new SessionManager(new HubDatabase(file), new EventStore(dir), make({ now: 0, max: 0 }), new ProcessRunner());
+    const first = new SessionManager({
+                                       db: new HubDatabase(file),
+                                       events: new EventStore(dir),
+                                       adapters: make({ now: 0, max: 0 }),
+                                       workers: new ProcessRunner(),
+                                     });
     for (let i = 0; i < 8; i++) await first.create({ adapter: "slowrec", project: dir });
     await first.shutdown({ keepWorkers: true });
 
     const lines: { level: string; msg: string; fields?: Record<string, unknown> }[] = [];
     const record = (level: string) => (msg: string, fields?: Record<string, unknown>) => void lines.push({ level, msg, ...(fields ? { fields } : {}) });
     const logger = { debug: record("debug"), info: record("info"), warn: record("warn"), error: record("error"), child: () => logger };
-    const second = new SessionManager(new HubDatabase(file), new EventStore(dir), make({ now: 0, max: 0 }), new ProcessRunner(), undefined, undefined, undefined, null, [], { logger, recoveryBudgetMs: 50 });
+    const second = new SessionManager({
+                                        db: new HubDatabase(file),
+                                        events: new EventStore(dir),
+                                        adapters: make({ now: 0, max: 0 }),
+                                        workers: new ProcessRunner(),
+                                        dailyCapUsd: null,
+                                        reportingSinks: [],
+                                        observability: { logger, recoveryBudgetMs: 50 },
+                                      });
     try {
       await second.recoverAll();
       expect(lines.some((l) => l.level === "warn" && l.msg === "recovery exceeded K7 budget")).toBe(true);

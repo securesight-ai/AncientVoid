@@ -48,7 +48,12 @@ describe("Byte-Parität Anhänge ↔ Arbeitsordner (EPIC-P92 T92.6)", () => {
     const tokens = new TokenService(db);
     token = tokens.issue("pixel").token;
     agentToken = tokens.issue("agent:pi").token;
-    sessions = new SessionManager(db, new EventStore(join(dir, "data")), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(join(dir, "data")),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     attachments = new AttachmentStore(db, join(dir, "data", "attachments"));
     app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], attachments, settings: new SettingsStore(db) });
   });

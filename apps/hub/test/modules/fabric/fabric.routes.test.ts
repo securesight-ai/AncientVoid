@@ -46,7 +46,12 @@ describe("EPIC-P96 T96.11: Fabric HTTP Observability", () => {
     dir = await mkdtemp(join(tmpdir(), "av-hub-fabric-"));
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager(db, store, new AdapterRegistry(), new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: store,
+                                          adapters: new AdapterRegistry(),
+                                          workers: new ProcessRunner(),
+                                        });
     const tokens = new TokenService(db);
     for (const [name, label] of [
       ["human", "handy"],

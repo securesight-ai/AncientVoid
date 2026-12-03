@@ -42,7 +42,12 @@ describe("client-report routes (BUG-0186)", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
     const tokens = new TokenService(db);
-    const sessions = new SessionManager(db, new EventStore(join(dir, "data")), registry, new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: new EventStore(join(dir, "data")),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                        });
     app = await createHubApp({
       sessions,
       tokens,

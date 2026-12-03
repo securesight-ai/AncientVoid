@@ -115,7 +115,12 @@ const dir = mkdtempSync(join(tmpdir(), "ancientvoid-desk-hub-"));
 const db = new HubDatabase(":memory:");
 const tokens = new TokenService(db);
 const registry = new AdapterRegistry();
-const sessions = new SessionManager(db, new EventStore(join(dir, ".data")), registry, new ProcessRunner());
+const sessions = new SessionManager({
+                                      db: db,
+                                      events: new EventStore(join(dir, ".data")),
+                                      adapters: registry,
+                                      workers: new ProcessRunner(),
+                                    });
 const app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: new DesktopService(db) });
 app.log.level = "warn";
 await app.listen({ port: 0, host: "127.0.0.1" });

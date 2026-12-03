@@ -25,11 +25,11 @@
   },
   {
     "path": "apps/hub/test/modules/terminal/terminal.test.ts",
-    "lines": 442
+    "lines": 458
   },
   {
     "path": "apps/hub/test/server.test.ts",
-    "lines": 1429
+    "lines": 1449
   },
   {
     "path": "apps/hubctl/src/backup.ts",
@@ -345,15 +345,15 @@
   },
   {
     "path": "packages/core/test/modules/sessions/interrupted-session.integration.test.ts",
-    "lines": 457
+    "lines": 467
   },
   {
     "path": "packages/core/test/modules/sessions/session-manager.test.ts",
-    "lines": 1720
+    "lines": 1811
   },
   {
     "path": "packages/core/test/modules/sessions/session-queue.test.ts",
-    "lines": 446
+    "lines": 455
   },
   {
     "path": "packages/core/test/modules/swarm/swarm.test.ts",
@@ -361,7 +361,7 @@
   },
   {
     "path": "packages/core/test/modules/workspace/main-sync-scheduler.test.ts",
-    "lines": 413
+    "lines": 425
   },
   {
     "path": "packages/core/test/transcript-search.test.ts",

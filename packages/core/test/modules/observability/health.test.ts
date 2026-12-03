@@ -17,7 +17,7 @@ describe("collectHealth (T4.5-4)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy);
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const report = await collectHealth({
         startedAt: Date.now() - 1500,
@@ -45,7 +45,7 @@ describe("collectHealth (T4.5-4)", () => {
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const report = await collectHealth({
         startedAt: Date.now(),

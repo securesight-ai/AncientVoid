@@ -34,7 +34,12 @@ describe("device routes (EPIC-P42)", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
     tokens = new TokenService(db);
-    sessions = new SessionManager(db, new EventStore(join(dir, "data")), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(join(dir, "data")),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     // Kein SDK: capabilities bleiben ehrlich „nicht bereit“, die Routen melden 503 mit Grund.
     const devices = new DeviceService({ dataDir: join(dir, "data"), sdkRoot: join(dir, "gibts-nicht-sdk"), kvmPath: join(dir, "kein-kvm") });
     app = await createHubApp({ sessions, tokens, registry, devices, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data") });

@@ -37,7 +37,13 @@ describe("gateway-mcp hub_exec — real hub, real HTTP, real MCP client", () => 
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, {});
     const approvals = new ApprovalService(db, 60_000);
-    sessions = new SessionManager(db, store, registry, new ProcessRunner(), undefined, undefined, approvals);
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: store,
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                    approvals: approvals,
+                                  });
     const tokens = new TokenService(db);
     // T7.4: the gateway runs with an agent token — reads freely, requests writes.
     token = tokens.issue("agent:gateway-test").token;

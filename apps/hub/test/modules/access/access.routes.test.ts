@@ -17,7 +17,7 @@ it("nennt Pfad und Namen, nie Werte, und nur mit Token (EPIC-P97 AC-P97-1)", asy
   const db = new HubDatabase(join(dir, "hub.db"));
   const store = new EventStore(dir);
   const registry = new AdapterRegistry();
-  const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+  const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   const tokens = new TokenService(db);
   const base = { sessions, tokens, registry, store, auth: { tokens, enforceTailnetIdentity: false } };
   const app = await createHubApp({ ...base, access });
@@ -47,7 +47,7 @@ it("führt die Überwachung auf Zuruf aus und meldet ohne Session (EPIC-P97 AC-P
   const db = new HubDatabase(join(dir, "hub.db"));
   const store = new EventStore(dir);
   const registry = new AdapterRegistry();
-  const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+  const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   const tokens = new TokenService(db);
   const accessWatch = new AccessWatch({ db, scan: () => scanAccess({ home: join(dir, "home"), roots: [join(dir, "projects")] }), notify: (draft) => void sessions.pushHubNotification(draft) });
   const base = { sessions, tokens, registry, store, auth: { tokens, enforceTailnetIdentity: false } };

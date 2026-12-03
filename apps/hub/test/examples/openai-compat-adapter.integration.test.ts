@@ -28,7 +28,7 @@ describe("examples/openai-compat im Hub (BUG-0131, BUG-0144)", () => {
       { id: "local-llm", module: "./examples/adapters/openai-compat/adapter.ts", config: { baseUrl: "http://127.0.0.1:9/v1", model: "test" }, enabled: true },
       join(REPO, "ancientvoid.config.json"),
     );
-    sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     auth = { authorization: `Bearer ${tokens.issue("test-device").token}` };
     app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, store });

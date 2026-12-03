@@ -41,7 +41,13 @@ describe("P41 real execution owners", () => {
     const store = new EventStore(root);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 100, autoStopAfterEvents: 2, cycleTypes: false });
-    sessions = new SessionManager(db, store, registry, new ProcessRunner(), undefined, new WorktreeManager(join(root, "worktrees")));
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: store,
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                    workplace: new WorktreeManager(join(root, "worktrees")),
+                                  });
     const tokens = new TokenService(db); token = tokens.issue("test-device").token;
     runtime = createHubSwarm({ sessions, dataDir: root }); await runtime.ready;
     automations = createHubAutomationService({ dataDir: root, hostId: "host", sessions, swarm: runtime, projectRoots: [root] });

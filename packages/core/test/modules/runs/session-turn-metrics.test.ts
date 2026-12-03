@@ -39,7 +39,12 @@ describe("Zug-Messwerte im SessionManager (EPIC-P21 T21.3)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("turns", oneProcessPerTurn);
-    const manager = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
       const record = await manager.create({ adapter: "turns", project: dir, prompt: "eins" });
       await waitFor(() => manager.turnMetrics(record.id).length === 1, "erster Zug gemessen");

@@ -48,7 +48,12 @@ describe("hub route — Session reparieren", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("flaky", () => adapter);
-    const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: new EventStore(dir),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                        });
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
     agentToken = tokens.issue("agent:mcp").token;

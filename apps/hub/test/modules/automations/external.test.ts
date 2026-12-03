@@ -43,7 +43,12 @@ describe("external jobs endpoint (EPIC-P73, ADR-0094)", () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-external-"));
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager(db, store, new AdapterRegistry(), new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: store,
+                                          adapters: new AdapterRegistry(),
+                                          workers: new ProcessRunner(),
+                                        });
     const tokens = new TokenService(db);
     headers = { authorization: `Bearer ${tokens.issue("test-device").token}` };
     const externalJobs = new ExternalJobsService({
@@ -94,7 +99,12 @@ describe("external jobs endpoint ohne Quellen (EPIC-P73)", () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-external-off-"));
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager(db, store, new AdapterRegistry(), new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: store,
+                                          adapters: new AdapterRegistry(),
+                                          workers: new ProcessRunner(),
+                                        });
     const tokens = new TokenService(db);
     const app = await createHubApp({ sessions, tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir });
     try {

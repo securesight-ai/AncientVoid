@@ -30,7 +30,12 @@ describe("media routes (T10.5.1/T10.5.6)", () => {
     const tokens = new TokenService(db);
     const settings = new SettingsStore(db);
     const attachments = new AttachmentStore(db, join(dir, "attachments"));
-    sessions = new SessionManager(db, new EventStore(join(dir, ".data")), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(join(dir, ".data")),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     const stt = (async () => new Response(JSON.stringify({ segments: [{ start: 6.1, end: 9, text: "Tests mit npm." }] }), { status: 200 })) as unknown as typeof fetch;
     media = new MediaJobs(db, { dir: join(dir, "media"), attachments, stt: { url: "http://127.0.0.1:1/inference", fetch: stt }, limits: { maxBytes: 200_000 } });
     app = await createHubApp({ sessions, tokens, registry, approvals: new ApprovalService(db), attachments, settings, auth: { tokens, enforceTailnetIdentity: false }, media: { media, capabilities: { stt: true, summary: false, vision: false } } });

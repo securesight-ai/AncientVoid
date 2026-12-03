@@ -45,7 +45,7 @@ describe("vault routes (integration, EPIC-P49/P101)", () => {
       },
       async stop() {},
     }));
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     await sessions.recoverAll();
     const tokens = new TokenService(db);
     token = tokens.issue("mensch").token;

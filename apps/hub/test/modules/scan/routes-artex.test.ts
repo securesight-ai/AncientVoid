@@ -48,7 +48,12 @@ async function build(db: HubDatabase): Promise<{ app: FastifyInstance; sessions:
   const fs = await import("node:fs/promises");
   const tokens = new TokenService(db);
   const registry = new AdapterRegistry();
-  const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+  const sessions = new SessionManager({
+                                        db: db,
+                                        events: new EventStore(dir),
+                                        adapters: registry,
+                                        workers: new ProcessRunner(),
+                                      });
   const approvals = new ApprovalService(db);
   const config: ScanServiceConfig = {
     backendUrl: null,

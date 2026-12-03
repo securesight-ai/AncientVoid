@@ -34,7 +34,7 @@ describe.skipIf(process.platform === "win32")("Entire-Routen", () => {
     const db = new HubDatabase(join(hub, "hub.db"));
     const store = new EventStore(join(hub, "sessions"));
     const registry = new AdapterRegistry();
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
     app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, store, projectRoots: [base], dataDir: hub });

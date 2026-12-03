@@ -1,0 +1,89 @@
+/**
+ * EPIC-P101 T101.19 — wireSessions bindet Ports und onDecision.
+ */
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MAIN_SYNC_DEFAULTS, basicFeatures, type Adapter } from "@ancientvoid/contracts";
+import {
+  AdapterRegistry,
+  ApprovalService,
+  EventStore,
+  HubDatabase,
+  WorktreeManager,
+} from "@ancientvoid/core";
+import { ProcessRunner } from "@ancientvoid/workers";
+import { wireSessions } from "../src/composition/sessions.ts";
+
+const dirs: string[] = [];
+afterEach(async () => {
+  await Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true })));
+});
+
+function idleAdapter(): Adapter {
+  return {
+    id: "idle",
+    version: "0.0.1",
+    capabilities: () => ({
+      reasoning: false,
+      tools: false,
+      cost: false,
+      steer: true,
+      usage: false,
+      nativeDiscovery: "none",
+      nativeResume: "none",
+      features: basicFeatures({ followUp: true, interrupt: true }),
+    }),
+    async start(_s, ctx) {
+      return { sessionId: ctx.sessionId };
+    },
+    async steer() {
+      return { ok: true };
+    },
+    async status() {
+      return { state: "healthy" };
+    },
+    async stop() {},
+  };
+}
+
+describe("wireSessions (T101.19)", () => {
+  it("abonniert approvals.onDecision für steer.prompt", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "av-wire-sessions-"));
+    dirs.push(dir);
+    const db = new HubDatabase(":memory:");
+    const approvals = new ApprovalService(db);
+    const registry = new AdapterRegistry();
+    registry.register("idle", () => idleAdapter());
+    const sessions = wireSessions({
+      db,
+      events: new EventStore(dir),
+      adapters: registry,
+      workers: new ProcessRunner(),
+      workplace: new WorktreeManager(join(dir, "wt")),
+      approvals,
+      requireStepApprovals: false,
+      dailyCapUsd: null,
+      reportingSinks: [],
+      observability: {},
+      mirrorDataDir: dir,
+      defaultPermissionMode: null,
+      mainSyncSettings: () => ({ ...MAIN_SYNC_DEFAULTS }),
+      pforte: null,
+      toolPermissions: { approvals, timeoutMs: 60_000, autoApprove: true },
+      aiTitles: null,
+      notifier: () => undefined,
+    });
+    const apply = vi.spyOn(sessions, "applyApprovedSteer").mockResolvedValue({ ok: true });
+    try {
+      const req = approvals.create("sess-1", "write", "steer.prompt", "prompt freigeben");
+      expect(approvals.decide(req.id, "approve", "tok", "pixel").ok).toBe(true);
+      await approvals.drainDecisionEffects();
+      expect(apply).toHaveBeenCalledWith(req.id, "pixel");
+    } finally {
+      apply.mockRestore();
+      await sessions.shutdown();
+    }
+  });
+});

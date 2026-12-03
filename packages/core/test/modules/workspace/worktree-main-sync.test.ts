@@ -238,19 +238,18 @@ describe("EPIC-P67 T67.2 — Stufe 1 im SessionManager (Events, worktreeSha, K7)
     registry.register("idle", idleAdapter);
     const worktrees = new WorktreeManager(join(out, `sm-${Math.random().toString(36).slice(2, 8)}`));
     const manager = new SessionManager(
-      db,
-      new EventStore(out),
-      registry,
-      new ProcessRunner(),
-      undefined,
-      worktrees,
-      undefined,
-      null,
-      [],
-      {},
-      undefined,
-      null,
-      mainSync === null ? undefined : () => mainSync,
+      {
+        db: db,
+        events: new EventStore(out),
+        adapters: registry,
+        workers: new ProcessRunner(),
+        workplace: worktrees,
+        dailyCapUsd: null,
+        reportingSinks: [],
+        observability: {},
+        defaultPermissionMode: null,
+        mainSyncSettings: mainSync === null ? undefined : () => mainSync,
+      },
     );
     return { manager, cleanup: () => manager.shutdown() };
   }

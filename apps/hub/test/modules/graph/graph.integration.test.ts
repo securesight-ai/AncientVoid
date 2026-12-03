@@ -41,7 +41,7 @@ describe("graph routes (integration, EPIC-P48)", () => {
       },
       async stop() {},
     }));
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     await sessions.recoverAll();
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;

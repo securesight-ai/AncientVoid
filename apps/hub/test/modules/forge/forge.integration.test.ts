@@ -70,7 +70,13 @@ describe("forge routes (integration, glab-Stub)", () => {
     const store = new EventStore(join(base, "hub", "sessions"));
     const registry = new AdapterRegistry();
     registry.register("rec", () => recordingAdapter());
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner(), undefined, new WorktreeManager(join(base, "hub", "worktrees")));
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: store,
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                          workplace: new WorktreeManager(join(base, "hub", "worktrees")),
+                                        });
     await sessions.recoverAll();
     const tokens = new TokenService(db);
     const issued = tokens.issue("test-device").token;

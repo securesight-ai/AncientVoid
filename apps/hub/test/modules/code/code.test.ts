@@ -37,7 +37,12 @@ describe("code routes (T7.6)", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
     const tokens = new TokenService(db);
-    sessions = new SessionManager(db, new EventStore(join(dir, "data")), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(join(dir, "data")),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data"), actions: [ActionDefinition.parse({ id: "srv", label: "Server", kind: "tool", argv: ["sh", "-c", "sleep 30"], longRunning: true })] });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;

@@ -50,7 +50,12 @@ describe("Routen: Dark-Automationen verwaltet nur ein Mensch", () => {
     writeFileSync(join(dir, "hub.config.json"), JSON.stringify({ darkFactory: { enabled: false } }));
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager(db, store, new AdapterRegistry(), new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: store,
+                                          adapters: new AdapterRegistry(),
+                                          workers: new ProcessRunner(),
+                                        });
     const tokens = new TokenService(db);
     for (const [name, label] of [["human", "handy"], ["fleet", "fleet:home"], ["agent", "agent:mcp"], ["automation", "automation:x"]] as const) auth[name] = { authorization: `Bearer ${tokens.issue(label).token}` };
     const automations = new AutomationService({ root: join(dir, "automations"), hostId: "host-test", launcher: { launch: async () => ({ ok: true }) }, prechecker: { run: async () => null } });

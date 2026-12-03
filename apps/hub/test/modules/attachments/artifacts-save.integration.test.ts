@@ -76,7 +76,12 @@ describe("Ergebnis sichern: Route, Policy, Freigabe (EPIC-P92 T92.7)", () => {
     const tokens = new TokenService(db);
     token = tokens.issue("pixel").token;
     agentToken = tokens.issue("agent:pi").token;
-    sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(dir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     const approvals = new ApprovalService(db);
     sessions.enableToolPermissions({ approvals, timeoutMs: 1000 });
     attachments = new AttachmentStore(db, join(dir, "attachments"));

@@ -17,7 +17,7 @@ it("hält Start, Nachricht und Warteschlange an, bevor etwas gespeichert wird (E
   const store = new EventStore(dir);
   const registry = new AdapterRegistry();
   registry.register("dummy", createAdapter);
-  const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+  const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   sessions.enableAccess(access);
   const tokens = new TokenService(db);
   const app = await createHubApp({ sessions, tokens, registry, store, access, projectRoots: [dir], auth: { tokens, enforceTailnetIdentity: false } });

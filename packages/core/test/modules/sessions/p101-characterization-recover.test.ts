@@ -124,7 +124,12 @@ describe("T101.17 Charakterisierung — Stop vs. Native-Binding", () => {
     };
     const registry = new AdapterRegistry();
     registry.register("nativey", () => adapter);
-    const sessions = new SessionManager(new HubDatabase(":memory:"), new EventStore(dir), registry, new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: new HubDatabase(":memory:"),
+                                          events: new EventStore(dir),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                        });
     try {
       const rec = await sessions.create({ adapter: "nativey", project: dir, prompt: "x" });
       await waitFor(() => sessions.get(rec.id)?.nativeSessionId === "native-keep");
@@ -182,14 +187,24 @@ describe("T101.17 Charakterisierung — recoverAll mit überlebendem Worker", ()
     });
     const registry = new AdapterRegistry();
     registry.register("persist", makeAdapter);
-    const first = new SessionManager(new HubDatabase(file), new EventStore(dir), registry, runner);
+    const first = new SessionManager({
+                                       db: new HubDatabase(file),
+                                       events: new EventStore(dir),
+                                       adapters: registry,
+                                       workers: runner,
+                                     });
     const rec = await first.create({ adapter: "persist", project: dir, prompt: "läuft" });
     expect(runner.alive.has(rec.id)).toBe(true);
     await first.shutdown({ keepWorkers: true });
 
     const secondRegistry = new AdapterRegistry();
     secondRegistry.register("persist", makeAdapter);
-    const second = new SessionManager(new HubDatabase(file), new EventStore(dir), secondRegistry, runner);
+    const second = new SessionManager({
+                                        db: new HubDatabase(file),
+                                        events: new EventStore(dir),
+                                        adapters: secondRegistry,
+                                        workers: runner,
+                                      });
     try {
       const result = await second.recoverAll();
       expect(result).toMatchObject({ recovered: 1, failed: 0, uncontrolled: 0 });
@@ -244,14 +259,24 @@ describe("T101.17 Charakterisierung — recoverAll mit überlebendem Worker", ()
     });
     const registry = new AdapterRegistry();
     registry.register("orphan", () => makeAdapter(true));
-    const first = new SessionManager(new HubDatabase(file), new EventStore(dir), registry, runner);
+    const first = new SessionManager({
+                                       db: new HubDatabase(file),
+                                       events: new EventStore(dir),
+                                       adapters: registry,
+                                       workers: runner,
+                                     });
     const rec = await first.create({ adapter: "orphan", project: dir, prompt: "x" });
     await first.shutdown({ keepWorkers: true });
 
     runner.alive.set(rec.id, idleProc());
     const secondRegistry = new AdapterRegistry();
     secondRegistry.register("orphan", () => makeAdapter(false));
-    const second = new SessionManager(new HubDatabase(file), new EventStore(dir), secondRegistry, runner);
+    const second = new SessionManager({
+                                        db: new HubDatabase(file),
+                                        events: new EventStore(dir),
+                                        adapters: secondRegistry,
+                                        workers: runner,
+                                      });
     try {
       const result = await second.recoverAll();
       expect(result.uncontrolled + result.recovered).toBeGreaterThanOrEqual(1);

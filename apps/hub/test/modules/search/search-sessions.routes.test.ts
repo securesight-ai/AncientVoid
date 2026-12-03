@@ -26,7 +26,7 @@ let token: string;
 async function buildApp(search?: { transcript: SessionTextIndex }): Promise<FastifyInstance> {
   const registry = new AdapterRegistry();
   const tokens = new TokenService(db);
-  sessions = new SessionManager(db, store, registry, new ProcessRunner());
+  sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   token = tokens.issue("pixel").token;
   return await createHubApp({
     sessions,
@@ -271,7 +271,12 @@ describe("GET /api/search/all", () => {
     const registry = new AdapterRegistry();
     token = tokens.issue("pixel").token;
     const app = await createHubApp({
-      sessions: new SessionManager(db, new EventStore(dataDir), registry, new ProcessRunner()),
+      sessions: new SessionManager({
+                                     db: db,
+                                     events: new EventStore(dataDir),
+                                     adapters: registry,
+                                     workers: new ProcessRunner(),
+                                   }),
       tokens,
       registry,
       projectRoots: [projectDir],

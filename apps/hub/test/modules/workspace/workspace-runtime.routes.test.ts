@@ -80,7 +80,14 @@ describe("hub routes — Workspace-Status/Logs/Retry + Preview-Proxy (T29.6)", (
     registry.register("p29-routes", () => adapter);
     const worktrees = new WorktreeManager(out);
     approvals = new ApprovalService(new HubDatabase(":memory:"));
-    sessions = new SessionManager(db, new EventStore(eventsDir), registry, new ProcessRunner(), undefined, worktrees, approvals);
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(eventsDir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                    workplace: worktrees,
+                                    approvals: approvals,
+                                  });
     const tokens = new TokenService(db);
     human = tokens.issue("jan-phone").token;
     agent = tokens.issue("agent:mcp").token;

@@ -115,7 +115,12 @@ describe("SessionManager.handover (EPIC-P21 T21.2)", () => {
     const registry = new AdapterRegistry();
     registry.register("alt", () => quiet("alt"));
     registry.register("neu", () => quiet("neu"));
-    const manager = new SessionManager(new HubDatabase(":memory:"), new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: new HubDatabase(":memory:"),
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
       const source = await manager.create({ adapter: "alt", project: dir, prompt: "Aufgabe X" });
       const draft = await manager.handoverDraft(source.id);
@@ -155,7 +160,12 @@ describe("SessionManager.handover (EPIC-P21 T21.2)", () => {
     const registry = new AdapterRegistry();
     registry.register("alt", () => dark);
     registry.register("neu", () => next);
-    const manager = new SessionManager(new HubDatabase(":memory:"), new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: new HubDatabase(":memory:"),
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
       const source = await manager.create({ adapter: "alt", project: dir, prompt: "Dark" });
       await manager.handover(source.id, { adapter: "neu", prompt: "Übernimm" });
@@ -187,7 +197,12 @@ describe("SessionManager.handover (EPIC-P21 T21.2)", () => {
     const registry = new AdapterRegistry();
     registry.register("alt", () => quota);
     registry.register("neu", () => quiet("neu"));
-    const manager = new SessionManager(new HubDatabase(":memory:"), new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: new HubDatabase(":memory:"),
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
       const source = await manager.create({ adapter: "alt", project: dir, prompt: "Galaxie fertigstellen" });
       for (let i = 0; i < 50 && manager.get(source.id)?.status !== "error"; i++) await new Promise((r) => setTimeout(r, 20));
@@ -222,7 +237,12 @@ describe("SessionManager.handover (EPIC-P21 T21.2)", () => {
     };
     const registry = new AdapterRegistry();
     registry.register("flaky", () => flaky);
-    const manager = new SessionManager(new HubDatabase(":memory:"), new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: new HubDatabase(":memory:"),
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
       const source = await manager.create({ adapter: "flaky", project: dir, prompt: "Aufgabe Y" });
       await manager.stop(source.id, "tester");

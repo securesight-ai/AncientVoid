@@ -47,7 +47,12 @@ describe("local speech-to-text route (T10.2)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     const tokens = new TokenService(db);
-    sessions = new SessionManager(db, new EventStore(join(dir, ".data")), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(join(dir, ".data")),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     const fetchFake = (async (url: string, init?: RequestInit) => {
       // BUG-0214: der Hub fragt den Lebenszeichen-Pfad des Erkenners ab, bevor er
       // "verfuegbar" behauptet. Ein echter Dienst antwortet dort ohne Ton.

@@ -26,7 +26,12 @@ describe("GET /api/statistics (EPIC-P56)", () => {
     registry.register("dummy", createDummy, { eventsPerSecond: 50, autoStopAfterEvents: 6 });
     const tokens = new TokenService(db);
     token = tokens.issue("pixel").token;
-    sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(dir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     return await createHubApp({
       sessions,
       tokens,

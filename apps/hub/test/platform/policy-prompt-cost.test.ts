@@ -31,7 +31,12 @@ describe("policy: prompt cost loop (BUG-0110)", () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-prompt-cost-"));
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager(db, store, new AdapterRegistry(), new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: store,
+                                          adapters: new AdapterRegistry(),
+                                          workers: new ProcessRunner(),
+                                        });
     const tokens = new TokenService(db);
     agentToken = tokens.issue("agent:audit").token;
     humanToken = tokens.issue("test-device").token;

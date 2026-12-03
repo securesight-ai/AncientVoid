@@ -63,7 +63,16 @@ describe("ADR-0033 SessionManager", () => {
   const make = async (registry: AdapterRegistry, defaultMode: string | null) => {
     const root = await mkdtemp(join(tmpdir(), "ancientvoid-configure-"));
     const db = new HubDatabase(":memory:");
-    const sessions = new SessionManager(db, new EventStore(root), registry, new ProcessRunner(), undefined, undefined, undefined, null, [], {}, undefined, defaultMode);
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: new EventStore(root),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                          dailyCapUsd: null,
+                                          reportingSinks: [],
+                                          observability: {},
+                                          defaultPermissionMode: defaultMode,
+                                        });
     return { root, db, sessions, done: async () => { await sessions.shutdown(); await rm(root, { recursive: true, force: true }); } };
   };
 

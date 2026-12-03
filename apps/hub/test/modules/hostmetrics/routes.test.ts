@@ -40,7 +40,12 @@ async function hub(opts: { hostMetrics?: HostMetricsService; peers?: { hostId: s
   const db = new HubDatabase(":memory:");
   const registry = new AdapterRegistry();
   const tokens = new TokenService(db);
-  const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+  const sessions = new SessionManager({
+                                        db: db,
+                                        events: new EventStore(dir),
+                                        adapters: registry,
+                                        workers: new ProcessRunner(),
+                                      });
   const fleet = new FleetStore(db, tokens);
   fleet.peers = () => (opts.peers ?? []).map((p) => ({ ...p, protocolVersion: 1, pairedAt: "" }));
   const app = await createHubApp({ sessions, tokens, registry, fleet, ...(opts.hostMetrics ? { hostMetrics: opts.hostMetrics } : {}), auth: { tokens, enforceTailnetIdentity: false } });

@@ -63,7 +63,12 @@ describe("Pentest-Routen (/api/pentest)", () => {
     const db = new HubDatabase(":memory:");
     tokens = new TokenService(db);
     const registry = new AdapterRegistry();
-    sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(dir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     const approvals = new ApprovalService(db);
     let scan: ScanService | undefined;
     if (withScan) {

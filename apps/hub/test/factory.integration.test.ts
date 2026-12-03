@@ -55,7 +55,13 @@ describe("Factory-Start (T26.5, ADR-0043)", () => {
         return { ...caps, features: { ...caps.features, modelChoice: "start" } };
       } };
     }, { eventsPerSecond: 100, autoStopAfterEvents: 5 });
-    sessions = new SessionManager(db, store, registry, new ProcessRunner(), undefined, new WorktreeManager(join(dir, "worktrees")));
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: store,
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                    workplace: new WorktreeManager(join(dir, "worktrees")),
+                                  });
     tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
     app = await createHubApp({
@@ -169,7 +175,7 @@ describe("Factory-Start (T26.5, ADR-0043)", () => {
     registry2.register("claude", createDummy, { eventsPerSecond: 100, autoStopAfterEvents: 5 });
     const loops2 = new LoopRegistry();
     loops2.register(securesight);
-    const sessions2 = new SessionManager(db2, store2, registry2, new ProcessRunner());
+    const sessions2 = new SessionManager({ db: db2, events: store2, adapters: registry2, workers: new ProcessRunner() });
     const tokens2 = new TokenService(db2);
     const token2 = tokens2.issue("test-device-2").token;
     const app2 = await createHubApp({

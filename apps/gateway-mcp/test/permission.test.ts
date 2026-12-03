@@ -23,7 +23,12 @@ describe("permission bridge (T7.2)", () => {
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
     const approvals = new ApprovalService(db);
     const tokens = new TokenService(db);
-    const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: new EventStore(dir),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                        });
     sessions.enableToolPermissions({ approvals, timeoutMs: 60_000 });
     const app = await createHubApp({ sessions, tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } });
     await app.listen({ port: 0, host: "127.0.0.1" });

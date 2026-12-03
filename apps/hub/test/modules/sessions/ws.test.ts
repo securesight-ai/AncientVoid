@@ -43,7 +43,7 @@ describe("ws.ts createTailHandler — BUG-0007 network-aware drop-on-slow", () =
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 100, autoStopAfterEvents: 0, giantEvery: 0 });
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const record = await sessions.create({ adapter: "dummy", project: dir });
     return {
       sessions,

@@ -26,7 +26,12 @@ describe("push routes (T8.3)", () => {
     const db = new HubDatabase(":memory:");
     const tokens = new TokenService(db);
     const registry = new AdapterRegistry();
-    sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(dir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     const settings = new SettingsStore(db);
     const push = new PushService(db, settings, { sender: async (s) => (sent.push(s.endpoint), { statusCode: 201 }) });
     app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], settings, push });

@@ -34,7 +34,12 @@ describe("file viewer + diagnostics routes (EPIC-P46)", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
     const tokens = new TokenService(db);
-    sessions = new SessionManager(db, new EventStore(join(dir, "data")), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(join(dir, "data")),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data"), trust: new ProjectTrustStore(db) });
     token = tokens.issue("pixel").token;
   });

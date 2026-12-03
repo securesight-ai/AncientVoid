@@ -34,7 +34,7 @@ const db = new HubDatabase(":memory:");
 const store = new EventStore(dir);
 const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE, autoStopAfterEvents: 0, giantEvery: 0 });
-const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
 const tokens = new TokenService(db);
 const { token } = tokens.issue("k2-windows");
 const app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, pwaDir: join(repoRoot, "apps/pwa/dist") });

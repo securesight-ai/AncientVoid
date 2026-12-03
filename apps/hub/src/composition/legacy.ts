@@ -19,6 +19,7 @@ import { resolve, dirname } from "node:path";
 import type { WorkerRunner, DiscoverySource } from "@ancientvoid/contracts";
 import type { Startable, Stoppable } from "./lifecycle.ts";
 import { wireVault } from "./vault.ts";
+import { wireSessions } from "./sessions.ts";
 import {
   Gatekeeper,
   PushService,
@@ -36,7 +37,6 @@ import {
   secretsFilePath,
   HubDatabase,
   acquireHubPidLock,
-  SessionManager,
   SessionTextIndex,
   TokenService,
   WebAuthnStore,
@@ -296,35 +296,9 @@ export async function wireLegacy(): Promise<LegacyComposition> {
         wartetMs: e.wartetMs ?? null,
       }),
   });
-  const sessions = new SessionManager(
-    db,
-    store,
-    registry,
-    runner,
-    undefined,
-    worktrees,
-    config.requireStepApprovals ? approvals : undefined,
-    config.dailyCapUsd,
-    reportingSinks,
-    // T17.4: the steer wait travels with the rest of the observability bag.
-    { logger: logger.child({ component: "sessions" }), metrics, autoResumeInterrupted: config.autoResumeInterrupted, steerWaitMs: config.steerWaitMs, automaticCompaction: () => settings.get(compactionSettingsKey) === "true" },
-    opencodeDataDir,
-    config.defaultPermissionMode,
-    // EPIC-P67 Stufe 1: Basis neuer Worktrees ist origin/<Hauptbranch>, nach
-    // effektiven Einstellungen (global + Projekt-Override, ADR-0088).
-    mainSyncService.resolver(),
-    // BUG-0272: nur wenn konfiguriert — sonst exakt das bisherige Verhalten.
-    config.inference?.gate ? inferenzPforte : undefined,
-  );
-  // EPIC-P29 / ADR-0051 §2: die Manifest-Freigabe braucht die Queue IMMER —
-  // `requireStepApprovals` steuert nur das steer.prompt-Gate, nicht ob ein
-  // Workspace überhaupt startet (gleiche Figur wie enableToolPermissions).
-  sessions.enableWorkspaceApprovals(approvals);
-
-  // T7.2 / ADR-0018 §3: providers ask before a tool runs — always through
-  // the approval queue, independent of requireStepApprovals.
+  // T7.2 / ADR-0018 §3 + T7.9 / ADR-0024 + T8.3 / ADR-0026 + T101.19:
+  // Gatekeeper, Assistent und Push vor wireSessions — keine enable*-Nachinjektion.
   const loopHost = config.server.host === "0.0.0.0" ? "127.0.0.1" : config.server.host;
-  // T7.9 (ADR-0024): every tool request is labelled before it is shown.
   const gk = config.gatekeeper;
   const gatekeeperKey = gk.model?.apiKeyFile ? (await readFile(resolve(gk.model.apiKeyFile.replace(/^~(?=\/)/, homedir())), "utf8").catch(() => "")).split("\n")[0]?.trim() : undefined;
   if (gk.model?.apiKeyFile && !gatekeeperKey) logger.warn("gatekeeper key file unreadable — model calls will fail (fail-closed)", { file: gk.model.apiKeyFile });
@@ -335,26 +309,43 @@ export async function wireLegacy(): Promise<LegacyComposition> {
         minConfidence: gk.minConfidence,
       })
     : undefined;
-  // T9.2: the same local model serves text commands unless one is set apart.
   const assistantCfg = config.assistant.model ?? gk.model;
   const assistantKey = assistantCfg?.apiKeyFile ? (await readFile(resolve(assistantCfg.apiKeyFile.replace(/^~(?=\/)/, homedir())), "utf8").catch(() => "")).split("\n")[0]?.trim() : undefined;
-  // BUG-0272 Rest: dieselbe Pforte für die hub-internen Nutzer dieser Modell-URL
-  // (Titel, Befehle, Analyse) — als Hintergrund, hinter laufenden Zügen.
   const assistantModel = assistantCfg ? { url: assistantCfg.url, model: assistantCfg.model, ...(assistantKey ? { apiKey: assistantKey } : {}), ...(config.inference?.gate ? { pforte: inferenzPforte } : {}) } : undefined;
-  sessions.enableAiTitles(assistantModel);
-  sessions.enableToolPermissions({
+  const push = new PushService(db, settings, { hostId: config.hostId ?? toHostId(hostname()), subject: config.push.subject });
+  const sessions = wireSessions({
+    db,
+    events: store,
+    adapters: registry,
+    workers: runner,
+    workplace: worktrees,
     approvals,
-    timeoutMs: config.toolApprovalTimeoutMs,
-    ...(config.toolApprovals === "auto" ? { autoApprove: true } : {}),
-    bridge: createPermissionBridge({ tokens, hubUrl: `http://${loopHost}:${config.server.port}`, dir: resolve(dataDir, "bridges") }),
-    ...(gatekeeper ? { gatekeeper } : {}),
+    requireStepApprovals: config.requireStepApprovals,
+    dailyCapUsd: config.dailyCapUsd,
+    reportingSinks,
+    observability: {
+      logger: logger.child({ component: "sessions" }),
+      metrics,
+      autoResumeInterrupted: config.autoResumeInterrupted,
+      steerWaitMs: config.steerWaitMs,
+      automaticCompaction: () => settings.get(compactionSettingsKey) === "true",
+    },
+    mirrorDataDir: opencodeDataDir,
+    defaultPermissionMode: config.defaultPermissionMode,
+    mainSyncSettings: mainSyncService.resolver(),
+    pforte: config.inference?.gate ? inferenzPforte : null,
+    toolPermissions: {
+      approvals,
+      timeoutMs: config.toolApprovalTimeoutMs,
+      ...(config.toolApprovals === "auto" ? { autoApprove: true } : {}),
+      bridge: createPermissionBridge({ tokens, hubUrl: `http://${loopHost}:${config.server.port}`, dir: resolve(dataDir, "bridges") }),
+      ...(gatekeeper ? { gatekeeper } : {}),
+    },
+    aiTitles: assistantModel ?? null,
+    notifier: (n) => push.notify(n),
   });
-
   // T7.10 (ADR-0022): uploaded files, local extraction first, Gemini only
   // with a key the user set in the PWA settings.
-  // T8.3 (ADR-0026): Web Push — off until a person turns it on.
-  const push = new PushService(db, settings, { hostId: config.hostId ?? toHostId(hostname()), subject: config.push.subject });
-  sessions.onNotification((n) => push.notify(n));
   // BUG-0074/0075: der Hub starb an Heap-OOM ohne Vorwarnung — Stufenwechsel stehen jetzt im Log und in /api/health.
   watchMemory((check, previous) =>
     logger[check.level === "critical" ? "error" : check.level === "warn" ? "warn" : "info"](`hub heap ${previous} → ${check.level}`, {

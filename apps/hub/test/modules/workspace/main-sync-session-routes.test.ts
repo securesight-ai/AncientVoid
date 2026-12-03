@@ -66,7 +66,13 @@ describe("main-sync session routes", () => {
       },
       async stop() {},
     }));
-    sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner(), undefined, new WorktreeManager(join(dir, "wt")));
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(dir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                    workplace: new WorktreeManager(join(dir, "wt")),
+                                  });
     app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:cli").token;
@@ -188,7 +194,12 @@ describe("main-sync session routes", () => {
       },
       async stop() {},
     }));
-    const direct = new SessionManager(db2, new EventStore(dir), registry2, new ProcessRunner());
+    const direct = new SessionManager({
+                                        db: db2,
+                                        events: new EventStore(dir),
+                                        adapters: registry2,
+                                        workers: new ProcessRunner(),
+                                      });
     const bare = await createHubApp({ sessions: direct, tokens: tokens2, registry: registry2, auth: { tokens: tokens2, enforceTailnetIdentity: false } });
     const record = await direct.create({ adapter: "idle", project: dir, prompt: "direkt" }, "pc");
     const deadline = Date.now() + 8000;

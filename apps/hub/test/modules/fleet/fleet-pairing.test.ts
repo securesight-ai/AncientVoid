@@ -23,7 +23,12 @@ async function hub(hostId: string): Promise<Hub> {
   const db = new HubDatabase(":memory:");
   const registry = new AdapterRegistry();
   registry.register("dummy", createDummy, { eventsPerSecond: 20, autoStopAfterEvents: 0 });
-  const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+  const sessions = new SessionManager({
+                                        db: db,
+                                        events: new EventStore(dir),
+                                        adapters: registry,
+                                        workers: new ProcessRunner(),
+                                      });
   const tokens = new TokenService(db);
   const token = tokens.issue("phone").token;
   const app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId });

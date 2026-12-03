@@ -201,7 +201,18 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
     const registry = new AdapterRegistry();
     registry.register("idle", idleAdapter);
     const worktrees = new WorktreeManager(join(out, "auto"));
-    const manager = new SessionManager(db, new EventStore(join(out, "auto")), registry, new ProcessRunner(), undefined, worktrees, undefined, null, [], {}, undefined, null, () => settings({ checkIntervalMin: 5 }));
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(join(out, "auto")),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                         workplace: worktrees,
+                                         dailyCapUsd: null,
+                                         reportingSinks: [],
+                                         observability: {},
+                                         defaultPermissionMode: null,
+                                         mainSyncSettings: () => settings({ checkIntervalMin: 5 }),
+                                       });
     try {
       // Session startet per Stufe-1 auf origin/main (fetch-base)
       const record = await manager.create({ adapter: "idle", project: repo, prompt: "arbeite" }, "pc");

@@ -57,7 +57,16 @@ describe("hub route — Token-Bilanz (BUG-0184)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("zaehler", () => adapter);
-    const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner(), undefined, undefined, undefined, null, [], {}, undefined, "auto");
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: new EventStore(dir),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                          dailyCapUsd: null,
+                                          reportingSinks: [],
+                                          observability: {},
+                                          defaultPermissionMode: "auto",
+                                        });
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
     app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });

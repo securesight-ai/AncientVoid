@@ -61,7 +61,12 @@ describe("T101.17 Charakterisierung — Warteschlange", () => {
     };
     const registry = new AdapterRegistry();
     registry.register("turny", () => adapter);
-    const sessions = new SessionManager(new HubDatabase(":memory:"), new EventStore(dir), registry, new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: new HubDatabase(":memory:"),
+                                          events: new EventStore(dir),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                        });
     try {
       const rec = await sessions.create({ adapter: "turny", project: dir });
       expect(sessions.get(rec.id)?.status).toBe("working");
@@ -118,7 +123,14 @@ describe("T101.17 Charakterisierung — Freigabe-Fluss", () => {
     registry.register("rec", () => adapter);
     const db = new HubDatabase(":memory:");
     const approvals = new ApprovalService(db);
-    const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner(), 60_000, undefined, approvals);
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: new EventStore(dir),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                          heartbeatIntervalMs: 60_000,
+                                          approvals: approvals,
+                                        });
     try {
       const rec = await sessions.create({ adapter: "rec", project: dir, budgetUsd: 1 });
       const pending = await sessions.requestBudgetTopUp(rec.id, 5, "mehr Luft", "jan");
@@ -175,7 +187,12 @@ describe("T101.17 Charakterisierung — Freigabe-Fluss", () => {
     registry.register("asky", () => adapter);
     const db = new HubDatabase(":memory:");
     const approvals = new ApprovalService(db);
-    const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: new EventStore(dir),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                        });
     sessions.enableToolPermissions({ approvals, timeoutMs: 60_000 });
     try {
       const rec = await sessions.create({ adapter: "asky", project: dir });

@@ -71,7 +71,14 @@ describe("EPIC-P29 T29.3: SessionManager-Integration", () => {
     register(registry);
     const worktrees = new WorktreeManager(out);
     const approvals = new ApprovalService(new HubDatabase(":memory:"));
-    const manager = new SessionManager(new HubDatabase(dbFile ?? ":memory:"), new EventStore(eventsDir), registry, new ProcessRunner(), undefined, worktrees, approvals);
+    const manager = new SessionManager({
+                                         db: new HubDatabase(dbFile ?? ":memory:"),
+                                         events: new EventStore(eventsDir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                         workplace: worktrees,
+                                         approvals: approvals,
+                                       });
     // Crash-Tests setzen abandoned.value = true: kein kontrolliertes
     // shutdown() (das wäre ein sanfter Stopp, kein Hard-Kill).
     const abandoned = { value: false };
@@ -220,7 +227,13 @@ describe("EPIC-P29 T29.3: SessionManager-Integration", () => {
         },
         async stop() {},
       }));
-      const bare = new SessionManager(new HubDatabase(":memory:"), new EventStore(bareEvents), registry, new ProcessRunner(), undefined, f.worktrees, undefined);
+      const bare = new SessionManager({
+                                        db: new HubDatabase(":memory:"),
+                                        events: new EventStore(bareEvents),
+                                        adapters: registry,
+                                        workers: new ProcessRunner(),
+                                        workplace: f.worktrees,
+                                      });
       const other = new ApprovalService(new HubDatabase(":memory:"));
       bare.enableWorkspaceApprovals(other);
       const record = await bare.create({ adapter: "p29-sm", project: f.repo, prompt: "los" });
@@ -274,7 +287,14 @@ describe("EPIC-P29 T29.3: SessionManager-Integration", () => {
 
       const registry2 = new AdapterRegistry();
       f.register(registry2);
-      const manager2 = new SessionManager(new HubDatabase(dbPath), new EventStore(f.eventsDir), registry2, new ProcessRunner(), undefined, f.worktrees, f.approvals);
+      const manager2 = new SessionManager({
+                                            db: new HubDatabase(dbPath),
+                                            events: new EventStore(f.eventsDir),
+                                            adapters: registry2,
+                                            workers: new ProcessRunner(),
+                                            workplace: f.worktrees,
+                                            approvals: f.approvals,
+                                          });
       try {
         const recovered = await manager2.recoverAll();
         const eventKinds = await kinds(manager2, record.id);

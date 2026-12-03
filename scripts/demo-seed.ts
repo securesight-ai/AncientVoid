@@ -131,7 +131,12 @@ async function main() {
   registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
   const eventsDir = join(root, "events");
   mkdirSync(eventsDir, { recursive: true });
-  const sessions = new SessionManager(db, new EventStore(eventsDir), registry, new ProcessRunner());
+  const sessions = new SessionManager({
+                                        db: db,
+                                        events: new EventStore(eventsDir),
+                                        adapters: registry,
+                                        workers: new ProcessRunner(),
+                                      });
   const tokens = new TokenService(db);
   const { token } = tokens.issue("demo-camera");
   const fleet = new FleetStore(db, tokens);

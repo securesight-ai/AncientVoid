@@ -55,7 +55,12 @@ describe("eigene Modelle und Endpunkte (ADR-0060)", () => {
     registry.register("cursor", () => adapter("cursor", async () => {
       throw new Error("Command failed: cursor-agent --list-models\nError: Authentication required. Run 'agent login'.");
     }));
-    sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(dir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], settings: new SettingsStore(db) });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;

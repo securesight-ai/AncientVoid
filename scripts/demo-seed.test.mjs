@@ -22,7 +22,12 @@ describe("demo-seed (EPIC-P62 T62.3)", () => {
       const db = new HubDatabase(":memory:");
       const registry = new AdapterRegistry();
       registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
-      const sessions = new SessionManager(db, new EventStore(join(root, "ev")), registry, new ProcessRunner());
+      const sessions = new SessionManager({
+                                            db: db,
+                                            events: new EventStore(join(root, "ev")),
+                                            adapters: registry,
+                                            workers: new ProcessRunner(),
+                                          });
       const tokens = new TokenService(db);
       const { token } = tokens.issue("demo-camera");
       const fleet = new FleetStore(db, tokens);

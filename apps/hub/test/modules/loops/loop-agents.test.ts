@@ -95,7 +95,12 @@ describe("loops: Standard-Agenten statt Freitext (ADR-0140)", () => {
     loops.register(hubLoop);
     registry.register(`loop:${hubLoop.id}`, () => loopAsAdapter(hubLoop, { stateDir: join(dir, "loops"), agents: () => loopAgents(registry) }));
     const approvals = new ApprovalService(db);
-    sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(dir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     sessions.enableToolPermissions({ approvals, timeoutMs: 60_000 });
     app = await createHubApp({ sessions, tokens, registry, approvals, loops, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir] });
     human = tokens.issue("pixel").token;

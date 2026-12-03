@@ -33,7 +33,12 @@ describe("browser routes (EPIC-P39)", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
     const tokens = new TokenService(db);
-    sessions = new SessionManager(db, new EventStore(join(dir, "data")), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(join(dir, "data")),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     const browser = new BrowserService({ dataDir: join(dir, "data"), portsFor: async () => [], launcher: async () => { throw new Error("Executable doesn't exist (Test)"); } });
     app = await createHubApp({ sessions, tokens, registry, browser, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data") });
     human = tokens.issue("pixel").token;

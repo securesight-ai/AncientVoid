@@ -20,7 +20,12 @@ describe("GET /api/aimetrics (EPIC-P59)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     tokens = new TokenService(db);
-    sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(dir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     token = tokens.issue("pixel").token;
     return await createHubApp({ sessions, tokens, registry, ...(aimetrics ? { aimetrics } : {}), auth: { tokens, enforceTailnetIdentity: false } });
   }

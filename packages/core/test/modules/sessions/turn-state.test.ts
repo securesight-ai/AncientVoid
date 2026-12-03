@@ -45,7 +45,12 @@ describe("turn state (T5.4)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("turns", oneProcessPerTurn);
-    const manager = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
       const record = await manager.create({ adapter: "turns", project: dir, prompt: "eins" });
       expect(manager.get(record.id)?.status).toBe("working");
@@ -71,7 +76,12 @@ describe("turn state (T5.4)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("turns", oneProcessPerTurn);
-    const manager = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
       const record = await manager.create({ adapter: "turns", project: dir, prompt: "FAIL" });
       await waitFor(() => manager.get(record.id)?.status === "interrupted", "unexpected exit classified");
@@ -88,7 +98,12 @@ describe("turn state (T5.4)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("turns", () => ({ ...oneProcessPerTurn(), status: async () => ({ state: "down" as const }) }));
-    const manager = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
       const record = await manager.create({ adapter: "turns", project: dir, prompt: "FAIL AGENT_ERROR" });
       await waitFor(() => manager.get(record.id)?.status === "error", "agent failure classified");
@@ -110,7 +125,12 @@ describe("turn state (T5.4)", () => {
     const registry = new AdapterRegistry();
     let stops = 0;
     registry.register("turns", () => ({ ...oneProcessPerTurn(), stop: async () => void stops++ }));
-    const manager = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
     const record = await manager.create({ adapter: "turns", project: dir, prompt: "eins" });
     // BUG-0218: unter parallelen Forks kann die Working-Markierung nach

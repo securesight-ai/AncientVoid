@@ -32,7 +32,7 @@ const db = new HubDatabase(":memory:");
 const store = new EventStore(dir);
 const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE });
-const manager = new SessionManager(db, store, registry, new ProcessRunner());
+const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
 
 const counts = new Map();
 console.log(`K8 loadtest: ${SESSIONS} sessions × ${RATE} ev/s × ${SECONDS}s`);

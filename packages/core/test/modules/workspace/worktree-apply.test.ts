@@ -45,7 +45,13 @@ async function setup() {
   const registry = new AdapterRegistry();
   registry.register("idle", idle);
   const worktrees = new WorktreeManager(out);
-  const manager = new SessionManager(db, new EventStore(out), registry, new ProcessRunner(), undefined, worktrees);
+  const manager = new SessionManager({
+                                       db: db,
+                                       events: new EventStore(out),
+                                       adapters: registry,
+                                       workers: new ProcessRunner(),
+                                       workplace: worktrees,
+                                     });
   const record = await manager.create({ adapter: "idle", project: repo, prompt: "Baue die Punkteanzeige" }, "pc");
   const wt = worktrees.pathFor(record.id);
   const deadline = Date.now() + 5000;

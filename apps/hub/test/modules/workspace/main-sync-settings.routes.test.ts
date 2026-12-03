@@ -28,7 +28,12 @@ describe("main-sync settings routes", () => {
     const db = new HubDatabase(":memory:");
     tokens = new TokenService(db);
     const registry = new AdapterRegistry();
-    sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(dir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     mainSync = new MainSyncSettingsService(new SettingsStore(db));
     app = await createHubApp({
       sessions,
@@ -93,7 +98,12 @@ describe("main-sync settings routes", () => {
     const db2 = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     const bare = await createHubApp({
-      sessions: new SessionManager(db2, new EventStore(dir), registry, new ProcessRunner()),
+      sessions: new SessionManager({
+                                     db: db2,
+                                     events: new EventStore(dir),
+                                     adapters: registry,
+                                     workers: new ProcessRunner(),
+                                   }),
       tokens: localTokens,
       registry,
       auth: { tokens: localTokens, enforceTailnetIdentity: false },

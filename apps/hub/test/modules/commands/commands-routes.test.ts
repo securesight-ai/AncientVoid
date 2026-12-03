@@ -38,7 +38,12 @@ describe("text commands (T9.2/T9.3)", () => {
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
     const tokens = new TokenService(db);
     const approvals = new ApprovalService(db);
-    sessions = new SessionManager(db, new EventStore(join(dir, ".data")), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(join(dir, ".data")),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     sessions.enableToolPermissions({ approvals, timeoutMs: 60_000 });
     const fetchFake = (async (_url: string, init?: RequestInit) => {
       const { messages } = JSON.parse(String(init?.body)) as { messages: { content: string }[] };

@@ -56,7 +56,12 @@ describe("TTS proxy routes (T75.2/T75.3)", () => {
     const registry = new AdapterRegistry();
     const tokens = new TokenService(db);
     settings = new SettingsStore(db);
-    sessions = new SessionManager(db, new EventStore(join(dir, ".data")), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(join(dir, ".data")),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     const ttsFetch = (async (url: string, init: RequestInit = {}) => {
       const target = String(url);
       const fields: Record<string, string> = {};

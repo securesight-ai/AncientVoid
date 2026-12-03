@@ -71,7 +71,7 @@ describe("reviews routes (integration)", () => {
     const registry = new AdapterRegistry();
     registry.register("rec", () => recordingAdapter());
     registry.register("norf", () => recordingAdapter(false));
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     // K7 wie main.ts: Recovery aus JSONL+Snapshot VOR HTTP — sonst ist die
     // Session nach dem Neustart unbekannt.
     const recovery = await sessions.recoverAll();

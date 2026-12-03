@@ -36,7 +36,12 @@ describe("Inference-Modell-Routen (BUG-0258)", () => {
     const settings = new SettingsStore(db);
     const registry = new AdapterRegistry();
     tokens = new TokenService(db);
-    sessions = new SessionManager(db, new EventStore(join(dir, ".data")), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(join(dir, ".data")),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     calls.length = 0;
     const inferenceFetch = (async (url: string | URL, init: RequestInit = {}) => {
       const headers = init.headers as Record<string, string> | undefined;

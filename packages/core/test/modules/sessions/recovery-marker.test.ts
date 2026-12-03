@@ -59,7 +59,12 @@ describe("AC-P17-1: Marker-Zuordnung nach Hub-Restart", () => {
     const registry = new AdapterRegistry();
     registry.register("sleepa", () => sleepingAdapter("sleepa"));
     registry.register("sleepb", () => sleepingAdapter("sleepb"));
-    const first = new SessionManager(new HubDatabase(join(dir, "hub.db")), new EventStore(dir), registry, new TmuxRunner(logs));
+    const first = new SessionManager({
+                                       db: new HubDatabase(join(dir, "hub.db")),
+                                       events: new EventStore(dir),
+                                       adapters: registry,
+                                       workers: new TmuxRunner(logs),
+                                     });
     const ids: string[] = [];
     for (const adapter of ["sleepa", "sleepb", "sleepa", "sleepb"]) {
       ids.push((await first.create({ adapter, project: dir, prompt: "x" })).id);
@@ -67,7 +72,12 @@ describe("AC-P17-1: Marker-Zuordnung nach Hub-Restart", () => {
     await first.shutdown({ keepWorkers: true }); // hub gone, tmux workers alive
 
     const runner = new TmuxRunner(logs);
-    const second = new SessionManager(new HubDatabase(join(dir, "hub.db")), new EventStore(dir), registry, runner);
+    const second = new SessionManager({
+                                        db: new HubDatabase(join(dir, "hub.db")),
+                                        events: new EventStore(dir),
+                                        adapters: registry,
+                                        workers: runner,
+                                      });
     try {
       const t0 = performance.now();
       const result = await second.recoverAll();

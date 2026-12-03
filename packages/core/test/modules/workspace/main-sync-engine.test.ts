@@ -219,7 +219,18 @@ describe("EPIC-P67 T67.4 — SessionManager: Check/Apply, Gating, Journal, K7-Fa
     const registry = new AdapterRegistry();
     registry.register("a", () => adapter(busy ? 30 : 0));
     const worktrees = new WorktreeManager(join(out, name));
-    const manager = new SessionManager(db, new EventStore(join(out, name)), registry, new ProcessRunner(), undefined, worktrees, undefined, null, [], {}, undefined, null, () => ({ ...MAIN_SYNC_DEFAULTS }));
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(join(out, name)),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                         workplace: worktrees,
+                                         dailyCapUsd: null,
+                                         reportingSinks: [],
+                                         observability: {},
+                                         defaultPermissionMode: null,
+                                         mainSyncSettings: () => ({ ...MAIN_SYNC_DEFAULTS }),
+                                       });
     return manager;
   }
 
@@ -348,7 +359,12 @@ describe("EPIC-P67 T67.4 — SessionManager: Check/Apply, Gating, Journal, K7-Fa
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("a", () => adapter(0));
-    const manager = new SessionManager(db, new EventStore(join(out, "sm-direct")), registry, new ProcessRunner()); // kein WorktreeManager
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(join(out, "sm-direct")),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       }); // kein WorktreeManager
     const nonGit = await mkdtemp(join(tmpdir(), "ancientvoid-p67-nongit-"));
     try {
       const record = await manager.create({ adapter: "a", project: nonGit, prompt: "arbeite" }, "pc");

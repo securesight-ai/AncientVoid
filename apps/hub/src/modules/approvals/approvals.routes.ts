@@ -106,15 +106,12 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
       .catch((err) => {
         req.log.error({ err }, "recordApprovalDecision failed after a real decision");
       });
-    // T2.4/T2.7's ADR-0007 integration point: an approved write-class
-    // steer or budget top-up gets actually applied now — see
-    // SessionManager.applyApprovedSteer/applyApprovedBudgetTopUp's own
-    // doc comments for why this is the one place either call happens.
-    if (result.request!.status === "approved" && result.request!.action === "steer.prompt") {
-      await deps.sessions.applyApprovedSteer(result.request!.id, identity.label).catch((err) => {
-        req.log.error({ err }, "applyApprovedSteer failed after a real approval");
-      });
-    } else if (result.request!.status === "approved" && ["session.create", "session.stop", "session.park", "workspace.setup", "artifacts.save"].includes(result.request!.action)) {
+    // T101.19: steer.prompt läuft über approvals.onDecision → composition/sessions.ts.
+    await deps.approvals.drainDecisionEffects().catch((err) => {
+      req.log.error({ err }, "approval decision effects failed");
+    });
+    // T2.4/T2.7's ADR-0007: budget top-up and agent actions still apply here.
+    if (result.request!.status === "approved" && ["session.create", "session.stop", "session.park", "workspace.setup", "artifacts.save"].includes(result.request!.action)) {
       // T7.4: an agent's request, released by this human. EPIC-P29: auch die
       // Manifest-Freigabe — Setup läuft, dann startet der Agent (ADR-0051 §2).
       await deps.sessions.applyApproved(result.request!.id, identity.label).catch((err) => {

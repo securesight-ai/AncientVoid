@@ -54,7 +54,12 @@ async function hub(hostId: string): Promise<Hub> {
   const db = new HubDatabase(":memory:");
   const registry = new AdapterRegistry();
   registry.register("schreiber", () => schreiberAdapter(), {});
-  const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+  const sessions = new SessionManager({
+                                        db: db,
+                                        events: new EventStore(dir),
+                                        adapters: registry,
+                                        workers: new ProcessRunner(),
+                                      });
   const attachments = new AttachmentStore(db, join(dir, "attachments"));
   sessions.enableArtifacts({ collect: collectArtifacts, snapshot: (input) => snapshotArtifact({ attachments, ...input }) });
   const tokens = new TokenService(db);

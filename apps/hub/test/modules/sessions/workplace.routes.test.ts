@@ -46,7 +46,13 @@ describe("hub routes — Arbeitsort (EPIC-P38)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("p38-routes", () => adapter);
-    sessions = new SessionManager(db, new EventStore(eventsDir), registry, new ProcessRunner(), undefined, new WorktreeManager(out));
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(eventsDir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                    workplace: new WorktreeManager(out),
+                                  });
     const tokens = new TokenService(db);
     token = tokens.issue("jan-phone").token;
     app = await createHubApp({
