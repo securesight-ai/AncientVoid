@@ -1018,23 +1018,7 @@ addCustomModel: (body: { id: string; label?: string; adapters: string[] }) => ap
 removeCustomModel: (id: string) => api<{ ok: boolean }>(P(`/api/models/custom?id=${encodeURIComponent(id)}`), { method: "DELETE" }),
 addPiProvider: (adapterId: string, body: PiProviderBody) =>
     api<{ ok: boolean; created: boolean; backup: string | null }>(P(`/api/adapters/${encodeURIComponent(adapterId)}/provider`), { method: "POST", body: JSON.stringify(body) }),
-/** Verbindungs-Registry: VoidWarden-Instanzen (Token einmalig sichtbar) und Endpoints (Schlüssel write-only). */
-  connections: () => api<ConnectionsBody>(P("/api/connections")),
-/** EPIC-P73 (ADR-0094): GitHub-Token eintragen — schreibt die konfigurierte
-   * Token-Datei (erste Zeile, 0600); Lesen geht bewusst nicht. */
-  connectionSetGitHubToken: (token: string) =>
-    api<{ ok: true; tokenFile: string; present: boolean }>(P("/api/connections/forge/github"), { method: "PUT", body: JSON.stringify({ token }) }),
-addVoidWarden: (body: { name: string; endpoint?: string }) =>
-    api<{ connection: VoidWardenConnection; token: string }>(P("/api/connections/voidwarden"), { method: "POST", body: JSON.stringify(body) }),
-updateVoidWarden: (id: string, body: { name: string; endpoint?: string; rotate?: boolean }) =>
-    api<{ connection: VoidWardenConnection; token?: string }>(P(`/api/connections/voidwarden/${id}`), { method: "PUT", body: JSON.stringify(body) }),
-removeVoidWarden: (id: string) => api<{ ok: boolean }>(P(`/api/connections/voidwarden/${id}`), { method: "DELETE", body: "{}" }),
-addEndpoint: (body: { name: string; kind: EndpointKind; baseUrl: string; apiKey?: string | null; models: string[] }) =>
-    api<{ endpoint: EndpointEntry }>(P("/api/connections/endpoints"), { method: "POST", body: JSON.stringify(body) }),
-updateEndpoint: (id: string, body: { name: string; kind: EndpointKind; baseUrl: string; apiKey?: string | null; models: string[] }) =>
-    api<{ endpoint: EndpointEntry }>(P(`/api/connections/endpoints/${id}`), { method: "PUT", body: JSON.stringify(body) }),
-removeEndpoint: (id: string) => api<{ ok: boolean }>(P(`/api/connections/endpoints/${id}`), { method: "DELETE", body: "{}" }),
-probeEndpoint: (id: string) => api<{ endpoint: EndpointEntry }>(P(`/api/connections/endpoints/${id}/probe`), { method: "POST", body: "{}" }),
+/** T101.26: connections/* → settings/infrastructure. */
 /** EPIC-P74 (ADR-0096): Wissensquellen — Fehler kommen als 502, der Status steht danach in der Liste. */
   knowledgeSources: () => api<{ sources: KnowledgeSourceView[] }>(P("/api/knowledge/sources")),
 addKnowledgeSource: (body: KnowledgeSourceInputRaw) =>
@@ -1074,10 +1058,7 @@ projects: () => api<ProjectDiscoveryResult>(P("/api/projects")),
   createProject: (name: string) =>
     api<{ ok: boolean; created: boolean; project: DiscoveredProject }>(P("/api/projects"), { method: "POST", body: JSON.stringify({ name }) }),
 skills: (project: string) => api<{ items: SkillOrAgent[] }>(P(`/api/skills?project=${encodeURIComponent(project)}`)),
-recommendPrompt: (project: string, text: string) =>
-    api<PromptRecommendation | null>(P("/api/prompt-recommendation"), { method: "POST", body: JSON.stringify({ project, text }) }),
-saveArtifact: (body: { project: string; kind: PromptRecommendation["kind"]; name: string; description: string; draft: string }) =>
-    api<{ path: string }>(P("/api/skills"), { method: "POST", body: JSON.stringify(body) }),
+/** T101.26: recommendPrompt/saveArtifact → composer/infrastructure. */
 skillArtifact: (project: string, kind: PromptRecommendation["kind"], name: string) =>
     api<SkillArtifact>(P(`/api/skills/artifact?project=${encodeURIComponent(project)}&kind=${kind}&name=${encodeURIComponent(name)}`)),
 updateArtifact: (body: { project: string; kind: PromptRecommendation["kind"]; name: string; draft: string; baseHash: string }) =>
@@ -1092,21 +1073,7 @@ savePromptEnhancerSettings: (body: PromptEnhancerSettings) =>
     api<PromptEnhancerPreferences>(P(promptEnhancerSettingsPath), { method: "PUT", body: JSON.stringify(body) }),
 enhancePrompt: (adapter: string, project: string, text: string) =>
     api<EnhanceResult>(P("/api/prompt-enhance"), { method: "POST", body: JSON.stringify({ adapter, project, text }) }),
-/** T3.9 (Learning-Loop, lokal, "niemals Cloud, niemals Telemetrie"): one
-   * call per shown optimizer suggestion, whichever way the user decides.
-   * 501 (no dataDir configured) is swallowed by the caller — this is a
-   * best-effort local log, never something a user's send action should
-   * wait on or fail over. */
-  recordOptimizerFeedback: (entry: {
-    adapter: string;
-    project: string;
-    original: string;
-    enhanced: string;
-    decision: "accepted" | "rejected";
-    costUsd?: number;
-    latencyMs: number;
-    engine?: string;
-  }) => api<{ ok: boolean }>(P("/api/prompt-optimizer/feedback"), { method: "POST", body: JSON.stringify(entry) }),
+/** T101.26: recordOptimizerFeedback → composer/infrastructure. */
 sessions: () => api<SessionRecord[]>(P("/api/sessions")),
 session: (id: string) => api<SessionRecord>(P(`/api/sessions/${id}`)),
 discovery: (cursor = 0, limit = 50, filter: { q?: string; adapter?: string } = {}) =>
@@ -1348,25 +1315,7 @@ fileFeedbackSend: (sessionId: string, items: FileFeedbackItem[], operationId: st
     if (!res.ok) throw new Error(res.status === 409 ? "Die Datei hat sich geändert — neu laden." : `${res.status}`);
     return URL.createObjectURL(await res.blob());
   },
-/** Bilddatei von der Maschine des Hubs (Einfügen unter Linux/Wayland: die
-   * Zwischenablage enthält dort nur einen Pfad). Daraus wird eine ganz normale
-   * Datei — der bestehende Anhang-Weg (Hochladen, OCR, Fehler) bleibt unverändert. */
-  localImageFile: async (path: string): Promise<File> => {
-    const res = await fetch(P("/api/local-files/bytes"), {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${getToken()}` },
-      body: JSON.stringify({ path }),
-    });
-    if (!res.ok) {
-      const grund = await res.json().catch(() => ({}) as { error?: string });
-      throw new Error(typeof grund.error === "string" ? grund.error : `${res.status}`);
-    }
-    const typ = res.headers.get("content-type") ?? "image/png";
-    const sitzungName = path.split("/").pop() ?? "bild";
-    const ausHeader = /filename\*=UTF-8''([^;]+)/.exec(res.headers.get("content-disposition") ?? "");
-    const name = ausHeader ? decodeURIComponent(ausHeader[1]!) : sitzungName;
-    return new File([await res.blob()], name, { type: typ });
-  },
+/** T101.26: localImageFile → composer/infrastructure. */
 /** Bytes eines Bildes, das ein Werkzeug gelesen hat — ohne Revisionsprüfung,
    * weil die Vorschau die Datei so zeigt, wie sie jetzt ist. Der Token bleibt im
    * Header; in der Bild-URL steckt nie ein Geheimnis. */
