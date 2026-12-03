@@ -4,6 +4,7 @@ import { parseMarkdown, sessionFileTarget, type Block, type Inline } from "./mar
 /**
  * EPIC-P92: Datei-Links der **eigenen** Session (relativer Pfad oder `#/sessions/<id>/datei/…`)
  * werden in-app klickbar — der Kontext liefert Ziel und Öffnen; ohne Kontext bleibt der Quelltext.
+ * Genannte Pfade (nackt oder in Backticks, Nutzerwunsch 2026-12-03) folgen derselben Regel.
  */
 export interface FileLinkContext {
   sessionId: string;
@@ -23,6 +24,10 @@ function inline(nodes: Inline[], fileLinks?: FileLinkContext): ComponentChildren
         return n.text;
       case "code":
         return <code key={i}>{n.text}</code>;
+      case "file":
+        // Ohne Kontext bleibt, was vorher dastand: Text oder Code.
+        if (!fileLinks) return n.code ? <code key={i}>{n.text}</code> : n.text;
+        return dateiLink(n.path, n.code ? <code>{n.text}</code> : n.text, fileLinks, i);
       case "strong":
         return <strong key={i}>{inline(n.children, fileLinks)}</strong>;
       case "em":
@@ -31,23 +36,10 @@ function inline(nodes: Inline[], fileLinks?: FileLinkContext): ComponentChildren
         return <del key={i}>{inline(n.children, fileLinks)}</del>;
       case "link": {
         if ("internal" in n) {
-          const path = fileLinks ? sessionFileTarget(n.href, fileLinks) : null;
+          if (!fileLinks) return n.raw;
+          const path = sessionFileTarget(n.href, fileLinks);
           if (!path) return n.raw;
-          const href = fileLinks!.hrefFor(path);
-          return (
-            <a
-              key={i}
-              class="file-link"
-              href={href}
-              data-testid="file-link"
-              onClick={(e) => {
-                e.preventDefault();
-                fileLinks!.onOpen(path);
-              }}
-            >
-              {inline(n.children, fileLinks)}
-            </a>
-          );
+          return dateiLink(path, inline(n.children, fileLinks), fileLinks, i);
         }
         return (
           <a key={i} href={n.href} target="_blank" rel="noopener noreferrer nofollow">
@@ -57,6 +49,15 @@ function inline(nodes: Inline[], fileLinks?: FileLinkContext): ComponentChildren
       }
     }
   });
+}
+
+/** Ein Tipp bleibt in der App: `href` ist die Datei-Route (kopierbar), der Klick öffnet den Datei-Tab. */
+function dateiLink(path: string, children: ComponentChildren, fileLinks: FileLinkContext, key: number) {
+  return (
+    <a key={key} class="file-link" href={fileLinks.hrefFor(path)} data-testid="file-link" onClick={(e) => { e.preventDefault(); fileLinks.onOpen(path); }}>
+      {children}
+    </a>
+  );
 }
 
 function block(b: Block, fileLinks?: FileLinkContext, i = 0): ComponentChildren {

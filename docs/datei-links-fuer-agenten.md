@@ -50,6 +50,10 @@ der Arbeitsordner-Weg.
 - **Relative Ziele der eigenen Session** (EPIC-P92 T92.5): `[Bericht](output/bericht.pdf)`
   oder `#/sessions/<id>/datei/<pfad>` im Chat sind klickbar; relative Bilder in einem
   Markdown-Anhang lösen über die Quelle auf (BUG-0301).
+- **Genannte Pfade** (seit 2026-12-03): `output/bericht.pdf` nackt oder in Backticks in
+  der Antwort ist ebenfalls klickbar und öffnet den Datei-Tab — relativ zum
+  Arbeitsordner, mindestens ein Verzeichnis, mit Endung (`src/app.ts`, `src/app.ts:12`).
+  Absolute, `~/`- und `../`-Pfade sowie nackte Dateinamen ohne Verzeichnis bleiben Text.
 
 Als **nackte URL in einer eigenen Zeile** senden — nur dann verlinkt der Chat-Renderer
 (keine Backticks, kein Auslassungspunkt, vollständiges `https://`). Am Hub läuft die

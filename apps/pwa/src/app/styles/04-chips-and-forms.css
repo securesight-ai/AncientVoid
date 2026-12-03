@@ -102,6 +102,11 @@
   cursor: pointer;
 }
 
+/* Nutzerwunsch 2026-12-03: was nicht aufklappt (die Antwort steht schon vollständig da), zeigt keinen Zeiger. */
+.event.no-detail {
+  cursor: default;
+}
+
 .event-detail {
   font-family: var(--font-mono);
   margin: 6px 0 0;
