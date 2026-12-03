@@ -37,6 +37,13 @@ export type HubStatus = {
 
 export type SessionViewKind = "changes" | "files" | "report" | "forge" | "search" | "environment";
 
+export type FilesOpenPath = {
+  sessionId: string;
+  path: string;
+  hostId?: string | null;
+  sha?: string;
+};
+
 export type SessionFrame = {
   openContent: (ref: OpenContentRef) => boolean;
   openPopout: (target: PopoutTarget, drop?: { left: number; top: number }) => Promise<PopoutResult>;
@@ -53,6 +60,8 @@ export type SessionFrame = {
   getHubStatus: () => HubStatus;
   publishHubStatus: (next: Partial<HubStatus>) => void;
   subscribeHubStatus: (fn: () => void) => () => void;
+  /** P101 T101.12: Datei im Explorer ohne Feature→Feature-Import. */
+  openFilesPath: (detail: FilesOpenPath) => void;
 };
 
 const EMPTY_HUB: HubStatus = {
@@ -125,6 +134,10 @@ export function getHubStatus(): HubStatus {
 
 export function publishHubStatus(next: Partial<HubStatus>): void {
   requireFrame().publishHubStatus(next);
+}
+
+export function openFilesPath(detail: FilesOpenPath): void {
+  requireFrame().openFilesPath(detail);
 }
 
 export function useHubStatus(everyMs = 1000): HubStatus {

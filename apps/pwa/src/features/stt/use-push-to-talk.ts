@@ -6,7 +6,7 @@ import { pasteTranscript } from "./paste-target.ts";
 import { saveRecording } from "../../shared/stt-replay.ts";
 import { registerShortcut } from "../../shared/shortcuts/registry.ts";
 import {
-  EREIGNIS,
+  subscribeSttModus,
   grund as ablehnungsGrund,
   liesstModus,
   titelDesKnopfs,
@@ -48,8 +48,7 @@ export function usePushToTalk() {
   const [modus, setModus] = useState<SttModus>(() => liesstModus());
   useEffect(() => {
     const horcht = () => setModus(liesstModus());
-    window.addEventListener(EREIGNIS, horcht);
-    return () => window.removeEventListener(EREIGNIS, horcht);
+    return subscribeSttModus(horcht);
   }, []);
   const [listening, setListening] = useState(false);
   const [recording, setRecording] = useState(false);

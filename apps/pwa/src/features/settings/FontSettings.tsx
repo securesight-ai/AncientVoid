@@ -1,6 +1,6 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { APPEARANCE_EVENT, clampFontScale, FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP, FONTS, getAppearance, setAppearance, type FontId } from "../../app/appearance.ts";
+import { subscribeAppearance, clampFontScale, FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP, FONTS, getAppearance, setAppearance, type FontId } from "../../app/appearance.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { Button } from "../../shared/ui/index.ts";
 
@@ -8,8 +8,7 @@ function useAppearance() {
   const [appearance, setState] = useState(getAppearance());
   useEffect(() => {
     const sync = () => setState(getAppearance());
-    window.addEventListener(APPEARANCE_EVENT, sync);
-    return () => window.removeEventListener(APPEARANCE_EVENT, sync);
+    return subscribeAppearance(() => sync());
   }, []);
   return appearance;
 }

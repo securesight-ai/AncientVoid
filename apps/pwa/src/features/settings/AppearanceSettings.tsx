@@ -1,9 +1,9 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { applyTheme, getTheme, THEME_KEY, type Theme } from "../../app/theme.ts";
-import { applyCtxMotion, ctxMotionOn, getScale, setScale, SCALE_MAX, SCALE_MIN, SCALE_STEP } from "../../app/ui-scale.ts";
+import { applyTheme, getTheme, subscribeTheme, THEME_KEY, type Theme } from "../../app/theme.ts";
+import { applyCtxMotion, ctxMotionOn, getScale, setScale, subscribeScale, SCALE_MAX, SCALE_MIN, SCALE_STEP } from "../../app/ui-scale.ts";
 import { applyShortcutHints, shortcutHintsOn } from "../../shared/shortcut-hint.ts";
-import { applyDepth3d, depth3dOn } from "../../app/depth3d.ts";
+import { applyDepth3d, depth3dOn, subscribeDepth3d } from "../../app/depth3d.ts";
 import { AccentSetting } from "./AccentPicker.tsx";
 import { LanguageSettingRow } from "./LanguageSettings.tsx";
 import { VcsColorSettings } from "./VcsColorSettings.tsx";
@@ -16,9 +16,9 @@ export function AppearanceSettings() {
   useEffect(() => {
     const sync = () => setThemeState(getTheme());
     const storage = (e: StorageEvent) => { if (e.key === THEME_KEY || e.key === null) sync(); };
-    window.addEventListener("ancientvoid:theme", sync);
+    const offTheme = subscribeTheme(() => sync());
     window.addEventListener("storage", storage);
-    return () => { window.removeEventListener("ancientvoid:theme", sync); window.removeEventListener("storage", storage); };
+    return () => { offTheme(); window.removeEventListener("storage", storage); };
   }, []);
   // EPIC-P20: the scale changes from the keyboard and wheel too — follow it.
   const [scale, setScaleState] = useState<number>(getScale());
@@ -26,11 +26,8 @@ export function AppearanceSettings() {
   const [hints, setHints] = useState<boolean>(shortcutHintsOn());
   // EPIC-P86 T86.1: Tiefenebene (Fensterflug), eigener Schalter.
   const [depth3d, setDepth3d] = useState<boolean>(depth3dOn());
-  useEffect(() => {
-    const on = (e: Event) => setScaleState((e as CustomEvent<number>).detail);
-    window.addEventListener("ancientvoid:scale", on);
-    return () => window.removeEventListener("ancientvoid:scale", on);
-  }, []);
+  useEffect(() => subscribeScale((next) => setScaleState(next)), []);
+  useEffect(() => subscribeDepth3d((on) => setDepth3d(on)), []);
 
   return (
     <SettingsSection title={t("settings.appearance")}>

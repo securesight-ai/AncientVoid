@@ -1,7 +1,8 @@
 import { fmtDateTime } from "../../shared/i18n/format.ts";
 import { t } from "../../shared/i18n/index.ts";
 import { dayLabel, needsDaySeparator } from "../../shared/i18n/day-label.ts";
-import { openWorkspaceContent, openPopout, postWindowMessage, useOpenWindows, DetachButton, PhoneWindowMenuItem, viewKindOfTab, windowFor, viewLabelOf, getHubStatus, publishHubStatus, useHubStatus } from "./frame.ts";
+import { openWorkspaceContent, openPopout, postWindowMessage, useOpenWindows, DetachButton, PhoneWindowMenuItem, viewKindOfTab, windowFor, viewLabelOf, getHubStatus, publishHubStatus, useHubStatus, openFilesPath } from "./frame.ts";
+import { subscribeCodeSearch } from "./code-search-request.ts";
 import { StatusNote } from "./StatusNote.tsx";
 import type { ComponentChildren } from "preact";
 import { InterruptedBanner } from "./InterruptedBanner.tsx";
@@ -13,6 +14,7 @@ import {
   sourcesBlock,
   sourcesOf,
   consumeSources,
+  subscribeSourceJump,
   type SourceRef,
 } from "../../shared/sources.ts";
 import { HandoverBar } from "./Handover.tsx";
@@ -558,8 +560,7 @@ export function SessionTail({
       }
     };
     jump();
-    window.addEventListener("ancientvoid:source-jump", jump);
-    return () => window.removeEventListener("ancientvoid:source-jump", jump);
+    return subscribeSourceJump(jump);
   }, [session.id, session.hostId]);
   /** EPIC-P48: im Datei-Tab geöffnete Datei (Knoten-Klick aus dem Graph). */
   const [openFile, setOpenFile] = useState<string | null>(initialFile ?? null);
@@ -1533,8 +1534,7 @@ export function SessionTail({
       if (pending?.sessionId === session.id && (!tile || activeRef.current)) selectTab("code");
     };
     check();
-    window.addEventListener("ancientvoid:code-search", check);
-    return () => window.removeEventListener("ancientvoid:code-search", check);
+    return subscribeCodeSearch(check);
   }, [session.id]);
   const [pinned, setPinned] = useState(session.pinned === true);
   const [renaming, setRenaming] = useState(false);
@@ -2636,6 +2636,14 @@ export function SessionTail({
                 target={`session=${encodeURIComponent(session.id)}`}
                 hostId={remoteHost(session.hostId) ?? null}
                 sessionId={session.id}
+                onOpenPath={(path, sha) =>
+                  openFilesPath({
+                    sessionId: session.id,
+                    path,
+                    hostId: remoteHost(session.hostId) ?? null,
+                    sha,
+                  })
+                }
               />
             ) : activeTab === "datei" ? (
               <>

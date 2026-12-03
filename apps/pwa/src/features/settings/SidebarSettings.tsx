@@ -1,6 +1,6 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { loadSidebar, saveSidebar, sidebarEntries, sidebarEvent, sidebarKey } from "./frame.ts";
+import { loadSidebar, saveSidebar, sidebarEntries, subscribeSidebar, sidebarKey } from "./frame.ts";
 import { Button } from "../../shared/ui/index.ts";
 import { SettingRow, SettingsSection, Switch } from "./parts.tsx";
 
@@ -9,14 +9,13 @@ export function SidebarSettings() {
   useEffect(() => {
     const sync = () => setPrefs(loadSidebar());
     const key = sidebarKey();
-    const event = sidebarEvent();
     const storage = (e: StorageEvent) => {
       if (e.key === key || e.key === null) sync();
     };
-    window.addEventListener(event, sync);
+    const off = subscribeSidebar(sync);
     window.addEventListener("storage", storage);
     return () => {
-      window.removeEventListener(event, sync);
+      off();
       window.removeEventListener("storage", storage);
     };
   }, []);

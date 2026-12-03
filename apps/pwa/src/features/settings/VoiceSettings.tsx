@@ -2,7 +2,7 @@ import { languageEntry, t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { recordingSupported, sttStatus } from "../../shared/local-stt.ts";
 import { speechRecognitionSupported } from "../../shared/speech.ts";
-import { EREIGNIS, grund, liesstModus, modusHinweis, setzeModus, waehlePfad, type SttFaehigkeiten, type SttModus } from "../../shared/stt-mode.ts";
+import { subscribeSttModus, grund, liesstModus, modusHinweis, setzeModus, waehlePfad, type SttFaehigkeiten, type SttModus } from "../../shared/stt-mode.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { hubApi } from "../../shared/api.ts";
 import type { TtsSettingsView } from "@ancientvoid/contracts";
@@ -28,8 +28,7 @@ export function VoiceSettings() {
   useEffect(() => {
     void sttStatus().then(setStatus);
     const horcht = () => setModus(liesstModus());
-    window.addEventListener(EREIGNIS, horcht);
-    return () => window.removeEventListener(EREIGNIS, horcht);
+    return subscribeSttModus(horcht);
   }, []);
 
   const faehigkeiten: SttFaehigkeiten = {

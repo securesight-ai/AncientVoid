@@ -7,8 +7,10 @@ import { onWorkspaceOpen, openWorkspaceContent } from "./workspace/open-content.
 
 wirePwaFrame();
 import { onLayerOpen } from "../shared/layers.ts";
+import { subscribeFreshness } from "../shared/session/freshness.ts";
+import { subscribeRestoreLayout } from "../features/settings/layout-restore.ts";
 import { peekView, popEntry, popView, rememberView } from "../shared/nav-history.ts";
-import { initPresentation, type DevicePreset } from "../features/settings/presets.ts";
+import { initPresentation } from "../features/settings/presets.ts";
 import { TooltipLayer } from "../shared/Tooltip.tsx";
 import { render } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
@@ -261,26 +263,24 @@ function Main() {
   }, []);
 
   useEffect(() => {
-    const onStale = (e: Event) => {
-      const at = new Date(String((e as CustomEvent<string>).detail ?? ""));
-      setStaleAt(Number.isNaN(at.getTime()) ? new Date() : at);
-    };
     // BUG: die Meldung verschwand nur beim „online”-Event des Browsers. Netz an,
     // Hub aber unreachable (unterwegs/Tailnet zu) → Cache-Badge erscheint; kam der
     // Hub zurück, flossen frische Daten, die Meldung blieb trotzdem stehen. Eine
     // erfolgreiche Antwort ohne Cache-Marker (api.ts) löscht sie jetzt ebenfalls.
-    const onFresh = () => {
+    const offFreshness = subscribeFreshness((next) => {
+      if (next.kind === "stale") {
+        const at = new Date(next.cachedAt);
+        setStaleAt(Number.isNaN(at.getTime()) ? new Date() : at);
+        return;
+      }
       setStaleAt(null);
       // EPIC-P57 T57.9 / K10: wann dieses Gerät den Hub zuletzt live erreicht hat — das Token-Gate nennt es bei „nicht erreichbar“.
       noteHubContact();
-    };
+    });
     const onOnline = () => setStaleAt(null);
     window.addEventListener("online", onOnline);
-    document.addEventListener("ancientvoid:stale-data", onStale);
-    document.addEventListener("ancientvoid:fresh-data", onFresh);
     return () => {
-      document.removeEventListener("ancientvoid:stale-data", onStale);
-      document.removeEventListener("ancientvoid:fresh-data", onFresh);
+      offFreshness();
       window.removeEventListener("online", onOnline);
     };
   }, []);
@@ -431,15 +431,10 @@ function Main() {
   // EPIC-P34 T34.10: eigene Fenster. Der Kanal-Handler läuft über Referenzen, damit er immer den neuesten Stand sieht.
   const latest = useRef({ ws, changeWorkspace });
   latest.current = { ws, changeWorkspace };
-  useEffect(() => {
-    const restore = (e: Event) => {
-      const layout = (e as CustomEvent<DevicePreset["layout"]>).detail;
+  useEffect(() => subscribeRestoreLayout((layout) => {
       const current = latest.current.ws;
       latest.current.changeWorkspace({ ...current, layout: layout.kind, focus: 0, sizes: { col: layout.col, row: layout.row, col2: layout.col2 } });
-    };
-    window.addEventListener("ancientvoid:restore-layout", restore);
-    return () => window.removeEventListener("ancientvoid:restore-layout", restore);
-  }, []);
+    }), []);
   const [popoutNotice, setPopoutNotice] = useState("");
   const [retryPopout, setRetryPopout] = useState<(() => void) | null>(null);
   useEffect(() => {

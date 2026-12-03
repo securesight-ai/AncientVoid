@@ -9,7 +9,8 @@ import { hostApi, hubApi, remoteHost } from "../../shared/api.ts";
 import { graphHash, sessionHash, FOUND_HASH_ALIAS } from "../../app/route.ts";
 import { HandoverModal } from "../session/Handover.tsx";
 import { TabIcon } from "../../shared/TabIcon.tsx";
-import { useOpenWindows, targetKey } from "./frame.ts";
+import { useOpenWindows, targetKey, openFilesRoot } from "./frame.ts";
+import { subscribeOverviewFilter } from "./filter.ts";
 import { isLastSession, type LastSession } from "../../shared/session/current.ts";
 import { compareByActivity, sessionsForOverview } from "./session-list.ts";
 import { compareQueue, decidableOnCard, pendingFor, quietOpen, SECTION_ORDER, SECTION_TITLE, sectionOf, type Section } from "./queue.ts";
@@ -159,11 +160,7 @@ export function Dashboard({ sessions, hosts = [], onOpen, pendingApprovals = 0, 
   const [allRecent, setAllRecent] = useState(false);
   // T9.4: "Zeig wartende Sessions" narrows the overview; the chip undoes it.
   const [statusFilter, setStatusFilter] = useState(() => sessionStorage.getItem("ancientvoid.overviewFilter") ?? "all");
-  useEffect(() => {
-    const on = (e: Event) => setStatusFilter(String((e as CustomEvent<string>).detail ?? "all"));
-    window.addEventListener("ancientvoid:overview-filter", on);
-    return () => window.removeEventListener("ancientvoid:overview-filter", on);
-  }, []);
+  useEffect(() => subscribeOverviewFilter((filter) => setStatusFilter(String(filter ?? "all"))), []);
   // EPIC-P47: Ansicht gerätelokal merken — gleiche Mechanik wie der Statusfilter.
   const [view, setView] = useState<OverviewView>(() => {
     const v = sessionStorage.getItem(VIEW_KEY);
@@ -568,7 +565,7 @@ function ProjectsView({ projects, warning, sessions }: { projects: DiscoveredPro
             <button
               class="session-open"
               type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent("ancientvoid:files-open-root", { detail: { kind: "project", path: p.path, label: p.name } }))}
+              onClick={() => openFilesRoot({ kind: "project", path: p.path, label: p.name })}
             >
               <div class="row">
                 <strong class="session-title">{p.name}</strong>

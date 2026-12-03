@@ -2,7 +2,7 @@ import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { VCS_ABBREV, VCS_PROVIDER_IDS, type VcsProviderId } from "@ancientvoid/contracts";
 import {
-  APPEARANCE_EVENT,
+  subscribeAppearance,
   DEFAULT_VCS_COLORS,
   getAppearance,
   normalizeHex,
@@ -18,8 +18,7 @@ export function VcsColorSettings() {
   const [appearance, setState] = useState<Appearance>(getAppearance());
   useEffect(() => {
     const sync = () => setState(getAppearance());
-    window.addEventListener(APPEARANCE_EVENT, sync);
-    return () => window.removeEventListener(APPEARANCE_EVENT, sync);
+    return subscribeAppearance(() => sync());
   }, []);
 
   const setColor = (id: VcsProviderId, hex: string | null) => {

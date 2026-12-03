@@ -18,12 +18,15 @@ import { wireVaultFrame } from "../features/vault/frame.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
 import {
   SIDEBAR_ENTRIES,
-  SIDEBAR_EVENT,
   SIDEBAR_KEY,
   loadSidebar,
   parseSidebar,
   saveSidebar,
+  subscribeSidebar,
 } from "./shell/sidebar.ts";
+import { requestFilesOpenPath, requestFilesOpenRoot } from "../features/files/open-requests.ts";
+import { requestOverviewFilter } from "../features/overview/filter.ts";
+import { requestCodeSearch } from "../features/session/code-search-request.ts";
 import { DetachButton } from "./windows/DetachButton.tsx";
 import { PhoneWindowMenuItem } from "./windows/PhoneWindows.tsx";
 import { pointerOutside } from "./windows/drag.ts";
@@ -95,6 +98,7 @@ export function wirePwaFrame(): void {
     viewLabel: VIEW_LABEL,
     DetachButton: Detach,
     PhoneWindowMenuItem: (props) => h(PhoneWindowMenuItem, props),
+    openFilesPath: requestFilesOpenPath,
     ...hub,
   });
 
@@ -121,7 +125,11 @@ export function wirePwaFrame(): void {
   });
   wireNyxFrame({ openPopout: popout, DetachButton: Detach });
   wireCodeFrame({ openContent });
-  wireCommandsFrame({ openContent });
+  wireCommandsFrame({
+    openContent,
+    setOverviewFilter: requestOverviewFilter,
+    requestCodeSearch,
+  });
   wireAutomationsFrame({
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
@@ -130,7 +138,11 @@ export function wirePwaFrame(): void {
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
   });
-  wireOverviewFrame({ useOpenWindows, targetKey: (t) => targetKey(asWindowTarget(t)) });
+  wireOverviewFrame({
+    useOpenWindows,
+    targetKey: (t) => targetKey(asWindowTarget(t)),
+    openFilesRoot: requestFilesOpenRoot,
+  });
   wireSettingsFrame({
     openPopout: popout,
     getOpenWindows,
@@ -146,8 +158,8 @@ export function wirePwaFrame(): void {
       ...(e.page ? { page: e.page } : {}),
       ...(e.action ? { action: e.action } : {}),
     })),
-    SIDEBAR_EVENT,
     SIDEBAR_KEY,
     parseSidebar,
+    subscribeSidebar,
   });
 }

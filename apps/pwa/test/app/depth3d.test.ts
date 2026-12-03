@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEPTH3D_EVENT, DEPTH3D_KEY, applyDepth3d, depth3dAllowed, depth3dOn, toggleDepth3d } from "../../src/app/depth3d.ts";
+import { DEPTH3D_KEY, applyDepth3d, depth3dAllowed, depth3dOn, subscribeDepth3d, toggleDepth3d } from "../../src/app/depth3d.ts";
 
 /**
  * EPIC-P86 T86.1: Ablage und Kaskade der Tiefenebene. Das Muster ist das
  * ctxMotion aus ui-scale.ts: an ist der Default, localStorage hält nur das
  * explizite „0“, jede Änderung setzt das Attribut am Wurzelelement und
- * meldet es als Ereignis (CSS in 61-depth3d.css wertet es selbst aus).
+ * meldet es den Abonnenten (CSS in 61-depth3d.css wertet es selbst aus).
  */
 
 interface FakeOptions {
@@ -19,7 +19,7 @@ function fakeDom({ stored = null, ctxMotion = "on", reduced = false }: FakeOptio
   if (stored !== null) storage.set(DEPTH3D_KEY, stored);
   const attrs = new Map<string, string>();
   const classes = new Set<string>();
-  const events: string[] = [];
+  const events: boolean[] = [];
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => storage.get(key) ?? null,
     setItem: (key: string, value: string) => void storage.set(key, value),
@@ -39,15 +39,25 @@ function fakeDom({ stored = null, ctxMotion = "on", reduced = false }: FakeOptio
     },
   });
   // Kick-Räumtimer durchgereicht — unter vi.useFakeTimers greift hier der Fake.
-  vi.stubGlobal("window", { dispatchEvent: (e: Event) => (events.push(e.type), true), setTimeout, clearTimeout });
+  vi.stubGlobal("window", { setTimeout, clearTimeout });
   vi.stubGlobal("matchMedia", () => ({ matches: reduced }));
-  return { attrs, events, classes };
+  const off = subscribeDepth3d((on) => events.push(on));
+  offs.push(off);
+  return { attrs, events, classes, off };
 }
 
-afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+// hoist so fakeDom can register cleanups before afterEach exists
+var offs: Array<() => void> = [];
+
+
+afterEach(() => {
+  for (const off of offs.splice(0)) off();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe("depth3dOn / applyDepth3d (EPIC-P86, AC-P86-2)", () => {
-  it("Standard ist an; „0“ ist aus; applyDepth3d setzt Attribut und Ereignis in beide Richtungen", () => {
+  it("Standard ist an; „0“ ist aus; applyDepth3d setzt Attribut und meldet Abonnenten", () => {
     const on = fakeDom();
     expect(depth3dOn()).toBe(true);
     expect(on.attrs.get("data-ctx-3d")).toBeUndefined();
@@ -55,7 +65,7 @@ describe("depth3dOn / applyDepth3d (EPIC-P86, AC-P86-2)", () => {
     applyDepth3d(false);
     expect(depth3dOn()).toBe(false);
     expect(on.attrs.get("data-ctx-3d")).toBe("off");
-    expect(on.events).toContain(DEPTH3D_EVENT);
+    expect(on.events).toContain(false);
 
     applyDepth3d(true);
     expect(depth3dOn()).toBe(true);

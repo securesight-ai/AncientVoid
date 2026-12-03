@@ -27,9 +27,9 @@ export type SettingsFrame = {
   loadSidebar: () => SidebarPreferences;
   saveSidebar: (value: SidebarPreferences) => void;
   SIDEBAR_ENTRIES: readonly SidebarEntry[];
-  SIDEBAR_EVENT: string;
   SIDEBAR_KEY: string;
   parseSidebar: (raw: string | null) => SidebarPreferences;
+  subscribeSidebar: (fn: () => void) => () => void;
 };
 
 let wired: SettingsFrame | null = null;
@@ -75,8 +75,8 @@ export function saveSidebar(value: SidebarPreferences) {
 export function sidebarEntries() {
   return requireFrame().SIDEBAR_ENTRIES;
 }
-export function sidebarEvent() {
-  return requireFrame().SIDEBAR_EVENT;
+export function subscribeSidebar(fn: () => void): () => void {
+  return requireFrame().subscribeSidebar(fn);
 }
 export function sidebarKey() {
   return requireFrame().SIDEBAR_KEY;

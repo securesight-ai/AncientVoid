@@ -28,7 +28,23 @@ const MAX_SOURCES = 6;
 const MAX_EXCERPT = 400;
 const MAX_BLOCK = 2048;
 
-export const SOURCES_EVENT = "ancientvoid:sources";
+const sourceListeners = new Set<(target: string) => void>();
+const jumpListeners = new Set<() => void>();
+
+/** P101 T101.12: Modul-lokal statt window-CustomEvent. */
+export function subscribeSources(fn: (target: string) => void): () => void {
+  sourceListeners.add(fn);
+  return () => {
+    sourceListeners.delete(fn);
+  };
+}
+
+export function subscribeSourceJump(fn: () => void): () => void {
+  jumpListeners.add(fn);
+  return () => {
+    jumpListeners.delete(fn);
+  };
+}
 
 const keyOf = (target: string) => `ancientvoid.sources.${target}`;
 
@@ -45,7 +61,7 @@ function read(target: string): SourceRef[] {
 function write(target: string, sources: SourceRef[]): void {
   if (sources.length === 0) localStorage.removeItem(keyOf(target));
   else localStorage.setItem(keyOf(target), JSON.stringify(sources.slice(0, MAX_SOURCES)));
-  window.dispatchEvent(new CustomEvent(SOURCES_EVENT, { detail: target }));
+  for (const fn of sourceListeners) fn(target);
 }
 
 export function addSource(target: string, ref: SourceRef): SourceRef[] {
@@ -75,14 +91,14 @@ export function useSources(target: string | undefined): SourceRef[] {
   const [sources, setSources] = useState<SourceRef[]>(() => (target ? read(target) : []));
   useEffect(() => {
     if (!target) return;
-    const sync = (e: Event) => {
-      if ((e as CustomEvent<string>).detail === target) setSources(read(target));
+    const sync = (changed: string) => {
+      if (changed === target) setSources(read(target));
     };
     setSources(read(target));
     const storage = (e: StorageEvent) => { if (e.key === keyOf(target) || e.key === null) setSources(read(target)); };
-    window.addEventListener(SOURCES_EVENT, sync);
+    const off = subscribeSources(sync);
     window.addEventListener("storage", storage);
-    return () => { window.removeEventListener(SOURCES_EVENT, sync); window.removeEventListener("storage", storage); };
+    return () => { off(); window.removeEventListener("storage", storage); };
   }, [target]);
   return sources;
 }
@@ -130,7 +146,7 @@ export function jumpToSource(source: { hash: string | null; view?: "forge" }): v
   if (!source.hash) return;
   if (source.view) sessionStorage.setItem("ancientvoid.source-view", JSON.stringify({ hash: source.hash, view: source.view }));
   location.hash = source.hash;
-  window.dispatchEvent(new CustomEvent("ancientvoid:source-jump"));
+  for (const fn of jumpListeners) fn();
 }
 
 /** Ein Ack bestätigt genau diesen Stand, nicht inzwischen hinzugefügte Quellen. */

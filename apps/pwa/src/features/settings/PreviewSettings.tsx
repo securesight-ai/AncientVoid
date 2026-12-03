@@ -1,6 +1,6 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { APPEARANCE_EVENT, DEFAULT_APPEARANCE, getAppearance, isDefaultAppearance, setAppearance } from "../../app/appearance.ts";
+import { subscribeAppearance, DEFAULT_APPEARANCE, getAppearance, isDefaultAppearance, setAppearance } from "../../app/appearance.ts";
 import { StatusDot } from "../../shared/StatusDot.tsx";
 import { SettingsSection } from "./parts.tsx";
 import { Button } from "../../shared/ui/index.ts";
@@ -13,8 +13,7 @@ export function PreviewSettings() {
   const [custom, setCustom] = useState(!isDefaultAppearance(getAppearance()));
   useEffect(() => {
     const sync = () => setCustom(!isDefaultAppearance(getAppearance()));
-    window.addEventListener(APPEARANCE_EVENT, sync);
-    return () => window.removeEventListener(APPEARANCE_EVENT, sync);
+    return subscribeAppearance(() => sync());
   }, []);
   return (
     <SettingsSection title={t("settings.preview")} class="settings-preview">

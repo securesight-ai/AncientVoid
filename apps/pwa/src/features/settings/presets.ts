@@ -1,5 +1,5 @@
 import { accentWarnings, contrastRatio, DEFAULT_APPEARANCE, FONTS, getAppearance, normalizeHex, setAppearance, type Appearance } from "../../app/appearance.ts";
-import { applyTheme, getTheme, type Theme } from "../../app/theme.ts";
+import { applyTheme, getTheme, subscribeTheme, type Theme } from "../../app/theme.ts";
 
 /** Lokal kopiert (P101 T101.11) — settings importiert nicht aus app/workspace. */
 export const LAYOUTS = ["1", "2v", "3v", "2h", "1+2", "2x2"] as const;
@@ -16,7 +16,17 @@ function parsePresetWindowTarget(raw: unknown): WindowTarget | null {
 }
 
 const PRESET_KEY = "ancientvoid.presentation.v1";
-export const PRESET_EVENT = "ancientvoid:presentation";
+
+const presetListeners = new Set<() => void>();
+
+/** P101 T101.12: Modul-lokal statt window-CustomEvent. */
+export function subscribePreset(fn: () => void): () => void {
+  presetListeners.add(fn);
+  return () => {
+    presetListeners.delete(fn);
+  };
+}
+
 export interface WindowGeometry { left: number; top: number; width: number; height: number }
 interface WindowPlacement { target: WindowTarget; geometry: WindowGeometry }
 export interface DevicePreset {
@@ -133,10 +143,10 @@ export function setPreset(p: DevicePreset): void {
   applyTheme(safe.theme);
   setAppearance(safe.appearance);
   applyPresentation(safe);
-  window.dispatchEvent(new CustomEvent(PRESET_EVENT));
+  for (const fn of presetListeners) fn();
 }
 export function initPresentation(): void {
   applyPresentation(getPreset());
-  window.addEventListener("ancientvoid:theme", () => applyPresentation(getPreset()));
+  subscribeTheme(() => applyPresentation(getPreset()));
   window.addEventListener("storage", e => { if (e.key === PRESET_KEY || e.key === "ancientvoid.theme" || e.key === null) applyPresentation(getPreset()); });
 }

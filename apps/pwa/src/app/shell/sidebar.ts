@@ -21,7 +21,16 @@ export const SIDEBAR_ENTRIES: readonly { id: string; label: string; icon: TabIco
 ];
 export interface SidebarPreferences { order: string[]; hidden: string[]; minimized: boolean }
 export const SIDEBAR_KEY = "ancientvoid.sidebar.v1";
-export const SIDEBAR_EVENT = "ancientvoid:sidebar";
+
+const sidebarListeners = new Set<() => void>();
+
+/** P101 T101.12: Modul-lokal statt window-CustomEvent. */
+export function subscribeSidebar(fn: () => void): () => void {
+  sidebarListeners.add(fn);
+  return () => {
+    sidebarListeners.delete(fn);
+  };
+}
 
 /** Like custom-rag's ordneSidebar: saved known IDs first, new entries appended. */
 export function parseSidebar(raw: string | null): SidebarPreferences {
@@ -34,5 +43,5 @@ export function parseSidebar(raw: string | null): SidebarPreferences {
 export const loadSidebar = () => parseSidebar(localStorage.getItem(SIDEBAR_KEY));
 export function saveSidebar(value: SidebarPreferences): void {
   localStorage.setItem(SIDEBAR_KEY, JSON.stringify(value));
-  window.dispatchEvent(new Event(SIDEBAR_EVENT));
+  for (const fn of sidebarListeners) fn();
 }

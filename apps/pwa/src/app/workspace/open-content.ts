@@ -1,14 +1,19 @@
 import type { TileRef } from "./tiles.ts";
 
-const EVENT = "ancientvoid:workspace-open";
+const handlers = new Set<(ref: TileRef) => boolean>();
+
 /** A mounted grid claims the request; phone and popout callers keep their existing fallback. */
 export function openWorkspaceContent(ref: TileRef): boolean {
-  return !window.dispatchEvent(new CustomEvent<TileRef>(EVENT, { detail: ref, cancelable: true }));
+  for (const open of handlers) {
+    if (open(ref)) return true;
+  }
+  return false;
 }
+
+/** P101 T101.12: Modul-lokal statt cancelable CustomEvent. */
 export function onWorkspaceOpen(open: (ref: TileRef) => boolean): () => void {
-  const listener = (e: Event) => {
-    if (open((e as CustomEvent<TileRef>).detail)) e.preventDefault();
+  handlers.add(open);
+  return () => {
+    handlers.delete(open);
   };
-  window.addEventListener(EVENT, listener);
-  return () => window.removeEventListener(EVENT, listener);
 }

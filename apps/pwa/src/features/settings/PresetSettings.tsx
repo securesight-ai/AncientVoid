@@ -1,8 +1,9 @@
 import { t } from "../../shared/i18n/index.ts";
 import { getOpenWindows, openPopout, windowGeometry, tileFractions, parseWorkspace } from "./frame.ts";
 import { useEffect, useState } from "preact/hooks";
-import { APPEARANCE_EVENT } from "../../app/appearance.ts";
-import { defaultPreset, getPreset, parsePreset, PRESET_EVENT, setPreset, type DevicePreset } from "./presets.ts";
+import { subscribeAppearance } from "../../app/appearance.ts";
+import { requestRestoreLayout } from "./layout-restore.ts";
+import { defaultPreset, getPreset, parsePreset, setPreset, subscribePreset, type DevicePreset } from "./presets.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { Button } from "../../shared/ui/index.ts";
 
@@ -26,8 +27,11 @@ export function PresetSettings() {
   const [json, setJson] = useState("");
   useEffect(() => {
     const sync = () => update(getPreset());
-    for (const event of [PRESET_EVENT, APPEARANCE_EVENT, "ancientvoid:theme"]) window.addEventListener(event, sync);
-    return () => { for (const event of [PRESET_EVENT, APPEARANCE_EVENT, "ancientvoid:theme"]) window.removeEventListener(event, sync); };
+    const offs = [subscribePreset(sync), subscribeAppearance(() => sync())];
+    // Theme ohne features→app/theme-Import: data-theme am Wurzelelement.
+    const mo = new MutationObserver(sync);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => { for (const off of offs) off(); mo.disconnect(); };
   }, []);
   const attempt = (action: () => void) => { try { action(); setMessage("Gespeichert — nur auf diesem Gerät."); } catch (e) { setMessage(e instanceof Error ? e.message : "Speichern fehlgeschlagen."); } };
   const change = (patch: Partial<DevicePreset>) => attempt(() => setPreset({ ...p, ...patch }));
@@ -38,7 +42,7 @@ export function PresetSettings() {
   };
   const restoreLayout = (next: DevicePreset) => {
     // Nur die Anordnung ändern: belegte Kacheln und ihre Verbindungen bleiben erhalten.
-    window.dispatchEvent(new CustomEvent("ancientvoid:restore-layout", { detail: next.layout }));
+    requestRestoreLayout(next.layout);
   };
   return <SettingsSection title={t("settings.appearance_layout_presets")}>
     <p class="settings-intro dim">{t("settings.saved_on_device")}</p>

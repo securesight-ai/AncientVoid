@@ -19,7 +19,6 @@ describe("Karten-Ziele", () => {
     expect(contentHash({ sessionId: "a", content: { kind: "session", tab: "bericht" } })).toBe("#/");
   });
   it("lässt Handy und Popouts ihren Ablauf behalten; nur ein vorhandenes Grid übernimmt", () => {
-    vi.stubGlobal("window", new EventTarget());
     const ref = { sessionId: "a" };
     expect(openWorkspaceContent(ref)).toBe(false);
     const open = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);

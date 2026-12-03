@@ -6,9 +6,18 @@
  * Schließen setzt `done`. Wer den Einstieg nie sah (bestehendes Gerät mit Sessions), bekommt kein Signal.
  */
 const KEY = "ancientvoid.firstRun";
-export const FIRST_APPROVAL_EVENT = "ancientvoid:first-approval";
 
 type State = "armed" | "signal" | "done";
+
+const listeners = new Set<() => void>();
+
+/** P101 T101.12: Modul-lokal statt document-CustomEvent. */
+export function subscribeFirstApproval(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
 
 function read(): State | null {
   try {
@@ -36,7 +45,7 @@ export function armFirstRun(): void {
 export function noteApprovalDecided(): boolean {
   if (read() !== "armed") return false;
   write("signal");
-  if (typeof document !== "undefined") document.dispatchEvent(new CustomEvent(FIRST_APPROVAL_EVENT));
+  for (const fn of listeners) fn();
   return true;
 }
 

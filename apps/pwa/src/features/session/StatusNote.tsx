@@ -1,6 +1,6 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { readStatusNote, saveStatusNote, STATUS_NOTE_EVENT } from "../../shared/status-notes.ts";
+import { readStatusNote, saveStatusNote, subscribeOpenStatusNote, subscribeStatusNotes } from "../../shared/status-notes.ts";
 
 /** Persönliche Arbeitsnotiz; getrennt vom belegten Laufzeitstatus, gerätelokal wie Entwürfe. */
 export function StatusNote({ sessionId }: { sessionId: string }) {
@@ -19,10 +19,14 @@ export function StatusNote({ sessionId }: { sessionId: string }) {
       input.current?.focus();
     };
     open();
-    window.addEventListener("ancientvoid:open-status-note", open);
-    window.addEventListener(STATUS_NOTE_EVENT, sync);
+    const offOpen = subscribeOpenStatusNote(open);
+    const offNotes = subscribeStatusNotes(sync);
     window.addEventListener("storage", sync);
-    return () => { window.removeEventListener("ancientvoid:open-status-note", open); window.removeEventListener(STATUS_NOTE_EVENT, sync); window.removeEventListener("storage", sync); };
+    return () => {
+      offOpen();
+      offNotes();
+      window.removeEventListener("storage", sync);
+    };
   }, [sessionId]);
   return <div class="session-status-note" ref={panel} role="group" aria-label={t("session.work_note")}>
     <span class="setting-title">{t("session.work_note_this_device")}</span>
