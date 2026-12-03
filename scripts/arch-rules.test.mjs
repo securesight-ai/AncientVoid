@@ -62,6 +62,19 @@ describe("P101 arch rules (T101.3)", () => {
     expect(src).toMatch(/\.shared-allowlist\.json/);
   });
 
+  it("check:arch ignores known baseline and gate runs the ratchet (T101.4)", () => {
+    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+    expect(pkg.scripts["check:arch"]).toMatch(/--ignore-known/);
+    expect(pkg.scripts["check:arch-baseline"]).toMatch(/--baseline/);
+    expect(pkg.scripts["check:arch-ratchet"]).toMatch(/check-arch-ratchet\.mjs/);
+    expect(pkg.scripts.gate).toMatch(/check:arch-ratchet/);
+    const baseline = JSON.parse(
+      readFileSync(join(root, ".dependency-cruiser-known-violations.json"), "utf8"),
+    );
+    expect(Array.isArray(baseline)).toBe(true);
+    expect(baseline.length).toBeGreaterThan(0);
+  });
+
   it("fires each rule against intentional fixtures", () => {
     const report = cruiseFixtures();
     const hit = new Set((report.summary?.violations ?? []).map((v) => v.rule.name));
