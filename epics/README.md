@@ -1,4 +1,4 @@
-# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P99; P96 Dark Fabric)
+# AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P100; P96 Dark Fabric)
 
 **On hold seit 15.11.2026 (Nutzerentscheid): P30 und P31.** Beide bleiben
 im Inventar, sind aber aus Empfehlungen für die nächste Arbeit ausgeschlossen.
@@ -415,6 +415,14 @@ unberührt.
 
 ## Nutzerauftrag vom 02.12.2026 — Mockup-Werkstatt
 [P99](EPIC-P99-mockup-werkstatt-design-planung.md): Seite „Entwürfe“ mit Wireframes in echter Handy-/Tablet-/PC-Breite, Skill-Workflow und `hubctl mockup`; Prüfung (Gates, Render, Review) in M2. **abgeschlossen am 02.12.2026** (Tracker #701; Abnahme am Gerät → P000/T000.53); 5–7 Agenten-Wochen.
+
+## Nutzerauftrag vom 03.12.2026 — Session-Nebenstatus (Sub-Agents, Background, Cron)
+
+[P100](EPIC-P100-session-nebenstatus.md) ergänzt Session-Karten um drei farbige
+Nebenstatus (Sub-Agents, Background Task, Cron), wenn die Session „bereit“
+wirkt, aber parallele Arbeit oder geplante Validierung hängt; plus einklappbare
+Story-Sektion. **offen (beauftragt 03.12.2026)**; Quer-Epic auf P43/Activity
+(ADR-0074/0076) und P41; Geräteabnahme → P000/T000.54. Geschätzt 1–2 Agenten-Wochen.
 
 ## Reihenfolge & Gating
 

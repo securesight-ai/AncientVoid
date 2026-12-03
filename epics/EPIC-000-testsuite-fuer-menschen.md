@@ -399,6 +399,15 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   Hell/Dunkel, Prototyp durchklicken, Prüfstatus lesbar, nach Flugmodus bleibt
   der letzte Stand mit „Stand von …“ sichtbar. Beleg: Datum, Geräte, Urteil.
 
+### Übernommen aus EPIC-P100 (2026-12-03)
+
+- [ ] **T000.54 — P100 Nebenstatus auf Session-Karten am Gerät.**
+  (Herkunft: [EPIC-P100](EPIC-P100-session-nebenstatus.md))
+  Session mit laufendem Background-Job, Subagent und geplantem Cron auf Handy
+  und PC: „bereit“ bleibt lesbar, die drei farbigen Nebenstatus erscheinen;
+  einklappbare Story-Sektion aufklappen und Einträge prüfen. Beleg: Datum,
+  Geräte, Urteil.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine
