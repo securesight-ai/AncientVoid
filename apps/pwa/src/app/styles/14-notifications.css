@@ -299,6 +299,17 @@
   -webkit-user-select: text;
 }
 
+/* Zweckzeile unter dem Hinweistext; der Anleitungsknopf darunter als eigener Tipp. */
+.access-purpose {
+  display: block;
+  margin-top: 2px;
+}
+.event .access-ask {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--text-sm);
+}
+
 .toast-more {
   pointer-events: auto;
   align-self: flex-end;
