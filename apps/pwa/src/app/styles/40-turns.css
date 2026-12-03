@@ -201,6 +201,18 @@
   font-size: var(--text-sm);
 }
 
+/* BUG-0346: die Verdichtung ist eine Fussnote am Zugende — klein und dim, damit sie
+ * nie als letzter (und damit als „die“) Satz eines Zugs gelesen wird. */
+.turn-kontext {
+  margin: var(--space-1) 0;
+  color: var(--fg-dim);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 :root[data-conn="off"] .turn-step-mark.running {
   animation-play-state: paused;
 }

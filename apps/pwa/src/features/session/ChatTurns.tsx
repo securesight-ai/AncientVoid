@@ -32,6 +32,7 @@ export function itemFirstSeq(item: ChatItem): number {
   if (item.kind === "event") return item.event.seq;
   if (item.kind === "unknown") return item.firstSeq;
   if (item.kind === "artifacts") return item.seq;
+  if (item.kind === "kontext") return item.seq;
   const first = item.entries[0];
   if (!first) return 0;
   return first.kind === "note" ? first.event.seq : Math.min(first.step.use?.seq ?? Infinity, first.step.result?.seq ?? Infinity);
@@ -41,6 +42,7 @@ export function itemLastSeq(item: ChatItem): number {
   if (item.kind === "event") return item.event.seq;
   if (item.kind === "unknown") return item.firstSeq + item.count - 1;
   if (item.kind === "artifacts") return item.seq;
+  if (item.kind === "kontext") return item.seq;
   const last = item.entries.at(-1);
   if (!last) return 0;
   return last.kind === "note" ? last.event.seq : Math.max(last.step.use?.seq ?? 0, last.step.result?.seq ?? 0);
@@ -123,6 +125,10 @@ export function ChatTurns({
             <EventRow event={item.event} expanded={expanded.has(item.event.seq)} onToggleExpand={() => onToggleExpand(item.event.seq)} toolResult={undefined} onJump={onJump} sessionRef={sessionRef} showActor={multiActor} fileLinks={fileLinks} hostId={hostId ?? null} />
           ) : item.kind === "artifacts" ? (
             <ArtifactCards item={item} sessionId={sessionId} hostId={hostId} onOpenFile={onOpenFile} />
+          ) : item.kind === "kontext" ? (
+            <div class="turn-kontext" data-seq={item.seq}>
+              <span>{item.text}</span>
+            </div>
           ) : item.kind === "unknown" ? (
             <div class="turn-unknown" data-seq={item.firstSeq}>
               <span>
