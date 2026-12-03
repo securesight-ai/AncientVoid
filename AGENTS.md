@@ -30,6 +30,8 @@ bestehen, auch wenn andere Epics oder Vorgänger inzwischen grün sind.
    (PRD §9, K1–K10). Epic-Scopes in `epics/EPIC-P*.md` gelten.
 6. **Fail loud:** Unbekannte Provider-Formate, Adapter-Ausfälle etc. werden
    als Events/Status sichtbar, nie still gedroppt.
+7. **`shared/` ist Anti-Pattern, Grenzen sind erzwungen** ([EPIC-P101](epics/EPIC-P101-architektur-feature-schichten.md) §3.2/§3.8): Ausnahmen nur per ADR, Akzeptanz durch einen Menschen und Code-Owner-Review.
+   Agenten tragen keine ein, legen nichts Neues in `shared/` an und lockern keine Grenz-/DI-Regel (kein `eslint-disable`) — Bedarf als Issue melden, bis dahin im Feature kopieren.
 
 ## Conventions
 

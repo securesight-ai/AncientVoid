@@ -424,6 +424,16 @@ wirkt, aber parallele Arbeit oder geplante Validierung hängt; plus einklappbare
 Story-Sektion. **offen (beauftragt 03.12.2026)**; Quer-Epic auf P43/Activity
 (ADR-0074/0076) und P41; Geräteabnahme → P000/T000.54. Geschätzt 1–2 Agenten-Wochen.
 
+## Nutzerauftrag vom 03.12.2026 — Architektur: Features mit vier Schichten
+
+[P101](EPIC-P101-architektur-feature-schichten.md) baut Frontend und Backend in
+Features mit presentation/application/domain/infrastructure um; Grenz-, Shared-
+und DI-Regeln brechen den Build (Editor, pre-push, CI). Grundlage:
+[Analyse](../docs/2026-12-03_architekturanalyse.md) (Note 5) und
+[Redesign](../docs/2026-12-03_architekturredesign.md). **offen (beauftragt
+03.12.2026)**; wartet auf ADR-0146; verhaltensneutral, K1/K2/K7/K8 als
+Regressionsnetz. Geschätzt 5–7 Agenten-Wochen.
+
 ## Reihenfolge & Gating
 
 Reihenfolge: **P0 → P1 → P1.5 → P1.6 → P2 → P3 → P4 → P4.5 → P5 → P6 → P7 → P8 → P9 → P10 → P10.5 → P11 → P12 → P13 → P14 → P15 → P16 → P17 → P18 → P19 → P21 → P22 → P23 → P24 → P26** (P13/P14/P17/P18/P19 unabhängig: Adaptermuster aus P3, Worktree-Hygiene bzw. Laufzeit-Robustheit auf bestehendem P5/P7/P15-Code; P16 ist die Handy-Liste, kein Start vor geklärter P12-Abnahme).
