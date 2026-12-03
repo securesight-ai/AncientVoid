@@ -94,6 +94,20 @@ describe("P101 arch rules (T101.3)", () => {
     expect(pkg.scripts.lint).toMatch(/check:eslint-disable-arch/);
   });
 
+  it("pre-push runs check:arch; max-lines Ausnahmeliste + gate (T101.7)", () => {
+    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+    expect(pkg.scripts["check:max-lines"]).toMatch(/check-max-lines\.mjs/);
+    expect(pkg.scripts.gate).toMatch(/check:max-lines/);
+    const prePush = readFileSync(join(root, ".githooks/pre-push"), "utf8");
+    expect(prePush).toMatch(/check:arch/);
+    const exceptions = JSON.parse(
+      readFileSync(join(root, ".max-lines-exceptions.json"), "utf8"),
+    );
+    expect(Array.isArray(exceptions)).toBe(true);
+    expect(exceptions.length).toBeGreaterThan(0);
+    expect(exceptions.some((e) => e.path.includes("SessionTail.tsx"))).toBe(true);
+  });
+
   it("fires each rule against intentional fixtures", () => {
     const report = cruiseFixtures();
     const hit = new Set((report.summary?.violations ?? []).map((v) => v.rule.name));

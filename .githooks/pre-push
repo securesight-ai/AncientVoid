@@ -1,5 +1,5 @@
 #!/bin/sh
-# Lint und Typecheck vor jedem Push (AGENTS.md: Pflicht vor jedem Commit-Vorschlag).
+# Lint, Typecheck und check:arch vor jedem Push (AGENTS.md + EPIC-P101 T101.7).
 # Tests und E2E laufen bewusst nicht hier: `npm run gate` / Skill `gates`.
 # Reine Branch-Löschungen (`git push --delete`) werden nicht geprüft.
 zero=0000000000000000000000000000000000000000
@@ -8,4 +8,4 @@ while read -r _ local_sha _ _; do
   [ "$local_sha" != "$zero" ] && update=1
 done
 [ "$update" = 1 ] || exit 0
-npm run -s lint && npm run -s typecheck
+npm run -s lint && npm run -s typecheck && npm run -s check:arch
