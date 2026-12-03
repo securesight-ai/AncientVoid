@@ -4,6 +4,7 @@ import type { ComponentSearchResult, DesignPlan, MockupFidelity, MockupScreen, M
 import { hubApi } from "../../shared/api.ts";
 import { EmptyState } from "../../shared/ui/index.ts";
 import { CUSTOM_DEVICE, FONT_FACTORS, findingsOfScreen, parseFindingKey, readCheckReport, addNote, flowTrigger, nextScreen, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, mediaBreakpoints, multiDevices, oriented, renderPath, screenFile, variantsOf } from "./mockups-model.ts";
+import { mockupTarget, sessionTargets, targetFromHash } from "./mockups-model.ts";
 import type { CheckReport, DeviceSize, MockupMode, MockupNote, MockupScheme } from "./mockups-model.ts";
 
 const KEY = "ancientvoid.mockups.v1";
@@ -24,15 +25,16 @@ const saveProject = (project: string | null): void => {
   }
 };
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
-const target = (project: string): string => `project=${encodeURIComponent(project)}`;
+const target = mockupTarget;
 
 /**
  * EPIC-P99 (ADR-0144): Entwürfe — Wireframes und Mockups eines Projekts in Handy-, Tablet- und PC-Breite.
  * Liste der Sätze aus `docs/mockups/`, darunter der Betrachter mit echten Geräte-Breiten.
  */
 export function MockupsPage() {
-  const [project, setProject] = useState<string | null>(loadProject);
+  const [project, setProject] = useState<string | null>(() => targetFromHash(location.hash) ?? loadProject());
   const [projects, setProjects] = useState<{ name: string; path: string }[]>([]);
+  const [sessions, setSessions] = useState<{ key: string; label: string }[]>([]);
   const [sets, setSets] = useState<MockupSetSummary[] | null>(null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState<string | null>(null);
@@ -44,6 +46,10 @@ export function MockupsPage() {
     hubApi
       .projects()
       .then((r) => alive && setProjects(r.projects.map((p) => ({ name: p.name, path: p.path }))))
+      .catch(() => undefined);
+    hubApi
+      .sessions()
+      .then((r) => alive && setSessions(sessionTargets(r)))
       .catch(() => undefined);
     return () => {
       alive = false;
@@ -79,7 +85,7 @@ export function MockupsPage() {
     saveProject(path);
     setOpen(null);
   };
-  const label = (path: string): string => projects.find((p) => p.path === path)?.name ?? path;
+  const label = (path: string): string => projects.find((p) => p.path === path)?.name ?? sessions.find((x) => x.key === path)?.label ?? path;
   const opened = sets?.find((s) => s.id === open) ?? null;
 
   return (
@@ -92,11 +98,25 @@ export function MockupsPage() {
             <option value="" disabled>
               {t("mockups.choose_project_option")}
             </option>
-            {projects.map((p) => (
-              <option key={p.path} value={p.path}>
-                {label(p.path)}
-              </option>
-            ))}
+            <optgroup label={t("mockups.group_projects")}>
+              {projects.map((p) => (
+                <option key={p.path} value={p.path}>
+                  {label(p.path)}
+                </option>
+              ))}
+            </optgroup>
+            {sessions.length > 0 && (
+              <optgroup label={t("mockups.group_sessions")}>
+                {sessions.map((x) => (
+                  <option key={x.key} value={x.key}>
+                    {x.label}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {project && !projects.some((p) => p.path === project) && !sessions.some((x) => x.key === project) && (
+              <option value={project}>{label(project)}</option>
+            )}
           </select>
         </label>
       </header>

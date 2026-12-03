@@ -1,1 +1,1 @@
-export { createHubSwarm, type HubSwarm } from "./swarm-service.ts";
+export { createHubSwarm, createSwarmSessionPort, type HubSwarm } from "./swarm-service.ts";

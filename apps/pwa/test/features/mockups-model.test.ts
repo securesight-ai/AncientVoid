@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_BREAKPOINTS, DesignPlan } from "@ancientvoid/contracts";
-import { findingsOfScreen, parseFindingKey, readCheckReport, flowTrigger, nextScreen, NOTES_MAX, NOTE_MAX, addNote, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, fitScale, mediaBreakpoints, multiDevices, oriented, screenFile, variantsOf } from "../../src/features/mockups/mockups-model.ts";
+import { DEFAULT_BREAKPOINTS, DesignPlan, type SessionRecord } from "@ancientvoid/contracts";
+import { mockupTarget, sessionTargets, targetFromHash, SESSION_TARGET_PREFIX, findingsOfScreen, parseFindingKey, readCheckReport, flowTrigger, nextScreen, NOTES_MAX, NOTE_MAX, addNote, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, fitScale, mediaBreakpoints, multiDevices, oriented, screenFile, variantsOf } from "../../src/features/mockups/mockups-model.ts";
 
 const plan = DesignPlan.parse({
   schema: 1,
@@ -170,5 +170,27 @@ describe("Prüfstatus (T99.14)", () => {
     expect(parseFindingKey("unsinn")).toBeNull();
     const own = findingsOfScreen(readCheckReport(raw)!, "start");
     expect(own.map((f) => f.rule)).toEqual(["floor.lang", "review.allgemein", "finish.z-index"]);
+  });
+});
+
+describe("Entwürfe-Quelle: Projekt oder Session-Worktree", () => {
+  const rec = (over: Record<string, unknown>) => ({ id: "abcdef1234", project: "/repos/AncientVoid", workspaceMode: "worktree", archived: false, title: null, ...over }) as unknown as SessionRecord;
+
+  it("Projektpfad fragt project=, Session-Schlüssel fragt session=", () => {
+    expect(mockupTarget("/repos/a b")).toBe("project=%2Frepos%2Fa%20b");
+    expect(mockupTarget(`${SESSION_TARGET_PREFIX}s-1`)).toBe("session=s-1");
+  });
+
+  it("nur nicht archivierte Worktree-Sessions sind wählbar, mit Titel und Projektname", () => {
+    const out = sessionTargets([rec({ title: "Mockup Swarm" }), rec({ id: "direct1", workspaceMode: "direct" }), rec({ id: "arch1", archived: true }), rec({})]);
+    expect(out).toEqual([
+      { key: "session:abcdef1234", label: "Mockup Swarm · AncientVoid" },
+      { key: "session:abcdef1234", label: "abcdef12 · AncientVoid" },
+    ]);
+  });
+
+  it("#/entwuerfe?session=<id> wählt die Session vor", () => {
+    expect(targetFromHash("#/entwuerfe?session=xyz")).toBe("session:xyz");
+    expect(targetFromHash("#/entwuerfe")).toBeNull();
   });
 });

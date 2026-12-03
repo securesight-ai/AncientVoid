@@ -2,7 +2,9 @@
 export const en = {
   "mockups.title": "Mockups",
   "mockups.dock_title": "Mockups: view wireframes and mockups at phone, tablet and desktop width (EPIC-P99)",
-  "mockups.project": "Project",
+  "mockups.project": "Project or session",
+  "mockups.group_projects": "Projects",
+  "mockups.group_sessions": "Session worktrees (not yet committed)",
   "mockups.choose_project": "Choose a project to see its mockups.",
   "mockups.choose_project_option": "Choose project …",
   "mockups.loading": "Loading mockups …",
