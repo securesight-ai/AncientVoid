@@ -113,15 +113,26 @@ Start explizit Evaluation als gültigen P32-Exit dokumentieren.
 - **AC-P32-4 (nur Go):** Native Negativtests plus Hub-E2E grün;
   PWA-Pairing/Approvals/Voice funktionieren unabhängig vom nativen Paket.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P32-5:** Wenn Zweite UI driftet: vorhandene PWA laden, Domain-Logik nicht kopieren; App-Mehrwert vor Go benennen, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM32-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P32-6:** Wenn Android beendet Hintergrundverbindung: echte Lock-/Prozessende-Tests, Zustellgarantien nur nach Messung, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM32-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P32-7:** Wenn WebView öffnet fremde Seite mit Token/Bridge: Origin-Allowlist, Keystore und automatisierte Navigations-Negativtests, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM32-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
+Planungsunsicherheiten (kein Störfall):
+- PM32-4: Planungsunsicherheit, kein Störfall — Store-/Signierbetrieb frisst Solo-Kapazität:.
+
 ## 6. Premortem (Failure-Modi + Mitigation)
 
-1. **Zweite UI driftet:** vorhandene PWA laden, Domain-Logik nicht kopieren;
+1. **PM32-1 Zweite UI driftet:** vorhandene PWA laden, Domain-Logik nicht kopieren;
    App-Mehrwert vor Go benennen.
-2. **Android beendet Hintergrundverbindung:** echte Lock-/Prozessende-Tests,
+2. **PM32-2 Android beendet Hintergrundverbindung:** echte Lock-/Prozessende-Tests,
    Zustellgarantien nur nach Messung.
-3. **WebView öffnet fremde Seite mit Token/Bridge:** Origin-Allowlist,
+3. **PM32-3 WebView öffnet fremde Seite mit Token/Bridge:** Origin-Allowlist,
    Keystore und automatisierte Navigations-Negativtests.
-4. **Store-/Signierbetrieb frisst Solo-Kapazität:** zunächst interne Android-
+4. **PM32-4 Store-/Signierbetrieb frisst Solo-Kapazität:** _(Planungsunsicherheit, kein Störfall)_ zunächst interne Android-
    Verteilung, Verantwortung und Aufwand im Go-Entscheid.
 
 ## 7. Definition of Done

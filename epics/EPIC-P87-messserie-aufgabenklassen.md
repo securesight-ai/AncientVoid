@@ -178,18 +178,29 @@ ausdrücklichen Auftrag.
 - **AC-P87-7:** Ein Kipppunkt wird nur bei n ≥ 5 und fünf Aufgaben je Klasse
   genannt, sonst „nicht bestimmbar“.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P87-8:** Wenn Wieder besteht fast alles, dann muss das System (laut Epic-Scope) sicherstellen: Stufe 1 klein halten, vor Stufe 3 schwerere Aufgabenarten bauen (← PM87-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P87-9:** Wenn Lokale Warteschlange dauert Tage (ein Lauf zur Zeit), dann muss das System (laut Epic-Scope) sicherstellen: Stufen, nur gescheiterte Zellen vertiefen (← PM87-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P87-10:** Wenn Harness-Unterschied wirkt wie Modellunterschied, dann muss das System (laut Epic-Scope) sicherstellen: Vergleiche je Variable, aider gesondert ausweisen (← PM87-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P87-11:** Wenn Kontext verrät die Lösung, dann muss das System (laut Epic-Scope) sicherstellen: Stufen beschriften, nie mischen (← PM87-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P87-12:** Wenn Anbieterbedingungen oder Kontingente ändern sich, dann muss das System (laut Epic-Scope) sicherstellen: vor jeder Serie prüfen; Ausfall zählt nie als Aufgabenfehler (← PM87-5). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P87-13:** Wenn Lösung steckt in Trainingsdaten (öffentliche Historie), dann muss das System (laut Epic-Scope) sicherstellen: `contaminationRisk` im Bericht nennen (← PM87-6). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
 ## 6. Premortem
 
-1. **Wieder besteht fast alles.** Mitigation: Stufe 1 klein halten, vor Stufe 3
+1. **PM87-1 Wieder besteht fast alles.** Mitigation: Stufe 1 klein halten, vor Stufe 3
    schwerere Aufgabenarten bauen.
-2. **Lokale Warteschlange dauert Tage** (ein Lauf zur Zeit). Mitigation: Stufen,
+2. **PM87-2 Lokale Warteschlange dauert Tage** (ein Lauf zur Zeit). Mitigation: Stufen,
    nur gescheiterte Zellen vertiefen.
-3. **Harness-Unterschied wirkt wie Modellunterschied.** Mitigation: Vergleiche je
+3. **PM87-3 Harness-Unterschied wirkt wie Modellunterschied.** Mitigation: Vergleiche je
    Variable, aider gesondert ausweisen.
-4. **Kontext verrät die Lösung.** Mitigation: Stufen beschriften, nie mischen.
-5. **Anbieterbedingungen oder Kontingente ändern sich.** Mitigation: vor jeder
+4. **PM87-4 Kontext verrät die Lösung.** Mitigation: Stufen beschriften, nie mischen.
+5. **PM87-5 Anbieterbedingungen oder Kontingente ändern sich.** Mitigation: vor jeder
    Serie prüfen; Ausfall zählt nie als Aufgabenfehler.
-6. **Lösung steckt in Trainingsdaten** (öffentliche Historie). Mitigation:
+6. **PM87-6 Lösung steckt in Trainingsdaten** (öffentliche Historie). Mitigation:
    `contaminationRisk` im Bericht nennen.
 
 ## 7. Definition of Done

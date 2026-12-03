@@ -184,23 +184,34 @@ scheitern Aktionen sichtbar — kein Rückfall auf direktes Lesen.
 - **AC-P97-10:** Jeder umgezogene Zugang ist über den Vermittler belegt, bevor
   der alte Fundort als erledigt gilt; nichts wird ohne Bestätigung gelöscht.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P97-11:** Wenn Stufe 1 wird für eine Sperre gehalten. Dann bleibt Stufe 2 liegen, obwohl jeder Agent die Datei lesen kann, dann muss das System (laut Epic-Scope) sicherstellen: Grenze in der Ansicht sichtbar, Stufe 2 mit eigenen AC, die das Gegenteil prüfen (← PM97-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P97-12:** Wenn Fehlalarme beim Anhalten machen „Trotzdem senden“ zum Reflex. Nur Funde mit hoher Trefferschärfe halten an; die Muster werden an nachgestellten Sätzen geprüft (halten / durchlassen), Fehlalarme werden zu Testfällen, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM97-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P97-13:** Wenn Hinweisflut oder Stille. Ein Anmeldefehler in einer Testausgabe meldet fälschlich, ein neues Fehlerformat gar nicht. Entprellen je Sitzung und Name, Muster als Datentabelle mit Positiv- und Negativfällen, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM97-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P97-14:** Wenn Der Vermittler wird zum Abflussrohr. Beliebige Befehle, freie Ziele oder Weiterleitungen würden die Werte herausgeben. Nur feste Aktionen, Ziel im Eintrag festgeschrieben, Missbrauchsfälle als Tests, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM97-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P97-15:** Wenn Der Vermittler fällt aus und blockiert alle Agenten. Sichtbarer Zustand und benannter Fehler; kein stiller Rückfall auf direktes Lesen, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM97-5). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P97-16:** Wenn Testdaten verraten Echtes. Das Repository ist öffentlich: Tests und Doku nutzen nur erfundene Namen, Pfade in Wegwerf-Verzeichnissen und erfundene Werte (`check:secrets`), dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM97-6). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
 ## 6. Premortem
 
-1. **Stufe 1 wird für eine Sperre gehalten.** Dann bleibt Stufe 2 liegen, obwohl
+1. **PM97-1 Stufe 1 wird für eine Sperre gehalten.** Dann bleibt Stufe 2 liegen, obwohl
    jeder Agent die Datei lesen kann. Gegenmittel: Grenze in der Ansicht
    sichtbar, Stufe 2 mit eigenen AC, die das Gegenteil prüfen.
-2. **Fehlalarme beim Anhalten** machen „Trotzdem senden“ zum Reflex. Nur Funde
+2. **PM97-2 Fehlalarme beim Anhalten** machen „Trotzdem senden“ zum Reflex. Nur Funde
    mit hoher Trefferschärfe halten an; die Muster werden an nachgestellten
    Sätzen geprüft (halten / durchlassen), Fehlalarme werden zu Testfällen.
-3. **Hinweisflut oder Stille.** Ein Anmeldefehler in einer Testausgabe meldet
+3. **PM97-3 Hinweisflut oder Stille.** Ein Anmeldefehler in einer Testausgabe meldet
    fälschlich, ein neues Fehlerformat gar nicht. Entprellen je Sitzung und Name,
    Muster als Datentabelle mit Positiv- und Negativfällen.
-4. **Der Vermittler wird zum Abflussrohr.** Beliebige Befehle, freie Ziele oder
+4. **PM97-4 Der Vermittler wird zum Abflussrohr.** Beliebige Befehle, freie Ziele oder
    Weiterleitungen würden die Werte herausgeben. Nur feste Aktionen, Ziel im
    Eintrag festgeschrieben, Missbrauchsfälle als Tests.
-5. **Der Vermittler fällt aus** und blockiert alle Agenten. Sichtbarer Zustand
+5. **PM97-5 Der Vermittler fällt aus** und blockiert alle Agenten. Sichtbarer Zustand
    und benannter Fehler; kein stiller Rückfall auf direktes Lesen.
-6. **Testdaten verraten Echtes.** Das Repository ist öffentlich: Tests und
+6. **PM97-6 Testdaten verraten Echtes.** Das Repository ist öffentlich: Tests und
    Doku nutzen nur erfundene Namen, Pfade in Wegwerf-Verzeichnissen und
    erfundene Werte (`check:secrets`).
 

@@ -202,32 +202,45 @@ Vergleiche von Kontext, Skills, Hooks, Guardrails und Regeln je Repo.
   **[P000 T000.39](EPIC-000-testsuite-fuer-menschen.md) verschoben** und werden hier nicht
   vorweggenommen.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P84-8:** Wenn Kontamination oder Ausreißer-Aufgabe verzerren: Eine Aufgabe dominiert ein Ergebnis (oder war doch in Trainingsdaten), dann muss das System (laut Epic-Scope) sicherstellen: n ≥ 5, Per-Aufgabe-Ausweisung bleibt sichtbar, Median statt Mittel, Korpus-Hash; Aufgaben mit Trainingszeitraum-Verdacht werden gekennzeichnet und in einer Zweitbetrachtung ohne… (← PM84-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P84-9:** Wenn Kosten-Drift macht die Serie ungleich: Modelle werden umbenannt, Preise bewegen sich während der Serie, dann muss das System (laut Epic-Scope) sicherstellen: Preis-Snapshot mit Datum je Lauf (AC-P84-3); Vergleiche über Preisdatum hinweg werden im Report als solche markiert, nicht verschleiert (← PM84-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P84-10:** Wenn Stichprobe zu klein / nichtreproduzierbar: Zwei Läufe, drei Meinungen, dann muss das System (laut Epic-Scope) sicherstellen: AC-P84-2 erzwingt n ≥ 5 + Reproduktionslauf; Einzelläufe erscheinen im Report nie als Ergebniszeile (← PM84-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P84-11:** Wenn Skill-Wirkung nicht kausal trennbar: die Harness-Installationen laden Skills unterschiedlich nativ, oder die immer-geladene Kontext-Last vermischt sich mit dem A/B, dann muss das System (laut Epic-Scope) sicherstellen: A/B nur binnen Harness (AC-P84-4), immer/on-demand getrennt ausgewiesen (Recherche §3.5); kein Harness-übergreifender Skill-Vergleich als „Ergebnis" (← PM84-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P84-12:** Wenn Harness-/Modell-Version drifftet während der Serie, dann muss das System (laut Epic-Scope) sicherstellen: Version/Fingerprint je Lauf im Datensatz; ein Kandidatenwechsel startet den Arm neu, alte Läufe bleiben mit ihrem Stand lesbar (← PM84-6). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
+Planungsunsicherheiten (kein Störfall):
+- PM84-5: Planungsunsicherheit, kein Störfall — Runner wird zum Wissenschaftsprojekt:.
+
 ## 6. Premortem
 
 **Ende P84, gescheitert. Warum?**
 
-1. **Kontamination oder Ausreißer-Aufgabe verzerren:** Eine Aufgabe dominiert
+1. **PM84-1 Kontamination oder Ausreißer-Aufgabe verzerren:** Eine Aufgabe dominiert
    ein Ergebnis (oder war doch in Trainingsdaten). Mitigation: n ≥ 5,
    Per-Aufgabe-Ausweisung bleibt sichtbar, Median statt Mittel, Korpus-Hash;
    Aufgaben mit Trainingszeitraum-Verdacht werden gekennzeichnet und in einer
    Zweitbetrachtung ohne sie gerechnet.
-2. **Kosten-Drift macht die Serie ungleich:** Modelle werden umbenannt,
+2. **PM84-2 Kosten-Drift macht die Serie ungleich:** Modelle werden umbenannt,
    Preise bewegen sich während der Serie. Mitigation: Preis-Snapshot mit
    Datum je Lauf (AC-P84-3); Vergleiche über Preisdatum hinweg werden im
    Report als solche markiert, nicht verschleiert.
-3. **Stichprobe zu klein / nichtreproduzierbar:** Zwei Läufe, drei Meinungen.
+3. **PM84-3 Stichprobe zu klein / nichtreproduzierbar:** Zwei Läufe, drei Meinungen.
    Mitigation: AC-P84-2 erzwingt n ≥ 5 + Reproduktionslauf; Einzelläufe
    erscheinen im Report nie als Ergebniszeile.
-4. **Skill-Wirkung nicht kausal trennbar:** die Harness-Installationen laden Skills
+4. **PM84-4 Skill-Wirkung nicht kausal trennbar:** die Harness-Installationen laden Skills
    unterschiedlich nativ, oder die immer-geladene Kontext-Last vermischt sich
    mit dem A/B. Mitigation: A/B nur binnen Harness (AC-P84-4),
    immer/on-demand getrennt ausgewiesen (Recherche §3.5); kein
    Harness-übergreifender Skill-Vergleich als „Ergebnis".
-5. **Runner wird zum Wissenschaftsprojekt:** Volle Kreuzmatrix, Live-
+5. **PM84-5 Runner wird zum Wissenschaftsprojekt:** _(Planungsunsicherheit, kein Störfall)_ Volle Kreuzmatrix, Live-
    Dashboard, LLM-Judge-Kette. Mitigation: reduzierte Kernmatrix (§3),
    Report bleibt Markdown im Messlauf-Muster, Judge ist deterministisch;
    was darüber hinaus will, braucht ein Folge-Epic.
-6. **Harness-/Modell-Version drifftet während der Serie:** Mitigation:
+6. **PM84-6 Harness-/Modell-Version drifftet während der Serie:** Mitigation:
    Version/Fingerprint je Lauf im Datensatz; ein Kandidatenwechsel startet
    den Arm neu, alte Läufe bleiben mit ihrem Stand lesbar.
 

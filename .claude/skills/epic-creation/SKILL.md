@@ -48,6 +48,24 @@ Vorbild: [`epics/EPIC-P3-adapter-flotte-sprachsuche.md`](../../../epics/EPIC-P3-
 ## 7. Definition of Done
 ```
 
+Vorlagenzeilen für Störfall-Paarung (Satzmuster und If–then-Form **nur** in
+[`docs/stoerfall-kriterien.md`](../../../docs/stoerfall-kriterien.md) — hier
+keine Muster-Zitate):
+
+```markdown
+## 6. Premortem
+1. **PMn-1 ⟨Kurzname⟩:** ⟨Failure⟩. ⇒ ⟨Mitigation⟩.
+   (oder: Planungsunsicherheit, kein Störfall — Begründung in einem Halbsatz)
+
+## 5. Acceptance Criteria
+- **AC-Pn-k:** <If–then-Satz laut Doku> (← PMn-1). Beweis: <Test|Spec|Sichtung>.
+```
+
+Review-Checkliste (kein Gate, AC-P98-1): Jeder Premortem-Punkt hat entweder
+eine If–then-AC mit Rückreferenz und Beweis **oder** die ausdrückliche
+Einordnung „Planungsunsicherheit, kein Störfall". Fehlt beides, nachtragen —
+`scripts/epic-status.mjs --check` schlägt dafür nicht an.
+
 ## Startcheck
 
 Vor dem Start eines Epics kurz PR-Stand und parallele Arbeit prüfen.
@@ -115,11 +133,13 @@ Index aktualisiert: epics/README.md <ja|nein>
 - [ ] Alle 7 Abschnitte vorhanden.
 - [ ] Beim Abschluss: Statuszeile und Checkboxen auf echten Stand, `epics/README.md` nachgezogen, `npm run check:epics` grün.
 - [ ] Premortem nicht übersprungen.
+- [ ] Premortem-Punkte haben IDs (`PMn-k`); Störfälle haben If–then-AC mit `← PMn-k` und Beweis — sonst „Planungsunsicherheit" (siehe [`stoerfall-kriterien.md`](../../../docs/stoerfall-kriterien.md)).
 - [ ] Abhängigkeit zur Vorphase explizit genannt.
 - [ ] Kein `epic.yaml`, kein PM-Board-Bezug.
 
 ## Verweise
 
+- [`docs/stoerfall-kriterien.md`](../../../docs/stoerfall-kriterien.md) — EARS-Muster und Paarung
 - [`concept-phase`](../concept-phase/SKILL.md)
 - [`retro`](../retro/SKILL.md)
 - Agent: [`.claude/agents/epic-planner.md`](../../agents/epic-planner.md)

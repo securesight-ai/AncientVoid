@@ -52,6 +52,7 @@ export const REFRESH_MAP = [
   { doc: "docs/ci-gate-inventar.md", areas: [".github/workflows/ci.yml", "package.json"], maxDrift: 40 },
   { doc: "docs/backup-restore.md", areas: ["packages/core/src/modules/sessions/", "apps/hubctl/"], maxDrift: 80 },
   { doc: "docs/fleet.md", areas: ["packages/core/src/modules/fleet/", "packages/core/src/modules/connections/"], maxDrift: 60 },
+  { doc: "docs/stoerfall-kriterien.md", areas: ["epics/", ".claude/skills/epic-creation/"], maxDrift: 40 },
 ];
 
 const SCRIPT_EXTS = [".mjs", ".ts", ".sh"];

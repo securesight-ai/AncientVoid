@@ -59,12 +59,21 @@ Alle Links auf Commit `bdeb388d75120b6e36dd619291286de0cc9aae02`. Einstufung ist
 - **AC-P41-5:** Disable stoppt zukünftige Termine, verändert laufende Arbeit nicht unbemerkt; run-now hat nachvollziehbare ID.
 - **AC-P41-6:** Nach Reload/Restart sind Definition, letzte/nächste Ausführung und Artefakte erhalten; offline nur datierte Projektion.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P41-7:** Wenn Cron feuert nach Neustart doppelt, dann muss das System (laut Epic-Scope) sicherstellen: persistenter Occurrence-Claim plus generationengebundene Startoperation (← PM41-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P41-8:** Wenn DST führt zu Überraschung, dann muss das System (laut Epic-Scope) sicherstellen: festgeschriebene Einmal-/Skip-Regel und Vorschau mit Uhrtests (← PM41-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P41-9:** Wenn Scheduler erfindet Erfolg nach Spawn, dann muss das System (laut Epic-Scope) sicherstellen: Completion aus Session-/Run-Ergebnis, dispatched getrennt (← PM41-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P41-10:** Wenn Precheck wird freie Shell, dann muss das System (laut Epic-Scope) sicherstellen: registrierte argv-Aktion und unveränderte Actor-/Approval-Prüfung (← PM41-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
 ## 6. Premortem (Failure-Modi + Mitigation)
 
-1. Cron feuert nach Neustart doppelt → persistenter Occurrence-Claim plus generationengebundene Startoperation.
-2. DST führt zu Überraschung → festgeschriebene Einmal-/Skip-Regel und Vorschau mit Uhrtests.
-3. Scheduler erfindet Erfolg nach Spawn → Completion aus Session-/Run-Ergebnis, dispatched getrennt.
-4. Precheck wird freie Shell → registrierte argv-Aktion und unveränderte Actor-/Approval-Prüfung.
+1. **PM41-1** Cron feuert nach Neustart doppelt → persistenter Occurrence-Claim plus generationengebundene Startoperation.
+2. **PM41-2** DST führt zu Überraschung → festgeschriebene Einmal-/Skip-Regel und Vorschau mit Uhrtests.
+3. **PM41-3** Scheduler erfindet Erfolg nach Spawn → Completion aus Session-/Run-Ergebnis, dispatched getrennt.
+4. **PM41-4** Precheck wird freie Shell → registrierte argv-Aktion und unveränderte Actor-/Approval-Prüfung.
 
 ## 7. Definition of Done
 

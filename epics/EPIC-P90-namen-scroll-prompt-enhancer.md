@@ -382,28 +382,41 @@ bleiben davon unberührt und brauchen weiterhin je Änderungsart einen eigenen.
   und den nächsten Prüfschritt direkt finden. Ein Repo ohne Korpus sieht
   den fehlenden Vorbereitungsschritt.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P90-10:** Wenn Modell-Umbenennung macht Namen schlechter als heute (genau das Gegenteil des Auftrags): `originIntent` immutable; Modell-Titel bleibt wie bisher opt-in; Menschen-Rename gewinnt immer; `titleSource` bleibt auditierbar, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM90-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P90-11:** Wenn Scan flutet den Prompt mit irrelevantem Kram: nur deterministisch aufgelöste, reale Pfade; strikte Budgets; und die Go-Regel (§3.5) kann den Scan wieder ausschalten — „bringt nichts“ ist ein erlaubtes Epic-Ergebnis, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM90-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P90-12:** Wenn Fokus-Revidierung bei jeder Nuance, dann muss das System (laut Epic-Scope) sicherstellen: Titel-Churn: Revidierung nur an den drei definierten Anlässen; kein Modelllauf pro Zug (← PM90-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P90-13:** Wenn Settings versprechen Pin, P68-Kette ignoriert ihn: Pin ist explizit implementiert, Fallback bleibt sichtbar (`skipped`-Grund in der Vorschau), dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM90-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P90-14:** Wenn Scroll-Fix wirkt nur am Maus-Rad: AC und Spec fahren das mobile Projekt mit Touch-Scroll; Gerätetermin zusätzlich in P000, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM90-5). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P90-15:** Wenn Messlauf wird ohne echten Lauf abgehakt: Arme laufen gegen das reale, konfigurierte Modell; Live-Lauf am echten llama.cpp/qwen bleibt Nutzerabnahme (P000) — der Messlauf selbst braucht ein echtes laufendes Modell, kein Fake, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM90-6). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P90-16:** Wenn Falscher Nutzen durch Drift oder fehlgeschlagene Läufe: Festes Protokoll, gepaarte Läufe, wirksame Konfiguration und vollständige Abnahmestände sind nachprüfbar. Unvereinbare Stände bleiben sichtbar, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM90-7). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P90-17:** Wenn Effizienz verbessert sich, der Diff wird schlechter: Qualitäts- und Regelprüfungen behalten eigene Grenzwerte und Belege. Der Go-Entscheid greift erst nach bestandener Qualitätsprüfung, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM90-8). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
 ## 6. Premortem (Failure-Modi + Mitigation)
 
-1. **Modell-Umbenennung macht Namen schlechter als heute** (genau das Gegenteil
+1. **PM90-1 Modell-Umbenennung macht Namen schlechter als heute** (genau das Gegenteil
    des Auftrags): `originIntent` immutable; Modell-Titel bleibt wie bisher
    opt-in; Menschen-Rename gewinnt immer; `titleSource` bleibt auditierbar.
-2. **Scan flutet den Prompt mit irrelevantem Kram:** nur deterministisch
+2. **PM90-2 Scan flutet den Prompt mit irrelevantem Kram:** nur deterministisch
    aufgelöste, reale Pfade; strikte Budgets; und die Go-Regel (§3.5) kann den
    Scan wieder ausschalten — „bringt nichts“ ist ein erlaubtes Epic-Ergebnis.
-3. **Fokus-Revidierung bei jeder Nuance ⇒ Titel-Churn:** Revidierung nur an den
+3. **PM90-3 Fokus-Revidierung bei jeder Nuance ⇒ Titel-Churn:** Revidierung nur an den
    drei definierten Anlässen; kein Modelllauf pro Zug.
-4. **Settings versprechen Pin, P68-Kette ignoriert ihn:** Pin ist explizit
+4. **PM90-4 Settings versprechen Pin, P68-Kette ignoriert ihn:** Pin ist explizit
    implementiert, Fallback bleibt sichtbar (`skipped`-Grund in der Vorschau).
-5. **Scroll-Fix wirkt nur am Maus-Rad:** AC und Spec fahren das mobile Projekt
+5. **PM90-5 Scroll-Fix wirkt nur am Maus-Rad:** AC und Spec fahren das mobile Projekt
    mit Touch-Scroll; Gerätetermin zusätzlich in P000.
-6. **Messlauf wird ohne echten Lauf abgehakt:** Arme laufen gegen das reale,
+6. **PM90-6 Messlauf wird ohne echten Lauf abgehakt:** Arme laufen gegen das reale,
    konfigurierte Modell; Live-Lauf am echten llama.cpp/qwen bleibt
    Nutzerabnahme (P000) — der Messlauf selbst braucht ein echtes laufendes
    Modell, kein Fake.
-7. **Falscher Nutzen durch Drift oder fehlgeschlagene Läufe:** Festes
+7. **PM90-7 Falscher Nutzen durch Drift oder fehlgeschlagene Läufe:** Festes
    Protokoll, gepaarte Läufe, wirksame Konfiguration und vollständige
    Abnahmestände sind nachprüfbar. Unvereinbare Stände bleiben sichtbar.
-8. **Effizienz verbessert sich, der Diff wird schlechter:** Qualitäts-
+8. **PM90-8 Effizienz verbessert sich, der Diff wird schlechter:** Qualitäts-
    und Regelprüfungen behalten eigene Grenzwerte und Belege. Der Go-Entscheid
    greift erst nach bestandener Qualitätsprüfung.
 

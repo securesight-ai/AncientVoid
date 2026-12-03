@@ -162,6 +162,23 @@ Störfall-Paarung (← Premortem): AC-P96-2←PM96-1; AC-P96-5/8←PM96-2; AC-P9
 
 Negativmatrix Q01–Q25: Konzept §16.4 (IDs dort = Kurzform der AC hier).
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P96-14:** Wenn Rechteausweitung: Child oder Agent-Token bekommt `loops.start`/Merge, dann muss das System (laut Epic-Scope) sicherstellen: Policy-Tabellentests; Broker-Schnittmenge; jede Grant-Erweiterung braucht ADR (← PM96-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P96-15:** Wenn Reward Hacking: Builder manipuliert Tests/Evidence, dann muss das System (laut Epic-Scope) sicherstellen: Getrennte Orakel, Negativfixtures, Trust Domains (AC-P96-5/8) (← PM96-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P96-16:** Wenn Plan Drift: Pflicht-REQ verschwinden im Replan, dann muss das System (laut Epic-Scope) sicherstellen: Unveränderliche Pflicht-IDs; Validator lehnt Scope-Drop ab (← PM96-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P96-17:** Wenn Merge Race: Veraltete SHA freigegeben, dann muss das System (laut Epic-Scope) sicherstellen: Queue/CAS; frische kombinierte Evidence (← PM96-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P96-18:** Wenn Crash/Double Spend: Doppel-PR nach Neustart, dann muss das System (laut Epic-Scope) sicherstellen: Outbox, Idempotenz, Fencing (K7) (← PM96-5). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P96-19:** Wenn Recovery Loop: Endlos gleiche Retries, dann muss das System (laut Epic-Scope) sicherstellen: Fingerprints, Retry-Budget, ehrlicher Terminalzustand (← PM96-6). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P96-20:** Wenn Unlösbare Ziele als Erfolg, dann muss das System (laut Epic-Scope) sicherstellen: `completed` nur mit harten Gates; sonst blocked/failed/budget_exhausted (← PM96-7). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P96-21:** Wenn Shadow als Zwang oder heimlicher Merge, dann muss das System (laut Epic-Scope) sicherstellen: Orthogonale Modi; Shadow never merges (← PM96-8). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P96-22:** Wenn Provenance-Bypass / Session-Leak, dann muss das System (laut Epic-Scope) sicherstellen: Required-Capture, Quarantäne, kein Hook-Egress, Manifest-Validierung (← PM96-9). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
+Planungsunsicherheiten (kein Störfall):
+- PM96-10: Planungsunsicherheit, kein Störfall — Zu viel Infrastruktur:.
+
 ## 6. Premortem
 
 **Ende P96, gescheitert. Warum?**
@@ -175,7 +192,7 @@ Negativmatrix Q01–Q25: Konzept §16.4 (IDs dort = Kurzform der AC hier).
 7. **PM96-7 Unlösbare Ziele als Erfolg:** ⇒ `completed` nur mit harten Gates; sonst blocked/failed/budget_exhausted.
 8. **PM96-8 Shadow als Zwang oder heimlicher Merge:** ⇒ Orthogonale Modi; Shadow never merges.
 9. **PM96-9 Provenance-Bypass / Session-Leak:** ⇒ Required-Capture, Quarantäne, kein Hook-Egress, Manifest-Validierung.
-10. **PM96-10 Zu viel Infrastruktur:** Temporal/K8s vor Bedarf. ⇒ Bestehende Hub-Laufzeit zuerst; Spike belegt Bedarf.
+10. **PM96-10 Zu viel Infrastruktur:** _(Planungsunsicherheit, kein Störfall)_ Temporal/K8s vor Bedarf. ⇒ Bestehende Hub-Laufzeit zuerst; Spike belegt Bedarf.
 
 ## 7. Definition of Done
 

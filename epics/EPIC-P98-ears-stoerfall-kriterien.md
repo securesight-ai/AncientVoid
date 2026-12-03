@@ -1,6 +1,6 @@
 # EPIC-P98 — EARS-Störfall-Kriterien: Aus jedem Premortem-Risiko eine prüfbare Akzeptanzbedingung
 
-**Status:** offen (Entwurf auf ausdrücklichen Nutzerauftrag vom 30.11.2026; Umsetzung betrifft nur Doku, Skill-Vorlage und offene Epics — kein Produktcode) · **Phase:** P98 (Prozess-Epic, parallel zu allen Code-Phasen zulässig) · **Dauer:** 0,5–1 Agenten-Woche · **Tracker:** [#697](https://github.com/securesight-ai/AncientVoid/issues/697)
+**Status:** offen (In Umsetzung — T98.1–T98.4/T98.6 erledigt 03.12.2026; T98.5 Messlauf ab ~28.12.2026; kein Produktcode) · **Phase:** P98 (Prozess-Epic, parallel zu allen Code-Phasen zulässig) · **Dauer:** 0,5–1 Agenten-Woche · **Tracker:** [#697](https://github.com/securesight-ai/AncientVoid/issues/697)
 **Abhängigkeit:** keine Code-Phase. Epic-Gating für Produktverhalten bleibt unberührt: P(n) startet erst, wenn die Exit-Kriterien von P(n−1) grün sind. Vorlage und Begründung: Evaluationsnotiz „Beads + EARS" (Hivemind, 30.11.2026) — übernommen wird nur die Schreibkonvention, kein Werkzeug.
 
 ## 1. Ziel
@@ -105,65 +105,76 @@ hinzufügen — muss sie aber kurz geprüft haben.
 
 ## 4. Aufgaben
 
-- [ ] **T98.1 — Konventionsdoku.** `docs/stoerfall-kriterien.md` mit §3.2–§3.5 dieses
+- [x] **T98.1 — Konventionsdoku.** `docs/stoerfall-kriterien.md` mit §3.2–§3.5 dieses
   Epics in repository-tauglicher Form, plus die Erhebanweisung für die drei
   Kennzahlen. Verlinkt von `AGENTS.md` (eine Zeile bei „Neue Phase") und vom Skill.
-- [ ] **T98.2 — Skill-Vorlage.** `.claude/skills/epic-creation/SKILL.md`: Premortem-ID,
+- [x] **T98.2 — Skill-Vorlage.** `.claude/skills/epic-creation/SKILL.md`: Premortem-ID,
   AC-Rückreferenz und Beweisnennung als Vorlagenzeilen; die Muster selbst stehen **nur**
   in der Doku (eine Quelle). Kein neuer Hard Rule, kein Gate.
-- [ ] **T98.3 — Nachrüstung offener Epics, Gruppe 1 (P91, P92).** Pro Premortem-Punkt
+- [x] **T98.3 — Nachrüstung offener Epics, Gruppe 1 (P91, P92).** Pro Premortem-Punkt
   eine If–then-Bedingung oder die ausdrückliche Einordnung „Planungsunsicherheit, kein
   Störfall". Bestehende ACs bleiben, neue bekommen die nächste freie k-Nummer.
-- [ ] **T98.4 — Nachrüstung übrige offener Epics.** Wie T98.3; ein PR je Epic-Gruppe,
+  P92 war am 03.12.2026 bereits abgeschlossen → laut Scope/AC-P98-4 unberührt; nur P91 nachgerüstet.
+- [x] **T98.4 — Nachrüstung übrige offener Epics.** Wie T98.3; ein PR je Epic-Gruppe,
   `d`-Commits, damit Review und Rollback klein bleiben.
+  03.12.2026: alle 25 offenen Epics (inkl. P000, On-hold P30/P31) mit PM-IDs und If–then bzw. Planungsunsicherheit.
 - [ ] **T98.5 — Messlauf nach vier Wochen.** Kennzahlen erheben, Tabelle §3.4 ergänzen,
   Entscheidung festhalten: Konvention behalten · anpassen · Lint (dann eigener Epic).
-- [ ] **T98.6 — Tracker-Issue und Statuszeile.** Issue anlegen, Nummer in Zeile 3
+- [x] **T98.6 — Tracker-Issue und Statuszeile.** Issue anlegen, Nummer in Zeile 3
   nachtragen (`docs/issues.md`).
+
 
 ## 5. Acceptance Criteria
 
 - **AC-P98-1:** Wenn ein Premortem-Punkt in einem nachgerüsteten Epic keine
   If–then-Bedingung und keine Einordnung „Planungsunsicherheit" trägt, dann muss
   `scripts/epic-status.mjs --check` nicht anschlagen — aber die Review-Checkliste des
-  Skills muss diesen Fall benennen. Beweis: Skill-Text, Sichtung im PR.
+  Skills muss diesen Fall benennen. Beweis: Skill-Text, Sichtung im PR (← PM98-1).
 - **AC-P98-2:** Wenn T98.3/T98.4 abgeschlossen sind, dann muss für jedes offene Epic
   die Zahl der If–then-Bedingungen ≥ der Zahl der als Störfall eingestuften
-  Premortem-Punkte sein. Beweis: `grep`-Lauf laut §3.1, Ergebnis im Abschluss-PR.
+  Premortem-Punkte sein. Beweis: `grep`-Lauf laut §3.1, Ergebnis im Abschluss-PR (← PM98-1).
 - **AC-P98-3:** Wenn die Muster in Doku und Skill-Vorlage auseinanderlaufen, dann muss
   es genau eine Quelle geben — der Skill verweist auf die Doku, zitiert sie nicht.
-  Beweis: `grep -c "Wenn ⟨Störfall⟩" .claude/skills/epic-creation/SKILL.md` ergibt `0`.
+  Beweis: `grep -c "Wenn ⟨Störfall⟩" .claude/skills/epic-creation/SKILL.md` ergibt `0` (← PM98-3).
 - **AC-P98-4:** Wenn dieses Epic fertig ist, dann darf kein abgeschlossenes Epic
   geändert worden sein. Beweis: `git diff --stat main~..main -- epics/` im Abschluss-PR
-  listet nur offene Epics, README, Doku und Skill.
+  listet nur offene Epics, README, Doku und Skill (← PM98-2).
 - **AC-P98-5:** Wenn T98.5 läuft, dann müssen alle drei Kennzahlen der §3.4 mit
  Ist- und Vergleichswert in der Tabelle stehen — auch mit dem Ergebnis „unverändert".
-  Beweis: Tabellenzeilen in `docs/stoerfall-kriterien.md`.
+  Beweis: Tabellenzeilen in `docs/stoerfall-kriterien.md` (← PM98-5).
 - **AC-P98-6:** Wenn das Epic abgeschlossen ist, dann muss die Konvention aus
   `AGENTS.md` in einem Klick erreichbar sein (Zeile bei „Neue Phase" → Doku →
-  Skill-Vorlage). Beweis: Link-Check im Gate (`check:context`/Lint), Sichtung.
+  Skill-Vorlage). Beweis: Link-Check im Gate (`check:context`/Lint), Sichtung (← PM98-6).
+- **AC-P98-5b:** Wenn ein Form-Check („wenn“-Schreibweise) PRs blockieren würde, dann muss das Repo ohne Lint für diese Konvention bleiben, bis T98.5 ausdrücklich anders entscheidet (← PM98-4). Beweis: Scope Out in diesem Epic; kein neuer check:*-Hook.
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+Bestehende AC-P98-1…6 tragen die Rückreferenzen; keine mechanische Duplizierung (← PM98-2).
+
 
 ## 6. Premortem
 
-1. **„Papierform ohne Wirkung."** If–then-Sätze entstehen mechanisch, nennen aber
+1. **PM98-1 „Papierform ohne Wirkung."** If–then-Sätze entstehen mechanisch, nennen aber
    keinen Beweis und werden nie getestet. ⇒ Beweisnennung ist Teil der Zeile
    (AC-P98-2); Review fragt nur eine Sache: *Welcher Test wird rot, wenn das nicht
    stimmt?*
-2. **„Bürokratie-Backlash."** Agenten schreiben alle ACs um, Epics werden länger,
+2. **PM98-2 „Bürokratie-Backlash."** Agenten schreiben alle ACs um, Epics werden länger,
    Review langsamer. ⇒ Nur Premortem-Punkte erzeugen If–then-Sätze; bestehende ACs
    bleiben; abgeschlossene Epics unberührt (AC-P98-4); keine neue Pflichtliste.
-3. **„Zweite Wahrheit."** Doku und Skill-Vorlage driften auseinander. ⇒ Muster nur in
+3. **PM98-3 „Zweite Wahrheit."** Doku und Skill-Vorlage driften auseinander. ⇒ Muster nur in
    der Doku, Skill verweist (AC-P98-3).
-4. **„Lint wird zum Gate-Rauschen."** Ein Form-Check blockiert PRs wegen Groß-/Klein-
+4. **PM98-4 „Lint wird zum Gate-Rauschen."** Ein Form-Check blockiert PRs wegen Groß-/Klein-
    schreibung von „wenn". ⇒ Standard ist *kein* Lint; Entscheidung erst nach T98.5,
    dann warn-only und in eigenem Epic.
-5. **„Falsche Vollständigkeit."** Der Premortem übersieht Störfälle; die ACs erben die
+5. **PM98-5 „Falsche Vollständigkeit."** Der Premortem übersieht Störfälle; die ACs erben die
    Lücke und das Paket fühlt sich sicherer an, als es ist. ⇒ Kategorien-Prompts §3.5
    vor dem Schreiben; der Statustext nennt die Messung als Hypothese, nicht als
    Ergebnis; T98.5 darf auch „bringt nichts" sagen.
-6. **„Tracker fehlt, Epic wirkt herrenlos."** Ohne `gh`-Authentifizierung auf dem
+6. **PM98-6 „Tracker fehlt, Epic wirkt herrenlos."** Ohne `gh`-Authentifizierung auf dem
    Server entsteht das Issue nicht. ⇒ T98.6 ausdrücklich als Aufgabe; Statuszeile sagt
    „folgt", solange das wahr ist.
+
 
 ## 7. Definition of Done
 

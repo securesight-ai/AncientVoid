@@ -260,19 +260,30 @@ T94.9 → T94.10. Jeder Defekt-PR trägt `Fixes #<nr>` (`docs/issues.md`).
 7. **AC-P94-7 (Closing-Keywords):** Die Regel steht in PR-Template, `docs/issues.md` und `pr-review`; im PR-Template ist `Closes #` eine bewusste Setzung.
 8. **AC-P94-8 (Zeitplan):** Cron steht abseits der vollen Stunde; AGENTS.md, Runbook und Skill `gates` nennen dieselben Soll-Zeiten; sechs Läufe mit Ist-Start stehen im Runbook.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P94-9:** Wenn Die E2E-Angleiche wird laufend aufgebrochen. 81 PRs in viereinhalb Tagen auf `main`; jeder Oberflächen-PR ohne Spec-Lauf bricht die nächste Spec, dann muss das System (laut Epic-Scope) sicherstellen: T94.1 zuerst und in kleinen PRs je Klasse; die Klassen 1 und 2 sind Spec-Updates, die künftig mit dem auslösenden Oberflächen-PR mitwandern („PWA-Oberflächenwächter" im Skill `g… (← PM94-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P94-10:** Wenn Das Lauf-Ticket wird ein Sammelbecken ohne Zuordnung — 17 Spec-Dateien, niemand sieht, was erledigt ist, dann muss das System (laut Epic-Scope) sicherstellen: Akte-Bezug je Spec-Datei außerhalb des verwalteten Blocks, Triage-Pflicht aus P71 §3.2 bleibt, die Liste schrumpft sichtbar mit jedem Fix (← PM94-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P94-11:** Wenn Der Reporter liest einen Bericht, der fehlt oder anders aussieht, dann muss das System (laut Epic-Scope) sicherstellen: Das Ticket entsteht immer; ein fehlendes Artefakt steht ausdrücklich drin; Contract-Test mit aufgezeichnetem Bericht; eine Berichtsform (`parseJUnit`) statt zweier; Berichte wer… (← PM94-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P94-12:** Wenn Das Audit schließt Epic-Tracker zu früh — der Status sagt „abgeschlossen", ein PR kommt nach, dann muss das System (laut Epic-Scope) sicherstellen: Nur bei geschlossenem Status, abgearbeiteter Checkliste und keinem offenen PR mit Epic-Bezug; zwei Läufe Schattenbetrieb vor dem ersten Auto-Close; Evidenz-Kommentar mit Re-Open… (← PM94-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P94-13:** Wenn `check: ids` blockiert fremde PRs am Altbestand (`EPIC-P91` ×2, `bug-0188` ×2 liegen auf `main`), dann muss das System (laut Epic-Scope) sicherstellen: Erst T94.2 bereinigen, dann scharf schalten; Baseline nur für die bekannten Vier und nur bis zur Bereinigung (← PM94-5). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P94-14:** Wenn E2E im PR-Gate bremst die Loops — die Dark Factory mergt bei grünem `verify`, 35 Minuten mehr je Runde stauen den Durchsatz, dann muss das System (laut Epic-Scope) sicherstellen: Pfad-Filter, informativ vor Required, Messung vor der Umstellung; Auto-Merge-Regel aus P91 im selben Zug anpassen; Variante B ist eine zulässige Entscheidung (← PM94-6). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
 ## 6. Premortem (Failure-Modi + Mitigation)
 
-1. **Die E2E-Angleiche wird laufend aufgebrochen.** 81 PRs in viereinhalb Tagen auf `main`; jeder Oberflächen-PR ohne Spec-Lauf bricht die nächste Spec.
+1. **PM94-1 Die E2E-Angleiche wird laufend aufgebrochen.** 81 PRs in viereinhalb Tagen auf `main`; jeder Oberflächen-PR ohne Spec-Lauf bricht die nächste Spec.
    → T94.1 zuerst und in kleinen PRs je Klasse; die Klassen 1 und 2 sind Spec-Updates, die künftig mit dem auslösenden Oberflächen-PR mitwandern („PWA-Oberflächenwächter" im Skill `gates`); T94.8 schließt das Loch strukturell; der Zähler im Lauf-Ticket macht den nächsten Bruch am Folgetag sichtbar.
-2. **Das Lauf-Ticket wird ein Sammelbecken ohne Zuordnung** — 17 Spec-Dateien, niemand sieht, was erledigt ist.
+2. **PM94-2 Das Lauf-Ticket wird ein Sammelbecken ohne Zuordnung** — 17 Spec-Dateien, niemand sieht, was erledigt ist.
    → Akte-Bezug je Spec-Datei außerhalb des verwalteten Blocks, Triage-Pflicht aus P71 §3.2 bleibt, die Liste schrumpft sichtbar mit jedem Fix.
-3. **Der Reporter liest einen Bericht, der fehlt oder anders aussieht.**
+3. **PM94-3 Der Reporter liest einen Bericht, der fehlt oder anders aussieht.**
    → Das Ticket entsteht immer; ein fehlendes Artefakt steht ausdrücklich drin; Contract-Test mit aufgezeichnetem Bericht; eine Berichtsform (`parseJUnit`) statt zweier; Berichte werden nur als Daten gelesen.
-4. **Das Audit schließt Epic-Tracker zu früh** — der Status sagt „abgeschlossen", ein PR kommt nach.
+4. **PM94-4 Das Audit schließt Epic-Tracker zu früh** — der Status sagt „abgeschlossen", ein PR kommt nach.
    → Nur bei geschlossenem Status, abgearbeiteter Checkliste und keinem offenen PR mit Epic-Bezug; zwei Läufe Schattenbetrieb vor dem ersten Auto-Close; Evidenz-Kommentar mit Re-Open-Weg. Bug-Akte-gegen-Issue-Drift wird nur gemeldet.
-5. **`check:ids` blockiert fremde PRs am Altbestand** (`EPIC-P91` ×2, `bug-0188` ×2 liegen auf `main`).
+5. **PM94-5 `check:ids` blockiert fremde PRs am Altbestand** (`EPIC-P91` ×2, `bug-0188` ×2 liegen auf `main`).
    → Erst T94.2 bereinigen, dann scharf schalten; Baseline nur für die bekannten Vier und nur bis zur Bereinigung.
-6. **E2E im PR-Gate bremst die Loops** — die Dark Factory mergt bei grünem `verify`, 35 Minuten mehr je Runde stauen den Durchsatz.
+6. **PM94-6 E2E im PR-Gate bremst die Loops** — die Dark Factory mergt bei grünem `verify`, 35 Minuten mehr je Runde stauen den Durchsatz.
    → Pfad-Filter, informativ vor Required, Messung vor der Umstellung; Auto-Merge-Regel aus P91 im selben Zug anpassen; Variante B ist eine zulässige Entscheidung.
 
 ## 7. Definition of Done

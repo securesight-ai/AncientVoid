@@ -296,24 +296,38 @@ Commits, Commit-SHA als Checkpoint). Web/URL-Konnektor bewusst später.
    (Checkpoint-Test); Index-Löschung + Rebuild konvergiert zum identischen Zustand.
 8. Benchmark: Fusion-/Schwellen-Defaults aus T74.8 mit Zahlen belegt (nicht gewählt).
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P74-9:** Wenn „Der Librarian wird zum Singleton-Flaschenhals": Jede Session haut kb_search bei jedem Turn raus, dann muss das System (laut Epic-Scope) sicherstellen: Token-/DB-Last (← PM74-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P74-10:** Wenn „Inhaltliche Injektion über Retrieval": Graph-Inhalte sind Fremdtext, dann muss das System (laut Epic-Scope) sicherstellen: Snippets als Daten deklarieren (3.2), AC-P74-5-Regressionstest, keine Tool-Aufrufe aus Snippets automatisch ausführen (← PM74-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P74-11:** Wenn „Fusion-Qualität regrediert unbemerkt": Defaults hardcoded „weil es lief", dann muss das System (laut Epic-Scope) sicherstellen: AC-P74-8: Parameter sichtbar, Benchmark-Zahlen im Epic (← PM74-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P74-12:** Wenn „Tenant-Leak über Graph-Kanten": Namespace-Filter greift bei Knoten, aber Kanten zeigen rüber, dann muss das System (laut Epic-Scope) sicherstellen: T74.4 prüft Kanten- und Pfad-Queries explizit mit (AC-P74-6 erweitert auf graph), Pentest-Testfall im Tenant-Test (← PM74-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P74-13:** Wenn „Vault-Ingest läuft heiss": Erste Indexierung eines Riesen-Vaults blockiert den Librarian, dann muss das System (laut Epic-Scope) sicherstellen: Ingest in Chunks mit Checkpoint, Batch-Größen-Config, erster Lauf auf Zuruf/Offline (← PM74-5). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P74-14:** Wenn „gateway-mcp wird zum zweiten AV-MCP-Port mit eigenem Leben": Zwei MCP-Flächen divergieren, dann muss das System (laut Epic-Scope) sicherstellen: T74.7 koppelt: knowledge-Ops NUR über bestehende Meta-Tools, kein paralleles Tool-Set (← PM74-7). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
+Planungsunsicherheiten (kein Störfall):
+- PM74-6: Planungsunsicherheit, kein Störfall — „Scope-Creep Richtung A2A":.
+
 ## 6. Premortem (Failure-Modi + Mitigation)
 
-- **„Der Librarian wird zum Singleton-Flaschenhals":** Jede Session haut kb_search bei
+- **PM74-1 „Der Librarian wird zum Singleton-Flaschenhals":** Jede Session haut kb_search bei
   jedem Turn raus → Token-/DB-Last. → Rate-Limit pro Token, topK-Deckel, PROTOCOL-String
   dämpft Nutzen („nur wenn Kontext fehlt"), Last-Metriken in `kb_overview`.
-- **„Inhaltliche Injektion über Retrieval":** Graph-Inhalte sind Fremdtext. → Snippets als
+- **PM74-2 „Inhaltliche Injektion über Retrieval":** Graph-Inhalte sind Fremdtext. → Snippets als
   Daten deklarieren (3.2), AC-P74-5-Regressionstest, keine Tool-Aufrufe aus Snippets
   automatisch ausführen.
-- **„Fusion-Qualität regrediert unbemerkt":** Defaults hardcoded „weil es lief". →
+- **PM74-3 „Fusion-Qualität regrediert unbemerkt":** Defaults hardcoded „weil es lief". →
   AC-P74-8: Parameter sichtbar, Benchmark-Zahlen im Epic.
-- **„Tenant-Leak über Graph-Kanten":** Namespace-Filter greift bei Knoten, aber Kanten
+- **PM74-4 „Tenant-Leak über Graph-Kanten":** Namespace-Filter greift bei Knoten, aber Kanten
   zeigen rüber. → T74.4 prüft Kanten- und Pfad-Queries explizit mit (AC-P74-6 erweitert
   auf graph), Pentest-Testfall im Tenant-Test.
-- **„Vault-Ingest läuft heiss":** Erste Indexierung eines Riesen-Vaults blockiert den
+- **PM74-5 „Vault-Ingest läuft heiss":** Erste Indexierung eines Riesen-Vaults blockiert den
   Librarian. → Ingest in Chunks mit Checkpoint, Batch-Größen-Config, erster Lauf auf Zuruf/Offline.
-- **„Scope-Creep Richtung A2A":** Jemand will „schnell" Agent-Teams einbauen. → Phase 3
+- **PM74-6 „Scope-Creep Richtung A2A":** _(Planungsunsicherheit, kein Störfall)_ Jemand will „schnell" Agent-Teams einbauen. → Phase 3
   explizit Out; Contract hält `tenant`-Feld bereit, mehr nicht.
-- **„gateway-mcp wird zum zweiten AV-MCP-Port mit eigenem Leben":** Zwei MCP-Flächen
+- **PM74-7 „gateway-mcp wird zum zweiten AV-MCP-Port mit eigenem Leben":** Zwei MCP-Flächen
   divergieren. → T74.7 koppelt: knowledge-Ops NUR über bestehende Meta-Tools, kein
   paralleles Tool-Set.
 

@@ -152,20 +152,30 @@ Statusseite.
   Stand + Zeitstempel (K10); Spec grün; Hub-Neustart: alte Meldung mit Alter,
   nie „kein Kontingent“ aus Leere.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P95-7:** Wenn GLM-API ändert Formate oder liefert weiterhin Müll. Die Korrektur ist an Captures festgemacht; deshalb Fixtures + schmale, datengetriebene Regel und die Option, auf „meldet nichts Belastbares“ zurückzufallen — nie raten, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM95-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P95-8:** Wenn Uhren-Zerritt (Host ↔ Anbieter ↔ Browser) und Zeitzone/DST. Gespeichert wird nur ISO UTC; die Gerätezeitzone ist Anzeigekleider, nicht Rechnungsweg; Host-Offset wird mitgeführt und ab einer Bandbreite als Warnung gezeigt, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM95-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P95-9:** Wenn Die Pollerei frisst selbst Kontingent oder Rate-Limits. Deshalb nur belegte Quellen, Intervall nur mit ADR-Begründung; Adapter-seitige Meldungen haben Vorrang vor aktiver Befragung, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM95-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P95-10:** Wenn Leere Snapshot-Tabelle nach Hub-Neustart wird als „kein Kontingent“ gelesen. Trennung von „nicht gemeldet“, „alt (seit …)“ und „gemeldet“, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM95-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P95-11:** Wenn Falscher Host beim Strom. Provider ≠ Host des Modells (Multi-Host-Flotte, P6); die Karte zeigt den Host, auf dem die Session laut Sitzungskopf läuft, und benennt ihn, dann muss das System (laut Epic-Scope) sicherstellen: die dokumentierte Mitigation greifen und der Fehler fail-loud sichtbar sein (← PM95-5). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
 ## 6. Premortem
 
-1. **GLM-API ändert Formate oder liefert weiterhin Müll.** Die Korrektur ist an
+1. **PM95-1 GLM-API ändert Formate oder liefert weiterhin Müll.** Die Korrektur ist an
    Captures festgemacht; deshalb Fixtures + schmale, datengetriebene Regel und
    die Option, auf „meldet nichts Belastbares“ zurückzufallen — nie raten.
-2. **Uhren-Zerritt (Host ↔ Anbieter ↔ Browser) und Zeitzone/DST.** Gespeichert
+2. **PM95-2 Uhren-Zerritt (Host ↔ Anbieter ↔ Browser) und Zeitzone/DST.** Gespeichert
    wird nur ISO UTC; die Gerätezeitzone ist Anzeigekleider, nicht Rechnungsweg;
    Host-Offset wird mitgeführt und ab einer Bandbreite als Warnung gezeigt.
-3. **Die Pollerei frisst selbst Kontingent oder Rate-Limits.** Deshalb nur
+3. **PM95-3 Die Pollerei frisst selbst Kontingent oder Rate-Limits.** Deshalb nur
    belegte Quellen, Intervall nur mit ADR-Begründung; Adapter-seitige Meldungen
    haben Vorrang vor aktiver Befragung.
-4. **Leere Snapshot-Tabelle nach Hub-Neustart wird als „kein Kontingent“
+4. **PM95-4 Leere Snapshot-Tabelle nach Hub-Neustart wird als „kein Kontingent“
    gelesen.** Trennung von „nicht gemeldet“, „alt (seit …)“ und „gemeldet“.
-5. **Falscher Host beim Strom.** Provider ≠ Host des Modells (Multi-Host-Flotte,
+5. **PM95-5 Falscher Host beim Strom.** Provider ≠ Host des Modells (Multi-Host-Flotte,
    P6); die Karte zeigt den Host, auf dem die Session laut Sitzungskopf läuft,
    und benennt ihn.
 

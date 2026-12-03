@@ -1,0 +1,84 @@
+# Störfall-Kriterien (EARS If–then)
+
+**Art:** referenz
+
+Schreibkonvention für Epic-Premortems und Acceptance Criteria
+([EPIC-P98](../epics/EPIC-P98-ears-stoerfall-kriterien.md)). Kein Parser, kein
+Lint, kein Manifest — nur lesbare Paarung Risiko ↔ Prüfung. Musterquelle ist
+diese Seite; Skills und Vorlagen verweisen hierher, zitieren die Muster nicht
+nach.
+
+## Zweck
+
+Jeder Premortem-Punkt, der ein **unerwünschtes Verhalten im Störfall** beschreibt,
+bekommt mindestens eine Akzeptanzbedingung der Form
+„Wenn ⟨Störfall⟩, dann muss ⟨System⟩ ⟨Reaktion⟩“ (EARS *unwanted behaviour*,
+Mavin et al. 2009). Die Zeile nennt den Beweis (Test, Spec, Sichtung).
+
+Messlatten dort, wo der Störfall sie berührt: **K7**, **K8**, **K9**, **K10**.
+
+## Fünf Muster, ein Einsatz je Satz
+
+| EARS-Muster | Form | Wann hier verwenden | Beispiel |
+|---|---|---|---|
+| Ubiquitous | „Das ⟨System⟩ muss ⟨Verhalten⟩" | Dauerhaftes Verhalten, keine Bedingung | Der Hub muss jede Karte mit Herkunfts-Hash ausliefern. |
+| When (Ereignis) | „Wenn ⟨Ereignis⟩ eintritt, muss das ⟨System⟩ ⟨Reaktion⟩" | Reaktion auf ein bestimmtes Ereignis | Wenn ein Worktree entfernt wird, muss die Karte „Arbeitsordner entfernt" zeigen. |
+| While (Zustand) | „Solange ⟨Zustand⟩, muss das ⟨System⟩ ⟨Verhalten⟩" | Verhalten während eines Zustands | Solange ein Nightly-Lauf läuft, müssen neue Sessions den Wartepfad nehmen. |
+| **If–then (Störfall)** | „**Wenn ⟨Störfall⟩, dann muss ⟨System⟩ ⟨Reaktion⟩**" | **Jeder Premortem-Störfall erzeugt mindestens einen solchen Satz** | Wenn der Adapter-Token während eines Zugs abläuft, dann muss der Hub den Zug mit `auth_expired` beenden und keine Teilereignisse als fertig markieren. |
+| Where (Kontext) | „Sofern ⟨Kontext⟩, muss ⟨System⟩ ⟨Verhalten⟩" | Nur auf einer Plattform/Fläche | Sofern die Session auf einem Fremdhost läuft, muss der Download über die Fleet-Strecke gehen. |
+
+Satzbau: ein Satz = eine Bedingung = ein Beweis; ⟨System⟩ ist ein benanntes
+Modul; ⟨Reaktion⟩ ist beobachtbar (Statuscode, Ereignis, sichtbarer Zustand,
+Logzeile); kein „sollte", kein „nach Möglichkeit"; **fail-loud** statt stillem
+Kürzen.
+
+## Paarung Premortem ↔ Akzeptanz
+
+- Premortem-Punkte tragen IDs je Epic: `PM98-1`, `PM98-2` … (nicht global).
+- If–then-Bedingungen tragen die Rückreferenz und den Beweis, z. B.
+  `**AC-Pn-k:** Wenn …, dann muss … (← PMn-2). Beweis: e2e/specs/<name>.spec.ts`.
+- Ein Premortem-Punkt **ohne** If–then ist entweder (a) **Planungsunsicherheit,
+  kein Störfall** — so in der Premortem-Zeile benannt — oder (b) eine Lücke fürs
+  Review. Still bleiben ist nicht erlaubt.
+- Bestehende ACs bleiben; neue bekommen die nächste freie `k`-Nummer.
+- Abgeschlossene Epics werden nicht umgeschrieben.
+
+## Störfall-Kategorien (Prompts vor dem Schreiben)
+
+Netz · Prozess-Tod/Neustart · Speicher voll · Token/Quota abgelaufen · Zeit/Timer
+(Sommerzeit, Rückstellung) · Parallelität/Race (K7, K8) · Gerät offline (K10) ·
+Rechtegrenze (K9) · Fremdeingabe (Datei, Link, Eingabe) · Teilausfall (ein Adapter,
+ein Host).
+
+Wer eine Kategorie im Premortem nicht benennt, muss sie nicht ergänzen — muss
+sie aber kurz geprüft haben.
+
+## Erhebung der Kennzahlen
+
+Basis und Vergleich für die Messhypothese (vier Wochen nach Nachrüstung).
+
+```bash
+# If–then-Zeilen in ACs offener Epics (Heuristik wie EPIC-P98 §3.1)
+rg -c -i 'AC-P[0-9.]+-[0-9]+.*(Wenn |Falls |If |When )' epics/EPIC-P*.md
+
+# Premortem-IDs je Datei
+rg -c 'PM[0-9]+-[0-9]+' epics/EPIC-P*.md
+
+# Offene Epics (Statuslogik)
+node scripts/epic-status.mjs | rg 'offen:'
+```
+
+| Kennzahl | Basis (30.11.2026) | Nach Nachrüstung (03.12.2026) | Vergleich (T98.5, Ziel ~28.12.2026) | Quelle |
+|---|---|---|---|---|
+| If–then-Bedingungen je offenen Epic | 0,35 (alle Epics) | 5,16 (25 offene Epics; 129 If–then; 127 Störfall-PM, 14 Planungsunsicherheiten) | _folgt T98.5_ | `rg` / Zählskript oben |
+| Geschlossene Bugs der Klasse „Störfall nicht spezifiziert" | nicht erhoben | Erhebung startet mit dieser Doku (Hinweis im Bug-Text) | _folgt T98.5_ | Bug-Triage (`area` + Hinweis) |
+| Wiedervorlagen im Review wegen unklarer AC | nicht erhoben | Erhebung startet mit dieser Doku | _folgt T98.5_ | PR-Review-Notizen |
+
+Nach T98.5: Entscheidung festhalten — Konvention behalten · anpassen · Lint
+(dann eigener Epic; Standard bleibt kein Lint).
+
+## Verweise
+
+- Skill-Vorlage: [`.claude/skills/epic-creation/SKILL.md`](../.claude/skills/epic-creation/SKILL.md)
+- Arbeitsregel: [`AGENTS.md`](../AGENTS.md) (Zeile „Neue Phase")
+- Epic: [`EPIC-P98`](../epics/EPIC-P98-ears-stoerfall-kriterien.md)

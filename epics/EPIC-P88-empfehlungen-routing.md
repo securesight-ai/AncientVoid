@@ -138,17 +138,27 @@ Regeln oder Einstellungen. Budgetdeckel und Freigaben gelten unverändert.
   `packages/core/test/modules/loops/agents.test.ts`, `registry.test.ts`, `loop-adapter.test.ts`,
   `apps/hub/test/modules/loops/loop-agents.test.ts`, `e2e/specs/ralph-hub.spec.ts`.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P88-10:** Wenn Dünne Daten sehen wie Wahrheit aus, dann muss das System (laut Epic-Scope) sicherstellen: Beleglage ist Teil des Contracts und jeder Anzeige (← PM88-1). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P88-11:** Wenn Unser Korpus passt nicht zum Projekt des Nutzers, dann muss das System (laut Epic-Scope) sicherstellen: Quelle und Repo der Messung zeigen; eigene Korpora nutzbar halten (← PM88-2). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P88-12:** Wenn Werte veralten mit Modell- und Preiswechseln, dann muss das System (laut Epic-Scope) sicherstellen: Fingerprint und Preisdatum, Verfall der Stufe (← PM88-3). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P88-13:** Wenn Automatik verbrennt Kontingent, dann muss das System (laut Epic-Scope) sicherstellen: Standard `vorschlagen`, Deckel, Kontingentausfall schließt den Anbieter vorübergehend aus (← PM88-4). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+- **AC-P88-14:** Wenn Nur Gewähltes bekommt Daten. Die Empfehlung bestätigt sich selbst, dann muss das System (laut Epic-Scope) sicherstellen: Benchmark-Serien bleiben die Vergleichsquelle; Alltagsergebnisse getrennt ausweisen (← PM88-5). Beweis: zugehörige Task-/Contract-Tests bzw. Sichtung im Epic-Review.
+
 ## 6. Premortem
 
-1. **Dünne Daten sehen wie Wahrheit aus.** Mitigation: Beleglage ist Teil des
+1. **PM88-1 Dünne Daten sehen wie Wahrheit aus.** Mitigation: Beleglage ist Teil des
    Contracts und jeder Anzeige.
-2. **Unser Korpus passt nicht zum Projekt des Nutzers.** Mitigation: Quelle und
+2. **PM88-2 Unser Korpus passt nicht zum Projekt des Nutzers.** Mitigation: Quelle und
    Repo der Messung zeigen; eigene Korpora nutzbar halten.
-3. **Werte veralten mit Modell- und Preiswechseln.** Mitigation: Fingerprint
+3. **PM88-3 Werte veralten mit Modell- und Preiswechseln.** Mitigation: Fingerprint
    und Preisdatum, Verfall der Stufe.
-4. **Automatik verbrennt Kontingent.** Mitigation: Standard `vorschlagen`,
+4. **PM88-4 Automatik verbrennt Kontingent.** Mitigation: Standard `vorschlagen`,
    Deckel, Kontingentausfall schließt den Anbieter vorübergehend aus.
-5. **Nur Gewähltes bekommt Daten.** Die Empfehlung bestätigt sich selbst.
+5. **PM88-5 Nur Gewähltes bekommt Daten.** Die Empfehlung bestätigt sich selbst.
    Mitigation: Benchmark-Serien bleiben die Vergleichsquelle; Alltagsergebnisse
    getrennt ausweisen.
 

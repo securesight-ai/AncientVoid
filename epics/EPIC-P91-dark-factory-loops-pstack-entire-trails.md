@@ -292,23 +292,35 @@ unabhängig von A/B bis auf T91.12).
   Merge-Freigabe. Commits des Laufs auf der Basis bleiben „außerhalb des
   Connectors“.
 
+
+### Störfall-ACs (EPIC-P98)
+<!-- p98-stoerfall -->
+
+- **AC-P91-16:** Wenn ein fehlerhafter Auslöser viele Dark-Läufe startet, dann muss der Hub Dedupe, Tageslimit, Not-Aus und Allowlist greifen lassen und ohne Review-Rolle nicht mergen (← PM91-1). Beweis: AC-P91-2/4-Tests; Policy-Tabellentest.
+- **AC-P91-17:** Wenn die Tests eine Dark-Änderung nicht abdecken, dann muss die Review-Rolle den fehlenden Testanker ablehnen und der Lauf ohne Merge enden (← PM91-2). Beweis: Review-Rolle-/Diff-Limit-Tests; Repo-Regel Bugfix→roter Test.
+- **AC-P91-18:** Wenn ein pstack-Playbook eigene Merges oder Loops neben Ralph anstößt, dann muss die Sperrliste greifen und der Lauf mit `loop.broken` bzw. hartem Abbruch enden (← PM91-3). Beweis: AC-P91-2/5-Tests.
+- **AC-P91-19:** Wenn Upstream pstack-Namen ändert, dann muss der gepinnte Fingerprint den Lauf ablehnen, bis ein neuer `repoVariant`-Vergleich freigegeben ist (← PM91-4). Beweis: Pin-/Fingerprint-Test.
+- **AC-P91-20:** Wenn Entire-CLI oder -Login fehlt bzw. die API zu langsam ist, dann muss die Git-Seite offline nutzbar bleiben und „Entire nicht verbunden“ zeigen, ohne Fehlerhang (← PM91-5). Beweis: AC-P91-7/8-Tests.
+- **AC-P91-21:** Wenn der Akteur `automation` um weitere Aktionen erweitert werden soll, dann muss der Policy-Tabellentest rot werden, bis ein ADR die Erweiterung dokumentiert (← PM91-6). Beweis: AC-P91-3 Policy-Tabellentest.
+
+
 ## 6. Premortem
 
 **Ende P91, gescheitert. Warum?**
 
-1. **Merge-Lawine:** Ein fehlerhafter Auslöser startet viele Dark-Läufe, die
+1. **PM91-1 Merge-Lawine:** Ein fehlerhafter Auslöser startet viele Dark-Läufe, die
    kleine, „grüne“ aber falsche Änderungen mergen. Mitigation: Dedupe pro
    Ziel, Tageslimit, Not-Aus, Allowlist, Review-Rolle als Pflicht-Gate.
-2. **Grün ist nicht richtig:** Tests decken die Änderung nicht ab. Mitigation:
+2. **PM91-2 Grün ist nicht richtig:** Tests decken die Änderung nicht ab. Mitigation:
    Review-Rolle prüft Testanker je Aufgabe; Bugfixes brauchen einen Test,
    der ohne Fix scheitert (Repo-Regel); Diff-Größenlimit für Dark-Merges.
-3. **Zwei Schleifen:** pstack-Playbooks treiben eigene Merges/Loops neben
+3. **PM91-3 Zwei Schleifen:** pstack-Playbooks treiben eigene Merges/Loops neben
    Ralph. Mitigation: Sperrliste gegen gepinnte Version, Test (AC-P91-2/-5).
-4. **pstack-Drift:** Upstream ändert Namen schnell (0.15.x). Mitigation:
+4. **PM91-4 pstack-Drift:** Upstream ändert Namen schnell (0.15.x). Mitigation:
    Pin + Fingerprint; Update nur als neuer `repoVariant`-Vergleich.
-5. **Entire als Abhängigkeit:** CLI/Login fehlt, API langsam. Mitigation:
+5. **PM91-5 Entire als Abhängigkeit:** CLI/Login fehlt, API langsam. Mitigation:
    Trailer-Zuordnung offline, Cache, Zeitlimit, „nicht verbunden“-Zustand.
-6. **Policy-Aufweichung schleicht sich ein:** Der Akteur `automation` wird
+6. **PM91-6 Policy-Aufweichung schleicht sich ein:** Der Akteur `automation` wird
    später für mehr benutzt. Mitigation: Policy-Tabellentest listet seine
    einzige erlaubte Aktion; jede Erweiterung braucht einen ADR.
 
