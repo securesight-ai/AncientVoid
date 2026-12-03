@@ -1,6 +1,6 @@
 # EPIC-P98 — EARS-Störfall-Kriterien: Aus jedem Premortem-Risiko eine prüfbare Akzeptanzbedingung
 
-**Status:** offen (Entwurf auf ausdrücklichen Nutzerauftrag vom 30.11.2026; Umsetzung betrifft nur Doku, Skill-Vorlage und offene Epics — kein Produktcode) · **Phase:** P98 (Prozess-Epic, parallel zu allen Code-Phasen zulässig) · **Dauer:** 0,5–1 Agenten-Woche · **Tracker:** [#697](https://github.com/securesight-ai/AncientVoid/issues/697)
+**Status:** offen (In Umsetzung — T98.1/T98.2/T98.6 erledigt 03.12.2026; Nachrüstung offener Epics und T98.5 offen; kein Produktcode) · **Phase:** P98 (Prozess-Epic, parallel zu allen Code-Phasen zulässig) · **Dauer:** 0,5–1 Agenten-Woche · **Tracker:** [#697](https://github.com/securesight-ai/AncientVoid/issues/697)
 **Abhängigkeit:** keine Code-Phase. Epic-Gating für Produktverhalten bleibt unberührt: P(n) startet erst, wenn die Exit-Kriterien von P(n−1) grün sind. Vorlage und Begründung: Evaluationsnotiz „Beads + EARS" (Hivemind, 30.11.2026) — übernommen wird nur die Schreibkonvention, kein Werkzeug.
 
 ## 1. Ziel
@@ -105,10 +105,10 @@ hinzufügen — muss sie aber kurz geprüft haben.
 
 ## 4. Aufgaben
 
-- [ ] **T98.1 — Konventionsdoku.** `docs/stoerfall-kriterien.md` mit §3.2–§3.5 dieses
+- [x] **T98.1 — Konventionsdoku.** `docs/stoerfall-kriterien.md` mit §3.2–§3.5 dieses
   Epics in repository-tauglicher Form, plus die Erhebanweisung für die drei
   Kennzahlen. Verlinkt von `AGENTS.md` (eine Zeile bei „Neue Phase") und vom Skill.
-- [ ] **T98.2 — Skill-Vorlage.** `.claude/skills/epic-creation/SKILL.md`: Premortem-ID,
+- [x] **T98.2 — Skill-Vorlage.** `.claude/skills/epic-creation/SKILL.md`: Premortem-ID,
   AC-Rückreferenz und Beweisnennung als Vorlagenzeilen; die Muster selbst stehen **nur**
   in der Doku (eine Quelle). Kein neuer Hard Rule, kein Gate.
 - [ ] **T98.3 — Nachrüstung offener Epics, Gruppe 1 (P91, P92).** Pro Premortem-Punkt
@@ -118,7 +118,7 @@ hinzufügen — muss sie aber kurz geprüft haben.
   `d`-Commits, damit Review und Rollback klein bleiben.
 - [ ] **T98.5 — Messlauf nach vier Wochen.** Kennzahlen erheben, Tabelle §3.4 ergänzen,
   Entscheidung festhalten: Konvention behalten · anpassen · Lint (dann eigener Epic).
-- [ ] **T98.6 — Tracker-Issue und Statuszeile.** Issue anlegen, Nummer in Zeile 3
+- [x] **T98.6 — Tracker-Issue und Statuszeile.** Issue anlegen, Nummer in Zeile 3
   nachtragen (`docs/issues.md`).
 
 ## 5. Acceptance Criteria
