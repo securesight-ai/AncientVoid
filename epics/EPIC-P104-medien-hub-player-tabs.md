@@ -130,6 +130,9 @@ Team-Kontext gilt (AGENTS: Egress-Liste).
       „extern öffnen".
 - [x] **T104.9 — Games-Registry + Platzhalter; i18n de/en; e2e specs;
       README-Status-Matrix und `docs/`-Erreichbarkeit (DoD-Punkt 6 des Skills).**
+- [x] **T104.10 — Mini-Player im Kopf next den Icon-Buttons (Nutzerauftrag
+      04.12.):** Titel, play/pause, lauter/leiser; sichtbar erst wenn ein Medium
+      aktiv ist; Capability-Gate und SSE-Live-Update wie im Player-Reiter.
 
 ## 5. Acceptance Criteria
 

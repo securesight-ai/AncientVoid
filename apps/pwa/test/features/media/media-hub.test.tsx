@@ -22,6 +22,7 @@ const { mediaEmbedUrl } = await import("../../../src/features/media/embed-url.ts
 const { GamesTab } = await import("../../../src/features/media/GamesTab.tsx");
 const { PlayerPanel } = await import("../../../src/features/media/PlayerTab.tsx");
 const { PasteHistory } = await import("../../../src/features/media/YoutubeTab.tsx");
+const { MiniPlayerBar } = await import("../../../src/features/media/MiniPlayer.tsx");
 const { t } = await import("../../../src/shared/i18n/index.ts");
 
 type Node = { type?: unknown; props?: Record<string, unknown> } | null | undefined;
@@ -47,6 +48,50 @@ function walk(node: unknown, into: unknown[] = []): unknown[] {
 
 const texts = (node: unknown) => walk(node).flatMap((n) => (typeof n === "string" ? [n] : []));
 const byProp = (node: unknown, key: string, value: unknown) => walk(node).filter((n) => (n as Node).props?.[key] === value) as { props: Record<string, unknown> }[];
+
+describe("Mini-Player im Kopf (P104, Nutzerauftrag 04.12.)", () => {
+  const handlers = (calls: string[]) => ({
+    allowed: () => true,
+    onToggle: () => calls.push("toggle"),
+    onVolume: (delta: number) => calls.push(`vol${delta}`),
+    onOpen: () => calls.push("open"),
+  });
+
+  it("ohne Medium fehlt der Mini-Player, mit Medium stehen Titel und Zustandssymbol", () => {
+    setLanguageSetting("de");
+    const calls: string[] = [];
+    expect(walk(MiniPlayerBar({ visible: false, playing: false, title: "", ...handlers(calls) })).length).toBe(0);
+    const bar = MiniPlayerBar({ visible: true, playing: true, title: "Testtitel — Testinterpret", ...handlers(calls) });
+    expect(texts(bar).join(" ")).toContain("Testtitel — Testinterpret");
+    expect(texts(bar).join(" ")).toContain("⏸");
+  });
+
+  it("Schalter rufen die Handlers: pause/toggle und lauter-leiser-delta", () => {
+    setLanguageSetting("de");
+    const calls: string[] = [];
+    const bar = MiniPlayerBar({ visible: true, playing: true, title: "x", ...handlers(calls) });
+    const pause = byProp(bar, "aria-label", t("media.transport_pause"))[0];
+    (pause.props.onClick as (e?: unknown) => void)();
+    expect(calls).toContain("toggle");
+    const up = byProp(bar, "aria-label", t("media.volume_up"))[0];
+    (up.props.onClick as (e?: unknown) => void)();
+    const down = byProp(bar, "aria-label", t("media.volume_down"))[0];
+    (down.props.onClick as (e?: unknown) => void)();
+    expect(calls).toContain("vol5");
+    expect(calls).toContain("vol-5");
+  });
+
+  it("Capability-Gate auch hier: was cliamp nicht meldet, ist disarmiert (PM104-4)", () => {
+    setLanguageSetting("de");
+    const calls: string[] = [];
+    const bar = MiniPlayerBar({ visible: true, playing: false, title: "x", allowed: () => false, onToggle: () => calls.push("toggle"), onVolume: () => calls.push("vol"), onOpen: () => calls.push("open") });
+    const play = byProp(bar, "aria-label", t("media.transport_play"))[0];
+    expect(play.props.disabled).toBe(true);
+    expect(byProp(bar, "aria-label", t("media.volume_up"))[0].props.disabled).toBe(true);
+    (play.props.onClick as (e?: unknown) => void)();
+    expect(calls.length).toBe(0);
+  });
+});
 
 describe("Medien-Hub: Reiter und Karten (P104)", () => {
   it("die Tab-Leiste rendert einen Reiter pro Registry-Zeile, der aktive trägt aria-selected", () => {

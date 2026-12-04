@@ -322,3 +322,38 @@
   background: var(--bg-elev);
   border-radius: var(--radius-sm);
 }
+
+/* EPIC-P104 (Nutzerauftrag 04.12.): Mini-Player im Kopf neben den Icon-Buttons. */
+.media-mini {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 360px;
+  min-width: 0;
+}
+.media-mini-open {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.media-mini-glyph {
+  font-size: var(--text-md);
+}
+.media-mini-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Am Handy herrscht bereits die Glocke (Overlay) über den Icon-Buttons — der
+ * Mini-Player beginnt mit der Tablet-Stufe (Nutzerauftrag 04.12.). */
+@media (max-width: 639px) {
+  .media-mini {
+    display: none;
+  }
+}
