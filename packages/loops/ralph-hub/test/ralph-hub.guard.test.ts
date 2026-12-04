@@ -51,6 +51,19 @@ describe("Wächter-Dateien (REPAIR-5-Lücke: ein Lauf lockert nicht, was ihn pr�
     expect(guardViolations([ch("M", "scripts/check-shared-allowlist.mjs")], "EPIC-P101", allow)).toHaveLength(1);
   });
 
+  it("A4: ein Ausnahme-Muster ist ein exakter Pfad oder ein Glob mit Ende-Anker, kein Präfix", () => {
+    const allow = parseAllow(JSON.stringify({ T: ["scripts/check-arch.mjs"] }));
+    expect(guardViolations([ch("M", "scripts/check-arch.mjs")], "T", allow)).toEqual([]);
+    expect(guardViolations([ch("M", "scripts/check-arch-ratchet.mjs")], "T", allow)).toEqual(["M scripts/check-arch-ratchet.mjs"]);
+    expect(guardViolations([ch("M", "scripts/check-arch.mjs.bak")], "T", allow)).toHaveLength(1);
+  });
+
+  it("A4: Muster, die nichts Geschütztes treffen oder fast alles freigeben, werden abgewiesen", () => {
+    const bad = ["s", ".", "scripts/", "/", "a", "*", "*.mjs", "**", "scripts", "apps/"];
+    expect(parseAllow(JSON.stringify({ T: bad }))).toEqual({ T: [] });
+    expect(parseAllow(JSON.stringify({ T: ["scripts/check-arch.mjs", ".github/workflows/x.yml", "apps/hub/test/foo.test.ts", "package.json#scripts", "docs/adr/0146-x.md"] }))).toEqual({ T: ["scripts/check-arch.mjs", ".github/workflows/x.yml", "apps/hub/test/foo.test.ts", "package.json#scripts", "docs/adr/0146-x.md"] });
+  });
+
   it("Ausnahme-Datei: kaputt = keine Ausnahme; Wildcard-Vollfreigabe wird ignoriert", () => {
     expect(parseAllow("{kaputt")).toEqual({});
     expect(parseAllow(null)).toEqual({});

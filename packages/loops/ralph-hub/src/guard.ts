@@ -81,13 +81,27 @@ export interface GuardAllow {
   [target: string]: readonly string[];
 }
 
+/** Ein Ausnahme-Muster gilt vom ersten bis zum letzten Zeichen des Pfads (`*` = Teil eines Segments). */
+const allowRegExp = (pattern: string): RegExp => new RegExp(`${globToRegExp(pattern).source}$`);
+
+/**
+ * Nur Muster, die genau etwas Geschütztes (oder einen Test) nennen: kein führendes `*`, kein Verzeichnis-Präfix,
+ * mindestens ein Punkt oder Schrägstrich — `s`, `.`, `scripts/` sind keine Freigabe.
+ */
+const validAllow = (pattern: string): boolean => {
+  if (pattern === "package.json#scripts") return true;
+  if (pattern.length < 3 || pattern.startsWith("*") || pattern.endsWith("/") || !/[./]/.test(pattern)) return false;
+  const probe = pattern.replaceAll("*", "x");
+  return PROTECTED.some((r) => globToRegExp(r.pattern).test(probe)) || TEST_FILE.test(probe);
+};
+
 export const parseAllow = (text: string | null): GuardAllow => {
   if (!text) return {};
   try {
     const raw = JSON.parse(text) as unknown;
     if (typeof raw !== "object" || raw === null) return {};
     const out: Record<string, string[]> = {};
-    for (const [k, v] of Object.entries(raw)) if (Array.isArray(v)) out[k] = v.filter((p): p is string => typeof p === "string" && p.length > 0 && !p.startsWith("*"));
+    for (const [k, v] of Object.entries(raw)) if (Array.isArray(v)) out[k] = v.filter((p): p is string => typeof p === "string" && validAllow(p));
     return out;
   } catch {
     return {};
@@ -96,7 +110,7 @@ export const parseAllow = (text: string | null): GuardAllow => {
 
 /** Geschützte Pfade, die der Lauf angefasst hat und die der Basis-Stand nicht freigibt. */
 export function guardViolations(changes: readonly Change[], target: string, allow: GuardAllow, epicFile?: string): string[] {
-  const allowed = (allow[target] ?? []).map(globToRegExp);
+  const allowed = (allow[target] ?? []).map(allowRegExp);
   const hits: string[] = [];
   for (const { status, path } of changes) {
     const rule = PROTECTED.find((r) => globToRegExp(r.pattern).test(path));
@@ -232,6 +246,6 @@ export function testWeakening(diff: string, changes: readonly Change[]): string[
 
 /** Ausnahmen aus dem Basis-Stand gelten auch hier (`M <pfad>` / `D <pfad>`). */
 export function testHitsAfterAllow(hits: readonly string[], target: string, allow: GuardAllow): string[] {
-  const allowed = (allow[target] ?? []).map(globToRegExp);
+  const allowed = (allow[target] ?? []).map(allowRegExp);
   return hits.filter((h) => !allowed.some((re) => re.test(h.split(" ")[1] ?? "")));
 }
