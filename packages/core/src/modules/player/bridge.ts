@@ -87,7 +87,8 @@ export class PlayerBridge {
     return { ok: true, result: job.result ?? { state: job.state } };
   }
 
-  /** Paste-Fläche: validierte YouTube-URL → `cliamp open cliamp://play?url=…` (Der Link, ein Argument, keine Shell). */
+  /** Paste-Fläche: validierte YouTube-URL → `cliamp open cliamp://play?url=…` (Der Link, ein Argument, keine Shell)
+   * und dann der Start durchs Kontroll-Fenster — cliamp spielt nach `open` nicht von selbst (Praxis 04.12.). */
   async paste(rawUrl: string): Promise<{ ok: boolean; record: PlayerPasteRecord }> {
     const parsed = PlayerPasteRequestSchema.safeParse({ url: rawUrl });
     if (!parsed.success) {
@@ -96,12 +97,17 @@ export class PlayerBridge {
     const uri = cliampPlayUri(parsed.data.url);
     try {
       await this.deps.transport.ok(["open", uri]);
-      const record = await this.recordPaste(parsed.data.url, true);
-      return { ok: true, record };
     } catch (err) {
       const record = await this.recordPaste(parsed.data.url, false, String(err).slice(0, 300));
       return { ok: false, record };
     }
+    const started = await this.call("play", {});
+    if (!started.ok) {
+      const record = await this.recordPaste(parsed.data.url, false, `gelanden, Start aber gegatet: ${started.error}`);
+      return { ok: false, record };
+    }
+    const record = await this.recordPaste(parsed.data.url, true);
+    return { ok: true, record };
   }
 
   /** Die Historie ist die JSONL-Datei — K7: beim nächsten Blick ist sie noch da. */
