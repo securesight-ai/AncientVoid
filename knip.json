@@ -5,7 +5,8 @@
     "scripts/fixtures/check-i18n/*.tsx",
     "scripts/fixtures/check-i18n-keys/*.tsx",
     "e2e/fixtures/ds-probe/DsProbe.tsx",
-    ".opencode/plugin/**"
+    ".opencode/plugin/**",
+    "test/fixtures/arch/**"
   ],
   "ignoreUnresolved": [
     "scripts/hub.sh"
@@ -36,7 +37,8 @@
         "examples/**/*.{ts,mjs}",
         "e2e/support/ralph-agent.mjs",
         "e2e/support/ralph-agent-slow.mjs",
-        ".githooks/commit-msg.check.mjs"
+        ".githooks/commit-msg.check.mjs",
+        "eslint.arch-rules.mjs"
       ]
     },
     "apps/pwa": {
