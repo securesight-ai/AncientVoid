@@ -73,8 +73,8 @@ export abstract class SessionManagerRuntime {
   protected readonly flow: ApprovalFlow;
   /** ADR-0019: shared by the approval flow and tool permissions. */
   protected readonly operationStore: OperationStore;
-  /** T7.2: set by the server (enableToolPermissions). */
-  protected tools: ToolPermissions | undefined;
+  /** T7.2: die konfigurierte Freigabeoberfläche für Tool-Aufrufe. */
+  protected readonly tools: ToolPermissions | undefined;
   /** T2.7: budget and daily cap. */
   protected readonly budget: BudgetGuard;
   /** EPIC-P92 (ADR-0130): Ergebnis-Suche am Zugende. */
@@ -107,7 +107,7 @@ export abstract class SessionManagerRuntime {
   protected readonly approvals: ApprovalService | undefined;
   /** EPIC-P29: die Manifest-Freigabe hängt an der immer vorhandenen Queue —
    * unabhängig von `requireStepApprovals` (das steuert nur steer.prompt). */
-  protected workspaceApprovals: ApprovalService | undefined;
+  protected readonly workspaceApprovals: ApprovalService | undefined;
   protected readonly recoveryBudgetMs: number;
   protected readonly mirrorDataDir: string;
   protected readonly defaultPermissionMode: string | null;
@@ -117,7 +117,7 @@ export abstract class SessionManagerRuntime {
   protected readonly pforte: Pforte | undefined;
   private readonly recordingEvaluations = new Set<string>();
   private readonly turnMetricStore: TurnMetricStore;
-  private titleModel: PlannerModelConfig | undefined;
+  private readonly titleModel: PlannerModelConfig | undefined;
   protected readonly draining = new Set<string>();
   protected readonly reportingSinks: ReportingSink[];
   protected readonly sessionSummary: SessionManagerOptions["sessionSummary"];
@@ -260,10 +260,9 @@ export abstract class SessionManagerRuntime {
     this.heartbeatTimer = setInterval(() => void this.runHeartbeatImpl(), heartbeatIntervalMs);
     this.heartbeatTimer.unref();
 
-    // Ehemals enable* / onNotification — Bindung über Options (T101.19).
-    if (opts.workspaceApprovals) this.workspaceApprovals = opts.workspaceApprovals;
-    if (opts.toolPermissions) this.bindToolPermissions(opts.toolPermissions);
-    if (opts.aiTitles) this.titleModel = opts.aiTitles;
+    this.workspaceApprovals = opts.workspaceApprovals ?? undefined;
+    this.tools = opts.toolPermissions ? this.createToolPermissions(opts.toolPermissions) : undefined;
+    this.titleModel = opts.aiTitles ?? undefined;
     if (opts.notifier) {
       const n = opts.notifier;
       this.notificationListeners.push(typeof n === "function" ? n : (msg) => n.notify(msg));
@@ -662,9 +661,9 @@ export abstract class SessionManagerRuntime {
   }
 
   /** T7.2 / ADR-0018 — Production: SessionManagerOptions.toolPermissions (T101.19). */
-  private bindToolPermissions(gate: ToolGate): void {
+  private createToolPermissions(gate: ToolGate): ToolPermissions {
     this.flow.useHumanGate(gate.approvals);
-    this.tools = new ToolPermissions(
+    return new ToolPermissions(
       {
         session: (id) => this.live.get(id),
         setStatus: (session, status) => this.setStatus(session, status),
@@ -673,16 +672,6 @@ export abstract class SessionManagerRuntime {
       this.operationStore,
       gate,
     );
-  }
-
-  /** @deprecated T101.19 — Tests; Production bindet über Options / composition/sessions.ts. */
-  enableToolPermissions(gate: ToolGate): void {
-    this.bindToolPermissions(gate);
-  }
-
-  /** @deprecated T101.19 — Tests; Production: Options.workspaceApprovals. */
-  enableWorkspaceApprovals(approvals: ApprovalService): void {
-    this.workspaceApprovals = approvals;
   }
 
   /** EPIC-P97 T97.3: the refusal for a text containing a secret; null when it may pass. */
@@ -1308,11 +1297,6 @@ export abstract class SessionManagerRuntime {
     // After a restart no turn is known to be running unless the worker was adopted.
     const idle = afterRestart && (session.adopted === false || !session.handle);
     await this.setStatus(session, idle ? "idle" : "working");
-  }
-
-  /** @deprecated T101.19 — nutze SessionManagerOptions.aiTitles. */
-  enableAiTitles(model: PlannerModelConfig | undefined): void {
-    this.titleModel = model;
   }
 
   protected async requestFocusTitle(sessionId: string): Promise<string | null> {

@@ -188,12 +188,12 @@ describe("T101.17 Charakterisierung — Freigabe-Fluss", () => {
     const db = new HubDatabase(":memory:");
     const approvals = new ApprovalService(db);
     const sessions = new SessionManager({
-                                          db: db,
-                                          events: new EventStore(dir),
-                                          adapters: registry,
-                                          workers: new ProcessRunner(),
-                                        });
-    sessions.enableToolPermissions({ approvals, timeoutMs: 60_000 });
+      db,
+      events: new EventStore(dir),
+      adapters: registry,
+      workers: new ProcessRunner(),
+      toolPermissions: { approvals, timeoutMs: 60_000 },
+    });
     try {
       const rec = await sessions.create({ adapter: "asky", project: dir });
       const steerP = sessions.steer(rec.id, { kind: "prompt", text: "darf ich?" }, "jan");

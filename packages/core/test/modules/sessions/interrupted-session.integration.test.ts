@@ -8,7 +8,7 @@ import { AdapterRegistry, EventStore, HubDatabase, SessionManager, ApprovalServi
 const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => { for (const dispose of cleanup.splice(0).reverse()) await dispose(); });
 
-async function fixture(options: { persistent?: boolean; native?: boolean; resume?: AdapterResume; auto?: boolean; failResume?: boolean | string; stopGate?: Promise<void>; resumeGate?: Promise<void>; promptless?: boolean } = {}) {
+async function fixture(options: { persistent?: boolean; native?: boolean; resume?: AdapterResume; auto?: boolean; failResume?: boolean | string; stopGate?: Promise<void>; resumeGate?: Promise<void>; promptless?: boolean; withToolPermissions?: boolean } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "av-interrupted-"));
   const db = new HubDatabase(join(dir, "hub.db"));
   const store = new EventStore(dir);
@@ -56,6 +56,7 @@ async function fixture(options: { persistent?: boolean; native?: boolean; resume
                                        reportingSinks: [async summary => { digests.push(summary); }],
                                        sessionSummary: buildSessionSummary,
                                        observability: { autoResumeInterrupted: options.auto ?? false },
+                                       toolPermissions: options.withToolPermissions ? { approvals: new ApprovalService(db), timeoutMs: 60_000 } : undefined,
                                      });
   cleanup.push(async () => { await manager.shutdown({ keepWorkers: crashed }); db.close(); await rm(dir, { recursive: true, force: true }); });
   const record = await manager.create({ adapter: adapter.id, project: dir, prompt: "work" });
@@ -290,11 +291,10 @@ describe("P27 interruption lifecycle", () => {
   });
 
   it("dead workers after restart are classified within K7, parked/waiting stay unchanged", async () => {
-    const f = await fixture();
+    const f = await fixture({ withToolPermissions: true });
     const parked = await f.manager.create({ adapter: "interrupt-test", project: f.dir, prompt: "park" });
     await f.manager.park(parked.id);
     const waiting = await f.manager.create({ adapter: "interrupt-test", project: f.dir, prompt: "wait" });
-    f.manager.enableToolPermissions({ approvals: new ApprovalService(f.db), timeoutMs: 60_000 });
     await f.manager.requestToolPermission(waiting.id, { toolName: "Bash", input: { command: "ls" } });
     await f.crash();
     const second = new SessionManager({ db: f.db, events: new EventStore(f.dir), adapters: f.registry, workers: f.runner });

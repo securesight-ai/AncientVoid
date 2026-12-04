@@ -97,12 +97,12 @@ describe("EPIC-P15 T15.5: KI-Titel am SessionManager", () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-aititle-"));
     const { registry, answer } = answering();
     const sessions = new SessionManager({
-                                          db: new HubDatabase(":memory:"),
-                                          events: new EventStore(dir),
-                                          adapters: registry,
-                                          workers: new ProcessRunner(),
-                                        });
-    sessions.enableAiTitles(modelWith(title, calls));
+      db: new HubDatabase(":memory:"),
+      events: new EventStore(dir),
+      adapters: registry,
+      workers: new ProcessRunner(),
+      aiTitles: modelWith(title, calls),
+    });
     return { dir, sessions, answer, done: async () => { await sessions.shutdown(); await rm(dir, { recursive: true, force: true }); } };
   };
 

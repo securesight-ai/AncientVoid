@@ -75,12 +75,12 @@ describe("BUG-0048 waiting_approval ohne offene Freigabe", () => {
     const { registry, ctxs } = setup();
     const db = new HubDatabase(":memory:");
     const sessions = new SessionManager({
-                                          db: db,
-                                          events: new EventStore(dir),
-                                          adapters: registry,
-                                          workers: new ProcessRunner(),
-                                        });
-    sessions.enableToolPermissions({ approvals: new ApprovalService(db), timeoutMs: 60_000 });
+      db,
+      events: new EventStore(dir),
+      adapters: registry,
+      workers: new ProcessRunner(),
+      toolPermissions: { approvals: new ApprovalService(db), timeoutMs: 60_000 },
+    });
     try {
       const rec = await sessions.create({ adapter: "talky", project: dir });
       const asked = await (sessions as unknown as { tools: { request(id: string, r: unknown): Promise<{ ok: boolean }> } }).tools.request(rec.id, { toolName: "Bash", input: { command: "ls" } });

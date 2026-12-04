@@ -41,12 +41,12 @@ describe("text commands (T9.2/T9.3)", () => {
     const tokens = new TokenService(db);
     const approvals = new ApprovalService(db);
     sessions = new SessionManager({
-                                    db: db,
-                                    events: new EventStore(join(dir, ".data")),
-                                    adapters: registry,
-                                    workers: new ProcessRunner(),
-                                  });
-    sessions.enableToolPermissions({ approvals, timeoutMs: 60_000 });
+      db,
+      events: new EventStore(join(dir, ".data")),
+      adapters: registry,
+      workers: new ProcessRunner(),
+      toolPermissions: { approvals, timeoutMs: 60_000 },
+    });
     const fetchFake = (async (_url: string, init?: RequestInit) => {
       const { messages } = JSON.parse(String(init?.body)) as { messages: { content: string }[] };
       return new Response(JSON.stringify({ choices: [{ message: { content: `KORRIGIERT: ${messages[1]!.content}` } }] }), { status: 200 });
