@@ -1,6 +1,6 @@
 # EPIC-P104 — Medien-Hub: cliamp-Brücke, Tab-Registry, YouTube-Paste, Streaming-Einbettung
 
-**Status:** offen (Planungsentwurf, beauftragt 04.12.2026) · **Phase:** P104 · **Dauer:** 2–3 Agenten-Wochen · **Abhängigkeit:** [P101](EPIC-P101-architektur-feature-schichten.md) gelandet (Feature-Schichten + Grenzregeln; Zweig `ralph/EPIC-P101` in Umsetzung) — wie [P103](EPIC-P103-rahmen-a-leitstand.md). P10.5 bleibt unverändert als Tab erhalten. P30/P31 bleiben On hold. · **Tracker:** noch kein Issue (bei Start anlegen).
+**Status:** in Umsetzung (Zweig `feat/epic-p104-medien-hub`, 04.12.2026; Gate/CI und P000-Geräteabnahme ausstehend) · **Phase:** P104 · **Dauer:** 2–3 Agenten-Wochen · **Abhängigkeit:** [P101](EPIC-P101-architektur-feature-schichten.md) gelandet (Feature-Schichten + Grenzregeln; Zweig `ralph/EPIC-P101` in Umsetzung) — wie [P103](EPIC-P103-rahmen-a-leitstand.md). P10.5 bleibt unverändert als Tab erhalten. P30/P31 bleiben On hold. · **Tracker:** noch kein Issue (bei Start anlegen).
 
 Startvermerk (04.12.2026): offener PR #742 (`feat/ralph-waechter-startvertrag`) und die
  parallelen Worktrees betreffen andere Bereiche; einzige Überschneidung ist P101 selbst
@@ -106,25 +106,25 @@ Team-Kontext gilt (AGENTS: Egress-Liste).
 
 ## 4. Aufgaben (Checkliste)
 
-- [ ] **T104.1 — ADR:** Player-Brücke: cliamp als externe Abhängigkeit,
+- [x] **T104.1 — ADR:** Player-Brücke: cliamp als externe Abhängigkeit,
       Worker-/Event-Contract-Erweiterung, Sandbox-Ausnahme (Audio-Server-Socket,
       `~/.config/cliamp`). (Pfad nach ADR-0122; ADR-Nummer bei Erstellung frei.)
-- [ ] **T104.2 — Contracts:** Modul `player` in `@ancientvoid/contracts`
+- [x] **T104.2 — Contracts:** Modul `player` in `@ancientvoid/contracts`
       (State, Kontrolle, Events, `MediaTab`-Registry) + `check:arch`-Grenzen.
-- [ ] **T104.3 — Core-Modul player:** Daemon-Supervisor (Start/Restart/K7),
+- [x] **T104.3 — Core-Modul player:** Daemon-Supervisor (Start/Restart/K7),
       IPC-Bridge (call/job/cancel), NDJSON→Hub-Events, Capability-Gate.
-- [ ] **T104.4 — Routen:** `apps/hub/src/modules/player/player.routes.ts`
+- [x] **T104.4 — Routen:** `apps/hub/src/modules/player/player.routes.ts`
       (state, call, paste-url, events-stream) + `hubctl`-Zugriff, wo vorgesehen.
-- [ ] **T104.5 — PWA-Tab-Container:** Medien-Seite umbauen; P10.5-Analyse als
+- [x] **T104.5 — PWA-Tab-Container:** Medien-Seite umbauen; P10.5-Analyse als
       Tab „Analyse" (verhaltensneutral, `media.spec.ts` grün).
-- [ ] **T104.6 — Tab Player:** Now-Playing, Transport, Queue, Volume;
+- [x] **T104.6 — Tab Player:** Now-Playing, Transport, Queue, Volume;
       Visualizer via `visstream` opt-in (canvas, standardmäßig aus).
-- [ ] **T104.7 — Tab YouTube:** URL-Paste → `cliamp://play?url=…`; Paste-Verlauf;
+- [x] **T104.7 — Tab YouTube:** URL-Paste → `cliamp://play?url=…`; Paste-Verlauf;
       Playlist-Expandieren durch cliamp.
-- [ ] **T104.8 — Tab Streaming:** Deezer + Spotify-Embeds (BrowserLayer),
+- [x] **T104.8 — Tab Streaming:** Deezer + Spotify-Embeds (BrowserLayer),
       Spotify-steuerung über cliamp-Provider wenn eingeloggt; Fehlerfall
       „extern öffnen".
-- [ ] **T104.9 — Games-Registry + Platzhalter; i18n de/en; e2e specs;
+- [x] **T104.9 — Games-Registry + Platzhalter; i18n de/en; e2e specs;
       README-Status-Matrix und `docs/`-Erreichbarkeit (DoD-Punkt 6 des Skills).**
 
 ## 5. Acceptance Criteria

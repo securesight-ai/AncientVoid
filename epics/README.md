@@ -435,7 +435,7 @@ Story-Sektion. **offen (beauftragt 03.12.2026)**; Quer-Epic auf P43/Activity
 [P103](EPIC-P103-rahmen-a-leitstand.md) setzt die entschieden Entwürfe in die PWA um: Icons Wabe/Pyramide, Rahmen A (fünf Bereiche aus einem Katalog, Kopf mit Status-Pille, Dock Start · Sessions · ＋ · Agenten · Mehr), Session-Kopf A mit Menü in Gruppen und der Leitstand für Swarms & Automationen. **offen (beauftragt 04.12.2026)**; startet nach Landung von P101, Swarms/Automationen nach `lo`-Freigabe (#739); E10 „keine Funktion geht verloren“ als Messlatte; Geräteabnahme → P000/T000.55. Geschätzt 2–3 Agenten-Wochen.
 
 ## Nutzerauftrag vom 04.12.2026 — Medien-Hub: cliamp-Player, Tabs, YouTube-Paste
-[P104](EPIC-P104-medien-hub-player-tabs.md): Seite „Medien“ wird Tab-Hub (Registry) — Analyse (P10.5) bleibt; neu Player (der vorhandene cliamp v2.4.1 via `--daemon` + v2-IPC), YouTube-URL-Paste (`cliamp://play?url=…`) und Streaming (Deezer/Spotify-Embed, Spotify auch via cliamp-Provider); Games nur Anmeldpunkt. Start nach P101, ADR nötig. **offen (beauftragt 04.12.2026)**; 2–3 Agenten-Wochen; Geräteabnahme → P000.
+[P104](EPIC-P104-medien-hub-player-tabs.md): Seite „Medien“ wird Tab-Hub (Registry) — Analyse (P10.5) bleibt; neu Player (der vorhandene cliamp v2.4.1 via `--daemon` + v2-IPC), YouTube-URL-Paste (`cliamp://play?url=…`) und Streaming (Deezer/Spotify-Embed, Spotify auch via cliamp-Provider); Games nur Anmeldpunkt. Start nach P101, ADR nötig. **in Umsetzung (04.12.2026, Zweig `feat/epic-p104-medien-hub`; Gate/CI ausstehend)**; 2–3 Agenten-Wochen; Geräteabnahme → P000 (T000.56).
 
 ## Reihenfolge & Gating
 
