@@ -16,6 +16,12 @@
 > ein Bereich der Engpass: `pwa/shared` (~12.700 Z.; `api.ts` mit 112,
 > `i18n` mit 143, `ui` mit 106 Importeuren) und `core/platform` (DB mit allen
 > Migrationen, ganzes Config-Schema; 14 Module hängen daran).
+>
+> **Nachtrag 04.12.2026:** Der Backend-Umzug (Backend-Anteile von
+> T101.18–T101.20, T101.22, T101.27 und T101.29–T101.31) läuft als
+> [EPIC-P106](EPIC-P106-backend-umzug-aus-core.md): je Modul eine Aufgabe mit
+> Prüfbefehl, eingefrorenem Testinventar und Pflicht-Review durch einen
+> zweiten Menschen.
 
 ## 1. Ziel
 
