@@ -5,7 +5,7 @@ status: fixed
 severity: S2
 area: core
 instance: dev
-commit: "(siehe PR)"
+commit: "3699796c"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/780"
 epic: EPIC-P104
 created: 2026-12-04
