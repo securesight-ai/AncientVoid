@@ -4323,6 +4323,20 @@
   },
   {
     "type": "dependency",
+    "from": "apps/pwa/src/features/loops/LoopPanel.tsx",
+    "to": "apps/pwa/src/shared/media.ts",
+    "unresolvedTo": "../../shared/media.ts",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-nur-ausnahmeliste"
+    }
+  },
+  {
+    "type": "dependency",
     "from": "apps/pwa/src/features/loops/LoopPicker.tsx",
     "to": "apps/pwa/src/shared/api.ts",
     "unresolvedTo": "../../shared/api.ts",

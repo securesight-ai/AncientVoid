@@ -104,6 +104,10 @@
     "lines": 384
   },
   {
+    "path": "apps/pwa/src/features/loops/LoopPanel.tsx",
+    "lines": 418
+  },
+  {
     "path": "apps/pwa/src/features/loops/LoopPicker.tsx",
     "lines": 384
   },
@@ -149,7 +153,7 @@
   },
   {
     "path": "apps/pwa/src/features/session/SessionTail.tsx",
-    "lines": 3226
+    "lines": 3227
   },
   {
     "path": "apps/pwa/src/features/session/turns.ts",
@@ -173,7 +177,7 @@
   },
   {
     "path": "apps/pwa/src/features/swarm/SwarmsPane.tsx",
-    "lines": 443
+    "lines": 519
   },
   {
     "path": "apps/pwa/src/features/terminal/TerminalPage.tsx",
@@ -189,7 +193,7 @@
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1852
+    "lines": 1856
   },
   {
     "path": "packages/adapters/acp/src/index.ts",
@@ -301,7 +305,7 @@
   },
   {
     "path": "packages/core/src/modules/sessions/session-manager-lifecycle.ts",
-    "lines": 1271
+    "lines": 1277
   },
   {
     "path": "packages/core/src/modules/sessions/session-manager-runtime.ts",
@@ -353,7 +357,7 @@
   },
   {
     "path": "packages/core/test/modules/swarm/swarm.test.ts",
-    "lines": 659
+    "lines": 703
   },
   {
     "path": "packages/core/test/modules/workspace/main-sync-scheduler.test.ts",
@@ -365,11 +369,15 @@
   },
   {
     "path": "packages/loops/ralph-hub/src/dark.ts",
-    "lines": 1149
+    "lines": 1150
   },
   {
     "path": "packages/loops/ralph-hub/src/index.ts",
-    "lines": 844
+    "lines": 857
+  },
+  {
+    "path": "packages/loops/ralph-hub/test/ralph-hub.test.ts",
+    "lines": 406
   },
   {
     "path": "packages/loops/securesight-factory/src/index.ts",
