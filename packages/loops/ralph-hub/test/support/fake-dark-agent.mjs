@@ -78,7 +78,7 @@ else {
   rmSync("uncommitted.txt", { force: true });
   if (control.work === "conflict" && turn === 1) moveBase();
   const lines = control.work === "big" ? 500 : 2;
-  commit(control.work === "ci" ? ".github/workflows/ci.yml" : "src/change.txt", "line\n".repeat(lines));
+  commit(control.work === "ci" ? ".github/workflows/ci.yml" : "src/change.txt", (control.work === "gated" ? "bad\n" : "line\n").repeat(lines));
   if (control.work === "binary") commit("src/image.bin", "\0\0\0");
   if (control.work === "conflict") commit("src-konflikt.txt", "agent\n");
   if (control.work === "weaken") { writeFileSync("test/basis.test.ts", "expect(1).toBe(1);\n"); git("add", "--", "test/basis.test.ts"); git("commit", "-q", "-m", "agent: test"); }

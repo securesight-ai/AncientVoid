@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { guardViolations, parseAllow, readinessProblems, testHitsAfterAllow, testWeakening } from "../src/guard.ts";
+import { guardViolations, lockedTasks, parseAllow, readinessProblems, workableTasks, testHitsAfterAllow, testWeakening } from "../src/guard.ts";
 
 const ch = (status: string, path: string) => ({ status, path });
 
@@ -52,6 +52,25 @@ describe("Startvertrag: nur festgelegte, abgesegnete Ziele", () => {
   it("vollständig und freigegeben → bereit", () => {
     epic("# E\n**Status:** freigegeben\n\n## Aufgaben\n- [ ] **T1.1** a\n\n## Akzeptanzkriterien\n- a\n");
     expect(readinessProblems(dir, "EPIC-P1")).toEqual([]);
+  });
+
+  it("T104.4: Deps=Mensch sperrt ab der Aufgabe; Beleg (ADR akzeptiert, freigegeben:) hebt sie auf", () => {
+    const body = (task2: string) => `# E\n**Status:** freigegeben\n\n## Aufgaben\n- [ ] **T1.1** a\n- [ ] **T1.2** b ${task2}\n- [ ] **T1.3** c\n\n## Akzeptanzkriterien\n- a\n`;
+    epic(body("Deps=Mensch:ADR-0999"));
+    expect(lockedTasks(dir, "EPIC-P1")).toEqual([{ task: "T1.2", what: "ADR-0999" }]);
+    expect(workableTasks(["T1.1", "T1.2", "T1.3"], lockedTasks(dir, "EPIC-P1"))).toEqual(["T1.1"]);
+    expect(readinessProblems(dir, "EPIC-P1")).toEqual([]);
+    writeFileSync(join(dir, "docs", "adr", "0999-x.md"), "# ADR\n**Status:** akzeptiert\n");
+    expect(lockedTasks(dir, "EPIC-P1")).toEqual([]);
+    epic(body("Deps=Mensch:Allowlist"));
+    expect(lockedTasks(dir, "EPIC-P1")).toHaveLength(1);
+    epic(body("Deps=Mensch:Allowlist freigegeben: Kai 04.12."));
+    expect(lockedTasks(dir, "EPIC-P1")).toEqual([]);
+  });
+
+  it("T104.4: ist schon die erste Aufgabe gesperrt, startet der Lauf nicht", () => {
+    epic("# E\n**Status:** freigegeben\n\n## Aufgaben\n- [ ] **T1.1** a Deps=Mensch:ADR-0999\n\n## Akzeptanzkriterien\n- a\n");
+    expect(readinessProblems(dir, "EPIC-P1").join(" ")).toContain("wartet auf Mensch");
   });
 
   it("kein Ziel-Dokument → nicht bereit", () => {

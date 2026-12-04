@@ -20,6 +20,7 @@ export const PROTECTED: readonly { pattern: string; addOk?: boolean }[] = [
   { pattern: ".husky/" },
   { pattern: ".shared-allowlist.json" },
   { pattern: ".ralph-guard-allow.json" },
+  { pattern: ".ralph-gates.json" },
   { pattern: "CODEOWNERS" },
   { pattern: ".dependency-cruiser*" },
   { pattern: "eslint.config.*" },
@@ -83,6 +84,47 @@ export function epicFileOf(workdir: string, target: string): string | undefined 
   return file ? `epics/${file}` : undefined;
 }
 
+export interface HumanDep {
+  task: string;
+  what: string;
+}
+
+const DEP_TASK = /^\s*-\s\[[ xX]\]\s\*\*([A-Za-z0-9][A-Za-z0-9./_-]{0,60})\*\*(.*)/;
+
+const adrAccepted = (workdir: string, num: string): boolean => {
+  const dir = join(workdir, "docs", "adr");
+  const adr = existsSync(dir) ? readdirSync(dir).find((f) => f.startsWith(`${num}-`)) : undefined;
+  return adr ? /\*\*Status:\*\*\s*(akzeptiert|angenommen)|^Status:\s*(akzeptiert|angenommen)/im.test(readFileSync(join(dir, adr), "utf8")) : false;
+};
+
+/**
+ * `Deps=Mensch:<was>` auf einer Aufgabenzeile: ohne Beleg im Basis-Stand ist die Aufgabe gesperrt.
+ * Beleg: `Mensch:ADR-0146` ⇒ ADR ist akzeptiert; sonst der Vermerk `freigegeben:` in der Zeile
+ * (setzt ein Mensch in der Epic-Datei auf der Basis, nie der Lauf — die Epic-Datei ist Wächter-Pfad).
+ * Rückgabe in Epic-Reihenfolge: die gesperrten Aufgaben.
+ */
+export function lockedTasks(workdir: string, target: string): HumanDep[] {
+  const rel = epicFileOf(workdir, target);
+  if (!rel) return [];
+  const out: HumanDep[] = [];
+  for (const line of readFileSync(join(workdir, rel), "utf8").split("\n")) {
+    const hit = DEP_TASK.exec(line);
+    const dep = hit ? /Deps=Mensch(?::([^\s`,;)·|]+))?/.exec(hit[2]!) : null;
+    if (!hit || !dep) continue;
+    const what = dep[1] ?? "Freigabe";
+    const adr = /^ADR-(\d{4})$/.exec(what);
+    const cleared = adr ? adrAccepted(workdir, adr[1]!) : /freigegeben:/i.test(hit[2]!);
+    if (!cleared && !out.some((d) => d.task === hit[1])) out.push({ task: hit[1]!, what });
+  }
+  return out;
+}
+
+/** Die Aufgaben vor der ersten gesperrten — nur sie bearbeitet der Lauf; der Rest „wartet auf Mensch“. */
+export function workableTasks(ids: readonly string[], locked: readonly HumanDep[]): string[] {
+  const first = ids.findIndex((id) => locked.some((d) => d.task === id));
+  return first < 0 ? [...ids] : ids.slice(0, first);
+}
+
 /**
  * Startvertrag: Ein Dark-Lauf startet nur, wenn Auftrag, Aufgaben, Abnahmekriterien
  * und alle Menschen-Freigaben **vorher** in Epic/Ticket/PRD stehen.
@@ -106,6 +148,11 @@ export function readinessProblems(workdir: string, target: string): string[] {
     const adr = existsSync(dir) ? readdirSync(dir).find((f) => f.startsWith(`${m[1]}-`)) : undefined;
     const accepted = adr ? /\*\*Status:\*\*\s*(akzeptiert|angenommen)|^Status:\s*(akzeptiert|angenommen)/im.test(readFileSync(join(dir, adr), "utf8")) : false;
     if (!accepted) problems.push(`ADR-${m[1]} ist im Status genannt, aber nicht akzeptiert`);
+  }
+  const locked = lockedTasks(workdir, target);
+  if (locked.length > 0) {
+    const ids = [...text.matchAll(/^\s*-\s\[[ xX]\]\s\*\*([A-Za-z0-9][A-Za-z0-9./_-]{0,60})\*\*/gm)].map((m) => m[1]!);
+    if (workableTasks(ids, locked).length === 0) problems.push(`${rel}: schon die erste Aufgabe wartet auf Mensch (${locked[0]!.task}: ${locked[0]!.what})`);
   }
   return [...new Set(problems)];
 }

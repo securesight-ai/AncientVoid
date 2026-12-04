@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { basename, dirname, isAbsolute, join } from "node:path";
 import { LOOP_DARK_MODE, type Ack, type AdapterContext, type HealthReport, type LoopCapabilities, type LoopConnector, type LoopControlInput, type LoopIo, type LoopOnboardResult, type LoopStartSpec, type LoopTarget, type SessionHandle, type WorkerProcess } from "@ancientvoid/contracts";
 import { DarkRun, mergeMarker, reviewFileName, type DarkCursor, type DarkFeedback } from "./dark.ts";
-import { readinessProblems } from "./guard.ts";
+import { lockedTasks, readinessProblems, workableTasks } from "./guard.ts";
 import { briefBlock, composeCriteria, epicTasks, hasTargetFile, listTargets, parseCriteria, plannedCriteria, progressTasks, readRequirement, reviewCriteria } from "./plan.ts";
 import { materializePstack, parseProfile, pluginEnv, pstackFingerprint, pstackPromptBlock, withPluginDir, type PstackLoad, PSTACK_PROFILE } from "./pstack.ts";
 import { agentGuard, readExitFile, wrapAgentTurn } from "./shell.ts";
@@ -171,6 +171,13 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
 
   const tasksFromEpic = (workdir: string, target: string, exact = false): string[] => epicTasks(workdir, target, exact).map((t) => t.id);
 
+  /** Dark: nur die Aufgaben vor der ersten `Deps=Mensch`-Sperre; der Rest „wartet auf Mensch“. */
+  const darkTasks = (workdir: string, target: string, exact = false): string[] => workableTasks(tasksFromEpic(workdir, target, exact), lockedTasks(workdir, target));
+  const waitingText = (run: Run): string | null => {
+    const locked = lockedTasks(workDirOf(run), run.target);
+    return locked.length > 0 ? `wartet auf Mensch: ${locked.map((d) => `${d.task} (${d.what})`).join(", ")}` : null;
+  };
+
   /** ADR-0113: State-Datei der Review-Session zum selben Ziel. */
   const reviewStateFile = (workState: string): string => workState.replace(/-state\.json$/, "-review-state.json");
 
@@ -180,8 +187,8 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
    */
   const seedState = (run: Run): void => {
     if (existsSync(run.stateFile)) return;
-    const tasks = tasksFromEpic(workDirOf(run), run.target);
-    const total = tasksFromEpic(workDirOf(run), run.target);
+    const tasks = run.darkCursor ? darkTasks(workDirOf(run), run.target) : tasksFromEpic(workDirOf(run), run.target);
+    const total = tasks;
     mkdirSync(dirname(run.stateFile), { recursive: true });
     writeFileSync(run.stateFile, `${JSON.stringify(run.role === "review"
       ? { epic: run.target, review_of: run.target, status: "running", started_at: new Date().toISOString(), last_progress_at: new Date().toISOString(), tasks_done: [], tasks_total: total, current_task: total[0] ?? null, notes: ["Review gesät (ADR-0113): deterministische Endchecks laufen lassen, Fazit je Aufgabe in notes schreiben."] }
@@ -214,7 +221,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
   /** ADR-0133: Der Branch steht — Tasks und Auftrag kommen von dort, ein neuer Lauf beginnt mit frischem State. */
   const branchReady = (run: Run, continued: boolean): void => {
     const cursor = run.darkCursor!;
-    cursor.tasks = tasksFromEpic(workDirOf(run), run.target, true);
+    cursor.tasks = darkTasks(workDirOf(run), run.target, true);
     const requirement = inheritedRequirement(run) ?? readRequirement(workDirOf(run), run.target, run.goal);
     if (requirement) cursor.requirement = requirement;
     const state = readState(run.stateFile);
@@ -313,6 +320,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
             "Kein Push, kein PR, kein Merge — das macht ausschließlich der Hub, gh ist gesperrt. Nichts unter .github/ ändern.",
             // Startvertrag: alles Menschliche ist vor dem Start freigegeben. Fehlt trotzdem etwas, setzt der Agent es nie selbst.
             "7. Dark-Lauf: Auftrag, Aufgaben, Abnahmekriterien und Freigaben sind vor dem Start von Menschen festgelegt. Fehlt etwas, das ein Mensch entscheiden muss (ADR-Akzeptanz, Go, Ausnahme): status \"blocked\" mit Grund — nie selbst setzen. Prüfskripte, Allowlists, Regeldateien, ADR-Status, Review-/Dark-Code und die Epic-Datei änderst du nicht; verify weist solche Änderungen deterministisch ab. Ist ein Check rot, behebe die Ursache im Produktcode, nicht den Check.",
+            ...(waitingText(run) ? [`9. Aufgaben mit offener Menschen-Abhängigkeit sind nicht deine: ${waitingText(run)}. Bearbeite nur die Aufgaben in tasks_total; fange die gesperrten nicht an.`] : []),
             // Abschluss-Wächter (Regel K3): die Checkbox ist Ausgabe des Gates — der Hub setzt den Beleg nach dem Merge.
             "8. Hake Aufgaben im Epic nicht selbst ab und schreibe keinen Beleg: Nach grüner CI und Merge setzt der Hub den Beleg (scripts/finish-gate.mjs). Eine abgehakte Aufgabe ohne Beleg macht check:epics rot. Was erledigt ist, steht in der State-Datei (tasks_done).",
           ]
@@ -634,6 +642,14 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
         return { status: doc.value.status, ...(s(notes) ? { notes: s(notes)! } : {}), ...(doc.value.no_verdict === true ? { noVerdict: true } : {}), criteria: reviewCriteria(doc.value.criteria) };
       },
       tasksOpen: () => tasksOpen(run),
+      waiting: () => waitingText(run),
+      reopenTasks: (ids, note) => {
+        const doc = readState(run.stateFile);
+        if (!doc.ok) return;
+        const notes = Array.isArray(doc.value.notes) ? doc.value.notes : doc.value.notes === undefined ? [] : [doc.value.notes];
+        const done = strings(doc.value.tasks_done).filter((t) => !ids.includes(t));
+        writeFileSync(run.stateFile, `${JSON.stringify({ ...doc.value, status: "running", tasks_done: done, current_task: ids[0] ?? doc.value.current_task, last_progress_at: new Date().toISOString(), notes: [...notes, note] }, null, 2)}\n`);
+      },
       fresh,
       doneTasks: () => {
         const doc = readState(run.stateFile);

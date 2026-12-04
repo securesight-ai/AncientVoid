@@ -226,4 +226,36 @@ describe("Startvertrag und Wächter im Lauf", () => {
     expect(await run.end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("Tests geschwächt") });
     expect(world.gh().prs).toHaveLength(0);
   });
+
+  const commitBase = (files: Record<string, string>) => {
+    for (const [f, text] of Object.entries(files)) writeFileSync(join(world.dir, f), text);
+    world.git(world.dir, "add", "-A");
+    world.git(world.dir, "commit", "-q", "-m", "base");
+    world.git(world.dir, "push", "-q", "origin", "main");
+  };
+  const GATES = JSON.stringify({ perTask: [["grep", "-q", "line", "src/change.txt"]] });
+
+  it("T104.1: rotes Gate je Aufgabe öffnet sie wieder, der nächste Zug behebt es", async () => {
+    commitBase({ ".ralph-gates.json": GATES });
+    world.behave({ work: "gated-once" });
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "merged" });
+    expect(run.payloads("loop.info").some((p) => String(p.tasks ?? "").includes("T1.1"))).toBe(true);
+    expect(readFileSync(world.agentLog, "utf8").split("\n").filter((l) => l.startsWith("work ")).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("T104.1: bleibt das Gate rot, endet der Lauf blockiert statt zu mergen", async () => {
+    commitBase({ ".ralph-gates.json": GATES });
+    world.behave({ work: "gated" });
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("Gate je Aufgabe") });
+    expect(world.gh().prs).toHaveLength(0);
+  });
+
+  it("T104.4: gesperrte Folgeaufgabe — der Lauf macht die freie Aufgabe fertig und meldet „wartet auf Mensch“", async () => {
+    commitBase({ "epics/EPIC-X-beispiel.md": "# EPIC-X\n\n**Status:** freigegeben\n\n## Aufgaben\n\n- [ ] **T1.1** Erste\n- [ ] **T1.2** Zweite Deps=Mensch:ADR-0999\n\n## Akzeptanzkriterien\n\n- Erste tut etwas.\n" });
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "merged" });
+    expect(run.payloads("loop.info").some((p) => String(p.waiting ?? "").includes("T1.2"))).toBe(true);
+  });
 });

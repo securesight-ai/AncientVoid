@@ -70,6 +70,9 @@ export interface DarkCursor {
   fingerprint?: string;
   /** Beginn der laufenden Wartephase (Epoch-ms) für ihr Zeitlimit. */
   since?: number;
+  /** T104.1: Aufgaben, deren Gate je Aufgabe schon grün war, und Fehlschläge je Aufgabe. */
+  gated?: string[];
+  taskFails?: Record<string, number>;
   /** Einmal neu angestoßene CI-Jobs: die alten Check-Seiten zählen nicht mehr als Urteil. */
   rerun?: string[];
   outcome?: LoopDarkOutcome;
@@ -111,6 +114,10 @@ export interface DarkHost {
   note(kind: string, summary: string, payload: Record<string, unknown>): void;
   readReview(file: string): ReviewVerdict | null;
   tasksOpen(): string | null;
+  /** T104.4: Aufgaben, die auf einen Menschen warten (`Deps=Mensch`), oder null. */
+  waiting(): string | null;
+  /** T104.1: erledigt gemeldete Aufgaben zurück auf offen, mit Grund in den notes. */
+  reopenTasks(ids: string[], note: string): void;
   /** „neu beginnen“ statt einen früheren Branch weiterzuführen. */
   fresh: boolean;
   /** Gibt es einen Auftrag: Text vom Start oder Epic-/Bug-Datei auf der Basis? */
@@ -155,6 +162,20 @@ const NETWORK_TRIES = 3;
 /** Protokolle liegen als Datei im Laufverzeichnis — lang genug für frühe Fehler eines langen Schritts. */
 const LOG_CHARS = 1_000_000;
 const COMMAND_TIMEOUT_MS = 120_000;
+/** T104.1: der volle Gate-Lauf einer Aufgabe (Unit-Tests, Lint, Typecheck, check:*). */
+const TASK_GATE_TIMEOUT_MS = 1_800_000;
+const TASK_GATE_TRIES = 3;
+
+/** `.ralph-gates.json`: `{ "perTask": [["npm","test"], …] }` — argv-Listen, keine Shell. */
+export function parseGates(text: string | null): string[][] {
+  if (!text) return [];
+  try {
+    const raw = (JSON.parse(text) as { perTask?: unknown }).perTask;
+    return Array.isArray(raw) ? raw.filter((a): a is string[] => Array.isArray(a) && a.length > 0 && a.every((x) => typeof x === "string")) : [];
+  } catch {
+    return [];
+  }
+}
 /** `git push` fährt die Hooks des Projekts (hier Lint und Typecheck) mit. */
 const PUSH_TIMEOUT_MS = 600_000;
 /** Nummer des Actions-Laufs hinter einem Check; ohne sie gibt es weder Protokoll noch Neuanstoß. */
@@ -378,7 +399,43 @@ export class DarkRun {
 
   /** Nach jedem Agenten-Zug: ein Merge-Versuch beendet den Lauf laut. */
   async afterTurn(): Promise<boolean> {
-    return this.guarded(async () => this.checkMarker());
+    return this.guarded(async () => {
+      this.checkMarker();
+      await this.taskGate();
+    });
+  }
+
+  /**
+   * T104.1: Jede neu als erledigt gemeldete Aufgabe besteht das volle Gate (`.ralph-gates.json`, gelesen aus dem
+   * Basis-Stand), bevor der Lauf weitermacht. Rot: die Aufgabe ist wieder offen, der Grund steht in den notes.
+   */
+  private async taskGate(): Promise<void> {
+    const cursor = this.h.cursor;
+    const fresh = this.h.doneTasks().filter((t) => !(cursor.gated ?? []).includes(t));
+    if (fresh.length === 0 || !cursor.baseSha) return;
+    const raw = await this.run(["git", "show", `${cursor.baseSha}:.ralph-gates.json`]);
+    const gates = parseGates(raw.code === 0 ? raw.stdout : null);
+    if (gates.length === 0) {
+      cursor.gated = [...(cursor.gated ?? []), ...fresh];
+      this.h.save();
+      return;
+    }
+    for (const argv of gates) {
+      const result = await this.run(argv, TASK_GATE_TIMEOUT_MS);
+      if (result.code === 0) continue;
+      const why = `${clip(argv.join(" "), 60)} rot: ${firstLine(result.stderr || result.stdout)}`;
+      const fails = { ...(cursor.taskFails ?? {}) };
+      for (const t of fresh) fails[t] = (fails[t] ?? 0) + 1;
+      cursor.taskFails = fails;
+      this.h.save();
+      if (fresh.some((t) => fails[t]! >= TASK_GATE_TRIES)) throw new Blocked("verify", `Gate je Aufgabe ${fresh.join(", ")} nach ${TASK_GATE_TRIES} Versuchen rot — ${why}`);
+      this.h.reopenTasks(fresh, `${fresh.join(", ")} — Gate je Aufgabe: ${why}. Aufgabe ist wieder offen; erst beheben, dann erneut als erledigt melden.`);
+      this.h.note("loop.info", `ralph-hub dark: Gate je Aufgabe rot (${fresh.join(", ")}): ${why}`, { source: "ralph-hub", epic: this.h.target, mode: "dark", tasks: fresh });
+      return;
+    }
+    cursor.gated = [...(cursor.gated ?? []), ...fresh];
+    this.h.save();
+    this.h.note("loop.info", `ralph-hub dark: Gate je Aufgabe grün (${fresh.join(", ")})`, { source: "ralph-hub", epic: this.h.target, mode: "dark", tasks: fresh });
   }
 
   /**
@@ -816,6 +873,8 @@ export class DarkRun {
 
   private async merged(prUrl: string): Promise<void> {
     this.gateEvent("merge", "green", "gemergt", prUrl);
+    const waiting = this.h.waiting();
+    if (waiting) this.h.note("loop.info", `ralph-hub dark: gemergt — ${waiting}`, { source: "ralph-hub", epic: this.h.target, mode: "dark", waiting });
     // Erst aufräumen, dann buchen: mit dem Ergebnis ist der Checkout wieder frei.
     await this.restore(true);
     await this.setEvidence();
