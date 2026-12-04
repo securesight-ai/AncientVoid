@@ -3,7 +3,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { AdapterContext, LoopDarkCriterion, LoopDarkGate, LoopDarkGateName, LoopDarkLimits, LoopDarkOutcome, LoopDarkPrevious, LoopSessionStarter } from "@ancientvoid/contracts";
 import { evaluateChecks, parsePrList, parsePrView, PR_FIELDS, PR_VIEW_FIELDS, type Check, type PullRequest } from "./github.ts";
-import { epicFileOf, guardViolations, parseAllow, scriptChanges, testHitsAfterAllow, testWeakening, type Change } from "./guard.ts";
+import { epicFileOf, gitSource, guardViolations, parseAllow, scriptChanges, testHitsAfterAllow, testWeakening, type Change } from "./guard.ts";
 import { composeCriteria } from "./plan.ts";
 import { runCommand, type CommandResult } from "./shell.ts";
 
@@ -114,6 +114,8 @@ export interface DarkHost {
   note(kind: string, summary: string, payload: Record<string, unknown>): void;
   readReview(file: string): ReviewVerdict | null;
   tasksOpen(): string | null;
+  /** Startvertrag am Basis-Stand (Sha): offene Punkte; leer = bereit. */
+  readiness(ref: string): string[];
   /** T104.4: Aufgaben, die auf einen Menschen warten (`Deps=Mensch`), oder null. */
   waiting(): string | null;
   /** T104.1: erledigt gemeldete Aufgaben zurück auf offen, mit Grund in den notes. */
@@ -319,6 +321,7 @@ export class DarkRun {
       if (!free) throw new Blocked("verify", `Kein freier Branch-Name für ${this.h.target} — alte Branches aufräumen`);
       branch = free;
     }
+    this.requireReady(baseSha);
     this.h.cursor.branch = branch;
     const workDir = this.worktreeOf(branch);
     if (!mine) {
@@ -326,6 +329,7 @@ export class DarkRun {
       this.h.save();
       await this.worktreeCommand(["git", "worktree", "add", "-b", branch, workDir, baseSha]);
     }
+    this.h.cursor.baseSha = baseSha;
     this.h.branchReady(false);
     this.ready(baseSha, `Branch ${branch} von origin/${limits.baseBranch} im eigenen Worktree`);
   }
@@ -357,6 +361,8 @@ export class DarkRun {
     if ((await this.run(["git", "merge-base", "--is-ancestor", baseSha, "HEAD"])).code !== 0) throw new Blocked("verify", `Branch ${branch} steht nicht mehr auf seiner Basis (umgeschrieben)`);
     this.h.cursor.branch = branch;
     this.h.cursor.pushed = state.remote ? [state.remote] : [];
+    this.requireReady(baseSha);
+    this.h.cursor.baseSha = baseSha;
     this.h.branchReady(true);
     // Die früher festgehaltenen Kriterien gelten weiter, auch wenn der Branch sein Epic geändert hat.
     const kept = composeCriteria(previous.criteria ?? [], this.h.cursor.requirement ?? null);
@@ -365,6 +371,12 @@ export class DarkRun {
     if (feedback) this.h.cursor.feedback = feedback;
     this.h.reopen(feedback);
     this.ready(baseSha, `Branch ${branch} eines früheren Laufs weitergeführt`);
+  }
+
+  /** Startvertrag gegen den Basis-Stand, nicht gegen den Checkout: ein veralteter Arbeitsbaum entscheidet nichts. */
+  private requireReady(baseSha: string): void {
+    const open = this.h.readiness(baseSha);
+    if (open.length > 0) throw new Blocked("verify", `Startvertrag nicht erfüllt (Basis ${baseSha.slice(0, 8)}): ${open.slice(0, 5).map((p) => clip(p, 120)).join("; ")}${open.length > 5 ? ` (+${open.length - 5})` : ""}`);
   }
 
   private ready(baseSha: string, detail: string): void {
@@ -528,7 +540,7 @@ export class DarkRun {
     for (let i = 0; i + 1 < parts.length; i += 2) changes.push({ status: parts[i]![0]!, path: parts[i + 1]! });
     const allowText = await this.run(["git", "show", `${base}:.ralph-guard-allow.json`]);
     const allow = parseAllow(allowText.code === 0 ? allowText.stdout : null);
-    const hits = guardViolations(changes, this.h.target, allow, epicFileOf(this.work, this.h.target));
+    const hits = guardViolations(changes, this.h.target, allow, epicFileOf(gitSource(this.work, base), this.h.target));
     const testDiff = await this.must("verify", ["git", "diff", "-U0", "--no-renames", `origin/${limits.baseBranch}...${head}`]);
     const weak = testHitsAfterAllow(testWeakening(testDiff.stdout, changes), this.h.target, allow);
     if (weak.length) {

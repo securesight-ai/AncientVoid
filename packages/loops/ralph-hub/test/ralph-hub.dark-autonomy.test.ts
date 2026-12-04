@@ -272,7 +272,7 @@ describe("AC-P91-13: Anforderung → geprüftes Ergebnis", () => {
 
   it("eine Bug-Datei auf der Basis ist der Auftrag", async () => {
     mkdirSync(join(world.dir, "bugs"));
-    writeFileSync(join(world.dir, "bugs", "bug-0007-export.md"), "# BUG-0007\n\nDer Export verliert Umlaute.\n");
+    writeFileSync(join(world.dir, "bugs", "bug-0007-export.md"), "# BUG-0007\n\nDer Export verliert Umlaute.\n\n## Erwartet\n\nUmlaute bleiben erhalten.\n\n## Repro\n\n1. Export mit „ä“ aufrufen.\n");
     world.git(world.dir, "add", "-A");
     world.git(world.dir, "commit", "-q", "-m", "bug");
     world.git(world.dir, "push", "-q", "origin", "main");
