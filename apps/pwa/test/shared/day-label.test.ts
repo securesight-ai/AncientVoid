@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { dayKey, dayLabel, needsDaySeparator, stampLabel } from "../../src/shared/i18n/day-label.ts";
 import { fmtDate, fmtTime } from "../../src/shared/i18n/format.ts";
 import { t } from "../../src/shared/i18n/index.ts";
-import { itemTs } from "../../src/features/session/turns.ts";
+import { itemTs } from "../../src/features/session/domain/turns.ts";
 
 // Bewusst feste lokale Zeitpunkte: der Trenner hängt am lokalen Kalender, nicht an UTC.
 const HEUTE = new Date(2026, 10, 23, 14, 5, 0); // 23.11.2026 14:05 lokal

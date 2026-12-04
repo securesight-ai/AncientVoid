@@ -72,10 +72,6 @@
     "lines": 354
   },
   {
-    "path": "apps/pwa/src/features/composer/Composer.tsx",
-    "lines": 644
-  },
-  {
     "path": "apps/pwa/src/features/devices/DeviceLayer.tsx",
     "lines": 467
   },
@@ -132,10 +128,6 @@
     "lines": 472
   },
   {
-    "path": "apps/pwa/src/features/overview/Dashboard.tsx",
-    "lines": 854
-  },
-  {
     "path": "apps/pwa/src/features/pentest/PentestPage.tsx",
     "lines": 327
   },
@@ -152,20 +144,16 @@
     "lines": 407
   },
   {
+    "path": "apps/pwa/src/features/session/domain/turns.ts",
+    "lines": 506
+  },
+  {
     "path": "apps/pwa/src/features/session/EventRow.tsx",
     "lines": 511
   },
   {
-    "path": "apps/pwa/src/features/session/SessionTail.tsx",
-    "lines": 3222
-  },
-  {
-    "path": "apps/pwa/src/features/session/turns.ts",
-    "lines": 506
-  },
-  {
-    "path": "apps/pwa/src/features/settings/ConnectionsSettings.tsx",
-    "lines": 330
+    "path": "apps/pwa/src/features/settings/presentation/ConnectionsSettings.tsx",
+    "lines": 329
   },
   {
     "path": "apps/pwa/src/features/statistics/InferencePage.tsx",
@@ -193,7 +181,7 @@
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1749
+    "lines": 1566
   },
   {
     "path": "packages/adapters/acp/src/index.ts",

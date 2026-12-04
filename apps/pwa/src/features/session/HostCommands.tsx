@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
 import { sessionHash } from "../../app/route.ts";
-import { useApi } from "../../shared/api-context.ts";
+import { useSessionApi } from "./use-session-api.ts";
 import { projectName } from "../../shared/project-name.ts";
 import { Button, Card } from "../../shared/ui/index.ts";
 import { copyIntoShelf } from "../../shared/clipboard-copy.ts";
@@ -102,7 +102,7 @@ export function ApplyToProject({
   project: string;
   primary?: boolean;
 }) {
-  const api = useApi();
+  const api = useSessionApi();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);

@@ -97,7 +97,7 @@ export type TailTab = "graph" | "git" | "datei" | "forge";
  * EPIC-P83 (ADR-0123): die Fläche heißt `swarms`, Slug `#/swarms`.
  * `#/teams` wird ab T83.3 die Fläche der Menschen-Teams (neu `?id=`). */
 export type ListPage = "dashboard" | "new" | "settings" | "approvals" | "status" | "media" | "pc" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups";
-export const FOUND_HASH_ALIAS = "#/gefunden";
+const FOUND_HASH_ALIAS = "#/gefunden";
 // EPIC-P62 T62.1: exportiert — der Guide-Inventar-Test (AC-P62-1) macht
 // jede neue Seite ohne docs/guide/inventory.md-Zeile rot.
 export const PAGE_SLUG: Record<ListPage, string> = { dashboard: "", new: "neu", settings: "einstellungen", approvals: "freigaben", status: "status", media: "medien", pc: "pc", vault: "notizen", swarms: "swarms", fabric: "fabric", automationen: "automationen", statistics: "statistik", terminal: "terminal", releasenotes: "releasenotes", pentest: "pentest", mockups: "entwuerfe" };

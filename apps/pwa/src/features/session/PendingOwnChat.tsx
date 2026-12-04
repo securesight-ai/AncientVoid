@@ -1,6 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { HubApi, QueuedPrompt } from "../../shared/api.ts";
+import type { QueuedPrompt } from "../../shared/api.ts";
+import type { SessionAwareApi } from "./application/ports.ts";
 import { Button } from "../../shared/ui/index.ts";
 import { pendingOwnRows } from "./pending-own.ts";
 
@@ -12,7 +13,7 @@ import { pendingOwnRows } from "./pending-own.ts";
  * und lassen es bearbeiten und streichen. Ansicht, nicht Entscheidung — der
  * Hub führt die Reihe (ADR-0085).
  */
-export function PendingOwnChat({ sessionId, api, refreshKey }: { sessionId: string; api: HubApi; refreshKey: number }) {
+export function PendingOwnChat({ sessionId, api, refreshKey }: { sessionId: string; api: SessionAwareApi; refreshKey: number }) {
   const [items, setItems] = useState<QueuedPrompt[]>([]);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [error, setError] = useState("");

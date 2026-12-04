@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { liveZuwachs, type StreamFrameView } from "../../../src/features/session/live-frames.ts";
+import { liveZuwachs, type StreamFrameView } from "../../../src/features/session/domain/live-frames.ts";
 
 // BUG-0288: In der App lief der Thinking-Stream sichtbar mit, im Browser nicht. Die
 // Rahmen kamen nachweislich an (259 onFrames-Aufrufe, Blase bis 3.048 Zeichen) — der

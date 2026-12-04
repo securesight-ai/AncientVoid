@@ -105,7 +105,6 @@ describe("P101 arch rules (T101.3)", () => {
     );
     expect(Array.isArray(exceptions)).toBe(true);
     expect(exceptions.length).toBeGreaterThan(0);
-    expect(exceptions.some((e) => e.path.includes("SessionTail.tsx"))).toBe(true);
   });
 
   it("check:di is wired into gate and pre-push (T101.33)", () => {

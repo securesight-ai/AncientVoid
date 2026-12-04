@@ -3,10 +3,10 @@ import { fmtDateTime, fmtTime, fmtNumber } from "../../shared/i18n/format.ts";
 import { stampLabel } from "../../shared/i18n/day-label.ts";
 import { memo } from "preact/compat";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { useApi } from "../../shared/api-context.ts";
+import { useSessionApi } from "./use-session-api.ts";
 import { fetchEventBlob, useFullEvent } from "./event-blobs.ts";
 import { type NormalizedEvent } from "../../shared/ws.ts";
-import { isOffloaded, visibleEventText, withBlobPayload } from "./event-text.ts";
+import { isOffloaded, visibleEventText, withBlobPayload } from "./domain/event-text.ts";
 import { isEmptyThinking, toolIdOf } from "./event-filter.ts";
 import { Markdown, type FileLinkContext } from "../../shared/Markdown.tsx";
 import { AttachmentChips, type AttachmentRef } from "../attachments/Attachments.tsx";
@@ -16,7 +16,7 @@ import { pageHash } from "../../app/route.ts";
 import { preselectProject, preselectPrompt } from "../new-session/prefill.ts";
 import { accessInstructionPrompt, accessPurposeLabel } from "./access-instruction.ts";
 import type { AccessKind } from "@ancientvoid/contracts";
-import { bildpfad, toolImageHits, type SessionRef, type ToolImageRef } from "./tool-image.ts";
+import { bildpfad, toolImageHits, type SessionRef, type ToolImageRef } from "./domain/tool-image.ts";
 
 /**
  * Den Vorschau-Block mitten in den sichtbaren Ausschnitt holen. `scrollIntoView`
@@ -103,7 +103,7 @@ export function ToolImageScan({ bilder, nichtGezeigt = 0 }: { bilder: ToolImageR
 
 /** Bildvorschau zu einem gelesenen Bild — Bytes vom Hub, Token im Header. */
 export function ToolImageView({ image, nachLaden }: { image: ToolImageRef; nachLaden?: () => void }) {
-  const api = useApi();
+  const api = useSessionApi();
   const [url, setUrl] = useState("");
   const [fehler, setFehler] = useState("");
   const [kaputt, setKaputt] = useState(false);
@@ -181,7 +181,7 @@ function eventDetail(event: NormalizedEvent): string {
 }
 
 export function EventDetail({ event }: { event: NormalizedEvent }) {
-  const api = useApi();
+  const api = useSessionApi();
   const [blob, setBlob] = useState<string | null>(null);
   useEffect(() => {
     if (!event.blobRef) return;
@@ -233,7 +233,7 @@ function EventRowView({
   /** EPIC-P92: Sitzung auf einem fremden Host — Anhänge der Nachricht lädt der Betrachter über die Fleet-Strecke. */
   hostId?: string | null;
 }) {
-  const { event, state: fullText } = useFullEvent(rowEvent, useApi());
+  const { event, state: fullText } = useFullEvent(rowEvent, useSessionApi());
   const time = stampLabel(event.ts);
   const blobNote = event.blobRef ? " ⛁" : "";
   const toolId = toolIdOf(event);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NormalizedEvent } from "../../../src/shared/ws.ts";
-import { turnsOf } from "../../../src/features/session/turns.ts";
+import { turnsOf } from "../../../src/features/session/domain/turns.ts";
 
 /**
  * BUG-0346. Nach einer langen Recherche-Antwort (Sitzung „Web Recherche“, seq

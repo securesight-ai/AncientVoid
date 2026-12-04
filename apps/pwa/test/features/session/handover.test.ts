@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NormalizedEvent } from "../../../src/shared/ws.ts";
-import { currentProviderFailure, HANDOVER_CATEGORIES } from "../../../src/features/session/handover.ts";
+import { currentProviderFailure, HANDOVER_CATEGORIES } from "../../../src/features/session/domain/handover.ts";
 
 let seq = 0;
 const ev = (type: NormalizedEvent["type"], payload: Record<string, unknown>, summary = type): NormalizedEvent => ({

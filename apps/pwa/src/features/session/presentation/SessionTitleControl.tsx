@@ -1,0 +1,57 @@
+
+
+import {
+  t,
+  touchField,
+  projectName,
+} from "../session-deps.ts";
+import { Button } from "../../../shared/ui/index.ts";
+import { useViewModel } from "./use-view-model.ts";
+
+export function SessionTitleControl() {
+  const {
+    session,
+    record,
+    renaming,
+    titleDraft,
+    setTitleDraft,
+    setTitleModalOpen,
+    saveTitle,
+    title,
+  } = useViewModel();
+  return renaming ? (
+    <form
+      class="rename-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void saveTitle();
+      }}
+    >
+      <input
+        aria-label={t("session.new_title")}
+        value={titleDraft}
+        maxLength={80}
+        onFocus={() => touchField("session_title")}
+        onInput={(e) => setTitleDraft((e.target as HTMLInputElement).value)}
+      />
+      <Button type="submit" variant="primary">
+        {t("common.ok")}
+      </Button>
+    </form>
+  ) : (
+    <button
+      type="button"
+      class="session-top-heading"
+      aria-haspopup="dialog"
+      title={t("session.show_full_title")}
+      onClick={() => setTitleModalOpen(true)}
+    >
+      <span class="session-top-title">{title ?? projectName(session.project)}</span>
+      {record.originIntent && (
+        <span class="session-origin">
+          {t("session.origin_intent", { text: record.originIntent })}
+        </span>
+      )}
+    </button>
+  );
+}

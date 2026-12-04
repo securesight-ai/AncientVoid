@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { NormalizedEvent } from "../../../src/shared/ws.ts";
 import { isEmptyThinking, showInChat } from "../../../src/features/session/event-filter.ts";
-import { visibleEventText } from "../../../src/features/session/event-text.ts";
+import { visibleEventText } from "../../../src/features/session/domain/event-text.ts";
 
 function event(partial: Partial<NormalizedEvent> & Pick<NormalizedEvent, "type" | "summary">): NormalizedEvent {
   return {

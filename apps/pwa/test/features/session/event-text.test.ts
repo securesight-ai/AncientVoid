@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NormalizedEvent } from "../../../src/shared/ws.ts";
-import { isOffloaded, visibleEventText, withBlobPayload } from "../../../src/features/session/event-text.ts";
+import { isOffloaded, visibleEventText, withBlobPayload } from "../../../src/features/session/domain/event-text.ts";
 import { sessionsForOverview } from "../../../src/features/overview/session-list.ts";
 import type { SessionRecord } from "../../../src/shared/api.ts";
 

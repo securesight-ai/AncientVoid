@@ -1,0 +1,50 @@
+import type { ComponentChildren } from "preact";
+import { t } from "../session-deps.ts";
+import { useViewModel } from "./use-view-model.ts";
+import { SessionTopbar } from "./SessionTopbar.tsx";
+import { SessionRunStrip } from "./SessionRunStrip.tsx";
+import { SessionBanners } from "./SessionBanners.tsx";
+import { SessionScrollArea } from "./SessionScrollArea.tsx";
+import { SessionDockPanel } from "./SessionDockPanel.tsx";
+import { SessionDialogs } from "./SessionDialogs.tsx";
+
+export function SessionTailChrome(props: {
+  pc: { open: boolean };
+  viewWindow: { id: string } | null | undefined;
+  viewKind: string | null;
+  detach: ComponentChildren;
+  detachHead: ComponentChildren;
+  diffWarning: ComponentChildren;
+  showVerlaufFilterBar: boolean;
+}) {
+  const { status, graphFull, copyFlash, activeTab } = useViewModel();
+  return (
+    <>
+      <div
+        data-tab={activeTab}
+        class={`session-live${status === "working" ? " st-working" : status === "waiting_approval" ? " st-waiting" : ""}${graphFull ? " graph-full" : ""}`}
+      >
+        {copyFlash && (
+          <div class="copy-flash" role="status">
+            {t("common.copied_to_clipboard")}
+          </div>
+        )}
+        <div>
+          <SessionTopbar />
+          <SessionRunStrip />
+          <SessionBanners />
+          <SessionScrollArea
+            pc={props.pc}
+            viewWindow={props.viewWindow}
+            viewKind={props.viewKind}
+            detach={props.detach}
+            detachHead={props.detachHead}
+            diffWarning={props.diffWarning}
+          />
+          <SessionDockPanel showVerlaufFilterBar={props.showVerlaufFilterBar} />
+        </div>
+      </div>
+      <SessionDialogs />
+    </>
+  );
+}

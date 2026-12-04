@@ -19,7 +19,7 @@ import { KnowledgePanel } from "../features/knowledge/KnowledgePanel.tsx";
 import { createVaultFeature } from "../features/vault/index.ts";
 import { createVaultHttpClient } from "../features/vault/infrastructure/api.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
-import { pageHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
+import { fileHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
 import {
   SIDEBAR_ENTRIES,
   SIDEBAR_KEY,
@@ -108,6 +108,8 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     DetachButton: Detach,
     PhoneWindowMenuItem: (props) => h(PhoneWindowMenuItem, props),
     openFilesPath: requestFilesOpenPath,
+    sessionHash,
+    fileHash,
     ...hub,
   });
 
