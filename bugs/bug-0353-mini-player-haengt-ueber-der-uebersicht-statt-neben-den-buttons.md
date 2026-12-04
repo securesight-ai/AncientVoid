@@ -57,7 +57,9 @@ gehört zur 360–420 px schmalen Listenspalte. Jeder Mount dort ist falsch.
 - `TileWorkspace.tsx` rendert `<MiniPlayer />` hinter dem Fixier-Button;
   `App.tsx` nur noch ohne Kachelleiste (`!wide`).
 - `19-media.css`: in der Leiste füllt der Mini den Platz rechts der Buttons bis
-  360 px und gibt ihn bis 260 px zurück, ehe er in die nächste Reihe fällt.
+  360 px und gibt ihn bis 260 px zurück, ehe er in die nächste Reihe fällt. Die
+  zusätzliche Reihe ist seit BUG-0356 weg: Die Aufteilung misst jetzt
+  `tile-bar-space.ts`.
 - `14-notifications.css`: die Leiste hält die 48 px der Eck-Glocke jetzt auch
   unter 1280 px frei (bisher nur bei eingeklappter Liste) — sonst reichte die
   Lauter-Taste unter die Glocke.

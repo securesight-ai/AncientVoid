@@ -106,6 +106,19 @@
   margin-left: 8px;
 }
 
+/* Medium aktiv: Die Tastatur-Zeile gibt dem Mini-Player Platz nach, so weit nötig —
+ * Ellipsis statt zweite Reihe (tile-bar-space.ts misst, BUG-0356). */
+.tile-bar:has(.media-mini) .tile-keys {
+  flex: 0 0 var(--hint-w);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile-bar[data-hint-off]:has(.media-mini) .tile-keys {
+  display: none;
+}
+
 /* EPIC-P23 T23.2: einheitliche Statusleiste, nur Desktop. */
 .status-bar { font-family: var(--font-code); font-variant-numeric: tabular-nums; display: none; }
 

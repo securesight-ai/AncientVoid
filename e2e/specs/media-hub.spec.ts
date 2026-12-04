@@ -1,3 +1,5 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { test, expect, dockGo } from "../support/fixtures.ts";
 import { standIn } from "../support/stand-in.ts";
 
@@ -43,9 +45,21 @@ test.describe("Medien-Hub (P104)", () => {
     await expect(app.getByRole("listitem").filter({ hasText: "E2E Video" })).toBeVisible({ timeout: 10_000 });
   });
 
-  test("Mini-Player rechts der Layout-Buttons: Titel, Zustand und Schalter (Nutzerauftrag 04.12.) @desktop", async ({ app }, info) => {
+  test("Mini-Player rechts der Layout-Buttons, ohne zusätzliche Reihe: Titel, Zustand und Schalter (Nutzerauftrag 04.12.) @desktop", async ({ app, hub }, info) => {
     test.skip(info.project.name === "mobile", "Am Handy ist der Kopf schon belegt (Glocken-Overlay, Fenstersteuerung) — der Mini-Player beginnt mit der Tablet-Stufe.");
+    const bar = app.getByRole("toolbar", { name: "Kachel-Layout" });
     await dockGo(app, "Medien");
+    // BUG-0356: Die Leiste ist mit Mini-Player so hoch wie ohne — er kostet keine Reihe.
+    // 1280 px: Kachel-Aktionen in der zweiten Reihe; 1920 px: eine Reihe; 1200 px: Eck-Glocke;
+    // 1688 px: eine Reihe, in der die Tastatur-Zeile dem Mini weichen muss.
+    const breiten = [1280, 1920, 1200];
+    const klamm = 1688;
+    const hoeheOhne: Record<number, number> = {};
+    for (const width of [...breiten, klamm]) {
+      await app.setViewportSize({ width, height: 720 });
+      hoeheOhne[width] = (await bar.boundingBox())!.height;
+    }
+    await app.setViewportSize({ width: 1280, height: 720 });
     await app.getByRole("tab", { name: "YouTube" }).click();
     await app.getByLabel("YouTube-URL einfügen").fill("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
     await app.getByRole("button", { name: "Einfügen und abspielen" }).click();
@@ -62,19 +76,36 @@ test.describe("Medien-Hub (P104)", () => {
     // BUG-0353: der Mini-Player gehört in die Kachelleiste, rechts von den Layout-Buttons in
     // derselben Reihe — nicht ans Ende der Icon-Reihe der Listenspalte (dort saß er rechts von
     // der Glocke und die Spalte schnitt seine Tasten ab).
-    const bar = app.getByRole("toolbar", { name: "Kachel-Layout" });
     await expect(bar.getByTestId("media-mini")).toBeVisible();
-    const lastLayoutBox = await bar.locator(".tile-layout-btn").last().boundingBox();
-    const miniBox = await mini.boundingBox();
-    expect(lastLayoutBox && miniBox && miniBox.x >= lastLayoutBox.x + lastLayoutBox.width, "Mini beginnt rechts vom letzten Layout-Button").toBe(true);
-    expect(lastLayoutBox && miniBox && miniBox.y < lastLayoutBox.y + lastLayoutBox.height && miniBox.y + miniBox.height > lastLayoutBox.y, "Mini liegt in der Reihe der Layout-Buttons").toBe(true);
+    for (const width of breiten) {
+      await app.setViewportSize({ width, height: 720 });
+      // Die Aufteilung folgt der Breite über einen ResizeObserver — auf den Messstand warten.
+      await expect.poll(async () => Math.round((await bar.boundingBox())!.height), `Leistenhöhe bei ${width} px`).toBe(Math.round(hoeheOhne[width]!));
+      const barBox = await bar.boundingBox();
+      const lastLayoutBox = await bar.locator(".tile-layout-btn").last().boundingBox();
+      const miniBox = await mini.boundingBox();
+      expect(lastLayoutBox && miniBox && miniBox.x >= lastLayoutBox.x + lastLayoutBox.width, "Mini beginnt rechts vom letzten Layout-Button").toBe(true);
+      expect(lastLayoutBox && miniBox && miniBox.y < lastLayoutBox.y + lastLayoutBox.height && miniBox.y + miniBox.height > lastLayoutBox.y, "Mini liegt in der Reihe der Layout-Buttons").toBe(true);
+      expect(barBox && miniBox && miniBox.x + miniBox.width <= barBox.x + barBox.width, "Mini endet in der Leiste").toBe(true);
+      expect(await mini.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "Mini schneidet eigene Tasten ab").toBe(true);
+    }
     // Unter 1280 px sitzt die Glocke im Fenstereck vor dem rechten Ende der Kachelleiste:
     // die Leiste hält den Platz frei, der Mini-Player endet links von ihr.
-    await app.setViewportSize({ width: 1200, height: 720 });
     const cornerBellBox = await app.locator(".notif-bell.corner").boundingBox();
     const narrowBox = await mini.boundingBox();
     expect(cornerBellBox && narrowBox && narrowBox.x + narrowBox.width <= cornerBellBox.x, "Mini endet links von der Eck-Glocke").toBe(true);
     await mini.getByRole("button", { name: "Lauter" }).click();
     await expect(mini).toBeVisible();
+    // Endet das Medium, ist die Tastatur-Zeile wieder ganz da — auch dort, wo sie dem Mini weichen musste.
+    await app.setViewportSize({ width: klamm, height: 720 });
+    await expect.poll(async () => Math.round((await bar.boundingBox())!.height), "Leistenhöhe bei 1688 px").toBe(Math.round(hoeheOhne[klamm]!));
+    await expect(bar.locator(".tile-keys")).toBeHidden();
+    // Die Attrappe meldet, was in ihrer State-Datei steht: kein Titel mehr, kein Medium.
+    const statePath = join(hub.root, "cliamp-state.json");
+    const state = JSON.parse(await readFile(statePath, "utf8")) as Record<string, unknown>;
+    await writeFile(statePath, JSON.stringify({ ...state, state: "stopped", track: null }));
+    await expect(mini).toHaveCount(0, { timeout: 10_000 });
+    await expect(bar.locator(".tile-keys")).toBeVisible();
+    expect(Math.round((await bar.boundingBox())!.height), "Leistenhöhe nach dem Medium").toBe(Math.round(hoeheOhne[klamm]!));
   });
 });

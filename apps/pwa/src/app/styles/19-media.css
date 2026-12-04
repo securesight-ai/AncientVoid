@@ -332,12 +332,15 @@
   max-width: 360px;
   min-width: 0;
 }
-/* In der Kachelleiste füllt er den Platz rechts der Layout-Buttons bis zu seiner
- * Maximalbreite und gibt ihn bis auf die Untergrenze zurück (Titel mit Ellipsis), ehe er
- * auf eine eigene Zeile fällt — die Kachel-Aktionen weichen vorher in die nächste Reihe. */
+/* In der Kachelleiste misst tile-bar-space.ts seinen Platz (--mini-w): rechts der
+ * Layout-Buttons, ohne dass die Leiste eine Reihe mehr bekommt (BUG-0356). Für die
+ * Tasten allein reicht es nicht — dann kein Mini. */
 .tile-bar .media-mini {
-  flex: 1 1 0;
-  min-width: 260px;
+  flex: 0 0 var(--mini-w);
+}
+
+.tile-bar[data-mini-off] .media-mini {
+  display: none;
 }
 .media-mini-open {
   display: flex;
