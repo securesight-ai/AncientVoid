@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   buildInventory,
   defaultProblems,
@@ -496,45 +496,45 @@ const FROZEN = "e8b31316";
 const hasFrozen = spawnSync("git", ["rev-parse", "--verify", "--quiet", `${FROZEN}^{commit}`], { cwd: REPO }).status === 0;
 
 describe.skipIf(!hasFrozen)(`Tabelle 3.3 des Epics, gemessen auf ${FROZEN} (fehlt im flachen Klon)`, () => {
-  const rows = () => {
-    const text = readFileSync(join(REPO, "epics", "EPIC-P106-backend-umzug-aus-core.md"), "utf8");
-    return [...text.matchAll(/^\|\s*\d+\s*\|\s*`([\w-]+)`\s*\|\s*\d+\s*\|\s*(.*?)\s*\|\s*([\d.]+)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|\s*(.*?)\s*\|$/gm)].map((m) => ({
+  /** @type {ReturnType<typeof readRevision>} */
+  let tree;
+  let inventory;
+  let edges;
+  const rows = () =>
+    [...readFileSync(join(REPO, "epics", "EPIC-P106-backend-umzug-aus-core.md"), "utf8").matchAll(/^\|\s*\d+\s*\|\s*`([\w-]+)`\s*\|\s*\d+\s*\|[^|]*\|\s*([\d.]+)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|\s*(.*?)\s*\|$/gm)].map((m) => ({
       module: m[1],
-      lines: Number(m[3].replace(/\./g, "")),
-      testFiles: Number(m[4]),
-      tests: Number(m[5]),
-      expects: Number(m[6].replace(/\./g, "")),
-      ports: [...m[7].matchAll(/`([\w-]+)`/g)].map((x) => x[1]).sort(),
+      lines: Number(m[2].replace(/\./g, "")),
+      testFiles: Number(m[3]),
+      tests: Number(m[4]),
+      expects: Number(m[5].replace(/\./g, "")),
+      // Spalte „Ports für": die ausgehenden Kanten des Moduls, „–" bedeutet keine.
+      ports: [...m[6].matchAll(/`([\w-]+)`/g)].map((x) => x[1]).sort(),
     }));
-  };
+  beforeAll(() => {
+    if (!hasFrozen) return;
+    const sha = execFileSync("git", ["rev-parse", FROZEN], { cwd: REPO, encoding: "utf8" }).trim();
+    tree = readRevision(REPO, sha);
+    inventory = parseInventory(buildInventory(tree, sha));
+    edges = survey(tree).edges;
+  });
 
   it("--freeze misst Zahl für Zahl wie die Tabelle: Zeilen, Testdateien, Tests, Prüfungen, Ports", () => {
-    const sha = execFileSync("git", ["rev-parse", FROZEN], { cwd: REPO, encoding: "utf8" }).trim();
-    const tree = readRevision(REPO, sha);
-    const inventory = parseInventory(buildInventory(tree, sha));
-    expect([...inventory.modules.map((m) => m.module)].sort()).toEqual([...rows().map((r) => r.module)].sort());
-    const edges = survey(tree).edges;
-    for (const row of rows()) {
+    const table = rows();
+    expect([...inventory.modules.map((m) => m.module)].sort()).toEqual([...table.map((r) => r.module)].sort());
+    for (const row of table) {
       const entry = inventory.modules.find((m) => m.module === row.module);
-      expect(entry, row.module).toMatchObject({
-        feature: row.module === "platform" ? null : row.module,
-        lines: row.lines,
-        testFiles: row.testFiles,
-        tests: row.tests,
-        expects: row.expects,
-      });
+      expect(entry, row.module).toMatchObject({ feature: row.module === "platform" ? null : row.module, lines: row.lines, testFiles: row.testFiles, tests: row.tests, expects: row.expects });
       expect(Object.keys(entry.originalTests), row.module).toHaveLength(row.testFiles);
       expect(
         edges.filter((e) => e.from === row.module).map((e) => e.to).sort(),
         row.module,
       ).toEqual(row.ports);
     }
+    expect(table).toHaveLength(47);
     expect(inventory.limits).toMatchObject({ modules: 46, edges: 34, featureFilesImportingCore: 59, coreLines: 48174 });
   });
 
   it("auf dem eingefrorenen Stand ist der Check grün", () => {
-    const sha = execFileSync("git", ["rev-parse", FROZEN], { cwd: REPO, encoding: "utf8" }).trim();
-    const tree = readRevision(REPO, sha);
-    expect(defaultProblems(tree, parseInventory(buildInventory(tree, sha)))).toEqual([]);
+    expect(defaultProblems(tree, inventory)).toEqual([]);
   });
 });
