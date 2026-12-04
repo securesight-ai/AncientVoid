@@ -59,5 +59,10 @@ test.describe("Medien-Hub (P104)", () => {
     // Lauter/leiser gehen durchs Kontroll-Fenster (volume.adjust) — die Attrappe quittiert.
     await mini.getByRole("button", { name: "Lauter" }).click();
     await expect(mini).toBeVisible();
+    // BUG-0353: der Mini-Player gehört zur Button-Gruppe im Kopf, nicht an den Rand
+    // der Listenspalte — er muss rechts vom Status-Button sitzen.
+    const statusBox = await app.getByRole("button", { name: "Status" }).boundingBox();
+    const miniBox = await mini.boundingBox();
+    expect(statusBox && miniBox && miniBox.x >= statusBox.x + statusBox.width).toBe(true);
   });
 });
