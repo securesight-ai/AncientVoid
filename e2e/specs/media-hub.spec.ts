@@ -13,11 +13,11 @@ test.describe("Medien-Hub (P104)", () => {
   test("die Tab-Leiste rendert die Registry, der aktive Reiter folgt der URL", async ({ app }) => {
     await dockGo(app, "Medien");
     const tabs = app.getByRole("tab");
-    await expect(tabs).toHaveCount(5);
-    await tabs.nth(4).click(); // Spiele (order 90)
+    await expect(tabs).toHaveCount(4);
+    await tabs.nth(3).click(); // Spiele (order 90)
     await expect(app).toHaveURL(/#\/medien\/games$/);
     await expect(app.getByText("Games sind über die Tab-Registry")).toBeVisible();
-    await tabs.nth(0).click(); // zurück zur Analyse — die URL bleibt unbewegt beim Standard
+    await tabs.nth(0).click(); // zurück zum Standardreiter Player — der Standard lässt die URL unbewegt
     await expect(app).toHaveURL(/#\/medien$/);
   });
 

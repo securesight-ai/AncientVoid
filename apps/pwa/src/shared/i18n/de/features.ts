@@ -910,7 +910,6 @@ export const de = {
   "media.player_unavailable": "Player nicht verfügbar",
   "media.queue": "Warteschlange",
   "media.queue_empty": "Warteschlange leer",
-  "media.tab_analyse": "Analyse",
   "media.tab_games": "Spiele",
   "media.tab_player": "Player",
   "media.tab_streaming": "Streaming",

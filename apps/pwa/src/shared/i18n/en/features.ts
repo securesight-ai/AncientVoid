@@ -911,7 +911,6 @@ export const en = {
   "media.player_unavailable": "Player unavailable",
   "media.queue": "Queue",
   "media.queue_empty": "Queue is empty",
-  "media.tab_analyse": "Analysis",
   "media.tab_games": "Games",
   "media.tab_player": "Player",
   "media.tab_streaming": "Streaming",

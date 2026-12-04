@@ -24,9 +24,9 @@ export const MediaTabSchema = z.object({
 });
 export type MediaTab = z.infer<typeof MediaTabSchema>;
 
-/** Die Registry des Medien-Hubs (P104). Ein Eintrag pro Tab; die Sidebar bleibt ein Eintrag. */
+/** Die Registry des Medien-Hubs (P104). Ein Eintrag pro Tab. Die Analyse ist keine
+ * Tab-Zeile mehr — sie ist eine eigene Seite (Nutzerauftrag 04.12.). */
 export const MEDIA_TAB_REGISTRY: readonly MediaTab[] = [
-  { id: "analyse", labelKey: "media.tab_analyse", kind: "native", order: 10 },
   { id: "player", labelKey: "media.tab_player", kind: "bridge", order: 20 },
   { id: "youtube", labelKey: "media.tab_youtube", kind: "bridge", order: 30 },
   { id: "streaming", labelKey: "media.tab_streaming", kind: "embed", order: 40, embedProviders: [{ id: "deezer", label: "Deezer", externalUrl: "https://www.deezer.com/" }, { id: "spotify", label: "Spotify", externalUrl: "https://open.spotify.com/" }] },

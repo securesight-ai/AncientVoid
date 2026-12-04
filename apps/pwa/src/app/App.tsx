@@ -12,6 +12,7 @@ import { StatusPage } from "../features/status/StatusPage.tsx";
 import { SettingsPage } from "../features/settings/SettingsPage.tsx";
 import { CreateSession } from "../features/new-session/CreateSession.tsx";
 import { MediaPage } from "../features/media/MediaPage.tsx";
+import { MediaAnalysePage } from "../features/media/MediaAnalysePage.tsx";
 import { DesktopPage } from "../features/desktop/DesktopPage.tsx";
 import { VaultTabs } from "../features/vault/VaultTabs.tsx";
 import { SwarmsPane } from "../features/swarm/SwarmsPane.tsx";
@@ -220,7 +221,9 @@ export function App({
 
       {shown === "status" && <StatusPage adapters={adapters} usage={usage} />}
 
-      {shown === "media" && <MediaPage sessions={sessions ?? []} />}
+      {shown === "media" && <MediaPage />}
+
+      {shown === "analyse" && <MediaAnalysePage sessions={sessions ?? []} />}
 
       {shown === "pc" && <DesktopPage />}
 

@@ -1,6 +1,7 @@
+import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { hubApi, type MediaTab, type SessionRecord } from "../../shared/api.ts";
-import { MediaAnalyseTab } from "./MediaAnalyseTab.tsx";
+import { hubApi, type MediaTab } from "../../shared/api.ts";
+import { EmptyState } from "../../shared/ui/index.ts";
 import { MediaTabBar } from "./MediaTabBar.tsx";
 import { PlayerTab } from "./PlayerTab.tsx";
 import { YoutubeTab } from "./YoutubeTab.tsx";
@@ -9,12 +10,12 @@ import { GamesTab } from "./GamesTab.tsx";
 
 /**
  * EPIC-P104 (ADR-0147): der Medien-Hub — ein Tab-Container, der aus der
- * Registry rendert (Sidebar bleibt ein Eintrag „Medien"). P10.5-Analyse ist Tab
- * „Analyse" und bleibt verhaltensneutral: ohne Registry bleibt die Seite, wie
- * sie war. Der aktive Reiter steht in der URL (`#/medien/<id>`), der Standard
+ * Registry rendert. Die Analyse ist keine Tab-Zeile mehr, sie ist eine eigene
+ * Seite (Nutzerauftrag 04.12.); der Standardreiter ist der erste Eintrag der
+ * Registry. Der aktive Reiter steht in der URL (`#/medien/<id>`), der Standard
  * lässt die URL unbewegt.
  */
-export function MediaPage({ sessions }: { sessions: SessionRecord[] }) {
+export function MediaPage() {
   const [tabs, setTabs] = useState<MediaTab[]>([]);
   const [tab, setTab] = useState(() => tabFromHash());
   useEffect(() => {
@@ -26,19 +27,20 @@ export function MediaPage({ sessions }: { sessions: SessionRecord[] }) {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
-  const active = tabs.some((x) => x.id === tab) ? tab : "analyse";
+  const sorted = [...tabs].sort((a, b) => a.order - b.order);
+  if (!sorted.length) return <EmptyState text={t("media.not_available")} />;
+  const defaultId = sorted[0]!.id;
+  const active = sorted.some((x) => x.id === tab) ? tab : defaultId;
   const select = (id: string) => {
     setTab(id);
-    location.hash = id === "analyse" ? "#/medien" : `#/medien/${id}`;
+    location.hash = id === defaultId ? "#/medien" : `#/medien/${id}`;
   };
-  if (tabs.length <= 1) return <MediaAnalyseTab sessions={sessions} />;
   return (
     <div class="media-hub">
-      <MediaTabBar tabs={[...tabs].sort((a, b) => a.order - b.order)} active={active} onSelect={select} />
-      {active === "analyse" && <MediaAnalyseTab sessions={sessions} />}
+      <MediaTabBar tabs={sorted} active={active} onSelect={select} />
       {active === "player" && <PlayerTab />}
       {active === "youtube" && <YoutubeTab />}
-      {active === "streaming" && <StreamingTab tab={tabs.find((x) => x.id === "streaming") ?? { id: "streaming", labelKey: "media.tab_streaming", kind: "embed", order: 40 }} />}
+      {active === "streaming" && <StreamingTab tab={sorted.find((x) => x.id === "streaming") ?? { id: "streaming", labelKey: "media.tab_streaming", kind: "embed", order: 40 }} />}
       {active === "games" && <GamesTab />}
     </div>
   );
@@ -46,5 +48,5 @@ export function MediaPage({ sessions }: { sessions: SessionRecord[] }) {
 
 function tabFromHash(): string {
   const m = /^#\/medien\/([a-z0-9-]+)$/.exec(location.hash);
-  return m?.[1] ?? "analyse";
+  return m?.[1] ?? "";
 }

@@ -73,7 +73,7 @@ describe("player routes (T104.7)", () => {
 
   it("liefert die Registry und den Status — ohne cliamp sichtbar, nie blind", async () => {
     const tabs = await (await api("/api/player/tabs")).json();
-    expect((tabs as { id: string }[]).map((t) => t.id)).toEqual(["analyse", "player", "youtube", "streaming", "games"]);
+    expect((tabs as { id: string }[]).map((t) => t.id)).toEqual(["player", "youtube", "streaming", "games"]);
     const status = (await (await api("/api/player")).json()) as { status: { status: string; capabilities: string[] } };
     expect(status.status.status).toBe("running");
     expect(status.status.capabilities).toContain("play");

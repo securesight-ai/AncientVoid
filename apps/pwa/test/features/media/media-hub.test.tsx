@@ -51,11 +51,11 @@ const byProp = (node: unknown, key: string, value: unknown) => walk(node).filter
 describe("Medien-Hub: Reiter und Karten (P104)", () => {
   it("die Tab-Leiste rendert einen Reiter pro Registry-Zeile, der aktive trägt aria-selected", () => {
     setLanguageSetting("de");
-    const bar = MediaTabBar({ tabs: [...MEDIA_TAB_REGISTRY], active: "analyse", onSelect: () => undefined });
+    const bar = MediaTabBar({ tabs: [...MEDIA_TAB_REGISTRY], active: "player", onSelect: () => undefined });
     const tabs = byProp(bar, "role", "tab");
     expect(tabs.length).toBe(MEDIA_TAB_REGISTRY.length);
     expect(tabs.filter((n) => n.props["aria-selected"] === true).length).toBe(1);
-    expect(texts(bar).join(" ")).toContain(t("media.tab_analyse"));
+    expect(texts(bar).join(" ")).toContain(t("media.tab_player"));
     expect(texts(bar).join(" ")).toContain(t("media.tab_games"));
   });
 

@@ -16,11 +16,11 @@ import {
 describe("MediaTab-Registry (T104.2, §3.3)", () => {
   it("ist gültig: Iden und Ordnungen eindeutig, Arten bekannt", () => {
     expect(mediaTabRegistryProblems(MEDIA_TAB_REGISTRY)).toEqual([]);
-    expect(MEDIA_TAB_REGISTRY.map((t) => t.id)).toEqual(["analyse", "player", "youtube", "streaming", "games"]);
+    expect(MEDIA_TAB_REGISTRY.map((t) => t.id)).toEqual(["player", "youtube", "streaming", "games"]);
   });
 
-  it("die Sidebar bleibt ein Eintrag: Analyse verliert ihren Platz nicht, Games ist Platzhalter", () => {
-    expect(MEDIA_TAB_REGISTRY[0]).toMatchObject({ id: "analyse", kind: "native" });
+  it("die Analyse ist keine Tab-Zeile mehr — sie ist eine eigene Seite (Nutzerauftrag 04.12.), Games ist Platzhalter", () => {
+    expect(MEDIA_TAB_REGISTRY.some((t) => t.id === "analyse")).toBe(false);
     expect(MEDIA_TAB_REGISTRY.find((t) => t.id === "games")?.placeholder).toBe(true);
   });
 

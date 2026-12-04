@@ -9,6 +9,7 @@ export const SIDEBAR_ENTRIES: readonly { id: string; label: string; icon: TabIco
   { id: "swarms", label: "Swarms", icon: "teams", page: "swarms" },
   { id: "fabric", label: "Fabric", icon: "teams", page: "fabric" },
   { id: "media", label: "Medien", icon: "medien", page: "media" },
+  { id: "analyse", label: "Analyse", icon: "graph", page: "analyse" },
   { id: "vault", label: "Notizen", icon: "notizen", page: "vault" },
   { id: "automationen", label: "Automationen", icon: "automationen", page: "automationen" },
   { id: "settings", label: "Einstellungen", icon: "einstellungen", page: "settings" },

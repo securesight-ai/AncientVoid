@@ -19,8 +19,10 @@ Startvermerk (04.12.2026): offener PR #742 (`feat/ralph-waechter-startvertrag`) 
 
 ## 1. Ziel
 
-Die Sidebar-Seite „Medien" wird der Medien-Hub: ein Tab-Container mit
-registrierten Tabs. Bestehende Analyse (P10.5) wird Tab „Analyse" ohne Verhaltensänderung.
+Die Sidebar-Seite „Medien“ wird der Medien-Hub: ein Tab-Container mit
+registrierten Tabs. Bestehende Analyse (P10.5) bleibt eine eigene Seite mit
+eigenem Sidebar-Eintrag (Nutzerauftrag 04.12. — das sind zwei Dinge, die nicht
+vermischt werden sollten).
 Neu: **Player** (ferngesteuerter cliamp auf dem Hub-Rechner), **YouTube**
 (URL reinpasten → direkt in Queue/Playback, ohne Suche), **Streaming**
 (Deezer und Spotify als eingebettete offizielle Flächen — „PWA im AncientVoid")
@@ -41,8 +43,9 @@ neuer Seitenzweig.
 - HTTP-Routen `apps/hub/src/modules/player/player.routes.ts` (state, call,
   paste-url, events-stream) im bestehenden Event-/Route-Stil.
 - PWA `features/media/`: Tab-Container + Tab-Registry (Contract
-  `MediaTab { kind: bridge | embed | native }`); P10.5-Analyse wird Tab
-  „Analyse (P10.5)" — verhaltensneutral, bestehende `media.spec.ts` bleibt grün.
+  `MediaTab { kind: bridge | embed | native }`); P10.5-Analyse bleibt eine
+  eigene Seite (`#/analyse`, eigener Sidebar-Eintrag; Nutzerauftrag 04.12.) —
+  verhaltensneutral, `media.spec.ts` nur in der Navigation angepasst.
 - Tab **Player**: Now-Playing, Transport (play/pause/next/prev/stop/seek),
   Queue, Volume/Shuffle/Repeat; Visualizer optional via `visstream`,
   standardmäßig aus (Strom).
@@ -84,7 +87,8 @@ fehlgeschlagener Restart macht den Player sichtbar „nicht verfügbar" (fail lo
 ### 3.3 Tab-Registry (Modularität)
 Ein Registry-Eintrag pro Tab in `@ancientvoid/contracts` (`player`-Modul):
 `{ id, labelKey, kind: "bridge" | "embed" | "native", order }`. Die Seite rendert
-die Tabs aus der Registry; die Sidebar bleibt ein Eintrag „Medien". So wird
+die Tabs aus der Registry; die Sidebar führt „Medien“ (Hub) und „Analyse“
+(eigene Seite, Nutzerauftrag 04.12.). So wird
 „Games" später ein Registry-Eintrag, kein neuer Navigationsast — und Team-Tabs
 (P83-Muster) können später andocken, ohne die Seite umzubauen.
 
@@ -116,7 +120,7 @@ Team-Kontext gilt (AGENTS: Egress-Liste).
 - [x] **T104.4 — Routen:** `apps/hub/src/modules/player/player.routes.ts`
       (state, call, paste-url, events-stream) + `hubctl`-Zugriff, wo vorgesehen.
 - [x] **T104.5 — PWA-Tab-Container:** Medien-Seite umbauen; P10.5-Analyse als
-      Tab „Analyse" (verhaltensneutral, `media.spec.ts` grün).
+      eigene Seite mit eigenem Sidebar-Eintrag (Nutzerauftrag 04.12.).
 - [x] **T104.6 — Tab Player:** Now-Playing, Transport, Queue, Volume;
       Visualizer via `visstream` opt-in (canvas, standardmäßig aus).
 - [x] **T104.7 — Tab YouTube:** URL-Paste → `cliamp://play?url=…`; Paste-Verlauf;
