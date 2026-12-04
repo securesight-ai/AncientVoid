@@ -33,9 +33,9 @@ const de = {
   "vault.view": "Ansehen",
   "vault.copy": "Kopieren",
   "vault.copied": "Kopiert",
-  "vault.not_allowed": "Nicht erlaubt",
-  "vault.file_in_own_window": "Datei in eigenem Fenster",
-  "vault.own_window": "Eigenes Fenster",
+  "vault.not_allowed": "nicht erlaubt",
+  "vault.file_in_own_window": "Datei in eigenes Fenster",
+  "vault.own_window": "⧉ Eigenes Fenster",
   "vault.notes": "Notizen",
 } as const;
 
@@ -68,9 +68,9 @@ const en: Record<keyof typeof de, string> = {
   "vault.view": "View",
   "vault.copy": "Copy",
   "vault.copied": "Copied",
-  "vault.not_allowed": "Not allowed",
-  "vault.file_in_own_window": "File in its own window",
-  "vault.own_window": "Own window",
+  "vault.not_allowed": "not allowed",
+  "vault.file_in_own_window": "File in own window",
+  "vault.own_window": "⧉ Own window",
   "vault.notes": "Notes",
 };
 
