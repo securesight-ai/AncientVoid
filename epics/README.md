@@ -434,6 +434,9 @@ Story-Sektion. **offen (beauftragt 03.12.2026)**; Quer-Epic auf P43/Activity
 ## Nutzerauftrag vom 04.12.2026 — Rahmen A und Leitstand
 [P103](EPIC-P103-rahmen-a-leitstand.md) setzt die entschieden Entwürfe in die PWA um: Icons Wabe/Pyramide, Rahmen A (fünf Bereiche aus einem Katalog, Kopf mit Status-Pille, Dock Start · Sessions · ＋ · Agenten · Mehr), Session-Kopf A mit Menü in Gruppen und der Leitstand für Swarms & Automationen. **offen (beauftragt 04.12.2026)**; startet nach Landung von P101, Swarms/Automationen nach `lo`-Freigabe (#739); E10 „keine Funktion geht verloren“ als Messlatte; Geräteabnahme → P000/T000.55. Geschätzt 2–3 Agenten-Wochen.
 
+## Nutzerauftrag vom 04.12.2026 — Medien-Hub: cliamp-Player, Tabs, YouTube-Paste
+[P104](EPIC-P104-medien-hub-player-tabs.md): Seite „Medien“ wird Tab-Hub (Registry) — Analyse (P10.5) bleibt; neu Player (der vorhandene cliamp v2.4.1 via `--daemon` + v2-IPC), YouTube-URL-Paste (`cliamp://play?url=…`) und Streaming (Deezer/Spotify-Embed, Spotify auch via cliamp-Provider); Games nur Anmeldpunkt. Start nach P101, ADR nötig. **offen (beauftragt 04.12.2026)**; 2–3 Agenten-Wochen; Geräteabnahme → P000.
+
 ## Reihenfolge & Gating
 
 Reihenfolge: **P0 → P1 → P1.5 → P1.6 → P2 → P3 → P4 → P4.5 → P5 → P6 → P7 → P8 → P9 → P10 → P10.5 → P11 → P12 → P13 → P14 → P15 → P16 → P17 → P18 → P19 → P21 → P22 → P23 → P24 → P26** (P13/P14/P17/P18/P19 unabhängig: Adaptermuster aus P3, Worktree-Hygiene bzw. Laufzeit-Robustheit auf bestehendem P5/P7/P15-Code; P16 ist die Handy-Liste, kein Start vor geklärter P12-Abnahme).
