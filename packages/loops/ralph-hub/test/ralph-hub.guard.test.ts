@@ -179,6 +179,36 @@ describe("Behavior-Wächter: Tests werden nie schwächer", () => {
     expect(testWeakening(diff("a.test.ts", ["+expect(a).toBe(1);", "+expect(b).toBe(1);"]), [ch("M", "a.test.ts")])).toEqual([]);
   });
 
+  it("A6: weichere Matcher in einer geänderten expect-Zeile blocken", () => {
+    const soft = (before: string, after: string) => testWeakening(diff("a.test.ts", [`-${before}`, `+${after}`]), [ch("M", "a.test.ts")]);
+    for (const [before, after] of [
+      ["expect(a).toBe(1);", "expect(a).not.toBe(2);"],
+      ["expect(a).toBe('x');", "expect(a).toEqual(expect.stringContaining('x'));"],
+      ["expect(a).toEqual({ x: 1 });", "expect(a).toEqual(expect.objectContaining({ x: 1 }));"],
+      ["expect(n).toBe(26);", "expect(n).toBeGreaterThan(0);"],
+      ["expect(a).toBe(1);", "expect(a).toBeDefined();"],
+      ["expect(a).toBe(true);", "expect(a).toBeTruthy();"],
+    ] as const) expect(soft(before, after), after).toHaveLength(1);
+    expect(soft("expect(a).toBe(1);", "expect(a).toBe(2);")).toEqual([]);
+    // Ein ganz neuer Test darf weiche Matcher nutzen: nur geänderte Prüfzeilen zählen.
+    expect(testWeakening(diff("a.test.ts", ["+expect(a).toBeDefined();"]), [ch("M", "a.test.ts")])).toEqual([]);
+  });
+
+  it("A6: .only, skipIf, runIf, it.concurrent.skip und ctx.skip() zählen als Skip", () => {
+    for (const line of ['+it.only("x", () => {});', '+it.skipIf(win)("x", () => {});', '+it.runIf(linux)("x", () => {});', '+it.concurrent.skip("x", () => {});', "+  ctx.skip();", '+describe.only("x", () => {});'])
+      expect(testWeakening(diff("a.test.ts", [line]), [ch("M", "a.test.ts")]), line).toHaveLength(1);
+  });
+
+  it("A6: ein verschobener Test mit weniger expect-Zeilen blockt, ein gleichwertiger nicht", () => {
+    const moved = (kept: number) => [
+      "--- a/apps/x/test/a.test.ts", "+++ /dev/null", "@@ -1,2 +0,0 @@", "-expect(a).toBe(1);", "-expect(b).toBe(2);",
+      "--- /dev/null", "+++ b/apps/x/src/features/a/a.test.ts", "@@ -0,0 +1,2 @@", ...["+expect(a).toBe(1);", "+expect(b).toBe(2);"].slice(0, kept),
+    ].join("\n");
+    const changes = [ch("D", "apps/x/test/a.test.ts"), ch("A", "apps/x/src/features/a/a.test.ts")];
+    expect(testWeakening(moved(2), changes)).toEqual([]);
+    expect(testWeakening(moved(1), changes)[0]).toContain("verschoben");
+  });
+
   it("Produktcode zählt nicht; Ausnahme im Basis-Stand hebt die Meldung auf", () => {
     expect(testWeakening(diff("src/a.ts", ["-expect(a)", "+x"]), [ch("M", "src/a.ts")])).toEqual([]);
     const hits = ["M apps/x/test/a.test.ts (1 Prüfzeile(n) weniger)"];

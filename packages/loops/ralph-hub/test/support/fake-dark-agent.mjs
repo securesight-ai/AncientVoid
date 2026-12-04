@@ -89,6 +89,7 @@ else {
   if (control.work === "weaken") { writeFileSync("test/basis.test.ts", "expect(1).toBe(1);\n"); git("add", "--", "test/basis.test.ts"); git("commit", "-q", "-m", "agent: test"); }
   if (control.work === "scripts") overwrite("package.json", `${JSON.stringify({ name: "p", scripts: { test: "vitest run", "check:knip": "true", build: "tsc" } }, null, 2)}\n`);
   if (control.work === "scripts-free") overwrite("package.json", `${JSON.stringify({ name: "p", scripts: { test: "vitest run", "check:knip": "knip", build: "tsc -b" } }, null, 2)}\n`);
+  if (control.work === "weaken-umlaut") { writeFileSync("test/büro.test.ts", "expect(1).toBe(1);\n"); git("add", "--", "test/büro.test.ts"); git("commit", "-q", "-m", "agent: test"); }
   if (control.work === "delepic") { git("rm", "-q", "--", "epics/EPIC-X-beispiel.md"); git("commit", "-q", "-m", "agent: epic weg"); }
   if (control.work === "githooks") commit(".githooks/pre-push", "exit 0\n");
   if (control.work === "guard") commit("scripts/check-x.mjs", "// gelockert\n");

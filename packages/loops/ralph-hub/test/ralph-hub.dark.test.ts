@@ -231,6 +231,12 @@ describe("Startvertrag und Wächter im Lauf", () => {
     expect(world.gh().prs).toHaveLength(0);
   });
 
+  it("A6: ein Test mit Umlaut im Pfad wird nicht still durchgelassen (quotePath)", async () => {
+    world.limits.maxRepairs = 0;
+    world.behave({ work: "weaken-umlaut" });
+    expect(await (await world.start()).end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("Tests geschwächt") });
+  });
+
   it("A3: ein freies Skript (build) in package.json geht durch", async () => {
     world.behave({ work: "scripts-free" });
     expect(await (await world.start()).end()).toMatchObject({ status: "merged" });
