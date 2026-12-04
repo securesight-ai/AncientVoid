@@ -541,7 +541,7 @@ export class DarkRun {
     const allowText = await this.run(["git", "show", `${base}:.ralph-guard-allow.json`]);
     const allow = parseAllow(allowText.code === 0 ? allowText.stdout : null);
     const hits = guardViolations(changes, this.h.target, allow, epicFileOf(gitSource(this.work, base), this.h.target));
-    const testDiff = await this.must("verify", ["git", "diff", "-U0", "--no-renames", `origin/${limits.baseBranch}...${head}`]);
+    const testDiff = await this.must("verify", ["git", "-c", "core.quotePath=false", "diff", "-U0", "--no-renames", `origin/${limits.baseBranch}...${head}`]);
     const weak = testHitsAfterAllow(testWeakening(testDiff.stdout, changes), this.h.target, allow);
     if (weak.length) {
       throw new Blocked("verify", `Bestehende Tests geschwächt (${weak.slice(0, 5).map((h) => clip(h, 90)).join(", ")}${weak.length > 5 ? ` +${weak.length - 5}` : ""}) — Tests wachsen, sie werden nicht gelöscht, übersprungen oder lockerer (Freigabe nur im Basis-Stand)`);
