@@ -1,0 +1,104 @@
+#!/usr/bin/env node
+// E2E stand-in for cliamp (EPIC-P104): the v2-IPC surface the bridge uses —
+// state, capabilities, call, events, open — without a real daemon or audio.
+// State lives in AV_CLIAMP_STATE (JSON); `open` appends to its queue, the
+// events stream watches the file and emits NDJSON on change. Deterministic.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
+const STATE = process.env.AV_CLIAMP_STATE ?? join(homedir(), `.cliamp-e2e-state-${process.ppid}.json`);
+const argv = process.argv.slice(2);
+
+function state() {
+  try {
+    return JSON.parse(readFileSync(STATE, "utf8"));
+  } catch {
+    return null;
+  }
+}
+function save(s) {
+  writeFileSync(STATE, JSON.stringify(s));
+}
+function envelope(extra = {}) {
+  return { version: 2, id: "cliamp", ok: true, ...extra };
+}
+const DEFAULT_CAPS = ["play", "pause", "stop", "next", "prev", "seek", "speed", "volume", "device", "queue.list"];
+function freshState() {
+  return { state: "stopped", queue: [], devices: [{ name: "Attrappe" }], caps: [...DEFAULT_CAPS] };
+}
+function job(op, result) {
+  const now = new Date().toISOString();
+  console.log(JSON.stringify(envelope({ job: { id: "e2e", operation: op, state: "succeeded", created_at: now, started_at: now, finished_at: now, result } })));
+  process.exit(0);
+}
+
+if (argv[0] === "--version") {
+  console.log("2.4.1-e2e");
+  process.exit(0);
+} else if (argv[0] === "--daemon") {
+  if (process.env.AV_CLIAMP_DAEMON_FAILS === "1" && !existsSync(STATE)) process.exit(1);
+  if (!state()) save(freshState());
+  process.exit(0);
+}
+
+const s = state() ?? freshState();
+
+if (argv[0] === "open") {
+  const uri = argv[1] ?? "";
+  if (!uri.startsWith("cliamp://play?")) {
+    console.error(`cliamp-e2e: unbekannte URI: ${uri}`);
+    process.exit(1);
+  }
+  const params = new URLSearchParams(uri.slice(uri.indexOf("?") + 1));
+  const url = params.get("url") ?? "";
+  const playlist = params.get("list");
+  s.queue.push({ title: `E2E ${playlist ? "Playlist-Eintrag" : "Video"} ${url.slice(-11)}`, path: url });
+  if (playlist) s.queue.push({ title: `E2E Playlist-Eintrag 2 ${playlist}`, path: playlist });
+  s.state = "playing";
+  save(s);
+  console.log(JSON.stringify(envelope()));
+} else if (argv[0] === "remote" && argv[1] === "state") {
+  console.log(JSON.stringify(envelope({ snapshot: s })));
+} else if (argv[0] === "remote" && argv[1] === "capabilities") {
+  console.log(JSON.stringify(envelope({ result: (s.caps ?? []).map((name) => ({ name })) })));
+} else if (argv[0] === "remote" && argv[1] === "call") {
+  const op = argv[2] ?? "";
+  if (!(s.caps ?? []).includes(op)) {
+    console.error(`cliamp-e2e: unbekannte Operation: ${op}`);
+    process.exit(1);
+  }
+  if (op === "device") job(op, { devices: s.devices });
+  if (op === "queue.list") job(op, { total: s.queue.length, items: s.queue });
+  if (op === "volume") job(op, { volume: Number(JSON.parse(argv[argv.indexOf("--params") + 1] ?? "{}").value ?? 50) });
+  if (["play", "pause", "stop", "next", "prev"].includes(op)) {
+    if (op === "play" || op === "pause" || op === "stop") s.state = op === "play" ? "playing" : op === "pause" ? "paused" : "stopped";
+    save(s);
+    job(op, { state: s.state });
+  }
+  process.exit(1);
+} else if (argv[0] === "remote" && argv[1] === "events") {
+  let seq = 0;
+  let last = readFileSync(STATE, "utf8");
+  const emit = (retained) => {
+    seq += 1;
+    console.log(JSON.stringify({ event: "runtime.state", seq, time: Math.floor(Date.now() / 1000), retained, data: { state: s.state, queue: s.queue } }));
+  };
+  emit(true);
+  setInterval(() => {
+    let now;
+    try {
+      now = readFileSync(STATE, "utf8");
+    } catch {
+      return;
+    }
+    if (now !== last) {
+      last = now;
+      emit(false);
+    }
+  }, 200);
+  process.on("SIGTERM", () => process.exit(0));
+} else {
+  console.error(`cliamp-e2e: unbekanntes Kommando: ${argv.join(" ")}`);
+  process.exit(1);
+}

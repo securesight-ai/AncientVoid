@@ -89,6 +89,8 @@ import {
   resolveGitHubTokenFile,
   collectArtifacts,
   snapshotArtifact,
+  PlayerBridge,
+  createCliampTransport,
 } from "@ancientvoid/core";
 import { TmuxRunner, ProcessRunner } from "@ancientvoid/workers";
 import { relativeDataDir } from "./modules/search/search.ts";
@@ -373,6 +375,17 @@ async function main(): Promise<void> {
         limits: { maxDurationSec: mc.maxDurationSec, maxBytes: mc.maxBytes, maxFrames: mc.maxFrames },
         tessdataDir,
         log: (message, meta) => logger.warn(message, meta ?? {}),
+      })
+    : undefined;
+
+  // EPIC-P104 (ADR-0147): die cliamp-Brücke — externe, versionierte Abhängigkeit;
+  // ohne cliamp bleibt sie sichtbar aus, nie still. Der Daemon gehört cliamp.
+  const playerBridge = config.player.enabled
+    ? new PlayerBridge({
+        transport: createCliampTransport(config.player.command),
+        dataDir,
+        startDaemon: config.player.startDaemon,
+        log: (level, message) => (level === "warn" ? logger.warn(message) : logger.info(message)),
       })
     : undefined;
 
@@ -719,6 +732,7 @@ async function main(): Promise<void> {
     sessions,
     browser,
     devices,
+    ...(playerBridge ? { player: { bridge: playerBridge } } : {}),
     tokens,
     registry,
     // EPIC-P36 / ADR-0055: Review-Notizen — Journal+Snapshot unter dataDir/reviews.
@@ -875,6 +889,7 @@ async function main(): Promise<void> {
   logger.info("listening", { host: config.server.host, port: config.server.port, dataDir });
   const resumed = media?.resume() ?? 0;
   if (resumed) logger.info("media jobs resumed", { count: resumed });
+  if (playerBridge) void playerBridge.start().catch((err) => logger.warn(`player bridge start fehlgeschlagen: ${String(err)}`));
   if (config.server.host === "127.0.0.1" && !process.env.ANCIENTVOID_EXPOSE) {
     logger.info("bound to loopback — expose via tailscale serve, never via public bind");
   }

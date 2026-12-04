@@ -44,6 +44,8 @@ export interface HubOptions {
   dummyLiveChunkDelayMs?: number;
   /** BUG-0208: false = der Dummy sendet nur assistant-Bloecke (ein Zug, ein Block). */
   dummyCycleTypes?: boolean;
+  /** EPIC-P104 (ADR-0147): Attrappen-CLI für die cliamp-Brücke (standIn("cliamp")). */
+  playerCommand?: string;
   /** EPIC-P6: this hub's host id in the fleet. */
   hostId?: string;
   /** 2026-10-26: readable fleet label (config hostLabel) — two hubs on one
@@ -238,6 +240,9 @@ export class TestHub {
       ...(this.options.terminals ? { terminals: this.options.terminals } : {}),
       ...(this.options.terminalAutodetect === false ? { terminalAutodetect: false } : {}),
       media: { ytDlp: standIn("yt-dlp") },
+      // EPIC-P104 (ADR-0147): cliamp-Attrappe nur, wenn das Spec sie setzt — sonst
+      // bleibt die Brücke aus (kein echter cliamp-Zugang im Test).
+      ...(this.options.playerCommand ? { player: { enabled: true, command: this.options.playerCommand, startDaemon: true } } : { player: { enabled: false } }),
       forge: { gitlab: { command: this.options.forgeCommand ?? standIn("glab") } },
       server: { host: "127.0.0.1", port: this.port, pwaDir: E2E_PWA_DIST },
       discovery: { claudeDir: join(this.root, "claude"), claudeCommand: standIn("claude"), cursorUserDir: join(this.root, "cursor"), opencodeDataDir: this.root, piDir: join(this.root, "pi-sessions"), ompDir: join(this.root, "omp-sessions"), makiDir: join(this.root, "maki-sessions"), codexDir: join(this.root, "codex-sessions"), hermesDir: join(this.root, "hermes-home") },
@@ -417,6 +422,8 @@ export class TestHub {
       AV_E2E_ENTIRE_DIR: this.entireDir,
       // ADR-0060: „Endpunkt anlegen“ schreibt in pi's models.json — nie in die echte des Nutzers.
       PI_CODING_AGENT_DIR: join(this.root, "pi-agent"),
+      // EPIC-P104: die cliamp-Attrappe state ihre Daten hierher (nie in echte Config).
+      ...(this.options.playerCommand ? { AV_CLIAMP_STATE: join(this.root, "cliamp-state.json") } : {}),
     };
     delete env.TMUX;
     // Hosted-Runner setzen ANDROID_SDK_ROOT auf ein SDK ohne emulator-Binary — die
