@@ -218,7 +218,8 @@ export function lockedTasks(from: string | Source, target: string): HumanDep[] {
   const out: HumanDep[] = [];
   for (const line of text.split("\n")) {
     const hit = DEP_TASK.exec(line);
-    const dep = hit ? /Deps=Mensch(?::([^\s`,;)·|]+))?/.exec(hit[2]!) : null;
+    // Erledigte Zeilen (`- [x]`) sperren nichts mehr.
+    const dep = hit && /\[ \]/.test(line.slice(0, line.indexOf("**"))) ? /Deps=Mensch(?:\s*:\s*([^\s`,;)·|]+))?/.exec(hit[2]!) : null;
     if (!hit || !dep) continue;
     const what = dep[1] ?? "Freigabe";
     const adr = /^ADR-(\d{4})$/.exec(what);

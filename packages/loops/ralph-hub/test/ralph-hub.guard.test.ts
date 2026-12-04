@@ -101,6 +101,11 @@ describe("Startvertrag: nur festgelegte, abgesegnete Ziele", () => {
     expect(lockedTasks(dir, "EPIC-P1")).toEqual([]);
   });
 
+  it("A8: erledigte [x]-Zeilen sperren nicht, und `Deps=Mensch: ADR-nnnn` mit Leerzeichen wird erkannt", () => {
+    epic("# E\n**Status:** freigegeben\n\n## Aufgaben\n- [x] **T1.1** a Deps=Mensch:ADR-0999\n- [ ] **T1.2** b Deps=Mensch: ADR-0999\n- [ ] **T1.3** c Deps=Mensch : Allowlist\n- [ ] **T1.4** d Deps=Mensch und danach Text\n\n## Akzeptanzkriterien\n- a\n");
+    expect(lockedTasks(dir, "EPIC-P1")).toEqual([{ task: "T1.2", what: "ADR-0999" }, { task: "T1.3", what: "Allowlist" }, { task: "T1.4", what: "Freigabe" }]);
+  });
+
   it("T104.4: ist schon die erste Aufgabe gesperrt, startet der Lauf nicht", () => {
     epic("# E\n**Status:** freigegeben\n\n## Aufgaben\n- [ ] **T1.1** a Deps=Mensch:ADR-0999\n\n## Akzeptanzkriterien\n- a\n");
     expect(readinessProblems(dir, "EPIC-P1").join(" ")).toContain("wartet auf Mensch");
