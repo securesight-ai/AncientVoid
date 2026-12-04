@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { waitFor } from "@ancientvoid/adapter-testkit";
-import { annotationsToText } from "../src/dark.ts";
+import { annotationsToText } from "../src/block-text.ts";
 import { check, DarkWorld } from "./support/dark-world.ts";
 
 /**

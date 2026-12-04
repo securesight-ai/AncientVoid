@@ -1,7 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join } from "node:path";
-import { LOOP_DARK_MODE, type Ack, type AdapterContext, type HealthReport, type LoopCapabilities, type LoopConnector, type LoopControlInput, type LoopIo, type LoopOnboardResult, type LoopStartSpec, type LoopTarget, type SessionHandle, type WorkerProcess } from "@ancientvoid/contracts";
+import { LOOP_DARK_MODE, type Ack, type AdapterContext, type HealthReport, type LoopConnector, type LoopControlInput, type LoopIo, type LoopOnboardResult, type LoopStartSpec, type LoopTarget, type SessionHandle, type WorkerProcess } from "@ancientvoid/contracts";
 import { DarkRun, mergeMarker, reviewFileName, type DarkCursor, type DarkFeedback } from "./dark.ts";
+import { readState, type RalphState } from "./state.ts";
+import { buildCapabilities } from "./capabilities.ts";
 import { baseSource, gitSource, lockedTasks, readinessProblems, taskIds, type Source, workableTasks } from "./guard.ts";
 import { briefBlock, composeCriteria, epicTasks, hasTargetFile, listTargets, parseCriteria, plannedCriteria, progressTasks, readRequirement, reviewCriteria } from "./plan.ts";
 import { materializePstack, parseProfile, pluginEnv, pstackFingerprint, pstackPromptBlock, withPluginDir, type PstackLoad, PSTACK_PROFILE } from "./pstack.ts";
@@ -23,17 +25,6 @@ const count = (x: unknown): number | undefined => (Array.isArray(x) ? x.length :
 const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string") : []);
 const reasonOf = (err: unknown): string => (err instanceof Error ? (err.message.split("\n")[0] ?? "") : "Fehler").slice(0, 120);
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-
-interface RalphState {
-  status: string;
-  paused?: boolean;
-  tasks_done?: unknown;
-  tasks_total?: unknown;
-  current_task?: unknown;
-  gate_fails?: unknown;
-  notes?: unknown;
-  [k: string]: unknown;
-}
 
 /** Was der Hub über einen Neustart aufhebt (K7). */
 interface Cursor {
@@ -125,24 +116,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
 
   const runs = new Map<string, Run>();
 
-  const CAPABILITIES: LoopCapabilities = {
-    agents: "hub",
-    intake: ["prompt", "backlog"],
-    modes: ["goal-gate", LOOP_DARK_MODE],
-    riskyModes: [LOOP_DARK_MODE],
-    orchestrators: [],
-    controls: ["pause", "resume"],
-    gates: ["verify", "review", "ci", "merge"],
-    asks: "none",
-    options: [
-      { key: "target", label: "Ziel (Epic, Aufgabe, Bug, ADR oder neuer Kurzname)", kind: "target", required: true, placeholder: "aus der Liste wählen oder z. B. EPIC-P54, T54.1, BUG-0170, ADR-0141, export-csv" },
-      { key: "command", label: "Agenten-Befehl (Prompt als {prompt} oder letztes Argument)", kind: "text", required: true, placeholder: "claude -p {prompt} · codex exec {prompt} · pi {prompt}" },
-      { key: "maxTurns", label: "Turn-Limit", kind: "text", placeholder: String(defaultMaxTurns) },
-      { key: "existing", label: "Dark: früherer Lauf am Ziel", kind: "select", choices: [{ value: "continue", label: "weiterführen" }, { value: "fresh", label: "neu beginnen" }] },
-      { key: "defined", label: "Dark: Auftrag, Aufgaben, Abnahmekriterien und alle Freigaben sind in Epic/Ticket/PRD festgelegt und abgesegnet", kind: "toggle" },
-      { key: "profile", label: "Arbeitsweise (nur dark)", kind: "select", choices: [{ value: "none", label: "Repo-Skills (ohne pstack)" }, { value: PSTACK_PROFILE, label: "pstack (gepinnt, nur dieser Loop)" }] },
-    ],
-  };
+  const CAPABILITIES = buildCapabilities(defaultMaxTurns);
 
   const note = (ctx: AdapterContext, kind: string, summary: string, payload: Record<string, unknown>) =>
     ctx.emit({ type: "system", summary: summary.slice(0, 200), payload: { loop: "ralph-hub", kind, ...payload } });
@@ -156,17 +130,6 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
     run.last.delete(key);
     run.last.set(key, next);
     return true;
-  };
-
-  const readState = (file: string): { ok: true; value: RalphState } | { ok: false; reason: string } => {
-    try {
-      const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
-      if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) return { ok: true, value: parsed as RalphState };
-      return { ok: false, reason: "State-Datei ist kein JSON-Objekt" };
-    } catch (err) {
-      const missing = err instanceof Error && "code" in err && (err as NodeJS.ErrnoException).code === "ENOENT";
-      return { ok: false, reason: missing ? "missing" : `State-Datei unlesbar (${err instanceof Error ? err.message.split("\n")[0] : String(err)})` };
-    }
   };
 
   const tasksFromEpic = (workdir: string, target: string, exact = false): string[] => epicTasks(workdir, target, exact).map((t) => t.id);

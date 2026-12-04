@@ -3,7 +3,8 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { AdapterContext, LoopDarkCriterion, LoopDarkGate, LoopDarkGateName, LoopDarkLimits, LoopDarkOutcome, LoopDarkPrevious, LoopSessionStarter } from "@ancientvoid/contracts";
 import { evaluateChecks, parsePrList, parsePrView, PR_FIELDS, PR_VIEW_FIELDS, type Check, type PullRequest } from "./github.ts";
-import { epicFileOf, gitSource, guardViolations, parseAllow, scriptChanges, testHitsAfterAllow, testWeakening, type Change } from "./guard.ts";
+import { annotationsToText, checkRunId, runId, sameBlockReason } from "./block-text.ts";
+import { baseGateProblem, clip, firstLine, guardProblem, taskGateProblem, type GateEnv } from "./gates.ts";
 import { composeCriteria } from "./plan.ts";
 import { runCommand, type CommandResult } from "./shell.ts";
 
@@ -18,24 +19,6 @@ export interface DarkFeedback {
   log?: string;
   /** ADR-0133 Nachtrag: Name der Basis, die dieser Zug mit `git merge origin/<Basis>` in den Branch holt. */
   syncBase?: string;
-}
-
-/**
- * BUG-0338: derselbe begründete Block erneut → nicht noch einmal „reparieren“.
- * REPAIR-Anhänge und Whitespace zählen nicht als neuer Grund.
- */
-export function sameBlockReason(previous: string, next: string): boolean {
-  const norm = (s: string): string =>
-    s
-      .replace(/\s*·\s*REPAIR-\d+[\s\S]*$/i, "")
-      .replace(/\s+/g, " ")
-      .trim()
-      .toLowerCase()
-      .slice(0, 160);
-  const a = norm(previous);
-  const b = norm(next);
-  if (!a || !b) return false;
-  return a === b || a.includes(b) || b.includes(a);
 }
 
 /** Teil des Loop-Cursors (K7). */
@@ -156,63 +139,14 @@ class Blocked extends Error {
 class Closed extends Error {}
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-const clip = (s: string, max = 200) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
-const firstLine = (s: string) => clip(s.trim().split("\n")[0] ?? "", 160);
 
 /** Versuche für Netzbefehle, die ohne Schaden wiederholt werden dürfen. */
 const NETWORK_TRIES = 3;
 /** Protokolle liegen als Datei im Laufverzeichnis — lang genug für frühe Fehler eines langen Schritts. */
 const LOG_CHARS = 1_000_000;
 const COMMAND_TIMEOUT_MS = 120_000;
-/** T104.1: der volle Gate-Lauf einer Aufgabe (Unit-Tests, Lint, Typecheck, check:*). */
-const TASK_GATE_TIMEOUT_MS = 1_800_000;
-const TASK_GATE_TRIES = 3;
-
-/**
- * `.ralph-gates.json`: `{ "setup": [["npm","ci"]], "perTask": [["npm","test"], …] }` — argv-Listen, keine Shell.
- * `setup` läuft einmal vor dem Basis-Gate, `perTask` nach jeder Aufgabe (und einmal auf der Basis).
- */
-function parseGates(text: string | null): { setup: string[][]; perTask: string[][] } {
-  const empty = { setup: [], perTask: [] };
-  if (!text) return empty;
-  const list = (raw: unknown): string[][] => (Array.isArray(raw) ? raw.filter((a): a is string[] => Array.isArray(a) && a.length > 0 && a.every((x) => typeof x === "string")) : []);
-  try {
-    const doc = JSON.parse(text) as { setup?: unknown; perTask?: unknown };
-    return { setup: list(doc.setup), perTask: list(doc.perTask) };
-  } catch {
-    return empty;
-  }
-}
 /** `git push` fährt die Hooks des Projekts (hier Lint und Typecheck) mit. */
 const PUSH_TIMEOUT_MS = 600_000;
-/** Nummer des Actions-Laufs hinter einem Check; ohne sie gibt es weder Protokoll noch Neuanstoß. */
-const runId = (check: Check): string | undefined => /\/actions\/runs\/(\d+)/.exec(check.url ?? "")?.[1];
-/** Check-Run-ID aus der Job-Seite (GitHub: Job-ID = Check-Run-ID) — der Schlüssel für Annotationen. */
-const checkRunId = (check: Check): string | undefined => /\/actions\/runs\/\d+\/job\/(\d+)/.exec(check.url ?? "")?.[1];
-
-/**
- * Fehlerbild aus den Annotationen eines Checks. Seit ci.yml setzt jeder rote Guard eine
- * `::error::`-Zeile — GitHub speichert sie strukturiert, und sie benennt den Fehler in einer
- * Zeile statt in 9.000 Zeilen Test-Output. Die generische Abschlusszeile taucht nur auf,
- * wenn sonst nichts da ist; dann weiß der Agent immerhin, dass das Workflow-Layout alt ist.
- */
-export function annotationsToText(raw: string, name: string): string {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return "";
-  }
-  if (!Array.isArray(parsed)) return "";
-  const messages = parsed.flatMap((a) => {
-    const level = (a as { annotation_level?: unknown })?.annotation_level;
-    const message = (a as { message?: unknown })?.message;
-    return level === "failure" && typeof message === "string" ? [message.trim()] : [];
-  });
-  const named = messages.filter((m) => !/^Process completed with exit code \d+\.?$/.test(m));
-  if (named.length === 0) return "";
-  return `${name}:\n${[...new Set(named)].map((m) => `- ${m}`).join("\n")}\n`;
-}
 export const reviewFileName = (target: string, nonce: string): string => `${target}-review-${nonce}-state.json`;
 export const mergeMarker = (runDir: string): string => join(runDir, "merge-attempt");
 
@@ -335,7 +269,7 @@ export class DarkRun {
       await this.worktreeCommand(["git", "worktree", "add", "-b", branch, workDir, baseSha]);
     }
     this.h.cursor.baseSha = baseSha;
-    await this.baseGate(baseSha);
+    this.blockOn(await baseGateProblem(this.gateEnv(), baseSha));
     this.h.branchReady(false);
     this.ready(baseSha, `Branch ${branch} von origin/${limits.baseBranch} im eigenen Worktree`);
   }
@@ -379,17 +313,9 @@ export class DarkRun {
     this.ready(baseSha, `Branch ${branch} eines früheren Laufs weitergeführt`);
   }
 
-  /**
-   * A7: Vor der ersten Aufgabe läuft die Basis einmal durch dieselben Gates wie später jede Aufgabe. Ist sie schon rot,
-   * meldet der Start das, statt dass jede Aufgabe an einem fremden Fehler scheitert.
-   */
-  private async baseGate(baseSha: string): Promise<void> {
-    const raw = await this.run(["git", "show", `${baseSha}:.ralph-gates.json`]);
-    const { setup, perTask } = parseGates(raw.code === 0 ? raw.stdout : null);
-    for (const argv of [...setup, ...perTask]) {
-      const result = await this.run(argv, TASK_GATE_TIMEOUT_MS);
-      if (result.code !== 0) throw new Blocked("verify", `Basis ist schon rot (${baseSha.slice(0, 8)}): ${clip(argv.join(" "), 60)} — ${firstLine(result.stderr || result.stdout)}; erst die Basis heilen, dann starten`);
-    }
+  /** Gates aus gates.ts (A7 Basis rot?, T104.1 Gate je Aufgabe, Wächter vor dem Merge): ein Grund heißt `blocked`. */
+  private blockOn(reason: string | null): void {
+    if (reason) throw new Blocked("verify", reason);
   }
 
   /** Startvertrag gegen den Basis-Stand, nicht gegen den Checkout: ein veralteter Arbeitsbaum entscheidet nichts. */
@@ -432,41 +358,12 @@ export class DarkRun {
   async afterTurn(): Promise<boolean> {
     return this.guarded(async () => {
       this.checkMarker();
-      await this.taskGate();
+      this.blockOn(await taskGateProblem(this.gateEnv()));
     });
   }
 
-  /**
-   * T104.1: Jede neu als erledigt gemeldete Aufgabe besteht das volle Gate (`.ralph-gates.json`, gelesen aus dem
-   * Basis-Stand), bevor der Lauf weitermacht. Rot: die Aufgabe ist wieder offen, der Grund steht in den notes.
-   */
-  private async taskGate(): Promise<void> {
-    const cursor = this.h.cursor;
-    const fresh = this.h.doneTasks().filter((t) => !(cursor.gated ?? []).includes(t));
-    if (fresh.length === 0 || !cursor.baseSha) return;
-    const raw = await this.run(["git", "show", `${cursor.baseSha}:.ralph-gates.json`]);
-    const gates = parseGates(raw.code === 0 ? raw.stdout : null).perTask;
-    if (gates.length === 0) {
-      cursor.gated = [...(cursor.gated ?? []), ...fresh];
-      this.h.save();
-      return;
-    }
-    for (const argv of gates) {
-      const result = await this.run(argv, TASK_GATE_TIMEOUT_MS);
-      if (result.code === 0) continue;
-      const why = `${clip(argv.join(" "), 60)} rot: ${firstLine(result.stderr || result.stdout)}`;
-      const fails = { ...(cursor.taskFails ?? {}) };
-      for (const t of fresh) fails[t] = (fails[t] ?? 0) + 1;
-      cursor.taskFails = fails;
-      this.h.save();
-      if (fresh.some((t) => fails[t]! >= TASK_GATE_TRIES)) throw new Blocked("verify", `Gate je Aufgabe ${fresh.join(", ")} nach ${TASK_GATE_TRIES} Versuchen rot — ${why}`);
-      this.h.reopenTasks(fresh, `${fresh.join(", ")} — Gate je Aufgabe: ${why}. Aufgabe ist wieder offen; erst beheben, dann erneut als erledigt melden.`);
-      this.h.note("loop.info", `ralph-hub dark: Gate je Aufgabe rot (${fresh.join(", ")}): ${why}`, { source: "ralph-hub", epic: this.h.target, mode: "dark", tasks: fresh });
-      return;
-    }
-    cursor.gated = [...(cursor.gated ?? []), ...fresh];
-    this.h.save();
-    this.h.note("loop.info", `ralph-hub dark: Gate je Aufgabe grün (${fresh.join(", ")})`, { source: "ralph-hub", epic: this.h.target, mode: "dark", tasks: fresh });
+  private gateEnv(): GateEnv {
+    return { ...this.h, work: this.work, run: (argv, timeoutMs) => this.run(argv, timeoutMs), must: (argv) => this.must("verify", argv) };
   }
 
   /**
@@ -548,33 +445,9 @@ export class DarkRun {
     this.enter("review");
   }
 
-  /**
-   * Wächter-Dateien (guard.ts): Prüfskripte, Allowlist, Regeln, ADR-Status, Review-/Dark-Code und die
-   * Epic-Datei des Ziels ändert kein Lauf. Ausnahmen stehen im Basis-Stand, nie im Lauf-Branch.
-   */
+  /** Wächter-Dateien und Behavior-Wächter (gates.ts): Ausnahmen stehen im Basis-Stand, nie im Lauf-Branch. */
   private async guardFiles(limits: LoopDarkLimits, base: string, head: string): Promise<void> {
-    const raw = await this.must("verify", ["git", "diff", "--name-status", "--no-renames", "-z", `origin/${limits.baseBranch}...${head}`]);
-    const parts = raw.stdout.split("\0").filter(Boolean);
-    const changes: Change[] = [];
-    for (let i = 0; i + 1 < parts.length; i += 2) changes.push({ status: parts[i]![0]!, path: parts[i + 1]! });
-    const allowText = await this.run(["git", "show", `${base}:.ralph-guard-allow.json`]);
-    const allow = parseAllow(allowText.code === 0 ? allowText.stdout : null);
-    const hits = guardViolations(changes, this.h.target, allow, epicFileOf(gitSource(this.work, base), this.h.target));
-    const testDiff = await this.must("verify", ["git", "-c", "core.quotePath=false", "diff", "-U0", "--no-renames", `origin/${limits.baseBranch}...${head}`]);
-    const weak = testHitsAfterAllow(testWeakening(testDiff.stdout, changes), this.h.target, allow);
-    if (weak.length) {
-      throw new Blocked("verify", `Bestehende Tests geschwächt (${weak.slice(0, 5).map((h) => clip(h, 90)).join(", ")}${weak.length > 5 ? ` +${weak.length - 5}` : ""}) — Tests wachsen, sie werden nicht gelöscht, übersprungen oder lockerer (Freigabe nur im Basis-Stand)`);
-    }
-    if (changes.some((c) => c.path === "package.json")) {
-      const baseScripts = await this.run(["git", "show", `${base}:package.json`]);
-      const headScripts = await this.run(["git", "show", `${head}:package.json`]);
-      const gatesText = await this.run(["git", "show", `${base}:.ralph-gates.json`]);
-      const changed = scriptChanges(baseScripts.code === 0 ? baseScripts.stdout : null, headScripts.code === 0 ? headScripts.stdout : "", parseGates(gatesText.code === 0 ? gatesText.stdout : null).perTask);
-      if (changed.length > 0 && !(allow[this.h.target] ?? []).includes("package.json#scripts")) hits.push(...changed.map((k) => `M package.json (Skript ${k})`));
-    }
-    if (hits.length) {
-      throw new Blocked("verify", `Wächter-Dateien geändert (${hits.slice(0, 5).map((h) => clip(h, 80)).join(", ")}${hits.length > 5 ? ` +${hits.length - 5}` : ""}) — das gibt nur ein Mensch frei (.ralph-guard-allow.json im Basis-Stand)`);
-    }
+    this.blockOn(await guardProblem(this.gateEnv(), `origin/${limits.baseBranch}`, base, head));
   }
 
   /** ADR-0129 §3: frische State-Datei, Zeitlimit, nur `wartend` ist grün. */
