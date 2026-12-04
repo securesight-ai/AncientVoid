@@ -7,6 +7,7 @@ import { closeTile, cycleLayout, focusTile, isLayoutFixed, LAYOUT_LABELS, LAYOUT
 import { ariaCombo, comboLabel, registerShortcut } from "../../shared/shortcuts/registry.ts";
 import { Button, Chip } from "../../shared/ui/index.ts";
 import { MiniPlayer } from "../media/MiniPlayer.tsx";
+import { watchTileBarSpace } from "./tile-bar-space.ts";
 
 /** Tiles below this height start with the controls folded (P18 premortem 3). */
 const COMPACT_TILE_PX = 800;
@@ -71,6 +72,13 @@ export function TileWorkspace({
       for (const off of offs) off();
     };
   }, [onChange]);
+  // BUG-0356: Der Mini-Player teilt sich den Platz der Leiste mit den Kachel-Aktionen —
+  // gemessen, damit er keine zusätzliche Reihe kostet (tile-bar-space.ts).
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = barRef.current;
+    return bar ? watchTileBarSpace(bar) : undefined;
+  }, []);
 
   // A tile in a stacked layout gets half the height (or less).
   const stacked = ws.layout === "2h" || ws.layout === "2x2" || ws.layout === "1+2";
@@ -118,7 +126,7 @@ export function TileWorkspace({
 
   return (
     <div class="tile-workspace">
-      <div class="tile-bar" role="toolbar" aria-label={t("workspace.tile_layout")}>
+      <div ref={barRef} class="tile-bar" role="toolbar" aria-label={t("workspace.tile_layout")}>
         <button type="button" class="tile-list-toggle" onClick={onToggleList} aria-expanded={!listCollapsed}>
           {listCollapsed ? "☰ Liste ausklappen" : "⟨ Liste einklappen"}
         </button>
