@@ -1,12 +1,12 @@
 # EPIC-P101 T101.9 — Zuständigkeit für Shared-Ausnahmen und Grenzregeln.
-/CODEOWNERS @SiLenTTz
-/.shared-allowlist.json @SiLenTTz
-/apps/*/src/shared/** @SiLenTTz
-/.dependency-cruiser.cjs @SiLenTTz
-/.dependency-cruiser-known-violations.json @SiLenTTz
-/.feature-cycles-baseline.json @SiLenTTz
-/.max-lines-exceptions.json @SiLenTTz
-/eslint.arch-rules.mjs @SiLenTTz
-/eslint.config.mjs @SiLenTTz
-/eslint-suppressions.json @SiLenTTz
-/scripts/check-di.mjs @SiLenTTz
+/CODEOWNERS @SiLenTTz @KaiFelixBennett
+/.shared-allowlist.json @SiLenTTz @KaiFelixBennett
+/apps/*/src/shared/** @SiLenTTz @KaiFelixBennett
+/.dependency-cruiser.cjs @SiLenTTz @KaiFelixBennett
+/.dependency-cruiser-known-violations.json @SiLenTTz @KaiFelixBennett
+/.feature-cycles-baseline.json @SiLenTTz @KaiFelixBennett
+/.max-lines-exceptions.json @SiLenTTz @KaiFelixBennett
+/eslint.arch-rules.mjs @SiLenTTz @KaiFelixBennett
+/eslint.config.mjs @SiLenTTz @KaiFelixBennett
+/eslint-suppressions.json @SiLenTTz @KaiFelixBennett
+/scripts/check-di.mjs @SiLenTTz @KaiFelixBennett
