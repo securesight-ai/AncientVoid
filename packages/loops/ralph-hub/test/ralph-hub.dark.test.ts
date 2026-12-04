@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { waitFor } from "@ancientvoid/adapter-testkit";
 import { DarkWorld } from "./support/dark-world.ts";
@@ -157,7 +157,7 @@ describe("AC-P91-2: Merge nur bei Grün", () => {
     writeFileSync(join(world.dir, "fremd.txt"), "Handarbeit\n");
     mkdirSync(join(world.dir, "untracked-dir"));
     writeFileSync(join(world.dir, "untracked-dir", "x.txt"), "x\n");
-    writeFileSync(join(world.dir, "epics", "EPIC-X-beispiel.md"), "# geändert\n");
+    appendFileSync(join(world.dir, "epics", "EPIC-X-beispiel.md"), "# geändert\n");
     const before = world.git(world.dir, "status", "--porcelain");
     const run = await world.start();
     expect(await run.end()).toMatchObject({ status: "merged", level: "1" });
@@ -192,5 +192,30 @@ describe("AC-P91-2: Merge nur bei Grün", () => {
     const run = await world.start();
     expect(await run.end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("existiert bereits") });
     expect(world.agentRuns()).toBe("");
+  });
+});
+
+describe("Startvertrag und Wächter im Lauf", () => {
+  it("ohne ausdrückliche Bestätigung (defined=ja) startet kein Dark-Lauf", async () => {
+    await expect(world.start({ options: { defined: "" } })).rejects.toThrow("defined=ja");
+    expect(world.git(world.dir, "branch", "--list", "ralph/*")).toBe("");
+  });
+
+  it("ändert der Agent eine Wächter-Datei, bleibt verify rot und nichts wird gemergt", async () => {
+    world.limits.maxRepairs = 0;
+    world.behave({ work: "guard" });
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("Wächter-Dateien") });
+    expect(world.gh().prs).toHaveLength(0);
+  });
+
+  it("eine Ausnahme im Basis-Stand erlaubt genau diese Datei", async () => {
+    writeFileSync(join(world.dir, ".ralph-guard-allow.json"), JSON.stringify({ "EPIC-X": ["scripts/check-x.mjs"] }));
+    world.git(world.dir, "add", "-A");
+    world.git(world.dir, "commit", "-q", "-m", "allow");
+    world.git(world.dir, "push", "-q", "origin", "main");
+    world.behave({ work: "guard" });
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "merged" });
   });
 });

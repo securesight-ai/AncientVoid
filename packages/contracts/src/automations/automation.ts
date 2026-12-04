@@ -178,6 +178,8 @@ const AutomationTargetBase = z.discriminatedUnion("kind", [
     maxTurns: z.number().int().min(1).max(200).optional(),
     /** ADR-0129 §7: Loop-Profil; ohne Feld bleiben Repo-Skills (pstack nicht Vorgabe). */
     profile: z.literal("pstack").optional(),
+    /** Startvertrag: der Mensch bestätigt, dass Auftrag, Aufgaben, Kriterien und Freigaben in Epic/Ticket/PRD festgelegt und abgesegnet sind. Ohne `true` startet der Lauf nicht. */
+    defined: z.boolean().optional(),
   }),
 ]);
 /** ADR-0077/ADR-0123: persistierte Ziele mit `kind: "run"` (bis P60) oder `"team"` (bis P83) werden toleriert gelesen und auf `"swarm"` normalisiert. */
