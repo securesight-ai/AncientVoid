@@ -58,8 +58,7 @@ describe("Ergebnisse am Zugende über den Hub (EPIC-P92 T92.3)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("schreiber", () => schreiberAdapter(), {});
-    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
-    sessions.enableArtifacts({ collect: collectArtifacts });
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner(), artifacts: { collect: collectArtifacts } });
     const tokens = new TokenService(db);
     token = tokens.issue("phone").token;
     const attachments = new AttachmentStore(db, join(dir, "attachments"));

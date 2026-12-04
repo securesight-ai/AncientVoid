@@ -56,14 +56,14 @@ async function hub(hostId: string): Promise<Hub> {
   const db = new HubDatabase(":memory:");
   const registry = new AdapterRegistry();
   registry.register("schreiber", () => schreiberAdapter(), {});
-  const sessions = new SessionManager({
-                                        db: db,
-                                        events: new EventStore(dir),
-                                        adapters: registry,
-                                        workers: new ProcessRunner(),
-                                      });
   const attachments = new AttachmentStore(db, join(dir, "attachments"));
-  sessions.enableArtifacts({ collect: collectArtifacts, snapshot: (input) => snapshotArtifact({ attachments, ...input }) });
+  const sessions = new SessionManager({
+    db,
+    events: new EventStore(dir),
+    adapters: registry,
+    workers: new ProcessRunner(),
+    artifacts: { collect: collectArtifacts, snapshot: (input) => snapshotArtifact({ attachments, ...input }) },
+  });
   const tokens = new TokenService(db);
   const token = tokens.issue("phone").token;
   const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId, projectRoots: [], attachments, settings: new SettingsStore(db) });

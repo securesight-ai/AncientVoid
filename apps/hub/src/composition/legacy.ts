@@ -11,7 +11,6 @@ import { TeamPairingService } from "../features/team/presentation/team-pairing-s
 import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
 import { chmodSync, mkdirSync, existsSync } from "node:fs";
 import { appendFile, readFile, readdir, mkdir, writeFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 import { homedir, hostname, loadavg, cpus, totalmem, freemem } from "node:os";
 import { compactionSettingsKey, toHostId, sessionMainSyncPath } from "@ancientvoid/contracts";
 import { projectName, ScanService } from "@ancientvoid/core";
@@ -33,7 +32,6 @@ import {
   AccessFile,
   AccessWatch,
   scanAccess,
-  shellWord,
   secretsFilePath,
   HubDatabase,
   acquireHubPidLock,
@@ -86,11 +84,8 @@ import {
   IssueSessionBridge,
   isProjectPathAllowed,
   resolveGitHubTokenFile,
-  collectArtifacts,
-  snapshotArtifact,
 } from "@ancientvoid/core";
 import { TmuxRunner, ProcessRunner } from "@ancientvoid/workers";
-import { relativeDataDir } from "../features/search/presentation/search.ts";
 import type { AdapterFactory } from "@ancientvoid/contracts";
 import { createHubApp } from "../app.ts";
 import { ForgeService } from "../features/forge/presentation/forge-service.ts";
@@ -313,6 +308,8 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   const assistantKey = assistantCfg?.apiKeyFile ? (await readFile(resolve(assistantCfg.apiKeyFile.replace(/^~(?=\/)/, homedir())), "utf8").catch(() => "")).split("\n")[0]?.trim() : undefined;
   const assistantModel = assistantCfg ? { url: assistantCfg.url, model: assistantCfg.model, ...(assistantKey ? { apiKey: assistantKey } : {}), ...(config.inference?.gate ? { pforte: inferenzPforte } : {}) } : undefined;
   const push = new PushService(db, settings, { hostId: config.hostId ?? toHostId(hostname()), subject: config.push.subject });
+  const tessdataDir = config.ocr.tessdataDir ? resolve(config.ocr.tessdataDir) : undefined;
+  const attachments = new AttachmentStore(db, resolve(dataDir, "attachments"), () => ({ gemini: settings.gemini(), ...(tessdataDir ? { tessdataDir } : {}) }));
   const { api: sessions, feature: sessionsFeature } = wireSessions({
     db,
     events: store,
@@ -343,9 +340,9 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     },
     aiTitles: assistantModel ?? null,
     notifier: (n) => push.notify(n),
+    artifactStorage: { dataDir, attachments },
+    accessFile: access,
   });
-  // T7.10 (ADR-0022): uploaded files, local extraction first, Gemini only
-  // with a key the user set in the PWA settings.
   // BUG-0074/0075: der Hub starb an Heap-OOM ohne Vorwarnung — Stufenwechsel stehen jetzt im Log und in /api/health.
   watchMemory((check, previous) =>
     logger[check.level === "critical" ? "error" : check.level === "warn" ? "warn" : "info"](`hub heap ${previous} → ${check.level}`, {
@@ -354,13 +351,6 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       rssMb: check.rssMb,
     }),
   );
-  const tessdataDir = config.ocr.tessdataDir ? resolve(config.ocr.tessdataDir) : undefined;
-  const attachments = new AttachmentStore(db, resolve(dataDir, "attachments"), () => ({ gemini: settings.gemini(), ...(tessdataDir ? { tessdataDir } : {}) }));
-  // EPIC-P92 (ADR-0132): Ergebnisse am Zugende suchen — nur lesend, nur im Arbeitsordner der eigenen Session.
-  sessions.enableArtifacts({
-    collect: (input) => collectArtifacts({ ...input, excludeDirs: [relativeDataDir(input.root, dataDir)].filter((d): d is string => d !== undefined) }),
-    snapshot: (input) => snapshotArtifact({ attachments, ...input }),
-  });
 
   // EPIC-P10.5 (ADR-0030): video analysis — local services first, Gemini
   // only for jobs that allow the cloud.
@@ -382,9 +372,6 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       })
     : undefined;
 
-  // K7: recover sessions from JSONL + snapshots before accepting traffic.
-  // T97.5: how a session uses a stored entry without seeing it.
-  sessions.enableAccess(access, `${shellWord(process.execPath)} ${shellWord(fileURLToPath(new URL("../../../hubctl/src/cli.ts", import.meta.url)))}`);
   // EPIC-P97 T97.4: new env files, SSH hosts, keys and tool logins get one notification each.
   const accessWatch = config.accessWatch.enabled
     ? new AccessWatch({
@@ -396,6 +383,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
         log: (line) => logger.warn(line),
       })
     : undefined;
+  // K7: recover sessions from JSONL + snapshots before accepting traffic.
   const recovery = await sessions.recoverAll();
   logger.info("recovery finished", {
     recovered: recovery.recovered,

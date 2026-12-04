@@ -19,8 +19,7 @@ it("hält Start, Nachricht und Warteschlange an, bevor etwas gespeichert wird (E
   const store = new EventStore(dir);
   const registry = new AdapterRegistry();
   registry.register("dummy", createAdapter);
-  const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
-  sessions.enableAccess(access);
+  const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner(), access: { file: access } });
   const tokens = new TokenService(db);
   const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, store, access, projectRoots: [dir], auth: { tokens, enforceTailnetIdentity: false } });
   const value = `Berberitze-${Date.now()}`;

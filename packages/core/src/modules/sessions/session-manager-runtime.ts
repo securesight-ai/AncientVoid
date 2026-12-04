@@ -77,11 +77,11 @@ export abstract class SessionManagerRuntime {
   protected tools: ToolPermissions | undefined;
   /** T2.7: budget and daily cap. */
   protected readonly budget: BudgetGuard;
-  /** EPIC-P92 (ADR-0130): Ergebnis-Suche am Zugende — gesetzt vom Hub (enableArtifacts). */
-  private artifacts: ArtifactCollector | undefined;
-  private accessNotices: AccessNotices | undefined;
-  private accessFile: { state(): AccessState } | undefined;
-  private accessCommand: string | undefined;
+  /** EPIC-P92 (ADR-0130): Ergebnis-Suche am Zugende. */
+  private readonly artifacts: ArtifactCollector | undefined;
+  private readonly accessNotices: AccessNotices | undefined;
+  private readonly accessFile: { state(): AccessState } | undefined;
+  private readonly accessCommand: string | undefined;
   /** Tail of the per-session steer chain (see steer()). */
   protected readonly steerQueue = new Map<string, Promise<void>>();
   /** T17.4: input ids with a submission still running — its wait may have
@@ -268,8 +268,14 @@ export abstract class SessionManagerRuntime {
       const n = opts.notifier;
       this.notificationListeners.push(typeof n === "function" ? n : (msg) => n.notify(msg));
     }
-    if (opts.artifacts) this.artifacts = opts.artifacts;
-    if (opts.access) this.bindAccess(opts.access.file, opts.access.command);
+    this.artifacts = opts.artifacts ?? undefined;
+    this.accessFile = opts.access?.file;
+    this.accessCommand = opts.access?.command;
+    this.accessNotices = this.accessFile && new AccessNotices({
+      file: this.accessFile,
+      told: (sessionId, kind, name) =>
+        this.db.prepare("SELECT 1 FROM notifications WHERE session_id = ? AND kind = ? AND json_extract(params, '$.name') = ? LIMIT 1").get(sessionId, kind, name) !== undefined,
+    });
   }
 
   /** Exposed for tests — same logic the timer runs, without waiting out
@@ -679,34 +685,10 @@ export abstract class SessionManagerRuntime {
     this.workspaceApprovals = approvals;
   }
 
-  /** EPIC-P92 (ADR-0130): Ergebnis-Suche am Zugende — der Hub verdrahtet sie wie die anderen Fähigkeiten. */
-  enableArtifacts(collector: ArtifactCollector): void {
-    this.artifacts = collector;
-  }
-
   /** EPIC-P97 T97.3: the refusal for a text containing a secret; null when it may pass. */
   secretHold(input: unknown): SecretHeldError | null {
     // state() re-reads a changed file first, so a value entered just now is known.
     return this.accessFile ? secretHold(this.accessFile.state().path, input) : null;
-  }
-
-  /**
-   * EPIC-P97: hold messages with secrets, report missing accesses and unstored
-   * secrets. `command` runs hubctl; with it, sessions learn how to use entries.
-   * Production: SessionManagerOptions.access; Tests dürfen enableAccess weiter nutzen.
-   */
-  enableAccess(file: { state(): AccessState }, command?: string): void {
-    this.bindAccess(file, command);
-  }
-
-  private bindAccess(file: { state(): AccessState }, command?: string): void {
-    this.accessFile = file;
-    this.accessCommand = command;
-    this.accessNotices = new AccessNotices({
-      file,
-      told: (sessionId, kind, name) =>
-        this.db.prepare("SELECT 1 FROM notifications WHERE session_id = ? AND kind = ? AND json_extract(params, '$.name') = ? LIMIT 1").get(sessionId, kind, name) !== undefined,
-    });
   }
 
   /**
