@@ -9,8 +9,8 @@ import { AdapterRegistry, EventStore, HubDatabase, SessionManager, TokenService 
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
-import { splitBacklog, tailWellFormed } from "../../../src/modules/terminal/terminal.routes.ts";
-import * as pty from "../../../src/modules/terminal/pty-resize.ts";
+import { splitBacklog, tailWellFormed } from "../../../src/features/terminal/presentation/terminal.routes.ts";
+import * as pty from "../../../src/features/terminal/presentation/pty-resize.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 
 

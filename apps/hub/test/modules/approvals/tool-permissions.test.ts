@@ -8,7 +8,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
-import { createPermissionBridge } from "../../../src/modules/approvals/permission-bridge.ts";
+import { createPermissionBridge } from "../../../src/features/approvals/presentation/permission-bridge.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 
 

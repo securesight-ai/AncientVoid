@@ -11,6 +11,7 @@ import { SessionManager } from "../../../src/modules/sessions/session-manager.ts
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { WorktreeManager } from "../../../src/modules/workspace/worktree.ts";
+import { buildSessionSummary } from "../../../src/modules/observability/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 
@@ -1361,7 +1362,7 @@ describe("SessionManager — reporting sink dispatch (T4.1, ADR-0009)", () => {
                                          adapters: registry,
                                          workers: new ProcessRunner(),
                                          dailyCapUsd: null,
-                                         reportingSinks: [sink],
+                                         reportingSinks: [sink], sessionSummary: buildSessionSummary,
                                        });
     try {
       const record = await manager.create({ adapter: "dummy", project: dir });
@@ -1393,7 +1394,7 @@ describe("SessionManager — reporting sink dispatch (T4.1, ADR-0009)", () => {
                                          adapters: registry,
                                          workers: new ProcessRunner(),
                                          dailyCapUsd: null,
-                                         reportingSinks: [badSink],
+                                         reportingSinks: [badSink], sessionSummary: buildSessionSummary,
                                        });
     try {
       const record = await manager.create({ adapter: "dummy", project: dir });

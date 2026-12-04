@@ -11,6 +11,7 @@ import type {
 } from "@ancientvoid/contracts";
 import {
   SessionsService,
+  buildSessionSummary,
   type AdapterRegistry,
   type ApprovalService,
   type EventStore,
@@ -67,6 +68,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     approvals: input.requireStepApprovals ? input.approvals : null,
     dailyCapUsd: input.dailyCapUsd,
     reportingSinks: input.reportingSinks,
+    sessionSummary: buildSessionSummary,
     observability: input.observability,
     mirrorDataDir: input.mirrorDataDir,
     defaultPermissionMode: input.defaultPermissionMode,

@@ -1,6 +1,5 @@
 /** @ancientvoid/core public API — one line per module (ADR-0020). */
 export * from "./platform/index.ts";
-export * from "./modules/reporting/index.ts";
 export * from "./modules/workspace/index.ts";
 export * from "./modules/access/index.ts";
 export * from "./modules/skills/index.ts";
@@ -18,7 +17,6 @@ export * from "./modules/runs/index.ts";
 export * from "./modules/loops/index.ts";
 export * from "./modules/dark-factory/index.ts";
 export * from "./modules/fabric/index.ts";
-export * from "./modules/handover/index.ts";
 export * from "./modules/fleet/index.ts";
 export * from "./modules/artifacts/index.ts";
 export * from "./modules/attachments/index.ts";
@@ -28,7 +26,6 @@ export * from "./modules/browser/index.ts";
 export * from "./modules/devices/index.ts";
 export * from "./modules/gatekeeper/index.ts";
 export * from "./modules/push/index.ts";
-export * from "./modules/custom-models/index.ts";
 export * from "./modules/connections/index.ts";
 export * from "./modules/knowledge/index.ts";
 export * from "./modules/commands/index.ts";

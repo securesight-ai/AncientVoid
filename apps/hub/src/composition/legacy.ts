@@ -4,11 +4,11 @@
  * main.ts ruft wireLegacy() + startAll/stopAll; kein Verhalten geändert.
  */
 import { loadOrCreateTeamIdentity, teamListenBindAddress } from "@ancientvoid/core";
-import { BrokerLink } from "../modules/access/broker-link.ts";
-import { createHubSwarm } from "../modules/swarm/index.ts";
-import { startTeamListener, type TeamListener } from "../modules/team/team-listener.ts";
-import { TeamPairingService } from "../modules/team/team-pairing-service.ts";
-import { sttModuleConfig } from "../modules/voice/stt-wiring.ts";
+import { BrokerLink } from "../features/access/presentation/broker-link.ts";
+import { createHubSwarm } from "../features/swarm/presentation/index.ts";
+import { startTeamListener, type TeamListener } from "../features/team/presentation/team-listener.ts";
+import { TeamPairingService } from "../features/team/presentation/team-pairing-service.ts";
+import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
 import { chmodSync, mkdirSync, existsSync } from "node:fs";
 import { appendFile, readFile, readdir, mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -90,18 +90,18 @@ import {
   snapshotArtifact,
 } from "@ancientvoid/core";
 import { TmuxRunner, ProcessRunner } from "@ancientvoid/workers";
-import { relativeDataDir } from "../modules/search/search.ts";
+import { relativeDataDir } from "../features/search/presentation/search.ts";
 import type { AdapterFactory } from "@ancientvoid/contracts";
 import { createHubApp } from "../app.ts";
-import { ForgeService } from "../modules/forge/forge-service.ts";
-import { createHubAutomationService } from "../modules/automations/automations-service.ts";
-import { ExternalJobsService } from "../modules/automations/external-jobs.ts";
-import { nvidiaSmi, sshProbe, statfsBytes } from "../modules/hostmetrics/probes.ts";
+import { ForgeService } from "../features/forge/presentation/forge-service.ts";
+import { createHubAutomationService } from "../features/automations/presentation/automations-service.ts";
+import { ExternalJobsService } from "../features/automations/presentation/external-jobs.ts";
+import { nvidiaSmi, sshProbe, statfsBytes } from "../features/hostmetrics/presentation/probes.ts";
 import { createAiMetricsSampler, createHostCollector, createHostMetricsService, createSshHostCollector, HostMetricsHistoryStore, localFiles, createInferenceTracker, type HostMetricsService, createPforte, type AiMetricsSamplerServer, type InferenceEngineConfig, type InferenceTracker } from "@ancientvoid/core";
-import { StatisticsService } from "../modules/statistics/statistics.service.ts";
-import { createPermissionBridge } from "../modules/approvals/permission-bridge.ts";
-import { detectLocalShells, mergeLocalShells } from "../modules/terminal/local-shells.ts";
-import { findHerdrOnPath, herdrTerminalTarget } from "../modules/terminal/herdr-target.ts";
+import { StatisticsService } from "../features/statistics/presentation/statistics.service.ts";
+import { createPermissionBridge } from "../features/approvals/presentation/permission-bridge.ts";
+import { detectLocalShells, mergeLocalShells } from "../features/terminal/presentation/local-shells.ts";
+import { findHerdrOnPath, herdrTerminalTarget } from "../features/terminal/presentation/herdr-target.ts";
 
 // `dummy` used to be hardcoded here, always visible in every real hub's
 // adapter list/status rows regardless of whether anyone wanted it — real
@@ -384,7 +384,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
 
   // K7: recover sessions from JSONL + snapshots before accepting traffic.
   // T97.5: how a session uses a stored entry without seeing it.
-  sessions.enableAccess(access, `${shellWord(process.execPath)} ${shellWord(fileURLToPath(new URL("../../hubctl/src/cli.ts", import.meta.url)))}`);
+  sessions.enableAccess(access, `${shellWord(process.execPath)} ${shellWord(fileURLToPath(new URL("../../../hubctl/src/cli.ts", import.meta.url)))}`);
   // EPIC-P97 T97.4: new env files, SSH hosts, keys and tool logins get one notification each.
   const accessWatch = config.accessWatch.enabled
     ? new AccessWatch({

@@ -6,8 +6,8 @@ import { request } from "node:https";
 import { connect as tlsConnect, type TLSSocket } from "node:tls";
 import { type TeamLink } from "@ancientvoid/core";
 import type { TeamPeerPin } from "@ancientvoid/contracts";
-import { startTeamListener, type TeamListener } from "../../../src/modules/team/team-listener.ts";
-import { dialTeamPeer } from "../../../src/modules/team/team-dialer.ts";
+import { startTeamListener, type TeamListener } from "../../../src/features/team/presentation/team-listener.ts";
+import { dialTeamPeer } from "../../../src/features/team/presentation/team-dialer.ts";
 
 /**
  * EPIC-P83 T83.2 (ADR-0118 §2/§4): Der Team-Link gegen einen echten

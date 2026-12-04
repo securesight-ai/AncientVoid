@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventStore, type SessionManager } from "@ancientvoid/core";
-import { createSwarmSessionPort } from "../../../src/modules/swarm/index.ts";
+import { createSwarmSessionPort } from "../../../src/features/swarm/presentation/index.ts";
 
 // Koordinator-Pläne > 4 KiB lagert der EventStore als Blob aus; der Port muss den Volltext liefern,
 // sonst endet jeder längere Plan als plan_unreadable (Swarm „AncientVoid-Homepage“, 02.12.).

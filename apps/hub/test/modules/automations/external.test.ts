@@ -7,7 +7,7 @@ import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService 
 import type { ExternalJobInfo } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { ExternalJobsService, workflowStatus } from "../../../src/modules/automations/external-jobs.ts";
+import { ExternalJobsService, workflowStatus } from "../../../src/features/automations/presentation/external-jobs.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 
 

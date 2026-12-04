@@ -13,7 +13,7 @@ import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService,
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../src/app.ts";
-import { isQmdAvailable, removeIndex } from "../src/modules/search/search.ts";
+import { isQmdAvailable, removeIndex } from "../src/features/search/presentation/search.ts";
 import { createSessionsFeature } from "../src/features/sessions/index.ts";
 
 

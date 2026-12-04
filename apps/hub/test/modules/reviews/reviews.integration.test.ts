@@ -9,7 +9,7 @@ import { basicFeatures, type Adapter, type AdapterContext, type SteerInput } fro
 import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService, ReviewStore } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { resetDiffCacheForTests } from "../../../src/modules/reviews/reviews.routes.ts";
+import { resetDiffCacheForTests } from "../../../src/features/reviews/presentation/reviews.routes.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 
 

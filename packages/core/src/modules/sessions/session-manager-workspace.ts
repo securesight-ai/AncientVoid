@@ -9,7 +9,6 @@ import { MainSyncEngine, resolveMainBranch, fetchMainBranch, classifyFetchError,
 import type { MainSyncCandidate } from "../workspace/index.ts";
 import { canonicalCheckout, checkoutState, foldWorkspaceState, gateManifest, resolveManifest } from "../workspace/index.ts";
 import { refuseSpec } from "../harness/index.ts";
-import { buildSessionSummary } from "../reporting/index.ts";
 import { resolveSkillChain, withSkillChain } from "../skills/index.ts";
 import { type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, activityOf, readSkillName, limitFailureInEvents, limitWindow } from "./session-state.ts";
 import { readOpenCodeMirrorDelta } from "../discovery/index.ts";
@@ -1166,13 +1165,14 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
    * caught per-sink and surfaced as a real system event instead of a
    * silent drop (AGENTS.md Regel 6 "fail loud"). */
   protected dispatchDigest(session: LiveSession): void {
-    if (this.reportingSinks.length === 0) return;
+    if (this.reportingSinks.length === 0 || !this.sessionSummary) return;
     // A resume may begin while the journal flushes; the digest belongs to this boundary.
     const record = { ...session.record };
+    const summarize = this.sessionSummary;
     void (async () => {
       await this.store.flush(record.id);
       const events = (await this.store.replay(record.id)).filter(e => e.seq <= record.lastSeq);
-      const summary = buildSessionSummary(record, events);
+      const summary = summarize(record, events);
       for (const sink of this.reportingSinks) {
         try {
           await sink(summary);

@@ -7,7 +7,10 @@ import type {
   HubMetrics,
   HubNotification,
   MainSyncSettings,
+  NormalizedEvent,
   ReportingSink,
+  SessionRecord,
+  SessionSummary,
 } from "@ancientvoid/contracts";
 import type { HubDatabase } from "../../platform/index.ts";
 import type { Pforte } from "../inference/index.ts";
@@ -57,6 +60,11 @@ export interface SessionManagerOptions {
   approvals?: ApprovalGate | null | undefined;
   dailyCapUsd?: number | null | undefined;
   reportingSinks?: ReportingSink[] | undefined;
+  /**
+   * T101.27: Session-Digest liegt in observability — Injection vermeidet
+   * den Zyklus sessions ↔ observability (health liest sessions).
+   */
+  sessionSummary?: ((record: SessionRecord, events: NormalizedEvent[]) => SessionSummary) | undefined;
   observability?: SessionManagerObservability | undefined;
   mirrorDataDir?: string | undefined;
   defaultPermissionMode?: string | null | undefined;

@@ -18,6 +18,12 @@ export type {
 } from "./application/ports.ts";
 export { SqliteSessionRepository } from "./infrastructure/sqlite-session-repository.ts";
 export { sessionTitle } from "./session-state.ts";
+export {
+  buildHandoverPrompt,
+  redactSecrets,
+  HANDOVER_PROMPT_MAX,
+  type HandoverContext,
+} from "./domain/handover.ts";
 export { DraftStore, type SaveDraftResult } from "./drafts.ts";
 export { describeToolInput, type ToolGate } from "./tool-permissions.ts";
 export { createTokenTally, tokenTotalsOf, type SessionTokenTotals, type TokenTally } from "./token-totals.ts";

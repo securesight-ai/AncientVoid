@@ -7,7 +7,7 @@ import {
   type EnhanceFlavor,
   type LocalRewriteModel,
   type OneShotRunner,
-} from "../../../src/modules/prompts/enhance.ts";
+} from "../../../src/features/prompts/presentation/enhance.ts";
 
 /** Fake llama.cpp: `/slots` and `/chat/completions` answered per test. */
 function fakeServer(opts: {

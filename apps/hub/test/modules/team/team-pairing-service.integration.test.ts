@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadOrCreateTeamIdentity, type TeamTlsMaterial } from "@ancientvoid/core";
-import { TeamPairingService } from "../../../src/modules/team/team-pairing-service.ts";
+import { TeamPairingService } from "../../../src/features/team/presentation/team-pairing-service.ts";
 
 /**
  * EPIC-P83 T83.3 (ADR-0118 §7, AC-P83-2): Kopplungszweck über den echten

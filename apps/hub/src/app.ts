@@ -1,4 +1,4 @@
-import type { HubSwarm } from "./modules/swarm/index.ts";
+import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { ActionDefinition } from "@ancientvoid/contracts";
 import type { HostMetricsService, Pforte } from "@ancientvoid/core";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
@@ -7,28 +7,29 @@ import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { AccessWatch, ClaudeLive, DesktopService, AttachmentStore, PlannerModelConfig, PushService, SettingsStore, SessionsService, SessionTextIndex, TokenService, AdapterRegistry, LoopRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, KnowledgeService, MainSyncSettingsService } from "@ancientvoid/core";
-import type { ForgeService } from "./modules/forge/forge-service.ts";
-import type { StatisticsService } from "./modules/statistics/statistics.service.ts";
-import type { ExternalJobsService } from "./modules/automations/external-jobs.ts";
+import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
+import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
+import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
 import { discoverProjects, FleetStore } from "@ancientvoid/core";
 import type { AccessState, HubMetrics, DiscoverySource } from "@ancientvoid/contracts";
 import { REDACT_LOG_KEYS, DEFAULT_HOST_ID } from "@ancientvoid/contracts";
-import type { WebAuthnConfig } from "./modules/identity/webauthn.ts";
+import type { WebAuthnConfig } from "./features/identity/presentation/webauthn.ts";
 import { authHook, extractToken, type AuthOptions } from "./platform/auth.ts";
 import { createRouteContext, type RouteContext } from "./route-context.ts";
 import { registerRoutes } from "./routes.ts";
-import { registerLocalFileRoutes } from "./modules/attachments/local-files.routes.ts";
-import { registerAttachmentRoutes } from "./modules/attachments/attachments.routes.ts";
-import { registerPushRoutes } from "./modules/push/push.routes.ts";
-import { registerSttRoutes, type SttConfig } from "./modules/voice/stt.routes.ts";
-import { registerTtsRoutes } from "./modules/voice/tts.routes.ts";
-import { registerInferenceModelRoutes } from "./modules/inference/inference.routes.ts";
-import { registerTerminalRoutes, type TerminalConfigEntry } from "./modules/terminal/terminal.routes.ts";
-import { registerMediaRoutes, type MediaRouteDeps } from "./modules/media/media.routes.ts";
-import { registerDesktopRoutes } from "./modules/desktop/desktop.routes.ts";
+import { registerLocalFileRoutes } from "./features/attachments/presentation/local-files.routes.ts";
+import { registerAttachmentRoutes } from "./features/attachments/presentation/attachments.routes.ts";
+import { registerPushRoutes } from "./features/push/presentation/push.routes.ts";
+import { registerSttRoutes, type SttConfig } from "./features/voice/presentation/stt.routes.ts";
+import { registerTtsRoutes } from "./features/voice/presentation/tts.routes.ts";
+import { registerInferenceModelRoutes } from "./features/inference/presentation/inference.routes.ts";
+import { registerTerminalRoutes, type TerminalConfigEntry } from "./features/terminal/presentation/terminal.routes.ts";
+import { registerMediaRoutes, type MediaRouteDeps } from "./features/media/presentation/media.routes.ts";
+import { registerDesktopRoutes } from "./features/desktop/presentation/desktop.routes.ts";
 import { policyHook } from "./platform/policy.ts";
-import { registerFleetRoutes } from "./modules/fleet/fleet.routes.ts";
-import { registerFleetProxy } from "./modules/fleet/fleet-proxy.ts";
+import { registerFleetRoutes } from "./features/fleet/presentation/fleet.routes.ts";
+import { registerFleetProxy } from "./features/fleet/presentation/fleet-proxy.ts";
+import { createTailHandler } from "./features/sessions/presentation/ws.ts";
 import type { SessionAuth } from "./shared/session/index.ts";
 
 /** Opaque Vault-HTTP (Composition liefert createVaultFeature); kein Feature-Import hier. */
@@ -262,7 +263,14 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
       tokens: deps.tokens,
       ...(deps.metrics ? { metrics: deps.metrics } : {}),
     });
-    registerFleetProxy(app, { fleet, hostId, sessions: deps.session, tailAccess, ...(deps.metrics ? { metrics: deps.metrics } : {}) });
+    registerFleetProxy(app, {
+      fleet,
+      hostId,
+      sessions: deps.session,
+      tailAccess,
+      createTailHandler,
+      ...(deps.metrics ? { metrics: deps.metrics } : {}),
+    });
   }
 
   if (deps.pwaDir) {

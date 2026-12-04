@@ -9,7 +9,7 @@ import { isFleetRoutable, type AutomationDefinition } from "@ancientvoid/contrac
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
-import { createHubAutomationService } from "../../../src/modules/automations/automations-service.ts";
+import { createHubAutomationService } from "../../../src/features/automations/presentation/automations-service.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 
 
