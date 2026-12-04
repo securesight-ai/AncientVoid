@@ -303,6 +303,18 @@ describe("movedProblems — die sechs Regeln je Modul", () => {
     const freed = { ...INVENTORY, testChanges: ["apps/hub/test/modules/fleet/routes.test.ts"] };
     expect(movedProblems(treeOf(changed), freed, "fleet")).toEqual([]);
   });
+
+  it("Regel 6 — Testdatei direkt unter packages/core/test/modules/<m> zählt mit und ist geschützt", () => {
+    const frozen = { ...START, "packages/core/test/modules/fleet.test.ts": testFile("flach", "../../src/modules/fleet/index.ts") };
+    const inv = inventoryOf(frozen);
+    expect(Object.keys(inv.modules.find((m) => m.module === "fleet").originalTests)).toContain("packages/core/test/modules/fleet.test.ts");
+    const moved = { ...MOVED, "apps/hub/test/features/fleet/flach.test.ts": testFile("flach", "../../src/features/fleet/index.ts") };
+    expect(movedProblems(treeOf(moved), inv, "fleet")).toEqual([]);
+    const geaendert = { ...moved, "apps/hub/test/features/fleet/flach.test.ts": testFile("flach", "../../src/features/fleet/index.ts").replace("toBe(1)", "toBe(0)") };
+    expect(movedProblems(treeOf(geaendert), inv, "fleet")).toEqual(["Regel 6 — keine Datei unter apps/hub/test/features/fleet/ entspricht packages/core/test/modules/fleet.test.ts"]);
+    const freed = { ...inv, testChanges: ["packages/core/test/modules/fleet.test.ts"] };
+    expect(movedProblems(treeOf(geaendert), freed, "fleet")).toEqual([]);
+  });
 });
 
 describe("Obergrenzen und Inventar im Standardmodus", () => {

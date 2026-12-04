@@ -355,6 +355,7 @@ const sourceDir = (module) => (module === PLATFORM ? `${CORE_SRC}/${PLATFORM}` :
 const placesOf = (module) => [
   `${sourceDir(module)}/`,
   `${CORE_TEST}/modules/${module}/`,
+  `${CORE_TEST}/modules/${module}.test.ts`,
   `${CORE_TEST}/${module}/`,
   `${CORE_TEST}/${module}.test.ts`,
   `${HUB_MODULE_TESTS}/${module}/`,
