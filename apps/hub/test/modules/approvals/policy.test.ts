@@ -33,12 +33,12 @@ describe("actor policy (T7.4)", () => {
     approvals = new ApprovalService(db);
     const tokens = new TokenService(db);
     sessions = new SessionManager({
-                                    db: db,
-                                    events: new EventStore(dir),
-                                    adapters: registry,
-                                    workers: new ProcessRunner(),
-                                  });
-    sessions.enableToolPermissions({ approvals, timeoutMs: 60_000 });
+      db,
+      events: new EventStore(dir),
+      adapters: registry,
+      workers: new ProcessRunner(),
+      toolPermissions: { approvals, timeoutMs: 60_000 },
+    });
     app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir] });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;

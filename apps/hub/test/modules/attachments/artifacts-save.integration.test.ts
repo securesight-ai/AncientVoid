@@ -78,16 +78,16 @@ describe("Ergebnis sichern: Route, Policy, Freigabe (EPIC-P92 T92.7)", () => {
     const tokens = new TokenService(db);
     token = tokens.issue("pixel").token;
     agentToken = tokens.issue("agent:pi").token;
-    sessions = new SessionManager({
-                                    db: db,
-                                    events: new EventStore(dir),
-                                    adapters: registry,
-                                    workers: new ProcessRunner(),
-                                  });
-    const approvals = new ApprovalService(db);
-    sessions.enableToolPermissions({ approvals, timeoutMs: 1000 });
     attachments = new AttachmentStore(db, join(dir, "attachments"));
-    sessions.enableArtifacts({ collect: collectArtifacts, snapshot: (input) => snapshotArtifact({ attachments, ...input }) });
+    const approvals = new ApprovalService(db);
+    sessions = new SessionManager({
+      db,
+      events: new EventStore(dir),
+      adapters: registry,
+      workers: new ProcessRunner(),
+      artifacts: { collect: collectArtifacts, snapshot: (input) => snapshotArtifact({ attachments, ...input }) },
+      toolPermissions: { approvals, timeoutMs: 1000 },
+    });
     app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false }, hostId: "testhost", projectRoots: [], attachments, settings: new SettingsStore(db) });
     await app.listen({ port: 0, host: "127.0.0.1" });
     const projekt = join(dir, "projekt");

@@ -73,15 +73,15 @@ export abstract class SessionManagerRuntime {
   protected readonly flow: ApprovalFlow;
   /** ADR-0019: shared by the approval flow and tool permissions. */
   protected readonly operationStore: OperationStore;
-  /** T7.2: set by the server (enableToolPermissions). */
-  protected tools: ToolPermissions | undefined;
+  /** T7.2: die konfigurierte Freigabeoberfläche für Tool-Aufrufe. */
+  protected readonly tools: ToolPermissions | undefined;
   /** T2.7: budget and daily cap. */
   protected readonly budget: BudgetGuard;
-  /** EPIC-P92 (ADR-0130): Ergebnis-Suche am Zugende — gesetzt vom Hub (enableArtifacts). */
-  private artifacts: ArtifactCollector | undefined;
-  private accessNotices: AccessNotices | undefined;
-  private accessFile: { state(): AccessState } | undefined;
-  private accessCommand: string | undefined;
+  /** EPIC-P92 (ADR-0130): Ergebnis-Suche am Zugende. */
+  private readonly artifacts: ArtifactCollector | undefined;
+  private readonly accessNotices: AccessNotices | undefined;
+  private readonly accessFile: { state(): AccessState } | undefined;
+  private readonly accessCommand: string | undefined;
   /** Tail of the per-session steer chain (see steer()). */
   protected readonly steerQueue = new Map<string, Promise<void>>();
   /** T17.4: input ids with a submission still running — its wait may have
@@ -107,7 +107,7 @@ export abstract class SessionManagerRuntime {
   protected readonly approvals: ApprovalService | undefined;
   /** EPIC-P29: die Manifest-Freigabe hängt an der immer vorhandenen Queue —
    * unabhängig von `requireStepApprovals` (das steuert nur steer.prompt). */
-  protected workspaceApprovals: ApprovalService | undefined;
+  protected readonly workspaceApprovals: ApprovalService | undefined;
   protected readonly recoveryBudgetMs: number;
   protected readonly mirrorDataDir: string;
   protected readonly defaultPermissionMode: string | null;
@@ -117,7 +117,7 @@ export abstract class SessionManagerRuntime {
   protected readonly pforte: Pforte | undefined;
   private readonly recordingEvaluations = new Set<string>();
   private readonly turnMetricStore: TurnMetricStore;
-  private titleModel: PlannerModelConfig | undefined;
+  private readonly titleModel: PlannerModelConfig | undefined;
   protected readonly draining = new Set<string>();
   protected readonly reportingSinks: ReportingSink[];
   protected readonly sessionSummary: SessionManagerOptions["sessionSummary"];
@@ -260,16 +260,21 @@ export abstract class SessionManagerRuntime {
     this.heartbeatTimer = setInterval(() => void this.runHeartbeatImpl(), heartbeatIntervalMs);
     this.heartbeatTimer.unref();
 
-    // Ehemals enable* / onNotification — Bindung über Options (T101.19).
-    if (opts.workspaceApprovals) this.workspaceApprovals = opts.workspaceApprovals;
-    if (opts.toolPermissions) this.bindToolPermissions(opts.toolPermissions);
-    if (opts.aiTitles) this.titleModel = opts.aiTitles;
+    this.workspaceApprovals = opts.workspaceApprovals ?? undefined;
+    this.tools = opts.toolPermissions ? this.createToolPermissions(opts.toolPermissions) : undefined;
+    this.titleModel = opts.aiTitles ?? undefined;
     if (opts.notifier) {
       const n = opts.notifier;
       this.notificationListeners.push(typeof n === "function" ? n : (msg) => n.notify(msg));
     }
-    if (opts.artifacts) this.artifacts = opts.artifacts;
-    if (opts.access) this.bindAccess(opts.access.file, opts.access.command);
+    this.artifacts = opts.artifacts ?? undefined;
+    this.accessFile = opts.access?.file;
+    this.accessCommand = opts.access?.command;
+    this.accessNotices = this.accessFile && new AccessNotices({
+      file: this.accessFile,
+      told: (sessionId, kind, name) =>
+        this.db.prepare("SELECT 1 FROM notifications WHERE session_id = ? AND kind = ? AND json_extract(params, '$.name') = ? LIMIT 1").get(sessionId, kind, name) !== undefined,
+    });
   }
 
   /** Exposed for tests — same logic the timer runs, without waiting out
@@ -656,9 +661,9 @@ export abstract class SessionManagerRuntime {
   }
 
   /** T7.2 / ADR-0018 — Production: SessionManagerOptions.toolPermissions (T101.19). */
-  private bindToolPermissions(gate: ToolGate): void {
+  private createToolPermissions(gate: ToolGate): ToolPermissions {
     this.flow.useHumanGate(gate.approvals);
-    this.tools = new ToolPermissions(
+    return new ToolPermissions(
       {
         session: (id) => this.live.get(id),
         setStatus: (session, status) => this.setStatus(session, status),
@@ -669,44 +674,10 @@ export abstract class SessionManagerRuntime {
     );
   }
 
-  /** @deprecated T101.19 — Tests; Production bindet über Options / composition/sessions.ts. */
-  enableToolPermissions(gate: ToolGate): void {
-    this.bindToolPermissions(gate);
-  }
-
-  /** @deprecated T101.19 — Tests; Production: Options.workspaceApprovals. */
-  enableWorkspaceApprovals(approvals: ApprovalService): void {
-    this.workspaceApprovals = approvals;
-  }
-
-  /** EPIC-P92 (ADR-0130): Ergebnis-Suche am Zugende — der Hub verdrahtet sie wie die anderen Fähigkeiten. */
-  enableArtifacts(collector: ArtifactCollector): void {
-    this.artifacts = collector;
-  }
-
   /** EPIC-P97 T97.3: the refusal for a text containing a secret; null when it may pass. */
   secretHold(input: unknown): SecretHeldError | null {
     // state() re-reads a changed file first, so a value entered just now is known.
     return this.accessFile ? secretHold(this.accessFile.state().path, input) : null;
-  }
-
-  /**
-   * EPIC-P97: hold messages with secrets, report missing accesses and unstored
-   * secrets. `command` runs hubctl; with it, sessions learn how to use entries.
-   * Production: SessionManagerOptions.access; Tests dürfen enableAccess weiter nutzen.
-   */
-  enableAccess(file: { state(): AccessState }, command?: string): void {
-    this.bindAccess(file, command);
-  }
-
-  private bindAccess(file: { state(): AccessState }, command?: string): void {
-    this.accessFile = file;
-    this.accessCommand = command;
-    this.accessNotices = new AccessNotices({
-      file,
-      told: (sessionId, kind, name) =>
-        this.db.prepare("SELECT 1 FROM notifications WHERE session_id = ? AND kind = ? AND json_extract(params, '$.name') = ? LIMIT 1").get(sessionId, kind, name) !== undefined,
-    });
   }
 
   /**
@@ -1326,11 +1297,6 @@ export abstract class SessionManagerRuntime {
     // After a restart no turn is known to be running unless the worker was adopted.
     const idle = afterRestart && (session.adopted === false || !session.handle);
     await this.setStatus(session, idle ? "idle" : "working");
-  }
-
-  /** @deprecated T101.19 — nutze SessionManagerOptions.aiTitles. */
-  enableAiTitles(model: PlannerModelConfig | undefined): void {
-    this.titleModel = model;
   }
 
   protected async requestFocusTitle(sessionId: string): Promise<string | null> {

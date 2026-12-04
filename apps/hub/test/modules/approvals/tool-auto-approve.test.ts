@@ -32,14 +32,14 @@ describe("toolApprovals: auto", () => {
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
     const approvals = new ApprovalService(db);
     const tokens = new TokenService(db);
-    sessions = new SessionManager({
-                                    db: db,
-                                    events: new EventStore(dir),
-                                    adapters: registry,
-                                    workers: new ProcessRunner(),
-                                  });
     const bridge = createPermissionBridge({ tokens, hubUrl: "http://127.0.0.1:1", dir: join(dir, "bridges") });
-    sessions.enableToolPermissions({ approvals, timeoutMs: 60_000, bridge, autoApprove: true });
+    sessions = new SessionManager({
+      db,
+      events: new EventStore(dir),
+      adapters: registry,
+      workers: new ProcessRunner(),
+      toolPermissions: { approvals, timeoutMs: 60_000, bridge, autoApprove: true },
+    });
     app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } });
     device = tokens.issue("pixel").token;
     sessionId = (await sessions.create({ adapter: "dummy", project: dir })).id;

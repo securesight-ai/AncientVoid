@@ -3,6 +3,7 @@
  * Hier und nur hier: Ports → SessionsService; Feature-Presentation; Freigabe-Rückweg;
  * SessionContext/SessionAuth für andere Features (E2 shared/session).
  */
+import { fileURLToPath } from "node:url";
 import type {
   HubNotification,
   MainSyncSettings,
@@ -12,6 +13,10 @@ import type {
 import {
   SessionsService,
   buildSessionSummary,
+  collectArtifacts,
+  shellWord,
+  snapshotArtifact,
+  type AttachmentStore,
   type AdapterRegistry,
   type ApprovalService,
   type EventStore,
@@ -19,10 +24,12 @@ import {
   type Pforte,
   type PlannerModelConfig,
   type SessionManagerObservability,
+  type SessionManagerOptions,
   type ToolGate,
   type TokenService,
   type WorktreeManager,
 } from "@ancientvoid/core";
+import { relativeDataDir } from "../features/search/presentation/search.ts";
 import { createSessionsFeature, type SessionsFeature } from "../features/sessions/index.ts";
 import {
   sessionAuthFrom,
@@ -47,6 +54,8 @@ export interface WireSessionsInput {
   toolPermissions: ToolGate;
   aiTitles: PlannerModelConfig | null;
   notifier: (n: HubNotification) => unknown;
+  artifactStorage?: { dataDir: string; attachments: AttachmentStore };
+  accessFile?: NonNullable<SessionManagerOptions["access"]>["file"];
 }
 
 export interface WiredSessions {
@@ -59,6 +68,18 @@ export interface WiredSessions {
  * Keine enable*-Nachinjektion auf dem Production-Pfad.
  */
 export function wireSessions(input: WireSessionsInput): WiredSessions {
+  const artifactStorage = input.artifactStorage;
+  const artifacts: SessionManagerOptions["artifacts"] = artifactStorage && {
+    collect: (request) => {
+      const excluded = relativeDataDir(request.root, artifactStorage.dataDir);
+      return collectArtifacts({ ...request, excludeDirs: excluded === undefined ? [] : [excluded] });
+    },
+    snapshot: (request) => snapshotArtifact({ attachments: artifactStorage.attachments, ...request }),
+  };
+  const access = input.accessFile && {
+    file: input.accessFile,
+    command: `${shellWord(process.execPath)} ${shellWord(fileURLToPath(new URL("../../../hubctl/src/cli.ts", import.meta.url)))}`,
+  };
   const api = new SessionsService({
     db: input.db,
     events: input.events,
@@ -78,6 +99,8 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     toolPermissions: input.toolPermissions,
     aiTitles: input.aiTitles,
     notifier: input.notifier,
+    artifacts,
+    access,
   });
 
   // onDecision → applyApprovedSteer verdrahtet createHubApp (auch Tests ohne wireSessions).

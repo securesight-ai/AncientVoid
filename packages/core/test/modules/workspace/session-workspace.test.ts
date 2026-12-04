@@ -227,15 +227,15 @@ describe("EPIC-P29 T29.3: SessionManager-Integration", () => {
         },
         async stop() {},
       }));
-      const bare = new SessionManager({
-                                        db: new HubDatabase(":memory:"),
-                                        events: new EventStore(bareEvents),
-                                        adapters: registry,
-                                        workers: new ProcessRunner(),
-                                        workplace: f.worktrees,
-                                      });
       const other = new ApprovalService(new HubDatabase(":memory:"));
-      bare.enableWorkspaceApprovals(other);
+      const bare = new SessionManager({
+        db: new HubDatabase(":memory:"),
+        events: new EventStore(bareEvents),
+        adapters: registry,
+        workers: new ProcessRunner(),
+        workplace: f.worktrees,
+        workspaceApprovals: other,
+      });
       const record = await bare.create({ adapter: "p29-sm", project: f.repo, prompt: "los" });
       expect(bare.get(record.id)!.status).toBe("waiting_approval");
       const request = other.list("pending").find((a) => a.sessionId === record.id && a.action === "workspace.setup");

@@ -45,8 +45,7 @@ it("gibt den Hinweis dem Agenten einmal je Session mit, nicht in den Chat (AC-P9
   registry.register("rec", () => adapter);
   const db = new HubDatabase(join(dir, "hub.db"));
   const store = new EventStore(dir);
-  const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
-  sessions.enableAccess(file, "hubctl");
+  const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner(), access: { file, command: "hubctl" } });
   try {
     const started = await sessions.create({ adapter: "rec", project: dir, workspaceMode: "direct", prompt: "Erster Auftrag" });
     await sessions.steer(started.id, { kind: "prompt", text: "Zweiter" });

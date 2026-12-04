@@ -38,14 +38,14 @@ describe("native tool permissions (T7.2)", () => {
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
     const approvals = new ApprovalService(db);
     tokens = new TokenService(db);
-    sessions = new SessionManager({
-                                    db: db,
-                                    events: new EventStore(dir),
-                                    adapters: registry,
-                                    workers: new ProcessRunner(),
-                                  });
     const bridge = createPermissionBridge({ tokens, hubUrl: "http://127.0.0.1:1", dir: join(dir, "bridges") });
-    sessions.enableToolPermissions({ approvals, timeoutMs: 60_000, bridge });
+    sessions = new SessionManager({
+      db,
+      events: new EventStore(dir),
+      adapters: registry,
+      workers: new ProcessRunner(),
+      toolPermissions: { approvals, timeoutMs: 60_000, bridge },
+    });
     app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } });
     device = tokens.issue("pixel").token;
     sessionId = (await sessions.create({ adapter: "dummy", project: dir })).id;
@@ -186,12 +186,12 @@ describe("tool permission timeout (T7.2)", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
     const sessions = new SessionManager({
-                                          db: db,
-                                          events: new EventStore(dir),
-                                          adapters: registry,
-                                          workers: new ProcessRunner(),
-                                        });
-    sessions.enableToolPermissions({ approvals: new ApprovalService(db), timeoutMs: 50 });
+      db,
+      events: new EventStore(dir),
+      adapters: registry,
+      workers: new ProcessRunner(),
+      toolPermissions: { approvals: new ApprovalService(db), timeoutMs: 50 },
+    });
     try {
       const { id: sessionId } = await sessions.create({ adapter: "dummy", project: dir });
       const asked = await sessions.requestToolPermission(sessionId, { toolName: "Bash", input: { command: "ls" } });
