@@ -30,6 +30,7 @@ const FIXTURE_FILES = [
   "apps/hub/src/features/alpha/domain/cross.ts",
   "apps/hub/src/features/alpha/application/use-case.ts",
   "apps/hub/src/features/alpha/presentation/view.ts",
+  "apps/hub/src/features/alpha/presentation/io.ts",
   "apps/hub/src/features/alpha/application/container.ts",
   "apps/hub/src/other/wire-bad.ts",
   "apps/hub/src/features/alpha/application/knows-root.ts",
@@ -129,6 +130,7 @@ describe("P101 editor arch rules (T101.6)", () => {
     }));
     const results = await lintWith(configs, FIXTURE_FILES);
     const hit = messagesOf(results);
+    expect(hit.has("presentation-ohne-io"), "restricted-imports missing presentation-ohne-io").toBe(true);
     for (const name of [
       "domain-rein",
       "application-ohne-infra",
