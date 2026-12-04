@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * P104 (Dark-Lauf) A9 — Strukturcheck je Umzugsaufgabe.
+ * P105 (Dark-Lauf) A9 — Strukturcheck je Umzugsaufgabe.
  *
  * Eine Aufgabe „Feature X umziehen“ ist erst erledigt, wenn
  *  1. `apps/<seite>/src/features/X/` die vier Schichten domain, application, infrastructure und

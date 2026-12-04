@@ -221,16 +221,16 @@ genehmigt sich nie selbst.
    Abnahmekriterien und alle Freigaben stehen: kein offenes „Menschliches Go“,
    kein Status „Planungsentwurf“ oder „braucht Go“, jedes im Status genannte ADR
    akzeptiert. Der Start ist **kein** Go mehr; `confirmHumanGo` entfällt.
-   **Behavior-Wächter (P104 T104.5):** Bestehende Tests werden in einem Lauf nicht
+   **Behavior-Wächter (P105 T105.5):** Bestehende Tests werden in einem Lauf nicht
    schwächer. `verify` blockt gelöschte Testdateien (verschobene nicht), neue
    `skip`/`todo`/`fixme` und Dateien, in denen mehr Prüfzeilen (`expect`/`assert`)
    entfallen als hinzukommen. Eingefrorene Messartefakte (`scripts/eval/`,
    `*.sha256`) sind Wächter-Dateien. Ausnahmen wie bei Wächter-Dateien.
-   **Gate je Aufgabe (P104 T104.1):** Jede neu als erledigt gemeldete Aufgabe besteht
+   **Gate je Aufgabe (P105 T105.1):** Jede neu als erledigt gemeldete Aufgabe besteht
    vor dem nächsten Zug die Befehle aus `.ralph-gates.json` (`perTask`, argv-Listen,
    gelesen aus dem Basis-Stand; Wächter-Datei). Rot: die Aufgabe wird wieder offen, der
    Grund steht in den notes; nach drei roten Versuchen endet der Lauf `blocked`.
-   **Menschen-Abhängigkeiten (P104 T104.4):** `Deps=Mensch:<was>` auf einer Aufgabenzeile
+   **Menschen-Abhängigkeiten (P105 T105.4):** `Deps=Mensch:<was>` auf einer Aufgabenzeile
    sperrt sie, bis der Basis-Stand den Beleg trägt (`ADR-nnnn` akzeptiert, sonst der
    Vermerk `freigegeben:` in der Zeile). Der Lauf bearbeitet nur die Aufgaben vor der ersten
    Sperre und meldet nach dem Merge „wartet auf Mensch“; ist schon die erste gesperrt,

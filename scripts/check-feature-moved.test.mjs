@@ -1,5 +1,5 @@
 /**
- * P104 (Dark-Lauf) A9 — Strukturcheck je Umzugsaufgabe: „umgezogen“ heißt Schichten im Feature
+ * P105 (Dark-Lauf) A9 — Strukturcheck je Umzugsaufgabe: „umgezogen“ heißt Schichten im Feature
  * und ein leeres bzw. gelöschtes core-Modul (Lehre aus T101.20/T101.27).
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
