@@ -1,8 +1,9 @@
 # ADR-0146 — Feature-Schichten-Architektur
 
-**Status:** vorgeschlagen (Entwurf EPIC-P101 T101.1, 03.12.2026) — Akzeptanz
-nur durch einen Menschen; Agenten akzeptieren dieses ADR nicht · **Ersetzt
-nach Akzeptanz:** [ADR-0020](0020-modular-monolith-structure.md) · **Bezug:**
+**Status:** akzeptiert (04.12.2026, SiLenTTz — ausdrückliche Nutzerfreigabe im
+Auftrag „Du hast alle 4 Freigaben“; ein Agent hat sie nur protokolliert, nicht
+erteilt) · **Ersetzt:** [ADR-0020](0020-modular-monolith-structure.md)
+(Regeln für `packages/core` gelten bis EPIC-P101 T101.30) · **Bezug:**
 [EPIC-P101](../../epics/EPIC-P101-architektur-feature-schichten.md),
 [Architekturanalyse](../2026-12-03_architekturanalyse.md),
 [Architekturredesign](../2026-12-03_architekturredesign.md) · **Betrifft:**

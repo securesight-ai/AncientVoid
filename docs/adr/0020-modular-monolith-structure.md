@@ -1,6 +1,6 @@
 # ADR-0020 — Modularer Monolith: nach Fach geschnitten, Grenzen im Gate
 
-**Status:** akzeptiert · **Betrifft:** gesamte Code-Struktur (`apps/`, `packages/`),
+**Status:** ersetzt durch [ADR-0146](0146-feature-schichten-architektur.md) (04.12.2026); die Regeln für `packages/core` gelten, bis `packages/core` aufgelöst ist (EPIC-P101 T101.30) · **Betrifft:** gesamte Code-Struktur (`apps/`, `packages/`),
 `.dependency-cruiser.cjs`, `npm run gate`
 
 ## Kontext
