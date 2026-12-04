@@ -89,12 +89,13 @@ mehr als Importe ändern dürfen; anfangs leer). Obergrenzen, ebenfalls auf
 zwischen core-Modulen (heute 34) und Dateien unter `apps/hub/src/features`,
 die `@ancientvoid/core` importieren (heute 59). Das Werkzeug erzeugt die Datei
 mit `--freeze e8b31316`; die Zahlen müssen der Tabelle 3.3 gleichen.
-Der Agent liefert das Werkzeug mit Fixture-Tests auf dem Branch für
-T106.1 und übergibt den Branch vor der PR-Eröffnung an Kai. Kai führt
-den Befehl aus, gleicht die Werte gegen die Tabelle ab und committet
-das erste Inventar persönlich. Kai eröffnet den PR und pusht den Stand
-zur Prüfung. Jan prüft und erteilt die unabhängige Freigabe, sobald der
-aktuelle Stand alle Gates besteht.
+Der Agent liefert das Werkzeug mit Fixture-Tests in PR A. Kai prüft
+den Checker und gibt PR A frei. Bis zum Merge von PR B heißt das
+npm-Skript `core-migration`. Die automatischen `check:*`-Aufrufe erfassen
+es ab PR B. Nach dem Merge von PR A erzeugt Kai in PR B das
+Erstinventar, gleicht seine Werte unabhängig gegen Tabelle 3.3 ab,
+committet es persönlich und aktiviert den lokalen `check:*`-Aufruf.
+Jan prüft und gibt PR B frei.
 
 **Zählregel.** Testdateien: `*.test.{ts,tsx,mts,mjs}`. Tests: Treffer von
 `(?<![.\w$])(?:it|test)(?:\.(?:each\([^)]*\)|concurrent))?\s*\(`. Prüfungen:
@@ -236,6 +237,8 @@ Gilt für jeden Lauf und jeden Auftrag aus diesem Epic.
   mehr. Kein Vorgreifen auf spätere Module. Für P106 hat dieser Vertrag
   Vorrang vor den allgemeinen Merge-Regeln in AGENTS.md und `git-workflow`.
   Nur ein Mensch mergt nach aktueller Freigabe durch die andere Person.
+  T106.1 ist die Ausnahme zur PR-Zahl. Checker und Erstinventar gehen
+  nacheinander in zwei PRs mit unabhängigen Freigaben ein.
 - **Fertig heißt:** `check:core-migration -- --moved <m>` grün, volle Suite
   grün, alle `check:*` grün, Snapshots unverändert, PR offen mit den Belegen.
   Alles andere meldest du als „teilweise“ oder „blockiert“, mit Befehl und
@@ -318,8 +321,8 @@ Lauf dort mit „wartet auf Mensch“.
   `/apps/hub/test/fixtures/db-schema.sql`, `/.ralph-gates.json`,
   `/.ralph-guard-allow.json` und `/epics/EPIC-P106-*.md`. Dark-Läufe auf
   P106 mit Promotion `ask`. Wartet: T106.1.
-- [ ] M2 — **Inventar und CI.** Kais menschlicher Erstbefüllungs-Commit
-  aus T106.1 ist gemergt und die Zahlen sind gegen Tabelle 3.3 geprüft;
+- [ ] M2 — **Inventar und CI.** Beide PRs aus T106.1 sind gemergt und
+  Kais Erstinventar ist gegen Tabelle 3.3 geprüft;
   `check:core-migration` in `verify` (`ci.yml`); #773 gemergt; für Dark-Läufe
   P105 T105.2 und T105.6 gemergt. Wartet: T106.4.
 - [ ] M3 — **Muster.** Die drei Piloten und das How-to sind gemergt; ein Mensch
@@ -333,7 +336,7 @@ Lauf dort mit „wartet auf Mensch“.
 
 ### Stufe 1 — Werkzeuge
 
-- [ ] **T106.1** Agent liefert `check:core-migration` mit `--freeze e8b31316` nach 3.2. Kai prüft und committet das erzeugte Erstinventar `.core-migration.json` und eröffnet den PR, Jan prüft und gibt frei; `scripts/check-feature-moved.mjs` und das npm-Skript `feature-moved` entfallen; Fixture-Test je Regel und je Modus in `scripts/check-core-migration.test.mjs`; die Zeile für `ci.yml` steht als Vorschlag im PR-Text (einspielen: Repo-Owner, M2). · Deps=Mensch:M1 → AC-P106-2
+- [ ] **T106.1** Zwei PRs. (A) Agent: `scripts/check-core-migration.mjs` mit `--freeze` und allen Modi nach 3.2, Fixture-Test je Regel und je Modus, npm-Skript vorerst `core-migration` (noch kein `check:*`). `scripts/check-feature-moved.mjs` und `feature-moved` entfallen. Kai gibt frei. (B) Nach dem Merge von A erzeugt und committet Kai das Erstinventar `.core-migration.json` per `--freeze e8b31316`, prüft es gegen Tabelle 3.3 und benennt das npm-Skript in `check:core-migration` um. Die Zeile für `ci.yml` steht als Vorschlag im PR-Text (einspielen: Repo-Owner, M2). Jan gibt frei. Erledigt, wenn beide gemergt sind. · Deps=Mensch:M1 → AC-P106-2
 - [ ] **T106.2** Snapshot-Tests: `apps/hub/test/route-inventory.test.ts` listet alle Routen als `METHOD /pfad`, sortiert, über die Composition wie `composition.test.ts`, gegen `apps/hub/test/fixtures/route-inventory.txt`; `apps/hub/test/db-schema.test.ts` vergleicht `sqlite_master` einer frischen DB nach allen Migrationen mit `apps/hub/test/fixtures/db-schema.sql`; dazu ein Test, der eine Bestands-DB vom Stand `e8b31316` hochzieht. → AC-P106-3
 - [ ] **T106.3** Dark-Loop: `Umzug=<modul>` auf einer Aufgabenzeile lässt das Gate je Aufgabe `check:core-migration -- --moved <modul>` fahren, `Kanten=<modul>` entsprechend `--edges`; Wächter-Liste um `.core-migration.json`, beide Snapshot-Dateien, `docs/referenz-*.md` und `epics/EPIC-P106-*` ergänzen; Fake-Agent-Test: Ein unvollständiger Umzug wird nicht erledigt, der Lauf endet blockiert mit der Ausgabe des Checks. → AC-P106-4
 
@@ -428,7 +431,7 @@ Lauf dort mit „wartet auf Mensch“.
 ## 5. Abnahmekriterien (AC)
 
 - **AC-P106-1** Schutz belegt: Ein P106-Test-PR gegen `integration/p101-sauber` und ein Test des P106-Abschluss-PRs nach `main` sind ohne Freigabe der anderen Person auf dem aktuellen Head oder bei offener Änderungsanforderung gesperrt, auch für Admins. Ein Routine-Kontroll-PR gegen `main` braucht bei grünem `verify` keine zusätzliche menschliche Freigabe. GitHub meldet für CODEOWNERS keine Fehler.
-- **AC-P106-2** `check:core-migration` nach 3.2: Kais Erstinventar gleicht Tabelle 3.3 Zahl für Zahl; je Regel und Modus gibt es einen Fixture-Verstoß, der rot wird; auf `e8b31316` ist der Check grün; er läuft im Gate je Aufgabe und nach M2 in `verify`.
+- **AC-P106-2** `check:core-migration` nach 3.2: Kais Erstinventar gleicht Tabelle 3.3 Zahl für Zahl; je Regel und Modus gibt es einen Fixture-Verstoß, der rot wird; auf `e8b31316` ist der Check grün; er läuft nach PR B im Gate je Aufgabe und nach M2 in `verify`.
 - **AC-P106-3** Snapshots: Eine absichtlich geänderte Route, Spalte oder Tabelle macht den jeweiligen Test rot; die Bestands-DB vom Stand `e8b31316` zieht ohne Datenverlust hoch.
 - **AC-P106-4** Loop: Eine Aufgabe mit `Umzug=` und rotem Check wird nicht erledigt, der Lauf endet blockiert mit der Ausgabe des Checks (Test mit Fake-Agent); eine Änderung an einer Wächter-Datei blockt.
 - **AC-P106-5** Modul umgezogen nach Rezept 3.4 (Abschnitt im Epic lesen, bevor du anfängst): `npm run check:core-migration -- --moved <m>` ist grün.
