@@ -180,7 +180,7 @@ describe("Factory-Start (T26.5, ADR-0043)", () => {
     const tokens2 = new TokenService(db2);
     const token2 = tokens2.issue("test-device-2").token;
     const app2 = await createHubApp({
-      session: sessions2,
+      session: sessions2, sessionsFeature: createSessionsFeature({ api: sessions2 }),
       tokens: tokens2,
       registry: registry2,
       auth: { tokens: tokens2, enforceTailnetIdentity: false },

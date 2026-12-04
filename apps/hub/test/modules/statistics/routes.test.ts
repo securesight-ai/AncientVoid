@@ -79,7 +79,7 @@ describe("GET /api/statistics (EPIC-P56)", () => {
     expect(report.filter).toEqual({ project: null, hostId: null, harness: null, since: null, until: null });
     expect(report.slices.projects).toEqual([dir]);
     expect(report.sessions).toHaveLength(1);
-    expect(report.sessions[0]).toMatchObject({ adapter: "dummy", session: 1 });
+    expect(report.sessions[0]).toMatchObject({ adapter: "dummy", sessions: 1 });
     expect(report.turns).toHaveLength(1);
     expect(report.turns[0]!.turns).toBeGreaterThan(0);
 
