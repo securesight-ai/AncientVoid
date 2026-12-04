@@ -89,9 +89,12 @@ mehr als Importe ändern dürfen; anfangs leer). Obergrenzen, ebenfalls auf
 zwischen core-Modulen (heute 34) und Dateien unter `apps/hub/src/features`,
 die `@ancientvoid/core` importieren (heute 59). Das Werkzeug erzeugt die Datei
 mit `--freeze e8b31316`; die Zahlen müssen der Tabelle 3.3 gleichen.
-Kai führt den Befehl nach Bereitstellung des Werkzeugs aus, gleicht die
-Werte gegen die Tabelle ab und committet das erste Inventar persönlich
-im PR zu T106.1. Der Agent liefert das Werkzeug und prüft mit Fixtures.
+Der Agent liefert das Werkzeug mit Fixture-Tests auf dem Branch für
+T106.1 und übergibt den Branch vor der PR-Eröffnung an Kai. Kai führt
+den Befehl aus, gleicht die Werte gegen die Tabelle ab und committet
+das erste Inventar persönlich. Kai eröffnet den PR und pusht den Stand
+zur Prüfung. Jan prüft und erteilt die unabhängige Freigabe, sobald der
+aktuelle Stand alle Gates besteht.
 
 **Zählregel.** Testdateien: `*.test.{ts,tsx,mts,mjs}`. Tests: Treffer von
 `(?<![.\w$])(?:it|test)(?:\.(?:each\([^)]*\)|concurrent))?\s*\(`. Prüfungen:
@@ -330,7 +333,7 @@ Lauf dort mit „wartet auf Mensch“.
 
 ### Stufe 1 — Werkzeuge
 
-- [ ] **T106.1** Agent liefert `check:core-migration` mit `--freeze e8b31316` nach 3.2. Kai prüft und committet das erzeugte Erstinventar `.core-migration.json` im selben PR; `scripts/check-feature-moved.mjs` und das npm-Skript `feature-moved` entfallen; Fixture-Test je Regel und je Modus in `scripts/check-core-migration.test.mjs`; die Zeile für `ci.yml` steht als Vorschlag im PR-Text (einspielen: Repo-Owner, M2). · Deps=Mensch:M1 → AC-P106-2
+- [ ] **T106.1** Agent liefert `check:core-migration` mit `--freeze e8b31316` nach 3.2. Kai prüft und committet das erzeugte Erstinventar `.core-migration.json` und eröffnet den PR, Jan prüft und gibt frei; `scripts/check-feature-moved.mjs` und das npm-Skript `feature-moved` entfallen; Fixture-Test je Regel und je Modus in `scripts/check-core-migration.test.mjs`; die Zeile für `ci.yml` steht als Vorschlag im PR-Text (einspielen: Repo-Owner, M2). · Deps=Mensch:M1 → AC-P106-2
 - [ ] **T106.2** Snapshot-Tests: `apps/hub/test/route-inventory.test.ts` listet alle Routen als `METHOD /pfad`, sortiert, über die Composition wie `composition.test.ts`, gegen `apps/hub/test/fixtures/route-inventory.txt`; `apps/hub/test/db-schema.test.ts` vergleicht `sqlite_master` einer frischen DB nach allen Migrationen mit `apps/hub/test/fixtures/db-schema.sql`; dazu ein Test, der eine Bestands-DB vom Stand `e8b31316` hochzieht. → AC-P106-3
 - [ ] **T106.3** Dark-Loop: `Umzug=<modul>` auf einer Aufgabenzeile lässt das Gate je Aufgabe `check:core-migration -- --moved <modul>` fahren, `Kanten=<modul>` entsprechend `--edges`; Wächter-Liste um `.core-migration.json`, beide Snapshot-Dateien, `docs/referenz-*.md` und `epics/EPIC-P106-*` ergänzen; Fake-Agent-Test: Ein unvollständiger Umzug wird nicht erledigt, der Lauf endet blockiert mit der Ausgabe des Checks. → AC-P106-4
 
