@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LoopInfo, LoopCapabilities, LoopOnboarding } from "@ancientvoid/contracts";
-import { applyLoopSpec, loopBlocker, onboardProjectDefaults, onboardSelectDefaults } from "../../../src/features/loops/loop-form.ts";
+import { applyLoopSpec, defaultLoopSpec, loopBlocker, onboardProjectDefaults, onboardSelectDefaults } from "../../../src/features/loops/loop-form.ts";
 import { filterTargets } from "../../../src/features/loops/LoopPicker.tsx";
 
 describe("applyLoopSpec (BUG-0337)", () => {
@@ -160,5 +160,12 @@ describe("filterTargets: die Ziele eines Loops mit Suche und Art-Filter (ADR-014
     const many = Array.from({ length: 80 }, (_, i) => t(`BUG-${String(i).padStart(4, "0")}`, "bug", `Bug ${i}`));
     expect(filterTargets(many, "", "")).toHaveLength(50);
     expect(filterTargets(many, "", "", 80)).toHaveLength(80);
+  });
+});
+
+describe("defaultLoopSpec: Freigabe-Schalter sind nie vorbelegt (A2, Startvertrag)", () => {
+  it("`defined` (Schalter) startet auf \"false\", nie auf einer Bestätigung", () => {
+    const i = info(caps({ modes: ["goal-gate", "dark"], riskyModes: ["dark"], options: [{ key: "defined", label: "Dark: alles festgelegt", kind: "toggle" as const }] }));
+    expect(defaultLoopSpec(i).options?.defined).toBe("false");
   });
 });
