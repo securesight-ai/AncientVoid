@@ -18,6 +18,8 @@ export interface PlayerBridgeDeps {
   onEvent?: (event: PlayerEvent) => void;
   startDaemon?: boolean;
   restartDelayMs?: number;
+  loadPollMs?: number;
+  loadWaitMs?: number;
 }
 
 type BridgeStatus = PlayerStateResponse["status"];
@@ -73,6 +75,18 @@ export class PlayerBridge {
     return (res as { snapshot?: Record<string, unknown> } | null)?.snapshot ?? null;
   }
 
+  /** Wartet sichtbar, bis der Daemon ein Medium meldet (BUG-0351) — ohne Beweis kein Start. */
+  private async waitForLoad(): Promise<boolean> {
+    const pollMs = this.deps.loadPollMs ?? 150;
+    const deadline = Date.now() + (this.deps.loadWaitMs ?? 3000);
+    for (;;) {
+      const snap = await this.state();
+      if (snap && (snap.track || (Array.isArray(snap.queue) && snap.queue.length > 0))) return true;
+      if (Date.now() >= deadline) return false;
+      await new Promise((resolve) => setTimeout(resolve, pollMs));
+    }
+  }
+
   async call(op: string, params: Record<string, unknown> = {}): Promise<{ ok: boolean; result?: unknown; error?: string }> {
     const req = PlayerCallRequestSchema.safeParse({ op, params });
     if (!req.success) return { ok: false, error: "Befehl nicht im Kontroll-Fenster (Contract PLAYER_CONTROL_OPS)." };
@@ -99,6 +113,12 @@ export class PlayerBridge {
       await this.deps.transport.ok(["open", uri]);
     } catch (err) {
       const record = await this.recordPaste(parsed.data.url, false, String(err).slice(0, 300));
+      return { ok: false, record };
+    }
+    // BUG-0351: `open` wird im Daemon asynchron verarbeitet — ein sofortiges play träfe
+    // die noch leere Liste und verpufft. Erst den Ladezustand abwarten, dann starten.
+    if (!(await this.waitForLoad())) {
+      const record = await this.recordPaste(parsed.data.url, false, "Medium wurde nicht geladen — Start nicht gesendet (BUG-0351).")
       return { ok: false, record };
     }
     const started = await this.call("play", {});

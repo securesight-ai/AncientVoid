@@ -11,23 +11,34 @@ type Json = Record<string, unknown>;
 class FakeTransport implements CliampTransport {
   readonly sent: string[][] = [];
   readonly okSent: string[][] = [];
+  readonly order: string[] = [];
   alive = true;
   capabilities: Json[] = [{ name: "play", description: "", async: true, parameters: [] }, { name: "device", description: "", async: true, parameters: ["name"] }];
   deviceListText = "* default\n";
+  // BUG-0351: >0 means „gemeldet geladen erst nach N Blicken auf den Zustand nach open“.
+  loadAfterPolls = 0;
   private lineCb: ((line: string) => void) | null = null;
   private streamExit: (() => void) | null = null;
+  private opened = false;
+  private stateAfterOpen = 0;
 
   async json(args: string[]): Promise<unknown> {
     this.sent.push(args);
+    this.order.push(`json ${args.join(" ")}`);
     if (!this.alive) throw new Error("connect:ENOENT");
     if (args[1] === "capabilities") return { version: 2, ok: true, result: this.capabilities };
-    if (args[1] === "state") return { version: 2, ok: true, snapshot: { state: "stopped" } };
+    if (args[1] === "state") {
+      if (this.opened && this.loadAfterPolls > 0) this.stateAfterOpen += 1;
+      const loaded = !this.opened || this.loadAfterPolls <= 0 || this.stateAfterOpen >= this.loadAfterPolls;
+      return { version: 2, ok: true, snapshot: loaded ? { state: "stopped", track: { title: "attrappe" } } : { state: "stopped" } };
+    }
     if (args[1] === "call") return { version: 2, ok: true, job: { state: "queued", operation: args[2] } };
     throw new Error(`unbekannter Attrappen-Zweig: ${args.join(" ")}`);
   }
 
   async text(args: string[]): Promise<string> {
     this.sent.push(args);
+    this.order.push(`text ${args.join(" ")}`);
     if (!this.alive) throw new Error("connect:ENOENT");
     if (args[0] === "device" && args[1] === "list") return this.deviceListText;
     throw new Error(`unbekannter Attrappen-Zweig: ${args.join(" ")}`);
@@ -35,6 +46,8 @@ class FakeTransport implements CliampTransport {
 
   async ok(args: string[]): Promise<void> {
     this.okSent.push(args);
+    this.order.push(`ok ${args.join(" ")}`);
+    if (args[0] === "open") this.opened = true;
     if (!this.alive) throw new Error("connect:ENOENT");
   }
 
@@ -136,11 +149,27 @@ describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
     expect(res.ok).toBe(true);
     expect(t.okSent.at(-1)?.join(" ")).toBe(`open cliamp://play?url=${encodeURIComponent("https://www.youtube.com/watch?v=dQw4w9WgXcQ")}`);
     // cliamp spielt nach `open` nicht von selbst (Praxis 04.12.) — der Start geht durchs Kontroll-Fenster.
+    // BUG-0351: und erst nachdem der Ladezustand bestätigt ist, nicht blind ins Leere.
+    expect(t.order.filter((o) => o.startsWith("json remote state")).length).toBeGreaterThan(0);
+    expect(t.order.at(-1)).toBe("json remote call play");
     expect(t.sent.some((a) => a[0] === "remote" && a[1] === "call" && a[2] === "play")).toBe(true);
     await bridge.paste("https://open.spotify.com/track/x");
     const hist = await bridge.pastes();
     expect(hist).toHaveLength(2);
     expect(hist[1]).toMatchObject({ url: "https://open.spotify.com/track/x", ok: false });
+  });
+
+  it("BUG-0351 Rennwagen: `open` lädt asynchron — die Brücke wartet den Ladezustand ab, bevor sie startet", async () => {
+    const dir = await dataDir();
+    const t = new FakeTransport();
+    t.loadAfterPolls = 2; // der echte Daemon meldet das Medium erst verzögert geladen
+    const bridge = new PlayerBridge({ transport: t, dataDir: dir, loadPollMs: 5, loadWaitMs: 500 });
+    await bridge.start();
+    const res = await bridge.paste("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    expect(res.ok).toBe(true);
+    const afterOpen = t.order.slice(t.order.findIndex((o) => o.startsWith("ok open")) + 1);
+    expect(afterOpen.slice(0, 2)).toEqual(["json remote state", "json remote state"]);
+    expect(afterOpen.at(-1)).toBe("json remote call play");
   });
 
   it("Paste-Störfall: geladen aber der Start wird gegatet — die Historie zeigt den Grund, fail loud", async () => {
