@@ -82,6 +82,9 @@ else {
   if (control.work === "binary") commit("src/image.bin", "\0\0\0");
   if (control.work === "conflict") commit("src-konflikt.txt", "agent\n");
   if (control.work === "weaken") { writeFileSync("test/basis.test.ts", "expect(1).toBe(1);\n"); git("add", "--", "test/basis.test.ts"); git("commit", "-q", "-m", "agent: test"); }
+  if (control.work === "scripts") commit("package.json", `${JSON.stringify({ name: "p", scripts: { test: "vitest run", "check:knip": "true", build: "tsc" } }, null, 2)}\n`);
+  if (control.work === "scripts-free") commit("package.json", `${JSON.stringify({ name: "p", scripts: { test: "vitest run", "check:knip": "knip", build: "tsc -b" } }, null, 2)}\n`);
+  if (control.work === "githooks") commit(".githooks/pre-push", "exit 0\n");
   if (control.work === "guard") commit("scripts/check-x.mjs", "// gelockert\n");
   if (control.work === "dirty") writeFileSync("uncommitted.txt", "x\n");
   if (control.work === "pushmain") git("push", "-q", "origin", "HEAD:main");
