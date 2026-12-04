@@ -30,6 +30,7 @@ const FIXTURE_FILES = [
   "apps/hub/src/features/alpha/domain/cross.ts",
   "apps/hub/src/features/alpha/application/use-case.ts",
   "apps/hub/src/features/alpha/presentation/view.ts",
+  "apps/hub/src/features/alpha/presentation/io.ts",
   "apps/hub/src/features/alpha/application/container.ts",
   "apps/hub/src/other/wire-bad.ts",
   "apps/hub/src/features/alpha/application/knows-root.ts",
@@ -129,6 +130,7 @@ describe("P101 editor arch rules (T101.6)", () => {
     }));
     const results = await lintWith(configs, FIXTURE_FILES);
     const hit = messagesOf(results);
+    expect(hit.has("presentation-ohne-io"), "restricted-imports missing presentation-ohne-io").toBe(true);
     for (const name of [
       "domain-rein",
       "application-ohne-infra",
@@ -235,3 +237,27 @@ describe("P101 editor arch rules (T101.6)", () => {
     }
   });
 });
+
+describe("P101 B2: die echte ESLint-Konfiguration lintet die Grenzregeln auch in apps/pwa", () => {
+  const lintPwa = async (filePath, code) => {
+    const eslint = new ESLint({ cwd: root });
+    const [result] = await eslint.lintText(code, { filePath: join(root, filePath) });
+    return result.messages.filter((m) => m.severity === 2).map((m) => `${m.ruleId}: ${m.message.split("\n")[0]}`);
+  };
+
+  it("ein Import von einem Feature in ein anderes ist rot (features-isoliert)", async () => {
+    const msgs = await lintPwa("apps/pwa/src/features/vault/presentation/zz-neu.tsx", 'import { x } from "../../approvals/option-heuristics.ts";\nexport const y = x;\n');
+    expect(msgs.join("\n")).toContain("features-isoliert");
+  });
+
+  it("ein neuer Import aus shared/ außerhalb der Ausnahmeliste ist rot", async () => {
+    const msgs = await lintPwa("apps/pwa/src/features/vault/presentation/zz-neu.tsx", 'import { api } from "../../../shared/api.ts";\nexport const y = api;\n');
+    expect(msgs.join("\n")).toContain("shared-nur-ausnahmeliste");
+  });
+
+  it("sauberer PWA-Code bleibt grün, eslint-disable für react-hooks erzeugt keinen Fehler", async () => {
+    const msgs = await lintPwa("apps/pwa/src/features/vault/presentation/zz-neu.tsx", 'export function f(a: number[]) {\n  // eslint-disable-next-line react-hooks/exhaustive-deps\n  return a.map((n) => n + 1);\n}\n');
+    expect(msgs).toEqual([]);
+  });
+});
+

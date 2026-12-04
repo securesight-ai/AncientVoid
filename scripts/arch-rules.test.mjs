@@ -17,6 +17,7 @@ const P101_RULES = [
   "domain-rein",
   "application-ohne-infra",
   "presentation-ohne-infra",
+  "presentation-ohne-io",
   "features-isoliert",
   "verdrahtung-nur-in-composition",
   "composition-nur-aus-main",

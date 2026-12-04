@@ -1,8 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join } from "node:path";
-import { LOOP_DARK_MODE, type Ack, type AdapterContext, type HealthReport, type LoopCapabilities, type LoopConnector, type LoopControlInput, type LoopIo, type LoopOnboardResult, type LoopStartSpec, type LoopTarget, type SessionHandle, type WorkerProcess } from "@ancientvoid/contracts";
+import { LOOP_DARK_MODE, type Ack, type AdapterContext, type HealthReport, type LoopConnector, type LoopControlInput, type LoopIo, type LoopOnboardResult, type LoopStartSpec, type LoopTarget, type SessionHandle, type WorkerProcess } from "@ancientvoid/contracts";
 import { DarkRun, mergeMarker, reviewFileName, type DarkCursor, type DarkFeedback } from "./dark.ts";
-import { lockedTasks, readinessProblems, workableTasks } from "./guard.ts";
+import { readState, type RalphState } from "./state.ts";
+import { buildCapabilities } from "./capabilities.ts";
+import { baseSource, gitSource, lockedTasks, readinessProblems, taskIds, type Source, workableTasks } from "./guard.ts";
 import { briefBlock, composeCriteria, epicTasks, hasTargetFile, listTargets, parseCriteria, plannedCriteria, progressTasks, readRequirement, reviewCriteria } from "./plan.ts";
 import { materializePstack, parseProfile, pluginEnv, pstackFingerprint, pstackPromptBlock, withPluginDir, type PstackLoad, PSTACK_PROFILE } from "./pstack.ts";
 import { agentGuard, readExitFile, wrapAgentTurn } from "./shell.ts";
@@ -23,17 +25,6 @@ const count = (x: unknown): number | undefined => (Array.isArray(x) ? x.length :
 const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string") : []);
 const reasonOf = (err: unknown): string => (err instanceof Error ? (err.message.split("\n")[0] ?? "") : "Fehler").slice(0, 120);
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-
-interface RalphState {
-  status: string;
-  paused?: boolean;
-  tasks_done?: unknown;
-  tasks_total?: unknown;
-  current_task?: unknown;
-  gate_fails?: unknown;
-  notes?: unknown;
-  [k: string]: unknown;
-}
 
 /** Was der Hub über einen Neustart aufhebt (K7). */
 interface Cursor {
@@ -125,24 +116,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
 
   const runs = new Map<string, Run>();
 
-  const CAPABILITIES: LoopCapabilities = {
-    agents: "hub",
-    intake: ["prompt", "backlog"],
-    modes: ["goal-gate", LOOP_DARK_MODE],
-    riskyModes: [LOOP_DARK_MODE],
-    orchestrators: [],
-    controls: ["pause", "resume"],
-    gates: ["verify", "review", "ci", "merge"],
-    asks: "none",
-    options: [
-      { key: "target", label: "Ziel (Epic, Aufgabe, Bug, ADR oder neuer Kurzname)", kind: "target", required: true, placeholder: "aus der Liste wählen oder z. B. EPIC-P54, T54.1, BUG-0170, ADR-0141, export-csv" },
-      { key: "command", label: "Agenten-Befehl (Prompt als {prompt} oder letztes Argument)", kind: "text", required: true, placeholder: "claude -p {prompt} · codex exec {prompt} · pi {prompt}" },
-      { key: "maxTurns", label: "Turn-Limit", kind: "text", placeholder: String(defaultMaxTurns) },
-      { key: "existing", label: "Dark: früherer Lauf am Ziel", kind: "select", choices: [{ value: "continue", label: "weiterführen" }, { value: "fresh", label: "neu beginnen" }] },
-      { key: "defined", label: "Dark: Auftrag, Aufgaben, Abnahmekriterien und alle Freigaben sind in Epic/Ticket/PRD festgelegt und abgesegnet", kind: "select", choices: [{ value: "ja", label: "Ja, alles ist festgelegt und freigegeben" }] },
-      { key: "profile", label: "Arbeitsweise (nur dark)", kind: "select", choices: [{ value: "none", label: "Repo-Skills (ohne pstack)" }, { value: PSTACK_PROFILE, label: "pstack (gepinnt, nur dieser Loop)" }] },
-    ],
-  };
+  const CAPABILITIES = buildCapabilities(defaultMaxTurns);
 
   const note = (ctx: AdapterContext, kind: string, summary: string, payload: Record<string, unknown>) =>
     ctx.emit({ type: "system", summary: summary.slice(0, 200), payload: { loop: "ralph-hub", kind, ...payload } });
@@ -158,23 +132,14 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
     return true;
   };
 
-  const readState = (file: string): { ok: true; value: RalphState } | { ok: false; reason: string } => {
-    try {
-      const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
-      if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) return { ok: true, value: parsed as RalphState };
-      return { ok: false, reason: "State-Datei ist kein JSON-Objekt" };
-    } catch (err) {
-      const missing = err instanceof Error && "code" in err && (err as NodeJS.ErrnoException).code === "ENOENT";
-      return { ok: false, reason: missing ? "missing" : `State-Datei unlesbar (${err instanceof Error ? err.message.split("\n")[0] : String(err)})` };
-    }
-  };
-
   const tasksFromEpic = (workdir: string, target: string, exact = false): string[] => epicTasks(workdir, target, exact).map((t) => t.id);
 
   /** Dark: nur die Aufgaben vor der ersten `Deps=Mensch`-Sperre; der Rest „wartet auf Mensch“. */
-  const darkTasks = (workdir: string, target: string, exact = false): string[] => workableTasks(tasksFromEpic(workdir, target, exact), lockedTasks(workdir, target));
+  const darkTasks = (src: Source, target: string): string[] => workableTasks(taskIds(src, target), lockedTasks(src, target));
+  /** Dark liest Aufgaben und Sperren vom Basis-Stand des Laufs — was der Lauf im Worktree ändert, zählt nicht. */
+  const baseOf = (run: Run): Source => (run.darkCursor?.baseSha ? gitSource(workDirOf(run), run.darkCursor.baseSha) : baseSource(workDirOf(run)));
   const waitingText = (run: Run): string | null => {
-    const locked = lockedTasks(workDirOf(run), run.target);
+    const locked = lockedTasks(baseOf(run), run.target);
     return locked.length > 0 ? `wartet auf Mensch: ${locked.map((d) => `${d.task} (${d.what})`).join(", ")}` : null;
   };
 
@@ -187,7 +152,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
    */
   const seedState = (run: Run): void => {
     if (existsSync(run.stateFile)) return;
-    const tasks = run.darkCursor ? darkTasks(workDirOf(run), run.target) : tasksFromEpic(workDirOf(run), run.target);
+    const tasks = run.darkCursor ? darkTasks(baseOf(run), run.target) : tasksFromEpic(workDirOf(run), run.target);
     const total = tasks;
     mkdirSync(dirname(run.stateFile), { recursive: true });
     writeFileSync(run.stateFile, `${JSON.stringify(run.role === "review"
@@ -221,7 +186,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
   /** ADR-0133: Der Branch steht — Tasks und Auftrag kommen von dort, ein neuer Lauf beginnt mit frischem State. */
   const branchReady = (run: Run, continued: boolean): void => {
     const cursor = run.darkCursor!;
-    cursor.tasks = darkTasks(workDirOf(run), run.target, true);
+    cursor.tasks = darkTasks(baseOf(run), run.target);
     const requirement = inheritedRequirement(run) ?? readRequirement(workDirOf(run), run.target, run.goal);
     if (requirement) cursor.requirement = requirement;
     const state = readState(run.stateFile);
@@ -642,6 +607,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
         return { status: doc.value.status, ...(s(notes) ? { notes: s(notes)! } : {}), ...(doc.value.no_verdict === true ? { noVerdict: true } : {}), criteria: reviewCriteria(doc.value.criteria) };
       },
       tasksOpen: () => tasksOpen(run),
+      readiness: (ref) => readinessProblems(gitSource(run.ctx.workdir, ref), run.target),
       waiting: () => waitingText(run),
       reopenTasks: (ids, note) => {
         const doc = readState(run.stateFile);
@@ -763,8 +729,8 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
         if (process.platform === "win32") throw new Error("dark läuft nur auf POSIX-Hosts (sh)");
         // Startvertrag: nur auf Ziele, die ein Mensch festgelegt und abgesegnet hat — und das bestätigt er ausdrücklich.
         if (!resumed?.dark) {
-          if (spec.options.defined !== "ja") throw new Error("Dark-Lauf: Bitte bestätigen (Option defined=ja), dass Auftrag, Aufgaben, Abnahmekriterien und alle Freigaben in Epic/Ticket/PRD festgelegt und abgesegnet sind — der Lauf entscheidet nichts davon selbst");
-          const open = readinessProblems(ctx.workdir, target);
+          if (spec.options.defined !== "true") throw new Error("Dark-Lauf: Bitte bestätigen (Option defined=true), dass Auftrag, Aufgaben, Abnahmekriterien und alle Freigaben in Epic/Ticket/PRD festgelegt und abgesegnet sind — der Lauf entscheidet nichts davon selbst");
+          const open = readinessProblems(baseSource(ctx.workdir), target);
           if (open.length) throw new Error(`Dark-Lauf nicht startbereit: ${open.slice(0, 5).join("; ")}${open.length > 5 ? ` (+${open.length - 5})` : ""}`);
         }
         // Neuer Lauf: Zulassung vor jeder Wirkung. Ein Wiederanlauf mit Cursor prüft in jeder Phase selbst.
