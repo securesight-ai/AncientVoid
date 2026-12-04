@@ -434,7 +434,7 @@ Story-Sektion. **offen (beauftragt 03.12.2026)**; Quer-Epic auf P43/Activity
 ## Nutzerauftrag vom 04.12.2026 — Rahmen A und Leitstand
 [P103](EPIC-P103-rahmen-a-leitstand.md) setzt die entschieden Entwürfe in die PWA um: Icons Wabe/Pyramide, Rahmen A (fünf Bereiche aus einem Katalog, Kopf mit Status-Pille, Dock Start · Sessions · ＋ · Agenten · Mehr), Session-Kopf A mit Menü in Gruppen und der Leitstand für Swarms & Automationen. **offen (beauftragt 04.12.2026)**; startet nach Landung von P101, Swarms/Automationen nach `lo`-Freigabe (#739); E10 „keine Funktion geht verloren“ als Messlatte; Geräteabnahme → P000/T000.55. Geschätzt 2–3 Agenten-Wochen.
 
-[P104](EPIC-P104-dark-lauf-slices-gate-je-aufgabe.md): Dark-Läufe liefern kleine, einzeln prüfbare Slices (ein PR je Aufgabe, gestapelt) mit vollem Gate je Aufgabe, Vorab-Abhängigkeiten (`Deps=Mensch`) und einem Behavior-Wächter für bestehende Tests. Anlass: der P101-Lauf mit 319.000 Zeilen in einem Stück.
+[P105](EPIC-P105-dark-lauf-slices-gate-je-aufgabe.md): Dark-Läufe liefern kleine, einzeln prüfbare Slices (ein PR je Aufgabe, gestapelt) mit vollem Gate je Aufgabe, Vorab-Abhängigkeiten (`Deps=Mensch`) und einem Behavior-Wächter für bestehende Tests. Anlass: der P101-Lauf mit 319.000 Zeilen in einem Stück.
 
 ## Reihenfolge & Gating
 

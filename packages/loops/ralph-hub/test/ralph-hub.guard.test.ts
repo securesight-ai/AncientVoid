@@ -88,7 +88,7 @@ describe("Startvertrag: nur festgelegte, abgesegnete Ziele", () => {
     expect(readinessProblems(dir, "EPIC-P1")).toEqual([]);
   });
 
-  it("T104.4: Deps=Mensch sperrt ab der Aufgabe; Beleg (ADR akzeptiert, freigegeben:) hebt sie auf", () => {
+  it("T105.4: Deps=Mensch sperrt ab der Aufgabe; Beleg (ADR akzeptiert, freigegeben:) hebt sie auf", () => {
     const body = (task2: string) => `# E\n**Status:** freigegeben\n\n## Aufgaben\n- [ ] **T1.1** a\n- [ ] **T1.2** b ${task2}\n- [ ] **T1.3** c\n\n## Akzeptanzkriterien\n- a\n`;
     epic(body("Deps=Mensch:ADR-0999"));
     expect(lockedTasks(dir, "EPIC-P1")).toEqual([{ task: "T1.2", what: "ADR-0999" }]);
@@ -107,7 +107,7 @@ describe("Startvertrag: nur festgelegte, abgesegnete Ziele", () => {
     expect(lockedTasks(dir, "EPIC-P1")).toEqual([{ task: "T1.2", what: "ADR-0999" }, { task: "T1.3", what: "Allowlist" }, { task: "T1.4", what: "Freigabe" }]);
   });
 
-  it("T104.4: ist schon die erste Aufgabe gesperrt, startet der Lauf nicht", () => {
+  it("T105.4: ist schon die erste Aufgabe gesperrt, startet der Lauf nicht", () => {
     epic("# E\n**Status:** freigegeben\n\n## Aufgaben\n- [ ] **T1.1** a Deps=Mensch:ADR-0999\n\n## Akzeptanzkriterien\n- a\n");
     expect(readinessProblems(dir, "EPIC-P1").join(" ")).toContain("wartet auf Mensch");
   });

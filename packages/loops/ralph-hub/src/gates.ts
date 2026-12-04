@@ -2,7 +2,7 @@ import { epicFileOf, gitSource, guardViolations, parseAllow, scriptChanges, test
 import type { CommandResult } from "./shell.ts";
 
 /**
- * Gates des Dark-Laufs, die aus dem Basis-Stand lesen: `.ralph-gates.json` (T104.1/A7) und die Wächter-Prüfung
+ * Gates des Dark-Laufs, die aus dem Basis-Stand lesen: `.ralph-gates.json` (T105.1/A7) und die Wächter-Prüfung
  * (guard.ts) vor dem Merge. Jede Funktion liefert den Blockgrund oder `null`; der Lauf (dark.ts) wirft daraus `Blocked`.
  */
 export const clip = (s: string, max = 200) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
@@ -58,7 +58,7 @@ export async function baseGateProblem(env: GateEnv, baseSha: string): Promise<st
 }
 
 /**
- * T104.1: Jede neu als erledigt gemeldete Aufgabe besteht das volle Gate (aus dem Basis-Stand), bevor der Lauf
+ * T105.1: Jede neu als erledigt gemeldete Aufgabe besteht das volle Gate (aus dem Basis-Stand), bevor der Lauf
  * weitermacht. Rot: die Aufgabe ist wieder offen, der Grund steht in den notes; nach 3 Versuchen Blockgrund.
  */
 export async function taskGateProblem(env: GateEnv): Promise<string | null> {

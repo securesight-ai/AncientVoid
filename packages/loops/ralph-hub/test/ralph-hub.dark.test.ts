@@ -270,7 +270,7 @@ describe("Startvertrag und Wächter im Lauf", () => {
   };
   const GATES = JSON.stringify({ perTask: [["sh", "-c", "test ! -f src/change.txt || grep -q line src/change.txt"]] });
 
-  it("T104.1: rotes Gate je Aufgabe öffnet sie wieder, der nächste Zug behebt es", async () => {
+  it("T105.1: rotes Gate je Aufgabe öffnet sie wieder, der nächste Zug behebt es", async () => {
     commitBase({ ".ralph-gates.json": GATES });
     world.behave({ work: "gated-once" });
     const run = await world.start();
@@ -291,7 +291,7 @@ describe("Startvertrag und Wächter im Lauf", () => {
     expect(await (await world.start()).end()).toMatchObject({ status: "merged" });
   });
 
-  it("T104.1: bleibt das Gate rot, endet der Lauf blockiert statt zu mergen", async () => {
+  it("T105.1: bleibt das Gate rot, endet der Lauf blockiert statt zu mergen", async () => {
     commitBase({ ".ralph-gates.json": GATES });
     world.behave({ work: "gated" });
     const run = await world.start();
@@ -299,7 +299,7 @@ describe("Startvertrag und Wächter im Lauf", () => {
     expect(world.gh().prs).toHaveLength(0);
   });
 
-  it("T104.4: gesperrte Folgeaufgabe — der Lauf macht die freie Aufgabe fertig und meldet „wartet auf Mensch“", async () => {
+  it("T105.4: gesperrte Folgeaufgabe — der Lauf macht die freie Aufgabe fertig und meldet „wartet auf Mensch“", async () => {
     commitBase({ "epics/EPIC-X-beispiel.md": "# EPIC-X\n\n**Status:** freigegeben\n\n## Aufgaben\n\n- [ ] **T1.1** Erste\n- [ ] **T1.2** Zweite Deps=Mensch:ADR-0999\n\n## Akzeptanzkriterien\n\n- Erste tut etwas.\n" });
     const run = await world.start();
     expect(await run.end()).toMatchObject({ status: "merged" });

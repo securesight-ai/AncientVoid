@@ -53,7 +53,7 @@ export interface DarkCursor {
   fingerprint?: string;
   /** Beginn der laufenden Wartephase (Epoch-ms) für ihr Zeitlimit. */
   since?: number;
-  /** T104.1: Aufgaben, deren Gate je Aufgabe schon grün war, und Fehlschläge je Aufgabe. */
+  /** T105.1: Aufgaben, deren Gate je Aufgabe schon grün war, und Fehlschläge je Aufgabe. */
   gated?: string[];
   taskFails?: Record<string, number>;
   /** Einmal neu angestoßene CI-Jobs: die alten Check-Seiten zählen nicht mehr als Urteil. */
@@ -99,9 +99,9 @@ export interface DarkHost {
   tasksOpen(): string | null;
   /** Startvertrag am Basis-Stand (Sha): offene Punkte; leer = bereit. */
   readiness(ref: string): string[];
-  /** T104.4: Aufgaben, die auf einen Menschen warten (`Deps=Mensch`), oder null. */
+  /** T105.4: Aufgaben, die auf einen Menschen warten (`Deps=Mensch`), oder null. */
   waiting(): string | null;
-  /** T104.1: erledigt gemeldete Aufgaben zurück auf offen, mit Grund in den notes. */
+  /** T105.1: erledigt gemeldete Aufgaben zurück auf offen, mit Grund in den notes. */
   reopenTasks(ids: string[], note: string): void;
   /** „neu beginnen“ statt einen früheren Branch weiterzuführen. */
   fresh: boolean;
@@ -313,7 +313,7 @@ export class DarkRun {
     this.ready(baseSha, `Branch ${branch} eines früheren Laufs weitergeführt`);
   }
 
-  /** Gates aus gates.ts (A7 Basis rot?, T104.1 Gate je Aufgabe, Wächter vor dem Merge): ein Grund heißt `blocked`. */
+  /** Gates aus gates.ts (A7 Basis rot?, T105.1 Gate je Aufgabe, Wächter vor dem Merge): ein Grund heißt `blocked`. */
   private blockOn(reason: string | null): void {
     if (reason) throw new Blocked("verify", reason);
   }
