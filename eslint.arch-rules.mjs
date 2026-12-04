@@ -25,6 +25,7 @@ export const P101_BOUNDARY_RULE_NAMES = Object.freeze([
   "domain-rein",
   "application-ohne-infra",
   "presentation-ohne-infra",
+  "presentation-ohne-io",
   "features-isoliert",
   "verdrahtung-nur-in-composition",
   "composition-nur-aus-main",
@@ -251,6 +252,10 @@ export function buildRestrictedImportFlatConfigs() {
     },
   ];
 
+  const ioPaths = ["fs", "node:fs", "fs/promises", "node:fs/promises", "child_process", "node:child_process"].map((name) => ({
+    name,
+    message: "presentation-ohne-io: presentation/ macht kein Datei- oder Prozess-I/O (node:fs, child_process) — über einen application-Port.",
+  }));
   const sharedRegex = String.raw`shared\/(?!(?:${sharedAllowlistBuckets().join("|")})(?:\/|$))`;
   const crossFeature = {
     // Genau zwei Ebenen hoch + fremdes Segment (nicht ../../../shared|composition).
@@ -326,7 +331,7 @@ export function buildRestrictedImportFlatConfigs() {
         "no-restricted-imports": [
           "error",
           {
-            paths: diPaths,
+            paths: [...diPaths, ...ioPaths],
             patterns: [
               {
                 group: ["**/infrastructure/**"],

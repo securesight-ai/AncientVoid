@@ -3,7 +3,7 @@
  * Checked by `npm run check:arch`. Change rules with the matching ADR.
  *
  * P101 layer/DI rules (T101.3): domain-rein, application-ohne-infra,
- * presentation-ohne-infra, features-isoliert, verdrahtung-nur-in-composition,
+ * presentation-ohne-infra, presentation-ohne-io, features-isoliert, verdrahtung-nur-in-composition,
  * composition-nur-aus-main, keine-di-container, features-nicht-in-app,
  * shared-nur-ausnahmeliste. Fixture violations live under test/fixtures/arch/.
  * ADR-0020 rules stay while packages/core exists.
@@ -142,6 +142,13 @@ module.exports = {
       comment: "presentation/ must not import infrastructure/ (use application ports).",
       from: { path: F + "presentation/" },
       to: { path: "/infrastructure/" },
+    },
+    {
+      name: "presentation-ohne-io",
+      severity: "error",
+      comment: "presentation/ does no file or process I/O (node:fs, child_process): go through application ports.",
+      from: { path: F + "presentation/" },
+      to: { dependencyTypes: ["core"], path: "^(?:node:)?(?:fs|fs/promises|child_process)$" },
     },
     {
       name: "features-isoliert",
