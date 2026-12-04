@@ -32,6 +32,7 @@ export class PlayerBridge {
   private eventSink: ((event: PlayerEvent) => void) | null = null;
   private readonly capabilities = new Set<string>();
   private statusCache: BridgeStatus = { status: "starting", capabilities: [], device: "ok" };
+  private lastSnapshot: Record<string, unknown> | null = null;
   private pumpAbort: AbortController | null = null;
   private stopped = false;
 
@@ -72,7 +73,14 @@ export class PlayerBridge {
   /** Zustand aus cliamp (K5: voller Snapshot hier, nie als Event). */
   async state(): Promise<Record<string, unknown> | null> {
     const res = await this.safeJson(["remote", "state"]);
-    return (res as { snapshot?: Record<string, unknown> } | null)?.snapshot ?? null;
+    const snap = (res as { snapshot?: Record<string, unknown> } | null)?.snapshot ?? null;
+    if (snap && Object.keys(snap).length > 0) {
+      this.lastSnapshot = snap;
+      return snap;
+    }
+    // BUG-0352 (Issue #784): cliamp antwortet unter Last gelegentlich mit leerem
+    // stdout (exit 0) — der letzte bekannte Zustand bleibt sichtbar statt zu flackern.
+    return this.lastSnapshot;
   }
 
   /** Wartet sichtbar, bis der Daemon ein Medium meldet (BUG-0351) — ohne Beweis kein Start. */

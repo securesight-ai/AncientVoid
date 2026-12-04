@@ -15,6 +15,9 @@ class FakeTransport implements CliampTransport {
   alive = true;
   capabilities: Json[] = [{ name: "play", description: "", async: true, parameters: [] }, { name: "device", description: "", async: true, parameters: ["name"] }];
   deviceListText = "* default\n";
+  // BUG-0352: simuriert den echten Daemon, der unter Last mit leerem stdout antwortet
+  // (exit 0, nicht parsebar) — der Transport wirft beim Parse, wie im Leben.
+  emptyState = false;
   // BUG-0351: >0 means „gemeldet geladen erst nach N Blicken auf den Zustand nach open“.
   loadAfterPolls = 0;
   private lineCb: ((line: string) => void) | null = null;
@@ -28,6 +31,7 @@ class FakeTransport implements CliampTransport {
     if (!this.alive) throw new Error("connect:ENOENT");
     if (args[1] === "capabilities") return { version: 2, ok: true, result: this.capabilities };
     if (args[1] === "state") {
+      if (this.emptyState) throw new Error("Unexpected end of JSON input");
       if (this.opened && this.loadAfterPolls > 0) this.stateAfterOpen += 1;
       const loaded = !this.opened || this.loadAfterPolls <= 0 || this.stateAfterOpen >= this.loadAfterPolls;
       return { version: 2, ok: true, snapshot: loaded ? { state: "stopped", track: { title: "attrappe" } } : { state: "stopped" } };
@@ -184,5 +188,15 @@ describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
     expect(t.okSent.some((a) => a[0] === "open")).toBe(true);
     const hist = await bridge.pastes();
     expect(hist.at(-1)).toMatchObject({ ok: false });
+  });
+
+  it("BUG-0352: cliamp antwortet unter Last leer — die Brücke hält den letzten bekannten Zustand, der Mini-Player flackert nicht", async () => {
+    const t = new FakeTransport();
+    const bridge = new PlayerBridge({ transport: t, dataDir: await dataDir() });
+    await bridge.start();
+    const first = await bridge.state();
+    expect((first as { track?: { title?: string } } | null)?.track?.title).toBe("attrappe");
+    t.emptyState = true;
+    expect(await bridge.state()).toEqual(first);
   });
 });
