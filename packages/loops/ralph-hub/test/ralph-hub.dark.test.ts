@@ -268,7 +268,7 @@ describe("Startvertrag und Wächter im Lauf", () => {
     world.git(world.dir, "commit", "-q", "-m", "base");
     world.git(world.dir, "push", "-q", "origin", "main");
   };
-  const GATES = JSON.stringify({ perTask: [["grep", "-q", "line", "src/change.txt"]] });
+  const GATES = JSON.stringify({ perTask: [["sh", "-c", "test ! -f src/change.txt || grep -q line src/change.txt"]] });
 
   it("T104.1: rotes Gate je Aufgabe öffnet sie wieder, der nächste Zug behebt es", async () => {
     commitBase({ ".ralph-gates.json": GATES });
@@ -277,6 +277,18 @@ describe("Startvertrag und Wächter im Lauf", () => {
     expect(await run.end()).toMatchObject({ status: "merged" });
     expect(run.payloads("loop.info").some((p) => String(p.tasks ?? "").includes("T1.1"))).toBe(true);
     expect(readFileSync(world.agentLog, "utf8").split("\n").filter((l) => l.startsWith("work ")).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("A7: ist die Basis schon rot, meldet der Start das — der Agent bekommt keine Aufgabe", async () => {
+    commitBase({ ".ralph-gates.json": JSON.stringify({ perTask: [["sh", "-c", "echo kaputt >&2; exit 1"]] }) });
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("Basis ist schon rot") });
+    expect(existsSync(world.agentLog) ? readFileSync(world.agentLog, "utf8") : "").not.toContain("work ");
+  });
+
+  it("A7: Setup-Befehle laufen vor dem Basis-Gate, danach die Gates", async () => {
+    commitBase({ ".ralph-gates.json": JSON.stringify({ setup: [["sh", "-c", "echo ok > \"$(git rev-parse --git-dir)/setup-lief\""]], perTask: [["sh", "-c", "test -f \"$(git rev-parse --git-dir)/setup-lief\""]] }) });
+    expect(await (await world.start()).end()).toMatchObject({ status: "merged" });
   });
 
   it("T104.1: bleibt das Gate rot, endet der Lauf blockiert statt zu mergen", async () => {

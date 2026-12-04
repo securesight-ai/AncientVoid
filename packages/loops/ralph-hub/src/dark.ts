@@ -168,14 +168,19 @@ const COMMAND_TIMEOUT_MS = 120_000;
 const TASK_GATE_TIMEOUT_MS = 1_800_000;
 const TASK_GATE_TRIES = 3;
 
-/** `.ralph-gates.json`: `{ "perTask": [["npm","test"], …] }` — argv-Listen, keine Shell. */
-function parseGates(text: string | null): string[][] {
-  if (!text) return [];
+/**
+ * `.ralph-gates.json`: `{ "setup": [["npm","ci"]], "perTask": [["npm","test"], …] }` — argv-Listen, keine Shell.
+ * `setup` läuft einmal vor dem Basis-Gate, `perTask` nach jeder Aufgabe (und einmal auf der Basis).
+ */
+function parseGates(text: string | null): { setup: string[][]; perTask: string[][] } {
+  const empty = { setup: [], perTask: [] };
+  if (!text) return empty;
+  const list = (raw: unknown): string[][] => (Array.isArray(raw) ? raw.filter((a): a is string[] => Array.isArray(a) && a.length > 0 && a.every((x) => typeof x === "string")) : []);
   try {
-    const raw = (JSON.parse(text) as { perTask?: unknown }).perTask;
-    return Array.isArray(raw) ? raw.filter((a): a is string[] => Array.isArray(a) && a.length > 0 && a.every((x) => typeof x === "string")) : [];
+    const doc = JSON.parse(text) as { setup?: unknown; perTask?: unknown };
+    return { setup: list(doc.setup), perTask: list(doc.perTask) };
   } catch {
-    return [];
+    return empty;
   }
 }
 /** `git push` fährt die Hooks des Projekts (hier Lint und Typecheck) mit. */
@@ -330,6 +335,7 @@ export class DarkRun {
       await this.worktreeCommand(["git", "worktree", "add", "-b", branch, workDir, baseSha]);
     }
     this.h.cursor.baseSha = baseSha;
+    await this.baseGate(baseSha);
     this.h.branchReady(false);
     this.ready(baseSha, `Branch ${branch} von origin/${limits.baseBranch} im eigenen Worktree`);
   }
@@ -371,6 +377,19 @@ export class DarkRun {
     if (feedback) this.h.cursor.feedback = feedback;
     this.h.reopen(feedback);
     this.ready(baseSha, `Branch ${branch} eines früheren Laufs weitergeführt`);
+  }
+
+  /**
+   * A7: Vor der ersten Aufgabe läuft die Basis einmal durch dieselben Gates wie später jede Aufgabe. Ist sie schon rot,
+   * meldet der Start das, statt dass jede Aufgabe an einem fremden Fehler scheitert.
+   */
+  private async baseGate(baseSha: string): Promise<void> {
+    const raw = await this.run(["git", "show", `${baseSha}:.ralph-gates.json`]);
+    const { setup, perTask } = parseGates(raw.code === 0 ? raw.stdout : null);
+    for (const argv of [...setup, ...perTask]) {
+      const result = await this.run(argv, TASK_GATE_TIMEOUT_MS);
+      if (result.code !== 0) throw new Blocked("verify", `Basis ist schon rot (${baseSha.slice(0, 8)}): ${clip(argv.join(" "), 60)} — ${firstLine(result.stderr || result.stdout)}; erst die Basis heilen, dann starten`);
+    }
   }
 
   /** Startvertrag gegen den Basis-Stand, nicht gegen den Checkout: ein veralteter Arbeitsbaum entscheidet nichts. */
@@ -426,7 +445,7 @@ export class DarkRun {
     const fresh = this.h.doneTasks().filter((t) => !(cursor.gated ?? []).includes(t));
     if (fresh.length === 0 || !cursor.baseSha) return;
     const raw = await this.run(["git", "show", `${cursor.baseSha}:.ralph-gates.json`]);
-    const gates = parseGates(raw.code === 0 ? raw.stdout : null);
+    const gates = parseGates(raw.code === 0 ? raw.stdout : null).perTask;
     if (gates.length === 0) {
       cursor.gated = [...(cursor.gated ?? []), ...fresh];
       this.h.save();
@@ -550,7 +569,7 @@ export class DarkRun {
       const baseScripts = await this.run(["git", "show", `${base}:package.json`]);
       const headScripts = await this.run(["git", "show", `${head}:package.json`]);
       const gatesText = await this.run(["git", "show", `${base}:.ralph-gates.json`]);
-      const changed = scriptChanges(baseScripts.code === 0 ? baseScripts.stdout : null, headScripts.code === 0 ? headScripts.stdout : "", parseGates(gatesText.code === 0 ? gatesText.stdout : null));
+      const changed = scriptChanges(baseScripts.code === 0 ? baseScripts.stdout : null, headScripts.code === 0 ? headScripts.stdout : "", parseGates(gatesText.code === 0 ? gatesText.stdout : null).perTask);
       if (changed.length > 0 && !(allow[this.h.target] ?? []).includes("package.json#scripts")) hits.push(...changed.map((k) => `M package.json (Skript ${k})`));
     }
     if (hits.length) {

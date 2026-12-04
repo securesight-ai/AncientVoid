@@ -1,11 +1,119 @@
 {
+  "setup": [
+    [
+      "npm",
+      "ci"
+    ]
+  ],
   "perTask": [
-    ["npm", "test"],
-    ["npm", "run", "lint"],
-    ["npm", "run", "typecheck"],
-    ["npm", "run", "check:max-lines"],
-    ["npm", "run", "check:feature-cycles"],
-    ["npm", "run", "check:di"],
-    ["npm", "run", "check:arch"]
+    [
+      "npm",
+      "test"
+    ],
+    [
+      "npm",
+      "run",
+      "lint"
+    ],
+    [
+      "npm",
+      "run",
+      "typecheck"
+    ],
+    [
+      "npm",
+      "run",
+      "check:eslint-disable-arch"
+    ],
+    [
+      "npm",
+      "run",
+      "check:adapter-matrix"
+    ],
+    [
+      "npm",
+      "run",
+      "check:secrets"
+    ],
+    [
+      "npm",
+      "run",
+      "check:media"
+    ],
+    [
+      "npm",
+      "run",
+      "check:commits"
+    ],
+    [
+      "npm",
+      "run",
+      "check:arch"
+    ],
+    [
+      "npm",
+      "run",
+      "check:arch-ratchet"
+    ],
+    [
+      "npm",
+      "run",
+      "check:feature-cycles"
+    ],
+    [
+      "npm",
+      "run",
+      "check:max-lines"
+    ],
+    [
+      "npm",
+      "run",
+      "check:shared-allowlist"
+    ],
+    [
+      "npm",
+      "run",
+      "check:di"
+    ],
+    [
+      "npm",
+      "run",
+      "check:workspace-links"
+    ],
+    [
+      "npm",
+      "run",
+      "check:epics"
+    ],
+    [
+      "npm",
+      "run",
+      "check:ids"
+    ],
+    [
+      "npm",
+      "run",
+      "check:names"
+    ],
+    [
+      "npm",
+      "run",
+      "check:context"
+    ],
+    [
+      "npm",
+      "run",
+      "check:knip"
+    ],
+    [
+      "npm",
+      "run",
+      "check:skills"
+    ],
+    [
+      "npm",
+      "run",
+      "check:i18n"
+    ]
   ]
 }
