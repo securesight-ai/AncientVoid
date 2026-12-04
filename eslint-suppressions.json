@@ -1,0 +1,157 @@
+{
+  "apps/hub/src/features/access/presentation/broker-link.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/approvals/presentation/permission-bridge.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/attachments/presentation/raw-file.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/automations/presentation/automations-service.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/browser/presentation/browser.routes.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/code/presentation/code.routes.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/code/presentation/raw-file.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/connections/presentation/connections.routes.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/devices/presentation/device.routes.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/factory/presentation/factory.routes.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/forge/presentation/forge-service.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/graph/presentation/graph.routes.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/hostmetrics/presentation/probes.ts": {
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/hub/src/features/inference/presentation/inference.routes.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/media/presentation/media.routes.ts": {
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/hub/src/features/prompts/presentation/enhance.ts": {
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/hub/src/features/prompts/presentation/optimizer-feedback.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/prompts/presentation/project-context.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/prompts/presentation/repo-facts.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/reviews/presentation/git-context.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/runs/presentation/evaluation-launcher.ts": {
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/hub/src/features/search/presentation/search.ts": {
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/hub/src/features/system/presentation/deployment.ts": {
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/hub/src/features/team/presentation/team-pairing-service.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/terminal/presentation/herdr-target.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/terminal/presentation/local-shells.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/terminal/presentation/pty-resize.ts": {
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/hub/src/features/terminal/presentation/terminal.routes.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/voice/presentation/stt-stream.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/voice/presentation/stt.routes.ts": {
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/hub/src/features/workspace/presentation/project-create.routes.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  }
+}
