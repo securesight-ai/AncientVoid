@@ -6,6 +6,7 @@ import type { DropPoint } from "../windows/drag.ts";
 import { closeTile, cycleLayout, focusTile, isLayoutFixed, LAYOUT_LABELS, LAYOUTS, resizeTile, setLayout, setLayoutFixed, swapWith, tileCount, tileFractions, visibleTiles, type Layout, type TileRef, type Workspace } from "./tiles.ts";
 import { ariaCombo, comboLabel, registerShortcut } from "../../shared/shortcuts/registry.ts";
 import { Button, Chip } from "../../shared/ui/index.ts";
+import { MiniPlayer } from "../media/MiniPlayer.tsx";
 
 /** Tiles below this height start with the controls folded (P18 premortem 3). */
 const COMPACT_TILE_PX = 800;
@@ -143,6 +144,9 @@ export function TileWorkspace({
         >
           <span class="tile-glyph layout-fix" aria-hidden="true"><span /></span>
         </Button>
+        {/* EPIC-P104 / BUG-0353: der Mini-Player sitzt rechts neben den Layout-Buttons —
+         * ohne aktives Medium rendert er null, die Leiste bleibt unverändert. */}
+        <MiniPlayer />
         {/* Dieselben Aktionen wie die Tastenkürzel, damit sie auch per Tipp gehen (Tablet, Touch). */}
         <div class="tile-actions" role="group" aria-label={t("workspace.tile_actions")}>
           <Chip title={`Fokus auf die vorige Kachel (${comboLabel("workspace.tile-1")}–4 wählt direkt)`} data-shortcut="workspace.tile-1" disabled={count < 2} onClick={() => onChange(focusTile(ws, (ws.focus + count - 1) % count))}>

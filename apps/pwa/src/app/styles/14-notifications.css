@@ -379,8 +379,16 @@
 .notif-panel.corner {
   right: max(8px, env(safe-area-inset-right));
 }
+/* Sitzt die Glocke im Fenstereck (main.tsx: Liste eingeklappt oder schmaler als 1280 px),
+ * hält die Kachelleiste rechts 48 px frei — sonst läge ihr rechtes Ende unter der Glocke
+ * (BUG-0353: die Lauter-Taste des Mini-Players reichte dort unter die Glocke). */
 .split.list-collapsed .tile-bar {
   padding-right: 48px;
+}
+@media not all and (min-width: 1280px) {
+  .split .tile-bar {
+    padding-right: 48px;
+  }
 }
 
 /* Tooltip (shared/Tooltip.tsx): Hover/Fokus am Desktop, Gedrückthalten am Handy. */

@@ -43,7 +43,7 @@ test.describe("Medien-Hub (P104)", () => {
     await expect(app.getByRole("listitem").filter({ hasText: "E2E Video" })).toBeVisible({ timeout: 10_000 });
   });
 
-  test("Mini-Player im Kopf: Titel, Zustand und Schalter neben den Icon-Buttons (Nutzerauftrag 04.12.) @desktop", async ({ app }, info) => {
+  test("Mini-Player rechts der Layout-Buttons: Titel, Zustand und Schalter (Nutzerauftrag 04.12.) @desktop", async ({ app }, info) => {
     test.skip(info.project.name === "mobile", "Am Handy ist der Kopf schon belegt (Glocken-Overlay, Fenstersteuerung) — der Mini-Player beginnt mit der Tablet-Stufe.");
     await dockGo(app, "Medien");
     await app.getByRole("tab", { name: "YouTube" }).click();
@@ -59,10 +59,22 @@ test.describe("Medien-Hub (P104)", () => {
     // Lauter/leiser gehen durchs Kontroll-Fenster (volume.adjust) — die Attrappe quittiert.
     await mini.getByRole("button", { name: "Lauter" }).click();
     await expect(mini).toBeVisible();
-    // BUG-0353: der Mini-Player gehört zur Button-Gruppe im Kopf, nicht an den Rand
-    // der Listenspalte — er muss rechts vom Status-Button sitzen.
-    const statusBox = await app.getByRole("button", { name: "Status" }).boundingBox();
+    // BUG-0353: der Mini-Player gehört in die Kachelleiste, rechts von den Layout-Buttons in
+    // derselben Reihe — nicht ans Ende der Icon-Reihe der Listenspalte (dort saß er rechts von
+    // der Glocke und die Spalte schnitt seine Tasten ab).
+    const bar = app.getByRole("toolbar", { name: "Kachel-Layout" });
+    await expect(bar.getByTestId("media-mini")).toBeVisible();
+    const lastLayoutBox = await bar.locator(".tile-layout-btn").last().boundingBox();
     const miniBox = await mini.boundingBox();
-    expect(statusBox && miniBox && miniBox.x >= statusBox.x + statusBox.width).toBe(true);
+    expect(lastLayoutBox && miniBox && miniBox.x >= lastLayoutBox.x + lastLayoutBox.width, "Mini beginnt rechts vom letzten Layout-Button").toBe(true);
+    expect(lastLayoutBox && miniBox && miniBox.y < lastLayoutBox.y + lastLayoutBox.height && miniBox.y + miniBox.height > lastLayoutBox.y, "Mini liegt in der Reihe der Layout-Buttons").toBe(true);
+    // Unter 1280 px sitzt die Glocke im Fenstereck vor dem rechten Ende der Kachelleiste:
+    // die Leiste hält den Platz frei, der Mini-Player endet links von ihr.
+    await app.setViewportSize({ width: 1200, height: 720 });
+    const cornerBellBox = await app.locator(".notif-bell.corner").boundingBox();
+    const narrowBox = await mini.boundingBox();
+    expect(cornerBellBox && narrowBox && narrowBox.x + narrowBox.width <= cornerBellBox.x, "Mini endet links von der Eck-Glocke").toBe(true);
+    await mini.getByRole("button", { name: "Lauter" }).click();
+    await expect(mini).toBeVisible();
   });
 });
