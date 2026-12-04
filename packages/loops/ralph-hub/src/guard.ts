@@ -16,8 +16,16 @@ const PROTECTED: readonly { pattern: string; addOk?: boolean }[] = [
   { pattern: ".github/" },
   // Eingefrorene Messartefakte (Digest-Tests): ein Lauf schreibt sie nie um.
   { pattern: "scripts/eval/" },
-  { pattern: "*.sha256" },
-  { pattern: ".husky/" },
+  { pattern: "**/*.sha256" },
+  { pattern: ".githooks/" },
+  { pattern: "knip.json" },
+  { pattern: "vitest.config." },
+  { pattern: "**/tsconfig" },
+  { pattern: "scripts/slow-tests.json" },
+  { pattern: "scripts/vitest-set.mjs" },
+  { pattern: "scripts/epic-status.mjs" },
+  { pattern: ".max-lines-exceptions.json" },
+  { pattern: ".feature-cycles-baseline.json" },
   { pattern: ".shared-allowlist.json" },
   { pattern: ".ralph-guard-allow.json" },
   { pattern: ".ralph-gates.json" },
@@ -34,8 +42,33 @@ const PROTECTED: readonly { pattern: string; addOk?: boolean }[] = [
   { pattern: "docs/adr/", addOk: true },
 ];
 
-const globToRegExp = (pattern: string): RegExp =>
-  new RegExp(`^${pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*")}`);
+/** `**\/` am Anfang: in jeder Tiefe. `*`: ein Pfadsegment-Teil. Sonst Präfix. */
+const globToRegExp = (pattern: string): RegExp => {
+  const deep = pattern.startsWith("**/");
+  const body = (deep ? pattern.slice(3) : pattern).replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*");
+  return new RegExp(`^${deep ? "(?:.*/)?" : ""}${body}`);
+};
+
+/**
+ * `package.json`-Skripte, die prüfen: test, lint, typecheck, gate, `check:*` (samt pre/post) und jedes Skript,
+ * das `.ralph-gates.json` aufruft. Rückgabe: Skripte, die zwischen Basis und Head geändert, neu oder entfernt wurden.
+ */
+export function scriptChanges(baseText: string | null, headText: string | null, gates: readonly (readonly string[])[]): string[] {
+  const scripts = (text: string | null): Record<string, string> => {
+    try {
+      const raw = text ? (JSON.parse(text) as { scripts?: unknown }).scripts : undefined;
+      return typeof raw === "object" && raw !== null ? (raw as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  };
+  if (baseText === null) return [];
+  const before = scripts(baseText);
+  const after = scripts(headText);
+  const named = new Set(gates.flatMap((g) => (g[0] === "npm" ? (g[1] === "run" ? [g[2]] : g[1] === "test" || g[1] === "t" ? ["test"] : []) : [])).filter((n): n is string => n !== undefined));
+  const checks = (name: string): boolean => /^(?:pre|post)?(?:test|lint|typecheck|gate)$/.test(name) || /^(?:pre|post)?check:/.test(name) || named.has(name) || named.has(name.replace(/^(?:pre|post)/, ""));
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((k) => checks(k) && before[k] !== after[k]);
+}
 
 export interface Change {
   /** git --name-status: A, M, D, T, … (ohne Rename-Erkennung). */
