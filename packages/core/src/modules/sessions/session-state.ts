@@ -17,7 +17,7 @@ export {
   limitWindow,
   limitFailureInEvents,
   type SteerMeta,
-  type PendingErrorDraft,
+  
   type LiveSession,
   type SessionCreateOptions,
 } from "./domain/session-state.ts";

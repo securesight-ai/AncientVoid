@@ -3,7 +3,7 @@ import type { HubDatabase } from "../../platform/index.ts";
 import { SessionQueue, type QueuedPrompt, type SessionQueueStore } from "./domain/session-queue.ts";
 import type { Clock, IdFactory } from "./domain/clock.ts";
 
-export { SessionQueue, type QueuedPrompt, type SessionQueueStore } from "./domain/session-queue.ts";
+export { SessionQueue, type QueuedPrompt,  } from "./domain/session-queue.ts";
 
 interface QueueRow {
   id: string;
@@ -21,12 +21,12 @@ export const systemClock: Clock = {
   nowIso: () => new Date().toISOString(),
 };
 
-export const cryptoIds: IdFactory = {
+const cryptoIds: IdFactory = {
   newId: () => randomUUID(),
 };
 
 /** SQLite-Persistenz der Prompt-Warteschlange (K7) — infrastructure, nicht Domain. */
-export class SqliteSessionQueueStore implements SessionQueueStore {
+class SqliteSessionQueueStore implements SessionQueueStore {
   private readonly db: HubDatabase;
 
   constructor(db: HubDatabase) {

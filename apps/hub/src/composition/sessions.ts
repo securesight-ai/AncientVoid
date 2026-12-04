@@ -25,9 +25,7 @@ import {
 import { createSessionsFeature, type SessionsFeature } from "../features/sessions/index.ts";
 import {
   sessionAuthFrom,
-  sessionContextFrom,
   type SessionAuth,
-  type SessionContext,
 } from "../shared/session/index.ts";
 
 export interface WireSessionsInput {
@@ -83,11 +81,6 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
   // onDecision → applyApprovedSteer verdrahtet createHubApp (auch Tests ohne wireSessions).
 
   return { api, feature: createSessionsFeature({ api }) };
-}
-
-/** T101.21: Read-only Port für code/forge/reviews/files u. a. */
-export function wireSessionContext(sessions: SessionsService): SessionContext {
-  return sessionContextFrom(sessions);
 }
 
 /** T101.21: Auth-Port (E2) aus TokenService. */

@@ -42,5 +42,5 @@ export function createSessionsFeature(deps: SessionsDeps): SessionsFeature {
   };
 }
 
-export type { SessionsApi } from "./application/ports.ts";
-export { TailAccess } from "./presentation/tail-access.ts";
+;
+;

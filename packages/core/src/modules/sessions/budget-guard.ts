@@ -1,1 +1,1 @@
-export { BudgetGuard, type BudgetHost } from "./domain/budget-guard.ts";
+export { BudgetGuard,  } from "./domain/budget-guard.ts";

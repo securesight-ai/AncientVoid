@@ -3,7 +3,7 @@
  * Geräte-Token prüfen/identifizieren; Implementierung von TokenService
  * über Composition (kein Import aus @ancientvoid/core hier).
  */
-export interface SessionAuthIdentity {
+interface SessionAuthIdentity {
   label: string;
   capabilities: string[];
 }

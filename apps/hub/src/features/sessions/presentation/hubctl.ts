@@ -4,7 +4,7 @@
  */
 import type { NormalizedEvent } from "@ancientvoid/contracts";
 
-export interface HubctlSessionRow {
+interface HubctlSessionRow {
   id: string;
   adapter: string;
   project: string;
@@ -16,7 +16,7 @@ export interface HubctlSessionRow {
 
 export type HubctlApi = <T>(path: string, init?: RequestInit) => Promise<T>;
 
-export function formatSessionRow(s: HubctlSessionRow): string {
+function formatSessionRow(s: HubctlSessionRow): string {
   const short = s.id.slice(0, 8);
   return `${short}  ${s.status.padEnd(18)} ${s.adapter.padEnd(10)} ${(s.workspaceMode ?? "unknown").padEnd(8)} #${String(s.lastSeq).padEnd(6)} ${s.project}`;
 }

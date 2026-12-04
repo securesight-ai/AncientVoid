@@ -3,7 +3,6 @@
  * Gehören dem Verbraucher; Composition bindet Implementierungen.
  */
 import type {
-  ApprovalRequest,
   HubNotification,
   SessionRecord,
   WorkerRunner,
@@ -37,11 +36,6 @@ export type AdapterPort = AdapterRegistry;
  * Rückweg: Composition abonniert `onDecision` (kein Callback nachträglich).
  */
 export type ApprovalGate = ApprovalService;
-
-export type ApprovalDecisionListener = (
-  request: ApprovalRequest,
-  decidedByLabel: string,
-) => void | Promise<void>;
 
 /** Worktree-/Checkout-Isolation — erfüllt von WorktreeManager. */
 export type Workplace = WorktreeManager;

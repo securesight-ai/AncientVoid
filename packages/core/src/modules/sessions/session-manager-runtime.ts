@@ -35,7 +35,7 @@ import type { SessionRepository } from "./application/ports.ts";
 import { SessionQueries, type AdapterUsageSnapshot } from "./application/session-queries.ts";
 import { SqliteSessionRepository } from "./infrastructure/sqlite-session-repository.ts";
 import type { SessionManagerOptions } from "./session-manager-options.ts";
-export type { SessionManagerObservability, SessionManagerOptions } from "./session-manager-options.ts";
+export type {  SessionManagerOptions } from "./session-manager-options.ts";
 export type { AdapterUsageSnapshot } from "./application/session-queries.ts";
 
 /** Session records, worker context and event projection shared by the lifecycle. */
