@@ -3,6 +3,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { AdapterContext, LoopDarkCriterion, LoopDarkGate, LoopDarkGateName, LoopDarkLimits, LoopDarkOutcome, LoopDarkPrevious, LoopSessionStarter } from "@ancientvoid/contracts";
 import { evaluateChecks, parsePrList, parsePrView, PR_FIELDS, PR_VIEW_FIELDS, type Check, type PullRequest } from "./github.ts";
+import { epicFileOf, guardViolations, parseAllow, type Change } from "./guard.ts";
 import { composeCriteria } from "./plan.ts";
 import { runCommand, type CommandResult } from "./shell.ts";
 
@@ -452,10 +453,27 @@ export class DarkRun {
       lines += Number(added) + Number(deleted);
     }
     if (!(lines <= limits.maxDiffLines)) throw new Blocked("verify", `Diff zu groß: ${lines} Zeilen, erlaubt ${limits.maxDiffLines}`, "work");
+    await this.guardFiles(limits, base, head);
     await this.noBaseConflict(limits, head);
     this.h.cursor.headSha = head;
     this.gateEvent("verify", "green", `${total} Commit(s), ${lines} Zeilen`);
     this.enter("review");
+  }
+
+  /**
+   * Wächter-Dateien (guard.ts): Prüfskripte, Allowlist, Regeln, ADR-Status, Review-/Dark-Code und die
+   * Epic-Datei des Ziels ändert kein Lauf. Ausnahmen stehen im Basis-Stand, nie im Lauf-Branch.
+   */
+  private async guardFiles(limits: LoopDarkLimits, base: string, head: string): Promise<void> {
+    const raw = await this.must("verify", ["git", "diff", "--name-status", "--no-renames", "-z", `origin/${limits.baseBranch}...${head}`]);
+    const parts = raw.stdout.split("\0").filter(Boolean);
+    const changes: Change[] = [];
+    for (let i = 0; i + 1 < parts.length; i += 2) changes.push({ status: parts[i]![0]!, path: parts[i + 1]! });
+    const allowText = await this.run(["git", "show", `${base}:.ralph-guard-allow.json`]);
+    const hits = guardViolations(changes, this.h.target, parseAllow(allowText.code === 0 ? allowText.stdout : null), epicFileOf(this.work, this.h.target));
+    if (hits.length) {
+      throw new Blocked("verify", `Wächter-Dateien geändert (${hits.slice(0, 5).map((h) => clip(h, 80)).join(", ")}${hits.length > 5 ? ` +${hits.length - 5}` : ""}) — das gibt nur ein Mensch frei (.ralph-guard-allow.json im Basis-Stand)`);
+    }
   }
 
   /** ADR-0129 §3: frische State-Datei, Zeitlimit, nur `wartend` ist grün. */

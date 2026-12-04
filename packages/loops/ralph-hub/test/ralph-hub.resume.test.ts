@@ -110,14 +110,15 @@ describe("AC-P91-12: neuer Lauf am selben Ziel", () => {
   });
 
   it("der Auftrag des früheren Laufs gilt weiter, auch ohne ihn neu zu tippen", async () => {
+    world.defineBug();
     world.setGh({ checks: [check("FAILURE")] });
-    const first = await world.start({ goal: "Baue den Export", options: { target: "export-csv" } });
+    const first = await world.start({ goal: "Baue den Export", options: { target: "BUG-0008" } });
     await ends(first, 1);
     world.previous = previous();
     world.setGh({ checks: [check("SUCCESS")] });
-    const second = await world.start({ sessionId: "zweiter", options: { target: "export-csv" } });
+    const second = await world.start({ sessionId: "zweiter", options: { target: "BUG-0008" } });
     expect(await second.end()).toMatchObject({ status: "merged" });
-    expect(world.branches.at(-1)).toMatchObject({ branch: "ralph/export-csv", requirement: "Baue den Export", criteria: [{ id: "AC-1" }, { id: "REQ" }] });
+    expect(world.branches.at(-1)).toMatchObject({ branch: "ralph/BUG-0008", requirement: expect.stringContaining("Baue den Export"), criteria: [{ id: "AC-1" }, { id: "REQ" }] });
     expect(world.prompts.at(-1)).toContain("Baue den Export");
   });
 
