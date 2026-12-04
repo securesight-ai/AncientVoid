@@ -16,6 +16,8 @@ export const MediaTabSchema = z.object({
   order: z.number().int().min(0),
   /** nur für kind "embed" gesetzt; https, nie Loopback. */
   embedUrl: z.url().optional(),
+  /** die Träger des Streaming-Tabs: Anbieter mit Embed- und extern-URL (T104.8). */
+  embedProviders: z.array(z.object({ id: z.string(), label: z.string(), embedUrl: z.url().refine((u) => new URL(u).protocol === "https:"), externalUrl: z.url() })).optional(),
   /** Anmeldpunkt für spätere Epics — wird als Platzhalterkarte gerendert. */
   placeholder: z.boolean().optional(),
 });
@@ -23,11 +25,11 @@ export type MediaTab = z.infer<typeof MediaTabSchema>;
 
 /** Die Registry des Medien-Hubs (P104). Ein Eintrag pro Tab; die Sidebar bleibt ein Eintrag. */
 export const MEDIA_TAB_REGISTRY: readonly MediaTab[] = [
-  { id: "analyse", labelKey: "media.tab.analyse", kind: "native", order: 10 },
-  { id: "player", labelKey: "media.tab.player", kind: "bridge", order: 20 },
-  { id: "youtube", labelKey: "media.tab.youtube", kind: "bridge", order: 30 },
-  { id: "streaming", labelKey: "media.tab.streaming", kind: "embed", order: 40 },
-  { id: "games", labelKey: "media.tab.games", kind: "native", order: 90, placeholder: true },
+  { id: "analyse", labelKey: "media.tab_analyse", kind: "native", order: 10 },
+  { id: "player", labelKey: "media.tab_player", kind: "bridge", order: 20 },
+  { id: "youtube", labelKey: "media.tab_youtube", kind: "bridge", order: 30 },
+  { id: "streaming", labelKey: "media.tab_streaming", kind: "embed", order: 40, embedProviders: [{ id: "deezer", label: "Deezer", embedUrl: "https://www.deezer.com/", externalUrl: "https://www.deezer.com/" }, { id: "spotify", label: "Spotify", embedUrl: "https://open.spotify.com/", externalUrl: "https://open.spotify.com/" }] },
+  { id: "games", labelKey: "media.tab_games", kind: "native", order: 90, placeholder: true },
 ];
 
 /** Probleme der Registry als Sätze; leer = ok. Duplikate sind Fehler, Lücken in der Ordnung nicht. */

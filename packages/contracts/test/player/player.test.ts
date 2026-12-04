@@ -31,6 +31,15 @@ describe("MediaTab-Registry (T104.2, §3.3)", () => {
     ];
     expect(mediaTabRegistryProblems(dup)).toHaveLength(2);
   });
+
+  it("der Streaming-Träger hat Deezer und Spotify mit Embed- und extern-Url (T104.8)", () => {
+    const streaming = MEDIA_TAB_REGISTRY.find((t) => t.id === "streaming");
+    expect(streaming?.embedProviders).toEqual([
+      { id: "deezer", label: "Deezer", embedUrl: "https://www.deezer.com/", externalUrl: "https://www.deezer.com/" },
+      { id: "spotify", label: "Spotify", embedUrl: "https://open.spotify.com/", externalUrl: "https://open.spotify.com/" },
+    ]);
+    expect(streaming?.embedProviders?.every((p) => new URL(p.embedUrl).protocol === "https:")).toBe(true);
+  });
 });
 
 describe("Kontroll-Fenster und Paste (T104.2, PM104-4)", () => {
