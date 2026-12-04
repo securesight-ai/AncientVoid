@@ -27,12 +27,12 @@ export function createVaultFeature(deps: VaultDeps): VaultFeature {
   };
 }
 
-export type { VaultApi, VaultEnvironment, VaultRootRepository } from "./application/ports.ts";
-export type { VaultFeatureConfig } from "./config.ts";
+;
+;
 export { VaultFeatureConfigSchema } from "./config.ts";
-export { VaultError } from "./domain/vault-error.ts";
+;
 export { migrateVault, type VaultDb } from "./infrastructure/migrate.ts";
 export {
   SqliteVaultRootRepository,
-  type LegacySettingsMirror,
+  
 } from "./infrastructure/sqlite-root-repository.ts";

@@ -39,7 +39,7 @@ export function createVaultFeature(deps: VaultFeatureDeps): VaultFeature {
   return { VaultPane, VaultTabs };
 }
 
-export type { VaultClient } from "./application/ports.ts";
-export { createVaultHttpClient } from "./infrastructure/api.ts";
-export { VaultPane } from "./presentation/VaultPane.tsx";
-export { VaultTabs } from "./presentation/VaultTabs.tsx";
+;
+;
+;
+;
