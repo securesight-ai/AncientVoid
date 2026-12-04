@@ -153,5 +153,254 @@
     "no-restricted-imports": {
       "count": 1
     }
+  },
+  "apps/pwa/src/features/composer/application/useComposerField.ts": {
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/pwa/src/features/composer/presentation/ComposerActions.tsx": {
+    "boundaries/dependencies": {
+      "count": 2
+    },
+    "no-restricted-imports": {
+      "count": 4
+    }
+  },
+  "apps/pwa/src/features/composer/presentation/ComposerView.tsx": {
+    "no-restricted-imports": {
+      "count": 4
+    }
+  },
+  "apps/pwa/src/features/composer/presentation/SkillOverlay.tsx": {
+    "boundaries/dependencies": {
+      "count": 1
+    },
+    "no-restricted-imports": {
+      "count": 3
+    }
+  },
+  "apps/pwa/src/features/composer/presentation/SkillRecommendCard.tsx": {
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/pwa/src/features/composer/presentation/SourceChips.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/overview/application/queue.ts": {
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/pwa/src/features/overview/application/session-list.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/overview/application/useOverview.ts": {
+    "no-restricted-imports": {
+      "count": 6
+    }
+  },
+  "apps/pwa/src/features/overview/presentation/DashboardView.tsx": {
+    "boundaries/dependencies": {
+      "count": 2
+    },
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/pwa/src/features/overview/presentation/HostsView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/overview/presentation/ProjectsView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/overview/presentation/SessionRow.tsx": {
+    "boundaries/dependencies": {
+      "count": 7
+    },
+    "no-restricted-imports": {
+      "count": 15
+    }
+  },
+  "apps/pwa/src/features/overview/presentation/StartGuide.tsx": {
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/pwa/src/features/session/application/ports.ts": {
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/pwa/src/features/session/infrastructure/api.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/session/infrastructure/tail-cache.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/session/presentation/SessionTailView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/settings/application/endpoint-labels.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/settings/application/ports.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/settings/infrastructure/api.ts": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/AccentPicker.tsx": {
+    "boundaries/dependencies": {
+      "count": 2
+    },
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/AppearanceSettings.tsx": {
+    "boundaries/dependencies": {
+      "count": 3
+    },
+    "no-restricted-imports": {
+      "count": 4
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/CompactionSetting.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/ConnectionsSettings.tsx": {
+    "no-restricted-imports": {
+      "count": 3
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/DevicesSettings.tsx": {
+    "boundaries/dependencies": {
+      "count": 1
+    },
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/FontSettings.tsx": {
+    "boundaries/dependencies": {
+      "count": 1
+    },
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/GeminiSettings.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/InferenceSettings.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/InstallStatus.tsx": {
+    "no-restricted-imports": {
+      "count": 3
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/MainSyncSettings.tsx": {
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/PcInput.tsx": {
+    "boundaries/dependencies": {
+      "count": 1
+    },
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/PresetSettings.tsx": {
+    "boundaries/dependencies": {
+      "count": 1
+    },
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/PreviewSettings.tsx": {
+    "boundaries/dependencies": {
+      "count": 1
+    },
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/PromptEnhancerSettings.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/PushSettings.tsx": {
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/SecuritySettings.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/SettingsPage.tsx": {
+    "boundaries/dependencies": {
+      "count": 4
+    },
+    "no-restricted-imports": {
+      "count": 4
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/SoundSettings.tsx": {
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/VcsColorSettings.tsx": {
+    "boundaries/dependencies": {
+      "count": 2
+    },
+    "no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/VoiceSettings.tsx": {
+    "no-restricted-imports": {
+      "count": 5
+    }
+  },
+  "apps/pwa/src/features/settings/presentation/parts.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    }
   }
 }
