@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { guardViolations, gitSource, epicFileOf, lockedTasks, scriptChanges, parseAllow, readinessProblems, workableTasks, testHitsAfterAllow, testWeakening } from "../src/guard.ts";
 
 const ch = (status: string, path: string) => ({ status, path });
@@ -223,5 +224,19 @@ describe("Behavior-Wächter: Tests werden nie schwächer", () => {
 
   it("eingefrorene Messartefakte sind Wächter-Dateien", () => {
     expect(guardViolations([ch("M", "scripts/eval/corpus.json"), ch("M", "scripts/eval/corpus.sha256")], "T", {})).toHaveLength(2);
+  });
+});
+
+describe("A7: .ralph-gates.json führt alle prüfenden Skripte des Projekts", () => {
+  const read = (rel: string) => JSON.parse(readFileSync(new URL(`../../../../${rel}`, import.meta.url), "utf8")) as Record<string, unknown>;
+  // check:arch-baseline schreibt die Baseline neu und ist kein Check.
+  const EXCLUDED = new Set(["check:arch-baseline"]);
+
+  it("jedes check:* der package.json steht im Gate je Aufgabe (inkl. knip, shared-allowlist, epics, context, i18n)", () => {
+    const scripts = Object.keys(read("package.json").scripts as Record<string, string>).filter((k) => k.startsWith("check:") && !EXCLUDED.has(k));
+    const listed = new Set(((read(".ralph-gates.json").perTask as string[][]) ?? []).filter((g) => g[0] === "npm" && g[1] === "run").map((g) => g[2]));
+    expect(scripts.filter((k) => !listed.has(k))).toEqual([]);
+    for (const k of ["check:knip", "check:shared-allowlist", "check:epics", "check:context", "check:i18n"]) expect(listed.has(k), k).toBe(true);
+    for (const k of ["test", "lint", "typecheck"]) expect(((read(".ralph-gates.json").perTask as string[][]).some((g) => g[0] === "npm" && (g[1] === k || (g[1] === "run" && g[2] === k)))), k).toBe(true);
   });
 });
