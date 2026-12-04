@@ -728,6 +728,28 @@ export interface DesktopAction {
 
 /** EPIC-P10.5 — mirrors `@ancientvoid/contracts`'s media types (ADR-0030). */
 export type MediaStep = "fetch" | "probe" | "audio" | "frames" | "vision" | "merge" | "summarize";
+
+/** EPIC-P104 (ADR-0147) — mirrors `@ancientvoid/contracts`'s player types. */
+export interface MediaTab {
+  id: string;
+  labelKey: string;
+  kind: "bridge" | "embed" | "native";
+  order: number;
+  embedUrl?: string;
+  embedProviders?: { id: string; label: string; embedUrl?: string; externalUrl: string }[];
+  placeholder?: boolean;
+}
+export interface PlayerStatusResponse {
+  status: { status: "running" | "starting" | "unavailable"; capabilities: string[]; device: "ok" | "none"; detail?: string };
+  snapshot: Record<string, unknown> | null;
+}
+export interface PlayerPasteRecord {
+  id: string;
+  url: string;
+  at: string;
+  ok: boolean;
+  detail?: string;
+}
 interface MediaStepState {
   status: "pending" | "running" | "done" | "skipped" | "failed";
   startedAt: string | null;
@@ -1426,6 +1448,15 @@ deleteMediaJob: (id: string) => api<{ ok: boolean }>(P(`/api/media/jobs/${id}`),
     if (!res.ok) throw new Error(`${res.status}`);
     return URL.createObjectURL(await res.blob());
   },
+  /** EPIC-P104 (ADR-0147): Medien-Hub — Tab-Registry, Player-Brücke, Paste-Verlauf. */
+  playerTabs: () => api<MediaTab[]>(P("/api/player/tabs")),
+  playerStatus: () => api<PlayerStatusResponse>(P("/api/player")),
+  playerCall: (op: string, params: Record<string, unknown> = {}) =>
+    api<{ ok: boolean; result?: unknown }>(P("/api/player/call"), { method: "POST", body: JSON.stringify({ op, params }) }),
+  playerPaste: (url: string) => api<{ ok: boolean; record: PlayerPasteRecord }>(P("/api/player/paste"), { method: "POST", body: JSON.stringify({ url }) }),
+  playerPastes: () => api<PlayerPasteRecord[]>(P("/api/player/pastes")),
+  playerEventsUrl: () => P(`/api/player/events?token=${encodeURIComponent(getToken())}`),
+  playerVisstreamUrl: () => P(`/api/player/visstream?token=${encodeURIComponent(getToken())}`),
 /** T10.2 (ADR-0028): local speech-to-text on the hub. */
   stt: () => api<{ available: boolean; engine?: string; streaming?: boolean }>(P("/api/stt")),
 sttStreamTicket: () => api<SttStreamTicket>(P("/api/stt/stream-ticket"), { method: "POST", body: "{}" }),

@@ -333,6 +333,12 @@ async function main(): Promise<void> {
       process.exitCode = await mockupCommand(args);
       break;
     }
+    case "player": {
+      // EPIC-P104 T104.4: Zugang zur Medien-Hub-Brücke über die Hub-Routen (ADR-0147).
+      const { playerCommand } = await import("./player.ts");
+      await playerCommand(args);
+      break;
+    }
     case "worktrees": {
       const { runWorktrees } = await import("./worktrees.ts");
       await runWorktrees(args);

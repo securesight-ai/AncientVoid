@@ -97,6 +97,7 @@ import { StatisticsService } from "../features/statistics/presentation/statistic
 import { createPermissionBridge } from "../features/approvals/presentation/permission-bridge.ts";
 import { detectLocalShells, mergeLocalShells } from "../features/terminal/presentation/local-shells.ts";
 import { findHerdrOnPath, herdrTerminalTarget } from "../features/terminal/presentation/herdr-target.ts";
+import { wirePlayer } from "./player.ts";
 
 // `dummy` used to be hardcoded here, always visible in every real hub's
 // adapter list/status rows regardless of whether anyone wanted it — real
@@ -383,6 +384,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
         log: (line) => logger.warn(line),
       })
     : undefined;
+  const player = wirePlayer({ config: config.player, dataDir, log: (level, message) => (level === "warn" ? logger.warn(message) : logger.info(message)) });
   // K7: recover sessions from JSONL + snapshots before accepting traffic.
   const recovery = await sessions.recoverAll();
   logger.info("recovery finished", {
@@ -715,6 +717,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     sessionAuth: wireSessionAuth(tokens),
     browser,
     devices,
+    ...(player.player ? { player: player.player } : {}),
     tokens,
     registry,
     // EPIC-P36 / ADR-0055: Review-Notizen — Journal+Snapshot unter dataDir/reviews.
@@ -894,6 +897,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
         }
       },
     },
+    ...player.startup,
   ];
 
   const shutdown: Stoppable[] = [

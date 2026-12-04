@@ -74,11 +74,19 @@ the recovery state. What is unknown is said out loud — never a green guess.
 
 Spec: [tool-pane.spec.ts](../../e2e/specs/tool-pane.spec.ts)
 
-### page:media — Media
+### page:media — Media hub
+
+`#/medien`. The hub renders its tabs from the contracts registry: player (cliamp
+bridge), YouTube paste, streaming embeds and the games placeholder. The video
+analysis lives on its own page now ([page:analyse](#pageanalyse--analyse)).
+
+Spec: [media-hub.spec.ts](../../e2e/specs/media-hub.spec.ts)
+
+### page:analyse — Analyse
 
 ![Media library with an uploaded item](assets/media-01.png)
 
-`#/medien`. Uploads and video analyses: transcripts, key frames, chapters,
+`#/analyse`. Uploads and video analyses: transcripts, key frames, chapters,
 summaries as session material. Local models first; cloud only when a job
 explicitly allows it.
 
@@ -357,7 +365,9 @@ Loop connectors (factory, orchestrators) as steer-able sessions. Spec: [loops.sp
 
 ### feature:media
 
-Media analysis — see [page:media](#pagemedia--media). Spec: [media.spec.ts](../../e2e/specs/media.spec.ts)
+Media hub (tabs from the contracts registry) plus video analysis — see
+[page:media](#pagemedia--media-hub) and
+[page:analyse](#pageanalyse--analyse). Spec: [media.spec.ts](../../e2e/specs/media.spec.ts)
 
 ### feature:new-session
 

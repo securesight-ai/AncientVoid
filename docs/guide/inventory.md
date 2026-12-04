@@ -31,7 +31,8 @@ Regeln:
 | page:settings | Settings: appearance, branding, providers, language | `#/einstellungen` | settings-layout |
 | page:approvals | Approval queue for agent requests | `#/freigaben` | quick-confirm |
 | page:status | Hub system status and health | `#/status` | tool-pane |
-| page:media | Media library: uploads and video analyses | `#/medien` | media |
+| page:media | Media hub: tabs from the contracts registry — player (cliamp bridge), YouTube paste, streaming embeds, games placeholder | `#/medien` | media-hub |
+| page:analyse | Video analysis: uploads, transcripts, key frames, chapters, summaries as session material | `#/analyse` | media |
 | page:pc | PC workspace: session tiles and layouts | `#/pc` | desktop |
 | page:vault | Notes vault with folder picker | `#/notizen` | vault |
 | page:swarms | Agent swarms: plan, dispatch, gates, deliveries | `#/swarms` | swarm |
@@ -85,7 +86,7 @@ Regeln:
 | feature:graph | Repository graph (pulsing network) | repo-graph |
 | feature:knowledge | Knowledge sources: connect an MCP knowledge server, check status, search and read | knowledge-sources |
 | feature:loops | Loop connectors (factory, orchestrators) | loops |
-| feature:media | Media uploads and video analysis | media |
+| feature:media | Media hub (tabs from the contracts registry) plus video analysis | media |
 | feature:new-session | New-session form: project choice, workplace, start | session |
 | feature:notifications | Notification bell and center | notifications |
 | feature:nyx | Nyx assistant: sheet and FAB | nyx-blatt |

@@ -96,15 +96,15 @@ export type TailTab = "graph" | "git" | "datei" | "forge";
  * EPIC-P60 (ADR-0077): `orchestrierung` hieß `teams` (ehemals `runs`);
  * EPIC-P83 (ADR-0123): die Fläche heißt `swarms`, Slug `#/swarms`.
  * `#/teams` wird ab T83.3 die Fläche der Menschen-Teams (neu `?id=`). */
-export type ListPage = "dashboard" | "new" | "settings" | "approvals" | "status" | "media" | "pc" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups";
+export type ListPage = "dashboard" | "new" | "settings" | "approvals" | "status" | "media" | "analyse" | "pc" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups";
 const FOUND_HASH_ALIAS = "#/gefunden";
 // EPIC-P62 T62.1: exportiert — der Guide-Inventar-Test (AC-P62-1) macht
 // jede neue Seite ohne docs/guide/inventory.md-Zeile rot.
-export const PAGE_SLUG: Record<ListPage, string> = { dashboard: "", new: "neu", settings: "einstellungen", approvals: "freigaben", status: "status", media: "medien", pc: "pc", vault: "notizen", swarms: "swarms", fabric: "fabric", automationen: "automationen", statistics: "statistik", terminal: "terminal", releasenotes: "releasenotes", pentest: "pentest", mockups: "entwuerfe" };
+export const PAGE_SLUG: Record<ListPage, string> = { dashboard: "", new: "neu", settings: "einstellungen", approvals: "freigaben", status: "status", media: "medien", analyse: "analyse", pc: "pc", vault: "notizen", swarms: "swarms", fabric: "fabric", automationen: "automationen", statistics: "statistik", terminal: "terminal", releasenotes: "releasenotes", pentest: "pentest", mockups: "entwuerfe" };
 
 /** EPIC-P34 T34.2: Seiten, die am Desktop die Detailspalte füllen. Übersicht
  * bleibt Listenziel (K1-Weg); „Neu“ ist seit BUG-0291 ein Modal über allem. */
-export const TOOL_PAGE_IDS = ["settings", "media", "pc", "status", "vault", "swarms", "fabric", "automationen", "statistics", "terminal", "releasenotes", "pentest", "mockups"] as const;
+export const TOOL_PAGE_IDS = ["settings", "media", "analyse", "pc", "status", "vault", "swarms", "fabric", "automationen", "statistics", "terminal", "releasenotes", "pentest", "mockups"] as const;
 export type ToolPageId = (typeof TOOL_PAGE_IDS)[number];
 const TOOL_PAGES: ReadonlySet<ListPage> = new Set<ListPage>(TOOL_PAGE_IDS);
 
@@ -164,6 +164,10 @@ export function parseAppHash(hash: string): AppRoute {
   if (projFileHost) return { view: "projectfile", hostId: decodeURIComponent(projFileHost[1]), projectPath: decodeURIComponent(projFileHost[2]), file: fileTarget(projFileHost[3])! };
   const projFile = /^#\/datei\/projekt\/([^/?#]+)\/(.+)$/.exec(hash);
   if (projFile) return { view: "projectfile", projectPath: decodeURIComponent(projFile[1]), file: fileTarget(projFile[2])! };
+  // EPIC-P104 (ADR-0147): Reiter des Medien-Hubs — `#/medien/player` und Kollegen,
+  // vor dem Slug-Match prüfen (Pfad-Segmente, wie bei #/statistik).
+  const mediaTab = /^#\/medien\/([a-z0-9-]+)\/?$/.exec(hash);
+  if (mediaTab?.[1]) return { view: "list", page: "media" };
   // EPIC-P97 T97.6: Ziel der Zugangs-Meldungen; der Abschnitt rückt sich selbst ins Bild.
   if (/^#\/einstellungen\/zugaenge\/?$/.test(hash)) return { view: "list", page: "settings" };
   // BUG-0257: Reiter der Analyse-Seite vor dem Slug-Match prüfen (Pfad-Segmente!).
