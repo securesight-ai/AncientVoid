@@ -1,6 +1,13 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import eslintPluginN from "eslint-plugin-n";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildArchEslintConfigs } from "./eslint.arch-rules.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const hubCompositionExists = existsSync(join(here, "apps/hub/src/composition"));
 
 export default tseslint.config(
   {
@@ -9,6 +16,8 @@ export default tseslint.config(
       "**/node_modules/**",
       "**/.claude/worktrees/**",
       "apps/pwa/**",
+      // Intentional arch violations (EPIC-P101); exercised via ESLint API in tests.
+      "test/fixtures/arch/**",
       // CommonJS config read by dependency-cruiser (ADR-0020).
       ".dependency-cruiser.cjs",
       // Playwright E2E gate output (HTML report bundles, traces).
@@ -124,4 +133,6 @@ export default tseslint.config(
       },
     },
   },
+  // EPIC-P101 T101.6/T101.33: Editor Grenzregeln + DI (D5–D7).
+  ...buildArchEslintConfigs({ compositionExists: hubCompositionExists }),
 );
