@@ -55,6 +55,7 @@
     "check:max-lines": "node scripts/check-max-lines.mjs",
     "check:shared-allowlist": "node scripts/check-shared-allowlist.mjs",
     "check:di": "node scripts/check-di.mjs",
+    "core-migration": "node scripts/check-core-migration.mjs",
     "feature-moved": "node scripts/check-feature-moved.mjs",
     "prepare": "node scripts/setup-git.mjs",
     "hubctl": "node apps/hubctl/src/cli.ts",
