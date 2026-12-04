@@ -53,6 +53,15 @@ export function registerPlayerRoutes(app: FastifyInstance, deps: PlayerRouteDeps
     req.raw.once("close", () => clients.delete(reply));
   });
 
+  // T104.6: Visstream als SSE — der Roh-Strom der Brücke, pro client ein kind.
+  app.get("/api/player/visstream", async (req, reply) => {
+    reply.hijack();
+    reply.raw.writeHead(200, { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache", connection: "keep-alive" });
+    const ac = new AbortController();
+    req.raw.once("close", () => ac.abort());
+    void deps.bridge.visstream((line) => reply.raw.write(`event: visstream\ndata: ${line}\n\n`), ac.signal);
+  });
+
   app.addHook("onClose", async () => {
     deps.bridge.setEventSink(null);
     deps.bridge.stop();
