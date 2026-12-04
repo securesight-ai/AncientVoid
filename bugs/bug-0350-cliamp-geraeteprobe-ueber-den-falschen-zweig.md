@@ -1,7 +1,7 @@
 ---
 id: BUG-0350
 slug: cliamp-geraeteprobe-ueber-den-falschen-zweig
-status: fixed
+status: done
 severity: S2
 area: core
 instance: dev

@@ -6,7 +6,7 @@ severity: S1
 area: pwa
 instance: dev
 commit: "c9181194"
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/issues/799"
 epic: ""
 created: 2026-12-03
 reporter: "Kai (Handy, Sitzung „Web Recherche“)"
