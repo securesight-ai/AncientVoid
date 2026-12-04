@@ -246,17 +246,17 @@ describe("P101 B2: die echte ESLint-Konfiguration lintet die Grenzregeln auch in
   };
 
   it("ein Import von einem Feature in ein anderes ist rot (features-isoliert)", async () => {
-    const msgs = await lintPwa("apps/pwa/src/features/vault/zz-neu.tsx", 'import { x } from "../approvals/option-heuristics.ts";\nexport const y = x;\n');
+    const msgs = await lintPwa("apps/pwa/src/features/vault/presentation/zz-neu.tsx", 'import { x } from "../../approvals/option-heuristics.ts";\nexport const y = x;\n');
     expect(msgs.join("\n")).toContain("features-isoliert");
   });
 
   it("ein neuer Import aus shared/ außerhalb der Ausnahmeliste ist rot", async () => {
-    const msgs = await lintPwa("apps/pwa/src/features/vault/zz-neu.tsx", 'import { api } from "../../shared/api.ts";\nexport const y = api;\n');
+    const msgs = await lintPwa("apps/pwa/src/features/vault/presentation/zz-neu.tsx", 'import { api } from "../../../shared/api.ts";\nexport const y = api;\n');
     expect(msgs.join("\n")).toContain("shared-nur-ausnahmeliste");
   });
 
   it("sauberer PWA-Code bleibt grün, eslint-disable für react-hooks erzeugt keinen Fehler", async () => {
-    const msgs = await lintPwa("apps/pwa/src/features/vault/zz-neu.tsx", 'export function f(a: number[]) {\n  // eslint-disable-next-line react-hooks/exhaustive-deps\n  return a.map((n) => n + 1);\n}\n');
+    const msgs = await lintPwa("apps/pwa/src/features/vault/presentation/zz-neu.tsx", 'export function f(a: number[]) {\n  // eslint-disable-next-line react-hooks/exhaustive-deps\n  return a.map((n) => n + 1);\n}\n');
     expect(msgs).toEqual([]);
   });
 });
