@@ -7,6 +7,8 @@ import { AdapterRegistry, EventStore, HubDatabase, SessionManager, TokenService 
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** BUG-0126: repair a session whose native binding went stale (agent lost
  * the provider session) — drop the binding, rebuild context from the tail. */
@@ -48,11 +50,16 @@ describe("hub route — Session reparieren", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("flaky", () => adapter);
-    const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: new EventStore(dir),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                        });
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
     agentToken = tokens.issue("agent:mcp").token;
-    app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
   });
 
   afterAll(async () => {

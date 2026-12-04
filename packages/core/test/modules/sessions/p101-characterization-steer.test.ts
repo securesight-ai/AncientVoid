@@ -61,7 +61,12 @@ describe("T101.17 Charakterisierung — Steuer-Serialisierung", () => {
     };
     const registry = new AdapterRegistry();
     registry.register("gated", () => adapter);
-    const sessions = new SessionManager(new HubDatabase(":memory:"), new EventStore(dir), registry, new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: new HubDatabase(":memory:"),
+                                          events: new EventStore(dir),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                        });
     try {
       const rec = await sessions.create({ adapter: "gated", project: dir });
       const a = sessions.steer(rec.id, { kind: "prompt", text: "eins" }, "jan", { inputId: "a" });
@@ -114,9 +119,17 @@ describe("T101.17 Charakterisierung — Steuer-Serialisierung", () => {
     };
     const registry = new AdapterRegistry();
     registry.register("hang", () => adapter);
-    const sessions = new SessionManager(new HubDatabase(":memory:"), new EventStore(dir), registry, new ProcessRunner(), undefined, undefined, undefined, null, [], {
+    const sessions = new SessionManager({
+                                          db: new HubDatabase(":memory:"),
+                                          events: new EventStore(dir),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                          dailyCapUsd: null,
+                                          reportingSinks: [],
+                                          observability: {
       steerWaitMs: 60,
-    });
+    },
+                                        });
     try {
       const rec = await sessions.create({ adapter: "hang", project: dir });
       const first = await sessions.steer(rec.id, { kind: "prompt", text: "einmal" }, "phone", { inputId: "in-1" });

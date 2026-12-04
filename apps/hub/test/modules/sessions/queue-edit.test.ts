@@ -7,6 +7,8 @@ import { AdapterRegistry, EventStore, HubDatabase, SessionManager, TokenService 
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /**
  * ADR-0085: Kai steuert Pi vom Handy. Pi nimmt Meldungen erst im nächsten Zug an
@@ -69,10 +71,15 @@ describe("hub route — Wahl der Zustellung und nachträgliches Ändern (ADR-008
     const registry = new AdapterRegistry();
     registry.register("piturny", () => adapter);
     registry.register("stubturny", () => stubborn);
-    const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: new EventStore(dir),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                        });
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
-    app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
   });
 
   afterAll(async () => {

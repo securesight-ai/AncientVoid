@@ -40,7 +40,12 @@ it("meldet fehlende Zugänge und neue Werte einmal je Session mit Pfad und Namen
   registry.register("rec", () => adapter);
   const db = new HubDatabase(join(dir, "hub.db"));
   const manager = () => {
-    const created = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const created = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     created.enableAccess(file);
     return created;
   };

@@ -9,6 +9,8 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { projectVocabulary } from "../../../src/modules/voice/stt.routes.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** A 16 kHz mono 16-bit WAV of `ms` silence — what whisper-server wants. */
 function wav(ms: number): Buffer {
@@ -47,7 +49,12 @@ describe("local speech-to-text route (T10.2)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     const tokens = new TokenService(db);
-    sessions = new SessionManager(db, new EventStore(join(dir, ".data")), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(join(dir, ".data")),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     const fetchFake = (async (url: string, init?: RequestInit) => {
       // BUG-0214: der Hub fragt den Lebenszeichen-Pfad des Erkenners ab, bevor er
       // "verfuegbar" behauptet. Ein echter Dienst antwortet dort ohne Ton.
@@ -74,7 +81,7 @@ describe("local speech-to-text route (T10.2)", () => {
       }));
     }
     const stt = withStt ? { url: "http://stt/inference", engine: "whisper-test", language: "de", vocabulary: "Worktree, Vitest", timeoutMs: 5_000, fetch: fetchFake, ...(streaming ? { streaming } : {}) } : undefined;
-    app = await createHubApp({ sessions, tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], ...(stt ? { stt } : {}) });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], ...(stt ? { stt } : {}) });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
   }

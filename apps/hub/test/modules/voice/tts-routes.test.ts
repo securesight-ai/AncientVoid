@@ -8,6 +8,8 @@ import type { FastifyInstance } from "fastify";
 import { TTS_MAX_TEXT_BYTES } from "@ancientvoid/contracts";
 import { createHubApp } from "../../../src/app.ts";
 import { makeTtsProbe } from "../../../src/modules/voice/tts.routes.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** What Hivemind would answer — the hub only passes WAV bytes through. */
 const WAV = Buffer.from("RIFF-fake-tts-wav-bytes");
@@ -56,7 +58,12 @@ describe("TTS proxy routes (T75.2/T75.3)", () => {
     const registry = new AdapterRegistry();
     const tokens = new TokenService(db);
     settings = new SettingsStore(db);
-    sessions = new SessionManager(db, new EventStore(join(dir, ".data")), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(join(dir, ".data")),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     const ttsFetch = (async (url: string, init: RequestInit = {}) => {
       const target = String(url);
       const fields: Record<string, string> = {};
@@ -76,7 +83,7 @@ describe("TTS proxy routes (T75.2/T75.3)", () => {
       active -= 1;
       return new Response(new Uint8Array(upstream.body), { status: upstream.status });
     }) as unknown as typeof fetch;
-    app = await createHubApp({ sessions, tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], settings, ttsFetch });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], settings, ttsFetch });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
     display = tokens.issue("display:kiosk").token;

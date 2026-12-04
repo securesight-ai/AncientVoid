@@ -62,13 +62,48 @@ export interface DecideResult {
   request?: ApprovalRequest;
 }
 
+/** EPIC-P101 T101.19: Rückweg sessions ← approvals (Abonnement statt Route-Callback). */
+export type ApprovalDecisionListener = (
+  request: ApprovalRequest,
+  decidedByLabel: string,
+) => void | Promise<void>;
+
 export class ApprovalService {
   private readonly db: HubDatabase;
   private readonly timeoutMs: number;
+  private readonly decisionListeners: ApprovalDecisionListener[] = [];
 
   constructor(db: HubDatabase, timeoutMs: number = DEFAULT_TIMEOUT_MS) {
     this.db = db;
     this.timeoutMs = timeoutMs;
+  }
+
+  /** Composition abonniert; z. B. sessions.applyApprovedSteer. */
+  onDecision(listener: ApprovalDecisionListener): () => void {
+    this.decisionListeners.push(listener);
+    return () => {
+      const i = this.decisionListeners.indexOf(listener);
+      if (i >= 0) this.decisionListeners.splice(i, 1);
+    };
+  }
+
+  private lastDecisionEffects: Promise<void> = Promise.resolve();
+
+  private emitDecision(request: ApprovalRequest, decidedByLabel: string): void {
+    this.lastDecisionEffects = Promise.all(
+      this.decisionListeners.map((listener) =>
+        Promise.resolve()
+          .then(() => listener(request, decidedByLabel))
+          .catch(() => {
+            /* Listener-Fehler loggt die Route / der Listener selbst. */
+          }),
+      ),
+    ).then(() => undefined);
+  }
+
+  /** Route wartet nach decide() auf Abonnenten (z. B. applyApprovedSteer). */
+  drainDecisionEffects(): Promise<void> {
+    return this.lastDecisionEffects;
   }
 
   /**
@@ -213,7 +248,9 @@ export class ApprovalService {
         "UPDATE approvals SET status = ?, reason = ?, decided_at = ?, decided_by_label = ?, signature = ? WHERE id = ?",
       )
       .run(status, finalReason, decidedAt, deviceLabel, signature, id);
-    return { ok: true, request: this.get(id)! };
+    const request = this.get(id)!;
+    this.emitDecision(request, deviceLabel);
+    return { ok: true, request };
   }
 
   /**
@@ -251,6 +288,8 @@ export class ApprovalService {
         "UPDATE approvals SET status = ?, reason = ?, decided_at = ?, decided_by_label = ?, signature = ? WHERE id = ?",
       )
       .run(status, finalReason, decidedAt, deviceLabel, verifiedAssertionFingerprint, id);
-    return { ok: true, request: this.get(id)! };
+    const request = this.get(id)!;
+    this.emitDecision(request, deviceLabel);
+    return { ok: true, request };
   }
 }

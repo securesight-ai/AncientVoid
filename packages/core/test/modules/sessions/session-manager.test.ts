@@ -21,7 +21,7 @@ function makeManager(dir: string, dummyConfig?: Record<string, unknown>, dbFile?
   const store = new EventStore(dir);
   const registry = new AdapterRegistry();
   registry.register("dummy", createDummy, dummyConfig);
-  const manager = new SessionManager(db, store, registry, new ProcessRunner());
+  const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   return { manager, store, db };
 }
 
@@ -81,14 +81,24 @@ describe("SessionManager", () => {
     try {
       const withDefault = new AdapterRegistry();
       withDefault.register("choosy", () => choosy, { model: "gpubox/halogen-qwen3.8-flash-next-uncensored-iq4xs" });
-      const manager = new SessionManager(new HubDatabase(":memory:"), new EventStore(dir), withDefault, new ProcessRunner());
+      const manager = new SessionManager({
+                                           db: new HubDatabase(":memory:"),
+                                           events: new EventStore(dir),
+                                           adapters: withDefault,
+                                           workers: new ProcessRunner(),
+                                         });
       const record = await manager.create({ adapter: "choosy", project: dir, prompt: "x" });
       expect(record.model).toBe("gpubox/halogen-qwen3.8-flash-next-uncensored-iq4xs");
       const explicit = await manager.create({ adapter: "choosy", project: dir, prompt: "y", model: "other/mini" });
       expect(explicit.model).toBe("other/mini");
       const bare = new AdapterRegistry();
       bare.register("choosy", () => choosy); // keine Config → null, nie geraten
-      const without = await new SessionManager(new HubDatabase(":memory:"), new EventStore(dir), bare, new ProcessRunner()).create({
+      const without = await new SessionManager({
+                                                 db: new HubDatabase(":memory:"),
+                                                 events: new EventStore(dir),
+                                                 adapters: bare,
+                                                 workers: new ProcessRunner(),
+                                               }).create({
         adapter: "choosy",
         project: dir,
         prompt: "z",
@@ -138,7 +148,7 @@ describe("SessionManager", () => {
       stop: async () => undefined,
     };
     registry.register("idle-adapter", () => idleAdapter);
-    const manager = new SessionManager(db, store, registry, new ProcessRunner());
+    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const record = await manager.create({ adapter: "idle-adapter", project: dir });
       expect(record.status).toBe("idle");
@@ -176,7 +186,12 @@ describe("SessionManager", () => {
       status: async () => ({ state: "healthy", lastSeen: new Date().toISOString() }),
       stop: async () => undefined,
     }));
-    const manager = new SessionManager(new HubDatabase(":memory:"), new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: new HubDatabase(":memory:"),
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
       const { id } = await manager.create({ adapter: "streaming", project: dir, prompt: "start" });
       context!.activity?.({ id: "task:long", kind: "agent", state: "running" });
@@ -326,7 +341,7 @@ describe("SessionManager", () => {
       stop: async () => {},
     };
     registry.register("refuser", () => refuser);
-    const manager = new SessionManager(db, store, registry, new ProcessRunner());
+    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const record = await manager.create({ adapter: "refuser", project: dir });
       const ack = await manager.steer(record.id, { kind: "prompt", text: "Wo hängst du?" });
@@ -408,7 +423,7 @@ describe("SessionManager", () => {
     const store = new EventStore(dir2);
     const registry = new AdapterRegistry();
     registry.register("flaky", () => flaky);
-    const manager = new SessionManager(db, store, registry, new ProcessRunner());
+    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const record = await manager.create({ adapter: "flaky", project: dir2, prompt: "Fenster-Drag reparieren" });
       await manager.stop(record.id, "tester");
@@ -637,7 +652,7 @@ describe("SessionManager", () => {
       },
       async stop() {},
     }));
-    const manager = new SessionManager(db, store, registry, new ProcessRunner());
+    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const record = await manager.create({ adapter: "cost-test", project: dir });
       await waitFor(async () => (await manager.tail(record.id, 0)).some((e) => e.costUsd === 0.01));
@@ -676,7 +691,7 @@ describe("SessionManager", () => {
       },
       async stop() {},
     }));
-    const manager = new SessionManager(db, store, registry, new ProcessRunner());
+    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const record = await manager.create({ adapter: "tokens-test", project: dir });
       await waitFor(async () => (await manager.tail(record.id, 0)).some((e) => e.tokensEst === 10));
@@ -713,7 +728,7 @@ describe("SessionManager", () => {
       },
       async stop() {},
     }));
-    const manager = new SessionManager(db, store, registry, new ProcessRunner());
+    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       expect(manager.getAdapterUsage("usage-test")).toBeNull(); // no observation yet -> null, never 0
 
@@ -756,7 +771,13 @@ describe("SessionManager", () => {
     }));
     // A real-scale interval — the test drives runHeartbeat() directly
     // instead of waiting out 30s.
-    const manager = new SessionManager(db, store, registry, new ProcessRunner(), 3_600_000);
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: store,
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                         heartbeatIntervalMs: 3_600_000,
+                                       });
     try {
       const record = await manager.create({ adapter: "heartbeat-test", project: dir });
       await manager.runHeartbeat();
@@ -814,7 +835,13 @@ describe("SessionManager", () => {
       async stop() {},
     }));
     const worktrees = new WorktreeManager(worktreesOut);
-    const manager = new SessionManager(db, store, registry, new ProcessRunner(), undefined, worktrees);
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: store,
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                         workplace: worktrees,
+                                       });
     try {
       const record = await manager.create({ adapter: "wt-test", project: repoDir });
       const wtPath = worktrees.pathFor(record.id);
@@ -865,7 +892,13 @@ describe("SessionManager", () => {
       async stop() {},
     }));
     const worktrees = new WorktreeManager(worktreesOut);
-    const manager = new SessionManager(db, store, registry, new ProcessRunner(), undefined, worktrees);
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: store,
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                         workplace: worktrees,
+                                       });
     try {
       const inPlace = await manager.create({ adapter: "adopt-test", project: repoDir, adoptNativeSessionId: "native-1" });
       const copy = await manager.create({ adapter: "adopt-test", project: repoDir, adoptNativeSessionId: "native-2", adoptFork: true });
@@ -909,7 +942,13 @@ describe("SessionManager", () => {
       async stop() {},
     }));
     const worktrees = new WorktreeManager(worktreesOut);
-    const manager = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner(), undefined, worktrees);
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                         workplace: worktrees,
+                                       });
     try {
       // Uncommitted work (what an agent leaves behind).
       const dirty = await manager.create({ adapter: "wt-keep", project: repoDir });
@@ -978,7 +1017,13 @@ describe("SessionManager", () => {
       async stop() {},
     }));
     const worktrees = new WorktreeManager(worktreesOut);
-    const manager = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner(), undefined, worktrees);
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                         workplace: worktrees,
+                                       });
     const idle = async (id: string) => waitFor(async () => manager.get(id)?.status === "idle");
     try {
       // Clean worktree, session idle between turns: archiving frees the disk.
@@ -1065,7 +1110,13 @@ describe("SessionManager", () => {
       async stop() {},
     }));
     const worktrees = new WorktreeManager(worktreesOut);
-    const manager = new SessionManager(new HubDatabase(":memory:"), new EventStore(dir), registry, new ProcessRunner(), undefined, worktrees);
+    const manager = new SessionManager({
+                                         db: new HubDatabase(":memory:"),
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                         workplace: worktrees,
+                                       });
     try {
       const created = await manager.create({ adapter: "wt-persist", project: repoDir });
       await waitFor(async () => manager.get(created.id)?.status === "idle");
@@ -1086,7 +1137,13 @@ describe("SessionManager", () => {
     registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 1 });
     const worktreesOut = await mkdtemp(join(tmpdir(), "ancientvoid-sm-wtout-nongit-"));
     const worktrees = new WorktreeManager(worktreesOut);
-    const manager = new SessionManager(db, store, registry, new ProcessRunner(), undefined, worktrees);
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: store,
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                         workplace: worktrees,
+                                       });
     try {
       const record = await manager.create({ adapter: "dummy", project: dir }); // `dir` is not a git repo
       expect(manager.get(record.id)!.worktreeSha).toBeNull();
@@ -1128,7 +1185,7 @@ describe("SessionManager", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registerBudgetAdapter(registry);
-    const manager = new SessionManager(db, store, registry, new ProcessRunner());
+    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const record = await manager.create({ adapter: "budget-test", project: dir, budgetUsd: 1.0 });
       await manager.steer(record.id, { kind: "prompt", text: "0.85" }); // crosses 80%
@@ -1149,7 +1206,7 @@ describe("SessionManager", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registerBudgetAdapter(registry);
-    const manager = new SessionManager(db, store, registry, new ProcessRunner());
+    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const record = await manager.create({ adapter: "budget-test", project: dir, budgetUsd: 1.0 });
       await manager.steer(record.id, { kind: "prompt", text: "1.0" });
@@ -1174,7 +1231,7 @@ describe("SessionManager", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registerBudgetAdapter(registry);
-    const manager = new SessionManager(db, store, registry, new ProcessRunner());
+    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const budgetParked = await manager.create({ adapter: "budget-test", project: dir, budgetUsd: 1.0 });
       await manager.steer(budgetParked.id, { kind: "prompt", text: "1.0" });
@@ -1204,7 +1261,13 @@ describe("SessionManager", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registerBudgetAdapter(registry);
-    const manager = new SessionManager(db, store, registry, new ProcessRunner(), undefined, undefined, undefined, 1.0);
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: store,
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                         dailyCapUsd: 1.0,
+                                       });
     try {
       const a = await manager.create({ adapter: "budget-test", project: dir });
       const b = await manager.create({ adapter: "budget-test", project: dir });
@@ -1254,7 +1317,7 @@ describe("SessionManager", () => {
       },
       async stop() {},
     }));
-    const manager = new SessionManager(db, store, registry, new ProcessRunner());
+    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const record = await manager.create({ adapter: "free-running-budget-test", project: dir, budgetUsd: 1.0 });
       await waitFor(async () => manager.get(record.id)!.status === "parked");
@@ -1292,7 +1355,14 @@ describe("SessionManager — reporting sink dispatch (T4.1, ADR-0009)", () => {
     const sink = async (summary: unknown) => {
       received.push(summary);
     };
-    const manager = new SessionManager(db, store, registry, new ProcessRunner(), undefined, undefined, undefined, null, [sink]);
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: store,
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                         dailyCapUsd: null,
+                                         reportingSinks: [sink],
+                                       });
     try {
       const record = await manager.create({ adapter: "dummy", project: dir });
       await manager.stop(record.id);
@@ -1317,7 +1387,14 @@ describe("SessionManager — reporting sink dispatch (T4.1, ADR-0009)", () => {
     const badSink = async () => {
       throw new Error("webhook unreachable");
     };
-    const manager = new SessionManager(db, store, registry, new ProcessRunner(), undefined, undefined, undefined, null, [badSink]);
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: store,
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                         dailyCapUsd: null,
+                                         reportingSinks: [badSink],
+                                       });
     try {
       const record = await manager.create({ adapter: "dummy", project: dir });
       const ack = await manager.stop(record.id);
@@ -1339,7 +1416,7 @@ describe("SessionManager — reporting sink dispatch (T4.1, ADR-0009)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 1 });
-    const manager = new SessionManager(db, store, registry, new ProcessRunner());
+    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const record = await manager.create({ adapter: "dummy", project: dir });
       await manager.stop(record.id);
@@ -1381,7 +1458,7 @@ describe("SessionManager — reporting sink dispatch (T4.1, ADR-0009)", () => {
         },
         { eventsPerSecond: 1, autoStopAfterEvents: 1 },
       );
-      return { manager: new SessionManager(db, store, registry, new ProcessRunner()), store };
+      return { manager: new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() }), store };
     };
 
     const first = open("chain.db");
@@ -1476,7 +1553,15 @@ describe("SessionManager mirror (ADR-0011 Erweiterung)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy);
-    return { manager: new SessionManager(db, store, registry, new ProcessRunner(), undefined, undefined, undefined, undefined, [], {}, dataDir), db };
+    return { manager: new SessionManager({
+                                           db: db,
+                                           events: store,
+                                           adapters: registry,
+                                           workers: new ProcessRunner(),
+                                           reportingSinks: [],
+                                           observability: {},
+                                           mirrorDataDir: dataDir,
+                                         }), db };
   }
 
   it("creates a read-only mirror without any adapter and imports the chat", async () => {
@@ -1561,7 +1646,7 @@ describe("SessionManager adoption (BUG-0039)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("fake-acp", () => fake);
-    const manager = new SessionManager(db, store, registry, new ProcessRunner());
+    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const record = await manager.create({ adapter: "fake-acp", project: dir, adoptNativeSessionId: "ses_adopt_1" });
       expect(seen[0]!.args).toMatchObject({ resumeSessionId: "ses_adopt_1", importHistory: true });
@@ -1598,7 +1683,7 @@ describe("SessionManager adoption (BUG-0039)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("fake-claude", () => fake);
-    const manager = new SessionManager(db, store, registry, new ProcessRunner());
+    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const record = await manager.create({ adapter: "fake-claude", project: dir, adoptNativeSessionId: "n-42", adoptFork: true, title: "Mobile-hub Session-Abbrüche" });
       expect(seen[0]!.args).toMatchObject({ resumeSessionId: "n-42", forkSession: true });
@@ -1639,7 +1724,12 @@ describe("SessionManager adoption (BUG-0039)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("fake-wt", () => fake);
-    const manager = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
       const own = await manager.create({ adapter: "fake-wt", project: dir });
       const row = (project: string, native: string) =>
@@ -1699,7 +1789,7 @@ describe("SessionManager adoption (BUG-0039)", () => {
     const registry = new AdapterRegistry();
     registry.register("oneshot", () => oneShot);
     const store = new EventStore(lateDir);
-    const manager = new SessionManager(db, store, registry, new ProcessRunner());
+    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const record = await manager.create({ adapter: "oneshot", project: lateDir, prompt: "x" });
       await manager.stop(record.id);

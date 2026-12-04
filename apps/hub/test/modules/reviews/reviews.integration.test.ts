@@ -10,6 +10,8 @@ import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService,
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { resetDiffCacheForTests } from "../../../src/modules/reviews/reviews.routes.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 const execAsync = promisify(execFile);
 
@@ -71,15 +73,14 @@ describe("reviews routes (integration)", () => {
     const registry = new AdapterRegistry();
     registry.register("rec", () => recordingAdapter());
     registry.register("norf", () => recordingAdapter(false));
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     // K7 wie main.ts: Recovery aus JSONL+Snapshot VOR HTTP — sonst ist die
     // Session nach dem Neustart unbekannt.
     const recovery = await sessions.recoverAll();
     if (recovery.recovered === 0 && process.env.AV_DEBUG_REVIEWS) console.log("recovery:", JSON.stringify(recovery));
     const tokens = new TokenService(db);
     const issued = tokens.issue("test-device").token;
-    const built = await createHubApp({
-      sessions,
+    const built = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

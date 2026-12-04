@@ -10,6 +10,8 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
 import { createHubAutomationService, mapLaunchFailure } from "../../../src/modules/automations/automations-service.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 /**
  * EPIC-P41 T41.4: Routen + Policy — Agenten dürfen die Liste sehen (read),
  * aber Verwaltung und Run-now gehören Mensch und Flotte (ADR-0064). Neue
@@ -45,7 +47,12 @@ describe("automations routes and policy (EPIC-P41 T41.4)", () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-automations-"));
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager(db, store, new AdapterRegistry(), new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: store,
+                                          adapters: new AdapterRegistry(),
+                                          workers: new ProcessRunner(),
+                                        });
     const tokens = new TokenService(db);
     agentToken = tokens.issue("agent:audit").token;
     humanToken = tokens.issue("test-device").token;
@@ -58,7 +65,7 @@ describe("automations routes and policy (EPIC-P41 T41.4)", () => {
     };
     const prechecker: AutomationPrechecker = { async run() { return null; } };
     const automations = new AutomationService({ root: join(dir, "automations"), hostId: "host-test", launcher, prechecker });
-    app = await createHubApp({ sessions, tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, automations });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, automations });
     await app.listen({ port: 0, host: "127.0.0.1" });
   });
 
@@ -168,11 +175,16 @@ describe("script targets (ADR-0080)", () => {
     await mkdir(project, { recursive: true });
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager(db, store, new AdapterRegistry(), new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: store,
+                                          adapters: new AdapterRegistry(),
+                                          workers: new ProcessRunner(),
+                                        });
     const tokens = new TokenService(db);
     humanToken = tokens.issue("test-device").token;
     service = createHubAutomationService({ dataDir: dir, hostId: "host-test", sessions, projectRoots: [dir], actions: ACTIONS });
-    app = await createHubApp({ sessions, tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, projectRoots: [dir], actions: ACTIONS, automations: service });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, projectRoots: [dir], actions: ACTIONS, automations: service });
     await app.listen({ port: 0, host: "127.0.0.1" });
   });
 
@@ -240,7 +252,12 @@ describe("script targets (ADR-0080)", () => {
     // „Neustart": neuer Service über dasselbe dataDir — der Ergebnis-Spiegel ist leer.
     const db2 = new HubDatabase(":memory:");
     const store2 = new EventStore(dir);
-    const sessions2 = new SessionManager(db2, store2, new AdapterRegistry(), new ProcessRunner());
+    const sessions2 = new SessionManager({
+                                           db: db2,
+                                           events: store2,
+                                           adapters: new AdapterRegistry(),
+                                           workers: new ProcessRunner(),
+                                         });
     const restarted = createHubAutomationService({ dataDir: dir, hostId: "host-test", sessions: sessions2, projectRoots: [dir], actions: ACTIONS });
     await restarted.tick();
     const claim = restarted.history("aut-script-restart").find((c) => c.claimKey === claimKey)!;

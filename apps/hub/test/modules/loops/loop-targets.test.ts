@@ -9,6 +9,8 @@ import { createLoopConnector } from "@ancientvoid/loop-ralph-hub";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** ADR-0142: die Ziele eines Loops im Projekt — gelesen, nicht getippt. Lesend für jeden Leser. */
 describe("GET /api/loops/:id/targets (ADR-0142)", () => {
@@ -63,9 +65,14 @@ describe("GET /api/loops/:id/targets (ADR-0142)", () => {
     registry.register(`loop:${listing.id}`, () => loopAsAdapter(listing, { stateDir: join(dir, "loops") }));
     registry.register(`loop:${ralph.id}`, () => loopAsAdapter(ralph, { stateDir: join(dir, "loops") }));
     const approvals = new ApprovalService(db);
-    sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(dir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     sessions.enableToolPermissions({ approvals, timeoutMs: 60_000 });
-    app = await createHubApp({ sessions, tokens, registry, approvals, loops, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir] });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, loops, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir] });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
   });

@@ -75,7 +75,14 @@ describe("EPIC-P29 T29.5: Archivierung und Recovery mit P14", () => {
     register(registry);
     const worktrees = new WorktreeManager(out);
     const approvals = new ApprovalService(new HubDatabase(":memory:"));
-    const manager = new SessionManager(new HubDatabase(dbFile ?? ":memory:"), new EventStore(eventsDir), registry, new ProcessRunner(), undefined, worktrees, approvals);
+    const manager = new SessionManager({
+                                         db: new HubDatabase(dbFile ?? ":memory:"),
+                                         events: new EventStore(eventsDir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                         workplace: worktrees,
+                                         approvals: approvals,
+                                       });
     const abandoned = { value: false };
     return {
       repo,
@@ -181,7 +188,14 @@ describe("EPIC-P29 T29.5: Archivierung und Recovery mit P14", () => {
 
       const registry2 = new AdapterRegistry();
       f.register(registry2);
-      const manager2 = new SessionManager(new HubDatabase(dbPath), new EventStore(f.eventsDir), registry2, new ProcessRunner(), undefined, f.worktrees, f.approvals);
+      const manager2 = new SessionManager({
+                                            db: new HubDatabase(dbPath),
+                                            events: new EventStore(f.eventsDir),
+                                            adapters: registry2,
+                                            workers: new ProcessRunner(),
+                                            workplace: f.worktrees,
+                                            approvals: f.approvals,
+                                          });
       try {
         await manager2.recoverAll();
         // Dienst überlebt und wird adoptiert (asynchrones probing → ready)

@@ -7,6 +7,8 @@ import { AdapterRegistry, EventStore, HubDatabase, SessionManager, TokenService 
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /**
  * BUG-0184 / ADR-0084: GET /api/sessions/:id/tokens. Der Adapter meldet drei
@@ -57,10 +59,19 @@ describe("hub route — Token-Bilanz (BUG-0184)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("zaehler", () => adapter);
-    const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner(), undefined, undefined, undefined, null, [], {}, undefined, "auto");
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: new EventStore(dir),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                          dailyCapUsd: null,
+                                          reportingSinks: [],
+                                          observability: {},
+                                          defaultPermissionMode: "auto",
+                                        });
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
-    app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
   });
 
   afterAll(async () => {

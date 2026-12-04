@@ -2,11 +2,11 @@ import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import WebSocket from "ws";
-import type { FleetStore, SessionManager } from "@ancientvoid/core";
+import type { FleetStore, SessionsService } from "@ancientvoid/core";
 import type { HubMetrics } from "@ancientvoid/contracts";
 import { isFleetRoutable, MAX_ATTACHMENT_BYTES } from "@ancientvoid/contracts";
-import { createTailHandler } from "../sessions/ws.ts";
-import type { TailAccess } from "../sessions/tail-access.ts";
+import { createTailHandler } from "../../features/sessions/presentation/ws.ts";
+import type { TailAccess } from "../../features/sessions/presentation/tail-access.ts";
 
 const FORWARD_TIMEOUT_MS = 10_000;
 /** Enhance/optimizer calls spawn a CLI model call (10–30 s measured) — the
@@ -155,7 +155,7 @@ function routablePath(rest: string): string | null {
  */
 export function registerFleetProxy(
   app: FastifyInstance,
-  deps: { fleet: FleetStore; hostId: string; sessions: SessionManager; tailAccess: TailAccess; metrics?: HubMetrics },
+  deps: { fleet: FleetStore; hostId: string; sessions: SessionsService; tailAccess: TailAccess; metrics?: HubMetrics },
 ): void {
   const local = createTailHandler(deps.sessions, deps.metrics);
   const tailPath = "/api/hosts/:hostId/events/:id/tail";

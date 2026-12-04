@@ -156,10 +156,11 @@ describe("checkDi integration", () => {
     expect(rules.has("D9")).toBe(true);
   });
 
-  it("Produktbaum: vault Hub+PWA (T101.14/T101.15) erfüllen D4; disabled/unavailable (T101.34) D9 OK", () => {
+  it("Produktbaum: vault Hub+PWA und sessions Hub erfüllen D4; disabled/unavailable (T101.34) D9 OK", () => {
     const r = checkDi({ root: REPO });
     expect(r.ok).toBe(true);
     expect(listFeatureIndexFiles(REPO)).toEqual([
+      join(REPO, "apps/hub/src/features/sessions/index.ts"),
       join(REPO, "apps/hub/src/features/vault/index.ts"),
       join(REPO, "apps/pwa/src/features/vault/index.ts"),
     ]);

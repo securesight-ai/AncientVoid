@@ -1,5 +1,22 @@
 /** Public API of this module (ADR-0020). Other modules import only from here. */
-export { SessionManager, type AdapterUsageSnapshot, type SessionManagerObservability } from "./session-manager.ts";
+export {
+  SessionsService,
+  SessionsService as SessionManager,
+  type AdapterUsageSnapshot,
+  type SessionManagerObservability,
+  type SessionManagerOptions,
+} from "./session-manager-lifecycle.ts";
+export type {
+  AdapterPort,
+  ApprovalGate,
+  Clock,
+  EventLog,
+  Notifier,
+  SessionRepository,
+  WorkerPort,
+  Workplace,
+} from "./application/ports.ts";
+export { SqliteSessionRepository } from "./infrastructure/sqlite-session-repository.ts";
 export { sessionTitle } from "./session-state.ts";
 export { DraftStore, type SaveDraftResult } from "./drafts.ts";
 export { describeToolInput, type ToolGate } from "./tool-permissions.ts";

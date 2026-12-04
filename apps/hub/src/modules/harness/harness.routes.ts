@@ -107,7 +107,7 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: RouteContext): 
     const { id } = req.params as { id: string };
     const registered = deps.registry.list().find((a) => a.id === id);
     if (!registered) return reply.code(404).send({ error: "unknown adapter" });
-    const snapshot = deps.sessions.getAdapterUsage(id);
+    const snapshot = deps.session.getAdapterUsage(id);
     return {
       adapterId: id,
       supported: registered.capabilities.usage,

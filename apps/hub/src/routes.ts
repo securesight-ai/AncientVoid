@@ -7,10 +7,7 @@ import { registerPromptsRoutes } from "./modules/prompts/prompts.routes.ts";
 import { registerWorkspaceRoutes } from "./modules/workspace/workspace.routes.ts";
 import { registerMainSyncSettingsRoutes } from "./modules/workspace/main-sync.routes.ts";
 import { registerProjectCreateRoute } from "./modules/workspace/project-create.routes.ts";
-import { registerCompactionSettingsRoutes } from "./modules/sessions/compaction.routes.ts";
-import { registerSessionsRoutes } from "./modules/sessions/sessions.routes.ts";
 import { registerDiscoveryRoutes } from "./modules/discovery/discovery.routes.ts";
-import { registerHandoverRoutes } from "./modules/sessions/handover.routes.ts";
 import { registerRunsRoutes } from "./modules/runs/runs.routes.ts";
 import { registerNotificationsRoutes } from "./modules/notifications/notifications.routes.ts";
 import { registerIdentityRoutes } from "./modules/identity/identity.routes.ts";
@@ -53,12 +50,10 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerWorkspaceRoutes(app, ctx);
   registerMainSyncSettingsRoutes(app, ctx);
   registerProjectCreateRoute(app, ctx);
-  registerSessionsRoutes(app, ctx);
-  registerCompactionSettingsRoutes(app, ctx);
+  // Sessions/Handover/Compaction: features/sessions via sessionsFeature (T101.22)
   registerDiscoveryRoutes(app, ctx);
   registerNotificationsRoutes(app, ctx);
   registerRunsRoutes(app, ctx);
-  registerHandoverRoutes(app, ctx);
   registerIdentityRoutes(app, ctx);
   registerApprovalsRoutes(app, ctx);
   registerSearchRoutes(app, ctx);

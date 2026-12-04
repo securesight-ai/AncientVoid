@@ -4,7 +4,7 @@ import { z } from "zod";
 import { basename, dirname, resolve } from "node:path";
 import { AttachmentId, CodeSearchMode, type ActionDefinition, type AttachmentRecord, type WorkspaceIdentity } from "@ancientvoid/contracts";
 import { ActionRunner, BUILTIN_ACTIONS, FEEDBACK_MAX_ITEMS, FEEDBACK_NOTE_MAX_CHARS, composeFileFeedback, detectedActions, resolveFeedbackItems, runDiagnostics, fileMeta, findInFile, isProjectPathAllowed, listTree, listZip, mimeOf, officeSections, offsetOfLine, readCodeFile, readCodeFileAt, readRange, resolveFile, searchCode, workspaceIdentity } from "@ancientvoid/core";
-import { getSessionDiff } from "../sessions/diff.ts";
+import { getSessionDiff } from "../session-diff.ts";
 import { relativeDataDir } from "../search/search.ts";
 import type { RouteContext } from "../../route-context.ts";
 import { sendRawFile } from "./raw-file.ts";
@@ -26,8 +26,8 @@ const ATTACHMENT_ROUTES = new Set(["/api/code/meta", "/api/code/range", "/api/co
  * only in a session's worktree. Everything local — no search egress.
  */
 export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { deps, projectRoots, callerLabel } = ctx;
-  const runner = new ActionRunner({ record: (sessionId, events) => deps.sessions.recordHubEvents(sessionId, events) });
+  const { deps, projectRoots, callerLabel, session: sessions } = ctx;
+  const runner = new ActionRunner({ record: (sessionId, events) => deps.session.recordHubEvents(sessionId, events) });
 
   async function target(req: FastifyRequest, reply: FastifyReply): Promise<Target | null> {
     const q = req.query as { session?: string; project?: string; vault?: string; attachment?: string };
@@ -46,13 +46,13 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
       return { root, base: null, identity: { kind: "project", sessionId: null, root, branch: null, head: null, base: null }, attachment: record };
     }
     if (q.session) {
-      const session = deps.sessions.get(q.session);
-      const root = session ? deps.sessions.workdirOf(q.session) : undefined;
-      if (!session || !root) {
+      const record = sessions.get(q.session);
+      const root = record ? sessions.workdirOf(q.session) : undefined;
+      if (!record || !root) {
         await reply.code(404).send({ error: "unknown session" });
         return null;
       }
-      return { root, base: session.worktreeSha, identity: await workspaceIdentity(root, { id: session.id, base: session.worktreeSha }) };
+      return { root, base: record.worktreeSha, identity: await workspaceIdentity(root, { id: record.id, base: record.worktreeSha }) };
     }
     if (q.project) {
       if (!(await isProjectPathAllowed(q.project, projectRoots))) {
@@ -273,7 +273,7 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
 
   /** Freigabe gilt für das Projekt (bei Sessions das Hauptprojekt, nicht der Worktree). */
   async function trustKey(t: Target): Promise<string> {
-    const project = t.identity.sessionId ? deps.sessions.get(t.identity.sessionId)?.project : undefined;
+    const project = t.identity.sessionId ? sessions.get(t.identity.sessionId)?.project : undefined;
     return realpath(project ?? t.root).catch(() => project ?? t.root);
   }
 
@@ -331,9 +331,9 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
       await reply.code(403).send({ error: "Datei-Feedback versendet ein Mensch." });
       return null;
     }
-    const session = deps.sessions.get(id);
-    const root = session ? deps.sessions.workdirOf(id) : undefined;
-    if (!session || !root) {
+    const record = sessions.get(id);
+    const root = record ? sessions.workdirOf(id) : undefined;
+    if (!record || !root) {
       await reply.code(404).send({ error: "unknown session" });
       return null;
     }
@@ -342,7 +342,7 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
       await reply.code(400).send({ error: "invalid feedback input", issues: body.error.issues });
       return null;
     }
-    const identity = await workspaceIdentity(root, { id, base: session.worktreeSha });
+    const identity = await workspaceIdentity(root, { id, base: record.worktreeSha });
     const items = await resolveFeedbackItems(root, identity, body.data.items.map((i) => ({ ...i, diagnostic: i.diagnostic })));
     return { body: body.data, items, prompt: composeFileFeedback(items, identity.head), id };
   }
@@ -362,9 +362,9 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     }
     if (!prep.body.operationId) return reply.code(400).send({ error: "operationId required" });
     const target = prep.body.targetSessionId ?? prep.id;
-    if (!deps.sessions.get(target)) return reply.code(404).send({ ok: false, detail: "Empfänger-Session unbekannt" });
+    if (!sessions.get(target)) return reply.code(404).send({ ok: false, detail: "Empfänger-Session unbekannt" });
     try {
-      const ack = await deps.sessions.steer(target, { kind: "prompt", text: prep.prompt }, callerLabel(req) ?? undefined, { inputId: prep.body.operationId, allowSecrets: true });
+      const ack = await deps.session.steer(target, { kind: "prompt", text: prep.prompt }, callerLabel(req) ?? undefined, { inputId: prep.body.operationId, allowSecrets: true });
       return ack.ok ? { ok: true } : reply.code(422).send({ ok: false, detail: ack.detail ?? "Versand fehlgeschlagen" });
     } catch (err) {
       return reply.code(422).send({ ok: false, detail: err instanceof Error ? err.message : "Versandfehler" });
@@ -372,8 +372,8 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
   });
 
   async function actionsFor(sessionId: string): Promise<{ root: string; actions: ActionDefinition[] } | null> {
-    const root = deps.sessions.workdirOf(sessionId);
-    if (!root || !deps.sessions.get(sessionId)) return null;
+    const root = sessions.workdirOf(sessionId);
+    if (!root || !sessions.get(sessionId)) return null;
     const configured = deps.actions ?? [];
     const seen = new Set<string>();
     const actions = [...configured, ...(await detectedActions(root)), ...BUILTIN_ACTIONS].filter((a) => !seen.has(a.id) && seen.add(a.id));

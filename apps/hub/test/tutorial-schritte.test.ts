@@ -9,6 +9,8 @@ import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService 
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../src/app.ts";
+import { createSessionsFeature } from "../src/features/sessions/index.ts";
+
 
 // EPIC-P57 T57.5 / AC-P57-5: Die als `tutorial-step` markierten Befehle des
 // Tutorials laufen gegen einen echten Hub; `# erwartet: <Text>` prüft die
@@ -58,10 +60,10 @@ describe("Tutorial erste Schritte — ausführbare Blöcke", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     const token = tokens.issue("tutorial").token;
-    app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, store });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, store });
     await app.listen({ port: 0, host: "127.0.0.1" });
     const url = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
     env = { ANCIENTVOID_URL: url, ANCIENTVOID_TOKEN: token };

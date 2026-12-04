@@ -37,7 +37,12 @@ const setup = async () => {
   const dir = await mkdtemp(join(tmpdir(), "ancientvoid-origin-"));
   const db = new HubDatabase(":memory:");
   const { registry, answer } = answering();
-  const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+  const sessions = new SessionManager({
+                                        db: db,
+                                        events: new EventStore(dir),
+                                        adapters: registry,
+                                        workers: new ProcessRunner(),
+                                      });
   return { dir, db, sessions, answer, done: async () => { await sessions.shutdown(); await rm(dir, { recursive: true, force: true }); } };
 };
 

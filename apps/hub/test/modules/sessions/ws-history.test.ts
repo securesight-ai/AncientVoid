@@ -8,6 +8,8 @@ import { AdapterRegistry, EventStore, HubDatabase, SessionManager, TokenService 
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 interface EventsMsg {
   type: string;
@@ -52,10 +54,15 @@ describe("WS history beyond one page (BUG-0026)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 100, autoStopAfterEvents: 0 });
-    sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(dir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     const tokens = new TokenService(db);
     token = tokens.issue("t").token;
-    app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
     await app.listen({ port: 0, host: "127.0.0.1" });
     base = `ws://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   });

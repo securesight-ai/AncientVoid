@@ -7,6 +7,8 @@ import { AdapterRegistry, EventStore, FleetStore, HubDatabase, SessionManager, S
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /**
  * Suche (Nachschärfe 2026-11-22): die neuen Routen der Sessiontext-Suche —
@@ -26,10 +28,9 @@ let token: string;
 async function buildApp(search?: { transcript: SessionTextIndex }): Promise<FastifyInstance> {
   const registry = new AdapterRegistry();
   const tokens = new TokenService(db);
-  sessions = new SessionManager(db, store, registry, new ProcessRunner());
+  sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   token = tokens.issue("pixel").token;
-  return await createHubApp({
-    sessions,
+  return await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
     tokens,
     registry,
     projectRoots: [projectDir],
@@ -270,8 +271,15 @@ describe("GET /api/search/all", () => {
     await seedEvent("s1", "user", "tokdeck auf dem eigenen Rechner");
     const registry = new AdapterRegistry();
     token = tokens.issue("pixel").token;
+    const sessions = new SessionManager({
+      db: db,
+      events: new EventStore(dataDir),
+      adapters: registry,
+      workers: new ProcessRunner(),
+    });
     const app = await createHubApp({
-      sessions: new SessionManager(db, new EventStore(dataDir), registry, new ProcessRunner()),
+      session: sessions,
+      sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       projectRoots: [projectDir],

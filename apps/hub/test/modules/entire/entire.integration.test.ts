@@ -8,6 +8,8 @@ import type { FastifyInstance } from "fastify";
 import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** EPIC-P91 T91.10 (ADR-0132): die Routen gegen eine `entire`-Attrappe im PATH. */
 describe.skipIf(process.platform === "win32")("Entire-Routen", () => {
@@ -34,10 +36,10 @@ describe.skipIf(process.platform === "win32")("Entire-Routen", () => {
     const db = new HubDatabase(join(hub, "hub.db"));
     const store = new EventStore(join(hub, "sessions"));
     const registry = new AdapterRegistry();
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
-    app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, store, projectRoots: [base], dataDir: hub });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, store, projectRoots: [base], dataDir: hub });
   });
 
   afterAll(async () => {

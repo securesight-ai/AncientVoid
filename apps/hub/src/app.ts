@@ -6,7 +6,7 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AccessWatch, ClaudeLive, DesktopService, AttachmentStore, PlannerModelConfig, PushService, SettingsStore, SessionManager, SessionTextIndex, TokenService, AdapterRegistry, LoopRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, KnowledgeService, MainSyncSettingsService } from "@ancientvoid/core";
+import type { AccessWatch, ClaudeLive, DesktopService, AttachmentStore, PlannerModelConfig, PushService, SettingsStore, SessionsService, SessionTextIndex, TokenService, AdapterRegistry, LoopRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, KnowledgeService, MainSyncSettingsService } from "@ancientvoid/core";
 import type { ForgeService } from "./modules/forge/forge-service.ts";
 import type { StatisticsService } from "./modules/statistics/statistics.service.ts";
 import type { ExternalJobsService } from "./modules/automations/external-jobs.ts";
@@ -15,6 +15,7 @@ import type { AccessState, HubMetrics, DiscoverySource } from "@ancientvoid/cont
 import { REDACT_LOG_KEYS, DEFAULT_HOST_ID } from "@ancientvoid/contracts";
 import type { WebAuthnConfig } from "./modules/identity/webauthn.ts";
 import { authHook, extractToken, type AuthOptions } from "./platform/auth.ts";
+import { createRouteContext, type RouteContext } from "./route-context.ts";
 import { registerRoutes } from "./routes.ts";
 import { registerLocalFileRoutes } from "./modules/attachments/local-files.routes.ts";
 import { registerAttachmentRoutes } from "./modules/attachments/attachments.routes.ts";
@@ -26,10 +27,9 @@ import { registerTerminalRoutes, type TerminalConfigEntry } from "./modules/term
 import { registerMediaRoutes, type MediaRouteDeps } from "./modules/media/media.routes.ts";
 import { registerDesktopRoutes } from "./modules/desktop/desktop.routes.ts";
 import { policyHook } from "./platform/policy.ts";
-import { registerWs } from "./modules/sessions/ws.ts";
-import { TailAccess } from "./modules/sessions/tail-access.ts";
 import { registerFleetRoutes } from "./modules/fleet/fleet.routes.ts";
 import { registerFleetProxy } from "./modules/fleet/fleet-proxy.ts";
+import type { SessionAuth } from "./shared/session/index.ts";
 
 /** Opaque Vault-HTTP (Composition liefert createVaultFeature); kein Feature-Import hier. */
 export interface VaultHttpRegistration {
@@ -37,6 +37,14 @@ export interface VaultHttpRegistration {
     app: FastifyInstance,
     opts: { callerLabel(req: FastifyRequest): string | null },
   ): void;
+}
+
+/** Opaque Sessions-HTTP/WS (Composition liefert createSessionsFeature). */
+export interface SessionsHttpRegistration {
+  registerRoutes(app: FastifyInstance, ctx: RouteContext): void;
+  /** Rückgabe: TailAccess (Ticket-Auth für WS). */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- opaque; Composition liefert die echte Klasse
+  registerWs(app: FastifyInstance, opts: { tokens: TokenService; metrics?: HubMetrics }): any;
 }
 
 export interface HubAppDeps {
@@ -65,7 +73,12 @@ export interface HubAppDeps {
   darkTriggers?: DarkTriggers;
   /** EPIC-P96 T96.11: Fabric-Observability — ohne Angabe 501. */
   fabric?: FabricService;
-  sessions: SessionManager;
+  /** EPIC-P101 T101.22: Sessions-API (ersetzt `sessions: SessionManager`). */
+  session: SessionsService;
+  /** EPIC-P101 T101.22: Feature-Registration für Routen/WS. */
+  sessionsFeature?: SessionsHttpRegistration;
+  /** EPIC-P101 T101.21: Auth-Port (E2); Default in createRouteContext. */
+  sessionAuth?: SessionAuth;
   tokens: TokenService;
   registry: AdapterRegistry;
   auth: AuthOptions;
@@ -194,6 +207,14 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   // T7.4: after body parsing — a steer's kind decides park vs. prompt.
   app.addHook("preHandler", policyHook(deps.tokens));
 
+  // T101.19/T101.22: Freigabe → Steer (Composition und Tests ohne wireSessions).
+  if (deps.approvals) {
+    deps.approvals.onDecision(async (request, decidedByLabel) => {
+      if (request.status !== "approved" || request.action !== "steer.prompt") return;
+      await deps.session.applyApprovedSteer(request.id, decidedByLabel);
+    });
+  }
+
   const projectRoots = deps.projectRoots ?? [];
   if (projectRoots.length > 0) {
     // BUG-0009's lesson applied here too: a misconfigured root must not
@@ -204,7 +225,11 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   }
   const fleet = deps.fleet ?? new FleetStore(deps.tokens.database, deps.tokens);
   const hostId = deps.hostId ?? DEFAULT_HOST_ID;
-  registerRoutes(app, { ...deps, projectRoots, fleet });
+  const routeDeps = { ...deps, projectRoots, fleet };
+  registerRoutes(app, routeDeps);
+  if (deps.sessionsFeature) {
+    deps.sessionsFeature.registerRoutes(app, createRouteContext(routeDeps));
+  }
   if (deps.vault) {
     deps.vault.registerRoutes(app, {
       callerLabel(req) {
@@ -232,9 +257,13 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   if (deps.settings) registerInferenceModelRoutes(app, { settings: deps.settings, ...(deps.inferenceFetch ? { fetch: deps.inferenceFetch } : {}), ...(deps.inferenzPforte ? { pforte: deps.inferenzPforte } : {}) });
   registerTerminalRoutes(app, deps.terminals ?? []);
   registerFleetRoutes(app, { fleet, tokens: deps.tokens, hostId, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });
-  const tailAccess = new TailAccess(app, deps.tokens);
-  registerFleetProxy(app, { fleet, hostId, sessions: deps.sessions, tailAccess, ...(deps.metrics ? { metrics: deps.metrics } : {}) });
-  registerWs(app, deps.sessions, tailAccess, deps.metrics);
+  if (deps.sessionsFeature) {
+    const tailAccess = deps.sessionsFeature.registerWs(app, {
+      tokens: deps.tokens,
+      ...(deps.metrics ? { metrics: deps.metrics } : {}),
+    });
+    registerFleetProxy(app, { fleet, hostId, sessions: deps.session, tailAccess, ...(deps.metrics ? { metrics: deps.metrics } : {}) });
+  }
 
   if (deps.pwaDir) {
     const resolvedPwaDir = resolve(deps.pwaDir);

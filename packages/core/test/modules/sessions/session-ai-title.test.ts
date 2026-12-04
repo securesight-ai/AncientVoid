@@ -96,7 +96,12 @@ describe("EPIC-P15 T15.5: KI-Titel am SessionManager", () => {
   const setup = async (title: string, calls: { n: number }) => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-aititle-"));
     const { registry, answer } = answering();
-    const sessions = new SessionManager(new HubDatabase(":memory:"), new EventStore(dir), registry, new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: new HubDatabase(":memory:"),
+                                          events: new EventStore(dir),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                        });
     sessions.enableAiTitles(modelWith(title, calls));
     return { dir, sessions, answer, done: async () => { await sessions.shutdown(); await rm(dir, { recursive: true, force: true }); } };
   };
@@ -167,7 +172,12 @@ describe("EPIC-P15 T15.5: KI-Titel am SessionManager", () => {
     }
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-aititle-off-"));
     const { registry, answer } = answering();
-    const sessions = new SessionManager(new HubDatabase(":memory:"), new EventStore(dir), registry, new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: new HubDatabase(":memory:"),
+                                          events: new EventStore(dir),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                        });
     try {
       const rec = await sessions.create({ adapter: "talky", project: dir, prompt: "Baue ein Tetris" });
       answer(rec.id, "Antwort");

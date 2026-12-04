@@ -10,6 +10,8 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
 import { createHubAutomationService } from "../../../src/modules/automations/automations-service.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** EPIC-P91 T91.4 / AC-P91-3 und -4 (ADR-0129 §5): Automationsziel „loop“, Akteur `automation`, Menschen-Pflicht. */
 const loopDefinition = (project: string, id = "aut-dark"): AutomationDefinition => ({
@@ -50,12 +52,17 @@ describe("Routen: Dark-Automationen verwaltet nur ein Mensch", () => {
     writeFileSync(join(dir, "hub.config.json"), JSON.stringify({ darkFactory: { enabled: false } }));
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager(db, store, new AdapterRegistry(), new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: store,
+                                          adapters: new AdapterRegistry(),
+                                          workers: new ProcessRunner(),
+                                        });
     const tokens = new TokenService(db);
     for (const [name, label] of [["human", "handy"], ["fleet", "fleet:home"], ["agent", "agent:mcp"], ["automation", "automation:x"]] as const) auth[name] = { authorization: `Bearer ${tokens.issue(label).token}` };
     const automations = new AutomationService({ root: join(dir, "automations"), hostId: "host-test", launcher: { launch: async () => ({ ok: true }) }, prechecker: { run: async () => null } });
     const darkFactory = new DarkFactory({ root: join(dir, "dark"), configPath: join(dir, "hub.config.json"), sessionState: () => "alive" });
-    app = await createHubApp({ sessions, tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, automations, darkFactory });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, automations, darkFactory });
   });
   afterAll(async () => {
     await app.close().catch(() => undefined);

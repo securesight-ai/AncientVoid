@@ -8,6 +8,8 @@ import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../hub/src/app.ts";
 import { Companion, HyprlandBackend, HyprlandInput, SwayBackend, WtypeInput, type FocusBackend, type FocusInfo, type InputBackend } from "../src/companion.ts";
 import { sendControl, serveControl } from "../src/control.ts";
+import { createSessionsFeature } from "../../hub/src/features/sessions/index.ts";
+
 
 /** A desktop whose focus the test moves, and a keyboard that records. */
 class FakeDesktop implements FocusBackend, InputBackend {
@@ -80,8 +82,13 @@ describe("desktop companion against a real hub (T11.2/T11.3/T11.5)", () => {
     const db = new HubDatabase(":memory:");
     tokens = new TokenService(db);
     const registry = new AdapterRegistry();
-    sessions = new SessionManager(db, new EventStore(join(dir, ".data")), registry, new ProcessRunner());
-    app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: new DesktopService(db) });
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(join(dir, ".data")),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: new DesktopService(db) });
     await app.listen({ port: 0, host: "127.0.0.1" });
     const addr = app.server.address() as { port: number };
     hub = `http://127.0.0.1:${addr.port}`;

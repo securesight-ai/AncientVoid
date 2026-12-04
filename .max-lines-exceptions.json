@@ -1,7 +1,11 @@
 [
   {
     "path": "apps/hub/src/composition/legacy.ts",
-    "lines": 963
+    "lines": 956
+  },
+  {
+    "path": "apps/hub/src/features/sessions/presentation/routes.ts",
+    "lines": 523
   },
   {
     "path": "apps/hub/src/modules/code/code.routes.ts",
@@ -16,20 +20,16 @@
     "lines": 486
   },
   {
-    "path": "apps/hub/src/modules/sessions/diff.ts",
+    "path": "apps/hub/src/modules/session-diff.ts",
     "lines": 441
   },
   {
-    "path": "apps/hub/src/modules/sessions/sessions.routes.ts",
-    "lines": 523
-  },
-  {
     "path": "apps/hub/test/modules/terminal/terminal.test.ts",
-    "lines": 442
+    "lines": 456
   },
   {
     "path": "apps/hub/test/server.test.ts",
-    "lines": 1429
+    "lines": 1441
   },
   {
     "path": "apps/hubctl/src/backup.ts",
@@ -37,7 +37,7 @@
   },
   {
     "path": "apps/hubctl/src/cli.ts",
-    "lines": 465
+    "lines": 434
   },
   {
     "path": "apps/pwa/src/app/main.tsx",
@@ -305,11 +305,11 @@
   },
   {
     "path": "packages/core/src/modules/sessions/session-manager-lifecycle.ts",
-    "lines": 1277
+    "lines": 1507
   },
   {
     "path": "packages/core/src/modules/sessions/session-manager-runtime.ts",
-    "lines": 1673
+    "lines": 1622
   },
   {
     "path": "packages/core/src/modules/sessions/session-manager-workspace.ts",
@@ -345,15 +345,15 @@
   },
   {
     "path": "packages/core/test/modules/sessions/interrupted-session.integration.test.ts",
-    "lines": 457
+    "lines": 466
   },
   {
     "path": "packages/core/test/modules/sessions/session-manager.test.ts",
-    "lines": 1720
+    "lines": 1810
   },
   {
     "path": "packages/core/test/modules/sessions/session-queue.test.ts",
-    "lines": 446
+    "lines": 454
   },
   {
     "path": "packages/core/test/modules/swarm/swarm.test.ts",
@@ -361,7 +361,7 @@
   },
   {
     "path": "packages/core/test/modules/workspace/main-sync-scheduler.test.ts",
-    "lines": 413
+    "lines": 424
   },
   {
     "path": "packages/core/test/transcript-search.test.ts",

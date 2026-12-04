@@ -19,7 +19,12 @@ describe("the user's own inputs appear in the chat", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
-    const manager = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
       const record = await manager.create({ adapter: "dummy", project, prompt: "Baue das Login", args: { skill: "neon" } }, "pc");
       expect((await manager.steer(record.id, { kind: "prompt", text: "Und die Tests" }, "phone")).ok).toBe(true);
@@ -47,7 +52,13 @@ describe("the user's own inputs appear in the chat", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
     const approvals = new ApprovalService(db);
-    const manager = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner(), undefined, undefined, approvals);
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                         approvals: approvals,
+                                       });
     try {
       const record = await manager.create({ adapter: "dummy", project: dir });
       const ack = await manager.steer(record.id, { kind: "prompt", text: "Nur mit Freigabe" }, "phone");

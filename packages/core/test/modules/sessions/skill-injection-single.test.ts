@@ -51,7 +51,7 @@ async function makeHarness(dir: string, dbFile: string, mutate: (a: Adapter) => 
     },
     config,
   );
-  return { manager: new SessionManager(db, store, registry, new ProcessRunner()), store };
+  return { manager: new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() }), store };
 }
 
 async function chainSeen(manager: SessionManager, sessionId: string): Promise<boolean> {

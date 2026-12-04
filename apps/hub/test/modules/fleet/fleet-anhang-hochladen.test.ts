@@ -8,6 +8,8 @@ import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, SessionManag
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** Echtes 1×1-PNG — ein absichtlich kaputtes Byte-Knäuel würde der Hub zu Recht ablehnen. */
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==", "base64");
@@ -24,12 +26,17 @@ async function hub(hostId: string): Promise<Hub> {
   const db = new HubDatabase(":memory:");
   const registry = new AdapterRegistry();
   registry.register("dummy", createDummy, { eventsPerSecond: 20, autoStopAfterEvents: 0 });
-  const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+  const sessions = new SessionManager({
+                                        db: db,
+                                        events: new EventStore(dir),
+                                        adapters: registry,
+                                        workers: new ProcessRunner(),
+                                      });
   const tokens = new TokenService(db);
   const settings = new SettingsStore(db);
   const attachments = new AttachmentStore(db, join(dir, "attachments"));
   const token = tokens.issue("phone").token;
-  const app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId, projectRoots: [], settings, attachments });
+  const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId, projectRoots: [], settings, attachments });
   await app.listen({ port: 0, host: "127.0.0.1" });
   return { app, url: `http://127.0.0.1:${(app.server.address() as { port: number }).port}`, token, dir };
 }

@@ -119,7 +119,15 @@ async function setup(registry: AdapterRegistry, steerWaitMs: number) {
   const dir = await mkdtemp(join(tmpdir(), "ancientvoid-steerwait-"));
   const db = new HubDatabase(":memory:");
   const store = new EventStore(dir);
-  const sessions = new SessionManager(db, store, registry, new ProcessRunner(), undefined, undefined, undefined, null, [], { steerWaitMs });
+  const sessions = new SessionManager({
+                                        db: db,
+                                        events: store,
+                                        adapters: registry,
+                                        workers: new ProcessRunner(),
+                                        dailyCapUsd: null,
+                                        reportingSinks: [],
+                                        observability: { steerWaitMs },
+                                      });
   const done = async () => {
     await sessions.shutdown();
     db.close();

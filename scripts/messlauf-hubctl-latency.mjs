@@ -40,17 +40,18 @@ const { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService }
 const { ProcessRunner } = await import("../packages/workers/src/process.ts");
 const { createAdapter } = await import("../packages/adapters/dummy/src/index.ts");
 const { createHubApp } = await import("../apps/hub/src/app.ts");
+const { createSessionsFeature } = await import("../apps/hub/src/features/sessions/index.ts");
 
 const dir = await mkdtemp(join(tmpdir(), "ancientvoid-messlauf-"));
 const db = new HubDatabase(":memory:");
 const store = new EventStore(dir);
 const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE, autoStopAfterEvents: EVENTS });
-const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
 const tokens = new TokenService(db);
 const { token } = tokens.issue("messlauf-hubctl-latency");
 
-const app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
 await app.listen({ port: 0, host: "127.0.0.1" });
 const { port } = app.server.address();
 const baseUrl = `http://127.0.0.1:${port}`;

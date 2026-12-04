@@ -22,8 +22,8 @@ export function registerGraphRoutes(app: FastifyInstance, ctx: RouteContext): vo
   async function target(req: FastifyRequest, reply: FastifyReply): Promise<GraphTarget | null> {
     const q = req.query as { session?: string; project?: string };
     if (q.session) {
-      const session = deps.sessions.get(q.session);
-      const root = session ? deps.sessions.workdirOf(q.session) : undefined;
+      const session = deps.session.get(q.session);
+      const root = session ? deps.session.workdirOf(q.session) : undefined;
       if (!session || !root) {
         await reply.code(404).send({ error: "unknown session" });
         return null;

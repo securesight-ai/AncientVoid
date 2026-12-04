@@ -56,7 +56,7 @@ describe("secrets at rest (BUG-0320)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("rec", () => adapter);
-    const manager = new SessionManager(db, store, registry, new ProcessRunner());
+    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const prompt = `Sudo pw ist temporär ${secret} bitte nutze es`;
     const { id } = await manager.create({ adapter: "rec", project: dir, prompt });
     // The harness repeats the password without any hint, and in output large enough for a blob.

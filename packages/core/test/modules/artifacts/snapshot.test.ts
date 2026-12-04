@@ -94,7 +94,7 @@ describe("Snapshots: Dauerhaft wird, was benannt wurde (EPIC-P92 T92.7)", () => 
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("schreiber", () => schreiberAdapter(), {});
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const attachments = new AttachmentStore(db, join(dir, "attachments"));
     sessions.enableArtifacts({
       collect: collectArtifacts,

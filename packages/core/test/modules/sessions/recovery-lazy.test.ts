@@ -21,7 +21,12 @@ async function hubWithStoppedSession(register = true) {
   const firstDb = new HubDatabase(dbFile);
   const firstRegistry = new AdapterRegistry();
   firstRegistry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
-  const first = new SessionManager(firstDb, new EventStore(dir), firstRegistry, new ProcessRunner());
+  const first = new SessionManager({
+                                     db: firstDb,
+                                     events: new EventStore(dir),
+                                     adapters: firstRegistry,
+                                     workers: new ProcessRunner(),
+                                   });
   const record = await first.create({ adapter: "dummy", project: dir, prompt: "a" });
   await first.stop(record.id);
   await first.shutdown();
@@ -31,7 +36,7 @@ async function hubWithStoppedSession(register = true) {
   const store = new CountingStore(dir);
   const registry = new AdapterRegistry();
   if (register) registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
-  const manager = new SessionManager(db, store, registry, new ProcessRunner());
+  const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   const cleanup = async () => {
     await manager.shutdown();
     db.close();
