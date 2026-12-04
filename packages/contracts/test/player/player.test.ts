@@ -64,8 +64,14 @@ describe("Kontroll-Fenster und Paste (T104.2, PM104-4)", () => {
   it("baut die cliamp://-URI ohne Shell-Metazeichen im Klartext", () => {
     expect(cliampPlayUri("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toBe("cliamp://play?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ");
     const uri = cliampPlayUri("https://www.youtube.com/watch?v=x&list=PL1&x=%24id");
-    expect(uri.startsWith("cliamp://play?")).toBe(true);
-    expect(decodeURIComponent(uri.split("&").find((p) => p.startsWith("url="))!.slice(4))).toBe("https://www.youtube.com/watch?v=x&list=PL1&x=%24id");
+    expect(uri.startsWith("cliamp://play?url=")).toBe(true);
+    expect(decodeURIComponent(uri.slice("cliamp://play?url=".length))).toBe("https://www.youtube.com/watch?v=x&list=PL1&x=%24id");
+  });
+
+  it("cliamp kennt nur den url-Parameter — list und index reisen kodiert darin mit (Praxis 04.12.)", () => {
+    const uri = cliampPlayUri("https://www.youtube.com/watch?v=-pAu40lToXQ&list=RDYNwxu_LPm6w&index=5");
+    expect(uri).toBe(`cliamp://play?url=${encodeURIComponent("https://www.youtube.com/watch?v=-pAu40lToXQ&list=RDYNwxu_LPm6w&index=5")}`);
+    expect(new URL(uri.replace("cliamp://", "https://cliamp.local/")).searchParams.has("list")).toBe(false);
   });
 });
 

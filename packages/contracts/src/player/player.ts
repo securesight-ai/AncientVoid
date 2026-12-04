@@ -100,14 +100,19 @@ export function isPlayerUrl(raw: string): boolean {
 export const PlayerPasteRequestSchema = z.object({ url: z.url().refine(isPlayerUrl, "nur YouTube-Links (https) landen bei cliamp" ) });
 export type PlayerPasteRequest = z.infer<typeof PlayerPasteRequestSchema>;
 
-/** Die cliamp://-URI für einen Paste — Der Link, den `cliamp open` versteht; Parameter bleiben kodiert. */
+/** Die cliamp://-URI für einen Paste — Der Link, den `cliamp open` versteht. cliamp
+ * kennt als URI-Parameter nur `url` (2.4.1; Praxis 04.12.: ein separates `list=`
+ * im Query lehnt es mit „unknown cliamp URI parameter" ab) — Video-Parameter wie
+ * list/index reisen daher kodiert im url-Wert mit. */
 export function cliampPlayUri(raw: string): string {
   const url = new URL(raw);
-  const params = new URLSearchParams();
-  if (url.searchParams.has("list")) params.set("list", url.searchParams.get("list")!);
-  const target = url.hostname === "youtu.be" ? `https://www.youtube.com/watch?v=${encodeURIComponent(url.pathname.slice(1))}` : url.toString();
-  params.set("url", target);
-  return `cliamp://play?${params.toString()}`;
+  if (url.hostname === "youtu.be") {
+    const id = url.pathname.slice(1);
+    url.hostname = "www.youtube.com";
+    url.pathname = "/watch";
+    url.searchParams.set("v", id);
+  }
+  return `cliamp://play?url=${encodeURIComponent(url.toString())}`;
 }
 
 /** NDJSON-Hülle der cliamp-Events (live beobachtet, cliamp 2.4.1); Datenloses bleiben lose. */
