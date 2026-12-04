@@ -1,6 +1,6 @@
 # EPIC-P101 — Architektur-Refactoring: Features mit vier Schichten, Grenzen erzwungen
 
-**Status:** offen (Planungsentwurf, beauftragt 03.12.2026) — Umsetzung wartet auf ADR-0146 (E1/E2 entschieden am 03.12.2026) · **Phase:** P101 · **Dauer:** 5–7 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** keine blockierende (Quer-Epic wie P59/P66/P81); baut auf dem Dateischnitt aus [P82 Audit-Räumen](EPIC-P82-audit-raeumen-inventar-schnitt-haertung.md) auf; P30/P31 On hold bleiben unberührt; Umzugsfenster je Feature mit laufenden Epics abstimmen (z. B. P100 an Session-Karten). Tracker-Issue: noch anzulegen.
+**Status:** offen (Planungsentwurf, beauftragt 03.12.2026) — Umsetzung wartet auf ADR-0146 (E1/E2 entschieden am 03.12.2026) · **Phase:** P101 · **Dauer:** 5–7 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** keine blockierende (Quer-Epic wie P59/P66/P81); baut auf dem Dateischnitt aus [P82 Audit-Räumen](EPIC-P82-audit-raeumen-inventar-schnitt-haertung.md) auf; P30/P31 On hold bleiben unberührt; Umzugsfenster je Feature mit laufenden Epics abstimmen (z. B. P100 an Session-Karten). **Tracker:** [#796](https://github.com/securesight-ai/AncientVoid/issues/796).
 
 ---
 

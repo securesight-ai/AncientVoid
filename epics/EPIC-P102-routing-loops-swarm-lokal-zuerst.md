@@ -1,6 +1,6 @@
 # EPIC-P102 — Routing für Loops und Swarm: Modell je Aufgabe, lokal zuerst, Kontingent im Blick
 
-**Status:** offen (Planungsentwurf, Nutzerauftrag 04.12.2026), Umsetzung braucht Go · **Phase:** P102 · **Dauer:** Stufe 1 ca. 3 Agenten-Wochen, Spike 1 Woche, Stufe 2 erst nach Go (1–2 Wochen) · **Tracker:** noch anzulegen
+**Status:** offen (Planungsentwurf, Nutzerauftrag 04.12.2026), Umsetzung braucht Go · **Phase:** P102 · **Dauer:** Stufe 1 ca. 3 Agenten-Wochen, Spike 1 Woche, Stufe 2 erst nach Go (1–2 Wochen) · **Tracker:** [#797](https://github.com/securesight-ai/AncientVoid/issues/797)
 **Abhängigkeit:** keine blockierende. Quer-Epic wie P88 und P89 und zieht **deren Routing-Kern vor**. P102 setzt die Regelstufe aus [P88](EPIC-P88-empfehlungen-routing.md) für Loops und Swarm um (T88.1/T88.3 in schmaler Form, T88.7, T88.8, T88.9, T88.10) und übernimmt aus [P89](EPIC-P89-eigene-kleine-modelle.md) Spur B den Router-Spike (Teil von T89.1) sowie dessen Inferenz (T89.8). Arbeitsmodelle (P89 Spur A) bleiben in P89. Kontingent kommt aus dem bestehenden `UsageQuota`-Contract (ADR-0004); [P95](EPIC-P95-kontingent-und-strom-statusseite.md) verbessert die Quelle, ist aber keine Voraussetzung.
 
 **Startvermerk (04.12.2026):** `main` auf `5083c834`. Offen ist ein PR, #737 (Loop-Panel-Aktivität, BUG-0347–0349). Er berührt das Loop-Panel aus T102.9; dort deshalb auf seinen Merge aufsetzen. Andere laufende Arbeit am Routing gibt es nicht.
