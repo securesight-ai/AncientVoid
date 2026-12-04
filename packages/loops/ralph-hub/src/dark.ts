@@ -167,7 +167,7 @@ const TASK_GATE_TIMEOUT_MS = 1_800_000;
 const TASK_GATE_TRIES = 3;
 
 /** `.ralph-gates.json`: `{ "perTask": [["npm","test"], …] }` — argv-Listen, keine Shell. */
-export function parseGates(text: string | null): string[][] {
+function parseGates(text: string | null): string[][] {
   if (!text) return [];
   try {
     const raw = (JSON.parse(text) as { perTask?: unknown }).perTask;
