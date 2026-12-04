@@ -408,6 +408,26 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   einklappbare Story-Sektion aufklappen und Einträge prüfen. Beleg: Datum,
   Geräte, Urteil.
 
+### Übernommen aus EPIC-P103 (2026-12-04)
+
+- [ ] **T000.55 — P103 Rahmen A und Leitstand am Gerät.**
+  (Herkunft: [EPIC-P103](EPIC-P103-rahmen-a-leitstand.md))
+  Handy, Tablet und PC: Dock Start · Sessions · ＋ · Agenten · Mehr, Mehr-Sheet
+  in Gruppen, Status-Pille geöffnet (Verbindung, Flotte, Freigaben, Glocke),
+  Session-Kopf in drei Zeilen mit „Steuern“-Blatt und Menü in Gruppen; Swarm
+  mit offener Rückfrage aus der Übersicht beantworten; Automation anlegen und
+  aktivieren. Beleg: Datum, Geräte, Urteil.
+
+### Übernommen aus EPIC-P104 (2026-12-04)
+
+- [ ] **T000.56 — P104 Medien-Hub am Gerät.** (Herkunft:
+  [EPIC-P104](EPIC-P104-medien-hub-player-tabs.md))
+  Auf dem Hub-Rechner (echter cliamp-Daemon, echter Audioausgang): Player-Tab
+  mit Transport und Queue, Visualizer Einschalten; YouTube-URL pasten
+  (Einzelvideo und `list=`-Playlist); Deezer- und Spotify-Einbettung mit
+  echtem Login (und der Hinweis-Zustand ohne Login). Am Handy: Tab-Leiste,
+  Live-Statusänderung < 2 s. Beleg: Datum, Geräte, Urteil.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine

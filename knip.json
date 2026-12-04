@@ -35,6 +35,7 @@
         "playwright.live.config.ts",
         "examples/**/*.{ts,mjs}",
         "e2e/support/ralph-agent.mjs",
+        "e2e/support/ralph-agent-slow.mjs",
         ".githooks/commit-msg.check.mjs"
       ]
     },

@@ -524,13 +524,24 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
         run.worker.onStderr((chunk) => {
           run.tail = (run.tail + chunk).slice(-TAIL_BYTES);
         });
-        // BUG-0259: Heartbeat während des Agenten-Turns — alle 30 s ein kompaktes
-        // loop.heartbeat-Event, damit ein hängender Turn sichtbar bleibt und die
-        // Wiederaufnahme (K7) den letzten lebenden Zustand kennt.
+        // BUG-0259: Heartbeat während des Agenten-Turns — ein kompaktes loop.heartbeat-Event, damit ein
+        // hängender Turn sichtbar bleibt und die Wiederaufnahme (K7) den letzten lebenden Zustand kennt.
+        // BUG-0347: der erste Schlag kommt beim Start des Zugs (vorher 30 s Stille), mit Zug-Limit und
+        // aktueller Aufgabe — die Oberfläche zeigt daraus "Zug n läuft", solange der Agent arbeitet.
         const startedAt = Date.now();
-        const heartbeat = setInterval(() => {
-          note(run.ctx, "loop.heartbeat", `ralph-hub: Turn ${run.turns} läuft (${Math.round((Date.now() - startedAt) / 1000)} s)`, { source: "ralph-hub", epic: run.target, role: run.role, turn: run.turns });
-        }, heartbeatMs);
+        const task = s(doc.value.current_task, 100);
+        const beat = (seconds: number) =>
+          note(run.ctx, "loop.heartbeat", `ralph-hub: Turn ${run.turns} läuft (${seconds} s)`, {
+            source: "ralph-hub",
+            epic: run.target,
+            role: run.role,
+            turn: run.turns,
+            seconds,
+            maxTurns: turnBudget(run),
+            ...(task ? { task } : {}),
+          });
+        beat(0);
+        const heartbeat = setInterval(() => beat(Math.round((Date.now() - startedAt) / 1000)), heartbeatMs);
         try {
           exit = await Promise.race([run.worker.exited().then((e) => e.code), sleep(turnTimeoutMs).then(() => null as number | null)]);
           if (exit !== null && exitFile) exit = readExitFile(exitFile) ?? exit;
@@ -817,6 +828,8 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
       if (input.kind === "resume" && run.dark?.done && run.darkCursor?.outcome?.result === "blocked") return resumeDark(run);
       run.paused = input.kind === "pause";
       save(run);
+      // BUG-0348: gemeldet sofort — der nächste Fortschritt käme sonst erst mit dem Ende des laufenden Zugs.
+      note(run.ctx, "loop.command", `ralph-hub: ${run.paused ? "pausiert" : "fortgesetzt"}`, { source: "ralph-hub", epic: run.target, command: input.kind, paused: run.paused });
       return { ok: true, detail: run.paused ? "pausiert — der laufende Agenten-Turn endet, danach keine neuen" : "fortgesetzt" };
     },
     async status(handle: SessionHandle): Promise<HealthReport> {

@@ -900,6 +900,7 @@ export class DarkRun {
       epic: this.h.target,
       mode: "dark",
       attempt,
+      of: verdict.limits.maxRepairs,
       retry: blocked.retry,
       gate: blocked.gate,
       reason: clip(blocked.message),

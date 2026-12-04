@@ -116,7 +116,12 @@ beantwortet beantwortbare Fragen selbständig und schreibt ihr Fazit in die
 Review-State-Datei; erst deren `wartend` meldet der Arbeitslauf grün
 (`loop.review`-Events mit Fazit, blockiert = Level 2). Ohne Session-Starter
 bleibt das Mensch-Gate — laut benannt. Während jedes Agenten-Turns sendet der
-Connector alle 30 s ein `loop.heartbeat`-Event; nach Hub-Neustart nimmt ein
+Connector ein `loop.heartbeat`-Event — das erste beim Start des Turns (mit
+Turn-Nummer, Zug-Limit und aktueller Aufgabe), danach alle 30 s; Pause und
+Fortsetzen meldet er sofort als `loop.command`. Daraus zeigt das Loop-Panel
+der Session jederzeit, was der Loop tut: laufender Turn mit Uhr und aktueller
+Aufgabe, Review, CI, Merge, Halt — und sagt es, wenn ein Lebenszeichen
+ausbleibt (BUG-0347/0348). Nach Hub-Neustart nimmt ein
 offener Lauf aus State-Datei + Session-Snapshot wieder auf und wartet auf
 dieselbe Review (K7, nichts doppelt).
 

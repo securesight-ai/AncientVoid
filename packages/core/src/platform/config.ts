@@ -276,6 +276,17 @@ export const HubConfig = z.object({
       vision: z.object({ url: z.string().url(), model: z.string().min(1), apiKeyFile: z.string().optional() }).optional(),
     })
     .prefault({}),
+  /** EPIC-P104 (ADR-0147): Medien-Hub — cliamp ist eine externe, versionierte
+   * Abhängigkeit; `enabled` steuert nur die Brücke, nicht das Programm. */
+  player: z
+    .object({
+      enabled: z.boolean().default(true),
+      /** cliamp-Kommando (PATH oder absolut); argv-Aufruf, keine Shell. */
+      command: z.string().default("cliamp"),
+      /** Der Daemon gehört cliamp — wir starten ihn maximal einmal mit Backoff (AC-P104-1). */
+      startDaemon: z.boolean().default(true),
+    })
+    .prefault({}),
   /** T8.3 (ADR-0026): VAPID contact the push services see. */
   push: z.object({ subject: z.string().regex(/^(mailto:|https:)/).default("mailto:ancientvoid@localhost") }).prefault({}),
   /** T7.9 (ADR-0024): System-1 gatekeeper for tool requests. The rules
