@@ -26,7 +26,7 @@ import { workspaceKindOf } from "../application/workspace-kind.ts";
 import type { SessionTailModel } from "../application/session-tail-model.ts";
 
 /** Pure derived view fields from the SessionTail model (no new state). */
-export function deriveSessionTailView(m: SessionTailModel) {
+function deriveSessionTailView(m: SessionTailModel) {
   const {
     events,
     shownEvents,

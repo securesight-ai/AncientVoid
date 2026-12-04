@@ -97,4 +97,4 @@ export function Composer({
   );
 }
 
-export type { PromptRecommendation, SlashCommand };
+export type {  SlashCommand };

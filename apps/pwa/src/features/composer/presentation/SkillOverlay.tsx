@@ -13,7 +13,7 @@ import {
 } from "../skill-store.ts";
 
 export type { SelectedSkill };
-export { loadSelectedWorkflow, rememberedSkill, saveSelectedSkill, saveSelectedWorkflow };
+export { loadSelectedWorkflow, rememberedSkill, saveSelectedSkill,  };
 
 /**
  * The "Senden mit …" launcher: a chip showing the current selection

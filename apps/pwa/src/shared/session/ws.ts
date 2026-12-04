@@ -33,7 +33,7 @@ export interface TailConnection {
  * Block holt alles ein. */
 /** ADR-0083: dieselbe Rahmenform, die Hub und Adapter verwenden (`contracts`) — eine
  * Definition für Leitung und Anzeige, damit ein Feld nie nur auf einer Seite existiert. */
-export type StreamFrameView = EmittedStreamFrame;
+type StreamFrameView = EmittedStreamFrame;
 
 export interface TailOptions {
   url: string;

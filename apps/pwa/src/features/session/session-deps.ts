@@ -1,6 +1,6 @@
 /** Local facade over shared/* so application/presentation import once (arch baseline). */
 export {
-  hostApi,
+  
   remoteHost,
   getToken,
   newInputId,
@@ -14,7 +14,7 @@ export {
   type SessionTokenTotals,
   type MainSyncCheckDto,
 } from "../../shared/api.ts";
-export type { SessionClient, TailCache, SessionAwareApi } from "./application/ports.ts";
+;
 export {
   connectTail,
   type NormalizedEvent,

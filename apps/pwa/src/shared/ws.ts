@@ -4,5 +4,5 @@ export {
   type NormalizedEvent,
   type TailConnection,
   
-  type StreamFrameView,
+  
 } from "./session/ws.ts";

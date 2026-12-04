@@ -7,7 +7,7 @@ import { getToken } from "../../../shared/session/token.ts";
 import { api } from "../../../shared/session/http.ts";
 import type { ComposerClient } from "../application/ports.ts";
 
-export type EnhanceResult = {
+type EnhanceResult = {
   enhanced: string;
   costUsd?: number;
   latencyMs: number;

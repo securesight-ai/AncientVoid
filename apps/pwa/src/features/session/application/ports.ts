@@ -136,7 +136,7 @@ export interface TailCache {
   save(hostKey: string, id: string, events: NormalizedEvent[]): void;
 }
 
-export interface CachedTail {
+interface CachedTail {
   at: string;
   events: NormalizedEvent[];
 }
@@ -144,4 +144,4 @@ export interface CachedTail {
 /** HubApi plus session-exklusive HTTP (T101.25). */
 export type SessionAwareApi = HubApi & SessionClient;
 
-export type { SteerInput, Ack, QueuePatch, CreateReviewNoteBody, WorkplaceStatus };
+;

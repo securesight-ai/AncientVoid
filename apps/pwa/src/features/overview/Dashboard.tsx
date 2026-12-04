@@ -3,7 +3,7 @@ import type { LastSession } from "../../shared/session/current.ts";
 import { useOverview } from "./application/useOverview.ts";
 import { DashboardView } from "./presentation/DashboardView.tsx";
 
-export { formatUsd } from "./domain/format.ts";
+;
 export { formatWindow } from "./application/format-window.ts";
 
 export interface DashboardProps {

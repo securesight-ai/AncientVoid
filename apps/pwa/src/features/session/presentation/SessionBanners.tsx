@@ -103,6 +103,7 @@ export function SessionBanners() {
           sessionId={session.id}
           adapter={session.adapter}
           view={loopView}
+          sessionStatus={status}
           disabled={observerOnly || status === "stopped"}
           api={api}
           onError={setReplyError}

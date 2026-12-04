@@ -5,7 +5,7 @@ export {
   mapHunkLines,
   pairHunkLines,
   type MappedDiffLine,
-  type SplitRow,
+  
 } from "./domain/diff-lines.ts";
 import { fmtNumber } from "../../shared/i18n/format.ts";
 import { t } from "../../shared/i18n/index.ts";

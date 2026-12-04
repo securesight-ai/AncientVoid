@@ -16,6 +16,6 @@ export function matchesSession(
   return q.toLowerCase().split(/\s+/).every((w) => hay.includes(w));
 }
 
-export function sessionKey(hostId: string, id: string): string {
+function sessionKey(hostId: string, id: string): string {
   return `${hostId}:${id}`;
 }

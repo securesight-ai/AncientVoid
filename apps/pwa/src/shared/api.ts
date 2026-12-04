@@ -19,7 +19,7 @@ import type { TtsSettingsPatch, TtsSettingsView, TtsStatusResponse } from "@anci
 import type { SessionTextSearchResponse, TranscriptRole, UnifiedSearchResponse } from "@ancientvoid/contracts";
 import { noteApprovalDecided } from "./first-run.ts";
 
-export type { PromptRecommendation, SkillArtifact, RewriteEngine, SkippedEngine };
+export type { PromptRecommendation, SkillArtifact,   };
 export type { TerminalTarget };
 export {
   

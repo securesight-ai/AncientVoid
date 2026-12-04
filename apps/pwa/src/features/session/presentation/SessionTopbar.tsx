@@ -10,7 +10,7 @@ import { StatusNote } from "../StatusNote.tsx";
 import { WorkplaceBadge } from "../WorkplaceBadge.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 
-import { LoopBadge } from "../loops-facade.ts";
+import { LoopBadge, loopPaused } from "../loops-facade.ts";
 import { fitSessionMenu } from "../application/fit-session-menu.ts";
 import { LiveStatus } from "./LiveStatus.tsx";
 import { SessionTitleControl } from "./SessionTitleControl.tsx";
@@ -65,7 +65,7 @@ export function SessionTopbar() {
             )}
             {projectName(session.project)} ·{" "}
             {loopView ? (
-              <LoopBadge adapter={session.adapter} view={loopView} />
+              <LoopBadge adapter={session.adapter} view={loopView} parked={loopPaused(loopView, status)} />
             ) : (
               session.adapter
             )}{" "}
