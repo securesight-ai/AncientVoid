@@ -1,17 +1,12 @@
-# EPIC-P101 T101.9 — Genehmigungsweg für shared/ und Grenzregeln (Epic §3.2).
-# Personen/Teams trägt nur der Repo-Owner ein; Agenten setzen keine Owner.
-# Branch-Schutz „Require review from Code Owners“ setzt ebenfalls nur der Owner
-# (gh/API); dieses File listet die Pfade, die geschützt werden müssen.
-#
-# Nach ADR-0146-Akzeptanz: die vier E1/E2-Ausnahmen (logging, session, ui, i18n)
-# per Code-Owner-PR in .shared-allowlist.json eintragen — nicht per Agent.
-
-.shared-allowlist.json
-apps/*/src/shared/**
-.dependency-cruiser.cjs
-.dependency-cruiser-known-violations.json
-.feature-cycles-baseline.json
-.max-lines-exceptions.json
-eslint.arch-rules.mjs
-eslint.config.mjs
-scripts/check-di.mjs
+# EPIC-P101 T101.9 — Zuständigkeit für Shared-Ausnahmen und Grenzregeln.
+/CODEOWNERS @SiLenTTz @KaiFelixBennett
+/.shared-allowlist.json @SiLenTTz @KaiFelixBennett
+/apps/*/src/shared/** @SiLenTTz @KaiFelixBennett
+/.dependency-cruiser.cjs @SiLenTTz @KaiFelixBennett
+/.dependency-cruiser-known-violations.json @SiLenTTz @KaiFelixBennett
+/.feature-cycles-baseline.json @SiLenTTz @KaiFelixBennett
+/.max-lines-exceptions.json @SiLenTTz @KaiFelixBennett
+/eslint.arch-rules.mjs @SiLenTTz @KaiFelixBennett
+/eslint.config.mjs @SiLenTTz @KaiFelixBennett
+/eslint-suppressions.json @SiLenTTz @KaiFelixBennett
+/scripts/check-di.mjs @SiLenTTz @KaiFelixBennett
