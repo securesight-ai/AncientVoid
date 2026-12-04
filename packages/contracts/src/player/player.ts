@@ -8,7 +8,7 @@ import { z } from "zod";
 
 export const MEDIA_TAB_KINDS = ["bridge", "embed", "native"] as const;
 
-export const MediaTab = z.object({
+export const MediaTabSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]{1,40}$/),
   /** i18n-Schlüssel; die Seite rendert Tabs aus der Registry, nie aus harten Zweigen. */
   labelKey: z.string().min(1),
@@ -19,7 +19,7 @@ export const MediaTab = z.object({
   /** Anmeldpunkt für spätere Epics — wird als Platzhalterkarte gerendert. */
   placeholder: z.boolean().optional(),
 });
-export type MediaTab = z.infer<typeof MediaTab>;
+export type MediaTab = z.infer<typeof MediaTabSchema>;
 
 /** Die Registry des Medien-Hubs (P104). Ein Eintrag pro Tab; die Sidebar bleibt ein Eintrag. */
 export const MEDIA_TAB_REGISTRY: readonly MediaTab[] = [

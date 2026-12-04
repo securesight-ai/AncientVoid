@@ -1,0 +1,137 @@
+// Tier A. EPIC-P104 (ADR-0147): die Brücke sieht den Transport nur durch seine eigene
+// Schnittstelle — hier als Fake, damit Störfälle determinatisch sind (kein echter cliamp).
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { PlayerBridge, type CliampTransport } from "../../src/index.ts";
+
+type Json = Record<string, unknown>;
+
+class FakeTransport implements CliampTransport {
+  readonly sent: string[][] = [];
+  readonly okSent: string[][] = [];
+  alive = true;
+  capabilities: Json[] = [{ name: "play", description: "", async: true, parameters: [] }, { name: "device", description: "", async: true, parameters: ["name"] }];
+  deviceResult: Json = { devices: [{ name: "default", active: true }] };
+  private lineCb: ((line: string) => void) | null = null;
+  private streamExit: (() => void) | null = null;
+
+  async json(args: string[]): Promise<unknown> {
+    this.sent.push(args);
+    if (!this.alive) throw new Error("connect:ENOENT");
+    if (args[1] === "capabilities") return { version: 2, ok: true, result: this.capabilities };
+    if (args[1] === "state") return { version: 2, ok: true, snapshot: { state: "stopped" } };
+    if (args[1] === "call" && args[2] === "device") return { version: 2, ok: true, job: { state: "succeeded", result: this.deviceResult } };
+    if (args[1] === "call") return { version: 2, ok: true, job: { state: "queued", operation: args[2] } };
+    throw new Error(`unbekannter Attrappen-Zweig: ${args.join(" ")}`);
+  }
+
+  async ok(args: string[]): Promise<void> {
+    this.okSent.push(args);
+    if (!this.alive) throw new Error("connect:ENOENT");
+  }
+
+  async stream(_args: string[], onLine: (line: string) => void): Promise<void> {
+    this.lineCb = onLine;
+    await new Promise<void>((resolve) => {
+      this.streamExit = resolve;
+    });
+  }
+
+  emit(line: string): void {
+    this.lineCb?.(line);
+  }
+
+  closeStream(): void {
+    this.streamExit?.();
+  }
+}
+
+const dirs: string[] = [];
+async function dataDir(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p104-"));
+  dirs.push(dir);
+  return dir;
+}
+
+afterEach(async () => {
+  await Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true })));
+});
+
+describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
+  it("AC-P104-1: Daemon weg → ein Restart mit Backoff, zweiter Fehlversuch macht sichtbar „unavailable“", async () => {
+    const t = new FakeTransport();
+    const events: Json[] = [];
+    const bridge = new PlayerBridge({ transport: t, dataDir: await dataDir(), restartDelayMs: 10, onEvent: (e) => events.push(e as Json) });
+    // Startphase: Daemon nicht erreichbar — der Supervisor startet ihn, schafft den
+    // zweiten Fehlversuch aber nicht; danach bringt refresh() ihn wieder ans Licht.
+    t.alive = false;
+    await bridge.start();
+    expect(bridge.status().status).toBe("unavailable");
+    t.alive = true;
+    await bridge.refresh();
+    expect(bridge.status().status).toBe("running");
+    // Störfall: Stream stirbt, Daemon weg, Neustat verscharft — zweiter Fehlversuch macht sichtbar.
+    t.alive = false;
+    t.closeStream();
+    await new Promise((r) => setTimeout(r, 300));
+    expect(bridge.status().status).toBe("unavailable");
+    expect(bridge.status().detail).toContain("Neustart");
+    expect(t.okSent.some((a) => a[0] === "--daemon")).toBe(true);
+  }, 10_000);
+
+  it("AC-P104-3: leere Geräteliste → „kein Audioausgang“, der Abspielbefehl endet sichtbar im Fehler", async () => {
+    const t = new FakeTransport();
+    t.deviceResult = { devices: [] };
+    const bridge = new PlayerBridge({ transport: t, dataDir: await dataDir() });
+    await bridge.start();
+    expect(bridge.status().device).toBe("none");
+    const res = await bridge.call("play", {});
+    expect(res.ok).toBe(false);
+    expect(String(res.ok === false && res.error)).toContain("kein Audioausgang");
+    expect(t.sent.filter((a) => a[2] === "play")).toHaveLength(0);
+  });
+
+  it("AC-P104-4: Capability-Gate — was cliamp nicht meldet, wird nie blind gesendet", async () => {
+    const t = new FakeTransport();
+    const bridge = new PlayerBridge({ transport: t, dataDir: await dataDir() });
+    await bridge.start();
+    const res = await bridge.call("queue.list", {});
+    expect(res.ok).toBe(false);
+    expect(t.sent.filter((a) => a[2] === "queue.list")).toHaveLength(0);
+    const ok = await bridge.call("play", {});
+    expect(ok.ok).toBe(true);
+    expect(t.sent.some((a) => a[2] === "play")).toBe(true);
+  });
+
+  it("K5: volles Event geht durch, ein über 4 KB großes Data-Feld wird gekürzt und bleibt sichtbar", async () => {
+    const t = new FakeTransport();
+    const events: Json[] = [];
+    const bridge = new PlayerBridge({ transport: t, dataDir: await dataDir(), onEvent: (e) => events.push(e as Json) });
+    await bridge.start();
+    t.emit(JSON.stringify({ event: "runtime.state", seq: 1, data: { state: "playing" } }));
+    t.emit(JSON.stringify({ event: "runtime.state", seq: 2, data: { blob: "x".repeat(5000) } }));
+    t.emit("{ kein json");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(events).toHaveLength(3);
+    expect(events[0]).toMatchObject({ event: "runtime.state", seq: 1, data: { state: "playing" } });
+    expect(JSON.stringify(events[1]).length < 4096).toBe(true);
+    expect(events[1]!.data).toMatchObject({ truncated: true });
+    expect(events[2]!.event).toBe("unreadable");
+  });
+
+  it("Paste: YouTube-URL wird validiert, als cliamp://-URI gegeben und in die JSONL-Historie geschrieben", async () => {
+    const dir = await dataDir();
+    const t = new FakeTransport();
+    const bridge = new PlayerBridge({ transport: t, dataDir: dir });
+    await bridge.start();
+    const res = await bridge.paste("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    expect(res.ok).toBe(true);
+    expect(t.okSent.at(-1)?.join(" ")).toBe(`open cliamp://play?url=${encodeURIComponent("https://www.youtube.com/watch?v=dQw4w9WgXcQ")}`);
+    await bridge.paste("https://open.spotify.com/track/x");
+    const hist = await bridge.pastes();
+    expect(hist).toHaveLength(2);
+    expect(hist[1]).toMatchObject({ url: "https://open.spotify.com/track/x", ok: false });
+  });
+});
