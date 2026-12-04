@@ -12,7 +12,7 @@ import { join } from "node:path";
  */
 
 /** Pfadmuster (Präfix oder `*`-Glob je Segment). `A` = nur Neuanlage erlaubt. */
-export const PROTECTED: readonly { pattern: string; addOk?: boolean }[] = [
+const PROTECTED: readonly { pattern: string; addOk?: boolean }[] = [
   { pattern: ".github/" },
   { pattern: ".husky/" },
   { pattern: ".shared-allowlist.json" },
