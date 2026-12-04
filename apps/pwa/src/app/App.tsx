@@ -13,7 +13,7 @@ import { SettingsPage } from "../features/settings/SettingsPage.tsx";
 import { CreateSession } from "../features/new-session/CreateSession.tsx";
 import { MediaPage } from "../features/media/MediaPage.tsx";
 import { DesktopPage } from "../features/desktop/DesktopPage.tsx";
-import { VaultTabs } from "../features/vault/VaultTabs.tsx";
+import { VaultTabs } from "../features/vault/presentation/VaultTabs.tsx";
 import { SwarmsPane } from "../features/swarm/SwarmsPane.tsx";
 import { FabricPane } from "../features/fabric/FabricPane.tsx";
 import { AutomationsPane } from "../features/automations/AutomationsPane.tsx";

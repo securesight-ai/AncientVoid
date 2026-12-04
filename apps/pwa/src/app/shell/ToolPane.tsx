@@ -8,7 +8,7 @@ import { DesktopPage } from "../../features/desktop/DesktopPage.tsx";
 import { MediaPage } from "../../features/media/MediaPage.tsx";
 import { SettingsPage } from "../../features/settings/SettingsPage.tsx";
 import { StatusPage } from "../../features/status/StatusPage.tsx";
-import { VaultTabs } from "../../features/vault/VaultTabs.tsx";
+import { VaultTabs } from "../../features/vault/presentation/VaultTabs.tsx";
 import { SwarmsPane } from "../../features/swarm/SwarmsPane.tsx";
 import { FabricPane } from "../../features/fabric/FabricPane.tsx";
 import { AutomationsPane } from "../../features/automations/AutomationsPane.tsx";

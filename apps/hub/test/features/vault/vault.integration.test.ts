@@ -8,8 +8,14 @@ import { basicFeatures } from "@ancientvoid/contracts";
 import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService, SettingsStore } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import {
+  createVaultFeature,
+  migrateVault,
+  SqliteVaultRootRepository,
+  VaultFeatureConfigSchema,
+} from "../../../src/features/vault/index.ts";
 
-describe("vault routes (integration, EPIC-P49)", () => {
+describe("vault routes (integration, EPIC-P49/P101)", () => {
   let base: string;
   let vaultDir: string;
   let app: FastifyInstance;
@@ -44,15 +50,28 @@ describe("vault routes (integration, EPIC-P49)", () => {
     const tokens = new TokenService(db);
     token = tokens.issue("mensch").token;
     agentToken = tokens.issue("agent:e2e").token;
+    const settings = new SettingsStore(db);
+    const dataDir = join(hubDir, "data");
+    migrateVault(db);
+    const vault = createVaultFeature({
+      root: new SqliteVaultRootRepository(db, settings),
+      env: {
+        browseRoots: () => [base, homedir()],
+        forbiddenRoot: () => dataDir,
+        home: () => homedir(),
+      },
+      config: VaultFeatureConfigSchema.parse({}),
+    });
     const built = await createHubApp({
       sessions,
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       store,
-      settings: new SettingsStore(db),
+      settings,
+      vault,
       projectRoots: [base],
-      dataDir: join(hubDir, "data"),
+      dataDir,
     });
     await built.listen({ port: 0, host: "127.0.0.1" });
     return built;

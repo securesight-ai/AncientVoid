@@ -1,7 +1,7 @@
 [
   {
-    "path": "apps/hub/src/main.ts",
-    "lines": 917
+    "path": "apps/hub/src/composition/legacy.ts",
+    "lines": 963
   },
   {
     "path": "apps/hub/src/modules/code/code.routes.ts",
@@ -188,12 +188,12 @@
     "lines": 470
   },
   {
-    "path": "apps/pwa/src/features/vault/VaultPane.tsx",
-    "lines": 504
+    "path": "apps/pwa/src/features/vault/presentation/VaultPane.tsx",
+    "lines": 400
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1758
+    "lines": 1749
   },
   {
     "path": "packages/adapters/acp/src/index.ts",

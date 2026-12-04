@@ -8,7 +8,7 @@ import { GraphPane } from "../../features/graph/GraphPane.tsx";
 import { FileViewer } from "../../features/files/FileViewer.tsx";
 import { FilesLayer } from "../../features/files/FilesLayer.tsx";
 import { ToolPane } from "../shell/ToolPane.tsx";
-import { VaultPane } from "../../features/vault/VaultPane.tsx";
+import { VaultPane } from "../../features/vault/presentation/VaultPane.tsx";
 import { NyxFab } from "../../features/stt/NyxFab.tsx";
 import { BrowserPanel } from "../../features/browser/BrowserLayer.tsx";
 import { DevicePanel } from "../../features/devices/DeviceLayer.tsx";

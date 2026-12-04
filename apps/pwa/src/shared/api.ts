@@ -12,7 +12,7 @@ import { fetchHeld } from "./session/secret-hold.ts";
 import { getToken, setToken } from "./session/token.ts";
 import type { KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, KnowledgeSourceInputRaw, KnowledgeSourceView } from "@ancientvoid/contracts";
 import type { PentestJobDetail, PentestScanJob, PentestSettingsResponse, PentestStatus, PentestTargetsResponse, ScanProfile, ScanTargetEntry, ScanTool, ScanToolDecl } from "@ancientvoid/contracts";
-import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, BrowserAction, BrowserFeedbackInput, BrowserPick, BrowserStatus, BrowserTestCase, BrowserTestRun, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, GraphDiagnosis, GraphReport, ProjectTrust, FileRange, TreeListing, LoopInfo, LoopOnboardResult, LoopSpec, LoopTarget, ReleaseNotesDetail, ReleaseNotesListReport, DesignPlan, MockupSetSummary, MockupWorktree, SttStreamTicket, TerminalList, TerminalTarget, TerminalTicket, VaultBrowse, VaultFile, VaultListing, VaultRead, VaultState, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
+import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, BrowserAction, BrowserFeedbackInput, BrowserPick, BrowserStatus, BrowserTestCase, BrowserTestRun, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, GraphDiagnosis, GraphReport, ProjectTrust, FileRange, TreeListing, LoopInfo, LoopOnboardResult, LoopSpec, LoopTarget, ReleaseNotesDetail, ReleaseNotesListReport, DesignPlan, MockupSetSummary, MockupWorktree, SttStreamTicket, TerminalList, TerminalTarget, TerminalTicket, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
 import type { ComponentSearchResult } from "@ancientvoid/contracts";
 import type { EntireCheckpoint, EntireResult, EntireTimeline, EntireTrails, FabricProjectSummary, FabricProjectView, VcsSurfacesReport } from "@ancientvoid/contracts";
 import type { TtsSettingsPatch, TtsSettingsView, TtsStatusResponse } from "@ancientvoid/contracts";
@@ -1380,15 +1380,6 @@ function createHubApi(P: (path: string) => string) {
   mockupComponents: (target: string, text: string) => api<ComponentSearchResult>(P(`/api/mockups/components?${target}&text=${encodeURIComponent(text)}`)),
   mockupDecide: (id: string, target: string, body: { variants: Record<string, string>; reason?: string }) =>
     api<{ decision: unknown }>(P(`/api/mockups/${encodeURIComponent(id)}/decision?${target}`), { method: "POST", body: JSON.stringify(body) }),
-  /** EPIC-P49 (ADR-0063): Knowledge Vault — Menschenfläche, Agenten bekommen 403. */
-  vaultState: () => api<VaultState>(P("/api/vault/state")),
-  vaultBrowse: (path?: string) => api<VaultBrowse>(P(`/api/vault/browse${path ? `?path=${encodeURIComponent(path)}` : ""}`)),
-  /** BUG-0123: flache Vorschlagsliste aller wählbaren Ordner für die Root-Wahl. */
-  vaultSetRoot: (path: string) => api<VaultState>(P("/api/vault/root"), { method: "PUT", body: JSON.stringify({ path }) }),
-  vaultFiles: () => api<VaultListing>(P("/api/vault/files")),
-  vaultCreate: (name: string) => api<VaultFile>(P("/api/vault/files"), { method: "POST", body: JSON.stringify({ name }) }),
-  vaultRead: (path: string) => api<VaultRead>(P(`/api/vault/file?path=${encodeURIComponent(path)}`)),
-  vaultSave: (path: string, text: string, rev: string) => api<VaultRead>(P(`/api/vault/file?path=${encodeURIComponent(path)}&rev=${rev}`), { method: "PUT", body: JSON.stringify({ text }) }),
   /** Diagnose: nur auf ausdrücklichen Klick; Freigabe gilt pro Projekt. */
   diagnosticsRun: (target: string, path: string) =>
     api<DiagnosticsResult>(P(`/api/diagnostics/run?${target}&path=${encodeURIComponent(path)}`), { method: "POST", body: "{}" }),
