@@ -29,13 +29,16 @@ bezahlt sind. Kein Workflow; eine Referenz, die andere Skills anwenden.
 - ✅ EventStore-Pipeline nicht in einer Funktion mit Adapter-Logik mischen.
 - ❌ Hard-coded Session-/Event-Limits außerhalb der Contracts-Konstanten
   (`MAX_EVENT_PAYLOAD_BYTES` etc.).
-- ✅ Struktur nach [ADR-0020](../../../docs/adr/0020-modular-monolith-structure.md):
-  Code nach Fach in Module, jedes Modul mit `index.ts` als einziger
-  Schnittstelle; `platform/` darunter, `contracts` für sich. Neue Datei:
-  erst das Modul bestimmen, dann dort ablegen — nie eine neue flache Datei
-  auf Paketebene. `npm run check:arch` muss grün bleiben.
-- ❌ Dateien über ~400 Zeilen wachsen lassen: vorher nach Verantwortung
-  teilen (Vorbild: `SessionTail.tsx` → EventRow, DiffPane, ReportPane …).
+- ✅ Struktur nach [ADR-0146](../../../docs/adr/0146-feature-schichten-architektur.md)
+  (Übergang ADR-0020/`packages/core`): Code nach Feature in
+  `apps/hub|pwa/src/features/<f>/{domain,application,infrastructure,presentation}/`;
+  öffentlich nur `index.ts` / application-API; Verdrahtung nur in
+  `composition/` bzw. `app/`. `shared/` nur Allowlist — nie neue Dateien
+  dort, nie Allowlist/Grenzregeln lockern. How-to:
+  [`docs/howto-feature-anlegen.md`](../../../docs/howto-feature-anlegen.md).
+  `check:arch` / `check:di` / `check:feature-cycles` müssen grün bleiben.
+- ❌ Dateien über `max-lines` wachsen lassen (400 `.ts` / 300 `.tsx`;
+  Composition ≤ 150, `main.ts` ≤ 200): vorher nach Schicht/Verantwortung teilen.
 
 ## Phasen/Prozess
 
@@ -70,37 +73,34 @@ Anti-Pattern.
    README Adapter-Status-Matrix).
 4. Contract-Änderung (`packages/contracts/src/*`) ohne ADR in `docs/adr/`.
 
-### Modultiefe — wann eine Schicht ihren Platz verdient
+### Feature-Schichten (Kurz)
 
-Vokabular, damit Review-Befunde benennbar sind statt „fühlt sich falsch an".
+| Schicht | Verantwortung |
+|---|---|
+| domain | reine Regeln — kein I/O, keine Uhr |
+| application | Use Cases + Ports (`ports.ts`) |
+| infrastructure | Port-Implementierungen |
+| presentation | HTTP/WS/CLI bzw. UI-Komponenten |
+| Composition | bindet Ports; Features importieren sich nicht |
+
+Zwischen Features keine Importe. Frontend: Routen + Callbacks aus `app/`.
+Backend: Port beim Verbraucher, Bindung in `composition/<f>.ts`.
+`create<F>Feature(deps)` — ein Parameter, Pflichtfelder; keine
+Nachinjektion. Erklärung: [`docs/architecture.md`](../../../docs/architecture.md).
+
+### Modultiefe — wann eine Naht ihren Platz verdient
 
 | Begriff | Bedeutung |
 |---|---|
-| **Schnittstelle** | Alles, was ein Aufrufer wissen muss: Signatur **plus** Invarianten, Reihenfolge, Fehlerfälle, Konfiguration. Nicht nur der Typ. |
-| **Tiefe** | Verhalten je Einheit gelernter Schnittstelle. **Tief** = viel Verhalten hinter wenig Schnittstelle. |
-| **Naht (Seam)** | Der Ort, an dem die Schnittstelle sitzt — die Stelle, an der Verhalten austauschbar wird. |
-| **Adapter** | Was an einer Naht steckt. Beschreibt die Rolle, nicht den Inhalt. |
+| **Schnittstelle** | Signatur **plus** Invarianten, Reihenfolge, Fehlerfälle, Konfiguration. |
+| **Tiefe** | Verhalten je Einheit gelernter Schnittstelle. |
+| **Naht (Seam)** | Ort, an dem Verhalten austauschbar wird. |
+| **Adapter** | Was an einer Naht steckt (Rolle, nicht Inhalt). |
 
-Eine **flache** Schicht — große Schnittstelle, dünne Implementierung, die nur
-durchreicht — kostet Lernaufwand und liefert nichts zurück.
-
-**Drei Prüfungen, bevor eine Schicht entsteht:**
-
-1. **Der Löschtest.** Denk dir das Modul weg. Verschwindet die Komplexität,
-   war es ein Durchreicher. Taucht sie bei N Aufrufern wieder auf, hat es
-   sich verdient.
-2. **Ein Adapter ist eine hypothetische Naht, zwei sind eine echte.** Keine
-   Naht einziehen, solange nichts tatsächlich über sie variiert. In diesem
-   Repo hat sich das bewährt: `dummy` **und** `local-llm` hinter der
-   `Adapter`-Schnittstelle sind zwei — ein einzelner „Provider-Wrapper" für
-   genau einen Provider wäre einer.
-3. **Die Schnittstelle ist die Testfläche.** Test und Aufrufer kreuzen
-   dieselbe Naht. Wer am Test vorbei ins Innere greifen muss, hat das Modul
-   falsch geschnitten — nicht den Test. `@ancientvoid/adapter-testkit` prüft genau
-   diese Naht (`AdapterContext`), nicht Adapter-Internas.
-
-Für den Rückbau bestehender Schichten gilt derselbe Maßstab; das Werkzeug
-dafür ist [`ponytail-review`](../ponytail-review/SKILL.md).
+**Drei Prüfungen:** (1) Löschtest — verschwindet die Komplexität, war es ein
+Durchreicher. (2) Zwei echte Varianten vor einer Naht (`dummy` und
+`local-llm` hinter `Adapter`). (3) Test und Aufrufer kreuzen dieselbe Naht
+(`adapter-testkit` prüft `AdapterContext`). Rückbau: [`ponytail-review`](../ponytail-review/SKILL.md).
 
 ### Testing
 
@@ -130,9 +130,10 @@ Siehe [`_shared/ancientvoid-protected-invariants.md`](../_shared/ancientvoid-pro
 
 ## Determinismus-Checkliste
 
-- [ ] Beispiel zeigt einen echten Pfad in `packages/`, kein erfundenes Muster.
+- [ ] Beispiel zeigt einen echten Pfad (`features/…` oder `packages/`), kein erfundenes Muster.
 - [ ] Mindestens ein Repo-Pfad zitiert.
+- [ ] Kein Vorschlag für neuen `shared/`-Eintrag oder `eslint-disable` an Grenzregeln.
 
 ## Verweise
 
-- [`gates`](../gates/SKILL.md) · [`docs/adapters.md`](../../../docs/adapters.md)
+- [`gates`](../gates/SKILL.md) · [`docs/architecture.md`](../../../docs/architecture.md) · [`docs/howto-feature-anlegen.md`](../../../docs/howto-feature-anlegen.md) · [`docs/adapters.md`](../../../docs/adapters.md)
