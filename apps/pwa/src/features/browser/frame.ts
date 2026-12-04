@@ -61,7 +61,7 @@ export function openPopout(target: PopoutTarget): Promise<PopoutResult> {
 export function getHubStatus(): HubStatus {
   return wired?.getHubStatus() ?? EMPTY;
 }
-export function useHubStatus(everyMs = 1000): HubStatus {
+function useHubStatus(everyMs = 1000): HubStatus {
   const frame = requireFrame();
   const [snapshot, setSnapshot] = useState(frame.getHubStatus);
   useEffect(() => {

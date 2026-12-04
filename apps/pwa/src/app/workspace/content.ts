@@ -1,7 +1,7 @@
 import { codeHash, fileHash, projectFileHash, sessionHash, pageHash, PAGE_SLUG, type CodeTarget, type ListPage } from "../route.ts";
 
 const SESSION_TABS = ["chat", "verlauf", "bericht", "diff", "graph", "git", "datei", "forge", "suche", "code", "umgebung"] as const;
-export type SessionTab = (typeof SESSION_TABS)[number];
+type SessionTab = (typeof SESSION_TABS)[number];
 export type WorkspaceContent =
   | { kind: "page"; page: Exclude<ListPage, "dashboard">; vaultFile?: string; vaultTab?: "wissen"; statTab?: "hosts" | "metriken" | "inferenz" | "evaluation"; hash?: string }
   /** `seq`: Fundstelle, an der die Sitzung aufgehen soll (Sitzungsfilter/Suche);

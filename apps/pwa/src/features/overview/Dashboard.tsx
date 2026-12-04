@@ -28,7 +28,7 @@ import { DiscoveryPane } from "../discovery/Discovery.tsx";
 import { projectName } from "../../shared/project-name.ts";
 import { filterWithHits, hitKey, hitsBySession, topHit, type ContentHit } from "./content-hits.ts";
 
-export function formatUsd(n: number): string {
+function formatUsd(n: number): string {
   if (n === 0) return "$0";
   return n < 1 ? `$${n.toFixed(4)}` : `$${n.toFixed(2)}`;
 }

@@ -1,1 +1,1 @@
-export { createLogger, defaultLogger } from "./logger.ts";
+export {  defaultLogger } from "./logger.ts";

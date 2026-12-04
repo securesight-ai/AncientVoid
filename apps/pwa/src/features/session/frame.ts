@@ -163,7 +163,7 @@ export function useHubStatus(everyMs = 1000): HubStatus {
 }
 
 /** Optional context for tests that prefer Provider over module wire. */
-export const SessionFrameContext = createContext<SessionFrame | null>(null);
-export function useSessionFrame(): SessionFrame {
+const SessionFrameContext = createContext<SessionFrame | null>(null);
+function useSessionFrame(): SessionFrame {
   return useContext(SessionFrameContext) ?? requireFrame();
 }

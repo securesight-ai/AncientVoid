@@ -3,5 +3,5 @@ export {
   getLastSession,
   rememberSession,
   isLastSession,
-  type LastSession,
+  
 } from "../../shared/session/current.ts";

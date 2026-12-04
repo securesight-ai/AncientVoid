@@ -65,6 +65,6 @@ export function useHubStatus(everyMs = 1000): HubStatus {
   return snapshot;
 }
 
-export function getHubStatus(): HubStatus {
+function getHubStatus(): HubStatus {
   return wired?.getHubStatus() ?? EMPTY;
 }

@@ -14,7 +14,7 @@ export function SettingsSection({ title, class: cls, testid, children }: { title
   );
 }
 
-export function SettingRow({ label, hint, children }: { label: string; hint?: string; children?: ComponentChildren }) {
+function SettingRow({ label, hint, children }: { label: string; hint?: string; children?: ComponentChildren }) {
   return (
     <div class="setting-row">
       <div class="setting-label">

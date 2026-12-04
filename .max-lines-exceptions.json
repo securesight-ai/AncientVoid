@@ -41,7 +41,11 @@
   },
   {
     "path": "apps/pwa/src/app/main.tsx",
-    "lines": 776
+    "lines": 771
+  },
+  {
+    "path": "apps/pwa/src/app/windows/PhoneWindows.tsx",
+    "lines": 357
   },
   {
     "path": "apps/pwa/src/features/approvals/Approvals.tsx",
@@ -53,11 +57,11 @@
   },
   {
     "path": "apps/pwa/src/features/browser/BrowserLayer.tsx",
-    "lines": 308
+    "lines": 306
   },
   {
     "path": "apps/pwa/src/features/clipboard/ClipboardShelf.tsx",
-    "lines": 358
+    "lines": 357
   },
   {
     "path": "apps/pwa/src/features/code/CodePane.tsx",
@@ -65,7 +69,7 @@
   },
   {
     "path": "apps/pwa/src/features/commands/CommandBar.tsx",
-    "lines": 356
+    "lines": 354
   },
   {
     "path": "apps/pwa/src/features/composer/Composer.tsx",
@@ -73,7 +77,7 @@
   },
   {
     "path": "apps/pwa/src/features/devices/DeviceLayer.tsx",
-    "lines": 468
+    "lines": 467
   },
   {
     "path": "apps/pwa/src/features/discovery/Discovery.tsx",
@@ -81,7 +85,7 @@
   },
   {
     "path": "apps/pwa/src/features/files/FilesSidebar.tsx",
-    "lines": 338
+    "lines": 335
   },
   {
     "path": "apps/pwa/src/features/files/RenderedViews.tsx",
@@ -93,11 +97,11 @@
   },
   {
     "path": "apps/pwa/src/features/git-graph/GitGraphPane.tsx",
-    "lines": 355
+    "lines": 354
   },
   {
     "path": "apps/pwa/src/features/graph/GraphPane.tsx",
-    "lines": 1013
+    "lines": 1011
   },
   {
     "path": "apps/pwa/src/features/knowledge/KnowledgePanel.tsx",
@@ -129,7 +133,7 @@
   },
   {
     "path": "apps/pwa/src/features/overview/Dashboard.tsx",
-    "lines": 858
+    "lines": 854
   },
   {
     "path": "apps/pwa/src/features/pentest/PentestPage.tsx",
@@ -153,7 +157,7 @@
   },
   {
     "path": "apps/pwa/src/features/session/SessionTail.tsx",
-    "lines": 3227
+    "lines": 3222
   },
   {
     "path": "apps/pwa/src/features/session/turns.ts",
@@ -185,15 +189,11 @@
   },
   {
     "path": "apps/pwa/src/features/vault/VaultPane.tsx",
-    "lines": 505
-  },
-  {
-    "path": "apps/pwa/src/app/windows/PhoneWindows.tsx",
-    "lines": 357
+    "lines": 504
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1856
+    "lines": 1758
   },
   {
     "path": "packages/adapters/acp/src/index.ts",

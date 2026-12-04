@@ -24,7 +24,7 @@ export interface ImageAsset {
 const listeners = new Set<() => void>();
 
 /** P101 T101.12: Modul-lokal statt window-Event. */
-export function subscribeClipboardImages(fn: () => void): () => void {
+function subscribeClipboardImages(fn: () => void): () => void {
   listeners.add(fn);
   return () => {
     listeners.delete(fn);

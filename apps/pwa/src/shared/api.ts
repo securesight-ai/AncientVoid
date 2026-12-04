@@ -22,7 +22,7 @@ import { noteApprovalDecided } from "./first-run.ts";
 export type { PromptRecommendation, SkillArtifact, RewriteEngine, SkippedEngine };
 export type { TerminalTarget };
 export {
-  announceDataFreshness,
+  
   getToken,
   isAuthError,
   newInputId,

@@ -2,11 +2,11 @@ import { accentWarnings, contrastRatio, DEFAULT_APPEARANCE, FONTS, getAppearance
 import { applyTheme, getTheme, subscribeTheme, type Theme } from "../../app/theme.ts";
 
 /** Lokal kopiert (P101 T101.11) — settings importiert nicht aus app/workspace. */
-export const LAYOUTS = ["1", "2v", "3v", "2h", "1+2", "2x2"] as const;
-export type Layout = (typeof LAYOUTS)[number];
+const LAYOUTS = ["1", "2v", "3v", "2h", "1+2", "2x2"] as const;
+type Layout = (typeof LAYOUTS)[number];
 
 /** Structural window target for device presets (validated without windows/protocol). */
-export type WindowTarget = Record<string, unknown> & { kind: string };
+type WindowTarget = Record<string, unknown> & { kind: string };
 
 function parsePresetWindowTarget(raw: unknown): WindowTarget | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;

@@ -4,7 +4,7 @@ export type PopoutResult = "opened" | "focused" | "blocked";
 export type WindowGeometry = { left: number; top: number; width: number; height: number };
 export type Layout = "1" | "2v" | "3v" | "2h" | "1+2" | "2x2";
 export type SidebarPreferences = { order: string[]; hidden: string[]; minimized: boolean };
-export type SidebarEntry = {
+type SidebarEntry = {
   id: string;
   label: string;
   icon: string;
@@ -81,6 +81,6 @@ export function subscribeSidebar(fn: () => void): () => void {
 export function sidebarKey() {
   return requireFrame().SIDEBAR_KEY;
 }
-export function parseSidebar(raw: string | null) {
+function parseSidebar(raw: string | null) {
   return requireFrame().parseSidebar(raw);
 }

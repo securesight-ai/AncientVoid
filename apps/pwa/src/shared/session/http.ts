@@ -4,7 +4,7 @@ import { fetchHeld } from "./secret-hold.ts";
 import { getToken } from "./token.ts";
 
 /** Authorization-Header für Roh-fetch-Aufrufe (Token nie in die URL). */
-export function authHeaders(extra?: Record<string, string>): Record<string, string> {
+function authHeaders(extra?: Record<string, string>): Record<string, string> {
   return { authorization: `Bearer ${getToken()}`, ...(extra ?? {}) };
 }
 

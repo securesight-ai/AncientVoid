@@ -1,5 +1,5 @@
 /** Session-Reiter — lokal im Feature (P101 T101.11; zuvor workspace/content). */
-export const SESSION_TABS = [
+const SESSION_TABS = [
   "chat",
   "verlauf",
   "bericht",

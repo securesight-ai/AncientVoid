@@ -3,6 +3,6 @@ export {
   connectTail,
   type NormalizedEvent,
   type TailConnection,
-  type TailOptions,
+  
   type StreamFrameView,
 } from "./session/ws.ts";
