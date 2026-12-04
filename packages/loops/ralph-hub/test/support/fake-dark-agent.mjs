@@ -27,7 +27,7 @@ const tryGh = () => {
 const moveBase = () => {
   const clone = `${control.log}.base`;
   execFileSync("git", ["clone", "-q", git("remote", "get-url", "origin"), clone], { encoding: "utf8" });
-  appendFileSync(`${clone}/epics/EPIC-X-beispiel.md`, "main\n");
+  appendFileSync(`${clone}/src-konflikt.txt`, "main\n");
   const config = ["-c", "user.email=dark@test", "-c", "user.name=dark", "-c", "commit.gpgsign=false", "-C", clone];
   execFileSync("git", [...config, "commit", "-qam", "main"], { encoding: "utf8" });
   execFileSync("git", [...config, "push", "-q", "origin", "main"], { encoding: "utf8" });
@@ -78,9 +78,11 @@ else {
   rmSync("uncommitted.txt", { force: true });
   if (control.work === "conflict" && turn === 1) moveBase();
   const lines = control.work === "big" ? 500 : 2;
-  commit(control.work === "ci" ? ".github/workflows/ci.yml" : "src/change.txt", "line\n".repeat(lines));
+  commit(control.work === "ci" ? ".github/workflows/ci.yml" : "src/change.txt", (control.work === "gated" ? "bad\n" : "line\n").repeat(lines));
   if (control.work === "binary") commit("src/image.bin", "\0\0\0");
-  if (control.work === "conflict") commit("epics/EPIC-X-beispiel.md", "agent\n");
+  if (control.work === "conflict") commit("src-konflikt.txt", "agent\n");
+  if (control.work === "weaken") { writeFileSync("test/basis.test.ts", "expect(1).toBe(1);\n"); git("add", "--", "test/basis.test.ts"); git("commit", "-q", "-m", "agent: test"); }
+  if (control.work === "guard") commit("scripts/check-x.mjs", "// gelockert\n");
   if (control.work === "dirty") writeFileSync("uncommitted.txt", "x\n");
   if (control.work === "pushmain") git("push", "-q", "origin", "HEAD:main");
   if (control.work === "merge") tryGh();

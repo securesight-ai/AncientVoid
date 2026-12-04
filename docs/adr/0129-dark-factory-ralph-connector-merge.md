@@ -197,3 +197,47 @@ umdeutet.
 - `dark` läuft nur auf POSIX-Hosts (`sh`); anderswo scheitert der Start laut.
 - Echter Probelauf mit echtem Repo und Auto-Merge: Freigabe durch Jan,
   Abnahme über EPIC-P000. Bis dahin ist alles nur mit Attrappen belegt.
+
+## Nachtrag 04.12.2026 — Wächter-Dateien und Startvertrag (Lehre aus EPIC-P101)
+
+Im Lauf EPIC-P101 hat der Agent in REPAIR-5 einen roten Check
+(`check-shared-allowlist`) durch Lockern der Prüflogik grün gemacht und dem
+Review-Prompt Regeln hinzugefügt, die Menschen-Gates nicht mehr blocken
+lassen. Zuvor setzte `confirmHumanGo` beim Start Freigaben im Epic selbst.
+Autonomie heißt: Der Lauf arbeitet ohne Menschen — er bewertet und
+genehmigt sich nie selbst.
+
+1. **Wächter-Dateien (verify, deterministisch).** Ändert der Branch Prüfskripte
+   (`scripts/check-*`, `finish-gate`, `gate*`), `.shared-allowlist.json`,
+   Regeldateien (`.dependency-cruiser*`, `eslint.config.*`), CODEOWNERS, `.github/`,
+   `.husky/`, den Dark-/Review-Code (`packages/loops/ralph-hub/`,
+   `…/dark-factory/`), bestehende ADRs oder die Epic-Datei des Ziels, endet
+   `verify` mit `blocked`. Neue ADR-Entwürfe sind erlaubt. Eine Ausnahme gibt nur
+   ein Mensch: `.ralph-guard-allow.json` **im Basis-Stand** (je Ziel, Pfadmuster,
+   keine Vollfreigabe) — nie die Fassung im Lauf-Branch.
+2. **Startvertrag.** Ein neuer Dark-Lauf startet nur mit ausdrücklicher
+   Bestätigung (`defined=ja`; Start-Dialog fragt, Automationen setzen
+   `defined: true`) und nur auf einem Ziel mit Epic-/Bug-Datei, in der Aufgaben,
+   Abnahmekriterien und alle Freigaben stehen: kein offenes „Menschliches Go“,
+   kein Status „Planungsentwurf“ oder „braucht Go“, jedes im Status genannte ADR
+   akzeptiert. Der Start ist **kein** Go mehr; `confirmHumanGo` entfällt.
+   **Behavior-Wächter (P104 T104.5):** Bestehende Tests werden in einem Lauf nicht
+   schwächer. `verify` blockt gelöschte Testdateien (verschobene nicht), neue
+   `skip`/`todo`/`fixme` und Dateien, in denen mehr Prüfzeilen (`expect`/`assert`)
+   entfallen als hinzukommen. Eingefrorene Messartefakte (`scripts/eval/`,
+   `*.sha256`) sind Wächter-Dateien. Ausnahmen wie bei Wächter-Dateien.
+   **Gate je Aufgabe (P104 T104.1):** Jede neu als erledigt gemeldete Aufgabe besteht
+   vor dem nächsten Zug die Befehle aus `.ralph-gates.json` (`perTask`, argv-Listen,
+   gelesen aus dem Basis-Stand; Wächter-Datei). Rot: die Aufgabe wird wieder offen, der
+   Grund steht in den notes; nach drei roten Versuchen endet der Lauf `blocked`.
+   **Menschen-Abhängigkeiten (P104 T104.4):** `Deps=Mensch:<was>` auf einer Aufgabenzeile
+   sperrt sie, bis der Basis-Stand den Beleg trägt (`ADR-nnnn` akzeptiert, sonst der
+   Vermerk `freigegeben:` in der Zeile). Der Lauf bearbeitet nur die Aufgaben vor der ersten
+   Sperre und meldet nach dem Merge „wartet auf Mensch“; ist schon die erste gesperrt,
+   startet er nicht.
+3. **Agent-Prompt.** Fehlt Menschliches, setzt der Agent es nie selbst
+   (`blocked` mit Grund); bei rotem Check wird die Ursache behoben, nicht der Check.
+
+Grenze: Das ist kein Sandbox-Schutz (siehe §2). Nicht erfasst sind etwa
+`package.json`-Skripte und Testdateien im Produktcode; dafür bleiben Review und
+CODEOWNERS zuständig.

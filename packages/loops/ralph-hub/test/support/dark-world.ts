@@ -62,7 +62,10 @@ export class DarkWorld {
     this.git(this.root, "clone", "-q", this.origin, this.dir);
     for (const [key, value] of [["user.email", "dark@test"], ["user.name", "dark"], ["commit.gpgsign", "false"], ["core.hooksPath", "/dev/null"]] as const) this.git(this.dir, "config", key, value);
     mkdirSync(join(this.dir, "epics"));
-    writeFileSync(join(this.dir, "epics", "EPIC-X-beispiel.md"), "# EPIC-X\n\n- [ ] **T1.1** Erste\n");
+    writeFileSync(join(this.dir, "epics", "EPIC-X-beispiel.md"), "# EPIC-X\n\n**Status:** freigegeben\n\n## Aufgaben\n\n- [ ] **T1.1** Erste\n\n## Akzeptanzkriterien\n\n- Erste tut etwas.\n");
+    writeFileSync(join(this.dir, "src-konflikt.txt"), "start\n");
+    mkdirSync(join(this.dir, "test"));
+    writeFileSync(join(this.dir, "test", "basis.test.ts"), "expect(1).toBe(1);\nexpect(2).toBe(2);\n");
     this.git(this.dir, "checkout", "-q", "-b", "main");
     this.git(this.dir, "add", "-A");
     this.git(this.dir, "commit", "-q", "-m", "start");
@@ -73,6 +76,15 @@ export class DarkWorld {
     const script = new URL("./fake-gh.mjs", import.meta.url).pathname;
     writeFileSync(this.ghBin, `#!/bin/sh\nexec '${process.execPath}' '${script}' '${this.ghState}' "$@"\n`);
     chmodSync(this.ghBin, 0o755);
+  }
+
+  /** Ein festgelegtes Ziel auf der Basis (Startvertrag): Bug-Datei mit Auftrag, ohne Aufgaben — der Agent plant. */
+  defineBug(id = "BUG-0008", text = "Der Export fehlt."): void {
+    mkdirSync(join(this.dir, "bugs"), { recursive: true });
+    writeFileSync(join(this.dir, "bugs", `${id.toLowerCase()}-ziel.md`), `# ${id}\n\n${text}\n`);
+    this.git(this.dir, "add", "-A");
+    this.git(this.dir, "commit", "-q", "-m", "bug");
+    this.git(this.dir, "push", "-q", "origin", "main");
   }
 
   git(cwd: string, ...args: string[]): string {
@@ -173,7 +185,7 @@ export class DarkWorld {
     const gate = opts.gate === undefined ? this.gate() : opts.gate;
     const mode = opts.mode ?? "dark";
     const handle = await connector.start(
-      { project: this.dir, ...(opts.goal ? { goal: opts.goal } : {}), mode, options: { target: "EPIC-X", command: this.command(), ...opts.options } },
+      { project: this.dir, ...(opts.goal ? { goal: opts.goal } : {}), mode, options: { target: "EPIC-X", defined: "ja", command: this.command(), ...opts.options } },
       ctx,
       {
         resume: opts.resume ?? null,

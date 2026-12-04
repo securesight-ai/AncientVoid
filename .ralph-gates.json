@@ -1,0 +1,11 @@
+{
+  "perTask": [
+    ["npm", "test"],
+    ["npm", "run", "lint"],
+    ["npm", "run", "typecheck"],
+    ["npm", "run", "check:max-lines"],
+    ["npm", "run", "check:feature-cycles"],
+    ["npm", "run", "check:di"],
+    ["npm", "run", "check:arch"]
+  ]
+}

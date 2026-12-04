@@ -30,7 +30,7 @@ describe("AC-P91-15: Basis weitergelaufen", () => {
     expect(turns()).toBe(2);
     expect(syncs()).toBe(1);
     // Der Sync-Zug kennt die Datei und den Weg; ein normaler Zug bekommt keine Merge-Anweisung.
-    expect(world.prompts[1]).toContain("EPIC-X-beispiel.md");
+    expect(world.prompts[1]).toContain("src-konflikt.txt");
     expect(world.prompts[1]).toContain("git merge origin/main");
     expect(world.prompts[0]).not.toContain("git merge origin/main");
     // Eine Review, ein PR, ein Merge; main trägt danach die Basis, den Merge und die Arbeit.

@@ -1,0 +1,204 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+/**
+ * Wächter-Dateien: Was einem Lauf den Weg zum Merge freigibt oder ihn prüft,
+ * ändert der Lauf nicht — sonst bewertet er sich selbst (REPAIR-5 von EPIC-P101
+ * hat so einen roten Check und den Review-Prompt gelockert).
+ *
+ * Deterministisch im Connector (verify), unabhängig von jedem Agenten-Urteil.
+ * Ausnahmen gibt nur ein Mensch, und zwar im **Basis-Stand**: `.ralph-guard-allow.json`
+ * auf dem Basis-Branch (vor dem Start gemergt), nie die Fassung im Lauf-Branch.
+ */
+
+/** Pfadmuster (Präfix oder `*`-Glob je Segment). `A` = nur Neuanlage erlaubt. */
+export const PROTECTED: readonly { pattern: string; addOk?: boolean }[] = [
+  { pattern: ".github/" },
+  // Eingefrorene Messartefakte (Digest-Tests): ein Lauf schreibt sie nie um.
+  { pattern: "scripts/eval/" },
+  { pattern: "*.sha256" },
+  { pattern: ".husky/" },
+  { pattern: ".shared-allowlist.json" },
+  { pattern: ".ralph-guard-allow.json" },
+  { pattern: ".ralph-gates.json" },
+  { pattern: "CODEOWNERS" },
+  { pattern: ".dependency-cruiser*" },
+  { pattern: "eslint.config.*" },
+  { pattern: "scripts/check-*" },
+  { pattern: "scripts/finish-gate*" },
+  { pattern: "scripts/gate*" },
+  { pattern: "packages/loops/ralph-hub/" },
+  { pattern: "packages/core/src/modules/dark-factory/" },
+  { pattern: "apps/hub/src/features/dark-factory/" },
+  // Bestehende ADRs ändert nur ein Mensch (Status „akzeptiert“); neue Entwürfe sind erlaubt.
+  { pattern: "docs/adr/", addOk: true },
+];
+
+const globToRegExp = (pattern: string): RegExp =>
+  new RegExp(`^${pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*")}`);
+
+export interface Change {
+  /** git --name-status: A, M, D, T, … (ohne Rename-Erkennung). */
+  status: string;
+  path: string;
+}
+
+export interface GuardAllow {
+  /** Ausnahmen je Ziel (z. B. "EPIC-P101": ["scripts/check-arch*"]). */
+  [target: string]: readonly string[];
+}
+
+export const parseAllow = (text: string | null): GuardAllow => {
+  if (!text) return {};
+  try {
+    const raw = JSON.parse(text) as unknown;
+    if (typeof raw !== "object" || raw === null) return {};
+    const out: Record<string, string[]> = {};
+    for (const [k, v] of Object.entries(raw)) if (Array.isArray(v)) out[k] = v.filter((p): p is string => typeof p === "string" && p.length > 0 && !p.startsWith("*"));
+    return out;
+  } catch {
+    return {};
+  }
+};
+
+/** Geschützte Pfade, die der Lauf angefasst hat und die der Basis-Stand nicht freigibt. */
+export function guardViolations(changes: readonly Change[], target: string, allow: GuardAllow, epicFile?: string): string[] {
+  const allowed = (allow[target] ?? []).map(globToRegExp);
+  const hits: string[] = [];
+  for (const { status, path } of changes) {
+    const rule = PROTECTED.find((r) => globToRegExp(r.pattern).test(path));
+    const isEpic = epicFile !== undefined && path === epicFile;
+    if (!rule && !isEpic) continue;
+    if (rule?.addOk && status === "A") continue;
+    if (allowed.some((re) => re.test(path))) continue;
+    hits.push(`${status} ${path}`);
+  }
+  return hits;
+}
+
+/** Die Epic-Datei des Ziels (Pfad relativ zum Repo) — ihre Kriterien setzt der Mensch, nicht der Lauf. */
+export function epicFileOf(workdir: string, target: string): string | undefined {
+  const dir = join(workdir, "epics");
+  if (!existsSync(dir)) return undefined;
+  const file = readdirSync(dir).find((f) => f === `${target}.md` || (f.startsWith(`${target}-`) && f.endsWith(".md")));
+  return file ? `epics/${file}` : undefined;
+}
+
+export interface HumanDep {
+  task: string;
+  what: string;
+}
+
+const DEP_TASK = /^\s*-\s\[[ xX]\]\s\*\*([A-Za-z0-9][A-Za-z0-9./_-]{0,60})\*\*(.*)/;
+
+const adrAccepted = (workdir: string, num: string): boolean => {
+  const dir = join(workdir, "docs", "adr");
+  const adr = existsSync(dir) ? readdirSync(dir).find((f) => f.startsWith(`${num}-`)) : undefined;
+  return adr ? /\*\*Status:\*\*\s*(akzeptiert|angenommen)|^Status:\s*(akzeptiert|angenommen)/im.test(readFileSync(join(dir, adr), "utf8")) : false;
+};
+
+/**
+ * `Deps=Mensch:<was>` auf einer Aufgabenzeile: ohne Beleg im Basis-Stand ist die Aufgabe gesperrt.
+ * Beleg: `Mensch:ADR-0146` ⇒ ADR ist akzeptiert; sonst der Vermerk `freigegeben:` in der Zeile
+ * (setzt ein Mensch in der Epic-Datei auf der Basis, nie der Lauf — die Epic-Datei ist Wächter-Pfad).
+ * Rückgabe in Epic-Reihenfolge: die gesperrten Aufgaben.
+ */
+export function lockedTasks(workdir: string, target: string): HumanDep[] {
+  const rel = epicFileOf(workdir, target);
+  if (!rel) return [];
+  const out: HumanDep[] = [];
+  for (const line of readFileSync(join(workdir, rel), "utf8").split("\n")) {
+    const hit = DEP_TASK.exec(line);
+    const dep = hit ? /Deps=Mensch(?::([^\s`,;)·|]+))?/.exec(hit[2]!) : null;
+    if (!hit || !dep) continue;
+    const what = dep[1] ?? "Freigabe";
+    const adr = /^ADR-(\d{4})$/.exec(what);
+    const cleared = adr ? adrAccepted(workdir, adr[1]!) : /freigegeben:/i.test(hit[2]!);
+    if (!cleared && !out.some((d) => d.task === hit[1])) out.push({ task: hit[1]!, what });
+  }
+  return out;
+}
+
+/** Die Aufgaben vor der ersten gesperrten — nur sie bearbeitet der Lauf; der Rest „wartet auf Mensch“. */
+export function workableTasks(ids: readonly string[], locked: readonly HumanDep[]): string[] {
+  const first = ids.findIndex((id) => locked.some((d) => d.task === id));
+  return first < 0 ? [...ids] : ids.slice(0, first);
+}
+
+/**
+ * Startvertrag: Ein Dark-Lauf startet nur, wenn Auftrag, Aufgaben, Abnahmekriterien
+ * und alle Menschen-Freigaben **vorher** in Epic/Ticket/PRD stehen.
+ * Gibt die offenen Punkte zurück; leer = bereit.
+ */
+export function readinessProblems(workdir: string, target: string): string[] {
+  const rel = epicFileOf(workdir, target);
+  if (!rel) {
+    const bug = existsSync(join(workdir, "bugs")) && readdirSync(join(workdir, "bugs")).some((f) => f.startsWith(target.toLowerCase()));
+    return bug ? [] : [`Für „${target}“ gibt es keine Epic-/Bug-Datei — Dark startet nur auf festgelegten Zielen`];
+  }
+  const text = readFileSync(join(workdir, rel), "utf8");
+  const problems: string[] = [];
+  if (!/^\s*-\s\[[ xX]\]\s\*\*[A-Za-z0-9][^*]*\*\*/m.test(text)) problems.push(`${rel}: keine Aufgaben (- [ ] **T…**)`);
+  if (!/^#{1,4}\s.*(Akzeptanzkriterien|Abnahmekriterien|\bAC\b)/im.test(text)) problems.push(`${rel}: keine Abnahmekriterien (Abschnitt „Akzeptanzkriterien“)`);
+  for (const m of text.matchAll(/^\s*-\s\[\s\]\s+([^\n]*Menschliches Go\b[^\n]*)$/gim)) problems.push(`${rel}: offene Freigabe „${m[1]!.trim()}“ — ein Mensch hakt sie vor dem Start ab`);
+  const status = /^\*\*Status:\*\*([^\n]*)/m.exec(text)?.[1] ?? "";
+  if (/braucht ausdrückliches Go|Planungsentwurf/i.test(status)) problems.push(`${rel}: Status nennt noch „${status.trim().slice(0, 80)}“ — Freigabe fehlt`);
+  for (const m of status.matchAll(/ADR-(\d{4})/g)) {
+    const dir = join(workdir, "docs", "adr");
+    const adr = existsSync(dir) ? readdirSync(dir).find((f) => f.startsWith(`${m[1]}-`)) : undefined;
+    const accepted = adr ? /\*\*Status:\*\*\s*(akzeptiert|angenommen)|^Status:\s*(akzeptiert|angenommen)/im.test(readFileSync(join(dir, adr), "utf8")) : false;
+    if (!accepted) problems.push(`ADR-${m[1]} ist im Status genannt, aber nicht akzeptiert`);
+  }
+  const locked = lockedTasks(workdir, target);
+  if (locked.length > 0) {
+    const ids = [...text.matchAll(/^\s*-\s\[[ xX]\]\s\*\*([A-Za-z0-9][A-Za-z0-9./_-]{0,60})\*\*/gm)].map((m) => m[1]!);
+    if (workableTasks(ids, locked).length === 0) problems.push(`${rel}: schon die erste Aufgabe wartet auf Mensch (${locked[0]!.task}: ${locked[0]!.what})`);
+  }
+  return [...new Set(problems)];
+}
+
+const TEST_FILE = /(^|\/)(test|tests|e2e|__tests__)\/|\.(test|spec)\.[cm]?[jt]sx?$/;
+const SKIP = /\b(?:it|test|describe)\.(?:skip|todo|fixme)\s*\(|\bx(?:it|describe)\s*\(/;
+const EXPECT = /\bexpect\s*\(|\bassert[.(]/g;
+
+/**
+ * Behavior-Wächter: Ein bestehender Test darf in einem Lauf wachsen, aber nicht schwächer werden.
+ * Gelesen wird `git diff -U0` über die Testdateien. Gemeldet werden Dateien, in denen
+ * (1) Tests gelöscht wurden, (2) neue skip/todo/fixme-Marker stehen oder
+ * (3) mehr Prüfzeilen (`expect`/`assert`) entfernt als hinzugefügt wurden.
+ * Freigabe nur wie bei den Wächter-Dateien (Pfadmuster im Basis-Stand).
+ */
+export function testWeakening(diff: string, changes: readonly Change[]): string[] {
+  const hits = new Set<string>();
+  // Ein verschobener Test erscheint ohne Rename-Erkennung als D + A mit gleichem Dateinamen: das ist keine Löschung.
+  const base = (p: string) => p.slice(p.lastIndexOf("/") + 1);
+  const added = new Set(changes.filter((c) => c.status === "A").map((c) => base(c.path)));
+  for (const { status, path } of changes) if (status === "D" && TEST_FILE.test(path) && !added.has(base(path))) hits.add(`D ${path} (Testdatei gelöscht)`);
+  let file = "";
+  const tally = new Map<string, { removed: number; added: number; skip: boolean }>();
+  for (const line of diff.split("\n")) {
+    if (line.startsWith("+++ ")) {
+      file = line.slice(4).replace(/^b\//, "");
+      continue;
+    }
+    if (line.startsWith("--- ") || !TEST_FILE.test(file)) continue;
+    const entry = tally.get(file) ?? { removed: 0, added: 0, skip: false };
+    if (line.startsWith("-")) entry.removed += (line.match(EXPECT) ?? []).length;
+    else if (line.startsWith("+")) {
+      entry.added += (line.match(EXPECT) ?? []).length;
+      if (SKIP.test(line)) entry.skip = true;
+    }
+    tally.set(file, entry);
+  }
+  for (const [path, t] of tally) {
+    if (t.skip) hits.add(`M ${path} (skip/todo hinzugefügt)`);
+    else if (t.removed > t.added) hits.add(`M ${path} (${t.removed - t.added} Prüfzeile(n) weniger)`);
+  }
+  return [...hits];
+}
+
+/** Ausnahmen aus dem Basis-Stand gelten auch hier (`M <pfad>` / `D <pfad>`). */
+export function testHitsAfterAllow(hits: readonly string[], target: string, allow: GuardAllow): string[] {
+  const allowed = (allow[target] ?? []).map(globToRegExp);
+  return hits.filter((h) => !allowed.some((re) => re.test(h.split(" ")[1] ?? "")));
+}
