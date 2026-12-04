@@ -82,7 +82,7 @@ export class DarkWorld {
   /** Ein festgelegtes Ziel auf der Basis (Startvertrag): Bug-Datei mit Auftrag, ohne Aufgaben — der Agent plant. */
   defineBug(id = "BUG-0008", text = "Der Export fehlt."): void {
     mkdirSync(join(this.dir, "bugs"), { recursive: true });
-    writeFileSync(join(this.dir, "bugs", `${id.toLowerCase()}-ziel.md`), `# ${id}\n\n${text}\n`);
+    writeFileSync(join(this.dir, "bugs", `${id.toLowerCase()}-ziel.md`), `---\nid: ${id}\nstatus: open\n---\n\n# ${id}\n\n## Erwartet\n\n${text}\n\n## Repro\n\n1. Export aufrufen.\n`);
     this.git(this.dir, "add", "-A");
     this.git(this.dir, "commit", "-q", "-m", "bug");
     this.git(this.dir, "push", "-q", "origin", "main");

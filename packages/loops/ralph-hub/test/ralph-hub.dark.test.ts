@@ -236,6 +236,12 @@ describe("Startvertrag und Wächter im Lauf", () => {
     expect(await (await world.start()).end()).toMatchObject({ status: "merged" });
   });
 
+  it("A5: löscht der Agent die Epic-Datei, blockt verify (Epic-Pfad kommt aus dem Basis-Stand)", async () => {
+    world.limits.maxRepairs = 0;
+    world.behave({ work: "delepic" });
+    expect(await (await world.start()).end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("epics/EPIC-X-beispiel.md") });
+  });
+
   it("A3: .githooks/ ist geschützt", async () => {
     world.limits.maxRepairs = 0;
     world.behave({ work: "githooks" });
