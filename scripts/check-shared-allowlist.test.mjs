@@ -2,7 +2,7 @@
  * EPIC-P101 T101.9 — check:shared-allowlist.
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -228,10 +228,18 @@ describe("findAgentProtectedPathViolations", () => {
   });
 });
 
-describe("checkSharedAllowlist (live empty allowlist)", () => {
-  it("leere Repo-Allowlist ist grün (ADR-Einträge folgen nach Akzeptanz)", () => {
-    const r = checkSharedAllowlist({ root: REPO });
-    expect(r.ok).toBe(true);
-    expect(r.entryCount).toBe(0);
+describe("checkSharedAllowlist", () => {
+  it("akzeptiert eine leere Allowlist", () => {
+    const root = tempRoot();
+    writeFileSync(join(root, ".shared-allowlist.json"), JSON.stringify({ entries: [] }));
+    expect(checkSharedAllowlist({ root })).toMatchObject({ ok: true, entryCount: 0 });
+  });
+
+  it("prüft alle Einträge der tatsächlichen Repo-Allowlist", () => {
+    const source = readFileSync(join(REPO, ".shared-allowlist.json"), "utf8");
+    const result = checkSharedAllowlist({ root: REPO });
+    expect(result.problems).toEqual([]);
+    expect(result.ok).toBe(true);
+    expect(result.entryCount).toBe(parseAllowlist(source).length);
   });
 });
