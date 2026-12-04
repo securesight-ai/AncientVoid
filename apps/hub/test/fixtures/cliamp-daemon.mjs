@@ -30,7 +30,10 @@ if (!s) {
   process.exit(1);
 }
 
-if (argv[0] === "remote" && argv[1] === "state") {
+if (argv[0] === "device" && argv[1] === "list") {
+  for (const d of s.devices ?? []) console.log(`* ${d.name}`);
+  process.exit(0);
+} else if (argv[0] === "remote" && argv[1] === "state") {
   console.log(JSON.stringify({ version: 2, id: "cliamp", ok: true, snapshot: s }));
 } else if (argv[0] === "remote" && argv[1] === "capabilities") {
   console.log(JSON.stringify({ version: 2, id: "cliamp", ok: true, result: (s.caps ?? []).map((name) => ({ name })) }));

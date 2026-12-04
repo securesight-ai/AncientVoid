@@ -60,6 +60,9 @@ Login kann dem Browser wie dem Daemon abhandenkommen.
   auf — späteres Epic, keine Änderung an diesem Vertrag.
 - Die Sandbox-Ausnahme (Punkt 2) gilt nur für diesen einen externen Daemon; weitere Ausnahmen
   brauchen wieder ein ADR (AGENTS §7).
+- **Die Geräteliste kommt über `device list` (Text), nicht über den `device`-Remote-Call** —
+  der ist ein Setter und scheitert ohne Namen auch bei erfolgreicher Wiedergabe (BUG-0350,
+  Praxis 04.12.). Die Brücke hat dafür einen `text`-Zweig im Transport.
 
 ## Ergänzung (04.12.2026, zweite Nutzerauftrag-Runde)
 
