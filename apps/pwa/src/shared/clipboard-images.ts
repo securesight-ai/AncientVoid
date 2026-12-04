@@ -11,8 +11,6 @@ export const MAX_IMAGES = 12;
 export const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 /** Der ganze Vorrat — damit ein voller Speicher nicht die App ausbremst. */
 const MAX_IMAGE_TOTAL_BYTES = 24 * 1024 * 1024;
-const IMAGE_EVENT = "ancientvoid:clipboard-images";
-
 export interface ImageAsset {
   id: string;
   at: number;
@@ -23,9 +21,18 @@ export interface ImageAsset {
   blob: Blob;
 }
 
+const listeners = new Set<() => void>();
+
+/** P101 T101.12: Modul-lokal statt window-Event. */
+function subscribeClipboardImages(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
 function melden(): void {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new Event(IMAGE_EVENT));
+  for (const fn of listeners) fn();
 }
 
 function neueId(): string {

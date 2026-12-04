@@ -50,11 +50,14 @@ export function GitGraphPane({
   target,
   hostId = null,
   sessionId,
+  onOpenPath,
 }: {
   target: string;
   hostId?: string | null;
   /** Projekt-Target (früher globale Git-Struktur-Ebene): null — Dateiklicks haben dann keinen Session-Explorer. */
   sessionId: string | null;
+  /** P101 T101.12: injiziert von Session (kein Feature→files-Import). */
+  onOpenPath?: (path: string, sha: string) => void;
 }) {
   const api = useMemo(() => hostApi(hostId), [hostId]);
   const [report, setReport] = useState<GitGraphReport | null>(null);
@@ -97,11 +100,7 @@ export function GitGraphPane({
   const openInExplorer = (path: string, sha: string) => {
     if (!sessionId) return;
     openLayer("files");
-    window.dispatchEvent(
-      new CustomEvent("ancientvoid:files-open-path", {
-        detail: { sessionId, path, hostId: hostId ?? null, sha },
-      }),
-    );
+    onOpenPath?.(path, sha);
   };
 
   const graphW = Math.max(48, laneCount * LANE_W + 16);

@@ -7,9 +7,9 @@ import { hubApi, remoteHost, type ApprovalRequest, type SessionRecord } from "..
 import { registerShortcut } from "../../shared/shortcuts/registry.ts";
 import { sessionHash } from "../../app/route.ts";
 import { CardDecision, QuestionForm } from "../approvals/Approvals.tsx";
-import { decidableOnCard } from "../overview/queue.ts";
-import { DetachButton } from "../windows/DetachButton.tsx";
-import { openPopout } from "../windows/windows.ts";
+import { decidableOnCard } from "./decidable.ts";
+import { DetachButton } from "./frame.ts";
+import { openPopout } from "./frame.ts";
 import { NYX_SPRITE, nyxSentence, nyxSummary, type NyxState, type NyxSummary } from "./nyx-state.ts";
 import { projectName } from "../../shared/project-name.ts";
 

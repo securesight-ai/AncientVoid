@@ -1,20 +1,37 @@
 import { accessInventoryPath, accessPath, accessScanPath, promptEnhancerSettingsPath, type PromptEnhancerPreferences, type PromptEnhancerSettings } from "@ancientvoid/contracts";
-import { fetchHeld } from "./secret-hold.ts";
 import type { AccessInventory, AccessState } from "@ancientvoid/contracts";
 import type { EvalLaunch, EvalLaunchList } from "@ancientvoid/contracts";
 import { compactionSettingsPath, type CompactionSettings, type ContextMetadata } from "@ancientvoid/contracts";
-import { errorText } from "./i18n/index.ts";
 import type { PromptRecommendation, SkillArtifact, RewriteEngine, SkippedEngine, SessionActivity, SessionRecord as SessionContract } from "@ancientvoid/contracts";
+import { errorText } from "./i18n/index.ts";
+import { clientId, newInputId, steerRejectText } from "./session/device.ts";
+import { announceDataFreshness } from "./session/freshness.ts";
+import { remoteHost, setSelfHostId } from "./session/host.ts";
+import { api, apiResponse, isAuthError, stamped } from "./session/http.ts";
+import { fetchHeld } from "./session/secret-hold.ts";
+import { getToken, setToken } from "./session/token.ts";
 import type { KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, KnowledgeSourceInputRaw, KnowledgeSourceView } from "@ancientvoid/contracts";
 import type { PentestJobDetail, PentestScanJob, PentestSettingsResponse, PentestStatus, PentestTargetsResponse, ScanProfile, ScanTargetEntry, ScanTool, ScanToolDecl } from "@ancientvoid/contracts";
-export type { PromptRecommendation, SkillArtifact, RewriteEngine, SkippedEngine };
 import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, BrowserAction, BrowserFeedbackInput, BrowserPick, BrowserStatus, BrowserTestCase, BrowserTestRun, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, GraphDiagnosis, GraphReport, ProjectTrust, FileRange, TreeListing, LoopInfo, LoopOnboardResult, LoopSpec, LoopTarget, ReleaseNotesDetail, ReleaseNotesListReport, DesignPlan, MockupSetSummary, MockupWorktree, SttStreamTicket, TerminalList, TerminalTarget, TerminalTicket, VaultBrowse, VaultFile, VaultListing, VaultRead, VaultState, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
 import type { ComponentSearchResult } from "@ancientvoid/contracts";
 import type { EntireCheckpoint, EntireResult, EntireTimeline, EntireTrails, FabricProjectSummary, FabricProjectView, VcsSurfacesReport } from "@ancientvoid/contracts";
-export type { TerminalTarget };
 import type { TtsSettingsPatch, TtsSettingsView, TtsStatusResponse } from "@ancientvoid/contracts";
 import type { SessionTextSearchResponse, TranscriptRole, UnifiedSearchResponse } from "@ancientvoid/contracts";
 import { noteApprovalDecided } from "./first-run.ts";
+
+export type { PromptRecommendation, SkillArtifact, RewriteEngine, SkippedEngine };
+export type { TerminalTarget };
+export {
+  
+  getToken,
+  isAuthError,
+  newInputId,
+  remoteHost,
+  setSelfHostId,
+  setToken,
+  steerRejectText,
+};
+
 export interface SessionRecord extends Pick<SessionContract, "originIntent" | "focus" | "handoverFrom"> {
   harness?: SessionContract["harness"];
   id: string;
@@ -834,22 +851,6 @@ interface EnhanceResult {
   skipped?: SkippedEngine[];
 }
 
-const TOKEN_KEY = "ancientvoid.token";
-
-export function getToken(): string {
-  return localStorage.getItem(TOKEN_KEY) ?? "";
-}
-
-export function setToken(token: string): void {
-  // T8.2/AC-P8-4: another token is another person's device state — drafts
-  // and cached views of the previous one must not show up.
-  if (localStorage.getItem(TOKEN_KEY) !== token) {
-    for (const key of Object.keys(localStorage)) if (key.startsWith("ancientvoid.draft.") || key.startsWith("ancientvoid.newSession") || key.startsWith("ancientvoid.tail.") || key.startsWith("ancientvoid.tailScroll.")) localStorage.removeItem(key);
-    void caches?.delete?.("ancientvoid-api").catch(() => undefined);
-  }
-  localStorage.setItem(TOKEN_KEY, token);
-}
-
 /** T9: a plan for one text instruction (ADR-0027). */
 interface PlanStep {
   op: string;
@@ -905,38 +906,6 @@ export interface SessionDraft {
   device: string | null;
 }
 
-const CLIENT_KEY = "ancientvoid.clientId";
-
-function randomId(): string {
-  return typeof crypto.randomUUID === "function"
-    ? crypto.randomUUID()
-    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-}
-
-/** One id per device. The hub leases a session to the device that wrote
- * last, so phone and desktop cannot both start a turn (AC-P5-4). */
-function clientId(): string {
-  let id = localStorage.getItem(CLIENT_KEY);
-  if (!id) {
-    id = randomId();
-    localStorage.setItem(CLIENT_KEY, id);
-  }
-  return id;
-}
-
-/** A fresh id for one send. A retry of the same send reuses it, so the
- * hub runs it once. */
-export function newInputId(): string {
-  return randomId();
-}
-
-/** Server ack details that mean "someone else holds the session". */
-export function steerRejectText(detail: string | undefined): string {
-  if (detail === "writer lease held") return "Ein anderes Gerät schreibt gerade in diese Session. Warten oder übernehmen.";
-  if (detail === "revision conflict") return "Die Session hat sich inzwischen geändert. Bitte erneut senden.";
-  return detail ?? "Antwort wurde abgelehnt";
-}
-
 export interface FileFeedbackItem {
   path: string;
   revision: string;
@@ -944,55 +913,6 @@ export interface FileFeedbackItem {
   endLine: number;
   note: string;
   diagnostic?: { code: string | null; message: string; source: string };
-}
-
-/**
- * K10: woher stammt eine Hub-Antwort? X-AncientVoid-Cached-At setzt der Service
- * Worker, wenn er offline die zuletzt gespeicherte Projektion ausliefert. Eine
- * erfolgreiche Antwort ohne den Marker ist live — auch dann, wenn vorher eine
- * gecachte kam (Netz kann an sein, während der Hub down war; das „online”-Event
- * des Browsers feuert in dem Fall nie, siehe BUG unten). Die UI zeigt/leert ihre
- * „Daten vom …”-Meldung nach genau diesen Events.
- */
-export function announceDataFreshness(res: Response): void {
-  const cachedAt = res.headers.get("X-AncientVoid-Cached-At");
-  if (cachedAt) {
-    document.dispatchEvent(new CustomEvent("ancientvoid:stale-data", { detail: cachedAt }));
-  } else if (res.ok) {
-    document.dispatchEvent(new CustomEvent("ancientvoid:fresh-data"));
-  }
-}
-
-async function apiResponse(path: string, init?: RequestInit): Promise<Response> {
-  const res = await fetchHeld(path, {
-    ...init,
-    headers: {
-      // Fastify weist JSON-Content-Type mit leerem Body ab (400) — ein DELETE ohne Body darf ihn nicht tragen.
-      ...(init?.body !== undefined && init.body !== null ? { "content-type": "application/json" } : {}),
-      authorization: `Bearer ${getToken()}`,
-      ...(init?.headers as Record<string, string> | undefined),
-    },
-  });
-  announceDataFreshness(res);
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string; detail?: string; code?: string };
-    // EPIC-P61 / ADR-0101: strukturierter code -> Katalogschlüssel error.<code>;
-    // unbekannter Code zeigt den Hub-Text unverändert.
-    throw Object.assign(new Error(errorText(body.code, body.error ?? body.detail ?? `${res.status} ${res.statusText}`)), { status: res.status, code: body.code });
-  }
-  return res;
-}
-
-/** K10: the answer and, when the service worker replayed a saved one, from when. */
-async function stamped<T>(path: string): Promise<{ data: T; cachedAt: string | null }> {
-  const res = await apiResponse(path);
-  return { data: (await res.json()) as T, cachedAt: res.headers.get("X-AncientVoid-Cached-At") };
-}
-
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await apiResponse(path, init);
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
 }
 
 /** EPIC-P57 T57.9: eine entschiedene Freigabe zählt für das einmalige Erfolgssignal des Erststarts. */
@@ -1004,12 +924,6 @@ function approvalDecided(r: ApprovalRequest): ApprovalRequest {
 /** ADR-0132: der Hub deckelt Entire selbst (10 s je Aufruf, 20 s Trail-Details); danach gibt die PWA auf. */
 const ENTIRE_TIMEOUT_MS = 45_000;
 const entireInit = (): RequestInit => ({ signal: AbortSignal.timeout(ENTIRE_TIMEOUT_MS) });
-
-/** T8.2: only a real 401/403 says the token is wrong — offline is not. */
-export function isAuthError(err: unknown): boolean {
-  const status = (err as { status?: unknown })?.status;
-  return status === 401 || status === 403;
-}
 
 /** All hub calls. `P` maps a path to its host (ADR-0017 routing). */
 /** ADR-0084: Was eine Session an Tokens **erzeugt** hat und was ihre Aufrufe
@@ -1832,18 +1746,6 @@ export type HubApi = ReturnType<typeof createHubApi>;
 
 /** This hub. */
 export const hubApi: HubApi = createHubApi((path) => path);
-
-let selfHostId: string | null = null;
-
-/** Learned once from /api/fleet/hello: which host id is this hub. */
-export function setSelfHostId(hostId: string | null): void {
-  selfHostId = hostId;
-}
-
-/** The host id if it is another hub of the fleet, else null (this hub). */
-export function remoteHost(hostId: string | null | undefined): string | null {
-  return hostId && hostId !== selfHostId ? hostId : null;
-}
 
 /**
  * EPIC-P6: the same calls for one host of the fleet — through this hub's

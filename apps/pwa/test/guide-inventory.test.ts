@@ -66,7 +66,10 @@ describe("Guide-Inventar (EPIC-P62 T62.1, AC-P62-1)", () => {
 
   it("jeder Feature-Ordner hat eine Zeile — und umgekehrt", () => {
     const featureDir = join(repoRoot, "apps/pwa/src/features");
-    const dirs = readdirSync(featureDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+    // P101 T101.11: shell, windows und workspace liegen jetzt unter app/ — der Guide führt sie weiter als Features.
+    const appDir = join(repoRoot, "apps/pwa/src/app");
+    const subdirs = (dir: string) => readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+    const dirs = [...new Set([...subdirs(featureDir), ...subdirs(appDir).filter((d) => d !== "styles")])].sort();
     const rows = inventoryIds("feature");
     for (const dir of dirs) {
       expect(rows.has(dir), `Feature-Ordner "${dir}" fehlt im Guide-Inventar`).toBe(true);

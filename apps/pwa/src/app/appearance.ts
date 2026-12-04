@@ -1,5 +1,5 @@
 import { VCS_PROVIDER_IDS, type VcsProviderId } from "@ancientvoid/contracts";
-import { getTheme, THEME_KEY, type Theme } from "./theme.ts";
+import { getTheme, subscribeTheme, THEME_KEY, type Theme } from "./theme.ts";
 
 /**
  * EPIC-P34 T34.4: Akzentfarbe, Schriftart und Schriftgröße als Gerätevorliebe, wie Theme und Zoom.
@@ -7,7 +7,15 @@ import { getTheme, THEME_KEY, type Theme } from "./theme.ts";
  * Kaputte Werte im Speicher führen feldweise zum Standard — nie zu einer halb gesetzten Oberfläche.
  */
 const KEY = "ancientvoid.appearance";
-export const APPEARANCE_EVENT = "ancientvoid:appearance";
+const appearanceListeners = new Set<(next: Appearance) => void>();
+
+/** P101 T101.12: Modul-lokal statt window-CustomEvent. */
+export function subscribeAppearance(fn: (next: Appearance) => void): () => void {
+  appearanceListeners.add(fn);
+  return () => {
+    appearanceListeners.delete(fn);
+  };
+}
 
 export type FontId = "jetbrains-mono" | "ibm-plex-mono" | "inter" | "atkinson" | "system-sans" | "system-mono";
 export type { VcsProviderId };
@@ -285,13 +293,13 @@ export function setAppearance(next: Appearance): Appearance {
   if (isDefaultAppearance(next)) localStorage.removeItem(KEY);
   else localStorage.setItem(KEY, JSON.stringify(next));
   applyAppearance(next, getTheme());
-  window.dispatchEvent(new CustomEvent(APPEARANCE_EVENT, { detail: next }));
+  for (const fn of appearanceListeners) fn(next);
   return next;
 }
 
 /**
  * Vor dem ersten Paint aufrufen. Hält mehrere Fenster (T34.10) und den Themewechsel synchron:
- * `storage` kommt aus anderen Fenstern, `ancientvoid:theme` aus diesem.
+ * `storage` kommt aus anderen Fenstern, Theme-Wechsel aus diesem (subscribeTheme).
  */
 export function initAppearance(): () => void {
   const reapply = () => applyAppearance(getAppearance(), getTheme());
@@ -301,13 +309,14 @@ export function initAppearance(): () => void {
     if (e.key === THEME_KEY || e.key === null) document.documentElement.dataset.theme = getTheme();
     if (e.key === KEY || e.key === THEME_KEY || e.key === null) {
       reapply();
-      window.dispatchEvent(new CustomEvent(APPEARANCE_EVENT, { detail: getAppearance() }));
+      const next = getAppearance();
+      for (const fn of appearanceListeners) fn(next);
     }
   };
   window.addEventListener("storage", onStorage);
-  window.addEventListener("ancientvoid:theme", reapply);
+  const offTheme = subscribeTheme(() => reapply());
   return () => {
     window.removeEventListener("storage", onStorage);
-    window.removeEventListener("ancientvoid:theme", reapply);
+    offTheme();
   };
 }

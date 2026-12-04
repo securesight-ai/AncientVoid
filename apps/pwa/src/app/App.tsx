@@ -22,10 +22,10 @@ import { TerminalPage } from "../features/terminal/TerminalPage.tsx";
 import { ReleaseNotesPage } from "../features/release-notes/ReleaseNotesPage.tsx";
 import { PentestPage } from "../features/pentest/PentestPage.tsx";
 import { MockupsPage } from "../features/mockups/MockupsPage.tsx";
-import { publishHubStatus } from "../features/shell/hub-status.ts";
-import { getLastSession } from "../features/shell/last-session.ts";
-import { DetachButton } from "../features/windows/DetachButton.tsx";
-import { PhoneWindowControls } from "../features/windows/PhoneWindows.tsx";
+import { publishHubStatus } from "./shell/hub-status.ts";
+import { getLastSession } from "./shell/last-session.ts";
+import { DetachButton } from "./windows/DetachButton.tsx";
+import { PhoneWindowControls } from "./windows/PhoneWindows.tsx";
 import { NyxButton } from "../features/nyx/Nyx.tsx";
 import { Button } from "../shared/ui/index.ts";
 

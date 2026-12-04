@@ -40,8 +40,24 @@ export const SHELF_MAX = 24;
 export const SHELF_MAX_CHARS = 20_000;
 
 const KEY = "ancientvoid.clipboard-shelf.v1";
-export const SHELF_EVENT = "ancientvoid:clipboard-shelf";
-export const OPEN_SHELF_EVENT = "ancientvoid:clipboard-shelf-open";
+
+const shelfListeners = new Set<() => void>();
+const openListeners = new Set<() => void>();
+
+/** P101 T101.12: Modul-lokal statt window-CustomEvent. */
+export function subscribeShelf(fn: () => void): () => void {
+  shelfListeners.add(fn);
+  return () => {
+    shelfListeners.delete(fn);
+  };
+}
+
+export function subscribeOpenShelf(fn: () => void): () => void {
+  openListeners.add(fn);
+  return () => {
+    openListeners.delete(fn);
+  };
+}
 
 /** Woher ein Ablage-Stück kommt — in Menschenworten, für die Zeile im Blatt. */
 export const SHELF_ORIGIN_LABEL: Record<ShelfOrigin, string> = {
@@ -83,10 +99,7 @@ function save(): void {
 }
 
 function announce(): void {
-  // Der Browser hoert zu; ohne ihn (Testlauftrog Knoten, Vorlagenohne Fenster) ist die
-  // Ablage trotzdem benutzbar — nur die live mitlaufende Anzeige fehlt.
-  const target = typeof window === "undefined" ? null : window;
-  target?.dispatchEvent(new CustomEvent(SHELF_EVENT));
+  for (const fn of shelfListeners) fn();
 }
 
 /** Alles, was die App sich gemerkt hat — neueste Stufe zuerst. */
@@ -95,7 +108,7 @@ export function readShelf(): ShelfEntry[] {
 }
 
 export function openClipboardShelf(): void {
-  window.dispatchEvent(new CustomEvent(OPEN_SHELF_EVENT));
+  for (const fn of openListeners) fn();
 }
 
 function nextId(): string {

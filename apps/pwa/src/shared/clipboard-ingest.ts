@@ -9,11 +9,20 @@
 import { pushShelf, pushShelfImage } from "./clipboard-shelf.ts";
 import { MAX_IMAGE_BYTES, saveImage } from "./clipboard-images.ts";
 
-export const INGEST_EVENT = "ancientvoid:clipboard-ingest";
 const SCHALTER_SCHLUESSEL = "ancientvoid.clipboard-ingest.v1";
 /** Zwei Blicke ins Clipboard mindestens drei Sekunden auseinander — kein Lausch-Timer. */
 const MIN_ABSTAND_MS = 3_000;
 const BILD_TYPEN = ["image/png", "image/jpeg"] as const;
+
+const listeners = new Set<() => void>();
+
+/** P101 T101.12: Modul-lokal statt window-Event. */
+export function subscribeIngest(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
 
 export function ingestEnabled(): boolean {
   try {
@@ -29,7 +38,7 @@ export function setIngestEnabled(an: boolean): void {
   } catch {
     // Privater Modus: der Schalter gilt fuer diese Sitzung.
   }
-  if (typeof window !== "undefined") window.dispatchEvent(new Event(INGEST_EVENT));
+  for (const fn of listeners) fn();
 }
 
 /** Ein Ablage-Stueck, wie der Browser es liefert (testbar, ohne echtes Clipboard). */

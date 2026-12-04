@@ -1,35 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Der Testlauftrog ist Knoten — wie in clipboard-shelf.test.ts brauchen wir den
-// Browser-Speicher als Attrappe. Dazu ein kleiner EventBus, damit das Mitteilen
-// an andere Offnungen derselben App testbar bleibt.
+// Browser-Speicher als Attrappe. P101 T101.12: Mitteilen läuft über Modul-Abonnenten.
 const lagern = new Map<string, string>();
-const hoerer = new Map<string, Set<(e: Event) => void>>();
 (globalThis as Record<string, unknown>).localStorage = {
   getItem: (k: string) => lagern.get(k) ?? null,
   setItem: (k: string, v: string) => void lagern.set(k, v),
   removeItem: (k: string) => void lagern.delete(k),
   clear: () => lagern.clear(),
 };
-(globalThis as Record<string, unknown>).addEventListener = (typ: string, fn: (e: Event) => void) => {
-  if (!hoerer.has(typ)) hoerer.set(typ, new Set());
-  hoerer.get(typ)!.add(fn);
-};
-(globalThis as Record<string, unknown>).removeEventListener = (typ: string, fn: (e: Event) => void) => {
-  hoerer.get(typ)?.delete(fn);
-};
-(globalThis as Record<string, unknown>).dispatchEvent = (e: Event) => {
-  for (const fn of hoerer.get(e.type) ?? []) fn(e);
-  return true;
-};
 
 import {
-  EREIGNIS,
   grund,
   liesstModus,
   modusHinweis,
   titelDesKnopfs,
   setzeModus,
+  subscribeSttModus,
   waehlePfad,
   type SttFaehigkeiten,
 } from "../../src/shared/stt-mode.ts";
@@ -77,9 +64,9 @@ describe("STT-Modus: Speichern und Lesen", () => {
 
   it("andere Offnungen der App hoeren die Wahl sofort", () => {
     const horcht = vi.fn();
-    globalThis.addEventListener(EREIGNIS, horcht);
+    const off = subscribeSttModus(horcht);
     setzeModus("browser");
-    globalThis.removeEventListener(EREIGNIS, horcht);
+    off();
     expect(horcht).toHaveBeenCalledTimes(1);
   });
 });

@@ -75,14 +75,14 @@ describe("P101 arch rules (T101.3)", () => {
     expect(baseline.length).toBeGreaterThan(0);
   });
 
-  it("check:feature-cycles is wired and freezes PWA max SCC at 26 (T101.5)", () => {
+  it("check:feature-cycles is wired and freezes PWA max SCC at most 26 (T101.5)", () => {
     const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
     expect(pkg.scripts["check:feature-cycles"]).toMatch(/check-feature-cycles\.mjs/);
     expect(pkg.scripts.gate).toMatch(/check:feature-cycles/);
     const baseline = JSON.parse(
       readFileSync(join(root, ".feature-cycles-baseline.json"), "utf8"),
     );
-    expect(baseline.scopes.pwa).toBe(26);
+    expect(baseline.scopes.pwa).toBeLessThanOrEqual(26);
     expect(baseline.scopes.hub).toBe(0);
     expect(baseline.scopes.core).toBe(0);
   });

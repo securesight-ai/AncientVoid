@@ -1,9 +1,8 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { getTheme, type Theme } from "../../app/theme.ts";
+import { getTheme, subscribeTheme, type Theme } from "../../app/theme.ts";
 import {
   accentWarnings,
-  APPEARANCE_EVENT,
   DEFAULT_ACCENT,
   getAppearance,
   hexToHsv,
@@ -13,6 +12,7 @@ import {
   previewAppearance,
   rgbToHex,
   setAppearance,
+  subscribeAppearance,
   type Appearance,
   type Hsv,
 } from "../../app/appearance.ts";
@@ -58,11 +58,11 @@ export function AccentSetting() {
       setAppearanceState(getAppearance());
       setTheme(getTheme());
     };
-    window.addEventListener(APPEARANCE_EVENT, sync);
-    window.addEventListener("ancientvoid:theme", sync);
+    const offAppearance = subscribeAppearance(() => sync());
+    const offTheme = subscribeTheme(() => sync());
     return () => {
-      window.removeEventListener(APPEARANCE_EVENT, sync);
-      window.removeEventListener("ancientvoid:theme", sync);
+      offAppearance();
+      offTheme();
     };
   }, []);
   const hex = appearance.accent[theme] ?? DEFAULT_ACCENT[theme];

@@ -180,7 +180,7 @@ describe("EPIC-P63 css-tokens-Ratchet (AC-P63-1)", () => {
       "section-", // overview/Dashboard.tsx
       "risk-", // commands/CommandBar.tsx
       "metric-", // session/ReportPane.tsx
-      "todo-", "ws-phase-", "ws-state-", // session/SessionTail.tsx, workspace/WorkspaceRuntimePane.tsx
+      "todo-", "ws-phase-", "ws-state-", // session/SessionTail.tsx, session/runtime/WorkspaceRuntimePane.tsx
       "st-", // team/TeamsPane.tsx
       "session-status-", // Anzeigezustand abgeleitet (display-state.ts)
     ];

@@ -2,7 +2,7 @@ import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { recordingSupported, sttStatus } from "../../shared/local-stt.ts";
 import { speechRecognitionSupported } from "../../shared/speech.ts";
-import { EREIGNIS, grund, liesstModus, modusHinweis, setzeModus, waehlePfad, type SttFaehigkeiten, type SttModus } from "../../shared/stt-mode.ts";
+import { subscribeSttModus, grund, liesstModus, modusHinweis, setzeModus, waehlePfad, type SttFaehigkeiten, type SttModus } from "../../shared/stt-mode.ts";
 
 /**
  * ADR-0095 (Nachtrag): die Quellenwahl kostet keinen Dauerplatz in der Eingabgegend.
@@ -23,8 +23,7 @@ export function SttModeMenu({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     void sttStatus().then(setStatus);
     const horcht = () => setModus(liesstModus());
-    window.addEventListener(EREIGNIS, horcht);
-    return () => window.removeEventListener(EREIGNIS, horcht);
+    return subscribeSttModus(horcht);
   }, []);
 
   // Das Menue haengt am Mikro-Knopf: direkt ueber ihm (oder darunter, wenn nach oben

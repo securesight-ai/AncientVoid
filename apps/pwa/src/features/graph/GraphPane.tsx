@@ -127,27 +127,25 @@ export function GraphPane({ target, hostId = null, onOpenFile, onFullscreen }: {
       });
   };
 
-  // Farben zur Laufzeit aus den CSS-Variablen — Akzent/Theme können wechseln.
+  // Farben/Zoom zur Laufzeit aus CSS — kein Feature→app-Import (P101 T101.12).
   useEffect(() => {
     const bump = () => setColorsTick((t) => t + 1);
     const onStorage = (e: StorageEvent) => {
       if (!e.key) bump();
     };
-    window.addEventListener("ancientvoid:appearance", bump);
-    window.addEventListener("ancientvoid:theme", bump);
-    // BUG-0231: UI-Zoom ändert die Canvas-Auflösung — Backing-Store neu vermessen.
-    window.addEventListener("ancientvoid:scale", bump);
     window.addEventListener("storage", onStorage);
-    // ctxMotion wird ohne Event gesetzt — der Dataset-Attributwechsel ist das Signal.
-    const mo = new MutationObserver(() => setMotionOn(!matchMedia("(prefers-reduced-motion: reduce)").matches && ctxMotionOn()));
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-ctx-motion"] });
+    const mo = new MutationObserver((records) => {
+      if (records.some((r) => r.attributeName === "data-ctx-motion")) {
+        setMotionOn(!matchMedia("(prefers-reduced-motion: reduce)").matches && ctxMotionOn());
+      }
+      // Theme, Akzent und UI-Zoom landen als Attribute/Inline-Styles am Wurzelelement.
+      bump();
+    });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-ctx-motion", "style"] });
     const mq = matchMedia("(prefers-reduced-motion: reduce)");
     const onMq = () => setMotionOn(!mq.matches && ctxMotionOn());
     mq.addEventListener("change", onMq);
     return () => {
-      window.removeEventListener("ancientvoid:appearance", bump);
-      window.removeEventListener("ancientvoid:theme", bump);
-      window.removeEventListener("ancientvoid:scale", bump);
       window.removeEventListener("storage", onStorage);
       mo.disconnect();
       mq.removeEventListener("change", onMq);

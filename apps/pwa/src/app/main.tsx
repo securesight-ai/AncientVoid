@@ -1,11 +1,16 @@
 import { fmtDateTime } from "../shared/i18n/format.ts";
 import { SecretHoldDialog } from "../features/access/SecretHoldDialog.tsx";
 import { loadFilter } from "../features/session/event-filter.ts";
-import { contentHash, warVorwaertsSchritt } from "../features/workspace/content.ts";
-import { onWorkspaceOpen, openWorkspaceContent } from "../features/workspace/open-content.ts";
+import { wirePwaFrame } from "./wire-frame.ts";
+import { contentHash, warVorwaertsSchritt } from "./workspace/content.ts";
+import { onWorkspaceOpen, openWorkspaceContent } from "./workspace/open-content.ts";
+
+wirePwaFrame();
 import { onLayerOpen } from "../shared/layers.ts";
+import { subscribeFreshness } from "../shared/session/freshness.ts";
+import { subscribeRestoreLayout } from "../features/settings/layout-restore.ts";
 import { peekView, popEntry, popView, rememberView } from "../shared/nav-history.ts";
-import { initPresentation, type DevicePreset } from "../features/settings/presets.ts";
+import { initPresentation } from "../features/settings/presets.ts";
 import { TooltipLayer } from "../shared/Tooltip.tsx";
 import { render } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
@@ -32,20 +37,20 @@ import { applyCtxMotion, applyScale, ctxMotionOn, getScale, installScaleShortcut
 import { applyDepth3d, depth3dOn } from "./depth3d.ts";
 import { captureShareTarget, storeShareInbox } from "./share-inbox.ts";
 import { NotificationCenter } from "../features/notifications/Notifications.tsx";
-import { TileWorkspace } from "../features/workspace/TileWorkspace.tsx";
-import { PhoneWindowStage } from "../features/windows/PhoneWindows.tsx";
-import { StatusBar } from "../features/shell/StatusBar.tsx";
-import { getHubStatus } from "../features/shell/hub-status.ts";
-import { rememberSession } from "../features/shell/last-session.ts";
+import { TileWorkspace } from "./workspace/TileWorkspace.tsx";
+import { PhoneWindowStage } from "./windows/PhoneWindows.tsx";
+import { StatusBar } from "./shell/StatusBar.tsx";
+import { getHubStatus } from "./shell/hub-status.ts";
+import { rememberSession } from "./shell/last-session.ts";
 import { FilesLayer } from "../features/files/FilesLayer.tsx";
 import { BrowserLayer } from "../features/browser/BrowserLayer.tsx";
 import { DeviceLayer } from "../features/devices/DeviceLayer.tsx";
-import { RestoreBar } from "../features/windows/RestoreBar.tsx";
-import { PopoutShell } from "../features/windows/PopoutShell.tsx";
-import type { DropPoint } from "../features/windows/drag.ts";
-import { focusWindowFor, isPopoutWindow, onWindowMessage, openPopout, startWindowHub } from "../features/windows/windows.ts";
-import { detachTile, focusOpenSession, focusTile, forgetDetached, isLayoutFixed, openAdditionalTile, openInNewTile, parseWorkspace, reattach, restoreTile, serializeWorkspace, visibleTiles, type TileRef, type Workspace } from "../features/workspace/tiles.ts";
-import { targetKey, tileWindowTarget } from "../features/windows/protocol.ts";
+import { RestoreBar } from "./windows/RestoreBar.tsx";
+import { PopoutShell } from "./windows/PopoutShell.tsx";
+import type { DropPoint } from "./windows/drag.ts";
+import { focusWindowFor, isPopoutWindow, onWindowMessage, openPopout, startWindowHub } from "./windows/windows.ts";
+import { detachTile, focusOpenSession, focusTile, forgetDetached, isLayoutFixed, openAdditionalTile, openInNewTile, parseWorkspace, reattach, restoreTile, serializeWorkspace, visibleTiles, type TileRef, type Workspace } from "./workspace/tiles.ts";
+import { targetKey, tileWindowTarget } from "./windows/protocol.ts";
 import { NewSessionModal } from "../features/new-session/NewSessionModal.tsx";
 import { NyxFab } from "../features/stt/NyxFab.tsx";
 import type { Page } from "./Dock.tsx";
@@ -258,26 +263,24 @@ function Main() {
   }, []);
 
   useEffect(() => {
-    const onStale = (e: Event) => {
-      const at = new Date(String((e as CustomEvent<string>).detail ?? ""));
-      setStaleAt(Number.isNaN(at.getTime()) ? new Date() : at);
-    };
     // BUG: die Meldung verschwand nur beim „online”-Event des Browsers. Netz an,
     // Hub aber unreachable (unterwegs/Tailnet zu) → Cache-Badge erscheint; kam der
     // Hub zurück, flossen frische Daten, die Meldung blieb trotzdem stehen. Eine
     // erfolgreiche Antwort ohne Cache-Marker (api.ts) löscht sie jetzt ebenfalls.
-    const onFresh = () => {
+    const offFreshness = subscribeFreshness((next) => {
+      if (next.kind === "stale") {
+        const at = new Date(next.cachedAt);
+        setStaleAt(Number.isNaN(at.getTime()) ? new Date() : at);
+        return;
+      }
       setStaleAt(null);
       // EPIC-P57 T57.9 / K10: wann dieses Gerät den Hub zuletzt live erreicht hat — das Token-Gate nennt es bei „nicht erreichbar“.
       noteHubContact();
-    };
+    });
     const onOnline = () => setStaleAt(null);
     window.addEventListener("online", onOnline);
-    document.addEventListener("ancientvoid:stale-data", onStale);
-    document.addEventListener("ancientvoid:fresh-data", onFresh);
     return () => {
-      document.removeEventListener("ancientvoid:stale-data", onStale);
-      document.removeEventListener("ancientvoid:fresh-data", onFresh);
+      offFreshness();
       window.removeEventListener("online", onOnline);
     };
   }, []);
@@ -428,15 +431,10 @@ function Main() {
   // EPIC-P34 T34.10: eigene Fenster. Der Kanal-Handler läuft über Referenzen, damit er immer den neuesten Stand sieht.
   const latest = useRef({ ws, changeWorkspace });
   latest.current = { ws, changeWorkspace };
-  useEffect(() => {
-    const restore = (e: Event) => {
-      const layout = (e as CustomEvent<DevicePreset["layout"]>).detail;
+  useEffect(() => subscribeRestoreLayout((layout) => {
       const current = latest.current.ws;
       latest.current.changeWorkspace({ ...current, layout: layout.kind, focus: 0, sizes: { col: layout.col, row: layout.row, col2: layout.col2 } });
-    };
-    window.addEventListener("ancientvoid:restore-layout", restore);
-    return () => window.removeEventListener("ancientvoid:restore-layout", restore);
-  }, []);
+    }), []);
   const [popoutNotice, setPopoutNotice] = useState("");
   const [retryPopout, setRetryPopout] = useState<(() => void) | null>(null);
   useEffect(() => {

@@ -38,12 +38,22 @@ export function applyScale(scale: number): void {
   root.style.zoom = scale === 1 ? "" : String(scale);
 }
 
+const scaleListeners = new Set<(scale: number) => void>();
+
+/** P101 T101.12: Modul-lokal statt window-CustomEvent. */
+export function subscribeScale(fn: (scale: number) => void): () => void {
+  scaleListeners.add(fn);
+  return () => {
+    scaleListeners.delete(fn);
+  };
+}
+
 export function setScale(scale: number): number {
   const next = clampScale(scale);
   if (next === 1) localStorage.removeItem(SCALE_KEY);
   else localStorage.setItem(SCALE_KEY, String(next));
   applyScale(next);
-  window.dispatchEvent(new CustomEvent("ancientvoid:scale", { detail: next }));
+  for (const fn of scaleListeners) fn(next);
   return next;
 }
 

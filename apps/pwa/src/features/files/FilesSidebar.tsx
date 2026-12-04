@@ -1,13 +1,10 @@
 import { t } from "../../shared/i18n/index.ts";
-import { openWorkspaceContent } from "../workspace/open-content.ts";
+import { openWorkspaceContent, openPopout, pointerOutside, canDetach, type DropPoint } from "./frame.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { TreeEntry, TreeListing } from "@ancientvoid/contracts";
 import { hostApi, remoteHost } from "../../shared/api.ts";
 import { FileViewer } from "./FileViewer.tsx";
 import { HistoricalBlobView } from "./HistoricalBlobView.tsx";
-import { openPopout } from "../windows/windows.ts";
-import { pointerOutside, type DropPoint } from "../windows/drag.ts";
-import { canDetach } from "../windows/DetachButton.tsx";
 import { rootKey, rootTarget, saveFilesState, type FilesRoot, type FilesState } from "./files-model.ts";
 import { projectTail } from "../../shared/project-name.ts";
 import { Button, Chip, EmptyState } from "../../shared/ui/index.ts";

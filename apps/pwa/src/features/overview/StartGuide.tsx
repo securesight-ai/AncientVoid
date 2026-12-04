@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { hubApi, type SessionRecord } from "../../shared/api.ts";
-import { armFirstRun, dismissFirstSignal, FIRST_APPROVAL_EVENT, firstSignalPending } from "../../shared/first-run.ts";
+import { armFirstRun, dismissFirstSignal, firstSignalPending, subscribeFirstApproval } from "../../shared/first-run.ts";
 import { Button, Card } from "../../shared/ui/index.ts";
 
 /**
@@ -63,8 +63,7 @@ export function FirstSuccessSignal() {
   const [shown, setShown] = useState(firstSignalPending);
   useEffect(() => {
     const on = () => setShown(firstSignalPending());
-    document.addEventListener(FIRST_APPROVAL_EVENT, on);
-    return () => document.removeEventListener(FIRST_APPROVAL_EVENT, on);
+    return subscribeFirstApproval(on);
   }, []);
   if (!shown) return null;
   return (

@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
-import { openWorkspaceContent } from "../workspace/open-content.ts";
-import { readStatusNote, STATUS_NOTE_EVENT } from "../../shared/status-notes.ts";
-import { jumpToSource, sourcesOf, SOURCES_EVENT } from "../../shared/sources.ts";
+import { openWorkspaceContent, requestCodeSearch, setOverviewFilter } from "./frame.ts";
+import { readStatusNote, requestOpenStatusNote, subscribeStatusNotes } from "../../shared/status-notes.ts";
+import { jumpToSource, sourcesOf, subscribeSources } from "../../shared/sources.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { hubApi, remoteHost, type CommandPlan, type StepResult } from "../../shared/api.ts";
 import { commandContext, currentField, field, getHere, type FieldId } from "../../shared/command-context.ts";
@@ -12,6 +12,7 @@ import { registerShortcut } from "../../shared/shortcuts/registry.ts";
 import { useOverlayFocus } from "../../shared/overlay-focus.ts";
 import { Button, Chip } from "../../shared/ui/index.ts";
 
+const commandBarListeners = new Set<() => void>();
 const RISK_TEXT = { read: t("commands.read"), write: t("commands.change"), destructive: t("commands.destructive") } as const;
 const TRANSFORM_TEXT: Record<string, string> = { correct: t("commands.tr_correct"), shorten: t("commands.tr_shorten"), translate_en: t("commands.tr_en"), translate_de: t("commands.tr_de"), improve: t("commands.tr_improve") };
 
@@ -24,7 +25,7 @@ function runClientStep(c: Record<string, string | number | boolean | null>): str
   }
   if (op === "sessions.show") {
     sessionStorage.setItem("ancientvoid.overviewFilter", String(c.filter ?? "all"));
-    window.dispatchEvent(new CustomEvent("ancientvoid:overview-filter", { detail: c.filter }));
+    setOverviewFilter(String(c.filter ?? "all"));
     location.hash = pageHash("dashboard");
     return t("commands.filtered");
   }
@@ -35,16 +36,14 @@ function runClientStep(c: Record<string, string | number | boolean | null>): str
   if (op === "code.search") {
     sessionStorage.setItem("ancientvoid.pendingCodeSearch", JSON.stringify({ sessionId: c.sessionId, text: c.text }));
     location.hash = sessionHash(String(c.sessionId), remoteHost(String(c.hostId ?? "")));
-    window.dispatchEvent(new CustomEvent("ancientvoid:code-search"));
+    requestCodeSearch();
     return t("commands.searched");
   }
   return "";
 }
 
 /** Open the command bar from anywhere. */
-export function openCommandBar(): void {
-  window.dispatchEvent(new CustomEvent("ancientvoid:command-bar"));
-}
+export function openCommandBar(): void { for (const fn of commandBarListeners) fn(); }
 
 /**
  * T9.4 (ADR-0027): one text entry for the whole hub — Ctrl/Cmd+K or ✦.
@@ -83,10 +82,9 @@ export function CommandBar({ embedded = false, active = true, onClose }: { embed
   useLayoutEffect(() => setSelected(-1), [text]);
   useEffect(() => {
     const sync = () => setSourceTick(n => n + 1);
-    window.addEventListener(SOURCES_EVENT, sync);
-    window.addEventListener(STATUS_NOTE_EVENT, sync);
+    const offs = [subscribeSources(() => sync()), subscribeStatusNotes(sync)];
     window.addEventListener("storage", sync);
-    return () => { window.removeEventListener(SOURCES_EVENT, sync); window.removeEventListener(STATUS_NOTE_EVENT, sync); window.removeEventListener("storage", sync); };
+    return () => { for (const off of offs) off(); window.removeEventListener("storage", sync); };
   }, []);
 
   const jump = (t: QuickTarget) => {
@@ -100,7 +98,7 @@ export function CommandBar({ embedded = false, active = true, onClose }: { embed
     else if (t.kind === "statusnotiz") {
       sessionStorage.setItem("ancientvoid.open-status-note", t.sessionId);
       runClientStep({ op: "session.open", sessionId: t.sessionId, hostId: t.hostId });
-      window.dispatchEvent(new CustomEvent("ancientvoid:open-status-note"));
+      requestOpenStatusNote();
     }
     else if (t.kind === "session") runClientStep({ op: "session.open", sessionId: t.sessionId, hostId: t.hostId });
     else if (t.kind === "datei") runClientStep({ op: "code.search", sessionId: t.sessionId, hostId: t.hostId, text: t.text });
@@ -122,7 +120,7 @@ export function CommandBar({ embedded = false, active = true, onClose }: { embed
     }
     const openGrid = () => openWorkspaceContent({ sessionId: "", content: { kind: "search" } });
     const openIt = () => { if (!openGrid()) setOpen(true); };
-    window.addEventListener("ancientvoid:command-bar", openIt);
+    commandBarListeners.add(openIt);
     const offToggle = registerShortcut("command.toggle", (e) => {
       e.preventDefault();
       if (!openGrid()) setOpen((o) => !o);
@@ -134,7 +132,7 @@ export function CommandBar({ embedded = false, active = true, onClose }: { embed
         })
       : null;
     return () => {
-      window.removeEventListener("ancientvoid:command-bar", openIt);
+      commandBarListeners.delete(openIt);
       offToggle();
       offClose?.();
     };

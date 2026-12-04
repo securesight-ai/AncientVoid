@@ -11,7 +11,16 @@ const DB_NAME = "ancientvoid.stt-recordings";
 const STORE = "recordings.v1";
 export const MAX_REPLAY_KEEP = 3;
 const MAX_REPLAY_BYTES = 12 * 1024 * 1024;
-export const REPLAY_EVENT = "ancientvoid:stt-replay";
+
+const listeners = new Set<() => void>();
+
+/** P101 T101.12: Modul-lokal statt window-Event. */
+export function subscribeReplay(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
 
 export type ReplaySummary = {
   id: string;
@@ -29,8 +38,7 @@ export type ReplaySummary = {
 export type ReplayRecording = ReplaySummary & { blob: Blob };
 
 function melden(): void {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new Event(REPLAY_EVENT));
+  for (const fn of listeners) fn();
 }
 
 function neueId(): string {
