@@ -15,7 +15,7 @@ class FakeTransport implements CliampTransport {
   async json(args: string[]): Promise<unknown> {
     this.sent.push(args);
     if (args[1] === "capabilities") return { version: 2, ok: true, result: this.capabilities };
-    if (args[1] === "state") return { version: 2, ok: true, snapshot: { state: "stopped" } };
+    if (args[1] === "state") return { version: 2, ok: true, snapshot: { state: "stopped", queue: [{ title: "attrappe" }] } };
     if (args[1] === "call") return { version: 2, ok: true, job: { state: "succeeded", operation: args[2], result: { ok: true } } };
     throw new Error(`unbekannter Attrappen-Zweig: ${args.join(" ")}`);
   }
