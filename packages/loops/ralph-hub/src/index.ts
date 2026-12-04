@@ -139,7 +139,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
       { key: "command", label: "Agenten-Befehl (Prompt als {prompt} oder letztes Argument)", kind: "text", required: true, placeholder: "claude -p {prompt} · codex exec {prompt} · pi {prompt}" },
       { key: "maxTurns", label: "Turn-Limit", kind: "text", placeholder: String(defaultMaxTurns) },
       { key: "existing", label: "Dark: früherer Lauf am Ziel", kind: "select", choices: [{ value: "continue", label: "weiterführen" }, { value: "fresh", label: "neu beginnen" }] },
-      { key: "defined", label: "Dark: Auftrag, Aufgaben, Abnahmekriterien und alle Freigaben sind in Epic/Ticket/PRD festgelegt und abgesegnet", kind: "select", choices: [{ value: "ja", label: "Ja, alles ist festgelegt und freigegeben" }] },
+      { key: "defined", label: "Dark: Auftrag, Aufgaben, Abnahmekriterien und alle Freigaben sind in Epic/Ticket/PRD festgelegt und abgesegnet", kind: "toggle" },
       { key: "profile", label: "Arbeitsweise (nur dark)", kind: "select", choices: [{ value: "none", label: "Repo-Skills (ohne pstack)" }, { value: PSTACK_PROFILE, label: "pstack (gepinnt, nur dieser Loop)" }] },
     ],
   };
@@ -763,7 +763,7 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
         if (process.platform === "win32") throw new Error("dark läuft nur auf POSIX-Hosts (sh)");
         // Startvertrag: nur auf Ziele, die ein Mensch festgelegt und abgesegnet hat — und das bestätigt er ausdrücklich.
         if (!resumed?.dark) {
-          if (spec.options.defined !== "ja") throw new Error("Dark-Lauf: Bitte bestätigen (Option defined=ja), dass Auftrag, Aufgaben, Abnahmekriterien und alle Freigaben in Epic/Ticket/PRD festgelegt und abgesegnet sind — der Lauf entscheidet nichts davon selbst");
+          if (spec.options.defined !== "true") throw new Error("Dark-Lauf: Bitte bestätigen (Option defined=true), dass Auftrag, Aufgaben, Abnahmekriterien und alle Freigaben in Epic/Ticket/PRD festgelegt und abgesegnet sind — der Lauf entscheidet nichts davon selbst");
           const open = readinessProblems(ctx.workdir, target);
           if (open.length) throw new Error(`Dark-Lauf nicht startbereit: ${open.slice(0, 5).join("; ")}${open.length > 5 ? ` (+${open.length - 5})` : ""}`);
         }

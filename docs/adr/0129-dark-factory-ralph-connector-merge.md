@@ -216,7 +216,7 @@ genehmigt sich nie selbst.
    ein Mensch: `.ralph-guard-allow.json` **im Basis-Stand** (je Ziel, Pfadmuster,
    keine Vollfreigabe) — nie die Fassung im Lauf-Branch.
 2. **Startvertrag.** Ein neuer Dark-Lauf startet nur mit ausdrücklicher
-   Bestätigung (`defined=ja`; Start-Dialog fragt, Automationen setzen
+   Bestätigung (`defined=true`, ein Schalter ohne Vorbelegung; Start-Dialog fragt, Automationen setzen
    `defined: true`) und nur auf einem Ziel mit Epic-/Bug-Datei, in der Aufgaben,
    Abnahmekriterien und alle Freigaben stehen: kein offenes „Menschliches Go“,
    kein Status „Planungsentwurf“ oder „braucht Go“, jedes im Status genannte ADR
