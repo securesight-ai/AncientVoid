@@ -196,8 +196,13 @@ describe("AC-P91-2: Merge nur bei Grün", () => {
 });
 
 describe("Startvertrag und Wächter im Lauf", () => {
-  it("ohne ausdrückliche Bestätigung (defined=ja) startet kein Dark-Lauf", async () => {
-    await expect(world.start({ options: { defined: "" } })).rejects.toThrow("defined=ja");
+  it("A2: die Bestätigung ist ein Schalter ohne Vorgabe-Zustand „an“, und nur \"true\" gilt", async () => {
+    expect(world.connector().capabilities().options.find((o) => o.key === "defined")).toMatchObject({ kind: "toggle" });
+    for (const value of ["", "false", "ja"]) await expect(world.start({ options: { defined: value } })).rejects.toThrow("defined=true");
+  });
+
+  it("ohne ausdrückliche Bestätigung (defined=true) startet kein Dark-Lauf", async () => {
+    await expect(world.start({ options: { defined: "" } })).rejects.toThrow("defined=true");
     expect(world.git(world.dir, "branch", "--list", "ralph/*")).toBe("");
   });
 

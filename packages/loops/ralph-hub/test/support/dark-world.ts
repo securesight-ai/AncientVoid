@@ -185,7 +185,7 @@ export class DarkWorld {
     const gate = opts.gate === undefined ? this.gate() : opts.gate;
     const mode = opts.mode ?? "dark";
     const handle = await connector.start(
-      { project: this.dir, ...(opts.goal ? { goal: opts.goal } : {}), mode, options: { target: "EPIC-X", defined: "ja", command: this.command(), ...opts.options } },
+      { project: this.dir, ...(opts.goal ? { goal: opts.goal } : {}), mode, options: { target: "EPIC-X", defined: "true", command: this.command(), ...opts.options } },
       ctx,
       {
         resume: opts.resume ?? null,
