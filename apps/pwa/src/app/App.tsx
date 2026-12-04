@@ -174,9 +174,6 @@ export function App({
           </button>
         </h1>
         <div style="display: flex; gap: 10px; align-items: center">
-          {/* EPIC-P104 (Nutzerauftrag 04.12.): Mini-Player neben den Icon-Buttons —
-           * sichtbar erst, wenn ein Medium aktiv ist; ohne Medium rendert er null. */}
-          <MiniPlayer />
           {/* EPIC-P43 T43.8: die kleine Nyx — Gesamtzustand; Antippen öffnet das Blatt mit allem, was wartet. */}
           <NyxButton online={!error} sessions={sessions ?? []} approvals={approvals} onChanged={() => setRetry((n) => n + 1)} />
           {/* Real user feedback (2026-09-19): provider/quota detail used to
@@ -199,6 +196,10 @@ export function App({
           {/* EPIC-P64 T64.4: am PC mit sichtbarer Liste sitzt die Glocke als
            * Flusselement rechts im Kopf der Listenspalte — kein Overlay. */}
           {bell && <NotificationCenter flow />}
+          {/* EPIC-P104 (Nutzerauftrag 04.12., Stellungnahme 04.12. abends, Issue #785):
+           * Mini-Player neben den Layout-Buttons — sichtbar erst, wenn ein Medium
+           * aktiv ist; ohne Medium rendert er null. */}
+          <MiniPlayer />
         </div>
       </div>
 
