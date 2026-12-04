@@ -8,11 +8,21 @@ type Layout = (typeof LAYOUTS)[number];
 /** Structural window target for device presets (validated without windows/protocol). */
 type WindowTarget = Record<string, unknown> & { kind: string };
 
+/** Kopie der Seitenliste und der Zielprüfung aus app/windows (P101: Kopie je Feature statt Import). Weicht das Original ab, schlägt presets.test.ts an. */
+const TOOL_PAGES = ["settings", "media", "pc", "status", "vault", "swarms", "fabric", "automationen", "statistics", "terminal", "releasenotes", "pentest", "mockups"];
+const VIEW_KINDS = ["changes", "files", "report", "forge", "search", "environment"];
+const text = (v: unknown): v is string => typeof v === "string" && v.length > 0;
+
 function parsePresetWindowTarget(raw: unknown): WindowTarget | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const t = raw as Record<string, unknown>;
-  if (typeof t.kind !== "string" || !t.kind) return null;
-  return t as WindowTarget;
+  const host = text(t.hostId) ? { hostId: t.hostId } : {};
+  if (t.kind === "tool") return TOOL_PAGES.includes(t.page as string) ? { kind: "tool", page: t.page as string } : null;
+  if ((t.kind === "session" || t.kind === "graph" || t.kind === "browser" || VIEW_KINDS.includes(t.kind as string)) && text(t.sessionId)) return { kind: t.kind as string, sessionId: t.sessionId, ...host };
+  if (t.kind === "file" && text(t.path) && (text(t.sessionId) || text(t.project))) return text(t.project) ? { kind: "file", project: t.project, path: t.path, ...host } : { kind: "file", sessionId: t.sessionId as string, path: t.path, ...host };
+  if (t.kind === "vault") return text(t.path) ? { kind: "vault", path: t.path } : { kind: "vault" };
+  if (t.kind === "filetree" || t.kind === "device" || t.kind === "queue" || t.kind === "nyx") return { kind: t.kind };
+  return null;
 }
 
 const PRESET_KEY = "ancientvoid.presentation.v1";
