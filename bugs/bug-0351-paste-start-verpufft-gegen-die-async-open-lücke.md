@@ -1,7 +1,7 @@
 ---
 id: BUG-0351
 slug: paste-start-verpufft-gegen-die-async-open-lücke
-status: fixed
+status: done
 severity: S2
 area: core
 instance: dev

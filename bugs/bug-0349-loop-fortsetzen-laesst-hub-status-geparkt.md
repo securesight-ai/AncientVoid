@@ -1,7 +1,7 @@
 ---
 id: BUG-0349
 slug: loop-fortsetzen-laesst-hub-status-geparkt
-status: in-progress
+status: done
 severity: S2
 area: core
 instance: dev
@@ -71,4 +71,4 @@ Lauf läuft weiter, während die Session „pausiert“ meldet.
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` läuft (Branch `fix/loop-panel-aktivitaet`)
+- [x] `bugfix` (gemergt: PR #737, `bc886f4c`; Issue closed)

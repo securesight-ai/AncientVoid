@@ -1,6 +1,6 @@
 # EPIC-P104 — Medien-Hub: cliamp-Brücke, Tab-Registry, YouTube-Paste, Streaming-Einbettung
 
-**Status:** in Umsetzung (Zweig `feat/epic-p104-medien-hub`, 04.12.2026; Gate/CI und P000-Geräteabnahme ausstehend) · **Phase:** P104 · **Dauer:** 2–3 Agenten-Wochen · **Abhängigkeit:** [P101](EPIC-P101-architektur-feature-schichten.md) gelandet (Feature-Schichten + Grenzregeln; Zweig `ralph/EPIC-P101` in Umsetzung) — wie [P103](EPIC-P103-rahmen-a-leitstand.md). P10.5 bleibt unverändert als Tab erhalten. P30/P31 bleiben On hold. · **Tracker:** noch kein Issue (bei Start anlegen).
+**Status:** in Umsetzung (Zweig `feat/epic-p104-medien-hub`, 04.12.2026; Gate/CI und P000-Geräteabnahme ausstehend) · **Phase:** P104 · **Dauer:** 2–3 Agenten-Wochen · **Abhängigkeit:** [P101](EPIC-P101-architektur-feature-schichten.md) gelandet (Feature-Schichten + Grenzregeln; Zweig `ralph/EPIC-P101` in Umsetzung) — wie [P103](EPIC-P103-rahmen-a-leitstand.md). P10.5 bleibt unverändert als Tab erhalten. P30/P31 bleiben On hold. · **Tracker:** [#798](https://github.com/securesight-ai/AncientVoid/issues/798).
 
 Startvermerk (04.12.2026): offener PR #742 (`feat/ralph-waechter-startvertrag`) und die
  parallelen Worktrees betreffen andere Bereiche; einzige Überschneidung ist P101 selbst
