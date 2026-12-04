@@ -123,6 +123,11 @@ export class PlayerBridge {
     return MEDIA_TAB_REGISTRY;
   }
 
+  /** Visstream-Roh.frames (T104.6): ndjson von `cliamp visstream`, pro request-Signal laufend. */
+  visstream(onLine: (line: string) => void, signal: AbortSignal): Promise<void> {
+    return this.deps.transport.stream(["visstream"], onLine, signal);
+  }
+
   /** Der Hub hängt hier seinen SSE-Kanal dran; der Contract-Eventsink bleibt erhalten. */
   setEventSink(sink: ((event: PlayerEvent) => void) | null): void {
     this.eventSink = sink;
