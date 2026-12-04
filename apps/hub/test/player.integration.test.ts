@@ -22,6 +22,11 @@ class FakeTransport implements CliampTransport {
   async ok(args: string[]): Promise<void> {
     this.okSent.push(args);
   }
+  async text(args: string[]): Promise<string> {
+    this.sent.push(args);
+    if (args[0] === "device" && args[1] === "list") return "* attrappe\n";
+    throw new Error(`unbekannter Attrappen-Zweig: ${args.join(" ")}`);
+  }
   readonly okSent: string[][] = [];
   private lineCb: ((line: string) => void) | null = null;
   async stream(_args: string[], onLine: (line: string) => void): Promise<void> {

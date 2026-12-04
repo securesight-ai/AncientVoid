@@ -13,7 +13,7 @@ class FakeTransport implements CliampTransport {
   readonly okSent: string[][] = [];
   alive = true;
   capabilities: Json[] = [{ name: "play", description: "", async: true, parameters: [] }, { name: "device", description: "", async: true, parameters: ["name"] }];
-  deviceResult: Json = { devices: [{ name: "default", active: true }] };
+  deviceListText = "* default\n";
   private lineCb: ((line: string) => void) | null = null;
   private streamExit: (() => void) | null = null;
 
@@ -22,8 +22,14 @@ class FakeTransport implements CliampTransport {
     if (!this.alive) throw new Error("connect:ENOENT");
     if (args[1] === "capabilities") return { version: 2, ok: true, result: this.capabilities };
     if (args[1] === "state") return { version: 2, ok: true, snapshot: { state: "stopped" } };
-    if (args[1] === "call" && args[2] === "device") return { version: 2, ok: true, job: { state: "succeeded", result: this.deviceResult } };
     if (args[1] === "call") return { version: 2, ok: true, job: { state: "queued", operation: args[2] } };
+    throw new Error(`unbekannter Attrappen-Zweig: ${args.join(" ")}`);
+  }
+
+  async text(args: string[]): Promise<string> {
+    this.sent.push(args);
+    if (!this.alive) throw new Error("connect:ENOENT");
+    if (args[0] === "device" && args[1] === "list") return this.deviceListText;
     throw new Error(`unbekannter Attrappen-Zweig: ${args.join(" ")}`);
   }
 
@@ -83,7 +89,7 @@ describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
 
   it("AC-P104-3: leere Geräteliste → „kein Audioausgang“, der Abspielbefehl endet sichtbar im Fehler", async () => {
     const t = new FakeTransport();
-    t.deviceResult = { devices: [] };
+    t.deviceListText = "";
     const bridge = new PlayerBridge({ transport: t, dataDir: await dataDir() });
     await bridge.start();
     expect(bridge.status().device).toBe("none");

@@ -10,8 +10,10 @@ import { spawnArgv } from "@ancientvoid/contracts";
 export interface CliampTransport {
   /** Einmaliger Aufruf, antwortet mit parsbarem json (remote state|capabilities|call). */
   json(args: string[], opts?: { timeoutMs?: number; stdin?: string }): Promise<unknown>;
-  /** Einmaliger Aufruf, dessen Erfolg am Exit-Code hängt (open, --daemon). */
+  /** Einmaliger Aufruf, dessen Erfolg am Exit-Code hängt und dessen Stdtext Text ist (open, --daemon, device list). */
   ok(args: string[], opts?: { timeoutMs?: number }): Promise<void>;
+  /** Einmaliger Aufruf, der Text auf stdout liefert und am Exit-Code hängt (device list — der remote-call-Zweig ist ein Setter, kein List). */
+  text(args: string[], opts?: { timeoutMs?: number }): Promise<string>;
   /** Longlaufender Ndjson-Strom; löst aus, wenn das Kind endet (Supervisor-Pfad). */
   stream(args: string[], onLine: (line: string) => void, signal: AbortSignal): Promise<void>;
 }
@@ -51,6 +53,11 @@ export function createCliampTransport(command: string): CliampTransport {
     async ok(args) {
       const res = await run(spawnArgv(command, args));
       if (res.code !== 0) throw new Error((res.stderr || res.stdout).trim().slice(0, 300) || `cliamp exit ${res.code}`);
+    },
+    async text(args) {
+      const res = await run(spawnArgv(command, args));
+      if (res.code !== 0) throw new Error((res.stderr || res.stdout).trim().slice(0, 300) || `cliamp exit ${res.code}`);
+      return res.stdout;
     },
     stream(args, onLine, signal) {
       return new Promise((resolve) => {

@@ -148,9 +148,10 @@ export class PlayerBridge {
   private async checkDevice(): Promise<"ok" | "none"> {
     if (!this.capabilities.has("device")) return "none";
     try {
-      const res = (await this.deps.transport.json(["remote", "call", "device", "--wait"])) as { job?: { result?: { devices?: unknown[] } } };
-      const devices = res.job?.result?.devices;
-      return Array.isArray(devices) && devices.length === 0 ? "none" : "ok";
+      // Der remote-call-Zweig `device` ist ein Setter (move-sink-input) — die Liste kommt nur
+      // über `device list` (BUG-0350, Praxis 04.12.). Leere Liste => sichtbar „kein Audioausgang“.
+      const out = await this.deps.transport.text(["device", "list"]);
+      return out.trim() ? "ok" : "none";
     } catch {
       return "none";
     }
