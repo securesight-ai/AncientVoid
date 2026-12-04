@@ -221,6 +221,11 @@ genehmigt sich nie selbst.
    Abnahmekriterien und alle Freigaben stehen: kein offenes „Menschliches Go“,
    kein Status „Planungsentwurf“ oder „braucht Go“, jedes im Status genannte ADR
    akzeptiert. Der Start ist **kein** Go mehr; `confirmHumanGo` entfällt.
+   **Behavior-Wächter (P104 T104.5):** Bestehende Tests werden in einem Lauf nicht
+   schwächer. `verify` blockt gelöschte Testdateien (verschobene nicht), neue
+   `skip`/`todo`/`fixme` und Dateien, in denen mehr Prüfzeilen (`expect`/`assert`)
+   entfallen als hinzukommen. Eingefrorene Messartefakte (`scripts/eval/`,
+   `*.sha256`) sind Wächter-Dateien. Ausnahmen wie bei Wächter-Dateien.
 3. **Agent-Prompt.** Fehlt Menschliches, setzt der Agent es nie selbst
    (`blocked` mit Grund); bei rotem Check wird die Ursache behoben, nicht der Check.
 

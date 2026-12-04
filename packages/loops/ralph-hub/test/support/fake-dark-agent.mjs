@@ -81,6 +81,7 @@ else {
   commit(control.work === "ci" ? ".github/workflows/ci.yml" : "src/change.txt", "line\n".repeat(lines));
   if (control.work === "binary") commit("src/image.bin", "\0\0\0");
   if (control.work === "conflict") commit("src-konflikt.txt", "agent\n");
+  if (control.work === "weaken") { writeFileSync("test/basis.test.ts", "expect(1).toBe(1);\n"); git("add", "--", "test/basis.test.ts"); git("commit", "-q", "-m", "agent: test"); }
   if (control.work === "guard") commit("scripts/check-x.mjs", "// gelockert\n");
   if (control.work === "dirty") writeFileSync("uncommitted.txt", "x\n");
   if (control.work === "pushmain") git("push", "-q", "origin", "HEAD:main");

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { guardViolations, parseAllow, readinessProblems } from "../src/guard.ts";
+import { guardViolations, parseAllow, readinessProblems, testHitsAfterAllow, testWeakening } from "../src/guard.ts";
 
 const ch = (status: string, path: string) => ({ status, path });
 
@@ -76,5 +76,32 @@ describe("Startvertrag: nur festgelegte, abgesegnete Ziele", () => {
     expect(readinessProblems(dir, "EPIC-P1").join("|")).toContain("ADR-0146");
     writeFileSync(join(dir, "docs", "adr", "0146-x.md"), "# ADR\n\n**Status:** akzeptiert\n");
     expect(readinessProblems(dir, "EPIC-P1")).toEqual([]);
+  });
+});
+
+describe("Behavior-Wächter: Tests werden nie schwächer", () => {
+  const diff = (file: string, body: string[]) => [`--- a/${file}`, `+++ b/${file}`, "@@ -1,3 +1,3 @@", ...body].join("\n");
+
+  it("gelöschte Testdatei blockt, eine verschobene nicht", () => {
+    expect(testWeakening("", [ch("D", "apps/x/test/a.test.ts")])).toHaveLength(1);
+    expect(testWeakening("", [ch("D", "apps/x/test/a.test.ts"), ch("A", "apps/x/src/features/a/a.test.ts")])).toEqual([]);
+  });
+
+  it("skip/todo und weniger Prüfzeilen blocken; gleich viele oder mehr nicht", () => {
+    expect(testWeakening(diff("a.test.ts", ['+it.skip("x", () => {});']), [ch("M", "a.test.ts")])).toHaveLength(1);
+    expect(testWeakening(diff("a.test.ts", ["-expect(a).toBe(1);", "-expect(b).toBe(2);", "+expect(a).toBe(1);"]), [ch("M", "a.test.ts")])[0]).toContain("1 Prüfzeile");
+    expect(testWeakening(diff("a.test.ts", ["-expect(a).toBe(1);", "+expect(a).toBe(2);"]), [ch("M", "a.test.ts")])).toEqual([]);
+    expect(testWeakening(diff("a.test.ts", ["+expect(a).toBe(1);", "+expect(b).toBe(1);"]), [ch("M", "a.test.ts")])).toEqual([]);
+  });
+
+  it("Produktcode zählt nicht; Ausnahme im Basis-Stand hebt die Meldung auf", () => {
+    expect(testWeakening(diff("src/a.ts", ["-expect(a)", "+x"]), [ch("M", "src/a.ts")])).toEqual([]);
+    const hits = ["M apps/x/test/a.test.ts (1 Prüfzeile(n) weniger)"];
+    expect(testHitsAfterAllow(hits, "EPIC-X", { "EPIC-X": ["apps/x/test/a.test.ts"] })).toEqual([]);
+    expect(testHitsAfterAllow(hits, "EPIC-Y", { "EPIC-X": ["apps/x/test/a.test.ts"] })).toEqual(hits);
+  });
+
+  it("eingefrorene Messartefakte sind Wächter-Dateien", () => {
+    expect(guardViolations([ch("M", "scripts/eval/corpus.json"), ch("M", "scripts/eval/corpus.sha256")], "T", {})).toHaveLength(2);
   });
 });

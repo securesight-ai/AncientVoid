@@ -14,6 +14,9 @@ import { join } from "node:path";
 /** Pfadmuster (Präfix oder `*`-Glob je Segment). `A` = nur Neuanlage erlaubt. */
 export const PROTECTED: readonly { pattern: string; addOk?: boolean }[] = [
   { pattern: ".github/" },
+  // Eingefrorene Messartefakte (Digest-Tests): ein Lauf schreibt sie nie um.
+  { pattern: "scripts/eval/" },
+  { pattern: "*.sha256" },
   { pattern: ".husky/" },
   { pattern: ".shared-allowlist.json" },
   { pattern: ".ralph-guard-allow.json" },
@@ -105,4 +108,50 @@ export function readinessProblems(workdir: string, target: string): string[] {
     if (!accepted) problems.push(`ADR-${m[1]} ist im Status genannt, aber nicht akzeptiert`);
   }
   return [...new Set(problems)];
+}
+
+const TEST_FILE = /(^|\/)(test|tests|e2e|__tests__)\/|\.(test|spec)\.[cm]?[jt]sx?$/;
+const SKIP = /\b(?:it|test|describe)\.(?:skip|todo|fixme)\s*\(|\bx(?:it|describe)\s*\(/;
+const EXPECT = /\bexpect\s*\(|\bassert[.(]/g;
+
+/**
+ * Behavior-Wächter: Ein bestehender Test darf in einem Lauf wachsen, aber nicht schwächer werden.
+ * Gelesen wird `git diff -U0` über die Testdateien. Gemeldet werden Dateien, in denen
+ * (1) Tests gelöscht wurden, (2) neue skip/todo/fixme-Marker stehen oder
+ * (3) mehr Prüfzeilen (`expect`/`assert`) entfernt als hinzugefügt wurden.
+ * Freigabe nur wie bei den Wächter-Dateien (Pfadmuster im Basis-Stand).
+ */
+export function testWeakening(diff: string, changes: readonly Change[]): string[] {
+  const hits = new Set<string>();
+  // Ein verschobener Test erscheint ohne Rename-Erkennung als D + A mit gleichem Dateinamen: das ist keine Löschung.
+  const base = (p: string) => p.slice(p.lastIndexOf("/") + 1);
+  const added = new Set(changes.filter((c) => c.status === "A").map((c) => base(c.path)));
+  for (const { status, path } of changes) if (status === "D" && TEST_FILE.test(path) && !added.has(base(path))) hits.add(`D ${path} (Testdatei gelöscht)`);
+  let file = "";
+  const tally = new Map<string, { removed: number; added: number; skip: boolean }>();
+  for (const line of diff.split("\n")) {
+    if (line.startsWith("+++ ")) {
+      file = line.slice(4).replace(/^b\//, "");
+      continue;
+    }
+    if (line.startsWith("--- ") || !TEST_FILE.test(file)) continue;
+    const entry = tally.get(file) ?? { removed: 0, added: 0, skip: false };
+    if (line.startsWith("-")) entry.removed += (line.match(EXPECT) ?? []).length;
+    else if (line.startsWith("+")) {
+      entry.added += (line.match(EXPECT) ?? []).length;
+      if (SKIP.test(line)) entry.skip = true;
+    }
+    tally.set(file, entry);
+  }
+  for (const [path, t] of tally) {
+    if (t.skip) hits.add(`M ${path} (skip/todo hinzugefügt)`);
+    else if (t.removed > t.added) hits.add(`M ${path} (${t.removed - t.added} Prüfzeile(n) weniger)`);
+  }
+  return [...hits];
+}
+
+/** Ausnahmen aus dem Basis-Stand gelten auch hier (`M <pfad>` / `D <pfad>`). */
+export function testHitsAfterAllow(hits: readonly string[], target: string, allow: GuardAllow): string[] {
+  const allowed = (allow[target] ?? []).map(globToRegExp);
+  return hits.filter((h) => !allowed.some((re) => re.test(h.split(" ")[1] ?? "")));
 }

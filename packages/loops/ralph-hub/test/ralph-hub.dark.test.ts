@@ -218,4 +218,12 @@ describe("Startvertrag und Wächter im Lauf", () => {
     const run = await world.start();
     expect(await run.end()).toMatchObject({ status: "merged" });
   });
+
+  it("schwächt der Agent einen bestehenden Test, bleibt verify rot", async () => {
+    world.limits.maxRepairs = 0;
+    world.behave({ work: "weaken" });
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("Tests geschwächt") });
+    expect(world.gh().prs).toHaveLength(0);
+  });
 });
