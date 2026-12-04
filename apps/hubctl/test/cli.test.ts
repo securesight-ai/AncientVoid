@@ -4,7 +4,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
-import { buildWsUrl, formatHealth } from "../src/cli.ts";
+import { formatHealth } from "../src/cli.ts";
+import { buildWsUrl } from "../src/tail-stream.ts";
 
 // usage-Assertions erwarten Englisch (Default) — Umgebungssprache nicht durchgreifen lassen (EPIC-P61 T61.8).
 process.env.AV_LANG = "en";
