@@ -224,6 +224,24 @@ describe("Startvertrag und Wächter im Lauf", () => {
     expect(await run.end()).toMatchObject({ status: "merged" });
   });
 
+  it("A3: ein gelockertes check:*-Skript in package.json blockt verify, ein freies Skript nicht", async () => {
+    world.limits.maxRepairs = 0;
+    world.behave({ work: "scripts" });
+    expect(await (await world.start()).end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("package.json") });
+    expect(world.gh().prs).toHaveLength(0);
+  });
+
+  it("A3: ein freies Skript (build) in package.json geht durch", async () => {
+    world.behave({ work: "scripts-free" });
+    expect(await (await world.start()).end()).toMatchObject({ status: "merged" });
+  });
+
+  it("A3: .githooks/ ist geschützt", async () => {
+    world.limits.maxRepairs = 0;
+    world.behave({ work: "githooks" });
+    expect(await (await world.start()).end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining(".githooks/pre-push") });
+  });
+
   it("schwächt der Agent einen bestehenden Test, bleibt verify rot", async () => {
     world.limits.maxRepairs = 0;
     world.behave({ work: "weaken" });

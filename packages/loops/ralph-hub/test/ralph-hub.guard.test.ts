@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { guardViolations, lockedTasks, parseAllow, readinessProblems, workableTasks, testHitsAfterAllow, testWeakening } from "../src/guard.ts";
+import { guardViolations, lockedTasks, scriptChanges, parseAllow, readinessProblems, workableTasks, testHitsAfterAllow, testWeakening } from "../src/guard.ts";
 
 const ch = (status: string, path: string) => ({ status, path });
 
@@ -10,6 +10,25 @@ describe("Wächter-Dateien (REPAIR-5-Lücke: ein Lauf lockert nicht, was ihn pr�
   it("Prüfskripte, Allowlist, Regeln, Review-Code und CODEOWNERS sind geschützt", () => {
     const paths = ["scripts/check-shared-allowlist.mjs", "scripts/check-arch.test.mjs", ".shared-allowlist.json", ".dependency-cruiser.cjs", "eslint.config.mjs", ".github/CODEOWNERS", "CODEOWNERS", "packages/loops/ralph-hub/src/index.ts", "packages/core/src/modules/dark-factory/ledger.ts"];
     expect(guardViolations(paths.map((p) => ch("M", p)), "EPIC-P101", {})).toHaveLength(paths.length);
+  });
+
+  it("A3: die echten Hook-Ordner und alle prüfenden Dateien sind geschützt (.githooks statt .husky)", () => {
+    const paths = [".githooks/pre-push", "knip.json", "vitest.config.ts", "tsconfig.json", "tsconfig.base.json", "apps/pwa/tsconfig.json", "packages/core/tsconfig.build.json", "scripts/slow-tests.json", "scripts/vitest-set.mjs", "scripts/epic-status.mjs", ".max-lines-exceptions.json", ".feature-cycles-baseline.json", "scripts/eval/corpus.json", "scripts/eval/deep/x.sha256", "apps/hub/test/fixtures/x.sha256"];
+    expect(guardViolations(paths.map((p) => ch("M", p)), "T", {})).toHaveLength(paths.length);
+  });
+
+  it("A3: package.json-Skripte — test, lint, typecheck, gate, check:* und Gate-Skripte sind geschützt, andere frei", () => {
+    const base = JSON.stringify({ scripts: { test: "vitest run", lint: "eslint .", "check:knip": "knip", build: "tsc", dev: "x", "check:x": "node x" } });
+    const head = (over: Record<string, string>) => JSON.stringify({ scripts: { test: "vitest run", lint: "eslint .", "check:knip": "knip", build: "tsc", dev: "x", "check:x": "node x", ...over } });
+    expect(scriptChanges(base, head({ "check:knip": "true" }), [])).toEqual(["check:knip"]);
+    expect(scriptChanges(base, head({ lint: "echo ok" }), [])).toEqual(["lint"]);
+    expect(scriptChanges(base, head({ "check:neu": "true" }), [])).toEqual(["check:neu"]);
+    expect(scriptChanges(base, head({ pretest: "true" }), [])).toEqual(["pretest"]);
+    expect(scriptChanges(base, head({ build: "true" }), [])).toEqual([]);
+    expect(scriptChanges(base, head({ build: "true" }), [["npm", "run", "build"]])).toEqual(["build"]);
+    expect(scriptChanges(base, JSON.stringify({ scripts: { lint: "eslint ." } }), [])).toEqual(["test", "check:knip", "check:x"]);
+    expect(scriptChanges(base, base, [])).toEqual([]);
+    expect(scriptChanges(null, base, [])).toEqual([]);
   });
 
   it("Produktcode ist frei", () => {

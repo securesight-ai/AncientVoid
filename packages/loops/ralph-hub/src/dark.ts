@@ -3,7 +3,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { AdapterContext, LoopDarkCriterion, LoopDarkGate, LoopDarkGateName, LoopDarkLimits, LoopDarkOutcome, LoopDarkPrevious, LoopSessionStarter } from "@ancientvoid/contracts";
 import { evaluateChecks, parsePrList, parsePrView, PR_FIELDS, PR_VIEW_FIELDS, type Check, type PullRequest } from "./github.ts";
-import { epicFileOf, guardViolations, parseAllow, testHitsAfterAllow, testWeakening, type Change } from "./guard.ts";
+import { epicFileOf, guardViolations, parseAllow, scriptChanges, testHitsAfterAllow, testWeakening, type Change } from "./guard.ts";
 import { composeCriteria } from "./plan.ts";
 import { runCommand, type CommandResult } from "./shell.ts";
 
@@ -533,6 +533,13 @@ export class DarkRun {
     const weak = testHitsAfterAllow(testWeakening(testDiff.stdout, changes), this.h.target, allow);
     if (weak.length) {
       throw new Blocked("verify", `Bestehende Tests geschwächt (${weak.slice(0, 5).map((h) => clip(h, 90)).join(", ")}${weak.length > 5 ? ` +${weak.length - 5}` : ""}) — Tests wachsen, sie werden nicht gelöscht, übersprungen oder lockerer (Freigabe nur im Basis-Stand)`);
+    }
+    if (changes.some((c) => c.path === "package.json")) {
+      const baseScripts = await this.run(["git", "show", `${base}:package.json`]);
+      const headScripts = await this.run(["git", "show", `${head}:package.json`]);
+      const gatesText = await this.run(["git", "show", `${base}:.ralph-gates.json`]);
+      const changed = scriptChanges(baseScripts.code === 0 ? baseScripts.stdout : null, headScripts.code === 0 ? headScripts.stdout : "", parseGates(gatesText.code === 0 ? gatesText.stdout : null));
+      if (changed.length > 0 && !(allow[this.h.target] ?? []).includes("package.json#scripts")) hits.push(...changed.map((k) => `M package.json (Skript ${k})`));
     }
     if (hits.length) {
       throw new Blocked("verify", `Wächter-Dateien geändert (${hits.slice(0, 5).map((h) => clip(h, 80)).join(", ")}${hits.length > 5 ? ` +${hits.length - 5}` : ""}) — das gibt nur ein Mensch frei (.ralph-guard-allow.json im Basis-Stand)`);

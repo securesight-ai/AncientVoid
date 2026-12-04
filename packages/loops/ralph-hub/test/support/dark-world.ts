@@ -64,6 +64,7 @@ export class DarkWorld {
     mkdirSync(join(this.dir, "epics"));
     writeFileSync(join(this.dir, "epics", "EPIC-X-beispiel.md"), "# EPIC-X\n\n**Status:** freigegeben\n\n## Aufgaben\n\n- [ ] **T1.1** Erste\n\n## Akzeptanzkriterien\n\n- Erste tut etwas.\n");
     writeFileSync(join(this.dir, "src-konflikt.txt"), "start\n");
+    writeFileSync(join(this.dir, "package.json"), `${JSON.stringify({ name: "p", scripts: { test: "vitest run", "check:knip": "knip", build: "tsc" } }, null, 2)}\n`);
     mkdirSync(join(this.dir, "test"));
     writeFileSync(join(this.dir, "test", "basis.test.ts"), "expect(1).toBe(1);\nexpect(2).toBe(2);\n");
     this.git(this.dir, "checkout", "-q", "-b", "main");
