@@ -67,6 +67,7 @@ export class DarkWorld {
     writeFileSync(join(this.dir, "package.json"), `${JSON.stringify({ name: "p", scripts: { test: "vitest run", "check:knip": "knip", build: "tsc" } }, null, 2)}\n`);
     mkdirSync(join(this.dir, "test"));
     writeFileSync(join(this.dir, "test", "basis.test.ts"), "expect(1).toBe(1);\nexpect(2).toBe(2);\n");
+    writeFileSync(join(this.dir, "test", "büro.test.ts"), "expect(1).toBe(1);\nexpect(2).toBe(2);\n");
     this.git(this.dir, "checkout", "-q", "-b", "main");
     this.git(this.dir, "add", "-A");
     this.git(this.dir, "commit", "-q", "-m", "start");

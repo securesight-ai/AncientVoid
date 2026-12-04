@@ -281,40 +281,80 @@ export function readinessProblems(from: string | Source, target: string): string
 }
 
 const TEST_FILE = /(^|\/)(test|tests|e2e|__tests__)\/|\.(test|spec)\.[cm]?[jt]sx?$/;
-const SKIP = /\b(?:it|test|describe)\.(?:skip|todo|fixme)\s*\(|\bx(?:it|describe)\s*\(/;
+/** Skip in jeder Form: skip, todo, fixme, only, skipIf, runIf (auch `it.concurrent.skip(`, `ctx.skip()`) und xit/xdescribe. */
+const SKIP = /\.(?:skip|todo|fixme|only|skipIf|runIf)\s*\(|\bx(?:it|describe)\s*\(/;
 const EXPECT = /\bexpect\s*\(|\bassert[.(]/g;
+/** Weichere Matcher: In einer geänderten Prüfzeile gilt ein neues Vorkommen davon als Abschwächung. */
+const SOFT = /\.not\b|stringContaining|objectContaining|arrayContaining|toBeGreaterThan|toBeDefined|toBeTruthy|toBeFalsy/g;
 
 /**
  * Behavior-Wächter: Ein bestehender Test darf in einem Lauf wachsen, aber nicht schwächer werden.
- * Gelesen wird `git diff -U0` über die Testdateien. Gemeldet werden Dateien, in denen
- * (1) Tests gelöscht wurden, (2) neue skip/todo/fixme-Marker stehen oder
- * (3) mehr Prüfzeilen (`expect`/`assert`) entfernt als hinzugefügt wurden.
- * Freigabe nur wie bei den Wächter-Dateien (Pfadmuster im Basis-Stand).
+ * Gelesen wird `git diff -U0 -c core.quotePath=false` über die Testdateien. Gemeldet werden
+ * (1) gelöschte Testdateien ohne verschobene Gegenstücke, (2) verschobene Tests mit weniger Prüfzeilen,
+ * (3) neue Skip-Formen, (4) mehr entfernte als hinzugefügte Prüfzeilen und
+ * (5) in geänderten Prüfzeilen neu eingeführte weichere Matcher (`.not`, `stringContaining`, …).
+ * Nicht erkannt: Erwartungswerte, die nur numerisch/textlich weicher werden (`toBe(26)` → `toBe(30)`) —
+ * das fängt Review. Freigabe nur wie bei den Wächter-Dateien (Pfadmuster im Basis-Stand).
  */
 export function testWeakening(diff: string, changes: readonly Change[]): string[] {
   const hits = new Set<string>();
-  // Ein verschobener Test erscheint ohne Rename-Erkennung als D + A mit gleichem Dateinamen: das ist keine Löschung.
   const base = (p: string) => p.slice(p.lastIndexOf("/") + 1);
   const added = new Set(changes.filter((c) => c.status === "A").map((c) => base(c.path)));
   for (const { status, path } of changes) if (status === "D" && TEST_FILE.test(path) && !added.has(base(path))) hits.add(`D ${path} (Testdatei gelöscht)`);
+
+  interface Tally { removed: number; added: number; skip: boolean; deleted: boolean; created: boolean }
+  const tally = new Map<string, Tally>();
+  const count = (text: string) => (text.match(EXPECT) ?? []).length;
+  const soft = (text: string) => (text.match(SOFT) ?? []).length;
+  let oldFile = "";
   let file = "";
-  const tally = new Map<string, { removed: number; added: number; skip: boolean }>();
+  let hunk = { removed: "", added: "" };
+  const flush = () => {
+    if (file && TEST_FILE.test(file) && count(hunk.removed) > 0 && count(hunk.added) > 0 && soft(hunk.added) > soft(hunk.removed)) hits.add(`M ${file} (weicherer Matcher in geänderter Prüfzeile)`);
+    hunk = { removed: "", added: "" };
+  };
   for (const line of diff.split("\n")) {
-    if (line.startsWith("+++ ")) {
-      file = line.slice(4).replace(/^b\//, "");
+    if (line.startsWith("--- ")) {
+      flush();
+      oldFile = line.slice(4).replace(/^a\//, "");
       continue;
     }
-    if (line.startsWith("--- ") || !TEST_FILE.test(file)) continue;
-    const entry = tally.get(file) ?? { removed: 0, added: 0, skip: false };
-    if (line.startsWith("-")) entry.removed += (line.match(EXPECT) ?? []).length;
-    else if (line.startsWith("+")) {
-      entry.added += (line.match(EXPECT) ?? []).length;
+    if (line.startsWith("+++ ")) {
+      const next = line.slice(4).replace(/^b\//, "");
+      file = next === "/dev/null" ? oldFile : next;
+      if (TEST_FILE.test(file)) tally.set(file, tally.get(file) ?? { removed: 0, added: 0, skip: false, deleted: next === "/dev/null", created: oldFile === "/dev/null" });
+      continue;
+    }
+    if (line.startsWith("@@")) {
+      flush();
+      continue;
+    }
+    const entry = tally.get(file);
+    if (!entry) continue;
+    if (line.startsWith("-")) {
+      entry.removed += count(line);
+      hunk.removed += `${line}\n`;
+    } else if (line.startsWith("+")) {
+      entry.added += count(line);
+      hunk.added += `${line}\n`;
       if (SKIP.test(line)) entry.skip = true;
     }
-    tally.set(file, entry);
   }
+  flush();
+  // Verschobene Tests: gelöschte Datei und neue Datei gleichen Namens müssen gleich viele Prüfzeilen tragen.
+  const movedFrom = new Map<string, number>();
+  const movedTo = new Map<string, number>();
   for (const [path, t] of tally) {
-    if (t.skip) hits.add(`M ${path} (skip/todo hinzugefügt)`);
+    if (t.deleted && added.has(base(path))) movedFrom.set(base(path), (movedFrom.get(base(path)) ?? 0) + t.removed);
+    if (t.created && changes.some((c) => c.status === "D" && base(c.path) === base(path))) movedTo.set(base(path), (movedTo.get(base(path)) ?? 0) + t.added);
+  }
+  for (const [name, before] of movedFrom) if ((movedTo.get(name) ?? 0) < before) hits.add(`D ${name} (verschoben mit weniger Prüfzeilen: ${before} → ${movedTo.get(name) ?? 0})`);
+  for (const [path, t] of tally) {
+    if (t.deleted || t.created) {
+      if (t.skip) hits.add(`M ${path} (skip/todo/only hinzugefügt)`);
+      continue;
+    }
+    if (t.skip) hits.add(`M ${path} (skip/todo/only hinzugefügt)`);
     else if (t.removed > t.added) hits.add(`M ${path} (${t.removed - t.added} Prüfzeile(n) weniger)`);
   }
   return [...hits];
