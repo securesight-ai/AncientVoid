@@ -1,0 +1,60 @@
+/**
+ * EPIC-P10.5 (ADR-0030) und EPIC-P104 (ADR-0147): die HTTP-Aufrufe des Medien-Features.
+ * Nach ADR-0146 gehört HTTP ins Feature (`infrastructure/api.ts`), nicht in die zentrale
+ * `shared/api.ts`: diese Methoden sind von dort herausgelöst. Typen und Helfer kommen aus
+ * `@ancientvoid/contracts`, HTTP mit Auth aus dem allowlisteten `shared/session`.
+ */
+import type { AttachmentRecord, MediaJob, MediaResult, MediaTab, PlayerPasteRecord, PlayerStateResponse } from "@ancientvoid/contracts";
+import { api } from "../../../shared/session/http.ts";
+import { getToken } from "../../../shared/session/token.ts";
+
+/** Antwort von `GET /api/media`: was dieser Hub lokal kann. */
+export interface MediaInfo {
+  available: boolean;
+  tools: { ytDlp: boolean; ffmpeg: boolean };
+  stt: boolean;
+  summary: boolean;
+  vision: boolean;
+  gemini: boolean;
+  limits: { maxBytes: number };
+}
+
+/** Die Player-Brücke: Registry, Status, Befehle, Paste-Verlauf und die SSE-Kanäle. */
+export const playerApi = {
+  tabs: () => api<MediaTab[]>("/api/player/tabs"),
+  status: () => api<PlayerStateResponse>("/api/player"),
+  call: (op: string, params: Record<string, unknown> = {}) =>
+    api<{ ok: boolean; result?: unknown }>("/api/player/call", { method: "POST", body: JSON.stringify({ op, params }) }),
+  paste: (url: string) => api<{ ok: boolean; record: PlayerPasteRecord }>("/api/player/paste", { method: "POST", body: JSON.stringify({ url }) }),
+  pastes: () => api<PlayerPasteRecord[]>("/api/player/pastes"),
+  eventsUrl: () => `/api/player/events?token=${encodeURIComponent(getToken())}`,
+  visstreamUrl: () => `/api/player/visstream?token=${encodeURIComponent(getToken())}`,
+};
+
+/** Video-Analyse: Aufträge, Ergebnis, Schlüsselbild und der Anhang, der daraus wird. */
+export const mediaApi = {
+  info: () => api<MediaInfo>("/api/media"),
+  jobs: () => api<MediaJob[]>("/api/media/jobs"),
+  result: (id: string) => api<MediaResult>(`/api/media/jobs/${id}/result`),
+  create: (body: { url: string; allowCloud: boolean; language: string }) =>
+    api<MediaJob>("/api/media/jobs", { method: "POST", body: JSON.stringify(body) }),
+  upload: async (file: File, allowCloud: boolean, language: string): Promise<MediaJob> => {
+    const res = await fetch(`/api/media/upload?allowCloud=${allowCloud ? 1 : 0}&language=${encodeURIComponent(language)}`, {
+      method: "POST",
+      headers: { "content-type": file.type || "application/octet-stream", "x-filename": encodeURIComponent(file.name), authorization: `Bearer ${getToken()}` },
+      body: file,
+    });
+    const body = (await res.json().catch(() => ({}))) as MediaJob & { error?: string };
+    if (!res.ok) throw new Error(body.error ?? `${res.status} ${res.statusText}`);
+    return body;
+  },
+  cancel: (id: string) => api<MediaJob>(`/api/media/jobs/${id}/cancel`, { method: "POST", body: "{}" }),
+  remove: (id: string) => api<{ ok: boolean }>(`/api/media/jobs/${id}`, { method: "DELETE" }),
+  /** Ein Schlüsselbild als Object-URL (der Token bleibt im Header). */
+  frameUrl: async (id: string, file: string): Promise<string> => {
+    const res = await fetch(`/api/media/jobs/${id}/frames/${file}`, { headers: { authorization: `Bearer ${getToken()}` } });
+    if (!res.ok) throw new Error(`${res.status}`);
+    return URL.createObjectURL(await res.blob());
+  },
+  attachment: (id: string) => api<AttachmentRecord>(`/api/attachments/${id}`),
+};

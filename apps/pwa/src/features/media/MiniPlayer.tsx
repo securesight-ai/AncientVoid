@@ -1,6 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { hubApi, type PlayerStatusResponse } from "../../shared/api.ts";
+import type { PlayerStateResponse } from "@ancientvoid/contracts";
+import { playerApi } from "./infrastructure/api.ts";
 import { Button } from "../../shared/ui/index.ts";
 
 /**
@@ -73,10 +74,10 @@ export function MiniPlayerBar({ visible, playing, title, allowed, onToggle, onVo
 
 /** Container: Status vom Hub, Live-Update über den SSE-Kanal, pollender Fallback. */
 export function MiniPlayer() {
-  const [view, setView] = useState<PlayerStatusResponse | null>(null);
+  const [view, setView] = useState<PlayerStateResponse | null>(null);
   const refresh = () => {
-    void hubApi
-      .playerStatus()
+    void playerApi
+      .status()
       .then(setView)
       .catch(() => undefined);
   };
@@ -85,7 +86,7 @@ export function MiniPlayer() {
     const timer = setInterval(refresh, 5000);
     let source: EventSource | null = null;
     if (typeof EventSource !== "undefined") {
-      source = new EventSource(hubApi.playerEventsUrl());
+      source = new EventSource(playerApi.eventsUrl());
       source.addEventListener("player", refresh);
     }
     return () => {
@@ -103,8 +104,8 @@ export function MiniPlayer() {
       playing={snapshot.state === "playing"}
       title={artist ? `${title} — ${artist}` : title}
       allowed={allowed}
-      onToggle={() => void hubApi.playerCall("toggle").then(refresh).catch(() => undefined)}
-      onVolume={(delta) => void hubApi.playerCall("volume.adjust", { value: delta }).then(refresh).catch(() => undefined)}
+      onToggle={() => void playerApi.call("toggle").then(refresh).catch(() => undefined)}
+      onVolume={(delta) => void playerApi.call("volume.adjust", { value: delta }).then(refresh).catch(() => undefined)}
       onOpen={() => {
         window.location.hash = "#/medien/player";
       }}

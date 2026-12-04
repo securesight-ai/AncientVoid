@@ -1,6 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { hubApi, type PlayerPasteRecord } from "../../shared/api.ts";
+import type { PlayerPasteRecord } from "@ancientvoid/contracts";
+import { playerApi } from "./infrastructure/api.ts";
 import { Button, Card, Chip } from "../../shared/ui/index.ts";
 
 /**
@@ -34,8 +35,8 @@ export function YoutubeTab() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
-    void hubApi
-      .playerPastes()
+    void playerApi
+      .pastes()
       .then((x) => setRecords(Array.isArray(x) ? x : []))
       .catch(() => undefined);
   }, []);
@@ -45,7 +46,7 @@ export function YoutubeTab() {
     setBusy(true);
     setError("");
     try {
-      const res = await hubApi.playerPaste(url.trim());
+      const res = await playerApi.paste(url.trim());
       setRecords((r) => [res.record, ...r]);
       if (!res.ok) setError(res.record.detail ?? t("media.not_available"));
       setUrl("");
