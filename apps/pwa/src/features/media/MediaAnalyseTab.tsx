@@ -201,7 +201,7 @@ function ResultView({ job, result, sessions }: { job: MediaJob; result: MediaRes
   );
 }
 
-export function MediaPage({ sessions }: { sessions: SessionRecord[] }) {
+export function MediaAnalyseTab({ sessions }: { sessions: SessionRecord[] }) {
   const [info, setInfo] = useState<MediaInfo | null>(null);
   const [jobs, setJobs] = useState<MediaJob[]>([]);
   const [url, setUrl] = useState("");

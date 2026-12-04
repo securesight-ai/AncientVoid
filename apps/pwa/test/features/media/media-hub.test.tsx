@@ -1,0 +1,89 @@
+// Tier A. EPIC-P104 (ADR-0147): die reinen Bausteine des Medien-Hubs — Tab-Leiste
+// aus der Registry, Embed-Karte mit Hinweis plus extern-Link (AC-P104-2),
+// Capability-Gate (PM104-4), Platzhalterkarte. Vnodes ausführen wie in
+// modal.test.tsx, Hooks stubben.
+import { describe, expect, it, vi } from "vitest";
+import { setLanguageSetting } from "../../../src/shared/i18n/index.ts";
+import { MEDIA_TAB_REGISTRY } from "@ancientvoid/contracts";
+
+vi.mock("preact/hooks", () => ({
+  useEffect: () => undefined,
+  useRef: <T,>(v: T) => ({ current: v }),
+  useState: <T,>(v: T) => [v, () => undefined] as const,
+  useLayoutEffect: () => undefined,
+  useCallback: <T,>(v: T) => v,
+  useMemo: <T,>(v: () => T) => v(),
+}));
+
+// Dynamisch: vi.mock wird gehoistet, die Imports müssen danach landen (Muster modal.test.tsx).
+const { MediaTabBar } = await import("../../../src/features/media/MediaTabBar.tsx");
+const { EmbedCard } = await import("../../../src/features/media/StreamingTab.tsx");
+const { GamesTab } = await import("../../../src/features/media/GamesTab.tsx");
+const { PlayerPanel } = await import("../../../src/features/media/PlayerTab.tsx");
+const { PasteHistory } = await import("../../../src/features/media/YoutubeTab.tsx");
+const { t } = await import("../../../src/shared/i18n/index.ts");
+
+type Node = { type?: unknown; props?: Record<string, unknown> } | null | undefined;
+
+/** Komponenten-Vnodes ausführen, Kinder einsammeln (auch reine Texte). */
+function walk(node: unknown, into: unknown[] = []): unknown[] {
+  if (node == null) return into;
+  if (Array.isArray(node)) {
+    for (const child of node) walk(child, into);
+    return into;
+  }
+  into.push(node);
+  const n = node as Node;
+  if (typeof n !== "object") return into;
+  const children = n.props?.children;
+  for (const child of Array.isArray(children) ? children : children != null ? [children] : []) {
+    const fn = (child as Node)?.type;
+    const props = (child as Node)?.props;
+    walk(typeof fn === "function" && props ? fn(props) : child, into);
+  }
+  return into;
+}
+
+const texts = (node: unknown) => walk(node).flatMap((n) => (typeof n === "string" ? [n] : []));
+const byProp = (node: unknown, key: string, value: unknown) => walk(node).filter((n) => (n as Node).props?.[key] === value) as { props: Record<string, unknown> }[];
+
+describe("Medien-Hub: Reiter und Karten (P104)", () => {
+  it("die Tab-Leiste rendert einen Reiter pro Registry-Zeile, der aktive trägt aria-selected", () => {
+    setLanguageSetting("de");
+    const bar = MediaTabBar({ tabs: [...MEDIA_TAB_REGISTRY], active: "analyse", onSelect: () => undefined });
+    const tabs = byProp(bar, "role", "tab");
+    expect(tabs.length).toBe(MEDIA_TAB_REGISTRY.length);
+    expect(tabs.filter((n) => n.props["aria-selected"] === true).length).toBe(1);
+    expect(texts(bar).join(" ")).toContain(t("media.tab_analyse"));
+    expect(texts(bar).join(" ")).toContain(t("media.tab_games"));
+  });
+
+  it("Embed-Karte: Hinweis plus extern-öffnen-Link statt Leere (AC-P104-2)", () => {
+    setLanguageSetting("de");
+    const deezer = MEDIA_TAB_REGISTRY.find((x) => x.id === "streaming")!.embedProviders!.find((p) => p.id === "deezer")!;
+    const card = EmbedCard({ provider: deezer, loaded: false });
+    expect(texts(card).join(" ")).toContain(t("media.not_loaded"));
+    expect(byProp(card, "href", deezer.externalUrl).length).toBe(1);
+  });
+
+  it("Games-Tab: Platzhalterkarte, kein leerer Zweig", () => {
+    setLanguageSetting("de");
+    expect(texts(GamesTab({})).join(" ")).toContain(t("media.games_placeholder"));
+  });
+
+  it("PlayerPanel: was cliamp nicht meldet, wird abgeblendet und nie blind gesendet (PM104-4)", () => {
+    setLanguageSetting("de");
+    const panel = PlayerPanel({ status: { status: "running", capabilities: ["play", "volume"], device: "none" }, queue: [], onCall: () => undefined });
+    const gated = walk(panel).filter((n) => (n as Node).props?.title === t("media.not_supported")) as { props: Record<string, unknown> }[];
+    expect(gated.length).toBeGreaterThan(0);
+    expect(gated.every((b) => b.props["disabled"] === true)).toBe(true);
+    expect(texts(panel).join(" ")).toContain(t("media.no_audio_out"));
+  });
+
+  it("Paste-Historie: Einträge bleiben sichtbar (K7), Fehler mit Grund", () => {
+    setLanguageSetting("de");
+    const view = PasteHistory({ records: [{ id: "11111111-1111-4111-8111-111111111111", url: "https://www.youtube.com/watch?v=abc", at: "2026-12-04T21:00:00.000Z", ok: false, detail: "Daemon weg" }] });
+    expect(texts(view).join(" ")).toContain("https://www.youtube.com/watch?v=abc");
+    expect(texts(view).join(" ")).toContain("Daemon weg");
+  });
+});
