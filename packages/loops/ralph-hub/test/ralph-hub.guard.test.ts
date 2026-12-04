@@ -15,7 +15,7 @@ describe("Wächter-Dateien (REPAIR-5-Lücke: ein Lauf lockert nicht, was ihn pr�
   });
 
   it("A3: die echten Hook-Ordner und alle prüfenden Dateien sind geschützt (.githooks statt .husky)", () => {
-    const paths = [".githooks/pre-push", "knip.json", "vitest.config.ts", "tsconfig.json", "tsconfig.base.json", "apps/pwa/tsconfig.json", "packages/core/tsconfig.build.json", "scripts/slow-tests.json", "scripts/vitest-set.mjs", "scripts/epic-status.mjs", ".max-lines-exceptions.json", ".feature-cycles-baseline.json", "scripts/eval/corpus.json", "scripts/eval/deep/x.sha256", "apps/hub/test/fixtures/x.sha256"];
+    const paths = [".githooks/pre-push", "knip.json", "vitest.config.ts", "tsconfig.json", "tsconfig.base.json", "apps/pwa/tsconfig.json", "packages/core/tsconfig.build.json", "scripts/slow-tests.json", "scripts/vitest-set.mjs", "scripts/epic-status.mjs", ".max-lines-exceptions.json", ".feature-cycles-baseline.json", "eslint-suppressions.json", "scripts/eval/corpus.json", "scripts/eval/deep/x.sha256", "apps/hub/test/fixtures/x.sha256"];
     expect(guardViolations(paths.map((p) => ch("M", p)), "T", {})).toHaveLength(paths.length);
   });
 

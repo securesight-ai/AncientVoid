@@ -27,6 +27,7 @@ const PROTECTED: readonly { pattern: string; addOk?: boolean }[] = [
   { pattern: "scripts/epic-status.mjs" },
   { pattern: ".max-lines-exceptions.json" },
   { pattern: ".feature-cycles-baseline.json" },
+  { pattern: "eslint-suppressions.json" },
   { pattern: ".shared-allowlist.json" },
   { pattern: ".ralph-guard-allow.json" },
   { pattern: ".ralph-gates.json" },
