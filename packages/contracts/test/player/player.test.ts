@@ -9,17 +9,18 @@ import {
   PlayerPasteRequestSchema,
   cliampPlayUri,
   isPlayerUrl,
+  mediaEmbedUrl,
   mediaTabRegistryProblems,
 } from "../../src/index.ts";
 
 describe("MediaTab-Registry (T104.2, §3.3)", () => {
   it("ist gültig: Iden und Ordnungen eindeutig, Arten bekannt", () => {
     expect(mediaTabRegistryProblems(MEDIA_TAB_REGISTRY)).toEqual([]);
-    expect(MEDIA_TAB_REGISTRY.map((t) => t.id)).toEqual(["analyse", "player", "youtube", "streaming", "games"]);
+    expect(MEDIA_TAB_REGISTRY.map((t) => t.id)).toEqual(["player", "youtube", "streaming", "games"]);
   });
 
-  it("die Sidebar bleibt ein Eintrag: Analyse verliert ihren Platz nicht, Games ist Platzhalter", () => {
-    expect(MEDIA_TAB_REGISTRY[0]).toMatchObject({ id: "analyse", kind: "native" });
+  it("die Analyse ist keine Tab-Zeile mehr — sie ist eine eigene Seite (Nutzerauftrag 04.12.), Games ist Platzhalter", () => {
+    expect(MEDIA_TAB_REGISTRY.some((t) => t.id === "analyse")).toBe(false);
     expect(MEDIA_TAB_REGISTRY.find((t) => t.id === "games")?.placeholder).toBe(true);
   });
 
@@ -32,13 +33,26 @@ describe("MediaTab-Registry (T104.2, §3.3)", () => {
     expect(mediaTabRegistryProblems(dup)).toHaveLength(2);
   });
 
-  it("der Streaming-Träger hat Deezer und Spotify mit Embed- und extern-Url (T104.8)", () => {
+  it("der Streaming-Träger meldet Deezer und Spotify mit extern-Url — die Startseite ist kein Embed (Praxis 04.12.)", () => {
     const streaming = MEDIA_TAB_REGISTRY.find((t) => t.id === "streaming");
     expect(streaming?.embedProviders).toEqual([
-      { id: "deezer", label: "Deezer", embedUrl: "https://www.deezer.com/", externalUrl: "https://www.deezer.com/" },
-      { id: "spotify", label: "Spotify", embedUrl: "https://open.spotify.com/", externalUrl: "https://open.spotify.com/" },
+      { id: "deezer", label: "Deezer", externalUrl: "https://www.deezer.com/" },
+      { id: "spotify", label: "Spotify", externalUrl: "https://open.spotify.com/" },
     ]);
-    expect(streaming?.embedProviders?.every((p) => new URL(p.embedUrl).protocol === "https:")).toBe(true);
+  });
+
+  it("mediaEmbedUrl baut die offiziellen Embed-Pfade — nur für Album/Track/Playlist, sonst null", () => {
+    expect(mediaEmbedUrl("deezer", "https://www.deezer.com/album/127189877")).toBe("https://widget.deezer.com/widget/dark/album/127189877");
+    expect(mediaEmbedUrl("deezer", "https://www.deezer.com/track/1672978362")).toBe("https://widget.deezer.com/widget/dark/track/1672978362");
+    expect(mediaEmbedUrl("spotify", "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M")).toBe("https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M");
+    expect(mediaEmbedUrl("spotify", "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT")).toBe("https://open.spotify.com/embed/track/4cOdK2wGLETKBW3PvgPWqT");
+    expect(mediaEmbedUrl("deezer", "https://www.deezer.com/")).toBeNull();
+    expect(mediaEmbedUrl("spotify", "https://open.spotify.com/")).toBeNull();
+    expect(mediaEmbedUrl("deezer", "https://open.spotify.com/album/1")).toBeNull();
+    expect(mediaEmbedUrl("spotify", "https://www.deezer.com/album/1")).toBeNull();
+    expect(mediaEmbedUrl("spotify", "http://open.spotify.com/album/1")).toBeNull();
+    expect(mediaEmbedUrl("deezer", "https://www.deezer.com/album/1/extra")).toBeNull();
+    expect(mediaEmbedUrl("deezer", "javascript:alert(1)")).toBeNull();
   });
 });
 
@@ -64,8 +78,14 @@ describe("Kontroll-Fenster und Paste (T104.2, PM104-4)", () => {
   it("baut die cliamp://-URI ohne Shell-Metazeichen im Klartext", () => {
     expect(cliampPlayUri("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toBe("cliamp://play?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ");
     const uri = cliampPlayUri("https://www.youtube.com/watch?v=x&list=PL1&x=%24id");
-    expect(uri.startsWith("cliamp://play?")).toBe(true);
-    expect(decodeURIComponent(uri.split("&").find((p) => p.startsWith("url="))!.slice(4))).toBe("https://www.youtube.com/watch?v=x&list=PL1&x=%24id");
+    expect(uri.startsWith("cliamp://play?url=")).toBe(true);
+    expect(decodeURIComponent(uri.slice("cliamp://play?url=".length))).toBe("https://www.youtube.com/watch?v=x&list=PL1&x=%24id");
+  });
+
+  it("cliamp kennt nur den url-Parameter — list und index reisen kodiert darin mit (Praxis 04.12.)", () => {
+    const uri = cliampPlayUri("https://www.youtube.com/watch?v=-pAu40lToXQ&list=RDYNwxu_LPm6w&index=5");
+    expect(uri).toBe(`cliamp://play?url=${encodeURIComponent("https://www.youtube.com/watch?v=-pAu40lToXQ&list=RDYNwxu_LPm6w&index=5")}`);
+    expect(new URL(uri.replace("cliamp://", "https://cliamp.local/")).searchParams.has("list")).toBe(false);
   });
 });
 

@@ -60,3 +60,15 @@ Login kann dem Browser wie dem Daemon abhandenkommen.
   auf — späteres Epic, keine Änderung an diesem Vertrag.
 - Die Sandbox-Ausnahme (Punkt 2) gilt nur für diesen einen externen Daemon; weitere Ausnahmen
   brauchen wieder ein ADR (AGENTS §7).
+
+## Ergänzung (04.12.2026, zweite Nutzerauftrag-Runde)
+
+- **Die Analyse ist kein Tab.** Sie bleibt eine eigene Seite (`#/analyse`) mit eigenem
+  Sidebar-Eintrag; der Medien-Hub führt die Register player/youtube/streaming/games
+  (Punkte 3 und 8 berichtigt). `media.spec.ts` ist nur in der Navigation angepasst.
+- **`cliamp open` lädt nur** — die Wiedergabe startet die Brücke explizit durchs
+  Kontroll-Fenster (Punkt 6 präzisiert; Praxis 04.12.).
+- **Streaming bettet nur die offiziellen Inhaltspfade** (Album/Track/Playlist via
+  `mediaEmbedUrl` aus dem Nutzer-Link); die Startseite ist bei beiden Anbietern kein
+  Embed (XFO/CSP). Die Registry trägt dafür nur `externalUrl`, das `embedUrl` wird
+  zur Laufzeit gefüllt (Punkt 6 präzisiert).

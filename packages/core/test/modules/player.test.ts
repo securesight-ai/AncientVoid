@@ -121,7 +121,7 @@ describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
     expect(events[2]!.event).toBe("unreadable");
   });
 
-  it("Paste: YouTube-URL wird validiert, als cliamp://-URI gegeben und in die JSONL-Historie geschrieben", async () => {
+  it("Paste: YouTube-URL wird validiert, als cliamp://-URI gegeben, dann explicit gestartet und in die JSONL-Historie geschrieben", async () => {
     const dir = await dataDir();
     const t = new FakeTransport();
     const bridge = new PlayerBridge({ transport: t, dataDir: dir });
@@ -129,9 +129,25 @@ describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
     const res = await bridge.paste("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
     expect(res.ok).toBe(true);
     expect(t.okSent.at(-1)?.join(" ")).toBe(`open cliamp://play?url=${encodeURIComponent("https://www.youtube.com/watch?v=dQw4w9WgXcQ")}`);
+    // cliamp spielt nach `open` nicht von selbst (Praxis 04.12.) — der Start geht durchs Kontroll-Fenster.
+    expect(t.sent.some((a) => a[0] === "remote" && a[1] === "call" && a[2] === "play")).toBe(true);
     await bridge.paste("https://open.spotify.com/track/x");
     const hist = await bridge.pastes();
     expect(hist).toHaveLength(2);
     expect(hist[1]).toMatchObject({ url: "https://open.spotify.com/track/x", ok: false });
+  });
+
+  it("Paste-Störfall: geladen aber der Start wird gegatet — die Historie zeigt den Grund, fail loud", async () => {
+    const dir = await dataDir();
+    const t = new FakeTransport();
+    t.capabilities = [{ name: "device", description: "", async: true, parameters: ["name"] }];
+    const bridge = new PlayerBridge({ transport: t, dataDir: dir });
+    await bridge.start();
+    const res = await bridge.paste("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    expect(res.ok).toBe(false);
+    expect(res.record.detail).toContain("play");
+    expect(t.okSent.some((a) => a[0] === "open")).toBe(true);
+    const hist = await bridge.pastes();
+    expect(hist.at(-1)).toMatchObject({ ok: false });
   });
 });

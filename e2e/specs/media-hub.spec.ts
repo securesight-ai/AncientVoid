@@ -13,21 +13,20 @@ test.describe("Medien-Hub (P104)", () => {
   test("die Tab-Leiste rendert die Registry, der aktive Reiter folgt der URL", async ({ app }) => {
     await dockGo(app, "Medien");
     const tabs = app.getByRole("tab");
-    await expect(tabs).toHaveCount(5);
-    await tabs.nth(4).click(); // Spiele (order 90)
+    await expect(tabs).toHaveCount(4);
+    await tabs.nth(3).click(); // Spiele (order 90)
     await expect(app).toHaveURL(/#\/medien\/games$/);
     await expect(app.getByText("Games sind über die Tab-Registry")).toBeVisible();
-    await tabs.nth(0).click(); // zurück zur Analyse — die URL bleibt unbewegt beim Standard
+    await tabs.nth(0).click(); // zurück zum Standardreiter Player — der Standard lässt die URL unbewegt
     await expect(app).toHaveURL(/#\/medien$/);
   });
 
   test("AC-P104-2: blockiertes Embed bleibt bedienbar — Karte mit extern-öffnen-Link statt Leere", async ({ app }) => {
-    await app.route("https://www.deezer.com/**", (route) => void route.abort());
     await dockGo(app, "Medien");
     await app.getByRole("tab", { name: "Streaming" }).click();
-    // Die Deezer-Karte ist blockiert — sie behält ihre Bedienung (PM104-2). Der
-    // Lade-Hinweis selbst wird im Komponententest geprüft: ein abgebrochener Iframe
-    // meldet dem Browser `load`, seine Dauer ist hier nicht deterministisch.
+    // Die Startseite ist bei beiden Anbietern kein Embed (Praxis 04.12.) — die Karten
+    // zeigen Hinweis plus extern-öffnen-Link (PM104-2). Der Embed-Pfad selbst wird im
+    // Komponententest geprüft (mediaEmbedUrl), das Eintragen im Feld im Gerätefalle P000.
     await expect(app.locator('a[href="https://www.deezer.com/"]')).toBeVisible();
     await expect(app.locator('a[href="https://open.spotify.com/"]')).toBeVisible();
   });

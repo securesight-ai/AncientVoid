@@ -18,6 +18,7 @@ vi.mock("preact/hooks", () => ({
 // Dynamisch: vi.mock wird gehoistet, die Imports müssen danach landen (Muster modal.test.tsx).
 const { MediaTabBar } = await import("../../../src/features/media/MediaTabBar.tsx");
 const { EmbedCard } = await import("../../../src/features/media/StreamingTab.tsx");
+const { mediaEmbedUrl } = await import("../../../src/features/media/embed-url.ts");
 const { GamesTab } = await import("../../../src/features/media/GamesTab.tsx");
 const { PlayerPanel } = await import("../../../src/features/media/PlayerTab.tsx");
 const { PasteHistory } = await import("../../../src/features/media/YoutubeTab.tsx");
@@ -50,20 +51,36 @@ const byProp = (node: unknown, key: string, value: unknown) => walk(node).filter
 describe("Medien-Hub: Reiter und Karten (P104)", () => {
   it("die Tab-Leiste rendert einen Reiter pro Registry-Zeile, der aktive trägt aria-selected", () => {
     setLanguageSetting("de");
-    const bar = MediaTabBar({ tabs: [...MEDIA_TAB_REGISTRY], active: "analyse", onSelect: () => undefined });
+    const bar = MediaTabBar({ tabs: [...MEDIA_TAB_REGISTRY], active: "player", onSelect: () => undefined });
     const tabs = byProp(bar, "role", "tab");
     expect(tabs.length).toBe(MEDIA_TAB_REGISTRY.length);
     expect(tabs.filter((n) => n.props["aria-selected"] === true).length).toBe(1);
-    expect(texts(bar).join(" ")).toContain(t("media.tab_analyse"));
+    expect(texts(bar).join(" ")).toContain(t("media.tab_player"));
     expect(texts(bar).join(" ")).toContain(t("media.tab_games"));
   });
 
-  it("Embed-Karte: Hinweis plus extern-öffnen-Link statt Leere (AC-P104-2)", () => {
+  it("mediaEmbedUrl (Mirror des Vertrags): Album/Track/Playlist werden Embed-Pfade, die Startseite nicht", () => {
+    setLanguageSetting("de");
+    expect(mediaEmbedUrl("deezer", "https://www.deezer.com/album/127189877")).toBe("https://widget.deezer.com/widget/dark/album/127189877");
+    expect(mediaEmbedUrl("spotify", "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M")).toBe("https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M");
+    expect(mediaEmbedUrl("deezer", "https://www.deezer.com/")).toBeNull();
+    expect(mediaEmbedUrl("spotify", "https://open.spotify.com/")).toBeNull();
+  });
+
+  it("Embed-Karte ohne Embed-Fläche: Hinweis plus extern-öffnen-Link statt Leere (AC-P104-2)", () => {
     setLanguageSetting("de");
     const deezer = MEDIA_TAB_REGISTRY.find((x) => x.id === "streaming")!.embedProviders!.find((p) => p.id === "deezer")!;
     const card = EmbedCard({ provider: deezer, loaded: false });
-    expect(texts(card).join(" ")).toContain(t("media.not_loaded"));
+    expect(texts(card).join(" ")).toContain(t("media.embed_no_embed"));
     expect(byProp(card, "href", deezer.externalUrl).length).toBe(1);
+  });
+
+  it("Embed-Karte mit Embed-Fläche: der iframe bekommt genau den Embed-Pfad", () => {
+    setLanguageSetting("de");
+    const spotify = MEDIA_TAB_REGISTRY.find((x) => x.id === "streaming")!.embedProviders!.find((p) => p.id === "spotify")!;
+    const card = EmbedCard({ provider: spotify, loaded: false, embedUrl: "https://open.spotify.com/embed/track/4cOdK2wGLETKBW3PvgPWqT" });
+    expect(byProp(card, "src", "https://open.spotify.com/embed/track/4cOdK2wGLETKBW3PvgPWqT").length).toBe(1);
+    expect(byProp(card, "href", spotify.externalUrl).length).toBe(1);
   });
 
   it("Games-Tab: Platzhalterkarte, kein leerer Zweig", () => {

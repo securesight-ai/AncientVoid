@@ -275,6 +275,18 @@
   display: grid;
   gap: 12px;
 }
+.media-embed-card {
+  display: grid;
+  gap: 8px;
+}
+.media-embed-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.media-embed-form input {
+  flex: 1;
+}
 .media-embed iframe {
   display: block;
   width: 100%;
