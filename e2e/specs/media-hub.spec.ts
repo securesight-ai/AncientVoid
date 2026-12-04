@@ -22,12 +22,11 @@ test.describe("Medien-Hub (P104)", () => {
   });
 
   test("AC-P104-2: blockiertes Embed bleibt bedienbar — Karte mit extern-öffnen-Link statt Leere", async ({ app }) => {
-    await app.route("https://www.deezer.com/**", (route) => void route.abort());
     await dockGo(app, "Medien");
     await app.getByRole("tab", { name: "Streaming" }).click();
-    // Die Deezer-Karte ist blockiert — sie behält ihre Bedienung (PM104-2). Der
-    // Lade-Hinweis selbst wird im Komponententest geprüft: ein abgebrochener Iframe
-    // meldet dem Browser `load`, seine Dauer ist hier nicht deterministisch.
+    // Die Startseite ist bei beiden Anbietern kein Embed (Praxis 04.12.) — die Karten
+    // zeigen Hinweis plus extern-öffnen-Link (PM104-2). Der Embed-Pfad selbst wird im
+    // Komponententest geprüft (mediaEmbedUrl), das Eintragen im Feld im Gerätefalle P000.
     await expect(app.locator('a[href="https://www.deezer.com/"]')).toBeVisible();
     await expect(app.locator('a[href="https://open.spotify.com/"]')).toBeVisible();
   });

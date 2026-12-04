@@ -719,7 +719,7 @@ export interface MediaTab {
   kind: "bridge" | "embed" | "native";
   order: number;
   embedUrl?: string;
-  embedProviders?: { id: string; label: string; embedUrl: string; externalUrl: string }[];
+  embedProviders?: { id: string; label: string; embedUrl?: string; externalUrl: string }[];
   placeholder?: boolean;
 }
 export interface PlayerStatusResponse {

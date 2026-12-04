@@ -16,8 +16,9 @@ export const MediaTabSchema = z.object({
   order: z.number().int().min(0),
   /** nur für kind "embed" gesetzt; https, nie Loopback. */
   embedUrl: z.url().optional(),
-  /** die Träger des Streaming-Tabs: Anbieter mit Embed- und extern-URL (T104.8). */
-  embedProviders: z.array(z.object({ id: z.string(), label: z.string(), embedUrl: z.url().refine((u) => new URL(u).protocol === "https:"), externalUrl: z.url() })).optional(),
+  /** die Träger des Streaming-Tabs: Anbieter mit extern-Url (T104.8); ein Embed-Url hat hier
+   * nichts — die Startseite ist kein Embed, der entsteht erst aus Nutzer-Links (mediaEmbedUrl). */
+  embedProviders: z.array(z.object({ id: z.string(), label: z.string(), externalUrl: z.url().refine((u) => new URL(u).protocol === "https:") })).optional(),
   /** Anmeldpunkt für spätere Epics — wird als Platzhalterkarte gerendert. */
   placeholder: z.boolean().optional(),
 });
@@ -28,9 +29,37 @@ export const MEDIA_TAB_REGISTRY: readonly MediaTab[] = [
   { id: "analyse", labelKey: "media.tab_analyse", kind: "native", order: 10 },
   { id: "player", labelKey: "media.tab_player", kind: "bridge", order: 20 },
   { id: "youtube", labelKey: "media.tab_youtube", kind: "bridge", order: 30 },
-  { id: "streaming", labelKey: "media.tab_streaming", kind: "embed", order: 40, embedProviders: [{ id: "deezer", label: "Deezer", embedUrl: "https://www.deezer.com/", externalUrl: "https://www.deezer.com/" }, { id: "spotify", label: "Spotify", embedUrl: "https://open.spotify.com/", externalUrl: "https://open.spotify.com/" }] },
+  { id: "streaming", labelKey: "media.tab_streaming", kind: "embed", order: 40, embedProviders: [{ id: "deezer", label: "Deezer", externalUrl: "https://www.deezer.com/" }, { id: "spotify", label: "Spotify", externalUrl: "https://open.spotify.com/" }] },
   { id: "games", labelKey: "media.tab_games", kind: "native", order: 90, placeholder: true },
 ];
+
+/**
+ * Der offizielle Embed-Pfad eines Streaming-Anbieters für Nutzer-Links (Praxis 04.12.:
+ * die Startseite ist bei beiden nicht einbettbar — Deezer bettet über das Widget-Subdomain,
+ * Spotify über /embed). Nur Album/Track/Playlist, sonst null = kein Embed für diese Seite.
+ */
+const EMBED_TYPES = ["album", "track", "playlist"] as const;
+const EMBED_PROVIDERS: Record<string, { hosts: string[]; build: (type: string, id: string) => string }> = {
+  deezer: { hosts: ["www.deezer.com", "deezer.com"], build: (type, id) => `https://widget.deezer.com/widget/dark/${type}/${id}` },
+  spotify: { hosts: ["open.spotify.com", "spotify.link"], build: (type, id) => `https://open.spotify.com/embed/${type}/${id}` },
+};
+
+export function mediaEmbedUrl(providerId: string, rawUrl: string): string | null {
+  const provider = EMBED_PROVIDERS[providerId];
+  if (!provider) return null;
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || !provider.hosts.includes(url.hostname)) return null;
+  const segments = url.pathname.split("/").filter(Boolean);
+  if (segments.length !== 2) return null;
+  const [type, id] = segments as [(typeof EMBED_TYPES)[number], string];
+  if (!EMBED_TYPES.includes(type) || !/^[A-Za-z0-9]{5,}$/.test(id)) return null;
+  return provider.build(type, id);
+}
 
 /** Probleme der Registry als Sätze; leer = ok. Duplikate sind Fehler, Lücken in der Ordnung nicht. */
 export function mediaTabRegistryProblems(tabs: readonly MediaTab[]): string[] {

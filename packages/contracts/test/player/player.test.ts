@@ -9,6 +9,7 @@ import {
   PlayerPasteRequestSchema,
   cliampPlayUri,
   isPlayerUrl,
+  mediaEmbedUrl,
   mediaTabRegistryProblems,
 } from "../../src/index.ts";
 
@@ -32,13 +33,26 @@ describe("MediaTab-Registry (T104.2, §3.3)", () => {
     expect(mediaTabRegistryProblems(dup)).toHaveLength(2);
   });
 
-  it("der Streaming-Träger hat Deezer und Spotify mit Embed- und extern-Url (T104.8)", () => {
+  it("der Streaming-Träger meldet Deezer und Spotify mit extern-Url — die Startseite ist kein Embed (Praxis 04.12.)", () => {
     const streaming = MEDIA_TAB_REGISTRY.find((t) => t.id === "streaming");
     expect(streaming?.embedProviders).toEqual([
-      { id: "deezer", label: "Deezer", embedUrl: "https://www.deezer.com/", externalUrl: "https://www.deezer.com/" },
-      { id: "spotify", label: "Spotify", embedUrl: "https://open.spotify.com/", externalUrl: "https://open.spotify.com/" },
+      { id: "deezer", label: "Deezer", externalUrl: "https://www.deezer.com/" },
+      { id: "spotify", label: "Spotify", externalUrl: "https://open.spotify.com/" },
     ]);
-    expect(streaming?.embedProviders?.every((p) => new URL(p.embedUrl).protocol === "https:")).toBe(true);
+  });
+
+  it("mediaEmbedUrl baut die offiziellen Embed-Pfade — nur für Album/Track/Playlist, sonst null", () => {
+    expect(mediaEmbedUrl("deezer", "https://www.deezer.com/album/127189877")).toBe("https://widget.deezer.com/widget/dark/album/127189877");
+    expect(mediaEmbedUrl("deezer", "https://www.deezer.com/track/1672978362")).toBe("https://widget.deezer.com/widget/dark/track/1672978362");
+    expect(mediaEmbedUrl("spotify", "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M")).toBe("https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M");
+    expect(mediaEmbedUrl("spotify", "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT")).toBe("https://open.spotify.com/embed/track/4cOdK2wGLETKBW3PvgPWqT");
+    expect(mediaEmbedUrl("deezer", "https://www.deezer.com/")).toBeNull();
+    expect(mediaEmbedUrl("spotify", "https://open.spotify.com/")).toBeNull();
+    expect(mediaEmbedUrl("deezer", "https://open.spotify.com/album/1")).toBeNull();
+    expect(mediaEmbedUrl("spotify", "https://www.deezer.com/album/1")).toBeNull();
+    expect(mediaEmbedUrl("spotify", "http://open.spotify.com/album/1")).toBeNull();
+    expect(mediaEmbedUrl("deezer", "https://www.deezer.com/album/1/extra")).toBeNull();
+    expect(mediaEmbedUrl("deezer", "javascript:alert(1)")).toBeNull();
   });
 });
 
