@@ -287,7 +287,7 @@ describe("Startvertrag und Wächter im Lauf", () => {
   });
 
   it("A7: Setup-Befehle laufen vor dem Basis-Gate, danach die Gates", async () => {
-    commitBase({ ".ralph-gates.json": JSON.stringify({ setup: [["sh", "-c", "touch setup-lief"]], perTask: [["test", "-f", "setup-lief"]] }) });
+    commitBase({ ".ralph-gates.json": JSON.stringify({ setup: [["sh", "-c", "echo ok > \"$(git rev-parse --git-dir)/setup-lief\""]], perTask: [["sh", "-c", "test -f \"$(git rev-parse --git-dir)/setup-lief\""]] }) });
     expect(await (await world.start()).end()).toMatchObject({ status: "merged" });
   });
 
