@@ -196,10 +196,10 @@ export function App({
           {/* EPIC-P64 T64.4: am PC mit sichtbarer Liste sitzt die Glocke als
            * Flusselement rechts im Kopf der Listenspalte — kein Overlay. */}
           {bell && <NotificationCenter flow />}
-          {/* EPIC-P104 (Nutzerauftrag 04.12., Stellungnahme 04.12. abends, Issue #785):
-           * Mini-Player neben den Layout-Buttons — sichtbar erst, wenn ein Medium
-           * aktiv ist; ohne Medium rendert er null. */}
-          <MiniPlayer />
+          {/* EPIC-P104 (Nutzerauftrag 04.12., BUG-0353): am PC hängt der Mini-Player in der
+           * Kachelleiste rechts von den Layout-Buttons (TileWorkspace); hier steht er nur
+           * ohne Kachelleiste. Sichtbar erst, wenn ein Medium aktiv ist — ohne Medium rendert er null. */}
+          {!wide && <MiniPlayer />}
         </div>
       </div>
 

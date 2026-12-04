@@ -323,13 +323,21 @@
   border-radius: var(--radius-sm);
 }
 
-/* EPIC-P104 (Nutzerauftrag 04.12.): Mini-Player im Kopf neben den Icon-Buttons. */
+/* EPIC-P104 (Nutzerauftrag 04.12.): Mini-Player rechts neben den Layout-Buttons der
+ * Kachelleiste (BUG-0353) — im schmalen Fenster ohne Kachelleiste am Ende der Kopfzeile. */
 .media-mini {
   display: flex;
   align-items: center;
   gap: 6px;
   max-width: 360px;
   min-width: 0;
+}
+/* In der Kachelleiste füllt er den Platz rechts der Layout-Buttons bis zu seiner
+ * Maximalbreite und gibt ihn bis auf die Untergrenze zurück (Titel mit Ellipsis), ehe er
+ * auf eine eigene Zeile fällt — die Kachel-Aktionen weichen vorher in die nächste Reihe. */
+.tile-bar .media-mini {
+  flex: 1 1 0;
+  min-width: 260px;
 }
 .media-mini-open {
   display: flex;

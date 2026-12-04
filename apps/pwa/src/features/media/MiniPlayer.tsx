@@ -4,11 +4,12 @@ import { hubApi, type PlayerStatusResponse } from "../../shared/api.ts";
 import { Button } from "../../shared/ui/index.ts";
 
 /**
- * EPIC-P104 (ADR-0147, Nutzerauftrag 04.12.): Mini-Player im Kopf next den
- * Icon-Buttons — Titel, play/pause, lauter/leiser, sobald ein Medium aktiv ist.
+ * EPIC-P104 (ADR-0147, Nutzerauftrag 04.12.): Mini-Player — Titel, play/pause, lauter/leiser,
+ * sobald ein Medium aktiv ist. Sitz: in der Kachelleiste rechts neben den Layout-Buttons
+ * (TileWorkspace); im schmalen Fenster ohne Kachelleiste am Ende der Kopfzeile (App).
  * Daten über die bestehenden Hub-Routen (Status plus SSE-Kanal, pollender
  * Fallback); Capability-Gate (PM104-4) gilt auch hier. Ohne Medium kein
- * Mini-Player — er drängelt sich nicht neben Glocke und Nyx.
+ * Mini-Player — die Leiste bleibt, wie sie ist.
  */
 export interface MiniPlayerBarProps {
   visible: boolean;
