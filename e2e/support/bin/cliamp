@@ -23,7 +23,7 @@ function save(s) {
 function envelope(extra = {}) {
   return { version: 2, id: "cliamp", ok: true, ...extra };
 }
-const DEFAULT_CAPS = ["play", "pause", "stop", "next", "prev", "seek", "speed", "volume", "device", "queue.list"];
+const DEFAULT_CAPS = ["play", "pause", "stop", "toggle", "next", "prev", "seek", "speed", "volume", "volume.adjust", "device", "queue.list"];
 function freshState() {
   return { state: "stopped", queue: [], devices: [{ name: "Attrappe" }], caps: [...DEFAULT_CAPS] };
 }
@@ -55,6 +55,8 @@ if (argv[0] === "open") {
   const playlist = params.get("list");
   s.queue.push({ title: `E2E ${playlist ? "Playlist-Eintrag" : "Video"} ${url.slice(-11)}`, path: url });
   if (playlist) s.queue.push({ title: `E2E Playlist-Eintrag 2 ${playlist}`, path: playlist });
+  // Der Mini-Player (Nutzerauftrag 04.12.) liest den aktuellen Titel aus dem Snapshot.
+  if (!s.track) s.track = s.queue[s.queue.length - 1];
   // Treu nach Praxis: `open` ladet nur — der Start kommt als eigener Job (Praxis 04.12.).
   save(s);
   console.log(JSON.stringify(envelope()));
@@ -74,6 +76,12 @@ if (argv[0] === "open") {
   if (op === "device") job(op, { devices: s.devices });
   if (op === "queue.list") job(op, { total: s.queue.length, items: s.queue });
   if (op === "volume") job(op, { volume: Number(JSON.parse(argv[argv.indexOf("--params") + 1] ?? "{}").value ?? 50) });
+  if (op === "volume.adjust") job(op, { volume: Number(JSON.parse(argv[argv.indexOf("--params") + 1] ?? "{}").value ?? 0) });
+  if (op === "toggle") {
+    s.state = s.state === "playing" ? "paused" : "playing";
+    save(s);
+    job(op, { state: s.state });
+  }
   if (["play", "pause", "stop", "next", "prev"].includes(op)) {
     if (op === "play" || op === "pause" || op === "stop") s.state = op === "play" ? "playing" : op === "pause" ? "paused" : "stopped";
     save(s);

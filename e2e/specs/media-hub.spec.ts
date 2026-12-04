@@ -42,4 +42,22 @@ test.describe("Medien-Hub (P104)", () => {
     // über den SSE-Kanal (Poll-Fallback 2 s) — hier mit Luft, die Grenze misst der Integrationstest.
     await expect(app.getByRole("listitem").filter({ hasText: "E2E Video" })).toBeVisible({ timeout: 10_000 });
   });
+
+  test("Mini-Player im Kopf: Titel, Zustand und Schalter neben den Icon-Buttons (Nutzerauftrag 04.12.) @desktop", async ({ app }, info) => {
+    test.skip(info.project.name === "mobile", "Am Handy ist der Kopf schon belegt (Glocken-Overlay, Fenstersteuerung) — der Mini-Player beginnt mit der Tablet-Stufe.");
+    await dockGo(app, "Medien");
+    await app.getByRole("tab", { name: "YouTube" }).click();
+    await app.getByLabel("YouTube-URL einfügen").fill("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    await app.getByRole("button", { name: "Einfügen und abspielen" }).click();
+    const mini = app.getByTestId("media-mini");
+    await expect(mini).toBeVisible({ timeout: 10_000 });
+    await expect(mini.getByText(/E2E Video dQw4w9WgXcQ/)).toBeVisible();
+    // Die Attrappe meldet „playing" (paste startete explizit) — der Schalter zeigt Pause.
+    await expect(mini.getByRole("button", { name: "Pause" })).toBeVisible();
+    await mini.getByRole("button", { name: "Pause" }).click();
+    await expect(mini.getByRole("button", { name: "Wiedergabe" })).toBeVisible({ timeout: 10_000 });
+    // Lauter/leiser gehen durchs Kontroll-Fenster (volume.adjust) — die Attrappe quittiert.
+    await mini.getByRole("button", { name: "Lauter" }).click();
+    await expect(mini).toBeVisible();
+  });
 });

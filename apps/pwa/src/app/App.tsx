@@ -28,6 +28,7 @@ import { getLastSession } from "../features/shell/last-session.ts";
 import { DetachButton } from "../features/windows/DetachButton.tsx";
 import { PhoneWindowControls } from "../features/windows/PhoneWindows.tsx";
 import { NyxButton } from "../features/nyx/Nyx.tsx";
+import { MiniPlayer } from "../features/media/MiniPlayer.tsx";
 import { Button } from "../shared/ui/index.ts";
 
 export function App({
@@ -173,6 +174,9 @@ export function App({
           </button>
         </h1>
         <div style="display: flex; gap: 10px; align-items: center">
+          {/* EPIC-P104 (Nutzerauftrag 04.12.): Mini-Player neben den Icon-Buttons —
+           * sichtbar erst, wenn ein Medium aktiv ist; ohne Medium rendert er null. */}
+          <MiniPlayer />
           {/* EPIC-P43 T43.8: die kleine Nyx — Gesamtzustand; Antippen öffnet das Blatt mit allem, was wartet. */}
           <NyxButton online={!error} sessions={sessions ?? []} approvals={approvals} onChanged={() => setRetry((n) => n + 1)} />
           {/* Real user feedback (2026-09-19): provider/quota detail used to
