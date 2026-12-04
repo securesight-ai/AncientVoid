@@ -1,6 +1,6 @@
 import type { HubSwarm } from "./modules/swarm/index.ts";
 import type { ActionDefinition } from "@ancientvoid/contracts";
-import type { HostMetricsService, Pforte } from "@ancientvoid/core";
+import type { HostMetricsService, Pforte, PlayerBridge } from "@ancientvoid/core";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
@@ -24,6 +24,7 @@ import { registerTtsRoutes } from "./modules/voice/tts.routes.ts";
 import { registerInferenceModelRoutes } from "./modules/inference/inference.routes.ts";
 import { registerTerminalRoutes, type TerminalConfigEntry } from "./modules/terminal/terminal.routes.ts";
 import { registerMediaRoutes, type MediaRouteDeps } from "./modules/media/media.routes.ts";
+import { registerPlayerRoutes } from "./modules/player/player.routes.ts";
 import { registerDesktopRoutes } from "./modules/desktop/desktop.routes.ts";
 import { policyHook } from "./platform/policy.ts";
 import { registerWs } from "./modules/sessions/ws.ts";
@@ -78,6 +79,8 @@ export interface HubAppDeps {
   desktop?: DesktopService;
   /** EPIC-P10.5: video analysis (ADR-0030). */
   media?: Omit<MediaRouteDeps, "settings">;
+  /** EPIC-P104 (ADR-0147): Medien-Hub — cliamp-Brücke, ohne Angabe keine Routen. */
+  player?: { bridge: PlayerBridge };
   /** T9.2: local model for text commands (ADR-0027). */
   assistantModel?: PlannerModelConfig;
   /** T7.6: registered actions from the config. */
@@ -201,6 +204,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   if (deps.push) registerPushRoutes(app, { push: deps.push, tokens: deps.tokens });
   if (deps.desktop) registerDesktopRoutes(app, { desktop: deps.desktop, tokens: deps.tokens });
   if (deps.media) registerMediaRoutes(app, { ...deps.media, settings: deps.settings });
+  if (deps.player) registerPlayerRoutes(app, deps.player);
   registerSttRoutes(app, deps.stt, async () => (await discoverProjects(projectRoots)).projects.map((p) => p.path));
   if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, ...(deps.ttsFetch ? { fetch: deps.ttsFetch } : {}) });
   if (deps.settings) registerInferenceModelRoutes(app, { settings: deps.settings, ...(deps.inferenceFetch ? { fetch: deps.inferenceFetch } : {}), ...(deps.inferenzPforte ? { pforte: deps.inferenzPforte } : {}) });

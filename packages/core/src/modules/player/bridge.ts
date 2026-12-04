@@ -27,6 +27,7 @@ const NEEDS_DEVICE = new Set(["play", "toggle", "next", "prev", "seek", "seek.ab
 
 export class PlayerBridge {
   private readonly deps: PlayerBridgeDeps;
+  private eventSink: ((event: PlayerEvent) => void) | null = null;
   private readonly capabilities = new Set<string>();
   private statusCache: BridgeStatus = { status: "starting", capabilities: [], device: "ok" };
   private pumpAbort: AbortController | null = null;
@@ -122,6 +123,11 @@ export class PlayerBridge {
     return MEDIA_TAB_REGISTRY;
   }
 
+  /** Der Hub hängt hier seinen SSE-Kanal dran; der Contract-Eventsink bleibt erhalten. */
+  setEventSink(sink: ((event: PlayerEvent) => void) | null): void {
+    this.eventSink = sink;
+  }
+
   private async recordPaste(url: string, ok: boolean, detail?: string): Promise<PlayerPasteRecord> {
     const record = PlayerPasteRecordSchema.parse({ id: crypto.randomUUID(), url, at: new Date().toISOString(), ok, ...(detail ? { detail } : {}) });
     await appendFile(join(this.deps.dataDir, "player-pastes.jsonl"), `${JSON.stringify(record)}\n`);
@@ -201,6 +207,7 @@ export class PlayerBridge {
     if (event.data && JSON.stringify(event).length > MAX_EVENT_BYTES) {
       event.data = { truncated: true, note: "Daten aus vollem Snapshot via REST (cliamp remote state)." };
     }
+    this.eventSink?.(event);
     this.deps.onEvent?.(event);
   }
 }
