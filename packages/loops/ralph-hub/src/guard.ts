@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -123,12 +124,71 @@ export function guardViolations(changes: readonly Change[], target: string, allo
   return hits;
 }
 
-/** Die Epic-Datei des Ziels (Pfad relativ zum Repo) — ihre Kriterien setzt der Mensch, nicht der Lauf. */
-export function epicFileOf(workdir: string, target: string): string | undefined {
-  const dir = join(workdir, "epics");
-  if (!existsSync(dir)) return undefined;
-  const file = readdirSync(dir).find((f) => f === `${target}.md` || (f.startsWith(`${target}-`) && f.endsWith(".md")));
-  return file ? `epics/${file}` : undefined;
+/** Woher der Startvertrag liest: ein Verzeichnis oder ein Git-Stand (Basis-Sha/Ref) — nie „irgendein Arbeitsbaum“. */
+export interface Source {
+  read(path: string): string | null;
+  list(dir: string): string[];
+}
+
+const fsSource = (workdir: string): Source => ({
+  read: (path) => {
+    try {
+      return readFileSync(join(workdir, path), "utf8");
+    } catch {
+      return null;
+    }
+  },
+  list: (dir) => (existsSync(join(workdir, dir)) ? readdirSync(join(workdir, dir)) : []),
+});
+
+export const gitSource = (workdir: string, ref: string): Source => ({
+  read: (path) => {
+    try {
+      return execFileSync("git", ["show", `${ref}:${path}`], { cwd: workdir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 16 << 20 });
+    } catch {
+      return null;
+    }
+  },
+  list: (dir) => {
+    try {
+      return execFileSync("git", ["ls-tree", "--name-only", ref, `${dir}/`], { cwd: workdir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
+        .split("\n")
+        .filter(Boolean)
+        .map((p) => p.slice(dir.length + 1));
+    } catch {
+      return [];
+    }
+  },
+});
+
+/** Die Basis eines Projekts für den Start: `origin/HEAD`, `origin/main`, `origin/master` — sonst der Checkout selbst. */
+export function baseSource(workdir: string): Source {
+  for (const ref of ["origin/HEAD", "origin/main", "origin/master"]) {
+    try {
+      execFileSync("git", ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`], { cwd: workdir, stdio: "ignore" });
+      return gitSource(workdir, ref);
+    } catch {
+      /* nächster Kandidat */
+    }
+  }
+  return fsSource(workdir);
+}
+
+const asSource = (from: string | Source): Source => (typeof from === "string" ? fsSource(from) : from);
+
+/** Die Datei des Ziels: Epic oder Bug, exakter Name (`<Ziel>.md` oder `<Ziel>-….md`) — Pfad relativ zum Repo. */
+function targetFileOf(from: string | Source, target: string): { path: string; kind: "epic" | "bug" } | undefined {
+  const src = asSource(from);
+  const epic = src.list("epics").find((f) => f === `${target}.md` || (f.startsWith(`${target}-`) && f.endsWith(".md")));
+  if (epic) return { path: `epics/${epic}`, kind: "epic" };
+  const lower = target.toLowerCase();
+  const bug = /^bug-\d+$/.test(lower) ? src.list("bugs").find((f) => f === `${lower}.md` || (f.startsWith(`${lower}-`) && f.endsWith(".md"))) : undefined;
+  return bug ? { path: `bugs/${bug}`, kind: "bug" } : undefined;
+}
+
+/** Die Datei des Ziels (Pfad relativ zum Repo) — ihre Kriterien setzt der Mensch, nicht der Lauf. */
+export function epicFileOf(from: string | Source, target: string): string | undefined {
+  return targetFileOf(from, target)?.path;
 }
 
 export interface HumanDep {
@@ -138,10 +198,10 @@ export interface HumanDep {
 
 const DEP_TASK = /^\s*-\s\[[ xX]\]\s\*\*([A-Za-z0-9][A-Za-z0-9./_-]{0,60})\*\*(.*)/;
 
-const adrAccepted = (workdir: string, num: string): boolean => {
-  const dir = join(workdir, "docs", "adr");
-  const adr = existsSync(dir) ? readdirSync(dir).find((f) => f.startsWith(`${num}-`)) : undefined;
-  return adr ? /\*\*Status:\*\*\s*(akzeptiert|angenommen)|^Status:\s*(akzeptiert|angenommen)/im.test(readFileSync(join(dir, adr), "utf8")) : false;
+const adrAccepted = (src: Source, num: string): boolean => {
+  const adr = src.list("docs/adr").find((f) => f.startsWith(`${num}-`));
+  const text = adr ? src.read(`docs/adr/${adr}`) : null;
+  return text !== null && /\*\*Status:\*\*\s*(akzeptiert|angenommen)|^Status:\s*(akzeptiert|angenommen)/im.test(text);
 };
 
 /**
@@ -150,20 +210,35 @@ const adrAccepted = (workdir: string, num: string): boolean => {
  * (setzt ein Mensch in der Epic-Datei auf der Basis, nie der Lauf — die Epic-Datei ist Wächter-Pfad).
  * Rückgabe in Epic-Reihenfolge: die gesperrten Aufgaben.
  */
-export function lockedTasks(workdir: string, target: string): HumanDep[] {
-  const rel = epicFileOf(workdir, target);
-  if (!rel) return [];
+export function lockedTasks(from: string | Source, target: string): HumanDep[] {
+  const src = asSource(from);
+  const rel = epicFileOf(src, target);
+  const text = rel ? src.read(rel) : null;
+  if (text === null) return [];
   const out: HumanDep[] = [];
-  for (const line of readFileSync(join(workdir, rel), "utf8").split("\n")) {
+  for (const line of text.split("\n")) {
     const hit = DEP_TASK.exec(line);
     const dep = hit ? /Deps=Mensch(?::([^\s`,;)·|]+))?/.exec(hit[2]!) : null;
     if (!hit || !dep) continue;
     const what = dep[1] ?? "Freigabe";
     const adr = /^ADR-(\d{4})$/.exec(what);
-    const cleared = adr ? adrAccepted(workdir, adr[1]!) : /freigegeben:/i.test(hit[2]!);
+    const cleared = adr ? adrAccepted(src, adr[1]!) : /freigegeben:/i.test(hit[2]!);
     if (!cleared && !out.some((d) => d.task === hit[1])) out.push({ task: hit[1]!, what });
   }
   return out;
+}
+
+/** Aufgabenkennungen aus der Datei des Ziels, in Reihenfolge. */
+export function taskIds(from: string | Source, target: string): string[] {
+  const src = asSource(from);
+  const rel = epicFileOf(src, target);
+  const text = rel ? src.read(rel) : null;
+  const ids: string[] = [];
+  for (const line of (text ?? "").split("\n")) {
+    const id = DEP_TASK.exec(line)?.[1];
+    if (id && !ids.includes(id)) ids.push(id);
+  }
+  return ids;
 }
 
 /** Die Aufgaben vor der ersten gesperrten — nur sie bearbeitet der Lauf; der Rest „wartet auf Mensch“. */
@@ -177,26 +252,27 @@ export function workableTasks(ids: readonly string[], locked: readonly HumanDep[
  * und alle Menschen-Freigaben **vorher** in Epic/Ticket/PRD stehen.
  * Gibt die offenen Punkte zurück; leer = bereit.
  */
-export function readinessProblems(workdir: string, target: string): string[] {
-  const rel = epicFileOf(workdir, target);
-  if (!rel) {
-    const bug = existsSync(join(workdir, "bugs")) && readdirSync(join(workdir, "bugs")).some((f) => f.startsWith(target.toLowerCase()));
-    return bug ? [] : [`Für „${target}“ gibt es keine Epic-/Bug-Datei — Dark startet nur auf festgelegten Zielen`];
-  }
-  const text = readFileSync(join(workdir, rel), "utf8");
+export function readinessProblems(from: string | Source, target: string): string[] {
+  const src = asSource(from);
+  const file = targetFileOf(src, target);
+  const text = file ? src.read(file.path) : null;
+  if (!file || text === null) return [`Für „${target}“ gibt es keine Epic-/Bug-Datei — Dark startet nur auf festgelegten Zielen`];
+  const rel = file.path;
   const problems: string[] = [];
-  if (!/^\s*-\s\[[ xX]\]\s\*\*[A-Za-z0-9][^*]*\*\*/m.test(text)) problems.push(`${rel}: keine Aufgaben (- [ ] **T…**)`);
-  if (!/^#{1,4}\s.*(Akzeptanzkriterien|Abnahmekriterien|\bAC\b)/im.test(text)) problems.push(`${rel}: keine Abnahmekriterien (Abschnitt „Akzeptanzkriterien“)`);
+  if (file.kind === "epic") {
+    if (!/^\s*-\s\[[ xX]\]\s\*\*[A-Za-z0-9][^*]*\*\*/m.test(text)) problems.push(`${rel}: keine Aufgaben (- [ ] **T…**)`);
+    if (!/^#{1,4}\s.*(Akzeptanzkriterien|Abnahmekriterien|\bAC\b)/im.test(text)) problems.push(`${rel}: keine Abnahmekriterien (Abschnitt „Akzeptanzkriterien“)`);
+  } else {
+    // Ein Bug ist seine eigene Aufgabe: Soll („Erwartet“) und Reproduktion ersetzen Aufgaben und Kriterien.
+    if (!/^#{1,4}\s.*(Erwartet|Akzeptanz|Abnahme|\bAC\b)/im.test(text)) problems.push(`${rel}: kein Abschnitt „Erwartet“ (Abnahme des Bugs)`);
+    if (!/^#{1,4}\s.*Repro/im.test(text)) problems.push(`${rel}: kein Abschnitt „Repro“`);
+    if (/^status:\s*(done|closed|wontfix|erledigt)\b/im.test(text)) problems.push(`${rel}: Bug ist schon erledigt`);
+  }
   for (const m of text.matchAll(/^\s*-\s\[\s\]\s+([^\n]*Menschliches Go\b[^\n]*)$/gim)) problems.push(`${rel}: offene Freigabe „${m[1]!.trim()}“ — ein Mensch hakt sie vor dem Start ab`);
   const status = /^\*\*Status:\*\*([^\n]*)/m.exec(text)?.[1] ?? "";
   if (/braucht ausdrückliches Go|Planungsentwurf/i.test(status)) problems.push(`${rel}: Status nennt noch „${status.trim().slice(0, 80)}“ — Freigabe fehlt`);
-  for (const m of status.matchAll(/ADR-(\d{4})/g)) {
-    const dir = join(workdir, "docs", "adr");
-    const adr = existsSync(dir) ? readdirSync(dir).find((f) => f.startsWith(`${m[1]}-`)) : undefined;
-    const accepted = adr ? /\*\*Status:\*\*\s*(akzeptiert|angenommen)|^Status:\s*(akzeptiert|angenommen)/im.test(readFileSync(join(dir, adr), "utf8")) : false;
-    if (!accepted) problems.push(`ADR-${m[1]} ist im Status genannt, aber nicht akzeptiert`);
-  }
-  const locked = lockedTasks(workdir, target);
+  for (const m of status.matchAll(/ADR-(\d{4})/g)) if (!adrAccepted(src, m[1]!)) problems.push(`ADR-${m[1]} ist im Status genannt, aber nicht akzeptiert`);
+  const locked = lockedTasks(src, target);
   if (locked.length > 0) {
     const ids = [...text.matchAll(/^\s*-\s\[[ xX]\]\s\*\*([A-Za-z0-9][A-Za-z0-9./_-]{0,60})\*\*/gm)].map((m) => m[1]!);
     if (workableTasks(ids, locked).length === 0) problems.push(`${rel}: schon die erste Aufgabe wartet auf Mensch (${locked[0]!.task}: ${locked[0]!.what})`);

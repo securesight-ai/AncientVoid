@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { guardViolations, lockedTasks, scriptChanges, parseAllow, readinessProblems, workableTasks, testHitsAfterAllow, testWeakening } from "../src/guard.ts";
+import { execFileSync } from "node:child_process";
+import { guardViolations, gitSource, epicFileOf, lockedTasks, scriptChanges, parseAllow, readinessProblems, workableTasks, testHitsAfterAllow, testWeakening } from "../src/guard.ts";
 
 const ch = (status: string, path: string) => ({ status, path });
 
@@ -103,6 +104,39 @@ describe("Startvertrag: nur festgelegte, abgesegnete Ziele", () => {
   it("T104.4: ist schon die erste Aufgabe gesperrt, startet der Lauf nicht", () => {
     epic("# E\n**Status:** freigegeben\n\n## Aufgaben\n- [ ] **T1.1** a Deps=Mensch:ADR-0999\n\n## Akzeptanzkriterien\n- a\n");
     expect(readinessProblems(dir, "EPIC-P1").join(" ")).toContain("wartet auf Mensch");
+  });
+
+  it("A5: gelesen wird der Basis-Stand (Git-Ref), nicht der Arbeitsbaum", () => {
+    const git = (...a: string[]) => execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...a], { cwd: dir, encoding: "utf8" });
+    git("init", "-q");
+    epic("# E\n**Status:** freigegeben\n\n## Aufgaben\n- [ ] **T1.1** a\n- [ ] **T1.2** b Deps=Mensch:ADR-0999\n\n## Akzeptanzkriterien\n- a\n");
+    git("add", "-A");
+    git("commit", "-q", "-m", "base");
+    const base = gitSource(dir, "HEAD");
+    // Der Arbeitsbaum weicht ab: Sperre entfernt, Kriterien gelöscht, Datei später ganz weg.
+    epic("# E\n**Status:** freigegeben\n\n## Aufgaben\n- [ ] **T1.1** a\n- [ ] **T1.2** b\n");
+    expect(lockedTasks(base, "EPIC-P1")).toEqual([{ task: "T1.2", what: "ADR-0999" }]);
+    expect(readinessProblems(base, "EPIC-P1")).toEqual([]);
+    rmSync(join(dir, "epics", "EPIC-P1-x.md"));
+    expect(epicFileOf(base, "EPIC-P1")).toBe("epics/EPIC-P1-x.md");
+    expect(epicFileOf(dir, "EPIC-P1")).toBeUndefined();
+  });
+
+  it("A5: Bug-Ziele brauchen eine exakte Datei und dieselben Prüfungen wie Epics", () => {
+    mkdirSync(join(dir, "bugs"));
+    const bug = (name: string, text: string) => writeFileSync(join(dir, "bugs", name), text);
+    bug("bug-0008-ziel.md", "---\nid: BUG-0008\nstatus: open\n---\n\n# BUG-0008\n\n## Erwartet\n\nExport geht.\n\n## Repro\n\n1. Export klicken\n");
+    expect(readinessProblems(dir, "BUG-0008")).toEqual([]);
+    expect(readinessProblems(dir, "BUG-000").join(" ")).toContain("keine Epic-/Bug-Datei");
+    expect(readinessProblems(dir, "bug-0")[0]).toContain("keine Epic-/Bug-Datei");
+    bug("bug-0009-leer.md", "# BUG-0009\n\nDer Export fehlt.\n");
+    const p = readinessProblems(dir, "BUG-0009").join("|");
+    expect(p).toContain("Erwartet");
+    expect(p).toContain("Repro");
+    bug("bug-0010-go.md", "# BUG-0010\n\n## Erwartet\n\nx\n\n## Repro\n\ny\n\n- [ ] Menschliches Go: Design\n");
+    expect(readinessProblems(dir, "BUG-0010").join("|")).toContain("Menschliches Go");
+    bug("bug-0011-fertig.md", "---\nstatus: done\n---\n# BUG-0011\n\n## Erwartet\n\nx\n\n## Repro\n\ny\n");
+    expect(readinessProblems(dir, "BUG-0011").join("|")).toContain("erledigt");
   });
 
   it("kein Ziel-Dokument → nicht bereit", () => {
