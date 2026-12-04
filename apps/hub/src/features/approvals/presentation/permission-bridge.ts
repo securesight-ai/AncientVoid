@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { BRIDGE_TOKEN_PREFIX } from "@ancientvoid/contracts";
 import type { TokenService } from "@ancientvoid/core";
 
-const BRIDGE_MAIN = fileURLToPath(new URL("../../../../gateway-mcp/src/permission-main.ts", import.meta.url));
+const BRIDGE_MAIN = fileURLToPath(new URL("../../../../../gateway-mcp/src/permission-main.ts", import.meta.url));
 
 /** claude's name for the bridge's tool: `mcp__<server>__<tool>`. */
 const PERMISSION_PROMPT_TOOL = "mcp__ancientvoid__permission";

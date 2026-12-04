@@ -4,20 +4,20 @@
     "lines": 956
   },
   {
-    "path": "apps/hub/src/features/sessions/presentation/routes.ts",
-    "lines": 523
-  },
-  {
-    "path": "apps/hub/src/modules/code/code.routes.ts",
+    "path": "apps/hub/src/features/code/presentation/code.routes.ts",
     "lines": 422
   },
   {
-    "path": "apps/hub/src/modules/prompts/enhance.ts",
+    "path": "apps/hub/src/features/prompts/presentation/enhance.ts",
     "lines": 562
   },
   {
-    "path": "apps/hub/src/modules/search/search.ts",
+    "path": "apps/hub/src/features/search/presentation/search.ts",
     "lines": 486
+  },
+  {
+    "path": "apps/hub/src/features/sessions/presentation/routes.ts",
+    "lines": 523
   },
   {
     "path": "apps/hub/src/modules/session-diff.ts",
@@ -297,7 +297,7 @@
   },
   {
     "path": "packages/core/src/modules/sessions/session-manager-runtime.ts",
-    "lines": 1622
+    "lines": 1623
   },
   {
     "path": "packages/core/src/modules/sessions/session-manager-workspace.ts",
@@ -333,11 +333,11 @@
   },
   {
     "path": "packages/core/test/modules/sessions/interrupted-session.integration.test.ts",
-    "lines": 466
+    "lines": 467
   },
   {
     "path": "packages/core/test/modules/sessions/session-manager.test.ts",
-    "lines": 1810
+    "lines": 1811
   },
   {
     "path": "packages/core/test/modules/sessions/session-queue.test.ts",

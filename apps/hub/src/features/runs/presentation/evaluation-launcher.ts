@@ -30,7 +30,7 @@ const interruption = z.object({
   key: z.string().regex(/^[a-z0-9._-]+\/[a-z0-9._-]+\/[1-9][0-9]*$/).max(250),
   cause: z.enum(["timeout", "approval", "infrastructure"]),
 });
-const runner = fileURLToPath(new URL("../../../../../scripts/messlauf-eval.mjs", import.meta.url));
+const runner = fileURLToPath(new URL("../../../../../../scripts/messlauf-eval.mjs", import.meta.url));
 
 async function interruptions(scratch: string, series: string): Promise<NonNullable<EvalLaunch["interruptions"]>> {
   const files = await Promise.all(["aborted.jsonl", "invalid.jsonl"].map(async (name) => {

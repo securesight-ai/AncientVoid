@@ -384,7 +384,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
 
   // K7: recover sessions from JSONL + snapshots before accepting traffic.
   // T97.5: how a session uses a stored entry without seeing it.
-  sessions.enableAccess(access, `${shellWord(process.execPath)} ${shellWord(fileURLToPath(new URL("../../hubctl/src/cli.ts", import.meta.url)))}`);
+  sessions.enableAccess(access, `${shellWord(process.execPath)} ${shellWord(fileURLToPath(new URL("../../../hubctl/src/cli.ts", import.meta.url)))}`);
   // EPIC-P97 T97.4: new env files, SSH hosts, keys and tool logins get one notification each.
   const accessWatch = config.accessWatch.enabled
     ? new AccessWatch({
