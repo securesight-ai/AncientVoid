@@ -280,7 +280,10 @@
     position: fixed; top: 0; left: 0; right: auto; width: 56px; margin: 0;
     border-right: 1px solid var(--bg-chip);
   }
-  .split-list .sidebar { display: flex; flex-direction: column; height: 100%; justify-content: flex-start; padding: 6px 0; box-sizing: border-box; }
+  /* BUG-0359: Die Grundregel des Handydocks bricht um (flex-wrap: wrap). In der Spalte werden daraus
+   * weitere, verdeckte Spalten, sobald die Einträge plus die beiden festen Knöpfe höher sind als die
+   * Leiste — die Einträge dürfen dann nur in der Höhe schrumpfen und selbst scrollen. */
+  .split-list .sidebar { display: flex; flex-direction: column; flex-wrap: nowrap; height: 100%; justify-content: flex-start; padding: 6px 0; box-sizing: border-box; }
   .sidebar-entries { min-height: 0; overflow-y: auto; width: 100%; }
   .sidebar-entries[hidden] { display: none; }
   .split-list .sidebar .dock-item { display: flex; flex: none; width: 100%; min-height: 44px; justify-content: center; padding: 0; }

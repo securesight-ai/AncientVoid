@@ -84,4 +84,27 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
     await app.goto(`${hub.origin}/#/analyse`);
     await expect(app.locator(".media-caps")).toBeVisible();
   });
+
+  // BUG-0359: Die Grundregel des Handydocks bricht um. In der Spalte der PC-Sidebar wurden daraus bei
+  // 17 Einträgen und 800 px Fensterhöhe drei Spalten: Die Einträge lagen verdeckt rechts der Leiste,
+  // und nach einem Klick auf einen Eintrag stand „Sidebar minimieren“ außerhalb des Bilds.
+  test("BUG-0359: die Sidebar bleibt bei 17 Einträgen und 800 px Höhe eine Spalte @desktop", async ({ app }) => {
+    await app.setViewportSize({ width: 1280, height: 800 });
+    await app.reload();
+    const rail = (await app.locator(".split-list .dock-stack").boundingBox())!;
+    const outside = await app.locator(".sidebar button.dock-item").evaluateAll((buttons, bar) =>
+      buttons
+        .filter((button) => {
+          const r = button.getBoundingClientRect();
+          return r.left < bar.left - 1 || r.right > bar.right + 1;
+        })
+        .map((button) => button.getAttribute("aria-label") ?? button.textContent ?? ""), { left: rail.x, right: rail.x + rail.width });
+    expect(outside, "Knöpfe der Sidebar außerhalb der Leiste").toEqual([]);
+    // Die Einträge scrollen in der Leiste, statt umzubrechen: der letzte bleibt erreichbar.
+    await app.locator(".sidebar-entries").evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await expect(app.locator(".sidebar").getByRole("button", { name: "Entwürfe", exact: true })).toBeInViewport();
+    await expect(app.locator(".sidebar").getByRole("button", { name: "Sidebar konfigurieren", exact: true })).toBeInViewport();
+  });
 });
