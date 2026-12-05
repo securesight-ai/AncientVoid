@@ -179,9 +179,10 @@ async function main(): Promise<void> {
       const sub = args[0] ?? usage();
       const dbIdx = args.indexOf("--db");
       const dbPath = dbIdx >= 0 ? (args[dbIdx + 1] ?? "data/hub.db") : "data/hub.db";
-      const { TokenService, HubDatabase, FleetStore } = await import("@ancientvoid/core");
+      const { TokenService, HubDatabase } = await import("@ancientvoid/core");
+      const { wireFleet } = await import("../../hub/src/composition/fleet.ts");
       const db = new HubDatabase(dbPath);
-      const fleet = new FleetStore(db, new TokenService(db));
+      const fleet = wireFleet({ db, tokens: new TokenService(db) }).api;
       if (sub === "invite") {
         const invite = fleet.createInvite();
         console.log(`pairing code (valid until ${invite.expiresAt}, one use):\n  ${invite.code}`);

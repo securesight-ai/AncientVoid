@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { COMPONENT_POWER_KEY, HOST_METRIC_RANGES, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, type HostMetricsHost } from "@ancientvoid/contracts";
-import type { FleetPeer } from "@ancientvoid/core";
+import type { FleetPeerAddress as FleetPeer } from "../../../route-context.ts";
 import { z } from "zod";
 import type { RouteContext } from "../../../route-context.ts";
 
