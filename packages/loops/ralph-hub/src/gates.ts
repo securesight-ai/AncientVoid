@@ -1,4 +1,4 @@
-import { epicFileOf, gitSource, guardViolations, parseAllow, scriptChanges, testHitsAfterAllow, testWeakening, type Change } from "./guard.ts";
+import { DEP_TASK, epicFileOf, gitSource, guardViolations, parseAllow, scriptChanges, testHitsAfterAllow, testWeakening, type Change } from "./guard.ts";
 import type { CommandResult } from "./shell.ts";
 
 /**
@@ -47,7 +47,7 @@ const gatesAt = async (env: GateEnv, sha: string) => {
   return parseGates(raw.code === 0 ? raw.stdout : null);
 };
 
-/** A7: Ist die Basis schon rot, meldet der Start das, statt dass jede Aufgabe an einem fremden Fehler scheitert. */
+/** A7: Ist die Basis schon rot, meldet das Start das, statt dass jede Aufgabe an einem fremden Fehler scheitert. */
 export async function baseGateProblem(env: GateEnv, baseSha: string): Promise<string | null> {
   const { setup, perTask } = await gatesAt(env, baseSha);
   for (const argv of [...setup, ...perTask]) {
@@ -57,9 +57,59 @@ export async function baseGateProblem(env: GateEnv, baseSha: string): Promise<st
   return null;
 }
 
+/** `Umzug=<modul>` oder `Kanten=<modul>` auf einer Aufgabenzeile: das Gate je Aufgabe fährt dafür `check:core-migration`. */
+export interface TaskMarker {
+  task: string;
+  argv: string[][];
+  /** Die Kennung, sofern sie kein Modulname ist — gemeldet, nie still übersprungen. */
+  invalid?: string;
+}
+
+const CORE_MIGRATION = ["npm", "run", "check:core-migration", "--"];
+/** Modulname wie im Inventar: klein, Ziffern, Bindestrich — kein Leerzeichen, kein weiter Schalter. */
+const MODULE = /^[a-z0-9][a-z0-9-]*$/;
+const MARKER = /\b(?:Umzug|Kanten)\s*=\s*(\S*)/g;
+
+/**
+ * EPIC-P106 T106.3 (Riegel 4): Aus dem Text der Epic-Datei je Aufgabenzeile mit Kennung die Gate-Befehle.
+ * `Umzug=<modul>` prüft die Regeln 1–6 (`--moved`), `Kanten=<modul>` die ausgehenden Kanten (`--edges`).
+ */
+export function taskMarkers(text: string): TaskMarker[] {
+  const out: TaskMarker[] = [];
+  for (const line of text.split("\n")) {
+    const hit = DEP_TASK.exec(line);
+    if (!hit) continue;
+    const argv: string[][] = [];
+    let invalid: string | undefined;
+    for (const [marker, modul] of hit[2]!.matchAll(MARKER)) {
+      if (!MODULE.test(modul!)) invalid ??= marker;
+      else argv.push([...CORE_MIGRATION, marker.startsWith("Umzug") ? "--moved" : "--edges", modul!]);
+    }
+    if (argv.length > 0 || invalid !== undefined) out.push({ task: hit[1]!, argv, ...(invalid !== undefined ? { invalid } : {}) });
+  }
+  return out;
+}
+
+/** Die Kennungen der frisch erledigten Aufgaben, gelesen am Basis-Stand — die Epic-Datei ist Wächter-Pfad. */
+const markersOf = (env: GateEnv, tasks: readonly string[]): TaskMarker[] => {
+  const base = gitSource(env.work, env.cursor.baseSha!);
+  const file = epicFileOf(base, env.target);
+  return file ? taskMarkers(base.read(file) ?? "").filter((m) => tasks.includes(m.task)) : [];
+};
+
+/** Was ein npm-Skript gemeldet hat, ohne den npm-Rahmen („> …“, Leerzeilen, „npm …“): die Zeilen des Skripts selbst. */
+const scriptLines = (result: CommandResult): string[] =>
+  [...result.stderr.split("\n"), ...result.stdout.split("\n")]
+    .map((line) => line.trim())
+    .filter((line) => line !== "" && !line.startsWith(">") && !/^npm (?:error|warn|ERR!)/.test(line));
+
+/** Die ersten Zeilen einer Ausgabe, begrenzt (K5): Ein Check meldet seine Befunde unter der Kopfzeile. */
+const head = (lines: readonly string[], maxLines = 6, max = 600) => clip(lines.slice(0, maxLines).join(" | "), max);
+
 /**
  * T105.1: Jede neu als erledigt gemeldete Aufgabe besteht das volle Gate (aus dem Basis-Stand), bevor der Lauf
  * weitermacht. Rot: die Aufgabe ist wieder offen, der Grund steht in den notes; nach 3 Versuchen Blockgrund.
+ * T106.3: Dazu, was ihre Zeile verlangt (`Umzug=`, `Kanten=`) — ein unvollständiger Umzug wird nie erledigt.
  */
 export async function taskGateProblem(env: GateEnv): Promise<string | null> {
   const cursor = env.cursor;
@@ -70,14 +120,14 @@ export async function taskGateProblem(env: GateEnv): Promise<string | null> {
     env.save();
   };
   const { perTask } = await gatesAt(env, cursor.baseSha);
-  if (perTask.length === 0) {
+  const markers = markersOf(env, fresh);
+  const invalid = markers.find((m) => m.invalid !== undefined);
+  const owed = invalid ? [] : markers.flatMap((m) => m.argv);
+  if (perTask.length === 0 && owed.length === 0 && !invalid) {
     mark();
     return null;
   }
-  for (const argv of perTask) {
-    const result = await env.run(argv, TASK_GATE_TIMEOUT_MS);
-    if (result.code === 0) continue;
-    const why = `${clip(argv.join(" "), 60)} rot: ${firstLine(result.stderr || result.stdout)}`;
+  const fail = (why: string): string | null => {
     const fails = { ...(cursor.taskFails ?? {}) };
     for (const t of fresh) fails[t] = (fails[t] ?? 0) + 1;
     cursor.taskFails = fails;
@@ -86,7 +136,17 @@ export async function taskGateProblem(env: GateEnv): Promise<string | null> {
     env.reopenTasks(fresh, `${fresh.join(", ")} — Gate je Aufgabe: ${why}. Aufgabe ist wieder offen; erst beheben, dann erneut als erledigt melden.`);
     env.note("loop.info", `ralph-hub dark: Gate je Aufgabe rot (${fresh.join(", ")}): ${why}`, { source: "ralph-hub", epic: env.target, mode: "dark", tasks: fresh });
     return null;
+  };
+  // Erst die Gates des Projekts, dann die ihrer Zeile: Bei Umzug= und Kanten= steht die Ausgabe des Checks im Grund.
+  const checks: Array<{ argv: string[]; report: (result: CommandResult) => string }> = [
+    ...perTask.map((argv) => ({ argv, report: (result: CommandResult) => firstLine(result.stderr || result.stdout) })),
+    ...owed.map((argv) => ({ argv, report: (result: CommandResult) => head(scriptLines(result)) })),
+  ];
+  for (const { argv, report } of checks) {
+    const result = await env.run(argv, TASK_GATE_TIMEOUT_MS);
+    if (result.code !== 0) return fail(`${clip(argv.join(" "), 60)} rot: ${report(result)}`);
   }
+  if (invalid) return fail(`Aufgabenzeile ${invalid.task}: ${invalid.invalid} ist keine Modul-Kennung (Umzug=<modul> oder Kanten=<modul>: klein, Ziffern, Bindestrich)`);
   mark();
   env.note("loop.info", `ralph-hub dark: Gate je Aufgabe grün (${fresh.join(", ")})`, { source: "ralph-hub", epic: env.target, mode: "dark", tasks: fresh });
   return null;
