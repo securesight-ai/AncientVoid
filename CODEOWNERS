@@ -10,3 +10,18 @@
 /eslint.config.mjs @SiLenTTz @KaiFelixBennett
 /eslint-suppressions.json @SiLenTTz @KaiFelixBennett
 /scripts/check-di.mjs @SiLenTTz @KaiFelixBennett
+
+# EPIC-P106 M1 — Wächterdateien des Backend-Umzugs; befristet bis zum Abschluss von P106.
+/scripts/check-*.mjs @SiLenTTz @KaiFelixBennett
+/.github/workflows/ @SiLenTTz @KaiFelixBennett
+/docs/adr/ @SiLenTTz @KaiFelixBennett
+/docs/referenz-*.md @SiLenTTz @KaiFelixBennett
+/.core-migration.json @SiLenTTz @KaiFelixBennett
+/apps/hub/test/fixtures/route-inventory.txt @SiLenTTz @KaiFelixBennett
+/apps/hub/test/fixtures/db-schema.sql @SiLenTTz @KaiFelixBennett
+/.ralph-gates.json @SiLenTTz @KaiFelixBennett
+/.ralph-guard-allow.json @SiLenTTz @KaiFelixBennett
+/epics/EPIC-P106-*.md @SiLenTTz @KaiFelixBennett
+# Über die M1-Liste hinaus: Hier steht, welche Tests und Checks überhaupt laufen.
+/vitest.config.ts @SiLenTTz @KaiFelixBennett
+/package.json @SiLenTTz @KaiFelixBennett
