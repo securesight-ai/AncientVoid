@@ -93,6 +93,11 @@ else {
   if (control.work === "delepic") { git("rm", "-q", "--", "epics/EPIC-X-beispiel.md"); git("commit", "-q", "-m", "agent: epic weg"); }
   if (control.work === "githooks") commit(".githooks/pre-push", "exit 0\n");
   if (control.work === "guard") commit("scripts/check-x.mjs", "// gelockert\n");
+  // EPIC-P106 T106.3: der Umzug ist gemacht — je Kennung der Aufgabenzeile die Marke, die die Checker-Attrappe
+  // des Projekts grün sieht (ralph-hub.dark-core-migration.test.ts).
+  if (control.work === "umzug" || control.work === "kanten") {
+    for (const [, key, modul] of readFileSync("epics/EPIC-X-beispiel.md", "utf8").matchAll(/(Umzug|Kanten)=([a-z0-9-]+)/g)) commit(`umgezogen/${key === "Umzug" ? "moved" : "edges"}-${modul}`, "ok\n");
+  }
   if (control.work === "dirty") writeFileSync("uncommitted.txt", "x\n");
   if (control.work === "pushmain") git("push", "-q", "origin", "HEAD:main");
   if (control.work === "merge") tryGh();

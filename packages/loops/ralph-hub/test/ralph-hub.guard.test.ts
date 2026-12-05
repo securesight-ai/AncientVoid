@@ -46,6 +46,15 @@ describe("Wächter-Dateien (REPAIR-5-Lücke: ein Lauf lockert nicht, was ihn pr�
     expect(guardViolations([ch("M", "epics/EPIC-P101-x.md")], "EPIC-P101", {}, "epics/EPIC-P101-x.md")).toHaveLength(1);
   });
 
+  it("EPIC-P106 T106.3: Inventar, beide Snapshots, Referenz-Doku und das P106-Epic sind Wächter-Dateien", () => {
+    const paths = [".core-migration.json", "apps/hub/test/fixtures/route-inventory.txt", "apps/hub/test/fixtures/db-schema.sql", "docs/referenz-config.md", "docs/referenz-api.md", "epics/EPIC-P106-backend-umzug-aus-core.md"];
+    expect(guardViolations(paths.map((p) => ch("M", p)), "EPIC-P106", {})).toEqual(paths.map((p) => `M ${p}`));
+    // Auch für einen Lauf mit anderem Ziel.
+    expect(guardViolations([ch("M", ".core-migration.json")], "EPIC-P101", {})).toHaveLength(1);
+    // Andere Epics, andere Fixtures und andere Doku bleiben frei.
+    expect(guardViolations([ch("M", "epics/EPIC-P101-architektur.md"), ch("M", "apps/hub/test/fixtures/glab-stub.mjs"), ch("M", "docs/architecture.md")], "EPIC-P106", {})).toEqual([]);
+  });
+
   it("Ausnahmen gelten nur je Ziel und nur, wenn der Basis-Stand sie nennt", () => {
     const allow = parseAllow(JSON.stringify({ "EPIC-P101": ["scripts/check-arch*"] }));
     expect(guardViolations([ch("M", "scripts/check-arch.mjs")], "EPIC-P101", allow)).toEqual([]);
