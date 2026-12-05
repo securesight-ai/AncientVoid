@@ -273,6 +273,10 @@ Der Reviewer (LLM-Review im Loop und Mensch) hakt im PR ab:
    und nur mit den Methoden, die das Feature nutzt.
 3. **infrastructure:** jede Datei-, DB-, Prozess-, Netz- und Env-Operation des
    Moduls; implementiert die Ports; besitzt die Migrationen seiner Tabellen.
+   Übergang bis T106.65: Migrationen bestehender Tabellen bleiben in
+   `core/platform/db.ts`, weil Runner und `_migrations` dort hängen und
+   eingefrorene Tests die Tabellen sofort brauchen. Der Umzugs-PR nennt sie;
+   T106.65 zieht sie mit dem Runner um.
 4. **presentation:** nur Übersetzung zwischen HTTP, WS oder hubctl und der
    application; keine Fachregel.
 5. **index.ts** exportiert nur `create<F>Feature`, die API- und Port-Typen und
@@ -426,7 +430,7 @@ Lauf dort mit „wartet auf Mensch“.
 
 - [ ] **T106.65** Rest von `core/platform` (1.990 Z., 7 Testdateien, 39 Tests): DB-Verbindung und Migrations-Runner nach `composition/`; Config-Wurzel nach `composition/`, Teilschemata je Feature, `gen-reference.mjs` liest sie (`docs/referenz-config.md` unverändert); `paths`, `datadir-lock`, `idle-resume` und `metrics` in die Composition oder das besitzende Feature; alle Logger-Nutzer auf `shared/logging`. · Deps=Mensch:M5 → AC-P106-6/7/8
 - [ ] **T106.66** Die übrigen Nutzer von `@ancientvoid/core` umstellen (Liste in Scope); `hubctl` wird nach P101 T101.30 presentation des Backends. → AC-P106-6/8
-- [ ] **T106.67** `packages/core` löschen (Paket, Workspace-Eintrag, tsconfig-Verweise); die ADR-0020-Regeln aus `.dependency-cruiser.cjs` und die core-Einträge der Baseline entfernen (Regeldatei: Code-Owner-Review); `route-context.ts` und `composition/legacy.ts` sind leer und werden gelöscht. → AC-P106-10
+- [ ] **T106.67** `packages/core` löschen (Paket, Workspace-Eintrag, tsconfig-Verweise); die ADR-0020-Regeln aus `.dependency-cruiser.cjs` und die core-Einträge der Baseline entfernen (Regeldatei: Code-Owner-Review); `route-context.ts` und `composition/legacy.ts` sind leer und werden gelöscht.; `createHubApp` zieht nach `composition/`, und die D3-Ausnahme für `app.ts` fällt weg (ADR-0146 Nachtrag 05.12.2026). → AC-P106-10
 - [ ] **T106.68** Abschlussmessung K1, K2, K7, K8 gegen T101.2; `check:core-migration -- --final` grün; Architekturanalyse mit derselben Methode wiederholen und datiert in `docs/` ablegen. → AC-P106-10
 
 ## 5. Abnahmekriterien (AC)

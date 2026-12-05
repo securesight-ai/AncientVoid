@@ -128,6 +128,18 @@ describe("P101 arch rules (T101.3)", () => {
     }
   });
 
+  it("D3: nur die Einstiegspunkte (main.ts, app.ts, hubctl cli.ts) importieren composition/", () => {
+    const report = cruiseFixtures();
+    const d3 = (report.summary?.violations ?? [])
+      .filter((v) => v.rule.name === "composition-nur-aus-main")
+      .map((v) => v.from.replace(/^.*test\/fixtures\/arch\//, ""));
+    expect(d3).not.toContain("apps/hub/src/app.ts");
+    expect(d3).not.toContain("apps/hubctl/src/cli.ts");
+    expect(d3).not.toContain("apps/hub/src/main.ts");
+    expect(d3).toContain("apps/hub/src/other/compose-bad.ts");
+    expect(d3).toContain("apps/hubctl/src/other-command.ts");
+  });
+
   it("allows shared paths from the decided allowlist fallback", () => {
     const report = cruiseFixtures();
     const sharedHits = (report.summary?.violations ?? []).filter(
