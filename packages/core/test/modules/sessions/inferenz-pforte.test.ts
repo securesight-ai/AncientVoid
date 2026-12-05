@@ -73,8 +73,17 @@ const setup = async (leaseMs = 0) => {
   const db = new HubDatabase(":memory:");
   const pforte = createPforte({ engines: [{ provider: "strata", slots: 1, leaseMs, maxWaitMs: 60_000 }] });
   const sessions = new SessionManager(
-    db, new EventStore(dir), registry, new ProcessRunner(),
-    undefined, undefined, undefined, null, [], {}, undefined, null, undefined, pforte,
+    {
+      db: db,
+      events: new EventStore(dir),
+      adapters: registry,
+      workers: new ProcessRunner(),
+      dailyCapUsd: null,
+      reportingSinks: [],
+      observability: {},
+      defaultPermissionMode: null,
+      pforte: pforte,
+    },
   );
   return {
     dir, sessions, steered, endTurn, pforte,
@@ -122,8 +131,15 @@ describe("BUG-0272: Pforte pro Modell-Endpoint", () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-pforte-ohne-"));
     const { steered, registry, endTurn } = fakeAdapter();
     const sessions = new SessionManager(
-      new HubDatabase(":memory:"), new EventStore(dir), registry, new ProcessRunner(),
-      undefined, undefined, undefined, null, [], {},
+      {
+        db: new HubDatabase(":memory:"),
+        events: new EventStore(dir),
+        adapters: registry,
+        workers: new ProcessRunner(),
+        dailyCapUsd: null,
+        reportingSinks: [],
+        observability: {},
+      },
     );
     try {
       const a = await sessions.create({ adapter: "turny", project: dir });

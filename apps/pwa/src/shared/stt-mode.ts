@@ -28,8 +28,15 @@ export interface SttFaehigkeiten {
 const SCHLUESSEL = "ancientvoid.stt-modus.v1";
 const ERLAUBT: readonly SttModus[] = ["auto", "lokal", "browser"] as const;
 
-/** Eigener Name, damit andere Offnungen der App die Wahl sofort hoeren. */
-export const EREIGNIS = "ancientvoid:stt-modus";
+const listeners = new Set<() => void>();
+
+/** P101 T101.12: Modul-lokal statt window-Event. */
+export function subscribeSttModus(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
 
 function speicher(): Storage | null {
   try {
@@ -42,14 +49,8 @@ function speicher(): Storage | null {
   }
 }
 
-/** Gibt die Wahl an andere Offnungen derselben App weiter, wenn der Trog das kann. */
-function verteile(ereignis: string) {
-  try {
-    const g = globalThis as { dispatchEvent?: (e: Event) => void };
-    if (typeof g.dispatchEvent === "function") g.dispatchEvent(new Event(ereignis));
-  } catch {
-    /* Dispatch kann in sonderbaren Trogen fehlen — die eigene Offnung kennt den Wert. */
-  }
+function verteile(): void {
+  for (const fn of listeners) fn();
 }
 
 export function liesstModus(): SttModus {
@@ -73,7 +74,7 @@ export function setzeModus(modus: SttModus): SttModus {
   } catch {
     return "auto";
   }
-  verteile(EREIGNIS);
+  verteile();
   return modus;
 }
 

@@ -1,0 +1,8 @@
+{
+  "scopes": {
+    "pwa": 0,
+    "hub": 0,
+    "core": 0
+  },
+  "note": "EPIC-P101 T101.13 — PWA-SCC=0 nach Auflösen der Zyklus-Kanten (Hilfen kopiert: option-heuristics, decidable, format-usage, settings-ui)."
+}

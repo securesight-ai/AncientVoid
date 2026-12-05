@@ -1,4 +1,4 @@
-import { Sidebar } from "../features/shell/Sidebar.tsx";
+import { Sidebar } from "./shell/Sidebar.tsx";
 // EPIC-P43 T43.3: das Dock hat vier Ziele und eine Haupttaste — Start, Suchen, ＋, Teams, Mehr.
 // Alles Übrige (Medien, Notizen, Automationen, Einstellungen, Provider-Status) liegt einen
 // Tipp weiter im Blatt „Mehr“; am PC (Leiste links, 21-icon-rail.css) stehen diese Ziele weiterhin
@@ -12,7 +12,7 @@ import { openCommandBar } from "../features/commands/CommandBar.tsx";
 import { openLayer } from "../shared/layers.ts";
 import { ariaCombo, comboLabel, registerShortcut } from "../shared/shortcuts/registry.ts";
 import { t } from "../shared/i18n/index.ts";
-import { DEPTH3D_EVENT, DEPTH3D_KEY, depth3dAllowed, toggleDepth3d } from "./depth3d.ts";
+import { DEPTH3D_KEY, depth3dAllowed, subscribeDepth3d, toggleDepth3d } from "./depth3d.ts";
 export type { ListPage as Page } from "./route.ts";
 import type { ListPage as Page } from "./route.ts";
 
@@ -59,9 +59,9 @@ export function GlobalDock({ active, onNavigate }: { active: Page | null; onNavi
     const obs = new MutationObserver(sync);
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-ctx-3d", "data-ctx-motion"] });
     const storage = (e: StorageEvent) => { if (e.key === DEPTH3D_KEY || e.key === null) sync(); };
-    window.addEventListener(DEPTH3D_EVENT, sync);
+    const off = subscribeDepth3d(() => sync());
     window.addEventListener("storage", storage);
-    return () => { obs.disconnect(); window.removeEventListener(DEPTH3D_EVENT, sync); window.removeEventListener("storage", storage); };
+    return () => { obs.disconnect(); off(); window.removeEventListener("storage", storage); };
   }, []);
   const go = (page: Page) => {
     setMore(false);

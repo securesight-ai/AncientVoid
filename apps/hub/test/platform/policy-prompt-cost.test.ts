@@ -7,6 +7,8 @@ import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService 
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../src/app.ts";
 import { operationOf } from "../../src/platform/policy.ts";
+import { createSessionsFeature } from "../../src/features/sessions/index.ts";
+
 
 /**
  * BUG-0110: prompt-enhance/-recommendation/-optimizer-feedback were mapped
@@ -31,11 +33,16 @@ describe("policy: prompt cost loop (BUG-0110)", () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-prompt-cost-"));
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager(db, store, new AdapterRegistry(), new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: store,
+                                          adapters: new AdapterRegistry(),
+                                          workers: new ProcessRunner(),
+                                        });
     const tokens = new TokenService(db);
     agentToken = tokens.issue("agent:audit").token;
     humanToken = tokens.issue("test-device").token;
-    app = await createHubApp({ sessions, tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir });
     await app.listen({ port: 0, host: "127.0.0.1" });
   });
 

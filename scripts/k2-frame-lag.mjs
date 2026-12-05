@@ -20,9 +20,13 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const here = dirname(fileURLToPath(import.meta.url));
+const repoRoot = dirname(here);
+// Prefer the workspace Playwright; keep the old mise path as fallback for
+// machines that still install it outside the repo (ADR-0002 local-only tool).
 const PLAYWRIGHT_MODULE =
   process.env.ANCIENTVOID_PLAYWRIGHT_MODULE ??
-  "/home/dev/.local/share/mise/installs/npm-playwright/latest/node_modules/playwright/index.mjs";
+  join(repoRoot, "node_modules/playwright/index.mjs");
 const CHROMIUM_PATH = process.env.ANCIENTVOID_CHROMIUM_PATH ?? "/usr/bin/chromium";
 const { chromium } = await import(PLAYWRIGHT_MODULE);
 
@@ -30,27 +34,24 @@ const RATE = 30;
 const DURATION_S = Number(process.argv[2] ?? 600); // 10 minutes, per AC-P1-3 — real, not extrapolated (override via argv for a dry run).
 const LAG_BUDGET_MS = 200;
 
-const here = dirname(fileURLToPath(import.meta.url));
-const repoRoot = dirname(here);
-
 const { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService } = await import(
   join(repoRoot, "packages/core/src/index.ts")
 );
 const { ProcessRunner } = await import(join(repoRoot, "packages/workers/src/process.ts"));
 const { createAdapter } = await import(join(repoRoot, "packages/adapters/dummy/src/index.ts"));
 const { createHubApp } = await import(join(repoRoot, "apps/hub/src/index.ts"));
+const { createSessionsFeature } = await import(join(repoRoot, "apps/hub/src/features/sessions/index.ts"));
 
 const dir = await mkdtemp(join(tmpdir(), "ancientvoid-k2-"));
 const db = new HubDatabase(":memory:");
 const store = new EventStore(dir);
 const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE, autoStopAfterEvents: 0, giantEvery: 0 });
-const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
 const tokens = new TokenService(db);
 const { token } = tokens.issue("k2-messlauf");
 
-const app = await createHubApp({
-  sessions,
+const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
   tokens,
   registry,
   auth: { tokens, enforceTailnetIdentity: false },
@@ -74,20 +75,26 @@ sessions.subscribe(record.id, (events) => {
 
 const browser = await chromium.launch({ executablePath: CHROMIUM_PATH, args: ["--no-sandbox"] });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-await page.goto(`${baseUrl}/`);
-await page.fill('input[type="password"]', token);
-await page.click('button:has-text("Verbinden")');
-await page.waitForSelector(".dashboard", { timeout: 10_000 });
-await page.click(".session-card");
-await page.waitForSelector(".filter-bar", { timeout: 10_000 });
-// Debuggen: no preset filtering, every emitted event should render.
-await page.click('button:has-text("Debuggen")');
+// Same login path as k2-tiles/k2-windows/messlauf-approve-latency: seed the
+// device token before first paint. The TokenGate button label is i18n
+// ("Verbinden"/"Connect"), so filling the form by German text broke on
+// English Chromium locales.
+await page.addInitScript(
+  ([tok]) => {
+    localStorage.setItem("ancientvoid.token", tok);
+    localStorage.setItem("ancientvoid.filter", "debuggen"); // every event renders
+  },
+  [token],
+);
+await page.goto(`${baseUrl}/#/sessions/${encodeURIComponent(record.id)}`);
+await page.waitForSelector(".tail-scroll", { timeout: 15_000 });
 
 // Record client-side render timestamps (t1) via MutationObserver, using
 // Date.now() to match the server-side emit timestamps above.
 await page.evaluate(() => {
   window.__renderedAt = {};
-  const tail = document.querySelector("div[style*='overflow-y']");
+  const tail = document.querySelector(".tail-scroll");
+  if (!tail) throw new Error("K2: .tail-scroll missing after navigation");
   const obs = new MutationObserver((mutations) => {
     const now = Date.now();
     for (const m of mutations) {
@@ -98,7 +105,7 @@ await page.evaluate(() => {
       }
     }
   });
-  obs.observe(tail, { childList: true });
+  obs.observe(tail, { childList: true, subtree: true });
   window.__k2Observer = obs;
 });
 

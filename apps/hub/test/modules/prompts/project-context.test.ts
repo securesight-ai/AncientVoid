@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { projectContext, PROJECT_CONTEXT_MAX } from "../../../src/modules/prompts/project-context.ts";
-import { repoFacts, REPO_FACTS_MAX } from "../../../src/modules/prompts/repo-facts.ts";
+import { projectContext, PROJECT_CONTEXT_MAX } from "../../../src/features/prompts/presentation/project-context.ts";
+import { repoFacts, REPO_FACTS_MAX } from "../../../src/features/prompts/presentation/repo-facts.ts";
 
 const dirs: string[] = [];
 async function project(): Promise<string> {

@@ -7,6 +7,8 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** T8.4 (ADR-0025): one draft per session, shared, never silently overwritten. */
 describe("drafts (T8.4)", () => {
@@ -29,8 +31,13 @@ describe("drafts (T8.4)", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
     tokens = new TokenService(db);
-    sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
-    app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir] });
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(dir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir] });
     phone = tokens.issue("pixel").token;
     pc = tokens.issue("desktop").token;
     agent = tokens.issue("agent:mcp").token;

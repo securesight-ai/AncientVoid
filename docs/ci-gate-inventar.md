@@ -35,7 +35,11 @@ maßgeblich für Schritte und Artefakt-Namen sind die Workflow-Dateien:
 | `npm run typecheck` (Root + PWA) | `verify` | Job-Log, Exit-Code |
 | `npm run lint` | `verify` | Job-Log, Exit-Code |
 | `npm run check:commits` | `verify` | Job-Log (Anzahl geprüfter Commits) |
-| `npm run check:arch` (depcruise) | `verify` | Job-Log, Exit-Code |
+| `npm run check:arch` (depcruise `--ignore-known`, Baseline `.dependency-cruiser-known-violations.json`; EPIC-P101 T101.4) | `verify` | Job-Log, Exit-Code |
+| `npm run check:arch-ratchet` (Baseline-Anzahl ≤ `origin/main`; EPIC-P101 T101.4) | lokal `gate`; CI-`verify` (Guard-Schleife in `.github/workflows/ci.yml`; PRs nach `main` und `integration/**`) | Job-Log, Exit-Code |
+| `npm run check:feature-cycles` (Tarjan-SCC Feature-/Modul-Graph inkl. Typ-Importe; Baseline `.feature-cycles-baseline.json`; größte SCC ≤ Baseline und ≤ `origin/main`; EPIC-P101 T101.5) | lokal `gate` + `ci-repro`; CI-`verify` (Guard-Schleife in `.github/workflows/ci.yml`; PRs nach `main` und `integration/**`) | Job-Log, Exit-Code |
+| `npm run check:max-lines` (400 `.ts` / 300 `.tsx`, i18n-Texte ausgenommen; Ausnahmeliste `.max-lines-exceptions.json` eingefroren + Sperrklinke ≤ `origin/main`; D7: `composition/**` ≤ 150, `main.ts` ≤ 200 ohne Ausnahme sobald Composition-Root existiert; EPIC-P101 T101.7/T101.33). `pre-push` fährt zusätzlich `check:arch` + `check:di`. | lokal `gate` + `ci-repro` + `pre-push`; CI-`verify` (Guard-Schleife in `.github/workflows/ci.yml`; PRs nach `main` und `integration/**`) | Job-Log, Exit-Code |
+| `npm run check:di` (D4 Fabrik/`Deps` Pflichtfelder, D5 keine Nachinjektion, D9 disabled/ + „nicht eingerichtet“; TypeScript-Compiler-API; EPIC-P101 T101.33). Editor: ESLint `no-restricted-syntax` (D5/D6) + `max-lines` Composition (D7). D8: `apps/hub/test/composition.test.ts` (T101.34, startAll/stopAll). | lokal `gate` + `ci-repro` + `pre-push`; CI-`verify` (Guard-Schleife in `.github/workflows/ci.yml`; PRs nach `main` und `integration/**`) | Job-Log, Exit-Code |
 | `npm run check:adapter-matrix` | `verify` | Job-Log, Exit-Code |
 | `npm run check:names`, `check:context`, `check:secrets` | `verify` | Job-Log, Exit-Code |
 | `npm run check:ids` — doppelte/verwaiste Bug- und Epic-IDs, Frontmatter-id, Bug-Index (EPIC-P94 T94.6) | `verify` | Job-Log, Exit-Code |

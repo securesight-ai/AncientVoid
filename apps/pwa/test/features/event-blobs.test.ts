@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchEventBlob } from "../../src/features/session/event-blobs.ts";
 import type { HubApi } from "../../src/shared/api.ts";
 import type { NormalizedEvent } from "../../src/shared/ws.ts";
-import { hostApi } from "../../src/shared/api.ts";
+import { createSessionHttpClient } from "../../src/features/session/infrastructure/api.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -14,7 +14,7 @@ describe("Blob-Zugriff für Chat und Verlauf", () => {
     vi.stubGlobal("localStorage", { getItem: () => "unit-test" });
     const fetch = vi.fn().mockResolvedValue({ ok: true, text: async () => "Details" });
     vi.stubGlobal("fetch", fetch);
-    await expect(hostApi("remote-host").eventBlob("session-a", "sha256:abc")).resolves.toBe("Details");
+    await expect(createSessionHttpClient("remote-host").eventBlob("session-a", "sha256:abc")).resolves.toBe("Details");
     expect(fetch).toHaveBeenCalledWith("/api/hosts/remote-host/sessions/session-a/blobs/abc", { headers: { authorization: "Bearer unit-test" } });
   });
   it("teilt parallele Zugriffe und trennt Hosts und Sessions", async () => {

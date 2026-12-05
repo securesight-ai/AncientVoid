@@ -1,0 +1,8 @@
+{
+  "entries": [
+    { "path": "logging", "adr": "ADR-0146" },
+    { "path": "session", "adr": "ADR-0146" },
+    { "path": "ui", "adr": "ADR-0146" },
+    { "path": "i18n", "adr": "ADR-0146" }
+  ]
+}

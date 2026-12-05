@@ -9,6 +9,8 @@ import { AdapterRegistry, ClaudeLive, EventStore, HubDatabase, SessionManager, T
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 const execFileAsync = promisify(execFile);
 
@@ -46,11 +48,16 @@ describe("hub routes — Arbeitsort (EPIC-P38)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("p38-routes", () => adapter);
-    sessions = new SessionManager(db, new EventStore(eventsDir), registry, new ProcessRunner(), undefined, new WorktreeManager(out));
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(eventsDir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                    workplace: new WorktreeManager(out),
+                                  });
     const tokens = new TokenService(db);
     token = tokens.issue("jan-phone").token;
-    app = await createHubApp({
-      sessions, tokens, registry,
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry,
       claudeLive: new ClaudeLive("claude", async () => "[]"),
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots: [root],

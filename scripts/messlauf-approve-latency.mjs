@@ -52,6 +52,7 @@ const { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService, 
 const { ProcessRunner } = await import("../packages/workers/src/process.ts");
 const { createAdapter } = await import("../packages/adapters/dummy/src/index.ts");
 const { createHubApp } = await import("../apps/hub/src/app.ts");
+const { createSessionsFeature } = await import("../apps/hub/src/features/sessions/index.ts");
 
 const dir = await mkdtemp(join(tmpdir(), "ancientvoid-messlauf-approve-"));
 const db = new HubDatabase(":memory:");
@@ -60,14 +61,13 @@ const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { autoStopAfterEvents: 0 });
 const approvals = new ApprovalService(db, 120_000);
 const webauthnStore = new WebAuthnStore(db);
-const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
 const tokens = new TokenService(db);
 const { token } = tokens.issue("messlauf-device");
 
 const PORT = 7391;
 const ORIGIN = `http://localhost:${PORT}`;
-const app = await createHubApp({
-  sessions,
+const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
   tokens,
   registry,
   auth: { tokens, enforceTailnetIdentity: false },

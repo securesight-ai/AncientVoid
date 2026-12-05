@@ -18,6 +18,9 @@ function fixture(dataDir) {
   // Nur Installation ersetzen: der Wizard und hubctl samt SQLite laufen echt.
   writeFileSync(join(root, "bin/npm"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
   cpSync(join(repo, "apps/hubctl/src"), join(root, "apps/hubctl/src"), { recursive: true });
+  // P101 T101.22: hubctl nutzt die Befehls-Helfer aus dem Sessions-Feature des Hubs.
+  mkdirSync(join(root, "apps/hub/src/features/sessions/presentation"), { recursive: true });
+  copyFileSync(join(repo, "apps/hub/src/features/sessions/presentation/hubctl.ts"), join(root, "apps/hub/src/features/sessions/presentation/hubctl.ts"));
   symlinkSync(join(repo, "node_modules"), join(root, "node_modules"));
   writeFileSync(join(root, "hub.config.json"), JSON.stringify({ ...(dataDir ? { dataDir } : {}), adapters: [{ id: "dummy" }] }));
   return root;

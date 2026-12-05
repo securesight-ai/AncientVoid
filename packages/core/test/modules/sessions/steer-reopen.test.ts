@@ -27,7 +27,12 @@ async function stoppedSession() {
     },
     { eventsPerSecond: 5, autoStopAfterEvents: 0 },
   );
-  const manager = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+  const manager = new SessionManager({
+                                       db: db,
+                                       events: new EventStore(dir),
+                                       adapters: registry,
+                                       workers: new ProcessRunner(),
+                                     });
   const record = await manager.create({ adapter: "dummy", project: dir, prompt: "first" });
   await manager.stop(record.id);
   const cleanup = async () => {

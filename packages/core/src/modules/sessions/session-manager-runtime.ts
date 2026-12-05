@@ -2,9 +2,8 @@ import { SessionInterruption } from "./session-interruption.ts";
 import { SessionRecovery } from "./session-recovery.ts";
 import { SessionActivities } from "./session-activity.ts";
 import type { ActivityReport, SessionActivity } from "@ancientvoid/contracts";
-import { existsSync } from "node:fs";
-import type { PromptAttachment, ToolPermissionAnswer, ToolPermissionPoll, ToolPermissionRequest, SessionMetricsState, AdapterContext, BlobRef, EmittedEvent, EmittedStreamFrame, WsStreamFrames, HubLogger, HubMetrics, NormalizedEvent, SessionRecord, SessionSnapshot, SessionStatus, SteerInput, Ack, WorkerProcess, WorkerRunner, UsageQuota, ReportingSink, DiscoverySource, DiscoveredSession, HubNotification, NotificationAction, PendingOperation, RunEstimate, TurnMetric, MainSyncSettings, AccessState } from "@ancientvoid/contracts";
-import { blobRefToString, countMetrics, currentProviderFailureFromEvents, metricsState, isLoopAdapter, unsupportedResume, EmittedStreamFrame as StreamFrameSchema } from "@ancientvoid/contracts";
+import type { PromptAttachment, ToolPermissionAnswer, ToolPermissionPoll, ToolPermissionRequest, SessionMetricsState, AdapterContext, BlobRef, EmittedEvent, EmittedStreamFrame, WsStreamFrames, HubLogger, HubMetrics, NormalizedEvent, SessionRecord, SessionSnapshot, SessionStatus, SteerInput, Ack, WorkerProcess, WorkerRunner, ReportingSink, DiscoverySource, DiscoveredSession, HubNotification, NotificationAction, PendingOperation, RunEstimate, TurnMetric, MainSyncSettings, AccessState } from "@ancientvoid/contracts";
+import { countMetrics, currentProviderFailureFromEvents, metricsState, isLoopAdapter, unsupportedResume, EmittedStreamFrame as StreamFrameSchema } from "@ancientvoid/contracts";
 import { redactEvent, type EventStore } from "../../platform/index.ts";
 import type { Pforte } from "../inference/index.ts";
 import type { AdapterRegistry } from "../harness/index.ts";
@@ -23,40 +22,21 @@ import { notificationHorizonCutoff, notificationFor, projectName, type Notificat
 import { accessHint, AccessNotices, secretHold, type SecretHeldError } from "../access/index.ts";
 import { parseNotificationAction, parseNotificationParams } from "../notifications/index.ts";
 import { EVAL_COMPLETE_EVENT, EvalResult, type EvalRunInput } from "@ancientvoid/contracts";
-import { deriveTurnMetrics, measureEvaluationPhase, readEvaluation, TurnMetricStore } from "../runs/index.ts";
-import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "../handover/index.ts";
-import { SessionQueue } from "./session-queue.ts";
+import { measureEvaluationPhase, readEvaluation, TurnMetricStore } from "../runs/index.ts";
+import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "./domain/handover.ts";
+import { createSessionQueue, systemClock, type SessionQueue } from "./session-queue.ts";
 import { askTitleModel } from "./session-title.ts";
-import { createTokenTally, type SessionTokenTotals } from "./token-totals.ts";
+import type { SessionTokenTotals } from "./token-totals.ts";
 import { namedPathsOfText, writtenPathsOfToolUse, relativeHint, type ArtifactCollector } from "../artifacts/index.ts";
 import type { PlannerModelConfig } from "../commands/model.ts";
 import { WRITER_LEASE_MS, type SteerMeta, type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, TURN_END_SETTLE_MS, activityOf, VALID_TRANSITIONS, DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS } from "./session-state.ts";
 import { defaultOpencodeDataDir } from "../discovery/index.ts";
-import { type SessionRow, persistRecord, rowToRecord } from "./session-row.ts";
-
-export interface SessionManagerObservability {
-  autoResumeInterrupted?: boolean;
-  automaticCompaction?: () => boolean;
-  logger?: HubLogger;
-  metrics?: HubMetrics;
-  /** K7 budget for recoverAll in ms (default 3000); tests lower it. */
-  recoveryBudgetMs?: number;
-  /** T17.4: hard cap for the hub's wait on one adapter submission in ms
-   * (default 30_000, see DEFAULT_STEER_WAIT_MS); tests lower it. There is
-   * deliberately no "0 = off" — no unbounded waits in the server. */
-  steerWaitMs?: number;
-}
-
-/** Account-level usage/quota snapshot (ADR-0004) — keyed by adapter id,
- * NOT session id: rate limits are shared across every session of that
- * adapter-account, unlike SessionRecord.costUsd. Deliberately in-memory
- * only, never K7-persisted — the next active session of that adapter
- * delivers a fresh value on its first turn, and a value from before a hub
- * restart could already be stale anyway. */
-export interface AdapterUsageSnapshot {
-  quota: UsageQuota;
-  observedAt: string;
-}
+import type { SessionRepository } from "./application/ports.ts";
+import { SessionQueries, type AdapterUsageSnapshot } from "./application/session-queries.ts";
+import { SqliteSessionRepository } from "./infrastructure/sqlite-session-repository.ts";
+import type { SessionManagerOptions } from "./session-manager-options.ts";
+export type {  SessionManagerOptions } from "./session-manager-options.ts";
+export type { AdapterUsageSnapshot } from "./application/session-queries.ts";
 
 /** Session records, worker context and event projection shared by the lifecycle. */
 export abstract class SessionManagerRuntime {
@@ -82,24 +62,26 @@ export abstract class SessionManagerRuntime {
   protected readonly uncertainQueue = new Set<string>();
   protected shuttingDown = false;
   /** ADR-0083: Abonnenten transienter Live-Frames (sessionId -> Set). Kein EventStore. */
-  private readonly frameSubscribers = new Map<string, Set<(frames: WsStreamFrames) => void>>();
+  protected readonly frameSubscribers = new Map<string, Set<(frames: WsStreamFrames) => void>>();
   protected readonly recovery: SessionRecovery;
   private readonly activityTracker: SessionActivities;
   protected readonly live = new Map<string, LiveSession>();
   private readonly usageByAdapter = new Map<string, AdapterUsageSnapshot>();
+  /** T101.20 — Abfragen als Use Case; Fassade delegiert. */
+  protected readonly queries: SessionQueries;
   /** ADR-0019: approval-gated prompts and budget top-ups. */
   protected readonly flow: ApprovalFlow;
   /** ADR-0019: shared by the approval flow and tool permissions. */
   protected readonly operationStore: OperationStore;
-  /** T7.2: set by the server (enableToolPermissions). */
-  private tools: ToolPermissions | undefined;
+  /** T7.2: die konfigurierte Freigabeoberfläche für Tool-Aufrufe. */
+  protected readonly tools: ToolPermissions | undefined;
   /** T2.7: budget and daily cap. */
-  private readonly budget: BudgetGuard;
-  /** EPIC-P92 (ADR-0130): Ergebnis-Suche am Zugende — gesetzt vom Hub (enableArtifacts). */
-  private artifacts: ArtifactCollector | undefined;
-  private accessNotices: AccessNotices | undefined;
-  private accessFile: { state(): AccessState } | undefined;
-  private accessCommand: string | undefined;
+  protected readonly budget: BudgetGuard;
+  /** EPIC-P92 (ADR-0130): Ergebnis-Suche am Zugende. */
+  private readonly artifacts: ArtifactCollector | undefined;
+  private readonly accessNotices: AccessNotices | undefined;
+  private readonly accessFile: { state(): AccessState } | undefined;
+  private readonly accessCommand: string | undefined;
   /** Tail of the per-session steer chain (see steer()). */
   protected readonly steerQueue = new Map<string, Promise<void>>();
   /** T17.4: input ids with a submission still running — its wait may have
@@ -114,6 +96,7 @@ export abstract class SessionManagerRuntime {
   protected readonly store: EventStore;
   protected readonly registry: AdapterRegistry;
   protected readonly runner: WorkerRunner;
+  protected readonly repo: SessionRepository;
   protected readonly worktrees: WorktreeManager | undefined;
   /** EPIC-P29 (ADR-0051): Setup/Teardown-Operationen, Hash-Freigaben, Services. */
   protected readonly workspaces: WorkspaceRuntime;
@@ -124,7 +107,7 @@ export abstract class SessionManagerRuntime {
   protected readonly approvals: ApprovalService | undefined;
   /** EPIC-P29: die Manifest-Freigabe hängt an der immer vorhandenen Queue —
    * unabhängig von `requireStepApprovals` (das steuert nur steer.prompt). */
-  protected workspaceApprovals: ApprovalService | undefined;
+  protected readonly workspaceApprovals: ApprovalService | undefined;
   protected readonly recoveryBudgetMs: number;
   protected readonly mirrorDataDir: string;
   protected readonly defaultPermissionMode: string | null;
@@ -134,52 +117,37 @@ export abstract class SessionManagerRuntime {
   protected readonly pforte: Pforte | undefined;
   private readonly recordingEvaluations = new Set<string>();
   private readonly turnMetricStore: TurnMetricStore;
-  private titleModel: PlannerModelConfig | undefined;
+  private readonly titleModel: PlannerModelConfig | undefined;
   protected readonly draining = new Set<string>();
   protected readonly reportingSinks: ReportingSink[];
+  protected readonly sessionSummary: SessionManagerOptions["sessionSummary"];
   protected readonly logger: HubLogger;
   protected readonly metrics: HubMetrics | undefined;
   protected readonly heartbeatTimer: NodeJS.Timeout;
   private heartbeatRunning = false;
 
-  constructor(
-    db: HubDatabase,
-    store: EventStore,
-    registry: AdapterRegistry,
-    runner: WorkerRunner,
-    heartbeatIntervalMs: number = DEFAULT_HEARTBEAT_MS,
-    /** T2.1: optional — omitting it (every pre-P2 call site, every test
-     * using a non-git temp dir as `project`) keeps the exact pre-P2
-     * behavior: sessions run directly in `record.project`, no isolation. */
-    worktrees?: WorktreeManager,
-    /** T2.4: optional — omitting it keeps steer()'s exact pre-P2 behavior
-     * (forwarded to the adapter immediately, no approval gate). Every
-     * existing call site predates this and stays unaffected. */
-    approvals?: ApprovalService,
-    /** T2.7: hub-wide daily cost cap (EPIC-P2 §3) — omitted/null means no
-     * cap, the exact pre-T2.7 behavior. */
-    dailyCapUsd: number | null = null,
-    /** T4.1/ADR-0009: fire-and-forget digest consumers, called once per
-     * completed session. Empty array (default) is the exact pre-T4.1
-     * behavior — no digests, no new network egress unless explicitly
-     * configured (same "default off" principle as the MCP gateway, OD-2). */
-    reportingSinks: ReportingSink[] = [],
-    observability: SessionManagerObservability = {},
-    /** Read-only opencode mirror (ADR-0011 Erweiterung): the data dir whose
-     * opencode.db mirror sessions read. Defaults to the same dir the
-     * discovery scan uses; tests inject their own fixture dir. */
-    mirrorDataDir: string = defaultOpencodeDataDir(),
-    /** ADR-0033: the mode new sessions start in, where the adapter offers it. */
-    defaultPermissionMode: string | null = null,
-    /** EPIC-P67 / ADR-0088 Stufe 1: effektive Main-Sync-Einstellungen für
-     * ein Projekt (global + Projekt-Override, vom Aufrufer aufgelöst).
-     * Weglassen = exakt das Vor-P67-Verhalten: Basis ist der lokale HEAD. */
-    mainSyncSettings?: (projectPath: string) => MainSyncSettings,
-    /** BUG-0272 (ADR-0116): Pforte für Einzelslot-Modell-Endpoints. Weht der Hub
-     * sie ein, bleiben Züge in der Warteschlange, solange der Endpoint belegt ist —
-     * statt dass sich zwei Sitzungen im gemeinsamen KV-Kontext verdrängen. */
-    pforte?: Pforte,
-  ) {
+  /**
+   * EPIC-P101 T101.19: ein Options-Objekt statt Positionsparametern.
+   * Nachinjektion (Tool-Rechte, Workspace-Freigaben, KI-Titel, Notifier)
+   * kommt mit — Composition bindet in `composition/sessions.ts`.
+   */
+  constructor(opts: SessionManagerOptions) {
+    const db = opts.db;
+    const store = opts.events;
+    const registry = opts.adapters;
+    const runner = opts.workers;
+    const clock = opts.clock ?? systemClock;
+    const heartbeatIntervalMs = opts.heartbeatIntervalMs ?? DEFAULT_HEARTBEAT_MS;
+    const worktrees = opts.workplace ?? undefined;
+    const approvals = opts.approvals ?? undefined;
+    const dailyCapUsd = opts.dailyCapUsd ?? null;
+    const reportingSinks = opts.reportingSinks ?? [];
+    const observability = opts.observability ?? {};
+    const mirrorDataDir = opts.mirrorDataDir ?? defaultOpencodeDataDir();
+    const defaultPermissionMode = opts.defaultPermissionMode ?? null;
+    const mainSyncSettings = opts.mainSyncSettings ?? undefined;
+    const pforte = opts.pforte ?? undefined;
+
     this.autoResumeInterrupted = observability.autoResumeInterrupted ?? true;
     this.activityTracker = new SessionActivities({
       session: (id) => this.live.get(id),
@@ -210,9 +178,9 @@ export abstract class SessionManagerRuntime {
       },
     });
     this.defaultPermissionMode = defaultPermissionMode;
-    this.mainSyncSettings = mainSyncSettings;
-    this.queue = new SessionQueue(db);
-    this.pforte = pforte;
+    this.mainSyncSettings = mainSyncSettings ?? undefined;
+    this.queue = createSessionQueue(db, clock);
+    this.pforte = pforte ?? undefined;
     // Wird ein Platz frei, dürfen die wartenden Sitzungen dieses Endpoints wieder
     // an die Reihe — sonst bliebe die Warteschlange liegen, bis jemand zufällig
     // eine neue Eingabe schickt.
@@ -228,8 +196,18 @@ export abstract class SessionManagerRuntime {
     this.store = store;
     this.registry = registry;
     this.runner = runner;
-    this.worktrees = worktrees;
-    this.approvals = approvals;
+    this.repo = opts.repo ?? new SqliteSessionRepository(db);
+    this.queries = new SessionQueries({
+      repo: this.repo,
+      live: this.live,
+      runner: this.runner,
+      store: this.store,
+      worktrees: worktrees ?? undefined,
+      usageByAdapter: this.usageByAdapter,
+      turnMetricStore: this.turnMetricStore,
+    });
+    this.worktrees = worktrees ?? undefined;
+    this.approvals = approvals ?? undefined;
     this.workspaceServices = new ServiceSupervisor(db, store, store.directory());
     this.workspaces = new WorkspaceRuntime(db, store, this.workspaceServices);
     this.manifestApprovals = new ManifestApprovalStore(db);
@@ -246,7 +224,7 @@ export abstract class SessionManagerRuntime {
         context: (session) => this.makeContext(session),
         persist: (record) => this.persist(record),
       },
-      dailyCapUsd,
+      dailyCapUsd, clock,
     );
     this.flow = new ApprovalFlow(
       {
@@ -260,14 +238,15 @@ export abstract class SessionManagerRuntime {
         // A person released this request in the approval queue.
         createSession: (spec, actor) => this.create(spec, actor, { allowSecrets: true }),
         stopSession: (sessionId, actor) => this.stop(sessionId, actor),
+        // park über öffentliche Fassade (SessionManager.steer → Use Case → parkImpl)
         parkSession: (sessionId, actor) => this.steer(sessionId, { kind: "park" }, actor),
         resolveWorkspaceSetup: (op, decidedByLabel) => this.resolveWorkspaceSetup(op, decidedByLabel),
         saveArtifact: (sessionId, path, actor) => this.saveArtifact(sessionId, path, actor),
       },
-      approvals,
+      approvals ?? undefined,
       this.operationStore,
     );
-    this.reportingSinks = reportingSinks;
+    this.reportingSinks = reportingSinks; this.sessionSummary = opts.sessionSummary;
     this.logger = observability.logger ?? createConsoleLogger();
     this.metrics = observability.metrics;
     this.recoveryBudgetMs = observability.recoveryBudgetMs ?? 3000;
@@ -278,13 +257,29 @@ export abstract class SessionManagerRuntime {
     // already surfaces via WorkerProcess.onExit (see makeContext below),
     // but "down" per the adapter's own health check (hung, degraded,
     // unreachable) needs an active probe — that's what onExit can't see.
-    this.heartbeatTimer = setInterval(() => void this.runHeartbeat(), heartbeatIntervalMs);
+    this.heartbeatTimer = setInterval(() => void this.runHeartbeatImpl(), heartbeatIntervalMs);
     this.heartbeatTimer.unref();
+
+    this.workspaceApprovals = opts.workspaceApprovals ?? undefined;
+    this.tools = opts.toolPermissions ? this.createToolPermissions(opts.toolPermissions) : undefined;
+    this.titleModel = opts.aiTitles ?? undefined;
+    if (opts.notifier) {
+      const n = opts.notifier;
+      this.notificationListeners.push(typeof n === "function" ? n : (msg) => n.notify(msg));
+    }
+    this.artifacts = opts.artifacts ?? undefined;
+    this.accessFile = opts.access?.file;
+    this.accessCommand = opts.access?.command;
+    this.accessNotices = this.accessFile && new AccessNotices({
+      file: this.accessFile,
+      told: (sessionId, kind, name) =>
+        this.db.prepare("SELECT 1 FROM notifications WHERE session_id = ? AND kind = ? AND json_extract(params, '$.name') = ? LIMIT 1").get(sessionId, kind, name) !== undefined,
+    });
   }
 
   /** Exposed for tests — same logic the timer runs, without waiting out
    * the real interval. */
-  async runHeartbeat(): Promise<void> {
+  protected async runHeartbeatImpl(): Promise<void> {
     if (this.shuttingDown || this.heartbeatRunning) return; // don't overlap a slow previous tick
     this.heartbeatRunning = true;
     try {
@@ -387,24 +382,15 @@ export abstract class SessionManagerRuntime {
    * or null when this adapter has never emitted one (never guessed, never
    * a stale 0 — "null" reads as "no observation yet", not "no usage"). */
   getAdapterUsage(adapterId: string): AdapterUsageSnapshot | null {
-    return this.usageByAdapter.get(adapterId) ?? null;
+    return this.queries.getAdapterUsage(adapterId);
   }
 
   list(): SessionRecord[] {
-    return (
-      this.db
-        .prepare("SELECT * FROM sessions ORDER BY created_at DESC")
-        .all() as unknown as SessionRow[]
-    ).map(rowToRecord);
+    return this.queries.list();
   }
 
   sessionCounts(): { live: number; total: number; byStatus: Record<string, number> } {
-    const records = this.list();
-    const byStatus: Record<string, number> = {};
-    for (const record of records) {
-      byStatus[record.status] = (byStatus[record.status] ?? 0) + 1;
-    }
-    return { live: this.live.size, total: records.length, byStatus };
+    return this.queries.sessionCounts();
   }
 
   /**
@@ -440,20 +426,15 @@ export abstract class SessionManagerRuntime {
   }
 
   async hasLiveWorker(sessionId: string): Promise<boolean> {
-    const workers = await this.runner.list();
-    // T17.6: marker first; the name stays for runners/workers without one.
-    return workers.some((worker) => worker.sessionId === sessionId || worker.name === sessionId);
+    return this.queries.hasLiveWorker(sessionId);
   }
 
   get(sessionId: string): SessionRecord | undefined {
-    const row = this.db
-      .prepare("SELECT * FROM sessions WHERE id = ?")
-      .get(sessionId) as unknown as SessionRow | undefined;
-    return row ? rowToRecord(row) : undefined;
+    return this.queries.get(sessionId);
   }
 
   openActivities(sessionId: string): SessionActivity[] {
-    return [...(this.live.get(sessionId)?.activities.values() ?? [])];
+    return this.queries.openActivities(sessionId);
   }
 
   /** T2.2: the real, live working directory for a session — the worktree
@@ -462,14 +443,7 @@ export abstract class SessionManagerRuntime {
    * not always the raw project path. Undefined only for a session id the
    * manager has never seen (never created, never recovered). */
   workdirOf(sessionId: string): string | undefined {
-    const live = this.live.get(sessionId);
-    if (live) return live.workdir;
-    // Stopped sessions load only when opened (BUG-0018) — their worktree is
-    // still the place the session worked in.
-    const record = this.get(sessionId);
-    if (!record) return undefined;
-    const worktree = record.worktreeSha !== null && this.worktrees ? this.worktrees.pathFor(sessionId) : null;
-    return worktree && existsSync(worktree) ? worktree : record.project;
+    return this.queries.workdirOf(sessionId);
   }
 
   /** T7.6: hub-side work (registered actions) in a live session's timeline.
@@ -482,12 +456,10 @@ export abstract class SessionManagerRuntime {
   }
 
   require(sessionId: string): SessionRecord {
-    const rec = this.get(sessionId);
-    if (!rec) throw new Error(`unknown session ${sessionId}`);
-    return rec;
+    return this.queries.require(sessionId);
   }
 
-  private readonly notificationListeners: ((n: HubNotification) => unknown)[] = [];
+  protected readonly notificationListeners: ((n: HubNotification) => unknown)[] = [];
   /** BUG-0226: letzter Retention-Kapp-Lauf über `notifications` (Wall-Clock, nur Drossel). */
   private notificationsPrunedAt = 0;
 
@@ -635,7 +607,7 @@ export abstract class SessionManagerRuntime {
     return this.storeNotification("", draft);
   }
 
-  private storeNotification(sessionId: string, draft: NotificationDraft, action?: NotificationAction | null): HubNotification {
+  protected storeNotification(sessionId: string, draft: NotificationDraft, action?: NotificationAction | null): HubNotification {
     const ts = new Date().toISOString();
     const res = this.db
       .prepare("INSERT INTO notifications (session_id, level, title, detail, kind, created_at, action, message_key, params) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
@@ -688,14 +660,10 @@ export abstract class SessionManagerRuntime {
     return this.operationStore;
   }
 
-  /**
-   * T7.2 / ADR-0018 §3: native tool permissions. The server wires the
-   * approval service (always, independent of `requireStepApprovals`) and
-   * the bridge that lets a provider ask.
-   */
-  enableToolPermissions(gate: ToolGate): void {
+  /** T7.2 / ADR-0018 — Production: SessionManagerOptions.toolPermissions (T101.19). */
+  private createToolPermissions(gate: ToolGate): ToolPermissions {
     this.flow.useHumanGate(gate.approvals);
-    this.tools = new ToolPermissions(
+    return new ToolPermissions(
       {
         session: (id) => this.live.get(id),
         setStatus: (session, status) => this.setStatus(session, status),
@@ -706,38 +674,10 @@ export abstract class SessionManagerRuntime {
     );
   }
 
-  /**
-   * EPIC-P29 / ADR-0051 §2: die Manifest-Freigabe läuft über die echte,
-   * immer vorhandene Queue — der Server verdrahtet sie unabhängig von
-   * `requireStepApprovals` (gleiche Figur wie enableToolPermissions).
-   */
-  enableWorkspaceApprovals(approvals: ApprovalService): void {
-    this.workspaceApprovals = approvals;
-  }
-
-  /** EPIC-P92 (ADR-0130): Ergebnis-Suche am Zugende — der Hub verdrahtet sie wie die anderen Fähigkeiten. */
-  enableArtifacts(collector: ArtifactCollector): void {
-    this.artifacts = collector;
-  }
-
   /** EPIC-P97 T97.3: the refusal for a text containing a secret; null when it may pass. */
   secretHold(input: unknown): SecretHeldError | null {
     // state() re-reads a changed file first, so a value entered just now is known.
     return this.accessFile ? secretHold(this.accessFile.state().path, input) : null;
-  }
-
-  /**
-   * EPIC-P97: hold messages with secrets, report missing accesses and unstored
-   * secrets. `command` runs hubctl; with it, sessions learn how to use entries.
-   */
-  enableAccess(file: { state(): AccessState }, command?: string): void {
-    this.accessFile = file;
-    this.accessCommand = command;
-    this.accessNotices = new AccessNotices({
-      file,
-      told: (sessionId, kind, name) =>
-        this.db.prepare("SELECT 1 FROM notifications WHERE session_id = ? AND kind = ? AND json_extract(params, '$.name') = ? LIMIT 1").get(sessionId, kind, name) !== undefined,
-    });
   }
 
   /**
@@ -885,7 +825,7 @@ export abstract class SessionManagerRuntime {
 
 
   async tail(sessionId: string, afterSeq: number, limit?: number): Promise<NormalizedEvent[]> {
-    return this.store.tail(sessionId, afterSeq, limit);
+    return this.queries.tail(sessionId, afterSeq, limit);
   }
 
   private readonly originScan = new Map<string, number>();
@@ -924,25 +864,16 @@ export abstract class SessionManagerRuntime {
    * landen nie komplett im Speicher.
    */
   async tokenTotals(sessionId: string, pageSize = 1000): Promise<SessionTokenTotals & { lastSeq: number }> {
-    const tally = createTokenTally();
-    let after = 0;
-    for (;;) {
-      const page = await this.store.tail(sessionId, after, pageSize);
-      if (page.length === 0) break;
-      tally.add(page);
-      after = page[page.length - 1]!.seq;
-      if (page.length < pageSize) break;
-    }
-    return { ...tally.result(), lastSeq: after };
+    return this.queries.tokenTotals(sessionId, pageSize);
   }
 
   async readBlob(sessionId: string, hash: string): Promise<Buffer> {
-    return this.store.readBlob(sessionId, hash);
+    return this.queries.readBlob(sessionId, hash);
   }
 
   /** EPIC-P40 (ADR-0064 §5): Orchestrierungs-Ergebnisse > 4 KB als Blob (K5) — gleiche Ablage wie ctx.blob. */
   async writeBlobRef(sessionId: string, data: string | Uint8Array): Promise<string> {
-    return blobRefToString(await this.store.writeBlob(sessionId, data));
+    return this.queries.writeBlobRef(sessionId, data);
   }
 
   /**
@@ -1002,35 +933,25 @@ export abstract class SessionManagerRuntime {
 
   /** Rebuilds one session's turn measurements from its event stream (idempotent). */
   private async recordTurnMetrics(sessionId: string): Promise<void> {
-    const record = this.live.get(sessionId)?.record ?? this.list().find((r) => r.id === sessionId);
-    if (!record) return;
-    const turns = deriveTurnMetrics(await this.store.replay(sessionId), { sessionId, adapter: record.adapter, model: record.model });
-    this.turnMetricStore.replaceSession(sessionId, turns);
+    await this.queries.recordTurnMetrics(sessionId);
   }
 
   /** K7 recovery path for turn measurements: sessions without rows are rebuilt from JSONL, one at a time. */
   async backfillTurnMetrics(): Promise<number> {
-    let rebuilt = 0;
-    for (const record of this.list()) {
-      if (this.turnMetricStore.hasSession(record.id)) continue;
-      await this.recordTurnMetrics(record.id);
-      if (this.turnMetricStore.hasSession(record.id)) rebuilt++;
-    }
-    return rebuilt;
+    return this.queries.backfillTurnMetrics();
   }
 
   /** Typical duration of a turn for this session's adapter/model — null for an unknown session. */
   runEstimate(sessionId: string): RunEstimate | null {
-    const record = this.live.get(sessionId)?.record ?? this.list().find((r) => r.id === sessionId);
-    return record ? this.turnMetricStore.estimate(record.adapter, record.model, sessionId) : null;
+    return this.queries.runEstimate(sessionId);
   }
 
   turnMetrics(sessionId: string): TurnMetric[] {
-    return this.turnMetricStore.listBySession(sessionId);
+    return this.queries.turnMetrics(sessionId);
   }
 
   turnMetricsSummary(): ReturnType<TurnMetricStore["summary"]> {
-    return this.turnMetricStore.summary();
+    return this.queries.turnMetricsSummary();
   }
 
   evaluation(sessionId: string): Promise<EvalResult | null> {
@@ -1378,11 +1299,6 @@ export abstract class SessionManagerRuntime {
     await this.setStatus(session, idle ? "idle" : "working");
   }
 
-  /** EPIC-P15 T15.5: model for short AI titles. Absent: titles come from the prompt only. */
-  enableAiTitles(model: PlannerModelConfig | undefined): void {
-    this.titleModel = model;
-  }
-
   protected async requestFocusTitle(sessionId: string): Promise<string | null> {
     if (!this.titleModel) throw new Error("Kein Modell für Namensvorschläge konfiguriert");
     const events = await this.store.replay(sessionId);
@@ -1626,7 +1542,7 @@ export abstract class SessionManagerRuntime {
   }
 
   protected persist(record: SessionRecord): void {
-    persistRecord(this.db, record);
+    this.repo.persist(record);
   }
 
 

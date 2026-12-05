@@ -8,7 +8,9 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { StatisticsReport } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
-import { StatisticsService } from "../../../src/modules/statistics/statistics.service.ts";
+import { StatisticsService } from "../../../src/features/statistics/presentation/statistics.service.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /**
  * EPIC-P56 T56.3: GET /api/statistics — nur Aggregate aus dem Rollup-Cache,
@@ -26,9 +28,13 @@ describe("GET /api/statistics (EPIC-P56)", () => {
     registry.register("dummy", createDummy, { eventsPerSecond: 50, autoStopAfterEvents: 6 });
     const tokens = new TokenService(db);
     token = tokens.issue("pixel").token;
-    sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
-    return await createHubApp({
-      sessions,
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(dir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
+    return await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

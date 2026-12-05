@@ -21,7 +21,12 @@ describe("session titles for the overview", () => {
     const db = new HubDatabase(dbFile);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
-    const manager = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
       const withPrompt = await manager.create({ adapter: "dummy", project: dir, prompt: "Baue ein Tetris" });
       expect(withPrompt.title).toBe("Baue ein Tetris");
@@ -31,7 +36,12 @@ describe("session titles for the overview", () => {
       expect(manager.get(empty.id)?.title).toBe("Jetzt die Tests");
       await manager.shutdown();
       const reopened = new HubDatabase(dbFile);
-      const again = new SessionManager(reopened, new EventStore(dir), registry, new ProcessRunner());
+      const again = new SessionManager({
+                                         db: reopened,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
       expect(again.get(withPrompt.id)?.title).toBe("Baue ein Tetris");
       reopened.close();
     } finally {

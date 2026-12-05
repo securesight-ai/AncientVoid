@@ -61,7 +61,12 @@ describe("ADR-0018: the server refuses what a harness can't do", () => {
     };
     const registry = new AdapterRegistry();
     registry.register("observer", () => adapter);
-    const sessions = new SessionManager(new HubDatabase(":memory:"), new EventStore(root), registry, new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: new HubDatabase(":memory:"),
+                                          events: new EventStore(root),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                        });
     try {
       await expect(sessions.create({ adapter: "observer", project: root, model: "gpt" })).rejects.toThrow("observer kann beim Start kein Modell wählen.");
       expect(calls).toEqual([]);

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadOrCreateTeamIdentity, newPairingWindow, spkiSha256Hex, createTeamInvite, checkCode, pairingComplete, type TeamTlsMaterial } from "@ancientvoid/core";
-import { startPairingServer, joinOverPairing } from "../../../src/modules/team/pairing-server.ts";
+import { startPairingServer, joinOverPairing } from "../../../src/features/team/presentation/pairing-server.ts";
 
 /**
  * EPIC-P83 T83.3 (ADR-0118 §7): Kopplungszweck gegen echte Sockets —

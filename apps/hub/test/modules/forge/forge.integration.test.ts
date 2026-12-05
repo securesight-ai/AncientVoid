@@ -9,7 +9,9 @@ import { basicFeatures, type Adapter, type AdapterContext, type SteerInput } fro
 import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService, WorktreeManager } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { ForgeService } from "../../../src/modules/forge/forge-service.ts";
+import { ForgeService } from "../../../src/features/forge/presentation/forge-service.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 const execAsync = promisify(execFile);
 
@@ -70,13 +72,18 @@ describe("forge routes (integration, glab-Stub)", () => {
     const store = new EventStore(join(base, "hub", "sessions"));
     const registry = new AdapterRegistry();
     registry.register("rec", () => recordingAdapter());
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner(), undefined, new WorktreeManager(join(base, "hub", "worktrees")));
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: store,
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                          workplace: new WorktreeManager(join(base, "hub", "worktrees")),
+                                        });
     await sessions.recoverAll();
     const tokens = new TokenService(db);
     const issued = tokens.issue("test-device").token;
     const forge = new ForgeService({ dataRoot: join(base, "hub"), command: stub, cacheTtlMs: 0 });
-    const built = await createHubApp({
-      sessions,
+    const built = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

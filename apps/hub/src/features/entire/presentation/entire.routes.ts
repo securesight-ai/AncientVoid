@@ -1,0 +1,41 @@
+import { resolve } from "node:path";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { EntireService } from "@ancientvoid/core";
+import { projectTarget } from "../../../platform/project-target.ts";
+import type { RouteContext } from "../../../route-context.ts";
+
+/**
+ * ADR-0132: Entire neben der Git-Seite, nur lesend. „Nicht verbunden“ ist ein
+ * Zustand (200 mit `ok: false`), kein Fehler — die Git-Seite bleibt nutzbar.
+ * Zielwahl wie `/api/git-graph`.
+ */
+export function registerEntireRoutes(app: FastifyInstance, ctx: RouteContext): void {
+  const { deps } = ctx;
+  const service = deps.dataDir
+    ? new EntireService({ root: resolve(deps.dataDir, "entire-cwd"), log: (line) => app.log.warn(line) })
+    : null;
+
+  async function read(req: FastifyRequest, reply: FastifyReply, ask: (entire: EntireService, root: string) => Promise<unknown>): Promise<unknown> {
+    if (!service) return reply.code(501).send({ error: "Entire braucht ein Datenverzeichnis" });
+    const root = await projectTarget(ctx, req, reply);
+    if (!root) return reply;
+    try {
+      return await ask(service, root);
+    } catch (err) {
+      if (err instanceof RangeError) return reply.code(400).send({ error: err.message });
+      throw err;
+    }
+  }
+
+  app.get("/api/entire/trails", (req, reply) => read(req, reply, (entire, root) => entire.trails(root)));
+
+  app.get("/api/entire/timeline", (req, reply) => {
+    const q = req.query as { trail?: string; branch?: string };
+    return read(req, reply, (entire, root) => entire.timeline(root, Number(q.trail), q.branch ?? ""));
+  });
+
+  app.get("/api/entire/checkpoints/:id", (req, reply) => {
+    const { id } = req.params as { id: string };
+    return read(req, reply, (entire, root) => entire.checkpoint(root, id));
+  });
+}

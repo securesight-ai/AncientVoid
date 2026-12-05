@@ -9,6 +9,11 @@ const control = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const prompt = process.argv.at(-1) ?? "";
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const write = (file, doc) => writeFileSync(file, `${JSON.stringify(doc, null, 2)}\n`);
+const overwrite = (file, text) => {
+  writeFileSync(file, text);
+  git("add", "--", file);
+  git("commit", "-q", "-m", `agent: ${file}`);
+};
 const commit = (file, text) => {
   const dir = file.split("/").slice(0, -1).join("/");
   if (dir) mkdirSync(dir, { recursive: true });
@@ -78,9 +83,15 @@ else {
   rmSync("uncommitted.txt", { force: true });
   if (control.work === "conflict" && turn === 1) moveBase();
   const lines = control.work === "big" ? 500 : 2;
-  commit(control.work === "ci" ? ".github/workflows/ci.yml" : "src/change.txt", "line\n".repeat(lines));
+  commit(control.work === "ci" ? ".github/workflows/ci.yml" : "src/change.txt", (control.work === "gated" ? "bad\n" : "line\n").repeat(lines));
   if (control.work === "binary") commit("src/image.bin", "\0\0\0");
   if (control.work === "conflict") commit("src-konflikt.txt", "agent\n");
+  if (control.work === "weaken") { writeFileSync("test/basis.test.ts", "expect(1).toBe(1);\n"); git("add", "--", "test/basis.test.ts"); git("commit", "-q", "-m", "agent: test"); }
+  if (control.work === "scripts") overwrite("package.json", `${JSON.stringify({ name: "p", scripts: { test: "vitest run", "check:knip": "true", build: "tsc" } }, null, 2)}\n`);
+  if (control.work === "scripts-free") overwrite("package.json", `${JSON.stringify({ name: "p", scripts: { test: "vitest run", "check:knip": "knip", build: "tsc -b" } }, null, 2)}\n`);
+  if (control.work === "weaken-umlaut") { writeFileSync("test/büro.test.ts", "expect(1).toBe(1);\n"); git("add", "--", "test/büro.test.ts"); git("commit", "-q", "-m", "agent: test"); }
+  if (control.work === "delepic") { git("rm", "-q", "--", "epics/EPIC-X-beispiel.md"); git("commit", "-q", "-m", "agent: epic weg"); }
+  if (control.work === "githooks") commit(".githooks/pre-push", "exit 0\n");
   if (control.work === "guard") commit("scripts/check-x.mjs", "// gelockert\n");
   if (control.work === "dirty") writeFileSync("uncommitted.txt", "x\n");
   if (control.work === "pushmain") git("push", "-q", "origin", "HEAD:main");

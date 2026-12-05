@@ -53,7 +53,12 @@ describe("BUG-0048 waiting_approval ohne offene Freigabe", () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-heal-"));
     const { registry, ctxs } = setup();
     const db = new HubDatabase(":memory:");
-    const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: new EventStore(dir),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                        });
     try {
       const rec = await sessions.create({ adapter: "talky", project: dir });
       (sessions as unknown as Internals).live.get(rec.id)!.record.status = "waiting_approval"; // wie nach einem Neustart mitten in einer Freigabe
@@ -69,8 +74,13 @@ describe("BUG-0048 waiting_approval ohne offene Freigabe", () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-heal-open-"));
     const { registry, ctxs } = setup();
     const db = new HubDatabase(":memory:");
-    const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
-    sessions.enableToolPermissions({ approvals: new ApprovalService(db), timeoutMs: 60_000 });
+    const sessions = new SessionManager({
+      db,
+      events: new EventStore(dir),
+      adapters: registry,
+      workers: new ProcessRunner(),
+      toolPermissions: { approvals: new ApprovalService(db), timeoutMs: 60_000 },
+    });
     try {
       const rec = await sessions.create({ adapter: "talky", project: dir });
       const asked = await (sessions as unknown as { tools: { request(id: string, r: unknown): Promise<{ ok: boolean }> } }).tools.request(rec.id, { toolName: "Bash", input: { command: "ls" } });
@@ -90,14 +100,24 @@ describe("BUG-0048 waiting_approval ohne offene Freigabe", () => {
     const file = join(dir, "hub.db");
     const first = setup();
     const db1 = new HubDatabase(file);
-    const s1 = new SessionManager(db1, new EventStore(dir), first.registry, new ProcessRunner());
+    const s1 = new SessionManager({
+                                    db: db1,
+                                    events: new EventStore(dir),
+                                    adapters: first.registry,
+                                    workers: new ProcessRunner(),
+                                  });
     const rec = await s1.create({ adapter: "talky", project: dir });
     (s1 as unknown as Internals).live.get(rec.id)!.record.status = "waiting_approval";
     await s1.setMeta(rec.id, { pinned: false }); // schreibt den Zustand in die Datenbank
     await s1.shutdown({ keepWorkers: true });
 
     const second = setup();
-    const s2 = new SessionManager(new HubDatabase(file), new EventStore(dir), second.registry, new ProcessRunner());
+    const s2 = new SessionManager({
+                                    db: new HubDatabase(file),
+                                    events: new EventStore(dir),
+                                    adapters: second.registry,
+                                    workers: new ProcessRunner(),
+                                  });
     try {
       expect(s2.get(rec.id)?.status).toBe("waiting_approval");
       await s2.recoverAll();

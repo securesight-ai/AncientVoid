@@ -87,7 +87,9 @@ const GLOBAL: Entry[] = [
   { id: "G01", name: "Start", from: "#/einstellungen", reach: async (c) => { await c.tap(dock(c, "Start")); await expect(c.page.locator(".dashboard")).toBeVisible(); } },
   { id: "G02", name: "Neue Session", from: "start", reach: async (c) => { await c.tap(dock(c, "Neue Session")); await expect(c.page.getByRole("button", { name: "Starten" })).toBeVisible(); } },
   { id: "G04", name: "Entdeckt über den Chip „Gefunden“", from: "start", reach: async (c) => { await c.tap(c.page.locator(".dashboard-summary").getByRole("button", { name: "Gefunden" })); await expect(c.page.locator(".discovery")).toBeVisible(); } },
-  { id: "G05", name: "Medien", from: "start", reach: async (c) => { await nav(c, "Medien"); await expect(c.page.locator(".media-caps")).toBeVisible(); } },
+  { id: "G05", name: "Medien", from: "start", reach: async (c) => { await nav(c, "Medien"); await expect(c.page).toHaveURL(/#\/medien$/); await expect(c.page.locator(".ui-empty").filter({ hasText: "nicht verfügbar" }).first()).toBeVisible(); } },
+  // EPIC-P104 (#775): Die Analyse ist eine eigene Seite; die Fähigkeits-Chips stehen dort, der Medien-Hub führt die Registry-Reiter.
+  { id: "G85", name: "Analyse", from: "start", reach: async (c) => { await nav(c, "Analyse"); await expect(c.page.locator(".media-caps")).toBeVisible(); } },
   { id: "G06", name: "Swarms", from: "start", reach: async (c) => { await c.tap(dock(c, "Swarms")); await expect(c.page.getByTestId("swarms-pane").first()).toBeVisible(); } },
   { id: "G07", name: "Notizen", from: "start", reach: async (c) => { await nav(c, "Notizen"); await expect(c.page).toHaveURL(/#\/notizen$/); await expect(c.page.locator(".vault-pane, .vault-picker, .files-error, .empty").first()).toBeVisible({ timeout: 20_000 }); } },
   { id: "G08", name: "Automationen", from: "start", reach: async (c) => { await nav(c, "Automationen"); await expect(c.page.getByTestId("automations-pane")).toBeVisible(); } },

@@ -2,8 +2,8 @@
 
 **Art:** tutorial
 
-Stand 2026-12-02 (Review der beobachteten Bereiche: `setup.sh`, `hubctl`, PWA-Dock,
-Tailscale-Skript — Ablauf hält; die neuen Werkzeugseiten Fabric und Entwürfe ändern den Erststart nicht). Der Erststart führt vom Setup-Wizard über den Device-Token
+Stand 2026-12-05 (Review der beobachteten Bereiche: `setup.sh`, `hubctl`, PWA-Dock,
+Tailscale-Skript — Ablauf hält; die neuen Werkzeugseiten Fabric und Entwürfe ändern den Erststart nicht; Stop-Knopf heißt „Stop“, nicht „Stopp“). Der Erststart führt vom Setup-Wizard über den Device-Token
 zur ersten Session mit dem eingebauten Übungsagenten. Titel und ursprünglicher
 Auftrag lassen sich durch Antippen im Sitzungskopf vollständig lesen. In der
 Übersicht bleiben die Karten unverändert; verfügbare VCS-Kürzel sitzen unten
@@ -132,7 +132,7 @@ los und beruhigt sich dann von selbst. Schreibe im Eingabefeld eine
 Nachricht und tippe **Weiter** — während er erzählt, heißt der Knopf
 **Vormerken** und deine Nachricht wartet, bis der Zug endet. Gesendet
 erscheint sie im Verlauf — du hast den Agenten vom Handy aus gesteuert.
-Mit **Stopp** beendest du den Lauf.
+Mit **Stop** beendest du den Lauf.
 
 Geschafft. Der Übungsagent verlangt keine Freigaben; das siehst du erst mit
 einem echten Agenten (Schritt „Weiter“).

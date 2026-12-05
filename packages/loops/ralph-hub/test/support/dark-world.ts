@@ -64,6 +64,10 @@ export class DarkWorld {
     mkdirSync(join(this.dir, "epics"));
     writeFileSync(join(this.dir, "epics", "EPIC-X-beispiel.md"), "# EPIC-X\n\n**Status:** freigegeben\n\n## Aufgaben\n\n- [ ] **T1.1** Erste\n\n## Akzeptanzkriterien\n\n- Erste tut etwas.\n");
     writeFileSync(join(this.dir, "src-konflikt.txt"), "start\n");
+    writeFileSync(join(this.dir, "package.json"), `${JSON.stringify({ name: "p", scripts: { test: "vitest run", "check:knip": "knip", build: "tsc" } }, null, 2)}\n`);
+    mkdirSync(join(this.dir, "test"));
+    writeFileSync(join(this.dir, "test", "basis.test.ts"), "expect(1).toBe(1);\nexpect(2).toBe(2);\n");
+    writeFileSync(join(this.dir, "test", "büro.test.ts"), "expect(1).toBe(1);\nexpect(2).toBe(2);\n");
     this.git(this.dir, "checkout", "-q", "-b", "main");
     this.git(this.dir, "add", "-A");
     this.git(this.dir, "commit", "-q", "-m", "start");
@@ -79,7 +83,7 @@ export class DarkWorld {
   /** Ein festgelegtes Ziel auf der Basis (Startvertrag): Bug-Datei mit Auftrag, ohne Aufgaben — der Agent plant. */
   defineBug(id = "BUG-0008", text = "Der Export fehlt."): void {
     mkdirSync(join(this.dir, "bugs"), { recursive: true });
-    writeFileSync(join(this.dir, "bugs", `${id.toLowerCase()}-ziel.md`), `# ${id}\n\n${text}\n`);
+    writeFileSync(join(this.dir, "bugs", `${id.toLowerCase()}-ziel.md`), `---\nid: ${id}\nstatus: open\n---\n\n# ${id}\n\n## Erwartet\n\n${text}\n\n## Repro\n\n1. Export aufrufen.\n`);
     this.git(this.dir, "add", "-A");
     this.git(this.dir, "commit", "-q", "-m", "bug");
     this.git(this.dir, "push", "-q", "origin", "main");
@@ -183,7 +187,7 @@ export class DarkWorld {
     const gate = opts.gate === undefined ? this.gate() : opts.gate;
     const mode = opts.mode ?? "dark";
     const handle = await connector.start(
-      { project: this.dir, ...(opts.goal ? { goal: opts.goal } : {}), mode, options: { target: "EPIC-X", defined: "ja", command: this.command(), ...opts.options } },
+      { project: this.dir, ...(opts.goal ? { goal: opts.goal } : {}), mode, options: { target: "EPIC-X", defined: "true", command: this.command(), ...opts.options } },
       ctx,
       {
         resume: opts.resume ?? null,

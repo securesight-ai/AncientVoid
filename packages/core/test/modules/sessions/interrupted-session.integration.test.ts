@@ -8,7 +8,7 @@ import { AdapterRegistry, EventStore, HubDatabase, SessionManager, ApprovalServi
 const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => { for (const dispose of cleanup.splice(0).reverse()) await dispose(); });
 
-async function fixture(options: { persistent?: boolean; native?: boolean; resume?: AdapterResume; auto?: boolean; failResume?: boolean | string; stopGate?: Promise<void>; resumeGate?: Promise<void>; promptless?: boolean } = {}) {
+async function fixture(options: { persistent?: boolean; native?: boolean; resume?: AdapterResume; auto?: boolean; failResume?: boolean | string; stopGate?: Promise<void>; resumeGate?: Promise<void>; promptless?: boolean; withToolPermissions?: boolean } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "av-interrupted-"));
   const db = new HubDatabase(join(dir, "hub.db"));
   const store = new EventStore(dir);
@@ -46,7 +46,18 @@ async function fixture(options: { persistent?: boolean; native?: boolean; resume
   };
   const registry = new AdapterRegistry();
   registry.register(adapter.id, () => adapter);
-  const manager = new SessionManager(db, store, registry, runner, 60_000, undefined, undefined, null, [async summary => { digests.push(summary); }], { autoResumeInterrupted: options.auto ?? false });
+  const manager = new SessionManager({
+                                       db: db,
+                                       events: store,
+                                       adapters: registry,
+                                       workers: runner,
+                                       heartbeatIntervalMs: 60_000,
+                                       dailyCapUsd: null,
+                                       reportingSinks: [async summary => { digests.push(summary); }],
+                                       sessionSummary: buildSessionSummary,
+                                       observability: { autoResumeInterrupted: options.auto ?? false },
+                                       toolPermissions: options.withToolPermissions ? { approvals: new ApprovalService(db), timeoutMs: 60_000 } : undefined,
+                                     });
   cleanup.push(async () => { await manager.shutdown({ keepWorkers: crashed }); db.close(); await rm(dir, { recursive: true, force: true }); });
   const record = await manager.create({ adapter: adapter.id, project: dir, prompt: "work" });
   const events = () => manager.tail(record.id, 0);
@@ -88,7 +99,7 @@ describe("ADR-0074 open work and automatic continuation", () => {
     f.context().turn?.("idle");
     await f.wait(async () => (await f.events()).some(e => e.payload.kind === "session.main_turn_end"));
     await f.crash();
-    const second = new SessionManager(f.db, new EventStore(f.dir), f.registry, f.runner);
+    const second = new SessionManager({ db: f.db, events: new EventStore(f.dir), adapters: f.registry, workers: f.runner });
     cleanup.push(() => second.shutdown({ keepWorkers: true }));
     await second.recoverAll();
     expect(second.get(f.record.id)?.status).toBe("working");
@@ -280,14 +291,13 @@ describe("P27 interruption lifecycle", () => {
   });
 
   it("dead workers after restart are classified within K7, parked/waiting stay unchanged", async () => {
-    const f = await fixture();
+    const f = await fixture({ withToolPermissions: true });
     const parked = await f.manager.create({ adapter: "interrupt-test", project: f.dir, prompt: "park" });
     await f.manager.park(parked.id);
     const waiting = await f.manager.create({ adapter: "interrupt-test", project: f.dir, prompt: "wait" });
-    f.manager.enableToolPermissions({ approvals: new ApprovalService(f.db), timeoutMs: 60_000 });
     await f.manager.requestToolPermission(waiting.id, { toolName: "Bash", input: { command: "ls" } });
     await f.crash();
-    const second = new SessionManager(f.db, new EventStore(f.dir), f.registry, f.runner);
+    const second = new SessionManager({ db: f.db, events: new EventStore(f.dir), adapters: f.registry, workers: f.runner });
     cleanup.push(() => second.shutdown({ keepWorkers: true }));
     const t = performance.now();
     await second.recoverAll();
@@ -306,7 +316,7 @@ describe("P27 interruption lifecycle", () => {
     await f.crash();
     const partial = (await f.events()).filter(e => e.payload.kind !== "session.turn_end");
     await writeFile(join(f.dir, "sessions", f.record.id, "events.jsonl"), partial.map(e => JSON.stringify(e)).join("\n") + "\n");
-    const second = new SessionManager(f.db, new EventStore(f.dir), f.registry, f.runner);
+    const second = new SessionManager({ db: f.db, events: new EventStore(f.dir), adapters: f.registry, workers: f.runner });
     cleanup.push(() => second.shutdown({ keepWorkers: true }));
     await second.recoverAll();
     const events = await second.tail(f.record.id, 0);
@@ -330,7 +340,7 @@ describe("P27 interruption lifecycle", () => {
     await f.crash();
     // The second interruption persisted status, then the hub died before its marker.
     f.db.prepare("UPDATE sessions SET status = 'interrupted' WHERE id = ?").run(f.record.id);
-    const second = new SessionManager(f.db, new EventStore(f.dir), f.registry, f.runner);
+    const second = new SessionManager({ db: f.db, events: new EventStore(f.dir), adapters: f.registry, workers: f.runner });
     cleanup.push(() => second.shutdown({ keepWorkers: true }));
     await second.recoverAll();
     await second.recoverAll();

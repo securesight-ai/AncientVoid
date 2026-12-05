@@ -1,11 +1,12 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { HubApi, PcState } from "../../shared/api.ts";
+import type { PcState } from "../../shared/api.ts";
+import type { SessionAwareApi } from "./application/ports.ts";
 
 const CLOSED: PcState = { open: false };
 
-export function usePcState(api: HubApi, sessionId: string | null): PcState {
-  const [sample, setSample] = useState<{ api: HubApi; sessionId: string; pc: PcState } | null>(null);
+export function usePcState(api: SessionAwareApi, sessionId: string | null): PcState {
+  const [sample, setSample] = useState<{ api: SessionAwareApi; sessionId: string; pc: PcState } | null>(null);
   useEffect(() => {
     if (!sessionId) return;
     let alive = true;

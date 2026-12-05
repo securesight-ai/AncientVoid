@@ -9,6 +9,8 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** EPIC-P46 T46.6–T46.8 (ADR-0058): Zeile/Suche/Archiv/Office, Diagnose + Freigabe, Datei-Feedback. */
 describe("file viewer + diagnostics routes (EPIC-P46)", () => {
@@ -34,8 +36,13 @@ describe("file viewer + diagnostics routes (EPIC-P46)", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
     const tokens = new TokenService(db);
-    sessions = new SessionManager(db, new EventStore(join(dir, "data")), registry, new ProcessRunner());
-    app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data"), trust: new ProjectTrustStore(db) });
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(join(dir, "data")),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data"), trust: new ProjectTrustStore(db) });
     token = tokens.issue("pixel").token;
   });
 

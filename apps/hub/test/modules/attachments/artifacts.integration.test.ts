@@ -7,6 +7,8 @@ import { basicFeatures, type Adapter, type NormalizedEvent } from "@ancientvoid/
 import { AdapterRegistry, AttachmentStore, collectArtifacts, EventStore, HubDatabase, SessionManager, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /**
  * EPIC-P92 T92.3: durch den ganzen Hub — Session über REST, Datei im Arbeitsordner,
@@ -56,12 +58,11 @@ describe("Ergebnisse am Zugende über den Hub (EPIC-P92 T92.3)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("schreiber", () => schreiberAdapter(), {});
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
-    sessions.enableArtifacts({ collect: collectArtifacts });
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner(), artifacts: { collect: collectArtifacts } });
     const tokens = new TokenService(db);
     token = tokens.issue("phone").token;
     const attachments = new AttachmentStore(db, join(dir, "attachments"));
-    app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "testhost", projectRoots: [], attachments });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "testhost", projectRoots: [], attachments });
     await app.listen({ port: 0, host: "127.0.0.1" });
     baseUrl = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
     cleanup.push(async () => {

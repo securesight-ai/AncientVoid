@@ -1,10 +1,42 @@
-import { parseWindowMessage, type WindowTarget } from "../windows/protocol.ts";
 import { accentWarnings, contrastRatio, DEFAULT_APPEARANCE, FONTS, getAppearance, normalizeHex, setAppearance, type Appearance } from "../../app/appearance.ts";
-import { applyTheme, getTheme, type Theme } from "../../app/theme.ts";
-import { LAYOUTS, type Layout } from "../workspace/tiles.ts";
+import { applyTheme, getTheme, subscribeTheme, type Theme } from "../../app/theme.ts";
+
+/** Lokal kopiert (P101 T101.11) — settings importiert nicht aus app/workspace. */
+const LAYOUTS = ["1", "2v", "3v", "2h", "1+2", "2x2"] as const;
+type Layout = (typeof LAYOUTS)[number];
+
+/** Structural window target for device presets (validated without windows/protocol). */
+type WindowTarget = Record<string, unknown> & { kind: string };
+
+/** Kopie der Seitenliste und der Zielprüfung aus app/windows (P101: Kopie je Feature statt Import). Weicht das Original ab, schlägt presets.test.ts an. */
+const TOOL_PAGES = ["settings", "media", "pc", "status", "vault", "swarms", "fabric", "automationen", "statistics", "terminal", "releasenotes", "pentest", "mockups"];
+const VIEW_KINDS = ["changes", "files", "report", "forge", "search", "environment"];
+const text = (v: unknown): v is string => typeof v === "string" && v.length > 0;
+
+function parsePresetWindowTarget(raw: unknown): WindowTarget | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const t = raw as Record<string, unknown>;
+  const host = text(t.hostId) ? { hostId: t.hostId } : {};
+  if (t.kind === "tool") return TOOL_PAGES.includes(t.page as string) ? { kind: "tool", page: t.page as string } : null;
+  if ((t.kind === "session" || t.kind === "graph" || t.kind === "browser" || VIEW_KINDS.includes(t.kind as string)) && text(t.sessionId)) return { kind: t.kind as string, sessionId: t.sessionId, ...host };
+  if (t.kind === "file" && text(t.path) && (text(t.sessionId) || text(t.project))) return text(t.project) ? { kind: "file", project: t.project, path: t.path, ...host } : { kind: "file", sessionId: t.sessionId as string, path: t.path, ...host };
+  if (t.kind === "vault") return text(t.path) ? { kind: "vault", path: t.path } : { kind: "vault" };
+  if (t.kind === "filetree" || t.kind === "device" || t.kind === "queue" || t.kind === "nyx") return { kind: t.kind };
+  return null;
+}
 
 const PRESET_KEY = "ancientvoid.presentation.v1";
-export const PRESET_EVENT = "ancientvoid:presentation";
+
+const presetListeners = new Set<() => void>();
+
+/** P101 T101.12: Modul-lokal statt window-CustomEvent. */
+export function subscribePreset(fn: () => void): () => void {
+  presetListeners.add(fn);
+  return () => {
+    presetListeners.delete(fn);
+  };
+}
+
 export interface WindowGeometry { left: number; top: number; width: number; height: number }
 interface WindowPlacement { target: WindowTarget; geometry: WindowGeometry }
 export interface DevicePreset {
@@ -82,11 +114,11 @@ export function parsePreset(raw: string): DevicePreset {
     if (!Array.isArray(d.windows) || d.windows.length > 12) throw new Error("Maximal zwölf Fenster pro Layout.");
     windows = d.windows.map(raw => {
       const entry = object(raw, ["target", "geometry"]);
-      const target = object(entry.target, ["kind", "sessionId", "hostId", "page", "path"]);
-      const msg = parseWindowMessage({ type: "hello", id: "preset", target });
-      if (!msg || msg.type !== "hello") throw new Error("Ungültiges Fensterziel.");
+      const targetRaw = object(entry.target, ["kind", "sessionId", "hostId", "page", "path"]);
+      const target = parsePresetWindowTarget(targetRaw);
+      if (!target) throw new Error("Ungültiges Fensterziel.");
       const g = object(entry.geometry, ["left", "top", "width", "height"]);
-      return { target: msg.target, geometry: { left: number(g.left, -100000, 100000), top: number(g.top, -100000, 100000), width: number(g.width, 280, 10000), height: number(g.height, 280, 10000) } };
+      return { target, geometry: { left: number(g.left, -100000, 100000), top: number(g.top, -100000, 100000), width: number(g.width, 280, 10000), height: number(g.height, 280, 10000) } };
     });
   }
   return { version: 1, ...(windows ? { windows } : {}), theme, appearance, codeScale: number(d.codeScale, 0.85, 1.3), density: choice(d.density, ["comfortable", "compact"] as const), chatWidth: choice(d.chatWidth, ["full", "readable"] as const), surface, border: number(d.border, 1, 3), radius: number(d.radius, 0, 20), background: background as string | null, layout: { kind: choice(l.kind, LAYOUTS), col, col2, row: number(l.row, 0.2, 0.8), window: { left: number(w.left, -100000, 100000), top: number(w.top, -100000, 100000), width: number(w.width, 280, 10000), height: number(w.height, 280, 10000) } } };
@@ -121,10 +153,10 @@ export function setPreset(p: DevicePreset): void {
   applyTheme(safe.theme);
   setAppearance(safe.appearance);
   applyPresentation(safe);
-  window.dispatchEvent(new CustomEvent(PRESET_EVENT));
+  for (const fn of presetListeners) fn();
 }
 export function initPresentation(): void {
   applyPresentation(getPreset());
-  window.addEventListener("ancientvoid:theme", () => applyPresentation(getPreset()));
+  subscribeTheme(() => applyPresentation(getPreset()));
   window.addEventListener("storage", e => { if (e.key === PRESET_KEY || e.key === "ancientvoid.theme" || e.key === null) applyPresentation(getPreset()); });
 }

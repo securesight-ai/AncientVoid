@@ -1,0 +1,63 @@
+import { t } from "../../../shared/i18n/index.ts";
+import { useEffect, useState } from "preact/hooks";
+import { VCS_ABBREV, VCS_PROVIDER_IDS, type VcsProviderId } from "@ancientvoid/contracts";
+import {
+  subscribeAppearance,
+  DEFAULT_VCS_COLORS,
+  getAppearance,
+  normalizeHex,
+  setAppearance,
+  type Appearance,
+} from "../../../app/appearance.ts";
+import { VCS_LABEL_KEY } from "../../vcs/providers.ts";
+import { SettingRow } from "./parts.tsx";
+import { Button } from "../../../shared/ui/index.ts";
+
+/** ADR-0138: dezente Farben der VCS-Kürzel — Gerätevorliebe unter Darstellung. */
+export function VcsColorSettings() {
+  const [appearance, setState] = useState<Appearance>(getAppearance());
+  useEffect(() => {
+    const sync = () => setState(getAppearance());
+    return subscribeAppearance(() => sync());
+  }, []);
+
+  const setColor = (id: VcsProviderId, hex: string | null) => {
+    setAppearance({ ...appearance, vcsColors: { ...appearance.vcsColors, [id]: hex } });
+  };
+
+  return (
+    <SettingRow label={t("settings.vcs_colors")} hint={t("settings.vcs_colors_hint")}>
+      <div class="vcs-color-list" role="group" aria-label={t("settings.vcs_colors")}>
+        {VCS_PROVIDER_IDS.map((id) => {
+          const current = appearance.vcsColors[id] ?? DEFAULT_VCS_COLORS[id];
+          const custom = typeof appearance.vcsColors[id] === "string";
+          return (
+            <label class="vcs-color-row" key={id}>
+              <span
+                class="vcs-color-swatch"
+                aria-hidden="true"
+                ref={(el) => {
+                  if (el) el.style.background = current;
+                }}
+              />
+              <span class="vcs-color-name">{t(VCS_LABEL_KEY[id])}</span>
+              <span class="mono dim vcs-color-abbrev">{VCS_ABBREV[id]}</span>
+              <input
+                type="color"
+                value={current}
+                aria-label={t(VCS_LABEL_KEY[id])}
+                onInput={(e) => {
+                  const hex = normalizeHex((e.currentTarget as HTMLInputElement).value);
+                  if (hex) setColor(id, hex);
+                }}
+              />
+              <Button disabled={!custom} onClick={() => setColor(id, null)}>
+                {t("settings.vcs_color_reset")}
+              </Button>
+            </label>
+          );
+        })}
+      </div>
+    </SettingRow>
+  );
+}

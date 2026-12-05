@@ -1,6 +1,6 @@
 import type { NormalizedEvent } from "../../shared/ws.ts";
-import type { HubApi } from "../../shared/api.ts";
 import { useEffect, useState } from "preact/hooks";
+import type { SessionClient } from "./application/ports.ts";
 
 export function lastUserPrompt(
   events: readonly NormalizedEvent[],
@@ -36,7 +36,7 @@ export function tailWindow(
 
 /** Die WebSocket-Baseline enthält nur die jüngste Seite. Ältere Aufträge kommen aus JSONL. */
 export async function recoverUserPrompt(
-  api: HubApi,
+  api: Pick<SessionClient, "events">,
   sessionId: string,
   beforeSeq: number,
   cancelled: () => boolean,
@@ -70,7 +70,7 @@ export async function recoverUserPrompt(
 
 export function useRecoveredPrompt(
   events: NormalizedEvent[],
-  api: HubApi,
+  api: Pick<SessionClient, "events">,
   sessionId: string,
 ) {
   const [recovered, setRecovered] = useState<NormalizedEvent | null>(null);

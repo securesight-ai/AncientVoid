@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
 import { Button, Card } from "../../shared/ui/index.ts";
-import type { MediaTab } from "../../shared/api.ts";
+import type { MediaTab } from "@ancientvoid/contracts";
 import { mediaEmbedUrl } from "./embed-url.ts";
 
 /**

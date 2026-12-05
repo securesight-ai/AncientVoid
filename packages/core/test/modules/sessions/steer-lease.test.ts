@@ -13,7 +13,7 @@ describe("steer idempotency and recovery honesty (AC-P5-3 / AC-P5-4)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
-    const manager = new SessionManager(db, store, registry, new ProcessRunner());
+    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const record = await manager.create({ adapter: "dummy", project: dir });
       const first = await manager.steer(record.id, { kind: "prompt", text: "once" }, "phone", {
@@ -58,7 +58,12 @@ describe("steer idempotency and recovery honesty (AC-P5-3 / AC-P5-4)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
-    const manager = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
       const record = await manager.create({ adapter: "dummy", project: dir });
       expect((await manager.steer(record.id, { kind: "prompt", text: "vom Handy" }, "phone", { inputId: "p-1", clientId: "phone" })).ok).toBe(true);
@@ -101,14 +106,19 @@ describe("steer idempotency and recovery honesty (AC-P5-3 / AC-P5-4)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { resumeOnRecover: false, eventsPerSecond: 5, autoStopAfterEvents: 0 });
-    const first = new SessionManager(firstDb, store, registry, new ProcessRunner());
+    const first = new SessionManager({ db: firstDb, events: store, adapters: registry, workers: new ProcessRunner() });
     const record = await first.create({ adapter: "dummy", project: dir });
     expect(record.controlMode).toBe("managed");
 
     const secondDb = new HubDatabase(dbFile);
     const secondRegistry = new AdapterRegistry();
     secondRegistry.register("dummy", createDummy, { resumeOnRecover: false, eventsPerSecond: 5 });
-    const second = new SessionManager(secondDb, new EventStore(dir), secondRegistry, new ProcessRunner());
+    const second = new SessionManager({
+                                        db: secondDb,
+                                        events: new EventStore(dir),
+                                        adapters: secondRegistry,
+                                        workers: new ProcessRunner(),
+                                      });
     try {
       const result = await second.recoverAll();
       expect(result.uncontrolled).toBeGreaterThanOrEqual(1);

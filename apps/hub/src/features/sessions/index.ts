@@ -1,0 +1,46 @@
+/**
+ * EPIC-P101 T101.22 — Sessions-Feature (D4: ein Parameter, Felder Pflicht).
+ */
+import type { FastifyInstance } from "fastify";
+import type { HubMetrics } from "@ancientvoid/contracts";
+import type { SessionsApi } from "./application/ports.ts";
+import { registerCompactionSettingsRoutes } from "./presentation/compaction.routes.ts";
+import { registerHandoverRoutes } from "./presentation/handover.routes.ts";
+import { registerSessionsRoutes } from "./presentation/routes.ts";
+import { TailAccess } from "./presentation/tail-access.ts";
+import { registerWs } from "./presentation/ws.ts";
+import type { RouteContext } from "../../route-context.ts";
+
+export interface SessionsDeps {
+  api: SessionsApi;
+}
+
+export interface SessionsFeature {
+  api: SessionsApi;
+  registerRoutes(app: FastifyInstance, ctx: RouteContext): void;
+  registerWs(
+    app: FastifyInstance,
+    opts: { tokens: ConstructorParameters<typeof TailAccess>[1]; metrics?: HubMetrics },
+  ): TailAccess;
+}
+
+/** D4: genau ein Parameter. */
+export function createSessionsFeature(deps: SessionsDeps): SessionsFeature {
+  const { api } = deps;
+  return {
+    api,
+    registerRoutes(app, ctx) {
+      registerSessionsRoutes(app, ctx);
+      registerCompactionSettingsRoutes(app, ctx);
+      registerHandoverRoutes(app, ctx);
+    },
+    registerWs(app, opts) {
+      const access = new TailAccess(app, opts.tokens);
+      registerWs(app, api, access, opts.metrics);
+      return access;
+    },
+  };
+}
+
+;
+;

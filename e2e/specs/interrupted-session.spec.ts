@@ -62,8 +62,9 @@ test.describe("P27 fehlende Resume-Deklaration", () => {
     const banner = app.getByRole("status", { name: "Session unterbrochen" });
     await expect(banner).toContainText("Fortsetzungsnachricht");
     await expect(banner.getByRole("button", { name: "Weitermachen" })).toBeEnabled();
-    const resumed = await hub.api(`/api/sessions/${id}/resume`, { body: {} });
-    expect(resumed.status).toBe(200);
+    // Wie der Titel: Weitermachen tippen (nicht Hub-API) — sonst hängt der Banner
+    // bei WS-reconnecting, obwohl /resume schon 200/working liefert.
+    await banner.getByRole("button", { name: "Weitermachen" }).click();
     await expect(banner).toHaveCount(0);
     expect((await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status).toBe("working");
   });

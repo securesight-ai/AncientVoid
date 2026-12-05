@@ -72,7 +72,15 @@ const setup = async (dbFile?: string, root?: string, nextTurn = false, steerWait
   const dir = root ?? (await mkdtemp(join(tmpdir(), "ancientvoid-queue-")));
   const { steered, registry, endTurn, refuseNext, hangNext } = fakeAdapter(nextTurn, midTurnInput);
   const db = new HubDatabase(dbFile ?? ":memory:");
-  const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner(), undefined, undefined, undefined, null, [], steerWaitMs === undefined ? {} : { steerWaitMs });
+  const sessions = new SessionManager({
+                                        db: db,
+                                        events: new EventStore(dir),
+                                        adapters: registry,
+                                        workers: new ProcessRunner(),
+                                        dailyCapUsd: null,
+                                        reportingSinks: [],
+                                        observability: steerWaitMs === undefined ? {} : { steerWaitMs },
+                                      });
   return { dir, sessions, steered, endTurn, refuseNext, hangNext, db, registry, done: async () => { await sessions.shutdown(); if (!root) await rm(dir, { recursive: true, force: true }); } };
 };
 
@@ -128,7 +136,7 @@ describe("ADR-0074 durable input delivery", () => {
       const store = new EventStore(f.dir);
       const tail = await store.replay(session.id);
       await store.append(session.id, [{ seq: tail.at(-1)!.seq + 1, ts: new Date().toISOString(), sessionId: session.id, type: "system", summary: "session.queue_submitting", payload: { kind: "session.queue_submitting", queueId: item.id }, blobRef: null }]);
-      restored = new SessionManager(f.db, store, f.registry, new ProcessRunner());
+      restored = new SessionManager({ db: f.db, events: store, adapters: f.registry, workers: new ProcessRunner() });
       await restored.recoverAll();
       expect(restored.queued(session.id)).toContainEqual(expect.objectContaining({ id: item.id, delivery: "unknown" }));
       expect(await restored.sendQueuedNow(session.id, item.id, "phone")).toMatchObject({ ok: false });

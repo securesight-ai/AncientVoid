@@ -49,7 +49,13 @@ describe("EPIC-P38: Arbeitsort", () => {
       async stop() {},
     }));
     const db = new HubDatabase(dbFile ?? ":memory:");
-    const manager = new SessionManager(db, new EventStore(eventsDir), registry, new ProcessRunner(), undefined, new WorktreeManager(out));
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(eventsDir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                         workplace: new WorktreeManager(out),
+                                       });
     return { repo, out, manager, seen, git, db };
   }
 

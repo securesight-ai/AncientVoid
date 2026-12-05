@@ -52,7 +52,7 @@ export class SessionRecovery {
     // Gründe brauchen die globale Konfiguration.
     const limit = interrupt.payload.limit === true;
     if (!limit && !this.host.autoResumeInterrupted()) return;
-    const window = limitWindow(events);
+    const window = limitWindow(events, Date.now());
     if (window.blockedUntil !== undefined) return; // Fenster läuft — still warten, kein Versuch verbraucht
     if (limit && !window.known) {
       await this.host.emit(session, "session.recovery_blocked", { detail: "Der Provider nennt keine Freigabezeit für das Limit — Fenster selbst prüfen und dann weitermachen." });

@@ -29,16 +29,17 @@ const { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService }
 const { ProcessRunner } = await import(join(repoRoot, "packages/workers/src/process.ts"));
 const { createAdapter } = await import(join(repoRoot, "packages/adapters/dummy/src/index.ts"));
 const { createHubApp } = await import(join(repoRoot, "apps/hub/src/index.ts"));
+const { createSessionsFeature } = await import(join(repoRoot, "apps/hub/src/features/sessions/index.ts"));
 
 const dir = await mkdtemp(join(tmpdir(), "ancientvoid-k2t-"));
 const db = new HubDatabase(":memory:");
 const store = new EventStore(dir);
 const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE, autoStopAfterEvents: 0, giantEvery: 0 });
-const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
 const tokens = new TokenService(db);
 const { token } = tokens.issue("k2-tiles");
-const app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, pwaDir: join(repoRoot, "apps/pwa/dist") });
+const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, pwaDir: join(repoRoot, "apps/pwa/dist") });
 await app.listen({ port: 0, host: "127.0.0.1" });
 const baseUrl = `http://127.0.0.1:${app.server.address().port}`;
 

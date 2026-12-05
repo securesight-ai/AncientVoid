@@ -65,7 +65,12 @@ describe("notifications feed (ADR-0015)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("fake", provider);
-    const manager = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
       await mkdir(join(dir, "tetris"));
       const record = await manager.create({ adapter: "fake", project: join(dir, "tetris"), prompt: "Hallo" });
@@ -106,7 +111,12 @@ describe("Fehler benennen erst beim Abbruch (Nutzerfund 2026-11-15)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("fake", provider);
-    const manager = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
       await mkdir(join(dir, "tetris"));
       const record = await manager.create({ adapter: "fake", project: join(dir, "tetris"), prompt: "Hallo" });
@@ -129,7 +139,12 @@ describe("Fehler benennen erst beim Abbruch (Nutzerfund 2026-11-15)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("fake", provider);
-    const manager = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
       await mkdir(join(dir, "tetris"));
       const record = await manager.create({ adapter: "fake", project: join(dir, "tetris"), prompt: "Hallo" });

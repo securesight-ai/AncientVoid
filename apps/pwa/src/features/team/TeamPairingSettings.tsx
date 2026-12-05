@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { hubApi, type TeamPairingStatus, type TeamPeerPin } from "../../shared/api.ts";
-import { SettingRow, SettingsSection } from "../settings/parts.tsx";
+import { SettingRow, SettingsSection } from "./settings-ui.tsx";
 import { Button } from "../../shared/ui/index.ts";
 import { t } from "../../shared/i18n/index.ts";
 

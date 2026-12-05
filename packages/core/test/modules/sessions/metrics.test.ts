@@ -47,7 +47,12 @@ describe("honest session metrics (T7.7, ADR-0023)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("billed", billedSometimes);
-    const manager = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    const manager = new SessionManager({
+                                         db: db,
+                                         events: new EventStore(dir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                       });
     try {
       const record = await manager.create({ adapter: "billed", project: dir, prompt: "KOSTEN bitte" });
       await waitFor(() => manager.get(record.id)?.status === "idle", "first turn");

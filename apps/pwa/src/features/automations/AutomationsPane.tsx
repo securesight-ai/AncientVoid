@@ -4,7 +4,7 @@ import type { AutomationInfo, Swarm } from "@ancientvoid/contracts";
 import { getToken, hostApi, remoteHost, type AdapterInfo, type DiscoveredProject } from "../../shared/api.ts";
 import { sessionHash } from "../../app/route.ts";
 import { ApiContext, useApi } from "../../shared/api-context.ts";
-import { useHubStatus } from "../shell/hub-status.ts";
+import { useHubStatus } from "./frame.ts";
 import { AutomationForm } from "./AutomationForm.tsx";
 import { AutomationDetail } from "./AutomationDetail.tsx";
 import { automationCacheKey, readAutomationSnapshot, writeAutomationSnapshot } from "./automation-cache.ts";

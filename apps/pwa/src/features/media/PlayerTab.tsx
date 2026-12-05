@@ -1,6 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { hubApi, type PlayerStatusResponse } from "../../shared/api.ts";
+import type { PlayerStateResponse } from "@ancientvoid/contracts";
+import { playerApi } from "./infrastructure/api.ts";
 import { Button, Card } from "../../shared/ui/index.ts";
 
 /**
@@ -17,7 +18,7 @@ const TRANSPORT: { op: string; key: string }[] = [
   { op: "next", key: "media.transport_next" },
 ];
 
-export function PlayerPanel({ status, queue, onCall }: { status: PlayerStatusResponse["status"]; queue: { title: string }[]; onCall: (op: string, params?: Record<string, unknown>) => void }) {
+export function PlayerPanel({ status, queue, onCall }: { status: PlayerStateResponse["status"]; queue: { title: string }[]; onCall: (op: string, params?: Record<string, unknown>) => void }) {
   const running = status.status === "running";
   const allowed = (op: string) => running && status.capabilities.includes(op);
   return (
@@ -62,7 +63,7 @@ function Visualizer() {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     if (!on || typeof EventSource === "undefined") return;
-    const source = new EventSource(hubApi.playerVisstreamUrl());
+    const source = new EventSource(playerApi.visstreamUrl());
     source.addEventListener("visstream", (event) => {
       const c = canvas.current;
       const ctx = c?.getContext("2d");
@@ -93,15 +94,15 @@ function Visualizer() {
 }
 
 export function PlayerTab() {
-  const [view, setView] = useState<PlayerStatusResponse>({ status: { status: "starting", capabilities: [], device: "ok" }, snapshot: null });
+  const [view, setView] = useState<PlayerStateResponse>({ status: { status: "starting", capabilities: [], device: "ok" }, snapshot: null });
   const [queue, setQueue] = useState<{ title: string }[]>([]);
   const refresh = () => {
-    void hubApi
-      .playerStatus()
+    void playerApi
+      .status()
       .then(setView)
       .catch(() => undefined);
-    void hubApi
-      .playerCall("queue.list")
+    void playerApi
+      .call("queue.list")
       .then((res) => {
         const items = ((res.result as { items?: { title: string }[] } | undefined)?.items ?? []).map((x) => ({ title: x.title ?? "" }));
         setQueue(items);
@@ -113,7 +114,7 @@ export function PlayerTab() {
     const timer = setInterval(refresh, 2000);
     let source: EventSource | null = null;
     if (typeof EventSource !== "undefined") {
-      source = new EventSource(hubApi.playerEventsUrl());
+      source = new EventSource(playerApi.eventsUrl());
       source.addEventListener("player", refresh);
     }
     return () => {
@@ -121,6 +122,6 @@ export function PlayerTab() {
       source?.close();
     };
   }, []);
-  const call = (op: string, params: Record<string, unknown> = {}) => void hubApi.playerCall(op, params).then(refresh).catch(() => undefined);
+  const call = (op: string, params: Record<string, unknown> = {}) => void playerApi.call(op, params).then(refresh).catch(() => undefined);
   return <PlayerPanel status={view.status} queue={queue} onCall={call} />;
 }

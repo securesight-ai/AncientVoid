@@ -7,6 +7,8 @@ import { EventStore, HubDatabase, SessionManager, AdapterRegistry, TokenService,
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 describe("observability endpoints (T4.5-4 / AC-P4.5-2)", () => {
   let dir: string;
@@ -22,13 +24,20 @@ describe("observability endpoints (T4.5-4 / AC-P4.5-2)", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 20, autoStopAfterEvents: 8 });
     metrics = new InMemoryMetrics();
-    sessions = new SessionManager(db, store, registry, new ProcessRunner(), undefined, undefined, undefined, null, [], {
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: store,
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                    dailyCapUsd: null,
+                                    reportingSinks: [],
+                                    observability: {
       metrics,
-    });
+    },
+                                  });
     const tokens = new TokenService(db);
     token = tokens.issue("obs-device").token;
-    app = await createHubApp({
-      sessions,
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -96,15 +105,14 @@ describe("ready 503 when a check is red (T4.5-4)", () => {
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     const brokenStore = {
       probe: async () => {
         throw new Error("disk full");
       },
     };
-    const app = await createHubApp({
-      sessions,
+    const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

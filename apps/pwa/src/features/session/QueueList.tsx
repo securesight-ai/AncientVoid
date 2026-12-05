@@ -1,6 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { HubApi, QueuedPrompt } from "../../shared/api.ts";
+import type { QueuedPrompt } from "../../shared/api.ts";
+import type { SessionAwareApi } from "./application/ports.ts";
 import { Button } from "../../shared/ui/index.ts";
 
 /**
@@ -31,7 +32,7 @@ export function sendNowPossible(working: boolean, steerable: boolean): boolean {
   return !working || steerable;
 }
 
-export function QueueList({ sessionId, api, refreshKey, working = false, steerable = true }: { sessionId: string; api: HubApi; refreshKey: number; working?: boolean; steerable?: boolean }) {
+export function QueueList({ sessionId, api, refreshKey, working = false, steerable = true }: { sessionId: string; api: SessionAwareApi; refreshKey: number; working?: boolean; steerable?: boolean }) {
   const [items, setItems] = useState<QueuedPrompt[]>([]);
   const [error, setError] = useState("");
   /** Fehlgeschlagene Aktion nachschlagen — der Nutzer sieht den Grund und kann

@@ -5,7 +5,7 @@ import { hubApi } from "../../shared/api.ts";
 import { vaultKnowledgeHash } from "../../app/route.ts";
 import { ago } from "../../shared/status.ts";
 import { Button } from "../../shared/ui/index.ts";
-import { SettingsSection } from "../settings/parts.tsx";
+import { SettingsSection } from "./settings-ui.tsx";
 
 /**
  * EPIC-P74 T74.6a (ADR-0096): Wissensquellen anbinden — z. B. die

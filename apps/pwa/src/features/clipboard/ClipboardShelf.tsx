@@ -7,19 +7,19 @@ import { ago } from "../../shared/status.ts";
 import { dropImage, getImage } from "../../shared/clipboard-images.ts";
 import { copyImageIntoSystem } from "../../shared/clipboard-copy.ts";
 import { requestAttach } from "../../shared/attach-external.ts";
-import { INGEST_EVENT, erlaubnisLage, ingestEnabled, installClipboardIngest, setIngestEnabled } from "../../shared/clipboard-ingest.ts";
+import { erlaubnisLage, ingestEnabled, installClipboardIngest, setIngestEnabled, subscribeIngest } from "../../shared/clipboard-ingest.ts";
 import { pasteTranscript } from "../stt/paste-target.ts";
 import { discardReplay, reRecognize } from "../stt/replay-recognize.ts";
-import { listRecordings, REPLAY_EVENT, type ReplaySummary } from "../../shared/stt-replay.ts";
+import { listRecordings, subscribeReplay, type ReplaySummary } from "../../shared/stt-replay.ts";
 import {
   clearShelf,
   dropShelf,
-  OPEN_SHELF_EVENT,
-  SHELF_EVENT,
   SHELF_LEVELS,
   SHELF_MAX,
   SHELF_ORIGIN_LABEL,
   imageCaption,
+  subscribeOpenShelf,
+  subscribeShelf,
   useShelf,
   visibleShelf,
   type ShelfEntry,
@@ -35,11 +35,11 @@ export function useShelfCount(): number {
       void listRecordings().then((r) => setCount(stufen + r.length));
     };
     on();
-    window.addEventListener(SHELF_EVENT, on);
-    window.addEventListener(REPLAY_EVENT, on);
+    const offShelf = subscribeShelf(on);
+    const offReplay = subscribeReplay(on);
     return () => {
-      window.removeEventListener(SHELF_EVENT, on);
-      window.removeEventListener(REPLAY_EVENT, on);
+      offShelf();
+      offReplay();
     };
   }, []);
   return count;
@@ -106,8 +106,7 @@ export function ClipboardShelf() {
 
   useEffect(() => {
     const auf = () => setAn(ingestEnabled());
-    window.addEventListener(INGEST_EVENT, auf);
-    return () => window.removeEventListener(INGEST_EVENT, auf);
+    return subscribeIngest(auf);
   }, []);
   useEffect(() => {
     if (!open) return;
@@ -121,17 +120,17 @@ export function ClipboardShelf() {
       setArmed(false);
       setOpen(true);
     };
-    window.addEventListener(OPEN_SHELF_EVENT, open_);
-    window.addEventListener(SHELF_EVENT, sync);
+    const offOpen = subscribeOpenShelf(open_);
+    const offShelf = subscribeShelf(sync);
     return () => {
-      window.removeEventListener(OPEN_SHELF_EVENT, open_);
-      window.removeEventListener(SHELF_EVENT, sync);
+      offOpen();
+      offShelf();
     };
   }, []);
   useEffect(() => {
-    window.addEventListener(REPLAY_EVENT, syncVoice);
+    const off = subscribeReplay(syncVoice);
     syncVoice();
-    return () => window.removeEventListener(REPLAY_EVENT, syncVoice);
+    return off;
   }, []);
   useEffect(() => {
     if (!armed) return;

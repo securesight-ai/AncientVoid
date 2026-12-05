@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { AdapterRegistry, DesktopService, EventStore, HubDatabase, SessionManager, TokenService } from "../packages/core/src/index.ts";
 import { ProcessRunner } from "../packages/workers/src/index.ts";
 import { createHubApp } from "../apps/hub/src/app.ts";
+import { createSessionsFeature } from "../apps/hub/src/features/sessions/index.ts";
 import { Companion, SwayBackend, WtypeInput, atspiRole, exec } from "../apps/companion/src/companion.ts";
 import { sendControl, serveControl } from "../apps/companion/src/control.ts";
 
@@ -115,8 +116,13 @@ const dir = mkdtempSync(join(tmpdir(), "ancientvoid-desk-hub-"));
 const db = new HubDatabase(":memory:");
 const tokens = new TokenService(db);
 const registry = new AdapterRegistry();
-const sessions = new SessionManager(db, new EventStore(join(dir, ".data")), registry, new ProcessRunner());
-const app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: new DesktopService(db) });
+const sessions = new SessionManager({
+                                      db: db,
+                                      events: new EventStore(join(dir, ".data")),
+                                      adapters: registry,
+                                      workers: new ProcessRunner(),
+                                    });
+const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: new DesktopService(db) });
 app.log.level = "warn";
 await app.listen({ port: 0, host: "127.0.0.1" });
 const hub = `http://127.0.0.1:${app.server.address().port}`;

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLoopConnector } from "../src/index.ts";
 import { hasTargetFile, listTargets, readRequirement } from "../src/plan.ts";
-import { sameBlockReason } from "../src/dark.ts";
+import { sameBlockReason } from "../src/block-text.ts";
 
 /** ADR-0142: die Ziele eines Projekts kommen aus seinen Dokumenten — Epics mit Aufgaben, Bugs, ADRs, PRD. */
 describe("listTargets / readRequirement (ADR-0142)", () => {

@@ -1,12 +1,13 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useRef } from "preact/hooks";
-import type { HubApi, SessionRecord } from "../../shared/api.ts";
+import type { SessionRecord } from "../../shared/api.ts";
+import type { SessionAwareApi } from "./application/ports.ts";
 import { HandoverForm } from "./Handover.tsx";
 
 /** Native modal: focus trap, Escape, and controls above the fixed composer. */
 export function RecoveryHandover({ session, api, onClose, onHandedOver }: {
   session: SessionRecord;
-  api: HubApi;
+  api: SessionAwareApi;
   onClose: () => void;
   onHandedOver: (session: SessionRecord) => void;
 }) {

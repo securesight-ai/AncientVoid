@@ -216,11 +216,25 @@ genehmigt sich nie selbst.
    ein Mensch: `.ralph-guard-allow.json` **im Basis-Stand** (je Ziel, Pfadmuster,
    keine Vollfreigabe) — nie die Fassung im Lauf-Branch.
 2. **Startvertrag.** Ein neuer Dark-Lauf startet nur mit ausdrücklicher
-   Bestätigung (`defined=ja`; Start-Dialog fragt, Automationen setzen
+   Bestätigung (`defined=true`, ein Schalter ohne Vorbelegung; Start-Dialog fragt, Automationen setzen
    `defined: true`) und nur auf einem Ziel mit Epic-/Bug-Datei, in der Aufgaben,
    Abnahmekriterien und alle Freigaben stehen: kein offenes „Menschliches Go“,
    kein Status „Planungsentwurf“ oder „braucht Go“, jedes im Status genannte ADR
    akzeptiert. Der Start ist **kein** Go mehr; `confirmHumanGo` entfällt.
+   **Behavior-Wächter (P105 T105.5):** Bestehende Tests werden in einem Lauf nicht
+   schwächer. `verify` blockt gelöschte Testdateien (verschobene nicht), neue
+   `skip`/`todo`/`fixme` und Dateien, in denen mehr Prüfzeilen (`expect`/`assert`)
+   entfallen als hinzukommen. Eingefrorene Messartefakte (`scripts/eval/`,
+   `*.sha256`) sind Wächter-Dateien. Ausnahmen wie bei Wächter-Dateien.
+   **Gate je Aufgabe (P105 T105.1):** Jede neu als erledigt gemeldete Aufgabe besteht
+   vor dem nächsten Zug die Befehle aus `.ralph-gates.json` (`perTask`, argv-Listen,
+   gelesen aus dem Basis-Stand; Wächter-Datei). Rot: die Aufgabe wird wieder offen, der
+   Grund steht in den notes; nach drei roten Versuchen endet der Lauf `blocked`.
+   **Menschen-Abhängigkeiten (P105 T105.4):** `Deps=Mensch:<was>` auf einer Aufgabenzeile
+   sperrt sie, bis der Basis-Stand den Beleg trägt (`ADR-nnnn` akzeptiert, sonst der
+   Vermerk `freigegeben:` in der Zeile). Der Lauf bearbeitet nur die Aufgaben vor der ersten
+   Sperre und meldet nach dem Merge „wartet auf Mensch“; ist schon die erste gesperrt,
+   startet er nicht.
 3. **Agent-Prompt.** Fehlt Menschliches, setzt der Agent es nie selbst
    (`blocked` mit Grund); bei rotem Check wird die Ursache behoben, nicht der Check.
 

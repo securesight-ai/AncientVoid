@@ -11,6 +11,8 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createLoopConnector } from "@ancientvoid/loop-securesight-factory";
 import { createHubApp } from "../src/app.ts";
 import { standIn } from "../../../e2e/support/stand-in.ts";
+import { createSessionsFeature } from "../src/features/sessions/index.ts";
+
 
 /**
  * EPIC-P26 T26.5 / ADR-0043: `POST /api/factory/start` legt Treiber (Claude,
@@ -55,11 +57,16 @@ describe("Factory-Start (T26.5, ADR-0043)", () => {
         return { ...caps, features: { ...caps.features, modelChoice: "start" } };
       } };
     }, { eventsPerSecond: 100, autoStopAfterEvents: 5 });
-    sessions = new SessionManager(db, store, registry, new ProcessRunner(), undefined, new WorktreeManager(join(dir, "worktrees")));
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: store,
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                    workplace: new WorktreeManager(join(dir, "worktrees")),
+                                  });
     tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
-    app = await createHubApp({
-      sessions,
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       hostId: "factory-host",
       tokens,
       registry,
@@ -169,11 +176,11 @@ describe("Factory-Start (T26.5, ADR-0043)", () => {
     registry2.register("claude", createDummy, { eventsPerSecond: 100, autoStopAfterEvents: 5 });
     const loops2 = new LoopRegistry();
     loops2.register(securesight);
-    const sessions2 = new SessionManager(db2, store2, registry2, new ProcessRunner());
+    const sessions2 = new SessionManager({ db: db2, events: store2, adapters: registry2, workers: new ProcessRunner() });
     const tokens2 = new TokenService(db2);
     const token2 = tokens2.issue("test-device-2").token;
     const app2 = await createHubApp({
-      sessions: sessions2,
+      session: sessions2, sessionsFeature: createSessionsFeature({ api: sessions2 }),
       tokens: tokens2,
       registry: registry2,
       auth: { tokens: tokens2, enforceTailnetIdentity: false },

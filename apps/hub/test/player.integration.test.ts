@@ -54,8 +54,9 @@ describe("player routes (T104.7)", () => {
     transport = new FakeTransport();
     const bridge = new PlayerBridge({ transport, dataDir: dir, startDaemon: false });
     await bridge.start();
+    const sessions = new SessionManager({ db, events: store, adapters: registry, workers: new ProcessRunner() });
     app = await createHubApp({
-      sessions: new SessionManager(db, store, registry, new ProcessRunner()),
+      session: sessions,
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

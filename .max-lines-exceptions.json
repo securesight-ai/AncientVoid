@@ -1,0 +1,378 @@
+[
+  {
+    "path": "apps/hub/src/composition/legacy.ts",
+    "lines": 956
+  },
+  {
+    "path": "apps/hub/src/features/code/presentation/code.routes.ts",
+    "lines": 422
+  },
+  {
+    "path": "apps/hub/src/features/prompts/presentation/enhance.ts",
+    "lines": 562
+  },
+  {
+    "path": "apps/hub/src/features/search/presentation/search.ts",
+    "lines": 486
+  },
+  {
+    "path": "apps/hub/src/features/sessions/presentation/routes.ts",
+    "lines": 523
+  },
+  {
+    "path": "apps/hub/src/modules/session-diff.ts",
+    "lines": 441
+  },
+  {
+    "path": "apps/hub/test/modules/terminal/terminal.test.ts",
+    "lines": 456
+  },
+  {
+    "path": "apps/hub/test/server.test.ts",
+    "lines": 1441
+  },
+  {
+    "path": "apps/hubctl/src/backup.ts",
+    "lines": 407
+  },
+  {
+    "path": "apps/hubctl/src/cli.ts",
+    "lines": 434
+  },
+  {
+    "path": "apps/pwa/src/app/main.tsx",
+    "lines": 771
+  },
+  {
+    "path": "apps/pwa/src/app/windows/PhoneWindows.tsx",
+    "lines": 357
+  },
+  {
+    "path": "apps/pwa/src/features/approvals/Approvals.tsx",
+    "lines": 463
+  },
+  {
+    "path": "apps/pwa/src/features/attachments/Attachments.tsx",
+    "lines": 376
+  },
+  {
+    "path": "apps/pwa/src/features/browser/BrowserLayer.tsx",
+    "lines": 306
+  },
+  {
+    "path": "apps/pwa/src/features/clipboard/ClipboardShelf.tsx",
+    "lines": 357
+  },
+  {
+    "path": "apps/pwa/src/features/code/CodePane.tsx",
+    "lines": 356
+  },
+  {
+    "path": "apps/pwa/src/features/commands/CommandBar.tsx",
+    "lines": 354
+  },
+  {
+    "path": "apps/pwa/src/features/devices/DeviceLayer.tsx",
+    "lines": 467
+  },
+  {
+    "path": "apps/pwa/src/features/discovery/Discovery.tsx",
+    "lines": 322
+  },
+  {
+    "path": "apps/pwa/src/features/files/FilesSidebar.tsx",
+    "lines": 335
+  },
+  {
+    "path": "apps/pwa/src/features/files/RenderedViews.tsx",
+    "lines": 372
+  },
+  {
+    "path": "apps/pwa/src/features/forge/ForgePanel.tsx",
+    "lines": 473
+  },
+  {
+    "path": "apps/pwa/src/features/git-graph/GitGraphPane.tsx",
+    "lines": 354
+  },
+  {
+    "path": "apps/pwa/src/features/graph/GraphPane.tsx",
+    "lines": 1011
+  },
+  {
+    "path": "apps/pwa/src/features/knowledge/KnowledgePanel.tsx",
+    "lines": 384
+  },
+  {
+    "path": "apps/pwa/src/features/loops/LoopPanel.tsx",
+    "lines": 418
+  },
+  {
+    "path": "apps/pwa/src/features/loops/LoopPicker.tsx",
+    "lines": 384
+  },
+  {
+    "path": "apps/pwa/src/features/media/MediaPage.tsx",
+    "lines": 377
+  },
+  {
+    "path": "apps/pwa/src/features/mockups/MockupsPage.tsx",
+    "lines": 788
+  },
+  {
+    "path": "apps/pwa/src/features/new-session/CreateSession.tsx",
+    "lines": 528
+  },
+  {
+    "path": "apps/pwa/src/features/notifications/Notifications.tsx",
+    "lines": 472
+  },
+  {
+    "path": "apps/pwa/src/features/pentest/PentestPage.tsx",
+    "lines": 327
+  },
+  {
+    "path": "apps/pwa/src/features/search/Search.tsx",
+    "lines": 518
+  },
+  {
+    "path": "apps/pwa/src/features/session/DiffPane.tsx",
+    "lines": 305
+  },
+  {
+    "path": "apps/pwa/src/features/session/DiffReview.tsx",
+    "lines": 407
+  },
+  {
+    "path": "apps/pwa/src/features/session/domain/turns.ts",
+    "lines": 506
+  },
+  {
+    "path": "apps/pwa/src/features/session/EventRow.tsx",
+    "lines": 511
+  },
+  {
+    "path": "apps/pwa/src/features/settings/presentation/ConnectionsSettings.tsx",
+    "lines": 329
+  },
+  {
+    "path": "apps/pwa/src/features/statistics/InferencePage.tsx",
+    "lines": 637
+  },
+  {
+    "path": "apps/pwa/src/features/statistics/StatisticsPage.tsx",
+    "lines": 672
+  },
+  {
+    "path": "apps/pwa/src/features/stt/NyxFab.tsx",
+    "lines": 321
+  },
+  {
+    "path": "apps/pwa/src/features/swarm/SwarmsPane.tsx",
+    "lines": 519
+  },
+  {
+    "path": "apps/pwa/src/features/terminal/TerminalPage.tsx",
+    "lines": 470
+  },
+  {
+    "path": "apps/pwa/src/features/vault/presentation/VaultPane.tsx",
+    "lines": 400
+  },
+  {
+    "path": "apps/pwa/src/shared/api.ts",
+    "lines": 1566
+  },
+  {
+    "path": "packages/adapters/acp/src/index.ts",
+    "lines": 929
+  },
+  {
+    "path": "packages/adapters/acp/test/adapter.test.ts",
+    "lines": 723
+  },
+  {
+    "path": "packages/adapters/claude/src/index.ts",
+    "lines": 649
+  },
+  {
+    "path": "packages/adapters/claude/test/adapter.test.ts",
+    "lines": 814
+  },
+  {
+    "path": "packages/adapters/codex/src/app-server.ts",
+    "lines": 434
+  },
+  {
+    "path": "packages/adapters/hermes/src/index.ts",
+    "lines": 410
+  },
+  {
+    "path": "packages/adapters/hermes/test/adapter.test.ts",
+    "lines": 409
+  },
+  {
+    "path": "packages/adapters/pi/src/index.ts",
+    "lines": 622
+  },
+  {
+    "path": "packages/contracts/test/fabric/schemas.test.ts",
+    "lines": 1130
+  },
+  {
+    "path": "packages/core/src/modules/aimetrics/sampler.ts",
+    "lines": 451
+  },
+  {
+    "path": "packages/core/src/modules/browser/browser-service.ts",
+    "lines": 541
+  },
+  {
+    "path": "packages/core/src/modules/code/explorer.ts",
+    "lines": 583
+  },
+  {
+    "path": "packages/core/src/modules/devices/device-service.ts",
+    "lines": 977
+  },
+  {
+    "path": "packages/core/src/modules/discovery/sources.ts",
+    "lines": 498
+  },
+  {
+    "path": "packages/core/src/modules/fabric/entire-adapter.ts",
+    "lines": 745
+  },
+  {
+    "path": "packages/core/src/modules/fabric/fingerprint-registry.ts",
+    "lines": 430
+  },
+  {
+    "path": "packages/core/src/modules/fabric/harness-emission-fs.ts",
+    "lines": 436
+  },
+  {
+    "path": "packages/core/src/modules/fabric/harness-hooks.ts",
+    "lines": 545
+  },
+  {
+    "path": "packages/core/src/modules/fabric/integration-controller.ts",
+    "lines": 413
+  },
+  {
+    "path": "packages/core/src/modules/fabric/isolation-spike.ts",
+    "lines": 499
+  },
+  {
+    "path": "packages/core/src/modules/fabric/plan-patch-validator.ts",
+    "lines": 609
+  },
+  {
+    "path": "packages/core/src/modules/fabric/project-runtime.ts",
+    "lines": 431
+  },
+  {
+    "path": "packages/core/src/modules/fabric/qualification-e2e.ts",
+    "lines": 1316
+  },
+  {
+    "path": "packages/core/src/modules/inference/pforte.ts",
+    "lines": 432
+  },
+  {
+    "path": "packages/core/src/modules/media/jobs.ts",
+    "lines": 714
+  },
+  {
+    "path": "packages/core/src/modules/scan/service.ts",
+    "lines": 511
+  },
+  {
+    "path": "packages/core/src/modules/search/session-text-index.ts",
+    "lines": 945
+  },
+  {
+    "path": "packages/core/src/modules/sessions/session-manager-lifecycle.ts",
+    "lines": 1507
+  },
+  {
+    "path": "packages/core/src/modules/sessions/session-manager-runtime.ts",
+    "lines": 1623
+  },
+  {
+    "path": "packages/core/src/modules/sessions/session-manager-workspace.ts",
+    "lines": 1187
+  },
+  {
+    "path": "packages/core/src/modules/skills/skills.ts",
+    "lines": 659
+  },
+  {
+    "path": "packages/core/src/platform/config.ts",
+    "lines": 613
+  },
+  {
+    "path": "packages/core/src/platform/db.ts",
+    "lines": 785
+  },
+  {
+    "path": "packages/core/test/inference.test.ts",
+    "lines": 437
+  },
+  {
+    "path": "packages/core/test/modules/fabric/integration.test.ts",
+    "lines": 515
+  },
+  {
+    "path": "packages/core/test/modules/media/media.test.ts",
+    "lines": 417
+  },
+  {
+    "path": "packages/core/test/modules/sessions/activity-register.test.ts",
+    "lines": 533
+  },
+  {
+    "path": "packages/core/test/modules/sessions/interrupted-session.integration.test.ts",
+    "lines": 467
+  },
+  {
+    "path": "packages/core/test/modules/sessions/session-manager.test.ts",
+    "lines": 1811
+  },
+  {
+    "path": "packages/core/test/modules/sessions/session-queue.test.ts",
+    "lines": 454
+  },
+  {
+    "path": "packages/core/test/modules/swarm/swarm.test.ts",
+    "lines": 703
+  },
+  {
+    "path": "packages/core/test/modules/workspace/main-sync-scheduler.test.ts",
+    "lines": 424
+  },
+  {
+    "path": "packages/core/test/transcript-search.test.ts",
+    "lines": 478
+  },
+  {
+    "path": "packages/loops/ralph-hub/src/dark.ts",
+    "lines": 1150
+  },
+  {
+    "path": "packages/loops/ralph-hub/src/index.ts",
+    "lines": 857
+  },
+  {
+    "path": "packages/loops/ralph-hub/test/ralph-hub.test.ts",
+    "lines": 406
+  },
+  {
+    "path": "packages/loops/securesight-factory/src/index.ts",
+    "lines": 673
+  },
+  {
+    "path": "packages/workers/src/tmux.ts",
+    "lines": 611
+  }
+]

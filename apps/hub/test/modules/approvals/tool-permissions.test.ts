@@ -8,7 +8,9 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
-import { createPermissionBridge } from "../../../src/modules/approvals/permission-bridge.ts";
+import { createPermissionBridge } from "../../../src/features/approvals/presentation/permission-bridge.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /**
  * T7.2 / ADR-0018 §3: a provider asks through the bridge, the phone decides.
@@ -36,10 +38,15 @@ describe("native tool permissions (T7.2)", () => {
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
     const approvals = new ApprovalService(db);
     tokens = new TokenService(db);
-    sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
     const bridge = createPermissionBridge({ tokens, hubUrl: "http://127.0.0.1:1", dir: join(dir, "bridges") });
-    sessions.enableToolPermissions({ approvals, timeoutMs: 60_000, bridge });
-    app = await createHubApp({ sessions, tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } });
+    sessions = new SessionManager({
+      db,
+      events: new EventStore(dir),
+      adapters: registry,
+      workers: new ProcessRunner(),
+      toolPermissions: { approvals, timeoutMs: 60_000, bridge },
+    });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } });
     device = tokens.issue("pixel").token;
     sessionId = (await sessions.create({ adapter: "dummy", project: dir })).id;
     // What the hub writes for claude: an MCP config (0600) with a session-bound token.
@@ -178,8 +185,13 @@ describe("tool permission timeout (T7.2)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
-    const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
-    sessions.enableToolPermissions({ approvals: new ApprovalService(db), timeoutMs: 50 });
+    const sessions = new SessionManager({
+      db,
+      events: new EventStore(dir),
+      adapters: registry,
+      workers: new ProcessRunner(),
+      toolPermissions: { approvals: new ApprovalService(db), timeoutMs: 50 },
+    });
     try {
       const { id: sessionId } = await sessions.create({ adapter: "dummy", project: dir });
       const asked = await sessions.requestToolPermission(sessionId, { toolName: "Bash", input: { command: "ls" } });

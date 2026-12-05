@@ -1,0 +1,18 @@
+import type { FastifyInstance } from "fastify";
+import { listVcsSurfaces } from "@ancientvoid/core";
+import { projectTarget } from "../../../platform/project-target.ts";
+import type { RouteContext } from "../../../route-context.ts";
+
+/**
+ * ADR-0138: verfügbare VCS-Surfaces für Session-Karten.
+ * Zielwahl wie `/api/git-graph` (`session=` / `project=`).
+ */
+export function registerVcsRoutes(app: FastifyInstance, ctx: RouteContext): void {
+  app.get("/api/vcs-surfaces", async (req, reply) => {
+    const root = await projectTarget(ctx, req, reply);
+    if (!root) return;
+    const q = req.query as { session?: string };
+    const forgeLinked = q.session && ctx.deps.forge ? ctx.deps.forge.store.getLink(q.session) !== null : false;
+    return listVcsSurfaces({ root, forgeLinked });
+  });
+}

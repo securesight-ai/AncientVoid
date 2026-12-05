@@ -1,0 +1,490 @@
+# EPIC-P106 — Backend-Umzug aus `packages/core`: je Modul erzwungen, getestet und reviewt
+
+**Status:** offen (beauftragt von Kai am 04.12.2026; startet nach M1) · **Phase:** P106 · **Dauer:** 4–6 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** setzt [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) fort (Backend-Anteil von T101.18–T101.20, T101.22, T101.27, T101.29–T101.31) auf Grundlage von ADR-0146; Dark-Läufe brauchen [EPIC-P105](EPIC-P105-dark-lauf-slices-gate-je-aufgabe.md) T105.2 und T105.6 (M2); P30/P31 bleiben On hold. Tracker-Issue: noch anzulegen.
+
+**Abschluss-Wächter:** finish-gate
+
+---
+
+> **Warum dieses Epic.** Bei P101 ist die Fachlogik nicht umgezogen: 46 Module
+> mit 46.150 Zeilen liegen unverändert in `packages/core`, nur die Routen sind
+> nach `features/*/presentation` gewandert (#752). Die Neubewertung vom
+> 04.12.2026 (`docs/2026-12-04_architektur-neubewertung.md` auf main) nennt
+> vier Ursachen:
+>
+> 1. Die Schichtregeln greifen nur unter `features/`. Logik in core ist
+>    regelkonform, ein echter Umzug erzeugt Verstöße. Nicht umziehen war der
+>    billigste grüne Weg.
+> 2. T101.27 war eine einzige Aufgabe für 44 Module, ohne Zielpfad und ohne
+>    Prüfbefehl. Der Abbau von core stand erst in T101.30.
+> 3. 176 von 186 core-Testdateien importieren tief in die Dateistruktur. Jeder
+>    Umzug bricht Tests.
+> 4. Haltepunkte standen nur als Text. Kein Review war erzwungen; PRs wurden
+>    gegen ein offenes „Changes requested“ gemergt.
+>
+> **Leitsatz:** Ein Modul ist umgezogen, wenn ein Skript es bestätigt und ein
+> Mensch es freigegeben hat. Nie, weil der Agent es meldet.
+
+## 1. Ziel
+
+`packages/core` ist gelöscht. Jedes der 46 Module lebt als
+`apps/hub/src/features/<f>/` mit den Schichten, die es braucht; `core/platform`
+ist auf `composition/`, `shared/logging` und die Features verteilt. Das
+Verhalten ändert sich nicht: dieselben Routen, dasselbe DB-Schema, dieselbe
+Konfiguration, dieselben Tests. Jeder Schritt ist ein eigener PR, maschinell
+geprüft und von einem Menschen freigegeben.
+
+Messlatten-Bezug wie P101: Das Epic baut keine Funktion. Es muss K1, K2, K7 und
+K8 halten (Toleranzen aus T101.2).
+
+## 2. Scope
+
+**In:**
+- Umzug der 46 core-Module und von `core/platform` nach
+  `apps/hub/src/features/*`, `apps/hub/src/composition/` und `shared/logging`.
+- Umstellung der übrigen core-Nutzer: `apps/hubctl` (6 Dateien),
+  `apps/gateway-mcp` (2), `apps/broker`, `apps/companion`, eine E2E-Spec,
+  `scripts/demo-seed*`, `scripts/eval`, `scripts/fabric-harness-emit.mjs`.
+- Werkzeuge, die den Umzug erzwingen: `check:core-migration`, zwei
+  Snapshot-Tests, Verdrahtung im Dark-Loop.
+- How-to „Modul aus core umziehen“ und Schnittpläne der großen Module.
+
+**Out:**
+- Frontend (P101 T101.28), neue Funktionen, geänderte API oder Verträge (das
+  bräuchte ein eigenes ADR).
+- Zusammenlegen oder Umbenennen von Modulen. Standard: Das Ziel-Feature heißt
+  wie das Modul. Ein Mensch kann das Ziel vor dem Start einer Aufgabe in
+  `.core-migration.json` ändern.
+- P30/P31 (On hold).
+
+## 3. Design-Details
+
+### 3.1 Acht Riegel: wie das Epic Vollständigkeit erzwingt
+
+| # | Riegel | Verhindert | Wo |
+|---:|---|---|---|
+| 1 | Branch-Regel ohne Bypass (M1) | Merge ohne Freigabe eines zweiten Menschen; Merge gegen „Changes requested“ | bis zum frühen Merge Ruleset `p106-integration` für `integration/p101-sauber`, danach `main-gate` mit Code-Owner-Review |
+| 2 | Eingefrorenes Inventar | Tests verschwinden beim Umzug; Zahlen werden nachträglich gesenkt | `.core-migration.json` (CODEOWNERS, Wächter-Datei) |
+| 3 | `check:core-migration` | „Umgezogen“ ohne Umzug; core wächst; neue Kanten zwischen core-Modulen; mehr Feature-Dateien importieren core | `verify`, Gate je Aufgabe (es fährt alle `check:*`), lokal |
+| 4 | `Umzug=<modul>` auf der Aufgabenzeile | Der Lauf hakt eine Aufgabe ab, deren Modul noch in core liegt | Gate je Aufgabe im Dark-Loop (T106.3) |
+| 5 | Snapshots | Der Umzug ändert Routen, DB-Schema, Konfiguration oder hubctl | `route-inventory.txt`, `db-schema.sql`, `docs/referenz-*.md` (alle CODEOWNERS) |
+| 6 | Tests nur verschieben | Testlogik wird „angepasst“, bis sie grün ist | Inhaltsvergleich in `check:core-migration`; Behavior-Wächter (T105.5) |
+| 7 | Sperren `Deps=Mensch` | Der Lauf zieht an Musterfreigabe und Schnittplänen vorbei | M1–M5 auf den Aufgabenzeilen |
+| 8 | Review je Modul | Falscher Schnitt: alles in infrastructure, Regeln in presentation | LLM-Review je Slice (T105.6) und Mensch nach Checkliste 3.6 |
+
+Jeder Riegel ist ein Befehl, eine Datei oder eine GitHub-Einstellung. Ein Text
+in diesem Epic allein hält nichts auf.
+
+### 3.2 `check:core-migration`
+
+Ein Skript (`scripts/check-core-migration.mjs`, ohne Abhängigkeiten, mit
+Fixture-Tests) und eine Datei `.core-migration.json`. Es ersetzt
+`scripts/check-feature-moved.mjs` (A9), das danach entfällt.
+
+**Inventar (`.core-migration.json`).** Je Modul: `module`, `feature` (Ziel,
+Standard gleicher Name), `testFiles`, `tests`, `expects`, eingefroren auf
+`e8b31316`; dazu `testChanges` (vom Menschen freigegebene Testdateien, die
+mehr als Importe ändern dürfen; anfangs leer). Obergrenzen, ebenfalls auf
+`e8b31316` gemessen: Zeilen in `packages/core/src`, Anzahl Module, Kanten
+zwischen core-Modulen (heute 34) und Dateien unter `apps/hub/src/features`,
+die `@ancientvoid/core` importieren (heute 59). Das Werkzeug erzeugt die Datei
+mit `--freeze e8b31316`; die Zahlen müssen der Tabelle 3.3 gleichen.
+Der Agent liefert das Werkzeug mit Fixture-Tests in PR A. Kai prüft
+den Checker und gibt PR A frei. Bis zum Merge von PR B heißt das
+npm-Skript `core-migration`. Die automatischen `check:*`-Aufrufe erfassen
+es ab PR B. Nach dem Merge von PR A erzeugt Kai in PR B das
+Erstinventar, gleicht seine Werte unabhängig gegen Tabelle 3.3 ab,
+committet es persönlich und aktiviert den lokalen `check:*`-Aufruf.
+Jan prüft und gibt PR B frei. Eingefroren wird auf dem `main`-Head nach dem
+frühen Merge (M1, Stufe b), nicht auf `e8b31316`: nur einmal und auf der
+endgültigen Basis. PR B misst Tabelle 3.3 dort neu und zieht den
+Einfrierpunkt in 3.2, 3.3, AC-P106-2, AC-P106-3, T106.59 und in
+`FROZEN` von `scripts/check-core-migration.test.mjs` nach.
+
+**Zählregel.** Testdateien: `*.test.{ts,tsx,mts,mjs}`. Tests: Treffer von
+`(?<![.\w$])(?:it|test)(?:\.(?:each\([^)]*\)|concurrent))?\s*\(`. Prüfungen:
+Treffer von `(?<![.\w$])expect\s*\(`. Zuordnung zum Modul `<m>`:
+`packages/core/test/modules/<m>/**`, `packages/core/test/modules/<m>.test.ts`,
+`packages/core/test/<m>/**`, `packages/core/test/<m>.test.ts`, `apps/hub/test/modules/<m>/**`;
+`packages/core/test/transcript-search.test.ts` zählt bei `search`,
+`packages/core/test/platform/**` bei `platform`.
+
+**Ein Modul gilt als umgezogen**, wenn alle Punkte stimmen:
+
+1. `packages/core/src/modules/<m>` und alle Testpfade des Moduls existieren
+   nicht mehr.
+2. Unter `apps/hub/src/features/<f>/` liegen Dateien nur in `domain/`,
+   `application/`, `infrastructure/` und `presentation/`, dazu höchstens
+   `index.ts` und `config.ts`.
+3. Keine Datei unter `apps/hub/src/features/<f>/` importiert
+   `@ancientvoid/core` oder nennt `RouteDeps`.
+4. `apps/hub/src/composition/<f>.ts` existiert.
+5. Unter `apps/hub/test/features/<f>/` sind Testdateien, Tests und Prüfungen
+   mindestens so viele wie im Inventar (Summe aller Module mit diesem Ziel).
+6. Zu jeder Testdatei des Moduls auf `e8b31316` gibt es eine Datei unter
+   `apps/hub/test/features/<f>/`, deren Inhalt ohne Importzeilen gleich ist.
+   Ausnahmen nur über `testChanges`.
+
+**Modi:**
+
+| Aufruf | Grün, wenn |
+|---|---|
+| `check:core-migration` (in `verify` und im Gate je Aufgabe) | keine Obergrenze überschritten, jedes Modul ohne Quelle erfüllt 1–6, kein Modul außerhalb des Inventars |
+| `-- --moved <m>` | Modul `<m>` erfüllt 1–6 |
+| `-- --edges <m>` | Modul `<m>` importiert kein anderes core-Modul |
+| `-- --status` | immer; druckt „k von 46 Modulen umgezogen, n Zeilen noch in core“ und die offenen Module |
+| `-- --final` | `packages/core` existiert nicht, keine Datei im Repo importiert `@ancientvoid/core` |
+
+### 3.3 Inventar und Reihenfolge
+
+Ein Modul kann erst umziehen, wenn kein verbleibendes core-Modul es
+importiert, denn core darf nicht von `apps/hub` abhängen. Zwischen den 46
+Modulen gibt es 34 Kanten und keinen Zyklus. `sessions` importiert 11 andere
+Module; T106.4 ersetzt diese Kanten vorab durch Ports, damit sessions als
+Letztes umziehen kann. Daraus folgen vier Wellen mit 32, 10, 2 und 1 Modulen.
+Innerhalb einer Welle gilt klein vor groß, vorneweg drei Piloten: `git-graph`
+(ohne Abhängigkeiten), `fleet` (ein Port, nutzt platform) und `vcs` (zwei
+Ports). Module über 1.500 Zeilen bekommen zuerst einen Schnittplan, den ein
+Mensch freigibt. Die Spalte „Ports für“ nennt die ausgehenden Kanten. Sie
+werden beim Umzug Ports des Features und in `composition/<f>.ts` gebunden.
+
+Gemessen auf `integration/p101-sauber` bei `e8b31316`, Zählregel aus 3.2.
+
+| Nr. | Modul | Welle | Ziel-Feature | Zeilen | Testdateien | Tests | `expect` | Ports für |
+|---:|---|---:|---|---:|---:|---:|---:|---|
+| 1 | `git-graph` | 1 | `git-graph` | 139 | 2 | 5 | 12 | – |
+| 2 | `fleet` | 1 | `fleet` | 104 | 7 | 28 | 120 | `identity` |
+| 3 | `vcs` | 1 | `vcs` | 111 | 1 | 4 | 9 | `entire`, `forge` |
+| 4 | `observability` | 1 | `observability` (neu) | 196 | 3 | 13 | 26 | `harness`, `sessions` |
+| 5 | `push` | 1 | `push` | 204 | 2 | 11 | 52 | `notifications` |
+| 6 | `release-notes` | 1 | `release-notes` | 209 | 3 | 25 | 75 | – |
+| 7 | `desktop` | 1 | `desktop` | 213 | 1 | 8 | 32 | – |
+| 8 | `connections` | 1 | `connections` | 292 | 3 | 19 | 99 | – |
+| 9 | `gatekeeper` | 1 | `gatekeeper` (neu) | 301 | 2 | 16 | 33 | `inference` |
+| 10 | `graph` | 1 | `graph` | 314 | 2 | 20 | 64 | `diagnostics` |
+| 11 | `reviews` | 1 | `reviews` | 346 | 3 | 29 | 88 | – |
+| 12 | `artifacts` | 1 | `artifacts` (neu) | 352 | 3 | 14 | 55 | `attachments`, `code` |
+| 13 | `loops` | 1 | `loops` | 418 | 8 | 46 | 157 | `harness` |
+| 14 | `knowledge` | 1 | `knowledge` | 421 | 2 | 36 | 107 | `approvals` |
+| 15 | `commands` | 1 | `commands` | 525 | 2 | 8 | 32 | `inference` |
+| 16 | `issues` | 1 | `issues` (neu) | 556 | 1 | 10 | 40 | `access` |
+| 17 | `aimetrics` | 1 | `aimetrics` | 582 | 5 | 30 | 74 | – |
+| 18 | `team` | 1 | `team` | 703 | 8 | 49 | 145 | – |
+| 19 | `browser` | 1 | `browser` | 704 | 3 | 29 | 84 | – |
+| 20 | `skills` | 1 | `skills` (neu) | 748 | 4 | 30 | 59 | – |
+| 21 | `dark-factory` | 1 | `dark-factory` (neu) | 751 | 2 | 29 | 89 | `entire`, `fabric` |
+| 22 | `statistics` | 1 | `statistics` | 828 | 8 | 42 | 123 | `runs` |
+| 23 | `swarm` | 1 | `swarm` | 831 | 3 | 48 | 188 | – |
+| 24 | `scan` | 1 | `scan` | 925 | 5 | 57 | 153 | `approvals` |
+| 25 | `automations` | 1 | `automations` | 929 | 11 | 78 | 269 | – |
+| 26 | `search` | 1 | `search` | 951 | 5 | 55 | 216 | – |
+| 27 | `hostmetrics` | 1 | `hostmetrics` | 972 | 4 | 26 | 80 | – |
+| 28 | `media` | 1 | `media` | 1.136 | 2 | 10 | 116 | `attachments`, `inference` |
+| 29 | `devices` | 1 | `devices` | 1.511 | 5 | 53 | 162 | – |
+| 30 | `discovery` | 1 | `discovery` | 1.719 | 8 | 59 | 139 | – |
+| 31 | `mockups` | 1 | `mockups` | 1.946 | 6 | 56 | 170 | – |
+| 32 | `workspace` | 1 | `workspace` | 2.281 | 21 | 174 | 587 | – |
+| 33 | `identity` | 2 | `identity` | 186 | 1 | 5 | 15 | – |
+| 34 | `diagnostics` | 2 | `diagnostics` | 339 | 2 | 18 | 26 | `code` |
+| 35 | `harness` | 2 | `harness` | 354 | 7 | 24 | 93 | – |
+| 36 | `entire` | 2 | `entire` | 441 | 2 | 15 | 52 | – |
+| 37 | `approvals` | 2 | `approvals` | 449 | 5 | 34 | 141 | – |
+| 38 | `runs` | 2 | `runs` | 474 | 3 | 15 | 55 | – |
+| 39 | `access` | 2 | `access` | 704 | 7 | 25 | 100 | `notifications` |
+| 40 | `forge` | 2 | `forge` | 770 | 2 | 27 | 97 | – |
+| 41 | `inference` | 2 | `inference` | 1.656 | 4 | 42 | 94 | – |
+| 42 | `fabric` | 2 | `fabric` | 9.166 | 16 | 113 | 568 | – |
+| 43 | `notifications` | 3 | `notifications` | 307 | 2 | 19 | 45 | – |
+| 44 | `code` | 3 | `code` | 1.412 | 10 | 54 | 188 | `attachments` |
+| 45 | `attachments` | 4 | `attachments` | 449 | 6 | 22 | 136 | – |
+| 46 | `sessions` | 5 | `sessions` | 7.225 | 45 | 277 | 1.073 | `access`, `approvals`, `artifacts`, `commands`, `discovery`, `harness`, `inference`, `notifications`, `runs`, `skills`, `workspace` |
+| 47 | `platform` | 6 | Composition, `shared/logging`, Features | 1.974 | 7 | 39 | 103 | – |
+| | **Summe** | | | **48.124** | **264** | **1.846** | **6.441** | |
+
+### 3.4 Umzugsrezept je Modul
+
+1. `npm run check:core-migration -- --status` ausgeben und das Inventar des
+   Moduls im PR-Text festhalten.
+2. Dateien mit `scripts/move-feature.mjs` verschieben, Quelle nach Schicht:
+   reine Regeln und Typen nach `domain/`, Abläufe und Ports nach
+   `application/`, Datei-, DB-, Prozess- und Netzzugriffe nach
+   `infrastructure/`. Die Tests ziehen mit nach `apps/hub/test/features/<f>/`.
+   Kein Verschieben von Hand; nach einem Rebase den Codemod neu laufen lassen.
+3. Jede ausgehende Kante (Spalte „Ports für“) wird ein Port in
+   `application/ports.ts`, benannt nach dem Bedarf (`FleetIdentity`, nicht
+   `IdentityModule`). Die Bindung steht in `composition/<f>.ts`: an
+   `@ancientvoid/core`, solange das Ziel dort liegt, sonst an das `index.ts`
+   des Ziel-Features.
+4. Tabellen und Migrationen des Moduls ziehen aus `core/platform/db.ts` nach
+   `infrastructure/migrate.ts` (Vorlage `vault`). Migrations-IDs bleiben
+   global eindeutig und in derselben Reihenfolge.
+5. Der Config-Anteil zieht nach `config.ts` (zod).
+   `docs/referenz-config.md` bleibt unverändert.
+6. Die Felder des Moduls in `RouteDeps` entfallen: Das Feature bekommt
+   `create<F>Feature(deps)` mit `registerRoutes` wie `vault`, die Verdrahtung
+   wandert aus `composition/legacy.ts` nach `composition/<f>.ts`.
+7. Die Exporte des Moduls verschwinden aus `packages/core/src/index.ts`.
+   Andere core-Nutzer zeigen auf das `index.ts` des Features oder bekommen den
+   Wert über die Composition.
+8. Gates: `check:core-migration -- --moved <m>`, `npm test` (voll), `lint`,
+   `typecheck`, alle `check:*`, die E2E-Specs des Features (`e2e-scope`).
+9. PR mit genau diesem Modul. Titel `^ r hub: <m> aus core nach features/<f>`.
+   Der Text enthält die Ausgabe von `--moved`, Inventar vorher und nachher, die
+   Schnittentscheidungen und die Checkliste 3.6 zum Abhaken durch den
+   Reviewer.
+
+### 3.5 Arbeitsvertrag für den Agenten
+
+Gilt für jeden Lauf und jeden Auftrag aus diesem Epic.
+
+- **Eine Aufgabe, ein PR.** Du arbeitest die nächste offene Aufgabe ab, nicht
+  mehr. Kein Vorgreifen auf spätere Module. Für P106 hat dieser Vertrag
+  Vorrang vor den allgemeinen Merge-Regeln in AGENTS.md und `git-workflow`.
+  Nur ein Mensch mergt nach aktueller Freigabe durch die andere Person.
+  T106.1 ist die Ausnahme zur PR-Zahl. Checker und Erstinventar gehen
+  nacheinander in zwei PRs mit unabhängigen Freigaben ein.
+- **Fertig heißt:** `check:core-migration -- --moved <m>` grün, volle Suite
+  grün, alle `check:*` grün, Snapshots unverändert, PR offen mit den Belegen.
+  Alles andere meldest du als „teilweise“ oder „blockiert“, mit Befehl und
+  Ausgabe.
+- **Nicht vorzeitig aufhören.** Solange ein Kriterium rot ist und eine
+  Reparatur möglich ist, arbeitest du weiter. Scheitern drei Reparaturen an
+  derselben Ursache, meldest du „blockiert“. Du schwächst nichts ab, um grün
+  zu werden.
+- **Verboten:**
+  - `.core-migration.json`, Obergrenzen, Snapshots, `docs/referenz-*.md`,
+    Regeldateien oder Baselines ändern,
+  - in Testdateien etwas anderes als Importzeilen ändern; Tests löschen,
+    überspringen oder abschwächen,
+  - Dateien in `shared/` anlegen; `eslint-disable` setzen,
+  - zwei Module in einem PR,
+  - selbst mergen oder Auto-Merge setzen,
+  - eine Sperre `Deps=Mensch` umgehen oder den Text dieses Epics ändern.
+- **Im Zweifel fragen.** Ist unklar, in welche Schicht eine Datei gehört,
+  begründest du den Schnitt im PR. Bei Modulen über 1.500 Zeilen gilt der
+  freigegebene Schnittplan; weicht die Umsetzung davon ab, hältst du an.
+
+### 3.6 Review-Checkliste je Modul
+
+Der Reviewer (LLM-Review im Loop und Mensch) hakt im PR ab:
+
+1. **domain:** nur Regeln und Typen; kein `node:*`, keine Uhr und kein Zufall
+   direkt (Ports `Clock`, `Ids`); Importe nur aus der eigenen domain und
+   `@ancientvoid/contracts`.
+2. **application:** Abläufe über Ports; keine I/O; Ports nach Bedarf benannt
+   und nur mit den Methoden, die das Feature nutzt.
+3. **infrastructure:** jede Datei-, DB-, Prozess-, Netz- und Env-Operation des
+   Moduls; implementiert die Ports; besitzt die Migrationen seiner Tabellen.
+4. **presentation:** nur Übersetzung zwischen HTTP, WS oder hubctl und der
+   application; keine Fachregel.
+5. **index.ts** exportiert nur `create<F>Feature`, die API- und Port-Typen und
+   `migrate<F>` (Vorlage `vault`).
+6. **composition/<f>.ts** bindet nur, höchstens 150 Zeilen; andere Features
+   nur über deren `index.ts`.
+7. **Tests** sind verschoben, nicht umgeschrieben; neue Tests kommen nur dazu.
+8. **Nichts geschmuggelt:** keine Datei in `shared/`, kein `eslint-disable`,
+   keine gewachsene Baseline, keine kopierte Fachregel ohne Eigentümer
+   (P101 3.2).
+9. **Verhalten:** Routen-, DB-Schema- und Referenz-Snapshots unverändert.
+
+### 3.7 Ohne Dark-Loop
+
+Fehlt der Dark-Loop oder sind T105.2/T105.6 nicht gemergt, gilt derselbe
+Ablauf von Hand: ein Agentenauftrag je Aufgabe mit Aufgabenzeile, Rezept 3.4
+und Vertrag 3.5. Die nächste Aufgabe beginnt erst nach dem Merge der vorigen.
+Die Sperren `Deps=Mensch` beachtet der Mensch, der den Auftrag gibt.
+
+## 4. Aufgaben
+
+### Menschliche Schritte
+
+Keine Loop-Aufgaben. Ein Mensch erledigt sie, hakt sie hier ab und schreibt
+`freigegeben:` in die Aufgabenzeile, die darauf wartet. Bis dahin endet ein
+Lauf dort mit „wartet auf Mensch“.
+
+- [ ] M1 — **Schutz für P106 und früher Merge nach `main`.** Zwei Stufen.
+  (a) Integrationsbranch: Ruleset `p106-integration` nur für
+  `integration/p101-sauber`. PR-Pflicht, eine Freigabe, „Require review from
+  Code Owners“, „Dismiss stale approvals“, „Require approval of the most
+  recent reviewable push“ und `verify` als Pflicht-Check. Die Bypass-Liste
+  bleibt leer, auch für Admins (aktiv seit 04.12.2026). CODEOWNERS deckt
+  `/packages/core/**` und die Wächterdateien ab: `/scripts/check-*.mjs`,
+  `/.github/workflows/`, `/docs/adr/`, `/docs/referenz-*.md`,
+  `/.core-migration.json`, `/apps/hub/test/fixtures/route-inventory.txt`,
+  `/apps/hub/test/fixtures/db-schema.sql`, `/.ralph-gates.json`,
+  `/.ralph-guard-allow.json` und `/epics/EPIC-P106-*.md`.
+  (b) Früher Merge: Der Integrationsbranch geht nach `main`, sobald #795
+  gemergt ist, die Dark-Factory-Specs ×3 grün sind und auf dem Merge-PR
+  keine E2E-Spec rot ist, die auf `main` grün ist. Solange dieser PR offen
+  ist, gilt Merge-Stopp auf `main` (nur Notfälle). Vorher ergänzt der
+  Repo-Owner `main-gate` um PR-Pflicht mit „Require review from Code
+  Owners“, ohne Bypass; Nachweis nach AC-P106-1. Danach zielen alle
+  P106-PRs auf `main`, und der Repo-Owner löscht `p106-integration` und den
+  Integrationsbranch. Routine-PRs ohne CODEOWNERS-Pfad mergen weiter nach
+  grünem `verify`. Nach Abschluss von P106 entfallen die P106-Einträge in
+  CODEOWNERS. Dark-Läufe auf P106 mit Promotion `ask`. Wartet: T106.1 (B).
+- [ ] M2 — **Inventar und CI.** Beide PRs aus T106.1 sind gemergt und
+  Kais Erstinventar ist gegen Tabelle 3.3 geprüft;
+  `check:core-migration` in `verify` (`ci.yml`); #773 gemergt; für Dark-Läufe
+  P105 T105.2 und T105.6 gemergt. Wartet: T106.4.
+- [ ] M3 — **Muster.** Die drei Piloten und das How-to sind gemergt; ein Mensch
+  hat sie gegen Checkliste 3.6 gelesen. Wartet: erstes Modul nach den Piloten.
+- [ ] M4 — **Schnittpläne.** Je ein Schnittplan freigegeben für `devices`,
+  `discovery`, `mockups`, `workspace`, `inference`, `fabric` und `sessions`.
+  Wartet: die jeweilige Umzugsaufgabe (`M4-<modul>`).
+- [ ] M5 — **`shared/logging`.** Ein Mensch legt `apps/hub/src/shared/logging`
+  mit dem Logger aus `core/platform/logger.ts` an; Agenten dürfen das nicht
+  (AGENTS.md Regel 7). Wartet: T106.65.
+
+### Stufe 1 — Werkzeuge
+
+- [ ] **T106.1** Zwei PRs. (A) Agent: `scripts/check-core-migration.mjs` mit `--freeze` und allen Modi nach 3.2, Fixture-Test je Regel und je Modus, npm-Skript vorerst `core-migration` (noch kein `check:*`). `scripts/check-feature-moved.mjs` und `feature-moved` entfallen. Kai gibt frei (gemergt als #787). (B) Nach dem frühen Merge nach `main` (M1, Stufe b) erzeugt und committet Kai das Erstinventar `.core-migration.json` per `--freeze` auf dem `main`-Head, misst Tabelle 3.3 dort neu, zieht den Einfrierpunkt nach (3.2) und benennt das npm-Skript in `check:core-migration` um. Die Zeile für `ci.yml` steht als Vorschlag im PR-Text (einspielen: Repo-Owner, M2). Jan gibt frei. Erledigt, wenn beide gemergt sind. · Deps=Mensch:M1 → AC-P106-2
+- [ ] **T106.2** Snapshot-Tests: `apps/hub/test/route-inventory.test.ts` listet alle Routen als `METHOD /pfad`, sortiert, über die Composition wie `composition.test.ts`, gegen `apps/hub/test/fixtures/route-inventory.txt`; `apps/hub/test/db-schema.test.ts` vergleicht `sqlite_master` einer frischen DB nach allen Migrationen mit `apps/hub/test/fixtures/db-schema.sql`; dazu ein Test, der eine Bestands-DB vom Stand `e8b31316` hochzieht. → AC-P106-3
+- [ ] **T106.3** Dark-Loop: `Umzug=<modul>` auf einer Aufgabenzeile lässt das Gate je Aufgabe `check:core-migration -- --moved <modul>` fahren, `Kanten=<modul>` entsprechend `--edges`; Wächter-Liste um `.core-migration.json`, beide Snapshot-Dateien, `docs/referenz-*.md` und `epics/EPIC-P106-*` ergänzen; Fake-Agent-Test: Ein unvollständiger Umzug wird nicht erledigt, der Lauf endet blockiert mit der Ausgabe des Checks. → AC-P106-4
+
+### Stufe 2 — sessions gibt seine Kanten ab
+
+- [ ] **T106.4** `sessions` importiert kein anderes core-Modul mehr: Die 11 Kanten zu `access`, `approvals`, `artifacts`, `commands`, `discovery`, `harness`, `inference`, `notifications`, `runs`, `skills` und `workspace` werden Ports in `packages/core/src/modules/sessions/application/ports.ts`, gebunden in `composition/sessions.ts`; K7 und K8 danach messen. · Kanten=sessions · Deps=Mensch:M2 → AC-P106-6/7/8/9
+
+### Stufe 3 — Module in vier Wellen
+
+#### Welle 1 (zuerst drei Piloten)
+
+- [ ] **T106.5** Umzug `git-graph` (139 Z., 2 Testdateien, 5 Tests) → `features/git-graph`. · Umzug=git-graph → AC-P106-5/6/7/8
+- [ ] **T106.6** Umzug `fleet` (104 Z., 7 Testdateien, 28 Tests) → `features/fleet`; Ports für `identity`. · Umzug=fleet → AC-P106-5/6/7/8
+- [ ] **T106.7** Umzug `vcs` (111 Z., 1 Testdatei, 4 Tests) → `features/vcs`; Ports für `entire`, `forge`. · Umzug=vcs → AC-P106-5/6/7/8
+- [ ] **T106.8** How-to `docs/how-to-modul-aus-core-umziehen.md` aus den drei Piloten: Rezept 3.5 mit echten Befehlen, Dateibeispielen und den Stolpersteinen der Piloten. → AC-P106-12
+- [ ] **T106.9** Umzug `observability` (196 Z., 3 Testdateien, 13 Tests) → neues `features/observability`; Ports für `harness`, `sessions`. · Umzug=observability · Deps=Mensch:M3 → AC-P106-5/6/7/8
+- [ ] **T106.10** Umzug `push` (204 Z., 2 Testdateien, 11 Tests) → `features/push`; Ports für `notifications`. · Umzug=push → AC-P106-5/6/7/8
+- [ ] **T106.11** Umzug `release-notes` (209 Z., 3 Testdateien, 25 Tests) → `features/release-notes`. · Umzug=release-notes → AC-P106-5/6/7/8
+- [ ] **T106.12** Umzug `desktop` (213 Z., 1 Testdatei, 8 Tests) → `features/desktop`. · Umzug=desktop → AC-P106-5/6/7/8
+- [ ] **T106.13** Umzug `connections` (292 Z., 3 Testdateien, 19 Tests) → `features/connections`. · Umzug=connections → AC-P106-5/6/7/8
+- [ ] **T106.14** Umzug `gatekeeper` (301 Z., 2 Testdateien, 16 Tests) → neues `features/gatekeeper`; Ports für `inference`. · Umzug=gatekeeper → AC-P106-5/6/7/8
+- [ ] **T106.15** Umzug `graph` (314 Z., 2 Testdateien, 20 Tests) → `features/graph`; Ports für `diagnostics`. · Umzug=graph → AC-P106-5/6/7/8
+- [ ] **T106.16** Umzug `reviews` (346 Z., 3 Testdateien, 29 Tests) → `features/reviews`. · Umzug=reviews → AC-P106-5/6/7/8
+- [ ] **T106.17** Umzug `artifacts` (352 Z., 3 Testdateien, 14 Tests) → neues `features/artifacts`; Ports für `attachments`, `code`. · Umzug=artifacts → AC-P106-5/6/7/8
+- [ ] **T106.18** Umzug `loops` (418 Z., 8 Testdateien, 46 Tests) → `features/loops`; Ports für `harness`. · Umzug=loops → AC-P106-5/6/7/8
+- [ ] **T106.19** Umzug `knowledge` (421 Z., 2 Testdateien, 36 Tests) → `features/knowledge`; Ports für `approvals`. · Umzug=knowledge → AC-P106-5/6/7/8
+- [ ] **T106.20** Umzug `commands` (525 Z., 2 Testdateien, 8 Tests) → `features/commands`; Ports für `inference`. · Umzug=commands → AC-P106-5/6/7/8
+- [ ] **T106.21** Umzug `issues` (556 Z., 1 Testdatei, 10 Tests) → neues `features/issues`; Ports für `access`. · Umzug=issues → AC-P106-5/6/7/8
+- [ ] **T106.22** Umzug `aimetrics` (582 Z., 5 Testdateien, 30 Tests) → `features/aimetrics`. · Umzug=aimetrics → AC-P106-5/6/7/8
+- [ ] **T106.23** Umzug `team` (703 Z., 8 Testdateien, 49 Tests) → `features/team`. · Umzug=team → AC-P106-5/6/7/8
+- [ ] **T106.24** Umzug `browser` (704 Z., 3 Testdateien, 29 Tests) → `features/browser`. · Umzug=browser → AC-P106-5/6/7/8
+- [ ] **T106.25** Umzug `skills` (748 Z., 4 Testdateien, 30 Tests) → neues `features/skills`. · Umzug=skills → AC-P106-5/6/7/8
+- [ ] **T106.26** Umzug `dark-factory` (751 Z., 2 Testdateien, 29 Tests) → neues `features/dark-factory`; Ports für `entire`, `fabric`. · Umzug=dark-factory → AC-P106-5/6/7/8
+- [ ] **T106.27** Umzug `statistics` (828 Z., 8 Testdateien, 42 Tests) → `features/statistics`; Ports für `runs`. · Umzug=statistics → AC-P106-5/6/7/8
+- [ ] **T106.28** Umzug `swarm` (831 Z., 3 Testdateien, 48 Tests) → `features/swarm`. · Umzug=swarm → AC-P106-5/6/7/8
+- [ ] **T106.29** Umzug `scan` (925 Z., 5 Testdateien, 57 Tests) → `features/scan`; Ports für `approvals`. · Umzug=scan → AC-P106-5/6/7/8
+- [ ] **T106.30** Umzug `automations` (929 Z., 11 Testdateien, 78 Tests) → `features/automations`. · Umzug=automations → AC-P106-5/6/7/8
+- [ ] **T106.31** Umzug `search` (951 Z., 5 Testdateien, 55 Tests) → `features/search`. · Umzug=search → AC-P106-5/6/7/8
+- [ ] **T106.32** Umzug `hostmetrics` (972 Z., 4 Testdateien, 26 Tests) → `features/hostmetrics`. · Umzug=hostmetrics → AC-P106-5/6/7/8
+- [ ] **T106.33** Umzug `media` (1.136 Z., 2 Testdateien, 10 Tests) → `features/media`; Ports für `attachments`, `inference`. · Umzug=media → AC-P106-5/6/7/8
+- [ ] **T106.34** Schnittplan `devices` (1.511 Z., 5 Testdateien, 53 Tests): Dateien → Schicht, Ports, Tabellen; Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11
+- [ ] **T106.35** Umzug `devices` → `features/devices` laut Schnittplan. · Umzug=devices · Deps=Mensch:M4-devices → AC-P106-5/6/7/8
+- [ ] **T106.36** Schnittplan `discovery` (1.719 Z., 8 Testdateien, 59 Tests): Dateien → Schicht, Ports, Tabellen; Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11
+- [ ] **T106.37** Umzug `discovery` → `features/discovery` laut Schnittplan. · Umzug=discovery · Deps=Mensch:M4-discovery → AC-P106-5/6/7/8
+- [ ] **T106.38** Schnittplan `mockups` (1.946 Z., 6 Testdateien, 56 Tests): Dateien → Schicht, Ports, Tabellen; Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11
+- [ ] **T106.39** Umzug `mockups` → `features/mockups` laut Schnittplan. · Umzug=mockups · Deps=Mensch:M4-mockups → AC-P106-5/6/7/8
+- [ ] **T106.40** Schnittplan `workspace` (2.281 Z., 21 Testdateien, 174 Tests): Dateien → Schicht, Ports, Tabellen; Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11
+- [ ] **T106.41** Umzug `workspace` → `features/workspace` laut Schnittplan. · Umzug=workspace · Deps=Mensch:M4-workspace → AC-P106-5/6/7/8
+
+#### Welle 2
+
+- [ ] **T106.42** Umzug `identity` (186 Z., 1 Testdatei, 5 Tests) → `features/identity`. · Umzug=identity → AC-P106-5/6/7/8
+- [ ] **T106.43** Umzug `diagnostics` (339 Z., 2 Testdateien, 18 Tests) → `features/diagnostics`; Ports für `code`. · Umzug=diagnostics → AC-P106-5/6/7/8
+- [ ] **T106.44** Umzug `harness` (354 Z., 7 Testdateien, 24 Tests) → `features/harness`. · Umzug=harness → AC-P106-5/6/7/8
+- [ ] **T106.45** Umzug `entire` (441 Z., 2 Testdateien, 15 Tests) → `features/entire`. · Umzug=entire → AC-P106-5/6/7/8
+- [ ] **T106.46** Umzug `approvals` (449 Z., 5 Testdateien, 34 Tests) → `features/approvals`. · Umzug=approvals → AC-P106-5/6/7/8
+- [ ] **T106.47** Umzug `runs` (474 Z., 3 Testdateien, 15 Tests) → `features/runs`. · Umzug=runs → AC-P106-5/6/7/8
+- [ ] **T106.48** Umzug `access` (704 Z., 7 Testdateien, 25 Tests) → `features/access`; Ports für `notifications`. · Umzug=access → AC-P106-5/6/7/8
+- [ ] **T106.49** Umzug `forge` (770 Z., 2 Testdateien, 27 Tests) → `features/forge`. · Umzug=forge → AC-P106-5/6/7/8
+- [ ] **T106.50** Schnittplan `inference` (1.656 Z., 4 Testdateien, 42 Tests): Dateien → Schicht, Ports, Tabellen; Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11
+- [ ] **T106.51** Umzug `inference` → `features/inference` laut Schnittplan. · Umzug=inference · Deps=Mensch:M4-inference → AC-P106-5/6/7/8
+- [ ] **T106.52** Schnittplan `fabric` (9.166 Z., 16 Testdateien, 113 Tests): Dateien → Schicht, Ports, Aufteilung in die drei Teile unten; Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11
+- [ ] **T106.53** Umzug `fabric` Teil 1 laut Schnittplan (domain und application). · Deps=Mensch:M4-fabric → AC-P106-6/7/8
+- [ ] **T106.54** Umzug `fabric` Teil 2 laut Schnittplan (infrastructure). → AC-P106-6/7/8
+- [ ] **T106.55** Umzug `fabric` Teil 3: presentation, Composition, Tests, Quelle löschen → `features/fabric`. · Umzug=fabric → AC-P106-5/6/7/8
+
+#### Welle 3
+
+- [ ] **T106.56** Umzug `notifications` (307 Z., 2 Testdateien, 19 Tests) → `features/notifications`. · Umzug=notifications → AC-P106-5/6/7/8
+- [ ] **T106.57** Umzug `code` (1.412 Z., 10 Testdateien, 54 Tests) → `features/code`; Ports für `attachments`. · Umzug=code → AC-P106-5/6/7/8
+
+#### Welle 4
+
+- [ ] **T106.58** Umzug `attachments` (449 Z., 6 Testdateien, 22 Tests) → `features/attachments`. · Umzug=attachments → AC-P106-5/6/7/8
+
+### Stufe 4 — sessions
+
+- [ ] **T106.59** Schnittplan `sessions` (7.225 Z., 45 Testdateien, 277 Tests): Zuordnung dessen, was heute schon in `packages/core/src/modules/sessions/{domain,application,infrastructure}` liegt; Use-Case-Gruppen nach P101 3.5; `EventStore` aus `core/platform`; Abbau der Kette `SessionManagerRuntime` → `SessionManagerWorkspace` → `SessionsService`. Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11
+- [ ] **T106.60** sessions domain nach `features/sessions/domain` laut Schnittplan. · Deps=Mensch:M4-sessions → AC-P106-6/7/8/9
+- [ ] **T106.61** sessions application, erste Gruppen: Abfragen, Lebenszyklus, Steuerung. → AC-P106-6/7/8/9
+- [ ] **T106.62** sessions application, übrige Gruppen: Freigaben, Arbeitsplatz, Ereignisse, Wiederherstellung. → AC-P106-6/7/8/9
+- [ ] **T106.63** sessions infrastructure: Repository, `EventStore`, Bindung von Workern und Adaptern. → AC-P106-6/7/8/9
+- [ ] **T106.64** Kette und Fassade auflösen, `session` und `sessionAuth` aus `RouteDeps` entfernen, Bindung nur in `composition/sessions.ts`, Tests verschieben, Quelle löschen. · Umzug=sessions → AC-P106-5/6/7/8/9
+
+### Stufe 5 — Abschluss
+
+- [ ] **T106.65** Rest von `core/platform` (1.974 Z., 7 Testdateien, 39 Tests): DB-Verbindung und Migrations-Runner nach `composition/`; Config-Wurzel nach `composition/`, Teilschemata je Feature, `gen-reference.mjs` liest sie (`docs/referenz-config.md` unverändert); `paths`, `datadir-lock`, `idle-resume` und `metrics` in die Composition oder das besitzende Feature; alle Logger-Nutzer auf `shared/logging`. · Deps=Mensch:M5 → AC-P106-6/7/8
+- [ ] **T106.66** Die übrigen Nutzer von `@ancientvoid/core` umstellen (Liste in Scope); `hubctl` wird nach P101 T101.30 presentation des Backends. → AC-P106-6/8
+- [ ] **T106.67** `packages/core` löschen (Paket, Workspace-Eintrag, tsconfig-Verweise); die ADR-0020-Regeln aus `.dependency-cruiser.cjs` und die core-Einträge der Baseline entfernen (Regeldatei: Code-Owner-Review); `route-context.ts` und `composition/legacy.ts` sind leer und werden gelöscht. → AC-P106-10
+- [ ] **T106.68** Abschlussmessung K1, K2, K7, K8 gegen T101.2; `check:core-migration -- --final` grün; Architekturanalyse mit derselben Methode wiederholen und datiert in `docs/` ablegen. → AC-P106-10
+
+## 5. Abnahmekriterien (AC)
+
+- **AC-P106-1** Schutz belegt: Ein P106-Test-PR gegen `integration/p101-sauber` und ein Test-PR gegen `main`, der `packages/core/**` oder eine Wächterdatei ändert, sind ohne Freigabe der anderen Person auf dem aktuellen Head oder bei offener Änderungsanforderung gesperrt, auch für Admins. Ein Routine-Kontroll-PR gegen `main` ohne CODEOWNERS-Pfad braucht bei grünem `verify` keine menschliche Freigabe. GitHub meldet für CODEOWNERS keine Fehler.
+- **AC-P106-2** `check:core-migration` nach 3.2: Kais Erstinventar gleicht Tabelle 3.3 Zahl für Zahl; je Regel und Modus gibt es einen Fixture-Verstoß, der rot wird; auf `e8b31316` ist der Check grün; er läuft nach PR B im Gate je Aufgabe und nach M2 in `verify`.
+- **AC-P106-3** Snapshots: Eine absichtlich geänderte Route, Spalte oder Tabelle macht den jeweiligen Test rot; die Bestands-DB vom Stand `e8b31316` zieht ohne Datenverlust hoch.
+- **AC-P106-4** Loop: Eine Aufgabe mit `Umzug=` und rotem Check wird nicht erledigt, der Lauf endet blockiert mit der Ausgabe des Checks (Test mit Fake-Agent); eine Änderung an einer Wächter-Datei blockt.
+- **AC-P106-5** Modul umgezogen nach Rezept 3.4 (Abschnitt im Epic lesen, bevor du anfängst): `npm run check:core-migration -- --moved <m>` ist grün.
+- **AC-P106-6** Verhalten unverändert, Arbeitsvertrag 3.5 eingehalten: volle Suite, alle `check:*`, Routen- und DB-Schema-Snapshot, unveränderte `docs/referenz-*.md` und die E2E-Specs des Features sind grün; keine Obergrenze ist überschritten.
+- **AC-P106-7** Schnitt fachlich richtig: Checkliste 3.6 ist vollständig erfüllt, abgehakt vom LLM-Review im Loop und vom menschlichen Reviewer im PR.
+- **AC-P106-8** Ein Modul je PR: freigegeben von einem Menschen, der nicht Autor ist; gemergt als Merge-Commit nach grünem `verify`; die Checkbox setzt `finish-gate` mit Beleg.
+- **AC-P106-9** sessions: K1, K2, K7 und K8 liegen nach jeder sessions-Aufgabe in der Toleranz aus T101.2 (Messwerte im PR); nach T106.64 gibt es keine Klasse `SessionManager*`, keine `enable*`-Methode und kein Feld `session` oder `sessionAuth` in `RouteDeps`.
+- **AC-P106-10** Abschluss: `npm run check:core-migration -- --final` ist grün; `route-context.ts` und `composition/legacy.ts` sind gelöscht; die ADR-0020-Regeln sind entfernt; K1, K2, K7 und K8 liegen in der Toleranz; die Analyse ist wiederholt.
+- **AC-P106-11** Schnittplan: Jede Datei des Moduls hat eine Zielschicht mit Begründung, die Ports sind benannt, Tabellen und Tests sind zugeordnet; ein Mensch hat ihn freigegeben (M4).
+- **AC-P106-12** How-to: Das Rezept steht mit echten Befehlen und Beispielen aus den Piloten in `docs/`; `check:context` ist grün.
+
+## 6. Premortem
+
+1. **PM106-1 Der Agent meldet einen Umzug, den es nicht gibt.** Mitigation:
+   Riegel 3 und 4; fertig ist nur, was `--moved` bestätigt.
+2. **PM106-2 Der Agent senkt Inventar oder Snapshot.** Mitigation: CODEOWNERS,
+   Wächter-Dateien, Behavior-Wächter; Änderungen nur über `testChanges` durch
+   einen Menschen.
+3. **PM106-3 Alles landet in infrastructure.** Die Checks wären grün, der
+   Schnitt wertlos. Mitigation: Checkliste 3.6, LLM-Review, menschliches
+   Review; Schnittplan bei großen Modulen.
+4. **PM106-4 Tests verschwinden beim Verschieben.** Mitigation: eingefrorenes
+   Inventar und Inhaltsvergleich der verschobenen Testdateien.
+5. **PM106-5 Ports wuchern** (sessions braucht 11). Mitigation: Ports nach
+   Bedarf benennen, nur genutzte Methoden; Review-Punkt 2.
+6. **PM106-6 Der parallele Strom auf main lässt PRs veralten.** Mitigation:
+   Der frühe Merge (M1, Stufe b) beendet den parallelen Strom; bis dahin main
+   per Merge (kein Rebase) in den Integrationsbranch holen. Danach ein Modul
+   je PR gegen `main`, am selben Tag mergen; Codemod neu laufen lassen statt
+   Konflikte von Hand zu lösen.
+7. **PM106-7 Ein Lauf steht an einer Sperre, und niemand merkt es.**
+   Mitigation: Der Lauf endet „wartet auf Mensch“ mit Aufgabe und Grund
+   (T105.4); `check:core-migration -- --status` zeigt den Stand.
+8. **PM106-8 Das Modell ist zu schwach für große Schnitte.** Mitigation: Die
+   Riegel wirken unabhängig vom Modell. Für Schnittpläne und sessions das
+   stärkste verfügbare Modell nehmen.
+9. **PM106-9 Migrationen verrutschen und zerstören eine Bestands-DB.**
+   Mitigation: Schema-Snapshot und Bestands-DB-Test (T106.2); IDs global
+   eindeutig; `acquireBackupLock` vor der ersten Migration (P101 PM5).
+10. **PM106-10 Ein Slice sprengt das Diff-Limit (20.000 Zeilen).**
+    Mitigation: Umbenennungen zählen als Umbenennung (`git diff -M`); große
+    Module in Teilen (`fabric`, `sessions`).
+
+## 7. Definition of Done
+
+- AC-P106-1 bis AC-P106-12 mit Beleg; alle T106-Checkboxen setzt
+  `finish-gate` mit Beleg.
+- `packages/core` ist gelöscht; `npm run gate` lokal grün; `verify` und
+  `nightly.yml` grün. Rot allein wegen der Umgebung wird benannt, nie als Pass
+  gezählt.
+- Jeder Umzugs-PR: Commit-Notation `^ r`, ein Modul, Belege aus 3.4 im Text.
+- In EPIC-P101 verweisen die Backend-Anteile von T101.18–T101.20, T101.22,
+  T101.27 und T101.29–T101.31 auf dieses Epic.
+- Kein TODO ohne Epic-Referenz.

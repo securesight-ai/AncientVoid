@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { NormalizedEvent } from "../../../src/shared/ws.ts";
-import { statusHintFromBatch, statusHintFromEvent } from "../../../src/features/session/status-from-events.ts";
-import { turnsOf } from "../../../src/features/session/turns.ts";
+import { statusHintFromBatch, statusHintFromEvent } from "../../../src/features/session/domain/status-from-events.ts";
+import { turnsOf } from "../../../src/features/session/domain/turns.ts";
 
 function ev(type: string, payload: Record<string, unknown> = {}, seq = 1): NormalizedEvent {
   return {

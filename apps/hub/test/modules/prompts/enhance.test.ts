@@ -9,7 +9,7 @@ import {
   parseOpencodeEnhanceOutput,
   parseDshEnhanceOutput,
   enhanceFlavorFor,
-} from "../../../src/modules/prompts/enhance.ts";
+} from "../../../src/features/prompts/presentation/enhance.ts";
 
 describe("parseClaudeEnhanceOutput (T1.5-8)", () => {
   it("extracts the rewritten prompt and real cost from claude's --output-format json blob", () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect, afterAll } from "vitest";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { searchPeers, peerLabel } from "../../../src/modules/search/hub-fanout.ts";
+import { searchPeers, peerLabel } from "../../../src/features/search/presentation/hub-fanout.ts";
 
 /**
  * Cross-Hub-Suche: die Runde zu den gekoppelten Rechnern wird gegen echte HTTP-

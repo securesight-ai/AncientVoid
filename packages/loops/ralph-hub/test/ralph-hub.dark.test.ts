@@ -196,8 +196,13 @@ describe("AC-P91-2: Merge nur bei Grün", () => {
 });
 
 describe("Startvertrag und Wächter im Lauf", () => {
-  it("ohne ausdrückliche Bestätigung (defined=ja) startet kein Dark-Lauf", async () => {
-    await expect(world.start({ options: { defined: "" } })).rejects.toThrow("defined=ja");
+  it("A2: die Bestätigung ist ein Schalter ohne Vorgabe-Zustand „an“, und nur \"true\" gilt", async () => {
+    expect(world.connector().capabilities().options.find((o) => o.key === "defined")).toMatchObject({ kind: "toggle" });
+    for (const value of ["", "false", "ja"]) await expect(world.start({ options: { defined: value } })).rejects.toThrow("defined=true");
+  });
+
+  it("ohne ausdrückliche Bestätigung (defined=true) startet kein Dark-Lauf", async () => {
+    await expect(world.start({ options: { defined: "" } })).rejects.toThrow("defined=true");
     expect(world.git(world.dir, "branch", "--list", "ralph/*")).toBe("");
   });
 
@@ -217,5 +222,87 @@ describe("Startvertrag und Wächter im Lauf", () => {
     world.behave({ work: "guard" });
     const run = await world.start();
     expect(await run.end()).toMatchObject({ status: "merged" });
+  });
+
+  it("A3: ein gelockertes check:*-Skript in package.json blockt verify, ein freies Skript nicht", async () => {
+    world.limits.maxRepairs = 0;
+    world.behave({ work: "scripts" });
+    expect(await (await world.start()).end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("package.json") });
+    expect(world.gh().prs).toHaveLength(0);
+  });
+
+  it("A6: ein Test mit Umlaut im Pfad wird nicht still durchgelassen (quotePath)", async () => {
+    world.limits.maxRepairs = 0;
+    world.behave({ work: "weaken-umlaut" });
+    expect(await (await world.start()).end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("Tests geschwächt") });
+  });
+
+  it("A3: ein freies Skript (build) in package.json geht durch", async () => {
+    world.behave({ work: "scripts-free" });
+    expect(await (await world.start()).end()).toMatchObject({ status: "merged" });
+  });
+
+  it("A5: löscht der Agent die Epic-Datei, blockt verify (Epic-Pfad kommt aus dem Basis-Stand)", async () => {
+    world.limits.maxRepairs = 0;
+    world.behave({ work: "delepic" });
+    expect(await (await world.start()).end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("epics/EPIC-X-beispiel.md") });
+  });
+
+  it("A3: .githooks/ ist geschützt", async () => {
+    world.limits.maxRepairs = 0;
+    world.behave({ work: "githooks" });
+    expect(await (await world.start()).end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining(".githooks/pre-push") });
+  });
+
+  it("schwächt der Agent einen bestehenden Test, bleibt verify rot", async () => {
+    world.limits.maxRepairs = 0;
+    world.behave({ work: "weaken" });
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("Tests geschwächt") });
+    expect(world.gh().prs).toHaveLength(0);
+  });
+
+  const commitBase = (files: Record<string, string>) => {
+    for (const [f, text] of Object.entries(files)) writeFileSync(join(world.dir, f), text);
+    world.git(world.dir, "add", "-A");
+    world.git(world.dir, "commit", "-q", "-m", "base");
+    world.git(world.dir, "push", "-q", "origin", "main");
+  };
+  const GATES = JSON.stringify({ perTask: [["sh", "-c", "test ! -f src/change.txt || grep -q line src/change.txt"]] });
+
+  it("T105.1: rotes Gate je Aufgabe öffnet sie wieder, der nächste Zug behebt es", async () => {
+    commitBase({ ".ralph-gates.json": GATES });
+    world.behave({ work: "gated-once" });
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "merged" });
+    expect(run.payloads("loop.info").some((p) => String(p.tasks ?? "").includes("T1.1"))).toBe(true);
+    expect(readFileSync(world.agentLog, "utf8").split("\n").filter((l) => l.startsWith("work ")).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("A7: ist die Basis schon rot, meldet der Start das — der Agent bekommt keine Aufgabe", async () => {
+    commitBase({ ".ralph-gates.json": JSON.stringify({ perTask: [["sh", "-c", "echo kaputt >&2; exit 1"]] }) });
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("Basis ist schon rot") });
+    expect(existsSync(world.agentLog) ? readFileSync(world.agentLog, "utf8") : "").not.toContain("work ");
+  });
+
+  it("A7: Setup-Befehle laufen vor dem Basis-Gate, danach die Gates", async () => {
+    commitBase({ ".ralph-gates.json": JSON.stringify({ setup: [["sh", "-c", "echo ok > \"$(git rev-parse --git-dir)/setup-lief\""]], perTask: [["sh", "-c", "test -f \"$(git rev-parse --git-dir)/setup-lief\""]] }) });
+    expect(await (await world.start()).end()).toMatchObject({ status: "merged" });
+  });
+
+  it("T105.1: bleibt das Gate rot, endet der Lauf blockiert statt zu mergen", async () => {
+    commitBase({ ".ralph-gates.json": GATES });
+    world.behave({ work: "gated" });
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("Gate je Aufgabe") });
+    expect(world.gh().prs).toHaveLength(0);
+  });
+
+  it("T105.4: gesperrte Folgeaufgabe — der Lauf macht die freie Aufgabe fertig und meldet „wartet auf Mensch“", async () => {
+    commitBase({ "epics/EPIC-X-beispiel.md": "# EPIC-X\n\n**Status:** freigegeben\n\n## Aufgaben\n\n- [ ] **T1.1** Erste\n- [ ] **T1.2** Zweite Deps=Mensch:ADR-0999\n\n## Akzeptanzkriterien\n\n- Erste tut etwas.\n" });
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "merged" });
+    expect(run.payloads("loop.info").some((p) => String(p.waiting ?? "").includes("T1.2"))).toBe(true);
   });
 });

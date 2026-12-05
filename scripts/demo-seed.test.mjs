@@ -6,6 +6,7 @@ import { AdapterRegistry, AttachmentStore, EventStore, FleetStore, HubDatabase, 
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../apps/hub/src/app.ts";
+import { createSessionsFeature } from "../apps/hub/src/features/sessions/index.ts";
 import { buildDemoWorkspace, seedDemoHub, DEMO_PROJECTS, DEMO_HOSTS } from "./demo-seed.ts";
 
 /** EPIC-P62 T62.3 (AC-P62-6): der Seed erzeugt ausschließlich Allowlist-
@@ -22,12 +23,17 @@ describe("demo-seed (EPIC-P62 T62.3)", () => {
       const db = new HubDatabase(":memory:");
       const registry = new AdapterRegistry();
       registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
-      const sessions = new SessionManager(db, new EventStore(join(root, "ev")), registry, new ProcessRunner());
+      const sessions = new SessionManager({
+                                            db: db,
+                                            events: new EventStore(join(root, "ev")),
+                                            adapters: registry,
+                                            workers: new ProcessRunner(),
+                                          });
       const tokens = new TokenService(db);
       const { token } = tokens.issue("demo-camera");
       const fleet = new FleetStore(db, tokens);
       const media = new MediaJobs(db, { dir: join(root, "media"), attachments: new AttachmentStore(db, join(root, "att")), log: () => undefined });
-      const app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "demo-hub", fleet, media: { media, capabilities: { stt: false, summary: false, vision: false } } });
+      const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "demo-hub", fleet, media: { media, capabilities: { stt: false, summary: false, vision: false } } });
 
       const created = await seedDemoHub(app, token, fleet, sessions, workspace);
       expect(created).toHaveLength(4);

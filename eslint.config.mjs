@@ -1,14 +1,31 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import eslintPluginN from "eslint-plugin-n";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildArchEslintConfigs } from "./eslint.arch-rules.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const hubCompositionExists = existsSync(join(here, "apps/hub/src/composition"));
 
 export default tseslint.config(
+  // Die PWA trägt react-hooks-Disable-Kommentare ohne installiertes Plugin (siehe Stub unten): nicht als „unbenutzt“ melden.
+  { linterOptions: { reportUnusedDisableDirectives: "off" } },
   {
     ignores: [
       "**/dist/**",
       "**/node_modules/**",
       "**/.claude/worktrees/**",
+      // PWA: nur features/ wird gelinted (Grenzregeln, P101 B2) — der Rest bleibt außen vor.
       "apps/pwa/**",
+      "!apps/pwa/",
+      "!apps/pwa/src/",
+      "!apps/pwa/src/features/",
+      "!apps/pwa/src/features/**",
+      "apps/pwa/src/features/**/*.d.ts",
+      // Intentional arch violations (EPIC-P101); exercised via ESLint API in tests.
+      "test/fixtures/arch/**",
       // CommonJS config read by dependency-cruiser (ADR-0020).
       ".dependency-cruiser.cjs",
       // Playwright E2E gate output (HTML report bundles, traces).
@@ -32,10 +49,18 @@ export default tseslint.config(
       ".opencode/plugin/**",
     ],
   },
-  js.configs.recommended,
-  ...tseslint.configs.recommended,
+  // Die allgemeinen Regeln gelten für die PWA nicht (nur die Grenzregeln unten) — dort lintet nur arch.
+  ...[js.configs.recommended, ...tseslint.configs.recommended].map((cfg) => ({ ...cfg, ignores: [...(cfg.ignores ?? []), "apps/pwa/**"] })),
+  {
+    files: ["apps/pwa/src/features/**/*.{ts,tsx}"],
+    languageOptions: { parser: tseslint.parser, parserOptions: { ecmaVersion: 2023, sourceType: "module", ecmaFeatures: { jsx: true } } },
+    // Der PWA-Code trägt eslint-disable-Kommentare für react-hooks/exhaustive-deps; das Plugin ist keine Abhängigkeit.
+    // Nur die Regel-ID bekannt machen, damit ESLint die Kommentare nicht als „Regel fehlt“ meldet.
+    plugins: { "react-hooks": { rules: { "exhaustive-deps": { meta: { schema: [] }, create: () => ({}) } } } },
+  },
   {
     files: ["**/*.ts", "scripts/**/*.mjs", ".githooks/**/*.mjs"],
+    ignores: ["apps/pwa/**"],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: "module",
@@ -126,4 +151,6 @@ export default tseslint.config(
       },
     },
   },
+  // EPIC-P101 T101.6/T101.33: Editor Grenzregeln + DI (D5–D7).
+  ...buildArchEslintConfigs({ compositionExists: hubCompositionExists }),
 );

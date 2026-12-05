@@ -101,10 +101,10 @@ unverändert bestehen.
 
 ### 6. Kosten-Governance
 
-Siehe „BudgetState" in [`architecture.md`](architecture.md) — Fail-closed
-real erzwungen seit dem in T2.10 gefundenen und behobenen Bug (ein
-geparkter, aber nicht real signalisierter Adapter produzierte nach dem
-Parken weiter Kosten).
+Budget-Parken ist fail-closed: bei 100 % sendet der Hub ein echtes
+`SteerInput{kind:"park"}` an den Adapter, bevor der Status wechselt
+([ADR-0008](adr/0008-session-park-reason.md)). Ohne dieses Signal lief ein
+freier Adapter weiter und produzierte Kosten (T2.10).
 
 ## Reale Funde
 

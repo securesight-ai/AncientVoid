@@ -6,6 +6,8 @@ import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, SessionManag
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 function chatJson(content: string): unknown {
   return { choices: [{ message: { role: "assistant", content } }], usage: { prompt_tokens: 12, completion_tokens: 3 } };
@@ -36,14 +38,19 @@ describe("Inference-Modell-Routen (BUG-0258)", () => {
     const settings = new SettingsStore(db);
     const registry = new AdapterRegistry();
     tokens = new TokenService(db);
-    sessions = new SessionManager(db, new EventStore(join(dir, ".data")), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(join(dir, ".data")),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     calls.length = 0;
     const inferenceFetch = (async (url: string | URL, init: RequestInit = {}) => {
       const headers = init.headers as Record<string, string> | undefined;
       calls.push({ method: init.method ?? "GET", url: String(url), ...(headers?.authorization ? { auth: headers.authorization } : {}), ...(init.body ? { body: JSON.parse(String(init.body)) } : {}) });
       return new Response(upstream.status === 200 ? JSON.stringify(upstream.json) : "{}", { status: upstream.status, headers: { "content-type": "application/json" } });
     }) as typeof fetch;
-    app = await createHubApp({ sessions, tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], settings, inferenceFetch });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], settings, inferenceFetch });
     human = tokens.issue("pixel").token;
   });
 

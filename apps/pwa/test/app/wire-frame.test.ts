@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { h } from "preact";
+import { openWorkspaceContent, vaultApi, wireVaultFrame } from "../../src/features/vault/frame.ts";
+import type { VaultClient } from "../../src/features/vault/application/ports.ts";
+import { openWorkspaceContent as openCodeContent, wireCodeFrame } from "../../src/features/code/frame.ts";
+
+function fakeApi(): VaultClient {
+  return {
+    state: async () => ({ configured: false, root: null, label: null }),
+    browse: async () => ({ path: "", parent: null, roots: [], dirs: [] }),
+    setRoot: async () => ({ configured: true, root: "/tmp", label: "tmp" }),
+    files: async () => ({ files: [], truncated: false }),
+    create: async () => ({ path: "a.md", bytes: 0, modifiedAt: "2026-01-01T00:00:00.000Z", editable: true }),
+    read: async () => ({ path: "a.md", text: "", revision: "1", bytes: 0 }),
+    save: async () => ({ path: "a.md", text: "", revision: "2", bytes: 0 }),
+    fileMeta: async () => ({ family: "text" }) as Awaited<ReturnType<VaultClient["fileMeta"]>>,
+  };
+}
+
+describe("P101 T101.11/T101.15 feature frames", () => {
+  it("vault frame openContent and api are injectable", () => {
+    const seen: unknown[] = [];
+    const api = fakeApi();
+    wireVaultFrame({
+      openContent: (ref) => {
+        seen.push(ref);
+        return true;
+      },
+      openPopout: async () => "opened",
+      api,
+      hashes: {
+        pageVault: () => "#/notizen",
+        vaultFile: (p) => `#/notizen/datei/${p}`,
+        vaultKnowledge: () => "#/notizen/wissen",
+      },
+      renderFileViewer: () => h("div", { "data-testid": "viewer" }),
+      renderKnowledge: () => h("div", { "data-testid": "knowledge" }),
+      copyText: async () => true,
+    });
+    expect(openWorkspaceContent({ sessionId: "", content: { kind: "search" } })).toBe(true);
+    expect(seen).toEqual([{ sessionId: "", content: { kind: "search" } }]);
+    expect(vaultApi()).toBe(api);
+  });
+
+  it("code frame openContent is injectable", () => {
+    wireCodeFrame({
+      openContent: () => false,
+    });
+    expect(openCodeContent({ sessionId: "s1", content: { kind: "session", tab: "code" } })).toBe(false);
+  });
+});

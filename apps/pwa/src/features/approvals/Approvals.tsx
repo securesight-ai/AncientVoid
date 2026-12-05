@@ -3,7 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { hubApi, type ApprovalRequest, type HubApi, type ToolAssessment, type ToolQuestion } from "../../shared/api.ts";
 import { startAuthentication } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
-import { isYesNo, recommendedOption } from "../nyx/nyx-state.ts";
+import { isYesNo, recommendedOption } from "./option-heuristics.ts";
 import { Button, EmptyState, Card } from "../../shared/ui/index.ts";
 import { SpeakButton } from "../../shared/SpeakButton.tsx";
 

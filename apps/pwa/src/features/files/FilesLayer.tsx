@@ -1,10 +1,11 @@
-import { openWorkspaceContent } from "../workspace/open-content.ts";
+import { openWorkspaceContent } from "./frame.ts";
 import { useEffect, useState } from "preact/hooks";
 import { hostApi, hubApi, remoteHost } from "../../shared/api.ts";
-import { getHubStatus, useHubStatus } from "../shell/hub-status.ts";
+import { getHubStatus, useHubStatus } from "./frame.ts";
 import { FilesSidebar, type FocusedSession } from "./FilesSidebar.tsx";
 import { onLayerOpen } from "../../shared/layers.ts";
 import { loadFilesState, rootKey, saveFilesState, type FilesState } from "./files-model.ts";
+import { subscribeFilesOpenPath, subscribeFilesOpenRoot } from "./open-requests.ts";
 import { registerShortcut } from "../../shared/shortcuts/registry.ts";
 import { projectName } from "../../shared/project-name.ts";
 
@@ -49,49 +50,47 @@ export function FilesLayer({ wide, focusedSessionId, windowed = false }: { wide:
   );
 
   // EPIC-P47 T47.2: Karte der Projekt-Ansicht pins diesen Root und öffnet die Sidebar.
-  useEffect(() => {
-    const on = (e: Event) => {
-      const detail = (e as CustomEvent<{ kind: string; path: string; label: string }>).detail;
-      if (!detail || detail.kind !== "project") return;
-      setState((s) => {
-        const next = { ...s, open: true, root: { kind: "project" as const, path: detail.path, label: detail.label } };
-        saveFilesState(next);
-        return next;
-      });
-    };
-    window.addEventListener("ancientvoid:files-open-root", on);
-    return () => window.removeEventListener("ancientvoid:files-open-root", on);
-  }, []);
+  useEffect(
+    () =>
+      subscribeFilesOpenRoot((detail) => {
+        if (detail.kind !== "project") return;
+        setState((s) => {
+          const next = { ...s, open: true, root: { kind: "project" as const, path: detail.path, label: detail.label } };
+          saveFilesState(next);
+          return next;
+        });
+      }),
+    [],
+  );
 
   // ADR-0071 / BUG-0191: Git-Graph Datei-Klick → Session-Root + Datei (optional @ sha).
-  useEffect(() => {
-    const on = (e: Event) => {
-      const detail = (e as CustomEvent<{ sessionId: string; path: string; hostId?: string | null; sha?: string }>).detail;
-      if (!detail?.sessionId || !detail.path) return;
-      if (openWorkspaceContent({ sessionId: detail.sessionId, ...(detail.hostId ? { hostId: detail.hostId } : {}), content: { kind: "file", target: `session=${encodeURIComponent(detail.sessionId)}`, path: detail.path, ...(detail.sha ? { sha: detail.sha } : {}) } })) return;
-      const session = getHubStatus().sessions.find((s) => s.id === detail.sessionId);
-      const label = session?.title ?? (session ? projectName(session.project) : undefined) ?? detail.sessionId.slice(0, 8);
-      const host = detail.hostId ?? remoteHost(session?.hostId) ?? null;
-      setState((s) => {
-        const root = {
-          kind: "session" as const,
-          id: detail.sessionId,
-          label: `Session: ${label}${host ? " (andere Maschine)" : ""}`,
-          ...(host ? { hostId: host } : {}),
-        };
-        const key = rootKey(root);
-        const sha = detail.sha || undefined;
-        const existing = s.tabs.findIndex((t) => t.rootKey === key && t.path === detail.path && (t.sha ?? undefined) === sha);
-        const tabs = existing >= 0 ? s.tabs : [...s.tabs, { rootKey: key, path: detail.path, ...(sha ? { sha } : {}) }];
-        const active = existing >= 0 ? existing : tabs.length - 1;
-        const next = { ...s, open: true, root, tabs, active };
-        saveFilesState(next);
-        return next;
-      });
-    };
-    window.addEventListener("ancientvoid:files-open-path", on);
-    return () => window.removeEventListener("ancientvoid:files-open-path", on);
-  }, []);
+  useEffect(
+    () =>
+      subscribeFilesOpenPath((detail) => {
+        if (!detail.sessionId || !detail.path) return;
+        if (openWorkspaceContent({ sessionId: detail.sessionId, ...(detail.hostId ? { hostId: detail.hostId } : {}), content: { kind: "file", target: `session=${encodeURIComponent(detail.sessionId)}`, path: detail.path, ...(detail.sha ? { sha: detail.sha } : {}) } })) return;
+        const session = getHubStatus().sessions.find((s) => s.id === detail.sessionId);
+        const label = session?.title ?? (session ? projectName(session.project) : undefined) ?? detail.sessionId.slice(0, 8);
+        const host = detail.hostId ?? remoteHost(session?.hostId) ?? null;
+        setState((s) => {
+          const root = {
+            kind: "session" as const,
+            id: detail.sessionId,
+            label: `Session: ${label}${host ? " (andere Maschine)" : ""}`,
+            ...(host ? { hostId: host } : {}),
+          };
+          const key = rootKey(root);
+          const sha = detail.sha || undefined;
+          const existing = s.tabs.findIndex((t) => t.rootKey === key && t.path === detail.path && (t.sha ?? undefined) === sha);
+          const tabs = existing >= 0 ? s.tabs : [...s.tabs, { rootKey: key, path: detail.path, ...(sha ? { sha } : {}) }];
+          const active = existing >= 0 ? existing : tabs.length - 1;
+          const next = { ...s, open: true, root, tabs, active };
+          saveFilesState(next);
+          return next;
+        });
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!state.open) return;

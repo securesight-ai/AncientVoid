@@ -9,6 +9,8 @@ import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService,
 import { createAdapter as createDummyAdapter } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 const execAsync = promisify(execFile);
 
@@ -36,11 +38,16 @@ describe("swarm routes (integration, EPIC-P40/P60/P83)", () => {
     // (BUG-0092-Muster), was die Ergebnisübernahme des Koordinators braucht.
     registry.register("dummy", () => createDummyAdapter({ autoStopAfterEvents: 2, cycleTypes: false }));
     registry.register("zweit", () => createDummyAdapter({ autoStopAfterEvents: 2, cycleTypes: false }));
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner(), undefined, new WorktreeManager(join(hubDir, "worktrees")));
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: store,
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                          workplace: new WorktreeManager(join(hubDir, "worktrees")),
+                                        });
     await sessions.recoverAll();
     const tokens = new TokenService(db);
-    const built = await createHubApp({
-      sessions,
+    const built = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

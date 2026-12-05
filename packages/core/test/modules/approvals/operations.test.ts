@@ -54,7 +54,14 @@ describe("durable approval-gated operations (T7.3)", () => {
     const registry = new AdapterRegistry();
     registry.register("rec", () => adapter);
     const approvals = new ApprovalService(db);
-    const sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner(), 60_000, undefined, approvals);
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: new EventStore(dir),
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                          heartbeatIntervalMs: 60_000,
+                                          approvals: approvals,
+                                        });
     return { db, approvals, sessions };
   }
 

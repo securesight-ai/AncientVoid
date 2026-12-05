@@ -13,7 +13,9 @@ import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService,
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../src/app.ts";
-import { isQmdAvailable, removeIndex } from "../src/modules/search/search.ts";
+import { isQmdAvailable, removeIndex } from "../src/features/search/presentation/search.ts";
+import { createSessionsFeature } from "../src/features/sessions/index.ts";
+
 
 describe("hub server", () => {
   let dir: string;
@@ -29,11 +31,10 @@ describe("hub server", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 10, autoStopAfterEvents: 25 });
-    sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
-    app = await createHubApp({
-      sessions,
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -160,13 +161,15 @@ describe("hub server", () => {
     const db = new HubDatabase(":memory:");
     const tokens = new TokenService(db);
     const t = tokens.issue("tailnet-test").token;
+    const strictSessions = new SessionManager({
+      db: db,
+      events: new EventStore(join(dir, "strict")),
+      adapters: new AdapterRegistry(),
+      workers: new ProcessRunner(),
+    });
     const strictApp = await createHubApp({
-      sessions: new SessionManager(
-        db,
-        new EventStore(join(dir, "strict")),
-        new AdapterRegistry(),
-        new ProcessRunner(),
-      ),
+      session: strictSessions,
+      sessionsFeature: createSessionsFeature({ api: strictSessions }),
       tokens,
       registry: new AdapterRegistry(),
       auth: { tokens, enforceTailnetIdentity: true },
@@ -449,10 +452,9 @@ describe("hub server — pwaDir resolution (BUG-0009)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, {});
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
-    const app = await createHubApp({
-      sessions,
+    const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -507,11 +509,10 @@ describe("hub server — project auto-discovery (T1.5-4, AC-P1.5-4/5)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, {});
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     const token = tokens.issue("test-device").token;
-    const app = await createHubApp({
-      sessions,
+    const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -594,11 +595,10 @@ describe("hub server — POST /api/prompt-enhance (T1.5-8)", () => {
     // BUG-0061: a dsh ACP registration under a free-form id — same shape
     // as a real hub.config.json entry (module @ancientvoid/adapter-acp, preset dsh).
     registry.register("deepseek", createDummy, { preset: "dsh" }, "@ancientvoid/adapter-acp");
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     const token = tokens.issue("test-device").token;
-    const app = await createHubApp({
-      sessions,
+    const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -689,11 +689,10 @@ describe("hub server — GET /api/skills (T1.5-10)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, {});
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     const token = tokens.issue("test-device").token;
-    const app = await createHubApp({
-      sessions,
+    const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -777,10 +776,15 @@ describe("hub server — approval queue, real end-to-end (T2.4/T2.6, ADR-0007)",
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, {});
     const approvals = new ApprovalService(db, 60_000);
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner(), undefined, undefined, approvals);
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: store,
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                          approvals: approvals,
+                                        });
     const tokens = new TokenService(db);
-    const app = await createHubApp({
-      sessions,
+    const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -985,11 +989,10 @@ describe("hub server — WebAuthn routes (T2.5)", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, {});
     const approvals = new ApprovalService(db, 60_000);
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     const webauthnStore = new WebAuthnStore(db);
-    const app = await createHubApp({
-      sessions,
+    const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -1071,10 +1074,15 @@ describe("hub server — budget top-up (T2.7)", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, {});
     const approvals = withApprovals ? new ApprovalService(db, 60_000) : undefined;
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner(), undefined, undefined, approvals);
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: store,
+                                          adapters: registry,
+                                          workers: new ProcessRunner(),
+                                          approvals: approvals,
+                                        });
     const tokens = new TokenService(db);
-    const app = await createHubApp({
-      sessions,
+    const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -1177,9 +1185,9 @@ describe("hub server — POST /api/prompt-optimizer/feedback (T3.9)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, {});
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
-    const app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
     try {
       const token = tokens.issue("d").token;
       const res = await app.inject({
@@ -1202,10 +1210,9 @@ describe("hub server — POST /api/prompt-optimizer/feedback (T3.9)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, {});
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
-    const app = await createHubApp({
-      sessions,
+    const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -1255,10 +1262,10 @@ describe("hub server — /api/search* routes (T3.8)", () => {
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
-    app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
   });
 
   afterAll(async () => {
@@ -1366,12 +1373,12 @@ describe("hub server — session attachCmd (real user request 2026-09-19: same s
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 1 });
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     const token = tokens.issue("t").token;
     // workerRunnerKind omitted — exactly what main.ts passes for a real
     // ProcessRunner fallback (runner.kind === "process").
-    const app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
     try {
       const record = await sessions.create({ adapter: "dummy", project: dir });
       const res = await app.inject({ method: "GET", url: `/api/sessions/${record.id}`, headers: { authorization: `Bearer ${token}` } });
@@ -1391,19 +1398,24 @@ describe("hub server — session attachCmd (real user request 2026-09-19: same s
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 1 });
     const listed = new Set<string>();
     const runner = new ProcessRunner();
-    const sessions = new SessionManager(db, store, registry, {
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: store,
+                                          adapters: registry,
+                                          workers: {
       kind: "process",
       isAvailable: () => runner.isAvailable(),
       spawn: (spec) => runner.spawn(spec),
       list: async () => [...listed].map((name) => ({ name, fullName: `ancientvoid-${name}` })),
       killByName: async () => undefined,
       reapOrphans: async () => [],
-    });
+    },
+                                        });
     const tokens = new TokenService(db);
     const token = tokens.issue("t").token;
     // ADR-0011: the tmux flag alone is not a pane. CI often has no tmux
     // (ADR-0002), so the route asks the runner whether this session is listed.
-    const app = await createHubApp({ sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, workerRunnerKind: "tmux" });
+    const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, workerRunnerKind: "tmux" });
     try {
       const record = await sessions.create({ adapter: "dummy", project: dir });
       const hidden = await app.inject({ method: "GET", url: `/api/sessions/${record.id}`, headers: { authorization: `Bearer ${token}` } });

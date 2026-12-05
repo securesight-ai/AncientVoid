@@ -1,0 +1,44 @@
+import { fmtTime } from "../../../shared/i18n/format.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { Card } from "../../../shared/ui/index.ts";
+import type { FleetHost, SessionRecord } from "../../../shared/api.ts";
+
+const HOST_STATE_LABEL: Record<FleetHost["state"], string> = {
+  reachable: t("common.connected"),
+  stale: "veraltet",
+  offline: "offline",
+  incompatible: "inkompatibel",
+  unauthorized: "Zugriff entzogen",
+};
+
+export function HostsView({ hosts, sessions, onPick }: { hosts: FleetHost[]; sessions: SessionRecord[]; onPick: (hostId: string) => void }) {
+  const list: FleetHost[] =
+    hosts.length > 0 ? hosts : [{ hostId: "local", label: t("common.this_machine"), self: true, url: null, state: "reachable", lastSyncAt: null, detail: null, sessions: 0 }];
+  return (
+    <section class="session-section" aria-label={t("common.hosts")}>
+      <h2 class="section-title">
+        {t("common.hosts")} <span class="dim">{list.length}</span>
+      </h2>
+      {list.map((h) => {
+        const n = sessions.filter((s) => s.archived !== true && (s.hostId ?? "local") === h.hostId).length;
+        return (
+          <Card key={h.hostId} class="host-card">
+            <button class="session-open" type="button" onClick={() => onPick(h.hostId)}>
+              <div class="row">
+                <strong class="session-title">{h.label ?? h.hostId}</strong>
+                <span class={`pill ${h.state === "reachable" ? "ok" : h.state === "stale" || h.state === "unauthorized" ? "warn" : "err"}`}>{HOST_STATE_LABEL[h.state]}</span>
+              </div>
+              <div class="session-where dim">
+                {h.detail ?? (h.self ? t("common.this_machine") : h.url ?? "")}
+                {h.state !== "reachable" && h.lastSyncAt ? t("common.stand_time", { time: fmtTime(h.lastSyncAt) }) : ""}
+              </div>
+              <div class="session-activity">
+                <span class="session-activity-text dim">{n > 0 ? `${n} Session${n === 1 ? "" : "s"} zeigen` : t("common.no_sessions")}</span>
+              </div>
+            </button>
+          </Card>
+        );
+      })}
+    </section>
+  );
+}

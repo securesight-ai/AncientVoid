@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 const mem = new Map<string, string>();
 const props = new Map<string, string>();
 const dataset: Record<string, string> = {};
-const events: string[] = [];
+const events: unknown[] = [];
 
 Object.defineProperty(globalThis, "localStorage", {
   configurable: true,
@@ -23,10 +23,11 @@ const root = {
 Object.defineProperty(globalThis, "document", { configurable: true, value: { documentElement: root } });
 Object.defineProperty(globalThis, "window", {
   configurable: true,
-  value: { dispatchEvent: (e: Event) => events.push(e.type), addEventListener: () => {}, removeEventListener: () => {} },
+  value: { addEventListener: () => {}, removeEventListener: () => {} },
 });
 
 const a = await import("../../src/app/appearance.ts");
+a.subscribeAppearance((next) => events.push(next));
 
 beforeEach(() => {
   mem.clear();
@@ -120,7 +121,7 @@ describe("Zustand lesen und schreiben (fail loud: kaputt ergibt Standard)", () =
     const next = { ...a.DEFAULT_APPEARANCE, accent: { dark: "#33aaff", light: null }, fontScale: 1.15 };
     a.setAppearance(next);
     expect(JSON.parse(mem.get("ancientvoid.appearance")!)).toMatchObject({ accent: { dark: "#33aaff" }, fontScale: 1.15 });
-    expect(events).toContain("ancientvoid:appearance");
+    expect(events).toContainEqual(next);
     expect(a.getAppearance()).toEqual(next);
     a.setAppearance(a.DEFAULT_APPEARANCE);
     expect(mem.has("ancientvoid.appearance")).toBe(false);

@@ -7,6 +7,8 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { InferenceSnapshot, InferenceSourceList } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /**
  * EPIC-P79 (ADR-0125): GET /api/inference/sources und /api/inference/snapshot —
@@ -38,9 +40,14 @@ describe("GET /api/inference/* (EPIC-P79)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     tokens = new TokenService(db);
-    sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(dir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     token = tokens.issue("pixel").token;
-    return await createHubApp({ sessions, tokens, registry, ...(inference ? { inference } : {}), auth: { tokens, enforceTailnetIdentity: false } });
+    return await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, ...(inference ? { inference } : {}), auth: { tokens, enforceTailnetIdentity: false } });
   }
 
   function tracker(): InferenceTracker {

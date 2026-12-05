@@ -9,7 +9,9 @@ import { isFleetRoutable, type AutomationDefinition } from "@ancientvoid/contrac
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
-import { createHubAutomationService } from "../../../src/modules/automations/automations-service.ts";
+import { createHubAutomationService } from "../../../src/features/automations/presentation/automations-service.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** EPIC-P91 T91.4 / AC-P91-3 und -4 (ADR-0129 §5): Automationsziel „loop“, Akteur `automation`, Menschen-Pflicht. */
 const loopDefinition = (project: string, id = "aut-dark"): AutomationDefinition => ({
@@ -50,12 +52,17 @@ describe("Routen: Dark-Automationen verwaltet nur ein Mensch", () => {
     writeFileSync(join(dir, "hub.config.json"), JSON.stringify({ darkFactory: { enabled: false } }));
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager(db, store, new AdapterRegistry(), new ProcessRunner());
+    const sessions = new SessionManager({
+                                          db: db,
+                                          events: store,
+                                          adapters: new AdapterRegistry(),
+                                          workers: new ProcessRunner(),
+                                        });
     const tokens = new TokenService(db);
     for (const [name, label] of [["human", "handy"], ["fleet", "fleet:home"], ["agent", "agent:mcp"], ["automation", "automation:x"]] as const) auth[name] = { authorization: `Bearer ${tokens.issue(label).token}` };
     const automations = new AutomationService({ root: join(dir, "automations"), hostId: "host-test", launcher: { launch: async () => ({ ok: true }) }, prechecker: { run: async () => null } });
     const darkFactory = new DarkFactory({ root: join(dir, "dark"), configPath: join(dir, "hub.config.json"), sessionState: () => "alive" });
-    app = await createHubApp({ sessions, tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, automations, darkFactory });
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, automations, darkFactory });
   });
   afterAll(async () => {
     await app.close().catch(() => undefined);
@@ -123,7 +130,7 @@ describe("Dispatch des Ziels „loop“", () => {
 
   const config = (darkFactory: object) => writeFileSync(join(dir, "hub.config.json"), JSON.stringify({ darkFactory }));
   /** Echter Dienst und echte Bremsen; der SessionManager ist eine Aufzeichnung. */
-  async function fire(target: "event" | "session" = "event") {
+  async function fire(target: "event" | "session" = "event", defined = false) {
     dark = new DarkFactory({ root: join(dir, "dark"), configPath: join(dir, "hub.config.json"), sessionState: () => (dead ? "dead" : "alive") });
     const sessions = {
       create: async (spec: Record<string, unknown>, actor: string) => {
@@ -137,7 +144,7 @@ describe("Dispatch des Ziels „loop“", () => {
     } as unknown as SessionManager;
     const service = createHubAutomationService({ dataDir: dir, hostId: "host-test", sessions, projectRoots: [dir], darkFactory: dark });
     const definition = target === "event"
-      ? loopDefinition(project)
+      ? (defined ? { ...loopDefinition(project), target: { ...loopDefinition(project).target, defined: true } as AutomationDefinition["target"] } : loopDefinition(project))
       : { ...loopDefinition(project), schedule: { kind: "cron" as const, cron: "0 1 * * *", timezone: "UTC" }, target: { kind: "session" as const, harness: "loop:ralph-hub", project, workdir: "direct" as const, promptBlobSha256: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" } };
     service.create(definition, target === "session" ? "test" : undefined);
     service.setEnabled("aut-dark", true, 1);
@@ -158,6 +165,12 @@ describe("Dispatch des Ziels „loop“", () => {
     dark.gateFor("s1").settle({ result: "merged", prUrl: "https://github.test/o/r/pull/1" });
     await service.tick();
     expect(service.history("aut-dark")[0]).toMatchObject({ state: "settled", outcome: "succeeded" });
+  });
+
+  it("A2: eine Automation mit defined: true setzt die Bestätigung des Startvertrags als \"true\"", async () => {
+    config({ enabled: true, projects: [project] });
+    await fire("event", true);
+    expect(created[0]!.spec).toMatchObject({ args: { loop: { options: { defined: "true" } } } });
   });
 
   it("ein toter Lauf wird als fehlgeschlagen abgerechnet", async () => {

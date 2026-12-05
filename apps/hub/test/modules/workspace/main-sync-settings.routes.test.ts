@@ -7,6 +7,8 @@ import { MAIN_SYNC_DEFAULTS } from "@ancientvoid/contracts";
 import { EventStore, HubDatabase, MainSyncSettingsService, SessionManager, SettingsStore, AdapterRegistry, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
+import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+
 
 /** EPIC-P67 T67.3: GET/PUT /api/settings/main-sync — Speicher, Validierung, Policy (ADR-0088 §5). */
 describe("main-sync settings routes", () => {
@@ -28,10 +30,14 @@ describe("main-sync settings routes", () => {
     const db = new HubDatabase(":memory:");
     tokens = new TokenService(db);
     const registry = new AdapterRegistry();
-    sessions = new SessionManager(db, new EventStore(dir), registry, new ProcessRunner());
+    sessions = new SessionManager({
+                                    db: db,
+                                    events: new EventStore(dir),
+                                    adapters: registry,
+                                    workers: new ProcessRunner(),
+                                  });
     mainSync = new MainSyncSettingsService(new SettingsStore(db));
-    app = await createHubApp({
-      sessions,
+    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -93,7 +99,12 @@ describe("main-sync settings routes", () => {
     const db2 = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     const bare = await createHubApp({
-      sessions: new SessionManager(db2, new EventStore(dir), registry, new ProcessRunner()),
+      session: new SessionManager({
+                                     db: db2,
+                                     events: new EventStore(dir),
+                                     adapters: registry,
+                                     workers: new ProcessRunner(),
+                                   }),
       tokens: localTokens,
       registry,
       auth: { tokens: localTokens, enforceTailnetIdentity: false },

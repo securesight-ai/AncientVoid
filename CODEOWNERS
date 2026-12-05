@@ -1,0 +1,29 @@
+# EPIC-P101 T101.9 — Zuständigkeit für Shared-Ausnahmen und Grenzregeln.
+/CODEOWNERS @SiLenTTz @KaiFelixBennett
+/.shared-allowlist.json @SiLenTTz @KaiFelixBennett
+/apps/*/src/shared/** @SiLenTTz @KaiFelixBennett
+/.dependency-cruiser.cjs @SiLenTTz @KaiFelixBennett
+/.dependency-cruiser-known-violations.json @SiLenTTz @KaiFelixBennett
+/.feature-cycles-baseline.json @SiLenTTz @KaiFelixBennett
+/.max-lines-exceptions.json @SiLenTTz @KaiFelixBennett
+/eslint.arch-rules.mjs @SiLenTTz @KaiFelixBennett
+/eslint.config.mjs @SiLenTTz @KaiFelixBennett
+/eslint-suppressions.json @SiLenTTz @KaiFelixBennett
+/scripts/check-di.mjs @SiLenTTz @KaiFelixBennett
+
+# EPIC-P106 M1 — Wächterdateien des Backend-Umzugs; befristet bis zum Abschluss von P106.
+# packages/core: Nach dem frühen Merge nach main braucht jeder Umzug und jede Änderung an core die Freigabe der anderen Person.
+/packages/core/** @SiLenTTz @KaiFelixBennett
+/scripts/check-*.mjs @SiLenTTz @KaiFelixBennett
+/.github/workflows/ @SiLenTTz @KaiFelixBennett
+/docs/adr/ @SiLenTTz @KaiFelixBennett
+/docs/referenz-*.md @SiLenTTz @KaiFelixBennett
+/.core-migration.json @SiLenTTz @KaiFelixBennett
+/apps/hub/test/fixtures/route-inventory.txt @SiLenTTz @KaiFelixBennett
+/apps/hub/test/fixtures/db-schema.sql @SiLenTTz @KaiFelixBennett
+/.ralph-gates.json @SiLenTTz @KaiFelixBennett
+/.ralph-guard-allow.json @SiLenTTz @KaiFelixBennett
+/epics/EPIC-P106-*.md @SiLenTTz @KaiFelixBennett
+# Über die M1-Liste hinaus: Hier steht, welche Tests und Checks überhaupt laufen.
+/vitest.config.ts @SiLenTTz @KaiFelixBennett
+/package.json @SiLenTTz @KaiFelixBennett

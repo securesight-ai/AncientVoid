@@ -40,7 +40,7 @@ const DATED_NAME = /(^|[-_])\d{4}-\d{2}-\d{2}([-_.]|$)/;
 export const REFRESH_MAP = [
   { doc: "docs/architecture.md", areas: ["packages/", "apps/"], maxDrift: 150 },
   { doc: "docs/adapters.md", areas: ["packages/adapters/"], maxDrift: 60 },
-  { doc: "docs/configuration.md", areas: ["packages/core/src/platform/", "apps/hub/src/modules/system/"], maxDrift: 60 },
+  { doc: "docs/configuration.md", areas: ["packages/core/src/platform/", "apps/hub/src/features/system/presentation/"], maxDrift: 60 },
   { doc: "docs/design-system.md", areas: ["apps/pwa/src/"], maxDrift: 100 },
   { doc: "docs/operations-runbook.md", areas: ["apps/hub/", "scripts/hub.sh"], maxDrift: 100 },
   { doc: "docs/testing-e2e.md", areas: ["e2e/", "playwright.config.ts"], maxDrift: 100 },

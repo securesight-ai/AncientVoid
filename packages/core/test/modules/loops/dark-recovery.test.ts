@@ -36,7 +36,12 @@ describe("Recovery wartender Loop-Läufe", () => {
     } as unknown as LoopConnector;
     const registry = new AdapterRegistry();
     registry.register("loop:fake", () => loopAsAdapter(connector, { stateDir: join(dir, "loops") }));
-    const manager = () => new SessionManager(new HubDatabase(join(dir, "hub.db")), new EventStore(dir), registry, new ProcessRunner());
+    const manager = () => new SessionManager({
+                                               db: new HubDatabase(join(dir, "hub.db")),
+                                               events: new EventStore(dir),
+                                               adapters: registry,
+                                               workers: new ProcessRunner(),
+                                             });
     const first = manager();
     let second: SessionManager | undefined;
     try {

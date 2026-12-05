@@ -6,16 +6,19 @@
  */
 export type LayerKind = "files" | "browser" | "devices";
 
-const EVENT = "ancientvoid:layer-open";
+const listeners = new Set<(kind: LayerKind) => void>();
 
 export function openLayer(kind: LayerKind): void {
-  window.dispatchEvent(new CustomEvent<LayerKind>(EVENT, { detail: kind }));
+  for (const fn of listeners) fn(kind);
 }
 
+/** P101 T101.12: Modul-lokal statt window-CustomEvent. */
 export function onLayerOpen(kind: LayerKind, cb: () => void): () => void {
-  const on = (e: Event) => {
-    if ((e as CustomEvent<LayerKind>).detail === kind) cb();
+  const on = (opened: LayerKind) => {
+    if (opened === kind) cb();
   };
-  window.addEventListener(EVENT, on);
-  return () => window.removeEventListener(EVENT, on);
+  listeners.add(on);
+  return () => {
+    listeners.delete(on);
+  };
 }

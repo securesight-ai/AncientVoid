@@ -64,12 +64,13 @@ describe("EPIC-P29: altes Verhalten ohne ancientvoid.workspace.json", () => {
     }));
     const worktrees = new WorktreeManager(outDir);
     const manager = new SessionManager(
-      new HubDatabase(":memory:"),
-      new EventStore(eventsDir),
-      registry,
-      new ProcessRunner(),
-      undefined,
-      worktrees,
+      {
+        db: new HubDatabase(":memory:"),
+        events: new EventStore(eventsDir),
+        adapters: registry,
+        workers: new ProcessRunner(),
+        workplace: worktrees,
+      },
     );
     return { manager, seen };
   }

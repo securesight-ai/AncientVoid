@@ -68,19 +68,24 @@ describe("Ergebnis-Suche am Zugende (EPIC-P92 T92.3)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("schreiber", () => schreiberAdapter(), {});
-    const sessions = new SessionManager(db, store, registry, new ProcessRunner());
     // Mitlaufender Sammler: so wartet der Test auf „Suche beendet", nicht auf die Wanduhr.
     let suchlaeufe = 0;
     let offen = 0;
-    sessions.enableArtifacts({
-      collect: async (input) => {
-        suchlaeufe += 1;
-        offen += 1;
-        try {
-          return await collectArtifacts(input);
-        } finally {
-          offen -= 1;
-        }
+    const sessions = new SessionManager({
+      db,
+      events: store,
+      adapters: registry,
+      workers: new ProcessRunner(),
+      artifacts: {
+        collect: async (input) => {
+          suchlaeufe += 1;
+          offen += 1;
+          try {
+            return await collectArtifacts(input);
+          } finally {
+            offen -= 1;
+          }
+        },
       },
     });
     try {

@@ -7,7 +7,7 @@ import { EventStore, SessionManager, AdapterRegistry, HubDatabase } from "@ancie
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import type { Adapter, AdapterContext, SessionSpec } from "@ancientvoid/contracts";
-import { createTailHandler } from "../../../src/modules/sessions/ws.ts";
+import { createTailHandler } from "../../../src/features/sessions/presentation/ws.ts";
 
 /**
  * BUG-0178 / ADR-0083: echtes Streaming darf keine erfundene Geschichte sein.
@@ -47,7 +47,7 @@ async function setup(opts: { liveFrames: boolean; bad?: boolean }) {
   const registry = new AdapterRegistry();
   const config = { liveFrames: opts.liveFrames, eventsPerSecond: 40, autoStopAfterEvents: 6, giantEvery: 0 };
   registry.register("dummy", opts.bad ? (c: Readonly<Record<string, unknown> | undefined>) => withOneBadFrame(createDummy(c)) : createDummy, config);
-  const sessions = new SessionManager(db, store, registry, new ProcessRunner());
+  const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   const record = await sessions.create({ adapter: "dummy", project: dir });
   return { sessions, record, cleanup: async () => { await sessions.shutdown(); await rm(dir, { recursive: true, force: true }); } };
 }

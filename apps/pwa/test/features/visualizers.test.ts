@@ -3,7 +3,7 @@
 // Daten-getriebene Mechanik: Zuordnung über Einträge, Abschaltbarkeit pro
 // Eintrag, geteilter Resolver aus turns.ts.
 import { describe, it, expect } from "vitest";
-import { VISUALIZER_ENTRIES, visualizerFuer, type VisualizerEntry } from "../../src/features/session/visualizers/visualizers.ts";
+import { VISUALIZER_ENTRIES, visualizerFuer, type VisualizerEntry } from "../../src/features/session/domain/visualizers/visualizers.ts";
 import type { NormalizedEvent } from "../../src/shared/ws.ts";
 
 function use(payload: Record<string, unknown>): NormalizedEvent {

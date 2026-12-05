@@ -50,13 +50,16 @@ für den Test).
 
 | Frage | Schicht | Lage |
 |---|---|---|
-| Reine Funktion, Contract, Redaction, Parser? | Unit | `packages/<pkg>/test/<name>.test.ts` |
-| Mehrere Module + echter Hub/DB/EventStore? | Integration | `packages/<pkg>/test/<name>.integration.test.ts` oder bestehender `server.test.ts` / `hub-exec-integration.test.ts` |
+| Feature-Domain / Use Case (Fake-Ports)? | Unit | `apps/hub/test/features/<f>/<name>.test.ts` (PWA: `apps/pwa/test/…`) |
+| Feature-Routen + DB / Migration? | Integration | `apps/hub/test/features/<f>/*.integration.test.ts` |
+| Noch in `packages/core` / Contract / Parser? | Unit | `packages/<pkg>/test/<name>.test.ts` |
+| Mehrere Module + echter Hub/DB/EventStore? | Integration | `packages/<pkg>/test/<name>.integration.test.ts` oder `server.test.ts` / `hub-exec-integration.test.ts` |
 | Browser, UI-Ablauf, echter Hub-Roundtrip? | E2E | `e2e/specs/<bereich>.spec.ts` |
 | Neuer Adapter hub-integrierbar? | Contract | `runAdapterContract(adapter)` aus `@ancientvoid/adapter-testkit` |
 
-Bestehende Dateien (`server.test.ts`, `session-manager.test.ts`) nicht
-umbenennen, nur neue Tests der Konvention folgen lassen.
+Vier-Schichten-Features testen an Ports (Fakes), nicht an Hub-Interna —
+Vorbild `apps/hub/test/features/vault/`. Bestehende Dateien
+(`server.test.ts`, `session-manager.test.ts`) nicht umbenennen.
 
 ### 2. Unit
 
@@ -125,7 +128,8 @@ gegen anonymisierte Fixtures, nie gegen Live-Cloud.
 ### 6. Laufen lassen
 
 ```bash
-npm test                         # vitest: packages/*/test
+npm test                         # vitest: volle Suite (nur auf Auftrag)
+npm test -- apps/hub/test/features/vault
 npm test -- packages/core/test/platform/logger.test.ts
 npm run test:e2e
 npm run lint && npm run typecheck

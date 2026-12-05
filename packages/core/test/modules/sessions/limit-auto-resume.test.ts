@@ -47,7 +47,7 @@ async function fixture() {
   };
   const registry = new AdapterRegistry();
   registry.register(adapter.id, () => adapter);
-  const manager = new SessionManager(db, store, registry, runner);
+  const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: runner });
   cleanup.push(async () => { await manager.shutdown({ keepWorkers: true }); db.close(); await rm(dir, { recursive: true, force: true }); });
   const record = await manager.create({ adapter: adapter.id, project: dir, prompt: "arbeit" });
   const events = () => manager.tail(record.id, 0);

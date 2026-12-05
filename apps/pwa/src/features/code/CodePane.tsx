@@ -1,5 +1,5 @@
 import { t } from "../../shared/i18n/index.ts";
-import { openWorkspaceContent } from "../workspace/open-content.ts";
+import { openWorkspaceContent } from "./frame.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { useApi } from "../../shared/api-context.ts";
 import type { ActionDefinition, ActionRun, CodeFile, CodeSearchResult, WorkspaceIdentity } from "../../shared/api.ts";

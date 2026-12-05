@@ -1,6 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { hubApi, type MediaTab } from "../../shared/api.ts";
+import type { MediaTab } from "@ancientvoid/contracts";
+import { playerApi } from "./infrastructure/api.ts";
 import { EmptyState } from "../../shared/ui/index.ts";
 import { MediaTabBar } from "./MediaTabBar.tsx";
 import { PlayerTab } from "./PlayerTab.tsx";
@@ -19,8 +20,8 @@ export function MediaPage() {
   const [tabs, setTabs] = useState<MediaTab[]>([]);
   const [tab, setTab] = useState(() => tabFromHash());
   useEffect(() => {
-    void hubApi
-      .playerTabs()
+    void playerApi
+      .tabs()
       .then((x) => setTabs(Array.isArray(x) ? x : []))
       .catch(() => setTabs([]));
     const onHash = () => setTab(tabFromHash());
