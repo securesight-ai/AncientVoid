@@ -67,6 +67,7 @@ playwright.config.ts          Projekte: mobile (Pixel 7, alle Specs), tablet (80
 e2e/support/hub.ts            TestHub: start, kill, restart, api, events, until
 e2e/support/fixtures.ts       Fixtures hub, hubOptions, app; jeder Test scheitert bei pageerror
 e2e/support/global-setup.ts   baut die PWA
+e2e/support/project-git.ts    Git für Wegwerf-Projekte, ohne die Git-Umgebung (BUG-0360); sein Test läuft in Vitest
 e2e/support/bin/              nachgebaute CLIs
 e2e/specs/*.spec.ts           Specs nach Bereich
 ```
