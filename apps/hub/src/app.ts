@@ -1,6 +1,6 @@
 import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { ActionDefinition } from "@ancientvoid/contracts";
-import type { HostMetricsService, Pforte } from "@ancientvoid/core";
+import type { HostMetricsService, Pforte, PlayerBridge } from "@ancientvoid/core";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
@@ -25,6 +25,7 @@ import { registerTtsRoutes } from "./features/voice/presentation/tts.routes.ts";
 import { registerInferenceModelRoutes } from "./features/inference/presentation/inference.routes.ts";
 import { registerTerminalRoutes, type TerminalConfigEntry } from "./features/terminal/presentation/terminal.routes.ts";
 import { registerMediaRoutes, type MediaRouteDeps } from "./features/media/presentation/media.routes.ts";
+import { registerPlayerRoutes } from "./features/player/presentation/player.routes.ts";
 import { registerDesktopRoutes } from "./features/desktop/presentation/desktop.routes.ts";
 import { policyHook } from "./platform/policy.ts";
 import { registerFleetRoutes } from "./features/fleet/presentation/fleet.routes.ts";
@@ -102,6 +103,8 @@ export interface HubAppDeps {
   desktop?: DesktopService;
   /** EPIC-P10.5: video analysis (ADR-0030). */
   media?: Omit<MediaRouteDeps, "settings">;
+  /** EPIC-P104 (ADR-0147): Medien-Hub — cliamp-Brücke, ohne Angabe keine Routen. */
+  player?: { bridge: PlayerBridge };
   /** T9.2: local model for text commands (ADR-0027). */
   assistantModel?: PlannerModelConfig;
   /** T7.6: registered actions from the config. */
@@ -253,6 +256,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   if (deps.push) registerPushRoutes(app, { push: deps.push, tokens: deps.tokens });
   if (deps.desktop) registerDesktopRoutes(app, { desktop: deps.desktop, tokens: deps.tokens });
   if (deps.media) registerMediaRoutes(app, { ...deps.media, settings: deps.settings });
+  if (deps.player) registerPlayerRoutes(app, deps.player);
   registerSttRoutes(app, deps.stt, async () => (await discoverProjects(projectRoots)).projects.map((p) => p.path));
   if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, ...(deps.ttsFetch ? { fetch: deps.ttsFetch } : {}) });
   if (deps.settings) registerInferenceModelRoutes(app, { settings: deps.settings, ...(deps.inferenceFetch ? { fetch: deps.inferenceFetch } : {}), ...(deps.inferenzPforte ? { pforte: deps.inferenzPforte } : {}) });

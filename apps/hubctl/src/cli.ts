@@ -7,9 +7,10 @@
  *   hubctl token issue "pixel-9"          (issues against local hub DB file)
  */
 import { pathToFileURL } from "node:url";
-import type { NormalizedEvent, SessionTailTicket, WsServerMessage } from "@ancientvoid/contracts";
+import type { NormalizedEvent } from "@ancientvoid/contracts";
 import { DEFAULT_SERVER, findOrphanedWorkers, pruneOrphanedWorkers } from "@ancientvoid/workers";
-import { BASE, api } from "./api.ts";
+import { api } from "./api.ts";
+import { followWs } from "./tail-stream.ts";
 import { setCliLang, t } from "./i18n/index.ts";
 import {
   hubctlListSessions,
@@ -17,12 +18,6 @@ import {
   hubctlSessionTailOnce,
   hubctlShowSession,
 } from "../../hub/src/features/sessions/presentation/hubctl.ts";
-
-/** Exported for unit testing — building this by hand (vs. the URL API) is
- * exactly how BUG-0005 (ws:://host, an invalid URL) slipped in unnoticed. */
-export function buildWsUrl(base: string, ticket: string, sessionId: string): string {
-  return `${base.replace(/^http/, "ws")}/api/events/${encodeURIComponent(sessionId)}/tail?ticket=${encodeURIComponent(ticket)}`;
-}
 
 /** Exported so additive /api/health fields stay printed (ADR-0010) instead
  * of being silently ignored by the reference client. */
@@ -49,78 +44,6 @@ function usage(): never {
   process.exit(1);
 }
  
-
-function isClientError(err: unknown): boolean {
-  const status = err instanceof Error ? err.cause : undefined;
-  return typeof status === "number" && status >= 400 && status < 500;
-}
-
-async function* followWs(sessionId: string): AsyncGenerator<NormalizedEvent> {
-  let lastSeq = 0;
-  let delayMs = 500;
-  let connected = false;
-  const backoff = async (): Promise<void> => {
-    await new Promise<void>((resolve) => setTimeout(resolve, delayMs));
-    delayMs = Math.min(delayMs * 2, 10_000);
-  };
-  for (;;) {
-    let ticket: string;
-    try {
-      ({ ticket } = await api<SessionTailTicket>(`/api/events/${encodeURIComponent(sessionId)}/tail-ticket`, {
-        method: "POST", signal: AbortSignal.timeout(10_000),
-      }));
-    } catch (err) {
-      // A running tail outlives a hub restart; a rejection (4xx) is final.
-      if (!connected || isClientError(err)) throw err;
-      await backoff();
-      continue;
-    }
-    const socket = new WebSocket(buildWsUrl(BASE, ticket, sessionId));
-    const queue: NormalizedEvent[] = [];
-    let wake: (() => void) | undefined;
-    let closed: CloseEvent | undefined;
-    let serverError: string | undefined;
-    socket.onopen = () => socket.send(JSON.stringify({ type: "hello", lastSeq }));
-    socket.onmessage = (msg: MessageEvent) => {
-      try {
-        const data = JSON.parse(String(msg.data)) as WsServerMessage;
-        if (data.type === "events" || data.type === "welcome") {
-          connected = true;
-          delayMs = 500;
-        }
-        if (data.type === "events") queue.push(...data.events);
-        if (data.type === "error") serverError = data.message;
-      } catch {
-        serverError = "Invalid session tail frame";
-      }
-      wake?.();
-    };
-    socket.onclose = (event) => {
-      closed = event;
-      wake?.();
-    };
-
-    try {
-      while (!closed || queue.length > 0) {
-        if (serverError) throw new Error(serverError);
-        if (queue.length === 0) await new Promise<void>((resolve) => { wake = resolve; });
-        for (const event of queue.splice(0)) {
-          if (event.seq <= lastSeq) continue;
-          lastSeq = event.seq;
-          yield event;
-        }
-      }
-      if (serverError) throw new Error(serverError);
-      if (closed.code === 1000) return;
-      if (closed.code !== 1006 && closed.code !== 1011 && closed.code !== 1012 && closed.code !== 1013) {
-        throw new Error(`Session tail closed (${closed.code}): ${closed.reason}`);
-      }
-    } finally {
-      socket.close();
-    }
-    await backoff();
-  }
-}
 
 async function main(): Promise<void> {
   // EPIC-P61: --lang wird vor dem Dispatch aus argv entfernt — Unterbefehle sehen den Flag nicht.
@@ -333,6 +256,12 @@ async function main(): Promise<void> {
       process.exitCode = await mockupCommand(args);
       break;
     }
+    case "player": {
+      // EPIC-P104 T104.4: Zugang zur Medien-Hub-Brücke über die Hub-Routen (ADR-0147).
+      const { playerCommand } = await import("./player.ts");
+      await playerCommand(args);
+      break;
+    }
     case "worktrees": {
       const { runWorktrees } = await import("./worktrees.ts");
       await runWorktrees(args);
@@ -421,7 +350,7 @@ function printEvent(e: NormalizedEvent): void {
 }
 
 // Only run when executed directly (`node cli.ts ...` / the `hubctl` bin) —
-// not when imported as a module (e.g. cli.test.ts importing buildWsUrl).
+// not when imported as a module (e.g. cli.test.ts importing formatHealth).
 // Found while adding that very test: without this guard, importing this
 // file for its exports ran the full CLI as a side effect and called
 // process.exit(1) via usage(), polluting the test run.

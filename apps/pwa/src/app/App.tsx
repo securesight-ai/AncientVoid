@@ -12,6 +12,7 @@ import { StatusPage } from "../features/status/StatusPage.tsx";
 import { SettingsPage } from "../features/settings/SettingsPage.tsx";
 import { CreateSession } from "../features/new-session/CreateSession.tsx";
 import { MediaPage } from "../features/media/MediaPage.tsx";
+import { MediaAnalysePage } from "../features/media/MediaAnalysePage.tsx";
 import { DesktopPage } from "../features/desktop/DesktopPage.tsx";
 import { VaultTabs } from "../features/vault/presentation/VaultTabs.tsx";
 import { SwarmsPane } from "../features/swarm/SwarmsPane.tsx";
@@ -27,6 +28,7 @@ import { getLastSession } from "./shell/last-session.ts";
 import { DetachButton } from "./windows/DetachButton.tsx";
 import { PhoneWindowControls } from "./windows/PhoneWindows.tsx";
 import { NyxButton } from "../features/nyx/Nyx.tsx";
+import { MiniPlayer } from "../features/media/MiniPlayer.tsx";
 import { Button } from "../shared/ui/index.ts";
 
 export function App({
@@ -194,6 +196,10 @@ export function App({
           {/* EPIC-P64 T64.4: am PC mit sichtbarer Liste sitzt die Glocke als
            * Flusselement rechts im Kopf der Listenspalte — kein Overlay. */}
           {bell && <NotificationCenter flow />}
+          {/* EPIC-P104 (Nutzerauftrag 04.12., BUG-0353): am PC hängt der Mini-Player in der
+           * Kachelleiste rechts von den Layout-Buttons (TileWorkspace); hier steht er nur
+           * ohne Kachelleiste. Sichtbar erst, wenn ein Medium aktiv ist — ohne Medium rendert er null. */}
+          {!wide && <MiniPlayer />}
         </div>
       </div>
 
@@ -220,7 +226,9 @@ export function App({
 
       {shown === "status" && <StatusPage adapters={adapters} usage={usage} />}
 
-      {shown === "media" && <MediaPage sessions={sessions ?? []} />}
+      {shown === "media" && <MediaPage />}
+
+      {shown === "analyse" && <MediaAnalysePage sessions={sessions ?? []} />}
 
       {shown === "pc" && <DesktopPage />}
 

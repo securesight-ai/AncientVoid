@@ -51,7 +51,7 @@ test.afterAll(() => server?.close());
 
 test.use({ hubOptions: { sttUrl: `http://127.0.0.1:${port}/inference`, assistantUrl: `http://127.0.0.1:${port}/v1` } });
 
-test.describe("Medien: Videos analysieren (EPIC-P10.5)", () => {
+test.describe("Analyse: Videos analysieren (EPIC-P10.5)", () => {
   // One stand-in server for both tests (one worker).
   test.describe.configure({ mode: "serial" });
 
@@ -60,8 +60,8 @@ test.describe("Medien: Videos analysieren (EPIC-P10.5)", () => {
     test.setTimeout(120_000);
     const id = await hub.createSession({ adapter: "opencode", prompt: "Start" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "first answer");
-    await dockGo(app, "Medien");
-    await expect(app).toHaveURL(/#\/medien$/);
+    await dockGo(app, "Analyse");
+    await expect(app).toHaveURL(/#\/analyse$/);
     await expect(app.locator(".media-caps")).toContainText("✓ Transkript lokal");
     await expect(app.locator(".media-caps")).toContainText("✓ Zusammenfassung lokal");
     // Der Result-Fetch scheitert anfangs am Netz (zweimal, für ein stabiles Fenster):
@@ -91,7 +91,7 @@ test.describe("Medien: Videos analysieren (EPIC-P10.5)", () => {
     await result.locator(".media-chapters li").nth(1).getByRole("button", { name: "0:06" }).click();
     await expect(result.locator(".media-line.focus")).toContainText("npm test");
     // Klick auf ein Schlüsselbild öffnet das Vollbild; Esc schließt nur das
-    // Vollbild — die Medien-Seite selbst bleibt offen (tool.close sieht das preventDefault).
+    // Vollbild — die Analyse-Seite selbst bleibt offen (tool.close sieht das preventDefault).
     await result.locator(".media-frame").nth(1).getByRole("button", { name: /Vollbild öffnen/ }).click();
     const lightbox = app.locator('[data-testid=media-lightbox]');
     await expect(lightbox).toBeVisible();
@@ -99,7 +99,7 @@ test.describe("Medien: Videos analysieren (EPIC-P10.5)", () => {
     await expect(lightbox).toContainText("Bild bei");
     await app.keyboard.press("Escape");
     await expect(lightbox).toHaveCount(0);
-    await expect(app).toHaveURL(/#\/medien$/);
+    await expect(app).toHaveURL(/#\/analyse$/);
 
     await result.getByLabel("Ziel-Session").selectOption(id);
     await result.getByRole("button", { name: "In Session verwenden" }).click();
@@ -115,7 +115,7 @@ test.describe("Medien: Videos analysieren (EPIC-P10.5)", () => {
   });
 
   test("YouTube-Link mit Untertiteln: kein STT nötig, Zeitmarke öffnet das Video an der Stelle; privates Video scheitert in Worten @desktop", async ({ app, context }) => {
-    await dockGo(app, "Medien");
+    await dockGo(app, "Analyse");
     const before = seen.length;
     await app.getByLabel("Video-Link").fill("https://www.youtube.com/watch?v=untertitel");
     await app.getByRole("button", { name: "Analysieren" }).click();

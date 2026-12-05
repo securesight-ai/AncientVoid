@@ -7,12 +7,16 @@ test.describe("Werkzeugfläche am Desktop (EPIC-P34)", () => {
 
   const card = (app: Page, text: string) => app.locator(".split-list .session-card").filter({ hasText: text }).locator(".session-open");
 
-  test("AC-P34-2: Einstellungen, Medien, PC und Status erhalten eigene Karten, die Liste bleibt die Sessionliste; Entdeckt ist seit EPIC-P47 ein Übersichtszustand @desktop", async ({ app, hub }) => {
+  test("AC-P34-2: Einstellungen, Medien, Analyse, PC und Status erhalten eigene Karten, die Liste bleibt die Sessionliste; Entdeckt ist seit EPIC-P47 ein Übersichtszustand @desktop", async ({ app, hub }) => {
     await hub.createSession({ adapter: "opencode", prompt: "Aufgabe Eins" });
     await enableAutoTiling(app);
+    // EPIC-P104 (#775): „Medien“ ist der Tab-Hub — ohne aktivierten Player meldet die Karte ehrlich
+    // „nicht verfügbar“ (die Reiter belegt media-hub.spec.ts mit Attrappe); die Fähigkeits-Chips der
+    // Analyse stehen auf der eigenen Seite „Analyse“.
     for (const [dock, marker] of [
       ["Einstellungen", ".settings-page"],
-      ["Medien", ".media-caps"],
+      ["Medien", ".ui-empty"],
+      ["Analyse", ".media-caps"],
     ] as const) {
       await app.locator(".dock").getByRole("button", { name: dock }).click();
       const pane = app.locator(".tile .tool-pane").last();
@@ -32,10 +36,10 @@ test.describe("Werkzeugfläche am Desktop (EPIC-P34)", () => {
     const neu = app.getByRole("dialog", { name: "Neue Session" });
     await expect(neu).toBeVisible();
     await expect(neu.getByRole("button", { name: "Starten" })).toBeVisible();
-    await expect(app.locator(".tile .tool-pane")).toHaveCount(4);
+    await expect(app.locator(".tile .tool-pane")).toHaveCount(5);
     await app.keyboard.press("Escape");
     await expect(neu).toHaveCount(0);
-    await expect(app.locator(".tile .tool-pane")).toHaveCount(4);
+    await expect(app.locator(".tile .tool-pane")).toHaveCount(5);
   });
 
   test("BUG-0291: Neue Session als Modal über allem — Starten schließt es von selbst, die Session-Kachel bleibt @desktop", async ({ app }) => {

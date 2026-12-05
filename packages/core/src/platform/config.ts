@@ -1,6 +1,9 @@
 import { ActionDefinition, InferenceGateConfig, ScanBackendDecl } from "@ancientvoid/contracts";
 import { z } from "zod";
+import { DarkFactoryConfig } from "./config-dark-factory.ts";
 import type { AdapterFactory, ReportingSink } from "@ancientvoid/contracts";
+
+export { DarkFactoryConfig };
 
 export const AdapterRegistration = z.object({
   /** Adapter id as referenced by SessionSpec.adapter. */
@@ -40,39 +43,6 @@ export const ReportingSinkRegistration = z.object({
   enabled: z.boolean().default(true),
 });
 export type ReportingSinkRegistration = z.infer<typeof ReportingSinkRegistration>;
-
-/**
- * EPIC-P91 / ADR-0129 §4: Bremsen der Dark Factory. Der Hub liest den
- * Abschnitt bei jeder Frage frisch aus der Datei; unlesbar heißt aus.
- * Streng: ein vertippter Schlüssel fällt auf, statt still die Vorgabe zu nehmen.
- */
-export const DarkFactoryConfig = z.strictObject({
-  /** Not-Aus: `false` verhindert Start, Push und Merge — auch laufender Läufe. */
-  enabled: z.boolean().default(false),
-  /** Allowlist der Projektpfade, die der Akteur `automation` starten darf. */
-  projects: z.array(z.string().min(1)).default([]),
-  maxRunsPerDay: z.number().int().min(0).max(100).default(3),
-  maxMergesPerDay: z.number().int().min(0).max(100).default(3),
-  maxDiffLines: z.number().int().min(1).max(100_000).default(800),
-  /** ADR-0133: Reparaturversuche je Lauf, bevor er als blockiert endet. */
-  maxRepairAttempts: z.number().int().min(0).max(10).default(3),
-  requiredChecks: z.array(z.string().min(1).max(100)).min(1).max(20).default(["verify"]),
-  baseBranch: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$/).default("main"),
-  ciTimeoutMinutes: z.number().int().min(1).max(1_440).default(60),
-  reviewTimeoutMinutes: z.number().int().min(1).max(1_440).default(120),
-  triggerPollSeconds: z.number().int().min(10).max(3_600).default(60),
-  /**
-   * EPIC-P96 T96.9: Promotion. Explizit gesetzt schlägt Legacy-`merge`.
-   * Ohne beides bleibt Verhalten wie bisher (`auto`).
-   */
-  promotion: z.enum(["auto", "shadowed", "ask"]).optional(),
-  /**
-   * Legacy (vor Fabric-Promotion): `true`≈auto-merge, `false`≈shadow.
-   * Migrationspfad Q21 — kein stiller Bruch bestehender Installationen.
-   */
-  merge: z.boolean().optional(),
-});
-export type DarkFactoryConfig = z.infer<typeof DarkFactoryConfig>;
 
 export const HubConfig = z.object({
   dataDir: z.string().default("./data"),
@@ -274,6 +244,17 @@ export const HubConfig = z.object({
       maxBytes: z.number().int().min(1024 * 1024).max(4 * 1024 * 1024 * 1024).default(500 * 1024 * 1024),
       maxFrames: z.number().int().min(1).max(200).default(24),
       vision: z.object({ url: z.string().url(), model: z.string().min(1), apiKeyFile: z.string().optional() }).optional(),
+    })
+    .prefault({}),
+  /** EPIC-P104 (ADR-0147): Medien-Hub — cliamp ist eine externe, versionierte
+   * Abhängigkeit; `enabled` steuert nur die Brücke, nicht das Programm. */
+  player: z
+    .object({
+      enabled: z.boolean().default(true),
+      /** cliamp-Kommando (PATH oder absolut); argv-Aufruf, keine Shell. */
+      command: z.string().default("cliamp"),
+      /** Der Daemon gehört cliamp — wir starten ihn maximal einmal mit Backoff (AC-P104-1). */
+      startDaemon: z.boolean().default(true),
     })
     .prefault({}),
   /** T8.3 (ADR-0026): VAPID contact the push services see. */

@@ -90,6 +90,9 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `media.vision.url` | string | — |
 | `media.vision.model` | string | — |
 | `media.vision.apiKeyFile` | string | — |
+| `player.enabled` | boolean | true |
+| `player.command` | string | "cliamp" |
+| `player.startDaemon` | boolean | true |
 | `push.subject` | string | "mailto:ancientvoid@localhost" |
 | `gatekeeper.enabled` | boolean | true |
 | `gatekeeper.model.url` | string | — |

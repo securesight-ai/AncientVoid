@@ -82,7 +82,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G47 | Loops starten | Neue Session → Loop | — | spec:loops.spec.ts |
 | G48 | Factory-Lauf | Neue Session → Loop „Factory“ | — | spec:factory.spec.ts |
 | G49 | Gefundene Session übernehmen oder beobachten | Entdeckt | — | spec:discovery.spec.ts |
-| G50 | Video analysieren und in Session verwenden | Medien | — | spec:media.spec.ts |
+| G50 | Video analysieren und in Session verwenden | Analyse (bis #775: Medien) | — | spec:media.spec.ts |
 | G51 | Swarms anlegen und verfolgen | Swarms | — | spec:swarm.spec.ts |
 | G52 | Notiz anlegen, lesen, bearbeiten | Notizen | — | spec:vault.spec.ts |
 | G53 | Automation anlegen, pausieren, jetzt senden | Automationen | — | spec:automations.spec.ts |
@@ -117,6 +117,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G82 | Evaluation je Repo: Serien nach Repository getrennt; A/B-Vergleich (Kontext-, Skill-, Hook-, Guardrail-, Regeländerung) mit Befund je Aufgabe (verbessert/verschlechtert/kein Mehrwert/Evidenz fehlt), Prüfwerten beider Arme, Laufbeleg-Links und konkretem nächsten Prüfschritt; registrierte Messprotokolle starten direkt von der Seite, Laufzustand und Abbrüche bleiben sichtbar; ein Repo ohne Korpus nennt den fehlenden Vorbereitungsschritt | Statistik → Evaluation: Repository wählen, ggf. „Vergleich starten“ | EPIC-P90 / ADR-0126 (Nachtrag P90) | spec:evaluation.spec.ts |
 | G83 | Zugänge: Pfad der Zugangsdatei mit Kopieren, hinterlegte Namen, Dateiprobleme, offene Hinweise, Funde der Rechner-Überwachung mit Rechte-/Passphrase-Warnung, „Jetzt prüfen“; Grenze der Stufe sichtbar; mit Vermittler dessen Pfade, Regeln mit Bereitschaft, noch nicht umgezogene Namen, Ausfall und docker-Warnung; nie ein Wert. Eingaben mit Geheimnis werden angehalten („Trotzdem senden“) | Einstellungen → „Zugänge“; Meldung in der Glocke führt dorthin | EPIC-P97 / ADR-0137, ADR-0139 | spec:zugaenge-hinweis.spec.ts |
 | G84 | Dark Fabric: Projektliste mit Phase/Topologie/Blockern; Detail mit DAG, Budget (Laufzeit/Reserve), Evidence-Zählern, Capture/Sync-Status; Soft-Stop, Resume und Cancel mit Bestätigung; LoopPanel der Session unverändert | Dock „Mehr“ → „Fabric“ | EPIC-P96 / ADR-0143 | spec:fabric.spec.ts |
+| G85 | Analyse: Fähigkeits-Chips der Medien-Analyse (Transkript, Zusammenfassung …) — seit #775 eine eigene Seite neben dem Medien-Hub, der die Registry-Reiter führt | Dock „Mehr“ → „Analyse“; PC: Leiste | EPIC-P104 / ADR-0147 | inventar |
 
 ## Session
 

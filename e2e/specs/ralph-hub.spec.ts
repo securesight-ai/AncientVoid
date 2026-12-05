@@ -187,6 +187,16 @@ test.describe("Ralph im Hub (EPIC-P54)", () => {
   });
 });
 
+/**
+ * Startvertrag (#742, ADR-0129 Nachtrag): Dark startet nur auf Zielen, die ein Mensch festgelegt hat —
+ * das Epic braucht Aufgaben und einen Abschnitt „Akzeptanzkriterien“, ein Bug „Erwartet“ und „Repro“ —,
+ * und im Start-Dialog bestätigt der Mensch das ausdrücklich (Option `defined`). Die drei Formen sind
+ * Vorbild `packages/loops/ralph-hub/test/support/dark-world.ts`.
+ */
+const darkEpic = (epic: string, task: string) => `# ${epic}\n\n**Status:** freigegeben\n\n## Aufgaben\n\n- [ ] **${task}** Eine Aufgabe\n\n## Akzeptanzkriterien\n\n- Die Aufgabe ist erledigt.\n`;
+const darkBug = (number: number, title: string) => `---\nid: BUG-000${number}\nstatus: open\n---\n\n# ${title}\n\n## Erwartet\n\n- Der Bug ist behoben.\n\n## Repro\n\n1. Den Fehler ansehen.\n`;
+const DARK_DEFINED = "Dark: Auftrag, Aufgaben, Abnahmekriterien und alle Freigaben sind in Epic/Ticket/PRD festgelegt und abgesegnet";
+
 /** Ein lokales Bare-Repo als `origin` und der Anfangszustand der `gh`-Attrappe — kein Netz. */
 function darkRepo(hub: TestHub) {
   const origin = join(hub.projectsDir, "..", "origin.git");
@@ -218,7 +228,7 @@ test.describe("Dark Factory (EPIC-P91, ADR-0129)", () => {
   test("Mensch startet dark mit Bestätigung → alle Gates grün, genau ein Merge durch den Connector (AC-P91-2)", async ({ app, hub }) => {
     test.setTimeout(90_000);
     const repo = darkRepo(hub);
-    repo.push("epics/EPIC-T2-dark.md", "# EPIC-T2\n\n- [ ] **T2.1** Eine Aufgabe\n");
+    repo.push("epics/EPIC-T2-dark.md", darkEpic("EPIC-T2", "T2.1"));
     const base = repo.git("rev-parse", "main");
     await app.getByRole("button", { name: "Neue Session" }).click();
     await app.getByLabel("Loop", { exact: true }).selectOption("ralph-hub");
@@ -228,6 +238,7 @@ test.describe("Dark Factory (EPIC-P91, ADR-0129)", () => {
     await app.getByLabel("Betriebsart").selectOption("dark");
     const start = app.getByRole("button", { name: "Starten" });
     await expect(start).toBeDisabled();
+    await app.getByLabel(DARK_DEFINED).check();
     await app.getByLabel("Außenwirkung bestätigen").check();
     await start.click();
     await expect(app).toHaveURL(/#\/sessions\//, { timeout: 15_000 });
@@ -253,13 +264,14 @@ test.describe("Dark Factory (EPIC-P91, ADR-0129)", () => {
   test("rotes CI → der Lauf repariert, hält an, und „Weiter“ führt ihn zum Merge (AC-P91-11/12)", async ({ app, hub }) => {
     test.setTimeout(120_000);
     const repo = darkRepo(hub);
-    repo.push("epics/EPIC-T3-weiter.md", "# EPIC-T3\n\n- [ ] **T3.1** Eine Aufgabe\n");
+    repo.push("epics/EPIC-T3-weiter.md", darkEpic("EPIC-T3", "T3.1"));
     repo.setChecks("FAILURE");
     await app.getByRole("button", { name: "Neue Session" }).click();
     await app.getByLabel("Loop", { exact: true }).selectOption("ralph-hub");
     await app.getByLabel("Ziel (Epic, Aufgabe, Bug, ADR oder neuer Kurzname)").fill("EPIC-T3");
     await app.getByLabel(/Agenten-Befehl/).fill(agent);
     await app.getByLabel("Betriebsart").selectOption("dark");
+    await app.getByLabel(DARK_DEFINED).check();
     await app.getByLabel("Außenwirkung bestätigen").check();
     await app.getByRole("button", { name: "Starten" }).click();
     await expect(app).toHaveURL(/#\/sessions\//, { timeout: 15_000 });
@@ -291,13 +303,14 @@ test.describe("Dark Factory (EPIC-P91, ADR-0129)", () => {
   test("„Bug angelegt“ startet per Automation; Hub-Neustart in der CI-Wartezeit ergibt keinen zweiten PR (AC-P91-3, K7)", async ({ hub }) => {
     test.setTimeout(120_000);
     const repo = darkRepo(hub);
-    repo.push("bugs/bug-0001-alt.md", "---\nid: BUG-0001\nstatus: open\n---\n\n# alt\n");
+    repo.push("bugs/bug-0001-alt.md", darkBug(1, "alt"));
     repo.setChecks(null);
     const { hostId } = (await hub.api<{ hostId: string }>("/api/fleet/hello")).body;
+    // Startvertrag: eine Automation bestätigt das festgelegte Ziel über `defined`.
     const definition = {
       id: "dark-bugs", label: "Bugs", generation: 1, enabled: false, hostId, createdAtUtc: new Date().toISOString(),
       schedule: { kind: "event", event: "bug_created" },
-      target: { kind: "loop", loop: "ralph-hub", mode: "dark", project: hub.alpha, command: agent },
+      target: { kind: "loop", loop: "ralph-hub", mode: "dark", project: hub.alpha, command: agent, defined: true },
     };
     expect((await hub.api("/api/automations", { body: { definition } })).status).toBe(201);
     expect((await hub.api("/api/automations/dark-bugs/enable", { body: { enabled: true, generation: 1 } })).status).toBe(200);
@@ -305,7 +318,7 @@ test.describe("Dark Factory (EPIC-P91, ADR-0129)", () => {
     const memo = join(hub.dataDir, "dark", "triggers.json");
     await hub.until(async () => existsSync(memo) && readFileSync(memo, "utf8").includes("BUG-0001"), "Ausgangslage gemerkt", 25_000);
     expect(await hub.sessions()).toEqual([]);
-    repo.push("bugs/bug-0002-neu.md", "---\nid: BUG-0002\nstatus: open\n---\n\n# neu\n");
+    repo.push("bugs/bug-0002-neu.md", darkBug(2, "neu"));
 
     await hub.until(async () => repo.ghCalls("pr view").length > 0, "Lauf wartet auf CI", 45_000);
     await hub.restart();

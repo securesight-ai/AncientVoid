@@ -220,3 +220,151 @@
   color: var(--fg-dim);
   font-size: var(--text-sm);
 }
+
+/* EPIC-P104 (ADR-0147): Medien-Hub — Tab-Leiste, Player, Embeds, Paste-Historie. */
+.media-hub {
+  display: grid;
+  gap: 12px;
+}
+.media-tabbar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.media-tab {
+  flex: 0 1 auto;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  background: none;
+  border: 1px solid var(--bg-chip);
+  color: var(--fg-dim);
+  font: inherit;
+  cursor: pointer;
+}
+.media-tab.active {
+  color: var(--fg);
+  border-color: var(--accent);
+}
+.media-player {
+  display: grid;
+  gap: 12px;
+}
+.media-player-status {
+  font-weight: 600;
+}
+.media-player-status.status-starting {
+  color: var(--fg-dim);
+}
+.media-player-status.status-unavailable {
+  color: var(--err);
+}
+.media-transport {
+  display: flex;
+  align-items: center;
+}
+.media-volume {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.media-queue {
+  margin: 0;
+  padding-left: 22px;
+}
+.media-streaming {
+  display: grid;
+  gap: 12px;
+}
+.media-embed-card {
+  display: grid;
+  gap: 8px;
+}
+.media-embed-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.media-embed-form input {
+  flex: 1;
+}
+.media-embed iframe {
+  display: block;
+  width: 100%;
+  height: 60vh;
+  border: 0;
+}
+.media-embed-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: var(--text-sm);
+}
+.media-pastes {
+  margin: 0;
+  padding-left: 22px;
+}
+.media-youtube {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.media-visualizer-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-sm);
+  color: var(--fg-dim);
+}
+.media-visualizer {
+  width: 100%;
+  height: 80px;
+  background: var(--bg-elev);
+  border-radius: var(--radius-sm);
+}
+
+/* EPIC-P104 (Nutzerauftrag 04.12.): Mini-Player rechts neben den Layout-Buttons der
+ * Kachelleiste (BUG-0353) — im schmalen Fenster ohne Kachelleiste am Ende der Kopfzeile. */
+.media-mini {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 360px;
+  min-width: 0;
+}
+/* In der Kachelleiste misst tile-bar-space.ts seinen Platz (--mini-w): rechts der
+ * Layout-Buttons, ohne dass die Leiste eine Reihe mehr bekommt (BUG-0356). Für die
+ * Tasten allein reicht es nicht — dann kein Mini. */
+.tile-bar .media-mini {
+  flex: 0 0 var(--mini-w);
+}
+
+.tile-bar[data-mini-off] .media-mini {
+  display: none;
+}
+.media-mini-open {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.media-mini-glyph {
+  font-size: var(--text-md);
+}
+.media-mini-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Am Handy herrscht bereits die Glocke (Overlay) über den Icon-Buttons — der
+ * Mini-Player beginnt mit der Tablet-Stufe (Nutzerauftrag 04.12.). */
+@media (max-width: 639px) {
+  .media-mini {
+    display: none;
+  }
+}

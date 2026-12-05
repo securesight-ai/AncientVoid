@@ -1,7 +1,7 @@
 ---
 id: BUG-0347
 slug: loop-panel-zeigt-nicht-was-laeuft
-status: in-progress
+status: done
 severity: S2
 area: pwa
 instance: live
@@ -95,4 +95,4 @@ Herzschlag kommt erst nach 30 s, und `deriveLoopView` falten ihn nicht ein.
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` läuft (Branch `fix/loop-panel-aktivitaet`)
+- [x] `bugfix` (gemergt: PR #737, `bc886f4c`; Issue closed)

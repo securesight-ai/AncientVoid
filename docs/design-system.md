@@ -180,8 +180,12 @@ vs `--accent`).
 
 | Leiter | Tokens / Konstanten | Test |
 |---|---|---|
-| z-index | `--z-base` 1 · `--z-sticky` 10 · `--z-dock` 20 · `--z-overlay` 50 · `--z-sheet` 60 · `--z-toast` 200 · `--z-popout` 210 | css-tokens (d) |
-| Breakpoints | phone ≤ 639 · tablet ≤ 1023 · desktop ≥ 1280 · short ≤ 520 Höhe (Galaxie 699/700/760) | css-tokens (f) |
+| z-index | `--z-base` 1 · `--z-sticky` 10 · `--z-dock` 20 · `--z-overlay` 50 · `--z-sheet` 60 · `--z-toast` 200 · `--z-popout` 210 · `--z-lightbox` 300 | css-tokens (d) |
+| Breakpoints | phone ≤ 639 · tablet ≤ 1023 · desktop ≥ 1280 · short ≤ 520 Höhe · Arbeitsplatz ab 521 Höhe (Galaxie 699/700/760) | css-tokens (f) |
+
+`--status-bar-h` (28 px) und `--z-lightbox` (300) stammen aus Rahmen A
+(EPIC-P103): Flächen ab 1280 px enden an der Oberkante der Statusleiste,
+Vollbild-Ansichten im Body-Portal liegen über Schiene, Kopf und Statusleiste.
 | Schrift | `--text-xs/sm/md/lg/xl` (+ `--text-input`, `--text-code`) | css-tokens (e) |
 | Abstand | `--space-1…6` (4/8/12/16/24/32 px) | Rezept |
 | Zielgröße | `--target` / `--icon-target` (Touch 44, Maus 30/36) | — |
@@ -210,6 +214,7 @@ Klassenpräfix `ui-<name>`. Keine Props für freie Farben — nur Varianten.
 | `Chip` | `tone`, `active`, `onRemove`, `removeLabel` | `neutral` \| `ok` \| `warn` \| `err` \| `info`; `ChipStatic` für nicht-interaktiv |
 | `Card` | `padding`, `elevated` | `md` \| `none` (flush) |
 | `Sheet` | `open`, `onClose`, `label`, `variant`, `preferred`, `testid` | `sheet` (unten) \| `modal` (zentriert); Fokusfalle + Esc via `overlay-focus.ts` |
+| `Modal` / `ConfirmDialog` / `PromptDialog` | `Modal`: `open`, `onClose`, `label`, `title`, `testid`, `class`; `ConfirmDialog`: + `onConfirm`, `body`, `danger`; `PromptDialog`: + `onSubmit`, `value` | Ersatz für `confirm()`/`prompt()`; baut auf `Sheet` (`variant="modal"`), CSS `ui/modal.css` (`--z-lightbox`); Test `apps/pwa/test/ui/modal.test.tsx` |
 | `EmptyState` | `icon`, `text`, `action` | Kleinkram-Regel 2: ein Satz + Aktion |
 | `Field` / `Select` / `Switch` / `Segmented` | siehe `forms.tsx` | Re-Export aus `shared/forms.tsx` bleibt eine Phase |
 
@@ -219,7 +224,7 @@ Unit-Tests: `apps/pwa/test/ui/*.test.tsx`. Fokusfalle/Esc: `e2e/specs/fokus.spec
 
 0. Nutzer sichtbarer Text kommt aus dem i18n Katalog (`shared/i18n/`,
    ADR-0101); neue Views migriert man mit (`check:i18n` Ratchet; der Gate meldet auch `t()`-Schlüssel, die im de-Katalog fehlen).
-1. Feature-Datei unter `apps/pwa/src/features/<name>/` (ADR-0020).
+1. Feature-Datei unter `apps/pwa/src/features/<name>/` (ADR-0146).
 2. CSS-Datei mit eindeutigem Präfix, Import nur über `styles/index.css`.
 3. Nur semantische Tokens und Leitern — kein neuer Hex, kein freier `z-index`.
 4. Flächen aus Bausteinen (`Button`/`Chip`/`Card`/`Sheet`/`EmptyState`).

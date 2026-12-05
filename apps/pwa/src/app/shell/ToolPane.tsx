@@ -6,6 +6,7 @@ import type { ListPage } from "../route.ts";
 import { registerShortcut, comboLabel, ariaCombo } from "../../shared/shortcuts/registry.ts";
 import { DesktopPage } from "../../features/desktop/DesktopPage.tsx";
 import { MediaPage } from "../../features/media/MediaPage.tsx";
+import { MediaAnalysePage } from "../../features/media/MediaAnalysePage.tsx";
 import { SettingsPage } from "../../features/settings/SettingsPage.tsx";
 import { StatusPage } from "../../features/status/StatusPage.tsx";
 import { VaultTabs } from "../../features/vault/presentation/VaultTabs.tsx";
@@ -23,6 +24,7 @@ export const TITLES: Partial<Record<ListPage, string>> = {
   statistics: "Statistik",
   settings: "Einstellungen",
   media: "Medien",
+  analyse: "Analyse",
   pc: "Am PC eintippen",
   status: "Provider-Status",
   vault: "Notizen",
@@ -108,7 +110,8 @@ export function ToolPane({
         {page === "approvals" && <ApprovalQueuePane />}
         {page === "statistics" && <StatisticsPage {...(statTab ? { tab: statTab } : {})} />}
         {page === "settings" && <SettingsPage onSwitchToken={onSwitchToken} />}
-        {page === "media" && <MediaPage sessions={hub.sessions} />}
+        {page === "media" && <MediaPage />}
+        {page === "analyse" && <MediaAnalysePage sessions={hub.sessions} />}
         {page === "pc" && <DesktopPage />}
         {page === "status" && <StatusPage adapters={hub.adapters} usage={hub.usage} />}
         {page === "vault" && <VaultTabs {...(vaultFile ? { initialFile: vaultFile } : {})} initialTab={vaultTab} />}
