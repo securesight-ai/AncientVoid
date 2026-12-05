@@ -100,8 +100,8 @@ Jan prüft und gibt PR B frei.
 **Zählregel.** Testdateien: `*.test.{ts,tsx,mts,mjs}`. Tests: Treffer von
 `(?<![.\w$])(?:it|test)(?:\.(?:each\([^)]*\)|concurrent))?\s*\(`. Prüfungen:
 Treffer von `(?<![.\w$])expect\s*\(`. Zuordnung zum Modul `<m>`:
-`packages/core/test/modules/<m>/**`, `packages/core/test/<m>/**`,
-`packages/core/test/<m>.test.ts`, `apps/hub/test/modules/<m>/**`;
+`packages/core/test/modules/<m>/**`, `packages/core/test/modules/<m>.test.ts`,
+`packages/core/test/<m>/**`, `packages/core/test/<m>.test.ts`, `apps/hub/test/modules/<m>/**`;
 `packages/core/test/transcript-search.test.ts` zählt bei `search`,
 `packages/core/test/platform/**` bei `platform`.
 
