@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AdapterRegistry, EventStore, HubDatabase, SessionManager, SessionTextIndex, TokenService, type HubDatabase as HubDb } from "@ancientvoid/core";
-import { FleetStore } from "../../../src/features/fleet/index.ts";
+import { FleetStore } from "../../../src/features/fleet/infrastructure/fleet-store.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";

@@ -5,7 +5,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AdapterRegistry, EventStore, HostMetricsHistoryStore, HubDatabase, SessionManager, TokenService, createHostMetricsService, type HostMetricsService } from "@ancientvoid/core";
-import { FleetStore } from "../../../src/features/fleet/index.ts";
+import { FleetStore } from "../../../src/features/fleet/infrastructure/fleet-store.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { HostMetricsDetail, HostMetricsHistory, HostMetricsReport, isFleetRoutable } from "@ancientvoid/contracts";
 import { createHubApp } from "../../../src/app.ts";

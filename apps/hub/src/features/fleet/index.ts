@@ -27,5 +27,4 @@ export function createFleetFeature(deps: FleetDeps): FleetFeature {
   };
 }
 
-export { FleetStore } from "./infrastructure/fleet-store.ts";
 export type { FleetApi } from "./application/ports.ts";

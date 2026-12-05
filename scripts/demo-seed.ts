@@ -18,7 +18,7 @@ import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, MediaJobs, SessionManager, TokenService } from "@ancientvoid/core";
-import { FleetStore } from "../apps/hub/src/features/fleet/index.ts";
+import { FleetStore } from "../apps/hub/src/features/fleet/infrastructure/fleet-store.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../apps/hub/src/app.ts";
