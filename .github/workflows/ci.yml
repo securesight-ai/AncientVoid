@@ -88,7 +88,7 @@ jobs:
           # Check-Run. Sie ist das Fehlerbild für Menschen und für den Reparatur-Agenten eines Dark-Laufs
           # (ralph-hub ciLog liest sie über die Check-Run-Annotationen-API): eine Zeile je Guard statt
           # 9.000 Zeilen Test-Output, an deren Ende der Fehler vorher nicht stand.
-          for gate in check:workspace-links typecheck lint check:commits check:arch check:arch-ratchet check:feature-cycles check:max-lines check:di check:shared-allowlist check:knip check:names check:adapter-matrix check:context check:epics check:ids check:skills check:i18n check:secrets; do
+          for gate in check:workspace-links typecheck lint check:commits check:arch check:arch-ratchet check:feature-cycles check:max-lines check:di check:shared-allowlist check:core-migration check:knip check:names check:adapter-matrix check:context check:epics check:ids check:skills check:i18n check:secrets; do
             echo "::group::$gate"
             npm run -s "$gate" || { fehler=1; echo "::error::$gate ist rot — Ausgabe in der Gruppe $gate"; }
             echo "::endgroup::"
