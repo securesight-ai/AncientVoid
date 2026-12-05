@@ -17,7 +17,7 @@ import { BoltGlyph, WaitGlyph } from "./DeliveryGlyphs.tsx";
 import { SessionTabButtons } from "./SessionTabButtons.tsx";
 import { useViewModel } from "./use-view-model.ts";
 
-export function SessionDockPanel(props: { showVerlaufFilterBar: boolean }) {
+export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { open: boolean } }) {
   const v = useViewModel();
   const {
     session, tile, api, record, setRecord, features, status, setStatus,
@@ -193,7 +193,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean }) {
       )}
       {!tile && (
         <nav class="subtabs-wrap" aria-label={t("session.views")}>
-          <SessionTabButtons />
+          <SessionTabButtons pc={props.pc} />
         </nav>
       )}
     </div>
