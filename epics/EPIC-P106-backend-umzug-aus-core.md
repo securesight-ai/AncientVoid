@@ -341,7 +341,7 @@ Lauf dort mit „wartet auf Mensch“.
 ### Stufe 1 — Werkzeuge
 
 - [x] **T106.1** Zwei PRs. (A) Agent: `scripts/check-core-migration.mjs` mit `--freeze` und allen Modi nach 3.2, Fixture-Test je Regel und je Modus, npm-Skript vorerst `core-migration` (noch kein `check:*`). `scripts/check-feature-moved.mjs` und `feature-moved` entfallen. Kai gibt frei (gemergt als #787). (B) Nach dem frühen Merge nach `main` (M1, Stufe b) erzeugt und committet Kai das Erstinventar `.core-migration.json` per `--freeze` auf dem `main`-Head, misst Tabelle 3.3 dort neu, zieht den Einfrierpunkt nach (3.2) und benennt das npm-Skript in `check:core-migration` um. Die Zeile für `ci.yml` steht als Vorschlag im PR-Text (einspielen: Repo-Owner, M2). Jan gibt frei. Erledigt, wenn beide gemergt sind. · Deps=Mensch:M1 → AC-P106-2 Beleg: https://github.com/securesight-ai/AncientVoid/pull/815 @9b5f31fa045ec29da4201cb3f4c535fbccf0f6f4
-- [ ] **T106.2** Snapshot-Tests: `apps/hub/test/route-inventory.test.ts` listet alle Routen als `METHOD /pfad`, sortiert, über die Composition wie `composition.test.ts`, gegen `apps/hub/test/fixtures/route-inventory.txt`; `apps/hub/test/db-schema.test.ts` vergleicht `sqlite_master` einer frischen DB nach allen Migrationen mit `apps/hub/test/fixtures/db-schema.sql`; dazu ein Test, der eine Bestands-DB vom Stand `1088bbeb` hochzieht. → AC-P106-3
+- [x] **T106.2** Snapshot-Tests: `apps/hub/test/route-inventory.test.ts` listet alle Routen als `METHOD /pfad`, sortiert, über die Composition wie `composition.test.ts`, gegen `apps/hub/test/fixtures/route-inventory.txt`; `apps/hub/test/db-schema.test.ts` vergleicht `sqlite_master` einer frischen DB nach allen Migrationen mit `apps/hub/test/fixtures/db-schema.sql`; dazu ein Test, der eine Bestands-DB vom Stand `1088bbeb` hochzieht. → AC-P106-3 Beleg: https://github.com/securesight-ai/AncientVoid/pull/820 @6184f3118cf72d2dd71d1f2a6a5e6527de6d7c8d
 - [x] **T106.3** Dark-Loop: `Umzug=<modul>` auf einer Aufgabenzeile lässt das Gate je Aufgabe `check:core-migration -- --moved <modul>` fahren, `Kanten=<modul>` entsprechend `--edges`; Wächter-Liste um `.core-migration.json`, beide Snapshot-Dateien, `docs/referenz-*.md` und `epics/EPIC-P106-*` ergänzen; Fake-Agent-Test: Ein unvollständiger Umzug wird nicht erledigt, der Lauf endet blockiert mit der Ausgabe des Checks. → AC-P106-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/821 @78bed9fa7c59b6ae01302e1f1cc0f40f41a63b28
 
 ### Stufe 2 — sessions gibt seine Kanten ab
@@ -352,9 +352,9 @@ Lauf dort mit „wartet auf Mensch“.
 
 #### Welle 1 (zuerst drei Piloten)
 
-- [ ] **T106.5** Umzug `git-graph` (139 Z., 2 Testdateien, 5 Tests) → `features/git-graph`. · Umzug=git-graph → AC-P106-5/6/7/8
-- [ ] **T106.6** Umzug `fleet` (104 Z., 7 Testdateien, 28 Tests) → `features/fleet`; Ports für `identity`. · Umzug=fleet → AC-P106-5/6/7/8
-- [ ] **T106.7** Umzug `vcs` (111 Z., 1 Testdatei, 4 Tests) → `features/vcs`; Ports für `entire`, `forge`. · Umzug=vcs → AC-P106-5/6/7/8
+- [x] **T106.5** Umzug `git-graph` (139 Z., 2 Testdateien, 5 Tests) → `features/git-graph`. · Umzug=git-graph → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/822 @12d4db726f4ba009ba3f0fb2360bf7655c2a5063
+- [x] **T106.6** Umzug `fleet` (104 Z., 7 Testdateien, 28 Tests) → `features/fleet`; Ports für `identity`. · Umzug=fleet → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/823 @96fb482e049afff82fa718a9172b809840e43d06
+- [x] **T106.7** Umzug `vcs` (111 Z., 1 Testdatei, 4 Tests) → `features/vcs`; Ports für `entire`, `forge`. · Umzug=vcs → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/824 @b53f870d36db5dd29607aa26cc2492dc30f74eb9
 - [ ] **T106.8** How-to `docs/how-to-modul-aus-core-umziehen.md` aus den drei Piloten: Rezept 3.5 mit echten Befehlen, Dateibeispielen und den Stolpersteinen der Piloten. → AC-P106-12
 - [ ] **T106.9** Umzug `observability` (196 Z., 3 Testdateien, 13 Tests) → neues `features/observability`; Ports für `harness`, `sessions`. · Umzug=observability · Deps=Mensch:M3 → AC-P106-5/6/7/8
 - [ ] **T106.10** Umzug `push` (204 Z., 2 Testdateien, 11 Tests) → `features/push`; Ports für `notifications`. · Umzug=push → AC-P106-5/6/7/8
