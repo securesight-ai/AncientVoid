@@ -140,13 +140,15 @@ jobs:
       - id: diff
         # Vom Merge-Basis-Commit bis HEAD, ohne Umbenennungs-Erkennung: ein Pfad, der aus
         # einem der drei Bereiche herausgezogen wird, zählt als Treffer.
+        # apps/hub/src/ und packages/core/src/: jeder Backend-Umzug (EPIC-P106 AC-P106-6) muss die
+        # E2E-Specs seines Features grün zeigen — ohne diese Pfade liefen sie bei Umzügen nie.
         # docs/funktionsinventar.md liest die Spec funktionsinventar.spec.ts: ein reiner Doku-PR
         # bricht sie sonst, ohne dass sie läuft (BUG-0343, #687).
         run: |
           base="${{ github.event.pull_request.base.sha }}"
           changed=false
           if git diff --name-only --no-renames "$(git merge-base "$base" HEAD)" HEAD \
-              | grep -Eq '^(apps/pwa/src/|e2e/|packages/contracts/src/|docs/funktionsinventar\.md$)'; then
+              | grep -Eq '^(apps/pwa/src/|apps/hub/src/|packages/core/src/|e2e/|packages/contracts/src/|docs/funktionsinventar\.md$)'; then
             changed=true
           fi
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
