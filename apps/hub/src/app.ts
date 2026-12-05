@@ -18,6 +18,7 @@ import { authHook, extractToken, type AuthOptions } from "./platform/auth.ts";
 import { createRouteContext, type RouteContext } from "./route-context.ts";
 import { registerRoutes } from "./routes.ts";
 import { wireVcs } from "./composition/vcs.ts";
+import { wireGitGraph } from "./composition/git-graph.ts";
 import { registerLocalFileRoutes } from "./features/attachments/presentation/local-files.routes.ts";
 import { registerAttachmentRoutes } from "./features/attachments/presentation/attachments.routes.ts";
 import { registerPushRoutes } from "./features/push/presentation/push.routes.ts";
@@ -251,6 +252,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
     deps.sessionsFeature.registerRoutes(app, createRouteContext(routeDeps));
   }
   wireVcs().registerRoutes(app, createRouteContext(routeDeps));
+  wireGitGraph().registerRoutes(app, createRouteContext(routeDeps));
   if (deps.vault) {
     deps.vault.registerRoutes(app, {
       callerLabel(req) {
