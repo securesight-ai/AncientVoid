@@ -6,6 +6,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { standIn } from "./stand-in.ts";
+import { projectGit } from "./project-git.ts";
 
 export const repoRoot = resolve(import.meta.dirname, "../..");
 /**
@@ -109,10 +110,6 @@ function freePort(): Promise<number> {
   });
 }
 
-function git(cwd: string, ...args: string[]): void {
-  execFileSync("git", args, { cwd, stdio: "ignore" });
-}
-
 function makeProject(root: string, name: string, readme: string, extra: Record<string, string> = {}): string {
   const dir = join(root, name);
   mkdirSync(dir, { recursive: true });
@@ -121,11 +118,13 @@ function makeProject(root: string, name: string, readme: string, extra: Record<s
     mkdirSync(join(dir, path, ".."), { recursive: true });
     writeFileSync(join(dir, path), content);
   }
-  git(dir, "init", "-q", "-b", "main");
-  git(dir, "config", "--local", "user.email", "e2e@ancientvoid.local");
-  git(dir, "config", "--local", "user.name", "e2e");
-  git(dir, "add", "-A");
-  git(dir, "commit", "-q", "-m", "init");
+  // BUG-0360: bewusst ohne die Git-Umgebung — ein `GIT_DIR` aus der Umgebung ließ diese Befehle
+  // das Repo treffen, aus dem der Lauf gestartet war (siehe project-git.ts).
+  projectGit(dir, "init", "-q", "-b", "main");
+  projectGit(dir, "config", "--local", "user.email", "e2e@ancientvoid.local");
+  projectGit(dir, "config", "--local", "user.name", "e2e");
+  projectGit(dir, "add", "-A");
+  projectGit(dir, "commit", "-q", "-m", "init");
   return dir;
 }
 
