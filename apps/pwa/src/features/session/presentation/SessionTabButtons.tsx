@@ -11,7 +11,7 @@ import { openWorkspaceContent } from "../frame.ts";
 
 import { useViewModel } from "./use-view-model.ts";
 
-export function SessionTabButtons() {
+export function SessionTabButtons(props: { pc: { open: boolean } }) {
   const v = useViewModel();
   const {
     session,
@@ -92,7 +92,7 @@ export function SessionTabButtons() {
       },
     },
     { id: "suche", label: t("session.search"), icon: "suche", show: showSucheTab },
-    ...(workspacePossible || activeTab === "umgebung"
+    ...(workspacePossible || props.pc.open || activeTab === "umgebung"
       ? [{ id: "umgebung" as Tab, label: t("session.environment"), icon: "umgebung" as TabIconName, show: showUmgebungTab }]
       : []),
   ];

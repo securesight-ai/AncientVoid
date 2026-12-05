@@ -30,7 +30,7 @@ export function SessionTailChrome(props: {
           </div>
         )}
         <div>
-          <SessionTopbar />
+          <SessionTopbar pc={props.pc} />
           <SessionRunStrip />
           <SessionBanners />
           <SessionScrollArea
@@ -41,7 +41,7 @@ export function SessionTailChrome(props: {
             detachHead={props.detachHead}
             diffWarning={props.diffWarning}
           />
-          <SessionDockPanel showVerlaufFilterBar={props.showVerlaufFilterBar} />
+          <SessionDockPanel showVerlaufFilterBar={props.showVerlaufFilterBar} pc={props.pc} />
         </div>
       </div>
       <SessionDialogs />

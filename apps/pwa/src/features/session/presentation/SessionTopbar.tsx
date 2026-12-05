@@ -17,7 +17,7 @@ import { SessionTitleControl } from "./SessionTitleControl.tsx";
 import { SessionTabButtons } from "./SessionTabButtons.tsx";
 import { useViewModel } from "./use-view-model.ts";
 
-export function SessionTopbar() {
+export function SessionTopbar(props: { pc: { open: boolean } }) {
   const v = useViewModel();
   const {
     session, onNavigate, tile, mainSync, setMainSync, mainSyncBusy, setMainSyncBusy,
@@ -81,7 +81,7 @@ export function SessionTopbar() {
         </div>
         {tile && !tile.only && (
           <nav class="subtabs-wrap tile-tabs" aria-label={t("session.views")}>
-            <SessionTabButtons />
+            <SessionTabButtons pc={props.pc} />
           </nav>
         )}
         {!tile?.only &&
