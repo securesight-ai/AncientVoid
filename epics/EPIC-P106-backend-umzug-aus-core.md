@@ -63,7 +63,7 @@ K8 halten (Toleranzen aus T101.2).
 
 | # | Riegel | Verhindert | Wo |
 |---:|---|---|---|
-| 1 | Branch-Regel ohne Bypass (M1) | Merge ohne Freigabe eines zweiten Menschen; Merge gegen „Changes requested“ | Ruleset für `integration/p101-sauber`; gezielte Prüfung des P106-Abschluss-PRs in `verify` auf `main` |
+| 1 | Branch-Regel ohne Bypass (M1) | Merge ohne Freigabe eines zweiten Menschen; Merge gegen „Changes requested“ | bis zum frühen Merge Ruleset `p106-integration` für `integration/p101-sauber`, danach `main-gate` mit Code-Owner-Review |
 | 2 | Eingefrorenes Inventar | Tests verschwinden beim Umzug; Zahlen werden nachträglich gesenkt | `.core-migration.json` (CODEOWNERS, Wächter-Datei) |
 | 3 | `check:core-migration` | „Umgezogen“ ohne Umzug; core wächst; neue Kanten zwischen core-Modulen; mehr Feature-Dateien importieren core | `verify`, Gate je Aufgabe (es fährt alle `check:*`), lokal |
 | 4 | `Umzug=<modul>` auf der Aufgabenzeile | Der Lauf hakt eine Aufgabe ab, deren Modul noch in core liegt | Gate je Aufgabe im Dark-Loop (T106.3) |
@@ -95,7 +95,11 @@ npm-Skript `core-migration`. Die automatischen `check:*`-Aufrufe erfassen
 es ab PR B. Nach dem Merge von PR A erzeugt Kai in PR B das
 Erstinventar, gleicht seine Werte unabhängig gegen Tabelle 3.3 ab,
 committet es persönlich und aktiviert den lokalen `check:*`-Aufruf.
-Jan prüft und gibt PR B frei.
+Jan prüft und gibt PR B frei. Eingefroren wird auf dem `main`-Head nach dem
+frühen Merge (M1, Stufe b), nicht auf `e8b31316`: nur einmal und auf der
+endgültigen Basis. PR B misst Tabelle 3.3 dort neu und zieht den
+Einfrierpunkt in 3.2, 3.3, AC-P106-2, AC-P106-3, T106.59 und in
+`FROZEN` von `scripts/check-core-migration.test.mjs` nach.
 
 **Zählregel.** Testdateien: `*.test.{ts,tsx,mts,mjs}`. Tests: Treffer von
 `(?<![.\w$])(?:it|test)(?:\.(?:each\([^)]*\)|concurrent))?\s*\(`. Prüfungen:
@@ -298,29 +302,27 @@ Keine Loop-Aufgaben. Ein Mensch erledigt sie, hakt sie hier ab und schreibt
 `freigegeben:` in die Aufgabenzeile, die darauf wartet. Bis dahin endet ein
 Lauf dort mit „wartet auf Mensch“.
 
-- [ ] M1 — **Befristeter Schutz für P106.** Das Ruleset gilt ausschließlich
-  für `integration/p101-sauber` während P106. PR-Pflicht, eine Freigabe,
-  „Require review from Code Owners“, „Dismiss stale approvals“, „Require
-  approval of the most recent reviewable push“ und `verify` als Pflicht-Check.
-  Die Bypass-Liste bleibt leer, auch für Admins. Der Integrationsbranch nimmt
-  P106 und dessen ausgewiesene Vorarbeiten auf. Andere Arbeiten nutzen ihre
-  üblichen Zielbranches.
-  Für den Abschluss-PR aus `integration/p101-sauber` nach `main` prüft das
-  bestehende Pflicht-Gate `verify` gezielt anhand der GitHub-PR-Daten die
-  Freigabe der anderen Person auf dem aktuellen Head. Die Reviewprüfung
-  kommt aus einer vertrauenswürdigen Quelle auf der Basisseite und ist
-  durch den Abschluss-PR unveränderbar. Eine offene Änderungsanforderung
-  sperrt diesen PR. Ein neuer Push oder ein geändertes Review löst eine
-  Neubewertung aus. Routine-PRs auf `main` behalten die
-  allgemeine Merge-Regel ohne zusätzliche menschliche Pflichtfreigabe. Der
-  Repo-Owner richtet die Schutzregeln ein und entfernt die P106-Sonderregeln
-  nach Abschluss.
-  CODEOWNERS auf dem Integrationsbranch ergänzen um `/scripts/check-*.mjs`,
+- [ ] M1 — **Schutz für P106 und früher Merge nach `main`.** Zwei Stufen.
+  (a) Integrationsbranch: Ruleset `p106-integration` nur für
+  `integration/p101-sauber`. PR-Pflicht, eine Freigabe, „Require review from
+  Code Owners“, „Dismiss stale approvals“, „Require approval of the most
+  recent reviewable push“ und `verify` als Pflicht-Check. Die Bypass-Liste
+  bleibt leer, auch für Admins (aktiv seit 04.12.2026). CODEOWNERS deckt
+  `/packages/core/**` und die Wächterdateien ab: `/scripts/check-*.mjs`,
   `/.github/workflows/`, `/docs/adr/`, `/docs/referenz-*.md`,
   `/.core-migration.json`, `/apps/hub/test/fixtures/route-inventory.txt`,
   `/apps/hub/test/fixtures/db-schema.sql`, `/.ralph-gates.json`,
-  `/.ralph-guard-allow.json` und `/epics/EPIC-P106-*.md`. Dark-Läufe auf
-  P106 mit Promotion `ask`. Wartet: T106.1.
+  `/.ralph-guard-allow.json` und `/epics/EPIC-P106-*.md`.
+  (b) Früher Merge: Der Integrationsbranch geht nach `main`, sobald #795
+  gemergt ist, die Dark-Factory-Specs ×3 grün sind und auf dem Merge-PR
+  keine E2E-Spec rot ist, die auf `main` grün ist. Solange dieser PR offen
+  ist, gilt Merge-Stopp auf `main` (nur Notfälle). Vorher ergänzt der
+  Repo-Owner `main-gate` um PR-Pflicht mit „Require review from Code
+  Owners“, ohne Bypass; Nachweis nach AC-P106-1. Danach zielen alle
+  P106-PRs auf `main`, und der Repo-Owner löscht `p106-integration` und den
+  Integrationsbranch. Routine-PRs ohne CODEOWNERS-Pfad mergen weiter nach
+  grünem `verify`. Nach Abschluss von P106 entfallen die P106-Einträge in
+  CODEOWNERS. Dark-Läufe auf P106 mit Promotion `ask`. Wartet: T106.1 (B).
 - [ ] M2 — **Inventar und CI.** Beide PRs aus T106.1 sind gemergt und
   Kais Erstinventar ist gegen Tabelle 3.3 geprüft;
   `check:core-migration` in `verify` (`ci.yml`); #773 gemergt; für Dark-Läufe
@@ -336,7 +338,7 @@ Lauf dort mit „wartet auf Mensch“.
 
 ### Stufe 1 — Werkzeuge
 
-- [ ] **T106.1** Zwei PRs. (A) Agent: `scripts/check-core-migration.mjs` mit `--freeze` und allen Modi nach 3.2, Fixture-Test je Regel und je Modus, npm-Skript vorerst `core-migration` (noch kein `check:*`). `scripts/check-feature-moved.mjs` und `feature-moved` entfallen. Kai gibt frei. (B) Nach dem Merge von A erzeugt und committet Kai das Erstinventar `.core-migration.json` per `--freeze e8b31316`, prüft es gegen Tabelle 3.3 und benennt das npm-Skript in `check:core-migration` um. Die Zeile für `ci.yml` steht als Vorschlag im PR-Text (einspielen: Repo-Owner, M2). Jan gibt frei. Erledigt, wenn beide gemergt sind. · Deps=Mensch:M1 → AC-P106-2
+- [ ] **T106.1** Zwei PRs. (A) Agent: `scripts/check-core-migration.mjs` mit `--freeze` und allen Modi nach 3.2, Fixture-Test je Regel und je Modus, npm-Skript vorerst `core-migration` (noch kein `check:*`). `scripts/check-feature-moved.mjs` und `feature-moved` entfallen. Kai gibt frei (gemergt als #787). (B) Nach dem frühen Merge nach `main` (M1, Stufe b) erzeugt und committet Kai das Erstinventar `.core-migration.json` per `--freeze` auf dem `main`-Head, misst Tabelle 3.3 dort neu, zieht den Einfrierpunkt nach (3.2) und benennt das npm-Skript in `check:core-migration` um. Die Zeile für `ci.yml` steht als Vorschlag im PR-Text (einspielen: Repo-Owner, M2). Jan gibt frei. Erledigt, wenn beide gemergt sind. · Deps=Mensch:M1 → AC-P106-2
 - [ ] **T106.2** Snapshot-Tests: `apps/hub/test/route-inventory.test.ts` listet alle Routen als `METHOD /pfad`, sortiert, über die Composition wie `composition.test.ts`, gegen `apps/hub/test/fixtures/route-inventory.txt`; `apps/hub/test/db-schema.test.ts` vergleicht `sqlite_master` einer frischen DB nach allen Migrationen mit `apps/hub/test/fixtures/db-schema.sql`; dazu ein Test, der eine Bestands-DB vom Stand `e8b31316` hochzieht. → AC-P106-3
 - [ ] **T106.3** Dark-Loop: `Umzug=<modul>` auf einer Aufgabenzeile lässt das Gate je Aufgabe `check:core-migration -- --moved <modul>` fahren, `Kanten=<modul>` entsprechend `--edges`; Wächter-Liste um `.core-migration.json`, beide Snapshot-Dateien, `docs/referenz-*.md` und `epics/EPIC-P106-*` ergänzen; Fake-Agent-Test: Ein unvollständiger Umzug wird nicht erledigt, der Lauf endet blockiert mit der Ausgabe des Checks. → AC-P106-4
 
@@ -430,7 +432,7 @@ Lauf dort mit „wartet auf Mensch“.
 
 ## 5. Abnahmekriterien (AC)
 
-- **AC-P106-1** Schutz belegt: Ein P106-Test-PR gegen `integration/p101-sauber` und ein Test des P106-Abschluss-PRs nach `main` sind ohne Freigabe der anderen Person auf dem aktuellen Head oder bei offener Änderungsanforderung gesperrt, auch für Admins. Ein Routine-Kontroll-PR gegen `main` braucht bei grünem `verify` keine zusätzliche menschliche Freigabe. GitHub meldet für CODEOWNERS keine Fehler.
+- **AC-P106-1** Schutz belegt: Ein P106-Test-PR gegen `integration/p101-sauber` und ein Test-PR gegen `main`, der `packages/core/**` oder eine Wächterdatei ändert, sind ohne Freigabe der anderen Person auf dem aktuellen Head oder bei offener Änderungsanforderung gesperrt, auch für Admins. Ein Routine-Kontroll-PR gegen `main` ohne CODEOWNERS-Pfad braucht bei grünem `verify` keine menschliche Freigabe. GitHub meldet für CODEOWNERS keine Fehler.
 - **AC-P106-2** `check:core-migration` nach 3.2: Kais Erstinventar gleicht Tabelle 3.3 Zahl für Zahl; je Regel und Modus gibt es einen Fixture-Verstoß, der rot wird; auf `e8b31316` ist der Check grün; er läuft nach PR B im Gate je Aufgabe und nach M2 in `verify`.
 - **AC-P106-3** Snapshots: Eine absichtlich geänderte Route, Spalte oder Tabelle macht den jeweiligen Test rot; die Bestands-DB vom Stand `e8b31316` zieht ohne Datenverlust hoch.
 - **AC-P106-4** Loop: Eine Aufgabe mit `Umzug=` und rotem Check wird nicht erledigt, der Lauf endet blockiert mit der Ausgabe des Checks (Test mit Fake-Agent); eine Änderung an einer Wächter-Datei blockt.
@@ -458,9 +460,10 @@ Lauf dort mit „wartet auf Mensch“.
 5. **PM106-5 Ports wuchern** (sessions braucht 11). Mitigation: Ports nach
    Bedarf benennen, nur genutzte Methoden; Review-Punkt 2.
 6. **PM106-6 Der parallele Strom auf main lässt PRs veralten.** Mitigation:
-   ein Modul je PR, am selben Tag mergen; Codemod neu laufen lassen statt
-   Konflikte von Hand zu lösen; main regelmäßig per Merge (kein Rebase) in
-   den Integrationsbranch holen.
+   Der frühe Merge (M1, Stufe b) beendet den parallelen Strom; bis dahin main
+   per Merge (kein Rebase) in den Integrationsbranch holen. Danach ein Modul
+   je PR gegen `main`, am selben Tag mergen; Codemod neu laufen lassen statt
+   Konflikte von Hand zu lösen.
 7. **PM106-7 Ein Lauf steht an einer Sperre, und niemand merkt es.**
    Mitigation: Der Lauf endet „wartet auf Mensch“ mit Aufgabe und Grund
    (T105.4); `check:core-migration -- --status` zeigt den Stand.
