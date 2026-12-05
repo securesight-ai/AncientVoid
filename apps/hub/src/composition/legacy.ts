@@ -16,6 +16,7 @@ import { compactionSettingsKey, toHostId, sessionMainSyncPath } from "@ancientvo
 import { projectName, ScanService } from "@ancientvoid/core";
 import { resolve, dirname } from "node:path";
 import type { WorkerRunner, DiscoverySource } from "@ancientvoid/contracts";
+import type { FastifyInstance } from "fastify";
 import type { Startable, Stoppable } from "./lifecycle.ts";
 import { wireVault } from "./vault.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
@@ -117,6 +118,8 @@ export function getReleaseHubPidLock(): (() => Promise<void>) | undefined {
 export interface LegacyComposition {
   startup: Startable[];
   shutdown: Stoppable[];
+  /** Die gebaute App (nicht gestartet) — z. B. für den Routen-Snapshot (EPIC-P106 T106.2). */
+  app: FastifyInstance;
 }
 
 function discoverySources(config: HubConfig, claudeLive: ClaudeLive): DiscoverySource[] {
@@ -944,5 +947,5 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     { name: "transcriptRefresh", stop: () => { clearInterval(transcriptRefresh); } },
   ];
 
-  return { startup, shutdown };
+  return { startup, shutdown, app };
 }

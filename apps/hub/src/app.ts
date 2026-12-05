@@ -33,6 +33,13 @@ import { registerFleetProxy } from "./features/fleet/presentation/fleet-proxy.ts
 import { createTailHandler } from "./features/sessions/presentation/ws.ts";
 import type { SessionAuth } from "./shared/session/index.ts";
 
+declare module "fastify" {
+  interface FastifyInstance {
+    /** EPIC-P106 T106.2: jede registrierte Route als `METHOD /pfad`, sortiert — liest der Snapshot-Test. */
+    routeInventory(): string[];
+  }
+}
+
 /** Opaque Vault-HTTP (Composition liefert createVaultFeature); kein Feature-Import hier. */
 export interface VaultHttpRegistration {
   registerRoutes(
@@ -196,6 +203,14 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
     },
   });
   await app.register(fastifyWebsocket);
+
+  // EPIC-P106 T106.2: Inventar aller Routen, solange sie registriert werden — die Registry (onRoute)
+  // muss vor der ersten Route stehen. Nur der Snapshot-Test liest es; kein HTTP darauf.
+  const inventory: string[] = [];
+  app.addHook("onRoute", (route) => {
+    for (const method of typeof route.method === "string" ? [route.method] : route.method) inventory.push(`${method} ${route.url}`);
+  });
+  app.decorate("routeInventory", () => [...inventory].sort());
 
   // BUG-0115-Klasse: ein JSON-Content-Type ohne Body (DELETE/POST ohne Nutzlast) ist kein 400,
   // sondern „kein Body“ — sonst scheitern Aktionen still im Client.
