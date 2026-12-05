@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { remoteHost, type SessionRecord } from "./session-deps.ts";
 import { sessionAwareApi } from "./session-api.ts";
 import { loadTail, saveTail } from "./infrastructure/tail-cache.ts";
@@ -74,6 +74,12 @@ export function SessionTail(props: {
   const filterBridge = useRef<(f: FilterPreset) => void>(() => undefined);
   const statusBridge = useRef<(s: string) => void>(() => undefined);
   const replyErrorBridge = useRef<(s: string) => void>(() => undefined);
+  // BUG-0357: die Brücken müssen stabile Identitäten sein — die Hooks nehmen
+  // sie in Deps ihrer Poll-Effekte. Inline-Arrows würden bei jedem Rendertakt
+  // (Sekunden-Tick der Metrics) den 3-Sekunden-Poll neu bewaffnen: er liefe nie.
+  const bridgeFilter = useCallback((f: FilterPreset) => filterBridge.current(f), []);
+  const bridgeStatus = useCallback((s: string) => statusBridge.current(s), []);
+  const bridgeReplyError = useCallback((s: string) => replyErrorBridge.current(s), []);
   const lastVerlaufFilterRef = useRef<Exclude<FilterPreset, "lesen">>("ueberwachen");
   const wsStatusRef = useRef<{ status: string; at: number } | null>(null);
   const activeRef = useRef(tileActive);
@@ -85,8 +91,8 @@ export function SessionTail(props: {
     api,
     session,
     ownsHere,
-    setStatus: (s) => statusBridge.current(s),
-    setReplyError: (s) => replyErrorBridge.current(s),
+    setStatus: bridgeStatus,
+    setReplyError: bridgeReplyError,
     onNavigate: onNavigate as (page: string) => void,
     onArchived,
     tile,
@@ -111,7 +117,7 @@ export function SessionTail(props: {
     initialTab,
     initialFile,
     lastVerlaufFilterRef,
-    setFilter: (f) => filterBridge.current(f),
+    setFilter: bridgeFilter,
     status: mirrorStatus,
     activeRef,
     setUsage: metrics.setUsage,
