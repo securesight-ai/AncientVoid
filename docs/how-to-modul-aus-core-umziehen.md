@@ -5,7 +5,7 @@
 Ein Modul pro PR aus `packages/core` nach `apps/hub/src/features/<f>/`.
 Regelwerk: [EPIC-P106](../epics/EPIC-P106-backend-umzug-aus-core.md) (Rezept 3.4,
 Vertrag 3.5, Checkliste 3.6), Schichten: [ADR-0146](adr/0146-feature-schichten-architektur.md),
-Grundlage: [`howto-feature-anlegen.md`](how-to-feature-anlegen.md). Vorbild-Codemon:
+Grundlage: [`howto-feature-anlegen.md`](howto-feature-anlegen.md). Vorbild-Codemod:
 `scripts/move-feature.mjs`. Geprobt an git-graph (#822), fleet (#823) und vcs (#824) —
 die Beispiele hier stammen aus diesen drei Läufen.
 
@@ -77,8 +77,12 @@ Migrationen bestehender Tabellen bleiben bis T106.65 in `core/platform/db.ts`
 npm run check:core-migration -- --moved <modul>
 npm run test:fast          # dann test:slow, beide Tier — nichts fällt weg
 npm run lint && npm run typecheck
-# alle check:* grün; E2E: nur die betroffenen Specs (e2e-scope)
+# alle check:* grün
 ```
+
+AC-P106-6: die E2E-Specs des Features lokal fahren und das Ergebnis im PR-Text
+nennen (`npx playwright test e2e/specs/<feature>*.spec.ts`). Mit #830 laufen
+sie zusätzlich in der CI. Gibt es keine Spec, das ausdrücklich so schreiben.
 
 Snapshots unverändert; Baseline unverändert. PR-Titel
 `^ r hub: <modul> aus core nach features/<f>`, Text mit `--moved`-Ausgabe,
@@ -96,4 +100,8 @@ Inventar vorher/nachher, Schnittentscheidungen und Checkliste 3.6 zum Abhaken.
   der Umleitungs-Weg über `composition/` ist Teil des Umzugs (fleet-Pilot).
 - **Review auf index.ts-Oberfläche:** zu viel exportiert heißt Änderung, nicht
   Kommentar — vor dem Ready-Melden Checkliste 3.6 Punkt 5 selbst prüfen.
+- **Brauchen eingefrorene Tests eine gebundene Funktion (früher aus core),**
+  darf `composition/<f>.ts` einen Alias exportieren, **nur** dafür. Kein
+  Produktivcode importiert ihn (D3), neue Tests nutzen `wire<F>()`.
+  Beispiel: `listVcsSurfaces` in #824.
 - **Ein Modul pro PR** — auch wenn der zweite nur eine Importzeile wäre.
