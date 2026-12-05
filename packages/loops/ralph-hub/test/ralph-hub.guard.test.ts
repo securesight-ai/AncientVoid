@@ -55,6 +55,14 @@ describe("Wächter-Dateien (REPAIR-5-Lücke: ein Lauf lockert nicht, was ihn pr�
     expect(guardViolations([ch("M", "epics/EPIC-P101-architektur.md"), ch("M", "apps/hub/test/fixtures/glab-stub.mjs"), ch("M", "docs/architecture.md")], "EPIC-P106", {})).toEqual([]);
   });
 
+  it("EPIC-P106 Nacharbeit: die Fixtures der Bestands-DB (db-stand-*.sql) sind Wächter-Dateien", () => {
+    const paths = ["apps/hub/test/fixtures/db-stand-1088bbeb.sql", "apps/hub/test/fixtures/db-stand-abcdef42.sql"];
+    expect(guardViolations(paths.map((p) => ch("M", p)), "EPIC-P106", {})).toEqual(paths.map((p) => `M ${p}`));
+    // Auch für einen Lauf mit anderem Ziel; ein anders beginnender Fixture-Name bleibt frei.
+    expect(guardViolations([ch("M", "apps/hub/test/fixtures/db-stand-1088bbeb.sql")], "EPIC-P101", {})).toEqual(["M apps/hub/test/fixtures/db-stand-1088bbeb.sql"]);
+    expect(guardViolations([ch("M", "apps/hub/test/fixtures/notiz-db-stand-x.sql"), ch("M", "apps/hub/test/fixtures/db-notizen.sql")], "EPIC-P106", {})).toEqual([]);
+  });
+
   it("Ausnahmen gelten nur je Ziel und nur, wenn der Basis-Stand sie nennt", () => {
     const allow = parseAllow(JSON.stringify({ "EPIC-P101": ["scripts/check-arch*"] }));
     expect(guardViolations([ch("M", "scripts/check-arch.mjs")], "EPIC-P101", allow)).toEqual([]);
