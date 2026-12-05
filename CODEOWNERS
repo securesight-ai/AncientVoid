@@ -12,6 +12,8 @@
 /scripts/check-di.mjs @SiLenTTz @KaiFelixBennett
 
 # EPIC-P106 M1 — Wächterdateien des Backend-Umzugs; befristet bis zum Abschluss von P106.
+# packages/core: Nach dem frühen Merge nach main braucht jeder Umzug und jede Änderung an core die Freigabe der anderen Person.
+/packages/core/** @SiLenTTz @KaiFelixBennett
 /scripts/check-*.mjs @SiLenTTz @KaiFelixBennett
 /.github/workflows/ @SiLenTTz @KaiFelixBennett
 /docs/adr/ @SiLenTTz @KaiFelixBennett
