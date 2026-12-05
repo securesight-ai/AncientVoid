@@ -17,7 +17,6 @@ export * from "./modules/runs/index.ts";
 export * from "./modules/loops/index.ts";
 export * from "./modules/dark-factory/index.ts";
 export * from "./modules/fabric/index.ts";
-export * from "./modules/fleet/index.ts";
 export * from "./modules/artifacts/index.ts";
 export * from "./modules/attachments/index.ts";
 export * from "./modules/code/index.ts";

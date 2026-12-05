@@ -2,7 +2,7 @@ import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { TeamPairingService } from "./features/team/presentation/team-pairing-service.ts";
 import { resolve, sep } from "node:path";
 import type { FastifyRequest } from "fastify";
-import type { AccessWatch, ClaudeLive, PlannerModelConfig, SettingsStore, AttachmentStore, SessionsService, TokenService, AdapterRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, AiMetricsSampler, HostMetricsService, InferenceTracker, FleetStore, MainSyncSettingsService, ScanService } from "@ancientvoid/core";
+import type { AccessWatch, ClaudeLive, PlannerModelConfig, SettingsStore, AttachmentStore, SessionsService, TokenService, AdapterRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, AiMetricsSampler, HostMetricsService, InferenceTracker, MainSyncSettingsService, ScanService } from "@ancientvoid/core";
 import { KnowledgeService, nativeOpenCommand, scanProjectSkills, ensureBaseSkills, LoopRegistry, type SessionTextIndex } from "@ancientvoid/core";
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
@@ -17,6 +17,19 @@ import {
   sessionContextFrom,
   type SessionAuth,
 } from "./shared/session/index.ts";
+
+/** Ein Peer, wie die lesenden Routen ihn ansprechen: Adresse und Kopplungs-Token. */
+export interface FleetPeerAddress {
+  hostId: string;
+  url: string;
+  token: string;
+}
+
+/** Die Peers dieses Hubs, wie die lesenden Routen sie brauchen (aimetrics, hostmetrics, search). Implementierung: fleet, gebunden in createHubApp. */
+interface FleetPeers {
+  peers(): FleetPeerAddress[];
+}
+
 /** What the HTTP modules get from the hub (ADR-0020). */
 export interface RouteDeps {
   pwaDir?: string;
@@ -115,7 +128,7 @@ export interface RouteDeps {
   /** EPIC-P56 T56.3: Statistik-Rollup für die Statistik-Seite; ohne Angabe ehrlich 501. */
   statistics?: StatisticsService;
   /** EPIC-P59 Nachtrag: Peer-Liste für Merge in GET /api/aimetrics. */
-  fleet?: FleetStore;
+  fleet?: FleetPeers;
   /** Peer-Reports mergen (Default true, wenn aiMetrics gesetzt). */
   aimetricsMergePeers?: boolean;
   /** EPIC-P81 (ADR-0117): Host-Metriken; ohne Angabe leere Host-Liste. */

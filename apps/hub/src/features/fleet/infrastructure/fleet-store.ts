@@ -1,34 +1,22 @@
 import { createHash, randomInt } from "node:crypto";
-import type { FleetPeerView } from "@ancientvoid/contracts";
 import { FLEET_TOKEN_PREFIX } from "@ancientvoid/contracts";
-import type { HubDatabase } from "../../platform/index.ts";
-import type { TokenService } from "../identity/index.ts";
-
-/** No 0/O/1/I — the code is read off one screen and typed on another. */
-const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const DEFAULT_INVITE_TTL_MS = 10 * 60_000;
+import type { FleetApi, FleetDb, FleetIdentity } from "../application/ports.ts";
+import { CODE_ALPHABET, DEFAULT_INVITE_TTL_MS, normalizeCode } from "../domain/invite-code.ts";
+import type { FleetPeer } from "../domain/peer.ts";
 
 function hashCode(code: string): string {
   return createHash("sha256").update(normalizeCode(code)).digest("hex");
-}
-
-export function normalizeCode(code: string): string {
-  return code.toUpperCase().replace(/[^A-Z0-9]/g, "");
-}
-
-export interface FleetPeer extends FleetPeerView {
-  token: string;
 }
 
 /**
  * T6.2 / ADR-0017: invites this hub hands out, and the peers it paired with.
  * Peer tokens live only here (the hub's data directory), never in a URL.
  */
-export class FleetStore {
-  private readonly db: HubDatabase;
-  private readonly tokens: TokenService;
+export class FleetStore implements FleetApi {
+  private readonly db: FleetDb;
+  private readonly tokens: FleetIdentity;
 
-  constructor(db: HubDatabase, tokens: TokenService) {
+  constructor(db: FleetDb, tokens: FleetIdentity) {
     this.db = db;
     this.tokens = tokens;
   }
@@ -93,8 +81,4 @@ interface PeerRow {
 
 function toPeer(row: PeerRow): FleetPeer {
   return { hostId: row.host_id, url: row.url, token: row.token, protocolVersion: row.protocol_version, pairedAt: row.paired_at };
-}
-
-export function peerView(peer: FleetPeer): FleetPeerView {
-  return { hostId: peer.hostId, url: peer.url, protocolVersion: peer.protocolVersion, pairedAt: peer.pairedAt };
 }

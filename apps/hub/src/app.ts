@@ -10,7 +10,7 @@ import type { AccessWatch, ClaudeLive, DesktopService, AttachmentStore, PlannerM
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
-import { discoverProjects, FleetStore } from "@ancientvoid/core";
+import { discoverProjects } from "@ancientvoid/core";
 import type { AccessState, HubMetrics, DiscoverySource } from "@ancientvoid/contracts";
 import { REDACT_LOG_KEYS, DEFAULT_HOST_ID } from "@ancientvoid/contracts";
 import type { WebAuthnConfig } from "./features/identity/presentation/webauthn.ts";
@@ -29,7 +29,8 @@ import { registerMediaRoutes, type MediaRouteDeps } from "./features/media/prese
 import { registerPlayerRoutes } from "./features/player/presentation/player.routes.ts";
 import { registerDesktopRoutes } from "./features/desktop/presentation/desktop.routes.ts";
 import { policyHook } from "./platform/policy.ts";
-import { registerFleetRoutes } from "./features/fleet/presentation/fleet.routes.ts";
+import { wireFleet } from "./composition/fleet.ts";
+import type { FleetApi } from "./features/fleet/application/ports.ts";
 import { registerFleetProxy } from "./features/fleet/presentation/fleet-proxy.ts";
 import { createTailHandler } from "./features/sessions/presentation/ws.ts";
 import type { SessionAuth } from "./shared/session/index.ts";
@@ -160,8 +161,9 @@ export interface HubAppDeps {
   hostId?: string;
   /** 2026-10-26: readable host name for fleet views (defaults to hostname). */
   hostLabel?: string;
-  /** EPIC-P6: invites and paired peers (default: in the token database). */
-  fleet?: FleetStore;
+  /** EPIC-P6: invites and paired peers (default: in the token database). EPIC-P106 T106.6: die API des
+   * Features fleet; fehlt sie, baut createHubApp den Store über wireFleet. */
+  fleet?: FleetApi;
   /** EPIC-P56 T56.3: Statistik-Rollup der Statistik-Seite (ohne Angabe 501). */
   statistics?: StatisticsService;
   /** Suche (Nachschärfe 2026-11-22): Volltextindex über die Sessiontexte.
@@ -243,9 +245,9 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
     const { warnings } = await discoverProjects(projectRoots);
     for (const w of warnings) app.log.warn(w);
   }
-  const fleet = deps.fleet ?? new FleetStore(deps.tokens.database, deps.tokens);
+  const fleet = wireFleet({ db: deps.tokens.database, tokens: deps.tokens, ...(deps.fleet ? { api: deps.fleet } : {}) });
   const hostId = deps.hostId ?? DEFAULT_HOST_ID;
-  const routeDeps = { ...deps, projectRoots, fleet };
+  const routeDeps = { ...deps, projectRoots, fleet: fleet.api };
   registerRoutes(app, routeDeps);
   if (deps.sessionsFeature) {
     deps.sessionsFeature.registerRoutes(app, createRouteContext(routeDeps));
@@ -278,14 +280,14 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, ...(deps.ttsFetch ? { fetch: deps.ttsFetch } : {}) });
   if (deps.settings) registerInferenceModelRoutes(app, { settings: deps.settings, ...(deps.inferenceFetch ? { fetch: deps.inferenceFetch } : {}), ...(deps.inferenzPforte ? { pforte: deps.inferenzPforte } : {}) });
   registerTerminalRoutes(app, deps.terminals ?? []);
-  registerFleetRoutes(app, { fleet, tokens: deps.tokens, hostId, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });
+  fleet.registerRoutes(app, { tokens: deps.tokens, hostId, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });
   if (deps.sessionsFeature) {
     const tailAccess = deps.sessionsFeature.registerWs(app, {
       tokens: deps.tokens,
       ...(deps.metrics ? { metrics: deps.metrics } : {}),
     });
     registerFleetProxy(app, {
-      fleet,
+      fleet: fleet.api,
       hostId,
       sessions: deps.session,
       tailAccess,

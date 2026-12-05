@@ -3,7 +3,7 @@ import { request as httpsRequest } from "node:https";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import WebSocket from "ws";
 import type { WebSocket as WebSocketConn } from "ws";
-import type { FleetStore, SessionsService } from "@ancientvoid/core";
+import type { FleetApi } from "../application/ports.ts";
 import type { HubMetrics } from "@ancientvoid/contracts";
 import { isFleetRoutable, MAX_ATTACHMENT_BYTES } from "@ancientvoid/contracts";
 
@@ -142,15 +142,18 @@ function routablePath(rest: string): string | null {
  * T6.4 / ADR-0017: `/api/hosts/<hostId>/<path>` reaches exactly that host —
  * locally for this hub's own id, else the paired peer's stored URL with its
  * fleet token, only for routable paths. Events stream through as well.
+ *
+ * `S` ist der Session-Zugriff des Aufrufers: der Proxy liest nur `get(id)`, aber
+ * `createTailHandler` verlangt denselben Typ — so bleibt die Übergabe in app.ts unverändert.
  */
-export function registerFleetProxy(
+export function registerFleetProxy<S extends { get(id: string): unknown }>(
   app: FastifyInstance,
   deps: {
-    fleet: FleetStore;
+    fleet: Pick<FleetApi, "peer">;
     hostId: string;
-    sessions: SessionsService;
+    sessions: S;
     tailAccess: FleetTailAccess;
-    createTailHandler: (sessions: SessionsService, metrics?: HubMetrics) => FleetTailHandler;
+    createTailHandler: (sessions: S, metrics?: HubMetrics) => FleetTailHandler;
     metrics?: HubMetrics;
   },
 ): void {
