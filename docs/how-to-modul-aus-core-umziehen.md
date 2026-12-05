@@ -1,0 +1,99 @@
+# Modul aus core umziehen (EPIC-P106)
+
+**Art:** how-to
+
+Ein Modul pro PR aus `packages/core` nach `apps/hub/src/features/<f>/`.
+Regelwerk: [EPIC-P106](../epics/EPIC-P106-backend-umzug-aus-core.md) (Rezept 3.4,
+Vertrag 3.5, Checkliste 3.6), Schichten: [ADR-0146](adr/0146-feature-schichten-architektur.md),
+Grundlage: [`howto-feature-anlegen.md`](how-to-feature-anlegen.md). Vorbild-Codemon:
+`scripts/move-feature.mjs`. Geprobt an git-graph (#822), fleet (#823) und vcs (#824) —
+die Beispiele hier stammen aus diesen drei Läufen.
+
+## 1. Inventar festhalten (commitet)
+
+```bash
+npm run check:core-migration -- --status   # Inventar = eingefrorener Stand (frozenAt)
+```
+
+Die Zahlen des Moduls (Zeilen, Testdateien, Tests, Prüfungen, Ports) in den
+PR-Text übernehmen. Das Inventar in `.core-migration.json` ist **nicht änderbar**;
+der Checker vergleicht gegen den Einfrier-Commit.
+
+## 2. Commit 1: Tests ziehen
+
+```bash
+node scripts/move-feature.mjs --dry-run <from>::apps/hub/test/features/<f>/<datei>.ts ...
+node scripts/move-feature.mjs <from>::<to> ...   # oder mapping.json
+```
+
+Reine Renames; der Codemod darf in den Tests nur Importzeilen umschreiben
+(Checkliste 3.6 Punkt 7 — Tests werden verschoben, nicht umgeschrieben).
+Vor dem ersten richtigen Lauf immer `--dry-run` kontrollieren. Commit für sich
+(Stufe `.`), dann erst der Umzug.
+
+## 3. Commit 2: Quelle ziehen
+
+Dateien wieder per Codemod, Quelle nach Schicht (Rezept 3.4 Punkt 2):
+
+- `domain/` — reine Regeln und Typen (kein `node:*`, keine Uhr, kein Zufall);
+- `application/` — Abläufe und Ports;
+- `infrastructure/` — Datei-, DB-, Prozess-, Netz- und Env-Zugriffe.
+
+Beispiel vcs: `surfaces.ts` wurde geteilt — Rules-only nach `domain/surfaces.ts`,
+Ablauf und Ports nach `application/{surfaces,ports}.ts`, der `git worktree`-Aufruf
+nach `infrastructure/git-worktree.ts`. Ports werden nach dem Bedarf benannt
+(`VcsOrigins`, `FleetTokens` — nicht `CoreModule`), mit genau den Methoden, die
+das Feature nutzt, und **nur in `composition/<f>.ts`** gebunden — dort und nur
+dort ist `@ancientvoid/core` noch erlaubt, solange das Port-Ziel dort liegt:
+
+```ts
+// apps/hub/src/composition/vcs.ts — Port-Ziele entire/forge liegen noch in core
+import { parseEntireOrigin, parseRemoteUrl, remoteUrl } from "@ancientvoid/core";
+export function wireVcs(): VcsFeature {
+  return createVcsFeature({ isGitWorkTree, origins });
+}
+```
+
+`index.ts` exportiert **nur** `create<F>Feature`, API- und Port-Typen und
+`migrate<F>` (Checkliste 3.6 Punkt 5 — bei fleet bemängelt: die Infrastruktur-
+Klasse `FleetStore` flog raus, Nutzer importieren sie aus
+`features/fleet/infrastructure/fleet-store.ts`). Die Modul-Exporte verschwinden
+aus `packages/core/src/index.ts`.
+
+Die Verdrahtung zieht aus `routes.ts`/`composition/legacy.ts` nach
+`composition/<f>.ts`; `app.ts` und `hubctl/cli.ts` sind Einstiegspunkte und
+Composition Root (D3 seit #826) — sie rufen `wire<F>()`:
+
+```ts
+wireVcs().registerRoutes(app, createRouteContext(routeDeps));
+```
+
+Migrationen bestehender Tabellen bleiben bis T106.65 in `core/platform/db.ts`
+(Übergangsregel 3.6 Punkt 3) und werden im PR genannt.
+
+## 4. Gates (Vertrag 3.5)
+
+```bash
+npm run check:core-migration -- --moved <modul>
+npm run test:fast          # dann test:slow, beide Tier — nichts fällt weg
+npm run lint && npm run typecheck
+# alle check:* grün; E2E: nur die betroffenen Specs (e2e-scope)
+```
+
+Snapshots unverändert; Baseline unverändert. PR-Titel
+`^ r hub: <modul> aus core nach features/<f>`, Text mit `--moved`-Ausgabe,
+Inventar vorher/nachher, Schnittentscheidungen und Checkliste 3.6 zum Abhaken.
+
+## Stolpersteine aus den Piloten
+
+- **`check:arch-baseline` schreibt bei vollen Läufen die Baseline um**
+  (Generator, `full`-Modus). Die Änderung nicht im Umzugs-PR committen — zurück-
+  setzen; Schrumpfen ist Sache von `check:arch-ratchet` auf main.
+- **Parallele Piloten laufen über dieselben Dateien** (`app.ts`, `routes.ts`).
+  nach dem Holen von main: beide Verdrahtungen behalten; danach den
+  Codemod neu laufen lassen (Epics-Vorgabe) und die Gates wiederholt fahren.
+- **D2 bleibt zu:** `hubctl` darf kein Feature-`index.ts` direkt importieren —
+  der Umleitungs-Weg über `composition/` ist Teil des Umzugs (fleet-Pilot).
+- **Review auf index.ts-Oberfläche:** zu viel exportiert heißt Änderung, nicht
+  Kommentar — vor dem Ready-Melden Checkliste 3.6 Punkt 5 selbst prüfen.
+- **Ein Modul pro PR** — auch wenn der zweite nur eine Importzeile wäre.
