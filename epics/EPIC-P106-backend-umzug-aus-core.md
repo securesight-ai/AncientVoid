@@ -485,3 +485,4 @@ Lauf dort mit „wartet auf Mensch“.
 - In EPIC-P101 verweisen die Backend-Anteile von T101.18–T101.20, T101.22,
   T101.27 und T101.29–T101.31 auf dieses Epic.
 - Kein TODO ohne Epic-Referenz.
+- Test-PR für AC-P106-1 (Schutzprüfung Review-Pflicht); wird ohne Merge geschlossen.
