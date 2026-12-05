@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { buildGitGraph } from "../../../src/modules/git-graph/build.ts";
+import { buildGitGraph } from "../../../../../packages/core/src/modules/git-graph/build.ts";
 
 const execAsync = promisify(execFile);
 
