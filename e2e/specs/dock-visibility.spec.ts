@@ -30,7 +30,8 @@ test.describe("Dock bleibt bedienbar", () => {
     }
     await dock.getByRole("button", { name: "Mehr", exact: true }).click();
     const sheet = app.getByRole("dialog", { name: "Mehr" });
-    await expect(sheet.getByRole("button")).toHaveText(["Medien", "Notizen", "Fabric", "Automationen", "Einstellungen", "Statistik", "Terminal", "Release-Notes", "Entwürfe", "Pentest", "Provider-Status", "Dateibaum", "3D-Tiefe"]);
+    // EPIC-P104 (#775): „Analyse“ ist ein eigener Dock-Eintrag neben „Medien“.
+    await expect(sheet.getByRole("button")).toHaveText(["Medien", "Analyse", "Notizen", "Fabric", "Automationen", "Einstellungen", "Statistik", "Terminal", "Release-Notes", "Entwürfe", "Pentest", "Provider-Status", "Dateibaum", "3D-Tiefe"]);
     await sheet.getByRole("button", { name: "Einstellungen" }).click();
     await expect(app).toHaveURL(/#\/einstellungen$/);
     await expect(sheet).toHaveCount(0);
