@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
-import { listVcsSurfaces } from "../../../src/modules/vcs/surfaces.ts";
+import { listVcsSurfaces } from "../../../src/composition/vcs.ts";
 
 const execFileAsync = promisify(execFile);
 
