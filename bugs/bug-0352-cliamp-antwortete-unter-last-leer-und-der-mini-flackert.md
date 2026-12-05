@@ -1,7 +1,7 @@
 ---
 id: BUG-0352
 slug: cliamp-antwortete-unter-last-leer-und-der-mini-flackert
-status: fixed
+status: done
 severity: S2
 area: core
 instance: dev

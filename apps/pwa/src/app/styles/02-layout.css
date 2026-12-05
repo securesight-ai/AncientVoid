@@ -338,7 +338,12 @@ a {
   min-height: 0;
 }
 
+/* Bezug für die Messung in tile-bar-space.ts (offsetLeft der Leisten-Elemente); die
+ * Vorgaben von --mini-w und --hint-w hält die Leiste selbst, das Skript misst nach. */
 .tile-bar {
+  --mini-w: 0px;
+  --hint-w: auto;
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;

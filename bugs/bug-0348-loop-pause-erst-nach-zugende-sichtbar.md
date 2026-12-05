@@ -1,7 +1,7 @@
 ---
 id: BUG-0348
 slug: loop-pause-erst-nach-zugende-sichtbar
-status: in-progress
+status: done
 severity: S2
 area: pwa
 instance: live
@@ -79,4 +79,4 @@ unverändert (`0 von 0 Aufgaben`). `session.parked` ist im Ereignisstrom (2,7 s 
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` läuft (Branch `fix/loop-panel-aktivitaet`)
+- [x] `bugfix` (gemergt: PR #737, `bc886f4c`; Issue closed)
