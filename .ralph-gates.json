@@ -78,6 +78,11 @@
     [
       "npm",
       "run",
+      "check:core-migration"
+    ],
+    [
+      "npm",
+      "run",
       "check:workspace-links"
     ],
     [
