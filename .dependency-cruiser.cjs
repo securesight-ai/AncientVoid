@@ -178,8 +178,8 @@ module.exports = {
     {
       name: "composition-nur-aus-main",
       severity: "error",
-      comment: "D3: only main.ts and composition/ itself may import composition/.",
-      from: { pathNot: `^${FIX}apps/hub/src/(composition/|main\\.ts$)` },
+      comment: "D3: only the entry points (hub main.ts, hub app.ts = createHubApp, hubctl cli.ts) and composition/ itself may import composition/ (ADR-0146: jeder Einstiegspunkt ist Composition Root).",
+      from: { pathNot: `^${FIX}apps/(hub/src/(composition/|main\\.ts$|app\\.ts$)|hubctl/src/cli\\.ts$)` },
       to: { path: `^${FIX}apps/hub/src/composition/` },
     },
     {

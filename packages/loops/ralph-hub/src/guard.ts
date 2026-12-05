@@ -45,6 +45,7 @@ const PROTECTED: readonly { pattern: string; addOk?: boolean }[] = [
   { pattern: ".core-migration.json" },
   { pattern: "apps/hub/test/fixtures/route-inventory.txt" },
   { pattern: "apps/hub/test/fixtures/db-schema.sql" },
+  { pattern: "apps/hub/test/fixtures/db-stand-*.sql" },
   { pattern: "docs/referenz-" },
   { pattern: "epics/EPIC-P106-" },
   // Bestehende ADRs ändert nur ein Mensch (Status „akzeptiert“); neue Entwürfe sind erlaubt.
