@@ -44,8 +44,7 @@ Commit, Branch und PR sehen jedes Mal gleich aus — ausführbare Form von
   Entstehungsreihenfolge pushen/mergen.
 - ❌ Never force-push, never rewrite published history, never commit auf `main`.
 - ❌ **Never** `git merge`/`git rebase` von einem Feature-Branch auf `main`
-  als Ersatz für einen echten PR — auch nicht bei Self-Merge (erlaubt ist
-  Self-Merge eines PRs ohne CODEOWNERS-Pfad, nie das Überspringen des PRs).
+  als Ersatz für einen echten PR — auch nicht bei Self-Merge.
 - ❌ Never `--no-verify`.
 - ✅ Nach jedem Merge: Source-Branch lokal löschen, remote nachziehen,
   `git fetch --prune`. Gemergte Branches nicht als Archiv liegen lassen —
@@ -64,13 +63,10 @@ Diese Momente sind fest, keine Ermessenssache:
 | Epic abgeschlossen (alle AC grün, `retro` gelaufen) | commit **+ push + PR** für den Epic-/Feature-Branch nach `main` |
 | Vor jedem Abschluss-Commit eines Epics: Statuszeile, Checkboxen und `epics/README.md` auf echten Stand bringen — `npm run check:epics` muss grün sein | Pflicht-Schritt der Kadenz, kein Ermessen |
 
-Zwei Maintainer: Self-Merge nach grünem `verify` nur für PRs ohne
-CODEOWNERS-Pfad (Prüfungsmaßstab siehe [`pr-review`](../pr-review/SKILL.md)).
-Berührt ein PR einen CODEOWNERS-Pfad, mergt er erst nach Freigabe der anderen
-Person; für P106 gilt zusätzlich Vertrag 3.5 des Epics. Ein Agent setzt nie
-aus eigenem Ermessen eine Freigabe und mergt nie gegen „Changes requested“.
-Der PR bleibt Pflicht — er ist der Log-Eintrag. Kaltstart-Ausnahme gilt nicht
-mehr.
+Self-Merge nach grünem `verify` nur ohne CODEOWNERS-Pfad, sonst erst nach
+Freigabe der anderen Person (Regel: AGENTS.md; P106: Vertrag 3.5). Agenten
+geben nie aus eigenem Ermessen frei. Prüfmaßstab:
+[`pr-review`](../pr-review/SKILL.md); der PR bleibt Pflicht-Log.
 
 ## Phasen/Prozess
 
