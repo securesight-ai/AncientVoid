@@ -78,7 +78,7 @@ von Ordnern.
 | application | domain desselben Features, `shared/*` (Allowlist) | infrastructure, presentation, andere Features, `node:*`, `fetch` |
 | domain | nur domain desselben Features, `contracts`-Typen | alles andere; kein `node:*`, keine Uhr, kein Zufall (injiziert) |
 | infrastructure | application (Ports), domain, `shared/*` | presentation |
-| Composition Root | alles | nur `composition/` + `main.ts` bzw. `app/` |
+| Composition Root | alles | nur `composition/` und die Einstiegspunkte (`main.ts`, `app.ts`, `apps/hubctl/src/cli.ts`) bzw. `app/` |
 
 Zwischen Features gibt es **keine Importe** (auch keine Typen). Verbunden
 wird ausschließlich in der Composition Root:
@@ -130,6 +130,13 @@ verschenken die Compiler-Prüfung):
 - Implementierung in `features/<f>/infrastructure/`.
 - Bindung nur in `apps/hub/src/composition/<feature>.ts` (`wire<F>()`);
   `main.ts` ruft nur `wire…()`, `startAll`, `stopAll` auf.
+- **Jeder Einstiegspunkt ist Composition Root** (Nachtrag 05.12.2026, Kai):
+  `main.ts`, `app.ts` (`createHubApp`, auch für Tests ohne Start) und
+  `apps/hubctl/src/cli.ts` rufen `wire<F>()` aus `composition/`; in Feature-
+  Schichten greifen sie nie (D2 bleibt). Zentral in `composition/`: Port →
+  Implementierung (Repositories, Fabriken, Application- und Domain-Services),
+  der Migrations-Runner (Migrationen definiert je Feature in
+  `infrastructure/`, registriert zentral) und das Logging-Setup.
 - Frontend: `apps/pwa/src/app/` verdrahtet über Props/Context.
 - Je Feature `create<F>Feature(deps)` mit genau einem Parameter; alle Felder
   Pflicht (kein `?`, kein `| undefined`).
