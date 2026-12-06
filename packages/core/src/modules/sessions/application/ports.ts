@@ -46,7 +46,7 @@ export interface Notifier {
 }
 
 /** Ein Antrag an die Modell-Pforte (nur die Felder, die sessions füllt). */
-export interface PforteAntrag {
+interface PforteAntrag {
   readonly endpoint: string;
   readonly inhaber: string;
   readonly priorität: "interaktiv" | "hintergrund";
