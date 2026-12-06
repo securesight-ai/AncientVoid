@@ -7,7 +7,7 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AccessWatch, AdapterRegistry, ApprovalService, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DesktopService, DeviceService, FabricService, HubDatabase, KnowledgeService, LoopRegistry, MainSyncSettingsService, ProbeRunner, PushService, ReviewStore, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AccessWatch, AdapterRegistry, ApprovalService, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, LoopRegistry, MainSyncSettingsService, ProbeRunner, PushService, ReviewStore, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
 import { wireCommands } from "./composition/commands.ts";
 import { wireSkills } from "./composition/skills.ts";
@@ -36,6 +36,7 @@ import { registerInferenceModelRoutes } from "./features/inference/presentation/
 import { registerTerminalRoutes, type TerminalConfigEntry } from "./features/terminal/presentation/terminal.routes.ts";
 import { registerMediaRoutes, type MediaRouteDeps } from "./features/media/presentation/media.routes.ts";
 import { registerPlayerRoutes } from "./features/player/presentation/player.routes.ts";
+import type { DesktopFacade } from "./features/desktop/application/api.ts";
 import { registerDesktopRoutes } from "./features/desktop/presentation/desktop.routes.ts";
 import { policyHook } from "./platform/policy.ts";
 import { wireFleet } from "./composition/fleet.ts";
@@ -120,7 +121,7 @@ export interface HubAppDeps {
   /** ADR-0087: Allowlist für den PWA-Terminal-Tab. */
   terminals?: readonly TerminalConfigEntry[];
   /** EPIC-P11: desktop companion (ADR-0031). */
-  desktop?: DesktopService;
+  desktop?: DesktopFacade;
   /** EPIC-P10.5: video analysis (ADR-0030). */
   media?: Omit<MediaRouteDeps, "settings">;
   /** EPIC-P104 (ADR-0147): Medien-Hub — cliamp-Brücke, ohne Angabe keine Routen. */
