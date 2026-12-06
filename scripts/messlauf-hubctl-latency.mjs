@@ -35,7 +35,7 @@ const RATE = flag("rate", 5);
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..");
 
-const { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService } = await import(
+const { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService, OperationStore } = await import(
   "../packages/core/src/index.ts"
 );
 const { ProcessRunner } = await import("../packages/workers/src/process.ts");
@@ -47,8 +47,9 @@ const dir = await mkdtemp(join(tmpdir(), "ancientvoid-messlauf-"));
 const db = new HubDatabase(":memory:");
 const store = new EventStore(dir);
 const registry = new AdapterRegistry();
+const operations = new OperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE, autoStopAfterEvents: EVENTS });
-const sessions = new SessionManager({ collaborators: createSessionCollaborators(), db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, events: store, adapters: registry, workers: new ProcessRunner() });
 const tokens = new TokenService(db);
 const { token } = tokens.issue("messlauf-hubctl-latency");
 
