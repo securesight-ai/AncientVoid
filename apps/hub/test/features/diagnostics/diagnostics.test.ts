@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { codepointToUtf16Column, lineColumnAt, runDiagnostics } from "../../../src/modules/diagnostics/index.ts";
-import { findInFile, lineAtOffset, offsetOfLine } from "../../../src/modules/code/index.ts";
+import { codepointToUtf16Column, lineColumnAt, runDiagnostics } from "../../../../../packages/core/src/modules/diagnostics/index.ts";
+import { findInFile, lineAtOffset, offsetOfLine } from "../../../../../packages/core/src/modules/code/index.ts";
 
 const dir = () => mkdtempSync(join(tmpdir(), "av-p46d-"));
 
