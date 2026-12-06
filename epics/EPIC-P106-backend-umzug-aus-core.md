@@ -351,7 +351,7 @@ Lauf dort mit „wartet auf Mensch“.
 
 ### Stufe 2 — sessions gibt seine Kanten ab
 
-- [ ] **T106.4** `sessions` importiert kein anderes core-Modul mehr: Die 11 Kanten zu `access`, `approvals`, `artifacts`, `commands`, `discovery`, `harness`, `inference`, `notifications`, `runs`, `skills` und `workspace` werden Ports in `packages/core/src/modules/sessions/application/ports.ts`, gebunden in `composition/sessions.ts`; K7 und K8 danach messen. · Kanten=sessions · Deps=Mensch:M2 freigegeben: Kai 06.12.2026 (M2 für Handarbeit nach 3.7; Dark-Läufe erst mit P105 T105.2/T105.6) · Wer=Kai → AC-P106-6/7/8/9
+- [x] **T106.4** `sessions` importiert kein anderes core-Modul mehr: Die 11 Kanten zu `access`, `approvals`, `artifacts`, `commands`, `discovery`, `harness`, `inference`, `notifications`, `runs`, `skills` und `workspace` werden Ports in `packages/core/src/modules/sessions/application/ports.ts`, gebunden in `composition/sessions.ts`; K7 und K8 danach messen. · Kanten=sessions · Deps=Mensch:M2 freigegeben: Kai 06.12.2026 (M2 für Handarbeit nach 3.7; Dark-Läufe erst mit P105 T105.2/T105.6) · Wer=Kai → AC-P106-6/7/8/9 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/836 @471494b763435a4bed6b3d38185286c7b2ffaa1c (Kanten sessions→core = 0 laut `check:core-migration --edges sessions`; K7-Wiederherstellung 12/0_sessions.txt; K8 603 ev/s ohne Verlust und 0 verworfen; Mensch: Jan #836)
 
 ### Stufe 3 — Module in vier Wellen
 
@@ -372,7 +372,7 @@ Lauf dort mit „wartet auf Mensch“.
 - [ ] **T106.17** Umzug `artifacts` (352 Z., 3 Testdateien, 14 Tests) → neues `features/artifacts`; Ports für `attachments`, `code`. · Umzug=artifacts · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8
 - [ ] **T106.18** Umzug `loops` (418 Z., 8 Testdateien, 46 Tests) → `features/loops`; Ports für `harness`. · Umzug=loops · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.19** Umzug `knowledge` (421 Z., 2 Testdateien, 36 Tests) → `features/knowledge`; Ports für `approvals`. · Umzug=knowledge · Wer=Jan → AC-P106-5/6/7/8
-- [ ] **T106.20** Umzug `commands` (525 Z., 2 Testdateien, 8 Tests) → `features/commands`; Ports für `inference`. · Umzug=commands · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8
+- [x] **T106.20** Umzug `commands` (525 Z., 2 Testdateien, 8 Tests) → `features/commands`; Ports für `inference`. · Umzug=commands · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/841 @8c60197041cec71c8ff2ad073434bd283a17917d (Mensch: Jan)
 - [ ] **T106.21** Umzug `issues` (556 Z., 1 Testdatei, 10 Tests) → neues `features/issues`; Ports für `access`. · Umzug=issues · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.22** Umzug `aimetrics` (582 Z., 5 Testdateien, 30 Tests) → `features/aimetrics`. · Umzug=aimetrics · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.23** Umzug `team` (703 Z., 8 Testdateien, 49 Tests) → `features/team`. · Umzug=team · Wer=Jan → AC-P106-5/6/7/8
