@@ -3,7 +3,7 @@ import { readFile, realpath, stat } from "node:fs/promises";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import type { Diagnostic, DiagnosticsResult } from "@ancientvoid/contracts";
-import { languageOf, resolveFile } from "../code/index.ts";
+import type { CodeProbePort } from "./ports.ts";
 
 const run = promisify(execFile);
 const MAX_DIAGS = 500;
@@ -106,7 +106,7 @@ const tscLocks = new Map<string, Promise<unknown>>();
 const TSC_LINE = /^(.+?)\((\d+),(\d+)\): (error|warning|info) (TS\d+): (.*)$/;
 
 /** tsc-Ausgabe → Diagnosen je Datei (Pfade relativ zur Root) + Liste der im Programm enthaltenen Dateien. */
-export function parseTsc(output: string, cwd: string, realRoot: string): { all: Diagnostic[]; files: Set<string> } {
+function parseTsc(output: string, cwd: string, realRoot: string): { all: Diagnostic[]; files: Set<string> } {
   const all: Diagnostic[] = [];
   const files = new Set<string>();
   let last: Diagnostic | null = null;
@@ -264,12 +264,17 @@ export async function tscProjectDiagnostics(
  * Prüft eine Datei mit dem passenden Provider. Es gibt nur ehrliche Zustände: `ok` heißt „Provider vollständig
  * gelaufen, keine Fehler“ — fehlt ein Provider, ist es `not_configured`, nie „0 Fehler“.
  */
-export async function runDiagnostics(root: string, path: string, opts: DiagnosticsOptions): Promise<DiagnosticsResult | null> {
+export async function runDiagnostics(
+  code: CodeProbePort,
+  root: string,
+  path: string,
+  opts: DiagnosticsOptions,
+): Promise<DiagnosticsResult | null> {
   const started = Date.now();
-  const file = await resolveFile(root, path);
+  const file = await code.resolveFile(root, path);
   if (!file) return null;
   const ext = extname(file.rel).toLowerCase();
-  const language = languageOf(file.rel);
+  const language = code.languageOf(file.rel);
   const common = (extra: Partial<DiagnosticsResult> & { state: DiagnosticsResult["state"] }): DiagnosticsResult => ({
     ...base(file.rel, file.revision, language, started),
     provider: null,

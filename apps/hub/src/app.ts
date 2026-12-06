@@ -12,6 +12,8 @@ import type { PushApi } from "./composition/push.ts";
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
 import { wireCommands } from "./composition/commands.ts";
 import { wireSkills } from "./composition/skills.ts";
+import { wireDiagnostics } from "./composition/diagnostics.ts";
+import type { DiagnosticsApi, ProjectTrustPort } from "./features/diagnostics/application/api.ts";
 import type { PlannerModelConfig } from "./features/commands/application/model.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
@@ -134,7 +136,9 @@ export interface HubAppDeps {
    * bleiben die Review-Routen aus (501-Muster wie Approvals/WebAuthn). */
   reviews?: ReviewStore;
   /** EPIC-P46 (ADR-0058 §9): Projekt-Freigaben für Diagnose-Prüfer. */
-  trust?: ProjectTrustStore;
+  trust?: ProjectTrustPort;
+  /** EPIC-P106 T106.43: die Diagnoseverfahren, an die Häfen der Composition gebunden. */
+  diagnostics?: DiagnosticsApi;
   /** EPIC-P39 (ADR-0059): Browser-Arbeitsplatz. */
   browser?: BrowserService;
   /** EPIC-P42 (ADR-0067): Android-Testgeräte — ohne Angabe ehrliche Abschaltung (501). */
@@ -259,8 +263,9 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
     for (const w of warnings) app.log.warn(w);
   }
   const fleet = wireFleet({ db: deps.db, tokens: deps.tokens, ...(deps.fleet ? { api: deps.fleet } : {}) });
+  const diagnostics = deps.diagnostics ?? wireDiagnostics(deps.db);
   const hostId = deps.hostId ?? DEFAULT_HOST_ID;
-  const routeDeps = { ...deps, projectRoots, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
+  const routeDeps = { ...deps, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
   registerRoutes(app, routeDeps);
   if (deps.sessionsFeature) {
     deps.sessionsFeature.registerRoutes(app, createRouteContext(routeDeps));

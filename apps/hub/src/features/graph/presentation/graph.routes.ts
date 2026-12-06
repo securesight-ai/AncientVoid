@@ -56,6 +56,10 @@ export function registerGraphRoutes(app: FastifyInstance, ctx: RouteContext): vo
     const graph = await buildFileGraph(t.root, { exclude });
     const key = await realpath(t.trustBase).catch(() => t.trustBase);
     const trusted = deps.trust ? deps.trust.get(key).trusted : false;
-    return diagnoseGraph(t.root, graph.nodes.map((n) => n.path), { trusted });
+    // EPIC-P106 T106.43: der tsc-Provider kommt von außen — `graph` in core kennt das Feature nicht.
+    return diagnoseGraph(t.root, graph.nodes.map((n) => n.path), {
+      trusted,
+      tsc: deps.diagnostics.tscProjectDiagnostics,
+    });
   });
 }

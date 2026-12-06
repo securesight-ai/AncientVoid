@@ -1,11 +1,11 @@
 import type { ProjectTrust } from "@ancientvoid/contracts";
-import type { HubDatabase } from "../../platform/index.ts";
+import type { TrustDb } from "../application/ports.ts";
 
 /** ADR-0058 §9: Projekt-Freigabe für Prüfer, die Projektcode starten (tsc aus node_modules). Nur ein Mensch setzt sie. */
 export class ProjectTrustStore {
-  private readonly db: HubDatabase;
+  private readonly db: TrustDb;
 
-  constructor(db: HubDatabase) {
+  constructor(db: TrustDb) {
     this.db = db;
   }
 
