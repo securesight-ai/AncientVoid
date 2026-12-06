@@ -4,9 +4,9 @@ import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type NormalizedEvent } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, AdapterRegistry, collectArtifacts } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry, collectArtifacts } from "../../../../../packages/core/src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createSessionManager } from "../../support/session-manager.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 /**
  * EPIC-P92 T92.3 (ADR-0130): Der Hub sucht **nach** `session.turn_end` im Arbeitsordner —
