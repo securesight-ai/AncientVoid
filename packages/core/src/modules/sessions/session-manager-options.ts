@@ -13,17 +13,17 @@ import type {
   SessionSummary,
 } from "@ancientvoid/contracts";
 import type { HubDatabase } from "../../platform/index.ts";
-import type { Pforte } from "../inference/index.ts";
 import type { ArtifactCollector } from "../artifacts/index.ts";
-import type { PlannerModelConfig } from "../commands/index.ts";
 import type { ToolGate } from "./tool-permissions.ts";
 import type {
   AdapterPort,
   ApprovalGate,
   Clock,
   EventLog,
+  InferenzPforte,
   Notifier,
   SessionRepository,
+  TitleModelConfig,
   WorkerPort,
   Workplace,
 } from "./application/ports.ts";
@@ -69,13 +69,13 @@ export interface SessionManagerOptions {
   mirrorDataDir?: string | undefined;
   defaultPermissionMode?: string | null | undefined;
   mainSyncSettings?: ((projectPath: string) => MainSyncSettings) | null | undefined;
-  pforte?: Pforte | null | undefined;
+  pforte?: InferenzPforte | null | undefined;
   /** Ehemals enableToolPermissions. */
   toolPermissions?: ToolGate | null | undefined;
   /** Ehemals enableWorkspaceApprovals. */
   workspaceApprovals?: ApprovalGate | null | undefined;
   /** Ehemals enableAiTitles. */
-  aiTitles?: PlannerModelConfig | null | undefined;
+  aiTitles?: TitleModelConfig | null | undefined;
   /** Ehemals onNotification — erster Listener. */
   notifier?: Notifier | ((n: HubNotification) => unknown) | null | undefined;
   artifacts?: ArtifactCollector | null | undefined;

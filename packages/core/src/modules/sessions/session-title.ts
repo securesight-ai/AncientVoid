@@ -1,5 +1,4 @@
-import type { PlannerModelConfig } from "../commands/model.ts";
-import { hintergrundAnfrage } from "../inference/index.ts";
+import type { InferenzPforte, TitleModelConfig } from "./application/ports.ts";
 import { cleanModelTitle } from "./domain/session-title.ts";
 
 export { cleanModelTitle } from "./domain/session-title.ts";
@@ -11,7 +10,17 @@ export { cleanModelTitle } from "./domain/session-title.ts";
  */
 const SYSTEM = `Du vergibst Titel für Coding-Sessions in einer Übersicht. Antworte NUR mit dem Titel: 3 bis 7 Wörter, auf Deutsch, ohne Anführungszeichen, ohne Satzzeichen am Ende, ohne Präfix wie "Titel:". Nenne das Ziel der Session, keine Höflichkeitsfloskeln.`;
 
-export async function askTitleModel(cfg: PlannerModelConfig, prompt: string, answer: string): Promise<string | null> {
+/**
+ * EPIC-P106 T106.4: Hintergrundanfrage durch die Modell-Pforte — Technik, aus inference
+ * kopiert (ADR-0146: Technik wird je Nutzer kopiert), damit sessions inference nicht importiert.
+ */
+function hintergrundAnfrage<T>(pforte: InferenzPforte | undefined, modell: string | undefined, url: string, inhaber: string, warum: string, fn: () => Promise<T>): Promise<T> {
+  if (!pforte) return fn();
+  const endpoint = modell != null && pforte.schluessel(modell) != null ? modell : url;
+  return pforte.durchlassen({ endpoint, inhaber, priorität: "hintergrund", warum, promptToken: null, maxToken: null }, fn);
+}
+
+export async function askTitleModel(cfg: TitleModelConfig, prompt: string, answer: string): Promise<string | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), cfg.timeoutMs ?? 15_000);
   try {
