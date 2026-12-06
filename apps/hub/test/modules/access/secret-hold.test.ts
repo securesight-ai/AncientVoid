@@ -4,11 +4,12 @@ import { tmpdir } from "node:os";
 import { expect, it } from "vitest";
 import { createAdapter } from "@ancientvoid/adapter-dummy";
 import { ALLOW_SECRETS_HEADER } from "@ancientvoid/contracts";
-import { AccessFile, AdapterRegistry, EventStore, HubDatabase, TokenService } from "@ancientvoid/core";
+import { AccessFile, AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 it("hält Start, Nachricht und Warteschlange an, bevor etwas gespeichert wird (EPIC-P97 AC-P97-3)", async () => {
@@ -22,7 +23,7 @@ it("hält Start, Nachricht und Warteschlange an, bevor etwas gespeichert wird (E
   registry.register("dummy", createAdapter);
   const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner(), access: { file: access } });
   const tokens = new TokenService(db);
-  const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, store, access, projectRoots: [dir], auth: { tokens, enforceTailnetIdentity: false } });
+  const app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, store, access, projectRoots: [dir], auth: { tokens, enforceTailnetIdentity: false } });
   const value = `Berberitze-${Date.now()}`;
   const text = `Sudo pw ist ${value}`;
   const filesWithValue = async (): Promise<string[]> => {

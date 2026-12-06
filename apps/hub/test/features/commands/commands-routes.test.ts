@@ -4,13 +4,14 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, EventStore, HubDatabase } from "@ancientvoid/core";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 /** T9.3 (ADR-0027): a plan runs through the real routes, with the caller's token. */
@@ -53,7 +54,7 @@ describe("text commands (T9.2/T9.3)", () => {
       const { messages } = JSON.parse(String(init?.body)) as { messages: { content: string }[] };
       return new Response(JSON.stringify({ choices: [{ message: { content: `KORRIGIERT: ${messages[1]!.content}` } }] }), { status: 200 });
     }) as unknown as typeof fetch;
-    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], assistantModel: { url: "http://llm/v1", model: "lokal", fetch: fetchFake } });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], assistantModel: { url: "http://llm/v1", model: "lokal", fetch: fetchFake } });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
   });

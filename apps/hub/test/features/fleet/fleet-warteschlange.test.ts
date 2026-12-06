@@ -4,12 +4,13 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, SettingsStore, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 /** Pi-Form: nimmt Meldungen erst im nächsten Zug an, kann aber lenken (ADR-0085). */
@@ -74,7 +75,7 @@ async function hub(hostId: string): Promise<Hub> {
   const tokens = new TokenService(db);
   const token = tokens.issue("phone").token;
   const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
-    tokens,
+    db, tokens,
     registry,
     auth: { tokens, enforceTailnetIdentity: false },
     hostId,

@@ -25,7 +25,7 @@ const DURATION_S = Number(process.argv[2] ?? 600);
 const LAG_BUDGET_MS = 200;
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService, OperationStore } = await import(join(repoRoot, "packages/core/src/index.ts"));
+const {EventStore, SessionManager, AdapterRegistry, HubDatabase, OperationStore} = await import(join(repoRoot, "packages/core/src/index.ts"));
 const { ProcessRunner } = await import(join(repoRoot, "packages/workers/src/process.ts"));
 const { createAdapter } = await import(join(repoRoot, "packages/adapters/dummy/src/index.ts"));
 const { createHubApp } = await import(join(repoRoot, "apps/hub/src/index.ts"));
@@ -38,9 +38,10 @@ const registry = new AdapterRegistry();
 const operations = new OperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE, autoStopAfterEvents: 0, giantEvery: 0 });
 const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, events: store, adapters: registry, workers: new ProcessRunner() });
-const tokens = new TokenService(db);
+const { wireIdentity } = await import(join(repoRoot, "apps/hub/src/composition/identity.ts"));
+const tokens = wireIdentity(db).tokens;
 const { token } = tokens.issue("k2-windows");
-const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, pwaDir: join(repoRoot, "apps/pwa/dist") });
+const app = await createHubApp({ db, session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, pwaDir: join(repoRoot, "apps/pwa/dist") });
 await app.listen({ port: 0, host: "127.0.0.1" });
 const baseUrl = `http://127.0.0.1:${app.server.address().port}`;
 

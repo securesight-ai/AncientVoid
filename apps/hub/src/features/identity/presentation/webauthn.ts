@@ -7,7 +7,7 @@ import {
 } from "@simplewebauthn/server";
 import { isoBase64URL } from "@simplewebauthn/server/helpers";
 import type { RegistrationResponseJSON, AuthenticationResponseJSON } from "@simplewebauthn/server";
-import type { WebAuthnStore } from "@ancientvoid/core";
+import type { WebAuthnStoreApi } from "../application/api.ts";
 
 /**
  * T2.5 (EPIC-P2 §3): real WebAuthn registration + assertion for
@@ -28,7 +28,7 @@ export interface WebAuthnConfig {
   origin: string;
 }
 
-export function createWebAuthnRoutes(store: WebAuthnStore, cfg: WebAuthnConfig) {
+export function createWebAuthnRoutes(store: WebAuthnStoreApi, cfg: WebAuthnConfig) {
   return {
     async registerOptions(deviceLabel: string) {
       const existing = store.getCredential(deviceLabel);

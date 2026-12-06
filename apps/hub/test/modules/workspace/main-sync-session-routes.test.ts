@@ -7,11 +7,12 @@ import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { basicFeatures } from "@ancientvoid/contracts";
 import type { SessionManager } from "@ancientvoid/core";
-import { EventStore, HubDatabase, AdapterRegistry, TokenService, WorktreeManager } from "@ancientvoid/core";
+import { EventStore, HubDatabase, AdapterRegistry, WorktreeManager } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 const execFileAsync = promisify(execFile);
@@ -77,7 +78,7 @@ describe("main-sync session routes", () => {
                                     workers: new ProcessRunner(),
                                     workplace: new WorktreeManager(join(dir, "wt")),
                                   });
-    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:cli").token;
     const record = await sessions.create({ adapter: "idle", project: repo, prompt: "arbeite" }, "pc");
@@ -204,7 +205,7 @@ describe("main-sync session routes", () => {
                                         adapters: registry2,
                                         workers: new ProcessRunner(),
                                       });
-    const bare = await createHubApp({ session: direct, tokens: tokens2, registry: registry2, auth: { tokens: tokens2, enforceTailnetIdentity: false } });
+    const bare = await createHubApp({ db: db2,  session: direct, tokens: tokens2, registry: registry2, auth: { tokens: tokens2, enforceTailnetIdentity: false } });
     const record = await direct.create({ adapter: "idle", project: dir, prompt: "direkt" }, "pc");
     const deadline = Date.now() + 8000;
     while (direct.get(record.id)?.status !== "idle" && Date.now() < deadline) await new Promise((r) => setTimeout(r, 20));

@@ -48,7 +48,7 @@ const repoRoot = join(here, "..");
 // install chromium` first) on a machine without a system install.
 const CHROMIUM_PATH = "/usr/bin/chromium";
 
-const { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService, ApprovalService, WebAuthnStore, OperationStore } =
+const {EventStore, SessionManager, AdapterRegistry, HubDatabase, ApprovalService, OperationStore} =
   await import("../packages/core/src/index.ts");
 const { ProcessRunner } = await import("../packages/workers/src/process.ts");
 const { createAdapter } = await import("../packages/adapters/dummy/src/index.ts");
@@ -61,15 +61,16 @@ const store = new EventStore(dir);
 const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { autoStopAfterEvents: 0 });
 const approvals = new ApprovalService(db, 120_000);
-const webauthnStore = new WebAuthnStore(db);
+const webauthnStore = wireIdentity(db).webauthn;
 const operations = new OperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
 const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, events: store, adapters: registry, workers: new ProcessRunner() });
-const tokens = new TokenService(db);
+const { wireIdentity } = await import(join(repoRoot, "apps/hub/src/composition/identity.ts"));
+const tokens = wireIdentity(db).tokens;
 const { token } = tokens.issue("messlauf-device");
 
 const PORT = 7391;
 const ORIGIN = `http://localhost:${PORT}`;
-const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
+const app = await createHubApp({ db, session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
   tokens,
   registry,
   auth: { tokens, enforceTailnetIdentity: false },

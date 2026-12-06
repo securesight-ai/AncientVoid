@@ -11,13 +11,13 @@ import {
   ApprovalService,
   EventStore,
   HubDatabase,
-  TokenService,
   WorktreeManager,
 } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../src/app.ts";
 import { createSessionsFeature } from "../src/features/sessions/index.ts";
 import { wireSessions } from "../src/composition/sessions.ts";
+import { TokenService } from "../src/features/identity/infrastructure/tokens.ts";
 
 const dirs: string[] = [];
 afterEach(async () => {
@@ -83,7 +83,7 @@ describe("wireSessions + createHubApp (T101.19/T101.22)", () => {
     const app = await createHubApp({
       session: sessions,
       sessionsFeature: createSessionsFeature({ api: sessions }),
-      tokens,
+      db, tokens,
       registry,
       approvals,
       // wie in der Production: dieselbe OperationStore für Hub-Routen und sessions (B1).
