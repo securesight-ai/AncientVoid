@@ -1,46 +1,9 @@
-import { generateVAPIDKeys, sendNotification } from "web-push";
+/** EPIC-P106 T106.10: die Umsetzung des push-Features (ADR-0146) — der Ablauf über die Ports aus `application/ports.ts`. */
 import { DEFAULT_PUSH_HOSTS, PUSH_KIND_CATEGORY, inQuietHours, pushHostAllowed, type HubNotification, type PushCategory, type PushPayload, type PushSubscribeInput, type PushSubscriptionView } from "@ancientvoid/contracts";
-import { renderServerMessage } from "../notifications/index.ts";
-import type { HubDatabase } from "../../platform/index.ts";
-
-interface Row {
-  id: number;
-  endpoint: string;
-  p256dh: string;
-  auth: string;
-  device: string | null;
-  created_at: string;
-  quiet: string | null;
-  done: number;
-  last_ok_at: string | null;
-  last_error: string | null;
-  last_error_at: string | null;
-  gone: number;
-  last_notification_id: number;
-  locale: string | null;
-}
-
-/** What actually sends — web-push in production, a fake in tests. */
-export type PushSender = (sub: { endpoint: string; keys: { p256dh: string; auth: string } }, payload: string, vapid: { subject: string; publicKey: string; privateKey: string }) => Promise<{ statusCode: number }>;
-
-export const webPushSender: PushSender = async (sub, payload, vapid) => {
-  const res = await sendNotification(sub, payload, { vapidDetails: vapid, TTL: 3600, urgency: "high", timeout: 10_000 });
-  return { statusCode: res.statusCode };
-};
-
-export interface PushOptions {
-  sender?: PushSender;
-  hosts?: readonly string[];
-  subject?: string;
-  hostId?: string;
-  now?: () => Date;
-  /** Waits before re-sending after a transient failure (timeout, 429, 5xx); tests pass zeros. */
-  retryDelaysMs?: readonly number[];
-}
-
-type Delivery = "ok" | "transient" | "failed";
-
-type Settings = { get(key: string): string | null; set(key: string, value: string | null): void };
+import { transient, type Delivery } from "../domain/push.ts";
+import type { PushApi, PushDb, PushOptions, PushRow, PushSettings } from "../application/ports.ts";
+import { webPushSender, webPushVapid } from "./web-push.ts";
+import { coreServerMessages } from "./server-messages.ts";
 
 /**
  * T8.3 / ADR-0026: push as a hint. Off until a person turns it on (it
@@ -48,12 +11,12 @@ type Settings = { get(key: string): string | null; set(key: string, value: strin
  * one push per notification and device; quiet hours; a push service that
  * says "gone" marks the subscription gone, visibly.
  */
-export class PushService {
-  private readonly db: HubDatabase;
-  private readonly settings: Settings;
+export class PushService implements PushApi {
+  private readonly db: PushDb;
+  private readonly settings: PushSettings;
   private readonly opts: PushOptions;
 
-  constructor(db: HubDatabase, settings: Settings, opts: PushOptions = {}) {
+  constructor(db: PushDb, settings: PushSettings, opts: PushOptions = {}) {
     this.db = db;
     this.settings = settings;
     this.opts = opts;
@@ -66,7 +29,7 @@ export class PushService {
   /** Turning it on creates the VAPID key pair once. */
   setEnabled(on: boolean): void {
     if (on && !this.settings.get("push.vapidPublic")) {
-      const keys = generateVAPIDKeys();
+      const keys = (this.opts.vapid ?? webPushVapid).generate();
       this.settings.set("push.vapidPublic", keys.publicKey);
       this.settings.set("push.vapidPrivate", keys.privateKey);
     }
@@ -96,7 +59,7 @@ export class PushService {
   }
 
   list(device: string | null): PushSubscriptionView[] {
-    const rows = this.db.prepare("SELECT * FROM push_subscriptions ORDER BY id").all() as unknown as Row[];
+    const rows = this.db.prepare("SELECT * FROM push_subscriptions ORDER BY id").all() as unknown as PushRow[];
     return rows.map((r) => ({
       id: r.id,
       device: r.device,
@@ -117,7 +80,7 @@ export class PushService {
   async notify(n: HubNotification): Promise<number> {
     const category = PUSH_KIND_CATEGORY[n.kind];
     if (!category || !this.enabled()) return 0;
-    const rows = this.db.prepare("SELECT * FROM push_subscriptions WHERE gone = 0 AND last_notification_id < ?").all(n.id) as unknown as Row[];
+    const rows = this.db.prepare("SELECT * FROM push_subscriptions WHERE gone = 0 AND last_notification_id < ?").all(n.id) as unknown as PushRow[];
     let sent = 0;
     for (const r of rows) {
       if (category === "done" && r.done !== 1) continue;
@@ -138,7 +101,7 @@ export class PushService {
 
   /** A test push to one device's own subscriptions. */
   async test(device: string | null): Promise<{ sent: number; errors: string[] }> {
-    const rows = (this.db.prepare("SELECT * FROM push_subscriptions WHERE gone = 0").all() as unknown as Row[]).filter((r) => r.device === device);
+    const rows = (this.db.prepare("SELECT * FROM push_subscriptions WHERE gone = 0").all() as unknown as PushRow[]).filter((r) => r.device === device);
     let sent = 0;
     const errors: string[] = [];
     for (const r of rows) {
@@ -153,19 +116,20 @@ export class PushService {
    * dessen Sprache. Gerendert wird nur, was Katalogschlüssel ist; Prosadaten
    * (detail/summary) bleiben aus der Lockscreen-Payload draußen (ADR-0026).
    */
-  private payloadFor(n: { id: number; sessionId: string; kind?: string; messageKey?: string | null; params?: Record<string, string | number> | null }, r: Row | null, category: PushCategory, titleKey?: string, bodyKey?: string): PushPayload {
+  private payloadFor(n: { id: number; sessionId: string; kind?: string; messageKey?: string | null; params?: Record<string, string | number> | null }, r: PushRow | null, category: PushCategory, titleKey?: string, bodyKey?: string): PushPayload {
     const locale: "de" | "en" = r?.locale === "en" ? "en" : "de";
     const payload: PushPayload = { id: n.id, category, sessionId: n.sessionId, hostId: this.opts.hostId ?? "local" };
     // EPIC-P97: a message about the machine opens the access view instead of a session.
     if (!n.sessionId && n.kind?.startsWith("access.")) payload.view = "access";
-    const title = renderServerMessage(titleKey ?? n.messageKey ?? `push.category.${category}.title`, locale, n.params ?? {});
-    const body = renderServerMessage(bodyKey ?? `push.category.${category}.body`, locale, {});
+    const render = this.opts.render ?? coreServerMessages;
+    const title = render.render(titleKey ?? n.messageKey ?? `push.category.${category}.title`, locale, n.params ?? {});
+    const body = render.render(bodyKey ?? `push.category.${category}.body`, locale, {});
     if (title) payload.title = title;
     if (body) payload.body = body;
     return payload;
   }
 
-  private async deliver(r: Row, payload: string, notificationId: number | null): Promise<Delivery> {
+  private async deliver(r: PushRow, payload: string, notificationId: number | null): Promise<Delivery> {
     const vapid = { subject: this.opts.subject ?? "mailto:ancientvoid@localhost", publicKey: this.settings.get("push.vapidPublic") ?? "", privateKey: this.settings.get("push.vapidPrivate") ?? "" };
     const now = this.now().toISOString();
     // Claimed before sending: a second notify() for the same id sends nothing.
@@ -193,9 +157,4 @@ export class PushService {
   private now(): Date {
     return this.opts.now?.() ?? new Date();
   }
-}
-
-/** Worth another try: rate limit and server-side trouble, not "gone" or "rejected". */
-function transient(status: number): boolean {
-  return status === 429 || status >= 500;
 }
