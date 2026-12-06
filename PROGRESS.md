@@ -1,10 +1,11 @@
 # PROGRESS — AncientVoid (Lagebericht)
 
-## 06.12.2026 abends — P106-Welle: T106.17, T106.25 und T106.42 gemergt
+## 06.12.2026 abends — P106-Welle: T106.17, T106.25, T106.42 und T106.9 gemergt
 
 **Erledigt (verifiziert, gemergt):** T106.17 `artifacts` (PR #843, Merge `95b90cd8`),
 T106.25 `skills` (PR #845, Merge `95b90cd8`) und T106.42 `identity` (PR #847, Merge
-`8a41b05490310ca22394c783cec92d04230d3fc1`) — dazu T106.4 `sessions` und T106.20 `commands`.
+`8a41b05490310ca22394c783cec92d04230d3fc1`) und T106.9 `observability` (Jans PR #838, Merge
+`a889877b7499969826f120736d402fda311b8159`) — dazu T106.4 `sessions` und T106.20 `commands`.
 In der Epics-Checkliste stehen die 40-stelligen Belege (K3 in `scripts/epic-status.mjs` verlangt
 diese Form). T106.42 war der erste Umzug mit einer geteilten Instanz: `get database()` ist aus
 `TokenService` geflogen, die **Composition besitzt die eine Hub-Datenbank** und reicht sie als
@@ -15,6 +16,10 @@ diese Form). T106.42 war der erste Umzug mit einer geteilten Instanz: `get datab
   (Ports `OrdnerDateien`, `AnhangAblage`; verify + gate + alle vier e2e-pr-Shards grün).
 - T106.25 `skills` → `features/skills`, PR https://github.com/securesight-ai/AncientVoid/pull/845
   (`check:core-migration --moved skills` OK Regeln 1–6; 30 Feature-Tests + 47 Sessions-Tests grün).
+- Zwei Fundstellen an Jans observability (in PR #838 notiert, nicht blockiert): core-testseitige
+  Kante in `packages/core/test/support/session-manager.ts` (nach dem Muster
+  `skill-chain-double.ts` entkoppeln) und doppelte Hafen-Form (`HealthStorePort` in
+  `route-context.ts` gegen `HealthStore` in `features/observability/application/ports.ts`).
 - Nächste Kandidaten in M3: T106.43 `diagnostics` (Ports für `code`), T106.44 `harness`; dazu die
   fünf Knoten ohne Kernrest (`intents`, `plugins`, `prompt`, `prompt_packages`, `push`).
 
