@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { SessionRecord, type NormalizedEvent } from "@ancientvoid/contracts";
-import { buildSessionSummary, archiveRefFor } from "../../../src/modules/observability/domain/digest.ts";
+import { buildSessionSummary, archiveRefFor } from "../../../../../packages/core/src/modules/observability/domain/digest.ts";
 
 function record(overrides?: Partial<SessionRecord>): SessionRecord {
   return SessionRecord.parse({

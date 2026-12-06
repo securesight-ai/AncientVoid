@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { memoryCheck, watchMemory } from "../../../src/modules/observability/memory.ts";
+import { memoryCheck, watchMemory } from "../../../../../packages/core/src/modules/observability/memory.ts";
 
 const MB = 1024 * 1024;
 const limit = 1000 * MB;

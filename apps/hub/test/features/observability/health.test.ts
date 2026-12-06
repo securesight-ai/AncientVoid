@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EventStore } from "../../../src/platform/eventstore.ts";
-import { HubDatabase } from "../../../src/platform/db.ts";
-import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
-import { collectHealth } from "../../../src/modules/observability/health.ts";
+import { EventStore } from "../../../../../packages/core/src/platform/eventstore.ts";
+import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
+import { AdapterRegistry } from "../../../../../packages/core/src/modules/harness/registry.ts";
+import { collectHealth } from "../../../../../packages/core/src/modules/observability/health.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
-import { createSessionManager } from "../../support/session-manager.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 describe("collectHealth (T4.5-4)", () => {
   it("reports ok when db and event store probe succeed", async () => {
