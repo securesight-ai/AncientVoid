@@ -65,7 +65,7 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerLoopsRoutes(app, ctx);
   registerFactoryRoutes(app, ctx);
   registerFabricRoutes(app, ctx);
-  registerCommandRoutes(app, ctx, deps.assistantModel ? { model: deps.assistantModel } : {});
+  registerCommandRoutes(app, ctx, { commands: deps.commands, ...(deps.assistantModel ? { model: deps.assistantModel } : {}) });
   registerReviewsRoutes(app, ctx);
   registerForgeRoutes(app, ctx);
   registerAutomationsRoutes(app, ctx);

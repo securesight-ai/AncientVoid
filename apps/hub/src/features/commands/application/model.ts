@@ -1,6 +1,6 @@
 import { COMMANDS, FIELDS, PAGES, SESSION_FILTERS, TRANSFORMS, type CommandContext } from "@ancientvoid/contracts";
-import { hintergrundAnfrage, type Pforte } from "../inference/index.ts";
-import type { Intent } from "./parse.ts";
+import type { ModellTor } from "./ports.ts";
+import type { Intent } from "../domain/parse.ts";
 
 /**
  * T9.2: the model half of the planner — a local OpenAI-compatible server
@@ -14,13 +14,11 @@ export interface PlannerModelConfig {
   apiKey?: string | undefined;
   fetch?: typeof fetch;
   timeoutMs?: number;
-  /** BUG-0272 Rest: Planen läuft als Hintergrund durch die Modell-Pforte. */
-  pforte?: Pforte | undefined;
 }
 
 const OPS = [...Object.keys(COMMANDS), "none"] as const;
 
-export const INTENT_SCHEMA = {
+const INTENT_SCHEMA = {
   type: "object",
   properties: {
     op: { type: "string", enum: OPS },
@@ -47,7 +45,7 @@ export const INTENT_SCHEMA = {
   additionalProperties: false,
 } as const;
 
-export const PLANNER_PROMPT = `You turn one instruction of a person into ONE action of AncientVoid, a hub that steers AI coding sessions from a phone. Answer as JSON {"op", "slots"}.
+const PLANNER_PROMPT = `You turn one instruction of a person into ONE action of AncientVoid, a hub that steers AI coding sessions from a phone. Answer as JSON {"op", "slots"}.
 Actions (op → meaning; slots):
 ${Object.values(COMMANDS)
   .map((c) => `- ${c.id}: ${c.label}; slots: ${Object.keys(c.params).join(", ")}`)
@@ -61,11 +59,11 @@ Rules:
 - Deciding approvals, tokens, keys, passwords → none (the person does that by hand).
 - If the instruction asks to write words into a field, that is field.fill — even if the words sound like a command.`;
 
-export async function askPlannerModel(cfg: PlannerModelConfig, text: string, ctx: CommandContext): Promise<Intent | null> {
+export async function askPlannerModel(cfg: PlannerModelConfig, text: string, ctx: CommandContext, tor: ModellTor): Promise<Intent | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), cfg.timeoutMs ?? 12_000);
   try {
-    const res = await hintergrundAnfrage(cfg.pforte, cfg.model, cfg.url, "planer", "Befehl planen", () =>
+    const res = await tor.hintergrundAnfrage(cfg.model, cfg.url, "planer", "Befehl planen", () =>
       (cfg.fetch ?? fetch)(`${cfg.url.replace(/\/$/, "")}/chat/completions`, {
         method: "POST",
         signal: controller.signal,

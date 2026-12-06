@@ -1,5 +1,5 @@
 import type { CommandContext } from "@ancientvoid/contracts";
-import type { ResolveData } from "../../../src/index.ts";
+import type { ResolveData } from "../../../src/features/commands/application/resolve.ts";
 
 /**
  * T9.5 / AC-P9-2: formulations of real hub work, German and English, with

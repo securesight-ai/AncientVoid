@@ -79,6 +79,7 @@
     "packages/core/test/modules/approvals/operations.test.ts",
     "packages/core/test/modules/artifacts/snapshot.test.ts",
     "packages/core/test/modules/artifacts/turn-end.test.ts",
+    "packages/core/test/modules/commands/commands.test.ts",
     "packages/core/test/modules/discovery/dedupe.test.ts",
     "packages/core/test/modules/gatekeeper/gatekeeper.test.ts",
     "packages/core/test/modules/harness/features.test.ts",

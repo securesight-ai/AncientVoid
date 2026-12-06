@@ -1,6 +1,6 @@
 import { win32 } from "node:path";
 import { COMMANDS, type CommandContext, type CommandId, type PlanQuestion, type PlanStep } from "@ancientvoid/contracts";
-import type { Intent } from "./parse.ts";
+import type { Intent } from "../domain/parse.ts";
 
 /** What the resolver may look at — IDs, names, states; never event text. */
 export interface ResolveData {
@@ -30,7 +30,7 @@ function sessionLabel(s: ResolveData["sessions"][number]): string {
 }
 
 /** Best matching sessions for a spoken name (ties are returned together). */
-export function matchSessions(name: string, sessions: ResolveData["sessions"]): ResolveData["sessions"] {
+function matchSessions(name: string, sessions: ResolveData["sessions"]): ResolveData["sessions"] {
   const words = n(name).split(" ").filter((w) => w.length > 1 && !STOP.has(w));
   if (words.length === 0) return [];
   const scored = sessions
