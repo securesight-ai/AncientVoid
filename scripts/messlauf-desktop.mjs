@@ -14,7 +14,7 @@ import { mkdtempSync, readFileSync, writeFileSync, chmodSync, existsSync } from 
 import { createServer } from "node:http";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, DesktopService, EventStore, HubDatabase, SessionManager, TokenService } from "../packages/core/src/index.ts";
+import { AdapterRegistry, DesktopService, EventStore, HubDatabase, OperationStore, SessionManager, TokenService } from "../packages/core/src/index.ts";
 import { ProcessRunner } from "../packages/workers/src/index.ts";
 import { createHubApp } from "../apps/hub/src/app.ts";
 import { createSessionsFeature } from "../apps/hub/src/features/sessions/index.ts";
@@ -117,9 +117,11 @@ const dir = mkdtempSync(join(tmpdir(), "ancientvoid-desk-hub-"));
 const db = new HubDatabase(":memory:");
 const tokens = new TokenService(db);
 const registry = new AdapterRegistry();
-const sessions = new SessionManager({ collaborators: createSessionCollaborators(),
+const events = new EventStore(join(dir, ".data"));
+// BUG-0361: die Bindung (eine OperationStore pro Lauf) kommt von außen.
+const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: events, operations: new OperationStore(db) }),
                                       db: db,
-                                      events: new EventStore(join(dir, ".data")),
+                                      events: events,
                                       adapters: registry,
                                       workers: new ProcessRunner(),
                                     });

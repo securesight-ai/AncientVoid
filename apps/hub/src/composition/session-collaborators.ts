@@ -63,6 +63,14 @@ export interface SessionCollaboratorBindings {
 
 /** Composition Root: bindet die Interfaces von sessions an discovery, skills, notifications, artifacts, harness, approvals und workspace. */
 export function createSessionCollaborators(bind: SessionCollaboratorBindings): SessionCollaborators {
+  // Fail loud (BUG-0361): Messskripte (.mjs) umgehen den Typecheck. Ohne diese Prüfung erscheint
+  // der Fehler erst tief im Workspace-Code ("bind.events.directory is not a function").
+  if (!bind || !bind.db || !bind.events || !bind.operations) {
+    throw new Error(
+      "createSessionCollaborators braucht die Bindung { db, events, operations } — " +
+        "operations ist die eine OperationStore des Laufes (EPIC-P106 T106.4, Weg B1)",
+    );
+  }
   return {
     discovery: { dedupeDiscovered, filterDiscovered, pageDiscovered, defaultOpencodeDataDir, readOpenCodeMirrorDelta },
     skills: { resolveSkillChain, withSkillChain },
