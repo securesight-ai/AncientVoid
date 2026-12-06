@@ -1,2 +1,2 @@
 export { buildFileGraph, type GraphScanOptions } from "./scan.ts";
-export { diagnoseGraph } from "./diagnose.ts";
+export { diagnoseGraph, type TscProvider } from "./diagnose.ts";
