@@ -3,15 +3,18 @@
  * Gehören dem Verbraucher; Composition bindet Implementierungen.
  */
 import type {
+  AccessState,
   Adapter,
   ArtifactRef,
   DiscoveredSession,
+  EmittedEvent,
   HarnessFeatures,
   HubNotification,
   NormalizedEvent,
   NotificationAction,
   NotificationLevel,
   NotificationMessageKey,
+  SecretHold,
   SessionRecord,
   SessionSpec,
   SteerInput,
@@ -170,4 +173,24 @@ export interface SessionCollaborators {
     refuseSteer(features: HarnessFeatures, adapter: string, input: SteerInput): string | null;
     refuseSpec(features: HarnessFeatures, adapter: string, spec: Pick<SessionSpec, "model" | "args" | "attachments">): string | null;
   };
+  /** EPIC-P106 T106.4 Teil 3: Zugänge und Geheimnis-Wacht (Implementierung: access). */
+  access: {
+    secretHold(path: string, input: unknown): GeheimnisGehalten | null;
+    accessHint(state: AccessState, command: string): string | null;
+    notices(options: { file: { state(): AccessState }; told(sessionId: string, kind: string, name: string): boolean }): AccessHinweise;
+  };
+}
+
+/**
+ * EPIC-P106 T106.4 Teil 3: die Antwort „nichts übergeben“ — Pfad, Namen, Code und Text,
+ * nie der Wert. Implementierung: `access.SecretHeldError`.
+ */
+export interface GeheimnisGehalten extends SecretHold {
+  readonly code: string;
+  readonly message: string;
+}
+
+/** Zugangs-Meldungen aus den Ereignissen eines Zugs. Implementierung: `access.AccessNotices`. */
+export interface AccessHinweise {
+  for(sessionId: string, events: readonly EmittedEvent[]): EmittedEvent[];
 }

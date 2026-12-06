@@ -7,8 +7,10 @@ export {
   type SessionManagerOptions,
 } from "./session-manager-lifecycle.ts";
 export type {
+  AccessHinweise,
   AdapterPort,
   ApprovalGate,
+  GeheimnisGehalten,
   SessionCollaborators,
   Clock,
   EventLog,

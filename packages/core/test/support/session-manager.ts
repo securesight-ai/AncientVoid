@@ -8,6 +8,8 @@
  */
 import {
   SessionManager,
+  AccessNotices,
+  accessHint,
   dedupeDiscovered,
   defaultOpencodeDataDir,
   filterDiscovered,
@@ -23,6 +25,7 @@ import {
   refuseSteer,
   relativeHint,
   resolveSkillChain,
+  secretHold,
   withSkillChain,
   writtenPathsOfToolUse,
   type SessionCollaborators,
@@ -36,6 +39,7 @@ function testSessionCollaborators(): SessionCollaborators {
     notifications: { notificationHorizonCutoff, notificationFor, projectName, parseNotificationAction, parseNotificationParams },
     artifacts: { namedPathsOfText, writtenPathsOfToolUse, relativeHint },
     harness: { refuseSteer, refuseSpec },
+    access: { secretHold, accessHint, notices: (options) => new AccessNotices(options) },
   };
 }
 

@@ -15,7 +15,6 @@ import { ToolPermissions, type ToolGate } from "./tool-permissions.ts";
 import type { ApprovalService } from "../approvals/index.ts";
 import { createConsoleLogger } from "../../platform/index.ts";
 import type { ResumableAdapter } from "../../platform/index.ts";
-import { accessHint, AccessNotices, secretHold, type SecretHeldError } from "../access/index.ts";
 import { EVAL_COMPLETE_EVENT, EvalResult, type EvalRunInput } from "@ancientvoid/contracts";
 import { measureEvaluationPhase, readEvaluation, TurnMetricStore } from "../runs/index.ts";
 import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "./domain/handover.ts";
@@ -23,7 +22,7 @@ import { createSessionQueue, systemClock, type SessionQueue } from "./session-qu
 import { askTitleModel } from "./session-title.ts";
 import type { SessionTokenTotals } from "./token-totals.ts";
 import { WRITER_LEASE_MS, type SteerMeta, type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, TURN_END_SETTLE_MS, activityOf, VALID_TRANSITIONS, DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS } from "./session-state.ts";
-import type { AdapterPort, ArtifactSammler, InferenzPforte, NotificationDraft, SessionCollaborators, SessionRepository, TitleModelConfig } from "./application/ports.ts";
+import type { AccessHinweise, AdapterPort, ArtifactSammler, GeheimnisGehalten, InferenzPforte, NotificationDraft, SessionCollaborators, SessionRepository, TitleModelConfig } from "./application/ports.ts";
 import { SessionQueries, type AdapterUsageSnapshot } from "./application/session-queries.ts";
 import { SqliteSessionRepository } from "./infrastructure/sqlite-session-repository.ts";
 import type { SessionManagerOptions } from "./session-manager-options.ts";
@@ -73,7 +72,7 @@ export abstract class SessionManagerRuntime {
   private readonly artifacts: ArtifactSammler | undefined;
   /** EPIC-P106 T106.4: Funktionen anderer core-Module, per Konstruktor hereingegeben (Composition). */
   protected readonly collaborators: SessionCollaborators;
-  private readonly accessNotices: AccessNotices | undefined;
+  private readonly accessNotices: AccessHinweise | undefined;
   private readonly accessFile: { state(): AccessState } | undefined;
   private readonly accessCommand: string | undefined;
   /** Tail of the per-session steer chain (see steer()). */
@@ -265,7 +264,7 @@ export abstract class SessionManagerRuntime {
     this.artifacts = opts.artifacts ?? undefined;
     this.accessFile = opts.access?.file;
     this.accessCommand = opts.access?.command;
-    this.accessNotices = this.accessFile && new AccessNotices({
+    this.accessNotices = this.accessFile && this.collaborators.access.notices({
       file: this.accessFile,
       told: (sessionId, kind, name) =>
         this.db.prepare("SELECT 1 FROM notifications WHERE session_id = ? AND kind = ? AND json_extract(params, '$.name') = ? LIMIT 1").get(sessionId, kind, name) !== undefined,
@@ -670,9 +669,9 @@ export abstract class SessionManagerRuntime {
   }
 
   /** EPIC-P97 T97.3: the refusal for a text containing a secret; null when it may pass. */
-  secretHold(input: unknown): SecretHeldError | null {
+  secretHold(input: unknown): GeheimnisGehalten | null {
     // state() re-reads a changed file first, so a value entered just now is known.
-    return this.accessFile ? secretHold(this.accessFile.state().path, input) : null;
+    return this.accessFile ? this.collaborators.access.secretHold(this.accessFile.state().path, input) : null;
   }
 
   /**
@@ -682,7 +681,7 @@ export abstract class SessionManagerRuntime {
   protected withAccessHint(session: LiveSession, typed: string, delivered: string): string {
     if (!this.accessFile || !this.accessCommand || session.accessHinted || isLoopAdapter(session.record.adapter)) return delivered;
     if (!typed.trim() || typed.trimStart().startsWith("/")) return delivered;
-    const hint = accessHint(this.accessFile.state(), this.accessCommand);
+    const hint = this.collaborators.access.accessHint(this.accessFile.state(), this.accessCommand);
     if (!hint) return delivered;
     session.accessHinted = true;
     return `${delivered}\n\n${hint}`;

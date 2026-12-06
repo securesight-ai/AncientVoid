@@ -5,6 +5,8 @@
  * Messskripte nutzen dieselbe Bindung (packages/core/test/support/session-manager.ts).
  */
 import {
+  AccessNotices,
+  accessHint,
   dedupeDiscovered,
   defaultOpencodeDataDir,
   filterDiscovered,
@@ -20,6 +22,7 @@ import {
   refuseSteer,
   relativeHint,
   resolveSkillChain,
+  secretHold,
   withSkillChain,
   writtenPathsOfToolUse,
   type SessionCollaborators,
@@ -33,5 +36,6 @@ export function createSessionCollaborators(): SessionCollaborators {
     notifications: { notificationHorizonCutoff, notificationFor, projectName, parseNotificationAction, parseNotificationParams },
     artifacts: { namedPathsOfText, writtenPathsOfToolUse, relativeHint },
     harness: { refuseSteer, refuseSpec },
+    access: { secretHold, accessHint, notices: (options) => new AccessNotices(options) },
   };
 }
