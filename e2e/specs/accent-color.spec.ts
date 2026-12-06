@@ -146,4 +146,28 @@ test.describe("Akzentfarbe (EPIC-P34 T34.5)", () => {
     dialog = await app.getByRole("button", { name: /Akzentfarbe wählen/ }).click().then(() => app.getByRole("dialog", { name: /Akzentfarbe/ }));
     await expect(dialog.getByRole("button", { name: "Zuletzt #12ab34" })).toBeVisible();
   });
+
+  // Das Logo in der Kopfzeile ist eine Maskenfläche in --accent: es färbt sich mit, live und je Thema.
+  const logoPaint = (app: Page) => app.locator(".brand-logo").evaluate((el) => getComputedStyle(el).backgroundColor);
+
+  test("das Logo in der Kopfzeile färbt sich live mit; Abbrechen stellt es zurück", async ({ app }) => {
+    expect(await logoPaint(app), "Standard: Void-Violett").toBe("rgb(181, 140, 255)");
+    const dialog = await openPicker(app);
+    await dialog.getByLabel("Hex", { exact: true }).fill("#33aaff");
+    await expect.poll(() => logoPaint(app), "live während der Wahl").toBe("rgb(51, 170, 255)");
+    await dialog.getByRole("button", { name: "Abbrechen" }).click();
+    await expect.poll(() => logoPaint(app), "Abbrechen stellt zurück").toBe("rgb(181, 140, 255)");
+  });
+
+  test("das Logo in der Kopfzeile trägt je Thema die eigene Akzentfarbe", async ({ app }) => {
+    await app.evaluate(() => localStorage.setItem("ancientvoid.appearance", JSON.stringify({ accent: { dark: "#4da3ff", light: "#1d6fd6" } })));
+    await app.reload();
+    await dockGo(app, "Einstellungen");
+    const appearance = app.getByRole("group", { name: "Erscheinungsbild", exact: true });
+    expect(await logoPaint(app), "Dunkel").toBe("rgb(77, 163, 255)");
+    await appearance.getByRole("button", { name: "Hell", exact: true }).click();
+    await expect.poll(() => logoPaint(app), "Hell").toBe("rgb(29, 111, 214)");
+    await appearance.getByRole("button", { name: "Dunkel", exact: true }).click();
+    await expect.poll(() => logoPaint(app), "Dunkel behält seinen Wert").toBe("rgb(77, 163, 255)");
+  });
 });
