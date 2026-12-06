@@ -32,6 +32,13 @@ diese Form). T106.42 war der erste Umzug mit einer geteilten Instanz: `get datab
   Tests 10 + 1 grün, `test/server.test.ts` 50 grün / 1 übersprungen, route-inventar-Guard grün,
   check:di OK, check:knip 0, check:arch 0 (Baseline um 6 tote Einträge verkleinert),
   check:core-migration exit=0, typecheck 0.
+- T106.70 `desktop` → `features/desktop` (Zweig gepusht, PR folgt): Quelle (211 Z.) liegt in
+  `application/desktop.service.ts` mit Hafen `DesktopDb` (kein `@ancientvoid/core`-Import im Feature,
+  Regel 3), öffentliche Typen in `application/api.ts`, Factory `createDesktopFeature({ db })`,
+  Composition-Bindung `wireDesktop`. Der eine Kern-Test lief nach `apps/hub/test/features/desktop/`
+  (8 Prüfungen grün), companion-Test 11 → 13 grün, `test/server.test.ts` 50 grün/1 übersprungen,
+  route-inventar-Guard grün, check:arch 0 (Baseline um 6 veraltete Verstände verkleinert),
+  check:core-migration Obergrenzen exit=0, typecheck 0.
 - Nächste Kandidaten in M3: T106.43 `diagnostics` (Ports für `code`), T106.44 `harness`; dazu die
   fünf Knoten ohne Kernrest (`intents`, `plugins`, `prompt`, `prompt_packages`, `push`).
 

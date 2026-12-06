@@ -4,6 +4,7 @@
  * main.ts ruft wireLegacy() + startAll/stopAll; kein Verhalten geändert.
  */
 import { loadOrCreateTeamIdentity, teamListenBindAddress } from "@ancientvoid/core";
+import { wireDesktop } from "./desktop.ts";
 import { BrokerLink } from "../features/access/presentation/broker-link.ts";
 import { createHubSwarm } from "../features/swarm/presentation/index.ts";
 import { startTeamListener, type TeamListener } from "../features/team/presentation/team-listener.ts";
@@ -27,7 +28,6 @@ import {
   Gatekeeper,
   AttachmentStore,
   MediaJobs,
-  DesktopService,
   SettingsStore,
   AdapterRegistry,
   ApprovalService,
@@ -748,7 +748,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     ...(sttConfig ? { stt: sttConfig } : {}),
     // EPIC-P11 (ADR-0031): the desktop companion's queue — always there; a
     // PC appears once a companion with a `companion:` token reports in.
-    desktop: new DesktopService(db),
+    desktop: wireDesktop(db),
     ...(media ? { media: { media, ytDlp: mc.ytDlp, capabilities: { stt: Boolean(config.stt), summary: Boolean(assistantModel), vision: Boolean(mc.vision) } } } : {}),
     approvals,
     attachments,

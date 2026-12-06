@@ -3,13 +3,14 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, DesktopService, EventStore, HubDatabase } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../hub/src/app.ts";
 import { Companion, HyprlandBackend, HyprlandInput, SwayBackend, WtypeInput, type FocusBackend, type FocusInfo, type InputBackend } from "../src/companion.ts";
 import { sendControl, serveControl } from "../src/control.ts";
 import { createSessionsFeature } from "../../hub/src/features/sessions/index.ts";
+import { createDesktopFeature } from "../../hub/src/features/desktop/index.ts";
 import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
 import { wireIdentity } from "../../hub/src/composition/identity.ts";
 import type { TokenServiceApi } from "../../hub/src/features/identity/application/api.ts";
@@ -92,7 +93,7 @@ describe("desktop companion against a real hub (T11.2/T11.3/T11.5)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({ db, session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: new DesktopService(db) });
+    app = await createHubApp({ db, session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: createDesktopFeature({ db, options: {} }) });
     await app.listen({ port: 0, host: "127.0.0.1" });
     const addr = app.server.address() as { port: number };
     hub = `http://127.0.0.1:${addr.port}`;
