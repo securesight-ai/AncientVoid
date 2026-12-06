@@ -34,18 +34,17 @@ import {
   refuseSteer,
   resolveMainBranch,
   resolveManifest,
-  resolveSkillChain,
   secretHold,
   ServiceSupervisor,
   TurnMetricStore,
   WorkspaceRuntime,
-  withSkillChain,
   type EventStore,
   type HubDatabase,
   type OperationsJournal,
   type SessionCollaborators,
 } from "@ancientvoid/core";
 import { namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../features/artifacts/infrastructure/collect.ts";
+import { resolveSkillChain, withSkillChain } from "../features/skills/infrastructure/skill-chain.ts";
 
 /**
  * EPIC-P106 T106.4 Teil 3b (Weg B1): was die Bindung fertig braucht.

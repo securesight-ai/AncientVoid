@@ -40,10 +40,8 @@ import {
   readEvaluation,
   refuseSpec,
   refuseSteer,
-  resolveSkillChain,
   secretHold,
   TurnMetricStore,
-  withSkillChain,
   type EventStore,
   type HubDatabase,
   type OperationsJournal,
@@ -77,6 +75,8 @@ function testWorkspaceCollaborators(db: HubDatabase, events: EventStore): Sessio
   };
 }
 
+import { resolveSkillChain, withSkillChain } from "./skill-chain-double.ts";
+
 export function testSessionCollaborators(
   db: HubDatabase,
   events: EventStore,
@@ -85,6 +85,8 @@ export function testSessionCollaborators(
 ): SessionCollaborators {
   return {
     discovery: { dedupeDiscovered, filterDiscovered, pageDiscovered, defaultOpencodeDataDir, readOpenCodeMirrorDelta },
+    // EPIC-P106 T106.25: die echten Helfer wohnen im Feature skills (apps/hub), das core nicht
+    // importieren darf — hier steht das Doppel (siehe skill-chain-double.ts).
     skills: { resolveSkillChain, withSkillChain },
     notifications: { notificationHorizonCutoff, notificationFor, projectName, parseNotificationAction, parseNotificationParams },
     // EPIC-P106 T106.17: die Helfer wohnen im Feature `artifacts` (apps/hub), das core nicht

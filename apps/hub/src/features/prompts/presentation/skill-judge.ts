@@ -1,4 +1,4 @@
-import type { PromptRecommendation, SkillOrAgent } from "@ancientvoid/core";
+import type { PromptRecommendation, SkillOrAgent } from "@ancientvoid/contracts";
 import { localOneShot, type LocalRewriteModel, type RewriteTask } from "./enhance.ts";
 
 /**

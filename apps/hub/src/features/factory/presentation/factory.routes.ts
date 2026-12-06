@@ -2,7 +2,7 @@ import { win32 } from "node:path";
 import { realpath } from "node:fs/promises";
 import type { FastifyInstance } from "fastify";
 import { LOOP_ARG, loopAdapterId } from "@ancientvoid/contracts";
-import { isProjectPathAllowed, ensureProjectDir, toStartSpec, resolveSkillChain } from "@ancientvoid/core";
+import { isProjectPathAllowed, ensureProjectDir, toStartSpec } from "@ancientvoid/core";
 import type { RouteContext } from "../../../route-context.ts";
 
 const FACTORY_LOOP = "securesight-factory";
@@ -62,7 +62,7 @@ export function registerFactoryRoutes(app: FastifyInstance, ctx: RouteContext): 
       try {
         // 1. Treiber — normaler Prompt-Weg, kein Sonderkanal (ADR-0043 1.).
         const command = goal?.trim() ? `/factory ${goal.trim()}` : "/factory";
-        const skill = adapter === "maki" ? await resolveSkillChain(root, "factory") : null;
+        const skill = adapter === "maki" ? await ctx.deps.skills.resolveSkillChain(root, "factory") : null;
         if (adapter === "maki" && !skill) return reply.code(422).send({ error: "Factory-Skill fehlt im Projekt; zuerst factory init ausführen" });
         const driver = await deps.session.create(
           { adapter, project: root, prompt: command, ...(skill ? { args: { skill: "factory" } } : {}), ...(model ? { model } : {}) },

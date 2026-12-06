@@ -1,5 +1,3 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 
 /**
  * Base skills live one level above the projects, where every repo shares
@@ -7,6 +5,8 @@ import { join } from "node:path";
  * the difference. The chain is a tree: task is the form, the others
  * specialize it.
  */
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 const BASE_SKILLS: { name: string; body: string }[] = [
   {
     name: "task",

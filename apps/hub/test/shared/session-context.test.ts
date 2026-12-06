@@ -4,6 +4,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import type { CommandsApi } from "../../src/features/commands/application/api.ts";
 import { planCommand } from "../../src/features/commands/application/plan.ts";
+import { createSkillsFeature } from "../../src/features/skills/index.ts";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -109,7 +110,8 @@ describe("T101.21 SessionContext (shared/session Port)", () => {
         tokens,
         registry,
         // EPIC-P106 T106.20: RouteDeps verlangt die Planer-API — hier mit offenem Tor (kein Modell im Spiel).
-        commands: {
+        skills: createSkillsFeature({ projectRoots: [] }),
+    commands: {
           planCommand: (text, context, data, opts) => planCommand(text, context, data, { ...opts }),
           hintergrundAnfrage: (_m, _u, _i, _w, ausführen) => ausführen(),
         } satisfies CommandsApi,
