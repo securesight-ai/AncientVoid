@@ -3,12 +3,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
-import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
-import { EventStore } from "../../../src/platform/eventstore.ts";
-import { HubDatabase } from "../../../src/platform/db.ts";
-import { refuseSpec, refuseSteer } from "../../../src/modules/harness/features.ts";
+import { AdapterRegistry } from "../../../../../packages/core/src/modules/harness/registry.ts";
+import { EventStore } from "../../../../../packages/core/src/platform/eventstore.ts";
+import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
+import { refuseSpec, refuseSteer } from "../../../../../packages/core/src/modules/harness/features.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createSessionManager } from "../../support/session-manager.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 describe("ADR-0018: the server refuses what a harness can't do", () => {
   it("names the reason for model, agent, follow-up and park", () => {

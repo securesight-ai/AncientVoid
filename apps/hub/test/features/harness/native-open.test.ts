@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nativeOpenCommand } from "../../../src/index.ts";
+import { nativeOpenCommand } from "../../../../../packages/core/src/index.ts";
 
 describe("nativeOpenCommand (T5.5)", () => {
   it("builds the verified resume command per harness", () => {

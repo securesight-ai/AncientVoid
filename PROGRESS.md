@@ -24,6 +24,9 @@ diese Form). T106.42 war der erste Umzug mit einer geteilten Instanz: `get datab
   Kante in `packages/core/test/support/session-manager.ts` (nach dem Muster
   `skill-chain-double.ts` entkoppeln) und doppelte Hafen-Form (`HealthStorePort` in
   `route-context.ts` gegen `HealthStore` in `features/observability/application/ports.ts`).
+- T106.44 `harness` → `features/harness`, Zweig gepusht (Reservierung): Schritt 1 — die fünf
+  Kern-Tests nach `apps/hub/test/features/harness/` gezogen (registry, features, inventory-scan,
+  native-open, endpoint-compaction; 20 Tests grün, typecheck 0). Quelle folgt in Schritt 2.
 - Nächste Kandidaten in M3: T106.43 `diagnostics` (Ports für `code`), T106.44 `harness`; dazu die
   fünf Knoten ohne Kernrest (`intents`, `plugins`, `prompt`, `prompt_packages`, `push`).
 
