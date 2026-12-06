@@ -4,11 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer, type Server } from "node:http";
 import type { EndpointProbe as EndpointProbeView } from "@ancientvoid/contracts";
-import { AdapterRegistry, EventStore, HubDatabase, SessionManager, SettingsStore, TokenService } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase, SettingsStore, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 /**
@@ -34,7 +36,7 @@ describe("Verbindungs-Registry (Optionen: VoidWarden + Endpoints)", () => {
     const db = new HubDatabase(":memory:");
     tokens = new TokenService(db);
     const registry = new AdapterRegistry();
-    sessions = new SessionManager({
+    sessions = createSessionManager({
                                     db: db,
                                     events: new EventStore(dir),
                                     adapters: registry,

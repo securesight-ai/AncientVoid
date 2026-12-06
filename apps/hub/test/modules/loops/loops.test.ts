@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, LoopRegistry, SessionManager, TokenService, loopAsAdapter } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, LoopRegistry, TokenService, loopAsAdapter } from "@ancientvoid/core";
 import { createFakeLoopConnector } from "@ancientvoid/adapter-testkit";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createLoopConnector } from "@ancientvoid/loop-securesight-factory";
@@ -10,6 +11,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 /** EPIC-P19 T19.3: Loop-Katalog und Start-Policy. */
@@ -38,7 +40,7 @@ describe("loops (EPIC-P19)", () => {
     loops.register(fake);
     registry.register(`loop:${fake.id}`, () => loopAsAdapter(fake, { stateDir: join(dir, "loops") }));
     const approvals = new ApprovalService(db);
-    sessions = new SessionManager({
+    sessions = createSessionManager({
       db,
       events: new EventStore(dir),
       adapters: registry,

@@ -5,11 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import WebSocket from "ws";
 import type { FastifyInstance } from "fastify";
-import { AdapterRegistry, EventStore, HubDatabase, SessionManager, TokenService } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 interface Hub {
@@ -30,7 +32,7 @@ async function hub(hostId: string, projectRoots: string[] = []): Promise<Hub> {
   const db = new HubDatabase(":memory:");
   const registry = new AdapterRegistry();
   registry.register("dummy", createDummy, { eventsPerSecond: 20, autoStopAfterEvents: 0 });
-  const sessions = new SessionManager({
+  const sessions = createSessionManager({
                                         db: db,
                                         events: new EventStore(dir),
                                         adapters: registry,

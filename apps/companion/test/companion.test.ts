@@ -2,13 +2,15 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, DesktopService, EventStore, HubDatabase, SessionManager, TokenService } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { AdapterRegistry, DesktopService, EventStore, HubDatabase, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../hub/src/app.ts";
 import { Companion, HyprlandBackend, HyprlandInput, SwayBackend, WtypeInput, type FocusBackend, type FocusInfo, type InputBackend } from "../src/companion.ts";
 import { sendControl, serveControl } from "../src/control.ts";
 import { createSessionsFeature } from "../../hub/src/features/sessions/index.ts";
+import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
 
 
 /** A desktop whose focus the test moves, and a keyboard that records. */
@@ -82,7 +84,7 @@ describe("desktop companion against a real hub (T11.2/T11.3/T11.5)", () => {
     const db = new HubDatabase(":memory:");
     tokens = new TokenService(db);
     const registry = new AdapterRegistry();
-    sessions = new SessionManager({
+    sessions = createSessionManager({
                                     db: db,
                                     events: new EventStore(join(dir, ".data")),
                                     adapters: registry,

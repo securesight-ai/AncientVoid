@@ -6,10 +6,10 @@ import { basicFeatures, type Adapter, type AdapterContext, type HubNotification,
 import { ProcessRunner } from "@ancientvoid/workers";
 import { AccessFile, AccessNotices } from "../../../src/modules/access/index.ts";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { notificationFor } from "../../../src/modules/notifications/index.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 let dir: string;
 beforeEach(async () => {
@@ -39,7 +39,7 @@ it("meldet fehlende Zugänge und neue Werte einmal je Session mit Pfad und Namen
   const registry = new AdapterRegistry();
   registry.register("rec", () => adapter);
   const db = new HubDatabase(join(dir, "hub.db"));
-  const manager = () => new SessionManager({
+  const manager = () => createSessionManager({
     db,
     events: new EventStore(dir),
     adapters: registry,

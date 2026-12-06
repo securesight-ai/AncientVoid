@@ -20,6 +20,7 @@ import { createHubApp } from "../apps/hub/src/app.ts";
 import { createSessionsFeature } from "../apps/hub/src/features/sessions/index.ts";
 import { Companion, SwayBackend, WtypeInput, atspiRole, exec } from "../apps/companion/src/companion.ts";
 import { sendControl, serveControl } from "../apps/companion/src/control.ts";
+import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
 
 const out = process.argv[2] ?? join(tmpdir(), "messlauf-desktop.json");
 const LAB = process.env.ANCIENTVOID_SWAY_LAB ?? join(homedir(), "ancientvoid-companion-lab");
@@ -116,7 +117,7 @@ const dir = mkdtempSync(join(tmpdir(), "ancientvoid-desk-hub-"));
 const db = new HubDatabase(":memory:");
 const tokens = new TokenService(db);
 const registry = new AdapterRegistry();
-const sessions = new SessionManager({
+const sessions = new SessionManager({ collaborators: createSessionCollaborators(),
                                       db: db,
                                       events: new EventStore(join(dir, ".data")),
                                       adapters: registry,

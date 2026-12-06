@@ -2,10 +2,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm, writeFile, chmod } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, EventStore, HubDatabase, SessionManager, SettingsStore, TokenService, type KnowledgeService } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase, SettingsStore, TokenService, type KnowledgeService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 /** EPIC-P90 T90.5/AC-P90-4: gepinnte Engine über die echte Route — die pi-Stufe
@@ -44,7 +45,7 @@ async function setup(piCommand: string): Promise<Setup> {
   const db = new HubDatabase(":memory:");
   const store = new EventStore(root);
   const registry = new AdapterRegistry();
-  const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+  const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   registry.register("pi", () => ({
     id: "pi",
     version: "0.0.1",

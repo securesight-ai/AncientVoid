@@ -7,9 +7,9 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { ApprovalService } from "../../../src/modules/approvals/approvals.ts";
 import { OperationStore } from "../../../src/modules/approvals/operations.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /** BUG-0320: a password typed into a prompt reaches the harness, but no file of the hub keeps it. */
 describe("secrets at rest (BUG-0320)", () => {
@@ -56,7 +56,7 @@ describe("secrets at rest (BUG-0320)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("rec", () => adapter);
-    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+    const manager = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const prompt = `Sudo pw ist temporär ${secret} bitte nutze es`;
     const { id } = await manager.create({ adapter: "rec", project: dir, prompt });
     // The harness repeats the password without any hint, and in output large enough for a blob.

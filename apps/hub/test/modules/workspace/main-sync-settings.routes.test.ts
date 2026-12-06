@@ -4,10 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { MAIN_SYNC_DEFAULTS } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, MainSyncSettingsService, SessionManager, SettingsStore, AdapterRegistry, TokenService } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { EventStore, HubDatabase, MainSyncSettingsService, SettingsStore, AdapterRegistry, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 /** EPIC-P67 T67.3: GET/PUT /api/settings/main-sync — Speicher, Validierung, Policy (ADR-0088 §5). */
@@ -30,7 +32,7 @@ describe("main-sync settings routes", () => {
     const db = new HubDatabase(":memory:");
     tokens = new TokenService(db);
     const registry = new AdapterRegistry();
-    sessions = new SessionManager({
+    sessions = createSessionManager({
                                     db: db,
                                     events: new EventStore(dir),
                                     adapters: registry,
@@ -99,7 +101,7 @@ describe("main-sync settings routes", () => {
     const db2 = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     const bare = await createHubApp({
-      session: new SessionManager({
+      session: createSessionManager({
                                      db: db2,
                                      events: new EventStore(dir),
                                      adapters: registry,

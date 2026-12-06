@@ -4,6 +4,7 @@
  * SessionContext/SessionAuth für andere Features (E2 shared/session).
  */
 import { fileURLToPath } from "node:url";
+import { createSessionCollaborators } from "./session-collaborators.ts";
 import type {
   HubNotification,
   MainSyncSettings,
@@ -85,6 +86,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     events: input.events,
     adapters: input.adapters,
     workers: input.workers,
+    collaborators: createSessionCollaborators(),
     workplace: input.workplace,
     approvals: input.requireStepApprovals ? input.approvals : null,
     dailyCapUsd: input.dailyCapUsd,

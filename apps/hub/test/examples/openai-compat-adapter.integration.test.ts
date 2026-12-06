@@ -3,10 +3,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { AdapterRegistry, EventStore, HubDatabase, SessionManager, TokenService } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../src/app.ts";
 import { createSessionsFeature } from "../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../packages/core/test/support/session-manager.ts";
 
 
 /**
@@ -30,7 +32,7 @@ describe("examples/openai-compat im Hub (BUG-0131, BUG-0144)", () => {
       { id: "local-llm", module: "./examples/adapters/openai-compat/adapter.ts", config: { baseUrl: "http://127.0.0.1:9/v1", model: "test" }, enabled: true },
       join(REPO, "ancientvoid.config.json"),
     );
-    sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+    sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     auth = { authorization: `Bearer ${tokens.issue("test-device").token}` };
     app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, store });

@@ -3,11 +3,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { AdapterRegistry, EventStore, HubDatabase, SessionManager, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase, TokenService } from "@ancientvoid/core";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 /** EPIC-P15 T15.3: Vormerken und Pause über die HTTP-Routen. */
@@ -47,7 +48,7 @@ describe("hub route — Warteschlange und Pause", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("turny", () => adapter);
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: db,
                                           events: new EventStore(dir),
                                           adapters: registry,

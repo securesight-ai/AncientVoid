@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, EventStore, HubDatabase, SessionManager } from "../../../src/index.ts";
+import { AdapterRegistry, EventStore, HubDatabase } from "../../../src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 describe("setArchived", () => {
   it("keeps the flag across a later read and does not drop the session", async () => {
@@ -13,7 +14,7 @@ describe("setArchived", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 1 });
-    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+    const manager = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const created = await manager.create({ adapter: "dummy", project: dir });
       expect(created.archived).toBe(false);

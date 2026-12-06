@@ -3,10 +3,11 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../src/app.ts";
 import { createSessionsFeature } from "../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../packages/core/test/support/session-manager.ts";
 
 
 /**
@@ -28,7 +29,7 @@ describe("policy: unattributable token (BUG-0108)", () => {
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
-    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+    const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     humanToken = tokens.issue("test-device").token;
     agentToken = tokens.issue("agent:test").token;

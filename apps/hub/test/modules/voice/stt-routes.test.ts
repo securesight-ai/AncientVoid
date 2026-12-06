@@ -3,13 +3,15 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, SessionManager, TokenService } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, TokenService } from "@ancientvoid/core";
 import WebSocket, { WebSocketServer } from "ws";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { projectVocabulary } from "../../../src/features/voice/presentation/stt.routes.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 /** A 16 kHz mono 16-bit WAV of `ms` silence — what whisper-server wants. */
@@ -49,7 +51,7 @@ describe("local speech-to-text route (T10.2)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     const tokens = new TokenService(db);
-    sessions = new SessionManager({
+    sessions = createSessionManager({
                                     db: db,
                                     events: new EventStore(join(dir, ".data")),
                                     adapters: registry,

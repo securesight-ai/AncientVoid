@@ -4,12 +4,14 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir, hostname } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { AdapterRegistry, EventStore, HubDatabase, SessionManager, TokenService } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { FLEET_PROTOCOL_VERSION } from "@ancientvoid/contracts";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 interface Hub {
@@ -26,7 +28,7 @@ async function hub(hostId: string, port = 0, hostLabel?: string): Promise<Hub> {
   const db = new HubDatabase(":memory:");
   const registry = new AdapterRegistry();
   registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 1 });
-  const sessions = new SessionManager({
+  const sessions = createSessionManager({
                                         db: db,
                                         events: new EventStore(dir),
                                         adapters: registry,

@@ -7,12 +7,13 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventStore } from "../../../src/platform/eventstore.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import type { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { WorktreeManager } from "../../../src/modules/workspace/worktree.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { ApprovalService } from "../../../src/modules/approvals/approvals.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -71,7 +72,7 @@ describe("EPIC-P29 T29.3: SessionManager-Integration", () => {
     register(registry);
     const worktrees = new WorktreeManager(out);
     const approvals = new ApprovalService(new HubDatabase(":memory:"));
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: new HubDatabase(dbFile ?? ":memory:"),
                                          events: new EventStore(eventsDir),
                                          adapters: registry,
@@ -228,7 +229,7 @@ describe("EPIC-P29 T29.3: SessionManager-Integration", () => {
         async stop() {},
       }));
       const other = new ApprovalService(new HubDatabase(":memory:"));
-      const bare = new SessionManager({
+      const bare = createSessionManager({
         db: new HubDatabase(":memory:"),
         events: new EventStore(bareEvents),
         adapters: registry,
@@ -287,7 +288,7 @@ describe("EPIC-P29 T29.3: SessionManager-Integration", () => {
 
       const registry2 = new AdapterRegistry();
       f.register(registry2);
-      const manager2 = new SessionManager({
+      const manager2 = createSessionManager({
                                             db: new HubDatabase(dbPath),
                                             events: new EventStore(f.eventsDir),
                                             adapters: registry2,

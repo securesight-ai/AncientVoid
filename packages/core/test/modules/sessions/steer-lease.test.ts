@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EventStore, HubDatabase, SessionManager, AdapterRegistry } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry } from "../../../src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 describe("steer idempotency and recovery honesty (AC-P5-3 / AC-P5-4)", () => {
   it("applies one input id once and rejects a stale revision or foreign lease", async () => {
@@ -13,7 +14,7 @@ describe("steer idempotency and recovery honesty (AC-P5-3 / AC-P5-4)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
-    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+    const manager = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const record = await manager.create({ adapter: "dummy", project: dir });
       const first = await manager.steer(record.id, { kind: "prompt", text: "once" }, "phone", {
@@ -58,7 +59,7 @@ describe("steer idempotency and recovery honesty (AC-P5-3 / AC-P5-4)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(dir),
                                          adapters: registry,
@@ -106,14 +107,14 @@ describe("steer idempotency and recovery honesty (AC-P5-3 / AC-P5-4)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { resumeOnRecover: false, eventsPerSecond: 5, autoStopAfterEvents: 0 });
-    const first = new SessionManager({ db: firstDb, events: store, adapters: registry, workers: new ProcessRunner() });
+    const first = createSessionManager({ db: firstDb, events: store, adapters: registry, workers: new ProcessRunner() });
     const record = await first.create({ adapter: "dummy", project: dir });
     expect(record.controlMode).toBe("managed");
 
     const secondDb = new HubDatabase(dbFile);
     const secondRegistry = new AdapterRegistry();
     secondRegistry.register("dummy", createDummy, { resumeOnRecover: false, eventsPerSecond: 5 });
-    const second = new SessionManager({
+    const second = createSessionManager({
                                         db: secondDb,
                                         events: new EventStore(dir),
                                         adapters: secondRegistry,

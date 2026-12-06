@@ -23,6 +23,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../apps/hub/src/app.ts";
 import { createSessionsFeature } from "../apps/hub/src/features/sessions/index.ts";
+import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
 
 /** BUG-0183: `apps/pwa/dist` ist das Bündel, das ein laufender Hub am Handy servt.
  * Der Guide baut sein eigenes (`dist-guide`) — wer trotzdem den Guide-Datenraum startet,
@@ -133,7 +134,7 @@ async function main() {
   registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
   const eventsDir = join(root, "events");
   mkdirSync(eventsDir, { recursive: true });
-  const sessions = new SessionManager({
+  const sessions = new SessionManager({ collaborators: createSessionCollaborators(),
                                         db: db,
                                         events: new EventStore(eventsDir),
                                         adapters: registry,

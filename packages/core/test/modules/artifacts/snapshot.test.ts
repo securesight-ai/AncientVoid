@@ -4,8 +4,9 @@ import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, MAX_ATTACHMENT_BYTES, type Adapter, type NormalizedEvent } from "@ancientvoid/contracts";
-import { AdapterRegistry, AttachmentStore, collectArtifacts, EventStore, HubDatabase, SessionManager, snapshotArtifact } from "../../../src/index.ts";
+import { AdapterRegistry, AttachmentStore, collectArtifacts, EventStore, HubDatabase, snapshotArtifact } from "../../../src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /**
  * EPIC-P92 T92.7 (ADR-0130): Dauerhaft wird, was benannt wurde. Der Hub sichert benannte
@@ -95,7 +96,7 @@ describe("Snapshots: Dauerhaft wird, was benannt wurde (EPIC-P92 T92.7)", () => 
     const registry = new AdapterRegistry();
     registry.register("schreiber", () => schreiberAdapter(), {});
     const attachments = new AttachmentStore(db, join(dir, "attachments"));
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
       db,
       events: store,
       adapters: registry,

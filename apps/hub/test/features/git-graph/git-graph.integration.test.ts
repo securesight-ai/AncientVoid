@@ -6,10 +6,11 @@ import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { FastifyInstance } from "fastify";
-import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 const execAsync = promisify(execFile);
@@ -52,7 +53,7 @@ describe("git-graph routes (integration, ADR-0071)", () => {
       },
       async stop() {},
     }));
-    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+    const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     await sessions.recoverAll();
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;

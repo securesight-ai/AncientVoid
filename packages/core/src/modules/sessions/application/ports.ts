@@ -3,12 +3,21 @@
  * Gehören dem Verbraucher; Composition bindet Implementierungen.
  */
 import type {
+  Adapter,
+  ArtifactRef,
+  DiscoveredSession,
+  HarnessFeatures,
   HubNotification,
+  NormalizedEvent,
+  NotificationAction,
+  NotificationLevel,
+  NotificationMessageKey,
   SessionRecord,
+  SessionSpec,
+  SteerInput,
   WorkerRunner,
 } from "@ancientvoid/contracts";
 import type { EventStore } from "../../../platform/index.ts";
-import type { AdapterRegistry } from "../../harness/index.ts";
 import type { ApprovalService } from "../../approvals/index.ts";
 import type { WorktreeManager } from "../../workspace/index.ts";
 import type { Clock } from "../domain/clock.ts";
@@ -28,8 +37,20 @@ export interface SessionRepository {
 /** Worker-Laufzeit (tmux/process). */
 export type WorkerPort = WorkerRunner;
 
-/** Registrierte Adapter. */
-export type AdapterPort = AdapterRegistry;
+/** Ein registrierter Adapter, wie sessions ihn liest (EPIC-P106 T106.4; erfüllt von harness). */
+interface AdapterEintrag {
+  id: string;
+  module: string;
+  adapter: Adapter;
+  capabilities: ReturnType<Adapter["capabilities"]>;
+  config?: Readonly<Record<string, unknown>>;
+}
+
+/** Registrierte Adapter — erfüllt von AdapterRegistry (harness). */
+export interface AdapterPort {
+  get(id: string): AdapterEintrag | undefined;
+  require(id: string): AdapterEintrag;
+}
 
 /**
  * Freigabe-Warteschlange aus Sicht von sessions.
@@ -43,4 +64,110 @@ export type Workplace = WorktreeManager;
 /** Gespeicherte Hub-Benachrichtigungen an Nebenkanäle (z. B. Web Push). */
 export interface Notifier {
   notify(n: HubNotification): unknown;
+}
+
+/** Ein Antrag an die Modell-Pforte (nur die Felder, die sessions füllt). */
+interface PforteAntrag {
+  readonly endpoint: string;
+  readonly inhaber: string;
+  readonly priorität: "interaktiv" | "hintergrund";
+  readonly warum: string;
+  readonly promptToken: number | null;
+  readonly maxToken: number | null;
+}
+
+/**
+ * EPIC-P106 T106.4 — die Modell-Pforte aus Sicht von sessions (Implementierung: inference,
+ * gebunden in der Composition). Nur die Methoden, die sessions nutzt.
+ */
+export interface InferenzPforte {
+  durchlassen<T>(antrag: PforteAntrag, fn: () => Promise<T>): Promise<T>;
+  frei(endpoint: string, inhaber: string): boolean;
+  reservieren(antrag: PforteAntrag): boolean;
+  freigeben(endpoint: string, inhaber: string): void;
+  schluessel(endpoint: string): string | null;
+  /** Weckruf, wenn ein Platz frei wird (setzt der SessionManager auf sich selbst). */
+  setzeWeckruf(fn: ((endpoint: string, inhaber: string) => void) | null): void;
+}
+
+/** EPIC-P106 T106.4 — Modell für Sitzungstitel (EPIC-P15 T15.5); erfüllt von der Planner-Konfiguration. */
+export interface TitleModelConfig {
+  url: string;
+  model: string;
+  apiKey?: string | undefined;
+  fetch?: typeof fetch;
+  timeoutMs?: number;
+  pforte?: InferenzPforte | undefined;
+}
+
+/** Entwurf einer Hub-Benachrichtigung (EPIC-P106 T106.4; erfüllt von notifications). */
+export interface NotificationDraft {
+  level: NotificationLevel;
+  title: string;
+  detail: string | null;
+  kind: string;
+  messageKey?: NotificationMessageKey;
+  params?: Record<string, string | number>;
+}
+
+/** Ergebnisse eines Zugs sammeln und sichern (EPIC-P92; erfüllt von artifacts). */
+export interface ArtifactSammler {
+  collect(input: {
+    root: string;
+    sessionId: string;
+    sinceMs: number;
+    untilMs: number;
+    written?: readonly string[];
+    named?: readonly string[];
+    knownHashes?: ReadonlySet<string>;
+    addedSinceRef?: string | null;
+  }): Promise<{ artifacts: ArtifactRef[]; omitted: number; reason: string | null }>;
+  snapshot?(input: { sessionId: string; root: string; path: string; name?: string }): Promise<{ attachmentId: string } | { error: string; detail: string }>;
+}
+
+/** Ein gespiegeltes OpenCode-Ereignis (discovery). */
+interface MirrorEreignis {
+  type: "user" | "assistant" | "thinking" | "tool_use" | "tool_result";
+  summary: string;
+  payload: Record<string, unknown>;
+  ts: string;
+}
+
+/**
+ * EPIC-P106 T106.4 — was sessions von anderen core-Modulen braucht (Kai: Interfaces mit
+ * Dependency Injection, Weg A). Gebunden nur in apps/hub/src/composition/session-collaborators.ts;
+ * Tests bauen den SessionManager über test/support/session-manager.ts.
+ */
+export interface SessionCollaborators {
+  discovery: {
+    dedupeDiscovered(items: readonly DiscoveredSession[]): DiscoveredSession[];
+    filterDiscovered(items: readonly DiscoveredSession[], query: { q?: string; adapter?: string }): DiscoveredSession[];
+    pageDiscovered(items: readonly DiscoveredSession[], cursor: number, limit: number): { items: DiscoveredSession[]; nextCursor: number | null };
+    defaultOpencodeDataDir(): string;
+    readOpenCodeMirrorDelta(
+      dataDir: string,
+      nativeId: string,
+      sinceMs: number,
+    ): { info: { title: string | null; project: string | null; lastActivityMs: number | null }; watermark: number; events: MirrorEreignis[] } | null;
+  };
+  skills: {
+    resolveSkillChain(projectPath: string, skillName: string): Promise<{ names: string[]; block: string } | null>;
+    withSkillChain(prompt: string, block: string): string;
+  };
+  notifications: {
+    notificationHorizonCutoff(now?: Date): string;
+    notificationFor(event: NormalizedEvent, ctx: { adapter: string; project: string }): NotificationDraft | null;
+    projectName(project: string): string;
+    parseNotificationAction(raw: string | null | undefined): NotificationAction | null;
+    parseNotificationParams(raw: string | null | undefined): Record<string, string | number> | undefined;
+  };
+  artifacts: {
+    namedPathsOfText(text: string): string[];
+    writtenPathsOfToolUse(event: { type: string; payload: Record<string, unknown> }): string[];
+    relativeHint(root: string, hint: string): string | null;
+  };
+  harness: {
+    refuseSteer(features: HarnessFeatures, adapter: string, input: SteerInput): string | null;
+    refuseSpec(features: HarnessFeatures, adapter: string, spec: Pick<SessionSpec, "model" | "args" | "attachments">): string | null;
+  };
 }

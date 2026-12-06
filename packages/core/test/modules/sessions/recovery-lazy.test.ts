@@ -3,9 +3,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { NormalizedEvent } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, SessionManager, AdapterRegistry } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry } from "../../../src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 class CountingStore extends EventStore {
   replays = 0;
@@ -21,7 +22,7 @@ async function hubWithStoppedSession(register = true) {
   const firstDb = new HubDatabase(dbFile);
   const firstRegistry = new AdapterRegistry();
   firstRegistry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
-  const first = new SessionManager({
+  const first = createSessionManager({
                                      db: firstDb,
                                      events: new EventStore(dir),
                                      adapters: firstRegistry,
@@ -36,7 +37,7 @@ async function hubWithStoppedSession(register = true) {
   const store = new CountingStore(dir);
   const registry = new AdapterRegistry();
   if (register) registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
-  const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+  const manager = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   const cleanup = async () => {
     await manager.shutdown();
     db.close();

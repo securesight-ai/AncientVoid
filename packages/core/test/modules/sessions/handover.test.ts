@@ -5,9 +5,10 @@ import { join } from "node:path";
 import type { Adapter, NormalizedEvent } from "@ancientvoid/contracts";
 import { basicFeatures } from "@ancientvoid/contracts";
 import type { ResumableAdapter } from "../../../src/platform/index.ts";
-import { EventStore, HubDatabase, SessionManager, AdapterRegistry } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry } from "../../../src/index.ts";
 import { buildHandoverPrompt, HANDOVER_PROMPT_MAX, redactSecrets } from "../../../src/modules/sessions/domain/handover.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 let seq = 0;
 const ev = (type: NormalizedEvent["type"], payload: Record<string, unknown> = {}, summary = type as string): NormalizedEvent => ({
@@ -115,7 +116,7 @@ describe("SessionManager.handover (EPIC-P21 T21.2)", () => {
     const registry = new AdapterRegistry();
     registry.register("alt", () => quiet("alt"));
     registry.register("neu", () => quiet("neu"));
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: new HubDatabase(":memory:"),
                                          events: new EventStore(dir),
                                          adapters: registry,
@@ -160,7 +161,7 @@ describe("SessionManager.handover (EPIC-P21 T21.2)", () => {
     const registry = new AdapterRegistry();
     registry.register("alt", () => dark);
     registry.register("neu", () => next);
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: new HubDatabase(":memory:"),
                                          events: new EventStore(dir),
                                          adapters: registry,
@@ -197,7 +198,7 @@ describe("SessionManager.handover (EPIC-P21 T21.2)", () => {
     const registry = new AdapterRegistry();
     registry.register("alt", () => quota);
     registry.register("neu", () => quiet("neu"));
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: new HubDatabase(":memory:"),
                                          events: new EventStore(dir),
                                          adapters: registry,
@@ -237,7 +238,7 @@ describe("SessionManager.handover (EPIC-P21 T21.2)", () => {
     };
     const registry = new AdapterRegistry();
     registry.register("flaky", () => flaky);
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: new HubDatabase(":memory:"),
                                          events: new EventStore(dir),
                                          adapters: registry,

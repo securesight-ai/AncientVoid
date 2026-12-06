@@ -12,7 +12,7 @@ import type {
   WsStreamFrames,
 } from "@ancientvoid/contracts";
 import { EmittedStreamFrame as StreamFrameSchema } from "@ancientvoid/contracts";
-import type { NotificationDraft } from "../../notifications/index.ts";
+import type { NotificationDraft } from "./ports.ts";
 import type { LiveSession } from "../session-state.ts";
 
 export interface SessionEventsHost {

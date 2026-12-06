@@ -1,7 +1,7 @@
 [
   {
     "path": "apps/hub/src/composition/legacy.ts",
-    "lines": 956
+    "lines": 951
   },
   {
     "path": "apps/hub/src/features/code/presentation/code.routes.ts",
@@ -25,19 +25,15 @@
   },
   {
     "path": "apps/hub/test/modules/terminal/terminal.test.ts",
-    "lines": 456
+    "lines": 458
   },
   {
     "path": "apps/hub/test/server.test.ts",
-    "lines": 1441
+    "lines": 1443
   },
   {
     "path": "apps/hubctl/src/backup.ts",
     "lines": 407
-  },
-  {
-    "path": "apps/hubctl/src/cli.ts",
-    "lines": 434
   },
   {
     "path": "apps/pwa/src/app/main.tsx",
@@ -112,10 +108,6 @@
     "lines": 384
   },
   {
-    "path": "apps/pwa/src/features/media/MediaPage.tsx",
-    "lines": 377
-  },
-  {
     "path": "apps/pwa/src/features/mockups/MockupsPage.tsx",
     "lines": 788
   },
@@ -181,7 +173,7 @@
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1566
+    "lines": 1492
   },
   {
     "path": "packages/adapters/acp/src/index.ts",
@@ -293,15 +285,15 @@
   },
   {
     "path": "packages/core/src/modules/sessions/session-manager-lifecycle.ts",
-    "lines": 1507
+    "lines": 1505
   },
   {
     "path": "packages/core/src/modules/sessions/session-manager-runtime.ts",
-    "lines": 1623
+    "lines": 1584
   },
   {
     "path": "packages/core/src/modules/sessions/session-manager-workspace.ts",
-    "lines": 1187
+    "lines": 1184
   },
   {
     "path": "packages/core/src/modules/skills/skills.ts",
@@ -309,7 +301,7 @@
   },
   {
     "path": "packages/core/src/platform/config.ts",
-    "lines": 613
+    "lines": 594
   },
   {
     "path": "packages/core/src/platform/db.ts",
@@ -329,19 +321,19 @@
   },
   {
     "path": "packages/core/test/modules/sessions/activity-register.test.ts",
-    "lines": 533
+    "lines": 535
   },
   {
     "path": "packages/core/test/modules/sessions/interrupted-session.integration.test.ts",
-    "lines": 467
+    "lines": 468
   },
   {
     "path": "packages/core/test/modules/sessions/session-manager.test.ts",
-    "lines": 1811
+    "lines": 1812
   },
   {
     "path": "packages/core/test/modules/sessions/session-queue.test.ts",
-    "lines": 454
+    "lines": 455
   },
   {
     "path": "packages/core/test/modules/swarm/swarm.test.ts",
@@ -349,7 +341,7 @@
   },
   {
     "path": "packages/core/test/modules/workspace/main-sync-scheduler.test.ts",
-    "lines": 424
+    "lines": 425
   },
   {
     "path": "packages/core/test/transcript-search.test.ts",
@@ -357,11 +349,11 @@
   },
   {
     "path": "packages/loops/ralph-hub/src/dark.ts",
-    "lines": 1150
+    "lines": 1144
   },
   {
     "path": "packages/loops/ralph-hub/src/index.ts",
-    "lines": 857
+    "lines": 843
   },
   {
     "path": "packages/loops/ralph-hub/test/ralph-hub.test.ts",

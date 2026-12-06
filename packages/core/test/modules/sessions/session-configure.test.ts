@@ -8,7 +8,7 @@ import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { refuseSpec, refuseSteer } from "../../../src/modules/harness/features.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /** ADR-0033: Modus und Modell einer Session wählen und wechseln. */
 describe("ADR-0033 feature gate", () => {
@@ -63,7 +63,7 @@ describe("ADR-0033 SessionManager", () => {
   const make = async (registry: AdapterRegistry, defaultMode: string | null) => {
     const root = await mkdtemp(join(tmpdir(), "ancientvoid-configure-"));
     const db = new HubDatabase(":memory:");
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: db,
                                           events: new EventStore(root),
                                           adapters: registry,

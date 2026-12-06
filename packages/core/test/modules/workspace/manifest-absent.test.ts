@@ -7,11 +7,12 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventStore } from "../../../src/platform/eventstore.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import type { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { WorktreeManager } from "../../../src/modules/workspace/worktree.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -63,7 +64,7 @@ describe("EPIC-P29: altes Verhalten ohne ancientvoid.workspace.json", () => {
       async stop() {},
     }));
     const worktrees = new WorktreeManager(outDir);
-    const manager = new SessionManager(
+    const manager = createSessionManager(
       {
         db: new HubDatabase(":memory:"),
         events: new EventStore(eventsDir),

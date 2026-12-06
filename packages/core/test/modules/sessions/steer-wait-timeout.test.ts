@@ -7,7 +7,8 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import type { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /**
  * EPIC-P17 T17.4 (AC-P17-3): der Submit-Wait des Hubs ist hart begrenzt,
@@ -119,7 +120,7 @@ async function setup(registry: AdapterRegistry, steerWaitMs: number) {
   const dir = await mkdtemp(join(tmpdir(), "ancientvoid-steerwait-"));
   const db = new HubDatabase(":memory:");
   const store = new EventStore(dir);
-  const sessions = new SessionManager({
+  const sessions = createSessionManager({
                                         db: db,
                                         events: store,
                                         adapters: registry,

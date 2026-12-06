@@ -7,7 +7,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /** BUG-0050: die Recovery wartet nicht auf jede Session einzeln (K7: < 3 s). */
 describe("recoverAll arbeitet parallel", () => {
@@ -45,7 +45,7 @@ describe("recoverAll arbeitet parallel", () => {
   it("zwölf Sessions brauchen nicht zwölf Wartezeiten, höchstens sechs laufen gleichzeitig", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-recpar-"));
     const file = join(dir, "hub.db");
-    const first = new SessionManager({
+    const first = createSessionManager({
                                        db: new HubDatabase(file),
                                        events: new EventStore(dir),
                                        adapters: make({ now: 0, max: 0 }),
@@ -56,7 +56,7 @@ describe("recoverAll arbeitet parallel", () => {
     await first.shutdown({ keepWorkers: true });
 
     const inFlight = { now: 0, max: 0 };
-    const second = new SessionManager({
+    const second = createSessionManager({
                                         db: new HubDatabase(file),
                                         events: new EventStore(dir),
                                         adapters: make(inFlight),
@@ -81,7 +81,7 @@ describe("recoverAll arbeitet parallel", () => {
   it("ein fehlschlagender Adapter reißt die anderen nicht mit und wird gezählt", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-recpar-fail-"));
     const file = join(dir, "hub.db");
-    const first = new SessionManager({
+    const first = createSessionManager({
                                        db: new HubDatabase(file),
                                        events: new EventStore(dir),
                                        adapters: make({ now: 0, max: 0 }),
@@ -89,7 +89,7 @@ describe("recoverAll arbeitet parallel", () => {
                                      });
     for (let i = 0; i < 8; i++) await first.create({ adapter: "slowrec", project: dir });
     await first.shutdown({ keepWorkers: true });
-    const second = new SessionManager({
+    const second = createSessionManager({
                                         db: new HubDatabase(file),
                                         events: new EventStore(dir),
                                         adapters: make({ now: 0, max: 0 }, true),
@@ -107,7 +107,7 @@ describe("recoverAll arbeitet parallel", () => {
   it("eine zu langsame Recovery nennt, welcher Adapter und welche Sessions die Zeit kosten", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-recdetail-"));
     const file = join(dir, "hub.db");
-    const first = new SessionManager({
+    const first = createSessionManager({
                                        db: new HubDatabase(file),
                                        events: new EventStore(dir),
                                        adapters: make({ now: 0, max: 0 }),
@@ -119,7 +119,7 @@ describe("recoverAll arbeitet parallel", () => {
     const lines: { level: string; msg: string; fields?: Record<string, unknown> }[] = [];
     const record = (level: string) => (msg: string, fields?: Record<string, unknown>) => void lines.push({ level, msg, ...(fields ? { fields } : {}) });
     const logger = { debug: record("debug"), info: record("info"), warn: record("warn"), error: record("error"), child: () => logger };
-    const second = new SessionManager({
+    const second = createSessionManager({
                                         db: new HubDatabase(file),
                                         events: new EventStore(dir),
                                         adapters: make({ now: 0, max: 0 }),

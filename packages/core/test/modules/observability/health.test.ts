@@ -5,10 +5,10 @@ import { join } from "node:path";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
 import { collectHealth } from "../../../src/modules/observability/health.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 describe("collectHealth (T4.5-4)", () => {
   it("reports ok when db and event store probe succeed", async () => {
@@ -17,7 +17,7 @@ describe("collectHealth (T4.5-4)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy);
-    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+    const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const report = await collectHealth({
         startedAt: Date.now() - 1500,
@@ -45,7 +45,7 @@ describe("collectHealth (T4.5-4)", () => {
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
-    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+    const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const report = await collectHealth({
         startedAt: Date.now(),

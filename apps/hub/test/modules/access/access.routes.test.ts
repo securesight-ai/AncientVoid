@@ -3,10 +3,11 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { expect, it } from "vitest";
 import { accessInventoryPath, accessPath, accessScanPath, AccessInventory, AccessState } from "@ancientvoid/contracts";
-import { AccessFile, AccessWatch, AdapterRegistry, EventStore, HubDatabase, scanAccess, SessionManager, TokenService } from "@ancientvoid/core";
+import { AccessFile, AccessWatch, AdapterRegistry, EventStore, HubDatabase, scanAccess, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 it("nennt Pfad und Namen, nie Werte, und nur mit Token (EPIC-P97 AC-P97-1)", async () => {
@@ -19,7 +20,7 @@ it("nennt Pfad und Namen, nie Werte, und nur mit Token (EPIC-P97 AC-P97-1)", asy
   const db = new HubDatabase(join(dir, "hub.db"));
   const store = new EventStore(dir);
   const registry = new AdapterRegistry();
-  const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+  const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   const tokens = new TokenService(db);
   const base = { session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, store, auth: { tokens, enforceTailnetIdentity: false } };
   const app = await createHubApp({ ...base, access });
@@ -49,7 +50,7 @@ it("führt die Überwachung auf Zuruf aus und meldet ohne Session (EPIC-P97 AC-P
   const db = new HubDatabase(join(dir, "hub.db"));
   const store = new EventStore(dir);
   const registry = new AdapterRegistry();
-  const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+  const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   const tokens = new TokenService(db);
   const accessWatch = new AccessWatch({ db, scan: () => scanAccess({ home: join(dir, "home"), roots: [join(dir, "projects")] }), notify: (draft) => void sessions.pushHubNotification(draft) });
   const base = { session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, store, auth: { tokens, enforceTailnetIdentity: false } };
