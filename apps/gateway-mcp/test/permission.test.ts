@@ -3,7 +3,8 @@ import { createServer, type Server } from "node:http";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, EventStore, HubDatabase } from "@ancientvoid/core";
+import { wireIdentity } from "../../hub/src/composition/identity.ts";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "@ancientvoid/hub";
@@ -25,7 +26,7 @@ describe("permission bridge (T7.2)", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
     const approvals = new ApprovalService(db);
-    const tokens = new TokenService(db);
+    const tokens = wireIdentity(db).tokens;
     const sessions = createSessionManager({
       db,
       events: new EventStore(dir),
@@ -33,7 +34,7 @@ describe("permission bridge (T7.2)", () => {
       workers: new ProcessRunner(),
       toolPermissions: { approvals, timeoutMs: 60_000 },
     });
-    const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } });
+    const app = await createHubApp({ db, session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } });
     await app.listen({ port: 0, host: "127.0.0.1" });
     cleanup.push(async () => {
       await sessions.shutdown();

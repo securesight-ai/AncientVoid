@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, EventStore, HubDatabase, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 describe("prompt recommendation", () => {
@@ -25,7 +26,7 @@ describe("prompt recommendation", () => {
     const tokens = new TokenService(db);
     const token = tokens.issue("phone").token;
     const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
-      tokens,
+      db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots: [root],

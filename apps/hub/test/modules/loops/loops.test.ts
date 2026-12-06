@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, LoopRegistry, TokenService, loopAsAdapter } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, LoopRegistry, loopAsAdapter } from "@ancientvoid/core";
 import { createFakeLoopConnector } from "@ancientvoid/adapter-testkit";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createLoopConnector } from "@ancientvoid/loop-securesight-factory";
@@ -12,6 +12,7 @@ import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 /** EPIC-P19 T19.3: Loop-Katalog und Start-Policy. */
@@ -47,7 +48,7 @@ describe("loops (EPIC-P19)", () => {
       workers: new ProcessRunner(),
       toolPermissions: { approvals, timeoutMs: 60_000 },
     });
-    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, loops, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir] });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, loops, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir] });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
   });

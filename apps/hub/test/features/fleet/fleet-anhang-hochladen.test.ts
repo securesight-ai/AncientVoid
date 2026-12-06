@@ -4,12 +4,13 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, SettingsStore, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 /** Echtes 1×1-PNG — ein absichtlich kaputtes Byte-Knäuel würde der Hub zu Recht ablehnen. */
@@ -37,7 +38,7 @@ async function hub(hostId: string): Promise<Hub> {
   const settings = new SettingsStore(db);
   const attachments = new AttachmentStore(db, join(dir, "attachments"));
   const token = tokens.issue("phone").token;
-  const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId, projectRoots: [], settings, attachments });
+  const app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId, projectRoots: [], settings, attachments });
   await app.listen({ port: 0, host: "127.0.0.1" });
   return { app, url: `http://127.0.0.1:${(app.server.address() as { port: number }).port}`, token, dir };
 }

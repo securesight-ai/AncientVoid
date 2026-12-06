@@ -4,13 +4,14 @@ import type { AddressInfo } from "node:net";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, EventStore, HostMetricsHistoryStore, HubDatabase, TokenService, createHostMetricsService, type HostMetricsService } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HostMetricsHistoryStore, HubDatabase, createHostMetricsService, type HostMetricsService } from "@ancientvoid/core";
 import { FleetStore } from "../../../src/features/fleet/infrastructure/fleet-store.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { HostMetricsDetail, HostMetricsHistory, HostMetricsReport, isFleetRoutable } from "@ancientvoid/contracts";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 /** EPIC-P81 T81.7 (ADR-0117 §6): lesen, zusammenführen, alte und tote Peers. */
@@ -52,7 +53,7 @@ async function hub(opts: { hostMetrics?: HostMetricsService; peers?: { hostId: s
                                       });
   const fleet = new FleetStore(db, tokens);
   fleet.peers = () => (opts.peers ?? []).map((p) => ({ ...p, protocolVersion: 1, pairedAt: "" }));
-  const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, fleet, ...(opts.hostMetrics ? { hostMetrics: opts.hostMetrics } : {}), auth: { tokens, enforceTailnetIdentity: false } });
+  const app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, fleet, ...(opts.hostMetrics ? { hostMetrics: opts.hostMetrics } : {}), auth: { tokens, enforceTailnetIdentity: false } });
   cleanup.push(async () => {
     await sessions.shutdown();
     await app.close();

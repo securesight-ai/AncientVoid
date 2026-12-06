@@ -1,12 +1,8 @@
 import { randomBytes } from "node:crypto";
-import type { HubDatabase } from "../../platform/index.ts";
-import { createHash } from "node:crypto";
 import { DISPLAY_ANSWER_CAPABILITY, TOKEN_CAPABILITIES, actorKind } from "@ancientvoid/contracts";
-
-export interface IssuedToken {
-  token: string;
-  label: string;
-}
+import type { IdentityDb } from "../application/ports.ts";
+import type { IssuedToken, TokenServiceApi } from "../application/api.ts";
+import { hashToken } from "../application/token-hash.ts";
 
 function readCapabilities(raw: string | null | undefined): string[] {
   if (!raw) return [];
@@ -19,20 +15,15 @@ function readCapabilities(raw: string | null | undefined): string[] {
   }
 }
 
-/** sha256 of a raw device token — only the hash is stored. */
-export function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
+/**
+ * EPIC-P106 T106.42: der Datenbankzugriff ist ein Hafen (siehe `application/ports.ts`). Der frühere
+ * `get database()` ist weg: die Composition besitzt die eine Hub-Datenbank und reicht sie weiter
+ * (Weg B1 — fleet teilt sich denselben Zugriff, kein Zweitexemplar).
+ */
+export class TokenService implements TokenServiceApi {
+  private readonly db: IdentityDb;
 
-export class TokenService {
-  private readonly db: HubDatabase;
-
-  /** The database this service lives in (fleet invites share it). */
-  get database(): HubDatabase {
-    return this.db;
-  }
-
-  constructor(db: HubDatabase) {
+  constructor(db: IdentityDb) {
     this.db = db;
   }
 

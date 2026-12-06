@@ -1,10 +1,11 @@
 import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { TeamPairingService } from "./features/team/presentation/team-pairing-service.ts";
 import type { FastifyRequest } from "fastify";
-import type { AccessWatch, ClaudeLive, SettingsStore, AttachmentStore, SessionsService, TokenService, AdapterRegistry, ApprovalService, OperationStore, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, AiMetricsSampler, HostMetricsService, InferenceTracker, MainSyncSettingsService, ScanService } from "@ancientvoid/core";
+import type { AccessWatch, AdapterRegistry, AiMetricsSampler, ApprovalService, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HealthStore, HostMetricsService, HubDatabase, InferenceTracker, MainSyncSettingsService, OperationStore, ProbeRunner, ProjectTrustStore, ReviewStore, ScanService, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { CommandsApi } from "./features/commands/application/api.ts";
 import type { SkillsApi } from "./features/skills/application/api.ts";
 import type { SkillOrAgent } from "@ancientvoid/contracts";
+import type { TokenServiceApi, WebAuthnStoreApi } from "./features/identity/application/api.ts";
 import type { PlannerModelConfig } from "./features/commands/application/model.ts";
 import { KnowledgeService, nativeOpenCommand, LoopRegistry, type SessionTextIndex } from "@ancientvoid/core";
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
@@ -52,7 +53,9 @@ export interface RouteDeps {
   session: SessionsService;
   /** EPIC-P101 T101.21: Auth-Port (E2); Default aus `tokens`. */
   sessionAuth?: SessionAuth;
-  tokens: TokenService;
+  tokens: TokenServiceApi;
+  /** EPIC-P106 T106.42: der Datenbankgriff der Composition (Entwürfe, fleet). */
+  db: HubDatabase;
   registry: AdapterRegistry;
   projectRoots?: string[];
   /** EPIC-P106 T106.25: die Skills-API mit eingespielten Projekt-Wurzeln (composition/skills.ts). */
@@ -67,7 +70,7 @@ export interface RouteDeps {
   operations?: OperationStore;
   /** T2.5: optional — a hub without WebAuthn configured doesn't expose
    * the passkey routes (501), same pattern as approvals above. */
-  webauthn?: { store: WebAuthnStore; config: WebAuthnConfig };
+  webauthn?: { store: WebAuthnStoreApi; config: WebAuthnConfig };
   /** T3.9: optional — omitting it disables POST /api/prompt-optimizer/
    * feedback (501), same pattern as above. */
   dataDir?: string;

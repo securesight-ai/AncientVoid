@@ -3,13 +3,14 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { EventStore, AdapterRegistry, HubDatabase, TokenService } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase } from "@ancientvoid/core";
 import type { ExternalJobInfo } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { ExternalJobsService, workflowStatus } from "../../../src/features/automations/presentation/external-jobs.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 /**
@@ -65,7 +66,7 @@ describe("external jobs endpoint (EPIC-P73, ADR-0094)", () => {
       ttlMs: 60_000,
       now: () => new Date((virtualTime += 120_000)), // je Anfrage über der TTL
     });
-    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, externalJobs });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, externalJobs });
     await app.listen({ port: 0, host: "127.0.0.1" });
   });
 
@@ -109,7 +110,7 @@ describe("external jobs endpoint ohne Quellen (EPIC-P73)", () => {
                                           workers: new ProcessRunner(),
                                         });
     const tokens = new TokenService(db);
-    const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir });
+    const app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir });
     try {
       await app.listen({ port: 0, host: "127.0.0.1" });
       const res = await app.inject({ method: "GET", url: "/api/automations/external", headers: { authorization: `Bearer ${tokens.issue("test-device").token}` } });

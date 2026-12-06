@@ -1,8 +1,15 @@
 import type { SessionTailTicket } from "@ancientvoid/contracts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { WebSocket } from "ws";
-import type { TokenService } from "@ancientvoid/core";
 import { StreamTickets } from "../../../platform/stream-tickets.ts";
+
+/**
+ * EPIC-P106 T106.42 (D1): kein Feature-Import — der Terminal-Zugang prüft nur, ob ein Token-Hash
+ * noch gültig ist.
+ */
+interface TokenNachweis {
+  hasHash(hash: string): boolean;
+}
 
 const TICKET_TTL_MS = 30_000;
 const MAX_PENDING_TICKETS = 512;
@@ -19,10 +26,10 @@ function requestPath(req: FastifyRequest): string {
 }
 
 export class TailAccess {
-  private readonly tokens: TokenService;
+  private readonly tokens: TokenNachweis;
   private readonly tickets = new StreamTickets<PendingTicket>(TICKET_TTL_MS, MAX_PENDING_TICKETS);
 
-  constructor(app: FastifyInstance, tokens: TokenService) {
+  constructor(app: FastifyInstance, tokens: TokenNachweis) {
     this.tokens = tokens;
     app.addHook("preClose", async () => this.tickets.clear());
   }

@@ -7,7 +7,7 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AccessWatch, ClaudeLive, DesktopService, AttachmentStore, PushService, SettingsStore, SessionsService, SessionTextIndex, TokenService, AdapterRegistry, LoopRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, KnowledgeService, MainSyncSettingsService } from "@ancientvoid/core";
+import type { AccessWatch, AdapterRegistry, ApprovalService, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DesktopService, DeviceService, FabricService, HealthStore, HubDatabase, KnowledgeService, LoopRegistry, MainSyncSettingsService, ProbeRunner, ProjectTrustStore, PushService, ReviewStore, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
 import { wireCommands } from "./composition/commands.ts";
 import { wireSkills } from "./composition/skills.ts";
@@ -18,6 +18,7 @@ import { discoverProjects } from "@ancientvoid/core";
 import type { AccessState, HubMetrics, DiscoverySource } from "@ancientvoid/contracts";
 import { REDACT_LOG_KEYS, DEFAULT_HOST_ID } from "@ancientvoid/contracts";
 import type { WebAuthnConfig } from "./features/identity/presentation/webauthn.ts";
+import type { TokenServiceApi, WebAuthnStoreApi } from "./features/identity/application/api.ts";
 import { authHook, extractToken, type AuthOptions } from "./platform/auth.ts";
 import { createRouteContext, type RouteContext } from "./route-context.ts";
 import { registerRoutes } from "./routes.ts";
@@ -60,7 +61,7 @@ export interface SessionsHttpRegistration {
   registerRoutes(app: FastifyInstance, ctx: RouteContext): void;
   /** Rückgabe: TailAccess (Ticket-Auth für WS). */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- opaque; Composition liefert die echte Klasse
-  registerWs(app: FastifyInstance, opts: { tokens: TokenService; metrics?: HubMetrics }): any;
+  registerWs(app: FastifyInstance, opts: { tokens: TokenServiceApi; metrics?: HubMetrics }): any;
 }
 
 export interface HubAppDeps {
@@ -95,7 +96,9 @@ export interface HubAppDeps {
   sessionsFeature?: SessionsHttpRegistration;
   /** EPIC-P101 T101.21: Auth-Port (E2); Default in createRouteContext. */
   sessionAuth?: SessionAuth;
-  tokens: TokenService;
+  tokens: TokenServiceApi;
+  /** EPIC-P106 T106.42: der eine Datenbankgriff der Composition (fleet, Entwürfe, Auth). */
+  db: HubDatabase;
   registry: AdapterRegistry;
   auth: AuthOptions;
   pwaDir?: string;
@@ -144,7 +147,7 @@ export interface HubAppDeps {
   operations?: OperationStore;
   /** T2.5: optional — omitting it disables the /api/webauthn/* and
    * /api/approvals/:id/webauthn/* routes (501, not a crash). */
-  webauthn?: { store: WebAuthnStore; config: WebAuthnConfig };
+  webauthn?: { store: WebAuthnStoreApi; config: WebAuthnConfig };
   /** T3.9: local-only storage root for the prompt-optimizer learning-loop
    * feedback file. Omitting it disables POST /api/prompt-optimizer/
    * feedback (501) — same optional pattern as approvals/webauthn above. */
@@ -253,7 +256,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
     const { warnings } = await discoverProjects(projectRoots);
     for (const w of warnings) app.log.warn(w);
   }
-  const fleet = wireFleet({ db: deps.tokens.database, tokens: deps.tokens, ...(deps.fleet ? { api: deps.fleet } : {}) });
+  const fleet = wireFleet({ db: deps.db, tokens: deps.tokens, ...(deps.fleet ? { api: deps.fleet } : {}) });
   const hostId = deps.hostId ?? DEFAULT_HOST_ID;
   const routeDeps = { ...deps, projectRoots, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots) };
   registerRoutes(app, routeDeps);

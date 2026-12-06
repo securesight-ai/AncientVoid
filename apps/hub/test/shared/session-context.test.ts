@@ -13,7 +13,6 @@ import {
   AdapterRegistry,
   EventStore,
   HubDatabase,
-  TokenService,
 } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import {
@@ -22,6 +21,7 @@ import {
 } from "../../src/shared/session/index.ts";
 import { createRouteContext } from "../../src/route-context.ts";
 import { createSessionManager } from "../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../src/features/identity/infrastructure/tokens.ts";
 
 const dirs: string[] = [];
 afterEach(async () => {
@@ -107,7 +107,7 @@ describe("T101.21 SessionContext (shared/session Port)", () => {
       const rec = await manager.create({ adapter: "idle", project: dir });
       const ctx = createRouteContext({
         session: manager,
-        tokens,
+        db, tokens,
         registry,
         // EPIC-P106 T106.20: RouteDeps verlangt die Planer-API — hier mit offenem Tor (kein Modell im Spiel).
         skills: createSkillsFeature({ projectRoots: [] }),

@@ -5,8 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, policyFor, type Adapter } from "@ancientvoid/contracts";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, ApprovalService, AttachmentStore, EventStore, HubDatabase, SettingsStore, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, AttachmentStore, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
 import { collectArtifacts, snapshotArtifact, namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../../../src/composition/artifacts.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
@@ -92,7 +93,7 @@ describe("Ergebnis sichern: Route, Policy, Freigabe (EPIC-P92 T92.7)", () => {
       artifacts: { collect: collectArtifacts, snapshot: (input) => snapshotArtifact({ attachments, ...input }) },
       toolPermissions: { approvals, timeoutMs: 1000 },
     });
-    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false }, hostId: "testhost", projectRoots: [], attachments, settings: new SettingsStore(db) });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false }, hostId: "testhost", projectRoots: [], attachments, settings: new SettingsStore(db) });
     await app.listen({ port: 0, host: "127.0.0.1" });
     const projekt = join(dir, "projekt");
     await mkdir(projekt, { recursive: true });

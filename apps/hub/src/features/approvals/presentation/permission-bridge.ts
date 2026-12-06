@@ -2,7 +2,16 @@ import { chmod, mkdir, writeFile, access } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BRIDGE_TOKEN_PREFIX } from "@ancientvoid/contracts";
-import type { TokenService } from "@ancientvoid/core";
+
+/**
+ * EPIC-P106 T106.42 (D1): `identity` ist ein eigenes Feature und darf hier nicht importiert
+ * werden. Die Brücke erklärt deshalb, was sie von den Geräte-Token tatsächlich verlangt.
+ */
+interface TokenVerwaltung {
+  list(): { label: string }[];
+  revoke(label: string): number;
+  issue(label: string, capabilities?: readonly string[]): { token: string; label: string };
+}
 
 const BRIDGE_MAIN = fileURLToPath(new URL("../../../../../gateway-mcp/src/permission-main.ts", import.meta.url));
 
@@ -15,7 +24,7 @@ const PERMISSION_PROMPT_TOOL = "mcp__ancientvoid__permission";
  * never on a command line. After a hub restart the file and its token stay
  * valid, so a claude turn that survived (ADR-0014) keeps asking the same way.
  */
-export function createPermissionBridge(opts: { tokens: TokenService; hubUrl: string; dir: string }) {
+export function createPermissionBridge(opts: { tokens: TokenVerwaltung; hubUrl: string; dir: string }) {
   return async (sessionId: string): Promise<{ mcpConfigPath: string; toolName: string }> => {
     const label = `${BRIDGE_TOKEN_PREFIX}${sessionId}`;
     const path = join(opts.dir, `${sessionId}.mcp.json`);

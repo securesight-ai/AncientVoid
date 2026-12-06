@@ -3,11 +3,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { EventStore, AdapterRegistry, HubDatabase, TokenService } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../src/app.ts";
 import { createSessionsFeature } from "../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../src/features/identity/infrastructure/tokens.ts";
 
 
 /**
@@ -35,7 +36,7 @@ describe("policy: unattributable token (BUG-0108)", () => {
     agentToken = tokens.issue("agent:test").token;
     emptyToken = tokens.issue("").token; // direct via TokenService — the API path requires min(1)
     app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
-      tokens,
+      db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       store,

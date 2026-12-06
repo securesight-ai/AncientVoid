@@ -6,12 +6,13 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { FastifyInstance } from "fastify";
 import { basicFeatures, type Adapter, type AdapterContext, type SteerInput } from "@ancientvoid/contracts";
-import { EventStore, AdapterRegistry, HubDatabase, TokenService, ReviewStore } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase, ReviewStore } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { resetDiffCacheForTests } from "../../../src/features/reviews/presentation/reviews.routes.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 const execAsync = promisify(execFile);
@@ -82,7 +83,7 @@ describe("reviews routes (integration)", () => {
     const tokens = new TokenService(db);
     const issued = tokens.issue("test-device").token;
     const built = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
-      tokens,
+      db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       store,

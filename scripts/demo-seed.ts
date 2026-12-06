@@ -17,7 +17,8 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, MediaJobs, OperationStore, SessionManager, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, MediaJobs, OperationStore, SessionManager } from "@ancientvoid/core";
+import { wireIdentity } from "../apps/hub/src/composition/identity.ts";
 import { FleetStore } from "../apps/hub/src/features/fleet/infrastructure/fleet-store.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
@@ -142,12 +143,12 @@ async function main() {
                                         adapters: registry,
                                         workers: new ProcessRunner(),
                                       });
-  const tokens = new TokenService(db);
+  const tokens = wireIdentity(db).tokens;
   const { token } = tokens.issue("demo-camera");
   const fleet = new FleetStore(db, tokens);
   const attachments = new AttachmentStore(db, join(root, "attachments"));
   const media = new MediaJobs(db, { dir: join(root, "media"), attachments, log: () => undefined });
-  const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "demo-hub", fleet, media: { media, capabilities: { stt: false, summary: false, vision: false } }, pwaDir: pwaDistDir() });
+  const app = await createHubApp({ db, session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "demo-hub", fleet, media: { media, capabilities: { stt: false, summary: false, vision: false } }, pwaDir: pwaDistDir() });
 
 
   await seedDemoHub(app, token, fleet, sessions, workspace);

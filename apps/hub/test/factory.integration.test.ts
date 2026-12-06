@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import type { FastifyInstance } from "fastify";
 import type { SessionManager } from "@ancientvoid/core";
-import { EventStore, HubDatabase, LoopRegistry, AdapterRegistry, TokenService, loopAsAdapter, WorktreeManager } from "@ancientvoid/core";
+import { EventStore, HubDatabase, LoopRegistry, AdapterRegistry, loopAsAdapter, WorktreeManager } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createLoopConnector } from "@ancientvoid/loop-securesight-factory";
@@ -14,6 +14,7 @@ import { createHubApp } from "../src/app.ts";
 import { standIn } from "../../../e2e/support/stand-in.ts";
 import { createSessionsFeature } from "../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../src/features/identity/infrastructure/tokens.ts";
 
 
 /**
@@ -70,7 +71,7 @@ describe("Factory-Start (T26.5, ADR-0043)", () => {
     token = tokens.issue("test-device").token;
     app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       hostId: "factory-host",
-      tokens,
+      db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       store,
@@ -181,7 +182,7 @@ describe("Factory-Start (T26.5, ADR-0043)", () => {
     const sessions2 = createSessionManager({ db: db2, events: store2, adapters: registry2, workers: new ProcessRunner() });
     const tokens2 = new TokenService(db2);
     const token2 = tokens2.issue("test-device-2").token;
-    const app2 = await createHubApp({
+    const app2 = await createHubApp({ db: db2, 
       session: sessions2, sessionsFeature: createSessionsFeature({ api: sessions2 }),
       tokens: tokens2,
       registry: registry2,

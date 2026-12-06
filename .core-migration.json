@@ -84,6 +84,7 @@
     "packages/core/test/modules/discovery/dedupe.test.ts",
     "packages/core/test/modules/gatekeeper/gatekeeper.test.ts",
     "packages/core/test/modules/harness/features.test.ts",
+    "packages/core/test/modules/identity/tokens.test.ts",
     "packages/core/test/modules/loops/dark-recovery.test.ts",
     "packages/core/test/modules/notifications/notifications.test.ts",
     "packages/core/test/modules/observability/health.test.ts",

@@ -4,13 +4,14 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, BrowserService, EventStore, HubDatabase, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, BrowserService, EventStore, HubDatabase } from "@ancientvoid/core";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 /** EPIC-P39 (ADR-0059): Auth, Menschen-only, Eingabevalidierung und ehrliche Nichtverfügbarkeit des Browser-Arbeitsplatzes. */
@@ -44,7 +45,7 @@ describe("browser routes (EPIC-P39)", () => {
                                     workers: new ProcessRunner(),
                                   });
     const browser = new BrowserService({ dataDir: join(dir, "data"), portsFor: async () => [], launcher: async () => { throw new Error("Executable doesn't exist (Test)"); } });
-    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, browser, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data") });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, browser, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data") });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
     const created = await sessions.create({ adapter: "dummy", project });

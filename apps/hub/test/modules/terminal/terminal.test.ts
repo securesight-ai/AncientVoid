@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import WebSocket from "ws";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, EventStore, HubDatabase, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
@@ -14,7 +14,7 @@ import { splitBacklog, tailWellFormed } from "../../../src/features/terminal/pre
 import * as pty from "../../../src/features/terminal/presentation/pty-resize.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
-
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 /** Wartet, bis die Bedingung steht — ohne feste Pausen. */
 async function until(check: () => boolean, label = "Bedingung", ms = 10_000): Promise<void> {
@@ -43,7 +43,7 @@ describe("terminal routes (ADR-0087)", () => {
                                     workers: new ProcessRunner(),
                                   });
     app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
-      tokens,
+      db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       terminals: [
@@ -371,7 +371,7 @@ describe("terminal routes (ADR-0087)", () => {
                                     workers: new ProcessRunner(),
                                   });
     app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
-      tokens,
+      db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
     });
@@ -398,7 +398,7 @@ describe("terminal routes (ADR-0087)", () => {
                                     workers: new ProcessRunner(),
                                   });
     app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
-      tokens,
+      db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       terminals: [{ id: "split", label: "Split", local: true, shell: split }],
