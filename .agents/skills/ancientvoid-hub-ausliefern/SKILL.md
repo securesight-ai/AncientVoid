@@ -148,6 +148,16 @@ npm run --silent hubctl -- token issue kratz --db /tmp/av-kratze/data/hub.db
   `apps/pwa/dist` wird vom Hub direkt von der Platte bedient — ein Bau aus dem Feature-Zweig ist
   sofort sichtbar. Nach dem Merge deshalb aus `main` neu bauen und neu starten, sonst sind
   `pwaSha` und `runtimeSha` nicht deckungsgleich mit der gelieferten Oberfläche.
+- **Ein getrackter Pfad namens `node_modules` vergiftet jeden Pull (gemessen 06.12.2026).** Ein
+  Symlink `node_modules` (nicht das Verzeichnis) kann in den Index geraten, weil `.gitignore` nur
+  `node_modules/` **mit** Schrägstrich kannte — der matcht Verzeichnisse, keine Symlinks. Beim Pull
+  ersetzt git dann das echte Verzeichnis durch den Link: Hub stirbt mit
+  `ERR_MODULE_NOT_FOUND: Cannot find package '@ancientvoid/core'`, health 000,
+  `activating (auto-restart) … status=1/FAILURE`. Heilung: Link löschen, `npm install
+  --no-audit --no-fund` (668 Pakete in 4 s), `systemctl --user restart`, dann drei Shas prüfen.
+  Vorbeugung: in Worktrees **nie** `git add -A` benutzen, nachdem `node_modules` verlinkt wurde
+  (Arbeitsbäume statt Link mit `cp -al <main>/node_modules` ausstatten), und `.gitignore` führt die
+  Form **ohne** Schrägstrich.
 - **Gate-Ausgangswerte: nie `$?` nach einer Pipe lesen.** `npm run -s check:knip | tail -4`
   liefert den Code von `tail` — alle 13 Gates wirkten grün, während knip in CI rot war.
   Richtig: `npm run -s check:knip >/tmp/g.log 2>&1; echo $?`.
