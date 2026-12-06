@@ -16,13 +16,12 @@ import type { ApprovalService } from "../approvals/index.ts";
 import { createConsoleLogger } from "../../platform/index.ts";
 import type { ResumableAdapter } from "../../platform/index.ts";
 import { EVAL_COMPLETE_EVENT, EvalResult, type EvalRunInput } from "@ancientvoid/contracts";
-import { measureEvaluationPhase, readEvaluation, TurnMetricStore } from "../runs/index.ts";
 import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "./domain/handover.ts";
 import { createSessionQueue, systemClock, type SessionQueue } from "./session-queue.ts";
 import { askTitleModel } from "./session-title.ts";
 import type { SessionTokenTotals } from "./token-totals.ts";
 import { WRITER_LEASE_MS, type SteerMeta, type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, TURN_END_SETTLE_MS, activityOf, VALID_TRANSITIONS, DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS } from "./session-state.ts";
-import type { AccessHinweise, AdapterPort, ArtifactSammler, GeheimnisGehalten, InferenzPforte, NotificationDraft, SessionCollaborators, SessionRepository, TitleModelConfig } from "./application/ports.ts";
+import type { AccessHinweise, AdapterPort, ArtifactSammler, GeheimnisGehalten, InferenzPforte, NotificationDraft, SessionCollaborators, SessionRepository, TitleModelConfig, TurnMesswerte, TurnZusammenfassung } from "./application/ports.ts";
 import { SessionQueries, type AdapterUsageSnapshot } from "./application/session-queries.ts";
 import { SqliteSessionRepository } from "./infrastructure/sqlite-session-repository.ts";
 import type { SessionManagerOptions } from "./session-manager-options.ts";
@@ -109,7 +108,7 @@ export abstract class SessionManagerRuntime {
   protected readonly queue: SessionQueue;
   protected readonly pforte: InferenzPforte | undefined;
   private readonly recordingEvaluations = new Set<string>();
-  private readonly turnMetricStore: TurnMetricStore;
+  private readonly turnMetricStore: TurnMesswerte;
   private readonly titleModel: TitleModelConfig | undefined;
   protected readonly draining = new Set<string>();
   protected readonly reportingSinks: ReportingSink[];
@@ -184,7 +183,7 @@ export abstract class SessionManagerRuntime {
         if (modell !== null && this.pforte?.schluessel(modell) === schluessel) this.scheduleDrain(s.record.id);
       }
     });
-    this.turnMetricStore = new TurnMetricStore(db);
+    this.turnMetricStore = this.collaborators.runs.turnMetrics(db);
     this.mirrorDataDir = mirrorDataDir;
     this.db = db;
     this.store = store;
@@ -199,6 +198,7 @@ export abstract class SessionManagerRuntime {
       worktrees: worktrees ?? undefined,
       usageByAdapter: this.usageByAdapter,
       turnMetricStore: this.turnMetricStore,
+      runs: this.collaborators.runs,
     });
     this.worktrees = worktrees ?? undefined;
     this.approvals = approvals ?? undefined;
@@ -944,12 +944,12 @@ export abstract class SessionManagerRuntime {
     return this.queries.turnMetrics(sessionId);
   }
 
-  turnMetricsSummary(): ReturnType<TurnMetricStore["summary"]> {
+  turnMetricsSummary(): TurnZusammenfassung[] {
     return this.queries.turnMetricsSummary();
   }
 
   evaluation(sessionId: string): Promise<EvalResult | null> {
-    return readEvaluation(this.store, sessionId);
+    return this.collaborators.runs.readEvaluation(this.store, sessionId);
   }
 
   /**
@@ -963,7 +963,7 @@ export abstract class SessionManagerRuntime {
     const todo = stopped.filter((record) => !this.evaluationScan.has(record.id));
     for (let index = 0; index < todo.length; index += 8) {
       await Promise.all(todo.slice(index, index + 8).map(async (record) => {
-        this.evaluationScan.set(record.id, await readEvaluation(this.store, record.id));
+        this.evaluationScan.set(record.id, await this.collaborators.runs.readEvaluation(this.store, record.id));
       }));
     }
     return stopped.flatMap((record) => this.evaluationScan.get(record.id) ?? []);
@@ -983,7 +983,7 @@ export abstract class SessionManagerRuntime {
       const phases = await Promise.all(input.phases.map(async (phase) => {
         const record = this.get(phase.sessionId);
         if (!record || record.status !== "stopped") throw new Error("Evaluation phases must be stopped before recording");
-        return measureEvaluationPhase(phase, record, await this.store.replay(record.id), input.outcome);
+        return this.collaborators.runs.measureEvaluationPhase(phase, record, await this.store.replay(record.id), input.outcome);
       }));
       if (phases[0] && phases[1] && phases[0].endedAt > phases[1].startedAt) {
         throw new Error("Evaluation plan must finish before the build begins");

@@ -8,19 +8,23 @@ import type {
   ArtifactRef,
   DiscoveredSession,
   EmittedEvent,
+  EvalResult,
+  EvalRunInput,
   HarnessFeatures,
   HubNotification,
   NormalizedEvent,
   NotificationAction,
   NotificationLevel,
   NotificationMessageKey,
+  RunEstimate,
   SecretHold,
   SessionRecord,
   SessionSpec,
   SteerInput,
+  TurnMetric,
   WorkerRunner,
 } from "@ancientvoid/contracts";
-import type { EventStore } from "../../../platform/index.ts";
+import type { EventStore, HubDatabase } from "../../../platform/index.ts";
 import type { ApprovalService } from "../../approvals/index.ts";
 import type { WorktreeManager } from "../../workspace/index.ts";
 import type { Clock } from "../domain/clock.ts";
@@ -179,6 +183,13 @@ export interface SessionCollaborators {
     accessHint(state: AccessState, command: string): string | null;
     notices(options: { file: { state(): AccessState }; told(sessionId: string, kind: string, name: string): boolean }): AccessHinweise;
   };
+  /** EPIC-P106 T106.4 Teil 3: Zug-Messwerte und Auswertung (Implementierung: runs). */
+  runs: {
+    turnMetrics(db: HubDatabase): TurnMesswerte;
+    deriveTurnMetrics(events: readonly NormalizedEvent[], who: { sessionId: string; adapter: string; model: string | null }): TurnMetric[];
+    readEvaluation(store: EventLog, sessionId: string): Promise<EvalResult | null>;
+    measureEvaluationPhase(phase: EvalRunInput["phases"][number], session: SessionRecord, events: readonly NormalizedEvent[], outcome?: EvalRunInput["outcome"]): EvalResult["phases"][number];
+  };
 }
 
 /**
@@ -193,4 +204,21 @@ export interface GeheimnisGehalten extends SecretHold {
 /** Zugangs-Meldungen aus den Ereignissen eines Zugs. Implementierung: `access.AccessNotices`. */
 export interface AccessHinweise {
   for(sessionId: string, events: readonly EmittedEvent[]): EmittedEvent[];
+}
+
+/** Zug-Messwerte lesen und fortschreiben. Implementierung: `runs.TurnMetricStore`. */
+export interface TurnMesswerte {
+  estimate(adapter: string, model: string | null, sessionId?: string): RunEstimate;
+  listBySession(sessionId: string): TurnMetric[];
+  summary(): TurnZusammenfassung[];
+  hasSession(sessionId: string): boolean;
+  replaceSession(sessionId: string, turns: readonly TurnMetric[]): void;
+}
+
+/** Zugdauer je Adapter und Modell — die Liste der Übersichtsseite. */
+export interface TurnZusammenfassung {
+  adapter: string;
+  model: string | null;
+  turns: number;
+  medianMs: number | null;
 }

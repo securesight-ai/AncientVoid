@@ -16,6 +16,8 @@ export type {
   EventLog,
   Notifier,
   SessionRepository,
+  TurnMesswerte,
+  TurnZusammenfassung,
   WorkerPort,
   Workplace,
 } from "./application/ports.ts";

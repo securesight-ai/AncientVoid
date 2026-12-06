@@ -15,10 +15,9 @@ import {
 } from "@ancientvoid/contracts";
 import type { EventStore } from "../../../platform/index.ts";
 import type { WorktreeManager } from "../../workspace/index.ts";
-import { deriveTurnMetrics, type TurnMetricStore } from "../../runs/index.ts";
 import { createTokenTally, type SessionTokenTotals } from "../token-totals.ts";
 import type { LiveSession } from "../session-state.ts";
-import type { SessionRepository } from "./ports.ts";
+import type { SessionCollaborators, SessionRepository, TurnMesswerte, TurnZusammenfassung } from "./ports.ts";
 
 /** Account-level usage/quota snapshot (ADR-0004) — keyed by adapter id. */
 export interface AdapterUsageSnapshot {
@@ -33,7 +32,8 @@ export interface SessionQueriesDeps {
   store: EventStore;
   worktrees: WorktreeManager | undefined;
   usageByAdapter: Map<string, AdapterUsageSnapshot>;
-  turnMetricStore: TurnMetricStore;
+  turnMetricStore: TurnMesswerte;
+  runs: SessionCollaborators["runs"];
 }
 
 export class SessionQueries {
@@ -122,7 +122,7 @@ export class SessionQueries {
     return this.deps.turnMetricStore.listBySession(sessionId);
   }
 
-  turnMetricsSummary(): ReturnType<TurnMetricStore["summary"]> {
+  turnMetricsSummary(): TurnZusammenfassung[] {
     return this.deps.turnMetricStore.summary();
   }
 
@@ -140,7 +140,7 @@ export class SessionQueries {
   async recordTurnMetrics(sessionId: string): Promise<void> {
     const record = this.deps.live.get(sessionId)?.record ?? this.list().find((r) => r.id === sessionId);
     if (!record) return;
-    const turns = deriveTurnMetrics(await this.deps.store.replay(sessionId), {
+    const turns = this.deps.runs.deriveTurnMetrics(await this.deps.store.replay(sessionId), {
       sessionId,
       adapter: record.adapter,
       model: record.model,
