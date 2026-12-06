@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { DISPLAY_ANSWER_CAPABILITY } from "@ancientvoid/contracts";
-import { HubDatabase, TokenService } from "../../../src/index.ts";
+import { HubDatabase, TokenService } from "../../../../../packages/core/src/index.ts";
 
 /** EPIC-P43 T43.10 (ADR-0066): Fähigkeiten hängen am einzelnen Token, Standard aus. */
 describe("token capabilities (ADR-0066)", () => {
