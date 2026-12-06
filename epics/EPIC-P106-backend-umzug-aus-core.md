@@ -369,7 +369,7 @@ Lauf dort mit „wartet auf Mensch“.
 - [ ] **T106.14** Umzug `gatekeeper` (301 Z., 2 Testdateien, 16 Tests) → neues `features/gatekeeper`; Ports für `inference`. · Umzug=gatekeeper · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.15** Umzug `graph` (314 Z., 2 Testdateien, 20 Tests) → `features/graph`; Ports für `diagnostics`. · Umzug=graph · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.16** Umzug `reviews` (346 Z., 3 Testdateien, 29 Tests) → `features/reviews`. · Umzug=reviews · Wer=Jan → AC-P106-5/6/7/8
-- [ ] **T106.17** Umzug `artifacts` (352 Z., 3 Testdateien, 14 Tests) → neues `features/artifacts`; Ports für `attachments`, `code`. · Umzug=artifacts · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8
+- [x] **T106.17** Umzug `artifacts` (352 Z., 3 Testdateien, 14 Tests) → neues `features/artifacts`; Ports für `attachments`, `code`. · Umzug=artifacts · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/843 @95b90cd87b8aa45b400221169c9e79042081d606 (Mensch: Jan; der Stack #843 unter #845 landete mit dessen Merge-Commit)
 - [ ] **T106.18** Umzug `loops` (418 Z., 8 Testdateien, 46 Tests) → `features/loops`; Ports für `harness`. · Umzug=loops · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.19** Umzug `knowledge` (421 Z., 2 Testdateien, 36 Tests) → `features/knowledge`; Ports für `approvals`. · Umzug=knowledge · Wer=Jan → AC-P106-5/6/7/8
 - [x] **T106.20** Umzug `commands` (525 Z., 2 Testdateien, 8 Tests) → `features/commands`; Ports für `inference`. · Umzug=commands · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/841 @8c60197041cec71c8ff2ad073434bd283a17917d (Mensch: Jan)
@@ -377,7 +377,7 @@ Lauf dort mit „wartet auf Mensch“.
 - [ ] **T106.22** Umzug `aimetrics` (582 Z., 5 Testdateien, 30 Tests) → `features/aimetrics`. · Umzug=aimetrics · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.23** Umzug `team` (703 Z., 8 Testdateien, 49 Tests) → `features/team`. · Umzug=team · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.24** Umzug `browser` (704 Z., 3 Testdateien, 29 Tests) → `features/browser`. · Umzug=browser · Wer=Jan → AC-P106-5/6/7/8
-- [ ] **T106.25** Umzug `skills` (748 Z., 4 Testdateien, 30 Tests) → neues `features/skills`. · Umzug=skills · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8
+- [x] **T106.25** Umzug `skills` (748 Z., 4 Testdateien, 30 Tests) → neues `features/skills`. · Umzug=skills · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/845 @95b90cd87b8aa45b400221169c9e79042081d606 (Mensch: Jan)
 - [ ] **T106.26** Umzug `dark-factory` (751 Z., 2 Testdateien, 29 Tests) → neues `features/dark-factory`; Ports für `entire`, `fabric`. · Umzug=dark-factory · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.27** Umzug `statistics` (828 Z., 8 Testdateien, 42 Tests) → `features/statistics`; Ports für `runs`. · Umzug=statistics · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.28** Umzug `swarm` (831 Z., 3 Testdateien, 48 Tests) → `features/swarm`. · Umzug=swarm · Wer=Jan → AC-P106-5/6/7/8
