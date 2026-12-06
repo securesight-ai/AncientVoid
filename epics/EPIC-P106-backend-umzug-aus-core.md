@@ -415,7 +415,7 @@ Lauf dort mit „wartet auf Mensch“.
 
 ##### Die Kleinen unter 350 Zeilen (M3-Rest, nach T106.43 nachgezählt)
 
-- [x] **T106.70** Umzug `desktop` (211 Z., 1 Testdatei, 8 Tests) → `features/desktop`; Hafen `DesktopDb`
+- [ ] **T106.70** Umzug `desktop` (211 Z., 1 Testdatei, 8 Tests) → `features/desktop`; Hafen `DesktopDb`
   statt Kern-Datenbank, Composition-Bindung `wireDesktop`. · Umzug=desktop → AC-P106-5/6/7/8
 - [ ] **T106.71** Umzug der übrigen Kleinen: `connections` (289 Z., 1 Referenzierer), `push` (202),
   `gatekeeper` (297), `graph` (333), `reviews` (343), `player` (346). · Umzug je Modul → AC-P106-5/6/7/8
