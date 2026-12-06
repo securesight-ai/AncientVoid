@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { EventStore } from "../../../../../packages/core/src/platform/eventstore.ts";
 import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
 import { AdapterRegistry } from "../../../../../packages/core/src/modules/harness/registry.ts";
-import { collectHealth } from "../../../../../packages/core/src/modules/observability/health.ts";
+import { collectHealth } from "../../../src/features/observability/application/health.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";

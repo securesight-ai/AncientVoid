@@ -2,8 +2,8 @@ import { getHeapStatistics } from "node:v8";
 import type { HubMemoryCheck } from "@ancientvoid/contracts";
 
 /** Anteil des V8-Heap-Limits, ab dem gewarnt bzw. kritisch gemeldet wird. */
-export const MEMORY_WARN_RATIO = 0.6;
-export const MEMORY_CRITICAL_RATIO = 0.8;
+const MEMORY_WARN_RATIO = 0.6;
+const MEMORY_CRITICAL_RATIO = 0.8;
 
 const MB = 1024 * 1024;
 

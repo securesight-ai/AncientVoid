@@ -4,7 +4,6 @@ export * from "./modules/workspace/index.ts";
 export * from "./modules/access/index.ts";
 export * from "./modules/skills/index.ts";
 export * from "./modules/sessions/index.ts";
-export * from "./modules/observability/index.ts";
 export * from "./modules/discovery/index.ts";
 export * from "./modules/harness/index.ts";
 export * from "./modules/approvals/index.ts";

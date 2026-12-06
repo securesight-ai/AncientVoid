@@ -2,13 +2,13 @@ import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { TeamPairingService } from "./features/team/presentation/team-pairing-service.ts";
 import { resolve, sep } from "node:path";
 import type { FastifyRequest } from "fastify";
-import type { AccessWatch, ClaudeLive, PlannerModelConfig, SettingsStore, AttachmentStore, SessionsService, TokenService, AdapterRegistry, ApprovalService, OperationStore, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, AiMetricsSampler, HostMetricsService, InferenceTracker, MainSyncSettingsService, ScanService } from "@ancientvoid/core";
+import type { AccessWatch, ClaudeLive, PlannerModelConfig, SettingsStore, AttachmentStore, SessionsService, TokenService, AdapterRegistry, ApprovalService, OperationStore, WebAuthnStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, AiMetricsSampler, HostMetricsService, InferenceTracker, MainSyncSettingsService, ScanService } from "@ancientvoid/core";
 import { KnowledgeService, nativeOpenCommand, scanProjectSkills, ensureBaseSkills, LoopRegistry, type SessionTextIndex } from "@ancientvoid/core";
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
 import { DEFAULT_HOST_ID } from "@ancientvoid/contracts";
-import type { AccessState, ActionDefinition, HubMetrics, DiscoverySource, SessionRecord } from "@ancientvoid/contracts";
+import type { AccessState, ActionDefinition, HubMetrics, HubHealthReport, HubMemoryCheck, DiscoverySource, SessionRecord } from "@ancientvoid/contracts";
 import { TMUX_PREFIX } from "@ancientvoid/workers";
 import { extractToken } from "./platform/auth.ts";
 import { createWebAuthnRoutes, type WebAuthnConfig } from "./features/identity/presentation/webauthn.ts";
@@ -19,6 +19,18 @@ import {
 } from "./shared/session/index.ts";
 
 /** Ein Peer, wie die lesenden Routen ihn ansprechen: Adresse und Kopplungs-Token. */
+/** T106.9: Probe-Form des EventStores — formerly the core’s HealthStore type. */
+export type HealthStorePort = { probe(): Promise<void> };
+
+/** T106.9: Input des Health-Sammlers — die gebundene Funktion kommt aus der Composition (observability). */
+export interface CollectHealthInput {
+  startedAt: number;
+  sessions: SessionsService;
+  registry: AdapterRegistry;
+  store?: HealthStorePort;
+  memory?: () => HubMemoryCheck;
+}
+
 export interface FleetPeerAddress {
   hostId: string;
   url: string;
@@ -70,7 +82,9 @@ export interface RouteDeps {
    * command on a session when the worker runner is genuinely tmux —
    * see HubAppDeps's own doc comment for the full reasoning. */
   workerRunnerKind?: string;
-  store?: HealthStore;
+  store?: HealthStorePort;
+  /** T106.9: die gebundene Observability-Funktion aus der Composition — ohne sie ist /api/health rot, nicht still. */
+  collectHealth?: (input: CollectHealthInput) => Promise<HubHealthReport>;
   metrics?: HubMetrics;
   startedAt?: number;
   /** ADR-0012: external read-only session sources mixed into GET /api/discovery. */

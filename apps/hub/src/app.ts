@@ -7,7 +7,7 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AccessWatch, ClaudeLive, DesktopService, AttachmentStore, PlannerModelConfig, PushService, SettingsStore, SessionsService, SessionTextIndex, TokenService, AdapterRegistry, LoopRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, KnowledgeService, MainSyncSettingsService } from "@ancientvoid/core";
+import type { AccessWatch, ClaudeLive, DesktopService, AttachmentStore, PlannerModelConfig, PushService, SettingsStore, SessionsService, SessionTextIndex, TokenService, AdapterRegistry, LoopRegistry, ApprovalService, WebAuthnStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, KnowledgeService, MainSyncSettingsService } from "@ancientvoid/core";
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
@@ -16,7 +16,8 @@ import type { AccessState, HubMetrics, DiscoverySource } from "@ancientvoid/cont
 import { REDACT_LOG_KEYS, DEFAULT_HOST_ID } from "@ancientvoid/contracts";
 import type { WebAuthnConfig } from "./features/identity/presentation/webauthn.ts";
 import { authHook, extractToken, type AuthOptions } from "./platform/auth.ts";
-import { createRouteContext, type RouteContext } from "./route-context.ts";
+import { createRouteContext, type CollectHealthInput, type HealthStorePort, type RouteContext } from "./route-context.ts";
+import { wireObservability } from "./composition/observability.ts";
 import { registerRoutes } from "./routes.ts";
 import { wireVcs } from "./composition/vcs.ts";
 import { wireGitGraph } from "./composition/git-graph.ts";
@@ -155,7 +156,7 @@ export interface HubAppDeps {
    * fabricated command for a runner that has no attachable pane. */
   workerRunnerKind?: string;
   /** ADR-0010: EventStore probe for /api/health and /api/ready. */
-  store?: HealthStore;
+  store?: HealthStorePort;
   metrics?: HubMetrics;
   startedAt?: number;
   discoverySources?: DiscoverySource[];
@@ -252,7 +253,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   }
   const fleet = wireFleet({ db: deps.tokens.database, tokens: deps.tokens, ...(deps.fleet ? { api: deps.fleet } : {}) });
   const hostId = deps.hostId ?? DEFAULT_HOST_ID;
-  const routeDeps = { ...deps, projectRoots, fleet: fleet.api };
+  const routeDeps = { ...deps, projectRoots, fleet: fleet.api, collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
   registerRoutes(app, routeDeps);
   if (deps.sessionsFeature) {
     deps.sessionsFeature.registerRoutes(app, createRouteContext(routeDeps));

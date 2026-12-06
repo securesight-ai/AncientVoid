@@ -1,18 +1,8 @@
-import type { HubHealthCheck, HubHealthReport, HubHealthStatus } from "@ancientvoid/contracts";
-import { memoryCheck } from "./memory.ts";
-import type { AdapterRegistry } from "../harness/index.ts";
-import type { SessionManager } from "../sessions/index.ts";
+import type { HubHealthCheck, HubHealthReport, HubHealthStatus, HubMemoryCheck } from "@ancientvoid/contracts";
+import type { HealthDeps } from "./ports.ts";
 
-export interface HealthStore {
-  probe(): Promise<void>;
-}
-
-export interface HealthDeps {
-  startedAt: number;
-  sessions: SessionManager;
-  registry: AdapterRegistry;
-  store?: HealthStore;
-}
+/** Fallback ohne injizierten Memory-Port: `ok` ohne Zahlen — der Hub verdrahtet ihn über die Feature-Fabrik. */
+const NO_MEMORY: HubMemoryCheck = { ok: true, level: "ok", heapUsedMb: 0, heapLimitMb: 0, rssMb: 0 };
 
 function asCheck(run: () => void): HubHealthCheck {
   try {
@@ -50,7 +40,7 @@ export async function collectHealth(deps: HealthDeps): Promise<HubHealthReport> 
   }));
 
   let status: HubHealthStatus = "ok";
-  const memory = memoryCheck();
+  const memory = deps.memory ? deps.memory() : NO_MEMORY;
   if (!database.ok || !eventStore.ok) status = "down";
   else if (!memory.ok) status = "degraded";
 

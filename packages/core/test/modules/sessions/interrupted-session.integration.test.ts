@@ -3,8 +3,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type AdapterContext, type AdapterResume, type SessionSummary, type WorkerProcess, type WorkerRunner } from "@ancientvoid/contracts";
-import { AdapterRegistry, EventStore, HubDatabase, ApprovalService, buildSessionSummary } from "../../../src/index.ts";
-import { createSessionManager } from "../../support/session-manager.ts";
+import { AdapterRegistry, EventStore, HubDatabase, ApprovalService } from "../../../src/index.ts";
+import { createSessionManager, buildSessionSummary } from "../../support/session-manager.ts";
 
 const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => { for (const dispose of cleanup.splice(0).reverse()) await dispose(); });

@@ -1,5 +1,4 @@
 import type { FastifyInstance } from "fastify";
-import { collectHealth } from "@ancientvoid/core";
 import { FLEET_PROTOCOL_VERSION } from "@ancientvoid/contracts";
 import type { FleetHello } from "@ancientvoid/contracts";
 import type { RouteContext } from "../../../route-context.ts";
@@ -22,6 +21,9 @@ export function registerSystemRoutes(app: FastifyInstance, ctx: RouteContext): v
     serverTime: new Date().toISOString(),
   }));
 
+
+  const collectHealth = deps.collectHealth;
+  if (!collectHealth) throw new Error("registerSystemRoutes: deps.collectHealth fehlt — observability wird über die Composition verdrahtet (T106.9).");
 
   app.get("/api/health", async () =>
     ({ ...await collectHealth({
