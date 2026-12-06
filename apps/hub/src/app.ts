@@ -7,8 +7,10 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AccessWatch, ClaudeLive, DesktopService, AttachmentStore, PlannerModelConfig, PushService, SettingsStore, SessionsService, SessionTextIndex, TokenService, AdapterRegistry, LoopRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, KnowledgeService, MainSyncSettingsService } from "@ancientvoid/core";
+import type { AccessWatch, ClaudeLive, DesktopService, AttachmentStore, PushService, SettingsStore, SessionsService, SessionTextIndex, TokenService, AdapterRegistry, LoopRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, KnowledgeService, MainSyncSettingsService } from "@ancientvoid/core";
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
+import { wireCommands } from "./composition/commands.ts";
+import type { PlannerModelConfig } from "./features/commands/application/model.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
 import { discoverProjects } from "@ancientvoid/core";
@@ -252,7 +254,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   }
   const fleet = wireFleet({ db: deps.tokens.database, tokens: deps.tokens, ...(deps.fleet ? { api: deps.fleet } : {}) });
   const hostId = deps.hostId ?? DEFAULT_HOST_ID;
-  const routeDeps = { ...deps, projectRoots, fleet: fleet.api };
+  const routeDeps = { ...deps, projectRoots, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte) };
   registerRoutes(app, routeDeps);
   if (deps.sessionsFeature) {
     deps.sessionsFeature.registerRoutes(app, createRouteContext(routeDeps));

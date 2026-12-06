@@ -2,6 +2,8 @@
  * EPIC-P101 T101.21 — SessionContext/SessionAuth-Adapter und Route-Kontext.
  */
 import { mkdtemp, rm } from "node:fs/promises";
+import type { CommandsApi } from "../../src/features/commands/application/api.ts";
+import { planCommand } from "../../src/features/commands/application/plan.ts";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -106,6 +108,11 @@ describe("T101.21 SessionContext (shared/session Port)", () => {
         session: manager,
         tokens,
         registry,
+        // EPIC-P106 T106.20: RouteDeps verlangt die Planer-API — hier mit offenem Tor (kein Modell im Spiel).
+        commands: {
+          planCommand: (text, context, data, opts) => planCommand(text, context, data, { ...opts }),
+          hintergrundAnfrage: (_m, _u, _i, _w, ausführen) => ausführen(),
+        } satisfies CommandsApi,
       });
       expect(ctx.session.get(rec.id)?.id).toBe(rec.id);
       expect(ctx.session.workdirOf(rec.id)).toBe(dir);

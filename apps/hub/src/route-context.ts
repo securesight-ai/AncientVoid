@@ -2,7 +2,9 @@ import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { TeamPairingService } from "./features/team/presentation/team-pairing-service.ts";
 import { resolve, sep } from "node:path";
 import type { FastifyRequest } from "fastify";
-import type { AccessWatch, ClaudeLive, PlannerModelConfig, SettingsStore, AttachmentStore, SessionsService, TokenService, AdapterRegistry, ApprovalService, OperationStore, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, AiMetricsSampler, HostMetricsService, InferenceTracker, MainSyncSettingsService, ScanService } from "@ancientvoid/core";
+import type { AccessWatch, ClaudeLive, SettingsStore, AttachmentStore, SessionsService, TokenService, AdapterRegistry, ApprovalService, OperationStore, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, AiMetricsSampler, HostMetricsService, InferenceTracker, MainSyncSettingsService, ScanService } from "@ancientvoid/core";
+import type { CommandsApi } from "./features/commands/application/api.ts";
+import type { PlannerModelConfig } from "./features/commands/application/model.ts";
 import { KnowledgeService, nativeOpenCommand, scanProjectSkills, ensureBaseSkills, LoopRegistry, type SessionTextIndex } from "@ancientvoid/core";
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
@@ -85,6 +87,8 @@ export interface RouteDeps {
   hostLabel?: string;
   /** T9.2: local model for text commands and text edits (ADR-0027). */
   assistantModel?: PlannerModelConfig;
+  /** EPIC-P106 T106.20: die Planer-API mit gebundenem Modell-Tor (composition/commands.ts). */
+  commands: CommandsApi;
   /** T7.6: actions from hub.config.json (`actions`). */
   actions?: ActionDefinition[];
   /** EPIC-P19: Loops (Dark Factory). Ohne Angabe: der Katalog, noch ohne angebundene Connectors. */

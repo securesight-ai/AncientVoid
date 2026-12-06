@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CommandContext } from "@ancientvoid/contracts";
-import { planCommand } from "../../../../../packages/core/src/index.ts";
+import { planCommand } from "../../../src/features/commands/application/plan.ts";
 import { CASES, DATA, type Expect } from "./eval-set.ts";
 
 function verdict(plan: Awaited<ReturnType<typeof planCommand>>, want: Expect): string | null {

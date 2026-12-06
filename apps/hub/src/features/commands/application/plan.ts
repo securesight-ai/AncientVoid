@@ -1,7 +1,8 @@
 import type { CommandContext, CommandPlan } from "@ancientvoid/contracts";
-import { parseCommand, type Intent } from "./parse.ts";
+import { parseCommand, type Intent } from "../domain/parse.ts";
 import { resolveIntent, type ResolveData } from "./resolve.ts";
 import { askPlannerModel, type PlannerModelConfig } from "./model.ts";
+import type { ModellTor } from "./ports.ts";
 
 export type Planned = Omit<CommandPlan, "id" | "createdAt">;
 
@@ -10,7 +11,7 @@ export type Planned = Omit<CommandPlan, "id" | "createdAt">;
  * what the rules do not know. A failing model is a clear message — the
  * buttons keep working (AC-P9-5).
  */
-export async function planCommand(text: string, context: CommandContext, data: ResolveData, opts: { model?: PlannerModelConfig | undefined; answers?: Record<string, string>; intent?: Intent } = {}): Promise<Planned> {
+export async function planCommand(text: string, context: CommandContext, data: ResolveData, opts: { model?: PlannerModelConfig | undefined; answers?: Record<string, string>; intent?: Intent; tor?: ModellTor } = {}): Promise<Planned> {
   const base = { text, context, steps: [] as Planned["steps"], question: null, refusal: null };
   let intent = opts.intent;
   let planner: Planned["planner"] = "rules";
@@ -20,8 +21,12 @@ export async function planCommand(text: string, context: CommandContext, data: R
     if (parsed.kind === "intent") intent = parsed.intent;
   }
   if (!intent && opts.model) {
+    if (!opts.tor) {
+      // Fail loud: ohne gebundenes Tor (composition/commands.ts) darf kein Modell an der Pforte vorbei.
+      return { ...base, planner: "none", refusal: "Kein Modell-Tor gebunden — Planning über das Modell ist abgeschaltet (composition/commands.ts)." };
+    }
     try {
-      intent = (await askPlannerModel(opts.model, text, context)) ?? undefined;
+      intent = (await askPlannerModel(opts.model, text, context, opts.tor)) ?? undefined;
       planner = "model";
     } catch (err) {
       return { ...base, planner: "none", refusal: `Nicht verstanden, und das lokale Modell ist nicht erreichbar (${err instanceof Error ? err.message.slice(0, 60) : "Fehler"}) — bitte über die Knöpfe.` };

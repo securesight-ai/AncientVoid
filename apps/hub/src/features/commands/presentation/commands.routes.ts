@@ -2,7 +2,10 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { CommandContext, TRANSFORMS, type CommandPlan, type PlanStep, type StepResult } from "@ancientvoid/contracts";
-import { hintergrundAnfrage, parseCommand, planCommand, resolveIntent, type Intent, type PlannerModelConfig, type ResolveData } from "@ancientvoid/core";
+import { parseCommand, type Intent } from "../domain/parse.ts";
+import { resolveIntent, type ResolveData } from "../application/resolve.ts";
+import type { CommandsApi } from "../application/api.ts";
+import type { PlannerModelConfig } from "../application/model.ts";
 import type { RouteContext } from "../../../route-context.ts";
 
 /**
@@ -13,6 +16,8 @@ import type { RouteContext } from "../../../route-context.ts";
 export interface CommandDeps {
   /** Local model for plans the rules do not know, and for text edits. */
   model?: PlannerModelConfig;
+  /** EPIC-P106 T106.20: die API mit gebundenem Modell-Tor — verdrahtet in composition/commands.ts. */
+  commands: CommandsApi;
 }
 
 const PLAN_TTL_MS = 10 * 60_000;
@@ -31,7 +36,7 @@ const TRANSFORM_PROMPT: Record<(typeof TRANSFORMS)[number], string> = {
   improve: "Formuliere den Text klarer und präziser als Auftrag an einen Coding-Agenten. Gleiche Sprache, kein neuer Inhalt.",
 };
 
-export function registerCommandRoutes(app: FastifyInstance, ctx: RouteContext, deps: CommandDeps = {}): void {
+export function registerCommandRoutes(app: FastifyInstance, ctx: RouteContext, deps: CommandDeps): void {
   const { callerLabel, hostId: selfHost } = ctx;
   const plans = new Map<string, StoredPlan>();
 
@@ -89,7 +94,7 @@ export function registerCommandRoutes(app: FastifyInstance, ctx: RouteContext, d
       }
       intent = parsed.intent;
     }
-    const planned = await planCommand(body.data.text, body.data.context, data, { model: deps.model, ...(body.data.answers ? { answers: body.data.answers } : {}), ...(intent ? { intent } : {}) });
+    const planned = await deps.commands.planCommand(body.data.text, body.data.context, data, { model: deps.model, ...(body.data.answers ? { answers: body.data.answers } : {}), ...(intent ? { intent } : {}) });
     const plan: CommandPlan = { ...planned, id: randomUUID(), createdAt: new Date().toISOString() };
     plans.set(plan.id, { plan, device: callerLabel(req), results: null });
     for (const [id, p] of plans) if (Date.now() - Date.parse(p.plan.createdAt) > PLAN_TTL_MS) plans.delete(id);
@@ -170,7 +175,7 @@ export function registerCommandRoutes(app: FastifyInstance, ctx: RouteContext, d
     if (!deps.model) return reply.code(501).send({ error: "Kein lokales Modell konfiguriert (assistant/gatekeeper.model) — Text bleibt unverändert." });
     const started = Date.now();
     try {
-      const res = await hintergrundAnfrage(deps.model.pforte, deps.model.model, deps.model.url, "text", "Text umformulieren", () =>
+      const res = await deps.commands.hintergrundAnfrage(deps.model.model, deps.model.url, "text", "Text umformulieren", () =>
         (deps.model!.fetch ?? fetch)(`${deps.model!.url.replace(/\/$/, "")}/chat/completions`, {
           method: "POST",
           signal: AbortSignal.timeout(deps.model!.timeoutMs ?? 30_000),

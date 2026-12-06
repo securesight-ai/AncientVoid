@@ -24,7 +24,6 @@ import {
   type EventStore,
   type HubDatabase,
   type Pforte,
-  type PlannerModelConfig,
   type SessionManagerObservability,
   type SessionManagerOptions,
   type ToolGate,
@@ -33,6 +32,7 @@ import {
 } from "@ancientvoid/core";
 import { relativeDataDir } from "../features/search/presentation/search.ts";
 import { createSessionsFeature, type SessionsFeature } from "../features/sessions/index.ts";
+import type { PlannerModelConfig } from "../features/commands/application/model.ts";
 import {
   sessionAuthFrom,
   type SessionAuth,
