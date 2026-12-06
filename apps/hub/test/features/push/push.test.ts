@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { inQuietHours, pushHostAllowed, type HubNotification } from "@ancientvoid/contracts";
-import { HubDatabase, PushService, SettingsStore, type PushSender } from "../../../src/index.ts";
-import { webPushSender } from "../../../src/modules/push/index.ts";
+import { HubDatabase, PushService, SettingsStore, type PushSender } from "../../../../../packages/core/src/index.ts";
+import { webPushSender } from "../../../../../packages/core/src/modules/push/index.ts";
 
 const sub = (endpoint = "https://fcm.googleapis.com/fcm/send/abc") => ({ endpoint, keys: { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" } });
 const note = (id: number, kind: string): HubNotification => ({ id, sessionId: "s1", level: "warning", title: "Freigabe nötig", detail: "rm -rf dist", kind, createdAt: "x" });
