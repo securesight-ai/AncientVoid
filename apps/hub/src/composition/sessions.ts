@@ -5,6 +5,7 @@
  */
 import { fileURLToPath } from "node:url";
 import { createSessionCollaborators } from "./session-collaborators.ts";
+import { wireObservability } from "./observability.ts";
 import { wireArtifacts } from "./artifacts.ts";
 import type {
   HubNotification,
@@ -15,7 +16,6 @@ import type {
 import {
   OperationStore,
   SessionsService,
-  buildSessionSummary,
   shellWord,
   type AttachmentStore,
   type AdapterRegistry,
@@ -98,7 +98,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     approvals: input.requireStepApprovals ? input.approvals : null,
     dailyCapUsd: input.dailyCapUsd,
     reportingSinks: input.reportingSinks,
-    sessionSummary: buildSessionSummary,
+    sessionSummary: wireObservability().buildSessionSummary,
     observability: input.observability,
     mirrorDataDir: input.mirrorDataDir,
     defaultPermissionMode: input.defaultPermissionMode,

@@ -11,10 +11,9 @@ import type { SessionManager } from "../../../src/modules/sessions/session-manag
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { WorktreeManager } from "../../../src/modules/workspace/worktree.ts";
-import { buildSessionSummary } from "../../../src/modules/observability/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
-import { createSessionManager } from "../../support/session-manager.ts";
+import { createSessionManager, buildSessionSummary } from "../../support/session-manager.ts";
 
 const execFileAsync = promisify(execFile);
 

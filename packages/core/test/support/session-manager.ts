@@ -114,3 +114,7 @@ export function createSessionManager(opts: TestSessionManagerOptions): SessionMa
     collaborators: opts.collaborators ?? testSessionCollaborators(opts.db, opts.events, operations, opts.artifactHelpers),
   });
 }
+
+// T106.9: Observability ist umgezogen — Tests beziehen die gebundene Funktion über diese
+// Test-Hilfe (D3), exakt wie die Collaborators oben.
+export { buildSessionSummary } from "../../../../apps/hub/src/features/observability/domain/digest.ts";
