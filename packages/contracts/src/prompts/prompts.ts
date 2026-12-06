@@ -13,6 +13,23 @@ export interface PromptRecommendation {
   layer?: "base";
 }
 
+/**
+ * EPIC-P106 T106.25: die Katalog-Form, die `/api/skills` liefert — ein Skill, Agent oder
+ * Workflow aus dem Projekt (Workflows haben keinen Adapter-Aufruf, ADR-0005). Sie war im
+ * core-Modul `skills` zu Hause; der Umzug des Moduls nach `features/skills` macht sie zum
+ * geteilten Vertrag, weil die presentation anderer Features (prompts) sie braucht und
+ * Features einander nicht importieren dürfen (D1).
+ */
+export interface SkillOrAgent {
+  kind: "skill" | "agent" | "workflow";
+  name: string;
+  description: string;
+  /** Other skill names this one specializes. Empty means it stands alone. */
+  extends?: string[];
+  /** `base` lives next to every project. Omitted means the skill is in the project. */
+  layer?: "base" | "project";
+}
+
 /** EPIC-P68: one skill/agent/workflow file with the hash an update must present. */
 export interface SkillArtifact {
   kind: PromptRecommendation["kind"];

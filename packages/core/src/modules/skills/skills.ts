@@ -1,29 +1,12 @@
-import type { PromptRecommendation } from "@ancientvoid/contracts";
-export type { PromptRecommendation };
+import type { PromptRecommendation, SkillOrAgent } from "@ancientvoid/contracts";
+export type { PromptRecommendation, SkillOrAgent };
 import { createHash, randomUUID } from "node:crypto";
 import type { Dirent } from "node:fs";
 import { mkdir, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 
-/**
- * T1.5-10 — skill/agent discovery for the launcher overlay. Source is the
- * TARGET PROJECT itself (Nutzer-Rückfrage 1: not a hub-wide registry),
- * scanning the same `.claude/skills/`/`.claude/agents/` convention this
- * very repo uses.
- *
- * Workflows are read from `.claude/workflows/*.md` when that directory
- * exists. ADR-0005 found no adapter invocation for them, so a workflow
- * is never passed as a session arg — the UI puts the name in the prompt.
- */
-export interface SkillOrAgent {
-  kind: "skill" | "agent" | "workflow";
-  name: string;
-  description: string;
-  /** Other skill names this one specializes. Empty means it stands alone. */
-  extends?: string[];
-  /** `base` lives next to every project. Omitted means the skill is in the project. */
-  layer?: "base" | "project";
-}
+/* SkillOrAgent kommt seit T106.25 aus @ancientvoid/contracts (D1: Features importieren
+ * einander nicht; der Katalog ist eine Drahtform zwischen features/skills und features/prompts). */
 
 /**
  * Minimal, line-based frontmatter reader — not a full YAML parser. Almost
