@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Adapter } from "@ancientvoid/contracts";
 import { basicFeatures, MAIN_SYNC_DEFAULTS } from "@ancientvoid/contracts";
-import type { SessionManager} from "../../../src/index.ts";
+import type { SessionManager } from "../../../src/index.ts";
 import { EventStore, HubDatabase, MainSyncEngine, MAIN_SYNC_MERGE_MESSAGE, AdapterRegistry, WorktreeManager } from "../../../src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../support/session-manager.ts";

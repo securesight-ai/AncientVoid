@@ -9,7 +9,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import type { SessionManager} from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
 import { EventStore, AdapterRegistry, HubDatabase, TokenService, ApprovalService, WebAuthnStore } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";

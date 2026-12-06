@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer, type Server } from "node:http";
 import type { EndpointProbe as EndpointProbeView } from "@ancientvoid/contracts";
-import type { SessionManager} from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
 import { AdapterRegistry, EventStore, HubDatabase, SettingsStore, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";

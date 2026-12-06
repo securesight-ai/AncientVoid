@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { LoopConnector, LoopTarget } from "@ancientvoid/contracts";
-import type { SessionManager} from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
 import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, LoopRegistry, TokenService, loopAsAdapter } from "@ancientvoid/core";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createLoopConnector } from "@ancientvoid/loop-ralph-hub";

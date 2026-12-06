@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir, hostname } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import type { SessionManager} from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
 import { AdapterRegistry, EventStore, HubDatabase, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { FLEET_PROTOCOL_VERSION } from "@ancientvoid/contracts";

@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ActivityReport, basicFeatures, type Adapter } from "@ancientvoid/contracts";
-import type { SessionManager} from "../../../src/index.ts";
+import type { SessionManager } from "../../../src/index.ts";
 import { EventStore, HubDatabase, AdapterRegistry } from "../../../src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../support/session-manager.ts";
