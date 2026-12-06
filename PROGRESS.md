@@ -5,13 +5,17 @@
 **Erledigt (verifiziert, gemergt):** T106.17 `artifacts` (PR #843, Merge `95b90cd8`),
 T106.25 `skills` (PR #845, Merge `95b90cd8`) und T106.42 `identity` (PR #847, Merge
 `8a41b05490310ca22394c783cec92d04230d3fc1`) und T106.9 `observability` (Jans PR #838, Merge
-`a889877b7499969826f120736d402fda311b8159`) — dazu T106.4 `sessions` und T106.20 `commands`.
+`a889877b7499969826f120736d402fda311b8159`) und T106.43 `diagnostics` (PR #849, Merge
+`ac6445654f30156d19b80ca0ec5c92652fce8da6`) — dazu T106.4 `sessions` und T106.20 `commands`.
 In der Epics-Checkliste stehen die 40-stelligen Belege (K3 in `scripts/epic-status.mjs` verlangt
 diese Form). T106.42 war der erste Umzug mit einer geteilten Instanz: `get database()` ist aus
 `TokenService` geflogen, die **Composition besitzt die eine Hub-Datenbank** und reicht sie als
 `db` an die Routen (Weg B1).
 
 **In Arbeit (Zweige gepusht, Auto-Merge gestellt, Jan als Reviewer):**
+- Jans Review-Fund zu diesem Zweig ist behoben: die Top-Level-Datei `tty size` war fehlgeleitete
+  PTY-Probe aus den Terminal-Tests (sie tippen `stty size`); sie ist entfernt und steht jetzt in
+  `.gitignore`, damit sie nie wieder in einen Merge gerät.
 - T106.17 `artifacts` → `features/artifacts`, PR https://github.com/securesight-ai/AncientVoid/pull/843
   (Ports `OrdnerDateien`, `AnhangAblage`; verify + gate + alle vier e2e-pr-Shards grün).
 - T106.25 `skills` → `features/skills`, PR https://github.com/securesight-ai/AncientVoid/pull/845

@@ -399,7 +399,7 @@ Lauf dort mit „wartet auf Mensch“.
 #### Welle 2
 
 - [x] **T106.42** Umzug `identity` (186 Z., 1 Testdatei, 5 Tests) → `features/identity`. · Umzug=identity · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/847 @8a41b05490310ca22394c783cec92d04230d3fc1 (Mensch: Jan)
-- [ ] **T106.43** Umzug `diagnostics` (339 Z., 2 Testdateien, 18 Tests) → `features/diagnostics`; Ports für `code`. · Umzug=diagnostics → AC-P106-5/6/7/8
+- [x] **T106.43** Umzug `diagnostics` (339 Z., 2 Testdateien, 18 Tests) → `features/diagnostics`; Ports für `code`. · Umzug=diagnostics · Wer=Kai → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/849 @ac6445654f30156d19b80ca0ec5c92652fce8da6 (Mensch: Jan)
 - [ ] **T106.44** Umzug `harness` (354 Z., 7 Testdateien, 24 Tests) → `features/harness`. · Umzug=harness → AC-P106-5/6/7/8
 - [ ] **T106.45** Umzug `entire` (441 Z., 2 Testdateien, 15 Tests) → `features/entire`. · Umzug=entire → AC-P106-5/6/7/8
 - [ ] **T106.46** Umzug `approvals` (449 Z., 5 Testdateien, 34 Tests) → `features/approvals`. · Umzug=approvals → AC-P106-5/6/7/8
