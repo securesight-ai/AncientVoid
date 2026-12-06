@@ -24,6 +24,14 @@ diese Form). T106.42 war der erste Umzug mit einer geteilten Instanz: `get datab
   Kante in `packages/core/test/support/session-manager.ts` (nach dem Muster
   `skill-chain-double.ts` entkoppeln) und doppelte Hafen-Form (`HealthStorePort` in
   `route-context.ts` gegen `HealthStore` in `features/observability/application/ports.ts`).
+- T106.73 `push` → `features/push` (Zweig gepusht, PR folgt): Dienst in `application/push.service.ts`,
+  Versand-Näht `infrastructure/web-push.sender.ts`, öffentliche Typen `application/api.ts`, vier Häfen
+  in `application/ports.ts` (auch der Textbaum: `ServerMessageRenderer` statt Import aus
+  `modules/notifications` — die Kante war die eigentliche Blockade), Fabrik `createPushFeature(PushPorts)`,
+  Composition `wirePush`. Paketkante wandert mit: `web-push` + `@types/web-push` von core nach apps/hub.
+  Tests 10 + 1 grün, `test/server.test.ts` 50 grün / 1 übersprungen, route-inventar-Guard grün,
+  check:di OK, check:knip 0, check:arch 0 (Baseline um 6 tote Einträge verkleinert),
+  check:core-migration exit=0, typecheck 0.
 - Nächste Kandidaten in M3: T106.43 `diagnostics` (Ports für `code`), T106.44 `harness`; dazu die
   fünf Knoten ohne Kernrest (`intents`, `plugins`, `prompt`, `prompt_packages`, `push`).
 
