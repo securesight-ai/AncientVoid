@@ -3,11 +3,14 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { AdapterRegistry, ApprovalService, AttachmentStore, EventStore, HubDatabase, MediaJobs, SessionManager, SettingsStore, TokenService } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, AttachmentStore, EventStore, HubDatabase, MediaJobs, SettingsStore } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 const FIXTURE = join(import.meta.dirname, "../../../../../packages/core/test/fixtures/media/slides.mp4");
@@ -32,7 +35,7 @@ describe("media routes (T10.5.1/T10.5.6)", () => {
     const tokens = new TokenService(db);
     const settings = new SettingsStore(db);
     const attachments = new AttachmentStore(db, join(dir, "attachments"));
-    sessions = new SessionManager({
+    sessions = createSessionManager({
                                     db: db,
                                     events: new EventStore(join(dir, ".data")),
                                     adapters: registry,
@@ -40,7 +43,7 @@ describe("media routes (T10.5.1/T10.5.6)", () => {
                                   });
     const stt = (async () => new Response(JSON.stringify({ segments: [{ start: 6.1, end: 9, text: "Tests mit npm." }] }), { status: 200 })) as unknown as typeof fetch;
     media = new MediaJobs(db, { dir: join(dir, "media"), attachments, stt: { url: "http://127.0.0.1:1/inference", fetch: stt }, limits: { maxBytes: 200_000 } });
-    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals: new ApprovalService(db), attachments, settings, auth: { tokens, enforceTailnetIdentity: false }, media: { media, capabilities: { stt: true, summary: false, vision: false } } });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals: new ApprovalService(db), attachments, settings, auth: { tokens, enforceTailnetIdentity: false }, media: { media, capabilities: { stt: true, summary: false, vision: false } } });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
   });

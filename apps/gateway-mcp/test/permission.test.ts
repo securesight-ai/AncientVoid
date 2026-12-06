@@ -3,12 +3,14 @@ import { createServer, type Server } from "node:http";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, SessionManager, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, EventStore, HubDatabase } from "@ancientvoid/core";
+import { wireIdentity } from "../../hub/src/composition/identity.ts";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "@ancientvoid/hub";
 import { askHub } from "../src/permission.ts";
 import { createSessionsFeature } from "../../hub/src/features/sessions/index.ts";
+import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
 
 
 /** T7.2: the bridge claude starts — against a real, listening hub. */
@@ -24,15 +26,15 @@ describe("permission bridge (T7.2)", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
     const approvals = new ApprovalService(db);
-    const tokens = new TokenService(db);
-    const sessions = new SessionManager({
+    const tokens = wireIdentity(db).tokens;
+    const sessions = createSessionManager({
       db,
       events: new EventStore(dir),
       adapters: registry,
       workers: new ProcessRunner(),
       toolPermissions: { approvals, timeoutMs: 60_000 },
     });
-    const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } });
+    const app = await createHubApp({ db, session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } });
     await app.listen({ port: 0, host: "127.0.0.1" });
     cleanup.push(async () => {
       await sessions.shutdown();

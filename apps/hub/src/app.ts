@@ -1,22 +1,30 @@
 import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { ActionDefinition } from "@ancientvoid/contracts";
-import type { HostMetricsService, Pforte, PlayerBridge } from "@ancientvoid/core";
+import type { HostMetricsService, Pforte, PlayerBridge, OperationStore,
+} from "@ancientvoid/core";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AccessWatch, ClaudeLive, DesktopService, AttachmentStore, PlannerModelConfig, PushService, SettingsStore, SessionsService, SessionTextIndex, TokenService, AdapterRegistry, LoopRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, KnowledgeService, MainSyncSettingsService } from "@ancientvoid/core";
+import type { AccessWatch, AdapterRegistry, ApprovalService, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DesktopService, DeviceService, FabricService, HubDatabase, KnowledgeService, LoopRegistry, MainSyncSettingsService, ProbeRunner, ProjectTrustStore, PushService, ReviewStore, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
+import { wireCommands } from "./composition/commands.ts";
+import { wireSkills } from "./composition/skills.ts";
+import type { PlannerModelConfig } from "./features/commands/application/model.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
-import { discoverProjects, FleetStore } from "@ancientvoid/core";
+import { discoverProjects } from "@ancientvoid/core";
 import type { AccessState, HubMetrics, DiscoverySource } from "@ancientvoid/contracts";
 import { REDACT_LOG_KEYS, DEFAULT_HOST_ID } from "@ancientvoid/contracts";
 import type { WebAuthnConfig } from "./features/identity/presentation/webauthn.ts";
+import type { TokenServiceApi, WebAuthnStoreApi } from "./features/identity/application/api.ts";
 import { authHook, extractToken, type AuthOptions } from "./platform/auth.ts";
-import { createRouteContext, type RouteContext } from "./route-context.ts";
+import { createRouteContext, type CollectHealthInput, type HealthStorePort, type RouteContext } from "./route-context.ts";
+import { wireObservability } from "./composition/observability.ts";
 import { registerRoutes } from "./routes.ts";
+import { wireVcs } from "./composition/vcs.ts";
+import { wireGitGraph } from "./composition/git-graph.ts";
 import { registerLocalFileRoutes } from "./features/attachments/presentation/local-files.routes.ts";
 import { registerAttachmentRoutes } from "./features/attachments/presentation/attachments.routes.ts";
 import { registerPushRoutes } from "./features/push/presentation/push.routes.ts";
@@ -28,10 +36,18 @@ import { registerMediaRoutes, type MediaRouteDeps } from "./features/media/prese
 import { registerPlayerRoutes } from "./features/player/presentation/player.routes.ts";
 import { registerDesktopRoutes } from "./features/desktop/presentation/desktop.routes.ts";
 import { policyHook } from "./platform/policy.ts";
-import { registerFleetRoutes } from "./features/fleet/presentation/fleet.routes.ts";
+import { wireFleet } from "./composition/fleet.ts";
+import type { FleetApi } from "./features/fleet/application/ports.ts";
 import { registerFleetProxy } from "./features/fleet/presentation/fleet-proxy.ts";
 import { createTailHandler } from "./features/sessions/presentation/ws.ts";
 import type { SessionAuth } from "./shared/session/index.ts";
+
+declare module "fastify" {
+  interface FastifyInstance {
+    /** EPIC-P106 T106.2: jede registrierte Route als `METHOD /pfad`, sortiert — liest der Snapshot-Test. */
+    routeInventory(): string[];
+  }
+}
 
 /** Opaque Vault-HTTP (Composition liefert createVaultFeature); kein Feature-Import hier. */
 export interface VaultHttpRegistration {
@@ -46,7 +62,7 @@ export interface SessionsHttpRegistration {
   registerRoutes(app: FastifyInstance, ctx: RouteContext): void;
   /** Rückgabe: TailAccess (Ticket-Auth für WS). */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- opaque; Composition liefert die echte Klasse
-  registerWs(app: FastifyInstance, opts: { tokens: TokenService; metrics?: HubMetrics }): any;
+  registerWs(app: FastifyInstance, opts: { tokens: TokenServiceApi; metrics?: HubMetrics }): any;
 }
 
 export interface HubAppDeps {
@@ -81,7 +97,9 @@ export interface HubAppDeps {
   sessionsFeature?: SessionsHttpRegistration;
   /** EPIC-P101 T101.21: Auth-Port (E2); Default in createRouteContext. */
   sessionAuth?: SessionAuth;
-  tokens: TokenService;
+  tokens: TokenServiceApi;
+  /** EPIC-P106 T106.42: der eine Datenbankgriff der Composition (fleet, Entwürfe, Auth). */
+  db: HubDatabase;
   registry: AdapterRegistry;
   auth: AuthOptions;
   pwaDir?: string;
@@ -125,9 +143,12 @@ export interface HubAppDeps {
   /** T2.4: optional, mirrors SessionManager's own optional approvals —
    * omitting it disables the /api/approvals routes (501), not a crash. */
   approvals?: ApprovalService;
+  /** T74.6/EPIC-P106 T106.4 (B1): OperationStore der Hub-Laufzeit — sessions hält
+   * ihn nicht mehr; knowledge und scan bekommen genau diese Instanz. */
+  operations?: OperationStore;
   /** T2.5: optional — omitting it disables the /api/webauthn/* and
    * /api/approvals/:id/webauthn/* routes (501, not a crash). */
-  webauthn?: { store: WebAuthnStore; config: WebAuthnConfig };
+  webauthn?: { store: WebAuthnStoreApi; config: WebAuthnConfig };
   /** T3.9: local-only storage root for the prompt-optimizer learning-loop
    * feedback file. Omitting it disables POST /api/prompt-optimizer/
    * feedback (501) — same optional pattern as approvals/webauthn above. */
@@ -141,7 +162,7 @@ export interface HubAppDeps {
    * fabricated command for a runner that has no attachable pane. */
   workerRunnerKind?: string;
   /** ADR-0010: EventStore probe for /api/health and /api/ready. */
-  store?: HealthStore;
+  store?: HealthStorePort;
   metrics?: HubMetrics;
   startedAt?: number;
   discoverySources?: DiscoverySource[];
@@ -152,8 +173,9 @@ export interface HubAppDeps {
   hostId?: string;
   /** 2026-10-26: readable host name for fleet views (defaults to hostname). */
   hostLabel?: string;
-  /** EPIC-P6: invites and paired peers (default: in the token database). */
-  fleet?: FleetStore;
+  /** EPIC-P6: invites and paired peers (default: in the token database). EPIC-P106 T106.6: die API des
+   * Features fleet; fehlt sie, baut createHubApp den Store über wireFleet. */
+  fleet?: FleetApi;
   /** EPIC-P56 T56.3: Statistik-Rollup der Statistik-Seite (ohne Angabe 501). */
   statistics?: StatisticsService;
   /** Suche (Nachschärfe 2026-11-22): Volltextindex über die Sessiontexte.
@@ -197,6 +219,14 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   });
   await app.register(fastifyWebsocket);
 
+  // EPIC-P106 T106.2: Inventar aller Routen, solange sie registriert werden — die Registry (onRoute)
+  // muss vor der ersten Route stehen. Nur der Snapshot-Test liest es; kein HTTP darauf.
+  const inventory: string[] = [];
+  app.addHook("onRoute", (route) => {
+    for (const method of typeof route.method === "string" ? [route.method] : route.method) inventory.push(`${method} ${route.url}`);
+  });
+  app.decorate("routeInventory", () => [...inventory].sort());
+
   // BUG-0115-Klasse: ein JSON-Content-Type ohne Body (DELETE/POST ohne Nutzlast) ist kein 400,
   // sondern „kein Body“ — sonst scheitern Aktionen still im Client.
   const defaultJson = app.getDefaultJsonParser("error", "error");
@@ -227,13 +257,15 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
     const { warnings } = await discoverProjects(projectRoots);
     for (const w of warnings) app.log.warn(w);
   }
-  const fleet = deps.fleet ?? new FleetStore(deps.tokens.database, deps.tokens);
+  const fleet = wireFleet({ db: deps.db, tokens: deps.tokens, ...(deps.fleet ? { api: deps.fleet } : {}) });
   const hostId = deps.hostId ?? DEFAULT_HOST_ID;
-  const routeDeps = { ...deps, projectRoots, fleet };
+  const routeDeps = { ...deps, projectRoots, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
   registerRoutes(app, routeDeps);
   if (deps.sessionsFeature) {
     deps.sessionsFeature.registerRoutes(app, createRouteContext(routeDeps));
   }
+  wireVcs().registerRoutes(app, createRouteContext(routeDeps));
+  wireGitGraph().registerRoutes(app, createRouteContext(routeDeps));
   if (deps.vault) {
     deps.vault.registerRoutes(app, {
       callerLabel(req) {
@@ -261,14 +293,14 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, ...(deps.ttsFetch ? { fetch: deps.ttsFetch } : {}) });
   if (deps.settings) registerInferenceModelRoutes(app, { settings: deps.settings, ...(deps.inferenceFetch ? { fetch: deps.inferenceFetch } : {}), ...(deps.inferenzPforte ? { pforte: deps.inferenzPforte } : {}) });
   registerTerminalRoutes(app, deps.terminals ?? []);
-  registerFleetRoutes(app, { fleet, tokens: deps.tokens, hostId, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });
+  fleet.registerRoutes(app, { tokens: deps.tokens, hostId, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });
   if (deps.sessionsFeature) {
     const tailAccess = deps.sessionsFeature.registerWs(app, {
       tokens: deps.tokens,
       ...(deps.metrics ? { metrics: deps.metrics } : {}),
     });
     registerFleetProxy(app, {
-      fleet,
+      fleet: fleet.api,
       hostId,
       sessions: deps.session,
       tailAccess,

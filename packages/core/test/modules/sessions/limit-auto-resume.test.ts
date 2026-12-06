@@ -3,7 +3,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type AdapterContext, type AdapterResume, type WorkerProcess, type WorkerRunner } from "@ancientvoid/contracts";
-import { AdapterRegistry, EventStore, HubDatabase, SessionManager } from "../../../src/index.ts";
+import { AdapterRegistry, EventStore, HubDatabase } from "../../../src/index.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /**
  * ADR-0076 Nachtrag (Limit-Wiederaufnahme): Starb ein Zug am Kontingent-/
@@ -47,7 +48,7 @@ async function fixture() {
   };
   const registry = new AdapterRegistry();
   registry.register(adapter.id, () => adapter);
-  const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: runner });
+  const manager = createSessionManager({ db: db, events: store, adapters: registry, workers: runner });
   cleanup.push(async () => { await manager.shutdown({ keepWorkers: true }); db.close(); await rm(dir, { recursive: true, force: true }); });
   const record = await manager.create({ adapter: adapter.id, project: dir, prompt: "arbeit" });
   const events = () => manager.tail(record.id, 0);

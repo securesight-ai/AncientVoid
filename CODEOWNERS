@@ -21,6 +21,7 @@
 /.core-migration.json @SiLenTTz @KaiFelixBennett
 /apps/hub/test/fixtures/route-inventory.txt @SiLenTTz @KaiFelixBennett
 /apps/hub/test/fixtures/db-schema.sql @SiLenTTz @KaiFelixBennett
+/apps/hub/test/fixtures/db-stand-*.sql @SiLenTTz @KaiFelixBennett
 /.ralph-gates.json @SiLenTTz @KaiFelixBennett
 /.ralph-guard-allow.json @SiLenTTz @KaiFelixBennett
 /epics/EPIC-P106-*.md @SiLenTTz @KaiFelixBennett

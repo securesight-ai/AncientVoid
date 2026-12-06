@@ -3,11 +3,14 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
-import { AdapterRegistry, EventStore, HubDatabase, SessionManager, SettingsStore, TokenService } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 function adapter(id: string, models: Adapter["models"], modelChoice: "start" | "none" = "start"): Adapter {
@@ -57,13 +60,13 @@ describe("eigene Modelle und Endpunkte (ADR-0060)", () => {
     registry.register("cursor", () => adapter("cursor", async () => {
       throw new Error("Command failed: cursor-agent --list-models\nError: Authentication required. Run 'agent login'.");
     }));
-    sessions = new SessionManager({
+    sessions = createSessionManager({
                                     db: db,
                                     events: new EventStore(dir),
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], settings: new SettingsStore(db) });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], settings: new SettingsStore(db) });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
   });

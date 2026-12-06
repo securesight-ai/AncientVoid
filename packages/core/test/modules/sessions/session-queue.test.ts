@@ -7,7 +7,8 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import type { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /** EPIC-P15 T15.3: Pause und vorgemerkte Nachrichten. */
 function fakeAdapter(nextTurn = false, midTurnInput = false) {
@@ -72,7 +73,7 @@ const setup = async (dbFile?: string, root?: string, nextTurn = false, steerWait
   const dir = root ?? (await mkdtemp(join(tmpdir(), "ancientvoid-queue-")));
   const { steered, registry, endTurn, refuseNext, hangNext } = fakeAdapter(nextTurn, midTurnInput);
   const db = new HubDatabase(dbFile ?? ":memory:");
-  const sessions = new SessionManager({
+  const sessions = createSessionManager({
                                         db: db,
                                         events: new EventStore(dir),
                                         adapters: registry,
@@ -136,7 +137,7 @@ describe("ADR-0074 durable input delivery", () => {
       const store = new EventStore(f.dir);
       const tail = await store.replay(session.id);
       await store.append(session.id, [{ seq: tail.at(-1)!.seq + 1, ts: new Date().toISOString(), sessionId: session.id, type: "system", summary: "session.queue_submitting", payload: { kind: "session.queue_submitting", queueId: item.id }, blobRef: null }]);
-      restored = new SessionManager({ db: f.db, events: store, adapters: f.registry, workers: new ProcessRunner() });
+      restored = createSessionManager({ db: f.db, events: store, adapters: f.registry, workers: new ProcessRunner() });
       await restored.recoverAll();
       expect(restored.queued(session.id)).toContainEqual(expect.objectContaining({ id: item.id, delivery: "unknown" }));
       expect(await restored.sendQueuedNow(session.id, item.id, "phone")).toMatchObject({ ok: false });

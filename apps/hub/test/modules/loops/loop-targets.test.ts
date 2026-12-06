@@ -3,13 +3,16 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { LoopConnector, LoopTarget } from "@ancientvoid/contracts";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, LoopRegistry, SessionManager, TokenService, loopAsAdapter } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, LoopRegistry, loopAsAdapter } from "@ancientvoid/core";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createLoopConnector } from "@ancientvoid/loop-ralph-hub";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 /** ADR-0142: die Ziele eines Loops im Projekt — gelesen, nicht getippt. Lesend für jeden Leser. */
@@ -65,14 +68,14 @@ describe("GET /api/loops/:id/targets (ADR-0142)", () => {
     registry.register(`loop:${listing.id}`, () => loopAsAdapter(listing, { stateDir: join(dir, "loops") }));
     registry.register(`loop:${ralph.id}`, () => loopAsAdapter(ralph, { stateDir: join(dir, "loops") }));
     const approvals = new ApprovalService(db);
-    sessions = new SessionManager({
+    sessions = createSessionManager({
       db,
       events: new EventStore(dir),
       adapters: registry,
       workers: new ProcessRunner(),
       toolPermissions: { approvals, timeoutMs: 60_000 },
     });
-    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, loops, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir] });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, loops, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir] });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
   });

@@ -3,11 +3,14 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { EventStore, HubDatabase, SessionManager, AdapterRegistry, TokenService, InMemoryMetrics } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { EventStore, HubDatabase, AdapterRegistry, InMemoryMetrics } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 describe("observability endpoints (T4.5-4 / AC-P4.5-2)", () => {
@@ -24,7 +27,7 @@ describe("observability endpoints (T4.5-4 / AC-P4.5-2)", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 20, autoStopAfterEvents: 8 });
     metrics = new InMemoryMetrics();
-    sessions = new SessionManager({
+    sessions = createSessionManager({
                                     db: db,
                                     events: store,
                                     adapters: registry,
@@ -38,7 +41,7 @@ describe("observability endpoints (T4.5-4 / AC-P4.5-2)", () => {
     const tokens = new TokenService(db);
     token = tokens.issue("obs-device").token;
     app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
-      tokens,
+      db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       store,
@@ -105,7 +108,7 @@ describe("ready 503 when a check is red (T4.5-4)", () => {
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
-    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+    const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     const brokenStore = {
       probe: async () => {
@@ -113,7 +116,7 @@ describe("ready 503 when a check is red (T4.5-4)", () => {
       },
     };
     const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
-      tokens,
+      db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       store: brokenStore,

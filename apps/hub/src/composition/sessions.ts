@@ -4,6 +4,9 @@
  * SessionContext/SessionAuth für andere Features (E2 shared/session).
  */
 import { fileURLToPath } from "node:url";
+import { createSessionCollaborators } from "./session-collaborators.ts";
+import { wireObservability } from "./observability.ts";
+import { wireArtifacts } from "./artifacts.ts";
 import type {
   HubNotification,
   MainSyncSettings,
@@ -11,26 +14,24 @@ import type {
   WorkerRunner,
 } from "@ancientvoid/contracts";
 import {
+  OperationStore,
   SessionsService,
-  buildSessionSummary,
-  collectArtifacts,
   shellWord,
-  snapshotArtifact,
   type AttachmentStore,
   type AdapterRegistry,
   type ApprovalService,
   type EventStore,
   type HubDatabase,
   type Pforte,
-  type PlannerModelConfig,
   type SessionManagerObservability,
   type SessionManagerOptions,
   type ToolGate,
-  type TokenService,
   type WorktreeManager,
 } from "@ancientvoid/core";
 import { relativeDataDir } from "../features/search/presentation/search.ts";
 import { createSessionsFeature, type SessionsFeature } from "../features/sessions/index.ts";
+import type { PlannerModelConfig } from "../features/commands/application/model.ts";
+import type { TokenServiceApi } from "../features/identity/application/api.ts";
 import {
   sessionAuthFrom,
   type SessionAuth,
@@ -61,6 +62,8 @@ export interface WireSessionsInput {
 export interface WiredSessions {
   api: SessionsService;
   feature: SessionsFeature;
+  /** Der OperationStore der Hub-Laufzeit — sessions hält keine eigene mehr. */
+  operations: OperationStore;
 }
 
 /**
@@ -69,27 +72,33 @@ export interface WiredSessions {
  */
 export function wireSessions(input: WireSessionsInput): WiredSessions {
   const artifactStorage = input.artifactStorage;
+  const artifactApi = wireArtifacts();
   const artifacts: SessionManagerOptions["artifacts"] = artifactStorage && {
     collect: (request) => {
       const excluded = relativeDataDir(request.root, artifactStorage.dataDir);
-      return collectArtifacts({ ...request, excludeDirs: excluded === undefined ? [] : [excluded] });
+      return artifactApi.collect({ ...request, excludeDirs: excluded === undefined ? [] : [excluded] });
     },
-    snapshot: (request) => snapshotArtifact({ attachments: artifactStorage.attachments, ...request }),
+    snapshot: (request) => artifactApi.snapshot({ attachments: artifactStorage.attachments, ...request }),
   };
   const access = input.accessFile && {
     file: input.accessFile,
     command: `${shellWord(process.execPath)} ${shellWord(fileURLToPath(new URL("../../../hubctl/src/cli.ts", import.meta.url)))}`,
   };
+  // EPIC-P106 T106.4 (B1): die OperationStore entsteht hier — genau einmal pro Hub.
+  // sessions, knowledge und scan bekommen dieselbe Instanz (ihr Gedächtnis trägt die
+  // Einmal-Garantie einer freigegebenen Operation, T74.6/ADR-0019).
+  const operations = new OperationStore(input.db);
   const api = new SessionsService({
     db: input.db,
     events: input.events,
     adapters: input.adapters,
     workers: input.workers,
+    collaborators: createSessionCollaborators({ db: input.db, events: input.events, operations }),
     workplace: input.workplace,
     approvals: input.requireStepApprovals ? input.approvals : null,
     dailyCapUsd: input.dailyCapUsd,
     reportingSinks: input.reportingSinks,
-    sessionSummary: buildSessionSummary,
+    sessionSummary: wireObservability().buildSessionSummary,
     observability: input.observability,
     mirrorDataDir: input.mirrorDataDir,
     defaultPermissionMode: input.defaultPermissionMode,
@@ -105,10 +114,10 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
 
   // onDecision → applyApprovedSteer verdrahtet createHubApp (auch Tests ohne wireSessions).
 
-  return { api, feature: createSessionsFeature({ api }) };
+  return { api, feature: createSessionsFeature({ api }), operations };
 }
 
 /** T101.21: Auth-Port (E2) aus TokenService. */
-export function wireSessionAuth(tokens: TokenService): SessionAuth {
+export function wireSessionAuth(tokens: TokenServiceApi): SessionAuth {
   return sessionAuthFrom(tokens);
 }

@@ -40,6 +40,14 @@ const PROTECTED: readonly { pattern: string; addOk?: boolean }[] = [
   { pattern: "packages/loops/ralph-hub/" },
   { pattern: "packages/core/src/modules/dark-factory/" },
   { pattern: "apps/hub/src/features/dark-factory/" },
+  // EPIC-P106 (Riegel 2 und 5): Inventar, Routen- und DB-Schema-Snapshot und Referenz-Doku des Backend-Umzugs
+  // ändert kein Lauf — ein neuer Stand ist eine Entscheidung eines Menschen.
+  { pattern: ".core-migration.json" },
+  { pattern: "apps/hub/test/fixtures/route-inventory.txt" },
+  { pattern: "apps/hub/test/fixtures/db-schema.sql" },
+  { pattern: "apps/hub/test/fixtures/db-stand-*.sql" },
+  { pattern: "docs/referenz-" },
+  { pattern: "epics/EPIC-P106-" },
   // Bestehende ADRs ändert nur ein Mensch (Status „akzeptiert“); neue Entwürfe sind erlaubt.
   { pattern: "docs/adr/", addOk: true },
 ];
@@ -197,7 +205,8 @@ export interface HumanDep {
   what: string;
 }
 
-const DEP_TASK = /^\s*-\s\[[ xX]\]\s\*\*([A-Za-z0-9][A-Za-z0-9./_-]{0,60})\*\*(.*)/;
+/** Anfang einer Aufgabenzeile: Kennung in fett, dahinter der Rest (Kennungen wie `Deps=Mensch`, `Umzug=`). */
+export const DEP_TASK = /^\s*-\s\[[ xX]\]\s\*\*([A-Za-z0-9][A-Za-z0-9./_-]{0,60})\*\*(.*)/;
 
 const adrAccepted = (src: Source, num: string): boolean => {
   const adr = src.list("docs/adr").find((f) => f.startsWith(`${num}-`));

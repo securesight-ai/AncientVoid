@@ -4,13 +4,15 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService, AutomationService, type AutomationLauncher, type AutomationPrechecker } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase, AutomationService, type AutomationLauncher, type AutomationPrechecker } from "@ancientvoid/core";
 import type { ActionDefinition } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
 import { createHubAutomationService, mapLaunchFailure } from "../../../src/features/automations/presentation/automations-service.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 /**
  * EPIC-P41 T41.4: Routen + Policy — Agenten dürfen die Liste sehen (read),
@@ -47,7 +49,7 @@ describe("automations routes and policy (EPIC-P41 T41.4)", () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-automations-"));
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: db,
                                           events: store,
                                           adapters: new AdapterRegistry(),
@@ -65,7 +67,7 @@ describe("automations routes and policy (EPIC-P41 T41.4)", () => {
     };
     const prechecker: AutomationPrechecker = { async run() { return null; } };
     const automations = new AutomationService({ root: join(dir, "automations"), hostId: "host-test", launcher, prechecker });
-    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, automations });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, automations });
     await app.listen({ port: 0, host: "127.0.0.1" });
   });
 
@@ -175,7 +177,7 @@ describe("script targets (ADR-0080)", () => {
     await mkdir(project, { recursive: true });
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: db,
                                           events: store,
                                           adapters: new AdapterRegistry(),
@@ -184,7 +186,7 @@ describe("script targets (ADR-0080)", () => {
     const tokens = new TokenService(db);
     humanToken = tokens.issue("test-device").token;
     service = createHubAutomationService({ dataDir: dir, hostId: "host-test", sessions, projectRoots: [dir], actions: ACTIONS });
-    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, projectRoots: [dir], actions: ACTIONS, automations: service });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, projectRoots: [dir], actions: ACTIONS, automations: service });
     await app.listen({ port: 0, host: "127.0.0.1" });
   });
 
@@ -252,7 +254,7 @@ describe("script targets (ADR-0080)", () => {
     // „Neustart": neuer Service über dasselbe dataDir — der Ergebnis-Spiegel ist leer.
     const db2 = new HubDatabase(":memory:");
     const store2 = new EventStore(dir);
-    const sessions2 = new SessionManager({
+    const sessions2 = createSessionManager({
                                            db: db2,
                                            events: store2,
                                            adapters: new AdapterRegistry(),

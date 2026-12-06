@@ -5,11 +5,14 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { AdapterRegistry, ClaudeLive, EventStore, HubDatabase, SessionManager, TokenService, WorktreeManager } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { AdapterRegistry, ClaudeLive, EventStore, HubDatabase, WorktreeManager } from "@ancientvoid/core";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 const execFileAsync = promisify(execFile);
@@ -48,7 +51,7 @@ describe("hub routes — Arbeitsort (EPIC-P38)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("p38-routes", () => adapter);
-    sessions = new SessionManager({
+    sessions = createSessionManager({
                                     db: db,
                                     events: new EventStore(eventsDir),
                                     adapters: registry,
@@ -57,7 +60,7 @@ describe("hub routes — Arbeitsort (EPIC-P38)", () => {
                                   });
     const tokens = new TokenService(db);
     token = tokens.issue("jan-phone").token;
-    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry,
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry,
       claudeLive: new ClaudeLive("claude", async () => "[]"),
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots: [root],

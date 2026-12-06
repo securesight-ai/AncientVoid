@@ -5,11 +5,14 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { AdapterRegistry, ApprovalService, ClaudeLive, EventStore, HubDatabase, SessionManager, TokenService, WorktreeManager } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, ClaudeLive, EventStore, HubDatabase, WorktreeManager } from "@ancientvoid/core";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 const execFileAsync = promisify(execFile);
@@ -82,7 +85,7 @@ describe("hub routes — Workspace-Status/Logs/Retry + Preview-Proxy (T29.6)", (
     registry.register("p29-routes", () => adapter);
     const worktrees = new WorktreeManager(out);
     approvals = new ApprovalService(new HubDatabase(":memory:"));
-    sessions = new SessionManager({
+    sessions = createSessionManager({
                                     db: db,
                                     events: new EventStore(eventsDir),
                                     adapters: registry,
@@ -94,7 +97,7 @@ describe("hub routes — Workspace-Status/Logs/Retry + Preview-Proxy (T29.6)", (
     human = tokens.issue("jan-phone").token;
     agent = tokens.issue("agent:mcp").token;
     app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
-      tokens,
+      db, tokens,
       registry,
       claudeLive: new ClaudeLive("claude", async () => "[]"),
       auth: { tokens, enforceTailnetIdentity: false },

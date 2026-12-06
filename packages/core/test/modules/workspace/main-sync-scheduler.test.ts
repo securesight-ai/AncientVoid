@@ -6,8 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Adapter, MainSyncSettings } from "@ancientvoid/contracts";
 import { basicFeatures, MAIN_SYNC_DEFAULTS } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, MainSyncScheduler, SessionManager, AdapterRegistry, WorktreeManager, type MainSyncCandidate, type MainSyncSchedulerNotice } from "../../../src/index.ts";
+import { EventStore, HubDatabase, MainSyncScheduler, AdapterRegistry, WorktreeManager, type MainSyncCandidate, type MainSyncSchedulerNotice } from "../../../src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -201,7 +202,7 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
     const registry = new AdapterRegistry();
     registry.register("idle", idleAdapter);
     const worktrees = new WorktreeManager(join(out, "auto"));
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(join(out, "auto")),
                                          adapters: registry,

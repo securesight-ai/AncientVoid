@@ -2,13 +2,16 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, SessionManager, SettingsStore, TokenService } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { TTS_MAX_TEXT_BYTES } from "@ancientvoid/contracts";
 import { createHubApp } from "../../../src/app.ts";
 import { makeTtsProbe } from "../../../src/features/voice/presentation/tts.routes.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 /** What Hivemind would answer — the hub only passes WAV bytes through. */
@@ -58,7 +61,7 @@ describe("TTS proxy routes (T75.2/T75.3)", () => {
     const registry = new AdapterRegistry();
     const tokens = new TokenService(db);
     settings = new SettingsStore(db);
-    sessions = new SessionManager({
+    sessions = createSessionManager({
                                     db: db,
                                     events: new EventStore(join(dir, ".data")),
                                     adapters: registry,
@@ -83,7 +86,7 @@ describe("TTS proxy routes (T75.2/T75.3)", () => {
       active -= 1;
       return new Response(new Uint8Array(upstream.body), { status: upstream.status });
     }) as unknown as typeof fetch;
-    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], settings, ttsFetch });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], settings, ttsFetch });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
     display = tokens.issue("display:kiosk").token;

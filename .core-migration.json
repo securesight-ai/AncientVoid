@@ -1,0 +1,881 @@
+{
+  "frozenAt": "1088bbeb0ff768f1d8dbe6216030442e61a83682",
+  "limits": {
+    "coreLines": 48506,
+    "modules": 47,
+    "edges": 34,
+    "featureFilesImportingCore": 60
+  },
+  "testChanges": [
+    "apps/hub/test/modules/access/access.routes.test.ts",
+    "apps/hub/test/modules/access/secret-hold.test.ts",
+    "apps/hub/test/modules/aimetrics/routes.test.ts",
+    "apps/hub/test/modules/approvals/policy.test.ts",
+    "apps/hub/test/modules/approvals/tool-auto-approve.test.ts",
+    "apps/hub/test/modules/approvals/tool-permissions.test.ts",
+    "apps/hub/test/modules/attachments/artifacts-save.integration.test.ts",
+    "apps/hub/test/modules/attachments/artifacts.integration.test.ts",
+    "apps/hub/test/modules/attachments/attachments-byte-paritaet.test.ts",
+    "apps/hub/test/modules/attachments/local-files.routes.test.ts",
+    "apps/hub/test/modules/automations/automations-dark.test.ts",
+    "apps/hub/test/modules/automations/automations.test.ts",
+    "apps/hub/test/modules/automations/external.test.ts",
+    "apps/hub/test/modules/automations/lifecycle.integration.test.ts",
+    "apps/hub/test/modules/browser/browser.routes.test.ts",
+    "apps/hub/test/modules/code/code.test.ts",
+    "apps/hub/test/modules/code/diagnostics.routes.test.ts",
+    "apps/hub/test/modules/code/explorer.routes.test.ts",
+    "apps/hub/test/modules/commands/commands-routes.test.ts",
+    "apps/hub/test/modules/connections/connections.test.ts",
+    "apps/hub/test/modules/devices/device.routes.test.ts",
+    "apps/hub/test/modules/diagnostics/client-report.routes.test.ts",
+    "apps/hub/test/modules/entire/entire.integration.test.ts",
+    "apps/hub/test/modules/fabric/fabric.routes.test.ts",
+    "apps/hub/test/modules/fleet/fleet-aggregate.test.ts",
+    "apps/hub/test/modules/fleet/fleet-anhang-hochladen.test.ts",
+    "apps/hub/test/modules/fleet/fleet-ergebnisse.test.ts",
+    "apps/hub/test/modules/fleet/fleet-hello.test.ts",
+    "apps/hub/test/modules/fleet/fleet-pairing.test.ts",
+    "apps/hub/test/modules/fleet/fleet-routing.test.ts",
+    "apps/hub/test/modules/fleet/fleet-warteschlange.test.ts",
+    "apps/hub/test/modules/forge/forge.integration.test.ts",
+    "apps/hub/test/modules/git-graph/git-graph.integration.test.ts",
+    "apps/hub/test/modules/graph/graph.integration.test.ts",
+    "apps/hub/test/modules/harness/custom-models.test.ts",
+    "apps/hub/test/modules/harness/inventory.test.ts",
+    "apps/hub/test/modules/hostmetrics/routes.test.ts",
+    "apps/hub/test/modules/inference/inference-model.test.ts",
+    "apps/hub/test/modules/inference/routes.test.ts",
+    "apps/hub/test/modules/knowledge/knowledge.test.ts",
+    "apps/hub/test/modules/loops/loop-agents.test.ts",
+    "apps/hub/test/modules/loops/loop-targets.test.ts",
+    "apps/hub/test/modules/loops/loops.test.ts",
+    "apps/hub/test/modules/media/media-routes.test.ts",
+    "apps/hub/test/modules/mockups/mockups.integration.test.ts",
+    "apps/hub/test/modules/push/push-routes.test.ts",
+    "apps/hub/test/modules/release-notes/release-notes.integration.test.ts",
+    "apps/hub/test/modules/reviews/reviews.integration.test.ts",
+    "apps/hub/test/modules/scan/routes-artex.test.ts",
+    "apps/hub/test/modules/scan/routes.test.ts",
+    "apps/hub/test/modules/search/search-sessions.routes.test.ts",
+    "apps/hub/test/modules/sessions/configure.test.ts",
+    "apps/hub/test/modules/sessions/drafts.test.ts",
+    "apps/hub/test/modules/sessions/live-frames.test.ts",
+    "apps/hub/test/modules/sessions/pc-open.test.ts",
+    "apps/hub/test/modules/sessions/queue-edit.test.ts",
+    "apps/hub/test/modules/sessions/queue.test.ts",
+    "apps/hub/test/modules/sessions/repair.test.ts",
+    "apps/hub/test/modules/sessions/token-totals.routes.test.ts",
+    "apps/hub/test/modules/sessions/workplace.routes.test.ts",
+    "apps/hub/test/modules/sessions/ws-history.test.ts",
+    "apps/hub/test/modules/sessions/ws.test.ts",
+    "apps/hub/test/modules/statistics/routes.test.ts",
+    "apps/hub/test/modules/swarm/swarm.integration.test.ts",
+    "apps/hub/test/modules/workspace/main-sync-session-routes.test.ts",
+    "apps/hub/test/modules/workspace/main-sync-settings.routes.test.ts",
+    "apps/hub/test/modules/workspace/workspace-runtime.routes.test.ts",
+    "packages/core/test/modules/access/access-hint.test.ts",
+    "packages/core/test/modules/access/access-notices.test.ts",
+    "packages/core/test/modules/approvals/operations.test.ts",
+    "packages/core/test/modules/artifacts/collect.test.ts",
+    "packages/core/test/modules/artifacts/snapshot.test.ts",
+    "packages/core/test/modules/artifacts/turn-end.test.ts",
+    "packages/core/test/modules/commands/commands.test.ts",
+    "packages/core/test/modules/discovery/dedupe.test.ts",
+    "packages/core/test/modules/gatekeeper/gatekeeper.test.ts",
+    "packages/core/test/modules/harness/features.test.ts",
+    "packages/core/test/modules/identity/tokens.test.ts",
+    "packages/core/test/modules/loops/dark-recovery.test.ts",
+    "packages/core/test/modules/notifications/notifications.test.ts",
+    "packages/core/test/modules/observability/health.test.ts",
+    "packages/core/test/modules/runs/session-turn-metrics.test.ts",
+    "packages/core/test/modules/sessions/activity-register.test.ts",
+    "packages/core/test/modules/sessions/archive.test.ts",
+    "packages/core/test/modules/sessions/handover.test.ts",
+    "packages/core/test/modules/sessions/inferenz-pforte.test.ts",
+    "packages/core/test/modules/sessions/interrupted-session.integration.test.ts",
+    "packages/core/test/modules/sessions/limit-auto-resume.test.ts",
+    "packages/core/test/modules/sessions/metrics.test.ts",
+    "packages/core/test/modules/sessions/p101-characterization-queue-approvals.test.ts",
+    "packages/core/test/modules/sessions/p101-characterization-recover.test.ts",
+    "packages/core/test/modules/sessions/p101-characterization-steer.test.ts",
+    "packages/core/test/modules/sessions/p101-session-ports.test.ts",
+    "packages/core/test/modules/sessions/p101-session-use-cases.test.ts",
+    "packages/core/test/modules/sessions/prompts-in-chat.test.ts",
+    "packages/core/test/modules/sessions/recovery-lazy.test.ts",
+    "packages/core/test/modules/sessions/recovery-marker.test.ts",
+    "packages/core/test/modules/sessions/recovery-parallel.test.ts",
+    "packages/core/test/modules/sessions/secrets-at-rest.test.ts",
+    "packages/core/test/modules/sessions/session-ai-title.test.ts",
+    "packages/core/test/modules/sessions/session-configure.test.ts",
+    "packages/core/test/modules/sessions/session-manager.test.ts",
+    "packages/core/test/modules/sessions/session-origin-focus.test.ts",
+    "packages/core/test/modules/sessions/session-queue.test.ts",
+    "packages/core/test/modules/sessions/session-title.test.ts",
+    "packages/core/test/modules/sessions/skill-injection-single.test.ts",
+    "packages/core/test/modules/sessions/steer-lease.test.ts",
+    "packages/core/test/modules/sessions/steer-reopen.test.ts",
+    "packages/core/test/modules/sessions/steer-wait-timeout.test.ts",
+    "packages/core/test/modules/sessions/turn-state.test.ts",
+    "packages/core/test/modules/sessions/waiting-approval-heal.test.ts",
+    "packages/core/test/modules/skills/skill-chain.test.ts",
+    "packages/core/test/modules/skills/skill-match.test.ts",
+    "packages/core/test/modules/skills/skill-update.test.ts",
+    "packages/core/test/modules/skills/skills.test.ts",
+    "packages/core/test/modules/workspace/archive-workspace.test.ts",
+    "packages/core/test/modules/workspace/main-sync-engine.test.ts",
+    "packages/core/test/modules/workspace/main-sync-scheduler.test.ts",
+    "packages/core/test/modules/workspace/manifest-absent.test.ts",
+    "packages/core/test/modules/workspace/session-workspace.test.ts",
+    "packages/core/test/modules/workspace/workplace-mode.test.ts",
+    "packages/core/test/modules/workspace/worktree-apply.test.ts",
+    "packages/core/test/modules/workspace/worktree-main-sync.test.ts"
+  ],
+  "modules": [
+    {
+      "module": "access",
+      "feature": "access",
+      "lines": 704,
+      "testFiles": 7,
+      "tests": 25,
+      "expects": 100,
+      "originalTests": {
+        "apps/hub/test/modules/access/access.routes.test.ts": "f36f1746698898265fc746bb7ebbf027efc99e1b95840a22c30e3fec9c54ab7a",
+        "apps/hub/test/modules/access/broker-link.test.ts": "74185b3fc1d44d97f67b10f3788197502e97804d4cbf60b7f90f301510e1e8a3",
+        "apps/hub/test/modules/access/secret-hold.test.ts": "95389091b9647968b826fcebab69e425d059e88024b5a3c3695ff3665aeb35e6",
+        "packages/core/test/modules/access/access-file.test.ts": "647fd99ae88fc675a5e52999d8377143a2bb22b3e9bf43d801f990421eab15e7",
+        "packages/core/test/modules/access/access-hint.test.ts": "781908c1e3f5094a5bb479c97cd92d26916bafda5513437da7eab71eb05a4d96",
+        "packages/core/test/modules/access/access-notices.test.ts": "db9e3ffe6f37158730766a9892d42035ffd63b9f3817649cac0cb22accb72c0a",
+        "packages/core/test/modules/access/access-watch.test.ts": "0cbee6355dc5091a9f30032cdb325f3b36e0edadfaae491f90e5af54eaf72a6a"
+      }
+    },
+    {
+      "module": "aimetrics",
+      "feature": "aimetrics",
+      "lines": 582,
+      "testFiles": 5,
+      "tests": 30,
+      "expects": 74,
+      "originalTests": {
+        "apps/hub/test/modules/aimetrics/routes.test.ts": "534e30147319df928731bbfc52c4ea87c4061e783e5835f3dac378f4e09b5704",
+        "packages/core/test/aimetrics/config.test.ts": "69ab1f6294ad256f09489a6bd9811ad3596816546548cae6e610adb4fc1b41a8",
+        "packages/core/test/aimetrics/halogen.test.ts": "8ab80c7c7d608b9e19106f01bf765e8cb0b5279c1fcfcf97de964af9609dfad3",
+        "packages/core/test/aimetrics/prometheus.test.ts": "450ff23d94ba0777b2f302ae8c0424a43758496aa9bec6f6ebb418d3d737ee61",
+        "packages/core/test/aimetrics/sampler.test.ts": "8c48cd5b6b69aea04951ecaf65c700aff69dd120eca6a7d3b70cbfb9cc38f986"
+      }
+    },
+    {
+      "module": "approvals",
+      "feature": "approvals",
+      "lines": 449,
+      "testFiles": 5,
+      "tests": 34,
+      "expects": 141,
+      "originalTests": {
+        "apps/hub/test/modules/approvals/policy.test.ts": "51db9a3398001c563b92010f1c6cce570116f563c89d99a670ec381298f2de7f",
+        "apps/hub/test/modules/approvals/tool-auto-approve.test.ts": "130fc584c7bef93196e5bf0e8389dbdb1433258d6d30332cbdaf7a1d01304400",
+        "apps/hub/test/modules/approvals/tool-permissions.test.ts": "ea4eb6706811252da1531cd008ae43131c5721afff28fc9037c1a0277149db4b",
+        "packages/core/test/modules/approvals/approvals.test.ts": "4a61506b0a358e6bc42b42075ab4aeacfdd47d04c9dfd5fc9e4ab7f7b5455bbc",
+        "packages/core/test/modules/approvals/operations.test.ts": "f73318e2ac00993ebc1cc4202759af3a5e77e462128ffb4e2dcfe2d8c6fad9f4"
+      }
+    },
+    {
+      "module": "artifacts",
+      "feature": "artifacts",
+      "lines": 352,
+      "testFiles": 3,
+      "tests": 14,
+      "expects": 55,
+      "originalTests": {
+        "packages/core/test/modules/artifacts/collect.test.ts": "6915a47a70b4af049c5e830d65825f15db1c14263cb035d8ee838488122a90d1",
+        "packages/core/test/modules/artifacts/snapshot.test.ts": "07c89b8e47a824609f9839e10977666c6978b39f53534af1730b5d9a31f36d58",
+        "packages/core/test/modules/artifacts/turn-end.test.ts": "4e005217fc47d154f80be1b989da677d0685b82be88ee02a42923409383e27fe"
+      }
+    },
+    {
+      "module": "attachments",
+      "feature": "attachments",
+      "lines": 449,
+      "testFiles": 6,
+      "tests": 22,
+      "expects": 136,
+      "originalTests": {
+        "apps/hub/test/modules/attachments/artifacts-save.integration.test.ts": "812280079249e600def22ca019f5ae0ffb6a0c883add63e9e8d92e9d94ad0292",
+        "apps/hub/test/modules/attachments/artifacts.integration.test.ts": "15aace37bc7ac1e6bacb0fffdd5be8aac849b35cd9de56cd15aa74005454ef9c",
+        "apps/hub/test/modules/attachments/attachments-byte-paritaet.test.ts": "da234f13aee06bc48dfb9dc3cdf3248af863fef4363b2af3031914844aadcfdf",
+        "apps/hub/test/modules/attachments/local-files.routes.test.ts": "bed7bf3940653a80682b7a7f8e146bbf52e5e70266b9a4c92d369530e8766046",
+        "packages/core/test/modules/attachments/extract-bomb.test.ts": "9102f14612d55d17de8e59a841c9e52f2e2df159b6cc22317806b432711862b9",
+        "packages/core/test/modules/attachments/extract.test.ts": "43ca34e92446a7ecb3a6fabc5658f366e7c09600b015d83507801b5b5c8ae5ac"
+      }
+    },
+    {
+      "module": "automations",
+      "feature": "automations",
+      "lines": 929,
+      "testFiles": 11,
+      "tests": 78,
+      "expects": 269,
+      "originalTests": {
+        "apps/hub/test/modules/automations/automations-dark.test.ts": "2a8e923df59b594a63da70338d925aa0aeab80e04945329b5f0393cf6dd8cd17",
+        "apps/hub/test/modules/automations/automations.test.ts": "f78d13e976b8d9949f51cb3b4539e66196cc737b618fb6d0ad0fa5d51526c5c1",
+        "apps/hub/test/modules/automations/external.test.ts": "80650b83ed5accde0e92292e7bbc2f35bd2c6454e5a0af5f109f30d5dc2b13ae",
+        "apps/hub/test/modules/automations/lifecycle.integration.test.ts": "ae8445d25de823cd449329eb51d9724bdf926b3c3afe7668d79e62a984161ae7",
+        "packages/core/test/modules/automations/dark-events.test.ts": "66d12d0095563bdf7c72cbc4d36ed41aff667ec8696c43766c5964b1ee352af5",
+        "packages/core/test/modules/automations/exit-criteria.test.ts": "6feb45e8e4e2b5bd2903f2149db6bef432495430d4eaba414341cd9991246697",
+        "packages/core/test/modules/automations/k8.test.ts": "658afc423c9ad763d13d2a0c71a6ccf208f558d7841820b29769d723e5dc0437",
+        "packages/core/test/modules/automations/lifecycle.test.ts": "b4bc90690f4ef1023ed0198db51b1895232242c634709c05d5e2bfc9d343b88c",
+        "packages/core/test/modules/automations/schedule.test.ts": "3ad254addfa9e081851cfdfe955e43164d92d4acc9cab574d1e506e7a6509116",
+        "packages/core/test/modules/automations/scheduler.test.ts": "b6ab44a61c6b0f13746fbacabbec55a89e03aa5a47cc83ea3e12e2daf7fb873b",
+        "packages/core/test/modules/automations/service.test.ts": "6b0af00ac519acbd3b8f2162b5944cb1d24399c7f6069bbbe7c0a055fa03a79f"
+      }
+    },
+    {
+      "module": "browser",
+      "feature": "browser",
+      "lines": 704,
+      "testFiles": 3,
+      "tests": 29,
+      "expects": 84,
+      "originalTests": {
+        "apps/hub/test/modules/browser/browser.routes.test.ts": "48685787a9d0be4a63ebd8d00a0e6d933378b3dd1eaf565607a628719c64be29",
+        "packages/core/test/modules/browser/browser-service.test.ts": "0ec5c3f8d4b99f559744f23231474e628cda3bdadfe3d81e9764bc26657e398b",
+        "packages/core/test/modules/browser/target-guard.test.ts": "5b45b31b95aee9383291bf34b5a984621932459f27f45c21fd58e8b059330c02"
+      }
+    },
+    {
+      "module": "code",
+      "feature": "code",
+      "lines": 1412,
+      "testFiles": 10,
+      "tests": 54,
+      "expects": 188,
+      "originalTests": {
+        "apps/hub/test/modules/code/code.test.ts": "052145cba1f9298c523687ebd9fc83b0766f3b13f31721356a317f86fa13cb5f",
+        "apps/hub/test/modules/code/diagnostics.routes.test.ts": "3722645ee3437f09a613dc193a3cad0e112a9c6cf8c4a5c501d37b0d5c15fa00",
+        "apps/hub/test/modules/code/explorer.routes.test.ts": "b8660d187e5419967a6f8464b2974192a4c67ee89ea8a3a8ae016eafc0f5e0d7",
+        "packages/core/test/modules/code/code.test.ts": "3ec82a42f3b69028e284cbbbe1a4b1f6c971b9e368e13de2e8acf00a5652da27",
+        "packages/core/test/modules/code/explorer-epic.test.ts": "87a973b131e105039d44de2bbe5c192ab12de5d4b0421b393f8ae0f06d0f2784",
+        "packages/core/test/modules/code/explorer.test.ts": "5a75c83e0f141bc66a81783f2f594f8fed4a58fb01d681b855d5268b44c82cf8",
+        "packages/core/test/modules/code/feedback.test.ts": "83bab80c5dcbee22343954f76c2865bcd70b7081f68dd9c6a2784321662a2953",
+        "packages/core/test/modules/code/file-at-sha.test.ts": "976d37771a9f6e8abfee13418055ada47f4aab6c4208f35ce67948862616cf2a",
+        "packages/core/test/modules/code/formats.test.ts": "612f6e6dc7033b84b2b96730eb8761c49ac84261ea35e24f19d5ba486e8ff1fd",
+        "packages/core/test/modules/code/spreadsheet.test.ts": "6b378384fd782d972fc81e94bcca2419f7800cdffc928cd6b148e8375dbdc4c4"
+      }
+    },
+    {
+      "module": "commands",
+      "feature": "commands",
+      "lines": 525,
+      "testFiles": 2,
+      "tests": 8,
+      "expects": 32,
+      "originalTests": {
+        "apps/hub/test/modules/commands/commands-routes.test.ts": "e6c9dc393cbef011f4f302d364d017b4f26257287990d56b4a8877b9cc33c670",
+        "packages/core/test/modules/commands/commands.test.ts": "60a25603cf615d2b32e72ab93370488161b9d27eb17994bd231e3ff29ab5b677"
+      }
+    },
+    {
+      "module": "connections",
+      "feature": "connections",
+      "lines": 292,
+      "testFiles": 3,
+      "tests": 19,
+      "expects": 99,
+      "originalTests": {
+        "apps/hub/test/modules/connections/connections.test.ts": "54bc0691c73aab82b1ad2e95e873e6831a2509921d6af7f22c7af937ec034d01",
+        "packages/core/test/modules/connections/connections.test.ts": "f6ce421618dd56166c33d226c2c6cf0c493823c59093899b7c4f47bccd7fd0d8",
+        "packages/core/test/modules/connections/custom-models.test.ts": "c442e8f204252ef68d4c3388e97fa340c3948b7978f6bc86e12fcb6a151f0a6b"
+      }
+    },
+    {
+      "module": "dark-factory",
+      "feature": "dark-factory",
+      "lines": 751,
+      "testFiles": 2,
+      "tests": 29,
+      "expects": 89,
+      "originalTests": {
+        "packages/core/test/modules/dark-factory/factory.test.ts": "f6d05cb669609b27282f0289b5054a05c61a7b94a07a2dcf76643a53099c0225",
+        "packages/core/test/modules/dark-factory/triggers.test.ts": "806919cded12294c533ab9ac40684ffe49d0c11b0d86dee7bb844c2797c90675"
+      }
+    },
+    {
+      "module": "desktop",
+      "feature": "desktop",
+      "lines": 213,
+      "testFiles": 1,
+      "tests": 8,
+      "expects": 32,
+      "originalTests": {
+        "packages/core/test/modules/desktop/desktop.test.ts": "d900eba61c1e460ebed1e10c5d0008ef82d9d16344089945e042b47c8dd86961"
+      }
+    },
+    {
+      "module": "devices",
+      "feature": "devices",
+      "lines": 1511,
+      "testFiles": 5,
+      "tests": 53,
+      "expects": 162,
+      "originalTests": {
+        "apps/hub/test/modules/devices/device.routes.test.ts": "b45088cd22674b5df929a5c18115366e48cf644d5c3b2d137042a50e76d49650",
+        "packages/core/test/modules/devices/adb.test.ts": "78dfd54c1fb3f546f70aaae66d1aab8b5f2a6e5462c9feda48fb17f75032d400",
+        "packages/core/test/modules/devices/device-real.test.ts": "efa2beb371fe96592ceb515876b54131de29f28594e36082f687a8087cfbe241",
+        "packages/core/test/modules/devices/device-service.test.ts": "0ca71b35d70baea27542e0620542f76dfec170f79ff19b194aa5500d5eabb9d7",
+        "packages/core/test/modules/devices/device-setup.test.ts": "99f7de617698306ff8ba0791101644b480831d636d3b525fc3b1f2c560b57766"
+      }
+    },
+    {
+      "module": "diagnostics",
+      "feature": "diagnostics",
+      "lines": 339,
+      "testFiles": 2,
+      "tests": 18,
+      "expects": 26,
+      "originalTests": {
+        "apps/hub/test/modules/diagnostics/client-report.routes.test.ts": "2cc5c170e77ec286c0bee5dc4c4b92e6da5740c10253f94f1386fe277293ec2d",
+        "packages/core/test/modules/diagnostics/diagnostics.test.ts": "2934b6b259d1d60e341a75dfd2be4555a947c61d5d60ff9286a1c5a4d01f17fa"
+      }
+    },
+    {
+      "module": "discovery",
+      "feature": "discovery",
+      "lines": 1719,
+      "testFiles": 8,
+      "tests": 59,
+      "expects": 139,
+      "originalTests": {
+        "packages/core/test/modules/discovery/claude-live.test.ts": "c3da7bc033ae8e01f57d78194bec10b771c3bd9614cc9a208f3c90ce87f47aa5",
+        "packages/core/test/modules/discovery/claude-meta.test.ts": "befb972213e46f191583387a678010fd44c002494e79daddcb0b31e583b943bd",
+        "packages/core/test/modules/discovery/codex-hermes.test.ts": "70e9b2b0b5cb96ea2dfd29d363ac51d9f66adcec76f2f545cbbb37876b970dfc",
+        "packages/core/test/modules/discovery/copilot.test.ts": "f2fb002722c69f8a9a534d098102931e1609f695d30fcfe43d9b5e95400718cf",
+        "packages/core/test/modules/discovery/dedupe.test.ts": "a2f4b2b696c194fe9197ab4045d498fcf4453a7060b1342f175fcca227acb8ae",
+        "packages/core/test/modules/discovery/opencode-mirror.test.ts": "71919371295d53ee253fffb067a92ad71f7298aa10c1793550fd13c34f139eca",
+        "packages/core/test/modules/discovery/pi-family-maki.test.ts": "b91a8fdfa58ba464e8ba25807e7e570eb6c3b8a0368389451c3721eb792b95a5",
+        "packages/core/test/modules/discovery/project-origin.test.ts": "2765a8937bf8ee5a93facfc239e4168b9bba66edfc33d5a6f69cacba4984e558"
+      }
+    },
+    {
+      "module": "entire",
+      "feature": "entire",
+      "lines": 441,
+      "testFiles": 2,
+      "tests": 15,
+      "expects": 52,
+      "originalTests": {
+        "apps/hub/test/modules/entire/entire.integration.test.ts": "4ee8639a1515e92b8eeb9a5b2b7fd2ece8754ad3871a233f7dfd7bc1ea6a2d72",
+        "packages/core/test/modules/entire/service.test.ts": "551c9f71766563158bb3319c32bb3daaceadb2c06ffe7c71379fcbce2cf82a28"
+      }
+    },
+    {
+      "module": "fabric",
+      "feature": "fabric",
+      "lines": 9166,
+      "testFiles": 16,
+      "tests": 113,
+      "expects": 568,
+      "originalTests": {
+        "apps/hub/test/modules/fabric/fabric.routes.test.ts": "289b3c238c7cde07019f9108c5aed31d650449529a85ac6c266baaa498397ce5",
+        "packages/core/test/modules/fabric/admission.test.ts": "28223ccd168374ad9bec4f430e0a64af8a38b94fec79c0a6a825827d7dae3e84",
+        "packages/core/test/modules/fabric/entire-adapter.test.ts": "dd0ca8140939b119bcbf48ab9fc64bf1181dc1feb162a07804baed4934251d39",
+        "packages/core/test/modules/fabric/evidence-producer.test.ts": "e73042a20d6c430f76c91c202b43725a8bb167eb60bbf6bfbef50e5fe55bdf04",
+        "packages/core/test/modules/fabric/fingerprint.test.ts": "922ca8cc63f10086bb63fa2e2dc3af9e1393f9d327122066004916fd682c57b7",
+        "packages/core/test/modules/fabric/harness-emission-fs.test.ts": "d81174207bede387fe1f720458fa1fc940a1c335f27fa8a27b96c1774ab769bf",
+        "packages/core/test/modules/fabric/harness-hooks.test.ts": "311a59ba1c8a77abc55ab7627f4bb9d8a6580f8e91d01562160e055b77006362",
+        "packages/core/test/modules/fabric/integration.test.ts": "8b129f5582dd6ba94de55873cb60f22c1af3ddd4f131ac54750968808b103cfd",
+        "packages/core/test/modules/fabric/isolation-spike.test.ts": "3e7a18d6df75848ba3fb30c51f7214e3b72191fd95ef07ebac0db567dd947e33",
+        "packages/core/test/modules/fabric/learning-producer.test.ts": "d48b6f376d24bfe4fde09deff145db3637c4f29b077f2a154cff26dd0a6c4d42",
+        "packages/core/test/modules/fabric/observability.test.ts": "260811606145ed9a4db3088009500890ca42e468001a7752a9d8db3662b26561",
+        "packages/core/test/modules/fabric/plan-patch.test.ts": "bbf624a63772e8dcf24f5a526ae8e67786e518bb65896517ac4a44ec0edae36d",
+        "packages/core/test/modules/fabric/qualification-e2e.test.ts": "5cd59521412df3207b8eb0cb63b53fe952a883341cb3d7250c48d58965acade6",
+        "packages/core/test/modules/fabric/reconciler.test.ts": "e5da1cacb701966f79145adef61f75fa13eb373d13a15a283adb6e35dc0e24f8",
+        "packages/core/test/modules/fabric/shadow.test.ts": "d768d192f59b7d599e1b442f3bc74e2bb91d1d580cbf3a9b6ffbc2df1951c0f7",
+        "packages/core/test/modules/fabric/single-factory.test.ts": "a5224dea6e3e254b0259d2861e907597565a3aa444dd8b7c169692e133926c5d"
+      }
+    },
+    {
+      "module": "fleet",
+      "feature": "fleet",
+      "lines": 104,
+      "testFiles": 7,
+      "tests": 28,
+      "expects": 120,
+      "originalTests": {
+        "apps/hub/test/modules/fleet/fleet-aggregate.test.ts": "0254994c93de1677937308146754ed49d3d2a4a015de237cc6125c7c03e15a63",
+        "apps/hub/test/modules/fleet/fleet-anhang-hochladen.test.ts": "51461a99e3e87f3635e1ff4d1286ba7a93896fcd6cf08e67d5540e590a9a82a4",
+        "apps/hub/test/modules/fleet/fleet-ergebnisse.test.ts": "11c69eba6c1a51641b6ebe112d945c830f34d0f6492937c03488218220d9e176",
+        "apps/hub/test/modules/fleet/fleet-hello.test.ts": "1ea9075e88d61f056e0ecf9ced20cf042e7aabb265aa6c6f068e0095541b3428",
+        "apps/hub/test/modules/fleet/fleet-pairing.test.ts": "6e1d2373d8212106672b97f2a245ddffd38fc197890701883aa3f0d837213961",
+        "apps/hub/test/modules/fleet/fleet-routing.test.ts": "1cf25ab04660b8a4924938d02a970b046013723cd00c9b6405771b2bf0d4e788",
+        "apps/hub/test/modules/fleet/fleet-warteschlange.test.ts": "75e28b65bf4a911824790b8b5c3d57e797d0d9a8454040363c0b01fc9f7dece7"
+      }
+    },
+    {
+      "module": "forge",
+      "feature": "forge",
+      "lines": 770,
+      "testFiles": 2,
+      "tests": 27,
+      "expects": 97,
+      "originalTests": {
+        "apps/hub/test/modules/forge/forge.integration.test.ts": "65f428ed47e694cff5e8ffa31f75e3f89afe24adb576eb1c8abd421f5a7e6149",
+        "packages/core/test/modules/forge/forge.test.ts": "e0b3cfb64bdd6b5b1c232b2039d17e24a7faf449f848ebd15ed24b3497496d90"
+      }
+    },
+    {
+      "module": "gatekeeper",
+      "feature": "gatekeeper",
+      "lines": 301,
+      "testFiles": 2,
+      "tests": 16,
+      "expects": 33,
+      "originalTests": {
+        "packages/core/test/modules/gatekeeper/gatekeeper.test.ts": "abd01716521cd3d27bf51a4bf18ab546eb0fbcb3d85d4b334fc1be2daa5320bf",
+        "packages/core/test/modules/gatekeeper/heredoc.test.ts": "52d6b5f3415ae9985c3c2e93fbfad59901d71a347550800faeb1116d8786b765"
+      }
+    },
+    {
+      "module": "git-graph",
+      "feature": "git-graph",
+      "lines": 139,
+      "testFiles": 2,
+      "tests": 5,
+      "expects": 12,
+      "originalTests": {
+        "apps/hub/test/modules/git-graph/git-graph.integration.test.ts": "223781afaebaf07dbeeb256d10a66c8ec08b40abdb3cc54f3ea13dda578513fc",
+        "packages/core/test/modules/git-graph/build.test.ts": "c02dcb901aa962d07801068b27a55d783295a0f2049e898c5e06cd34711b9c5b"
+      }
+    },
+    {
+      "module": "graph",
+      "feature": "graph",
+      "lines": 314,
+      "testFiles": 2,
+      "tests": 20,
+      "expects": 64,
+      "originalTests": {
+        "apps/hub/test/modules/graph/graph.integration.test.ts": "6e17ade1a54ded27c12929e14e896f9d0270b2f090fce77eee0ffdf1068e0d74",
+        "packages/core/test/modules/graph/graph.test.ts": "846333536165a7a888c6e151145a25ae30c7049ec2c3fe24da9c0e09bf515950"
+      }
+    },
+    {
+      "module": "harness",
+      "feature": "harness",
+      "lines": 354,
+      "testFiles": 7,
+      "tests": 24,
+      "expects": 93,
+      "originalTests": {
+        "apps/hub/test/modules/harness/custom-models.test.ts": "473ae2378642fdf75f2ddc867e25ab0ceb943ee9ff9c3dca45e265120915580e",
+        "apps/hub/test/modules/harness/inventory.test.ts": "a3097f6665b1beda28d5a2a7ed390e7e9c995675c4cc2bc9107a56f810eca341",
+        "packages/core/test/modules/harness/endpoint-compaction.test.ts": "23fe6f07c82e6382ae5664d267cd21ef45120cf51939de9eaf1a906b4e95c437",
+        "packages/core/test/modules/harness/features.test.ts": "e5eeccd0e4aef2374620713f193affffc707b249e55290b25b76c747367c5ae7",
+        "packages/core/test/modules/harness/inventory-scan.test.ts": "679920f47d53d48441f2079134beb5a2afab72fa71c13be646b4d60ba84fffe0",
+        "packages/core/test/modules/harness/native-open.test.ts": "e6c6a1fb005eea1e11250034f62bdb9545c640c01b2e3b824f184735502b493f",
+        "packages/core/test/modules/harness/registry.test.ts": "4a85dca53d7050f8723949605538472a9649c75818a733faebc0f61caf8d5f7b"
+      }
+    },
+    {
+      "module": "hostmetrics",
+      "feature": "hostmetrics",
+      "lines": 972,
+      "testFiles": 4,
+      "tests": 26,
+      "expects": 80,
+      "originalTests": {
+        "apps/hub/test/modules/hostmetrics/routes.test.ts": "dc13e3ce31690da37e8f6dca79f1a4c70d0eb082f185c86ca8098acb6e36b2af",
+        "packages/core/test/hostmetrics/collector.test.ts": "a7a269bcb426280c798a15219beb2b1f45dc6ae6b180a799429314b30aed2cec",
+        "packages/core/test/hostmetrics/history.test.ts": "4a1d06cb0ef7a332a4ea0c6e1ab037b304a7fc8517f6b4033614163238f9b11e",
+        "packages/core/test/hostmetrics/ssh-host.test.ts": "0bc1b5ddf3ec84a0a8da078a8b5aacf77744dffd6b9dfebfb32af26ce3713630"
+      }
+    },
+    {
+      "module": "identity",
+      "feature": "identity",
+      "lines": 186,
+      "testFiles": 1,
+      "tests": 5,
+      "expects": 15,
+      "originalTests": {
+        "packages/core/test/modules/identity/tokens.test.ts": "c92398f01e7bb064324829e96d0baf87137d5d7162f83410415bedf12ea7b5a2"
+      }
+    },
+    {
+      "module": "inference",
+      "feature": "inference",
+      "lines": 1656,
+      "testFiles": 4,
+      "tests": 42,
+      "expects": 94,
+      "originalTests": {
+        "apps/hub/test/modules/inference/inference-model.test.ts": "3b522ef43605f9055f14c920c5356b0f97c588c0267876ed29d136575b8d106c",
+        "apps/hub/test/modules/inference/routes.test.ts": "59375e504f1c8b73fca18a0aced308b558025587ce54cbea3cfee244c30845db",
+        "packages/core/test/inference.test.ts": "0589738f9a04df7226824655b8ae5edc0aa06f9809fac886e155690b86b1efa5",
+        "packages/core/test/modules/inference/pforte.test.ts": "bbc54e4ad5fa19dbcea0403208f2dd9f196bd7a2196ce7f49ec324f1131ac755"
+      }
+    },
+    {
+      "module": "issues",
+      "feature": "issues",
+      "lines": 556,
+      "testFiles": 1,
+      "tests": 10,
+      "expects": 40,
+      "originalTests": {
+        "packages/core/test/modules/issues/issue-bridge.test.ts": "a739b36c66e40e120d0bb7e9219084441372db82540e550274048bacc9545d0f"
+      }
+    },
+    {
+      "module": "knowledge",
+      "feature": "knowledge",
+      "lines": 421,
+      "testFiles": 2,
+      "tests": 36,
+      "expects": 107,
+      "originalTests": {
+        "apps/hub/test/modules/knowledge/knowledge.test.ts": "cf51909e03ad5dc8d0df8d2f571894197d3058e39eb6b5cf479cfc94b83e0cff",
+        "packages/core/test/modules/knowledge/knowledge.test.ts": "d9ce9b5db81d94a5a938c2d2b81e3f23932ffb67822a2456461bf68deec5de26"
+      }
+    },
+    {
+      "module": "loops",
+      "feature": "loops",
+      "lines": 418,
+      "testFiles": 8,
+      "tests": 46,
+      "expects": 157,
+      "originalTests": {
+        "apps/hub/test/modules/loops/loop-agents.test.ts": "949b622d8f5f66d12db39d80f4544d731eacc3bbbc05a038b1ff26f0e00492b8",
+        "apps/hub/test/modules/loops/loop-targets.test.ts": "135384366fb92d25d4c2a06f5c1b5424b4c5dc31397e5739fc5aee7e78b69e60",
+        "apps/hub/test/modules/loops/loops.test.ts": "74ba621f545419bd17db06da76b1de14846bb6c16fd59f1ea146223aafd2d4b2",
+        "packages/core/test/modules/loops/agents.test.ts": "4e41b0196cd5371610c8709c89db4c36928debce3660a85d58b57fe13addd009",
+        "packages/core/test/modules/loops/dark-recovery.test.ts": "15bf2fa206de8487e32b88cb3a1601193ff38520449a01f050c3f230733e8b7b",
+        "packages/core/test/modules/loops/dark-wiring.test.ts": "75d227a5f3a737807e7b1a92832654945bc70d58271d0a633c1f037c45b2f994",
+        "packages/core/test/modules/loops/loop-adapter.test.ts": "b3f556c46a7e7110c1626c778541fd63222acf32d49e72b82a33f53cd40a18be",
+        "packages/core/test/modules/loops/registry.test.ts": "1f67c6e6ecfc8f2d6dcc7be3554e77484b903fe2530e782092c4cae1b07e44ba"
+      }
+    },
+    {
+      "module": "media",
+      "feature": "media",
+      "lines": 1136,
+      "testFiles": 2,
+      "tests": 10,
+      "expects": 116,
+      "originalTests": {
+        "apps/hub/test/modules/media/media-routes.test.ts": "95d0951547595539cfd51d52b5fea74ea4de96694bfe3e2384639e9cf90e8c4d",
+        "packages/core/test/modules/media/media.test.ts": "2c241ee6ef1a2dee9382fa933c28426ac562223abcd941e6b1e3aa32a35cb9eb"
+      }
+    },
+    {
+      "module": "mockups",
+      "feature": "mockups",
+      "lines": 1946,
+      "testFiles": 6,
+      "tests": 56,
+      "expects": 170,
+      "originalTests": {
+        "apps/hub/test/modules/mockups/mockups.integration.test.ts": "68d709e89a88cfefb9a3be16146924231161fcb224b0cde2e06baf0f5874d1c1",
+        "packages/core/test/modules/mockups/components.test.ts": "ef461078a74e4031ecfa784b098f01df949e6d22721e861de222e3ccde698e06",
+        "packages/core/test/modules/mockups/gates.test.ts": "d98fd02c71707fc5947f8737f34a59c113c80dcc4a201a5c30137d0171ac286f",
+        "packages/core/test/modules/mockups/mockups.test.ts": "1b00ac2a27133428c9aded06509b3777ceb5e1d1508478c51e8c285190394a76",
+        "packages/core/test/modules/mockups/verify.test.ts": "29be3640ec285257484f5679bb356e6b286c77695a92760cb6fabb097578d702",
+        "packages/core/test/modules/mockups/worktrees.test.ts": "d83a51107e80a7304b98d28f8f807d6f5a79ede7fa2b0e1e87abbf1eff4fe361"
+      }
+    },
+    {
+      "module": "notifications",
+      "feature": "notifications",
+      "lines": 307,
+      "testFiles": 2,
+      "tests": 19,
+      "expects": 45,
+      "originalTests": {
+        "packages/core/test/modules/notifications/notifications.test.ts": "3fe1af0772b8dd26bb62445854fdca6d9d8500a51b41df7d9b050e5cd6e73a77",
+        "packages/core/test/modules/notifications/windows-project-name.test.ts": "edb5cc7fc2c4bb28f5697dbc4208114481df9905ad9ebee70145d297143f5ddc"
+      }
+    },
+    {
+      "module": "observability",
+      "feature": "observability",
+      "lines": 196,
+      "testFiles": 3,
+      "tests": 13,
+      "expects": 26,
+      "originalTests": {
+        "packages/core/test/modules/observability/digest.test.ts": "79a9516f833e293f1078ef99ed1dc6aa786e26401f5777d40cedef8719b43ce1",
+        "packages/core/test/modules/observability/health.test.ts": "372a052e06c111c25a93852538bd876411e6ea350a39325c3991bf4d6e172595",
+        "packages/core/test/modules/observability/memory.test.ts": "2875adcb2e1586daac626fbfe2950fcf8c6beab4bd07c2f3c4d4df726a8bf612"
+      }
+    },
+    {
+      "module": "platform",
+      "feature": null,
+      "lines": 1990,
+      "testFiles": 7,
+      "tests": 39,
+      "expects": 103,
+      "originalTests": {
+        "packages/core/test/platform/config.test.ts": "2ec9a50a978128d04942af7584c1d2515ad9f1e0ce647ce05cb80e7600bc257d",
+        "packages/core/test/platform/datadir-lock.test.ts": "0bc91b64e8311113c49185b10dc76624200c9448d8c98618142aa518861dfc1a",
+        "packages/core/test/platform/db.test.ts": "2ed96dd1800492738f96864a2dacebc7d9c1cdffad0e8191427ee3ffb29d3cdb",
+        "packages/core/test/platform/eventstore.test.ts": "bb81a63437d90585eab29c015a5e90bcf0b4f062b712edb07691c4ac95bcf99a",
+        "packages/core/test/platform/logger.test.ts": "fd1e574e7a3fe9dd93dee047e2fd1ac8ebc5a72e089458eeaba15aa143dd97e5",
+        "packages/core/test/platform/metrics.test.ts": "3e6c31b506f1dc745ab770bb8f4d246f19c866db097624aa028c45b7a0b77a0d",
+        "packages/core/test/platform/paths.test.ts": "b871ef9cbb85844dfc01caa5e3ebddbef1f8c64fdc04c52239b4fa2035618220"
+      }
+    },
+    {
+      "module": "player",
+      "feature": "player",
+      "lines": 349,
+      "testFiles": 1,
+      "tests": 8,
+      "expects": 34,
+      "originalTests": {
+        "packages/core/test/modules/player.test.ts": "63645e48e61a0fa057885f38e3a59c98b674cd77ffe15c90fcab6442a49002b0"
+      }
+    },
+    {
+      "module": "push",
+      "feature": "push",
+      "lines": 204,
+      "testFiles": 2,
+      "tests": 11,
+      "expects": 52,
+      "originalTests": {
+        "apps/hub/test/modules/push/push-routes.test.ts": "000adb5fbdf756f7d60bb29ccf457556d8900c7a62e3ec3d44554594e6db6cae",
+        "packages/core/test/modules/push/push.test.ts": "83885956960db0f467f70e1cb616f603208c98a52450ca616b60073e30c0259b"
+      }
+    },
+    {
+      "module": "release-notes",
+      "feature": "release-notes",
+      "lines": 209,
+      "testFiles": 3,
+      "tests": 25,
+      "expects": 75,
+      "originalTests": {
+        "apps/hub/test/modules/release-notes/release-notes.integration.test.ts": "931e0865298aa6fdc7b125d9dfaa58378359c42d77c4e7fba489de2f4d141ecb",
+        "packages/core/test/modules/release-notes/notation.test.ts": "3bd255db63fd7105eee1af71da8a05fda298b14cc65c613c8d0bd6d6c86c9ad6",
+        "packages/core/test/modules/release-notes/release-notes.test.ts": "34b84600821f9e8f76cfd37af9f898e0433673c3d7ff834f72f1b4e1b554d1d9"
+      }
+    },
+    {
+      "module": "reviews",
+      "feature": "reviews",
+      "lines": 346,
+      "testFiles": 3,
+      "tests": 29,
+      "expects": 88,
+      "originalTests": {
+        "apps/hub/test/modules/reviews/reviews.integration.test.ts": "810855c4f8b9272d90a274673a085abe5b99c178eda3a924a1fd0728beee5e1c",
+        "apps/hub/test/modules/reviews/validate.test.ts": "cb7a2aed2f2e85db7cd7ee1e7706101587f22e5751404fd090fa5032e93dd11c",
+        "packages/core/test/modules/reviews/review-store.test.ts": "3181b2435ae47c3e7cf904ad3cfa72e17f15762f277814ebe4f05ec0d519854d"
+      }
+    },
+    {
+      "module": "runs",
+      "feature": "runs",
+      "lines": 474,
+      "testFiles": 3,
+      "tests": 15,
+      "expects": 55,
+      "originalTests": {
+        "packages/core/test/modules/runs/evaluation-summary.test.ts": "48f23f49322cb2f9b9470efcbe37a65133c7104787e07a2de8fa33adf4474441",
+        "packages/core/test/modules/runs/session-turn-metrics.test.ts": "bcb8de20ebff6e5bf8f3de3ad657e8652da6be57060f188a2924920931092cf0",
+        "packages/core/test/modules/runs/turn-metrics.test.ts": "55b739e00957cf10f118bb5130996351d18cd6688bd949c8434e626041f58017"
+      }
+    },
+    {
+      "module": "scan",
+      "feature": "scan",
+      "lines": 925,
+      "testFiles": 5,
+      "tests": 57,
+      "expects": 153,
+      "originalTests": {
+        "apps/hub/test/modules/scan/routes-artex.test.ts": "66935222226a90d6194eda3535a710a2daf9908a509dcdabe0a5d0fee96cf36f",
+        "apps/hub/test/modules/scan/routes.test.ts": "ecb6412c41be6c0ce23709ba77a30bac81fe22dab159f175ce6579b837058ea9",
+        "packages/core/test/modules/scan/artex-backend.test.ts": "f9799d6e5e6b98d0df04c63c78380e7d8513a5328a9912ac51a74c6dec9c976e",
+        "packages/core/test/modules/scan/multi-backend.test.ts": "fbfa071beecf77b79c0f91691350187d5decf985ee4e5d6865400d9ed810cc75",
+        "packages/core/test/modules/scan/scan.test.ts": "b8a9fc4c4146657a7ed95d3ec55c135255160fbc91ef4c4aa08a2a470df67335"
+      }
+    },
+    {
+      "module": "search",
+      "feature": "search",
+      "lines": 951,
+      "testFiles": 5,
+      "tests": 55,
+      "expects": 216,
+      "originalTests": {
+        "apps/hub/test/modules/search/docs-local.test.ts": "ae372457434075f6d84e3c76805f17675c80aaaca8be4ca907c00bf11cb469af",
+        "apps/hub/test/modules/search/hub-fanout.test.ts": "444759c0d7622a230351df5d6427fa25cb8f70a5703307421dcf5a28f23747e5",
+        "apps/hub/test/modules/search/search-sessions.routes.test.ts": "4031696262fa893069c72092ffb0ad528ffc5070c17ebd39c6185c2a7ad69e01",
+        "apps/hub/test/modules/search/search.test.ts": "7a6402497d8c9e7f32969db950362aee6042d9518ed4b9f3747defbb1c25b50d",
+        "packages/core/test/transcript-search.test.ts": "cade785c4244ea427061015fa1f4e049109df5afd1f08838aead446403e9be03"
+      }
+    },
+    {
+      "module": "sessions",
+      "feature": "sessions",
+      "lines": 7191,
+      "testFiles": 45,
+      "tests": 277,
+      "expects": 1073,
+      "originalTests": {
+        "apps/hub/test/modules/sessions/configure.test.ts": "d07f3b24a73c0a6b90f3dcef6f6fb701e4d12fa22ee23139a244d7c415ba99de",
+        "apps/hub/test/modules/sessions/diff.test.ts": "249573f128915e46e5dcd3dd3450efaff6af9d1262e8c45a446f7553bf41f88a",
+        "apps/hub/test/modules/sessions/drafts.test.ts": "05c1e1728c881da0b2fe4b2735bcdbbcd32e42115e73b30cf6e684391b2fd2fd",
+        "apps/hub/test/modules/sessions/live-frames.test.ts": "96981b29825380f13b5451d29118aae04a2d45db609149d80e166a0d7e0f4874",
+        "apps/hub/test/modules/sessions/pc-open.test.ts": "38649d7bc10216d3c738bb05c9ca5ba77abf2af2c437ff9761cc745c24fe73ec",
+        "apps/hub/test/modules/sessions/queue-edit.test.ts": "2fd8ffab7154c0235be62a3f773f7502beb707a9bca722249e4ea77ae8419382",
+        "apps/hub/test/modules/sessions/queue.test.ts": "4066cfb27229e948b102a2be0783188e9823bffa18e35bb933028708613459ea",
+        "apps/hub/test/modules/sessions/repair.test.ts": "71ae146f2e86025c57669f0890d3c1ce9b57e852b2edb7a4f2748dc5e1285951",
+        "apps/hub/test/modules/sessions/token-totals.routes.test.ts": "ccf556dac29abfee9e7612b68c576fcd4cfad6e22e0dc41e6168cccd630e9c04",
+        "apps/hub/test/modules/sessions/workplace.routes.test.ts": "58dcd3649ed9df0bc1576169bffd182f2f81af459a034f5c69b42004a3baf4ea",
+        "apps/hub/test/modules/sessions/ws-history.test.ts": "c29b528533fd58385835769db3c1a07e1b6369f05d59fb731eb877c835a843d4",
+        "apps/hub/test/modules/sessions/ws.test.ts": "e2fb02b7173dfb0ec0b925018fb94e7009cdc29997f76a4123cb7cd980202721",
+        "packages/core/test/modules/sessions/activity-register.test.ts": "8d9e5304e3342bb730fb28328272dd5ecb778d53ed9f3f4c712975774afe5fd0",
+        "packages/core/test/modules/sessions/archive.test.ts": "03b0ec98a955535ff16fb79d1129fd791b32605bbf1029d74b52c4d60c506789",
+        "packages/core/test/modules/sessions/domain/p101-domain-purity.test.ts": "9a61f58b6d746917755d0c26e5de35d5da6cf72f036dcd40589ad8f3371bc798",
+        "packages/core/test/modules/sessions/handover.test.ts": "2cd9908e2c64652592a7f24495e8c2dbc6328a752b9a8472dfba434aaa687f38",
+        "packages/core/test/modules/sessions/inferenz-pforte.test.ts": "af66915a92c9055ac08d25984ac5f6d6f1b993cc473515b2d91592d22f7c6291",
+        "packages/core/test/modules/sessions/interrupted-session.integration.test.ts": "34020b9ba14cbb9078f39244848954fb3bc1aba59cf4011a1e7c1e16e731c713",
+        "packages/core/test/modules/sessions/interrupted-status.test.ts": "f6aab1c16378c7b6e695ea044480c42cbbda835ecedf15b2daddac192f7c219a",
+        "packages/core/test/modules/sessions/limit-auto-resume.test.ts": "850f783e2baff8673418d04976fda5b4dd5570a0148080e6b55f2b1ffec611f9",
+        "packages/core/test/modules/sessions/metrics.test.ts": "6abce991af35f6cb613b13a3b64e07e7e12d44d0470a83d3a1040cd855872775",
+        "packages/core/test/modules/sessions/overview-meta.test.ts": "841695749bfeff635cb63c814378d2fddab1400d62b8c3733d843534e09ec1ef",
+        "packages/core/test/modules/sessions/p101-characterization-queue-approvals.test.ts": "2ca6c4bb5414212ee0fcddd5499c6ee3aa12c3058bd6ab33a14479991b816f72",
+        "packages/core/test/modules/sessions/p101-characterization-recover.test.ts": "22a65ee752e6073d990dfed569651b96d61250fb90311ba3da89de6b1d804da7",
+        "packages/core/test/modules/sessions/p101-characterization-steer.test.ts": "baf4d36dab5a78e678110937ff95f91df3173d544b78305b58998ffb23e5b027",
+        "packages/core/test/modules/sessions/p101-session-ports.test.ts": "036fd7c025b67e94d2e60741a9b9e1d010fddbc03c2243bf7deee0dbef8481a8",
+        "packages/core/test/modules/sessions/p101-session-use-cases.test.ts": "e127848cb7c465115cbe459c45c895a320cd5b37d4ee057dc6cbe6228440e1bd",
+        "packages/core/test/modules/sessions/prompts-in-chat.test.ts": "225922a6f4737e3082e5435dbe87ec245b8d429dfd47b35a423cc5186e724d7a",
+        "packages/core/test/modules/sessions/recovery-lazy.test.ts": "71bf82aa1bd761aff7945fa6739ff51c1833028ebbae78283d0ea718adf10d5d",
+        "packages/core/test/modules/sessions/recovery-marker.test.ts": "00fca6fdd06e420df95044fc9b291db9cca949516dd28931f38f9a7e349b4a5f",
+        "packages/core/test/modules/sessions/recovery-parallel.test.ts": "12a0189b59f1d3490ec38ffcb9be850ceee363018b2322908d3571b7d0bdaf59",
+        "packages/core/test/modules/sessions/secrets-at-rest.test.ts": "46d8d2880de4fa0dd0240352738accb8c72e923793dd9eb89218cdeae8f1f6b9",
+        "packages/core/test/modules/sessions/session-ai-title.test.ts": "f115b01ca7e2bd1f19c970d860b957b92369fd4d91a8c2bad9b38bbbffb5df87",
+        "packages/core/test/modules/sessions/session-configure.test.ts": "a4aa9fb32c111897a465cbbbbc1c27af80ec7b239cda83b42a2dbbf271650a34",
+        "packages/core/test/modules/sessions/session-manager.test.ts": "d2253793c162ea1c6437c5ee209719f1ede4850e85a60cd777ffa57e91345817",
+        "packages/core/test/modules/sessions/session-origin-focus.test.ts": "a688f13afe3704760839a7e489b84624778fe31ab08f50fc2219d64d4103a7e2",
+        "packages/core/test/modules/sessions/session-queue.test.ts": "9238a4ed2d0b8cfd018fe2336cef6728e9395f2be1593fc4a4584328b045b3d9",
+        "packages/core/test/modules/sessions/session-title.test.ts": "bbb02137ccedf0590989c61fc644b4f8cec3250025ea7b56b7453ec618ab7bfb",
+        "packages/core/test/modules/sessions/skill-injection-single.test.ts": "070985a496530dafb83806fc70a07c92012b6d93ab2d96eeb2da87fb01bb11ff",
+        "packages/core/test/modules/sessions/steer-lease.test.ts": "7ee09c06f7a5498560a47be1640d0675988696617143a3549fb27d4202f39217",
+        "packages/core/test/modules/sessions/steer-reopen.test.ts": "2c4185d553db1ae30eb3404c88f71a4fb4943d5f75a44ab7877ca981f8cfd894",
+        "packages/core/test/modules/sessions/steer-wait-timeout.test.ts": "6461bb0ea2f2a3214cca74cb7e4b13842100bdfde113a31f01af95d4895694c9",
+        "packages/core/test/modules/sessions/token-totals.test.ts": "df57bd06e35becd087ca53ac9fb7f92f55277d934d1160550081e1c37fc666c0",
+        "packages/core/test/modules/sessions/turn-state.test.ts": "37298c637afc1e4025cecc81971e558d36a630d9606f7e457d626d641d442afa",
+        "packages/core/test/modules/sessions/waiting-approval-heal.test.ts": "65f5120c83d346138ca0ae594af74660fdfff8a90dc1dca5e3ee2f71f63a2571"
+      }
+    },
+    {
+      "module": "skills",
+      "feature": "skills",
+      "lines": 748,
+      "testFiles": 4,
+      "tests": 30,
+      "expects": 59,
+      "originalTests": {
+        "packages/core/test/modules/skills/skill-chain.test.ts": "0fb3c089b243afdb4e941a99c306d435c9a278c3c8205a4e17947da9ed18ae74",
+        "packages/core/test/modules/skills/skill-match.test.ts": "541ebd0127ad1a7a89f8a111dc3e9b12a1d1fbe8c9e43d85670a39b3543558e4",
+        "packages/core/test/modules/skills/skill-update.test.ts": "022cfc2691bfeb35d9c46e2a55a3d86a4e30edd31c62ca723c86403a8175d59e",
+        "packages/core/test/modules/skills/skills.test.ts": "8ef0ed0b2276bf5e350c8f1f6ef1734d585f8f43b84b8bcf10ae4527f0f82118"
+      }
+    },
+    {
+      "module": "statistics",
+      "feature": "statistics",
+      "lines": 828,
+      "testFiles": 8,
+      "tests": 42,
+      "expects": 123,
+      "originalTests": {
+        "apps/hub/test/modules/statistics/routes.test.ts": "67850a0f50e38c30b1efefdbb125558a0d84b234cada40bc6d9ddfaa942aeacc",
+        "packages/core/test/modules/statistics/gate-wait.test.ts": "9ff5d80eb190c01e78bead7ed30939d30c9352574cd843e8bf2078c0e267e7a8",
+        "packages/core/test/modules/statistics/rollup.test.ts": "98e16fc562442e754bf2576203815bbb47d906f51095fc321975a71e278c7a00",
+        "packages/core/test/modules/statistics/session-facts.test.ts": "cb5d917ca6e24e70d65b21294e53d466ca1852a0073454e2a1a9e02f896feb8b",
+        "packages/core/test/modules/statistics/session-statistics.test.ts": "e6fa20c3401bea202828c2177b2f7ee6c92f5682fb0c99b8ff764c3a1714f9c1",
+        "packages/core/test/modules/statistics/statistics.test.ts": "4eea8c294aed2ce938aec29652423fed584a0174e74d80502d761237b9f38d2a",
+        "packages/core/test/modules/statistics/swarm-statistics.test.ts": "b13d35cc03de2495775c003d8f6246efa1f9a2f619e35c778c306355345673bc",
+        "packages/core/test/modules/statistics/tool-statistics.test.ts": "98445e0b1fd0f2ed227ce3b50eb956e5897c5e7fbb21b6a27d3bd96bd2e522fe"
+      }
+    },
+    {
+      "module": "swarm",
+      "feature": "swarm",
+      "lines": 831,
+      "testFiles": 3,
+      "tests": 48,
+      "expects": 188,
+      "originalTests": {
+        "apps/hub/test/modules/swarm/last-assistant-blob.test.ts": "eb190b5cb077b7de2bc54e647ee8db2453061f5eb71bdc07a70c970bc32e2d34",
+        "apps/hub/test/modules/swarm/swarm.integration.test.ts": "2d256c308fe8997ab64d1e2a8327a8977d3b918d077648fe00963d0840adae3f",
+        "packages/core/test/modules/swarm/swarm.test.ts": "8b548e06eed79897afdfdaf1432dce0502a5ca7dbedee96edde9609ce7ad0c2e"
+      }
+    },
+    {
+      "module": "team",
+      "feature": "team",
+      "lines": 703,
+      "testFiles": 8,
+      "tests": 49,
+      "expects": 145,
+      "originalTests": {
+        "apps/hub/test/modules/team/link.integration.test.ts": "c2beed5b6d77688bc65361c7148a5924a87a7978a09f96154e985f7605179826",
+        "apps/hub/test/modules/team/pairing.integration.test.ts": "e92825b3dfc7d1147c48aac340793e75771c7af7a6773b2975eee43ae652f9bf",
+        "apps/hub/test/modules/team/team-pairing-service.integration.test.ts": "1fb72af385d3714d775f97a5fb085de210f9cbc93795c64e94ed98382175ed11",
+        "packages/core/test/modules/team/envelope.test.ts": "e0c510afa48b688fec5f537ce49f0fb15bafb9f2e7baef3c7b12be87d8a5c2cd",
+        "packages/core/test/modules/team/identity.test.ts": "a67863876923b2c8f3cf96a0c1ea0805a0bf7189a58f47bfeb1f1e2f1be12e50",
+        "packages/core/test/modules/team/journal.test.ts": "b8c3cc2e55645713db37f5f3554f16de3b80e882c93df1a5326fbefbb813775f",
+        "packages/core/test/modules/team/net.test.ts": "4f6eeb5bdb2e9c274756ec752f28fe6912bf834679bca95271c4e9b51fc1aebf",
+        "packages/core/test/modules/team/pairing.test.ts": "d3f22f94c71664add96187bf22b7bcb0caf209e147dfeee016cfa467328184b6"
+      }
+    },
+    {
+      "module": "vcs",
+      "feature": "vcs",
+      "lines": 111,
+      "testFiles": 1,
+      "tests": 4,
+      "expects": 9,
+      "originalTests": {
+        "packages/core/test/modules/vcs/surfaces.test.ts": "c8447b4f337ef5402d9dd3629413d96416e123877c9a2bf7a3d89608e06e905d"
+      }
+    },
+    {
+      "module": "workspace",
+      "feature": "workspace",
+      "lines": 2281,
+      "testFiles": 21,
+      "tests": 174,
+      "expects": 587,
+      "originalTests": {
+        "apps/hub/test/modules/workspace/main-sync-session-routes.test.ts": "6f388dd2ae63f49c2f8e935c990bfd5f8d4ecc2840254907ccaa02f61cd9ae3f",
+        "apps/hub/test/modules/workspace/main-sync-settings.routes.test.ts": "00a7988dc5dedad71e9e3cfd5a01ea12859e5c8bb4d7343708555002b30137ce",
+        "apps/hub/test/modules/workspace/workspace-proxy.unit.test.ts": "bc874ac56e18372c80a853b4fd0d86debc5ad123c525a9f97be285232da8f09e",
+        "apps/hub/test/modules/workspace/workspace-runtime.routes.test.ts": "e30f8b328c92371d843d39d43af6804b8869977e9706732cf03cedc1fdcfd38a",
+        "packages/core/test/modules/workspace/archive-workspace.test.ts": "e613a86a5a2b81b0288a385e77b90619b6e6864580372106c7beaeeac6d8ab60",
+        "packages/core/test/modules/workspace/include-copy.test.ts": "f01fa6d304e0860f2dddb5fec1fe0bd17462d1c5fab7fced0fb3ef7181b55a8c",
+        "packages/core/test/modules/workspace/main-sync-engine.test.ts": "86f266f2e98330d895b810b5947a6e10f176455ff97ce8b44b978cf1c978918f",
+        "packages/core/test/modules/workspace/main-sync-scheduler.test.ts": "0937d80bf155b59e23a14c9f2ea7e56fb8440702bf1f90b946fdc7da75c90c70",
+        "packages/core/test/modules/workspace/main-sync-settings.test.ts": "ea9df612fe57029c12860cef2a02823cd579c70bb32f949fb153a3412ef5a25e",
+        "packages/core/test/modules/workspace/manifest-absent.test.ts": "7d8b2172fe5c55156f47c78e5932cf6c5054be436bce0431badf16256d37fc92",
+        "packages/core/test/modules/workspace/manifest-approval.test.ts": "0b6278e1ab1a905d26b532d7c6a4ef46008df6ad5a40961e8ac89c0c3f30ed75",
+        "packages/core/test/modules/workspace/manifest-resolver.test.ts": "4cd732a8b93adfa45dca75a15dd0d79bd1f4669d842d318ea66f011a64a18c8d",
+        "packages/core/test/modules/workspace/projects.test.ts": "89bb17eb351176bf6433cb5df1b6732bb6177e98c222e9ff2144d33aee9cddde",
+        "packages/core/test/modules/workspace/session-workspace.test.ts": "75fa0c5f6f9bec9c4eaa0103c3b862c979b630b0af78a0ff84715d72cceca231",
+        "packages/core/test/modules/workspace/workplace-mode.test.ts": "f0083c05919838556e1b1d115c2d282be73dcfa9bd6f64dd81392874105890f7",
+        "packages/core/test/modules/workspace/workspace-runtime.test.ts": "35c84e08ae7d7ac064766873a80c87f4370c862015f8776b001730d2640a4c21",
+        "packages/core/test/modules/workspace/workspace-services.test.ts": "1c3cfacb3ce3859cb4925d22bef069e94d87df5cda0e64ad7c9b1e088ace76d9",
+        "packages/core/test/modules/workspace/worktree-apply.test.ts": "367cb628f9fcfb8ff208a36a4ee0a2ac80a94de158d3af9c8d4444269290f46b",
+        "packages/core/test/modules/workspace/worktree-hygiene.test.ts": "96a52b1821691c63026c1b550501dea3bff18e081cc45d8398872b531be2a100",
+        "packages/core/test/modules/workspace/worktree-main-sync.test.ts": "dbd46ebfea88671cc062289ed9f7c7048d656c350c55cdadac0ebaa4087d8dad",
+        "packages/core/test/modules/workspace/worktree.test.ts": "871e6fbf1a793e85c67e809fcefd3f617b14147eb706acad98af167d7d04a6b6"
+      }
+    }
+  ]
+}

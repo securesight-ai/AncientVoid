@@ -6,9 +6,9 @@ import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
 import { refuseSpec, refuseSteer } from "../../../src/modules/harness/features.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 describe("ADR-0018: the server refuses what a harness can't do", () => {
   it("names the reason for model, agent, follow-up and park", () => {
@@ -61,7 +61,7 @@ describe("ADR-0018: the server refuses what a harness can't do", () => {
     };
     const registry = new AdapterRegistry();
     registry.register("observer", () => adapter);
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: new HubDatabase(":memory:"),
                                           events: new EventStore(root),
                                           adapters: registry,

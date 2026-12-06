@@ -1,5 +1,74 @@
 # PROGRESS — AncientVoid (Lagebericht)
 
+## 06.12.2026 nachmittags — P106-Welle: T106.20 gemergt, T106.17 und T106.25 auf dem Weg
+
+**Erledigt (verifiziert, gemergt):** T106.20 `commands` → `features/commands` (PR #841,
+Merge `8c601970`, Jan freigegeben). Hub läuft auf `8c601970`, `runtimeSha == checkoutSha ==
+pwaSha`, consistent true. T106.4 und T106.20 sind in der Epics-Checkliste mit 40-stelligen
+Belegen abgehakt (PR #844) — K3 in `scripts/epic-status.mjs` verlangt genau diese Form.
+
+**In Arbeit (Zweige gepusht, Auto-Merge gestellt, Jan als Reviewer):**
+- T106.17 `artifacts` → `features/artifacts`, PR https://github.com/securesight-ai/AncientVoid/pull/843
+  (Ports `OrdnerDateien`, `AnhangAblage`; verify + gate + alle vier e2e-pr-Shards grün).
+- T106.25 `skills` → `features/skills`, PR https://github.com/securesight-ai/AncientVoid/pull/845
+  (`check:core-migration --moved skills` OK Regeln 1–6; 30 Feature-Tests + 47 Sessions-Tests grün).
+- T106.42 `identity` → `features/identity`, PR https://github.com/securesight-ai/AncientVoid/pull/847
+  (`check:core-migration --moved identity` OK Regeln 1–6; 6 Token-Tests + 50 server-Tests grün;
+  `get database()` geflogen — die Composition besitzt die eine DB und reicht sie als `db` an Routen).
+
+**Entscheidungen (gelten für die folgenden Umzüge):**
+1. **Geteilte Instanzen: Weg B1** — `composition/` erzeugt sie einmal und reicht sie weiter;
+   Instanz-Identität zählt (T74.6/ADR-0019).
+2. **D1 („keine Feature-Importe untereinander") ist der Engpass, nicht core.** Wer wie
+   `features/prompts` Verfahren eines anderen Features braucht, bekommt sie **durch den
+   Route-Kontext** (`ctx.deps.skills.…`) oder über einen eigenen Port, gebunden in
+   `composition/`. Direkte Importe sind verboten und landen im Ratchet.
+3. **D2:** Verbraucher außerhalb von `composition/`/`main.ts` dürfen `index.ts` und
+   `infrastructure/` eines Features **nicht** importieren — Typen für Verbraucher gehören in
+   `application/api.ts` (Muster `commands`, `vault`).
+4. **D4:** Feature mit Schichten braucht `createXxxFeature(ports)` mit genau einem Pflicht-
+   Parameter. Für `skills` ist das `projectRoots` — vorher Konfigurationswissen in
+   `route-context.ts` (BUG-0021), jetzt `skillsFor`/`catalogRootFor` im Feature.
+5. **Core-Tests dürfen kein Hub-Feature importieren.** Lösung: Test-Doppel in
+   `packages/core/test/support/` (`skill-chain-double.ts`) bzw. Nachreichen der echten Helfer
+   über `artifactHelpers` (`session-manager.ts`). Beides ist beschriftet und wurde gegen die
+   früheren grünen Läufe verglichen — kein stiller Defekt.
+
+**Bekannte Probleme:** `#838` ist DIRTY (Rebase nötig). Der Wächter `/tmp/av-pr-monitor.sh`
+(PI: alle ~12 min) meldet Merges und Hub-Shas nach `/tmp/av-monitor.log`.
+
+**Nächste Schritte:** nach Merges von #843/#845 — Belege in EPIC-P106 (T106.17, T106.25),
+Auslieferung auf den Hub nach `ancientvoid-hub-ausliefern` (Neustart nur ohne laufenden Zug),
+dann T106.26 `dark-factory` oder die Schnittplan-Aufgaben T106.34/T106.36 (Wer nicht gesetzt ist).
+
+---
+
+
+Kai entschied **B1**: die Composition besitzt die Instanzen, nicht sessions. Umgesetzt
+in PR #836 (Branch `feat/p106-t106-4-teil3`, `verify` grün, Auto-Merge gestellt,
+Code-Owner Jan angefragt). Beleg: `check:core-migration --edges sessions` = **0**
+(zuvor 11 Kanten, nach Teil 1+2 = 4).
+
+Was sich änderte: `composition/sessions.ts` erzeugt **eine** `OperationStore` pro Hub
+und reicht sie an sessions (`collaborators.approvals.operations`), scan und die
+Knowledge-Route; `SessionManager.operations()` ist weg — ein Zweitexemplar ist damit
+nicht mehr baubar (`OperationStore.exact()` hängt an ihrer `unredacted`-Map, T74.6/ADR-0019).
+Ebenso aus der Composition: `WorkspaceRuntime`, `ServiceSupervisor`,
+`ManifestApprovalStore`, `CheckoutLeaseStore` (Lese-/Schreib-Lease-Generation und
+Setup-Journal bleiben pro Hub einmal). Formen bleiben beim Verbraucher:
+`packages/core/src/modules/sessions/application/workspace-ports.ts` (179 Z., schmale
+Ports, Datenformen kopiert statt `shared/` — Regel 7, Bedarf als Issue zu melden).
+
+Budget ohne Deckenerhöhung gehalten: `check:core-migration` OK (coreLines 48 4xx unter
+48 506), `check:max-lines` OK mit **unveränderter** Ausnahmeliste (92 == origin/main);
+session-manager-runtime.ts 1584 → 1574, composition/legacy.ts 951 → 952.
+
+Offen nach Merge: K7/K8-Messung für T106.4 (Epics-Ausstiegskriterium „K7 und K8 danach
+messen"), Menschen-Abnahme nach EPIC-000, und der Hub läuft noch auf `eee643d1` vom
+03.12. — Auslieferung des Stands nach `ancientvoid-hub-ausliefern` (Neustart nur ohne
+laufenden Zug).
+
+
 ## 02.12.2026 — Hub von c9181194 auf 243e9726 (262 Commits), sauber übernommen
 
 Lage: Der laufende Hub (Start 30.11. 14:19) stand auf `c9181194`, main war **262 Commits

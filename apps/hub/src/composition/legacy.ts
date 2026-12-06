@@ -9,6 +9,7 @@ import { createHubSwarm } from "../features/swarm/presentation/index.ts";
 import { startTeamListener, type TeamListener } from "../features/team/presentation/team-listener.ts";
 import { TeamPairingService } from "../features/team/presentation/team-pairing-service.ts";
 import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
+import { wireObservability } from "./observability.ts";
 import { chmodSync, mkdirSync, existsSync } from "node:fs";
 import { appendFile, readFile, readdir, mkdir, writeFile } from "node:fs/promises";
 import { homedir, hostname, loadavg, cpus, totalmem, freemem } from "node:os";
@@ -16,8 +17,10 @@ import { compactionSettingsKey, toHostId, sessionMainSyncPath } from "@ancientvo
 import { projectName, ScanService } from "@ancientvoid/core";
 import { resolve, dirname } from "node:path";
 import type { WorkerRunner, DiscoverySource } from "@ancientvoid/contracts";
+import type { FastifyInstance } from "fastify";
 import type { Startable, Stoppable } from "./lifecycle.ts";
 import { wireVault } from "./vault.ts";
+import { wireIdentity } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import {
   Gatekeeper,
@@ -36,11 +39,8 @@ import {
   HubDatabase,
   acquireHubPidLock,
   SessionTextIndex,
-  TokenService,
-  WebAuthnStore,
   WorktreeManager,
   createJsonLogger,
-  watchMemory,
   LoopRegistry,
   loadLoops,
   loopAsAdapter,
@@ -117,6 +117,8 @@ export function getReleaseHubPidLock(): (() => Promise<void>) | undefined {
 export interface LegacyComposition {
   startup: Startable[];
   shutdown: Stoppable[];
+  /** Die gebaute App (nicht gestartet) — z. B. für den Routen-Snapshot (EPIC-P106 T106.2). */
+  app: FastifyInstance;
 }
 
 function discoverySources(config: HubConfig, claudeLive: ClaudeLive): DiscoverySource[] {
@@ -182,7 +184,8 @@ export async function wireLegacy(): Promise<LegacyComposition> {
 
   const db = new HubDatabase(resolve(dataDir, "hub.db"));
   const store = new EventStore(dataDir);
-  const tokens = new TokenService(db);
+  // EPIC-P106 T106.42: Token und WebAuthn sind ein Feature-Paar auf derselben Datenbank.
+  const identity = wireIdentity(db);
 
   // Worker runner: config.workerRunner, with a process fallback when tmux
   // is asked for but missing.
@@ -311,7 +314,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   const push = new PushService(db, settings, { hostId: config.hostId ?? toHostId(hostname()), subject: config.push.subject });
   const tessdataDir = config.ocr.tessdataDir ? resolve(config.ocr.tessdataDir) : undefined;
   const attachments = new AttachmentStore(db, resolve(dataDir, "attachments"), () => ({ gemini: settings.gemini(), ...(tessdataDir ? { tessdataDir } : {}) }));
-  const { api: sessions, feature: sessionsFeature } = wireSessions({
+  const { api: sessions, feature: sessionsFeature, operations } = wireSessions({
     db,
     events: store,
     adapters: registry,
@@ -336,7 +339,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       approvals,
       timeoutMs: config.toolApprovalTimeoutMs,
       ...(config.toolApprovals === "auto" ? { autoApprove: true } : {}),
-      bridge: createPermissionBridge({ tokens, hubUrl: `http://${loopHost}:${config.server.port}`, dir: resolve(dataDir, "bridges") }),
+      bridge: createPermissionBridge({ tokens: identity.tokens, hubUrl: `http://${loopHost}:${config.server.port}`, dir: resolve(dataDir, "bridges") }),
       ...(gatekeeper ? { gatekeeper } : {}),
     },
     aiTitles: assistantModel ?? null,
@@ -345,7 +348,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     accessFile: access,
   });
   // BUG-0074/0075: der Hub starb an Heap-OOM ohne Vorwarnung — Stufenwechsel stehen jetzt im Log und in /api/health.
-  watchMemory((check, previous) =>
+  wireObservability().watchMemory((check, previous) =>
     logger[check.level === "critical" ? "error" : check.level === "warn" ? "warn" : "info"](`hub heap ${previous} → ${check.level}`, {
       heapUsedMb: check.heapUsedMb,
       heapLimitMb: check.heapLimitMb,
@@ -672,7 +675,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
         },
         now: () => new Date(),
         ...(approvals ? { approvals } : {}),
-        operations: sessions.operations(),
+        operations,
         settings,
         logger: {
           info: (m: string) => logger.info(`scan: ${m}`),
@@ -714,11 +717,12 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     ...(accessWatch ? { accessWatch } : {}),
     session: sessions,
     sessionsFeature,
-    sessionAuth: wireSessionAuth(tokens),
+    operations,
+    sessionAuth: wireSessionAuth(identity.tokens),
     browser,
     devices,
     ...(player.player ? { player: player.player } : {}),
-    tokens,
+    tokens: identity.tokens,
     registry,
     // EPIC-P36 / ADR-0055: Review-Notizen — Journal+Snapshot unter dataDir/reviews.
     reviews: new ReviewStore(resolve(dataDir, "reviews")),
@@ -733,7 +737,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       ...(config.forge.gitlab.tokenFile ? { tokenFile: config.forge.gitlab.tokenFile } : {}),
     }),
     auth: {
-      tokens,
+      tokens: identity.tokens,
       enforceTailnetIdentity: config.server.enforceTailnetIdentity,
     },
     ...(config.server.pwaDir ? { pwaDir: resolve(config.server.pwaDir) } : {}),
@@ -756,11 +760,11 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     workerRunnerKind: runner.kind,
     store,
     metrics,
-    startedAt,
+    db, startedAt,
     // T2.5: always real and reachable, same reasoning as `approvals`
     // above — see HubConfig.webauthn's doc comment for why the shipped
     // rpId/origin defaults only work for local dev.
-    webauthn: { store: new WebAuthnStore(db), config: config.webauthn },
+    webauthn: { store: identity.webauthn, config: config.webauthn },
     discoverySources: discoverySources(config, claudeLive),
     claudeLive,
     hostId: config.hostId ?? toHostId(hostname()),
@@ -944,5 +948,5 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     { name: "transcriptRefresh", stop: () => { clearInterval(transcriptRefresh); } },
   ];
 
-  return { startup, shutdown };
+  return { startup, shutdown, app };
 }

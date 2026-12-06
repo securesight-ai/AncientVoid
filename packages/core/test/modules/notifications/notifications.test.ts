@@ -6,8 +6,9 @@ import type { Adapter } from "@ancientvoid/contracts";
 import { basicFeatures } from "@ancientvoid/contracts";
 import { providerErrorEvent } from "@ancientvoid/contracts";
 import { notificationFor } from "../../../src/modules/notifications/index.ts";
-import { EventStore, HubDatabase, SessionManager, AdapterRegistry } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry } from "../../../src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /** One worker per turn; "LIMIT" makes the provider fail with a quota error. */
 function provider(): Adapter {
@@ -65,7 +66,7 @@ describe("notifications feed (ADR-0015)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("fake", provider);
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(dir),
                                          adapters: registry,
@@ -111,7 +112,7 @@ describe("Fehler benennen erst beim Abbruch (Nutzerfund 2026-11-15)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("fake", provider);
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(dir),
                                          adapters: registry,
@@ -139,7 +140,7 @@ describe("Fehler benennen erst beim Abbruch (Nutzerfund 2026-11-15)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("fake", provider);
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(dir),
                                          adapters: registry,

@@ -443,7 +443,7 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
 
 
   // T8.4 (ADR-0025): the shared, revisioned draft of a session.
-  const drafts = new DraftStore(deps.tokens.database);
+  const drafts = new DraftStore(deps.db);
   app.get("/api/sessions/:id/draft", async (req, reply) => {
     const { id } = req.params as { id: string };
     if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });

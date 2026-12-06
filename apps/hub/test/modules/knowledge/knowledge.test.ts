@@ -3,12 +3,15 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { KnowledgeGraphResult, KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, KnowledgeSourceView } from "@ancientvoid/contracts";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, KnowledgeService, SessionManager, SettingsStore, TokenService } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, KnowledgeService, SettingsStore, OperationStore } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createFakeFacade } from "../../../../../packages/core/test/modules/knowledge/fake-facade.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager, testSessionCollaborators } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 /**
@@ -51,21 +54,25 @@ describe("Wissensquellen-Routen (/api/knowledge)", () => {
     const db = new HubDatabase(":memory:");
     tokens = new TokenService(db);
     const registry = new AdapterRegistry();
-    sessions = new SessionManager({
+    const events = new EventStore(dir);
+    const operations = new OperationStore(db);
+    sessions = createSessionManager({
                                     db: db,
-                                    events: new EventStore(dir),
+                                    events,
+                                    collaborators: testSessionCollaborators(db, events, operations),
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
     const settings = new SettingsStore(db);
     const approvals = withGate ? new ApprovalService(db) : undefined;
     app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
-      tokens,
+      db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots: [dir],
-      ...(withSettings ? { settings, knowledge: new KnowledgeService(settings, { fetch: facade.fetch, ...(approvals ? { approvals, operations: sessions.operations() } : {}) }) } : {}),
+      ...(withSettings ? { settings, knowledge: new KnowledgeService(settings, { fetch: facade.fetch, ...(approvals ? { approvals, operations } : {}) }) } : {}),
       ...(approvals ? { approvals } : {}),
+      operations,
     });
   }
 

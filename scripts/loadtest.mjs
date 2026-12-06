@@ -11,6 +11,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
 
 const args = process.argv.slice(2);
 const flag = (name, def) => {
@@ -21,7 +22,7 @@ const SESSIONS = flag("sessions", 20);
 const RATE = flag("rate", 30);
 const SECONDS = flag("seconds", 10);
 
-const { EventStore, SessionManager, AdapterRegistry, HubDatabase } = await import(
+const { EventStore, SessionManager, AdapterRegistry, HubDatabase, OperationStore } = await import(
   "../packages/core/src/index.ts"
 );
 const { ProcessRunner } = await import("../packages/workers/src/process.ts");
@@ -30,9 +31,10 @@ const { createAdapter } = await import("../packages/adapters/dummy/src/index.ts"
 const dir = await mkdtemp(join(tmpdir(), "ancientvoid-load-"));
 const db = new HubDatabase(":memory:");
 const store = new EventStore(dir);
+const operations = new OperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
 const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE });
-const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+const manager = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, events: store, adapters: registry, workers: new ProcessRunner() });
 
 const counts = new Map();
 console.log(`K8 loadtest: ${SESSIONS} sessions × ${RATE} ev/s × ${SECONDS}s`);

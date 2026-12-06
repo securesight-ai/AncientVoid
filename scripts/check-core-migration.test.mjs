@@ -504,7 +504,7 @@ describe("CLI im Mini-Repo", () => {
 
 /* ------------------------------------------------------------------ Tabelle 3.3 */
 
-const FROZEN = "e8b31316";
+const FROZEN = "1088bbeb";
 const hasFrozen = spawnSync("git", ["rev-parse", "--verify", "--quiet", `${FROZEN}^{commit}`], { cwd: REPO }).status === 0;
 
 describe.skipIf(!hasFrozen)(`Tabelle 3.3 des Epics, gemessen auf ${FROZEN} (fehlt im flachen Klon)`, () => {
@@ -542,8 +542,8 @@ describe.skipIf(!hasFrozen)(`Tabelle 3.3 des Epics, gemessen auf ${FROZEN} (fehl
         row.module,
       ).toEqual(row.ports);
     }
-    expect(table).toHaveLength(47);
-    expect(inventory.limits).toMatchObject({ modules: 46, edges: 34, featureFilesImportingCore: 59, coreLines: 48174 });
+    expect(table).toHaveLength(48);
+    expect(inventory.limits).toMatchObject({ modules: 47, edges: 34, featureFilesImportingCore: 60, coreLines: 48506 });
   });
 
   it("auf dem eingefrorenen Stand ist der Check grün", () => {

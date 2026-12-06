@@ -4,10 +4,13 @@ import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type NormalizedEvent } from "@ancientvoid/contracts";
-import { AdapterRegistry, AttachmentStore, collectArtifacts, EventStore, HubDatabase, SessionManager, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase } from "@ancientvoid/core";
+import { collectArtifacts, namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../../../src/composition/artifacts.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 /**
@@ -58,11 +61,11 @@ describe("Ergebnisse am Zugende über den Hub (EPIC-P92 T92.3)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("schreiber", () => schreiberAdapter(), {});
-    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner(), artifacts: { collect: collectArtifacts } });
+    const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner(), artifactHelpers: { namedPathsOfText, writtenPathsOfToolUse, relativeHint }, artifacts: { collect: collectArtifacts } });
     const tokens = new TokenService(db);
     token = tokens.issue("phone").token;
     const attachments = new AttachmentStore(db, join(dir, "attachments"));
-    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "testhost", projectRoots: [], attachments });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "testhost", projectRoots: [], attachments });
     await app.listen({ port: 0, host: "127.0.0.1" });
     baseUrl = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
     cleanup.push(async () => {

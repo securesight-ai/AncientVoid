@@ -241,3 +241,21 @@ genehmigt sich nie selbst.
 Grenze: Das ist kein Sandbox-Schutz (siehe §2). Nicht erfasst sind etwa
 `package.json`-Skripte und Testdateien im Produktcode; dafür bleiben Review und
 CODEOWNERS zuständig.
+
+## Nachtrag 05.12.2026 — `Umzug=` und `Kanten=` auf Aufgabenzeilen (EPIC-P106 T106.3)
+
+Das Gate je Aufgabe fährt, was die Aufgabenzeile selbst verlangt. Steht dort
+`Umzug=<modul>`, läuft nach den Befehlen aus `.ralph-gates.json` zusätzlich
+`npm run check:core-migration -- --moved <modul>` (Regeln 1–6 des Backend-Umzugs:
+Quelle und Testpfade weg, vier Schichten, kein Import aus core, Bindung im
+Composition Root, Tests unverändert); bei `Kanten=<modul>` entsprechend
+`--edges <modul>`. Gelesen wird die Epic-Datei am Basis-Stand — der Connector
+liest sie, nicht der Agenten-Output. Rot gilt wie beim Gate je Aufgabe: Aufgabe
+wieder offen, nach drei Versuchen `blocked`, und der Grund trägt die Ausgabe des
+Checks. Eine Kennung, die kein Modulname ist (`Umzug=`, `Kanten=--final`), wird
+genauso gemeldet; sie schaltet das Gate nie aus.
+
+Wächter-Dateien des Backend-Umzugs (EPIC-P106 Riegel 2 und 5) sind über die oben
+genannten hinaus: `.core-migration.json`, die Snapshot-Fixtures unter
+`apps/hub/test/fixtures/` (`route-inventory.txt`, `db-schema.sql`,
+`db-stand-*.sql`), `docs/referenz-*.md` und `epics/EPIC-P106-*`.

@@ -1,0 +1,120 @@
+/**
+ * EPIC-P106 T106.4 (Kai, Weg A): Tests bauen den SessionManager hierüber statt mit
+ * `new SessionManager(...)`. Die Funktionen anderer core-Module bindet diese Test-Hilfe
+ * selbst an die echten Implementierungen — wie `apps/hub/src/composition/session-collaborators.ts`
+ * im Hub (Tests dürfen composition/ nicht importieren, D3). Vollständig hält beide Bindungen
+ * das gemeinsame Interface `SessionCollaborators`. Ein Test kann `collaborators` überschreiben,
+ * um eine Abhängigkeit gezielt zu ersetzen.
+ */
+import {
+  canonicalCheckout,
+  checkoutState,
+  classifyFetchError,
+  foldWorkspaceState,
+  gateManifest,
+  MainSyncEngine,
+  ManifestApprovalStore,
+  OperationStore,
+  originRemoteUrl,
+  resolveMainBranch,
+  resolveManifest,
+  fetchMainBranch,
+  SessionManager,
+  ServiceSupervisor,
+  WorkspaceRuntime,
+  CheckoutLeaseStore,
+  AccessNotices,
+  accessHint,
+  dedupeDiscovered,
+  defaultOpencodeDataDir,
+  deriveTurnMetrics,
+  filterDiscovered,
+  notificationFor,
+  notificationHorizonCutoff,
+  measureEvaluationPhase,
+  pageDiscovered,
+  parseNotificationAction,
+  parseNotificationParams,
+  projectName,
+  readOpenCodeMirrorDelta,
+  readEvaluation,
+  refuseSpec,
+  refuseSteer,
+  secretHold,
+  TurnMetricStore,
+  type EventStore,
+  type HubDatabase,
+  type OperationsJournal,
+  type SessionCollaborators,
+  type SessionManagerOptions,
+} from "../../src/index.ts";
+
+/**
+ * EPIC-P106 T106.4 Teil 3b (B1): die Workspace- und Freigabe-Objekte entstehen hier
+ * genau wie in der Hub-Composition — einmal pro SessionManager, geteilte Identität
+ * (Lease-Generation, Setup-Journal, OperationStore-Gedächtnis).
+ */
+function testWorkspaceCollaborators(db: HubDatabase, events: EventStore): SessionCollaborators["workspace"] {
+  const services = new ServiceSupervisor(db, events, events.directory());
+  const manifestApprovals = new ManifestApprovalStore(db);
+  return {
+    runtime: new WorkspaceRuntime(db, events, services),
+    services,
+    manifestApprovals,
+    checkoutLeases: new CheckoutLeaseStore(db),
+    mainSyncEngine: () => new MainSyncEngine(),
+    resolveManifest,
+    gateManifest: (resolved, project, baseSha) => gateManifest(resolved, project, baseSha, manifestApprovals),
+    foldWorkspaceState,
+    canonicalCheckout,
+    checkoutState,
+    resolveMainBranch,
+    fetchMainBranch,
+    classifyFetchError,
+    originRemoteUrl,
+  };
+}
+
+import { resolveSkillChain, withSkillChain } from "./skill-chain-double.ts";
+
+export function testSessionCollaborators(
+  db: HubDatabase,
+  events: EventStore,
+  operations: OperationsJournal,
+  artifactHelpers?: Partial<SessionCollaborators["artifacts"]>,
+): SessionCollaborators {
+  return {
+    discovery: { dedupeDiscovered, filterDiscovered, pageDiscovered, defaultOpencodeDataDir, readOpenCodeMirrorDelta },
+    // EPIC-P106 T106.25: die echten Helfer wohnen im Feature skills (apps/hub), das core nicht
+    // importieren darf — hier steht das Doppel (siehe skill-chain-double.ts).
+    skills: { resolveSkillChain, withSkillChain },
+    notifications: { notificationHorizonCutoff, notificationFor, projectName, parseNotificationAction, parseNotificationParams },
+    // EPIC-P106 T106.17: die Helfer wohnen im Feature `artifacts` (apps/hub), das core nicht
+    // importieren darf. Tests, die ihr Verhalten prüfen, reichen sie über artifactHelpers nach.
+    artifacts: { namedPathsOfText: () => [], writtenPathsOfToolUse: () => [], relativeHint: () => null, ...artifactHelpers },
+    harness: { refuseSteer, refuseSpec },
+    access: { secretHold, accessHint, notices: (options) => new AccessNotices(options) },
+    runs: { turnMetrics: (db) => new TurnMetricStore(db), deriveTurnMetrics, readEvaluation, measureEvaluationPhase },
+    approvals: { operations },
+    workspace: testWorkspaceCollaborators(db, events),
+  };
+}
+
+export type TestSessionManagerOptions = Omit<SessionManagerOptions, "collaborators"> & {
+  collaborators?: SessionManagerOptions["collaborators"];
+  /** Die realen artifacts-Helfer aus dem Feature — für Tests, die ihr Verhalten prüfen (T106.17). */
+  artifactHelpers?: Partial<SessionCollaborators["artifacts"]>;
+};
+
+export function createSessionManager(opts: TestSessionManagerOptions): SessionManager {
+  // Dieselbe OperationStore-Instanz für sessions und seine Injektion (T74.6/ADR-0019).
+  const operations = new OperationStore(opts.db);
+  return new SessionManager({
+    ...opts,
+    collaborators: opts.collaborators ?? testSessionCollaborators(opts.db, opts.events, operations, opts.artifactHelpers),
+  });
+}
+
+// T106.9: Observability ist umgezogen — Tests beziehen die gebundene Funktion über diese
+// Test-Hilfe (D3), exakt wie die Collaborators oben.
+export { buildSessionSummary } from "../../../../apps/hub/src/features/observability/domain/digest.ts";

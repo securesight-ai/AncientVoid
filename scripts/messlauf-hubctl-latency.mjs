@@ -22,6 +22,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
+import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
 
 const args = process.argv.slice(2);
 const flag = (name, def) => {
@@ -34,7 +35,7 @@ const RATE = flag("rate", 5);
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..");
 
-const { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService } = await import(
+const {EventStore, SessionManager, AdapterRegistry, HubDatabase, OperationStore} = await import(
   "../packages/core/src/index.ts"
 );
 const { ProcessRunner } = await import("../packages/workers/src/process.ts");
@@ -46,12 +47,14 @@ const dir = await mkdtemp(join(tmpdir(), "ancientvoid-messlauf-"));
 const db = new HubDatabase(":memory:");
 const store = new EventStore(dir);
 const registry = new AdapterRegistry();
+const operations = new OperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE, autoStopAfterEvents: EVENTS });
-const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
-const tokens = new TokenService(db);
+const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+const { wireIdentity } = await import(join(repoRoot, "apps/hub/src/composition/identity.ts"));
+const tokens = wireIdentity(db).tokens;
 const { token } = tokens.issue("messlauf-hubctl-latency");
 
-const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+const app = await createHubApp({ db, session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
 await app.listen({ port: 0, host: "127.0.0.1" });
 const { port } = app.server.address();
 const baseUrl = `http://127.0.0.1:${port}`;

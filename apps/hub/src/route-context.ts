@@ -1,14 +1,18 @@
 import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { TeamPairingService } from "./features/team/presentation/team-pairing-service.ts";
-import { resolve, sep } from "node:path";
 import type { FastifyRequest } from "fastify";
-import type { AccessWatch, ClaudeLive, PlannerModelConfig, SettingsStore, AttachmentStore, SessionsService, TokenService, AdapterRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, AiMetricsSampler, HostMetricsService, InferenceTracker, FleetStore, MainSyncSettingsService, ScanService } from "@ancientvoid/core";
-import { KnowledgeService, nativeOpenCommand, scanProjectSkills, ensureBaseSkills, LoopRegistry, type SessionTextIndex } from "@ancientvoid/core";
+import type { AccessWatch, AdapterRegistry, AiMetricsSampler, ApprovalService, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HostMetricsService, HubDatabase, InferenceTracker, MainSyncSettingsService, OperationStore, ProbeRunner, ProjectTrustStore, ReviewStore, ScanService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { CommandsApi } from "./features/commands/application/api.ts";
+import type { SkillsApi } from "./features/skills/application/api.ts";
+import type { SkillOrAgent } from "@ancientvoid/contracts";
+import type { TokenServiceApi, WebAuthnStoreApi } from "./features/identity/application/api.ts";
+import type { PlannerModelConfig } from "./features/commands/application/model.ts";
+import { KnowledgeService, nativeOpenCommand, LoopRegistry, type SessionTextIndex } from "@ancientvoid/core";
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
 import { DEFAULT_HOST_ID } from "@ancientvoid/contracts";
-import type { AccessState, ActionDefinition, HubMetrics, DiscoverySource, SessionRecord } from "@ancientvoid/contracts";
+import type { AccessState, ActionDefinition, HubMetrics, HubHealthReport, HubMemoryCheck, DiscoverySource, SessionRecord } from "@ancientvoid/contracts";
 import { TMUX_PREFIX } from "@ancientvoid/workers";
 import { extractToken } from "./platform/auth.ts";
 import { createWebAuthnRoutes, type WebAuthnConfig } from "./features/identity/presentation/webauthn.ts";
@@ -17,6 +21,31 @@ import {
   sessionContextFrom,
   type SessionAuth,
 } from "./shared/session/index.ts";
+
+/** Ein Peer, wie die lesenden Routen ihn ansprechen: Adresse und Kopplungs-Token. */
+/** T106.9: Probe-Form des EventStores — formerly the core’s HealthStore type. */
+export type HealthStorePort = { probe(): Promise<void> };
+
+/** T106.9: Input des Health-Sammlers — die gebundene Funktion kommt aus der Composition (observability). */
+export interface CollectHealthInput {
+  startedAt: number;
+  sessions: SessionsService;
+  registry: AdapterRegistry;
+  store?: HealthStorePort;
+  memory?: () => HubMemoryCheck;
+}
+
+export interface FleetPeerAddress {
+  hostId: string;
+  url: string;
+  token: string;
+}
+
+/** Die Peers dieses Hubs, wie die lesenden Routen sie brauchen (aimetrics, hostmetrics, search). Implementierung: fleet, gebunden in createHubApp. */
+interface FleetPeers {
+  peers(): FleetPeerAddress[];
+}
+
 /** What the HTTP modules get from the hub (ADR-0020). */
 export interface RouteDeps {
   pwaDir?: string;
@@ -36,16 +65,24 @@ export interface RouteDeps {
   session: SessionsService;
   /** EPIC-P101 T101.21: Auth-Port (E2); Default aus `tokens`. */
   sessionAuth?: SessionAuth;
-  tokens: TokenService;
+  tokens: TokenServiceApi;
+  /** EPIC-P106 T106.42: der Datenbankgriff der Composition (Entwürfe, fleet). */
+  db: HubDatabase;
   registry: AdapterRegistry;
   projectRoots?: string[];
+  /** EPIC-P106 T106.25: die Skills-API mit eingespielten Projekt-Wurzeln (composition/skills.ts). */
+  skills: SkillsApi;
   /** T2.4/EPIC-P2: optional, like SessionManager's worktrees/approvals
    * wiring — a hub without an ApprovalService configured just doesn't
    * expose the queue routes (501, not a crash). */
   approvals?: ApprovalService;
+  /** EPIC-P106 T106.4 (B1): OperationStore aus der Composition (T74.6: dieselbe Instanz
+   * wie in sessions und scan). Wie `approvals` optional — ein Hub ohne ihn hat keine
+   * Freigabe-Operationen für Knowledge-Notizen, aber keinen Absturz. */
+  operations?: OperationStore;
   /** T2.5: optional — a hub without WebAuthn configured doesn't expose
    * the passkey routes (501), same pattern as approvals above. */
-  webauthn?: { store: WebAuthnStore; config: WebAuthnConfig };
+  webauthn?: { store: WebAuthnStoreApi; config: WebAuthnConfig };
   /** T3.9: optional — omitting it disables POST /api/prompt-optimizer/
    * feedback (501), same pattern as above. */
   dataDir?: string;
@@ -53,7 +90,9 @@ export interface RouteDeps {
    * command on a session when the worker runner is genuinely tmux —
    * see HubAppDeps's own doc comment for the full reasoning. */
   workerRunnerKind?: string;
-  store?: HealthStore;
+  store?: HealthStorePort;
+  /** T106.9: die gebundene Observability-Funktion aus der Composition — ohne sie ist /api/health rot, nicht still. */
+  collectHealth?: (input: CollectHealthInput) => Promise<HubHealthReport>;
   metrics?: HubMetrics;
   startedAt?: number;
   /** ADR-0012: external read-only session sources mixed into GET /api/discovery. */
@@ -68,6 +107,8 @@ export interface RouteDeps {
   hostLabel?: string;
   /** T9.2: local model for text commands and text edits (ADR-0027). */
   assistantModel?: PlannerModelConfig;
+  /** EPIC-P106 T106.20: die Planer-API mit gebundenem Modell-Tor (composition/commands.ts). */
+  commands: CommandsApi;
   /** T7.6: actions from hub.config.json (`actions`). */
   actions?: ActionDefinition[];
   /** EPIC-P19: Loops (Dark Factory). Ohne Angabe: der Katalog, noch ohne angebundene Connectors. */
@@ -115,7 +156,7 @@ export interface RouteDeps {
   /** EPIC-P56 T56.3: Statistik-Rollup für die Statistik-Seite; ohne Angabe ehrlich 501. */
   statistics?: StatisticsService;
   /** EPIC-P59 Nachtrag: Peer-Liste für Merge in GET /api/aimetrics. */
-  fleet?: FleetStore;
+  fleet?: FleetPeers;
   /** Peer-Reports mergen (Default true, wenn aiMetrics gesetzt). */
   aimetricsMergePeers?: boolean;
   /** EPIC-P81 (ADR-0117): Host-Metriken; ohne Angabe leere Host-Liste. */
@@ -136,20 +177,10 @@ export function createRouteContext(deps: RouteDeps) {
   /** The configured root a project lives under, with its base skill
    * catalog in place. BUG-0021: a session started with a skill before
    * anyone listed skills found no catalog and ran a shorter extends chain. */
-  async function catalogRootFor(project: string): Promise<string | undefined> {
-    const projectPath = resolve(project);
-    const root = projectRoots
-      .map((entry) => resolve(entry))
-      .filter((entry) => projectPath === entry || projectPath.startsWith(entry + sep))
-      .sort((a, b) => b.length - a.length)[0];
-    if (root) await ensureBaseSkills(root);
-    return root;
-  }
-
-  async function skillsFor(project: string) {
-    const root = await catalogRootFor(project);
-    return scanProjectSkills(project, root && root !== resolve(project) ? { baseRoot: root } : undefined);
-  }
+  // EPIC-P106 T106.25: das Verfahren wohnt jetzt im Feature skills (dort wird auch die
+  // Basis-Skill-Anlage gemacht, BUG-0021) — der Kontext reicht es nur durch.
+  const catalogRootFor = (project: string): Promise<string | undefined> => deps.skills.catalogRootFor(project);
+  const skillsFor = (project: string): Promise<SkillOrAgent[]> => deps.skills.skillsFor(project);
   const webauthnRoutes = deps.webauthn ? createWebAuthnRoutes(deps.webauthn.store, deps.webauthn.config) : null;
   // T3.8: dedup concurrent ensureIndexed() calls for the same project — a
   // first-time index can take real minutes; without this, rapid repeated
@@ -202,7 +233,7 @@ export function createRouteContext(deps: RouteDeps) {
   const loops = deps.loops ?? new LoopRegistry();
   // T74.6: einmalig aufgelöst — die Freigaben-Route und die Knowledge-Routen
   // teilen dieselbe Instanz (Freigabe-Antrag und Ausführung nach Entscheidung).
-  const knowledge = deps.knowledge ?? (deps.settings ? new KnowledgeService(deps.settings, { operations: deps.session.operations(), ...(deps.approvals ? { approvals: deps.approvals } : {}) }) : null);
+  const knowledge = deps.knowledge ?? (deps.settings ? new KnowledgeService(deps.settings, { ...(deps.operations ? { operations: deps.operations } : {}), ...(deps.approvals ? { approvals: deps.approvals } : {}) }) : null);
 
   return {
     deps,

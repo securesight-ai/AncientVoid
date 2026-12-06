@@ -16,8 +16,6 @@ import { registerSearchRoutes } from "./features/search/presentation/search.rout
 import { registerCodeRoutes } from "./features/code/presentation/code.routes.ts";
 import { registerGraphRoutes } from "./features/graph/presentation/graph.routes.ts";
 import { registerEntireRoutes } from "./features/entire/presentation/entire.routes.ts";
-import { registerGitGraphRoutes } from "./features/git-graph/presentation/git-graph.routes.ts";
-import { registerVcsRoutes } from "./features/vcs/presentation/vcs.routes.ts";
 import { registerReleaseNotesRoutes } from "./features/release-notes/presentation/release-notes.routes.ts";
 import { registerMockupsRoutes } from "./features/mockups/presentation/mockups.routes.ts";
 import { registerSwarmRoutes } from "./features/swarm/presentation/swarm.routes.ts";
@@ -59,8 +57,6 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerSearchRoutes(app, ctx);
   registerCodeRoutes(app, ctx);
   registerGraphRoutes(app, ctx);
-  registerGitGraphRoutes(app, ctx);
-  registerVcsRoutes(app, ctx);
   registerEntireRoutes(app, ctx);
   registerReleaseNotesRoutes(app, ctx);
   registerMockupsRoutes(app, ctx);
@@ -69,7 +65,7 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerLoopsRoutes(app, ctx);
   registerFactoryRoutes(app, ctx);
   registerFabricRoutes(app, ctx);
-  registerCommandRoutes(app, ctx, deps.assistantModel ? { model: deps.assistantModel } : {});
+  registerCommandRoutes(app, ctx, { commands: deps.commands, ...(deps.assistantModel ? { model: deps.assistantModel } : {}) });
   registerReviewsRoutes(app, ctx);
   registerForgeRoutes(app, ctx);
   registerAutomationsRoutes(app, ctx);

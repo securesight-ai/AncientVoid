@@ -2,6 +2,9 @@
  * EPIC-P101 T101.21 — SessionContext/SessionAuth-Adapter und Route-Kontext.
  */
 import { mkdtemp, rm } from "node:fs/promises";
+import type { CommandsApi } from "../../src/features/commands/application/api.ts";
+import { planCommand } from "../../src/features/commands/application/plan.ts";
+import { createSkillsFeature } from "../../src/features/skills/index.ts";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -10,8 +13,6 @@ import {
   AdapterRegistry,
   EventStore,
   HubDatabase,
-  SessionManager,
-  TokenService,
 } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import {
@@ -19,6 +20,8 @@ import {
   sessionContextFrom,
 } from "../../src/shared/session/index.ts";
 import { createRouteContext } from "../../src/route-context.ts";
+import { createSessionManager } from "../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../src/features/identity/infrastructure/tokens.ts";
 
 const dirs: string[] = [];
 afterEach(async () => {
@@ -67,7 +70,7 @@ describe("T101.21 SessionContext (shared/session Port)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("idle", () => idleAdapter());
-    const manager = new SessionManager({
+    const manager = createSessionManager({
       db,
       events: new EventStore(dir),
       adapters: registry,
@@ -94,7 +97,7 @@ describe("T101.21 SessionContext (shared/session Port)", () => {
     const issued = tokens.issue("phone");
     const registry = new AdapterRegistry();
     registry.register("idle", () => idleAdapter());
-    const manager = new SessionManager({
+    const manager = createSessionManager({
       db,
       events: new EventStore(dir),
       adapters: registry,
@@ -104,8 +107,14 @@ describe("T101.21 SessionContext (shared/session Port)", () => {
       const rec = await manager.create({ adapter: "idle", project: dir });
       const ctx = createRouteContext({
         session: manager,
-        tokens,
+        db, tokens,
         registry,
+        // EPIC-P106 T106.20: RouteDeps verlangt die Planer-API — hier mit offenem Tor (kein Modell im Spiel).
+        skills: createSkillsFeature({ projectRoots: [] }),
+    commands: {
+          planCommand: (text, context, data, opts) => planCommand(text, context, data, { ...opts }),
+          hintergrundAnfrage: (_m, _u, _i, _w, ausführen) => ausführen(),
+        } satisfies CommandsApi,
       });
       expect(ctx.session.get(rec.id)?.id).toBe(rec.id);
       expect(ctx.session.workdirOf(rec.id)).toBe(dir);

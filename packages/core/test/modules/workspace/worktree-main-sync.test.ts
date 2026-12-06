@@ -6,8 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Adapter, MainSyncSettings } from "@ancientvoid/contracts";
 import { basicFeatures, MAIN_SYNC_DEFAULTS } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, SessionManager, AdapterRegistry, WorktreeManager } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry, WorktreeManager } from "../../../src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -237,7 +238,7 @@ describe("EPIC-P67 T67.2 — Stufe 1 im SessionManager (Events, worktreeSha, K7)
     const registry = new AdapterRegistry();
     registry.register("idle", idleAdapter);
     const worktrees = new WorktreeManager(join(out, `sm-${Math.random().toString(36).slice(2, 8)}`));
-    const manager = new SessionManager(
+    const manager = createSessionManager(
       {
         db: db,
         events: new EventStore(out),

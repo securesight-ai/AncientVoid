@@ -3,11 +3,15 @@ import { createServer } from "node:http";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, EventStore, FleetStore, HubDatabase, SessionManager, SessionTextIndex, TokenService, type HubDatabase as HubDb } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase, SessionTextIndex, type HubDatabase as HubDb } from "@ancientvoid/core";
+import { FleetStore } from "../../../src/features/fleet/infrastructure/fleet-store.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 /**
@@ -28,10 +32,10 @@ let token: string;
 async function buildApp(search?: { transcript: SessionTextIndex }): Promise<FastifyInstance> {
   const registry = new AdapterRegistry();
   const tokens = new TokenService(db);
-  sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+  sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   token = tokens.issue("pixel").token;
   return await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
-    tokens,
+    db, tokens,
     registry,
     projectRoots: [projectDir],
     dataDir,
@@ -271,7 +275,7 @@ describe("GET /api/search/all", () => {
     await seedEvent("s1", "user", "tokdeck auf dem eigenen Rechner");
     const registry = new AdapterRegistry();
     token = tokens.issue("pixel").token;
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
       db: db,
       events: new EventStore(dataDir),
       adapters: registry,
@@ -280,7 +284,7 @@ describe("GET /api/search/all", () => {
     const app = await createHubApp({
       session: sessions,
       sessionsFeature: createSessionsFeature({ api: sessions }),
-      tokens,
+      db, tokens,
       registry,
       projectRoots: [projectDir],
       dataDir,

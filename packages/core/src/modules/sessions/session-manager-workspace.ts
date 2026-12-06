@@ -4,15 +4,9 @@ import { existsSync } from "node:fs";
 import { readdir, rm } from "node:fs/promises";
 import type { Adapter, SessionRecord, SessionSpec, Ack, PendingOperation, WorkspaceManifest, WorkspaceServiceStatus, WorkspaceSetupApproval, WorkspaceStatus, MainSyncSettings, MainSyncApplyResult, MainSyncCheckResult } from "@ancientvoid/contracts";
 import { isCompactionCommand, actorKind, emptyMetricCounters, metricsState, DEFAULT_HOST_ID, MAIN_SYNC_DEFAULTS, RESUME_SCHEMA_VERSION, SessionSpec as SessionSpecSchema, isLoopAdapter } from "@ancientvoid/contracts";
-import type { WorktreeBaseChoice } from "../workspace/index.ts";
-import { MainSyncEngine, resolveMainBranch, fetchMainBranch, classifyFetchError, originRemoteUrl } from "../workspace/index.ts";
-import type { MainSyncCandidate } from "../workspace/index.ts";
-import { canonicalCheckout, checkoutState, foldWorkspaceState, gateManifest, resolveManifest } from "../workspace/index.ts";
-import { refuseSpec } from "../harness/index.ts";
-import { resolveSkillChain, withSkillChain } from "../skills/index.ts";
 import { type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, activityOf, readSkillName, limitFailureInEvents, limitWindow } from "./session-state.ts";
-import { readOpenCodeMirrorDelta } from "../discovery/index.ts";
 import { SessionManagerRuntime } from "./session-manager-runtime.ts";
+import type { MainSyncKandidat, WorktreeBasis } from "./application/workspace-ports.ts";
 
 /** 2026-10-26: a registration's `config.model` (the same field
  * /api/adapters/:id/models reports as defaultModel). */
@@ -139,7 +133,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
       const teardown = await this.teardownWorkspaceOnce(sessionId, actor);
       if (teardown === "failed") return record;
       await this.tidyWorktree(sessionId);
-      const folded = live?.workspace ?? (live ? foldWorkspaceState(await this.store.replay(sessionId)) : null);
+      const folded = live?.workspace ?? (live ? this.collaborators.workspace.foldWorkspaceState(await this.store.replay(sessionId)) : null);
       if (live && folded && this.worktrees && !existsSync(this.worktrees.pathFor(sessionId))) {
         await this.emitSystem(live, "workspace.archived", { manifestHash: folded.manifestHash ?? null });
       }
@@ -159,13 +153,13 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
     if (!live || !record || !this.worktrees || record.worktreeSha === null) return "none";
     if (!existsSync(this.worktrees.pathFor(sessionId))) return "none"; // schon entsorgt — nichts zu tun
     if (live.workspace === undefined) {
-      const folded = foldWorkspaceState(await this.store.replay(sessionId));
+      const folded = this.collaborators.workspace.foldWorkspaceState(await this.store.replay(sessionId));
       if (!folded) return "none";
       live.workspace = { phase: folded.phase, manifestHash: folded.manifestHash ?? "", baseSha: record.worktreeSha, pendingApprovalId: null };
     }
     const prior = this.workspaces.listJournal(sessionId).filter((row) => row.kind === "teardown").at(-1);
     if (prior) return prior.state === "failed" ? "failed" : "ok"; // genau einmal, Ergebnis bleibt
-    const resolved = await resolveManifest(record.project, record.worktreeSha);
+    const resolved = await this.collaborators.workspace.resolveManifest(record.project, record.worktreeSha);
     if (resolved.status !== "ok" || !(resolved.manifest.teardown ?? []).length) return "ok"; // nichts deklariert
     const result = await this.workspaces.runTeardown({
       sessionId,
@@ -235,7 +229,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
           ? this.defaultPermissionMode
           : null;
     const parsed = permissionMode ? { ...requested, args: { ...requested.args, permissionMode } } : requested;
-    const refused = refuseSpec(registered.capabilities.features, parsed.adapter, parsed);
+    const refused = this.collaborators.harness.refuseSpec(registered.capabilities.features, parsed.adapter, parsed);
     if (refused) throw new Error(refused);
     const adoptsInPlace = parsed.adoptNativeSessionId !== undefined && parsed.adoptFork !== true;
     // ADR-0057: Arbeitsort-Wahl vor Spawn prüfen — nicht unterstützte Kombinationen scheitern hier, nicht mitten im Start.
@@ -316,7 +310,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
     // EPIC-P19: ein Loop arbeitet im Projekt des Loop-Systems selbst, eine Hub-Kopie davon wäre die falsche Stelle.
     // ADR-0041: die Übernahme der Originalsession (ohne Kopie) läuft dort weiter, wo sie entstand — omp bricht
     // `session/load` aus einem anderen Verzeichnis ab, und die Session gehört ohnehin diesem Projekt.
-    let worktreeCreated: { path: string; baseSha: string; base: WorktreeBaseChoice } | null = null;
+    let worktreeCreated: { path: string; baseSha: string; base: WorktreeBasis } | null = null;
     if (this.worktrees && place.mode === "worktree" && !isLoopAdapter(record.adapter)) {
       try {
         const created = await this.worktrees.create(record.id, record.project, {
@@ -358,14 +352,14 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
     }
     if (skillName) {
       session.skillName = skillName;
-      const chain = await resolveSkillChain(parsed.project, skillName);
+      const chain = await this.collaborators.skills.resolveSkillChain(parsed.project, skillName);
       if (chain) {
         // ADR-0100: nativeSkills-Adapter expandieren die Kette selbst — der
         // Hub liefert sie in diesem Lauf nie selbst nach.
         const hubInjects = registered.capabilities.nativeSkills !== true && !(parsed.prompt && isCompactionCommand(parsed.prompt));
         startSpec = {
           ...parsed,
-          ...(parsed.prompt !== undefined && hubInjects ? { prompt: withSkillChain(parsed.prompt, chain.block) } : {}),
+          ...(parsed.prompt !== undefined && hubInjects ? { prompt: this.collaborators.skills.withSkillChain(parsed.prompt, chain.block) } : {}),
           args: { ...parsed.args, skillChain: chain.names },
         };
         if (parsed.prompt !== undefined && hubInjects) session.skillChainInjected = true;
@@ -431,18 +425,18 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
     }
     if (spec.workspaceMode !== "direct") {
       if (spec.workspaceMode === "worktree") {
-        const { isGit } = await canonicalCheckout(spec.project).catch(() => ({ isGit: false }));
+        const { isGit } = await this.collaborators.workspace.canonicalCheckout(spec.project).catch(() => ({ isGit: false }));
         if (!isGit || !this.worktrees) throw new Error("Arbeitsort „Eigener Worktree“ braucht ein Git-Projekt — wähle „Projekt direkt“.");
       }
       return { mode: inPlace ? "direct" : "worktree", baseline: null, explicitDirect: false };
     }
-    let checkout: Awaited<ReturnType<typeof canonicalCheckout>>;
+    let checkout: { checkoutId: string; isGit: boolean };
     try {
-      checkout = await canonicalCheckout(spec.project);
+      checkout = await this.collaborators.workspace.canonicalCheckout(spec.project);
     } catch {
       throw new Error("Projektordner nicht lesbar — „Projekt direkt“ nicht möglich.");
     }
-    const state = await checkoutState(checkout.checkoutId);
+    const state = await this.collaborators.workspace.checkoutState(checkout.checkoutId);
     if (state.dirty.length > 0 && spec.confirmDirty !== true) {
       const shown = state.dirty.slice(0, 5).join(", ");
       throw new Error(`Das Projekt hat ungesicherte Änderungen (${shown}${state.dirty.length > 5 ? ", …" : ""}). Direkt starten nur nach ausdrücklicher Bestätigung.`);
@@ -513,8 +507,8 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
     if (!existsSync(project)) {
       throw new Error(`Ordner existiert noch nicht: ${project} — er wird beim Start angelegt, sofern sein Elternordner existiert.`);
     }
-    const checkout = await canonicalCheckout(project);
-    const state = await checkoutState(checkout.checkoutId);
+    const checkout = await this.collaborators.workspace.canonicalCheckout(project);
+    const state = await this.collaborators.workspace.checkoutState(checkout.checkoutId);
     const lease = this.checkoutLeases.get(checkout.checkoutId);
     return {
       checkoutId: checkout.checkoutId,
@@ -543,7 +537,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
     const lease = base ? this.checkoutLeases.get(base.checkoutId) : null;
     let drift = null;
     if (base) {
-      const now = await checkoutState(base.checkoutId);
+      const now = await this.collaborators.workspace.checkoutState(base.checkoutId);
       drift = { headMoved: now.head !== base.head, branchChanged: now.branch !== base.branch, head: now.head, branch: now.branch };
     }
     return {
@@ -596,13 +590,13 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
     startSpec: SessionSpec,
     actor?: string,
   ): Promise<boolean> {
-    const resolved = await resolveManifest(session.record.project, baseSha);
+    const resolved = await this.collaborators.workspace.resolveManifest(session.record.project, baseSha);
     if (resolved.status === "none") return true; // Migrationsregel: kein Manifest, kein Workspace
     if (resolved.status === "invalid") {
       await this.failWorkspace(session, resolved.manifestHash, baseSha, { step: "manifest", kind: "unknown", detail: resolved.reason, logBlobRef: null });
       return false;
     }
-    const gate = gateManifest(resolved, session.record.project, baseSha, this.manifestApprovals);
+    const gate = this.collaborators.workspace.gateManifest(resolved, session.record.project, baseSha);
     if (gate.ok) return await this.runWorkspaceSetup(session, gate.manifest, gate.manifestHash, baseSha, actor ?? null, "setup");
     if (gate.kind !== "approval_required") {
       // bei gültigem Resolver-Ergebnis unerreichbar — trotzdem laut, nie still
@@ -704,7 +698,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
     const session = this.openStopped(sessionId);
     if (!session) return { ok: false, detail: "session not live" };
     if (!session.workspace) {
-      const folded = foldWorkspaceState(await this.store.replay(sessionId));
+      const folded = this.collaborators.workspace.foldWorkspaceState(await this.store.replay(sessionId));
       if (!folded) return { ok: false, detail: "kein Workspace für diese Session" };
       session.workspace = { phase: folded.phase, manifestHash: folded.manifestHash ?? "", baseSha: session.record.worktreeSha ?? "", pendingApprovalId: null };
     }
@@ -713,10 +707,10 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
       return { ok: false, detail: `Retry nur nach Fehler oder unklarem Zustand (Phase: ${phase})` };
     }
     const baseSha = session.record.worktreeSha ?? session.workspace.baseSha;
-    const resolved = await resolveManifest(session.record.project, baseSha);
+    const resolved = await this.collaborators.workspace.resolveManifest(session.record.project, baseSha);
     if (resolved.status === "none") return { ok: false, detail: "am Basis-SHA existiert kein Manifest mehr" };
     if (resolved.status === "invalid") return { ok: false, detail: `Manifest ungültig: ${resolved.reason}` };
-    const gate = gateManifest(resolved, session.record.project, baseSha, this.manifestApprovals);
+    const gate = this.collaborators.workspace.gateManifest(resolved, session.record.project, baseSha);
     if (!gate.ok) {
       return { ok: false, detail: gate.kind === "invalid" ? gate.reason : "der Manifest-Hash braucht erst eine neue Freigabe (neuer Sessionstart)" };
     }
@@ -753,8 +747,8 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
   }
 
   /** EPIC-P67 T67.5: Live-Sessions mit Worktree-Isolation als Sync-Kandidaten — der Scheduler fragt das je Takt ab. */
-  mainSyncCandidates(): MainSyncCandidate[] {
-    const out: MainSyncCandidate[] = [];
+  mainSyncCandidates(): MainSyncKandidat[] {
+    const out: MainSyncKandidat[] = [];
     for (const session of this.live.values()) {
       if (!session.worktreeIsolated || session.record.workspaceMode !== "worktree") continue;
       out.push({
@@ -797,15 +791,15 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
     // (worktree.ts) behandelt sie schon so — hier durfte die Sessions-Akte
     // trotzdem mit `main_sync_failed` vollgemuellert werden, weil der Fetch
     // unbedingt versucht wurde.
-    if ((await originRemoteUrl(session.record.project)) === null) {
+    if ((await this.collaborators.workspace.originRemoteUrl(session.record.project)) === null) {
       throw new Error(`Main-Sync nicht moeglich: Projekt ${session.record.project} hat kein Haupt-Fern 'origin'`);
     }
-    const branch = await resolveMainBranch(session.record.project, settings);
-    const engine = new MainSyncEngine();
+    const branch = await this.collaborators.workspace.resolveMainBranch(session.record.project, settings);
+    const engine = this.collaborators.workspace.mainSyncEngine();
     try {
-      await fetchMainBranch(session.record.project, branch, settings.fetchTimeoutSec);
+      await this.collaborators.workspace.fetchMainBranch(session.record.project, branch, settings.fetchTimeoutSec);
     } catch (err) {
-      const failure = classifyFetchError(err);
+      const failure = this.collaborators.workspace.classifyFetchError(err);
       await this.emitSystem(session, "workspace.main_sync_failed", { reason: failure.reason, ...(failure.detail ? { detail: failure.detail } : {}) });
       throw new Error(`Fetch von origin/${branch} gescheitert (${failure.reason})`, { cause: err });
     }
@@ -849,16 +843,16 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
     const settings = await this.mainSyncSettingsFor(session.record.project);
     // BUG-0260: ohne Haupt-Fern gibt es nichts anzuwenden — gleicher Grund wie im
     // Check, damit die Route nicht auf 502 faellt und die Akte fuellt.
-    if ((await originRemoteUrl(session.record.project)) === null) {
+    if ((await this.collaborators.workspace.originRemoteUrl(session.record.project)) === null) {
       throw new Error(`Main-Sync nicht moeglich: Projekt ${session.record.project} hat kein Haupt-Fern 'origin'`);
     }
-    const branch = await resolveMainBranch(session.record.project, settings);
-    const engine = new MainSyncEngine();
+    const branch = await this.collaborators.workspace.resolveMainBranch(session.record.project, settings);
+    const engine = this.collaborators.workspace.mainSyncEngine();
     if (!opts.skipFetch) {
       try {
-        await fetchMainBranch(session.record.project, branch, settings.fetchTimeoutSec);
+        await this.collaborators.workspace.fetchMainBranch(session.record.project, branch, settings.fetchTimeoutSec);
       } catch (err) {
-        const failure = classifyFetchError(err);
+        const failure = this.collaborators.workspace.classifyFetchError(err);
         const failed = { outcome: "failed" as const, reason: failure.reason, ...(failure.detail ? { detail: failure.detail } : {}) };
         await this.emitSystem(session, "workspace.main_sync_failed", { reason: failed.reason, ...(failed.detail ? { detail: failed.detail } : {}) });
         return failed;
@@ -887,7 +881,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
    * Route/Anzeige (T29.6) serviert genau das.
    */
   async workspaceStatus(sessionId: string): Promise<WorkspaceStatus | null> {
-    const folded = foldWorkspaceState(await this.store.replay(sessionId));
+    const folded = this.collaborators.workspace.foldWorkspaceState(await this.store.replay(sessionId));
     if (!folded) return null;
     const session = this.live.get(sessionId);
     const record = this.get(sessionId);
@@ -935,7 +929,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
   private async createMirror(parsed: { adapter: string; project: string; mirrorNativeSessionId?: string | undefined }, actor?: string): Promise<SessionRecord> {
     const nativeId = parsed.mirrorNativeSessionId;
     if (!nativeId) throw new Error("Spiegel ohne native Session-ID");
-    const first = readOpenCodeMirrorDelta(this.mirrorDataDir, nativeId, 0);
+    const first = this.collaborators.discovery.readOpenCodeMirrorDelta(this.mirrorDataDir, nativeId, 0);
     if (!first) {
       throw new Error(`Spiegel nicht möglich: keine lesbare opencode-Session „${nativeId}" in ${this.mirrorDataDir}`);
     }
@@ -1030,7 +1024,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
     const tail = await this.store.replay(sessionId);
     const marker = [...tail].reverse().find((e) => (e.payload as { kind?: string }).kind === "opencode.mirror_delta");
     const since = typeof (marker?.payload as { watermark?: unknown })?.watermark === "number" ? (marker!.payload as { watermark: number }).watermark : 0;
-    const delta = readOpenCodeMirrorDelta(this.mirrorDataDir, record.nativeSessionId, since);
+    const delta = this.collaborators.discovery.readOpenCodeMirrorDelta(this.mirrorDataDir, record.nativeSessionId, since);
     if (!delta) {
       await this.emitSystem(session, "session.mirror_lost", { reason: "opencode-Store nicht mehr lesbar" });
       return;

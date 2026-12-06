@@ -6,11 +6,13 @@ import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import type { FastifyInstance } from "fastify";
 import { basicFeatures, type Adapter, type AdapterContext, type SteerInput } from "@ancientvoid/contracts";
-import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService, WorktreeManager } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase, WorktreeManager } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { ForgeService } from "../../../src/features/forge/presentation/forge-service.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 const execAsync = promisify(execFile);
@@ -72,7 +74,7 @@ describe("forge routes (integration, glab-Stub)", () => {
     const store = new EventStore(join(base, "hub", "sessions"));
     const registry = new AdapterRegistry();
     registry.register("rec", () => recordingAdapter());
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: db,
                                           events: store,
                                           adapters: registry,
@@ -84,7 +86,7 @@ describe("forge routes (integration, glab-Stub)", () => {
     const issued = tokens.issue("test-device").token;
     const forge = new ForgeService({ dataRoot: join(base, "hub"), command: stub, cacheTtlMs: 0 });
     const built = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
-      tokens,
+      db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       store,

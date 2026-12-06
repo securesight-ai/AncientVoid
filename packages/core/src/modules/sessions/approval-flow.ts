@@ -1,6 +1,6 @@
 import { win32 } from "node:path";
 import type { Ack, AdapterContext, PendingOperation, PromptAttachment, SteerInput } from "@ancientvoid/contracts";
-import type { ApprovalService, OperationStore } from "../approvals/index.ts";
+import type { ApprovalGate, OperationsJournal } from "./application/workspace-ports.ts";
 import type { LiveSession } from "./session-state.ts";
 
 /** What the approval flow may do with a session — nothing more (ADR-0020). */
@@ -33,19 +33,19 @@ export type AgentActionKind = "session.create" | "session.stop" | "session.park"
  */
 export class ApprovalFlow {
   private readonly host: ApprovalFlowHost;
-  private readonly approvals: ApprovalService | undefined;
+  private readonly approvals: ApprovalGate | undefined;
   /** T7.4: always present on a real hub (independent of requireStepApprovals). */
-  private humanGate: ApprovalService | undefined;
-  private readonly operations: OperationStore;
+  private humanGate: ApprovalGate | undefined;
+  private readonly operations: OperationsJournal;
 
-  constructor(host: ApprovalFlowHost, approvals: ApprovalService | undefined, operations: OperationStore) {
+  constructor(host: ApprovalFlowHost, approvals: ApprovalGate | undefined, operations: OperationsJournal) {
     this.host = host;
     this.approvals = approvals;
     this.operations = operations;
   }
 
   /** T7.4: the approval queue for agent requests. */
-  useHumanGate(approvals: ApprovalService): void {
+  useHumanGate(approvals: ApprovalGate): void {
     this.humanGate = approvals;
   }
 

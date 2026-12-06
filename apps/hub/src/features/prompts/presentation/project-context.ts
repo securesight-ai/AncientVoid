@@ -1,6 +1,6 @@
 import { readdir, readFile, realpath } from "node:fs/promises";
 import { basename, dirname, join, sep } from "node:path";
-import type { SkillOrAgent } from "@ancientvoid/core";
+import type { SkillOrAgent } from "@ancientvoid/contracts";
 
 /**
  * EPIC-P68 T68.3 (ADR-0089 §2): a compact picture of the target project for

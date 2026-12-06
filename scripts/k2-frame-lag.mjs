@@ -19,6 +19,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = dirname(here);
@@ -34,7 +35,7 @@ const RATE = 30;
 const DURATION_S = Number(process.argv[2] ?? 600); // 10 minutes, per AC-P1-3 — real, not extrapolated (override via argv for a dry run).
 const LAG_BUDGET_MS = 200;
 
-const { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService } = await import(
+const {EventStore, SessionManager, AdapterRegistry, HubDatabase, OperationStore} = await import(
   join(repoRoot, "packages/core/src/index.ts")
 );
 const { ProcessRunner } = await import(join(repoRoot, "packages/workers/src/process.ts"));
@@ -46,12 +47,14 @@ const dir = await mkdtemp(join(tmpdir(), "ancientvoid-k2-"));
 const db = new HubDatabase(":memory:");
 const store = new EventStore(dir);
 const registry = new AdapterRegistry();
+const operations = new OperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE, autoStopAfterEvents: 0, giantEvery: 0 });
-const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
-const tokens = new TokenService(db);
+const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+const { wireIdentity } = await import(join(repoRoot, "apps/hub/src/composition/identity.ts"));
+const tokens = wireIdentity(db).tokens;
 const { token } = tokens.issue("k2-messlauf");
 
-const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
+const app = await createHubApp({ db, session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
   tokens,
   registry,
   auth: { tokens, enforceTailnetIdentity: false },

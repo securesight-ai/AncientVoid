@@ -3,8 +3,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ActivityReport, basicFeatures, type Adapter } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, SessionManager, AdapterRegistry } from "../../../src/index.ts";
+import type { SessionManager } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry } from "../../../src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /**
  * ADR-0074 / BUG-0155 (Issue #62): Eine Session ist so lange `working`, wie
@@ -124,7 +126,7 @@ async function waitFor(check: () => boolean | Promise<boolean>, what: string): P
 function setup(registry: AdapterRegistry, dir: string, store?: EventStore): { manager: SessionManager; db: HubDatabase; store: EventStore } {
   const db = new HubDatabase(":memory:");
   const es = store ?? new EventStore(dir);
-  const manager = new SessionManager({ db: db, events: es, adapters: registry, workers: new ProcessRunner() });
+  const manager = createSessionManager({ db: db, events: es, adapters: registry, workers: new ProcessRunner() });
   return { manager, db, store: es };
 }
 
@@ -319,7 +321,7 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
     const store = new EventStore(dir);
     {
       const db = new HubDatabase(dbPath);
-      const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+      const manager = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
       // BUG-0155-Kern: Der Zug ist fertig, nur die externe Arbeit hält die
       // Session `working` — nicht ein zur Crash-Zeit offener Zug (BUG-0165).
       const record = await manager.create({ adapter: "persistent", project: dir, prompt: "SOFORT_FERTIG" });
@@ -330,7 +332,7 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
     }
     // Gleiche Daten (SQLite-Datei + JSONL), neuer Manager = Hub-Neustart.
     const db2 = new HubDatabase(dbPath);
-    const manager2 = new SessionManager({ db: db2, events: store, adapters: registry, workers: new ProcessRunner() });
+    const manager2 = createSessionManager({ db: db2, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       await manager2.recoverAll();
       const [record] = manager2.list();
@@ -355,7 +357,7 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
     const store = new EventStore(dir);
     {
       const db = new HubDatabase(dbPath);
-      const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+      const manager = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
       const record = await manager.create({ adapter: "openturn-activity", project: dir, prompt: "arbeit" });
       for (let i = 0; i < 250 && !(await kinds(manager, record.id)).includes("session.activity_begin"); i++) {
         await new Promise((r) => setTimeout(r, 20));
@@ -364,7 +366,7 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
       db.close(); // K7: Hard-Kill — der Worker und seine Provider-Aktivität sterben mit dem Hub
     }
     const db2 = new HubDatabase(dbPath);
-    const manager2 = new SessionManager({ db: db2, events: store, adapters: registry, workers: new ProcessRunner() });
+    const manager2 = createSessionManager({ db: db2, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       await manager2.recoverAll();
       const [record] = manager2.list();
@@ -392,7 +394,7 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
     const store = new EventStore(dir);
     {
       const db = new HubDatabase(dbPath);
-      const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+      const manager = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
       const record = await manager.create({ adapter: "openturn", project: dir, prompt: "arbeit" });
       for (let i = 0; i < 250 && !(await kinds(manager, record.id)).includes("session.main_turn_start"); i++) {
         await new Promise((r) => setTimeout(r, 20));
@@ -402,7 +404,7 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
       db.close(); // K7: Hard-Kill — Zug weg, die externe Unit läuft weiter
     }
     const db2 = new HubDatabase(dbPath);
-    const manager2 = new SessionManager({ db: db2, events: store, adapters: registry, workers: new ProcessRunner() });
+    const manager2 = createSessionManager({ db: db2, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       await manager2.recoverAll();
       const [record] = manager2.list();
@@ -469,7 +471,7 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
     const store = new EventStore(dir);
     {
       const db = new HubDatabase(dbPath);
-      const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+      const manager = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
       const record = await manager.create({ adapter: "open-activity", project: dir, prompt: "start" });
       await waitFor(() => manager.get(record.id)?.status === "idle", "idle");
       // Spätes Update nach dem Zugende — niemand meldet je sein Ende (Journal von 976960bb).
@@ -478,7 +480,7 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
       db.close(); // Hard-Kill
     }
     const db2 = new HubDatabase(dbPath);
-    const manager2 = new SessionManager({ db: db2, events: store, adapters: registry, workers: new ProcessRunner() });
+    const manager2 = createSessionManager({ db: db2, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       await manager2.recoverAll();
       const [record] = manager2.list();

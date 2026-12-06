@@ -2,10 +2,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm, writeFile, chmod } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, EventStore, HubDatabase, SessionManager, SettingsStore, TokenService, type KnowledgeService } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase, SettingsStore, type KnowledgeService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 /** EPIC-P90 T90.5/AC-P90-4: gepinnte Engine über die echte Route — die pi-Stufe
@@ -44,7 +46,7 @@ async function setup(piCommand: string): Promise<Setup> {
   const db = new HubDatabase(":memory:");
   const store = new EventStore(root);
   const registry = new AdapterRegistry();
-  const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+  const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   registry.register("pi", () => ({
     id: "pi",
     version: "0.0.1",
@@ -64,7 +66,7 @@ async function setup(piCommand: string): Promise<Setup> {
   const knowledge = { sources: [{ id: "11111111-2222-4333-8444-555555555555", label: "Brain" }], hits: [{ title: "Login-Regel", snippet: "Login geht über src/login.ts" }] };
   const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
     settings: new SettingsStore(db),
-    tokens,
+    db, tokens,
     registry,
     auth: { tokens, enforceTailnetIdentity: false },
     projectRoots: [root],

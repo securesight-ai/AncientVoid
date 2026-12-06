@@ -5,12 +5,15 @@ import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService, ApprovalService } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase, ApprovalService } from "@ancientvoid/core";
+import { wireIdentity } from "../../hub/src/composition/identity.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "@ancientvoid/hub";
 import { buildGatewayServer } from "../src/server.ts";
 import { createSessionsFeature } from "../../hub/src/features/sessions/index.ts";
+import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
 
 
 /**
@@ -39,7 +42,7 @@ describe("gateway-mcp hub_exec — real hub, real HTTP, real MCP client", () => 
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, {});
     const approvals = new ApprovalService(db, 60_000);
-    sessions = new SessionManager({
+    sessions = createSessionManager({
       db,
       events: store,
       adapters: registry,
@@ -47,11 +50,11 @@ describe("gateway-mcp hub_exec — real hub, real HTTP, real MCP client", () => 
       approvals,
       toolPermissions: { approvals, timeoutMs: 60_000 },
     });
-    const tokens = new TokenService(db);
+    const tokens = wireIdentity(db).tokens;
     // T7.4: the gateway runs with an agent token — reads freely, requests writes.
     token = tokens.issue("agent:gateway-test").token;
     humanToken = tokens.issue("pixel").token;
-    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, approvals, projectRoots: [dir] });
+    app = await createHubApp({ db, session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, approvals, projectRoots: [dir] });
     await app.listen({ port: 0, host: "127.0.0.1" });
     baseUrl = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
 
