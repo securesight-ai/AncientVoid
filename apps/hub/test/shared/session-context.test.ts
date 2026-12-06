@@ -10,7 +10,6 @@ import {
   AdapterRegistry,
   EventStore,
   HubDatabase,
-  SessionManager,
   TokenService,
 } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
@@ -19,6 +18,7 @@ import {
   sessionContextFrom,
 } from "../../src/shared/session/index.ts";
 import { createRouteContext } from "../../src/route-context.ts";
+import { createSessionManager } from "../../../../packages/core/test/support/session-manager.ts";
 
 const dirs: string[] = [];
 afterEach(async () => {
@@ -67,7 +67,7 @@ describe("T101.21 SessionContext (shared/session Port)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("idle", () => idleAdapter());
-    const manager = new SessionManager({
+    const manager = createSessionManager({
       db,
       events: new EventStore(dir),
       adapters: registry,
@@ -94,7 +94,7 @@ describe("T101.21 SessionContext (shared/session Port)", () => {
     const issued = tokens.issue("phone");
     const registry = new AdapterRegistry();
     registry.register("idle", () => idleAdapter());
-    const manager = new SessionManager({
+    const manager = createSessionManager({
       db,
       events: new EventStore(dir),
       adapters: registry,

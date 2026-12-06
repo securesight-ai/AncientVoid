@@ -4,9 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Adapter, SessionMetricsState } from "@ancientvoid/contracts";
 import { basicFeatures } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, SessionManager, AdapterRegistry } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry } from "../../../src/index.ts";
 import { rowToRecord, type SessionRow } from "../../../src/modules/sessions/session-row.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /** One worker per turn; "KOSTEN" in the prompt reports a provider cost. */
 function billedSometimes(): Adapter {
@@ -47,7 +48,7 @@ describe("honest session metrics (T7.7, ADR-0023)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("billed", billedSometimes);
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(dir),
                                          adapters: registry,

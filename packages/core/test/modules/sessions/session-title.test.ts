@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EventStore, HubDatabase, SessionManager, AdapterRegistry, sessionTitle } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry, sessionTitle } from "../../../src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 describe("session titles for the overview", () => {
   it("takes the first line that says something", () => {
@@ -21,7 +22,7 @@ describe("session titles for the overview", () => {
     const db = new HubDatabase(dbFile);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(dir),
                                          adapters: registry,
@@ -36,7 +37,7 @@ describe("session titles for the overview", () => {
       expect(manager.get(empty.id)?.title).toBe("Jetzt die Tests");
       await manager.shutdown();
       const reopened = new HubDatabase(dbFile);
-      const again = new SessionManager({
+      const again = createSessionManager({
                                          db: reopened,
                                          events: new EventStore(dir),
                                          adapters: registry,

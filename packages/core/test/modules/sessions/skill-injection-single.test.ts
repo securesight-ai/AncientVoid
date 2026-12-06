@@ -4,11 +4,12 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Adapter } from "@ancientvoid/contracts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import type { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 // ADR-0100 (EPIC-P72 T72.2): der Ketten-Block wird einmal geladen.
 // nativeSkills-Adapter expandieren selbst — der Hub injiziert nie.
@@ -51,7 +52,7 @@ async function makeHarness(dir: string, dbFile: string, mutate: (a: Adapter) => 
     },
     config,
   );
-  return { manager: new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() }), store };
+  return { manager: createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() }), store };
 }
 
 async function chainSeen(manager: SessionManager, sessionId: string): Promise<boolean> {

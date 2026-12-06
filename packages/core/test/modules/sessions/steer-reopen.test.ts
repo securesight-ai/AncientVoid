@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EventStore, HubDatabase, SessionManager, AdapterRegistry } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry } from "../../../src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /** A stopped session that takes a prompt starts the provider again. That
  * reopen must obey the same input-id / lease rules as a live steer. */
@@ -27,7 +28,7 @@ async function stoppedSession() {
     },
     { eventsPerSecond: 5, autoStopAfterEvents: 0 },
   );
-  const manager = new SessionManager({
+  const manager = createSessionManager({
                                        db: db,
                                        events: new EventStore(dir),
                                        adapters: registry,

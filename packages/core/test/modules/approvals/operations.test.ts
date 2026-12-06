@@ -8,7 +8,8 @@ import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { ApprovalService } from "../../../src/modules/approvals/approvals.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import type { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /**
  * T7.3 / AC-P7-3: a hub crash before the decision, after it and while the
@@ -54,7 +55,7 @@ describe("durable approval-gated operations (T7.3)", () => {
     const registry = new AdapterRegistry();
     registry.register("rec", () => adapter);
     const approvals = new ApprovalService(db);
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: db,
                                           events: new EventStore(dir),
                                           adapters: registry,

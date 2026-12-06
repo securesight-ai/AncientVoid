@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Adapter } from "@ancientvoid/contracts";
 import { basicFeatures } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, SessionManager, AdapterRegistry } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry } from "../../../src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 const oneProcessPerTurn = (): Adapter => ({
   id: "turns",
@@ -39,7 +40,7 @@ describe("Zug-Messwerte im SessionManager (EPIC-P21 T21.3)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("turns", oneProcessPerTurn);
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(dir),
                                          adapters: registry,

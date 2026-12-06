@@ -6,9 +6,9 @@ import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { AccessFile, accessHint, shellWord } from "../../../src/modules/access/index.ts";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 it("nennt Datei, Namen und Aufruf, nie einen Wert (EPIC-P97 T97.5)", () => {
   const state = { path: "/ein pfad/secrets.env", names: [] as string[], problems: [], readAt: null, agentsCanRead: true };
@@ -45,7 +45,7 @@ it("gibt den Hinweis dem Agenten einmal je Session mit, nicht in den Chat (AC-P9
   registry.register("rec", () => adapter);
   const db = new HubDatabase(join(dir, "hub.db"));
   const store = new EventStore(dir);
-  const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner(), access: { file, command: "hubctl" } });
+  const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner(), access: { file, command: "hubctl" } });
   try {
     const started = await sessions.create({ adapter: "rec", project: dir, workspaceMode: "direct", prompt: "Erster Auftrag" });
     await sessions.steer(started.id, { kind: "prompt", text: "Zweiter" });

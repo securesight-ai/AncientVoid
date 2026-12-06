@@ -8,10 +8,7 @@ import type { WorktreeBaseChoice } from "../workspace/index.ts";
 import { MainSyncEngine, resolveMainBranch, fetchMainBranch, classifyFetchError, originRemoteUrl } from "../workspace/index.ts";
 import type { MainSyncCandidate } from "../workspace/index.ts";
 import { canonicalCheckout, checkoutState, foldWorkspaceState, gateManifest, resolveManifest } from "../workspace/index.ts";
-import { refuseSpec } from "../harness/index.ts";
-import { resolveSkillChain, withSkillChain } from "../skills/index.ts";
 import { type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, activityOf, readSkillName, limitFailureInEvents, limitWindow } from "./session-state.ts";
-import { readOpenCodeMirrorDelta } from "../discovery/index.ts";
 import { SessionManagerRuntime } from "./session-manager-runtime.ts";
 
 /** 2026-10-26: a registration's `config.model` (the same field
@@ -235,7 +232,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
           ? this.defaultPermissionMode
           : null;
     const parsed = permissionMode ? { ...requested, args: { ...requested.args, permissionMode } } : requested;
-    const refused = refuseSpec(registered.capabilities.features, parsed.adapter, parsed);
+    const refused = this.collaborators.harness.refuseSpec(registered.capabilities.features, parsed.adapter, parsed);
     if (refused) throw new Error(refused);
     const adoptsInPlace = parsed.adoptNativeSessionId !== undefined && parsed.adoptFork !== true;
     // ADR-0057: Arbeitsort-Wahl vor Spawn prüfen — nicht unterstützte Kombinationen scheitern hier, nicht mitten im Start.
@@ -358,14 +355,14 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
     }
     if (skillName) {
       session.skillName = skillName;
-      const chain = await resolveSkillChain(parsed.project, skillName);
+      const chain = await this.collaborators.skills.resolveSkillChain(parsed.project, skillName);
       if (chain) {
         // ADR-0100: nativeSkills-Adapter expandieren die Kette selbst — der
         // Hub liefert sie in diesem Lauf nie selbst nach.
         const hubInjects = registered.capabilities.nativeSkills !== true && !(parsed.prompt && isCompactionCommand(parsed.prompt));
         startSpec = {
           ...parsed,
-          ...(parsed.prompt !== undefined && hubInjects ? { prompt: withSkillChain(parsed.prompt, chain.block) } : {}),
+          ...(parsed.prompt !== undefined && hubInjects ? { prompt: this.collaborators.skills.withSkillChain(parsed.prompt, chain.block) } : {}),
           args: { ...parsed.args, skillChain: chain.names },
         };
         if (parsed.prompt !== undefined && hubInjects) session.skillChainInjected = true;
@@ -935,7 +932,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
   private async createMirror(parsed: { adapter: string; project: string; mirrorNativeSessionId?: string | undefined }, actor?: string): Promise<SessionRecord> {
     const nativeId = parsed.mirrorNativeSessionId;
     if (!nativeId) throw new Error("Spiegel ohne native Session-ID");
-    const first = readOpenCodeMirrorDelta(this.mirrorDataDir, nativeId, 0);
+    const first = this.collaborators.discovery.readOpenCodeMirrorDelta(this.mirrorDataDir, nativeId, 0);
     if (!first) {
       throw new Error(`Spiegel nicht möglich: keine lesbare opencode-Session „${nativeId}" in ${this.mirrorDataDir}`);
     }
@@ -1030,7 +1027,7 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
     const tail = await this.store.replay(sessionId);
     const marker = [...tail].reverse().find((e) => (e.payload as { kind?: string }).kind === "opencode.mirror_delta");
     const since = typeof (marker?.payload as { watermark?: unknown })?.watermark === "number" ? (marker!.payload as { watermark: number }).watermark : 0;
-    const delta = readOpenCodeMirrorDelta(this.mirrorDataDir, record.nativeSessionId, since);
+    const delta = this.collaborators.discovery.readOpenCodeMirrorDelta(this.mirrorDataDir, record.nativeSessionId, since);
     if (!delta) {
       await this.emitSystem(session, "session.mirror_lost", { reason: "opencode-Store nicht mehr lesbar" });
       return;

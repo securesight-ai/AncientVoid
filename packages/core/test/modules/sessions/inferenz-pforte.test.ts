@@ -7,8 +7,8 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
 import { createPforte } from "../../../src/modules/inference/index.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /**
  * BUG-0272 (ADR-0116): zwei Sitzungen, ein Einzelslot-Modell (Strata). Ohne Pforte
@@ -72,7 +72,7 @@ const setup = async (leaseMs = 0) => {
   const { steered, registry, endTurn } = fakeAdapter();
   const db = new HubDatabase(":memory:");
   const pforte = createPforte({ engines: [{ provider: "strata", slots: 1, leaseMs, maxWaitMs: 60_000 }] });
-  const sessions = new SessionManager(
+  const sessions = createSessionManager(
     {
       db: db,
       events: new EventStore(dir),
@@ -130,7 +130,7 @@ describe("BUG-0272: Pforte pro Modell-Endpoint", () => {
   it("ohne Pforten-Konfiguration läuft alles wie bisher (kein Deckel)", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-pforte-ohne-"));
     const { steered, registry, endTurn } = fakeAdapter();
-    const sessions = new SessionManager(
+    const sessions = createSessionManager(
       {
         db: new HubDatabase(":memory:"),
         events: new EventStore(dir),

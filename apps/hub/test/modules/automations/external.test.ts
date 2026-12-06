@@ -3,12 +3,13 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase, TokenService } from "@ancientvoid/core";
 import type { ExternalJobInfo } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { ExternalJobsService, workflowStatus } from "../../../src/features/automations/presentation/external-jobs.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 /**
@@ -45,7 +46,7 @@ describe("external jobs endpoint (EPIC-P73, ADR-0094)", () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-external-"));
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: db,
                                           events: store,
                                           adapters: new AdapterRegistry(),
@@ -101,7 +102,7 @@ describe("external jobs endpoint ohne Quellen (EPIC-P73)", () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-external-off-"));
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: db,
                                           events: store,
                                           adapters: new AdapterRegistry(),

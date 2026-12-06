@@ -11,8 +11,8 @@ import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { ApprovalService } from "../../../src/modules/approvals/approvals.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
 import { SqliteSessionRepository } from "../../../src/modules/sessions/infrastructure/sqlite-session-repository.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 const dirs: string[] = [];
 afterEach(async () => {
@@ -60,7 +60,7 @@ describe("T101.19 SessionManagerOptions + ports", () => {
     registry.register("idle", () => idleAdapter());
     const events = new EventStore(dir);
     const repo = new SqliteSessionRepository(db);
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
       db,
       events,
       adapters: registry,
@@ -82,7 +82,7 @@ describe("T101.19 SessionManagerOptions + ports", () => {
     const registry = new AdapterRegistry();
     registry.register("idle", () => idleAdapter());
     const approvals = new ApprovalService(db);
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
       db,
       events: new EventStore(dir),
       adapters: registry,

@@ -7,7 +7,7 @@ import { TmuxRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /** EPIC-P17 AC-P17-1: after a hub kill + restart, 100 % of the surviving
  * tmux workers are mapped back to their session via the @ancientvoid_session
@@ -59,7 +59,7 @@ describe("AC-P17-1: Marker-Zuordnung nach Hub-Restart", () => {
     const registry = new AdapterRegistry();
     registry.register("sleepa", () => sleepingAdapter("sleepa"));
     registry.register("sleepb", () => sleepingAdapter("sleepb"));
-    const first = new SessionManager({
+    const first = createSessionManager({
                                        db: new HubDatabase(join(dir, "hub.db")),
                                        events: new EventStore(dir),
                                        adapters: registry,
@@ -72,7 +72,7 @@ describe("AC-P17-1: Marker-Zuordnung nach Hub-Restart", () => {
     await first.shutdown({ keepWorkers: true }); // hub gone, tmux workers alive
 
     const runner = new TmuxRunner(logs);
-    const second = new SessionManager({
+    const second = createSessionManager({
                                         db: new HubDatabase(join(dir, "hub.db")),
                                         events: new EventStore(dir),
                                         adapters: registry,

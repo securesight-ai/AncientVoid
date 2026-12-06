@@ -3,10 +3,11 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DiscoveredSession } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, SessionManager, AdapterRegistry } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry } from "../../../src/index.ts";
 import { dedupeDiscovered, filterDiscovered } from "../../../src/modules/discovery/dedupe.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 function item(partial: Partial<DiscoveredSession> & Pick<DiscoveredSession, "adapter" | "nativeSessionId" | "hubSessionId">): DiscoveredSession {
   return {
@@ -50,7 +51,7 @@ describe("SessionManager.discover", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("cursor-clip", createDummy, { eventsPerSecond: 50, autoStopAfterEvents: 1 });
-    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+    const manager = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const watched = await manager.create({ adapter: "cursor-clip", project: "/tmp/hub" });
       const page = await manager.discover(
@@ -85,7 +86,7 @@ describe("SessionManager.discover", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 50, autoStopAfterEvents: 1 });
-    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+    const manager = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const hub = await manager.create({ adapter: "dummy", project: "/tmp/hub" });
       db.prepare("UPDATE sessions SET observed_at = ? WHERE id = ?").run("2026-09-28T10:00:00.000Z", hub.id);
@@ -121,7 +122,7 @@ describe("SessionManager.discover", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 50, autoStopAfterEvents: 1 });
-    const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+    const manager = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     try {
       const created = [];
       for (let i = 0; i < 20; i++) {

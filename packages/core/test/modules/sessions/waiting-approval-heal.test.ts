@@ -8,7 +8,7 @@ import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { ApprovalService } from "../../../src/modules/approvals/index.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /** BUG-0048: „Freigabe nötig“ ohne offene Freigabe heilt sich selbst. */
 function setup() {
@@ -53,7 +53,7 @@ describe("BUG-0048 waiting_approval ohne offene Freigabe", () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-heal-"));
     const { registry, ctxs } = setup();
     const db = new HubDatabase(":memory:");
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: db,
                                           events: new EventStore(dir),
                                           adapters: registry,
@@ -74,7 +74,7 @@ describe("BUG-0048 waiting_approval ohne offene Freigabe", () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-heal-open-"));
     const { registry, ctxs } = setup();
     const db = new HubDatabase(":memory:");
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
       db,
       events: new EventStore(dir),
       adapters: registry,
@@ -100,7 +100,7 @@ describe("BUG-0048 waiting_approval ohne offene Freigabe", () => {
     const file = join(dir, "hub.db");
     const first = setup();
     const db1 = new HubDatabase(file);
-    const s1 = new SessionManager({
+    const s1 = createSessionManager({
                                     db: db1,
                                     events: new EventStore(dir),
                                     adapters: first.registry,
@@ -112,7 +112,7 @@ describe("BUG-0048 waiting_approval ohne offene Freigabe", () => {
     await s1.shutdown({ keepWorkers: true });
 
     const second = setup();
-    const s2 = new SessionManager({
+    const s2 = createSessionManager({
                                     db: new HubDatabase(file),
                                     events: new EventStore(dir),
                                     adapters: second.registry,

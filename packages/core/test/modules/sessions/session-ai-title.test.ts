@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { askTitleModel, cleanModelTitle } from "../../../src/modules/sessions/session-title.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /** EPIC-P15 T15.5: der KI-Titel — kurz, nur aus Prompt und erster Antwort. */
 const reply = (content: string, ok = true) =>
@@ -40,7 +41,6 @@ describe("askTitleModel", () => {
     expect(await askTitleModel({ url: "http://m", model: "x", fetch: boom }, "p", "a")).toBeNull();
   });
 });
-
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -49,7 +49,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+
 
 /** Ein Adapter, der auf Zuruf antwortet. */
 function answering() {
@@ -96,7 +96,7 @@ describe("EPIC-P15 T15.5: KI-Titel am SessionManager", () => {
   const setup = async (title: string, calls: { n: number }) => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-aititle-"));
     const { registry, answer } = answering();
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
       db: new HubDatabase(":memory:"),
       events: new EventStore(dir),
       adapters: registry,
@@ -172,7 +172,7 @@ describe("EPIC-P15 T15.5: KI-Titel am SessionManager", () => {
     }
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-aititle-off-"));
     const { registry, answer } = answering();
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: new HubDatabase(":memory:"),
                                           events: new EventStore(dir),
                                           adapters: registry,

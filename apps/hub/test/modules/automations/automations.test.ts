@@ -4,13 +4,14 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService, AutomationService, type AutomationLauncher, type AutomationPrechecker } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase, TokenService, AutomationService, type AutomationLauncher, type AutomationPrechecker } from "@ancientvoid/core";
 import type { ActionDefinition } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
 import { createHubAutomationService, mapLaunchFailure } from "../../../src/features/automations/presentation/automations-service.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 /**
  * EPIC-P41 T41.4: Routen + Policy — Agenten dürfen die Liste sehen (read),
@@ -47,7 +48,7 @@ describe("automations routes and policy (EPIC-P41 T41.4)", () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-automations-"));
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: db,
                                           events: store,
                                           adapters: new AdapterRegistry(),
@@ -175,7 +176,7 @@ describe("script targets (ADR-0080)", () => {
     await mkdir(project, { recursive: true });
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: db,
                                           events: store,
                                           adapters: new AdapterRegistry(),
@@ -252,7 +253,7 @@ describe("script targets (ADR-0080)", () => {
     // „Neustart": neuer Service über dasselbe dataDir — der Ergebnis-Spiegel ist leer.
     const db2 = new HubDatabase(":memory:");
     const store2 = new EventStore(dir);
-    const sessions2 = new SessionManager({
+    const sessions2 = createSessionManager({
                                            db: db2,
                                            events: store2,
                                            adapters: new AdapterRegistry(),

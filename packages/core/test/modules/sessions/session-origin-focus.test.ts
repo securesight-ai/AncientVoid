@@ -7,7 +7,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /** EPIC-P90 T90.2: Ursprung (immutable), Fokus-Anlässe und K7-Backfill aus dem Journal. */
 function answering() {
@@ -37,7 +37,7 @@ const setup = async () => {
   const dir = await mkdtemp(join(tmpdir(), "ancientvoid-origin-"));
   const db = new HubDatabase(":memory:");
   const { registry, answer } = answering();
-  const sessions = new SessionManager({
+  const sessions = createSessionManager({
                                         db: db,
                                         events: new EventStore(dir),
                                         adapters: registry,

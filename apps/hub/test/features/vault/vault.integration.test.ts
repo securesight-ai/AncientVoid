@@ -5,7 +5,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { basicFeatures } from "@ancientvoid/contracts";
-import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService, SettingsStore } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase, TokenService, SettingsStore } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
@@ -16,6 +16,7 @@ import {
   SqliteVaultRootRepository,
   VaultFeatureConfigSchema,
 } from "../../../src/features/vault/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 describe("vault routes (integration, EPIC-P49/P101)", () => {
   let base: string;
@@ -47,7 +48,7 @@ describe("vault routes (integration, EPIC-P49/P101)", () => {
       },
       async stop() {},
     }));
-    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+    const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     await sessions.recoverAll();
     const tokens = new TokenService(db);
     token = tokens.issue("mensch").token;

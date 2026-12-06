@@ -4,12 +4,13 @@ import type { AddressInfo } from "node:net";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, EventStore, HostMetricsHistoryStore, HubDatabase, SessionManager, TokenService, createHostMetricsService, type HostMetricsService } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HostMetricsHistoryStore, HubDatabase, TokenService, createHostMetricsService, type HostMetricsService } from "@ancientvoid/core";
 import { FleetStore } from "../../../src/features/fleet/infrastructure/fleet-store.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { HostMetricsDetail, HostMetricsHistory, HostMetricsReport, isFleetRoutable } from "@ancientvoid/contracts";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 /** EPIC-P81 T81.7 (ADR-0117 §6): lesen, zusammenführen, alte und tote Peers. */
@@ -43,7 +44,7 @@ async function hub(opts: { hostMetrics?: HostMetricsService; peers?: { hostId: s
   const db = new HubDatabase(":memory:");
   const registry = new AdapterRegistry();
   const tokens = new TokenService(db);
-  const sessions = new SessionManager({
+  const sessions = createSessionManager({
                                         db: db,
                                         events: new EventStore(dir),
                                         adapters: registry,

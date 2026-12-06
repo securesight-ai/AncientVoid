@@ -4,12 +4,14 @@ import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, policyFor, type Adapter } from "@ancientvoid/contracts";
-import { AdapterRegistry, ApprovalService, AttachmentStore, collectArtifacts, EventStore, HubDatabase, SessionManager, SettingsStore, snapshotArtifact, TokenService } from "@ancientvoid/core";
+import type { SessionManager} from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, AttachmentStore, collectArtifacts, EventStore, HubDatabase, SettingsStore, snapshotArtifact, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 /**
@@ -80,7 +82,7 @@ describe("Ergebnis sichern: Route, Policy, Freigabe (EPIC-P92 T92.7)", () => {
     agentToken = tokens.issue("agent:pi").token;
     attachments = new AttachmentStore(db, join(dir, "attachments"));
     const approvals = new ApprovalService(db);
-    sessions = new SessionManager({
+    sessions = createSessionManager({
       db,
       events: new EventStore(dir),
       adapters: registry,
