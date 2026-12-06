@@ -275,14 +275,9 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // T7.10 + EPIC-P67 T67.3: Settings müssen vor dem SessionManager stehen —
   // dessen Main-Sync-Resolver (Stufe 1, ADR-0088) liest sie je Session-Start.
   const settings = new SettingsStore(db);
-  // EPIC-P106 T106.71: Registry und Modellregister entstehen hier, nicht in den Routen (D1).
+  // EPIC-P106 T106.71 (D1): Registry und Modellregister entstehen hier, nicht in den Routen.
   const connections = wireConnections({ settings });
-  const vault = wireVault({
-    db,
-    dataDir,
-    projectRoots: config.projectRoots.map((root) => resolve(root)),
-    settings,
-  });
+  const vault = wireVault({ db, dataDir, projectRoots: config.projectRoots, settings });
   const mainSyncService = new MainSyncSettingsService(settings);
   // BUG-0272 (ADR-0116): Pforte pro Modell-Endpoint. Ein Einzelslot-Dienst wie
   // Strata hat EINEN Kontext (hier 262 144 Token) für alle Sitzungen; ohne Pforte
