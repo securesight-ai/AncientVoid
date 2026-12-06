@@ -9,6 +9,7 @@ export {
 export type {
   AdapterPort,
   ApprovalGate,
+  SessionCollaborators,
   Clock,
   EventLog,
   Notifier,

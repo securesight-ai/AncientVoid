@@ -10,7 +10,6 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
 import {
   ArchiveSession,
   DeleteSession,
@@ -30,6 +29,7 @@ import {
   StopSession,
   UpdateSessionMeta,
 } from "../../../src/modules/sessions/application/index.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 const dirs: string[] = [];
 afterEach(async () => {
@@ -75,7 +75,7 @@ describe("T101.20 SessionManager Use-Case-Fassade", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("idle", () => idleAdapter());
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
       db,
       events: new EventStore(dir),
       adapters: registry,
@@ -117,7 +117,7 @@ describe("T101.20 SessionManager Use-Case-Fassade", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("idle", () => idleAdapter());
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
       db,
       events: new EventStore(dir),
       adapters: registry,

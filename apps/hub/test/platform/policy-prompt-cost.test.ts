@@ -3,11 +3,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../src/app.ts";
 import { operationOf } from "../../src/platform/policy.ts";
 import { createSessionsFeature } from "../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../packages/core/test/support/session-manager.ts";
 
 
 /**
@@ -33,7 +34,7 @@ describe("policy: prompt cost loop (BUG-0110)", () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-prompt-cost-"));
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: db,
                                           events: store,
                                           adapters: new AdapterRegistry(),

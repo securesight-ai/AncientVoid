@@ -2,11 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, SessionManager, SettingsStore, TokenService } from "@ancientvoid/core";
+import type { SessionManager} from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, SettingsStore, TokenService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 function chatJson(content: string): unknown {
@@ -38,7 +40,7 @@ describe("Inference-Modell-Routen (BUG-0258)", () => {
     const settings = new SettingsStore(db);
     const registry = new AdapterRegistry();
     tokens = new TokenService(db);
-    sessions = new SessionManager({
+    sessions = createSessionManager({
                                     db: db,
                                     events: new EventStore(join(dir, ".data")),
                                     adapters: registry,

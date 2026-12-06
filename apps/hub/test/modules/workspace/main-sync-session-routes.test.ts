@@ -6,10 +6,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { basicFeatures } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, SessionManager, AdapterRegistry, TokenService, WorktreeManager } from "@ancientvoid/core";
+import type { SessionManager} from "@ancientvoid/core";
+import { EventStore, HubDatabase, AdapterRegistry, TokenService, WorktreeManager } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 const execFileAsync = promisify(execFile);
@@ -68,7 +70,7 @@ describe("main-sync session routes", () => {
       },
       async stop() {},
     }));
-    sessions = new SessionManager({
+    sessions = createSessionManager({
                                     db: db,
                                     events: new EventStore(dir),
                                     adapters: registry,
@@ -196,7 +198,7 @@ describe("main-sync session routes", () => {
       },
       async stop() {},
     }));
-    const direct = new SessionManager({
+    const direct = createSessionManager({
                                         db: db2,
                                         events: new EventStore(dir),
                                         adapters: registry2,

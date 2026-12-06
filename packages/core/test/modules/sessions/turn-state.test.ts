@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Adapter } from "@ancientvoid/contracts";
 import { basicFeatures } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, SessionManager, AdapterRegistry } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry } from "../../../src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /** Like every real CLI adapter: one worker process per turn. */
 function oneProcessPerTurn(): Adapter {
@@ -45,7 +46,7 @@ describe("turn state (T5.4)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("turns", oneProcessPerTurn);
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(dir),
                                          adapters: registry,
@@ -76,7 +77,7 @@ describe("turn state (T5.4)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("turns", oneProcessPerTurn);
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(dir),
                                          adapters: registry,
@@ -98,7 +99,7 @@ describe("turn state (T5.4)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("turns", () => ({ ...oneProcessPerTurn(), status: async () => ({ state: "down" as const }) }));
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(dir),
                                          adapters: registry,
@@ -125,7 +126,7 @@ describe("turn state (T5.4)", () => {
     const registry = new AdapterRegistry();
     let stops = 0;
     registry.register("turns", () => ({ ...oneProcessPerTurn(), stop: async () => void stops++ }));
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(dir),
                                          adapters: registry,

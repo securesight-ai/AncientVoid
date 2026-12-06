@@ -5,7 +5,6 @@ import type { ActivityReport, SessionActivity } from "@ancientvoid/contracts";
 import type { PromptAttachment, ToolPermissionAnswer, ToolPermissionPoll, ToolPermissionRequest, SessionMetricsState, AdapterContext, BlobRef, EmittedEvent, EmittedStreamFrame, WsStreamFrames, HubLogger, HubMetrics, NormalizedEvent, SessionRecord, SessionSnapshot, SessionStatus, SteerInput, Ack, WorkerProcess, WorkerRunner, ReportingSink, DiscoverySource, DiscoveredSession, HubNotification, NotificationAction, PendingOperation, RunEstimate, TurnMetric, MainSyncSettings, AccessState } from "@ancientvoid/contracts";
 import { countMetrics, currentProviderFailureFromEvents, metricsState, isLoopAdapter, unsupportedResume, EmittedStreamFrame as StreamFrameSchema } from "@ancientvoid/contracts";
 import { redactEvent, type EventStore } from "../../platform/index.ts";
-import type { AdapterRegistry } from "../harness/index.ts";
 import type { HubDatabase } from "../../platform/index.ts";
 import type { WorktreeBaseChoice, WorktreeManager } from "../workspace/index.ts";
 import { WorkspaceRuntime, ManifestApprovalStore, ServiceSupervisor, CheckoutLeaseStore } from "../workspace/index.ts";
@@ -16,20 +15,15 @@ import { ToolPermissions, type ToolGate } from "./tool-permissions.ts";
 import type { ApprovalService } from "../approvals/index.ts";
 import { createConsoleLogger } from "../../platform/index.ts";
 import type { ResumableAdapter } from "../../platform/index.ts";
-import { dedupeDiscovered, filterDiscovered, pageDiscovered } from "../discovery/index.ts";
-import { notificationHorizonCutoff, notificationFor, projectName, type NotificationDraft } from "../notifications/index.ts";
 import { accessHint, AccessNotices, secretHold, type SecretHeldError } from "../access/index.ts";
-import { parseNotificationAction, parseNotificationParams } from "../notifications/index.ts";
 import { EVAL_COMPLETE_EVENT, EvalResult, type EvalRunInput } from "@ancientvoid/contracts";
 import { measureEvaluationPhase, readEvaluation, TurnMetricStore } from "../runs/index.ts";
 import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "./domain/handover.ts";
 import { createSessionQueue, systemClock, type SessionQueue } from "./session-queue.ts";
 import { askTitleModel } from "./session-title.ts";
 import type { SessionTokenTotals } from "./token-totals.ts";
-import { namedPathsOfText, writtenPathsOfToolUse, relativeHint, type ArtifactCollector } from "../artifacts/index.ts";
 import { WRITER_LEASE_MS, type SteerMeta, type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, TURN_END_SETTLE_MS, activityOf, VALID_TRANSITIONS, DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS } from "./session-state.ts";
-import { defaultOpencodeDataDir } from "../discovery/index.ts";
-import type { InferenzPforte, SessionRepository, TitleModelConfig } from "./application/ports.ts";
+import type { AdapterPort, ArtifactSammler, InferenzPforte, NotificationDraft, SessionCollaborators, SessionRepository, TitleModelConfig } from "./application/ports.ts";
 import { SessionQueries, type AdapterUsageSnapshot } from "./application/session-queries.ts";
 import { SqliteSessionRepository } from "./infrastructure/sqlite-session-repository.ts";
 import type { SessionManagerOptions } from "./session-manager-options.ts";
@@ -76,7 +70,9 @@ export abstract class SessionManagerRuntime {
   /** T2.7: budget and daily cap. */
   protected readonly budget: BudgetGuard;
   /** EPIC-P92 (ADR-0130): Ergebnis-Suche am Zugende. */
-  private readonly artifacts: ArtifactCollector | undefined;
+  private readonly artifacts: ArtifactSammler | undefined;
+  /** EPIC-P106 T106.4: Funktionen anderer core-Module, per Konstruktor hereingegeben (Composition). */
+  protected readonly collaborators: SessionCollaborators;
   private readonly accessNotices: AccessNotices | undefined;
   private readonly accessFile: { state(): AccessState } | undefined;
   private readonly accessCommand: string | undefined;
@@ -92,7 +88,7 @@ export abstract class SessionManagerRuntime {
 
   protected readonly db: HubDatabase;
   protected readonly store: EventStore;
-  protected readonly registry: AdapterRegistry;
+  protected readonly registry: AdapterPort;
   protected readonly runner: WorkerRunner;
   protected readonly repo: SessionRepository;
   protected readonly worktrees: WorktreeManager | undefined;
@@ -133,6 +129,7 @@ export abstract class SessionManagerRuntime {
     const db = opts.db;
     const store = opts.events;
     const registry = opts.adapters;
+    this.collaborators = opts.collaborators;
     const runner = opts.workers;
     const clock = opts.clock ?? systemClock;
     const heartbeatIntervalMs = opts.heartbeatIntervalMs ?? DEFAULT_HEARTBEAT_MS;
@@ -141,7 +138,7 @@ export abstract class SessionManagerRuntime {
     const dailyCapUsd = opts.dailyCapUsd ?? null;
     const reportingSinks = opts.reportingSinks ?? [];
     const observability = opts.observability ?? {};
-    const mirrorDataDir = opts.mirrorDataDir ?? defaultOpencodeDataDir();
+    const mirrorDataDir = opts.mirrorDataDir ?? opts.collaborators.discovery.defaultOpencodeDataDir();
     const defaultPermissionMode = opts.defaultPermissionMode ?? null;
     const mainSyncSettings = opts.mainSyncSettings ?? undefined;
     const pforte = opts.pforte ?? undefined;
@@ -409,7 +406,7 @@ export abstract class SessionManagerRuntime {
     for (const source of sources) external.push(...(await source.list()));
     const records = this.list();
     const hubIds = new Set(records.map((record) => record.id));
-    const merged = dedupeDiscovered([...records.map((record) => this.toDiscovered(record)), ...external]).filter(
+    const merged = this.collaborators.discovery.dedupeDiscovered([...records.map((record) => this.toDiscovered(record)), ...external]).filter(
       (item) =>
         !(item.hubSessionId === null && (item.adapter === "cursor-clip" || item.adapter === "claude-clip")) &&
         // ADR-0041: a run inside one of this hub's own worktrees IS that hub session — listing the harness's
@@ -420,7 +417,7 @@ export abstract class SessionManagerRuntime {
     // first, never the source's oldest scan order. Items without a
     // timestamp sink; ISO-8601 compares chronologically as a string.
     merged.sort((a, b) => (b.observedAt ?? "").localeCompare(a.observedAt ?? ""));
-    return pageDiscovered(filterDiscovered(merged, query), cursor, limit);
+    return this.collaborators.discovery.pageDiscovered(this.collaborators.discovery.filterDiscovered(merged, query), cursor, limit);
   }
 
   async hasLiveWorker(sessionId: string): Promise<boolean> {
@@ -490,7 +487,7 @@ export abstract class SessionManagerRuntime {
      * zurückgehaltenen Provider-Fehlers, falls es ihn gab. */
     const notifyFailure = (generic: NotificationDraft | null, ts: string) => {
       if (session.runFailureNotified) return;
-      store(session.pendingErrorDraft ?? generic ?? { level: "error", title: `${projectName(ctx.project)} · ${ctx.adapter} fehlgeschlagen`, detail: null, kind: "session.turn_failed" }, ts);
+      store(session.pendingErrorDraft ?? generic ?? { level: "error", title: `${this.collaborators.notifications.projectName(ctx.project)} · ${ctx.adapter} fehlgeschlagen`, detail: null, kind: "session.turn_failed" }, ts);
       session.pendingErrorDraft = null;
       session.runFailureNotified = true;
     };
@@ -504,29 +501,29 @@ export abstract class SessionManagerRuntime {
       switch (kind) {
         case "provider.error": {
           // Nur zurückhalten — die Worte werden gebraucht, wenn der Lauf abbricht.
-          session.pendingErrorDraft = notificationFor(event, ctx) ?? null;
+          session.pendingErrorDraft = this.collaborators.notifications.notificationFor(event, ctx) ?? null;
           continue;
         }
         case "session.interrupted": {
           // Schon gemeldet? Dann ist die Unterbrechung derselbe Abbruch.
           if (session.runFailureNotified) continue;
-          notifyFailure(notificationFor(event, ctx), event.ts);
+          notifyFailure(this.collaborators.notifications.notificationFor(event, ctx), event.ts);
           continue;
         }
         case "adapter.down": {
           // Die Unterbrechung benennt die Ursache; adapter.down ist Beleg.
           // (Ersetzt die frühere 30-s-Unterdrückung nach provider.error.)
           if (session.record.status === "interrupted" || session.runFailureNotified) continue;
-          notifyFailure(notificationFor(event, ctx), event.ts);
+          notifyFailure(this.collaborators.notifications.notificationFor(event, ctx), event.ts);
           continue;
         }
         case "session.turn_end": {
           const reason = (event.payload as { reason?: unknown }).reason;
-          if (reason === "error") notifyFailure(notificationFor(event, ctx), event.ts);
+          if (reason === "error") notifyFailure(this.collaborators.notifications.notificationFor(event, ctx), event.ts);
           else if (reason !== "interrupted") {
             // Sauberes Zugende: ein überstandener Provider-Fehler ist keine
             // Meldung mehr wert — „Zug fertig“ schon.
-            const draft = notificationFor(event, ctx);
+            const draft = this.collaborators.notifications.notificationFor(event, ctx);
             if (draft) store(draft, event.ts);
             session.pendingErrorDraft = null;
             session.runFailureNotified = false;
@@ -537,7 +534,7 @@ export abstract class SessionManagerRuntime {
           continue;
         }
         default: {
-          const draft = notificationFor(event, ctx);
+          const draft = this.collaborators.notifications.notificationFor(event, ctx);
           if (!draft) continue;
           if (draft.level === "error") notifyFailure(draft, event.ts);
           else store(draft, event.ts);
@@ -551,7 +548,7 @@ export abstract class SessionManagerRuntime {
    * (`after=0`) ausgeliefert noch aufbewahrt; das Lesen kappt zusätzlich
    * gedrosselt (max. einmal pro Stunde), damit die Tabelle nicht wächst. */
   notifications(afterId = 0, limit = 50): { items: HubNotification[]; lastId: number } {
-    const horizon = notificationHorizonCutoff();
+    const horizon = this.collaborators.notifications.notificationHorizonCutoff();
     if (Date.now() - this.notificationsPrunedAt > 3600_000) {
       this.notificationsPrunedAt = Date.now();
       this.db.prepare("DELETE FROM notifications WHERE created_at < ?").run(horizon);
@@ -581,10 +578,10 @@ export abstract class SessionManagerRuntime {
         kind: row.kind,
         createdAt: row.created_at,
         // EPIC-P67 T67.6: Aktionsknopf — kaputter JSON-Stand gilt als "keine Aktion", nie als Absturz der Liste
-        action: parseNotificationAction(row.action),
+        action: this.collaborators.notifications.parseNotificationAction(row.action),
         // EPIC-P61 T61.7 / ADR-0101: Katalogschlüssel + Params — kaputter JSON-Stand gilt als "keine Params".
         ...(row.message_key ? { messageKey: row.message_key } : {}),
-        ...(() => { const p = parseNotificationParams(row.params); return p ? { params: p } : {}; })(),
+        ...(() => { const p = this.collaborators.notifications.parseNotificationParams(row.params); return p ? { params: p } : {}; })(),
       })),
       lastId: last.id ?? 0,
     };
@@ -697,7 +694,7 @@ export abstract class SessionManagerRuntime {
     if (event.type === "user" && (event.payload as { kind?: unknown }).kind === "session.prompt") session.artifactSinceMs = Date.now() - 5000;
     if (event.type === "tool_use") {
       const turn = (session.artifactTurn ??= { written: [], texts: [] });
-      for (const path of writtenPathsOfToolUse(event)) if (turn.written.length < 500 && !turn.written.includes(path)) turn.written.push(path);
+      for (const path of this.collaborators.artifacts.writtenPathsOfToolUse(event)) if (turn.written.length < 500 && !turn.written.includes(path)) turn.written.push(path);
     } else if (event.type === "assistant") {
       const text = (event.payload as { text?: unknown }).text;
       if (typeof text === "string" && text) {
@@ -740,7 +737,7 @@ export abstract class SessionManagerRuntime {
       sinceMs,
       untilMs,
       written: turn?.written ?? [],
-      named: (turn?.texts ?? []).flatMap(namedPathsOfText),
+      named: (turn?.texts ?? []).flatMap((x) => this.collaborators.artifacts.namedPathsOfText(x)),
       knownHashes: session.artifactHashes,
       addedSinceRef: session.worktreeIsolated ? session.record.worktreeSha : null,
     });
@@ -768,7 +765,7 @@ export abstract class SessionManagerRuntime {
     const record = this.get(sessionId);
     if (!record) return { ok: false, detail: "unknown session" };
     const root = this.workdirOf(sessionId);
-    const rel = root ? relativeHint(root, path) : null;
+    const rel = root ? this.collaborators.artifacts.relativeHint(root, path) : null;
     if (!root || !rel) return { ok: false, detail: "Der Pfad liegt außerhalb des Arbeitsordners dieser Session." };
     const saved = await collector.snapshot({ sessionId, root, path: rel });
     if (!("attachmentId" in saved)) return { ok: false, detail: saved.detail };

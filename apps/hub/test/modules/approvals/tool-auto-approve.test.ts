@@ -2,13 +2,15 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, SessionManager, TokenService } from "@ancientvoid/core";
+import type { SessionManager} from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, TokenService } from "@ancientvoid/core";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createPermissionBridge } from "../../../src/features/approvals/presentation/permission-bridge.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 /** toolApprovals: "auto" — „Alles freigeben“, aber sichtbar und ohne Rückfragen zu überspringen. */
@@ -33,7 +35,7 @@ describe("toolApprovals: auto", () => {
     const approvals = new ApprovalService(db);
     const tokens = new TokenService(db);
     const bridge = createPermissionBridge({ tokens, hubUrl: "http://127.0.0.1:1", dir: join(dir, "bridges") });
-    sessions = new SessionManager({
+    sessions = createSessionManager({
       db,
       events: new EventStore(dir),
       adapters: registry,

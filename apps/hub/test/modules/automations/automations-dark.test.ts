@@ -4,13 +4,15 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { AdapterRegistry, AutomationService, DarkFactory, EventStore, HubDatabase, SessionManager, TokenService } from "@ancientvoid/core";
+import type { SessionManager} from "@ancientvoid/core";
+import { AdapterRegistry, AutomationService, DarkFactory, EventStore, HubDatabase, TokenService } from "@ancientvoid/core";
 import { isFleetRoutable, type AutomationDefinition } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
 import { createHubAutomationService } from "../../../src/features/automations/presentation/automations-service.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 /** EPIC-P91 T91.4 / AC-P91-3 und -4 (ADR-0129 §5): Automationsziel „loop“, Akteur `automation`, Menschen-Pflicht. */
@@ -52,7 +54,7 @@ describe("Routen: Dark-Automationen verwaltet nur ein Mensch", () => {
     writeFileSync(join(dir, "hub.config.json"), JSON.stringify({ darkFactory: { enabled: false } }));
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: db,
                                           events: store,
                                           adapters: new AdapterRegistry(),

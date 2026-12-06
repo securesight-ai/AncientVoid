@@ -6,8 +6,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Adapter } from "@ancientvoid/contracts";
 import { basicFeatures, MAIN_SYNC_DEFAULTS } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, MainSyncEngine, MAIN_SYNC_MERGE_MESSAGE, SessionManager, AdapterRegistry, WorktreeManager } from "../../../src/index.ts";
+import type { SessionManager} from "../../../src/index.ts";
+import { EventStore, HubDatabase, MainSyncEngine, MAIN_SYNC_MERGE_MESSAGE, AdapterRegistry, WorktreeManager } from "../../../src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -219,7 +221,7 @@ describe("EPIC-P67 T67.4 — SessionManager: Check/Apply, Gating, Journal, K7-Fa
     const registry = new AdapterRegistry();
     registry.register("a", () => adapter(busy ? 30 : 0));
     const worktrees = new WorktreeManager(join(out, name));
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(join(out, name)),
                                          adapters: registry,
@@ -359,7 +361,7 @@ describe("EPIC-P67 T67.4 — SessionManager: Check/Apply, Gating, Journal, K7-Fa
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("a", () => adapter(0));
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(join(out, "sm-direct")),
                                          adapters: registry,

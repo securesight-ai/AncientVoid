@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, MediaJobs, SessionManager, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, MediaJobs, TokenService } from "@ancientvoid/core";
 import { FleetStore } from "../apps/hub/src/features/fleet/infrastructure/fleet-store.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../apps/hub/src/app.ts";
 import { createSessionsFeature } from "../apps/hub/src/features/sessions/index.ts";
 import { buildDemoWorkspace, seedDemoHub, DEMO_PROJECTS, DEMO_HOSTS } from "./demo-seed.ts";
+import { createSessionManager } from "../packages/core/test/support/session-manager.ts";
 
 /** EPIC-P62 T62.3 (AC-P62-6): der Seed erzeugt ausschließlich Allowlist-
  * Werte — Projekte, Hosts, Prompts. Der Test ist der Maßstab, nicht die
@@ -24,7 +25,7 @@ describe("demo-seed (EPIC-P62 T62.3)", () => {
       const db = new HubDatabase(":memory:");
       const registry = new AdapterRegistry();
       registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
-      const sessions = new SessionManager({
+      const sessions = createSessionManager({
                                             db: db,
                                             events: new EventStore(join(root, "ev")),
                                             adapters: registry,

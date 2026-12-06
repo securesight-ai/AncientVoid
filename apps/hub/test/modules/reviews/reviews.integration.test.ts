@@ -6,11 +6,12 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { FastifyInstance } from "fastify";
 import { basicFeatures, type Adapter, type AdapterContext, type SteerInput } from "@ancientvoid/contracts";
-import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService, ReviewStore } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase, TokenService, ReviewStore } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { resetDiffCacheForTests } from "../../../src/features/reviews/presentation/reviews.routes.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 const execAsync = promisify(execFile);
@@ -73,7 +74,7 @@ describe("reviews routes (integration)", () => {
     const registry = new AdapterRegistry();
     registry.register("rec", () => recordingAdapter());
     registry.register("norf", () => recordingAdapter(false));
-    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+    const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     // K7 wie main.ts: Recovery aus JSONL+Snapshot VOR HTTP — sonst ist die
     // Session nach dem Neustart unbekannt.
     const recovery = await sessions.recoverAll();

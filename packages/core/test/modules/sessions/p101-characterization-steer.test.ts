@@ -7,7 +7,8 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import type { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /**
  * EPIC-P101 T101.17: Charakterisierung Steuer-Serialisierung —
@@ -61,7 +62,7 @@ describe("T101.17 Charakterisierung — Steuer-Serialisierung", () => {
     };
     const registry = new AdapterRegistry();
     registry.register("gated", () => adapter);
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: new HubDatabase(":memory:"),
                                           events: new EventStore(dir),
                                           adapters: registry,
@@ -119,7 +120,7 @@ describe("T101.17 Charakterisierung — Steuer-Serialisierung", () => {
     };
     const registry = new AdapterRegistry();
     registry.register("hang", () => adapter);
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: new HubDatabase(":memory:"),
                                           events: new EventStore(dir),
                                           adapters: registry,

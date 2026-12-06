@@ -14,7 +14,8 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import type { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 /**
  * EPIC-P101 T101.17: Charakterisierung Stop vs. Native-Binding und
@@ -124,7 +125,7 @@ describe("T101.17 Charakterisierung — Stop vs. Native-Binding", () => {
     };
     const registry = new AdapterRegistry();
     registry.register("nativey", () => adapter);
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: new HubDatabase(":memory:"),
                                           events: new EventStore(dir),
                                           adapters: registry,
@@ -187,7 +188,7 @@ describe("T101.17 Charakterisierung — recoverAll mit überlebendem Worker", ()
     });
     const registry = new AdapterRegistry();
     registry.register("persist", makeAdapter);
-    const first = new SessionManager({
+    const first = createSessionManager({
                                        db: new HubDatabase(file),
                                        events: new EventStore(dir),
                                        adapters: registry,
@@ -199,7 +200,7 @@ describe("T101.17 Charakterisierung — recoverAll mit überlebendem Worker", ()
 
     const secondRegistry = new AdapterRegistry();
     secondRegistry.register("persist", makeAdapter);
-    const second = new SessionManager({
+    const second = createSessionManager({
                                         db: new HubDatabase(file),
                                         events: new EventStore(dir),
                                         adapters: secondRegistry,
@@ -259,7 +260,7 @@ describe("T101.17 Charakterisierung — recoverAll mit überlebendem Worker", ()
     });
     const registry = new AdapterRegistry();
     registry.register("orphan", () => makeAdapter(true));
-    const first = new SessionManager({
+    const first = createSessionManager({
                                        db: new HubDatabase(file),
                                        events: new EventStore(dir),
                                        adapters: registry,
@@ -271,7 +272,7 @@ describe("T101.17 Charakterisierung — recoverAll mit überlebendem Worker", ()
     runner.alive.set(rec.id, idleProc());
     const secondRegistry = new AdapterRegistry();
     secondRegistry.register("orphan", () => makeAdapter(false));
-    const second = new SessionManager({
+    const second = createSessionManager({
                                         db: new HubDatabase(file),
                                         events: new EventStore(dir),
                                         adapters: secondRegistry,

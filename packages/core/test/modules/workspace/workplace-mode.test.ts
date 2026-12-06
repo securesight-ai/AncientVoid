@@ -7,12 +7,12 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventStore } from "../../../src/platform/eventstore.ts";
-import { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { WorktreeManager } from "../../../src/modules/workspace/worktree.ts";
 import { canonicalCheckout, CheckoutLeaseStore } from "../../../src/modules/workspace/checkout.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -49,7 +49,7 @@ describe("EPIC-P38: Arbeitsort", () => {
       async stop() {},
     }));
     const db = new HubDatabase(dbFile ?? ":memory:");
-    const manager = new SessionManager({
+    const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(eventsDir),
                                          adapters: registry,

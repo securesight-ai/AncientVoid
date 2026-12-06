@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { combineAssessment, gateRank, riskRank, type SecurityGate, type ToolRisk } from "@ancientvoid/contracts";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { AdapterRegistry, ApprovalService, assessByRules, EventStore, Gatekeeper, GATEKEEPER_GRAMMAR, HubDatabase, SessionManager, valueConfidence } from "../../../src/index.ts";
+import { AdapterRegistry, ApprovalService, assessByRules, EventStore, Gatekeeper, GATEKEEPER_GRAMMAR, HubDatabase, valueConfidence } from "../../../src/index.ts";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 interface Labelled {
   id: string;
@@ -125,7 +126,7 @@ describe("tool approval with the gatekeeper (T7.9)", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
     const approvals = new ApprovalService(db);
-    const manager = new SessionManager({
+    const manager = createSessionManager({
       db,
       events: new EventStore(dir),
       adapters: registry,

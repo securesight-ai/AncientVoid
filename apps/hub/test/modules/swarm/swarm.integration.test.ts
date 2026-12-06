@@ -5,11 +5,12 @@ import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { FastifyInstance } from "fastify";
-import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService, WorktreeManager } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase, TokenService, WorktreeManager } from "@ancientvoid/core";
 import { createAdapter as createDummyAdapter } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 const execAsync = promisify(execFile);
@@ -38,7 +39,7 @@ describe("swarm routes (integration, EPIC-P40/P60/P83)", () => {
     // (BUG-0092-Muster), was die Ergebnisübernahme des Koordinators braucht.
     registry.register("dummy", () => createDummyAdapter({ autoStopAfterEvents: 2, cycleTypes: false }));
     registry.register("zweit", () => createDummyAdapter({ autoStopAfterEvents: 2, cycleTypes: false }));
-    const sessions = new SessionManager({
+    const sessions = createSessionManager({
                                           db: db,
                                           events: store,
                                           adapters: registry,

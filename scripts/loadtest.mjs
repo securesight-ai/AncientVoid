@@ -11,6 +11,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
 
 const args = process.argv.slice(2);
 const flag = (name, def) => {
@@ -32,7 +33,7 @@ const db = new HubDatabase(":memory:");
 const store = new EventStore(dir);
 const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE });
-const manager = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+const manager = new SessionManager({ collaborators: createSessionCollaborators(), db: db, events: store, adapters: registry, workers: new ProcessRunner() });
 
 const counts = new Map();
 console.log(`K8 loadtest: ${SESSIONS} sessions × ${RATE} ev/s × ${SECONDS}s`);

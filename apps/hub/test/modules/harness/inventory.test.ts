@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EventStore, HubDatabase, SessionManager, TokenService, AdapterRegistry, claudeDiscoverySource } from "@ancientvoid/core";
+import { EventStore, HubDatabase, TokenService, AdapterRegistry, claudeDiscoverySource } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 describe("GET /api/inventory and discovery sources", () => {
@@ -18,7 +19,7 @@ describe("GET /api/inventory and discovery sources", () => {
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
-    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+    const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     const token = tokens.issue("phone").token;
     const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),

@@ -30,6 +30,7 @@ import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
 
 const args = process.argv.slice(2);
 const flag = (name, def) => {
@@ -61,7 +62,7 @@ const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { autoStopAfterEvents: 0 });
 const approvals = new ApprovalService(db, 120_000);
 const webauthnStore = new WebAuthnStore(db);
-const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+const sessions = new SessionManager({ collaborators: createSessionCollaborators(), db: db, events: store, adapters: registry, workers: new ProcessRunner() });
 const tokens = new TokenService(db);
 const { token } = tokens.issue("messlauf-device");
 

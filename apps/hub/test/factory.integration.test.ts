@@ -5,13 +5,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import type { FastifyInstance } from "fastify";
-import { EventStore, HubDatabase, LoopRegistry, SessionManager, AdapterRegistry, TokenService, loopAsAdapter, WorktreeManager } from "@ancientvoid/core";
+import type { SessionManager} from "@ancientvoid/core";
+import { EventStore, HubDatabase, LoopRegistry, AdapterRegistry, TokenService, loopAsAdapter, WorktreeManager } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createLoopConnector } from "@ancientvoid/loop-securesight-factory";
 import { createHubApp } from "../src/app.ts";
 import { standIn } from "../../../e2e/support/stand-in.ts";
 import { createSessionsFeature } from "../src/features/sessions/index.ts";
+import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
 
 
 /**
@@ -57,7 +59,7 @@ describe("Factory-Start (T26.5, ADR-0043)", () => {
         return { ...caps, features: { ...caps.features, modelChoice: "start" } };
       } };
     }, { eventsPerSecond: 100, autoStopAfterEvents: 5 });
-    sessions = new SessionManager({
+    sessions = createSessionManager({
                                     db: db,
                                     events: store,
                                     adapters: registry,
@@ -176,7 +178,7 @@ describe("Factory-Start (T26.5, ADR-0043)", () => {
     registry2.register("claude", createDummy, { eventsPerSecond: 100, autoStopAfterEvents: 5 });
     const loops2 = new LoopRegistry();
     loops2.register(securesight);
-    const sessions2 = new SessionManager({ db: db2, events: store2, adapters: registry2, workers: new ProcessRunner() });
+    const sessions2 = createSessionManager({ db: db2, events: store2, adapters: registry2, workers: new ProcessRunner() });
     const tokens2 = new TokenService(db2);
     const token2 = tokens2.issue("test-device-2").token;
     const app2 = await createHubApp({

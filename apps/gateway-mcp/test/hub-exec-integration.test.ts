@@ -5,12 +5,14 @@ import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { EventStore, SessionManager, AdapterRegistry, HubDatabase, TokenService, ApprovalService } from "@ancientvoid/core";
+import type { SessionManager} from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase, TokenService, ApprovalService } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "@ancientvoid/hub";
 import { buildGatewayServer } from "../src/server.ts";
 import { createSessionsFeature } from "../../hub/src/features/sessions/index.ts";
+import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
 
 
 /**
@@ -39,7 +41,7 @@ describe("gateway-mcp hub_exec — real hub, real HTTP, real MCP client", () => 
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, {});
     const approvals = new ApprovalService(db, 60_000);
-    sessions = new SessionManager({
+    sessions = createSessionManager({
       db,
       events: store,
       adapters: registry,

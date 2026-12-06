@@ -3,10 +3,11 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WebSocket } from "ws";
-import { EventStore, SessionManager, AdapterRegistry, HubDatabase } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createTailHandler } from "../../../src/features/sessions/presentation/ws.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 /**
  * BUG-0007 regression: a real Playwright + CDP-throttled run proved
@@ -43,7 +44,7 @@ describe("ws.ts createTailHandler — BUG-0007 network-aware drop-on-slow", () =
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 100, autoStopAfterEvents: 0, giantEvery: 0 });
-    const sessions = new SessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+    const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const record = await sessions.create({ adapter: "dummy", project: dir });
     return {
       sessions,

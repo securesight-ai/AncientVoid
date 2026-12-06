@@ -13,15 +13,16 @@ import type {
   SessionSummary,
 } from "@ancientvoid/contracts";
 import type { HubDatabase } from "../../platform/index.ts";
-import type { ArtifactCollector } from "../artifacts/index.ts";
 import type { ToolGate } from "./tool-permissions.ts";
 import type {
   AdapterPort,
   ApprovalGate,
+  ArtifactSammler,
   Clock,
   EventLog,
   InferenzPforte,
   Notifier,
+  SessionCollaborators,
   SessionRepository,
   TitleModelConfig,
   WorkerPort,
@@ -78,6 +79,8 @@ export interface SessionManagerOptions {
   aiTitles?: TitleModelConfig | null | undefined;
   /** Ehemals onNotification — erster Listener. */
   notifier?: Notifier | ((n: HubNotification) => unknown) | null | undefined;
-  artifacts?: ArtifactCollector | null | undefined;
+  artifacts?: ArtifactSammler | null | undefined;
+  /** EPIC-P106 T106.4: was sessions von anderen core-Modulen braucht (gebunden in der Composition). */
+  collaborators: SessionCollaborators;
   access?: { file: { state(): AccessState }; command?: string } | null | undefined;
 }

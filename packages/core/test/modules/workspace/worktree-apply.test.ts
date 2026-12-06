@@ -7,8 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Adapter } from "@ancientvoid/contracts";
 import { basicFeatures } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, SessionManager, AdapterRegistry, WorktreeManager } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry, WorktreeManager } from "../../../src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
+import { createSessionManager } from "../../support/session-manager.ts";
 
 const git = promisify(execFile);
 
@@ -45,7 +46,7 @@ async function setup() {
   const registry = new AdapterRegistry();
   registry.register("idle", idle);
   const worktrees = new WorktreeManager(out);
-  const manager = new SessionManager({
+  const manager = createSessionManager({
                                        db: db,
                                        events: new EventStore(out),
                                        adapters: registry,
