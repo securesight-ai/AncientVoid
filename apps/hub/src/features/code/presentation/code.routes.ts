@@ -3,7 +3,7 @@ import { realpath } from "node:fs/promises";
 import { z } from "zod";
 import { basename, dirname, resolve } from "node:path";
 import { AttachmentId, CodeSearchMode, type ActionDefinition, type AttachmentRecord, type WorkspaceIdentity } from "@ancientvoid/contracts";
-import { ActionRunner, BUILTIN_ACTIONS, FEEDBACK_MAX_ITEMS, FEEDBACK_NOTE_MAX_CHARS, composeFileFeedback, detectedActions, resolveFeedbackItems, runDiagnostics, fileMeta, findInFile, isProjectPathAllowed, listTree, listZip, mimeOf, officeSections, offsetOfLine, readCodeFile, readCodeFileAt, readRange, resolveFile, searchCode, workspaceIdentity } from "@ancientvoid/core";
+import { ActionRunner, BUILTIN_ACTIONS, FEEDBACK_MAX_ITEMS, FEEDBACK_NOTE_MAX_CHARS, composeFileFeedback, detectedActions, resolveFeedbackItems, fileMeta, findInFile, isProjectPathAllowed, listTree, listZip, mimeOf, officeSections, offsetOfLine, readCodeFile, readCodeFileAt, readRange, resolveFile, searchCode, workspaceIdentity } from "@ancientvoid/core";
 import { getSessionDiff } from "../../../modules/session-diff.ts";
 import { relativeDataDir } from "./relative-data-dir.ts";
 import type { RouteContext } from "../../../route-context.ts";
@@ -301,7 +301,7 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     const t = await target(req, reply);
     if (!t) return;
     const trusted = deps.trust ? deps.trust.get(await trustKey(t)).trusted : false;
-    const result = await runDiagnostics(t.root, q.path, { trusted });
+    const result = await deps.diagnostics.runDiagnostics(t.root, q.path, { trusted });
     return result ?? reply.code(404).send({ error: "file not found, not a regular file, or outside the workspace" });
   });
 

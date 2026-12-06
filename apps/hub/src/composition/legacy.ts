@@ -53,7 +53,6 @@ import {
   EntireService,
   InMemoryMetrics,
   ReviewStore,
-  ProjectTrustStore,
   BrowserService,
   DeviceService,
   loadConfig,
@@ -98,6 +97,7 @@ import { createPermissionBridge } from "../features/approvals/presentation/permi
 import { detectLocalShells, mergeLocalShells } from "../features/terminal/presentation/local-shells.ts";
 import { findHerdrOnPath, herdrTerminalTarget } from "../features/terminal/presentation/herdr-target.ts";
 import { wirePlayer } from "./player.ts";
+import { wireDiagnostics } from "./diagnostics.ts";
 
 // `dummy` used to be hardcoded here, always visible in every real hub's
 // adapter list/status rows regardless of whether anyone wanted it — real
@@ -727,7 +727,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     // EPIC-P36 / ADR-0055: Review-Notizen — Journal+Snapshot unter dataDir/reviews.
     reviews: new ReviewStore(resolve(dataDir, "reviews")),
     // EPIC-P46 / ADR-0058 §9: Freigaben für Diagnose-Prüfer, die Projektcode starten.
-    trust: new ProjectTrustStore(db),
+    diagnostics: wireDiagnostics(db),
     // EPIC-P37 / ADR-0056: Forge (GitLab) — Kommando aus der Config (E2E: Stub);
     // tokenFile-Fehler failen laut beim Boot, nie still.
     forge: new ForgeService({

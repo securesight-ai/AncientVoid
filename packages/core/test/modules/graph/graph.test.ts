@@ -1,3 +1,4 @@
+import type { Diagnostic, GraphDiagSource } from "@ancientvoid/contracts";
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -206,16 +207,33 @@ describe("EPIC-P48 diagnoseGraph", () => {
     expect(good.byFile.length).toBe(0);
   });
 
-  it("tsc ohne Trust: untrusted, nie „fehlerfrei“", async () => {
+  // EPIC-P106 T106.43: den echten tsc prüft jetzt das Feature `diagnostics` selbst
+  // (apps/hub/test/features/diagnostics/diagnostics.test.ts: untrusted/not_configured mit Stub-Binary).
+  // `graph` in core prüft, was es selbst tut: den Provider-Zustand durchreichen, die Meldungen zählen
+  // und ohne Provider ehrlich `not_configured` melden — nie „0 Fehler“.
+  it("Zustand und Meldungen des tsc-Providers fließen durch", async () => {
     const root = repo({ "a.ts": "const x: number = 'falsch'\n", "tsconfig.json": "{}\n" });
-    // Projekteigenes tsc-Binary (Stub) — sonst gilt not_configured, nicht untrusted (P46-Semantik).
-    mkdirSync(join(root, "node_modules", ".bin"), { recursive: true });
-    writeFileSync(join(root, "node_modules", ".bin", "tsc"), "#!/bin/sh\nexit 0\n");
-    execFileSync("chmod", ["+x", join(root, "node_modules", ".bin", "tsc")]);
+    const provider = async (): Promise<{ source: GraphDiagSource; diagnostics: Diagnostic[] }> => ({
+      source: { name: "tsc (Projekt)", state: "errors", detail: null },
+      diagnostics: [
+        { path: "a.ts", line: 1, column: 7, endLine: null, endColumn: null, severity: "error", code: "TS2322", message: "Typfehler", source: "tsc" },
+        { path: "b.ts", line: 2, column: 1, endLine: null, endColumn: null, severity: "warning", code: null, message: "ungenutzt", source: "tsc" },
+      ],
+    });
+    const res = await diagnoseGraph(root, ["a.ts", "tsconfig.json"], { trusted: false, tsc: provider });
+    expect(res.sources.find((s) => s.name === "tsc (Projekt)")?.state).toBe("errors");
+    expect(res.byFile).toEqual([
+      { path: "a.ts", errors: 1, warnings: 0 },
+      { path: "b.ts", errors: 0, warnings: 1 },
+    ]);
+  });
+
+  it("ohne eingehängten tsc-Provider: not_configured statt „fehlerfrei“", async () => {
+    const root = repo({ "a.ts": "export {}\n", "tsconfig.json": "{}\n" });
     const res = await diagnoseGraph(root, ["a.ts", "tsconfig.json"], { trusted: false });
     const tsc = res.sources.find((s) => s.name === "tsc (Projekt)");
-    expect(tsc?.state).toBe("untrusted");
-    expect(res.byFile.length).toBe(0);
+    expect(tsc?.state).toBe("not_configured");
+    expect(tsc?.detail).toContain("Kein tsc-Provider");
   });
 
   it("keine prüfbaren Dateien: not_configured statt 0 Fehler", async () => {

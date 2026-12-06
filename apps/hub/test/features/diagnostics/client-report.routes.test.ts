@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, EventStore, HubDatabase, ProjectTrustStore } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
@@ -10,6 +10,7 @@ import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { wireDiagnostics } from "../../../src/composition/diagnostics.ts";
 
 
 /**
@@ -58,7 +59,7 @@ describe("client-report routes (BUG-0186)", () => {
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots: [dir],
       dataDir: join(dir, "data"),
-      trust: new ProjectTrustStore(db),
+      trust: wireDiagnostics(db).trust,
     });
     token = tokens.issue("handy").token;
   });

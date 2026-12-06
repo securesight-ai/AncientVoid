@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { zipSync, strToU8 } from "fflate";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, EventStore, HubDatabase, ProjectTrustStore } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { isFleetRoutable } from "@ancientvoid/contracts";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
@@ -13,6 +13,7 @@ import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { wireDiagnostics } from "../../../src/composition/diagnostics.ts";
 
 
 /** EPIC-P46 T46.6–T46.8 (ADR-0058): Zeile/Suche/Archiv/Office, Diagnose + Freigabe, Datei-Feedback. */
@@ -45,7 +46,7 @@ describe("file viewer + diagnostics routes (EPIC-P46)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data"), trust: new ProjectTrustStore(db) });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data"), trust: wireDiagnostics(db).trust });
     token = tokens.issue("pixel").token;
   });
 
