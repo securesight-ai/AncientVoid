@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { scanProjectSkills } from "../../../src/modules/skills/skills.ts";
+import { scanProjectSkills } from "../../../../../packages/core/src/modules/skills/skills.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // packages/core/test/modules/skills/skills.test.ts -> repo root is five levels up.

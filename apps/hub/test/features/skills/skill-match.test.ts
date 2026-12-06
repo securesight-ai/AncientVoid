@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { recommendForPrompt, writeProjectArtifact, type SkillOrAgent } from "../../../src/modules/skills/skills.ts";
+import { recommendForPrompt, writeProjectArtifact, type SkillOrAgent } from "../../../../../packages/core/src/modules/skills/skills.ts";
 
 const bugfix: SkillOrAgent = { kind: "skill", name: "bugfix", description: "Defekt reproduzieren und fixen" };
 const review: SkillOrAgent = { kind: "skill", name: "pr-review", description: "Merge-Request pruefen" };
