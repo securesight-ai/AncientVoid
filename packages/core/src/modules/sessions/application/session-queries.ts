@@ -14,10 +14,10 @@ import {
   type WorkerRunner,
 } from "@ancientvoid/contracts";
 import type { EventStore } from "../../../platform/index.ts";
-import type { WorktreeManager } from "../../workspace/index.ts";
 import { createTokenTally, type SessionTokenTotals } from "../token-totals.ts";
 import type { LiveSession } from "../session-state.ts";
 import type { SessionCollaborators, SessionRepository, TurnMesswerte, TurnZusammenfassung } from "./ports.ts";
+import type { Workplace } from "./workspace-ports.ts";
 
 /** Account-level usage/quota snapshot (ADR-0004) — keyed by adapter id. */
 export interface AdapterUsageSnapshot {
@@ -30,7 +30,7 @@ export interface SessionQueriesDeps {
   live: Map<string, LiveSession>;
   runner: WorkerRunner;
   store: EventStore;
-  worktrees: WorktreeManager | undefined;
+  worktrees: Workplace | undefined;
   usageByAdapter: Map<string, AdapterUsageSnapshot>;
   turnMetricStore: TurnMesswerte;
   runs: SessionCollaborators["runs"];

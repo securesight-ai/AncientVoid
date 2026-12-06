@@ -6,13 +6,9 @@ import type { PromptAttachment, ToolPermissionAnswer, ToolPermissionPoll, ToolPe
 import { countMetrics, currentProviderFailureFromEvents, metricsState, isLoopAdapter, unsupportedResume, EmittedStreamFrame as StreamFrameSchema } from "@ancientvoid/contracts";
 import { redactEvent, type EventStore } from "../../platform/index.ts";
 import type { HubDatabase } from "../../platform/index.ts";
-import type { WorktreeBaseChoice, WorktreeManager } from "../workspace/index.ts";
-import { WorkspaceRuntime, ManifestApprovalStore, ServiceSupervisor, CheckoutLeaseStore } from "../workspace/index.ts";
-import { OperationStore } from "../approvals/index.ts";
 import { ApprovalFlow, type AgentActionKind } from "./approval-flow.ts";
 import { BudgetGuard } from "./budget-guard.ts";
 import { ToolPermissions, type ToolGate } from "./tool-permissions.ts";
-import type { ApprovalService } from "../approvals/index.ts";
 import { createConsoleLogger } from "../../platform/index.ts";
 import type { ResumableAdapter } from "../../platform/index.ts";
 import { EVAL_COMPLETE_EVENT, EvalResult, type EvalRunInput } from "@ancientvoid/contracts";
@@ -22,6 +18,7 @@ import { askTitleModel } from "./session-title.ts";
 import type { SessionTokenTotals } from "./token-totals.ts";
 import { WRITER_LEASE_MS, type SteerMeta, type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, TURN_END_SETTLE_MS, activityOf, VALID_TRANSITIONS, DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS } from "./session-state.ts";
 import type { AccessHinweise, AdapterPort, ArtifactSammler, GeheimnisGehalten, InferenzPforte, NotificationDraft, SessionCollaborators, SessionRepository, TitleModelConfig, TurnMesswerte, TurnZusammenfassung } from "./application/ports.ts";
+import type { ApprovalGate, CheckoutLeases, ManifestZustimmungen, OperationsJournal, Workplace, WorkspaceDienste, WorkspaceLaufzeit, WorktreeBasis } from "./application/workspace-ports.ts";
 import { SessionQueries, type AdapterUsageSnapshot } from "./application/session-queries.ts";
 import { SqliteSessionRepository } from "./infrastructure/sqlite-session-repository.ts";
 import type { SessionManagerOptions } from "./session-manager-options.ts";
@@ -62,7 +59,7 @@ export abstract class SessionManagerRuntime {
   /** ADR-0019: approval-gated prompts and budget top-ups. */
   protected readonly flow: ApprovalFlow;
   /** ADR-0019: shared by the approval flow and tool permissions. */
-  protected readonly operationStore: OperationStore;
+  protected readonly operationStore: OperationsJournal;
   /** T7.2: die konfigurierte Freigabeoberfläche für Tool-Aufrufe. */
   protected readonly tools: ToolPermissions | undefined;
   /** T2.7: budget and daily cap. */
@@ -89,17 +86,17 @@ export abstract class SessionManagerRuntime {
   protected readonly registry: AdapterPort;
   protected readonly runner: WorkerRunner;
   protected readonly repo: SessionRepository;
-  protected readonly worktrees: WorktreeManager | undefined;
+  protected readonly worktrees: Workplace | undefined;
   /** EPIC-P29 (ADR-0051): Setup/Teardown-Operationen, Hash-Freigaben, Services. */
-  protected readonly workspaces: WorkspaceRuntime;
-  protected readonly workspaceServices: ServiceSupervisor;
-  protected readonly manifestApprovals: ManifestApprovalStore;
+  protected readonly workspaces: WorkspaceLaufzeit;
+  protected readonly workspaceServices: WorkspaceDienste;
+  protected readonly manifestApprovals: ManifestZustimmungen;
   /** ADR-0057: ein AV-Schreiber pro direktem Checkout. */
-  protected readonly checkoutLeases: CheckoutLeaseStore;
-  protected readonly approvals: ApprovalService | undefined;
+  protected readonly checkoutLeases: CheckoutLeases;
+  protected readonly approvals: ApprovalGate | undefined;
   /** EPIC-P29: die Manifest-Freigabe hängt an der immer vorhandenen Queue —
    * unabhängig von `requireStepApprovals` (das steuert nur steer.prompt). */
-  protected readonly workspaceApprovals: ApprovalService | undefined;
+  protected readonly workspaceApprovals: ApprovalGate | undefined;
   protected readonly recoveryBudgetMs: number;
   protected readonly mirrorDataDir: string;
   protected readonly defaultPermissionMode: string | null;
@@ -202,11 +199,11 @@ export abstract class SessionManagerRuntime {
     });
     this.worktrees = worktrees ?? undefined;
     this.approvals = approvals ?? undefined;
-    this.workspaceServices = new ServiceSupervisor(db, store, store.directory());
-    this.workspaces = new WorkspaceRuntime(db, store, this.workspaceServices);
-    this.manifestApprovals = new ManifestApprovalStore(db);
-    this.checkoutLeases = new CheckoutLeaseStore(db);
-    this.operationStore = new OperationStore(db);
+    this.workspaceServices = this.collaborators.workspace.services;
+    this.workspaces = this.collaborators.workspace.runtime;
+    this.manifestApprovals = this.collaborators.workspace.manifestApprovals;
+    this.checkoutLeases = this.collaborators.workspace.checkoutLeases;
+    this.operationStore = this.collaborators.approvals.operations;
     this.budget = new BudgetGuard(
       {
         session: (id) => this.live.get(id),
@@ -646,12 +643,6 @@ export abstract class SessionManagerRuntime {
 
   operation(id: string): PendingOperation | undefined {
     return this.flow.operation(id);
-  }
-
-  /** T74.6 (EPIC-P74): der OperationStore für Freigaben außerhalb von Sessions
-   * (z. B. Knowledge-Notizen) — derselbe Store, dieselbe Einmal-Garantie (ADR-0019). */
-  operations(): OperationStore {
-    return this.operationStore;
   }
 
   /** T7.2 / ADR-0018 — Production: SessionManagerOptions.toolPermissions (T101.19). */
@@ -1329,7 +1320,7 @@ export abstract class SessionManagerRuntime {
    * `origin/<Hauptbranch>` braucht keins: die Basis-SHA steht im Record
    * (`worktreeSha`) und belegt sie. `off` ist Nutzerauswahl, kein Defekt.
    */
-  protected async emitMainSyncBaseEvent(session: LiveSession, base: WorktreeBaseChoice): Promise<void> {
+  protected async emitMainSyncBaseEvent(session: LiveSession, base: WorktreeBasis): Promise<void> {
     if (base.source === "origin" || base.reason === "off") return;
     // BUG-0260: „Projekt hat kein Haupt-Fern“ ist eine Konfigurationslage, kein
     // Defekt — wie `off` und `not-main-branch` als Skip benannt. Sonst steht in

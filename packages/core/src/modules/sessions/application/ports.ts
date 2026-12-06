@@ -11,6 +11,7 @@ import type {
   EvalResult,
   EvalRunInput,
   HarnessFeatures,
+  MainSyncSettings,
   HubNotification,
   NormalizedEvent,
   NotificationAction,
@@ -25,11 +26,22 @@ import type {
   WorkerRunner,
 } from "@ancientvoid/contracts";
 import type { EventStore, HubDatabase } from "../../../platform/index.ts";
-import type { ApprovalService } from "../../approvals/index.ts";
-import type { WorktreeManager } from "../../workspace/index.ts";
+import type {
+  CheckoutLeases,
+  CheckoutZustand,
+  MainSyncMaschine,
+  ManifestAufloesung,
+  ManifestPforte,
+  ManifestZustimmungen,
+  OperationsJournal,
+  WorkspaceDienste,
+  WorkspaceGefaltet,
+  WorkspaceLaufzeit,
+} from "./workspace-ports.ts";
 import type { Clock } from "../domain/clock.ts";
 
 export type { Clock };
+
 
 /** JSONL-/Blob-Ereignisspeicher — erfüllt von EventStore. */
 export type EventLog = EventStore;
@@ -58,15 +70,6 @@ export interface AdapterPort {
   get(id: string): AdapterEintrag | undefined;
   require(id: string): AdapterEintrag;
 }
-
-/**
- * Freigabe-Warteschlange aus Sicht von sessions.
- * Rückweg: Composition abonniert `onDecision` (kein Callback nachträglich).
- */
-export type ApprovalGate = ApprovalService;
-
-/** Worktree-/Checkout-Isolation — erfüllt von WorktreeManager. */
-export type Workplace = WorktreeManager;
 
 /** Gespeicherte Hub-Benachrichtigungen an Nebenkanäle (z. B. Web Push). */
 export interface Notifier {
@@ -182,6 +185,25 @@ export interface SessionCollaborators {
     secretHold(path: string, input: unknown): GeheimnisGehalten | null;
     accessHint(state: AccessState, command: string): string | null;
     notices(options: { file: { state(): AccessState }; told(sessionId: string, kind: string, name: string): boolean }): AccessHinweise;
+  };
+  /** EPIC-P106 T106.4 Teil 3b (B1): Instanzen bindet die Composition einmal (geteilte
+   * Identität zählt), die Funktionen sind Aufrufe in approvals/workspace. */
+  approvals: { operations: OperationsJournal };
+  workspace: {
+    runtime: WorkspaceLaufzeit;
+    services: WorkspaceDienste;
+    manifestApprovals: ManifestZustimmungen;
+    checkoutLeases: CheckoutLeases;
+    mainSyncEngine(): MainSyncMaschine;
+    resolveManifest(projectPath: string, baseSha: string | null): Promise<ManifestAufloesung>;
+    gateManifest(resolved: ManifestAufloesung, project: string, baseSha: string | null): ManifestPforte;
+    foldWorkspaceState(events: readonly { payload?: unknown }[]): WorkspaceGefaltet | null;
+    canonicalCheckout(project: string): Promise<{ checkoutId: string; isGit: boolean }>;
+    checkoutState(checkoutId: string): Promise<CheckoutZustand>;
+    resolveMainBranch(projectPath: string, settings: Pick<MainSyncSettings, "defaultBranch">): Promise<string>;
+    fetchMainBranch(projectPath: string, branch: string, timeoutSec: number): Promise<void>;
+    classifyFetchError(err: unknown): { reason: "timeout" | "auth" | "offline" | "unknown"; detail: string };
+    originRemoteUrl(projectPath: string): Promise<string | null>;
   };
   /** EPIC-P106 T106.4 Teil 3: Zug-Messwerte und Auswertung (Implementierung: runs). */
   runs: {

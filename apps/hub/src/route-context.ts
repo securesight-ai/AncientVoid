@@ -2,7 +2,7 @@ import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { TeamPairingService } from "./features/team/presentation/team-pairing-service.ts";
 import { resolve, sep } from "node:path";
 import type { FastifyRequest } from "fastify";
-import type { AccessWatch, ClaudeLive, PlannerModelConfig, SettingsStore, AttachmentStore, SessionsService, TokenService, AdapterRegistry, ApprovalService, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, AiMetricsSampler, HostMetricsService, InferenceTracker, MainSyncSettingsService, ScanService } from "@ancientvoid/core";
+import type { AccessWatch, ClaudeLive, PlannerModelConfig, SettingsStore, AttachmentStore, SessionsService, TokenService, AdapterRegistry, ApprovalService, OperationStore, WebAuthnStore, HealthStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, AiMetricsSampler, HostMetricsService, InferenceTracker, MainSyncSettingsService, ScanService } from "@ancientvoid/core";
 import { KnowledgeService, nativeOpenCommand, scanProjectSkills, ensureBaseSkills, LoopRegistry, type SessionTextIndex } from "@ancientvoid/core";
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
@@ -56,6 +56,10 @@ export interface RouteDeps {
    * wiring — a hub without an ApprovalService configured just doesn't
    * expose the queue routes (501, not a crash). */
   approvals?: ApprovalService;
+  /** EPIC-P106 T106.4 (B1): OperationStore aus der Composition (T74.6: dieselbe Instanz
+   * wie in sessions und scan). Wie `approvals` optional — ein Hub ohne ihn hat keine
+   * Freigabe-Operationen für Knowledge-Notizen, aber keinen Absturz. */
+  operations?: OperationStore;
   /** T2.5: optional — a hub without WebAuthn configured doesn't expose
    * the passkey routes (501), same pattern as approvals above. */
   webauthn?: { store: WebAuthnStore; config: WebAuthnConfig };
@@ -215,7 +219,7 @@ export function createRouteContext(deps: RouteDeps) {
   const loops = deps.loops ?? new LoopRegistry();
   // T74.6: einmalig aufgelöst — die Freigaben-Route und die Knowledge-Routen
   // teilen dieselbe Instanz (Freigabe-Antrag und Ausführung nach Entscheidung).
-  const knowledge = deps.knowledge ?? (deps.settings ? new KnowledgeService(deps.settings, { operations: deps.session.operations(), ...(deps.approvals ? { approvals: deps.approvals } : {}) }) : null);
+  const knowledge = deps.knowledge ?? (deps.settings ? new KnowledgeService(deps.settings, { ...(deps.operations ? { operations: deps.operations } : {}), ...(deps.approvals ? { approvals: deps.approvals } : {}) }) : null);
 
   return {
     deps,

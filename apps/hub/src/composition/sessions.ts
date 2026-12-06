@@ -12,6 +12,7 @@ import type {
   WorkerRunner,
 } from "@ancientvoid/contracts";
 import {
+  OperationStore,
   SessionsService,
   buildSessionSummary,
   collectArtifacts,
@@ -62,6 +63,8 @@ export interface WireSessionsInput {
 export interface WiredSessions {
   api: SessionsService;
   feature: SessionsFeature;
+  /** Der OperationStore der Hub-Laufzeit — sessions hält keine eigene mehr. */
+  operations: OperationStore;
 }
 
 /**
@@ -81,12 +84,16 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     file: input.accessFile,
     command: `${shellWord(process.execPath)} ${shellWord(fileURLToPath(new URL("../../../hubctl/src/cli.ts", import.meta.url)))}`,
   };
+  // EPIC-P106 T106.4 (B1): die OperationStore entsteht hier — genau einmal pro Hub.
+  // sessions, knowledge und scan bekommen dieselbe Instanz (ihr Gedächtnis trägt die
+  // Einmal-Garantie einer freigegebenen Operation, T74.6/ADR-0019).
+  const operations = new OperationStore(input.db);
   const api = new SessionsService({
     db: input.db,
     events: input.events,
     adapters: input.adapters,
     workers: input.workers,
-    collaborators: createSessionCollaborators(),
+    collaborators: createSessionCollaborators({ db: input.db, events: input.events, operations }),
     workplace: input.workplace,
     approvals: input.requireStepApprovals ? input.approvals : null,
     dailyCapUsd: input.dailyCapUsd,
@@ -107,7 +114,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
 
   // onDecision → applyApprovedSteer verdrahtet createHubApp (auch Tests ohne wireSessions).
 
-  return { api, feature: createSessionsFeature({ api }) };
+  return { api, feature: createSessionsFeature({ api }), operations };
 }
 
 /** T101.21: Auth-Port (E2) aus TokenService. */

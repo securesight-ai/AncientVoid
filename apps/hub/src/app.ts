@@ -1,6 +1,7 @@
 import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { ActionDefinition } from "@ancientvoid/contracts";
-import type { HostMetricsService, Pforte, PlayerBridge } from "@ancientvoid/core";
+import type { HostMetricsService, Pforte, PlayerBridge, OperationStore,
+} from "@ancientvoid/core";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
@@ -135,6 +136,9 @@ export interface HubAppDeps {
   /** T2.4: optional, mirrors SessionManager's own optional approvals —
    * omitting it disables the /api/approvals routes (501), not a crash. */
   approvals?: ApprovalService;
+  /** T74.6/EPIC-P106 T106.4 (B1): OperationStore der Hub-Laufzeit — sessions hält
+   * ihn nicht mehr; knowledge und scan bekommen genau diese Instanz. */
+  operations?: OperationStore;
   /** T2.5: optional — omitting it disables the /api/webauthn/* and
    * /api/approvals/:id/webauthn/* routes (501, not a crash). */
   webauthn?: { store: WebAuthnStore; config: WebAuthnConfig };

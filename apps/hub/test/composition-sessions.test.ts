@@ -59,7 +59,7 @@ describe("wireSessions + createHubApp (T101.19/T101.22)", () => {
     const approvals = new ApprovalService(db);
     const registry = new AdapterRegistry();
     registry.register("idle", () => idleAdapter());
-    const { api: sessions } = wireSessions({
+    const { api: sessions, operations } = wireSessions({
       db,
       events: new EventStore(dir),
       adapters: registry,
@@ -86,6 +86,8 @@ describe("wireSessions + createHubApp (T101.19/T101.22)", () => {
       tokens,
       registry,
       approvals,
+      // wie in der Production: dieselbe OperationStore für Hub-Routen und sessions (B1).
+      operations,
       auth: { tokens, enforceTailnetIdentity: false },
     });
     try {
