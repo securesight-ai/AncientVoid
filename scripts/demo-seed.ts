@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, MediaJobs, SessionManager, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, MediaJobs, OperationStore, SessionManager, TokenService } from "@ancientvoid/core";
 import { FleetStore } from "../apps/hub/src/features/fleet/infrastructure/fleet-store.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
@@ -134,9 +134,11 @@ async function main() {
   registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
   const eventsDir = join(root, "events");
   mkdirSync(eventsDir, { recursive: true });
-  const sessions = new SessionManager({ collaborators: createSessionCollaborators(),
+  const events = new EventStore(eventsDir);
+  const operations = new OperationStore(db);
+  const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db, events, operations }),
                                         db: db,
-                                        events: new EventStore(eventsDir),
+                                        events,
                                         adapters: registry,
                                         workers: new ProcessRunner(),
                                       });

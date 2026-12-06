@@ -1,7 +1,7 @@
 [
   {
     "path": "apps/hub/src/composition/legacy.ts",
-    "lines": 951
+    "lines": 952
   },
   {
     "path": "apps/hub/src/features/code/presentation/code.routes.ts",
@@ -285,15 +285,15 @@
   },
   {
     "path": "packages/core/src/modules/sessions/session-manager-lifecycle.ts",
-    "lines": 1505
+    "lines": 1504
   },
   {
     "path": "packages/core/src/modules/sessions/session-manager-runtime.ts",
-    "lines": 1584
+    "lines": 1574
   },
   {
     "path": "packages/core/src/modules/sessions/session-manager-workspace.ts",
-    "lines": 1184
+    "lines": 1181
   },
   {
     "path": "packages/core/src/modules/skills/skills.ts",

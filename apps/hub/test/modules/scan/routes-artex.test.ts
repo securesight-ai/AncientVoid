@@ -3,13 +3,13 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, ScanService, TokenService, type ScanServiceConfig } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, ScanService, TokenService, type ScanServiceConfig, OperationStore, } from "@ancientvoid/core";
 import type { ScanBackendDecl } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager, testSessionCollaborators } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 /**
@@ -52,9 +52,12 @@ async function build(db: HubDatabase): Promise<{ app: FastifyInstance; sessions:
   const fs = await import("node:fs/promises");
   const tokens = new TokenService(db);
   const registry = new AdapterRegistry();
+  const events = new EventStore(dir);
+  const operations = new OperationStore(db);
   const sessions = createSessionManager({
                                         db: db,
-                                        events: new EventStore(dir),
+                                        events,
+                                        collaborators: testSessionCollaborators(db, events, operations),
                                         adapters: registry,
                                         workers: new ProcessRunner(),
                                       });
@@ -83,7 +86,7 @@ async function build(db: HubDatabase): Promise<{ app: FastifyInstance; sessions:
       },
       now: () => new Date(),
       approvals,
-      operations: sessions.operations(),
+      operations,
       settings: { get: (k: string) => settings.get(k) ?? null, set: (k: string, v: string | null) => (v === null ? settings.delete(k) : settings.set(k, v)) },
       fetch: async (url: string, init?: RequestInit) => {
         const u = new URL(url);

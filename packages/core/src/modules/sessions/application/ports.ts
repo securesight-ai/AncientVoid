@@ -3,26 +3,45 @@
  * Gehören dem Verbraucher; Composition bindet Implementierungen.
  */
 import type {
+  AccessState,
   Adapter,
   ArtifactRef,
   DiscoveredSession,
+  EmittedEvent,
+  EvalResult,
+  EvalRunInput,
   HarnessFeatures,
+  MainSyncSettings,
   HubNotification,
   NormalizedEvent,
   NotificationAction,
   NotificationLevel,
   NotificationMessageKey,
+  RunEstimate,
+  SecretHold,
   SessionRecord,
   SessionSpec,
   SteerInput,
+  TurnMetric,
   WorkerRunner,
 } from "@ancientvoid/contracts";
-import type { EventStore } from "../../../platform/index.ts";
-import type { ApprovalService } from "../../approvals/index.ts";
-import type { WorktreeManager } from "../../workspace/index.ts";
+import type { EventStore, HubDatabase } from "../../../platform/index.ts";
+import type {
+  CheckoutLeases,
+  CheckoutZustand,
+  MainSyncMaschine,
+  ManifestAufloesung,
+  ManifestPforte,
+  ManifestZustimmungen,
+  OperationsJournal,
+  WorkspaceDienste,
+  WorkspaceGefaltet,
+  WorkspaceLaufzeit,
+} from "./workspace-ports.ts";
 import type { Clock } from "../domain/clock.ts";
 
 export type { Clock };
+
 
 /** JSONL-/Blob-Ereignisspeicher — erfüllt von EventStore. */
 export type EventLog = EventStore;
@@ -51,15 +70,6 @@ export interface AdapterPort {
   get(id: string): AdapterEintrag | undefined;
   require(id: string): AdapterEintrag;
 }
-
-/**
- * Freigabe-Warteschlange aus Sicht von sessions.
- * Rückweg: Composition abonniert `onDecision` (kein Callback nachträglich).
- */
-export type ApprovalGate = ApprovalService;
-
-/** Worktree-/Checkout-Isolation — erfüllt von WorktreeManager. */
-export type Workplace = WorktreeManager;
 
 /** Gespeicherte Hub-Benachrichtigungen an Nebenkanäle (z. B. Web Push). */
 export interface Notifier {
@@ -170,4 +180,67 @@ export interface SessionCollaborators {
     refuseSteer(features: HarnessFeatures, adapter: string, input: SteerInput): string | null;
     refuseSpec(features: HarnessFeatures, adapter: string, spec: Pick<SessionSpec, "model" | "args" | "attachments">): string | null;
   };
+  /** EPIC-P106 T106.4 Teil 3: Zugänge und Geheimnis-Wacht (Implementierung: access). */
+  access: {
+    secretHold(path: string, input: unknown): GeheimnisGehalten | null;
+    accessHint(state: AccessState, command: string): string | null;
+    notices(options: { file: { state(): AccessState }; told(sessionId: string, kind: string, name: string): boolean }): AccessHinweise;
+  };
+  /** EPIC-P106 T106.4 Teil 3b (B1): Instanzen bindet die Composition einmal (geteilte
+   * Identität zählt), die Funktionen sind Aufrufe in approvals/workspace. */
+  approvals: { operations: OperationsJournal };
+  workspace: {
+    runtime: WorkspaceLaufzeit;
+    services: WorkspaceDienste;
+    manifestApprovals: ManifestZustimmungen;
+    checkoutLeases: CheckoutLeases;
+    mainSyncEngine(): MainSyncMaschine;
+    resolveManifest(projectPath: string, baseSha: string | null): Promise<ManifestAufloesung>;
+    gateManifest(resolved: ManifestAufloesung, project: string, baseSha: string | null): ManifestPforte;
+    foldWorkspaceState(events: readonly { payload?: unknown }[]): WorkspaceGefaltet | null;
+    canonicalCheckout(project: string): Promise<{ checkoutId: string; isGit: boolean }>;
+    checkoutState(checkoutId: string): Promise<CheckoutZustand>;
+    resolveMainBranch(projectPath: string, settings: Pick<MainSyncSettings, "defaultBranch">): Promise<string>;
+    fetchMainBranch(projectPath: string, branch: string, timeoutSec: number): Promise<void>;
+    classifyFetchError(err: unknown): { reason: "timeout" | "auth" | "offline" | "unknown"; detail: string };
+    originRemoteUrl(projectPath: string): Promise<string | null>;
+  };
+  /** EPIC-P106 T106.4 Teil 3: Zug-Messwerte und Auswertung (Implementierung: runs). */
+  runs: {
+    turnMetrics(db: HubDatabase): TurnMesswerte;
+    deriveTurnMetrics(events: readonly NormalizedEvent[], who: { sessionId: string; adapter: string; model: string | null }): TurnMetric[];
+    readEvaluation(store: EventLog, sessionId: string): Promise<EvalResult | null>;
+    measureEvaluationPhase(phase: EvalRunInput["phases"][number], session: SessionRecord, events: readonly NormalizedEvent[], outcome?: EvalRunInput["outcome"]): EvalResult["phases"][number];
+  };
+}
+
+/**
+ * EPIC-P106 T106.4 Teil 3: die Antwort „nichts übergeben“ — Pfad, Namen, Code und Text,
+ * nie der Wert. Implementierung: `access.SecretHeldError`.
+ */
+export interface GeheimnisGehalten extends SecretHold {
+  readonly code: string;
+  readonly message: string;
+}
+
+/** Zugangs-Meldungen aus den Ereignissen eines Zugs. Implementierung: `access.AccessNotices`. */
+export interface AccessHinweise {
+  for(sessionId: string, events: readonly EmittedEvent[]): EmittedEvent[];
+}
+
+/** Zug-Messwerte lesen und fortschreiben. Implementierung: `runs.TurnMetricStore`. */
+export interface TurnMesswerte {
+  estimate(adapter: string, model: string | null, sessionId?: string): RunEstimate;
+  listBySession(sessionId: string): TurnMetric[];
+  summary(): TurnZusammenfassung[];
+  hasSession(sessionId: string): boolean;
+  replaceSession(sessionId: string, turns: readonly TurnMetric[]): void;
+}
+
+/** Zugdauer je Adapter und Modell — die Liste der Übersichtsseite. */
+export interface TurnZusammenfassung {
+  adapter: string;
+  model: string | null;
+  turns: number;
+  medianMs: number | null;
 }

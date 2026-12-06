@@ -7,35 +7,90 @@
  * um eine Abhängigkeit gezielt zu ersetzen.
  */
 import {
+  canonicalCheckout,
+  checkoutState,
+  classifyFetchError,
+  foldWorkspaceState,
+  gateManifest,
+  MainSyncEngine,
+  ManifestApprovalStore,
+  OperationStore,
+  originRemoteUrl,
+  resolveMainBranch,
+  resolveManifest,
+  fetchMainBranch,
   SessionManager,
+  ServiceSupervisor,
+  WorkspaceRuntime,
+  CheckoutLeaseStore,
+  AccessNotices,
+  accessHint,
   dedupeDiscovered,
   defaultOpencodeDataDir,
+  deriveTurnMetrics,
   filterDiscovered,
   namedPathsOfText,
   notificationFor,
   notificationHorizonCutoff,
+  measureEvaluationPhase,
   pageDiscovered,
   parseNotificationAction,
   parseNotificationParams,
   projectName,
   readOpenCodeMirrorDelta,
+  readEvaluation,
   refuseSpec,
   refuseSteer,
   relativeHint,
   resolveSkillChain,
+  secretHold,
+  TurnMetricStore,
   withSkillChain,
   writtenPathsOfToolUse,
+  type EventStore,
+  type HubDatabase,
+  type OperationsJournal,
   type SessionCollaborators,
   type SessionManagerOptions,
 } from "../../src/index.ts";
 
-function testSessionCollaborators(): SessionCollaborators {
+/**
+ * EPIC-P106 T106.4 Teil 3b (B1): die Workspace- und Freigabe-Objekte entstehen hier
+ * genau wie in der Hub-Composition — einmal pro SessionManager, geteilte Identität
+ * (Lease-Generation, Setup-Journal, OperationStore-Gedächtnis).
+ */
+function testWorkspaceCollaborators(db: HubDatabase, events: EventStore): SessionCollaborators["workspace"] {
+  const services = new ServiceSupervisor(db, events, events.directory());
+  const manifestApprovals = new ManifestApprovalStore(db);
+  return {
+    runtime: new WorkspaceRuntime(db, events, services),
+    services,
+    manifestApprovals,
+    checkoutLeases: new CheckoutLeaseStore(db),
+    mainSyncEngine: () => new MainSyncEngine(),
+    resolveManifest,
+    gateManifest: (resolved, project, baseSha) => gateManifest(resolved, project, baseSha, manifestApprovals),
+    foldWorkspaceState,
+    canonicalCheckout,
+    checkoutState,
+    resolveMainBranch,
+    fetchMainBranch,
+    classifyFetchError,
+    originRemoteUrl,
+  };
+}
+
+export function testSessionCollaborators(db: HubDatabase, events: EventStore, operations: OperationsJournal): SessionCollaborators {
   return {
     discovery: { dedupeDiscovered, filterDiscovered, pageDiscovered, defaultOpencodeDataDir, readOpenCodeMirrorDelta },
     skills: { resolveSkillChain, withSkillChain },
     notifications: { notificationHorizonCutoff, notificationFor, projectName, parseNotificationAction, parseNotificationParams },
     artifacts: { namedPathsOfText, writtenPathsOfToolUse, relativeHint },
     harness: { refuseSteer, refuseSpec },
+    access: { secretHold, accessHint, notices: (options) => new AccessNotices(options) },
+    runs: { turnMetrics: (db) => new TurnMetricStore(db), deriveTurnMetrics, readEvaluation, measureEvaluationPhase },
+    approvals: { operations },
+    workspace: testWorkspaceCollaborators(db, events),
   };
 }
 
@@ -44,5 +99,10 @@ export type TestSessionManagerOptions = Omit<SessionManagerOptions, "collaborato
 };
 
 export function createSessionManager(opts: TestSessionManagerOptions): SessionManager {
-  return new SessionManager({ ...opts, collaborators: opts.collaborators ?? testSessionCollaborators() });
+  // Dieselbe OperationStore-Instanz für sessions und seine Injektion (T74.6/ADR-0019).
+  const operations = new OperationStore(opts.db);
+  return new SessionManager({
+    ...opts,
+    collaborators: opts.collaborators ?? testSessionCollaborators(opts.db, opts.events, operations),
+  });
 }

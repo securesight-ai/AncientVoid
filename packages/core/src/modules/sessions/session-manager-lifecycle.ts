@@ -15,7 +15,6 @@ import type {
   WsStreamFrames,
 } from "@ancientvoid/contracts";
 import { isCompactionCommand, actorKind, classifyProviderError, promptWithAttachments, providerErrorEvent } from "@ancientvoid/contracts";
-import { foldWorkspaceState, gateManifest, resolveManifest } from "../workspace/index.ts";
 import type { ResumableAdapter } from "../../platform/index.ts";
 import type { NotificationDraft } from "./application/ports.ts";
 import {
@@ -165,10 +164,10 @@ export class SessionsService extends SessionManagerWorkspace {
   private async reprepareWorkspace(session: LiveSession, actor?: string): Promise<Ack> {
     if (!session.worktreeIsolated) return { ok: false, detail: "Worktree nicht mehr vorhanden — Workspace nicht reproduzierbar" };
     const baseSha = session.record.worktreeSha ?? session.workspace?.baseSha ?? null;
-    const resolved = await resolveManifest(session.record.project, baseSha);
+    const resolved = await this.collaborators.workspace.resolveManifest(session.record.project, baseSha);
     if (resolved.status === "none") return { ok: true }; // kein Manifest mehr: alter Pfad
     if (resolved.status === "invalid") return { ok: false, detail: `Manifest ungültig: ${resolved.reason}` };
-    const gate = gateManifest(resolved, session.record.project, baseSha, this.manifestApprovals);
+    const gate = this.collaborators.workspace.gateManifest(resolved, session.record.project, baseSha);
     if (!gate.ok) {
       return { ok: false, detail: gate.kind === "invalid" ? gate.reason : "geändertes Manifest braucht eine neue Freigabe — bitte neuen Start" };
     }
@@ -204,7 +203,7 @@ export class SessionsService extends SessionManagerWorkspace {
     // EPIC-P29: der Workspace-Zustand einer wiedergeöffneten Session kommt
     // aus den Events (K7-Faltung) — nie aus Erinnerung.
     if (session.workspace === undefined) {
-      const folded = foldWorkspaceState(events);
+      const folded = this.collaborators.workspace.foldWorkspaceState(events);
       if (folded) {
         session.workspace = { phase: folded.phase, manifestHash: folded.manifestHash ?? "", baseSha: session.record.worktreeSha ?? "", pendingApprovalId: null };
       }
@@ -916,7 +915,7 @@ export class SessionsService extends SessionManagerWorkspace {
       // EPIC-P29 (K7, ADR-0051 §5): Workspace-Phase aus den Events falten
       // und hängengebliebene Operationen als unklar markieren — genau ein
       // needs_attention-Event je Operation, kein automatischer Re-Run.
-      const foldedWorkspace = foldWorkspaceState(events);
+      const foldedWorkspace = this.collaborators.workspace.foldWorkspaceState(events);
       if (foldedWorkspace) {
         session.workspace = { phase: foldedWorkspace.phase, manifestHash: foldedWorkspace.manifestHash ?? "", baseSha: record.worktreeSha ?? "", pendingApprovalId: null };
       }

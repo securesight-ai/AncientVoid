@@ -1,5 +1,32 @@
 # PROGRESS — AncientVoid (Lagebericht)
 
+## 06.12.2026 — T106.4 erfüllt: `sessions` importiert kein anderes core-Modul mehr (Weg B1)
+
+Kai entschied **B1**: die Composition besitzt die Instanzen, nicht sessions. Umgesetzt
+in PR #836 (Branch `feat/p106-t106-4-teil3`, `verify` grün, Auto-Merge gestellt,
+Code-Owner Jan angefragt). Beleg: `check:core-migration --edges sessions` = **0**
+(zuvor 11 Kanten, nach Teil 1+2 = 4).
+
+Was sich änderte: `composition/sessions.ts` erzeugt **eine** `OperationStore` pro Hub
+und reicht sie an sessions (`collaborators.approvals.operations`), scan und die
+Knowledge-Route; `SessionManager.operations()` ist weg — ein Zweitexemplar ist damit
+nicht mehr baubar (`OperationStore.exact()` hängt an ihrer `unredacted`-Map, T74.6/ADR-0019).
+Ebenso aus der Composition: `WorkspaceRuntime`, `ServiceSupervisor`,
+`ManifestApprovalStore`, `CheckoutLeaseStore` (Lese-/Schreib-Lease-Generation und
+Setup-Journal bleiben pro Hub einmal). Formen bleiben beim Verbraucher:
+`packages/core/src/modules/sessions/application/workspace-ports.ts` (179 Z., schmale
+Ports, Datenformen kopiert statt `shared/` — Regel 7, Bedarf als Issue zu melden).
+
+Budget ohne Deckenerhöhung gehalten: `check:core-migration` OK (coreLines 48 4xx unter
+48 506), `check:max-lines` OK mit **unveränderter** Ausnahmeliste (92 == origin/main);
+session-manager-runtime.ts 1584 → 1574, composition/legacy.ts 951 → 952.
+
+Offen nach Merge: K7/K8-Messung für T106.4 (Epics-Ausstiegskriterium „K7 und K8 danach
+messen"), Menschen-Abnahme nach EPIC-000, und der Hub läuft noch auf `eee643d1` vom
+03.12. — Auslieferung des Stands nach `ancientvoid-hub-ausliefern` (Neustart nur ohne
+laufenden Zug).
+
+
 ## 02.12.2026 — Hub von c9181194 auf 243e9726 (262 Commits), sauber übernommen
 
 Lage: Der laufende Hub (Start 30.11. 14:19) stand auf `c9181194`, main war **262 Commits

@@ -3,12 +3,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, ScanService, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, ScanService, TokenService, OperationStore, } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager, testSessionCollaborators } from "../../../../../packages/core/test/support/session-manager.ts";
 
 
 /**
@@ -67,9 +67,12 @@ describe("Pentest-Routen (/api/pentest)", () => {
     const db = new HubDatabase(":memory:");
     tokens = new TokenService(db);
     const registry = new AdapterRegistry();
+    const events = new EventStore(dir);
+    const operations = new OperationStore(db);
     sessions = createSessionManager({
                                     db: db,
-                                    events: new EventStore(dir),
+                                    events,
+                                    collaborators: testSessionCollaborators(db, events, operations),
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
@@ -99,7 +102,7 @@ describe("Pentest-Routen (/api/pentest)", () => {
           },
           now: () => new Date(),
           approvals,
-          operations: sessions.operations(),
+          operations,
           fetch: fakeDeck().fetch,
         },
         join(dir, "scan"),

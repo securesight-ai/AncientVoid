@@ -5,33 +5,100 @@
  * Messskripte nutzen dieselbe Bindung (packages/core/test/support/session-manager.ts).
  */
 import {
+  canonicalCheckout,
+  checkoutState,
+  classifyFetchError,
+  AccessNotices,
+  accessHint,
+  CheckoutLeaseStore,
+  fetchMainBranch,
+  foldWorkspaceState,
+  gateManifest,
   dedupeDiscovered,
   defaultOpencodeDataDir,
+  deriveTurnMetrics,
   filterDiscovered,
   namedPathsOfText,
   notificationFor,
   notificationHorizonCutoff,
+  MainSyncEngine,
+  ManifestApprovalStore,
+  measureEvaluationPhase,
+  originRemoteUrl,
   pageDiscovered,
   parseNotificationAction,
   parseNotificationParams,
   projectName,
   readOpenCodeMirrorDelta,
+  readEvaluation,
   refuseSpec,
   refuseSteer,
   relativeHint,
+  resolveMainBranch,
+  resolveManifest,
   resolveSkillChain,
+  secretHold,
+  ServiceSupervisor,
+  TurnMetricStore,
+  WorkspaceRuntime,
   withSkillChain,
   writtenPathsOfToolUse,
+  type EventStore,
+  type HubDatabase,
+  type OperationsJournal,
   type SessionCollaborators,
 } from "@ancientvoid/core";
 
-/** Composition Root: bindet die Interfaces von sessions an discovery, skills, notifications, artifacts und harness. */
-export function createSessionCollaborators(): SessionCollaborators {
+/**
+ * EPIC-P106 T106.4 Teil 3b (Weg B1): was die Bindung fertig braucht.
+ * `operations` ist **dieselbe** `OperationStore`-Instanz, die auch knowledge und
+ * scan bekommen — ihr Gedächtnis (unredacted-Argumente, Einmal-Garantie) darf
+ * nicht zweimal existieren.
+ */
+export interface SessionCollaboratorBindings {
+  db: HubDatabase;
+  events: EventStore;
+  operations: OperationsJournal;
+}
+
+/** Composition Root: bindet die Interfaces von sessions an discovery, skills, notifications, artifacts, harness, approvals und workspace. */
+export function createSessionCollaborators(bind: SessionCollaboratorBindings): SessionCollaborators {
   return {
     discovery: { dedupeDiscovered, filterDiscovered, pageDiscovered, defaultOpencodeDataDir, readOpenCodeMirrorDelta },
     skills: { resolveSkillChain, withSkillChain },
     notifications: { notificationHorizonCutoff, notificationFor, projectName, parseNotificationAction, parseNotificationParams },
     artifacts: { namedPathsOfText, writtenPathsOfToolUse, relativeHint },
     harness: { refuseSteer, refuseSpec },
+    access: { secretHold, accessHint, notices: (options) => new AccessNotices(options) },
+    runs: { turnMetrics: (db) => new TurnMetricStore(db), deriveTurnMetrics, readEvaluation, measureEvaluationPhase },
+    approvals: { operations: bind.operations },
+    workspace: createWorkspaceCollaborators(bind),
+  };
+}
+
+/**
+ * EPIC-P106 T106.4 Teil 3b (B1): die Workspace-Objekte entstehen **hier** — einmal
+ * pro Hub, nicht in sessions. `services` und `runtime` teilen dieselbe Supervisor-
+ * Instanz, `gateManifest` dieselbe Freigabe-Ablage wie `manifestApprovals`; wer eine
+ * zweite Instanz baute, verlöre Lease-Generation, Setup-Journal oder Freigabe-Historie.
+ */
+function createWorkspaceCollaborators(bind: SessionCollaboratorBindings): SessionCollaborators["workspace"] {
+  const services = new ServiceSupervisor(bind.db, bind.events, bind.events.directory());
+  const manifestApprovals = new ManifestApprovalStore(bind.db);
+  return {
+    runtime: new WorkspaceRuntime(bind.db, bind.events, services),
+    services,
+    manifestApprovals,
+    checkoutLeases: new CheckoutLeaseStore(bind.db),
+    mainSyncEngine: () => new MainSyncEngine(),
+    resolveManifest,
+    gateManifest: (resolved, project, baseSha) => gateManifest(resolved, project, baseSha, manifestApprovals),
+    foldWorkspaceState,
+    canonicalCheckout,
+    checkoutState,
+    resolveMainBranch,
+    fetchMainBranch,
+    classifyFetchError,
+    originRemoteUrl,
   };
 }

@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { EmittedEvent, SessionStatus, ToolPermissionAnswer, ToolPermissionPoll, ToolPermissionRequest, ToolQuestion } from "@ancientvoid/contracts";
 import { QUESTION_TOOLS, requiresPasskey, ToolQuestion as ToolQuestionSchema, type ToolAssessment } from "@ancientvoid/contracts";
-import type { ApprovalService, OperationStore } from "../approvals/index.ts";
+import type { ApprovalGate, OperationsJournal } from "./application/workspace-ports.ts";
 import type { LiveSession } from "./session-state.ts";
 
 /** T7.2: how a provider's tool requests reach a human. */
 export interface ToolGate {
-  approvals: ApprovalService;
+  approvals: ApprovalGate;
   /** How long a tool request waits for a decision (then: denied). */
   timeoutMs: number;
   /** Prepares the per-session MCP bridge (claude --permission-prompt-tool). */
@@ -52,14 +52,14 @@ function readQuestions(input: Record<string, unknown>): ToolQuestion[] {
  */
 export class ToolPermissions {
   private readonly host: ToolPermissionHost;
-  private readonly operations: OperationStore;
+  private readonly operations: OperationsJournal;
   private readonly gate: ToolGate;
   /** Inputs of auto-approved requests, handed back on the next poll. Small and short-lived. */
   private readonly autoInputs = new Map<string, Record<string, unknown>>();
   /** A request being labelled — a retried one waits for the same approval. */
   private readonly inFlight = new Map<string, Promise<{ ok: true; id: string } | { ok: false; detail: string }>>();
 
-  constructor(host: ToolPermissionHost, operations: OperationStore, gate: ToolGate) {
+  constructor(host: ToolPermissionHost, operations: OperationsJournal, gate: ToolGate) {
     this.host = host;
     this.operations = operations;
     this.gate = gate;

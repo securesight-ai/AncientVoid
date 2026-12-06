@@ -6,24 +6,19 @@ import type { PromptAttachment, ToolPermissionAnswer, ToolPermissionPoll, ToolPe
 import { countMetrics, currentProviderFailureFromEvents, metricsState, isLoopAdapter, unsupportedResume, EmittedStreamFrame as StreamFrameSchema } from "@ancientvoid/contracts";
 import { redactEvent, type EventStore } from "../../platform/index.ts";
 import type { HubDatabase } from "../../platform/index.ts";
-import type { WorktreeBaseChoice, WorktreeManager } from "../workspace/index.ts";
-import { WorkspaceRuntime, ManifestApprovalStore, ServiceSupervisor, CheckoutLeaseStore } from "../workspace/index.ts";
-import { OperationStore } from "../approvals/index.ts";
 import { ApprovalFlow, type AgentActionKind } from "./approval-flow.ts";
 import { BudgetGuard } from "./budget-guard.ts";
 import { ToolPermissions, type ToolGate } from "./tool-permissions.ts";
-import type { ApprovalService } from "../approvals/index.ts";
 import { createConsoleLogger } from "../../platform/index.ts";
 import type { ResumableAdapter } from "../../platform/index.ts";
-import { accessHint, AccessNotices, secretHold, type SecretHeldError } from "../access/index.ts";
 import { EVAL_COMPLETE_EVENT, EvalResult, type EvalRunInput } from "@ancientvoid/contracts";
-import { measureEvaluationPhase, readEvaluation, TurnMetricStore } from "../runs/index.ts";
 import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "./domain/handover.ts";
 import { createSessionQueue, systemClock, type SessionQueue } from "./session-queue.ts";
 import { askTitleModel } from "./session-title.ts";
 import type { SessionTokenTotals } from "./token-totals.ts";
 import { WRITER_LEASE_MS, type SteerMeta, type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, TURN_END_SETTLE_MS, activityOf, VALID_TRANSITIONS, DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS } from "./session-state.ts";
-import type { AdapterPort, ArtifactSammler, InferenzPforte, NotificationDraft, SessionCollaborators, SessionRepository, TitleModelConfig } from "./application/ports.ts";
+import type { AccessHinweise, AdapterPort, ArtifactSammler, GeheimnisGehalten, InferenzPforte, NotificationDraft, SessionCollaborators, SessionRepository, TitleModelConfig, TurnMesswerte, TurnZusammenfassung } from "./application/ports.ts";
+import type { ApprovalGate, CheckoutLeases, ManifestZustimmungen, OperationsJournal, Workplace, WorkspaceDienste, WorkspaceLaufzeit, WorktreeBasis } from "./application/workspace-ports.ts";
 import { SessionQueries, type AdapterUsageSnapshot } from "./application/session-queries.ts";
 import { SqliteSessionRepository } from "./infrastructure/sqlite-session-repository.ts";
 import type { SessionManagerOptions } from "./session-manager-options.ts";
@@ -64,7 +59,7 @@ export abstract class SessionManagerRuntime {
   /** ADR-0019: approval-gated prompts and budget top-ups. */
   protected readonly flow: ApprovalFlow;
   /** ADR-0019: shared by the approval flow and tool permissions. */
-  protected readonly operationStore: OperationStore;
+  protected readonly operationStore: OperationsJournal;
   /** T7.2: die konfigurierte Freigabeoberfläche für Tool-Aufrufe. */
   protected readonly tools: ToolPermissions | undefined;
   /** T2.7: budget and daily cap. */
@@ -73,7 +68,7 @@ export abstract class SessionManagerRuntime {
   private readonly artifacts: ArtifactSammler | undefined;
   /** EPIC-P106 T106.4: Funktionen anderer core-Module, per Konstruktor hereingegeben (Composition). */
   protected readonly collaborators: SessionCollaborators;
-  private readonly accessNotices: AccessNotices | undefined;
+  private readonly accessNotices: AccessHinweise | undefined;
   private readonly accessFile: { state(): AccessState } | undefined;
   private readonly accessCommand: string | undefined;
   /** Tail of the per-session steer chain (see steer()). */
@@ -91,17 +86,17 @@ export abstract class SessionManagerRuntime {
   protected readonly registry: AdapterPort;
   protected readonly runner: WorkerRunner;
   protected readonly repo: SessionRepository;
-  protected readonly worktrees: WorktreeManager | undefined;
+  protected readonly worktrees: Workplace | undefined;
   /** EPIC-P29 (ADR-0051): Setup/Teardown-Operationen, Hash-Freigaben, Services. */
-  protected readonly workspaces: WorkspaceRuntime;
-  protected readonly workspaceServices: ServiceSupervisor;
-  protected readonly manifestApprovals: ManifestApprovalStore;
+  protected readonly workspaces: WorkspaceLaufzeit;
+  protected readonly workspaceServices: WorkspaceDienste;
+  protected readonly manifestApprovals: ManifestZustimmungen;
   /** ADR-0057: ein AV-Schreiber pro direktem Checkout. */
-  protected readonly checkoutLeases: CheckoutLeaseStore;
-  protected readonly approvals: ApprovalService | undefined;
+  protected readonly checkoutLeases: CheckoutLeases;
+  protected readonly approvals: ApprovalGate | undefined;
   /** EPIC-P29: die Manifest-Freigabe hängt an der immer vorhandenen Queue —
    * unabhängig von `requireStepApprovals` (das steuert nur steer.prompt). */
-  protected readonly workspaceApprovals: ApprovalService | undefined;
+  protected readonly workspaceApprovals: ApprovalGate | undefined;
   protected readonly recoveryBudgetMs: number;
   protected readonly mirrorDataDir: string;
   protected readonly defaultPermissionMode: string | null;
@@ -110,7 +105,7 @@ export abstract class SessionManagerRuntime {
   protected readonly queue: SessionQueue;
   protected readonly pforte: InferenzPforte | undefined;
   private readonly recordingEvaluations = new Set<string>();
-  private readonly turnMetricStore: TurnMetricStore;
+  private readonly turnMetricStore: TurnMesswerte;
   private readonly titleModel: TitleModelConfig | undefined;
   protected readonly draining = new Set<string>();
   protected readonly reportingSinks: ReportingSink[];
@@ -185,7 +180,7 @@ export abstract class SessionManagerRuntime {
         if (modell !== null && this.pforte?.schluessel(modell) === schluessel) this.scheduleDrain(s.record.id);
       }
     });
-    this.turnMetricStore = new TurnMetricStore(db);
+    this.turnMetricStore = this.collaborators.runs.turnMetrics(db);
     this.mirrorDataDir = mirrorDataDir;
     this.db = db;
     this.store = store;
@@ -200,14 +195,15 @@ export abstract class SessionManagerRuntime {
       worktrees: worktrees ?? undefined,
       usageByAdapter: this.usageByAdapter,
       turnMetricStore: this.turnMetricStore,
+      runs: this.collaborators.runs,
     });
     this.worktrees = worktrees ?? undefined;
     this.approvals = approvals ?? undefined;
-    this.workspaceServices = new ServiceSupervisor(db, store, store.directory());
-    this.workspaces = new WorkspaceRuntime(db, store, this.workspaceServices);
-    this.manifestApprovals = new ManifestApprovalStore(db);
-    this.checkoutLeases = new CheckoutLeaseStore(db);
-    this.operationStore = new OperationStore(db);
+    this.workspaceServices = this.collaborators.workspace.services;
+    this.workspaces = this.collaborators.workspace.runtime;
+    this.manifestApprovals = this.collaborators.workspace.manifestApprovals;
+    this.checkoutLeases = this.collaborators.workspace.checkoutLeases;
+    this.operationStore = this.collaborators.approvals.operations;
     this.budget = new BudgetGuard(
       {
         session: (id) => this.live.get(id),
@@ -265,7 +261,7 @@ export abstract class SessionManagerRuntime {
     this.artifacts = opts.artifacts ?? undefined;
     this.accessFile = opts.access?.file;
     this.accessCommand = opts.access?.command;
-    this.accessNotices = this.accessFile && new AccessNotices({
+    this.accessNotices = this.accessFile && this.collaborators.access.notices({
       file: this.accessFile,
       told: (sessionId, kind, name) =>
         this.db.prepare("SELECT 1 FROM notifications WHERE session_id = ? AND kind = ? AND json_extract(params, '$.name') = ? LIMIT 1").get(sessionId, kind, name) !== undefined,
@@ -649,12 +645,6 @@ export abstract class SessionManagerRuntime {
     return this.flow.operation(id);
   }
 
-  /** T74.6 (EPIC-P74): der OperationStore für Freigaben außerhalb von Sessions
-   * (z. B. Knowledge-Notizen) — derselbe Store, dieselbe Einmal-Garantie (ADR-0019). */
-  operations(): OperationStore {
-    return this.operationStore;
-  }
-
   /** T7.2 / ADR-0018 — Production: SessionManagerOptions.toolPermissions (T101.19). */
   private createToolPermissions(gate: ToolGate): ToolPermissions {
     this.flow.useHumanGate(gate.approvals);
@@ -670,9 +660,9 @@ export abstract class SessionManagerRuntime {
   }
 
   /** EPIC-P97 T97.3: the refusal for a text containing a secret; null when it may pass. */
-  secretHold(input: unknown): SecretHeldError | null {
+  secretHold(input: unknown): GeheimnisGehalten | null {
     // state() re-reads a changed file first, so a value entered just now is known.
-    return this.accessFile ? secretHold(this.accessFile.state().path, input) : null;
+    return this.accessFile ? this.collaborators.access.secretHold(this.accessFile.state().path, input) : null;
   }
 
   /**
@@ -682,7 +672,7 @@ export abstract class SessionManagerRuntime {
   protected withAccessHint(session: LiveSession, typed: string, delivered: string): string {
     if (!this.accessFile || !this.accessCommand || session.accessHinted || isLoopAdapter(session.record.adapter)) return delivered;
     if (!typed.trim() || typed.trimStart().startsWith("/")) return delivered;
-    const hint = accessHint(this.accessFile.state(), this.accessCommand);
+    const hint = this.collaborators.access.accessHint(this.accessFile.state(), this.accessCommand);
     if (!hint) return delivered;
     session.accessHinted = true;
     return `${delivered}\n\n${hint}`;
@@ -945,12 +935,12 @@ export abstract class SessionManagerRuntime {
     return this.queries.turnMetrics(sessionId);
   }
 
-  turnMetricsSummary(): ReturnType<TurnMetricStore["summary"]> {
+  turnMetricsSummary(): TurnZusammenfassung[] {
     return this.queries.turnMetricsSummary();
   }
 
   evaluation(sessionId: string): Promise<EvalResult | null> {
-    return readEvaluation(this.store, sessionId);
+    return this.collaborators.runs.readEvaluation(this.store, sessionId);
   }
 
   /**
@@ -964,7 +954,7 @@ export abstract class SessionManagerRuntime {
     const todo = stopped.filter((record) => !this.evaluationScan.has(record.id));
     for (let index = 0; index < todo.length; index += 8) {
       await Promise.all(todo.slice(index, index + 8).map(async (record) => {
-        this.evaluationScan.set(record.id, await readEvaluation(this.store, record.id));
+        this.evaluationScan.set(record.id, await this.collaborators.runs.readEvaluation(this.store, record.id));
       }));
     }
     return stopped.flatMap((record) => this.evaluationScan.get(record.id) ?? []);
@@ -984,7 +974,7 @@ export abstract class SessionManagerRuntime {
       const phases = await Promise.all(input.phases.map(async (phase) => {
         const record = this.get(phase.sessionId);
         if (!record || record.status !== "stopped") throw new Error("Evaluation phases must be stopped before recording");
-        return measureEvaluationPhase(phase, record, await this.store.replay(record.id), input.outcome);
+        return this.collaborators.runs.measureEvaluationPhase(phase, record, await this.store.replay(record.id), input.outcome);
       }));
       if (phases[0] && phases[1] && phases[0].endedAt > phases[1].startedAt) {
         throw new Error("Evaluation plan must finish before the build begins");
@@ -1330,7 +1320,7 @@ export abstract class SessionManagerRuntime {
    * `origin/<Hauptbranch>` braucht keins: die Basis-SHA steht im Record
    * (`worktreeSha`) und belegt sie. `off` ist Nutzerauswahl, kein Defekt.
    */
-  protected async emitMainSyncBaseEvent(session: LiveSession, base: WorktreeBaseChoice): Promise<void> {
+  protected async emitMainSyncBaseEvent(session: LiveSession, base: WorktreeBasis): Promise<void> {
     if (base.source === "origin" || base.reason === "off") return;
     // BUG-0260: „Projekt hat kein Haupt-Fern“ ist eine Konfigurationslage, kein
     // Defekt — wie `off` und `not-main-branch` als Skip benannt. Sonst steht in

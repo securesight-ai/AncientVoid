@@ -14,20 +14,8 @@ import type {
 } from "@ancientvoid/contracts";
 import type { HubDatabase } from "../../platform/index.ts";
 import type { ToolGate } from "./tool-permissions.ts";
-import type {
-  AdapterPort,
-  ApprovalGate,
-  ArtifactSammler,
-  Clock,
-  EventLog,
-  InferenzPforte,
-  Notifier,
-  SessionCollaborators,
-  SessionRepository,
-  TitleModelConfig,
-  WorkerPort,
-  Workplace,
-} from "./application/ports.ts";
+import type { AdapterPort, ArtifactSammler, Clock, EventLog, InferenzPforte, Notifier, SessionCollaborators, SessionRepository, TitleModelConfig, WorkerPort } from "./application/ports.ts";
+import type { ApprovalGate, Workplace } from "./application/workspace-ports.ts";
 
 export interface SessionManagerObservability {
   autoResumeInterrupted?: boolean;
