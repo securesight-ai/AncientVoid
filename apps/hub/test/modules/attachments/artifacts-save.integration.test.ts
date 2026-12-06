@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, policyFor, type Adapter } from "@ancientvoid/contracts";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, ApprovalService, AttachmentStore, collectArtifacts, EventStore, HubDatabase, SettingsStore, snapshotArtifact, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, AttachmentStore, EventStore, HubDatabase, SettingsStore, TokenService } from "@ancientvoid/core";
+import { collectArtifacts, snapshotArtifact, namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../../../src/composition/artifacts.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
@@ -87,6 +88,7 @@ describe("Ergebnis sichern: Route, Policy, Freigabe (EPIC-P92 T92.7)", () => {
       events: new EventStore(dir),
       adapters: registry,
       workers: new ProcessRunner(),
+      artifactHelpers: { namedPathsOfText, writtenPathsOfToolUse, relativeHint },
       artifacts: { collect: collectArtifacts, snapshot: (input) => snapshotArtifact({ attachments, ...input }) },
       toolPermissions: { approvals, timeoutMs: 1000 },
     });

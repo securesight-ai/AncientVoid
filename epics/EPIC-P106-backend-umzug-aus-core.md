@@ -235,6 +235,11 @@ Gemessen auf `main` bei `1088bbeb` (nach dem frühen Merge), Zählregel aus 3.2.
 
 Gilt für jeden Lauf und jeden Auftrag aus diesem Epic.
 
+- **Wer= und Reservierung (ab M3, 06.12.2026).** Du arbeitest nur Aufgaben mit
+  `Wer=` deiner Seite. Vor dem ersten Commit: `gh pr list --state all --search
+  "T106.<n> in:title"` — gibt es schon einen PR, fängst du nicht an. Sonst sofort
+  einen Entwurfs-PR mit der Aufgaben-ID im Titel öffnen; er ist die Reservierung.
+  Aufgaben ohne `Wer=` vergibt ein Mensch.
 - **Eine Aufgabe, ein PR.** Du arbeitest die nächste offene Aufgabe ab, nicht
   mehr. Kein Vorgreifen auf spätere Module. Für P106 hat dieser Vertrag
   Vorrang vor den allgemeinen Merge-Regeln in AGENTS.md und `git-workflow`.
@@ -329,8 +334,8 @@ Lauf dort mit „wartet auf Mensch“.
   Kais Erstinventar ist gegen Tabelle 3.3 geprüft;
   `check:core-migration` in `verify` (`ci.yml`); #773 gemergt; für Dark-Läufe
   P105 T105.2 und T105.6 gemergt. Wartet: T106.4.
-- [ ] M3 — **Muster.** Die drei Piloten und das How-to sind gemergt; ein Mensch
-  hat sie gegen Checkliste 3.6 gelesen. Wartet: erstes Modul nach den Piloten.
+- [x] M3 — **Muster.** Die drei Piloten und das How-to sind gemergt; ein Mensch
+  hat sie gegen Checkliste 3.6 gelesen. Wartet: erstes Modul nach den Piloten. **Freigegeben von Kai am 06.12.2026** (Piloten #822–#824, How-to #831).
 - [ ] M4 — **Schnittpläne.** Je ein Schnittplan freigegeben für `devices`,
   `discovery`, `mockups`, `workspace`, `inference`, `fabric` und `sessions`.
   Wartet: die jeweilige Umzugsaufgabe (`M4-<modul>`).
@@ -346,7 +351,7 @@ Lauf dort mit „wartet auf Mensch“.
 
 ### Stufe 2 — sessions gibt seine Kanten ab
 
-- [ ] **T106.4** `sessions` importiert kein anderes core-Modul mehr: Die 11 Kanten zu `access`, `approvals`, `artifacts`, `commands`, `discovery`, `harness`, `inference`, `notifications`, `runs`, `skills` und `workspace` werden Ports in `packages/core/src/modules/sessions/application/ports.ts`, gebunden in `composition/sessions.ts`; K7 und K8 danach messen. · Kanten=sessions · Deps=Mensch:M2 → AC-P106-6/7/8/9
+- [x] **T106.4** `sessions` importiert kein anderes core-Modul mehr: Die 11 Kanten zu `access`, `approvals`, `artifacts`, `commands`, `discovery`, `harness`, `inference`, `notifications`, `runs`, `skills` und `workspace` werden Ports in `packages/core/src/modules/sessions/application/ports.ts`, gebunden in `composition/sessions.ts`; K7 und K8 danach messen. · Kanten=sessions · Deps=Mensch:M2 freigegeben: Kai 06.12.2026 (M2 für Handarbeit nach 3.7; Dark-Läufe erst mit P105 T105.2/T105.6) · Wer=Kai → AC-P106-6/7/8/9 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/836 @471494b763435a4bed6b3d38185286c7b2ffaa1c (Kanten sessions→core = 0 laut `check:core-migration --edges sessions`; K7-Wiederherstellung 12/0_sessions.txt; K8 603 ev/s ohne Verlust und 0 verworfen; Mensch: Jan #836)
 
 ### Stufe 3 — Module in vier Wellen
 
@@ -355,33 +360,33 @@ Lauf dort mit „wartet auf Mensch“.
 - [x] **T106.5** Umzug `git-graph` (139 Z., 2 Testdateien, 5 Tests) → `features/git-graph`. · Umzug=git-graph → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/822 @12d4db726f4ba009ba3f0fb2360bf7655c2a5063
 - [x] **T106.6** Umzug `fleet` (104 Z., 7 Testdateien, 28 Tests) → `features/fleet`; Ports für `identity`. · Umzug=fleet → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/823 @96fb482e049afff82fa718a9172b809840e43d06
 - [x] **T106.7** Umzug `vcs` (111 Z., 1 Testdatei, 4 Tests) → `features/vcs`; Ports für `entire`, `forge`. · Umzug=vcs → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/824 @b53f870d36db5dd29607aa26cc2492dc30f74eb9
-- [ ] **T106.8** How-to `docs/how-to-modul-aus-core-umziehen.md` aus den drei Piloten: Rezept 3.5 mit echten Befehlen, Dateibeispielen und den Stolpersteinen der Piloten. → AC-P106-12
-- [ ] **T106.9** Umzug `observability` (196 Z., 3 Testdateien, 13 Tests) → neues `features/observability`; Ports für `harness`, `sessions`. · Umzug=observability · Deps=Mensch:M3 → AC-P106-5/6/7/8
-- [ ] **T106.10** Umzug `push` (204 Z., 2 Testdateien, 11 Tests) → `features/push`; Ports für `notifications`. · Umzug=push → AC-P106-5/6/7/8
-- [ ] **T106.11** Umzug `release-notes` (209 Z., 3 Testdateien, 25 Tests) → `features/release-notes`. · Umzug=release-notes → AC-P106-5/6/7/8
-- [ ] **T106.12** Umzug `desktop` (213 Z., 1 Testdatei, 8 Tests) → `features/desktop`. · Umzug=desktop → AC-P106-5/6/7/8
-- [ ] **T106.13** Umzug `connections` (292 Z., 3 Testdateien, 19 Tests) → `features/connections`. · Umzug=connections → AC-P106-5/6/7/8
-- [ ] **T106.14** Umzug `gatekeeper` (301 Z., 2 Testdateien, 16 Tests) → neues `features/gatekeeper`; Ports für `inference`. · Umzug=gatekeeper → AC-P106-5/6/7/8
-- [ ] **T106.15** Umzug `graph` (314 Z., 2 Testdateien, 20 Tests) → `features/graph`; Ports für `diagnostics`. · Umzug=graph → AC-P106-5/6/7/8
-- [ ] **T106.16** Umzug `reviews` (346 Z., 3 Testdateien, 29 Tests) → `features/reviews`. · Umzug=reviews → AC-P106-5/6/7/8
-- [ ] **T106.17** Umzug `artifacts` (352 Z., 3 Testdateien, 14 Tests) → neues `features/artifacts`; Ports für `attachments`, `code`. · Umzug=artifacts → AC-P106-5/6/7/8
-- [ ] **T106.18** Umzug `loops` (418 Z., 8 Testdateien, 46 Tests) → `features/loops`; Ports für `harness`. · Umzug=loops → AC-P106-5/6/7/8
-- [ ] **T106.19** Umzug `knowledge` (421 Z., 2 Testdateien, 36 Tests) → `features/knowledge`; Ports für `approvals`. · Umzug=knowledge → AC-P106-5/6/7/8
-- [ ] **T106.20** Umzug `commands` (525 Z., 2 Testdateien, 8 Tests) → `features/commands`; Ports für `inference`. · Umzug=commands → AC-P106-5/6/7/8
-- [ ] **T106.21** Umzug `issues` (556 Z., 1 Testdatei, 10 Tests) → neues `features/issues`; Ports für `access`. · Umzug=issues → AC-P106-5/6/7/8
-- [ ] **T106.22** Umzug `aimetrics` (582 Z., 5 Testdateien, 30 Tests) → `features/aimetrics`. · Umzug=aimetrics → AC-P106-5/6/7/8
-- [ ] **T106.23** Umzug `team` (703 Z., 8 Testdateien, 49 Tests) → `features/team`. · Umzug=team → AC-P106-5/6/7/8
-- [ ] **T106.24** Umzug `browser` (704 Z., 3 Testdateien, 29 Tests) → `features/browser`. · Umzug=browser → AC-P106-5/6/7/8
-- [ ] **T106.25** Umzug `skills` (748 Z., 4 Testdateien, 30 Tests) → neues `features/skills`. · Umzug=skills → AC-P106-5/6/7/8
-- [ ] **T106.26** Umzug `dark-factory` (751 Z., 2 Testdateien, 29 Tests) → neues `features/dark-factory`; Ports für `entire`, `fabric`. · Umzug=dark-factory → AC-P106-5/6/7/8
-- [ ] **T106.27** Umzug `statistics` (828 Z., 8 Testdateien, 42 Tests) → `features/statistics`; Ports für `runs`. · Umzug=statistics → AC-P106-5/6/7/8
-- [ ] **T106.28** Umzug `swarm` (831 Z., 3 Testdateien, 48 Tests) → `features/swarm`. · Umzug=swarm → AC-P106-5/6/7/8
-- [ ] **T106.29** Umzug `scan` (925 Z., 5 Testdateien, 57 Tests) → `features/scan`; Ports für `approvals`. · Umzug=scan → AC-P106-5/6/7/8
-- [ ] **T106.30** Umzug `automations` (929 Z., 11 Testdateien, 78 Tests) → `features/automations`. · Umzug=automations → AC-P106-5/6/7/8
-- [ ] **T106.31** Umzug `search` (951 Z., 5 Testdateien, 55 Tests) → `features/search`. · Umzug=search → AC-P106-5/6/7/8
-- [ ] **T106.32** Umzug `hostmetrics` (972 Z., 4 Testdateien, 26 Tests) → `features/hostmetrics`. · Umzug=hostmetrics → AC-P106-5/6/7/8
-- [ ] **T106.33** Umzug `media` (1.136 Z., 2 Testdateien, 10 Tests) → `features/media`; Ports für `attachments`, `inference`. · Umzug=media → AC-P106-5/6/7/8
-- [ ] **T106.69** Umzug `player` (349 Z., 1 Testdatei, 8 Tests) → `features/player`; presentation und `composition/player.ts` stehen seit #795, Ports keine. Kam mit dem main-Merge (#795) neu nach core. · Umzug=player → AC-P106-5/6/7/8
+- [x] **T106.8** How-to `docs/how-to-modul-aus-core-umziehen.md` aus den drei Piloten: Rezept 3.5 mit echten Befehlen, Dateibeispielen und den Stolpersteinen der Piloten. → AC-P106-12 Beleg: https://github.com/securesight-ai/AncientVoid/pull/831 @e453e83080591c2fdec083695a360d5b06785e56
+- [ ] **T106.9** Umzug `observability` (196 Z., 3 Testdateien, 13 Tests) → neues `features/observability`; Ports für `harness`, `sessions`. · Umzug=observability · Deps=Mensch:M3 freigegeben: Kai 06.12.2026 · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.10** Umzug `push` (204 Z., 2 Testdateien, 11 Tests) → `features/push`; Ports für `notifications`. · Umzug=push · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.11** Umzug `release-notes` (209 Z., 3 Testdateien, 25 Tests) → `features/release-notes`. · Umzug=release-notes · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.12** Umzug `desktop` (213 Z., 1 Testdatei, 8 Tests) → `features/desktop`. · Umzug=desktop · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.13** Umzug `connections` (292 Z., 3 Testdateien, 19 Tests) → `features/connections`. · Umzug=connections · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.14** Umzug `gatekeeper` (301 Z., 2 Testdateien, 16 Tests) → neues `features/gatekeeper`; Ports für `inference`. · Umzug=gatekeeper · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.15** Umzug `graph` (314 Z., 2 Testdateien, 20 Tests) → `features/graph`; Ports für `diagnostics`. · Umzug=graph · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.16** Umzug `reviews` (346 Z., 3 Testdateien, 29 Tests) → `features/reviews`. · Umzug=reviews · Wer=Jan → AC-P106-5/6/7/8
+- [x] **T106.17** Umzug `artifacts` (352 Z., 3 Testdateien, 14 Tests) → neues `features/artifacts`; Ports für `attachments`, `code`. · Umzug=artifacts · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/843 @95b90cd87b8aa45b400221169c9e79042081d606 (Mensch: Jan; der Stack #843 unter #845 landete mit dessen Merge-Commit)
+- [ ] **T106.18** Umzug `loops` (418 Z., 8 Testdateien, 46 Tests) → `features/loops`; Ports für `harness`. · Umzug=loops · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.19** Umzug `knowledge` (421 Z., 2 Testdateien, 36 Tests) → `features/knowledge`; Ports für `approvals`. · Umzug=knowledge · Wer=Jan → AC-P106-5/6/7/8
+- [x] **T106.20** Umzug `commands` (525 Z., 2 Testdateien, 8 Tests) → `features/commands`; Ports für `inference`. · Umzug=commands · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/841 @8c60197041cec71c8ff2ad073434bd283a17917d (Mensch: Jan)
+- [ ] **T106.21** Umzug `issues` (556 Z., 1 Testdatei, 10 Tests) → neues `features/issues`; Ports für `access`. · Umzug=issues · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.22** Umzug `aimetrics` (582 Z., 5 Testdateien, 30 Tests) → `features/aimetrics`. · Umzug=aimetrics · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.23** Umzug `team` (703 Z., 8 Testdateien, 49 Tests) → `features/team`. · Umzug=team · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.24** Umzug `browser` (704 Z., 3 Testdateien, 29 Tests) → `features/browser`. · Umzug=browser · Wer=Jan → AC-P106-5/6/7/8
+- [x] **T106.25** Umzug `skills` (748 Z., 4 Testdateien, 30 Tests) → neues `features/skills`. · Umzug=skills · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/845 @95b90cd87b8aa45b400221169c9e79042081d606 (Mensch: Jan)
+- [ ] **T106.26** Umzug `dark-factory` (751 Z., 2 Testdateien, 29 Tests) → neues `features/dark-factory`; Ports für `entire`, `fabric`. · Umzug=dark-factory · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.27** Umzug `statistics` (828 Z., 8 Testdateien, 42 Tests) → `features/statistics`; Ports für `runs`. · Umzug=statistics · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.28** Umzug `swarm` (831 Z., 3 Testdateien, 48 Tests) → `features/swarm`. · Umzug=swarm · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.29** Umzug `scan` (925 Z., 5 Testdateien, 57 Tests) → `features/scan`; Ports für `approvals`. · Umzug=scan · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.30** Umzug `automations` (929 Z., 11 Testdateien, 78 Tests) → `features/automations`. · Umzug=automations · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.31** Umzug `search` (951 Z., 5 Testdateien, 55 Tests) → `features/search`. · Umzug=search · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.32** Umzug `hostmetrics` (972 Z., 4 Testdateien, 26 Tests) → `features/hostmetrics`. · Umzug=hostmetrics · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.33** Umzug `media` (1.136 Z., 2 Testdateien, 10 Tests) → `features/media`; Ports für `attachments`, `inference`. · Umzug=media · Wer=Jan → AC-P106-5/6/7/8
+- [ ] **T106.69** Umzug `player` (349 Z., 1 Testdatei, 8 Tests) → `features/player`; presentation und `composition/player.ts` stehen seit #795, Ports keine. Kam mit dem main-Merge (#795) neu nach core. · Umzug=player · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.34** Schnittplan `devices` (1.511 Z., 5 Testdateien, 53 Tests): Dateien → Schicht, Ports, Tabellen; Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11
 - [ ] **T106.35** Umzug `devices` → `features/devices` laut Schnittplan. · Umzug=devices · Deps=Mensch:M4-devices → AC-P106-5/6/7/8
 - [ ] **T106.36** Schnittplan `discovery` (1.719 Z., 8 Testdateien, 59 Tests): Dateien → Schicht, Ports, Tabellen; Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11

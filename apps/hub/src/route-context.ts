@@ -1,9 +1,12 @@
 import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { TeamPairingService } from "./features/team/presentation/team-pairing-service.ts";
-import { resolve, sep } from "node:path";
 import type { FastifyRequest } from "fastify";
-import type { AccessWatch, ClaudeLive, PlannerModelConfig, SettingsStore, AttachmentStore, SessionsService, TokenService, AdapterRegistry, ApprovalService, OperationStore, WebAuthnStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, AiMetricsSampler, HostMetricsService, InferenceTracker, MainSyncSettingsService, ScanService } from "@ancientvoid/core";
-import { KnowledgeService, nativeOpenCommand, scanProjectSkills, ensureBaseSkills, LoopRegistry, type SessionTextIndex } from "@ancientvoid/core";
+import type { AccessWatch, ClaudeLive, SettingsStore, AttachmentStore, SessionsService, TokenService, AdapterRegistry, ApprovalService, OperationStore, WebAuthnStore, ProbeRunner, ReviewStore, ProjectTrustStore, BrowserService, DeviceService, AutomationService, DarkFactory, DarkTriggers, FabricService, AiMetricsSampler, HostMetricsService, InferenceTracker, MainSyncSettingsService, ScanService } from "@ancientvoid/core";
+import type { CommandsApi } from "./features/commands/application/api.ts";
+import type { SkillsApi } from "./features/skills/application/api.ts";
+import type { SkillOrAgent } from "@ancientvoid/contracts";
+import type { PlannerModelConfig } from "./features/commands/application/model.ts";
+import { KnowledgeService, nativeOpenCommand, LoopRegistry, type SessionTextIndex } from "@ancientvoid/core";
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
@@ -64,6 +67,8 @@ export interface RouteDeps {
   tokens: TokenService;
   registry: AdapterRegistry;
   projectRoots?: string[];
+  /** EPIC-P106 T106.25: die Skills-API mit eingespielten Projekt-Wurzeln (composition/skills.ts). */
+  skills: SkillsApi;
   /** T2.4/EPIC-P2: optional, like SessionManager's worktrees/approvals
    * wiring — a hub without an ApprovalService configured just doesn't
    * expose the queue routes (501, not a crash). */
@@ -99,6 +104,8 @@ export interface RouteDeps {
   hostLabel?: string;
   /** T9.2: local model for text commands and text edits (ADR-0027). */
   assistantModel?: PlannerModelConfig;
+  /** EPIC-P106 T106.20: die Planer-API mit gebundenem Modell-Tor (composition/commands.ts). */
+  commands: CommandsApi;
   /** T7.6: actions from hub.config.json (`actions`). */
   actions?: ActionDefinition[];
   /** EPIC-P19: Loops (Dark Factory). Ohne Angabe: der Katalog, noch ohne angebundene Connectors. */
@@ -167,20 +174,10 @@ export function createRouteContext(deps: RouteDeps) {
   /** The configured root a project lives under, with its base skill
    * catalog in place. BUG-0021: a session started with a skill before
    * anyone listed skills found no catalog and ran a shorter extends chain. */
-  async function catalogRootFor(project: string): Promise<string | undefined> {
-    const projectPath = resolve(project);
-    const root = projectRoots
-      .map((entry) => resolve(entry))
-      .filter((entry) => projectPath === entry || projectPath.startsWith(entry + sep))
-      .sort((a, b) => b.length - a.length)[0];
-    if (root) await ensureBaseSkills(root);
-    return root;
-  }
-
-  async function skillsFor(project: string) {
-    const root = await catalogRootFor(project);
-    return scanProjectSkills(project, root && root !== resolve(project) ? { baseRoot: root } : undefined);
-  }
+  // EPIC-P106 T106.25: das Verfahren wohnt jetzt im Feature skills (dort wird auch die
+  // Basis-Skill-Anlage gemacht, BUG-0021) — der Kontext reicht es nur durch.
+  const catalogRootFor = (project: string): Promise<string | undefined> => deps.skills.catalogRootFor(project);
+  const skillsFor = (project: string): Promise<SkillOrAgent[]> => deps.skills.skillsFor(project);
   const webauthnRoutes = deps.webauthn ? createWebAuthnRoutes(deps.webauthn.store, deps.webauthn.config) : null;
   // T3.8: dedup concurrent ensureIndexed() calls for the same project — a
   // first-time index can take real minutes; without this, rapid repeated

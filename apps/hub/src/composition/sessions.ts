@@ -6,6 +6,7 @@
 import { fileURLToPath } from "node:url";
 import { createSessionCollaborators } from "./session-collaborators.ts";
 import { wireObservability } from "./observability.ts";
+import { wireArtifacts } from "./artifacts.ts";
 import type {
   HubNotification,
   MainSyncSettings,
@@ -15,16 +16,13 @@ import type {
 import {
   OperationStore,
   SessionsService,
-  collectArtifacts,
   shellWord,
-  snapshotArtifact,
   type AttachmentStore,
   type AdapterRegistry,
   type ApprovalService,
   type EventStore,
   type HubDatabase,
   type Pforte,
-  type PlannerModelConfig,
   type SessionManagerObservability,
   type SessionManagerOptions,
   type ToolGate,
@@ -33,6 +31,7 @@ import {
 } from "@ancientvoid/core";
 import { relativeDataDir } from "../features/search/presentation/search.ts";
 import { createSessionsFeature, type SessionsFeature } from "../features/sessions/index.ts";
+import type { PlannerModelConfig } from "../features/commands/application/model.ts";
 import {
   sessionAuthFrom,
   type SessionAuth,
@@ -73,12 +72,13 @@ export interface WiredSessions {
  */
 export function wireSessions(input: WireSessionsInput): WiredSessions {
   const artifactStorage = input.artifactStorage;
+  const artifactApi = wireArtifacts();
   const artifacts: SessionManagerOptions["artifacts"] = artifactStorage && {
     collect: (request) => {
       const excluded = relativeDataDir(request.root, artifactStorage.dataDir);
-      return collectArtifacts({ ...request, excludeDirs: excluded === undefined ? [] : [excluded] });
+      return artifactApi.collect({ ...request, excludeDirs: excluded === undefined ? [] : [excluded] });
     },
-    snapshot: (request) => snapshotArtifact({ attachments: artifactStorage.attachments, ...request }),
+    snapshot: (request) => artifactApi.snapshot({ attachments: artifactStorage.attachments, ...request }),
   };
   const access = input.accessFile && {
     file: input.accessFile,

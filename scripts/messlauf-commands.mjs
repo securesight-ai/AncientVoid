@@ -5,8 +5,8 @@
 //
 //   LLAMA_KEY=… node scripts/messlauf-commands.mjs
 import { CommandContext } from "../packages/contracts/src/index.ts";
-import { planCommand } from "../packages/core/src/index.ts";
-import { DATA } from "../packages/core/test/modules/commands/eval-set.ts";
+import { planCommand } from "../apps/hub/src/features/commands/application/plan.ts";
+import { DATA } from "../apps/hub/test/features/commands/eval-set.ts";
 
 const overview = { page: "dashboard" };
 const inS1 = { page: "session", sessionId: "s1", hostId: "workstation", sessionRevision: 3 };
