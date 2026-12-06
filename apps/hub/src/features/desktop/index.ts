@@ -3,7 +3,7 @@ import { DesktopService } from "./application/desktop.service.ts";
 import type { DesktopFacade, DesktopOptions } from "./application/api.ts";
 import type { DesktopDb } from "./application/ports.ts";
 
-export type { DesktopFacade, DesktopOptions } from "./application/api.ts";
+export type { DesktopFacade } from "./application/api.ts";
 
 /** Genau ein Pflicht-Parameter (D4): alles, was das Feature braucht, kommt aus diesem einen Objekt. */
 export interface DesktopPorts {

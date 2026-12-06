@@ -3,7 +3,7 @@
  * Composition reicht den Griff weiter, und das Feature sieht nur die Zeilenzugriffe, die es tat-
  * sächlich tut. Kein Import aus `@ancientvoid/core` in einem Feature (P106 §3.5, G4).
  */
-export interface DesktopStatement {
+interface DesktopStatement {
   run(...params: unknown[]): unknown;
   get(...params: unknown[]): unknown;
   all(...params: unknown[]): unknown[];
