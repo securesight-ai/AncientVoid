@@ -24,6 +24,14 @@ diese Form). T106.42 war der erste Umzug mit einer geteilten Instanz: `get datab
   Kante in `packages/core/test/support/session-manager.ts` (nach dem Muster
   `skill-chain-double.ts` entkoppeln) und doppelte Hafen-Form (`HealthStorePort` in
   `route-context.ts` gegen `HealthStore` in `features/observability/application/ports.ts`).
+- T106.72 `connections` → `features/connections` (Zweig gepusht, PR folgt): Quelle (289 Z.) in
+  `infrastructure/{connections,custom-models}.store.ts`, öffentliche Typen in `application/api.ts`,
+  Hafen `SettingsStore` (kein Kern-Import), Fabrik `createConnectionsFeature({ settings })`,
+  Composition `wireConnections`. D1 sichtbar: `features/harness/.../harness.routes.ts` konstruiert
+  kein `CustomModelStore` mehr, sondern bekommt das Modellregister über `RouteContext`.
+  Tests: 4 Dateien unter `apps/hub/test/features/connections/` (6+6+7+3 = 22 Prüfungen grün),
+  `test/server.test.ts` 50 grün / 1 übersprungen, route-inventar-Guard grün, check:arch 0,
+  check:di OK, check:knip 0, check:core-migration exit=0, typecheck 0.
 - Nächste Kandidaten in M3: T106.43 `diagnostics` (Ports für `code`), T106.44 `harness`; dazu die
   fünf Knoten ohne Kernrest (`intents`, `plugins`, `prompt`, `prompt_packages`, `push`).
 

@@ -412,6 +412,7 @@ Lauf dort mit „wartet auf Mensch“.
 - [ ] **T106.53** Umzug `fabric` Teil 1 laut Schnittplan (domain und application). · Deps=Mensch:M4-fabric → AC-P106-6/7/8
 - [ ] **T106.54** Umzug `fabric` Teil 2 laut Schnittplan (infrastructure). → AC-P106-6/7/8
 - [ ] **T106.55** Umzug `fabric` Teil 3: presentation, Composition, Tests, Quelle löschen → `features/fabric`. · Umzug=fabric → AC-P106-5/6/7/8
+- [x] **T106.72** Umzug `connections` (289 Z., 4 Testdateien, 22 Prüfungen) → `features/connections`; Hafen `SettingsStore`, Modellregister über `RouteContext` (D1), Composition `wireConnections`. · Umzug=connections → AC-P106-5/6/7/8
 
 #### Welle 3
 

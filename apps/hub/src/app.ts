@@ -3,6 +3,7 @@ import type { ActionDefinition } from "@ancientvoid/contracts";
 import type { HostMetricsService, Pforte, PlayerBridge, OperationStore,
 } from "@ancientvoid/core";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
+import type { ConnectionsApi } from "./features/connections/application/api.ts";
 import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
@@ -71,6 +72,8 @@ export interface HubAppDeps {
   /** T7.10: attachments and hub settings (Gemini key). */
   attachments?: AttachmentStore;
   settings?: SettingsStore;
+  /** EPIC-P106 T106.71: Verbindungs-Registry und Modellregister aus der Composition (D1). */
+  connections?: ConnectionsApi;
   /** EPIC-P101 T101.14: verdrahtetes Vault-Feature; fehlt → 501. */
   vault?: VaultHttpRegistration;
   /** EPIC-P97 (ADR-0137): the secrets file — without it the route answers 501. */

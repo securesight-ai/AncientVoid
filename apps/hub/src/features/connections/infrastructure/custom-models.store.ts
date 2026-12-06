@@ -2,8 +2,9 @@ import { chmod, copyFile, mkdir, readFile, rename, writeFile } from "node:fs/pro
 import { existsSync } from "node:fs";
 import { dirname } from "node:path";
 import type { CustomModel, CustomModelInput, ModelOption, PiProviderInput } from "@ancientvoid/contracts";
+import type { ProviderWriteResult } from "../application/api.ts";
+import type { SettingsStore } from "../application/ports.ts";
 
-type Settings = { get(key: string): string | null; set(key: string, value: string | null): void };
 
 const KEY = "models.custom";
 
@@ -13,9 +14,9 @@ const KEY = "models.custom";
  * das Register ergänzt ihn nur (ADR-0054 §6: keine zweite Katalog-Wahrheit).
  */
 export class CustomModelStore {
-  private readonly settings: Settings;
+  private readonly settings: SettingsStore;
 
-  constructor(settings: Settings) {
+  constructor(settings: SettingsStore) {
     this.settings = settings;
   }
 
@@ -55,7 +56,6 @@ export class CustomModelStore {
   }
 }
 
-export type ProviderWriteResult = { ok: true; created: boolean; backup: string | null } | { ok: false; status: 409 | 422; detail: string };
 
 /**
  * Trägt einen Provider in die models.json von pi ein (dokumentiertes Schema, pi docs/models.md; pi lädt

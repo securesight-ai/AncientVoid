@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EndpointEntryInput, VoidWardenConnectionInput } from "@ancientvoid/contracts";
-import { ConnectionStore, HubDatabase, SettingsStore, probeEndpoint } from "../../../src/index.ts";
+import { HubDatabase, SettingsStore } from "@ancientvoid/core";
+import { createConnectionsFeature, probeEndpoint } from "../../../src/features/connections/index.ts";
 
 const vw = (over: Record<string, unknown> = {}) => VoidWardenConnectionInput.parse({ name: "Nyx Board", ...over });
 const ep = (over: Record<string, unknown> = {}) => EndpointEntryInput.parse({ name: "Gpubox", kind: "llm", baseUrl: "http://100.64.0.10:8100/v1", models: ["halogen-qwen"], ...over });
@@ -8,7 +9,7 @@ const ep = (over: Record<string, unknown> = {}) => EndpointEntryInput.parse({ na
 describe("ConnectionStore: VoidWarden-Verbindungen", () => {
   const make = () => {
     const settings = new SettingsStore(new HubDatabase(":memory:"));
-    return { settings, store: new ConnectionStore(settings) };
+    return { settings, store: createConnectionsFeature({ settings }).registry };
   };
 
   it("legt an, ändert, löscht — und überlebt einen Neustart (config-Tabelle, K7)", () => {
@@ -18,7 +19,7 @@ describe("ConnectionStore: VoidWarden-Verbindungen", () => {
     expect(store.listVoidWarden().map((e) => e.name)).toEqual(["Nyx Board", "Kiosk Handy"]);
 
     // Neustart: gleiche Persistenz, neuer Store.
-    const reopened = new ConnectionStore(settings);
+    const reopened = createConnectionsFeature({ settings }).registry;
     expect(reopened.listVoidWarden()).toHaveLength(2);
     expect(reopened.listVoidWarden()[1]).toMatchObject({ name: "Kiosk Handy", endpoint: "http://pixel:8080", tokenLabel: "agent:vw-bbbbbbbb" });
 
@@ -33,7 +34,7 @@ describe("ConnectionStore: VoidWarden-Verbindungen", () => {
 describe("ConnectionStore: Endpoints", () => {
   const make = () => {
     const settings = new SettingsStore(new HubDatabase(":memory:"));
-    return { settings, store: new ConnectionStore(settings) };
+    return { settings, store: createConnectionsFeature({ settings }).registry };
   };
 
   it("speichert den API-Schlüssel nur als Hash — Klartext erscheint nie in der Konfiguration", () => {

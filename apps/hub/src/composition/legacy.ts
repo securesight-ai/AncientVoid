@@ -19,6 +19,7 @@ import { resolve, dirname } from "node:path";
 import type { WorkerRunner, DiscoverySource } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import type { Startable, Stoppable } from "./lifecycle.ts";
+import { wireConnections } from "./connections.ts";
 import { wireVault } from "./vault.ts";
 import { wireIdentity } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
@@ -274,6 +275,8 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // T7.10 + EPIC-P67 T67.3: Settings müssen vor dem SessionManager stehen —
   // dessen Main-Sync-Resolver (Stufe 1, ADR-0088) liest sie je Session-Start.
   const settings = new SettingsStore(db);
+  // EPIC-P106 T106.71: Registry und Modellregister entstehen hier, nicht in den Routen (D1).
+  const connections = wireConnections({ settings });
   const vault = wireVault({
     db,
     dataDir,
@@ -753,6 +756,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     approvals,
     attachments,
     settings,
+    connections,
     vault,
     mainSync: mainSyncService,
     push,

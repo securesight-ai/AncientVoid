@@ -2,43 +2,24 @@ import { createHash, randomUUID } from "node:crypto";
 import {
   CONNECTION_PROBE_TIMEOUT_MS,
   type EndpointEntryInput,
-  type EndpointEntryView,
   type EndpointProbe,
   type VoidWardenConnectionInput,
 } from "@ancientvoid/contracts";
 
-type Settings = { get(key: string): string | null; set(key: string, value: string | null): void };
+import type { SettingsStore } from "../application/ports.ts";
+import type { StoredEndpoint, StoredVoidWarden } from "../application/api.ts";
 
 const VOIDWARDEN_KEY = "connections.voidwarden";
 const ENDPOINTS_KEY = "connections.endpoints";
 
-/** Gespeicherte VoidWarden-Instanz — das Token selbst kennt nur die Token-Tabelle (als Hash). */
-interface StoredVoidWarden {
-  id: string;
-  name: string;
-  endpoint?: string;
-  tokenLabel: string;
-  createdAt: string;
-}
 
-/** Gespeicherter Endpoint — vom Schlüssel liegt hier nur der sha256-Hash, nie der Klartext. */
-interface StoredEndpoint {
-  id: string;
-  name: string;
-  kind: EndpointEntryView["kind"];
-  baseUrl: string;
-  apiKeyHash: string | null;
-  models: string[];
-  createdAt: string;
-  probe: EndpointProbe | null;
-}
 
 /** sha256 eines Secrets — dieselbe Form wie hashToken (identity), lokal gehalten, weil Module einander nicht importieren (ADR-0020). */
 function hashSecret(secret: string): string {
   return createHash("sha256").update(secret).digest("hex");
 }
 
-function readList<T>(settings: Settings, key: string): T[] {
+function readList<T>(settings: SettingsStore, key: string): T[] {
   try {
     const raw = JSON.parse(settings.get(key) ?? "[]") as T[];
     return Array.isArray(raw) ? raw : [];
@@ -57,9 +38,9 @@ function readList<T>(settings: Settings, key: string): T[] {
  * Secrets.
  */
 export class ConnectionStore {
-  private readonly settings: Settings;
+  private readonly settings: SettingsStore;
 
-  constructor(settings: Settings) {
+  constructor(settings: SettingsStore) {
     this.settings = settings;
   }
 

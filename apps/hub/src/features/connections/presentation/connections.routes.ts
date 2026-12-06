@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { chmodSync, closeSync, existsSync, openSync, readFileSync, writeSync } from "node:fs";
 import { z } from "zod";
 import { EndpointEntryInput, VoidWardenConnectionInput, CONNECTIONS_MAX_ENDPOINTS, CONNECTIONS_MAX_VOIDWARDEN } from "@ancientvoid/contracts";
-import { ConnectionStore, probeEndpoint, type StoredEndpoint, type StoredVoidWarden } from "@ancientvoid/core";
+import type { StoredEndpoint, StoredVoidWarden } from "../application/api.ts";
 import type { RouteContext } from "../../../route-context.ts";
 
 /**
@@ -17,7 +17,8 @@ import type { RouteContext } from "../../../route-context.ts";
  */
 export function registerConnectionRoutes(app: FastifyInstance, ctx: RouteContext): void {
   const { deps } = ctx;
-  if (!deps.settings) {
+  const conn = deps.connections;
+  if (!conn) {
     for (const [method, path] of [
       ["GET", "/api/connections"],
       ["POST", "/api/connections/voidwarden"],
@@ -34,7 +35,7 @@ export function registerConnectionRoutes(app: FastifyInstance, ctx: RouteContext
     return;
   }
 
-  const store = new ConnectionStore(deps.settings);
+  const store = conn.registry;
   /** Frisch aus der Token-Tabelle — last_used_at ändert sich mit jeder VoidWarden-Meldung. */
   const lastSeenOf = (label: string): string | null => deps.tokens.list().find((t) => t.label === label)?.lastUsedAt ?? null;
   /** Eigenes read-only-Token pro Verbindung (actorKind „agent“: lesen ja, lenken nein). */
@@ -167,7 +168,7 @@ export function registerConnectionRoutes(app: FastifyInstance, ctx: RouteContext
     if (!id.success) return reply.code(400).send({ error: "ungültige Id" });
     const entry = store.listEndpoints().find((e) => e.id === id.data);
     if (!entry) return reply.code(404).send({ error: "unbekannter Endpoint" });
-    const probe = await probeEndpoint(entry.baseUrl);
+    const probe = await conn.probe(entry.baseUrl);
     return { endpoint: endpointView(store.recordProbe(id.data, probe)!) };
   });
 }

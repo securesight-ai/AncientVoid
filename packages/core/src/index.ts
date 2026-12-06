@@ -19,7 +19,6 @@ export * from "./modules/browser/index.ts";
 export * from "./modules/devices/index.ts";
 export * from "./modules/gatekeeper/index.ts";
 export * from "./modules/push/index.ts";
-export * from "./modules/connections/index.ts";
 export * from "./modules/knowledge/index.ts";
 export * from "./modules/media/index.ts";
 export * from "./modules/player/index.ts";

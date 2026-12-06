@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { CustomModelStore, probeHarnesses, HARNESS_CATALOG, spawnProbeRunner, writePiProvider } from "@ancientvoid/core";
+import { probeHarnesses, HARNESS_CATALOG, spawnProbeRunner } from "@ancientvoid/core";
 import { classifyProviderError, CustomModelInput, PiProviderInput, isLoopAdapter, type ModelOption } from "@ancientvoid/contracts";
 import type { RouteContext } from "../../../route-context.ts";
 
@@ -29,7 +29,8 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: RouteContext): 
   // harness runs when a session names none.
   // ADR-0060: eigene Modelle aus dem Hub-Register kommen zum Katalog des Adapters dazu (`customIds`
   // sagt der PWA, welche); nur Adapter mit Modellwahl (`modelChoice: "start"`) bekommen sie angezeigt.
-  const custom = new CustomModelStore(deps.settings ?? { get: () => null, set: () => undefined });
+  // EPIC-P106 T106.71 (D1): kein Feature-Import — das Modellregister kommt über die Composition.
+  const custom = deps.connections?.models;
   const modelCache = new Map<string, { at: number; models: ModelOption[] | null }>();
   app.get("/api/adapters/:id/models", async (req, reply) => {
     const { id } = req.params as { id: string };
@@ -38,7 +39,7 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: RouteContext): 
     const defaultModel = typeof registered.config?.model === "string" ? registered.config.model : null;
     const respond = (catalog: ModelOption[] | null) => {
       const hasChoice = registered.capabilities.features?.modelChoice === "start";
-      if (!hasChoice) return { adapterId: id, models: catalog, defaultModel, customIds: [] as string[] };
+      if (!hasChoice || !custom) return { adapterId: id, models: catalog, defaultModel, customIds: [] as string[] };
       const merged = custom.merge(id, catalog);
       return { adapterId: id, models: merged.models.length > 0 ? merged.models : null, defaultModel, customIds: merged.customIds };
     };
@@ -64,9 +65,10 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: RouteContext): 
     }
     return true;
   };
-  app.get("/api/models/custom", async () => ({ items: custom.list() }));
+  app.get("/api/models/custom", async () => ({ items: custom?.list() ?? [] }));
   app.post("/api/models/custom", async (req, reply) => {
     if (!humanOnly(req, reply)) return;
+    if (!custom) return reply.code(501).send({ error: "Modellregister nicht konfiguriert" });
     const parsed = CustomModelInput.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues[0]?.message ?? "ungültige Eingabe" });
     return { ok: true, model: custom.add(parsed.data) };
@@ -74,7 +76,7 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: RouteContext): 
   app.delete("/api/models/custom", async (req, reply) => {
     if (!humanOnly(req, reply)) return;
     const id = (req.query as { id?: string }).id;
-    if (!id || !custom.remove(id)) return reply.code(404).send({ error: "kein solches eigenes Modell" });
+    if (!id || !custom?.remove(id)) return reply.code(404).send({ error: "kein solches eigenes Modell" });
     return { ok: true };
   });
   // Provider in pi's models.json (ADR-0060) — pi reloads the file when /model opens. Other harnesses:
@@ -88,12 +90,13 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: RouteContext): 
     const body = req.body as { replace?: boolean } & Record<string, unknown>;
     const parsed = PiProviderInput.safeParse(body);
     if (!parsed.success) return reply.code(400).send({ error: `${parsed.error.issues[0]?.path.join(".") ?? ""} ${parsed.error.issues[0]?.message ?? "ungültige Eingabe"}`.trim() });
+    if (!deps.connections) return reply.code(501).send({ error: "Verbindungen nicht konfiguriert" });
     const file = join(process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent"), "models.json");
-    const result = await writePiProvider(file, parsed.data, { replace: body.replace === true });
+    const result = await deps.connections.writePi(file, parsed.data, { replace: body.replace === true });
     if (!result.ok) return reply.code(result.status).send({ error: result.detail });
     modelCache.delete(id);
     // The new provider's models are offered right away, also in the hub's own register view.
-    for (const m of parsed.data.models) custom.add({ id: `${parsed.data.name}/${m.id}`, ...(m.name ? { label: m.name } : {}), adapters: [id] });
+    for (const m of parsed.data.models) custom?.add({ id: `${parsed.data.name}/${m.id}`, ...(m.name ? { label: m.name } : {}), adapters: [id] });
     return { ok: true, created: result.created, backup: result.backup };
   });
 

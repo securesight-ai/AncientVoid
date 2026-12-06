@@ -3,13 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PiProviderInput } from "@ancientvoid/contracts";
-import { HubDatabase, SettingsStore, CustomModelStore, writePiProvider } from "../../../src/index.ts";
+import { HubDatabase, SettingsStore } from "@ancientvoid/core";
+import { createConnectionsFeature, writePiProvider } from "../../../src/features/connections/index.ts";
 
 const provider = (over: Record<string, unknown> = {}) =>
   PiProviderInput.parse({ name: "gpubox", baseUrl: "http://100.64.0.10:8100/v1", apiKey: "$GPUBOX_KEY", models: [{ id: "halogen-qwen", name: "Halogen Qwen", contextWindow: 131072, reasoning: true }], ...over });
 
 describe("Register eigener Modelle (ADR-0060)", () => {
-  const store = () => new CustomModelStore(new SettingsStore(new HubDatabase(":memory:")));
+  const store = () => createConnectionsFeature({ settings: new SettingsStore(new HubDatabase(":memory:")) }).models;
 
   it("ergänzt den Katalog, ohne einen Eintrag des Adapters zu überdecken", () => {
     const s = store();
