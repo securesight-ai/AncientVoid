@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync, utimesSync } from "
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ARTIFACTS_MAX } from "@ancientvoid/contracts";
-import { collectArtifacts, namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../../../../../packages/core/src/modules/artifacts/index.ts";
+import { collectArtifacts, namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../../../src/composition/artifacts.ts";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==", "base64");
 const ALT = new Date("2026-01-01T00:00:00Z");

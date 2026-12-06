@@ -18,7 +18,6 @@ import {
   defaultOpencodeDataDir,
   deriveTurnMetrics,
   filterDiscovered,
-  namedPathsOfText,
   notificationFor,
   notificationHorizonCutoff,
   MainSyncEngine,
@@ -33,7 +32,6 @@ import {
   readEvaluation,
   refuseSpec,
   refuseSteer,
-  relativeHint,
   resolveMainBranch,
   resolveManifest,
   resolveSkillChain,
@@ -42,12 +40,12 @@ import {
   TurnMetricStore,
   WorkspaceRuntime,
   withSkillChain,
-  writtenPathsOfToolUse,
   type EventStore,
   type HubDatabase,
   type OperationsJournal,
   type SessionCollaborators,
 } from "@ancientvoid/core";
+import { namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../features/artifacts/infrastructure/collect.ts";
 
 /**
  * EPIC-P106 T106.4 Teil 3b (Weg B1): was die Bindung fertig braucht.
@@ -56,6 +54,7 @@ import {
  * nicht zweimal existieren.
  */
 export interface SessionCollaboratorBindings {
+
   db: HubDatabase;
   events: EventStore;
   operations: OperationsJournal;

@@ -5,6 +5,7 @@
  */
 import { fileURLToPath } from "node:url";
 import { createSessionCollaborators } from "./session-collaborators.ts";
+import { wireArtifacts } from "./artifacts.ts";
 import type {
   HubNotification,
   MainSyncSettings,
@@ -15,9 +16,7 @@ import {
   OperationStore,
   SessionsService,
   buildSessionSummary,
-  collectArtifacts,
   shellWord,
-  snapshotArtifact,
   type AttachmentStore,
   type AdapterRegistry,
   type ApprovalService,
@@ -73,12 +72,13 @@ export interface WiredSessions {
  */
 export function wireSessions(input: WireSessionsInput): WiredSessions {
   const artifactStorage = input.artifactStorage;
+  const artifactApi = wireArtifacts();
   const artifacts: SessionManagerOptions["artifacts"] = artifactStorage && {
     collect: (request) => {
       const excluded = relativeDataDir(request.root, artifactStorage.dataDir);
-      return collectArtifacts({ ...request, excludeDirs: excluded === undefined ? [] : [excluded] });
+      return artifactApi.collect({ ...request, excludeDirs: excluded === undefined ? [] : [excluded] });
     },
-    snapshot: (request) => snapshotArtifact({ attachments: artifactStorage.attachments, ...request }),
+    snapshot: (request) => artifactApi.snapshot({ attachments: artifactStorage.attachments, ...request }),
   };
   const access = input.accessFile && {
     file: input.accessFile,

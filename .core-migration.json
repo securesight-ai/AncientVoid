@@ -77,6 +77,7 @@
     "packages/core/test/modules/access/access-hint.test.ts",
     "packages/core/test/modules/access/access-notices.test.ts",
     "packages/core/test/modules/approvals/operations.test.ts",
+    "packages/core/test/modules/artifacts/collect.test.ts",
     "packages/core/test/modules/artifacts/snapshot.test.ts",
     "packages/core/test/modules/artifacts/turn-end.test.ts",
     "packages/core/test/modules/commands/commands.test.ts",

@@ -12,7 +12,7 @@
  * (Datadir im Arbeitsordner). Ablage der Zahlen: docs/messlauf/ (Skill messlauf).
  * Exit 0 = Budget gehalten (p95 unter ARTIFACT_SCAN_BUDGET_MS), 1 = überschritten, 2 = Fehler.
  */
-import { collectArtifacts } from "../packages/core/src/modules/artifacts/collect.ts";
+import { collectArtifacts } from "../apps/hub/src/features/artifacts/infrastructure/collect.ts";
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {

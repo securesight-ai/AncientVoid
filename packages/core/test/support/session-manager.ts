@@ -29,7 +29,6 @@ import {
   defaultOpencodeDataDir,
   deriveTurnMetrics,
   filterDiscovered,
-  namedPathsOfText,
   notificationFor,
   notificationHorizonCutoff,
   measureEvaluationPhase,
@@ -41,12 +40,10 @@ import {
   readEvaluation,
   refuseSpec,
   refuseSteer,
-  relativeHint,
   resolveSkillChain,
   secretHold,
   TurnMetricStore,
   withSkillChain,
-  writtenPathsOfToolUse,
   type EventStore,
   type HubDatabase,
   type OperationsJournal,
@@ -80,12 +77,19 @@ function testWorkspaceCollaborators(db: HubDatabase, events: EventStore): Sessio
   };
 }
 
-export function testSessionCollaborators(db: HubDatabase, events: EventStore, operations: OperationsJournal): SessionCollaborators {
+export function testSessionCollaborators(
+  db: HubDatabase,
+  events: EventStore,
+  operations: OperationsJournal,
+  artifactHelpers?: Partial<SessionCollaborators["artifacts"]>,
+): SessionCollaborators {
   return {
     discovery: { dedupeDiscovered, filterDiscovered, pageDiscovered, defaultOpencodeDataDir, readOpenCodeMirrorDelta },
     skills: { resolveSkillChain, withSkillChain },
     notifications: { notificationHorizonCutoff, notificationFor, projectName, parseNotificationAction, parseNotificationParams },
-    artifacts: { namedPathsOfText, writtenPathsOfToolUse, relativeHint },
+    // EPIC-P106 T106.17: die Helfer wohnen im Feature `artifacts` (apps/hub), das core nicht
+    // importieren darf. Tests, die ihr Verhalten prüfen, reichen sie über artifactHelpers nach.
+    artifacts: { namedPathsOfText: () => [], writtenPathsOfToolUse: () => [], relativeHint: () => null, ...artifactHelpers },
     harness: { refuseSteer, refuseSpec },
     access: { secretHold, accessHint, notices: (options) => new AccessNotices(options) },
     runs: { turnMetrics: (db) => new TurnMetricStore(db), deriveTurnMetrics, readEvaluation, measureEvaluationPhase },
@@ -96,6 +100,8 @@ export function testSessionCollaborators(db: HubDatabase, events: EventStore, op
 
 export type TestSessionManagerOptions = Omit<SessionManagerOptions, "collaborators"> & {
   collaborators?: SessionManagerOptions["collaborators"];
+  /** Die realen artifacts-Helfer aus dem Feature — für Tests, die ihr Verhalten prüfen (T106.17). */
+  artifactHelpers?: Partial<SessionCollaborators["artifacts"]>;
 };
 
 export function createSessionManager(opts: TestSessionManagerOptions): SessionManager {
@@ -103,6 +109,6 @@ export function createSessionManager(opts: TestSessionManagerOptions): SessionMa
   const operations = new OperationStore(opts.db);
   return new SessionManager({
     ...opts,
-    collaborators: opts.collaborators ?? testSessionCollaborators(opts.db, opts.events, operations),
+    collaborators: opts.collaborators ?? testSessionCollaborators(opts.db, opts.events, operations, opts.artifactHelpers),
   });
 }

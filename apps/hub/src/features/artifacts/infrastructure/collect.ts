@@ -11,8 +11,7 @@ import {
   type ArtifactOrigin,
   type ArtifactRef,
 } from "@ancientvoid/contracts";
-import { fileMeta, resolveFile } from "../code/index.ts";
-import type { SnapshotResult } from "./snapshot.ts";
+import type { OrdnerDateien } from "../application/ports.ts";
 
 /**
  * EPIC-P92 (ADR-0130): was hat ein Zug im Arbeitsordner erzeugt? Reine
@@ -35,6 +34,8 @@ const GIT_TIMEOUT_MS = 5000;
 const GIT_MAX_BUFFER = 16 * 1024 * 1024;
 
 export interface CollectArtifactsInput {
+  /** EPIC-P106 T106.17: Arbeitsordner-Port (core-Modul `code`), gebunden in composition/artifacts.ts. */
+  files: OrdnerDateien;
   root: string;
   sessionId: string;
   /** Zugfenster: nur Dateien mit `mtime` in `[sinceMs, untilMs]` gelten als „gefunden". */
@@ -52,13 +53,6 @@ export interface CollectArtifactsInput {
   maxFiles?: number;
   /** Wurzelrelative Ordner, die nicht durchsucht werden — z. B. der Datadir des Hubs, liegt er im Arbeitsordner. */
   excludeDirs?: readonly string[];
-}
-
-/** Was die Session-Laufzeit braucht: suchen und sichern. Sie kennt nur diesen Hafen, nicht das Modul. */
-export interface ArtifactCollector {
-  collect(input: CollectArtifactsInput): Promise<CollectArtifactsResult>;
-  /** EPIC-P92: ein Ergebnis dauerhaft sichern — fehlt, wenn der Hub keinen Anhang-Speicher hat. */
-  snapshot?(input: { sessionId: string; root: string; path: string; name?: string }): Promise<SnapshotResult>;
 }
 
 export interface CollectArtifactsResult {
@@ -285,11 +279,11 @@ export async function collectArtifacts(input: CollectArtifactsInput): Promise<Co
   const shown = candidates.slice(0, ARTIFACTS_MAX);
   const artifacts: ArtifactRef[] = [];
   for (const candidate of shown) {
-    const file = await resolveFile(input.root, candidate.path);
+    const file = await input.files.resolveFile(input.root, candidate.path);
     if (!file) continue;
     const hash = file.size <= ARTIFACT_HASH_MAX_BYTES ? await sha256Of(file.real) : null;
     if (hash && knownHashes.has(hash) && candidate.origin !== "named") continue;
-    const meta = await fileMeta(input.root, candidate.path, { kind: "session", sessionId: input.sessionId, root: input.root, branch: null, head: null, base: null });
+    const meta = await input.files.fileMeta(input.root, candidate.path, { kind: "session", sessionId: input.sessionId, root: input.root, branch: null, head: null, base: null });
     if (!meta) continue;
     artifacts.push({
       name: candidate.path.split("/").pop() ?? candidate.path,
