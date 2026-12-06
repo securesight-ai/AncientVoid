@@ -1,10 +1,11 @@
-import type { HubDatabase, TokenService } from "@ancientvoid/core";
+import type { HubDatabase } from "@ancientvoid/core";
 import { createFleetFeature, type FleetApi, type FleetFeature } from "../features/fleet/index.ts";
 import { FleetStore } from "../features/fleet/infrastructure/fleet-store.ts";
+import type { TokenServiceApi } from "../features/identity/application/api.ts";
 
 export interface WireFleetInput {
   db: HubDatabase;
-  tokens: TokenService;
+  tokens: TokenServiceApi;
   /** Ein mitgegebener Store (Tests injizieren `fleet` in createHubApp) wird gewrappt statt neu gebaut. */
   api?: FleetApi;
 }

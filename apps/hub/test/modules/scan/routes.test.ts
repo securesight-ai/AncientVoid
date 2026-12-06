@@ -3,12 +3,13 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, ScanService, TokenService, OperationStore, } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, ScanService, OperationStore } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager, testSessionCollaborators } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 /**
@@ -111,7 +112,7 @@ describe("Pentest-Routen (/api/pentest)", () => {
       await scan.load();
     }
     app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
-      tokens,
+      db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots: [dir],

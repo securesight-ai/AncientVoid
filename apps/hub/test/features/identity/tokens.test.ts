@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { DISPLAY_ANSWER_CAPABILITY } from "@ancientvoid/contracts";
-import { HubDatabase, TokenService } from "../../../src/index.ts";
+import { HubDatabase } from "../../../../../packages/core/src/index.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hashToken } from "../../../src/features/identity/application/token-hash.ts";
 
 /** EPIC-P43 T43.10 (ADR-0066): Fähigkeiten hängen am einzelnen Token, Standard aus. */
 describe("token capabilities (ADR-0066)", () => {
@@ -58,5 +60,19 @@ describe("token prefix (EPIC-P62 T62.2)", () => {
     );
     expect(tokens.verify(legacy)).toBe(true);
     expect(tokens.identify(legacy)?.label).toBe("altgeraet");
+  });
+});
+
+/** Aus `packages/core/test/platform/db.test.ts` herübergezogen (T106.42): die Tabelle speichert
+ *  nie den Klartext — der Kern des Token-Schutzes. */
+describe("device_tokens: Speichert nur Hashes", () => {
+  it("vergleicht den gespeicherten Wert mit hashToken und hält den Klartext draußen", () => {
+    const db = new HubDatabase(":memory:");
+    const tokens = new TokenService(db);
+    const { token } = tokens.issue("phone");
+    const stored = db.prepare("SELECT token_hash FROM device_tokens").all() as { token_hash: string }[];
+    expect(stored[0]!.token_hash).toBe(hashToken(token));
+    expect(stored[0]!.token_hash).not.toContain(token);
+    db.close();
   });
 });

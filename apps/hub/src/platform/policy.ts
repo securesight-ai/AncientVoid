@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { isLoopAdapter, policyFor, LOOP_ARG, type PolicyDecision, type PolicyOperation } from "@ancientvoid/contracts";
-import type { TokenService } from "@ancientvoid/core";
+import type { TokenServiceApi } from "../features/identity/application/api.ts";
 import { extractToken } from "./auth.ts";
 
 /**
@@ -126,7 +126,7 @@ declare module "fastify" {
   }
 }
 
-export function policyHook(tokens: TokenService) {
+export function policyHook(tokens: TokenServiceApi) {
   return async (req: FastifyRequest, reply: FastifyReply) => {
     if (!req.url.startsWith("/api/")) return;
     const token = extractToken(req);

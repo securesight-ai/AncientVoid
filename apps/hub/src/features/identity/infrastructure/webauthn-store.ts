@@ -1,4 +1,5 @@
-import type { HubDatabase } from "../../platform/index.ts";
+import type { IdentityDb } from "../application/ports.ts";
+import type { StoredCredential, WebAuthnStoreApi } from "../application/api.ts";
 
 /**
  * T2.5: pure persistence for WebAuthn credentials/challenges — no crypto
@@ -8,18 +9,10 @@ import type { HubDatabase } from "../../platform/index.ts";
  * only ever sees already-verified data or opaque challenge strings.
  */
 
-export interface StoredCredential {
-  deviceLabel: string;
-  credentialId: string;
-  publicKey: string; // base64url-encoded COSE public key
-  counter: number;
-  createdAt: string;
-}
+export class WebAuthnStore implements WebAuthnStoreApi {
+  private readonly db: IdentityDb;
 
-export class WebAuthnStore {
-  private readonly db: HubDatabase;
-
-  constructor(db: HubDatabase) {
+  constructor(db: IdentityDb) {
     this.db = db;
   }
 

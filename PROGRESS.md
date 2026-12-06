@@ -12,6 +12,9 @@ Belegen abgehakt (PR #844) — K3 in `scripts/epic-status.mjs` verlangt genau di
   (Ports `OrdnerDateien`, `AnhangAblage`; verify + gate + alle vier e2e-pr-Shards grün).
 - T106.25 `skills` → `features/skills`, PR https://github.com/securesight-ai/AncientVoid/pull/845
   (`check:core-migration --moved skills` OK Regeln 1–6; 30 Feature-Tests + 47 Sessions-Tests grün).
+- T106.42 `identity` → `features/identity`, PR https://github.com/securesight-ai/AncientVoid/pull/847
+  (`check:core-migration --moved identity` OK Regeln 1–6; 6 Token-Tests + 50 server-Tests grün;
+  `get database()` geflogen — die Composition besitzt die eine DB und reicht sie als `db` an Routen).
 
 **Entscheidungen (gelten für die folgenden Umzüge):**
 1. **Geteilte Instanzen: Weg B1** — `composition/` erzeugt sie einmal und reicht sie weiter;

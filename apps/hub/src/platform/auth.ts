@@ -1,6 +1,7 @@
 import { BRIDGE_TOKEN_PREFIX, COMPANION_TOKEN_PREFIX, DISPLAY_TOKEN_PREFIX, FLEET_TOKEN_PREFIX, bridgeTokenAllows, companionTokenAllows, displayTokenAllows, isFleetRoutable } from "@ancientvoid/contracts";
 import type { FastifyRequest, FastifyReply } from "fastify";
-import { hashToken, type TokenService } from "@ancientvoid/core";
+import type { TokenServiceApi } from "../features/identity/application/api.ts";
+import { hashToken } from "../features/identity/application/token-hash.ts";
 
 /**
  * Auth (PRD §8): Tailnet-only deployment, device-token bearer auth.
@@ -8,7 +9,7 @@ import { hashToken, type TokenService } from "@ancientvoid/core";
  * identity headers injected by `tailscale serve` — direct LAN hits bounce.
  */
 export interface AuthOptions {
-  tokens: TokenService;
+  tokens: TokenServiceApi;
   enforceTailnetIdentity: boolean;
 }
 

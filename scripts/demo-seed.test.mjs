@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, MediaJobs, TokenService } from "@ancientvoid/core";
+import {AdapterRegistry, AttachmentStore, EventStore, HubDatabase, MediaJobs} from "@ancientvoid/core";
 import { FleetStore } from "../apps/hub/src/features/fleet/infrastructure/fleet-store.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
@@ -10,6 +10,7 @@ import { createHubApp } from "../apps/hub/src/app.ts";
 import { createSessionsFeature } from "../apps/hub/src/features/sessions/index.ts";
 import { buildDemoWorkspace, seedDemoHub, DEMO_PROJECTS, DEMO_HOSTS } from "./demo-seed.ts";
 import { createSessionManager } from "../packages/core/test/support/session-manager.ts";
+import { wireIdentity } from "../apps/hub/src/composition/identity.ts";
 
 /** EPIC-P62 T62.3 (AC-P62-6): der Seed erzeugt ausschließlich Allowlist-
  * Werte — Projekte, Hosts, Prompts. Der Test ist der Maßstab, nicht die
@@ -31,11 +32,11 @@ describe("demo-seed (EPIC-P62 T62.3)", () => {
                                             adapters: registry,
                                             workers: new ProcessRunner(),
                                           });
-      const tokens = new TokenService(db);
+      const tokens = wireIdentity(db).tokens;
       const { token } = tokens.issue("demo-camera");
       const fleet = new FleetStore(db, tokens);
       const media = new MediaJobs(db, { dir: join(root, "media"), attachments: new AttachmentStore(db, join(root, "att")), log: () => undefined });
-      const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "demo-hub", fleet, media: { media, capabilities: { stt: false, summary: false, vision: false } } });
+      const app = await createHubApp({ db, session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "demo-hub", fleet, media: { media, capabilities: { stt: false, summary: false, vision: false } } });
 
       const created = await seedDemoHub(app, token, fleet, sessions, workspace);
       expect(created).toHaveLength(4);

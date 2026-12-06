@@ -20,6 +20,7 @@ import type { WorkerRunner, DiscoverySource } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import type { Startable, Stoppable } from "./lifecycle.ts";
 import { wireVault } from "./vault.ts";
+import { wireIdentity } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import {
   Gatekeeper,
@@ -38,8 +39,6 @@ import {
   HubDatabase,
   acquireHubPidLock,
   SessionTextIndex,
-  TokenService,
-  WebAuthnStore,
   WorktreeManager,
   createJsonLogger,
   LoopRegistry,
@@ -185,7 +184,8 @@ export async function wireLegacy(): Promise<LegacyComposition> {
 
   const db = new HubDatabase(resolve(dataDir, "hub.db"));
   const store = new EventStore(dataDir);
-  const tokens = new TokenService(db);
+  // EPIC-P106 T106.42: Token und WebAuthn sind ein Feature-Paar auf derselben Datenbank.
+  const identity = wireIdentity(db);
 
   // Worker runner: config.workerRunner, with a process fallback when tmux
   // is asked for but missing.
@@ -339,7 +339,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       approvals,
       timeoutMs: config.toolApprovalTimeoutMs,
       ...(config.toolApprovals === "auto" ? { autoApprove: true } : {}),
-      bridge: createPermissionBridge({ tokens, hubUrl: `http://${loopHost}:${config.server.port}`, dir: resolve(dataDir, "bridges") }),
+      bridge: createPermissionBridge({ tokens: identity.tokens, hubUrl: `http://${loopHost}:${config.server.port}`, dir: resolve(dataDir, "bridges") }),
       ...(gatekeeper ? { gatekeeper } : {}),
     },
     aiTitles: assistantModel ?? null,
@@ -718,11 +718,11 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     session: sessions,
     sessionsFeature,
     operations,
-    sessionAuth: wireSessionAuth(tokens),
+    sessionAuth: wireSessionAuth(identity.tokens),
     browser,
     devices,
     ...(player.player ? { player: player.player } : {}),
-    tokens,
+    tokens: identity.tokens,
     registry,
     // EPIC-P36 / ADR-0055: Review-Notizen — Journal+Snapshot unter dataDir/reviews.
     reviews: new ReviewStore(resolve(dataDir, "reviews")),
@@ -737,7 +737,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       ...(config.forge.gitlab.tokenFile ? { tokenFile: config.forge.gitlab.tokenFile } : {}),
     }),
     auth: {
-      tokens,
+      tokens: identity.tokens,
       enforceTailnetIdentity: config.server.enforceTailnetIdentity,
     },
     ...(config.server.pwaDir ? { pwaDir: resolve(config.server.pwaDir) } : {}),
@@ -760,11 +760,11 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     workerRunnerKind: runner.kind,
     store,
     metrics,
-    startedAt,
+    db, startedAt,
     // T2.5: always real and reachable, same reasoning as `approvals`
     // above — see HubConfig.webauthn's doc comment for why the shipped
     // rpId/origin defaults only work for local dev.
-    webauthn: { store: new WebAuthnStore(db), config: config.webauthn },
+    webauthn: { store: identity.webauthn, config: config.webauthn },
     discoverySources: discoverySources(config, claudeLive),
     claudeLive,
     hostId: config.hostId ?? toHostId(hostname()),

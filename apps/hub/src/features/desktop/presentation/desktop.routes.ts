@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { COMPANION_TOKEN_PREFIX, CompanionStateReport, DesktopActionRequest, DesktopResult } from "@ancientvoid/contracts";
-import type { DesktopService, TokenService } from "@ancientvoid/core";
+import type { DesktopService } from "@ancientvoid/core";
 import { extractToken } from "../../../platform/auth.ts";
 
 /**
@@ -8,7 +8,15 @@ import { extractToken } from "../../../platform/auth.ts";
  * companion's (its token reaches nothing else, see auth); the rest is the
  * person's: see the PCs and their focus, ask for text to be typed, cancel.
  */
-export function registerDesktopRoutes(app: FastifyInstance, deps: { desktop: DesktopService; tokens: TokenService }): void {
+/**
+ * EPIC-P106 T106.42 (D1): kein Feature-Import — die Route braucht nur die Zuordnung eines Tokens
+ * zum Gerätenamen (für die Besitzer-Anzeige).
+ */
+interface TokenZuordnung {
+  identify(token: string): { label: string } | null;
+}
+
+export function registerDesktopRoutes(app: FastifyInstance, deps: { desktop: DesktopService; tokens: TokenZuordnung }): void {
   const label = (req: FastifyRequest) => {
     const token = extractToken(req);
     return (token ? deps.tokens.identify(token)?.label : null) ?? "";

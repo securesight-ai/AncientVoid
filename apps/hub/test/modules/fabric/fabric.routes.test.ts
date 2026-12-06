@@ -8,7 +8,6 @@ import {
   EventStore,
   FabricService,
   HubDatabase,
-  TokenService,
   createFabricProjectRecord,
 } from "@ancientvoid/core";
 import { FABRIC_SCHEMA_VERSION, FactoryContract, ProjectSpec, TaskSpec } from "@ancientvoid/contracts";
@@ -17,6 +16,7 @@ import { createHubApp } from "../../../src/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 
 const sha = (n = 1) => n.toString(16).padStart(40, "0");
@@ -110,7 +110,7 @@ describe("EPIC-P96 T96.11: Fabric HTTP Observability", () => {
       }),
     );
     app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
-      tokens,
+      db, tokens,
       registry: new AdapterRegistry(),
       auth: { tokens, enforceTailnetIdentity: false },
       store,

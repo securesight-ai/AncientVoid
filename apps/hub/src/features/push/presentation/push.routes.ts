@@ -1,11 +1,19 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { PushSubscribeInput } from "@ancientvoid/contracts";
-import type { PushService, TokenService } from "@ancientvoid/core";
+import type { PushService } from "@ancientvoid/core";
 import { extractToken } from "../../../platform/auth.ts";
 
 /** T8.3 (ADR-0026): Web Push — switch, subscriptions, test. */
-export function registerPushRoutes(app: FastifyInstance, deps: { push: PushService; tokens: TokenService }): void {
+/**
+ * EPIC-P106 T106.42 (D1): kein Feature-Import — die Route braucht nur die Zuordnung eines Tokens
+ * zum Gerätenamen (für die Besitzer-Anzeige).
+ */
+interface TokenZuordnung {
+  identify(token: string): { label: string } | null;
+}
+
+export function registerPushRoutes(app: FastifyInstance, deps: { push: PushService; tokens: TokenZuordnung }): void {
   const device = (req: Parameters<typeof extractToken>[0]) => {
     const token = extractToken(req);
     return token ? (deps.tokens.identify(token)?.label ?? null) : null;

@@ -26,12 +26,12 @@ import {
   type SessionManagerObservability,
   type SessionManagerOptions,
   type ToolGate,
-  type TokenService,
   type WorktreeManager,
 } from "@ancientvoid/core";
 import { relativeDataDir } from "../features/search/presentation/search.ts";
 import { createSessionsFeature, type SessionsFeature } from "../features/sessions/index.ts";
 import type { PlannerModelConfig } from "../features/commands/application/model.ts";
+import type { TokenServiceApi } from "../features/identity/application/api.ts";
 import {
   sessionAuthFrom,
   type SessionAuth,
@@ -118,6 +118,6 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
 }
 
 /** T101.21: Auth-Port (E2) aus TokenService. */
-export function wireSessionAuth(tokens: TokenService): SessionAuth {
+export function wireSessionAuth(tokens: TokenServiceApi): SessionAuth {
   return sessionAuthFrom(tokens);
 }
