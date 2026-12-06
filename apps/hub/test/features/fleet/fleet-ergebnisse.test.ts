@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, AttachmentStore, collectArtifacts, EventStore, HubDatabase, SettingsStore, snapshotArtifact, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, SettingsStore, TokenService } from "@ancientvoid/core";
+import { collectArtifacts, snapshotArtifact, namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../../../src/composition/artifacts.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
@@ -64,6 +65,7 @@ async function hub(hostId: string): Promise<Hub> {
     events: new EventStore(dir),
     adapters: registry,
     workers: new ProcessRunner(),
+      artifactHelpers: { namedPathsOfText, writtenPathsOfToolUse, relativeHint },
     artifacts: { collect: collectArtifacts, snapshot: (input) => snapshotArtifact({ attachments, ...input }) },
   });
   const tokens = new TokenService(db);

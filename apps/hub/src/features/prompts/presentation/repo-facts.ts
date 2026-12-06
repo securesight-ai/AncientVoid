@@ -1,6 +1,6 @@
 import { open, readdir, realpath } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
-import type { SkillOrAgent } from "@ancientvoid/core";
+import type { SkillOrAgent } from "@ancientvoid/contracts";
 
 export const REPO_FACTS_MAX = 4_000;
 

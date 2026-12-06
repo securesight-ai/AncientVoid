@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { resolveSkillChain, withSkillChain } from "../../../src/modules/skills/skills.ts";
+import { resolveSkillChain, withSkillChain } from "../../../src/features/skills/infrastructure/skill-chain.ts";
 
 describe("resolveSkillChain", () => {
   let root: string;

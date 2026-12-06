@@ -2,7 +2,6 @@
 export * from "./platform/index.ts";
 export * from "./modules/workspace/index.ts";
 export * from "./modules/access/index.ts";
-export * from "./modules/skills/index.ts";
 export * from "./modules/sessions/index.ts";
 export * from "./modules/observability/index.ts";
 export * from "./modules/discovery/index.ts";
@@ -16,7 +15,6 @@ export * from "./modules/runs/index.ts";
 export * from "./modules/loops/index.ts";
 export * from "./modules/dark-factory/index.ts";
 export * from "./modules/fabric/index.ts";
-export * from "./modules/artifacts/index.ts";
 export * from "./modules/attachments/index.ts";
 export * from "./modules/code/index.ts";
 export * from "./modules/diagnostics/index.ts";

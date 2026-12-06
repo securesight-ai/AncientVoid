@@ -4,9 +4,10 @@ import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type NormalizedEvent } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, AdapterRegistry, collectArtifacts } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry } from "../../../../../packages/core/src/index.ts";
+import { collectArtifacts, namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../../../src/composition/artifacts.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createSessionManager } from "../../support/session-manager.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 /**
  * EPIC-P92 T92.3 (ADR-0130): Der Hub sucht **nach** `session.turn_end` im Arbeitsordner —
@@ -77,6 +78,7 @@ describe("Ergebnis-Suche am Zugende (EPIC-P92 T92.3)", () => {
       events: store,
       adapters: registry,
       workers: new ProcessRunner(),
+      artifactHelpers: { namedPathsOfText, writtenPathsOfToolUse, relativeHint },
       artifacts: {
         collect: async (input) => {
           suchlaeufe += 1;

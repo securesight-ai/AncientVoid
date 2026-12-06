@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readProjectArtifact, recommendForPrompt, updateProjectArtifact, type SkillOrAgent } from "../../../src/modules/skills/index.ts";
+import type { SkillOrAgent } from "@ancientvoid/contracts";
+import { recommendForPrompt } from "../../../src/features/skills/domain/recommend.ts";
+import { readProjectArtifact, updateProjectArtifact } from "../../../src/features/skills/infrastructure/artifacts.ts";
 
 const changelog: SkillOrAgent = { kind: "skill", name: "changelog", description: "Changelog-Einträge nach Konvention schreiben" };
 const bugfix: SkillOrAgent = { kind: "skill", name: "bugfix", description: "Defekt reproduzieren, fixen, verifizieren" };

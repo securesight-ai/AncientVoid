@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { PromptEnhancerSettings, promptEnhancerSettingsPath } from "@ancientvoid/contracts";
-import { isProjectPathAllowed, readProjectArtifact, recommendForPrompt, updateProjectArtifact, writeProjectArtifact } from "@ancientvoid/core";
+import { isProjectPathAllowed } from "@ancientvoid/core";
 import { enhanceFlavorFor, enhancePrompt, rewriteWithChain, RewriteFailed, type LocalRewriteModel } from "./enhance.ts";
 import { projectContext } from "./project-context.ts";
 import { repoFacts } from "./repo-facts.ts";
@@ -206,7 +206,7 @@ export function registerPromptsRoutes(app: FastifyInstance, ctx: RouteContext): 
     }
     // null = nothing worth suggesting; sent as JSON so clients can tell.
     const items = await skillsFor(parsed.data.project);
-    const heuristic = recommendForPrompt(parsed.data.text, items);
+    const heuristic = ctx.deps.skills.recommendForPrompt(parsed.data.text, items);
     // EPIC-P68: a free local model refines it; busy/absent → heuristic alone.
     const verdict = local ? await judgeRecommendation(local, parsed.data.text, items) : null;
     return reply.type("application/json").send(JSON.stringify(applyVerdict(verdict, heuristic, items)));
@@ -220,11 +220,11 @@ export function registerPromptsRoutes(app: FastifyInstance, ctx: RouteContext): 
     if (!(await isProjectPathAllowed(q.data.project, projectRoots))) {
       return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
     }
-    const own = await readProjectArtifact(q.data.project, q.data.kind, q.data.name);
+    const own = await ctx.deps.skills.readProjectArtifact(q.data.project, q.data.kind, q.data.name);
     if (own) return { kind: q.data.kind, name: q.data.name, ...own };
     // A base skill is readable (it shapes the chain) but never written from here.
     const root = await ctx.catalogRootFor(q.data.project);
-    const base = root && q.data.kind === "skill" ? await readProjectArtifact(root, "skill", q.data.name) : null;
+    const base = root && q.data.kind === "skill" ? await ctx.deps.skills.readProjectArtifact(root, "skill", q.data.name) : null;
     if (base) return { kind: q.data.kind, name: q.data.name, ...base, layer: "base" };
     return reply.code(404).send({ error: "artifact not found" });
   });
@@ -239,7 +239,7 @@ export function registerPromptsRoutes(app: FastifyInstance, ctx: RouteContext): 
       return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
     }
     try {
-      return await updateProjectArtifact(parsed.data.project, parsed.data, parsed.data.baseHash);
+      return await ctx.deps.skills.updateProjectArtifact(parsed.data.project, parsed.data, parsed.data.baseHash);
     } catch (err) {
       const message = err instanceof Error ? err.message : "artifact update failed";
       const code = ARTIFACT_ERRORS[message];
@@ -259,7 +259,7 @@ export function registerPromptsRoutes(app: FastifyInstance, ctx: RouteContext): 
     if (!(await isProjectPathAllowed(parsed.data.project, projectRoots))) {
       return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
     }
-    const current = await readProjectArtifact(parsed.data.project, parsed.data.kind, parsed.data.name);
+    const current = await ctx.deps.skills.readProjectArtifact(parsed.data.project, parsed.data.kind, parsed.data.name);
     if (!current) return reply.code(404).send({ error: "artifact not found" });
     try {
       const context = await projectContext(parsed.data.project, await skillsFor(parsed.data.project));
@@ -301,7 +301,7 @@ export function registerPromptsRoutes(app: FastifyInstance, ctx: RouteContext): 
       return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
     }
     try {
-      const written = await writeProjectArtifact(parsed.data.project, parsed.data);
+      const written = await ctx.deps.skills.writeProjectArtifact(parsed.data.project, parsed.data);
       return reply.code(201).send(written);
     } catch (err) {
       const message = err instanceof Error ? err.message : "artifact write failed";

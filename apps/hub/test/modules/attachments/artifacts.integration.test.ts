@@ -4,7 +4,8 @@ import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type NormalizedEvent } from "@ancientvoid/contracts";
-import { AdapterRegistry, AttachmentStore, collectArtifacts, EventStore, HubDatabase, TokenService } from "@ancientvoid/core";
+import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, TokenService } from "@ancientvoid/core";
+import { collectArtifacts, namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../../../src/composition/artifacts.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
@@ -59,7 +60,7 @@ describe("Ergebnisse am Zugende über den Hub (EPIC-P92 T92.3)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("schreiber", () => schreiberAdapter(), {});
-    const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner(), artifacts: { collect: collectArtifacts } });
+    const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner(), artifactHelpers: { namedPathsOfText, writtenPathsOfToolUse, relativeHint }, artifacts: { collect: collectArtifacts } });
     const tokens = new TokenService(db);
     token = tokens.issue("phone").token;
     const attachments = new AttachmentStore(db, join(dir, "attachments"));
