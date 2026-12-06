@@ -9,7 +9,7 @@ describe("desktop service (T11.2)", () => {
 
   function setup(now = { t: Date.parse("2026-09-24T10:00:00Z") }) {
     const db = new HubDatabase(":memory:");
-    const d = createDesktopFeature({ db }, { now: () => now.t, pickupMs: 10_000, reportMs: 60_000, onlineMs: 15_000 });
+    const d = createDesktopFeature({ db, options: { now: () => now.t, pickupMs: 10_000, reportMs: 60_000, onlineMs: 15_000 } });
     return { db, d, now };
   }
 
@@ -102,7 +102,7 @@ describe("desktop service (T11.2)", () => {
     const delivered = d.request({ companion: "workstation", kind: "insert", text: "eins", target: { id: "0xabc", revision: 7 } }, "p");
     await d.next("workstation", 0);
     const pending = d.request({ companion: "workstation", kind: "insert", text: "zwei", target: { id: "0xabc", revision: 7 } }, "p");
-    const again = createDesktopFeature({ db }, { now: () => now.t });
+    const again = createDesktopFeature({ db, options: { now: () => now.t } });
     expect(again.get(delivered.id)).toMatchObject({ status: "uncertain" });
     expect(again.get(pending.id)).toMatchObject({ status: "expired" });
     again.report("workstation", state());

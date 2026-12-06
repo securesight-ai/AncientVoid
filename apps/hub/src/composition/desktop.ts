@@ -9,5 +9,5 @@ import type { DesktopFacade, DesktopOptions } from "../features/desktop/applicat
 import type { DesktopDb } from "../features/desktop/application/ports.ts";
 
 export function wireDesktop(db: DesktopDb, options: DesktopOptions = {}): DesktopFacade {
-  return createDesktopFeature({ db }, options);
+  return createDesktopFeature({ db, options });
 }

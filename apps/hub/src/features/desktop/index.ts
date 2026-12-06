@@ -5,11 +5,12 @@ import type { DesktopDb } from "./application/ports.ts";
 
 export type { DesktopFacade, DesktopOptions } from "./application/api.ts";
 
-/** Genau ein Pflicht-Parameter (D4): der Datenzugriff kommt von der Composition. */
+/** Genau ein Pflicht-Parameter (D4): alles, was das Feature braucht, kommt aus diesem einen Objekt. */
 export interface DesktopPorts {
   db: DesktopDb;
+  options: DesktopOptions;
 }
 
-export function createDesktopFeature(ports: DesktopPorts, options: DesktopOptions = {}): DesktopFacade {
-  return new DesktopService(ports.db, options);
+export function createDesktopFeature(ports: DesktopPorts): DesktopFacade {
+  return new DesktopService(ports.db, ports.options);
 }

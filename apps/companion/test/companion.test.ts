@@ -93,7 +93,7 @@ describe("desktop companion against a real hub (T11.2/T11.3/T11.5)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({ db, session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: createDesktopFeature({ db }) });
+    app = await createHubApp({ db, session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: createDesktopFeature({ db, options: {} }) });
     await app.listen({ port: 0, host: "127.0.0.1" });
     const addr = app.server.address() as { port: number };
     hub = `http://127.0.0.1:${addr.port}`;
