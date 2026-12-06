@@ -1,0 +1,25 @@
+[38;2;190;132;255mEXEC[0m[38;2;249;38;114m([0m[38;2;230;219;116m1[0m[38;2;249;38;114m)[0m[38;2;248;248;242m                            [0m[38;2;253;151;31mfish-shell[0m[38;2;248;248;242m                           [0m[38;2;190;132;255mEXEC[0m[38;2;249;38;114m([0m[38;2;230;219;116m1[0m[38;2;249;38;114m)[0m
+
+[38;2;253;151;31mNAME[0m
+[38;2;248;248;242m     exec - execute command in current process[0m
+
+[38;2;253;151;31mSYNOPSIS[0m
+[38;2;248;248;242m     exec COMMAND[0m
+
+[38;2;253;151;31mDESCRIPTION[0m
+[38;2;248;248;242m     NOTE: This page documents the fish builtin exec.  To see the documentation[0m
+[38;2;248;248;242m     on any non-fish versions, use command man exec.[0m
+
+[38;2;248;248;242m     exec  replaces the currently running shell with a new command. On success‐[0m
+[38;2;248;248;242m     ful completion, exec never returns. exec cannot be used inside a pipeline.[0m
+
+[38;2;248;248;242m     The [0m[38;2;166;226;46m--help[0m[38;2;248;248;242m or [0m[38;2;166;226;46m-h[0m[38;2;248;248;242m option displays help about using this command.[0m
+
+[38;2;253;151;31mEXAMPLE[0m
+[38;2;248;248;242m     exec emacs starts up the emacs text editor, and exits fish. When emacs ex‐[0m
+[38;2;248;248;242m     its, the session will terminate.[0m
+
+[38;2;253;151;31mCopyright[0m
+[38;2;248;248;242m     fish-shell developers[0m
+
+[38;2;253;151;31m4.9                               Sep 08, 2026                          EXEC(1)[0m

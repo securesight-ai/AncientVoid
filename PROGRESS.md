@@ -1,20 +1,22 @@
 # PROGRESS — AncientVoid (Lagebericht)
 
-## 06.12.2026 nachmittags — P106-Welle: T106.20 gemergt, T106.17 und T106.25 auf dem Weg
+## 06.12.2026 abends — P106-Welle: T106.17, T106.25 und T106.42 gemergt
 
-**Erledigt (verifiziert, gemergt):** T106.20 `commands` → `features/commands` (PR #841,
-Merge `8c601970`, Jan freigegeben). Hub läuft auf `8c601970`, `runtimeSha == checkoutSha ==
-pwaSha`, consistent true. T106.4 und T106.20 sind in der Epics-Checkliste mit 40-stelligen
-Belegen abgehakt (PR #844) — K3 in `scripts/epic-status.mjs` verlangt genau diese Form.
+**Erledigt (verifiziert, gemergt):** T106.17 `artifacts` (PR #843, Merge `95b90cd8`),
+T106.25 `skills` (PR #845, Merge `95b90cd8`) und T106.42 `identity` (PR #847, Merge
+`8a41b05490310ca22394c783cec92d04230d3fc1`) — dazu T106.4 `sessions` und T106.20 `commands`.
+In der Epics-Checkliste stehen die 40-stelligen Belege (K3 in `scripts/epic-status.mjs` verlangt
+diese Form). T106.42 war der erste Umzug mit einer geteilten Instanz: `get database()` ist aus
+`TokenService` geflogen, die **Composition besitzt die eine Hub-Datenbank** und reicht sie als
+`db` an die Routen (Weg B1).
 
 **In Arbeit (Zweige gepusht, Auto-Merge gestellt, Jan als Reviewer):**
 - T106.17 `artifacts` → `features/artifacts`, PR https://github.com/securesight-ai/AncientVoid/pull/843
   (Ports `OrdnerDateien`, `AnhangAblage`; verify + gate + alle vier e2e-pr-Shards grün).
 - T106.25 `skills` → `features/skills`, PR https://github.com/securesight-ai/AncientVoid/pull/845
   (`check:core-migration --moved skills` OK Regeln 1–6; 30 Feature-Tests + 47 Sessions-Tests grün).
-- T106.42 `identity` → `features/identity`, PR https://github.com/securesight-ai/AncientVoid/pull/847
-  (`check:core-migration --moved identity` OK Regeln 1–6; 6 Token-Tests + 50 server-Tests grün;
-  `get database()` geflogen — die Composition besitzt die eine DB und reicht sie als `db` an Routen).
+- Nächste Kandidaten in M3: T106.43 `diagnostics` (Ports für `code`), T106.44 `harness`; dazu die
+  fünf Knoten ohne Kernrest (`intents`, `plugins`, `prompt`, `prompt_packages`, `push`).
 
 **Entscheidungen (gelten für die folgenden Umzüge):**
 1. **Geteilte Instanzen: Weg B1** — `composition/` erzeugt sie einmal und reicht sie weiter;
