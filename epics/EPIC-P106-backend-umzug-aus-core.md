@@ -361,7 +361,7 @@ Lauf dort mit „wartet auf Mensch“.
 - [x] **T106.6** Umzug `fleet` (104 Z., 7 Testdateien, 28 Tests) → `features/fleet`; Ports für `identity`. · Umzug=fleet → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/823 @96fb482e049afff82fa718a9172b809840e43d06
 - [x] **T106.7** Umzug `vcs` (111 Z., 1 Testdatei, 4 Tests) → `features/vcs`; Ports für `entire`, `forge`. · Umzug=vcs → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/824 @b53f870d36db5dd29607aa26cc2492dc30f74eb9
 - [x] **T106.8** How-to `docs/how-to-modul-aus-core-umziehen.md` aus den drei Piloten: Rezept 3.5 mit echten Befehlen, Dateibeispielen und den Stolpersteinen der Piloten. → AC-P106-12 Beleg: https://github.com/securesight-ai/AncientVoid/pull/831 @e453e83080591c2fdec083695a360d5b06785e56
-- [ ] **T106.9** Umzug `observability` (196 Z., 3 Testdateien, 13 Tests) → neues `features/observability`; Ports für `harness`, `sessions`. · Umzug=observability · Deps=Mensch:M3 freigegeben: Kai 06.12.2026 · Wer=Jan → AC-P106-5/6/7/8
+- [x] **T106.9** Umzug `observability` (196 Z., 3 Testdateien, 13 Tests) → neues `features/observability`; Ports für `harness`, `sessions`. · Umzug=observability · Wer=Jan · Deps=Mensch:M3 freigegeben: Kai · Beleg: https://github.com/securesight-ai/AncientVoid/pull/838 @a889877b7499969826f120736d402fda311b8159 06.12.2026 · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.10** Umzug `push` (204 Z., 2 Testdateien, 11 Tests) → `features/push`; Ports für `notifications`. · Umzug=push · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.11** Umzug `release-notes` (209 Z., 3 Testdateien, 25 Tests) → `features/release-notes`. · Umzug=release-notes · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.12** Umzug `desktop` (213 Z., 1 Testdatei, 8 Tests) → `features/desktop`. · Umzug=desktop · Wer=Jan → AC-P106-5/6/7/8
@@ -398,7 +398,7 @@ Lauf dort mit „wartet auf Mensch“.
 
 #### Welle 2
 
-- [ ] **T106.42** Umzug `identity` (186 Z., 1 Testdatei, 5 Tests) → `features/identity`. · Umzug=identity → AC-P106-5/6/7/8
+- [x] **T106.42** Umzug `identity` (186 Z., 1 Testdatei, 5 Tests) → `features/identity`. · Umzug=identity · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/847 @8a41b05490310ca22394c783cec92d04230d3fc1 (Mensch: Jan)
 - [ ] **T106.43** Umzug `diagnostics` (339 Z., 2 Testdateien, 18 Tests) → `features/diagnostics`; Ports für `code`. · Umzug=diagnostics → AC-P106-5/6/7/8
 - [ ] **T106.44** Umzug `harness` (354 Z., 7 Testdateien, 24 Tests) → `features/harness`. · Umzug=harness → AC-P106-5/6/7/8
 - [ ] **T106.45** Umzug `entire` (441 Z., 2 Testdateien, 15 Tests) → `features/entire`. · Umzug=entire → AC-P106-5/6/7/8
