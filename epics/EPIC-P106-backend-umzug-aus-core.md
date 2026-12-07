@@ -387,7 +387,7 @@ Lauf dort mit „wartet auf Mensch“.
   1.681 Zeilen (application 1.673, presentation 98 plus hub-swarm 8); composition/legacy.ts bleibt
   811 Zeilen, RouteDeps 55 Umzug=statistics · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.28** Umzug `swarm` (831 Z., 3 Testdateien, 48 Tests) → `features/swarm`. · Umzug=swarm · Wer=Jan → AC-P106-5/6/7/8
-- [ ] **T106.29** Umzug `scan` (925 Z., 5 Testdateien, 57 Tests) → `features/scan`; Ports für `approvals`. · Umzug=scan · Wer=Jan → AC-P106-5/6/7/8
+- [x] **T106.29** Umzug `scan` (925 Z., 5 Testdateien, 57 Tests) → `features/scan`; Ports für `approvals`. · Umzug=scan · Wer=Jan · Beleg: https://github.com/securesight-ai/AncientVoid/pull/926 @43780b6a 07.12.2026 · Gate: apps/hub/test/features/scan 57 Faelle gruen (Soll 57), server 45 (1 Skip wie auf main), features/approvals 39; check:di, check:arch, check:arch-ratchet, check:knip, check:context, check:core-migration, check:max-lines, feature-cycles lautlos · Zahlen: packages/core/src netto −925 Zeilen, RouteDeps 55 → AC-P106-5/6/7/8
 - [ ] **T106.30** Umzug `automations` (929 Z., 11 Testdateien, 78 Tests) → `features/automations`. · Umzug=automations · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.31** Umzug `search` (951 Z., 5 Testdateien, 55 Tests) → `features/search`. · Umzug=search · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.32** Umzug `hostmetrics` (972 Z., 4 Testdateien, 26 Tests) → `features/hostmetrics`. · Umzug=hostmetrics · Wer=Jan → AC-P106-5/6/7/8
