@@ -135,3 +135,16 @@ export function createSessionManager(opts: TestSessionManagerOptions): SessionMa
 // T106.9: Observability ist umgezogen — Tests beziehen die gebundene Funktion über diese
 // Test-Hilfe (D3), exakt wie die Collaborators oben.
 export { buildSessionSummary } from "../../../../apps/hub/src/features/observability/domain/digest.ts";
+
+// T106.56: die echten notifications-Verfahren der Hub-Flaeche — fuer Kern-Tests, die Meldungstexte
+// pruefen (Muster buildSessionSummary aus T106.9). Standard bleibt das Doppel
+// (notifications-double.ts); hier werden die echten nur nachgereicht, wo Text prueft wird.
+import * as hubNotifications from "../../../../apps/hub/src/features/notifications/application/api.ts";
+
+export const realNotificationHelpers = {
+  notificationFor: hubNotifications.notificationFor,
+  notificationHorizonCutoff: hubNotifications.notificationHorizonCutoff,
+  parseNotificationAction: hubNotifications.parseNotificationAction,
+  parseNotificationParams: hubNotifications.parseNotificationParams,
+  projectName: hubNotifications.projectName,
+};

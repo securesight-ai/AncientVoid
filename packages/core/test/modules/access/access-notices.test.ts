@@ -8,7 +8,7 @@ import { AccessFile, AccessNotices } from "../../../src/modules/access/index.ts"
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { createSessionManager } from "../../support/session-manager.ts";
+import { createSessionManager, realNotificationHelpers } from "../../support/session-manager.ts";
 
 let dir: string;
 beforeEach(async () => {
@@ -40,6 +40,7 @@ it("meldet fehlende Zugänge und neue Werte einmal je Session mit Pfad und Namen
   const db = new HubDatabase(join(dir, "hub.db"));
   const manager = () => createSessionManager({
     db,
+    notificationHelpers: realNotificationHelpers,
     events: new EventStore(dir),
     adapters: registry,
     workers: new ProcessRunner(),
@@ -68,9 +69,7 @@ it("meldet fehlende Zugänge und neue Werte einmal je Session mit Pfad und Namen
   ]);
   expect((await notices())[1]!.payload).toMatchObject({ path, present: false, access: "sudo" });
   await expect.poll(() => sent.filter((n) => n.kind.startsWith("access.")).length).toBe(2);
-  // Die Worte der Meldung prueft die Hub-Flaeche (apps/hub/test/features/notifications/);
-  // hier geht es um den Kernpfad: die Notice erreicht die Meldungs-Speisung mit Stufe und Art.
-  expect(sent.find((n) => n.kind === "access.needed")).toMatchObject({ level: "warning" });
+  expect(sent.find((n) => n.kind === "access.needed")).toMatchObject({ level: "warning", detail: `Trage SUDO_PASSWORD in ${path} ein.`, messageKey: "notification.access_needed" });
   expect(JSON.stringify(sent)).not.toContain(typed);
   expect(await readFile(join(dir, "sessions", record.id, "events.jsonl"), "utf8")).not.toContain(typed);
 
