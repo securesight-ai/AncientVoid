@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { request } from "node:https";
 import { connect as tlsConnect, type TLSSocket } from "node:tls";
-import { type TeamLink } from "@ancientvoid/core";
+import { type TeamLink } from "../../../src/features/team/application/link.ts";
 import type { TeamPeerPin } from "@ancientvoid/contracts";
 import { startTeamListener, type TeamListener } from "../../../src/features/team/presentation/team-listener.ts";
 import { dialTeamPeer } from "../../../src/features/team/presentation/team-dialer.ts";
@@ -14,7 +14,8 @@ import { dialTeamPeer } from "../../../src/features/team/presentation/team-diale
  * TLS-1.3-Listener — beidseitig, gepinnt, ALPN-gefiltert, ohne `/api`,
  * ohne Session-Wiederverwendung. Läuft auf Loopback mit echten Sockets.
  */
-import { loadOrCreateTeamIdentity, spkiSha256Hex, type TeamTlsMaterial } from "@ancientvoid/core";
+import { loadOrCreateTeamIdentity, spkiSha256Hex } from "../../../src/features/team/application/identity.ts";
+import type { TeamTlsMaterial } from "../../../src/features/team/application/link.ts";
 
 function material(dir: string): Promise<TeamTlsMaterial> {
   return loadOrCreateTeamIdentity(dir).then((f) => ({ identity: f.identity, privateKey: f.privateKey, publicKey: f.publicKey }));

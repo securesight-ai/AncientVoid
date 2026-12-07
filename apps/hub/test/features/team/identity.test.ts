@@ -3,7 +3,7 @@ import { chmodSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { X509Certificate, createHash } from "node:crypto";
-import { loadOrCreateTeamIdentity, spkiSha256Hex } from "../../../../../packages/core/src/modules/team/identity.ts";
+import { loadOrCreateTeamIdentity, spkiSha256Hex } from "../../../src/features/team/application/identity.ts";
 /** EPIC-P83 T83.2 (ADR-0118 §5): Instanzidentität — Schlüssel, Zertifikat, Ablage, Rechte. */
 
 describe("EPIC-P83 T83.2 — Instanzidentität (ADR-0118 §5)", () => {

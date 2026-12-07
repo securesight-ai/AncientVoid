@@ -4,7 +4,7 @@ import type { TeamJoinMessage } from "@ancientvoid/contracts";
 import {
   acceptJoin, checkCode, createTeamInvite, invalidate, newPairingWindow,
   pairingCodes, pairingComplete, pairingExporterContext, parseTeamInviteText, teamInviteHash,
-} from "../../../../../packages/core/src/modules/team/pairing.ts";
+} from "../../../src/features/team/application/pairing.ts";
 
 /** EPIC-P83 T83.3 (ADR-0118 §7): Kopplungslogik — Einladung, Fenster, Codes, Prüffolge. */
 

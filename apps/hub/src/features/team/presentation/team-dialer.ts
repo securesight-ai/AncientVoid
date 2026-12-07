@@ -1,13 +1,7 @@
 import { connect as tlsConnect, type TLSSocket } from "node:tls";
 import WebSocket from "ws";
-import {
-  TEAM_PATH,
-  checkTeamAddressLiteral,
-  resolveTeamAddress,
-  teamClientTlsOptions,
-  type TeamLink,
-  type TeamTlsMaterial,
-} from "@ancientvoid/core";
+import { checkTeamAddressLiteral, resolveTeamAddress } from "../application/net.ts";
+import { TEAM_PATH, teamClientTlsOptions, type TeamLink, type TeamTlsMaterial } from "../application/link.ts";
 import type { TeamPeerPin } from "@ancientvoid/contracts";
 import { wsTeamLink } from "./team-listener.ts";
 

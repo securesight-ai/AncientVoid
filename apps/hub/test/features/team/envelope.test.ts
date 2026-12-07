@@ -7,7 +7,7 @@ import {
   checkCommandDedup, checkEventChain, checkTeamCommandWire, checkTeamEventSize,
   decodeTeamCommand, encodeTeamCommand, encodeTeamEvent, signTeamBytes,
   teamEventHash, teamGenesisPrevHash, verifyTeamBytes,
-} from "../../../../../packages/core/src/modules/team/envelope.ts";
+} from "../../../src/features/team/application/envelope.ts";
 
 /** EPIC-P83 T83.4 S1 (ADR-0119 §2–3): Umschlag — Signatur, Größe, Kette, Dedup. */
 
