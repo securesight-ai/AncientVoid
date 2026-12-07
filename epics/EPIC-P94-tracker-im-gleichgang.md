@@ -212,7 +212,13 @@ Nightly. Keine K-Verletzung durch die Änderungen (kein Produkt-Code).
 Reihenfolge: T94.1 → T94.2 → T94.3 → T94.4 → T94.6 → T94.5 → T94.7 → T94.8 →
 T94.9 → T94.10. Jeder Defekt-PR trägt `Fixes #<nr>` (`docs/issues.md`).
 
-- [ ] **T94.1 E2E-Angleiche.** Akte über `bug-report` mit Issue; Befund aus dem jüngsten roten Lauf ableiten; vier Klassen nach §3.1, je Klasse ein PR. Dazu die beiden Nutzermeldungen zur Blatt-Stapelung aus §1 (BUG-0304, BUG-0305 — Akten liegen schon) und, sobald die Stapelreihenfolge angefasst wird, BUG-0303. Beleg: zwei aufeinanderfolgende grüne Nightly-Läufe (Run-IDs) in der Akte; #450/#451/#452/#460/#466 geschlossen; BUG-0304 und BUG-0305 auf `done`.
+- [x] **T94.1 E2E-Angleiche.** Akte über `bug-report` mit Issue; Befund aus dem jüngsten roten Lauf ableiten; vier Klassen nach §3.1, je Klasse ein PR. Dazu die beiden Nutzermeldungen zur Blatt-Stapelung aus §1 (BUG-0304, BUG-0305 — Akten liegen schon) und, sobald die Stapelreihenfolge angefasst wird, BUG-0303. Beleg: zwei aufeinanderfolgende grüne Nightly-Läufe (Run-IDs) in der Akte; #450/#451/#452/#460/#466 geschlossen; BUG-0304 und BUG-0305 auf `done`.
+
+  Beleg (07.12.2026): zwei aufeinanderfolgende komplett grüne Nightly-Läufe seit
+  01.12.2026 — [`47579076339`](https://github.com/securesight-ai/AncientVoid/actions/runs/47579076339) und
+  [`47657745519`](https://github.com/securesight-ai/AncientVoid/actions/runs/47657745519) — in
+  [BUG-0312](../bugs/bug-0312-e2e-suite-nightly-rot.md) (Status `done`); die fünf Job-Tickets
+  geschlossen; BUG-0304/#547 und BUG-0305/#548 `done`.
 - [x] **T94.2 Bestand.** #440/BUG-0290 (Akte auf `done` mit P000-Verweis oder Issue neu öffnen), #6 (Link auf `securesight-ai/AncientVoid`, Body auf Stand), #421 (Body „in Umsetzung"); BUG-0170 und BUG-0302: Issue anlegen oder als Ausnahme in `docs/issues.md` benennen; Tracker-Issues für P86, P91 und P93 anlegen, für Epics vor P71 ohne Tracker die Ausnahme in `docs/issues.md` festhalten; Doppel-IDs auflösen — `EPIC-P91`: der Entwurf „Kontingent und Strom" bekommt die nächste freie Nummer (Vorschlag; „Dark-Factory-Loops" steht in neun gemergten PRs und ADR-0129/0132/0133), `bug-0188`: die später angelegte Akte umnummerieren; Verweise in Indizes und ADRs nachziehen.
 
   Beleg (02.12.2026): #440/BUG-0290 konsistent (closed/`done`), #6-Body auf Stand,
@@ -246,7 +252,12 @@ T94.9 → T94.10. Jeder Defekt-PR trägt `Fixes #<nr>` (`docs/issues.md`).
   (`main` war zur Merge-Zeit sauber).
 - [x] **T94.7 Closing-Keywords.** Regel nach §3.5 in `docs/issues.md`, PR-Template und `pr-review`; Verweis in `git-workflow`. (Beleg: `07499fe0`, PR #574.)
 - [ ] **T94.8 E2E im PR-Gate.** Entscheidungsvorlage nach §3.6; Nutzervotum; bei Variante A: Job, Messbericht nach 14 Tagen (Merge-Durchlaufzeit vorher/nachher, Skill `messlauf`), dann Required; bei Variante B: ADR mit Begründung und Ersatzabsicherung. AGENTS.md, Runbook und Skill `gates` nachziehen.
-- [ ] **T94.9 Zeitplan.** Cron abseits der vollen Stunde; Soll-Zeiten an den vier Stellen nachziehen; Messreihe über sechs Läufe im Runbook.
+- [x] **T94.9 Zeitplan.** Cron abseits der vollen Stunde; Soll-Zeiten an den vier Stellen nachziehen; Messreihe über sechs Läufe im Runbook.
+
+  Beleg (07.12.2026): Cron `37 4,16 * * *` (`1506f9f1`); Soll-Zeiten stehen in
+  `AGENTS.md`, `docs/ci-runbook.md`, Skill `gates` und dem Kopf von `nightly.yml`
+  derselben; Messreihe im Runbook vervollständigt (neun Planläufe seit der
+  Umstellung, die Sechs-Läufe-Schwelle war am 05.12. erreicht).
 - [ ] **T94.10 Retro.** Skill `retro` gegen die AC; Erkenntnisse an diese Datei anhängen.
 
 ## 5. Acceptance Criteria (AC-P94-k)

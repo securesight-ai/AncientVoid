@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GateWaitStatistics, NormalizedEvent } from "@ancientvoid/contracts";
-import { aggregateGateWaitStatistics, deriveGateWaitIntervals } from "../../../src/modules/statistics/index.ts";
+import { aggregateGateWaitStatistics, deriveGateWaitIntervals } from "../../../src/features/statistics/application/gate-wait.ts";
 
 const event = (seq: number, ms: number, patch: Record<string, unknown> = {}) => NormalizedEvent.parse({
   seq, ts: new Date(Date.parse("2026-11-15T10:00:00.000Z") + ms).toISOString(),

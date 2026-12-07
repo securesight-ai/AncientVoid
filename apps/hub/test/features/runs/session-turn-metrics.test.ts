@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Adapter } from "@ancientvoid/contracts";
 import { basicFeatures } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, AdapterRegistry } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry } from "../../../../../packages/core/src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createSessionManager } from "../../support/session-manager.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 const oneProcessPerTurn = (): Adapter => ({
   id: "turns",

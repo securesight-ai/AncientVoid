@@ -1,6 +1,6 @@
 import { EvalRunInput } from "@ancientvoid/contracts";
 import type { EvalSeriesList } from "@ancientvoid/contracts";
-import { summariseSeries } from "@ancientvoid/core";
+import { summariseSeries } from "../application/evaluation-summary.ts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RouteContext } from "../../../route-context.ts";

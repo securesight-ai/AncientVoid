@@ -1,6 +1,6 @@
 import type { TurnMetric, RunEstimate } from "@ancientvoid/contracts";
 import { MIN_TURNS_FOR_ESTIMATE } from "@ancientvoid/contracts";
-import type { HubDatabase } from "../../platform/db.ts";
+import type { RunsDb } from "./ports.ts";
 import { estimateRun } from "./estimate.ts";
 
 interface Row {
@@ -37,9 +37,9 @@ const toMetric = (r: Row): TurnMetric => ({
 
 /** SQLite cache of turn measurements; the JSONL stays the source (K7), see `deriveTurnMetrics`. */
 export class TurnMetricStore {
-  private readonly db: HubDatabase;
+  private readonly db: RunsDb;
 
-  constructor(db: HubDatabase) {
+  constructor(db: RunsDb) {
     this.db = db;
   }
 
