@@ -1,25 +1,20 @@
-import { win32 } from "node:path";
-import { LOOP_ADAPTER_PREFIX, type NormalizedEvent, type NotificationAction, type NotificationLevel, type NotificationMessageKey } from "@ancientvoid/contracts";
-
-export interface NotificationDraft {
-  level: NotificationLevel;
-  /** Deutscher Fallback-Titel — bleibt auch mit messageKey gefüllt (Alt-Clients, Alt-Journal). */
-  title: string;
-  detail: string | null;
-  kind: string;
-  /** EPIC-P61 T61.7 / ADR-0101: Katalogschlüssel für determinierte Texte. */
-  messageKey?: NotificationMessageKey;
-  params?: Record<string, string | number>;
-}
+import {
+  LOOP_ADAPTER_PREFIX,
+  type NormalizedEvent,
+  type NotificationAction,
+  type NotificationDraft
+} from "@ancientvoid/contracts";
 
 export interface NotificationContext {
   adapter: string;
   project: string;
 }
 
-/** Anzeigename eines Projektpfads. Ein Windows-Hub meldet `C:\…`; win32.basename trennt an / und \ (BUG-0196). */
+/** Anzeigename eines Projektpfads. Ein Windows-Hub meldet `C:\…`; getrennt wird an `/` und `\`
+ * (BUG-0196) — ohne `node:path`, damit die application-Schicht ohne Knoten-Importe auskommt. */
 export function projectName(project: string): string {
-  return win32.basename(project) || project;
+  const parts = project.split(/[\\/]+/).filter((p) => p !== "");
+  return parts[parts.length - 1] ?? project;
 }
 
 /** EPIC-P67 T67.6: gespeicherten Aktionsknopf lesen — kaputter JSON-Stand gilt als "keine Aktion", nie als Absturz. */
@@ -190,7 +185,7 @@ export function parseNotificationParams(raw: string | null | undefined): Record<
 /** BUG-0226: Horizont des Notification-Feeds in Tagen. Ältere Zeilen liefert
  * `notifications()` nicht aus und werden (gedrosselt) aus der Tabelle gekappt
  * — die Glocke zeigt einen aktuellen Bestand, kein Archiv. */
-export const NOTIFICATION_HORIZON_DAYS = 14;
+const NOTIFICATION_HORIZON_DAYS = 14;
 
 /** BUG-0226: ISO-Grenze des Horizonts (älter als das wird weder geliefert noch behalten). */
 export function notificationHorizonCutoff(now = new Date()): string {

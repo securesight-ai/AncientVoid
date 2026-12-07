@@ -6,13 +6,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
 import { collectArtifacts, snapshotArtifact, namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../../../src/composition/artifacts.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { extractText } from "@ancientvoid/core";
+import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
 
 
 /**
@@ -60,7 +62,7 @@ async function hub(hostId: string): Promise<Hub> {
   const db = new HubDatabase(":memory:");
   const registry = new AdapterRegistry();
   registry.register("schreiber", () => schreiberAdapter(), {});
-  const attachments = new AttachmentStore(db, join(dir, "attachments"));
+  const attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText } }).api;
   const sessions = createSessionManager({
     db,
     events: new EventStore(dir),

@@ -1,7 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { AttachmentId, MAX_ATTACHMENT_BYTES } from "@ancientvoid/contracts";
-import { DEFAULT_GEMINI_MODEL, mimeOf, type AttachmentStore, type SettingsStore } from "@ancientvoid/core";
+import type { AttachmentApi } from "../application/api.ts";
+import type { GeminiSettings, MimeGuess } from "../application/ports.ts";
 import { sendRawFile } from "./raw-file.ts";
 
 /**
@@ -10,7 +11,7 @@ import { sendRawFile } from "./raw-file.ts";
  * its state is on the record. Gemini's key is write-only: the API says
  * whether one is set, never which.
  */
-export function registerAttachmentRoutes(app: FastifyInstance, deps: { attachments: AttachmentStore; settings: SettingsStore }): void {
+export function registerAttachmentRoutes(app: FastifyInstance, deps: { attachments: AttachmentApi; settings: GeminiSettings; mimeOf: MimeGuess }): void {
   app.register(async (scope) => {
     scope.addContentTypeParser("*", { parseAs: "buffer", bodyLimit: MAX_ATTACHMENT_BYTES + 1024 }, (_req, body, done) => done(null, body));
     // BUG-0300: Fastifys eingebaute Parser (json, urlencoded, text/plain)
@@ -58,7 +59,7 @@ export function registerAttachmentRoutes(app: FastifyInstance, deps: { attachmen
     const { stat } = await import("node:fs/promises");
     const info = await stat(real).catch(() => null);
     if (!info?.isFile()) return reply.code(404).send({ error: "attachment bytes missing" });
-    const byName = mimeOf(record.name).mime;
+    const byName = deps.mimeOf(record.name).mime;
     const mime = record.mimeType && record.mimeType !== "application/octet-stream" ? record.mimeType : byName;
     return sendRawFile(reply, { real, size: info.size, revision: record.id, name: record.name, mime }, { download: (req.query as { download?: string }).download === "1" });
   });
@@ -78,7 +79,7 @@ export function registerAttachmentRoutes(app: FastifyInstance, deps: { attachmen
 
   app.get("/api/settings", async () => {
     const gemini = deps.settings.gemini();
-    return { gemini: { configured: Boolean(gemini), model: deps.settings.get("gemini.model") ?? DEFAULT_GEMINI_MODEL } };
+    return { gemini: { configured: Boolean(gemini), model: deps.settings.geminiModel() } };
   });
 
   app.put("/api/settings/gemini", async (req, reply) => {
@@ -87,6 +88,6 @@ export function registerAttachmentRoutes(app: FastifyInstance, deps: { attachmen
     if (body.data.apiKey !== undefined) deps.settings.set("gemini.apiKey", body.data.apiKey);
     if (body.data.model !== undefined) deps.settings.set("gemini.model", body.data.model);
     const gemini = deps.settings.gemini();
-    return { gemini: { configured: Boolean(gemini), model: deps.settings.get("gemini.model") ?? DEFAULT_GEMINI_MODEL } };
+    return { gemini: { configured: Boolean(gemini), model: deps.settings.geminiModel() } };
   });
 }
