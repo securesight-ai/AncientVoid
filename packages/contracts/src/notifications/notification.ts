@@ -48,6 +48,21 @@ export type NotificationMessageKey =
   | "notification.access_found"
   | "notification.access_found_many";
 
+/**
+ * Entwurf einer Hub-Benachrichtigung, bevor sie gespeichert wird.
+ * EPIC-P106 T106.56: die Form liegt in contracts, weil der Kern (sessions-Zusammenarbeit,
+ * access-Wache) und die Hub-Fläche `notifications` sie beide brauchen — kein Modul importiert
+ * dafür das andere.
+ */
+export interface NotificationDraft {
+  level: NotificationLevel;
+  title: string;
+  detail: string | null;
+  kind: string;
+  messageKey?: NotificationMessageKey;
+  params?: Record<string, string | number>;
+}
+
 export interface HubNotification {
   id: number;
   sessionId: string;

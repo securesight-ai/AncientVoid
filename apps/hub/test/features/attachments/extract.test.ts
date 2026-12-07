@@ -6,11 +6,11 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { attachmentKind } from "@ancientvoid/contracts";
-import { extractText, officeText } from "../../../src/modules/attachments/extract.ts";
-import { AttachmentStore } from "../../../src/modules/attachments/store.ts";
-import { HubDatabase } from "../../../src/platform/db.ts";
+import { extractText, officeText } from "@ancientvoid/core";
+import { AttachmentStore } from "../../../src/features/attachments/infrastructure/attachment.store.ts";
+import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
 
-const fixtures = fileURLToPath(new URL("../../fixtures/attachments/", import.meta.url));
+const fixtures = fileURLToPath(new URL("../../../../../packages/core/test/fixtures/attachments/", import.meta.url));
 const tessdata = join(homedir(), ".local/share/ancientvoid/tessdata");
 const opts = existsSync(join(tessdata, "deu.traineddata")) ? { tessdataDir: tessdata } : {};
 const file = (name: string) => join(fixtures, name);
@@ -112,7 +112,7 @@ describe("attachment extraction (T7.10)", () => {
 
   it.skipIf(!hasPdftotext)("store: one file per content hash, extraction state on the record, resolve for adapters", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-att-"));
-    const store = new AttachmentStore(new HubDatabase(":memory:"), dir, () => opts);
+    const store = new AttachmentStore(new HubDatabase(":memory:"), dir, () => opts, { extractText });
     const bytes = readFileSync(file("text.pdf"));
     const a = await store.save(bytes, "../../etc/rechnung.pdf", "application/pdf");
     const b = await store.save(bytes, "nochmal.pdf", "application/pdf");

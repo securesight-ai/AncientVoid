@@ -3,7 +3,7 @@
  * Heutiger Boot-Körper — schrumpft, sobald Features eigene composition/<f>.ts haben.
  * main.ts ruft wireLegacy() + startAll/stopAll; kein Verhalten geändert.
  */
-import { loadOrCreateTeamIdentity, teamListenBindAddress } from "@ancientvoid/core";
+import { loadOrCreateTeamIdentity, teamListenBindAddress, ScanService } from "@ancientvoid/core";
 import { wireDesktop } from "./desktop.ts";
 import { wireGatekeeper } from "./gatekeeper.ts";
 import { BrokerLink } from "../features/access/presentation/broker-link.ts";
@@ -16,7 +16,7 @@ import { chmodSync, mkdirSync, existsSync } from "node:fs";
 import { appendFile, readFile, mkdir, writeFile } from "node:fs/promises";
 import { homedir, hostname } from "node:os";
 import { compactionSettingsKey, toHostId, sessionMainSyncPath } from "@ancientvoid/contracts";
-import { projectName, ScanService } from "@ancientvoid/core";
+import { wireNotifications } from "./notifications.ts";
 import { resolve, dirname } from "node:path";
 import type { WorkerRunner, DiscoverySource } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
@@ -28,7 +28,6 @@ import { wireReviews } from "./reviews.ts";
 import { wireIdentity } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import {
-  AttachmentStore,
   MediaJobs,
   SettingsStore,
   AdapterRegistry,
@@ -99,6 +98,7 @@ import { detectLocalShells, mergeLocalShells } from "../features/terminal/presen
 import { findHerdrOnPath, herdrTerminalTarget } from "../features/terminal/presentation/herdr-target.ts";
 import { wirePlayer } from "./player.ts";
 import { wireDiagnostics } from "./diagnostics.ts";
+import { wireAttachments } from "./attachments.ts";
 
 // `dummy` used to be hardcoded here, always visible in every real hub's
 // adapter list/status rows regardless of whether anyone wanted it — real
@@ -307,7 +307,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   const assistantModel = assistantCfg ? { url: assistantCfg.url, model: assistantCfg.model, ...(assistantKey ? { apiKey: assistantKey } : {}), ...(config.inference?.gate ? { pforte: inferenzPforte } : {}) } : undefined;
   const push = wirePush({ db, settings, options: { hostId: config.hostId ?? toHostId(hostname()), subject: config.push.subject } });
   const tessdataDir = config.ocr.tessdataDir ? resolve(config.ocr.tessdataDir) : undefined;
-  const attachments = new AttachmentStore(db, resolve(dataDir, "attachments"), () => ({ gemini: settings.gemini(), ...(tessdataDir ? { tessdataDir } : {}) }));
+  const attachments = wireAttachments({ db, dataDir: resolve(dataDir, "attachments"), extractOptions: () => ({ gemini: settings.gemini(), ...(tessdataDir ? { tessdataDir } : {}) }) });
   const { api: sessions, feature: sessionsFeature, operations } = wireSessions({
     db,
     events: store,
@@ -765,7 +765,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
             n.sessionId,
             {
               level: "warning",
-              title: `${projectName(n.projectPath)} · ${n.behind} ${n.behind === 1 ? "Commit" : "Commits"} hinter main`,
+              title: `${wireNotifications().projectName(n.projectPath)} · ${n.behind} ${n.behind === 1 ? "Commit" : "Commits"} hinter main`,
               // BUG-0224: je Projekt und Stand eine Meldung — wie viele Sessions
               // hinterherlaufen, steht im Detail (vorher: eine Row je Session).
               detail:
@@ -783,7 +783,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       if (n.kind === "conflict") {
         void sessions.pushNotification(n.sessionId, {
           level: "warning",
-          title: `${projectName(n.projectPath)} · Main-Sync-Konflikt`,
+          title: `${wireNotifications().projectName(n.projectPath)} · Main-Sync-Konflikt`,
           detail: `Konflikt in ${n.files.join(", ") || "?"} — in der Session lösen, der Hub mischt nichts halb ein.`,
           kind: "mainsync.conflict",
         });
@@ -792,7 +792,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       if (n.kind === "applied") {
         void sessions.pushNotification(n.sessionId, {
           level: "success",
-          title: `${projectName(n.projectPath)} · main eingemischt`,
+          title: `${wireNotifications().projectName(n.projectPath)} · main eingemischt`,
           detail: `origin/main ist jetzt Teil der Session (${n.result.to}).`,
           kind: "mainsync.applied",
         });
@@ -800,7 +800,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       }
       void sessions.pushNotification(n.sessionId, {
         level: "error",
-        title: `${projectName(n.projectPath)} · Main-Sync gescheitert`,
+        title: `${wireNotifications().projectName(n.projectPath)} · Main-Sync gescheitert`,
         detail: n.detail ?? n.reason,
         kind: "mainsync.failed",
       });

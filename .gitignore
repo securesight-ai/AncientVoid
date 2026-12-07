@@ -47,6 +47,7 @@ test-results-phone/
 report.*.json
 apps/pwa/dist-e2e/
 apps/pwa/dist-guide/
+apps/pwa/dist-demo/
 
 # Terminal-Tests (ADR-0087) tippen `stty size` in die PTY; in dieser Umgebung legt das hier
 # eine Datei namens "tty size" im Arbeitsbaum ab (BUG-0310/0336-Rand). Kein Merge-Material.
