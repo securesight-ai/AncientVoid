@@ -5,11 +5,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { AdapterRegistry, EventStore, HubDatabase, PlayerBridge, type CliampTransport } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createHubApp } from "../src/app.ts";
-import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
-import { TokenService } from "../src/features/identity/infrastructure/tokens.ts";
+import { createHubApp } from "../../../src/app.ts";
+import { PlayerBridge, type CliampTransport } from "../../../src/features/player/application/api.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 class FakeTransport implements CliampTransport {
   readonly sent: string[][] = [];

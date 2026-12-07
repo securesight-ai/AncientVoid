@@ -44,6 +44,8 @@ der Zoom-Matrix `e2e/specs/zoom-flaechen.spec.ts` (uiScale 70/100/130/200 ×
 Schrift 85/100/130; Seite scrollt nie, Unterkante == Fensterhöhe ±1 px, am PC
 == Oberkante der Statusleiste). Audit-Stand: `epics/EPIC-P50-zoom-robuste-flaechen.md` §3.4;
 BUG-0122 (Overlay-Höhen) ist done — Matrix-Zeile in `zoom-flaechen.spec.ts`.
+BUG-0363 (Nyx-FAB lag bei Zoom über 100 % unter dem Fensterrand) ist done — zwei
+Matrix-Zeilen, mobil und PC.
 
 Neuen Scan fahren:
 

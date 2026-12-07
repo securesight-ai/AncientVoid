@@ -105,3 +105,9 @@ Inventar vorher/nachher, Schnittentscheidungen und Checkliste 3.6 zum Abhaken.
   Produktivcode importiert ihn (D3), neue Tests nutzen `wire<F>()`.
   Beispiel: `listVcsSurfaces` in #824.
 - **Ein Modul pro PR** — auch wenn der zweite nur eine Importzeile wäre.
+- **Kein neues Feld in `RouteDeps`, keine Zeile mehr in `legacy.ts`.** Die
+  Sperrklinke im Standardmodus vergleicht mit `origin/main` und wird rot. Nutzt
+  ein noch nicht umgezogenes Feature den umgezogenen Dienst, bekommt seine
+  Registrierung einen Parameter, und der Einstiegspunkt reicht die API aus
+  `wire<F>()` hinein (`registerXRoutes(app, ctx, { skills })`). Neue Kanten
+  zwischen core-Modulen sind ebenso gesperrt; der Bedarf wird ein Port.
