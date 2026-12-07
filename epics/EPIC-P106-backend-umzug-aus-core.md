@@ -402,7 +402,7 @@ Lauf dort mit „wartet auf Mensch“.
 - [x] **T106.43** Umzug `diagnostics` (339 Z., 2 Testdateien, 18 Tests) → `features/diagnostics`; Ports für `code`. · Umzug=diagnostics · Wer=Kai → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/849 @ac6445654f30156d19b80ca0ec5c92652fce8da6 (Mensch: Jan)
 - [ ] **T106.44** Umzug `harness` (354 Z., 7 Testdateien, 24 Tests) → `features/harness`. · Umzug=harness → AC-P106-5/6/7/8
 - [ ] **T106.45** Umzug `entire` (441 Z., 2 Testdateien, 15 Tests) → `features/entire`. · Umzug=entire → AC-P106-5/6/7/8
-- [ ] **T106.46** Umzug `approvals` (449 Z., 5 Testdateien, 34 Tests) → `features/approvals`. · Umzug=approvals → AC-P106-5/6/7/8
+- [x] **T106.46** Umzug `approvals` (449 Z., 5 Testdateien, 34 Tests) → `features/approvals`. · Umzug=approvals → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/890 @f39405386d8f1ca869897ffd683a3f48322a22b6
 - [ ] **T106.47** Umzug `runs` (474 Z., 3 Testdateien, 15 Tests) → `features/runs`. · Umzug=runs → AC-P106-5/6/7/8
 - [ ] **T106.48** Umzug `access` (704 Z., 7 Testdateien, 25 Tests) → `features/access`; Ports für `notifications`. · Umzug=access → AC-P106-5/6/7/8
 - [ ] **T106.49** Umzug `forge` (770 Z., 2 Testdateien, 27 Tests) → `features/forge`. · Umzug=forge → AC-P106-5/6/7/8
