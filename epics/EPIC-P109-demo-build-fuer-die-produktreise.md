@@ -1,6 +1,6 @@
 # EPIC-P109 — Demo-Build der PWA für die Produktreise (Echoes of the Void)
 
-**Status:** offen (Nutzerauftrag 07.12.2026: „Missionen zeigen die echte App, alle Funktionen klickbar, immer aktuell“) · **Phase:** P109 · **Dauer:** 3–4 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** P62 (Demo-Hub-Seed T62.3, Guide-Inventar) und P43 (Funktionsinventar-Gate) sind die Grundlage. Startet parallel zu P106, weil es den Hub nicht berührt (nur `apps/pwa`, `scripts/`, `e2e/`).
+**Status:** in Arbeit (Nutzerauftrag 07.12.2026: „Missionen zeigen die echte App, alle Funktionen klickbar, immer aktuell“) · **Phase:** P109 · **Dauer:** 3–4 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** P62 (Demo-Hub-Seed T62.3, Guide-Inventar) und P43 (Funktionsinventar-Gate) sind die Grundlage. Startet parallel zu P106, weil es den Hub nicht berührt (nur `apps/pwa`, `scripts/`, `e2e/`).
 
 Schwester-Projekt: Echoes of the Void (`securesight-ai/echoes-of-the-void`, ADR 0009 dort), die spielbare Produktreise auf `ancientvoid.securesight.ai`. Sie bettet diesen Build an ihren Stationen ein.
 
@@ -42,9 +42,9 @@ Leitsatz: **Dieselbe Oberfläche, nur der Hub ist eine Attrappe im Browser.**
 
 ## 4. Aufgaben
 
-- [ ] **T109.1** Epic, Startcheck, Abstimmung mit Echoes ADR 0009 (dieses Dokument).
-- [ ] **T109.2** Spike: `demo.html` + `features/demo/` mit Router, DemoSocket und Kennzeichnung; handgeschriebene Fixtures für Start, Freigaben und eine Session; `build:demo`. Unit-Tests für den Router (fremder Ursprung, unbekannter Pfad, Methode).
-- [ ] **T109.3** Aufnahme-Skript `demo-record.ts` gegen den Demo-Hub-Seed; Test gegen die Allowlist.
+- [x] **T109.1** Epic, Startcheck, Abstimmung mit Echoes ADR 0009 (dieses Dokument).
+- [x] **T109.2** Spike: `demo.html` + `features/demo/` mit Router, DemoSocket und Kennzeichnung; handgeschriebene Fixtures für Start, Freigaben und eine Session; `build:demo`. Unit-Tests für den Router (fremder Ursprung, unbekannter Pfad, Methode). *Stand 07.12.: Freigaben kommen aus dem Demo-Zustand (`domain/state.ts`), weil der Seed `/api/approvals` mit 501 beantwortet.*
+- [x] **T109.3** Aufnahme-Skript `demo-record.ts` gegen den Demo-Hub-Seed; Test gegen die Allowlist. *Stand 07.12.: 76 Antworten, 4 Session-Strecken; Normalisierung und Leck-Prüfung in `domain/recording.ts` mit Tests. Die Inventar-Wege jenseits der Guide-Seiten folgen mit T109.5.*
 - [ ] **T109.4** Schreibende Demo-Aktionen für die Touren (Freigabe, neue Session, Nachricht, Notiz) mit Ereignissen über DemoSocket.
 - [ ] **T109.5** Inventar-Gate gegen `dist-demo` (Spec-Variante, Nachweisspalte `demo:` im Inventar).
 - [ ] **T109.6** Tour-Signal (`postMessage` mit Ursprungs-Allowlist) und `demo-manifest.json`.
@@ -57,6 +57,13 @@ Leitsatz: **Dieselbe Oberfläche, nur der Hub ist eine Attrappe im Browser.**
 - **AC-P109-3:** Wenn eine `inventar`-Zeile im Demo-Build nicht erreichbar ist und keinen `demo:nicht-verfügbar`-Nachweis trägt, dann muss das Demo-Inventar-Gate rot werden (← PM109-3). Beweis: Spec-Lauf mit absichtlich entfernter Fixture.
 - **AC-P109-4:** Wenn der Demo-Build in einem Rahmen eines nicht erlaubten Ursprungs läuft, dann darf er kein Tour-Signal senden (← PM109-4). Beweis: Unit-Test.
 - **AC-P109-5:** Das Demo-Bündel muss ohne Service Worker, ohne `localStorage`-Token und mit dem Streifen „Demo · Simulation“ auf jeder Seite ausgeliefert werden. Beweis: Spec.
+
+## 5a. Stand und Abweichungen (07.12.2026)
+
+- **Token:** Der Demo-Token „demo“ lebt nur im Speicher (`Storage.prototype` lenkt den Schlüssel `ancientvoid.token` um, `localStorage` bleibt leer). AC-P109-5 gilt damit wie geschrieben.
+- **CSP:** `connect-src 'self'` statt `'none'`. Die App lädt eigene statische Dateien (`version.json`, Worklet) per `fetch`. Jede `/api`-Anfrage beantwortet der Demo-Hub, bevor sie das Netz erreicht. Fremde Ursprünge blockt die CSP und zusätzlich der Router.
+- **Unterpfad:** Das Bündel nutzt relative Pfade (`base: "./"`) und läuft so unter `/play/app/ancientvoid/`. Absolute Bildpfade in `Nyx.tsx`/`main.tsx` stehen auf `import.meta.env.BASE_URL`; im normalen Build ändert sich nichts.
+- **Beleg (Browserlauf, Chromium, gebautes `dist-demo` unter Unterpfad):** Start, Status, Freigaben und Session geöffnet; eine Freigabe über „Allow“ entschieden („approved“, Zähler 2 → 1). Am Server kam keine `/api`-Anfrage an, es gab keinen fremden Ursprung, keinen Service Worker und kein Token im `localStorage`. Einzige Warnung: der Medien-`EventSource` ist nicht verfügbar (gewollt).
 
 ## 6. Premortem
 

@@ -74,6 +74,8 @@
     "docs:design-tokens": "node scripts/design-tokens-doc.mjs",
     "check:knip": "knip",
     "demo:seed": "node scripts/demo-seed.ts",
+    "demo:record": "node scripts/demo-record.ts",
+    "build:demo": "npm -w @ancientvoid/pwa run build:demo",
     "guide:shots": "node scripts/guide-shots.ts",
     "readme:hero": "node scripts/readme-hero.mjs",
     "readme:demo": "node scripts/readme-demo.mjs",

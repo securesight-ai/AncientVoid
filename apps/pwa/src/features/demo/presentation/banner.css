@@ -1,0 +1,26 @@
+/* EPIC-P109: fester Streifen „Demo · Simulation“ (AC-P109-5) — über allem, klickt nicht durch. */
+.av-demo-banner {
+  position: fixed;
+  z-index: 2147483000;
+  left: 50%;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  max-width: calc(100vw - 16px);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(8, 9, 11, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #e8e6e3;
+  font: 600 11px/1.4 system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.av-demo-banner a {
+  color: inherit;
+  text-decoration: underline;
+}
