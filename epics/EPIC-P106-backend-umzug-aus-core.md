@@ -414,6 +414,13 @@ Lauf dort mit „wartet auf Mensch“.
 - [ ] **T106.55** Umzug `fabric` Teil 3: presentation, Composition, Tests, Quelle löschen → `features/fabric`. · Umzug=fabric → AC-P106-5/6/7/8
 - [ ] **T106.72** Umzug `connections` (289 Z., 4 Testdateien, 22 Prüfungen) → `features/connections`; Hafen `SettingsStore`, Modellregister über `RouteContext` (D1), Composition `wireConnections`. · Umzug=connections → AC-P106-5/6/7/8
 
+##### Die Kleinen unter 350 Zeilen (M3-Rest, nach T106.43 nachgezählt)
+
+- [ ] **T106.70** Umzug `desktop` (211 Z., 1 Testdatei, 8 Tests) → `features/desktop`; Hafen `DesktopDb`
+  statt Kern-Datenbank, Composition-Bindung `wireDesktop`. · Umzug=desktop → AC-P106-5/6/7/8
+- [ ] **T106.71** Umzug der übrigen Kleinen: `connections` (289 Z., 1 Referenzierer), `push` (202),
+  `gatekeeper` (297), `graph` (333), `reviews` (343), `player` (346). · Umzug je Modul → AC-P106-5/6/7/8
+
 #### Welle 3
 
 - [ ] **T106.56** Umzug `notifications` (307 Z., 2 Testdateien, 19 Tests) → `features/notifications`. · Umzug=notifications → AC-P106-5/6/7/8

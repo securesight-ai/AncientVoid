@@ -22,7 +22,6 @@ export * from "./modules/push/index.ts";
 export * from "./modules/knowledge/index.ts";
 export * from "./modules/media/index.ts";
 export * from "./modules/player/index.ts";
-export * from "./modules/desktop/index.ts";
 export * from "./modules/statistics/index.ts";
 export * from "./modules/graph/index.ts";
 export * from "./modules/entire/index.ts";

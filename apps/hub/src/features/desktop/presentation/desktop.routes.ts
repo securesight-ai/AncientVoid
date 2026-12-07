@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { COMPANION_TOKEN_PREFIX, CompanionStateReport, DesktopActionRequest, DesktopResult } from "@ancientvoid/contracts";
-import type { DesktopService } from "@ancientvoid/core";
+import type { DesktopFacade } from "../application/api.ts";
 import { extractToken } from "../../../platform/auth.ts";
 
 /**
@@ -16,7 +16,7 @@ interface TokenZuordnung {
   identify(token: string): { label: string } | null;
 }
 
-export function registerDesktopRoutes(app: FastifyInstance, deps: { desktop: DesktopService; tokens: TokenZuordnung }): void {
+export function registerDesktopRoutes(app: FastifyInstance, deps: { desktop: DesktopFacade; tokens: TokenZuordnung }): void {
   const label = (req: FastifyRequest) => {
     const token = extractToken(req);
     return (token ? deps.tokens.identify(token)?.label : null) ?? "";
