@@ -454,7 +454,7 @@ Lauf dort mit „wartet auf Mensch“.
 
 #### Welle 4
 
-- [ ] **T106.58** Umzug `attachments` (449 Z., 6 Testdateien, 22 Tests) → `features/attachments`. · Umzug=attachments → AC-P106-5/6/7/8
+- [x] **T106.58** Umzug `attachments` (449 Z., 6 Testdateien, 22 Tests) → `features/attachments`. · Umzug=attachments → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/882 @b506bbad384f553765f38eb6d2b0237c03dd69d2
 
 ### Stufe 4 — sessions
 
