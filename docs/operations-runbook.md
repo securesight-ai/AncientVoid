@@ -7,6 +7,10 @@ und dessen Aktualisierung. Unterstützt ist Node.js 22.18+, 24 oder 26+ (23 und 
 geprüft mit frischem Klon, siehe BUG-0133. Jeder echte Provider braucht zusätzlich
 seine eigene CLI und einen gültigen Login auf genau diesem Host.
 
+Frischhalte-Review 2026-12-07: Kommandos (`hubctl worktrees`, `token issue`, `hub.sh`),
+die referenzierten Skripte und Verweise und die `doctor`-Aussage geprüft — alle
+unverändert gültig, keine inhaltliche Änderung nötig.
+
 ## Desktop-App (Omarchy/Chromium)
 
 Der Launcher liegt **außerhalb des Repos** auf dem Host (`~/.local/…`) und
