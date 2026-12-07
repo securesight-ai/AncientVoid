@@ -41,6 +41,7 @@ export * from "./models/custom-model.ts";
 export * from "./connections/connections.ts";
 export * from "./knowledge/knowledge.ts";
 export * from "./commands/commands.ts";
+export * from "./commands/kiosk-grammar.ts";
 export * from "./media/media.ts";
 export * from "./player/player.ts";
 export * from "./voice/stt.ts";
