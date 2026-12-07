@@ -10,10 +10,10 @@ import { createHubSwarm } from "../features/swarm/presentation/index.ts";
 import { startTeamListener, type TeamListener } from "../features/team/presentation/team-listener.ts";
 import { TeamPairingService } from "../features/team/presentation/team-pairing-service.ts";
 import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
-import { wireObservability } from "./observability.ts";
+import { wireMemoryWatch } from "./observability.ts";
 import { chmodSync, mkdirSync, existsSync } from "node:fs";
-import { appendFile, readFile, readdir, mkdir, writeFile } from "node:fs/promises";
-import { homedir, hostname, loadavg, cpus, totalmem, freemem } from "node:os";
+import { appendFile, readFile, mkdir, writeFile } from "node:fs/promises";
+import { homedir, hostname } from "node:os";
 import { compactionSettingsKey, toHostId, sessionMainSyncPath } from "@ancientvoid/contracts";
 import { projectName, ScanService } from "@ancientvoid/core";
 import { resolve, dirname } from "node:path";
@@ -22,6 +22,7 @@ import type { FastifyInstance } from "fastify";
 import type { Startable, Stoppable } from "./lifecycle.ts";
 import { wireVault } from "./vault.ts";
 import { wirePush } from "./push.ts";
+import { wireAiMetricsSampler } from "./aimetrics.ts";
 import { wireIdentity } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import {
@@ -91,7 +92,7 @@ import { ForgeService } from "../features/forge/presentation/forge-service.ts";
 import { createHubAutomationService } from "../features/automations/presentation/automations-service.ts";
 import { ExternalJobsService } from "../features/automations/presentation/external-jobs.ts";
 import { wireHostMetricsService } from "./hostmetrics.ts";
-import { createAiMetricsSampler, createInferenceTracker, createPforte, type AiMetricsSamplerServer, type InferenceEngineConfig, type InferenceTracker } from "@ancientvoid/core";
+import { createInferenceTracker, createPforte, type InferenceEngineConfig, type InferenceTracker } from "@ancientvoid/core";
 import { StatisticsService } from "../features/statistics/presentation/statistics.service.ts";
 import { createPermissionBridge } from "../features/approvals/presentation/permission-bridge.ts";
 import { detectLocalShells, mergeLocalShells } from "../features/terminal/presentation/local-shells.ts";
@@ -348,13 +349,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     accessFile: access,
   });
   // BUG-0074/0075: der Hub starb an Heap-OOM ohne Vorwarnung — Stufenwechsel stehen jetzt im Log und in /api/health.
-  wireObservability().watchMemory((check, previous) =>
-    logger[check.level === "critical" ? "error" : check.level === "warn" ? "warn" : "info"](`hub heap ${previous} → ${check.level}`, {
-      heapUsedMb: check.heapUsedMb,
-      heapLimitMb: check.heapLimitMb,
-      rssMb: check.rssMb,
-    }),
-  );
+  wireMemoryWatch(logger);
 
   // EPIC-P10.5 (ADR-0030): video analysis — local services first, Gemini
   // only for jobs that allow the cloud.
@@ -525,58 +520,10 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // EPIC-P59 (ADR-0078): Metrik-Sampler — nur konfigurierte Quellen plus die
   // dem Hub bekannten Modell-Server; Secrets nur als Dateireferenz (ADR-0011).
   const keyFile = (file: string | undefined) => (file ? resolve(file.replace(/^~(?=\/)/, homedir())) : undefined);
-  let aimetrics: ReturnType<typeof createAiMetricsSampler> | undefined;
   // EPIC-P81 (ADR-0117): Host-Metriken — eigener Host plus Hosts ohne Hub (composition/hostmetrics.ts).
   const hostMetrics = wireHostMetricsService(config, { dataDir, keyFile, logger });
   let inference: InferenceTracker | undefined;
-  if (config.aiMetrics) {
-    const servers: AiMetricsSamplerServer[] = config.aiMetrics.servers.map((s) => ({
-      url: s.url,
-      ...(s.label ? { label: s.label } : {}),
-      ...(s.apiKeyFile ? { apiKeyFile: keyFile(s.apiKeyFile)! } : {}),
-      ...(s.halogenLog ? { halogenLog: keyFile(s.halogenLog)! } : {}),
-      ...(s.metricsUrl ? { metricsUrl: s.metricsUrl } : {}),
-    }));
-    if (config.aiMetrics.probeKnown) {
-      const seen = new Set(servers.map((s) => s.url));
-      const isLocalProbe = (url: string): boolean => {
-        try {
-          const host = new URL(url).hostname;
-          return (
-            host === "localhost" ||
-            host === "127.0.0.1" ||
-            host.endsWith(".ts.net") ||
-            host.startsWith("100.") ||
-            host.startsWith("10.") ||
-            host.startsWith("192.168.")
-          );
-        } catch {
-          return false;
-        }
-      };
-      for (const m of [config.assistant.model, config.media.vision, config.gatekeeper.model]) {
-        if (!m || seen.has(m.url) || !isLocalProbe(m.url)) continue;
-        seen.add(m.url);
-        servers.push({ url: m.url, ...(m.apiKeyFile ? { apiKeyFile: keyFile(m.apiKeyFile)! } : {}) });
-      }
-    }
-    aimetrics = createAiMetricsSampler({
-      intervalSec: config.aiMetrics.intervalSec,
-      windowSec: config.aiMetrics.windowSec,
-      retentionSamples: config.aiMetrics.retentionSamples,
-      hostProbe: config.aiMetrics.hostProbe,
-      servers,
-      selfLabel: config.hostLabel ?? hostname(),
-      deps: {
-        fetch: (url, init) => fetch(url, init),
-        readFile: async (path) => readFile(path, "utf8").catch(() => null),
-        readdir: async (dir) => readdir(dir).catch(() => []),
-        os: { loadavg, cpus: () => cpus(), totalmem, freemem },
-        now: () => new Date(),
-        logger,
-      },
-    });
-  }
+  const aimetrics = wireAiMetricsSampler(config, { keyFile, logger });
 
   if (config.inference && config.inference.engines.length > 0) {
     const engines: InferenceEngineConfig[] = config.inference.engines.map((e) => ({

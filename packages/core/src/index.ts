@@ -21,18 +21,14 @@ export * from "./modules/gatekeeper/index.ts";
 export * from "./modules/connections/index.ts";
 export * from "./modules/knowledge/index.ts";
 export * from "./modules/media/index.ts";
-export * from "./modules/player/index.ts";
 export * from "./modules/statistics/index.ts";
-export * from "./modules/graph/index.ts";
 export * from "./modules/entire/index.ts";
 export * from "./modules/automations/index.ts";
 export * from "./modules/issues/index.ts";
 export * from "./modules/swarm/index.ts";
 
 export * from "./modules/team/index.ts";
-export * from "./modules/aimetrics/index.ts";
 export * from "./modules/inference/index.ts";
 export * from "./modules/scan/index.ts";
-export * from "./modules/release-notes/index.ts";
 export * from "./modules/mockups/index.ts";
 export * from "./modules/search/index.ts";

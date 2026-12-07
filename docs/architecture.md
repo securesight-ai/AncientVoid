@@ -2,11 +2,13 @@
 
 **Art:** erklaerung
 
-Stand: 2026-12-03. Zielbild und Durchsetzung:
-[ADR-0146](adr/0146-feature-schichten-architektur.md) (Feature-Schichten;
-ersetzt nach Akzeptanz [ADR-0020](adr/0020-modular-monolith-structure.md)).
-Umbau: [EPIC-P101](../epics/EPIC-P101-architektur-feature-schichten.md).
-Feature anlegen: [`howto-feature-anlegen.md`](howto-feature-anlegen.md).
+Stand: 2026-12-07. Zielbild und Durchsetzung:
+[ADR-0146](adr/0146-feature-schichten-architektur.md) (Feature-Schichten,
+akzeptiert; ersetzt [ADR-0020](adr/0020-modular-monolith-structure.md)).
+Umbau: [EPIC-P101](../epics/EPIC-P101-architektur-feature-schichten.md), Backend aus
+`packages/core`: [EPIC-P106](../epics/EPIC-P106-backend-umzug-aus-core.md).
+Feature anlegen: [`howto-feature-anlegen.md`](howto-feature-anlegen.md); Modul aus core
+umziehen: [`how-to-modul-aus-core-umziehen.md`](how-to-modul-aus-core-umziehen.md).
 Abweichungen = ADR-Pflicht. Messlatten K1–K10: PRD §9.
 
 ## Topologie
@@ -47,10 +49,11 @@ packages/contracts/                   API-DTOs + Adapter-SPI — nur Typen
 packages/adapters|workers|loops/      Plugins nur über contracts
 ```
 
-`packages/core` wandert schrittweise nach `apps/hub/src/features/*`
-(Übergang: ADR-0020-Regeln für core bleiben bis T101.31). `hubctl` ist
-presentation des Backends und nutzt die öffentliche application-API.
-Pilot-Vorlage: `features/vault` auf beiden Seiten.
+`packages/core` wandert Modul für Modul nach `apps/hub/src/features/*`
+(EPIC-P106; Stand: `npm run check:core-migration -- --status`). Bis T106.67 gelten
+für core die ADR-0020-Regeln. `hubctl` ist presentation des Backends und nutzt die
+öffentliche application-API. Vorlagen: `features/vault` auf beiden Seiten, im Backend
+dazu die umgezogenen Module (z. B. `vcs`, `fleet`, `git-graph`).
 
 ### Schichtregeln
 
@@ -82,7 +85,9 @@ Ohne DI-Bibliothek: Port in `application/ports.ts`, Implementierung in
 `infrastructure/`, Bindung nur in `composition/<feature>.ts`. Je Feature
 `create<F>Feature(deps)` mit genau einem Parameter und Pflichtfeldern. Keine
 Nachinjektion (`enable*`/`inject*`/`set*Deps`), kein Service-Locator, keine
-Decorators/Container. Details: EPIC-P101 §3.8.
+Decorators/Container. Details: EPIC-P101 §3.8. Übergang: `RouteDeps` ist der
+Service-Locator der noch nicht umgezogenen Routen; er schrumpft mit jedem Umzug,
+neue Felder sperrt die Sperrklinke von `check:core-migration`.
 
 ## Pakete & Abhängigkeitsrichtung
 
@@ -113,7 +118,8 @@ sehen nur `AdapterContext`.
 
 Persistenz (SQLite `node:sqlite`): Session-Index, Device-Token-Hashes,
 Config-Keys, `_migrations`. Tabellen und Migrationen wandern je Feature;
-Bestands-DBs ohne Datenverlust.
+bestehende bleiben bis T106.65 in `core/platform/db.ts`. Bestands-DBs ohne
+Datenverlust (Snapshot `apps/hub/test/fixtures/db-schema.sql`).
 
 ## Durchsetzung
 
@@ -121,10 +127,11 @@ Bestands-DBs ohne Datenverlust.
 |---|---|
 | Editor | Grenzregeln (`eslint-plugin-boundaries` / `no-restricted-imports`); kein `eslint-disable` dafür |
 | pre-push | lint, typecheck, `check:arch`, `check:di` |
-| Gate / CI | dazu `check:feature-cycles`, `check:shared-allowlist`, `check:max-lines`, Sperrklinken |
+| Gate / CI | dazu `check:feature-cycles`, `check:shared-allowlist`, `check:max-lines`, `check:core-migration` (Inventar, Regeln je Modul, Sperrklinke gegen main), Sperrklinken |
+| Review | Code-Owner-Freigabe für `packages/core/**` und die Wächterdateien (`CODEOWNERS`, Ruleset `main-gate`) |
 
 Baselines (`--ignore-known`, Zyklus-/Zeilen-Ausnahmen) schrumpfen nur;
-T101.31 entfernt sie. Codemod: `scripts/move-feature.mjs`.
+T106.67 entfernt die core-Einträge. Codemod: `scripts/move-feature.mjs`.
 
 ## Entscheidungs-Log
 
