@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePrometheus } from "../../src/modules/aimetrics/prometheus.ts";
+import { parsePrometheus } from "../../../src/features/aimetrics/domain/prometheus.ts";
 
 /** EPIC-P59 (ADR-0078): eigener Parser für das Prometheus-Textformat (kein Import, ADR-0010). */
 describe("prometheus parser (EPIC-P59)", () => {

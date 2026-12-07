@@ -2,7 +2,8 @@ import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { TeamPairingService } from "./features/team/presentation/team-pairing-service.ts";
 import type { FastifyRequest } from "fastify";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
-import type { AccessWatch, AdapterRegistry, AiMetricsSampler, ApprovalService, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HostMetricsService, HubDatabase, InferenceTracker, MainSyncSettingsService, OperationStore, ProbeRunner, ScanService, SessionsService, SettingsStore } from "@ancientvoid/core";import type { CommandsApi } from "./features/commands/application/api.ts";
+import type { AccessWatch, AdapterRegistry, ApprovalService, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HostMetricsService, HubDatabase, InferenceTracker, MainSyncSettingsService, OperationStore, ProbeRunner, ScanService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { CommandsApi } from "./features/commands/application/api.ts";
 import type { SkillsApi } from "./features/skills/application/api.ts";
 import type { SkillOrAgent } from "@ancientvoid/contracts";
 import type { TokenServiceApi, WebAuthnStoreApi } from "./features/identity/application/api.ts";
@@ -150,8 +151,6 @@ export interface RouteDeps {
   swarm?: HubSwarm;
   /** EPIC-P83 (ADR-0118 §7): Kopplungsdienst — nur mit `team.listen` vorhanden. */
   teamPairing?: TeamPairingService;
-  /** EPIC-P59 (ADR-0078): Sampler für die Metrik-Seite; ohne Angabe leere Quelle-Liste. */
-  aimetrics?: AiMetricsSampler;
   /** EPIC-P79 (ADR-0125): Tracker für die Token-Tempo-Seite. */
   inference?: InferenceTracker;
   /** Suche (Nachschärfe 2026-11-22): Volltextindex über die Sessiontexte.
@@ -162,8 +161,6 @@ export interface RouteDeps {
   statistics?: StatisticsService;
   /** EPIC-P59 Nachtrag: Peer-Liste für Merge in GET /api/aimetrics. */
   fleet?: FleetPeers;
-  /** Peer-Reports mergen (Default true, wenn aiMetrics gesetzt). */
-  aimetricsMergePeers?: boolean;
   /** EPIC-P81 (ADR-0117): Host-Metriken; ohne Angabe leere Host-Liste. */
   hostMetrics?: HostMetricsService;
   hostMetricsMergePeers?: boolean;

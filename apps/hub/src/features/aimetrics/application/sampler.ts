@@ -1,7 +1,7 @@
 import type { AiMetricsField, AiMetricsReport, AiMetricsSample, AiMetricsSourceReport } from "@ancientvoid/contracts";
-import { parseHalogenHealth } from "./halogen-health.ts";
-import { parseHalogenLogChunk } from "./halogen-log.ts";
-import { parsePrometheus } from "./prometheus.ts";
+import { parseHalogenHealth } from "../domain/halogen-health.ts";
+import { parseHalogenLogChunk } from "../domain/halogen-log.ts";
+import { parsePrometheus } from "../domain/prometheus.ts";
 
 /**
  * EPIC-P59 (ADR-0078): Sampler im Hub — pollt die llama.cpp-Server (bekannte

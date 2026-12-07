@@ -42,6 +42,7 @@ import type { DesktopFacade } from "./features/desktop/application/api.ts";
 import { registerDesktopRoutes } from "./features/desktop/presentation/desktop.routes.ts";
 import { policyHook } from "./platform/policy.ts";
 import { wireFleet } from "./composition/fleet.ts";
+import { wireAiMetrics, type AiMetricsSampler } from "./composition/aimetrics.ts";
 import { wireReleaseNotes } from "./composition/release-notes.ts";
 import type { FleetApi } from "./features/fleet/application/ports.ts";
 import { registerFleetProxy } from "./features/fleet/presentation/fleet-proxy.ts";
@@ -196,6 +197,10 @@ export interface HubAppDeps {
   /** EPIC-P81 (ADR-0117): Host-Metriken; ohne Angabe leere Host-Liste. */
   hostMetrics?: HostMetricsService;
   hostMetricsMergePeers?: boolean;
+  /** EPIC-P59 (ADR-0078): Sampler für die Metrik-Seite; ohne Angabe leere Quelle-Liste. */
+  aimetrics?: AiMetricsSampler;
+  /** Peer-Reports mergen (Default true, wenn aiMetrics gesetzt). */
+  aimetricsMergePeers?: boolean;
   /** Tests only: where the request log goes (default stdout). */
   logStream?: { write(message: string): void };
 }
@@ -278,6 +283,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   }
   wireVcs().registerRoutes(app, createRouteContext(routeDeps));
   wireGitGraph().registerRoutes(app, createRouteContext(routeDeps));
+  wireAiMetrics({ sampler: deps.aimetrics, mergePeers: deps.aimetricsMergePeers ?? false, peers: fleet.api, selfLabel: deps.hostLabel ?? hostId }).registerRoutes(app);
   wireReleaseNotes({ sessions: deps.session, projectRoots }).registerRoutes(app);
   // EPIC-P106 T106.75: graph bindet seinen Hafen selbst — kein Feld in RouteDeps (Sperrklinke).
   wireGraph().registerRoutes(app, createRouteContext(routeDeps));
