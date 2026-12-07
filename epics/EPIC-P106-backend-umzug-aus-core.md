@@ -126,7 +126,7 @@ Treffer von `(?<![.\w$])expect\s*\(`. Zuordnung zum Modul `<m>`:
 
 | Aufruf | Grün, wenn |
 |---|---|
-| `check:core-migration` (in `verify` und im Gate je Aufgabe) | keine Obergrenze überschritten, jedes Modul ohne Quelle erfüllt 1–6, kein Modul außerhalb des Inventars |
+| `check:core-migration` (in `verify` und im Gate je Aufgabe) | keine Obergrenze überschritten, jedes Modul ohne Quelle erfüllt 1–6, kein Modul außerhalb des Inventars; **Sperrklinke** gegen `origin/main` (`--ref` wählt einen anderen Stand): Module, Kanten, Feature-Dateien mit core-Import, Felder in `RouteDeps` und Zeilen in `composition/legacy.ts` steigen nicht, core wächst um höchstens 50 Zeilen. Jeder gemergte Umzug senkt so die Latte für alle folgenden PRs |
 | `-- --moved <m>` | Modul `<m>` erfüllt 1–6 |
 | `-- --edges <m>` | Modul `<m>` importiert kein anderes core-Modul |
 | `-- --status` | immer; druckt „k von 47 Modulen umgezogen, n Zeilen noch in core“ und die offenen Module |
