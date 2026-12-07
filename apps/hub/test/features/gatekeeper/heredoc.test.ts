@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assessByRules, withoutFileHeredocs } from "../../../src/index.ts";
+import { assessByRules, withoutFileHeredocs } from "../../../src/features/gatekeeper/index.ts";
 
 /**
  * Der Inhalt eines `cat > datei <<EOF`-Here-Documents wird nur geschrieben, nie ausgeführt.
