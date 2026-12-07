@@ -18,8 +18,19 @@
   `OperationDecisionSource`, `DecideResult`, `ApprovalDecisionListener`, `SecretHoldReport` nach
   contracts. Besitz in `composition/approvals.ts` (`wireApprovals`, `wirePermissionBridge`);
   `legacy.ts` bleibt bei 940 Zeilen, weil das bridge-Wiring mit hinüberzog.
-- Sperrklinke (Stand #890): Module 30, Kanten 9, Feature-Dateien mit core-Import 40, RouteDeps 55,
+- #891 `knowledge` (T106.19): Fläche `features/knowledge` (application: knowledge.service,
+  mcp-source, ports, api), Fabrik `createKnowledgeFeature`, Besitz `composition/knowledge.ts`,
+  Instanz reicht `app.ts` ein — deshalb bleibt `legacy.ts` bei 940. MCP-SDK-Abhängigkeit von
+  `packages/core` nach `apps/hub` gezogen. Kante `scan → knowledge` weg (Kern verliert 437 Zeilen).
+- Sperrklinke (Stand #891): Module 29, Kanten 8, Feature-Dateien mit core-Import 47, RouteDeps 55,
   `legacy.ts` 940 — alles auf oder unter main.
+- **Behobener Eigenschaden (#890):** ein Regex-Umbau hatte Importzeilen im ganzen Repo umgeschrieben —
+  auch in Template-Strings. Der fabric-Qualifikations-Fixture fehlte die generierte Zeile
+  `import { dirname, join } from "node:path";`, CI rot mit `ReferenceError: dirname`. 123 Dateien auf
+  main zurückgezogen, 17 echte approvals-Importe nachgezogen; Fixture-Test 2/2 grün. Lehre steht in
+  `docs/how-to-modul-aus-core-umziehen.md` (Fallstriche).
+- **Warten auf Menschen-Tor:** die Ruleset `main-gate` verlangt eine zustimmende Review (Jan);
+  Auto-Merge steht für #882, #883, #888, #890, #891 bereit — `verify` grün, Merges folgen auf Review.
 
 **Erkenntnis für die nächsten Umzüge:** `application/` bekommt kein `node:*` (Datei-/Prozessablage
 bleibt `infrastructure/`), aber **Kern-Tests dürfen nur `application/`-Dateien einer Fläche
