@@ -293,6 +293,13 @@ export function usePushToTalk() {
     startBrowser();
   };
 
+  // Alt+N startet und stoppt das Diktat wie der Knopf — auch wenn der FAB verdeckt oder gerade
+  // nicht auffindbar ist. Ohne Quelle sagt toggle() den Grund im Toast (ADR-0094).
+  useEffect(() => registerShortcut("stt.toggle", (e) => {
+    e.preventDefault();
+    void toggle();
+  }), [toggle]);
+
   const faehigkeiten = ableitbar(localStt);
   const pfad = waehlePfad(modus, faehigkeiten);
   const supported = pfad !== "kein";

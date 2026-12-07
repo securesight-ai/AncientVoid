@@ -125,6 +125,9 @@
   /* Dokumenteigene Flächen (PDF-/HTML-Vorschau, Video/Terminal) — kein Themen-Thema */
   --content-paper: var(--paper);
   --content-terminal: var(--gray-950);
+  /* Marke: Schnitt des Kopfzeilen-Logos, die Fläche darunter ist --accent. Dunkel steht der Glow frei;
+   * hell ist die Maske doppelt gelegt, damit die Runen auf heller Fläche voll tragen. */
+  --brand-logo-mask: url("/assets/logo-mask.webp") center / 100% 100% no-repeat;
   /* EPIC-P48 (ADR-0062): Graph-Gruppenfarben — doc läuft auf --accent. */
   --graph-code: var(--cyan-400);
   --graph-config: var(--void-violet-500);
@@ -241,6 +244,7 @@
   --data-1: var(--data-blue-600);
   --data-2: var(--data-orange-600);
   --data-3: var(--mint-700);
+  --brand-logo-mask: url("/assets/logo-mask.webp") center / 100% 100% no-repeat, url("/assets/logo-mask.webp") center / 100% 100% no-repeat;
   --shadow-elev: 0 0 0 1px var(--bg-chip), 0 14px 28px -18px var(--scrim-700);
   --shadow-sheet: 0 18px 48px -22px var(--scrim-600);
   --backdrop: var(--scrim-600);

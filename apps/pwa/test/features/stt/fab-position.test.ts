@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampFabPos, defaultFabPos, FAB_SIZE, fabBreakpoint, isKeyboardResize } from "../../../src/features/stt/fab-position.ts";
+import { clampFabPos, defaultFabPos, FAB_SIZE, fabBreakpoint, initialFabPos, isKeyboardResize, stableFrame, uiZoom } from "../../../src/features/stt/fab-position.ts";
 
 describe("fab-position", () => {
   it("mappt Breakpoints", () => {
@@ -31,6 +31,31 @@ describe("fab-position", () => {
     expect(clampFabPos({ x: -10, y: 9999 }, 400, 700)).toEqual({ x: 0, y: 700 - FAB_SIZE });
   });
 
+});
+
+describe("UI-Zoom (BUG-0363): der FAB rechnet in CSS-px", () => {
+  it("Fenster und Startposition teilen die visuellen Maße durch den Zoom", () => {
+    const g = globalThis as unknown as Record<string, unknown>;
+    const doc = Object.getOwnPropertyDescriptor(g, "document");
+    const win = Object.getOwnPropertyDescriptor(g, "window");
+    Object.defineProperty(g, "document", { value: { documentElement: { style: { getPropertyValue: () => "1.3" } } }, configurable: true });
+    Object.defineProperty(g, "window", { value: { innerWidth: 1366, innerHeight: 768 }, configurable: true });
+    try {
+      expect(uiZoom()).toBe(1.3);
+      const frame = stableFrame();
+      expect(frame.w).toBeCloseTo(1366 / 1.3);
+      expect(frame.h).toBeCloseTo(768 / 1.3);
+      // Vor dem Fix: 768 − 96 in CSS-px, bei 130 % visuell 874 — unter dem Fensterrand.
+      const pos = initialFabPos();
+      expect((pos.y + FAB_SIZE) * 1.3).toBeLessThanOrEqual(768);
+      expect(pos).toEqual(defaultFabPos("pc", frame.w, frame.h));
+    } finally {
+      if (doc) Object.defineProperty(g, "document", doc);
+      else delete g.document;
+      if (win) Object.defineProperty(g, "window", win);
+      else delete g.window;
+    }
+  });
 });
 
 describe("isKeyboardResize (Nutzerwunsch 27.11.2026: FAB bleibt bei Tastatur stehen)", () => {

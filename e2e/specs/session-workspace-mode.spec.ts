@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect, sessionTab } from "../support/fixtures.ts";
@@ -114,5 +115,24 @@ test.describe("Session-Arbeitsort (EPIC-P38)", () => {
     await expect(app.getByRole("button", { name: "Starten" })).toBeEnabled();
     await app.getByRole("button", { name: "Starten" }).click();
     await expect.poll(async () => (await hub.api<{ project: string }[]>("/api/sessions")).body.filter((s) => s.project === ordner).length, "dritte Session im selben Ordner").toBe(3);
+  });
+
+  test("Als bare markierter Checkout: die Karte nennt die Ursache, „Worktree“ bleibt wählbar (BUG-0362)", async ({ app, hub }) => {
+    execFileSync("git", ["-C", hub.alpha, "config", "core.bare", "true"]);
+    try {
+      const preview = await hub.api<{ error?: string }>(`/api/workspace/preview?project=${encodeURIComponent(hub.alpha)}`);
+      expect(preview.status).toBe(422);
+      expect(preview.body.error).toMatch(/core\.bare false/);
+
+      await app.getByRole("button", { name: "Neue Session" }).click();
+      await app.getByLabel("Adapter").selectOption("dummy");
+      const choice = app.locator(".workplace-choice");
+      await expect(choice).toHaveAttribute("data-preview", "failed");
+      await expect(choice.locator(".workplace-warn")).toContainText("core.bare false");
+      await expect(choice.getByRole("radio", { name: "Arbeitsort Worktree" })).toBeEnabled();
+      await expect(choice.getByRole("radio", { name: "Arbeitsort Worktree" })).toBeChecked();
+    } finally {
+      execFileSync("git", ["-C", hub.alpha, "config", "core.bare", "false"]);
+    }
   });
 });

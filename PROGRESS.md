@@ -1,5 +1,35 @@
 # PROGRESS — AncientVoid (Lagebericht)
 
+## 07.12.2026 — Sperrklinke gegen main; graph und connections ohne Feld in der Routen-Sammelkiste
+
+**Ziel:** M3-Kleines zu Ende führen, ohne dass `RouteDeps` und `composition/legacy.ts` weiterwachsen.
+
+**Erledigt (verifiziert):**
+- Sperrklinke in `check:core-migration` (PR #875, wartet auf Freigabe): Module, Kanten zwischen
+  core-Modulen, Feature-Dateien mit core-Import, Felder in `RouteDeps` und Zeilen in
+  `composition/legacy.ts` dürfen gegenüber origin/main nicht steigen; Zeilen in core +50.
+- #869 (`graph`) und #854 (`connections`) darauf umgebaut: Fabrik gibt ein Feature mit
+  `registerRoutes`, das composition-Modul bindet den Hafen, der Einstiegspunkt ruft die
+  Registrierung. `registerConnectionRoutes(app, ctx, conn)` und
+  `registerHarnessRoutes(app, ctx, harness)` nehmen die Dienste als **Parameter**. harness — noch
+  nicht umgezogen — importiert nicht aus `features/connections`, sondern definiert seinen eigenen
+  schmalen Port (`HarnessModelRegister`, `HarnessPiWriter`) über Contracts-Typen. Checker aus #875
+  in beiden Zweigen: „nichts gewachsen gegenüber origin/main".
+- Zwei weitere Kleine umgezogen: #873 `player`, #874 `entire` (der Kern verliert seine
+  Implementierungsbindung auf `entire` und bekommt den Hafen `TrailBridge`).
+- #872 behebt die Frischhalte-Drift in `docs/stoerfall-kriterien.md` (Kategorie Struktur/Umzug);
+  main war dadurch rot, damit war jedes Gate blockiert.
+
+**Belege (gezielt, kein Breitlauf):** connections 22, graph 21, entire 21 + dark-factory 27,
+player 8/4/2, loops 15, server 50 grün / 1 übersprungen, route-inventory grün; je Zweig
+`check:core-migration` (Regeln 1–6), `check:di`, `check:knip`, `check:max-lines`, `check:arch`,
+`check:arch-ratchet`, `check:feature-cycles`, `check:epics`, `check:context`, `check:names`,
+`check:ids` OK; tsc 0, eslint leer.
+
+**Grenze (Nutzerentscheid 07.12.2026):** `workspace`, `devices`, `inference` bleiben bis
+freigegebenem Schnittplan (T106.41, T106.35, T106.51; Tor `M4-<modul>`). Ein Modul `memory-graph`
+existiert nicht — die Nachbarn heißen `graph` (#869) und `knowledge`.
+
 ## 06.12.2026 abends — P106-Welle: T106.17, T106.25, T106.42 und T106.9 gemergt
 
 **Erledigt (verifiziert, gemergt):** T106.17 `artifacts` (PR #843, Merge `95b90cd8`),
@@ -24,6 +54,14 @@ diese Form). T106.42 war der erste Umzug mit einer geteilten Instanz: `get datab
   Kante in `packages/core/test/support/session-manager.ts` (nach dem Muster
   `skill-chain-double.ts` entkoppeln) und doppelte Hafen-Form (`HealthStorePort` in
   `route-context.ts` gegen `HealthStore` in `features/observability/application/ports.ts`).
+- T106.73 `push` → `features/push` (Zweig gepusht, PR folgt): Dienst in `application/push.service.ts`,
+  Versand-Näht `infrastructure/web-push.sender.ts`, öffentliche Typen `application/api.ts`, vier Häfen
+  in `application/ports.ts` (auch der Textbaum: `ServerMessageRenderer` statt Import aus
+  `modules/notifications` — die Kante war die eigentliche Blockade), Fabrik `createPushFeature(PushPorts)`,
+  Composition `wirePush`. Paketkante wandert mit: `web-push` + `@types/web-push` von core nach apps/hub.
+  Tests 10 + 1 grün, `test/server.test.ts` 50 grün / 1 übersprungen, route-inventar-Guard grün,
+  check:di OK, check:knip 0, check:arch 0 (Baseline um 6 tote Einträge verkleinert),
+  check:core-migration exit=0, typecheck 0.
 - T106.70 `desktop` → `features/desktop` (Zweig gepusht, PR folgt): Quelle (211 Z.) liegt in
   `application/desktop.service.ts` mit Hafen `DesktopDb` (kein `@ancientvoid/core`-Import im Feature,
   Regel 3), öffentliche Typen in `application/api.ts`, Factory `createDesktopFeature({ db })`,
