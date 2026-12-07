@@ -3,7 +3,8 @@
   position: fixed;
   z-index: 2147483000;
   left: 50%;
-  bottom: max(6px, env(safe-area-inset-bottom));
+  /* über der Statusleiste (PC) bzw. dem Dock (Handy) — verdeckt keine Bedienung */
+  bottom: calc(env(safe-area-inset-bottom) + 30px);
   transform: translateX(-50%);
   display: flex;
   gap: 0.6em;
@@ -23,4 +24,23 @@
 .av-demo-banner a {
   color: inherit;
   text-decoration: underline;
+}
+.av-demo-banner span {
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .av-demo-banner {
+    bottom: calc(env(safe-area-inset-bottom) + 72px);
+    font-size: 10px;
+  }
+  /* links neben dem Nyx-Knopf (rechts unten), Zusatztext entfällt */
+  .av-demo-banner {
+    left: 8px;
+    transform: none;
+    max-width: calc(100vw - 112px);
+  }
+  .av-demo-banner .av-demo-version,
+  .av-demo-banner .av-demo-detail {
+    display: none;
+  }
 }
