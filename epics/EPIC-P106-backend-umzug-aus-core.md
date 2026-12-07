@@ -405,7 +405,7 @@ Lauf dort mit „wartet auf Mensch“.
 - [ ] **T106.46** Umzug `approvals` (449 Z., 5 Testdateien, 34 Tests) → `features/approvals`. · Umzug=approvals → AC-P106-5/6/7/8
 - [ ] **T106.47** Umzug `runs` (474 Z., 3 Testdateien, 15 Tests) → `features/runs`. · Umzug=runs → AC-P106-5/6/7/8
 - [ ] **T106.48** Umzug `access` (704 Z., 7 Testdateien, 25 Tests) → `features/access`; Ports für `notifications`. · Umzug=access → AC-P106-5/6/7/8
-- [ ] **T106.49** Umzug `forge` (770 Z., 2 Testdateien, 27 Tests) → `features/forge`. · Umzug=forge → AC-P106-5/6/7/8
+- [x] **T106.49** Umzug `forge` (770 Z., 2 Testdateien, 27 Tests) → `features/forge`. · Umzug=forge → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/883 @a4cb124c46b716a9e9fb992b0803c9236f3fa30d
 - [ ] **T106.50** Schnittplan `inference` (1.656 Z., 4 Testdateien, 42 Tests): Dateien → Schicht, Ports, Tabellen; Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11
 - [ ] **T106.51** Umzug `inference` → `features/inference` laut Schnittplan. · Umzug=inference · Deps=Mensch:M4-inference → AC-P106-5/6/7/8
 - [ ] **T106.52** Schnittplan `fabric` (9.166 Z., 16 Testdateien, 113 Tests): Dateien → Schicht, Ports, Aufteilung in die drei Teile unten; Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11
