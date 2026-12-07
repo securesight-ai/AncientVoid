@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { LoopConnector, LoopTarget } from "@ancientvoid/contracts";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, LoopRegistry, loopAsAdapter } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase, LoopRegistry, loopAsAdapter } from "@ancientvoid/core";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createLoopConnector } from "@ancientvoid/loop-ralph-hub";
 import { ProcessRunner } from "@ancientvoid/workers";
@@ -13,7 +13,7 @@ import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
-
+import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 
 /** ADR-0142: die Ziele eines Loops im Projekt — gelesen, nicht getippt. Lesend für jeden Leser. */
 describe("GET /api/loops/:id/targets (ADR-0142)", () => {

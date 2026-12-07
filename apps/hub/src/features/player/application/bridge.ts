@@ -1,6 +1,8 @@
 import { appendFile, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { cliampPlayUri, MEDIA_TAB_REGISTRY, MAX_EVENT_BYTES, PlayerCallRequestSchema, PlayerEventSchema, PlayerPasteRecordSchema, PlayerPasteRequestSchema, mediaTabRegistryProblems, type MediaTab, type PlayerEvent, type PlayerPasteRecord, type PlayerStateResponse } from "@ancientvoid/contracts";
+import {
+  cliampPlayUri, MEDIA_TAB_REGISTRY, MAX_EVENT_BYTES, PlayerCallRequestSchema, PlayerEventSchema, PlayerPasteRecordSchema, PlayerPasteRequestSchema, mediaTabRegistryProblems, type MediaTab, type PlayerEvent, type PlayerPasteRecord, type PlayerStateResponse
+} from "@ancientvoid/contracts";
 import type { CliampTransport } from "./transport.ts";
 
 /**

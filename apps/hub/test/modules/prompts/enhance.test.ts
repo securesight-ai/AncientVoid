@@ -8,7 +8,7 @@ import {
   parseCodexEnhanceOutput,
   parseOpencodeEnhanceOutput,
   parseDshEnhanceOutput,
-  enhanceFlavorFor,
+  enhanceFlavorFor
 } from "../../../src/features/prompts/presentation/enhance.ts";
 
 describe("parseClaudeEnhanceOutput (T1.5-8)", () => {

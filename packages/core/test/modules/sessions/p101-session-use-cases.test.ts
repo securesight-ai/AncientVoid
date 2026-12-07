@@ -27,7 +27,7 @@ import {
   StartSession,
   SteerSession,
   StopSession,
-  UpdateSessionMeta,
+  UpdateSessionMeta
 } from "../../../src/modules/sessions/application/index.ts";
 import { createSessionManager } from "../../support/session-manager.ts";
 

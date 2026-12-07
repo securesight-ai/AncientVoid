@@ -15,7 +15,6 @@ import {
   gateManifest,
   MainSyncEngine,
   ManifestApprovalStore,
-  OperationStore,
   originRemoteUrl,
   resolveMainBranch,
   resolveManifest,
@@ -47,7 +46,7 @@ import {
   type HubDatabase,
   type OperationsJournal,
   type SessionCollaborators,
-  type SessionManagerOptions,
+  type SessionManagerOptions
 } from "../../src/index.ts";
 
 /**
@@ -110,7 +109,7 @@ export type TestSessionManagerOptions = Omit<SessionManagerOptions, "collaborato
 
 export function createSessionManager(opts: TestSessionManagerOptions): SessionManager {
   // Dieselbe OperationStore-Instanz für sessions und seine Injektion (T74.6/ADR-0019).
-  const operations = new OperationStore(opts.db);
+  const { operations } = hubApprovals(opts.db);
   return new SessionManager({
     ...opts,
     collaborators: opts.collaborators ?? testSessionCollaborators(opts.db, opts.events, operations, opts.artifactHelpers),
@@ -120,3 +119,5 @@ export function createSessionManager(opts: TestSessionManagerOptions): SessionMa
 // T106.9: Observability ist umgezogen — Tests beziehen die gebundene Funktion über diese
 // Test-Hilfe (D3), exakt wie die Collaborators oben.
 export { buildSessionSummary } from "../../../../apps/hub/src/features/observability/domain/digest.ts";
+import { hubApprovals } from "../support/approvals-hub.ts";
+

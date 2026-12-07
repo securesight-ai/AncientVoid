@@ -10,7 +10,7 @@ import {
   type ReleaseNotesEntry,
   type ReleaseNotesFile,
   type ReleaseNotesListReport,
-  type ReleaseNotesStats,
+  type ReleaseNotesStats
 } from "@ancientvoid/contracts";
 import { parseCommitNotation } from "./notation.ts";
 

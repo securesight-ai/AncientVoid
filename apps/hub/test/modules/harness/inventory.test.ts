@@ -9,7 +9,6 @@ import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
-
 describe("GET /api/inventory and discovery sources", () => {
   it("returns probed cells without calling a real binary, and lists a scanned transcript", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-inv-"));

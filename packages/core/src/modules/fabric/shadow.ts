@@ -17,7 +17,7 @@ import {
   type ShadowFinalizeResult as ShadowFinalizeResultT,
   type ShadowParityPair,
   type ShadowParityReport as ShadowParityReportT,
-  type ShadowWatch as ShadowWatchT,
+  type ShadowWatch as ShadowWatchT
 } from "@ancientvoid/contracts";
 
 /**

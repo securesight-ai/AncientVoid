@@ -6,7 +6,7 @@ import {
   RewriteFailed,
   type EnhanceFlavor,
   type LocalRewriteModel,
-  type OneShotRunner,
+  type OneShotRunner
 } from "../../../src/features/prompts/presentation/enhance.ts";
 
 /** Fake llama.cpp: `/slots` and `/chat/completions` answered per test. */

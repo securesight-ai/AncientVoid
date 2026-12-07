@@ -10,7 +10,6 @@ import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
-
 describe("skill chain on session start (BUG-0021, T5.10)", () => {
   it("loads the base catalog even when nobody listed skills before", async () => {
     const root = await mkdtemp(join(tmpdir(), "ancientvoid-chain-route-"));

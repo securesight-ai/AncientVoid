@@ -15,7 +15,6 @@ import { createSessionManager } from "../../../../../packages/core/test/support/
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { wireDiagnostics } from "../../../src/composition/diagnostics.ts";
 
-
 /** EPIC-P46 T46.6–T46.8 (ADR-0058): Zeile/Suche/Archiv/Office, Diagnose + Freigabe, Datei-Feedback. */
 describe("file viewer + diagnostics routes (EPIC-P46)", () => {
   let dir: string;

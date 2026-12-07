@@ -42,7 +42,7 @@ import {
   type EventStore,
   type HubDatabase,
   type OperationsJournal,
-  type SessionCollaborators,
+  type SessionCollaborators
 } from "@ancientvoid/core";
 import { namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../features/artifacts/infrastructure/collect.ts";
 import { resolveSkillChain, withSkillChain } from "../features/skills/infrastructure/skill-chain.ts";

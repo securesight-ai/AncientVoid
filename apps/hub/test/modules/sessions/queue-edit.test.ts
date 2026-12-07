@@ -11,7 +11,6 @@ import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
-
 /**
  * ADR-0085: Kai steuert Pi vom Handy. Pi nimmt Meldungen erst im nächsten Zug an
  * (`promptDelivery: "next-turn"`), kann aber lenken (`steer: true`). Beides soll wählbar

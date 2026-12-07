@@ -10,7 +10,7 @@ import {
   type InferenceModelStatus,
   type InferenceSnapshot,
   type InferenceSourceList,
-  type InferenceGateSnapshot,
+  type InferenceGateSnapshot
 } from "@ancientvoid/contracts";
 import type { SettingsStore } from "@ancientvoid/core";
 import type { Pforte } from "@ancientvoid/core";

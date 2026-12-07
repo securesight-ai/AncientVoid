@@ -12,7 +12,6 @@ import { createSessionManager } from "../../../../../packages/core/test/support/
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { wireDiagnostics } from "../../../src/composition/diagnostics.ts";
 
-
 /**
  * BUG-0186: Ferndiagnose — das Geraet meldet Fensterwinkel, Anzeigemodus, Manifest und
  * seinen Build-Stempel. Der Hub nimmt nur begrenzte Berichte an und protokolliert sie;

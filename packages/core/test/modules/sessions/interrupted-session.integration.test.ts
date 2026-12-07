@@ -3,8 +3,9 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type AdapterContext, type AdapterResume, type SessionSummary, type WorkerProcess, type WorkerRunner } from "@ancientvoid/contracts";
-import { AdapterRegistry, EventStore, HubDatabase, ApprovalService } from "../../../src/index.ts";
+import { AdapterRegistry, EventStore, HubDatabase } from "../../../src/index.ts";
 import { createSessionManager, buildSessionSummary } from "../../support/session-manager.ts";
+import { hubApprovals } from "../../support/approvals-hub.ts";
 
 const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => { for (const dispose of cleanup.splice(0).reverse()) await dispose(); });
@@ -57,7 +58,7 @@ async function fixture(options: { persistent?: boolean; native?: boolean; resume
                                        reportingSinks: [async summary => { digests.push(summary); }],
                                        sessionSummary: buildSessionSummary,
                                        observability: { autoResumeInterrupted: options.auto ?? false },
-                                       toolPermissions: options.withToolPermissions ? { approvals: new ApprovalService(db), timeoutMs: 60_000 } : undefined,
+                                       toolPermissions: options.withToolPermissions ? { approvals: hubApprovals(db).approvals, timeoutMs: 60_000 } : undefined,
                                      });
   cleanup.push(async () => { await manager.shutdown({ keepWorkers: crashed }); db.close(); await rm(dir, { recursive: true, force: true }); });
   const record = await manager.create({ adapter: adapter.id, project: dir, prompt: "work" });

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import WebSocket, { WebSocketServer } from "ws";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
@@ -13,7 +13,7 @@ import { projectVocabulary } from "../../../src/features/voice/presentation/stt.
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
-
+import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 
 /** A 16 kHz mono 16-bit WAV of `ms` silence — what whisper-server wants. */
 function wav(ms: number): Buffer {

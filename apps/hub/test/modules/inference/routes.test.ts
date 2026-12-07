@@ -12,7 +12,6 @@ import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
-
 /**
  * EPIC-P79 (ADR-0125): GET /api/inference/sources und /api/inference/snapshot —
  * Contract-Stabilität, ehrliche leere Liste ohne Konfiguration, keine stillen

@@ -9,7 +9,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { EventStore, HubDatabase, OperationStore } from "@ancientvoid/core";
+import { EventStore, HubDatabase } from "@ancientvoid/core";
+import { OperationStore } from "../src/features/approvals/application/operation-store.ts";
 import { createSessionCollaborators } from "../src/composition/session-collaborators.ts";
 
 describe("Composition-Bindung für sessions (T106.4 B1)", () => {

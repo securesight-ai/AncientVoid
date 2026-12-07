@@ -29,7 +29,7 @@
   },
   {
     "path": "apps/hub/test/server.test.ts",
-    "lines": 1443
+    "lines": 1445
   },
   {
     "path": "apps/hubctl/src/backup.ts",
@@ -325,7 +325,7 @@
   },
   {
     "path": "packages/core/test/modules/sessions/interrupted-session.integration.test.ts",
-    "lines": 468
+    "lines": 469
   },
   {
     "path": "packages/core/test/modules/sessions/session-manager.test.ts",

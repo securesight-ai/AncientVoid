@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type LoopCapabilities, type LoopConnector, type LoopStartSpec } from "@ancientvoid/contracts";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, LoopRegistry, loopAsAdapter, loopAgents } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase, LoopRegistry, loopAsAdapter, loopAgents } from "@ancientvoid/core";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
@@ -12,7 +12,7 @@ import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
-
+import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 
 /**
  * EPIC-P88 T88.8a / ADR-0140: Die Agenten hub-getriebener Loops kommen aus dem Katalog des Hubs —

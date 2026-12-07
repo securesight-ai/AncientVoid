@@ -5,11 +5,10 @@ import { join } from "node:path";
 import { basicFeatures, type Adapter, type AdapterContext } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
-import { ApprovalService } from "../../../src/modules/approvals/approvals.ts";
-import { OperationStore } from "../../../src/modules/approvals/operations.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { createSessionManager } from "../../support/session-manager.ts";
+import { hubApprovals } from "../../support/approvals-hub.ts";
 
 /** BUG-0320: a password typed into a prompt reaches the harness, but no file of the hub keeps it. */
 describe("secrets at rest (BUG-0320)", () => {
@@ -82,8 +81,7 @@ describe("secrets at rest (BUG-0320)", () => {
   it("an approval keeps the exact arguments until decided and a redacted record afterwards", () => {
     const secret = "rohrdommel";
     const db = new HubDatabase(":memory:");
-    const approvals = new ApprovalService(db);
-    const operations = new OperationStore(db);
+    const { approvals, operations } = hubApprovals(db);
     const request = approvals.create("s1", "write", "tool.permission", `echo ${secret} | sudo -S id`);
     expect(approvals.get(request.id)?.summary).not.toContain(secret);
     operations.create(request.id, "s1", "tool.permission", { toolUseId: "t1", input: { command: `echo ${secret} | sudo -S id` } }, 0, null);

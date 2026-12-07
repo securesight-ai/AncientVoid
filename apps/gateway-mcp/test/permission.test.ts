@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { wireIdentity } from "../../hub/src/composition/identity.ts";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
@@ -11,7 +11,7 @@ import { createHubApp } from "@ancientvoid/hub";
 import { askHub } from "../src/permission.ts";
 import { createSessionsFeature } from "../../hub/src/features/sessions/index.ts";
 import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
-
+import { ApprovalService } from "../../hub/src/features/approvals/application/approval-service.ts";
 
 /** T7.2: the bridge claude starts — against a real, listening hub. */
 describe("permission bridge (T7.2)", () => {

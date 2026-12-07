@@ -1,6 +1,8 @@
 import { randomUUID, createHmac } from "node:crypto";
 import { secretGuard, ToolAssessment, type ApprovalClass, type ApprovalRequest, type ApprovalStatus } from "@ancientvoid/contracts";
-import type { HubDatabase } from "../../platform/index.ts";
+import type { ApprovalsDb } from "./ports.ts";
+import type { DecideResult, ApprovalDecisionListener } from "./decision-types.ts";
+import type { ApprovalsApi } from "./api.ts";
 
 /**
  * T2.4 (EPIC-P2 §3/§4, ADR-0007): the approval class engine — signature,
@@ -56,24 +58,13 @@ function rowToRequest(row: ApprovalRow): ApprovalRequest {
   };
 }
 
-export interface DecideResult {
-  ok: boolean;
-  detail?: string;
-  request?: ApprovalRequest;
-}
-
 /** EPIC-P101 T101.19: Rückweg sessions ← approvals (Abonnement statt Route-Callback). */
-export type ApprovalDecisionListener = (
-  request: ApprovalRequest,
-  decidedByLabel: string,
-) => void | Promise<void>;
-
-export class ApprovalService {
-  private readonly db: HubDatabase;
+export class ApprovalService implements ApprovalsApi {
+  private readonly db: ApprovalsDb;
   private readonly timeoutMs: number;
   private readonly decisionListeners: ApprovalDecisionListener[] = [];
 
-  constructor(db: HubDatabase, timeoutMs: number = DEFAULT_TIMEOUT_MS) {
+  constructor(db: ApprovalsDb, timeoutMs: number = DEFAULT_TIMEOUT_MS) {
     this.db = db;
     this.timeoutMs = timeoutMs;
   }

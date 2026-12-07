@@ -12,7 +12,7 @@ import {
   type RecoveryAction,
   type RecoveryDecision as RecoveryDecisionT,
   type RecoveryLease as RecoveryLeaseT,
-  type VerificationGate,
+  type VerificationGate
 } from "@ancientvoid/contracts";
 
 /**

@@ -16,7 +16,7 @@ import {
   type FabricIsolationMode,
   type FabricMergeStrategy,
   type HarnessMatrixCell as HarnessMatrixCellT,
-  type HarnessMatrixReport as HarnessMatrixReportT,
+  type HarnessMatrixReport as HarnessMatrixReportT
 } from "@ancientvoid/contracts";
 
 /**

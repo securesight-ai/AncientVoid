@@ -6,14 +6,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, ApprovalService, ClaudeLive, EventStore, HubDatabase, WorktreeManager } from "@ancientvoid/core";
+import { AdapterRegistry, ClaudeLive, EventStore, HubDatabase, WorktreeManager } from "@ancientvoid/core";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
-
+import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 
 const execFileAsync = promisify(execFile);
 

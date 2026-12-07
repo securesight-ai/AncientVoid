@@ -1,15 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AdapterRegistry, EventStore, HubDatabase, type SessionManager } from "@ancientvoid/core";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type NormalizedEvent } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
-import { ApprovalService } from "../../../src/modules/approvals/approvals.ts";
-import { EventStore } from "../../../src/platform/eventstore.ts";
-import { HubDatabase } from "../../../src/platform/db.ts";
-import type { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
-import { createSessionManager } from "../../support/session-manager.ts";
+import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 /**
  * T7.3 / AC-P7-3: a hub crash before the decision, after it and while the

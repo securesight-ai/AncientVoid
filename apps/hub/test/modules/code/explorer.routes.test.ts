@@ -13,7 +13,6 @@ import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
-
 /** EPIC-P46 (ADR-0058): Tree, Meta, Range und Raw über HTTP — Auth, Containment, Revision, Range-Header. */
 describe("explorer routes (EPIC-P46)", () => {
   let dir: string;

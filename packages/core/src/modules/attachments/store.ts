@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile, access } from "node:fs/promises";
 import { join } from "node:path";
-import { attachmentKind, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_TEXT_CHARS, TTS_TIMEOUT_MS, type AttachmentExtraction, type AttachmentKind, type AttachmentRecord, type InferenceModelView, type PromptAttachment, type TtsSettingsView } from "@ancientvoid/contracts";
+import {
+  attachmentKind, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_TEXT_CHARS, TTS_TIMEOUT_MS, type AttachmentExtraction, type AttachmentKind, type AttachmentRecord, type InferenceModelView, type PromptAttachment, type TtsSettingsView
+} from "@ancientvoid/contracts";
 import type { HubDatabase } from "../../platform/index.ts";
 import { extractText, type ExtractOptions } from "./extract.ts";
 
@@ -226,7 +228,6 @@ export class SettingsStore {
     };
   }
 }
-
 
 /** Numbers live as text in the config table — anything unparsable falls back. */
 function storedNumber(raw: string | null, fallback: number): number {

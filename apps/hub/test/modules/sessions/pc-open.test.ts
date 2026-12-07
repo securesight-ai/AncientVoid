@@ -11,7 +11,6 @@ import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
-
 /** EPIC-P15 T15.4: GET /api/sessions/:id/pc — ist die Session am PC offen? */
 describe("hub route — am PC offen", () => {
   let dir: string;

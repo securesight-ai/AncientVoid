@@ -10,7 +10,7 @@ import type { AddressInfo } from "node:net";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import type { SessionManager } from "@ancientvoid/core";
-import { EventStore, AdapterRegistry, HubDatabase, ApprovalService } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../src/app.ts";
@@ -18,6 +18,7 @@ import { isQmdAvailable, removeIndex } from "../src/features/search/presentation
 import { createSessionsFeature } from "../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
 import { wireIdentity } from "../src/composition/identity.ts";
+import { ApprovalService } from "../src/features/approvals/application/approval-service.ts";
 
 describe("hub server", () => {
   let dir: string;

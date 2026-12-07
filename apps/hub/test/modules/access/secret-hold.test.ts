@@ -11,7 +11,6 @@ import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
-
 it("hält Start, Nachricht und Warteschlange an, bevor etwas gespeichert wird (EPIC-P97 AC-P97-3)", async () => {
   const dir = await mkdtemp(join(tmpdir(), "p97-hold-"));
   const path = join(dir, "secrets.env");

@@ -1,7 +1,6 @@
 import type { Gatekeeper } from "./service.ts";
 import type { GatekeeperModelConfig } from "./model.ts";
 
-
 /**
  * EPIC-P106 T106.74: öffentliche Typen des Gatekeeper-Features (D2: Verbraucher
  * holen Typen aus `application/api.ts`). Der Modellschlüssel ist hier schon

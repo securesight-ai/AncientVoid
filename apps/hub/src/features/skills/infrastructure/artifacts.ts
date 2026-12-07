@@ -92,7 +92,6 @@ async function locateArtifact(root: string, kind: SkillOrAgent["kind"], name: st
   return null;
 }
 
-
 /** EPIC-P68: one skill, agent or workflow file with its content hash. */
 export async function readProjectArtifact(root: string, kind: SkillOrAgent["kind"], name: string): Promise<ProjectArtifact | null> {
   const base = resolve(root);

@@ -13,7 +13,6 @@ import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
-
 /** EPIC-P39 (ADR-0059): Auth, Menschen-only, Eingabevalidierung und ehrliche Nichtverfügbarkeit des Browser-Arbeitsplatzes. */
 describe("browser routes (EPIC-P39)", () => {
   let dir: string;

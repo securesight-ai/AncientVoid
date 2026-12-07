@@ -16,7 +16,6 @@ import { createSessionsFeature } from "../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../src/features/identity/infrastructure/tokens.ts";
 
-
 /**
  * EPIC-P26 T26.5 / ADR-0043: `POST /api/factory/start` legt Treiber (Claude,
  * erster Prompt `/factory`) und Beobachter (Loop project-Modus) verknüpft an.

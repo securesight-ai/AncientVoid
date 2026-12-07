@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ApprovalService, HubDatabase, KnowledgeService, OperationStore, SettingsStore } from "../../../src/index.ts";
+import { HubDatabase, KnowledgeService, SettingsStore } from "../../../src/index.ts";
 import { createFakeFacade } from "./fake-facade.ts";
+import { hubApprovals } from "../../support/approvals-hub.ts";
 
 /**
  * EPIC-P74 T74.6a (ADR-0096): der Hub als generischer MCP-Client gegen eine
@@ -233,8 +234,7 @@ describe("KnowledgeService — Schreiben nur mit Freigabe (T74.6, EPIC-P74 §3.6
   function gated(fetchImpl: typeof fetch) {
     const db = new HubDatabase(":memory:");
     const settings = new SettingsStore(db);
-    const approvals = new ApprovalService(db);
-    const operations = new OperationStore(db);
+    const { approvals, operations } = hubApprovals(db);
     const knowledge = new KnowledgeService(settings, { fetch: fetchImpl, approvals, operations });
     const { id } = must(knowledge.add({ ...bearerSource, auth: { kind: "none" }, secret: undefined }));
     return { knowledge, approvals, operations, id };

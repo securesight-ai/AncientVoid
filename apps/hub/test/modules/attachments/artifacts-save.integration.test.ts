@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, policyFor, type Adapter } from "@ancientvoid/contracts";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, ApprovalService, AttachmentStore, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
+import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
 import { collectArtifacts, snapshotArtifact, namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../../../src/composition/artifacts.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
@@ -14,7 +14,7 @@ import { createHubApp } from "../../../src/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
-
+import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 
 /**
  * EPIC-P92 T92.7: `POST /api/sessions/:id/artifacts` — der Mensch sichert ein Ergebnis über die

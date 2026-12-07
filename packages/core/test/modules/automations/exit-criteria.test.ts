@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { AutomationDefinition, AutomationSchedule, AutomationSkipReason } from "@ancientvoid/contracts";
 import {
   AutomationService, AutomationStore, AutomationsScheduler, nextOccurrences,
-  type AutomationLauncher, type AutomationPrechecker, type PrecheckResult,
+  type AutomationLauncher, type AutomationPrechecker, type PrecheckResult
 } from "../../../src/modules/automations/index.ts";
 
 /**

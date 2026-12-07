@@ -5,7 +5,7 @@ import {
   TaskSpec,
   type FactoryContract as FactoryContractT,
   type ProjectSpec as ProjectSpecT,
-  type TaskSpec as TaskSpecT,
+  type TaskSpec as TaskSpecT
 } from "@ancientvoid/contracts";
 
 /**

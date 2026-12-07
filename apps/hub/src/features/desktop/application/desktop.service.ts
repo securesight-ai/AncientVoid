@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { credentialTarget, type CompanionState, type DeliveredDesktopAction, type DesktopAction, type DesktopActionRequest, type DesktopInputMode, type DesktopResult } from "@ancientvoid/contracts";
+import {
+  credentialTarget, type CompanionState, type DeliveredDesktopAction, type DesktopAction, type DesktopActionRequest, type DesktopInputMode, type DesktopResult
+} from "@ancientvoid/contracts";
 import type { DesktopFacade, DesktopOptions } from "./api.ts";
 import type { DesktopDb } from "./ports.ts";
 

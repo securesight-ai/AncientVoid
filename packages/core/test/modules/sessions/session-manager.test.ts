@@ -164,7 +164,6 @@ describe("SessionManager", () => {
     }
   });
 
-
   it("BUG-0235: drains queued input after the main turn while a background task remains active", async () => {
     const registry = new AdapterRegistry();
     let context: AdapterContext | undefined;
@@ -984,7 +983,6 @@ describe("SessionManager", () => {
       await rm(worktreesOut, { recursive: true, force: true });
     }
   });
-
 
   it("EPIC-P14 T14.1: archive removes a clean worktree, keeps one with work, and a later prompt brings it back", async () => {
     const repoDir = await mkdtemp(join(tmpdir(), "ancientvoid-sm-arch-"));

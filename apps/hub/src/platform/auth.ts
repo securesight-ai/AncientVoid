@@ -1,4 +1,6 @@
-import { BRIDGE_TOKEN_PREFIX, COMPANION_TOKEN_PREFIX, DISPLAY_TOKEN_PREFIX, FLEET_TOKEN_PREFIX, bridgeTokenAllows, companionTokenAllows, displayTokenAllows, isFleetRoutable } from "@ancientvoid/contracts";
+import {
+  BRIDGE_TOKEN_PREFIX, COMPANION_TOKEN_PREFIX, DISPLAY_TOKEN_PREFIX, FLEET_TOKEN_PREFIX, bridgeTokenAllows, companionTokenAllows, displayTokenAllows, isFleetRoutable
+} from "@ancientvoid/contracts";
 import type { FastifyRequest, FastifyReply } from "fastify";
 import type { TokenServiceApi } from "../features/identity/application/api.ts";
 import { hashToken } from "../features/identity/application/token-hash.ts";

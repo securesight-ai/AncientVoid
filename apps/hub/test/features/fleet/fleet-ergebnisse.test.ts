@@ -14,7 +14,6 @@ import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
-
 /**
  * EPIC-P92 T92.8: Eine Session auf einem fremden Host — die Karte zeigt ihre Ergebnisse, und
  * die Bytes kommen über die Fleet-Strecke: Ereignisse über den Strom, die Datei über die

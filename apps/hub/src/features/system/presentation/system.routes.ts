@@ -21,7 +21,6 @@ export function registerSystemRoutes(app: FastifyInstance, ctx: RouteContext): v
     serverTime: new Date().toISOString(),
   }));
 
-
   const collectHealth = deps.collectHealth;
   if (!collectHealth) throw new Error("registerSystemRoutes: deps.collectHealth fehlt — observability wird über die Composition verdrahtet (T106.9).");
 
@@ -34,7 +33,6 @@ export function registerSystemRoutes(app: FastifyInstance, ctx: RouteContext): v
     }), deployment: deployment() }),
   );
 
-
   app.get("/api/ready", async (_req, reply) => {
     const report = await collectHealth({
       startedAt,
@@ -46,7 +44,6 @@ export function registerSystemRoutes(app: FastifyInstance, ctx: RouteContext): v
     if (!report.ok) return reply.code(503).send(body);
     return body;
   });
-
 
   app.get("/api/metrics", async () => {
     const snapshot = deps.metrics?.snapshot() ?? { ts: new Date().toISOString(), counters: {}, gauges: {} };

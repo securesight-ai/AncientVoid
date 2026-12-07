@@ -14,7 +14,6 @@ import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
-
 /**
  * EPIC-P56 T56.3: GET /api/statistics — nur Aggregate aus dem Rollup-Cache,
  * Contract-geprüft, Schnitte über Query. Ohne Dienst ehrlich 501 (P59-Muster).

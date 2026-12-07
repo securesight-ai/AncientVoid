@@ -9,7 +9,7 @@ import {
   type ProvenanceValidation,
   type ReleaseGateCode,
   type ReleaseGateVerdict as ReleaseGateVerdictT,
-  type SyncStatus,
+  type SyncStatus
 } from "@ancientvoid/contracts";
 import { provenanceValidationToReleaseCode } from "./entire-adapter.ts";
 import { isTrustedRunner } from "./evidence-producer.ts";

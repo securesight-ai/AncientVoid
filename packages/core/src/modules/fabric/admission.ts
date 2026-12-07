@@ -11,7 +11,7 @@ import {
   type FabricCapability,
   type FabricOwnership,
   type FactoryContract,
-  type RootProjectGrant,
+  type RootProjectGrant
 } from "@ancientvoid/contracts";
 import { FabricBudgetLedger, poolForRole, type BudgetRolePool } from "./budget-ledger.ts";
 import { intersectOwnership, pathCoveredBy } from "./ownership.ts";

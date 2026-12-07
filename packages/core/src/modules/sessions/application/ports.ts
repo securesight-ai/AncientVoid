@@ -18,12 +18,12 @@ import type {
   NotificationLevel,
   NotificationMessageKey,
   RunEstimate,
-  SecretHold,
+  SecretHoldReport,
   SessionRecord,
   SessionSpec,
   SteerInput,
   TurnMetric,
-  WorkerRunner,
+  WorkerRunner
 } from "@ancientvoid/contracts";
 import type { EventStore, HubDatabase } from "../../../platform/index.ts";
 import type {
@@ -36,12 +36,11 @@ import type {
   OperationsJournal,
   WorkspaceDienste,
   WorkspaceGefaltet,
-  WorkspaceLaufzeit,
+  WorkspaceLaufzeit
 } from "./workspace-ports.ts";
 import type { Clock } from "../domain/clock.ts";
 
 export type { Clock };
-
 
 /** JSONL-/Blob-Ereignisspeicher — erfüllt von EventStore. */
 export type EventLog = EventStore;
@@ -220,7 +219,7 @@ export interface SessionCollaborators {
  * EPIC-P106 T106.4 Teil 3: die Antwort „nichts übergeben“ — Pfad, Namen, Code und Text,
  * nie der Wert. Implementierung: `access.SecretHeldError`.
  */
-export interface GeheimnisGehalten extends SecretHold {
+export interface GeheimnisGehalten extends SecretHoldReport {
   readonly code: string;
   readonly message: string;
 }

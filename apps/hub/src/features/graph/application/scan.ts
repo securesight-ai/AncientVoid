@@ -2,7 +2,9 @@ import { execFile } from "node:child_process";
 import { readFile, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { GRAPH_MAX_FILES, GRAPH_SCAN_MAX_BYTES, graphCategoryOf, graphGroupOf, isGraphEntry, type GraphEdge, type GraphEdgeKind, type GraphNode, type GraphReport } from "@ancientvoid/contracts";
+import {
+  GRAPH_MAX_FILES, GRAPH_SCAN_MAX_BYTES, graphCategoryOf, graphGroupOf, isGraphEntry, type GraphEdge, type GraphEdgeKind, type GraphNode, type GraphReport
+} from "@ancientvoid/contracts";
 
 const run = promisify(execFile);
 

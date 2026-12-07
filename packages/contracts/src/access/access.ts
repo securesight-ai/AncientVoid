@@ -14,6 +14,14 @@ export interface SecretHold {
   names: string[];
 }
 
+/** Die Antwort „nichts übergeben“: Pfad, Namen, Code und Text — nie der Wert (EPIC-P97 T97.3).
+ *  EPIC-P106 T106.46: die Form liegt in contracts, weil `sessions` (Kern) und die
+ *  approvals-Fläche (Hub) sie beide brauchen — kein Modul importiert sie aus dem anderen. */
+export interface SecretHoldReport extends SecretHold {
+  readonly code: string;
+  readonly message: string;
+}
+
 export const AccessProblem = z.object({
   code: z.enum(["unreadable", "not_a_file", "too_large", "open_mode", "bad_line", "too_short"]),
   /** 1-based line of the file; the line itself is never repeated. */

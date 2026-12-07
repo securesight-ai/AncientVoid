@@ -3,7 +3,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, ScanService, type ScanServiceConfig, OperationStore } from "@ancientvoid/core";
+import { OperationStore } from "../../../src/features/approvals/application/operation-store.ts";
+import { AdapterRegistry, EventStore, HubDatabase, ScanService, type ScanServiceConfig } from "@ancientvoid/core";
 import type { ScanBackendDecl } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
@@ -11,7 +12,7 @@ import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager, testSessionCollaborators } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
-
+import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 
 /**
  * EPIC-P93 über die echte HTTP-Naht: die Weiche zeigt beide Backends, das Profil

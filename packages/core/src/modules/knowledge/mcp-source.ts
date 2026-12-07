@@ -19,7 +19,7 @@ import {
   type KnowledgeQuery,
   type KnowledgeSource,
   type KnowledgeState,
-  type KnowledgeTools,
+  type KnowledgeTools
 } from "@ancientvoid/contracts";
 
 /** Ein Fehlschlag mit dem Zustand, den die Quelle danach zeigt. `message` trägt nie ein Geheimnis. */

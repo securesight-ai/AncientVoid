@@ -10,7 +10,7 @@ import {
   TERMINAL_TICKET_TTL_MS,
   type TerminalFrame,
   type TerminalList,
-  type TerminalTicket,
+  type TerminalTicket
 } from "@ancientvoid/contracts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import WebSocket, { type RawData } from "ws";

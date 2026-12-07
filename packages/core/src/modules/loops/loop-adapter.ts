@@ -1,7 +1,9 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { basicFeatures, LOOP_DARK_MODE, loopAdapterId } from "@ancientvoid/contracts";
-import type { Ack, AdapterCapabilities, AdapterContext, HealthReport, LoopConnector, LoopDarkGate, LoopSessionStarter, LoopStartSpec, SessionHandle, SessionSpec, SteerInput } from "@ancientvoid/contracts";
+import type {
+  Ack, AdapterCapabilities, AdapterContext, HealthReport, LoopConnector, LoopDarkGate, LoopSessionStarter, LoopStartSpec, SessionHandle, SessionSpec, SteerInput
+} from "@ancientvoid/contracts";
 import type { ResumableAdapter } from "../../platform/index.ts";
 import { withAgentCommand, type LoopAgent } from "./agents.ts";
 

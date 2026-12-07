@@ -1,7 +1,9 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { basename, resolve } from "node:path";
 import { z } from "zod";
-import { MockupError, decideMockup, isProjectPathAllowed, listMockupWorktrees, listMockups, mockupCsp, readMockup, renderMockupHtml, resolveMockupFile, searchComponents } from "@ancientvoid/core";
+import {
+  MockupError, decideMockup, isProjectPathAllowed, listMockupWorktrees, listMockups, mockupCsp, readMockup, renderMockupHtml, resolveMockupFile, searchComponents
+} from "@ancientvoid/core";
 import type { RouteContext } from "../../../route-context.ts";
 
 /**

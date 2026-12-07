@@ -6,7 +6,7 @@ import type { FastifyInstance } from "fastify";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { SessionManager } from "@ancientvoid/core";
-import { EventStore, AdapterRegistry, HubDatabase, ApprovalService } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase } from "@ancientvoid/core";
 import { wireIdentity } from "../../hub/src/composition/identity.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
@@ -14,7 +14,7 @@ import { createHubApp } from "@ancientvoid/hub";
 import { buildGatewayServer } from "../src/server.ts";
 import { createSessionsFeature } from "../../hub/src/features/sessions/index.ts";
 import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
-
+import { ApprovalService } from "../../hub/src/features/approvals/application/approval-service.ts";
 
 /**
  * T4.6: hub_exec against a REAL running hub (real HTTP, real

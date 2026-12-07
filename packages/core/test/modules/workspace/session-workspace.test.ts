@@ -12,8 +12,8 @@ import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { WorktreeManager } from "../../../src/modules/workspace/worktree.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { ApprovalService } from "../../../src/modules/approvals/approvals.ts";
 import { createSessionManager } from "../../support/session-manager.ts";
+import { hubApprovals } from "../../support/approvals-hub.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -71,7 +71,7 @@ describe("EPIC-P29 T29.3: SessionManager-Integration", () => {
       }));
     register(registry);
     const worktrees = new WorktreeManager(out);
-    const approvals = new ApprovalService(new HubDatabase(":memory:"));
+    const { approvals } = hubApprovals(new HubDatabase(":memory:"));
     const manager = createSessionManager({
                                          db: new HubDatabase(dbFile ?? ":memory:"),
                                          events: new EventStore(eventsDir),
@@ -228,7 +228,7 @@ describe("EPIC-P29 T29.3: SessionManager-Integration", () => {
         },
         async stop() {},
       }));
-      const other = new ApprovalService(new HubDatabase(":memory:"));
+      const other = hubApprovals(new HubDatabase(":memory:")).approvals;
       const bare = createSessionManager({
         db: new HubDatabase(":memory:"),
         events: new EventStore(bareEvents),

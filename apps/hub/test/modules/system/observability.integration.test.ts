@@ -12,7 +12,6 @@ import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
-
 describe("observability endpoints (T4.5-4 / AC-P4.5-2)", () => {
   let dir: string;
   let app: FastifyInstance;
