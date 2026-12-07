@@ -29,7 +29,7 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 
-export function payloadHash(payload: unknown): string {
+function payloadHash(payload: unknown): string {
   return createHash("sha256").update(canonical(payload)).digest("hex");
 }
 
