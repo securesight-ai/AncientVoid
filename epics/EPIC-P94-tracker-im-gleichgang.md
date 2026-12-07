@@ -252,7 +252,12 @@ T94.9 → T94.10. Jeder Defekt-PR trägt `Fixes #<nr>` (`docs/issues.md`).
   (`main` war zur Merge-Zeit sauber).
 - [x] **T94.7 Closing-Keywords.** Regel nach §3.5 in `docs/issues.md`, PR-Template und `pr-review`; Verweis in `git-workflow`. (Beleg: `07499fe0`, PR #574.)
 - [ ] **T94.8 E2E im PR-Gate.** Entscheidungsvorlage nach §3.6; Nutzervotum; bei Variante A: Job, Messbericht nach 14 Tagen (Merge-Durchlaufzeit vorher/nachher, Skill `messlauf`), dann Required; bei Variante B: ADR mit Begründung und Ersatzabsicherung. AGENTS.md, Runbook und Skill `gates` nachziehen.
-- [ ] **T94.9 Zeitplan.** Cron abseits der vollen Stunde; Soll-Zeiten an den vier Stellen nachziehen; Messreihe über sechs Läufe im Runbook.
+- [x] **T94.9 Zeitplan.** Cron abseits der vollen Stunde; Soll-Zeiten an den vier Stellen nachziehen; Messreihe über sechs Läufe im Runbook.
+
+  Beleg (07.12.2026): Cron `37 4,16 * * *` (`1506f9f1`); Soll-Zeiten stehen in
+  `AGENTS.md`, `docs/ci-runbook.md`, Skill `gates` und dem Kopf von `nightly.yml`
+  derselben; Messreihe im Runbook vervollständigt (neun Planläufe seit der
+  Umstellung, die Sechs-Läufe-Schwelle war am 05.12. erreicht).
 - [ ] **T94.10 Retro.** Skill `retro` gegen die AC; Erkenntnisse an diese Datei anhängen.
 
 ## 5. Acceptance Criteria (AC-P94-k)
