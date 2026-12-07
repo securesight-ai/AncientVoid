@@ -17,6 +17,7 @@ import { appendFile, readFile, mkdir, writeFile } from "node:fs/promises";
 import { homedir, hostname } from "node:os";
 import { compactionSettingsKey, toHostId, sessionMainSyncPath } from "@ancientvoid/contracts";
 import { wireNotifications } from "./notifications.ts";
+import { wireStatistics } from "./statistics.ts";
 import { resolve, dirname } from "node:path";
 import type { WorkerRunner, DiscoverySource } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
@@ -87,7 +88,6 @@ import { createHubAutomationService } from "../features/automations/presentation
 import { ExternalJobsService } from "../features/automations/presentation/external-jobs.ts";
 import { wireHostMetricsService } from "./hostmetrics.ts";
 import { createInferenceTracker, createPforte, type InferenceEngineConfig, type InferenceTracker } from "@ancientvoid/core";
-import { StatisticsService } from "../features/statistics/presentation/statistics.service.ts";
 import { detectLocalShells, mergeLocalShells } from "../features/terminal/presentation/local-shells.ts";
 import { findHerdrOnPath, herdrTerminalTarget } from "../features/terminal/presentation/herdr-target.ts";
 import { wirePlayer } from "./player.ts";
@@ -647,7 +647,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     search: { transcript },
     // EPIC-P56 T56.3: Statistik-Rollup — hält die Fakten-Caches frisch und
     // liest sie für die Statistik-Seite (Journal bleibt Wahrheit, K7).
-    statistics: new StatisticsService(db, sessions, swarm),
+    statistics: wireStatistics(db, sessions, swarm),
     terminals: [
       ...config.terminals.map((t) => ({
         id: t.id,

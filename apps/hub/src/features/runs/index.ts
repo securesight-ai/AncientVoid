@@ -8,7 +8,7 @@ import { TurnMetricStore } from "./application/turn-metric-store.ts";
 import type { RunsDb } from "./application/ports.ts";
 
 export type { RunsApi } from "./application/api.ts";
-export type { RunsDb, RunsEventLog } from "./application/ports.ts";
+export type { RunsDb } from "./application/ports.ts";
 
 /** Genau ein Pflicht-Parameter (D4): alles, was das Feature braucht, kommt aus diesem einen Objekt. */
 export interface RunsPorts {

@@ -1,3 +1,4 @@
+import { deriveTurnMetrics } from "../../../../../apps/hub/src/features/runs/application/derive.ts";
 import { describe, expect, it } from "vitest";
 import { NormalizedEvent } from "@ancientvoid/contracts";
 import { deriveRecoveryIntervals, deriveSessionFacts } from "../../../src/modules/statistics/index.ts";
@@ -20,39 +21,39 @@ describe("P56 T56.1b Session-Fakten", () => {
       event(5, 400, { type: "assistant" }),
       turnEnd(6, 500, { code: 0 }),
     ];
-    expect(deriveSessionFacts(journal, who)).toEqual({
+    expect(deriveSessionFacts(journal, who, deriveTurnMetrics)).toEqual({
       sessionId: "s1", adapter: "codex", model: null,
       wallMs: 500, activeMs: 400, turns: 2, openTurn: false, endReason: "completed",
     });
   });
 
   it("klassifiziert den letzten terminalen Marker: Fehler, Unterbrechung, Nutzerstop", () => {
-    const error = deriveSessionFacts([event(1, 0, { type: "user" }), turnEnd(2, 10, { code: 1 })], who);
+    const error = deriveSessionFacts([event(1, 0, { type: "user" }), turnEnd(2, 10, { code: 1 })], who, deriveTurnMetrics);
     expect(error?.endReason).toBe("error");
-    const reasonError = deriveSessionFacts([turnEnd(1, 0, { code: null, reason: "error" })], who);
+    const reasonError = deriveSessionFacts([turnEnd(1, 0, { code: null, reason: "error" })], who, deriveTurnMetrics);
     expect(reasonError?.endReason).toBe("error");
-    const interrupted = deriveSessionFacts([turnEnd(1, 0, { code: null, reason: "interrupted" })], who);
+    const interrupted = deriveSessionFacts([turnEnd(1, 0, { code: null, reason: "interrupted" })], who, deriveTurnMetrics);
     expect(interrupted?.endReason).toBe("interrupted");
-    const stopped = deriveSessionFacts([turnEnd(1, 0, { code: 0 }), event(2, 5, { payload: { kind: "session.stopped", actor: "jan" } })], who);
+    const stopped = deriveSessionFacts([turnEnd(1, 0, { code: 0 }), event(2, 5, { payload: { kind: "session.stopped", actor: "jan" } })], who, deriveTurnMetrics);
     expect(stopped?.endReason).toBe("stopped");
   });
 
   it("ohne terminalen Marker bleibt der Endgrund unbekannt, ein offener Zug zählt nicht als Aktivität", () => {
-    const open = deriveSessionFacts([event(1, 0, { type: "user" }), event(2, 100, { type: "assistant" })], who);
+    const open = deriveSessionFacts([event(1, 0, { type: "user" }), event(2, 100, { type: "assistant" })], who, deriveTurnMetrics);
     expect(open).toMatchObject({ endReason: null, openTurn: true, turns: 0, activeMs: 0, wallMs: 100 });
     const partial = deriveSessionFacts([
       event(1, 0, { type: "user" }),
       event(2, 100, { type: "assistant" }),
       turnEnd(3, 200, { code: 0 }),
       event(4, 300, { type: "user" }),
-    ], who);
+    ], who, deriveTurnMetrics);
     expect(partial).toMatchObject({ endReason: "completed", openTurn: true, turns: 1, activeMs: 200 });
   });
 
   it("ist bei anderer Ereignisreihenfolge identisch und ohne Events keine Messung", () => {
     const journal = [event(1, 0, { type: "user" }), turnEnd(2, 50, { code: 0 })];
-    expect(deriveSessionFacts([...journal].reverse(), who)).toEqual(deriveSessionFacts(journal, who));
-    expect(deriveSessionFacts([], who)).toBeNull();
+    expect(deriveSessionFacts([...journal].reverse(), who, deriveTurnMetrics)).toEqual(deriveSessionFacts(journal, who, deriveTurnMetrics));
+    expect(deriveSessionFacts([], who, deriveTurnMetrics)).toBeNull();
   });
 });
 

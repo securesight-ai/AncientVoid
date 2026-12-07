@@ -1,5 +1,4 @@
-import { type NormalizedEvent, type SessionEndReason } from "@ancientvoid/contracts";
-import { deriveTurnMetrics } from "../runs/index.ts";
+import { type NormalizedEvent, type SessionEndReason, type TurnMetric } from "@ancientvoid/contracts";
 
 export interface Identity {
   sessionId: string;
@@ -27,6 +26,8 @@ export interface SessionFacts {
 }
 
 /** Belegte Recovery: Unterbrechung bis zum nächsten erfolgreich beendeten Zug. */
+export type DeriveTurns = (events: readonly NormalizedEvent[], who: Identity) => TurnMetric[];
+
 export interface RecoveryInterval {
   sessionId: string;
   interruptedAt: string;
@@ -49,10 +50,14 @@ const turnEndReason = (e: NormalizedEvent): SessionEndReason => {
   return "completed";
 };
 
-export function deriveSessionFacts(events: readonly NormalizedEvent[], who: Identity): SessionFacts | null {
+export function deriveSessionFacts(
+  events: readonly NormalizedEvent[],
+  who: Identity,
+  deriveTurns: DeriveTurns,
+): SessionFacts | null {
   const sorted = [...events].sort((a, b) => a.seq - b.seq);
   if (sorted.length === 0) return null;
-  const turns = deriveTurnMetrics(sorted, who);
+  const turns = deriveTurns(sorted, who);
   const first = Date.parse(sorted[0]!.ts);
   const last = Date.parse(sorted[sorted.length - 1]!.ts);
   const wallMs = Number.isFinite(first) && Number.isFinite(last) ? Math.max(0, last - first) : null;

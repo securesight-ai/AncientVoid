@@ -1,3 +1,4 @@
+import { deriveTurnMetrics } from "../../../../../apps/hub/src/features/runs/application/derive.ts";
 import { describe, expect, it } from "vitest";
 import { NormalizedEvent, Swarm } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../src/platform/db.ts";
@@ -79,11 +80,11 @@ describe("P56 T56.2 Statistik-Rollup", () => {
       records: () => [ref("s1", events.length)],
       events: async () => events,
       swarms: () => [swarm("team1", "2026-11-17T10:00:00.000Z")],
-    });
+    }, deriveTurnMetrics);
     const result = await rollup.run();
     expect(result).toEqual({ sessionsUpdated: 1, sessionsRemoved: 0, swarmsUpdated: 1 });
 
-    const direct = aggregateSessionStatistics([deriveSessionFacts(events, { sessionId: "s1", adapter: "codex", model: "m1" })!]);
+    const direct = aggregateSessionStatistics([deriveSessionFacts(events, { sessionId: "s1", adapter: "codex", model: "m1" }, deriveTurnMetrics)!]);
     expect(rollup.sessionStatistics()).toEqual(direct);
     expect(rollup.gateWaitStatistics()).toMatchObject({ gates: 1, answered: 1, waitMs: { n: 1, p50: 1000 } });
     expect(rollup.toolStatistics()).toEqual([
@@ -106,7 +107,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
       events: async id => (id === "s1" ? s1 : s2),
       swarms: () => [],
     };
-    const rollup = new StatisticsRollup(db, source);
+    const rollup = new StatisticsRollup(db, source, deriveTurnMetrics);
     expect(await rollup.run()).toMatchObject({ sessionsUpdated: 2 });
 
     // Nichts verändert: kein Update.
@@ -134,7 +135,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
       records: () => [ref("s1", events.length, { model: null })],
       events: async () => events,
       swarms: () => [swarm("team1", "2026-11-17T10:00:00.000Z")],
-    });
+    }, deriveTurnMetrics);
     await rollup.run();
     const before = [rollup.sessionStatistics(), rollup.toolStatistics(), rollup.recoveryDistribution(), rollup.swarmTaskStatistics()];
     await rollup.rebuild();
@@ -145,7 +146,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
 
   it("bleibt ehrlich ohne jede Quelle: leere Leseseite statt erfundener Zahlen", async () => {
     const db = new HubDatabase(":memory:");
-    const rollup = new StatisticsRollup(db, { records: () => [], events: async () => [], swarms: () => [] });
+    const rollup = new StatisticsRollup(db, { records: () => [], events: async () => [], swarms: () => [] }, deriveTurnMetrics);
     expect(await rollup.run()).toEqual({ sessionsUpdated: 0, sessionsRemoved: 0, swarmsUpdated: 0 });
     expect(rollup.sessionStatistics()).toEqual([]);
     expect(rollup.gateWaitStatistics()).toBeNull();
@@ -167,7 +168,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
       ],
       events: async id => (id === "s1" ? a : b),
       swarms: () => [],
-    });
+    }, deriveTurnMetrics);
     await rollup.run();
 
     expect(rollup.sliceValues()).toEqual({
@@ -203,7 +204,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
     const db = openDb();
     const eins = swarm("team1", "2026-11-17T10:00:00.000Z");
     const zwei = { ...swarm("team2", "2026-11-17T10:00:00.000Z"), project: "/repo/zwei", createdAt: "2026-11-16T08:00:00.000Z" };
-    const rollup = new StatisticsRollup(db, { records: () => [], events: async () => [], swarms: () => [eins, zwei] });
+    const rollup = new StatisticsRollup(db, { records: () => [], events: async () => [], swarms: () => [eins, zwei] }, deriveTurnMetrics);
     await rollup.run();
     expect(rollup.swarmTaskStatistics()).toMatchObject({ swarms: 2, tasks: 2 });
     expect(rollup.swarmTaskStatistics({ project: "p" })).toMatchObject({ swarms: 1, tasks: 1 });
@@ -220,7 +221,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
       records: () => [ref("s1", events.length, { project: "/repo/neu" })],
       events: async () => events,
       swarms: () => [],
-    });
+    }, deriveTurnMetrics);
     await rollup.run();
     // Simuliere den alten Stand: Dimensionen geleert, Basis bleibt frisch.
     db.exec("UPDATE session_stat_facts SET project = '', host_id = '', harness = '', created_at = ''");
@@ -239,7 +240,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
       records: () => [ref("s1", events.length)],
       events: async () => events,
       swarms: () => [],
-    });
+    }, deriveTurnMetrics);
     expect(rollup.updatedAt()).toBeNull();
     await rollup.run();
     expect(rollup.updatedAt()).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
@@ -259,7 +260,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
       records: () => records,
       events: async id => journals.get(id)!,
       swarms: () => [],
-    });
+    }, deriveTurnMetrics);
     await rollup.run();
 
     const anomalies = rollup.sessionAnomalies();
@@ -278,7 +279,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
       records: () => three,
       events: async id => journals.get(id as string)!,
       swarms: () => [],
-    });
+    }, deriveTurnMetrics);
     await rollup2.run();
     expect(rollup2.sessionAnomalies()).toEqual([]);
     db.close();

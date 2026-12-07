@@ -40,7 +40,6 @@ import {
 } from "@ancientvoid/core";
 import { wireNotifications } from "./notifications.ts";
 import { wireRuns } from "./runs.ts";
-import type { RunsApi } from "../features/runs/index.ts";
 
 import { namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../features/artifacts/infrastructure/collect.ts";
 import { resolveSkillChain, withSkillChain } from "../features/skills/infrastructure/skill-chain.ts";

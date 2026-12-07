@@ -1,5 +1,5 @@
 import type { NormalizedEvent, StatisticsReport } from "@ancientvoid/contracts";
-import { StatisticsRollup, type HubDatabase, type RollupSource, type SessionManager, type StatisticsFilter } from "@ancientvoid/core";
+import { StatisticsRollup, type DeriveTurns, type HubDatabase, type RollupSource, type SessionManager, type StatisticsFilter } from "@ancientvoid/core";
 import type { HubSwarm } from "./hub-swarm.ts";
 
 /**
@@ -29,7 +29,7 @@ export class StatisticsService {
   private lastRunAt = 0;
   private inFlight: Promise<void> | null = null;
 
-  constructor(db: HubDatabase, sessions: SessionManager, swarm: HubSwarm | undefined) {
+  constructor(db: HubDatabase, sessions: SessionManager, swarm: HubSwarm | undefined, deriveTurns: DeriveTurns) {
     const source: RollupSource = {
       records: () =>
         sessions.list().map(r => ({
@@ -45,7 +45,7 @@ export class StatisticsService {
       events: id => replayAll(sessions, id),
       swarms: () => (swarm ? swarm.store.list() : []),
     };
-    this.rollup = new StatisticsRollup(db, source);
+    this.rollup = new StatisticsRollup(db, source, deriveTurns);
   }
 
   /** Ein inkrementeller Lauf, wenn der Cache älter als REFRESH_MS ist (oder nie lief). */
