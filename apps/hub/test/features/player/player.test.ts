@@ -1,0 +1,202 @@
+// Tier A. EPIC-P104 (ADR-0147): die Brücke sieht den Transport nur durch seine eigene
+// Schnittstelle — hier als Fake, damit Störfälle determinatisch sind (kein echter cliamp).
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { PlayerBridge, type CliampTransport } from "../../../src/features/player/application/api.ts";
+
+type Json = Record<string, unknown>;
+
+class FakeTransport implements CliampTransport {
+  readonly sent: string[][] = [];
+  readonly okSent: string[][] = [];
+  readonly order: string[] = [];
+  alive = true;
+  capabilities: Json[] = [{ name: "play", description: "", async: true, parameters: [] }, { name: "device", description: "", async: true, parameters: ["name"] }];
+  deviceListText = "* default\n";
+  // BUG-0352: simuriert den echten Daemon, der unter Last mit leerem stdout antwortet
+  // (exit 0, nicht parsebar) — der Transport wirft beim Parse, wie im Leben.
+  emptyState = false;
+  // BUG-0351: >0 means „gemeldet geladen erst nach N Blicken auf den Zustand nach open“.
+  loadAfterPolls = 0;
+  private lineCb: ((line: string) => void) | null = null;
+  private streamExit: (() => void) | null = null;
+  private opened = false;
+  private stateAfterOpen = 0;
+
+  async json(args: string[]): Promise<unknown> {
+    this.sent.push(args);
+    this.order.push(`json ${args.join(" ")}`);
+    if (!this.alive) throw new Error("connect:ENOENT");
+    if (args[1] === "capabilities") return { version: 2, ok: true, result: this.capabilities };
+    if (args[1] === "state") {
+      if (this.emptyState) throw new Error("Unexpected end of JSON input");
+      if (this.opened && this.loadAfterPolls > 0) this.stateAfterOpen += 1;
+      const loaded = !this.opened || this.loadAfterPolls <= 0 || this.stateAfterOpen >= this.loadAfterPolls;
+      return { version: 2, ok: true, snapshot: loaded ? { state: "stopped", track: { title: "attrappe" } } : { state: "stopped" } };
+    }
+    if (args[1] === "call") return { version: 2, ok: true, job: { state: "queued", operation: args[2] } };
+    throw new Error(`unbekannter Attrappen-Zweig: ${args.join(" ")}`);
+  }
+
+  async text(args: string[]): Promise<string> {
+    this.sent.push(args);
+    this.order.push(`text ${args.join(" ")}`);
+    if (!this.alive) throw new Error("connect:ENOENT");
+    if (args[0] === "device" && args[1] === "list") return this.deviceListText;
+    throw new Error(`unbekannter Attrappen-Zweig: ${args.join(" ")}`);
+  }
+
+  async ok(args: string[]): Promise<void> {
+    this.okSent.push(args);
+    this.order.push(`ok ${args.join(" ")}`);
+    if (args[0] === "open") this.opened = true;
+    if (!this.alive) throw new Error("connect:ENOENT");
+  }
+
+  async stream(_args: string[], onLine: (line: string) => void): Promise<void> {
+    this.lineCb = onLine;
+    await new Promise<void>((resolve) => {
+      this.streamExit = resolve;
+    });
+  }
+
+  emit(line: string): void {
+    this.lineCb?.(line);
+  }
+
+  closeStream(): void {
+    this.streamExit?.();
+  }
+}
+
+const dirs: string[] = [];
+async function dataDir(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p104-"));
+  dirs.push(dir);
+  return dir;
+}
+
+afterEach(async () => {
+  await Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true })));
+});
+
+describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
+  it("AC-P104-1: Daemon weg → ein Restart mit Backoff, zweiter Fehlversuch macht sichtbar „unavailable“", async () => {
+    const t = new FakeTransport();
+    const events: Json[] = [];
+    const bridge = new PlayerBridge({ transport: t, dataDir: await dataDir(), restartDelayMs: 10, onEvent: (e) => events.push(e as Json) });
+    // Startphase: Daemon nicht erreichbar — der Supervisor startet ihn, schafft den
+    // zweiten Fehlversuch aber nicht; danach bringt refresh() ihn wieder ans Licht.
+    t.alive = false;
+    await bridge.start();
+    expect(bridge.status().status).toBe("unavailable");
+    t.alive = true;
+    await bridge.refresh();
+    expect(bridge.status().status).toBe("running");
+    // Störfall: Stream stirbt, Daemon weg, Neustat verscharft — zweiter Fehlversuch macht sichtbar.
+    t.alive = false;
+    t.closeStream();
+    await new Promise((r) => setTimeout(r, 300));
+    expect(bridge.status().status).toBe("unavailable");
+    expect(bridge.status().detail).toContain("Neustart");
+    expect(t.okSent.some((a) => a[0] === "--daemon")).toBe(true);
+  }, 10_000);
+
+  it("AC-P104-3: leere Geräteliste → „kein Audioausgang“, der Abspielbefehl endet sichtbar im Fehler", async () => {
+    const t = new FakeTransport();
+    t.deviceListText = "";
+    const bridge = new PlayerBridge({ transport: t, dataDir: await dataDir() });
+    await bridge.start();
+    expect(bridge.status().device).toBe("none");
+    const res = await bridge.call("play", {});
+    expect(res.ok).toBe(false);
+    expect(String(res.ok === false && res.error)).toContain("kein Audioausgang");
+    expect(t.sent.filter((a) => a[2] === "play")).toHaveLength(0);
+  });
+
+  it("AC-P104-4: Capability-Gate — was cliamp nicht meldet, wird nie blind gesendet", async () => {
+    const t = new FakeTransport();
+    const bridge = new PlayerBridge({ transport: t, dataDir: await dataDir() });
+    await bridge.start();
+    const res = await bridge.call("queue.list", {});
+    expect(res.ok).toBe(false);
+    expect(t.sent.filter((a) => a[2] === "queue.list")).toHaveLength(0);
+    const ok = await bridge.call("play", {});
+    expect(ok.ok).toBe(true);
+    expect(t.sent.some((a) => a[2] === "play")).toBe(true);
+  });
+
+  it("K5: volles Event geht durch, ein über 4 KB großes Data-Feld wird gekürzt und bleibt sichtbar", async () => {
+    const t = new FakeTransport();
+    const events: Json[] = [];
+    const bridge = new PlayerBridge({ transport: t, dataDir: await dataDir(), onEvent: (e) => events.push(e as Json) });
+    await bridge.start();
+    t.emit(JSON.stringify({ event: "runtime.state", seq: 1, data: { state: "playing" } }));
+    t.emit(JSON.stringify({ event: "runtime.state", seq: 2, data: { blob: "x".repeat(5000) } }));
+    t.emit("{ kein json");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(events).toHaveLength(3);
+    expect(events[0]).toMatchObject({ event: "runtime.state", seq: 1, data: { state: "playing" } });
+    expect(JSON.stringify(events[1]).length < 4096).toBe(true);
+    expect(events[1]!.data).toMatchObject({ truncated: true });
+    expect(events[2]!.event).toBe("unreadable");
+  });
+
+  it("Paste: YouTube-URL wird validiert, als cliamp://-URI gegeben, dann explicit gestartet und in die JSONL-Historie geschrieben", async () => {
+    const dir = await dataDir();
+    const t = new FakeTransport();
+    const bridge = new PlayerBridge({ transport: t, dataDir: dir });
+    await bridge.start();
+    const res = await bridge.paste("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    expect(res.ok).toBe(true);
+    expect(t.okSent.at(-1)?.join(" ")).toBe(`open cliamp://play?url=${encodeURIComponent("https://www.youtube.com/watch?v=dQw4w9WgXcQ")}`);
+    // cliamp spielt nach `open` nicht von selbst (Praxis 04.12.) — der Start geht durchs Kontroll-Fenster.
+    // BUG-0351: und erst nachdem der Ladezustand bestätigt ist, nicht blind ins Leere.
+    expect(t.order.filter((o) => o.startsWith("json remote state")).length).toBeGreaterThan(0);
+    expect(t.order.at(-1)).toBe("json remote call play");
+    expect(t.sent.some((a) => a[0] === "remote" && a[1] === "call" && a[2] === "play")).toBe(true);
+    await bridge.paste("https://open.spotify.com/track/x");
+    const hist = await bridge.pastes();
+    expect(hist).toHaveLength(2);
+    expect(hist[1]).toMatchObject({ url: "https://open.spotify.com/track/x", ok: false });
+  });
+
+  it("BUG-0351 Rennwagen: `open` lädt asynchron — die Brücke wartet den Ladezustand ab, bevor sie startet", async () => {
+    const dir = await dataDir();
+    const t = new FakeTransport();
+    t.loadAfterPolls = 2; // der echte Daemon meldet das Medium erst verzögert geladen
+    const bridge = new PlayerBridge({ transport: t, dataDir: dir, loadPollMs: 5, loadWaitMs: 500 });
+    await bridge.start();
+    const res = await bridge.paste("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    expect(res.ok).toBe(true);
+    const afterOpen = t.order.slice(t.order.findIndex((o) => o.startsWith("ok open")) + 1);
+    expect(afterOpen.slice(0, 2)).toEqual(["json remote state", "json remote state"]);
+    expect(afterOpen.at(-1)).toBe("json remote call play");
+  });
+
+  it("Paste-Störfall: geladen aber der Start wird gegatet — die Historie zeigt den Grund, fail loud", async () => {
+    const dir = await dataDir();
+    const t = new FakeTransport();
+    t.capabilities = [{ name: "device", description: "", async: true, parameters: ["name"] }];
+    const bridge = new PlayerBridge({ transport: t, dataDir: dir });
+    await bridge.start();
+    const res = await bridge.paste("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    expect(res.ok).toBe(false);
+    expect(res.record.detail).toContain("play");
+    expect(t.okSent.some((a) => a[0] === "open")).toBe(true);
+    const hist = await bridge.pastes();
+    expect(hist.at(-1)).toMatchObject({ ok: false });
+  });
+
+  it("BUG-0352: cliamp antwortet unter Last leer — die Brücke hält den letzten bekannten Zustand, der Mini-Player flackert nicht", async () => {
+    const t = new FakeTransport();
+    const bridge = new PlayerBridge({ transport: t, dataDir: await dataDir() });
+    await bridge.start();
+    const first = await bridge.state();
+    expect((first as { track?: { title?: string } } | null)?.track?.title).toBe("attrappe");
+    t.emptyState = true;
+    expect(await bridge.state()).toEqual(first);
+  });
+});

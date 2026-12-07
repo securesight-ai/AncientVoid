@@ -41,8 +41,12 @@ test.describe("Branding (ADR-0046)", () => {
     expect((await app.request.get(`${hub.origin}${apple}`)).ok()).toBeTruthy();
     const brand = app.getByRole("button", { name: "AncientVoid", exact: true });
     await expect(brand).toBeVisible();
-    const logo = brand.locator("img.brand-logo");
+    // Das Logo ist eine Maskenfläche in Akzentfarbe: lädt die Maske nicht, bleibt die Kopfzeile ohne Marke.
+    const logo = brand.locator(".brand-logo");
     await expect(logo).toBeVisible();
-    expect(await logo.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+    expect(await logo.evaluate((el) => getComputedStyle(el).maskImage)).toContain("/assets/logo-mask.webp");
+    const mask = await app.request.get(`${hub.origin}/assets/logo-mask.webp`);
+    expect(mask.ok()).toBeTruthy();
+    expect(mask.headers()["content-type"]).toContain("image/webp");
   });
 });

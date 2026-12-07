@@ -39,7 +39,13 @@ const PLATFORM = "platform";
 const FEATURES = "apps/hub/src/features";
 const COMPOSITION = "apps/hub/src/composition";
 const FEATURE_TESTS = "apps/hub/test/features";
+const ROUTE_CONTEXT = "apps/hub/src/route-context.ts";
+const LEGACY = `${COMPOSITION}/legacy.ts`;
 const CORE_PACKAGE = "@ancientvoid/core";
+const DEFAULT_REF = "origin/main";
+// Sperrklinke: Fehlerbehebungen in noch nicht umgezogenen Modulen dürfen core je PR um so viele
+// Zeilen wachsen lassen; neue Fachlogik gehört nach features/ und sprengt die Grenze.
+export const CORE_LINES_SLACK = 50;
 const LAYERS = ["domain", "application", "infrastructure", "presentation"];
 const FEATURE_ROOT_FILES = ["index.ts", "config.ts"];
 const SOURCE_EXT = /\.[cm]?[jt]sx?$/;
@@ -50,8 +56,8 @@ const TEST_RE = /(?<![.\w$])(?:it|test)(?:\.(?:each\([^)]*\)|concurrent))?\s*\(/
 const EXPECT_RE = /(?<![.\w$])expect\s*\(/g;
 // Zählregel §3.2: einziger Sonderfall der Testzuordnung.
 const EXTRA_TESTS = { search: [`${CORE_TEST}/transcript-search.test.ts`] };
-// Was `--freeze <rev>` aus dem Stand liest.
-const MEASURED = [`${CORE_SRC}/`, `${CORE_TEST}/`, `${HUB_MODULE_TESTS}/`, `${FEATURES}/`];
+// Was `--freeze <rev>` und die Sperrklinke aus einem Stand lesen.
+const MEASURED = [`${CORE_SRC}/`, `${CORE_TEST}/`, `${HUB_MODULE_TESTS}/`, `${FEATURES}/`, ROUTE_CONTEXT, LEGACY];
 const LIMITS = [
   ["coreLines", `Zeilen in ${CORE_SRC}`],
   ["modules", "Module"],
@@ -63,7 +69,7 @@ const COUNTS = [
   ["tests", "Tests"],
   ["expects", "Prüfungen"],
 ];
-const USAGE = "Aufruf: npm run <skript> -- [--moved <modul> | --edges <modul> | --status | --final | --freeze <rev>] [--root ORDNER]";
+const USAGE = "Aufruf: npm run <skript> -- [--moved <modul> | --edges <modul> | --status | --final | --freeze <rev>] [--ref REV] [--root ORDNER]";
 
 /* ------------------------------------------------------------------ Importe lesen */
 
@@ -235,6 +241,35 @@ export function scanImports(source) {
   return found.sort((a, b) => a.start - b.start);
 }
 
+/**
+ * Felder der obersten Ebene von `interface RouteDeps` — der Service-Locator, den ADR-0146 abbaut.
+ * Gezählt wird auf der maskierten Quelle, damit Kommentare und Zeichenketten nicht mitzählen.
+ * Ein Feld beginnt am Zeilenanfang oder nach `;`/`,` auf Klammertiefe 0 mit Name, dann `?`, `:` oder `(`.
+ * @returns {string[]}
+ */
+export function routeDepsFields(source) {
+  const masked = maskSource(source);
+  const head = /\binterface\s+RouteDeps\b[^{]*\{/.exec(masked);
+  if (!head) return [];
+  const fields = [];
+  let depth = 0;
+  let atStart = true;
+  for (let i = head.index + head[0].length; i < masked.length; i += 1) {
+    const c = masked[i];
+    if (c === "{" || c === "(" || c === "[") depth += 1;
+    else if (c === "}" || c === ")" || c === "]") {
+      if (depth === 0) break;
+      depth -= 1;
+    } else if (depth === 0 && (c === "\n" || c === ";" || c === ",")) atStart = true;
+    else if (depth === 0 && atStart && /[A-Za-z_$]/.test(c)) {
+      const member = /^(?:readonly\s+)?([A-Za-z_$][\w$]*)\s*\??\s*[:(]/.exec(masked.slice(i, i + 200));
+      if (member) fields.push(member[1]);
+      atStart = false;
+    } else if (!/\s/.test(c)) atStart = false;
+  }
+  return fields;
+}
+
 /** Importiert die Datei `@ancientvoid/core` (auch einen Unterpfad davon)? */
 export function importsCore(source) {
   return scanImports(source).some((i) => i.spec === CORE_PACKAGE || i.spec.startsWith(`${CORE_PACKAGE}/`));
@@ -398,7 +433,14 @@ export function survey(tree) {
     }
   }
   const featureFiles = under(tree, `${FEATURES}/`).filter((p) => SOURCE_EXT.test(p) && importsCore(tree.text(p)));
-  return { modules, coreLines: linesIn(tree, `${CORE_SRC}/`), edges, featureFiles };
+  return {
+    modules,
+    coreLines: linesIn(tree, `${CORE_SRC}/`),
+    edges,
+    featureFiles,
+    routeDeps: tree.has(ROUTE_CONTEXT) ? routeDepsFields(tree.text(ROUTE_CONTEXT)) : [],
+    legacyLines: tree.has(LEGACY) ? countLines(tree.text(LEGACY)) : 0,
+  };
 }
 
 const measuredLimits = (s) => ({ coreLines: s.coreLines, modules: s.modules.length, edges: s.edges.length, featureFilesImportingCore: s.featureFiles.length });
@@ -541,6 +583,35 @@ function limitProblems(tree, inventory) {
   return problems;
 }
 
+/**
+ * Sperrklinke gegen den Vergleichsstand (in CI: main): Module, Kanten, Feature-Dateien mit
+ * core-Import, Felder in `RouteDeps` und Zeilen in `legacy.ts` dürfen nicht steigen; core darf um
+ * höchstens CORE_LINES_SLACK Zeilen wachsen. Jeder gemergte Umzug senkt so die Latte für alle
+ * folgenden PRs, ohne dass jemand das Inventar anfasst. Leer = grün.
+ * @param {Tree} tree
+ * @param {Tree} baseTree
+ */
+export function ratchetProblems(tree, baseTree, ref = DEFAULT_REF) {
+  const now = survey(tree);
+  const base = survey(baseTree);
+  const problems = [];
+  const grown = (label, a, b, added, hint = "") => {
+    if (a > b) problems.push(`Sperrklinke ${label}: ${a} > ${b} auf ${ref}${added.length > 0 ? ` — neu: ${added.join(", ")}` : ""}${hint}`);
+  };
+  const notIn = (xs, ys) => xs.filter((x) => !ys.includes(x));
+  const edgeName = (e) => `${e.from} → ${e.to}`;
+  grown("Module", now.modules.length, base.modules.length, notIn(now.modules, base.modules));
+  grown("Kanten zwischen core-Modulen", now.edges.length, base.edges.length, notIn(now.edges.map(edgeName), base.edges.map(edgeName)));
+  grown(`Feature-Dateien mit Import von ${CORE_PACKAGE}`, now.featureFiles.length, base.featureFiles.length, notIn(now.featureFiles, base.featureFiles));
+  grown("Felder in RouteDeps", now.routeDeps.length, base.routeDeps.length, notIn(now.routeDeps, base.routeDeps),
+    `. Den Dienst bekommt sein Nutzer über die eigene Registrierung aus ${COMPOSITION}/<f>.ts, nicht über RouteDeps.`);
+  grown(`Zeilen in ${LEGACY}`, now.legacyLines, base.legacyLines, [], `. Verdrahtung gehört nach ${COMPOSITION}/<f>.ts.`);
+  if (now.coreLines > base.coreLines + CORE_LINES_SLACK) {
+    problems.push(`Sperrklinke Zeilen in ${CORE_SRC}: ${now.coreLines} > ${base.coreLines} + ${CORE_LINES_SLACK} auf ${ref}`);
+  }
+  return problems;
+}
+
 /** Der Check ohne Modus — Obergrenzen, Module ohne Quelle, Inventar. Leer = grün. */
 export function defaultProblems(tree, inventory) {
   const problems = limitProblems(tree, inventory);
@@ -582,6 +653,8 @@ export function statusOf(tree, inventory) {
     total: modules.length,
     platformLeft: inventory.modules.some((m) => m.module === PLATFORM) && placesOf(PLATFORM).some((place) => placeHasFiles(tree, place)),
     linesInCore: s.coreLines,
+    routeDepsFields: s.routeDeps.length,
+    legacyLines: s.legacyLines,
     limits: LIMITS.map(([key, label]) => `${label} ${measuredLimits(s)[key]}/${inventory.limits[key]}`),
   };
 }
@@ -600,15 +673,16 @@ export function finalProblems(tree) {
 /* ------------------------------------------------------------------ CLI */
 
 export function parseArgs(argv) {
-  /** @type {{ root: string, mode: string, value?: string }} */
-  const opts = { root: REPO, mode: "default" };
+  /** @type {{ root: string, ref: string, mode: string, value?: string }} */
+  const opts = { root: REPO, ref: DEFAULT_REF, mode: "default" };
   const modesWithArgument = { "--moved": "moved", "--edges": "edges", "--freeze": "freeze" };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
-    if (a === "--root" || Object.hasOwn(modesWithArgument, a)) {
+    if (a === "--root" || a === "--ref" || Object.hasOwn(modesWithArgument, a)) {
       const value = argv[i + 1];
       if (value === undefined || value.startsWith("-")) throw new Error(`${a} braucht ein Argument\n${USAGE}`);
       if (a === "--root") opts.root = resolve(value);
+      else if (a === "--ref") opts.ref = value;
       else {
         opts.mode = modesWithArgument[a];
         opts.value = value;
@@ -679,12 +753,36 @@ function run(opts) {
     for (const i of s.incomplete) for (const p of i.problems) console.log(`    ${i.module}: ${p}`);
     console.log(`  platform: ${s.platformLeft ? "noch in core" : "weg"}`);
     console.log(`  Obergrenzen heute/Grenze: ${s.limits.join(" · ")}`);
+    console.log(`  Sperrklinke heute: Felder in RouteDeps ${s.routeDepsFields} · Zeilen in ${LEGACY} ${s.legacyLines}`);
     return;
   }
+  const problems = defaultProblems(tree, inventory);
+  const base = ratchetBase(root, opts.ref);
+  if (base === null) console.log(`${NAME}: Sperrklinke übersprungen — ${opts.ref} ist hier nicht auflösbar`);
+  else problems.push(...ratchetProblems(tree, readRevision(root, base), opts.ref));
   print(
-    defaultProblems(tree, inventory),
-    `Obergrenzen eingehalten, jedes Modul ohne Quelle erfüllt die Regeln, kein Modul außerhalb des Inventars (${inventory.modules.length} Einträge)`,
+    problems,
+    `Obergrenzen eingehalten, jedes Modul ohne Quelle erfüllt die Regeln, kein Modul außerhalb des Inventars (${inventory.modules.length} Einträge)` +
+      (base === null ? "" : `, nichts gewachsen gegenüber ${opts.ref}`),
   );
+}
+
+/**
+ * Vergleichsstand der Sperrklinke: der Abzweig von `ref`, damit ein veralteter Zweig nur an seinen
+ * eigenen Änderungen gemessen wird (in CI ist das der Stand von main). null, wenn `ref` fehlt.
+ */
+function ratchetBase(root, ref) {
+  let sha;
+  try {
+    sha = gitText(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).trim();
+  } catch {
+    return null;
+  }
+  try {
+    return gitText(root, ["merge-base", "HEAD", sha]).trim();
+  } catch {
+    return sha;
+  }
 }
 
 function main() {

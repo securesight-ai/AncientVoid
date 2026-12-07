@@ -169,7 +169,7 @@ export function App({
         {/* EPIC-P23 T23.1: "AncientVoid" leads to the overview from everywhere, the last session marked there. */}
         <h1>
           <button class="brand-link" type="button" title={t("app.to_overview")} onClick={() => setPage("dashboard")}>
-            <img class="brand-logo" src="/assets/logo.webp" alt="" width="28" height="28" />
+            <span class="brand-logo" aria-hidden="true" />
             <span class="brand-name">{t("app.ancientvoid")}</span>
           </button>
         </h1>
