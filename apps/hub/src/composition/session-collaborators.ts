@@ -6,6 +6,7 @@
  */
 import {
   canonicalCheckout,
+  CheckoutUnusableError,
   checkoutState,
   classifyFetchError,
   AccessNotices,
@@ -101,6 +102,7 @@ function createWorkspaceCollaborators(bind: SessionCollaboratorBindings): Sessio
     gateManifest: (resolved, project, baseSha) => gateManifest(resolved, project, baseSha, manifestApprovals),
     foldWorkspaceState,
     canonicalCheckout,
+    isUnusableCheckout: (err: unknown) => err instanceof CheckoutUnusableError,
     checkoutState,
     resolveMainBranch,
     fetchMainBranch,
