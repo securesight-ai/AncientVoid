@@ -9,7 +9,6 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
-import { wireConnections } from "../../../src/composition/connections.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -68,7 +67,7 @@ describe("eigene Modelle und Endpunkte (ADR-0060)", () => {
                                     workers: new ProcessRunner(),
                                   });
         const settings = new SettingsStore(db);
-    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], settings, connections: wireConnections({ settings }) });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], settings });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
   });

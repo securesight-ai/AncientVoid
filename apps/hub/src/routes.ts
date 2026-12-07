@@ -2,7 +2,6 @@ import type { FastifyInstance } from "fastify";
 import { createRouteContext, type RouteDeps } from "./route-context.ts";
 import { registerAccessRoutes } from "./features/access/presentation/access.routes.ts";
 import { registerSystemRoutes } from "./features/system/presentation/system.routes.ts";
-import { registerHarnessRoutes } from "./features/harness/presentation/harness.routes.ts";
 import { registerPromptsRoutes } from "./features/prompts/presentation/prompts.routes.ts";
 import { registerWorkspaceRoutes } from "./features/workspace/presentation/workspace.routes.ts";
 import { registerMainSyncSettingsRoutes } from "./features/workspace/presentation/main-sync.routes.ts";
@@ -24,7 +23,6 @@ import { registerLoopsRoutes } from "./features/loops/presentation/loops.routes.
 import { registerFactoryRoutes } from "./features/factory/presentation/factory.routes.ts";
 import { registerFabricRoutes } from "./features/fabric/presentation/fabric.routes.ts";
 import { registerCommandRoutes } from "./features/commands/presentation/commands.routes.ts";
-import { registerConnectionRoutes } from "./features/connections/presentation/connections.routes.ts";
 import { registerKnowledgeRoutes } from "./features/knowledge/presentation/knowledge.routes.ts";
 import { registerScanRoutes } from "./features/scan/presentation/scan.routes.ts";
 import { registerReviewsRoutes } from "./features/reviews/presentation/reviews.routes.ts";
@@ -43,7 +41,6 @@ import { registerStatisticsRoutes } from "./features/statistics/presentation/sta
 export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   const ctx = createRouteContext(deps);
   registerSystemRoutes(app, ctx);
-  registerHarnessRoutes(app, ctx);
   registerPromptsRoutes(app, ctx);
   registerWorkspaceRoutes(app, ctx);
   registerMainSyncSettingsRoutes(app, ctx);
@@ -77,7 +74,6 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerHostMetricsRoutes(app, ctx);
   registerInferenceRoutes(app, ctx);
   registerStatisticsRoutes(app, ctx);
-  registerConnectionRoutes(app, ctx);
   registerKnowledgeRoutes(app, ctx);
   registerScanRoutes(app, ctx);
   registerAccessRoutes(app, ctx);

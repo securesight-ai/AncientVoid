@@ -5,13 +5,13 @@
  * greifen nicht mehr auf Klassen des anderen zu, sondern erhalten Registry und Modellregister hier.
  */
 import { createConnectionsFeature } from "../features/connections/index.ts";
-import type { ConnectionsApi } from "../features/connections/application/api.ts";
+import type { ConnectionsFeature } from "../features/connections/index.ts";
 import type { SettingsStore } from "../features/connections/application/ports.ts";
 
 export interface ConnectionsWiring {
   settings: SettingsStore;
 }
 
-export function wireConnections(wiring: ConnectionsWiring): ConnectionsApi {
+export function wireConnections(wiring: ConnectionsWiring): ConnectionsFeature {
   return createConnectionsFeature({ settings: wiring.settings });
 }

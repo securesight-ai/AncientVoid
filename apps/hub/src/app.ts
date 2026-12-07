@@ -3,7 +3,6 @@ import type { ActionDefinition } from "@ancientvoid/contracts";
 import type { HostMetricsService, Pforte, PlayerBridge, OperationStore,
 } from "@ancientvoid/core";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
-import type { ConnectionsApi } from "./features/connections/application/api.ts";
 import type { PushFacade } from "./features/push/application/api.ts";
 import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
@@ -29,6 +28,9 @@ import { wireObservability } from "./composition/observability.ts";
 import { registerRoutes } from "./routes.ts";
 import { wireVcs } from "./composition/vcs.ts";
 import { wireGitGraph } from "./composition/git-graph.ts";
+import { wireConnections } from "./composition/connections.ts";
+import { registerHarnessRoutes } from "./features/harness/presentation/harness.routes.ts";
+import { registerUnwiredConnectionRoutes } from "./features/connections/presentation/connections.routes.ts";
 import { registerLocalFileRoutes } from "./features/attachments/presentation/local-files.routes.ts";
 import { registerAttachmentRoutes } from "./features/attachments/presentation/attachments.routes.ts";
 import { registerPushRoutes } from "./features/push/presentation/push.routes.ts";
@@ -75,7 +77,6 @@ export interface HubAppDeps {
   attachments?: AttachmentStore;
   settings?: SettingsStore;
   /** EPIC-P106 T106.71: Verbindungs-Registry und Modellregister aus der Composition (D1). */
-  connections?: ConnectionsApi;
   /** EPIC-P101 T101.14: verdrahtetes Vault-Feature; fehlt → 501. */
   vault?: VaultHttpRegistration;
   /** EPIC-P97 (ADR-0137): the secrets file — without it the route answers 501. */
@@ -276,6 +277,17 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   }
   wireVcs().registerRoutes(app, createRouteContext(routeDeps));
   wireGitGraph().registerRoutes(app, createRouteContext(routeDeps));
+  // EPIC-P106 T106.71: connections bindet seine Ports am Einstiegspunkt, nicht über RouteDeps
+  // (Sperrklinke #875). harness — noch nicht umgezogen — bekommt die API als Parameter seiner
+  // Registrierung. Ohne Einstellungs-Tabelle bleiben die Verbindungs-Routen ehrlich 501.
+  {
+    const ctx = createRouteContext(routeDeps);
+    const connections = routeDeps.settings ? wireConnections({ settings: routeDeps.settings }) : null;
+    if (connections) connections.registerRoutes(app, ctx);
+    else registerUnwiredConnectionRoutes(app);
+    registerHarnessRoutes(app, ctx,
+      connections ? { models: connections.api.models, pi: connections.api } : {});
+  }
   if (deps.vault) {
     deps.vault.registerRoutes(app, {
       callerLabel(req) {

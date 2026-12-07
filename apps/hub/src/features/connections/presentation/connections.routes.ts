@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { chmodSync, closeSync, existsSync, openSync, readFileSync, writeSync } from "node:fs";
 import { z } from "zod";
 import { EndpointEntryInput, VoidWardenConnectionInput, CONNECTIONS_MAX_ENDPOINTS, CONNECTIONS_MAX_VOIDWARDEN } from "@ancientvoid/contracts";
-import type { StoredEndpoint, StoredVoidWarden } from "../application/api.ts";
+import type { ConnectionsApi, StoredEndpoint, StoredVoidWarden } from "../application/api.ts";
 import type { RouteContext } from "../../../route-context.ts";
 
 /**
@@ -15,23 +15,38 @@ import type { RouteContext } from "../../../route-context.ts";
  * (TokenService). Endpoint-Schlüssel liegen nur als Hash im ConnectionStore
  * und werden nie zurückgegeben.
  */
-export function registerConnectionRoutes(app: FastifyInstance, ctx: RouteContext): void {
+const UNWIRED = [
+  ["GET", "/api/connections"],
+  ["POST", "/api/connections/voidwarden"],
+  ["PUT", "/api/connections/voidwarden/:id"],
+  ["DELETE", "/api/connections/voidwarden/:id"],
+  ["POST", "/api/connections/endpoints"],
+  ["PUT", "/api/connections/endpoints/:id"],
+  ["DELETE", "/api/connections/endpoints/:id"],
+  ["POST", "/api/connections/endpoints/:id/probe"],
+  ["PUT", "/api/connections/forge/github"],
+] as const;
+
+/** Ohne Einstellungs-Tabelle am Hub gibt es keine Verbindung: alle Routen antworten ehrlich 501 (Fail loud, nie still). */
+export function registerUnwiredConnectionRoutes(app: FastifyInstance): void {
+  for (const [method, path] of UNWIRED) {
+    app.route({
+      method,
+      url: path,
+      handler: async (_req, reply) => reply.code(501).send({ error: "Verbindungen nicht konfiguriert" }),
+    });
+  }
+}
+
+/**
+ * EPIC-P106 T106.71: die API kommt als Parameter herein — die Sperrklinke aus #875 lässt die
+ * Sammelkiste der Routen (`ctx.deps`) nicht weiterwachsen. `conn` fehlt nur, wenn am Hub gar keine
+ * Einstellungs-Tabelle hängt.
+ */
+export function registerConnectionRoutes(app: FastifyInstance, ctx: RouteContext, conn: ConnectionsApi | undefined): void {
   const { deps } = ctx;
-  const conn = deps.connections;
   if (!conn) {
-    for (const [method, path] of [
-      ["GET", "/api/connections"],
-      ["POST", "/api/connections/voidwarden"],
-      ["PUT", "/api/connections/voidwarden/:id"],
-      ["DELETE", "/api/connections/voidwarden/:id"],
-      ["POST", "/api/connections/endpoints"],
-      ["PUT", "/api/connections/endpoints/:id"],
-      ["DELETE", "/api/connections/endpoints/:id"],
-      ["POST", "/api/connections/endpoints/:id/probe"],
-      ["PUT", "/api/connections/forge/github"],
-    ] as const) {
-      app.route({ method, url: path, handler: async (_req, reply) => reply.code(501).send({ error: "Verbindungen nicht konfiguriert (keine Persistenz am Hub)" }) });
-    }
+    registerUnwiredConnectionRoutes(app);
     return;
   }
 

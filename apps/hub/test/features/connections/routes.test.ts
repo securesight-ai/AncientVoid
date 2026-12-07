@@ -10,7 +10,6 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
-import { wireConnections } from "../../../src/composition/connections.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -51,7 +50,7 @@ describe("Verbindungs-Registry (Optionen: VoidWarden + Endpoints)", () => {
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots: [dir],
       // EPIC-P106 T106.71: dieselbe Settings-Instanz für die Route und das Feature (Weg B1).
-      ...(settings ? { settings, connections: wireConnections({ settings }) } : {}),
+      ...(settings ? { settings } : {}),
       ...(githubTokenFile ? { forgeTokens: { githubTokenFile } } : {}),
     });
   }

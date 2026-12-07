@@ -10,7 +10,7 @@ const provider = (over: Record<string, unknown> = {}) =>
   PiProviderInput.parse({ name: "gpubox", baseUrl: "http://100.64.0.10:8100/v1", apiKey: "$GPUBOX_KEY", models: [{ id: "halogen-qwen", name: "Halogen Qwen", contextWindow: 131072, reasoning: true }], ...over });
 
 describe("Register eigener Modelle (ADR-0060)", () => {
-  const store = () => createConnectionsFeature({ settings: new SettingsStore(new HubDatabase(":memory:")) }).models;
+  const store = () => createConnectionsFeature({ settings: new SettingsStore(new HubDatabase(":memory:")) }).api.models;
 
   it("ergänzt den Katalog, ohne einen Eintrag des Adapters zu überdecken", () => {
     const s = store();
