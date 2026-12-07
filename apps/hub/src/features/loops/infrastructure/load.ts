@@ -1,18 +1,17 @@
 import { isValidLoopFactory } from "@ancientvoid/contracts";
-import { resolveAdapterModule } from "../../platform/index.ts";
-import type { LoopRegistration } from "../../platform/index.ts";
-import type { LoopRegistry } from "./registry.ts";
+import type { LoopModuleResolver, LoopRegistrationInput } from "../application/ports.ts";
+import type { LoopRegistry } from "../application/registry.ts";
 
 /**
  * Lädt die `loops[]` der Konfiguration. Ein Loop, der nicht lädt, nimmt den Hub nicht mit: er bleibt in der
  * Auswahl sichtbar, gesperrt und mit dem Grund (Regel 6), und die Fehler kommen gesammelt zurück.
  */
-export async function loadLoops(registry: LoopRegistry, registrations: readonly LoopRegistration[], configPath: string): Promise<string[]> {
+export async function loadLoops(registry: LoopRegistry, registrations: readonly LoopRegistrationInput[], configPath: string, resolveModule: LoopModuleResolver): Promise<string[]> {
   const errors: string[] = [];
   for (const reg of registrations) {
     if (!reg.enabled) continue;
     try {
-      const spec = await resolveAdapterModule(reg.module, configPath);
+      const spec = await resolveModule(reg.module, configPath);
       const mod = await import(/* @vite-ignore */ spec);
       const factory = isValidLoopFactory(mod) ? mod : isValidLoopFactory(mod.default) ? mod.default : null;
       if (!factory) throw new Error(`Modul „${reg.module}“ exportiert createLoopConnector(config?) nicht`);

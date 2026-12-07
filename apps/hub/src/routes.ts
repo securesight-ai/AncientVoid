@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { isProjectPathAllowed } from "@ancientvoid/core";
 import { commitsAhead, currentBranch, headSha, parseMrUrl, parseRemoteUrl, pushBranch, remoteBranchSha, remoteUrl } from "@ancientvoid/core";
 
 /** EPIC-P106 T106.49: das Git-Plumbing kommt aus dem Kern, das Feature kennt nur seinen Hafen (D1). */
@@ -56,7 +57,7 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerMockupsRoutes(app, ctx);
   registerSwarmRoutes(app, ctx);
   registerTeamPairingRoutes(app, ctx);
-  registerLoopsRoutes(app, ctx);
+  registerLoopsRoutes(app, ctx, { isProjectPathAllowed });
   registerFactoryRoutes(app, ctx);
   registerFabricRoutes(app, ctx);
   registerCommandRoutes(app, ctx, { commands: deps.commands, ...(deps.assistantModel ? { model: deps.assistantModel } : {}) });

@@ -2,8 +2,8 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { basicFeatures, LOOP_DARK_MODE, loopAdapterId } from "@ancientvoid/contracts";
 import type { Ack, AdapterCapabilities, AdapterContext, HealthReport, LoopConnector, LoopDarkGate, LoopSessionStarter, LoopStartSpec, SessionHandle, SessionSpec, SteerInput } from "@ancientvoid/contracts";
-import type { ResumableAdapter } from "../../platform/index.ts";
-import { withAgentCommand, type LoopAgent } from "./agents.ts";
+import type { LoopResumableAdapter } from "../application/ports.ts";
+import { withAgentCommand, type LoopAgent } from "../domain/agents.ts";
 
 interface Snapshot {
   spec: LoopStartSpec;
@@ -16,7 +16,7 @@ interface Snapshot {
  * Der Snapshot (Startvorgabe + Leseposition) liegt je Session unter `stateDir` — der Recovery-Pfad für K7:
  * nach einem Hub-Neustart liest der Connector ab dieser Position weiter, nichts doppelt, nichts fehlt.
  */
-export function loopAsAdapter(connector: LoopConnector, opts: { stateDir: string; startSession?: LoopSessionStarter; dark?: (sessionId: string) => LoopDarkGate; agents?: () => LoopAgent[] }): ResumableAdapter {
+export function loopAsAdapter(connector: LoopConnector, opts: { stateDir: string; startSession?: LoopSessionStarter; dark?: (sessionId: string) => LoopDarkGate; agents?: () => LoopAgent[] }): LoopResumableAdapter {
   const file = (sessionId: string) => join(opts.stateDir, `${sessionId}.json`);
   const cursors = new Map<string, unknown>();
   const specs = new Map<string, LoopStartSpec>();

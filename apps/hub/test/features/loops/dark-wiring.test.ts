@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeRecordingContext } from "@ancientvoid/adapter-testkit";
 import type { LoopConnector, LoopDarkGate, SessionSpec } from "@ancientvoid/contracts";
-import { internalLoopStarter, loopAsAdapter } from "../../../src/modules/loops/index.ts";
+import { internalLoopStarter } from "../../../src/features/loops/application/internal-starter.ts";
+import { loopAsAdapter } from "../../../src/features/loops/infrastructure/loop-adapter.ts";
 
 /** EPIC-P91 T91.4 (ADR-0129): jede Session bekommt ihre eigenen Bremsen; intern startet nichts in `dark`. */
 describe("Dark-Anbindung der Loops", () => {
