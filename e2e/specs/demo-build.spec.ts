@@ -129,6 +129,10 @@ test.describe("Demo-Bündel ohne Hub (EPIC-P109) @tablet @desktop", () => {
     // … und erfährt, dass dort entschieden wurde.
     await frame.getByRole("button", { name: /^(Allow|Erlauben|Freigeben|Zulassen)$/ }).first().click();
     await expect.poll(async () => (await messages(page)).some((m) => m.data.type === "event" && m.data.name === "approval.decided")).toBe(true);
+    // Session öffnen: am PC setzt die App die Route per pushState/replaceState (kein hashchange).
+    await page.evaluate(() => (document.getElementById("f") as HTMLIFrameElement).contentWindow!.postMessage({ source: "echoes-tour", v: 1, type: "navigate", route: "#/" }, location.origin));
+    await frame.getByText("Draft a migration plan for the config format").first().click();
+    await expect.poll(async () => (await messages(page)).some((m) => m.data.type === "route" && m.data.route === "#/sessions/:id")).toBe(true);
     const all = await messages(page);
     expect(all.every((m) => m.origin === origin && m.data.source === "ancientvoid-demo" && m.data.v === 1)).toBe(true);
     // Nur Routen-Muster, nie IDs oder Inhalte.

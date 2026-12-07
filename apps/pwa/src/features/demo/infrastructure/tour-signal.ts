@@ -29,6 +29,16 @@ export function installTourSignal(version: string): TourSignal {
     post(tourMessage({ type: "route", route: r }));
   };
   window.addEventListener("hashchange", route);
+  window.addEventListener("popstate", route);
+  // Die App setzt Routen auch per pushState/replaceState (PC-Kacheln, Fokuswechsel) — das löst
+  // kein hashchange aus. Nach jedem Aufruf die Route neu melden (gleiche Route: dedupliziert).
+  for (const name of ["pushState", "replaceState"] as const) {
+    const original = history[name].bind(history);
+    history[name] = (...args: Parameters<History["pushState"]>) => {
+      original(...args);
+      queueMicrotask(route);
+    };
+  }
   window.addEventListener("message", (e) => {
     if (e.source !== window.parent) return;
     const cmd = parseInbound(e.data, e.origin, allowed);
