@@ -312,7 +312,7 @@ chips, presets — one field, honest suggestions. Spec: [workspace.spec.ts](../.
 
 ### feature:demo
 
-The real app as a public demo without a hub (EPIC-P109): `npm run build:demo` builds `apps/pwa/dist-demo/`. A demo hub inside the browser answers every request from a recording of the demo seed. Approvals can be decided, but nothing is executed. Every page carries the banner "Demo · Simulation". Spec: [demo-build.spec.ts](../../e2e/specs/demo-build.spec.ts)
+The real app as a public demo without a hub (EPIC-P109): `npm -w @ancientvoid/pwa run build:demo` builds `apps/pwa/dist-demo/`. A demo hub inside the browser answers every request from a recording of the demo seed. Approvals can be decided, but nothing is executed. Every page carries the banner "Demo · Simulation". Spec: [demo-build.spec.ts](../../e2e/specs/demo-build.spec.ts)
 
 ### feature:desktop
 

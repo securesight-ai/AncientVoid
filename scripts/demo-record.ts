@@ -8,7 +8,7 @@
  * Abbruch statt Teilergebnis (AC-P109-2): steht nach der Normalisierung noch ein Rechnerpfad,
  * Hostname, Nutzername oder Token in der Aufnahme, wird nichts geschrieben.
  *
- * `npm run demo:record` — baut die PWA wie guide-shots in `dist-guide` und startet den Seed auf
+ * `node scripts/demo-record.ts` — baut die PWA wie guide-shots in `dist-guide` und startet den Seed auf
  * einem freien Port in einem Wegwerf-Datenraum.
  */
 import { spawn, execFileSync } from "node:child_process";
