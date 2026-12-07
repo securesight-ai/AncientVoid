@@ -1,7 +1,7 @@
-import { deriveTurnMetrics } from "../../../../../apps/hub/src/features/runs/application/derive.ts";
+import { deriveTurnMetrics } from "../../../src/features/runs/application/derive.ts";
 import { describe, expect, it } from "vitest";
 import { NormalizedEvent } from "@ancientvoid/contracts";
-import { deriveRecoveryIntervals, deriveSessionFacts } from "../../../src/modules/statistics/index.ts";
+import { deriveRecoveryIntervals, deriveSessionFacts } from "../../../src/features/statistics/application/session-facts.ts";
 
 const event = (seq: number, ms: number, patch: Record<string, unknown> = {}) => NormalizedEvent.parse({
   seq, ts: new Date(Date.parse("2026-11-15T10:00:00.000Z") + ms).toISOString(),

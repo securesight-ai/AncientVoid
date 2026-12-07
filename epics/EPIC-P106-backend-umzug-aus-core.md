@@ -379,7 +379,13 @@ Lauf dort mit „wartet auf Mensch“.
 - [ ] **T106.24** Umzug `browser` (704 Z., 3 Testdateien, 29 Tests) → `features/browser`. · Umzug=browser · Wer=Jan → AC-P106-5/6/7/8
 - [x] **T106.25** Umzug `skills` (748 Z., 4 Testdateien, 30 Tests) → neues `features/skills`. · Umzug=skills · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/845 @95b90cd87b8aa45b400221169c9e79042081d606 (Mensch: Jan)
 - [ ] **T106.26** Umzug `dark-factory` (751 Z., 2 Testdateien, 29 Tests) → neues `features/dark-factory`; Ports für `entire`, `fabric`. · Umzug=dark-factory · Wer=Jan → AC-P106-5/6/7/8
-- [ ] **T106.27** Umzug `statistics` (828 Z., 8 Testdateien, 42 Tests) → `features/statistics`; Ports für `runs`. · Umzug=statistics · Wer=Jan → AC-P106-5/6/7/8
+- [x] **T106.27** Umzug `statistics` (828 Z., 8 Testdateien, 42 Tests) → `features/statistics`; Ports für `runs`. · Umzug=statistics · Wer=Jan · Beleg: https://github.com/securesight-ai/AncientVoid/pull/911 @bdc7322757a4747dccbedcf4d29fa8b675c2dca3 07.12.2026 · Gate: apps/hub/test/features/statistics —
+  8 Dateien, 45 Faelle gruen am neuen Ort; core-migration `--moved statistics` Regeln 1–6; eslint
+  ueber apps/hub und packages/core lautlos; tsc --noEmit ohne Fehler; check:arch,
+  check:arch-ratchet, check:di, check:knip, check:max-lines, check:feature-cycles lautlos ·
+  Zahlen: Kern-Module 20 → 19, Zeilen in packages/core/src/modules 36.637 → 35.350, Flaeche
+  1.681 Zeilen (application 1.673, presentation 98 plus hub-swarm 8); composition/legacy.ts bleibt
+  811 Zeilen, RouteDeps 55 Umzug=statistics · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.28** Umzug `swarm` (831 Z., 3 Testdateien, 48 Tests) → `features/swarm`. · Umzug=swarm · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.29** Umzug `scan` (925 Z., 5 Testdateien, 57 Tests) → `features/scan`; Ports für `approvals`. · Umzug=scan · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.30** Umzug `automations` (929 Z., 11 Testdateien, 78 Tests) → `features/automations`. · Umzug=automations · Wer=Jan → AC-P106-5/6/7/8

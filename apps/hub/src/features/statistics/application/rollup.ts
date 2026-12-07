@@ -11,7 +11,7 @@ import {
   type ToolStatistics,
   type TurnStatistics,
 } from "@ancientvoid/contracts";
-import type { HubDatabase } from "../../platform/db.ts";
+import type { StatsDb } from "./ports.ts";
 import { statisticsDistribution } from "./distribution.ts";
 import { type GateWaitInterval, aggregateGateWaitStatistics, deriveGateWaitIntervals } from "./gate-wait.ts";
 import { deriveRecoveryIntervals, type RecoveryInterval } from "./session-facts.ts";
@@ -62,11 +62,11 @@ export interface RollupResult {
  * rekonstruierbar; die Caches sind keine zweite Wahrheit.
  */
 export class StatisticsRollup {
-  private readonly db: HubDatabase;
+  private readonly db: StatsDb;
   private readonly source: RollupSource;
   private readonly deriveTurns: DeriveTurns;
 
-  constructor(db: HubDatabase, source: RollupSource, deriveTurns: DeriveTurns) {
+  constructor(db: StatsDb, source: RollupSource, deriveTurns: DeriveTurns) {
     this.db = db;
     this.source = source;
     this.deriveTurns = deriveTurns;
