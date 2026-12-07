@@ -46,36 +46,6 @@
   },
   {
     "type": "dependency",
-    "from": "packages/core/src/modules/sessions/session-manager-runtime.ts",
-    "to": "packages/core/src/modules/commands/model.ts",
-    "unresolvedTo": "../commands/model.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "core-module-public-api"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "packages/core/src/modules/sessions/session-title.ts",
-    "to": "packages/core/src/modules/commands/model.ts",
-    "unresolvedTo": "../commands/model.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "core-module-public-api"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/attachments/Attachments.tsx",
     "to": "apps/pwa/src/features/files/FileViewer.tsx",
     "unresolvedTo": "../files/FileViewer.tsx",
@@ -835,20 +805,6 @@
   {
     "type": "dependency",
     "from": "apps/pwa/src/features/knowledge/KnowledgeSettings.tsx",
-    "to": "apps/pwa/src/app/route.ts",
-    "unresolvedTo": "../../app/route.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-nicht-in-app"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/media/MediaPage.tsx",
     "to": "apps/pwa/src/app/route.ts",
     "unresolvedTo": "../../app/route.ts",
     "dependencyTypes": [
@@ -3855,48 +3811,6 @@
     "dependencyTypes": [
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/media/MediaPage.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/media/MediaPage.tsx",
-    "to": "apps/pwa/src/shared/media.ts",
-    "unresolvedTo": "../../shared/media.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/media/MediaPage.tsx",
-    "to": "apps/pwa/src/shared/project-name.ts",
-    "unresolvedTo": "../../shared/project-name.ts",
-    "dependencyTypes": [
-      "local",
       "import"
     ],
     "rule": {

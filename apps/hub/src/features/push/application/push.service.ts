@@ -1,7 +1,8 @@
-import { generateVAPIDKeys, sendNotification } from "web-push";
+import { generateVAPIDKeys } from "web-push";
 import { DEFAULT_PUSH_HOSTS, PUSH_KIND_CATEGORY, inQuietHours, pushHostAllowed, type HubNotification, type PushCategory, type PushPayload, type PushSubscribeInput, type PushSubscriptionView } from "@ancientvoid/contracts";
-import { renderServerMessage } from "../notifications/index.ts";
-import type { HubDatabase } from "../../platform/index.ts";
+import type { PushFacade, PushOptions } from "./api.ts";
+import type { PushDb, PushSender, ServerMessageRenderer, SettingsStore } from "./ports.ts";
+
 
 interface Row {
   id: number;
@@ -21,26 +22,11 @@ interface Row {
 }
 
 /** What actually sends — web-push in production, a fake in tests. */
-export type PushSender = (sub: { endpoint: string; keys: { p256dh: string; auth: string } }, payload: string, vapid: { subject: string; publicKey: string; privateKey: string }) => Promise<{ statusCode: number }>;
 
-export const webPushSender: PushSender = async (sub, payload, vapid) => {
-  const res = await sendNotification(sub, payload, { vapidDetails: vapid, TTL: 3600, urgency: "high", timeout: 10_000 });
-  return { statusCode: res.statusCode };
-};
 
-export interface PushOptions {
-  sender?: PushSender;
-  hosts?: readonly string[];
-  subject?: string;
-  hostId?: string;
-  now?: () => Date;
-  /** Waits before re-sending after a transient failure (timeout, 429, 5xx); tests pass zeros. */
-  retryDelaysMs?: readonly number[];
-}
 
 type Delivery = "ok" | "transient" | "failed";
 
-type Settings = { get(key: string): string | null; set(key: string, value: string | null): void };
 
 /**
  * T8.3 / ADR-0026: push as a hint. Off until a person turns it on (it
@@ -48,15 +34,27 @@ type Settings = { get(key: string): string | null; set(key: string, value: strin
  * one push per notification and device; quiet hours; a push service that
  * says "gone" marks the subscription gone, visibly.
  */
-export class PushService {
-  private readonly db: HubDatabase;
-  private readonly settings: Settings;
+export class PushService implements PushFacade {
+  private readonly db: PushDb;
+  private readonly settings: SettingsStore;
   private readonly opts: PushOptions;
+  private readonly sender: PushSender;
+  private readonly render: ServerMessageRenderer;
 
-  constructor(db: HubDatabase, settings: Settings, opts: PushOptions = {}) {
-    this.db = db;
-    this.settings = settings;
-    this.opts = opts;
+  // Der Deps-Typ der Fabrik (`PushPorts`) wohnt in `index.ts` (check:di D4); hier steht die
+  // strukturell gleiche Näht, damit die Schicht nicht auf ihre eigene öffentliche Tür zurückgreift.
+  constructor(ports: {
+    db: PushDb;
+    settings: SettingsStore;
+    sender: PushSender;
+    renderMessage: ServerMessageRenderer;
+    options: PushOptions;
+  }) {
+    this.db = ports.db;
+    this.settings = ports.settings;
+    this.opts = ports.options;
+    this.sender = ports.sender;
+    this.render = ports.renderMessage;
   }
 
   enabled(): boolean {
@@ -158,8 +156,8 @@ export class PushService {
     const payload: PushPayload = { id: n.id, category, sessionId: n.sessionId, hostId: this.opts.hostId ?? "local" };
     // EPIC-P97: a message about the machine opens the access view instead of a session.
     if (!n.sessionId && n.kind?.startsWith("access.")) payload.view = "access";
-    const title = renderServerMessage(titleKey ?? n.messageKey ?? `push.category.${category}.title`, locale, n.params ?? {});
-    const body = renderServerMessage(bodyKey ?? `push.category.${category}.body`, locale, {});
+    const title = this.render(titleKey ?? n.messageKey ?? `push.category.${category}.title`, locale, n.params ?? {});
+    const body = this.render(bodyKey ?? `push.category.${category}.body`, locale, {});
     if (title) payload.title = title;
     if (body) payload.body = body;
     return payload;
@@ -171,7 +169,7 @@ export class PushService {
     // Claimed before sending: a second notify() for the same id sends nothing.
     if (notificationId !== null) this.db.prepare("UPDATE push_subscriptions SET last_notification_id = MAX(last_notification_id, ?) WHERE id = ?").run(notificationId, r.id);
     try {
-      const res = await (this.opts.sender ?? webPushSender)({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, payload, vapid);
+      const res = await this.sender({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, payload, vapid);
       if (res.statusCode >= 200 && res.statusCode < 300) {
         this.db.prepare("UPDATE push_subscriptions SET last_ok_at = ?, last_error = NULL WHERE id = ?").run(now, r.id);
         return "ok";

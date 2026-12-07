@@ -9,6 +9,17 @@ const MAX_DIRTY = 200;
 
 const git = async (cwd: string, ...args: string[]): Promise<string | null> =>
   execFileAsync("git", ["-C", cwd, ...args], { maxBuffer: 4 * 1024 * 1024 }).then((r) => r.stdout, () => null);
+/**
+ * BUG-0362: ein Checkout, dessen Git den Arbeitsbaum verweigert — gemessen als
+ * `core.bare=true` trotz ausgechecktem Stand. Kein „Nicht-Git-Ordner“: so sperrte
+ * die Vorschau „Eigener Worktree“ still und legte „Projekt direkt“ vorbelegend nahe.
+ */
+export class CheckoutUnusableError extends Error {
+  constructor(path: string) {
+    super(`Git-Checkout ohne benutzbaren Arbeitsbaum: ${path}. Steht dort core.bare=true, behebt \`git config core.bare false\` den Zustand.`);
+    this.name = "CheckoutUnusableError";
+  }
+}
 
 /**
  * ADR-0057 §3: kanonische Checkout-Identität. Symlinks und Unterordner führen
@@ -18,8 +29,18 @@ const git = async (cwd: string, ...args: string[]): Promise<string | null> =>
 export async function canonicalCheckout(project: string): Promise<{ checkoutId: string; isGit: boolean }> {
   const real = await realpath(project);
   const top = (await git(real, "rev-parse", "--show-toplevel"))?.trim();
-  if (!top) return { checkoutId: real, isGit: false };
-  return { checkoutId: await realpath(top), isGit: true };
+  if (top) return { checkoutId: await realpath(top), isGit: true };
+  // Ein echtes Bare-Repo (der Ordner ist selbst das Git-Verzeichnis) bleibt ein Nicht-Git-Ordner wie bisher.
+  if ((await git(real, "rev-parse", "--is-inside-git-dir"))?.trim() === "false" && (await git(real, "config", "--get", "core.bare"))?.trim() === "true") {
+    throw new CheckoutUnusableError(real);
+  }
+  return { checkoutId: real, isGit: false };
+}
+
+/** Als `catch`-Handler hinter `canonicalCheckout()`: ein unbenutzbarer Checkout bleibt ein Fehler, alles andere heißt „kein Git“. */
+export function isGitOrRethrow(err: unknown): { isGit: boolean } {
+  if (err instanceof CheckoutUnusableError) throw err;
+  return { isGit: false };
 }
 
 /** Zustand des Checkouts jetzt — Grundlage von Dirty-Bestätigung, Baseline und Drift. */

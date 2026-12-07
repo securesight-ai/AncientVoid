@@ -155,7 +155,17 @@
 .brand-link:hover { color: var(--accent); }
 .session-card.last-active { border-left: 3px solid var(--accent); }
 .brand-link { display: inline-flex; align-items: center; gap: 8px; }
-.brand-logo { border-radius: 6px; object-fit: cover; }
+/* Kopfzeilen-Logo: Die Weiße-Fassung liegt als Alphamaske über einer Fläche in --accent — das Logo
+ * folgt der Akzentfarbe je Thema, live, statt acht Farbdateien. Den Schnitt je Thema bestimmt
+ * --brand-logo-mask (00-tokens.css). */
+.brand-logo {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  background: var(--accent);
+  -webkit-mask: var(--brand-logo-mask);
+  mask: var(--brand-logo-mask);
+}
 .login-artwork { width: 100%; height: auto; border-radius: 8px; aspect-ratio: 16 / 9; object-fit: cover; }
 /* Phone: Logo statt Wortmarke — der Name bleibt für Screenreader (und Tests) erhalten, die Kopfzeile reicht sonst nicht für Status/PC/Medien. */
 @media (max-width: 639px) {

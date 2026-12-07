@@ -424,18 +424,18 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
       throw new Error("Arbeitsort „Eigener Worktree“ ist für diesen Start nicht möglich: er arbeitet immer im Projekt selbst.");
     }
     if (spec.workspaceMode !== "direct") {
-      if (spec.workspaceMode === "worktree") {
-        const { isGit } = await this.collaborators.workspace.canonicalCheckout(spec.project).catch(() => ({ isGit: false }));
-        if (!isGit || !this.worktrees) throw new Error("Arbeitsort „Eigener Worktree“ braucht ein Git-Projekt — wähle „Projekt direkt“.");
-      }
+      // Auch der Standard prüft: ein Checkout ohne Arbeitsbaum darf nicht still „direkt“ laufen (BUG-0362).
+      const isGit = inPlace || (await this.collaborators.workspace.canonicalCheckout(spec.project).catch((err: unknown) => {
+        if (this.collaborators.workspace.isUnusableCheckout(err)) throw err;
+        return { isGit: false };
+      })).isGit;
+      if (spec.workspaceMode === "worktree" && (!isGit || !this.worktrees)) throw new Error("Arbeitsort „Eigener Worktree“ braucht ein Git-Projekt — wähle „Projekt direkt“.");
       return { mode: inPlace ? "direct" : "worktree", baseline: null, explicitDirect: false };
     }
-    let checkout: { checkoutId: string; isGit: boolean };
-    try {
-      checkout = await this.collaborators.workspace.canonicalCheckout(spec.project);
-    } catch {
-      throw new Error("Projektordner nicht lesbar — „Projekt direkt“ nicht möglich.");
-    }
+    const checkout = await this.collaborators.workspace.canonicalCheckout(spec.project).catch((err: unknown) => {
+      if (this.collaborators.workspace.isUnusableCheckout(err)) throw err;
+      throw new Error("Projektordner nicht lesbar — „Projekt direkt“ nicht möglich.", { cause: err });
+    });
     const state = await this.collaborators.workspace.checkoutState(checkout.checkoutId);
     if (state.dirty.length > 0 && spec.confirmDirty !== true) {
       const shown = state.dirty.slice(0, 5).join(", ");
