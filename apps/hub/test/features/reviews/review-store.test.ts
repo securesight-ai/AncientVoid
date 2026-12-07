@@ -3,8 +3,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { REVIEW_NOTE_MAX_CHARS } from "@ancientvoid/contracts";
-import { ReviewStore } from "../../../src/modules/reviews/review-store.ts";
-import { composeFeedbackPrompt, composeFeedbackPackage, promptNeedsAttachment } from "../../../src/modules/reviews/prompt.ts";
+import { ReviewStore } from "../../../src/features/reviews/application/review-store.ts";
+import { composeFeedbackPrompt, composeFeedbackPackage, promptNeedsAttachment } from "../../../src/features/reviews/application/prompt.ts";
 import type { CreateReviewNoteInput, ReviewNote } from "@ancientvoid/contracts";
 
 /** EPIC-P36 T36.2: Notizspeicher mit Journal/Snapshot-Recovery (K7) und Statusfaltung. */
