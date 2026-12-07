@@ -74,6 +74,7 @@ Regeln:
 | feature:code | Code search, actions and file open with anchors | code |
 | feature:commands | Slash commands with scope-filtered autocomplete | befehle |
 | feature:composer | Prompt composer: enhance, recommend, skills | workspace |
+| feature:demo | Demo bundle of the real app without a hub: recorded answers, demo approvals, simulation banner | demo-build |
 | feature:desktop | Desktop workspace and companion surface | desktop |
 | feature:devices | Device pairing and token management | auth |
 | feature:discovery | Discovered sessions: preview and takeover | discovery |

@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { formatTimestamp, mediaResultMarkdown, parseTimestamp, timestampLink, type MediaResult } from "@ancientvoid/contracts";
-import { AttachmentStore, HubDatabase, MediaJobs, runTool, type MediaJobsOptions, type ToolRunner } from "../../../src/index.ts";
+import { HubDatabase, MediaJobs, runTool, type MediaJobsOptions, type ToolRunner } from "../../../src/index.ts";
+import { ablageDoppel, type Ablage } from "../../support/attachment-double.ts";
 import { checkMediaUrl } from "../../../src/modules/media/tools.ts";
 import { cleanOcr } from "../../../src/modules/media/jobs.ts";
 import { cleanChapters, compactSegments, dHash, hamming, parseVtt, pickFrames, timeChapters } from "../../../src/modules/media/timeline.ts";
@@ -184,11 +185,10 @@ function modelFake(calls: string[]): typeof fetch {
     return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 });
   }) as unknown as typeof fetch;
 }
-
 describe("media jobs (EPIC-P10.5)", () => {
   let dir: string;
   let db: HubDatabase;
-  let attachments: AttachmentStore;
+  let attachments: Ablage;
   let whisperCalls: string[];
   let modelCalls: string[];
   let toolCalls: string[];
@@ -234,7 +234,7 @@ describe("media jobs (EPIC-P10.5)", () => {
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-media-"));
     db = new HubDatabase(":memory:");
-    attachments = new AttachmentStore(db, join(dir, "attachments"));
+    attachments = ablageDoppel(dir);
     whisperCalls = [];
     modelCalls = [];
     toolCalls = [];

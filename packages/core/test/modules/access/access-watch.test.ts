@@ -2,10 +2,11 @@ import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { NotificationDraft } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { AccessWatch } from "../../../src/modules/access/access-watch.ts";
 import { credentialNames, keyHasPassphrase, parseSshConfig, scanAccess } from "../../../src/modules/access/inventory-scan.ts";
-import type { NotificationDraft } from "../../../src/modules/notifications/notifications.ts";
+
 
 /** Invented keys: only header and cipher name matter. */
 function opensshKey(cipher: string): string {

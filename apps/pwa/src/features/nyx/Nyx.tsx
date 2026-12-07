@@ -43,7 +43,7 @@ export function NyxSprite({ state, size = 32 }: { state: NyxState; size?: number
   const { from, n, ms } = spriteOf(state);
   return (
     <span class={`nyx-sprite nyx-${state}`} style={`--nyx-size:${size}px;--from:${from};--n:${n};--ms:${ms}`} aria-hidden="true">
-      <img src="/nyx/nyx-atlas.png" alt="" width={size * 33} height={size} />
+      <img src={`${import.meta.env.BASE_URL}nyx/nyx-atlas.png`} alt="" width={size * 33} height={size} />
     </span>
   );
 }

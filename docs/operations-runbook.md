@@ -252,6 +252,12 @@ absichtlich weiterlaufen.
    Ablauf: Skill [`hub-neustart-live`](../.claude/skills/hub-neustart-live/SKILL.md).
    Der Browser hält das alte PWA-Bündel im Service-Worker, bis neu geladen wird.
 
+Seit EPIC-P106 ziehen Module aus `packages/core` nach `apps/hub/src/features/*`.
+Für den Betrieb ändert das nichts: Konfiguration ([`referenz-config.md`](referenz-config.md)),
+Datadir, Startbefehl und Migrationen bleiben gleich; bestehende Tabellen und
+Migrations-IDs bleiben unverändert. Ob ein Update vollständig ist, zeigt weiter `npm run gate`; den
+Umzugsstand zeigt `npm run check:core-migration -- --status` (Stand 07.12.2026).
+
 SQLite-Migrationen sind vorwärtsgerichtet; automatische `down`-Migrationen
 gibt es nicht. Für eine Rückkehr stoppe den neuen Hub, checke den vorherigen
 Code-Commit aus und stelle das Vor-Update-Backup in ein **neues leeres**

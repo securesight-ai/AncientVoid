@@ -4,13 +4,15 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { extractText } from "@ancientvoid/core";
+import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
 
 /** Pi-Form: nimmt Meldungen erst im nächsten Zug an, kann aber lenken (ADR-0085). */
 const prompts: string[] = [];
@@ -78,7 +80,7 @@ async function hub(hostId: string): Promise<Hub> {
     hostId,
     projectRoots: [],
     settings: new SettingsStore(db),
-    attachments: new AttachmentStore(db, join(dir, "attachments")),
+    attachments: createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText } }).api,
   });
   await app.listen({ port: 0, host: "127.0.0.1" });
   return { app, url: `http://127.0.0.1:${(app.server.address() as { port: number }).port}`, token, dir };

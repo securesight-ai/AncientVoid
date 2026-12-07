@@ -206,3 +206,19 @@ export const DraftMrResult = z.object({
   state: z.literal(FORGE_OPERATION_STATES),
 });
 export type DraftMrResult = z.infer<typeof DraftMrResult>;
+
+/**
+ * EPIC-P106 T106.49: Remote- und MR-Identität teilen Kern (Git-Plumbing in platform/git.ts) und
+ * das Hub-Feature forge — darum stehen sie im Vertrag.
+ */
+export interface RemoteIdentity {
+  host: string;
+  /** Projekt-Pfad ohne .git, z. B. "SiLenT_Tz/AncientVoid". */
+  projectPath: string;
+}
+
+export interface MrUrlIdentity {
+  host: string;
+  projectPath: string;
+  mrIid: number;
+}

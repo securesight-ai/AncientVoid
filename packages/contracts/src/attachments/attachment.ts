@@ -91,3 +91,36 @@ export function promptWithAttachments(text: string, attachments: readonly Prompt
   });
   return `${text}\n\n${parts.join("\n\n")}`;
 }
+
+// EPIC-P106 T106.58: die Extraktion ist ein Kernwerkzeug, die Ablage ein Hub-Feature. Beide
+// Häuser teilen diese Formen — darum stehen sie im Vertrag, nicht in einem der beiden.
+export interface ExtractOptions {
+  /** Gemini vision/OCR fallback — only with a key from the settings. */
+  gemini?: { apiKey: string; model: string; fetch?: typeof fetch } | undefined;
+  /** tesseract languages; default "deu+eng" when both are installed. */
+  tesseractLangs?: string;
+  /**
+   * Probe for an external tool. Injectable for tests; the default asks the
+   * PATH. Needed because "no text" and "no OCR tool on this machine" are
+   * different findings and the user must not be sent down the wrong path.
+   */
+  hasTool?: (cmd: string) => Promise<boolean>;
+  tessdataDir?: string | undefined;
+}
+
+export interface Extracted {
+  text: string;
+  method: ExtractionMethod | null;
+  error: string | null;
+}
+
+/**
+ * EPIC-P106 T106.58 (Weg B1, D1): der Kern (`media`) braucht den Griff in die Anhangsablage, darf
+ * das Hub-Feature aber nicht importieren. Der Hafen steht hier — verdrahtet wird er in der
+ * Composition (wie `TrailBridge` für entire).
+ */
+export interface AttachmentGriff {
+  get(id: string): AttachmentRecord | undefined;
+  pathOf(id: string): string;
+  save(bytes: Uint8Array, name: string, mimeType: string): Promise<AttachmentRecord>;
+}

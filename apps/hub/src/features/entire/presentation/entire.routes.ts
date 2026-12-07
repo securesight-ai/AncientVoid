@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { EntireService } from "@ancientvoid/core";
+import { EntireService } from "../application/api.ts";
 import { projectTarget } from "../../../platform/project-target.ts";
 import type { RouteContext } from "../../../route-context.ts";
 

@@ -74,6 +74,31 @@ player 8/4/2, loops 15, server 50 grün / 1 übersprungen, route-inventory grün
 freigegebenem Schnittplan (T106.41, T106.35, T106.51; Tor `M4-<modul>`). Ein Modul `memory-graph`
 existiert nicht — die Nachbarn heißen `graph` (#869) und `knowledge`.
 
+**Abends nachgelegt (07.12.):** `attachments` (449 Z., T106.58) als #882 und
+`forge` (764 Z., T106.49) als #883 hinausgeschickt — beide mit `verify`
+success auf dem Kopf nach main-Merge. Drei Lehren aus dem Tag:
+1. **`check:context` gehört vor jeden Push.** Beide PRs fielen zuerst dort:
+   Frischhalte-Review für `docs/architecture.md` war fällig (über 150 Commits
+   in `packages/`+`apps/` seit letzter Berührung). main hat die Stelle am
+   07.12. gefrischt (`12aa227d`), die Zweige tragen main-Stand.
+2. **`application/` bekommt kein `node:*`** — die Schichttafel in
+   `docs/architecture.md` sagt es, kein Guard prüft es, und die forge-Fläche
+   war genau dort falsch gelandet. Nachgezogen: Journal und Dienst nach
+   `infrastructure/`, presentation nur über die application-Häfen
+   (`ForgeJournal`, `ForgeServiceApi`, `ForgeCacheEntry`). Gilt für alle
+   künftigen Umzüge: Dateiablage ist immer infrastructure. Beim Nachzug ertappt:
+   `features/graph/application/{scan,diagnose}.ts` benutzen `node:child_process` und `node:fs`
+   (#869, gemergt) — die Regel ist nicht gesperrklinenfest, der Nachzug ist offen.
+3. **Zweig auf altem main → Vorsicht beim Rebase.** #882 führte kurz
+   unbewusste Rückgänge mit (eigener Checker, graph-/player-Stände). Behoben
+   durch main-Merge mit Auflösung zugunsten von main; Diff gegen main danach
+   auf Fremdänderungen geprüft. Kein Force-Push.
+
+Neue Wartezeit im Gate: seit 30.11. laufen auf PRs, die PWA-/e2e-/contracts-
+Pfade berühren, vier **informative** `e2e-pr-shards` (ADR-0134). Sie halten
+`mergeStateStatus` auf `BLOCKED`, bis sie fertig sind — Auto-Merge lässt sich
+vorher nicht scharf stellen (#882, #883 betraf es).
+
 ## 06.12.2026 abends — P106-Welle: T106.17, T106.25, T106.42 und T106.9 gemergt
 
 **Erledigt (verifiziert, gemergt):** T106.17 `artifacts` (PR #843, Merge `95b90cd8`),
