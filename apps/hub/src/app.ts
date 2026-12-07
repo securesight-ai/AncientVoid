@@ -1,6 +1,6 @@
 import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { ActionDefinition } from "@ancientvoid/contracts";
-import type { HostMetricsService, Pforte, PlayerBridge, OperationStore,
+import type { HostMetricsService, Pforte, OperationStore,
 } from "@ancientvoid/core";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { PushFacade } from "./features/push/application/api.ts";
@@ -68,6 +68,8 @@ export interface SessionsHttpRegistration {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- opaque; Composition liefert die echte Klasse
   registerWs(app: FastifyInstance, opts: { tokens: TokenServiceApi; metrics?: HubMetrics }): any;
 }
+
+import type { PlayerBridge } from "./features/player/application/api.ts";
 
 export interface HubAppDeps {
   /** T7.10: attachments and hub settings (Gemini key). */

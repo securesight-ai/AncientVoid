@@ -90,6 +90,7 @@
     "packages/core/test/modules/loops/dark-recovery.test.ts",
     "packages/core/test/modules/notifications/notifications.test.ts",
     "packages/core/test/modules/observability/health.test.ts",
+    "packages/core/test/modules/player.test.ts",
     "packages/core/test/modules/push/push.test.ts",
     "packages/core/test/modules/runs/session-turn-metrics.test.ts",
     "packages/core/test/modules/sessions/activity-register.test.ts",
