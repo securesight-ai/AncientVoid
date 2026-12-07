@@ -4,10 +4,12 @@ import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, MAX_ATTACHMENT_BYTES, type Adapter, type NormalizedEvent } from "@ancientvoid/contracts";
-import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase } from "../../../../../packages/core/src/index.ts";
+import { AdapterRegistry, EventStore, HubDatabase } from "../../../../../packages/core/src/index.ts";
 import { collectArtifacts, snapshotArtifact, namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../../../src/composition/artifacts.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { extractText } from "@ancientvoid/core";
+import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
 
 /**
  * EPIC-P92 T92.7 (ADR-0130): Dauerhaft wird, was benannt wurde. Der Hub sichert benannte
@@ -65,7 +67,7 @@ describe("Snapshots: Dauerhaft wird, was benannt wurde (EPIC-P92 T92.7)", () => 
   it("snapshotArtifact: sichert mit Herkunft, lässt Schlüsseldateien, Flucht und zu große Dateien draußen", async () => {
     const dir = await mkdtemp(join(tmpdir(), "av-p92-snap-"));
     const db = new HubDatabase(":memory:");
-    const attachments = new AttachmentStore(db, join(dir, "attachments"));
+    const attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText } }).api;
     try {
       mkdirSync(join(dir, "output"), { recursive: true });
       writeFileSync(join(dir, "output/chart.png"), PNG);
@@ -96,7 +98,7 @@ describe("Snapshots: Dauerhaft wird, was benannt wurde (EPIC-P92 T92.7)", () => 
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("schreiber", () => schreiberAdapter(), {});
-    const attachments = new AttachmentStore(db, join(dir, "attachments"));
+    const attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText } }).api;
     const sessions = createSessionManager({
       db,
       events: store,

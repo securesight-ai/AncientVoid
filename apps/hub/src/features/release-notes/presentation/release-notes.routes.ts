@@ -1,29 +1,27 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { resolve } from "node:path";
-import { buildReleaseNotes, buildReleaseNotesDetail, isProjectPathAllowed, ReleaseNotesNotFoundError } from "@ancientvoid/core";
-import type { RouteContext } from "../../../route-context.ts";
+import type { ReleaseNotesApi } from "../application/api.ts";
+import type { ReleaseNotesTargets } from "../application/ports.ts";
+import { ReleaseNotesNotFoundError } from "../domain/errors.ts";
 
 /**
  * ADR-0093: Release-Notes aus dem lokalen Git-Verlauf — Zielwahl wie
  * `/api/git-graph` (`session=`/`project=`). Liste klein (keine Bodies, K5-Geist),
  * Detail je Merge-SHA on demand.
  */
-export function registerReleaseNotesRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { deps, projectRoots } = ctx;
-
+export function registerReleaseNotesRoutes(app: FastifyInstance, api: ReleaseNotesApi, targets: ReleaseNotesTargets): void {
   async function target(req: FastifyRequest, reply: FastifyReply): Promise<string | null> {
     const q = req.query as { session?: string; project?: string };
     if (q.session) {
-      const session = deps.session.get(q.session);
-      const root = session ? deps.session.workdirOf(q.session) : undefined;
-      if (!session || !root) {
+      const root = targets.workdirOfSession(q.session);
+      if (!root) {
         await reply.code(404).send({ error: "unknown session" });
         return null;
       }
       return root;
     }
     if (q.project) {
-      if (!(await isProjectPathAllowed(q.project, projectRoots))) {
+      if (!(await targets.isProjectAllowed(q.project))) {
         await reply.code(422).send({ error: "project path is outside the configured projectRoots" });
         return null;
       }
@@ -38,7 +36,7 @@ export function registerReleaseNotesRoutes(app: FastifyInstance, ctx: RouteConte
     if (!root) return;
     const q = req.query as { limit?: string };
     const limit = q.limit ? Number(q.limit) : NaN;
-    return buildReleaseNotes(root, Number.isFinite(limit) && limit > 0 ? limit : undefined);
+    return api.list(root, Number.isFinite(limit) && limit > 0 ? limit : undefined);
   });
 
   app.get("/api/release-notes/detail", async (req, reply) => {
@@ -50,7 +48,7 @@ export function registerReleaseNotesRoutes(app: FastifyInstance, ctx: RouteConte
       return;
     }
     try {
-      return await buildReleaseNotesDetail(root, q.merge);
+      return await api.detail(root, q.merge);
     } catch (err) {
       if (err instanceof ReleaseNotesNotFoundError) {
         await reply.code(404).send({ error: err.message });

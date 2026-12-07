@@ -133,7 +133,7 @@ function TokenGate({ onReady, rejected }: { onReady: () => void; rejected: strin
 
   return (
     <div class="card form-grid" style="margin-top: 20vh">
-      <img class="login-artwork" src="/assets/artwork-tempel.webp" alt="" width="1280" height="720" />
+      <img class="login-artwork" src={`${import.meta.env.BASE_URL}assets/artwork-tempel.webp`} alt="" width="1280" height="720" />
       <h2 style="margin: 0">{t("app.sign_in")}</h2>
       <p class="dim" style="margin: 0">
         {t("app.token_intro_1")} <code>{t("app.token_issue")}</code> {t("app.token_intro_2")}

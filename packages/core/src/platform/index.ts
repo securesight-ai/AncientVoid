@@ -19,3 +19,5 @@ export {
   type RemoteIdentity,
   type MrUrlIdentity,
 } from "./git.ts";
+export { extractText, officeText, geminiExtract } from "./extract.ts";
+export { SettingsStore, DEFAULT_GEMINI_MODEL } from "./settings-store.ts";
