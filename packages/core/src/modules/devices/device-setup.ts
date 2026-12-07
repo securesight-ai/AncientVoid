@@ -13,7 +13,7 @@ import {
   DEVICE_SETUP_TAIL_MAX_CHARS,
   DEVICE_SETUP_TOOLS_URL,
   type DeviceSetupPhase,
-  type DeviceSetupStatus
+  type DeviceSetupStatus,
 } from "@ancientvoid/contracts";
 import type { DeviceExec } from "./device-shared.ts";
 import { maskDeviceLog } from "./device-shared.ts";

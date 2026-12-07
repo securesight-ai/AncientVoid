@@ -15,6 +15,7 @@ import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
+
 /** EPIC-P91 T91.4 / AC-P91-3 und -4 (ADR-0129 §5): Automationsziel „loop“, Akteur `automation`, Menschen-Pflicht. */
 const loopDefinition = (project: string, id = "aut-dark"): AutomationDefinition => ({
   id,

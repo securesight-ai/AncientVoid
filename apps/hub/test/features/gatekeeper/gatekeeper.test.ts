@@ -1,3 +1,4 @@
+import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -9,7 +10,6 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { assessByRules, Gatekeeper, GATEKEEPER_GRAMMAR, valueConfidence } from "../../../src/features/gatekeeper/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 
 interface Labelled {
   id: string;

@@ -8,7 +8,7 @@ import {
   type ForgePipelineStatus,
   type ForgePipelineSummary,
   type ForgeThread,
-  type ForgeThreadNote
+  type ForgeThreadNote,
 } from "@ancientvoid/contracts";
 import { fetchAllPages, glabApiJson, glabApiText, type GlabRunner } from "./gitlab-client.ts";
 

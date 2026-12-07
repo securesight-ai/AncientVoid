@@ -13,6 +13,7 @@ import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
+
 /**
  * Suche (Nachschärfe 2026-11-22): die neuen Routen der Sessiontext-Suche —
  * `GET /api/search/transcript` und `GET /api/search/all`. Die Fundstelle ist

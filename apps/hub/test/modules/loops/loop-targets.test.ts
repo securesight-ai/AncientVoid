@@ -1,3 +1,4 @@
+import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -13,7 +14,7 @@ import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+
 
 /** ADR-0142: die Ziele eines Loops im Projekt — gelesen, nicht getippt. Lesend für jeden Leser. */
 describe("GET /api/loops/:id/targets (ADR-0142)", () => {

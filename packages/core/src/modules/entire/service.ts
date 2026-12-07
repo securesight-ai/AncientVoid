@@ -14,7 +14,7 @@ import {
   type EntireTrail,
   type EntireTrails,
   type EntireUnavailable,
-  type EntireUnavailableReason
+  type EntireUnavailableReason,
 } from "@ancientvoid/contracts";
 import { parseCheckpoint, parseTimeline, parseTrailChanges, parseTrailList, parseTrailNumber, type TrailHead } from "./parse.ts";
 

@@ -1,3 +1,4 @@
+import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -12,7 +13,7 @@ import { makeTtsProbe } from "../../../src/features/voice/presentation/tts.route
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+
 
 /** What Hivemind would answer — the hub only passes WAV bytes through. */
 const WAV = Buffer.from("RIFF-fake-tts-wav-bytes");

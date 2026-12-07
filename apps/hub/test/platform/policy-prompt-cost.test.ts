@@ -11,6 +11,7 @@ import { createSessionsFeature } from "../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../src/features/identity/infrastructure/tokens.ts";
 
+
 /**
  * BUG-0110: prompt-enhance/-recommendation/-optimizer-feedback were mapped
  * to `read`, so an agent token could fire paid one-shot CLI runs and append

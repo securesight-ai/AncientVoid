@@ -11,6 +11,7 @@ import { createSessionsFeature } from "../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../src/features/identity/infrastructure/tokens.ts";
 
+
 /**
  * BUG-0131/BUG-0144: das OpenAI-Beispiel, geladen wie `setup.sh` es registriert, liefert im Hub
  * Antworten und Endpoint-Fehler als Events — auch beim Folgeprompt.

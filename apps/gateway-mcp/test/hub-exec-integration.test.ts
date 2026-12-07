@@ -1,3 +1,4 @@
+import { ApprovalService } from "../../hub/src/features/approvals/application/approval-service.ts";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -14,7 +15,7 @@ import { createHubApp } from "@ancientvoid/hub";
 import { buildGatewayServer } from "../src/server.ts";
 import { createSessionsFeature } from "../../hub/src/features/sessions/index.ts";
 import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
-import { ApprovalService } from "../../hub/src/features/approvals/application/approval-service.ts";
+
 
 /**
  * T4.6: hub_exec against a REAL running hub (real HTTP, real

@@ -10,6 +10,7 @@ import { createSessionsFeature } from "../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../src/features/identity/infrastructure/tokens.ts";
 
+
 describe("no credentials in logs (BUG-0028, AC-P6-2)", () => {
   it("masks token query parameters", () => {
     expect(redactUrl("/api/events/abc/tail?token=s3cr3t")).toBe("/api/events/abc/tail?token=[redacted]");

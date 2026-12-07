@@ -9,7 +9,7 @@ import {
   type AutomationOutcome,
   type AutomationTarget,
   SwarmStart,
-  AUTOMATION_LIMITS
+  AUTOMATION_LIMITS,
 } from "@ancientvoid/contracts";
 import { AutomationStore, type ClaimState } from "./store.ts";
 import { AutomationsScheduler, type AutomationEventInput, type DispatchKind, type DispatchResult, type PrecheckResult, type ExecutionStatus } from "./scheduler.ts";

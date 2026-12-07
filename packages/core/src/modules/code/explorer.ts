@@ -13,7 +13,7 @@ import {
   type TreeEntry,
   type TreeListing,
   type ViewerFamily,
-  type WorkspaceIdentity
+  type WorkspaceIdentity,
 } from "@ancientvoid/contracts";
 import { languageOf } from "./file.ts";
 

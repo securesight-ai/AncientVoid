@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { TeamJoinMessage } from "@ancientvoid/contracts";
 import {
   acceptJoin, checkCode, createTeamInvite, invalidate, newPairingWindow,
-  pairingCodes, pairingComplete, pairingExporterContext, parseTeamInviteText, teamInviteHash
+  pairingCodes, pairingComplete, pairingExporterContext, parseTeamInviteText, teamInviteHash,
 } from "../../../src/modules/team/pairing.ts";
 
 /** EPIC-P83 T83.3 (ADR-0118 §7): Kopplungslogik — Einladung, Fenster, Codes, Prüffolge. */

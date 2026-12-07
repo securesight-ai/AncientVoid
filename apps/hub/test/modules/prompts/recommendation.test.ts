@@ -9,6 +9,7 @@ import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
+
 describe("prompt recommendation", () => {
   it("matches a project skill, proposes a file when nothing fits, and writes it once", async () => {
     const root = await mkdtemp(join(tmpdir(), "ancientvoid-reco-"));

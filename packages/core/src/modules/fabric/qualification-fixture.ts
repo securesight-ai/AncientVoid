@@ -101,8 +101,8 @@ function writePkg(root: string, i: number, valueExpr: string, expected: number):
     join(dir, "scripts", "test.mjs"),
     `import { readFileSync } from "node:fs";\n` +
       `import { fileURLToPath } from "node:url";\n` +
-      `\n` +
-      `\n` +
+      `import { dirname, join } from "node:path";\n` +
+      `import { value } from "../src/index.mjs";\n` +
       `const root = dirname(fileURLToPath(import.meta.url));\n` +
       `const expected = Number(readFileSync(join(root, "../src/expected.txt"), "utf8").trim());\n` +
       `if (value() !== expected) {\n` +

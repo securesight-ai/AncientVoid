@@ -12,6 +12,7 @@ import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
+
 /**
  * EPIC-P92 T92.3: durch den ganzen Hub — Session über REST, Datei im Arbeitsordner,
  * Zugende, `session.artifacts` im normalen Ereignis-Strom (das ist, was die PWA liest).
