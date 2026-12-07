@@ -1,4 +1,8 @@
 import type { FastifyInstance } from "fastify";
+import { commitsAhead, currentBranch, headSha, parseMrUrl, parseRemoteUrl, pushBranch, remoteBranchSha, remoteUrl } from "@ancientvoid/core";
+
+/** EPIC-P106 T106.49: das Git-Plumbing kommt aus dem Kern, das Feature kennt nur seinen Hafen (D1). */
+const forgeGit = { parseRemoteUrl, parseMrUrl, remoteUrl, currentBranch, headSha, commitsAhead, remoteBranchSha, pushBranch };
 import { createRouteContext, type RouteDeps } from "./route-context.ts";
 import { registerAccessRoutes } from "./features/access/presentation/access.routes.ts";
 import { registerSystemRoutes } from "./features/system/presentation/system.routes.ts";
@@ -65,7 +69,7 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerFabricRoutes(app, ctx);
   registerCommandRoutes(app, ctx, { commands: deps.commands, ...(deps.assistantModel ? { model: deps.assistantModel } : {}) });
   registerReviewsRoutes(app, ctx);
-  registerForgeRoutes(app, ctx);
+  registerForgeRoutes(app, ctx, forgeGit);
   registerAutomationsRoutes(app, ctx);
   registerBrowserRoutes(app, ctx);
   registerDeviceRoutes(app, ctx);

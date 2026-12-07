@@ -3,11 +3,11 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ForgeMrRef } from "@ancientvoid/contracts";
-import { classify, fetchAllPages, glabApiJson, GitLabApiError, type GlabRunner } from "../../../src/modules/forge/gitlab-client.ts";
-import { parseRemoteUrl, parseMrUrl } from "../../../src/modules/forge/remote.ts";
-import { fetchJobs, fetchPipelines, fetchThreads, mapBridge, mapIssue, mapJob, mapMr, mapPipeline, mapThread, resolveProject } from "../../../src/modules/forge/gitlab-reader.ts";
-import { ForgeStore } from "../../../src/modules/forge/forge-store.ts";
-import { composeForgeFeedbackPrompt, shaDrifted } from "../../../src/modules/forge/feedback.ts";
+import { classify, fetchAllPages, glabApiJson, GitLabApiError, type GlabRunner } from "../../../src/features/forge/application/gitlab-client.ts";
+import { parseMrUrl, parseRemoteUrl } from "@ancientvoid/core";
+import { fetchJobs, fetchPipelines, fetchThreads, mapBridge, mapIssue, mapJob, mapMr, mapPipeline, mapThread, resolveProject } from "../../../src/features/forge/application/gitlab-reader.ts";
+import { ForgeStore } from "../../../src/features/forge/application/forge-store.ts";
+import { composeForgeFeedbackPrompt, shaDrifted } from "../../../src/features/forge/application/feedback.ts";
 
 /** EPIC-P37 T37.2: Client-Fehlerklassen, Pagination, Reader-Abbildungen,
  * Store-Recovery (K7) und Feedback-Rahmen (PRD §8.5). */

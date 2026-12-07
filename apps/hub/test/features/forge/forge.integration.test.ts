@@ -9,7 +9,8 @@ import { basicFeatures, type Adapter, type AdapterContext, type SteerInput } fro
 import { EventStore, AdapterRegistry, HubDatabase, WorktreeManager } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { ForgeService } from "../../../src/features/forge/presentation/forge-service.ts";
+import { ForgeService } from "../../../src/features/forge/application/forge-service.ts";
+import { createGlabRunner } from "../../../src/features/forge/infrastructure/glab-runner.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
@@ -84,7 +85,7 @@ describe("forge routes (integration, glab-Stub)", () => {
     await sessions.recoverAll();
     const tokens = new TokenService(db);
     const issued = tokens.issue("test-device").token;
-    const forge = new ForgeService({ dataRoot: join(base, "hub"), command: stub, cacheTtlMs: 0 });
+    const forge = new ForgeService({ dataRoot: join(base, "hub"), runner: createGlabRunner(stub), cacheTtlMs: 0 });
     const built = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
       db, tokens,
       registry,

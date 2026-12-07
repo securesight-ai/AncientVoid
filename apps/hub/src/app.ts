@@ -9,7 +9,7 @@ import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { AccessWatch, AdapterRegistry, ApprovalService, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, LoopRegistry, MainSyncSettingsService, ProbeRunner, ReviewStore, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
-import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
+import type { ForgeService } from "./features/forge/application/api.ts";
 import { wireCommands } from "./composition/commands.ts";
 import { wireSkills } from "./composition/skills.ts";
 import { wireDiagnostics } from "./composition/diagnostics.ts";

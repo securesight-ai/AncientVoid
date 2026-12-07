@@ -7,3 +7,15 @@ export { acquireHubPidLock, acquireBackupLock } from "./datadir-lock.ts";
 export { HubConfig, DarkFactoryConfig, AdapterRegistration, LoopRegistration, ReportingSinkRegistration, DEFAULT_CONFIG, loadConfig, resolveAdapterModule, loadReportingSinks, type LoadedConfig, type BuiltinAdapters } from "./config.ts";
 export type { ResumableAdapter } from "./idle-resume.ts";
 export { pathWithin, pathStyle, nearestExistingAncestor, type PathStyle } from "./paths.ts";
+export {
+  parseRemoteUrl,
+  parseMrUrl,
+  remoteUrl,
+  currentBranch,
+  headSha,
+  commitsAhead,
+  remoteBranchSha,
+  pushBranch,
+  type RemoteIdentity,
+  type MrUrlIdentity,
+} from "./git.ts";

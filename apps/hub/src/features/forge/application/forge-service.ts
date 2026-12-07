@@ -1,11 +1,7 @@
-import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import {
-  createGlabRunner,
-  ForgeStore,
-  type GlabRunner,
-} from "@ancientvoid/core";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { ForgeStore } from "./forge-store.ts";
+import { type GlabRunner } from "./gitlab-client.ts";
 import type { ForgeTraceView } from "@ancientvoid/contracts";
 import { FORGE_TRACE_MAX_BYTES, FORGE_TRACE_PREVIEW_CHARS } from "@ancientvoid/contracts";
 
@@ -32,24 +28,11 @@ export class ForgeService {
   private readonly cache = new Map<string, { at: number; data: unknown }>();
   private readonly cacheTtlMs: number;
 
-  constructor(args: { dataRoot: string; command: string; host?: string; tokenFile?: string; cacheTtlMs?: number }) {
+  constructor(args: { dataRoot: string; runner: GlabRunner; cacheTtlMs?: number }) {
     this.store = new ForgeStore(resolve(args.dataRoot, "forge"));
     this.traceRoot = resolve(args.dataRoot, "forge");
-    let token: string | null = null;
-    if (args.tokenFile) {
-      const path = resolve(args.tokenFile.replace(/^~(?=\/)/, homedir()));
-      try {
-        token = readFileSync(path, "utf8").split("\n")[0]?.trim() || null;
-      } catch (err) {
-        // Fail loud: ein konfiguriertes, unlesbares Token ist kein stiller Offline-Fall
-        throw new Error(`forge.gitlab.tokenFile nicht lesbar (${path}): ${err instanceof Error ? err.message : String(err)}`, { cause: err });
-      }
-    }
     this.cacheTtlMs = args.cacheTtlMs ?? CACHE_TTL_MS;
-    this.runner = createGlabRunner(args.command, () => ({
-      ...(args.host ? { GITLAB_HOST: args.host } : {}),
-      ...(token ? { GITLAB_TOKEN: token } : {}),
-    }));
+    this.runner = args.runner;
   }
 
   /** GET mit TTL-Cache; bei Fehler zuletzt gute Daten + Fehlerklasse (K10). */

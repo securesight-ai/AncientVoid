@@ -1,6 +1,3 @@
-import { execFile } from "node:child_process";
-import { spawnArgv } from "@ancientvoid/contracts";
-import { promisify } from "node:util";
 
 /**
  * EPIC-P37 / ADR-0056 §3: GitLab-Zugang über `glab api` als argv-Kindprozess.
@@ -8,14 +5,8 @@ import { promisify } from "node:util";
  * nie Shell). Der Runner ist injizierbar — Tests und E2E setzen einen Stub.
  */
 
-const execFileAsync = promisify(execFile);
-
-export interface GlabRunResult {
-  stdout: string;
-  stderr: string;
-}
-
-export type GlabRunner = (argv: string[], opts?: { timeoutMs?: number }) => Promise<GlabRunResult>;
+/** Der Hafen der GitLab-Abrufe: argv hinein, stdout/stderr heraus. Der Prozess startet in infrastructure/. */
+export type GlabRunner = (argv: string[], opts?: { timeoutMs?: number }) => Promise<{ stdout: string; stderr: string }>;
 
 export type GlabErrorKind = "auth" | "rate_limit" | "network" | "http" | "parse" | "missing";
 
@@ -31,26 +22,6 @@ export class GitLabApiError extends Error {
   }
 }
 
-/** Produktions-Runner: das konfigurierte glab-Binary (E2E: Stub-Pfad). */
-export function createGlabRunner(command: string, env: () => Record<string, string> = () => ({})): GlabRunner {
-  return async (argv, opts) => {
-    try {
-      const start = spawnArgv(command, ["api", ...argv]);
-      const { stdout, stderr } = await execFileAsync(start.file, start.args, {
-        timeout: opts?.timeoutMs ?? 15_000,
-        maxBuffer: 4 * 1024 * 1024,
-        env: { ...process.env, ...env() },
-        ...(start.shell ? { shell: true } : {}),
-      });
-      return { stdout, stderr };
-    } catch (err) {
-      const e = err as { code?: string | number; stdout?: string; stderr?: string; killed?: boolean; message?: string };
-      const stderr = e.stderr ?? e.message ?? "";
-      const stdout = e.stdout ?? "";
-      throw classify(argv.join(" "), stderr, e.code, stdout);
-    }
-  };
-}
 
 /** Fehlerklasse aus glab-Exit bestimmen — sichtbar, nie still (ADR §5). */
 export function classify(path: string, stderr: string, code: string | number | undefined, stdout: string): GitLabApiError {

@@ -8,7 +8,7 @@ import type { SkillOrAgent } from "@ancientvoid/contracts";
 import type { TokenServiceApi, WebAuthnStoreApi } from "./features/identity/application/api.ts";
 import type { PlannerModelConfig } from "./features/commands/application/model.ts";
 import { KnowledgeService, nativeOpenCommand, LoopRegistry, type SessionTextIndex } from "@ancientvoid/core";
-import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
+import type { ForgeService } from "./features/forge/application/api.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
 import { DEFAULT_HOST_ID } from "@ancientvoid/contracts";

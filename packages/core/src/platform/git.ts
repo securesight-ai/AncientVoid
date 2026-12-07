@@ -9,11 +9,9 @@ import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
 
-export interface RemoteIdentity {
-  host: string;
-  /** Projekt-Pfad ohne .git, z. B. "SiLenT_Tz/AncientVoid". */
-  projectPath: string;
-}
+// EPIC-P106 T106.49: die Identitätsformen teilen Kern und Hub-Feature — sie stehen in den Contracts.
+export type { MrUrlIdentity, RemoteIdentity } from "@ancientvoid/contracts";
+import type { MrUrlIdentity, RemoteIdentity } from "@ancientvoid/contracts";
 
 /** Remote-URL (https-/ssh-Formen) → (host, path). Wirft bei unparsebaren URLs. */
 export function parseRemoteUrl(url: string): RemoteIdentity {
@@ -30,12 +28,6 @@ export function parseRemoteUrl(url: string): RemoteIdentity {
 
 function stripGit(path: string): string {
   return path.replace(/\.git$/i, "").replace(/^\/+/, "");
-}
-
-export interface MrUrlIdentity {
-  host: string;
-  projectPath: string;
-  mrIid: number;
 }
 
 /** MR-URL (…/-/merge_requests/123) → Identität; wirft bei anderen Formen. */

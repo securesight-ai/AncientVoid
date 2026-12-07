@@ -87,7 +87,7 @@ import {
 import { TmuxRunner, ProcessRunner } from "@ancientvoid/workers";
 import type { AdapterFactory } from "@ancientvoid/contracts";
 import { createHubApp } from "../app.ts";
-import { ForgeService } from "../features/forge/presentation/forge-service.ts";
+import { wireForge } from "./forge.ts";
 import { createHubAutomationService } from "../features/automations/presentation/automations-service.ts";
 import { ExternalJobsService } from "../features/automations/presentation/external-jobs.ts";
 import { nvidiaSmi, sshProbe, statfsBytes } from "../features/hostmetrics/presentation/probes.ts";
@@ -724,12 +724,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     diagnostics: wireDiagnostics(db),
     // EPIC-P37 / ADR-0056: Forge (GitLab) — Kommando aus der Config (E2E: Stub);
     // tokenFile-Fehler failen laut beim Boot, nie still.
-    forge: new ForgeService({
-      dataRoot: dataDir,
-      command: config.forge.gitlab.command,
-      ...(config.forge.gitlab.host ? { host: config.forge.gitlab.host } : {}),
-      ...(config.forge.gitlab.tokenFile ? { tokenFile: config.forge.gitlab.tokenFile } : {}),
-    }),
+    forge: wireForge({ dataRoot: dataDir, gitlab: config.forge.gitlab }),
     auth: {
       tokens: identity.tokens,
       enforceTailnetIdentity: config.server.enforceTailnetIdentity,
