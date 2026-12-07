@@ -28,6 +28,7 @@ import { wireObservability } from "./composition/observability.ts";
 import { registerRoutes } from "./routes.ts";
 import { wireVcs } from "./composition/vcs.ts";
 import { wireGitGraph } from "./composition/git-graph.ts";
+import { wireGraph } from "./composition/graph.ts";
 import { registerLocalFileRoutes } from "./features/attachments/presentation/local-files.routes.ts";
 import { registerAttachmentRoutes } from "./features/attachments/presentation/attachments.routes.ts";
 import { registerPushRoutes } from "./features/push/presentation/push.routes.ts";
@@ -273,6 +274,8 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   }
   wireVcs().registerRoutes(app, createRouteContext(routeDeps));
   wireGitGraph().registerRoutes(app, createRouteContext(routeDeps));
+  // EPIC-P106 T106.75: graph bindet seinen Hafen selbst — kein Feld in RouteDeps (Sperrklinke).
+  wireGraph().registerRoutes(app, createRouteContext(routeDeps));
   if (deps.vault) {
     deps.vault.registerRoutes(app, {
       callerLabel(req) {
