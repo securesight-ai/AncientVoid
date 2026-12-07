@@ -1,5 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, appendFileSync } from "node:fs";
 import { resolve } from "node:path";
+import type { BridgeEntry, BridgeOutcome } from "../domain/types.ts";
+import type { IssuesJournal } from "../application/ports.ts";
 
 /**
  * ADR-0094 (EPIC-P73): Journal + Snapshot der Issue-Session-Bridge (K7,
@@ -9,20 +11,7 @@ import { resolve } from "node:path";
  * verloren, nichts wird blind neu versendet.
  */
 
-export type BridgeOutcome = "succeeded" | "failed" | "timeout" | "cancelled" | "unknown";
-
-export type BridgeEntry = {
-  issue: number;
-  title: string;
-  url: string;
-  sessionId: string;
-  state: "dispatched" | "settled";
-  outcome?: BridgeOutcome;
-  atUtc: string;
-  settledAtUtc?: string;
-};
-
-export type JournalEvent =
+type JournalEvent =
   | { seq: number; type: "poll"; at: string; throughUtc: string }
   | { seq: number; type: "dispatched"; at: string; issue: number; title: string; url: string; sessionId: string }
   | { seq: number; type: "settled"; at: string; issue: number; outcome: BridgeOutcome }
@@ -30,7 +19,7 @@ export type JournalEvent =
 
 /** Omit über eine Union muss verteilen, sonst kollabiert sie (Muster AutomationStore). */
 type WithoutSeq<T> = T extends unknown ? Omit<T, "seq"> : never;
-export type JournalEventInput = WithoutSeq<JournalEvent>;
+type JournalEventInput = WithoutSeq<JournalEvent>;
 
 interface Snapshot {
   appliedSeq: number;
@@ -40,10 +29,10 @@ interface Snapshot {
 }
 
 /** Abgeschlossene Issue-Sessions bleiben sichtbar (Anzeige), aber begrenzt. */
-export const BRIDGE_ENTRY_KEEP = 100;
-export const BRIDGE_ERROR_KEEP = 20;
+const BRIDGE_ENTRY_KEEP = 100;
+const BRIDGE_ERROR_KEEP = 20;
 
-export class IssueBridgeJournal {
+export class IssueBridgeJournal implements IssuesJournal {
   private readonly root: string;
   private through: string | null = null;
   private readonly issues = new Map<number, BridgeEntry>();

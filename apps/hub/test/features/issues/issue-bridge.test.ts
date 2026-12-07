@@ -3,7 +3,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ExternalJobInfo, ExternalJobsResponse } from "@ancientvoid/contracts";
-import { IssueBridgeJournal, IssueSessionBridge, buildIssuePrompt, resolveGitHubTokenFile, type BridgeClient, type BridgeSessions, type IssueBridgeConfig, type IssueView } from "../../../../../packages/core/src/index.ts";
+import { IssueSessionBridge, buildIssuePrompt, resolveGitHubTokenFile, type BridgeClient, type BridgeSessions, type IssueBridgeConfig, type IssueView } from "../../../src/features/issues/index.ts";
+import { IssueBridgeJournal } from "../../../src/features/issues/infrastructure/issue-journal.ts";
 
 /**
  * ADR-0094 (EPIC-P73): Die Bridge bekommt genau eine Session je gelabeltem

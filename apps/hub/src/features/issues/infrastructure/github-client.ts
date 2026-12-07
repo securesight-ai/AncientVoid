@@ -1,41 +1,11 @@
 import { readFile } from "node:fs/promises";
+import type { IssueView, WorkflowRunView } from "../domain/types.ts";
 
-/** ADR-0094 (EPIC-P73): Issue-Sicht des REST-Clients — nur was die Bridge braucht. */
-export interface IssueView {
-  number: number;
-  title: string;
-  body: string | null;
-  labels: string[];
-  url: string;
-  updatedAt: string;
-}
-
-/** Letzter Run je Workflow — Grundlage der ExternalJobInfo-Anzeige (kein Log-Dump). */
-export interface WorkflowRunView {
-  workflow: string;
-  runName: string;
-  status: string;
-  conclusion: string | null;
-  event: string;
-  url: string;
-  atUtc: string;
-}
-
-export interface GitHubClientDeps {
+interface GitHubClientDeps {
   fetch?: typeof fetch;
   readFile?: (path: string) => Promise<string>;
   /** Tests/E2E: lokaler Stub-Server statt api.github.com. */
   baseUrl?: string;
-}
-
-/** ADR-0094: Der GitHub-Token liegt neben der GitLab-Forge-Verknüpfung
- * (ADR-0056) — issues.tokenFile gewinnt, sonst forge.github.tokenFile.
- * Ohne Token gibt es keine GitHub-Verbindung (fail loud beim Start). */
-export function resolveGitHubTokenFile(
-  issues: { tokenFile?: string | undefined } | undefined,
-  forge: { github?: { tokenFile?: string | undefined } | undefined } | undefined,
-): string | null {
-  return issues?.tokenFile ?? forge?.github?.tokenFile ?? null;
 }
 
 /**
