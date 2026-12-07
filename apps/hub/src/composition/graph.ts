@@ -3,8 +3,8 @@
  * `modules/workspace` (Kern), das Feature kennt nur ihren Hafen.
  */
 import { isProjectPathAllowed } from "@ancientvoid/core";
-import { createGraphFeature, type GraphApi, type GraphPorts } from "../features/graph/index.ts";
+import { createGraphFeature, type GraphFeature, type GraphPorts } from "../features/graph/index.ts";
 
-export function wireGraph(ports: GraphPorts = { isPathAllowed: isProjectPathAllowed }): GraphApi {
+export function wireGraph(ports: GraphPorts = { isPathAllowed: isProjectPathAllowed }): GraphFeature {
   return createGraphFeature(ports);
 }

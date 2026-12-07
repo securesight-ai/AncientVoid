@@ -98,7 +98,6 @@ import { detectLocalShells, mergeLocalShells } from "../features/terminal/presen
 import { findHerdrOnPath, herdrTerminalTarget } from "../features/terminal/presentation/herdr-target.ts";
 import { wirePlayer } from "./player.ts";
 import { wireDiagnostics } from "./diagnostics.ts";
-import { wireGraph } from "./graph.ts";
 
 // `dummy` used to be hardcoded here, always visible in every real hub's
 // adapter list/status rows regardless of whether anyone wanted it — real
@@ -723,7 +722,6 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     reviews: new ReviewStore(resolve(dataDir, "reviews")),
     // EPIC-P46 / ADR-0058 §9: Freigaben für Diagnose-Prüfer, die Projektcode starten.
     diagnostics: wireDiagnostics(db),
-    graph: wireGraph(),
     // EPIC-P37 / ADR-0056: Forge (GitLab) — Kommando aus der Config (E2E: Stub);
     // tokenFile-Fehler failen laut beim Boot, nie still.
     forge: new ForgeService({

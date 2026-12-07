@@ -9,8 +9,6 @@ import type { FastifyInstance } from "fastify";
 import { EventStore, AdapterRegistry, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { createGraphFeature } from "../../../src/features/graph/index.ts";
-import { isProjectPathAllowed } from "@ancientvoid/core";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
@@ -52,7 +50,6 @@ describe("graph routes (integration, EPIC-P48)", () => {
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
     const built = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
-      graph: createGraphFeature({ isPathAllowed: isProjectPathAllowed }),
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
