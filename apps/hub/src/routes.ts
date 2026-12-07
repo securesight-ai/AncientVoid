@@ -34,7 +34,6 @@ import { registerBrowserRoutes } from "./features/browser/presentation/browser.r
 import { registerDeviceRoutes } from "./features/devices/presentation/device.routes.ts";
 import { registerClientReportRoutes } from "./features/diagnostics/presentation/client-report.routes.ts";
 
-import { registerAiMetricsRoutes } from "./features/aimetrics/presentation/aimetrics.routes.ts";
 import { registerHostMetricsRoutes } from "./features/hostmetrics/presentation/hostmetrics.routes.ts";
 import { registerInferenceRoutes } from "./features/inference/presentation/inference.routes.ts";
 import { registerStatisticsRoutes } from "./features/statistics/presentation/statistics.routes.ts";
@@ -73,7 +72,6 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerDeviceRoutes(app, ctx);
   registerClientReportRoutes(app, ctx);
 
-  registerAiMetricsRoutes(app, ctx);
   registerHostMetricsRoutes(app, ctx);
   registerInferenceRoutes(app, ctx);
   registerStatisticsRoutes(app, ctx);

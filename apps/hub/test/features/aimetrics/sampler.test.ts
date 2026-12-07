@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createAiMetricsSampler, type AiMetricsSamplerDeps } from "../../src/modules/aimetrics/index.ts";
+import { createAiMetricsSampler, type AiMetricsSamplerDeps } from "../../../src/features/aimetrics/application/sampler.ts";
 import type { AiMetricsReport } from "@ancientvoid/contracts";
 
 /** EPIC-P59 (ADR-0078): Sampler — Prometheus-Parser, Fenster-Persistenz, Redaction, Recovery. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseHalogenHealth } from "../../src/modules/aimetrics/halogen-health.ts";
-import { parseHalogenLogChunk } from "../../src/modules/aimetrics/halogen-log.ts";
-import { createAiMetricsSampler, type AiMetricsSamplerDeps } from "../../src/modules/aimetrics/index.ts";
+import { parseHalogenHealth } from "../../../src/features/aimetrics/domain/halogen-health.ts";
+import { parseHalogenLogChunk } from "../../../src/features/aimetrics/domain/halogen-log.ts";
+import { createAiMetricsSampler, type AiMetricsSamplerDeps } from "../../../src/features/aimetrics/application/sampler.ts";
 
 /** EPIC-P59 / ADR-0078 Nachtrag: Halogen /health + Log-Raten. */
 
