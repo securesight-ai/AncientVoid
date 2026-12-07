@@ -37,6 +37,12 @@ export async function canonicalCheckout(project: string): Promise<{ checkoutId: 
   return { checkoutId: real, isGit: false };
 }
 
+/** Als `catch`-Handler hinter `canonicalCheckout()`: ein unbenutzbarer Checkout bleibt ein Fehler, alles andere heißt „kein Git“. */
+export function isGitOrRethrow(err: unknown): { isGit: boolean } {
+  if (err instanceof CheckoutUnusableError) throw err;
+  return { isGit: false };
+}
+
 /** Zustand des Checkouts jetzt — Grundlage von Dirty-Bestätigung, Baseline und Drift. */
 export async function checkoutState(checkoutId: string): Promise<Omit<WorkspaceBaseline, "checkoutId"> & { isGit: boolean }> {
   const head = (await git(checkoutId, "rev-parse", "HEAD"))?.trim() ?? null;

@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { readdir, rm } from "node:fs/promises";
 import type { Adapter, SessionRecord, SessionSpec, Ack, PendingOperation, WorkspaceManifest, WorkspaceServiceStatus, WorkspaceSetupApproval, WorkspaceStatus, MainSyncSettings, MainSyncApplyResult, MainSyncCheckResult } from "@ancientvoid/contracts";
 import { isCompactionCommand, actorKind, emptyMetricCounters, metricsState, DEFAULT_HOST_ID, MAIN_SYNC_DEFAULTS, RESUME_SCHEMA_VERSION, SessionSpec as SessionSpecSchema, isLoopAdapter } from "@ancientvoid/contracts";
-import { CheckoutUnusableError } from "../workspace/index.ts";
+import { CheckoutUnusableError, isGitOrRethrow } from "../workspace/index.ts";
 import { type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, activityOf, readSkillName, limitFailureInEvents, limitWindow } from "./session-state.ts";
 import { SessionManagerRuntime } from "./session-manager-runtime.ts";
 import type { MainSyncKandidat, WorktreeBasis } from "./application/workspace-ports.ts";
@@ -426,22 +426,14 @@ export abstract class SessionManagerWorkspace extends SessionManagerRuntime {
     }
     if (spec.workspaceMode !== "direct") {
       // Auch der Standard prüft: ein Checkout ohne Arbeitsbaum darf nicht still „direkt“ laufen (BUG-0362).
-      if (!inPlace) {
-        const { isGit } = await this.collaborators.workspace.canonicalCheckout(spec.project).catch((err: unknown) => {
-          if (err instanceof CheckoutUnusableError) throw err;
-          return { isGit: false };
-        });
-        if (spec.workspaceMode === "worktree" && (!isGit || !this.worktrees)) throw new Error("Arbeitsort „Eigener Worktree“ braucht ein Git-Projekt — wähle „Projekt direkt“.");
-      }
+      const isGit = inPlace || (await this.collaborators.workspace.canonicalCheckout(spec.project).catch(isGitOrRethrow)).isGit;
+      if (spec.workspaceMode === "worktree" && (!isGit || !this.worktrees)) throw new Error("Arbeitsort „Eigener Worktree“ braucht ein Git-Projekt — wähle „Projekt direkt“.");
       return { mode: inPlace ? "direct" : "worktree", baseline: null, explicitDirect: false };
     }
-    let checkout: { checkoutId: string; isGit: boolean };
-    try {
-      checkout = await this.collaborators.workspace.canonicalCheckout(spec.project);
-    } catch (err) {
+    const checkout = await this.collaborators.workspace.canonicalCheckout(spec.project).catch((err: unknown) => {
       if (err instanceof CheckoutUnusableError) throw err;
       throw new Error("Projektordner nicht lesbar — „Projekt direkt“ nicht möglich.", { cause: err });
-    }
+    });
     const state = await this.collaborators.workspace.checkoutState(checkout.checkoutId);
     if (state.dirty.length > 0 && spec.confirmDirty !== true) {
       const shown = state.dirty.slice(0, 5).join(", ");
