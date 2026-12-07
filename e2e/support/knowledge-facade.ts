@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { createFakeFacade, type FakeFacadeOptions } from "../../packages/core/test/modules/knowledge/fake-facade.ts";
+import { createFakeFacade, type FakeFacadeOptions } from "../../apps/hub/test/features/knowledge/fake-facade.ts";
 
 /**
  * EPIC-P74 T74.6a: die Test-Fassade (§3.3.1) auf Loopback, damit der echte

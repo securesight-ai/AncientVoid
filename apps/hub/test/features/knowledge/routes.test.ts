@@ -5,11 +5,12 @@ import { join } from "node:path";
 import type { KnowledgeGraphResult, KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, KnowledgeSourceView } from "@ancientvoid/contracts";
 import type { SessionManager } from "@ancientvoid/core";
 import { OperationStore } from "../../../src/features/approvals/application/operation-store.ts";
-import { AdapterRegistry, EventStore, HubDatabase, KnowledgeService, SettingsStore } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
+import { KnowledgeService } from "../../../src/features/knowledge/application/knowledge.service.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
-import { createFakeFacade } from "../../../../../packages/core/test/modules/knowledge/fake-facade.ts";
+import { createFakeFacade } from "./fake-facade.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager, testSessionCollaborators } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
@@ -51,7 +52,7 @@ describe("Wissensquellen-Routen (/api/knowledge)", () => {
     return { status: res.statusCode, body: res.json() as Body, raw: res.body };
   }
 
-  async function build(withSettings = true, withGate = false): Promise<void> {
+  async function build(withSettings = true, withGate = false, injectKnowledge = true): Promise<void> {
     const db = new HubDatabase(":memory:");
     tokens = new TokenService(db);
     const registry = new AdapterRegistry();
@@ -71,7 +72,10 @@ describe("Wissensquellen-Routen (/api/knowledge)", () => {
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots: [dir],
-      ...(withSettings ? { settings, knowledge: new KnowledgeService(settings, { fetch: facade.fetch, ...(approvals ? { approvals, operations } : {}) }) } : {}),
+      ...(withSettings ? { settings } : {}),
+      ...(withSettings && injectKnowledge
+        ? { knowledge: new KnowledgeService(settings, { fetch: facade.fetch, ...(approvals ? { approvals, operations } : {}) }) }
+        : {}),
       ...(approvals ? { approvals } : {}),
       operations,
     });
@@ -99,6 +103,16 @@ describe("Wissensquellen-Routen (/api/knowledge)", () => {
     await build(false);
     const token = tokens.issue("pixel").token;
     expect((await call("GET", "/api/knowledge/sources", token)).status).toBe(501);
+  });
+
+  it("T106.19: ohne injizierte Instanz baut die Composition die Wissensquellen am Hub", async () => {
+    await sessions.shutdown();
+    await app.close();
+    await build(true, true, false);
+    const token = tokens.issue("pixel").token;
+    const res = await call("GET", "/api/knowledge/sources", token);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ sources: [] });
   });
 
   it("Policy (T74.7): Agenten befragen Wissen, verwalten es aber nicht — und entscheiden nie selbst", async () => {

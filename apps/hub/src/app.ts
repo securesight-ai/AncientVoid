@@ -9,8 +9,9 @@ import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type {
-  AccessWatch, AdapterRegistry, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, LoopRegistry, MainSyncSettingsService, ProbeRunner, SessionTextIndex, SessionsService, SettingsStore
+  AccessWatch, AdapterRegistry, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, LoopRegistry, MainSyncSettingsService, ProbeRunner, SessionTextIndex, SessionsService, SettingsStore
 } from "@ancientvoid/core";
+import type { KnowledgeService } from "./features/knowledge/application/knowledge.service.ts";
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
 import { wireCommands } from "./composition/commands.ts";
 import { wireSkills } from "./composition/skills.ts";
@@ -31,6 +32,7 @@ import { registerRoutes } from "./routes.ts";
 import { wireVcs } from "./composition/vcs.ts";
 import { wireGitGraph } from "./composition/git-graph.ts";
 import { wireGraph } from "./composition/graph.ts";
+import { wireKnowledge } from "./composition/knowledge.ts";
 import { registerLocalFileRoutes } from "./features/attachments/presentation/local-files.routes.ts";
 import { registerAttachmentRoutes } from "./features/attachments/presentation/attachments.routes.ts";
 import { registerPushRoutes } from "./features/push/presentation/push.routes.ts";
@@ -268,7 +270,15 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   const fleet = wireFleet({ db: deps.db, tokens: deps.tokens, ...(deps.fleet ? { api: deps.fleet } : {}) });
   const diagnostics = deps.diagnostics ?? wireDiagnostics(deps.db);
   const hostId = deps.hostId ?? DEFAULT_HOST_ID;
-  const routeDeps = { ...deps, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
+  // EPIC-P106 T106.19: die Wissensquellen-Instanz baut die Composition — settings, Warteschlange
+  // und Operations-Protokoll sind schon in der Sammelkiste, die Instanz kommt aus wireKnowledge.
+  // Tests injizieren weiterhin direkt, dann bleibt genau ihre Instanz im Spiel.
+  const knowledge =
+    deps.knowledge ??
+    (deps.settings && deps.approvals && deps.operations
+      ? wireKnowledge({ settings: deps.settings, approvals: deps.approvals, operations: deps.operations }).api
+      : undefined);
+  const routeDeps = { ...deps, ...(knowledge ? { knowledge } : {}), projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
   registerRoutes(app, routeDeps);
   if (deps.sessionsFeature) {
     deps.sessionsFeature.registerRoutes(app, createRouteContext(routeDeps));

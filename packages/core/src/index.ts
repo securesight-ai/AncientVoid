@@ -16,7 +16,6 @@ export * from "./modules/code/index.ts";
 export * from "./modules/browser/index.ts";
 export * from "./modules/devices/index.ts";
 export * from "./modules/connections/index.ts";
-export * from "./modules/knowledge/index.ts";
 export * from "./modules/media/index.ts";
 export * from "./modules/statistics/index.ts";
 export * from "./modules/entire/index.ts";
