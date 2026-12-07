@@ -3,8 +3,9 @@
  * Heutiger Boot-Körper — schrumpft, sobald Features eigene composition/<f>.ts haben.
  * main.ts ruft wireLegacy() + startAll/stopAll; kein Verhalten geändert.
  */
-import { loadOrCreateTeamIdentity, teamListenBindAddress } from "@ancientvoid/core";
+import { loadOrCreateTeamIdentity, teamListenBindAddress, ScanService } from "@ancientvoid/core";
 import { wireDesktop } from "./desktop.ts";
+import { wireGatekeeper } from "./gatekeeper.ts";
 import { BrokerLink } from "../features/access/presentation/broker-link.ts";
 import { createHubSwarm } from "../features/swarm/presentation/index.ts";
 import { startTeamListener, type TeamListener } from "../features/team/presentation/team-listener.ts";
@@ -15,18 +16,17 @@ import { chmodSync, mkdirSync, existsSync } from "node:fs";
 import { appendFile, readFile, readdir, mkdir, writeFile } from "node:fs/promises";
 import { homedir, hostname, loadavg, cpus, totalmem, freemem } from "node:os";
 import { compactionSettingsKey, toHostId, sessionMainSyncPath } from "@ancientvoid/contracts";
-import { projectName, ScanService } from "@ancientvoid/core";
+import { wireNotifications } from "./notifications.ts";
 import { resolve, dirname } from "node:path";
 import type { WorkerRunner, DiscoverySource } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import type { Startable, Stoppable } from "./lifecycle.ts";
 import { wireVault } from "./vault.ts";
 import { wirePush } from "./push.ts";
+import { wireReviews } from "./reviews.ts";
 import { wireIdentity } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import {
-  Gatekeeper,
-  AttachmentStore,
   MediaJobs,
   SettingsStore,
   AdapterRegistry,
@@ -52,7 +52,6 @@ import {
   darkTrails,
   EntireService,
   InMemoryMetrics,
-  ReviewStore,
   BrowserService,
   DeviceService,
   loadConfig,
@@ -98,6 +97,7 @@ import { detectLocalShells, mergeLocalShells } from "../features/terminal/presen
 import { findHerdrOnPath, herdrTerminalTarget } from "../features/terminal/presentation/herdr-target.ts";
 import { wirePlayer } from "./player.ts";
 import { wireDiagnostics } from "./diagnostics.ts";
+import { wireAttachments } from "./attachments.ts";
 
 // `dummy` used to be hardcoded here, always visible in every real hub's
 // adapter list/status rows regardless of whether anyone wanted it — real
@@ -299,21 +299,14 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // Gatekeeper, Assistent und Push vor wireSessions — keine enable*-Nachinjektion.
   const loopHost = config.server.host === "0.0.0.0" ? "127.0.0.1" : config.server.host;
   const gk = config.gatekeeper;
-  const gatekeeperKey = gk.model?.apiKeyFile ? (await readFile(resolve(gk.model.apiKeyFile.replace(/^~(?=\/)/, homedir())), "utf8").catch(() => "")).split("\n")[0]?.trim() : undefined;
-  if (gk.model?.apiKeyFile && !gatekeeperKey) logger.warn("gatekeeper key file unreadable — model calls will fail (fail-closed)", { file: gk.model.apiKeyFile });
-  const gatekeeper = gk.enabled
-    ? new Gatekeeper({
-        ...(gk.model ? { model: { url: gk.model.url, model: gk.model.model, ...(gatekeeperKey ? { apiKey: gatekeeperKey } : {}), ...(config.inference?.gate ? { pforte: inferenzPforte } : {}) } } : {}),
-        timeoutMs: gk.timeoutMs,
-        minConfidence: gk.minConfidence,
-      })
-    : undefined;
+  // EPIC-P106 T106.74: Schlüssel-I/O und Modellbindung liegen in composition/gatekeeper.ts.
+  const gatekeeper = await wireGatekeeper({ config: gk, pforte: config.inference?.gate ? inferenzPforte : null, logger });
   const assistantCfg = config.assistant.model ?? gk.model;
   const assistantKey = assistantCfg?.apiKeyFile ? (await readFile(resolve(assistantCfg.apiKeyFile.replace(/^~(?=\/)/, homedir())), "utf8").catch(() => "")).split("\n")[0]?.trim() : undefined;
   const assistantModel = assistantCfg ? { url: assistantCfg.url, model: assistantCfg.model, ...(assistantKey ? { apiKey: assistantKey } : {}), ...(config.inference?.gate ? { pforte: inferenzPforte } : {}) } : undefined;
   const push = wirePush({ db, settings, options: { hostId: config.hostId ?? toHostId(hostname()), subject: config.push.subject } });
   const tessdataDir = config.ocr.tessdataDir ? resolve(config.ocr.tessdataDir) : undefined;
-  const attachments = new AttachmentStore(db, resolve(dataDir, "attachments"), () => ({ gemini: settings.gemini(), ...(tessdataDir ? { tessdataDir } : {}) }));
+  const attachments = wireAttachments({ db, dataDir: resolve(dataDir, "attachments"), extractOptions: () => ({ gemini: settings.gemini(), ...(tessdataDir ? { tessdataDir } : {}) }) });
   const { api: sessions, feature: sessionsFeature, operations } = wireSessions({
     db,
     events: store,
@@ -719,7 +712,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     tokens: identity.tokens,
     registry,
     // EPIC-P36 / ADR-0055: Review-Notizen — Journal+Snapshot unter dataDir/reviews.
-    reviews: new ReviewStore(resolve(dataDir, "reviews")),
+    reviews: wireReviews({ dataDir: resolve(dataDir, "reviews") }),
     // EPIC-P46 / ADR-0058 §9: Freigaben für Diagnose-Prüfer, die Projektcode starten.
     diagnostics: wireDiagnostics(db),
     // EPIC-P37 / ADR-0056: Forge (GitLab) — Kommando aus der Config (E2E: Stub);
@@ -819,7 +812,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
             n.sessionId,
             {
               level: "warning",
-              title: `${projectName(n.projectPath)} · ${n.behind} ${n.behind === 1 ? "Commit" : "Commits"} hinter main`,
+              title: `${wireNotifications().projectName(n.projectPath)} · ${n.behind} ${n.behind === 1 ? "Commit" : "Commits"} hinter main`,
               // BUG-0224: je Projekt und Stand eine Meldung — wie viele Sessions
               // hinterherlaufen, steht im Detail (vorher: eine Row je Session).
               detail:
@@ -837,7 +830,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       if (n.kind === "conflict") {
         void sessions.pushNotification(n.sessionId, {
           level: "warning",
-          title: `${projectName(n.projectPath)} · Main-Sync-Konflikt`,
+          title: `${wireNotifications().projectName(n.projectPath)} · Main-Sync-Konflikt`,
           detail: `Konflikt in ${n.files.join(", ") || "?"} — in der Session lösen, der Hub mischt nichts halb ein.`,
           kind: "mainsync.conflict",
         });
@@ -846,7 +839,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       if (n.kind === "applied") {
         void sessions.pushNotification(n.sessionId, {
           level: "success",
-          title: `${projectName(n.projectPath)} · main eingemischt`,
+          title: `${wireNotifications().projectName(n.projectPath)} · main eingemischt`,
           detail: `origin/main ist jetzt Teil der Session (${n.result.to}).`,
           kind: "mainsync.applied",
         });
@@ -854,7 +847,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       }
       void sessions.pushNotification(n.sessionId, {
         level: "error",
-        title: `${projectName(n.projectPath)} · Main-Sync gescheitert`,
+        title: `${wireNotifications().projectName(n.projectPath)} · Main-Sync gescheitert`,
         detail: n.detail ?? n.reason,
         kind: "mainsync.failed",
       });

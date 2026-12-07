@@ -19,16 +19,14 @@ import {
   defaultOpencodeDataDir,
   deriveTurnMetrics,
   filterDiscovered,
-  notificationFor,
-  notificationHorizonCutoff,
+
   MainSyncEngine,
   ManifestApprovalStore,
   measureEvaluationPhase,
   originRemoteUrl,
   pageDiscovered,
-  parseNotificationAction,
-  parseNotificationParams,
-  projectName,
+
+
   readOpenCodeMirrorDelta,
   readEvaluation,
   refuseSpec,
@@ -44,6 +42,7 @@ import {
   type OperationsJournal,
   type SessionCollaborators,
 } from "@ancientvoid/core";
+import { wireNotifications } from "./notifications.ts";
 import { namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../features/artifacts/infrastructure/collect.ts";
 import { resolveSkillChain, withSkillChain } from "../features/skills/infrastructure/skill-chain.ts";
 
@@ -73,7 +72,7 @@ export function createSessionCollaborators(bind: SessionCollaboratorBindings): S
   return {
     discovery: { dedupeDiscovered, filterDiscovered, pageDiscovered, defaultOpencodeDataDir, readOpenCodeMirrorDelta },
     skills: { resolveSkillChain, withSkillChain },
-    notifications: { notificationHorizonCutoff, notificationFor, projectName, parseNotificationAction, parseNotificationParams },
+    notifications: { ...wireNotifications() },
     artifacts: { namedPathsOfText, writtenPathsOfToolUse, relativeHint },
     harness: { refuseSteer, refuseSpec },
     access: { secretHold, accessHint, notices: (options) => new AccessNotices(options) },

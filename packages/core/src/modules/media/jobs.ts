@@ -18,7 +18,7 @@ import {
   type TranscriptSegment,
 } from "@ancientvoid/contracts";
 import type { HubDatabase } from "../../platform/index.ts";
-import type { AttachmentStore } from "../attachments/store.ts";
+import type { AttachmentGriff } from "@ancientvoid/contracts";
 import { chatJson, describeFrameGemini, describeFrameOpenAi, GEMINI_HOST, geminiJson, hostOf, transcribeGemini, whisperSegments, type FrameReading, type GeminiModel, type OpenAiModel, type WhisperServer } from "./models.ts";
 import { cleanChapters, compactSegments, dHash, parseVtt, pickFrames, timeChapters } from "./timeline.ts";
 import { checkMediaUrl, runTool, type ToolRunner } from "./tools.ts";
@@ -32,7 +32,7 @@ import { checkMediaUrl, runTool, type ToolRunner } from "./tools.ts";
  */
 export interface MediaJobsOptions {
   dir: string;
-  attachments: AttachmentStore;
+  attachments: AttachmentGriff;
   /** whisper-server for speech (P10, ADR-0028). */
   stt?: WhisperServer | undefined;
   /** Local model for chapters and summary (llama.cpp). */

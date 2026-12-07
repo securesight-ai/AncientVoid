@@ -1,5 +1,5 @@
 import { open } from "node:fs/promises";
-import { officeText } from "../attachments/index.ts";
+import { officeText } from "../../platform/extract.ts";
 import { readFile } from "node:fs/promises";
 import { resolveFile } from "./explorer.ts";
 import { spreadsheetSheets, type SheetGrid } from "./spreadsheet.ts";

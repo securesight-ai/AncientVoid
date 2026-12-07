@@ -4,13 +4,15 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, ApprovalService, AttachmentStore, EventStore, HubDatabase, MediaJobs, SettingsStore } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, MediaJobs, SettingsStore } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { extractText } from "@ancientvoid/core";
+import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
 
 
 const FIXTURE = join(import.meta.dirname, "../../../../../packages/core/test/fixtures/media/slides.mp4");
@@ -34,7 +36,7 @@ describe("media routes (T10.5.1/T10.5.6)", () => {
     const registry = new AdapterRegistry();
     const tokens = new TokenService(db);
     const settings = new SettingsStore(db);
-    const attachments = new AttachmentStore(db, join(dir, "attachments"));
+    const attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText } }).api;
     sessions = createSessionManager({
                                     db: db,
                                     events: new EventStore(join(dir, ".data")),
