@@ -48,7 +48,14 @@ Kürzen.
 Netz · Prozess-Tod/Neustart · Speicher voll · Token/Quota abgelaufen · Zeit/Timer
 (Sommerzeit, Rückstellung) · Parallelität/Race (K7, K8) · Gerät offline (K10) ·
 Rechtegrenze (K9) · Fremdeingabe (Datei, Link, Eingabe) · Teilausfall (ein Adapter,
-ein Host).
+ein Host) · **Struktur/Umzug** (Modul als umgezogen gemeldet, while die Kartei bleibt;
+Prüfungen wandern nicht mit; eine Instanz wird heimlich verdoppelt).
+
+Muster für die letzte Kategorie: „Wenn ein Modul als umgezogen gilt, dann muss die
+Kernkartei fehlen **und** die Prüfungen unter der Feature-Prüffläche zählen — sonst
+bleibt das Gate rot." Der Beweis ist hier meist ein Wächter (`check:core-migration`,
+`check:arch`), nicht nur ein Test: bei Struktur-Störfällen ist die Prüfung die
+Reaktion.
 
 Wer eine Kategorie im Premortem nicht benennt, muss sie nicht ergänzen — muss
 sie aber kurz geprüft haben.
@@ -76,6 +83,24 @@ node scripts/epic-status.mjs | rg 'offen:'
 
 Nach T98.5: Entscheidung festhalten — Konvention behalten · anpassen · Lint
 (dann eigener Epic; Standard bleibt kein Lint).
+
+## Review 07.12.2026 (Drift-Prüfung)
+
+40-Commits-Schwelle der Frischhalte-Regel überschritten (Epics und
+`epic-creation`-Skill seit letzter Berührung). Geprüft und für gültig befunden:
+
+- Die fünf Muster und der Satzbau sind unverändert; die Vorlage im
+  `epic-creation`-Skill verlangt weiterhin Premortem-ID, If–then mit `← PMn-k` und
+  Beweis — oder die ausdrückliche Einordnung „Planungsunsicherheit, kein Störfall".
+  Kein Auseinanderlaufen von Doku und Vorlage.
+- Neu seit der letzten Berührung ist nur eine Kategorie (Struktur/Umzug, oben
+  ergänzt); die übrigen Kategorien decken die neuen Epics (Fremdhost/Fleet,
+  Sandbox und Not-Stopp, PWA-Flächen) weiterhin ab — sie sind Fälle von
+  Teilausfall, Rechtegrenze und Gerät offline, keine neuen Muster.
+- Zählerstand als Zwischenstand (nicht der Vergleichslauf): 157 If–then-ACs in
+  32 Dateien, 171 verschiedene Premortem-IDs, 31 offene Epics → ≈ 5,1 If–then je
+  offenem Epic (Basis 0,35; nach Nachrüstung 5,16). Der Vergleich nach T98.5 bleibt
+  auf ~28.12.2026 angesetzt — diese Zeile ist keine Vorab-Auswertung.
 
 ## Verweise
 
