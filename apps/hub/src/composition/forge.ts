@@ -1,5 +1,5 @@
 import { createForgeFeature } from "../features/forge/index.ts";
-import type { ForgeService } from "../features/forge/application/api.ts";
+import type { ForgeServiceApi } from "../features/forge/application/ports.ts";
 
 /**
  * EPIC-P106 T106.49 (Weg B1, ADR-0146): der Forge-Dienst gehört dem Feature, die Instanz besitzt
@@ -11,6 +11,6 @@ export interface ForgeWiring {
   gitlab: { command: string; host?: string | undefined; tokenFile?: string | undefined };
 }
 
-export function wireForge(wiring: ForgeWiring): ForgeService {
+export function wireForge(wiring: ForgeWiring): ForgeServiceApi {
   return createForgeFeature({ dataRoot: wiring.dataRoot, gitlab: wiring.gitlab }).service;
 }

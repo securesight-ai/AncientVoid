@@ -1,7 +1,8 @@
 import { resolve } from "node:path";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { ForgeStore } from "./forge-store.ts";
-import { type GlabRunner } from "./gitlab-client.ts";
+import type { GlabRunner } from "../application/gitlab-client.ts";
+import type { ForgeCacheEntry, ForgeServiceApi } from "../application/ports.ts";
 import type { ForgeTraceView } from "@ancientvoid/contracts";
 import { FORGE_TRACE_MAX_BYTES, FORGE_TRACE_PREVIEW_CHARS } from "@ancientvoid/contracts";
 
@@ -12,16 +13,9 @@ import { FORGE_TRACE_MAX_BYTES, FORGE_TRACE_PREVIEW_CHARS } from "@ancientvoid/c
  * ein Cache beweist niemals aktuellen CI-Erfolg (K10).
  */
 
-export interface ForgeCacheEntry<T> {
-  data: T;
-  fetchedAt: string;
-  /** gesetzt, wenn dieser Wert aus dem Cache stammt und der Frischversuch fehlschlug */
-  staleError: string | null;
-}
-
 const CACHE_TTL_MS = 30_000;
 
-export class ForgeService {
+export class ForgeService implements ForgeServiceApi {
   readonly store: ForgeStore;
   private readonly runner: GlabRunner;
   private readonly traceRoot: string;

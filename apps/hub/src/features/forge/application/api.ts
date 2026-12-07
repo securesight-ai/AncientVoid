@@ -15,5 +15,4 @@ export {
   findMrsBySourceBranch,
   resolveProject,
 } from "./gitlab-reader.ts";
-export { ForgeService } from "./forge-service.ts";
 export { composeForgeFeedbackPrompt, shaDrifted } from "./feedback.ts";

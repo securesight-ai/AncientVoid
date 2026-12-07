@@ -8,7 +8,7 @@ import type { SkillOrAgent } from "@ancientvoid/contracts";
 import type { TokenServiceApi, WebAuthnStoreApi } from "./features/identity/application/api.ts";
 import type { PlannerModelConfig } from "./features/commands/application/model.ts";
 import { KnowledgeService, nativeOpenCommand, LoopRegistry, type SessionTextIndex } from "@ancientvoid/core";
-import type { ForgeService } from "./features/forge/application/api.ts";
+import type { ForgeServiceApi } from "./features/forge/application/ports.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
 import { DEFAULT_HOST_ID } from "@ancientvoid/contracts";
@@ -127,7 +127,7 @@ export interface RouteDeps {
   devices?: DeviceService;
   /** EPIC-P37 (ADR-0056): Forge-Dienst (GitLab im Session-Kontext) — ohne
    * Angabe antworten die Forge-Routen ehrlich mit "nicht eingerichtet". */
-  forge?: ForgeService;
+  forge?: ForgeServiceApi;
   /** EPIC-P41 (ADR-0064): Automationen — ohne Angabe ehrliche Abschaltung (501). */
   automations?: AutomationService;
   /** EPIC-P91 (ADR-0129): Bremsen und Auslöser der Dark Factory — ohne Angabe 501. */

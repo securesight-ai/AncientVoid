@@ -9,7 +9,7 @@ import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { AccessWatch, AdapterRegistry, ApprovalService, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, LoopRegistry, MainSyncSettingsService, ProbeRunner, ReviewStore, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
-import type { ForgeService } from "./features/forge/application/api.ts";
+import type { ForgeServiceApi } from "./features/forge/application/ports.ts";
 import { wireCommands } from "./composition/commands.ts";
 import { wireSkills } from "./composition/skills.ts";
 import { wireDiagnostics } from "./composition/diagnostics.ts";
@@ -148,7 +148,7 @@ export interface HubAppDeps {
   /** EPIC-P42 (ADR-0067): Android-Testgeräte — ohne Angabe ehrliche Abschaltung (501). */
   devices?: DeviceService;
   /** EPIC-P37 (ADR-0056): Forge-Dienst — ohne Angabe ehrliche Abschaltung. */
-  forge?: ForgeService;
+  forge?: ForgeServiceApi;
   /** T2.4: optional, mirrors SessionManager's own optional approvals —
    * omitting it disables the /api/approvals routes (501), not a crash. */
   approvals?: ApprovalService;

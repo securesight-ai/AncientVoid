@@ -6,7 +6,7 @@ import type { ForgeMrRef } from "@ancientvoid/contracts";
 import { classify, fetchAllPages, glabApiJson, GitLabApiError, type GlabRunner } from "../../../src/features/forge/application/gitlab-client.ts";
 import { parseMrUrl, parseRemoteUrl } from "@ancientvoid/core";
 import { fetchJobs, fetchPipelines, fetchThreads, mapBridge, mapIssue, mapJob, mapMr, mapPipeline, mapThread, resolveProject } from "../../../src/features/forge/application/gitlab-reader.ts";
-import { ForgeStore } from "../../../src/features/forge/application/forge-store.ts";
+import { ForgeStore } from "../../../src/features/forge/infrastructure/forge-store.ts";
 import { composeForgeFeedbackPrompt, shaDrifted } from "../../../src/features/forge/application/feedback.ts";
 
 /** EPIC-P37 T37.2: Client-Fehlerklassen, Pagination, Reader-Abbildungen,

@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { ForgeLink, ForgeMrRef, ForgeOperation } from "@ancientvoid/contracts";
+import type { ForgeJournal } from "../application/ports.ts";
 
 /**
  * EPIC-P37 / ADR-0056 §7: Verknüpfungen und Operationen aus Journal + Snapshot
@@ -42,7 +43,7 @@ interface SessionState {
   skippedLines: number;
 }
 
-export class ForgeStore {
+export class ForgeStore implements ForgeJournal {
   private readonly root: string;
   private readonly sessions = new Map<string, SessionState>();
 

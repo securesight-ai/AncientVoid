@@ -3,7 +3,8 @@
  * bekommt genau ein Pflicht-Objekt (D4): Datenverzeichnis und glab-Config. Der glab-Prozess
  * (`infrastructure/glab-runner.ts`) wird hier an den Hafen `GlabRunner` der Anwendungsschicht gelegt.
  */
-import { ForgeService } from "./application/forge-service.ts";
+import { ForgeService } from "./infrastructure/forge-service.ts";
+import type { ForgeServiceApi } from "./application/ports.ts";
 import { glabRunnerFromConfig } from "./infrastructure/glab-runner.ts";
 
 
@@ -15,7 +16,7 @@ export interface ForgePorts {
 }
 
 export interface ForgeFeature {
-  service: ForgeService;
+  service: ForgeServiceApi;
 }
 
 export function createForgeFeature(ports: ForgePorts): ForgeFeature {
