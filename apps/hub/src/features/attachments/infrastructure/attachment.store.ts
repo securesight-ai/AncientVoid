@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile, access } from "node:fs/promises";
 import { join } from "node:path";
-import { attachmentKind, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_TEXT_CHARS, TTS_TIMEOUT_MS, type AttachmentExtraction, type AttachmentKind, type AttachmentRecord, type InferenceModelView, type PromptAttachment, type TtsSettingsView } from "@ancientvoid/contracts";
-import type { HubDatabase } from "../../platform/index.ts";
-import { extractText, type ExtractOptions } from "./extract.ts";
+import { attachmentKind, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_TEXT_CHARS, type AttachmentExtraction, type AttachmentKind, type AttachmentRecord, type ExtractOptions, type PromptAttachment } from "@ancientvoid/contracts";
+import type { AttachmentHerkunft } from "../application/herkunft.ts";
+import type { AttachmentDb, TextExtractor } from "../application/ports.ts";
 
 interface AttachmentRow {
   id: string;
@@ -16,15 +16,6 @@ interface AttachmentRow {
   origin?: string | null;
   session_id?: string | null;
   source_path?: string | null;
-}
-
-/** EPIC-P92: Herkunft eines Anhangs — fehlt bei Nutzern, die vor P92 hochgeladen haben. */
-export interface AttachmentHerkunft {
-  origin: "user" | "agent";
-  sessionId?: string;
-  path?: string;
-  /** false = keine Auslese im Hintergrund (ein Ergebnis ist Ausgabe, keine Eingabe). */
-  extract?: boolean;
 }
 
 function toRecord(row: AttachmentRow): AttachmentRecord {
@@ -54,15 +45,17 @@ function cleanName(name: string): string {
  * extraction runs after the upload returns; its state is on the record.
  */
 export class AttachmentStore {
-  private readonly db: HubDatabase;
+  private readonly db: AttachmentDb;
   private readonly dir: string;
   private readonly extractOptions: () => ExtractOptions;
+  private readonly extractor: TextExtractor;
   private readonly running = new Map<string, Promise<void>>();
 
-  constructor(db: HubDatabase, dir: string, extractOptions: () => ExtractOptions = () => ({})) {
+  constructor(db: AttachmentDb, dir: string, extractOptions: () => ExtractOptions, extractor: TextExtractor) {
     this.db = db;
     this.dir = dir;
     this.extractOptions = extractOptions;
+    this.extractor = extractor;
   }
 
   pathOf(id: string): string {
@@ -164,7 +157,7 @@ export class AttachmentStore {
   }
 
   private async extract(record: AttachmentRecord): Promise<void> {
-    const result = await extractText(record.kind, this.pathOf(record.id), record.name, record.mimeType, this.extractOptions()).catch((err: unknown) => ({
+    const result = await this.extractor.extractText(record.kind, this.pathOf(record.id), record.name, record.mimeType, this.extractOptions()).catch((err: unknown) => ({
       text: "",
       method: null,
       error: err instanceof Error ? err.message : String(err),
@@ -179,59 +172,3 @@ export class AttachmentStore {
     this.db.prepare("UPDATE attachments SET extraction = ? WHERE id = ?").run(JSON.stringify(extraction), record.id);
   }
 }
-
-/** T7.10: hub settings in the `config` table. Secrets are write-only via the API. */
-export class SettingsStore {
-  private readonly db: HubDatabase;
-
-  constructor(db: HubDatabase) {
-    this.db = db;
-  }
-
-  get(key: string): string | null {
-    const row = this.db.prepare("SELECT value FROM config WHERE key = ?").get(key) as { value: string } | undefined;
-    return row?.value ?? null;
-  }
-
-  set(key: string, value: string | null): void {
-    if (value === null) this.db.prepare("DELETE FROM config WHERE key = ?").run(key);
-    else this.db.prepare("INSERT INTO config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);
-  }
-
-  /** Gemini for OCR/description of attachments — only with a key. */
-  gemini(): { apiKey: string; model: string } | undefined {
-    const apiKey = this.get("gemini.apiKey");
-    return apiKey ? { apiKey, model: this.get("gemini.model") ?? DEFAULT_GEMINI_MODEL } : undefined;
-  }
-
-  /** EPIC-P75 (ADR-0097): TTS-Ziel fürs Chat-Vorlesen — runtime änderbar im
-   *  SettingsStore (eine Wahrheit, kein hub.config.json-Block). */
-  ttsView(): TtsSettingsView {
-    return {
-      url: this.get("tts.url"),
-      engine: this.get("tts.engine"),
-      language: this.get("tts.language") === "en" ? "en" : "de",
-      speed: storedNumber(this.get("tts.speed"), 1),
-      timeoutMs: storedNumber(this.get("tts.timeoutMs"), TTS_TIMEOUT_MS),
-    };
-  }
-
-  /** BUG-0258: manuell gebundenes Inferenz-Modell (OpenAI-kompatibel) —
-   *  runtime änderbar, Schlüssel nur als Dateireferenz (ADR-0011). */
-  inferenceModelView(): InferenceModelView {
-    return {
-      url: this.get("inference.model.url"),
-      model: this.get("inference.model.id"),
-      apiKeyFile: this.get("inference.model.keyFile"),
-    };
-  }
-}
-
-
-/** Numbers live as text in the config table — anything unparsable falls back. */
-function storedNumber(raw: string | null, fallback: number): number {
-  const n = raw === null ? NaN : Number(raw);
-  return Number.isFinite(n) ? n : fallback;
-}
-
-export const DEFAULT_GEMINI_MODEL = "gemini-flash-latest";

@@ -26,7 +26,6 @@ import { wireIdentity } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import {
   Gatekeeper,
-  AttachmentStore,
   MediaJobs,
   SettingsStore,
   AdapterRegistry,
@@ -98,6 +97,7 @@ import { detectLocalShells, mergeLocalShells } from "../features/terminal/presen
 import { findHerdrOnPath, herdrTerminalTarget } from "../features/terminal/presentation/herdr-target.ts";
 import { wirePlayer } from "./player.ts";
 import { wireDiagnostics } from "./diagnostics.ts";
+import { wireAttachments } from "./attachments.ts";
 
 // `dummy` used to be hardcoded here, always visible in every real hub's
 // adapter list/status rows regardless of whether anyone wanted it — real
@@ -313,7 +313,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   const assistantModel = assistantCfg ? { url: assistantCfg.url, model: assistantCfg.model, ...(assistantKey ? { apiKey: assistantKey } : {}), ...(config.inference?.gate ? { pforte: inferenzPforte } : {}) } : undefined;
   const push = wirePush({ db, settings, options: { hostId: config.hostId ?? toHostId(hostname()), subject: config.push.subject } });
   const tessdataDir = config.ocr.tessdataDir ? resolve(config.ocr.tessdataDir) : undefined;
-  const attachments = new AttachmentStore(db, resolve(dataDir, "attachments"), () => ({ gemini: settings.gemini(), ...(tessdataDir ? { tessdataDir } : {}) }));
+  const attachments = wireAttachments({ db, dataDir: resolve(dataDir, "attachments"), extractOptions: () => ({ gemini: settings.gemini(), ...(tessdataDir ? { tessdataDir } : {}) }) });
   const { api: sessions, feature: sessionsFeature, operations } = wireSessions({
     db,
     events: store,

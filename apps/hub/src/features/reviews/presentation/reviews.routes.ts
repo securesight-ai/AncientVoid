@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { ReviewNote, ReviewNoteView } from "@ancientvoid/contracts";
 import { CreateReviewNoteInput, REVIEW_NOTE_MAX_CHARS, SetReviewNoteStatusInput, SendReviewFeedbackInput } from "@ancientvoid/contracts";
 import { composeFeedbackPackage, composeFeedbackPrompt, promptNeedsAttachment } from "@ancientvoid/core";
-import type { AttachmentStore, SessionManager } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
 import type { SessionContext } from "../../../shared/session/index.ts";
 import type { RouteContext } from "../../../route-context.ts";
 import { getSessionDiff, type SessionDiffResult } from "../../../modules/session-diff.ts";
@@ -158,7 +158,7 @@ export function registerReviewsRoutes(app: FastifyInstance, ctx: RouteContext): 
     const prompt = composeFeedbackPrompt(selected);
     let attachments: { data: Uint8Array; name: string; mimeType: string } | null = null;
     if (promptNeedsAttachment(selected)) {
-      const store = (deps as { attachments?: AttachmentStore }).attachments;
+      const store = deps.attachments;
       if (store) {
         attachments = { data: new TextEncoder().encode(composeFeedbackPackage(selected)), name: "review-feedback.md", mimeType: "text/markdown" };
       } else if (prompt.length > SEND_INLINE_HARD_CAP_CHARS) {
@@ -170,7 +170,7 @@ export function registerReviewsRoutes(app: FastifyInstance, ctx: RouteContext): 
     let attachmentIds: string[] | undefined;
     if (attachments) {
       try {
-        const store = (deps as { attachments?: AttachmentStore }).attachments!;
+        const store = deps.attachments!;
         const record = await store.save(attachments.data, attachments.name, attachments.mimeType);
         attachmentIds = [record.id];
         promptToSend = `${prompt}\n\n(Vollständiges Feedback-Paket im Anhang review-feedback.md)`;
