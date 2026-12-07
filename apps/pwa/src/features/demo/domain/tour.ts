@@ -11,7 +11,7 @@ const SOURCE_OUT = "ancientvoid-demo";
 const SOURCE_IN = "echoes-tour";
 
 /** Ereignisse des Demo-Zustands, die eine Tour als „erreicht“ werten darf. */
-export type DemoEvent = "approval.decided";
+export type DemoEvent = "approval.decided" | "swarm.gate.answered" | "fabric.resumed" | "fabric.stopped";
 
 export type TourOutMessage =
   | { source: typeof SOURCE_OUT; v: typeof TOUR_PROTOCOL; type: "ready"; version: string }
