@@ -3,7 +3,7 @@
  * gehören der Composition, der Meldungstext kommt aus `notifications` (als Funktion, nicht als
  * Feature-Import — D1), der Versand aus der Infrastructure-Näht des Features.
  */
-import { renderServerMessage } from "@ancientvoid/core";
+import { wireNotifications } from "./notifications.ts";
 import { createPushFeature } from "../features/push/index.ts";
 import { webPushSender } from "../features/push/infrastructure/web-push.sender.ts";
 import type { PushFacade, PushOptions } from "../features/push/application/api.ts";
@@ -20,7 +20,7 @@ export function wirePush(wiring: PushWiring): PushFacade {
     db: wiring.db,
     settings: wiring.settings,
     sender: webPushSender,
-    renderMessage: (key, locale, params) => renderServerMessage(key, locale, params),
+    renderMessage: (key, locale, params) => wireNotifications().renderServerMessage(key, locale, params),
     options: wiring.options,
   });
 }
