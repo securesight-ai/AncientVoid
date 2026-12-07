@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { inQuietHours, pushHostAllowed, type HubNotification } from "@ancientvoid/contracts";
-import { HubDatabase, PushService, SettingsStore, type PushSender } from "../../../src/index.ts";
-import { webPushSender } from "../../../src/modules/push/index.ts";
+import { HubDatabase, SettingsStore, renderServerMessage } from "@ancientvoid/core";
+import { createPushFeature, type PushSender } from "../../../src/features/push/index.ts";
+import { webPushSender } from "../../../src/features/push/infrastructure/web-push.sender.ts";
 
 const sub = (endpoint = "https://fcm.googleapis.com/fcm/send/abc") => ({ endpoint, keys: { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" } });
 const note = (id: number, kind: string): HubNotification => ({ id, sessionId: "s1", level: "warning", title: "Freigabe nötig", detail: "rm -rf dist", kind, createdAt: "x" });
@@ -13,7 +14,8 @@ function setup(opts: { status?: number; now?: Date; statuses?: number[] } = {}) 
     sent.push({ endpoint: s.endpoint, payload });
     return { statusCode: opts.statuses?.shift() ?? opts.status ?? 201 };
   };
-  const push = new PushService(db, new SettingsStore(db), { sender, retryDelaysMs: [0, 0], hostId: "workstation", ...(opts.now ? { now: () => opts.now! } : {}) });
+  const push = createPushFeature({ db, settings: new SettingsStore(db), sender, renderMessage: renderServerMessage,
+    options: { retryDelaysMs: [0, 0], hostId: "workstation", ...(opts.now ? { now: () => opts.now! } : {}) } });
   return { db, push, sent };
 }
 
@@ -127,7 +129,10 @@ describe("EPIC-P61 T61.7: Push-Texte nach Sprache des Abos", () => {
     push.setEnabled(true);
     push.subscribe({ ...subL("en"), endpoint: "https://fcm.googleapis.com/fcm/send/abc" }, "pixel");
     expect(push.list("pixel")[0]).toMatchObject({ locale: "en" });
-    const again = new PushService(db, new SettingsStore(db), { sender: async () => ({ statusCode: 201 }) });
+    const again = createPushFeature({
+      db, settings: new SettingsStore(db), sender: async () => ({ statusCode: 201 }),
+      renderMessage: renderServerMessage, options: {},
+    });
     expect(again.list("pixel")[0]).toMatchObject({ locale: "en" });
   });
 });

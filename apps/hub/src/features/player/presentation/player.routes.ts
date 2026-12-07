@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { MEDIA_TAB_REGISTRY, PlayerCallRequestSchema, PlayerPasteRequestSchema, mediaTabRegistryProblems, type PlayerEvent } from "@ancientvoid/contracts";
-import type { PlayerBridge } from "@ancientvoid/core";
+import type { PlayerBridge } from "../application/api.ts";
 
 /**
  * EPIC-P104 (ADR-0147): die Endpunkte des Medien-Hubs. Die Brücke entscheidet,

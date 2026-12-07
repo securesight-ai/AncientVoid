@@ -7,10 +7,10 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PlayerBridge, createCliampTransport } from "@ancientvoid/core";
 import type { PlayerEvent } from "@ancientvoid/contracts";
+import { PlayerBridge, createCliampTransport } from "../../../src/features/player/application/api.ts";
 
-const daemon = fileURLToPath(new URL("./fixtures/cliamp-daemon.mjs", import.meta.url));
+const daemon = fileURLToPath(new URL("../../fixtures/cliamp-daemon.mjs", import.meta.url));
 
 describe("player bridge daemon supervision (AC-P104-1)", () => {
   let dir = "";

@@ -33,8 +33,14 @@ apps/hub/src/composition/<modul>.ts   wire<Modul>(…) ruft die Fabrik (Regel 4 
   `modules/notifications/`): als Funktions-Hafen (`ServerMessageRenderer`) deklarieren und in
   `composition/<modul>.ts` die Kernfunktion durchreichen. Sonst blockiert das unverzogene Modul den Umzug.
 - Kante zu einem **anderen Feature** (D1, real: harness-Routen bauten ihren `CustomModelStore` selbst):
-  Verbraucher erhält die Fassade über `RouteContext` (`ctx.deps.<modul>?`), nie über einen Import aus
-  `features/<anderes>/`. Fehlt der Anteil → 501 statt stiller Dummy-Implementierung (fail loud).
+  Die Registrierung des Verbrauchers bekommt die Fassade als Parameter
+  (`registerHarnessRoutes(app, ctx, { connections })`), der Einstiegspunkt (`app.ts`) reicht die API
+  aus `wire<Modul>()` hinein. **Kein neues Feld in `RouteDeps`, keine neue Zeile in
+  `composition/legacy.ts`** — die Sperrklinke von `check:core-migration` vergleicht mit `origin/main`
+  und wird rot. Nie ein Import aus `features/<anderes>/`. Fehlt der Anteil → 501 statt stiller
+  Dummy-Implementierung (fail loud).
+- Das umgezogene Feature selbst registriert seine Routen über die eigene Fabrik
+  (`wire<Modul>().registerRoutes(app, ctx)` wie bei vcs), nie über `ctx.deps.<modul>`.
 
 ## 3. Fabrik und Deps-Typ (D4, `check:di`)
 - `create<Modul>Feature(ports)`: **genau ein** Parameter, Deps-Felder **nicht optional**, und das
@@ -45,8 +51,9 @@ apps/hub/src/composition/<modul>.ts   wire<Modul>(…) ruft die Fabrik (Regel 4 
   `no-circular` in `check:arch`. Facaden mit contracts-Typen ausschreiben, Optionstypen nach `api.ts`.
 
 ## 4. Verbraucher umhängen
-`apps/hub/src/app.ts` (Deps-Typ = Fassade), `composition/legacy.ts` (`wire<Modul>(…)` statt `new …`),
-`apps/hub/src/route-context.ts` (`RouteDeps` und ggf. `HubAppDeps` in `app.ts` — Test-App-Bauten sonst
+`apps/hub/src/app.ts` (Deps-Typ = Fassade), Verdrahtung nach `composition/<modul>.ts` (aus
+`composition/legacy.ts` heraus, nie hinein), `apps/hub/src/route-context.ts` (Felder des Moduls aus
+`RouteDeps` **entfernen**, nie hinzufügen; ggf. `HubAppDeps` in `app.ts` — Test-App-Bauten sonst
 „known properties"-Fehler), Routen (Facade aus `../application/api.ts`),
 `packages/core/src/index.ts` (Export-Zeile löschen), `apps/companion` / `apps/gateway-mcp` (Test-Importe).
 
@@ -56,7 +63,9 @@ apps/hub/src/composition/<modul>.ts   wire<Modul>(…) ruft die Fabrik (Regel 4 
   Kern-Persistenz am besten über `@ancientvoid/core` (Tests dürfen das).
 - **Regel 5 zählt nur Prüfungen unter `apps/hub/test/features/<modul>/`**: Routentests, die bisher in
   `apps/hub/test/modules/<anderes>/` lagen, mitnehmen (sonst „Tests 12 < 19").
-- Jeder umbenannte oder inhaltlich geänderte Testpfad in `.core-migration.json` → `testChanges` aufnehmen.
+- Regel 6 vergleicht Abdrücke, nicht Pfade: **Umbenennen und Verschieben brauchen keinen Eintrag.**
+  Nur eine Testdatei, die sich über Importe hinaus ändert, kommt in `.core-migration.json` →
+  `testChanges` — je Datei mit Grund im PR-Text (was geändert ist und warum).
 - Paketabhängigkeit folgt dem Code: solche Dependencies von `packages/core/package.json` nach
   `apps/hub/package.json` verschieben, sonst meldet `check:knip` „Unlisted dependencies" plus ungenutzte
   Exporte; danach einmal `npm install --no-audit --no-fund` im Worktree.
