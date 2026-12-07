@@ -14,9 +14,7 @@ import { registerIdentityRoutes } from "./features/identity/presentation/identit
 import { registerApprovalsRoutes } from "./features/approvals/presentation/approvals.routes.ts";
 import { registerSearchRoutes } from "./features/search/presentation/search.routes.ts";
 import { registerCodeRoutes } from "./features/code/presentation/code.routes.ts";
-import { registerGraphRoutes } from "./features/graph/presentation/graph.routes.ts";
 import { registerEntireRoutes } from "./features/entire/presentation/entire.routes.ts";
-import { registerReleaseNotesRoutes } from "./features/release-notes/presentation/release-notes.routes.ts";
 import { registerMockupsRoutes } from "./features/mockups/presentation/mockups.routes.ts";
 import { registerSwarmRoutes } from "./features/swarm/presentation/swarm.routes.ts";
 import { registerTeamPairingRoutes } from "./features/team/presentation/team.routes.ts";
@@ -33,8 +31,6 @@ import { registerAutomationsRoutes } from "./features/automations/presentation/a
 import { registerDeviceRoutes } from "./features/devices/presentation/device.routes.ts";
 import { registerClientReportRoutes } from "./features/diagnostics/presentation/client-report.routes.ts";
 
-import { registerAiMetricsRoutes } from "./features/aimetrics/presentation/aimetrics.routes.ts";
-import { registerHostMetricsRoutes } from "./features/hostmetrics/presentation/hostmetrics.routes.ts";
 import { registerInferenceRoutes } from "./features/inference/presentation/inference.routes.ts";
 import { registerStatisticsRoutes } from "./features/statistics/presentation/statistics.routes.ts";
 
@@ -55,9 +51,7 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerApprovalsRoutes(app, ctx);
   registerSearchRoutes(app, ctx);
   registerCodeRoutes(app, ctx);
-  registerGraphRoutes(app, ctx);
   registerEntireRoutes(app, ctx);
-  registerReleaseNotesRoutes(app, ctx);
   registerMockupsRoutes(app, ctx);
   registerSwarmRoutes(app, ctx);
   registerTeamPairingRoutes(app, ctx);
@@ -71,8 +65,6 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerDeviceRoutes(app, ctx);
   registerClientReportRoutes(app, ctx);
 
-  registerAiMetricsRoutes(app, ctx);
-  registerHostMetricsRoutes(app, ctx);
   registerInferenceRoutes(app, ctx);
   registerStatisticsRoutes(app, ctx);
   registerConnectionRoutes(app, ctx);

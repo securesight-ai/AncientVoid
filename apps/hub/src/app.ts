@@ -1,6 +1,6 @@
 import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { ActionDefinition } from "@ancientvoid/contracts";
-import type { HostMetricsService, Pforte, PlayerBridge, OperationStore,
+import type { Pforte, OperationStore,
 } from "@ancientvoid/core";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { PushFacade } from "./features/push/application/api.ts";
@@ -28,6 +28,7 @@ import { wireObservability } from "./composition/observability.ts";
 import { registerRoutes } from "./routes.ts";
 import { wireVcs } from "./composition/vcs.ts";
 import { wireGitGraph } from "./composition/git-graph.ts";
+import { wireGraph } from "./composition/graph.ts";
 import { registerLocalFileRoutes } from "./features/attachments/presentation/local-files.routes.ts";
 import { registerAttachmentRoutes } from "./features/attachments/presentation/attachments.routes.ts";
 import { registerPushRoutes } from "./features/push/presentation/push.routes.ts";
@@ -42,6 +43,9 @@ import { registerDesktopRoutes } from "./features/desktop/presentation/desktop.r
 import { policyHook } from "./platform/policy.ts";
 import { wireFleet } from "./composition/fleet.ts";
 import { wireBrowser, type BrowserService } from "./composition/browser.ts";
+import { wireHostMetrics, type HostMetricsService } from "./composition/hostmetrics.ts";
+import { wireAiMetrics, type AiMetricsSampler } from "./composition/aimetrics.ts";
+import { wireReleaseNotes } from "./composition/release-notes.ts";
 import type { FleetApi } from "./features/fleet/application/ports.ts";
 import { registerFleetProxy } from "./features/fleet/presentation/fleet-proxy.ts";
 import { createTailHandler } from "./features/sessions/presentation/ws.ts";
@@ -69,6 +73,8 @@ export interface SessionsHttpRegistration {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- opaque; Composition liefert die echte Klasse
   registerWs(app: FastifyInstance, opts: { tokens: TokenServiceApi; metrics?: HubMetrics }): any;
 }
+
+import type { PlayerBridge } from "./features/player/application/api.ts";
 
 export interface HubAppDeps {
   /** T7.10: attachments and hub settings (Gemini key). */
@@ -192,6 +198,10 @@ export interface HubAppDeps {
   /** EPIC-P81 (ADR-0117): Host-Metriken; ohne Angabe leere Host-Liste. */
   hostMetrics?: HostMetricsService;
   hostMetricsMergePeers?: boolean;
+  /** EPIC-P59 (ADR-0078): Sampler für die Metrik-Seite; ohne Angabe leere Quelle-Liste. */
+  aimetrics?: AiMetricsSampler;
+  /** Peer-Reports mergen (Default true, wenn aiMetrics gesetzt). */
+  aimetricsMergePeers?: boolean;
   /** Tests only: where the request log goes (default stdout). */
   logStream?: { write(message: string): void };
 }
@@ -275,6 +285,11 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   wireVcs().registerRoutes(app, createRouteContext(routeDeps));
   wireGitGraph().registerRoutes(app, createRouteContext(routeDeps));
   wireBrowser({ service: deps.browser }).registerRoutes(app, createRouteContext(routeDeps));
+  wireHostMetrics({ service: deps.hostMetrics, mergePeers: deps.hostMetricsMergePeers !== false, peers: fleet.api }).registerRoutes(app);
+  wireAiMetrics({ sampler: deps.aimetrics, mergePeers: deps.aimetricsMergePeers ?? false, peers: fleet.api, selfLabel: deps.hostLabel ?? hostId }).registerRoutes(app);
+  wireReleaseNotes({ sessions: deps.session, projectRoots }).registerRoutes(app);
+  // EPIC-P106 T106.75: graph bindet seinen Hafen selbst — kein Feld in RouteDeps (Sperrklinke).
+  wireGraph().registerRoutes(app, createRouteContext(routeDeps));
   if (deps.vault) {
     deps.vault.registerRoutes(app, {
       callerLabel(req) {
