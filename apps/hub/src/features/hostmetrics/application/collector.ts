@@ -4,7 +4,7 @@ import { collectProc } from "./proc.ts";
 import { collectNvidia, collectAmdGpu } from "./gpu.ts";
 import { collectRapl } from "./rapl.ts";
 import { collectFilesystems } from "./filesystems.ts";
-import { createRates } from "./rates.ts";
+import { createRates } from "../domain/rates.ts";
 import type { HostCollectorDeps, SourceContext } from "./types.ts";
 
 export interface HostCollector {

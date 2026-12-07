@@ -1,7 +1,7 @@
 import { COMPONENT_POWER_KEY, type HostMetricRange, type HostMetricsDetail, type HostMetricsHistory, type HostMetricsHost, type HostMetricsSample } from "@ancientvoid/contracts";
 import type { HostCollector } from "./collector.ts";
-import type { HostMetricsHistoryStore } from "./history.ts";
-import { summarizeHost } from "./summary.ts";
+import type { HostMetricsHistoryPort } from "./ports.ts";
+import { summarizeHost } from "../domain/summary.ts";
 
 export interface HostMetricsSource {
   id: string;
@@ -32,7 +32,7 @@ interface State {
 
 export function createHostMetricsService(options: {
   sources: HostMetricsSource[];
-  history: HostMetricsHistoryStore;
+  history: HostMetricsHistoryPort;
   nowMs(): number;
   logger: { warn(message: string, fields?: Record<string, unknown>): void };
 }): HostMetricsService {

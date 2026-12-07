@@ -31,7 +31,6 @@ export * from "./modules/swarm/index.ts";
 
 export * from "./modules/team/index.ts";
 export * from "./modules/aimetrics/index.ts";
-export * from "./modules/hostmetrics/index.ts";
 export * from "./modules/inference/index.ts";
 export * from "./modules/scan/index.ts";
 export * from "./modules/release-notes/index.ts";

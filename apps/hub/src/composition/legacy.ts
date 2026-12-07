@@ -90,8 +90,8 @@ import { createHubApp } from "../app.ts";
 import { ForgeService } from "../features/forge/presentation/forge-service.ts";
 import { createHubAutomationService } from "../features/automations/presentation/automations-service.ts";
 import { ExternalJobsService } from "../features/automations/presentation/external-jobs.ts";
-import { nvidiaSmi, sshProbe, statfsBytes } from "../features/hostmetrics/presentation/probes.ts";
-import { createAiMetricsSampler, createHostCollector, createHostMetricsService, createSshHostCollector, HostMetricsHistoryStore, localFiles, createInferenceTracker, type HostMetricsService, createPforte, type AiMetricsSamplerServer, type InferenceEngineConfig, type InferenceTracker } from "@ancientvoid/core";
+import { wireHostMetricsService } from "./hostmetrics.ts";
+import { createAiMetricsSampler, createInferenceTracker, createPforte, type AiMetricsSamplerServer, type InferenceEngineConfig, type InferenceTracker } from "@ancientvoid/core";
 import { StatisticsService } from "../features/statistics/presentation/statistics.service.ts";
 import { createPermissionBridge } from "../features/approvals/presentation/permission-bridge.ts";
 import { detectLocalShells, mergeLocalShells } from "../features/terminal/presentation/local-shells.ts";
@@ -526,42 +526,8 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // dem Hub bekannten Modell-Server; Secrets nur als Dateireferenz (ADR-0011).
   const keyFile = (file: string | undefined) => (file ? resolve(file.replace(/^~(?=\/)/, homedir())) : undefined);
   let aimetrics: ReturnType<typeof createAiMetricsSampler> | undefined;
-  // EPIC-P81 (ADR-0117): Host-Metriken — eigener Host plus Hosts ohne Hub.
-  const hostMetrics = config.hostMetrics.enabled ? startableHostMetrics() : undefined;
-  function startableHostMetrics(): HostMetricsService | undefined {
-    const path = resolve(dataDir, "hostmetrics.db");
-    let history: HostMetricsHistoryStore;
-    try {
-      history = new HostMetricsHistoryStore(path);
-    } catch (err) {
-      // Monitoring darf den Hub nicht am Start hindern (AC-P81-4).
-      logger.error("host metrics disabled: history unavailable", { path, error: String(err) });
-      return undefined;
-    }
-    if (history.recoveredFrom) logger.error("host metrics history was corrupt and has been set aside", { path: history.recoveredFrom });
-    const nowMs = () => Date.now();
-    return createHostMetricsService({
-      history,
-      nowMs,
-      logger,
-      sources: [
-        {
-          id: config.hostId ?? toHostId(hostname()),
-          label: config.hostLabel ?? hostname(),
-          kind: "hub",
-          intervalSec: config.hostMetrics.intervalSec,
-          collector: createHostCollector({ files: localFiles(), nowMs, nvidiaSmi, statfs: statfsBytes }),
-        },
-        ...config.hostMetrics.sshHosts.map((h) => ({
-          id: h.id,
-          label: h.label ?? h.id,
-          kind: "ssh" as const,
-          intervalSec: h.intervalSec,
-          collector: createSshHostCollector({ nowMs, run: () => sshProbe(h.target, keyFile(h.identityFile)) }),
-        })),
-      ],
-    });
-  }
+  // EPIC-P81 (ADR-0117): Host-Metriken — eigener Host plus Hosts ohne Hub (composition/hostmetrics.ts).
+  const hostMetrics = wireHostMetricsService(config, { dataDir, keyFile, logger });
   let inference: InferenceTracker | undefined;
   if (config.aiMetrics) {
     const servers: AiMetricsSamplerServer[] = config.aiMetrics.servers.map((s) => ({

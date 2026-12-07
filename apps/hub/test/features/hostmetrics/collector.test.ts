@@ -3,7 +3,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { HostMetricsSample } from "@ancientvoid/contracts";
-import { createHostCollector, localFiles, sumComponentPower, type HostCollectorDeps } from "../../src/modules/hostmetrics/index.ts";
+import { createHostCollector } from "../../../src/features/hostmetrics/application/collector.ts";
+import type { HostCollectorDeps } from "../../../src/features/hostmetrics/application/types.ts";
+import { sumComponentPower } from "../../../src/features/hostmetrics/domain/power.ts";
+import { localFiles } from "../../../src/features/hostmetrics/infrastructure/local-files.ts";
 
 /** EPIC-P81 T81.4 (ADR-0117): Sammler gegen einen Fixture-Baum, ohne echte Gerätedaten. */
 

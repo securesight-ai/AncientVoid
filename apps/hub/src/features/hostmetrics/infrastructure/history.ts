@@ -1,7 +1,7 @@
 import { renameSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { COMPONENT_POWER_KEY, type HostMetricRange, type HostMetricsDay, type HostMetricsHistory, type HostMetricsSample } from "@ancientvoid/contracts";
-import { sumComponentPower } from "./power.ts";
+import { sumComponentPower } from "../domain/power.ts";
 
 const MINUTE = 60_000;
 const QUARTER = 15 * MINUTE;

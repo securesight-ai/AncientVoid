@@ -1,7 +1,7 @@
 import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { TeamPairingService } from "./features/team/presentation/team-pairing-service.ts";
 import type { FastifyRequest } from "fastify";
-import type { AccessWatch, AdapterRegistry, AiMetricsSampler, ApprovalService, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HostMetricsService, HubDatabase, InferenceTracker, MainSyncSettingsService, OperationStore, ProbeRunner, ReviewStore, ScanService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AccessWatch, AdapterRegistry, AiMetricsSampler, ApprovalService, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, InferenceTracker, MainSyncSettingsService, OperationStore, ProbeRunner, ReviewStore, ScanService, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { CommandsApi } from "./features/commands/application/api.ts";
 import type { SkillsApi } from "./features/skills/application/api.ts";
 import type { SkillOrAgent } from "@ancientvoid/contracts";
@@ -36,7 +36,7 @@ export interface CollectHealthInput {
   memory?: () => HubMemoryCheck;
 }
 
-export interface FleetPeerAddress {
+interface FleetPeerAddress {
   hostId: string;
   url: string;
   token: string;
@@ -162,9 +162,6 @@ export interface RouteDeps {
   fleet?: FleetPeers;
   /** Peer-Reports mergen (Default true, wenn aiMetrics gesetzt). */
   aimetricsMergePeers?: boolean;
-  /** EPIC-P81 (ADR-0117): Host-Metriken; ohne Angabe leere Host-Liste. */
-  hostMetrics?: HostMetricsService;
-  hostMetricsMergePeers?: boolean;
 }
 
 /**

@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { COMPONENT_POWER_KEY, type HostMetricsSample } from "@ancientvoid/contracts";
-import { createHostMetricsService, HostMetricsHistoryStore } from "../../src/modules/hostmetrics/index.ts";
+import { createHostMetricsService } from "../../../src/features/hostmetrics/application/service.ts";
+import { HostMetricsHistoryStore } from "../../../src/features/hostmetrics/infrastructure/history.ts";
 
 /** EPIC-P81 T81.6 (ADR-0117 §5): Verlauf, Energie, Wiederherstellung. */
 

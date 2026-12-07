@@ -1,5 +1,4 @@
-import { readFile, readdir, realpath } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { basename } from "node:path";
 
 /** Lesender Zugriff auf einen Host-Baum: lokal über node:fs, beim NAS über einen Abzug. */
 export interface HostFiles {
@@ -8,33 +7,6 @@ export interface HostFiles {
   list(dir: string): Promise<string[]>;
   /** Name des Geräts hinter einem sysfs-Link, z. B. `0000:2d:00.0`. */
   linkName(path: string): Promise<string | null>;
-}
-
-export function localFiles(root = "/"): HostFiles {
-  return {
-    async read(path) {
-      try {
-        return { text: (await readFile(join(root, path), "utf8")).trim(), denied: false };
-      } catch (err) {
-        const code = (err as { code?: string }).code;
-        return { text: null, denied: code === "EACCES" || code === "EPERM" };
-      }
-    },
-    async list(dir) {
-      try {
-        return (await readdir(join(root, dir))).sort();
-      } catch {
-        return [];
-      }
-    },
-    async linkName(path) {
-      try {
-        return basename(await realpath(join(root, path)));
-      } catch {
-        return null;
-      }
-    },
-  };
 }
 
 /** Ein Abzug kennt nur die Dateien, die der fremde Host geschickt hat. */

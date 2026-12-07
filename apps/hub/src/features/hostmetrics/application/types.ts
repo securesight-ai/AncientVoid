@@ -1,6 +1,6 @@
 import type { HostMetricPoint } from "@ancientvoid/contracts";
 import type { HostFiles } from "./files.ts";
-import type { Rates } from "./rates.ts";
+import type { Rates } from "../domain/rates.ts";
 
 export interface HostCollectorDeps {
   files: HostFiles;

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { createSshHostCollector } from "../../src/modules/hostmetrics/index.ts";
+import { createSshHostCollector } from "../../../src/features/hostmetrics/application/ssh-host.ts";
 
 /** EPIC-P81 T81.8: NAS-Abzug — gleiche Auswertung wie lokal, Form anonymisiert. */
 const dump = (busy: number) =>
@@ -44,7 +44,7 @@ describe("SSH-Host", () => {
   });
 
   it("das Kommando schreibt nichts und liest keine Seriennummern (AC-P81-9)", () => {
-    const script = readFileSync(new URL("../../../../scripts/host-monitoring-probe.sh", import.meta.url), "utf8").replace(/^#.*$/gm, "");
+    const script = readFileSync(new URL("../../../../../scripts/host-monitoring-probe.sh", import.meta.url), "utf8").replace(/^#.*$/gm, "");
     expect(script).not.toMatch(/>|\bsudo\b|\brm\b|serial|\/address|\$1|SSH_ORIGINAL_COMMAND/);
   });
 });
