@@ -8,6 +8,13 @@ import { z } from "zod";
  */
 export const COMPANION_TOKEN_PREFIX = "companion:";
 
+/** ADR-0148: a kiosk companion has its own scope, separate from desktop control. */
+export const KIOSK_COMPANION_CAPABILITY = "companion.kiosk";
+
+export function isKioskCompanion(label: string, capabilities: readonly string[]): boolean {
+  return label.startsWith(COMPANION_TOKEN_PREFIX) && capabilities.includes(KIOSK_COMPANION_CAPABILITY);
+}
+
 /** The companion's own routes — the only ones its token reaches. */
 export function companionTokenAllows(path: string): boolean {
   return path.startsWith("/api/desktop/companion/");
