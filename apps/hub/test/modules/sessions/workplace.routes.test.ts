@@ -112,4 +112,18 @@ describe("hub routes — Arbeitsort (EPIC-P38)", () => {
     expect(def.statusCode).toBe(201);
     expect(def.json().workspaceMode).toBe("worktree");
   });
+
+  it("BUG-0362: als bare markierter Checkout — Vorschau und Start nennen die Ursache statt „kein Git“", async () => {
+    await execFileAsync("git", ["-C", repo, "config", "core.bare", "true"]);
+    try {
+      const preview = await call("GET", `/api/workspace/preview?project=${encodeURIComponent(repo)}`);
+      expect(preview.statusCode).toBe(422);
+      expect(preview.json().error).toMatch(/core\.bare false/);
+      const start = await call("POST", "/api/sessions", { adapter: "p38-routes", project: repo });
+      expect(start.statusCode).toBe(422);
+      expect(start.json().error).toMatch(/core\.bare false/);
+    } finally {
+      await execFileAsync("git", ["-C", repo, "config", "core.bare", "false"]);
+    }
+  });
 });
