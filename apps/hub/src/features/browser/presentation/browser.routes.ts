@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { BrowserAction, BrowserFeedbackInput, BrowserTestCase } from "@ancientvoid/contracts";
-import { BrowserError, composeBrowserFeedback } from "@ancientvoid/core";
 import type { RouteContext } from "../../../route-context.ts";
+import type { BrowserApi } from "../application/api.ts";
+import { BrowserError } from "../domain/errors.ts";
+import { composeBrowserFeedback } from "../domain/feedback.ts";
 
 /**
  * EPIC-P39 (ADR-0059): Browser-Arbeitsplatz je Session. Alles Schreibende ist Menschen-Eingabe: der Agent-Pfad
@@ -11,9 +13,8 @@ import type { RouteContext } from "../../../route-context.ts";
  */
 const HTTP: Record<string, number> = { unavailable: 503, quota: 429, blocked: 403, closed: 409, not_found: 404, busy: 409, failed: 502 };
 
-export function registerBrowserRoutes(app: FastifyInstance, ctx: RouteContext): void {
+export function registerBrowserRoutes(app: FastifyInstance, ctx: RouteContext, browser: BrowserApi | null): void {
   const { deps, callerLabel } = ctx;
-  const browser = deps.browser;
   if (!browser) {
     app.get("/api/sessions/:id/browser", async (_req, reply) => reply.code(501).send({ error: "Der Browser-Arbeitsplatz ist auf diesem Hub nicht eingerichtet." }));
     return;

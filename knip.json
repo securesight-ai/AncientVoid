@@ -42,6 +42,9 @@
       ]
     },
     "apps/pwa": {
+      "entry": [
+        "src/app/demo-main.ts"
+      ],
       "ignoreDependencies": [
         "@fontsource/*"
       ]

@@ -15,8 +15,8 @@ import type {
   HubNotification,
   NormalizedEvent,
   NotificationAction,
-  NotificationLevel,
-  NotificationMessageKey,
+  NotificationDraft,
+
   RunEstimate,
   SecretHold,
   SessionRecord,
@@ -36,7 +36,7 @@ import type {
   OperationsJournal,
   WorkspaceDienste,
   WorkspaceGefaltet,
-  WorkspaceLaufzeit,
+  WorkspaceLaufzeit
 } from "./workspace-ports.ts";
 import type { Clock } from "../domain/clock.ts";
 
@@ -110,17 +110,10 @@ export interface TitleModelConfig {
   pforte?: InferenzPforte | undefined;
 }
 
-/** Entwurf einer Hub-Benachrichtigung (EPIC-P106 T106.4; erfüllt von notifications). */
-export interface NotificationDraft {
-  level: NotificationLevel;
-  title: string;
-  detail: string | null;
-  kind: string;
-  messageKey?: NotificationMessageKey;
-  params?: Record<string, string | number>;
-}
-
 /** Ergebnisse eines Zugs sammeln und sichern (EPIC-P92; erfüllt von artifacts). */
+/** Die Form liegt in contracts (T106.56) — sessions nutzt sie als Hafen-Signatur. */
+export type { NotificationDraft } from "@ancientvoid/contracts";
+
 export interface ArtifactSammler {
   collect(input: {
     root: string;

@@ -1,7 +1,8 @@
 import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { TeamPairingService } from "./features/team/presentation/team-pairing-service.ts";
 import type { FastifyRequest } from "fastify";
-import type { AccessWatch, AdapterRegistry, AiMetricsSampler, ApprovalService, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HostMetricsService, HubDatabase, InferenceTracker, MainSyncSettingsService, OperationStore, ProbeRunner, ReviewStore, ScanService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AttachmentApi } from "./features/attachments/application/api.ts";
+import type { AccessWatch, AdapterRegistry, ApprovalService, AutomationService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, InferenceTracker, MainSyncSettingsService, OperationStore, ProbeRunner, ScanService, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { CommandsApi } from "./features/commands/application/api.ts";
 import type { SkillsApi } from "./features/skills/application/api.ts";
 import type { SkillOrAgent } from "@ancientvoid/contracts";
@@ -36,7 +37,7 @@ export interface CollectHealthInput {
   memory?: () => HubMemoryCheck;
 }
 
-export interface FleetPeerAddress {
+interface FleetPeerAddress {
   hostId: string;
   url: string;
   token: string;
@@ -48,10 +49,12 @@ interface FleetPeers {
 }
 
 /** What the HTTP modules get from the hub (ADR-0020). */
+import type { ReviewStore } from "./features/reviews/application/api.ts";
+
 export interface RouteDeps {
   pwaDir?: string;
   /** T7.10: uploaded files (optional — a hub without them refuses attachment ids). */
-  attachments?: AttachmentStore;
+  attachments?: AttachmentApi;
   /** EPIC-P97 (ADR-0137): the secrets file; without it the route answers 501. */
   access?: { state(): AccessState };
   accessWatch?: AccessWatch;
@@ -122,8 +125,6 @@ export interface RouteDeps {
   trust?: ProjectTrustPort;
   /** EPIC-P106 T106.43: Diagnoseverfahren des Features `diagnostics`. */
   diagnostics: DiagnosticsApi;
-  /** EPIC-P39 (ADR-0059): Browser-Arbeitsplatz; ohne Angabe 501. */
-  browser?: BrowserService;
   /** EPIC-P42 (ADR-0067): Android-Testgeräte; ohne Angabe 501. */
   devices?: DeviceService;
   /** EPIC-P37 (ADR-0056): Forge-Dienst (GitLab im Session-Kontext) — ohne
@@ -149,8 +150,6 @@ export interface RouteDeps {
   swarm?: HubSwarm;
   /** EPIC-P83 (ADR-0118 §7): Kopplungsdienst — nur mit `team.listen` vorhanden. */
   teamPairing?: TeamPairingService;
-  /** EPIC-P59 (ADR-0078): Sampler für die Metrik-Seite; ohne Angabe leere Quelle-Liste. */
-  aimetrics?: AiMetricsSampler;
   /** EPIC-P79 (ADR-0125): Tracker für die Token-Tempo-Seite. */
   inference?: InferenceTracker;
   /** Suche (Nachschärfe 2026-11-22): Volltextindex über die Sessiontexte.
@@ -161,11 +160,6 @@ export interface RouteDeps {
   statistics?: StatisticsService;
   /** EPIC-P59 Nachtrag: Peer-Liste für Merge in GET /api/aimetrics. */
   fleet?: FleetPeers;
-  /** Peer-Reports mergen (Default true, wenn aiMetrics gesetzt). */
-  aimetricsMergePeers?: boolean;
-  /** EPIC-P81 (ADR-0117): Host-Metriken; ohne Angabe leere Host-Liste. */
-  hostMetrics?: HostMetricsService;
-  hostMetricsMergePeers?: boolean;
 }
 
 /**

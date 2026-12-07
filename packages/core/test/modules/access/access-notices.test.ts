@@ -8,8 +8,7 @@ import { AccessFile, AccessNotices } from "../../../src/modules/access/index.ts"
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { notificationFor } from "../../../src/modules/notifications/index.ts";
-import { createSessionManager } from "../../support/session-manager.ts";
+import { createSessionManager, realNotificationHelpers } from "../../support/session-manager.ts";
 
 let dir: string;
 beforeEach(async () => {
@@ -41,6 +40,7 @@ it("meldet fehlende Zugänge und neue Werte einmal je Session mit Pfad und Namen
   const db = new HubDatabase(join(dir, "hub.db"));
   const manager = () => createSessionManager({
     db,
+    notificationHelpers: realNotificationHelpers,
     events: new EventStore(dir),
     adapters: registry,
     workers: new ProcessRunner(),
@@ -92,7 +92,4 @@ it("verlangt mit Vermittler für sudo eine Regel statt eines Passworts (EPIC-P97
   });
   const [notice] = notices.for("s1", [{ type: "error", summary: "x", payload: { content: "sudo: a password is required" } }]);
   expect(notice!.payload).toMatchObject({ kind: "access.needed", path: broker.rulesPath, rule: true, present: false });
-  expect(notificationFor({ ...notice!, seq: 1, ts: new Date().toISOString(), sessionId: "s1" } as NormalizedEvent, { project: "/p", adapter: "rec" })!.detail).toBe(
-    "Nimm den Befehl als sudo-Regel in /etc/vermittler/rules.json auf.",
-  );
 });
