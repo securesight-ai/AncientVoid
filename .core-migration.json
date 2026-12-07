@@ -81,6 +81,8 @@
     "packages/core/test/modules/artifacts/collect.test.ts",
     "packages/core/test/modules/artifacts/snapshot.test.ts",
     "packages/core/test/modules/artifacts/turn-end.test.ts",
+    "packages/core/test/modules/attachments/extract-bomb.test.ts",
+    "packages/core/test/modules/attachments/extract.test.ts",
     "packages/core/test/modules/commands/commands.test.ts",
     "packages/core/test/modules/desktop/desktop.test.ts",
     "packages/core/test/modules/diagnostics/diagnostics.test.ts",

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { strToU8, zipSync } from "fflate";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, AttachmentStore, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
@@ -12,6 +12,9 @@ import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { extractText } from "@ancientvoid/core";
+import type { AttachmentApi } from "../../../src/features/attachments/application/api.ts";
+import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
 
 
 /**
@@ -37,7 +40,7 @@ describe("Byte-Parität Anhänge ↔ Arbeitsordner (EPIC-P92 T92.6)", () => {
   let sessions: SessionManager;
   let token: string;
   let agentToken: string;
-  let attachments: AttachmentStore;
+  let attachments: AttachmentApi;
 
   const get = (url: string, headers: Record<string, string> = {}, tok = token) => app.inject({ method: "GET", url, headers: { authorization: `Bearer ${tok}`, ...headers } });
   const upload = async (bytes: Buffer, name: string, typ: string, tok = token): Promise<{ status: number; id: string | undefined }> => {
@@ -59,7 +62,7 @@ describe("Byte-Parität Anhänge ↔ Arbeitsordner (EPIC-P92 T92.6)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    attachments = new AttachmentStore(db, join(dir, "data", "attachments"));
+    attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "data", "attachments"), extractOptions: () => ({}), extractor: { extractText } }).api;
     app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], attachments, settings: new SettingsStore(db) });
   });
 

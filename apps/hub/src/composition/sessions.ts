@@ -3,6 +3,7 @@
  * Hier und nur hier: Ports → SessionsService; Feature-Presentation; Freigabe-Rückweg;
  * SessionContext/SessionAuth für andere Features (E2 shared/session).
  */
+import type { AttachmentApi } from "../features/attachments/application/api.ts";
 import { fileURLToPath } from "node:url";
 import { createSessionCollaborators } from "./session-collaborators.ts";
 import { wireObservability } from "./observability.ts";
@@ -17,7 +18,6 @@ import {
   OperationStore,
   SessionsService,
   shellWord,
-  type AttachmentStore,
   type AdapterRegistry,
   type ApprovalService,
   type EventStore,
@@ -55,7 +55,7 @@ export interface WireSessionsInput {
   toolPermissions: ToolGate;
   aiTitles: PlannerModelConfig | null;
   notifier: (n: HubNotification) => unknown;
-  artifactStorage?: { dataDir: string; attachments: AttachmentStore };
+  artifactStorage?: { dataDir: string; attachments: AttachmentApi };
   accessFile?: NonNullable<SessionManagerOptions["access"]>["file"];
 }
 

@@ -8,8 +8,7 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AccessWatch, AdapterRegistry, ApprovalService, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, LoopRegistry, MainSyncSettingsService, ProbeRunner, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
-import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
+import type { AccessWatch, AdapterRegistry, ApprovalService, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, LoopRegistry, MainSyncSettingsService, ProbeRunner, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
 import { wireCommands } from "./composition/commands.ts";
 import { wireSkills } from "./composition/skills.ts";
 import { wireDiagnostics } from "./composition/diagnostics.ts";
@@ -17,7 +16,7 @@ import type { DiagnosticsApi, ProjectTrustPort } from "./features/diagnostics/ap
 import type { PlannerModelConfig } from "./features/commands/application/model.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
-import { discoverProjects } from "@ancientvoid/core";
+import { discoverProjects, mimeOf } from "@ancientvoid/core";
 import type { AccessState, HubMetrics, DiscoverySource } from "@ancientvoid/contracts";
 import { REDACT_LOG_KEYS, DEFAULT_HOST_ID } from "@ancientvoid/contracts";
 import type { WebAuthnConfig } from "./features/identity/presentation/webauthn.ts";
@@ -30,6 +29,7 @@ import { wireVcs } from "./composition/vcs.ts";
 import { wireGitGraph } from "./composition/git-graph.ts";
 import { wireGraph } from "./composition/graph.ts";
 import { registerLocalFileRoutes } from "./features/attachments/presentation/local-files.routes.ts";
+import type { AttachmentApi } from "./features/attachments/application/api.ts";
 import { registerAttachmentRoutes } from "./features/attachments/presentation/attachments.routes.ts";
 import { registerPushRoutes } from "./features/push/presentation/push.routes.ts";
 import { registerSttRoutes, type SttConfig } from "./features/voice/presentation/stt.routes.ts";
@@ -76,7 +76,7 @@ import type { ReviewStore } from "./features/reviews/application/api.ts";
 
 export interface HubAppDeps {
   /** T7.10: attachments and hub settings (Gemini key). */
-  attachments?: AttachmentStore;
+  attachments?: AttachmentApi;
   settings?: SettingsStore;
   /** EPIC-P101 T101.14: verdrahtetes Vault-Feature; fehlt → 501. */
   vault?: VaultHttpRegistration;
@@ -297,7 +297,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
       app.put(path, async (_req, reply) => reply.code(501).send(msg));
     }
   }
-  if (deps.attachments && deps.settings) registerAttachmentRoutes(app, { attachments: deps.attachments, settings: deps.settings });
+  if (deps.attachments && deps.settings) registerAttachmentRoutes(app, { attachments: deps.attachments, settings: deps.settings, mimeOf });
   // Bild-Einfügen unter Linux: Bytes einer lokalen Bilddatei für den Composer.
   if (deps.attachments) registerLocalFileRoutes(app, { projectRoots });
   if (deps.push) registerPushRoutes(app, { push: deps.push, tokens: deps.tokens });
