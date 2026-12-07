@@ -6,6 +6,7 @@
 import { createDemoRouter, type DemoAnswer, type DemoRouter } from "../domain/router.ts";
 import type { Recording } from "../domain/recording.ts";
 import { createDemoState } from "../domain/state.ts";
+import type { DemoEvent } from "../domain/tour.ts";
 import recording from "./recording.json";
 
 const TOKEN_KEY = "ancientvoid.token";
@@ -151,11 +152,11 @@ function installTokenInMemory() {
   remove.call(localStorage, TOKEN_KEY);
 }
 
-/** Muss vor dem Import von `app/main.tsx` laufen. */
-export function installDemoHub(): void {
+/** Muss vor dem Import von `app/main.tsx` laufen. `onEvent` erhält Ereignisse des Demo-Zustands. */
+export function installDemoHub(onEvent?: (e: DemoEvent) => void): void {
   const rec = recording as Recording;
   const clock = () => Date.now();
-  const router = createDemoRouter(rec, location.origin, clock, createDemoState(rec, clock));
+  const router = createDemoRouter(rec, location.origin, clock, createDemoState(rec, clock, onEvent));
   const realFetch = globalThis.fetch.bind(globalThis);
 
   globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {

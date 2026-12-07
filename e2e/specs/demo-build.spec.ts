@@ -17,8 +17,14 @@ const BASE = "/play/app/ancientvoid/";
 const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
 
 let server: Server;
+let foreignHost: Server;
 let origin = "";
+let foreignOrigin = "";
 const outside: string[] = [];
+
+/** Elternseite wie Echoes: bettet die Demo ein und sammelt jede Nachricht aus dem Rahmen. */
+const hostPage = (demo: string) => `<!doctype html><meta charset="utf-8"><iframe id="f" src="${demo}" style="width:1200px;height:760px;border:0"></iframe>
+<script>window.msgs=[];addEventListener("message",(e)=>{if(e.source===document.getElementById("f").contentWindow)window.msgs.push({origin:e.origin,data:e.data})});</script>`;
 
 test.beforeAll(async () => {
   test.setTimeout(180_000);
@@ -27,6 +33,10 @@ test.beforeAll(async () => {
   }
   server = createServer((req, res) => {
     const path = new URL(req.url ?? "/", "http://x").pathname;
+    if (path === "/play/tour-host.html") {
+      res.writeHead(200, { "content-type": "text/html" }).end(hostPage(`${BASE}#/`));
+      return;
+    }
     if (!path.startsWith(BASE)) {
       outside.push(path);
       res.writeHead(404).end();
@@ -42,11 +52,21 @@ test.beforeAll(async () => {
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  // Fremder Ursprung (anderer Port): bettet dieselbe Demo ein, darf aber nichts hören.
+  foreignHost = createServer((_req, res) => {
+    res.writeHead(200, { "content-type": "text/html" }).end(hostPage(`${origin}${BASE}#/`));
+  });
+  await new Promise<void>((r) => foreignHost.listen(0, "127.0.0.1", r));
+  foreignOrigin = `http://127.0.0.1:${(foreignHost.address() as AddressInfo).port}`;
 });
 
 test.afterAll(() => {
   server?.close();
+  foreignHost?.close();
 });
+
+type Msg = { origin: string; data: { source: string; v: number; type: string; route?: string; name?: string; version?: string } };
+const messages = (page: Page) => page.evaluate(() => (window as unknown as { msgs: unknown[] }).msgs) as Promise<Msg[]>;
 
 async function openDemo(page: Page, route: string) {
   const foreign: string[] = [];
@@ -75,6 +95,11 @@ test.describe("Demo-Bündel ohne Hub (EPIC-P109) @tablet @desktop", () => {
     await expect(page.getByText(/^(approved|freigegeben|erlaubt)$/i).first()).toBeVisible();
     await page.screenshot({ path: test.info().outputPath("freigabe.png") });
 
+    if (test.info().project.name === "desktop") {
+      // Statusleiste liest denselben Demo-Zustand (Takt 3 s) — kein aufgezeichneter Zähler.
+      await expect(page.getByText(/^1 (Freigabe|approval) (offen|open)$/i)).toBeVisible({ timeout: 8_000 });
+    }
+
     await page.goto(`${origin}${BASE}#/`);
     await page.getByText("Draft a migration plan for the config format").first().click();
     await expect(page).toHaveURL(/#\/sessions\//);
@@ -91,5 +116,33 @@ test.describe("Demo-Bündel ohne Hub (EPIC-P109) @tablet @desktop", () => {
     expect(await page.evaluate(async () => (await navigator.serviceWorker?.getRegistrations?.())?.length ?? 0)).toBe(0);
     expect(await page.evaluate(() => Object.keys(localStorage).every((k) => !k.includes("token")))).toBe(true);
     expect(await page.evaluate(() => fetch("https://example.invalid/api/sessions").then((r) => r.status))).toBe(501);
+  });
+
+  test("T109.6: Tour-Signal an die Elternseite gleichen Ursprungs — Start, Routen, Ereignis, navigate", async ({ page }) => {
+    await page.goto(`${origin}/play/tour-host.html`);
+    const frame = page.frameLocator("#f");
+    await expect(frame.getByTestId("demo-banner")).toBeVisible();
+    await expect.poll(async () => (await messages(page)).map((m) => m.data.type)).toContain("ready");
+    // Echoes schickt die Demo auf eine Route …
+    await page.evaluate(() => (document.getElementById("f") as HTMLIFrameElement).contentWindow!.postMessage({ source: "echoes-tour", v: 1, type: "navigate", route: "#/freigaben" }, location.origin));
+    await expect.poll(async () => (await messages(page)).some((m) => m.data.type === "route" && m.data.route === "#/freigaben")).toBe(true);
+    // … und erfährt, dass dort entschieden wurde.
+    await frame.getByRole("button", { name: /^(Allow|Erlauben|Freigeben|Zulassen)$/ }).first().click();
+    await expect.poll(async () => (await messages(page)).some((m) => m.data.type === "event" && m.data.name === "approval.decided")).toBe(true);
+    const all = await messages(page);
+    expect(all.every((m) => m.origin === origin && m.data.source === "ancientvoid-demo" && m.data.v === 1)).toBe(true);
+    // Nur Routen-Muster, nie IDs oder Inhalte.
+    expect(JSON.stringify(all)).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
+  });
+
+  test("AC-P109-4: eine fremde Elternseite hört kein Tour-Signal und kann nicht navigieren", async ({ page }) => {
+    await page.goto(`${foreignOrigin}/`);
+    const frame = page.frameLocator("#f");
+    await expect(frame.getByTestId("demo-banner")).toBeVisible();
+    await page.evaluate(() => (document.getElementById("f") as HTMLIFrameElement).contentWindow!.postMessage({ source: "echoes-tour", v: 1, type: "navigate", route: "#/freigaben" }, "*"));
+    await page.waitForTimeout(1_500);
+    expect(await messages(page)).toEqual([]);
+    const child = page.frames().find((f) => f !== page.mainFrame());
+    expect(child?.url()).not.toContain("#/freigaben");
   });
 });

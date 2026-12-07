@@ -1,8 +1,9 @@
 import { defineConfig } from "vite";
 import preact from "@preact/preset-vite";
 import { execFileSync } from "node:child_process";
-import { renameSync, rmSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 
 /** Identitaet des Buendels einmal beim Laden der Konfiguration — version.json fuer den
  * Server und `__BUILD_SHA__` fuer die App muessen dieselbe Antwort meinen, sonst ist ein
@@ -38,6 +39,19 @@ const demoBuild = {
     if (!opts.dir) return;
     rmSync(join(opts.dir, "sw.js"), { force: true });
     renameSync(join(opts.dir, "demo.html"), join(opts.dir, "index.html"));
+    // T109.6: was gebaut wurde, mit Hash je Datei — Echoes importiert gepinnt und prüft nach.
+    const dir = opts.dir;
+    const files: Record<string, string> = {};
+    const walk = (d: string) => {
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        const p = join(d, e.name);
+        if (e.isDirectory()) walk(p);
+        else files[relative(dir, p).split("\\").join("/")] = createHash("sha256").update(readFileSync(p)).digest("hex");
+      }
+    };
+    walk(dir);
+    const manifest = { name: "ancientvoid-pwa-demo", tourProtocol: 1, commit: identity.sha, dirty: identity.dirty, builtAt: new Date().toISOString(), files: Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b))) };
+    writeFileSync(join(dir, "demo-manifest.json"), `${JSON.stringify(manifest, null, 1)}\n`);
   },
 };
 
