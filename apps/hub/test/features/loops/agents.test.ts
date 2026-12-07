@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { basicFeatures, type AdapterCapabilities, type LoopCapabilities } from "@ancientvoid/contracts";
-import type { RegisteredAdapter } from "../../../src/modules/harness/registry.ts";
-import { headlessCommand, loopAgents, withAgentCommand, withAgentOptions, type LoopAgent } from "../../../src/modules/loops/agents.ts";
+import type { RegisteredAdapter } from "@ancientvoid/core";
+import { headlessCommand, loopAgents, withAgentCommand, withAgentOptions, type LoopAgent } from "../../../src/features/loops/domain/agents.ts";
 
 /** ADR-0140: Standard-Agenten, Befehl nach Vorlage — die Live-belegten Formen vom 01.12.2026. */
 const claude: LoopAgent = { id: "claude", argv: ["claude", "-p", "--dangerously-skip-permissions", "{prompt}"], model: ["--model", "{model}"] };

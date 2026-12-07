@@ -1,5 +1,11 @@
 import type { LoopCapabilities, LoopOption } from "@ancientvoid/contracts";
-import type { RegisteredAdapter } from "../harness/registry.ts";
+
+// Die Form des Harness-Registers, strukturell kopiert: das Feature importiert nicht nach `core`,
+// die Komposition reicht das Register durch dieselbe Form (ADR-0146).
+interface HarnessAdapterEntry {
+  id: string;
+  capabilities: { headless?: { argv: string[]; model?: string[] } | undefined };
+}
 
 /**
  * ADR-0140: die Agenten hub-getriebener Loops (ralph-hub) kommen aus dem Katalog des Hubs —
@@ -15,8 +21,8 @@ export interface LoopAgent {
   model?: string[];
 }
 
-interface LoopAgentsSource {
-  list(): readonly RegisteredAdapter[];
+export interface LoopAgentsSource {
+  list(): readonly HarnessAdapterEntry[];
 }
 
 const LOOP_AGENT_OPTION = "agent";

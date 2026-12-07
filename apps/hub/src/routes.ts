@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { isProjectPathAllowed } from "@ancientvoid/core";
 import { createRouteContext, type RouteDeps } from "./route-context.ts";
 import { registerAccessRoutes } from "./features/access/presentation/access.routes.ts";
 import { registerSystemRoutes } from "./features/system/presentation/system.routes.ts";
@@ -58,7 +59,7 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerMockupsRoutes(app, ctx);
   registerSwarmRoutes(app, ctx);
   registerTeamPairingRoutes(app, ctx);
-  registerLoopsRoutes(app, ctx);
+  registerLoopsRoutes(app, ctx, { isProjectPathAllowed });
   registerFactoryRoutes(app, ctx);
   registerFabricRoutes(app, ctx);
   registerCommandRoutes(app, ctx, { commands: deps.commands, ...(deps.assistantModel ? { model: deps.assistantModel } : {}) });

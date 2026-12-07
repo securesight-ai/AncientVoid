@@ -8,7 +8,6 @@ export * from "./modules/harness/index.ts";
 export * from "./modules/approvals/index.ts";
 export * from "./modules/forge/index.ts";
 export * from "./modules/runs/index.ts";
-export * from "./modules/loops/index.ts";
 export * from "./modules/dark-factory/index.ts";
 export * from "./modules/fabric/index.ts";
 export * from "./modules/code/index.ts";

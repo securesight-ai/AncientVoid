@@ -2,7 +2,7 @@ import { win32 } from "node:path";
 import { realpath } from "node:fs/promises";
 import type { FastifyInstance } from "fastify";
 import { LOOP_ARG, loopAdapterId } from "@ancientvoid/contracts";
-import { isProjectPathAllowed, ensureProjectDir, toStartSpec } from "@ancientvoid/core";
+import { isProjectPathAllowed, ensureProjectDir } from "@ancientvoid/core";
 import type { RouteContext } from "../../../route-context.ts";
 
 const FACTORY_LOOP = "securesight-factory";
@@ -78,7 +78,7 @@ export function registerFactoryRoutes(app: FastifyInstance, ctx: RouteContext): 
               adapter: loopAdapterId(FACTORY_LOOP),
               project: root,
               title: `Factory-Beobachter · ${label}`.slice(0, 120),
-              args: { [LOOP_ARG]: toStartSpec({ ...loopSpec, options: { ...loopSpec.options, driver: driver.id } }, { project: root, goal }) },
+              args: { [LOOP_ARG]: ctx.loops.toStartSpec({ ...loopSpec, options: { ...loopSpec.options, driver: driver.id } }, { project: root, goal }) },
             },
             actor,
           );

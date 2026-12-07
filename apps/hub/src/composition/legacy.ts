@@ -26,6 +26,7 @@ import { wirePush } from "./push.ts";
 import { wireReviews } from "./reviews.ts";
 import { wireIdentity } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
+import { wireLoops } from "./loops.ts";
 import {
   MediaJobs,
   SettingsStore,
@@ -41,11 +42,6 @@ import {
   SessionTextIndex,
   WorktreeManager,
   createJsonLogger,
-  LoopRegistry,
-  loadLoops,
-  loopAsAdapter,
-  loopAgents,
-  internalLoopStarter,
   DarkFactory,
   DarkTriggers,
   FabricService,
@@ -221,32 +217,8 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     linkTrail: darkTrails(new EntireService({ root: resolve(dataDir, "entire-cwd"), log: (line) => logger.warn(line) })),
     log: (line) => logger.info(`dark factory: ${line}`),
   });
-  // EPIC-P19: Loops / Dark Factories. Jeder geladene Connector wird als interner Adapter `loop:<id>` registriert.
-  // ADR-0140: dieselbe Agentenquelle (Adapter mit Standardform für einen Zug ohne Menschen) für Katalog und Start.
-  const loops = new LoopRegistry(() => loopAgents(registry));
-  if (config.loops.length > 0) {
-    for (const error of await loadLoops(loops, config.loops, configPath)) logger.warn("loop not loaded", { error });
-  }
-  for (const info of loops.list()) {
-    const connector = loops.connector(info.id);
-    if (connector)
-      registry.register(
-        `loop:${connector.id}`,
-        () =>
-          loopAsAdapter(connector, {
-            stateDir: resolve(dataDir, "loops"),
-            // ADR-0113: Review-Sessions des eigenen Connectors — interne
-            // Session über den SessionManager (sichtbar in der PWA), Actor
-            // loop-review, nie in `dark`; loops.start bleibt für HTTP Menschen-only.
-            startSession: internalLoopStarter(connector.id, (spec, actor) => sessions.create(spec, actor)),
-            // ADR-0129: Not-Aus, Limits und Dedupe entscheidet der Hub.
-            dark: (sessionId) => darkFactory.gateFor(sessionId),
-            agents: () => loopAgents(registry),
-          }),
-        undefined,
-        `loop:${connector.id}`,
-      );
-  }
+  // EPIC-P19: Loops / Dark Factories — verdrahtet in composition/loops.ts (ADR-0146); ADR-0140: dieselbe Agentenquelle für Katalog und Start.
+  const loops = await wireLoops({ harness: registry, sessions: { create: (spec, actor) => sessions.create(spec, actor) }, darkFactory, registrations: config.loops, configPath, stateDir: resolve(dataDir, "loops"), log: (msg, fields) => logger.warn(msg, fields) });
   logger.info("adapters loaded", {
     adapters: registry.list().map((a) => `${a.id}@${a.adapter.version}`).join(", ") || "(none)",
   });

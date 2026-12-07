@@ -1,6 +1,6 @@
 import { LOOP_NEW } from "@ancientvoid/contracts";
 import type { LoopConnector, LoopInfo, LoopSpec, LoopStartSpec } from "@ancientvoid/contracts";
-import { withAgentOptions, type LoopAgent } from "./agents.ts";
+import { withAgentOptions, type LoopAgent } from "../domain/agents.ts";
 
 /**
  * Bekannte Loops (EPIC-P19). Sie stehen in der Auswahl, sobald dieser Katalog sie kennt; startbar werden sie
@@ -75,31 +75,31 @@ export class LoopRegistry {
     }
     return loop;
   }
-}
 
-/**
- * BUG-0335: wie eine Loop-Session heißt, die ohne Prompt-Text startet — nach ihrem Ziel: der Titel
- * des Dokuments aus der Liste des Loops („EPIC-P96 — Dark Fabric …“), sonst die Kennung mit dem
- * Loop („export-csv · ralph-hub“). Ohne Ziel-Option bleibt es beim bisherigen Namen; Läufe mit
- * Auftragstext heißen weiter nach dessen erster Zeile.
- */
-export async function loopSessionTitle(loops: LoopRegistry, spec: LoopSpec, project: string): Promise<string | undefined> {
-  const target = spec.options?.target?.trim();
-  if (!target) return undefined;
-  const connector = loops.connector(spec.id);
-  const listed = connector?.listTargets ? await connector.listTargets(project).catch(() => []) : [];
-  const title = listed.find((t) => t.id === target)?.label ?? `${target} · ${spec.id}`;
-  return title.slice(0, 120);
-}
+  /**
+   * BUG-0335: wie eine Loop-Session heißt, die ohne Prompt-Text startet — nach ihrem Ziel: der Titel
+   * des Dokuments aus der Liste des Loops („EPIC-P96 — Dark Fabric …"), sonst die Kennung mit dem
+   * Loop („export-csv · ralph-hub"). Ohne Ziel-Option bleibt es beim bisherigen Namen; Läufe mit
+   * Auftragstext heißen weiter nach dessen erster Zeile.
+   */
+  async sessionTitle(spec: LoopSpec, project: string): Promise<string | undefined> {
+    const target = spec.options?.target?.trim();
+    if (!target) return undefined;
+    const connector = this.connector(spec.id);
+    const listed = connector?.listTargets ? await connector.listTargets(project).catch(() => []) : [];
+    const title = listed.find((t) => t.id === target)?.label ?? `${target} · ${spec.id}`;
+    return title.slice(0, 120);
+  }
 
-/** Die Auswahl des Clients als Startvorgabe des Connectors; Voreinstellungen füllt der Connector selbst. */
-export function toStartSpec(spec: LoopSpec, base: { project: string; goal?: string | undefined }): LoopStartSpec {
-  return {
-    project: base.project,
-    ...(base.goal ? { goal: base.goal } : {}),
-    ...(spec.mode ? { mode: spec.mode } : {}),
-    ...(spec.orchestrator ? { orchestrator: spec.orchestrator } : {}),
-    options: { ...spec.options },
-  };
+  /** Die Auswahl des Clients als Startvorgabe des Connectors; Voreinstellungen füllt der Connector selbst. */
+  toStartSpec(spec: LoopSpec, base: { project: string; goal?: string | undefined }): LoopStartSpec {
+    return {
+      project: base.project,
+      ...(base.goal ? { goal: base.goal } : {}),
+      ...(spec.mode ? { mode: spec.mode } : {}),
+      ...(spec.orchestrator ? { orchestrator: spec.orchestrator } : {}),
+      options: { ...spec.options },
+    };
+  }
 }
 

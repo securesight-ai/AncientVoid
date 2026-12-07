@@ -1,7 +1,7 @@
 import { LOOP_ARG, LOOP_DARK_MODE, loopAdapterId, type LoopSessionStarter, type SessionSpec } from "@ancientvoid/contracts";
 
 /** Actor der Sessions, die ein Connector selbst startet (ADR-0113: Agent-Review). */
-export const LOOP_REVIEW_ACTOR = "loop-review";
+const LOOP_REVIEW_ACTOR = "loop-review";
 
 /**
  * Weitere Sessions desselben Connectors, über den SessionManager (sichtbar in

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { LoopStartSpec } from "@ancientvoid/contracts";
 import { createFakeLoopConnector, makeRecordingContext } from "@ancientvoid/adapter-testkit";
-import { loopAsAdapter } from "../../../src/modules/loops/loop-adapter.ts";
+import { loopAsAdapter } from "../../../src/features/loops/infrastructure/loop-adapter.ts";
 import { createHubLoop } from "./hub-loop.ts";
 
 const kinds = (events: { payload?: unknown }[]) => events.map((e) => (e.payload as { kind?: string })?.kind);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createFakeLoopConnector } from "@ancientvoid/adapter-testkit";
-import { LoopRegistry, NOT_CONFIGURED_REASON } from "../../../src/modules/loops/registry.ts";
+import { LoopRegistry, NOT_CONFIGURED_REASON } from "../../../src/features/loops/application/registry.ts";
 import { createHubLoop } from "./hub-loop.ts";
 
 describe("LoopRegistry: Standard-Agenten hub-getriebener Loops (ADR-0140)", () => {
