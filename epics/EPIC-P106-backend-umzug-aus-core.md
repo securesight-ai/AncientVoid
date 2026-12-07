@@ -439,6 +439,7 @@ Lauf dort mit „wartet auf Mensch“.
   - offen: `connections` (PR #854), `gatekeeper` (PR #868), `reviews` (PR #870) — je eine Kante
     zu `access` bzw. `push` ist über Häfen in `contracts` erschlossen, kein Feature importiert
     ein anderes.
+- [ ] **T106.72** Umzug `connections` (289 Z., 4 Testdateien, 22 Prüfungen) → `features/connections`; Hafen `SettingsStore`, Modellregister über `RouteContext` (D1), Composition `wireConnections`. · Umzug=connections → AC-P106-5/6/7/8
 
 #### Welle 3
 
