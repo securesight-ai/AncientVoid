@@ -1,6 +1,6 @@
 import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { ActionDefinition } from "@ancientvoid/contracts";
-import type { HostMetricsService, Pforte, PlayerBridge, OperationStore,
+import type { HostMetricsService, Pforte, OperationStore,
 } from "@ancientvoid/core";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { PushFacade } from "./features/push/application/api.ts";
@@ -31,6 +31,7 @@ import { wireGitGraph } from "./composition/git-graph.ts";
 import { wireConnections } from "./composition/connections.ts";
 import { registerHarnessRoutes } from "./features/harness/presentation/harness.routes.ts";
 import { registerUnwiredConnectionRoutes } from "./features/connections/presentation/connections.routes.ts";
+import { wireGraph } from "./composition/graph.ts";
 import { registerLocalFileRoutes } from "./features/attachments/presentation/local-files.routes.ts";
 import { registerAttachmentRoutes } from "./features/attachments/presentation/attachments.routes.ts";
 import { registerPushRoutes } from "./features/push/presentation/push.routes.ts";
@@ -71,6 +72,8 @@ export interface SessionsHttpRegistration {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- opaque; Composition liefert die echte Klasse
   registerWs(app: FastifyInstance, opts: { tokens: TokenServiceApi; metrics?: HubMetrics }): any;
 }
+
+import type { PlayerBridge } from "./features/player/application/api.ts";
 
 export interface HubAppDeps {
   /** T7.10: attachments and hub settings (Gemini key). */
@@ -288,6 +291,8 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
     registerHarnessRoutes(app, ctx,
       connections ? { models: connections.api.models, pi: connections.api } : {});
   }
+  // EPIC-P106 T106.75: graph bindet seinen Hafen selbst — kein Feld in RouteDeps (Sperrklinke).
+  wireGraph().registerRoutes(app, createRouteContext(routeDeps));
   if (deps.vault) {
     deps.vault.registerRoutes(app, {
       callerLabel(req) {

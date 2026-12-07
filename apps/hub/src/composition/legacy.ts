@@ -10,7 +10,7 @@ import { createHubSwarm } from "../features/swarm/presentation/index.ts";
 import { startTeamListener, type TeamListener } from "../features/team/presentation/team-listener.ts";
 import { TeamPairingService } from "../features/team/presentation/team-pairing-service.ts";
 import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
-import { wireObservability } from "./observability.ts";
+import { wireMemoryWatch } from "./observability.ts";
 import { chmodSync, mkdirSync, existsSync } from "node:fs";
 import { appendFile, readFile, readdir, mkdir, writeFile } from "node:fs/promises";
 import { homedir, hostname, loadavg, cpus, totalmem, freemem } from "node:os";
@@ -343,13 +343,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     accessFile: access,
   });
   // BUG-0074/0075: der Hub starb an Heap-OOM ohne Vorwarnung — Stufenwechsel stehen jetzt im Log und in /api/health.
-  wireObservability().watchMemory((check, previous) =>
-    logger[check.level === "critical" ? "error" : check.level === "warn" ? "warn" : "info"](`hub heap ${previous} → ${check.level}`, {
-      heapUsedMb: check.heapUsedMb,
-      heapLimitMb: check.heapLimitMb,
-      rssMb: check.rssMb,
-    }),
-  );
+  wireMemoryWatch(logger);
 
   // EPIC-P10.5 (ADR-0030): video analysis — local services first, Gemini
   // only for jobs that allow the cloud.

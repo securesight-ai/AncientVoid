@@ -94,6 +94,18 @@ async function sessionWithEvents(hub: TestHub): Promise<string> {
   return id;
 }
 
+/** Trefferprobe in der FAB-Mitte: kommt der Tipp beim FAB an oder bei etwas, das darüber liegt? */
+async function fabOnTop(page: Page, label: string): Promise<string[]> {
+  const onTop = await page.evaluate(() => {
+    const fab = document.querySelector<HTMLElement>("[data-nyx-fab]");
+    if (!fab || fab.hidden) return false;
+    const r = fab.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return hit !== null && hit.closest("[data-nyx-fab]") !== null;
+  });
+  return onTop ? [] : [`${label}: Nyx-FAB ist verdeckt oder versteckt`];
+}
+
 test.describe("Zoom-robuste Flächen (EPIC-P50)", () => {
   test.use({ hubOptions: { dummyAutoStop: 400 } });
   // Die Matrix lädt je Stufe neu (4 Zoom × 3 Schrift) — mehr Zeit als die 45 s eines Einzelfalls.
@@ -149,6 +161,22 @@ test.describe("Zoom-robuste Flächen (EPIC-P50)", () => {
     expect(html.overflow).toBe("hidden");
   });
 
+  test("BUG-0363: der Nyx-FAB bleibt bei jedem UI-Zoom im Fenster und über dem Dock", async ({ app, hub }) => {
+    await hub.createSession({ adapter: "dummy" });
+    await app.goto(`${hub.origin}/#/`);
+    const found = await sweep(
+      app,
+      () => expect(app.locator("[data-nyx-fab]")).toBeAttached(),
+      async (label) => {
+        const m = await measure(app, { fab: "[data-nyx-fab]", dock: ".dock-stack" });
+        const { fab, dock } = m.boxes;
+        const overDock = fab && dock && fab.bottom > dock.top + 1 ? [`${label}: Nyx-FAB-Unterkante ${Math.round(fab.bottom)} liegt im Dock (Oberkante ${Math.round(dock.top)})`] : [];
+        return [...inside(m, "fab", label), ...overDock, ...(await fabOnTop(app, label))];
+      },
+    );
+    expect(found).toEqual([]);
+  });
+
   test.describe("Desktop-Fläche", () => {
     test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -164,6 +192,33 @@ test.describe("Zoom-robuste Flächen (EPIC-P50)", () => {
         },
       );
       expect(found).toEqual([]);
+    });
+
+    test("BUG-0363: der Nyx-FAB bleibt bei jedem UI-Zoom vollständig im Fenster @desktop", async ({ app, hub }) => {
+      await hub.createSession({ adapter: "dummy" });
+      await app.goto(`${hub.origin}/#/`);
+      const found = await sweep(
+        app,
+        () => expect(app.locator("[data-nyx-fab]")).toBeAttached(),
+        async (label) => {
+          const m = await measure(app, { fab: "[data-nyx-fab]" });
+          return [...inside(m, "fab", label), ...(await fabOnTop(app, label))];
+        },
+      );
+      expect(found).toEqual([]);
+      // Ohne Neuladen: Strg 0 auf 100 %, Strg + dreimal auf 130 % — ein Zoomwechsel feuert kein resize.
+      await app.keyboard.press("Control+Digit0");
+      await expect(app.locator("html")).toHaveCSS("zoom", "1");
+      // Ein resize stellt den Default-Platz bei 100 % her (unten links, 32 px über dem Rand).
+      await app.setViewportSize({ width: 1439, height: 900 });
+      await app.setViewportSize({ width: 1440, height: 900 });
+      await expect(app.locator("[data-nyx-fab]")).toHaveCSS("top", "804px");
+      for (let i = 0; i < 3; i++) await app.keyboard.press("Control+Equal");
+      await expect(app.locator("html")).toHaveCSS("zoom", "1.3");
+      const live = await measure(app, { fab: "[data-nyx-fab]" });
+      expect([...inside(live, "fab", "live 130 %"), ...(await fabOnTop(app, "live 130 %"))]).toEqual([]);
+      // Nachgestellt wie beim Start: unten links, nicht an der alten 100-%-Stelle (sonst 1045 px).
+      expect(Math.round(live.boxes.fab!.bottom)).toBeGreaterThan(840);
     });
 
     test("Session-Popout: Fenster scrollt nie, Shell füllt das Fenster @desktop", async ({ app, hub, context }) => {

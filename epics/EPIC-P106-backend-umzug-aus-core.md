@@ -126,7 +126,7 @@ Treffer von `(?<![.\w$])expect\s*\(`. Zuordnung zum Modul `<m>`:
 
 | Aufruf | Grün, wenn |
 |---|---|
-| `check:core-migration` (in `verify` und im Gate je Aufgabe) | keine Obergrenze überschritten, jedes Modul ohne Quelle erfüllt 1–6, kein Modul außerhalb des Inventars |
+| `check:core-migration` (in `verify` und im Gate je Aufgabe) | keine Obergrenze überschritten, jedes Modul ohne Quelle erfüllt 1–6, kein Modul außerhalb des Inventars; **Sperrklinke** gegen `origin/main` (`--ref` wählt einen anderen Stand): Module, Kanten, Feature-Dateien mit core-Import, Felder in `RouteDeps` und Zeilen in `composition/legacy.ts` steigen nicht, core wächst um höchstens 50 Zeilen. Jeder gemergte Umzug senkt so die Latte für alle folgenden PRs |
 | `-- --moved <m>` | Modul `<m>` erfüllt 1–6 |
 | `-- --edges <m>` | Modul `<m>` importiert kein anderes core-Modul |
 | `-- --status` | immer; druckt „k von 47 Modulen umgezogen, n Zeilen noch in core“ und die offenen Module |
@@ -412,7 +412,7 @@ Lauf dort mit „wartet auf Mensch“.
 - [ ] **T106.53** Umzug `fabric` Teil 1 laut Schnittplan (domain und application). · Deps=Mensch:M4-fabric → AC-P106-6/7/8
 - [ ] **T106.54** Umzug `fabric` Teil 2 laut Schnittplan (infrastructure). → AC-P106-6/7/8
 - [ ] **T106.55** Umzug `fabric` Teil 3: presentation, Composition, Tests, Quelle löschen → `features/fabric`. · Umzug=fabric → AC-P106-5/6/7/8
-- [ ] **T106.73** Umzug `push` (202 Z., 2 Testdateien, 11 Prüfungen) → `features/push`; Häfen `PushDb`/`SettingsStore`/`ServerMessageRenderer`/`PushSender`, Versand-Näht in infrastructure, Composition `wirePush`. · Umzug=push → AC-P106-5/6/7/8
+- [x] **T106.73** Umzug `push` (202 Z., 2 Testdateien, 11 Prüfungen) → `features/push`; Häfen `PushDb`/`SettingsStore`/`ServerMessageRenderer`/`PushSender`, Versand-Näht in infrastructure, Composition `wirePush`. · Umzug=push → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/855 @0544edc3b9ab702d6ec7ab847de00488984dd317
 
 ##### Die Kleinen unter 350 Zeilen (M3-Rest, nach T106.43 nachgezählt)
 

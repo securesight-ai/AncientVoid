@@ -8,6 +8,7 @@
  */
 import {
   canonicalCheckout,
+  CheckoutUnusableError,
   checkoutState,
   classifyFetchError,
   foldWorkspaceState,
@@ -67,6 +68,7 @@ function testWorkspaceCollaborators(db: HubDatabase, events: EventStore): Sessio
     gateManifest: (resolved, project, baseSha) => gateManifest(resolved, project, baseSha, manifestApprovals),
     foldWorkspaceState,
     canonicalCheckout,
+    isUnusableCheckout: (err: unknown) => err instanceof CheckoutUnusableError,
     checkoutState,
     resolveMainBranch,
     fetchMainBranch,
