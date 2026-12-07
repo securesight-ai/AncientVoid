@@ -11,7 +11,7 @@ type Catalog = Record<string, string>;
 
 const catalogs: Record<"de" | "en", Catalog> = { de, en };
 
-export function serverCatalog(locale: "de" | "en"): Catalog {
+function serverCatalog(locale: "de" | "en"): Catalog {
   return catalogs[locale] ?? catalogs.de;
 }
 

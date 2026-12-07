@@ -14,7 +14,8 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AttachmentStore, HubDatabase, MediaJobs } from "../packages/core/src/index.ts";
+import { HubDatabase, MediaJobs } from "../packages/core/src/index.ts";
+import { wireAttachments } from "../apps/hub/src/composition/attachments.ts";
 
 const out = process.argv[2] ?? join(tmpdir(), "messlauf-media.json");
 const STT_URL = process.env.STT_URL ?? "http://100.64.0.10:8094/inference";
@@ -31,7 +32,7 @@ const TOO_LONG = "https://www.youtube.com/watch?v=gEroPpvQyNc";
 
 const root = mkdtempSync(join(tmpdir(), "ancientvoid-messlauf-media-"));
 const db = new HubDatabase(join(root, "hub.db"));
-const attachments = new AttachmentStore(db, join(root, "attachments"));
+const attachments = wireAttachments({ db, dataDir: join(root, "attachments"), extractOptions: () => ({}) });
 const media = new MediaJobs(db, {
   dir: join(root, "media"),
   attachments,

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { strFromU8, unzipSync } from "fflate";
-import type { AttachmentKind, ExtractionMethod } from "@ancientvoid/contracts";
+import type { AttachmentKind, Extracted, ExtractOptions } from "@ancientvoid/contracts";
 
 const run = promisify(execFile);
 
@@ -14,26 +14,6 @@ const run = promisify(execFile);
  * for DOCX/XLSX/PPTX. Gemini only when configured and the local way found
  * (almost) nothing. The method is always named; nothing is guessed.
  */
-export interface ExtractOptions {
-  /** Gemini vision/OCR fallback — only with a key from the settings. */
-  gemini?: { apiKey: string; model: string; fetch?: typeof fetch } | undefined;
-  /** tesseract languages; default "deu+eng" when both are installed. */
-  tesseractLangs?: string;
-  /**
-   * Probe for an external tool. Injectable for tests; the default asks the
-   * PATH. Needed because "no text" and "no OCR tool on this machine" are
-   * different findings and the user must not be sent down the wrong path.
-   */
-  hasTool?: (cmd: string) => Promise<boolean>;
-  tessdataDir?: string | undefined;
-}
-
-export interface Extracted {
-  text: string;
-  method: ExtractionMethod | null;
-  error: string | null;
-}
-
 const MIN_USEFUL_CHARS = 20;
 
 async function has(cmd: string): Promise<boolean> {

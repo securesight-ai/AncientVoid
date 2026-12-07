@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, policyFor, type Adapter } from "@ancientvoid/contracts";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, ApprovalService, AttachmentStore, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
+import { AdapterRegistry, ApprovalService, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
 import { collectArtifacts, snapshotArtifact, namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../../../src/composition/artifacts.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
@@ -14,6 +14,9 @@ import { createHubApp } from "../../../src/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { extractText } from "@ancientvoid/core";
+import type { AttachmentApi } from "../../../src/features/attachments/application/api.ts";
+import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
 
 
 /**
@@ -64,7 +67,7 @@ describe("Ergebnis sichern: Route, Policy, Freigabe (EPIC-P92 T92.7)", () => {
   let dir: string;
   let app: FastifyInstance;
   let sessions: SessionManager;
-  let attachments: AttachmentStore;
+  let attachments: AttachmentApi;
   let token: string;
   let agentToken: string;
   let sessionId: string;
@@ -82,7 +85,7 @@ describe("Ergebnis sichern: Route, Policy, Freigabe (EPIC-P92 T92.7)", () => {
     const tokens = new TokenService(db);
     token = tokens.issue("pixel").token;
     agentToken = tokens.issue("agent:pi").token;
-    attachments = new AttachmentStore(db, join(dir, "attachments"));
+    attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText } }).api;
     const approvals = new ApprovalService(db);
     sessions = createSessionManager({
       db,
