@@ -199,6 +199,8 @@ export interface SessionCollaborators {
     gateManifest(resolved: ManifestAufloesung, project: string, baseSha: string | null): ManifestPforte;
     foldWorkspaceState(events: readonly { payload?: unknown }[]): WorkspaceGefaltet | null;
     canonicalCheckout(project: string): Promise<{ checkoutId: string; isGit: boolean }>;
+    /** BUG-0362: Checkout ohne benutzbaren Arbeitsbaum — kein Nicht-Git-Ordner, der Fehler geht durch. */
+    isUnusableCheckout(err: unknown): boolean;
     checkoutState(checkoutId: string): Promise<CheckoutZustand>;
     resolveMainBranch(projectPath: string, settings: Pick<MainSyncSettings, "defaultBranch">): Promise<string>;
     fetchMainBranch(projectPath: string, branch: string, timeoutSec: number): Promise<void>;
