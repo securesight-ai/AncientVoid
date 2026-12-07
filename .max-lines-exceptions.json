@@ -276,7 +276,7 @@
     "lines": 714
   },
   {
-    "path": "packages/core/src/modules/scan/service.ts",
+    "path": "apps/hub/src/features/scan/application/service.ts",
     "lines": 511
   },
   {

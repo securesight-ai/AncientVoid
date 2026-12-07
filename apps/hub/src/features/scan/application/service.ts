@@ -16,7 +16,7 @@ import {
   type ScanTool,
   type ScanToolDecl
 } from "@ancientvoid/contracts";
-import type { ScanApprovals, ScanOperations } from "./approvals-ports.ts";
+import type { ScanApprovals, ScanOperations } from "./ports.ts";
 import { createScanHttpBackend, ScanBackendError, type ScanBackend, type ScanBackendDeps } from "./backend.ts";
 import { createScanArtexBackend } from "./backend-artex.ts";
 import { createScanJournal, type JournalDeps, type ScanJournal } from "./journal.ts";
@@ -63,7 +63,7 @@ interface ScanSettings {
   set(key: string, value: string | null): void;
 }
 
-export interface ScanServiceDeps extends JournalDeps {
+interface ScanServiceDeps extends JournalDeps {
   fetch?(url: string, init?: RequestInit): Promise<Response>;
   approvals?: ScanApprovals;
   operations?: ScanOperations;
@@ -91,7 +91,7 @@ interface ScanBackendEntry {
 /** Persistierter Freigaben-Payload (ADR-0019): beim Ausführen neu geprüft, nie geglaubt. */
 const ScanRunPayload = z.object({ request: PentestScanRequest, actor: z.string().nullable() });
 
-export type ScanCall<T> = ({ ok: true } & T) | { ok: false; error: string };
+type ScanCall<T> = ({ ok: true } & T) | { ok: false; error: string };
 
 export class ScanService {
   private readonly config: ScanServiceConfig;

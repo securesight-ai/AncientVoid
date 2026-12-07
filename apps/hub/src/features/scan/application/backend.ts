@@ -15,7 +15,7 @@ export class ScanBackendError extends Error {
     this.state = state;
   }
 }
-export type ScanBackendErrorState = "unreachable" | "unauthorized" | "protocol" | "config";
+type ScanBackendErrorState = "unreachable" | "unauthorized" | "protocol" | "config";
 
 export interface ScanBackendDeps {
   /** Datei mit `user:pass` (ADR-0011: Secret nur als Dateireferenz). */

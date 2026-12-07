@@ -16,6 +16,5 @@ export * from "./modules/swarm/index.ts";
 
 export * from "./modules/team/index.ts";
 export * from "./modules/inference/index.ts";
-export * from "./modules/scan/index.ts";
 export * from "./modules/mockups/index.ts";
 export * from "./modules/search/index.ts";
