@@ -7,7 +7,7 @@ import { loadOrCreateTeamIdentity, teamListenBindAddress, ScanService } from "@a
 import { wireDesktop } from "./desktop.ts";
 import { wireGatekeeper } from "./gatekeeper.ts";
 import { BrokerLink } from "../features/access/presentation/broker-link.ts";
-import { createHubSwarm } from "../features/swarm/presentation/index.ts";
+import { wireSwarm } from "./swarm.ts";
 import { startTeamListener, type TeamListener } from "../features/team/presentation/team-listener.ts";
 import { TeamPairingService } from "../features/team/presentation/team-pairing-service.ts";
 import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
@@ -401,7 +401,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     });
   }
 
-  const swarm = createHubSwarm({ sessions, dataDir });
+  const swarm = wireSwarm({ sessions, dataDir });
   await swarm.ready;
   const automations = createHubAutomationService({
     swarm,

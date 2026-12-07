@@ -336,7 +336,7 @@
     "lines": 455
   },
   {
-    "path": "packages/core/test/modules/swarm/swarm.test.ts",
+    "path": "apps/hub/test/features/swarm/swarm.test.ts",
     "lines": 703
   },
   {
