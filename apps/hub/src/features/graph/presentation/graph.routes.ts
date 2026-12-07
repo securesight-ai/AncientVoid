@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { realpath } from "node:fs/promises";
 import { resolve } from "node:path";
-import { buildFileGraph, diagnoseGraph, isProjectPathAllowed } from "@ancientvoid/core";
+import { buildFileGraph, diagnoseGraph } from "../application/api.ts";
 import { relativeDataDir } from "./relative-data-dir.ts";
 import type { RouteContext } from "../../../route-context.ts";
 
@@ -31,7 +31,12 @@ export function registerGraphRoutes(app: FastifyInstance, ctx: RouteContext): vo
       return { root, trustBase: session.project };
     }
     if (q.project) {
-      if (!(await isProjectPathAllowed(q.project, projectRoots))) {
+      const guard = deps.graph?.isPathAllowed;
+      if (!guard) {
+        await reply.code(501).send({ error: "graph feature not wired" });
+        return null;
+      }
+      if (!(await guard(q.project, projectRoots))) {
         await reply.code(422).send({ error: "project path is outside the configured projectRoots" });
         return null;
       }

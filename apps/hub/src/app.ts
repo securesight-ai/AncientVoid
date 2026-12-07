@@ -8,6 +8,7 @@ import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { AccessWatch, AdapterRegistry, ApprovalService, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, LoopRegistry, MainSyncSettingsService, ProbeRunner, PushService, ReviewStore, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { GraphApi } from "./features/graph/application/api.ts";
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
 import { wireCommands } from "./composition/commands.ts";
 import { wireSkills } from "./composition/skills.ts";
@@ -69,6 +70,8 @@ export interface SessionsHttpRegistration {
 }
 
 export interface HubAppDeps {
+  /** EPIC-P106 T106.75: graph-Feature (Hafen für die Workspace-Pfadprüfung); fehlt → 501. */
+  graph?: GraphApi;
   /** T7.10: attachments and hub settings (Gemini key). */
   attachments?: AttachmentStore;
   settings?: SettingsStore;

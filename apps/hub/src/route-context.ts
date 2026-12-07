@@ -17,6 +17,7 @@ import { TMUX_PREFIX } from "@ancientvoid/workers";
 import { extractToken } from "./platform/auth.ts";
 import { createWebAuthnRoutes, type WebAuthnConfig } from "./features/identity/presentation/webauthn.ts";
 import type { DiagnosticsApi, ProjectTrustPort } from "./features/diagnostics/application/api.ts";
+import type { GraphApi } from "./features/graph/application/api.ts";
 import {
   sessionAuthFrom,
   sessionContextFrom,
@@ -49,6 +50,8 @@ interface FleetPeers {
 
 /** What the HTTP modules get from the hub (ADR-0020). */
 export interface RouteDeps {
+  /** EPIC-P106 T106.75: Pfadprüfung des Workspace für das graph-Feature (Hafen, nicht Kern-Import). */
+  graph?: GraphApi;
   pwaDir?: string;
   /** T7.10: uploaded files (optional — a hub without them refuses attachment ids). */
   attachments?: AttachmentStore;
