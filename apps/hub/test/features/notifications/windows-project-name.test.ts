@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { notificationFor, projectName } from "../../../src/modules/notifications/index.ts";
+import { notificationFor, projectName } from "../../../src/features/notifications/application/api.ts";
 
 /** BUG-0196: a Windows hub reports projects as `C:\…` paths; texts must name the project, not the path. */
 describe("project names on a Windows hub (BUG-0196)", () => {

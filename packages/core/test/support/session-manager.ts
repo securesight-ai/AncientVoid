@@ -30,13 +30,13 @@ import {
   defaultOpencodeDataDir,
   deriveTurnMetrics,
   filterDiscovered,
-  notificationFor,
-  notificationHorizonCutoff,
+
+
   measureEvaluationPhase,
   pageDiscovered,
-  parseNotificationAction,
-  parseNotificationParams,
-  projectName,
+
+
+
   readOpenCodeMirrorDelta,
   readEvaluation,
   refuseSpec,
@@ -49,6 +49,13 @@ import {
   type SessionCollaborators,
   type SessionManagerOptions,
 } from "../../src/index.ts";
+import {
+  notificationFor,
+  notificationHorizonCutoff,
+  parseNotificationAction,
+  parseNotificationParams,
+  projectName,
+} from "./notifications-double.ts";
 
 /**
  * EPIC-P106 T106.4 Teil 3b (B1): die Workspace- und Freigabe-Objekte entstehen hier
@@ -84,13 +91,19 @@ export function testSessionCollaborators(
   events: EventStore,
   operations: OperationsJournal,
   artifactHelpers?: Partial<SessionCollaborators["artifacts"]>,
+  notificationHelpers?: Partial<SessionCollaborators["notifications"]>,
 ): SessionCollaborators {
   return {
     discovery: { dedupeDiscovered, filterDiscovered, pageDiscovered, defaultOpencodeDataDir, readOpenCodeMirrorDelta },
     // EPIC-P106 T106.25: die echten Helfer wohnen im Feature skills (apps/hub), das core nicht
     // importieren darf — hier steht das Doppel (siehe skill-chain-double.ts).
     skills: { resolveSkillChain, withSkillChain },
-    notifications: { notificationHorizonCutoff, notificationFor, projectName, parseNotificationAction, parseNotificationParams },
+    // EPIC-P106 T106.56: die Fläche wohnt im Hub; Kern-Tests stehen auf dem Doppel, Hub-Tests
+    // reichen die echten Verfahren nach (Muster artifactHelpers).
+    notifications: {
+      notificationHorizonCutoff, notificationFor, projectName, parseNotificationAction, parseNotificationParams,
+      ...notificationHelpers,
+    },
     // EPIC-P106 T106.17: die Helfer wohnen im Feature `artifacts` (apps/hub), das core nicht
     // importieren darf. Tests, die ihr Verhalten prüfen, reichen sie über artifactHelpers nach.
     artifacts: { namedPathsOfText: () => [], writtenPathsOfToolUse: () => [], relativeHint: () => null, ...artifactHelpers },
@@ -106,6 +119,8 @@ export type TestSessionManagerOptions = Omit<SessionManagerOptions, "collaborato
   collaborators?: SessionManagerOptions["collaborators"];
   /** Die realen artifacts-Helfer aus dem Feature — für Tests, die ihr Verhalten prüfen (T106.17). */
   artifactHelpers?: Partial<SessionCollaborators["artifacts"]>;
+  /** Die echten notifications-Verfahren der Hub-Fläche — für Tests, die echte Meldungstexte prüfen (T106.56). */
+  notificationHelpers?: Partial<SessionCollaborators["notifications"]>;
 };
 
 export function createSessionManager(opts: TestSessionManagerOptions): SessionManager {
@@ -113,7 +128,7 @@ export function createSessionManager(opts: TestSessionManagerOptions): SessionMa
   const operations = new OperationStore(opts.db);
   return new SessionManager({
     ...opts,
-    collaborators: opts.collaborators ?? testSessionCollaborators(opts.db, opts.events, operations, opts.artifactHelpers),
+    collaborators: opts.collaborators ?? testSessionCollaborators(opts.db, opts.events, operations, opts.artifactHelpers, opts.notificationHelpers),
   });
 }
 

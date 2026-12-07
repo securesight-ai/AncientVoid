@@ -1,7 +1,7 @@
 import { basename, dirname, join } from "node:path";
-import type { AccessFinding, AccessFindingKind, AccessInventory, AccessWarning } from "@ancientvoid/contracts";
+import type { AccessFinding, AccessFindingKind, AccessInventory, AccessWarning, NotificationDraft } from "@ancientvoid/contracts";
 import type { HubDatabase } from "../../platform/db.ts";
-import type { NotificationDraft } from "../notifications/notifications.ts";
+
 import type { ScanItem, ScanResult } from "./inventory-scan.ts";
 
 /** More new places than this in one run become a single notification. */

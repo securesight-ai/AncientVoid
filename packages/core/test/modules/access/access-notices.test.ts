@@ -8,7 +8,6 @@ import { AccessFile, AccessNotices } from "../../../src/modules/access/index.ts"
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { notificationFor } from "../../../src/modules/notifications/index.ts";
 import { createSessionManager } from "../../support/session-manager.ts";
 
 let dir: string;
@@ -69,7 +68,9 @@ it("meldet fehlende Zugänge und neue Werte einmal je Session mit Pfad und Namen
   ]);
   expect((await notices())[1]!.payload).toMatchObject({ path, present: false, access: "sudo" });
   await expect.poll(() => sent.filter((n) => n.kind.startsWith("access.")).length).toBe(2);
-  expect(sent.find((n) => n.kind === "access.needed")).toMatchObject({ level: "warning", detail: `Trage SUDO_PASSWORD in ${path} ein.`, messageKey: "notification.access_needed" });
+  // Die Worte der Meldung prueft die Hub-Flaeche (apps/hub/test/features/notifications/);
+  // hier geht es um den Kernpfad: die Notice erreicht die Meldungs-Speisung mit Stufe und Art.
+  expect(sent.find((n) => n.kind === "access.needed")).toMatchObject({ level: "warning" });
   expect(JSON.stringify(sent)).not.toContain(typed);
   expect(await readFile(join(dir, "sessions", record.id, "events.jsonl"), "utf8")).not.toContain(typed);
 
@@ -92,7 +93,4 @@ it("verlangt mit Vermittler für sudo eine Regel statt eines Passworts (EPIC-P97
   });
   const [notice] = notices.for("s1", [{ type: "error", summary: "x", payload: { content: "sudo: a password is required" } }]);
   expect(notice!.payload).toMatchObject({ kind: "access.needed", path: broker.rulesPath, rule: true, present: false });
-  expect(notificationFor({ ...notice!, seq: 1, ts: new Date().toISOString(), sessionId: "s1" } as NormalizedEvent, { project: "/p", adapter: "rec" })!.detail).toBe(
-    "Nimm den Befehl als sudo-Regel in /etc/vermittler/rules.json auf.",
-  );
 });
