@@ -1,17 +1,16 @@
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { ActionDefinition } from "@ancientvoid/contracts";
-import type { HostMetricsService, Pforte } from "@ancientvoid/core";
+import type { Pforte } from "@ancientvoid/core";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { PushFacade } from "./features/push/application/api.ts";
 import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type {
-  AccessWatch, AdapterRegistry, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, LoopRegistry, MainSyncSettingsService, ProbeRunner, SessionTextIndex, SessionsService, SettingsStore
-} from "@ancientvoid/core";
-import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
+import type { AccessWatch, AdapterRegistry, AutomationService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, MainSyncSettingsService, ProbeRunner, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { LoopRegistry } from "./features/loops/application/registry.ts";
+import type { ForgeServiceApi } from "./features/forge/application/ports.ts";
 import { wireCommands } from "./composition/commands.ts";
 import { wireSkills } from "./composition/skills.ts";
 import { wireDiagnostics } from "./composition/diagnostics.ts";
@@ -19,7 +18,7 @@ import type { DiagnosticsApi, ProjectTrustPort } from "./features/diagnostics/ap
 import type { PlannerModelConfig } from "./features/commands/application/model.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
-import { discoverProjects } from "@ancientvoid/core";
+import { discoverProjects, mimeOf } from "@ancientvoid/core";
 import type { AccessState, HubMetrics, DiscoverySource } from "@ancientvoid/contracts";
 import { REDACT_LOG_KEYS, DEFAULT_HOST_ID } from "@ancientvoid/contracts";
 import type { WebAuthnConfig } from "./features/identity/presentation/webauthn.ts";
@@ -30,8 +29,12 @@ import { wireObservability } from "./composition/observability.ts";
 import { registerRoutes } from "./routes.ts";
 import { wireVcs } from "./composition/vcs.ts";
 import { wireGitGraph } from "./composition/git-graph.ts";
+import { wireConnections } from "./composition/connections.ts";
+import { registerHarnessRoutes } from "./features/harness/presentation/harness.routes.ts";
+import { registerUnwiredConnectionRoutes } from "./features/connections/presentation/connections.routes.ts";
 import { wireGraph } from "./composition/graph.ts";
 import { registerLocalFileRoutes } from "./features/attachments/presentation/local-files.routes.ts";
+import type { AttachmentApi } from "./features/attachments/application/api.ts";
 import { registerAttachmentRoutes } from "./features/attachments/presentation/attachments.routes.ts";
 import { registerPushRoutes } from "./features/push/presentation/push.routes.ts";
 import { registerSttRoutes, type SttConfig } from "./features/voice/presentation/stt.routes.ts";
@@ -44,6 +47,9 @@ import type { DesktopFacade } from "./features/desktop/application/api.ts";
 import { registerDesktopRoutes } from "./features/desktop/presentation/desktop.routes.ts";
 import { policyHook } from "./platform/policy.ts";
 import { wireFleet } from "./composition/fleet.ts";
+import { wireBrowser, type BrowserService } from "./composition/browser.ts";
+import { wireHostMetrics, type HostMetricsService } from "./composition/hostmetrics.ts";
+import { wireAiMetrics, type AiMetricsSampler } from "./composition/aimetrics.ts";
 import { wireReleaseNotes } from "./composition/release-notes.ts";
 import type { FleetApi } from "./features/fleet/application/ports.ts";
 import { registerFleetProxy } from "./features/fleet/presentation/fleet-proxy.ts";
@@ -78,8 +84,9 @@ import type { ReviewStore } from "./features/reviews/application/api.ts";
 
 export interface HubAppDeps {
   /** T7.10: attachments and hub settings (Gemini key). */
-  attachments?: AttachmentStore;
+  attachments?: AttachmentApi;
   settings?: SettingsStore;
+  /** EPIC-P106 T106.71: Verbindungs-Registry und Modellregister aus der Composition (D1). */
   /** EPIC-P101 T101.14: verdrahtetes Vault-Feature; fehlt → 501. */
   vault?: VaultHttpRegistration;
   /** EPIC-P97 (ADR-0137): the secrets file — without it the route answers 501. */
@@ -152,7 +159,7 @@ export interface HubAppDeps {
   /** EPIC-P42 (ADR-0067): Android-Testgeräte — ohne Angabe ehrliche Abschaltung (501). */
   devices?: DeviceService;
   /** EPIC-P37 (ADR-0056): Forge-Dienst — ohne Angabe ehrliche Abschaltung. */
-  forge?: ForgeService;
+  forge?: ForgeServiceApi;
   /** T2.4: optional, mirrors SessionManager's own optional approvals —
    * omitting it disables the /api/approvals routes (501), not a crash. */
   approvals?: ApprovalsApi;
@@ -198,6 +205,10 @@ export interface HubAppDeps {
   /** EPIC-P81 (ADR-0117): Host-Metriken; ohne Angabe leere Host-Liste. */
   hostMetrics?: HostMetricsService;
   hostMetricsMergePeers?: boolean;
+  /** EPIC-P59 (ADR-0078): Sampler für die Metrik-Seite; ohne Angabe leere Quelle-Liste. */
+  aimetrics?: AiMetricsSampler;
+  /** Peer-Reports mergen (Default true, wenn aiMetrics gesetzt). */
+  aimetricsMergePeers?: boolean;
   /** Tests only: where the request log goes (default stdout). */
   logStream?: { write(message: string): void };
 }
@@ -275,6 +286,20 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   }
   wireVcs().registerRoutes(app, createRouteContext(routeDeps));
   wireGitGraph().registerRoutes(app, createRouteContext(routeDeps));
+  // EPIC-P106 T106.71: connections bindet seine Ports am Einstiegspunkt, nicht über RouteDeps
+  // (Sperrklinke #875). harness — noch nicht umgezogen — bekommt die API als Parameter seiner
+  // Registrierung. Ohne Einstellungs-Tabelle bleiben die Verbindungs-Routen ehrlich 501.
+  {
+    const ctx = createRouteContext(routeDeps);
+    const connections = routeDeps.settings ? wireConnections({ settings: routeDeps.settings }) : null;
+    if (connections) connections.registerRoutes(app, ctx);
+    else registerUnwiredConnectionRoutes(app);
+    registerHarnessRoutes(app, ctx,
+      connections ? { models: connections.api.models, pi: connections.api } : {});
+  }
+  wireBrowser({ service: deps.browser }).registerRoutes(app, createRouteContext(routeDeps));
+  wireHostMetrics({ service: deps.hostMetrics, mergePeers: deps.hostMetricsMergePeers !== false, peers: fleet.api }).registerRoutes(app);
+  wireAiMetrics({ sampler: deps.aimetrics, mergePeers: deps.aimetricsMergePeers ?? false, peers: fleet.api, selfLabel: deps.hostLabel ?? hostId }).registerRoutes(app);
   wireReleaseNotes({ sessions: deps.session, projectRoots }).registerRoutes(app);
   // EPIC-P106 T106.75: graph bindet seinen Hafen selbst — kein Feld in RouteDeps (Sperrklinke).
   wireGraph().registerRoutes(app, createRouteContext(routeDeps));
@@ -293,7 +318,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
       app.put(path, async (_req, reply) => reply.code(501).send(msg));
     }
   }
-  if (deps.attachments && deps.settings) registerAttachmentRoutes(app, { attachments: deps.attachments, settings: deps.settings });
+  if (deps.attachments && deps.settings) registerAttachmentRoutes(app, { attachments: deps.attachments, settings: deps.settings, mimeOf });
   // Bild-Einfügen unter Linux: Bytes einer lokalen Bilddatei für den Composer.
   if (deps.attachments) registerLocalFileRoutes(app, { projectRoots });
   if (deps.push) registerPushRoutes(app, { push: deps.push, tokens: deps.tokens });

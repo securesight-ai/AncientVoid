@@ -212,11 +212,11 @@
     "lines": 1130
   },
   {
-    "path": "packages/core/src/modules/aimetrics/sampler.ts",
+    "path": "apps/hub/src/features/aimetrics/application/sampler.ts",
     "lines": 451
   },
   {
-    "path": "packages/core/src/modules/browser/browser-service.ts",
+    "path": "apps/hub/src/features/browser/infrastructure/browser-service.ts",
     "lines": 541
   },
   {

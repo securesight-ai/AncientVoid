@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { basicFeatures, type Adapter, type NormalizedEvent } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager, realNotificationHelpers } from "../../../../../packages/core/test/support/session-manager.ts";
 
 /**
  * T7.3 / AC-P7-3: a hub crash before the decision, after it and while the
@@ -59,6 +59,8 @@ describe("durable approval-gated operations (T7.3)", () => {
                                           workers: new ProcessRunner(),
                                           heartbeatIntervalMs: 60_000,
                                           approvals: approvals,
+                                          // Der Titel der Meldung kommt aus der Hub-Flaeche — hier wird der echte Pfad geprueft.
+                                          notificationHelpers: realNotificationHelpers,
                                         });
     return { db, approvals, sessions };
   }

@@ -2,14 +2,16 @@ import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { TeamPairingService } from "./features/team/presentation/team-pairing-service.ts";
 import type { FastifyRequest } from "fastify";
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
-import type { AccessWatch, AdapterRegistry, AiMetricsSampler, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HostMetricsService, HubDatabase, InferenceTracker, MainSyncSettingsService, ProbeRunner, ScanService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AttachmentApi } from "./features/attachments/application/api.ts";
+import type { AccessWatch, AdapterRegistry, AutomationService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, InferenceTracker, MainSyncSettingsService, ProbeRunner, ScanService, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { CommandsApi } from "./features/commands/application/api.ts";
 import type { SkillsApi } from "./features/skills/application/api.ts";
 import type { SkillOrAgent } from "@ancientvoid/contracts";
 import type { TokenServiceApi, WebAuthnStoreApi } from "./features/identity/application/api.ts";
 import type { PlannerModelConfig } from "./features/commands/application/model.ts";
-import { KnowledgeService, nativeOpenCommand, LoopRegistry, type SessionTextIndex } from "@ancientvoid/core";
-import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
+import { KnowledgeService, nativeOpenCommand, type SessionTextIndex } from "@ancientvoid/core";
+import { LoopRegistry } from "./features/loops/application/registry.ts";
+import type { ForgeServiceApi } from "./features/forge/application/ports.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
 import { DEFAULT_HOST_ID } from "@ancientvoid/contracts";
@@ -37,7 +39,7 @@ export interface CollectHealthInput {
   memory?: () => HubMemoryCheck;
 }
 
-export interface FleetPeerAddress {
+interface FleetPeerAddress {
   hostId: string;
   url: string;
   token: string;
@@ -54,12 +56,13 @@ import type { ReviewStore } from "./features/reviews/application/api.ts";
 export interface RouteDeps {
   pwaDir?: string;
   /** T7.10: uploaded files (optional — a hub without them refuses attachment ids). */
-  attachments?: AttachmentStore;
+  attachments?: AttachmentApi;
   /** EPIC-P97 (ADR-0137): the secrets file; without it the route answers 501. */
   access?: { state(): AccessState };
   accessWatch?: AccessWatch;
   /** ADR-0060: Hub-Einstellungen (Register eigener Modelle). */
   settings?: SettingsStore;
+  /** EPIC-P106 T106.71: Verbindungs-Registry und Modellregister kommen aus der Composition (D1). */
   /** EPIC-P67 T67.3: Main-Sync-Einstellungen (config-Tabelle) — fehlt in Tests vor T7.10 → 501. */
   mainSync?: MainSyncSettingsService;
   /**
@@ -124,13 +127,11 @@ export interface RouteDeps {
   trust?: ProjectTrustPort;
   /** EPIC-P106 T106.43: Diagnoseverfahren des Features `diagnostics`. */
   diagnostics: DiagnosticsApi;
-  /** EPIC-P39 (ADR-0059): Browser-Arbeitsplatz; ohne Angabe 501. */
-  browser?: BrowserService;
   /** EPIC-P42 (ADR-0067): Android-Testgeräte; ohne Angabe 501. */
   devices?: DeviceService;
   /** EPIC-P37 (ADR-0056): Forge-Dienst (GitLab im Session-Kontext) — ohne
    * Angabe antworten die Forge-Routen ehrlich mit "nicht eingerichtet". */
-  forge?: ForgeService;
+  forge?: ForgeServiceApi;
   /** EPIC-P41 (ADR-0064): Automationen — ohne Angabe ehrliche Abschaltung (501). */
   automations?: AutomationService;
   /** EPIC-P91 (ADR-0129): Bremsen und Auslöser der Dark Factory — ohne Angabe 501. */
@@ -151,8 +152,6 @@ export interface RouteDeps {
   swarm?: HubSwarm;
   /** EPIC-P83 (ADR-0118 §7): Kopplungsdienst — nur mit `team.listen` vorhanden. */
   teamPairing?: TeamPairingService;
-  /** EPIC-P59 (ADR-0078): Sampler für die Metrik-Seite; ohne Angabe leere Quelle-Liste. */
-  aimetrics?: AiMetricsSampler;
   /** EPIC-P79 (ADR-0125): Tracker für die Token-Tempo-Seite. */
   inference?: InferenceTracker;
   /** Suche (Nachschärfe 2026-11-22): Volltextindex über die Sessiontexte.
@@ -163,11 +162,6 @@ export interface RouteDeps {
   statistics?: StatisticsService;
   /** EPIC-P59 Nachtrag: Peer-Liste für Merge in GET /api/aimetrics. */
   fleet?: FleetPeers;
-  /** Peer-Reports mergen (Default true, wenn aiMetrics gesetzt). */
-  aimetricsMergePeers?: boolean;
-  /** EPIC-P81 (ADR-0117): Host-Metriken; ohne Angabe leere Host-Liste. */
-  hostMetrics?: HostMetricsService;
-  hostMetricsMergePeers?: boolean;
 }
 
 /**
