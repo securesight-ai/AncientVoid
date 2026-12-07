@@ -8,7 +8,7 @@ import { renderPilotReport } from "./pilot-report.mjs";
 import { snapshotWorkspace } from "./workspace.mjs";
 import { execFileSync } from "node:child_process";
 import { evaluationTable } from "@ancientvoid/contracts";
-import { summariseSeries } from "@ancientvoid/core";
+import { summariseSeries } from "../../apps/hub/src/features/runs/application/evaluation-summary.ts";
 import { expect, it, vi } from "vitest";
 import { readCorpus } from "./corpus.mjs";
 import { BudgetGuard, isInfrastructureFailure, jobKey, planSeries, resumeJobs, runJobs } from "./protocol.mjs";

@@ -5,14 +5,12 @@ export * from "./modules/access/index.ts";
 export * from "./modules/sessions/index.ts";
 export * from "./modules/discovery/index.ts";
 export * from "./modules/harness/index.ts";
-export * from "./modules/runs/index.ts";
 export * from "./modules/dark-factory/index.ts";
 export * from "./modules/fabric/index.ts";
 export * from "./modules/code/index.ts";
 export * from "./modules/devices/index.ts";
 export * from "./modules/knowledge/index.ts";
 export * from "./modules/media/index.ts";
-export * from "./modules/statistics/index.ts";
 export * from "./modules/automations/index.ts";
 export * from "./modules/swarm/index.ts";
 

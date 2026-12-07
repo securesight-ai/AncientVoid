@@ -1,7 +1,7 @@
 import { ToolStatistics, type NormalizedEvent } from "@ancientvoid/contracts";
 
 /** P56 T56.1b: Ergebnisstand eines Tool-Aufrufs. */
-export type ToolCallResult = "failed" | "ok" | "unknown" | null;
+type ToolCallResult = "failed" | "ok" | "unknown" | null;
 
 /** P56 T56.1b: ein Tool-Aufruf mit korreliertem Ergebnisstand. */
 export interface ToolCallFact {

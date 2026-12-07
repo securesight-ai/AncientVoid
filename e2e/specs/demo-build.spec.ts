@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join, normalize, resolve } from "node:path";
@@ -26,13 +27,38 @@ const outside: string[] = [];
 const hostPage = (demo: string) => `<!doctype html><meta charset="utf-8"><iframe id="f" src="${demo}" style="width:1200px;height:760px;border:0"></iframe>
 <script>window.msgs=[];addEventListener("message",(e)=>{if(e.source===document.getElementById("f").contentWindow)window.msgs.push({origin:e.origin,data:e.data})});</script>`;
 
+/**
+ * Jeder Worker führt beforeAll aus. Bauten mehrere gleichzeitig, überschrieben sie dist-demo, während
+ * ein anderer schon daraus auslieferte (wackelnde Tests). Darum baut je Lauf genau ein Worker; der Lauf
+ * ist am gemeinsamen Elternprozess (Playwright-Runner) erkennbar, die Sperre ist ein atomares mkdir.
+ */
+async function buildOncePerRun(): Promise<void> {
+  const lock = join(tmpdir(), `av-demo-build-${process.ppid}`);
+  const done = join(lock, "done");
+  let owner = false;
+  try {
+    mkdirSync(lock);
+    owner = true;
+  } catch {
+    // ein anderer Worker baut schon
+  }
+  if (owner) {
+    execFileSync("npm", ["-w", "@ancientvoid/pwa", "run", "build:demo"], { cwd: repoRoot, stdio: "ignore" });
+    writeFileSync(done, "ok");
+    return;
+  }
+  const t0 = Date.now();
+  while (!existsSync(done)) {
+    if (Date.now() - t0 > 170_000) throw new Error("build:demo eines anderen Workers wurde nicht fertig");
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
+
 test.beforeAll(async () => {
   test.setTimeout(180_000);
   // Immer frisch bauen: ein liegengebliebenes dist-demo prüft sonst einen alten Stand (schon passiert).
   // DEMO_REUSE=1 nutzt ein vorhandenes Bündel — nur für schnelle lokale Wiederholungen.
-  if (process.env.DEMO_REUSE !== "1" || !existsSync(join(dist, "index.html"))) {
-    execFileSync("npm", ["-w", "@ancientvoid/pwa", "run", "build:demo"], { cwd: repoRoot, stdio: "ignore" });
-  }
+  if (process.env.DEMO_REUSE !== "1" || !existsSync(join(dist, "index.html"))) await buildOncePerRun();
   server = createServer((req, res) => {
     const path = new URL(req.url ?? "/", "http://x").pathname;
     if (path === "/play/tour-host.html") {
@@ -139,6 +165,35 @@ test.describe("Demo-Bündel ohne Hub (EPIC-P109) @tablet @desktop", () => {
     expect(all.every((m) => m.origin === origin && m.data.source === "ancientvoid-demo" && m.data.v === 1)).toBe(true);
     // Nur Routen-Muster, nie IDs oder Inhalte.
     expect(JSON.stringify(all)).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
+  });
+
+  test("T109.4: Swarm-Gate beantworten und Fabric fortsetzen melden Ereignisse; der Nachweis-Blocker bleibt", async ({ page }) => {
+    await page.goto(`${origin}/play/tour-host.html`);
+    const frame = page.frameLocator("#f");
+    const go = (route: string) => page.evaluate((r) => (document.getElementById("f") as HTMLIFrameElement).contentWindow!.postMessage({ source: "echoes-tour", v: 1, type: "navigate", route: r }, location.origin), route);
+    const hasEvent = async (name: string) => (await messages(page)).some((m) => m.data.type === "event" && m.data.name === name);
+    await expect(frame.getByTestId("demo-banner")).toBeVisible();
+    await expect.poll(async () => (await messages(page)).map((m) => m.data.type)).toContain("ready");
+
+    // M02: Plan als DAG, ein Worker fragt nach — der Mensch entscheidet.
+    await go("#/swarms");
+    await frame.getByTestId("swarm-row").filter({ hasText: "Telemetry repair" }).click();
+    await expect(frame.getByTestId("swarm-task-card")).toHaveCount(3);
+    await expect(frame.getByTestId("swarm-gate")).toBeVisible();
+    await frame.getByRole("button", { name: "Retry with the fix" }).click();
+    await expect.poll(() => hasEvent("swarm.gate.answered")).toBe(true);
+    await expect(frame.getByTestId("swarm-gate")).toHaveCount(0);
+
+    // M03: Fortsetzen hebt die Pause auf, der Abschluss bleibt am fehlgeschlagenen Nachweis hängen.
+    await go("#/fabric");
+    await frame.getByTestId("fabric-project-telemetry-repair").click();
+    await expect(frame.getByTestId("fabric-evidence")).toContainText("1");
+    await frame.getByRole("button", { name: /^(Resume|Fortsetzen)$/ }).click();
+    await expect.poll(() => hasEvent("fabric.resumed")).toBe(true);
+    await expect(frame.getByTestId("fabric-blockers")).toContainText("[evidence]");
+    await expect(frame.getByTestId("fabric-blockers")).not.toContainText("[paused]");
+
+    expect(outside, "Anfragen am Server außerhalb des Bündels").toEqual([]);
   });
 
   test("AC-P109-4: eine fremde Elternseite hört kein Tour-Signal und kann nicht navigieren", async ({ page }) => {
