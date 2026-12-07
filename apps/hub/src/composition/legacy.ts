@@ -50,7 +50,6 @@ import {
   DarkTriggers,
   FabricService,
   darkTrails,
-  EntireService,
   InMemoryMetrics,
   ReviewStore,
   BrowserService,
@@ -97,6 +96,7 @@ import { createPermissionBridge } from "../features/approvals/presentation/permi
 import { detectLocalShells, mergeLocalShells } from "../features/terminal/presentation/local-shells.ts";
 import { findHerdrOnPath, herdrTerminalTarget } from "../features/terminal/presentation/herdr-target.ts";
 import { wirePlayer } from "./player.ts";
+import { wireEntire } from "./entire.ts";
 import { wireDiagnostics } from "./diagnostics.ts";
 
 // `dummy` used to be hardcoded here, always visible in every real hub's
@@ -218,7 +218,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       return !record || record.archived || record.status === "stopped" || record.status === "error" ? "dead" : "alive";
     },
     // ADR-0132: Dark-Läufe erscheinen als Entire-Trail, sofern Entire verbunden ist.
-    linkTrail: darkTrails(new EntireService({ root: resolve(dataDir, "entire-cwd"), log: (line) => logger.warn(line) })),
+    linkTrail: darkTrails(wireEntire({ dataDir, logger })),
     log: (line) => logger.info(`dark factory: ${line}`),
   });
   // EPIC-P19: Loops / Dark Factories. Jeder geladene Connector wird als interner Adapter `loop:<id>` registriert.

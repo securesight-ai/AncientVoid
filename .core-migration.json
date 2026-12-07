@@ -84,6 +84,7 @@
     "packages/core/test/modules/desktop/desktop.test.ts",
     "packages/core/test/modules/diagnostics/diagnostics.test.ts",
     "packages/core/test/modules/discovery/dedupe.test.ts",
+    "packages/core/test/modules/entire/service.test.ts",
     "packages/core/test/modules/gatekeeper/gatekeeper.test.ts",
     "packages/core/test/modules/harness/features.test.ts",
     "packages/core/test/modules/identity/tokens.test.ts",
