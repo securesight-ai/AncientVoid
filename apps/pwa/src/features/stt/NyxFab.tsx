@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { NyxSprite } from "../nyx/Nyx.tsx";
-import { clampFabPos, fabBreakpoint, hasStoredFabPos, isKeyboardResize, loadFabPos, saveFabPos, type FabPos } from "./fab-position.ts";
+import { clampFabPos, fabBreakpoint, hasStoredFabPos, initialFabPos, isKeyboardResize, loadFabPos, onUiZoomChange, saveFabPos, stableFrame, uiZoom, type FabPos } from "./fab-position.ts";
 import { placeFabAvoiding, type FabRect } from "./fab-clearance.ts";
 import { installFocusTracker } from "./paste-target.ts";
 import { recordingSupported } from "../../shared/local-stt.ts";
@@ -15,38 +15,6 @@ const DRAG_THRESHOLD = 8;
 // 500 ms waren zu knapp — beim normalen Diktat-Start haelt man den Daumen leicht
 // laenger und landete im Menue statt in der Aufnahme.
 const HALTEN_MS = 1500;
-
-/**
- * BUG-0363: UI-Zoom ist `zoom` auf <html> (gespiegelt in `--ui-zoom`). Das DOM misst in
- * visuellen Pixeln — `innerWidth`, `getBoundingClientRect()`, Zeigerkoordinaten —, Inline-Styles
- * gelten in CSS-px. Alles, was der FAB misst, wird deshalb durch den Zoom geteilt; sonst lag
- * er ab 130 % unter dem Fensterrand (docs/zoom-robuste-flaechen.md, Muster 4).
- */
-const uiZoom = (): number => Number(document.documentElement.style.getPropertyValue("--ui-zoom")) || 1;
-
-/**
- * Zuletzt gemessene Fenstergröße ohne Tastatur — der „stabile Rahmen“ für alles, was den FAB
- * platziert oder klemmt. Die Bildschirmtastatur schrumpft nur den sichtbaren Ausschnitt;
- * dagegen gerechnet wäre der FAB jedes Mal auf- und zugesprungen (Nutzerwunsch 27.11.2026:
- * er bleibt an derselben Stelle stehen, auch hinter der Tastatur).
- */
-const stableFrame = (): { w: number; h: number } => {
-  const zoom = uiZoom();
-  return { w: window.innerWidth / zoom, h: window.innerHeight / zoom };
-};
-
-/** Der Zoom ändert sich ohne resize: ui-scale.ts schreibt ihn ins style von <html>. */
-const onUiZoomChange = (fn: () => void): () => void => {
-  let last = uiZoom();
-  const watcher = new MutationObserver(() => {
-    const next = uiZoom();
-    if (next === last) return;
-    last = next;
-    fn();
-  });
-  watcher.observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
-  return () => watcher.disconnect();
-};
 
 /** Halten die Tasten gerade ein Editierfeld? Nur dann kann die Bildschirmtastatur auf sein. */
 const editableFocused = (): boolean => {
@@ -62,10 +30,7 @@ const editableFocused = (): boolean => {
 export function NyxFab() {
   const stt = usePushToTalk();
   const [bp, setBp] = useState(() => fabBreakpoint());
-  const [pos, setPos] = useState<FabPos>(() => {
-    const start = stableFrame();
-    return loadFabPos(fabBreakpoint(), start.w, start.h);
-  });
+  const [pos, setPos] = useState<FabPos>(initialFabPos);
   const posRef = useRef(pos);
   posRef.current = pos;
   // Stabiler Rahmen: letzte Groesse ohne Tastatur — Platzierung, Klemmen und Toast rechnen
@@ -97,21 +62,18 @@ export function NyxFab() {
       // gegen die geschrumpfte Hoehe wuerde ihn springen lassen (gemessen 158 px).
       if (isKeyboardResize(frame.current, stableFrame(), { coarse: matchMedia("(pointer: coarse)").matches, editableFocused: editableFocused() })) return;
       frame.current = stableFrame();
-      const vw = frame.current.w;
-      const vh = frame.current.h;
-      // Breakpoint nach visuellen Pixeln: so entscheidet auch das App-Layout (Medienabfrage).
-      const next = fabBreakpoint(window.innerWidth);
+      const { w: vw, h: vh } = frame.current;
+      const next = fabBreakpoint(); // visuelle Pixel, wie die Medienabfrage des App-Layouts
       const dock = document.querySelector(".dock-stack");
       if (dock !== observed) {
         if (observed) dockObserver.unobserve(observed);
         if (dock) dockObserver.observe(dock);
         observed = dock;
       }
-      const zoom = uiZoom();
       const rect = dock?.getBoundingClientRect();
       // Nur ein Dock, der unten über die Breite liegt — die senkrechte Icon-Leiste am Desktop zählt nicht.
-      const bottomDock = rect && rect.width / zoom >= vw / 2 && rect.bottom / zoom >= vh - 4;
-      const target = loadFabPos(next, vw, vh, bottomDock ? rect.top / zoom : undefined);
+      const bottomDock = rect && rect.width / uiZoom() >= vw / 2 && rect.bottom / uiZoom() >= vh - 4;
+      const target = loadFabPos(next, vw, vh, bottomDock ? rect.top / uiZoom() : undefined);
       userPlaced.current = hasStoredFabPos(next);
       setBp(next);
       setPos((prev) => (prev.x === target.x && prev.y === target.y ? prev : target));
