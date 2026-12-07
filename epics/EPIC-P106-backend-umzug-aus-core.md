@@ -409,7 +409,7 @@ Lauf dort mit „wartet auf Mensch“.
 - [ ] **T106.44** Umzug `harness` (354 Z., 7 Testdateien, 24 Tests) → `features/harness`. · Umzug=harness → AC-P106-5/6/7/8
 - [ ] **T106.45** Umzug `entire` (441 Z., 2 Testdateien, 15 Tests) → `features/entire`. · Umzug=entire → AC-P106-5/6/7/8
 - [ ] **T106.46** Umzug `approvals` (449 Z., 5 Testdateien, 34 Tests) → `features/approvals`. · Umzug=approvals → AC-P106-5/6/7/8
-- [ ] **T106.47** Umzug `runs` (474 Z., 3 Testdateien, 15 Tests) → `features/runs`. · Umzug=runs → AC-P106-5/6/7/8
+- [x] **T106.47** Umzug `runs` (474 Z., 3 Testdateien, 15 Tests) → `features/runs`. · Umzug=runs · Wer=Jan · Beleg: https://github.com/securesight-ai/AncientVoid/pull/907 @572c0a26a1bed3e2b5ff5856cea49e5e7de54576 07.12.2026 · Gate: apps/hub/test/features/runs/routes 1 Fall, packages/core/test/modules/runs/derive 8, evaluation 6, turn-metric-store 1, statistics/rollup 9, sessions/session-facts 7, scripts/eval/evaluation 22 Faelle gruen; core-migration `--moved runs` Regeln 1–6; check:arch, check:arch-ratchet, check:di, check:knip, check:context, check:epics, check:p106 lautlos · Zahlen: Kern-Module 21 → 20 (statistics folgt in #911), packages/core/src netto −462 Zeilen, Flaeche 457 Zeilen, composition/legacy.ts 811, RouteDeps 55 → AC-P106-5/6/7/8
 - [ ] **T106.48** Umzug `access` (704 Z., 7 Testdateien, 25 Tests) → `features/access`; Ports für `notifications`. · Umzug=access → AC-P106-5/6/7/8
 - [ ] **T106.49** Umzug `forge` (770 Z., 2 Testdateien, 27 Tests) → `features/forge`. · Umzug=forge → AC-P106-5/6/7/8
 - [ ] **T106.50** Schnittplan `inference` (1.656 Z., 4 Testdateien, 42 Tests): Dateien → Schicht, Ports, Tabellen; Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11
