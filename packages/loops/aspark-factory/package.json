@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@ancientvoid/contracts": "0.1.0",
-    "mqtt": "5.16.1"
+    "mqtt": "5.17.0"
   },
   "devDependencies": {
     "@ancientvoid/adapter-testkit": "0.1.0"
