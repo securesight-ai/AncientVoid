@@ -44,6 +44,7 @@ export * from "./commands/commands.ts";
 export * from "./media/media.ts";
 export * from "./player/player.ts";
 export * from "./voice/stt.ts";
+export * from "./voice/kiosk-capture.ts";
 export * from "./voice/tts.ts";
 export * from "./desktop/desktop.ts";
 export * from "./runs/turn-metrics.ts";
