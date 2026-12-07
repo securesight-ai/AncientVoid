@@ -12,7 +12,8 @@ import {
   type ReleaseNotesListReport,
   type ReleaseNotesStats,
 } from "@ancientvoid/contracts";
-import { parseCommitNotation } from "./notation.ts";
+import { parseCommitNotation } from "../domain/notation.ts";
+import { ReleaseNotesNotFoundError } from "../domain/errors.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -26,9 +27,6 @@ async function git(cwd: string, args: string[]): Promise<string> {
   });
   return stdout;
 }
-
-/** Merge-Commit nicht gefunden oder kein Merge-Commit — Route antwortet 404. */
-export class ReleaseNotesNotFoundError extends Error {}
 
 /** `git diff --shortstat`-Zeile → Zahlen; unlesbar → null (nie geraten). */
 export function parseShortStat(line: string): ReleaseNotesStats | null {

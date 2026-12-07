@@ -4,7 +4,8 @@ import { promisify } from "node:util";
 import { mkdtemp, rm, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildReleaseNotes, buildReleaseNotesDetail, ReleaseNotesNotFoundError } from "../../../src/modules/release-notes/index.ts";
+import { buildReleaseNotes, buildReleaseNotesDetail } from "../../../src/features/release-notes/infrastructure/git-release-notes.ts";
+import { ReleaseNotesNotFoundError } from "../../../src/features/release-notes/domain/errors.ts";
 import { RELEASE_NOTES_BODY_CAP } from "@ancientvoid/contracts";
 
 const exec = promisify(execFile);
