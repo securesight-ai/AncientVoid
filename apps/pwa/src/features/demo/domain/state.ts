@@ -4,6 +4,7 @@
  * Alle Texte sind feste Demo-Texte im Stil des Seeds (Allowlist-Prinzip, AC-P109-2).
  */
 import type { Recording } from "./recording.ts";
+import type { DemoEvent } from "./tour.ts";
 
 type Status = "pending" | "approved" | "rejected" | "timed_out";
 
@@ -61,7 +62,7 @@ const SEEDS = [
   },
 ] as const;
 
-export function createDemoState(recording: Recording, now: () => number): DemoState {
+export function createDemoState(recording: Recording, now: () => number, onEvent?: (e: DemoEvent) => void): DemoState {
   const sessions = sessionIds(recording);
   const t0 = now();
   const iso = (ms: number) => new Date(ms).toISOString();
@@ -107,6 +108,7 @@ export function createDemoState(recording: Recording, now: () => number): DemoSt
         a.decidedByLabel = "Demo";
         // Nichts wird ausgeführt: die Demo meldet das Ergebnis nur als Simulation.
         a.operation = input.decision === "approve" ? { state: "done", outcome: "Simulation — in der Demo wird nichts ausgeführt." } : { state: "rejected", outcome: null };
+        onEvent?.("approval.decided");
         return { status: 200, body: a };
       }
       return undefined;
