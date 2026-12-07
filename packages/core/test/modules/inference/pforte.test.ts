@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import { createPforte, hintergrundAnfrage, type Pforte, type PforteGesuch } from "../../../src/index.ts";
-import { askGatekeeperModel } from "../../../src/modules/gatekeeper/model.ts";
 /**
  * BUG-0272 (ADR-0116): die Pforte pro Modell-Endpoint. Die Fälle sind die des
  * Bug-Reports —(serialisiert, Kontextbudget als Aufnahmeregel, Lease für die
@@ -223,32 +222,6 @@ describe("BUG-0272 Rest: hub-interne Kurzanfragen laufen als Hintergrund durch d
       return 42;
     })).resolves.toBe(42);
     expect(gelaufen).toBe(1);
-  });
-
-  it("askGatekeeperModel erkennt den Endpoint an der Modellangabe und stört den Zug nicht", async () => {
-    const pforte = createPforte({ engines: [{ provider: "strata", slots: 1, leaseMs: 0, maxWaitMs: 5_000 }] });
-    const { done, freigeben } = await offen();
-    const zug = pforte.durchlassen(gesuch({ inhaber: "943797b3" }), () => done);
-    await vi.waitFor(() => expect(pforte.zustand(endpoint)?.plaetze.length).toBe(1));
-
-    const fetches: string[] = [];
-    const antwort = async () => {
-      fetches.push("gatekeeper");
-      return new Response(JSON.stringify({ choices: [{ message: { content: "tool_risk: READ_ONLY\nsecurity_gate: CLEAN" }, logprobs: { content: [] } }] }), { status: 200 });
-    };
-    const urteil = askGatekeeperModel(
-      { url: "http://127.0.0.1:8080/v1", model: "strata/qwen3.8-flash-next-iq3_s", fetch: antwort as unknown as typeof fetch, pforte },
-      "Bash", { command: "ls" }, null,
-    );
-    await vi.waitFor(() => expect(pforte.zustand(endpoint)?.wartende.map((w) => w.inhaber)).toEqual(["gatekeeper"]));
-    expect(fetches).toEqual([]); // der Zug hält den Platz — Labeln wartet
-
-    freigeben();
-    await zug;
-    const verdict = await urteil;
-    expect(fetches).toEqual(["gatekeeper"]);
-    expect(verdict.toolRisk).toBe("READ_ONLY");
-    expect(verdict.securityGate).toBe("CLEAN");
   });
 
   it("hintergrundAnfrage erkennt den Endpoint notfalls über die URL", async () => {

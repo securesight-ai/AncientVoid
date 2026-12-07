@@ -5,6 +5,7 @@
  */
 import { loadOrCreateTeamIdentity, teamListenBindAddress } from "@ancientvoid/core";
 import { wireDesktop } from "./desktop.ts";
+import { wireGatekeeper } from "./gatekeeper.ts";
 import { BrokerLink } from "../features/access/presentation/broker-link.ts";
 import { createHubSwarm } from "../features/swarm/presentation/index.ts";
 import { startTeamListener, type TeamListener } from "../features/team/presentation/team-listener.ts";
@@ -24,10 +25,10 @@ import { wireVault } from "./vault.ts";
 import { wirePush } from "./push.ts";
 import { wireBrowserService } from "./browser.ts";
 import { wireAiMetricsSampler } from "./aimetrics.ts";
+import { wireReviews } from "./reviews.ts";
 import { wireIdentity } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import {
-  Gatekeeper,
   AttachmentStore,
   MediaJobs,
   SettingsStore,
@@ -53,7 +54,6 @@ import {
   FabricService,
   darkTrails,
   InMemoryMetrics,
-  ReviewStore,
   DeviceService,
   loadConfig,
   loadReportingSinks,
@@ -300,15 +300,8 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // Gatekeeper, Assistent und Push vor wireSessions — keine enable*-Nachinjektion.
   const loopHost = config.server.host === "0.0.0.0" ? "127.0.0.1" : config.server.host;
   const gk = config.gatekeeper;
-  const gatekeeperKey = gk.model?.apiKeyFile ? (await readFile(resolve(gk.model.apiKeyFile.replace(/^~(?=\/)/, homedir())), "utf8").catch(() => "")).split("\n")[0]?.trim() : undefined;
-  if (gk.model?.apiKeyFile && !gatekeeperKey) logger.warn("gatekeeper key file unreadable — model calls will fail (fail-closed)", { file: gk.model.apiKeyFile });
-  const gatekeeper = gk.enabled
-    ? new Gatekeeper({
-        ...(gk.model ? { model: { url: gk.model.url, model: gk.model.model, ...(gatekeeperKey ? { apiKey: gatekeeperKey } : {}), ...(config.inference?.gate ? { pforte: inferenzPforte } : {}) } } : {}),
-        timeoutMs: gk.timeoutMs,
-        minConfidence: gk.minConfidence,
-      })
-    : undefined;
+  // EPIC-P106 T106.74: Schlüssel-I/O und Modellbindung liegen in composition/gatekeeper.ts.
+  const gatekeeper = await wireGatekeeper({ config: gk, pforte: config.inference?.gate ? inferenzPforte : null, logger });
   const assistantCfg = config.assistant.model ?? gk.model;
   const assistantKey = assistantCfg?.apiKeyFile ? (await readFile(resolve(assistantCfg.apiKeyFile.replace(/^~(?=\/)/, homedir())), "utf8").catch(() => "")).split("\n")[0]?.trim() : undefined;
   const assistantModel = assistantCfg ? { url: assistantCfg.url, model: assistantCfg.model, ...(assistantKey ? { apiKey: assistantKey } : {}), ...(config.inference?.gate ? { pforte: inferenzPforte } : {}) } : undefined;
@@ -629,7 +622,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     tokens: identity.tokens,
     registry,
     // EPIC-P36 / ADR-0055: Review-Notizen — Journal+Snapshot unter dataDir/reviews.
-    reviews: new ReviewStore(resolve(dataDir, "reviews")),
+    reviews: wireReviews({ dataDir: resolve(dataDir, "reviews") }),
     // EPIC-P46 / ADR-0058 §9: Freigaben für Diagnose-Prüfer, die Projektcode starten.
     diagnostics: wireDiagnostics(db),
     // EPIC-P37 / ADR-0056: Forge (GitLab) — Kommando aus der Config (E2E: Stub);
