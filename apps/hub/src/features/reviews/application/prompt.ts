@@ -7,14 +7,14 @@ import type { ReviewNote } from "@ancientvoid/contracts";
  * alles Größere geht als vollständiges Paket (Blob/Anhang) mit.
  */
 
-export const REVIEW_PROMPT_INLINE_MAX_CHARS = 3_000;
+const REVIEW_PROMPT_INLINE_MAX_CHARS = 3_000;
 
 const scopeLabel = (note: ReviewNote): string =>
   note.basis.scope.kind === "commit" ? `Commit ${note.basis.scope.sha.slice(0, 8)}` : "nicht committete Änderungen";
 
 const sideLabel = (side: "old" | "new"): string => (side === "old" ? "alte" : "neue");
 
-export function formatReviewNoteRef(note: ReviewNote): string {
+function formatReviewNoteRef(note: ReviewNote): string {
   const lines =
     note.anchor.startLine === note.anchor.endLine
       ? `Zeile ${note.anchor.startLine}`
