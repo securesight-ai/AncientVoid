@@ -49,6 +49,32 @@ Leitsatz: **Dieselbe Oberfläche, nur der Hub ist eine Attrappe im Browser.**
 - [ ] **T109.5** Inventar-Gate gegen `dist-demo` (Spec-Variante, Nachweisspalte `demo:` im Inventar).
 - [x] **T109.6** Tour-Signal (`postMessage` mit Ursprungs-Allowlist) und `demo-manifest.json`. *Stand 07.12.: Protokoll v1 in `domain/tour.ts`. Nach außen gehen `ready`, `route` (normalisiert, IDs → `:id`) und `event` (`approval.decided`). Hinein kommt nur `navigate` auf eine schlichte Route. Erlaubt ist der eigene Ursprung plus `VITE_DEMO_PARENT_ORIGINS`. `dist-demo/demo-manifest.json` enthält Commit und SHA-256 je Datei. Belegt durch `demo-build.spec.ts`: Elternseite gleichen Ursprungs, fremde Elternseite.*
 - [ ] **T109.7** CI: `build:demo` + Demo-Inventar im `nightly`; Artefakt für Echoes.
+- [ ] **T109.8** Feinschliff aus der Echoes-Sichtprüfung (07.12.): (a) Handy, Session-Ansicht: Der Demo-Streifen liegt über Allow/Decline der Freigabekarte. (b) PC: Nach einer Entscheidung in der Session-Kachel zeigt die Freigaben-Kachel weiter den alten Stand („Waiting for you (2)“). Belege: Echoes `docs/evidence/E00/2026-12-07-uebergabe/`.
+
+## 4a. Arbeitskarten (ausführbar, für jeden Agenten)
+
+Gemeinsam für alle Karten: eigener Worktree von `origin/main`, Branch `feat/p109-<thema>`. Nur unter `apps/pwa/src/features/demo/`, `scripts/`, `e2e/specs/demo-build.spec.ts`, `docs/guide/` und diesem Epic arbeiten. **Keine** Code-Owner-Pfade (Root-`package.json`, `.github/workflows/`, `CODEOWNERS`, `eslint*`, `docs/adr/`), sonst wird der Merge abgelehnt. Nichts Neues in `shared/`. Vor `check:arch` die Ordner `apps/pwa/dist-demo` und `apps/pwa/dist-guide` aus dem Baum schieben. PR mit Echoes `tools/pr/pr.mjs --repo ancientvoid … --cwd <worktree>` (Runbook dort: `docs/runbooks/pr-merge-deploy.md`).
+
+### T109.4 — schreibende Demo-Aktionen
+Ziel: Die Touren in Echoes (M02/M03) können „etwas tun“ lassen. Alles passiert nur im Demo-Zustand, es geht kein Netz. Jede Aktion meldet ein Tour-Ereignis.
+1. **Pfade feststellen, nicht raten:** Demo bauen, im Browser die Aktion auslösen, die `console.warn` „demo_unavailable“ zeigen Methode und Pfad. Bekannt (07.12.): neue Session `POST /api/sessions` (`features/session/infrastructure/api.ts`), Notiz `POST /api/sessions/:id/reviews`. Nachrichten an eine Session laufen vermutlich über den WebSocket (`shared/session/ws.ts`), prüfen.
+2. **Muster:** `domain/state.ts` → `approvals`/`decide`. Dort je Aktion einen Handler ergänzen: Eingabe prüfen (Länge, Typ), Zustand ändern, `onEvent("<ereignis>")`. Neue Ereignisse in `DemoEvent` (`domain/tour.ts`): `session.created`, `review.noted`, `message.sent`. Nur IDs/Namen, **nie** Nutzertext nach außen.
+3. **Session-Daten:** Eine neue Session erscheint in `GET /api/sessions` (Zustand statt Aufnahme). Ihr Strom über `DemoSocket` ist eine feste, aufgezeichnete Antwort aus dem Seed („Demo: nichts wird ausgeführt“). Keine erfundenen Agenten-Ausgaben, die wie echte Ergebnisse aussehen.
+4. **Grenzen:** max. 5 neue Sessions/Notizen je Seitenaufruf, Text max. 2000 Zeichen. Darüber `429 demo_limit`.
+5. **Tests:** `apps/pwa/test/features/demo/demo.test.ts` je Aktion (gültig, ungültig, Grenze, Ereignis genau einmal). `demo-build.spec.ts`: Aktion im gebauten Bündel, Ereignis kommt beim Elternfenster an, keine `/api`-Anfrage am Server.
+6. **Echoes danach:** neue Ereignisse in `TOUR_EVENTS` (`tools/ci/lib.mjs`), `demo:import`, Tour schreiben (Echoes `docs/aufgaben/E12-touren-m02-m03.md`).
+
+### T109.5 — Inventar-Gate gegen `dist-demo`
+Ziel: Neue Funktionen der PWA ohne Demo-Weg fallen auf (PM109-3, AC-P109-3).
+1. In `docs/funktionsinventar.md` (bzw. der Inventarquelle) Spalte/Marker `demo:` je Zeile: `demo:ok`, `demo:nicht-verfügbar <Grund>`.
+2. Spec-Variante `e2e/specs/demo-inventory.spec.ts`: gleiche Anfahrt wie das bestehende Inventar-Spec, aber gegen das gebaute `dist-demo` unter Unterpfad (Server wie in `demo-build.spec.ts`). Zeile `demo:ok` muss erreichbar sein, sonst rot.
+3. Gegenprobe (AC-P109-3): eine Fixture absichtlich entfernen ⇒ Spec rot. Ergebnis im Epic vermerken.
+4. Der Lauf im `nightly` ist T109.7, braucht `.github/workflows/` = **Code-Owner** ⇒ Entwurf liefern, Mensch merged.
+
+### T109.8 — Feinschliff Streifen und Freigaben-Kachel
+1. (a) `presentation/banner.css`: In der Session-Ansicht am Handy (kein Dock, Tab-Leiste unten) den Streifen über der Tab-Leiste **und** unter der Aktionsleiste der Karte platzieren, oder dort auf ein kleines Symbol einklappen. Belegen mit Bildschirmfoto 412×860 in Session-Ansicht mit offener Freigabe.
+2. (b) Die Freigaben-Kachel lädt nach einer Entscheidung neu. Prüfen, welches Ereignis die echte App dafür nutzt (vermutlich ein WebSocket-Frame `approvals.changed` o. ä.), und es im `DemoSocket` nach `decide` senden. **Nicht** die Kachel selbst ändern.
+3. `demo-build.spec.ts` (Projekt desktop): Entscheidung in der Session-Kachel ⇒ Freigaben-Kachel zeigt `(1)`.
 
 ## 5. Acceptance Criteria
 
@@ -76,4 +102,4 @@ Leitsatz: **Dieselbe Oberfläche, nur der Hub ist eine Attrappe im Browser.**
 
 ## 7. Definition of Done
 
-T109.1–T109.7 abgehakt. AC-P109-1 bis -5 mit Beweis. `lint`, `typecheck`, gezielte Tests und das Demo-Inventar grün. Der Demo-Build ist in Echoes unter `/play/app/ancientvoid/` eingebunden und dort per Browserlauf belegt. Die Menschen-Sichtung der Demo auf dem Handy geht nach P000.
+T109.1–T109.8 abgehakt. AC-P109-1 bis -5 mit Beweis. `lint`, `typecheck`, gezielte Tests und das Demo-Inventar grün. Der Demo-Build ist in Echoes unter `/play/app/ancientvoid/` eingebunden und dort per Browserlauf belegt. Die Menschen-Sichtung der Demo auf dem Handy geht nach P000.
