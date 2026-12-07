@@ -4,6 +4,7 @@
  * main.ts ruft wireLegacy() + startAll/stopAll; kein Verhalten geändert.
  */
 import { loadOrCreateTeamIdentity, teamListenBindAddress } from "@ancientvoid/core";
+import { wireDesktop } from "./desktop.ts";
 import { BrokerLink } from "../features/access/presentation/broker-link.ts";
 import { createHubSwarm } from "../features/swarm/presentation/index.ts";
 import { startTeamListener, type TeamListener } from "../features/team/presentation/team-listener.ts";
@@ -21,14 +22,13 @@ import type { FastifyInstance } from "fastify";
 import type { Startable, Stoppable } from "./lifecycle.ts";
 import { wireConnections } from "./connections.ts";
 import { wireVault } from "./vault.ts";
+import { wirePush } from "./push.ts";
 import { wireIdentity } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import {
   Gatekeeper,
-  PushService,
   AttachmentStore,
   MediaJobs,
-  DesktopService,
   SettingsStore,
   AdapterRegistry,
   ApprovalService,
@@ -309,7 +309,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   const assistantCfg = config.assistant.model ?? gk.model;
   const assistantKey = assistantCfg?.apiKeyFile ? (await readFile(resolve(assistantCfg.apiKeyFile.replace(/^~(?=\/)/, homedir())), "utf8").catch(() => "")).split("\n")[0]?.trim() : undefined;
   const assistantModel = assistantCfg ? { url: assistantCfg.url, model: assistantCfg.model, ...(assistantKey ? { apiKey: assistantKey } : {}), ...(config.inference?.gate ? { pforte: inferenzPforte } : {}) } : undefined;
-  const push = new PushService(db, settings, { hostId: config.hostId ?? toHostId(hostname()), subject: config.push.subject });
+  const push = wirePush({ db, settings, options: { hostId: config.hostId ?? toHostId(hostname()), subject: config.push.subject } });
   const tessdataDir = config.ocr.tessdataDir ? resolve(config.ocr.tessdataDir) : undefined;
   const attachments = new AttachmentStore(db, resolve(dataDir, "attachments"), () => ({ gemini: settings.gemini(), ...(tessdataDir ? { tessdataDir } : {}) }));
   const { api: sessions, feature: sessionsFeature, operations } = wireSessions({
@@ -746,7 +746,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     ...(sttConfig ? { stt: sttConfig } : {}),
     // EPIC-P11 (ADR-0031): the desktop companion's queue — always there; a
     // PC appears once a companion with a `companion:` token reports in.
-    desktop: new DesktopService(db),
+    desktop: wireDesktop(db),
     ...(media ? { media: { media, ytDlp: mc.ytDlp, capabilities: { stt: Boolean(config.stt), summary: Boolean(assistantModel), vision: Boolean(mc.vision) } } } : {}),
     approvals,
     attachments,

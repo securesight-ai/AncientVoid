@@ -24,14 +24,21 @@ diese Form). T106.42 war der erste Umzug mit einer geteilten Instanz: `get datab
   Kante in `packages/core/test/support/session-manager.ts` (nach dem Muster
   `skill-chain-double.ts` entkoppeln) und doppelte Hafen-Form (`HealthStorePort` in
   `route-context.ts` gegen `HealthStore` in `features/observability/application/ports.ts`).
-- T106.72 `connections` → `features/connections` (Zweig gepusht, PR folgt): Quelle (289 Z.) in
-  `infrastructure/{connections,custom-models}.store.ts`, öffentliche Typen in `application/api.ts`,
-  Hafen `SettingsStore` (kein Kern-Import), Fabrik `createConnectionsFeature({ settings })`,
-  Composition `wireConnections`. D1 sichtbar: `features/harness/.../harness.routes.ts` konstruiert
-  kein `CustomModelStore` mehr, sondern bekommt das Modellregister über `RouteContext`.
-  Tests: 4 Dateien unter `apps/hub/test/features/connections/` (6+6+7+3 = 22 Prüfungen grün),
-  `test/server.test.ts` 50 grün / 1 übersprungen, route-inventar-Guard grün, check:arch 0,
-  check:di OK, check:knip 0, check:core-migration exit=0, typecheck 0.
+- T106.73 `push` → `features/push` (Zweig gepusht, PR folgt): Dienst in `application/push.service.ts`,
+  Versand-Näht `infrastructure/web-push.sender.ts`, öffentliche Typen `application/api.ts`, vier Häfen
+  in `application/ports.ts` (auch der Textbaum: `ServerMessageRenderer` statt Import aus
+  `modules/notifications` — die Kante war die eigentliche Blockade), Fabrik `createPushFeature(PushPorts)`,
+  Composition `wirePush`. Paketkante wandert mit: `web-push` + `@types/web-push` von core nach apps/hub.
+  Tests 10 + 1 grün, `test/server.test.ts` 50 grün / 1 übersprungen, route-inventar-Guard grün,
+  check:di OK, check:knip 0, check:arch 0 (Baseline um 6 tote Einträge verkleinert),
+  check:core-migration exit=0, typecheck 0.
+- T106.70 `desktop` → `features/desktop` (Zweig gepusht, PR folgt): Quelle (211 Z.) liegt in
+  `application/desktop.service.ts` mit Hafen `DesktopDb` (kein `@ancientvoid/core`-Import im Feature,
+  Regel 3), öffentliche Typen in `application/api.ts`, Factory `createDesktopFeature({ db })`,
+  Composition-Bindung `wireDesktop`. Der eine Kern-Test lief nach `apps/hub/test/features/desktop/`
+  (8 Prüfungen grün), companion-Test 11 → 13 grün, `test/server.test.ts` 50 grün/1 übersprungen,
+  route-inventar-Guard grün, check:arch 0 (Baseline um 6 veraltete Verstände verkleinert),
+  check:core-migration Obergrenzen exit=0, typecheck 0.
 - Nächste Kandidaten in M3: T106.43 `diagnostics` (Ports für `code`), T106.44 `harness`; dazu die
   fünf Knoten ohne Kernrest (`intents`, `plugins`, `prompt`, `prompt_packages`, `push`).
 

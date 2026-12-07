@@ -412,6 +412,14 @@ Lauf dort mit „wartet auf Mensch“.
 - [ ] **T106.53** Umzug `fabric` Teil 1 laut Schnittplan (domain und application). · Deps=Mensch:M4-fabric → AC-P106-6/7/8
 - [ ] **T106.54** Umzug `fabric` Teil 2 laut Schnittplan (infrastructure). → AC-P106-6/7/8
 - [ ] **T106.55** Umzug `fabric` Teil 3: presentation, Composition, Tests, Quelle löschen → `features/fabric`. · Umzug=fabric → AC-P106-5/6/7/8
+- [ ] **T106.73** Umzug `push` (202 Z., 2 Testdateien, 11 Prüfungen) → `features/push`; Häfen `PushDb`/`SettingsStore`/`ServerMessageRenderer`/`PushSender`, Versand-Näht in infrastructure, Composition `wirePush`. · Umzug=push → AC-P106-5/6/7/8
+
+##### Die Kleinen unter 350 Zeilen (M3-Rest, nach T106.43 nachgezählt)
+
+- [x] **T106.70** Umzug `desktop` (211 Z., 1 Testdatei, 8 Tests) → `features/desktop`; Hafen `DesktopDb` · Beleg: https://github.com/securesight-ai/AncientVoid/pull/853 @c1e6edfa7ec299377c740ed4819103c7bbbaa648
+  statt Kern-Datenbank, Composition-Bindung `wireDesktop`. · Umzug=desktop → AC-P106-5/6/7/8
+- [ ] **T106.71** Umzug der übrigen Kleinen: `connections` (289 Z., 1 Referenzierer), `push` (202),
+  `gatekeeper` (297), `graph` (333), `reviews` (343), `player` (346). · Umzug je Modul → AC-P106-5/6/7/8
 - [ ] **T106.72** Umzug `connections` (289 Z., 4 Testdateien, 22 Prüfungen) → `features/connections`; Hafen `SettingsStore`, Modellregister über `RouteContext` (D1), Composition `wireConnections`. · Umzug=connections → AC-P106-5/6/7/8
 
 #### Welle 3

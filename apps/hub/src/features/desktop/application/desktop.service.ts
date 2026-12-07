@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { credentialTarget, type CompanionState, type DeliveredDesktopAction, type DesktopAction, type DesktopActionRequest, type DesktopInputMode, type DesktopResult } from "@ancientvoid/contracts";
-import type { HubDatabase } from "../../platform/index.ts";
+import type { DesktopFacade, DesktopOptions } from "./api.ts";
+import type { DesktopDb } from "./ports.ts";
 
 /**
  * EPIC-P11 (ADR-0031): the hub's side of the desktop companion. Companions
@@ -9,15 +10,6 @@ import type { HubDatabase } from "../../platform/index.ts";
  * out twice — after a hub restart, open actions are "uncertain", not
  * replayed (AC-P11-5).
  */
-export interface DesktopOptions {
-  /** A companion not heard from for this long is offline. */
-  onlineMs?: number;
-  /** A request not fetched within this time is stale (the view moved on). */
-  pickupMs?: number;
-  /** Delivered but never reported: the outcome is unknown. */
-  reportMs?: number;
-  now?: () => number;
-}
 
 interface Waiter {
   resolve: (r: { actions: DeliveredDesktopAction[]; cancel: string[] }) => void;
@@ -31,14 +23,14 @@ function actionFromState(state: string): DesktopAction {
   return { ...action, inputMode: action.inputMode ?? "keystroke" };
 }
 
-export class DesktopService {
-  private readonly db: HubDatabase;
+export class DesktopService implements DesktopFacade {
+  private readonly db: DesktopDb;
   private readonly states = new Map<string, Omit<CompanionState, "online">>();
   private readonly waiters = new Map<string, Waiter>();
   private readonly cancels = new Map<string, Set<string>>();
   private readonly opts: Required<Omit<DesktopOptions, "now">> & { now: () => number };
 
-  constructor(db: HubDatabase, opts: DesktopOptions = {}) {
+  constructor(db: DesktopDb, opts: DesktopOptions = {}) {
     this.db = db;
     this.opts = { onlineMs: opts.onlineMs ?? 15_000, pickupMs: opts.pickupMs ?? 10_000, reportMs: opts.reportMs ?? 120_000, now: opts.now ?? Date.now };
     // AC-P11-5: whatever was open when the hub stopped is not run again.
