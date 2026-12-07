@@ -13,8 +13,8 @@ import { TeamPairingService } from "../features/team/presentation/team-pairing-s
 import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
 import { wireMemoryWatch } from "./observability.ts";
 import { chmodSync, mkdirSync, existsSync } from "node:fs";
-import { appendFile, readFile, readdir, mkdir, writeFile } from "node:fs/promises";
-import { homedir, hostname, loadavg, cpus, totalmem, freemem } from "node:os";
+import { appendFile, readFile, mkdir, writeFile } from "node:fs/promises";
+import { homedir, hostname } from "node:os";
 import { compactionSettingsKey, toHostId, sessionMainSyncPath } from "@ancientvoid/contracts";
 import { wireNotifications } from "./notifications.ts";
 import { resolve, dirname } from "node:path";
@@ -23,6 +23,8 @@ import type { FastifyInstance } from "fastify";
 import type { Startable, Stoppable } from "./lifecycle.ts";
 import { wireVault } from "./vault.ts";
 import { wirePush } from "./push.ts";
+import { wireBrowserService } from "./browser.ts";
+import { wireAiMetricsSampler } from "./aimetrics.ts";
 import { wireReviews } from "./reviews.ts";
 import { wireIdentity } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
@@ -46,9 +48,7 @@ import {
   DarkTriggers,
   FabricService,
   darkTrails,
-  EntireService,
   InMemoryMetrics,
-  BrowserService,
   DeviceService,
   loadConfig,
   loadReportingSinks,
@@ -82,16 +82,17 @@ import {
 import { TmuxRunner, ProcessRunner } from "@ancientvoid/workers";
 import type { AdapterFactory } from "@ancientvoid/contracts";
 import { createHubApp } from "../app.ts";
-import { ForgeService } from "../features/forge/presentation/forge-service.ts";
+import { wireForge } from "./forge.ts";
 import { createHubAutomationService } from "../features/automations/presentation/automations-service.ts";
 import { ExternalJobsService } from "../features/automations/presentation/external-jobs.ts";
-import { nvidiaSmi, sshProbe, statfsBytes } from "../features/hostmetrics/presentation/probes.ts";
-import { createAiMetricsSampler, createHostCollector, createHostMetricsService, createSshHostCollector, HostMetricsHistoryStore, localFiles, createInferenceTracker, type HostMetricsService, createPforte, type AiMetricsSamplerServer, type InferenceEngineConfig, type InferenceTracker } from "@ancientvoid/core";
+import { wireHostMetricsService } from "./hostmetrics.ts";
+import { createInferenceTracker, createPforte, type InferenceEngineConfig, type InferenceTracker } from "@ancientvoid/core";
 import { StatisticsService } from "../features/statistics/presentation/statistics.service.ts";
 import { createPermissionBridge } from "../features/approvals/presentation/permission-bridge.ts";
 import { detectLocalShells, mergeLocalShells } from "../features/terminal/presentation/local-shells.ts";
 import { findHerdrOnPath, herdrTerminalTarget } from "../features/terminal/presentation/herdr-target.ts";
 import { wirePlayer } from "./player.ts";
+import { wireEntire } from "./entire.ts";
 import { wireDiagnostics } from "./diagnostics.ts";
 import { wireAttachments } from "./attachments.ts";
 
@@ -214,7 +215,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       return !record || record.archived || record.status === "stopped" || record.status === "error" ? "dead" : "alive";
     },
     // ADR-0132: Dark-Läufe erscheinen als Entire-Trail, sofern Entire verbunden ist.
-    linkTrail: darkTrails(new EntireService({ root: resolve(dataDir, "entire-cwd"), log: (line) => logger.warn(line) })),
+    linkTrail: darkTrails(wireEntire({ dataDir, logger })),
     log: (line) => logger.info(`dark factory: ${line}`),
   });
   // EPIC-P19: Loops / Dark Factories — verdrahtet in composition/loops.ts (ADR-0146); ADR-0140: dieselbe Agentenquelle für Katalog und Start.
@@ -246,12 +247,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // T7.10 + EPIC-P67 T67.3: Settings müssen vor dem SessionManager stehen —
   // dessen Main-Sync-Resolver (Stufe 1, ADR-0088) liest sie je Session-Start.
   const settings = new SettingsStore(db);
-  const vault = wireVault({
-    db,
-    dataDir,
-    projectRoots: config.projectRoots.map((root) => resolve(root)),
-    settings,
-  });
+  const vault = wireVault({ db, dataDir, projectRoots: config.projectRoots, settings });
   const mainSyncService = new MainSyncSettingsService(settings);
   // BUG-0272 (ADR-0116): Pforte pro Modell-Endpoint. Ein Einzelslot-Dienst wie
   // Strata hat EINEN Kontext (hier 262 144 Token) für alle Sitzungen; ohne Pforte
@@ -362,16 +358,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
 
   // EPIC-P39 / ADR-0059: Browser-Arbeitsplatz. Ziele = Loopback-Ports der laufenden Workspace-Services der Session
   // plus config.browserOrigins; Contexts beendeter/archivierter Sessions räumt der Dienst selbst ab.
-  const browser = new BrowserService({
-    dataDir,
-    extraOrigins: config.browserOrigins,
-    headless: config.browserHeadless,
-    portsFor: async (id) => ((await sessions.workspaceStatus(id).catch(() => null))?.services ?? []).filter((s) => s.state === "ready" && s.port !== null).map((s) => s.port as number),
-    isActive: (id) => {
-      const rec = sessions.get(id);
-      return Boolean(rec) && !rec!.archived && !["stopped", "error"].includes(rec!.status);
-    },
-  });
+  const browser = wireBrowserService({ dataDir, extraOrigins: config.browserOrigins, headless: config.browserHeadless, sessions });
 
   // EPIC-P42 / ADR-0067: Android-Testgeräte. AV-eigene Emulatoren laufen mit Ownership-Marker und überleben einen
   // Hub-Neustart (Adoption nur mit belegtem Eigentum); ohne SDK/KVM meldet der Dienst ehrlich „nicht verfügbar“.
@@ -484,92 +471,10 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // EPIC-P59 (ADR-0078): Metrik-Sampler — nur konfigurierte Quellen plus die
   // dem Hub bekannten Modell-Server; Secrets nur als Dateireferenz (ADR-0011).
   const keyFile = (file: string | undefined) => (file ? resolve(file.replace(/^~(?=\/)/, homedir())) : undefined);
-  let aimetrics: ReturnType<typeof createAiMetricsSampler> | undefined;
-  // EPIC-P81 (ADR-0117): Host-Metriken — eigener Host plus Hosts ohne Hub.
-  const hostMetrics = config.hostMetrics.enabled ? startableHostMetrics() : undefined;
-  function startableHostMetrics(): HostMetricsService | undefined {
-    const path = resolve(dataDir, "hostmetrics.db");
-    let history: HostMetricsHistoryStore;
-    try {
-      history = new HostMetricsHistoryStore(path);
-    } catch (err) {
-      // Monitoring darf den Hub nicht am Start hindern (AC-P81-4).
-      logger.error("host metrics disabled: history unavailable", { path, error: String(err) });
-      return undefined;
-    }
-    if (history.recoveredFrom) logger.error("host metrics history was corrupt and has been set aside", { path: history.recoveredFrom });
-    const nowMs = () => Date.now();
-    return createHostMetricsService({
-      history,
-      nowMs,
-      logger,
-      sources: [
-        {
-          id: config.hostId ?? toHostId(hostname()),
-          label: config.hostLabel ?? hostname(),
-          kind: "hub",
-          intervalSec: config.hostMetrics.intervalSec,
-          collector: createHostCollector({ files: localFiles(), nowMs, nvidiaSmi, statfs: statfsBytes }),
-        },
-        ...config.hostMetrics.sshHosts.map((h) => ({
-          id: h.id,
-          label: h.label ?? h.id,
-          kind: "ssh" as const,
-          intervalSec: h.intervalSec,
-          collector: createSshHostCollector({ nowMs, run: () => sshProbe(h.target, keyFile(h.identityFile)) }),
-        })),
-      ],
-    });
-  }
+  // EPIC-P81 (ADR-0117): Host-Metriken — eigener Host plus Hosts ohne Hub (composition/hostmetrics.ts).
+  const hostMetrics = wireHostMetricsService(config, { dataDir, keyFile, logger });
   let inference: InferenceTracker | undefined;
-  if (config.aiMetrics) {
-    const servers: AiMetricsSamplerServer[] = config.aiMetrics.servers.map((s) => ({
-      url: s.url,
-      ...(s.label ? { label: s.label } : {}),
-      ...(s.apiKeyFile ? { apiKeyFile: keyFile(s.apiKeyFile)! } : {}),
-      ...(s.halogenLog ? { halogenLog: keyFile(s.halogenLog)! } : {}),
-      ...(s.metricsUrl ? { metricsUrl: s.metricsUrl } : {}),
-    }));
-    if (config.aiMetrics.probeKnown) {
-      const seen = new Set(servers.map((s) => s.url));
-      const isLocalProbe = (url: string): boolean => {
-        try {
-          const host = new URL(url).hostname;
-          return (
-            host === "localhost" ||
-            host === "127.0.0.1" ||
-            host.endsWith(".ts.net") ||
-            host.startsWith("100.") ||
-            host.startsWith("10.") ||
-            host.startsWith("192.168.")
-          );
-        } catch {
-          return false;
-        }
-      };
-      for (const m of [config.assistant.model, config.media.vision, config.gatekeeper.model]) {
-        if (!m || seen.has(m.url) || !isLocalProbe(m.url)) continue;
-        seen.add(m.url);
-        servers.push({ url: m.url, ...(m.apiKeyFile ? { apiKeyFile: keyFile(m.apiKeyFile)! } : {}) });
-      }
-    }
-    aimetrics = createAiMetricsSampler({
-      intervalSec: config.aiMetrics.intervalSec,
-      windowSec: config.aiMetrics.windowSec,
-      retentionSamples: config.aiMetrics.retentionSamples,
-      hostProbe: config.aiMetrics.hostProbe,
-      servers,
-      selfLabel: config.hostLabel ?? hostname(),
-      deps: {
-        fetch: (url, init) => fetch(url, init),
-        readFile: async (path) => readFile(path, "utf8").catch(() => null),
-        readdir: async (dir) => readdir(dir).catch(() => []),
-        os: { loadavg, cpus: () => cpus(), totalmem, freemem },
-        now: () => new Date(),
-        logger,
-      },
-    });
-  }
+  const aimetrics = wireAiMetricsSampler(config, { keyFile, logger });
 
   if (config.inference && config.inference.engines.length > 0) {
     const engines: InferenceEngineConfig[] = config.inference.engines.map((e) => ({
@@ -689,12 +594,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     diagnostics: wireDiagnostics(db),
     // EPIC-P37 / ADR-0056: Forge (GitLab) — Kommando aus der Config (E2E: Stub);
     // tokenFile-Fehler failen laut beim Boot, nie still.
-    forge: new ForgeService({
-      dataRoot: dataDir,
-      command: config.forge.gitlab.command,
-      ...(config.forge.gitlab.host ? { host: config.forge.gitlab.host } : {}),
-      ...(config.forge.gitlab.tokenFile ? { tokenFile: config.forge.gitlab.tokenFile } : {}),
-    }),
+    forge: wireForge({ dataRoot: dataDir, gitlab: config.forge.gitlab }),
     auth: {
       tokens: identity.tokens,
       enforceTailnetIdentity: config.server.enforceTailnetIdentity,
