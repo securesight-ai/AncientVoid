@@ -1,8 +1,8 @@
 import { EVAL_COMPLETE_EVENT, EvalResult, type EvalRunInput, type NormalizedEvent, type SessionRecord } from "@ancientvoid/contracts";
-import type { EventStore } from "../../platform/eventstore.ts";
+import type { RunsEventLog } from "./ports.ts";
 import { deriveTurnMetrics } from "./derive.ts";
 
-export async function readEvaluation(store: EventStore, sessionId: string): Promise<EvalResult | null> {
+export async function readEvaluation(store: RunsEventLog, sessionId: string): Promise<EvalResult | null> {
   const event = (await store.replay(sessionId)).find((entry) => entry.type === "system" && entry.summary === EVAL_COMPLETE_EVENT);
   if (!event) return null;
   const payload = event.blobRef
