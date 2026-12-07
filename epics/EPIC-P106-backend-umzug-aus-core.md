@@ -420,6 +420,25 @@ Lauf dort mit „wartet auf Mensch“.
   statt Kern-Datenbank, Composition-Bindung `wireDesktop`. · Umzug=desktop → AC-P106-5/6/7/8
 - [ ] **T106.71** Umzug der übrigen Kleinen: `connections` (289 Z., 1 Referenzierer), `push` (202),
   `gatekeeper` (297), `graph` (333), `reviews` (343), `player` (346). · Umzug je Modul → AC-P106-5/6/7/8
+  - `push` abzogen: steht als **T106.73** mit eigenem Beleg (PR #855, Merge
+    `0544edc3b9ab702d6ec7ab847de00488984dd317`).
+  - `graph` → `features/graph`: PR #869, Merge `de25d2bb7c0ce0dfefc3045fb7f78401da1aeb34`.
+    Fabrik `createGraphFeature(ports: GraphPorts): GraphFeature`; die Dateiablage (`GraphStore`)
+    wird ausschließlich von der Composition erreicht (D2). `RouteDeps.graph` ist entfallen —
+    `composition/graph.ts` (`wireGraph`) ruft `registerRoutes(app, ctx)`.
+    Tests: 14 + 3 + 2 + 21 (apps/hub/test/features/graph) und 52 in `test/server.test.ts`.
+    **Nachzug nötig:** `application/scan.ts` und `application/diagnose.ts` benutzen `node:*`
+    (child_process, fs) — die Schichttafel in `docs/architecture.md` verbietet das in
+    application; die forge-Fläche (#883) zeigt den korrekten Schnitt.
+  - `player` → `features/player`: PR #873, Merge `7b24add4693964d7d612c998a932c7d1ec0a1dc2`.
+    Fabrik `createPlayerFeature(ports: PlayerPorts): PlayerBridge` mit genau einem Pflicht-Objekt
+    (D4); `application/bridge.ts` trägt `PlayerBridgeDeps`, `application/transport.ts` den Hafen
+    `CliampTransport`, den die Composition in `composition/player.ts` bindet. Auch hier kein
+    `RouteDeps`-Feld.
+    Tests: 53 (`player`) + 35 (`player-mux`) + 52 (`test/server.test.ts`).
+  - offen: `connections` (PR #854), `gatekeeper` (PR #868), `reviews` (PR #870) — je eine Kante
+    zu `access` bzw. `push` ist über Häfen in `contracts` erschlossen, kein Feature importiert
+    ein anderes.
 
 #### Welle 3
 
