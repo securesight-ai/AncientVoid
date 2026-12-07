@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { EventStore, AdapterRegistry, HubDatabase, AutomationService, type AutomationLauncher, type AutomationPrechecker } from "@ancientvoid/core";
+import { CheckoutUnusableError, EventStore, AdapterRegistry, HubDatabase, AutomationService, type AutomationLauncher, type AutomationPrechecker } from "@ancientvoid/core";
 import type { ActionDefinition } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
@@ -154,6 +154,36 @@ describe("automations routes and policy (EPIC-P41 T41.4)", () => {
     expect(ok.json()).toMatchObject({ claimKey, state: "settled", outcome: "abandoned", detail: "manuell aufgegeben: Hub-Log geprüft, nichts gestartet" });
     expect((await history("aut-unsure"))[0]).toMatchObject({ state: "settled", outcome: "abandoned" });
     expect((await resolve("aut-unsure", { claimKey, note: "nochmal" })).statusCode).toBe(409);
+  });
+});
+
+describe("session target against an unusable checkout (BUG-0362)", () => {
+  it("a start refused before the spawn is recorded as skipped — never as unknown", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-automations-bare-"));
+    const project = join(dir, "repo");
+    await mkdir(project);
+    const sessions = {
+      create: async () => {
+        throw new CheckoutUnusableError(project);
+      },
+      get: () => undefined,
+    } as unknown as Parameters<typeof createHubAutomationService>[0]["sessions"];
+    const service = createHubAutomationService({ dataDir: dir, hostId: "host-test", sessions, projectRoots: [dir] });
+    service.create(
+      {
+        id: "aut-bare", label: "Bare", generation: 1, enabled: false, hostId: "host-test",
+        schedule: { kind: "cron", cron: "0 3 * * *", timezone: "UTC" },
+        target: { kind: "session", harness: "pi", workdir: "worktree", project, promptBlobSha256: sha(PROMPT) },
+        grant: { maxParallel: 1, missedGraceMs: 0 },
+        createdAtUtc: "2026-01-05T10:00:00.000Z",
+      },
+      PROMPT,
+    );
+    service.setEnabled("aut-bare", true, 1);
+    await service.runNow("aut-bare", 1);
+    await service.tick();
+    expect(service.history("aut-bare")[0]).toMatchObject({ state: "skipped", reason: "host_down", detail: expect.stringContaining("benutzbaren Arbeitsbaum") });
+    await rm(dir, { recursive: true, force: true });
   });
 });
 

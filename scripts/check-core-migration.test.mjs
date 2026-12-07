@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  CORE_LINES_SLACK,
   buildInventory,
   defaultProblems,
   edgeProblems,
@@ -20,8 +21,10 @@ import {
   movedProblems,
   parseArgs,
   parseInventory,
+  ratchetProblems,
   readRevision,
   readWorkTree,
+  routeDepsFields,
   scanImports,
   statusOf,
   survey,
@@ -392,6 +395,85 @@ describe("--edges, --status, --final", () => {
   });
 });
 
+/* ------------------------------------------------------------------ Sperrklinke gegen main */
+
+const ROUTE_CONTEXT = "apps/hub/src/route-context.ts";
+const LEGACY = "apps/hub/src/composition/legacy.ts";
+const routeContext = (...fields) => `export interface RouteDeps {\n${fields.map((f) => `  ${f}: unknown;\n`).join("")}}\n`;
+/** Datei mit genau `n` Zeilen nach der Zählregel (`split("\n").length`). */
+const linesFile = (n) => "x\n".repeat(n - 1);
+const BASE = { ...START, [ROUTE_CONTEXT]: routeContext("session", "tokens"), [LEGACY]: linesFile(3) };
+
+describe("Sperrklinke: RouteDeps, legacy.ts und core dürfen gegenüber main nicht wachsen", () => {
+  it("routeDepsFields zählt nur die Felder der obersten Ebene von RouteDeps", () => {
+    const source = [
+      "interface Other { notCounted: string }",
+      "export interface RouteDeps {",
+      "  /** Kommentar mit fake: string */",
+      "  session: SessionApi;",
+      "  tokens?: TokenStore;",
+      "  readonly db: Db;",
+      "  nested: {",
+      "    inner: string;",
+      "    other: number;",
+      "  };",
+      "  fn: (a: string, b: number) => Promise<void>;",
+      "  method(x: string): void;",
+      "  union:",
+      "    | A",
+      "    | B;",
+      "  generic: Map<string, Array<number>>;",
+      '  text: "a: b";',
+      "}",
+    ].join("\n");
+    expect(routeDepsFields(source)).toEqual(["session", "tokens", "db", "nested", "fn", "method", "union", "generic", "text"]);
+    expect(routeDepsFields("export const x = 1;\n")).toEqual([]);
+  });
+
+  it("gleich oder kleiner als main: grün; ein Feld getauscht zählt nicht als Wachstum", () => {
+    expect(ratchetProblems(treeOf(BASE), treeOf(BASE))).toEqual([]);
+    const smaller = withChanges(BASE, { [ROUTE_CONTEXT]: routeContext("session"), [LEGACY]: linesFile(2) });
+    expect(ratchetProblems(treeOf(smaller), treeOf(BASE))).toEqual([]);
+    const swapped = withChanges(BASE, { [ROUTE_CONTEXT]: routeContext("session", "anders") });
+    expect(ratchetProblems(treeOf(swapped), treeOf(BASE))).toEqual([]);
+    expect(ratchetProblems(treeOf(MOVED), treeOf(START))).toEqual([]);
+  });
+
+  it("ein neues Feld in RouteDeps ist rot und wird beim Namen genannt", () => {
+    const grown = withChanges(BASE, { [ROUTE_CONTEXT]: routeContext("session", "tokens", "skills") });
+    const [problem, ...rest] = ratchetProblems(treeOf(grown), treeOf(BASE), "origin/main");
+    expect(rest).toEqual([]);
+    expect(problem).toContain("Sperrklinke Felder in RouteDeps: 3 > 2 auf origin/main — neu: skills");
+  });
+
+  it("legacy.ts wächst: rot", () => {
+    const grown = withChanges(BASE, { [LEGACY]: linesFile(4) });
+    expect(ratchetProblems(treeOf(grown), treeOf(BASE), "origin/main")).toEqual([
+      expect.stringContaining("Sperrklinke Zeilen in apps/hub/src/composition/legacy.ts: 4 > 3 auf origin/main"),
+    ]);
+  });
+
+  it("neue Kante, neue Feature-Datei mit core-Import, neues Modul: je rot", () => {
+    const edge = withChanges(BASE, { "packages/core/src/modules/identity/index.ts": 'import { fleet } from "../fleet/index.ts";\nexport const id = fleet;\n' });
+    expect(ratchetProblems(treeOf(edge), treeOf(BASE))).toEqual([expect.stringContaining("Sperrklinke Kanten zwischen core-Modulen: 2 > 1 auf origin/main — neu: identity → fleet")]);
+    const file = withChanges(BASE, { "apps/hub/src/features/identity/presentation/x.ts": 'import { id } from "@ancientvoid/core";\nexport const x = id;\n' });
+    expect(ratchetProblems(treeOf(file), treeOf(BASE))).toEqual([
+      expect.stringContaining("Sperrklinke Feature-Dateien mit Import von @ancientvoid/core: 2 > 1 auf origin/main — neu: apps/hub/src/features/identity/presentation/x.ts"),
+    ]);
+    const module = withChanges(BASE, { "packages/core/src/modules/player/index.ts": "export const p = 1;\n" });
+    expect(ratchetProblems(treeOf(module), treeOf(BASE))).toEqual([expect.stringContaining("Sperrklinke Module: 3 > 2 auf origin/main — neu: player")]);
+  });
+
+  it("core darf um höchstens CORE_LINES_SLACK Zeilen wachsen (Fehlerbehebungen), darüber rot", () => {
+    const core = (n) => withChanges(BASE, { "packages/core/src/modules/identity/fix.ts": linesFile(n) });
+    const base = survey(treeOf(BASE)).coreLines;
+    expect(ratchetProblems(treeOf(core(CORE_LINES_SLACK)), treeOf(BASE))).toEqual([]);
+    expect(ratchetProblems(treeOf(core(CORE_LINES_SLACK + 1)), treeOf(BASE))).toEqual([
+      `Sperrklinke Zeilen in packages/core/src: ${base + CORE_LINES_SLACK + 1} > ${base} + ${CORE_LINES_SLACK} auf origin/main`,
+    ]);
+  });
+});
+
 /* ------------------------------------------------------------------ CLI im Mini-Repo */
 
 describe("CLI im Mini-Repo", () => {
@@ -450,6 +532,30 @@ describe("CLI im Mini-Repo", () => {
     const r = cli();
     expect(r.status).toBe(1);
     expect(r.stderr).toContain("Obergrenze Zeilen in packages/core/src: 13 > 11");
+  });
+
+  it("Standardmodus ohne origin/main: Sperrklinke sichtbar übersprungen, nicht still", () => {
+    cli("--freeze", "HEAD");
+    const r = cli();
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain("Sperrklinke übersprungen — origin/main ist hier nicht auflösbar");
+  });
+
+  it("Standardmodus mit origin/main: ein neues RouteDeps-Feld ist rot, --ref wählt den Vergleichsstand", () => {
+    write({ [ROUTE_CONTEXT]: routeContext("session", "tokens") });
+    git("add", "-A");
+    git("commit", "-q", "-m", "route-context");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    cli("--freeze", "HEAD");
+    expect(cli().stdout).toContain("OK");
+    write({ [ROUTE_CONTEXT]: routeContext("session", "tokens", "skills") });
+    const r = cli();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("Sperrklinke Felder in RouteDeps: 3 > 2 auf origin/main — neu: skills");
+    const other = cli("--ref", "gibt-es-nicht");
+    expect(other.status).toBe(0);
+    expect(other.stdout).toContain("Sperrklinke übersprungen — gibt-es-nicht ist hier nicht auflösbar");
+    expect(cli("--status").stdout).toContain("Felder in RouteDeps 3");
   });
 
   it("--moved: erst Regel 1, nach dem Umzug grün", () => {

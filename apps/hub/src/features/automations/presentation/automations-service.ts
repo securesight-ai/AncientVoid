@@ -119,7 +119,7 @@ export function createHubAutomationService(deps: HubAutomationDeps): AutomationS
         const message = err instanceof Error ? err.message : String(err);
         deps.log?.(`dispatch failure ${claimKey} (${kind}): ${message}`);
         const reason = mapLaunchFailure(message);
-        return { ok: false, reason, uncertain: reason === "host_down" && !/braucht ein Git-Projekt|nicht lesbar|ENOENT|unknown adapter/i.test(message), detail: message.slice(0, 500) };
+        return { ok: false, reason, uncertain: reason === "host_down" && !/braucht ein Git-Projekt|nicht lesbar|ohne benutzbaren Arbeitsbaum|ENOENT|unknown adapter/i.test(message), detail: message.slice(0, 500) };
       }
     },
     async inspect(claim) {
