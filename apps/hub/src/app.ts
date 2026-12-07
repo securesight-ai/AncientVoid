@@ -3,11 +3,12 @@ import type { ActionDefinition } from "@ancientvoid/contracts";
 import type { HostMetricsService, Pforte, PlayerBridge, OperationStore,
 } from "@ancientvoid/core";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
+import type { PushFacade } from "./features/push/application/api.ts";
 import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AccessWatch, AdapterRegistry, ApprovalService, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, LoopRegistry, MainSyncSettingsService, ProbeRunner, PushService, ReviewStore, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AccessWatch, AdapterRegistry, ApprovalService, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, LoopRegistry, MainSyncSettingsService, ProbeRunner, ReviewStore, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
 import { wireCommands } from "./composition/commands.ts";
 import { wireSkills } from "./composition/skills.ts";
@@ -109,7 +110,7 @@ export interface HubAppDeps {
   /** T1.5-4: host paths to scan for git repos, offered as session projects. */
   projectRoots?: string[];
   /** T8.3: Web Push (optional — off unless a person enables it). */
-  push?: PushService;
+  push?: PushFacade;
   /** T10.2: local speech-to-text (ADR-0028). */
   stt?: SttConfig;
   /** EPIC-P75: fetch für die TTS-Routen; BUG-0258: fetch für die Inferenz-Modell-Routen — Tests injizieren hier einen Attrappen-Dienst. */
