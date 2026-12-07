@@ -1,3 +1,4 @@
+import { createStatisticsFeature } from "../../../src/features/statistics/index.ts";
 import { deriveTurnMetrics } from "../../../src/features/runs/application/derive.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { appendFile, mkdtemp, rm } from "node:fs/promises";
@@ -42,7 +43,7 @@ describe("GET /api/statistics (EPIC-P56)", () => {
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
-      ...(withService ? { statistics: new StatisticsService(db, sessions, undefined, deriveTurnMetrics) } : {}),
+      ...(withService ? { statistics: new StatisticsService(sessions, undefined, createStatisticsFeature({ db, deriveTurns: deriveTurnMetrics })) } : {}),
     });
   }
 

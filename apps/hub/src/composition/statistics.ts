@@ -7,11 +7,14 @@ import { type HubDatabase, type SessionManager } from "@ancientvoid/core";
 import { StatisticsService } from "../features/statistics/presentation/statistics.service.ts";
 import type { HubSwarm } from "../features/statistics/presentation/hub-swarm.ts";
 import { wireRuns } from "./runs.ts";
+import { createStatisticsFeature } from "../features/statistics/index.ts";
 
 export function wireStatistics(
   db: HubDatabase,
   sessions: SessionManager,
   swarm: HubSwarm | undefined,
 ): StatisticsService {
-  return new StatisticsService(db, sessions, swarm, wireRuns(db).deriveTurnMetrics);
+  const runs = wireRuns(db);
+  const features = createStatisticsFeature({ db, deriveTurns: runs.deriveTurnMetrics });
+  return new StatisticsService(sessions, swarm, features);
 }

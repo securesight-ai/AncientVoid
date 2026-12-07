@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SessionStatistics } from "@ancientvoid/contracts";
-import { aggregateSessionStatistics, type SessionFacts } from "../../../src/modules/statistics/index.ts";
+import { type SessionFacts } from "../../../src/features/statistics/application/session-facts.ts";
+import { aggregateSessionStatistics } from "../../../src/features/statistics/application/session-statistics.ts";
 
 const facts = (patch: Partial<SessionFacts> = {}): SessionFacts => ({
   sessionId: "s1", adapter: "codex", model: "m1", wallMs: 1000, activeMs: 500,

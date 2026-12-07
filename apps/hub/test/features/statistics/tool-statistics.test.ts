@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NormalizedEvent, ToolStatistics } from "@ancientvoid/contracts";
-import { aggregateToolStatistics, deriveToolCallFacts } from "../../../src/modules/statistics/index.ts";
+import { aggregateToolStatistics, deriveToolCallFacts } from "../../../src/features/statistics/application/tool-statistics.ts";
 
 const event = (seq: number, patch: Record<string, unknown> = {}) => NormalizedEvent.parse({
   seq, ts: new Date("2026-11-15T10:00:00.000Z").toISOString(),

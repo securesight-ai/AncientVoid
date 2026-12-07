@@ -1,13 +1,10 @@
-import { deriveTurnMetrics } from "../../../../../apps/hub/src/features/runs/application/derive.ts";
+import { deriveTurnMetrics } from "../../../src/features/runs/application/derive.ts";
 import { describe, expect, it } from "vitest";
 import { NormalizedEvent, Swarm } from "@ancientvoid/contracts";
-import { HubDatabase } from "../../../src/platform/db.ts";
-import {
-  StatisticsRollup,
-  aggregateSessionStatistics,
-  deriveSessionFacts,
-  type RollupSource,
-} from "../../../src/modules/statistics/index.ts";
+import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
+import { StatisticsRollup, type RollupSource } from "../../../src/features/statistics/application/rollup.ts";
+import { deriveSessionFacts } from "../../../src/features/statistics/application/session-facts.ts";
+import { aggregateSessionStatistics } from "../../../src/features/statistics/application/session-statistics.ts";
 
 const T0 = Date.parse("2026-11-17T10:00:00.000Z");
 const event = (seq: number, ms: number, patch: Record<string, unknown> = {}) => NormalizedEvent.parse({
