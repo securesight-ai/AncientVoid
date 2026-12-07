@@ -2,13 +2,19 @@ import { describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Adapter } from "@ancientvoid/contracts";
+import type { Adapter, NormalizedEvent } from "@ancientvoid/contracts";
 import { basicFeatures } from "@ancientvoid/contracts";
 import { providerErrorEvent } from "@ancientvoid/contracts";
-import { notificationFor } from "../../../src/modules/notifications/index.ts";
-import { EventStore, HubDatabase, AdapterRegistry } from "../../../src/index.ts";
+import {
+  notificationFor,
+  notificationHorizonCutoff,
+  parseNotificationAction,
+  parseNotificationParams,
+  projectName,
+} from "../../../src/features/notifications/application/api.ts";
+import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createSessionManager } from "../../support/session-manager.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 /** One worker per turn; "LIMIT" makes the provider fail with a quota error. */
 function provider(): Adapter {
@@ -67,7 +73,7 @@ describe("notifications feed (ADR-0015)", () => {
     const registry = new AdapterRegistry();
     registry.register("fake", provider);
     const manager = createSessionManager({
-                                         db: db,
+                                         db: db,                                         notificationHelpers: { notificationFor, notificationHorizonCutoff, parseNotificationAction, parseNotificationParams, projectName },
                                          events: new EventStore(dir),
                                          adapters: registry,
                                          workers: new ProcessRunner(),
@@ -113,7 +119,7 @@ describe("Fehler benennen erst beim Abbruch (Nutzerfund 2026-11-15)", () => {
     const registry = new AdapterRegistry();
     registry.register("fake", provider);
     const manager = createSessionManager({
-                                         db: db,
+                                         db: db,                                         notificationHelpers: { notificationFor, notificationHorizonCutoff, parseNotificationAction, parseNotificationParams, projectName },
                                          events: new EventStore(dir),
                                          adapters: registry,
                                          workers: new ProcessRunner(),
@@ -141,7 +147,7 @@ describe("Fehler benennen erst beim Abbruch (Nutzerfund 2026-11-15)", () => {
     const registry = new AdapterRegistry();
     registry.register("fake", provider);
     const manager = createSessionManager({
-                                         db: db,
+                                         db: db,                                         notificationHelpers: { notificationFor, notificationHorizonCutoff, parseNotificationAction, parseNotificationParams, projectName },
                                          events: new EventStore(dir),
                                          adapters: registry,
                                          workers: new ProcessRunner(),
@@ -313,3 +319,33 @@ describe("EPIC-P61 T61.7: messageKey und Params für determinierte Texte", () =>
   });
 });
 
+/** EPIC-P106 T106.56: die access-Hinworte melden nach Vermittler oder Zugangsdatei — der Fall kam
+ * aus `packages/core/test/modules/access/access-notices.test.ts` herüber, wo er ohne die echte
+ * Fläche nicht mehr prüfbar war (Kern-Tests dürfen das Hub-Feature nicht importieren). */
+describe("Zugangshinweise in Meldungen (EPIC-P97, T106.56)", () => {
+  const notice = (payload: Record<string, unknown>) =>
+    ({ type: "system", seq: 1, ts: new Date().toISOString(), sessionId: "s1", summary: "x", payload }) as NormalizedEvent;
+
+  it("verlangt mit Vermittler eine sudo-Regel statt eines Passworts (T97.10)", () => {
+    const draft = notificationFor(notice({ kind: "access.needed", name: "SUDO_PASSWORD", rule: true, path: "/etc/vermittler/rules.json" }), { project: "/p/alpha", adapter: "rec" });
+    expect(draft).toMatchObject({
+      level: "warning",
+      kind: "access.needed",
+      title: "alpha · Zugang fehlt",
+      detail: "Nimm den Befehl als sudo-Regel in /etc/vermittler/rules.json auf.",
+      messageKey: "notification.access_needed",
+      params: { project: "alpha", name: "SUDO_PASSWORD" },
+    });
+  });
+
+  it("nennt ohne Vermittler die Zugangsdatei", () => {
+    const draft = notificationFor(notice({ kind: "access.needed", name: "SUDO_PASSWORD", path: "/etc/ancientvoid/secrets.env" }), { project: "/p/alpha", adapter: "rec" });
+    expect(draft?.detail).toBe("Trage SUDO_PASSWORD in /etc/ancientvoid/secrets.env ein.");
+  });
+
+  it("schiebt einen privaten Schlüssel in eine eigene Datei (AC-P97-8)", () => {
+    const draft = notificationFor(notice({ kind: "access.secret_seen", name: "PRIVATE_KEY" }), { project: "/p/alpha", adapter: "rec" });
+    expect(draft).toMatchObject({ level: "warning", kind: "access.secret_seen", messageKey: "notification.access_secret_seen" });
+    expect(draft?.detail).toContain("eigene Datei");
+  });
+});
