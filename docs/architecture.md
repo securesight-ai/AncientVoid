@@ -47,8 +47,23 @@ packages/contracts/                   API-DTOs + Adapter-SPI — nur Typen
 packages/adapters|workers|loops/      Plugins nur über contracts
 ```
 
-`packages/core` wandert schrittweise nach `apps/hub/src/features/*`
-(Übergang: ADR-0020-Regeln für core bleiben bis T101.31). `hubctl` ist
+`packages/core` wandert schrittweise nach `apps/hub/src/features/*` (EPIC-P106;
+ADR-0020-Regeln für die verbleibenden Kernmodule gelten weiter). Stand: 15 von
+47 Kernmodulen sind draussen — `artifacts`, `attachments`, `commands`,
+`desktop`, `diagnostics`, `fleet`, `git-graph`, `graph`, `identity`,
+`observability`, `platform`, `player`, `push`, `skills`, `vcs` (Zählweise:
+`check:core-migration`, Inventar in `.core-migration.json`). Besitz: die
+Instanz einer Fläche hält `composition/<feature>.ts`, das Feature liefert eine
+Fabrik `create<Feature>Feature(ports)` mit genau einem Pflicht-Objekt
+(`check:di` D4); `composition/legacy.ts` ruft nur noch diese Verdrahtung und
+wächst nicht (Zeilenlatte).
+
+Was im Kern bleibt, ist **Werkzeug und Plumbing**, nicht Fachfläche: Text-
+und Büroformat-Auslese (`platform/extract.ts`) sowie die Einstellungs-Tabelle
+(`platform/settings-store.ts`). Teilt ein Kernmodul Verfahren mit einer
+Hub-Fläche, steht der Hafen in
+`packages/contracts` (Muster: `TrailBridge` für entire, `AttachmentGriff` für
+media) — Kernmodul und Feature importieren einander nie. `hubctl` ist
 presentation des Backends und nutzt die öffentliche application-API.
 Pilot-Vorlage: `features/vault` auf beiden Seiten.
 
