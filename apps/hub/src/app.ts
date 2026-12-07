@@ -41,6 +41,7 @@ import type { DesktopFacade } from "./features/desktop/application/api.ts";
 import { registerDesktopRoutes } from "./features/desktop/presentation/desktop.routes.ts";
 import { policyHook } from "./platform/policy.ts";
 import { wireFleet } from "./composition/fleet.ts";
+import { wireReleaseNotes } from "./composition/release-notes.ts";
 import type { FleetApi } from "./features/fleet/application/ports.ts";
 import { registerFleetProxy } from "./features/fleet/presentation/fleet-proxy.ts";
 import { createTailHandler } from "./features/sessions/presentation/ws.ts";
@@ -273,6 +274,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   }
   wireVcs().registerRoutes(app, createRouteContext(routeDeps));
   wireGitGraph().registerRoutes(app, createRouteContext(routeDeps));
+  wireReleaseNotes({ sessions: deps.session, projectRoots }).registerRoutes(app);
   if (deps.vault) {
     deps.vault.registerRoutes(app, {
       callerLabel(req) {

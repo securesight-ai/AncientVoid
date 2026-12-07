@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseCommitNotation } from "../../../src/modules/release-notes/notation.ts";
-import { parseShortStat } from "../../../src/modules/release-notes/build.ts";
+import { parseCommitNotation } from "../../../src/features/release-notes/domain/notation.ts";
+import { parseShortStat } from "../../../src/features/release-notes/infrastructure/git-release-notes.ts";
 
 /** EPIC-P70 (ADR-0093): Commit-Notation als Struktur — echte Formen aus dem
  * eigenen Verlauf, inkl. fail loud für Subjects ohne Notation (PR #150). */

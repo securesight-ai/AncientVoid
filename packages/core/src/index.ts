@@ -34,6 +34,5 @@ export * from "./modules/aimetrics/index.ts";
 export * from "./modules/hostmetrics/index.ts";
 export * from "./modules/inference/index.ts";
 export * from "./modules/scan/index.ts";
-export * from "./modules/release-notes/index.ts";
 export * from "./modules/mockups/index.ts";
 export * from "./modules/search/index.ts";
