@@ -1,5 +1,14 @@
 import type { ExternalJobInfo, ExternalJobsResponse } from "@ancientvoid/contracts";
-import type { WorkflowRunView } from "@ancientvoid/core";
+// Regel 7: Typkopier statt Querkante — das Original liegt seit T106.21 in features/issues.
+interface WorkflowRunView {
+  workflow: string;
+  runName: string;
+  status: string;
+  conclusion: string | null;
+  event: string;
+  url: string;
+  atUtc: string;
+}
 
 /**
  * ADR-0094 (EPIC-P73): Anzeige der automatischen Jobs, die außerhalb des

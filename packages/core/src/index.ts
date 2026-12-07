@@ -12,7 +12,6 @@ export * from "./modules/devices/index.ts";
 export * from "./modules/knowledge/index.ts";
 export * from "./modules/media/index.ts";
 export * from "./modules/automations/index.ts";
-export * from "./modules/issues/index.ts";
 export * from "./modules/swarm/index.ts";
 
 export * from "./modules/team/index.ts";
