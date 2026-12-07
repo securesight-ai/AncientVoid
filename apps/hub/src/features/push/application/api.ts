@@ -1,0 +1,28 @@
+/**
+ * EPIC-P106 T106.73: öffentliche Seite des Push-Features (D2). Routen und Komposition halten sich an
+ * diese Typen — nie an die Klasse in `push.service.ts`.
+ */
+import type { HubNotification, PushSubscribeInput, PushSubscriptionView } from "@ancientvoid/contracts";
+import type { PushSender } from "./ports.ts";
+
+export interface PushOptions {
+  sender?: PushSender;
+  hosts?: readonly string[];
+  subject?: string;
+  hostId?: string;
+  now?: () => Date;
+  /** Waits before re-sending after a transient failure (timeout, 429, 5xx); tests pass zeros. */
+  retryDelaysMs?: readonly number[];
+}
+
+/** T8.3 / ADR-0026: Push als Hinweis — An/Aus, Registrierung, Ansicht, Einzeltest, Rundruf. */
+export interface PushFacade {
+  enabled(): boolean;
+  setEnabled(on: boolean): void;
+  publicKey(): string | null;
+  subscribe(input: PushSubscribeInput, device: string | null): { ok: true } | { ok: false; detail: string };
+  unsubscribe(endpoint: string): boolean;
+  list(device: string | null): PushSubscriptionView[];
+  notify(n: HubNotification): Promise<number>;
+  test(device: string | null): Promise<{ sent: number; errors: string[] }>;
+}

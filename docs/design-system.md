@@ -112,6 +112,7 @@ Drei Schichten: **Primitiv** (nur Hex/rgb, nur in `00-tokens.css`) →
 | `--code-type` | semantik | `var(--cyan-300)` |
 | `--content-paper` | semantik | `var(--paper)` |
 | `--content-terminal` | semantik | `var(--gray-950)` |
+| `--brand-logo-mask` | semantik | `url("/assets/logo-mask.webp") center / 100% 100% no-repeat` |
 | `--graph-code` | semantik | `var(--cyan-400)` |
 | `--graph-config` | semantik | `var(--void-violet-500)` |
 | `--graph-other` | semantik | `var(--gray-300)` |
@@ -175,6 +176,11 @@ Drei Schichten: **Primitiv** (nur Hex/rgb, nur in `00-tokens.css`) →
 Kontrast ≥ 4,5:1 für semantische Text/Flächen-Paare in beiden Themen
 (`tokens.test.ts`). Statusfarbe ≠ Akzentfarbe (`--ok/--warn/--err/--call/--info`
 vs `--accent`).
+
+Das Logo in der Kopfzeile ist eine Maskenfläche in `--accent`
+(`21-icon-rail.css`, `.brand-logo`) und folgt so der Akzentfarbe je Thema. Den
+Schnitt legt `--brand-logo-mask` fest: Alphamaske `public/assets/logo-mask.webp`,
+im hellen Thema doppelt gelegt, damit die Runen auf heller Fläche voll tragen.
 
 ## 2. Leitern
 
