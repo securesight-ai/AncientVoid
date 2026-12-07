@@ -23,6 +23,7 @@ import type { FastifyInstance } from "fastify";
 import type { Startable, Stoppable } from "./lifecycle.ts";
 import { wireVault } from "./vault.ts";
 import { wirePush } from "./push.ts";
+import { wireReviews } from "./reviews.ts";
 import { wireIdentity } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import {
@@ -52,7 +53,6 @@ import {
   darkTrails,
   EntireService,
   InMemoryMetrics,
-  ReviewStore,
   BrowserService,
   DeviceService,
   loadConfig,
@@ -712,7 +712,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     tokens: identity.tokens,
     registry,
     // EPIC-P36 / ADR-0055: Review-Notizen — Journal+Snapshot unter dataDir/reviews.
-    reviews: new ReviewStore(resolve(dataDir, "reviews")),
+    reviews: wireReviews({ dataDir: resolve(dataDir, "reviews") }),
     // EPIC-P46 / ADR-0058 §9: Freigaben für Diagnose-Prüfer, die Projektcode starten.
     diagnostics: wireDiagnostics(db),
     // EPIC-P37 / ADR-0056: Forge (GitLab) — Kommando aus der Config (E2E: Stub);
