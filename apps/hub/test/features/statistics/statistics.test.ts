@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { NormalizedEvent, type TurnMetric } from "@ancientvoid/contracts";
-import { deriveTurnMetrics } from "../../../src/modules/runs/index.ts";
-import { aggregateTurnStatistics, statisticsDistribution } from "../../../src/modules/statistics/index.ts";
+import { deriveTurnMetrics } from "../../../src/features/runs/application/derive.ts";
+import { statisticsDistribution } from "../../../src/features/statistics/application/distribution.ts";
+import { aggregateTurnStatistics } from "../../../src/features/statistics/application/turn-statistics.ts";
 
 const turn = (patch: Partial<TurnMetric> = {}): TurnMetric => ({
   sessionId: "s1", turn: 1, adapter: "codex", model: "m1",

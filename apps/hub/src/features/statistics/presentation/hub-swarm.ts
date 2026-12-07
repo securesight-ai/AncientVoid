@@ -1,8 +1,7 @@
-import type { SwarmCoordinator, SwarmStore } from "@ancientvoid/core";
+import type { StatsSwarmStore } from "../application/ports.ts";
 
-/** ADR-0146 T101.27: lokale Port-Form statt Import aus features/swarm. */
+// ADR-0002: eigene Hafen-Form der Flaeche, kein core-Import.
 export interface HubSwarm {
-  store: SwarmStore;
-  coordinator: SwarmCoordinator;
+  store: StatsSwarmStore;
   ready: Promise<void>;
 }
