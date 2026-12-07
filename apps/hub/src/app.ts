@@ -43,6 +43,7 @@ import { registerDesktopRoutes } from "./features/desktop/presentation/desktop.r
 import { policyHook } from "./platform/policy.ts";
 import { wireFleet } from "./composition/fleet.ts";
 import { wireAiMetrics, type AiMetricsSampler } from "./composition/aimetrics.ts";
+import { wireReleaseNotes } from "./composition/release-notes.ts";
 import type { FleetApi } from "./features/fleet/application/ports.ts";
 import { registerFleetProxy } from "./features/fleet/presentation/fleet-proxy.ts";
 import { createTailHandler } from "./features/sessions/presentation/ws.ts";
@@ -282,6 +283,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   wireVcs().registerRoutes(app, createRouteContext(routeDeps));
   wireGitGraph().registerRoutes(app, createRouteContext(routeDeps));
   wireAiMetrics({ sampler: deps.aimetrics, mergePeers: deps.aimetricsMergePeers ?? false, peers: fleet.api, selfLabel: deps.hostLabel ?? hostId }).registerRoutes(app);
+  wireReleaseNotes({ sessions: deps.session, projectRoots }).registerRoutes(app);
   // EPIC-P106 T106.75: graph bindet seinen Hafen selbst — kein Feld in RouteDeps (Sperrklinke).
   wireGraph().registerRoutes(app, createRouteContext(routeDeps));
   if (deps.vault) {
