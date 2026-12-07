@@ -20,6 +20,10 @@
   `legacy.ts` bleibt bei 940 Zeilen, weil das bridge-Wiring mit hinüberzog.
 - Sperrklinke (Stand #890): Module 30, Kanten 9, Feature-Dateien mit core-Import 40, RouteDeps 55,
   `legacy.ts` 940 — alles auf oder unter main.
+- #907 `runs` (T106.47): Flaeche `features/runs` (application: derive, estimate, evaluation,
+  evaluation-summary, turn-metric-store, ports, api), Fabrik `createRunsFeature`, Besitz
+  `composition/runs.ts` und `composition/statistics.ts`; `legacy.ts` bleibt bei 811
+  Zeilen (main: 811).
 
 **Erkenntnis für die nächsten Umzüge:** `application/` bekommt kein `node:*` (Datei-/Prozessablage
 bleibt `infrastructure/`), aber **Kern-Tests dürfen nur `application/`-Dateien einer Fläche
