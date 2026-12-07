@@ -1,8 +1,8 @@
 # ADR-0148 — Kiosk-Akteur und bestätigte Befehle
 
-**Status:** vorgeschlagen · **Betrifft:** AncientVoid P107, VoidWarden P16/P17, K5/K7/K9
+**Status:** akzeptiert (2026-12-08) · **Betrifft:** AncientVoid P107, VoidWarden P16/P17, K5/K7/K9
 
-## Entscheidungsvorschlag
+## Entscheidung
 
 Ein eigener `companion:<name>`-Token mit explizitem Kiosk-Geltungsbereich
 authentifiziert den Companion, der als einziger die Hub-API aufruft. Die

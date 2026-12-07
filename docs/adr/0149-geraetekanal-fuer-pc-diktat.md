@@ -1,8 +1,8 @@
 # ADR-0149 — Gerätekanal für das PC-Diktat
 
-**Status:** vorgeschlagen · **Betrifft:** AncientVoid P108, VoidWarden P18, K5/K7/K9
+**Status:** akzeptiert (2026-12-08) · **Betrifft:** AncientVoid P108, VoidWarden P18, K5/K7/K9
 
-## Entscheidungsvorschlag
+## Entscheidung
 
 Die authentifizierte PC-PWA meldet ihre flüchtige Präsenz unter ihrer
 `clientId` sowie Formfaktor, Sichtbarkeit und letzte Aktivität. Der Hub bindet
