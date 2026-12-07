@@ -13,6 +13,7 @@ import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
+
 describe("fleet identity (T6.1, ADR-0017)", () => {
   let dir: string;
   let app: FastifyInstance;

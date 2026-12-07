@@ -1,3 +1,4 @@
+import { ApprovalService } from "../src/features/approvals/application/approval-service.ts";
 import { describe, expect, it, beforeAll, afterAll, vi } from "vitest";
 import { mkdtemp, rm, readFile, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -18,7 +19,6 @@ import { isQmdAvailable, removeIndex } from "../src/features/search/presentation
 import { createSessionsFeature } from "../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
 import { wireIdentity } from "../src/composition/identity.ts";
-import { ApprovalService } from "../src/features/approvals/application/approval-service.ts";
 
 describe("hub server", () => {
   let dir: string;

@@ -8,7 +8,7 @@ import {
   OracleRunObservation,
   ProjectSpec,
   type EvidenceProducerRejectCode,
-  type FabricCapability
+  type FabricCapability,
 } from "@ancientvoid/contracts";
 import {
   buildCombinedCandidate,
@@ -17,7 +17,7 @@ import {
   evaluateReleaseGate,
   produceEvidence,
   resourcesExposeEvaluatorSecrets,
-  runNegativFixtures
+  runNegativFixtures,
 } from "../../../src/modules/fabric/index.ts";
 
 const sha = (n = 1) => n.toString(16).padStart(40, "0");

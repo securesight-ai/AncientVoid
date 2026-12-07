@@ -12,6 +12,7 @@ import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
+
 /** EPIC-P59 (ADR-0078): GET /api/aimetrics — normale API-Auth, Reportschema aus den Contracts. */
 describe("GET /api/aimetrics (EPIC-P59)", () => {
   let dir: string;

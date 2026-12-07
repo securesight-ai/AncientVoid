@@ -1,10 +1,11 @@
+import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+import { OperationStore } from "../../../src/features/approvals/application/operation-store.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { KnowledgeGraphResult, KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, KnowledgeSourceView } from "@ancientvoid/contracts";
 import type { SessionManager } from "@ancientvoid/core";
-import { OperationStore } from "../../../src/features/approvals/application/operation-store.ts";
 import { AdapterRegistry, EventStore, HubDatabase, KnowledgeService, SettingsStore } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
@@ -13,7 +14,7 @@ import { createFakeFacade } from "../../../../../packages/core/test/modules/know
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager, testSessionCollaborators } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+
 
 /**
  * EPIC-P74 T74.6a (ADR-0096) über die echte HTTP-Naht: Quelle anlegen,

@@ -7,7 +7,7 @@ import {
   type SessionActivity,
   type SessionHandle,
   type SessionRecord,
-  type SessionStatus
+  type SessionStatus,
 } from "@ancientvoid/contracts";
 
 export const WRITER_LEASE_MS = 30_000;

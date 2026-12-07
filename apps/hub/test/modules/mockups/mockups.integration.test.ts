@@ -11,6 +11,7 @@ import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
+
 /** EPIC-P99 (ADR-0144): Mockup-Routen — Liste, Plan, selbstenthaltende Ansicht, Entscheidung, Grenzen. */
 let base: string;
 let proj: string;

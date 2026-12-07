@@ -9,7 +9,7 @@ import {
   type LearningCurateFeed as LearningCurateFeedT,
   type LearningLesson as LearningLessonT,
   type LearningMemoryScope,
-  type RecoveryDecision as RecoveryDecisionT
+  type RecoveryDecision as RecoveryDecisionT,
 } from "@ancientvoid/contracts";
 
 /**

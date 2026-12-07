@@ -1,4 +1,4 @@
-import type { SwarmPlan } from "@ancientvoid/contracts";
+import type { SwarmPlan} from "@ancientvoid/contracts";
 import { type SwarmDelivery, type SwarmFrame, type SwarmGate, type Swarm, type SwarmTaskPlan } from "@ancientvoid/contracts";
 
 /**

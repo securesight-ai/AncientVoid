@@ -1,3 +1,4 @@
+import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -10,7 +11,7 @@ import { createHubApp } from "../../../src/app.ts";
 import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+
 
 function chatJson(content: string): unknown {
   return { choices: [{ message: { role: "assistant", content } }], usage: { prompt_tokens: 12, completion_tokens: 3 } };

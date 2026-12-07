@@ -6,7 +6,7 @@ import { TEAM_COMMAND_MAX_BYTES, TEAM_EVENT_MAX_BYTES } from "@ancientvoid/contr
 import {
   checkCommandDedup, checkEventChain, checkTeamCommandWire, checkTeamEventSize,
   decodeTeamCommand, encodeTeamCommand, encodeTeamEvent, signTeamBytes,
-  teamEventHash, teamGenesisPrevHash, verifyTeamBytes
+  teamEventHash, teamGenesisPrevHash, verifyTeamBytes,
 } from "../../../src/modules/team/envelope.ts";
 
 /** EPIC-P83 T83.4 S1 (ADR-0119 §2–3): Umschlag — Signatur, Größe, Kette, Dedup. */

@@ -10,6 +10,7 @@ import { createSessionsFeature } from "../../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../src/features/identity/infrastructure/tokens.ts";
 
+
 /**
  * BUG-0108: policyHook brach bei leerem Label wie bei einer öffentlichen
  * Route ab — ein Token ohne Label erbte damit still die Human-Zeile der

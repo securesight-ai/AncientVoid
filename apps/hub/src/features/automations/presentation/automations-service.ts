@@ -2,11 +2,9 @@ import { spawn } from "node:child_process";
 import { resolve as pathResolve } from "node:path";
 import {
   AutomationService, BUILTIN_ACTIONS, detectedActions, isProjectPathAllowed, loopSessionTitle, type LoopRegistry,
-  type AutomationLauncher, type AutomationPrechecker, type DarkFactory, type DarkRefusalCode, type DispatchResult, type PrecheckResult, type SessionManager
+  type AutomationLauncher, type AutomationPrechecker, type DarkFactory, type DarkRefusalCode, type DispatchResult, type PrecheckResult, type SessionManager,
 } from "@ancientvoid/core";
-import {
-  actionArgv, automationPolicyFor, isLoopAdapter, loopAdapterId, AUTOMATION_ACTOR, LOOP_ARG, SwarmStart, AUTOMATION_LIMITS, type ActionDefinition, type AutomationDefinition, type AutomationOutcome, type LoopStartSpec
-} from "@ancientvoid/contracts";
+import { actionArgv, automationPolicyFor, isLoopAdapter, loopAdapterId, AUTOMATION_ACTOR, LOOP_ARG, SwarmStart, AUTOMATION_LIMITS, type ActionDefinition, type AutomationDefinition, type AutomationOutcome, type LoopStartSpec } from "@ancientvoid/contracts";
 import type { AutomationSkipReason } from "@ancientvoid/contracts";
 import type { HubSwarm } from "./hub-swarm.ts";
 

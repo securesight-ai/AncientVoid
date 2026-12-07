@@ -15,7 +15,7 @@ import type {
   ToolAssessment,
   WorkspaceFailure,
   WorkspaceManifest,
-  WorkspaceSetupApproval
+  WorkspaceSetupApproval,
 } from "@ancientvoid/contracts";
 
 /**

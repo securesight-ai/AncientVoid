@@ -7,7 +7,7 @@ import {
   type GitGraphBranch,
   type GitGraphCommit,
   type GitGraphFile,
-  type GitGraphReport
+  type GitGraphReport,
 } from "@ancientvoid/contracts";
 
 const execFileAsync = promisify(execFile);

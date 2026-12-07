@@ -8,7 +8,7 @@ import {
   type SearchIndexState,
   type SessionSearchMode,
   type SessionTextHit,
-  type TranscriptRole
+  type TranscriptRole,
 } from "@ancientvoid/contracts";
 import type { HubDatabase } from "../../platform/db.ts";
 

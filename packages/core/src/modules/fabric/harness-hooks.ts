@@ -21,7 +21,7 @@ import {
   type SessionCaptureBinding as SessionCaptureBindingT,
   type SessionCaptureVerdict as SessionCaptureVerdictT,
   type CaptureStatus,
-  type SyncStatus
+  type SyncStatus,
 } from "@ancientvoid/contracts";
 
 /**

@@ -9,7 +9,7 @@ import {
   type Swarm,
   type SwarmTaskStatistics,
   type ToolStatistics,
-  type TurnStatistics
+  type TurnStatistics,
 } from "@ancientvoid/contracts";
 import type { HubDatabase } from "../../platform/db.ts";
 import { statisticsDistribution } from "./distribution.ts";

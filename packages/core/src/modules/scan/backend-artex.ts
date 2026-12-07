@@ -10,7 +10,7 @@ import {
   ScanFinding,
   SCAN_FINDINGS_MAX,
   SCAN_OUTPUT_MAX_CHARS,
-  type ScanProfile
+  type ScanProfile,
 } from "@ancientvoid/contracts";
 import { ScanBackendError, type ScanBackend, type ScanBackendDeps, type ScanRunOptions } from "./backend.ts";
 

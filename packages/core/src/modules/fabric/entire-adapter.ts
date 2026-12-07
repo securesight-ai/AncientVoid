@@ -14,7 +14,7 @@ import {
   type ProvenanceManifest as ProvenanceManifestT,
   type ProvenanceValidation as ProvenanceValidationT,
   type ProvenanceValidationCode,
-  FABRIC_SCHEMA_VERSION
+  FABRIC_SCHEMA_VERSION,
 } from "@ancientvoid/contracts";
 import { QUALIFIED_HARNESS_CANDIDATES } from "./harness-hooks.ts";
 
