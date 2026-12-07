@@ -50,7 +50,6 @@ import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 
-
 /** Ein Adapter, der auf Zuruf antwortet. */
 function answering() {
   const ctxs = new Map<string, AdapterContext>();

@@ -16,7 +16,7 @@ import {
   DEVICE_OWNERSHIP_ENV,
   DEVICE_STEP_TIMEOUT_MAX_MS,
   DEVICE_TEST_TOTAL_TIMEOUT_MS,
-  DEVICE_TREE_MAX_BYTES,
+  DEVICE_TREE_MAX_BYTES
 } from "@ancientvoid/contracts";
 import type {
   AdbDeviceEntry,
@@ -29,7 +29,7 @@ import type {
   DeviceTestEnv,
   DeviceTestRun,
   DeviceTestStep,
-  DeviceTestCase,
+  DeviceTestCase
 } from "@ancientvoid/contracts";
 import {
   adbBootCompletedArgv,
@@ -55,7 +55,7 @@ import {
   parseAdbDevices,
   parseAvdConfigIni,
   parsePngSize,
-  parseWmSize,
+  parseWmSize
 } from "./adb.ts";
 import { DeviceSetup, readConfiguredSdkRoot } from "./device-setup.ts";
 
@@ -194,7 +194,6 @@ interface JournalRecord {
 }
 const now = () => new Date().toISOString();
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-
 
 export class DeviceService {
   private readonly dataDir: string;

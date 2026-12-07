@@ -2,7 +2,9 @@ import { SessionInterruption } from "./session-interruption.ts";
 import { SessionRecovery } from "./session-recovery.ts";
 import { SessionActivities } from "./session-activity.ts";
 import type { ActivityReport, SessionActivity } from "@ancientvoid/contracts";
-import type { PromptAttachment, ToolPermissionAnswer, ToolPermissionPoll, ToolPermissionRequest, SessionMetricsState, AdapterContext, BlobRef, EmittedEvent, EmittedStreamFrame, WsStreamFrames, HubLogger, HubMetrics, NormalizedEvent, SessionRecord, SessionSnapshot, SessionStatus, SteerInput, Ack, WorkerProcess, WorkerRunner, ReportingSink, DiscoverySource, DiscoveredSession, HubNotification, NotificationAction, PendingOperation, RunEstimate, TurnMetric, MainSyncSettings, AccessState } from "@ancientvoid/contracts";
+import type {
+  PromptAttachment, ToolPermissionAnswer, ToolPermissionPoll, ToolPermissionRequest, SessionMetricsState, AdapterContext, BlobRef, EmittedEvent, EmittedStreamFrame, WsStreamFrames, HubLogger, HubMetrics, NormalizedEvent, SessionRecord, SessionSnapshot, SessionStatus, SteerInput, Ack, WorkerProcess, WorkerRunner, ReportingSink, DiscoverySource, DiscoveredSession, HubNotification, NotificationAction, PendingOperation, RunEstimate, TurnMetric, MainSyncSettings, AccessState
+} from "@ancientvoid/contracts";
 import { countMetrics, currentProviderFailureFromEvents, metricsState, isLoopAdapter, unsupportedResume, EmittedStreamFrame as StreamFrameSchema } from "@ancientvoid/contracts";
 import { redactEvent, type EventStore } from "../../platform/index.ts";
 import type { HubDatabase } from "../../platform/index.ts";
@@ -16,8 +18,12 @@ import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "./domain/handover.ts";
 import { createSessionQueue, systemClock, type SessionQueue } from "./session-queue.ts";
 import { askTitleModel } from "./session-title.ts";
 import type { SessionTokenTotals } from "./token-totals.ts";
-import { WRITER_LEASE_MS, type SteerMeta, type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, TURN_END_SETTLE_MS, activityOf, VALID_TRANSITIONS, DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS } from "./session-state.ts";
-import type { AccessHinweise, AdapterPort, ArtifactSammler, GeheimnisGehalten, InferenzPforte, NotificationDraft, SessionCollaborators, SessionRepository, TitleModelConfig, TurnMesswerte, TurnZusammenfassung } from "./application/ports.ts";
+import {
+  WRITER_LEASE_MS, type SteerMeta, type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, TURN_END_SETTLE_MS, activityOf, VALID_TRANSITIONS, DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS
+} from "./session-state.ts";
+import type {
+  AccessHinweise, AdapterPort, ArtifactSammler, GeheimnisGehalten, InferenzPforte, NotificationDraft, SessionCollaborators, SessionRepository, TitleModelConfig, TurnMesswerte, TurnZusammenfassung
+} from "./application/ports.ts";
 import type { ApprovalGate, CheckoutLeases, ManifestZustimmungen, OperationsJournal, Workplace, WorkspaceDienste, WorkspaceLaufzeit, WorktreeBasis } from "./application/workspace-ports.ts";
 import { SessionQueries, type AdapterUsageSnapshot } from "./application/session-queries.ts";
 import { SqliteSessionRepository } from "./infrastructure/sqlite-session-repository.ts";
@@ -612,18 +618,6 @@ export abstract class SessionManagerRuntime {
     return stored;
   }
 
-
-
-
-
-
-
-
-
-
-
-
-
   /** ADR-0019: see ApprovalFlow. */
   applyApprovedSteer(approvalId: string, decidedByLabel?: string): Promise<Ack> {
     return this.flow.applyApprovedSteer(approvalId, decidedByLabel);
@@ -802,12 +796,6 @@ export abstract class SessionManagerRuntime {
   applyBudgetTopUp(sessionId: string, newBudgetUsd: number, actor?: string): Promise<Ack> {
     return this.budget.applyBudgetTopUp(sessionId, newBudgetUsd, actor);
   }
-
-
-
-
-
-
 
   async tail(sessionId: string, afterSeq: number, limit?: number): Promise<NormalizedEvent[]> {
     return this.queries.tail(sessionId, afterSeq, limit);
@@ -1529,7 +1517,6 @@ export abstract class SessionManagerRuntime {
   protected persist(record: SessionRecord): void {
     this.repo.persist(record);
   }
-
 
   private toDiscovered(record: SessionRecord): DiscoveredSession {
     return {

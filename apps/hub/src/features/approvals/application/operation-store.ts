@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { secretGuard, type OperationKind, type OperationState, type PendingOperation } from "@ancientvoid/contracts";
-import type { HubDatabase } from "../../platform/index.ts";
+import type { ApprovalsDb } from "./ports.ts";
+import type { OperationsApi } from "./api.ts";
 
 interface OperationRow {
   id: string;
@@ -28,7 +29,7 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 
-export function payloadHash(payload: unknown): string {
+function payloadHash(payload: unknown): string {
   return createHash("sha256").update(canonical(payload)).digest("hex");
 }
 
@@ -53,12 +54,12 @@ function toOperation(row: OperationRow): PendingOperation {
  * is one conditional UPDATE — two callers can never both move the same
  * operation to `dispatching`, so an approval runs at most once.
  */
-export class OperationStore {
-  private readonly db: HubDatabase;
+export class OperationStore implements OperationsApi {
+  private readonly db: ApprovalsDb;
   /** BUG-0320: arguments as approved, for a provider that asks again — memory only. */
   private readonly unredacted = new Map<string, unknown>();
 
-  constructor(db: HubDatabase) {
+  constructor(db: ApprovalsDb) {
     this.db = db;
   }
 

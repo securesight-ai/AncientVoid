@@ -11,7 +11,6 @@ import type { IdentityDb } from "./application/ports.ts";
 import { TokenService } from "./infrastructure/tokens.ts";
 import { WebAuthnStore } from "./infrastructure/webauthn-store.ts";
 
-
 /** Was `identity` braucht: den einen Datenbankgriff des Hub. */
 export interface IdentityPorts {
   db: IdentityDb;

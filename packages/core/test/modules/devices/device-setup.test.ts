@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { DeviceError} from "@ancientvoid/core";
+import type { DeviceError } from "@ancientvoid/core";
 import { DeviceService, DeviceSetup, readConfiguredSdkRoot, type DeviceExec } from "@ancientvoid/core";
 import { DEVICE_DEFAULT_IMAGE, DEVICE_DEFAULT_PROFILE } from "@ancientvoid/contracts";
 
@@ -56,7 +56,6 @@ function happyRespond(exec: FakeExec, licensesFail = false): void {
 async function tempRoot(): Promise<string> {
   return mkdtemp(join(tmpdir(), "av-device-setup-"));
 }
-
 
 describe("DeviceSetup (In-App-Setup)", () => {
   let root: string;

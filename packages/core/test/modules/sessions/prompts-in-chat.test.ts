@@ -3,10 +3,11 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { NormalizedEvent } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, AdapterRegistry, ApprovalService } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry } from "../../../src/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createSessionManager } from "../../support/session-manager.ts";
+import { hubApprovals } from "../../support/approvals-hub.ts";
 
 const prompts = (events: NormalizedEvent[]) =>
   events.filter((e) => e.type === "user").map((e) => (e.payload as { text?: string }).text);
@@ -52,7 +53,7 @@ describe("the user's own inputs appear in the chat", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 0 });
-    const approvals = new ApprovalService(db);
+    const { approvals } = hubApprovals(db);
     const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(dir),

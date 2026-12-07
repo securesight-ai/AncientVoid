@@ -5,11 +5,11 @@ import { join } from "node:path";
 import { basicFeatures, type Ack, type Adapter, type AdapterContext, type SteerInput } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
-import { ApprovalService } from "../../../src/modules/approvals/approvals.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import type { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
 import { createSessionManager } from "../../support/session-manager.ts";
+import { hubApprovals } from "../../support/approvals-hub.ts";
 
 /**
  * EPIC-P101 T101.17: Charakterisierung Warteschlange und Freigabe-Fluss
@@ -123,7 +123,7 @@ describe("T101.17 Charakterisierung — Freigabe-Fluss", () => {
     const registry = new AdapterRegistry();
     registry.register("rec", () => adapter);
     const db = new HubDatabase(":memory:");
-    const approvals = new ApprovalService(db);
+    const { approvals } = hubApprovals(db);
     const sessions = createSessionManager({
                                           db: db,
                                           events: new EventStore(dir),
@@ -187,7 +187,7 @@ describe("T101.17 Charakterisierung — Freigabe-Fluss", () => {
     const registry = new AdapterRegistry();
     registry.register("asky", () => adapter);
     const db = new HubDatabase(":memory:");
-    const approvals = new ApprovalService(db);
+    const { approvals } = hubApprovals(db);
     const sessions = createSessionManager({
       db,
       events: new EventStore(dir),

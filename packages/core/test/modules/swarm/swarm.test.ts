@@ -433,7 +433,6 @@ async function setup(plan: SwarmPlan | null, pollMs = 3_600_000) {
   return { dir, store, fake, orch, run };
 }
 
-
 describe("EPIC-P60 (ADR-0077, T60.7) — Parallelitäts-Deckel 8 im Contract", () => {
   it("maxParallel 8 ist erlaubt, 9 wird abgewiesen (Zod-Deckel)", () => {
     const base = { adapters: ["codex"], coordinatorAdapter: "hermes", models: [], maxTasks: 8, maxDispatchesPerTask: 2 };

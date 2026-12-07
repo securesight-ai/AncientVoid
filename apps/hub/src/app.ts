@@ -1,14 +1,14 @@
+import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { ActionDefinition } from "@ancientvoid/contracts";
-import type { Pforte, OperationStore,
-} from "@ancientvoid/core";
+import type { Pforte } from "@ancientvoid/core";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { PushFacade } from "./features/push/application/api.ts";
 import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AccessWatch, AdapterRegistry, ApprovalService, AutomationService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, MainSyncSettingsService, ProbeRunner, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AccessWatch, AdapterRegistry, AutomationService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, MainSyncSettingsService, ProbeRunner, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { LoopRegistry } from "./features/loops/application/registry.ts";
 import type { ForgeServiceApi } from "./features/forge/application/ports.ts";
 import { wireCommands } from "./composition/commands.ts";
@@ -162,10 +162,10 @@ export interface HubAppDeps {
   forge?: ForgeServiceApi;
   /** T2.4: optional, mirrors SessionManager's own optional approvals —
    * omitting it disables the /api/approvals routes (501), not a crash. */
-  approvals?: ApprovalService;
+  approvals?: ApprovalsApi;
   /** T74.6/EPIC-P106 T106.4 (B1): OperationStore der Hub-Laufzeit — sessions hält
    * ihn nicht mehr; knowledge und scan bekommen genau diese Instanz. */
-  operations?: OperationStore;
+  operations?: OperationsApi;
   /** T2.5: optional — omitting it disables the /api/webauthn/* and
    * /api/approvals/:id/webauthn/* routes (501, not a crash). */
   webauthn?: { store: WebAuthnStoreApi; config: WebAuthnConfig };
@@ -229,18 +229,13 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
           method: req.method,
           url: redactUrl(req.url ?? ""),
           host: req.hostname,
-          remoteAddress: req.ip,
-        }),
-      },
+          remoteAddress: req.ip})},
       redact: {
         paths: [
           "req.headers.authorization",
           "req.headers.cookie",
           ...REDACT_LOG_KEYS.map((key) => `*.${key}`),
-        ],
-      },
-    },
-  });
+        ]}}});
   await app.register(fastifyWebsocket);
 
   // EPIC-P106 T106.2: Inventar aller Routen, solange sie registriert werden — die Registry (onRoute)
@@ -314,8 +309,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
         const raw = extractToken(req);
         if (!raw) return null;
         return deps.tokens.identify(raw)?.label ?? null;
-      },
-    });
+      }});
   } else {
     const msg = { error: "Vault ist nicht eingerichtet." };
     for (const path of ["/api/vault/state", "/api/vault/browse", "/api/vault/root", "/api/vault/files", "/api/vault/file"]) {
@@ -339,16 +333,14 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   if (deps.sessionsFeature) {
     const tailAccess = deps.sessionsFeature.registerWs(app, {
       tokens: deps.tokens,
-      ...(deps.metrics ? { metrics: deps.metrics } : {}),
-    });
+      ...(deps.metrics ? { metrics: deps.metrics } : {})});
     registerFleetProxy(app, {
       fleet: fleet.api,
       hostId,
       sessions: deps.session,
       tailAccess,
       createTailHandler,
-      ...(deps.metrics ? { metrics: deps.metrics } : {}),
-    });
+      ...(deps.metrics ? { metrics: deps.metrics } : {})});
   }
 
   if (deps.pwaDir) {
@@ -357,8 +349,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
       await app.register(fastifyStatic, {
         root: resolvedPwaDir,
         prefix: "/",
-        decorateReply: true,
-      });
+        decorateReply: true});
       app.setNotFoundHandler(async (req, reply) => {
         if (req.url.startsWith("/api/")) {
           return reply.code(404).send({ error: "not found" });

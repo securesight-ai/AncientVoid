@@ -185,7 +185,6 @@ export function nextOccurrences(schedule: AutomationSchedule, fromUtcIso: string
     });
 }
 
-
 /** Letzter kanonischer Termin <= Grenze; gleicher DST-/Cron-Vertrag wie die Vorschau. */
 export function previousOccurrence(schedule: AutomationSchedule, untilUtcIso: string): string | null {
   const fields = scheduleToFields(schedule);

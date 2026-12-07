@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { createSessionCollaborators } from "./session-collaborators.ts";
 import { wireObservability } from "./observability.ts";
 import { wireArtifacts } from "./artifacts.ts";
+import type { ApprovalsApi, OperationsApi } from "../features/approvals/application/api.ts";
 import type {
   HubNotification,
   MainSyncSettings,
@@ -15,11 +16,9 @@ import type {
   WorkerRunner,
 } from "@ancientvoid/contracts";
 import {
-  OperationStore,
   SessionsService,
   shellWord,
   type AdapterRegistry,
-  type ApprovalService,
   type EventStore,
   type HubDatabase,
   type Pforte,
@@ -38,12 +37,14 @@ import {
 } from "../shared/session/index.ts";
 
 export interface WireSessionsInput {
+  /** Das geteilte Operations-Protokoll (EPIC-P106 T106.46, Weg B1). */
+  operations: OperationsApi;
   db: HubDatabase;
   events: EventStore;
   adapters: AdapterRegistry;
   workers: WorkerRunner;
   workplace: WorktreeManager;
-  approvals: ApprovalService;
+  approvals: ApprovalsApi;
   requireStepApprovals: boolean;
   dailyCapUsd: number | null;
   reportingSinks: ReportingSink[];
@@ -62,8 +63,8 @@ export interface WireSessionsInput {
 export interface WiredSessions {
   api: SessionsService;
   feature: SessionsFeature;
-  /** Der OperationStore der Hub-Laufzeit — sessions hält keine eigene mehr. */
-  operations: OperationStore;
+  /** Das Operations-Protokoll der Hub-Laufzeit (aus wireApprovals, T106.46) — sessions hält keins selbst. */
+  operations: OperationsApi;
 }
 
 /**
@@ -84,10 +85,10 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     file: input.accessFile,
     command: `${shellWord(process.execPath)} ${shellWord(fileURLToPath(new URL("../../../hubctl/src/cli.ts", import.meta.url)))}`,
   };
-  // EPIC-P106 T106.4 (B1): die OperationStore entsteht hier — genau einmal pro Hub.
+  // EPIC-P106 T106.4 (B1) + T106.46: das Operations-Protokoll entsteht genau einmal pro Hub, in wireApprovals.
   // sessions, knowledge und scan bekommen dieselbe Instanz (ihr Gedächtnis trägt die
   // Einmal-Garantie einer freigegebenen Operation, T74.6/ADR-0019).
-  const operations = new OperationStore(input.db);
+  const operations = input.operations;
   const api = new SessionsService({
     db: input.db,
     events: input.events,

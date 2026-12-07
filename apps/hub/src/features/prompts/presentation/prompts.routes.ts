@@ -169,7 +169,6 @@ export function registerPromptsRoutes(app: FastifyInstance, ctx: RouteContext): 
     }
   });
 
-
   app.post("/api/prompt-optimizer/feedback", async (req, reply) => {
     // T3.9 (EPIC-P3 §3 Learning-Loop): fire-and-forget from the PWA's own
     // Composer, once per shown suggestion (accepted or discarded) — a
@@ -182,7 +181,6 @@ export function registerPromptsRoutes(app: FastifyInstance, ctx: RouteContext): 
     await appendOptimizerFeedback(deps.dataDir, { ...rest, ...(costUsd !== undefined ? { costUsd } : {}), ...(engine !== undefined ? { engine } : {}) });
     return { ok: true };
   });
-
 
   app.get("/api/skills", async (req, reply) => {
     // T1.5-10/ADR-0005: source is the target project itself, not a
@@ -197,7 +195,6 @@ export function registerPromptsRoutes(app: FastifyInstance, ctx: RouteContext): 
     return { items: await skillsFor(q.project) };
   });
 
-
   app.post("/api/prompt-recommendation", async (req, reply) => {
     const parsed = z.object({ project: z.string().min(1), text: z.string().min(1).max(8000) }).safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid recommendation request" });
@@ -211,7 +208,6 @@ export function registerPromptsRoutes(app: FastifyInstance, ctx: RouteContext): 
     const verdict = local ? await judgeRecommendation(local, parsed.data.text, items) : null;
     return reply.type("application/json").send(JSON.stringify(applyVerdict(verdict, heuristic, items)));
   });
-
 
   app.get("/api/skills/artifact", async (req, reply) => {
     // EPIC-P68: show what exists before anyone writes a near-duplicate.
@@ -228,7 +224,6 @@ export function registerPromptsRoutes(app: FastifyInstance, ctx: RouteContext): 
     if (base) return { kind: q.data.kind, name: q.data.name, ...base, layer: "base" };
     return reply.code(404).send({ error: "artifact not found" });
   });
-
 
   app.put("/api/skills", async (req, reply) => {
     const parsed = z
@@ -247,7 +242,6 @@ export function registerPromptsRoutes(app: FastifyInstance, ctx: RouteContext): 
       throw err;
     }
   });
-
 
   app.post("/api/skills/revise", async (req, reply) => {
     // EPIC-P68 T68.5: a proposal only — nothing is written here; saving is
@@ -284,7 +278,6 @@ export function registerPromptsRoutes(app: FastifyInstance, ctx: RouteContext): 
       });
     }
   });
-
 
   app.post("/api/skills", async (req, reply) => {
     const parsed = z

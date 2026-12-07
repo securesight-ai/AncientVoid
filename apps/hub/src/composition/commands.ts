@@ -6,8 +6,6 @@
 import { hintergrundAnfrage, type Pforte } from "@ancientvoid/core";
 import { createCommandsFeature, type CommandsApi } from "../features/commands/index.ts";
 
-
-
 /**
  * Composition Root: bindet das Modell-Tor an inference und hält dabei die Pforte fest —
  * `commands` bekommt sie nie zu Gesicht (BUG-0272: Anfragen laufen durch die Pforte).

@@ -1,3 +1,4 @@
+import { ApprovalService } from "../src/features/approvals/application/approval-service.ts";
 import { describe, expect, it, beforeAll, afterAll, vi } from "vitest";
 import { mkdtemp, rm, readFile, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -10,7 +11,7 @@ import type { AddressInfo } from "node:net";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import type { SessionManager } from "@ancientvoid/core";
-import { EventStore, AdapterRegistry, HubDatabase, ApprovalService } from "@ancientvoid/core";
+import { EventStore, AdapterRegistry, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../src/app.ts";

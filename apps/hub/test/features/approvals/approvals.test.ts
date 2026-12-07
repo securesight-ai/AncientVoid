@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { HubDatabase } from "@ancientvoid/core";
 import { createHmac } from "node:crypto";
-import { HubDatabase } from "../../../src/platform/db.ts";
-import { ApprovalService } from "../../../src/modules/approvals/approvals.ts";
+import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 
 function make(timeoutMs?: number) {
   const db = new HubDatabase(":memory:");

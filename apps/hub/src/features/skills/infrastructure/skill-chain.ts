@@ -8,7 +8,6 @@ import { dirname, join, resolve } from "node:path";
 import { parseFrontmatter } from "../domain/frontmatter.ts";
 import type { ResolvedSkillChain } from "../application/api.ts";
 
-
 const CHAIN_BLOCK_MAX = 12_000;
 
 function bodyAfterFrontmatter(content: string): string {
