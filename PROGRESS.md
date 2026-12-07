@@ -1,5 +1,38 @@
 # PROGRESS — AncientVoid (Lagebericht)
 
+## 08.12.2026 — P106 M3: attachments, forge, notifications, approvals umgezogen
+
+**Ziel:** Mittlere Module aus `packages/core` in Feature-Schichten (M3), Sperrklinke hält.
+
+**Erledigt (verifiziert, Auto-Merge scharf):**
+- #882 `attachments` (T106.49): Fläche `apps/hub/src/features/attachments`, `composition/attachments.ts`.
+  Extraktor `extractText` und `SettingsStore` nach `packages/core/src/platform`.
+- #883 `forge` (T106.49): Fläche `features/forge`; Journal und Dienst liegen in `infrastructure/`
+  (sie nutzen `node:*`), `application/` hält nur Häfen (`ForgeJournal`, `ForgeServiceApi`, `ForgeGit`).
+- #888 `notifications` (T106.71): Fläche `features/notifications`, `NotificationDraft` nach contracts,
+  `projectName` ohne `node:path`; Kern-Tests nutzen ein Doppel (`test/support/notifications-double.ts`),
+  die echten Texte reichen `realNotificationHelpers` in `session-manager.ts` nach.
+- #890 `approvals` (T106.46): Fläche `features/approvals` (application: api, ports, decision-types,
+  approval-service, operation-store). Kanten von `knowledge` und `scan` laufen über eigene Ports
+  (`KnowledgeApprovals`/`KnowledgeOperations`, `ScanApprovals`/`ScanOperations`) — Regel D1. Formen
+  `OperationDecisionSource`, `DecideResult`, `ApprovalDecisionListener`, `SecretHoldReport` nach
+  contracts. Besitz in `composition/approvals.ts` (`wireApprovals`, `wirePermissionBridge`);
+  `legacy.ts` bleibt bei 940 Zeilen, weil das bridge-Wiring mit hinüberzog.
+- Sperrklinke (Stand #890): Module 30, Kanten 9, Feature-Dateien mit core-Import 40, RouteDeps 55,
+  `legacy.ts` 940 — alles auf oder unter main.
+
+**Erkenntnis für die nächsten Umzüge:** `application/` bekommt kein `node:*` (Datei-/Prozessablage
+bleibt `infrastructure/`), aber **Kern-Tests dürfen nur `application/`-Dateien einer Fläche
+importieren** — dep-cruiser meldet `verdrahtung-nur-in-composition` für `index.ts` und
+`infrastructure/`. DB-dienende Dienste müssen daher in `application/` liegen (Vorbilder:
+`identity/application/token-hash.ts`, `reviews/application/review-store.ts`). Offener Fund bleibt
+`features/graph/application/scan.ts` (nutzt `node:child_process`).
+
+**Nächste Schritte:** `knowledge` (418 Z., Ports liegen schon durch #890), `harness` (350),
+`runs` (468), `loops` (412), `issues` (552). Große Brocken danach: `fabric`, `sessions`, `code`,
+`team`, `statistics`, `dark-factory`. `workspace`, `devices`, `inference` bleiben zu (T106.41,
+T106.35, T106.51; Tor `M4-<modul>`).
+
 ## 07.12.2026 — Sperrklinke gegen main; graph und connections ohne Feld in der Routen-Sammelkiste
 
 **Ziel:** M3-Kleines zu Ende führen, ohne dass `RouteDeps` und `composition/legacy.ts` weiterwachsen.

@@ -23,6 +23,7 @@ import type { FastifyInstance } from "fastify";
 import type { Startable, Stoppable } from "./lifecycle.ts";
 import { wireVault } from "./vault.ts";
 import { wirePush } from "./push.ts";
+import { wireApprovals, wirePermissionBridge } from "./approvals.ts";
 import { wireBrowserService } from "./browser.ts";
 import { wireAiMetricsSampler } from "./aimetrics.ts";
 import { wireReviews } from "./reviews.ts";
@@ -33,7 +34,6 @@ import {
   MediaJobs,
   SettingsStore,
   AdapterRegistry,
-  ApprovalService,
   EventStore,
   AccessFile,
   AccessWatch,
@@ -77,7 +77,7 @@ import {
   IssueBridgeJournal,
   IssueSessionBridge,
   isProjectPathAllowed,
-  resolveGitHubTokenFile,
+  resolveGitHubTokenFile
 } from "@ancientvoid/core";
 import { TmuxRunner, ProcessRunner } from "@ancientvoid/workers";
 import type { AdapterFactory } from "@ancientvoid/contracts";
@@ -88,7 +88,6 @@ import { ExternalJobsService } from "../features/automations/presentation/extern
 import { wireHostMetricsService } from "./hostmetrics.ts";
 import { createInferenceTracker, createPforte, type InferenceEngineConfig, type InferenceTracker } from "@ancientvoid/core";
 import { StatisticsService } from "../features/statistics/presentation/statistics.service.ts";
-import { createPermissionBridge } from "../features/approvals/presentation/permission-bridge.ts";
 import { detectLocalShells, mergeLocalShells } from "../features/terminal/presentation/local-shells.ts";
 import { findHerdrOnPath, herdrTerminalTarget } from "../features/terminal/presentation/herdr-target.ts";
 import { wirePlayer } from "./player.ts";
@@ -233,7 +232,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // (config.requireStepApprovals only controls whether SessionManager
   // actually gates steer(prompt) behind it) — see HubConfig's own doc
   // comment for why the gate itself defaults off.
-  const approvals = new ApprovalService(db);
+  const { approvals, operations } = wireApprovals({ db });
   // T4.1/ADR-0009: empty by default (HubConfig.reportingSinks.default([])) —
   // no digests, no new network egress unless an operator explicitly
   // configures a sink module.
@@ -275,7 +274,8 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   const push = wirePush({ db, settings, options: { hostId: config.hostId ?? toHostId(hostname()), subject: config.push.subject } });
   const tessdataDir = config.ocr.tessdataDir ? resolve(config.ocr.tessdataDir) : undefined;
   const attachments = wireAttachments({ db, dataDir: resolve(dataDir, "attachments"), extractOptions: () => ({ gemini: settings.gemini(), ...(tessdataDir ? { tessdataDir } : {}) }) });
-  const { api: sessions, feature: sessionsFeature, operations } = wireSessions({
+  const { api: sessions, feature: sessionsFeature } = wireSessions({
+    operations,
     db,
     events: store,
     adapters: registry,
@@ -300,7 +300,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       approvals,
       timeoutMs: config.toolApprovalTimeoutMs,
       ...(config.toolApprovals === "auto" ? { autoApprove: true } : {}),
-      bridge: createPermissionBridge({ tokens: identity.tokens, hubUrl: `http://${loopHost}:${config.server.port}`, dir: resolve(dataDir, "bridges") }),
+      bridge: wirePermissionBridge({ tokens: identity.tokens, hubUrl: `http://${loopHost}:${config.server.port}`, dir: resolve(dataDir, "bridges") }),
       ...(gatekeeper ? { gatekeeper } : {}),
     },
     aiTitles: assistantModel ?? null,
@@ -539,7 +539,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
         },
         now: () => new Date(),
         ...(approvals ? { approvals } : {}),
-        operations,
+        operations: operations,
         settings,
         logger: {
           info: (m: string) => logger.info(`scan: ${m}`),
@@ -581,7 +581,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     ...(accessWatch ? { accessWatch } : {}),
     session: sessions,
     sessionsFeature,
-    operations,
+    operations: operations,
     sessionAuth: wireSessionAuth(identity.tokens),
     browser,
     devices,

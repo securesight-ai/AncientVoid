@@ -15,9 +15,28 @@ import {
   type KnowledgeSourceView,
   type KnowledgeStatus,
   type KnowledgeTools,
+  type ApprovalRequest,
+  type OperationKind,
+  type OperationState,
+  type PendingOperation
 } from "@ancientvoid/contracts";
-import type { ApprovalService, OperationStore } from "../approvals/index.ts";
 import { KnowledgeError, createMcpKnowledgeSource } from "./mcp-source.ts";
+
+/**
+ * Freigabe-Warteschlange und Operations-Protokoll aus Sicht von `knowledge` (EPIC-P106 T106.46).
+ * Die Fläche wohnt im Hub (`apps/hub/src/features/approvals`); ein Kernmodul darf sie nicht
+ * importieren (Regel D1) — deshalb stehen hier nur die Signaturen, die `knowledge` braucht, und
+ * `composition/` reicht die eine Instanz der Fläche nach (Weg B1).
+ */
+export interface KnowledgeApprovals {
+  create(sessionId: string, cls: "write", action: string, summary: string): ApprovalRequest;
+}
+
+export interface KnowledgeOperations {
+  create(id: string, sessionId: string, kind: OperationKind, payload: unknown, revision: number, actor: string | null): PendingOperation;
+  get(id: string): PendingOperation | undefined;
+  transition(id: string, from: readonly OperationState[], to: OperationState, outcome?: string): boolean;
+}
 
 type Settings = { get(key: string): string | null; set(key: string, value: string | null): void };
 
@@ -54,10 +73,10 @@ export class KnowledgeService {
   private readonly settings: Settings;
   private readonly fetchImpl: typeof fetch | undefined;
   private readonly timeoutMs: number | undefined;
-  private readonly approvals: ApprovalService | undefined;
-  private readonly operations: OperationStore | undefined;
+  private readonly approvals: KnowledgeApprovals | undefined;
+  private readonly operations: KnowledgeOperations | undefined;
 
-  constructor(settings: Settings, opts: { fetch?: typeof fetch; timeoutMs?: number; approvals?: ApprovalService; operations?: OperationStore } = {}) {
+  constructor(settings: Settings, opts: { fetch?: typeof fetch; timeoutMs?: number; approvals?: KnowledgeApprovals; operations?: KnowledgeOperations } = {}) {
     this.settings = settings;
     this.fetchImpl = opts.fetch;
     this.timeoutMs = opts.timeoutMs;

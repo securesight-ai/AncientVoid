@@ -1,9 +1,10 @@
+import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, ApprovalService, EventStore, HubDatabase } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { LoopRegistry, loopAsAdapter } from "../../../src/features/loops/index.ts";
 import { createFakeLoopConnector } from "@ancientvoid/adapter-testkit";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";

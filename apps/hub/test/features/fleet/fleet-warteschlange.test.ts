@@ -14,7 +14,6 @@ import { TokenService } from "../../../src/features/identity/infrastructure/toke
 import { extractText } from "@ancientvoid/core";
 import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
 
-
 /** Pi-Form: nimmt Meldungen erst im nächsten Zug an, kann aber lenken (ADR-0085). */
 const prompts: string[] = [];
 const piLike: Adapter = {
@@ -44,8 +43,6 @@ const piLike: Adapter = {
     },
     async stop() {},
 };
-
-
 
 /** So antwortet `GET /api/sessions/<id>/queue`. */
 interface QueuedPrompt {

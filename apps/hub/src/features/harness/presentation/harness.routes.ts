@@ -49,7 +49,6 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: RouteContext, h
     })),
   );
 
-
   // ADR-0018: an adapter's model catalog. `models: null` means it has
   // none (the PWA then offers free text). Cached, a listing can take seconds.
   // `defaultModel` is the registration's configured model — what the
@@ -127,7 +126,6 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: RouteContext, h
     return { ok: true, created: result.created, backup: result.backup };
   });
 
-
   app.get("/api/adapters/:id/usage", async (req, reply) => {
     // ADR-0004: account-level usage/quota, not session-scoped. `usage`
     // reflects capabilities().usage — false means "verified absent for
@@ -145,7 +143,6 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: RouteContext, h
       observedAt: snapshot?.observedAt ?? null,
     };
   });
-
 
   app.get("/api/inventory", async () => {
     const items = await probeHarnesses(HARNESS_CATALOG, deps.probeRunner ?? spawnProbeRunner());

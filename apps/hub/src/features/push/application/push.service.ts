@@ -1,8 +1,9 @@
 import { generateVAPIDKeys } from "web-push";
-import { DEFAULT_PUSH_HOSTS, PUSH_KIND_CATEGORY, inQuietHours, pushHostAllowed, type HubNotification, type PushCategory, type PushPayload, type PushSubscribeInput, type PushSubscriptionView } from "@ancientvoid/contracts";
+import {
+  DEFAULT_PUSH_HOSTS, PUSH_KIND_CATEGORY, inQuietHours, pushHostAllowed, type HubNotification, type PushCategory, type PushPayload, type PushSubscribeInput, type PushSubscriptionView
+} from "@ancientvoid/contracts";
 import type { PushFacade, PushOptions } from "./api.ts";
 import type { PushDb, PushSender, ServerMessageRenderer, SettingsStore } from "./ports.ts";
-
 
 interface Row {
   id: number;
@@ -23,10 +24,7 @@ interface Row {
 
 /** What actually sends — web-push in production, a fake in tests. */
 
-
-
 type Delivery = "ok" | "transient" | "failed";
-
 
 /**
  * T8.3 / ADR-0026: push as a hint. Off until a person turns it on (it

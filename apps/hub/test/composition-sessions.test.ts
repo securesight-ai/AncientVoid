@@ -6,9 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MAIN_SYNC_DEFAULTS, basicFeatures, type Adapter } from "@ancientvoid/contracts";
+import { ApprovalService } from "../src/features/approvals/application/approval-service.ts";
 import {
   AdapterRegistry,
-  ApprovalService,
   EventStore,
   HubDatabase,
   WorktreeManager,
@@ -17,6 +17,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../src/app.ts";
 import { createSessionsFeature } from "../src/features/sessions/index.ts";
 import { wireSessions } from "../src/composition/sessions.ts";
+import { OperationStore } from "../src/features/approvals/application/operation-store.ts";
 import { TokenService } from "../src/features/identity/infrastructure/tokens.ts";
 
 const dirs: string[] = [];
@@ -59,7 +60,9 @@ describe("wireSessions + createHubApp (T101.19/T101.22)", () => {
     const approvals = new ApprovalService(db);
     const registry = new AdapterRegistry();
     registry.register("idle", () => idleAdapter());
-    const { api: sessions, operations } = wireSessions({
+    const operations = new OperationStore(db);
+    const { api: sessions } = wireSessions({
+      operations,
       db,
       events: new EventStore(dir),
       adapters: registry,

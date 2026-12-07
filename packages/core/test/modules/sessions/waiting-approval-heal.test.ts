@@ -5,10 +5,10 @@ import { join } from "node:path";
 import { basicFeatures, type Adapter, type AdapterContext } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
-import { ApprovalService } from "../../../src/modules/approvals/index.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { createSessionManager } from "../../support/session-manager.ts";
+import { hubApprovals } from "../../support/approvals-hub.ts";
 
 /** BUG-0048: „Freigabe nötig“ ohne offene Freigabe heilt sich selbst. */
 function setup() {
@@ -79,7 +79,7 @@ describe("BUG-0048 waiting_approval ohne offene Freigabe", () => {
       events: new EventStore(dir),
       adapters: registry,
       workers: new ProcessRunner(),
-      toolPermissions: { approvals: new ApprovalService(db), timeoutMs: 60_000 },
+      toolPermissions: { approvals: hubApprovals(db).approvals, timeoutMs: 60_000 },
     });
     try {
       const rec = await sessions.create({ adapter: "talky", project: dir });

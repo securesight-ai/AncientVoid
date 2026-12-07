@@ -8,11 +8,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
-import { ApprovalService } from "../../../src/modules/approvals/approvals.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { SqliteSessionRepository } from "../../../src/modules/sessions/infrastructure/sqlite-session-repository.ts";
 import { createSessionManager } from "../../support/session-manager.ts";
+import { hubApprovals } from "../../support/approvals-hub.ts";
 
 const dirs: string[] = [];
 afterEach(async () => {
@@ -81,7 +81,7 @@ describe("T101.19 SessionManagerOptions + ports", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("idle", () => idleAdapter());
-    const approvals = new ApprovalService(db);
+    const { approvals } = hubApprovals(db);
     const sessions = createSessionManager({
       db,
       events: new EventStore(dir),
@@ -109,7 +109,7 @@ describe("T101.19 SessionManagerOptions + ports", () => {
 describe("T101.19 approvals.onDecision", () => {
   it("decide feuert Listener und drainDecisionEffects wartet", async () => {
     const db = new HubDatabase(":memory:");
-    const approvals = new ApprovalService(db);
+    const { approvals } = hubApprovals(db);
     const seen: string[] = [];
     approvals.onDecision(async (request) => {
       seen.push(`${request.status}:${request.action}`);

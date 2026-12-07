@@ -46,7 +46,6 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
     });
   });
 
-
   app.get("/api/approvals/:id", async (req, reply) => {
     if (!deps.approvals) return reply.code(501).send({ error: "approval queue not configured" });
     const { id } = req.params as { id: string };
@@ -54,7 +53,6 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
     if (!found) return reply.code(404).send({ error: "unknown approval" });
     return found;
   });
-
 
   app.post("/api/approvals/:id/decide", async (req, reply) => {
     if (!deps.approvals) return reply.code(501).send({ error: "approval queue not configured" });
@@ -141,7 +139,6 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
     return result.request;
   });
 
-
   app.post("/api/approvals/:id/webauthn/assert-options", async (req, reply) => {
     if (!webauthnRoutes) return reply.code(501).send({ error: "webauthn not configured" });
     const label = callerLabel(req);
@@ -149,7 +146,6 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
     const result = await webauthnRoutes.assertOptions(label);
     return result.ok ? result.options : reply.code(422).send(result);
   });
-
 
   const DecideBiometricBody = z.object({
     decision: z.enum(["approve", "reject"]),

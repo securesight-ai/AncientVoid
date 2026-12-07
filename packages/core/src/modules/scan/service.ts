@@ -1,11 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import type {
-  PentestJobDetail,
-  PentestScanJob,
-  PentestStatus,
-  ScanBackendResponse,
-} from "@ancientvoid/contracts";
+import type { PentestJobDetail, PentestScanJob, PentestStatus, ScanBackendResponse } from "@ancientvoid/contracts";
 import {
   PentestScanRequest,
   ScanBackendResponse as ScanBackendResponseSchema,
@@ -19,9 +14,9 @@ import {
   type ScanProfile,
   type ScanTargetEntry,
   type ScanTool,
-  type ScanToolDecl,
+  type ScanToolDecl
 } from "@ancientvoid/contracts";
-import type { ApprovalService, OperationStore } from "../approvals/index.ts";
+import type { ScanApprovals, ScanOperations } from "./approvals-ports.ts";
 import { createScanHttpBackend, ScanBackendError, type ScanBackend, type ScanBackendDeps } from "./backend.ts";
 import { createScanArtexBackend } from "./backend-artex.ts";
 import { createScanJournal, type JournalDeps, type ScanJournal } from "./journal.ts";
@@ -70,8 +65,8 @@ interface ScanSettings {
 
 export interface ScanServiceDeps extends JournalDeps {
   fetch?(url: string, init?: RequestInit): Promise<Response>;
-  approvals?: ApprovalService;
-  operations?: OperationStore;
+  approvals?: ScanApprovals;
+  operations?: ScanOperations;
   /** EPIC-P93: der SettingsStore des Hubs (Schlüssel `pentest.backend.<id>.llmProfile`). */
   settings?: ScanSettings;
   logger?: { info(m: string): void; warn(m: string): void; error(m: string): void };

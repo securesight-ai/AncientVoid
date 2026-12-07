@@ -1,3 +1,4 @@
+import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -6,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import type { SessionManager } from "@ancientvoid/core";
-import { AdapterRegistry, ApprovalService, ClaudeLive, EventStore, HubDatabase, WorktreeManager } from "@ancientvoid/core";
+import { AdapterRegistry, ClaudeLive, EventStore, HubDatabase, WorktreeManager } from "@ancientvoid/core";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";

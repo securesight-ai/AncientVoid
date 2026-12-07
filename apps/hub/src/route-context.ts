@@ -1,8 +1,9 @@
 import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { TeamPairingService } from "./features/team/presentation/team-pairing-service.ts";
 import type { FastifyRequest } from "fastify";
+import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
-import type { AccessWatch, AdapterRegistry, ApprovalService, AutomationService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, InferenceTracker, MainSyncSettingsService, OperationStore, ProbeRunner, ScanService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AccessWatch, AdapterRegistry, AutomationService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, InferenceTracker, MainSyncSettingsService, ProbeRunner, ScanService, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { CommandsApi } from "./features/commands/application/api.ts";
 import type { SkillsApi } from "./features/skills/application/api.ts";
 import type { SkillOrAgent } from "@ancientvoid/contracts";
@@ -81,11 +82,11 @@ export interface RouteDeps {
   /** T2.4/EPIC-P2: optional, like SessionManager's worktrees/approvals
    * wiring — a hub without an ApprovalService configured just doesn't
    * expose the queue routes (501, not a crash). */
-  approvals?: ApprovalService;
+  approvals?: ApprovalsApi;
   /** EPIC-P106 T106.4 (B1): OperationStore aus der Composition (T74.6: dieselbe Instanz
    * wie in sessions und scan). Wie `approvals` optional — ein Hub ohne ihn hat keine
    * Freigabe-Operationen für Knowledge-Notizen, aber keinen Absturz. */
-  operations?: OperationStore;
+  operations?: OperationsApi;
   /** T2.5: optional — a hub without WebAuthn configured doesn't expose
    * the passkey routes (501), same pattern as approvals above. */
   webauthn?: { store: WebAuthnStoreApi; config: WebAuthnConfig };

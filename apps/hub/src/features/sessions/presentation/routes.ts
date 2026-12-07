@@ -85,7 +85,6 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
     return reply.code(ack.ok ? 200 : 422).send(ack);
   });
 
-
   app.get("/api/sessions/:id", async (req, reply) => {
     const { id } = req.params as { id: string };
     // A mirror session pulls its delta on read (ADR-0011 Erweiterung):
@@ -99,7 +98,6 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
     const originIntent = await deps.session.sessionOrigin(session);
     return { ...(await withAttachCmd(session)), originIntent, openActivities: deps.session.openActivities(id) };
   });
-
 
   app.post("/api/sessions", async (req, reply) => {
     const parsed = CreateSessionBody.safeParse(req.body);
@@ -160,7 +158,6 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
     }
   });
 
-
   // ADR-0057: Arbeitsort vor dem Start prüfen (read-only) — Pfad nur innerhalb der projectRoots.
   app.get("/api/workspace/preview", async (req, reply) => {
     const { project } = req.query as { project?: string };
@@ -199,7 +196,6 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
     return deps.session.tokenTotals(id);
   });
 
-
   app.get("/api/sessions/:id/diff", async (req, reply) => {
     // T1.6-4/T1.6-5: session.project already passed the containment check
     // at session-creation time — no client-supplied path here, so no
@@ -219,7 +215,6 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
       ? { ...diff, baseline: { dirtyAtStart: baseline.dirty, dirtyTruncated: baseline.dirtyTruncated, headAtStart: baseline.head, branchAtStart: baseline.branch } }
       : diff;
   });
-
 
   app.get("/api/sessions/:id/diff/hunk", async (req, reply) => {
     // T2.2 expand-on-tap: re-fetch one file's hunks in full after the main
@@ -248,7 +243,6 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
     return { path: q.path, hunks };
   });
 
-
   app.get("/api/sessions/:id/blobs/:hash", async (req, reply) => {
     const { id, hash } = req.params as { id: string; hash: string };
     if (!/^[a-f0-9]{64}$/.test(hash)) return reply.code(400).send({ error: "invalid hash" });
@@ -259,7 +253,6 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
       return reply.code(404).send({ error: "unknown blob" });
     }
   });
-
 
   // T7.2 / ADR-0018 §3: a provider asks before a tool runs (called by the
   // permission bridge with its session-bound token). Answer by polling:
@@ -379,7 +372,6 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
     return ack.ok ? ack : reply.code(422).send(ack);
   });
 
-
   // "Ins Projekt übernehmen": commit the session worktree and merge it
   // into the project checkout. 409 with a reason the user can act on.
   app.post("/api/sessions/:id/apply", async (req, reply) => {
@@ -388,7 +380,6 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
     const result = await deps.session.applyToProject(id, callerLabel(req) ?? undefined);
     return result.ok ? result : reply.code(409).send(result);
   });
-
 
   app.post("/api/sessions/:id/resume", async (req, reply) => {
     const { id } = req.params as { id: string };
@@ -419,7 +410,6 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
     return ack.ok ? ack : reply.code(422).send(ack);
   });
 
-
   app.post("/api/sessions/:id/archive", async (req, reply) => {
     const { id } = req.params as { id: string };
     const body = z.object({ archived: z.boolean() }).safeParse(req.body);
@@ -440,7 +430,6 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
     if (!ack.ok) return reply.code(409).send({ error: ack.detail ?? "delete refused" });
     return reply.code(204).send();
   });
-
 
   // T8.4 (ADR-0025): the shared, revisioned draft of a session.
   const drafts = new DraftStore(deps.db);
@@ -488,7 +477,6 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
       return reply.code(message.startsWith("Nur Menschen") ? 403 : 422).send({ error: message });
     }
   });
-
 
   app.post("/api/sessions/:id/budget", async (req, reply) => {
     // T2.7 (EPIC-P2 §3 "Budget-Top-up (write-Klasse)"). Same shape as

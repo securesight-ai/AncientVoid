@@ -12,8 +12,8 @@ import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { WorktreeManager } from "../../../src/modules/workspace/worktree.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { ApprovalService } from "../../../src/modules/approvals/approvals.ts";
 import { createSessionManager } from "../../support/session-manager.ts";
+import { hubApprovals } from "../../support/approvals-hub.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -75,7 +75,7 @@ describe("EPIC-P29 T29.5: Archivierung und Recovery mit P14", () => {
     const registry = new AdapterRegistry();
     register(registry);
     const worktrees = new WorktreeManager(out);
-    const approvals = new ApprovalService(new HubDatabase(":memory:"));
+    const { approvals } = hubApprovals(new HubDatabase(":memory:"));
     const manager = createSessionManager({
                                          db: new HubDatabase(dbFile ?? ":memory:"),
                                          events: new EventStore(eventsDir),
