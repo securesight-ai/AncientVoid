@@ -1,6 +1,6 @@
 import { SECURITY_GATES, TOOL_RISKS, type ModelVerdict, type SecurityGate, type ToolRisk } from "@ancientvoid/contracts";
 import { isAbsolute, relative, resolve } from "node:path";
-import { hintergrundAnfrage, type Pforte } from "../inference/index.ts";
+import type { ModellPforte } from "./ports.ts";
 
 /**
  * T7.9: the model half of the gatekeeper — an OpenAI-compatible llama.cpp
@@ -16,7 +16,25 @@ export interface GatekeeperModelConfig {
   fetch?: typeof fetch;
   /** BUG-0272 Rest: Labeln läuft als Hintergrund durch die Modell-Pforte —
    * es wartet hinter laufenden Zügen, statt sie im KV zu verdrängen. */
-  pforte?: Pforte | undefined;
+  pforte?: ModellPforte | undefined;
+}
+
+/**
+ * Spiegelt `hintergrundAnfrage` aus `modules/inference/pforte.ts`: dieselbe
+ * Endpoint-Zuordnung, dieselbe Hintergrund-Priorität. Kopiert statt importiert,
+ * weil Features keine Kernmodule importieren (D1) und `shared/` verboten ist.
+ */
+async function durchlassenHintergrund<T>(
+  pforte: ModellPforte | undefined,
+  modell: string | undefined,
+  url: string,
+  inhaber: string,
+  warum: string,
+  fn: () => Promise<T>,
+): Promise<T> {
+  if (!pforte) return fn();
+  const endpoint = modell != null && pforte.schluessel(modell) != null ? modell : url;
+  return pforte.durchlassen({ endpoint, inhaber, priorität: "hintergrund", warum, promptToken: null, maxToken: null }, fn);
 }
 
 export const GATEKEEPER_GRAMMAR = [
@@ -31,7 +49,7 @@ export const GATEKEEPER_GRAMMAR = [
  * `rm -rf node_modules` (docs/messlauf/2026-09-24-gatekeeper.md). The
  * examples below are NOT taken from the labelled test set.
  */
-export const GATEKEEPER_PROMPT = `You are Laya, the System-1 gatekeeper of AncientVoid — a hub that lets one person steer AI coding agents from a phone.
+const GATEKEEPER_PROMPT = `You are Laya, the System-1 gatekeeper of AncientVoid — a hub that lets one person steer AI coding agents from a phone.
 An agent is about to run ONE tool call. A human sees your label before deciding. You never approve anything; you only label, so the human looks closely where it matters and is not disturbed where it does not.
 
 Context:
@@ -76,7 +94,7 @@ function pathHint(input: Record<string, unknown>, workdir: string | null): strin
   return "";
 }
 
-export function gatekeeperMessages(toolName: string, input: Record<string, unknown>, workdir: string | null): { role: string; content: string }[] {
+function gatekeeperMessages(toolName: string, input: Record<string, unknown>, workdir: string | null): { role: string; content: string }[] {
   return [
     { role: "system", content: GATEKEEPER_PROMPT },
     { role: "user", content: `Tool: ${toolName.slice(0, 80)}\nInput: ${clip(input, 1500)}\nWorkdir: ${workdir ?? "unknown"}${pathHint(input, workdir)}` },
@@ -111,7 +129,7 @@ export function valueConfidence(tokens: TokenLogprob[], valueStart: number, allo
 export async function askGatekeeperModel(cfg: GatekeeperModelConfig, toolName: string, input: Record<string, unknown>, workdir: string | null, signal?: AbortSignal): Promise<ModelVerdict> {
   const started = Date.now();
   const doFetch = cfg.fetch ?? fetch;
-  const res = await hintergrundAnfrage(cfg.pforte, cfg.model, cfg.url, "gatekeeper", "Werkzeug labeln", () =>
+  const res = await durchlassenHintergrund(cfg.pforte, cfg.model, cfg.url, "gatekeeper", "Werkzeug labeln", () =>
     doFetch(`${cfg.url.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
       headers: { "content-type": "application/json", ...(cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {}) },
