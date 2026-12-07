@@ -2,8 +2,8 @@ import { describe, expect, it, beforeEach } from "vitest";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createScanArtexBackend } from "../../../src/modules/scan/backend-artex.ts";
-import { ScanBackendError } from "@ancientvoid/core";
+import { createScanArtexBackend } from "../../../src/features/scan/application/backend-artex.ts";
+import { ScanBackendError } from "../../../src/features/scan/application/backend.ts";
 import { SCAN_FINDINGS_MAX } from "@ancientvoid/contracts";
 
 /**
