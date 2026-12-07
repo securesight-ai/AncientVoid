@@ -11,11 +11,11 @@ import {
   type ToolStatistics,
   type TurnStatistics,
 } from "@ancientvoid/contracts";
-import type { HubDatabase } from "../../platform/db.ts";
+import type { StatsDb } from "./ports.ts";
 import { statisticsDistribution } from "./distribution.ts";
 import { type GateWaitInterval, aggregateGateWaitStatistics, deriveGateWaitIntervals } from "./gate-wait.ts";
 import { deriveRecoveryIntervals, type RecoveryInterval } from "./session-facts.ts";
-import { type SessionFacts, deriveSessionFacts } from "./session-facts.ts";
+import { type DeriveTurns, type SessionFacts, deriveSessionFacts } from "./session-facts.ts";
 import { aggregateSessionStatistics } from "./session-statistics.ts";
 import { aggregateTurnStatistics } from "./turn-statistics.ts";
 import { type SwarmTaskCounts, sumSwarmTaskCounts, swarmTaskCounts } from "./swarm-statistics.ts";
@@ -62,12 +62,14 @@ export interface RollupResult {
  * rekonstruierbar; die Caches sind keine zweite Wahrheit.
  */
 export class StatisticsRollup {
-  private readonly db: HubDatabase;
+  private readonly db: StatsDb;
   private readonly source: RollupSource;
+  private readonly deriveTurns: DeriveTurns;
 
-  constructor(db: HubDatabase, source: RollupSource) {
+  constructor(db: StatsDb, source: RollupSource, deriveTurns: DeriveTurns) {
     this.db = db;
     this.source = source;
+    this.deriveTurns = deriveTurns;
   }
 
   /** Inkrementeller Lauf: nur veränderte Sessions/Swarms werden neu abgeleitet. */
@@ -81,7 +83,7 @@ export class StatisticsRollup {
       // ableiten, damit die Schnitte lückenlos sind (dann konvergiert es).
       if (cached !== undefined && cached.basis_last_seq >= record.lastSeq && cached.project !== "" && cached.created_at !== "") continue;
       const events = await this.source.events(record.id);
-      this.writeSession(record, now, deriveSessionFacts(events, { sessionId: record.id, adapter: record.adapter, model: record.model }), deriveGateWaitIntervals(events), deriveToolCallFacts(events, { sessionId: record.id }), deriveRecoveryIntervals(events, record.id));
+      this.writeSession(record, now, deriveSessionFacts(events, { sessionId: record.id, adapter: record.adapter, model: record.model }, this.deriveTurns), deriveGateWaitIntervals(events), deriveToolCallFacts(events, { sessionId: record.id }), deriveRecoveryIntervals(events, record.id));
       sessionsUpdated++;
     }
     const swarmBasis = this.db.prepare("SELECT basis_updated_at, project, created_at FROM team_stat_facts WHERE team_id = ?");

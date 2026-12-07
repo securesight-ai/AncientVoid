@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Swarm, SwarmTaskStatistics, type SwarmDispatch } from "@ancientvoid/contracts";
-import { aggregateSwarmTaskStatistics } from "../../../src/modules/statistics/index.ts";
+import { aggregateSwarmTaskStatistics } from "../../../src/features/statistics/application/swarm-statistics.ts";
 
 const dispatch = (generation: number, status: SwarmDispatch["status"] = "done"): SwarmDispatch => ({
   id: `d${generation}`, generation, sessionId: "s1", adapter: "dummy", model: null,

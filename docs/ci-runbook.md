@@ -101,6 +101,27 @@ Zeiten höchster Last. Deshalb steht der Cron seit 30.11.2026 auf
 hier fortgeschrieben, sobald Läufe gelaufen sind (EPIC-P94 T94.9: sechs
 Läufe); Maßstab ist der Cron-Eintrag.
 
+Messreihe seit der Umstellung (Stand 07.12.2026, alle Planläufe seither —
+neun Läufe, Soll 04:37/16:37 UTC; Verspätung gegen den zuletzt vor dem Lauf
+liegenden Slot):
+
+| Run | Soll-Slot | Ist-Start (UTC) | Verspätung | Ergebnis |
+|---|---|---|---|---|
+| 46766714057 | 01.12. 16:37 | 01.12. 23:07 | +6 h 30 | success |
+| 47034048718 | 02.12. 16:37 | 03.12. 04:16 | +11 h 39 | failure |
+| 47274704004 | 04.12. 04:37 | 04.12. 05:33 | +0 h 56 | success |
+| 47447266558 | 04.12. 16:37 | 04.12. 23:30 | +6 h 53 | failure |
+| 47526570672 | 05.12. 04:37 | 05.12. 13:43 | +9 h 06 | failure |
+| 47579076339 | 05.12. 16:37 | 05.12. 22:49 | +6 h 12 | success |
+| 47657745519 | 06.12. 04:37 | 06.12. 13:55 | +9 h 18 | success |
+| 47713034455 | 06.12. 16:37 | 06.12. 22:55 | +6 h 18 | failure |
+| 47863550465 | 07.12. 04:37 | 07.12. 16:12 | +11 h 35 | failure |
+
+Die Verspätungen bleiben bei 1–12 h; die Minuten-Verschiebung hat sie nicht
+beseitigt — GitHub-Planläufe bleiben best effort. Die Messreihe ist erfüllt
+(sechs Läufe, Schwelle erreicht am 05.12.2026); die Tabelle steht bis zum
+Messstichtag 07.12.2026.
+
 ### Parallelitaet der Test-Tiers
 
 Tier A (`test:fast`, PR-Gate) laeuft parallel mit **max. 16 Forks, hoechstens Kerne minus

@@ -1,6 +1,6 @@
 import type { EvalResult } from "@ancientvoid/contracts";
 import { describe, expect, it } from "vitest";
-import { evalRunValues, summariseSeries } from "../../../src/modules/runs/index.ts";
+import { evalRunValues, summariseSeries } from "../../../src/features/runs/application/evaluation-summary.ts";
 
 const hash = "a".repeat(64);
 const run = (arm: string, task: string, repetition: number, over: Partial<{ acceptance: boolean; cost: number; kwh: number; cacheWrite: number; cacheWritePrice: number }> = {}): EvalResult => ({
