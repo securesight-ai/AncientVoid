@@ -22,6 +22,7 @@ import type { FastifyInstance } from "fastify";
 import type { Startable, Stoppable } from "./lifecycle.ts";
 import { wireVault } from "./vault.ts";
 import { wirePush } from "./push.ts";
+import { wireBrowserService } from "./browser.ts";
 import { wireIdentity } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import {
@@ -53,7 +54,6 @@ import {
   EntireService,
   InMemoryMetrics,
   ReviewStore,
-  BrowserService,
   DeviceService,
   loadConfig,
   loadReportingSinks,
@@ -403,16 +403,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
 
   // EPIC-P39 / ADR-0059: Browser-Arbeitsplatz. Ziele = Loopback-Ports der laufenden Workspace-Services der Session
   // plus config.browserOrigins; Contexts beendeter/archivierter Sessions räumt der Dienst selbst ab.
-  const browser = new BrowserService({
-    dataDir,
-    extraOrigins: config.browserOrigins,
-    headless: config.browserHeadless,
-    portsFor: async (id) => ((await sessions.workspaceStatus(id).catch(() => null))?.services ?? []).filter((s) => s.state === "ready" && s.port !== null).map((s) => s.port as number),
-    isActive: (id) => {
-      const rec = sessions.get(id);
-      return Boolean(rec) && !rec!.archived && !["stopped", "error"].includes(rec!.status);
-    },
-  });
+  const browser = wireBrowserService({ dataDir, extraOrigins: config.browserOrigins, headless: config.browserHeadless, sessions });
 
   // EPIC-P42 / ADR-0067: Android-Testgeräte. AV-eigene Emulatoren laufen mit Ownership-Marker und überleben einen
   // Hub-Neustart (Adoption nur mit belegtem Eigentum); ohne SDK/KVM meldet der Dienst ehrlich „nicht verfügbar“.

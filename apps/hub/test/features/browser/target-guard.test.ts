@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { allowedOriginSet, checkUrl, checkWebSocketUrl, resolveTarget } from "../../../src/modules/browser/target-guard.ts";
-import { composeBrowserFeedback } from "../../../src/modules/browser/feedback.ts";
+import { allowedOriginSet, checkUrl, checkWebSocketUrl, resolveTarget } from "../../../src/features/browser/domain/target-guard.ts";
+import { composeBrowserFeedback } from "../../../src/features/browser/domain/feedback.ts";
 import { BrowserAction, BrowserTestCase } from "@ancientvoid/contracts";
 
 describe("Browser-Zielkontrolle (ADR-0059 §3)", () => {
@@ -73,7 +73,7 @@ describe("Design-Feedback", () => {
   });
 });
 
-import { chromiumLaunchOptions } from "../../../src/modules/browser/browser-service.ts";
+import { chromiumLaunchOptions } from "../../../src/features/browser/infrastructure/browser-service.ts";
 describe("Start-Optionen sichtbar/unsichtbar", () => {
   it("beide Modi behalten die Netz-Einschränkung (nur Loopback auflösbar)", () => {
     for (const headless of [true, false]) {

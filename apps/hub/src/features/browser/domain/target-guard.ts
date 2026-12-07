@@ -6,7 +6,7 @@
 export type GuardResult = { ok: true; url: string } | { ok: false; reason: string };
 
 /** `http(s)://host[:port]` in Normalform, sonst null. */
-export function normalizeOrigin(value: string): string | null {
+function normalizeOrigin(value: string): string | null {
   try {
     const u = new URL(value);
     if (u.protocol !== "http:" && u.protocol !== "https:") return null;
@@ -16,7 +16,7 @@ export function normalizeOrigin(value: string): string | null {
   }
 }
 
-export function serviceOrigins(ports: number[]): string[] {
+function serviceOrigins(ports: number[]): string[] {
   return ports.filter((p) => Number.isInteger(p) && p > 0 && p < 65_536).map((p) => `http://127.0.0.1:${p}`);
 }
 

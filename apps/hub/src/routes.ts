@@ -30,7 +30,6 @@ import { registerScanRoutes } from "./features/scan/presentation/scan.routes.ts"
 import { registerReviewsRoutes } from "./features/reviews/presentation/reviews.routes.ts";
 import { registerForgeRoutes } from "./features/forge/presentation/forge.routes.ts";
 import { registerAutomationsRoutes } from "./features/automations/presentation/automations.routes.ts";
-import { registerBrowserRoutes } from "./features/browser/presentation/browser.routes.ts";
 import { registerDeviceRoutes } from "./features/devices/presentation/device.routes.ts";
 import { registerClientReportRoutes } from "./features/diagnostics/presentation/client-report.routes.ts";
 
@@ -69,7 +68,6 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerReviewsRoutes(app, ctx);
   registerForgeRoutes(app, ctx);
   registerAutomationsRoutes(app, ctx);
-  registerBrowserRoutes(app, ctx);
   registerDeviceRoutes(app, ctx);
   registerClientReportRoutes(app, ctx);
 

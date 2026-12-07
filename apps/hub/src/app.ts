@@ -8,7 +8,7 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AccessWatch, AdapterRegistry, ApprovalService, AttachmentStore, AutomationService, BrowserService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, LoopRegistry, MainSyncSettingsService, ProbeRunner, ReviewStore, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AccessWatch, AdapterRegistry, ApprovalService, AttachmentStore, AutomationService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, LoopRegistry, MainSyncSettingsService, ProbeRunner, ReviewStore, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { ForgeService } from "./features/forge/presentation/forge-service.ts";
 import { wireCommands } from "./composition/commands.ts";
 import { wireSkills } from "./composition/skills.ts";
@@ -41,6 +41,7 @@ import type { DesktopFacade } from "./features/desktop/application/api.ts";
 import { registerDesktopRoutes } from "./features/desktop/presentation/desktop.routes.ts";
 import { policyHook } from "./platform/policy.ts";
 import { wireFleet } from "./composition/fleet.ts";
+import { wireBrowser, type BrowserService } from "./composition/browser.ts";
 import type { FleetApi } from "./features/fleet/application/ports.ts";
 import { registerFleetProxy } from "./features/fleet/presentation/fleet-proxy.ts";
 import { createTailHandler } from "./features/sessions/presentation/ws.ts";
@@ -273,6 +274,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   }
   wireVcs().registerRoutes(app, createRouteContext(routeDeps));
   wireGitGraph().registerRoutes(app, createRouteContext(routeDeps));
+  wireBrowser({ service: deps.browser }).registerRoutes(app, createRouteContext(routeDeps));
   if (deps.vault) {
     deps.vault.registerRoutes(app, {
       callerLabel(req) {

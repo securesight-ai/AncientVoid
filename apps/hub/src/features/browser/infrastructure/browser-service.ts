@@ -2,6 +2,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statS
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { Browser, BrowserContext, Page } from "playwright";
+import { BrowserError } from "../domain/errors.ts";
 import {
   BROWSER_ARTIFACT_MAX_BYTES,
   BROWSER_FRAME_MIN_INTERVAL_MS,
@@ -23,7 +24,7 @@ import type {
   BrowserTestStep,
   BrowserViewportName,
 } from "@ancientvoid/contracts";
-import { allowedOriginSet, checkUrl, checkWebSocketUrl, resolveTarget } from "./target-guard.ts";
+import { allowedOriginSet, checkUrl, checkWebSocketUrl, resolveTarget } from "../domain/target-guard.ts";
 import { PICK_ARGS, pickInPage, type PickRaw } from "./pick-script.ts";
 
 /**
@@ -32,14 +33,6 @@ import { PICK_ARGS, pickInPage, type PickRaw } from "./pick-script.ts";
  * CDP-Port nach außen; Eingaben sind schema-validierte Aktionen. Der Browser wird nur bei Bedarf gestartet und
  * beendet, sobald kein Context mehr offen ist. Fällt er aus, bleibt der Hub unberührt (K7).
  */
-export type BrowserErrorCode = "unavailable" | "quota" | "blocked" | "closed" | "not_found" | "busy" | "failed";
-export class BrowserError extends Error {
-  readonly code: BrowserErrorCode;
-  constructor(code: BrowserErrorCode, message: string) {
-    super(message);
-    this.code = code;
-  }
-}
 
 export interface BrowserServiceOptions {
   dataDir: string;
@@ -539,3 +532,5 @@ export class BrowserService {
     }
   }
 }
+
+export { BrowserError } from "../domain/errors.ts";

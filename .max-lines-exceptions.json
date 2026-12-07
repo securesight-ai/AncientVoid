@@ -216,7 +216,7 @@
     "lines": 451
   },
   {
-    "path": "packages/core/src/modules/browser/browser-service.ts",
+    "path": "apps/hub/src/features/browser/infrastructure/browser-service.ts",
     "lines": 541
   },
   {

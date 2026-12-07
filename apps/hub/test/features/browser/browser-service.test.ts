@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AddressInfo } from "node:net";
-import { BrowserService, BrowserError } from "../../../src/modules/browser/browser-service.ts";
+import { BrowserService, BrowserError } from "../../../src/features/browser/infrastructure/browser-service.ts";
 
 /** Echtes Chromium gegen eine Scratch-Webapp. Fehlt Playwright/Chromium, wird sichtbar übersprungen (Skip ≠ Pass). */
 const chromiumReady = await (async () => {
