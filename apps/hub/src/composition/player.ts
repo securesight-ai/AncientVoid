@@ -2,7 +2,10 @@
  * Composition der cliamp-Brücke (EPIC-P104, ADR-0147): externe, versionierte
  * Abhängigkeit — ohne cliamp bleibt sie sichtbar aus, nie still. Der Daemon gehört cliamp.
  */
-import { PlayerBridge, createCliampTransport, type HubConfig } from "@ancientvoid/core";
+import type { HubConfig } from "@ancientvoid/core";
+import { createPlayerFeature } from "../features/player/index.ts";
+import { createCliampTransport } from "../features/player/application/api.ts";
+import type { PlayerBridge } from "../features/player/application/api.ts";
 import type { Startable } from "./lifecycle.ts";
 
 export interface WirePlayerInput {
@@ -21,7 +24,7 @@ export interface PlayerComposition {
 /** Composition Root: bindet den Transport an die Brücke. */
 export function wirePlayer(input: WirePlayerInput): PlayerComposition {
   if (!input.config.enabled) return { startup: [] };
-  const bridge = new PlayerBridge({
+  const bridge = createPlayerFeature({
     transport: createCliampTransport(input.config.command),
     dataDir: input.dataDir,
     startDaemon: input.config.startDaemon,

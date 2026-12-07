@@ -70,6 +70,46 @@ export function saveFabPos(bp: FabBreakpoint, pos: FabPos): void {
 }
 
 /**
+ * BUG-0363: UI-Zoom ist `zoom` auf <html> (gespiegelt in `--ui-zoom`). Das DOM misst in
+ * visuellen Pixeln — `innerWidth`, `getBoundingClientRect()`, Zeigerkoordinaten —, Inline-Styles
+ * gelten in CSS-px. Alles, was der FAB misst, wird deshalb durch den Zoom geteilt; sonst lag
+ * er ab 130 % unter dem Fensterrand (docs/zoom-robuste-flaechen.md, Muster 4).
+ */
+export function uiZoom(): number {
+  return Number(document.documentElement.style.getPropertyValue("--ui-zoom")) || 1;
+}
+
+/**
+ * Zuletzt gemessene Fenstergröße ohne Tastatur, in CSS-px — der „stabile Rahmen“ für alles, was den
+ * FAB platziert oder klemmt. Die Bildschirmtastatur schrumpft nur den sichtbaren Ausschnitt;
+ * dagegen gerechnet wäre der FAB jedes Mal auf- und zugesprungen (Nutzerwunsch 27.11.2026:
+ * er bleibt an derselben Stelle stehen, auch hinter der Tastatur).
+ */
+export function stableFrame(): { w: number; h: number } {
+  const zoom = uiZoom();
+  return { w: window.innerWidth / zoom, h: window.innerHeight / zoom };
+}
+
+/** Startposition beim ersten Render: Breakpoint und Fenster einmal lesen. */
+export function initialFabPos(): FabPos {
+  const frame = stableFrame();
+  return loadFabPos(fabBreakpoint(), frame.w, frame.h);
+}
+
+/** Der Zoom ändert sich ohne resize: ui-scale.ts schreibt ihn ins style von <html>. */
+export function onUiZoomChange(fn: () => void): () => void {
+  let last = uiZoom();
+  const watcher = new MutationObserver(() => {
+    const next = uiZoom();
+    if (next === last) return;
+    last = next;
+    fn();
+  });
+  watcher.observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
+  return () => watcher.disconnect();
+}
+
+/**
  * Tastatur-Resize erkennen: auf dem Handy (Grobzeiger) schrumpft beim Aufgehen der Bildschirmtastatur
  * die sichtbare Hoehe deutlich, die Breite bleibt, und ein Editierfeld haelt den Fokus — iOS Safari
  * und Chrome (resizes-content) feuern dafuer window-resize. Fixe Elemente bewegt der Browser dabei

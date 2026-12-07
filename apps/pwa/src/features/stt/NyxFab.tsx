@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { NyxSprite } from "../nyx/Nyx.tsx";
-import { clampFabPos, fabBreakpoint, hasStoredFabPos, isKeyboardResize, loadFabPos, saveFabPos, type FabPos } from "./fab-position.ts";
+import { clampFabPos, fabBreakpoint, hasStoredFabPos, initialFabPos, isKeyboardResize, loadFabPos, onUiZoomChange, saveFabPos, stableFrame, uiZoom, type FabPos } from "./fab-position.ts";
 import { placeFabAvoiding, type FabRect } from "./fab-clearance.ts";
 import { installFocusTracker } from "./paste-target.ts";
 import { recordingSupported } from "../../shared/local-stt.ts";
@@ -15,14 +15,6 @@ const DRAG_THRESHOLD = 8;
 // 500 ms waren zu knapp — beim normalen Diktat-Start haelt man den Daumen leicht
 // laenger und landete im Menue statt in der Aufnahme.
 const HALTEN_MS = 1500;
-
-/**
- * Zuletzt gemessene Fenstergröße ohne Tastatur — der „stabile Rahmen“ für alles, was den FAB
- * platziert oder klemmt. Die Bildschirmtastatur schrumpft nur den sichtbaren Ausschnitt;
- * dagegen gerechnet wäre der FAB jedes Mal auf- und zugesprungen (Nutzerwunsch 27.11.2026:
- * er bleibt an derselben Stelle stehen, auch hinter der Tastatur).
- */
-const stableFrame = (): { w: number; h: number } => ({ w: window.innerWidth, h: window.innerHeight });
 
 /** Halten die Tasten gerade ein Editierfeld? Nur dann kann die Bildschirmtastatur auf sein. */
 const editableFocused = (): boolean => {
@@ -38,7 +30,7 @@ const editableFocused = (): boolean => {
 export function NyxFab() {
   const stt = usePushToTalk();
   const [bp, setBp] = useState(() => fabBreakpoint());
-  const [pos, setPos] = useState<FabPos>(() => loadFabPos(fabBreakpoint(), window.innerWidth, window.innerHeight));
+  const [pos, setPos] = useState<FabPos>(initialFabPos);
   const posRef = useRef(pos);
   posRef.current = pos;
   // Stabiler Rahmen: letzte Groesse ohne Tastatur — Platzierung, Klemmen und Toast rechnen
@@ -70,9 +62,8 @@ export function NyxFab() {
       // gegen die geschrumpfte Hoehe wuerde ihn springen lassen (gemessen 158 px).
       if (isKeyboardResize(frame.current, stableFrame(), { coarse: matchMedia("(pointer: coarse)").matches, editableFocused: editableFocused() })) return;
       frame.current = stableFrame();
-      const vw = frame.current.w;
-      const vh = frame.current.h;
-      const next = fabBreakpoint(vw);
+      const { w: vw, h: vh } = frame.current;
+      const next = fabBreakpoint(); // visuelle Pixel, wie die Medienabfrage des App-Layouts
       const dock = document.querySelector(".dock-stack");
       if (dock !== observed) {
         if (observed) dockObserver.unobserve(observed);
@@ -81,8 +72,8 @@ export function NyxFab() {
       }
       const rect = dock?.getBoundingClientRect();
       // Nur ein Dock, der unten über die Breite liegt — die senkrechte Icon-Leiste am Desktop zählt nicht.
-      const bottomDock = rect && rect.width >= vw / 2 && rect.bottom >= vh - 4;
-      const target = loadFabPos(next, vw, vh, bottomDock ? rect.top : undefined);
+      const bottomDock = rect && rect.width / uiZoom() >= vw / 2 && rect.bottom / uiZoom() >= vh - 4;
+      const target = loadFabPos(next, vw, vh, bottomDock ? rect.top / uiZoom() : undefined);
       userPlaced.current = hasStoredFabPos(next);
       setBp(next);
       setPos((prev) => (prev.x === target.x && prev.y === target.y ? prev : target));
@@ -96,11 +87,13 @@ export function NyxFab() {
       settle = [300, 1000, 2500].map((ms) => window.setTimeout(place, ms));
     };
     placeSoon();
+    const offZoom = onUiZoomChange(placeSoon);
     window.addEventListener("resize", place);
     window.addEventListener("hashchange", placeSoon);
     return () => {
       settle.forEach(clearTimeout);
       dockObserver.disconnect();
+      offZoom();
       window.removeEventListener("resize", place);
       window.removeEventListener("hashchange", placeSoon);
     };
@@ -128,13 +121,13 @@ export function NyxFab() {
     // seiner 64x64-Flaeche liegt — der FAB liegt als festes Element obenauf, also deckt er
     // es zu. Reine Geometrie (kein Trefferertest im laufenden Stand): der Kandidat ist ja
     // gerade noch nicht die wirkliche Position, sonst pruefte man gegen den FAB von vorher.
-    const blockedAt = (r: FabRect): boolean => {
+    const blockedAt = (r: FabRect, zoom: number): boolean => {
       for (const el of controls) {
         if (el.closest("[data-nyx-fab]")) continue;
         const c = el.getBoundingClientRect();
         if (c.width === 0 || c.height === 0) continue;
-        const cx = c.x + c.width / 2;
-        const cy = c.y + c.height / 2;
+        const cx = (c.x + c.width / 2) / zoom;
+        const cy = (c.y + c.height / 2) / zoom;
         if (cx < r.x || cx > r.x + r.w || cy < r.y || cy > r.y + r.h) continue;
         return true;
       }
@@ -146,7 +139,7 @@ export function NyxFab() {
       if (drag.current) return;
       // Tastatur offen (sichtbare Hoehe unter dem stabilen Rahmen): nichts verschieben —
       // der FAB bleibt an derselben Stelle, das Ausweichen kehrt mit der Tastatur zurueck.
-      if (window.innerHeight < frame.current.h - 8) return;
+      if (window.innerHeight / uiZoom() < frame.current.h - 8) return;
       if (userPlaced.current) {
         setAusweg(null);
         setVerdeckt(false);
@@ -154,7 +147,7 @@ export function NyxFab() {
       }
       collect(); // frisch: beim Scrollen kommen neue Controls ins Bild
       const base = posRef.current;
-      const fund = placeFabAvoiding(base, blockedAt, frame.current.w, frame.current.h);
+      const fund = placeFabAvoiding(base, (r) => blockedAt(r, uiZoom()), frame.current.w, frame.current.h);
       setAusweg((prev) => (prev?.x === fund.pos?.x && prev?.y === fund.pos?.y ? prev : fund.pos));
       setVerdeckt(fund.pos === null);
     };
@@ -179,11 +172,13 @@ export function NyxFab() {
     umbreche.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", spaeter);
     window.addEventListener("hashchange", spaeter);
+    const offZoom = onUiZoomChange(spaeter);
     const timers = [200, 800, 2000].map((ms) => window.setTimeout(pruefen, ms));
     return () => {
       clearTimeout(wartend);
       timers.forEach(clearTimeout);
       umbreche.disconnect();
+      offZoom();
       document.removeEventListener("scroll", spaeter, { capture: true });
       window.removeEventListener("resize", spaeter);
       window.removeEventListener("hashchange", spaeter);
@@ -195,8 +190,9 @@ export function NyxFab() {
   const onPointerDown = (e: PointerEvent) => {
     if (e.button !== 0) return;
     const knopf = e.currentTarget as HTMLElement;
+    const zoom = uiZoom();
     knopf.setPointerCapture(e.pointerId);
-    drag.current = { sx: e.clientX, sy: e.clientY, ox: posRef.current.x, oy: posRef.current.y, moved: false };
+    drag.current = { sx: e.clientX / zoom, sy: e.clientY / zoom, ox: posRef.current.x, oy: posRef.current.y, moved: false };
     setDragging(true);
     const timer = setTimeout(() => {
       const d = drag.current;
@@ -215,8 +211,9 @@ export function NyxFab() {
   const onPointerMove = (e: PointerEvent) => {
     const d = drag.current;
     if (!d) return;
-    const dx = e.clientX - d.sx;
-    const dy = e.clientY - d.sy;
+    const zoom = uiZoom();
+    const dx = e.clientX / zoom - d.sx;
+    const dy = e.clientY / zoom - d.sy;
     if (Math.abs(dx) + Math.abs(dy) > DRAG_THRESHOLD) {
       d.moved = true;
       // Wer zieht, will nicht waehlen.
@@ -274,7 +271,7 @@ export function NyxFab() {
       <button
         type="button"
         data-nyx-fab
-        data-testid="nyx-fab"
+        data-testid="nyx-fab" data-shortcut="stt.toggle"
         data-bp={bp}
         class={`nyx-fab${dragging ? " dragging" : ""}${stt.recording ? " recording" : ""}${stt.listening ? " busy" : ""}`}
         style={{ left: `${shownPos.x}px`, top: `${shownPos.y}px` }}

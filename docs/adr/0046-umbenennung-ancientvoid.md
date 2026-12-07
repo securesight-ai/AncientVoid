@@ -53,3 +53,21 @@ auf schwarzem Grund), da die Originale bis nahe an den Rand reichen.
 - Bestehende Datadirs, Tokens, Cookies, Service-Units bleiben unverändert gültig.
 - Im Quelltext bleibt `uacc` als Bezeichner sichtbar; das ist gewollt und hier
   begründet.
+
+## Nachtrag (2026-12-06): Das Kopfzeilen-Logo trägt die Akzentfarbe
+
+„Logo ist der grüne Cube“ gilt weiter für Icons, Favicon und Wortmarke — für das
+Logo in der Kopfzeile der PWA nicht mehr. Seit EPIC-P34 ist die Akzentfarbe frei
+wählbar (je Thema); ein fest grünes Logo passte dazu nicht. Acht vorgefärbte
+Fassungen wurden vermessen: Alle zeigen dieselbe Komposition (Helligkeitsstruktur
+korreliert zu 93–99,8 % mit der Weißen-Fassung; `logo_gruen.png` ist pixelgleich mit
+dem ausgelieferten `logo.webp`) und sind je Farbton etwa Helligkeit × Farbe. Deshalb
+liegt die Weiße-Fassung als Alphamaske (`apps/pwa/public/assets/logo-mask.webp`), und
+die Fläche darunter ist `--accent`: Das Logo folgt jeder Akzentfarbe live und in
+beiden Themen, mit einer Datei statt acht. Den Schnitt legt `--brand-logo-mask`
+fest: Dunkel steht der Glow frei; hell ist die Maske doppelt gelegt, damit die
+Runen auf heller Fläche voll tragen — die schwarze Platte des alten Bildes braucht
+es dort nicht mehr.
+
+Beleg: `apps/pwa/test/app/brand-logo.test.ts`, `e2e/specs/branding.spec.ts`,
+`e2e/specs/accent-color.spec.ts`.

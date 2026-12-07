@@ -2,7 +2,7 @@ import { basicFeatures } from "@ancientvoid/contracts";
 import { describe, expect, it } from "vitest";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdtemp, mkdir, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, realpath, symlink, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -188,6 +188,26 @@ describe("EPIC-P38: Arbeitsort", () => {
     expect(direct.workspaceMode).toBe("direct");
     const fallback = await manager.create({ adapter: "p38", project: await mkdtemp(join(tmpdir(), "ancientvoid-p38-plain2-")) });
     expect(fallback.workspaceMode).toBe("direct");
+  });
+
+  it("BUG-0362: ein als bare markierter Checkout ist kein Nicht-Git-Ordner — Vorschau und Start nennen die Ursache", async () => {
+    const { repo, manager, seen, git } = await fixture();
+    await git("config", "core.bare", "true");
+    await expect(canonicalCheckout(repo)).rejects.toThrow(/core\.bare false/);
+    await expect(manager.workplacePreview(repo)).rejects.toThrow(/core\.bare false/);
+    for (const spec of [{ workspaceMode: "worktree" as const }, { workspaceMode: "direct" as const }, {}]) {
+      await expect(manager.create({ adapter: "p38", project: repo, ...spec })).rejects.toThrow(/core\.bare false/);
+    }
+    expect(seen.workdirs).toHaveLength(0);
+    await git("config", "core.bare", "false");
+    expect(await manager.workplacePreview(repo)).toMatchObject({ isGit: true, worktreePossible: true });
+  });
+
+  it("BUG-0362: ein echtes Bare-Repo bleibt ein Nicht-Git-Ordner", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p38-bare-"));
+    const bare = join(dir, "origin.git");
+    await execFileAsync("git", ["init", "-q", "--bare", "-b", "main", bare]);
+    expect(await canonicalCheckout(bare)).toEqual({ checkoutId: await realpath(bare), isGit: false });
   });
 
   it("Archivieren und Löschen einer direkten Session lässt das Projekt unberührt und gibt die Lease frei (K7: nach Neustart)", async () => {

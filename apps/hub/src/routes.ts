@@ -14,7 +14,6 @@ import { registerIdentityRoutes } from "./features/identity/presentation/identit
 import { registerApprovalsRoutes } from "./features/approvals/presentation/approvals.routes.ts";
 import { registerSearchRoutes } from "./features/search/presentation/search.routes.ts";
 import { registerCodeRoutes } from "./features/code/presentation/code.routes.ts";
-import { registerGraphRoutes } from "./features/graph/presentation/graph.routes.ts";
 import { registerEntireRoutes } from "./features/entire/presentation/entire.routes.ts";
 import { registerMockupsRoutes } from "./features/mockups/presentation/mockups.routes.ts";
 import { registerSwarmRoutes } from "./features/swarm/presentation/swarm.routes.ts";
@@ -55,7 +54,6 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerApprovalsRoutes(app, ctx);
   registerSearchRoutes(app, ctx);
   registerCodeRoutes(app, ctx);
-  registerGraphRoutes(app, ctx);
   registerEntireRoutes(app, ctx);
   registerMockupsRoutes(app, ctx);
   registerSwarmRoutes(app, ctx);

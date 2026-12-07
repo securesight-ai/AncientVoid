@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { realpath } from "node:fs/promises";
 import { resolve } from "node:path";
-import { buildFileGraph, diagnoseGraph, isProjectPathAllowed } from "@ancientvoid/core";
+import { buildFileGraph, diagnoseGraph, type GraphApi } from "../application/api.ts";
 import { relativeDataDir } from "./relative-data-dir.ts";
 import type { RouteContext } from "../../../route-context.ts";
 
@@ -16,8 +16,9 @@ interface GraphTarget {
  * Gleiche Zielwahl und gleiches Containment wie die Code-Routen (`session=`/`project=`);
  * dataDir bleibt ausgeschlossen (BUG-0014). Diagnose nur auf ausdrückliche Anfrage.
  */
-export function registerGraphRoutes(app: FastifyInstance, ctx: RouteContext): void {
+export function registerGraphRoutes(app: FastifyInstance, ctx: RouteContext, api: GraphApi): void {
   const { deps, projectRoots } = ctx;
+  const guard = api.isPathAllowed;
 
   async function target(req: FastifyRequest, reply: FastifyReply): Promise<GraphTarget | null> {
     const q = req.query as { session?: string; project?: string };
@@ -31,7 +32,7 @@ export function registerGraphRoutes(app: FastifyInstance, ctx: RouteContext): vo
       return { root, trustBase: session.project };
     }
     if (q.project) {
-      if (!(await isProjectPathAllowed(q.project, projectRoots))) {
+      if (!(await guard(q.project, projectRoots))) {
         await reply.code(422).send({ error: "project path is outside the configured projectRoots" });
         return null;
       }
