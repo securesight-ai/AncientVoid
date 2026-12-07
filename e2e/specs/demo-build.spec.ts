@@ -28,7 +28,9 @@ const hostPage = (demo: string) => `<!doctype html><meta charset="utf-8"><iframe
 
 test.beforeAll(async () => {
   test.setTimeout(180_000);
-  if (!existsSync(join(dist, "index.html"))) {
+  // Immer frisch bauen: ein liegengebliebenes dist-demo prüft sonst einen alten Stand (schon passiert).
+  // DEMO_REUSE=1 nutzt ein vorhandenes Bündel — nur für schnelle lokale Wiederholungen.
+  if (process.env.DEMO_REUSE !== "1" || !existsSync(join(dist, "index.html"))) {
     execFileSync("npm", ["-w", "@ancientvoid/pwa", "run", "build:demo"], { cwd: repoRoot, stdio: "ignore" });
   }
   server = createServer((req, res) => {
