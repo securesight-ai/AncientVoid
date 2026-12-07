@@ -28,6 +28,7 @@ echte Konflikte (Alt+1–4, Alt+Pos1) und einen Double-Zoom-Fall
 | Alt+Umschalt+1–4 (Kachel tauschen) | frei (siehe oben) | frei | ja | ok |
 | Alt+L (Layout wechseln) | frei | frei | ja | ok |
 | Alt+W (Kachel leeren) | frei (SUPER+W = Fenster schließen, anderes Combo) | frei | ja | ok |
+| Alt+N (Spracheingabe starten/stoppen) | frei (belegt sind nur SUPER-Kombis und ALT+M, siehe unten) | frei | ja (E2E) | ok |
 | Alt+Pos1 (Zur Übersicht) | frei | **Startseite, reserviert** — Seite sieht das Event nicht | ja (E2E) | Firefox/Chrome-Tab: Kürzel kommt nicht an; Ausweich: Dock „Start“. In der installierten App (eigene Fenster, keine Browser-UI) wirkt es |
 | Alt+← / Alt+→ (Historie zurück/vor) | frei | Browser-Back/Forward, reserviert | ja (E2E) | **Bewusst so gebaut:** selbst wenn der Browser konsumiert, passiert genau das Gewünschte (AV-Routen sind Hash-Historie) — kein Funktionsverlust |
 | ? (Kürzel-Übersicht) | frei | frei (Shift+/) | ja | ok |

@@ -60,6 +60,20 @@ test.describe("Sprachdiktat stoppen (EPIC-P51 T51.6, BUG-0177)", () => {
     await expect(app.getByPlaceholder("Antworten…")).toHaveValue("stopp");
     await expect(app.getByTestId("nyx-fab-toast")).toContainText("Diktat");
   });
+
+  test("Alt+N startet das Diktat ohne Klick auf den FAB und stoppt es wieder", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    const fab = app.locator('[data-testid=nyx-fab]');
+    await expect(fab).toBeVisible();
+    await app.getByPlaceholder("Antworten…").click();
+    await app.keyboard.press("Alt+KeyN");
+    await expect(fab).toHaveAttribute("aria-pressed", "true");
+    await expect(app.getByTestId("nyx-fab-words")).toHaveText("stopp");
+    await app.keyboard.press("Alt+KeyN");
+    await expect(fab).toHaveAttribute("aria-pressed", "false");
+    await expect(app.getByPlaceholder("Antworten…")).toHaveValue("stopp");
+  });
 });
 
 test.describe("Globale View-Wechsel-Kürzel (EPIC-P51 T51.6)", () => {
@@ -86,6 +100,7 @@ test.describe("?-Kürzelübersicht (EPIC-P51 T51.7, aus T43.6 gezogen)", () => {
     await expect(sheet).toBeVisible();
     await expect(app.locator(".cheatsheet-key").filter({ hasText: "Strg+K" })).toBeVisible();
     await expect(app.locator(".cheatsheet-key").filter({ hasText: /^Alt\+1$/ })).toBeVisible();
+    await expect(app.locator(".cheatsheet-key").filter({ hasText: /^Alt\+N$/ })).toBeVisible();
     await expect(app.locator(".cheatsheet-key").filter({ hasText: "Strg+Enter" })).toBeVisible();
     await app.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);

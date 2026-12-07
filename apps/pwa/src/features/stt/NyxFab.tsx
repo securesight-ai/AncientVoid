@@ -274,7 +274,7 @@ export function NyxFab() {
       <button
         type="button"
         data-nyx-fab
-        data-testid="nyx-fab"
+        data-testid="nyx-fab" data-shortcut="stt.toggle"
         data-bp={bp}
         class={`nyx-fab${dragging ? " dragging" : ""}${stt.recording ? " recording" : ""}${stt.listening ? " busy" : ""}`}
         style={{ left: `${shownPos.x}px`, top: `${shownPos.y}px` }}
