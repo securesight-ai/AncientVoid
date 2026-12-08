@@ -404,7 +404,8 @@ Ein Bug ist **ein** Verhalten. Zwei Symptome → zwei Dateien.
 | [BUG-0364](bug-0364-finish-gate-tick-push-worktree.md) | `finish-gate tick` brachte seinen Beleg-PR nie hoch: der Wegwerf-Worktree leiht `node_modules` des Aufrufers, die Workspace-Links zeigen zurück in die Einwahl — `tsc` sieht `HubDatabase`/`SessionsService` doppelt, der pre-push-Hook scheitert, und der Beleg-Ast bleibt lokal (#901–#904 von Hand gesetzt) | open | S3 | scripts | [#905](https://github.com/securesight-ai/AncientVoid/issues/905) |
 | [BUG-0365](bug-0365-connections-waechter-fremde-testdatei.md) | Der connections-Wächter (Regel 5) war durch eine Testdatei der harness-Fläche gedeckt: 16 eigene Fälle unter dem Bar 19; PR #927 setzt den harness-Bar auf die Wahrheit (6/21/71), die drei fehlenden eigenen Fälle bleiben hier. |
 | [BUG-0366](bug-0366-notifications-test-ci-timeout.md) | `notifications.test.ts`: „ein Serverfehler, der abbricht, benennt die Ursache“ riss im PR-Gate das Test-Timeout (CI-Lauf 47945295564, PR #921); lokal nicht reproduziert | open | S4 | hub | [#932](https://github.com/securesight-ai/AncientVoid/issues/932) |
-Die nächste freie Nummer ist **0366** (0365 ist der connections-Wächter, der durch eine harness-Testdatei gedeckt war)
+| [BUG-0367](bug-0367-live-frames-test-ohne-frames-unter-last.md) | `live-frames.test.ts`: „Frames werden NICHT persistiert“ fand im PR-Gate keine Frames — Assertion nach fester Warte von 600 ms (CI-Lauf 47945295564, PR #921); lokal nicht reproduziert | open | S4 | hub | [#933](https://github.com/securesight-ai/AncientVoid/issues/933) |
+Die nächste freie Nummer ist **0368** (0366 und 0367 sind die zwei zeitkritischen Tests aus PR #921, beide offen)
 0178/0179 mit PR #37 gemerged, 0181 mit PR #41 und 0182 mit PR #26 gemerged,
 0183 mit PR #50, 0184 mit PR #48 und 0185 mit dem Nightly-Fix aus den Issues #54–#57 gemerged,
 0180 mit PR #40; 0186 ist das eingemauerte Manifest auf dem Handy; 0187 sind die Geister-Tokens
