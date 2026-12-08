@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Adapter } from "@ancientvoid/contracts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import type { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
-import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
