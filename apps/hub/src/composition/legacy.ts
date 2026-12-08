@@ -80,7 +80,7 @@ import { TmuxRunner, ProcessRunner } from "@ancientvoid/workers";
 import type { AdapterFactory } from "@ancientvoid/contracts";
 import { createHubApp } from "../app.ts";
 import { wireForge } from "./forge.ts";
-import { createHubAutomationService } from "../features/automations/presentation/automations-service.ts";
+import { wireAutomations } from "./automations.ts";
 import { ExternalJobsService } from "../features/automations/presentation/external-jobs.ts";
 import { wireHostMetricsService } from "./hostmetrics.ts";
 import { createInferenceTracker, createPforte, type InferenceEngineConfig, type InferenceTracker } from "@ancientvoid/core";
@@ -403,7 +403,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
 
   const swarm = createHubSwarm({ sessions, dataDir });
   await swarm.ready;
-  const automations = createHubAutomationService({
+  const automations = wireAutomations({
     swarm,
     darkFactory,
     loops,
