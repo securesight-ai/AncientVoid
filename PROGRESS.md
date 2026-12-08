@@ -1144,6 +1144,27 @@ inkl. Zeitspalte), Typecheck/Lint/i18n/arch/context grün, Screenshots 1280/710/
   Beim swarm-Zweig fiel zusaetzlich auf: die P106-Akte war zwischenzeitlich von
   einem andren Zweig ueberschrieben (statistics-Eintrag fehlte) — vor jedem
   Docs-Commit die Akte erneut lesen.
+- **harness #927 (T106.44, verifiziert gruen):** Flaeche in apps/hub/src/features/harness
+  (application/inventory 184, infrastructure/probe-runner 40, api, composition/harness.ts
+  `createHarnessFeature`), Kern 18 → 17 Module, modules −350 Z. Zwei Ausnahmen im Code
+  begruendet: `AdapterRegistry` → `packages/core/src/platform/adapter-registry.ts` (26
+  Kern-Testdateien und der Kern selbst bauen ihn — core → hub waere abwaerts), und
+  `refuseSpec`/`refuseSteer` → `packages/contracts/src/harness/gates.ts`. RouteDeps bleibt
+  55: Sonde nutzt das vorhandene Feld `probeRunner`, app.ts fuellt es ueber composition.
+  **Lehre: Beleg-Kreuze setzt `scripts/finish-gate.mjs tick` erst NACH dem Merge** (offener
+  PR ⇒ „Beleg erst nach Merge"); von Hand gesetzte Kreuze meldet check:epics K3 als
+  „abgehakt ohne Beleg" — Kreuz also NIE im Code-PR.
+- **BUG-0365 (neu, offen):** Der connections-Wächter (Regel 5, Bar 19) war durch
+  `custom-models.test.ts` gedeckt, die T106.72 aus dem harness-Modul in den
+  connections-Ordner gelegt hatte; mit eigenen Dateien zaehlt connections nur 16.
+  PR #927 setzt den harness-Bar auf die Wahrheit (6 Dateien / 21 Tests / 71 Pruefungen)
+  und laesst connections bei 19. Entscheidung (drei Faelle zurueck ODER Bar korrigieren)
+  ist offen. Naechste freie Bug-Nummer: **0366**.
+- **Auslieferung nachgewiesen (08.12.2026 00:56 UTC):** main gezogen (7b23a810), PWA gebaut
+  (`assets/index-trxYGScB.js`), Hub neu gestartet nach 30 s ohne Kindprozess —
+  runtimeSha = checkoutSha = pwaSha = **7b23a810**, dirty false, health 200;
+  `/api/loops`, `/api/runs`, `/api/inventory`, `/api/statistics/session`,
+  `/api/connections/models` antworten 401 (registriert, nicht 404).
 - **Runner-Lage:** `verify` und `e2e-pr-shards` haengen 20-30 min in der
   Warteschlange (Kontingent); Auto-Merge steht scharf auf #907, #915, #918.
   #918 `verify` einmal rot, Autor hat nachgeschoben — die swarm-Flaeche hoert auf
