@@ -389,7 +389,7 @@ Lauf dort mit „wartet auf Mensch“.
 - [ ] **T106.28** Umzug `swarm` (831 Z., 3 Testdateien, 48 Tests) → `features/swarm`. · Umzug=swarm · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.29** Umzug `scan` (925 Z., 5 Testdateien, 57 Tests) → `features/scan`; Ports für `approvals`. · Umzug=scan · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.30** Umzug `automations` (929 Z., 11 Testdateien, 78 Tests) → `features/automations`. · Umzug=automations · Wer=Jan → AC-P106-5/6/7/8
-- [ ] **T106.31** Umzug `search` (951 Z., 5 Testdateien, 55 Tests) → `features/search`. · Umzug=search · Wer=Jan → AC-P106-5/6/7/8
+- [x] **T106.31** Umzug `search` (951 Z., 5 Testdateien, 55 Tests) → `features/search`. · Umzug=search · Wer=Jan → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/934 @b82e0ebf 08.12.2026 · Gate: apps/hub/test/features/search — 55 Tests grün
 - [x] **T106.32** Umzug `hostmetrics` (972 Z., 4 Testdateien, 26 Tests) → `features/hostmetrics`. · Umzug=hostmetrics · Wer=Jan · Beleg: https://github.com/securesight-ai/AncientVoid/pull/880 @9367615479575956ff1d777bd5eb924eed3c2b8a 07.12.2026 · Wer=Jan (Kreuzbeleg: PR kam von Kais Loop) → AC-P106-5/6/7/8
 - [ ] **T106.33** Umzug `media` (1.136 Z., 2 Testdateien, 10 Tests) → `features/media`; Ports für `attachments`, `inference`. · Umzug=media · Wer=Jan → AC-P106-5/6/7/8
 - [x] **T106.69** Umzug `player` (349 Z., 1 Testdatei, 8 Tests) → `features/player`; presentation und `composition/player.ts` stehen seit #795, Ports keine. Kam mit dem main-Merge (#795) neu nach core. · Umzug=player · Wer=Jan · Beleg: https://github.com/securesight-ai/AncientVoid/pull/873 @7b24add4693964d7d612c998a932c7d1ec0a1dc2 07.12.2026 · Wer=Jan (Kreuzbeleg: PR kam von Kais Loop) → AC-P106-5/6/7/8
