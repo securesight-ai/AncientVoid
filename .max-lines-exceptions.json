@@ -272,7 +272,7 @@
     "lines": 432
   },
   {
-    "path": "packages/core/src/modules/media/jobs.ts",
+    "path": "apps/hub/src/features/media/application/jobs.ts",
     "lines": 714
   },
   {
@@ -316,7 +316,7 @@
     "lines": 515
   },
   {
-    "path": "packages/core/test/modules/media/media.test.ts",
+    "path": "apps/hub/test/features/media/media.test.ts",
     "lines": 417
   },
   {

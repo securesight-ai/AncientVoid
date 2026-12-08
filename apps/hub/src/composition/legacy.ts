@@ -6,6 +6,7 @@
 import { loadOrCreateTeamIdentity, teamListenBindAddress, ScanService } from "@ancientvoid/core";
 import { wireDesktop } from "./desktop.ts";
 import { wireSearch } from "./search.ts";
+import { wireMedia } from "./media.ts";
 import { wireGatekeeper } from "./gatekeeper.ts";
 import { BrokerLink } from "../features/access/presentation/broker-link.ts";
 import { createHubSwarm } from "../features/swarm/presentation/index.ts";
@@ -33,7 +34,6 @@ import { wireIdentity } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import { wireLoops } from "./loops.ts";
 import {
-  MediaJobs,
   SettingsStore,
   AdapterRegistry,
   EventStore,
@@ -310,22 +310,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // EPIC-P10.5 (ADR-0030): video analysis — local services first, Gemini
   // only for jobs that allow the cloud.
   const mc = config.media;
-  const visionKey = mc.vision?.apiKeyFile ? (await readFile(resolve(mc.vision.apiKeyFile.replace(/^~(?=\/)/, homedir())), "utf8").catch(() => "")).split("\n")[0]?.trim() : undefined;
-  const media = mc.enabled
-    ? new MediaJobs(db, {
-        dir: resolve(dataDir, "media"),
-        attachments,
-        ...(config.stt ? { stt: { url: config.stt.url, timeoutMs: 15 * 60_000 } } : {}),
-        ...(assistantModel ? { summaryModel: { ...assistantModel, timeoutMs: 10 * 60_000 } } : {}),
-        ...(mc.vision ? { vision: { url: mc.vision.url, model: mc.vision.model, ...(visionKey ? { apiKey: visionKey } : {}) } } : {}),
-        gemini: () => settings.gemini(),
-        ytDlp: mc.ytDlp,
-        keepSource: mc.keepSource,
-        limits: { maxDurationSec: mc.maxDurationSec, maxBytes: mc.maxBytes, maxFrames: mc.maxFrames },
-        tessdataDir,
-        log: (message, meta) => logger.warn(message, meta ?? {}),
-      })
-    : undefined;
+  const media = await wireMedia({ db, mc, stt: config.stt, dataDir, attachments, assistantModel, settings, tessdataDir, log: (message, meta) => logger.warn(message, meta ?? {}) });
 
   // EPIC-P97 T97.4: new env files, SSH hosts, keys and tool logins get one notification each.
   const accessWatch = config.accessWatch.enabled

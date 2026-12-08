@@ -11,7 +11,7 @@ interface ToolRun {
   stderr: string;
 }
 
-export interface ToolOptions {
+interface ToolOptions {
   signal?: AbortSignal | undefined;
   timeoutMs?: number;
   /** Every stdout/stderr line as it comes (progress). */

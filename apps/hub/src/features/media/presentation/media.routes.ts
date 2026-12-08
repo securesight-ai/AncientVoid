@@ -5,7 +5,9 @@ import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { Readable } from "node:stream";
 import { MediaJobFields, MediaJobRequest } from "@ancientvoid/contracts";
-import { runTool, type MediaJobs, type SettingsStore } from "@ancientvoid/core";
+import { runTool } from "../application/tools.ts";
+import type { MediaJobs } from "../application/jobs.ts";
+import type { MediaSettings } from "../application/ports.ts";
 
 /**
  * EPIC-P10.5 (ADR-0030): video analysis. A link (yt-dlp) or an upload
@@ -14,7 +16,7 @@ import { runTool, type MediaJobs, type SettingsStore } from "@ancientvoid/core";
  */
 export interface MediaRouteDeps {
   media: MediaJobs;
-  settings?: SettingsStore | undefined;
+  settings?: MediaSettings | undefined;
   capabilities: { stt: boolean; summary: boolean; vision: boolean };
   ytDlp?: string;
 }

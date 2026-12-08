@@ -17,7 +17,7 @@ import {
   type MediaStep,
   type TranscriptSegment,
 } from "@ancientvoid/contracts";
-import type { HubDatabase } from "../../platform/index.ts";
+import type { MediaDb } from "./ports.ts";
 import type { AttachmentGriff } from "@ancientvoid/contracts";
 import { chatJson, describeFrameGemini, describeFrameOpenAi, GEMINI_HOST, geminiJson, hostOf, transcribeGemini, whisperSegments, type FrameReading, type GeminiModel, type OpenAiModel, type WhisperServer } from "./models.ts";
 import { cleanChapters, compactSegments, dHash, parseVtt, pickFrames, timeChapters } from "./timeline.ts";
@@ -112,7 +112,7 @@ export function cleanOcr(text: string | null | undefined): string | null {
 }
 
 export class MediaJobs {
-  private readonly db: HubDatabase;
+  private readonly db: MediaDb;
   private readonly opts: MediaJobsOptions;
   private readonly run: ToolRunner;
   private readonly limits: MediaLimits;
@@ -120,7 +120,7 @@ export class MediaJobs {
   private readonly controllers = new Map<string, AbortController>();
   private worker: Promise<void> | null = null;
 
-  constructor(db: HubDatabase, opts: MediaJobsOptions) {
+  constructor(db: MediaDb, opts: MediaJobsOptions) {
     this.db = db;
     this.opts = opts;
     this.run = opts.run ?? runTool;

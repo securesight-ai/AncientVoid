@@ -5,13 +5,13 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { formatTimestamp, mediaResultMarkdown, parseTimestamp, timestampLink, type MediaResult } from "@ancientvoid/contracts";
-import { HubDatabase, MediaJobs, runTool, type MediaJobsOptions, type ToolRunner } from "../../../src/index.ts";
-import { ablageDoppel, type Ablage } from "../../support/attachment-double.ts";
-import { checkMediaUrl } from "../../../src/modules/media/tools.ts";
-import { cleanOcr } from "../../../src/modules/media/jobs.ts";
-import { cleanChapters, compactSegments, dHash, hamming, parseVtt, pickFrames, timeChapters } from "../../../src/modules/media/timeline.ts";
+import { HubDatabase } from "@ancientvoid/core";
+import { ablageDoppel, type Ablage } from "../../../../../packages/core/test/support/attachment-double.ts";
+import { checkMediaUrl, runTool, type ToolRunner } from "../../../src/features/media/application/tools.ts";
+import { cleanOcr, MediaJobs, type MediaJobsOptions } from "../../../src/features/media/application/jobs.ts";
+import { cleanChapters, compactSegments, dHash, hamming, parseVtt, pickFrames, timeChapters } from "../../../src/features/media/application/timeline.ts";
 
-const FIXTURE = join(import.meta.dirname, "../../fixtures/media/slides.mp4");
+const FIXTURE = join(import.meta.dirname, "../../../../../packages/core/test/fixtures/media/slides.mp4");
 // ADR-0002-Muster: die Job-Tests fahren echte ffmpeg/ffprobe/tesseract — fehlen sie, sichtbarer Skip.
 const has = (cmd: string) => spawnSync("sh", ["-c", `command -v ${cmd}`]).status === 0;
 const hasMediaTools = has("ffmpeg") && has("ffprobe") && has("tesseract");
