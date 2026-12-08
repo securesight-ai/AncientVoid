@@ -5,6 +5,8 @@
  */
 import type { Recording } from "./recording.ts";
 import type { DemoEvent } from "./tour.ts";
+import { createDemoSwarms } from "./swarms.ts";
+import { createDemoFabric } from "./fabric.ts";
 
 type Status = "pending" | "approved" | "rejected" | "timed_out";
 
@@ -84,8 +86,13 @@ export function createDemoState(recording: Recording, now: () => number, onEvent
     operation: { state: "pending", outcome: null },
   }));
 
+  const swarms = createDemoSwarms(sessions.map((s) => s.id), now, onEvent);
+  const fabric = createDemoFabric(now, onEvent);
+
   return {
     handle(method, path, query, body) {
+      if (path.startsWith("/api/swarms")) return swarms.handle(method, path, body);
+      if (path.startsWith("/api/fabric/")) return fabric.handle(method, path);
       if (method === "GET" && path === "/api/approvals") {
         const status = query.get("status");
         return { status: 200, body: approvals.filter((a) => !status || a.status === status) };

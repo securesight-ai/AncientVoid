@@ -98,11 +98,13 @@ Zusammenfassung ≤ 100 Zeichen, Bereich = Paket/Modul. Keine Secrets.
 git push -u origin feat/adapter-local-llm    # erst sichern, dass Push und PR wirklich existieren
 gh pr create --base main --title "^ F …" --body-file pr-desc.md   # Vorlage: .github/pull_request_template.md
 npm run finish-gate -- merge --pr <nr>   # Wächter: alle Checks grün → Auto-Merge, sonst missing-Liste
+npm run finish-gate -- tick --pr <nr> --epic P106 --tasks T106.44   # Kreuz + „Beleg: <PR-URL> @<Merge-SHA>“ — erst NACH dem Merge (offener PR: „Beleg erst nach Merge“)
 ```
 
 **Abschluss-Wächter:** „fertig" ist der Exit-Code von `scripts/finish-gate.mjs`, nicht
 das Urteil des Agenten. Epics mit `**Abschluss-Wächter:** finish-gate` nehmen Aufgaben nur
-mit `Beleg: <PR-URL> @<Merge-SHA>`; Agenten haken nichts selbst ab. Siehe `docs/finish-gate.md`.
+mit `Beleg: <PR-URL> @<Merge-SHA>`; Agenten haken nichts selbst ab (von Hand gesetzte Kreuze
+finden den Merge-SHA nicht — `check:epics` K3 meldet „abgehakt ohne Beleg“). Siehe `docs/finish-gate.md`.
 
 - Vor Handoff `verify` am PR bestätigen; Stack: Basis und Reihenfolge festhalten.
 - Status: `gh pr view <nr>`, `gh pr checks <nr>`; roter Lauf →

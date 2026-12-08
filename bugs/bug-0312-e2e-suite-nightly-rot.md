@@ -1,7 +1,7 @@
 ---
 id: BUG-0312
 slug: e2e-suite-nightly-rot
-status: in-progress
+status: done
 severity: S2
 area: e2e
 instance: ci
@@ -109,6 +109,10 @@ nach jedem Merge, was der PR geändert hat.
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` (läuft: EPIC-P94 T94.1) — `done`, wenn zwei Nightly-Läufe in Folge
-  komplett grün sind (AC-P94-1) und die Job-Tickets #450, #451, #452, #460,
-  #466 geschlossen sind
+- [x] `bugfix` (EPIC-P94 T94.1) — `done` am 07.12.2026: zwei aufeinanderfolgende
+  komplett grüne Nightly-Läufe seit 01.12.2026: [`47579076339`](https://github.com/securesight-ai/AncientVoid/actions/runs/47579076339)
+  (05.12.2026) und [`47657745519`](https://github.com/securesight-ai/AncientVoid/actions/runs/47657745519)
+  (06.12.2026); die Job-Tickets #450, #451, #452, #460, #466 sind geschlossen
+  (Auto-Close beim grünen Lauf `46766714057` am 01.12. bzw. als Dubletten mit
+  Verweis auf diese Akte); BUG-0304 und BUG-0305 sind `done`. Die beiden roten
+  Läufe danach (06./07.12.) betraf nur noch `vitest-full`, nicht den E2E-Teil.

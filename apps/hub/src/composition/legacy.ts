@@ -17,6 +17,7 @@ import { appendFile, readFile, mkdir, writeFile } from "node:fs/promises";
 import { homedir, hostname } from "node:os";
 import { compactionSettingsKey, toHostId, sessionMainSyncPath } from "@ancientvoid/contracts";
 import { wireNotifications } from "./notifications.ts";
+import { wireStatistics } from "./statistics.ts";
 import { resolve, dirname } from "node:path";
 import type { WorkerRunner, DiscoverySource } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
@@ -73,12 +74,8 @@ import {
   type HubConfig,
   MainSyncSettingsService,
   MainSyncScheduler,
-  GitHubClient,
-  IssueBridgeJournal,
-  IssueSessionBridge,
-  isProjectPathAllowed,
-  resolveGitHubTokenFile
 } from "@ancientvoid/core";
+import { wireIssues } from "./issues.ts";
 import { TmuxRunner, ProcessRunner } from "@ancientvoid/workers";
 import type { AdapterFactory } from "@ancientvoid/contracts";
 import { createHubApp } from "../app.ts";
@@ -87,7 +84,6 @@ import { createHubAutomationService } from "../features/automations/presentation
 import { ExternalJobsService } from "../features/automations/presentation/external-jobs.ts";
 import { wireHostMetricsService } from "./hostmetrics.ts";
 import { createInferenceTracker, createPforte, type InferenceEngineConfig, type InferenceTracker } from "@ancientvoid/core";
-import { StatisticsService } from "../features/statistics/presentation/statistics.service.ts";
 import { detectLocalShells, mergeLocalShells } from "../features/terminal/presentation/local-shells.ts";
 import { findHerdrOnPath, herdrTerminalTarget } from "../features/terminal/presentation/herdr-target.ts";
 import { wirePlayer } from "./player.ts";
@@ -430,39 +426,16 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   });
 
   // EPIC-P73 (ADR-0094): Issue-Session-Bridge — outbound, Label als Freigabe-
-  // Gate. Ohne `issues`-Sektion bleibt alles beim alten Zustand; ein Projekt
-  // außerhalb der projectRoots lässt die Bridge nicht starten (fail loud).
-  // GitHub-Token: issues.tokenFile, sonst die Forge-Verknüpfung forge.github.
-  let issueBridge: IssueSessionBridge | undefined;
-  let issueClient: GitHubClient | undefined;
-  const ghTokenFile = resolveGitHubTokenFile(config.issues, config.forge);
-  if (config.issues) {
-    const allowed = await isProjectPathAllowed(config.issues.project, config.projectRoots.map((root) => resolve(root)));
-    if (!allowed) {
-      logger.warn(`issues: Projekt ${config.issues.project} liegt außerhalb der projectRoots — Issue-Session-Bridge startet nicht`);
-    } else if (!ghTokenFile) {
-      logger.warn("issues: kein GitHub-Token (issues.tokenFile oder forge.github.tokenFile fehlt) — Issue-Session-Bridge startet nicht");
-    } else {
-      issueClient = new GitHubClient(config.issues.repo, ghTokenFile);
-      issueBridge = new IssueSessionBridge(
-        {
-          repo: config.issues.repo,
-          ...(config.issues.tokenFile ? { tokenFile: config.issues.tokenFile } : {}),
-          triggerLabel: config.issues.triggerLabel,
-          adapter: config.issues.adapter,
-          project: config.issues.project,
-          pollIntervalMs: config.issues.pollIntervalMs,
-          ...(config.issues.model ? { model: config.issues.model } : {}),
-        },
-        {
-          client: issueClient,
-          journal: new IssueBridgeJournal(resolve(dataDir, "issues")),
-          sessions,
-          log: (line) => logger.info(`issue-bridge: ${line}`),
-        },
-      );
-    }
-  }
+  // Gate. Die Bindung liegt seit T106.21 in composition/issues.ts.
+  const { client: issueClient, bridge: issueBridge, ghTokenFile } = await wireIssues({
+    issues: config.issues,
+    forge: config.forge,
+    projectRoots: config.projectRoots,
+    dataDir,
+    sessions,
+    logWarn: (line) => logger.warn(line),
+    logInfo: (line) => logger.info(line),
+  });
   const externalJobs = new ExternalJobsService({
     ...(issueClient ? { actions: issueClient } : {}),
     ...(issueBridge ? { bridge: issueBridge } : {}),
@@ -647,7 +620,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     search: { transcript },
     // EPIC-P56 T56.3: Statistik-Rollup — hält die Fakten-Caches frisch und
     // liest sie für die Statistik-Seite (Journal bleibt Wahrheit, K7).
-    statistics: new StatisticsService(db, sessions, swarm),
+    statistics: wireStatistics(db, sessions, swarm),
     terminals: [
       ...config.terminals.map((t) => ({
         id: t.id,

@@ -6,6 +6,9 @@
  * das gemeinsame Interface `SessionCollaborators`. Ein Test kann `collaborators` überschreiben,
  * um eine Abhängigkeit gezielt zu ersetzen.
  */
+import { deriveTurnMetrics } from "../../../../apps/hub/src/features/runs/application/derive.ts";
+import { measureEvaluationPhase, readEvaluation } from "../../../../apps/hub/src/features/runs/application/evaluation.ts";
+import { TurnMetricStore } from "../../../../apps/hub/src/features/runs/application/turn-metric-store.ts";
 import {
   canonicalCheckout,
   CheckoutUnusableError,
@@ -27,21 +30,17 @@ import {
   accessHint,
   dedupeDiscovered,
   defaultOpencodeDataDir,
-  deriveTurnMetrics,
   filterDiscovered,
 
 
-  measureEvaluationPhase,
   pageDiscovered,
 
 
 
   readOpenCodeMirrorDelta,
-  readEvaluation,
   refuseSpec,
   refuseSteer,
   secretHold,
-  TurnMetricStore,
   type EventStore,
   type HubDatabase,
   type OperationsJournal,
@@ -134,7 +133,7 @@ export function createSessionManager(opts: TestSessionManagerOptions): SessionMa
 // T106.9: Observability ist umgezogen — Tests beziehen die gebundene Funktion über diese
 // Test-Hilfe (D3), exakt wie die Collaborators oben.
 export { buildSessionSummary } from "../../../../apps/hub/src/features/observability/domain/digest.ts";
-import { hubApprovals } from "../support/approvals-hub.ts";
+import { hubApprovals } from "./approvals-hub.ts";
 
 // T106.56: die echten notifications-Verfahren der Hub-Flaeche — fuer Kern-Tests, die Meldungstexte
 // pruefen (Muster buildSessionSummary aus T106.9). Standard bleibt das Doppel
