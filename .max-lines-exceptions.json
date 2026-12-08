@@ -344,7 +344,7 @@
     "lines": 425
   },
   {
-    "path": "packages/core/test/transcript-search.test.ts",
+    "path": "apps/hub/test/features/search/transcript-search.test.ts",
     "lines": 478
   },
   {
