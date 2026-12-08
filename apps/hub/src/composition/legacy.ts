@@ -3,22 +3,24 @@
  * Heutiger Boot-Körper — schrumpft, sobald Features eigene composition/<f>.ts haben.
  * main.ts ruft wireLegacy() + startAll/stopAll; kein Verhalten geändert.
  */
-import { loadOrCreateTeamIdentity, teamListenBindAddress, ScanService } from "@ancientvoid/core";
+import { loadOrCreateTeamIdentity, teamListenBindAddress } from "@ancientvoid/core";
+import { wireScan } from "./scan.ts";
 import { wireDesktop } from "./desktop.ts";
+import { wireSearch } from "./search.ts";
 import { wireGatekeeper } from "./gatekeeper.ts";
 import { BrokerLink } from "../features/access/presentation/broker-link.ts";
-import { createHubSwarm } from "../features/swarm/presentation/index.ts";
+import { wireSwarm } from "./swarm.ts";
 import { startTeamListener, type TeamListener } from "../features/team/presentation/team-listener.ts";
 import { TeamPairingService } from "../features/team/presentation/team-pairing-service.ts";
 import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
 import { wireMemoryWatch } from "./observability.ts";
 import { chmodSync, mkdirSync, existsSync } from "node:fs";
-import { appendFile, readFile, mkdir, writeFile } from "node:fs/promises";
+import { appendFile, readFile } from "node:fs/promises";
 import { homedir, hostname } from "node:os";
 import { compactionSettingsKey, toHostId, sessionMainSyncPath } from "@ancientvoid/contracts";
 import { wireNotifications } from "./notifications.ts";
 import { wireStatistics } from "./statistics.ts";
-import { resolve, dirname } from "node:path";
+import { resolve } from "node:path";
 import type { WorkerRunner, DiscoverySource } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import type { Startable, Stoppable } from "./lifecycle.ts";
@@ -42,7 +44,6 @@ import {
   secretsFilePath,
   HubDatabase,
   acquireHubPidLock,
-  SessionTextIndex,
   WorktreeManager,
   createJsonLogger,
   DarkFactory,
@@ -401,7 +402,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     });
   }
 
-  const swarm = createHubSwarm({ sessions, dataDir });
+  const swarm = wireSwarm({ sessions, dataDir });
   await swarm.ready;
   const automations = wireAutomations({
     swarm,
@@ -483,55 +484,15 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     logger.info(`inference: ${engines.length} Engine-Quellen (${engines.map((e) => e.kind).join(", ")})`);
   }
 
-  // EPIC-P80 (ADR-0118): Pentest-Scan — der Hub ist Auftraggeber und Anzeiger,
-  // Ausführungswerk bleibt beim Backend. Ohne Konfiguration baut derDienst
-  // trotzdem (Routen erklären die Lage, K10) — gebaut wird er nur mit Backend.
-  let scan: ScanService | undefined;
-  if (config.pentest && (config.pentest.backends.length > 0 || config.pentest.backendUrl)) {
-    scan = new ScanService(
-      {
-        backendUrl: config.pentest.backendUrl ?? null,
-        credentialsFile: config.pentest.credentialsFile ? resolve(config.pentest.credentialsFile.replace(/^~(?=\/)/, homedir())) : null,
-        enabled: config.pentest.enabled,
-        probeIntervalMs: config.pentest.probeIntervalMs,
-        timeoutMs: config.pentest.jobTimeoutMs,
-        windowHours: config.pentest.windowHours,
-        targets: config.pentest.targets,
-        tools: config.pentest.tools,
-        // EPIC-P93: die Weiche — die Dateireferenzen werden hier aufgelöst (ADR-0011).
-        backends: config.pentest.backends.map((b) => ({ ...b, ...(b.credentialsFile ? { credentialsFile: resolve(b.credentialsFile.replace(/^~(?=\/)/, homedir())) } : {}) })),
-      },
-      {
-        readFile: async (path: string) => readFile(path, "utf8").catch(() => null),
-        appendFile: async (path: string, data: string) => {
-          await appendFile(path, data, "utf8");
-        },
-        writeFile: async (path: string, data: string) => {
-          await mkdir(dirname(path), { recursive: true });
-          await writeFile(path, data, "utf8");
-        },
-        now: () => new Date(),
-        ...(approvals ? { approvals } : {}),
-        operations: operations,
-        settings,
-        logger: {
-          info: (m: string) => logger.info(`scan: ${m}`),
-          warn: (m: string) => logger.warn(`scan: ${m}`),
-          error: (m: string) => logger.error(`scan: ${m}`),
-        },
-      },
-      resolve(dataDir, "scan"),
-    );
-    await scan.load();
-    logger.info(`scan: ${config.pentest.backends.length > 0 ? `${config.pentest.backends.length} Backends` : `Backend ${config.pentest.backendUrl}`} (${config.pentest.targets.length} Ziele gelistet)`);
-  }
+  // EPIC-P80 (ADR-0118): Pentest-Scan — gebaut jetzt in composition/scan.ts (T106.29).
+  const scan = await wireScan({ config, dataDir, approvals, operations, settings, logger });
 
   // Suche (Nachschärfe 2026-11-22): Volltext über die Sessiontexte — Fragen,
   // Antworten, Denk- und Werkzeugspuren. Der Index ist ableitbar (K7: er folgt
   // dem JSONL-Schwanz über `byte_offset` pro Session) und braucht kein qmd.
   // Das Intervall hält ihn warm, damit eine Suche nie auf den ersten Nachlauf
   // warten muss; `unref()` hält ihn beim Testen und beim Shutdown offen.
-  const transcript = new SessionTextIndex(db, dataDir);
+  const transcript = wireSearch({ db, dataDir });
   const transcriptRefresh = setInterval(() => {
     void transcript.refresh().catch((err) =>
       logger.warn("search: transcript-Nachlauf fehlgeschlagen", { err: err instanceof Error ? err.message : String(err) }),

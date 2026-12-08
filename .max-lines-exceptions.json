@@ -276,11 +276,11 @@
     "lines": 714
   },
   {
-    "path": "packages/core/src/modules/scan/service.ts",
+    "path": "apps/hub/src/features/scan/application/service.ts",
     "lines": 511
   },
   {
-    "path": "packages/core/src/modules/search/session-text-index.ts",
+    "path": "apps/hub/src/features/search/application/session-text-index.ts",
     "lines": 945
   },
   {
@@ -336,7 +336,7 @@
     "lines": 455
   },
   {
-    "path": "packages/core/test/modules/swarm/swarm.test.ts",
+    "path": "apps/hub/test/features/swarm/swarm.test.ts",
     "lines": 703
   },
   {
@@ -344,7 +344,7 @@
     "lines": 425
   },
   {
-    "path": "packages/core/test/transcript-search.test.ts",
+    "path": "apps/hub/test/features/search/transcript-search.test.ts",
     "lines": 478
   },
   {

@@ -8,7 +8,7 @@
       "seconds": 37.4
     },
     {
-      "file": "apps/hub/test/modules/search/search.test.ts",
+      "file": "apps/hub/test/features/search/search.test.ts",
       "seconds": 33.8
     },
     {

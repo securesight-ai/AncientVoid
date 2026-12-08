@@ -1,5 +1,7 @@
 import { BLOB_HASH_PREFIX } from "@ancientvoid/contracts";
-import { SwarmStore, SwarmCoordinator, type SwarmSessionPort, type SessionManager } from "@ancientvoid/core";
+import { SwarmCoordinator, type SwarmSessionPort } from "../application/coordinator.ts";
+import { SwarmStore } from "../application/store.ts";
+import type { SwarmSessionsPort } from "../application/ports.ts";
 
 export interface HubSwarm {
   store: SwarmStore;
@@ -8,7 +10,7 @@ export interface HubSwarm {
 }
 
 /** Sitzungs-Port des Koordinators; eigene Funktion, damit `lastAssistant` ohne Hub-Schleife prüfbar ist. */
-export function createSwarmSessionPort(deps: { sessions: SessionManager }): SwarmSessionPort {
+export function createSwarmSessionPort(deps: { sessions: SwarmSessionsPort }): SwarmSessionPort {
   return {
     async create(spec, actor) {
       const record = await deps.sessions.create(
@@ -56,7 +58,7 @@ export function createSwarmSessionPort(deps: { sessions: SessionManager }): Swar
   };
 }
 
-async function readBlobText(sessions: SessionManager, sessionId: string, blobRef: string | null | undefined): Promise<string | null> {
+async function readBlobText(sessions: SwarmSessionsPort, sessionId: string, blobRef: string | null | undefined): Promise<string | null> {
   const hash = blobRef?.startsWith(BLOB_HASH_PREFIX) ? blobRef.slice(BLOB_HASH_PREFIX.length) : null;
   if (!hash || !/^[a-f0-9]{64}$/.test(hash)) return null;
   try {
@@ -68,7 +70,7 @@ async function readBlobText(sessions: SessionManager, sessionId: string, blobRef
 }
 
 /** P40/P41 teilen einen Ausführungseigentümer (ADR-0065); Run→Team→Swarm (ADR-0077/0123). */
-export function createHubSwarm(deps: { sessions: SessionManager; dataDir?: string }): HubSwarm {
+export function createHubSwarm(deps: { sessions: SwarmSessionsPort; dataDir?: string }): HubSwarm {
   const port = createSwarmSessionPort(deps);
 
   const store = new SwarmStore(deps.dataDir ?? ".");

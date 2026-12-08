@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { SwarmStart } from "@ancientvoid/contracts";
-import { SwarmError } from "@ancientvoid/core";
+import { SwarmError } from "../application/coordinator.ts";
 import { createHubSwarm } from "./index.ts";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
 import type { RouteContext } from "../../../route-context.ts";

@@ -386,7 +386,7 @@ Lauf dort mit „wartet auf Mensch“.
   Zahlen: Kern-Module 20 → 19, Zeilen in packages/core/src/modules 36.637 → 35.350, Flaeche
   1.681 Zeilen (application 1.673, presentation 98 plus hub-swarm 8); composition/legacy.ts bleibt
   811 Zeilen, RouteDeps 55 Umzug=statistics · Wer=Jan → AC-P106-5/6/7/8
-- [ ] **T106.28** Umzug `swarm` (831 Z., 3 Testdateien, 48 Tests) → `features/swarm`. · Umzug=swarm · Wer=Jan → AC-P106-5/6/7/8
+- [x] **T106.28** Umzug `swarm` (831 Z., 3 Testdateien, 48 Tests) → `features/swarm`. · Umzug=swarm · Wer=Jan · Beleg: https://github.com/securesight-ai/AncientVoid/pull/918 @2b71344e05bde612c16cf5472f374ebd76bd9ed4 07.12.2026 · Gate: apps/hub/test/features/swarm 48 Faelle, modules/automations 36, server 63 (1 Skip), factory.integration 13 gruen; check:di, check:arch, check:knip, check:context, check:core-migration, check:max-lines, feature-cycles lautlos · Zahlen: packages/core/src netto −1043 Zeilen, RouteDeps 55 → AC-P106-5/6/7/8
 - [ ] **T106.29** Umzug `scan` (925 Z., 5 Testdateien, 57 Tests) → `features/scan`; Ports für `approvals`. · Umzug=scan · Wer=Jan → AC-P106-5/6/7/8
 - [x] **T106.30** Umzug `automations` (929 Z., 11 Testdateien, 78 Tests) → `features/automations`. · Umzug=automations · Wer=Jan → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/929 @10fb3a1d 08.12.2026 · Gate: apps/hub/test/features/automations — 99 Tests grün
 - [ ] **T106.31** Umzug `search` (951 Z., 5 Testdateien, 55 Tests) → `features/search`. · Umzug=search · Wer=Jan → AC-P106-5/6/7/8

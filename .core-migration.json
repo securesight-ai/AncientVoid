@@ -95,6 +95,7 @@
     "packages/core/test/modules/graph/graph.test.ts",
     "packages/core/test/modules/harness/features.test.ts",
     "packages/core/test/modules/identity/tokens.test.ts",
+    "packages/core/test/modules/knowledge/knowledge.test.ts",
     "packages/core/test/modules/loops/dark-recovery.test.ts",
     "packages/core/test/modules/notifications/notifications.test.ts",
     "packages/core/test/modules/notifications/windows-project-name.test.ts",
