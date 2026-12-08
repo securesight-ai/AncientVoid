@@ -1,3 +1,4 @@
+import { KIOSK_COMPANION_CAPABILITY } from "@ancientvoid/contracts";
 import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
@@ -22,6 +23,7 @@ describe("text commands (T9.2/T9.3)", () => {
   let sessions: SessionManager;
   let human: string;
   let agent: string;
+  let kiosk: string;
 
   async function call(url: string, token: string, payload: unknown) {
     const res = await app.inject({ method: "POST", url, headers: { authorization: `Bearer ${token}` }, payload: payload as object });
@@ -58,12 +60,25 @@ describe("text commands (T9.2/T9.3)", () => {
     app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], assistantModel: { url: "http://llm/v1", model: "lokal", fetch: fetchFake } });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
+    kiosk = tokens.issue("companion:fixture", [KIOSK_COMPANION_CAPABILITY]).token;
   });
 
   afterEach(async () => {
     await sessions.shutdown();
     await app.close();
     await rm(dir, { recursive: true, force: true });
+  });
+
+  it("kiosk read plans are deterministic and never accept a write before the write contract", async () => {
+    const plan = (text: string, lang: "de" | "en") => call("/api/commands/plan", kiosk, { text, context: { client: "kiosk", lang } });
+    expect(await plan("Welche Sessions laufen?", "de")).toMatchObject({
+      status: 200, body: { kind: "read", summary: "0 laufende Sessions, 0 insgesamt." },
+    });
+    expect(await plan("what approvals are pending?", "en")).toMatchObject({
+      status: 200, body: { kind: "read", summary: "0 pending approvals." },
+    });
+    expect(await plan("stop the Logo session", "en")).toMatchObject({ status: 422 });
+    expect((await call("/api/commands/example/execute", kiosk, { context: ctx() })).status).toBe(403);
   });
 
   it("„Starte dummy in alpha: …“ plans with a visible target, runs once, a repeat runs nothing again", async () => {
