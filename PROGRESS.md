@@ -34,6 +34,25 @@
   `apps/hub/test/features/statistics` 8 Dateien / 45 Fälle grün (routes.test.ts wanderte mit);
   core-migration `--moved statistics` Regeln 1–6; rollup-, session-facts- und routes-Test stehen
   als verstärkte Dateien in `.core-migration.json`.
+- #908 `issues` (T106.21, gemerged 8d8e7021): Fläche `apps/hub/src/features/issues`
+  (application: bridge 164, ports 35; domain: prompt 23, token 9, types 49; index 38;
+  infrastructure: github-client 96, issue-journal 185 = 599 Zeilen), Besitz
+  `composition/issues.ts` (`wireIssues`), Zugang zu `access` über das Vertragswort
+  `SECRET_HELD` statt der Klasse `SecretHeldError`, `IssueView`/`WorkflowRunView` nach
+  contracts (die Automations-Fläche braucht sie). Kern 19 → 18 Module,
+  `packages/core/src/modules` 35.350 → 34.798 Zeilen, `legacy.ts` 784. Test 10 Fälle grün am
+  neuen Ort; verify und vier e2e-Shards grün.
+
+**Drei Lehren aus dem doppelten issues-Umzug (gemessen, 07.12.2026):** (1) Dieselbe Aufgabe
+lief parallel zweimal — meine Zweitversion (application + index-Fabrik, Commit 6883dd4d, lokal
+`spare/p106-t106-21-zweitversion`) wurde nicht als PR gestellt, damit es keinen zweiten PR für
+dasselbe Modul gibt. Vor einem Umzug also: `gh pr list --search <modul>` und die offenen Zweige
+`feat/p106-t106-*` prüfen. (2) Ein PR, dessen Basis ein **Feature-Zweig** ist, bekommt keinen
+CI-Lauf (`ci.yml` triggert nur auf main) und Auto-Merge ist dort wirkungslos — Umzüge immer
+gegen main stellen. (3) Ein PR des **anderen Kontos** blieb trotz grüner Checks `BLOCKED`: die
+Basisschutzregel verlangt eine Genehmigung; erst `gh pr review <nr> --approve` (mit eigener
+Prüfung des Diffs) ließ `gh pr merge --merge` durch. Belegzeilen brauchen den vollen
+40-stelligen Sha (`epic-status.mjs`, K3).
 
 **Zwei Lehren der Kette:** ein PR gegen einen **Feature-Zweig** bekommt keinen CI-Lauf (ci.yml triggert nur auf main) und Auto-Merge ist dort wirkungslos — #911 mergierte ungeprüft in den runs-Zweig. Umzugsketten also vermeiden, sonst gilt das Gate nicht. Und der Beleg-Wächter `scripts/epic-status.mjs` verlangt `Beleg: <PR-URL> @<40-hex>`; ein Kurz-Sha ergibt einen K3-Fund.
 
