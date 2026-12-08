@@ -52,9 +52,22 @@ Der PR-Gate läuft auf jedem PR (auch reine Doku- und Dependabot-PRs);
 Auto-Merge ein (Merge-Commit, Branch weg) — der Merge feuert erst, wenn der
 Ruleset `main-gate` den grünen `verify` sieht; rote PRs bleiben offen und
 sichtbar. **Major-Bumps** mergt bewusst niemand automatisch: API-Brüche deckt
-nur die volle Messlatte im Nightly auf, und Exaktpins (z. B. `typescript`)
-gehen solche Bumps gar nicht erst ein. Security-Advisories übersteuern nicht —
+nur die volle Messlatte im Nightly auf. Security-Advisories übersteuern nicht —
 auch sie laufen durch den PR-Gate (2026-11-24).
+
+Freigabe braucht trotzdem jeder Dependabot-PR, der `/package.json` oder
+`/.github/workflows/` berührt (CODEOWNERS, Ruleset `require_code_owner_review`).
+`.github/dependabot.yml` hält diese Fälle klein (seit 08.12.2026):
+
+- **npm:** `versioning-strategy: increase-if-necessary` — ein Patch oder Minor
+  innerhalb der Range ändert nur das Lockfile. Ein Major oder eine Version
+  außerhalb der Anforderung hebt die Zeile in `package.json` an und bleibt ein
+  Freigabefall; so stehen Exaktpins (`typescript` 6.0.3, `js-yaml` 5.5.0) erst
+  nach einer Review auf einer neuen Version.
+- **Actions:** Bumps unterhalb Major kommen gebündelt in einem PR pro Woche
+  (`groups.actions`) — eine Freigabe statt eine je Action. Major-Bumps bleiben
+  einzelne PRs.
+
 Die vollen Läufe (`nightly.yml`) laufen um 04:37/16:37 UTC (seit 30.11.2026,
 Cron abseits der vollen Stunde — Messreihe unten) und per
 `workflow_dispatch`; alle Jobs prüfen denselben beim Start festgehaltenen SHA.
