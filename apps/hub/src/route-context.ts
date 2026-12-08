@@ -9,7 +9,7 @@ import type { SkillsApi } from "./features/skills/application/api.ts";
 import type { SkillOrAgent } from "@ancientvoid/contracts";
 import type { TokenServiceApi, WebAuthnStoreApi } from "./features/identity/application/api.ts";
 import type { PlannerModelConfig } from "./features/commands/application/model.ts";
-import type { SessionTextIndex } from "@ancientvoid/core";
+import type { SessionTextIndex } from "./features/search/application/session-text-index.ts";
 import type { KnowledgeService } from "./features/knowledge/application/knowledge.service.ts";
 import { nativeOpenCommand, type ProbeRunner } from "./features/harness/application/api.ts";
 import { LoopRegistry } from "./features/loops/application/registry.ts";
