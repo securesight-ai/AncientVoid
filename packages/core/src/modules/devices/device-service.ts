@@ -75,7 +75,7 @@ class NodeDeviceExec implements DeviceExec {
   run(argv: string[], opts: { timeoutMs: number; env?: Record<string, string>; stdin?: string }): Promise<{ code: number; stdout: Buffer; stderr: string }> {
     return new Promise((resolve) => {
       const child = execFile(argv[0]!, argv.slice(1), { timeout: opts.timeoutMs, maxBuffer: MAX_BUFFER, encoding: "buffer", env: { ...process.env, ...opts.env } }, (err, stdout, stderr) => {
-        const code = err && typeof (err as NodeJS.ErrnoException & { code?: number }).code === "number" ? ((err as unknown as { code: number }).code) : err ? 1 : 0;
+        const code = err && typeof (err as unknown as NodeJS.ErrnoException & { code?: number }).code === "number" ? ((err as unknown as { code: number }).code) : err ? 1 : 0;
         resolve({ code, stdout: stdout ?? Buffer.alloc(0), stderr: (stderr ?? Buffer.alloc(0)).toString("utf8") });
       });
       // avdmanager/sdkmanager fragen nach (Lizenzen, Hardware-Profil) — Antwort über stdin, kein Shell-String.
