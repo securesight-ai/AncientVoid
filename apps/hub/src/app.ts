@@ -8,9 +8,11 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AccessWatch, AdapterRegistry, AutomationService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, MainSyncSettingsService, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AccessWatch, AdapterRegistry, AutomationService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { SessionTextIndex } from "./features/search/application/session-text-index.ts";
 import type { ProbeRunner } from "./features/harness/application/api.ts";
 import type { LoopRegistry } from "./features/loops/application/registry.ts";
+import type { KnowledgeService } from "./features/knowledge/application/knowledge.service.ts";
 import type { ForgeServiceApi } from "./features/forge/application/ports.ts";
 import { wireCommands } from "./composition/commands.ts";
 import { createHarnessFeature } from "./composition/harness.ts";
@@ -35,6 +37,7 @@ import { wireConnections } from "./composition/connections.ts";
 import { registerHarnessRoutes } from "./features/harness/presentation/harness.routes.ts";
 import { registerUnwiredConnectionRoutes } from "./features/connections/presentation/connections.routes.ts";
 import { wireGraph } from "./composition/graph.ts";
+import { wireKnowledge } from "./composition/knowledge.ts";
 import { registerLocalFileRoutes } from "./features/attachments/presentation/local-files.routes.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
 import { registerAttachmentRoutes } from "./features/attachments/presentation/attachments.routes.ts";
@@ -281,7 +284,15 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   const fleet = wireFleet({ db: deps.db, tokens: deps.tokens, ...(deps.fleet ? { api: deps.fleet } : {}) });
   const diagnostics = deps.diagnostics ?? wireDiagnostics(deps.db);
   const hostId = deps.hostId ?? DEFAULT_HOST_ID;
-  const routeDeps = { ...deps, probeRunner: createHarnessFeature(deps.probeRunner ? { probeRunner: deps.probeRunner } : {}).probeRunner, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
+  // EPIC-P106 T106.19: die Wissensquellen-Instanz baut die Composition — settings, Warteschlange
+  // und Operations-Protokoll sind schon in der Sammelkiste, die Instanz kommt aus wireKnowledge.
+  // Tests injizieren weiterhin direkt, dann bleibt genau ihre Instanz im Spiel.
+  const knowledge =
+    deps.knowledge ??
+    (deps.settings && deps.approvals && deps.operations
+      ? wireKnowledge({ settings: deps.settings, approvals: deps.approvals, operations: deps.operations }).api
+      : undefined);
+  const routeDeps = { ...deps, ...(knowledge ? { knowledge } : {}), probeRunner: createHarnessFeature(deps.probeRunner ? { probeRunner: deps.probeRunner } : {}).probeRunner, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
   registerRoutes(app, routeDeps);
   if (deps.sessionsFeature) {
     deps.sessionsFeature.registerRoutes(app, createRouteContext(routeDeps));

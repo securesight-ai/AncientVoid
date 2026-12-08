@@ -1,4 +1,5 @@
-import { BRIDGE_TOKEN_PREFIX, COMPANION_TOKEN_PREFIX, DISPLAY_TOKEN_PREFIX, FLEET_TOKEN_PREFIX, bridgeTokenAllows, companionTokenAllows, displayTokenAllows, isFleetRoutable, isKioskCompanion, kioskPlayerOperation } from "@ancientvoid/contracts";
+import { kioskOperation } from "./kiosk-access.ts";
+import { BRIDGE_TOKEN_PREFIX, COMPANION_TOKEN_PREFIX, DISPLAY_TOKEN_PREFIX, FLEET_TOKEN_PREFIX, bridgeTokenAllows, companionTokenAllows, displayTokenAllows, isFleetRoutable, isKioskCompanion } from "@ancientvoid/contracts";
 import type { FastifyRequest, FastifyReply } from "fastify";
 import type { TokenServiceApi } from "../features/identity/application/api.ts";
 import { hashToken } from "../features/identity/application/token-hash.ts";
@@ -78,7 +79,7 @@ function checkAuth(req: FastifyRequest, opts: AuthOptions): { ok: true } | { ok:
   // EPIC-P11: the companion fetches its work and reports — nothing else.
   if (label.startsWith(COMPANION_TOKEN_PREFIX)) {
     const allowed = isKioskCompanion(label, device?.capabilities ?? [])
-      ? req.headers.authorization?.startsWith("Bearer ") === true && kioskPlayerOperation(req.method, path) !== null
+      ? req.headers.authorization?.startsWith("Bearer ") === true && kioskOperation(req.method, req.url) !== null
       : companionTokenAllows(path);
     if (!allowed) return { ok: false, status: 403, reason: "companion token not allowed here" };
   }

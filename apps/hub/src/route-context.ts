@@ -9,7 +9,8 @@ import type { SkillsApi } from "./features/skills/application/api.ts";
 import type { SkillOrAgent } from "@ancientvoid/contracts";
 import type { TokenServiceApi, WebAuthnStoreApi } from "./features/identity/application/api.ts";
 import type { PlannerModelConfig } from "./features/commands/application/model.ts";
-import { KnowledgeService, type SessionTextIndex } from "@ancientvoid/core";
+import type { SessionTextIndex } from "./features/search/application/session-text-index.ts";
+import type { KnowledgeService } from "./features/knowledge/application/knowledge.service.ts";
 import { nativeOpenCommand, type ProbeRunner } from "./features/harness/application/api.ts";
 import { LoopRegistry } from "./features/loops/application/registry.ts";
 import type { ForgeServiceApi } from "./features/forge/application/ports.ts";
@@ -235,7 +236,8 @@ export function createRouteContext(deps: RouteDeps) {
   const loops = deps.loops ?? new LoopRegistry();
   // T74.6: einmalig aufgelöst — die Freigaben-Route und die Knowledge-Routen
   // teilen dieselbe Instanz (Freigabe-Antrag und Ausführung nach Entscheidung).
-  const knowledge = deps.knowledge ?? (deps.settings ? new KnowledgeService(deps.settings, { ...(deps.operations ? { operations: deps.operations } : {}), ...(deps.approvals ? { approvals: deps.approvals } : {}) }) : null);
+  // T106.19: die Instanz kommt aus der Composition (wireKnowledge) — hier wird sie nur gereicht.
+  const knowledge = deps.knowledge ?? null;
 
   return {
     deps,

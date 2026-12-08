@@ -6,9 +6,10 @@
 import { loadOrCreateTeamIdentity, teamListenBindAddress } from "@ancientvoid/core";
 import { wireScan } from "./scan.ts";
 import { wireDesktop } from "./desktop.ts";
+import { wireSearch } from "./search.ts";
 import { wireGatekeeper } from "./gatekeeper.ts";
 import { BrokerLink } from "../features/access/presentation/broker-link.ts";
-import { createHubSwarm } from "../features/swarm/presentation/index.ts";
+import { wireSwarm } from "./swarm.ts";
 import { startTeamListener, type TeamListener } from "../features/team/presentation/team-listener.ts";
 import { TeamPairingService } from "../features/team/presentation/team-pairing-service.ts";
 import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
@@ -43,7 +44,6 @@ import {
   secretsFilePath,
   HubDatabase,
   acquireHubPidLock,
-  SessionTextIndex,
   WorktreeManager,
   createJsonLogger,
   DarkFactory,
@@ -402,7 +402,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     });
   }
 
-  const swarm = createHubSwarm({ sessions, dataDir });
+  const swarm = wireSwarm({ sessions, dataDir });
   await swarm.ready;
   const automations = createHubAutomationService({
     swarm,
@@ -492,7 +492,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // dem JSONL-Schwanz über `byte_offset` pro Session) und braucht kein qmd.
   // Das Intervall hält ihn warm, damit eine Suche nie auf den ersten Nachlauf
   // warten muss; `unref()` hält ihn beim Testen und beim Shutdown offen.
-  const transcript = new SessionTextIndex(db, dataDir);
+  const transcript = wireSearch({ db, dataDir });
   const transcriptRefresh = setInterval(() => {
     void transcript.refresh().catch((err) =>
       logger.warn("search: transcript-Nachlauf fehlgeschlagen", { err: err instanceof Error ? err.message : String(err) }),

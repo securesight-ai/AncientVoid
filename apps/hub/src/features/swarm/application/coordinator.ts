@@ -18,7 +18,7 @@ export interface SwarmSessionPort {
   writeBlob(sessionId: string, text: string): Promise<string>;
 }
 
-export interface SwarmOptions {
+interface SwarmOptions {
   /** Poll-Intervall des tick-Loops (Tests: klein). */
   pollMs?: number;
 }

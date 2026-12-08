@@ -4,9 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { NormalizedEvent } from "@ancientvoid/contracts";
 import { SNIPPET_MARK_OPEN } from "@ancientvoid/contracts";
+import { EventStore, HubDatabase } from "@ancientvoid/core";
 import {
-  EventStore,
-  HubDatabase,
   SessionTextIndex,
   buildFtsQuery,
   editDistance,
@@ -14,7 +13,7 @@ import {
   isSubsequence,
   rankCandidates,
   scanSnippet,
-} from "../src/index.ts";
+} from "../../../src/features/search/application/index.ts";
 
 /**
  * Suche (Nachschärfe 2026-11-22): der Sessiontext-Index. Er ist der einzige
