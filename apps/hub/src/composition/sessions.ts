@@ -3,6 +3,7 @@
  * Hier und nur hier: Ports → SessionsService; Feature-Presentation; Freigabe-Rückweg;
  * SessionContext/SessionAuth für andere Features (E2 shared/session).
  */
+import type { AttachmentApi } from "../features/attachments/application/api.ts";
 import { fileURLToPath } from "node:url";
 import { createSessionCollaborators } from "./session-collaborators.ts";
 import { wireObservability } from "./observability.ts";
@@ -17,7 +18,6 @@ import type {
 import {
   SessionsService,
   shellWord,
-  type AttachmentStore,
   type AdapterRegistry,
   type EventStore,
   type HubDatabase,
@@ -56,14 +56,14 @@ export interface WireSessionsInput {
   toolPermissions: ToolGate;
   aiTitles: PlannerModelConfig | null;
   notifier: (n: HubNotification) => unknown;
-  artifactStorage?: { dataDir: string; attachments: AttachmentStore };
+  artifactStorage?: { dataDir: string; attachments: AttachmentApi };
   accessFile?: NonNullable<SessionManagerOptions["access"]>["file"];
 }
 
 export interface WiredSessions {
   api: SessionsService;
   feature: SessionsFeature;
-  /** Der OperationsApi der Hub-Laufzeit — sessions hält keine eigene mehr. */
+  /** Das Operations-Protokoll der Hub-Laufzeit (aus wireApprovals, T106.46) — sessions hält keins selbst. */
   operations: OperationsApi;
 }
 
@@ -85,7 +85,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     file: input.accessFile,
     command: `${shellWord(process.execPath)} ${shellWord(fileURLToPath(new URL("../../../hubctl/src/cli.ts", import.meta.url)))}`,
   };
-  // EPIC-P106 T106.4 (B1): die OperationsApi entsteht hier — genau einmal pro Hub.
+  // EPIC-P106 T106.4 (B1) + T106.46: das Operations-Protokoll entsteht genau einmal pro Hub, in wireApprovals.
   // sessions, knowledge und scan bekommen dieselbe Instanz (ihr Gedächtnis trägt die
   // Einmal-Garantie einer freigegebenen Operation, T74.6/ADR-0019).
   const operations = input.operations;

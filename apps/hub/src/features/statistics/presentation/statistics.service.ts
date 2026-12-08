@@ -1,5 +1,6 @@
 import type { NormalizedEvent, StatisticsReport } from "@ancientvoid/contracts";
-import { StatisticsRollup, type HubDatabase, type RollupSource, type SessionManager, type StatisticsFilter } from "@ancientvoid/core";
+import type { StatsSessions } from "../application/ports.ts";
+import type { RollupSource, StatisticsApi, StatisticsFilter, StatisticsRollup } from "../index.ts";
 import type { HubSwarm } from "./hub-swarm.ts";
 
 /**
@@ -12,7 +13,7 @@ import type { HubSwarm } from "./hub-swarm.ts";
 const REFRESH_MS = 5_000;
 
 /** Journal seitenweise lesen — große Sessions landen nie komplett im Speicher. */
-async function replayAll(sessions: SessionManager, sessionId: string): Promise<NormalizedEvent[]> {
+async function replayAll(sessions: StatsSessions, sessionId: string): Promise<NormalizedEvent[]> {
   const pageSize = 1000;
   const events: NormalizedEvent[] = [];
   for (;;) {
@@ -29,7 +30,7 @@ export class StatisticsService {
   private lastRunAt = 0;
   private inFlight: Promise<void> | null = null;
 
-  constructor(db: HubDatabase, sessions: SessionManager, swarm: HubSwarm | undefined) {
+  constructor(sessions: StatsSessions, swarm: HubSwarm | undefined, statistics: StatisticsApi) {
     const source: RollupSource = {
       records: () =>
         sessions.list().map(r => ({
@@ -45,7 +46,7 @@ export class StatisticsService {
       events: id => replayAll(sessions, id),
       swarms: () => (swarm ? swarm.store.list() : []),
     };
-    this.rollup = new StatisticsRollup(db, source);
+    this.rollup = statistics.createRollup(source);
   }
 
   /** Ein inkrementeller Lauf, wenn der Cache älter als REFRESH_MS ist (oder nie lief). */

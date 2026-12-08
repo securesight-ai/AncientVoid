@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:demo": "vite build --mode demo",
     "preview": "vite preview",
     "typecheck": "tsc -p . --noEmit"
   },
@@ -19,7 +20,7 @@
     "highlight.js": "^11.12.0",
     "js-yaml": "5.5.0",
     "jsqr": "^1.4.0",
-    "mermaid": "12.3.0",
+    "mermaid": "12.4.1",
     "preact": "^11.2.0",
     "qrcode-generator": "^2.0.4"
   },

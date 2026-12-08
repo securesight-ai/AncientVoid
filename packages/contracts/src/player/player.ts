@@ -113,6 +113,29 @@ export const PlayerCallRequestSchema = z.object({
 });
 export type PlayerCallRequest = z.infer<typeof PlayerCallRequestSchema>;
 
+/** Kiosk controls reuse the existing Player bridge and its five-percent step. */
+export const KIOSK_PLAYER_COMMANDS = {
+  play: { op: "play" },
+  pause: { op: "pause" },
+  toggle: { op: "toggle" },
+  next: { op: "next" },
+  previous: { op: "prev" },
+  volumeUp: { op: "volume.adjust", params: { value: 5 } },
+  volumeDown: { op: "volume.adjust", params: { value: -5 } },
+} as const satisfies Record<string, PlayerCallRequest>;
+
+export const KioskPlayerCallRequestSchema = z.discriminatedUnion("op", [
+  z.strictObject({ op: z.enum(["play", "pause", "toggle", "next", "prev"]) }),
+  z.strictObject({ op: z.literal("volume.adjust"), params: z.strictObject({ value: z.union([z.literal(-5), z.literal(5)]) }) }),
+]);
+
+export function kioskPlayerOperation(method: string, path: string): "read" | "player.control" | null {
+  if ((method === "GET" || method === "HEAD") && path === "/api/player") return "read";
+  if (method === "POST" && path === "/api/player/call") return "player.control";
+  return null;
+}
+
+
 /** Paste-Fläche: nur was cliamp nativ kann (YouTube-Provider) — Deezer bleibt der Embed-Weg. */
 const PLAYER_URL_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"]);
 

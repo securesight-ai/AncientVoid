@@ -1,9 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import type { ForgeGit } from "../application/ports.ts";
 import {
-  commitsAhead,
-  composeForgeFeedbackPrompt,
-  currentBranch,
   encodeProjectId,
   fetchIssues,
   fetchJobs,
@@ -13,16 +11,12 @@ import {
   fetchTrace,
   findMrsBySourceBranch,
   GitLabApiError,
-  headSha,
-  parseMrUrl,
-  parseRemoteUrl,
-  pushBranch,
-  remoteBranchSha,
-  remoteUrl,
   resolveProject,
   shaDrifted,
+  composeForgeFeedbackPrompt,
   type GlabRunner,
-} from "@ancientvoid/core";
+} from "../application/api.ts";
+
 import {
   CreateDraftMrInput,
   LinkMrInput,
@@ -51,7 +45,7 @@ const errDetail = (err: unknown): string => {
   return err instanceof Error ? err.message : "Unbekannter Fehler";
 };
 
-export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext): void {
+export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext, git: ForgeGit): void {
   const { deps, session: sessions } = ctx;
   const forge = deps.forge;
   if (!forge) {
@@ -73,8 +67,8 @@ export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext): vo
     if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
     const link = forge.store.getLink(id);
     const { workdir } = workdirOf(id);
-    const sessionBranch = workdir ? await currentBranch(workdir) : null;
-    const sessionHead = workdir ? await headSha(workdir) : null;
+    const sessionBranch = workdir ? await git.currentBranch(workdir) : null;
+    const sessionHead = workdir ? await git.headSha(workdir) : null;
 
     if (!link) return { link: null, sessionBranch, sessionHead, mr: null, pipelines: [], cachedAt: null, staleError: null, journalSkippedLines: forge.store.skippedLines(id) };
 
@@ -111,7 +105,7 @@ export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext): vo
     try {
       let ref: ForgeMrRef;
       if (parsed.data.url) {
-        const ident = parseMrUrl(parsed.data.url);
+        const ident = git.parseMrUrl(parsed.data.url);
         const project = await resolveProject(forge.run, ident.projectPath);
         ref = { host: ident.host, projectId: project.projectId, projectPath: project.projectPath, mrIid: ident.mrIid };
       } else if (parsed.data.ref) {
@@ -186,10 +180,10 @@ export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext): vo
   app.get("/api/sessions/:id/forge/issues", async (req, reply) => {
     const { id } = req.params as { id: string };
     const { workdir } = workdirOf(id);
-    const url = workdir ? await remoteUrl(workdir) : null;
+    const url = workdir ? await git.remoteUrl(workdir) : null;
     if (!url) return reply.code(422).send({ error: "Projekt hat kein origin-Remote" });
     try {
-      const ident = parseRemoteUrl(url);
+      const ident = git.parseRemoteUrl(url);
       const project = await resolveProject(forge.run, ident.projectPath);
       const entry = await forge.cached(`issues:${ident.host}/${project.projectId}`, () => fetchIssues(forge.run, ident.host, project.projectId, project.projectPath));
       return { host: ident.host, projectId: project.projectId, items: entry.data.items, truncated: entry.data.truncated, cachedAt: entry.fetchedAt, staleError: entry.staleError };
@@ -265,15 +259,15 @@ export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext): vo
     if (!session) return reply.code(404).send({ error: "unknown session" });
     const { workdir } = workdirOf(id);
     if (!workdir) return reply.code(422).send({ error: "kein Workdir" });
-    const url = await remoteUrl(workdir);
+    const url = await git.remoteUrl(workdir);
     if (!url) return reply.code(422).send({ error: "Projekt hat kein origin-Remote" });
     try {
-      const ident = parseRemoteUrl(url);
-      const branch = (await currentBranch(workdir)) ?? `ancientvoid/${id}`;
+      const ident = git.parseRemoteUrl(url);
+      const branch = (await git.currentBranch(workdir)) ?? `ancientvoid/${id}`;
       const base = session.worktreeSha ?? "origin/main";
-      const ahead = await commitsAhead(workdir, base);
-      const pushedSha = await remoteBranchSha(workdir, branch);
-      const head = await headSha(workdir);
+      const ahead = await git.commitsAhead(workdir, base);
+      const pushedSha = await git.remoteBranchSha(workdir, branch);
+      const head = await git.headSha(workdir);
       const plan: DraftMrPlan = {
         branch,
         commitsAhead: ahead,
@@ -301,14 +295,14 @@ export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext): vo
     const { operationId, title, description, targetBranch, push } = parsed.data;
     const { workdir } = workdirOf(id);
     if (!workdir) return reply.code(422).send({ error: "kein Workdir" });
-    const url = await remoteUrl(workdir);
+    const url = await git.remoteUrl(workdir);
     if (!url) return reply.code(422).send({ error: "Projekt hat kein origin-Remote" });
     if (/[^a-zA-Z0-9._/-]/.test(targetBranch)) {
       return reply.code(422).send({ error: "ungültiger Zielbranch" });
     }
-    const ident = parseRemoteUrl(url);
-    const branch = (await currentBranch(workdir)) ?? `ancientvoid/${id}`;
-    const sha = await headSha(workdir);
+    const ident = git.parseRemoteUrl(url);
+    const branch = (await git.currentBranch(workdir)) ?? `ancientvoid/${id}`;
+    const sha = await git.headSha(workdir);
 
     const fail = (state: "failed" | "uncertain", detail: string, code = 422): DraftMrResult => {
       forge.store.recordDraftMr(id, { id: operationId, kind: "draft_mr", state, sha, pipelineId: null, jobId: null, detail });
@@ -328,7 +322,7 @@ export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext): vo
         return { ok: true, webUrl: existing.webUrl, detail: "Es existierte bereits ein MR für diesen Branch — kein zweiter erstellt.", state: "done" };
       }
       if (push) {
-        await pushBranch(workdir, branch); // nur refs/heads/<session-branch>, niemals main
+        await git.pushBranch(workdir, branch); // nur refs/heads/<session-branch>, niemals main
       }
       const mr = await createMrViaApi(forge.run, { projectId: project.projectId, projectPath: project.projectPath, sourceBranch: branch, targetBranch, title: `Draft: ${title}`, description });
       forge.store.recordDraftMr(id, { id: operationId, kind: "draft_mr", state: "done", sha, pipelineId: null, jobId: null, detail: mr.webUrl });

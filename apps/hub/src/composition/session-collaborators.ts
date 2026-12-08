@@ -17,33 +17,30 @@ import {
   gateManifest,
   dedupeDiscovered,
   defaultOpencodeDataDir,
-  deriveTurnMetrics,
   filterDiscovered,
-  notificationFor,
-  notificationHorizonCutoff,
+
   MainSyncEngine,
   ManifestApprovalStore,
-  measureEvaluationPhase,
   originRemoteUrl,
   pageDiscovered,
-  parseNotificationAction,
-  parseNotificationParams,
-  projectName,
+
+
   readOpenCodeMirrorDelta,
-  readEvaluation,
   refuseSpec,
   refuseSteer,
   resolveMainBranch,
   resolveManifest,
   secretHold,
   ServiceSupervisor,
-  TurnMetricStore,
   WorkspaceRuntime,
   type EventStore,
   type HubDatabase,
   type OperationsJournal,
   type SessionCollaborators,
 } from "@ancientvoid/core";
+import { wireNotifications } from "./notifications.ts";
+import { wireRuns } from "./runs.ts";
+
 import { namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../features/artifacts/infrastructure/collect.ts";
 import { resolveSkillChain, withSkillChain } from "../features/skills/infrastructure/skill-chain.ts";
 
@@ -73,11 +70,11 @@ export function createSessionCollaborators(bind: SessionCollaboratorBindings): S
   return {
     discovery: { dedupeDiscovered, filterDiscovered, pageDiscovered, defaultOpencodeDataDir, readOpenCodeMirrorDelta },
     skills: { resolveSkillChain, withSkillChain },
-    notifications: { notificationHorizonCutoff, notificationFor, projectName, parseNotificationAction, parseNotificationParams },
+    notifications: { ...wireNotifications() },
     artifacts: { namedPathsOfText, writtenPathsOfToolUse, relativeHint },
     harness: { refuseSteer, refuseSpec },
     access: { secretHold, accessHint, notices: (options) => new AccessNotices(options) },
-    runs: { turnMetrics: (db) => new TurnMetricStore(db), deriveTurnMetrics, readEvaluation, measureEvaluationPhase },
+    runs: createRunCollaborators(bind.db),
     approvals: { operations: bind.operations },
     workspace: createWorkspaceCollaborators(bind),
   };
@@ -108,5 +105,15 @@ function createWorkspaceCollaborators(bind: SessionCollaboratorBindings): Sessio
     fetchMainBranch,
     classifyFetchError,
     originRemoteUrl,
+  };
+}
+
+function createRunCollaborators(db: SessionCollaboratorBindings["db"]) {
+  const runs = wireRuns(db);
+  return {
+    turnMetrics: () => runs.turnMetrics,
+    deriveTurnMetrics: runs.deriveTurnMetrics,
+    readEvaluation: runs.readEvaluation,
+    measureEvaluationPhase: runs.measureEvaluationPhase,
   };
 }

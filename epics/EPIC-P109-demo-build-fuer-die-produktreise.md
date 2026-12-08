@@ -1,6 +1,6 @@
 # EPIC-P109 — Demo-Build der PWA für die Produktreise (Echoes of the Void)
 
-**Status:** offen (Nutzerauftrag 07.12.2026: „Missionen zeigen die echte App, alle Funktionen klickbar, immer aktuell“) · **Phase:** P109 · **Dauer:** 3–4 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** P62 (Demo-Hub-Seed T62.3, Guide-Inventar) und P43 (Funktionsinventar-Gate) sind die Grundlage. Startet parallel zu P106, weil es den Hub nicht berührt (nur `apps/pwa`, `scripts/`, `e2e/`).
+**Status:** in Arbeit (Nutzerauftrag 07.12.2026: „Missionen zeigen die echte App, alle Funktionen klickbar, immer aktuell“) · **Phase:** P109 · **Dauer:** 3–4 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** P62 (Demo-Hub-Seed T62.3, Guide-Inventar) und P43 (Funktionsinventar-Gate) sind die Grundlage. Startet parallel zu P106, weil es den Hub nicht berührt (nur `apps/pwa`, `scripts/`, `e2e/`).
 
 Schwester-Projekt: Echoes of the Void (`securesight-ai/echoes-of-the-void`, ADR 0009 dort), die spielbare Produktreise auf `ancientvoid.securesight.ai`. Sie bettet diesen Build an ihren Stationen ein.
 
@@ -42,13 +42,39 @@ Leitsatz: **Dieselbe Oberfläche, nur der Hub ist eine Attrappe im Browser.**
 
 ## 4. Aufgaben
 
-- [ ] **T109.1** Epic, Startcheck, Abstimmung mit Echoes ADR 0009 (dieses Dokument).
-- [ ] **T109.2** Spike: `demo.html` + `features/demo/` mit Router, DemoSocket und Kennzeichnung; handgeschriebene Fixtures für Start, Freigaben und eine Session; `build:demo`. Unit-Tests für den Router (fremder Ursprung, unbekannter Pfad, Methode).
-- [ ] **T109.3** Aufnahme-Skript `demo-record.ts` gegen den Demo-Hub-Seed; Test gegen die Allowlist.
-- [ ] **T109.4** Schreibende Demo-Aktionen für die Touren (Freigabe, neue Session, Nachricht, Notiz) mit Ereignissen über DemoSocket.
+- [x] **T109.1** Epic, Startcheck, Abstimmung mit Echoes ADR 0009 (dieses Dokument).
+- [x] **T109.2** Spike: `demo.html` + `features/demo/` mit Router, DemoSocket und Kennzeichnung; handgeschriebene Fixtures für Start, Freigaben und eine Session; `build:demo`. Unit-Tests für den Router (fremder Ursprung, unbekannter Pfad, Methode). *Stand 07.12.: Freigaben kommen aus dem Demo-Zustand (`domain/state.ts`), weil der Seed `/api/approvals` mit 501 beantwortet.*
+- [x] **T109.3** Aufnahme-Skript `demo-record.ts` gegen den Demo-Hub-Seed; Test gegen die Allowlist. *Stand 07.12.: 76 Antworten, 4 Session-Strecken; Normalisierung und Leck-Prüfung in `domain/recording.ts` mit Tests. Die Inventar-Wege jenseits der Guide-Seiten folgen mit T109.5.*
+- [ ] **T109.4** Schreibende Demo-Aktionen für die Touren (Freigabe, neue Session, Nachricht, Notiz) mit Ereignissen über DemoSocket. *Stand 07.12. (Teil 1): Freigabe entscheiden (`approval.decided`), Swarm-Gate beantworten (`swarm.gate.answered`, Demo-Swarm „Telemetry repair“ mit DAG L → U, L → T in `domain/swarms.ts`), Fabric fortsetzen/stoppen (`fabric.resumed`/`fabric.stopped`, Projekt `telemetry-repair` mit fehlgeschlagenem Nachweis als Blocker in `domain/fabric.ts`). Vertragsgültig geprüft mit den Zod-Schemas aus `@ancientvoid/contracts`. Offen: neue Session, Nachricht, Notiz (nach Karte 4a).*
 - [ ] **T109.5** Inventar-Gate gegen `dist-demo` (Spec-Variante, Nachweisspalte `demo:` im Inventar).
-- [ ] **T109.6** Tour-Signal (`postMessage` mit Ursprungs-Allowlist) und `demo-manifest.json`.
+- [x] **T109.6** Tour-Signal (`postMessage` mit Ursprungs-Allowlist) und `demo-manifest.json`. *Stand 07.12.: Protokoll v1 in `domain/tour.ts`. Nach außen gehen `ready`, `route` (normalisiert, IDs → `:id`) und `event` (`approval.decided`). Hinein kommt nur `navigate` auf eine schlichte Route. Erlaubt ist der eigene Ursprung plus `VITE_DEMO_PARENT_ORIGINS`. `dist-demo/demo-manifest.json` enthält Commit und SHA-256 je Datei. Belegt durch `demo-build.spec.ts`: Elternseite gleichen Ursprungs, fremde Elternseite.*
 - [ ] **T109.7** CI: `build:demo` + Demo-Inventar im `nightly`; Artefakt für Echoes.
+- [ ] **T109.8** Feinschliff aus der Echoes-Sichtprüfung (07.12.): (a) Handy, Session-Ansicht: Der Demo-Streifen liegt über Allow/Decline der Freigabekarte. (b) PC: Nach einer Entscheidung in der Session-Kachel zeigt die Freigaben-Kachel weiter den alten Stand („Waiting for you (2)“). Belege: Echoes `docs/evidence/E00/2026-12-07-uebergabe/`.
+
+## 4a. Arbeitskarten (ausführbar, für jeden Agenten)
+
+Gemeinsam für alle Karten: eigener Worktree von `origin/main`, Branch `feat/p109-<thema>`. Nur unter `apps/pwa/src/features/demo/`, `scripts/`, `e2e/specs/demo-build.spec.ts`, `docs/guide/` und diesem Epic arbeiten. **Keine** Code-Owner-Pfade (Root-`package.json`, `.github/workflows/`, `CODEOWNERS`, `eslint*`, `docs/adr/`), sonst wird der Merge abgelehnt. Nichts Neues in `shared/`. Vor `check:arch` die Ordner `apps/pwa/dist-demo` und `apps/pwa/dist-guide` aus dem Baum schieben. PR mit Echoes `tools/pr/pr.mjs --repo ancientvoid … --cwd <worktree>` (Runbook dort: `docs/runbooks/pr-merge-deploy.md`).
+
+### T109.4 — schreibende Demo-Aktionen
+Ziel: Die Touren in Echoes (M02/M03) können „etwas tun“ lassen. Alles passiert nur im Demo-Zustand, es geht kein Netz. Jede Aktion meldet ein Tour-Ereignis.
+1. **Pfade feststellen, nicht raten:** Demo bauen, im Browser die Aktion auslösen, die `console.warn` „demo_unavailable“ zeigen Methode und Pfad. Bekannt (07.12.): neue Session `POST /api/sessions` (`features/session/infrastructure/api.ts`), Notiz `POST /api/sessions/:id/reviews`. Nachrichten an eine Session laufen vermutlich über den WebSocket (`shared/session/ws.ts`), prüfen.
+2. **Muster:** `domain/state.ts` → `approvals`/`decide`. Dort je Aktion einen Handler ergänzen: Eingabe prüfen (Länge, Typ), Zustand ändern, `onEvent("<ereignis>")`. Neue Ereignisse in `DemoEvent` (`domain/tour.ts`): `session.created`, `review.noted`, `message.sent`. Nur IDs/Namen, **nie** Nutzertext nach außen.
+3. **Session-Daten:** Eine neue Session erscheint in `GET /api/sessions` (Zustand statt Aufnahme). Ihr Strom über `DemoSocket` ist eine feste, aufgezeichnete Antwort aus dem Seed („Demo: nichts wird ausgeführt“). Keine erfundenen Agenten-Ausgaben, die wie echte Ergebnisse aussehen.
+4. **Grenzen:** max. 5 neue Sessions/Notizen je Seitenaufruf, Text max. 2000 Zeichen. Darüber `429 demo_limit`.
+5. **Tests:** `apps/pwa/test/features/demo/demo.test.ts` je Aktion (gültig, ungültig, Grenze, Ereignis genau einmal). `demo-build.spec.ts`: Aktion im gebauten Bündel, Ereignis kommt beim Elternfenster an, keine `/api`-Anfrage am Server.
+6. **Echoes danach:** neue Ereignisse in `TOUR_EVENTS` (`tools/ci/lib.mjs`), `demo:import`, Tour schreiben (Echoes `docs/aufgaben/E12-touren-m02-m03.md`).
+
+### T109.5 — Inventar-Gate gegen `dist-demo`
+Ziel: Neue Funktionen der PWA ohne Demo-Weg fallen auf (PM109-3, AC-P109-3).
+1. In `docs/funktionsinventar.md` (bzw. der Inventarquelle) Spalte/Marker `demo:` je Zeile: `demo:ok`, `demo:nicht-verfügbar <Grund>`.
+2. Spec-Variante `e2e/specs/demo-inventory.spec.ts`: gleiche Anfahrt wie das bestehende Inventar-Spec, aber gegen das gebaute `dist-demo` unter Unterpfad (Server wie in `demo-build.spec.ts`). Zeile `demo:ok` muss erreichbar sein, sonst rot.
+3. Gegenprobe (AC-P109-3): eine Fixture absichtlich entfernen ⇒ Spec rot. Ergebnis im Epic vermerken.
+4. Der Lauf im `nightly` ist T109.7, braucht `.github/workflows/` = **Code-Owner** ⇒ Entwurf liefern, Mensch merged.
+
+### T109.8 — Feinschliff Streifen und Freigaben-Kachel
+1. (a) `presentation/banner.css`: In der Session-Ansicht am Handy (kein Dock, Tab-Leiste unten) den Streifen über der Tab-Leiste **und** unter der Aktionsleiste der Karte platzieren, oder dort auf ein kleines Symbol einklappen. Belegen mit Bildschirmfoto 412×860 in Session-Ansicht mit offener Freigabe.
+2. (b) Die Freigaben-Kachel lädt nach einer Entscheidung neu. Prüfen, welches Ereignis die echte App dafür nutzt (vermutlich ein WebSocket-Frame `approvals.changed` o. ä.), und es im `DemoSocket` nach `decide` senden. **Nicht** die Kachel selbst ändern.
+3. `demo-build.spec.ts` (Projekt desktop): Entscheidung in der Session-Kachel ⇒ Freigaben-Kachel zeigt `(1)`.
 
 ## 5. Acceptance Criteria
 
@@ -57,6 +83,14 @@ Leitsatz: **Dieselbe Oberfläche, nur der Hub ist eine Attrappe im Browser.**
 - **AC-P109-3:** Wenn eine `inventar`-Zeile im Demo-Build nicht erreichbar ist und keinen `demo:nicht-verfügbar`-Nachweis trägt, dann muss das Demo-Inventar-Gate rot werden (← PM109-3). Beweis: Spec-Lauf mit absichtlich entfernter Fixture.
 - **AC-P109-4:** Wenn der Demo-Build in einem Rahmen eines nicht erlaubten Ursprungs läuft, dann darf er kein Tour-Signal senden (← PM109-4). Beweis: Unit-Test.
 - **AC-P109-5:** Das Demo-Bündel muss ohne Service Worker, ohne `localStorage`-Token und mit dem Streifen „Demo · Simulation“ auf jeder Seite ausgeliefert werden. Beweis: Spec.
+
+## 5a. Stand und Abweichungen (07.12.2026)
+
+- **Token:** Der Demo-Token „demo“ lebt nur im Speicher (`Storage.prototype` lenkt den Schlüssel `ancientvoid.token` um, `localStorage` bleibt leer). AC-P109-5 gilt damit wie geschrieben.
+- **CSP:** `connect-src 'self'` statt `'none'`. Die App lädt eigene statische Dateien (`version.json`, Worklet) per `fetch`. Jede `/api`-Anfrage beantwortet der Demo-Hub, bevor sie das Netz erreicht. Fremde Ursprünge blockt die CSP und zusätzlich der Router.
+- **Unterpfad:** Das Bündel nutzt relative Pfade (`base: "./"`) und läuft so unter `/play/app/ancientvoid/`. Absolute Bildpfade in `Nyx.tsx`/`main.tsx` stehen auf `import.meta.env.BASE_URL`; im normalen Build ändert sich nichts.
+- **Beleg (Browserlauf, Chromium, gebautes `dist-demo` unter Unterpfad):** Start, Status, Freigaben und Session geöffnet; eine Freigabe über „Allow“ entschieden („approved“, Zähler 2 → 1). Am Server kam keine `/api`-Anfrage an, es gab keinen fremden Ursprung, keinen Service Worker und kein Token im `localStorage`. Einzige Warnung: der Medien-`EventSource` ist nicht verfügbar (gewollt).
+- **Zähler:** Statusleiste und Nyx-Zeichen lesen `approvals("pending")` im 3-s-Takt, also den Demo-Zustand. Nach einer Entscheidung zeigen sie den neuen Stand (Spec am PC).
 
 ## 6. Premortem
 
@@ -68,4 +102,4 @@ Leitsatz: **Dieselbe Oberfläche, nur der Hub ist eine Attrappe im Browser.**
 
 ## 7. Definition of Done
 
-T109.1–T109.7 abgehakt. AC-P109-1 bis -5 mit Beweis. `lint`, `typecheck`, gezielte Tests und das Demo-Inventar grün. Der Demo-Build ist in Echoes unter `/play/app/ancientvoid/` eingebunden und dort per Browserlauf belegt. Die Menschen-Sichtung der Demo auf dem Handy geht nach P000.
+T109.1–T109.8 abgehakt. AC-P109-1 bis -5 mit Beweis. `lint`, `typecheck`, gezielte Tests und das Demo-Inventar grün. Der Demo-Build ist in Echoes unter `/play/app/ancientvoid/` eingebunden und dort per Browserlauf belegt. Die Menschen-Sichtung der Demo auf dem Handy geht nach P000.
