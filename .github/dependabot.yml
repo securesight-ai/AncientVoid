@@ -5,6 +5,13 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Ein PR pro Woche für alle Action-Bumps unterhalb Major: Jeder ändert
+    # `.github/workflows/**` (CODEOWNERS) und braucht eine Freigabe — gebündelt
+    # ist das eine statt eine je Action. Major-Bumps bleiben einzelne PRs.
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     commit-message:
       prefix: "^ a ci"
   - package-ecosystem: npm
@@ -12,6 +19,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Patch-/Minor innerhalb der Range ändern nur das Lockfile: `package.json` bleibt
+    # stehen, der PR berührt keinen CODEOWNERS-Pfad, der Auto-Merge geht durch. Ein
+    # Major oder eine Version außerhalb der Anforderung (Exaktpins wie `typescript`,
+    # `js-yaml`) hebt die Zeile in `package.json` an und bleibt Freigabe-Fall
+    # (docs/ci-runbook.md).
+    versioning-strategy: increase-if-necessary
     # Commit-Notation (docs/commit-notation.md): Dependabot-Commits sind
     # automatisch erzeugt ("a"), Bereich "deps"/"ci" — sonst scheitert
     # check:commits in der verify-CI an "build(deps-dev): …" (PR #7–#11).
