@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { probeHarnesses, HARNESS_CATALOG, spawnProbeRunner } from "@ancientvoid/core";
+import { HARNESS_CATALOG, probeHarnesses } from "../application/inventory.ts";
 import { classifyProviderError, CustomModelInput, PiProviderInput, isLoopAdapter, type CustomModel, type ModelOption } from "@ancientvoid/contracts";
 import type { RouteContext } from "../../../route-context.ts";
 
@@ -144,8 +144,11 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: RouteContext, h
     };
   });
 
-  app.get("/api/inventory", async () => {
-    const items = await probeHarnesses(HARNESS_CATALOG, deps.probeRunner ?? spawnProbeRunner());
+  app.get("/api/inventory", async (req, reply) => {
+    // Die Sonde kommt aus der Verdrahtung (wireHarness): presentation darf die
+    // process-I/O-Haelfte in infrastructure nicht selbst anfassen.
+    if (!deps.probeRunner) return reply.code(501).send({ error: "keine Sonde verdrahtet" });
+    const items = await probeHarnesses(HARNESS_CATALOG, deps.probeRunner);
     return { items };
   });
 }

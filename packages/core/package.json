@@ -21,7 +21,6 @@
   },
   "devDependencies": {
     "@ancientvoid/adapter-dummy": "0.1.0",
-    "@ancientvoid/adapter-testkit": "0.1.0",
     "@ancientvoid/workers": "0.1.0",
     "fast-check": "^4.10.3"
   },

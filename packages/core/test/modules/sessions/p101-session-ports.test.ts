@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { SqliteSessionRepository } from "../../../src/modules/sessions/infrastructure/sqlite-session-repository.ts";

@@ -2,7 +2,7 @@ import { describe, expect, it, beforeAll, afterAll } from "vitest";
 import { mkdtemp, rm, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
+import { AdapterRegistry } from "@ancientvoid/core";
 
 /** A minimal third-party adapter written to a local file — the contributor path. */
 const CUSTOM_ADAPTER = `

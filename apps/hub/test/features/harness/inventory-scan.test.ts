@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { HARNESS_CATALOG, probeHarnesses, type ProbeRunner } from "../../../src/modules/harness/inventory.ts";
-import { claudeDiscoverySource, scanClaudeSessions, scanCursorComposers, scanOpencodeSessions } from "../../../src/modules/discovery/sources.ts";
+import { HARNESS_CATALOG, probeHarnesses, type ProbeRunner } from "../../../src/features/harness/application/inventory.ts";
+import { claudeDiscoverySource, scanClaudeSessions, scanCursorComposers, scanOpencodeSessions } from "@ancientvoid/core";
 
 describe("probeHarnesses (T5.1)", () => {
   it("records a parsed version and does not upgrade a missing discovery cell", async () => {
