@@ -96,6 +96,26 @@ der Required Check `verify` rot (bei #853 und #854 real passiert). Ablauf: Code-
 Task-Zeile, nach dem Merge abhaken (`scripts/finish-gate.mjs tick` oder von Hand mit dem Merge-sha).
 Muster: T106.43 abgehakt in #848 mit dem Merge-sha von #849.
 
+## 7b. Gefährliche Kurzschlüsse (real passiert, 07./08.12.2026)
+- **Kein Regex-Umbau von Importen über das ganze Repo.** Ein Muster auf `import { … } from "…"`
+  erwischt auch Importzeilen **in Template-Strings**: der fabric-Qualifikations-Fixture fehlte die
+  generierte `import { dirname, join } from "node:path";` — CI rot mit `ReferenceError: dirname`
+  (#890). Dateien einzeln umhängen; `git diff --stat` muss zur Größe des Auftrags passen
+  (123 Dateien Import-Churn bei einem Modul = Alarm: auf `origin/main` zurück, dann gezielt nachziehen).
+- **Neuer Worktree erst `npm install`** (`--no-audit --no-fund --ignore-scripts` genügt, ~5 s): ohne
+  `node_modules` bricht `npx tsc` ("Missing script" / "npm install typescript"), und ein Zähler wie
+  `grep -c error` meldet 0 — ein vorgetäuschtes Grün.
+- **Kern-Tests erreichen nur `application/` einer Fläche.** dep-cruiser meldet
+  `verdrahtung-nur-in-composition` für `features/<f>/index.ts` **und** `features/<f>/infrastructure/`
+  (auch `composition/<f>.ts` ist gesperrt: `composition-nur-aus-main`). Ein Dienst, den Kern-Tests
+  brauchen, wohnt deshalb in `application/` (Hauslinie: `identity/application/token-hash.ts`,
+  `reviews/application/review-store.ts`); `node:crypto` ist dort erlaubt, Datei-/Prozessablage bleibt
+  in `infrastructure/` (forge: Journal und Dienst wegen `node:*` dorthin).
+- **Kein Feld in `RouteDeps`, keine Zeile in `legacy.ts`.** Löst der Umzug nichts in `legacy.ts` ab,
+  entsteht die Instanz am Einstiegspunkt: `app.ts` ruft `wire<F>()` und reicht die API in die
+  Sammelkiste (`knowledge`, T106.19 — wie `graph`, `vcs`, `git-graph`). Klemmt das Budget,
+  **main zusammenführen** (andere Umzüge ziehen Verdrahtung aus `legacy.ts` heraus), nie die Grenze.
+
 ## 8. Beleg in Commit und PR
 Immer mitzahlen: grüne Prüfungen je Testdatei, Hub-Start (`server.test.ts`), Route-Inventar-Guard, und die
 Ausgänge der `check:*`-Läufe. Nicht „sollte laufen" — Zahlen.

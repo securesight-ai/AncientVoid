@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { HubDatabase, KnowledgeService, SettingsStore } from "../../../src/index.ts";
+import { HubDatabase, SettingsStore } from "@ancientvoid/core";
+import { KnowledgeService } from "../../../src/features/knowledge/application/knowledge.service.ts";
 import { createFakeFacade } from "./fake-facade.ts";
-import { hubApprovals } from "../../support/approvals-hub.ts";
+import { hubApprovals } from "../../../../../packages/core/test/support/approvals-hub.ts";
 
 /**
  * EPIC-P74 T74.6a (ADR-0096): der Hub als generischer MCP-Client gegen eine
