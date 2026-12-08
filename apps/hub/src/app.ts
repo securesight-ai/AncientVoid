@@ -8,7 +8,6 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-
 import type { AccessWatch, AdapterRegistry, AutomationService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, MainSyncSettingsService, ProbeRunner, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { LoopRegistry } from "./features/loops/application/registry.ts";
 import type { KnowledgeService } from "./features/knowledge/application/knowledge.service.ts";

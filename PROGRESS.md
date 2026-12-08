@@ -42,6 +42,15 @@
 
 **Zwei Lehren der Kette:** ein PR gegen einen **Feature-Zweig** bekommt keinen CI-Lauf (ci.yml triggert nur auf main) und Auto-Merge ist dort wirkungslos — #911 mergierte ungeprüft in den runs-Zweig. Umzugsketten also vermeiden, sonst gilt das Gate nicht. Und der Beleg-Wächter `scripts/epic-status.mjs` verlangt `Beleg: <PR-URL> @<40-hex>`; ein Kurz-Sha ergibt einen K3-Fund.
 
+
+- **Behobener Eigenschaden (#890):** ein Regex-Umbau hatte Importzeilen im ganzen Repo umgeschrieben —
+  auch in Template-Strings. Der fabric-Qualifikations-Fixture fehlte die generierte Zeile
+  `import { dirname, join } from "node:path";`, CI rot mit `ReferenceError: dirname`. 123 Dateien auf
+  main zurückgezogen, 17 echte approvals-Importe nachgezogen; Fixture-Test 2/2 grün. Lehre steht in
+  `docs/how-to-modul-aus-core-umziehen.md` (Fallstriche).
+- **Warten auf Menschen-Tor:** die Ruleset `main-gate` verlangt eine zustimmende Review (Jan);
+  Auto-Merge steht für #882, #883, #888, #890, #891 bereit — `verify` grün, Merges folgen auf Review.
+
 **Erkenntnis für die nächsten Umzüge:** `application/` bekommt kein `node:*` (Datei-/Prozessablage
 bleibt `infrastructure/`), aber **Kern-Tests dürfen nur `application/`-Dateien einer Fläche
 importieren** — dep-cruiser meldet `verdrahtung-nur-in-composition` für `index.ts` und
