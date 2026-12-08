@@ -1,3 +1,5 @@
+import { KIOSK_COMPANION_CAPABILITY } from "../desktop/desktop.ts";
+
 /**
  * ADR-0048: a display (e.g. VoidWarden's ESP32 terminal) shows the hub's state
  * and may decide `write` approvals by touch — nothing else. Its token label is
@@ -27,7 +29,7 @@ export function displayTokenAllows(method: string, path: string): boolean {
  * selbst vorgegeben hat. Am Display entsteht nie Text, der den Agenten erreicht.
  */
 export const DISPLAY_ANSWER_CAPABILITY = "display.answer_questions";
-export const TOKEN_CAPABILITIES: readonly string[] = [DISPLAY_ANSWER_CAPABILITY];
+export const TOKEN_CAPABILITIES: readonly string[] = [DISPLAY_ANSWER_CAPABILITY, KIOSK_COMPANION_CAPABILITY];
 
 interface OptionQuestion {
   question: string;

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { DISPLAY_ANSWER_CAPABILITY, TOKEN_CAPABILITIES, actorKind } from "@ancientvoid/contracts";
+import { DISPLAY_ANSWER_CAPABILITY, KIOSK_COMPANION_CAPABILITY, TOKEN_CAPABILITIES, actorKind } from "@ancientvoid/contracts";
 import type { IdentityDb } from "../application/ports.ts";
 import type { IssuedToken, TokenServiceApi } from "../application/api.ts";
 import { hashToken } from "../application/token-hash.ts";
@@ -32,6 +32,9 @@ export class TokenService implements TokenServiceApi {
     // ADR-0066: Fähigkeiten sind eine geschlossene Liste und an den Akteur gebunden.
     for (const c of capabilities) {
       if (!TOKEN_CAPABILITIES.includes(c)) throw new Error(`unknown token capability: ${c}`);
+    }
+    if (capabilities.includes(KIOSK_COMPANION_CAPABILITY) && actorKind(label) !== "companion") {
+      throw new Error(`${KIOSK_COMPANION_CAPABILITY} is only valid for companion tokens`);
     }
     if (capabilities.includes(DISPLAY_ANSWER_CAPABILITY) && actorKind(label) !== "display") {
       throw new Error(`${DISPLAY_ANSWER_CAPABILITY} is only valid for display tokens`);
