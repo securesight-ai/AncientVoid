@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import { isProjectPathAllowed, discoverProjects } from "@ancientvoid/core";
+import { isProjectPathAllowed } from "../application/project-policy.ts";
+import { discoverProjects } from "../application/project-discovery.ts";
 import {
   TranscriptQueryLimits,
   type DocSearchHit,

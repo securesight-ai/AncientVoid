@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventStore } from "../../../src/platform/eventstore.ts";
-import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { WorktreeManager } from "../../../src/modules/workspace/worktree.ts";
 import { canonicalCheckout, CheckoutLeaseStore } from "../../../src/modules/workspace/checkout.ts";

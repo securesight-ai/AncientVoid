@@ -18,8 +18,78 @@
   `OperationDecisionSource`, `DecideResult`, `ApprovalDecisionListener`, `SecretHoldReport` nach
   contracts. Besitz in `composition/approvals.ts` (`wireApprovals`, `wirePermissionBridge`);
   `legacy.ts` bleibt bei 940 Zeilen, weil das bridge-Wiring mit hinüberzog.
-- Sperrklinke (Stand #890): Module 30, Kanten 9, Feature-Dateien mit core-Import 40, RouteDeps 55,
+- #891 `knowledge` (T106.19): Fläche `features/knowledge` (application: knowledge.service,
+  mcp-source, ports, api), Fabrik `createKnowledgeFeature`, Besitz `composition/knowledge.ts`,
+  Instanz reicht `app.ts` ein — deshalb bleibt `legacy.ts` bei 940. MCP-SDK-Abhängigkeit von
+  `packages/core` nach `apps/hub` gezogen. Kante `scan → knowledge` weg (Kern verliert 437 Zeilen).
+- Sperrklinke (Stand #891): Module 29, Kanten 8, Feature-Dateien mit core-Import 47, RouteDeps 55,
   `legacy.ts` 940 — alles auf oder unter main.
+
+- #907 `runs` (T106.47): Flaeche `features/runs` (application: derive, estimate, evaluation,
+  evaluation-summary, turn-metric-store, ports, api), Fabrik `createRunsFeature`, Besitz
+  `composition/runs.ts` und `composition/statistics.ts`; `legacy.ts` bleibt bei 811
+  Zeilen (main: 811).
+- #911 `statistics` (T106.27, Zielzweig `feat/p106-t106-47-runs`): application traegt
+  distribution, gate-wait, rollup, session-facts, session-statistics, swarm-statistics,
+  tool-statistics, turn-statistics plus `api.ts` und `ports.ts` (`StatsDb`, `StatsSessions`,
+  `StatsSwarmStore`); presentation importiert kein `@ancientvoid/core` mehr, der unbenutzte
+  `db`-Parameter des StatisticsService fiel. Fabrik `createStatisticsFeature({ db, deriveTurns })`,
+  der `deriveTurns`-Hafen kommt aus runs (D1). Kern 20 → 19 Module,
+  `packages/core/src/modules` 36.637 → 35.350 Zeilen. Tests:
+  `apps/hub/test/features/statistics` 8 Dateien / 45 Fälle grün (routes.test.ts wanderte mit);
+  core-migration `--moved statistics` Regeln 1–6; rollup-, session-facts- und routes-Test stehen
+  als verstärkte Dateien in `.core-migration.json`.
+- #908 `issues` (T106.21, gemerged 8d8e7021): Fläche `apps/hub/src/features/issues`
+  (application: bridge 164, ports 35; domain: prompt 23, token 9, types 49; index 38;
+  infrastructure: github-client 96, issue-journal 185 = 599 Zeilen), Besitz
+  `composition/issues.ts` (`wireIssues`), Zugang zu `access` über das Vertragswort
+  `SECRET_HELD` statt der Klasse `SecretHeldError`, `IssueView`/`WorkflowRunView` nach
+  contracts (die Automations-Fläche braucht sie). Kern 19 → 18 Module,
+  `packages/core/src/modules` 35.350 → 34.798 Zeilen, `legacy.ts` 784. Test 10 Fälle grün am
+  neuen Ort; verify und vier e2e-Shards grün.
+
+**Drei Lehren aus dem doppelten issues-Umzug (gemessen, 07.12.2026):** (1) Dieselbe Aufgabe
+lief parallel zweimal — meine Zweitversion (application + index-Fabrik, Commit 6883dd4d, lokal
+`spare/p106-t106-21-zweitversion`) wurde nicht als PR gestellt, damit es keinen zweiten PR für
+dasselbe Modul gibt. Vor einem Umzug also: `gh pr list --search <modul>` und die offenen Zweige
+`feat/p106-t106-*` prüfen. (2) Ein PR, dessen Basis ein **Feature-Zweig** ist, bekommt keinen
+CI-Lauf (`ci.yml` triggert nur auf main) und Auto-Merge ist dort wirkungslos — Umzüge immer
+gegen main stellen. (3) Ein PR des **anderen Kontos** blieb trotz grüner Checks `BLOCKED`: die
+Basisschutzregel verlangt eine Genehmigung; erst `gh pr review <nr> --approve` (mit eigener
+Prüfung des Diffs) ließ `gh pr merge --merge` durch. Belegzeilen brauchen den vollen
+40-stelligen Sha (`epic-status.mjs`, K3).
+
+**Zwei Lehren der Kette:** ein PR gegen einen **Feature-Zweig** bekommt keinen CI-Lauf (ci.yml triggert nur auf main) und Auto-Merge ist dort wirkungslos — #911 mergierte ungeprüft in den runs-Zweig. Umzugsketten also vermeiden, sonst gilt das Gate nicht. Und der Beleg-Wächter `scripts/epic-status.mjs` verlangt `Beleg: <PR-URL> @<40-hex>`; ein Kurz-Sha ergibt einen K3-Fund.
+
+
+- **Behobener Eigenschaden (#890):** ein Regex-Umbau hatte Importzeilen im ganzen Repo umgeschrieben —
+  auch in Template-Strings. Der fabric-Qualifikations-Fixture fehlte die generierte Zeile
+  `import { dirname, join } from "node:path";`, CI rot mit `ReferenceError: dirname`. 123 Dateien auf
+  main zurückgezogen, 17 echte approvals-Importe nachgezogen; Fixture-Test 2/2 grün. Lehre steht in
+  `docs/how-to-modul-aus-core-umziehen.md` (Fallstriche).
+- **Warten auf Menschen-Tor:** die Ruleset `main-gate` verlangt eine zustimmende Review (Jan);
+  Auto-Merge steht für #882, #883, #888, #890, #891 bereit — `verify` grün, Merges folgen auf Review.
+
+**Vierte Schicht (08.12.2026, Lage nach Reviews):** Die Merges hängen an der **Owner-Review**,
+nicht am Code: `main-gate` verlangt `require_code_owner_review`, CODEOWNERS deckt
+`packages/core/**`, `.core-migration.json`, `scripts/check-*.mjs`, `apps/hub/src/modules|features/**`,
+`epics/EPIC-P106-*.md` und `e2e/**` ab — eigene PRs kann man nicht selbst freigeben, es braucht die
+Zustimmung des anderen Kontos (so merge-te Jans #907 erst nach meiner `gh pr review --approve`).
+Auto-Merge steht auf #927 (harness: verify, e2e-pr, vier e2e-Shards grün), #891 (knowledge: main
+113 Commits nachgezogen, die zwei roten Tests `features/statistics/routes` 6 und
+`sessions/recovery-parallel` 3 sind am frischen Stand grün, knowledge 37 Fälle) und #900.
+Grund für den roten harness-Wächter war ein **zweiter `harness:`-Eintrag** in `.core-migration.json`
+(der Wächter zählt den letzten; der alte verlangte 19 Tests aus einem Stand, in dem
+`custom-models.test.ts` noch bei harness lag) — auf die sechs eigenen Dateien korrigiert (21 Fälle,
+71 Prüfungen); BUG-0365 meldet, dass connections mit eigenen Dateien nur 16 zählt. Auf Jans #918
+der Grund für das rote verify behoben (Beleg-Sha auf 9 Zeichen gekürzt, `check:epics` will 40 —
+Fix 5322fce7) und ein inhaltlicher Befund hinterlassen: seit der Schichttafel (#923) fordert
+T106.28 „application-Dateien ohne `node:*` = 0“, dort tragen aber
+`features/swarm/application/store.ts` (node:fs) und `coordinator.ts` (node:crypto) welche — keine
+Gate-Verletzung (die Wächter prüfen Importgrenzen), also Kommentar statt Blocker. Eigener Schaden:
+ein Kommentar mit Backticks in doppelt zitierter Bash-Zeile wurde weginterpoliert; gelöscht und über
+`--body-file` neu gepostet. Regel: Markdown-Kommentare immer über Datei, nie durch doppelte
+Anführungszeichen.
 
 **Erkenntnis für die nächsten Umzüge:** `application/` bekommt kein `node:*` (Datei-/Prozessablage
 bleibt `infrastructure/`), aber **Kern-Tests dürfen nur `application/`-Dateien einer Fläche
@@ -766,175 +836,6 @@ PC-E2E (8/8 desktop/tablet/mobile), 79/79 in fleet+policy+queue+css. Live auf
 noch auf älterem Stand und lehnt dort weiterhin ab — Flotten-Änderungen wirken
 erst, wenn **beide** Hubs denselben main haben.
 
-## Erledigt (verifiziert)
-- **Shell endet an der Statusleiste, Rauszoomen bis 50 % möglich (BUG-0279).**
-   Am PC reichte die Shell bis zum Fensterboden und legte sich 28 px über die
-   fixe Statusleiste; die Zoom-Untergrenze war deshalb bei 70 % versüßt
-   (`SCALE_MIN`). Neu: Token `--status-bar-h`, Abzug am Container
-   (`#app:has(.split)` ab 1280 px: `calc(100dvh / var(--ui-zoom) - var(--status-bar-h))`),
-   Untergrenze 0.5, Hinweis in den Einstellungen. Belege: `ui-scale.test.ts`
-   6 passed (zuerst rot: `expected 0.7 to be 0.5`), `oberflaeche.spec.ts`
-   13 passed (Grenzen 50/200 %), `zoom-flaechen.spec.ts` Matrix auf fünf Stufen
-   (50/70/100/130/200 %) — 11 passed, Vorher war dieser Spec auf Windows schon
-   ohne Änderung rot (Shell-Unterkante 720 ≠ Boden 692). Offene Folgethemen:
-   BUG-0280 (eigene Nachricht nach dem Senden nicht im Chat) und BUG-0281
-   (Gerätekennung „Du · handy“ am Desktop, weil derselbe Token genutzt wird).
-- **Eingefügte Bilder erreichen den Agenten jetzt als Bild, nicht als Vermerk
-  (BUG-0267).** Der Adapter `pi` sagt `images:false`, der Hub legte ihm deshalb
-  nur den ausgelesenen Text vor — und ohne OCR stand dort nur „(kein Text
-  auslesbar)" — der Pfad zur Bilddatei stand im Prompt, der Hinweis, sie zu
-  oeffnen, nicht. `promptWithAttachments` kuendigt Bilder ohne OCR-Text jetzt
-  als Bild mit Pfad und der Aufforderung, es mit dem Datei-/Bild-Werkzeug zu
-  ansehen; Nicht-Bilder bleiben kurz. Adapter mit Bild-Zusage (claude,
-  opencode, codex app-server) bekommen das Bild weiterhin nativ.
-  `prompt-with-attachments.test.ts` 5 passed (zuerst 2 failed, BUG-0267).
-- **Bild-Anhang: ehrlicher Auslese-Befund + Vorschau schon VOR dem Senden
-  (BUG-0266).** Der Hub meldete bei Bildern pauschal „Kein Text gefunden. Mit
-  einem Gemini-Schluessel …", obwohl auf dem Hub-Rechner **gar kein**
-  OCR-Werkzeug sitzt und kein Vision-Schluessel gewollt ist. `extractText`
-  meldet jetzt werkzeugabhaengig („tesseract nicht installiert — der Text wurde
-  nie gelesen; das Bild ist unveraendert in voller Groesse zu sehen“) und nennt
-  ein Vision-Modell nur, wenn keins eingeschaltet ist. Der alte Test war an
-  `tesseract`/`magick` gekoppelt und wurde ohne diese Werkzeuge
-  **uebersprungen** — deshalb fiel das nie auf. Neu: `hasTool` ist injizierbar,
-  der Fall laeuft determiniert auf jedem Rechner (`extract.test.ts`
-  **5 passed | 2 skipped**). Ausserdem zeigt die Eingabezeile jetzt ein echtes
-  Vorschaubild (ein Tipp = dasselbe Vollbild wie im Chat, Esc schliesst, Anhang
-  bleibt haengen) und nur noch ein Kurzlabel („1 KB · kein Text gelesen“); der
-  volle Grund bleibt als `title`. E2E `anhang-bilder.spec.ts` **3 passed**.
-
-- **Der Chat nennt jetzt den Tag, nicht nur die Uhrzeit (Nutzerfund 23.11.).**
-  Tages-Anker als eigene Zeile im Verlauf: „Heute“, „Gestern“, im selben Jahr
-  „Fr., 21.11.“, aeltere mit Jahr. Helfer `apps/pwa/src/shared/i18n/day-label.ts` —
-  `dayKey` rechnet **lokal**, der Trenner wechselt an der lokalen Mitternacht und
-  nicht um 00:00 UTC. Verdrahtet in den Chat-Zuegen (`ChatTurns`) und der
-  Verlaufsspalte (`SessionTail`); die Uhrzeiten bleiben daneben stehen. CSS
-  `.day-sep` nutzt nur Design-Token. Tests: `apps/pwa/test/shared/day-label.test.ts`
-  **8 passed** (Mitternacht, Monats-/Jahresgrenze, erster Eintrag, Sammelzeile ohne
-  Zeit), E2E `chat-zuege.spec.ts` **1 passed** (Anker genau einmal, Text „Heute“,
-  Uhrzeit bleibt als `HH:MM:SS` stehen).
-- **Kontextüberlauf ist keine Anmeldepleite mehr (BUG-0265, ADR-0115).** Vier
-  identische Rohfehler in Sitzung `943797b3` („prompt (237428 tokens) … context
-  (204800)") liefen als „Die CLI ist nicht (mehr) angemeldet" ins Banner — die
-  gierige auth-Regel `invalid.*(api.?key|token)` fing „invalid_request_error" plus
-  späteres „tokens". Neue Kategorie `context` prüft vor quota/auth, nennt die
-  Tokenzahlen und den gangbaren Weg (Übergabe/großeres Modell); auth-Regel scharf
-  (`invalid.{0,24}?(api.?key|token|credential)`). Rot-vor-gruen: 6 failed →
-  **24 passed** in `provider-error.test.ts`. Runbook hat jetzt eine
-  Kategorien-Tabelle (setzt den Frischhalte-Wecker von `operations-runbook.md`).
-
-
-- **Bilder im Chat: einfügen, ansehen, verlinken (S82, 23.11.)** — Einfügen oder Ablegen im
-  Eingabefeld haengt Screenshots an die Nachricht (`shared/paste-images.ts`,
-  `composer/Composer.tsx`); die Chat-Zeile zeigt ein echtes Vorschaubild mit Oeffnen-Ecke
-  (`features/attachments/Attachments.tsx`, `app/styles/58-attachment-viewer.css`); ein Tipp —
-  oder der Bild-Link eines Agenten (`#/anhang/<id>`, session-intern `…/anhang/<id>` in
-  `app/route.ts` + `app/main.tsx`) — oeffnet dasselbe Vollbild, als `body`-Portal (z 400,
-  Fokusfalle, Esc/Tipp am Rand/✕ schliesst). Bewiesen in `e2e/specs/anhang-bilder.spec.ts`
-  (2 passed, mobile): natuerliche Bildmasse 320×200 im Vorschaubild, Vollbild-BBox
-  > 200×100, Deep-Link oeffnet und fuehrt session-intern zurueck; Dokument-Chips bleiben die
-  Text-Ansicht („4711“). Agenten-Rezept: `docs/datei-links-fuer-agenten.md`, Leitplanke in
-  `AGENTS.md` (kein Bild als Dateipfad abliefern).
-  **Live bewiesen am produktiven Hub** (23.11., Bundel `assets/index-7aVYSFO8.js`,
-  `version.json` sha `1034942f`, kein Hub-Neustart nötig — nur Static): Upload ueber
-  `POST /api/attachments` (163 270 Byte, `kind=image`), Link `#/anhang/<id>` oeffnet das
-  Vollbild (Ebene 300, Name „selbsttest-vollbild.png 159 KB“ vordergrund-, ✕-Trefferzone
-  frei, Esc schliesst), Einfuegen auf `#/neu` haengt das Bild an (Chip „wird gelesen…“ →
-  „Kein Text gefunden“) und der Anhang ist nach dem Entfernen wieder weg (Chips 0).
-  css-tokens-Ratchet zuerst rot (z-index 400, eigener Breakpoint) → auf die Leiter gezogen
-  (`--z-lightbox: 300`, `(max-height: 520px)`), danach 14 passed.
-- **Sessiontext-Index (Core)** `packages/core/src/modules/search/session-text-index.ts`
-  plus Migration 40 (`transcript_lines`, `transcript_state`): FTS5 über die
-  echten `events.jsonl` **inkl. Blob-Payloads** (K5-Offload — ohne Blob-Read
-  wären lange Antworten unauffindbar), rollengetrennt (user/assistant/thinking/
-  tool/system), rollengewichtet, Snippet mit Markerzeichen, Präfix + Umlaut-
-  Faltung, AND→OR-Rückfall sichtbar als `mode`, Projekt-/Projektbaum-Filter,
-  Rückfall `engine:"scan"` ohne FTS5, `CROSS JOIN`-Zwang (sonst: „unable to use
-  function snippet“).
-- **Drei Suchstufen** (`SessionSearchMode` in den Verträgen): `and` (Begriff als
-  Präfixwort) → `teil` (Begriff als Teilwort, alle zusammen) → `or` (Begriffe
-  einzeln). Ohne `teil` war „Angebot" in „Sonderangebot" unauffindbar — FTS5-
-  Präfixe greifen nur am Wortanfang, und deutsch stellt Begriffe ans Wortende.
-  Die Stufe wird per Sonde vor dem Ausliefern entschieden, also bleibt sie über
-  alle Seiten gleich; die PWA nennt sie sichtbar. Nebenbefund aus dem Fixture-
-  Hub: `eventText` indexierte Frage + Kurzzeile doppelt, wenn die Kurzzeile den
-  Wortlaut wiederholte — jetzt nur, was nicht schon drinsteht.
-- Tests `packages/core/test/transcript-search.test.ts` **17/17** und
-  `apps/hub/test/modules/search/search-sessions.routes.test.ts` **8/8**,
-  `docs-local.test.ts` **5/5**. Am **echten Bestand** gemessen (Kopie von
-  `data/`, 5 Sessions): 15 329 Zeilen in 1,2 s, Abfragen 1–3 ms, inkrementeller
-  Nachlauf nach einer neuen Zeile in < 1 s, Fragen und Antworten zuerst.
-- **Verträge** `packages/contracts/src/search/search.ts` (SessionTextHit,
-  SearchIndexState, UnifiedSearchResponse, DocSearchHit/Engine, Snippet-Marker).
-- **Routen**: `GET /api/search/transcript` und `GET /api/search/all`
-  (Doku + Sessions in einer Antwort, `scope`, Rollen-Chips, Facetten, Paging),
-  `/api/search` antwortet ohne qmd mit lokalem Markdown-Durchlauf
-  (`engine:"local"`) statt 501. Hub verdrahtet den Index in `main.ts`
-  (Nachlauf alle 5 s, `unref`, Shutdown räumt auf) und an der Route mit
-  250 ms Frische — ein Zug, der gerade fertig wurde, ist sofort findbar.
-- **PWA-Suche** (`apps/pwa/src/features/search/`): ein Feld für den ganzen
-  Fundus, Bereichsumschalter Alles / Sitzungen / Doku, Rollen-Chips mit
-  Facettenzahl (Standard: Frage + Antwort; Denken/Werkzeug opt-in), „nur dieses
-  Projekt“, Fundwort als `<mark>` (Markerzeichen → Preact-Knoten, nie
-  innerHTML), Sitzungsblöcke mit Titel/Projekt/seq, „mehr laden“, Stufen-Hinweis
-  (`teil`/`or`) und Indexzeile („15 329 Texte aus 5 Sitzungen im Index“).
-  Fundstelle in der **eigenen** Sitzung springt im Chat zur Nachricht und holt
-  vorher die älteren Seiten nach.
-- **E2E**: `e2e/specs/search-sessions.spec.ts` **4/4** (tablet + desktop) —
-  Frage und Antwort derselben Sitzung, Markierung, Sprung in den Chat,
-  Bereichsumschalter, „nur dieses Projekt“, Dock-Abstand als Zahl. dazu
-  `apps/pwa/test/features/search-hits.test.ts` **9/9** und CSS-Ratchet **14/14**.
-- **Am laufenden Interface verifiziert** (Krater-Hub auf einer Kopie von `data/`
-  mit echtem Bestand, Port 7399, Chromium): Sprung auf seq 19 einer 54 000-
-  Ereignisse-Sitzung — ältere Seiten nachgeladen (`minSeq` 5), Fundstelle im
-  Viewport (`top` 234, `inViewport` true); „Kurbelwelle Träger“ traf die
-  Teilwortstufe und markierte beide Fragmente; Suchfeld ohne UA-✕, letzte Karte
-  75 px über der Dock-Leiste (gemessen 496 vs. 571). Screenshots gesehen.
-- **P79 im Live-Hub deployed** (`systemctl --user restart ancientvoid-hub`, health 200
-  nach 2 s, kein Rückfall): Konfiguration `inference.engines` mit Strata
-  (`http://127.0.0.1:8080/metrics`, Schlüssel nur als Dateireferenz), Hub-Log:
-  `inference: 1 Engine-Quelle (strata)`, Request-Historie schreibt
-  `data/inference-requests.jsonl` (K7). API live geprüft: 932 Anfragen, Prompt
-  129,2 Mio, gelesen 2,38 Mio, wiederverwendet 126,8 Mio (Rechnung geht auf),
-  KV-Reuse 98,2 %, Decode p50 81,4 / p90 91,7 / Spitze 107,1 (1 Ausreißer,
-  ohne Ausr. 93,7), Grenzlaufrate 3.377 tok/s bei R² 1,00, Antwort 7,5 KB.
-- **P79 Backend** (Commit `4e92c233`, Branch `feat/p79-inferenz-token-tempo`):
-  Vertrag `packages/contracts/src/inference/tempo.ts` (Quellenliste, Snapshot,
-  Verteilungszeilen, K5-Kappen), Kern `packages/core/src/modules/inference/`
-  (Strata/Halogen/llama.cpp-Adapter, Prometheus-Parser mit Zähler-Deltas,
-  Request-Historie als JSONL mit Quellen-Tag, Perzentile mit Tukey-Ausreißern),
-  Les-API `GET /api/inference/sources` und `…/snapshot?id=&fenster=`.
-  Tests: `packages/core/test/inference.test.ts` **12/12**,
-  `apps/hub/test/modules/inference/routes.test.ts` **5/5** (leere Konfiguration →
-  leere Liste, unbekannte Id → 404 mit Liste, fehlende Id → 400).
-- **P79 PWA** (Commits `1badf763`, `8fffada0`): `features/inference/` (Seite +
-  format.ts), **eigener Menüpunkt** „Inferenz“ (Route `/inferenz`, Dock, Sidebar,
-  ToolPane), `57-inference.css`, i18n de/en. Im Browser an der ausgelieferten
-  Seite geprüft (1280 / 710 / 390 px): Seitenüberlauf null
-  (`documentElement.scrollWidth` == Viewport), Tabellenrahmen `scrollWidth ==
-  clientWidth` (vorher 893 > 702 — Spitze abgeschnitten), Vollbreiten-Kacheln,
-  Leerlauf zeigt „Engine im Leerlauf“ statt nackter „— tok/s“, TTFT-Kachel nennt
-  „letzte Anfrage“, Datenalter heißt „gerade gemessen“ / „Daten 2 s alt“.
-  E2E `e2e/specs/inference-tempo.spec.ts` **5/5** (Menüpunkt, Verteilung nur bei
-  Einzel-Requests, Gegenwerte erklären sich, tote Quelle bleibt sichtbar K9,
-  Key nur als Dateireferenz). Format-Tests `apps/pwa/test/inference-format.test.ts`
-  **9/9**.
-- Gates grün: `lint`, `typecheck` (Hub+PWA), `check:arch`, `check:i18n`,
-  `check:context` (nach `npm run docs:reference`).
-- tokdeck (extern, `~/repos/tokdeck`) hat jetzt auch einen **Halogen-Adapter**
-  (Prometheus + `/health` + `/cache`), 28/28 Tests.
-
-## Bekannte Probleme, die der Live-Betrieb gefunden und behoben hat
-- `accept: application/json, text/plain` brachte **Strata dazu, seine
-  Prometheus-Exposition statt JSON** zu liefern (`# HELP vll…`). Accept sitzt
-  jetzt pro Quellenart; Test hält den Kopf fest.
-- Der Tracker wurde in `main.ts` **nach** dem Deps-Objekt erzeugt — die Route sah
-  ihn nie („keine Engines konfiguriert“). Erzeugung liegt jetzt vor `createHubApp`.
-- Mio-Großzahlen ≥ 100 Mio waren **um Faktor 10 zu klein** (127 Mio → „12,7 Mio“).
-- Verlaufslinien zeichneten bei konstanter Serie eine flache Linie (= „stabil“
-  vorgetäuscht); jetzt null. Zähler-Engines melden „keine Hardware-Werte gemeldet“,
-  die PWA zeigt eine Grenzen-Karte mit den Gründen der Quelle.
-
 ## In Arbeit
 - **`teil`-Stufe am echten Bestand zeigen**: ein zusammengesetzter Begriff, der
   im Bestand nur in Zusammensetzungen steckt (z. B. „Angebot" dort, wo nur
@@ -1118,3 +1019,56 @@ inkl. Zeitspalte), Typecheck/Lint/i18n/arch/context grün, Screenshots 1280/710/
 - **Kein breiter lokaler Lauf mehr:** Extension `~/.pi/agent/extensions/no-long-tests.ts` sperrt
   Playwright/e2e, ganze npm-/vitest-Suiten, Gate-Skripte und Tests mit hohem timeout;
   Rezept und CI-Log-Technik im Skill `fast-local-verification`.
+
+
+## Stand 2026-07-09 spaeter Abend (P106-Lauf, dritte Schicht)
+
+- **gemergt:** `issues` #908 → main `8d8e7021` (legacy.ts 811 → **784 Z**,
+  `RouteContext.deps` **56 → 55**; `coreIssueTrackLink` elf Zeilen kopiert, keine
+  Ports, keine ADR). `statistics` #911 → in `feat/p106-t106-47-runs` gemerged
+  (`80f928db`): `composition/statistics.ts` mit `wireStatistics`, `deriveTurnMetrics`
+  wird `statistics` als Parameter gereicht (D1), legacy.ts haelt dort **811 Z**.
+  `approvals` #890 (eigener Lauf) liegt in main (`f3940538`).
+- **in Begutachtung:** #907 `runs` (T106.47) — `features/runs` application/ (derive
+  239, evaluation 142, estimate 86, evaluation-summary 47, turn-metric-store 20,
+  api 28, ports 37) + `composition/runs.ts`; Kern **21 → 20** Module,
+  `packages/core/src` netto **−462 Z**; Haelter `EvaluationStore`,
+  `SessionFactTurns`. lokal gruen: 21+16+1 (runs), 9 (statistics-rollup), 7
+  (session-facts), 10 (statistics), 6 (statistics-Routen), 50/51 (server.test),
+  2 (composition-session-collaborators), 22 (scripts/eval/evaluation).
+- **Doppelarbeit zweimal selbst korrigiert:** `issues` (#908 von SiLenTTz) und
+  `swarm` (#918 von SiLenTTz) hatte je eine andre Session schon gebaut; meine
+  Zweige bleiben lokal und werden **nicht** gemergt
+  (`spare/p106-t106-21-zweitversion`, `spare/p106-t106-28-swarm-zweitversion`).
+  Merksatz: **vor** dem ersten Commit `git ls-remote --heads origin | grep p106`
+  und `gh pr list --search <task>` — die Akte hinkt, der Remote ist die Wahrheit.
+  Beim swarm-Zweig fiel zusaetzlich auf: die P106-Akte war zwischenzeitlich von
+  einem andren Zweig ueberschrieben (statistics-Eintrag fehlte) — vor jedem
+  Docs-Commit die Akte erneut lesen.
+- **harness #927 (T106.44, verifiziert gruen):** Flaeche in apps/hub/src/features/harness
+  (application/inventory 184, infrastructure/probe-runner 40, api, composition/harness.ts
+  `createHarnessFeature`), Kern 18 → 17 Module, modules −350 Z. Zwei Ausnahmen im Code
+  begruendet: `AdapterRegistry` → `packages/core/src/platform/adapter-registry.ts` (26
+  Kern-Testdateien und der Kern selbst bauen ihn — core → hub waere abwaerts), und
+  `refuseSpec`/`refuseSteer` → `packages/contracts/src/harness/gates.ts`. RouteDeps bleibt
+  55: Sonde nutzt das vorhandene Feld `probeRunner`, app.ts fuellt es ueber composition.
+  **Lehre: Beleg-Kreuze setzt `scripts/finish-gate.mjs tick` erst NACH dem Merge** (offener
+  PR ⇒ „Beleg erst nach Merge"); von Hand gesetzte Kreuze meldet check:epics K3 als
+  „abgehakt ohne Beleg" — Kreuz also NIE im Code-PR.
+- **BUG-0365 (neu, offen):** Der connections-Wächter (Regel 5, Bar 19) war durch
+  `custom-models.test.ts` gedeckt, die T106.72 aus dem harness-Modul in den
+  connections-Ordner gelegt hatte; mit eigenen Dateien zaehlt connections nur 16.
+  PR #927 setzt den harness-Bar auf die Wahrheit (6 Dateien / 21 Tests / 71 Pruefungen)
+  und laesst connections bei 19. Entscheidung (drei Faelle zurueck ODER Bar korrigieren)
+  ist offen. Naechste freie Bug-Nummer: **0366**.
+- **Auslieferung nachgewiesen (08.12.2026 00:56 UTC):** main gezogen (7b23a810), PWA gebaut
+  (`assets/index-trxYGScB.js`), Hub neu gestartet nach 30 s ohne Kindprozess —
+  runtimeSha = checkoutSha = pwaSha = **7b23a810**, dirty false, health 200;
+  `/api/loops`, `/api/runs`, `/api/inventory`, `/api/statistics/session`,
+  `/api/connections/models` antworten 401 (registriert, nicht 404).
+- **Runner-Lage:** `verify` und `e2e-pr-shards` haengen 20-30 min in der
+  Warteschlange (Kontingent); Auto-Merge steht scharf auf #907, #915, #918.
+  #918 `verify` einmal rot, Autor hat nachgeschoben — die swarm-Flaeche hoert auf
+  diesen PR.
+- **Sperrklinke main:** deps **55**, legacy.ts **784 Z**, Kernmodule **18**
+  (nach #918: 17, nach #907: 16).

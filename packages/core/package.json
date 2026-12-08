@@ -14,13 +14,11 @@
   },
   "dependencies": {
     "@ancientvoid/contracts": "0.1.0",
-    "@modelcontextprotocol/sdk": "^1.32.2",
     "fflate": "^0.8.3",
     "zod": "^4.6.5"
   },
   "devDependencies": {
     "@ancientvoid/adapter-dummy": "0.1.0",
-    "@ancientvoid/adapter-testkit": "0.1.0",
     "@ancientvoid/workers": "0.1.0",
     "fast-check": "^4.10.3"
   },
