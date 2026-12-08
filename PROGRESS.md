@@ -1118,3 +1118,35 @@ inkl. Zeitspalte), Typecheck/Lint/i18n/arch/context grün, Screenshots 1280/710/
 - **Kein breiter lokaler Lauf mehr:** Extension `~/.pi/agent/extensions/no-long-tests.ts` sperrt
   Playwright/e2e, ganze npm-/vitest-Suiten, Gate-Skripte und Tests mit hohem timeout;
   Rezept und CI-Log-Technik im Skill `fast-local-verification`.
+
+
+## Stand 2026-07-09 spaeter Abend (P106-Lauf, dritte Schicht)
+
+- **gemergt:** `issues` #908 → main `8d8e7021` (legacy.ts 811 → **784 Z**,
+  `RouteContext.deps` **56 → 55**; `coreIssueTrackLink` elf Zeilen kopiert, keine
+  Ports, keine ADR). `statistics` #911 → in `feat/p106-t106-47-runs` gemerged
+  (`80f928db`): `composition/statistics.ts` mit `wireStatistics`, `deriveTurnMetrics`
+  wird `statistics` als Parameter gereicht (D1), legacy.ts haelt dort **811 Z**.
+  `approvals` #890 (eigener Lauf) liegt in main (`f3940538`).
+- **in Begutachtung:** #907 `runs` (T106.47) — `features/runs` application/ (derive
+  239, evaluation 142, estimate 86, evaluation-summary 47, turn-metric-store 20,
+  api 28, ports 37) + `composition/runs.ts`; Kern **21 → 20** Module,
+  `packages/core/src` netto **−462 Z**; Haelter `EvaluationStore`,
+  `SessionFactTurns`. lokal gruen: 21+16+1 (runs), 9 (statistics-rollup), 7
+  (session-facts), 10 (statistics), 6 (statistics-Routen), 50/51 (server.test),
+  2 (composition-session-collaborators), 22 (scripts/eval/evaluation).
+- **Doppelarbeit zweimal selbst korrigiert:** `issues` (#908 von SiLenTTz) und
+  `swarm` (#918 von SiLenTTz) hatte je eine andre Session schon gebaut; meine
+  Zweige bleiben lokal und werden **nicht** gemergt
+  (`spare/p106-t106-21-zweitversion`, `spare/p106-t106-28-swarm-zweitversion`).
+  Merksatz: **vor** dem ersten Commit `git ls-remote --heads origin | grep p106`
+  und `gh pr list --search <task>` — die Akte hinkt, der Remote ist die Wahrheit.
+  Beim swarm-Zweig fiel zusaetzlich auf: die P106-Akte war zwischenzeitlich von
+  einem andren Zweig ueberschrieben (statistics-Eintrag fehlte) — vor jedem
+  Docs-Commit die Akte erneut lesen.
+- **Runner-Lage:** `verify` und `e2e-pr-shards` haengen 20-30 min in der
+  Warteschlange (Kontingent); Auto-Merge steht scharf auf #907, #915, #918.
+  #918 `verify` einmal rot, Autor hat nachgeschoben — die swarm-Flaeche hoert auf
+  diesen PR.
+- **Sperrklinke main:** deps **55**, legacy.ts **784 Z**, Kernmodule **18**
+  (nach #918: 17, nach #907: 16).
