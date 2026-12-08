@@ -1,5 +1,6 @@
+import { kioskOperation } from "./kiosk-access.ts";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { isKioskCompanion, isLoopAdapter, KioskPlayerCallRequestSchema, kioskPlayerOperation, policyFor, LOOP_ARG, type PolicyDecision, type PolicyOperation } from "@ancientvoid/contracts";
+import { isKioskCompanion, isLoopAdapter, KioskPlayerCallRequestSchema, policyFor, LOOP_ARG, type PolicyDecision, type PolicyOperation } from "@ancientvoid/contracts";
 import type { TokenServiceApi } from "../features/identity/application/api.ts";
 import { extractToken } from "./auth.ts";
 
@@ -122,6 +123,7 @@ function startsLoop(body: unknown): boolean {
 declare module "fastify" {
   interface FastifyRequest {
     /** T7.4: set when this actor may only request, not act. */
+    kioskCompanion?: boolean;
     policy?: { decision: PolicyDecision; actor: string };
   }
 }
@@ -141,13 +143,14 @@ export function policyHook(tokens: TokenServiceApi) {
     }
     if (!label) return; // public routes (auth already let them through)
     if (device !== null && isKioskCompanion(label, device.capabilities)) {
-      const operation = kioskPlayerOperation(req.method, req.url.split("?")[0] ?? req.url);
-      const allowed = operation === "read" ||
+      const operation = kioskOperation(req.method, req.url);
+      const allowed = operation === "read" || operation === "voice.transcribe" || operation === "commands.plan" ||
         (operation === "player.control" && KioskPlayerCallRequestSchema.safeParse(req.body).success);
       if (!allowed) {
-        await reply.code(403).send({ error: "Kiosk-Player: Bedienung außerhalb der Freigabeliste" });
+        await reply.code(403).send({ error: "Kiosk: Bedienung außerhalb der Freigabeliste" });
         return;
       }
+      req.kioskCompanion = true;
       req.policy = { decision: "allow", actor: label };
       return;
     }

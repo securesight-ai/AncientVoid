@@ -1,3 +1,4 @@
+import { KIOSK_COMPANION_CAPABILITY } from "@ancientvoid/contracts";
 import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -42,6 +43,7 @@ describe("local speech-to-text route (T10.2)", () => {
   let sessions: SessionManager;
   let human: string;
   let agent: string;
+  let kiosk: string;
   let streamServer: WebSocketServer | undefined;
   let forwardedAudio = 0;
   let streamDelta = "Stopp";
@@ -88,8 +90,20 @@ describe("local speech-to-text route (T10.2)", () => {
     app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], ...(stt ? { stt } : {}) });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
+    kiosk = tokens.issue("companion:fixture", [KIOSK_COMPANION_CAPABILITY]).token;
   }
   const post = (token: string, body: Buffer, type = "audio/wav") => app.inject({ method: "POST", url: "/api/stt", headers: { authorization: `Bearer ${token}`, "content-type": type }, payload: body });
+
+  it("allows scoped local English STT without exposing any streaming ticket", async () => {
+    await build(true);
+    const headers = { authorization: `Bearer ${kiosk}`, "content-type": "audio/wav", "x-av-kiosk-language": "en" };
+    const response = await app.inject({ method: "POST", url: "/api/stt", headers, payload: wav(250) });
+    expect(response.statusCode).toBe(200);
+    expect(seen[0]).toContain('name="language"\r\n\r\nen\r\n');
+    const bad = await app.inject({ method: "POST", url: "/api/stt", headers: { ...headers, "x-av-kiosk-language": "fr" }, payload: wav(250) });
+    expect(bad.statusCode).toBe(400);
+    expect((await app.inject({ method: "POST", url: "/api/stt/stream-ticket", headers: { authorization: headers.authorization }, payload: {} })).statusCode).toBe(403);
+  });
 
   beforeEach(() => {
     upstream = { status: 200, body: { text: "  Starte die Tests\n im Worktree " } };

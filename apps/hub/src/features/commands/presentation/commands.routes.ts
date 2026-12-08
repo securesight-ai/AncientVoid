@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { CommandContext, TRANSFORMS, type CommandPlan, type PlanStep, type StepResult } from "@ancientvoid/contracts";
+import { CommandContext, parseKioskCommand, TRANSFORMS, type CommandPlan, type PlanStep, type StepResult } from "@ancientvoid/contracts";
 import { parseCommand, type Intent } from "../domain/parse.ts";
 import { resolveIntent, type ResolveData } from "../application/resolve.ts";
 import type { CommandsApi } from "../application/api.ts";
@@ -19,6 +19,11 @@ export interface CommandDeps {
   /** EPIC-P106 T106.20: die API mit gebundenem Modell-Tor — verdrahtet in composition/commands.ts. */
   commands: CommandsApi;
 }
+
+const kioskReadRequest = z.strictObject({
+  text: z.string().min(1).max(240),
+  context: z.strictObject({ client: z.literal("kiosk"), lang: z.enum(["de", "en"]) }),
+});
 
 const PLAN_TTL_MS = 10 * 60_000;
 
@@ -76,6 +81,27 @@ export function registerCommandRoutes(app: FastifyInstance, ctx: RouteContext, d
   }
 
   app.post("/api/commands/plan", async (req, reply) => {
+    if (req.kioskCompanion) {
+      const body = kioskReadRequest.safeParse(req.body);
+      if (!body.success) return reply.code(400).send({ error: "Kiosk-Text und Sprache erforderlich." });
+      const { text, context: { lang } } = body.data;
+      const operation = parseKioskCommand(text, lang)?.operation;
+      if (operation === "sessions.summary") {
+        const sessions = ctx.session.list().filter((session) => !session.archived);
+        const running = sessions.filter((session) => session.status === "working" || session.status === "starting").length;
+        const summary = lang === "de"
+          ? `${running} laufende Sessions, ${sessions.length} insgesamt.`
+          : `${running} running sessions, ${sessions.length} total.`;
+        return { kind: "read", summary };
+      }
+      if (operation === "approvals.pending") {
+        if (!ctx.deps.approvals) return reply.code(501).send({ error: "Freigabe-Warteschlange nicht verfügbar." });
+        const count = ctx.deps.approvals.list("pending").length;
+        const summary = lang === "de" ? `${count} offene Freigaben.` : `${count} pending approvals.`;
+        return { kind: "read", summary };
+      }
+      return reply.code(422).send({ error: lang === "de" ? "Kein verfügbarer Kiosk-Befehl." : "No available kiosk command." });
+    }
     const body = z
       .object({ text: z.string().max(4000), context: CommandContext, answers: z.record(z.string(), z.string().max(500)).optional(), planId: z.string().optional() })
       .safeParse(req.body);
