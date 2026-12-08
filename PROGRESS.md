@@ -1,5 +1,39 @@
 # PROGRESS — AncientVoid (Lagebericht)
 
+## 08.12.2026 — Jans Kette halbiert: vier PRs gemergt, swarm hängt an Dismissals von seiner eigenen Seite
+
+- **Gemergt (Merge-Commits in main):** #935 Bug-Akten BUG-0366/0367 `ff14fa8427` (direkt, kein
+  CODEOWNERS-Pfad), #914 ADR-0148/0149 `d5da4a2fb1`, #931 Dependabot-Automatik plus
+  typescript-Exaktpin `34260bd6af`, #934 `search` nach `features/search` `a7d6edda16`.
+- **PR #931 geprüft statt vertraut:** das Lockfile löst `typescript` schon auf 6.0.3 (lokal
+  installiert, `npx tsc --version` = 6.0.3) — der Exaktpin ändert am Installationsbild nichts.
+  `versioning-strategy: increase-if-necessary` hält künftige Patch/Minor-PRs vom `package.json`
+  fern; Exaktpins bleiben Freigabefall.
+- **PR #934 geprüft:** Köpf-Guards lokal lautlos (arch, arch-ratchet, di, max-lines,
+  feature-cycles, knip, context, epics, ids, skills, commits), `--moved search` OK, `tsc` 0;
+  `apps/hub/test/features/search` 5 Dateien / 55 Fälle grün, **6 Fälle übersprungen** (brauchen
+  `qmd`, zählt nicht als Pass). Neu: `application/ports.ts` (nur `SearchDb`),
+  `composition/search.ts` mit `wireSearch(wiring)`.
+- **Blocker der Kette, nicht der Code:** #918 (`swarm`) ist checks-grün und dreimal von mir
+  freigegeben (13:40:02, 13:45:21, 13:54:48 gegen Kopf `4528ab96`); jede Zustimmung wurde binnen
+  zwei Sekunden von `SiLenTTz` als `review_dismissed` vermerkt (13:40:04, 13:45:22, 13:54:50).
+  `main-gate` verhindert das direkte Mergen; `--admin` habe ich nicht benutzt. #926/#929/#912 sind
+  checks-grün, bleiben aber unreviewt, weil ein späteres Stapelglied sonst seine Vorgänger
+  ungeprüft mitnimmt. Statuskommentare auf jedem PR hinterlassen.
+- **#939 (`@types/node` 22 → 26) bewusst nicht freigegeben:** `verify` rot durch
+  `packages/core/src/modules/devices/device-service.ts(78,37) TS2352` (`ExecException` →
+  `ErrnoException` überlappt mit den 26er Typen nicht mehr). Fix gehört in einen eigenen PR.
+- **Eigene Korrektur:** ich hatte behauptet, T106.28 verlange „application-Dateien ohne `node:*` =
+  0“; dieser Satz steht nicht im Epic. Regelnd sind Review-Checkliste 3.6 Punkt 2 und die
+  Schichttafel in `docs/architecture.md`; main trägt bereits 24 solche application-Dateien in 13
+  Flächen (`graph` steht als „Nachzug nötig“ im Epic). Nachzug-Punkte: `swarm/application/
+  {store,coordinator}.ts`, `search/application/{project-discovery,project-policy,
+  session-text-index}.ts`.
+- **Nach der Kette fällig:** Kreuzbelege T106.23/29/30/31 (und T106.28, dessen Beleg auf den
+  Zweig-Commit `2b71344e…` statt auf den Merge-Sha zeigt) als Beleg-PR nach Muster #900.
+  team (#912) braucht nach den vier Abhängigkeits-Mergs (#937/#940/#941/#938) einen Lockfile-
+  Nachzug, nicht Handarbeit.
+
 ## 08.12.2026 — P106 M3: attachments, forge, notifications, approvals umgezogen
 
 **Ziel:** Mittlere Module aus `packages/core` in Feature-Schichten (M3), Sperrklinke hält.
