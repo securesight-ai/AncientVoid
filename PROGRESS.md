@@ -56,6 +56,27 @@ Prüfung des Diffs) ließ `gh pr merge --merge` durch. Belegzeilen brauchen den 
 
 **Zwei Lehren der Kette:** ein PR gegen einen **Feature-Zweig** bekommt keinen CI-Lauf (ci.yml triggert nur auf main) und Auto-Merge ist dort wirkungslos — #911 mergierte ungeprüft in den runs-Zweig. Umzugsketten also vermeiden, sonst gilt das Gate nicht. Und der Beleg-Wächter `scripts/epic-status.mjs` verlangt `Beleg: <PR-URL> @<40-hex>`; ein Kurz-Sha ergibt einen K3-Fund.
 
+**Vierte Schicht (08.12.2026, Lage nach Reviews):** Die Merges hängen an der **Owner-Review**,
+nicht am Code: `main-gate` verlangt `require_code_owner_review`, CODEOWNERS deckt
+`packages/core/**`, `.core-migration.json`, `scripts/check-*.mjs`, `apps/hub/src/modules|features/**`,
+`epics/EPIC-P106-*.md` und `e2e/**` ab — eigene PRs kann man nicht selbst freigeben, es braucht die
+Zustimmung des anderen Kontos (so merge-te Jans #907 erst nach meiner `gh pr review --approve`).
+Auto-Merge steht auf #927 (harness: verify, e2e-pr, vier e2e-Shards grün), #891 (knowledge: main
+113 Commits nachgezogen, die zwei roten Tests `features/statistics/routes` 6 und
+`sessions/recovery-parallel` 3 sind am frischen Stand grün, knowledge 37 Fälle) und #900.
+Grund für den roten harness-Wächter war ein **zweiter `harness:`-Eintrag** in `.core-migration.json`
+(der Wächter zählt den letzten; der alte verlangte 19 Tests aus einem Stand, in dem
+`custom-models.test.ts` noch bei harness lag) — auf die sechs eigenen Dateien korrigiert (21 Fälle,
+71 Prüfungen); BUG-0365 meldet, dass connections mit eigenen Dateien nur 16 zählt. Auf Jans #918
+der Grund für das rote verify behoben (Beleg-Sha auf 9 Zeichen gekürzt, `check:epics` will 40 —
+Fix 5322fce7) und ein inhaltlicher Befund hinterlassen: seit der Schichttafel (#923) fordert
+T106.28 „application-Dateien ohne `node:*` = 0“, dort tragen aber
+`features/swarm/application/store.ts` (node:fs) und `coordinator.ts` (node:crypto) welche — keine
+Gate-Verletzung (die Wächter prüfen Importgrenzen), also Kommentar statt Blocker. Eigener Schaden:
+ein Kommentar mit Backticks in doppelt zitierter Bash-Zeile wurde weginterpoliert; gelöscht und über
+`--body-file` neu gepostet. Regel: Markdown-Kommentare immer über Datei, nie durch doppelte
+Anführungszeichen.
+
 **Erkenntnis für die nächsten Umzüge:** `application/` bekommt kein `node:*` (Datei-/Prozessablage
 bleibt `infrastructure/`), aber **Kern-Tests dürfen nur `application/`-Dateien einer Fläche
 importieren** — dep-cruiser meldet `verdrahtung-nur-in-composition` für `index.ts` und
