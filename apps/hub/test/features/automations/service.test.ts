@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AutomationService, type AutomationLauncher, type AutomationPrechecker } from "../../../src/modules/automations/index.ts";
+import { AutomationService, type AutomationLauncher, type AutomationPrechecker } from "../../../src/features/automations/application/index.ts";
 import type { AutomationDefinition } from "@ancientvoid/contracts";
 
 /**

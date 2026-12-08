@@ -32,7 +32,7 @@
       "seconds": 12.5
     },
     {
-      "file": "packages/core/test/modules/automations/k8.test.ts",
+      "file": "apps/hub/test/features/automations/k8.test.ts",
       "seconds": 11.9
     },
     {

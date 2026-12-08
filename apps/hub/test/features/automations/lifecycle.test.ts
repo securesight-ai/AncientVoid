@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AutomationStore, AutomationsScheduler } from "../../../src/modules/automations/index.ts";
+import { AutomationStore, AutomationsScheduler } from "../../../src/features/automations/application/index.ts";
 import type { AutomationDefinition } from "@ancientvoid/contracts";
 
 const definition = (now: string): AutomationDefinition => ({

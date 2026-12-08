@@ -5,7 +5,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AutomationDefinition } from "@ancientvoid/contracts";
-import { AutomationService, AutomationStore, CLAIM_HISTORY_KEEP } from "../../../src/modules/automations/index.ts";
+import { AutomationService, AutomationStore, CLAIM_HISTORY_KEEP } from "../../../src/features/automations/application/index.ts";
 
 /**
  * EPIC-P41 §8 Punkt 4 (K8): viele Pläne im Minutentakt dürfen den Tick nicht

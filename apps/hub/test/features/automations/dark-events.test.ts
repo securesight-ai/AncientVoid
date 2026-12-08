@@ -3,7 +3,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AutomationDefinition } from "@ancientvoid/contracts";
-import { AutomationService, type AutomationLauncher } from "../../../src/modules/automations/index.ts";
+import { AutomationService, type AutomationLauncher } from "../../../src/features/automations/application/index.ts";
 
 /** EPIC-P91 T91.4: Ereignis-Automationen — Claim je Ereignis, Ziel und Auftrag aus dem Ereignis. */
 const definition: AutomationDefinition = {

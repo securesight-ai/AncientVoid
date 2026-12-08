@@ -7,7 +7,7 @@ import type { AutomationDefinition, AutomationSchedule, AutomationSkipReason } f
 import {
   AutomationService, AutomationStore, AutomationsScheduler, nextOccurrences,
   type AutomationLauncher, type AutomationPrechecker, type PrecheckResult,
-} from "../../../src/modules/automations/index.ts";
+} from "../../../src/features/automations/application/index.ts";
 
 /**
  * EPIC-P41 Exit-Lücken (AC-P41-2/3/4): reine Unit-Belege ohne Live-Infrastruktur.
