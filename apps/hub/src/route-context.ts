@@ -3,13 +3,14 @@ import type { TeamPairingService } from "./features/team/presentation/team-pairi
 import type { FastifyRequest } from "fastify";
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
-import type { AccessWatch, AdapterRegistry, AutomationService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, InferenceTracker, MainSyncSettingsService, ProbeRunner, ScanService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AccessWatch, AdapterRegistry, AutomationService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, InferenceTracker, MainSyncSettingsService, ScanService, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { CommandsApi } from "./features/commands/application/api.ts";
 import type { SkillsApi } from "./features/skills/application/api.ts";
 import type { SkillOrAgent } from "@ancientvoid/contracts";
 import type { TokenServiceApi, WebAuthnStoreApi } from "./features/identity/application/api.ts";
 import type { PlannerModelConfig } from "./features/commands/application/model.ts";
-import { KnowledgeService, nativeOpenCommand, type SessionTextIndex } from "@ancientvoid/core";
+import { KnowledgeService, type SessionTextIndex } from "@ancientvoid/core";
+import { nativeOpenCommand, type ProbeRunner } from "./features/harness/application/api.ts";
 import { LoopRegistry } from "./features/loops/application/registry.ts";
 import type { ForgeServiceApi } from "./features/forge/application/ports.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
@@ -106,7 +107,7 @@ export interface RouteDeps {
   discoverySources?: DiscoverySource[];
   /** EPIC-P15 T15.4: which Claude sessions are open at the PC (optional: no CLI, no hint). */
   claudeLive?: ClaudeLive;
-  /** Injected in tests. Production uses spawnProbeRunner. */
+  /** In der Produktion setzt composition/harness.ts die Sonde ein; Tests koennen eine eigene geben. */
   probeRunner?: ProbeRunner;
   /** EPIC-P6: this hub's host id in the fleet. */
   hostId?: string;

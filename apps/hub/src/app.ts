@@ -8,10 +8,12 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AccessWatch, AdapterRegistry, AutomationService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, MainSyncSettingsService, ProbeRunner, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AccessWatch, AdapterRegistry, AutomationService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, KnowledgeService, MainSyncSettingsService, SessionTextIndex, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { ProbeRunner } from "./features/harness/application/api.ts";
 import type { LoopRegistry } from "./features/loops/application/registry.ts";
 import type { ForgeServiceApi } from "./features/forge/application/ports.ts";
 import { wireCommands } from "./composition/commands.ts";
+import { createHarnessFeature } from "./composition/harness.ts";
 import { wireSkills } from "./composition/skills.ts";
 import { wireDiagnostics } from "./composition/diagnostics.ts";
 import type { DiagnosticsApi, ProjectTrustPort } from "./features/diagnostics/application/api.ts";
@@ -279,7 +281,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   const fleet = wireFleet({ db: deps.db, tokens: deps.tokens, ...(deps.fleet ? { api: deps.fleet } : {}) });
   const diagnostics = deps.diagnostics ?? wireDiagnostics(deps.db);
   const hostId = deps.hostId ?? DEFAULT_HOST_ID;
-  const routeDeps = { ...deps, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
+  const routeDeps = { ...deps, probeRunner: createHarnessFeature(deps.probeRunner ? { probeRunner: deps.probeRunner } : {}).probeRunner, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
   registerRoutes(app, routeDeps);
   if (deps.sessionsFeature) {
     deps.sessionsFeature.registerRoutes(app, createRouteContext(routeDeps));

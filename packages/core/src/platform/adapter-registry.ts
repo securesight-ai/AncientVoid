@@ -1,6 +1,6 @@
 import type { Adapter, AdapterCapabilities, AdapterFactory } from "@ancientvoid/contracts";
 import { basicFeatures, isValidAdapterFactory } from "@ancientvoid/contracts";
-import { resolveAdapterModule, type AdapterRegistration } from "../../platform/index.ts";
+import { resolveAdapterModule, type AdapterRegistration } from "./config.ts";
 
 /**
  * Adapter registry — the extension point of the hub (PRD §4.2).
