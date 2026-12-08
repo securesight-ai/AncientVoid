@@ -22,7 +22,7 @@
   "devDependencies": {
     "@ancientvoid/adapter-dummy": "0.1.0",
     "@ancientvoid/workers": "0.1.0",
-    "fast-check": "^4.10.3"
+    "fast-check": "^4.11.0"
   },
   "optionalDependencies": {
     "playwright": "^1.65.1"
