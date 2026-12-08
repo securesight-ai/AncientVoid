@@ -4,6 +4,7 @@
  * Interfaces aus `sessions/application/ports.ts` ihre Implementierungen. Tests und
  * Messskripte nutzen dieselbe Bindung (packages/core/test/support/session-manager.ts).
  */
+import { refuseSpec, refuseSteer } from "@ancientvoid/contracts";
 import {
   canonicalCheckout,
   CheckoutUnusableError,
@@ -26,8 +27,6 @@ import {
 
 
   readOpenCodeMirrorDelta,
-  refuseSpec,
-  refuseSteer,
   resolveMainBranch,
   resolveManifest,
   secretHold,

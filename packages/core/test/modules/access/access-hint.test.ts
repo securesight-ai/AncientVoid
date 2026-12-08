@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { AccessFile, accessHint, shellWord } from "../../../src/modules/access/index.ts";
-import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { createSessionManager } from "../../support/session-manager.ts";
