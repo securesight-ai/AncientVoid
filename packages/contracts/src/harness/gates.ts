@@ -1,4 +1,10 @@
-import type { HarnessFeatures, SessionSpec, SteerInput } from "@ancientvoid/contracts";
+/**
+ * EPIC-P106 T106.44: die Absagen liegen in contracts, weil sie reine Politik ueber
+ * Vertragsformen sind (`HarnessFeatures`, `SessionSpec`, `SteerInput`) — der Kern und
+ * seine Tests brauchen sie, die Flaehe auch, und eine Kante core → hub waer abwaerts.
+ */
+import type { HarnessFeatures, SteerInput } from "./adapter.ts";
+import type { SessionSpec } from "../sessions/session.ts";
 
 /**
  * ADR-0018: the server refuses what a harness can't do, before the adapter

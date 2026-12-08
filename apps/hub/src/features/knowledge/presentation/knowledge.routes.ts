@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import { KNOWLEDGE_MAX_SOURCES, KnowledgeGraphQuery, KnowledgeQuery, KnowledgeSourceInput } from "@ancientvoid/contracts";
-import { KnowledgeService, type KnowledgeCall } from "@ancientvoid/core";
+import type { KnowledgeCall } from "../application/api.ts";
 import type { RouteContext } from "../../../route-context.ts";
 
 /**
@@ -11,8 +11,7 @@ import type { RouteContext } from "../../../route-context.ts";
  * jeder Fehlschlag antwortet 502 mit dem neuen Status der Quelle (Fail loud).
  */
 export function registerKnowledgeRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { deps } = ctx;
-  const service = ctx.knowledge ?? (deps.settings ? new KnowledgeService(deps.settings) : null);
+  const service = ctx.knowledge;
   if (!service) {
     app.all("/api/knowledge/*", async (_req, reply) => reply.code(501).send({ error: "Wissensquellen nicht konfiguriert (keine Persistenz am Hub)" }));
     return;

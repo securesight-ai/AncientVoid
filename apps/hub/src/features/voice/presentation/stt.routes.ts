@@ -33,6 +33,8 @@ export interface SttConfig {
   fetch?: typeof fetch;
 }
 
+const MAX_KIOSK_AUDIO_BYTES = 1024 * 1024;
+const KIOSK_AUDIO_TYPES = new Set(["audio/wav", "audio/webm", "audio/ogg", "audio/mp4"]);
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
 
 async function toWav(audio: Buffer, mime: string): Promise<Buffer> {
@@ -127,10 +129,21 @@ export function registerSttRoutes(app: FastifyInstance, cfg: SttConfig | undefin
       if (!cfg) return reply.code(501).send({ error: "Keine lokale Spracherkennung konfiguriert (stt in hub.config.json)." });
       const body = req.body as Buffer | undefined;
       if (!body || !Buffer.isBuffer(body) || body.length < 100) return reply.code(400).send({ error: "Keine Aufnahme." });
+      const mime = String(req.headers["content-type"] ?? "");
+      let language = cfg.language;
+      if (req.kioskCompanion) {
+        const requested = req.headers["x-av-kiosk-language"];
+        if (requested !== "de" && requested !== "en") return reply.code(400).send({ error: "Kiosk-Sprache muss de oder en sein." });
+        if (body.length > MAX_KIOSK_AUDIO_BYTES) return reply.code(413).send({ error: "Kiosk-Aufnahme zu groß." });
+        if (!KIOSK_AUDIO_TYPES.has(mime.split(";", 1)[0]?.trim().toLowerCase() ?? "")) {
+          return reply.code(415).send({ error: "Kiosk-Audioformat nicht unterstützt." });
+        }
+        language = requested;
+      }
       const started = Date.now();
       let wav: Buffer;
       try {
-        wav = await toWav(body, String(req.headers["content-type"] ?? ""));
+        wav = await toWav(body, mime);
       } catch (err) {
         return reply.code(422).send({ error: `Aufnahme nicht lesbar (${err instanceof Error ? err.message.slice(0, 80) : "ffmpeg"})` });
       }
@@ -140,7 +153,7 @@ export function registerSttRoutes(app: FastifyInstance, cfg: SttConfig | undefin
       // T10.2: the configured words plus this hub's project names.
       const vocabulary = [cfg.vocabulary, projectVocabulary(await projects().catch(() => []))].filter(Boolean).join(" ");
       const multipart = Buffer.concat([
-        Buffer.from(field("response_format", "json") + field("language", cfg.language) + (vocabulary ? field("prompt", vocabulary) : "") + `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="a.wav"\r\nContent-Type: audio/wav\r\n\r\n`),
+        Buffer.from(field("response_format", "json") + field("language", language) + (vocabulary ? field("prompt", vocabulary) : "") + `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="a.wav"\r\nContent-Type: audio/wav\r\n\r\n`),
         wav,
         Buffer.from(`\r\n--${boundary}--\r\n`),
       ]);

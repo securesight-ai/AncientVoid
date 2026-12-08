@@ -280,7 +280,7 @@
     "lines": 511
   },
   {
-    "path": "packages/core/src/modules/search/session-text-index.ts",
+    "path": "apps/hub/src/features/search/application/session-text-index.ts",
     "lines": 945
   },
   {
@@ -344,7 +344,7 @@
     "lines": 425
   },
   {
-    "path": "packages/core/test/transcript-search.test.ts",
+    "path": "apps/hub/test/features/search/transcript-search.test.ts",
     "lines": 478
   },
   {

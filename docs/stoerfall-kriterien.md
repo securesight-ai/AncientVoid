@@ -102,6 +102,25 @@ Nach T98.5: Entscheidung festhalten — Konvention behalten · anpassen · Lint
   offenem Epic (Basis 0,35; nach Nachrüstung 5,16). Der Vergleich nach T98.5 bleibt
   auf ~28.12.2026 angesetzt — diese Zeile ist keine Vorab-Auswertung.
 
+## Review 08.12.2026 (Drift-Prüfung)
+
+Zählerstand 39 von 40 (Epics und `epic-creation`-Skill seit letzter Berührung),
+geprüft bevor die anstehenden P106-Belege die Schwelle reißen. Geprüft und für
+gültig befunden:
+
+- Die fünf Muster und der Satzbau sind unverändert, die Doku selbst seit dem
+  Review am 07.12. nicht angefasst. Die Vorlage im `epic-creation`-Skill ist ohne
+  Commits dazwischen und verlangt weiterhin Premortem-ID, If–then mit `← PMn-k`
+  und Beweis oder die ausdrückliche Einordnung „Planungsunsicherheit, kein Störfall“.
+- Seitdem berührt: EPIC-P106 (Kreuzbelege, T106.44), EPIC-P94, die Epic-Liste und
+  ein neues Epic, EPIC-P109 (Demo-Build). Dessen Störfälle sind Leck nach draußen,
+  echte Daten in der Fixture, Drift zwischen Build und Inventar und Missbrauch des
+  Tour-Signals — Fälle von Fremdeingabe, Rechtegrenze und Struktur/Umzug; keine
+  neue Kategorie.
+- Zählerstand als Zwischenstand (nicht der Vergleichslauf): 173 If–then-ACs in
+  35 Dateien, 188 verschiedene Premortem-IDs, 34 offene Epics → ≈ 5,1 If–then je
+  offenem Epic. Der Vergleich nach T98.5 bleibt auf ~28.12.2026 angesetzt.
+
 ## Verweise
 
 - Skill-Vorlage: [`.claude/skills/epic-creation/SKILL.md`](../.claude/skills/epic-creation/SKILL.md)

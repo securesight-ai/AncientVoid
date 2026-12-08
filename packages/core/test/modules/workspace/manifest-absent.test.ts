@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import type { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
-import { AdapterRegistry } from "../../../src/modules/harness/registry.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
 import { WorktreeManager } from "../../../src/modules/workspace/worktree.ts";
 import { ProcessRunner } from "@ancientvoid/workers";

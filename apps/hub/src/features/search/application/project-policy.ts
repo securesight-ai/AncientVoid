@@ -1,0 +1,72 @@
+import { lstat, realpath } from "node:fs/promises";
+import { dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from "node:path";
+
+// EPIC-P106 T106.31 (Regel 7): Strukturkopie aus dem noch in `core` liegenden workspace-Modul —
+// das Feature darf nicht dorthin importieren; bis zur workspace-Migration gilt der Doppelpfad.
+// Die Helper spiegeln packages/core/src/platform/paths.ts (BUG-0175: Pfadvergleich über beide Stile).
+
+type PathStyle = "win32" | "posix";
+
+function pathStyle(platform: NodeJS.Platform = process.platform): PathStyle {
+  return platform === "win32" ? "win32" : "posix";
+}
+
+/** Liegt `child` in `parent` (identisch zählt als innen)? */
+function pathWithin(child: string, parent: string, style: PathStyle = pathStyle()): boolean {
+  const impl = style === "win32" ? win32 : posix;
+  const rel = impl.relative(impl.resolve(parent), impl.resolve(child));
+  if (rel === "") return true;
+  if (impl.isAbsolute(rel)) return false; // anderes Laufwerk (win32) oder anderer Stamm
+  return rel.split(impl.sep)[0] !== "..";
+}
+
+/** Tiefster existierender Ordner auf dem Weg zu `target` (oder `target` selbst). BUG-0171. */
+async function nearestExistingAncestor(target: string): Promise<string | null> {
+  let dir = resolve(target);
+  for (;;) {
+    try {
+      await lstat(dir);
+      return dir;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code !== "ENOENT" && code !== "ENOTDIR" && code !== "ENAMETOOLONG") return null;
+      const parent = dirname(dir);
+      if (parent === dir) return null;
+      dir = parent;
+    }
+  }
+}
+
+/**
+ * T1.5-4 (security, not optional — AC-P1.5-5): when projectRoots is
+ * configured, a session's project path must resolve inside one of them.
+ * Resolves symlinks on both sides so a symlink inside an allowed root
+ * pointing outside it is rejected, not silently followed. An empty `roots`
+ * list means unconfigured — any path allowed (BUG-0171: a missing leaf is
+ * allowed when its nearest existing ancestor is inside an allowed root).
+ */
+export async function isProjectPathAllowed(projectPath: string, roots: readonly string[]): Promise<boolean> {
+  if (roots.length === 0) return true;
+  const anchor = await nearestExistingAncestor(projectPath);
+  if (!anchor) return false;
+  let realAnchor: string;
+  try {
+    realAnchor = await realpath(anchor);
+  } catch {
+    return false;
+  }
+  const tail = relative(anchor, resolve(projectPath));
+  if (tail === "..") return false;
+  if (tail.startsWith(`..${sep}`) || isAbsolute(tail)) return false;
+  const candidate = tail ? join(realAnchor, tail) : realAnchor;
+  for (const root of roots) {
+    let realRoot: string;
+    try {
+      realRoot = await realpath(root);
+    } catch {
+      continue;
+    }
+    if (pathWithin(candidate, realRoot)) return true;
+  }
+  return false;
+}

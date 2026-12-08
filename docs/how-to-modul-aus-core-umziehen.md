@@ -71,6 +71,28 @@ wireVcs().registerRoutes(app, createRouteContext(routeDeps));
 Migrationen bestehender Tabellen bleiben bis T106.65 in `core/platform/db.ts`
 (Übergangsregel 3.6 Punkt 3) und werden im PR genannt.
 
+### Fallstriche aus den bisherigen Umzügen
+
+- **Import-Umbauten nie per Regex über das ganze Repo.** Ein Muster auf
+  `import { … } from "…"` erwischt auch Importe **in Template-Strings**: die
+  Qualifikations-Fixture verlor so ihre generierte Zeile
+  `import { dirname, join } from "node:path";` — CI rot mit
+  `ReferenceError: dirname is not defined` (#890, 2026-12-07). Umbau von Hand je
+  Datei; danach zeigt `git diff --stat`, ob die Dateizahl zum Auftrag passt
+  (123 Dateien Import-Churn bei einem Modul-Umzug = Alarm).
+- **Kern-Tests erreichen nur `application/` einer Fläche.** dep-cruiser meldet
+  `verdrahtung-nur-in-composition` für `features/<f>/index.ts` **und**
+  `features/<f>/infrastructure/`. Ein Dienst, den Kern-Tests brauchen, lebt daher
+  in `application/` (Vorbilder: `identity/application/token-hash.ts`,
+  `reviews/application/review-store.ts`); `node:*` ist dort Hauslinie, Datei- und
+  Prozessablage bleibt `infrastructure/`.
+- **Kein Feld in `RouteDeps`, keine Zeile in `legacy.ts`.** Wenn der Umzug keine
+  Verdrahtung in `legacy.ts` ablöst, entsteht die Instanz am Einstiegspunkt
+  (`app.ts` ruft `wire<F>()` und reicht die API ein) — wie bei `graph`, `vcs`
+  und `git-graph` (T106.19). Wenn das Budget trotzdem klemmt: **main zusammen
+  führen**, nicht die Grenze erhöhen — #883 zum Beispiel zieht das
+  Forge-Wiring aus `legacy.ts` heraus.
+
 ## 4. Gates (Vertrag 3.5)
 
 ```bash

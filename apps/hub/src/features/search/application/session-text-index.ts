@@ -10,7 +10,7 @@ import {
   type SessionTextHit,
   type TranscriptRole,
 } from "@ancientvoid/contracts";
-import type { HubDatabase } from "../../platform/db.ts";
+import type { SearchDb } from "./ports.ts";
 
 /**
  * Suche (Nachschärfe 2026-11-22): Volltextindex über die **Sessiontexte** —
@@ -329,13 +329,13 @@ interface StateRow {
 }
 
 export class SessionTextIndex {
-  private readonly db: HubDatabase;
+  private readonly db: SearchDb;
   private readonly dataDir: string;
   private useFts: boolean;
   private schemaReady = false;
   private lastRefreshMs = 0;
 
-  constructor(db: HubDatabase, dataDir: string, opts: { fts?: boolean } = {}) {
+  constructor(db: SearchDb, dataDir: string, opts: { fts?: boolean } = {}) {
     this.db = db;
     this.dataDir = dataDir;
     // `fts:false` ist der Haken, um den Rückfall zu prüfen (und der Ehrlich-
