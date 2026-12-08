@@ -373,13 +373,13 @@ Lauf dort mit „wartet auf Mensch“.
 - [x] **T106.18** Umzug `loops` (418 Z., 8 Testdateien, 46 Tests) → `features/loops`; Ports für `harness`. · Umzug=loops · Wer=Jan → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/896 @c44e47c389a5a588bb671d67cbce86e2ab8247d2 07.12.2026 · Wer=Jan
 - [ ] **T106.19** Umzug `knowledge` (421 Z., 2 Testdateien, 36 Tests) → `features/knowledge`; Ports für `approvals`. · Umzug=knowledge · Wer=Jan → AC-P106-5/6/7/8
 - [x] **T106.20** Umzug `commands` (525 Z., 2 Testdateien, 8 Tests) → `features/commands`; Ports für `inference`. · Umzug=commands · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/841 @8c60197041cec71c8ff2ad073434bd283a17917d (Mensch: Jan)
-- [ ] **T106.21** Umzug `issues` (556 Z., 1 Testdatei, 10 Tests) → neues `features/issues`; Ports für `access`. · Umzug=issues · Wer=Jan → AC-P106-5/6/7/8
+- [x] **T106.21** Umzug `issues` (556 Z., 1 Testdatei, 10 Tests) → neues `features/issues`; Ports für `access`. · Umzug=issues · Wer=Jan → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/908
 - [x] **T106.22** Umzug `aimetrics` (582 Z., 5 Testdateien, 30 Tests) → `features/aimetrics`. · Umzug=aimetrics · Wer=Jan · Beleg: https://github.com/securesight-ai/AncientVoid/pull/877 @4e809c42fb2d5904a098d017aab94ed1533a4fac 07.12.2026 · Wer=Jan (Kreuzbeleg: PR kam von Kais Loop) → AC-P106-5/6/7/8
 - [ ] **T106.23** Umzug `team` (703 Z., 8 Testdateien, 49 Tests) → `features/team`. · Umzug=team · Wer=Jan → AC-P106-5/6/7/8
 - [x] **T106.24** Umzug `browser` (704 Z., 3 Testdateien, 29 Tests) → `features/browser`. · Umzug=browser · Wer=Jan · Beleg: https://github.com/securesight-ai/AncientVoid/pull/881 @747ffb9d7b975b4fedd1ac089660c9e7e70c7999 07.12.2026 · Wer=Jan (Kreuzbeleg: PR kam von Kais Loop) → AC-P106-5/6/7/8
 - [x] **T106.25** Umzug `skills` (748 Z., 4 Testdateien, 30 Tests) → neues `features/skills`. · Umzug=skills · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/845 @95b90cd87b8aa45b400221169c9e79042081d606 (Mensch: Jan)
 - [ ] **T106.26** Umzug `dark-factory` (751 Z., 2 Testdateien, 29 Tests) → neues `features/dark-factory`; Ports für `entire`, `fabric`. · Umzug=dark-factory · Wer=Jan → AC-P106-5/6/7/8
-- [ ] **T106.27** Umzug `statistics` (828 Z., 8 Testdateien, 42 Tests) → `features/statistics`; Ports für `runs`. · Umzug=statistics · Wer=Jan → AC-P106-5/6/7/8
+- [x] **T106.27** Umzug `statistics` (828 Z., 8 Testdateien, 42 Tests) → `features/statistics`; Ports für `runs`. · Umzug=statistics · Wer=Jan → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/911
 - [ ] **T106.28** Umzug `swarm` (831 Z., 3 Testdateien, 48 Tests) → `features/swarm`. · Umzug=swarm · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.29** Umzug `scan` (925 Z., 5 Testdateien, 57 Tests) → `features/scan`; Ports für `approvals`. · Umzug=scan · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.30** Umzug `automations` (929 Z., 11 Testdateien, 78 Tests) → `features/automations`. · Umzug=automations · Wer=Jan → AC-P106-5/6/7/8
@@ -403,7 +403,7 @@ Lauf dort mit „wartet auf Mensch“.
 - [ ] **T106.44** Umzug `harness` (354 Z., 7 Testdateien, 24 Tests) → `features/harness`. · Umzug=harness → AC-P106-5/6/7/8
 - [ ] **T106.45** Umzug `entire` (441 Z., 2 Testdateien, 15 Tests) → `features/entire`. · Umzug=entire → AC-P106-5/6/7/8
 - [ ] **T106.46** Umzug `approvals` (449 Z., 5 Testdateien, 34 Tests) → `features/approvals`. · Umzug=approvals → AC-P106-5/6/7/8
-- [ ] **T106.47** Umzug `runs` (474 Z., 3 Testdateien, 15 Tests) → `features/runs`. · Umzug=runs → AC-P106-5/6/7/8
+- [x] **T106.47** Umzug `runs` (474 Z., 3 Testdateien, 15 Tests) → `features/runs`. · Umzug=runs → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/907
 - [ ] **T106.48** Umzug `access` (704 Z., 7 Testdateien, 25 Tests) → `features/access`; Ports für `notifications`. · Umzug=access → AC-P106-5/6/7/8
 - [ ] **T106.49** Umzug `forge` (770 Z., 2 Testdateien, 27 Tests) → `features/forge`. · Umzug=forge → AC-P106-5/6/7/8
 - [ ] **T106.50** Schnittplan `inference` (1.656 Z., 4 Testdateien, 42 Tests): Dateien → Schicht, Ports, Tabellen; Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11
