@@ -258,7 +258,8 @@ async function main(): Promise<void> {
     case "mockup": {
       // EPIC-P99 T99.8: lokal, liest das Projekt selbst — kein Hub, kein Token.
       const { mockupCommand } = await import("./mockups.ts");
-      process.exitCode = await mockupCommand(args);
+      const { wireMockups } = await import("../../hub/src/composition/mockups.ts");
+      process.exitCode = await mockupCommand(args, undefined, wireMockups().api);
       break;
     }
     case "player": {

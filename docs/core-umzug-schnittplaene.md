@@ -66,11 +66,22 @@ Nutzer sind die eigenen Routen (`features/mockups/presentation`), die heute aus
 | `components/rank.ts` | domain | Ranking, rein |
 | `components/shadcn-registry.ts` | application | Komponentenquelle über den Port `FetchLike` |
 | `render-check.ts` | application | Ablauf über den Port `BrowserLauncher` |
-| `components/net.ts` | infrastructure | `fetchJson` mit Prüfung der Registry-URL |
+| `components/net.ts` | application (Abweichung, s. u.) | `fetchJson` mit Prüfung der Registry-URL; kein `node:*`, nur URL und AbortController |
 | `components/local.ts`, `components/search.ts` | infrastructure | lesen Registries aus dem Dateisystem |
 | `store.ts`, `render.ts` | infrastructure | Mockup-Dateien lesen und schreiben, HTML mit CSP rendern |
 | `verify.ts` | infrastructure | liest und schreibt Prüfberichte; der Ablauf ruft domain (`runGates`) und `render.ts` |
 | `worktrees.ts` | infrastructure | `git worktree list` |
+
+Abweichung (Jan, 09.12.2026): `components/net.ts` zieht nach `application/` statt nach `infrastructure/`.
+Grund: `shadcn-registry.ts` (application) importiert `fetchJson` als Wert, und `application-ohne-infra`
+verbietet den Import aus `infrastructure/`. Ein Port löst das nicht, weil `components.test.ts`
+`createShadcnRegistrySource({ registries, fetch })` mit rohem `FetchLike` aufruft und Tests nur
+Importzeilen ändern dürfen. `net.ts` braucht kein `node:*`.
+
+Nachtrag zum Befund „Einziger Nutzer sind die eigenen Routen“: `hubctl mockup` (`apps/hubctl/src/mockups.ts`)
+nutzt elf Exporte. Er bekommt die Ablage über `MockupsApi` (`wireMockups().api` in `hubctl/cli.ts`);
+die reinen Funktionen `inventoryOf` und `inventoryLoss` importiert er aus `domain/polish.ts`.
+`isProjectPathAllowed` (workspace) wird als Methode der Fassade in der Composition gebunden.
 
 Ports: `FetchLike`, `BrowserLauncher` (bestehen schon). Tests: alle 6 nach
 `apps/hub/test/features/mockups/`; `gates.test.ts` liest Fixtures relativ zu

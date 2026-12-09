@@ -4,7 +4,5 @@ export * from "./modules/workspace/index.ts";
 export * from "./modules/access/index.ts";
 export * from "./modules/sessions/index.ts";
 export * from "./modules/discovery/index.ts";
-export * from "./modules/dark-factory/index.ts";
 export * from "./modules/fabric/index.ts";
 export * from "./modules/inference/index.ts";
-export * from "./modules/mockups/index.ts";
