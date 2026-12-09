@@ -4,8 +4,8 @@ import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { scanCodexSessions } from "../../../src/modules/discovery/codex.ts";
-import { scanHermesSessions } from "../../../src/modules/discovery/hermes.ts";
+import { scanCodexSessions } from "../../../../../packages/core/src/modules/discovery/codex.ts";
+import { scanHermesSessions } from "../../../../../packages/core/src/modules/discovery/hermes.ts";
 
 const fixtures = fileURLToPath(new URL("../../fixtures/discovery/", import.meta.url));
 const NOW = "2026-11-07T12:00:00.000Z";
