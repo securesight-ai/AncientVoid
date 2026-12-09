@@ -95,14 +95,27 @@
   zieht mit, Liste bleibt 92) und `check:knip` (22 Funde, weil die Flächen-Tür die
   Kern-Barrel-Fläche 1:1 nachbaute — Tür auf Genutztes gestutzt, fünf nur innerlich
   gebrauchte Exporte innenliegend). Lehre: der Umzug endet nicht mit dem Umzug.
-- **Gate-Flanke: BUG-0370** — `apps/hub/test/tutorial-schritte.test.ts` verliert im
-  Teardown (`ENOTEMPTY` im eigenen Temp-Ordner: `close()` ist zurück, der Rest-Flush
-  schreibt darunter weiter). Nachgewiesen im JUnit-Artefakt des Laufs 48353280221
-  (1 Fehler von 5080 Fällen, genau diese Datei), lokal dreimal grün. Fix:
-  `maxRetries`/`retryDelay` im Aufräumen, nach Nachbau des Wettlaufs gemessen (ohne
-  Wiederholung 12/12 `ENOTEMPTY`, mit 12/12 durch). Dasselbe Muster ohne Wiederholung
-  steht in 91 Testdateien — Sammel-Fix als eigene Aufgabe. Diagnose-Merke: Artefakte
-  eines *abgebrochenen* Laufs sind nicht ladbar (404); erst nach Abschluss hilft
+- **Gate-Flanke: BUG-0370 — gefunden, gemeldet, gefixt (PR #960).**
+  `apps/hub/test/tutorial-schritte.test.ts` verliert im Teardown: `ENOTEMPTY` im eigenen
+  Temp-Ordner, weil `app.close()` zurück ist, der Rest-Flush (Event-Store,
+  Session-Ordner) aber weiterschreibt. Belege: JUnit-Artefakt des Laufs 48353280221
+  (`gh run download <lauf> --name vitest-junit`, 1 Fehler von 5080 Fällen, genau diese
+  Datei), lokal dreimal `Tests 2 passed (2)`; Wettlauf nachgebaut — ohne Wiederholung
+  12/12 `ENOTEMPTY`, mit `maxRetries: 10, retryDelay: 100` 12/12 durch. Dasselbe Muster
+  ohne Wiederholung steht in 91 Testdateien; Sammel-Fix (gemeinsamer Aufräum-Helfer) ist
+  als eigene Aufgabe in der Akte.
+  **Zwei Lehren, die beim nächsten Mal Zeit sparen:** (1) `check:ids` verlangt je
+  Bug-Akte den **Frontmatter-Block** (`id`, `slug`, `status`, `severity`, `area`,
+  `instance`, `commit`, `epic`, `created`, `reporter`) **und** die **Indexzeile in
+  `bugs/README.md`** — die Datei allein reicht nicht, der Gate-Lauf 48367481292 fiel
+  genau darauf. Das `bug-report`-Skill beschreibt den Frontmatter nicht; nachziehen.
+  (2) **Worktree-Pfade sind eine echte Fehlerquelle:** Commit `6172cc84` (in #957)
+  kündigte Testdatei und Akte an, enthielt aber nur `PROGRESS.md` — die Änderungen
+  waren in einem anderen Arbeitsbaum gelandet. Beim Nachliefern stellte sich zudem
+  heraus, dass die dortige Testdatei von einem alten Stand stammte und die
+  Sessions-Flächen-Bindung von main zurückgedreht hätte; der Fix sitzt jetzt als
+  4+/1−-Diff auf main. Nach einem Push **die Dateiliste des Commits nachlesen**
+  (`git show --stat`), nicht nur seine Botschaft.
   `gh run download <lauf> --name vitest-junit`.
 - **Verlustregel für PROGRESS:** Einträge aus den scan-, automations- und team-Zweigen
   sind in den Merge-Konflikten dieser Zweige untergegangen (Konflikt jeweils auf main
