@@ -1,10 +1,9 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync, type Stats } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname } from "node:path";
 import { secretGuard, type AccessProblem, type AccessState, type SecretGuard } from "@ancientvoid/contracts";
+import { parseSecrets } from "../domain/secrets-file.ts";
 
 const MAX_BYTES = 256 * 1024;
-const LINE = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$/;
 /** The password inside `scheme://user:password@host`. */
 const URL_PASSWORD = /^[a-z][a-z0-9+.-]*:\/\/[^/\s:@]*:([^/\s@]+)@/i;
 
@@ -19,29 +18,6 @@ const TEMPLATE = `# AncientVoid — Zugänge (EPIC-P97, ADR-0137)
 # SERVER_SUDO_PASSWORD=
 # DATABASE_URL=
 `;
-
-export function secretsFilePath(configured?: string, env: NodeJS.ProcessEnv = process.env, home = homedir()): string {
-  if (configured) return resolve(configured.replace(/^~(?=[/\\]|$)/, home));
-  return join(env.XDG_CONFIG_HOME || join(home, ".config"), "ancientvoid", "secrets.env");
-}
-
-/** `NAME=value` lines; quotes around the whole value are not part of it. */
-export function parseSecrets(text: string): { entries: Map<string, string>; badLines: number[] } {
-  const entries = new Map<string, string>();
-  const badLines: number[] = [];
-  text.replace(/^\uFEFF/, "").split(/\r?\n/).forEach((line, index) => {
-    if (!line.trim() || line.trimStart().startsWith("#")) return;
-    const match = LINE.exec(line);
-    if (!match) {
-      badLines.push(index + 1);
-      return;
-    }
-    const raw = match[2]!.trim();
-    const quoted = raw.length >= 2 && (raw[0] === '"' || raw[0] === "'") && raw.endsWith(raw[0]);
-    entries.set(match[1]!, quoted ? raw.slice(1, -1) : raw);
-  });
-  return { entries, badLines };
-}
 
 export interface AccessFileOptions {
   path: string;

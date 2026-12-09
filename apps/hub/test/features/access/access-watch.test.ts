@@ -4,8 +4,9 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { NotificationDraft } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
-import { AccessWatch } from "../../../../../packages/core/src/modules/access/access-watch.ts";
-import { credentialNames, keyHasPassphrase, parseSshConfig, scanAccess } from "../../../../../packages/core/src/modules/access/inventory-scan.ts";
+import { AccessWatch } from "../../../src/features/access/application/access-watch.ts";
+import { credentialNames, keyHasPassphrase, parseSshConfig } from "../../../src/features/access/domain/inventory.ts";
+import { scanAccess } from "../../../src/features/access/infrastructure/inventory-scan.ts";
 
 
 /** Invented keys: only header and cipher name matter. */

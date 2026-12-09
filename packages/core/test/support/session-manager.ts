@@ -10,6 +10,9 @@ import { deriveTurnMetrics } from "../../../../apps/hub/src/features/runs/applic
 import { refuseSpec, refuseSteer } from "@ancientvoid/contracts";
 import { measureEvaluationPhase, readEvaluation } from "../../../../apps/hub/src/features/runs/application/evaluation.ts";
 import { TurnMetricStore } from "../../../../apps/hub/src/features/runs/application/turn-metric-store.ts";
+import { AccessNotices } from "../../../../apps/hub/src/features/access/application/access-notices.ts";
+import { accessHint } from "../../../../apps/hub/src/features/access/domain/access-hint.ts";
+import { secretHold } from "../../../../apps/hub/src/features/access/domain/secret-hold.ts";
 import {
   canonicalCheckout,
   CheckoutUnusableError,
@@ -27,8 +30,6 @@ import {
   ServiceSupervisor,
   WorkspaceRuntime,
   CheckoutLeaseStore,
-  AccessNotices,
-  accessHint,
   dedupeDiscovered,
   defaultOpencodeDataDir,
   filterDiscovered,
@@ -39,7 +40,6 @@ import {
 
 
   readOpenCodeMirrorDelta,
-  secretHold,
   type EventStore,
   type HubDatabase,
   type OperationsJournal,

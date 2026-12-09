@@ -1,11 +1,10 @@
-import { SecretHeldError } from "@ancientvoid/core";
 import { ActivityReport, AttachmentId, LOOP_ARG, LoopSpec, SaveDraftInput, WorkspaceMode, loopAdapterId, ToolPermissionRequest, type SteerInput } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import { DraftStore, isProjectPathAllowed, ensureProjectDir } from "@ancientvoid/core";
 import { getSessionDiff, getSessionFileHunks } from "../../../modules/session-diff.ts";
 import { ENV_VAR_NAME } from "@ancientvoid/contracts";
 import { z } from "zod";
-import { allowsSecrets, sendHold } from "./secret-hold.ts";
+import { allowsSecrets, isSecretHeld, sendHold } from "./secret-hold.ts";
 import type { RouteContext } from "../../../route-context.ts";
 
 const CreateSessionBody = z.object({
@@ -151,7 +150,7 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
       const record = await deps.session.create({ ...spec, ...(attachments ? { attachments } : {}) }, callerLabel(req) ?? undefined, { allowSecrets: allowsSecrets(req) });
       return reply.code(201).send({ ...record, hostId });
     } catch (err) {
-      if (err instanceof SecretHeldError) return sendHold(reply, err);
+      if (isSecretHeld(err)) return sendHold(reply, err);
       return reply.code(422).send({
         error: err instanceof Error ? err.message : "session creation failed",
       });
