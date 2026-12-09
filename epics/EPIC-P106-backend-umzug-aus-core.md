@@ -243,7 +243,11 @@ Gilt für jeden Lauf und jeden Auftrag aus diesem Epic.
 - **Eine Aufgabe, ein PR.** Du arbeitest die nächste offene Aufgabe ab, nicht
   mehr. Kein Vorgreifen auf spätere Module. Für P106 hat dieser Vertrag
   Vorrang vor den allgemeinen Merge-Regeln in AGENTS.md und `git-workflow`.
-  Nur ein Mensch mergt nach aktueller Freigabe durch die andere Person.
+  Ein Mensch merge-t eigene PRs selbst bei grünem `verify` (Beschluss 08.12.2026:
+  `main-gate` ohne `require_code_owner_review`); die andere Person gibt weiter frei,
+  wo Verträge, Pins oder Workflows berührt sind. Freigaben der anderen Seite dürfen
+  nicht entwertet werden; fehlt eine Freigabe, kehrt eine Seite die Autorschaft um
+  und trägt denselben Stand.
   T106.1 ist die Ausnahme zur PR-Zahl. Checker und Erstinventar gehen
   nacheinander in zwei PRs mit unabhängigen Freigaben ein.
 - **Fertig heißt:** `check:core-migration -- --moved <m>` grün, volle Suite
@@ -386,7 +390,7 @@ Lauf dort mit „wartet auf Mensch“.
   Zahlen: Kern-Module 20 → 19, Zeilen in packages/core/src/modules 36.637 → 35.350, Flaeche
   1.681 Zeilen (application 1.673, presentation 98 plus hub-swarm 8); composition/legacy.ts bleibt
   811 Zeilen, RouteDeps 55 Umzug=statistics · Wer=Jan → AC-P106-5/6/7/8
-- [ ] **T106.28** Umzug `swarm` (831 Z., 3 Testdateien, 48 Tests) → `features/swarm`. · Umzug=swarm · Wer=Jan → AC-P106-5/6/7/8
+- [x] **T106.28** Umzug `swarm` (831 Z., 3 Testdateien, 48 Tests) → `features/swarm`. · Umzug=swarm · Wer=Jan · Beleg: https://github.com/securesight-ai/AncientVoid/pull/918 @2b71344e05bde612c16cf5472f374ebd76bd9ed4 07.12.2026 · Gate: apps/hub/test/features/swarm 48 Faelle, modules/automations 36, server 63 (1 Skip), factory.integration 13 gruen; check:di, check:arch, check:knip, check:context, check:core-migration, check:max-lines, feature-cycles lautlos · Zahlen: packages/core/src netto −1043 Zeilen, RouteDeps 55 → AC-P106-5/6/7/8
 - [ ] **T106.29** Umzug `scan` (925 Z., 5 Testdateien, 57 Tests) → `features/scan`; Ports für `approvals`. · Umzug=scan · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.30** Umzug `automations` (929 Z., 11 Testdateien, 78 Tests) → `features/automations`. · Umzug=automations · Wer=Jan → AC-P106-5/6/7/8
 - [ ] **T106.31** Umzug `search` (951 Z., 5 Testdateien, 55 Tests) → `features/search`. · Umzug=search · Wer=Jan → AC-P106-5/6/7/8
@@ -414,7 +418,7 @@ Lauf dort mit „wartet auf Mensch“.
 - [x] **T106.49** Umzug `forge` (770 Z., 2 Testdateien, 27 Tests) → `features/forge`. · Umzug=forge → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/883 @a4cb124c46b716a9e9fb992b0803c9236f3fa30d
 - [ ] **T106.50** Schnittplan `inference` (1.656 Z., 4 Testdateien, 42 Tests): Dateien → Schicht, Ports, Tabellen; Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11
 - [ ] **T106.51** Umzug `inference` → `features/inference` laut Schnittplan. · Umzug=inference · Deps=Mensch:M4-inference → AC-P106-5/6/7/8
-- [ ] **T106.52** Schnittplan `fabric` (9.166 Z., 16 Testdateien, 113 Tests): Dateien → Schicht, Ports, Aufteilung in die drei Teile unten; Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11
+- [x] **T106.52** Schnittplan `fabric` (9.166 Z., 16 Testdateien, 113 Tests): Dateien → Schicht, Ports, Aufteilung in die drei Teile unten; Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11 Beleg: https://github.com/securesight-ai/AncientVoid/pull/962 @e7cc674144fa38d610dfe8fd0514fc6d97015f58
 - [ ] **T106.53** Umzug `fabric` Teil 1 laut Schnittplan (domain und application). · Deps=Mensch:M4-fabric → AC-P106-6/7/8
 - [ ] **T106.54** Umzug `fabric` Teil 2 laut Schnittplan (infrastructure). → AC-P106-6/7/8
 - [ ] **T106.55** Umzug `fabric` Teil 3: presentation, Composition, Tests, Quelle löschen → `features/fabric`. · Umzug=fabric → AC-P106-5/6/7/8
@@ -450,7 +454,7 @@ Lauf dort mit „wartet auf Mensch“.
 #### Welle 3
 
 - [x] **T106.56** Umzug `notifications` (307 Z., 2 Testdateien, 19 Tests) → `features/notifications`. · Umzug=notifications → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/888 @bf42371d01a69c30ad4eaf6ab24320a6632c468b
-- [ ] **T106.57** Umzug `code` (1.412 Z., 10 Testdateien, 54 Tests) → `features/code`; Ports für `attachments`. · Umzug=code → AC-P106-5/6/7/8
+- [x] **T106.57** Umzug `code` (1.412 Z., 10 Testdateien, 54 Tests) → `features/code`; Ports für `attachments` (Regel 3: dokumentierte Kopie statt Port). · Umzug=code → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/957 @0ade39c7d4897b53f88ab65d6e4eedcdae5d29a6
 
 #### Welle 4
 
@@ -458,7 +462,7 @@ Lauf dort mit „wartet auf Mensch“.
 
 ### Stufe 4 — sessions
 
-- [ ] **T106.59** Schnittplan `sessions` (7.191 Z., 45 Testdateien, 277 Tests): Zuordnung dessen, was heute schon in `packages/core/src/modules/sessions/{domain,application,infrastructure}` liegt; Use-Case-Gruppen nach P101 3.5; `EventStore` aus `core/platform`; Abbau der Kette `SessionManagerRuntime` → `SessionManagerWorkspace` → `SessionsService`. Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11
+- [x] **T106.59** Schnittplan `sessions` (7.191 Z., 45 Testdateien, 277 Tests): Zuordnung dessen, was heute schon in `packages/core/src/modules/sessions/{domain,application,infrastructure}` liegt; Use-Case-Gruppen nach P101 3.5; `EventStore` aus `core/platform`; Abbau der Kette `SessionManagerRuntime` → `SessionManagerWorkspace` → `SessionsService`. Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11 Beleg: https://github.com/securesight-ai/AncientVoid/pull/962 @e7cc674144fa38d610dfe8fd0514fc6d97015f58
 - [ ] **T106.60** sessions domain nach `features/sessions/domain` laut Schnittplan. · Deps=Mensch:M4-sessions → AC-P106-6/7/8/9
 - [ ] **T106.61** sessions application, erste Gruppen: Abfragen, Lebenszyklus, Steuerung. → AC-P106-6/7/8/9
 - [ ] **T106.62** sessions application, übrige Gruppen: Freigaben, Arbeitsplatz, Ereignisse, Wiederherstellung. → AC-P106-6/7/8/9

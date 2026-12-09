@@ -3,9 +3,11 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { join } from "node:path";
 import type { TLSSocket } from "node:tls";
 import {
-  checkCode, newPairingWindow, pairingComplete, parseTeamInviteText, spkiSha256Hex, teamInviteHash,
-  type PairingWindow, type TeamTlsMaterial,
-} from "@ancientvoid/core";
+  checkCode, newPairingWindow, pairingComplete, parseTeamInviteText, teamInviteHash,
+  type PairingWindow,
+} from "../application/pairing.ts";
+import { spkiSha256Hex } from "../application/identity.ts";
+import type { TeamTlsMaterial } from "../application/link.ts";
 import type { TeamInviteData, TeamPeerPin } from "@ancientvoid/contracts";
 import { sendPairingConfirm, startPairingServer, joinOverPairing, type PairingServer } from "./pairing-server.ts";
 

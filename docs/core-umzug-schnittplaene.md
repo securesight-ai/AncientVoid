@@ -50,6 +50,8 @@ Dieser Stand deckt `devices`, `discovery`, `mockups`, `workspace` und `inference
 | discovery | 1.719 Z., 8 Testdateien | mittel: viele Scanner, Pfadhilfen aus platform | −1 (`claudeLive`) | `codex-hermes.test.ts` | frei |
 | inference | 1.656 Z., 4 Testdateien | mittel: kein I/O, aber zwei core-Module importieren es | −1 (`inference`) | – | nach gatekeeper und media |
 | workspace | 2.281 Z., 21 Testdateien | groß: 5 Tabellen, viele Nutzer in Features und hubctl | −1 (`mainSync`) | – | zuletzt, in drei PRs |
+| fabric | 9.139 Z., 16 Testdateien | mittel: 21 von 27 Dateien sind rein; Fläche existiert schon | −1 (`fabric`) | – | drei PRs, vor `dark-factory` |
+| sessions | 7.483 Z., 45 Testdateien | groß: Kette aus drei Managern, 40 Testdateien ohne `testChanges` | −2 (`session`, `sessionAuth`) | – | fünf PRs, zuletzt |
 
 ## mockups (T106.38 → T106.39)
 
@@ -175,6 +177,105 @@ Risiko: Arbeitsort und Lease überleben einen Hub-Neustart (K7,
 `e2e/specs/session-workspace-mode.spec.ts`); das Verhalten darf sich nicht ändern.
 `hubctl` ist ein Einstiegspunkt (D3) und bindet selbst.
 
+## fabric (T106.52 → T106.53, T106.54, T106.55)
+
+9.139 Zeilen in 27 Dateien, 16 Testdateien, 113 Tests (gemessen am Kopf dieser Datei).
+**Ziel ist die bestehende Fläche:** `apps/hub/src/features/fabric/` enthält schon
+`presentation/fabric.routes.ts` (50 Z.). Der Umzug führt zwei Hälften zusammen, es entsteht
+keine neue Fläche.
+
+Ausgangslage (gemessen):
+
+- **21 von 27 Dateien sind rein** (kein `node:`). Nur `store.ts` (fs, path),
+  `harness-emission-fs.ts` (fs, crypto, path), `fingerprint-registry.ts` (crypto),
+  `isolation-spike.ts` (child_process, util), `qualification-e2e.ts` (fs, path) und
+  `qualification-fixture.ts` (child_process, crypto, fs, path, url) greifen nach außen.
+- **Eine Kante aus dem Kern:** `modules/dark-factory/factory.ts` importiert
+  `buildSingleFactoryPlan`, `migrateLegacyDarkMerge`, `shadowAllowsMerge` und
+  `SingleFactoryPlan`. **Reihenfolge:** fabric Teil 1 vor `dark-factory` (T106.26) —
+  sonst importiert core ein Feature. dark-factory bekommt die drei Funktionen als Hafen
+  aus `composition/dark-factory.ts`.
+- **Hub-Nutzer:** `composition/legacy.ts` (Bau von `FabricService`, Produzenten,
+  `IntegrationController`), `routes.ts`, `route-context.ts` (`RouteDeps.fabric`), `app.ts`.
+- **Tabellen: keine.** Fabric-Zustand liegt als JSON unter `<dataDir>/fabric`
+  (`FabricService(root)`). Die Übergangsregel „Migrationen bleiben bis T106.65 in
+  `core/platform/db.ts`" greift hier nicht; ein Db-Hafen ist nicht nötig.
+- **max-lines:** zehn Ausnamen ziehen mit dem Pfad um und die Liste wächst nicht —
+  `entire-adapter.ts` 745, `plan-patch-validator.ts` 609, `harness-hooks.ts` 545,
+  `isolation-spike.ts` 499, `harness-emission-fs.ts` 436, `project-runtime.ts` 431,
+  `fingerprint-registry.ts` 430, `integration-controller.ts` 413, dazu die Test-Ausnahmen
+  `schemas.test.ts` 1130 und `integration.test.ts` 515.
+
+| Datei | Schicht | Begründung |
+|---|---|---|
+| `dag.ts` 75, `ownership.ts` 47, `shadow.ts` 356, `planner.ts` 224, `budget-ledger.ts` 178, `admission.ts` 282, `release-gate.ts` 255, `merge-queue.ts` 149, `reconciler.ts` 134, `evidence-index.ts` 88, `single-factory.ts` 214, `plan-patch-validator.ts` 609, `observability.ts` 217 | domain | Entscheidungen und Formen, rein: Aufnahmeprüfung, Merge-Bremsen, Planbau, Ansicht aus Daten |
+| `service.ts` 119, `project-runtime.ts` 431, `integration-controller.ts` 413, `evidence-producer.ts` 399, `learning-producer.ts` 318, `harness-hooks.ts` 545, `entire-adapter.ts` 745 | application | Abläufe über Häfen: Store, Entire-Verbindung, Uhr, Logger sind bereits Deps |
+| `store.ts` 149, `harness-emission-fs.ts` 436, `fingerprint-registry.ts` 430, `isolation-spike.ts` 499 | infrastructure | Datei-, Krypto- und Prozesszugriff |
+| `qualification-e2e.ts` 1316, `qualification-fixture.ts` 269 | **kein Produktcode** | Abnahme-Treiber und Fixture-Bau. Gemessen: die Exporte `runQualificationE2E` und `formatQualificationE2EReportMarkdown` finden im Hub **keinen** Nutzer, nur `fabric/index.ts` und `packages/core/test/modules/fabric/qualification-e2e.test.ts`. Vor dem Umzug nach `apps/hub/test/features/fabric/support/` — das nimmt der Fläche 1.585 Zeilen. Gegenprüfen mit knip: der Kern-Barrel ist Einstiegspunkt und versteckt solche Funde |
+
+**Häfen (neu, alle in `application/ports.ts`):** `FabricStore` (JSON lesen/schreiben unter
+`<dataDir>/fabric`), `FabricEntire` (Entire-Verknüpfung, Typen aus `@ancientvoid/contracts`),
+`FabricHash` (fingerprint), `FabricClock` (`now`), `FabricLog`. Kein Db-Hafen.
+
+**Fassade:** `application/api.ts` mit genau dem, was `fabric.routes.ts` und `legacy.ts` heute
+aus dem Kern ziehen (Projektliste, Projektansicht, Soft-Stop/Resume, Sync-Fang).
+`RouteDeps.fabric` entfällt; `composition/fabric.ts` übernimmt den Bau aus `legacy.ts`
+(Aufgabe T106.55).
+
+**PR-Schnitt (die drei Teile der Aufgabe):**
+1. T106.53 — domain (13 Dateien, 2.828 Z.) und application (7 Dateien, 2.970 Z.), noch ohne
+   Routen; Kern bleibt Importziel für dark-factory.
+2. T106.54 — infrastructure (4 Dateien, 1.514 Z.) mit den vier Häfen.
+3. T106.55 — presentation zusammenführen, `composition/fabric.ts`, 16 Testdateien nach
+   `apps/hub/test/features/fabric/`, zwei Teststützen in `test/features/fabric/support/`,
+   Quelle und Barrel-Ausgabe löschen.
+
+## sessions (T106.59 → T106.60 bis T106.64)
+
+7.483 Zeilen in 37 Dateien (Epik-Zahl 7.191 war der Stand beim Schreiben), 45 Testdateien,
+277 Tests. Das Modul ist **teilweise schon geschichtet** — `domain/`, `application/`,
+`infrastructure/` existieren innerhalb von `packages/core/src/modules/sessions/`. Der Plan
+sagt deshalb zweierlei: was unverändert die Schicht behält, und was die **Kette** ist, die
+weg muss.
+
+**Die Kette (4.246 Z., der Grund für T106.64):** `session-manager.ts` (Fassade) baut
+`SessionManagerRuntime` (1.561 Z.) → `SessionManagerWorkspace` (1.181 Z.) →
+`SessionManagerLifecycle` (1.504 Z.). Drei Klassen, dieselbe Datenbank, ein Objekt als
+`RouteDeps.session`. Ziel: keine Kette, sondern **Use-Case-Gruppen** in `application/`
+(P101 Abschnitt 3.5), jede Gruppe eine Datei mit ihren eigenen Ports, eine gemeinsame
+Fassade `application/api.ts` für die Routen.
+
+| Gruppe | Dateien heute | Wohin |
+|---|---|---|
+| Abfragen, Ansicht, Suche | `application/session-queries.ts` 150, `session-row.ts` 202 | application (T106.61) |
+| Lebenszyklus (start, stop, archive, refresh) | `session-manager-lifecycle.ts` 1504, `application/session-lifecycle.ts` 129 | application, in drei bis vier Dateien geschnitten (T106.61) |
+| Steuerung (lenken, Eingaben, Queue) | `application/steer-session.ts`, `domain/session-queue.ts` 123, `session-queue.ts` 105 | application + domain; die Hülle mit `HubDatabase` nach infrastructure (T106.62) |
+| Freigaben und Werkzeuge | `approval-flow.ts` 307, `tool-permissions.ts` 190, `application/session-approvals.ts` | application (T106.62) |
+| Arbeitsplatz und Übergabe | `application/session-workplace.ts`, `application/workspace-ports.ts` 179, `domain/handover.ts` 108 | application (T106.62) |
+| Ereignisse, Aktivität, Unterbrechung | `application/session-events.ts` 99, `session-activity.ts` 88, `session-interruption.ts` 98 | application (T106.62) |
+| Wiederherstellung | `application/recover-sessions.ts`, `session-recovery.ts` 83, `application/index.ts` | application (T106.62) |
+| Reine Regeln | `domain/session-state.ts` 316, `domain/budget-guard.ts` 118, `domain/token-totals.ts` 114, `domain/session-title.ts` 22, `domain/clock.ts` | domain, unverändert (T106.60) |
+| persistierte Zustände | `infrastructure/sqlite-session-repository.ts` | infrastructure (T106.63) |
+| **reine Re-Export-Hülsen** | `budget-guard.ts` 1, `token-totals.ts` 1, `session-state.ts` 34, `session-title.ts` 50 | löschen, Verbraucher direkt an die domain-Datei binden |
+
+**Häfen, die sessions aus `core/platform` braucht:** `HubDatabase` (Typ und Griff), `EventStore`,
+`Clock`, `IdFactory`, Logger. Nach Muster identity: die **eine** Hub-Datenbank bleibt in der
+Composition und kommt als Hafen; `EventStore` wird Hafen (emit/read). M5
+(`apps/hub/src/shared/logging`, Mensch) blockiert **nicht** diese Umzüge, sondern T106.65.
+**Tabellen:** sessions besitzt Tabellen (Session-Zeilen, Queues). Ihre Migrationen bleiben bis
+T106.65 in `core/platform/db.ts`; das Feature greift über den Db-Hafen zu (Übergangsregel
+3.6 Punkt 3).
+
+**`RouteDeps` nach T106.64:** `session`, `sessionAuth` und `sessionsFeature` entfallen; die
+Routen bekommen `application/api.ts` über `wireSessions().registerRoutes(app, …)`. Andere
+Flächen, die sessions nutzen, bekommen den Dienst als Parameter ihrer Registrierung.
+
+**Was wirklich blockt (gemessen, nicht gefühlt):** 40 der 45 eingefrorenen Testdateien von
+sessions stimmen in ihrem Inhalt (ohne Importzeilen) **nicht** mit ihrem Snapshot in
+`.core-migration.json` überein — sie sind nach dem Einfrieren (`1088bbeb`) geändert worden,
+ohne dass ein Eintrag in `testChanges` folgte. Ohne diese Einträge (nur ein Mensch darf sie
+setzen) ist Regel 6 für sessions nicht erfüllbar, egal wie der Schnittplan aussieht.
+
 ## Freigabe (M4)
 
 Je Modul hakt ein Mensch ab und trägt `freigegeben:` in die Umzugsaufgabe ein.
@@ -184,3 +285,5 @@ Je Modul hakt ein Mensch ab und trägt `freigegeben:` in die Umzugsaufgabe ein.
 - [ ] discovery — T106.37
 - [ ] inference — T106.51 (Reihenfolge beachten)
 - [ ] workspace — T106.41 (drei PRs)
+- [ ] fabric — T106.53 (drei PRs)
+- [ ] sessions — T106.60 (fünf PRs)

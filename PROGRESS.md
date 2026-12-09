@@ -1,5 +1,161 @@
 # PROGRESS — AncientVoid (Lagebericht)
 
+## 09.12.2026 abends — Welle 3: die zwei fehlenden Schnittpläne, Testdrift neu gemessen
+
+- **Gemergt:** #962 `e7cc6741` — Schnittpläne **fabric** (T106.52) und **sessions**
+  (T106.59) in `docs/core-umzug-schnittplaene.md`, je eine Zeile im Überblick, beide
+  M4-Häkchen, plus BUG-0368-Nachtrag. #963 `d3c8af10` — Skill `bug-report` nennt jetzt die
+  elf Frontmatter-Felder, das Format der Indexzeile und ihren Nachweis
+  (`npm run check:ids`) im Anlage-Lauf. Beide über Auto-Merge auf `verify`; Doku und Skill,
+  keine Tests. T106.52/T106.59 sind in der Epics-Checkliste mit 40-stelligem Beleg abgehakt,
+  `check:epics` lautlos.
+- **Warum das die Strecke öffnet:** fabric und sessions sind zusammen **16.622 der 28.276
+  Zeilen**, die noch in `packages/core/src/modules` liegen (59 Prozent). Für beide fehlte
+  jede Vorlage — ohne Plan konnte niemand M4 freigeben.
+- **Neuer Befund in fabric:** `qualification-e2e.ts` (1.316 Z.) und
+  `qualification-fixture.ts` (269 Z.) sind **kein Produktcode**. Gemessen: die Exporte
+  `runQualificationE2E` und `formatQualificationE2EReportMarkdown` haben im Hub keinen
+  einzigen Nutzer, nur `fabric/index.ts` und der eigenen Test. 1.585 Zeilen gehören in den
+  Testschatz; der Kern-Barrel versteckt sie vor knip, weil er Einstiegspunkt ist.
+  Nebenbefund: Die Zielfläche existiert bereits (`features/fabric/presentation/
+  fabric.routes.ts`, 50 Z.) — der Umzug führt zwei Hälften zusammen. Reihenfolge:
+  fabric Teil 1 **vor** `dark-factory` (T106.26), sonst importiert core ein Feature.
+- **BUG-0368 ausgemessen (war zu klein gemeldet):** nicht vier, sondern **neun der zehn**
+  Kernmodule betreffen abweichende eingefrorene Testdateien — **66 Dateien** insgesamt
+  (sessions 40, workspace 11, access 5, inference 3, devices 2, media 2, discovery/fabric/
+  mockups je 1, dark-factory 0). Billigster Hebel: je ein `testChanges`-Eintrag für
+  `discovery/dedupe.test.ts`, `fabric/fabric.routes.test.ts` und
+  `mockups/mockups.integration.test.ts` macht 12.831 Zeilen regel-6-fähig.
+- **Lage danach (gemessen):** `packages/core/src/modules` 10 Module, 28.276 Zeilen;
+  `packages/core/src` gesamt 30.750; `composition/legacy.ts` 720; `RouteDeps` 50 Felder.
+- **Entscheidungen, die jetzt einen Menschen brauchen (Vertrag 3.5):** M4-Freigabe für
+  fabric (T106.53–55, drei PRs) und sessions (T106.60–64, fünf PRs); `testChanges`-Nachträge
+  für BUG-0368 (66 Dateien) und BUG-0369 (Hafen im Konstruktor: `factory`, `media`,
+  `inference-queue`, `voice-mesh`, `session-watch`, `secrets-file`). Agentisch ist kein
+  Umzug mehr frei: `dark-factory` folgt sequentiell nach fabric Teil 1, die übrigen
+  Kandidaten hängen an M4.
+
+## 09.12.2026 nachmittags — Welle 2: `code` verlässt den Kern, zwei Sperren gemeldet
+
+- **Gemergt bzw. gestellt:** #956 BUG-0368 (gemergt 16:24 UTC) und #957 `code`
+  (T106.57, Auto-Merge auf `verify`). Messzahlen nach dem Umzug: Kern
+  **32.320 → 30.908 Zeilen**, Module **11 → 10**, Kanten 2/34, Feature-Dateien mit
+  Kern-Import 14/60, `composition/legacy.ts` unverändert 720, RouteDeps 50.
+  `check:core-migration -- --moved code` erfüllt Regeln 1–6; `check:arch`, `check:di`
+  (D4/D5/D9), `lint`, `typecheck`, `check:context`, `check:epics` lautlos.
+  Gezielt grün: `code.routes.test.ts` 5 (darin die 422 außerhalb der Projektwurzeln —
+  belegt die neue Hafenbindung), `explorer.routes.test.ts` 4, `code.test.ts` 14,
+  `formats.test.ts` 3 (deckt die `officeText`-Kopie), `diagnostics.routes.test.ts` 6,
+  `diagnostics.test.ts` 13, `attachments-byte-paritaet.test.ts` 6,
+  `artifacts-save.integration.test.ts` 4.
+- **Neue Befunde, beide brauchen einen Menschen:** BUG-0368 — vier eingefrorene
+  Testdateien (`access-watch`, `device-setup`, `pforte`, `media`) weichen seit den
+  Umzügen vom 07.12. von main ab und sind nicht in `testChanges` freigeschaltet;
+  damit melden `access`, `devices`, `inference`, `media` Regel 6 für immer rot.
+  BUG-0369 — `dark-factory` ist technisch fertig (Hafen `DarkFabric` statt
+  Fabric-Import), aber der eigene Test baut `new DarkFactory(...)` und verlangt den
+  Fabric-Plan: schon die Hafen-Zeile wirft den Abdruck raus
+  (`f6d05cb669 → 0f4c5bd273`, gemessen mit `withoutImports`/`digest`).
+- **Lage danach (gemessen am Epic, nicht gefühlt):** alle noch offenen M3-Umzüge
+  hängen an einem Tor — `discovery`, `devices`, `mockups`, `workspace`, `inference`
+  und `fabric` Teil 1 tragen `Deps=Mensch:M4-<modul>`; `access`, `media`,
+  `dark-factory` brauchen die `testChanges`-Entscheidung der CODEOWNERS. Agentisch
+  frei ist nichts mehr; `code` war der letzte saubere Block.
+- **CI-Flake, nicht als Pass verbucht:** auf dem reinen Doku-PR #956 war `verify` rot
+  durch `packages/core/test/modules/sessions/recovery-parallel.test.ts`
+  („recoverAll arbeitet parallel“, Zeitfall). Einmal neu gestartet, dann grün; der
+  Fall gehört in die Familie der Zeit-Tests (BUG-0366/0367).
+
+## 09.12.2026 — P106-Kette gelandet: swarm, scan, automations, team in main; Gate gelockert
+
+- **Gemergt (Merge-Commits in main):** #918 swarm `17b8c800`, #926 scan `2a5c58f4`,
+  #929 automations `72df9570`, #912 team `bd5329f6`. Stand danach: Kern-Module
+  17 → **11**, `apps/hub/src/composition/legacy.ts` 784 → **720 Zeilen**. Am neuen
+  main-Kopf lautlos: `check:arch`, `check:arch-ratchet`, `check:di`,
+  `check:max-lines`, `check:feature-cycles`, `check:core-migration`, `check:epics`,
+  `check:context`, `check:skills`, `check:commits`. Prüfbelege je Glied (sechs
+  Dimensionen, Gate 0–E, Messzahlen) stehen auf den vier PRs.
+- **Gate gelockert und gelebt:** Ruleset `main-gate` ohne `require_code_owner_review`
+  (Patch von `SiLenTTz`, 15:18 UTC). Nachgeprüft: Required Check bleibt `verify`,
+  dazu `non_fast_forward`, `deletion`, als Merge-Typ nur Merge-Commit. Seitdem
+  mergen beide Seiten eigene PRs bei grünem `verify` — zuerst #950/#952/#954 ohne
+  Owner-Pfad, dann die Kette. Regel steht in `AGENTS.md`, `docs/ci-runbook.md`,
+  `git-workflow`-Skill und EPIC-P106 Vertrag 3.5 (PRs #952, #953).
+- **Die Lehre aus der Blockade, jetzt Regel:** vier Freigaben auf #918 waren binnen
+  zwei Sekunden als `review_dismissed` mit Akteur `SiLenTTz` entwertet; zusammen mit
+  GitHub's Block der eigenen Freigabe war niemand mehr freigabefähig. Neu:
+  **fremde Freigaben nicht entwerten**; ist eine Freigabe nicht erreichbar, kehrt
+  eine Seite die Autorschaft um — so getragen durch #949 (gleiche Commits, gilt als
+  gemergt, weil die Aufgaben-PRs landeten).
+- **Offener Nachzug (nicht blockierend):** `node:*`, Netz- und TLS-Zugriff bleibt in
+  `application/` bei swarm (`store.ts`, `coordinator.ts`), scan (`journal.ts`,
+  `service.ts`, `fetch` in `backend.ts`/`backend-artex.ts`), automations (`fs`,
+  `crypto`) und team (`net`, `tls`, `dns`); `infrastructure/` fehlt in swarm, scan
+  und automations. Ein Nachzug-PR für alle fünf Flächen (auch `graph`). Freie
+  P106-Flächen danach: `tasks`, `usage`, `prompt`, `devices`, `webchat`.
+- **Fällig:** #939 (`@types/node` 22 → 26) bleibt rot in `verify` durch
+  `packages/core/src/modules/devices/device-service.ts(78,37) TS2352`; Fix vor der
+  Freigabe. Und: Git-Identität auf Kais Rechner ist `Jan Pfrommer
+  <18572085+SiLenTTz@users.noreply.github.com>` — beide Seiten committen unter Jans
+  Konto, während die PR-Autoren gemischt sind; unified stellen, bevor
+  Review-Regeln wieder Personensachen prüfen. Der Haupt-Worktree
+  `/home/kaib/repos/AncientVoid` war mitten in der Arbeit 26 Commits hinter
+  `origin/main` — dort nicht bauen oder committen.
+
+**Nachmittag/Abend 09.12.2026 (derselbe Abschnitt):**
+
+- **BUG-0367 und BUG-0366 sind gemergt** (#955 `7d2787c8`, #956 `1becbf0b`): Timeout-
+  Fälle im Parallel-Gate und die drei Flanken der Doku-Autoren-Wächter. Damit ist
+  `test:fast` auf main wieder grün.
+- **Die Sperre beim Umziehen ist der Test-Änderungs-Riegel, nicht der Code.** Regel 6
+  vergleicht jeden Test mit einem Snapshot *und* verlangt in `testChanges` je Datei die
+  Begründung. Zwei echte Lücken, gemeldet und dokumentiert: **BUG-0368** (#956, gemergt)
+  — die Snapshots von `access-watch`, `device-setup`, `pforte`, `media` haben die
+  `porten(...)`-Ergänzung vom 01.12. nie bekommen, weil die Dateien beim Eintrag noch
+  nicht existierten: die Umzüge `access`, `devices`, `inference`, `media` sind dauerhaft
+  blockiert. **BUG-0369** (#958, gemergt) — Eigen-Tests bauen ihre Module mit dem
+  Konstruktor statt `CoreDeps`: `factory.test.ts`, `media.test.ts`,
+  `inference-queue.test.ts`, `voice-mesh.test.ts`, `session-watch.test.ts`,
+  `secrets-file.test.ts` (Seiteneffekt: auch `inference` und `voice` blockiert).
+  Nachtragen kann das nur ein Mensch in `.core-migration.json`.
+- **T106.57 `code` ist umgezogen (PR #957, Messzahlen im Abschnitt oben).** Die
+  Präsentation bleibt **eine** Datei: `code.routes.ts` hält die eingefrorenen 422
+  Zeilen mit einzeiligem Import und Hafenbindung direkt in der Abfragezeile — die
+  angedachte Teilung in `explorer.routes.ts` ist nicht gebaut worden. Neu in der
+  Composition ist `composition/code.ts` (13 Z., `codeSurface` für `artifacts` und
+  `diagnostics`); ein `registerCodeFeature` gibt es nicht. Im Kern bleiben
+  `containedFile`, `desktopEnv`, `CODE_SEARCH_EXCLUDES`, `parseTestResults`
+  ( Adapter ), `zipStore` und `normalizeTsPath` ( Fabric ). Zwei Wächter-
+  Fundstellen korrigiert: `check:max-lines` (der Ausnahme-Pfad von `explorer.ts`
+  zieht mit, Liste bleibt 92) und `check:knip` (22 Funde, weil die Flächen-Tür die
+  Kern-Barrel-Fläche 1:1 nachbaute — Tür auf Genutztes gestutzt, fünf nur innerlich
+  gebrauchte Exporte innenliegend). Lehre: der Umzug endet nicht mit dem Umzug.
+- **Gate-Flanke: BUG-0370 — gefunden, gemeldet, gefixt (PR #960).**
+  `apps/hub/test/tutorial-schritte.test.ts` verliert im Teardown: `ENOTEMPTY` im eigenen
+  Temp-Ordner, weil `app.close()` zurück ist, der Rest-Flush (Event-Store,
+  Session-Ordner) aber weiterschreibt. Belege: JUnit-Artefakt des Laufs 48353280221
+  (`gh run download <lauf> --name vitest-junit`, 1 Fehler von 5080 Fällen, genau diese
+  Datei), lokal dreimal `Tests 2 passed (2)`; Wettlauf nachgebaut — ohne Wiederholung
+  12/12 `ENOTEMPTY`, mit `maxRetries: 10, retryDelay: 100` 12/12 durch. Dasselbe Muster
+  ohne Wiederholung steht in 91 Testdateien; Sammel-Fix (gemeinsamer Aufräum-Helfer) ist
+  als eigene Aufgabe in der Akte.
+  **Zwei Lehren, die beim nächsten Mal Zeit sparen:** (1) `check:ids` verlangt je
+  Bug-Akte den **Frontmatter-Block** (`id`, `slug`, `status`, `severity`, `area`,
+  `instance`, `commit`, `epic`, `created`, `reporter`) **und** die **Indexzeile in
+  `bugs/README.md`** — die Datei allein reicht nicht, der Gate-Lauf 48367481292 fiel
+  genau darauf. Das `bug-report`-Skill beschreibt den Frontmatter nicht; nachziehen.
+  (2) **Worktree-Pfade sind eine echte Fehlerquelle:** Commit `6172cc84` (in #957)
+  kündigte Testdatei und Akte an, enthielt aber nur `PROGRESS.md` — die Änderungen
+  waren in einem anderen Arbeitsbaum gelandet. Beim Nachliefern stellte sich zudem
+  heraus, dass die dortige Testdatei von einem alten Stand stammte und die
+  Sessions-Flächen-Bindung von main zurückgedreht hätte; der Fix sitzt jetzt als
+  4+/1−-Diff auf main. Nach einem Push **die Dateiliste des Commits nachlesen**
+  (`git show --stat`), nicht nur seine Botschaft.
+  `gh run download <lauf> --name vitest-junit`.
+- **Verlustregel für PROGRESS:** Einträge aus den scan-, automations- und team-Zweigen
+  sind in den Merge-Konflikten dieser Zweige untergegangen (Konflikt jeweils auf main
+  gelöst). Nach einem Merge, der PROGRESS berührt, **nachprüfen, dass die Einträge in
+  main stehen** — sonst schreibt die nächste Sitzung gegen eine veraltete Lage.
 ## 08.12.2026 — Jans Kette halbiert: vier PRs gemergt, swarm hängt an Dismissals von seiner eigenen Seite
 
 - **Gemergt (Merge-Commits in main):** #935 Bug-Akten BUG-0366/0367 `ff14fa8427` (direkt, kein

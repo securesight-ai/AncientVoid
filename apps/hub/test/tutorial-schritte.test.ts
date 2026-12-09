@@ -76,7 +76,10 @@ describe("Tutorial erste Schritte — ausführbare Blöcke", () => {
 
   afterAll(async () => {
     await app.close().catch(() => undefined);
-    await rm(dir, { recursive: true, force: true });
+    // close() ist zurück, der Rest-Flush nicht: Session-Ordner werden noch beschrieben,
+    // und das rekursive Löschen läuft auf ENOTEMPTY (BUG-0370). Nur das Aufräumen
+    // wiederholt, ein echter Prüffehler bleibt rot.
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("alle tutorial-step-Befehle laufen und liefern die erwartete Ausgabe", async () => {

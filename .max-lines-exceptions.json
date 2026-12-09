@@ -220,7 +220,7 @@
     "lines": 541
   },
   {
-    "path": "packages/core/src/modules/code/explorer.ts",
+    "path": "apps/hub/src/features/code/infrastructure/explorer.ts",
     "lines": 583
   },
   {
@@ -276,7 +276,7 @@
     "lines": 714
   },
   {
-    "path": "packages/core/src/modules/scan/service.ts",
+    "path": "apps/hub/src/features/scan/application/service.ts",
     "lines": 511
   },
   {
@@ -336,7 +336,7 @@
     "lines": 455
   },
   {
-    "path": "packages/core/test/modules/swarm/swarm.test.ts",
+    "path": "apps/hub/test/features/swarm/swarm.test.ts",
     "lines": 703
   },
   {

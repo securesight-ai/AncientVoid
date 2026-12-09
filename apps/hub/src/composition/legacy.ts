@@ -3,24 +3,23 @@
  * Heutiger Boot-Körper — schrumpft, sobald Features eigene composition/<f>.ts haben.
  * main.ts ruft wireLegacy() + startAll/stopAll; kein Verhalten geändert.
  */
-import { loadOrCreateTeamIdentity, teamListenBindAddress, ScanService } from "@ancientvoid/core";
+import { wireTeam } from "./team.ts";
+import { wireScan } from "./scan.ts";
 import { wireDesktop } from "./desktop.ts";
 import { wireSearch } from "./search.ts";
 import { wireMedia } from "./media.ts";
 import { wireGatekeeper } from "./gatekeeper.ts";
 import { BrokerLink } from "../features/access/presentation/broker-link.ts";
-import { createHubSwarm } from "../features/swarm/presentation/index.ts";
-import { startTeamListener, type TeamListener } from "../features/team/presentation/team-listener.ts";
-import { TeamPairingService } from "../features/team/presentation/team-pairing-service.ts";
+import { wireSwarm } from "./swarm.ts";
 import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
 import { wireMemoryWatch } from "./observability.ts";
 import { chmodSync, mkdirSync, existsSync } from "node:fs";
-import { appendFile, readFile, mkdir, writeFile } from "node:fs/promises";
+import { appendFile, readFile } from "node:fs/promises";
 import { homedir, hostname } from "node:os";
 import { compactionSettingsKey, toHostId, sessionMainSyncPath } from "@ancientvoid/contracts";
 import { wireNotifications } from "./notifications.ts";
 import { wireStatistics } from "./statistics.ts";
-import { resolve, dirname } from "node:path";
+import { resolve } from "node:path";
 import type { WorkerRunner, DiscoverySource } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import type { Startable, Stoppable } from "./lifecycle.ts";
@@ -80,7 +79,7 @@ import { TmuxRunner, ProcessRunner } from "@ancientvoid/workers";
 import type { AdapterFactory } from "@ancientvoid/contracts";
 import { createHubApp } from "../app.ts";
 import { wireForge } from "./forge.ts";
-import { createHubAutomationService } from "../features/automations/presentation/automations-service.ts";
+import { wireAutomations } from "./automations.ts";
 import { ExternalJobsService } from "../features/automations/presentation/external-jobs.ts";
 import { wireHostMetricsService } from "./hostmetrics.ts";
 import { createInferenceTracker, createPforte, type InferenceEngineConfig, type InferenceTracker } from "@ancientvoid/core";
@@ -359,36 +358,13 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     },
   });
 
-  // EPIC-P83 T83.2 (ADR-0118): Team-Identität laden/erzeugen (Rechte/0600 sind
-  // Startfehler); ohne `team.listen` wird kein Team-Socket geöffnet.
-  const teamIdentity = await loadOrCreateTeamIdentity(dataDir);
-  logger.info("team identity ready", { instanceId: teamIdentity.identity.instanceId });
-  let teamListener: TeamListener | null = null;
-  let teamPairing: TeamPairingService | undefined;
-  if (config.team.listen) {
-    const { address, port, pairPort } = config.team.listen;
-    const bindAddress = await teamListenBindAddress(address, port);
-    teamListener = await startTeamListener({
-      address: bindAddress,
-      port,
-      material: { identity: teamIdentity.identity, privateKey: teamIdentity.privateKey, publicKey: teamIdentity.publicKey },
-      pins: [], // Pins entstehen mit der Kopplung (T83.3); bis dahin weist der Socket jeden ab.
-      onLink: () => undefined, // Nachrichtenvektorisierung kommt mit dem Journal (T83.4).
-      log: (line) => logger.info(`team: ${line}`),
-    });
-    logger.info("team listener bound", { address: bindAddress, port, pairPort });
-    // Kopplungsdienst: Fenster + Kopplungsserver auf pairPort (nur mit team.listen).
-    teamPairing = new TeamPairingService({
-      dataDir,
-      material: { identity: teamIdentity.identity, privateKey: teamIdentity.privateKey, publicKey: teamIdentity.publicKey },
-      pairPort,
-      inviteAddress: bindAddress,
-    });
-  }
+  // EPIC-P83 T83.2 (ADR-0118): Team-Identität, Listener und Kopplungsdienst —
+  // die Bindung liegt seit T106.23 in composition/team.ts.
+  const team = await wireTeam(config.team.listen, { dataDir, logger });
 
-  const swarm = createHubSwarm({ sessions, dataDir });
+  const swarm = wireSwarm({ sessions, dataDir });
   await swarm.ready;
-  const automations = createHubAutomationService({
+  const automations = wireAutomations({
     swarm,
     darkFactory,
     loops,
@@ -468,48 +444,8 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     logger.info(`inference: ${engines.length} Engine-Quellen (${engines.map((e) => e.kind).join(", ")})`);
   }
 
-  // EPIC-P80 (ADR-0118): Pentest-Scan — der Hub ist Auftraggeber und Anzeiger,
-  // Ausführungswerk bleibt beim Backend. Ohne Konfiguration baut derDienst
-  // trotzdem (Routen erklären die Lage, K10) — gebaut wird er nur mit Backend.
-  let scan: ScanService | undefined;
-  if (config.pentest && (config.pentest.backends.length > 0 || config.pentest.backendUrl)) {
-    scan = new ScanService(
-      {
-        backendUrl: config.pentest.backendUrl ?? null,
-        credentialsFile: config.pentest.credentialsFile ? resolve(config.pentest.credentialsFile.replace(/^~(?=\/)/, homedir())) : null,
-        enabled: config.pentest.enabled,
-        probeIntervalMs: config.pentest.probeIntervalMs,
-        timeoutMs: config.pentest.jobTimeoutMs,
-        windowHours: config.pentest.windowHours,
-        targets: config.pentest.targets,
-        tools: config.pentest.tools,
-        // EPIC-P93: die Weiche — die Dateireferenzen werden hier aufgelöst (ADR-0011).
-        backends: config.pentest.backends.map((b) => ({ ...b, ...(b.credentialsFile ? { credentialsFile: resolve(b.credentialsFile.replace(/^~(?=\/)/, homedir())) } : {}) })),
-      },
-      {
-        readFile: async (path: string) => readFile(path, "utf8").catch(() => null),
-        appendFile: async (path: string, data: string) => {
-          await appendFile(path, data, "utf8");
-        },
-        writeFile: async (path: string, data: string) => {
-          await mkdir(dirname(path), { recursive: true });
-          await writeFile(path, data, "utf8");
-        },
-        now: () => new Date(),
-        ...(approvals ? { approvals } : {}),
-        operations: operations,
-        settings,
-        logger: {
-          info: (m: string) => logger.info(`scan: ${m}`),
-          warn: (m: string) => logger.warn(`scan: ${m}`),
-          error: (m: string) => logger.error(`scan: ${m}`),
-        },
-      },
-      resolve(dataDir, "scan"),
-    );
-    await scan.load();
-    logger.info(`scan: ${config.pentest.backends.length > 0 ? `${config.pentest.backends.length} Backends` : `Backend ${config.pentest.backendUrl}`} (${config.pentest.targets.length} Ziele gelistet)`);
-  }
+  // EPIC-P80 (ADR-0118): Pentest-Scan — gebaut jetzt in composition/scan.ts (T106.29).
+  const scan = await wireScan({ config, dataDir, approvals, operations, settings, logger });
 
   // Suche (Nachschärfe 2026-11-22): Volltext über die Sessiontexte — Fragen,
   // Antworten, Denk- und Werkzeugspuren. Der Index ist ableitbar (K7: er folgt
@@ -595,7 +531,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       ...(ghTokenFile ? { githubTokenFile: ghTokenFile } : {}),
     },
     swarm,
-    ...(teamPairing ? { teamPairing } : {}),
+    ...(team.pairingService ? { teamPairing: team.pairingService } : {}),
     ...(aimetrics ? { aimetrics, aimetricsMergePeers: config.aiMetrics?.mergePeers !== false } : {}),
     ...(hostMetrics ? { hostMetrics } : {}),
     hostMetricsMergePeers: config.hostMetrics.mergePeers,
@@ -732,7 +668,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     {
       name: "teamListener",
       stop: async () => {
-        await teamListener?.close().catch(() => undefined);
+        await team.listener?.close().catch(() => undefined);
       },
     },
     {

@@ -1,7 +1,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { resolve } from "node:path";
 import { z } from "zod";
-import { BUILTIN_ACTIONS, detectedActions, isProjectPathAllowed } from "@ancientvoid/core";
+import { BUILTIN_ACTIONS, detectedActions } from "../application/action-catalog.ts";
+import { isProjectPathAllowed } from "../application/project-policy.ts";
 import { AutomationDefinition, AutomationEnableBody, AutomationExecuteBody, AutomationResolveBody, type ActionDefinition } from "@ancientvoid/contracts";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
 import type { RouteContext } from "../../../route-context.ts";

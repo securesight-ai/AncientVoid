@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, statSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { codepointToUtf16Column, lineColumnAt, runDiagnostics } from "../../../src/features/diagnostics/application/run.ts";
-import { findInFile, lineAtOffset, offsetOfLine } from "@ancientvoid/core";
-import { languageOf, resolveFile } from "@ancientvoid/core";
+import { findInFile, lineAtOffset, offsetOfLine } from "../../../src/features/code/index.ts";
+import { languageOf, resolveFile } from "../../../src/features/code/index.ts";
 
 const dir = () => mkdtempSync(join(tmpdir(), "av-p46d-"));
 

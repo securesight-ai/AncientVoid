@@ -63,10 +63,10 @@ Diese Momente sind fest, keine Ermessenssache:
 | Epic abgeschlossen (alle AC grün, `retro` gelaufen) | commit **+ push + PR** für den Epic-/Feature-Branch nach `main` |
 | Vor jedem Abschluss-Commit eines Epics: Statuszeile, Checkboxen und `epics/README.md` auf echten Stand bringen — `npm run check:epics` muss grün sein | Pflicht-Schritt der Kadenz, kein Ermessen |
 
-Self-Merge nach grünem `verify` nur ohne CODEOWNERS-Pfad, sonst erst nach
-Freigabe der anderen Person (Regel: AGENTS.md; P106: Vertrag 3.5). Agenten
-geben nie aus eigenem Ermessen frei. Prüfmaßstab:
-[`pr-review`](../pr-review/SKILL.md); der PR bleibt Pflicht-Log.
+Self-Merge nach grünem `verify` ist der Normalweg (Beschluss 08.12.2026, Regel:
+AGENTS.md). Kreuzfreigabe bleibt für `.github/**`, Pins, ADRs, Checker. Fremde
+Freigaben nicht entwerten; fehlt sie, Autorschaft umkehren. Agenten geben nie aus
+eigenem Ermessen frei. Prüfmaßstab: [`pr-review`](../pr-review/SKILL.md).
 
 ## Phasen/Prozess
 
