@@ -1,3 +1,4 @@
+import { ApprovalRequest, SessionStatus } from "@ancientvoid/contracts";
 import { describe, expect, it } from "vitest";
 import { findLeaks, normalizeText, type Recording, type Secrets } from "../../../src/features/demo/domain/recording.ts";
 import { createDemoRouter, shiftTimestamps } from "../../../src/features/demo/domain/router.ts";
@@ -11,7 +12,9 @@ const recording: Recording = {
   recordedAt: new Date(T_REC).toISOString(),
   source: "test",
   responses: [
-    { method: "GET", path: "/api/sessions", query: "", status: 200, type: "application/json", body: JSON.stringify([{ id: "s-1", title: "Draft a migration plan for the config format", updatedAt: "2026-12-01T09:59:00.000Z" }, { id: "s-2", title: "Refactor the login flow and add tests" }]), base64: false },
+    { method: "GET", path: "/api/sessions", query: "", status: 200, type: "application/json", body: JSON.stringify([{ id: "s-1", status: "working", title: "Draft a migration plan for the config format", updatedAt: "2026-12-01T09:59:00.000Z" }, { id: "s-2", title: "Refactor the login flow and add tests" }]), base64: false },
+    { method: "GET", path: "/api/fleet", query: "", status: 200, type: "application/json", body: '{"hosts":[],"sessions":[{"id":"s-1","status":"working"}]}', base64: false },
+    { method: "GET", path: "/api/sessions/s-1", query: "", status: 200, type: "application/json", body: '{"id":"s-1","status":"working"}', base64: false },
     { method: "GET", path: "/api/search/all", query: "?q=a", status: 200, type: "application/json", body: '{"q":"a"}', base64: false },
     { method: "GET", path: "/api/search/all", query: "?q=b", status: 200, type: "application/json", body: '{"q":"b"}', base64: false },
     { method: "GET", path: "/api/logo", query: "", status: 200, type: "image/png", body: "AAEC", base64: true },
@@ -65,6 +68,27 @@ describe("Demo-Router (EPIC-P109, AC-P109-1)", () => {
 });
 
 describe("Demo-Zustand: Freigaben (EPIC-P109 T109.2/T109.4)", () => {
+  it("liefert für die Bild-Doku vertragsgültige Einschätzungen und passende Session-Zustände", () => {
+    const r = createDemoRouter(recording, ORIGIN, () => T_REC, createDemoState(recording, () => T_REC, undefined, "awaiting-approval"));
+    const pending = ApprovalRequest.array().parse(JSON.parse(answer(r.route("GET", "/api/approvals?status=pending")).body));
+    expect(pending[0]?.assessment).toMatchObject({
+      toolRisk: "LOCAL_WRITE",
+      securityGate: "CLEAN",
+      source: "rules",
+      notes: ["ändert eine Datei"],
+    });
+    const sessions = () => JSON.parse(answer(r.route("GET", "/api/sessions")).body) as { id: string; status: unknown }[];
+    expect(SessionStatus.parse(sessions().find((s) => s.id === pending[0]?.sessionId)?.status)).toBe("waiting_approval");
+    expect(JSON.parse(answer(r.route("GET", "/api/fleet")).body)).toEqual({
+      hosts: [],
+      sessions: [{ id: "s-1", status: "waiting_approval" }],
+    });
+    expect(JSON.parse(answer(r.route("GET", "/api/sessions/s-1")).body)).toEqual({ id: "s-1", status: "waiting_approval" });
+    expect(JSON.parse(answer(router().route("GET", "/api/fleet")).body).sessions[0].status).toBe("working");
+    expect(answer(r.route("POST", `/api/approvals/${pending[0]!.id}/decide`, '{"decision":"approve"}')).status).toBe(200);
+    expect(sessions().find((s) => s.id === pending[0]?.sessionId)?.status).toBe("working");
+  });
+
   it("zeigt zwei offene Freigaben an echten Seed-Sessions und entscheidet sie", () => {
     const r = router();
     const list = JSON.parse(answer(r.route("GET", "/api/approvals?status=pending")).body) as { id: string; sessionId: string }[];

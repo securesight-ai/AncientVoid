@@ -44,3 +44,14 @@
     display: none;
   }
 }
+
+.assessment:has(> .av-demo-rule-details) > .dim {
+  display: none;
+}
+.av-demo-rule-details > summary {
+  cursor: pointer;
+  text-decoration: underline;
+}
+.av-demo-rule-details > p {
+  margin: 4px 0 0;
+}

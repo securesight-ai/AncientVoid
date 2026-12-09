@@ -50,7 +50,7 @@ Leitsatz: **Dieselbe Oberfläche, nur der Hub ist eine Attrappe im Browser.**
 - [x] **T109.6** Tour-Signal (`postMessage` mit Ursprungs-Allowlist) und `demo-manifest.json`. *Stand 07.12.: Protokoll v1 in `domain/tour.ts`. Nach außen gehen `ready`, `route` (normalisiert, IDs → `:id`) und `event` (`approval.decided`). Hinein kommt nur `navigate` auf eine schlichte Route. Erlaubt ist der eigene Ursprung plus `VITE_DEMO_PARENT_ORIGINS`. `dist-demo/demo-manifest.json` enthält Commit und SHA-256 je Datei. Belegt durch `demo-build.spec.ts`: Elternseite gleichen Ursprungs, fremde Elternseite.*
 - [ ] **T109.7** CI: `build:demo` + Demo-Inventar im `nightly`; Artefakt für Echoes.
 - [ ] **T109.8** Feinschliff aus der Echoes-Sichtprüfung (07.12.): (a) Handy, Session-Ansicht: Der Demo-Streifen liegt über Allow/Decline der Freigabekarte. (b) PC: Nach einer Entscheidung in der Session-Kachel zeigt die Freigaben-Kachel weiter den alten Stand („Waiting for you (2)“). Belege: Echoes `docs/evidence/E00/2026-12-07-uebergabe/`.
-- [ ] **T109.9** Freigabe-Szenarien für G63 und S38 im Demo-Bündel ergänzen (Echoes E25-S02, [#944](https://github.com/securesight-ai/AncientVoid/issues/944)).
+- [x] **T109.9** Freigabe-Szenarien für G63 und S38 im Demo-Bündel ergänzen (Echoes E25-S02, [#944](https://github.com/securesight-ai/AncientVoid/issues/944)).
 
 ## 4a. Arbeitskarten (ausführbar, für jeden Agenten)
 
@@ -85,6 +85,19 @@ Befund aus Echoes E25-S02 auf AncientVoid `15cfae74`. Der Demo-Build zeigt einfa
 2. **S38, Freigabekarte mit Laya-Einschätzung und „Regeln“.** Eine offene Demo-Freigabe in einer Session zeigt die Einschätzung und den vorhandenen Regel-Einstieg. Die Regelansicht erhält synthetische, nur lesbare Beispieldaten. **Beweis:** `e2e/specs/demo-build.spec.ts`, Desktop und Handy, Karte und Regelansicht sichtbar.
 
 Die Demo verwendet das vorhandene UI und vertragsgültige Fixtures. Der Netznachweis aus AC-P109-1 gilt für beide Szenarien. Die Demo-Zustände müssen auch nach Neuladen stabil aufrufbar sein. Bei Contract-Änderungen sollen Schema- und sichtbare Browser-Prüfungen falsche Fixtures erkennen, bevor Echoes Bilder erzeugt. Normale PWA, Hub, LLM und echte Regeln liegen außerhalb dieser Aufgabe. Übergabe an Echoes mit sauberem Demo-Build, Commit, Manifest und reproduzierbaren Wegen.
+
+#### Einstiege für Echoes E25-S02
+
+| Motiv | Einstieg im Demo-Bündel | Aktion |
+| --- | --- | --- |
+| G34 | `/play/app/ancientvoid/#/` | Der Ersatz-Banner führt zur Freigabenliste. |
+| G63 | `/play/app/ancientvoid/?demo=awaiting-approval#/` | Unter „Du bist dran“ auf „alle zeigen“ klicken. In der Liste steht die Anfrage für `docs/config-migration.md`. |
+| S38 | `/play/app/ancientvoid/?demo=awaiting-approval#/sessions/3985d6cd-f64f-4661-9471-ae9d38ad7a53` | Auf der offenen Schreibfreigabe „Regeln“ aufklappen. Die Ansicht zeigt den synthetischen Auslöser „ändert eine Datei“. |
+
+Der Parameter steht vor dem Hash und gilt bei jedem Neuladen. `demo-build.spec.ts`
+prüft Desktop und Handy, die Navigation, den Neustartzustand und die Netzgrenze.
+`apps/pwa/test/features/demo/demo.test.ts` prüft die Einschätzung gegen den
+Contract und die Session-Zustände in der Übersicht und im Detail.
 
 ## 5. Acceptance Criteria
 

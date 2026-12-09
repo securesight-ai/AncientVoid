@@ -48,7 +48,7 @@ export interface DemoRouter {
 /**
  * @param origin   Ursprung der Demo-Seite (`location.origin`); alles andere ist „fremd“.
  * @param now      Uhr der Demo (ms); Zeitstempel werden um `now - recordedAt` verschoben.
- * @param state    veränderlicher Demo-Zustand; hat Vorrang vor der Aufnahme.
+ * @param state    veränderlicher Demo-Zustand; hat Vorrang vor der Aufnahme und darf sie überlagern.
  */
 export function createDemoRouter(recording: Recording, origin: string, now: () => number, state?: DemoState): DemoRouter {
   const exact = new Map<string, RecordedResponse>();
@@ -86,7 +86,10 @@ export function createDemoRouter(recording: Recording, origin: string, now: () =
       const hit = exact.get(`${m} ${u.pathname}${u.search}`) ?? byPath.get(`${m} ${u.pathname}`);
       if (!hit) return { kind: "answer", answer: unavailable(`nicht aufgezeichnet: ${m} ${u.pathname}`) };
       const text = hit.base64 ? hit.body : shiftTimestamps(hit.body, delta());
-      return { kind: "answer", answer: { status: hit.status, type: hit.type, body: text, base64: hit.base64 } };
+      const overlay = hit.status === 200 && !hit.base64 && hit.type.startsWith("application/json")
+        ? state?.overlay?.(m, u.pathname, text)
+        : undefined;
+      return { kind: "answer", answer: { status: hit.status, type: hit.type, body: overlay ?? text, base64: hit.base64 } };
     },
     socketFrames(url) {
       const u = parse(url.replace(/^ws/, "http"));
