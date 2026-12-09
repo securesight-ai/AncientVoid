@@ -228,7 +228,7 @@
     "lines": 977
   },
   {
-    "path": "packages/core/src/modules/discovery/sources.ts",
+    "path": "apps/hub/src/features/discovery/infrastructure/sources.ts",
     "lines": 498
   },
   {

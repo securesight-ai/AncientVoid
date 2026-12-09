@@ -16,6 +16,7 @@ const ALLOW_FILES = [
   /^package-lock\.json$/,
   // Testdaten, die echte Verzeichnis-/Sitzungsnamen der Fabrik nachbilden
   /^packages\/core\/test\/modules\/discovery\//,
+  /^apps\/hub\/test\/features\/discovery\//,
   /^apps\/pwa\/test\/features\/discovery\//,
   /^e2e\/specs\/discovery\.spec\.ts$/,
   /^packages\/loops\/securesight-factory\/test\//, // prüfen den .harnez/-Lesefallback
