@@ -1,11 +1,5 @@
 import type { LoopDarkBranch, LoopDarkGate, LoopDarkOutcome, LoopDarkPrevious, LoopDarkTrail, LoopDarkVerdict } from "@ancientvoid/contracts";
-import type { DarkFactoryConfig } from "../../platform/index.ts";
-import {
-  buildSingleFactoryPlan,
-  migrateLegacyDarkMerge,
-  shadowAllowsMerge,
-  type SingleFactoryPlan,
-} from "../fabric/index.ts";
+import type { DarkConfigSchema, DarkFabric, DarkFactoryConfig, DarkPlan } from "./ports.ts";
 import { DarkLedger, type DarkRefusal, type DarkRefusalCode, type DarkRunRecord } from "./ledger.ts";
 import { canonicalProject, readDarkSettings, type DarkSettings } from "./settings.ts";
 
@@ -19,6 +13,10 @@ export interface DarkFactoryDeps {
   /** Ordner des Journals (`<dataDir>/dark`). */
   root: string;
   configPath: string;
+  /** Port `fabric`: Ein-Knoten-Plan und Promotion-Regeln. */
+  fabric: DarkFabric;
+  /** Port Config: Schema des Abschnitts `darkFactory`. */
+  configSchema: DarkConfigSchema;
   /** `dead`: die Session wird nie mehr arbeiten (gestoppt, Fehler, archiviert, gelöscht). */
   sessionState(sessionId: string): "alive" | "dead";
   /** ADR-0132: Branch eines Laufs als Trail verknüpfen; ohne Angabe wird übersprungen. */
@@ -62,7 +60,7 @@ export class DarkFactory {
   }
 
   settings(): DarkSettings {
-    return readDarkSettings(this.deps.configPath);
+    return readDarkSettings(this.deps.configPath, this.deps.configSchema);
   }
 
   /** Steht das Projekt in der Allowlist `darkFactory.projects`? */
@@ -182,20 +180,20 @@ export class DarkFactory {
    * EPIC-P96 T96.2b / ADR-0143: bestehender Dark-Lauf als trivialer Ein-Knoten-Plan.
    * `null`, solange noch kein Branch/Base-SHA festgehalten ist. Ändert keine Bremsen.
    */
-  singleFactoryPlan(sessionId: string): SingleFactoryPlan | null {
+  singleFactoryPlan(sessionId: string): DarkPlan | null {
     this.reconcile();
     const run = this.ledger.run(sessionId);
     if (!run?.baseSha) return null;
     const settings = this.settings();
-    const limits = settings.ok ? limitsOf(settings.config) : undefined;
+    const limits = settings.ok ? limitsOf(settings.config, this.deps.fabric) : undefined;
     const settingsOk = this.settings();
     const promotion = settingsOk.ok
-      ? migrateLegacyDarkMerge({
+      ? this.deps.fabric.migrateLegacyDarkMerge({
           ...(settingsOk.config.promotion !== undefined ? { promotion: settingsOk.config.promotion } : {}),
           ...(settingsOk.config.merge !== undefined ? { merge: settingsOk.config.merge } : {}),
         })
       : "auto";
-    return buildSingleFactoryPlan({
+    return this.deps.fabric.buildSingleFactoryPlan({
       project: run.project,
       target: run.target,
       baseSha: run.baseSha,
@@ -218,7 +216,7 @@ export class DarkFactory {
     const settings = this.settings();
     if (!settings.ok) return no(`Not-Aus: ${settings.reason}`);
     if (!settings.config.enabled) return no("Not-Aus: darkFactory.enabled ist false");
-    return { ok: true, limits: limitsOf(settings.config), mergeAuthorized };
+    return { ok: true, limits: limitsOf(settings.config, this.deps.fabric), mergeAuthorized };
   }
 
   private authorizeMerge(sessionId: string): LoopDarkVerdict {
@@ -227,13 +225,13 @@ export class DarkFactory {
     if (!verdict.ok || verdict.mergeAuthorized) return verdict;
     const settings = this.settings();
     const promotion = settings.ok
-      ? migrateLegacyDarkMerge({
+      ? this.deps.fabric.migrateLegacyDarkMerge({
           ...(settings.config.promotion !== undefined ? { promotion: settings.config.promotion } : {}),
           ...(settings.config.merge !== undefined ? { merge: settings.config.merge } : {}),
         })
       : "auto";
     // T96.9 / Q20: Shadow (und ask) erteilen nie Merge-Freigabe.
-    if (!shadowAllowsMerge(promotion)) {
+    if (!this.deps.fabric.shadowAllowsMerge(promotion)) {
       return {
         ok: false,
         reason:
@@ -335,14 +333,14 @@ export class DarkFactory {
   }
 }
 
-const limitsOf = (config: DarkFactoryConfig) => ({
+const limitsOf = (config: DarkFactoryConfig, fabric: DarkFabric) => ({
   baseBranch: config.baseBranch,
   requiredChecks: config.requiredChecks,
   maxDiffLines: config.maxDiffLines,
   ciTimeoutMs: config.ciTimeoutMinutes * 60_000,
   reviewTimeoutMs: config.reviewTimeoutMinutes * 60_000,
   maxRepairs: config.maxRepairAttempts,
-  promotion: migrateLegacyDarkMerge({
+  promotion: fabric.migrateLegacyDarkMerge({
     ...(config.promotion !== undefined ? { promotion: config.promotion } : {}),
     ...(config.merge !== undefined ? { merge: config.merge } : {}),
   }),

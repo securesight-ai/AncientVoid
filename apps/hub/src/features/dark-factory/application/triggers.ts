@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { resolve } from "node:path";
 import { promisify } from "node:util";
 import type { AutomationEvent } from "@ancientvoid/contracts";
-import type { DarkFactoryConfig } from "../../platform/index.ts";
+import type { DarkFactoryConfig } from "./ports.ts";
 import type { DarkSettings } from "./settings.ts";
 
 /**
