@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ClaudeLive, parseClaudeAgents } from "../../../../../packages/core/src/modules/discovery/claude-live.ts";
+import { ClaudeLive, parseClaudeAgents } from "../../../src/features/discovery/infrastructure/claude-live.ts";
 
 const SAMPLE = JSON.stringify([
   { id: "2772f2e5", cwd: "/p/hiveos", kind: "background", startedAt: 1, sessionId: "2772f2e5-aaaa", name: "HiveOS Design", state: "blocked" },

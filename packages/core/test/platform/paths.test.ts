@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { outsideRoots } from "../../src/modules/discovery/text.ts";
+import { outsideRoots } from "../../../../apps/hub/src/features/discovery/infrastructure/text.ts";
 import { pathWithin } from "../../src/platform/paths.ts";
 
 /**

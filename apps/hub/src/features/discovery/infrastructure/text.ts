@@ -1,12 +1,5 @@
 import { closeSync, openSync, readSync } from "node:fs";
-import { pathStyle, pathWithin, type PathStyle } from "../../platform/index.ts";
-
-/** One line of whitespace-collapsed text, cut at `max` characters; null when empty. */
-export function clip(text: string, max: number): string | null {
-  const flat = text.replace(/\s+/g, " ").trim();
-  if (!flat) return null;
-  return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
-}
+import { pathStyle, pathWithin, type PathStyle } from "../application/path-rules.ts";
 
 /** `length` bytes of a file from `position`, as text. */
 function readWindow(path: string, position: number, length: number): string {

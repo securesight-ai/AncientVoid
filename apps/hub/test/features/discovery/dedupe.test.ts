@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DiscoveredSession } from "@ancientvoid/contracts";
 import { EventStore, HubDatabase, AdapterRegistry } from "../../../../../packages/core/src/index.ts";
-import { dedupeDiscovered, filterDiscovered } from "../../../../../packages/core/src/modules/discovery/dedupe.ts";
+import { dedupeDiscovered, filterDiscovered } from "../../../src/features/discovery/domain/dedupe.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";

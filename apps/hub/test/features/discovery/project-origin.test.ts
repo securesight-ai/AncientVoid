@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { classifyProject } from "../../../../../packages/core/src/modules/discovery/project-origin.ts";
-import { claudeDiscoverySource, scanClaudeSessions } from "../../../../../packages/core/src/modules/discovery/sources.ts";
+import { classifyProject } from "../../../src/features/discovery/infrastructure/project-origin.ts";
+import { claudeDiscoverySource, scanClaudeSessions } from "../../../src/features/discovery/infrastructure/sources.ts";
 
 const line = (o: unknown) => `${JSON.stringify(o)}\n`;
 const noGit = () => null;

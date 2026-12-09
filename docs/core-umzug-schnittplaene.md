@@ -118,6 +118,30 @@ entfällt. Tests: alle 8 nach `apps/hub/test/features/discovery/`;
 `codex-hermes.test.ts` liest Fixtures relativ zu `import.meta.url` → Pfad anpassen,
 Eintrag in `testChanges` mit Grund.
 
+**Ausnahmen zum Plan (Freigabe Jan, 10.12.2026, im Auftrag durch Agent, Prüfung in PR #976):**
+
+- **Pfadhilfen als Kopie statt Port.** `pathStyle`/`pathWithin` (aus `platform/paths.ts`, von
+  `outsideRoots` in `text.ts` gebraucht) liegen als dokumentierte Kopie in
+  `features/discovery/application/path-rules.ts`, Eigentümer-Vermerk „geht bei T106.65 in
+  `platform/paths.ts` auf". Grund: Die eingefrorenen Tests rufen `outsideRoots` und die Scanner
+  ohne Port auf (`scanCodexSessions(dir, now, ["/work"])`, `outsideRoots(…, "win32")`); ein Port
+  ohne Standardwert bräche diese Aufrufe, ein Standardwert wäre dieselbe Kopie. Vorbilder:
+  `features/code/application/project-roots.ts`, `features/automations/application/project-policy.ts`.
+  Ort `application/` statt `domain/`, weil die Kopie `node:path` braucht und `domain-rein` das
+  verbietet.
+- **`opencode-mirror.ts` und `defaultOpencodeDataDir` liegen in `application/`** statt in
+  `infrastructure/`: Die Kern-Testhilfe `packages/core/test/support/session-manager.ts` bindet
+  beide an die echte Sitzungsverwaltung, und Kern-Tests erreichen nur `application/`
+  (`verdrahtung-nur-in-composition`; Muster `identity/application/token-hash.ts`).
+- **`clip` nach `domain/clip.ts`**, `extractClaudeMeta` samt Typ nach `domain/claude-meta.ts`,
+  `readClaudeMeta` in `infrastructure/claude-meta.ts`, wie im Plan.
+- `RouteDeps.claudeLive` entfällt; `HubAppDeps.claudeLive` bleibt (eingefrorene Tests reichen es
+  ein). Die Sitzungsrouten bekommen den Zeiger als dritten Parameter ihrer Registrierung
+  (`opts.pcLive`, Port `PcLiveLookup` in `features/sessions/application/ports.ts`).
+- Fixture-Pfad in `codex-hermes.test.ts` zeigt auf `packages/core/test/fixtures/discovery/`
+  (Fixtures bleiben, Muster `features/media`); `testChanges`-Eintrag für die eingefrorene
+  Datei. Die max-lines-Ausnahme von `sources.ts` folgt dem Pfad.
+
 ## inference (T106.50 → T106.51)
 
 1.656 Zeilen, 4 Testdateien, 42 Tests. Das Modul hat **keine** `node:`-Importe: Netz,

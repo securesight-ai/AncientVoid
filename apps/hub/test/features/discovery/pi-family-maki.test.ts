@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { findPiFamilySessionFile, scanMakiSessions, scanPiFamilySessions } from "../../../../../packages/core/src/modules/discovery/index.ts";
+import { scanMakiSessions } from "../../../src/features/discovery/infrastructure/maki.ts";
+import { findPiFamilySessionFile, scanPiFamilySessions } from "../../../src/features/discovery/infrastructure/pi-family.ts";
 
 const line = (o: unknown) => `${JSON.stringify(o)}\n`;
 const dirs: string[] = [];

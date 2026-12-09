@@ -8,6 +8,7 @@ import {
   type DiscoveredSession,
   type DiscoverySource,
 } from "@ancientvoid/contracts";
+import { defaultOpencodeDataDir } from "../application/opencode-mirror.ts";
 import { readClaudeMeta } from "./claude-meta.ts";
 import type { ClaudeLive } from "./claude-live.ts";
 import { classifyProject, clearTemporaryUnderRoots, type ProjectOrigin } from "./project-origin.ts";
@@ -32,19 +33,6 @@ export function defaultCursorUserDir(): string {
   if (process.platform === "darwin") return join(home, "Library", "Application Support", "Cursor", "User");
   if (process.platform === "win32") return join(process.env.APPDATA ?? join(home, "AppData", "Roaming"), "Cursor", "User");
   return join(home, ".config", "Cursor", "User");
-}
-
-/**
- * opencode keeps one SQLite store per user (~/.local/share/opencode/opencode.db,
- * verified on Linux 2026-08-31: tables `session`/`message`/`part`, ids `ses_*`,
- * `time_*` epoch-ms, `parent_id` for compacted/forked children).
- */
-export function defaultOpencodeDataDir(): string {
-  const home = process.env.HOME ?? process.env.USERPROFILE ?? "";
-  if (process.platform === "darwin") return join(home, "Library", "Application Support", "opencode");
-  if (process.platform === "win32") return join(process.env.APPDATA ?? join(home, "AppData", "Roaming"), "opencode");
-  const xdg = process.env.XDG_DATA_HOME;
-  return xdg ? join(xdg, "opencode") : join(home, ".local", "share", "opencode");
 }
 
 function observed(mtimeMs: number, fallback: string): string {
