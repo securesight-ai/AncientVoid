@@ -25,10 +25,4 @@ export function createDiscoveryFeature(deps: DiscoveryDeps): DiscoveryFeature {
   };
 }
 
-export type {
-  ClaudeLiveApi,
-  ClaudeLiveSession,
-  DiscoveryApi,
-  MirrorEventInput,
-  OpenCodeMirrorInfo,
-} from "./application/api.ts";
+export type { ClaudeLiveApi } from "./application/api.ts";
