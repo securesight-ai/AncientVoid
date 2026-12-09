@@ -1,5 +1,40 @@
 # PROGRESS — AncientVoid (Lagebericht)
 
+## 09.12.2026 abends — Welle 3: die zwei fehlenden Schnittpläne, Testdrift neu gemessen
+
+- **Gemergt:** #962 `e7cc6741` — Schnittpläne **fabric** (T106.52) und **sessions**
+  (T106.59) in `docs/core-umzug-schnittplaene.md`, je eine Zeile im Überblick, beide
+  M4-Häkchen, plus BUG-0368-Nachtrag. #963 `d3c8af10` — Skill `bug-report` nennt jetzt die
+  elf Frontmatter-Felder, das Format der Indexzeile und ihren Nachweis
+  (`npm run check:ids`) im Anlage-Lauf. Beide über Auto-Merge auf `verify`; Doku und Skill,
+  keine Tests. T106.52/T106.59 sind in der Epics-Checkliste mit 40-stelligem Beleg abgehakt,
+  `check:epics` lautlos.
+- **Warum das die Strecke öffnet:** fabric und sessions sind zusammen **16.622 der 28.276
+  Zeilen**, die noch in `packages/core/src/modules` liegen (59 Prozent). Für beide fehlte
+  jede Vorlage — ohne Plan konnte niemand M4 freigeben.
+- **Neuer Befund in fabric:** `qualification-e2e.ts` (1.316 Z.) und
+  `qualification-fixture.ts` (269 Z.) sind **kein Produktcode**. Gemessen: die Exporte
+  `runQualificationE2E` und `formatQualificationE2EReportMarkdown` haben im Hub keinen
+  einzigen Nutzer, nur `fabric/index.ts` und der eigenen Test. 1.585 Zeilen gehören in den
+  Testschatz; der Kern-Barrel versteckt sie vor knip, weil er Einstiegspunkt ist.
+  Nebenbefund: Die Zielfläche existiert bereits (`features/fabric/presentation/
+  fabric.routes.ts`, 50 Z.) — der Umzug führt zwei Hälften zusammen. Reihenfolge:
+  fabric Teil 1 **vor** `dark-factory` (T106.26), sonst importiert core ein Feature.
+- **BUG-0368 ausgemessen (war zu klein gemeldet):** nicht vier, sondern **neun der zehn**
+  Kernmodule betreffen abweichende eingefrorene Testdateien — **66 Dateien** insgesamt
+  (sessions 40, workspace 11, access 5, inference 3, devices 2, media 2, discovery/fabric/
+  mockups je 1, dark-factory 0). Billigster Hebel: je ein `testChanges`-Eintrag für
+  `discovery/dedupe.test.ts`, `fabric/fabric.routes.test.ts` und
+  `mockups/mockups.integration.test.ts` macht 12.831 Zeilen regel-6-fähig.
+- **Lage danach (gemessen):** `packages/core/src/modules` 10 Module, 28.276 Zeilen;
+  `packages/core/src` gesamt 30.750; `composition/legacy.ts` 720; `RouteDeps` 50 Felder.
+- **Entscheidungen, die jetzt einen Menschen brauchen (Vertrag 3.5):** M4-Freigabe für
+  fabric (T106.53–55, drei PRs) und sessions (T106.60–64, fünf PRs); `testChanges`-Nachträge
+  für BUG-0368 (66 Dateien) und BUG-0369 (Hafen im Konstruktor: `factory`, `media`,
+  `inference-queue`, `voice-mesh`, `session-watch`, `secrets-file`). Agentisch ist kein
+  Umzug mehr frei: `dark-factory` folgt sequentiell nach fabric Teil 1, die übrigen
+  Kandidaten hängen an M4.
+
 ## 09.12.2026 nachmittags — Welle 2: `code` verlässt den Kern, zwei Sperren gemeldet
 
 - **Gemergt bzw. gestellt:** #956 BUG-0368 (gemergt 16:24 UTC) und #957 `code`
