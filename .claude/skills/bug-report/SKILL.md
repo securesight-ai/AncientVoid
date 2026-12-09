@@ -76,9 +76,24 @@ müssen? Wenn keiner: Datei vorschlagen. Den roten Test schreibt `bugfix`.
 
 ### 5. Datei und Index
 
-Frontmatter vollständig. Indexzeile in [`bugs/README.md`](../../../bugs/README.md).
-Schwere wie das Produkt: `S1` Ausfall · `S2` Kernfunktion · `S3` Workaround ·
-`S4` kosmetisch.
+Frontmatter vollständig — die **elf** Felder aus
+[`bugs/template.md`](../../../bugs/template.md): `id`, `slug`, `status`, `severity`,
+`area`, `instance`, `commit`, `forge`, `epic`, `created`, `reporter`. `slug` ist der
+Dateiname ohne `bug-NNNN-`. Schwere wie das Produkt: `S1` Ausfall · `S2` Kernfunktion ·
+`S3` Workaround · `S4` kosmetisch.
+
+Die **Indexzeile** in [`bugs/README.md`](../../../bugs/README.md) ist Teil der Akte, nicht
+Deko: ein Tabellenrow, erste Spalte Link `BUG-NNNN` auf die Akte, zweite Spalte ein
+Satz. Gleichzeitig den Satz „Die nächste freie Nummer ist **NNNN+1**" weiterschreiben. Beides zusammen prüft
+`npm run check:ids`; ohne Indexzeile ist die Akte unvollständig (so passiert bei
+BUG-0370, bemerkt erst in einer späteren Runde).
+
+Nachweis in diesem Lauf:
+
+```bash
+npm run check:ids     # keine doppelten oder verwaisten IDs
+grep -n "BUG-NNNN" bugs/README.md
+```
 
 **Sync-Marker (EPIC-P73):** Stammt der Defekt aus einer Issue-Session (Bridge,
 ADR-0094), trägt das Frontmatter zusätzlich `labels:` mit dem Trigger-Label
@@ -115,5 +130,5 @@ Handoff: bugfix | offen
 
 - [ ] Repro über PWA oder `hubctl`, oder ausdrücklich „nicht bestätigt".
 - [ ] Log-Auszug ohne Secrets.
-- [ ] Indexzeile und nächste Nummer stimmen.
+- [ ] Indexzeile und nächste Nummer stimmen — `npm run check:ids` grün.
 - [ ] Kein Produktionspatch in diesem Lauf.
