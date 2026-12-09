@@ -5,13 +5,13 @@ import type { EntireLink, EntireResult, FabricPromotion, FactoryContract, Projec
 // `composition/dark-factory.ts`.
 
 /** Kriterium eines Dark-Laufs (Strukturspiegel von `SingleFactoryCriterion`). */
-export interface DarkPlanCriterion {
+interface DarkPlanCriterion {
   id: string;
   text: string;
 }
 
 /** Eingabe für den Ein-Knoten-Plan (Strukturspiegel von `SingleFactoryPlanInput`, nur die genutzten Felder). */
-export interface DarkPlanInput {
+interface DarkPlanInput {
   project: string;
   target: string;
   baseSha: string;
