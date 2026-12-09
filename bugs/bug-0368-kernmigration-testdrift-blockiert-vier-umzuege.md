@@ -12,7 +12,7 @@ created: 2026-12-09
 reporter: Agent (Versuch T106.48 `access`)
 ---
 
-# BUG-0368 — vier Kernmodule sind umziehbar, aber der Wächter meldet sie für immer rot
+# BUG-0368 — Kernmodule sind umziehbar, aber der Wächter meldet sie für immer rot (gemessen: neun)
 
 ## Gesehen
 
@@ -74,6 +74,40 @@ diese vier bleiben nur die großen Brocken (`code`, `discovery`, `mockups`,
 Der Abdruckvergleich oben ist mit den exportierten Funktionen des Wächters
 (`withoutImports`, `digest`) gerechnet, nicht mit `git diff` — `git diff` zeigt den
 Unterschied nicht zuverlässig, weil Regel 6 Importzeilen ausblendet.
+
+## Ausdehnung gemessen (Nachtrag, Stand `b624e147`)
+
+Der Akt nannte vier Module; es sind **neun von zehn** Modulen, die noch im Kern liegen —
+insgesamt **66 eingefrorene Testdateien**. Gezählt wie im Repro: Inhalt der Datei gegen
+den Snapshot in `.core-migration.json`, Import- und Re-Exportzeilen ausgelassenen.
+
+| Modul | Testdateien | Inhalt wie im Snapshot | Abweichung |
+|---|---:|---:|---:|
+| dark-factory | 2 | 2 | 0 |
+| discovery | 8 | 7 | 1 |
+| fabric | 16 | 15 | 1 |
+| mockups | 6 | 5 | 1 |
+| devices | 5 | 3 | 2 |
+| media | 2 | 0 | 2 |
+| inference | 4 | 1 | 3 |
+| access | 7 | 2 | 5 |
+| workspace | 21 | 10 | 11 |
+| sessions | 45 | 5 | 40 |
+| **zusammen** | **116** | **50** | **66** |
+
+**Der billigste Schnitt ist der wirkungsvollste:** je ein `testChanges`-Eintrag für
+`packages/core/test/modules/discovery/dedupe.test.ts`,
+`apps/hub/test/modules/fabric/fabric.routes.test.ts` und
+`apps/hub/test/modules/mockups/mockups.integration.test.ts` macht 12.831 Zeilen
+regel-6-technisch machbar (`discovery` 1.719, `fabric` 9.166, `mockups` 1.946).
+
+Die Zahlen sind ohne Repo-Änderung nachrechenbar: Wächter-Funktionen `withoutImports`
+und `digest` (`scripts/check-core-migration.mjs:553`) je eingefrorener Datei auf
+Arbeitstand und auf `git show <kopf>:<pfad>` anwenden und zählen.
+
+Ein Teil der Abweichungen ist **kein Fehler**, sondern Folge späterer Umzüge (Symbole,
+die inzwischen aus dem Kern hinaus und in Features hinein importiert werden). Genau
+deshalb entscheidet ein Mensch je Datei, nicht der Checker.
 
 ## Heilung (Vorschlag, Entscheidung liegt bei den CODEOWNERS von `.core-migration.json`)
 
