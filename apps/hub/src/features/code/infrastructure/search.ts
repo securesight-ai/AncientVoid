@@ -4,7 +4,7 @@ import type { CodeMatch, CodeSearchMode } from "@ancientvoid/contracts";
 
 const run = promisify(execFile);
 
-export const MAX_MATCHES = 100;
+const MAX_MATCHES = 100;
 const MAX_LINE_CHARS = 300;
 
 function escapeRegex(s: string): string {
@@ -31,7 +31,7 @@ export function definitionPattern(name: string): string {
   ].join("|");
 }
 
-export const SYMBOL_NAME = /^[A-Za-z_$][\w$]{0,99}$/;
+const SYMBOL_NAME = /^[A-Za-z_$][\w$]{0,99}$/;
 
 interface RgMatch {
   type: string;

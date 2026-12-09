@@ -260,7 +260,7 @@ export function mimeOf(path: string): { mime: string; family: ViewerFamily | nul
 }
 
 /** Revision: ändert sich mit Größe, mtime oder Inode — ein Austausch der Datei mitten im Lesen fällt auf. */
-export function revisionOf(s: { size: number; mtimeMs: number; ino: number }): string {
+function revisionOf(s: { size: number; mtimeMs: number; ino: number }): string {
   return createHash("sha1").update(`${s.size}:${s.mtimeMs}:${s.ino}`).digest("hex").slice(0, 16);
 }
 

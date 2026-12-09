@@ -7,14 +7,14 @@ import { languageOf } from "./infrastructure/file.ts";
  * Öffentliche API der Fläche — andere Flächen reden über ihre eigenen Ports mit ihr,
  * nur der Composition Root bindet sie direkt (`composition/code.ts`).
  */
-export { searchCode, definitionPattern, SYMBOL_NAME, MAX_MATCHES, type CodeSearchOptions } from "./infrastructure/search.ts";
+export { searchCode, definitionPattern } from "./infrastructure/search.ts";
 export { readCodeFile, readCodeFileAt, containedFile, workspaceIdentity, languageOf } from "./infrastructure/file.ts";
-export { ActionRunner, BUILTIN_ACTIONS, desktopEnv, detectedActions, type ActionRunnerDeps } from "./infrastructure/actions.ts";
-export { listTree, fileMeta, readRange, resolveFile, mimeOf, revisionOf, compareEntries, type TreeOptions, type RangeResult, type ResolvedFile } from "./infrastructure/explorer.ts";
-export { lineAtOffset, offsetOfLine, findInFile, type FindResult } from "./infrastructure/explorer.ts";
-export { listZip, officeSections, type ArchiveListing, type ArchiveEntry, type OfficeText, type OfficeSection } from "./infrastructure/formats.ts";
-export { spreadsheetSheets, columnIndex, type SheetGrid } from "./infrastructure/spreadsheet.ts";
-export { resolveFeedbackItems, composeFileFeedback, FEEDBACK_MAX_ITEMS, FEEDBACK_NOTE_MAX_CHARS, type FeedbackItemInput, type ResolvedFeedbackItem } from "./infrastructure/feedback.ts";
+export { ActionRunner, BUILTIN_ACTIONS, desktopEnv, detectedActions } from "./infrastructure/actions.ts";
+export { listTree, fileMeta, readRange, resolveFile, mimeOf } from "./infrastructure/explorer.ts";
+export { lineAtOffset, offsetOfLine, findInFile } from "./infrastructure/explorer.ts";
+export { listZip, officeSections } from "./infrastructure/formats.ts";
+export { spreadsheetSheets, columnIndex } from "./infrastructure/spreadsheet.ts";
+export { resolveFeedbackItems, composeFileFeedback, FEEDBACK_MAX_ITEMS, FEEDBACK_NOTE_MAX_CHARS } from "./infrastructure/feedback.ts";
 
 /**
  * Genau ein Pflicht-Parameter (P101 D4): die Fläche braucht aus der Hub-Welt nur die
