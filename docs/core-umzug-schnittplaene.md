@@ -280,10 +280,20 @@ setzen) ist Regel 6 für sessions nicht erfüllbar, egal wie der Schnittplan aus
 
 Je Modul hakt ein Mensch ab und trägt `freigegeben:` in die Umzugsaufgabe ein.
 
-- [ ] mockups — T106.39
-- [ ] devices — T106.35
-- [ ] discovery — T106.37
-- [ ] inference — T106.51 (Reihenfolge beachten)
-- [ ] workspace — T106.41 (drei PRs)
-- [ ] fabric — T106.53 (drei PRs)
-- [ ] sessions — T106.60 (fünf PRs)
+Alle sieben freigegeben von Jan am 09.12.2026 (im Auftrag durch Agent), geprüft gegen
+AC-P106-11: jede Datei mit Zielschicht und Begründung, Ports und Tabellen benannt, Tests
+zugeordnet. Auflagen stehen am Modul.
+
+- [x] mockups — T106.39. Der Fixture-Pfad in `gates.test.ts` braucht einen `testChanges`-Eintrag.
+- [x] devices — T106.35. `device-setup.test.ts` weicht vom Snapshot nur um eine Leerzeile ab
+  (T106.46); das braucht einen `testChanges`-Eintrag.
+- [x] discovery — T106.37. Der Fixture-Pfad in `codex-hermes.test.ts` braucht einen `testChanges`-Eintrag.
+- [x] inference — T106.51. Die genannte Sperre ist erledigt: gatekeeper ist umgezogen, media
+  mit #943. `pforte.test.ts` hat einen Fall an `features/gatekeeper/model-pforte.test.ts`
+  abgegeben; das braucht einen `testChanges`-Eintrag.
+- [x] workspace — T106.41, in drei PRs.
+- [x] fabric — T106.53, in drei PRs. Reihenfolge: Die Kante `dark-factory` → `fabric` wird
+  vor T106.53 zum Hafen; core importiert nie ein Feature. Der Hafen im Konstruktor von
+  `DarkFactory` braucht den `testChanges`-Eintrag aus BUG-0369.
+- [x] sessions — T106.60, in fünf PRs. Die oben genannte Abweichung von 40 Testdateien gilt
+  nicht mehr: Am 09.12.2026 weicht keine eingefrorene sessions-Testdatei vom Snapshot ab.
