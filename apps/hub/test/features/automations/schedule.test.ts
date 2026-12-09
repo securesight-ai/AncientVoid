@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expandCronField, nextOccurrences, wallToUtcInstants } from "../../../src/modules/automations/schedule.ts";
+import { expandCronField, nextOccurrences, wallToUtcInstants } from "../../../src/features/automations/application/schedule.ts";
 
 // Anker von Hand verifiziert: Europe/Berlin Winter +01:00, Sommer +02:00;
 // DST-Wechsel 2026: 29.03. (Lücke 02:30) und 25.10. (Falte 02:30).

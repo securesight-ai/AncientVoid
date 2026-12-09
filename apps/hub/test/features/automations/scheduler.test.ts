@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AutomationDefinition } from "@ancientvoid/contracts";
 import { automationClaimKey } from "@ancientvoid/contracts";
-import { AutomationStore } from "../../../src/modules/automations/store.ts";
-import { AutomationsScheduler, type DispatchResult, type PrecheckResult } from "../../../src/modules/automations/scheduler.ts";
+import { AutomationStore } from "../../../src/features/automations/application/store.ts";
+import { AutomationsScheduler, type DispatchResult, type PrecheckResult } from "../../../src/features/automations/application/scheduler.ts";
 
 async function tempRoot(): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "av-automations-test-"));

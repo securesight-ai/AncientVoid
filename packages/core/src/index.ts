@@ -9,7 +9,6 @@ export * from "./modules/fabric/index.ts";
 export * from "./modules/code/index.ts";
 export * from "./modules/devices/index.ts";
 export * from "./modules/media/index.ts";
-export * from "./modules/automations/index.ts";
 
 export * from "./modules/team/index.ts";
 export * from "./modules/inference/index.ts";
