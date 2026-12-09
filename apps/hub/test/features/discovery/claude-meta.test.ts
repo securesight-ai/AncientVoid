@@ -2,8 +2,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { extractClaudeMeta, readClaudeMeta } from "../../../src/modules/discovery/claude-meta.ts";
-import { scanClaudeSessions } from "../../../src/modules/discovery/sources.ts";
+import { extractClaudeMeta } from "../../../src/features/discovery/domain/claude-meta.ts";
+import { readClaudeMeta } from "../../../src/features/discovery/infrastructure/claude-meta.ts";
+import { scanClaudeSessions } from "../../../src/features/discovery/infrastructure/sources.ts";
 
 const user = (content: unknown, extra: Record<string, unknown> = {}) => ({ type: "user", message: { role: "user", content }, ...extra });
 const line = (o: unknown) => `${JSON.stringify(o)}\n`;

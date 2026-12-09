@@ -13,14 +13,15 @@ import { BrokerLink } from "../features/access/presentation/broker-link.ts";
 import { wireSwarm } from "./swarm.ts";
 import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
 import { wireMemoryWatch } from "./observability.ts";
-import { chmodSync, mkdirSync, existsSync } from "node:fs";
+import { chmodSync, mkdirSync } from "node:fs";
 import { appendFile, readFile } from "node:fs/promises";
 import { homedir, hostname } from "node:os";
 import { compactionSettingsKey, toHostId, sessionMainSyncPath } from "@ancientvoid/contracts";
 import { wireNotifications } from "./notifications.ts";
 import { wireStatistics } from "./statistics.ts";
 import { resolve } from "node:path";
-import type { WorkerRunner, DiscoverySource } from "@ancientvoid/contracts";
+import type { WorkerRunner } from "@ancientvoid/contracts";
+import { wireDiscovery } from "./discovery.ts";
 import type { FastifyInstance } from "fastify";
 import type { Startable, Stoppable } from "./lifecycle.ts";
 import { wireVault } from "./vault.ts";
@@ -49,25 +50,6 @@ import {
   DeviceService,
   loadConfig,
   loadReportingSinks,
-  ClaudeLive,
-  claudeDiscoverySource,
-  cursorDiscoverySource,
-  defaultClaudeDir,
-  defaultCursorUserDir,
-  codexDiscoverySource,
-  defaultCodexDir,
-  defaultCopilotDir,
-  copilotDiscoverySource,
-  defaultHermesDir,
-  defaultMakiDir,
-  hermesDiscoverySource,
-  defaultOmpDir,
-  defaultOpencodeDataDir,
-  defaultPiDir,
-  makiDiscoverySource,
-  opencodeDiscoverySource,
-  piFamilyDiscoverySource,
-  type HubConfig,
   MainSyncSettingsService,
   MainSyncScheduler,
 } from "@ancientvoid/core";
@@ -110,32 +92,6 @@ export interface LegacyComposition {
   app: FastifyInstance;
 }
 
-function discoverySources(config: HubConfig, claudeLive: ClaudeLive): DiscoverySource[] {
-  const sources: DiscoverySource[] = [];
-  const claudeDir = config.discovery.claudeDir ? resolve(config.discovery.claudeDir) : defaultClaudeDir();
-  const cursorUserDir = config.discovery.cursorUserDir ? resolve(config.discovery.cursorUserDir) : defaultCursorUserDir();
-  if (config.discovery.claudeDir || existsSync(claudeDir)) sources.push(claudeDiscoverySource(claudeDir, config.projectRoots, claudeLive));
-  if (config.discovery.cursorUserDir || existsSync(cursorUserDir)) sources.push(cursorDiscoverySource(cursorUserDir));
-  const opencodeDataDir = config.discovery.opencodeDataDir ? resolve(config.discovery.opencodeDataDir) : defaultOpencodeDataDir();
-  if (config.discovery.opencodeDataDir || existsSync(opencodeDataDir)) sources.push(opencodeDiscoverySource(opencodeDataDir, config.projectRoots));
-  // ADR-0041: pi, oh-my-pi and maki — each only when its store exists (or is configured).
-  const piDir = config.discovery.piDir ? resolve(config.discovery.piDir) : defaultPiDir();
-  if (config.discovery.piDir || existsSync(piDir)) sources.push(piFamilyDiscoverySource("pi", piDir, config.projectRoots));
-  const ompDir = config.discovery.ompDir ? resolve(config.discovery.ompDir) : defaultOmpDir();
-  if (config.discovery.ompDir || existsSync(ompDir)) sources.push(piFamilyDiscoverySource("omp", ompDir, config.projectRoots));
-  const makiDir = config.discovery.makiDir ? resolve(config.discovery.makiDir) : defaultMakiDir();
-  if (config.discovery.makiDir || existsSync(makiDir)) sources.push(makiDiscoverySource(makiDir, config.projectRoots));
-  // EPIC-P34 T34.8: Codex und Hermes, ebenfalls nur lesend.
-  const codexDir = config.discovery.codexDir ? resolve(config.discovery.codexDir) : defaultCodexDir();
-  if (config.discovery.codexDir || existsSync(codexDir)) sources.push(codexDiscoverySource(codexDir, config.projectRoots));
-  const hermesDir = config.discovery.hermesDir ? resolve(config.discovery.hermesDir) : defaultHermesDir();
-  if (config.discovery.hermesDir || existsSync(hermesDir)) sources.push(hermesDiscoverySource(hermesDir, config.projectRoots));
-  // EPIC-P35 T35.5: Copilot-Store, ebenfalls nur lesend.
-  const copilotDir = config.discovery.copilotDir ? resolve(config.discovery.copilotDir) : defaultCopilotDir();
-  if (config.discovery.copilotDir || existsSync(copilotDir)) sources.push(copilotDiscoverySource(copilotDir, config.projectRoots));
-  return sources;
-}
-
 export async function wireLegacy(): Promise<LegacyComposition> {
   // Hub data includes local credentials and user content; future files,
   // WAL/SHM sidecars, worker logs and attachment directories stay private.
@@ -143,7 +99,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   const configPath = resolve(process.env.ANCIENTVOID_CONFIG ?? "hub.config.json");
   const { config } = await loadConfig(configPath);
   const sttConfig = sttModuleConfig(config.stt);
-  const claudeLive = new ClaudeLive(config.discovery.claudeCommand);
+  const discovery = wireDiscovery(config);
   const dataDir = resolve(config.dataDir);
   mkdirSync(dataDir, { recursive: true, mode: 0o700 });
   chmodSync(dataDir, 0o700);
@@ -233,7 +189,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   }
   // ADR-0011 Erweiterung: mirror sessions read the same store the
   // discovery scan uses — one resolved path, two features.
-  const opencodeDataDir = config.discovery.opencodeDataDir ? resolve(config.discovery.opencodeDataDir) : defaultOpencodeDataDir();
+  const opencodeDataDir = config.discovery.opencodeDataDir ? resolve(config.discovery.opencodeDataDir) : discovery.feature.api.defaultOpencodeDataDir();
   // T7.10 + EPIC-P67 T67.3: Settings müssen vor dem SessionManager stehen —
   // dessen Main-Sync-Resolver (Stufe 1, ADR-0088) liest sie je Session-Start.
   const settings = new SettingsStore(db);
@@ -514,8 +470,8 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     // above — see HubConfig.webauthn's doc comment for why the shipped
     // rpId/origin defaults only work for local dev.
     webauthn: { store: identity.webauthn, config: config.webauthn },
-    discoverySources: discoverySources(config, claudeLive),
-    claudeLive,
+    discoverySources: discovery.sources,
+    claudeLive: discovery.claudeLive,
     hostId: config.hostId ?? toHostId(hostname()),
     hostLabel: config.hostLabel ?? hostname(),
     automations,

@@ -16,17 +16,12 @@ import {
   fetchMainBranch,
   foldWorkspaceState,
   gateManifest,
-  dedupeDiscovered,
-  defaultOpencodeDataDir,
-  filterDiscovered,
 
   MainSyncEngine,
   ManifestApprovalStore,
   originRemoteUrl,
-  pageDiscovered,
 
 
-  readOpenCodeMirrorDelta,
   resolveMainBranch,
   resolveManifest,
   secretHold,
@@ -37,6 +32,7 @@ import {
   type OperationsJournal,
   type SessionCollaborators,
 } from "@ancientvoid/core";
+import { createDiscoveryFeature } from "../features/discovery/index.ts";
 import { wireNotifications } from "./notifications.ts";
 import { wireRuns } from "./runs.ts";
 
@@ -67,7 +63,7 @@ export function createSessionCollaborators(bind: SessionCollaboratorBindings): S
     );
   }
   return {
-    discovery: { dedupeDiscovered, filterDiscovered, pageDiscovered, defaultOpencodeDataDir, readOpenCodeMirrorDelta },
+    discovery: createDiscoveryFeature({ claudeCommand: "claude" }).api,
     skills: { resolveSkillChain, withSkillChain },
     notifications: { ...wireNotifications() },
     artifacts: { namedPathsOfText, writtenPathsOfToolUse, relativeHint },

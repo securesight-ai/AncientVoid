@@ -4,7 +4,8 @@ import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { DEFAULT_HOST_ID, type DiscoveredSession } from "@ancientvoid/contracts";
 import { classifyProject, clearTemporaryUnderRoots } from "./project-origin.ts";
-import { clip, outsideRoots } from "./text.ts";
+import { clip } from "../domain/clip.ts";
+import { outsideRoots } from "./text.ts";
 
 /**
  * EPIC-P34 T34.8: read-only Scanner für Hermes. Die Sitzungen liegen in `~/.hermes/state.db` (`sessions`, `messages`);
