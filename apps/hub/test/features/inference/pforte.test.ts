@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createPforte, hintergrundAnfrage, type Pforte, type PforteGesuch } from "../../../src/index.ts";
+import { createPforte, hintergrundAnfrage, type Pforte, type PforteGesuch } from "../../../../../packages/core/src/index.ts";
 /**
  * BUG-0272 (ADR-0116): die Pforte pro Modell-Endpoint. Die Fälle sind die des
  * Bug-Reports —(serialisiert, Kontextbudget als Aufnahmeregel, Lease für die
