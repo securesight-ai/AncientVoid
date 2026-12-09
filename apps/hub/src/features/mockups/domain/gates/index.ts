@@ -4,7 +4,7 @@ import { FLOOR_RULES } from "./rules-floor.ts";
 import { REFLEX_RULES } from "./rules-reflex.ts";
 import type { Finding, GateOverride, GateRule, GateTier } from "./types.ts";
 
-export type { Finding, GateOverride, GateRule, GateTier, Hit } from "./types.ts";
+export type { Finding, GateRule, GateTier } from "./types.ts";
 
 /** Katalog v1. Die Kennungen sind stabil. */
 export const GATE_CATALOG_VERSION = 1;

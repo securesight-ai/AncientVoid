@@ -6,7 +6,7 @@ const words = (s: string): string[] => s.toLowerCase().split(/[^a-z0-9äöüß]+
  * Ranking über den Quellen (ADR-0145 Nr. 4): reine Funktion, deterministisch (bei Gleichstand nach Name).
  * Punkte: Name > Titel/Tags > Beschreibung; Framework-Treffer, bereits gewählte Komponente, Stichwort-Treffer.
  */
-export function scoreComponent(c: ComponentDescriptor, text: string, ctx: Partial<RankContext> = {}): number {
+function scoreComponent(c: ComponentDescriptor, text: string, ctx: Partial<RankContext> = {}): number {
   const q = words(text);
   const name = c.ref.name.toLowerCase();
   const title = c.title.toLowerCase();

@@ -1,7 +1,7 @@
-import type { Finding } from "./gates/index.ts";
+import type { Finding } from "../domain/gates/index.ts";
 
 /** Prüfbreiten (CSS-Pixel): kleines und großes Handy, Tablet, kleiner und großer Desktop. */
-export const RENDER_WIDTHS: readonly number[] = [360, 390, 820, 1180, 1440];
+const RENDER_WIDTHS: readonly number[] = [360, 390, 820, 1180, 1440];
 /** Tippflächen werden nur dort geprüft, wo ein Daumen bedient. */
 const TOUCH_MAX_WIDTH = 820;
 const PAGE_TIMEOUT_MS = 8000;

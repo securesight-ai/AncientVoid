@@ -7,4 +7,3 @@ export * from "./modules/discovery/index.ts";
 export * from "./modules/fabric/index.ts";
 export * from "./modules/devices/index.ts";
 export * from "./modules/inference/index.ts";
-export * from "./modules/mockups/index.ts";
