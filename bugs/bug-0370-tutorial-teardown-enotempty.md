@@ -1,3 +1,17 @@
+---
+id: BUG-0370
+slug: tutorial-teardown-enotempty
+status: open
+severity: S3
+area: hub
+instance: ci
+commit: "bd8f9bd2"
+forge: ""
+epic: "P106"
+created: 2026-12-09
+reporter: Agent (Gate von PR #957)
+---
+
 # BUG-0370 — Tutorial-Teardown scheitert an ENOTEMPTY im eigenen Temp-Ordner
 
 Status: **In Arbeit** — Fix in PR #960, Aktenspiegel folgt mit dem Merge.
