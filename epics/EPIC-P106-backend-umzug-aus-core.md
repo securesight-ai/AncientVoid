@@ -379,7 +379,7 @@ Lauf dort mit „wartet auf Mensch“.
 - [x] **T106.20** Umzug `commands` (525 Z., 2 Testdateien, 8 Tests) → `features/commands`; Ports für `inference`. · Umzug=commands · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/841 @8c60197041cec71c8ff2ad073434bd283a17917d (Mensch: Jan)
 - [x] **T106.21** Umzug `issues` (556 Z., 1 Testdatei, 10 Tests) → neues `features/issues`; Ports für `access`. · Umzug=issues · Wer=Jan → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/908 @8d8e702182772499000e22ca3f6a07a709a9fd78
 - [x] **T106.22** Umzug `aimetrics` (582 Z., 5 Testdateien, 30 Tests) → `features/aimetrics`. · Umzug=aimetrics · Wer=Jan · Beleg: https://github.com/securesight-ai/AncientVoid/pull/877 @4e809c42fb2d5904a098d017aab94ed1533a4fac 07.12.2026 · Wer=Jan (Kreuzbeleg: PR kam von Kais Loop) → AC-P106-5/6/7/8
-- [ ] **T106.23** Umzug `team` (703 Z., 8 Testdateien, 49 Tests) → `features/team`. · Umzug=team · Wer=Jan → AC-P106-5/6/7/8
+- [x] **T106.23** Umzug `team` (703 Z., 8 Testdateien, 49 Tests) → `features/team`. · Umzug=team · Wer=Jan → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/912 @bd5329f659573aeebcecc0abc130243714016268
 - [x] **T106.24** Umzug `browser` (704 Z., 3 Testdateien, 29 Tests) → `features/browser`. · Umzug=browser · Wer=Jan · Beleg: https://github.com/securesight-ai/AncientVoid/pull/881 @747ffb9d7b975b4fedd1ac089660c9e7e70c7999 07.12.2026 · Wer=Jan (Kreuzbeleg: PR kam von Kais Loop) → AC-P106-5/6/7/8
 - [x] **T106.25** Umzug `skills` (748 Z., 4 Testdateien, 30 Tests) → neues `features/skills`. · Umzug=skills · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/845 @95b90cd87b8aa45b400221169c9e79042081d606 (Mensch: Jan)
 - [ ] **T106.26** Umzug `dark-factory` (751 Z., 2 Testdateien, 29 Tests) → neues `features/dark-factory`; Ports für `entire`, `fabric`. · Umzug=dark-factory · Wer=Jan → AC-P106-5/6/7/8
@@ -391,9 +391,9 @@ Lauf dort mit „wartet auf Mensch“.
   1.681 Zeilen (application 1.673, presentation 98 plus hub-swarm 8); composition/legacy.ts bleibt
   811 Zeilen, RouteDeps 55 Umzug=statistics · Wer=Jan → AC-P106-5/6/7/8
 - [x] **T106.28** Umzug `swarm` (831 Z., 3 Testdateien, 48 Tests) → `features/swarm`. · Umzug=swarm · Wer=Jan · Beleg: https://github.com/securesight-ai/AncientVoid/pull/918 @2b71344e05bde612c16cf5472f374ebd76bd9ed4 07.12.2026 · Gate: apps/hub/test/features/swarm 48 Faelle, modules/automations 36, server 63 (1 Skip), factory.integration 13 gruen; check:di, check:arch, check:knip, check:context, check:core-migration, check:max-lines, feature-cycles lautlos · Zahlen: packages/core/src netto −1043 Zeilen, RouteDeps 55 → AC-P106-5/6/7/8
-- [ ] **T106.29** Umzug `scan` (925 Z., 5 Testdateien, 57 Tests) → `features/scan`; Ports für `approvals`. · Umzug=scan · Wer=Jan → AC-P106-5/6/7/8
-- [ ] **T106.30** Umzug `automations` (929 Z., 11 Testdateien, 78 Tests) → `features/automations`. · Umzug=automations · Wer=Jan → AC-P106-5/6/7/8
-- [ ] **T106.31** Umzug `search` (951 Z., 5 Testdateien, 55 Tests) → `features/search`. · Umzug=search · Wer=Jan → AC-P106-5/6/7/8
+- [x] **T106.29** Umzug `scan` (925 Z., 5 Testdateien, 57 Tests) → `features/scan`; Ports für `approvals`. · Umzug=scan · Wer=Jan → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/926 @2a5c58f487395c8c5e4cabb207c3311bd75939ba
+- [x] **T106.30** Umzug `automations` (929 Z., 11 Testdateien, 78 Tests) → `features/automations`. · Umzug=automations · Wer=Jan → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/929 @72df9570395220d6a608dc109614d894433880bf
+- [x] **T106.31** Umzug `search` (951 Z., 5 Testdateien, 55 Tests) → `features/search`. · Umzug=search · Wer=Jan → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/934 @a7d6edda16d8ac8c36138801ba051dd93b65105d
 - [x] **T106.32** Umzug `hostmetrics` (972 Z., 4 Testdateien, 26 Tests) → `features/hostmetrics`. · Umzug=hostmetrics · Wer=Jan · Beleg: https://github.com/securesight-ai/AncientVoid/pull/880 @9367615479575956ff1d777bd5eb924eed3c2b8a 07.12.2026 · Wer=Jan (Kreuzbeleg: PR kam von Kais Loop) → AC-P106-5/6/7/8
 - [ ] **T106.33** Umzug `media` (1.136 Z., 2 Testdateien, 10 Tests) → `features/media`; Ports für `attachments`, `inference`. · Umzug=media · Wer=Jan → AC-P106-5/6/7/8
 - [x] **T106.69** Umzug `player` (349 Z., 1 Testdatei, 8 Tests) → `features/player`; presentation und `composition/player.ts` stehen seit #795, Ports keine. Kam mit dem main-Merge (#795) neu nach core. · Umzug=player · Wer=Jan · Beleg: https://github.com/securesight-ai/AncientVoid/pull/873 @7b24add4693964d7d612c998a932c7d1ec0a1dc2 07.12.2026 · Wer=Jan (Kreuzbeleg: PR kam von Kais Loop) → AC-P106-5/6/7/8
@@ -410,7 +410,7 @@ Lauf dort mit „wartet auf Mensch“.
 
 - [x] **T106.42** Umzug `identity` (186 Z., 1 Testdatei, 5 Tests) → `features/identity`. · Umzug=identity · Wer=Kai (erst nach T106.4) → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/847 @8a41b05490310ca22394c783cec92d04230d3fc1 (Mensch: Jan)
 - [x] **T106.43** Umzug `diagnostics` (339 Z., 2 Testdateien, 18 Tests) → `features/diagnostics`; Ports für `code`. · Umzug=diagnostics · Wer=Kai → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/849 @ac6445654f30156d19b80ca0ec5c92652fce8da6 (Mensch: Jan)
-- [ ] **T106.44** Umzug `harness` (354 Z., 7 Testdateien, 24 Tests) → `features/harness`. · Umzug=harness → AC-P106-5/6/7/8
+- [x] **T106.44** Umzug `harness` (354 Z., 7 Testdateien, 24 Tests) → `features/harness`. · Umzug=harness → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/927 @31a23eb06128f783256b506e8dd0545061b8407d
 - [ ] **T106.45** Umzug `entire` (441 Z., 2 Testdateien, 15 Tests) → `features/entire`. · Umzug=entire → AC-P106-5/6/7/8
 - [x] **T106.46** Umzug `approvals` (449 Z., 5 Testdateien, 34 Tests) → `features/approvals`. · Umzug=approvals → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/890 @f39405386d8f1ca869897ffd683a3f48322a22b6
 - [x] **T106.47** Umzug `runs` (474 Z., 3 Testdateien, 15 Tests) → `features/runs`. · Umzug=runs · Wer=Jan · Beleg: https://github.com/securesight-ai/AncientVoid/pull/907 @572c0a26a1bed3e2b5ff5856cea49e5e7de54576 07.12.2026 · Gate: apps/hub/test/features/runs/routes 1 Fall, packages/core/test/modules/runs/derive 8, evaluation 6, turn-metric-store 1, statistics/rollup 9, sessions/session-facts 7, scripts/eval/evaluation 22 Faelle gruen; core-migration `--moved runs` Regeln 1–6; check:arch, check:arch-ratchet, check:di, check:knip, check:context, check:epics, check:p106 lautlos · Zahlen: Kern-Module 21 → 20 (statistics folgt in #911), packages/core/src netto −462 Zeilen, Flaeche 457 Zeilen, composition/legacy.ts 811, RouteDeps 55 → AC-P106-5/6/7/8
@@ -449,7 +449,7 @@ Lauf dort mit „wartet auf Mensch“.
   - offen: `connections` (PR #854), `gatekeeper` (PR #868), `reviews` (PR #870) — je eine Kante
     zu `access` bzw. `push` ist über Häfen in `contracts` erschlossen, kein Feature importiert
     ein anderes.
-- [ ] **T106.72** Umzug `connections` (289 Z., 4 Testdateien, 22 Prüfungen) → `features/connections`; Hafen `SettingsStore`, Modellregister über `RouteContext` (D1), Composition `wireConnections`. · Umzug=connections → AC-P106-5/6/7/8
+- [x] **T106.72** Umzug `connections` (289 Z., 4 Testdateien, 22 Prüfungen) → `features/connections`; Hafen `SettingsStore`, Modellregister über `RouteContext` (D1), Composition `wireConnections`. · Umzug=connections → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/854 @a4cb124c46b716a9e9fb992b0803c9236f3fa30d
 
 #### Welle 3
 
