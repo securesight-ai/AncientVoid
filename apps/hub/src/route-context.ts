@@ -3,7 +3,10 @@ import type { TeamPairingService } from "./features/team/presentation/team-pairi
 import type { FastifyRequest } from "fastify";
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
-import type { AccessWatch, AdapterRegistry, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AccessWatch, AdapterRegistry, ClaudeLive, DeviceService, FabricService, HubDatabase, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
+import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
+import type { InferenceTracker } from "./features/inference/application/tracker.ts";
 import type { AutomationService } from "./features/automations/application/service.ts";
 import type { CommandsApi } from "./features/commands/application/api.ts";
 import type { SkillsApi } from "./features/skills/application/api.ts";

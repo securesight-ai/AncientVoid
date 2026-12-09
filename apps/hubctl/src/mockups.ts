@@ -2,7 +2,8 @@ import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { Writable } from "node:stream";
 import { MOCKUP_SCHEMA_VERSION, MockupId } from "@ancientvoid/contracts";
-import { MockupError, inventoryLoss, inventoryOf, listMockups, mergeReview, missingScreenFiles, mockupsDir, readMockup, reviewBriefFor, searchComponents, verifyMockup } from "@ancientvoid/core";
+import type { MockupsApi } from "../../hub/src/features/mockups/application/api.ts";
+import { inventoryLoss, inventoryOf } from "../../hub/src/features/mockups/domain/polish.ts";
 
 /**
  * EPIC-P99 (ADR-0144) T99.8: `hubctl mockup` — lokal, ohne Hub und Token. Jede Ausgabe mit `--json` ist
@@ -73,7 +74,7 @@ async function copyDir(from: string, to: string, subst: Record<string, string>):
   }
 }
 
-export async function mockupCommand(argv: string[], io: MockupIo = { out: process.stdout, err: process.stderr, cwd: process.cwd(), now: () => new Date() }): Promise<number> {
+export async function mockupCommand(argv: string[], io: MockupIo = { out: process.stdout, err: process.stderr, cwd: process.cwd(), now: () => new Date() }, api: MockupsApi): Promise<number> {
   const args = [...argv];
   const sub = args.shift();
   const json = hasFlag(args, "--json");
@@ -99,9 +100,9 @@ export async function mockupCommand(argv: string[], io: MockupIo = { out: proces
       const now = io.now();
       const id = `${now.toISOString().slice(0, 10)}_${slug}`;
       if (!MockupId.safeParse(id).success) return fail(`ungültige Kennung ${id}`, 1);
-      const template = join(mockupsDir(root), "_template");
+      const template = join(api.dir(root), "_template");
       if (!(await exists(template))) return fail(`Vorlage fehlt: ${template}`);
-      const target = join(mockupsDir(root), id);
+      const target = join(api.dir(root), id);
       if (await exists(target)) return fail(`existiert bereits: docs/mockups/${id}`, 1);
       await copyDir(template, target, { __ID__: id, __TITLE__: title?.trim() || slug, __GOAL__: goal.trim(), __CREATED__: now.toISOString() });
       const created = { schema: MOCKUP_CLI_SCHEMA, ok: true, id, path: `docs/mockups/${id}`, next: `hubctl mockup validate ${id}` };
@@ -111,14 +112,14 @@ export async function mockupCommand(argv: string[], io: MockupIo = { out: proces
     }
     case "validate": {
       const id = args[0];
-      const sets = id ? [(await readMockup(root, id).catch(() => null))?.summary] : (await listMockups(root)).filter((s) => s.status !== "single");
+      const sets = id ? [(await api.read(root, id).catch(() => null))?.summary] : (await api.list(root)).filter((s) => s.status !== "single");
       if (id && !sets[0]) return fail(`unbekannter Entwurf: ${id}`);
       const results: { id: string; ok: boolean; problems: string[]; unknownFields: string[] }[] = [];
       for (const s of sets) {
         if (!s) continue;
         const problems = [...s.problems];
-        const detail = s.status === "invalid" ? null : await readMockup(root, s.id);
-        if (detail?.plan) problems.push(...(await missingScreenFiles(root, s.id, detail.plan)).map((f) => `Datei fehlt: ${f}`));
+        const detail = s.status === "invalid" ? null : await api.read(root, s.id);
+        if (detail?.plan) problems.push(...(await api.missingScreenFiles(root, s.id, detail.plan)).map((f) => `Datei fehlt: ${f}`));
         results.push({ id: s.id, ok: problems.length === 0, problems, unknownFields: s.unknownFields });
       }
       const ok = results.every((r) => r.ok);
@@ -137,9 +138,9 @@ export async function mockupCommand(argv: string[], io: MockupIo = { out: proces
       const render = hasFlag(args, "--render");
       let r;
       try {
-        r = await verifyMockup(root, id, { render, now: io.now() });
+        r = await api.verify(root, id, { render, now: io.now() });
       } catch (e) {
-        return fail(e instanceof MockupError ? e.message : `Prüfung fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
+        return fail(api.errorOf(e)?.message ?? `Prüfung fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
       }
       const renderMissing = render && !r.render.ran;
       const ok = r.floorFindings === 0 && !renderMissing;
@@ -162,24 +163,24 @@ export async function mockupCommand(argv: string[], io: MockupIo = { out: proces
       const id = args[0];
       if (!id) return fail("review-brief braucht eine Entwurfs-Kennung", 1);
       try {
-        print(io.out, await reviewBriefFor(root, id));
+        print(io.out, await api.reviewBrief(root, id));
         return 0;
       } catch (e) {
-        return fail(e instanceof MockupError ? e.message : `fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
+        return fail(api.errorOf(e)?.message ?? `fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
       }
     }
     case "review-merge": {
       const [id, file] = args;
       if (!id || !file) return fail("review-merge braucht <id> und <antwort-datei>", 1);
       try {
-        const r = await mergeReview(root, id, await readFile(resolve(io.cwd, file), "utf8"), io.now());
+        const r = await api.mergeReview(root, id, await readFile(resolve(io.cwd, file), "utf8"), io.now());
         if (r.unreadable) return fail("Antwort enthält kein lesbares JSON-Array — nichts eingetragen");
         const rev = r.report.review;
         if (json) print(io.out, { schema: MOCKUP_CLI_SCHEMA, ok: r.report.floorFindings === 0, review: rev, rejected: r.rejected });
         else print(io.out, `${r.report.floorFindings === 0 ? "ok" : "BEFUND"} ${id} durchsicht floor=${rev?.floor ?? 0} reflex=${rev?.reflex ?? 0} finish=${rev?.finish ?? 0}${r.rejected ? ` abgelehnt=${r.rejected}` : ""}`);
         return r.report.floorFindings === 0 ? 0 : 1;
       } catch (e) {
-        return fail(e instanceof MockupError ? e.message : `fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
+        return fail(api.errorOf(e)?.message ?? `fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
       }
     }
     case "compare": {
@@ -197,7 +198,7 @@ export async function mockupCommand(argv: string[], io: MockupIo = { out: proces
     }
     case "components": {
       const framework = takeFlag(args, "--framework");
-      const r = await searchComponents(root, { text: args.join(" "), ...(framework ? { framework } : {}) });
+      const r = await api.searchComponents(root, { text: args.join(" "), ...(framework ? { framework } : {}) }, {});
       if (json) print(io.out, { schema: MOCKUP_CLI_SCHEMA, ok: true, ...r });
       else {
         for (const c of r.results) print(io.out, `${c.ref.source}:${c.ref.name}${c.framework ? ` [${c.framework}]` : ""}${c.license ? ` (${c.license})` : " (Lizenz unbekannt)"} — ${c.title || c.description}`);

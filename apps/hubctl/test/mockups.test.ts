@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { MOCKUP_COMMANDS, mockupCommand, slugOk } from "../src/mockups.ts";
+import { MOCKUP_COMMANDS, slugOk } from "../src/mockups.ts";
+import { mockupCommand } from "../../hub/src/composition/mockups.ts";
 
 const repo = resolve(import.meta.dirname, "..", "..", "..");
 let dir: string;
