@@ -2,6 +2,16 @@
 
 ## 08.12.2026 — Lagebericht: die Kette hat jetzt zwei Merge-Wege
 
+- **Gate-Beschluss (beide Maintainer):** Selbst-Merge bei grünem `verify` ist der
+  Normalweg. `require_code_owner_review` auf `main-gate` (Ruleset 27388918) geht aus —
+  den Patch kann nur `SiLenTTz` als Admin setzen (Kai hat `maintain`,
+  `current_user_can_bypass: never`). Befehle mit Trockenlauf stehen in PR #951.
+  Solange der Patch fehlt, gilt: PRs **ohne** CODEOWNERS-Pfad mergen von selbst
+  (so merge-te #950 nicht wegen einer Freigabe, sondern weil kein Owner-Pfad
+  berührt war), PRs **mit** CODEOWNERS-Pfad (#949, #951) brauchen eine
+  Freigabe von `SiLenTTz`. Neu als Regel: fremde Freigaben nicht entwerten, bei
+  ausbleibender Freigabe die Autorschaft umkehren.
+
 - **Umgebogene Autorschaft löst die Blockade:** #949 (Kai-Autorschaft, Branch-Spitze
   identisch `cb1ad4602e`) trägt swarm, scan, automations und team unverändert vom
   geprüften Stand; Auto-Merge ist gestellt. Eine CODEOWNERS-Freigabe von `SiLenTTz`

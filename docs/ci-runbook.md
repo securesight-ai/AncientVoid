@@ -55,8 +55,9 @@ sichtbar. **Major-Bumps** mergt bewusst niemand automatisch: API-Brüche deckt
 nur die volle Messlatte im Nightly auf. Security-Advisories übersteuern nicht —
 auch sie laufen durch den PR-Gate (2026-11-24).
 
-Freigabe braucht trotzdem jeder Dependabot-PR, der `/package.json` oder
-`/.github/workflows/` berührt (CODEOWNERS, Ruleset `require_code_owner_review`).
+Freigabe durch die andere Seite ist Konvention (seit dem Beschluss 08.12.2026
+erzwingt sie kein Ruleset mehr) für jeden Dependabot-PR, der `/package.json` oder
+`/.github/workflows/` berührt; `CODEOWNERS` bleibt als Routing erhalten.
 `.github/dependabot.yml` hält diese Fälle klein (seit 08.12.2026):
 
 - **npm:** `versioning-strategy: increase-if-necessary` — ein Patch oder Minor
@@ -222,6 +223,17 @@ Einstellungen (*Settings → Actions → General*) und Workflow-Regeln:
   Force-Push (non-fast-forward), kein Löschen von `main`. Direkter Push auf
   `main` aktualisiert ebenfalls den Testbranch; normale Arbeit geht per
   PR. Die vollen Läufe (`nightly.yml`) sind kein PR-Gate.
+- **Pull-Request-Regel von `main-gate`, gelockert am 08.12.2026** (besprochen von
+  beiden Maintainer:innen, Ruleset-Patch liegt bei `SiLenTTz` als Admin — bis der
+  Patch liegt, erzwingt der Ruleset noch `require_code_owner_review`):
+  `required_approving_review_count` 0, `require_code_owner_review` aus,
+  `require_last_push_approval` aus, `dismiss_stale_reviews_on_push` an, als
+  Merge-Typ nur Merge-Commit. Grund, in einer Zeile: GitHub erlaubt keine Freigabe
+  des eigenen PRs, und die Freigaben der anderen Seite wurden von der Autorseite
+  entwertet — damit hing jeder PR beider Seiten an der Freigabe, die niemand mehr
+  geben konnte. `verify` bleibt Required; ein roter PR merge-t nicht, egal wer
+  drückt. Der Testzweig `integration/p101-sauber` (Ruleset `p106-integration`) bleibt
+  bewusst strenger: eine Freigabe, Code-Owned-Pflicht, Last-Push-Approval.
 
 ## 5. Lokale-vs-CI-Regel
 
