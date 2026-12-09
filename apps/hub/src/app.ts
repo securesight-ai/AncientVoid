@@ -23,7 +23,7 @@ import type { DiagnosticsApi, ProjectTrustPort } from "./features/diagnostics/ap
 import type { PlannerModelConfig } from "./features/commands/application/model.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
-import { discoverProjects, mimeOf } from "@ancientvoid/core";
+import { discoverProjects } from "@ancientvoid/core";
 import type { AccessState, HubMetrics, DiscoverySource } from "@ancientvoid/contracts";
 import { REDACT_LOG_KEYS, DEFAULT_HOST_ID } from "@ancientvoid/contracts";
 import type { WebAuthnConfig } from "./features/identity/presentation/webauthn.ts";
@@ -42,6 +42,7 @@ import { wireKnowledge } from "./composition/knowledge.ts";
 import { registerLocalFileRoutes } from "./features/attachments/presentation/local-files.routes.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
 import { registerAttachmentRoutes } from "./features/attachments/presentation/attachments.routes.ts";
+import { guessMime } from "./features/attachments/presentation/mime-guess.ts";
 import { registerPushRoutes } from "./features/push/presentation/push.routes.ts";
 import { registerSttRoutes, type SttConfig } from "./features/voice/presentation/stt.routes.ts";
 import { registerTtsRoutes } from "./features/voice/presentation/tts.routes.ts";
@@ -332,7 +333,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
       app.put(path, async (_req, reply) => reply.code(501).send(msg));
     }
   }
-  if (deps.attachments && deps.settings) registerAttachmentRoutes(app, { attachments: deps.attachments, settings: deps.settings, mimeOf });
+  if (deps.attachments && deps.settings) registerAttachmentRoutes(app, { attachments: deps.attachments, settings: deps.settings, mimeOf: guessMime });
   // Bild-Einfügen unter Linux: Bytes einer lokalen Bilddatei für den Composer.
   if (deps.attachments) registerLocalFileRoutes(app, { projectRoots });
   if (deps.push) registerPushRoutes(app, { push: deps.push, tokens: deps.tokens });

@@ -1,4 +1,4 @@
-import { fileMeta, offsetOfLine, readRange, resolveFile } from "./explorer.ts";
+import { fileMeta, offsetOfLine, readRange, resolveFile } from "../infrastructure/explorer.ts";
 import type { WorkspaceIdentity } from "@ancientvoid/contracts";
 
 /**

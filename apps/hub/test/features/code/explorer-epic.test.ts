@@ -6,7 +6,7 @@ import {
   bugStatusOf,
   epicStatusOf,
   listTree,
-} from "../../../src/modules/code/explorer.ts";
+} from "../../../src/features/code/infrastructure/explorer.ts";
 
 /**
  * Nutzerauftrag 14.11.2026: Epic-Status im Dateibaum — Kategorie aus der

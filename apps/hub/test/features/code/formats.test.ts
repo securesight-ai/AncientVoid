@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { zipSync, strToU8 } from "fflate";
-import { listZip, officeSections } from "../../../src/modules/code/formats.ts";
+import { listZip, officeSections } from "../../../src/features/code/infrastructure/formats.ts";
 
 const dir = () => mkdtempSync(join(tmpdir(), "av-p46f-"));
 
