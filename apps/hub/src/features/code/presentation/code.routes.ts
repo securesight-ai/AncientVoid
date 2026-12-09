@@ -3,12 +3,7 @@ import { realpath } from "node:fs/promises";
 import { z } from "zod";
 import { basename, dirname, resolve } from "node:path";
 import { AttachmentId, CodeSearchMode, type ActionDefinition, type AttachmentRecord, type WorkspaceIdentity } from "@ancientvoid/contracts";
-import {
-  ActionRunner, BUILTIN_ACTIONS, FEEDBACK_MAX_ITEMS, FEEDBACK_NOTE_MAX_CHARS, composeFileFeedback, createCodeFeature,
-  detectedActions,
-  resolveFeedbackItems, fileMeta, findInFile, listTree, listZip, mimeOf, officeSections, offsetOfLine,
-  readCodeFile, readCodeFileAt, readRange, resolveFile, searchCode, workspaceIdentity,
-} from "../index.ts";
+import { ActionRunner, BUILTIN_ACTIONS, createCodeFeature, FEEDBACK_MAX_ITEMS, FEEDBACK_NOTE_MAX_CHARS, composeFileFeedback, detectedActions, resolveFeedbackItems, fileMeta, findInFile, listTree, listZip, mimeOf, officeSections, offsetOfLine, readCodeFile, readCodeFileAt, readRange, resolveFile, searchCode, workspaceIdentity } from "../index.ts";
 import { getSessionDiff } from "../../../modules/session-diff.ts";
 import { relativeDataDir } from "./relative-data-dir.ts";
 import type { RouteContext } from "../../../route-context.ts";
@@ -32,8 +27,6 @@ const ATTACHMENT_ROUTES = new Set(["/api/code/meta", "/api/code/range", "/api/co
  */
 export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): void {
   const { deps, projectRoots, callerLabel, session: sessions } = ctx;
-  // T106.57: die Fläche bindet ihren eigenen Pfad-Schutz an die Wurzeln des Hubs.
-  const code = createCodeFeature({ projectRoots });
   const runner = new ActionRunner({ record: (sessionId, events) => deps.session.recordHubEvents(sessionId, events) });
 
   async function target(req: FastifyRequest, reply: FastifyReply): Promise<Target | null> {
@@ -62,7 +55,7 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
       return { root, base: record.worktreeSha, identity: await workspaceIdentity(root, { id: record.id, base: record.worktreeSha }) };
     }
     if (q.project) {
-      if (!(await code.isProjectAllowed(q.project))) {
+      if (!(await createCodeFeature({ projectRoots }).isProjectAllowed(q.project))) {
         await reply.code(422).send({ error: "project path is outside the configured projectRoots" });
         return null;
       }
