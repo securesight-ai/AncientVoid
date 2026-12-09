@@ -3,7 +3,7 @@ import type { TeamPairingService } from "./features/team/presentation/team-pairi
 import type { FastifyRequest } from "fastify";
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
-import type { AccessWatch, AdapterRegistry, AutomationService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, InferenceTracker, MainSyncSettingsService, ScanService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AccessWatch, AdapterRegistry, AutomationService, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, InferenceTracker, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { CommandsApi } from "./features/commands/application/api.ts";
 import type { SkillsApi } from "./features/skills/application/api.ts";
 import type { SkillOrAgent } from "@ancientvoid/contracts";
@@ -15,6 +15,7 @@ import { nativeOpenCommand, type ProbeRunner } from "./features/harness/applicat
 import { LoopRegistry } from "./features/loops/application/registry.ts";
 import type { ForgeServiceApi } from "./features/forge/application/ports.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
+import type { ScanService } from "./features/scan/application/service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
 import { DEFAULT_HOST_ID } from "@ancientvoid/contracts";
 import type { AccessState, ActionDefinition, HubMetrics, HubHealthReport, HubMemoryCheck, DiscoverySource, SessionRecord } from "@ancientvoid/contracts";

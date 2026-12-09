@@ -4,8 +4,8 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SCAN_EVENT_MAX_BYTES } from "@ancientvoid/contracts";
-import { ScanService, type ScanServiceConfig } from "@ancientvoid/core";
-import { ScanBackendError } from "@ancientvoid/core";
+import { ScanService, type ScanServiceConfig } from "../../../src/features/scan/application/service.ts";
+import { ScanBackendError } from "../../../src/features/scan/application/backend.ts";
 
 /**
  * EPIC-P80 T80.5 (ADR-0118): Kerntests am echten Seam — Deck-Antworten kommen

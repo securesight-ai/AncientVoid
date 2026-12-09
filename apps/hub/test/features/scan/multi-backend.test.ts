@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile, appendFile, readFile, mkdir } from "node:fs/pro
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ScanService, type ScanServiceConfig } from "@ancientvoid/core";
+import { ScanService, type ScanServiceConfig } from "../../../src/features/scan/application/service.ts";
 import type { ScanBackendDecl } from "@ancientvoid/contracts";
 
 /**
