@@ -34,6 +34,7 @@ import { wireObservability } from "./composition/observability.ts";
 import { registerRoutes } from "./routes.ts";
 import { wireVcs } from "./composition/vcs.ts";
 import { wireGitGraph } from "./composition/git-graph.ts";
+import { wireMockups } from "./composition/mockups.ts";
 import { wireConnections } from "./composition/connections.ts";
 import { registerHarnessRoutes } from "./features/harness/presentation/harness.routes.ts";
 import { registerUnwiredConnectionRoutes } from "./features/connections/presentation/connections.routes.ts";
@@ -301,6 +302,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   }
   wireVcs().registerRoutes(app, createRouteContext(routeDeps));
   wireGitGraph().registerRoutes(app, createRouteContext(routeDeps));
+  wireMockups().registerRoutes(app, createRouteContext(routeDeps));
   // EPIC-P106 T106.71: connections bindet seine Ports am Einstiegspunkt, nicht über RouteDeps
   // (Sperrklinke #875). harness — noch nicht umgezogen — bekommt die API als Parameter seiner
   // Registrierung. Ohne Einstellungs-Tabelle bleiben die Verbindungs-Routen ehrlich 501.

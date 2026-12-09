@@ -1,11 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ComponentQuery, type ComponentDescriptor, type ComponentSearchResult, type ComponentSource, type RankContext, type SourceStatus } from "@ancientvoid/contracts";
-import { mockupsDir } from "../store.ts";
+import { mockupsDir } from "./store.ts";
 import { createLocalSource } from "./local.ts";
-import type { FetchLike } from "./net.ts";
-import { rankComponents } from "./rank.ts";
-import { createShadcnRegistrySource } from "./shadcn-registry.ts";
+import type { FetchLike } from "../application/net.ts";
+import { rankComponents } from "../domain/rank.ts";
+import { createShadcnRegistrySource } from "../application/shadcn-registry.ts";
 
 /** Zwischenspeicher je Prozess: Fremdausfall liefert die letzte gute Antwort mit Zeitstempel (ADR-0145 Nr. 5). */
 const CACHE_TTL_MS = 10 * 60 * 1000;
@@ -13,7 +13,7 @@ const cache = new Map<string, { at: number; list: ComponentDescriptor[] }>();
 const SOURCE_TIMEOUT_MS = 6000;
 
 /** Registries aus `docs/mockups/components.json` (`{ "registries": { "@ns": "https://…/{name}.json" } }`). */
-export async function readRegistries(root: string): Promise<Record<string, string>> {
+async function readRegistries(root: string): Promise<Record<string, string>> {
   try {
     const raw = JSON.parse(await readFile(join(mockupsDir(root), "components.json"), "utf8")) as { registries?: Record<string, unknown> };
     const out: Record<string, string> = {};

@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { listMockupWorktrees, parseWorktreeList } from "../../../../../packages/core/src/modules/mockups/worktrees.ts";
+import { listMockupWorktrees, parseWorktreeList } from "../../../src/features/mockups/infrastructure/worktrees.ts";
 
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { stdio: "pipe" });
 

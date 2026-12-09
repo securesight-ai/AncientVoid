@@ -3,7 +3,11 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ComponentDescriptor, ComponentSearchResult, type ComponentSource } from "@ancientvoid/contracts";
-import { assertRegistryUrl, createLocalSource, createShadcnRegistrySource, rankComponents, searchComponents, type FetchLike } from "../../../../../packages/core/src/index.ts";
+import { assertRegistryUrl, type FetchLike } from "../../../src/features/mockups/application/net.ts";
+import { createShadcnRegistrySource } from "../../../src/features/mockups/application/shadcn-registry.ts";
+import { createLocalSource } from "../../../src/features/mockups/infrastructure/local.ts";
+import { rankComponents } from "../../../src/features/mockups/domain/rank.ts";
+import { searchComponents } from "../../../src/features/mockups/infrastructure/search.ts";
 
 let root: string;
 const dir = (...p: string[]) => join(root, "docs", "mockups", ...p);

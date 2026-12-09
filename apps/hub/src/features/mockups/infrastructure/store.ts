@@ -8,8 +8,7 @@ import { DesignPlan, MOCKUPS_ROOT, MockupId, MockupSetSummary, planProblems, unk
  * EPIC-P99 (ADR-0144): Entwurfs-Sätze lesen. Git/Dateien sind die Quelle der Wahrheit (K7) —
  * hier liegt kein Zustand, nur Lesen, Prüfen und das Festhalten einer Entscheidung.
  */
-export const PLAN_FILE = "design-plan.json";
-export const KIT_DIR = "_kit";
+const PLAN_FILE = "design-plan.json";
 const SINGLE_EXT = new Set([".html", ".htm", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"]);
 const MAX_PLAN_BYTES = 512 * 1024;
 const MAX_WALK_FILES = 400;

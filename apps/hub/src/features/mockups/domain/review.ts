@@ -6,7 +6,7 @@ import { GATE_RULES, type Finding, type GateTier } from "./gates/index.ts";
  * Bauverlauf, die Session-Verknüpfung, die Entscheidung oder frühere Prüfberichte. Das hier baut den
  * Auftragstext und liest die Antwort in dasselbe Befundformat wie die statische Prüfung.
  */
-export const REVIEW_SCREEN_MAX_CHARS = 20_000;
+const REVIEW_SCREEN_MAX_CHARS = 20_000;
 
 export interface ReviewInput {
   plan: DesignPlan;

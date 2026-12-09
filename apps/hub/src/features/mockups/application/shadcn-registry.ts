@@ -6,7 +6,7 @@ import { fetchJson, type FetchLike } from "./net.ts";
  * `components.json` (`"@acme": "https://acme.example/r/{name}.json"`). Der Index liegt unter `{name}` = `registry`.
  * Ohne MCP-Client, ohne Sitzungszustand, offline per eingespeistem `fetch` testbar.
  */
-export interface RegistryItemRaw {
+interface RegistryItemRaw {
   name?: unknown;
   title?: unknown;
   description?: unknown;
@@ -23,7 +23,7 @@ export interface RegistryItemRaw {
 const str = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
-export function toDescriptor(namespace: string, raw: RegistryItemRaw): ComponentDescriptor | null {
+function toDescriptor(namespace: string, raw: RegistryItemRaw): ComponentDescriptor | null {
   const n = str(raw.name);
   if (!n) return null;
   const meta = (raw.meta ?? {}) as Record<string, unknown>;

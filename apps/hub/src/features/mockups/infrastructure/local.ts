@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ComponentDescriptor, type ComponentQuery, type ComponentRef, type ComponentSource, type SourceCapabilities } from "@ancientvoid/contracts";
-import { mockupsDir } from "../store.ts";
+import { mockupsDir } from "./store.ts";
 
 /**
  * Lokale Quelle (ADR-0145): die Bausteine des Entwurfs-Kits (`_kit/wire.css`, Kopfzeile „Bausteine: …“) und optional

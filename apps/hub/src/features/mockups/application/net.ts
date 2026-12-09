@@ -3,7 +3,7 @@
 const REGISTRY_TIMEOUT_MS = 5000;
 const REGISTRY_MAX_BYTES = 1024 * 1024;
 
-export class RegistryUrlError extends Error {}
+class RegistryUrlError extends Error {}
 
 function privateV4(h: string): boolean {
   const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);

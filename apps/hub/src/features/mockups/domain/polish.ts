@@ -33,7 +33,7 @@ const BY_RULE: Record<string, PolishPass> = {
   "reflex.hover-only": "motion",
 };
 
-export const passOf = (f: Pick<Finding, "rule">): PolishPass => BY_RULE[f.rule] ?? "details";
+const passOf = (f: Pick<Finding, "rule">): PolishPass => BY_RULE[f.rule] ?? "details";
 
 /** Nächster Pass mit offenen Befunden; `null`, sobald kein Floor mehr offen ist (Abbruchregel). */
 export function nextPass(findings: readonly Finding[]): PolishPass | null {
