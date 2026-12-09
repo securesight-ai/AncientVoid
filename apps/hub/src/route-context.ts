@@ -3,7 +3,7 @@ import type { TeamPairingService } from "./features/team/presentation/team-pairi
 import type { FastifyRequest } from "fastify";
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
-import type { AccessWatch, AdapterRegistry, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, InferenceTracker, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AccessWatch, AdapterRegistry, ClaudeLive, DarkFactory, DarkTriggers, FabricService, HubDatabase, InferenceTracker, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { AutomationService } from "./features/automations/application/service.ts";
 import type { CommandsApi } from "./features/commands/application/api.ts";
 import type { SkillsApi } from "./features/skills/application/api.ts";
@@ -131,8 +131,6 @@ export interface RouteDeps {
   trust?: ProjectTrustPort;
   /** EPIC-P106 T106.43: Diagnoseverfahren des Features `diagnostics`. */
   diagnostics: DiagnosticsApi;
-  /** EPIC-P42 (ADR-0067): Android-Testgeräte; ohne Angabe 501. */
-  devices?: DeviceService;
   /** EPIC-P37 (ADR-0056): Forge-Dienst (GitLab im Session-Kontext) — ohne
    * Angabe antworten die Forge-Routen ehrlich mit "nicht eingerichtet". */
   forge?: ForgeServiceApi;

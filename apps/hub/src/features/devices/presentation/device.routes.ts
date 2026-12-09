@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { AttachmentId, DeviceActionInput, DeviceAvdCreateInput, DeviceTestCase } from "@ancientvoid/contracts";
-import { DeviceError } from "@ancientvoid/core";
 import type { RouteContext } from "../../../route-context.ts";
+import type { DevicesApi } from "../application/api.ts";
+import { DeviceError } from "../domain/errors.ts";
 
 /**
  * EPIC-P42 (ADR-0067): Android-Testgeräte. Alles Schreibende (Start/Stop/Lease/Eingabe/Installation/Tests) ist
@@ -13,9 +14,8 @@ const HTTP: Record<string, number> = { unavailable: 503, not_found: 404, quota: 
 
 const SERIAL = /^[A-Za-z0-9._:-]{1,120}$/;
 
-export function registerDeviceRoutes(app: FastifyInstance, ctx: RouteContext): void {
+export function registerDeviceRoutes(app: FastifyInstance, ctx: RouteContext, devices: DevicesApi | null): void {
   const { deps, callerLabel } = ctx;
-  const devices = deps.devices;
   if (!devices) {
     app.get("/api/devices", async (_req, reply) => reply.code(501).send({ error: "Die Android-Testgeräte sind auf diesem Hub nicht eingerichtet." }));
     return;

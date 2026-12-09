@@ -15,8 +15,8 @@ import {
   type DeviceSetupPhase,
   type DeviceSetupStatus,
 } from "@ancientvoid/contracts";
-import type { DeviceExec } from "./device-shared.ts";
-import { maskDeviceLog } from "./device-shared.ts";
+import type { DeviceExec } from "../application/ports.ts";
+import { maskDeviceLog } from "../domain/errors.ts";
 
 /**
  * In-App-Setup der Android-Testgeräte (2026-11-24): JDK, cmdline-tools,

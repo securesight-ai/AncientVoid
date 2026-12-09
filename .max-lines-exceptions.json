@@ -224,7 +224,7 @@
     "lines": 583
   },
   {
-    "path": "packages/core/src/modules/devices/device-service.ts",
+    "path": "apps/hub/src/features/devices/infrastructure/device-service.ts",
     "lines": 977
   },
   {
