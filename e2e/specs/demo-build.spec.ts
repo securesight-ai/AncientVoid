@@ -136,6 +136,55 @@ test.describe("Demo-Bündel ohne Hub (EPIC-P109) @tablet @desktop", () => {
     expect(foreign, "Anfragen an fremde Ursprünge").toEqual([]);
   });
 
+  test("T109.9 G34/G63: Ersatz-Banner und alle Freigaben sind separat erreichbar", async ({ page }) => {
+    const foreign = await openDemo(page, "#/");
+    const yourTurn = page.getByRole("region", { name: "Du bist dran" });
+    const fallback = page.getByRole("button", { name: /^2 (Freigaben warten auf dich|approvals are waiting(?: waiting for you)?)$/i });
+    const title = "Draft a migration plan for the config format";
+    const scenario = `${origin}${BASE}?demo=awaiting-approval#/`;
+
+    await expect(fallback).toBeVisible();
+    await expect(yourTurn).toHaveCount(0);
+
+    await page.goto(scenario);
+    await expect(yourTurn.getByText(title)).toBeVisible();
+    await expect(fallback).toHaveCount(0);
+    await page.reload();
+    await expect(yourTurn.getByText(title)).toBeVisible();
+    await yourTurn.getByRole("button", { name: /alle zeigen|show all/i }).click();
+    await expect(page).toHaveURL(/[?]demo=awaiting-approval#\/freigaben$/);
+    const approval = page.locator(".approval-card").filter({ hasText: "docs/config-migration.md" });
+    await expect(approval.getByRole("button", { name: /^(Allow|Erlauben)$/ })).toBeVisible();
+    await page.reload();
+    await expect(approval).toBeVisible();
+
+    expect(outside, "Anfragen am Server außerhalb des Bündels").toEqual([]);
+    expect(foreign, "Anfragen an fremde Ursprünge").toEqual([]);
+  });
+
+  test("T109.9 S38: die Session zeigt Layas Einschätzung und öffnet die Demo-Regeln", async ({ page }) => {
+    const foreign = await openDemo(page, "?demo=awaiting-approval#/sessions/3985d6cd-f64f-4661-9471-ae9d38ad7a53");
+    const approval = page.locator(".session-approvals .approval-card").filter({ hasText: "docs/config-migration.md" });
+    const rules = approval.locator("summary").filter({ hasText: /^(Regeln|rules)$/i });
+    const note = approval.locator("details").getByText("ändert eine Datei", { exact: true });
+
+    await expect(approval.getByText(/^Laya:/)).toBeVisible();
+    await expect(rules).toBeVisible();
+    await expect(note).toBeHidden();
+    await rules.click();
+    await expect(note).toBeVisible();
+    await rules.click();
+    await expect(note).toBeHidden();
+    await page.reload();
+    await expect(approval.getByText(/^Laya:/)).toBeVisible();
+    await expect(note).toBeHidden();
+    await rules.click();
+    await expect(note).toBeVisible();
+
+    expect(outside, "Anfragen am Server außerhalb des Bündels").toEqual([]);
+    expect(foreign, "Anfragen an fremde Ursprünge").toEqual([]);
+  });
+
   test("AC-P109-5: kein Service Worker, kein Token im localStorage, Streifen auf jeder Seite", async ({ page }) => {
     for (const route of ["#/", "#/status", "#/neu"]) {
       await openDemo(page, route);

@@ -5,7 +5,7 @@
  */
 import { createDemoRouter, type DemoAnswer, type DemoRouter } from "../domain/router.ts";
 import type { Recording } from "../domain/recording.ts";
-import { createDemoState } from "../domain/state.ts";
+import { createDemoState, readDemoScenario } from "../domain/state.ts";
 import type { DemoEvent } from "../domain/tour.ts";
 import recording from "./recording.json";
 
@@ -156,7 +156,8 @@ function installTokenInMemory() {
 export function installDemoHub(onEvent?: (e: DemoEvent) => void): void {
   const rec = recording as Recording;
   const clock = () => Date.now();
-  const router = createDemoRouter(rec, location.origin, clock, createDemoState(rec, clock, onEvent));
+  const scenario = readDemoScenario(location.search);
+  const router = createDemoRouter(rec, location.origin, clock, createDemoState(rec, clock, onEvent, scenario));
   const realFetch = globalThis.fetch.bind(globalThis);
 
   globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {

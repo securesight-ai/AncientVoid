@@ -2,6 +2,8 @@
  * EPIC-P109: Kennzeichnung des Demo-Bündels — Simulation, Version, Quellcode (AGPL-3.0).
  * Liegt außerhalb des Preact-Baums, damit keine Ansicht sie verdecken oder entfernen kann.
  */
+import { readDemoScenario } from "../domain/state.ts";
+import { mountDemoApprovalRules } from "./approval-rules.ts";
 import "./banner.css";
 
 const SOURCE = "https://github.com/securesight-ai/AncientVoid";
@@ -27,4 +29,5 @@ export function mountDemoBanner(version: string): void {
   link.textContent = "Quellcode (AGPL-3.0)";
   bar.append(label, detail, ver, link);
   document.body.append(bar);
+  if (readDemoScenario(location.search)) mountDemoApprovalRules();
 }
