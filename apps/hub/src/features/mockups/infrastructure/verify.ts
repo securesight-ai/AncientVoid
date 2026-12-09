@@ -2,11 +2,11 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { readMockup, MockupError, mockupsDir } from "./store.ts";
 import { renderMockupHtml } from "./render.ts";
-import { GATE_CATALOG_VERSION, runGates, summarizeFindings, type Finding } from "./gates/index.ts";
-import { buildReviewBrief, parseReviewFindings } from "./review.ts";
-import { renderCheck, type BrowserLauncher, type RenderCheckResult, type RenderItem } from "./render-check.ts";
+import { GATE_CATALOG_VERSION, runGates, summarizeFindings, type Finding } from "../domain/gates/index.ts";
+import { buildReviewBrief, parseReviewFindings } from "../domain/review.ts";
+import { renderCheck, type BrowserLauncher, type RenderCheckResult, type RenderItem } from "../application/render-check.ts";
 
-export interface VerifyScreenReport {
+interface VerifyScreenReport {
   /** `<screen>/<fidelity>/<variant>`. */
   key: string;
   path: string;

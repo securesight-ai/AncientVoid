@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { MockupError, decideMockup, listMockups, mockupCsp, readMockup, renderMockupHtml, resolveMockupFile } from "../../../src/index.ts";
+import { MockupError, decideMockup, listMockups, readMockup, resolveMockupFile } from "../../../src/features/mockups/infrastructure/store.ts";
+import { mockupCsp, renderMockupHtml } from "../../../src/features/mockups/infrastructure/render.ts";
 
 let root: string;
 const dir = (...p: string[]) => join(root, "docs", "mockups", ...p);

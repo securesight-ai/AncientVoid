@@ -19,7 +19,6 @@ import { registerApprovalsRoutes } from "./features/approvals/presentation/appro
 import { registerSearchRoutes } from "./features/search/presentation/search.routes.ts";
 import { registerCodeRoutes } from "./features/code/presentation/code.routes.ts";
 import { registerEntireRoutes } from "./features/entire/presentation/entire.routes.ts";
-import { registerMockupsRoutes } from "./features/mockups/presentation/mockups.routes.ts";
 import { registerSwarmRoutes } from "./features/swarm/presentation/swarm.routes.ts";
 import { registerTeamPairingRoutes } from "./features/team/presentation/team.routes.ts";
 import { registerLoopsRoutes } from "./features/loops/presentation/loops.routes.ts";
@@ -54,7 +53,6 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerSearchRoutes(app, ctx);
   registerCodeRoutes(app, ctx);
   registerEntireRoutes(app, ctx);
-  registerMockupsRoutes(app, ctx);
   registerSwarmRoutes(app, ctx);
   registerTeamPairingRoutes(app, ctx);
   registerLoopsRoutes(app, ctx, { isProjectPathAllowed });

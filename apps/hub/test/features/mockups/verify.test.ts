@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { POLISH_PASSES, inventoryLoss, inventoryOf, listMockups, mergeReview, nextPass, parseReviewFindings, renderCheck, reviewBriefFor, verifyMockup, type BrowserLauncher } from "../../../src/index.ts";
+import { POLISH_PASSES, inventoryLoss, inventoryOf, nextPass } from "../../../src/features/mockups/domain/polish.ts";
+import { parseReviewFindings } from "../../../src/features/mockups/domain/review.ts";
+import { listMockups } from "../../../src/features/mockups/infrastructure/store.ts";
+import { renderCheck, type BrowserLauncher } from "../../../src/features/mockups/application/render-check.ts";
+import { mergeReview, reviewBriefFor, verifyMockup } from "../../../src/features/mockups/infrastructure/verify.ts";
 
 let root: string;
 const dir = (...p: string[]) => join(root, "docs", "mockups", ...p);

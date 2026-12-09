@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { GATE_RULES, runGates, summarizeFindings } from "../../../src/modules/mockups/gates/index.ts";
+import { GATE_RULES, runGates, summarizeFindings } from "../../../src/features/mockups/domain/gates/index.ts";
 
 const wrap = (body: string): string =>
   body.trimStart().toLowerCase().startsWith("<!doctype")

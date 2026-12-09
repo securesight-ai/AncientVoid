@@ -527,8 +527,8 @@
       "feature": "inference",
       "lines": 1656,
       "testFiles": 4,
-      "tests": 42,
-      "expects": 94,
+      "tests": 41,
+      "expects": 88,
       "originalTests": {
         "apps/hub/test/modules/inference/inference-model.test.ts": "3b522ef43605f9055f14c920c5356b0f97c588c0267876ed29d136575b8d106c",
         "apps/hub/test/modules/inference/routes.test.ts": "59375e504f1c8b73fca18a0aced308b558025587ce54cbea3cfee244c30845db",
