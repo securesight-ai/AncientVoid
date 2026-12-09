@@ -1,6 +1,6 @@
 import type { TranscriptSegment } from "@ancientvoid/contracts";
 import { parseTimestamp } from "@ancientvoid/contracts";
-import { hintergrundAnfrage, type Pforte } from "../inference/index.ts";
+import { hintergrundAnfrage, type MediaPforte } from "./ports.ts";
 
 /**
  * EPIC-P10.5: the services a media job may ask — whisper.cpp for speech,
@@ -14,7 +14,7 @@ export interface OpenAiModel {
   fetch?: typeof fetch;
   timeoutMs?: number;
   /** BUG-0272 Rest: Zusammenfassen/Bildbeschrieb läuft als Hintergrund durch die Modell-Pforte. */
-  pforte?: Pforte | undefined;
+  pforte?: MediaPforte | undefined;
 }
 
 export interface GeminiModel {
@@ -86,7 +86,7 @@ export async function chatJson<T>(cfg: OpenAiModel, system: string, user: string
 }
 
 /** A JSON object out of a model answer (tolerates ```json fences and text around it). */
-export function parseJsonAnswer<T>(text: string): T {
+function parseJsonAnswer<T>(text: string): T {
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
   if (start < 0 || end <= start) throw new Error("Modell-Antwort ohne JSON");
