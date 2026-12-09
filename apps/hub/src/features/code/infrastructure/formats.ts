@@ -1,5 +1,5 @@
 import { open } from "node:fs/promises";
-import { officeText } from "../../platform/extract.ts";
+import { officeText } from "./office-text.ts";
 import { readFile } from "node:fs/promises";
 import { resolveFile } from "./explorer.ts";
 import { spreadsheetSheets, type SheetGrid } from "./spreadsheet.ts";
@@ -8,7 +8,7 @@ import { spreadsheetSheets, type SheetGrid } from "./spreadsheet.ts";
 const ENTRY_CAP = 5000;
 const OFFICE_MAX_BYTES = 32 * 1024 * 1024;
 
-export interface ArchiveEntry {
+interface ArchiveEntry {
   name: string;
   size: number;
   compressedSize: number;
@@ -58,7 +58,7 @@ export async function listZip(root: string, path: string): Promise<ArchiveListin
   }
 }
 
-export interface OfficeSection {
+interface OfficeSection {
   title: string;
   text: string;
 }

@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync, utimesSync } from "
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WorkspaceIdentity } from "@ancientvoid/contracts";
-import { compareEntries, fileMeta, listTree, readRange } from "../../../src/modules/code/explorer.ts";
+import { compareEntries, fileMeta, listTree, readRange } from "../../../src/features/code/infrastructure/explorer.ts";
 
 const identity: WorkspaceIdentity = { kind: "project", sessionId: null, root: "/x", branch: null, head: null, base: null };
 

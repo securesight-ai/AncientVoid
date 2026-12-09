@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ActionDefinition, actionArgv, type EmittedEvent } from "@ancientvoid/contracts";
-import { ActionRunner, BUILTIN_ACTIONS, containedFile, definitionPattern, desktopEnv, detectedActions, readCodeFile, searchCode, workspaceIdentity } from "../../../src/index.ts";
+import { ActionRunner, BUILTIN_ACTIONS, containedFile, definitionPattern, desktopEnv, detectedActions, readCodeFile, searchCode, workspaceIdentity } from "../../../src/features/code/index.ts";
 
 // Ohne ripgrep greift der dokumentierte git-grep-Fallback — derselbe Vertrag, anderer Motor.
 const hasRg = spawnSync("rg", ["--version"]).status === 0;

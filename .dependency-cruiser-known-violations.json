@@ -1,51 +1,6 @@
 [
   {
     "type": "dependency",
-    "from": "packages/core/src/modules/access/access-watch.ts",
-    "to": "packages/core/src/modules/notifications/notifications.ts",
-    "unresolvedTo": "../notifications/notifications.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "core-module-public-api"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "packages/core/src/modules/loops/agents.ts",
-    "to": "packages/core/src/modules/harness/registry.ts",
-    "unresolvedTo": "../harness/registry.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "core-module-public-api"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "packages/core/src/modules/media/jobs.ts",
-    "to": "packages/core/src/modules/attachments/store.ts",
-    "unresolvedTo": "../attachments/store.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "core-module-public-api"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/attachments/Attachments.tsx",
     "to": "apps/pwa/src/features/files/FileViewer.tsx",
     "unresolvedTo": "../files/FileViewer.tsx",
@@ -1471,49 +1426,7 @@
   },
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/forge/presentation/forge-service.ts",
-    "to": "fs",
-    "unresolvedTo": "fs",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/hub/src/features/graph/presentation/graph.routes.ts",
-    "to": "fs/promises",
-    "unresolvedTo": "fs/promises",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/hostmetrics/presentation/probes.ts",
-    "to": "child_process",
-    "unresolvedTo": "child_process",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/hostmetrics/presentation/probes.ts",
     "to": "fs/promises",
     "unresolvedTo": "fs/promises",
     "dependencyTypes": [

@@ -66,6 +66,50 @@
   Review-Regeln wieder Personensachen prüfen. Der Haupt-Worktree
   `/home/kaib/repos/AncientVoid` war mitten in der Arbeit 26 Commits hinter
   `origin/main` — dort nicht bauen oder committen.
+
+**Nachmittag/Abend 09.12.2026 (derselbe Abschnitt):**
+
+- **BUG-0367 und BUG-0366 sind gemergt** (#955 `7d2787c8`, #956 `1becbf0b`): Timeout-
+  Fälle im Parallel-Gate und die drei Flanken der Doku-Autoren-Wächter. Damit ist
+  `test:fast` auf main wieder grün.
+- **Die Sperre beim Umziehen ist der Test-Änderungs-Riegel, nicht der Code.** Regel 6
+  vergleicht jeden Test mit einem Snapshot *und* verlangt in `testChanges` je Datei die
+  Begründung. Zwei echte Lücken, gemeldet und dokumentiert: **BUG-0368** (#956, gemergt)
+  — die Snapshots von `access-watch`, `device-setup`, `pforte`, `media` haben die
+  `porten(...)`-Ergänzung vom 01.12. nie bekommen, weil die Dateien beim Eintrag noch
+  nicht existierten: die Umzüge `access`, `devices`, `inference`, `media` sind dauerhaft
+  blockiert. **BUG-0369** (#958, gemergt) — Eigen-Tests bauen ihre Module mit dem
+  Konstruktor statt `CoreDeps`: `factory.test.ts`, `media.test.ts`,
+  `inference-queue.test.ts`, `voice-mesh.test.ts`, `session-watch.test.ts`,
+  `secrets-file.test.ts` (Seiteneffekt: auch `inference` und `voice` blockiert).
+  Nachtragen kann das nur ein Mensch in `.core-migration.json`.
+- **T106.57 `code` ist umgezogen (PR #957).** 1 412 Zeilen Quellcode und zehn Testdateien
+  (2 796 Z.) aus `packages/core/src/modules/code/` nach `apps/hub/src/features/code/`;
+  Präsentation geteilt (`code.routes.ts` 422 Z. im eingefrorenen Budget,
+  `explorer.routes.ts` 99 Z.); composition bindet `registerCodeFeature`; `deps.code` und
+  `RouteCtx.code` sind fort. Der Hafen wird nicht mehr kopiert: die Fläche trägt ihre
+  eigene Grenze über `createCodeFeature({ projectRoots })`. Im Kern bleiben
+  `containedFile`, `desktopEnv`, `CODE_SEARCH_EXCLUDES`, `parseTestResults` ( Adapter ),
+  `zipStore` und `normalizeTsPath` ( Fabric ), Typen, `zipSink`. **Zwei Wächter-
+  Fundstellen, korrigiert:** `check:max-lines` (429 > 422 eingefroren; `explorer.ts` mit
+  583 Z. als *neuer* Verstoss — der Pfad der Ausnahmeliste zieht mit, Liste bleibt 92)
+  und `check:knip` (22 Funde, weil die Flächen-Tür die Kern-Barrel-Fläche 1:1 nachbaute;
+  Tür auf Genutztes gestutzt, fünf nur innerlich gebrauchte Exporte innenliegend, knip
+  Exit 0). Lehre: **der Umzug endet nicht mit dem Umzug** — `max-lines` und `knip` melden
+  Nacharbeiten, die vor dem Push laufen müssen.
+- **Gate-Flanke: BUG-0370** — `apps/hub/test/tutorial-schritte.test.ts` verliert im
+  Teardown (`ENOTEMPTY` im eigenen Temp-Ordner: `close()` ist zurück, der Rest-Flush
+  schreibt darunter weiter). Nachgewiesen im JUnit-Artefakt des Laufs 48353280221
+  (1 Fehler von 5080 Fällen, genau diese Datei), lokal dreimal grün. Fix:
+  `maxRetries`/`retryDelay` im Aufräumen, nach Nachbau des Wettlaufs gemessen (ohne
+  Wiederholung 12/12 `ENOTEMPTY`, mit 12/12 durch). Dasselbe Muster ohne Wiederholung
+  steht in 91 Testdateien — Sammel-Fix als eigene Aufgabe. Diagnose-Merke: Artefakte
+  eines *abgebrochenen* Laufs sind nicht ladbar (404); erst nach Abschluss hilft
+  `gh run download <lauf> --name vitest-junit`.
+- **Verlustregel für PROGRESS:** Einträge aus den scan-, automations- und team-Zweigen
+  sind in den Merge-Konflikten dieser Zweige untergegangen (Konflikt jeweils auf main
+  gelöst). Nach einem Merge, der PROGRESS berührt, **nachprüfen, dass die Einträge in
+  main stehen** — sonst schreibt die nächste Sitzung gegen eine veraltete Lage.
 ## 08.12.2026 — Jans Kette halbiert: vier PRs gemergt, swarm hängt an Dismissals von seiner eigenen Seite
 
 - **Gemergt (Merge-Commits in main):** #935 Bug-Akten BUG-0366/0367 `ff14fa8427` (direkt, kein

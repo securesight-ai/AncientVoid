@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { strToU8, zipSync } from "fflate";
-import { columnIndex, spreadsheetSheets } from "../../../src/modules/code/index.ts";
+import { columnIndex, spreadsheetSheets } from "../../../src/features/code/index.ts";
 
 /** EPIC-P92 T92.9: Tabellenblätter als Raster — XLSX und ODS, mit Spalte und Begrenzung. */
 const zip = (dateien: Record<string, string>): Uint8Array => zipSync(Object.fromEntries(Object.entries(dateien).map(([n, inhalt]) => [n, strToU8(inhalt)])));

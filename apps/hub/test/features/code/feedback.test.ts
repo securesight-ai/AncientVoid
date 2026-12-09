@@ -3,8 +3,8 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WorkspaceIdentity } from "@ancientvoid/contracts";
-import { fileMeta } from "../../../src/modules/code/explorer.ts";
-import { composeFileFeedback, resolveFeedbackItems } from "../../../src/modules/code/feedback.ts";
+import { fileMeta } from "../../../src/features/code/infrastructure/explorer.ts";
+import { composeFileFeedback, resolveFeedbackItems } from "../../../src/features/code/infrastructure/feedback.ts";
 
 const identity: WorkspaceIdentity = { kind: "project", sessionId: null, root: "/x", branch: null, head: null, base: null };
 

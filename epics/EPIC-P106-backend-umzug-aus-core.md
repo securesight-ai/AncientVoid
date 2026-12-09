@@ -454,7 +454,7 @@ Lauf dort mit „wartet auf Mensch“.
 #### Welle 3
 
 - [x] **T106.56** Umzug `notifications` (307 Z., 2 Testdateien, 19 Tests) → `features/notifications`. · Umzug=notifications → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/888 @bf42371d01a69c30ad4eaf6ab24320a6632c468b
-- [ ] **T106.57** Umzug `code` (1.412 Z., 10 Testdateien, 54 Tests) → `features/code`; Ports für `attachments`. · Umzug=code → AC-P106-5/6/7/8
+- [x] **T106.57** Umzug `code` (1.412 Z., 10 Testdateien, 54 Tests) → `features/code`; Ports für `attachments` (Regel 3: dokumentierte Kopie statt Port). · Umzug=code → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/957 @0ade39c7d4897b53f88ab65d6e4eedcdae5d29a6
 
 #### Welle 4
 
