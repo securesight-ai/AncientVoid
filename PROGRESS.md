@@ -1,55 +1,40 @@
 # PROGRESS — AncientVoid (Lagebericht)
 
-## 08.12.2026 — Lagebericht: die Kette hat jetzt zwei Merge-Wege
+## 09.12.2026 — P106-Kette gelandet: swarm, scan, automations, team in main; Gate gelockert
 
-- **Gate-Beschluss (beide Maintainer):** Selbst-Merge bei grünem `verify` ist der
-  Normalweg. `require_code_owner_review` auf `main-gate` (Ruleset 27388918) geht aus —
-  den Patch kann nur `SiLenTTz` als Admin setzen (Kai hat `maintain`,
-  `current_user_can_bypass: never`). Befehle mit Trockenlauf stehen als Kommentar auf #953 (und im geschlossenen #951).
-  Solange der Patch fehlt, gilt: PRs **ohne** CODEOWNERS-Pfad mergen von selbst
-  (so merge-te #950 nicht wegen einer Freigabe, sondern weil kein Owner-Pfad
-  berührt war), PRs **mit** CODEOWNERS-Pfad (#949, #951) brauchen eine
-  Freigabe von `SiLenTTz`. Neu als Regel: fremde Freigaben nicht entwerten, bei
-  ausbleibender Freigabe die Autorschaft umkehren.
-
-- **Umgebogene Autorschaft löst die Blockade:** #949 (Kai-Autorschaft, Branch-Spitze
-  identisch `cb1ad4602e`) trägt swarm, scan, automations und team unverändert vom
-  geprüften Stand; Auto-Merge ist gestellt. Eine CODEOWNERS-Freigabe von `SiLenTTz`
-  landet T106.28–T106.31 in einem Zug. #948 (nur swarm) ist geschlossen, weil enthalten.
-- **Warum der Umweg nötig war:** auf #918 wurden vier Freigaben von `KaiFelixBennett`
-  binnen zwei Sekunden von `SiLenTTz` entwertet (Reviews 13:40:02 / 13:45:20 /
-  13:52:28 / 13:54:48, Entwertungen 13:40:04 / 13:45:22 / 13:52:30 / 13:54:50). Auf
-  Kais Rechner läuft nichts, das Reviews entwertet (kein `dismiss`-Code im Repo außer
-  UI-Texten, kein Cron, kein systemd-Dienst); Freigaben von `SiLenTTz` auf Kai-PRs
-  wirken (#934 ist so gemergt). Regel daraus: lässt eine Seite fremde Freigaben auf
-  eigenen PRs nicht stehen, hilft entweder das Ende der Entwertungs-Schleife oder die
-  umgebogene Autorschaft — beides ist dokumentiert, nichts davon ist Code-Arbeit.
-- **Prüfbelege je Glied** stehen auf #918, #926, #929 und #912 (sechs Dimensionen,
-  Gate 0–E, Messzahlen). An den vier geprüften Köpfen gemessen: zehn Wächter lautlos
-  (arch, arch-ratchet, di, max-lines, feature-cycles, knip, context, epics, ids,
-  skills); `check:core-migration -- --moved swarm|scan|automations|team` OK; Typecheck
-  0 Fehler; Suiten 3 Dateien/48 Fälle (swarm), 5/57 (scan), 11/99 (automations),
-  8/49 (team) grün; Gate-E-Scan der hinzufügten Zeilen trefferfrei, bei team inklusive
-  Secret- und Schlüsselmaterial-Prüfung; kein Merge-Konflikt (`git merge-tree`).
-- **Belegehrlichkeit nach dem Merge:** die Epic-Zeilen im Zweig nennen als „Gemergtes"
-  die PR-Nummern #918/#926/#929/#912 mit ihren Branch-Spitzen. Die Commits landen so,
-  die PR-Nummern nicht, wenn #949 der Merge-Pfad wird. Danach: Berichtigungs-PR mit
-  echtem Merge-Sha und PR-Nummer, dazu die vier ursprünglichen PRs mit Verweis schließen.
-- **Schichttafel-Punkt 3, offener Nachzug (nicht blockierend):** `node:*`, Netz- und
-  TLS-Zugriff bleibt in `application/` bei swarm (`store.ts`, `coordinator.ts`), scan
-  (`journal.ts`, `service.ts`, `fetch` in `backend.ts`/`backend-artex.ts`), automations
-  (`fs`, `crypto`) und team (`net`, `tls`, `dns`); `infrastructure/` fehlt in swarm,
-  scan und automations ganz. main trägt bereits 24 solche application-Dateien, `graph`
-  steht als „Nachzug nötig" im Epic. Ein Nachzug-PR nach der Kette für alle fünf Flächen.
-- **Geteiltes Arbeitsverzeichnis:** der Haupt-Worktree `/home/kaib/repos/AncientVoid`
-  wurde während dieser Arbeit auf `34260bd6` zurückgesetzt und ist 26 Commits hinter
-  `origin/main` (`6d89b74d`). Das ist Jans Seite im selben Verzeichnis — Arbeit weiter
-  in eigenen Worktrees, dort weder bauen noch committen.
-- **Nicht freigegeben:** #939 (`@types/node` 22 → 26) bleibt rot in `verify` durch
-  `packages/core/src/modules/devices/device-service.ts(78,37) TS2352` (`ExecException`
-  und `ErrnoException` überlappen mit den 26er Typen nicht mehr). Fix gehört in einen
-  eigenen PR, die Abhängigkeit bleibt bis dahin auf 22.x.
-
+- **Gemergt (Merge-Commits in main):** #918 swarm `17b8c800`, #926 scan `2a5c58f4`,
+  #929 automations `72df9570`, #912 team `bd5329f6`. Stand danach: Kern-Module
+  17 → **11**, `apps/hub/src/composition/legacy.ts` 784 → **720 Zeilen**. Am neuen
+  main-Kopf lautlos: `check:arch`, `check:arch-ratchet`, `check:di`,
+  `check:max-lines`, `check:feature-cycles`, `check:core-migration`, `check:epics`,
+  `check:context`, `check:skills`, `check:commits`. Prüfbelege je Glied (sechs
+  Dimensionen, Gate 0–E, Messzahlen) stehen auf den vier PRs.
+- **Gate gelockert und gelebt:** Ruleset `main-gate` ohne `require_code_owner_review`
+  (Patch von `SiLenTTz`, 15:18 UTC). Nachgeprüft: Required Check bleibt `verify`,
+  dazu `non_fast_forward`, `deletion`, als Merge-Typ nur Merge-Commit. Seitdem
+  mergen beide Seiten eigene PRs bei grünem `verify` — zuerst #950/#952/#954 ohne
+  Owner-Pfad, dann die Kette. Regel steht in `AGENTS.md`, `docs/ci-runbook.md`,
+  `git-workflow`-Skill und EPIC-P106 Vertrag 3.5 (PRs #952, #953).
+- **Die Lehre aus der Blockade, jetzt Regel:** vier Freigaben auf #918 waren binnen
+  zwei Sekunden als `review_dismissed` mit Akteur `SiLenTTz` entwertet; zusammen mit
+  GitHub's Block der eigenen Freigabe war niemand mehr freigabefähig. Neu:
+  **fremde Freigaben nicht entwerten**; ist eine Freigabe nicht erreichbar, kehrt
+  eine Seite die Autorschaft um — so getragen durch #949 (gleiche Commits, gilt als
+  gemergt, weil die Aufgaben-PRs landeten).
+- **Offener Nachzug (nicht blockierend):** `node:*`, Netz- und TLS-Zugriff bleibt in
+  `application/` bei swarm (`store.ts`, `coordinator.ts`), scan (`journal.ts`,
+  `service.ts`, `fetch` in `backend.ts`/`backend-artex.ts`), automations (`fs`,
+  `crypto`) und team (`net`, `tls`, `dns`); `infrastructure/` fehlt in swarm, scan
+  und automations. Ein Nachzug-PR für alle fünf Flächen (auch `graph`). Freie
+  P106-Flächen danach: `tasks`, `usage`, `prompt`, `devices`, `webchat`.
+- **Fällig:** #939 (`@types/node` 22 → 26) bleibt rot in `verify` durch
+  `packages/core/src/modules/devices/device-service.ts(78,37) TS2352`; Fix vor der
+  Freigabe. Und: Git-Identität auf Kais Rechner ist `Jan Pfrommer
+  <18572085+SiLenTTz@users.noreply.github.com>` — beide Seiten committen unter Jans
+  Konto, während die PR-Autoren gemischt sind; unified stellen, bevor
+  Review-Regeln wieder Personensachen prüfen. Der Haupt-Worktree
+  `/home/kaib/repos/AncientVoid` war mitten in der Arbeit 26 Commits hinter
+  `origin/main` — dort nicht bauen oder committen.
 ## 08.12.2026 — Jans Kette halbiert: vier PRs gemergt, swarm hängt an Dismissals von seiner eigenen Seite
 
 - **Gemergt (Merge-Commits in main):** #935 Bug-Akten BUG-0366/0367 `ff14fa8427` (direkt, kein
