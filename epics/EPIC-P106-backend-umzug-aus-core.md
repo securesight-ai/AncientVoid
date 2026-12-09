@@ -243,7 +243,11 @@ Gilt für jeden Lauf und jeden Auftrag aus diesem Epic.
 - **Eine Aufgabe, ein PR.** Du arbeitest die nächste offene Aufgabe ab, nicht
   mehr. Kein Vorgreifen auf spätere Module. Für P106 hat dieser Vertrag
   Vorrang vor den allgemeinen Merge-Regeln in AGENTS.md und `git-workflow`.
-  Nur ein Mensch mergt nach aktueller Freigabe durch die andere Person.
+  Ein Mensch merge-t eigene PRs selbst bei grünem `verify` (Beschluss 08.12.2026:
+  `main-gate` ohne `require_code_owner_review`); die andere Person gibt weiter frei,
+  wo Verträge, Pins oder Workflows berührt sind. Freigaben der anderen Seite dürfen
+  nicht entwertet werden; fehlt eine Freigabe, kehrt eine Seite die Autorschaft um
+  und trägt denselben Stand.
   T106.1 ist die Ausnahme zur PR-Zahl. Checker und Erstinventar gehen
   nacheinander in zwei PRs mit unabhängigen Freigaben ein.
 - **Fertig heißt:** `check:core-migration -- --moved <m>` grün, volle Suite
