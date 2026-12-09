@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DarkFactoryConfig } from "../../../../../packages/core/src/platform/index.ts";
-import { DarkTriggers, type DarkEvent, type DarkSubscription, type DarkTriggerDeps } from "../../../../../packages/core/src/modules/dark-factory/index.ts";
+import { DarkTriggers, type DarkEvent, type DarkSubscription, type DarkTriggerDeps } from "../../../src/features/dark-factory/application/triggers.ts";
 
 /** EPIC-P91 T91.4: Auslöser „Bug angelegt“ (echtes git, lokales Bare-Repo) und „Pflicht-Check rot“ (gh-Attrappe). */
 let dir: string;
