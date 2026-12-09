@@ -77,6 +77,7 @@
     "packages/core/test/hostmetrics/ssh-host.test.ts",
     "packages/core/test/modules/access/access-hint.test.ts",
     "packages/core/test/modules/access/access-notices.test.ts",
+    "packages/core/test/modules/access/access-watch.test.ts",
     "packages/core/test/modules/approvals/operations.test.ts",
     "packages/core/test/modules/artifacts/collect.test.ts",
     "packages/core/test/modules/artifacts/snapshot.test.ts",
@@ -87,6 +88,7 @@
     "packages/core/test/modules/connections/connections.test.ts",
     "packages/core/test/modules/connections/custom-models.test.ts",
     "packages/core/test/modules/desktop/desktop.test.ts",
+    "packages/core/test/modules/devices/device-setup.test.ts",
     "packages/core/test/modules/diagnostics/diagnostics.test.ts",
     "packages/core/test/modules/discovery/dedupe.test.ts",
     "packages/core/test/modules/entire/service.test.ts",
@@ -95,6 +97,7 @@
     "packages/core/test/modules/graph/graph.test.ts",
     "packages/core/test/modules/harness/features.test.ts",
     "packages/core/test/modules/identity/tokens.test.ts",
+    "packages/core/test/modules/inference/pforte.test.ts",
     "packages/core/test/modules/knowledge/knowledge.test.ts",
     "packages/core/test/modules/loops/dark-recovery.test.ts",
     "packages/core/test/modules/media/media.test.ts",
@@ -147,7 +150,8 @@
     "packages/core/test/modules/workspace/session-workspace.test.ts",
     "packages/core/test/modules/workspace/workplace-mode.test.ts",
     "packages/core/test/modules/workspace/worktree-apply.test.ts",
-    "packages/core/test/modules/workspace/worktree-main-sync.test.ts"
+    "packages/core/test/modules/workspace/worktree-main-sync.test.ts",
+    "packages/core/test/platform/db.test.ts"
   ],
   "modules": [
     {
@@ -522,8 +526,8 @@
       "feature": "inference",
       "lines": 1656,
       "testFiles": 4,
-      "tests": 42,
-      "expects": 94,
+      "tests": 41,
+      "expects": 88,
       "originalTests": {
         "apps/hub/test/modules/inference/inference-model.test.ts": "3b522ef43605f9055f14c920c5356b0f97c588c0267876ed29d136575b8d106c",
         "apps/hub/test/modules/inference/routes.test.ts": "59375e504f1c8b73fca18a0aced308b558025587ce54cbea3cfee244c30845db",

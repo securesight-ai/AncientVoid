@@ -40,10 +40,7 @@ import {
   acquireHubPidLock,
   WorktreeManager,
   createJsonLogger,
-  DarkFactory,
-  DarkTriggers,
   FabricService,
-  darkTrails,
   InMemoryMetrics,
   DeviceService,
   loadConfig,
@@ -82,7 +79,8 @@ import { createInferenceTracker, createPforte, type InferenceEngineConfig, type 
 import { detectLocalShells, mergeLocalShells } from "../features/terminal/presentation/local-shells.ts";
 import { findHerdrOnPath, herdrTerminalTarget } from "../features/terminal/presentation/herdr-target.ts";
 import { wirePlayer } from "./player.ts";
-import { wireEntire } from "./entire.ts";
+import { wireDarkFactory } from "./dark-factory.ts";
+import { DarkTriggers } from "../features/dark-factory/application/triggers.ts";
 import { wireDiagnostics } from "./diagnostics.ts";
 import { wireAttachments } from "./attachments.ts";
 
@@ -194,16 +192,14 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // `sessions` entsteht weiter unten — gefragt wird erst zur Laufzeit.
   // EPIC-P96 T96.11: Fabric-Projektzustand (Observability CLI/UI).
   const fabric = new FabricService(resolve(dataDir, "fabric"));
-  const darkFactory = new DarkFactory({
-    root: resolve(dataDir, "dark"),
+  const darkFactory = wireDarkFactory({
+    dataDir,
     configPath,
     sessionState: (sessionId) => {
       const record = sessions.get(sessionId);
       return !record || record.archived || record.status === "stopped" || record.status === "error" ? "dead" : "alive";
     },
-    // ADR-0132: Dark-Läufe erscheinen als Entire-Trail, sofern Entire verbunden ist.
-    linkTrail: darkTrails(wireEntire({ dataDir, logger })),
-    log: (line) => logger.info(`dark factory: ${line}`),
+    logger,
   });
   // EPIC-P19: Loops / Dark Factories — verdrahtet in composition/loops.ts (ADR-0146); ADR-0140: dieselbe Agentenquelle für Katalog und Start.
   const loops = await wireLoops({ harness: registry, sessions: { create: (spec, actor) => sessions.create(spec, actor) }, darkFactory, registrations: config.loops, configPath, stateDir: resolve(dataDir, "loops"), log: (msg, fields) => logger.warn(msg, fields) });

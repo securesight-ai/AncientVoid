@@ -66,11 +66,22 @@ Nutzer sind die eigenen Routen (`features/mockups/presentation`), die heute aus
 | `components/rank.ts` | domain | Ranking, rein |
 | `components/shadcn-registry.ts` | application | Komponentenquelle über den Port `FetchLike` |
 | `render-check.ts` | application | Ablauf über den Port `BrowserLauncher` |
-| `components/net.ts` | infrastructure | `fetchJson` mit Prüfung der Registry-URL |
+| `components/net.ts` | application (Abweichung, s. u.) | `fetchJson` mit Prüfung der Registry-URL; kein `node:*`, nur URL und AbortController |
 | `components/local.ts`, `components/search.ts` | infrastructure | lesen Registries aus dem Dateisystem |
 | `store.ts`, `render.ts` | infrastructure | Mockup-Dateien lesen und schreiben, HTML mit CSP rendern |
 | `verify.ts` | infrastructure | liest und schreibt Prüfberichte; der Ablauf ruft domain (`runGates`) und `render.ts` |
 | `worktrees.ts` | infrastructure | `git worktree list` |
+
+Abweichung (Jan, 09.12.2026): `components/net.ts` zieht nach `application/` statt nach `infrastructure/`.
+Grund: `shadcn-registry.ts` (application) importiert `fetchJson` als Wert, und `application-ohne-infra`
+verbietet den Import aus `infrastructure/`. Ein Port löst das nicht, weil `components.test.ts`
+`createShadcnRegistrySource({ registries, fetch })` mit rohem `FetchLike` aufruft und Tests nur
+Importzeilen ändern dürfen. `net.ts` braucht kein `node:*`.
+
+Nachtrag zum Befund „Einziger Nutzer sind die eigenen Routen“: `hubctl mockup` (`apps/hubctl/src/mockups.ts`)
+nutzt elf Exporte. Er bekommt die Ablage über `MockupsApi` (`wireMockups().api` in `hubctl/cli.ts`);
+die reinen Funktionen `inventoryOf` und `inventoryLoss` importiert er aus `domain/polish.ts`.
+`isProjectPathAllowed` (workspace) wird als Methode der Fassade in der Composition gebunden.
 
 Ports: `FetchLike`, `BrowserLauncher` (bestehen schon). Tests: alle 6 nach
 `apps/hub/test/features/mockups/`; `gates.test.ts` liest Fixtures relativ zu
@@ -280,10 +291,20 @@ setzen) ist Regel 6 für sessions nicht erfüllbar, egal wie der Schnittplan aus
 
 Je Modul hakt ein Mensch ab und trägt `freigegeben:` in die Umzugsaufgabe ein.
 
-- [ ] mockups — T106.39
-- [ ] devices — T106.35
-- [ ] discovery — T106.37
-- [ ] inference — T106.51 (Reihenfolge beachten)
-- [ ] workspace — T106.41 (drei PRs)
-- [ ] fabric — T106.53 (drei PRs)
-- [ ] sessions — T106.60 (fünf PRs)
+Alle sieben freigegeben von Jan am 09.12.2026 (im Auftrag durch Agent), geprüft gegen
+AC-P106-11: jede Datei mit Zielschicht und Begründung, Ports und Tabellen benannt, Tests
+zugeordnet. Auflagen stehen am Modul.
+
+- [x] mockups — T106.39. Der Fixture-Pfad in `gates.test.ts` braucht einen `testChanges`-Eintrag.
+- [x] devices — T106.35. `device-setup.test.ts` weicht vom Snapshot nur um eine Leerzeile ab
+  (T106.46); das braucht einen `testChanges`-Eintrag.
+- [x] discovery — T106.37. Der Fixture-Pfad in `codex-hermes.test.ts` braucht einen `testChanges`-Eintrag.
+- [x] inference — T106.51. Die genannte Sperre ist erledigt: gatekeeper ist umgezogen, media
+  mit #943. `pforte.test.ts` hat einen Fall an `features/gatekeeper/model-pforte.test.ts`
+  abgegeben; das braucht einen `testChanges`-Eintrag.
+- [x] workspace — T106.41, in drei PRs.
+- [x] fabric — T106.53, in drei PRs. Reihenfolge: Die Kante `dark-factory` → `fabric` wird
+  vor T106.53 zum Hafen; core importiert nie ein Feature. Der Hafen im Konstruktor von
+  `DarkFactory` braucht den `testChanges`-Eintrag aus BUG-0369.
+- [x] sessions — T106.60, in fünf PRs. Die oben genannte Abweichung von 40 Testdateien gilt
+  nicht mehr: Am 09.12.2026 weicht keine eingefrorene sessions-Testdatei vom Snapshot ab.

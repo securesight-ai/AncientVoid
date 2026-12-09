@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { basename, resolve } from "node:path";
 import { z } from "zod";
-import { MockupError, decideMockup, isProjectPathAllowed, listMockupWorktrees, listMockups, mockupCsp, readMockup, renderMockupHtml, resolveMockupFile, searchComponents } from "@ancientvoid/core";
+import type { MockupsApi } from "../application/api.ts";
 import type { RouteContext } from "../../../route-context.ts";
 
 /**
@@ -9,7 +9,7 @@ import type { RouteContext } from "../../../route-context.ts";
  * Schreibstelle und per Policy (`settings.manage`) Menschen vorbehalten. Zielwahl wie
  * `/api/release-notes` (`session=`/`project=`), Pfade nur innerhalb der `projectRoots`.
  */
-export function registerMockupsRoutes(app: FastifyInstance, ctx: RouteContext): void {
+export function registerMockupsRoutes(app: FastifyInstance, ctx: RouteContext, mockups: MockupsApi): void {
   const { deps, projectRoots } = ctx;
 
   async function target(req: FastifyRequest, reply: FastifyReply): Promise<string | null> {
@@ -23,7 +23,7 @@ export function registerMockupsRoutes(app: FastifyInstance, ctx: RouteContext): 
       return root;
     }
     if (q.project) {
-      if (!(await isProjectPathAllowed(q.project, projectRoots))) {
+      if (!(await mockups.isProjectPathAllowed(q.project, projectRoots))) {
         await reply.code(422).send({ error: "project path is outside the configured projectRoots" });
         return null;
       }
@@ -34,8 +34,9 @@ export function registerMockupsRoutes(app: FastifyInstance, ctx: RouteContext): 
   }
 
   async function fail(reply: FastifyReply, err: unknown): Promise<void> {
-    if (err instanceof MockupError) {
-      await reply.code(err.code === "not_found" ? 404 : err.code === "conflict" ? 409 : 422).send({ error: err.message });
+    const known = mockups.errorOf(err);
+    if (known) {
+      await reply.code(known.code === "not_found" ? 404 : known.code === "conflict" ? 409 : 422).send({ error: known.message });
       return;
     }
     throw err;
@@ -44,19 +45,19 @@ export function registerMockupsRoutes(app: FastifyInstance, ctx: RouteContext): 
   app.get("/api/mockups", async (req, reply) => {
     const root = await target(req, reply);
     if (!root) return;
-    return { sets: await listMockups(root) };
+    return { sets: await mockups.list(root) };
   });
 
   /** Stände eines Projekts mit Entwürfen (Haupt-Checkout + Git-Worktrees) — Entwürfe vor dem Merge ansehen. */
   app.get("/api/mockups/worktrees", async (req, reply) => {
     const { project } = req.query as { project?: string };
     if (!project) return reply.code(400).send({ error: "project query param required" });
-    if (!(await isProjectPathAllowed(project, projectRoots))) {
+    if (!(await mockups.isProjectPathAllowed(project, projectRoots))) {
       return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
     }
     const worktrees = [];
-    for (const w of await listMockupWorktrees(project)) {
-      if (!w.main && !(await isProjectPathAllowed(w.path, projectRoots))) continue;
+    for (const w of await mockups.worktrees(project)) {
+      if (!w.main && !(await mockups.isProjectPathAllowed(w.path, projectRoots))) continue;
       const session = w.main ? undefined : deps.session.get(basename(w.path));
       worktrees.push({ ...w, session: session ? { id: session.id, title: session.title ?? null } : null });
     }
@@ -70,14 +71,14 @@ export function registerMockupsRoutes(app: FastifyInstance, ctx: RouteContext): 
     const { text, framework, chosen } = req.query as { text?: string; framework?: string; chosen?: string };
     const parsed = z.object({ text: z.string().max(200).default(""), framework: z.string().max(40).optional(), chosen: z.string().max(5000).optional() }).safeParse({ text, framework, chosen });
     if (!parsed.success) return reply.code(422).send({ error: "invalid query" });
-    return searchComponents(root, { text: parsed.data.text, ...(parsed.data.framework ? { framework: parsed.data.framework } : {}) }, { ...(parsed.data.framework ? { framework: parsed.data.framework } : {}), chosen: (parsed.data.chosen ?? "").split(",").filter(Boolean).slice(0, 200) });
+    return mockups.searchComponents(root, { text: parsed.data.text, ...(parsed.data.framework ? { framework: parsed.data.framework } : {}) }, { ...(parsed.data.framework ? { framework: parsed.data.framework } : {}), chosen: (parsed.data.chosen ?? "").split(",").filter(Boolean).slice(0, 200) });
   });
 
   app.get<{ Params: { id: string } }>("/api/mockups/:id", async (req, reply) => {
     const root = await target(req, reply);
     if (!root) return;
     try {
-      const d = await readMockup(root, req.params.id);
+      const d = await mockups.read(root, req.params.id);
       return { summary: d.summary, plan: d.plan, report: d.report };
     } catch (err) {
       await fail(reply, err);
@@ -91,13 +92,13 @@ export function registerMockupsRoutes(app: FastifyInstance, ctx: RouteContext): 
     const rel = req.query.path ?? "";
     try {
       // Einzeldatei (Bestand ohne Plan): die Kennung ist selbst eine Datei unter docs/mockups/.
-      const single = await resolveMockupFile(root, req.params.id).then(() => true, () => false);
-      const detail = single ? null : await readMockup(root, req.params.id);
+      const single = await mockups.resolveFile(root, req.params.id).then(() => true, () => false);
+      const detail = single ? null : await mockups.read(root, req.params.id);
       const interactive = detail?.plan?.interactive === true;
-      const r = await renderMockupHtml(root, single ? req.params.id : `${req.params.id}/${rel}`, interactive);
+      const r = await mockups.render(root, single ? req.params.id : `${req.params.id}/${rel}`, interactive);
       void reply
         .header("content-type", "text/html; charset=utf-8")
-        .header("content-security-policy", mockupCsp(interactive))
+        .header("content-security-policy", mockups.csp(interactive))
         .header("x-content-type-options", "nosniff")
         .header("cache-control", "no-store")
         .header("x-mockup-unresolved", String(r.unresolved.length));
@@ -115,7 +116,7 @@ export function registerMockupsRoutes(app: FastifyInstance, ctx: RouteContext): 
     const input = Decision.safeParse(req.body);
     if (!input.success) return reply.code(400).send({ error: "Eingabe ungültig", issues: input.error.issues.slice(0, 5).map((i) => i.message) });
     try {
-      const plan = await decideMockup(root, req.params.id, { variants: input.data.variants, ...(input.data.reason ? { reason: input.data.reason } : {}) });
+      const plan = await mockups.decide(root, req.params.id, { variants: input.data.variants, ...(input.data.reason ? { reason: input.data.reason } : {}) });
       return { decision: plan.decision };
     } catch (err) {
       await fail(reply, err);

@@ -8,7 +8,9 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AdapterRegistry, ClaudeLive, DarkFactory, DarkTriggers, DeviceService, FabricService, HubDatabase, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AdapterRegistry, ClaudeLive, DeviceService, FabricService, HubDatabase, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
+import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
 import type { AutomationService } from "./features/automations/application/service.ts";
 import type { SessionTextIndex } from "./features/search/application/session-text-index.ts";
 import type { ProbeRunner } from "./features/harness/application/api.ts";
@@ -34,6 +36,7 @@ import { wireObservability } from "./composition/observability.ts";
 import { registerRoutes } from "./routes.ts";
 import { wireVcs } from "./composition/vcs.ts";
 import { wireGitGraph } from "./composition/git-graph.ts";
+import { wireMockups } from "./composition/mockups.ts";
 import { wireConnections } from "./composition/connections.ts";
 import { registerHarnessRoutes } from "./features/harness/presentation/harness.routes.ts";
 import { registerUnwiredConnectionRoutes } from "./features/connections/presentation/connections.routes.ts";
@@ -303,6 +306,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   }
   wireVcs().registerRoutes(app, createRouteContext(routeDeps));
   wireGitGraph().registerRoutes(app, createRouteContext(routeDeps));
+  wireMockups().registerRoutes(app, createRouteContext(routeDeps));
   // EPIC-P106 T106.71: connections bindet seine Ports am Einstiegspunkt, nicht über RouteDeps
   // (Sperrklinke #875). harness — noch nicht umgezogen — bekommt die API als Parameter seiner
   // Registrierung. Ohne Einstellungs-Tabelle bleiben die Verbindungs-Routen ehrlich 501.
