@@ -1,5 +1,36 @@
 # PROGRESS — AncientVoid (Lagebericht)
 
+## 09.12.2026 nachmittags — Welle 2: `code` verlässt den Kern, zwei Sperren gemeldet
+
+- **Gemergt bzw. gestellt:** #956 BUG-0368 (gemergt 16:24 UTC) und #957 `code`
+  (T106.57, Auto-Merge auf `verify`). Messzahlen nach dem Umzug: Kern
+  **32.320 → 30.908 Zeilen**, Module **11 → 10**, Kanten 2/34, Feature-Dateien mit
+  Kern-Import 14/60, `composition/legacy.ts` unverändert 720, RouteDeps 50.
+  `check:core-migration -- --moved code` erfüllt Regeln 1–6; `check:arch`, `check:di`
+  (D4/D5/D9), `lint`, `typecheck`, `check:context`, `check:epics` lautlos.
+  Gezielt grün: `code.routes.test.ts` 5 (darin die 422 außerhalb der Projektwurzeln —
+  belegt die neue Hafenbindung), `explorer.routes.test.ts` 4, `code.test.ts` 14,
+  `formats.test.ts` 3 (deckt die `officeText`-Kopie), `diagnostics.routes.test.ts` 6,
+  `diagnostics.test.ts` 13, `attachments-byte-paritaet.test.ts` 6,
+  `artifacts-save.integration.test.ts` 4.
+- **Neue Befunde, beide brauchen einen Menschen:** BUG-0368 — vier eingefrorene
+  Testdateien (`access-watch`, `device-setup`, `pforte`, `media`) weichen seit den
+  Umzügen vom 07.12. von main ab und sind nicht in `testChanges` freigeschaltet;
+  damit melden `access`, `devices`, `inference`, `media` Regel 6 für immer rot.
+  BUG-0369 — `dark-factory` ist technisch fertig (Hafen `DarkFabric` statt
+  Fabric-Import), aber der eigene Test baut `new DarkFactory(...)` und verlangt den
+  Fabric-Plan: schon die Hafen-Zeile wirft den Abdruck raus
+  (`f6d05cb669 → 0f4c5bd273`, gemessen mit `withoutImports`/`digest`).
+- **Lage danach (gemessen am Epic, nicht gefühlt):** alle noch offenen M3-Umzüge
+  hängen an einem Tor — `discovery`, `devices`, `mockups`, `workspace`, `inference`
+  und `fabric` Teil 1 tragen `Deps=Mensch:M4-<modul>`; `access`, `media`,
+  `dark-factory` brauchen die `testChanges`-Entscheidung der CODEOWNERS. Agentisch
+  frei ist nichts mehr; `code` war der letzte saubere Block.
+- **CI-Flake, nicht als Pass verbucht:** auf dem reinen Doku-PR #956 war `verify` rot
+  durch `packages/core/test/modules/sessions/recovery-parallel.test.ts`
+  („recoverAll arbeitet parallel“, Zeitfall). Einmal neu gestartet, dann grün; der
+  Fall gehört in die Familie der Zeit-Tests (BUG-0366/0367).
+
 ## 09.12.2026 — P106-Kette gelandet: swarm, scan, automations, team in main; Gate gelockert
 
 - **Gemergt (Merge-Commits in main):** #918 swarm `17b8c800`, #926 scan `2a5c58f4`,
