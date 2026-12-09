@@ -13,7 +13,7 @@ import { SwarmFrame, type Swarm, type SwarmStatus } from "@ancientvoid/contracts
  * (Agenten-Teams, bis P83) → `swarm/`.
  */
 
-export interface SwarmRecoveryReport {
+interface SwarmRecoveryReport {
   swarms: number;
   skippedLines: number;
   /** ADR-0123-Migration: Anzahl aus `team/` (oder `orchestration/`) übernommener Swarms (nur beim migrierenden Start gesetzt). */

@@ -8,8 +8,8 @@ import { type SwarmDelivery, type SwarmFrame, type SwarmGate, type Swarm, type S
  */
 
 /** Fehler mit Code aus ORCHESTRATION_ERRORS (Hub mappt auf HTTP-Status). */
-export type EngineError = { code: string; message: string };
-export type EngineResult<T> = { ok: true; value: T } | { ok: false; error: EngineError };
+type EngineError = { code: string; message: string };
+type EngineResult<T> = { ok: true; value: T } | { ok: false; error: EngineError };
 /** DAG prüfen: unbekannte Abhängigkeiten, Zyklen (Kahn), Rahmen-Verstoß. */
 export function validatePlan(plan: SwarmPlan, frame: SwarmFrame): EngineError | null {
   const tasks = plan.tasks;

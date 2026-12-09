@@ -3,9 +3,9 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, write
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SwarmFrame, type SwarmDispatch, type SwarmPlan, type Swarm, type SwarmTaskPlan } from "@ancientvoid/contracts";
-import { applyOutcome, cancelRun, contextPacket, nextDispatches, openGate, answerGate, tasksFromPlan, validatePlan } from "../../../src/modules/swarm/engine.ts";
-import { SwarmStore } from "../../../src/modules/swarm/store.ts";
-import { SwarmCoordinator, parsePlan, type SwarmSessionPort } from "../../../src/modules/swarm/coordinator.ts";
+import { applyOutcome, cancelRun, contextPacket, nextDispatches, openGate, answerGate, tasksFromPlan, validatePlan } from "../../../src/features/swarm/application/engine.ts";
+import { SwarmStore } from "../../../src/features/swarm/application/store.ts";
+import { SwarmCoordinator, parsePlan, type SwarmSessionPort } from "../../../src/features/swarm/application/coordinator.ts";
 
 const frame = (over: Partial<SwarmFrame> = {}): SwarmFrame => ({
   adapters: ["codex"],
@@ -432,6 +432,7 @@ async function setup(plan: SwarmPlan | null, pollMs = 3_600_000) {
   const run = await orch.start(startInput(plan), "tester");
   return { dir, store, fake, orch, run };
 }
+
 
 describe("EPIC-P60 (ADR-0077, T60.7) — Parallelitäts-Deckel 8 im Contract", () => {
   it("maxParallel 8 ist erlaubt, 9 wird abgewiesen (Zod-Deckel)", () => {
