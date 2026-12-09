@@ -83,20 +83,18 @@
   `inference-queue.test.ts`, `voice-mesh.test.ts`, `session-watch.test.ts`,
   `secrets-file.test.ts` (Seiteneffekt: auch `inference` und `voice` blockiert).
   Nachtragen kann das nur ein Mensch in `.core-migration.json`.
-- **T106.57 `code` ist umgezogen (PR #957).** 1 412 Zeilen Quellcode und zehn Testdateien
-  (2 796 Z.) aus `packages/core/src/modules/code/` nach `apps/hub/src/features/code/`;
-  Präsentation geteilt (`code.routes.ts` 422 Z. im eingefrorenen Budget,
-  `explorer.routes.ts` 99 Z.); composition bindet `registerCodeFeature`; `deps.code` und
-  `RouteCtx.code` sind fort. Der Hafen wird nicht mehr kopiert: die Fläche trägt ihre
-  eigene Grenze über `createCodeFeature({ projectRoots })`. Im Kern bleiben
-  `containedFile`, `desktopEnv`, `CODE_SEARCH_EXCLUDES`, `parseTestResults` ( Adapter ),
-  `zipStore` und `normalizeTsPath` ( Fabric ), Typen, `zipSink`. **Zwei Wächter-
-  Fundstellen, korrigiert:** `check:max-lines` (429 > 422 eingefroren; `explorer.ts` mit
-  583 Z. als *neuer* Verstoss — der Pfad der Ausnahmeliste zieht mit, Liste bleibt 92)
-  und `check:knip` (22 Funde, weil die Flächen-Tür die Kern-Barrel-Fläche 1:1 nachbaute;
-  Tür auf Genutztes gestutzt, fünf nur innerlich gebrauchte Exporte innenliegend, knip
-  Exit 0). Lehre: **der Umzug endet nicht mit dem Umzug** — `max-lines` und `knip` melden
-  Nacharbeiten, die vor dem Push laufen müssen.
+- **T106.57 `code` ist umgezogen (PR #957, Messzahlen im Abschnitt oben).** Die
+  Präsentation bleibt **eine** Datei: `code.routes.ts` hält die eingefrorenen 422
+  Zeilen mit einzeiligem Import und Hafenbindung direkt in der Abfragezeile — die
+  angedachte Teilung in `explorer.routes.ts` ist nicht gebaut worden. Neu in der
+  Composition ist `composition/code.ts` (13 Z., `codeSurface` für `artifacts` und
+  `diagnostics`); ein `registerCodeFeature` gibt es nicht. Im Kern bleiben
+  `containedFile`, `desktopEnv`, `CODE_SEARCH_EXCLUDES`, `parseTestResults`
+  ( Adapter ), `zipStore` und `normalizeTsPath` ( Fabric ). Zwei Wächter-
+  Fundstellen korrigiert: `check:max-lines` (der Ausnahme-Pfad von `explorer.ts`
+  zieht mit, Liste bleibt 92) und `check:knip` (22 Funde, weil die Flächen-Tür die
+  Kern-Barrel-Fläche 1:1 nachbaute — Tür auf Genutztes gestutzt, fünf nur innerlich
+  gebrauchte Exporte innenliegend). Lehre: der Umzug endet nicht mit dem Umzug.
 - **Gate-Flanke: BUG-0370** — `apps/hub/test/tutorial-schritte.test.ts` verliert im
   Teardown (`ENOTEMPTY` im eigenen Temp-Ordner: `close()` ist zurück, der Rest-Flush
   schreibt darunter weiter). Nachgewiesen im JUnit-Artefakt des Laufs 48353280221
