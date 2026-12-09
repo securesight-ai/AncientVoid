@@ -3,8 +3,8 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { TeamEvent } from "@ancientvoid/contracts";
-import { encodeTeamEvent, teamEventHash, teamGenesisPrevHash } from "../../../src/modules/team/envelope.ts";
-import { openTeamJournal } from "../../../src/modules/team/journal.ts";
+import { encodeTeamEvent, teamEventHash, teamGenesisPrevHash } from "../../../src/features/team/application/envelope.ts";
+import { openTeamJournal } from "../../../src/features/team/infrastructure/journal.ts";
 
 /** EPIC-P83 T83.4 S2 (ADR-0119 §4, K7): Journal — Append/fsync, Truncate, Freeze. */
 

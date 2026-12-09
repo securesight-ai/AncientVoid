@@ -1,7 +1,7 @@
 import { closeSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync, writeSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import type { TeamEvent } from "@ancientvoid/contracts";
-import { checkEventChain, decodeTeamEvent, encodeTeamEvent, teamEventHash } from "./envelope.ts";
+import { checkEventChain, decodeTeamEvent, encodeTeamEvent, teamEventHash } from "../application/envelope.ts";
 
 /**
  * EPIC-P83 T83.4 S2 (ADR-0119 §4, K7): Team-Journal —
@@ -10,7 +10,7 @@ import { checkEventChain, decodeTeamEvent, encodeTeamEvent, teamEventHash } from
  * eingefroren. Snapshot atomar. Signierte Bytes bleiben die Quelle.
  */
 
-export type JournalAppendResult =
+type JournalAppendResult =
   | { ok: true; hash: string; seq: number }
   | { ok: false; error: "frozen" | "bad_hash" | "incompatible" | "conflict"; detail: string };
 

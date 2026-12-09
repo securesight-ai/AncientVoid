@@ -10,7 +10,7 @@ import {
   teamServerTlsOptions,
   type TeamLink,
   type TeamTlsMaterial,
-} from "@ancientvoid/core";
+} from "../application/link.ts";
 import type { TeamPeerPin } from "@ancientvoid/contracts";
 
 /**

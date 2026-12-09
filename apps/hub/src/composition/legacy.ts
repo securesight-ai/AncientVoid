@@ -3,15 +3,13 @@
  * Heutiger Boot-Körper — schrumpft, sobald Features eigene composition/<f>.ts haben.
  * main.ts ruft wireLegacy() + startAll/stopAll; kein Verhalten geändert.
  */
-import { loadOrCreateTeamIdentity, teamListenBindAddress } from "@ancientvoid/core";
+import { wireTeam } from "./team.ts";
 import { wireScan } from "./scan.ts";
 import { wireDesktop } from "./desktop.ts";
 import { wireSearch } from "./search.ts";
 import { wireGatekeeper } from "./gatekeeper.ts";
 import { BrokerLink } from "../features/access/presentation/broker-link.ts";
 import { wireSwarm } from "./swarm.ts";
-import { startTeamListener, type TeamListener } from "../features/team/presentation/team-listener.ts";
-import { TeamPairingService } from "../features/team/presentation/team-pairing-service.ts";
 import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
 import { wireMemoryWatch } from "./observability.ts";
 import { chmodSync, mkdirSync, existsSync } from "node:fs";
@@ -375,32 +373,9 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     },
   });
 
-  // EPIC-P83 T83.2 (ADR-0118): Team-Identität laden/erzeugen (Rechte/0600 sind
-  // Startfehler); ohne `team.listen` wird kein Team-Socket geöffnet.
-  const teamIdentity = await loadOrCreateTeamIdentity(dataDir);
-  logger.info("team identity ready", { instanceId: teamIdentity.identity.instanceId });
-  let teamListener: TeamListener | null = null;
-  let teamPairing: TeamPairingService | undefined;
-  if (config.team.listen) {
-    const { address, port, pairPort } = config.team.listen;
-    const bindAddress = await teamListenBindAddress(address, port);
-    teamListener = await startTeamListener({
-      address: bindAddress,
-      port,
-      material: { identity: teamIdentity.identity, privateKey: teamIdentity.privateKey, publicKey: teamIdentity.publicKey },
-      pins: [], // Pins entstehen mit der Kopplung (T83.3); bis dahin weist der Socket jeden ab.
-      onLink: () => undefined, // Nachrichtenvektorisierung kommt mit dem Journal (T83.4).
-      log: (line) => logger.info(`team: ${line}`),
-    });
-    logger.info("team listener bound", { address: bindAddress, port, pairPort });
-    // Kopplungsdienst: Fenster + Kopplungsserver auf pairPort (nur mit team.listen).
-    teamPairing = new TeamPairingService({
-      dataDir,
-      material: { identity: teamIdentity.identity, privateKey: teamIdentity.privateKey, publicKey: teamIdentity.publicKey },
-      pairPort,
-      inviteAddress: bindAddress,
-    });
-  }
+  // EPIC-P83 T83.2 (ADR-0118): Team-Identität, Listener und Kopplungsdienst —
+  // die Bindung liegt seit T106.23 in composition/team.ts.
+  const team = await wireTeam(config.team.listen, { dataDir, logger });
 
   const swarm = wireSwarm({ sessions, dataDir });
   await swarm.ready;
@@ -571,7 +546,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       ...(ghTokenFile ? { githubTokenFile: ghTokenFile } : {}),
     },
     swarm,
-    ...(teamPairing ? { teamPairing } : {}),
+    ...(team.pairingService ? { teamPairing: team.pairingService } : {}),
     ...(aimetrics ? { aimetrics, aimetricsMergePeers: config.aiMetrics?.mergePeers !== false } : {}),
     ...(hostMetrics ? { hostMetrics } : {}),
     hostMetricsMergePeers: config.hostMetrics.mergePeers,
@@ -708,7 +683,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     {
       name: "teamListener",
       stop: async () => {
-        await teamListener?.close().catch(() => undefined);
+        await team.listener?.close().catch(() => undefined);
       },
     },
     {

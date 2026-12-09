@@ -2,7 +2,8 @@ import { describe, expect, it, beforeAll, afterAll } from "vitest";
 import { mkdtempSync, rmSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadOrCreateTeamIdentity, type TeamTlsMaterial } from "@ancientvoid/core";
+import { loadOrCreateTeamIdentity } from "../../../src/features/team/application/identity.ts";
+import type { TeamTlsMaterial } from "../../../src/features/team/application/link.ts";
 import { TeamPairingService } from "../../../src/features/team/presentation/team-pairing-service.ts";
 
 /**

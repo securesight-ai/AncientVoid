@@ -1,7 +1,8 @@
 import { createHash, X509Certificate } from "node:crypto";
 import { connect as tlsConnect, createServer, type Server as TlsServer, type TLSSocket } from "node:tls";
 import { TeamJoinMessage, type TeamJoinProfile, type TeamPairingError, type TeamInviteData } from "@ancientvoid/contracts";
-import { acceptJoin, pairingExporterContext, type PairingWindow, type TeamTlsMaterial } from "@ancientvoid/core";
+import { acceptJoin, pairingExporterContext, type PairingWindow } from "../application/pairing.ts";
+import type { TeamTlsMaterial } from "../application/link.ts";
 
 /**
  * EPIC-P83 T83.3 (ADR-0118 §7.2): Der Kopplungsserver — lauscht nur im

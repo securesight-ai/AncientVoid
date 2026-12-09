@@ -2,7 +2,9 @@ import { describe, expect, it, beforeAll, afterAll } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadOrCreateTeamIdentity, newPairingWindow, spkiSha256Hex, createTeamInvite, checkCode, pairingComplete, type TeamTlsMaterial } from "@ancientvoid/core";
+import { loadOrCreateTeamIdentity, spkiSha256Hex } from "../../../src/features/team/application/identity.ts";
+import { newPairingWindow, createTeamInvite, checkCode, pairingComplete } from "../../../src/features/team/application/pairing.ts";
+import type { TeamTlsMaterial } from "../../../src/features/team/application/link.ts";
 import { startPairingServer, joinOverPairing } from "../../../src/features/team/presentation/pairing-server.ts";
 
 /**
