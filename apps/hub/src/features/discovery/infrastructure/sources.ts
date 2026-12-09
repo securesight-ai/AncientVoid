@@ -8,7 +8,6 @@ import {
   type DiscoveredSession,
   type DiscoverySource,
 } from "@ancientvoid/contracts";
-import { defaultOpencodeDataDir } from "../application/opencode-mirror.ts";
 import { readClaudeMeta } from "./claude-meta.ts";
 import type { ClaudeLive } from "./claude-live.ts";
 import { classifyProject, clearTemporaryUnderRoots, type ProjectOrigin } from "./project-origin.ts";

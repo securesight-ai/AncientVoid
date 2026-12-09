@@ -50,7 +50,6 @@ import {
   DeviceService,
   loadConfig,
   loadReportingSinks,
-  type HubConfig,
   MainSyncSettingsService,
   MainSyncScheduler,
 } from "@ancientvoid/core";
