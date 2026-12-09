@@ -25,7 +25,7 @@ export type PerfSummary = {
 };
 
 /** Unterhalb dieser Stichprobenzahl werden keine Perzentile ausgewiesen. */
-export const MIN_SAMPLES = 8;
+const MIN_SAMPLES = 8;
 
 export function percentile(sortedAsc: number[], p: number): number {
   const n = sortedAsc.length;
@@ -82,7 +82,7 @@ export function summarize(
 }
 
 /** Kleinste Arbeitsmengen, ab der eine Rate als Messung zählt. */
-export const THRESHOLDS = {
+const THRESHOLDS = {
   /** Vorbehandlung: gelesene Token (nicht Prompt-Token — Wiederverwendung kostet keine Arbeit). */
   minReadPrefill: 4_000,
   minOutDecode: 30,
@@ -93,9 +93,9 @@ export const THRESHOLDS = {
 };
 
 /** Schichten gelesener Token — Vorbehandlung ist größenabhängig, keine Konstante. */
-export const PREFILL_EDGES = [20, 100, 400, 1_200, 4_000, 12_000] as const;
+const PREFILL_EDGES = [20, 100, 400, 1_200, 4_000, 12_000] as const;
 
-export function linfit(pts: Array<[number, number]>): {
+function linfit(pts: Array<[number, number]>): {
   n: number;
   slope: number | null;
   intercept: number | null;

@@ -21,13 +21,13 @@ import {
   type AdapterRegistry,
   type EventStore,
   type HubDatabase,
-  type Pforte,
   type SessionManagerObservability,
   type SessionManagerOptions,
   type ToolGate,
   type WorktreeManager,
 } from "@ancientvoid/core";
 import { relativeDataDir } from "../features/search/presentation/search.ts";
+import type { Pforte } from "../features/inference/index.ts";
 import { createSessionsFeature, type SessionsFeature } from "../features/sessions/index.ts";
 import type { PlannerModelConfig } from "../features/commands/application/model.ts";
 import type { TokenServiceApi } from "../features/identity/application/api.ts";

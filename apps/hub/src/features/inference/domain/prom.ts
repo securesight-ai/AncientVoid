@@ -75,39 +75,6 @@ export function gauge(families: Map<string, MetricFamily>, name: string): number
   return f.samples[0]!.value;
 }
 
-/** Quantil aus Histogramm-Buckets (lineare Interpolation im Bucket). */
-export function histQuantil(families: Map<string, MetricFamily>, base: string, p: number): number | null {
-  const f = families.get(`${base}_bucket`) ?? families.get(base);
-  if (!f) return null;
-  const buckets: { le: number; sum: number }[] = [];
-  for (const s of f.samples) {
-    const m = /(^|,)le="([^"]+)"/.exec(s.labels);
-    if (!m) continue;
-    const le = m[2] === "+Inf" ? Number.POSITIVE_INFINITY : Number(m[2]);
-    if (Number.isFinite(le)) buckets.push({ le, sum: s.value });
-    else buckets.push({ le: Number.POSITIVE_INFINITY, sum: s.value });
-  }
-  if (buckets.length === 0) return null;
-  buckets.sort((a, b) => a.le - b.le);
-  const total = buckets[buckets.length - 1]!.sum;
-  if (!(total > 0)) return null;
-  const target = p * total;
-  let prevLe = 0;
-  let prevSum = 0;
-  for (const b of buckets) {
-    if (b.sum >= target) {
-      // offener oberster Bucket: Quantil nicht bestimmbar → null, kein Schätzwert
-      if (!Number.isFinite(b.le)) return null;
-      const span = b.sum - prevSum;
-      if (span <= 0) return b.le;
-      return prevLe + ((target - prevSum) / span) * (b.le - prevLe);
-    }
-    prevLe = b.le;
-    prevSum = b.sum;
-  }
-  return null;
-}
-
 /** Deltas zweier Abrufe; negative Sprünge (Zähler-Reset) sind keine Raten. */
 export type DeltaBook = { at: number; values: Record<string, number> };
 
