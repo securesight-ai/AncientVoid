@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DarkFactory, darkTrails, type DarkPublication } from "../../../src/modules/dark-factory/index.ts";
+import { DarkFactory, darkTrails, type DarkPublication } from "../../../../../packages/core/src/modules/dark-factory/index.ts";
 
 /** EPIC-P91 T91.4 / AC-P91-4 (ADR-0129 §4): Not-Aus, Tageslimits, Dedupe, Historie und Wiederanlauf. */
 let dir: string;
