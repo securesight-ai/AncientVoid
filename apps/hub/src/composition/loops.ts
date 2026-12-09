@@ -1,7 +1,8 @@
 // composition/loops.ts — Verdrahtung des Loops-Features (ADR-0146): das Feature kennt nur seine
 // Häfen; Harness-Register, Sessiondienst, Dark-Fabrik und Modulauflöser kommen von außen herein.
 import type { SessionSpec } from "@ancientvoid/contracts";
-import { resolveAdapterModule, type AdapterRegistry, type DarkFactory } from "@ancientvoid/core";
+import { resolveAdapterModule, type AdapterRegistry } from "@ancientvoid/core";
+import type { DarkFactory } from "../features/dark-factory/application/factory.ts";
 import { createLoopsFeature } from "../features/loops/index.ts";
 import { internalLoopStarter } from "../features/loops/application/internal-starter.ts";
 import type { LoopRegistry } from "../features/loops/application/registry.ts";
