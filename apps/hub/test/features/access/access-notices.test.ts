@@ -4,11 +4,11 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { basicFeatures, type Adapter, type AdapterContext, type HubNotification, type NormalizedEvent } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { AccessFile, AccessNotices } from "../../../src/modules/access/index.ts";
-import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
-import { EventStore } from "../../../src/platform/eventstore.ts";
-import { HubDatabase } from "../../../src/platform/db.ts";
-import { createSessionManager, realNotificationHelpers } from "../../support/session-manager.ts";
+import { AccessFile, AccessNotices } from "../../../../../packages/core/src/modules/access/index.ts";
+import { AdapterRegistry } from "../../../../../packages/core/src/platform/adapter-registry.ts";
+import { EventStore } from "../../../../../packages/core/src/platform/eventstore.ts";
+import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
+import { createSessionManager, realNotificationHelpers } from "../../../../../packages/core/test/support/session-manager.ts";
 
 let dir: string;
 beforeEach(async () => {

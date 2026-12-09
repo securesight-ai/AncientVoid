@@ -4,11 +4,11 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { AccessFile, accessHint, shellWord } from "../../../src/modules/access/index.ts";
-import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
-import { EventStore } from "../../../src/platform/eventstore.ts";
-import { HubDatabase } from "../../../src/platform/db.ts";
-import { createSessionManager } from "../../support/session-manager.ts";
+import { AccessFile, accessHint, shellWord } from "../../../../../packages/core/src/modules/access/index.ts";
+import { AdapterRegistry } from "../../../../../packages/core/src/platform/adapter-registry.ts";
+import { EventStore } from "../../../../../packages/core/src/platform/eventstore.ts";
+import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 it("nennt Datei, Namen und Aufruf, nie einen Wert (EPIC-P97 T97.5)", () => {
   const state = { path: "/ein pfad/secrets.env", names: [] as string[], problems: [], readAt: null, agentsCanRead: true };
