@@ -5,7 +5,7 @@
 - **Gate-Beschluss (beide Maintainer):** Selbst-Merge bei grünem `verify` ist der
   Normalweg. `require_code_owner_review` auf `main-gate` (Ruleset 27388918) geht aus —
   den Patch kann nur `SiLenTTz` als Admin setzen (Kai hat `maintain`,
-  `current_user_can_bypass: never`). Befehle mit Trockenlauf stehen in PR #951.
+  `current_user_can_bypass: never`). Befehle mit Trockenlauf stehen als Kommentar auf #953 (und im geschlossenen #951).
   Solange der Patch fehlt, gilt: PRs **ohne** CODEOWNERS-Pfad mergen von selbst
   (so merge-te #950 nicht wegen einer Freigabe, sondern weil kein Owner-Pfad
   berührt war), PRs **mit** CODEOWNERS-Pfad (#949, #951) brauchen eine
