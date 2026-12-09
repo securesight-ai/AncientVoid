@@ -1,6 +1,6 @@
 # BUG-0370 — Tutorial-Teardown scheitert an ENOTEMPTY im eigenen Temp-Ordner
 
-Status: **In Arbeit** — Fix in einem eigenen PR (folgt nach #957), Aktenspiegel folgt mit dem Merge.
+Status: **In Arbeit** — Fix in PR #960, Aktenspiegel folgt mit dem Merge.
 Gefunden: 09.12.2026, PR #957 (`^ F core: Code-Flaeche in ihre eigene Schicht`),
 Workflow `ci.yml`, Job `verify` (Lauf 48353280221, Branch `feat/p106-t106-57-code`).
 Betroffen: `apps/hub/test/tutorial-schritte.test.ts` (Tier A, PR-Gate).
