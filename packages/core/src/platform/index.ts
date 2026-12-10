@@ -4,6 +4,5 @@ export { createJsonLogger, createConsoleLogger, redactFields } from "./logger.ts
 export { HubDatabase, MIGRATIONS, type Migration } from "./db.ts";
 export { AdapterRegistry, type RegisteredAdapter } from "./adapter-registry.ts";
 export { HubConfig, DarkFactoryConfig, AdapterRegistration, LoopRegistration, ReportingSinkRegistration, DEFAULT_CONFIG, loadConfig, resolveAdapterModule, loadReportingSinks, type LoadedConfig, type BuiltinAdapters } from "./config.ts";
-export { pathWithin, pathStyle, nearestExistingAncestor, type PathStyle } from "./paths.ts";
 export { extractText, officeText, geminiExtract } from "./extract.ts";
 export { SettingsStore, DEFAULT_GEMINI_MODEL } from "./settings-store.ts";
