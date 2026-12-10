@@ -1,4 +1,4 @@
-import type { HubDatabase } from "./db.ts";
+import type { HubDatabase } from "@ancientvoid/core";
 import type { InferenceModelView, TtsSettingsView } from "@ancientvoid/contracts";
 import { TTS_TIMEOUT_MS } from "@ancientvoid/contracts";
 
