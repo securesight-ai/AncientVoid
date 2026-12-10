@@ -9,6 +9,7 @@ test.describe("Quellenchips im Composer (EPIC-P43.5 T43.5-1)", () => {
   test("Datei-Befund als Quelle: Chip + Vorschau, Senden hängt den Block an, danach verbraucht", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
     await app.goto(`${hub.origin}/#/sessions/${id}/datei/README.md`);
+    await app.getByTestId("file-viewer").getByRole("button", { name: "Text", exact: true }).click();
     await expect(app.getByTestId("file-text")).toBeVisible();
 
     // Zwei Zeilen als Befund in den Korb, mit Anmerkung.

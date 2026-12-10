@@ -12,14 +12,7 @@ import { Button, Chip, EmptyState } from "../../shared/ui/index.ts";
 
 type Mode = "preview" | "rendered" | "source" | "hex";
 
-/**
- * EPIC-P46 T46.5/T46.6 (ADR-0058): eine Datei bis zum letzten Byte — immer genau ein Abschnitt im DOM
- * (Speicherbudget), jeder Abschnitt an die Revision gebunden. Änderungen während des Lesens werden gemeldet,
- * nie gemischt. Medien als Blob (nur bis BLOB_MAX_BYTES), alles andere über Quelltext/Hex.
- *
- * `compact` (Notizen, EPIC-P49): der Aufrufer zeigt den Namen schon — Pfad, Größe, Stand der Datei
- * und die Diagnose (Code-Werkzeug) entfallen; die Suche im Text klappt hinter einem Chip auf.
- */
+/** Datei-Ansichten lesen immer gegen eine feste Revision (ADR-0058). */
 export function FileViewer({
   target,
   path,

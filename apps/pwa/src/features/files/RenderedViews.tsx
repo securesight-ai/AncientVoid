@@ -11,7 +11,6 @@ import { Chip, EmptyState } from "../../shared/ui/index.ts";
  * erzeugt nur Text-Knoten; SVG läuft passiv als <img>, HTML in einem Sandbox-iframe ohne Rechte.
  */
 export type RenderKind = "markdown" | "mermaid" | "json" | "yaml" | "table" | "notebook" | "svg" | "html" | "archive" | "office";
-
 const OFFICE = new Set(["docx", "xlsx", "pptx", "odt", "ods", "odp"]);
 const ARCHIVE = new Set(["zip", "jar", "whl", "apk"]);
 
