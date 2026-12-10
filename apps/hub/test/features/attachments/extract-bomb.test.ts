@@ -28,7 +28,7 @@ vi.mock("fflate", async (importOriginal) => {
 
 const calls: string[] = [];
 const filtered: string[][] = [];
-const { officeText } = await import("@ancientvoid/core");
+const { officeText } = await import("../../../src/features/attachments/infrastructure/extract.ts");
 
 describe("officeText decompression guard (BUG-0109)", () => {
   it("passes a filter to unzipSync so unneeded entries are never inflated", () => {
