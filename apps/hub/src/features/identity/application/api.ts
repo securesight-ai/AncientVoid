@@ -53,5 +53,5 @@ export interface IdentityApi {
 }
 
 /** ADR-0150: Zugangsweg und Relying-Party in der Form, die Composition und Routen kennen. */
-export type { AccessPathInput, RelyingParty, RelyingPartyRequest, RelyingPartiesConfig } from "../domain/relying-party.ts";
-export { relyingPartiesFrom, resolveRelyingParty } from "../domain/relying-party.ts";
+export type { AccessPathInput, RelyingParty, RelyingPartiesConfig } from "../domain/relying-party.ts";
+export { relyingPartiesFrom } from "../domain/relying-party.ts";
