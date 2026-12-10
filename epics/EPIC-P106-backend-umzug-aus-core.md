@@ -469,7 +469,7 @@ Lauf dort mit „wartet auf Mensch“.
 ### Stufe 4 — sessions
 
 - [x] **T106.59** Schnittplan `sessions` (7.191 Z., 45 Testdateien, 277 Tests): Zuordnung dessen, was heute schon in `packages/core/src/modules/sessions/{domain,application,infrastructure}` liegt; Use-Case-Gruppen nach P101 3.5; `EventStore` aus `core/platform`; Abbau der Kette `SessionManagerRuntime` → `SessionManagerWorkspace` → `SessionsService`. Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11 Beleg: https://github.com/securesight-ai/AncientVoid/pull/962 @e7cc674144fa38d610dfe8fd0514fc6d97015f58
-- [ ] **T106.60** sessions domain nach `features/sessions/domain` laut Schnittplan. · Deps=Mensch:M4-sessions freigegeben: Jan 09.12.2026 (im Auftrag von Jan durch Agent, Prüfung im PR) → AC-P106-6/7/8/9
+- [x] **T106.60** sessions domain nach `features/sessions/domain` laut Schnittplan. · Deps=Mensch:M4-sessions freigegeben: Jan 09.12.2026 (im Auftrag von Jan durch Agent, Prüfung im PR) → AC-P106-6/7/8/9 Beleg: undefined @undefined
 - [ ] **T106.61** sessions application, erste Gruppen: Abfragen, Lebenszyklus, Steuerung. → AC-P106-6/7/8/9
 - [ ] **T106.62** sessions application, übrige Gruppen: Freigaben, Arbeitsplatz, Ereignisse, Wiederherstellung. → AC-P106-6/7/8/9
 - [ ] **T106.63** sessions infrastructure: Repository, `EventStore`, Bindung von Workern und Adaptern. → AC-P106-6/7/8/9
