@@ -513,7 +513,6 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
-
   it("Registrierung einer Aktivität an einer idle Session macht sie working", async () => {
     const dir = await mkdtemp(join(tmpdir(), "av-activity-"));
     const registry = new AdapterRegistry();
