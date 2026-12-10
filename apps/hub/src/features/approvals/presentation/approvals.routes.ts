@@ -7,11 +7,11 @@ import type { RouteContext } from "../../../route-context.ts";
 
 /** Approval queue and decisions, signed or by passkey (ADR-0007, ADR-0019). */
 export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { deps, callerLabel, webauthnRoutes } = ctx;
+  const { deps, sessions, callerLabel, webauthnRoutes } = ctx;
 
   /** Die Fragen einer Provider-Rückfrage, wie der Agent sie gestellt hat. */
   const questionsOf = (id: string): unknown => {
-    const op = deps.session.operation(id);
+    const op = sessions.operation(id);
     return op?.kind === "tool.permission" ? (op.payload as { input?: { questions?: unknown } }).input?.questions : undefined;
   };
 
@@ -30,7 +30,7 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
     // T7.3: what the decision released, and what became of it.
     return deps.approvals.list(status.success ? status.data : undefined).map((base) => {
       const r = forDisplay ? { ...base, displayAnswerable: displayAnswerable(base, questionsOf(base.id), caller.capabilities) } : base;
-      const op = deps.session.operation(r.id);
+      const op = sessions.operation(r.id);
       if (!op) return r;
       const operation = { state: op.state, outcome: op.outcome };
       if (op.kind !== "tool.permission") return { ...r, operation };
@@ -89,9 +89,9 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
     if (pendingRequest?.action === "tool.question" && parsed.data.decision === "approve") {
       const answers = parsed.data.answers ?? {};
       if (Object.keys(answers).length === 0) return reply.code(422).send({ ok: false, detail: "Antwort fehlt." });
-      const held = allowsSecrets(req) ? null : deps.session.secretHold(answers);
+      const held = allowsSecrets(req) ? null : sessions.secretHold(answers);
       if (held) return sendHold(reply, held);
-      if (!deps.session.answerToolQuestion(id, answers)) return reply.code(422).send({ ok: false, detail: "Rückfrage ist nicht mehr offen." });
+      if (!sessions.answerToolQuestion(id, answers)) return reply.code(422).send({ ok: false, detail: "Rückfrage ist nicht mehr offen." });
     }
     const result = deps.approvals.decide(id, parsed.data.decision, rawToken, identity.label, parsed.data.reason);
     if (!result.ok) return reply.code(422).send(result);
@@ -99,7 +99,7 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
     // onto the session's own tail, not just the separate approvals table
     // — a reviewer reading one session's history must see that an action
     // was requested and denied, not just its silent absence.
-    await deps.session
+    await sessions
       .recordApprovalDecision(result.request!.sessionId, result.request!.id, result.request!.action, result.request!.status as "approved" | "rejected", identity.label)
       .catch((err) => {
         req.log.error({ err }, "recordApprovalDecision failed after a real decision");
@@ -112,11 +112,11 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
     if (result.request!.status === "approved" && ["session.create", "session.stop", "session.park", "workspace.setup", "artifacts.save"].includes(result.request!.action)) {
       // T7.4: an agent's request, released by this human. EPIC-P29: auch die
       // Manifest-Freigabe — Setup läuft, dann startet der Agent (ADR-0051 §2).
-      await deps.session.applyApproved(result.request!.id, identity.label).catch((err) => {
+      await sessions.applyApproved(result.request!.id, identity.label).catch((err) => {
         req.log.error({ err }, "applyApproved failed after a real approval");
       });
     } else if (result.request!.status === "approved" && result.request!.action === "budget.increase") {
-      await deps.session.applyApprovedBudgetTopUp(result.request!.id, identity.label).catch((err) => {
+      await sessions.applyApprovedBudgetTopUp(result.request!.id, identity.label).catch((err) => {
         req.log.error({ err }, "applyApprovedBudgetTopUp failed after a real approval");
       });
     } else if (result.request!.status === "approved" && result.request!.action === "knowledge.add") {
@@ -167,7 +167,7 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
     // T2.8: same audit requirement as the write-class decide route above —
     // a destructive decision (approved or rejected) belongs on the
     // session's own tail too.
-    await deps.session
+    await sessions
       .recordApprovalDecision(result.request!.sessionId, result.request!.id, result.request!.action, result.request!.status as "approved" | "rejected", label)
       .catch((err) => {
         req.log.error({ err }, "recordApprovalDecision failed after a real biometric decision");

@@ -12,7 +12,6 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { ForgeService } from "../../../src/features/forge/infrastructure/forge-service.ts";
 import { createGlabRunner } from "../../../src/features/forge/infrastructure/glab-runner.ts";
-import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -87,7 +86,7 @@ describe("forge routes (integration, glab-Stub)", () => {
     const tokens = new TokenService(db);
     const issued = tokens.issue("test-device").token;
     const forge = new ForgeService({ dataRoot: join(base, "hub"), runner: createGlabRunner(stub), cacheTtlMs: 0 });
-    const built = await createHubApp({ session: sessions, sessionsFeature: bindSessionsFeature(sessions),
+    const built = await createHubApp({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

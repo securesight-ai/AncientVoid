@@ -4,12 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import WebSocket from "ws";
 import type { FastifyInstance } from "fastify";
-import type { SessionManager } from "@ancientvoid/core";
+import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/app.ts";
-import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -36,7 +35,7 @@ async function hub(hostId: string): Promise<Hub> {
                                       });
   const tokens = new TokenService(db);
   const token = tokens.issue("phone").token;
-  const app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId });
+  const app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId });
   await app.listen({ port: 0, host: "127.0.0.1" });
   return { app, url: `http://127.0.0.1:${(app.server.address() as { port: number }).port}`, token, tokens, sessions, dir };
 }

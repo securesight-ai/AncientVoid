@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { ALLOW_SECRETS_HEADER, SECRET_HELD } from "@ancientvoid/contracts";
-import type { GeheimnisGehalten } from "@ancientvoid/core";
+import type { GeheimnisGehalten } from "../application/ports.ts";
 
 /** A hold thrown from below (access `SecretHeldError`), recognised by its contract code. */
 export function isSecretHeld(err: unknown): err is GeheimnisGehalten {

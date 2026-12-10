@@ -8,7 +8,6 @@ import { basicFeatures } from "@ancientvoid/contracts";
 import { EventStore, AdapterRegistry, HubDatabase, SettingsStore } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 
 import {
   createVaultFeature,
@@ -66,7 +65,7 @@ describe("vault routes (integration, EPIC-P49/P101)", () => {
       },
       config: VaultFeatureConfigSchema.parse({}),
     });
-    const built = await createHubApp({ session: sessions, sessionsFeature: bindSessionsFeature(sessions),
+    const built = await createHubApp({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

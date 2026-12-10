@@ -101,7 +101,7 @@ interface PendingTicket {
 }
 
 export function registerWorkspaceProxyRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { deps } = ctx;
+  const { sessions } = ctx;
   const tickets = new Map<string, PendingTicket>();
 
   const pruneTickets = (now: number): void => {
@@ -117,8 +117,8 @@ export function registerWorkspaceProxyRoutes(app: FastifyInstance, ctx: RouteCon
     const now = Date.now();
     pruneTickets(now);
     if (tickets.size >= WORKSPACE_PREVIEW_MAX_PENDING_TICKETS) return reply.code(503).send({ error: "zu viele offenen Preview-Tickets" });
-    if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });
-    const service = deps.session.workspaceService(id, serviceId);
+    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
+    const service = sessions.workspaceService(id, serviceId);
     if (!service) return reply.code(404).send({ error: "unbekannter Service" });
     if (service.state !== "ready") return reply.code(503).send({ error: `Service nicht bereit (${service.state})` });
     const ticket = randomBytes(32).toString("base64url");
@@ -155,8 +155,8 @@ export function registerWorkspaceProxyRoutes(app: FastifyInstance, ctx: RouteCon
     }
 
     // Ziel NUR aus der Registry-Zeile: kein Host aus dem Request, nie.
-    if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });
-    const service = deps.session.workspaceService(id, serviceId);
+    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
+    const service = sessions.workspaceService(id, serviceId);
     if (!service) return reply.code(404).send({ error: "unbekannter Service" });
     if (service.state !== "ready") return reply.code(503).send({ error: `Service nicht bereit (${service.state})` });
     if (typeof service.port !== "number") return reply.code(503).send({ error: "Service ohne registrierten Port" });

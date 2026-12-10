@@ -1,7 +1,7 @@
 import type { Ack, PromptAttachment, SteerInput } from "@ancientvoid/contracts";
 import { isCompactionCommand, actorKind, promptWithAttachments } from "@ancientvoid/contracts";
 import { type SteerMeta, type LiveSession } from "../domain/session-state.ts";
-import { sessionTitle, originFromPrompt } from "../../../../../../packages/core/src/modules/sessions/session-state.ts";
+import { sessionTitle, originFromPrompt } from "../domain/session-state.ts";
 import { STEER_TIMEOUT_DETAIL } from "./session-lifecycle-shared.ts";
 import { SessionLifecycleOpen } from "./session-lifecycle-open.ts";
 

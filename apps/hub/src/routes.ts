@@ -4,6 +4,8 @@ import { commitsAhead, currentBranch, headSha, parseMrUrl, parseRemoteUrl, pushB
 /** EPIC-P106 T106.49: das Git-Plumbing kommt aus dem Kern, das Feature kennt nur seinen Hafen (D1). */
 const forgeGit = { parseRemoteUrl, parseMrUrl, remoteUrl, currentBranch, headSha, commitsAhead, remoteBranchSha, pushBranch };
 import { createRouteContext, type RouteDeps } from "./route-context.ts";
+import type { SessionsService } from "./features/sessions/application/sessions-service.ts";
+import type { SessionAuth } from "./shared/session/index.ts";
 import type { WorkspaceProjectsApi } from "./features/workspace/application/api.ts";
 import { registerSystemRoutes } from "./features/system/presentation/system.routes.ts";
 import { registerPromptsRoutes } from "./features/prompts/presentation/prompts.routes.ts";
@@ -30,8 +32,14 @@ import { registerClientReportRoutes } from "./features/diagnostics/presentation/
 import { registerStatisticsRoutes } from "./features/statistics/presentation/statistics.routes.ts";
 
 /** Composition of every module's HTTP routes (ADR-0020). */
-export function registerRoutes(app: FastifyInstance, deps: RouteDeps, workspace: WorkspaceProjectsApi): void {
-  const ctx = createRouteContext(deps);
+export function registerRoutes(
+  app: FastifyInstance,
+  deps: RouteDeps,
+  workspace: WorkspaceProjectsApi,
+  sessions: SessionsService,
+  sessionAuth?: SessionAuth,
+): void {
+  const ctx = createRouteContext(deps, sessions, sessionAuth);
   registerSystemRoutes(app, ctx);
   registerPromptsRoutes(app, ctx, { isProjectPathAllowed: workspace.isProjectPathAllowed });
   // EPIC-P106 T106.41: Projekt- und Main-Sync-Routen über wireWorkspace in app.ts (kein RouteDeps.mainSync).

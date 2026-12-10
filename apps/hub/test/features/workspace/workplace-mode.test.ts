@@ -242,7 +242,7 @@ describe("EPIC-P38: Arbeitsort", () => {
     const mode = (id: string) => (migrated.prepare("SELECT workspace_mode AS m FROM sessions WHERE id = ?").get(id) as { m: string | null }).m;
     expect(mode("mit")).toBe("worktree");
     expect(mode("ohne")).toBeNull();
-    const { rowToRecord } = await import("../../../../../packages/core/src/modules/sessions/session-row.ts");
+    const { rowToRecord } = await import("../../../src/features/sessions/application/session-row.ts");
     const row = migrated.prepare("SELECT * FROM sessions WHERE id = 'ohne'").get() as unknown as Parameters<typeof rowToRecord>[0];
     expect(rowToRecord(row).workspaceMode).toBe("unknown");
   });

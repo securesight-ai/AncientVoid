@@ -2,14 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { SessionManager } from "@ancientvoid/core";
+import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createPermissionBridge } from "../../../src/features/approvals/presentation/permission-bridge.ts";
-import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
@@ -43,7 +42,7 @@ describe("toolApprovals: auto", () => {
       workers: new ProcessRunner(),
       toolPermissions: { approvals, timeoutMs: 60_000, bridge, autoApprove: true },
     });
-    app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp({ db,  session: sessions, tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } });
     device = tokens.issue("pixel").token;
     sessionId = (await sessions.create({ adapter: "dummy", project: dir })).id;
     const { mcpConfigPath } = await bridge(sessionId);

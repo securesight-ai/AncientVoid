@@ -1,8 +1,8 @@
 import type { Ack, Adapter, SessionRecord } from "@ancientvoid/contracts";
-import type { ResumableAdapter } from "../../../../../../packages/core/src/platform/index.ts";
+import type { ResumableAdapter } from "./ports.ts";
 import { type QueuedPrompt } from "../domain/session-queue.ts";
 import { type LiveSession } from "../domain/session-state.ts";
-import { foldActivities, skillNameFromEvents } from "../../../../../../packages/core/src/modules/sessions/session-state.ts";
+import { foldActivities, skillNameFromEvents } from "../domain/session-state.ts";
 import { RECOVERY_CONCURRENCY, mapLimit } from "./session-lifecycle-shared.ts";
 import { SessionLifecycleSteer } from "./session-lifecycle-steer.ts";
 

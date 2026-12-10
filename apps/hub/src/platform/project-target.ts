@@ -17,7 +17,7 @@ export async function projectTarget(
   reply: FastifyReply,
   isProjectPathAllowed: ProjectPathGuard,
 ): Promise<string | null> {
-  const { projectRoots, session: sessions } = ctx;
+  const { projectRoots, sessions } = ctx;
   const q = req.query as { session?: string; project?: string };
   if (q.session) {
     const record = sessions.get(q.session);

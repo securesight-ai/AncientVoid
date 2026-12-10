@@ -9,11 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { basicFeatures, type Adapter, type SessionRecord } from "@ancientvoid/contracts";
-import {
-  AdapterRegistry,
-  EventStore,
-  HubDatabase,
-} from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import {
   sessionAuthFrom,
@@ -107,7 +103,6 @@ describe("T101.21 SessionContext (shared/session Port)", () => {
     try {
       const rec = await manager.create({ adapter: "idle", project: dir });
       const ctx = createRouteContext({
-        session: manager,
         db, tokens, diagnostics: wireDiagnostics(db),
         registry,
         // EPIC-P106 T106.20: RouteDeps verlangt die Planer-API — hier mit offenem Tor (kein Modell im Spiel).
@@ -116,7 +111,7 @@ describe("T101.21 SessionContext (shared/session Port)", () => {
           planCommand: (text, context, data, opts) => planCommand(text, context, data, { ...opts }),
           hintergrundAnfrage: (_m, _u, _i, _w, ausführen) => ausführen(),
         } satisfies CommandsApi,
-      });
+      }, manager);
       expect(ctx.session.get(rec.id)?.id).toBe(rec.id);
       expect(ctx.session.workdirOf(rec.id)).toBe(dir);
       expect(ctx.sessionAuth.verify(issued.token)).toBe(true);

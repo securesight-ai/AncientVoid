@@ -5,12 +5,12 @@ import { type SteerMeta, type LiveSession } from "../domain/session-state.ts";
 import {
   skillNameFromEvents,
   nativeIdFromEvents,
-  nativeIdFromWorkerLog,
-} from "../../../../../../packages/core/src/modules/sessions/session-state.ts";
-import { SessionManagerWorkspace } from "../../../../../../packages/core/src/modules/sessions/session-manager-workspace.ts";
+} from "../domain/session-state.ts";
+import { nativeIdFromWorkerLog } from "./native-id-from-worker-log.ts";
+import { SessionWorkspaceBase } from "./session-workspace-base.ts";
 
 /** T106.61: open / resume / repair slice. */
-export abstract class SessionLifecycleOpen extends SessionManagerWorkspace {
+export abstract class SessionLifecycleOpen extends SessionWorkspaceBase {
   protected abstract submitAndWait(
     session: LiveSession,
     meta: SteerMeta | undefined,

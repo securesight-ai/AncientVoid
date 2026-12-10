@@ -6,7 +6,6 @@ import { AdapterRegistry, EventStore, HubDatabase, SettingsStore } from "@ancien
 import type { KnowledgeService } from "../../../src/features/knowledge/application/knowledge.service.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -65,7 +64,7 @@ async function setup(piCommand: string): Promise<Setup> {
     return Response.json({ choices: [{ message: { content: "Ziel: Login über lokal" } }] });
   }) as typeof fetch;
   const knowledge = { sources: [{ id: "11111111-2222-4333-8444-555555555555", label: "Brain" }], hits: [{ title: "Login-Regel", snippet: "Login geht über src/login.ts" }] };
-  const app = await createHubApp({ session: sessions, sessionsFeature: bindSessionsFeature(sessions),
+  const app = await createHubApp({ session: sessions,
     settings: new SettingsStore(db),
     db, tokens,
     registry,

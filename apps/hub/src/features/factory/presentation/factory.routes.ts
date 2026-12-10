@@ -35,7 +35,7 @@ export function registerFactoryRoutes(
 ): void {
   const { isProjectPathAllowed, ensureProjectDir } = projectPolicy;
   const starting = new Set<string>();
-  const { deps, hostId, projectRoots, catalogRootFor, callerLabel } = ctx;
+  const { sessions, hostId, projectRoots, catalogRootFor, callerLabel } = ctx;
 
   app.post<{ Body: { project?: unknown; goal?: unknown; adapter?: unknown; model?: unknown } }>("/api/factory/start", async (req, reply) => {
     const { project, goal, adapter = DRIVER_ADAPTER, model } = req.body ?? {};
@@ -60,7 +60,7 @@ export function registerFactoryRoutes(
       return reply.code(422).send({ error: err instanceof Error ? err.message : "loop not startable" });
     }
     const root = await realpath(project);
-    const active = deps.session.list().find((s) => s.project === root && s.adapter === loopAdapterId(FACTORY_LOOP) && !["stopped", "error", "interrupted"].includes(s.status));
+    const active = sessions.list().find((s) => s.project === root && s.adapter === loopAdapterId(FACTORY_LOOP) && !["stopped", "error", "interrupted"].includes(s.status));
     if (starting.has(root) || active) return reply.code(409).send({ error: "Für dieses Projekt läuft bereits eine Factory. Öffne den bestehenden Lauf.", ...(active ? { observerId: active.id } : {}) });
     starting.add(root);
     try {
@@ -71,16 +71,16 @@ export function registerFactoryRoutes(
         const command = goal?.trim() ? `/factory ${goal.trim()}` : "/factory";
         const skill = adapter === "maki" ? await ctx.deps.skills.resolveSkillChain(root, "factory") : null;
         if (adapter === "maki" && !skill) return reply.code(422).send({ error: "Factory-Skill fehlt im Projekt; zuerst factory init ausführen" });
-        const driver = await deps.session.create(
+        const driver = await sessions.create(
           { adapter, project: root, prompt: command, ...(skill ? { args: { skill: "factory" } } : {}), ...(model ? { model } : {}) },
           actor,
           { workInProject: true },
         );
         const label = (goal?.trim().split("\n")[0] || win32.basename(root) || "Lauf");
-        await deps.session.setMeta(driver.id, { title: `Factory · ${label}`.slice(0, 120) });
+        await sessions.setMeta(driver.id, { title: `Factory · ${label}`.slice(0, 120) });
         try {
           // 2. Beobachter — Verknüpfung in options.driver, damit sie im Loop-Snapshot überlebt (K7).
-          const observer = await deps.session.create(
+          const observer = await sessions.create(
             {
               adapter: loopAdapterId(FACTORY_LOOP),
               project: root,
@@ -91,16 +91,16 @@ export function registerFactoryRoutes(
           );
           // 3. Verknüpfung sichtbar machen — auf beiden Sessions, aus JSONL rekonstruierbar.
           await Promise.all([
-            deps.session.recordHubEvents(driver.id, [
+            sessions.recordHubEvents(driver.id, [
               { type: "system", summary: `Factory-Lauf: Treiber, Beobachter ${observer.id}`, payload: { kind: "factory.linkage", factory: { role: "driver", partner: observer.id } } },
             ]),
-            deps.session.recordHubEvents(observer.id, [
+            sessions.recordHubEvents(observer.id, [
               { type: "system", summary: `Factory-Lauf: Beobachter, Treiber ${driver.id}`, payload: { kind: "factory.linkage", factory: { role: "observer", partner: driver.id } } },
             ]),
           ]);
-          return reply.code(201).send({ driver: { ...deps.session.get(driver.id), hostId }, observer: { ...observer, hostId }, hostId });
+          return reply.code(201).send({ driver: { ...sessions.get(driver.id), hostId }, observer: { ...observer, hostId }, hostId });
         } catch (err) {
-          await deps.session.steer(driver.id, { kind: "stop" }, actor).catch(() => undefined);
+          await sessions.steer(driver.id, { kind: "stop" }, actor).catch(() => undefined);
           return reply.code(422).send({ error: `Beobachter konnte nicht angelegt werden: ${err instanceof Error ? err.message : String(err)}` });
         }
       } catch (err) {
@@ -112,7 +112,7 @@ export function registerFactoryRoutes(
   });
   /** Verknüpfung (Treiber ↔ Beobachter) aus dem JSONL lesen (K7) — nie aus dem Speicher geraten. */
   async function linkageOf(id: string): Promise<{ driver: string; observer: string } | null> {
-    const events = await deps.session.tail(id, 0, 200);
+    const events = await sessions.tail(id, 0, 200);
     for (const e of events) {
       const p = e.payload as { kind?: string; factory?: { role?: string; partner?: string } };
       if (p.kind !== "factory.linkage" || typeof p.factory?.partner !== "string") continue;
@@ -124,14 +124,14 @@ export function registerFactoryRoutes(
   app.post<{ Params: { id: string }; Body: { command?: unknown; confirm?: unknown; modus?: unknown; provider?: unknown } }>("/api/factory/:id/command", async (req, reply) => {
     const { id } = req.params;
     const { command, confirm, modus, provider } = req.body ?? {};
-    if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });
+    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
     const actor = callerLabel(req) ?? "unbekannt";
     const link = await linkageOf(id);
     if (!link) return reply.code(422).send({ error: "Diese Session gehört zu keinem Factory-Lauf" });
     const audit = (outcome: string, detail?: string) =>
       Promise.all(
         [link.driver, link.observer].map((sid) =>
-          deps.session.recordHubEvents(sid, [
+          sessions.recordHubEvents(sid, [
             { type: "system", summary: `Factory-Befehl ${String(command)}: ${outcome}`, payload: { kind: "factory.command", factory: { command: String(command).slice(0, 40), actor, outcome, ...(detail ? { detail: detail.slice(0, 200) } : {}) } } },
           ]),
         ),
@@ -146,14 +146,14 @@ export function registerFactoryRoutes(
 
     if (cmd === "end_run") {
       // Beide Sessions: endet nur der Treiber, zeigte der Beobachter sonst einen Lauf, den es nicht mehr gibt.
-      const acks = await Promise.all([link.driver, link.observer].map((sid) => deps.session.stop(sid, actor).catch((err: unknown) => ({ ok: false, detail: err instanceof Error ? err.message : String(err) }))));
+      const acks = await Promise.all([link.driver, link.observer].map((sid) => sessions.stop(sid, actor).catch((err: unknown) => ({ ok: false, detail: err instanceof Error ? err.message : String(err) }))));
       const failed = acks.filter((a) => !a.ok);
       await audit(failed.length ? "teilweise" : "ok", failed.map((a) => a.detail).join("; "));
       return reply.code(failed.length === acks.length ? 422 : 200).send({ ok: failed.length === 0, ...(failed.length ? { detail: failed.map((a) => a.detail).join("; ") } : {}) });
     }
 
     if (cmd === "resume") {
-      const ack = await deps.session.steer(link.driver, { kind: "prompt", text: "/factory" }, actor).catch((err: unknown) => ({ ok: false, detail: err instanceof Error ? err.message : String(err) }));
+      const ack = await sessions.steer(link.driver, { kind: "prompt", text: "/factory" }, actor).catch((err: unknown) => ({ ok: false, detail: err instanceof Error ? err.message : String(err) }));
       await audit(ack.ok ? "ok" : "fehlgeschlagen", ack.detail);
       return reply.code(ack.ok ? 200 : 422).send(ack);
     }
@@ -165,7 +165,7 @@ export function registerFactoryRoutes(
       await audit("bestätigung fehlt", `modus ${modus}`);
       return reply.code(409).send({ error: "Betriebsart a merged automatisch (Außenwirkung) und braucht eine Bestätigung", needsConfirm: true });
     }
-    const observer = deps.session.get(link.observer);
+    const observer = sessions.get(link.observer);
     const connector = ctx.loops.connector(FACTORY_LOOP);
     if (!observer || !connector?.onboard) return reply.code(422).send({ error: "Der Beobachter-Loop kann nicht rekonfiguriert werden" });
     const result = await connector.onboard({ options: { root: observer.project, modus, provider, reconfigure: "1" } }, AbortSignal.timeout(120_000));

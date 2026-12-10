@@ -3,14 +3,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { SessionManager } from "@ancientvoid/core";
+import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { AdapterRegistry, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { TTS_MAX_TEXT_BYTES } from "@ancientvoid/contracts";
 import { createHubApp } from "../../../src/app.ts";
 import { makeTtsProbe } from "../../../src/features/voice/presentation/tts.routes.ts";
-import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -87,7 +86,7 @@ describe("TTS proxy routes (T75.2/T75.3)", () => {
       active -= 1;
       return new Response(new Uint8Array(upstream.body), { status: upstream.status });
     }) as unknown as typeof fetch;
-    app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], settings, ttsFetch });
+    app = await createHubApp({ db,  session: sessions, tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], settings, ttsFetch });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
     display = tokens.issue("display:kiosk").token;

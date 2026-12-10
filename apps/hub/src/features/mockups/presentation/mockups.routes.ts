@@ -10,12 +10,12 @@ import type { RouteContext } from "../../../route-context.ts";
  * `/api/release-notes` (`session=`/`project=`), Pfade nur innerhalb der `projectRoots`.
  */
 export function registerMockupsRoutes(app: FastifyInstance, ctx: RouteContext, mockups: MockupsApi): void {
-  const { deps, projectRoots } = ctx;
+  const { sessions, projectRoots } = ctx;
 
   async function target(req: FastifyRequest, reply: FastifyReply): Promise<string | null> {
     const q = req.query as { session?: string; project?: string };
     if (q.session) {
-      const root = deps.session.get(q.session) ? deps.session.workdirOf(q.session) : undefined;
+      const root = sessions.get(q.session) ? sessions.workdirOf(q.session) : undefined;
       if (!root) {
         await reply.code(404).send({ error: "unknown session" });
         return null;
@@ -58,7 +58,7 @@ export function registerMockupsRoutes(app: FastifyInstance, ctx: RouteContext, m
     const worktrees = [];
     for (const w of await mockups.worktrees(project)) {
       if (!w.main && !(await mockups.isProjectPathAllowed(w.path, projectRoots))) continue;
-      const session = w.main ? undefined : deps.session.get(basename(w.path));
+      const session = w.main ? undefined : sessions.get(basename(w.path));
       worktrees.push({ ...w, session: session ? { id: session.id, title: session.title ?? null } : null });
     }
     return { worktrees };

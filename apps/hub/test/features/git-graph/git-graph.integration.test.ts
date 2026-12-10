@@ -9,7 +9,6 @@ import type { FastifyInstance } from "fastify";
 import { EventStore, AdapterRegistry, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -58,7 +57,7 @@ describe("git-graph routes (integration, ADR-0071)", () => {
     await sessions.recoverAll();
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
-    app = await createHubApp({ session: sessions, sessionsFeature: bindSessionsFeature(sessions),
+    app = await createHubApp({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

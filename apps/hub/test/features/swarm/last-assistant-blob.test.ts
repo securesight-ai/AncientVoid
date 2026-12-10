@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EventStore, type SessionManager } from "@ancientvoid/core";
+import { EventStore } from "@ancientvoid/core";
+import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { createSwarmSessionPort } from "../../../src/features/swarm/presentation/index.ts";
 
 // Koordinator-Pläne > 4 KiB lagert der EventStore als Blob aus; der Port muss den Volltext liefern,

@@ -6,12 +6,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { basicFeatures } from "@ancientvoid/contracts";
-import type { SessionManager } from "@ancientvoid/core";
+import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { EventStore, HubDatabase, AdapterRegistry } from "@ancientvoid/core";
 import { WorktreeManager } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -79,7 +78,7 @@ describe("main-sync session routes", () => {
                                     workers: new ProcessRunner(),
                                     workplace: new WorktreeManager(join(dir, "wt")),
                                   });
-    app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:cli").token;
     const record = await sessions.create({ adapter: "idle", project: repo, prompt: "arbeite" }, "pc");

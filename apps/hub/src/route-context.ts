@@ -3,7 +3,8 @@ import type { TeamPairingService } from "./features/team/presentation/team-pairi
 import type { FastifyRequest } from "fastify";
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
-import type { AdapterRegistry, HubDatabase, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AdapterRegistry, HubDatabase, SettingsStore } from "@ancientvoid/core";
+import type { SessionsService } from "./features/sessions/application/sessions-service.ts";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
 import type { AutomationService } from "./features/automations/application/service.ts";
@@ -66,13 +67,6 @@ export interface RouteDeps {
   /** ADR-0060: Hub-Einstellungen (Register eigener Modelle). */
   settings?: SettingsStore;
   /** EPIC-P106 T106.71: Verbindungs-Registry und Modellregister kommen aus der Composition (D1). */
-  /**
-   * EPIC-P101 T101.22: Sessions-API (kein `sessions: SessionManager` mehr).
-   * E2-Leseport wird in createRouteContext abgeleitet.
-   */
-  session: SessionsService;
-  /** EPIC-P101 T101.21: Auth-Port (E2); Default aus `tokens`. */
-  sessionAuth?: SessionAuth;
   tokens: TokenServiceApi;
   /** EPIC-P106 T106.42: der Datenbankgriff der Composition (Entwürfe, fleet). */
   db: HubDatabase;
@@ -162,10 +156,14 @@ export interface RouteDeps {
  * helpers several modules need (caller label, attach command, skill
  * catalog). Built once in routes.ts.
  */
-export function createRouteContext(deps: RouteDeps) {
+export function createRouteContext(
+  deps: RouteDeps,
+  sessionsApi: SessionsService,
+  sessionAuthInput?: SessionAuth,
+) {
   const projectRoots = deps.projectRoots ?? [];
-  const sessionCtx = sessionContextFrom(deps.session);
-  const sessionAuth = deps.sessionAuth ?? sessionAuthFrom(deps.tokens);
+  const sessionCtx = sessionContextFrom(sessionsApi);
+  const sessionAuth = sessionAuthInput ?? sessionAuthFrom(deps.tokens);
 
   /** The configured root a project lives under, with its base skill
    * catalog in place. BUG-0021: a session started with a skill before
@@ -231,6 +229,8 @@ export function createRouteContext(deps: RouteDeps) {
 
   return {
     deps,
+    /** Volle Sessions-API (nicht in RouteDeps — T106.64). */
+    sessions: sessionsApi,
     session: sessionCtx,
     sessionAuth,
     loops,

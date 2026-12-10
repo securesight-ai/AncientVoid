@@ -4,12 +4,45 @@
  * (EventStore-Klasse bleibt bis T106.65 in core/platform).
  */
 import type {
+  AccessState,
   Adapter,
+  AdapterContext,
+  ArtifactRef,
   BlobRef,
+  DiscoveredSession,
+  EmittedEvent,
+  EvalResult,
+  EvalRunInput,
+  HarnessFeatures,
+  HubNotification,
+  MainSyncSettings,
   NormalizedEvent,
+  NotificationAction,
+  NotificationDraft,
+  RunEstimate,
+  SecretHoldReport,
   SessionRecord,
+  SessionSpec,
+  SteerInput,
+  TurnMetric,
   WorkerRunner,
 } from "@ancientvoid/contracts";
+import type {
+  CheckoutLeases,
+  CheckoutZustand,
+  MainSyncMaschine,
+  ManifestAufloesung,
+  ManifestPforte,
+  ManifestZustimmungen,
+  OperationsJournal,
+  WorkspaceDienste,
+  WorkspaceGefaltet,
+  WorkspaceLaufzeit,
+} from "./workspace-ports.ts";
+import type { Clock } from "../domain/clock.ts";
+import type { LiveSession } from "../domain/session-state.ts";
+export type { Clock };
+export type { OperationsJournal } from "./workspace-ports.ts";
 
 /** EPIC-P106 T106.37: wer sieht, ob eine Sitzung am PC offen ist (Bindung: discovery `claude agents`). */
 export interface PcLiveLookup {
@@ -19,7 +52,7 @@ export interface PcLiveLookup {
 /** Datenbankgriff — HubDatabase erfüllt das strukturell (`bigint` bei changes). */
 export interface SessionsDb {
   prepare(sql: string): {
-    run(...params: unknown[]): { changes: number | bigint };
+    run(...params: unknown[]): { changes: number | bigint; lastInsertRowid?: number | bigint };
     get(...params: unknown[]): unknown;
     all(...params: unknown[]): unknown[];
   };
@@ -66,3 +99,186 @@ export interface AdapterPort {
   get(id: string): AdapterEintrag | undefined;
   require(id: string): AdapterEintrag;
 }
+
+/** Gespeicherte Hub-Benachrichtigungen an Nebenkanäle (z. B. Web Push). */
+export interface Notifier {
+  notify(n: HubNotification): unknown;
+}
+
+/** Ein Antrag an die Modell-Pforte (nur die Felder, die sessions füllt). */
+interface PforteAntrag {
+  readonly endpoint: string;
+  readonly inhaber: string;
+  readonly priorität: "interaktiv" | "hintergrund";
+  readonly warum: string;
+  readonly promptToken: number | null;
+  readonly maxToken: number | null;
+}
+
+/**
+ * EPIC-P106 T106.4 — die Modell-Pforte aus Sicht von sessions (Implementierung: inference,
+ * gebunden in der Composition). Nur die Methoden, die sessions nutzt.
+ */
+export interface InferenzPforte {
+  durchlassen<T>(antrag: PforteAntrag, fn: () => Promise<T>): Promise<T>;
+  frei(endpoint: string, inhaber: string): boolean;
+  reservieren(antrag: PforteAntrag): boolean;
+  freigeben(endpoint: string, inhaber: string): void;
+  schluessel(endpoint: string): string | null;
+  /** Weckruf, wenn ein Platz frei wird (setzt der SessionManager auf sich selbst). */
+  setzeWeckruf(fn: ((endpoint: string, inhaber: string) => void) | null): void;
+}
+
+/** EPIC-P106 T106.4 — Modell für Sitzungstitel (EPIC-P15 T15.5); erfüllt von der Planner-Konfiguration. */
+export interface TitleModelConfig {
+  url: string;
+  model: string;
+  apiKey?: string | undefined;
+  fetch?: typeof fetch;
+  timeoutMs?: number;
+  pforte?: InferenzPforte | undefined;
+}
+
+/** Ergebnisse eines Zugs sammeln und sichern (EPIC-P92; erfüllt von artifacts). */
+/** Die Form liegt in contracts (T106.56) — sessions nutzt sie als Hafen-Signatur. */
+export type { NotificationDraft } from "@ancientvoid/contracts";
+
+export interface ArtifactSammler {
+  collect(input: {
+    root: string;
+    sessionId: string;
+    sinceMs: number;
+    untilMs: number;
+    written?: readonly string[];
+    named?: readonly string[];
+    knownHashes?: ReadonlySet<string>;
+    addedSinceRef?: string | null;
+  }): Promise<{ artifacts: ArtifactRef[]; omitted: number; reason: string | null }>;
+  snapshot?(input: { sessionId: string; root: string; path: string; name?: string }): Promise<{ attachmentId: string } | { error: string; detail: string }>;
+}
+
+/** Ein gespiegeltes OpenCode-Ereignis (discovery). */
+interface MirrorEreignis {
+  type: "user" | "assistant" | "thinking" | "tool_use" | "tool_result";
+  summary: string;
+  payload: Record<string, unknown>;
+  ts: string;
+}
+
+/**
+ * EPIC-P106 T106.4 — was sessions von anderen core-Modulen braucht (Kai: Interfaces mit
+ * Dependency Injection, Weg A). Gebunden nur in apps/hub/src/composition/session-collaborators.ts;
+ * Tests bauen den SessionManager über test/support/session-manager.ts.
+ */
+export interface SessionCollaborators {
+  discovery: {
+    dedupeDiscovered(items: readonly DiscoveredSession[]): DiscoveredSession[];
+    filterDiscovered(items: readonly DiscoveredSession[], query: { q?: string; adapter?: string }): DiscoveredSession[];
+    pageDiscovered(items: readonly DiscoveredSession[], cursor: number, limit: number): { items: DiscoveredSession[]; nextCursor: number | null };
+    defaultOpencodeDataDir(): string;
+    readOpenCodeMirrorDelta(
+      dataDir: string,
+      nativeId: string,
+      sinceMs: number,
+    ): { info: { title: string | null; project: string | null; lastActivityMs: number | null }; watermark: number; events: MirrorEreignis[] } | null;
+  };
+  skills: {
+    resolveSkillChain(projectPath: string, skillName: string): Promise<{ names: string[]; block: string } | null>;
+    withSkillChain(prompt: string, block: string): string;
+  };
+  notifications: {
+    notificationHorizonCutoff(now?: Date): string;
+    notificationFor(event: NormalizedEvent, ctx: { adapter: string; project: string }): NotificationDraft | null;
+    projectName(project: string): string;
+    parseNotificationAction(raw: string | null | undefined): NotificationAction | null;
+    parseNotificationParams(raw: string | null | undefined): Record<string, string | number> | undefined;
+  };
+  artifacts: {
+    namedPathsOfText(text: string): string[];
+    writtenPathsOfToolUse(event: { type: string; payload: Record<string, unknown> }): string[];
+    relativeHint(root: string, hint: string): string | null;
+  };
+  harness: {
+    refuseSteer(features: HarnessFeatures, adapter: string, input: SteerInput): string | null;
+    refuseSpec(features: HarnessFeatures, adapter: string, spec: Pick<SessionSpec, "model" | "args" | "attachments">): string | null;
+  };
+  /** EPIC-P106 T106.4 Teil 3: Zugänge und Geheimnis-Wacht (Implementierung: access). */
+  access: {
+    secretHold(path: string, input: unknown): GeheimnisGehalten | null;
+    accessHint(state: AccessState, command: string): string | null;
+    notices(options: { file: { state(): AccessState }; told(sessionId: string, kind: string, name: string): boolean }): AccessHinweise;
+  };
+  /** EPIC-P106 T106.4 Teil 3b (B1): Instanzen bindet die Composition einmal (geteilte
+   * Identität zählt), die Funktionen sind Aufrufe in approvals/workspace. */
+  approvals: { operations: OperationsJournal };
+  workspace: {
+    runtime: WorkspaceLaufzeit;
+    services: WorkspaceDienste;
+    manifestApprovals: ManifestZustimmungen;
+    checkoutLeases: CheckoutLeases;
+    mainSyncEngine(): MainSyncMaschine;
+    resolveManifest(projectPath: string, baseSha: string | null): Promise<ManifestAufloesung>;
+    gateManifest(resolved: ManifestAufloesung, project: string, baseSha: string | null): ManifestPforte;
+    foldWorkspaceState(events: readonly { payload?: unknown }[]): WorkspaceGefaltet | null;
+    canonicalCheckout(project: string): Promise<{ checkoutId: string; isGit: boolean }>;
+    /** BUG-0362: Checkout ohne benutzbaren Arbeitsbaum — kein Nicht-Git-Ordner, der Fehler geht durch. */
+    isUnusableCheckout(err: unknown): boolean;
+    checkoutState(checkoutId: string): Promise<CheckoutZustand>;
+    resolveMainBranch(projectPath: string, settings: Pick<MainSyncSettings, "defaultBranch">): Promise<string>;
+    fetchMainBranch(projectPath: string, branch: string, timeoutSec: number): Promise<void>;
+    classifyFetchError(err: unknown): { reason: "timeout" | "auth" | "offline" | "unknown"; detail: string };
+    originRemoteUrl(projectPath: string): Promise<string | null>;
+  };
+  /** EPIC-P106 T106.4 Teil 3: Zug-Messwerte und Auswertung (Implementierung: runs). */
+  runs: {
+    turnMetrics(db: SessionsDb): TurnMesswerte;
+    deriveTurnMetrics(events: readonly NormalizedEvent[], who: { sessionId: string; adapter: string; model: string | null }): TurnMetric[];
+    readEvaluation(store: EventLog, sessionId: string): Promise<EvalResult | null>;
+    measureEvaluationPhase(phase: EvalRunInput["phases"][number], session: SessionRecord, events: readonly NormalizedEvent[], outcome?: EvalRunInput["outcome"]): EvalResult["phases"][number];
+  };
+}
+
+/**
+ * EPIC-P106 T106.4 Teil 3: die Antwort „nichts übergeben“ — Pfad, Namen, Code und Text,
+ * nie der Wert. Implementierung: `access.SecretHeldError`.
+ */
+export interface GeheimnisGehalten extends SecretHoldReport {
+  readonly code: string;
+  readonly message: string;
+}
+
+/** Zugangs-Meldungen aus den Ereignissen eines Zugs. Implementierung: `access.AccessNotices`. */
+export interface AccessHinweise {
+  for(sessionId: string, events: readonly EmittedEvent[]): EmittedEvent[];
+}
+
+/** Zug-Messwerte lesen und fortschreiben. Implementierung: `runs.TurnMetricStore`. */
+export interface TurnMesswerte {
+  estimate(adapter: string, model: string | null, sessionId?: string): RunEstimate;
+  listBySession(sessionId: string): TurnMetric[];
+  summary(): TurnZusammenfassung[];
+  hasSession(sessionId: string): boolean;
+  replaceSession(sessionId: string, turns: readonly TurnMetric[]): void;
+}
+
+/** Zugdauer je Adapter und Modell — die Liste der Übersichtsseite. */
+export interface TurnZusammenfassung {
+  adapter: string;
+  model: string | null;
+  turns: number;
+  medianMs: number | null;
+}
+
+
+/** Adapter mit Idle-Resume (strukturell; früher core/platform). */
+export type ResumableAdapter = Adapter & {
+  resumesWhileIdle?(sessionId: string): Promise<boolean>;
+  detach?(sessionId: string): Promise<void>;
+  endsOnHandover?(sessionId: string): Promise<boolean>;
+};
+
+/** Event-Redaktion (Composition bindet core/platform redactEvent). */
+export type EventRedactor = <E extends Pick<NormalizedEvent, "type" | "summary" | "payload">>(event: E) => E;
+
+/** Factory für AdapterContext — Composition/Tests injizieren (früher makeContext in der Kette). */
+export type AdapterContextFactory = (session: LiveSession) => AdapterContext;

@@ -17,14 +17,14 @@ interface GraphTarget {
  * dataDir bleibt ausgeschlossen (BUG-0014). Diagnose nur auf ausdrückliche Anfrage.
  */
 export function registerGraphRoutes(app: FastifyInstance, ctx: RouteContext, api: GraphApi): void {
-  const { deps, projectRoots } = ctx;
+  const { deps, sessions, projectRoots } = ctx;
   const guard = api.isPathAllowed;
 
   async function target(req: FastifyRequest, reply: FastifyReply): Promise<GraphTarget | null> {
     const q = req.query as { session?: string; project?: string };
     if (q.session) {
-      const session = deps.session.get(q.session);
-      const root = session ? deps.session.workdirOf(q.session) : undefined;
+      const session = sessions.get(q.session);
+      const root = session ? sessions.workdirOf(q.session) : undefined;
       if (!session || !root) {
         await reply.code(404).send({ error: "unknown session" });
         return null;

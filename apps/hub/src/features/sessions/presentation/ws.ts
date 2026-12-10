@@ -7,7 +7,7 @@ import {
   type NormalizedEvent,
   type WsServerMessage,
 } from "@ancientvoid/contracts";
-import type { SessionsService } from "@ancientvoid/core";
+import type { SessionsService } from "../application/sessions-service.ts";
 import type { HubMetrics } from "@ancientvoid/contracts";
 import type { TailAccess } from "./tail-access.ts";
 

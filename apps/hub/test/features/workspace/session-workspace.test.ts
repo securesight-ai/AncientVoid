@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventStore } from "@ancientvoid/core";
-import type { SessionManager } from "@ancientvoid/core";
+import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { AdapterRegistry } from "@ancientvoid/core";
 import { HubDatabase } from "@ancientvoid/core";
 import { WorktreeManager } from "../../../src/features/workspace/infrastructure/worktree.ts";

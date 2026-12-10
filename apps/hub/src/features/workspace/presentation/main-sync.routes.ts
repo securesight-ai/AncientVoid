@@ -26,7 +26,7 @@ export function registerMainSyncSettingsRoutes(
   ctx: RouteContext,
   mainSync: MainSyncSettingsApi | null,
 ): void {
-  const { deps } = ctx;
+  const { sessions } = ctx;
 
   app.get(mainSyncSettingsPath, async (_req, reply) => {
     if (!mainSync) return reply.code(501).send({ error: "settings not configured" });
@@ -52,9 +52,9 @@ export function registerMainSyncSettingsRoutes(
   // 502 Fetch nicht möglich.
   app.get("/api/sessions/:id/main-sync", async (req, reply) => {
     const { id } = req.params as { id: string };
-    if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });
+    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
     try {
-      const check = await deps.session.mainSyncCheck(id);
+      const check = await sessions.mainSyncCheck(id);
       return reply.header("cache-control", "no-store").send(check);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -66,7 +66,7 @@ export function registerMainSyncSettingsRoutes(
 
   app.post("/api/sessions/:id/main-sync", async (req, reply) => {
     const { id } = req.params as { id: string };
-    if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });
+    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
     // ADR-0102: `conflictStrategy` `favor-session` löst Konflikte automatisch
     // gunsten des Session-Branchs; Default (auch leerer Body) bleibt `abort`.
     const body = MainSyncApplyRequest.safeParse(req.body ?? {});
@@ -74,7 +74,7 @@ export function registerMainSyncSettingsRoutes(
       return reply.code(400).send({ error: "invalid main-sync apply request", issues: body.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) });
     }
     try {
-      const result = await deps.session.mainSyncApply(id, ...(body.data.conflictStrategy ? [{ conflictStrategy: body.data.conflictStrategy }] : []));
+      const result = await sessions.mainSyncApply(id, ...(body.data.conflictStrategy ? [{ conflictStrategy: body.data.conflictStrategy }] : []));
       return reply.header("cache-control", "no-store").send(result);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);

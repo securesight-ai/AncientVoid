@@ -8,7 +8,6 @@ import { AdapterRegistry, EventStore, HubDatabase, SettingsStore } from "@ancien
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { extractText } from "@ancientvoid/core";
@@ -73,7 +72,7 @@ async function hub(hostId: string): Promise<Hub> {
                                       });
   const tokens = new TokenService(db);
   const token = tokens.issue("phone").token;
-  const app = await createHubApp({ session: sessions, sessionsFeature: bindSessionsFeature(sessions),
+  const app = await createHubApp({ session: sessions,
     db, tokens,
     registry,
     auth: { tokens, enforceTailnetIdentity: false },

@@ -34,7 +34,7 @@ interface HarnessRouteDeps {
 }
 
 export function registerHarnessRoutes(app: FastifyInstance, ctx: RouteContext, harness: HarnessRouteDeps): void {
-  const { deps } = ctx;
+  const { deps, sessions } = ctx;
 
   app.get("/api/adapters", async () =>
     // EPIC-P19: Loop-Shims (`loop:<id>`) gehören in die Loop-Auswahl, nicht in die Adapter-Liste.
@@ -135,7 +135,7 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: RouteContext, h
     const { id } = req.params as { id: string };
     const registered = deps.registry.list().find((a) => a.id === id);
     if (!registered) return reply.code(404).send({ error: "unknown adapter" });
-    const snapshot = deps.session.getAdapterUsage(id);
+    const snapshot = sessions.getAdapterUsage(id);
     return {
       adapterId: id,
       supported: registered.capabilities.usage,
