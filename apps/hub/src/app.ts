@@ -296,9 +296,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   const fleet = wireFleet({ db: deps.db, tokens: deps.tokens, ...(deps.fleet ? { api: deps.fleet } : {}) });
   const diagnostics = deps.diagnostics ?? wireDiagnostics(deps.db);
   const hostId = deps.hostId ?? DEFAULT_HOST_ID;
-  // EPIC-P106 T106.19: die Wissensquellen-Instanz baut die Composition — settings, Warteschlange
-  // und Operations-Protokoll sind schon in der Sammelkiste, die Instanz kommt aus wireKnowledge.
-  // Tests injizieren weiterhin direkt, dann bleibt genau ihre Instanz im Spiel.
+  // EPIC-P106 T106.19: knowledge aus wireKnowledge (Tests injizieren weiter direkt).
   const knowledge =
     deps.knowledge ??
     (deps.settings && deps.approvals && deps.operations
