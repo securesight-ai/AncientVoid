@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Ein Origin: Schema http(s), Host, optional Port — ohne Pfad, Abfrage, Anmeldedaten und Fragment. */
-function istOrigin(wert: string): boolean {
+export function istOrigin(wert: string): boolean {
   try {
     const url = new URL(wert);
     return (

@@ -67,4 +67,13 @@ describe("HubConfig server.accessPaths (ADR-0150)", () => {
   it("eine Adresse mit Pfad wird mit Grund abgelehnt: gemeint ist der Origin", () => {
     expect(() => HubConfig.parse({ server: { accessPaths: [{ network: "https", url: "https://hub.example.org/pfad" }] } })).toThrow(/Origin/);
   });
+
+  it("webauthn.origin ohne Schema wird mit Grund abgelehnt: die Relying-Party braucht einen Origin", () => {
+    expect(() => HubConfig.parse({ webauthn: { origin: "hub.tail1234.ts.net" } })).toThrow(/Origin/);
+  });
+
+  it("webauthn.origin nimmt einen Origin mit Port an und fällt auf die lokale Vorgabe zurück", () => {
+    expect(HubConfig.parse({ webauthn: { origin: "https://hub.example.org:7443" } }).webauthn.origin).toBe("https://hub.example.org:7443");
+    expect(HubConfig.parse({}).webauthn.origin).toBe("http://localhost:7373");
+  });
 });

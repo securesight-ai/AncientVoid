@@ -1,6 +1,6 @@
 import { ActionDefinition, InferenceGateConfig, ScanBackendDecl } from "@ancientvoid/contracts";
 import { z } from "zod";
-import { AccessPathConfig } from "./config-access-paths.ts";
+import { AccessPathConfig, istOrigin } from "./config-access-paths.ts";
 import { DarkFactoryConfig } from "./config-dark-factory.ts";
 import type { AdapterFactory, ReportingSink } from "@ancientvoid/contracts";
 
@@ -286,7 +286,7 @@ export const HubConfig = z.object({
     .object({
       rpId: z.string().default("localhost"),
       rpName: z.string().default("AncientVoid"),
-      origin: z.string().default("http://localhost:7373"),
+      origin: z.string().refine(istOrigin, "origin muss ein Origin sein: Schema, Host, optional Port — ohne Pfad, Abfrage oder Anmeldedaten").default("http://localhost:7373"),
     })
     .prefault({}),
   /** T2.7 (EPIC-P2 §3 "Tages-Cap pro Rechner"): sum of every session's
