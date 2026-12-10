@@ -10,7 +10,7 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AdapterRegistry, DeviceService, FabricService, HubDatabase, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AdapterRegistry, FabricService, HubDatabase, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
 import type { AutomationService } from "./features/automations/application/service.ts";
@@ -61,6 +61,7 @@ import { registerDesktopRoutes } from "./features/desktop/presentation/desktop.r
 import { policyHook } from "./platform/policy.ts";
 import { wireFleet } from "./composition/fleet.ts";
 import { wireBrowser, type BrowserService } from "./composition/browser.ts";
+import { wireDevices, type DeviceService } from "./composition/devices.ts";
 import { wireHostMetrics, type HostMetricsService } from "./composition/hostmetrics.ts";
 import { wireAiMetrics, type AiMetricsSampler } from "./composition/aimetrics.ts";
 import { wireReleaseNotes } from "./composition/release-notes.ts";
@@ -321,12 +322,11 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
       connections ? { models: connections.api.models, pi: connections.api } : {});
   }
   wireBrowser({ service: deps.browser }).registerRoutes(app, routeCtx);
+  wireDevices({ service: deps.devices }).registerRoutes(app, routeCtx);
   wireHostMetrics({ service: deps.hostMetrics, mergePeers: deps.hostMetricsMergePeers !== false, peers: fleet.api }).registerRoutes(app);
   wireAiMetrics({ sampler: deps.aimetrics, mergePeers: deps.aimetricsMergePeers ?? false, peers: fleet.api, selfLabel: deps.hostLabel ?? hostId }).registerRoutes(app);
   wireReleaseNotes({ sessions: deps.session, projectRoots }).registerRoutes(app);
-  // EPIC-P106 T106.75: graph ohne RouteDeps-Feld (Sperrklinke).
   wireGraph().registerRoutes(app, routeCtx);
-  // EPIC-P106 T106.48: access am Einstiegspunkt — kein RouteDeps-Feld.
   wireAccess({ file: deps.access, watch: deps.accessWatch }).registerRoutes(app);
   if (deps.vault) {
     deps.vault.registerRoutes(app, {

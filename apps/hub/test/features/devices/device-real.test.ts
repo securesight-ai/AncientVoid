@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { DeviceService } from "@ancientvoid/core";
+import { DeviceService } from "../../../src/features/devices/infrastructure/device-service.ts";
 
 /**
  * EPIC-P42 (ADR-0067): echte Geräteläufe. Läuft nur, wenn ein AV-eigener Emulator läuft:
