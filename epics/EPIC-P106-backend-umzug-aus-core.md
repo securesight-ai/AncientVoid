@@ -473,7 +473,7 @@ Lauf dort mit „wartet auf Mensch“.
 - [x] **T106.61** sessions application, erste Gruppen: Abfragen, Lebenszyklus, Steuerung. → AC-P106-6/7/8/9 Beleg: https://github.com/securesight-ai/AncientVoid/pull/999 @6d1d54231c1a544876b8ef60e053307e370faecd
 - [x] **T106.62** sessions application, übrige Gruppen: Freigaben, Arbeitsplatz, Ereignisse, Wiederherstellung. → AC-P106-6/7/8/9 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1001 @7b136718048474caed58f46e4dea63b98cf175aa
 - [x] **T106.63** sessions infrastructure: Repository, `EventStore`, Bindung von Workern und Adaptern. → AC-P106-6/7/8/9 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1003 @1fa7ab12405e9d9b2d90b950b329c29c78cd3477
-- [ ] **T106.64** Kette und Fassade auflösen, `session` und `sessionAuth` aus `RouteDeps` entfernen, Bindung nur in `composition/sessions.ts`, Tests verschieben, Quelle löschen. · Umzug=sessions → AC-P106-5/6/7/8/9
+- [x] **T106.64** Kette und Fassade auflösen, `session` und `sessionAuth` aus `RouteDeps` entfernen, Bindung nur in `composition/sessions.ts`, Tests verschieben, Quelle löschen. · Umzug=sessions → AC-P106-5/6/7/8/9 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1005 @9b2ec515fd30ab1f07cf19b836e7a197de7baaf6
 
 ### Stufe 5 — Abschluss
 
