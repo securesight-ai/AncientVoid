@@ -39,12 +39,12 @@ import {
   AdapterRegistry,
   EventStore,
   HubDatabase,
-  acquireHubPidLock,
   createJsonLogger,
   loadConfig,
   loadReportingSinks,
 } from "@ancientvoid/core";
 import { InMemoryMetrics } from "./metrics.ts";
+import { acquireHubPidLock } from "./datadir-lock.ts";
 import { wireFabricService } from "./fabric.ts";
 import { MainSyncScheduler, MainSyncSettingsService, WorktreeManager } from "./workspace.ts";
 import { wireIssues } from "./issues.ts";
