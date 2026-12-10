@@ -7,6 +7,7 @@ import { ENV_VAR_NAME } from "@ancientvoid/contracts";
 import { z } from "zod";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
 import type { RouteContext } from "../../../route-context.ts";
+import type { PcLiveLookup } from "../application/ports.ts";
 
 const CreateSessionBody = z.object({
   // Mit `loop` bestimmt der Loop den internen Adapter; ohne `loop` ist `adapter` Pflicht (unten geprüft).
@@ -69,7 +70,7 @@ const QueueEditRequest = z
   .strict();
 
 /** Session lifecycle, events, steering, diff and budget. */
-export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext): void {
+export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext, pcLive?: PcLiveLookup): void {
   /** T7.10: uploaded ids → what the adapter gets (waits for extraction). */
   async function resolveAttachments(ids: string[]) {
     if (!ctx.deps.attachments) throw new Error("Anhänge sind auf diesem Hub nicht eingerichtet.");
@@ -330,8 +331,8 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext):
     const { id } = req.params as { id: string };
     const record = deps.session.get(id);
     if (!record) return reply.code(404).send({ error: "unknown session" });
-    if (!record.nativeSessionId || !deps.claudeLive) return { open: false };
-    const live = await deps.claudeLive.find(record.nativeSessionId);
+    if (!record.nativeSessionId || !pcLive) return { open: false };
+    const live = await pcLive.find(record.nativeSessionId);
     if (!live) return { open: false };
     return { open: true, kind: live.kind, name: live.name, state: live.state, nativeSessionId: record.nativeSessionId };
   });
