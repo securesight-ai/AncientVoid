@@ -434,7 +434,7 @@ Lauf dort mit „wartet auf Mensch“.
 
 - [x] **T106.70** Umzug `desktop` (211 Z., 1 Testdatei, 8 Tests) → `features/desktop`; Hafen `DesktopDb` · Beleg: https://github.com/securesight-ai/AncientVoid/pull/853 @c1e6edfa7ec299377c740ed4819103c7bbbaa648
   statt Kern-Datenbank, Composition-Bindung `wireDesktop`. · Umzug=desktop → AC-P106-5/6/7/8
-- [ ] **T106.71** Umzug der übrigen Kleinen: `connections` (289 Z., 1 Referenzierer), `push` (202),
+- [x] **T106.71** Umzug der übrigen Kleinen: `connections` (289 Z., 1 Referenzierer), `push` (202), Beleg: https://github.com/securesight-ai/AncientVoid/pull/1007 @c203ee45a1745430642523ab5fdeb8c3ae29cdc3
   `gatekeeper` (297), `graph` (333), `reviews` (343), `player` (346). · Umzug je Modul → AC-P106-5/6/7/8
   - `push` abzogen: steht als **T106.73** mit eigenem Beleg (PR #855, Merge
     `0544edc3b9ab702d6ec7ab847de00488984dd317`).
