@@ -23,7 +23,7 @@ import { resolve } from "node:path";
 import type { WorkerRunner } from "@ancientvoid/contracts";
 import { wireDiscovery } from "./discovery.ts";
 import type { FastifyInstance } from "fastify";
-import type { Startable, Stoppable } from "./lifecycle.ts";
+import { httpStop, type Startable, type Stoppable } from "./lifecycle.ts";
 import { wireVault } from "./vault.ts";
 import { wirePush } from "./push.ts";
 import { wireApprovals, wirePermissionBridge } from "./approvals.ts";
@@ -72,6 +72,8 @@ import { wireAttachments } from "./attachments.ts";
 // hub.config.json's own `adapters` array, same as any other adapter, when
 // you actually want it for local testing.
 const BUILTIN_ADAPTERS: Record<string, AdapterFactory> = {};
+/** Frist für das Schließen der App beim Stopp (httpStop): Erreichbare Peers antworten in Millisekunden. */
+const HTTP_CLOSE_FRIST_MS = 2_000;
 let releaseHubPidLock: (() => Promise<void>) | undefined;
 
 export function getReleaseHubPidLock(): (() => Promise<void>) | undefined {
@@ -543,6 +545,9 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       },
     },
     { name: "db", stop: () => { db.close(); } },
+    // BUG-0374: erst die App (Routen, Sockets, ihre Timer), dann die DB — nie umgekehrt.
+    // Die Liste liegt in umgekehrter Stopp-Reihenfolge: dieser Schritt läuft vor `db`.
+    httpStop(app, HTTP_CLOSE_FRIST_MS, (msg, fields) => logger.warn(msg, fields)),
     {
       name: "teamListener",
       stop: async () => {
