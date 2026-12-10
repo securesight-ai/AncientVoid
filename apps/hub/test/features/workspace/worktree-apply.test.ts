@@ -7,9 +7,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Adapter } from "@ancientvoid/contracts";
 import { basicFeatures } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, AdapterRegistry, WorktreeManager } from "../../../src/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry } from "@ancientvoid/core";
+import { WorktreeManager } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createSessionManager } from "../../support/session-manager.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 const git = promisify(execFile);
 

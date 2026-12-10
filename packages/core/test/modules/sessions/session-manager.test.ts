@@ -10,7 +10,7 @@ import { EventStore } from "../../../src/platform/eventstore.ts";
 import type { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { WorktreeManager } from "../../../src/modules/workspace/worktree.ts";
+import { WorktreeManager } from "../../../../../apps/hub/src/features/workspace/infrastructure/worktree.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createSessionManager, buildSessionSummary } from "../../support/session-manager.ts";

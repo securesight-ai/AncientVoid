@@ -3,10 +3,11 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WorkspaceEventKind, WorkspaceManifest } from "@ancientvoid/contracts";
-import { HubDatabase } from "../../../src/platform/db.ts";
-import { EventStore } from "../../../src/platform/eventstore.ts";
-import { WorkspaceRuntime, foldWorkspaceState, type WorkspaceEmit } from "../../../src/modules/workspace/workspace-runtime.ts";
-import { ServiceSupervisor } from "../../../src/modules/workspace/workspace-services.ts";
+import { HubDatabase } from "@ancientvoid/core";
+import { EventStore } from "@ancientvoid/core";
+import { WorkspaceRuntime, foldWorkspaceState } from "../../../src/features/workspace/application/workspace-runtime.ts";
+import type { WorkspaceEmit } from "../../../src/features/workspace/application/ports.ts";
+import { ServiceSupervisor } from "../../../src/features/workspace/application/workspace-services.ts";
 
 function collector(): { events: { kind: WorkspaceEventKind; payload: Record<string, unknown> }[]; emit: WorkspaceEmit } {
   const events: { kind: WorkspaceEventKind; payload: Record<string, unknown> }[] = [];

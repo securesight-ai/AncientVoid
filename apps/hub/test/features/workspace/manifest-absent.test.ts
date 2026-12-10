@@ -6,13 +6,13 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EventStore } from "../../../src/platform/eventstore.ts";
-import type { SessionManager } from "../../../src/modules/sessions/session-manager.ts";
-import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
-import { HubDatabase } from "../../../src/platform/db.ts";
-import { WorktreeManager } from "../../../src/modules/workspace/worktree.ts";
+import { EventStore } from "@ancientvoid/core";
+import type { SessionManager } from "@ancientvoid/core";
+import { AdapterRegistry } from "@ancientvoid/core";
+import { HubDatabase } from "@ancientvoid/core";
+import { WorktreeManager } from "../../../src/features/workspace/infrastructure/worktree.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createSessionManager } from "../../support/session-manager.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 const execFileAsync = promisify(execFile);
 

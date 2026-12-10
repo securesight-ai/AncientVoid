@@ -1,5 +1,5 @@
 /**
- * EPIC-P106 T106.41 (PR 2/3) — Composition-Bindung für workspace (Projekte + Main-Sync).
+ * EPIC-P106 T106.41 (PR 3/3) — Composition-Bindung für workspace.
  * Hier und nur hier exportiert die Fläche ihre API an andere Composition-Wurzeln.
  */
 import {
@@ -35,4 +35,10 @@ export function workspaceProjects(): WorkspaceProjectsApi {
   return wireWorkspace().api;
 }
 
-export { MainSyncSettingsService, MainSyncScheduler } from "../features/workspace/index.ts";
+export {
+  MainSyncSettingsService,
+  MainSyncScheduler,
+  WorktreeManager,
+  pruneWorktrees,
+  scanWorktrees,
+} from "../features/workspace/index.ts";

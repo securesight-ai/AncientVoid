@@ -1,6 +1,6 @@
 /**
- * EPIC-P106 T106.41 (PR 2/3) — Workspace-Feature: Projekte + Main-Sync.
- * Worktree/Checkout/Runtime folgen in PR 3/3. D4: genau ein Parameter, Felder Pflicht.
+ * EPIC-P106 T106.41 (PR 3/3) — Workspace-Feature: Projekte, Main-Sync, Worktree/Checkout/Runtime.
+ * D4: genau ein Parameter, Felder Pflicht. index exportiert nur Composition-Bedarf.
  */
 import type { FastifyInstance } from "fastify";
 import type { MainSyncSettingsApi, WorkspaceApi, WorkspaceProjectsApi } from "./application/api.ts";
@@ -52,9 +52,29 @@ export function createWorkspaceFeature(deps: WorkspaceDeps): WorkspaceFeature {
 export type { WorkspaceProjectsApi } from "./application/api.ts";
 export type { MainSyncKV } from "./application/ports.ts";
 export { MainSyncSettingsService } from "./application/main-sync-settings.ts";
-export { MainSyncEngine, MAIN_SYNC_MERGE_MESSAGE } from "./infrastructure/main-sync-engine.ts";
+export { MainSyncEngine, MAIN_SYNC_MERGE_MESSAGE } from "./application/main-sync-engine.ts";
 export {
   MainSyncScheduler,
   type MainSyncCandidate,
   type MainSyncSchedulerNotice,
-} from "./infrastructure/main-sync-scheduler.ts";
+} from "./application/main-sync-scheduler.ts";
+export {
+  resolveMainBranch,
+  fetchMainBranch,
+  classifyFetchError,
+  originRemoteUrl,
+} from "./application/main-sync-git.ts";
+export { WorktreeManager } from "./infrastructure/worktree.ts";
+export {
+  canonicalCheckout,
+  checkoutState,
+  CheckoutLeaseStore,
+  CheckoutUnusableError,
+} from "./application/checkout.ts";
+export { resolveManifest } from "./application/manifest-resolver.ts";
+export { ManifestApprovalStore } from "./application/manifest-approval.ts";
+export { gateManifest } from "./domain/gate-manifest.ts";
+export { foldWorkspaceState } from "./domain/fold-workspace-state.ts";
+export { WorkspaceRuntime } from "./application/workspace-runtime.ts";
+export { ServiceSupervisor } from "./application/workspace-services.ts";
+export { pruneWorktrees, scanWorktrees } from "./infrastructure/worktree-hygiene.ts";

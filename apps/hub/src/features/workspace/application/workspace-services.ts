@@ -5,9 +5,7 @@ import { createServer, type Server } from "node:net";
 import { join } from "node:path";
 import type { WorkspaceFailure, WorkspaceManifest, WorkspaceService, WorkspaceServiceState } from "@ancientvoid/contracts";
 import { WORKSPACE_LOGS_TAIL_CHARS, WORKSPACE_OWNERSHIP_ENV, WORKSPACE_SERVICE_PORT_ENV, spawnArgv } from "@ancientvoid/contracts";
-import type { HubDatabase } from "../../platform/db.ts";
-import type { EventStore } from "../../platform/eventstore.ts";
-import type { WorkspaceEmit } from "./workspace-runtime.ts";
+import type { WorkspaceBlobStore, WorkspaceDb, WorkspaceEmit } from "./ports.ts";
 
 /**
  * EPIC-P29 T29.4 / ADR-0051 §4: verwaltete Services eines Workspaces.
@@ -59,11 +57,11 @@ interface ServiceRow {
 }
 
 export class ServiceSupervisor {
-  private readonly db: HubDatabase;
-  private readonly store: EventStore;
+  private readonly db: WorkspaceDb;
+  private readonly store: WorkspaceBlobStore;
   private readonly baseDir: string;
 
-  constructor(db: HubDatabase, store: EventStore, baseDir: string) {
+  constructor(db: WorkspaceDb, store: WorkspaceBlobStore, baseDir: string) {
     this.db = db;
     this.store = store;
     this.baseDir = baseDir;
