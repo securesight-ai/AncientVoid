@@ -35,13 +35,13 @@ import { wireIdentity, wireWebAuthn } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import { wireLoops } from "./loops.ts";
 import {
-  SettingsStore,
   EventStore,
   HubDatabase,
   createJsonLogger,
   loadConfig,
   loadReportingSinks,
 } from "@ancientvoid/core";
+import { SettingsStore } from "../platform/settings-store.ts";
 import { AdapterRegistry } from "../platform/adapter-registry.ts";
 import { InMemoryMetrics } from "./metrics.ts";
 import { acquireHubPidLock } from "./datadir-lock.ts";

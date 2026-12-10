@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import type { SettingsStore } from "@ancientvoid/core";
+import type { SettingsStore } from "../platform/settings-store.ts";
 import {
   createVaultFeature,
   migrateVault,

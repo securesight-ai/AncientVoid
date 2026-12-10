@@ -3,4 +3,3 @@ export { EventStore, redactEvent } from "./eventstore.ts";
 export { createJsonLogger, createConsoleLogger, redactFields } from "./logger.ts";
 export { HubDatabase, MIGRATIONS, type Migration } from "./db.ts";
 export { HubConfig, DarkFactoryConfig, AdapterRegistration, LoopRegistration, ReportingSinkRegistration, DEFAULT_CONFIG, loadConfig, resolveAdapterModule, loadReportingSinks, type LoadedConfig, type BuiltinAdapters } from "./config.ts";
-export { SettingsStore, DEFAULT_GEMINI_MODEL } from "./settings-store.ts";
