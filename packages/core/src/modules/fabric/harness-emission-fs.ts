@@ -21,7 +21,7 @@ import {
   assertHookEgressLocked,
   emitFactoryHarnessBundle,
   type EmitFactoryHarnessBundleInput,
-} from "./harness-hooks.ts";
+} from "../../../../../apps/hub/src/features/fabric/application/harness-hooks.ts";
 
 /**
  * EPIC-P96 T96.13b / REPAIR-3: Factory-Harness schreibt Evidence-Dateien,

@@ -7,7 +7,7 @@ export {
   type SingleFactoryLimits,
   type SingleFactoryPlan,
   type SingleFactoryPlanInput,
-} from "./single-factory.ts";
+} from "../../../../../apps/hub/src/features/fabric/domain/single-factory.ts";
 
 export {
   FabricAdmission,
@@ -15,7 +15,7 @@ export {
   type AdmitChildInput,
   type AdmitChildResult,
   type AdmitChildRole,
-} from "./admission.ts";
+} from "../../../../../apps/hub/src/features/fabric/domain/admission.ts";
 
 export {
   FabricBudgetLedger,
@@ -23,9 +23,9 @@ export {
   type BudgetReservation,
   type BudgetReserveResult,
   type BudgetRolePool,
-} from "./budget-ledger.ts";
+} from "../../../../../apps/hub/src/features/fabric/domain/budget-ledger.ts";
 
-export { intersectOwnership, pathCoveredBy } from "./ownership.ts";
+export { intersectOwnership, pathCoveredBy } from "../../../../../apps/hub/src/features/fabric/domain/ownership.ts";
 
 export {
   factoryDependencyGraph,
@@ -33,7 +33,7 @@ export {
   resolveReadyFactoryIds,
   resolveReadyTaskIds,
   taskDependencyGraph,
-} from "./dag.ts";
+} from "../../../../../apps/hub/src/features/fabric/domain/dag.ts";
 
 export {
   createFabricProjectRecord,
@@ -44,7 +44,7 @@ export {
   type LeaseAcquireResult,
   type LeaseFenceResult,
   type OutboxEnqueueResult,
-} from "./project-runtime.ts";
+} from "../../../../../apps/hub/src/features/fabric/domain/project-runtime.ts";
 
 export { FabricProjectStore } from "./store.ts";
 
@@ -52,14 +52,14 @@ export {
   reconcileFabricProject,
   type ReconcileOptions,
   type ReconcileResult,
-} from "./reconciler.ts";
+} from "../../../../../apps/hub/src/features/fabric/domain/reconciler.ts";
 
 export {
   evidenceSeedsForScope,
   invalidateEvidenceTransitive,
   type FabricEvidenceRef,
   type InvalidateEvidenceResult,
-} from "./evidence-index.ts";
+} from "../../../../../apps/hub/src/features/fabric/domain/evidence-index.ts";
 
 export {
   projectPlanPatch,
@@ -69,7 +69,7 @@ export {
   type PlanPatchValidationErr,
   type PlanPatchValidationOk,
   type PlanPatchValidationResult,
-} from "./plan-patch-validator.ts";
+} from "../../../../../apps/hub/src/features/fabric/domain/plan-patch-validator.ts";
 
 export {
   applyValidatedPlanPatch,
@@ -78,19 +78,19 @@ export {
   type ApplyPlanPatchOk,
   type ApplyPlanPatchOptions,
   type ApplyPlanPatchResult,
-} from "./planner.ts";
+} from "../../../../../apps/hub/src/features/fabric/domain/planner.ts";
 
 export {
   evaluateReleaseGate,
   type EvaluateReleaseGateInput,
   type ReleaseGateActor,
-} from "./release-gate.ts";
+} from "../../../../../apps/hub/src/features/fabric/domain/release-gate.ts";
 
 export {
   FabricMergeQueue,
   type CasPromoteResult,
   type MergeEnqueueResult,
-} from "./merge-queue.ts";
+} from "../../../../../apps/hub/src/features/fabric/domain/merge-queue.ts";
 
 export {
   FabricIntegrationController,
@@ -103,7 +103,7 @@ export {
   type FinalizePromotionResult,
   type IntegrateAndEnqueueInput,
   type IntegrateAndEnqueueResult,
-} from "./integration-controller.ts";
+} from "../../../../../apps/hub/src/features/fabric/application/integration-controller.ts";
 
 export {
   buildShadowWatch,
@@ -115,7 +115,7 @@ export {
   migrateLegacyDarkMerge,
   shadowAllowsMerge,
   type FinalizeShadowInput,
-} from "./shadow.ts";
+} from "../../../../../apps/hub/src/features/fabric/domain/shadow.ts";
 
 export {
   FabricFingerprintRegistry,
@@ -136,7 +136,7 @@ export {
   buildFabricProjectView,
   toFabricProjectSummary,
   type BuildFabricProjectViewInput,
-} from "./observability.ts";
+} from "../../../../../apps/hub/src/features/fabric/domain/observability.ts";
 
 export {
   FabricEntireAdapter,
@@ -153,14 +153,14 @@ export {
   type FabricEntireAdapterOptions,
   type ProvenanceExpectedContext,
   type ValidateProvenanceInput,
-} from "./entire-adapter.ts";
+} from "../../../../../apps/hub/src/features/fabric/application/entire-adapter.ts";
 
 export {
   FabricService,
   type FabricControlResult,
-} from "./service.ts";
+} from "../../../../../apps/hub/src/features/fabric/application/service.ts";
 
-export { normalizeFabricProjectRecord } from "./project-runtime.ts";
+export { normalizeFabricProjectRecord } from "../../../../../apps/hub/src/features/fabric/domain/project-runtime.ts";
 
 export {
   SPIKE_ENTIRE_0135_HARNESS_ROWS,
@@ -189,7 +189,7 @@ export {
   resourcesExposeEvaluatorSecrets,
   runNegativFixtures,
   type ProduceEvidenceContext,
-} from "./evidence-producer.ts";
+} from "../../../../../apps/hub/src/features/fabric/application/evidence-producer.ts";
 
 export {
   buildLearningCurateFeed,
@@ -199,7 +199,7 @@ export {
   toSkillCurateLesson,
   type ProduceLearningLessonInput,
   type SkillCurateLesson,
-} from "./learning-producer.ts";
+} from "../../../../../apps/hub/src/features/fabric/application/learning-producer.ts";
 
 export {
   QUALIFIED_HARNESS_CANDIDATES,
@@ -215,7 +215,7 @@ export {
   type EmitFactoryHarnessBundleInput,
   type HookEgressCheckInput,
   type QualifyHarnessInput,
-} from "./harness-hooks.ts";
+} from "../../../../../apps/hub/src/features/fabric/application/harness-hooks.ts";
 
 export {
   fabricEvidenceAttemptDir,

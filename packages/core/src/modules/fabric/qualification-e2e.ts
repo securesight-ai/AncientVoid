@@ -19,20 +19,20 @@ import {
   FabricIntegrationController,
   buildCombinedCandidate,
   type ConstituentOffer,
-} from "./integration-controller.ts";
+} from "../../../../../apps/hub/src/features/fabric/application/integration-controller.ts";
 import {
   createFabricProjectRecord,
   FabricProjectRuntime,
   type FabricProjectRecord,
-} from "./project-runtime.ts";
+} from "../../../../../apps/hub/src/features/fabric/domain/project-runtime.ts";
 import { FabricProjectStore } from "./store.ts";
-import { reconcileFabricProject } from "./reconciler.ts";
+import { reconcileFabricProject } from "../../../../../apps/hub/src/features/fabric/domain/reconciler.ts";
 import { evaluateBaseOracle } from "./isolation-spike.ts";
-import { finalizeShadow } from "./shadow.ts";
-import { buildSingleFactoryPlan } from "./single-factory.ts";
-import { evaluateLearningApply, produceLearningLesson } from "./learning-producer.ts";
-import { validateProvenanceManifest } from "./entire-adapter.ts";
-import { assertHookEgressLocked } from "./harness-hooks.ts";
+import { finalizeShadow } from "../../../../../apps/hub/src/features/fabric/domain/shadow.ts";
+import { buildSingleFactoryPlan } from "../../../../../apps/hub/src/features/fabric/domain/single-factory.ts";
+import { evaluateLearningApply, produceLearningLesson } from "../../../../../apps/hub/src/features/fabric/application/learning-producer.ts";
+import { validateProvenanceManifest } from "../../../../../apps/hub/src/features/fabric/application/entire-adapter.ts";
+import { assertHookEgressLocked } from "../../../../../apps/hub/src/features/fabric/application/harness-hooks.ts";
 import { buildFailureFingerprint } from "./fingerprint-registry.ts";
 import {
   QualificationWorkspace,

@@ -10,7 +10,7 @@ import {
 } from "./plan-patch-validator.ts";
 import type { FabricProjectRecord } from "./project-runtime.ts";
 import type { FabricProjectRuntime } from "./project-runtime.ts";
-import type { FabricProjectStore } from "./store.ts";
+import type { FabricRecordWriter } from "./record-writer.ts";
 
 /**
  * EPIC-P96 T96.5: Planner-Adapter — PlanPatch vorschlagen/anwenden.
@@ -21,7 +21,7 @@ export interface ApplyPlanPatchOptions {
   rootOwnership: PlanPatchValidationContext["rootOwnership"];
   evidence?: FabricEvidenceRef[];
   /** Wenn gesetzt: nach Mutation speichern. */
-  store?: FabricProjectStore;
+  store?: FabricRecordWriter;
   at: string;
 }
 
