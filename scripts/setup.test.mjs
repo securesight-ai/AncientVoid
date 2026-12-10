@@ -26,11 +26,15 @@ function fixture(dataDir) {
   return root;
 }
 
-function run(root, args = []) {
-  const result = spawnSync("bash", ["setup.sh", "--yes", "--adapter=dummy", "--device-label=setup-test", "--no-pwa", "--no-start", ...args], {
+function launch(root, args = []) {
+  return spawnSync("bash", ["setup.sh", "--yes", "--adapter=dummy", "--device-label=setup-test", "--no-pwa", "--no-start", ...args], {
     cwd: root, env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` }, encoding: "utf8", timeout: 20_000,
   });
+}
+
+function run(root, args = []) {
   // stdout enthält einmalige Tokens; bei Fehlern nur stderr ausgeben.
+  const result = launch(root, args);
   expect(result.status, result.stderr).toBe(0);
 }
 
@@ -264,4 +268,37 @@ describe("setup: Projektwurzeln für die erste Session (BUG-0153)", () => {
     expect(result.stderr).toMatch(/existiert \(noch\) nicht/);
     expect(projectRoots(root)).toEqual([missing]);
   });
+});
+
+describe("setup: NetBird-Zugangsweg (ADR-0150)", () => {
+  const zugangsweg = (root) => JSON.parse(readFileSync(join(root, "hub.config.json"), "utf8")).server?.accessPaths;
+
+  it("--netbird-url trägt den Zugangsweg in server.accessPaths ein, ein zweiter Lauf ändert nichts mehr", () => {
+    const root = fixture();
+    run(root, ["--netbird-url=https://hub.example.org:7443"]);
+    expect(zugangsweg(root)).toEqual([{ network: "netbird", url: "https://hub.example.org:7443" }]);
+    const einmal = readFileSync(join(root, "hub.config.json"), "utf8");
+    run(root, ["--netbird-url=https://hub.example.org:7443"]);
+    expect(readFileSync(join(root, "hub.config.json"), "utf8")).toBe(einmal);
+  });
+
+  it("ohne --netbird-url bleibt die Config ohne Zugangsweg — der Abschluss nennt weiter den Tailscale-Weg", () => {
+    const root = fixture();
+    const result = launch(root);
+    expect(result.status, result.stderr).toBe(0);
+    expect(zugangsweg(root)).toBeUndefined();
+    expect(result.stdout).toMatch(/setup-tailscale-serve\.sh/);
+  });
+
+  it.each(["https://hub.example.org/pfad", "hub.example.org:7443", "ftp://hub.example.org"])(
+    "eine Adresse mit Pfad, ohne Schema oder ohne http(s) wird abgelehnt, bevor etwas angelegt wird: %s",
+    (url) => {
+      const root = fixture();
+      const vorher = readFileSync(join(root, "hub.config.json"), "utf8");
+      const result = launch(root, [`--netbird-url=${url}`]);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toMatch(/netbird-url/);
+      expect(readFileSync(join(root, "hub.config.json"), "utf8")).toBe(vorher);
+    },
+  );
 });

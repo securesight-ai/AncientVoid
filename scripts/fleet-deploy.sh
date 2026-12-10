@@ -1,21 +1,36 @@
 #!/usr/bin/env bash
 # EPIC-P6 T6.5: install or update an AncientVoid hub on another machine of the fleet.
 #
-#   scripts/fleet-deploy.sh <ssh-target> <host-id> <tailnet-ip> <project-root> [adapters-json]
+#   scripts/fleet-deploy.sh [--netz=netbird] <ssh-target> <host-id> <netz-ip> <project-root> [adapters-json]
 #
 # - Code: `git archive HEAD` of this checkout → ~/AncientVoid, plus the built PWA.
 # - Config: ~/.config/ancientvoid/hub.config.json, written only if it does not exist.
 # - Data: ~/.local/share/ancientvoid. Service: systemd --user unit ancientvoid-hub (needs linger).
-# - Listens only on the tailnet IP (port 7373): reachable in the tailnet,
-#   not on the LAN or the internet. No sudo.
+# - Listens only on <netz-ip> (port 7373): by default the tailnet IP; with
+#   --netz=netbird the NetBird IP (ADR-0150). Reachable in that network,
+#   not on the LAN or the internet. No sudo. The PWA over NetBird needs
+#   HTTPS in front of the hub: docs/zugang-netbird.md
 #
 # adapters-json defaults to [] (a hub for discovery/monitoring only).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# --netz=netbird (ADR-0150): die dritte Adresse ist die NetBird-IP statt der Tailnet-IP.
+netz="tailscale"
+for arg in "$@"; do
+  case "$arg" in
+    --netz=*) netz="${arg#*=}"; shift ;;
+    *) break ;;
+  esac
+done
+case "$netz" in
+  tailscale|netbird) ;;
+  *) echo "unbekanntes --netz: $netz (tailscale|netbird)" >&2; exit 2 ;;
+esac
+
 target="${1:?ssh target, e.g. dev@home-server}"
 host_id="${2:?host id, e.g. home-server}"
-tailnet_ip="${3:?tailnet ip of that machine}"
+netz_ip="${3:?IP of that machine in the chosen network}"
 project_root="${4:?project root on that machine}"
 adapters="${5:-[]}"
 
@@ -38,10 +53,10 @@ echo "== config and service"
 # ssh re-joins arguments into one remote command line (quotes in the JSON
 # would get lost) — pass them base64-encoded.
 enc() { printf '%s' "$1" | base64 -w0; }
-ssh "$target" bash -s -- "$(enc "$host_id")" "$(enc "$tailnet_ip")" "$(enc "$project_root")" "$(enc "$adapters")" <<'REMOTE'
+ssh "$target" bash -s -- "$(enc "$host_id")" "$(enc "$netz_ip")" "$(enc "$project_root")" "$(enc "$adapters")" <<'REMOTE'
 set -euo pipefail
 dec() { printf '%s' "$1" | base64 -d; }
-host_id="$(dec "$1")"; tailnet_ip="$(dec "$2")"; project_root="$(dec "$3")"; adapters="$(dec "$4")"
+host_id="$(dec "$1")"; netz_ip="$(dec "$2")"; project_root="$(dec "$3")"; adapters="$(dec "$4")"
 config="$HOME/.config/ancientvoid/hub.config.json"
 mkdir -p "$HOME/.config/ancientvoid" "$HOME/.local/share/ancientvoid" "$HOME/.config/systemd/user" "$project_root"
 chmod 700 "$HOME/.local/share/ancientvoid"
@@ -54,7 +69,7 @@ if [ ! -f "$config" ]; then
   "dataDir": "$HOME/.local/share/ancientvoid",
   "workerRunner": "tmux",
   "projectRoots": ["$project_root"],
-  "server": { "host": "$tailnet_ip", "port": 7373, "pwaDir": "$HOME/AncientVoid/apps/pwa/dist" },
+  "server": { "host": "$netz_ip", "port": 7373, "pwaDir": "$HOME/AncientVoid/apps/pwa/dist" },
   "adapters": $adapters
 }
 JSON
@@ -90,9 +105,15 @@ systemctl --user enable ancientvoid-hub.service >/dev/null
 systemctl --user restart ancientvoid-hub.service
 REMOTE
 
-echo "== health over the tailnet"
+echo "== health over $netz"
 for _ in $(seq 1 30); do
-  if curl -fsS "http://$tailnet_ip:7373/api/fleet/hello" 2>/dev/null; then echo; exit 0; fi
+  if curl -fsS "http://$netz_ip:7373/api/fleet/hello" 2>/dev/null; then
+    if [ "$netz" = netbird ]; then
+      echo
+      echo "PWA over NetBird: HTTPS in front of the hub and an access path in hub.config.json — docs/zugang-netbird.md"
+    fi
+    exit 0
+  fi
   sleep 1
 done
 echo "hub on $host_id did not answer — journalctl --user -u ancientvoid-hub on the host" >&2
