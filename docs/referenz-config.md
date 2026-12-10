@@ -16,6 +16,7 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `server.port` | integer | 7373 |
 | `server.enforceTailnetIdentity` | boolean | false |
 | `server.pwaDir` | string | — |
+| `server.accessPaths` | array<object> | [] |
 | `adapters` | array<object> | [] |
 | `loops` | array<object> | [] |
 | `secretsFile` | string | — |

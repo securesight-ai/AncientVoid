@@ -1,5 +1,6 @@
 import { ActionDefinition, InferenceGateConfig, ScanBackendDecl } from "@ancientvoid/contracts";
 import { z } from "zod";
+import { AccessPathConfig } from "./config-access-paths.ts";
 import { DarkFactoryConfig } from "./config-dark-factory.ts";
 import type { AdapterFactory, ReportingSink } from "@ancientvoid/contracts";
 
@@ -63,6 +64,8 @@ export const HubConfig = z.object({
       enforceTailnetIdentity: z.boolean().default(false),
       /** Directory containing the built PWA (served as static root). */
       pwaDir: z.string().optional(),
+      /** ADR-0150: weitere Adressen, unter denen die PWA diesen Hub erreicht — je Adresse ein Passkey. */
+      accessPaths: z.array(AccessPathConfig).default([]),
     })
     .prefault({}),
   adapters: z.array(AdapterRegistration).default([]),
@@ -276,12 +279,9 @@ export const HubConfig = z.object({
       minConfidence: z.number().min(0).max(1).default(0.8),
     })
     .prefault({}),
-  /** T2.5: WebAuthn relying-party identity for destructive approvals.
-   * Defaults suit local dev only (`localhost` origin) — a real Tailscale
-   * deployment MUST override `rpId`/`origin` to the actual MagicDNS
-   * hostname (e.g. "my-machine.tailXXXX.ts.net"), or every real
-   * registration/assertion will fail its origin check (by design: that
-   * check is what WebAuthn phishing-resistance depends on). */
+  /** T2.5/ADR-0150: WebAuthn relying-party for destructive approvals — the hub's first access path
+   * (further ones: `server.accessPaths`). Defaults suit local dev only; in a network point `rpId`/`origin`
+   * at the real HTTPS address, or every real ceremony fails its origin check (that check is the point). */
   webauthn: z
     .object({
       rpId: z.string().default("localhost"),
