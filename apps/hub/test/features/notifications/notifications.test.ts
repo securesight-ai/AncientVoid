@@ -12,7 +12,8 @@ import {
   parseNotificationParams,
   projectName,
 } from "../../../src/features/notifications/application/api.ts";
-import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
+import { AdapterRegistry, HubDatabase } from "@ancientvoid/core";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 

@@ -3,7 +3,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
+import { AdapterRegistry, HubDatabase } from "@ancientvoid/core";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import {
   FabricService,
 } from "../../../src/features/fabric/application/service.ts";

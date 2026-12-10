@@ -8,7 +8,7 @@ import { AdapterRegistry } from "@ancientvoid/core";
 import { loopAsAdapter } from "../../../src/features/loops/infrastructure/loop-adapter.ts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { HubDatabase } from "@ancientvoid/core";
-import { EventStore } from "@ancientvoid/core";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 /** EPIC-P91 T91.4/T91.13 (ADR-0129/0133, K7): ein Loop wartet zwischen den Zügen, ohne fertig zu sein. */

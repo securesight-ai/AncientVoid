@@ -36,9 +36,10 @@ const RATE = flag("rate", 5);
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..");
 
-const {EventStore, SessionManager, AdapterRegistry, HubDatabase, OperationStore} = await import(
+const { SessionManager, AdapterRegistry, HubDatabase, OperationStore } = await import(
   "../packages/core/src/index.ts"
-);
+)
+const { EventStore } = await import("../apps/hub/src/features/sessions/infrastructure/eventstore.ts");
 const { ProcessRunner } = await import("../packages/workers/src/process.ts");
 const { createAdapter } = await import("../packages/adapters/dummy/src/index.ts");
 const { createHubApp } = await import("../apps/hub/src/app.ts");

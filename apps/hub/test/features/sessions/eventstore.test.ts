@@ -3,7 +3,7 @@ import fc from "fast-check";
 import { mkdtemp, rm, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EventStore } from "../../src/platform/eventstore.ts";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { EVENT_TYPES, type NormalizedEvent } from "@ancientvoid/contracts";
 
 function ev(seq: number, payload: Record<string, unknown> = {}): NormalizedEvent {

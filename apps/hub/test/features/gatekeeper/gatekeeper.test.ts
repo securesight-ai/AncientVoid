@@ -7,7 +7,8 @@ import { join } from "node:path";
 import { combineAssessment, gateRank, riskRank, type SecurityGate, type ToolRisk } from "@ancientvoid/contracts";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
+import { AdapterRegistry, HubDatabase } from "@ancientvoid/core";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { assessByRules, Gatekeeper, GATEKEEPER_GRAMMAR, valueConfidence } from "../../../src/features/gatekeeper/index.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 

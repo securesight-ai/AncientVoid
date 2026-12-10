@@ -27,7 +27,7 @@ import type {
 import type { SessionsOptions as SessionManagerOptions } from "../../../../apps/hub/src/features/sessions/application/sessions-options.ts";
 import { SqliteSessionRepository } from "../../../../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
 import { createSessionQueue } from "../../../../apps/hub/src/features/sessions/infrastructure/sqlite-session-queue.ts";
-import { redactEvent } from "../../src/index.ts";
+import { redactEvent } from "../../../../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
 import { foldWorkspaceState } from "../../../../apps/hub/src/features/workspace/domain/fold-workspace-state.ts";
 import { gateManifest } from "../../../../apps/hub/src/features/workspace/domain/gate-manifest.ts";
 import {

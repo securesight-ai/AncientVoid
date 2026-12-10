@@ -6,7 +6,7 @@ import { mkdtemp, mkdir, realpath, symlink, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EventStore } from "@ancientvoid/core";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "@ancientvoid/core";
 import { HubDatabase } from "@ancientvoid/core";
 import { WorktreeManager } from "../../../src/features/workspace/infrastructure/worktree.ts";

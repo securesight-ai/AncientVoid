@@ -36,8 +36,9 @@ const RATE = 30;
 const DURATION_S = Number(process.argv[2] ?? 600); // 10 minutes, per AC-P1-3 — real, not extrapolated (override via argv for a dry run).
 const LAG_BUDGET_MS = 200;
 
-const {EventStore, SessionManager, AdapterRegistry, HubDatabase, OperationStore} = await import(
+const { SessionManager, AdapterRegistry, HubDatabase, OperationStore } = await import(
   join(repoRoot, "packages/core/src/index.ts")
+const { EventStore } = await import("../apps/hub/src/features/sessions/infrastructure/eventstore.ts");
 );
 const { ProcessRunner } = await import(join(repoRoot, "packages/workers/src/process.ts"));
 const { createAdapter } = await import(join(repoRoot, "packages/adapters/dummy/src/index.ts"));
