@@ -80,7 +80,9 @@ export function FileViewer({
       .then((m) => {
         if (!alive) return;
         setMeta(m);
-        setMode(initialMode === "rendered" && renderKindOf(m, displayName) ? "rendered" : renderKindOf(m, displayName) && m.family !== "text" ? "rendered" : m.family === "text" ? "source" : m.family === "binary" ? "hex" : "preview");
+        const kind = renderKindOf(m, displayName);
+        if (kind && (kind === "markdown" || initialMode === "rendered" || m.family !== "text")) setMode("rendered");
+        else setMode(m.family === "text" ? "source" : m.family === "binary" ? "hex" : "preview");
       })
       .catch((err) => alive && setError(err instanceof Error ? err.message : "Datei nicht lesbar"));
     return () => {

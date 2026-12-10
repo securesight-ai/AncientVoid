@@ -50,7 +50,6 @@ test.describe("Datei-Ansichten (EPIC-P46)", () => {
   test("Markdown: eigener Renderer, <script> und javascript:-Links bleiben Text; Mermaid als passives Bild", async ({ app, hub }) => {
     writeFileSync(join(hub.alpha, "doc.md"), "# Titel\n\n<script>window.__pwned = 1</script>\n\n[böse](javascript:alert(1))\n\n```mermaid\ngraph TD; A-->B\n```\n\n- eins\n- zwei\n");
     await openFile(app, hub, "doc.md");
-    await view(app, "Ansicht").click();
     const md = app.getByTestId("md-view");
     await expect(md.locator("h2")).toHaveText("Titel");
     await expect(md).toContainText("<script>window.__pwned = 1</script>");
