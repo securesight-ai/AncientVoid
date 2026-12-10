@@ -315,7 +315,6 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   wireVcs().registerRoutes(app, routeCtx);
   wireGitGraph().registerRoutes(app, routeCtx);
   wireMockups().registerRoutes(app, routeCtx);
-  // EPIC-P106 T106.71: connections am Einstiegspunkt (Sperrklinke #875); ohne settings → 501.
   {
     const connections = routeDeps.settings ? wireConnections({ settings: routeDeps.settings }) : null;
     if (connections) connections.registerRoutes(app, routeCtx);
