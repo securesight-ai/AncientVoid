@@ -1,3 +1,14 @@
+import {
+  commitsAhead,
+  currentBranch,
+  headSha,
+  parseMrUrl,
+  parseRemoteUrl,
+  pushBranch,
+  remoteBranchSha,
+  remoteUrl,
+} from "../features/forge/infrastructure/git.ts";
+import type { ForgeGit } from "../features/forge/application/ports.ts";
 import { createForgeFeature } from "../features/forge/index.ts";
 import type { ForgeServiceApi } from "../features/forge/application/ports.ts";
 
@@ -13,4 +24,9 @@ export interface ForgeWiring {
 
 export function wireForge(wiring: ForgeWiring): ForgeServiceApi {
   return createForgeFeature({ dataRoot: wiring.dataRoot, gitlab: wiring.gitlab }).service;
+}
+
+/** T106.65: Git-Plumbing für Forge-Routen (früher core/platform/git). */
+export function forgeGit(): ForgeGit {
+  return { parseRemoteUrl, parseMrUrl, remoteUrl, currentBranch, headSha, commitsAhead, remoteBranchSha, pushBranch };
 }

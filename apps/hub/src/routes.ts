@@ -1,8 +1,4 @@
 import type { FastifyInstance } from "fastify";
-import { commitsAhead, currentBranch, headSha, parseMrUrl, parseRemoteUrl, pushBranch, remoteBranchSha, remoteUrl } from "@ancientvoid/core";
-
-/** EPIC-P106 T106.49: das Git-Plumbing kommt aus dem Kern, das Feature kennt nur seinen Hafen (D1). */
-const forgeGit = { parseRemoteUrl, parseMrUrl, remoteUrl, currentBranch, headSha, commitsAhead, remoteBranchSha, pushBranch };
 import { createRouteContext, type RouteDeps } from "./route-context.ts";
 import type { SessionsService } from "./features/sessions/application/sessions-service.ts";
 import type { SessionAuth } from "./shared/session/index.ts";
@@ -25,7 +21,6 @@ import { registerCommandRoutes } from "./features/commands/presentation/commands
 import { registerKnowledgeRoutes } from "./features/knowledge/presentation/knowledge.routes.ts";
 import { registerScanRoutes } from "./features/scan/presentation/scan.routes.ts";
 import { registerReviewsRoutes } from "./features/reviews/presentation/reviews.routes.ts";
-import { registerForgeRoutes } from "./features/forge/presentation/forge.routes.ts";
 import { registerAutomationsRoutes } from "./features/automations/presentation/automations.routes.ts";
 import { registerClientReportRoutes } from "./features/diagnostics/presentation/client-report.routes.ts";
 
@@ -62,7 +57,6 @@ export function registerRoutes(
   // EPIC-P106 T106.55: Fabric-Routen über wireFabric in app.ts (kein RouteDeps.fabric).
   registerCommandRoutes(app, ctx, { commands: deps.commands, ...(deps.assistantModel ? { model: deps.assistantModel } : {}) });
   registerReviewsRoutes(app, ctx);
-  registerForgeRoutes(app, ctx, forgeGit);
   registerAutomationsRoutes(app, ctx);
   registerClientReportRoutes(app, ctx);
 
