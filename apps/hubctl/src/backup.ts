@@ -6,9 +6,8 @@ import { createInterface } from "node:readline";
 import type { Writable } from "node:stream";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
-import { acquireBackupLock } from "@ancientvoid/core";
+import { acquireBackupLock } from "./datadir-lock.ts";
 import { t } from "./i18n/index.ts";
-
 /** Eigene Fehlerklasse für sprachvariablen Text: die catch-Weiche prüft Instanzen
  * statt Katalogtexte (EPIC-P61 — Meldungen sind sprachvariabel). */
 class BackupLogicError extends Error {}

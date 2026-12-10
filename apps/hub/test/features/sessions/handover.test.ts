@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Adapter, NormalizedEvent } from "@ancientvoid/contracts";
 import { basicFeatures } from "@ancientvoid/contracts";
-import type { ResumableAdapter } from "../../../../../packages/core/src/platform/index.ts";
+import type { ResumableAdapter } from "../../../src/features/sessions/application/ports.ts";
 import { EventStore, AdapterRegistry } from "../../../../../packages/core/src/index.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { buildHandoverPrompt, HANDOVER_PROMPT_MAX, redactSecrets } from "../../../src/features/sessions/domain/handover.ts";
