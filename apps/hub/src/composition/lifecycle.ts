@@ -29,18 +29,27 @@ export async function stopAll(items: readonly Stoppable[]): Promise<void> {
   }
 }
 
+/** Frist für das Schließen der App beim Stopp: Erreichbare Peers antworten in Millisekunden. */
+const HTTP_CLOSE_FRIST_MS = 2_000;
+
+type Warn = (msg: string, fields?: Record<string, unknown>) => void;
+
 /**
- * Stopp-Schritt „http" (BUG-0374): schließt die App — Routen, Sockets und ihre Timer — höchstens
- * aber `fristMs` lang. Ein stummer Peer (Handy im Standby, VPN-Wechsel) beantwortet den
- * Close-Frame nicht und hielte `close()` 30 s (ws-Close-Timeout); nach der Frist geht der Stopp
- * weiter, der Prozess-Exit beendet den Rest. Auch ein Fehler beim Schließen hält den Stopp nicht
- * auf — `warn` meldet beides.
+ * Schluss der Stopp-Liste (BUG-0374). `stopAll` läuft die Liste rückwärts: zuerst schließt die
+ * App (`http` — Routen, Sockets, ihre Timer), danach die Datenbank (`db`). Nur als Paar — so
+ * kommt die DB nie vor der App zum Stehen.
  */
-export function httpStop(
-  app: FastifyInstance,
-  fristMs: number,
-  warn: (msg: string, fields?: Record<string, unknown>) => void,
-): Stoppable {
+export function httpThenDb(app: FastifyInstance, closeDb: () => void, warn: Warn): Stoppable[] {
+  return [{ name: "db", stop: closeDb }, httpStop(app, warn)];
+}
+
+/**
+ * Schließt die App, höchstens aber `HTTP_CLOSE_FRIST_MS` lang. Ein stummer Peer (Handy im
+ * Standby, VPN-Wechsel) beantwortet den Close-Frame nicht und hielte `close()` 30 s
+ * (ws-Close-Timeout); nach der Frist geht der Stopp weiter, der Prozess-Exit beendet den Rest.
+ * Auch ein Fehler beim Schließen hält den Stopp nicht auf — `warn` meldet beides.
+ */
+function httpStop(app: FastifyInstance, warn: Warn): Stoppable {
   return {
     name: "http",
     stop: async () => {
@@ -49,8 +58,8 @@ export function httpStop(
           err: err instanceof Error ? err.message : String(err),
         }),
       );
-      if (!(await settledWithin(closing, fristMs))) {
-        warn("http: App schloss nicht innerhalb der Frist — der Stopp geht weiter", { fristMs });
+      if (!(await settledWithin(closing, HTTP_CLOSE_FRIST_MS))) {
+        warn("http: App schloss nicht innerhalb der Frist — der Stopp geht weiter", { fristMs: HTTP_CLOSE_FRIST_MS });
       }
     },
   };
