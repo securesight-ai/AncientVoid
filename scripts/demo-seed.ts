@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase, redactEvent } from "@ancientvoid/core";
 import { SessionsService as SessionManager } from "../apps/hub/src/features/sessions/application/sessions-service.ts";
 import { MediaJobs } from "../apps/hub/src/features/media/application/jobs.ts";
 import { OperationStore } from "../apps/hub/src/features/approvals/application/operation-store.ts";
@@ -29,6 +29,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../apps/hub/src/app.ts";
 import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
 import { SqliteSessionRepository } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
+import { createSessionQueue } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-queue.ts";
 
 /** BUG-0183: `apps/pwa/dist` ist das Bündel, das ein laufender Hub am Handy servt.
  * Der Guide baut sein eigenes (`dist-guide`) — wer trotzdem den Guide-Datenraum startet,
@@ -144,6 +145,8 @@ async function main() {
   const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db, events, operations }),
                                         db: db,
                                         repo: new SqliteSessionRepository(db),
+                                        queue: createSessionQueue(db),
+                                        redactEvent,
                                         events,
                                         adapters: registry,
                                         workers: new ProcessRunner(),
