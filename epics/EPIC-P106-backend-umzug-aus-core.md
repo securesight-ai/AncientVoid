@@ -368,9 +368,12 @@ Lauf dort mit „wartet auf Mensch“.
   `discovery`, `mockups`, `workspace`, `inference`, `fabric` und `sessions`.
   Wartet: die jeweilige Umzugsaufgabe (`M4-<modul>`). **Freigegeben von Jan am 09.12.2026**
   (im Auftrag durch Agent; Prüfung und Auflagen in `docs/core-umzug-schnittplaene.md` § Freigabe).
-- [ ] M5 — **`shared/logging`.** Ein Mensch legt `apps/hub/src/shared/logging`
+- [x] M5 — **`shared/logging`.** Ein Mensch legt `apps/hub/src/shared/logging`
   mit dem Logger aus `core/platform/logger.ts` an; Agenten dürfen das nicht
-  (AGENTS.md Regel 7). Wartet: T106.65.
+  (AGENTS.md Regel 7). Wartet: T106.65. **Angelegt von Jan am 10.12.2026:**
+  `logger.ts` von Hand als bytegleiche Kopie, Commit durch Jan ohne
+  Agenten-Trailer (PR #1015). `index.ts` und der Test hat die Agenten-Sitzung
+  vorbereitet. T106.65 zieht die Nutzer um und löscht die Kern-Kopie.
 
 ### Stufe 1 — Werkzeuge
 
@@ -496,7 +499,7 @@ Lauf dort mit „wartet auf Mensch“.
 
 ### Stufe 5 — Abschluss
 
-- [ ] **T106.65** Rest von `core/platform` (1.990 Z., 7 Testdateien, 39 Tests): DB-Verbindung und Migrations-Runner nach `composition/`; Config-Wurzel nach `composition/`, Teilschemata je Feature, `gen-reference.mjs` liest sie (`docs/referenz-config.md` unverändert); `paths`, `datadir-lock`, `idle-resume` und `metrics` in die Composition oder das besitzende Feature; alle Logger-Nutzer auf `shared/logging`. · Deps=Mensch:M5 → AC-P106-6/7/8
+- [ ] **T106.65** Rest von `core/platform` (1.990 Z., 7 Testdateien, 39 Tests): DB-Verbindung und Migrations-Runner nach `composition/`; Config-Wurzel nach `composition/`, Teilschemata je Feature, `gen-reference.mjs` liest sie (`docs/referenz-config.md` unverändert); `paths`, `datadir-lock`, `idle-resume` und `metrics` in die Composition oder das besitzende Feature; alle Logger-Nutzer auf `shared/logging`. · Deps=Mensch:M5 freigegeben: Jan 10.12.2026 (`shared/logging` angelegt in PR #1015, Commit durch Jan) → AC-P106-6/7/8
 - [ ] **T106.66** Die übrigen Nutzer von `@ancientvoid/core` umstellen (Liste in Scope); `hubctl` wird nach P101 T101.30 presentation des Backends. → AC-P106-6/8
 - [ ] **T106.67** `packages/core` löschen (Paket, Workspace-Eintrag, tsconfig-Verweise); die ADR-0020-Regeln aus `.dependency-cruiser.cjs` und die core-Einträge der Baseline entfernen (Regeldatei: Code-Owner-Review); `route-context.ts` und `composition/legacy.ts` sind leer und werden gelöscht.; `createHubApp` zieht nach `composition/`, und die D3-Ausnahme für `app.ts` fällt weg (ADR-0146 Nachtrag 05.12.2026). → AC-P106-10
 - [ ] **T106.68** Abschlussmessung K1, K2, K7, K8 gegen T101.2; `check:core-migration -- --final` grün; Architekturanalyse mit derselben Methode wiederholen und datiert in `docs/` ablegen. → AC-P106-10
