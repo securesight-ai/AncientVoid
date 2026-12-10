@@ -4,10 +4,10 @@ import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { scanCodexSessions } from "../../../src/modules/discovery/codex.ts";
-import { scanHermesSessions } from "../../../src/modules/discovery/hermes.ts";
+import { scanCodexSessions } from "../../../src/features/discovery/infrastructure/codex.ts";
+import { scanHermesSessions } from "../../../src/features/discovery/infrastructure/hermes.ts";
 
-const fixtures = fileURLToPath(new URL("../../fixtures/discovery/", import.meta.url));
+const fixtures = fileURLToPath(new URL("../../../../../packages/core/test/fixtures/discovery/", import.meta.url));
 const NOW = "2026-11-07T12:00:00.000Z";
 
 describe("Codex-Scanner (EPIC-P34 T34.8)", () => {

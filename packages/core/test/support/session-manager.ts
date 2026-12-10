@@ -8,6 +8,8 @@
  */
 import { deriveTurnMetrics } from "../../../../apps/hub/src/features/runs/application/derive.ts";
 import { refuseSpec, refuseSteer } from "@ancientvoid/contracts";
+import { dedupeDiscovered, filterDiscovered, pageDiscovered } from "../../../../apps/hub/src/features/discovery/domain/dedupe.ts";
+import { defaultOpencodeDataDir, readOpenCodeMirrorDelta } from "../../../../apps/hub/src/features/discovery/application/opencode-mirror.ts";
 import { measureEvaluationPhase, readEvaluation } from "../../../../apps/hub/src/features/runs/application/evaluation.ts";
 import { TurnMetricStore } from "../../../../apps/hub/src/features/runs/application/turn-metric-store.ts";
 import {
@@ -29,16 +31,11 @@ import {
   CheckoutLeaseStore,
   AccessNotices,
   accessHint,
-  dedupeDiscovered,
-  defaultOpencodeDataDir,
-  filterDiscovered,
-
-
-  pageDiscovered,
 
 
 
-  readOpenCodeMirrorDelta,
+
+
   secretHold,
   type EventStore,
   type HubDatabase,

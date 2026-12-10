@@ -3,7 +3,7 @@ import type { TeamPairingService } from "./features/team/presentation/team-pairi
 import type { FastifyRequest } from "fastify";
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
-import type { AccessWatch, AdapterRegistry, ClaudeLive, FabricService, HubDatabase, InferenceTracker, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AccessWatch, AdapterRegistry, FabricService, HubDatabase, InferenceTracker, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
 import type { AutomationService } from "./features/automations/application/service.ts";
@@ -110,8 +110,6 @@ export interface RouteDeps {
   startedAt?: number;
   /** ADR-0012: external read-only session sources mixed into GET /api/discovery. */
   discoverySources?: DiscoverySource[];
-  /** EPIC-P15 T15.4: which Claude sessions are open at the PC (optional: no CLI, no hint). */
-  claudeLive?: ClaudeLive;
   /** In der Produktion setzt composition/harness.ts die Sonde ein; Tests koennen eine eigene geben. */
   probeRunner?: ProbeRunner;
   /** EPIC-P6: this hub's host id in the fleet. */

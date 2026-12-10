@@ -1,22 +1,12 @@
 import { execFile } from "node:child_process";
 import { spawnArgv } from "@ancientvoid/contracts";
+import type { ClaudeLiveApi, ClaudeLiveSession } from "../application/api.ts";
 
 /**
  * EPIC-P15 T15.4: which Claude Code sessions are open at the PC right now.
  * `claude agents --json` lists interactive terminals (with pid) and background
  * sessions, each with the CLI's own name. The hub reads it; it never writes.
  */
-export interface ClaudeLiveSession {
-  sessionId: string;
-  kind: "interactive" | "background";
-  /** The name Claude Code gave the session (a good title when we have none). */
-  name: string | null;
-  cwd: string;
-  pid: number | null;
-  /** idle, busy, blocked … as the CLI reports it. */
-  state: string | null;
-}
-
 export type AgentsRunner = (command: string) => Promise<string>;
 
 const defaultRun: AgentsRunner = (command) =>
@@ -45,7 +35,7 @@ export function parseClaudeAgents(json: string): ClaudeLiveSession[] {
 }
 
 /** Short-lived cache: one process start serves every open session view. */
-export class ClaudeLive {
+export class ClaudeLive implements ClaudeLiveApi {
   private readonly command: string;
   private readonly run: AgentsRunner;
   private readonly ttlMs: number;
