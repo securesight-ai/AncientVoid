@@ -6,6 +6,7 @@ import type {
   AccessState,
   Adapter,
   ArtifactRef,
+  BlobRef,
   DiscoveredSession,
   EmittedEvent,
   EvalResult,
@@ -23,9 +24,9 @@ import type {
   SessionSpec,
   SteerInput,
   TurnMetric,
-  WorkerRunner
+  WorkerRunner,
 } from "@ancientvoid/contracts";
-import type { EventStore, HubDatabase } from "../../../platform/index.ts";
+import type { HubDatabase } from "../../../platform/index.ts";
 import type {
   CheckoutLeases,
   CheckoutZustand,
@@ -42,8 +43,23 @@ import type { Clock } from "../domain/clock.ts";
 
 export type { Clock };
 
-/** JSONL-/Blob-Ereignisspeicher — erfüllt von EventStore. */
-export type EventLog = EventStore;
+/**
+ * T106.63: struktureller EventStore-Hafen (kein Import der Platform-Klasse).
+ * Spiegel in features/sessions/application/ports.ts — Kette bleibt bis T106.64 im Kern,
+ * deshalb keine Re-Exports aus dem Feature (sonst Zyklus ports ↔ sessions-service).
+ */
+export interface EventLog {
+  directory(): string;
+  initSession(sessionId: string): Promise<void>;
+  writeBlob(sessionId: string, data: string | Uint8Array): Promise<BlobRef>;
+  readBlob(sessionId: string, hash: string): Promise<Buffer>;
+  append(sessionId: string, events: NormalizedEvent[]): Promise<NormalizedEvent[]>;
+  flush(sessionId?: string): Promise<void>;
+  replay(sessionId: string): Promise<NormalizedEvent[]>;
+  tail(sessionId: string, afterSeq: number, limit?: number): Promise<NormalizedEvent[]>;
+  saveSnapshot(sessionId: string, snapshot: unknown): Promise<void>;
+  destroySession(sessionId: string): Promise<void>;
+}
 
 /** Persistenz der Session-Zeilen (Tabelle `sessions`). */
 export interface SessionRepository {

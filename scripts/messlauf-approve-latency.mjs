@@ -31,6 +31,7 @@ import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
+import { SqliteSessionRepository } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
 
 const args = process.argv.slice(2);
 const flag = (name, def) => {
@@ -63,7 +64,7 @@ registry.register("dummy", createAdapter, { autoStopAfterEvents: 0 });
 const approvals = new ApprovalService(db, 120_000);
 const webauthnStore = wireIdentity(db).webauthn;
 const operations = new OperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
-const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, repo: new SqliteSessionRepository(db), events: store, adapters: registry, workers: new ProcessRunner() });
 const { wireIdentity, wireWebAuthn } = await import(join(repoRoot, "apps/hub/src/composition/identity.ts"));
 const tokens = wireIdentity(db).tokens;
 const { token } = tokens.issue("messlauf-device");

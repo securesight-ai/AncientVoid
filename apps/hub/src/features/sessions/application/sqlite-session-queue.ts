@@ -1,21 +1,15 @@
 /**
- * T106.62: SQLite-Queue-Hülle. Bleibt in application/, weil Kern die Manager-Kette
- * noch hält (verdrahtung: kein core→infrastructure). Nach T106.63/64 → infrastructure/.
+ * T106.62/63: SQLite-Queue-Hülle. Bleibt in application/, weil die Manager-Kette
+ * noch in core liegt (verdrahtung-nur-in-composition: kein core→infrastructure).
+ * Nachzug nach infrastructure/ in T106.64 mit der Kette.
  */
 import { randomUUID } from "node:crypto";
 import { SessionQueue, type QueuedPrompt, type SessionQueueStore } from "../domain/session-queue.ts";
 import type { Clock, IdFactory } from "../domain/clock.ts";
+import type { SessionsDb } from "./ports.ts";
 
 export { SessionQueue } from "../domain/session-queue.ts";
-
-/** Datenbankgriff für die Prompt-Warteschlange (Composition reicht HubDatabase). */
-export interface SessionsDb {
-  prepare(sql: string): {
-    run(...params: unknown[]): { changes: number | bigint };
-    get(...params: unknown[]): unknown;
-    all(...params: unknown[]): unknown[];
-  };
-}
+export type { SessionsDb } from "./ports.ts";
 
 interface QueueRow {
   id: string;

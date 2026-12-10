@@ -14,13 +14,14 @@ import type {
   HubNotification,
   MainSyncSettings,
   ReportingSink,
-  WorkerRunner,
 } from "@ancientvoid/contracts";
-import { SessionsService, type AdapterRegistry, type EventStore, type HubDatabase, type SessionManagerObservability, type SessionManagerOptions, type ToolGate } from "@ancientvoid/core";
+import { SessionsService, type HubDatabase, type SessionManagerObservability, type SessionManagerOptions, type ToolGate } from "@ancientvoid/core";
 import { type WorktreeManager } from "../features/workspace/index.ts";
 import { relativeDataDir } from "../features/search/presentation/search.ts";
 import type { Pforte } from "../features/inference/index.ts";
 import { createSessionsFeature, type SessionsFeature } from "../features/sessions/index.ts";
+import type { AdapterPort, EventLog, WorkerPort } from "../features/sessions/application/ports.ts";
+import { SqliteSessionRepository } from "../features/sessions/infrastructure/sqlite-session-repository.ts";
 import type { PlannerModelConfig } from "../features/commands/application/model.ts";
 import type { TokenServiceApi } from "../features/identity/application/api.ts";
 import {
@@ -33,9 +34,10 @@ export interface WireSessionsInput {
   /** Das geteilte Operations-Protokoll (EPIC-P106 T106.46, Weg B1). */
   operations: OperationsApi;
   db: HubDatabase;
-  events: EventStore;
-  adapters: AdapterRegistry;
-  workers: WorkerRunner;
+  /** T106.63: EventStore erfüllt EventLog strukturell (Klasse bis T106.65 in core/platform). */
+  events: EventLog;
+  adapters: AdapterPort;
+  workers: WorkerPort;
   workplace: WorktreeManager;
   approvals: ApprovalsApi;
   requireStepApprovals: boolean;
@@ -87,6 +89,8 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     events: input.events,
     adapters: input.adapters,
     workers: input.workers,
+    // T106.63: Repository + EventStore/Worker/Adapter kommen als Häfen; Infra nur hier.
+    repo: new SqliteSessionRepository(input.db),
     collaborators: createSessionCollaborators({ db: input.db, events: input.events, operations }),
     workplace: input.workplace,
     approvals: input.requireStepApprovals ? input.approvals : null,
