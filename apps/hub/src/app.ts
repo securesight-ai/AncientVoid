@@ -303,32 +303,30 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
       ? wireKnowledge({ settings: deps.settings, approvals: deps.approvals, operations: deps.operations }).api
       : undefined);
   const routeDeps = { ...deps, ...(knowledge ? { knowledge } : {}), probeRunner: createHarnessFeature(deps.probeRunner ? { probeRunner: deps.probeRunner } : {}).probeRunner, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
+  const routeCtx = createRouteContext(routeDeps);
   registerRoutes(app, routeDeps);
   if (deps.sessionsFeature) {
-    deps.sessionsFeature.registerRoutes(app, createRouteContext(routeDeps), deps.claudeLive ? { pcLive: deps.claudeLive } : {});
+    deps.sessionsFeature.registerRoutes(app, routeCtx, deps.claudeLive ? { pcLive: deps.claudeLive } : {});
   }
-  wireVcs().registerRoutes(app, createRouteContext(routeDeps));
-  wireGitGraph().registerRoutes(app, createRouteContext(routeDeps));
-  wireMockups().registerRoutes(app, createRouteContext(routeDeps));
-  // EPIC-P106 T106.71: connections bindet seine Ports am Einstiegspunkt, nicht über RouteDeps
-  // (Sperrklinke #875). harness — noch nicht umgezogen — bekommt die API als Parameter seiner
-  // Registrierung. Ohne Einstellungs-Tabelle bleiben die Verbindungs-Routen ehrlich 501.
+  wireVcs().registerRoutes(app, routeCtx);
+  wireGitGraph().registerRoutes(app, routeCtx);
+  wireMockups().registerRoutes(app, routeCtx);
+  // EPIC-P106 T106.71: connections am Einstiegspunkt (Sperrklinke #875); ohne settings → 501.
   {
-    const ctx = createRouteContext(routeDeps);
     const connections = routeDeps.settings ? wireConnections({ settings: routeDeps.settings }) : null;
-    if (connections) connections.registerRoutes(app, ctx);
+    if (connections) connections.registerRoutes(app, routeCtx);
     else registerUnwiredConnectionRoutes(app);
-    registerHarnessRoutes(app, ctx,
+    registerHarnessRoutes(app, routeCtx,
       connections ? { models: connections.api.models, pi: connections.api } : {});
   }
-  wireBrowser({ service: deps.browser }).registerRoutes(app, createRouteContext(routeDeps));
-  wireDevices({ service: deps.devices }).registerRoutes(app, createRouteContext(routeDeps));
+  wireBrowser({ service: deps.browser }).registerRoutes(app, routeCtx);
+  wireDevices({ service: deps.devices }).registerRoutes(app, routeCtx);
   wireHostMetrics({ service: deps.hostMetrics, mergePeers: deps.hostMetricsMergePeers !== false, peers: fleet.api }).registerRoutes(app);
   wireAiMetrics({ sampler: deps.aimetrics, mergePeers: deps.aimetricsMergePeers ?? false, peers: fleet.api, selfLabel: deps.hostLabel ?? hostId }).registerRoutes(app);
   wireReleaseNotes({ sessions: deps.session, projectRoots }).registerRoutes(app);
-  // EPIC-P106 T106.75: graph bindet seinen Hafen selbst — kein Feld in RouteDeps (Sperrklinke).
-  wireGraph().registerRoutes(app, createRouteContext(routeDeps));
-  // EPIC-P106 T106.48: access bindet Datei und Überwachung am Einstiegspunkt — kein Feld in RouteDeps.
+  // EPIC-P106 T106.75: graph ohne RouteDeps-Feld (Sperrklinke).
+  wireGraph().registerRoutes(app, routeCtx);
+  // EPIC-P106 T106.48: access am Einstiegspunkt — kein RouteDeps-Feld.
   wireAccess({ file: deps.access, watch: deps.accessWatch }).registerRoutes(app);
   if (deps.vault) {
     deps.vault.registerRoutes(app, {
