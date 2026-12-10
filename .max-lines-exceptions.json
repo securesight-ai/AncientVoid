@@ -340,7 +340,7 @@
     "lines": 703
   },
   {
-    "path": "packages/core/test/modules/workspace/main-sync-scheduler.test.ts",
+    "path": "apps/hub/test/features/workspace/main-sync-scheduler.test.ts",
     "lines": 425
   },
   {

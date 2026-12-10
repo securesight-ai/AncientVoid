@@ -8,7 +8,8 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AdapterRegistry, DeviceService, FabricService, HubDatabase, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AdapterRegistry, DeviceService, FabricService, HubDatabase, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { MainSyncSettingsService } from "./features/workspace/application/main-sync-settings.ts";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
 import type { AutomationService } from "./features/automations/application/service.ts";
@@ -100,13 +101,12 @@ export interface HubAppDeps {
   /** T7.10: attachments and hub settings (Gemini key). */
   attachments?: AttachmentApi;
   settings?: SettingsStore;
-  /** EPIC-P106 T106.71: Verbindungs-Registry und Modellregister aus der Composition (D1). */
   /** EPIC-P101 T101.14: verdrahtetes Vault-Feature; fehlt → 501. */
   vault?: VaultHttpRegistration;
   /** EPIC-P97 (ADR-0137): the secrets file — without it the route answers 501. */
   access?: AccessStateSource;
   accessWatch?: AccessInventorySource;
-  /** EPIC-P67 T67.3: Main-Sync-Einstellungen (config-Tabelle) — ohne Angabe 501 auf der Settings-Route. */
+  /** T67.3/T106.41: Main-Sync via Feature-Fabrik; ohne Angabe 501. */
   mainSync?: MainSyncSettingsService;
   /** EPIC-P41 (ADR-0064): Automationen — ohne Angabe ehrliche Abschaltung (501). */
   automations?: AutomationService;
@@ -283,11 +283,10 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   }
 
   const projectRoots = deps.projectRoots ?? [];
-  const workspace = wireWorkspace();
+  const { mainSync: mainSyncDep, ...depsWithoutMainSync } = deps;
+  const workspace = wireWorkspace({ mainSync: mainSyncDep ?? null });
   if (projectRoots.length > 0) {
-    // BUG-0009's lesson applied here too: a misconfigured root must not
-    // silently degrade to an empty project list — warn at startup, once,
-    // with the exact path that failed.
+    // BUG-0009: misconfigured root must warn once, not silently empty the list.
     const { warnings } = await workspace.api.discoverProjects(projectRoots);
     for (const w of warnings) app.log.warn(w);
   }
@@ -302,10 +301,11 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
     (deps.settings && deps.approvals && deps.operations
       ? wireKnowledge({ settings: deps.settings, approvals: deps.approvals, operations: deps.operations }).api
       : undefined);
-  const routeDeps = { ...deps, ...(knowledge ? { knowledge } : {}), probeRunner: createHarnessFeature(deps.probeRunner ? { probeRunner: deps.probeRunner } : {}).probeRunner, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
+  const routeDeps = { ...depsWithoutMainSync, ...(knowledge ? { knowledge } : {}), probeRunner: createHarnessFeature(deps.probeRunner ? { probeRunner: deps.probeRunner } : {}).probeRunner, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
   const routeCtx = createRouteContext(routeDeps);
   registerRoutes(app, routeDeps, workspace.api);
   workspace.registerProjectRoutes(app, routeCtx);
+  workspace.registerMainSyncRoutes(app, routeCtx);
   if (deps.sessionsFeature) {
     deps.sessionsFeature.registerRoutes(app, routeCtx, deps.claudeLive ? { pcLive: deps.claudeLive } : {});
   }

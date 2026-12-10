@@ -7,7 +7,6 @@ import { createRouteContext, type RouteDeps } from "./route-context.ts";
 import type { WorkspaceProjectsApi } from "./features/workspace/application/api.ts";
 import { registerSystemRoutes } from "./features/system/presentation/system.routes.ts";
 import { registerPromptsRoutes } from "./features/prompts/presentation/prompts.routes.ts";
-import { registerMainSyncSettingsRoutes } from "./features/workspace/presentation/main-sync.routes.ts";
 import { registerDiscoveryRoutes } from "./features/discovery/presentation/discovery.routes.ts";
 import { registerRunsRoutes } from "./features/runs/presentation/runs.routes.ts";
 import { registerNotificationsRoutes } from "./features/notifications/presentation/notifications.routes.ts";
@@ -38,9 +37,7 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps, workspace:
   const ctx = createRouteContext(deps);
   registerSystemRoutes(app, ctx);
   registerPromptsRoutes(app, ctx, { isProjectPathAllowed: workspace.isProjectPathAllowed });
-  // EPIC-P106 T106.41: Projekt-Routen über die Feature-Fabrik; Main-Sync bleibt bis PR 2.
-  // Aufrufer (app.ts) registriert registerProjectRoutes separat via wireWorkspace.
-  registerMainSyncSettingsRoutes(app, ctx);
+  // EPIC-P106 T106.41: Projekt- und Main-Sync-Routen über wireWorkspace in app.ts (kein RouteDeps.mainSync).
   // Sessions/Handover/Compaction: features/sessions via sessionsFeature (T101.22)
   registerDiscoveryRoutes(app, ctx);
   registerNotificationsRoutes(app, ctx);

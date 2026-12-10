@@ -1,10 +1,10 @@
 /** Public API of this module (ADR-0020). Other modules import only from here. */
-/** EPIC-P106 T106.41 PR1: projects.ts → apps/hub/src/features/workspace (kein Core-Export mehr). */
+/** EPIC-P106 T106.41 PR1: projects.ts → features/workspace. PR2: settings/scheduler → features/workspace. */
 export { WorktreeManager, type WorktreeBaseChoice } from "./worktree.ts";
-export { MainSyncSettingsService, type MainSyncKV } from "./main-sync-settings.ts";
-export { MainSyncEngine, MAIN_SYNC_MERGE_MESSAGE, type MainSyncMeasure, type MainSyncDryRun, type MainSyncApplyOutcome } from "./main-sync-engine.ts";
-export { MainSyncScheduler, type MainSyncCandidate, type MainSyncSchedulerNotice, type MainSyncSchedulerDeps } from "./main-sync-scheduler.ts";
+/** git + Engine-Kopie bis PR3 (worktree / Kern-Test-Support); Feature hat die Canonical-Dateien. */
 export { resolveMainBranch, currentGitBranch, fetchMainBranch, classifyFetchError, originRemoteUrl } from "./main-sync-git.ts";
+export { MainSyncEngine, MAIN_SYNC_MERGE_MESSAGE, type MainSyncMeasure, type MainSyncDryRun, type MainSyncApplyOutcome } from "./main-sync-engine.ts";
+
 export { canonicalCheckout, checkoutState, isGitOrRethrow, CheckoutLeaseStore, CheckoutUnusableError, type CheckoutLease } from "./checkout.ts";
 export { resolveManifest, sha256, type ResolvedManifest } from "./manifest-resolver.ts";
 export { ManifestApprovalStore, gateManifest, type ManifestApprovalInput, type ManifestApprovalRecord, type ManifestGate } from "./manifest-approval.ts";

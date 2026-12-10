@@ -46,9 +46,8 @@ import {
   DeviceService,
   loadConfig,
   loadReportingSinks,
-  MainSyncSettingsService,
-  MainSyncScheduler,
 } from "@ancientvoid/core";
+import { MainSyncScheduler, MainSyncSettingsService } from "./workspace.ts";
 import { wireIssues } from "./issues.ts";
 import { TmuxRunner, ProcessRunner } from "@ancientvoid/workers";
 import type { AdapterFactory } from "@ancientvoid/contracts";
@@ -443,6 +442,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     attachments,
     settings,
     vault,
+    // EPIC-P106 T106.41 PR2: mainSync nur HubAppDeps (Feature-Fabrik), nicht RouteDeps.
     mainSync: mainSyncService,
     push,
     dataDir,

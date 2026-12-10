@@ -14,12 +14,8 @@ import {
   fetchMainBranch,
   foldWorkspaceState,
   gateManifest,
-
-  MainSyncEngine,
   ManifestApprovalStore,
   originRemoteUrl,
-
-
   resolveMainBranch,
   resolveManifest,
   ServiceSupervisor,
@@ -29,6 +25,7 @@ import {
   type OperationsJournal,
   type SessionCollaborators,
 } from "@ancientvoid/core";
+import { MainSyncEngine } from "../features/workspace/index.ts";
 import { createDiscoveryFeature } from "../features/discovery/index.ts";
 import { wireNotifications } from "./notifications.ts";
 import { accessForSessions } from "./access.ts";

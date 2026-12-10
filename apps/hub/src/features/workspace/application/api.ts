@@ -1,7 +1,8 @@
 /**
- * EPIC-P106 T106.41 (PR 1/3): öffentliche Typen der Projekt-/Pfadfläche.
+ * EPIC-P106 T106.41: öffentliche Typen der Workspace-Fläche (Projekte + Main-Sync).
  * presentation importiert nur von hier, nie von infrastructure.
  */
+import type { MainSyncProjectOverride, MainSyncSettings, MainSyncReadFallback } from "@ancientvoid/contracts";
 import type { ProjectPathGuard } from "../../../platform/project-target.ts";
 
 export interface DiscoveredProject {
@@ -31,4 +32,20 @@ export interface WorkspaceProjectsApi {
     name: string,
     init: { git: (args: string[], cwd: string) => Promise<{ code: number; stderr: string }> },
   ): Promise<CreateProjectResult>;
+}
+
+/** Einstellungen für GET/PUT /api/settings/main-sync — Facadenform ohne Klasse. */
+export interface MainSyncSettingsApi {
+  global(): { value: MainSyncSettings; fallback: MainSyncReadFallback };
+  setGlobal(value: MainSyncSettings): void;
+  overrides(): { value: Record<string, MainSyncProjectOverride>; fallback: MainSyncReadFallback };
+  setOverrides(map: Record<string, MainSyncProjectOverride>): void;
+  overrideFor(projectPath: string): MainSyncProjectOverride;
+  effective(projectPath: string): MainSyncSettings;
+  resolver(): (projectPath: string) => MainSyncSettings;
+}
+
+export interface WorkspaceApi extends WorkspaceProjectsApi {
+  /** null → Settings-Routen antworten 501. */
+  mainSync: MainSyncSettingsApi | null;
 }

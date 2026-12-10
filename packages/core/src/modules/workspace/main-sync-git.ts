@@ -5,10 +5,9 @@ import type { MainSyncSettings } from "@ancientvoid/contracts";
 const execFileAsync = promisify(execFile);
 
 /**
- * EPIC-P67 / ADR-0088: geteilte Git-Operationen des Main-Sync — von
- * WorktreeManager (Stufe 1, Basiswahl) und MainSyncEngine (Stufe 2,
- * Messung/Probelauf/Anwenden) benutzt, damit beide denselben Hauptbranch
- * und denselben harten Fetch sehen.
+ * EPIC-P67 / ADR-0088: Git-Operationen für WorktreeManager (Stufe 1).
+ * Engine/Scheduler nutzen die Feature-Kopie (T106.41 PR2); diese Datei
+ * wandert mit worktree.ts in PR3 nach features/workspace.
  */
 
 /** Hauptbranch: Einstellungs-Override, sonst `origin/HEAD`, sonst `main` (EPIC-P67 §3.2). */

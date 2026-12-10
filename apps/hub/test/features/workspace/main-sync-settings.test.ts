@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MAIN_SYNC_DEFAULTS } from "@ancientvoid/contracts";
-import { HubDatabase, MainSyncSettingsService } from "../../../src/index.ts";
-import { SettingsStore } from "../../../src/platform/settings-store.ts";
+import { HubDatabase, SettingsStore } from "@ancientvoid/core";
+import { MainSyncSettingsService } from "../../../src/features/workspace/index.ts";
 
 function mkService(): { service: MainSyncSettingsService; kv: Map<string, string> } {
   const kv = new Map<string, string>();
