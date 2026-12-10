@@ -5,15 +5,16 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
-import { AdapterRegistry, HubDatabase, SettingsStore } from "@ancientvoid/core";
+import { HubDatabase, SettingsStore } from "@ancientvoid/core";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { MediaJobs } from "../../../src/features/media/application/jobs.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
-import { extractText } from "@ancientvoid/core";
+import { extractText } from "../../../src/features/attachments/infrastructure/extract.ts";
 import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
 
 

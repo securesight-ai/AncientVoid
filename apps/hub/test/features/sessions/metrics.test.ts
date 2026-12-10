@@ -4,11 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Adapter, SessionMetricsState } from "@ancientvoid/contracts";
 import { basicFeatures } from "@ancientvoid/contracts";
-import { HubDatabase, AdapterRegistry } from "../../../../../packages/core/src/index.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { rowToRecord, type SessionRow } from "../../../src/features/sessions/application/session-row.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { HubDatabase } from "@ancientvoid/core";
 
 /** One worker per turn; "KOSTEN" in the prompt reports a provider cost. */
 function billedSometimes(): Adapter {

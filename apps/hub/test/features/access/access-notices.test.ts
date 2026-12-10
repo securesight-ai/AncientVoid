@@ -6,8 +6,8 @@ import { basicFeatures, type Adapter, type AdapterContext, type HubNotification,
 import { ProcessRunner } from "@ancientvoid/workers";
 import { AccessFile } from "../../../src/features/access/infrastructure/access-file.ts";
 import { AccessNotices } from "../../../src/features/access/application/access-notices.ts";
-import { AdapterRegistry } from "../../../../../packages/core/src/platform/adapter-registry.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
 import { createSessionManager, realNotificationHelpers } from "../../../../../packages/core/test/support/session-manager.ts";
 

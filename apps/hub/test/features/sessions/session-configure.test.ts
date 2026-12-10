@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type SessionSpec, type SteerInput } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { AdapterRegistry } from "../../../../../packages/core/src/platform/adapter-registry.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { refuseSpec, refuseSteer } from "@ancientvoid/contracts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";

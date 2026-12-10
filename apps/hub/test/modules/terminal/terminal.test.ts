@@ -6,8 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import WebSocket from "ws";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
-import { AdapterRegistry, HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "@ancientvoid/core";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
@@ -445,7 +446,6 @@ describe("splitBacklog", () => {
     expect(splitBacklog("", 16)).toEqual([]);
   });
 });
-
 describe("tailWellFormed", () => {
   it("fällt eine abgeschnittene zweite Paarhälfte am Anfang weg", () => {
     // Schnitt mitten im Paar: die zweite Hälfte allein wäre ein � — weg.

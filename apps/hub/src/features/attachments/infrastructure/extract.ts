@@ -114,7 +114,7 @@ export function officeText(bytes: Uint8Array, name: string): string {
 }
 
 /** Gemini: OCR and a short description, for images and scans local tools couldn't read. */
-export async function geminiExtract(bytes: Uint8Array, mimeType: string, gemini: NonNullable<ExtractOptions["gemini"]>): Promise<string> {
+async function geminiExtract(bytes: Uint8Array, mimeType: string, gemini: NonNullable<ExtractOptions["gemini"]>): Promise<string> {
   const doFetch = gemini.fetch ?? fetch;
   const res = await doFetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(gemini.model)}:generateContent`, {
     method: "POST",

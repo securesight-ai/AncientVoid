@@ -6,8 +6,8 @@ import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { AccessFile } from "../../../src/features/access/infrastructure/access-file.ts";
 import { accessHint, shellWord } from "../../../src/features/access/domain/access-hint.ts";
-import { AdapterRegistry } from "../../../../../packages/core/src/platform/adapter-registry.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 

@@ -6,8 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Adapter, MainSyncSettings } from "@ancientvoid/contracts";
 import { basicFeatures, MAIN_SYNC_DEFAULTS } from "@ancientvoid/contracts";
-import { HubDatabase, AdapterRegistry } from "@ancientvoid/core";
+import { HubDatabase } from "@ancientvoid/core";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { MainSyncScheduler, WorktreeManager, type MainSyncCandidate, type MainSyncSchedulerNotice } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
@@ -404,7 +405,6 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
     expect(notices.filter((n) => n.kind === "conflict")).toHaveLength(1);
   });
 });
-
 function idleAdapter(): Adapter {
   return {
     id: "idle",
