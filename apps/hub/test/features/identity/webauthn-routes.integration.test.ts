@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { EventStore, AdapterRegistry, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { wireIdentity, wireWebAuthn } from "../../../src/composition/identity.ts";
@@ -24,7 +24,7 @@ async function buildApp() {
   ]);
   const app = await createHubApp({
     session: sessions,
-    sessionsFeature: createSessionsFeature({ api: sessions }),
+    sessionsFeature: bindSessionsFeature(sessions),
     db,
     tokens: identity.tokens,
     registry: new AdapterRegistry(),
