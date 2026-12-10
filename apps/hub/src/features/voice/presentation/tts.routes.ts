@@ -6,8 +6,14 @@ import {
   TTS_MAX_TEXT_BYTES,
   TTS_TIMEOUT_MS,
   type TtsStatusResponse,
+  type TtsSettingsView,
 } from "@ancientvoid/contracts";
-import type { SettingsStore } from "@ancientvoid/core";
+/** T106.65: lokaler Hafen — SettingsStore-Klasse sitzt in composition/. */
+interface SettingsStore {
+  get(key: string): string | null;
+  set(key: string, value: string | null): void;
+  ttsView(): TtsSettingsView;
+}
 
 /** Hivemind `/tts` speaks `"German"|"English"` — our settings say `de`/`en`. */
 function ttsUpstreamLanguage(language: "de" | "en"): "German" | "English" {

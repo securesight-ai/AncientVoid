@@ -1,4 +1,4 @@
-import type { HubDatabase } from "./db.ts";
+import type { HubDatabase } from "@ancientvoid/core";
 import type { InferenceModelView, TtsSettingsView } from "@ancientvoid/contracts";
 import { TTS_TIMEOUT_MS } from "@ancientvoid/contracts";
 
@@ -66,5 +66,5 @@ function storedNumber(raw: string | null, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
-export const DEFAULT_GEMINI_MODEL = "gemini-flash-latest";
+const DEFAULT_GEMINI_MODEL = "gemini-flash-latest";
 
