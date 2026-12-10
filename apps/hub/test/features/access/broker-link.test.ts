@@ -2,11 +2,12 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { AccessFile, accessHint } from "@ancientvoid/core";
+import { AccessFile } from "../../../src/features/access/infrastructure/access-file.ts";
+import { accessHint } from "../../../src/features/access/domain/access-hint.ts";
 import { SecretGuard } from "@ancientvoid/contracts";
 import { Broker } from "../../../../broker/src/broker.ts";
 import { services } from "../../../../broker/src/services.ts";
-import { BrokerLink } from "../../../src/features/access/presentation/broker-link.ts";
+import { BrokerLink } from "../../../src/features/access/infrastructure/broker-link.ts";
 
 let dir: string;
 beforeEach(async () => {

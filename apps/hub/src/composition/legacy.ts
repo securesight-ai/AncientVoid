@@ -9,7 +9,7 @@ import { wireDesktop } from "./desktop.ts";
 import { wireSearch } from "./search.ts";
 import { wireMedia } from "./media.ts";
 import { wireGatekeeper } from "./gatekeeper.ts";
-import { BrokerLink } from "../features/access/presentation/broker-link.ts";
+import { wireAccessFile, wireAccessWatch } from "./access.ts";
 import { wireSwarm } from "./swarm.ts";
 import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
 import { wireMemoryWatch } from "./observability.ts";
@@ -38,10 +38,6 @@ import {
   SettingsStore,
   AdapterRegistry,
   EventStore,
-  AccessFile,
-  AccessWatch,
-  scanAccess,
-  secretsFilePath,
   HubDatabase,
   acquireHubPidLock,
   WorktreeManager,
@@ -121,11 +117,8 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   }
 
   // EPIC-P97 (ADR-0137): read before anything is written, so recovery already redacts stored values.
-  const accessFile = new AccessFile({ path: secretsFilePath(config.secretsFile), log: (line) => logger.warn(line) });
-  accessFile.start();
   // T97.10: if the access broker is installed, it is where accesses live now.
-  const access = new BrokerLink({ file: accessFile, ...config.broker, log: (line) => logger.warn(line) });
-  await access.start();
+  const { file: accessFile, access } = await wireAccessFile({ secretsFile: config.secretsFile, broker: config.broker, logWarn: (line) => logger.warn(line) });
 
   const db = new HubDatabase(resolve(dataDir, "hub.db"));
   const store = new EventStore(dataDir);
@@ -264,16 +257,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   const media = await wireMedia({ db, mc, stt: config.stt, dataDir, attachments, assistantModel, settings, tessdataDir, log: (message, meta) => logger.warn(message, meta ?? {}) });
 
   // EPIC-P97 T97.4: new env files, SSH hosts, keys and tool logins get one notification each.
-  const accessWatch = config.accessWatch.enabled
-    ? new AccessWatch({
-        db,
-        scan: (signal) =>
-          scanAccess({ home: config.accessWatch.home ?? homedir(), roots: [...config.projectRoots, ...config.accessWatch.roots], ignore: [accessFile.state().path], signal }),
-        notify: (draft) => void sessions.pushHubNotification(draft),
-        intervalMs: config.accessWatch.intervalMinutes * 60_000,
-        log: (line) => logger.warn(line),
-      })
-    : undefined;
+  const accessWatch = wireAccessWatch({ config: config.accessWatch, projectRoots: config.projectRoots, db, file: accessFile, notify: (draft) => void sessions.pushHubNotification(draft), logWarn: (line) => logger.warn(line) });
   const player = wirePlayer({ config: config.player, dataDir, log: (level, message) => (level === "warn" ? logger.warn(message) : logger.info(message)) });
   // K7: recover sessions from JSONL + snapshots before accepting traffic.
   const recovery = await sessions.recoverAll();
