@@ -28,7 +28,7 @@
       "seconds": 13.5
     },
     {
-      "file": "apps/hub/test/modules/sessions/ws-history.test.ts",
+      "file": "apps/hub/test/features/sessions/ws-history.test.ts",
       "seconds": 12.5
     },
     {
@@ -36,7 +36,7 @@
       "seconds": 11.9
     },
     {
-      "file": "packages/core/test/modules/sessions/interrupted-session.integration.test.ts",
+      "file": "apps/hub/test/features/sessions/interrupted-session.integration.test.ts",
       "seconds": 10.6
     }
   ]
