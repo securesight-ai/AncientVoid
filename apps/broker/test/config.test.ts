@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseSecrets as hubParse } from "@ancientvoid/core";
+import { parseSecrets as hubParse } from "../../hub/src/features/access/domain/secrets-file.ts";
 import { parseRules, parseSecrets, readConfig } from "../src/config.ts";
 
 const valid = {

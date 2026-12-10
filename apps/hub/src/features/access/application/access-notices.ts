@@ -1,4 +1,5 @@
-import { detectAccessNeeds, secretGuard, type AccessNeed, type AccessState, type EmittedEvent, type SecretGuard } from "@ancientvoid/contracts";
+import { detectAccessNeeds, secretGuard, type AccessNeed, type EmittedEvent, type SecretGuard } from "@ancientvoid/contracts";
+import type { AccessStateSource } from "./ports.ts";
 
 /** Tools whose output is file content: it quotes error messages without having them. */
 const READS = /^(?:read|view|cat|open|read_?file|notebookread|view_image|grep|glob|search|find|list|ls|list_dir|codebase_search|file_search|rg|webfetch|web_?fetch|web_?search)$/i;
@@ -11,7 +12,7 @@ function strings(value: unknown, into: string[], depth = 0): string[] {
 }
 
 export interface AccessNoticesOptions {
-  file: { state(): AccessState };
+  file: AccessStateSource;
   /** Whether this session was already told about the entry (survives restarts). */
   told: (sessionId: string, kind: string, name: string) => boolean;
   guard?: SecretGuard;
