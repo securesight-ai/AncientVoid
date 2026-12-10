@@ -3,13 +3,13 @@ import { it } from "vitest";
 
 import { InferenceSnapshot as SnapshotSchema, InferenceSourceList as SourceListSchema } from "@ancientvoid/contracts";
 
-import { createInferenceTracker } from "../src/modules/inference/index.ts";
-import { anteilNormalisieren, num } from "../src/modules/inference/engine.ts";
-import { perfOf, percentile, summarize } from "../src/modules/inference/perf.ts";
-import { promReading } from "../src/modules/inference/prom-engines.ts";
-import { createRequestStore } from "../src/modules/inference/store.ts";
-import { assertStrataShape, strataReading } from "../src/modules/inference/strata.ts";
-import { assertPromShape } from "../src/modules/inference/prom-engines.ts";
+import { createInferenceTracker } from "../../../src/features/inference/application/tracker.ts";
+import { anteilNormalisieren, num } from "../../../src/features/inference/domain/engine.ts";
+import { perfOf, percentile, summarize } from "../../../src/features/inference/domain/perf.ts";
+import { promReading } from "../../../src/features/inference/domain/prom-engines.ts";
+import { createRequestStore } from "../../../src/features/inference/application/store.ts";
+import { assertStrataShape, strataReading } from "../../../src/features/inference/domain/strata.ts";
+import { assertPromShape } from "../../../src/features/inference/domain/prom-engines.ts";
 
 // --- Strata: JSON-Snapshot der gesprächigsten Quelle -----------------------
 

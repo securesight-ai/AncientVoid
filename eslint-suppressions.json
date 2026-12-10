@@ -64,11 +64,6 @@
       "count": 2
     }
   },
-  "apps/hub/src/features/inference/presentation/inference.routes.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
   "apps/hub/src/features/media/presentation/media.routes.ts": {
     "no-restricted-imports": {
       "count": 2

@@ -1,10 +1,10 @@
 import type { InferenceApi, InferenceEngineKind, InferenceSnapshot, InferenceSourceEntry, InferenceSourceList } from "@ancientvoid/contracts";
-import { type EngineReading, type RequestRecord } from "./engine.ts";
-import { assertPromShape, promReading } from "./prom-engines.ts";
-import type { DeltaBook } from "./prom.ts";
-import { assertStrataShape, strataReading } from "./strata.ts";
+import { type EngineReading, type RequestRecord } from "../domain/engine.ts";
+import { assertPromShape, promReading } from "../domain/prom-engines.ts";
+import type { DeltaBook } from "../domain/prom.ts";
+import { assertStrataShape, strataReading } from "../domain/strata.ts";
 import { createRequestStore, type RequestStore } from "./store.ts";
-import { perfOf } from "./perf.ts";
+import { perfOf } from "../domain/perf.ts";
 
 /**
  * EPIC-P79 T79.2: Tracker — pollt die konfigurierten Engines, hält den

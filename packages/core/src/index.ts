@@ -4,4 +4,3 @@ export * from "./modules/workspace/index.ts";
 export * from "./modules/sessions/index.ts";
 export * from "./modules/fabric/index.ts";
 export * from "./modules/devices/index.ts";
-export * from "./modules/inference/index.ts";

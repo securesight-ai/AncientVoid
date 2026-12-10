@@ -1,5 +1,3 @@
-import { homedir } from "node:os";
-import { readFile as readFileFs } from "node:fs/promises";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
@@ -12,15 +10,7 @@ import {
   type InferenceSourceList,
   type InferenceGateSnapshot,
 } from "@ancientvoid/contracts";
-import type { SettingsStore } from "@ancientvoid/core";
-import type { Pforte } from "@ancientvoid/core";
-import type { RouteContext } from "../../../route-context.ts";
-
-/** Wie tts.routes: Key nur aus der Datei, nie im State oder Log. */
-async function bearerFromFile(file: string | null, readFile: (p: string) => Promise<string | null>): Promise<string | null> {
-  const key = file ? (await readFile(file.replace(/^~(?=\/)/, homedir())))?.trim() : null;
-  return key ? key : null;
-}
+import type { InferenceGateView, InferenceKeyReader, InferenceSettings, InferenceSources } from "../application/ports.ts";
 
 const SnapshotQuery = z.object({
   id: z.string().min(1).max(80),
@@ -28,9 +18,24 @@ const SnapshotQuery = z.object({
   fenster: z.coerce.number().min(0.25).max(720).optional(),
 });
 
-export function registerInferenceRoutes(app: FastifyInstance, ctx: RouteContext): void {
+export interface InferenceRouteDeps {
+  tracker: InferenceSources | null;
+  settings: InferenceSettings | null;
+  pforte: InferenceGateView | null;
+  fetch: typeof fetch;
+  /** Wie tts.routes: Key nur aus der Datei, nie im State oder Log. */
+  readKey: InferenceKeyReader;
+}
+
+/** Quellen und Momentaufnahme gibt es immer; Pfortenlage, Anbindung und Frage nur mit Einstellungen. */
+export function registerInferenceRoutes(app: FastifyInstance, deps: InferenceRouteDeps): void {
+  registerInferenceTempoRoutes(app, deps.tracker);
+  if (deps.settings) registerInferenceModelRoutes(app, { settings: deps.settings, fetch: deps.fetch, readKey: deps.readKey, pforte: deps.pforte });
+}
+
+function registerInferenceTempoRoutes(app: FastifyInstance, inference: InferenceSources | null): void {
   app.get("/api/inference/sources", async (): Promise<InferenceSourceList> => {
-    const tracker = ctx.deps.inference;
+    const tracker = inference;
     if (!tracker) {
       return { generatedAt: new Date().toISOString(), fensterH: 0, schwelleGelesen: 0, quellen: [] };
     }
@@ -41,9 +46,9 @@ export function registerInferenceRoutes(app: FastifyInstance, ctx: RouteContext)
     const parsed = SnapshotQuery.safeParse(req.query ?? {});
     if (!parsed.success) {
       reply.code(400);
-      return { error: `id (und optional fenster 0,25…720) fehlt oder ist ungültig: ${parsed.error.issues.map((i) => i.message).join("; ")}`, verfuegbare: ctx.deps.inference?.sources().quellen.map((q) => q.id) ?? [] };
+      return { error: `id (und optional fenster 0,25…720) fehlt oder ist ungültig: ${parsed.error.issues.map((i) => i.message).join("; ")}`, verfuegbare: inference?.sources().quellen.map((q) => q.id) ?? [] };
     }
-    const tracker = ctx.deps.inference;
+    const tracker = inference;
     if (!tracker) {
       reply.code(503);
       return { error: "inference ist nicht konfiguriert (Abschnitt `inference.engines`)", verfuegbare: [] };
@@ -63,9 +68,8 @@ export function registerInferenceRoutes(app: FastifyInstance, ctx: RouteContext)
  * SettingsStore (runtime änderbar), der Schlüssel nur als Dateireferenz
  * (ADR-0011). Fragen sind kurze REST-Antworten, keine Events (K5).
  */
-export function registerInferenceModelRoutes(app: FastifyInstance, deps: { settings: SettingsStore; fetch?: typeof fetch; readFile?: (p: string) => Promise<string | null>; pforte?: Pforte }): void {
-  const doFetch = deps.fetch ?? fetch;
-  const readFile = deps.readFile ?? (async (p) => await readFileFs(p, "utf8").catch(() => null));
+function registerInferenceModelRoutes(app: FastifyInstance, deps: { settings: InferenceSettings; fetch: typeof fetch; readKey: InferenceKeyReader; pforte: InferenceGateView | null }): void {
+  const doFetch = deps.fetch;
   const view = () => deps.settings.inferenceModelView();
 
   // BUG-0272 (ADR-0116): die Pfortenlage — wer hält einen Modell-Endpoint, wer
@@ -87,7 +91,7 @@ export function registerInferenceModelRoutes(app: FastifyInstance, deps: { setti
     let probe: { ok: boolean; detail?: string };
     try {
       const res = await doFetch(new URL("models", `${v.url.replace(/\/$/, "")}/`).href, {
-        headers: { ...(v.apiKeyFile ? { authorization: `Bearer ${await bearerFromFile(v.apiKeyFile, readFile) ?? ""}` } : {}) },
+        headers: { ...(v.apiKeyFile ? { authorization: `Bearer ${await deps.readKey(v.apiKeyFile) ?? ""}` } : {}) },
         signal: AbortSignal.timeout(2_000),
       });
       probe = res.ok ? { ok: true } : { ok: false, detail: `HTTP ${res.status}` };
@@ -102,9 +106,9 @@ export function registerInferenceModelRoutes(app: FastifyInstance, deps: { setti
     const body = InferenceModelSettingsPatch.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "Ungültige Inferenz-Anbindung (url, model, apiKeyFile)" });
     const p = body.data;
-    if (p.url !== undefined) deps.settings!.set("inference.model.url", p.url);
-    if (p.model !== undefined) deps.settings!.set("inference.model.id", p.model);
-    if (p.apiKeyFile !== undefined) deps.settings!.set("inference.model.keyFile", p.apiKeyFile);
+    if (p.url !== undefined) deps.settings.set("inference.model.url", p.url);
+    if (p.model !== undefined) deps.settings.set("inference.model.id", p.model);
+    if (p.apiKeyFile !== undefined) deps.settings.set("inference.model.keyFile", p.apiKeyFile);
     return { inference: view() };
   });
 
@@ -115,7 +119,7 @@ export function registerInferenceModelRoutes(app: FastifyInstance, deps: { setti
     if (!body.success) return reply.code(400).send({ error: `Ungültige Frage (1…4000 Zeichen).` });
     const started = Date.now();
     try {
-      const auth = await bearerFromFile(v.apiKeyFile, readFile);
+      const auth = await deps.readKey(v.apiKeyFile);
       const res = await doFetch(new URL("chat/completions", `${v.url.replace(/\/$/, "")}/`).href, {
         method: "POST",
         headers: { "content-type": "application/json", ...(auth ? { authorization: `Bearer ${auth}` } : {}) },

@@ -34,7 +34,7 @@ export interface PforteGesuch {
   readonly maxToken: number | null;
 }
 
-export interface PforteEreignis {
+interface PforteEreignis {
   readonly art: InferencePforteEvent;
   readonly endpoint: string;
   readonly inhaber: string;

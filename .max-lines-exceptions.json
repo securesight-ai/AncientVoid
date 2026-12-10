@@ -268,7 +268,7 @@
     "lines": 1316
   },
   {
-    "path": "packages/core/src/modules/inference/pforte.ts",
+    "path": "apps/hub/src/features/inference/application/pforte.ts",
     "lines": 432
   },
   {
@@ -308,7 +308,7 @@
     "lines": 785
   },
   {
-    "path": "packages/core/test/inference.test.ts",
+    "path": "apps/hub/test/features/inference/inference.test.ts",
     "lines": 437
   },
   {
