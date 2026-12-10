@@ -1,9 +1,8 @@
-import { readFile, stat } from "node:fs/promises";
-import { extname, join } from "node:path";
 import type { Diagnostic, GraphDiagFile, GraphDiagSource } from "@ancientvoid/contracts";
+import type { GraphIo } from "./ports.ts";
 
 /**
- * EPIC-P106 T106.43: der Projekt-Prüfer kommt von **außen**. `graph` in core kennt das Feature
+ * EPIC-P106 T106.43: der Projekt-Prüfer kommt von **außen**. `graph` kennt das Feature
  * `diagnostics` nicht (und dürfte es nicht) — die Composition/hub-Routen hängen die Funktion durch.
  * Ohne Provider meldet der Bericht `not_configured`, niemals „0 Fehler“.
  */
@@ -16,15 +15,23 @@ export type TscProvider = (
 const JSON_MAX_BYTES = 8 * 1024 * 1024;
 const TS_EXT: Record<string, true> = { ".ts": true, ".tsx": true, ".mts": true, ".cts": true, ".js": true, ".jsx": true, ".mjs": true, ".cjs": true };
 
+const absOf = (root: string, rel: string): string => (rel === "" ? root : `${root}/${rel}`);
+const extOf = (path: string): string => {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  return name.includes(".") ? name.slice(name.lastIndexOf(".")) : "";
+};
+
 /**
  * EPIC-P48 (ADR-0062 §4): Diagnose-Überlagerung für den Graph — JSON-Syntax überall,
  * tsc einmal pro tsconfig mit Trust-Gate wie P46. Zustände ehrlich, nie „0 Fehler“
  * ohne gelaufenen Provider; Lint ist nicht eingebunden und wird nicht behauptet.
+ * I/O über `GraphIo` (T106.71-Nachzug) — kein `node:*` in application.
  */
 export async function diagnoseGraph(
   root: string,
   paths: readonly string[],
   opts: { trusted: boolean; tsc?: TscProvider },
+  io: GraphIo,
 ): Promise<{ sources: GraphDiagSource[]; byFile: GraphDiagFile[] }> {
   const sources: GraphDiagSource[] = [];
   const byFile = new Map<string, GraphDiagFile>();
@@ -39,7 +46,7 @@ export async function diagnoseGraph(
   };
 
   const jsonPaths = paths.filter((p) => {
-    const e = extname(p).toLowerCase();
+    const e = extOf(p).toLowerCase();
     return e === ".json" || e === ".ipynb";
   });
   if (jsonPaths.length > 0) {
@@ -47,11 +54,11 @@ export async function diagnoseGraph(
     const notes: string[] = [];
     for (const p of jsonPaths) {
       try {
-        if ((await stat(join(root, p))).size > JSON_MAX_BYTES) {
+        if ((await io.statSize(absOf(root, p))) > JSON_MAX_BYTES) {
           notes.push(`${p} > 8 MiB`);
           continue;
         }
-        JSON.parse(await readFile(join(root, p), "utf8"));
+        JSON.parse(await io.readFile(absOf(root, p)));
       } catch (err) {
         if (err instanceof SyntaxError) {
           failed++;
@@ -64,7 +71,7 @@ export async function diagnoseGraph(
     sources.push({ name: "JSON.parse", state: failed > 0 ? "errors" : "ok", detail: notes.length > 0 ? notes.slice(0, 5).join(" · ") : null });
   }
 
-  const tsPaths = paths.filter((p) => extname(p).toLowerCase() in TS_EXT);
+  const tsPaths = paths.filter((p) => extOf(p).toLowerCase() in TS_EXT);
   if (tsPaths.length > 0) {
     const tsconfigs = paths.filter((p) => {
       const name = p.slice(p.lastIndexOf("/") + 1);

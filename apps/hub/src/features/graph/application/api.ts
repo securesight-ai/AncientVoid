@@ -1,16 +1,21 @@
+import type { GraphDiagFile, GraphDiagSource, GraphReport } from "@ancientvoid/contracts";
+import type { TscProvider } from "./diagnose.ts";
 import type { ProjectPathGuard } from "./ports.ts";
+import type { GraphScanOptions } from "./scan.ts";
 
 /**
- * EPIC-P106 T106.75: öffentliche Tür des graph-Features. Datei-Graph und
- * Projekt-Prüfer sind reine Verfahren ohne Instanzen; der einzige Hafen ist die
- * Pfadprüfung des Workspace. Verbraucher sind die Routen **desselben** Features
- * (`presentation/graph.routes.ts`) und die Composition. Andere Features dürften
- * hier nicht hereingreifen (D1) — sie müssten über `RouteContext` erschlossen werden.
+ * EPIC-P106 T106.75 / T106.71-Nachzug: öffentliche Tür des graph-Features.
+ * Scan und Diagnose sind Verfahren hinter gebundenen Häfen (`GraphIo` in
+ * infrastructure); die Routen desselben Features und die Composition erreichen
+ * sie über `GraphApi`. Andere Features dürften hier nicht hereingreifen (D1).
  */
-export { buildFileGraph } from "./scan.ts";
-export { diagnoseGraph } from "./diagnose.ts";
-
 export interface GraphApi {
   /** Darf dieser Projektpfad betreten werden (Wurzeln aus der Konfiguration)? */
   isPathAllowed: ProjectPathGuard;
+  buildFileGraph(root: string, opts?: GraphScanOptions): Promise<GraphReport>;
+  diagnoseGraph(
+    root: string,
+    paths: readonly string[],
+    opts: { trusted: boolean; tsc?: TscProvider },
+  ): Promise<{ sources: GraphDiagSource[]; byFile: GraphDiagFile[] }>;
 }
