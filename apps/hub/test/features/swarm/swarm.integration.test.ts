@@ -9,7 +9,7 @@ import { EventStore, AdapterRegistry, HubDatabase, WorktreeManager } from "@anci
 import { createAdapter as createDummyAdapter } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -49,7 +49,7 @@ describe("swarm routes (integration, EPIC-P40/P60/P83)", () => {
                                         });
     await sessions.recoverAll();
     const tokens = new TokenService(db);
-    const built = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
+    const built = await createHubApp({ session: sessions, sessionsFeature: bindSessionsFeature(sessions),
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

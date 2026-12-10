@@ -9,7 +9,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -47,7 +47,7 @@ describe("device routes (EPIC-P42)", () => {
                                   });
     // Kein SDK: capabilities bleiben ehrlich „nicht bereit“, die Routen melden 503 mit Grund.
     const devices = new DeviceService({ dataDir: join(dir, "data"), sdkRoot: join(dir, "gibts-nicht-sdk"), kvmPath: join(dir, "kein-kvm") });
-    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, devices, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data") });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, devices, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data") });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
     const created = await sessions.create({ adapter: "dummy", project });
@@ -62,7 +62,7 @@ describe("device routes (EPIC-P42)", () => {
 
   it("alle Routen verlangen Auth; ohne Dienst antwortet /api/devices 501", async () => {
     // Die „nackte“ App braucht nur eine eigene (leere) Datenbank für die Auth-Verkabelung.
-    const bare = await createHubApp({ db: new HubDatabase(":memory:"),  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data-bare") });
+    const bare = await createHubApp({ db: new HubDatabase(":memory:"),  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data-bare") });
     expect((await bare.inject({ method: "GET", url: "/api/devices" })).statusCode).toBe(401); // Auth zuerst
     expect((await bare.inject({ method: "GET", url: "/api/devices", headers: { authorization: `Bearer ${human}` } })).statusCode).toBe(501); // ehrliche Abschaltung
     await bare.close();

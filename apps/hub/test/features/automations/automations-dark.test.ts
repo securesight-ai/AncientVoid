@@ -13,7 +13,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
 import { createHubAutomationService } from "../../../src/features/automations/presentation/automations-service.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -67,7 +67,7 @@ describe("Routen: Dark-Automationen verwaltet nur ein Mensch", () => {
     for (const [name, label] of [["human", "handy"], ["fleet", "fleet:home"], ["agent", "agent:mcp"], ["automation", "automation:x"]] as const) auth[name] = { authorization: `Bearer ${tokens.issue(label).token}` };
     const automations = new AutomationService({ root: join(dir, "automations"), hostId: "host-test", launcher: { launch: async () => ({ ok: true }) }, prechecker: { run: async () => null } });
     const darkFactory = new DarkFactory({ root: join(dir, "dark"), configPath: join(dir, "hub.config.json"), sessionState: () => "alive" });
-    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, automations, darkFactory });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, automations, darkFactory });
   });
   afterAll(async () => {
     await app.close().catch(() => undefined);

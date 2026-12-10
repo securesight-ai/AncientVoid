@@ -10,7 +10,7 @@ import type { SessionManager } from "@ancientvoid/core";
 import { EventStore, HubDatabase, AdapterRegistry, WorktreeManager } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -78,7 +78,7 @@ describe("main-sync session routes", () => {
                                     workers: new ProcessRunner(),
                                     workplace: new WorktreeManager(join(dir, "wt")),
                                   });
-    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:cli").token;
     const record = await sessions.create({ adapter: "idle", project: repo, prompt: "arbeite" }, "pc");

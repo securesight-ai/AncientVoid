@@ -1,9 +1,9 @@
 import type { FastifyInstance } from "fastify";
-import { discoverProjects } from "@ancientvoid/core";
+import type { WorkspaceProjectsApi } from "../application/api.ts";
 import type { RouteContext } from "../../../route-context.ts";
 import { registerWorkspaceProxyRoutes } from "./workspace-proxy.ts";
 
-export function registerWorkspaceRoutes(app: FastifyInstance, ctx: RouteContext): void {
+export function registerWorkspaceRoutes(app: FastifyInstance, ctx: RouteContext, projects: Pick<WorkspaceProjectsApi, "discoverProjects">): void {
   const { projectRoots, deps } = ctx;
 
   app.get("/api/projects", async () => {
@@ -11,11 +11,11 @@ export function registerWorkspaceRoutes(app: FastifyInstance, ctx: RouteContext)
     // cloned after the hub started should show up without a restart.
     // Startup-time readability warnings are logged once in createHubApp();
     // this response carries them again so a client can surface them too.
-    const { projects, warnings } = await discoverProjects(projectRoots);
+    const { projects: list, warnings } = await projects.discoverProjects(projectRoots);
     // BUG-0173: „keine Projekte" ist zwei verschiedene Lagen — Wurzeln gar nicht
     // gesetzt, oder Wurzeln gesetzt aber kein Git-Repo darin. Das Interface darf
     // daraus keine Sackgasse bauen.
-    return { projects, warnings, rootsConfigured: projectRoots.length > 0, roots: projectRoots };
+    return { projects: list, warnings, rootsConfigured: projectRoots.length > 0, roots: projectRoots };
   });
 
   // EPIC-P29 T29.6: Workspace-Status/Logs/Retry — die K7-Projektion aus

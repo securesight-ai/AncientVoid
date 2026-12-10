@@ -1,5 +1,5 @@
 /** Public API of this module (ADR-0020). Other modules import only from here. */
-export { discoverProjects, isProjectPathAllowed, ensureProjectDir, createProject, type DiscoveredProject, type ProjectDiscoveryResult, type CreateProjectResult } from "./projects.ts";
+/** EPIC-P106 T106.41 PR1: projects.ts → apps/hub/src/features/workspace (kein Core-Export mehr). */
 export { WorktreeManager, type WorktreeBaseChoice } from "./worktree.ts";
 export { MainSyncSettingsService, type MainSyncKV } from "./main-sync-settings.ts";
 export { MainSyncEngine, MAIN_SYNC_MERGE_MESSAGE, type MainSyncMeasure, type MainSyncDryRun, type MainSyncApplyOutcome } from "./main-sync-engine.ts";

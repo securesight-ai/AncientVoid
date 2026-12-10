@@ -17,7 +17,7 @@ import { join } from "node:path";
 import {AdapterRegistry, DesktopService, EventStore, HubDatabase, OperationStore, SessionManager} from "../packages/core/src/index.ts";
 import { ProcessRunner } from "../packages/workers/src/index.ts";
 import { createHubApp } from "../apps/hub/src/app.ts";
-import { createSessionsFeature } from "../apps/hub/src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../apps/hub/src/composition/sessions.ts";
 import { Companion, SwayBackend, WtypeInput, atspiRole, exec } from "../apps/companion/src/companion.ts";
 import { sendControl, serveControl } from "../apps/companion/src/control.ts";
 import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
@@ -126,7 +126,7 @@ const sessions = new SessionManager({ collaborators: createSessionCollaborators(
                                       adapters: registry,
                                       workers: new ProcessRunner(),
                                     });
-const app = await createHubApp({ db, session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: new DesktopService(db) });
+const app = await createHubApp({ db, session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: new DesktopService(db) });
 app.log.level = "warn";
 await app.listen({ port: 0, host: "127.0.0.1" });
 const hub = `http://127.0.0.1:${app.server.address().port}`;

@@ -6,7 +6,7 @@ import { accessInventoryPath, accessPath, accessScanPath, AccessInventory, Acces
 import { AccessFile, AccessWatch, AdapterRegistry, EventStore, HubDatabase, scanAccess } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -23,7 +23,7 @@ it("nennt Pfad und Namen, nie Werte, und nur mit Token (EPIC-P97 AC-P97-1)", asy
   const registry = new AdapterRegistry();
   const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   const tokens = new TokenService(db);
-  const base = { db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, store, auth: { tokens, enforceTailnetIdentity: false } };
+  const base = { db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, store, auth: { tokens, enforceTailnetIdentity: false } };
   const app = await createHubApp({ ...base, access });
   const bare = await createHubApp(base);
   try {
@@ -54,7 +54,7 @@ it("führt die Überwachung auf Zuruf aus und meldet ohne Session (EPIC-P97 AC-P
   const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   const tokens = new TokenService(db);
   const accessWatch = new AccessWatch({ db, scan: () => scanAccess({ home: join(dir, "home"), roots: [join(dir, "projects")] }), notify: (draft) => void sessions.pushHubNotification(draft) });
-  const base = { db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, store, auth: { tokens, enforceTailnetIdentity: false } };
+  const base = { db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, store, auth: { tokens, enforceTailnetIdentity: false } };
   const app = await createHubApp({ ...base, accessWatch });
   const bare = await createHubApp(base);
   try {

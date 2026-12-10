@@ -7,7 +7,7 @@ import type { SessionManager } from "@ancientvoid/core";
 import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../src/app.ts";
-import { createSessionsFeature } from "../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../src/features/identity/infrastructure/tokens.ts";
 
@@ -36,7 +36,7 @@ describe("examples/openai-compat im Hub (BUG-0131, BUG-0144)", () => {
     sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     auth = { authorization: `Bearer ${tokens.issue("test-device").token}` };
-    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, store });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, store });
   });
 
   afterAll(async () => {

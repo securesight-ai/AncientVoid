@@ -25,7 +25,6 @@ import type { DiagnosticsApi, ProjectTrustPort } from "./features/diagnostics/ap
 import type { PlannerModelConfig } from "./features/commands/application/model.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
-import { discoverProjects } from "@ancientvoid/core";
 import type { AccessState, HubMetrics, DiscoverySource } from "@ancientvoid/contracts";
 import { REDACT_LOG_KEYS, DEFAULT_HOST_ID } from "@ancientvoid/contracts";
 import type { WebAuthnConfig } from "./features/identity/presentation/webauthn.ts";
@@ -33,6 +32,7 @@ import type { TokenServiceApi, WebAuthnStoreApi } from "./features/identity/appl
 import { authHook, extractToken, type AuthOptions } from "./platform/auth.ts";
 import { createRouteContext, type CollectHealthInput, type HealthStorePort, type RouteContext } from "./route-context.ts";
 import { wireObservability } from "./composition/observability.ts";
+import { wireWorkspace } from "./composition/workspace.ts";
 import { registerRoutes } from "./routes.ts";
 import type { PcLiveLookup } from "./features/sessions/application/ports.ts";
 import type { ClaudeLiveApi } from "./features/discovery/application/api.ts";
@@ -281,11 +281,12 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   }
 
   const projectRoots = deps.projectRoots ?? [];
+  const workspace = wireWorkspace();
   if (projectRoots.length > 0) {
     // BUG-0009's lesson applied here too: a misconfigured root must not
     // silently degrade to an empty project list — warn at startup, once,
     // with the exact path that failed.
-    const { warnings } = await discoverProjects(projectRoots);
+    const { warnings } = await workspace.api.discoverProjects(projectRoots);
     for (const w of warnings) app.log.warn(w);
   }
   const fleet = wireFleet({ db: deps.db, tokens: deps.tokens, ...(deps.fleet ? { api: deps.fleet } : {}) });
@@ -300,9 +301,11 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
       ? wireKnowledge({ settings: deps.settings, approvals: deps.approvals, operations: deps.operations }).api
       : undefined);
   const routeDeps = { ...deps, ...(knowledge ? { knowledge } : {}), probeRunner: createHarnessFeature(deps.probeRunner ? { probeRunner: deps.probeRunner } : {}).probeRunner, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
-  registerRoutes(app, routeDeps);
+  const routeCtx = createRouteContext(routeDeps);
+  registerRoutes(app, routeDeps, workspace.api);
+  workspace.registerProjectRoutes(app, routeCtx);
   if (deps.sessionsFeature) {
-    deps.sessionsFeature.registerRoutes(app, createRouteContext(routeDeps), deps.claudeLive ? { pcLive: deps.claudeLive } : {});
+    deps.sessionsFeature.registerRoutes(app, routeCtx, deps.claudeLive ? { pcLive: deps.claudeLive } : {});
   }
   wireVcs().registerRoutes(app, createRouteContext(routeDeps));
   wireGitGraph().registerRoutes(app, createRouteContext(routeDeps));
@@ -346,7 +349,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   if (deps.desktop) registerDesktopRoutes(app, { desktop: deps.desktop, tokens: deps.tokens });
   if (deps.media) registerMediaRoutes(app, { ...deps.media, settings: deps.settings });
   if (deps.player) registerPlayerRoutes(app, deps.player);
-  registerSttRoutes(app, deps.stt, async () => (await discoverProjects(projectRoots)).projects.map((p) => p.path));
+  registerSttRoutes(app, deps.stt, async () => (await workspace.api.discoverProjects(projectRoots)).projects.map((p) => p.path));
   if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, ...(deps.ttsFetch ? { fetch: deps.ttsFetch } : {}) });
   if (deps.settings) registerInferenceModelRoutes(app, { settings: deps.settings, ...(deps.inferenceFetch ? { fetch: deps.inferenceFetch } : {}), ...(deps.inferenzPforte ? { pforte: deps.inferenzPforte } : {}) });
   registerTerminalRoutes(app, deps.terminals ?? []);

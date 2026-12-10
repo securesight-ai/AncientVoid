@@ -10,7 +10,7 @@ import { MediaJobs } from "../../../src/features/media/application/jobs.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { extractText } from "@ancientvoid/core";
@@ -47,7 +47,7 @@ describe("media routes (T10.5.1/T10.5.6)", () => {
                                   });
     const stt = (async () => new Response(JSON.stringify({ segments: [{ start: 6.1, end: 9, text: "Tests mit npm." }] }), { status: 200 })) as unknown as typeof fetch;
     media = new MediaJobs(db, { dir: join(dir, "media"), attachments, stt: { url: "http://127.0.0.1:1/inference", fetch: stt }, limits: { maxBytes: 200_000 } });
-    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals: new ApprovalService(db), attachments, settings, auth: { tokens, enforceTailnetIdentity: false }, media: { media, capabilities: { stt: true, summary: false, vision: false } } });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, approvals: new ApprovalService(db), attachments, settings, auth: { tokens, enforceTailnetIdentity: false }, media: { media, capabilities: { stt: true, summary: false, vision: false } } });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
   });

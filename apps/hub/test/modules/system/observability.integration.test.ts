@@ -8,7 +8,7 @@ import { EventStore, HubDatabase, AdapterRegistry, InMemoryMetrics } from "@anci
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/app.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -40,7 +40,7 @@ describe("observability endpoints (T4.5-4 / AC-P4.5-2)", () => {
                                   });
     const tokens = new TokenService(db);
     token = tokens.issue("obs-device").token;
-    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
+    app = await createHubApp({ session: sessions, sessionsFeature: bindSessionsFeature(sessions),
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -115,7 +115,7 @@ describe("ready 503 when a check is red (T4.5-4)", () => {
         throw new Error("disk full");
       },
     };
-    const app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
+    const app = await createHubApp({ session: sessions, sessionsFeature: bindSessionsFeature(sessions),
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

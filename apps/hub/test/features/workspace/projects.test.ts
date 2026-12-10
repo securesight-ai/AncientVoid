@@ -2,8 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { stat, mkdtemp, mkdir, writeFile, symlink, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { discoverProjects, ensureProjectDir, isProjectPathAllowed } from "../../../src/modules/workspace/projects.ts";
-import { pathStyle } from "../../../src/platform/paths.ts";
+import { discoverProjects, ensureProjectDir, isProjectPathAllowed, pathStyle } from "../../../src/features/workspace/infrastructure/projects.ts";
 
 /**
  * Windows ohne Entwicklermodus erlaubt keine Symlinks (EPERM). Die

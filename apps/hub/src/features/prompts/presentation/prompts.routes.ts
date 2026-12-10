@@ -1,12 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import { PromptEnhancerSettings, promptEnhancerSettingsPath } from "@ancientvoid/contracts";
-import { isProjectPathAllowed } from "@ancientvoid/core";
 import { enhanceFlavorFor, enhancePrompt, rewriteWithChain, RewriteFailed, type LocalRewriteModel } from "./enhance.ts";
 import { projectContext } from "./project-context.ts";
 import { repoFacts } from "./repo-facts.ts";
 import { applyVerdict, judgeRecommendation } from "./skill-judge.ts";
 import { appendOptimizerFeedback } from "./optimizer-feedback.ts";
 import { z } from "zod";
+import type { ProjectPathGuard } from "../../../platform/project-target.ts";
 import type { RouteContext } from "../../../route-context.ts";
 
 const EnhancePromptBody = z.object({
@@ -54,7 +54,12 @@ const ARTIFACT_ERRORS: Record<string, number> = {
 };
 
 /** Prompt enhancer, optimizer feedback, skills and recommendations (T1.5, T3.9, T5.10, EPIC-P68). */
-export function registerPromptsRoutes(app: FastifyInstance, ctx: RouteContext): void {
+export function registerPromptsRoutes(
+  app: FastifyInstance,
+  ctx: RouteContext,
+  projectPolicy: { isProjectPathAllowed: ProjectPathGuard },
+): void {
+  const { isProjectPathAllowed } = projectPolicy;
   const { deps, projectRoots, skillsFor } = ctx;
   // EPIC-P68 (ADR-0089): same local model as text commands (T9.2), with
   // its own budget — the planner's 12s timeout is for one JSON intent.

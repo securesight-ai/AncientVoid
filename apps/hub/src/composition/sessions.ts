@@ -35,6 +35,7 @@ import {
   sessionAuthFrom,
   type SessionAuth,
 } from "../shared/session/index.ts";
+import { workspaceProjects } from "./workspace.ts";
 
 export interface WireSessionsInput {
   /** Das geteilte Operations-Protokoll (EPIC-P106 T106.46, Weg B1). */
@@ -115,7 +116,20 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
 
   // onDecision → applyApprovedSteer verdrahtet createHubApp (auch Tests ohne wireSessions).
 
-  return { api, feature: createSessionsFeature({ api }), operations };
+  return { api, feature: bindSessionsFeature(api), operations };
+}
+
+/**
+ * EPIC-P106 T106.41: Sessions-HTTP mit gebundener workspace-Pfadprüfung.
+ * Tests/Messläufe, die bisher `createSessionsFeature({ api })` riefen.
+ */
+export function bindSessionsFeature(api: SessionsService): SessionsFeature {
+  const projects = workspaceProjects();
+  return createSessionsFeature({
+    api,
+    isProjectPathAllowed: projects.isProjectPathAllowed,
+    ensureProjectDir: projects.ensureProjectDir,
+  });
 }
 
 /** T101.21: Auth-Port (E2) aus TokenService. */

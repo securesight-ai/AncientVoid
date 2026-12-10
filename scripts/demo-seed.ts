@@ -26,7 +26,7 @@ import { FleetStore } from "../apps/hub/src/features/fleet/infrastructure/fleet-
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../apps/hub/src/app.ts";
-import { createSessionsFeature } from "../apps/hub/src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../apps/hub/src/composition/sessions.ts";
 import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
 
 /** BUG-0183: `apps/pwa/dist` ist das Bündel, das ein laufender Hub am Handy servt.
@@ -151,7 +151,7 @@ async function main() {
   const fleet = new FleetStore(db, tokens);
   const attachments = wireAttachments({ db, dataDir: join(root, "attachments"), extractOptions: () => ({}) });
   const media = new MediaJobs(db, { dir: join(root, "media"), attachments, log: () => undefined });
-  const app = await createHubApp({ db, session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "demo-hub", fleet, media: { media, capabilities: { stt: false, summary: false, vision: false } }, pwaDir: pwaDistDir() });
+  const app = await createHubApp({ db, session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "demo-hub", fleet, media: { media, capabilities: { stt: false, summary: false, vision: false } }, pwaDir: pwaDistDir() });
 
 
   await seedDemoHub(app, token, fleet, sessions, workspace);

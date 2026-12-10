@@ -1,32 +1,42 @@
-import { mkdir, readdir, readFile, realpath, stat } from "node:fs/promises";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import { nearestExistingAncestor, pathStyle, pathWithin } from "../../platform/index.ts";
+import { lstat, mkdir, readdir, readFile, realpath, stat } from "node:fs/promises";
+import { dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from "node:path";
+import type { CreateProjectResult, DiscoveredProject, ProjectDiscoveryResult } from "../application/api.ts";
 
 /**
- * T1.5-4: project auto-discovery. A "project" is any immediate
- * subdirectory (depth 1, no recursion) of a configured `projectRoots`
- * entry that contains a `.git` (dir for a normal clone, file for a git
- * worktree — `stat` doesn't care which).
+ * EPIC-P106 T106.41 (PR 1/3): Projekte finden/anlegen und Pfadprüfung.
+ * Pfad-Hilfen (BUG-0175 / BUG-0171) sind hier Strukturkopie von
+ * `packages/core/src/platform/paths.ts` — Feature darf nicht `@ancientvoid/core`
+ * importieren (Regel 3); bis platform selbst umzieht bleibt die Kopie.
  */
-export interface DiscoveredProject {
-  /** Absolute path — this is exactly what SessionSpec.project expects, no
-   * separate opaque id/lookup layer (unlike ADR-0001's swarm
-   * allowlist_key, which solves a different transport's problem). */
-  path: string;
-  name: string;
-  /** Best-effort from .git/HEAD; null for a detached HEAD or unreadable .git. */
-  branch: string | null;
-  /** BUG-0172: false = Ordner ohne `.git`. Er wird trotzdem angeboten, weil
-   * lokales Arbeiten ohne Git kein Umweg über `git init` sein darf. */
-  isGit: boolean;
+
+type PathStyle = "win32" | "posix";
+
+function pathStyle(platform: NodeJS.Platform = process.platform): PathStyle {
+  return platform === "win32" ? "win32" : "posix";
 }
 
-export interface ProjectDiscoveryResult {
-  projects: DiscoveredProject[];
-  /** One entry per root that doesn't exist or isn't readable — never a
-   * silent empty result (BUG-0009's lesson: a misconfigured path fails
-   * loud, not quiet). */
-  warnings: string[];
+function pathWithin(child: string, parent: string, style: PathStyle = pathStyle()): boolean {
+  const impl = style === "win32" ? win32 : posix;
+  const rel = impl.relative(impl.resolve(parent), impl.resolve(child));
+  if (rel === "") return true;
+  if (impl.isAbsolute(rel)) return false;
+  return rel.split(impl.sep)[0] !== "..";
+}
+
+async function nearestExistingAncestor(target: string): Promise<string | null> {
+  let dir = resolve(target);
+  for (;;) {
+    try {
+      await lstat(dir);
+      return dir;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code !== "ENOENT" && code !== "ENOTDIR" && code !== "ENAMETOOLONG") return null;
+      const parent = dirname(dir);
+      if (parent === dir) return null;
+      dir = parent;
+    }
+  }
 }
 
 async function readBranch(projectPath: string): Promise<string | null> {
@@ -118,19 +128,6 @@ export async function isProjectPathAllowed(projectPath: string, roots: readonly 
 }
 
 /**
- * T-PJ1: create a new project (git init) inside a configured root.
- * Name is validated strictly (no path traversal, no reserved names) so a
- * client can never write outside projectRoots — same allowlist spirit as
- * isProjectPathAllowed. Idempotent: returns { created: false } if the dir
- * exists with a .git already.
- */
-export interface CreateProjectResult {
-  created: boolean;
-  project: DiscoveredProject;
-  warning?: string;
-}
-
-/**
  * BUG-0171: a session target inside an allowed root may not exist yet — the
  * user wants to start a session in a fresh folder and have AncientVoid create
  * it. Exactly one level is created (the leaf): a typo must not build a whole
@@ -204,3 +201,6 @@ export async function createProject(
   }
   return { created: true, project: { path: projectPath, name, branch: "main", isGit: true } };
 }
+
+/** Für Tests, die den Windows-Pfadstil brauchen (Spiegel zu core pathStyle). */
+export { pathStyle };
