@@ -318,7 +318,7 @@ Keine Loop-Aufgaben. Ein Mensch erledigt sie, hakt sie hier ab und schreibt
 `freigegeben:` in die Aufgabenzeile, die darauf wartet. Bis dahin endet ein
 Lauf dort mit „wartet auf Mensch“.
 
-- [ ] M1 — **Schutz für P106 und früher Merge nach `main`.** Zwei Stufen.
+- [x] M1 — **Schutz für P106 und früher Merge nach `main`.** Zwei Stufen.
   (a) Integrationsbranch: Ruleset `p106-integration` nur für
   `integration/p101-sauber`. PR-Pflicht, eine Freigabe, „Require review from
   Code Owners“, „Dismiss stale approvals“, „Require approval of the most
@@ -339,10 +339,29 @@ Lauf dort mit „wartet auf Mensch“.
   Integrationsbranch. Routine-PRs ohne CODEOWNERS-Pfad mergen weiter nach
   grünem `verify`. Nach Abschluss von P106 entfallen die P106-Einträge in
   CODEOWNERS. Dark-Läufe auf P106 mit Promotion `ask`. Wartet: T106.1 (B).
-- [ ] M2 — **Inventar und CI.** Beide PRs aus T106.1 sind gemergt und
+  **Erledigt, Stand 10.12.2026.** (a) Ruleset `p106-integration` aktiv seit
+  04.12.2026. (b) Früher Merge nach `main` am 05.12.2026 (#809); der Checker
+  #787 kam mit ihm, das Erstinventar #815 ging direkt nach `main`. Der Schutz
+  auf `main` gilt seit dem 08.12.2026 in der gelockerten Form (Beschluss beider
+  Maintainer, `docs/ci-runbook.md` § 4): `verify` bleibt Pflicht-Check, kein
+  Bypass, eine zweite Freigabe ist nicht mehr erzwungen. `p106-integration`
+  und `integration/p101-sauber` bleiben als strengerer Testzweig bestehen
+  (Runbook ebd.); der Testzweig ist vollständig in `main` enthalten.
+  AC-P106-1 gilt in der Form dieses Beschlusses. **Abgenommen von Jan am
+  10.12.2026** (im Auftrag durch Agent; Prüfung im PR).
+- [x] M2 — **Inventar und CI.** Beide PRs aus T106.1 sind gemergt und
   Kais Erstinventar ist gegen Tabelle 3.3 geprüft;
   `check:core-migration` in `verify` (`ci.yml`); #773 gemergt; für Dark-Läufe
   P105 T105.2 und T105.6 gemergt. Wartet: T106.4.
+  **Erfüllt für den Handarbeit-Pfad (3.7), Stand 10.12.2026.** #787 und #815
+  sind gemergt (05.12.2026). Das Erstinventar in #815 gleicht Tabelle 3.3
+  (48 Einträge, 48.455 Zeilen, 265 Testdateien, 1.854 Tests, 6.475 Prüfungen)
+  und ist dort von Jan freigegeben. `check:core-migration` fährt in `verify`
+  (`ci.yml`). #773 ist gemergt (04.12.2026). **Offen bleibt der
+  Dark-Loop-Teil:** In EPIC-P105 sind T105.2 und T105.6 nicht gemergt;
+  Dark-Läufe auf P106 bleiben bis dahin gesperrt, so schon Kais Freigabe vom
+  06.12.2026 in T106.4. **Abgenommen von Jan am 10.12.2026 für Handarbeit**
+  (im Auftrag durch Agent; Prüfung im PR).
 - [x] M3 — **Muster.** Die drei Piloten und das How-to sind gemergt; ein Mensch
   hat sie gegen Checkliste 3.6 gelesen. Wartet: erstes Modul nach den Piloten. **Freigegeben von Kai am 06.12.2026** (Piloten #822–#824, How-to #831).
 - [x] M4 — **Schnittpläne.** Je ein Schnittplan freigegeben für `devices`,
