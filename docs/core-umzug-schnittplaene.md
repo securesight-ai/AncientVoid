@@ -284,22 +284,26 @@ Fassade `application/api.ts` für die Routen.
 |---|---|---|
 | Abfragen, Ansicht, Suche | `application/session-queries.ts` 150, `session-row.ts` 202 | application (T106.61) |
 | Lebenszyklus (start, stop, archive, refresh) | `session-manager-lifecycle.ts` 1504, `application/session-lifecycle.ts` 129 | application, in drei bis vier Dateien geschnitten (T106.61) |
-| Steuerung (lenken, Eingaben, Queue) | `application/steer-session.ts`, `domain/session-queue.ts` 123, `session-queue.ts` 105 | application + domain; die Hülle mit `HubDatabase` nach infrastructure (T106.62) |
+| Steuerung (lenken, Eingaben, Queue) | `application/steer-session.ts`, `domain/session-queue.ts` 123, `session-queue.ts` 105 | application + domain; Queue-Hülle bleibt in application bis T106.64 (verdrahtung: Manager-Kette in core darf keine Feature-infrastructure importieren; T106.63 hat Repository/EventLog-Häfen gezogen) |
 | Freigaben und Werkzeuge | `approval-flow.ts` 307, `tool-permissions.ts` 190, `application/session-approvals.ts` | application (T106.62) |
 | Arbeitsplatz und Übergabe | `application/session-workplace.ts`, `application/workspace-ports.ts` 179, `domain/handover.ts` 108 | application (T106.62) |
 | Ereignisse, Aktivität, Unterbrechung | `application/session-events.ts` 99, `session-activity.ts` 88, `session-interruption.ts` 98 | application (T106.62) |
 | Wiederherstellung | `application/recover-sessions.ts`, `session-recovery.ts` 83, `application/index.ts` | application (T106.62) |
 | Reine Regeln | `domain/session-state.ts` 316, `domain/budget-guard.ts` 118, `domain/token-totals.ts` 114, `domain/session-title.ts` 22, `domain/clock.ts` | domain, unverändert (T106.60) |
-| persistierte Zustände | `infrastructure/sqlite-session-repository.ts` | infrastructure (T106.63) |
+| persistierte Zustände | `infrastructure/sqlite-session-repository.ts` | infrastructure (T106.63) — Composition injiziert; Kern-Barrel exportiert die Klasse nicht mehr |
+| Worker-/Adapter-Kontext | `makeContext` in `session-manager-runtime.ts` | bleibt in der Kette bis T106.64 (sonst core→infrastructure); Häfen `WorkerPort`/`AdapterPort`/`EventLog` sind T106.63 in der Feature-`ports.ts` |
 | **reine Re-Export-Hülsen** | `budget-guard.ts` 1, `token-totals.ts` 1, `session-state.ts` 34, `session-title.ts` 50 | löschen, Verbraucher direkt an die domain-Datei binden |
 
 **Häfen, die sessions aus `core/platform` braucht:** `HubDatabase` (Typ und Griff), `EventStore`,
 `Clock`, `IdFactory`, Logger. Nach Muster identity: die **eine** Hub-Datenbank bleibt in der
-Composition und kommt als Hafen; `EventStore` wird Hafen (emit/read). M5
-(`apps/hub/src/shared/logging`, Mensch) blockiert **nicht** diese Umzüge, sondern T106.65.
+Composition und kommt als Hafen (`SessionsDb`); `EventStore` ist Hafen `EventLog` (emit/read/replay)
+in `features/sessions/application/ports.ts` — die Klasse bleibt bis T106.65 in `core/platform`.
+M5 (`apps/hub/src/shared/logging`, Mensch) blockiert **nicht** diese Umzüge, sondern T106.65.
 **Tabellen:** sessions besitzt Tabellen (Session-Zeilen, Queues). Ihre Migrationen bleiben bis
 T106.65 in `core/platform/db.ts`; das Feature greift über den Db-Hafen zu (Übergangsregel
 3.6 Punkt 3).
+**Nachzug T106.64:** `sqlite-session-queue.ts` → infrastructure; `makeContext` (Worker-/Adapter-Bindung)
+mit der Kette in die Fläche; Kern-Hülsen löschen.
 
 **`RouteDeps` nach T106.64:** `session`, `sessionAuth` und `sessionsFeature` entfallen; die
 Routen bekommen `application/api.ts` über `wireSessions().registerRoutes(app, …)`. Andere

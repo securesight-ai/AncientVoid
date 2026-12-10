@@ -6,7 +6,7 @@ import type {
   PromptAttachment, ToolPermissionAnswer, ToolPermissionPoll, ToolPermissionRequest, SessionMetricsState, AdapterContext, BlobRef, EmittedEvent, EmittedStreamFrame, WsStreamFrames, HubLogger, HubMetrics, NormalizedEvent, SessionRecord, SessionSnapshot, SessionStatus, SteerInput, Ack, WorkerProcess, WorkerRunner, ReportingSink, DiscoverySource, DiscoveredSession, HubNotification, NotificationAction, PendingOperation, RunEstimate, TurnMetric, MainSyncSettings, AccessState
 } from "@ancientvoid/contracts";
 import { countMetrics, currentProviderFailureFromEvents, metricsState, isLoopAdapter, unsupportedResume, EmittedStreamFrame as StreamFrameSchema } from "@ancientvoid/contracts";
-import { redactEvent, type EventStore } from "../../platform/index.ts";
+import { redactEvent } from "../../platform/index.ts";
 import type { HubDatabase } from "../../platform/index.ts";
 import { ApprovalFlow, type AgentActionKind } from "./approval-flow.ts";
 import { BudgetGuard } from "./budget-guard.ts";
@@ -22,11 +22,10 @@ import {
   WRITER_LEASE_MS, type SteerMeta, type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, TURN_END_SETTLE_MS, activityOf, VALID_TRANSITIONS, DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS
 } from "./session-state.ts";
 import type {
-  AccessHinweise, AdapterPort, ArtifactSammler, GeheimnisGehalten, InferenzPforte, NotificationDraft, SessionCollaborators, SessionRepository, TitleModelConfig, TurnMesswerte, TurnZusammenfassung
+  AccessHinweise, AdapterPort, ArtifactSammler, EventLog, GeheimnisGehalten, InferenzPforte, NotificationDraft, SessionCollaborators, SessionRepository, TitleModelConfig, TurnMesswerte, TurnZusammenfassung
 } from "./application/ports.ts";
 import type { ApprovalGate, CheckoutLeases, ManifestZustimmungen, OperationsJournal, Workplace, WorkspaceDienste, WorkspaceLaufzeit, WorktreeBasis } from "./application/workspace-ports.ts";
 import { SessionQueries, type AdapterUsageSnapshot } from "./application/session-queries.ts";
-import { SqliteSessionRepository } from "./infrastructure/sqlite-session-repository.ts";
 import type { SessionManagerOptions } from "./session-manager-options.ts";
 export type {  SessionManagerOptions } from "./session-manager-options.ts";
 export type { AdapterUsageSnapshot } from "./application/session-queries.ts";
@@ -88,7 +87,7 @@ export abstract class SessionManagerRuntime {
   private readonly automaticCompaction: () => boolean;
 
   protected readonly db: HubDatabase;
-  protected readonly store: EventStore;
+  protected readonly store: EventLog;
   protected readonly registry: AdapterPort;
   protected readonly runner: WorkerRunner;
   protected readonly repo: SessionRepository;
@@ -192,7 +191,12 @@ export abstract class SessionManagerRuntime {
     this.store = store;
     this.registry = registry;
     this.runner = runner;
-    this.repo = opts.repo ?? new SqliteSessionRepository(db);
+    // T106.63: SqliteSessionRepository wohnt in features/.../infrastructure — Composition
+    // und createSessionManager injizieren (verdrahtung: Kern importiert keine Infra).
+    if (!opts.repo) {
+      throw new Error("SessionManagerOptions.repo fehlt — wireSessions / createSessionManager setzen SqliteSessionRepository");
+    }
+    this.repo = opts.repo;
     this.queries = new SessionQueries({
       repo: this.repo,
       live: this.live,

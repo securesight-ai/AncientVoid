@@ -17,12 +17,13 @@ import { accessHint } from "../../../../apps/hub/src/features/access/domain/acce
 import { secretHold } from "../../../../apps/hub/src/features/access/domain/secret-hold.ts";
 import {
   SessionManager,
-  type EventStore,
+  type EventLog,
   type HubDatabase,
   type OperationsJournal,
   type SessionCollaborators,
   type SessionManagerOptions
 } from "../../src/index.ts";
+import { SqliteSessionRepository } from "../../../../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
 import { foldWorkspaceState } from "../../../../apps/hub/src/features/workspace/domain/fold-workspace-state.ts";
 import { gateManifest } from "../../../../apps/hub/src/features/workspace/domain/gate-manifest.ts";
 import {
@@ -51,7 +52,7 @@ import {
  * genau wie in der Hub-Composition — einmal pro SessionManager, geteilte Identität
  * (Lease-Generation, Setup-Journal, OperationStore-Gedächtnis).
  */
-function testWorkspaceCollaborators(db: HubDatabase, events: EventStore): SessionCollaborators["workspace"] {
+function testWorkspaceCollaborators(db: HubDatabase, events: EventLog): SessionCollaborators["workspace"] {
   const services = new ServiceSupervisor(db, events, events.directory());
   const manifestApprovals = new ManifestApprovalStore(db);
   return {
@@ -77,7 +78,7 @@ import { resolveSkillChain, withSkillChain } from "./skill-chain-double.ts";
 
 export function testSessionCollaborators(
   db: HubDatabase,
-  events: EventStore,
+  events: EventLog,
   operations: OperationsJournal,
   artifactHelpers?: Partial<SessionCollaborators["artifacts"]>,
   notificationHelpers?: Partial<SessionCollaborators["notifications"]>,
@@ -117,6 +118,8 @@ export function createSessionManager(opts: TestSessionManagerOptions): SessionMa
   const { operations } = hubApprovals(opts.db);
   return new SessionManager({
     ...opts,
+    // T106.63: Infra nur aus composition/Tests — Default wie wireSessions.
+    repo: opts.repo ?? new SqliteSessionRepository(opts.db),
     collaborators: opts.collaborators ?? testSessionCollaborators(opts.db, opts.events, operations, opts.artifactHelpers, opts.notificationHelpers),
   });
 }

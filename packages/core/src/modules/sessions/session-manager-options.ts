@@ -40,7 +40,7 @@ export interface SessionManagerOptions {
   events: EventLog;
   adapters: AdapterPort;
   workers: WorkerPort;
-  /** Default: SqliteSessionRepository(db). */
+  /** T106.63: Pflicht in Production/Tests — SqliteSessionRepository aus features/.../infrastructure. */
   repo?: SessionRepository | undefined;
   clock?: Clock | undefined;
   heartbeatIntervalMs?: number | undefined;
