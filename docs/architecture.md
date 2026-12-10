@@ -2,7 +2,7 @@
 
 **Art:** erklaerung
 
-Stand: 2026-12-07. Zielbild und Durchsetzung:
+Stand: 2026-12-10. Zielbild und Durchsetzung:
 [ADR-0146](adr/0146-feature-schichten-architektur.md) (Feature-Schichten,
 akzeptiert; ersetzt [ADR-0020](adr/0020-modular-monolith-structure.md)).
 Umbau: [EPIC-P101](../epics/EPIC-P101-architektur-feature-schichten.md), Backend aus
@@ -51,9 +51,11 @@ packages/adapters|workers|loops/      Plugins nur über contracts
 
 `packages/core` wandert Modul für Modul nach `apps/hub/src/features/*`
 (EPIC-P106; Stand: `npm run check:core-migration -- --status`). Bis T106.67 gelten
-für core die ADR-0020-Regeln. `hubctl` ist presentation des Backends und nutzt die
+für core die ADR-0020-Regeln. Große Module (workspace, fabric, sessions) kommen in
+gestapelten PRs; Infrastruktur bindet über Häfen und `composition/wire*`, nicht über
+neue `RouteDeps`-Felder. `hubctl` ist presentation des Backends und nutzt die
 öffentliche application-API. Vorlagen: `features/vault` auf beiden Seiten, im Backend
-dazu die umgezogenen Module (z. B. `vcs`, `fleet`, `git-graph`).
+die bereits umgezogenen Module (u. a. access, devices, inference, workspace).
 
 ### Schichtregeln
 
