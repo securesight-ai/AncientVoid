@@ -6,34 +6,31 @@
  */
 import { refuseSpec, refuseSteer } from "@ancientvoid/contracts";
 import {
-  canonicalCheckout,
-  CheckoutUnusableError,
-  checkoutState,
-  classifyFetchError,
-  AccessNotices,
-  accessHint,
-  CheckoutLeaseStore,
-  fetchMainBranch,
-  foldWorkspaceState,
-  gateManifest,
-
-  MainSyncEngine,
-  ManifestApprovalStore,
-  originRemoteUrl,
-
-
-  resolveMainBranch,
-  resolveManifest,
-  secretHold,
-  ServiceSupervisor,
-  WorkspaceRuntime,
   type EventStore,
   type HubDatabase,
   type OperationsJournal,
   type SessionCollaborators,
 } from "@ancientvoid/core";
+import {
+  canonicalCheckout,
+  CheckoutUnusableError,
+  checkoutState,
+  classifyFetchError,
+  CheckoutLeaseStore,
+  fetchMainBranch,
+  foldWorkspaceState,
+  gateManifest,
+  MainSyncEngine,
+  ManifestApprovalStore,
+  originRemoteUrl,
+  resolveMainBranch,
+  resolveManifest,
+  ServiceSupervisor,
+  WorkspaceRuntime,
+} from "../features/workspace/index.ts";
 import { createDiscoveryFeature } from "../features/discovery/index.ts";
 import { wireNotifications } from "./notifications.ts";
+import { accessForSessions } from "./access.ts";
 import { wireRuns } from "./runs.ts";
 
 import { namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../features/artifacts/infrastructure/collect.ts";
@@ -68,7 +65,7 @@ export function createSessionCollaborators(bind: SessionCollaboratorBindings): S
     notifications: { ...wireNotifications() },
     artifacts: { namedPathsOfText, writtenPathsOfToolUse, relativeHint },
     harness: { refuseSteer, refuseSpec },
-    access: { secretHold, accessHint, notices: (options) => new AccessNotices(options) },
+    access: accessForSessions,
     runs: createRunCollaborators(bind.db),
     approvals: { operations: bind.operations },
     workspace: createWorkspaceCollaborators(bind),

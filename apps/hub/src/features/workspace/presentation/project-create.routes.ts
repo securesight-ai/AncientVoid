@@ -1,10 +1,10 @@
 import type { FastifyInstance } from "fastify";
-import { createProject } from "@ancientvoid/core";
 import { spawn } from "node:child_process";
+import type { WorkspaceProjectsApi } from "../application/api.ts";
 import type { RouteContext } from "../../../route-context.ts";
 
 /** T-PJ1: POST /api/projects — create a project (git init) in the first projectRoot. */
-export function registerProjectCreateRoute(app: FastifyInstance, ctx: RouteContext): void {
+export function registerProjectCreateRoute(app: FastifyInstance, ctx: RouteContext, projects: Pick<WorkspaceProjectsApi, "createProject">): void {
   const { projectRoots } = ctx;
 
   app.post("/api/projects", async (req, reply) => {
@@ -19,7 +19,7 @@ export function registerProjectCreateRoute(app: FastifyInstance, ctx: RouteConte
         child.on("close", (code) => resolve({ code: code ?? -1, stderr }));
       });
     try {
-      const result = await createProject(projectRoots, name, { git });
+      const result = await projects.createProject(projectRoots, name, { git });
       return { ok: true, created: result.created, project: result.project };
     } catch (err) {
       return reply.code(422).send({ error: err instanceof Error ? err.message : String(err) });

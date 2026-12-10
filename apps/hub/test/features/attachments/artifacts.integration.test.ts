@@ -9,7 +9,7 @@ import { collectArtifacts, namedPathsOfText, relativeHint, writtenPathsOfToolUse
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { extractText } from "@ancientvoid/core";
 import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
@@ -67,7 +67,7 @@ describe("Ergebnisse am Zugende über den Hub (EPIC-P92 T92.3)", () => {
     const tokens = new TokenService(db);
     token = tokens.issue("phone").token;
     const attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText } }).api;
-    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "testhost", projectRoots: [], attachments });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "testhost", projectRoots: [], attachments });
     await app.listen({ port: 0, host: "127.0.0.1" });
     baseUrl = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
     cleanup.push(async () => {

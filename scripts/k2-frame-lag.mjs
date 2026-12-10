@@ -41,7 +41,7 @@ const {EventStore, SessionManager, AdapterRegistry, HubDatabase, OperationStore}
 const { ProcessRunner } = await import(join(repoRoot, "packages/workers/src/process.ts"));
 const { createAdapter } = await import(join(repoRoot, "packages/adapters/dummy/src/index.ts"));
 const { createHubApp } = await import(join(repoRoot, "apps/hub/src/index.ts"));
-const { createSessionsFeature } = await import(join(repoRoot, "apps/hub/src/features/sessions/index.ts"));
+const { bindSessionsFeature } = await import("../apps/hub/src/composition/sessions.ts");
 
 const dir = await mkdtemp(join(tmpdir(), "ancientvoid-k2-"));
 const db = new HubDatabase(":memory:");
@@ -54,7 +54,7 @@ const { wireIdentity } = await import(join(repoRoot, "apps/hub/src/composition/i
 const tokens = wireIdentity(db).tokens;
 const { token } = tokens.issue("k2-messlauf");
 
-const app = await createHubApp({ db, session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
+const app = await createHubApp({ db, session: sessions, sessionsFeature: bindSessionsFeature(sessions),
   tokens,
   registry,
   auth: { tokens, enforceTailnetIdentity: false },

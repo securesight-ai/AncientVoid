@@ -1,13 +1,15 @@
-import { SecretHeldError } from "@ancientvoid/core";
 import { ActivityReport, AttachmentId, LOOP_ARG, LoopSpec, SaveDraftInput, WorkspaceMode, loopAdapterId, ToolPermissionRequest, type SteerInput } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
-import { DraftStore, isProjectPathAllowed, ensureProjectDir } from "@ancientvoid/core";
+import { DraftStore } from "@ancientvoid/core";
 import { getSessionDiff, getSessionFileHunks } from "../../../modules/session-diff.ts";
 import { ENV_VAR_NAME } from "@ancientvoid/contracts";
 import { z } from "zod";
-import { allowsSecrets, sendHold } from "./secret-hold.ts";
+import { allowsSecrets, isSecretHeld, sendHold } from "./secret-hold.ts";
+import type { ProjectPathGuard } from "../../../platform/project-target.ts";
 import type { RouteContext } from "../../../route-context.ts";
 import type { PcLiveLookup } from "../application/ports.ts";
+
+type EnsureProjectDir = (projectPath: string, roots: readonly string[]) => Promise<{ created: boolean; path: string }>;
 
 const CreateSessionBody = z.object({
   // Mit `loop` bestimmt der Loop den internen Adapter; ohne `loop` ist `adapter` Pflicht (unten geprüft).
@@ -70,7 +72,13 @@ const QueueEditRequest = z
   .strict();
 
 /** Session lifecycle, events, steering, diff and budget. */
-export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext, pcLive?: PcLiveLookup): void {
+export function registerSessionsRoutes(
+  app: FastifyInstance,
+  ctx: RouteContext,
+  pcLive: PcLiveLookup | undefined,
+  projectPolicy: { isProjectPathAllowed: ProjectPathGuard; ensureProjectDir: EnsureProjectDir },
+): void {
+  const { isProjectPathAllowed, ensureProjectDir } = projectPolicy;
   /** T7.10: uploaded ids → what the adapter gets (waits for extraction). */
   async function resolveAttachments(ids: string[]) {
     if (!ctx.deps.attachments) throw new Error("Anhänge sind auf diesem Hub nicht eingerichtet.");
@@ -152,7 +160,7 @@ export function registerSessionsRoutes(app: FastifyInstance, ctx: RouteContext, 
       const record = await deps.session.create({ ...spec, ...(attachments ? { attachments } : {}) }, callerLabel(req) ?? undefined, { allowSecrets: allowsSecrets(req) });
       return reply.code(201).send({ ...record, hostId });
     } catch (err) {
-      if (err instanceof SecretHeldError) return sendHold(reply, err);
+      if (isSecretHeld(err)) return sendHold(reply, err);
       return reply.code(422).send({
         error: err instanceof Error ? err.message : "session creation failed",
       });

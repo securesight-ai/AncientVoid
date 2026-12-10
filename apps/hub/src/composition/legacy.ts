@@ -9,12 +9,12 @@ import { wireDesktop } from "./desktop.ts";
 import { wireSearch } from "./search.ts";
 import { wireMedia } from "./media.ts";
 import { wireGatekeeper } from "./gatekeeper.ts";
-import { BrokerLink } from "../features/access/presentation/broker-link.ts";
+import { wireAccessFile, wireAccessWatch } from "./access.ts";
 import { wireSwarm } from "./swarm.ts";
 import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
 import { wireMemoryWatch } from "./observability.ts";
 import { chmodSync, mkdirSync } from "node:fs";
-import { appendFile, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { homedir, hostname } from "node:os";
 import { compactionSettingsKey, toHostId, sessionMainSyncPath } from "@ancientvoid/contracts";
 import { wireNotifications } from "./notifications.ts";
@@ -28,6 +28,7 @@ import { wireVault } from "./vault.ts";
 import { wirePush } from "./push.ts";
 import { wireApprovals, wirePermissionBridge } from "./approvals.ts";
 import { wireBrowserService } from "./browser.ts";
+import { wireDeviceService } from "./devices.ts";
 import { wireAiMetricsSampler } from "./aimetrics.ts";
 import { wireReviews } from "./reviews.ts";
 import { wireIdentity, wireWebAuthn } from "./identity.ts";
@@ -37,22 +38,15 @@ import {
   SettingsStore,
   AdapterRegistry,
   EventStore,
-  AccessFile,
-  AccessWatch,
-  scanAccess,
-  secretsFilePath,
   HubDatabase,
   acquireHubPidLock,
-  WorktreeManager,
   createJsonLogger,
-  FabricService,
   InMemoryMetrics,
-  DeviceService,
   loadConfig,
   loadReportingSinks,
-  MainSyncSettingsService,
-  MainSyncScheduler,
 } from "@ancientvoid/core";
+import { wireFabricService } from "./fabric.ts";
+import { MainSyncScheduler, MainSyncSettingsService, WorktreeManager } from "./workspace.ts";
 import { wireIssues } from "./issues.ts";
 import { TmuxRunner, ProcessRunner } from "@ancientvoid/workers";
 import type { AdapterFactory } from "@ancientvoid/contracts";
@@ -61,7 +55,7 @@ import { wireForge } from "./forge.ts";
 import { wireAutomations } from "./automations.ts";
 import { ExternalJobsService } from "../features/automations/presentation/external-jobs.ts";
 import { wireHostMetricsService } from "./hostmetrics.ts";
-import { createInferenceTracker, createPforte, type InferenceEngineConfig, type InferenceTracker } from "@ancientvoid/core";
+import { wireInferencePforte, wireInferenceTracker } from "./inference.ts";
 import { detectLocalShells, mergeLocalShells } from "../features/terminal/presentation/local-shells.ts";
 import { findHerdrOnPath, herdrTerminalTarget } from "../features/terminal/presentation/herdr-target.ts";
 import { wirePlayer } from "./player.ts";
@@ -121,11 +115,8 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   }
 
   // EPIC-P97 (ADR-0137): read before anything is written, so recovery already redacts stored values.
-  const accessFile = new AccessFile({ path: secretsFilePath(config.secretsFile), log: (line) => logger.warn(line) });
-  accessFile.start();
   // T97.10: if the access broker is installed, it is where accesses live now.
-  const access = new BrokerLink({ file: accessFile, ...config.broker, log: (line) => logger.warn(line) });
-  await access.start();
+  const { file: accessFile, access } = await wireAccessFile({ secretsFile: config.secretsFile, broker: config.broker, logWarn: (line) => logger.warn(line) });
 
   const db = new HubDatabase(resolve(dataDir, "hub.db"));
   const store = new EventStore(dataDir);
@@ -154,7 +145,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // EPIC-P91 (ADR-0129): Bremsen der Dark Factory; die Config wird bei jeder Frage frisch gelesen.
   // `sessions` entsteht weiter unten — gefragt wird erst zur Laufzeit.
   // EPIC-P96 T96.11: Fabric-Projektzustand (Observability CLI/UI).
-  const fabric = new FabricService(resolve(dataDir, "fabric"));
+  const fabric = wireFabricService({ dataDir });
   const darkFactory = wireDarkFactory({
     dataDir,
     configPath,
@@ -199,16 +190,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // Strata hat EINEN Kontext (hier 262 144 Token) für alle Sitzungen; ohne Pforte
   // verdrängen sie sich im KV und melden Kontextüberlauf. Konfiguriert über
   // `inference.gate` — ohne Eintrag bleibt jeder Endpoint ungedeckelt wie zuvor.
-  const inferenzPforte = createPforte(config.inference?.gate ?? { engines: [] }, {
-    onEreignis: (e) =>
-      logger.info(`pforte: ${e.art}`, {
-        endpoint: e.endpoint,
-        inhaber: e.inhaber,
-        warum: e.warum,
-        grund: e.grund ?? null,
-        wartetMs: e.wartetMs ?? null,
-      }),
-  });
+  const inferenzPforte = wireInferencePforte(config, logger);
   // T7.2 / ADR-0018 §3 + T7.9 / ADR-0024 + T8.3 / ADR-0026 + T101.19:
   // Gatekeeper, Assistent und Push vor wireSessions — keine enable*-Nachinjektion.
   const loopHost = config.server.host === "0.0.0.0" ? "127.0.0.1" : config.server.host;
@@ -264,16 +246,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   const media = await wireMedia({ db, mc, stt: config.stt, dataDir, attachments, assistantModel, settings, tessdataDir, log: (message, meta) => logger.warn(message, meta ?? {}) });
 
   // EPIC-P97 T97.4: new env files, SSH hosts, keys and tool logins get one notification each.
-  const accessWatch = config.accessWatch.enabled
-    ? new AccessWatch({
-        db,
-        scan: (signal) =>
-          scanAccess({ home: config.accessWatch.home ?? homedir(), roots: [...config.projectRoots, ...config.accessWatch.roots], ignore: [accessFile.state().path], signal }),
-        notify: (draft) => void sessions.pushHubNotification(draft),
-        intervalMs: config.accessWatch.intervalMinutes * 60_000,
-        log: (line) => logger.warn(line),
-      })
-    : undefined;
+  const accessWatch = wireAccessWatch({ config: config.accessWatch, projectRoots: config.projectRoots, db, file: accessFile, notify: (draft) => void sessions.pushHubNotification(draft), logWarn: (line) => logger.warn(line) });
   const player = wirePlayer({ config: config.player, dataDir, log: (level, message) => (level === "warn" ? logger.warn(message) : logger.info(message)) });
   // K7: recover sessions from JSONL + snapshots before accepting traffic.
   const recovery = await sessions.recoverAll();
@@ -294,21 +267,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
 
   // EPIC-P42 / ADR-0067: Android-Testgeräte. AV-eigene Emulatoren laufen mit Ownership-Marker und überleben einen
   // Hub-Neustart (Adoption nur mit belegtem Eigentum); ohne SDK/KVM meldet der Dienst ehrlich „nicht verfügbar“.
-  const devices = new DeviceService({
-    dataDir,
-    ...(config.devices.sdkRoot ? { sdkRoot: config.devices.sdkRoot } : {}),
-    ...(config.devices.avdHome ? { avdHome: config.devices.avdHome } : {}),
-    ...(config.devices.kvmPath ? { kvmPath: config.devices.kvmPath } : {}),
-    avdAllowlist: config.devices.avdAllowlist,
-    maxEmulators: config.devices.maxEmulators,
-    ...(config.devices.setup.jdkUrl || config.devices.setup.toolsUrl || config.devices.setup.packages
-      ? { setup: { ...(config.devices.setup.jdkUrl ? { jdkUrl: config.devices.setup.jdkUrl } : {}), ...(config.devices.setup.toolsUrl ? { toolsUrl: config.devices.setup.toolsUrl } : {}), ...(config.devices.setup.packages ? { packages: config.devices.setup.packages } : {}) } }
-      : {}),
-    isActive: (id) => {
-      const rec = sessions.get(id);
-      return Boolean(rec) && !rec!.archived && !["stopped", "error"].includes(rec!.status);
-    },
-  });
+  const devices = wireDeviceService(config, dataDir, sessions);
 
   // EPIC-P83 T83.2 (ADR-0118): Team-Identität, Listener und Kopplungsdienst —
   // die Bindung liegt seit T106.23 in composition/team.ts.
@@ -359,42 +318,9 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   const keyFile = (file: string | undefined) => (file ? resolve(file.replace(/^~(?=\/)/, homedir())) : undefined);
   // EPIC-P81 (ADR-0117): Host-Metriken — eigener Host plus Hosts ohne Hub (composition/hostmetrics.ts).
   const hostMetrics = wireHostMetricsService(config, { dataDir, keyFile, logger });
-  let inference: InferenceTracker | undefined;
   const aimetrics = wireAiMetricsSampler(config, { keyFile, logger });
-
-  if (config.inference && config.inference.engines.length > 0) {
-    const engines: InferenceEngineConfig[] = config.inference.engines.map((e) => ({
-      ...(e.id ? { id: e.id } : {}),
-      kind: e.kind,
-      url: e.url,
-      ...(e.label ? { label: e.label } : {}),
-      ...(e.apiKeyFile ? { apiKeyFile: resolve(e.apiKeyFile.replace(/^~(?=\/)/, homedir())) } : {}),
-    }));
-    inference = createInferenceTracker(
-      {
-        fetch: (url, init) => fetch(url, init),
-        readFile: async (path) => readFile(path, "utf8").catch(() => null),
-        appendFile: async (path, data) => {
-          await appendFile(path, data, "utf8");
-        },
-        now: () => new Date(),
-        logger: {
-          info: (m) => logger.info(`inference: ${m}`),
-          warn: (m) => logger.warn(`inference: ${m}`),
-          error: (m) => logger.error(`inference: ${m}`),
-        },
-      },
-      engines,
-      {
-        intervalSec: config.inference.intervalSec,
-        windowHours: config.inference.windowHours,
-        minReadPrefill: config.inference.minReadPrefill,
-        storeFile: resolve(dataDir, "inference-requests.jsonl"),
-      },
-    );
-    inference.start();
-    logger.info(`inference: ${engines.length} Engine-Quellen (${engines.map((e) => e.kind).join(", ")})`);
-  }
+  // EPIC-P79 (ADR-0125): Token-Tempo-Tracker — gebaut in composition/inference.ts (T106.51).
+  const inference = wireInferenceTracker(config, { dataDir, logger });
 
   // EPIC-P80 (ADR-0118): Pentest-Scan — gebaut jetzt in composition/scan.ts (T106.29).
   const scan = await wireScan({ config, dataDir, approvals, operations, settings, logger });
@@ -459,6 +385,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     attachments,
     settings,
     vault,
+    // EPIC-P106 T106.41 PR2: mainSync nur HubAppDeps (Feature-Fabrik), nicht RouteDeps.
     mainSync: mainSyncService,
     push,
     dataDir,

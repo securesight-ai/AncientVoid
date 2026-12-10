@@ -9,7 +9,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { extractText } from "@ancientvoid/core";
@@ -63,7 +63,7 @@ describe("Byte-Parität Anhänge ↔ Arbeitsordner (EPIC-P92 T92.6)", () => {
                                     workers: new ProcessRunner(),
                                   });
     attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "data", "attachments"), extractOptions: () => ({}), extractor: { extractText } }).api;
-    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], attachments, settings: new SettingsStore(db) });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], attachments, settings: new SettingsStore(db) });
   });
 
   afterEach(async () => {

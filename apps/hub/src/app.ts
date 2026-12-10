@@ -1,14 +1,17 @@
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { ActionDefinition } from "@ancientvoid/contracts";
-import type { Pforte } from "@ancientvoid/core";
+import type { Pforte } from "./features/inference/application/pforte.ts";
+import type { InferenceTracker } from "./features/inference/application/tracker.ts";
+import { wireInference } from "./composition/inference.ts";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { PushFacade } from "./features/push/application/api.ts";
 import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AccessWatch, AdapterRegistry, DeviceService, FabricService, HubDatabase, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AdapterRegistry, HubDatabase, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { MainSyncSettingsService } from "./features/workspace/application/main-sync-settings.ts";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
 import type { AutomationService } from "./features/automations/application/service.ts";
@@ -25,13 +28,13 @@ import type { DiagnosticsApi, ProjectTrustPort } from "./features/diagnostics/ap
 import type { PlannerModelConfig } from "./features/commands/application/model.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
-import { discoverProjects } from "@ancientvoid/core";
-import type { AccessState, HubMetrics, DiscoverySource } from "@ancientvoid/contracts";
+import type { HubMetrics, DiscoverySource } from "@ancientvoid/contracts";
 import { REDACT_LOG_KEYS, DEFAULT_HOST_ID } from "@ancientvoid/contracts";
 import type { RelyingPartiesConfig, TokenServiceApi, WebAuthnStoreApi } from "./features/identity/application/api.ts";
 import { authHook, extractToken, type AuthOptions } from "./platform/auth.ts";
 import { createRouteContext, type CollectHealthInput, type HealthStorePort, type RouteContext } from "./route-context.ts";
 import { wireObservability } from "./composition/observability.ts";
+import { wireWorkspace } from "./composition/workspace.ts";
 import { registerRoutes } from "./routes.ts";
 import type { PcLiveLookup } from "./features/sessions/application/ports.ts";
 import type { ClaudeLiveApi } from "./features/discovery/application/api.ts";
@@ -50,7 +53,6 @@ import { guessMime } from "./features/attachments/presentation/mime-guess.ts";
 import { registerPushRoutes } from "./features/push/presentation/push.routes.ts";
 import { registerSttRoutes, type SttConfig } from "./features/voice/presentation/stt.routes.ts";
 import { registerTtsRoutes } from "./features/voice/presentation/tts.routes.ts";
-import { registerInferenceModelRoutes } from "./features/inference/presentation/inference.routes.ts";
 import { registerTerminalRoutes, type TerminalConfigEntry } from "./features/terminal/presentation/terminal.routes.ts";
 import { registerMediaRoutes, type MediaRouteDeps } from "./features/media/presentation/media.routes.ts";
 import { registerPlayerRoutes } from "./features/player/presentation/player.routes.ts";
@@ -59,14 +61,17 @@ import { registerDesktopRoutes } from "./features/desktop/presentation/desktop.r
 import { policyHook } from "./platform/policy.ts";
 import { wireFleet } from "./composition/fleet.ts";
 import { wireBrowser, type BrowserService } from "./composition/browser.ts";
+import { wireDevices, type DeviceService } from "./composition/devices.ts";
+import { wireFabric, type FabricService } from "./composition/fabric.ts";
 import { wireHostMetrics, type HostMetricsService } from "./composition/hostmetrics.ts";
 import { wireAiMetrics, type AiMetricsSampler } from "./composition/aimetrics.ts";
 import { wireReleaseNotes } from "./composition/release-notes.ts";
+import { wireAccess } from "./composition/access.ts";
+import type { AccessInventorySource, AccessStateSource } from "./features/access/application/ports.ts";
 import type { FleetApi } from "./features/fleet/application/ports.ts";
 import { registerFleetProxy } from "./features/fleet/presentation/fleet-proxy.ts";
 import { createTailHandler } from "./features/sessions/presentation/ws.ts";
 import type { SessionAuth } from "./shared/session/index.ts";
-
 declare module "fastify" {
   interface FastifyInstance {
     /** EPIC-P106 T106.2: jede registrierte Route als `METHOD /pfad`, sortiert — liest der Snapshot-Test. */
@@ -97,13 +102,12 @@ export interface HubAppDeps {
   /** T7.10: attachments and hub settings (Gemini key). */
   attachments?: AttachmentApi;
   settings?: SettingsStore;
-  /** EPIC-P106 T106.71: Verbindungs-Registry und Modellregister aus der Composition (D1). */
   /** EPIC-P101 T101.14: verdrahtetes Vault-Feature; fehlt → 501. */
   vault?: VaultHttpRegistration;
   /** EPIC-P97 (ADR-0137): the secrets file — without it the route answers 501. */
-  access?: { state(): AccessState };
-  accessWatch?: AccessWatch;
-  /** EPIC-P67 T67.3: Main-Sync-Einstellungen (config-Tabelle) — ohne Angabe 501 auf der Settings-Route. */
+  access?: AccessStateSource;
+  accessWatch?: AccessInventorySource;
+  /** T67.3/T106.41: Main-Sync via Feature-Fabrik; ohne Angabe 501. */
   mainSync?: MainSyncSettingsService;
   /** EPIC-P41 (ADR-0064): Automationen — ohne Angabe ehrliche Abschaltung (501). */
   automations?: AutomationService;
@@ -141,6 +145,7 @@ export interface HubAppDeps {
   /** EPIC-P75: fetch für die TTS-Routen; BUG-0258: fetch für die Inferenz-Modell-Routen — Tests injizieren hier einen Attrappen-Dienst. */
   ttsFetch?: typeof fetch;
   inferenceFetch?: typeof fetch;
+  inference?: InferenceTracker; // EPIC-P79 / ADR-0125 Token-Tempo
   /** BUG-0272 (ADR-0116): Pforte pro Modell-Endpoint — nur gesetzt, wenn
    * `inference.gate` konfiguriert ist. Die Route zeigt, wer auf Strata wartet. */
   inferenzPforte?: Pforte;
@@ -280,49 +285,48 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   }
 
   const projectRoots = deps.projectRoots ?? [];
+  const { mainSync: mainSyncDep, ...depsWithoutMainSync } = deps;
+  const workspace = wireWorkspace({ mainSync: mainSyncDep ?? null });
   if (projectRoots.length > 0) {
-    // BUG-0009's lesson applied here too: a misconfigured root must not
-    // silently degrade to an empty project list — warn at startup, once,
-    // with the exact path that failed.
-    const { warnings } = await discoverProjects(projectRoots);
+    // BUG-0009: misconfigured root must warn once, not silently empty the list.
+    const { warnings } = await workspace.api.discoverProjects(projectRoots);
     for (const w of warnings) app.log.warn(w);
   }
   const fleet = wireFleet({ db: deps.db, tokens: deps.tokens, ...(deps.fleet ? { api: deps.fleet } : {}) });
   const diagnostics = deps.diagnostics ?? wireDiagnostics(deps.db);
   const hostId = deps.hostId ?? DEFAULT_HOST_ID;
-  // EPIC-P106 T106.19: die Wissensquellen-Instanz baut die Composition — settings, Warteschlange
-  // und Operations-Protokoll sind schon in der Sammelkiste, die Instanz kommt aus wireKnowledge.
-  // Tests injizieren weiterhin direkt, dann bleibt genau ihre Instanz im Spiel.
+  // EPIC-P106 T106.19: knowledge aus wireKnowledge (Tests injizieren weiter direkt).
   const knowledge =
     deps.knowledge ??
     (deps.settings && deps.approvals && deps.operations
       ? wireKnowledge({ settings: deps.settings, approvals: deps.approvals, operations: deps.operations }).api
       : undefined);
-  const routeDeps = { ...deps, ...(knowledge ? { knowledge } : {}), probeRunner: createHarnessFeature(deps.probeRunner ? { probeRunner: deps.probeRunner } : {}).probeRunner, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
-  registerRoutes(app, routeDeps);
+  const routeDeps = { ...depsWithoutMainSync, ...(knowledge ? { knowledge } : {}), probeRunner: createHarnessFeature(deps.probeRunner ? { probeRunner: deps.probeRunner } : {}).probeRunner, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
+  const routeCtx = createRouteContext(routeDeps);
+  registerRoutes(app, routeDeps, workspace.api);
+  workspace.registerProjectRoutes(app, routeCtx);
+  workspace.registerMainSyncRoutes(app, routeCtx);
   if (deps.sessionsFeature) {
-    deps.sessionsFeature.registerRoutes(app, createRouteContext(routeDeps), deps.claudeLive ? { pcLive: deps.claudeLive } : {});
+    deps.sessionsFeature.registerRoutes(app, routeCtx, deps.claudeLive ? { pcLive: deps.claudeLive } : {});
   }
-  wireVcs().registerRoutes(app, createRouteContext(routeDeps));
-  wireGitGraph().registerRoutes(app, createRouteContext(routeDeps));
-  wireMockups().registerRoutes(app, createRouteContext(routeDeps));
-  // EPIC-P106 T106.71: connections bindet seine Ports am Einstiegspunkt, nicht über RouteDeps
-  // (Sperrklinke #875). harness — noch nicht umgezogen — bekommt die API als Parameter seiner
-  // Registrierung. Ohne Einstellungs-Tabelle bleiben die Verbindungs-Routen ehrlich 501.
+  wireVcs().registerRoutes(app, routeCtx);
+  wireGitGraph().registerRoutes(app, routeCtx);
+  wireMockups().registerRoutes(app, routeCtx);
   {
-    const ctx = createRouteContext(routeDeps);
     const connections = routeDeps.settings ? wireConnections({ settings: routeDeps.settings }) : null;
-    if (connections) connections.registerRoutes(app, ctx);
+    if (connections) connections.registerRoutes(app, routeCtx);
     else registerUnwiredConnectionRoutes(app);
-    registerHarnessRoutes(app, ctx,
+    registerHarnessRoutes(app, routeCtx,
       connections ? { models: connections.api.models, pi: connections.api } : {});
   }
-  wireBrowser({ service: deps.browser }).registerRoutes(app, createRouteContext(routeDeps));
+  wireBrowser({ service: deps.browser }).registerRoutes(app, routeCtx);
+  wireDevices({ service: deps.devices }).registerRoutes(app, routeCtx);
+  wireFabric({ service: deps.fabric ?? null }).registerRoutes(app);
   wireHostMetrics({ service: deps.hostMetrics, mergePeers: deps.hostMetricsMergePeers !== false, peers: fleet.api }).registerRoutes(app);
   wireAiMetrics({ sampler: deps.aimetrics, mergePeers: deps.aimetricsMergePeers ?? false, peers: fleet.api, selfLabel: deps.hostLabel ?? hostId }).registerRoutes(app);
   wireReleaseNotes({ sessions: deps.session, projectRoots }).registerRoutes(app);
-  // EPIC-P106 T106.75: graph bindet seinen Hafen selbst — kein Feld in RouteDeps (Sperrklinke).
-  wireGraph().registerRoutes(app, createRouteContext(routeDeps));
+  wireGraph().registerRoutes(app, routeCtx);
+  wireAccess({ file: deps.access, watch: deps.accessWatch }).registerRoutes(app);
   if (deps.vault) {
     deps.vault.registerRoutes(app, {
       callerLabel(req) {
@@ -345,9 +349,9 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   if (deps.desktop) registerDesktopRoutes(app, { desktop: deps.desktop, tokens: deps.tokens });
   if (deps.media) registerMediaRoutes(app, { ...deps.media, settings: deps.settings });
   if (deps.player) registerPlayerRoutes(app, deps.player);
-  registerSttRoutes(app, deps.stt, async () => (await discoverProjects(projectRoots)).projects.map((p) => p.path));
+  registerSttRoutes(app, deps.stt, async () => (await workspace.api.discoverProjects(projectRoots)).projects.map((p) => p.path));
   if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, ...(deps.ttsFetch ? { fetch: deps.ttsFetch } : {}) });
-  if (deps.settings) registerInferenceModelRoutes(app, { settings: deps.settings, ...(deps.inferenceFetch ? { fetch: deps.inferenceFetch } : {}), ...(deps.inferenzPforte ? { pforte: deps.inferenzPforte } : {}) });
+  wireInference({ tracker: deps.inference, settings: deps.settings, pforte: deps.inferenzPforte, fetch: deps.inferenceFetch }).registerRoutes(app);
   registerTerminalRoutes(app, deps.terminals ?? []);
   fleet.registerRoutes(app, { tokens: deps.tokens, hostId, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });
   if (deps.sessionsFeature) {
@@ -391,5 +395,4 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
 
   return app;
 }
-
 export { WS_PROTOCOL_VERSION } from "@ancientvoid/contracts";

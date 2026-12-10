@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createPforte, type PforteGesuch } from "@ancientvoid/core";
+import { createPforte, type PforteGesuch } from "../../../src/features/inference/application/pforte.ts";
 import { askGatekeeperModel } from "../../../src/features/gatekeeper/index.ts";
 
 /**

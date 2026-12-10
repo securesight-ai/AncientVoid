@@ -12,7 +12,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { projectVocabulary } from "../../../src/features/voice/presentation/stt.routes.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -87,7 +87,7 @@ describe("local speech-to-text route (T10.2)", () => {
       }));
     }
     const stt = withStt ? { url: "http://stt/inference", engine: "whisper-test", language: "de", vocabulary: "Worktree, Vitest", timeoutMs: 5_000, fetch: fetchFake, ...(streaming ? { streaming } : {}) } : undefined;
-    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], ...(stt ? { stt } : {}) });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], ...(stt ? { stt } : {}) });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
     kiosk = tokens.issue("companion:fixture", [KIOSK_COMPANION_CAPABILITY]).token;

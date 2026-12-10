@@ -11,7 +11,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createFakeFacade } from "./fake-facade.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager, testSessionCollaborators } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
@@ -67,7 +67,7 @@ describe("Wissensquellen-Routen (/api/knowledge)", () => {
                                   });
     const settings = new SettingsStore(db);
     const approvals = withGate ? new ApprovalService(db) : undefined;
-    app = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
+    app = await createHubApp({ session: sessions, sessionsFeature: bindSessionsFeature(sessions),
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

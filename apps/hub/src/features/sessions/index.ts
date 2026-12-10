@@ -3,6 +3,7 @@
  */
 import type { FastifyInstance } from "fastify";
 import type { HubMetrics } from "@ancientvoid/contracts";
+import type { ProjectPathGuard } from "../../platform/project-target.ts";
 import type { PcLiveLookup, SessionsApi } from "./application/ports.ts";
 import { registerCompactionSettingsRoutes } from "./presentation/compaction.routes.ts";
 import { registerHandoverRoutes } from "./presentation/handover.routes.ts";
@@ -13,6 +14,9 @@ import type { RouteContext } from "../../route-context.ts";
 
 export interface SessionsDeps {
   api: SessionsApi;
+  /** EPIC-P106 T106.41: Pfadprüfung / Ordner anlegen aus workspace. */
+  isProjectPathAllowed: ProjectPathGuard;
+  ensureProjectDir: (projectPath: string, roots: readonly string[]) => Promise<{ created: boolean; path: string }>;
 }
 
 export interface SessionsFeature {
@@ -30,7 +34,10 @@ export function createSessionsFeature(deps: SessionsDeps): SessionsFeature {
   return {
     api,
     registerRoutes(app, ctx, opts) {
-      registerSessionsRoutes(app, ctx, opts?.pcLive);
+      registerSessionsRoutes(app, ctx, opts?.pcLive, {
+        isProjectPathAllowed: deps.isProjectPathAllowed,
+        ensureProjectDir: deps.ensureProjectDir,
+      });
       registerCompactionSettingsRoutes(app, ctx);
       registerHandoverRoutes(app, ctx);
     },
@@ -41,6 +48,3 @@ export function createSessionsFeature(deps: SessionsDeps): SessionsFeature {
     },
   };
 }
-
-;
-;

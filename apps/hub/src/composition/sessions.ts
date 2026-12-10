@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { createSessionCollaborators } from "./session-collaborators.ts";
 import { wireObservability } from "./observability.ts";
 import { wireArtifacts } from "./artifacts.ts";
+import { shellWord } from "./access.ts";
 import type { ApprovalsApi, OperationsApi } from "../features/approvals/application/api.ts";
 import type {
   HubNotification,
@@ -15,19 +16,10 @@ import type {
   ReportingSink,
   WorkerRunner,
 } from "@ancientvoid/contracts";
-import {
-  SessionsService,
-  shellWord,
-  type AdapterRegistry,
-  type EventStore,
-  type HubDatabase,
-  type Pforte,
-  type SessionManagerObservability,
-  type SessionManagerOptions,
-  type ToolGate,
-  type WorktreeManager,
-} from "@ancientvoid/core";
+import { SessionsService, type AdapterRegistry, type EventStore, type HubDatabase, type SessionManagerObservability, type SessionManagerOptions, type ToolGate } from "@ancientvoid/core";
+import { type WorktreeManager } from "../features/workspace/index.ts";
 import { relativeDataDir } from "../features/search/presentation/search.ts";
+import type { Pforte } from "../features/inference/index.ts";
 import { createSessionsFeature, type SessionsFeature } from "../features/sessions/index.ts";
 import type { PlannerModelConfig } from "../features/commands/application/model.ts";
 import type { TokenServiceApi } from "../features/identity/application/api.ts";
@@ -35,6 +27,7 @@ import {
   sessionAuthFrom,
   type SessionAuth,
 } from "../shared/session/index.ts";
+import { workspaceProjects } from "./workspace.ts";
 
 export interface WireSessionsInput {
   /** Das geteilte Operations-Protokoll (EPIC-P106 T106.46, Weg B1). */
@@ -115,7 +108,20 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
 
   // onDecision → applyApprovedSteer verdrahtet createHubApp (auch Tests ohne wireSessions).
 
-  return { api, feature: createSessionsFeature({ api }), operations };
+  return { api, feature: bindSessionsFeature(api), operations };
+}
+
+/**
+ * EPIC-P106 T106.41: Sessions-HTTP mit gebundener workspace-Pfadprüfung.
+ * Tests/Messläufe, die bisher `createSessionsFeature({ api })` riefen.
+ */
+export function bindSessionsFeature(api: SessionsService): SessionsFeature {
+  const projects = workspaceProjects();
+  return createSessionsFeature({
+    api,
+    isProjectPathAllowed: projects.isProjectPathAllowed,
+    ensureProjectDir: projects.ensureProjectDir,
+  });
 }
 
 /** T101.21: Auth-Port (E2) aus TokenService. */

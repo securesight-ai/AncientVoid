@@ -3,7 +3,7 @@ import type { TeamPairingService } from "./features/team/presentation/team-pairi
 import type { FastifyRequest } from "fastify";
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
-import type { AccessWatch, AdapterRegistry, DeviceService, FabricService, HubDatabase, InferenceTracker, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AdapterRegistry, HubDatabase, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
 import type { AutomationService } from "./features/automations/application/service.ts";
@@ -21,7 +21,7 @@ import type { StatisticsService } from "./features/statistics/presentation/stati
 import type { ScanService } from "./features/scan/application/service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
 import { DEFAULT_HOST_ID } from "@ancientvoid/contracts";
-import type { AccessState, ActionDefinition, HubMetrics, HubHealthReport, HubMemoryCheck, DiscoverySource, SessionRecord } from "@ancientvoid/contracts";
+import type { ActionDefinition, HubMetrics, HubHealthReport, HubMemoryCheck, DiscoverySource, SessionRecord } from "@ancientvoid/contracts";
 import { TMUX_PREFIX } from "@ancientvoid/workers";
 import { extractToken } from "./platform/auth.ts";
 import { createWebAuthnRoutes } from "./features/identity/presentation/webauthn.ts";
@@ -63,14 +63,9 @@ export interface RouteDeps {
   pwaDir?: string;
   /** T7.10: uploaded files (optional — a hub without them refuses attachment ids). */
   attachments?: AttachmentApi;
-  /** EPIC-P97 (ADR-0137): the secrets file; without it the route answers 501. */
-  access?: { state(): AccessState };
-  accessWatch?: AccessWatch;
   /** ADR-0060: Hub-Einstellungen (Register eigener Modelle). */
   settings?: SettingsStore;
   /** EPIC-P106 T106.71: Verbindungs-Registry und Modellregister kommen aus der Composition (D1). */
-  /** EPIC-P67 T67.3: Main-Sync-Einstellungen (config-Tabelle) — fehlt in Tests vor T7.10 → 501. */
-  mainSync?: MainSyncSettingsService;
   /**
    * EPIC-P101 T101.22: Sessions-API (kein `sessions: SessionManager` mehr).
    * E2-Leseport wird in createRouteContext abgeleitet.
@@ -131,8 +126,6 @@ export interface RouteDeps {
   trust?: ProjectTrustPort;
   /** EPIC-P106 T106.43: Diagnoseverfahren des Features `diagnostics`. */
   diagnostics: DiagnosticsApi;
-  /** EPIC-P42 (ADR-0067): Android-Testgeräte; ohne Angabe 501. */
-  devices?: DeviceService;
   /** EPIC-P37 (ADR-0056): Forge-Dienst (GitLab im Session-Kontext) — ohne
    * Angabe antworten die Forge-Routen ehrlich mit "nicht eingerichtet". */
   forge?: ForgeServiceApi;
@@ -141,8 +134,6 @@ export interface RouteDeps {
   /** EPIC-P91 (ADR-0129): Bremsen und Auslöser der Dark Factory — ohne Angabe 501. */
   darkFactory?: DarkFactory;
   darkTriggers?: DarkTriggers;
-  /** EPIC-P96 T96.11: Fabric-Observability — ohne Angabe 501. */
-  fabric?: FabricService;
   /** EPIC-P73 (ADR-0094): Forge-Token-Dateien aus der Config — die PWA darf
    * Tokens eintragen (Datei schreiben), sie aber nie zurücklesen. */
   forgeTokens?: { githubTokenFile?: string };
@@ -156,8 +147,6 @@ export interface RouteDeps {
   swarm?: HubSwarm;
   /** EPIC-P83 (ADR-0118 §7): Kopplungsdienst — nur mit `team.listen` vorhanden. */
   teamPairing?: TeamPairingService;
-  /** EPIC-P79 (ADR-0125): Tracker für die Token-Tempo-Seite. */
-  inference?: InferenceTracker;
   /** Suche (Nachschärfe 2026-11-22): Volltextindex über die Sessiontexte.
    * Ohne Angabe antworten die Session-Routen 501 — wie bei approvals, die
    * ein Hub ohne Konfiguration ebenfalls nicht anbietet. */

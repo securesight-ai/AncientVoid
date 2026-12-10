@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { EntireService } from "../application/api.ts";
-import { projectTarget } from "../../../platform/project-target.ts";
+import { projectTarget, type ProjectPathGuard } from "../../../platform/project-target.ts";
 import type { RouteContext } from "../../../route-context.ts";
 
 /**
@@ -9,7 +9,11 @@ import type { RouteContext } from "../../../route-context.ts";
  * Zustand (200 mit `ok: false`), kein Fehler — die Git-Seite bleibt nutzbar.
  * Zielwahl wie `/api/git-graph`.
  */
-export function registerEntireRoutes(app: FastifyInstance, ctx: RouteContext): void {
+export function registerEntireRoutes(
+  app: FastifyInstance,
+  ctx: RouteContext,
+  isProjectPathAllowed: ProjectPathGuard,
+): void {
   const { deps } = ctx;
   const service = deps.dataDir
     ? new EntireService({ root: resolve(deps.dataDir, "entire-cwd"), log: (line) => app.log.warn(line) })
@@ -17,7 +21,7 @@ export function registerEntireRoutes(app: FastifyInstance, ctx: RouteContext): v
 
   async function read(req: FastifyRequest, reply: FastifyReply, ask: (entire: EntireService, root: string) => Promise<unknown>): Promise<unknown> {
     if (!service) return reply.code(501).send({ error: "Entire braucht ein Datenverzeichnis" });
-    const root = await projectTarget(ctx, req, reply);
+    const root = await projectTarget(ctx, req, reply, isProjectPathAllowed);
     if (!root) return reply;
     try {
       return await ask(service, root);

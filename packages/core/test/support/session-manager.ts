@@ -12,37 +12,32 @@ import { dedupeDiscovered, filterDiscovered, pageDiscovered } from "../../../../
 import { defaultOpencodeDataDir, readOpenCodeMirrorDelta } from "../../../../apps/hub/src/features/discovery/application/opencode-mirror.ts";
 import { measureEvaluationPhase, readEvaluation } from "../../../../apps/hub/src/features/runs/application/evaluation.ts";
 import { TurnMetricStore } from "../../../../apps/hub/src/features/runs/application/turn-metric-store.ts";
+import { AccessNotices } from "../../../../apps/hub/src/features/access/application/access-notices.ts";
+import { accessHint } from "../../../../apps/hub/src/features/access/domain/access-hint.ts";
+import { secretHold } from "../../../../apps/hub/src/features/access/domain/secret-hold.ts";
 import {
-  canonicalCheckout,
-  CheckoutUnusableError,
-  checkoutState,
-  classifyFetchError,
-  foldWorkspaceState,
-  gateManifest,
-  MainSyncEngine,
-  ManifestApprovalStore,
-  originRemoteUrl,
-  resolveMainBranch,
-  resolveManifest,
-  fetchMainBranch,
   SessionManager,
-  ServiceSupervisor,
-  WorkspaceRuntime,
-  CheckoutLeaseStore,
-  AccessNotices,
-  accessHint,
-
-
-
-
-
-  secretHold,
   type EventStore,
   type HubDatabase,
   type OperationsJournal,
   type SessionCollaborators,
   type SessionManagerOptions
 } from "../../src/index.ts";
+import { foldWorkspaceState } from "../../../../apps/hub/src/features/workspace/domain/fold-workspace-state.ts";
+import { gateManifest } from "../../../../apps/hub/src/features/workspace/domain/gate-manifest.ts";
+import {
+  canonicalCheckout,
+  CheckoutUnusableError,
+  checkoutState,
+  CheckoutLeaseStore,
+} from "../../../../apps/hub/src/features/workspace/application/checkout.ts";
+import { classifyFetchError, fetchMainBranch, originRemoteUrl, resolveMainBranch } from "../../../../apps/hub/src/features/workspace/application/main-sync-git.ts";
+import { MainSyncEngine } from "../../../../apps/hub/src/features/workspace/application/main-sync-engine.ts";
+import { ManifestApprovalStore } from "../../../../apps/hub/src/features/workspace/application/manifest-approval.ts";
+import { resolveManifest } from "../../../../apps/hub/src/features/workspace/application/manifest-resolver.ts";
+import { ServiceSupervisor } from "../../../../apps/hub/src/features/workspace/application/workspace-services.ts";
+import { WorkspaceRuntime } from "../../../../apps/hub/src/features/workspace/application/workspace-runtime.ts";
+
 import {
   notificationFor,
   notificationHorizonCutoff,

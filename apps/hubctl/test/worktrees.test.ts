@@ -6,9 +6,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { execFileSync } from "node:child_process";
-import { HubDatabase, WorktreeManager } from "@ancientvoid/core";
+import { HubDatabase } from "@ancientvoid/core";
+import { WorktreeManager, pruneWorktrees, scanWorktrees } from "../../hub/src/features/workspace/index.ts";
 import { TmuxRunner } from "@ancientvoid/workers";
 import { cwdInside, runWorktrees } from "../src/worktrees.ts";
+
+const kit = { WorktreeManager, pruneWorktrees, scanWorktrees };
 
 // Ausgabe-Assertions sind sprachfest — Sprache hier pinnen (EPIC-P61 T61.8).
 process.env.AV_LANG = "de";
@@ -77,18 +80,18 @@ describe("hubctl worktrees (EPIC-P14 T14.2/T14.3)", () => {
     await add("cccccccc-live", "working", 0);
 
     const out: string[] = [];
-    await runWorktrees(["--db", dbPath], (t) => out.push(t));
+    await runWorktrees(["--db", dbPath], (t) => out.push(t), kit);
     expect(out.join("\n")).toContain("aaaaaaaa");
     expect(out.join("\n")).toMatch(/bbbbbbbb.*work.*Arbeit — bleibt/);
     expect(out.at(-1)).toMatch(/3 Worktrees.*entfernbar: 1/);
 
     out.length = 0;
-    await runWorktrees(["prune", "--db", dbPath], (t) => out.push(t));
+    await runWorktrees(["prune", "--db", dbPath], (t) => out.push(t), kit);
     expect(out.join("\n")).toContain("würde entfernen");
     expect(existsSync(worktrees.pathFor("aaaaaaaa-clean"))).toBe(true);
 
     out.length = 0;
-    await runWorktrees(["prune", "--apply", "--db", dbPath], (t) => out.push(t));
+    await runWorktrees(["prune", "--apply", "--db", dbPath], (t) => out.push(t), kit);
     expect(existsSync(worktrees.pathFor("aaaaaaaa-clean"))).toBe(false);
     expect(existsSync(join(worktrees.pathFor("bbbbbbbb-work"), "x.txt"))).toBe(true);
     expect(existsSync(worktrees.pathFor("cccccccc-live"))).toBe(true);
@@ -105,7 +108,7 @@ describe("hubctl worktrees (EPIC-P14 T14.2/T14.3)", () => {
     execFileSync("tmux", ["set-option", "-t", "ancientvoid-dddddddd-marker", "@ancientvoid_session", "dddddddd-marker"], { stdio: "ignore" });
     try {
       const out: string[] = [];
-      await runWorktrees(["prune", "--apply", "--db", dbPath], (t) => out.push(t));
+      await runWorktrees(["prune", "--apply", "--db", dbPath], (t) => out.push(t), kit);
       expect(existsSync(path)).toBe(true); // the marker holds the worktree
       expect(out.join("\n")).toContain("Prozess aktiv — bleibt"); // listed as protected
       expect(out.filter((l) => l.startsWith("entfernt")).some((l) => l.includes("dddddddd"))).toBe(false); // never removed
@@ -113,7 +116,7 @@ describe("hubctl worktrees (EPIC-P14 T14.2/T14.3)", () => {
       execFileSync("tmux", ["kill-session", "-t", "ancientvoid-dddddddd-marker"], { stdio: "ignore" });
     }
     const out: string[] = [];
-    await runWorktrees(["prune", "--apply", "--db", dbPath], (t) => out.push(t));
+    await runWorktrees(["prune", "--apply", "--db", dbPath], (t) => out.push(t), kit);
     expect(existsSync(path)).toBe(false); // worker gone → removable
   });
 
@@ -123,7 +126,7 @@ describe("hubctl worktrees (EPIC-P14 T14.2/T14.3)", () => {
     const child = spawn("sleep", ["30"], { cwd: worktrees.pathFor("eeeeeeee-heur") }); // no marker
     try {
       const out: string[] = [];
-      await runWorktrees(["list", "--db", dbPath], (t) => out.push(t));
+      await runWorktrees(["list", "--db", dbPath], (t) => out.push(t), kit);
       expect(out.join("\n")).toContain("cwd-Heuristik");
     } finally {
       child.kill();

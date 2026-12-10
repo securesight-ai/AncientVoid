@@ -1,6 +1,11 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { ALLOW_SECRETS_HEADER } from "@ancientvoid/contracts";
+import { ALLOW_SECRETS_HEADER, SECRET_HELD } from "@ancientvoid/contracts";
 import type { GeheimnisGehalten } from "@ancientvoid/core";
+
+/** A hold thrown from below (access `SecretHeldError`), recognised by its contract code. */
+export function isSecretHeld(err: unknown): err is GeheimnisGehalten {
+  return err instanceof Error && (err as Partial<GeheimnisGehalten>).code === SECRET_HELD;
+}
 
 /** EPIC-P97 T97.3: the person chose "send anyway" for this one request. */
 export function allowsSecrets(req: FastifyRequest): boolean {

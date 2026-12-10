@@ -224,7 +224,7 @@
     "lines": 583
   },
   {
-    "path": "packages/core/src/modules/devices/device-service.ts",
+    "path": "apps/hub/src/features/devices/infrastructure/device-service.ts",
     "lines": 977
   },
   {
@@ -232,43 +232,43 @@
     "lines": 498
   },
   {
-    "path": "packages/core/src/modules/fabric/entire-adapter.ts",
+    "path": "apps/hub/src/features/fabric/application/entire-adapter.ts",
     "lines": 745
   },
   {
-    "path": "packages/core/src/modules/fabric/fingerprint-registry.ts",
-    "lines": 430
+    "path": "apps/hub/src/features/fabric/infrastructure/fingerprint-registry.ts",
+    "lines": 438
   },
   {
-    "path": "packages/core/src/modules/fabric/harness-emission-fs.ts",
+    "path": "apps/hub/src/features/fabric/infrastructure/harness-emission-fs.ts",
     "lines": 436
   },
   {
-    "path": "packages/core/src/modules/fabric/harness-hooks.ts",
+    "path": "apps/hub/src/features/fabric/application/harness-hooks.ts",
     "lines": 545
   },
   {
-    "path": "packages/core/src/modules/fabric/integration-controller.ts",
+    "path": "apps/hub/src/features/fabric/application/integration-controller.ts",
     "lines": 413
   },
   {
-    "path": "packages/core/src/modules/fabric/isolation-spike.ts",
-    "lines": 499
+    "path": "apps/hub/src/features/fabric/infrastructure/isolation-spike.ts",
+    "lines": 448
   },
   {
-    "path": "packages/core/src/modules/fabric/plan-patch-validator.ts",
+    "path": "apps/hub/src/features/fabric/domain/plan-patch-validator.ts",
     "lines": 609
   },
   {
-    "path": "packages/core/src/modules/fabric/project-runtime.ts",
+    "path": "apps/hub/src/features/fabric/domain/project-runtime.ts",
     "lines": 431
   },
   {
-    "path": "packages/core/src/modules/fabric/qualification-e2e.ts",
+    "path": "apps/hub/test/features/fabric/support/qualification-e2e.ts",
     "lines": 1316
   },
   {
-    "path": "packages/core/src/modules/inference/pforte.ts",
+    "path": "apps/hub/src/features/inference/application/pforte.ts",
     "lines": 432
   },
   {
@@ -308,11 +308,11 @@
     "lines": 799
   },
   {
-    "path": "packages/core/test/inference.test.ts",
+    "path": "apps/hub/test/features/inference/inference.test.ts",
     "lines": 437
   },
   {
-    "path": "packages/core/test/modules/fabric/integration.test.ts",
+    "path": "apps/hub/test/features/fabric/integration.test.ts",
     "lines": 515
   },
   {
@@ -340,7 +340,7 @@
     "lines": 703
   },
   {
-    "path": "packages/core/test/modules/workspace/main-sync-scheduler.test.ts",
+    "path": "apps/hub/test/features/workspace/main-sync-scheduler.test.ts",
     "lines": 425
   },
   {

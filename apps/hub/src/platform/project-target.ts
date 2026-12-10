@@ -1,13 +1,22 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { resolve } from "node:path";
-import { isProjectPathAllowed } from "@ancientvoid/core";
 import type { RouteContext } from "../route-context.ts";
+
+/** Pfadprüfung (AC-P1.5-5) — Form für Parameter; Implementierung liegt in workspace. */
+export type ProjectPathGuard = (projectPath: string, roots: readonly string[]) => Promise<boolean>;
 
 /**
  * Zielwahl der Git-Seite (`session=` oder `project=`, ADR-0071): liefert den
  * Ordner oder beantwortet die Anfrage selbst und liefert `null`.
+ * Die Pfadprüfung kommt als Parameter (EPIC-P106 T106.41) — platform darf die
+ * Feature-Oberfläche/infrastructure nicht importieren.
  */
-export async function projectTarget(ctx: RouteContext, req: FastifyRequest, reply: FastifyReply): Promise<string | null> {
+export async function projectTarget(
+  ctx: RouteContext,
+  req: FastifyRequest,
+  reply: FastifyReply,
+  isProjectPathAllowed: ProjectPathGuard,
+): Promise<string | null> {
   const { projectRoots, session: sessions } = ctx;
   const q = req.query as { session?: string; project?: string };
   if (q.session) {

@@ -2,8 +2,10 @@ import { win32 } from "node:path";
 import { realpath } from "node:fs/promises";
 import type { FastifyInstance } from "fastify";
 import { LOOP_ARG, loopAdapterId } from "@ancientvoid/contracts";
-import { isProjectPathAllowed, ensureProjectDir } from "@ancientvoid/core";
+import type { ProjectPathGuard } from "../../../platform/project-target.ts";
 import type { RouteContext } from "../../../route-context.ts";
+
+type EnsureProjectDir = (projectPath: string, roots: readonly string[]) => Promise<{ created: boolean; path: string }>;
 
 const FACTORY_LOOP = "securesight-factory";
 /** Rückwärtskompatibler Standard; maki bekommt den Skill als Prompt statt als Slash. */
@@ -26,7 +28,12 @@ const REFUSED: Record<string, string> = {
   notify_ack: "notify-ack gibt es nur im Modus repo (betrieb.py) und ist im Projektmodus nicht angebunden",
 };
 
-export function registerFactoryRoutes(app: FastifyInstance, ctx: RouteContext): void {
+export function registerFactoryRoutes(
+  app: FastifyInstance,
+  ctx: RouteContext,
+  projectPolicy: { isProjectPathAllowed: ProjectPathGuard; ensureProjectDir: EnsureProjectDir },
+): void {
+  const { isProjectPathAllowed, ensureProjectDir } = projectPolicy;
   const starting = new Set<string>();
   const { deps, hostId, projectRoots, catalogRootFor, callerLabel } = ctx;
 

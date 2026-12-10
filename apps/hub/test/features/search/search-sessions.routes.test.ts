@@ -10,7 +10,7 @@ import { FleetStore } from "../../../src/features/fleet/infrastructure/fleet-sto
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -35,7 +35,7 @@ async function buildApp(search?: { transcript: SessionTextIndex }): Promise<Fast
   const tokens = new TokenService(db);
   sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   token = tokens.issue("pixel").token;
-  return await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
+  return await createHubApp({ session: sessions, sessionsFeature: bindSessionsFeature(sessions),
     db, tokens,
     registry,
     projectRoots: [projectDir],
@@ -284,7 +284,7 @@ describe("GET /api/search/all", () => {
     });
     const app = await createHubApp({
       session: sessions,
-      sessionsFeature: createSessionsFeature({ api: sessions }),
+      sessionsFeature: bindSessionsFeature(sessions),
       db, tokens,
       registry,
       projectRoots: [projectDir],
