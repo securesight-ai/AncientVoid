@@ -6,7 +6,8 @@ import { createInterface } from "node:readline";
 import type { Writable } from "node:stream";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
-import { acquireBackupLock, HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "@ancientvoid/core";
+import { acquireBackupLock } from "./datadir-lock.ts";
 import { t } from "./i18n/index.ts";
 
 /** Eigene Fehlerklasse für sprachvariablen Text: die catch-Weiche prüft Instanzen
