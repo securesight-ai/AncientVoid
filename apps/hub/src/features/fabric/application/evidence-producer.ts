@@ -20,15 +20,14 @@ import {
 import {
   assertBuilderWorkspaceIsolation,
   type BuilderIsolationCheckInput,
-} from "./isolation-spike.ts";
+} from "../../../../../../packages/core/src/modules/fabric/isolation-spike.ts";
+import { isTrustedRunner } from "../domain/trusted-runner.ts";
 
 /**
  * EPIC-P96 T96.7: Inner Oracle / Evidence Producer.
  * Authentifizierte Evidence nur aus geschützter Trust-Domain; Builder ohne
  * Hidden-Fixtures / Evaluator-Secrets / Selbstzeugnis (AC-P96-5/8, Q12/Q18).
  */
-
-const TRUSTED_RUNNER_PREFIXES = ["runner-verifier-", "runner-oracle-", "factory-oracle-"] as const;
 
 export interface ProduceEvidenceContext {
   oracle: ComparisonOracleSpec;
@@ -57,17 +56,6 @@ function verdict(partial: {
     requirement: null,
     ...partial,
   });
-}
-
-/** T96.15: dieselbe Regel für Producer und Release-Gate — Allowlist des Hub, sonst Präfixe. */
-export function isTrustedRunner(
-  runnerId: string,
-  allowlist: readonly string[] | undefined,
-): boolean {
-  if (allowlist && allowlist.length > 0) {
-    return allowlist.includes(runnerId);
-  }
-  return TRUSTED_RUNNER_PREFIXES.some((p) => runnerId.startsWith(p));
 }
 
 function builderAttestingProtected(

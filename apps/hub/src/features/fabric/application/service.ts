@@ -4,11 +4,11 @@ import type {
   FabricProjectView as FabricProjectViewT,
   SyncStatus,
 } from "@ancientvoid/contracts";
-import type { FabricEvidenceRef } from "./evidence-index.ts";
+import type { FabricEvidenceRef } from "../domain/evidence-index.ts";
 import type { FabricEntireAdapter } from "./entire-adapter.ts";
-import { buildFabricProjectView, toFabricProjectSummary } from "./observability.ts";
-import { FabricProjectRuntime, type FabricProjectRecord } from "./project-runtime.ts";
-import { FabricProjectStore } from "./store.ts";
+import { buildFabricProjectView, toFabricProjectSummary } from "../domain/observability.ts";
+import { FabricProjectRuntime, type FabricProjectRecord } from "../domain/project-runtime.ts";
+import { FabricProjectStore } from "../../../../../../packages/core/src/modules/fabric/store.ts";
 
 /**
  * EPIC-P96 T96.11: Hub-seitige Fabric-Observability + Soft-Stop/Resume.
