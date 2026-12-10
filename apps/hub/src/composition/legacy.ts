@@ -35,16 +35,8 @@ import { wireIdentity, wireWebAuthn } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import { createJsonLogger } from "../shared/logging/index.ts";
 import { wireLoops } from "./loops.ts";
-import {
-  SettingsStore,
-  AdapterRegistry,
-  EventStore,
-  HubDatabase,
-  acquireHubPidLock,
-  InMemoryMetrics,
-  loadConfig,
-  loadReportingSinks,
-} from "@ancientvoid/core";
+import { SettingsStore, AdapterRegistry, EventStore, acquireHubPidLock, InMemoryMetrics, loadConfig, loadReportingSinks } from "@ancientvoid/core";
+import { HubDatabase } from "./db.ts";
 import { wireFabricService } from "./fabric.ts";
 import { MainSyncScheduler, MainSyncSettingsService, WorktreeManager } from "./workspace.ts";
 import { wireIssues } from "./issues.ts";

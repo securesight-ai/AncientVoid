@@ -6,7 +6,7 @@ import { basicFeatures, type Adapter, type AdapterContext, type SteerInput } fro
 import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../../../packages/core/src/platform/adapter-registry.ts";
 import { EventStore } from "../../../../../packages/core/src/platform/eventstore.ts";
-import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { createPforte } from "../../../src/features/inference/application/pforte.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 

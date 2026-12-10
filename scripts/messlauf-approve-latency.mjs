@@ -49,8 +49,8 @@ const repoRoot = join(here, "..");
 // install chromium` first) on a machine without a system install.
 const CHROMIUM_PATH = "/usr/bin/chromium";
 
-const {EventStore, SessionManager, AdapterRegistry, HubDatabase, ApprovalService, OperationStore} =
-  await import("../packages/core/src/index.ts");
+const {EventStore, SessionManager, AdapterRegistry, ApprovalService, OperationStore} = await import("../packages/core/src/index.ts");
+const { HubDatabase } = await import("../apps/hub/src/composition/db.ts");
 const { ProcessRunner } = await import("../packages/workers/src/process.ts");
 const { createAdapter } = await import("../packages/adapters/dummy/src/index.ts");
 const { createHubApp } = await import("../apps/hub/src/app.ts");

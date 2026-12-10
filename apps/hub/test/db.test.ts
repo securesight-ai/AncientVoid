@@ -3,7 +3,7 @@ import { mkdirSync, statSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HubDatabase } from "../../src/platform/db.ts";
+import { HubDatabase } from "../src/composition/db.ts";
 
 describe("HubDatabase", () => {
   it("runs migrations idempotently", () => {

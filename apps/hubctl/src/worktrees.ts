@@ -3,7 +3,6 @@ import { readdir, readlink, realpath } from "node:fs/promises";
 import { promisify } from "node:util";
 import { dirname, join, resolve, sep } from "node:path";
 import { DEFAULT_SERVER, discoverTmuxServers, listServerWorkers } from "@ancientvoid/workers";
-import { HubDatabase } from "@ancientvoid/core";
 import type { PruneResult, WorktreeEntry, WorktreeSessionRow } from "../../hub/src/features/workspace/domain/worktree-types.ts";
 import { t } from "./i18n/index.ts";
 
@@ -16,6 +15,7 @@ const execFileAsync = promisify(execFile);
  * Parameter-Kontravarianz von WorktreeManager vs. schmaler Oberfläche.
  */
 export interface WorktreesKit {
+  openDb: (path: string) => { prepare(sql: string): { all(): unknown[] } };
   WorktreeManager: new (root: string) => { pathFor(sessionId: string): string };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   pruneWorktrees: (...args: any[]) => Promise<PruneResult>;
@@ -74,8 +74,8 @@ async function lsofCwds(): Promise<string[] | null> {
   }
 }
 
-function rowsOf(dbPath: string): WorktreeSessionRow[] {
-  const db = new HubDatabase(dbPath);
+function rowsOf(dbPath: string, openDb: WorktreesKit["openDb"]): WorktreeSessionRow[] {
+  const db = openDb(dbPath);
   return (
     db.prepare("SELECT id, project, status, archived, worktree_sha FROM sessions WHERE worktree_sha IS NOT NULL").all() as {
       id: string;
@@ -101,13 +101,13 @@ export async function runWorktrees(
   print: (text: string) => void = console.log,
   kit: WorktreesKit,
 ): Promise<void> {
-  const { WorktreeManager, pruneWorktrees, scanWorktrees } = kit;
+  const { WorktreeManager, pruneWorktrees, scanWorktrees, openDb } = kit;
   const dbIdx = args.indexOf("--db");
   const dbPath = dbIdx >= 0 ? (args[dbIdx + 1] ?? "data/hub.db") : "data/hub.db";
   const sub = args[0] && !args[0].startsWith("--") ? args[0] : "list";
   if (sub !== "list" && sub !== "prune") throw new Error(t("unknown_subcommand", { sub }));
   const worktrees = new WorktreeManager(resolve(dirname(dbPath), "worktrees"));
-  const sessions = rowsOf(dbPath);
+  const sessions = rowsOf(dbPath, openDb);
   const servers = [DEFAULT_SERVER, ...discoverTmuxServers()];
   let heuristicHits = 0;
   // T17.6: marker first (exact identity), cwd only as fallback — and the

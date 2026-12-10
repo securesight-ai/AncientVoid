@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventStore } from "@ancientvoid/core";
 import { AdapterRegistry } from "@ancientvoid/core";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { WorktreeManager } from "../../../src/features/workspace/infrastructure/worktree.ts";
 import { canonicalCheckout, CheckoutLeaseStore } from "../../../src/features/workspace/application/checkout.ts";
 import { ProcessRunner } from "@ancientvoid/workers";

@@ -1,4 +1,3 @@
-import type { HubDatabase } from "./db.ts";
 import type { InferenceModelView, TtsSettingsView } from "@ancientvoid/contracts";
 import { TTS_TIMEOUT_MS } from "@ancientvoid/contracts";
 
@@ -6,11 +5,16 @@ import { TTS_TIMEOUT_MS } from "@ancientvoid/contracts";
  * EPIC-P106 T106.58: die Einstellungs-Tabelle war Gast in der Attachments-Ablage, gehört aber dem
  * Hub-Plattformkern — Schlüssel liegen in der `config`-Tabelle, Secrets sind nur schreibbar.
  */
+/** Der Datenbankgriff der Einstellungen — `HubDatabase` (composition/db.ts) erfüllt ihn strukturell. */
+export interface SettingsDb {
+  prepare(sql: string): { get(...params: unknown[]): unknown; run(...params: unknown[]): unknown };
+}
+
 /** T7.10: hub settings in the `config` table. Secrets are write-only via the API. */
 export class SettingsStore {
-  private readonly db: HubDatabase;
+  private readonly db: SettingsDb;
 
-  constructor(db: HubDatabase) {
+  constructor(db: SettingsDb) {
     this.db = db;
   }
 

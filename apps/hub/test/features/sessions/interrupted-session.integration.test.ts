@@ -3,10 +3,10 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type AdapterContext, type AdapterResume, type SessionSummary, type WorkerProcess, type WorkerRunner } from "@ancientvoid/contracts";
-import { AdapterRegistry, EventStore, HubDatabase } from "../../../../../packages/core/src/index.ts";
+import { AdapterRegistry, EventStore } from "../../../../../packages/core/src/index.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { createSessionManager, buildSessionSummary } from "../../../../../packages/core/test/support/session-manager.ts";
 import { hubApprovals } from "../../../../../packages/core/test/support/approvals-hub.ts";
-
 const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => { for (const dispose of cleanup.splice(0).reverse()) await dispose(); });
 

@@ -3,7 +3,8 @@ import type { TeamPairingService } from "./features/team/presentation/team-pairi
 import type { FastifyRequest } from "fastify";
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
-import type { AdapterRegistry, HubDatabase, SettingsStore } from "@ancientvoid/core";
+import type { AdapterRegistry, SettingsStore } from "@ancientvoid/core";
+import type { DatabaseSync } from "node:sqlite";
 import type { SessionsService } from "./features/sessions/application/sessions-service.ts";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
@@ -60,6 +61,9 @@ interface FleetPeers {
 /** What the HTTP modules get from the hub (ADR-0020). */
 import type { ReviewStore } from "./features/reviews/application/api.ts";
 
+/** Der Datenbankgriff der Routen — `HubDatabase` (composition/db.ts) erfüllt ihn strukturell; fällt mit dieser Datei in T106.67. */
+export type RouteDb = Pick<DatabaseSync, "prepare" | "exec" | "close"> & { readonly path: string };
+
 export interface RouteDeps {
   pwaDir?: string;
   /** T7.10: uploaded files (optional — a hub without them refuses attachment ids). */
@@ -69,7 +73,7 @@ export interface RouteDeps {
   /** EPIC-P106 T106.71: Verbindungs-Registry und Modellregister kommen aus der Composition (D1). */
   tokens: TokenServiceApi;
   /** EPIC-P106 T106.42: der Datenbankgriff der Composition (Entwürfe, fleet). */
-  db: HubDatabase;
+  db: RouteDb;
   registry: AdapterRegistry;
   projectRoots?: string[];
   /** EPIC-P106 T106.25: die Skills-API mit eingespielten Projekt-Wurzeln (composition/skills.ts). */

@@ -5,7 +5,8 @@ import { mkdtemp, mkdir, readdir, readFile, rm, stat, utimes, writeFile } from "
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Writable } from "node:stream";
-import { EventStore, HubDatabase } from "@ancientvoid/core";
+import { EventStore } from "@ancientvoid/core";
+import { HubDatabase } from "../../hub/src/composition/db.ts";
 import { createBackup, pruneBackups, restoreBackup } from "../src/backup.ts";
 
 // Ausgabe-Assertions sind sprachfest — Sprache hier pinnen (EPIC-P61 T61.8).
@@ -67,7 +68,7 @@ describe("hubctl encrypted backup and restore (T12.3)", () => {
   it("restores SQLite metadata, attachments, media, workers, worktrees, JSONL, snapshots and blobs", async () => {
     const f = await fixture();
     await createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key });
-    await restoreBackup({ archiveFile: f.output, targetDir: f.restore, configOut: f.configOut, keyFile: f.key });
+    await restoreBackup({ archiveFile: f.output, targetDir: f.restore, configOut: f.configOut, keyFile: f.key }, (path) => new HubDatabase(path));
 
     const db = new HubDatabase(join(f.restore, "hub.db"));
     expect(db.prepare("SELECT text, attachment_ids FROM drafts WHERE session_id = ?").get("s_test"))
@@ -92,7 +93,7 @@ describe("hubctl encrypted backup and restore (T12.3)", () => {
   it("publishes the restored datadir and SQLite database with private permissions", async () => {
     const f = await fixture();
     await createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key });
-    await restoreBackup({ archiveFile: f.output, targetDir: f.restore, configOut: f.configOut, keyFile: f.key });
+    await restoreBackup({ archiveFile: f.output, targetDir: f.restore, configOut: f.configOut, keyFile: f.key }, (path) => new HubDatabase(path));
 
     expect((await stat(f.restore)).mode & 0o777).toBe(0o700);
     expect((await stat(join(f.restore, "hub.db"))).mode & 0o777).toBe(0o600);
@@ -106,7 +107,7 @@ describe("hubctl encrypted backup and restore (T12.3)", () => {
     await createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key });
     const wrongKey = join(root, "wrong.key");
     await writeFile(wrongKey, "this is a wrong backup key\n", { mode: 0o600 });
-    await expect(restoreBackup({ archiveFile: f.output, targetDir: f.restore, configOut: f.configOut, keyFile: wrongKey })).rejects.toThrow();
+    await expect(restoreBackup({ archiveFile: f.output, targetDir: f.restore, configOut: f.configOut, keyFile: wrongKey }, (path) => new HubDatabase(path))).rejects.toThrow();
     await expect(readFile(join(f.restore, "hub.db"))).rejects.toThrow();
   });
 
@@ -132,7 +133,7 @@ describe("hubctl encrypted backup and restore (T12.3)", () => {
     const archive = await readFile(f.output);
     archive[40] = archive[40]! ^ 0xff;
     await writeFile(f.output, archive);
-    await expect(restoreBackup({ archiveFile: f.output, targetDir: f.restore, configOut: f.configOut, keyFile: f.key }))
+    await expect(restoreBackup({ archiveFile: f.output, targetDir: f.restore, configOut: f.configOut, keyFile: f.key }, (path) => new HubDatabase(path)))
       .rejects.toThrow();
     await expect(readFile(join(f.restore, "hub.db"))).rejects.toThrow();
     await expect(readFile(f.configOut)).rejects.toThrow();

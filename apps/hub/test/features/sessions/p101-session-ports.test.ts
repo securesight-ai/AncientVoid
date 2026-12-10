@@ -9,7 +9,7 @@ import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../../../packages/core/src/platform/adapter-registry.ts";
 import { EventStore } from "../../../../../packages/core/src/platform/eventstore.ts";
-import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { SqliteSessionRepository } from "../../../src/features/sessions/infrastructure/sqlite-session-repository.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { hubApprovals } from "../../../../../packages/core/test/support/approvals-hub.ts";

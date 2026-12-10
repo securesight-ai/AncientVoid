@@ -7,7 +7,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "@ancientvoid/core";
 import { loopAsAdapter } from "../../../src/features/loops/infrastructure/loop-adapter.ts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "@ancientvoid/core";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 

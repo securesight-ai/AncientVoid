@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { createDesktopFeature } from "../../../src/features/desktop/index.ts";
 
 /** EPIC-P11 (ADR-0031): the hub's queue for the desktop companion. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { createHmac } from "node:crypto";
 import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 

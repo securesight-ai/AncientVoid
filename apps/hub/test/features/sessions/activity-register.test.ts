@@ -4,10 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ActivityReport, basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
-import { EventStore, HubDatabase, AdapterRegistry } from "../../../../../packages/core/src/index.ts";
+import { EventStore, AdapterRegistry } from "../../../../../packages/core/src/index.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
-
 /**
  * ADR-0074 / BUG-0155 (Issue #62): Eine Session ist so lange `working`, wie
  * zugehörige Arbeit läuft — auch wenn der Adapter das Zugende meldet. Externe

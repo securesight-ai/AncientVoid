@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PiProviderInput } from "@ancientvoid/contracts";
-import { HubDatabase, SettingsStore } from "@ancientvoid/core";
+import { SettingsStore } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { createConnectionsFeature, writePiProvider } from "../../../src/features/connections/index.ts";
 
 const provider = (over: Record<string, unknown> = {}) =>

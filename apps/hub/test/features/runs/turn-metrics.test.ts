@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NormalizedEvent, TurnMetric } from "@ancientvoid/contracts";
-import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { deriveTurnMetrics } from "../../../src/features/runs/application/derive.ts";
 import { estimateRun } from "../../../src/features/runs/application/estimate.ts";
 import { TurnMetricStore } from "../../../src/features/runs/application/turn-metric-store.ts";

@@ -9,7 +9,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
-import { HubDatabase, MIGRATIONS } from "@ancientvoid/core";
+import { HubDatabase } from "../src/composition/db.ts";
+import { MIGRATIONS } from "../src/composition/migrations.ts";
 import { describe, expect, it } from "vitest";
 
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));

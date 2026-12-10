@@ -48,7 +48,7 @@ import { basicFeatures, type Adapter, type AdapterContext } from "@ancientvoid/c
 import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../../../packages/core/src/platform/adapter-registry.ts";
 import { EventStore } from "../../../../../packages/core/src/platform/eventstore.ts";
-import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 
 /** Ein Adapter, der auf Zuruf antwortet. */
 function answering() {

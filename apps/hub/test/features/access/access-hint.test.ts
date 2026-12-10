@@ -8,7 +8,7 @@ import { AccessFile } from "../../../src/features/access/infrastructure/access-f
 import { accessHint, shellWord } from "../../../src/features/access/domain/access-hint.ts";
 import { AdapterRegistry } from "../../../../../packages/core/src/platform/adapter-registry.ts";
 import { EventStore } from "../../../../../packages/core/src/platform/eventstore.ts";
-import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 it("nennt Datei, Namen und Aufruf, nie einen Wert (EPIC-P97 T97.5)", () => {

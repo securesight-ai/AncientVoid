@@ -6,7 +6,7 @@ import { basicFeatures, type Adapter, type AdapterContext } from "@ancientvoid/c
 import { TmuxRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../../../packages/core/src/platform/adapter-registry.ts";
 import { EventStore } from "../../../../../packages/core/src/platform/eventstore.ts";
-import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 /** EPIC-P17 AC-P17-1: after a hub kill + restart, 100 % of the surviving
