@@ -30,7 +30,7 @@ bestehen, auch wenn andere Epics oder Vorgänger inzwischen grün sind.
    (PRD §9, K1–K10). Epic-Scopes in `epics/EPIC-P*.md` gelten.
 6. **Fail loud:** Unbekannte Provider-Formate, Adapter-Ausfälle etc. werden
    als Events/Status sichtbar, nie still gedroppt.
-7. **`shared/` ist Anti-Pattern, Grenzen sind erzwungen** ([EPIC-P101](epics/EPIC-P101-architektur-feature-schichten.md) §3.2/§3.8): Ausnahmen nur per ADR, Akzeptanz durch einen Menschen und Code-Owner-Review.
+7. **`shared/` ist Anti-Pattern, Grenzen sind erzwungen** ([EPIC-P101](epics/EPIC-P101-architektur-feature-schichten.md) §3.2/§3.8): Ausnahmen nur per ADR, Akzeptanz durch einen Menschen; Reviewer ist der eigene Agent oder ein Mensch nach Wahl der Entwicklerin bzw. des Entwicklers (kein CODEOWNERS, Ruleset `main-gate` verlangt keine Freigabe).
    Agenten tragen keine ein, legen nichts Neues in `shared/` an und lockern keine Grenz-/DI-Regel (kein `eslint-disable`) — Bedarf als Issue melden, bis dahin im Feature kopieren.
 
 ## Conventions
@@ -172,8 +172,8 @@ sie duplizieren nichts hier, sie wenden es an. Index: `.claude/skills/README.md`
 
 Kein Branch für nicht angewiesene Arbeit (unter einer stehenden
 Autonomie-Anweisung für eine Aufgabe/ein Epic ist ein Branch **pro
-Aufgabe** davon gedeckt, siehe `git-workflow`). Self-Merge nur ohne
-CODEOWNERS-Pfad (s. o.) — was **nie** zulässig ist: den PR selbst zu
+Aufgabe** davon gedeckt, siehe `git-workflow`). Self-Merge ist Sache der Entwicklerin bzw. des Entwicklers (kein CODEOWNERS;
+Review bei Bedarf durch den eigenen Agenten) — was **nie** zulässig ist: den PR selbst zu
 überspringen und stattdessen lokal nach `main` zu mergen. Kein
 `--no-verify`-Äquivalent (der `commit-msg`-Hook prüft die Commit-Notation;
 der `pre-push`-Hook erzwingt Lint und Typecheck; Tests über die Kommandos oben, das Gate und die GitHub-Actions-CI).
