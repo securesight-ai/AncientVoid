@@ -1,10 +1,15 @@
 /**
  * EPIC-P101 T101.34 / D8 — Composition startet und stoppt in Reihenfolge.
- * Kein echter Hub: Fakes für startAll/stopAll + lautes disabled-Null.
+ * Kein echter Hub: Fakes für startAll/stopAll, `httpThenDb` an nackten Fastify-Apps + lautes disabled-Null.
  */
-import { describe, expect, it } from "vitest";
+import { randomBytes } from "node:crypto";
+import { once } from "node:events";
+import { connect } from "node:net";
+import fastifyWebsocket from "@fastify/websocket";
+import Fastify from "fastify";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { unavailable } from "../src/composition/disabled/unavailable.ts";
-import { startAll, stopAll, type Startable, type Stoppable } from "../src/composition/lifecycle.ts";
+import { httpThenDb, startAll, stopAll, type Startable, type Stoppable } from "../src/composition/lifecycle.ts";
 
 function fake(name: string, log: string[]): Startable & Stoppable {
   return {
@@ -44,6 +49,93 @@ describe("composition lifecycle (D8)", () => {
     ];
     await stopAll(shutdown);
     expect(log).toEqual(["stop:transcriptRefresh", "stop:db", "stop:pidLock"]);
+  });
+});
+
+/** Nur die Frist läuft über die gefälschte Uhr — I/O und Hooks bleiben echt. */
+function fristGefälscht(): { toFake: ("setTimeout" | "clearTimeout")[] } {
+  return { toFake: ["setTimeout", "clearTimeout"] };
+}
+
+const FRIST_WARNUNG = "http: App schloss nicht innerhalb der Frist — der Stopp geht weiter";
+
+describe("httpThenDb — die App schließt vor der DB, ohne den Stopp aufzuhalten (BUG-0374)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("stopAll schließt erst die App, dann die Datenbank, und lässt keine Frist zurück", async () => {
+    vi.useFakeTimers(fristGefälscht());
+    const app = Fastify();
+    const folge: string[] = [];
+    app.addHook("onClose", async () => {
+      folge.push("app");
+    });
+    const warn = vi.fn();
+    await stopAll(httpThenDb(app, () => { folge.push("db"); }, warn));
+    expect(folge).toEqual(["app", "db"]);
+    expect(warn).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("schließt die Datenbank auch dann, wenn die App nicht rechtzeitig schließt — und meldet es", async () => {
+    vi.useFakeTimers(fristGefälscht());
+    const app = Fastify();
+    app.addHook("preClose", () => new Promise<void>(() => undefined));
+    const dbZu = vi.fn();
+    const warn = vi.fn();
+    const stopped = stopAll(httpThenDb(app, dbZu, warn));
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(dbZu).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await stopped;
+    expect(dbZu).toHaveBeenCalledOnce();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(FRIST_WARNUNG, { fristMs: 2_000 });
+  });
+
+  it("ein Fehler beim Schließen hält den Stopp nicht auf — und wird gemeldet", async () => {
+    const app = Fastify();
+    app.addHook("preClose", async () => {
+      throw new Error("hook kaputt");
+    });
+    const dbZu = vi.fn();
+    const warn = vi.fn();
+    await stopAll(httpThenDb(app, dbZu, warn));
+    expect(dbZu).toHaveBeenCalledOnce();
+    expect(warn).toHaveBeenCalledExactlyOnceWith("http: Schließen der App meldete einen Fehler — der Stopp geht weiter", {
+      err: "hook kaputt",
+    });
+  });
+
+  it("ein stummer WebSocket-Peer beantwortet den Close-Frame nicht und hält den Stopp trotzdem nicht auf", async () => {
+    const app = Fastify();
+    await app.register(fastifyWebsocket);
+    app.get("/ws", { websocket: true }, () => undefined);
+    await app.listen({ port: 0, host: "127.0.0.1" });
+    const peer = connect((app.server.address() as { port: number }).port, "127.0.0.1");
+    try {
+      // Handshake von Hand sprechen und danach schweigen: kein Close-Frame, die Verbindung bleibt.
+      peer.write(
+        `GET /ws HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n` +
+          `Sec-WebSocket-Key: ${randomBytes(16).toString("base64")}\r\nSec-WebSocket-Version: 13\r\n\r\n`,
+      );
+      const [antwort] = await once(peer, "data");
+      expect(String(antwort)).toContain("101 Switching Protocols");
+
+      vi.useFakeTimers(fristGefälscht());
+      const dbZu = vi.fn();
+      const warn = vi.fn();
+      const stopped = stopAll(httpThenDb(app, dbZu, warn));
+      await vi.advanceTimersByTimeAsync(2_000);
+      await stopped;
+      expect(warn).toHaveBeenCalledExactlyOnceWith(FRIST_WARNUNG, { fristMs: 2_000 });
+      expect(dbZu).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+      peer.destroy();
+      await app.close();
+    }
   });
 });
 
