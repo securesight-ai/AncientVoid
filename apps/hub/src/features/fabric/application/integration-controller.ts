@@ -12,14 +12,14 @@ import {
   type ReleaseGateVerdict,
   type SyncStatus,
 } from "@ancientvoid/contracts";
-import { FabricMergeQueue, type CasPromoteResult, type MergeEnqueueResult } from "./merge-queue.ts";
-import { pathCoveredBy } from "./ownership.ts";
-import type { FabricProjectRuntime } from "./project-runtime.ts";
+import { FabricMergeQueue, type CasPromoteResult, type MergeEnqueueResult } from "../domain/merge-queue.ts";
+import { pathCoveredBy } from "../domain/ownership.ts";
+import type { FabricProjectRuntime } from "../domain/project-runtime.ts";
 import {
   evaluateReleaseGate,
   type EvaluateReleaseGateInput,
   type ReleaseGateActor,
-} from "./release-gate.ts";
+} from "../domain/release-gate.ts";
 
 /**
  * EPIC-P96 T96.8: Integration Controller — kombinierter Kandidat, Release-Gate,

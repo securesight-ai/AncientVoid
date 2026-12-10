@@ -31,7 +31,6 @@ import { registerForgeRoutes } from "./features/forge/presentation/forge.routes.
 import { registerAutomationsRoutes } from "./features/automations/presentation/automations.routes.ts";
 import { registerClientReportRoutes } from "./features/diagnostics/presentation/client-report.routes.ts";
 
-import { registerInferenceRoutes } from "./features/inference/presentation/inference.routes.ts";
 import { registerStatisticsRoutes } from "./features/statistics/presentation/statistics.routes.ts";
 
 /** Composition of every module's HTTP routes (ADR-0020). */
@@ -62,7 +61,6 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerAutomationsRoutes(app, ctx);
   registerClientReportRoutes(app, ctx);
 
-  registerInferenceRoutes(app, ctx);
   registerStatisticsRoutes(app, ctx);
   registerKnowledgeRoutes(app, ctx);
   registerScanRoutes(app, ctx);

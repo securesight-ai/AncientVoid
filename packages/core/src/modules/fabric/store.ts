@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { resolve } from "node:path";
-import { normalizeFabricProjectRecord, type FabricProjectRecord } from "./project-runtime.ts";
+import { normalizeFabricProjectRecord, type FabricProjectRecord } from "../../../../../apps/hub/src/features/fabric/domain/project-runtime.ts";
 
 /**
  * EPIC-P96 T96.4 / ADR-0143 / K7: Fabric-Projektzustand als Journal + Snapshot.

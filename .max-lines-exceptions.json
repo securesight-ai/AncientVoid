@@ -232,7 +232,7 @@
     "lines": 498
   },
   {
-    "path": "packages/core/src/modules/fabric/entire-adapter.ts",
+    "path": "apps/hub/src/features/fabric/application/entire-adapter.ts",
     "lines": 745
   },
   {
@@ -244,11 +244,11 @@
     "lines": 436
   },
   {
-    "path": "packages/core/src/modules/fabric/harness-hooks.ts",
+    "path": "apps/hub/src/features/fabric/application/harness-hooks.ts",
     "lines": 545
   },
   {
-    "path": "packages/core/src/modules/fabric/integration-controller.ts",
+    "path": "apps/hub/src/features/fabric/application/integration-controller.ts",
     "lines": 413
   },
   {
@@ -256,11 +256,11 @@
     "lines": 499
   },
   {
-    "path": "packages/core/src/modules/fabric/plan-patch-validator.ts",
+    "path": "apps/hub/src/features/fabric/domain/plan-patch-validator.ts",
     "lines": 609
   },
   {
-    "path": "packages/core/src/modules/fabric/project-runtime.ts",
+    "path": "apps/hub/src/features/fabric/domain/project-runtime.ts",
     "lines": 431
   },
   {
@@ -268,7 +268,7 @@
     "lines": 1316
   },
   {
-    "path": "packages/core/src/modules/inference/pforte.ts",
+    "path": "apps/hub/src/features/inference/application/pforte.ts",
     "lines": 432
   },
   {
@@ -308,7 +308,7 @@
     "lines": 785
   },
   {
-    "path": "packages/core/test/inference.test.ts",
+    "path": "apps/hub/test/features/inference/inference.test.ts",
     "lines": 437
   },
   {

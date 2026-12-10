@@ -7,7 +7,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { EventStore } from "../../../src/platform/eventstore.ts";
 import { HubDatabase } from "../../../src/platform/db.ts";
-import { createPforte } from "../../../src/modules/inference/index.ts";
+import { createPforte } from "../../../../../apps/hub/src/features/inference/application/pforte.ts";
 import { createSessionManager } from "../../support/session-manager.ts";
 
 /**

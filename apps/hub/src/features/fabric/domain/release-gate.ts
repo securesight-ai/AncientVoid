@@ -11,8 +11,8 @@ import {
   type ReleaseGateVerdict as ReleaseGateVerdictT,
   type SyncStatus,
 } from "@ancientvoid/contracts";
-import { provenanceValidationToReleaseCode } from "./entire-adapter.ts";
-import { isTrustedRunner } from "./evidence-producer.ts";
+import { provenanceValidationToReleaseCode } from "./provenance-codes.ts";
+import { isTrustedRunner } from "./trusted-runner.ts";
 
 /**
  * EPIC-P96 T96.8: deterministisches Release-Gate auf dem kombinierten Kandidaten.

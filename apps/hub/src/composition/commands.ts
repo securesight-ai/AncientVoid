@@ -1,9 +1,9 @@
 /**
  * EPIC-P106 T106.20 — Composition-Bindung für `commands` (ADR-0146): das Modell-Tor zeigt auf
- * inference. `@ancientvoid/core` steht hier und nur hier, solange inference dort noch liegt
- * (Muster `composition/vcs.ts`).
+ * die Pforte des Features inference (T106.51).
  */
-import { hintergrundAnfrage, type Pforte } from "@ancientvoid/core";
+import { hintergrundAnfrage } from "../features/inference/application/pforte.ts";
+import type { Pforte } from "../features/inference/index.ts";
 import { createCommandsFeature, type CommandsApi } from "../features/commands/index.ts";
 
 /**

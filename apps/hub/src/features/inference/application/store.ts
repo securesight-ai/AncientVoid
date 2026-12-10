@@ -1,4 +1,4 @@
-import type { RequestRecord } from "./engine.ts";
+import type { RequestRecord } from "../domain/engine.ts";
 
 /**
  * EPIC-P79 T79.2: eigene Request-Historie. Die Engines behalten nur ihre letzten
