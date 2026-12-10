@@ -62,7 +62,7 @@ interface FleetPeers {
 import type { ReviewStore } from "./features/reviews/application/api.ts";
 
 /** Der Datenbankgriff der Routen — `HubDatabase` (composition/db.ts) erfüllt ihn strukturell; fällt mit dieser Datei in T106.67. */
-export type RouteDb = Pick<DatabaseSync, "prepare" | "exec" | "close"> & { readonly path: string };
+type RouteDb = Pick<DatabaseSync, "prepare" | "exec" | "close"> & { readonly path: string };
 
 export interface RouteDeps {
   pwaDir?: string;
