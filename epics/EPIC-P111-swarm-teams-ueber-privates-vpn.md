@@ -23,7 +23,7 @@ NetBird sieht keine Nachrichten und keine Tools. Ein „Was“-Recht im VPN gibt
 ### In
 
 - **Netz-Identität ohne Tailscale-Bindung** (ADR-0151): `server.enforceTailnetIdentity` wird zu einer Netz-Wahl `tailscale | netbird | aus`. Bei `netbird` prüft der Hub Quell-IP im NetBird-Overlay **und** Token. Es gibt keinen Identitäts-Header wie bei `tailscale serve`.
-- **Hub zusätzlich an die NetBird-Overlay-IP binden** (Konfig + `scripts/fleet-deploy.sh`), Tailnet-Bind bleibt.
+- **Hub zusätzlich an die NetBird-Overlay-IP binden** (Konfig + `scripts/fleet-deploy.sh`), Tailnet-Bind bleibt. Vorarbeit geliefert: Zugangsweg je Adresse mit einem Passkey je Adresse (ADR-0150, #982) — `server.accessPaths`, `scripts/fleet-deploy.sh --netz=netbird`, `setup.sh --netbird-url`, `docs/zugang-netbird.md`.
 - **Team-Token** `team:<partner-id>` mit Fähigkeitenliste nach dem Muster `companion:`/`display:` (Contract `teamTokenAllows(caps, method, path)`), Kopplung über den vorhandenen Einladungscode der Flotte.
 - **Fähigkeitenkatalog** (Contract, versioniert): `sessions.read`, `events.read`, `swarm.offer`, `swarm.accept`, `swarm.report`, `approvals.propose`. Kein `approvals.decide`, kein Shell-, Datei- oder Adapterzugriff.
 - **Swarm-Delegation:** Der Koordinator darf eine Aufgabe an einen Partner-Hub anbieten (`swarm.offer`). Der Partner nimmt sie an oder lehnt ab. Das Ergebnis kommt als Branch/PR oder Diff zurück, die Freigabe bleibt beim Repo-Eigentümer.
@@ -48,8 +48,8 @@ NetBird sieht keine Nachrichten und keine Tools. Ein „Was“-Recht im VPN gibt
 |---|---|---|
 | Flotte, Kopplung, Fleet-Token | `apps/hub/src/features/fleet/`, ADR-0017, [`docs/fleet.md`](../docs/fleet.md) | Einladungscode (10 min, einmalig) und Token-Widerruf sind vorhanden und wiederverwendbar. Der Fleet-Token ist für die eigene Flotte gedacht (ein Mensch), nicht für Partner. |
 | Token-Klassen mit Pfad-Allowlist | `apps/hub/src/platform/auth.ts` (`isFleetRoutable`, `bridgeTokenAllows`, `companionTokenAllows`, `displayTokenAllows`) | Das Muster für `team:` existiert. Neu ist nur, dass Fähigkeiten statt einer festen Pfadliste gelten. |
-| Netz-Identität | `auth.ts`, `enforceTailnetIdentity` + Tailscale-Login-Header | Hart an `tailscale serve` gekoppelt. Über NetBird gibt es diesen Header nicht, ohne Änderung käme dort jede Anfrage als 401 zurück. |
-| Hub-Bind | `scripts/fleet-deploy.sh` schreibt `server.host` = Tailnet-IP | Es gibt nur einen Bind. Für NetBird braucht es einen zweiten oder eine Liste. |
+| Netz-Identität | `auth.ts`, `enforceTailnetIdentity` + Tailscale-Login-Header | Mit `enforceTailnetIdentity: false` (Voreinstellung) hängt die Anmeldung nicht am Netz: Das Geräte-Token genügt. Mit `true` fehlt über NetBird der Tailscale-Header, jede Anfrage bleibt bei 401. Für Team-Verkehr fehlt eine Netz-Identität je Zugangsweg. |
+| Hub-Bind | `scripts/fleet-deploy.sh` schreibt `server.host` = IP im gewählten Netz (`--netz=netbird`, ADR-0150) | Es gibt nur einen Bind. Beide Netze gleichzeitig: Hub auf Loopback und je Netz ein HTTPS-Proxy mit eigenem Zugangsweg (`server.accessPaths`) — so steht der erste NetBird-Test. |
 | Swarm | `packages/core/src/modules/swarm/`, `apps/hub/src/features/automations/presentation/hub-swarm.ts` | Dispatch nur an lokale Adapter. Ein Remote-Ziel fehlt. |
 | Agent-Bus | Vault, P110 §3.5 | Bleibt für hostinterne A2A. P111 nutzt ihn nicht für Partner-Verkehr. |
 
@@ -59,6 +59,7 @@ NetBird sieht keine Nachrichten und keine Tools. Ein „Was“-Recht im VPN gibt
 - `netbird`: Die Anfrage muss aus `overlayCidr` kommen **und** einen gültigen Token tragen. Loopback-Ausnahmen (bridge/companion/display) bleiben unverändert.
 - Der Overlay-Bereich von NetBird ist so gewählt, dass er nicht mit `100.64.0.0/10` von Tailscale überlappt (Gate V6). Der Hub weigert sich zu starten, wenn `overlayCidr` und Tailnet überlappen (fail-loud).
 - Optional (M3): Gegenprobe „Quell-IP → NetBird-Peer → Gruppe“ über den lesenden API-Zugang des Vermittlers. Sie dient nur der Anzeige und Warnung, nicht als zweite Autorisierung.
+- Bezug zu ADR-0150 (#982): Der Hub kennt mehrere Zugangsweg gleichzeitig (`server.accessPaths`, je Weg ein `network`). ADR-0151 muss darauf aufbauen: Die Overlay-Prüfung gilt für Verkehr über einen `netbird`-Zugangsweg, nicht für den ganzen Hub — ein Hub mit Tailscale- und NetBird-Weg ließe sich in keinem der drei Modi abbilden.
 
 ### 3.3 Team-Token und Fähigkeiten
 
@@ -117,7 +118,7 @@ Wird im privaten Infra-Repo abgehakt. Hier steht nur der Status (grün/offen) mi
 - [ ] **T111.2** ADR-0151 „Netz-Identität: Tailscale, NetBird, aus“ (Überlapp-Regel, Abwärtskompatibilität, keine Header-Annahme).
 - [ ] **T111.3** Contract `server.network` + Migration alter Konfigs; Unit-Tests für alle drei Modi und für den Überlapp-Abbruch.
 - [ ] **T111.4** `auth.ts`: Modus `netbird` (Overlay-CIDR + Token), Loopback-Ausnahmen unverändert; ein Test muss ohne Fix scheitern.
-- [ ] **T111.5** Mehrfach-Bind (Tailnet + Overlay) in Hub-Start und `scripts/fleet-deploy.sh`; [`docs/fleet.md`](../docs/fleet.md) ergänzen. **K7**
+- [ ] **T111.5** Mehrfach-Bind (Tailnet + Overlay) im Hub-Start; [`docs/fleet.md`](../docs/fleet.md) ergänzen. **K7** — Vor dem Gate geliefert (Nutzerauftrag 09.12.2026, ADR-0150, #982): Zugangsweg je Adresse mit einem Passkey je Adresse, `scripts/fleet-deploy.sh --netz=netbird`, `setup.sh --netbird-url`, `docs/zugang-netbird.md`. Offen bleibt der gleichzeitige Bind im Hub-Prozess.
 
 **M2 — Team-Token und Fähigkeiten (2 Wochen)**
 - [ ] **T111.6** Contract: Fähigkeitenkatalog + `teamTokenAllows` (reine Funktion, Tabellentest: jede Route der Allowlist erlaubt, eine Stichprobe von 20 anderen Routen liefert 403).
