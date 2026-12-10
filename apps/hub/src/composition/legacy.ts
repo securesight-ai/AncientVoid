@@ -40,11 +40,11 @@ import {
   HubDatabase,
   acquireHubPidLock,
   createJsonLogger,
-  InMemoryMetrics,
   loadConfig,
   loadReportingSinks,
 } from "@ancientvoid/core";
 import { SettingsStore } from "../platform/settings-store.ts";
+import { InMemoryMetrics } from "./metrics.ts";
 import { wireFabricService } from "./fabric.ts";
 import { MainSyncScheduler, MainSyncSettingsService, WorktreeManager } from "./workspace.ts";
 import { wireIssues } from "./issues.ts";
