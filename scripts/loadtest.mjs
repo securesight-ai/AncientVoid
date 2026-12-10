@@ -29,7 +29,7 @@ const SECONDS = flag("seconds", 10);
 const {EventStore, HubDatabase, redactEvent} = await import(
   "../packages/core/src/index.ts"
 )
-const { AdapterRegistry } = await import(new URL("../apps/hub/src/platform/adapter-registry.ts", import.meta.url));
+const { AdapterRegistry } = await import("../apps/hub/src/platform/adapter-registry.ts");
 const { ProcessRunner } = await import("../packages/workers/src/process.ts");
 const { createAdapter } = await import("../packages/adapters/dummy/src/index.ts");
 

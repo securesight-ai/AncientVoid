@@ -39,7 +39,7 @@ const repoRoot = join(here, "..");
 const {EventStore, SessionManager, HubDatabase, OperationStore} = await import(
   "../packages/core/src/index.ts"
 )
-const { AdapterRegistry } = await import(new URL("../apps/hub/src/platform/adapter-registry.ts", import.meta.url));
+const { AdapterRegistry } = await import(join(repoRoot, "apps/hub/src/platform/adapter-registry.ts"));
 const { ProcessRunner } = await import("../packages/workers/src/process.ts");
 const { createAdapter } = await import("../packages/adapters/dummy/src/index.ts");
 const { createHubApp } = await import("../apps/hub/src/app.ts");
