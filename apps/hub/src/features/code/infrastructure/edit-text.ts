@@ -15,9 +15,11 @@ export async function saveWorkspaceText(
 ): Promise<"saved" | "missing" | "stale" | "unsupported" | "too_large"> {
   if (isAbsolute(path) || path.includes("\0") || path.split(/[\\/]/).some((part) => part === ".." || part === ".git")) return "missing";
   const realRoot = realpathSync(root);
+  if (realRoot.split(sep).includes(".git")) return "missing";
   const file = join(realRoot, path);
   const protectedRoot = dataDir ? await realpath(dataDir).catch(() => resolve(dataDir)) : null;
-  if (protectedRoot && includesPath(realRoot, protectedRoot) && includesPath(protectedRoot, file)) return "missing";
+  if (protectedRoot && includesPath(protectedRoot, file) &&
+      (identity.kind === "project" || includesPath(realRoot, protectedRoot))) return "missing";
   // Für Schreibzugriffe müssen auch die Elternordner echte Pfade sein.
   if (realpathSync(file, { encoding: "utf8" }) !== file) return "missing";
   const meta = await fileMeta(realRoot, path, identity);

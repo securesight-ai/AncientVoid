@@ -9,9 +9,11 @@ export function registerWorkspaceTextRoute(
   dataDir?: string,
 ): void {
   app.put("/api/code/file", { bodyLimit: 6 * FILE_EDIT_MAX_BYTES + 1024 }, async (req, reply) => {
-    const q = req.query as { path?: string; project?: string; session?: string; sha?: string; vault?: string; attachment?: string };
+    const q = req.query as Record<string, unknown>;
     const body = FileTextUpdate.safeParse(req.body);
-    if (typeof q.path !== "string" || !q.path || !body.success || q.sha !== undefined || q.vault !== undefined || q.attachment !== undefined || Boolean(q.session) === Boolean(q.project)) {
+    const project = typeof q.project === "string" && Boolean(q.project) && q.session === undefined;
+    const session = typeof q.session === "string" && Boolean(q.session) && q.project === undefined;
+    if (typeof q.path !== "string" || !q.path || !body.success || q.sha !== undefined || q.vault !== undefined || q.attachment !== undefined || (!project && !session)) {
       return reply.code(400).send({ error: "Dateipfad, Arbeitsordner, Revision und Text erforderlich." });
     }
     const t = await target(req, reply);

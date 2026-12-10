@@ -108,8 +108,8 @@ Markdown öffnet standardmäßig gerendert. Der Editor ersetzt auf ausdrücklich
 Speichern den Inhalt einer bestehenden Textdatei bis 512 KiB. Der Hub nimmt
 `PUT /api/code/file` mit Text und Ausgangsrevision nur von einem menschlichen
 Gerät am zuständigen Hub an. Der Zielpfad gehört zu einem Projekt oder
-Session-Arbeitsordner. Git-Interna, Symlinks und der Hub-Datadir innerhalb des
-Arbeitsordners sind gesperrt. Anhänge, Historie und Vault verwenden ihre
+Session-Arbeitsordner. Git-Interna und Symlinks sind gesperrt. Im Hub-Datadir
+sind ausschließlich registrierte Session-Arbeitsordner beschreibbar. Anhänge, Historie und Vault verwenden ihre
 eigenen Lese- beziehungsweise Bearbeitungswege.
 
 Der Hub erhält BOM, Kodierung und einheitliche Zeilenenden. Er prüft die

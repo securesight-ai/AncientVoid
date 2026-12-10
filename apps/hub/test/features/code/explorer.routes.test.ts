@@ -99,6 +99,13 @@ describe("explorer routes (EPIC-P46)", () => {
     expect((await save("notiz.md", agentToken)).statusCode).toBe(403);
     expect((await save("aus/geheim.txt")).statusCode).toBe(404);
     expect((await save(".git/config")).statusCode).toBe(404);
+    const dataFolder = join(dir, "data", "intern");
+    await mkdir(dataFolder, { recursive: true });
+    await writeFile(join(dataFolder, "hub.txt"), "Hub-Daten\n");
+    const dataTarget = `project=${encodeURIComponent(dataFolder)}&path=hub.txt`;
+    const dataMeta = (await get(`/api/code/meta?${dataTarget}`)).json();
+    const dataWrite = await app.inject({ method: "PUT", url: `/api/code/file?${dataTarget}`, headers: { authorization: `Bearer ${token}` }, payload: { revision: dataMeta.revision, text: "falsch" } });
+    expect(dataWrite.statusCode).toBe(404);
     expect((await save("notiz.md")).statusCode).toBe(204);
     expect(await readFile(file)).toEqual(Buffer.concat([bom, Buffer.from("# Neu 😀\r\n", "utf16le").swap16()]));
     expect((await save("notiz.md")).statusCode).toBe(409);
