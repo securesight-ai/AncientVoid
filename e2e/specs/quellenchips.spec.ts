@@ -1,4 +1,10 @@
+import type { Page } from "@playwright/test";
 import { test, expect } from "../support/fixtures.ts";
+
+async function openReadmeText(app: Page, origin: string, sessionId: string): Promise<void> {
+  await app.goto(`${origin}/#/sessions/${sessionId}/datei/README.md`);
+  await app.getByTestId("file-viewer").getByRole("button", { name: "Text", exact: true }).click();
+}
 
 /**
  * EPIC-P43.5 T43.5-1: Quellenchips — Code-Befunde aus dem Datei-Tab wandern
@@ -8,8 +14,7 @@ import { test, expect } from "../support/fixtures.ts";
 test.describe("Quellenchips im Composer (EPIC-P43.5 T43.5-1)", () => {
   test("Datei-Befund als Quelle: Chip + Vorschau, Senden hängt den Block an, danach verbraucht", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
-    await app.goto(`${hub.origin}/#/sessions/${id}/datei/README.md`);
-    await app.getByTestId("file-viewer").getByRole("button", { name: "Text", exact: true }).click();
+    await openReadmeText(app, hub.origin, id);
     await expect(app.getByTestId("file-text")).toBeVisible();
 
     // Zwei Zeilen als Befund in den Korb, mit Anmerkung.
@@ -48,7 +53,7 @@ test.describe("Quellenchips im Composer (EPIC-P43.5 T43.5-1)", () => {
 
   test("Quelle entfernen: kein Block im Prompt, kein Ghost-Marker", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
-    await app.goto(`${hub.origin}/#/sessions/${id}/datei/README.md`);
+    await openReadmeText(app, hub.origin, id);
     await app.getByRole("button", { name: "Zeile 2 auswählen" }).click();
     await app.getByTestId("file-feedback-add").click();
     await app.getByTestId("feedback-to-composer").click();
@@ -67,7 +72,7 @@ test("Quellensprung per Tastatur bewahrt Entwurf und Verbindung, Popout teilt Qu
   const id = await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
   let connections = 0;
   app.on("websocket", () => { connections += 1; });
-  await app.goto(`${hub.origin}/#/sessions/${id}/datei/README.md`);
+  await openReadmeText(app, hub.origin, id);
   await app.getByRole("button", { name: "Zeile 2 auswählen" }).click();
   await app.getByTestId("file-feedback-add").click();
   await app.getByTestId("feedback-to-composer").click();
@@ -146,7 +151,7 @@ test("Eigene Statusnotiz bleibt vom Laufzeitstatus getrennt und per Touch suchba
 test("Abgelehntes Senden verliert die ausgewählten Quellen nicht @desktop", async ({ app, hub }) => {
   const id = await hub.createSession({ adapter: "codex", prompt: "Kurz" });
   await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "initial turn ended");
-  await app.goto(`${hub.origin}/#/sessions/${id}/datei/README.md`);
+  await openReadmeText(app, hub.origin, id);
   await app.getByRole("button", { name: "Zeile 2 auswählen" }).click();
   await app.getByTestId("file-feedback-add").focus();
   await app.getByTestId("file-feedback-add").press("Enter");
