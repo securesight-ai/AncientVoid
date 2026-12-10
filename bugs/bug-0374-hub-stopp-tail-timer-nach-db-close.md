@@ -68,7 +68,7 @@ ohne den Fix — rot mit demselben Fehler.
 | Ring | Befehl / Datei | Stand vor dem Fix |
 |---|---|---|
 | Unit | `apps/hub/test/features/sessions/tail-access.test.ts` | nicht vorhanden; nach Anlage rot (`database is not open` nach `app.close()` und `db.close()`) |
-| Unit | `apps/hub/test/composition.test.ts` (`httpStop`) | nicht vorhanden |
+| Unit | `apps/hub/test/composition.test.ts` (`httpThenDb`) | nicht vorhanden |
 | Composition | `apps/hub/test/composition-shutdown.test.ts` | nicht vorhanden; nach Anlage rot (kein Stopp-Schritt `http`) |
 | E2E | `e2e/specs/recovery.spec.ts`, `e2e/specs/automations.spec.ts` (Neustart per SIGTERM) | grün — sie decken das Race nicht: von außen ist der Takt des Checks nicht erzwingbar |
 
@@ -93,9 +93,9 @@ Hub-DB nicht (device-service, memory-watch).
 ## Fix
 
 - `TailAccess` räumt seine Widerrufs-Checks im `preClose`-Hook ab, neben den Tickets.
-- Die Stopp-Liste bekommt den Schritt `http` (`httpStop` in `composition/lifecycle.ts`), der die
-  App vor `db` schließt.
-- `httpStop` wartet höchstens 2 s: Ein stummer Peer (Handy im Standby, VPN-Wechsel) beantwortet
+- Der Schluss der Stopp-Liste ist das Paar `httpThenDb` (`composition/lifecycle.ts`): `stopAll`
+  schließt erst die App (Schritt `http`), dann die Datenbank (`db`).
+- Das Schließen wartet höchstens 2 s: Ein stummer Peer (Handy im Standby, VPN-Wechsel) beantwortet
   den Close-Frame nicht und hielt `app.close()` in der Sonde 30 002 ms (ws-Close-Timeout).
   `server.closeAllConnections()` hilft dort nicht — ein Upgrade zählt nicht mehr als Verbindung
   des HTTP-Servers. Fehler beim Schließen und Fristablauf werden als Warnung gemeldet, sie halten
