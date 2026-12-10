@@ -38,6 +38,8 @@ import { wireObservability } from "./composition/observability.ts";
 import { bindSessionsFeature } from "./composition/sessions.ts";
 import { wireWorkspace } from "./composition/workspace.ts";
 import { registerRoutes } from "./routes.ts";
+import { registerForgeRoutes } from "./features/forge/presentation/forge.routes.ts";
+import { forgeGit } from "./composition/forge.ts";
 import type { ClaudeLiveApi } from "./features/discovery/application/api.ts";
 import { wireVcs } from "./composition/vcs.ts";
 import { wireGitGraph } from "./composition/git-graph.ts";
@@ -301,6 +303,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   workspace.registerMainSyncRoutes(app, routeCtx);
   sessionsFeature.registerRoutes(app, routeCtx, deps.claudeLive ? { pcLive: deps.claudeLive } : {});
   wireVcs().registerRoutes(app, routeCtx);
+  registerForgeRoutes(app, routeCtx, forgeGit());
   wireGitGraph().registerRoutes(app, routeCtx);
   wireMockups().registerRoutes(app, routeCtx);
   {
