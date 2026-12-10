@@ -66,5 +66,5 @@ function storedNumber(raw: string | null, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
-export const DEFAULT_GEMINI_MODEL = "gemini-flash-latest";
+const DEFAULT_GEMINI_MODEL = "gemini-flash-latest";
 
