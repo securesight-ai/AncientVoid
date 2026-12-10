@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { SessionQueue, type QueuedPrompt, type SessionQueueStore } from "../domain/session-queue.ts";
 import type { Clock, IdFactory } from "../domain/clock.ts";
 
-export { SessionQueue, type QueuedPrompt } from "../domain/session-queue.ts";
+export { SessionQueue } from "../domain/session-queue.ts";
 
 /** Datenbankgriff für die Prompt-Warteschlange (Composition reicht HubDatabase). */
 export interface SessionsDb {
