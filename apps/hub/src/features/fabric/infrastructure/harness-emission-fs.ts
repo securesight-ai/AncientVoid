@@ -21,7 +21,7 @@ import {
   assertHookEgressLocked,
   emitFactoryHarnessBundle,
   type EmitFactoryHarnessBundleInput,
-} from "../../../../../apps/hub/src/features/fabric/application/harness-hooks.ts";
+} from "../application/harness-hooks.ts";
 
 /**
  * EPIC-P96 T96.13b / REPAIR-3: Factory-Harness schreibt Evidence-Dateien,
@@ -30,7 +30,7 @@ import {
 
 const FABRIC_EVIDENCE_PREFIX = ".factory/evidence/fabric/";
 
-export type HarnessEmissionPayloads = {
+type HarnessEmissionPayloads = {
   sessionCapture: SessionCaptureBindingT;
   checkpointBinding?: CheckpointBindingT | null;
   provenanceProposal: ProvenanceManifestT;

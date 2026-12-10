@@ -22,7 +22,7 @@ import {
   probeGitIsolation,
   recommendMergeStrategy,
   spikeFindings,
-} from "../../../src/modules/fabric/index.ts";
+} from "../../../../../apps/hub/src/features/fabric/infrastructure/isolation-spike.ts";
 
 const execFileAsync = promisify(execFile);
 const sha = (n = 1) => n.toString(16).padStart(40, "0");

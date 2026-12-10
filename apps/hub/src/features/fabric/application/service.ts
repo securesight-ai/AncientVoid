@@ -5,37 +5,46 @@ import type {
   SyncStatus,
 } from "@ancientvoid/contracts";
 import type { FabricEvidenceRef } from "../domain/evidence-index.ts";
-import type { FabricEntireAdapter } from "./entire-adapter.ts";
 import { buildFabricProjectView, toFabricProjectSummary } from "../domain/observability.ts";
 import { FabricProjectRuntime, type FabricProjectRecord } from "../domain/project-runtime.ts";
-import { FabricProjectStore } from "../../../../../../packages/core/src/modules/fabric/store.ts";
+import type { FabricClock, FabricEntire, FabricLog, FabricStore } from "./ports.ts";
 
 /**
  * EPIC-P96 T96.11: Hub-seitige Fabric-Observability + Soft-Stop/Resume.
- * T96.13a: optionaler EntireAdapter für Capture-/Sync-Status.
- * Persistenz bleibt FabricProjectStore (K7); kein LLM.
+ * T96.13a: optionaler Entire-Hafen für Capture-/Sync-Status.
+ * Persistenz über FabricStore (K7); kein LLM.
  */
 
 export type FabricControlResult =
   | { ok: true; view: FabricProjectViewT }
   | { ok: false; reason: string; code: "not_found" | "rejected" };
 
+export interface FabricServiceOptions {
+  entire?: FabricEntire | null;
+  clock?: FabricClock;
+  log?: FabricLog;
+}
+
 export class FabricService {
-  private readonly store: FabricProjectStore;
+  private readonly store: FabricStore;
   private readonly evidenceByProject = new Map<string, FabricEvidenceRef[]>();
-  private entireAdapter: FabricEntireAdapter | null = null;
+  private entire: FabricEntire | null = null;
   private captureByProject = new Map<
     string,
     { captureStatus: CaptureStatus; syncStatus: SyncStatus; note?: string | null }
   >();
 
-  constructor(root: string) {
-    this.store = new FabricProjectStore(root);
+  constructor(store: FabricStore, opts: FabricServiceOptions = {}) {
+    this.store = store;
+    if (opts.entire) this.entire = opts.entire;
+    // clock/log: Composition darf sie schon reichen (T106.55 Producer); hier noch ungenutzt.
+    void opts.clock;
+    void opts.log;
   }
 
-  /** T96.13a: EntireAdapter anbinden (Probe-Status → View). */
-  setEntireAdapter(adapter: FabricEntireAdapter | null): void {
-    this.entireAdapter = adapter;
+  /** T96.13a: Entire-Hafen anbinden (Probe-Status → View). */
+  setEntireAdapter(adapter: FabricEntire | null): void {
+    this.entire = adapter;
   }
 
   setCaptureSync(
@@ -67,7 +76,7 @@ export class FabricService {
     const record = this.store.load(projectId);
     if (!record) return null;
     const capture = this.captureByProject.get(projectId);
-    const entireAdapter = this.entireAdapter?.adapterStatus ?? "deferred";
+    const entireAdapter = this.entire?.adapterStatus ?? "deferred";
     return buildFabricProjectView({
       record,
       evidence: this.evidenceByProject.get(projectId) ?? [],

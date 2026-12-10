@@ -17,7 +17,7 @@ import {
   requiredGatesAfterFingerprint,
   requiresReverification,
   type FingerprintSeed,
-} from "../../../src/modules/fabric/fingerprint-registry.ts";
+} from "../../../../../apps/hub/src/features/fabric/infrastructure/fingerprint-registry.ts";
 
 const sha = (n = 1) => n.toString(16).padStart(40, "0");
 const at = "2026-12-02T04:00:00.000Z";

@@ -9,7 +9,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { resolve } from "node:path";
-import { normalizeFabricProjectRecord, type FabricProjectRecord } from "../../../../../apps/hub/src/features/fabric/domain/project-runtime.ts";
+import type { FabricStore } from "../application/ports.ts";
+import { normalizeFabricProjectRecord, type FabricProjectRecord } from "../domain/project-runtime.ts";
 
 /**
  * EPIC-P96 T96.4 / ADR-0143 / K7: Fabric-Projektzustand als Journal + Snapshot.
@@ -29,7 +30,7 @@ interface SnapshotFile {
   record: FabricProjectRecord;
 }
 
-export class FabricProjectStore {
+export class FabricProjectStore implements FabricStore {
   readonly root: string;
   private readonly byId = new Map<string, { seq: number; record: FabricProjectRecord }>();
   readonly broken: string | null;

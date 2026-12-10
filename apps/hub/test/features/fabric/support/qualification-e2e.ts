@@ -19,21 +19,21 @@ import {
   FabricIntegrationController,
   buildCombinedCandidate,
   type ConstituentOffer,
-} from "../../../../../apps/hub/src/features/fabric/application/integration-controller.ts";
+} from "../../../../src/features/fabric/application/integration-controller.ts";
 import {
   createFabricProjectRecord,
   FabricProjectRuntime,
   type FabricProjectRecord,
-} from "../../../../../apps/hub/src/features/fabric/domain/project-runtime.ts";
-import { FabricProjectStore } from "./store.ts";
-import { reconcileFabricProject } from "../../../../../apps/hub/src/features/fabric/domain/reconciler.ts";
-import { evaluateBaseOracle } from "./isolation-spike.ts";
-import { finalizeShadow } from "../../../../../apps/hub/src/features/fabric/domain/shadow.ts";
-import { buildSingleFactoryPlan } from "../../../../../apps/hub/src/features/fabric/domain/single-factory.ts";
-import { evaluateLearningApply, produceLearningLesson } from "../../../../../apps/hub/src/features/fabric/application/learning-producer.ts";
-import { validateProvenanceManifest } from "../../../../../apps/hub/src/features/fabric/application/entire-adapter.ts";
-import { assertHookEgressLocked } from "../../../../../apps/hub/src/features/fabric/application/harness-hooks.ts";
-import { buildFailureFingerprint } from "./fingerprint-registry.ts";
+} from "../../../../src/features/fabric/domain/project-runtime.ts";
+import { FabricProjectStore } from "../../../../src/features/fabric/infrastructure/store.ts";
+import { reconcileFabricProject } from "../../../../src/features/fabric/domain/reconciler.ts";
+import { evaluateBaseOracle } from "../../../../src/features/fabric/infrastructure/isolation-spike.ts";
+import { finalizeShadow } from "../../../../src/features/fabric/domain/shadow.ts";
+import { buildSingleFactoryPlan } from "../../../../src/features/fabric/domain/single-factory.ts";
+import { evaluateLearningApply, produceLearningLesson } from "../../../../src/features/fabric/application/learning-producer.ts";
+import { validateProvenanceManifest } from "../../../../src/features/fabric/application/entire-adapter.ts";
+import { assertHookEgressLocked } from "../../../../src/features/fabric/application/harness-hooks.ts";
+import { buildFailureFingerprint } from "../../../../src/features/fabric/infrastructure/fingerprint-registry.ts";
 import {
   QualificationWorkspace,
   contentDigest,

@@ -216,7 +216,8 @@ module.exports = {
     // exclude must not drop node_modules or that rule never fires.
     // Keep package/app unit-test trees out; do not exclude repo-root test/fixtures/arch/.
     exclude: {
-      path: "(/dist/|/dist-e2e/|\\.test\\.ts$|\\.test\\.tsx$|/(?:packages|apps)/[^/]+/test/)",
+      // `(?:^|/)` — Modulpfade sind relativ ohne führenden Slash (`apps/hub/test/...`).
+      path: "(/dist/|/dist-e2e/|\\.test\\.ts$|\\.test\\.tsx$|(?:^|/)(?:packages|apps)/[^/]+/test/)",
     },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: "tsconfig.json" },
