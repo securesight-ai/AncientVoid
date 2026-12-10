@@ -14,6 +14,14 @@ export const TREE_PAGE_MAX = 1000;
 export const RANGE_DEFAULT_BYTES = 256 * 1024;
 export const RANGE_MAX_BYTES = 1024 * 1024;
 
+/** Der Editor lädt und speichert eine vollständige Datei in einem Schritt. */
+export const FILE_EDIT_MAX_BYTES = 512 * 1024;
+export const FileTextUpdate = z.object({
+  revision: z.string().regex(/^[0-9a-f]{16}$/),
+  text: z.string().max(FILE_EDIT_MAX_BYTES),
+});
+export type FileTextUpdate = z.infer<typeof FileTextUpdate>;
+
 export const TreeEntryKind = z.enum(["dir", "file", "symlink", "other"]);
 export type TreeEntryKind = z.infer<typeof TreeEntryKind>;
 

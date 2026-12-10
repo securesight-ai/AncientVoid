@@ -55,9 +55,10 @@ function useWholeText(api: HubApi, target: string, meta: FileMeta, maxBytes: num
       }
       if (alive) setState({ text });
     })().catch((err) => {
+      if (!alive) return;
       const message = err instanceof Error ? err.message : "Lesen fehlgeschlagen";
       if (/geändert/.test(message)) onStale();
-      if (alive) setState({ error: message });
+      setState({ error: message });
     });
     return () => {
       alive = false;

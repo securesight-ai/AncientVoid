@@ -92,6 +92,7 @@ export const POLICY_OPERATIONS = [
    * (Einfügen unter Linux/Wayland liefert nur einen Pfad). Nur ein Mensch an diesem
    * Hub — kein Agent, keine Flotte: ein fremder Hub darf keine Pfade hier wählen. */
   "files.readLocal",
+  "files.writeWorkspace",
   "settings.manage",
   "actions.run",
   "drafts.write",
@@ -197,6 +198,7 @@ export const POLICY: Readonly<Record<PolicyOperation, Readonly<Record<TokenActor
   "artifacts.save": { human: HUMAN, fleet: "allow", agent: "approve", bridge: "deny", companion: "deny", display: "deny" },
   /** Lokaler Dateileser: nur dieses Hub, nur von Hand. */
   "files.readLocal": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
+  "files.writeWorkspace": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
   /** T7.10: hub settings incl. the Gemini key — this hub's own devices only. */
   "settings.manage": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
   /** T7.6: registered test/git/tool actions — a person's button. An agent

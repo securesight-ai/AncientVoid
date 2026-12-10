@@ -1,5 +1,4 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { realpath } from "node:fs/promises";
 import { z } from "zod";
 import { basename, dirname, resolve } from "node:path";
 import { AttachmentId, CodeSearchMode, type ActionDefinition, type AttachmentRecord, type WorkspaceIdentity } from "@ancientvoid/contracts";
@@ -8,6 +7,7 @@ import { getSessionDiff } from "../../../modules/session-diff.ts";
 import { relativeDataDir } from "./relative-data-dir.ts";
 import type { RouteContext } from "../../../route-context.ts";
 import { sendRawFile } from "./raw-file.ts";
+import { registerWorkspaceTextRoute } from "./edit-text.routes.ts";
 
 interface Target {
   root: string;
@@ -27,6 +27,7 @@ const ATTACHMENT_ROUTES = new Set(["/api/code/meta", "/api/code/range", "/api/co
  */
 export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): void {
   const { deps, projectRoots, callerLabel, sessions } = ctx;
+  const code = createCodeFeature({ projectRoots });
   const runner = new ActionRunner({ record: (sessionId, events) => sessions.recordHubEvents(sessionId, events) });
 
   async function target(req: FastifyRequest, reply: FastifyReply): Promise<Target | null> {
@@ -55,7 +56,7 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
       return { root, base: record.worktreeSha, identity: await workspaceIdentity(root, { id: record.id, base: record.worktreeSha }) };
     }
     if (q.project) {
-      if (!(await createCodeFeature({ projectRoots }).isProjectAllowed(q.project))) {
+      if (!(await code.isProjectAllowed(q.project))) {
         await reply.code(422).send({ error: "project path is outside the configured projectRoots" });
         return null;
       }
@@ -122,7 +123,7 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     return file;
   });
 
-  // EPIC-P46 (ADR-0058): Projekt-Explorer. Gleiche Zielwahl (session=/project=) und Containment wie oben.
+  registerWorkspaceTextRoute(app, target, code.saveWorkspaceText, deps.dataDir);
   app.get("/api/code/tree", async (req, reply) => {
     const q = req.query as { path?: string; offset?: string; limit?: string; ignored?: string };
     const t = await target(req, reply);
@@ -271,10 +272,9 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     return deps.attachments?.bySource(quelle.sessionId, auf) ?? null;
   }
 
-  /** Freigabe gilt für das Projekt (bei Sessions das Hauptprojekt, nicht der Worktree). */
   async function trustKey(t: Target): Promise<string> {
     const project = t.identity.sessionId ? sessions.get(t.identity.sessionId)?.project : undefined;
-    return realpath(project ?? t.root).catch(() => project ?? t.root);
+    return code.canonicalPath(project ?? t.root);
   }
 
   app.get("/api/diagnostics/trust", async (req, reply) => {

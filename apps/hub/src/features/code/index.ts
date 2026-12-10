@@ -1,4 +1,6 @@
+import { realpath } from "node:fs/promises";
 import { isProjectPathAllowed } from "./application/project-roots.ts";
+import { saveWorkspaceText } from "./infrastructure/edit-text.ts";
 import { fileMeta, mimeOf, resolveFile } from "./infrastructure/explorer.ts";
 import { languageOf } from "./infrastructure/file.ts";
 
@@ -31,6 +33,8 @@ export interface CodeApi {
   fileMeta: typeof fileMeta;
   mimeOf: typeof mimeOf;
   languageOf: typeof languageOf;
+  saveWorkspaceText: typeof saveWorkspaceText;
+  canonicalPath(path: string): Promise<string>;
   /** Pfad liegt in einer erlaubten Projektwurzel (oder Wurzeln sind unkonfiguriert). */
   isProjectAllowed(projectPath: string): Promise<boolean>;
 }
@@ -41,6 +45,8 @@ export function createCodeFeature(ports: CodePorts): CodeApi {
     fileMeta,
     mimeOf,
     languageOf,
+    saveWorkspaceText,
+    canonicalPath: (path) => realpath(path).catch(() => path),
     isProjectAllowed: (projectPath) => isProjectPathAllowed(projectPath, ports.projectRoots),
   };
 }

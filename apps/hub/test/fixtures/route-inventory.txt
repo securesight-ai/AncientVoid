@@ -488,6 +488,7 @@ POST /api/tts
 POST /api/vault/files
 POST /api/webauthn/register/options
 POST /api/webauthn/register/verify
+PUT /api/code/file
 PUT /api/connections/endpoints/:id
 PUT /api/connections/forge/github
 PUT /api/connections/voidwarden/:id

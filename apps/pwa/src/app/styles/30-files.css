@@ -62,7 +62,10 @@
 .files-stale { border-color: var(--warn); }
 .file-viewer-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: center; padding: 4px 6px; border-bottom: 1px solid var(--bg-chip); }
 .file-viewer-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.file-viewer-modes { margin-left: auto; display: inline-flex; gap: 4px; }
+.file-viewer-modes { margin-left: auto; display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.file-editor { display: grid; gap: 8px; padding: 8px; }
+.file-editor textarea { width: 100%; min-height: min(45dvh, 30rem); resize: vertical; font-size: max(16px, var(--text-code)); }
+.file-editor-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .file-pager { display: flex; gap: 6px; align-items: center; padding: 4px 6px; flex-wrap: wrap; }
 .file-pager-jump { width: 9em; }
 .file-wrap { padding: 0 6px; }
