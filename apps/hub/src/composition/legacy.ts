@@ -33,6 +33,7 @@ import { wireAiMetricsSampler } from "./aimetrics.ts";
 import { wireReviews } from "./reviews.ts";
 import { wireIdentity, wireWebAuthn } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
+import { createJsonLogger } from "../shared/logging/index.ts";
 import { wireLoops } from "./loops.ts";
 import {
   SettingsStore,
@@ -40,7 +41,6 @@ import {
   EventStore,
   HubDatabase,
   acquireHubPidLock,
-  createJsonLogger,
   InMemoryMetrics,
   loadConfig,
   loadReportingSinks,

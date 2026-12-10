@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { REDACT_LOG_KEYS } from "@ancientvoid/contracts";
-import { createJsonLogger, redactFields } from "../../src/platform/logger.ts";
+import { createJsonLogger, redactFields } from "../../src/shared/logging/index.ts";
 
 describe("redactFields (T4.5-3 / AC-P4.5-3)", () => {
   it("replaces authorization with [redacted] and never leaks the token", () => {

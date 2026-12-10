@@ -3,7 +3,7 @@
  * Hub-Einstieg — nur Composition (ADR-0146 / EPIC-P101 T101.34):
  * wire…(), startAll, stopAll.
  */
-import { createJsonLogger } from "@ancientvoid/core";
+import { createJsonLogger } from "./shared/logging/index.ts";
 import { getReleaseHubPidLock, wireLegacy } from "./composition/legacy.ts";
 import { startAll, stopAll } from "./composition/lifecycle.ts";
 
