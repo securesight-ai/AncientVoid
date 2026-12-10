@@ -221,6 +221,25 @@ test.describe("Zoom-robuste Flächen (EPIC-P50)", () => {
       expect(Math.round(live.boxes.fab!.bottom)).toBeGreaterThan(840);
     });
 
+    test("BUG-0363 (Rest): nach einem Zoomwechsel steht der FAB schon im selben Tick am neuen Platz @desktop", async ({ app, hub }) => {
+      await hub.createSession({ adapter: "dummy" });
+      await app.goto(`${hub.origin}/#/`);
+      await expect(app.locator("[data-nyx-fab]")).toHaveCSS("top", "804px");
+      const stood = await app.evaluate(async () => {
+        // Ein Farbantrag und eine Macrotask abwarten: der Ausweg-Effekt der Komponente rechnet erst danach.
+        await new Promise<void>((done) => requestAnimationFrame(() => setTimeout(() => requestAnimationFrame(() => done()), 0)));
+        const fab = document.querySelector("[data-nyx-fab]")!;
+        const press = () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "=", ctrlKey: true, bubbles: true, cancelable: true }));
+        for (let i = 0; i < 3; i++) press();
+        // Nur Mikrotasks abwarten: Beobachter und Neuaufbau sind durch, der Effekt nach dem Farben nicht.
+        for (let i = 0; i < 20; i++) await Promise.resolve();
+        return { zoom: getComputedStyle(document.documentElement).zoom, bottom: fab.getBoundingClientRect().bottom };
+      });
+      expect(stood.zoom).toBe("1.3");
+      // Stand er noch auf der 100-%-Stelle (804 px), läge seine Unterkante bei 1128 px.
+      expect(stood.bottom).toBeLessThanOrEqual(901);
+    });
+
     test("Session-Popout: Fenster scrollt nie, Shell füllt das Fenster @desktop", async ({ app, hub, context }) => {
       await hub.createSession({ adapter: "dummy" });
       await app.locator(".split-list .session-card").first().locator(".session-open").click();

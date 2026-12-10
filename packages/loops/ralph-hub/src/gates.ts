@@ -101,7 +101,7 @@ const markersOf = (env: GateEnv, tasks: readonly string[]): TaskMarker[] => {
 const scriptLines = (result: CommandResult): string[] =>
   [...result.stderr.split("\n"), ...result.stdout.split("\n")]
     .map((line) => line.trim())
-    .filter((line) => line !== "" && !line.startsWith(">") && !/^npm (?:error|warn|ERR!)/.test(line));
+    .filter((line) => line !== "" && !line.startsWith(">") && !/^npm (?:error|warn|notice|ERR!)/.test(line));
 
 /** Die ersten Zeilen einer Ausgabe, begrenzt (K5): Ein Check meldet seine Befunde unter der Kopfzeile. */
 const head = (lines: readonly string[], maxLines = 6, max = 600) => clip(lines.slice(0, maxLines).join(" | "), max);

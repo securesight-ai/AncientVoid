@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { zipSync, strToU8 } from "fflate";
 import { test, expect, openLayer } from "../support/fixtures.ts";
@@ -50,13 +50,33 @@ test.describe("Datei-Ansichten (EPIC-P46)", () => {
   test("Markdown: eigener Renderer, <script> und javascript:-Links bleiben Text; Mermaid als passives Bild", async ({ app, hub }) => {
     writeFileSync(join(hub.alpha, "doc.md"), "# Titel\n\n<script>window.__pwned = 1</script>\n\n[böse](javascript:alert(1))\n\n```mermaid\ngraph TD; A-->B\n```\n\n- eins\n- zwei\n");
     await openFile(app, hub, "doc.md");
-    await view(app, "Ansicht").click();
     const md = app.getByTestId("md-view");
     await expect(md.locator("h2")).toHaveText("Titel");
     await expect(md).toContainText("<script>window.__pwned = 1</script>");
     await expect(md.locator("a[href^='javascript']")).toHaveCount(0);
     await expect(md.getByTestId("mermaid-block").locator("img[data-testid=mermaid-img]")).toBeVisible({ timeout: 30_000 });
     expect(await app.evaluate(() => (window as unknown as { __pwned?: number }).__pwned)).toBeUndefined();
+  });
+
+  test("Textdatei bearbeiten, speichern und zur Markdown-Ansicht zurückkehren", async ({ app, hub }) => {
+    const file = join(hub.alpha, "edit.md");
+    writeFileSync(file, "# Alt\r\n");
+    await openFile(app, hub, "edit.md");
+    await view(app, "Bearbeiten").click();
+    const editor = app.getByRole("textbox", { name: "Dateiinhalt" });
+    await expect(editor).toHaveValue("# Alt\n");
+    await editor.fill("# Neu\n");
+    await app.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(app.getByTestId("md-view").locator("h2")).toHaveText("Neu");
+    expect(readFileSync(file, "utf8")).toBe("# Neu\r\n");
+
+    await view(app, "Bearbeiten").click();
+    await editor.fill("# Mein Entwurf\n");
+    writeFileSync(file, "# Anderswo geändert\n");
+    await app.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(app.getByRole("alert").filter({ hasText: "geändert" })).toBeVisible();
+    await expect(editor).toHaveValue("# Mein Entwurf\n");
+    expect(readFileSync(file, "utf8")).toBe("# Anderswo geändert\n");
   });
 
   test("JSON-Struktur, CSV-Tabelle und Notebook (ohne Ausführung)", async ({ app, hub }) => {

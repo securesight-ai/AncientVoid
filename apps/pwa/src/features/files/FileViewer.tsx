@@ -1,24 +1,18 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { DiagnosticsResult, FileMeta } from "@ancientvoid/contracts";
+import { FILE_EDIT_MAX_BYTES, type DiagnosticsResult, type FileMeta } from "@ancientvoid/contracts";
 import { hostApi, type HubApi } from "../../shared/api.ts";
 import { BLOB_MAX_BYTES, HEX_PAGE_BYTES, formatBytes, hexRows, metaSummary } from "./files-model.ts";
 import { DiagnosticsPanel } from "./DiagnosticsPanel.tsx";
 import { FeedbackPanel } from "./FeedbackPanel.tsx";
 import { RenderedView, renderKindOf } from "./RenderedViews.tsx";
 import { SourceView, type Jump } from "./SourceView.tsx";
+import { TextFileEditor } from "./TextFileEditor.tsx";
 import { Button, Chip, EmptyState } from "../../shared/ui/index.ts";
 
 type Mode = "preview" | "rendered" | "source" | "hex";
 
-/**
- * EPIC-P46 T46.5/T46.6 (ADR-0058): eine Datei bis zum letzten Byte — immer genau ein Abschnitt im DOM
- * (Speicherbudget), jeder Abschnitt an die Revision gebunden. Änderungen während des Lesens werden gemeldet,
- * nie gemischt. Medien als Blob (nur bis BLOB_MAX_BYTES), alles andere über Quelltext/Hex.
- *
- * `compact` (Notizen, EPIC-P49): der Aufrufer zeigt den Namen schon — Pfad, Größe, Stand der Datei
- * und die Diagnose (Code-Werkzeug) entfallen; die Suche im Text klappt hinter einem Chip auf.
- */
+/** Datei-Ansichten lesen immer gegen eine feste Revision (ADR-0058). */
 export function FileViewer({
   target,
   path,
@@ -50,6 +44,7 @@ export function FileViewer({
   const [error, setError] = useState("");
   const [stale, setStale] = useState(false);
   const [mode, setMode] = useState<Mode>("source");
+  const [editing, setEditing] = useState(false);
   const [reload, setReload] = useState(0);
   const [diag, setDiag] = useState<DiagnosticsResult | null>(null);
   const [jump, setJump] = useState<Jump | null>(null);
@@ -75,12 +70,15 @@ export function FileViewer({
     setStale(false);
     setDiag(null);
     setFind(false);
+    setEditing(false);
     api
       .codeMeta(target, path)
       .then((m) => {
         if (!alive) return;
         setMeta(m);
-        setMode(initialMode === "rendered" && renderKindOf(m, displayName) ? "rendered" : renderKindOf(m, displayName) && m.family !== "text" ? "rendered" : m.family === "text" ? "source" : m.family === "binary" ? "hex" : "preview");
+        const kind = renderKindOf(m, displayName);
+        if (kind && (kind === "markdown" || initialMode === "rendered" || m.family !== "text")) setMode("rendered");
+        else setMode(m.family === "text" ? "source" : m.family === "binary" ? "hex" : "preview");
       })
       .catch((err) => alive && setError(err instanceof Error ? err.message : "Datei nicht lesbar"));
     return () => {
@@ -93,10 +91,18 @@ export function FileViewer({
     onChangedOnDisk?.();
   };
 
+  const reloadFile = () => {
+    setMeta(null);
+    setEditing(false);
+    setReload((n) => n + 1);
+  };
+
   if (error) return <div class="files-error" role="alert">{error}</div>;
   if (!meta) return <EmptyState text={t("common.loading")} />;
   const kind = renderKindOf(meta, displayName);
   const local = !hostId;
+  const canEdit = local && source === "workspace" && /^(session|project)=/.test(target) &&
+    meta.family === "text" && meta.encoding !== "binary" && meta.eol !== "mixed" && meta.bytes <= FILE_EDIT_MAX_BYTES;
   const canPreview = meta.family === "image" || meta.family === "pdf" || meta.family === "audio" || meta.family === "video";
   return (
     <div class="file-viewer" data-testid="file-viewer">
@@ -107,16 +113,18 @@ export function FileViewer({
             <span class="dim">{metaSummary(meta)}</span>
           </>
         )}
-        <span class="file-viewer-modes" role="group" aria-label={t("files.view")}>
+        {!editing && <span class="file-viewer-modes" role="group" aria-label={t("files.view")}>
           {kind && <Chip  onClick={() => setMode("rendered")} active={mode === "rendered"}>{t("files.view")}</Chip>}
           {canPreview && <Chip  onClick={() => setMode("preview")} active={mode === "preview"}>{t("files.preview")}</Chip>}
           {meta.family === "text" && <Chip  onClick={() => setMode("source")} active={mode === "source"}>{t("files.text")}</Chip>}
           <Chip  onClick={() => setMode("hex")} active={mode === "hex"}>{t("files.hex")}</Chip>
           {compact && meta.family === "text" && mode === "source" && <Chip onClick={() => setFind(!find)} active={find}>{t("files.find")}</Chip>}
           {!compact && meta.family === "text" && local && source === "workspace" && <Chip  aria-pressed={showDiag} onClick={() => setShowDiag(!showDiag)} active={showDiag}>{t("files.diagnose")}</Chip>}
+          {canEdit && <Chip disabled={!online || stale} onClick={() => setEditing(true)}>{t("files.edit")}</Chip>}
           <DownloadButton api={api} target={target} meta={meta} name={angezeigt.split("/").pop() ?? angezeigt} />
-        </span>
+        </span>}
       </div>
+      {editing ? <TextFileEditor key={`${target}:${path}:${meta.revision}`} target={target} path={path} meta={meta} online={online} onCancel={() => setEditing(false)} onSaved={reloadFile} /> : <>
       {(!compact || !online) && (
         <div class="dim file-note" data-testid="file-freshness" role="status">
           {!compact && (
@@ -131,7 +139,7 @@ export function FileViewer({
       {stale && (
         <div class="files-stale" role="alert">
           {t("files.file_changed")}{" "}
-          <Button onClick={() => setReload((n) => n + 1)}>{t("files.reload")}</Button>
+          <Button onClick={reloadFile}>{t("files.reload")}</Button>
         </div>
       )}
       {!compact && showDiag && meta.family === "text" && local && source === "workspace" && (
@@ -142,6 +150,7 @@ export function FileViewer({
       {mode === "hex" && <HexPages api={api} target={target} meta={meta} onStale={markStale} />}
       {mode === "preview" && canPreview && <MediaPreview api={api} target={target} meta={meta} onUnplayable={() => setMode("hex")} />}
       {!compact && source === "workspace" && <FeedbackPanel api={api} sessionId={local ? sessionId : null} />}
+      </>}
     </div>
   );
 }

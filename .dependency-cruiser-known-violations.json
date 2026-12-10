@@ -1309,20 +1309,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/code/presentation/code.routes.ts",
-    "to": "fs/promises",
-    "unresolvedTo": "fs/promises",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/hub/src/features/code/presentation/raw-file.ts",
     "to": "fs",
     "unresolvedTo": "fs",

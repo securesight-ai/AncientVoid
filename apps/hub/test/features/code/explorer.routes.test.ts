@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
@@ -20,6 +20,7 @@ describe("explorer routes (EPIC-P46)", () => {
   let app: FastifyInstance;
   let sessions: SessionManager;
   let token: string;
+  let agentToken: string;
 
   const get = (url: string, headers: Record<string, string> = {}, auth = true) =>
     app.inject({ method: "GET", url, headers: { ...(auth ? { authorization: `Bearer ${token}` } : {}), ...headers } });
@@ -33,9 +34,10 @@ describe("explorer routes (EPIC-P46)", () => {
     await writeFile(join(project, "bild.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 3, 4, 5]));
     await writeFile(join(dir, "geheim.txt"), "nicht im Projekt");
     await symlink(dir, join(project, "aus"));
-    execFileSync("git", ["init", "-q", "-b", "main"], { cwd: project });
-    execFileSync("git", ["add", "-A"], { cwd: project });
-    execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "init"], { cwd: project });
+    const gitOptions = { cwd: project, stdio: "inherit" } as const;
+    execFileSync("git", ["init", "-q", "-b", "main"], gitOptions);
+    execFileSync("git", ["add", "-A"], gitOptions);
+    execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "init"], gitOptions);
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
@@ -48,6 +50,7 @@ describe("explorer routes (EPIC-P46)", () => {
                                   });
     app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data") });
     token = tokens.issue("pixel").token;
+    agentToken = tokens.issue("agent:codex").token;
   });
 
   afterEach(async () => {
@@ -82,6 +85,30 @@ describe("explorer routes (EPIC-P46)", () => {
     expect(stale.statusCode).toBe(409);
     expect((await get(`/api/code/range?${q("aus/geheim.txt", "&as=text")}`)).statusCode).toBe(404);
     expect((await get(`/api/code/range?${q("src/app.ts")}`)).statusCode).toBe(400);
+  });
+
+  it("speichert revisionierten Text und schützt fremde Dateien und Agentenzugriffe", async () => {
+    const file = join(project, "notiz.md");
+    const bom = Buffer.from([0xfe, 0xff]);
+    await writeFile(file, Buffer.concat([bom, Buffer.from("# Alt\r\n", "utf16le").swap16()]));
+    const { revision } = (await get(`/api/code/meta?${q("notiz.md")}`)).json();
+    const save = (path: string, bearer = token) => app.inject({
+      method: "PUT", url: `/api/code/file?${q(path)}`,
+      headers: { authorization: `Bearer ${bearer}` }, payload: { revision, text: "# Neu 😀\n" },
+    });
+    expect((await save("notiz.md", agentToken)).statusCode).toBe(403);
+    expect((await save("aus/geheim.txt")).statusCode).toBe(404);
+    expect((await save(".git/config")).statusCode).toBe(404);
+    const dataFolder = join(dir, "data", "intern");
+    await mkdir(dataFolder, { recursive: true });
+    await writeFile(join(dataFolder, "hub.txt"), "Hub-Daten\n");
+    const dataTarget = `project=${encodeURIComponent(dataFolder)}&path=hub.txt`;
+    const dataMeta = (await get(`/api/code/meta?${dataTarget}`)).json();
+    const dataWrite = await app.inject({ method: "PUT", url: `/api/code/file?${dataTarget}`, headers: { authorization: `Bearer ${token}` }, payload: { revision: dataMeta.revision, text: "falsch" } });
+    expect(dataWrite.statusCode).toBe(404);
+    expect((await save("notiz.md")).statusCode).toBe(204);
+    expect(await readFile(file)).toEqual(Buffer.concat([bom, Buffer.from("# Neu 😀\r\n", "utf16le").swap16()]));
+    expect((await save("notiz.md")).statusCode).toBe(409);
   });
 
   it("Raw: Originalbytes mit Range (206), nosniff + Sandbox-CSP; Download als attachment; kein .git", async () => {

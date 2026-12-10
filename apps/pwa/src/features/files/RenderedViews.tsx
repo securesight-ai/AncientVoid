@@ -11,7 +11,6 @@ import { Chip, EmptyState } from "../../shared/ui/index.ts";
  * erzeugt nur Text-Knoten; SVG läuft passiv als <img>, HTML in einem Sandbox-iframe ohne Rechte.
  */
 export type RenderKind = "markdown" | "mermaid" | "json" | "yaml" | "table" | "notebook" | "svg" | "html" | "archive" | "office";
-
 const OFFICE = new Set(["docx", "xlsx", "pptx", "odt", "ods", "odp"]);
 const ARCHIVE = new Set(["zip", "jar", "whl", "apk"]);
 
@@ -55,9 +54,10 @@ function useWholeText(api: HubApi, target: string, meta: FileMeta, maxBytes: num
       }
       if (alive) setState({ text });
     })().catch((err) => {
+      if (!alive) return;
       const message = err instanceof Error ? err.message : "Lesen fehlgeschlagen";
       if (/geändert/.test(message)) onStale();
-      if (alive) setState({ error: message });
+      setState({ error: message });
     });
     return () => {
       alive = false;

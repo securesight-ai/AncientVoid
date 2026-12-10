@@ -232,6 +232,7 @@ test.describe("Notizen-Layout (EPIC-P49)", () => {
     await expect(app.getByTestId("vault-search")).toBeHidden();
 
     const viewer = app.getByTestId("file-viewer");
+    await viewer.getByRole("button", { name: "Text", exact: true }).click();
     const text = viewer.getByTestId("file-text");
     await expect(text).toHaveText("# A");
     const bounds = (await text.boundingBox())!;
@@ -255,7 +256,7 @@ test.describe("Notizen-Layout (EPIC-P49)", () => {
     await expect(app).toHaveURL(/#\/notizen$/);
     expect(readFileSync(join(dir, "a.md"), "utf8")).toBe("# A\n\nfrisch getippt\n");
     await app.goBack();
-    await expect(text).toContainText("frisch getippt");
+    await expect(viewer.getByTestId("md-view")).toContainText("frisch getippt");
   });
 
   test("Datei und Liste stehen auf breitem Bildschirm nebeneinander @desktop", async ({ app, hub }, testInfo) => {
