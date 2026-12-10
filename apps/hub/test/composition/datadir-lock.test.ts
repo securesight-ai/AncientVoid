@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { acquireBackupLock, acquireHubPidLock } from "../../src/platform/datadir-lock.ts";
+import { acquireBackupLock, acquireHubPidLock } from "../../src/composition/datadir-lock.ts";
 
 describe("hub data-directory PID lock", () => {
   let dir = "";
