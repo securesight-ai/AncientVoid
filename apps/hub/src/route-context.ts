@@ -3,7 +3,7 @@ import type { TeamPairingService } from "./features/team/presentation/team-pairi
 import type { FastifyRequest } from "fastify";
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
-import type { AccessWatch, AdapterRegistry, DeviceService, FabricService, HubDatabase, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AdapterRegistry, DeviceService, FabricService, HubDatabase, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
 import type { AutomationService } from "./features/automations/application/service.ts";
@@ -21,7 +21,7 @@ import type { StatisticsService } from "./features/statistics/presentation/stati
 import type { ScanService } from "./features/scan/application/service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
 import { DEFAULT_HOST_ID } from "@ancientvoid/contracts";
-import type { AccessState, ActionDefinition, HubMetrics, HubHealthReport, HubMemoryCheck, DiscoverySource, SessionRecord } from "@ancientvoid/contracts";
+import type { ActionDefinition, HubMetrics, HubHealthReport, HubMemoryCheck, DiscoverySource, SessionRecord } from "@ancientvoid/contracts";
 import { TMUX_PREFIX } from "@ancientvoid/workers";
 import { extractToken } from "./platform/auth.ts";
 import { createWebAuthnRoutes, type WebAuthnConfig } from "./features/identity/presentation/webauthn.ts";
@@ -63,9 +63,6 @@ export interface RouteDeps {
   pwaDir?: string;
   /** T7.10: uploaded files (optional — a hub without them refuses attachment ids). */
   attachments?: AttachmentApi;
-  /** EPIC-P97 (ADR-0137): the secrets file; without it the route answers 501. */
-  access?: { state(): AccessState };
-  accessWatch?: AccessWatch;
   /** ADR-0060: Hub-Einstellungen (Register eigener Modelle). */
   settings?: SettingsStore;
   /** EPIC-P106 T106.71: Verbindungs-Registry und Modellregister kommen aus der Composition (D1). */

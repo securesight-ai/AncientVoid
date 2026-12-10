@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { createSessionCollaborators } from "./session-collaborators.ts";
 import { wireObservability } from "./observability.ts";
 import { wireArtifacts } from "./artifacts.ts";
+import { shellWord } from "./access.ts";
 import type { ApprovalsApi, OperationsApi } from "../features/approvals/application/api.ts";
 import type {
   HubNotification,
@@ -17,7 +18,6 @@ import type {
 } from "@ancientvoid/contracts";
 import {
   SessionsService,
-  shellWord,
   type AdapterRegistry,
   type EventStore,
   type HubDatabase,

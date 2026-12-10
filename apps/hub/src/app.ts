@@ -10,7 +10,7 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AccessWatch, AdapterRegistry, DeviceService, FabricService, HubDatabase, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AdapterRegistry, DeviceService, FabricService, HubDatabase, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
 import type { AutomationService } from "./features/automations/application/service.ts";
@@ -28,7 +28,7 @@ import type { PlannerModelConfig } from "./features/commands/application/model.t
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
 import { discoverProjects } from "@ancientvoid/core";
-import type { AccessState, HubMetrics, DiscoverySource } from "@ancientvoid/contracts";
+import type { HubMetrics, DiscoverySource } from "@ancientvoid/contracts";
 import { REDACT_LOG_KEYS, DEFAULT_HOST_ID } from "@ancientvoid/contracts";
 import type { WebAuthnConfig } from "./features/identity/presentation/webauthn.ts";
 import type { TokenServiceApi, WebAuthnStoreApi } from "./features/identity/application/api.ts";
@@ -64,6 +64,8 @@ import { wireBrowser, type BrowserService } from "./composition/browser.ts";
 import { wireHostMetrics, type HostMetricsService } from "./composition/hostmetrics.ts";
 import { wireAiMetrics, type AiMetricsSampler } from "./composition/aimetrics.ts";
 import { wireReleaseNotes } from "./composition/release-notes.ts";
+import { wireAccess } from "./composition/access.ts";
+import type { AccessInventorySource, AccessStateSource } from "./features/access/application/ports.ts";
 import type { FleetApi } from "./features/fleet/application/ports.ts";
 import { registerFleetProxy } from "./features/fleet/presentation/fleet-proxy.ts";
 import { createTailHandler } from "./features/sessions/presentation/ws.ts";
@@ -103,8 +105,8 @@ export interface HubAppDeps {
   /** EPIC-P101 T101.14: verdrahtetes Vault-Feature; fehlt → 501. */
   vault?: VaultHttpRegistration;
   /** EPIC-P97 (ADR-0137): the secrets file — without it the route answers 501. */
-  access?: { state(): AccessState };
-  accessWatch?: AccessWatch;
+  access?: AccessStateSource;
+  accessWatch?: AccessInventorySource;
   /** EPIC-P67 T67.3: Main-Sync-Einstellungen (config-Tabelle) — ohne Angabe 501 auf der Settings-Route. */
   mainSync?: MainSyncSettingsService;
   /** EPIC-P41 (ADR-0064): Automationen — ohne Angabe ehrliche Abschaltung (501). */
@@ -327,6 +329,8 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   wireReleaseNotes({ sessions: deps.session, projectRoots }).registerRoutes(app);
   // EPIC-P106 T106.75: graph bindet seinen Hafen selbst — kein Feld in RouteDeps (Sperrklinke).
   wireGraph().registerRoutes(app, createRouteContext(routeDeps));
+  // EPIC-P106 T106.48: access bindet Datei und Überwachung am Einstiegspunkt — kein Feld in RouteDeps.
+  wireAccess({ file: deps.access, watch: deps.accessWatch }).registerRoutes(app);
   if (deps.vault) {
     deps.vault.registerRoutes(app, {
       callerLabel(req) {
