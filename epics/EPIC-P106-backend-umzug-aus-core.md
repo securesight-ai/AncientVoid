@@ -426,7 +426,7 @@ Lauf dort mit „wartet auf Mensch“.
 - [x] **T106.51** Umzug `inference` → `features/inference` laut Schnittplan. · Umzug=inference · Deps=Mensch:M4-inference freigegeben: Jan 09.12.2026 (im Auftrag von Jan durch Agent, Prüfung im PR) → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/974 @5633e1e1afd9255b1f876b2c86b7102253661c46
 - [x] **T106.52** Schnittplan `fabric` (9.166 Z., 16 Testdateien, 113 Tests): Dateien → Schicht, Ports, Aufteilung in die drei Teile unten; Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11 Beleg: https://github.com/securesight-ai/AncientVoid/pull/962 @e7cc674144fa38d610dfe8fd0514fc6d97015f58
 - [x] **T106.53** Umzug `fabric` Teil 1 laut Schnittplan (domain und application). · Deps=Mensch:M4-fabric freigegeben: Jan 09.12.2026 (im Auftrag von Jan durch Agent, Prüfung im PR) → AC-P106-6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/986 @181924cdaf188c6f5b35efb7b50ddcf552b69dbf
-- [ ] **T106.54** Umzug `fabric` Teil 2 laut Schnittplan (infrastructure). → AC-P106-6/7/8
+- [x] **T106.54** Umzug `fabric` Teil 2 laut Schnittplan (infrastructure). → AC-P106-6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/993 @108127cc90083d275a081d75da41e2253243eb03
 - [ ] **T106.55** Umzug `fabric` Teil 3: presentation, Composition, Tests, Quelle löschen → `features/fabric`. · Umzug=fabric → AC-P106-5/6/7/8
 - [x] **T106.73** Umzug `push` (202 Z., 2 Testdateien, 11 Prüfungen) → `features/push`; Häfen `PushDb`/`SettingsStore`/`ServerMessageRenderer`/`PushSender`, Versand-Näht in infrastructure, Composition `wirePush`. · Umzug=push → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/855 @0544edc3b9ab702d6ec7ab847de00488984dd317
 
