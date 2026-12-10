@@ -45,7 +45,7 @@ async function diffContextFor(sessions: SessionContext, id: string): Promise<{ d
 }
 
 export function registerReviewsRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { deps, callerLabel, session: sessions } = ctx;
+  const { deps, callerLabel, sessions } = ctx;
   const reviews = deps.reviews;
   if (!reviews) {
     // Gleiches Muster wie Approvals/WebAuthn: ohne Store keine Halbfabrikate.
@@ -178,9 +178,9 @@ export function registerReviewsRoutes(app: FastifyInstance, ctx: RouteContext): 
       }
     }
 
-    let ack: Awaited<ReturnType<typeof deps.session.steer>>;
+    let ack: Awaited<ReturnType<typeof sessions.steer>>;
     try {
-      ack = await deps.session.steer(
+      ack = await sessions.steer(
         target,
         attachmentIds
           ? { kind: "prompt", text: promptToSend, attachments: await deps.attachments!.resolve(attachmentIds) }

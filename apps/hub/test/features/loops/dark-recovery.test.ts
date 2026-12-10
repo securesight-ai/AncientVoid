@@ -6,7 +6,7 @@ import type { AdapterContext, LoopConnector, LoopIo, LoopStartSpec } from "@anci
 import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "@ancientvoid/core";
 import { loopAsAdapter } from "../../../src/features/loops/infrastructure/loop-adapter.ts";
-import type { SessionManager } from "@ancientvoid/core";
+import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { HubDatabase } from "@ancientvoid/core";
 import { EventStore } from "@ancientvoid/core";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";

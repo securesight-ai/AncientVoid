@@ -6,14 +6,13 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import type { SessionManager } from "@ancientvoid/core";
+import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { WorktreeManager } from "../../../src/features/workspace/index.ts";
 import { ClaudeLive } from "../../../src/features/discovery/infrastructure/claude-live.ts";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -99,7 +98,7 @@ describe("hub routes — Workspace-Status/Logs/Retry + Preview-Proxy (T29.6)", (
     const tokens = new TokenService(db);
     human = tokens.issue("jan-phone").token;
     agent = tokens.issue("agent:mcp").token;
-    app = await createHubApp({ session: sessions, sessionsFeature: bindSessionsFeature(sessions),
+    app = await createHubApp({ session: sessions,
       db, tokens,
       registry,
       claudeLive: new ClaudeLive("claude", async () => "[]"),

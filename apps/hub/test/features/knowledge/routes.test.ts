@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { KnowledgeGraphResult, KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, KnowledgeSourceView } from "@ancientvoid/contracts";
-import type { SessionManager } from "@ancientvoid/core";
+import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { OperationStore } from "../../../src/features/approvals/application/operation-store.ts";
 import { AdapterRegistry, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
 import { KnowledgeService } from "../../../src/features/knowledge/application/knowledge.service.ts";
@@ -11,7 +11,6 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createFakeFacade } from "./fake-facade.ts";
-import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager, testSessionCollaborators } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
@@ -67,7 +66,7 @@ describe("Wissensquellen-Routen (/api/knowledge)", () => {
                                   });
     const settings = new SettingsStore(db);
     const approvals = withGate ? new ApprovalService(db) : undefined;
-    app = await createHubApp({ session: sessions, sessionsFeature: bindSessionsFeature(sessions),
+    app = await createHubApp({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

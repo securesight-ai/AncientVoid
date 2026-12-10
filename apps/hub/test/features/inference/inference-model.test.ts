@@ -3,12 +3,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { SessionManager } from "@ancientvoid/core";
+import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { AdapterRegistry, EventStore, HubDatabase, SettingsStore } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
-import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -54,7 +53,7 @@ describe("Inference-Modell-Routen (BUG-0258)", () => {
       calls.push({ method: init.method ?? "GET", url: String(url), ...(headers?.authorization ? { auth: headers.authorization } : {}), ...(init.body ? { body: JSON.parse(String(init.body)) } : {}) });
       return new Response(upstream.status === 200 ? JSON.stringify(upstream.json) : "{}", { status: upstream.status, headers: { "content-type": "application/json" } });
     }) as typeof fetch;
-    app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], settings, inferenceFetch });
+    app = await createHubApp({ db,  session: sessions, tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], settings, inferenceFetch });
     human = tokens.issue("pixel").token;
   });
 

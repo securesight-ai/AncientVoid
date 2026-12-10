@@ -13,7 +13,7 @@ import type {
   WsStreamFrames,
 } from "@ancientvoid/contracts";
 import { isCompactionCommand } from "@ancientvoid/contracts";
-import type { SessionManagerOptions } from "../../../../../../packages/core/src/modules/sessions/session-manager-options.ts";
+import type { SessionsOptions } from "./sessions-options.ts";
 import type { AgentActionKind } from "./approval-flow.ts";
 import { type QueuedPrompt } from "../domain/session-queue.ts";
 import { type SteerMeta, type LiveSession, type SessionCreateOptions } from "../domain/session-state.ts";
@@ -26,7 +26,6 @@ import { SessionWorkplace } from "./session-workplace.ts";
 import { SessionLifecycleHalt } from "./session-lifecycle-halt.ts";
 import { STEER_TIMEOUT_DETAIL } from "./session-lifecycle-shared.ts";
 
-export type { AdapterUsageSnapshot } from "./session-queries.ts";
 
 /**
  * EPIC-P101 T101.22 — SessionsService (öffentliche API).
@@ -129,7 +128,7 @@ export class SessionsService extends SessionLifecycleHalt {
   protected readonly eventsUC: SessionEvents;
   protected readonly recoveryUC: SessionRecoveryOps;
 
-  constructor(opts: SessionManagerOptions) {
+  constructor(opts: SessionsOptions) {
     super(opts);
     this.lifecycleUC = new SessionLifecycle({
       create: (spec, actor, options) => this.createImpl(spec, actor, options),

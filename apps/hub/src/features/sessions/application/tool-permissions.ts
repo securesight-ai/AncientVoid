@@ -26,7 +26,7 @@ export interface ToolPermissionHost {
 }
 
 /** One line for the approval card: the command, path or first argument. */
-export function describeToolInput(input: Record<string, unknown>): string {
+function describeToolInput(input: Record<string, unknown>): string {
   for (const key of ["command", "file_path", "path", "url", "pattern", "query"]) {
     const value = input[key];
     if (typeof value === "string" && value) return value.replace(/\s+/g, " ").slice(0, 240);

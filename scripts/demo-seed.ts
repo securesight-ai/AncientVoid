@@ -17,7 +17,8 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { AdapterRegistry, EventStore, HubDatabase, SessionManager } from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
+import { SessionsService as SessionManager } from "../apps/hub/src/features/sessions/application/sessions-service.ts";
 import { MediaJobs } from "../apps/hub/src/features/media/application/jobs.ts";
 import { OperationStore } from "../apps/hub/src/features/approvals/application/operation-store.ts";
 import { wireAttachments } from "../apps/hub/src/composition/attachments.ts";
@@ -26,7 +27,6 @@ import { FleetStore } from "../apps/hub/src/features/fleet/infrastructure/fleet-
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../apps/hub/src/app.ts";
-import { bindSessionsFeature } from "../apps/hub/src/composition/sessions.ts";
 import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
 import { SqliteSessionRepository } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
 
@@ -153,7 +153,7 @@ async function main() {
   const fleet = new FleetStore(db, tokens);
   const attachments = wireAttachments({ db, dataDir: join(root, "attachments"), extractOptions: () => ({}) });
   const media = new MediaJobs(db, { dir: join(root, "media"), attachments, log: () => undefined });
-  const app = await createHubApp({ db, session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "demo-hub", fleet, media: { media, capabilities: { stt: false, summary: false, vision: false } }, pwaDir: pwaDistDir() });
+  const app = await createHubApp({ db, session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "demo-hub", fleet, media: { media, capabilities: { stt: false, summary: false, vision: false } }, pwaDir: pwaDistDir() });
 
 
   await seedDemoHub(app, token, fleet, sessions, workspace);

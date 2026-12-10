@@ -3,11 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import {
-  AdapterRegistry,
-  EventStore,
-  HubDatabase,
-} from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import {
   FabricService,
 } from "../../../src/features/fabric/application/service.ts";
@@ -18,7 +14,6 @@ import { FABRIC_SCHEMA_VERSION, FactoryContract, ProjectSpec, TaskSpec } from "@
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
-import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { FabricProjectStore } from "../../../src/features/fabric/infrastructure/store.ts";
@@ -114,7 +109,7 @@ describe("EPIC-P96 T96.11: Fabric HTTP Observability", () => {
         phase: "executing",
       }),
     );
-    app = await createHubApp({ session: sessions, sessionsFeature: bindSessionsFeature(sessions),
+    app = await createHubApp({ session: sessions,
       db, tokens,
       registry: new AdapterRegistry(),
       auth: { tokens, enforceTailnetIdentity: false },

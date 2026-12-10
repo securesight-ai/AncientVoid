@@ -14,7 +14,7 @@ import { composeBrowserFeedback } from "../domain/feedback.ts";
 const HTTP: Record<string, number> = { unavailable: 503, quota: 429, blocked: 403, closed: 409, not_found: 404, busy: 409, failed: 502 };
 
 export function registerBrowserRoutes(app: FastifyInstance, ctx: RouteContext, browser: BrowserApi | null): void {
-  const { deps, callerLabel } = ctx;
+  const { deps, sessions, callerLabel } = ctx;
   if (!browser) {
     app.get("/api/sessions/:id/browser", async (_req, reply) => reply.code(501).send({ error: "Der Browser-Arbeitsplatz ist auf diesem Hub nicht eingerichtet." }));
     return;
@@ -29,7 +29,7 @@ export function registerBrowserRoutes(app: FastifyInstance, ctx: RouteContext, b
   };
   const session = (req: FastifyRequest, reply: FastifyReply): string | null => {
     const { id } = req.params as { id: string };
-    if (!deps.session.get(id)) {
+    if (!sessions.get(id)) {
       void reply.code(404).send({ error: "unknown session" });
       return null;
     }
@@ -166,7 +166,7 @@ export function registerBrowserRoutes(app: FastifyInstance, ctx: RouteContext, b
     if (!parsed.success) return reply.code(400).send({ error: "invalid feedback input", issues: parsed.error.issues });
     if (!parsed.data.operationId) return reply.code(400).send({ error: "operationId required" });
     const target = parsed.data.targetSessionId ?? id;
-    if (!deps.session.get(target)) return reply.code(404).send({ ok: false, detail: "Empfänger-Session unbekannt" });
+    if (!sessions.get(target)) return reply.code(404).send({ ok: false, detail: "Empfänger-Session unbekannt" });
 
     let attachments: Awaited<ReturnType<NonNullable<typeof deps.attachments>["resolve"]>> | undefined;
     let attached: boolean | null = null;
@@ -181,7 +181,7 @@ export function registerBrowserRoutes(app: FastifyInstance, ctx: RouteContext, b
     }
     const prompt = composeBrowserFeedback(parsed.data.pick, parsed.data.note, parsed.data.includeScreenshot ? attached ?? false : null);
     try {
-      const ack = await deps.session.steer(target, attachments ? { kind: "prompt", text: prompt, attachments } : { kind: "prompt", text: prompt }, callerLabel(req) ?? undefined, { inputId: parsed.data.operationId, allowSecrets: true });
+      const ack = await sessions.steer(target, attachments ? { kind: "prompt", text: prompt, attachments } : { kind: "prompt", text: prompt }, callerLabel(req) ?? undefined, { inputId: parsed.data.operationId, allowSecrets: true });
       return ack.ok ? { ok: true } : reply.code(422).send({ ok: false, detail: ack.detail ?? "Versand fehlgeschlagen" });
     } catch (err) {
       return reply.code(422).send({ ok: false, detail: err instanceof Error ? err.message : "Versandfehler" });

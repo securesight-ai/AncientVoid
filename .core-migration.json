@@ -112,6 +112,7 @@
     "packages/core/test/modules/runs/session-turn-metrics.test.ts",
     "packages/core/test/modules/sessions/activity-register.test.ts",
     "packages/core/test/modules/sessions/archive.test.ts",
+    "packages/core/test/modules/sessions/domain/p101-domain-purity.test.ts",
     "packages/core/test/modules/sessions/handover.test.ts",
     "packages/core/test/modules/sessions/inferenz-pforte.test.ts",
     "packages/core/test/modules/sessions/interrupted-session.integration.test.ts",

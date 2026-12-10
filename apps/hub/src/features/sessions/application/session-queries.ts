@@ -15,7 +15,7 @@ import {
 } from "@ancientvoid/contracts";
 import { createTokenTally, type SessionTokenTotals } from "../domain/token-totals.ts";
 import type { LiveSession } from "../domain/session-state.ts";
-import type { EventLog, SessionCollaborators, SessionRepository, TurnMesswerte, TurnZusammenfassung } from "../../../../../../packages/core/src/modules/sessions/application/ports.ts";
+import type { EventLog, SessionCollaborators, SessionRepository, TurnMesswerte, TurnZusammenfassung } from "./ports.ts";
 import type { Workplace } from "./workspace-ports.ts";
 
 /** Account-level usage/quota snapshot (ADR-0004) — keyed by adapter id. */

@@ -3,12 +3,11 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import type { SessionManager } from "@ancientvoid/core";
+import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { EventStore, HubDatabase, AdapterRegistry, InMemoryMetrics } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/app.ts";
-import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -40,7 +39,7 @@ describe("observability endpoints (T4.5-4 / AC-P4.5-2)", () => {
                                   });
     const tokens = new TokenService(db);
     token = tokens.issue("obs-device").token;
-    app = await createHubApp({ session: sessions, sessionsFeature: bindSessionsFeature(sessions),
+    app = await createHubApp({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -115,7 +114,7 @@ describe("ready 503 when a check is red (T4.5-4)", () => {
         throw new Error("disk full");
       },
     };
-    const app = await createHubApp({ session: sessions, sessionsFeature: bindSessionsFeature(sessions),
+    const app = await createHubApp({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

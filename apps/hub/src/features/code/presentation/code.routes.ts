@@ -26,8 +26,8 @@ const ATTACHMENT_ROUTES = new Set(["/api/code/meta", "/api/code/range", "/api/co
  * only in a session's worktree. Everything local — no search egress.
  */
 export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { deps, projectRoots, callerLabel, session: sessions } = ctx;
-  const runner = new ActionRunner({ record: (sessionId, events) => deps.session.recordHubEvents(sessionId, events) });
+  const { deps, projectRoots, callerLabel, sessions } = ctx;
+  const runner = new ActionRunner({ record: (sessionId, events) => sessions.recordHubEvents(sessionId, events) });
 
   async function target(req: FastifyRequest, reply: FastifyReply): Promise<Target | null> {
     const q = req.query as { session?: string; project?: string; vault?: string; attachment?: string };
@@ -364,7 +364,7 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): voi
     const target = prep.body.targetSessionId ?? prep.id;
     if (!sessions.get(target)) return reply.code(404).send({ ok: false, detail: "Empfänger-Session unbekannt" });
     try {
-      const ack = await deps.session.steer(target, { kind: "prompt", text: prep.prompt }, callerLabel(req) ?? undefined, { inputId: prep.body.operationId, allowSecrets: true });
+      const ack = await sessions.steer(target, { kind: "prompt", text: prep.prompt }, callerLabel(req) ?? undefined, { inputId: prep.body.operationId, allowSecrets: true });
       return ack.ok ? { ok: true } : reply.code(422).send({ ok: false, detail: ack.detail ?? "Versand fehlgeschlagen" });
     } catch (err) {
       return reply.code(422).send({ ok: false, detail: err instanceof Error ? err.message : "Versandfehler" });

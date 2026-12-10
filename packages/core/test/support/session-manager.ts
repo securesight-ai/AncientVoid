@@ -16,14 +16,18 @@ import { AccessNotices } from "../../../../apps/hub/src/features/access/applicat
 import { accessHint } from "../../../../apps/hub/src/features/access/domain/access-hint.ts";
 import { secretHold } from "../../../../apps/hub/src/features/access/domain/secret-hold.ts";
 import {
-  SessionManager,
-  type EventLog,
   type HubDatabase,
-  type OperationsJournal,
-  type SessionCollaborators,
-  type SessionManagerOptions
 } from "../../src/index.ts";
+import { SessionsService as SessionManager } from "../../../../apps/hub/src/features/sessions/application/sessions-service.ts";
+import type {
+  EventLog,
+  OperationsJournal,
+  SessionCollaborators,
+} from "../../../../apps/hub/src/features/sessions/application/ports.ts";
+import type { SessionsOptions as SessionManagerOptions } from "../../../../apps/hub/src/features/sessions/application/sessions-options.ts";
 import { SqliteSessionRepository } from "../../../../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
+import { createSessionQueue } from "../../../../apps/hub/src/features/sessions/infrastructure/sqlite-session-queue.ts";
+import { redactEvent } from "../../src/index.ts";
 import { foldWorkspaceState } from "../../../../apps/hub/src/features/workspace/domain/fold-workspace-state.ts";
 import { gateManifest } from "../../../../apps/hub/src/features/workspace/domain/gate-manifest.ts";
 import {
@@ -99,13 +103,14 @@ export function testSessionCollaborators(
     artifacts: { namedPathsOfText: () => [], writtenPathsOfToolUse: () => [], relativeHint: () => null, ...artifactHelpers },
     harness: { refuseSteer, refuseSpec },
     access: { secretHold, accessHint, notices: (options) => new AccessNotices(options) },
-    runs: { turnMetrics: (db) => new TurnMetricStore(db), deriveTurnMetrics, readEvaluation, measureEvaluationPhase },
+    runs: { turnMetrics: (db) => new TurnMetricStore(db as HubDatabase), deriveTurnMetrics, readEvaluation, measureEvaluationPhase },
     approvals: { operations },
     workspace: testWorkspaceCollaborators(db, events),
   };
 }
 
-export type TestSessionManagerOptions = Omit<SessionManagerOptions, "collaborators"> & {
+export type TestSessionManagerOptions = Omit<SessionManagerOptions, "collaborators" | "db"> & {
+  db: HubDatabase;
   collaborators?: SessionManagerOptions["collaborators"];
   /** Die realen artifacts-Helfer aus dem Feature — für Tests, die ihr Verhalten prüfen (T106.17). */
   artifactHelpers?: Partial<SessionCollaborators["artifacts"]>;
@@ -115,12 +120,14 @@ export type TestSessionManagerOptions = Omit<SessionManagerOptions, "collaborato
 
 export function createSessionManager(opts: TestSessionManagerOptions): SessionManager {
   // Dieselbe OperationStore-Instanz für sessions und seine Injektion (T74.6/ADR-0019).
-  const { operations } = hubApprovals(opts.db);
+  const { operations } = hubApprovals(opts.db as HubDatabase);
   return new SessionManager({
     ...opts,
-    // T106.63: Infra nur aus composition/Tests — Default wie wireSessions.
+    // T106.63/64: Infra nur aus composition/Tests — Default wie wireSessions.
     repo: opts.repo ?? new SqliteSessionRepository(opts.db),
-    collaborators: opts.collaborators ?? testSessionCollaborators(opts.db, opts.events, operations, opts.artifactHelpers, opts.notificationHelpers),
+    queue: opts.queue ?? createSessionQueue(opts.db),
+    redactEvent: opts.redactEvent ?? redactEvent,
+    collaborators: opts.collaborators ?? testSessionCollaborators(opts.db as HubDatabase, opts.events, operations, opts.artifactHelpers, opts.notificationHelpers),
   });
 }
 

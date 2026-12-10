@@ -4,7 +4,7 @@ import type { RouteContext } from "../../../route-context.ts";
 import { registerWorkspaceProxyRoutes } from "./workspace-proxy.ts";
 
 export function registerWorkspaceRoutes(app: FastifyInstance, ctx: RouteContext, projects: Pick<WorkspaceProjectsApi, "discoverProjects">): void {
-  const { projectRoots, deps } = ctx;
+  const { projectRoots, sessions } = ctx;
 
   app.get("/api/projects", async () => {
     // T1.5-4: fresh scan on every call (not cached at startup) — a repo
@@ -22,16 +22,16 @@ export function registerWorkspaceRoutes(app: FastifyInstance, ctx: RouteContext,
   // workspaceStatus() (Faltung + Service-Zeilen), serviert über den Vertrag.
   app.get("/api/sessions/:id/workspace", async (req, reply) => {
     const { id } = req.params as { id: string };
-    if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });
-    const status = await deps.session.workspaceStatus(id);
+    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
+    const status = await sessions.workspaceStatus(id);
     if (!status) return reply.code(404).send({ error: "kein Workspace für diese Session (Migrationsregel, ADR-0051 §7)" });
     return status;
   });
 
   app.get("/api/sessions/:id/workspace/services/:serviceId/logs", async (req, reply) => {
     const { id, serviceId } = req.params as { id: string; serviceId: string };
-    if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });
-    const logs = await deps.session.workspaceServiceLogs(id, serviceId);
+    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
+    const logs = await sessions.workspaceServiceLogs(id, serviceId);
     if (!logs) return reply.code(404).send({ error: "unbekannter Service" });
     return reply.header("cache-control", "no-store").send(logs);
   });
@@ -40,8 +40,8 @@ export function registerWorkspaceRoutes(app: FastifyInstance, ctx: RouteContext,
   // Tabelle (workspace.retry) hat Agenten/Displays/Fleet schon vorher 403.
   app.post("/api/sessions/:id/workspace/retry", async (req, reply) => {
     const { id } = req.params as { id: string };
-    if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });
-    const ack = await deps.session.retryWorkspaceSetup(id, ctx.callerLabel(req) ?? undefined);
+    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
+    const ack = await sessions.retryWorkspaceSetup(id, ctx.callerLabel(req) ?? undefined);
     return ack.ok ? reply.header("cache-control", "no-store").send(ack) : reply.code(422).send(ack);
   });
 

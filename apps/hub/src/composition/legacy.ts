@@ -203,7 +203,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   const push = wirePush({ db, settings, options: { hostId: config.hostId ?? toHostId(hostname()), subject: config.push.subject } });
   const tessdataDir = config.ocr.tessdataDir ? resolve(config.ocr.tessdataDir) : undefined;
   const attachments = wireAttachments({ db, dataDir: resolve(dataDir, "attachments"), extractOptions: () => ({ gemini: settings.gemini(), ...(tessdataDir ? { tessdataDir } : {}) }) });
-  const { api: sessions, feature: sessionsFeature } = wireSessions({
+  const { api: sessions } = wireSessions({
     operations,
     db,
     events: store,
@@ -352,7 +352,6 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     access,
     ...(accessWatch ? { accessWatch } : {}),
     session: sessions,
-    sessionsFeature,
     operations: operations,
     sessionAuth: wireSessionAuth(identity.tokens),
     browser,

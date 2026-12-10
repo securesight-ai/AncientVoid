@@ -15,7 +15,12 @@ import type {
   MainSyncSettings,
   ReportingSink,
 } from "@ancientvoid/contracts";
-import { SessionsService, type HubDatabase, type SessionManagerObservability, type SessionManagerOptions, type ToolGate } from "@ancientvoid/core";
+import type { HubDatabase } from "@ancientvoid/core";
+import { redactEvent } from "@ancientvoid/core";
+import { SessionsService } from "../features/sessions/application/sessions-service.ts";
+import type { SessionsObservability, SessionsOptions } from "../features/sessions/application/sessions-options.ts";
+import type { ToolGate } from "../features/sessions/application/tool-permissions.ts";
+import { createSessionQueue } from "../features/sessions/infrastructure/sqlite-session-queue.ts";
 import { type WorktreeManager } from "../features/workspace/index.ts";
 import { relativeDataDir } from "../features/search/presentation/search.ts";
 import type { Pforte } from "../features/inference/index.ts";
@@ -43,7 +48,7 @@ export interface WireSessionsInput {
   requireStepApprovals: boolean;
   dailyCapUsd: number | null;
   reportingSinks: ReportingSink[];
-  observability: SessionManagerObservability;
+  observability: SessionsObservability;
   mirrorDataDir: string;
   defaultPermissionMode: string | null;
   mainSyncSettings: (projectPath: string) => MainSyncSettings;
@@ -52,7 +57,7 @@ export interface WireSessionsInput {
   aiTitles: PlannerModelConfig | null;
   notifier: (n: HubNotification) => unknown;
   artifactStorage?: { dataDir: string; attachments: AttachmentApi };
-  accessFile?: NonNullable<SessionManagerOptions["access"]>["file"];
+  accessFile?: NonNullable<SessionsOptions["access"]>["file"];
 }
 
 export interface WiredSessions {
@@ -69,7 +74,7 @@ export interface WiredSessions {
 export function wireSessions(input: WireSessionsInput): WiredSessions {
   const artifactStorage = input.artifactStorage;
   const artifactApi = wireArtifacts();
-  const artifacts: SessionManagerOptions["artifacts"] = artifactStorage && {
+  const artifacts: SessionsOptions["artifacts"] = artifactStorage && {
     collect: (request) => {
       const excluded = relativeDataDir(request.root, artifactStorage.dataDir);
       return artifactApi.collect({ ...request, excludeDirs: excluded === undefined ? [] : [excluded] });
@@ -91,6 +96,8 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     workers: input.workers,
     // T106.63: Repository + EventStore/Worker/Adapter kommen als Häfen; Infra nur hier.
     repo: new SqliteSessionRepository(input.db),
+    queue: createSessionQueue(input.db),
+    redactEvent,
     collaborators: createSessionCollaborators({ db: input.db, events: input.events, operations }),
     workplace: input.workplace,
     approvals: input.requireStepApprovals ? input.approvals : null,

@@ -5,12 +5,12 @@
  * Messskripte nutzen dieselbe Bindung (packages/core/test/support/session-manager.ts).
  */
 import { refuseSpec, refuseSteer } from "@ancientvoid/contracts";
-import {
-  type EventLog,
-  type HubDatabase,
-  type OperationsJournal,
-  type SessionCollaborators,
-} from "@ancientvoid/core";
+import { type HubDatabase } from "@ancientvoid/core";
+import type {
+  EventLog,
+  OperationsJournal,
+  SessionCollaborators,
+} from "../features/sessions/application/ports.ts";
 import {
   canonicalCheckout,
   CheckoutUnusableError,

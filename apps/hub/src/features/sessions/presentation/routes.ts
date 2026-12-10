@@ -1,6 +1,6 @@
 import { ActivityReport, AttachmentId, LOOP_ARG, LoopSpec, SaveDraftInput, WorkspaceMode, loopAdapterId, ToolPermissionRequest, type SteerInput } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
-import { DraftStore } from "@ancientvoid/core";
+import { DraftStore } from "../application/draft-store.ts";
 import { getSessionDiff, getSessionFileHunks } from "../../../modules/session-diff.ts";
 import { ENV_VAR_NAME } from "@ancientvoid/contracts";
 import { z } from "zod";
@@ -8,6 +8,7 @@ import { allowsSecrets, isSecretHeld, sendHold } from "./secret-hold.ts";
 import type { ProjectPathGuard } from "../../../platform/project-target.ts";
 import type { RouteContext } from "../../../route-context.ts";
 import type { PcLiveLookup } from "../application/ports.ts";
+import type { SessionsService } from "../application/sessions-service.ts";
 
 type EnsureProjectDir = (projectPath: string, roots: readonly string[]) => Promise<{ created: boolean; path: string }>;
 
@@ -74,6 +75,7 @@ const QueueEditRequest = z
 /** Session lifecycle, events, steering, diff and budget. */
 export function registerSessionsRoutes(
   app: FastifyInstance,
+  api: SessionsService,
   ctx: RouteContext,
   pcLive: PcLiveLookup | undefined,
   projectPolicy: { isProjectPathAllowed: ProjectPathGuard; ensureProjectDir: EnsureProjectDir },
@@ -86,11 +88,11 @@ export function registerSessionsRoutes(
   }
   const { deps, projectRoots, hostId, catalogRootFor, callerLabel, withAttachCmd } = ctx;
 
-  app.get("/api/sessions", async () => Promise.all(deps.session.list().map((session) => withAttachCmd(session))));
+  app.get("/api/sessions", async () => Promise.all(api.list().map((session) => withAttachCmd(session))));
   app.post("/api/sessions/:id/activity", async (req, reply) => {
     const parsed = ActivityReport.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid activity" });
-    const ack = await deps.session.activity((req.params as { id: string }).id, parsed.data);
+    const ack = await api.activity((req.params as { id: string }).id, parsed.data);
     return reply.code(ack.ok ? 200 : 422).send(ack);
   });
 
@@ -99,13 +101,13 @@ export function registerSessionsRoutes(
     // A mirror session pulls its delta on read (ADR-0011 Erweiterung):
     // the PWA polls this route while the chat is open — new opencode
     // messages become events and go out over the WS immediately.
-    if (deps.session.get(id)?.controlMode === "mirror") {
-      await deps.session.refreshMirror(id).catch(() => undefined);
+    if (api.get(id)?.controlMode === "mirror") {
+      await api.refreshMirror(id).catch(() => undefined);
     }
-    const session = deps.session.get(id);
+    const session = api.get(id);
     if (!session) return reply.code(404).send({ error: "unknown session" });
-    const originIntent = await deps.session.sessionOrigin(session);
-    return { ...(await withAttachCmd(session)), originIntent, openActivities: deps.session.openActivities(id) };
+    const originIntent = await api.sessionOrigin(session);
+    return { ...(await withAttachCmd(session)), originIntent, openActivities: api.openActivities(id) };
   });
 
   app.post("/api/sessions", async (req, reply) => {
@@ -150,14 +152,14 @@ export function registerSessionsRoutes(
     }
     // T7.4: an agent only requests — a human starts it from the queue.
     if (req.policy?.decision === "approve") {
-      const ack = await deps.session.requestAgentAction("session.create", null, body, req.policy.actor);
+      const ack = await api.requestAgentAction("session.create", null, body, req.policy.actor);
       return reply.code(ack.approvalId ? 202 : 422).send(ack);
     }
     try {
       await catalogRootFor(body.project);
       const { attachmentIds, ...spec } = body;
       const attachments = attachmentIds?.length ? await resolveAttachments(attachmentIds) : undefined;
-      const record = await deps.session.create({ ...spec, ...(attachments ? { attachments } : {}) }, callerLabel(req) ?? undefined, { allowSecrets: allowsSecrets(req) });
+      const record = await api.create({ ...spec, ...(attachments ? { attachments } : {}) }, callerLabel(req) ?? undefined, { allowSecrets: allowsSecrets(req) });
       return reply.code(201).send({ ...record, hostId });
     } catch (err) {
       if (isSecretHeld(err)) return sendHold(reply, err);
@@ -175,7 +177,7 @@ export function registerSessionsRoutes(
       return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
     }
     try {
-      return await deps.session.workplacePreview(project);
+      return await api.workplacePreview(project);
     } catch (err) {
       return reply.code(422).send({ error: err instanceof Error ? err.message : "Projekt nicht lesbar" });
     }
@@ -183,7 +185,7 @@ export function registerSessionsRoutes(
 
   app.get("/api/sessions/:id/workplace", async (req, reply) => {
     const { id } = req.params as { id: string };
-    const status = await deps.session.workplaceStatus(id);
+    const status = await api.workplaceStatus(id);
     return status ?? reply.code(404).send({ error: "unknown session" });
   });
 
@@ -192,17 +194,17 @@ export function registerSessionsRoutes(
     const q = req.query as { afterSeq?: string; limit?: string };
     const afterSeq = Number(q.afterSeq ?? 0);
     const limit = Math.min(Number(q.limit ?? 500), 2000);
-    if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });
-    return deps.session.tail(id, Number.isFinite(afterSeq) ? afterSeq : 0, limit);
+    if (!api.get(id)) return reply.code(404).send({ error: "unknown session" });
+    return api.tail(id, Number.isFinite(afterSeq) ? afterSeq : 0, limit);
   });
 
   /** ADR-0084: Token-Bilanz — „erzeugt“ und „verarbeitet“ getrennt, abgeleitet aus
    * dem EventStore. lastSeq bezeichnet das letzte tatsächlich ausgewertete Ereignis. */
   app.get("/api/sessions/:id/tokens", async (req, reply) => {
     const { id } = req.params as { id: string };
-    const record = deps.session.get(id);
+    const record = api.get(id);
     if (!record) return reply.code(404).send({ error: "unknown session" });
-    return deps.session.tokenTotals(id);
+    return api.tokenTotals(id);
   });
 
   app.get("/api/sessions/:id/diff", async (req, reply) => {
@@ -214,9 +216,9 @@ export function registerSessionsRoutes(
     // isolation succeeded) against its real base_sha, not always the raw
     // project path against HEAD.
     const { id } = req.params as { id: string };
-    const session = deps.session.get(id);
+    const session = api.get(id);
     if (!session) return reply.code(404).send({ error: "unknown session" });
-    const workdir = deps.session.workdirOf(id) ?? session.project;
+    const workdir = api.workdirOf(id) ?? session.project;
     // ADR-0057: bei direktem Arbeitsort ist die Start-HEAD die Basis, bestehende Dirty-Pfade werden gekennzeichnet.
     const baseline = session.workspaceBaseline;
     const diff = await getSessionDiff(workdir, session.worktreeSha ?? baseline?.head ?? null);
@@ -245,9 +247,9 @@ export function registerSessionsRoutes(
     if (q.commit !== undefined && !/^[0-9a-f]{6,40}$/.test(q.commit)) {
       return reply.code(422).send({ error: "commit muss ein SHA (6–40 Hex-Zeichen) sein" });
     }
-    const session = deps.session.get(id);
+    const session = api.get(id);
     if (!session) return reply.code(404).send({ error: "unknown session" });
-    const workdir = deps.session.workdirOf(id) ?? session.project;
+    const workdir = api.workdirOf(id) ?? session.project;
     const hunks = await getSessionFileHunks(workdir, q.path, session.worktreeSha, q.commit);
     return { path: q.path, hunks };
   });
@@ -256,7 +258,7 @@ export function registerSessionsRoutes(
     const { id, hash } = req.params as { id: string; hash: string };
     if (!/^[a-f0-9]{64}$/.test(hash)) return reply.code(400).send({ error: "invalid hash" });
     try {
-      const buf = await deps.session.readBlob(id, hash);
+      const buf = await api.readBlob(id, hash);
       return reply.type("application/octet-stream").send(buf);
     } catch {
       return reply.code(404).send({ error: "unknown blob" });
@@ -270,7 +272,7 @@ export function registerSessionsRoutes(
     const { id } = req.params as { id: string };
     const parsed = ToolPermissionRequest.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid tool permission request" });
-    const res = await deps.session.requestToolPermission(id, parsed.data);
+    const res = await api.requestToolPermission(id, parsed.data);
     return res.ok ? reply.code(201).send({ id: res.id }) : reply.code(422).send({ error: res.detail });
   });
 
@@ -279,7 +281,7 @@ export function registerSessionsRoutes(
     const waitMs = Math.min(Math.max(Number((req.query as { waitMs?: string }).waitMs ?? 0) || 0, 0), 25_000);
     const deadline = Date.now() + waitMs;
     for (;;) {
-      const poll = await deps.session.pollToolPermission(id, pid);
+      const poll = await api.pollToolPermission(id, pid);
       if (!poll) return reply.code(404).send({ error: "unknown tool permission request" });
       if (poll.state === "answered" || Date.now() >= deadline) return poll;
       await new Promise((r) => setTimeout(r, 250));
@@ -306,18 +308,18 @@ export function registerSessionsRoutes(
       input = { kind: "configure", ...(raw.model !== undefined ? { model: raw.model } : {}), ...(raw.permissionMode !== undefined ? { permissionMode: raw.permissionMode } : {}) };
     } else input = raw;
     if (req.policy?.decision === "approve") {
-      if (!deps.session.get(id)) return reply.code(404).send({ ok: false, detail: "unknown session" });
+      if (!api.get(id)) return reply.code(404).send({ ok: false, detail: "unknown session" });
       const ack =
         input.kind === "prompt"
-          ? await deps.session.requestAgentAction("steer.prompt", id, { input, typed: input.text }, req.policy.actor)
+          ? await api.requestAgentAction("steer.prompt", id, { input, typed: input.text }, req.policy.actor)
           : input.kind === "park" || input.kind === "stop"
-            ? await deps.session.requestAgentAction(input.kind === "park" ? "session.park" : "session.stop", id, {}, req.policy.actor)
+            ? await api.requestAgentAction(input.kind === "park" ? "session.park" : "session.stop", id, {}, req.policy.actor)
             : { ok: false, detail: "Agenten können eine Session nur mit einem Prompt fortsetzen." };
       return reply.code("approvalId" in ack && ack.approvalId ? 202 : 422).send(ack);
     }
-    const held = input.kind === "prompt" && !allowsSecrets(req) ? deps.session.secretHold(input.text) : null;
+    const held = input.kind === "prompt" && !allowsSecrets(req) ? api.secretHold(input.text) : null;
     if (held) return sendHold(reply, held);
-    const ack = await deps.session.steer(id, input, callerLabel(req) ?? undefined, {
+    const ack = await api.steer(id, input, callerLabel(req) ?? undefined, {
       allowSecrets: true,
       ...(inputId !== undefined ? { inputId } : {}),
       ...(revision !== undefined ? { revision } : {}),
@@ -337,7 +339,7 @@ export function registerSessionsRoutes(
    */
   app.get("/api/sessions/:id/pc", async (req, reply) => {
     const { id } = req.params as { id: string };
-    const record = deps.session.get(id);
+    const record = api.get(id);
     if (!record) return reply.code(404).send({ error: "unknown session" });
     if (!record.nativeSessionId || !pcLive) return { open: false };
     const live = await pcLive.find(record.nativeSessionId);
@@ -348,14 +350,14 @@ export function registerSessionsRoutes(
   /** EPIC-P15 T15.3: prompts waiting for the running turn. */
   app.get("/api/sessions/:id/queue", async (req, reply) => {
     const { id } = req.params as { id: string };
-    if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });
-    return deps.session.queued(id).map(({ id: queueId, text, createdAt, actor, attachments, delivery, position }) => ({ id: queueId, text, createdAt, actor, position, attachments: attachments?.length ?? 0, ...(delivery ? { delivery } : {}) }));
+    if (!api.get(id)) return reply.code(404).send({ error: "unknown session" });
+    return api.queued(id).map(({ id: queueId, text, createdAt, actor, attachments, delivery, position }) => ({ id: queueId, text, createdAt, actor, position, attachments: attachments?.length ?? 0, ...(delivery ? { delivery } : {}) }));
   });
 
   app.delete("/api/sessions/:id/queue/:queueId", async (req, reply) => {
     const { id, queueId } = req.params as { id: string; queueId: string };
-    if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });
-    return (await deps.session.unqueue(id, queueId, callerLabel(req) ?? undefined))
+    if (!api.get(id)) return reply.code(404).send({ error: "unknown session" });
+    return (await api.unqueue(id, queueId, callerLabel(req) ?? undefined))
       ? { ok: true }
       : reply.code(404).send({ ok: false, detail: "nicht mehr in der Warteschlange" });
   });
@@ -363,21 +365,21 @@ export function registerSessionsRoutes(
   /** BUG-0114: einen vorgemerkten Prompt sofort steuern — in die laufende Unterhaltung. */
   app.post("/api/sessions/:id/queue/:queueId/send", async (req, reply) => {
     const { id, queueId } = req.params as { id: string; queueId: string };
-    if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });
-    const ack = await deps.session.sendQueuedNow(id, queueId, callerLabel(req) ?? undefined);
+    if (!api.get(id)) return reply.code(404).send({ error: "unknown session" });
+    const ack = await api.sendQueuedNow(id, queueId, callerLabel(req) ?? undefined);
     return ack.ok ? ack : reply.code(422).send(ack);
   });
 
   /** ADR-0085: eine vorgemerkte Meldung nachtraeglich aendern — Text und/oder Stelle. */
   app.patch("/api/sessions/:id/queue/:queueId", async (req, reply) => {
     const { id, queueId } = req.params as { id: string; queueId: string };
-    if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });
+    if (!api.get(id)) return reply.code(404).send({ error: "unknown session" });
     const parsed = QueueEditRequest.safeParse(req.body ?? {});
     if (!parsed.success) return reply.code(422).send({ ok: false, detail: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") });
     if (parsed.data.text === undefined && !parsed.data.move) return reply.code(422).send({ ok: false, detail: "weder Text noch Stelle angegeben" });
-    const held = allowsSecrets(req) ? null : deps.session.secretHold(parsed.data.text);
+    const held = allowsSecrets(req) ? null : api.secretHold(parsed.data.text);
     if (held) return sendHold(reply, held);
-    const ack = await deps.session.editQueued(id, queueId, parsed.data, callerLabel(req) ?? undefined, { allowSecrets: true });
+    const ack = await api.editQueued(id, queueId, parsed.data, callerLabel(req) ?? undefined, { allowSecrets: true });
     return ack.ok ? ack : reply.code(422).send(ack);
   });
 
@@ -385,15 +387,15 @@ export function registerSessionsRoutes(
   // into the project checkout. 409 with a reason the user can act on.
   app.post("/api/sessions/:id/apply", async (req, reply) => {
     const { id } = req.params as { id: string };
-    if (!deps.session.get(id)) return reply.code(404).send({ ok: false, detail: "unknown session" });
-    const result = await deps.session.applyToProject(id, callerLabel(req) ?? undefined);
+    if (!api.get(id)) return reply.code(404).send({ ok: false, detail: "unknown session" });
+    const result = await api.applyToProject(id, callerLabel(req) ?? undefined);
     return result.ok ? result : reply.code(409).send(result);
   });
 
   app.post("/api/sessions/:id/resume", async (req, reply) => {
     const { id } = req.params as { id: string };
-    if (!deps.session.get(id)) return reply.code(404).send({ ok: false, detail: "unknown session" });
-    const ack = await deps.session.resume(id, callerLabel(req) ?? undefined);
+    if (!api.get(id)) return reply.code(404).send({ ok: false, detail: "unknown session" });
+    const ack = await api.resume(id, callerLabel(req) ?? undefined);
     return ack.ok ? ack : reply.code(422).send(ack);
   });
 
@@ -401,21 +403,21 @@ export function registerSessionsRoutes(
    * drop the binding, rebuild the agent context from the hub tail. */
   app.post("/api/sessions/:id/repair", async (req, reply) => {
     const { id } = req.params as { id: string };
-    if (!deps.session.get(id)) return reply.code(404).send({ ok: false, detail: "unknown session" });
+    if (!api.get(id)) return reply.code(404).send({ ok: false, detail: "unknown session" });
     // An agent never rewrites its own binding silently — that is a person's call.
     if (req.policy?.decision === "approve") return reply.code(403).send({ error: "Reparieren braucht einen Menschen, nicht einen Agenten" });
-    const ack = await deps.session.repair(id, callerLabel(req) ?? undefined);
+    const ack = await api.repair(id, callerLabel(req) ?? undefined);
     return ack.ok ? ack : reply.code(422).send(ack);
   });
 
   app.post("/api/sessions/:id/stop", async (req, reply) => {
     const { id } = req.params as { id: string };
     if (req.policy?.decision === "approve") {
-      if (!deps.session.get(id)) return reply.code(404).send({ ok: false, detail: "unknown session" });
-      const pending = await deps.session.requestAgentAction("session.stop", id, {}, req.policy.actor);
+      if (!api.get(id)) return reply.code(404).send({ ok: false, detail: "unknown session" });
+      const pending = await api.requestAgentAction("session.stop", id, {}, req.policy.actor);
       return reply.code(pending.approvalId ? 202 : 422).send(pending);
     }
-    const ack = await deps.session.stop(id, callerLabel(req) ?? undefined);
+    const ack = await api.stop(id, callerLabel(req) ?? undefined);
     return ack.ok ? ack : reply.code(422).send(ack);
   });
 
@@ -424,7 +426,7 @@ export function registerSessionsRoutes(
     const body = z.object({ archived: z.boolean() }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "archived boolean required" });
     try {
-      return { ...(await deps.session.archive(id, body.data.archived, callerLabel(req) ?? undefined)), hostId };
+      return { ...(await api.archive(id, body.data.archived, callerLabel(req) ?? undefined)), hostId };
     } catch (err) {
       const message = err instanceof Error ? err.message : "archive failed";
       if (message.startsWith("unknown session")) return reply.code(404).send({ error: message });
@@ -435,7 +437,7 @@ export function registerSessionsRoutes(
   // Delete for good — events, worktree, row. The PWA asks before calling.
   app.delete("/api/sessions/:id", async (req, reply) => {
     const { id } = req.params as { id: string };
-    const ack = await deps.session.delete(id, callerLabel(req) ?? undefined);
+    const ack = await api.delete(id, callerLabel(req) ?? undefined);
     if (!ack.ok) return reply.code(409).send({ error: ack.detail ?? "delete refused" });
     return reply.code(204).send();
   });
@@ -444,12 +446,12 @@ export function registerSessionsRoutes(
   const drafts = new DraftStore(deps.db);
   app.get("/api/sessions/:id/draft", async (req, reply) => {
     const { id } = req.params as { id: string };
-    if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });
+    if (!api.get(id)) return reply.code(404).send({ error: "unknown session" });
     return drafts.get(id);
   });
   app.put("/api/sessions/:id/draft", async (req, reply) => {
     const { id } = req.params as { id: string };
-    if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });
+    if (!api.get(id)) return reply.code(404).send({ error: "unknown session" });
     const body = SaveDraftInput.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "text, attachmentIds, baseRevision required" });
     const result = drafts.save(id, body.data, callerLabel(req));
@@ -465,10 +467,10 @@ export function registerSessionsRoutes(
       // ADR-0076 Nachtrag: die Limit-Wiederaufnahme ist eine Verhaltens-
       // entscheidung — der Manager lehnt Agenten-Akteure ab (403-artig).
       if (body.data.autoResumeOnLimit !== undefined) {
-        const record = await deps.session.setAutoResumeOnLimit(id, body.data.autoResumeOnLimit, callerLabel(req) ?? undefined);
+        const record = await api.setAutoResumeOnLimit(id, body.data.autoResumeOnLimit, callerLabel(req) ?? undefined);
         return { ...record, hostId };
       }
-      return { ...await deps.session.setMeta(id, { ...(body.data.title !== undefined ? { title: body.data.title } : {}), ...(body.data.pinned !== undefined ? { pinned: body.data.pinned } : {}) }), hostId };
+      return { ...await api.setMeta(id, { ...(body.data.title !== undefined ? { title: body.data.title } : {}), ...(body.data.pinned !== undefined ? { pinned: body.data.pinned } : {}) }), hostId };
     } catch (err) {
       const message = err instanceof Error ? err.message : "update failed";
       if (message.startsWith("unknown session")) return reply.code(404).send({ error: message });
@@ -478,9 +480,9 @@ export function registerSessionsRoutes(
   });
   app.post<{ Params: { id: string } }>("/api/sessions/:id/focus", async (req, reply) => {
     const { id } = req.params;
-    if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });
+    if (!api.get(id)) return reply.code(404).send({ error: "unknown session" });
     try {
-      return { ...await deps.session.suggestFocus(id, callerLabel(req) ?? undefined), hostId };
+      return { ...await api.suggestFocus(id, callerLabel(req) ?? undefined), hostId };
     } catch (err) {
       const message = err instanceof Error ? err.message : "focus update failed";
       return reply.code(message.startsWith("Nur Menschen") ? 403 : 422).send({ error: message });
@@ -496,10 +498,10 @@ export function registerSessionsRoutes(
     const body = z.object({ budgetUsd: z.number().positive(), reason: z.string().min(1).optional() }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "invalid budget" });
     if (req.policy?.decision === "approve") {
-      const pending = await deps.session.requestAgentAction("budget.increase", id, { newBudgetUsd: body.data.budgetUsd, reason: body.data.reason ?? null }, req.policy.actor);
+      const pending = await api.requestAgentAction("budget.increase", id, { newBudgetUsd: body.data.budgetUsd, reason: body.data.reason ?? null }, req.policy.actor);
       return reply.code(pending.approvalId ? 202 : 422).send(pending);
     }
-    const ack = await deps.session.requestBudgetTopUp(id, body.data.budgetUsd, body.data.reason, callerLabel(req) ?? undefined);
+    const ack = await api.requestBudgetTopUp(id, body.data.budgetUsd, body.data.reason, callerLabel(req) ?? undefined);
     return ack.ok ? ack : reply.code(422).send(ack);
   });
 
@@ -509,12 +511,12 @@ export function registerSessionsRoutes(
     const { id } = req.params as { id: string };
     const body = z.object({ path: z.string().min(1).max(4096) }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "invalid artifact path" });
-    if (!deps.session.get(id)) return reply.code(404).send({ error: "unknown session" });
+    if (!api.get(id)) return reply.code(404).send({ error: "unknown session" });
     if (req.policy?.decision === "approve") {
-      const pending = await deps.session.requestAgentAction("artifacts.save", id, { path: body.data.path }, req.policy.actor);
+      const pending = await api.requestAgentAction("artifacts.save", id, { path: body.data.path }, req.policy.actor);
       return reply.code(pending.approvalId ? 202 : 422).send(pending);
     }
-    const ack = await deps.session.saveArtifact(id, body.data.path, callerLabel(req) ?? undefined);
+    const ack = await api.saveArtifact(id, body.data.path, callerLabel(req) ?? undefined);
     return ack.ok ? ack : reply.code(422).send(ack);
   });
 }

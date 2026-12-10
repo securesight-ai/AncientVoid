@@ -35,7 +35,7 @@ export function createSessionsFeature(deps: SessionsDeps): SessionsFeature {
   return {
     api,
     registerRoutes(app, ctx, opts) {
-      registerSessionsRoutes(app, ctx, opts?.pcLive, {
+      registerSessionsRoutes(app, api, ctx, opts?.pcLive, {
         isProjectPathAllowed: deps.isProjectPathAllowed,
         ensureProjectDir: deps.ensureProjectDir,
       });

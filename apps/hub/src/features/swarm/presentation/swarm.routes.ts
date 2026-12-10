@@ -15,9 +15,9 @@ import type { RouteContext } from "../../../route-context.ts";
  * Team-Bedeutung nicht (404, kein stiller Alias, ADR-0123 §5).
  */
 export function registerSwarmRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { deps } = ctx;
+  const { deps, sessions } = ctx;
 
-  const runtime = deps.swarm ?? createHubSwarm({ sessions: deps.session, ...(deps.dataDir ? { dataDir: deps.dataDir } : {}) });
+  const runtime = deps.swarm ?? createHubSwarm({ sessions: sessions, ...(deps.dataDir ? { dataDir: deps.dataDir } : {}) });
   const { store, coordinator } = runtime;
   void runtime.ready.catch(err => app.log.error({ err }, "swarm recovery failed"));
   app.addHook("onReady", async () => { await runtime.ready; });
@@ -41,7 +41,7 @@ export function registerSwarmRoutes(app: FastifyInstance, ctx: RouteContext): vo
     if (body.data.frame.adapters.some((a) => a.startsWith("loop:"))) {
       return reply.code(422).send({ error: "Loop-Adapter sind als Swarm-Worker nicht freigegeben.", code: "adapter_not_allowed" });
     }
-    const held = allowsSecrets(req) ? null : deps.session.secretHold(req.body);
+    const held = allowsSecrets(req) ? null : sessions.secretHold(req.body);
     if (held) return sendHold(reply, held);
     try {
       const swarm = await coordinator.start(body.data, req.policy?.actor ?? "human");
@@ -62,7 +62,7 @@ export function registerSwarmRoutes(app: FastifyInstance, ctx: RouteContext): vo
     const { id } = req.params as { id: string };
     const body = z.object({ gateId: z.string().min(1), label: z.string().min(1) }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "gateId und label erforderlich." });
-    const held = allowsSecrets(req) ? null : deps.session.secretHold(req.body);
+    const held = allowsSecrets(req) ? null : sessions.secretHold(req.body);
     if (held) return sendHold(reply, held);
     try {
       const swarm = await coordinator.answer(id, body.data.gateId, body.data.label, req.policy?.actor ?? "human");

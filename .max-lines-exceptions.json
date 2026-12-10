@@ -288,11 +288,11 @@
     "lines": 503
   },
   {
-    "path": "packages/core/src/modules/sessions/session-manager-runtime.ts",
-    "lines": 1574
+    "path": "apps/hub/src/features/sessions/application/session-runtime.ts",
+    "lines": 1584
   },
   {
-    "path": "packages/core/src/modules/sessions/session-manager-workspace.ts",
+    "path": "apps/hub/src/features/sessions/application/session-workspace-base.ts",
     "lines": 1181
   },
   {
@@ -320,19 +320,19 @@
     "lines": 417
   },
   {
-    "path": "packages/core/test/modules/sessions/activity-register.test.ts",
+    "path": "apps/hub/test/features/sessions/activity-register.test.ts",
     "lines": 535
   },
   {
-    "path": "packages/core/test/modules/sessions/interrupted-session.integration.test.ts",
+    "path": "apps/hub/test/features/sessions/interrupted-session.integration.test.ts",
     "lines": 469
   },
   {
-    "path": "packages/core/test/modules/sessions/session-manager.test.ts",
+    "path": "apps/hub/test/features/sessions/session-manager.test.ts",
     "lines": 1812
   },
   {
-    "path": "packages/core/test/modules/sessions/session-queue.test.ts",
+    "path": "apps/hub/test/features/sessions/session-queue.test.ts",
     "lines": 455
   },
   {
