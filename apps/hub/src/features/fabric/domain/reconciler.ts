@@ -1,7 +1,7 @@
 import type { FabricOutboxEntry } from "@ancientvoid/contracts";
 import type { FabricProjectRecord } from "./project-runtime.ts";
 import type { FabricProjectRuntime } from "./project-runtime.ts";
-import type { FabricProjectStore } from "./store.ts";
+import type { FabricRecordWriter } from "./record-writer.ts";
 
 /**
  * EPIC-P96 T96.4 / Konzept §5.1: Reconciler-Tick ohne LLM.
@@ -22,7 +22,7 @@ export interface ReconcileOptions {
   /** Lease-TTL für Dispatch-Intents (nur Metadaten im Outbox-Payload). */
   leaseTtlMs?: number;
   /** Wenn gesetzt: nach Mutation speichern. */
-  store?: FabricProjectStore;
+  store?: FabricRecordWriter;
 }
 
 /**

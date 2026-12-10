@@ -3,7 +3,7 @@ import type { TeamPairingService } from "./features/team/presentation/team-pairi
 import type { FastifyRequest } from "fastify";
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
-import type { AdapterRegistry, DeviceService, FabricService, HubDatabase, InferenceTracker, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AdapterRegistry, DeviceService, FabricService, HubDatabase, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
 import type { AutomationService } from "./features/automations/application/service.ts";
@@ -151,8 +151,6 @@ export interface RouteDeps {
   swarm?: HubSwarm;
   /** EPIC-P83 (ADR-0118 §7): Kopplungsdienst — nur mit `team.listen` vorhanden. */
   teamPairing?: TeamPairingService;
-  /** EPIC-P79 (ADR-0125): Tracker für die Token-Tempo-Seite. */
-  inference?: InferenceTracker;
   /** Suche (Nachschärfe 2026-11-22): Volltextindex über die Sessiontexte.
    * Ohne Angabe antworten die Session-Routen 501 — wie bei approvals, die
    * ein Hub ohne Konfiguration ebenfalls nicht anbietet. */

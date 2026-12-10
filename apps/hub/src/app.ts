@@ -1,7 +1,9 @@
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { HubSwarm } from "./features/swarm/presentation/index.ts";
 import type { ActionDefinition } from "@ancientvoid/contracts";
-import type { Pforte } from "@ancientvoid/core";
+import type { Pforte } from "./features/inference/application/pforte.ts";
+import type { InferenceTracker } from "./features/inference/application/tracker.ts";
+import { wireInference } from "./composition/inference.ts";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { PushFacade } from "./features/push/application/api.ts";
 import fastifyWebsocket from "@fastify/websocket";
@@ -52,7 +54,6 @@ import { guessMime } from "./features/attachments/presentation/mime-guess.ts";
 import { registerPushRoutes } from "./features/push/presentation/push.routes.ts";
 import { registerSttRoutes, type SttConfig } from "./features/voice/presentation/stt.routes.ts";
 import { registerTtsRoutes } from "./features/voice/presentation/tts.routes.ts";
-import { registerInferenceModelRoutes } from "./features/inference/presentation/inference.routes.ts";
 import { registerTerminalRoutes, type TerminalConfigEntry } from "./features/terminal/presentation/terminal.routes.ts";
 import { registerMediaRoutes, type MediaRouteDeps } from "./features/media/presentation/media.routes.ts";
 import { registerPlayerRoutes } from "./features/player/presentation/player.routes.ts";
@@ -144,6 +145,7 @@ export interface HubAppDeps {
   /** EPIC-P75: fetch für die TTS-Routen; BUG-0258: fetch für die Inferenz-Modell-Routen — Tests injizieren hier einen Attrappen-Dienst. */
   ttsFetch?: typeof fetch;
   inferenceFetch?: typeof fetch;
+  inference?: InferenceTracker; // EPIC-P79 / ADR-0125 Token-Tempo
   /** BUG-0272 (ADR-0116): Pforte pro Modell-Endpoint — nur gesetzt, wenn
    * `inference.gate` konfiguriert ist. Die Route zeigt, wer auf Strata wartet. */
   inferenzPforte?: Pforte;
@@ -324,9 +326,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   wireHostMetrics({ service: deps.hostMetrics, mergePeers: deps.hostMetricsMergePeers !== false, peers: fleet.api }).registerRoutes(app);
   wireAiMetrics({ sampler: deps.aimetrics, mergePeers: deps.aimetricsMergePeers ?? false, peers: fleet.api, selfLabel: deps.hostLabel ?? hostId }).registerRoutes(app);
   wireReleaseNotes({ sessions: deps.session, projectRoots }).registerRoutes(app);
-  // EPIC-P106 T106.75: graph ohne RouteDeps-Feld (Sperrklinke).
   wireGraph().registerRoutes(app, routeCtx);
-  // EPIC-P106 T106.48: access am Einstiegspunkt — kein RouteDeps-Feld.
   wireAccess({ file: deps.access, watch: deps.accessWatch }).registerRoutes(app);
   if (deps.vault) {
     deps.vault.registerRoutes(app, {
@@ -352,7 +352,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   if (deps.player) registerPlayerRoutes(app, deps.player);
   registerSttRoutes(app, deps.stt, async () => (await workspace.api.discoverProjects(projectRoots)).projects.map((p) => p.path));
   if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, ...(deps.ttsFetch ? { fetch: deps.ttsFetch } : {}) });
-  if (deps.settings) registerInferenceModelRoutes(app, { settings: deps.settings, ...(deps.inferenceFetch ? { fetch: deps.inferenceFetch } : {}), ...(deps.inferenzPforte ? { pforte: deps.inferenzPforte } : {}) });
+  wireInference({ tracker: deps.inference, settings: deps.settings, pforte: deps.inferenzPforte, fetch: deps.inferenceFetch }).registerRoutes(app);
   registerTerminalRoutes(app, deps.terminals ?? []);
   fleet.registerRoutes(app, { tokens: deps.tokens, hostId, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });
   if (deps.sessionsFeature) {
