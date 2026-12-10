@@ -3,7 +3,7 @@
  * forge und entire. Pfadprüfung kommt aus workspace (T106.41).
  */
 import type { VcsSurfacesReport } from "@ancientvoid/contracts";
-import { parseRemoteUrl, remoteUrl } from "@ancientvoid/core";
+import { parseRemoteUrl, remoteUrl } from "../features/forge/infrastructure/git.ts";
 import { parseEntireOrigin } from "../features/entire/application/api.ts";
 import { isGitWorkTree } from "../features/vcs/infrastructure/git-worktree.ts";
 import { createVcsFeature, type VcsFeature, type VcsOrigins, type VcsSurfacesInput } from "../features/vcs/index.ts";
