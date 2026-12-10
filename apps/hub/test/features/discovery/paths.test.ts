@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { outsideRoots } from "../../../../apps/hub/src/features/discovery/infrastructure/text.ts";
-import { pathWithin } from "../../src/platform/paths.ts";
+import { outsideRoots } from "../../../src/features/discovery/infrastructure/text.ts";
+import { pathWithin } from "../../../src/features/discovery/application/path-rules.ts";
 
 /**
  * BUG-0175: der Wurzelvergleich verglich mit `${root}/` und warf damit auf
