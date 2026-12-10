@@ -70,11 +70,6 @@ async function acquireDataDirLock(dataDir: string, kind: LockKind): Promise<() =
   throw new Error(`Konnte Hub-PID-Lock nicht erwerben: ${path}`);
 }
 
-/** Prevent two hub processes from opening one datadir concurrently. */
-export function acquireHubPidLock(dataDir: string): Promise<() => Promise<void>> {
-  return acquireDataDirLock(dataDir, "hub");
-}
-
 /** Keep the hub from starting while a consistent backup is being assembled. */
 export function acquireBackupLock(dataDir: string): Promise<() => Promise<void>> {
   return acquireDataDirLock(dataDir, "backup");

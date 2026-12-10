@@ -9,7 +9,6 @@ import { pipeline } from "node:stream/promises";
 import { HubDatabase } from "@ancientvoid/core";
 import { acquireBackupLock } from "./datadir-lock.ts";
 import { t } from "./i18n/index.ts";
-
 /** Eigene Fehlerklasse für sprachvariablen Text: die catch-Weiche prüft Instanzen
  * statt Katalogtexte (EPIC-P61 — Meldungen sind sprachvariabel). */
 class BackupLogicError extends Error {}
