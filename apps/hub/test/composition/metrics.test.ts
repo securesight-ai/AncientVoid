@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InMemoryMetrics } from "../../src/platform/metrics.ts";
+import { InMemoryMetrics } from "../../src/composition/metrics.ts";
 
 describe("InMemoryMetrics (T4.5-3)", () => {
   it("counts increments and overwrites gauges", () => {
