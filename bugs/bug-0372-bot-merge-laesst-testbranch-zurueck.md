@@ -1,7 +1,7 @@
 ---
 id: BUG-0372
 slug: bot-merge-laesst-testbranch-zurueck
-status: open
+status: done
 severity: S2
 area: ci
 instance: ci
@@ -85,12 +85,19 @@ Workflows nicht: `pipeline-sync.yml`, ebenso `cache-warm.yml` und `site-deploy.y
 Betroffen sind beide Merge-Wege über Workflows. Ein Merge über ein Nutzerkonto ist nicht
 betroffen.
 
+## Fix
+
+Entschieden von Jan am 10.12.2026: Weg A. `pipeline-sync.yml` hat zusätzlich einen Takt
+(`3-59/10 * * * *`, alle zehn Minuten). Der Sync ist idempotent und zieht den Testbranch per
+Fast-forward auf `main`; so sind auch die Dependabot-Merges abgedeckt. Der Test in
+`scripts/ci-pipeline.test.mjs` prüft den Auslöser und war ohne den Takt rot. Den Vorschlag B
+(Wächter zieht selbst nach) gibt es nicht, er deckte nur das Label `automerge`.
+
+Nicht abgedeckt: `cache-warm` und `site-deploy` feuern nach Bot-Merges weiter nicht, und
+`Fixes #n` schließt Issues nach Bot-Merges nicht selbst.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt: https://github.com/securesight-ai/AncientVoid/issues/1013
-- [ ] Fix offen. Zwei Vorschläge:
-  A. `pipeline-sync.yml` zusätzlich zeitgesteuert, etwa alle zehn Minuten. Idempotent, deckt auch
-     die Dependabot-Merges ab; der Testbranch kann bis zu zehn Minuten hinter `main` liegen.
-  B. Der Wächter wartet im selben Job auf den vollzogenen Merge und zieht den Testbranch selbst
-     nach. Deckt nur das Label `automerge`, nicht `dependabot-automerge`.
+- [x] `bugfix` — Fix in PR, der Issue #1013 schließt

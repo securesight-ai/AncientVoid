@@ -50,6 +50,12 @@ grün ist" — ohne Label passiert nichts. `gh pr merge --auto` allein genügt
 nicht: es wartet nur auf den Required Check, und so gingen #669 und #680 mit
 rotem `e2e-pr` durch `main`.
 
+**Ein Wächter-Merge löst keine `push`-Workflows aus** (BUG-0372), weil der
+Wächter mit dem Token des Laufs merged. `pipeline-sync` gleicht das über
+seinen Takt nach (alle zehn Minuten). Verknüpfte Issues (`Fixes #n`) schließen
+nach einem Wächter-Merge nicht von selbst und werden bei Bedarf von Hand
+geschlossen.
+
 ## Regel K3 in `check:epics`
 
 Ein Epic, das die Zeile `**Abschluss-Wächter:** finish-gate` trägt, darf

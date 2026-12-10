@@ -79,6 +79,10 @@ scheitert der Resolve laut statt still einen veralteten Stand zu prüfen.
 Ein Push startet nur die Branch-Synchronisierung, keine Vollsuite.
 Der Sync-Workflow hat eine eigene Concurrency-Gruppe und wartet nicht auf
 einen laufenden Volltest. Nightly liest den Testbranch mit Leserechten.
+Zusätzlich zieht ein Takt alle zehn Minuten nach (`schedule` in
+`pipeline-sync.yml`): Merges der Auto-Merge-Workflows lösen keinen `push` aus
+(BUG-0372), der Testbranch kann nach ihnen bis zu zehn Minuten hinter `main`
+liegen.
 Laufende Vollsuiten werden durch neue Pushes nicht abgebrochen. Die genaue Schrittfolge
 steht ausschließlich in `ci.yml` und `nightly.yml`. **K8 bleibt
 20 Sessions × 30 Events/s**, lokal wie in CI; keine Job-Konfiguration darf
