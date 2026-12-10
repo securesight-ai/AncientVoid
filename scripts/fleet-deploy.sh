@@ -53,10 +53,10 @@ echo "== config and service"
 # ssh re-joins arguments into one remote command line (quotes in the JSON
 # would get lost) — pass them base64-encoded.
 enc() { printf '%s' "$1" | base64 -w0; }
-ssh "$target" bash -s -- "$(enc "$host_id")" "$(enc "$netz_ip")" "$(enc "$project_root")" "$(enc "$adapters")" <<'REMOTE'
+ssh "$target" bash -s -- "$(enc "$host_id")" "$(enc "$netz_ip")" "$(enc "$project_root")" "$(enc "$adapters")" "$(enc "$netz")" <<'REMOTE'
 set -euo pipefail
 dec() { printf '%s' "$1" | base64 -d; }
-host_id="$(dec "$1")"; netz_ip="$(dec "$2")"; project_root="$(dec "$3")"; adapters="$(dec "$4")"
+host_id="$(dec "$1")"; netz_ip="$(dec "$2")"; project_root="$(dec "$3")"; adapters="$(dec "$4")"; netz="$(dec "$5")"
 config="$HOME/.config/ancientvoid/hub.config.json"
 mkdir -p "$HOME/.config/ancientvoid" "$HOME/.local/share/ancientvoid" "$HOME/.config/systemd/user" "$project_root"
 chmod 700 "$HOME/.local/share/ancientvoid"
@@ -76,6 +76,10 @@ JSON
   echo "config written: $config"
 else
   echo "config kept: $config"
+  # --netz wirkt nur beim ersten Aufnehmen; sonst scheitert die Gesundheitsprüfung ohne Grund.
+  if [ "$netz" = netbird ]; then
+    echo "hinweis: server.host in $config bleibt unverändert — für NetBird ist es von Hand auf die NetBird-IP $netz_ip zu setzen"
+  fi
 fi
 cat > "$HOME/.config/systemd/user/ancientvoid-hub.service" <<UNIT
 [Unit]
@@ -117,4 +121,5 @@ for _ in $(seq 1 30); do
   sleep 1
 done
 echo "hub on $host_id did not answer — journalctl --user -u ancientvoid-hub on the host" >&2
+echo "bei vorhandener hub.config.json: dort server.host prüfen — der Hub lauscht weiter auf dieser Adresse" >&2
 exit 1

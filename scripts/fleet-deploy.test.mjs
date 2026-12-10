@@ -49,8 +49,9 @@ describe("Heredoc der Dienstdatei", () => {
 });
 
 /** fleet-deploy.sh gegen einen nachgebauten Ziel-Rechner: nur der Config-Schritt läuft echt, mit HOME in einem
- * Temp-Ordner; ssh, systemctl und curl sind No-ops, damit kein echter Rechner und kein echter Dienst berührt wird. */
-function deploy(args) {
+ * Temp-Ordner; ssh, systemctl und curl sind No-ops, damit kein echter Rechner und kein echter Dienst berührt wird.
+ * `existingConfig` legt eine schon vorhandene hub.config.json an, bevor das Skript läuft. */
+function deploy(args, existingConfig) {
   const home = mkdtempSync(join(tmpdir(), "av-fleet-home-"));
   const repo = mkdtempSync(join(tmpdir(), "av-fleet-repo-"));
   dirs.push(home, repo);
@@ -65,6 +66,10 @@ function deploy(args) {
   execFileSync("git", ["add", "stand.txt", "scripts", "apps"], { cwd: repo });
   execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-q", "-m", "stand"], { cwd: repo });
   const project = join(home, "projekte");
+  if (existingConfig) {
+    mkdirSync(join(home, ".config/ancientvoid"), { recursive: true });
+    writeFileSync(join(home, ".config/ancientvoid/hub.config.json"), JSON.stringify(existingConfig));
+  }
   const result = spawnSync("bash", ["scripts/fleet-deploy.sh", ...args, "ziel@rechner", "hive", "192.0.2.7", project], {
     cwd: repo, encoding: "utf8", timeout: 20_000,
     env: { ...process.env, PATH: `${join(repo, "bin")}:${process.env.PATH}`, FAKE_HOME: home },
@@ -92,6 +97,12 @@ describe("Netz des Flotten-Rechners (ADR-0150)", () => {
     expect(result.stdout).toMatch(/docs\/zugang-netbird\.md/);
   });
 
+  it("--netz=netbird bei vorhandener Config: der Hinweis nennt server.host, die Config bleibt unverändert", () => {
+    const { result, config } = deploy(["--netz=netbird"], { hostId: "hive", server: { host: "192.0.2.8", port: 7373 } });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toMatch(/server\.host/);
+    expect(config.server.host).toBe("192.0.2.8");
+  });
   it("ein unbekanntes Netz wird abgelehnt, bevor ein Rechner angesprochen wird", () => {
     const { result, config } = deploy(["--netz=wireguard"]);
     expect(result.status).toBe(2);
