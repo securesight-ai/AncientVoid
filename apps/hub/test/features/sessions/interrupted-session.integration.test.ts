@@ -3,7 +3,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type AdapterContext, type AdapterResume, type SessionSummary, type WorkerProcess, type WorkerRunner } from "@ancientvoid/contracts";
-import { AdapterRegistry, EventStore, HubDatabase } from "../../../../../packages/core/src/index.ts";
+import { EventStore, HubDatabase } from "../../../../../packages/core/src/index.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { createSessionManager, buildSessionSummary } from "../../../../../packages/core/test/support/session-manager.ts";
 import { hubApprovals } from "../../../../../packages/core/test/support/approvals-hub.ts";
 
@@ -458,7 +459,6 @@ describe("P27 interruption lifecycle", () => {
     expect(f.digests[0]?.lessons).toContainEqual(expect.objectContaining({ kind: "failure", text: expect.stringContaining("worker_exit") }));
     expect(f.manager.get(f.record.id)?.status).toBe("working");
   });
-
   it.each([[false, true], [true, false], [true, true]])("auto-resume needs config=%s and declaration=%s", async (auto, declared) => {
     const { auto: _auto, ...manual } = resume;
     const f = await fixture({ auto, resume: declared ? resume : manual });

@@ -3,7 +3,7 @@ import type { TeamPairingService } from "./features/team/presentation/team-pairi
 import type { FastifyRequest } from "fastify";
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
-import type { AdapterRegistry, HubDatabase, SettingsStore } from "@ancientvoid/core";
+import type { HubDatabase, SettingsStore } from "@ancientvoid/core";
 import type { SessionsService } from "./features/sessions/application/sessions-service.ts";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
@@ -59,6 +59,7 @@ interface FleetPeers {
 
 /** What the HTTP modules get from the hub (ADR-0020). */
 import type { ReviewStore } from "./features/reviews/application/api.ts";
+import type { AdapterRegistry } from "./platform/adapter-registry.ts";
 
 export interface RouteDeps {
   pwaDir?: string;

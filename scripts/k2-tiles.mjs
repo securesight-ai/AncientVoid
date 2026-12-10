@@ -27,7 +27,7 @@ const DURATION_S = Number(process.argv[2] ?? 600);
 const LAG_BUDGET_MS = 200;
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const {EventStore, SessionManager, AdapterRegistry, HubDatabase, OperationStore} = await import(join(repoRoot, "packages/core/src/index.ts"));
+const {EventStore, SessionManager, HubDatabase, OperationStore} = await import(join(repoRoot, "packages/core/src/index.ts"));
 const { ProcessRunner } = await import(join(repoRoot, "packages/workers/src/process.ts"));
 const { createAdapter } = await import(join(repoRoot, "packages/adapters/dummy/src/index.ts"));
 const { createHubApp } = await import(join(repoRoot, "apps/hub/src/index.ts"));
@@ -36,6 +36,7 @@ const { bindSessionsFeature } = await import("../apps/hub/src/composition/sessio
 const dir = await mkdtemp(join(tmpdir(), "ancientvoid-k2t-"));
 const db = new HubDatabase(":memory:");
 const store = new EventStore(dir);
+const { AdapterRegistry } = await import(join(repoRoot, "apps/hub/src/platform/adapter-registry.ts"));
 const registry = new AdapterRegistry();
 const operations = new OperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE, autoStopAfterEvents: 0, giantEvery: 0 });

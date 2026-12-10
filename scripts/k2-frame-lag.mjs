@@ -36,7 +36,7 @@ const RATE = 30;
 const DURATION_S = Number(process.argv[2] ?? 600); // 10 minutes, per AC-P1-3 — real, not extrapolated (override via argv for a dry run).
 const LAG_BUDGET_MS = 200;
 
-const {EventStore, SessionManager, AdapterRegistry, HubDatabase, OperationStore} = await import(
+const {EventStore, SessionManager, HubDatabase, OperationStore} = await import(
   join(repoRoot, "packages/core/src/index.ts")
 );
 const { ProcessRunner } = await import(join(repoRoot, "packages/workers/src/process.ts"));
@@ -47,6 +47,7 @@ const { bindSessionsFeature } = await import("../apps/hub/src/composition/sessio
 const dir = await mkdtemp(join(tmpdir(), "ancientvoid-k2-"));
 const db = new HubDatabase(":memory:");
 const store = new EventStore(dir);
+const { AdapterRegistry } = await import(join(repoRoot, "apps/hub/src/platform/adapter-registry.ts"));
 const registry = new AdapterRegistry();
 const operations = new OperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE, autoStopAfterEvents: 0, giantEvery: 0 });
