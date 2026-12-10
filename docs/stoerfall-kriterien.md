@@ -121,6 +121,21 @@ gültig befunden:
   35 Dateien, 188 verschiedene Premortem-IDs, 34 offene Epics → ≈ 5,1 If–then je
   offenem Epic. Der Vergleich nach T98.5 bleibt auf ~28.12.2026 angesetzt.
 
+## Review 10.12.2026 (Drift-Prüfung)
+
+Schwelle überschritten (42 von 40; Epics und `epic-creation`-Skill seit dem 08.12.),
+`check:context` und damit `verify` waren auf main rot. Geprüft und für gültig befunden:
+
+- Die fünf Muster und der Satzbau sind unverändert. Der `epic-creation`-Skill hat
+  seit dem 08.12. keine Commits; die Drift kommt allein aus `epics/`.
+- Seitdem berührt: EPIC-P106 (Belege, M5), EPIC-P109, EPIC-P110 (Netz-Cockpit) und
+  EPIC-P111 (Swarm-Teams über das private VPN). Deren Störfälle (Netz, Gerät offline,
+  Fremdeingabe, Rechtegrenze, Struktur/Umzug) sind Fälle bestehender Kategorien,
+  keine neue.
+- Zwischenstand der Heuristik oben: 179 If–then-ACs in 36 Dateien, 124 Premortem-IDs
+  (gezählt mit `rg -oh | sort -u`; nicht vergleichbar mit der Zählweise vom 07./08.12.).
+  Der Vergleichslauf nach T98.5 bleibt auf ~28.12.2026 angesetzt.
+
 ## Verweise
 
 - Skill-Vorlage: [`.claude/skills/epic-creation/SKILL.md`](../.claude/skills/epic-creation/SKILL.md)
