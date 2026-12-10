@@ -1,10 +1,5 @@
-import { execFile } from "node:child_process";
-import { readFile, readdir, stat } from "node:fs/promises";
-import { join } from "node:path";
-import { promisify } from "node:util";
 import { GRAPH_MAX_FILES, GRAPH_SCAN_MAX_BYTES, graphCategoryOf, graphGroupOf, isGraphEntry, type GraphEdge, type GraphEdgeKind, type GraphNode, type GraphReport } from "@ancientvoid/contracts";
-
-const run = promisify(execFile);
+import type { GraphIo } from "./ports.ts";
 
 /** Feste Ausschlüsse des Fallback-Walks; mit git-Aufzählung fällt Ignoriertes über .gitignore raus. */
 const WALK_SKIP: Record<string, true> = { ".git": true, node_modules: true, dist: true, ".cache": true, ".turbo": true, coverage: true };
@@ -30,6 +25,9 @@ interface Ref {
   kind: GraphEdgeKind;
 }
 
+/** Posix-Pfad unter root — ohne node:path (application darf kein node:*). */
+const absOf = (root: string, rel: string): string => (rel === "" ? root : `${root}/${rel}`);
+
 const extOf = (path: string): string => {
   const name = path.slice(path.lastIndexOf("/") + 1);
   return name.includes(".") ? name.slice(name.lastIndexOf(".")) : "";
@@ -40,9 +38,9 @@ function isExcluded(rel: string, exclude: readonly string[]): boolean {
 }
 
 /** Arbeitsstand: tracked + untracked, ignoriertes ausgenommen (respektiert .gitignore). */
-async function listGitFiles(root: string, exclude: readonly string[]): Promise<string[] | null> {
+async function listGitFiles(io: GraphIo, root: string, exclude: readonly string[]): Promise<string[] | null> {
   try {
-    const { stdout } = await run("git", ["-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"], { maxBuffer: 16 * 1024 * 1024, timeout: 30_000 });
+    const { stdout } = await io.execFile("git", ["-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"], { maxBuffer: 16 * 1024 * 1024, timeout: 30_000 });
     const all = stdout.split("\0").filter((p) => p !== "" && !p.startsWith(".git/") && !isExcluded(p, exclude));
     all.sort();
     return all;
@@ -51,12 +49,12 @@ async function listGitFiles(root: string, exclude: readonly string[]): Promise<s
   }
 }
 
-async function walkFiles(root: string, exclude: readonly string[], max: number): Promise<string[]> {
+async function walkFiles(io: GraphIo, root: string, exclude: readonly string[], max: number): Promise<string[]> {
   const out: string[] = [];
   const dirs: string[] = [""];
   while (dirs.length > 0 && out.length <= max) {
     const rel = dirs.shift()!;
-    const entries = (await readdir(join(root, rel), { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name));
+    const entries = [...(await io.readdir(absOf(root, rel)))].sort((a, b) => a.name.localeCompare(b.name));
     for (const e of entries) {
       const child = rel === "" ? e.name : `${rel}/${e.name}`;
       if (e.isDirectory()) {
@@ -177,16 +175,17 @@ function normalizePosix(p: string): string {
 /**
  * EPIC-P48 (ADR-0062): Dateien als Knoten, relative Import-/Verweis-Beziehungen als Kanten.
  * Ehrliche Kappung bei maxFiles; unauflösbare Spezifikatoren erzeugen keine Phantomknoten.
+ * I/O über `GraphIo` (T106.71-Nachzug) — kein `node:*` in application.
  */
-export async function buildFileGraph(root: string, opts: GraphScanOptions = {}): Promise<GraphReport> {
+export async function buildFileGraph(root: string, opts: GraphScanOptions = {}, io: GraphIo): Promise<GraphReport> {
   const maxFiles = opts.maxFiles ?? GRAPH_MAX_FILES;
   const scanMaxBytes = opts.scanMaxBytes ?? GRAPH_SCAN_MAX_BYTES;
   const exclude = opts.exclude ?? [];
-  let files = await listGitFiles(root, exclude);
+  let files = await listGitFiles(io, root, exclude);
   let enumeration: "git" | "walk" = "git";
   if (!files) {
     enumeration = "walk";
-    files = await walkFiles(root, exclude, maxFiles);
+    files = await walkFiles(io, root, exclude, maxFiles);
   }
   const truncated = files.length > maxFiles;
   const limited = truncated ? files.slice(0, maxFiles) : files;
@@ -196,10 +195,10 @@ export async function buildFileGraph(root: string, opts: GraphScanOptions = {}):
   const sizes = new Map<string, number>();
   let unresolved = 0;
   for (const rel of limited) {
-    const abs = join(root, rel);
+    const abs = absOf(root, rel);
     let size: number;
     try {
-      size = (await stat(abs)).size;
+      size = await io.statSize(abs);
     } catch {
       continue;
     }
@@ -207,7 +206,7 @@ export async function buildFileGraph(root: string, opts: GraphScanOptions = {}):
     if (size > scanMaxBytes || !(extOf(rel) in SCAN_EXT)) continue;
     let text: string;
     try {
-      text = await readFile(abs, "utf8");
+      text = await io.readFile(abs);
     } catch {
       continue;
     }

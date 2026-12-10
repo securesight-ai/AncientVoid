@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildFileGraph, diagnoseGraph } from "../../../src/features/graph/application/api.ts";
+import { buildFileGraph, diagnoseGraph } from "../../../src/features/graph/infrastructure/ops.ts";
 
 function dir(): string {
   return mkdtempSync(join(tmpdir(), "av-p48-"));

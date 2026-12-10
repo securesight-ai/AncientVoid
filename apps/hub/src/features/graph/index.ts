@@ -1,13 +1,17 @@
-/** EPIC-P106 T106.75: öffentliche Tür des graph-Features — nur für Hub-Komposition und Routen. */
+/** EPIC-P106 T106.75 / T106.71-Nachzug: öffentliche Tür des graph-Features — nur für Hub-Komposition und Routen. */
 import type { FastifyInstance } from "fastify";
+import { buildFileGraph as buildWithIo } from "./application/scan.ts";
+import { diagnoseGraph as diagnoseWithIo } from "./application/diagnose.ts";
 import type { GraphApi } from "./application/api.ts";
-import type { ProjectPathGuard } from "./application/ports.ts";
+import type { GraphIo, ProjectPathGuard } from "./application/ports.ts";
 import { registerGraphRoutes } from "./presentation/graph.routes.ts";
 import type { RouteContext } from "../../route-context.ts";
 
 /** Genau ein Pflicht-Parameter (D4): alles, was das Feature braucht, kommt aus diesem einen Objekt. */
 export interface GraphPorts {
   isPathAllowed: ProjectPathGuard;
+  /** Datei-/Prozess-I/O — infrastructure liefert `createNodeGraphIo()`. */
+  io: GraphIo;
 }
 
 export interface GraphFeature {
@@ -16,7 +20,11 @@ export interface GraphFeature {
 }
 
 export function createGraphFeature(ports: GraphPorts): GraphFeature {
-  const api: GraphApi = { isPathAllowed: ports.isPathAllowed };
+  const api: GraphApi = {
+    isPathAllowed: ports.isPathAllowed,
+    buildFileGraph: (root, opts) => buildWithIo(root, opts ?? {}, ports.io),
+    diagnoseGraph: (root, paths, opts) => diagnoseWithIo(root, paths, opts, ports.io),
+  };
   return {
     api,
     registerRoutes(app, ctx) {
