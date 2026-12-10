@@ -326,9 +326,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   wireHostMetrics({ service: deps.hostMetrics, mergePeers: deps.hostMetricsMergePeers !== false, peers: fleet.api }).registerRoutes(app);
   wireAiMetrics({ sampler: deps.aimetrics, mergePeers: deps.aimetricsMergePeers ?? false, peers: fleet.api, selfLabel: deps.hostLabel ?? hostId }).registerRoutes(app);
   wireReleaseNotes({ sessions: deps.session, projectRoots }).registerRoutes(app);
-  // EPIC-P106 T106.75: graph ohne RouteDeps-Feld (Sperrklinke).
   wireGraph().registerRoutes(app, routeCtx);
-  // EPIC-P106 T106.48: access am Einstiegspunkt — kein RouteDeps-Feld.
   wireAccess({ file: deps.access, watch: deps.accessWatch }).registerRoutes(app);
   if (deps.vault) {
     deps.vault.registerRoutes(app, {
