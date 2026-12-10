@@ -1,17 +1,16 @@
 import { basename, dirname, join } from "node:path";
 import type { AccessFinding, AccessFindingKind, AccessInventory, AccessWarning, NotificationDraft } from "@ancientvoid/contracts";
-import type { HubDatabase } from "../../platform/db.ts";
-
-import type { ScanItem, ScanResult } from "./inventory-scan.ts";
+import type { ScanItem, ScanResult } from "../domain/inventory.ts";
+import type { AccessNotify, AccessWatchDb } from "./ports.ts";
 
 /** More new places than this in one run become a single notification. */
 const MAX_SINGLE = 5;
 const KIND_LABEL: Record<AccessFindingKind, string> = { env_file: "Datei mit Zugängen", ssh_host: "SSH-Host", ssh_key: "Privater Schlüssel", auth_file: "Anmeldedatei" };
 
 export interface AccessWatchOptions {
-  db: HubDatabase;
+  db: AccessWatchDb;
   scan: (signal: AbortSignal) => Promise<ScanResult>;
-  notify: (draft: NotificationDraft) => void;
+  notify: AccessNotify;
   intervalMs?: number;
   firstDelayMs?: number;
   now?: () => Date;

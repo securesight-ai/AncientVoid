@@ -12,7 +12,9 @@ import { readFile } from "node:fs/promises";
 import { constants } from "node:os";
 import type { Readable, Writable } from "node:stream";
 import { formsOf, MIN_LENGTH, redactor, type Form } from "@ancientvoid/broker/redact";
-import { loadConfig, parseSecrets, secretsFilePath } from "@ancientvoid/core";
+import { loadConfig } from "@ancientvoid/core";
+import { parseSecrets } from "../../hub/src/features/access/domain/secrets-file.ts";
+import { secretsFilePath } from "../../hub/src/features/access/application/secrets-path.ts";
 import { t } from "./i18n/index.ts";
 
 function pass(source: Readable, sink: Writable, forms: Form[]): void {

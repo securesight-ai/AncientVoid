@@ -5,7 +5,6 @@ import { commitsAhead, currentBranch, headSha, parseMrUrl, parseRemoteUrl, pushB
 const forgeGit = { parseRemoteUrl, parseMrUrl, remoteUrl, currentBranch, headSha, commitsAhead, remoteBranchSha, pushBranch };
 import { createRouteContext, type RouteDeps } from "./route-context.ts";
 import type { WorkspaceProjectsApi } from "./features/workspace/application/api.ts";
-import { registerAccessRoutes } from "./features/access/presentation/access.routes.ts";
 import { registerSystemRoutes } from "./features/system/presentation/system.routes.ts";
 import { registerPromptsRoutes } from "./features/prompts/presentation/prompts.routes.ts";
 import { registerMainSyncSettingsRoutes } from "./features/workspace/presentation/main-sync.routes.ts";
@@ -70,5 +69,4 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps, workspace:
   registerStatisticsRoutes(app, ctx);
   registerKnowledgeRoutes(app, ctx);
   registerScanRoutes(app, ctx);
-  registerAccessRoutes(app, ctx);
 }

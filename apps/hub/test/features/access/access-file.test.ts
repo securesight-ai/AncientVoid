@@ -3,8 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SECRET_MARK, SecretGuard } from "@ancientvoid/contracts";
-import { AccessFile, parseSecrets, secretsFilePath } from "../../../src/modules/access/index.ts";
-import { EventStore } from "../../../src/platform/eventstore.ts";
+import { AccessFile } from "../../../src/features/access/infrastructure/access-file.ts";
+import { parseSecrets } from "../../../src/features/access/domain/secrets-file.ts";
+import { secretsFilePath } from "../../../src/features/access/application/secrets-path.ts";
+import { EventStore } from "../../../../../packages/core/src/platform/eventstore.ts";
 
 // Erfundene Werte.
 const VALUE = "Quitte-7781-Nebel";

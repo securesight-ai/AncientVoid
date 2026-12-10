@@ -9,9 +9,6 @@
     "./redact": "./src/redact.ts",
     "./client": "./src/control-client.ts"
   },
-  "devDependencies": {
-    "@ancientvoid/core": "0.1.0"
-  },
   "scripts": {
     "typecheck": "tsc -p ../.. --noEmit",
     "test": "vitest run"
