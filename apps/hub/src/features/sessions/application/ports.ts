@@ -1,5 +1,5 @@
 /**
- * EPIC-P101 T101.22 / P106 T106.61 — Ports der Sessions-Presentation.
+ * EPIC-P101 T101.22 / P106 T106.61–62 — Ports der Sessions-Presentation.
  * SessionsApi ist die Fassade; Implementierung bis T106.64 in der Kette.
  */
 
