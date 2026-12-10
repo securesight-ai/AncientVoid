@@ -32,10 +32,8 @@ export function createWebAuthnRoutes(store: WebAuthnStoreApi, cfg: RelyingPartie
     /** Die Relying-Party des Zugangswegs, von dem die Anfrage kommt; null = für diese Adresse ist kein Weg konfiguriert. */
     relyingParty(req: FastifyRequest): RelyingParty | null {
       const { origin, host } = req.headers;
-      return resolveRelyingParty(cfg, {
-        origin: Array.isArray(origin) ? origin[0] : origin,
-        host: Array.isArray(host) ? host[0] : host,
-      });
+      // Fehlende Kopfzeilen dürfen nicht als `undefined` landen (exactOptionalPropertyTypes).
+      return resolveRelyingParty(cfg, { ...(origin !== undefined && { origin }), ...(host !== undefined && { host }) });
     },
 
     async registerOptions(deviceLabel: string, rp: RelyingParty) {
