@@ -3,8 +3,9 @@ import type { TeamPairingService } from "./features/team/presentation/team-pairi
 import type { FastifyRequest } from "fastify";
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
-import type { AdapterRegistry, HubDatabase } from "@ancientvoid/core";
+import type { HubDatabase } from "@ancientvoid/core";
 import type { SettingsStore } from "./platform/settings-store.ts";
+import type { AdapterRegistry } from "./platform/adapter-registry.ts";
 import type { SessionsService } from "./features/sessions/application/sessions-service.ts";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";

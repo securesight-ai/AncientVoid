@@ -4,14 +4,15 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
+import { EventStore, HubDatabase } from "@ancientvoid/core";
 import { SettingsStore } from "../../../src/platform/settings-store.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
-import { extractText } from "@ancientvoid/core";
+import { extractText } from "../../../src/features/attachments/infrastructure/extract.ts";
 import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
 
 /** Pi-Form: nimmt Meldungen erst im nächsten Zug an, kann aber lenken (ADR-0085). */

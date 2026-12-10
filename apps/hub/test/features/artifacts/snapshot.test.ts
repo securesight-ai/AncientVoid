@@ -4,11 +4,12 @@ import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, MAX_ATTACHMENT_BYTES, type Adapter, type NormalizedEvent } from "@ancientvoid/contracts";
-import { AdapterRegistry, EventStore, HubDatabase } from "../../../../../packages/core/src/index.ts";
+import { EventStore, HubDatabase } from "../../../../../packages/core/src/index.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { collectArtifacts, snapshotArtifact, namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../../../src/composition/artifacts.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
-import { extractText } from "@ancientvoid/core";
+import { extractText } from "../../../src/features/attachments/infrastructure/extract.ts";
 import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
 
 /**

@@ -5,8 +5,9 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { basicFeatures } from "@ancientvoid/contracts";
-import { EventStore, AdapterRegistry, HubDatabase } from "@ancientvoid/core";
+import { EventStore, HubDatabase } from "@ancientvoid/core";
 import { SettingsStore } from "../../../src/platform/settings-store.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 
