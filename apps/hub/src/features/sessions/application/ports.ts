@@ -1,13 +1,15 @@
 /**
- * EPIC-P101 T101.22 — Ports der Sessions-Presentation.
- * Implementierung übergangsweise SessionsService in @ancientvoid/core.
+ * EPIC-P101 T101.22 / P106 T106.61 — Ports der Sessions-Presentation.
+ * SessionsApi ist die Fassade; Implementierung bis T106.64 in der Kette.
  */
-import type { SessionsService } from "@ancientvoid/core";
-
-/** Öffentliche Sessions-API für HTTP/WS (strukturell SessionsService). */
-export type SessionsApi = SessionsService;
 
 /** EPIC-P106 T106.37: wer sieht, ob eine Sitzung am PC offen ist (Bindung: discovery `claude agents`). */
 export interface PcLiveLookup {
   find(nativeSessionId: string): Promise<{ kind: "interactive" | "background"; name: string | null; state: string | null } | null>;
 }
+
+/**
+ * Öffentliche Sessions-API für HTTP/WS (strukturell SessionsService).
+ * Typ aus der Feature-Fassade — kein `@ancientvoid/core` (Zyklus über Hülse).
+ */
+export type { SessionsService as SessionsApi } from "./sessions-service.ts";
