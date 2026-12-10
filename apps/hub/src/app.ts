@@ -10,7 +10,7 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AdapterRegistry, HubDatabase, SettingsStore } from "@ancientvoid/core";
+import type { HubDatabase, SettingsStore } from "@ancientvoid/core";
 import type { SessionsService } from "./features/sessions/application/sessions-service.ts";
 import type { MainSyncSettingsService } from "./features/workspace/application/main-sync-settings.ts";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
@@ -90,6 +90,7 @@ export interface VaultHttpRegistration {
 
 import type { PlayerBridge } from "./features/player/application/api.ts";
 import type { ReviewStore } from "./features/reviews/application/api.ts";
+import type { AdapterRegistry } from "./platform/adapter-registry.ts";
 
 export interface HubAppDeps {
   /** T7.10: attachments and hub settings (Gemini key). */

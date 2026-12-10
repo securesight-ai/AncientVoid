@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
+import { EventStore, HubDatabase } from "@ancientvoid/core";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

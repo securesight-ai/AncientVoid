@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { basicFeatures, type AdapterCapabilities, type LoopCapabilities } from "@ancientvoid/contracts";
-import type { RegisteredAdapter } from "@ancientvoid/core";
+import type { RegisteredAdapter } from "../../../src/platform/adapter-registry.ts";
 import { headlessCommand, loopAgents, withAgentCommand, withAgentOptions, type LoopAgent } from "../../../src/features/loops/domain/agents.ts";
 
 /** ADR-0140: Standard-Agenten, Befehl nach Vorlage — die Live-belegten Formen vom 01.12.2026. */

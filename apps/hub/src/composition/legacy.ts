@@ -36,7 +36,6 @@ import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import { wireLoops } from "./loops.ts";
 import {
   SettingsStore,
-  AdapterRegistry,
   EventStore,
   HubDatabase,
   acquireHubPidLock,
@@ -45,6 +44,7 @@ import {
   loadConfig,
   loadReportingSinks,
 } from "@ancientvoid/core";
+import { AdapterRegistry } from "../platform/adapter-registry.ts";
 import { wireFabricService } from "./fabric.ts";
 import { MainSyncScheduler, MainSyncSettingsService, WorktreeManager } from "./workspace.ts";
 import { wireIssues } from "./issues.ts";

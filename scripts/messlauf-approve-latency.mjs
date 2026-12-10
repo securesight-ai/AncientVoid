@@ -49,7 +49,7 @@ const repoRoot = join(here, "..");
 // install chromium` first) on a machine without a system install.
 const CHROMIUM_PATH = "/usr/bin/chromium";
 
-const {EventStore, SessionManager, AdapterRegistry, HubDatabase, ApprovalService, OperationStore} =
+const {EventStore, SessionManager, HubDatabase, ApprovalService, OperationStore} =
   await import("../packages/core/src/index.ts");
 const { ProcessRunner } = await import("../packages/workers/src/process.ts");
 const { createAdapter } = await import("../packages/adapters/dummy/src/index.ts");
@@ -59,6 +59,7 @@ const { bindSessionsFeature } = await import("../apps/hub/src/composition/sessio
 const dir = await mkdtemp(join(tmpdir(), "ancientvoid-messlauf-approve-"));
 const db = new HubDatabase(":memory:");
 const store = new EventStore(dir);
+const { AdapterRegistry } = await import(join(repoRoot, "apps/hub/src/platform/adapter-registry.ts"));
 const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { autoStopAfterEvents: 0 });
 const approvals = new ApprovalService(db, 120_000);

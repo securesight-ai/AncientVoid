@@ -3,7 +3,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type AdapterContext, type AdapterResume, type SessionSummary, type WorkerProcess, type WorkerRunner } from "@ancientvoid/contracts";
-import { AdapterRegistry, EventStore, HubDatabase } from "../../../../../packages/core/src/index.ts";
+import { EventStore, HubDatabase } from "../../../../../packages/core/src/index.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { createSessionManager, buildSessionSummary } from "../../../../../packages/core/test/support/session-manager.ts";
 import { hubApprovals } from "../../../../../packages/core/test/support/approvals-hub.ts";
 

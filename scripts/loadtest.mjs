@@ -26,9 +26,10 @@ const SESSIONS = flag("sessions", 20);
 const RATE = flag("rate", 30);
 const SECONDS = flag("seconds", 10);
 
-const { EventStore, AdapterRegistry, HubDatabase, redactEvent } = await import(
+const {EventStore, HubDatabase, redactEvent} = await import(
   "../packages/core/src/index.ts"
-);
+)
+const { AdapterRegistry } = await import(new URL("../apps/hub/src/platform/adapter-registry.ts", import.meta.url));
 const { ProcessRunner } = await import("../packages/workers/src/process.ts");
 const { createAdapter } = await import("../packages/adapters/dummy/src/index.ts");
 

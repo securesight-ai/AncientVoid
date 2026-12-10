@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type AdapterContext } from "@ancientvoid/contracts";
 import { TmuxRunner } from "@ancientvoid/workers";
-import { AdapterRegistry } from "../../../../../packages/core/src/platform/adapter-registry.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { EventStore } from "../../../../../packages/core/src/platform/eventstore.ts";
 import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
