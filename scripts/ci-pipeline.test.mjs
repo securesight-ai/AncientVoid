@@ -387,6 +387,16 @@ describe("workflow routing and permissions", () => {
     expect(Object.keys(sync.jobs)).toEqual(["sync"]);
     expect(sync.jobs.sync.needs).toBeUndefined();
   });
+  it("syncs on a timer too: merges made by the auto-merge workflows fire no push (BUG-0372)", () => {
+    const { schedule } = workflow("pipeline-sync").on;
+    expect(schedule).toHaveLength(1);
+    const [minute, ...rest] = schedule[0].cron.trim().split(/\s+/);
+    // Nur diese eine Form: "<Anfang>-59/<Abstand> * * * *", Abstand höchstens 15 Minuten.
+    const takt = /^(\d+)-59\/(\d+)$/.exec(minute);
+    expect(takt, 'Takt der Form "3-59/10 * * * *"').not.toBeNull();
+    expect(rest).toEqual(["*", "*", "*", "*"]);
+    expect(Number(takt[2])).toBeLessThanOrEqual(15);
+  });
   it("keeps full-suite code read-only and reports sync errors from trusted code", () => {
     const full = workflow("nightly");
     expect(full.permissions).toEqual({ contents: "read" });
