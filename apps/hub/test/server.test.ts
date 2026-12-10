@@ -18,7 +18,7 @@ import { createHubApp } from "../src/app.ts";
 import { isQmdAvailable, removeIndex } from "../src/features/search/presentation/search.ts";
 import { createSessionsFeature } from "../src/features/sessions/index.ts";
 import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
-import { wireIdentity } from "../src/composition/identity.ts";
+import { wireIdentity, wireWebAuthn } from "../src/composition/identity.ts";
 
 describe("hub server", () => {
   let dir: string;
@@ -1000,7 +1000,7 @@ describe("hub server — WebAuthn routes (T2.5)", () => {
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       approvals,
-      webauthn: { store: webauthnStore, config: { rpId: "localhost", rpName: "AncientVoid test", origin: "http://localhost" } },
+      webauthn: wireWebAuthn(webauthnStore, { rpId: "localhost", rpName: "AncientVoid test", origin: "http://localhost" }, []),
     });
     return { app, tokens, cleanup: () => rm(dir, { recursive: true, force: true }) };
   }

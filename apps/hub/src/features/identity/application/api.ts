@@ -16,6 +16,8 @@ export interface IssuedToken {
 /** Ein gespeicherter WebAuthn-Nachweis (T2.5: hier liegt nur die Dauerform, keine Krypto). */
 export interface StoredCredential {
   deviceLabel: string;
+  /** WebAuthn-rpId, an die der Nachweis gebunden ist (ADR-0150: ein Passkey je Adresse). */
+  rpId: string;
   credentialId: string;
   /** base64url-encoded COSE public key */
   publicKey: string;
@@ -35,9 +37,11 @@ export interface TokenServiceApi {
 
 /** WebAuthn-Dauerform: Nachweis und Challenge je Gerät. */
 export interface WebAuthnStoreApi {
-  getCredential(deviceLabel: string): StoredCredential | undefined;
+  getCredential(deviceLabel: string, rpId: string): StoredCredential | undefined;
   saveCredential(cred: Omit<StoredCredential, "createdAt">): void;
-  updateCounter(deviceLabel: string, counter: number): void;
+  updateCounter(deviceLabel: string, rpId: string, counter: number): void;
+  /** ADR-0150: Nachweise von vor den Zugangswegen gehören zur bisherigen rpId; der Hub trägt das beim Start ein. */
+  adoptLegacyRelyingParty(rpId: string): void;
   saveChallenge(deviceLabel: string, challenge: string, purpose: "register" | "assert"): void;
   takeChallenge(deviceLabel: string, purpose: "register" | "assert"): string | undefined;
 }
@@ -47,3 +51,7 @@ export interface IdentityApi {
   tokens: TokenServiceApi;
   webauthn: WebAuthnStoreApi;
 }
+
+/** ADR-0150: Zugangsweg und Relying-Party in der Form, die Composition und Routen kennen. */
+export type { AccessPathInput, RelyingParty, RelyingPartyRequest, RelyingPartiesConfig } from "../domain/relying-party.ts";
+export { relyingPartiesFrom, resolveRelyingParty } from "../domain/relying-party.ts";

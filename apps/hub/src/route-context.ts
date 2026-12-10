@@ -10,7 +10,7 @@ import type { AutomationService } from "./features/automations/application/servi
 import type { CommandsApi } from "./features/commands/application/api.ts";
 import type { SkillsApi } from "./features/skills/application/api.ts";
 import type { SkillOrAgent } from "@ancientvoid/contracts";
-import type { TokenServiceApi, WebAuthnStoreApi } from "./features/identity/application/api.ts";
+import type { RelyingPartiesConfig, TokenServiceApi, WebAuthnStoreApi } from "./features/identity/application/api.ts";
 import type { PlannerModelConfig } from "./features/commands/application/model.ts";
 import type { SessionTextIndex } from "./features/search/application/session-text-index.ts";
 import type { KnowledgeService } from "./features/knowledge/application/knowledge.service.ts";
@@ -24,7 +24,7 @@ import { DEFAULT_HOST_ID } from "@ancientvoid/contracts";
 import type { AccessState, ActionDefinition, HubMetrics, HubHealthReport, HubMemoryCheck, DiscoverySource, SessionRecord } from "@ancientvoid/contracts";
 import { TMUX_PREFIX } from "@ancientvoid/workers";
 import { extractToken } from "./platform/auth.ts";
-import { createWebAuthnRoutes, type WebAuthnConfig } from "./features/identity/presentation/webauthn.ts";
+import { createWebAuthnRoutes } from "./features/identity/presentation/webauthn.ts";
 import type { DiagnosticsApi, ProjectTrustPort } from "./features/diagnostics/application/api.ts";
 import {
   sessionAuthFrom,
@@ -95,7 +95,7 @@ export interface RouteDeps {
   operations?: OperationsApi;
   /** T2.5: optional — a hub without WebAuthn configured doesn't expose
    * the passkey routes (501), same pattern as approvals above. */
-  webauthn?: { store: WebAuthnStoreApi; config: WebAuthnConfig };
+  webauthn?: { store: WebAuthnStoreApi; config: RelyingPartiesConfig };
   /** T3.9: optional — omitting it disables POST /api/prompt-optimizer/
    * feedback (501), same pattern as above. */
   dataDir?: string;

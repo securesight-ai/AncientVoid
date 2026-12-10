@@ -7,7 +7,9 @@ import {
 } from "@simplewebauthn/server";
 import { isoBase64URL } from "@simplewebauthn/server/helpers";
 import type { RegistrationResponseJSON, AuthenticationResponseJSON } from "@simplewebauthn/server";
-import type { WebAuthnStoreApi } from "../application/api.ts";
+import type { FastifyRequest } from "fastify";
+import type { RelyingParty, RelyingPartiesConfig, WebAuthnStoreApi } from "../application/api.ts";
+import { resolveRelyingParty } from "../domain/relying-party.ts";
 
 /**
  * T2.5 (EPIC-P2 §3): real WebAuthn registration + assertion for
@@ -20,21 +22,27 @@ import type { WebAuthnStoreApi } from "../application/api.ts";
  * the shipped defaults (localhost) MUST be overridden for a real Tailscale
  * deployment; WebAuthn's origin check is the whole phishing-resistance
  * point, not a formality to relax.
+ *
+ * ADR-0150: der Hub kennt mehrere Zugangsweg (je Adresse eine Relying-Party).
+ * Jede Zeremonie läuft gegen genau die eine, von der die Anfrage kommt.
  */
 
-export interface WebAuthnConfig {
-  rpId: string;
-  rpName: string;
-  origin: string;
-}
-
-export function createWebAuthnRoutes(store: WebAuthnStoreApi, cfg: WebAuthnConfig) {
+export function createWebAuthnRoutes(store: WebAuthnStoreApi, cfg: RelyingPartiesConfig) {
   return {
-    async registerOptions(deviceLabel: string) {
-      const existing = store.getCredential(deviceLabel);
+    /** Die Relying-Party des Zugangswegs, von dem die Anfrage kommt; null = für diese Adresse ist kein Weg konfiguriert. */
+    relyingParty(req: FastifyRequest): RelyingParty | null {
+      const { origin, host } = req.headers;
+      return resolveRelyingParty(cfg, {
+        origin: Array.isArray(origin) ? origin[0] : origin,
+        host: Array.isArray(host) ? host[0] : host,
+      });
+    },
+
+    async registerOptions(deviceLabel: string, rp: RelyingParty) {
+      const existing = store.getCredential(deviceLabel, rp.rpId);
       const options = await generateRegistrationOptions({
         rpName: cfg.rpName,
-        rpID: cfg.rpId,
+        rpID: rp.rpId,
         userName: deviceLabel,
         attestationType: "none",
         excludeCredentials: existing ? [{ id: existing.credentialId }] : [],
@@ -44,7 +52,11 @@ export function createWebAuthnRoutes(store: WebAuthnStoreApi, cfg: WebAuthnConfi
       return options;
     },
 
-    async registerVerify(deviceLabel: string, response: RegistrationResponseJSON): Promise<{ ok: boolean; detail?: string }> {
+    async registerVerify(
+      deviceLabel: string,
+      rp: RelyingParty,
+      response: RegistrationResponseJSON,
+    ): Promise<{ ok: boolean; detail?: string }> {
       const expectedChallenge = store.takeChallenge(deviceLabel, "register");
       if (!expectedChallenge) return { ok: false, detail: "no pending registration challenge for this device" };
       let verification;
@@ -52,8 +64,8 @@ export function createWebAuthnRoutes(store: WebAuthnStoreApi, cfg: WebAuthnConfi
         verification = await verifyRegistrationResponse({
           response,
           expectedChallenge,
-          expectedOrigin: cfg.origin,
-          expectedRPID: cfg.rpId,
+          expectedOrigin: rp.origin,
+          expectedRPID: rp.rpId,
         });
       } catch (err) {
         return { ok: false, detail: err instanceof Error ? err.message : String(err) };
@@ -64,6 +76,7 @@ export function createWebAuthnRoutes(store: WebAuthnStoreApi, cfg: WebAuthnConfi
       const { credential } = verification.registrationInfo;
       store.saveCredential({
         deviceLabel,
+        rpId: rp.rpId,
         credentialId: credential.id,
         publicKey: isoBase64URL.fromBuffer(credential.publicKey),
         counter: credential.counter,
@@ -71,11 +84,14 @@ export function createWebAuthnRoutes(store: WebAuthnStoreApi, cfg: WebAuthnConfi
       return { ok: true };
     },
 
-    async assertOptions(deviceLabel: string): Promise<{ ok: true; options: unknown } | { ok: false; detail: string }> {
-      const cred = store.getCredential(deviceLabel);
+    async assertOptions(
+      deviceLabel: string,
+      rp: RelyingParty,
+    ): Promise<{ ok: true; options: unknown } | { ok: false; detail: string }> {
+      const cred = store.getCredential(deviceLabel, rp.rpId);
       if (!cred) return { ok: false, detail: "no passkey registered for this device" };
       const options = await generateAuthenticationOptions({
-        rpID: cfg.rpId,
+        rpID: rp.rpId,
         allowCredentials: [{ id: cred.credentialId }],
         userVerification: "required", // destructive approvals require real biometric/PIN verification, not mere presence
       });
@@ -93,9 +109,10 @@ export function createWebAuthnRoutes(store: WebAuthnStoreApi, cfg: WebAuthnConfi
      */
     async assertVerify(
       deviceLabel: string,
+      rp: RelyingParty,
       response: AuthenticationResponseJSON,
     ): Promise<{ ok: true; fingerprint: string } | { ok: false; detail: string }> {
-      const cred = store.getCredential(deviceLabel);
+      const cred = store.getCredential(deviceLabel, rp.rpId);
       if (!cred) return { ok: false, detail: "no passkey registered for this device" };
       const expectedChallenge = store.takeChallenge(deviceLabel, "assert");
       if (!expectedChallenge) return { ok: false, detail: "no pending assertion challenge for this device" };
@@ -104,8 +121,8 @@ export function createWebAuthnRoutes(store: WebAuthnStoreApi, cfg: WebAuthnConfi
         verification = await verifyAuthenticationResponse({
           response,
           expectedChallenge,
-          expectedOrigin: cfg.origin,
-          expectedRPID: cfg.rpId,
+          expectedOrigin: rp.origin,
+          expectedRPID: rp.rpId,
           requireUserVerification: true,
           credential: {
             id: cred.credentialId,
@@ -122,7 +139,7 @@ export function createWebAuthnRoutes(store: WebAuthnStoreApi, cfg: WebAuthnConfi
       // verification next time (@simplewebauthn/server itself rejects a
       // non-increasing counter inside verifyAuthenticationResponse when
       // the authenticator reports one, this just keeps our side current).
-      store.updateCounter(deviceLabel, verification.authenticationInfo.newCounter);
+      store.updateCounter(deviceLabel, rp.rpId, verification.authenticationInfo.newCounter);
       const fingerprint = createHash("sha256").update(JSON.stringify(response)).digest("hex");
       return { ok: true, fingerprint };
     },

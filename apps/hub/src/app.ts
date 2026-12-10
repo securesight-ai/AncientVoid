@@ -28,8 +28,7 @@ import type { ExternalJobsService } from "./features/automations/presentation/ex
 import { discoverProjects } from "@ancientvoid/core";
 import type { AccessState, HubMetrics, DiscoverySource } from "@ancientvoid/contracts";
 import { REDACT_LOG_KEYS, DEFAULT_HOST_ID } from "@ancientvoid/contracts";
-import type { WebAuthnConfig } from "./features/identity/presentation/webauthn.ts";
-import type { TokenServiceApi, WebAuthnStoreApi } from "./features/identity/application/api.ts";
+import type { RelyingPartiesConfig, TokenServiceApi, WebAuthnStoreApi } from "./features/identity/application/api.ts";
 import { authHook, extractToken, type AuthOptions } from "./platform/auth.ts";
 import { createRouteContext, type CollectHealthInput, type HealthStorePort, type RouteContext } from "./route-context.ts";
 import { wireObservability } from "./composition/observability.ts";
@@ -180,7 +179,7 @@ export interface HubAppDeps {
   operations?: OperationsApi;
   /** T2.5: optional — omitting it disables the /api/webauthn/* and
    * /api/approvals/:id/webauthn/* routes (501, not a crash). */
-  webauthn?: { store: WebAuthnStoreApi; config: WebAuthnConfig };
+  webauthn?: { store: WebAuthnStoreApi; config: RelyingPartiesConfig };
   /** T3.9: local-only storage root for the prompt-optimizer learning-loop
    * feedback file. Omitting it disables POST /api/prompt-optimizer/
    * feedback (501) — same optional pattern as approvals/webauthn above. */

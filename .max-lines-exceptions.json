@@ -305,7 +305,7 @@
   },
   {
     "path": "packages/core/src/platform/db.ts",
-    "lines": 785
+    "lines": 799
   },
   {
     "path": "packages/core/test/inference.test.ts",

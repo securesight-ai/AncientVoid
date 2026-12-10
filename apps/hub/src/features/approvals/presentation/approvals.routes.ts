@@ -143,7 +143,10 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
     if (!webauthnRoutes) return reply.code(501).send({ error: "webauthn not configured" });
     const label = callerLabel(req);
     if (!label) return reply.code(401).send({ error: "invalid device token" });
-    const result = await webauthnRoutes.assertOptions(label);
+    // ADR-0150: die Zeremonie gehört zur Adresse, von der die Anfrage kommt — sonst kein Passkey.
+    const rp = webauthnRoutes.relyingParty(req);
+    if (!rp) return reply.code(403).send({ error: "origin not allowed for webauthn" });
+    const result = await webauthnRoutes.assertOptions(label, rp);
     return result.ok ? result.options : reply.code(422).send(result);
   });
 
@@ -155,12 +158,14 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
 
   app.post("/api/approvals/:id/webauthn/decide", async (req, reply) => {
     if (!webauthnRoutes || !deps.approvals) return reply.code(501).send({ error: "webauthn/approvals not configured" });
-    const { id } = req.params as { id: string };
     const label = callerLabel(req);
     if (!label) return reply.code(401).send({ error: "invalid device token" });
+    const rp = webauthnRoutes.relyingParty(req);
+    if (!rp) return reply.code(403).send({ error: "origin not allowed for webauthn" });
+    const { id } = req.params as { id: string };
     const parsed = DecideBiometricBody.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid biometric decision body" });
-    const verified = await webauthnRoutes.assertVerify(label, parsed.data.response as never);
+    const verified = await webauthnRoutes.assertVerify(label, rp, parsed.data.response as never);
     if (!verified.ok) return reply.code(422).send(verified);
     const result = deps.approvals.decideBiometric(id, parsed.data.decision, verified.fingerprint, label, parsed.data.reason);
     if (!result.ok) return reply.code(422).send(result);
