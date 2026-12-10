@@ -6,8 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Adapter, MainSyncSettings } from "@ancientvoid/contracts";
 import { basicFeatures, MAIN_SYNC_DEFAULTS } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase, AdapterRegistry, WorktreeManager } from "@ancientvoid/core";
-import { MainSyncScheduler, type MainSyncCandidate, type MainSyncSchedulerNotice } from "../../../src/features/workspace/index.ts";
+import { EventStore, HubDatabase, AdapterRegistry } from "@ancientvoid/core";
+import { MainSyncScheduler, WorktreeManager, type MainSyncCandidate, type MainSyncSchedulerNotice } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 const execFileAsync = promisify(execFile);
@@ -19,7 +19,6 @@ async function commit(repo: string, message: string, file: string, content = `${
   const { stdout } = await execFileAsync("git", ["-C", repo, "rev-parse", "HEAD"]);
   return stdout.trim();
 }
-
 async function mkProject(base: string, name: string): Promise<{ repo: string; origin: string }> {
   const origin = join(base, `${name}-origin.git`);
   await execFileAsync("git", ["init", "-q", "--bare", "-b", "main", origin]);

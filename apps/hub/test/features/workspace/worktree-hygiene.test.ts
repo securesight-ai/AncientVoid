@@ -5,8 +5,9 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { WorktreeManager } from "../../../src/modules/workspace/worktree.ts";
-import { pruneWorktrees, scanWorktrees, type WorktreeSessionRow } from "../../../src/modules/workspace/worktree-hygiene.ts";
+import { WorktreeManager } from "../../../src/features/workspace/infrastructure/worktree.ts";
+import { pruneWorktrees, scanWorktrees } from "../../../src/features/workspace/infrastructure/worktree-hygiene.ts";
+import type { WorktreeSessionRow } from "../../../src/features/workspace/domain/worktree-types.ts";
 
 const git = promisify(execFile);
 

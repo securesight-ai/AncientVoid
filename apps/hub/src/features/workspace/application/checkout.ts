@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { realpath } from "node:fs/promises";
 import { promisify } from "node:util";
 import type { WorkspaceBaseline } from "@ancientvoid/contracts";
-import type { HubDatabase } from "../../platform/index.ts";
+import type { WorkspaceDb } from "./ports.ts";
 
 const execFileAsync = promisify(execFile);
 const MAX_DIRTY = 200;
@@ -37,12 +37,6 @@ export async function canonicalCheckout(project: string): Promise<{ checkoutId: 
   return { checkoutId: real, isGit: false };
 }
 
-/** Als `catch`-Handler hinter `canonicalCheckout()`: ein unbenutzbarer Checkout bleibt ein Fehler, alles andere heißt „kein Git“. */
-export function isGitOrRethrow(err: unknown): { isGit: boolean } {
-  if (err instanceof CheckoutUnusableError) throw err;
-  return { isGit: false };
-}
-
 /** Zustand des Checkouts jetzt — Grundlage von Dirty-Bestätigung, Baseline und Drift. */
 export async function checkoutState(checkoutId: string): Promise<Omit<WorkspaceBaseline, "checkoutId"> & { isGit: boolean }> {
   const head = (await git(checkoutId, "rev-parse", "HEAD"))?.trim() ?? null;
@@ -67,9 +61,9 @@ export interface CheckoutLease {
  * geteilt. Externe Editoren/CLIs sind damit nicht gesperrt (nur AV-intern).
  */
 export class CheckoutLeaseStore {
-  private readonly db: HubDatabase;
+  private readonly db: WorkspaceDb;
 
-  constructor(db: HubDatabase) {
+  constructor(db: WorkspaceDb) {
     this.db = db;
   }
 

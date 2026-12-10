@@ -7,8 +7,11 @@ import {
   WORKSPACE_MANIFEST_FILENAME,
   WORKSPACE_MANIFEST_MAX_BYTES,
 } from "@ancientvoid/contracts";
+import type { ResolvedManifest } from "../domain/resolved-manifest.ts";
 
 const execFileAsync = promisify(execFile);
+
+export type { ResolvedManifest } from "../domain/resolved-manifest.ts";
 
 /**
  * EPIC-P29 T29.2 / ADR-0051 §2: Das Manifest wird an der festgehaltenen
@@ -17,11 +20,6 @@ const execFileAsync = promisify(execFile);
  * Verhalten aktiver Workspaces. Ohne Manifest bleibt der T2.1-Pfad (status
  * "none", kein Fehler). Ungültige Version/Felder/Größe failen laut.
  */
-export type ResolvedManifest =
-  | { status: "none" }
-  | { status: "ok"; manifest: WorkspaceManifest; manifestHash: string }
-  | { status: "invalid"; manifestHash: string | null; reason: string };
-
 export async function resolveManifest(projectPath: string, baseSha: string | null): Promise<ResolvedManifest> {
   if (baseSha === null) return { status: "none" };
   let stdout: string;

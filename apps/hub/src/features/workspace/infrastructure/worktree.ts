@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { lstat, mkdir, readdir, realpath, rm } from "node:fs/promises";
 import { join, sep } from "node:path";
 import type { MainSyncSettings } from "@ancientvoid/contracts";
-import { classifyFetchError, currentGitBranch, fetchMainBranch, originRemoteUrl, resolveMainBranch } from "./main-sync-git.ts";
+import { classifyFetchError, currentGitBranch, fetchMainBranch, originRemoteUrl, resolveMainBranch } from "../application/main-sync-git.ts";
 
 const execFileAsync = promisify(execFile);
 

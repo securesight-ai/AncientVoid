@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promis
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { copyIncludedFiles } from "../../../src/modules/workspace/include-copy.ts";
+import { copyIncludedFiles } from "../../../src/features/workspace/application/include-copy.ts";
 
 const execFileAsync = promisify(execFile);
 

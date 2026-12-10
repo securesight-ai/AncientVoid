@@ -5,7 +5,7 @@ import { mkdtemp, rm, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { existsSync } from "node:fs";
-import { WorktreeManager } from "../../../src/modules/workspace/worktree.ts";
+import { WorktreeManager } from "../../../src/features/workspace/infrastructure/worktree.ts";
 
 const execFileAsync = promisify(execFile);
 

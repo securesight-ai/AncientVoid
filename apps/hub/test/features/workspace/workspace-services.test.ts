@@ -6,10 +6,10 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WorkspaceEventKind, WorkspaceManifest } from "@ancientvoid/contracts";
-import { HubDatabase } from "../../../src/platform/db.ts";
-import { EventStore } from "../../../src/platform/eventstore.ts";
-import { ServiceSupervisor } from "../../../src/modules/workspace/workspace-services.ts";
-import type { WorkspaceEmit } from "../../../src/modules/workspace/workspace-runtime.ts";
+import { HubDatabase } from "@ancientvoid/core";
+import { EventStore } from "@ancientvoid/core";
+import { ServiceSupervisor } from "../../../src/features/workspace/application/workspace-services.ts";
+import type { WorkspaceEmit } from "../../../src/features/workspace/application/ports.ts";
 
 /** Echter Mini-HTTP-Service: antwortet mit `body`, hört auf den Hub-Port (Loopback). */
 const httpService = (body: string): string[] => [

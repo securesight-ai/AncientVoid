@@ -270,7 +270,8 @@ async function main(): Promise<void> {
     }
     case "worktrees": {
       const { runWorktrees } = await import("./worktrees.ts");
-      await runWorktrees(args);
+      const { WorktreeManager, pruneWorktrees, scanWorktrees } = await import("../../hub/src/composition/workspace.ts");
+      await runWorktrees(args, console.log, { WorktreeManager, pruneWorktrees, scanWorktrees });
       break;
     }
     case "workspace": {

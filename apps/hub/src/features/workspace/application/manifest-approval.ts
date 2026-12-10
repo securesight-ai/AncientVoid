@@ -1,6 +1,4 @@
-import type { WorkspaceManifest, WorkspaceSetupApproval } from "@ancientvoid/contracts";
-import type { HubDatabase } from "../../platform/db.ts";
-import type { ResolvedManifest } from "./manifest-resolver.ts";
+import type { WorkspaceDb } from "./ports.ts";
 
 /**
  * EPIC-P29 T29.2 / ADR-0051 §2: Menschengesteuerte Hash-Freigabe pro Projekt.
@@ -22,9 +20,9 @@ export interface ManifestApprovalRecord extends ManifestApprovalInput {
 }
 
 export class ManifestApprovalStore {
-  private readonly db: HubDatabase;
+  private readonly db: WorkspaceDb;
 
-  constructor(db: HubDatabase) {
+  constructor(db: WorkspaceDb) {
     this.db = db;
   }
 
@@ -67,34 +65,4 @@ export class ManifestApprovalStore {
       approvedAt: row.approved_at,
     }));
   }
-}
-
-/**
- * Die eine Entscheidung vor jeder Ausführung: ungültig, freizugeben oder
- * freigegeben. `approval_required` trägt genau den Payload, den ein Mensch
- * sieht (WorkspaceSetupApproval) — Projekt, Basis-SHA, Hash, geparstes
- * Manifest; nie Dateiinhalte (ADR-0051 §2).
- */
-export type ManifestGate =
-  | { ok: true; manifest: WorkspaceManifest; manifestHash: string }
-  | { ok: false; kind: "invalid"; reason: string }
-  | { ok: false; kind: "approval_required"; approval: WorkspaceSetupApproval };
-
-export function gateManifest(
-  resolved: ResolvedManifest,
-  project: string,
-  baseSha: string | null,
-  approvals: ManifestApprovalStore,
-): ManifestGate {
-  if (resolved.status === "none") return { ok: false, kind: "invalid", reason: "kein Manifest" };
-  if (resolved.status === "invalid") return { ok: false, kind: "invalid", reason: resolved.reason };
-  if (baseSha === null) return { ok: false, kind: "invalid", reason: "keine Basis-SHA" };
-  if (approvals.isApproved(project, resolved.manifestHash)) {
-    return { ok: true, manifest: resolved.manifest, manifestHash: resolved.manifestHash };
-  }
-  return {
-    ok: false,
-    kind: "approval_required",
-    approval: { project, baseSha, manifestHash: resolved.manifestHash, manifest: resolved.manifest },
-  };
 }

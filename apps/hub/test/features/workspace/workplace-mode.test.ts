@@ -6,13 +6,13 @@ import { mkdtemp, mkdir, realpath, symlink, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EventStore } from "../../../src/platform/eventstore.ts";
-import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
-import { HubDatabase } from "../../../src/platform/db.ts";
-import { WorktreeManager } from "../../../src/modules/workspace/worktree.ts";
-import { canonicalCheckout, CheckoutLeaseStore } from "../../../src/modules/workspace/checkout.ts";
+import { EventStore } from "@ancientvoid/core";
+import { AdapterRegistry } from "@ancientvoid/core";
+import { HubDatabase } from "@ancientvoid/core";
+import { WorktreeManager } from "../../../src/features/workspace/infrastructure/worktree.ts";
+import { canonicalCheckout, CheckoutLeaseStore } from "../../../src/features/workspace/application/checkout.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createSessionManager } from "../../support/session-manager.ts";
+import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -242,7 +242,7 @@ describe("EPIC-P38: Arbeitsort", () => {
     const mode = (id: string) => (migrated.prepare("SELECT workspace_mode AS m FROM sessions WHERE id = ?").get(id) as { m: string | null }).m;
     expect(mode("mit")).toBe("worktree");
     expect(mode("ohne")).toBeNull();
-    const { rowToRecord } = await import("../../../src/modules/sessions/session-row.ts");
+    const { rowToRecord } = await import("../../../../../packages/core/src/modules/sessions/session-row.ts");
     const row = migrated.prepare("SELECT * FROM sessions WHERE id = 'ohne'").get() as unknown as Parameters<typeof rowToRecord>[0];
     expect(rowToRecord(row).workspaceMode).toBe("unknown");
   });

@@ -40,14 +40,13 @@ import {
   EventStore,
   HubDatabase,
   acquireHubPidLock,
-  WorktreeManager,
   createJsonLogger,
   FabricService,
   InMemoryMetrics,
   loadConfig,
   loadReportingSinks,
 } from "@ancientvoid/core";
-import { MainSyncScheduler, MainSyncSettingsService } from "./workspace.ts";
+import { MainSyncScheduler, MainSyncSettingsService, WorktreeManager } from "./workspace.ts";
 import { wireIssues } from "./issues.ts";
 import { TmuxRunner, ProcessRunner } from "@ancientvoid/workers";
 import type { AdapterFactory } from "@ancientvoid/contracts";

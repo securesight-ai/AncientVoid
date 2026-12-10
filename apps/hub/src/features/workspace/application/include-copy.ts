@@ -26,7 +26,7 @@ export interface IncludeCopyLimits {
   maxBytes: number;
 }
 
-export const DEFAULT_INCLUDE_LIMITS: IncludeCopyLimits = {
+const DEFAULT_INCLUDE_LIMITS: IncludeCopyLimits = {
   maxFiles: WORKSPACE_INCLUDE_MAX,
   maxBytes: WORKSPACE_INCLUDE_MAX_BYTES,
 };

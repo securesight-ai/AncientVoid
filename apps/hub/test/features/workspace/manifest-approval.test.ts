@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HubDatabase } from "../../../src/platform/db.ts";
-import { gateManifest, ManifestApprovalStore } from "../../../src/modules/workspace/manifest-approval.ts";
-import type { ResolvedManifest } from "../../../src/modules/workspace/manifest-resolver.ts";
+import { HubDatabase } from "@ancientvoid/core";
+import { gateManifest, ManifestApprovalStore } from "../../../src/features/workspace/index.ts";
+import type { ResolvedManifest } from "../../../src/features/workspace/application/manifest-resolver.ts";
 
 const manifest = { schemaVersion: 1 as const, include: [".env"] };
 const ok = (hash: string): ResolvedManifest => ({ status: "ok", manifest, manifestHash: hash });
