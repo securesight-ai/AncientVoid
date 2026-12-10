@@ -3,9 +3,9 @@
  * Über Port ApprovalGate / BudgetGuard / ToolPermissions.
  */
 import type { Ack, ToolPermissionPoll, ToolPermissionRequest } from "@ancientvoid/contracts";
-import type { ApprovalFlow, AgentActionKind } from "../approval-flow.ts";
-import type { BudgetGuard } from "../budget-guard.ts";
-import type { ToolPermissions } from "../tool-permissions.ts";
+import type { ApprovalFlow, AgentActionKind } from "./approval-flow.ts";
+import type { BudgetGuard } from "../domain/budget-guard.ts";
+import type { ToolPermissions } from "./tool-permissions.ts";
 
 export interface SessionApprovalsDeps {
   flow: ApprovalFlow;

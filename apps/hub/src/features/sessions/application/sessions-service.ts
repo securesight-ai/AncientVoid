@@ -5,6 +5,7 @@ import type {
   MainSyncApplyResult,
   NormalizedEvent,
   NotificationAction,
+  NotificationDraft,
   SessionRecord,
   SteerInput,
   ToolPermissionPoll,
@@ -12,19 +13,16 @@ import type {
   WsStreamFrames,
 } from "@ancientvoid/contracts";
 import { isCompactionCommand } from "@ancientvoid/contracts";
-import type { NotificationDraft } from "../../../../../../packages/core/src/modules/sessions/application/ports.ts";
-import type { AgentActionKind } from "../../../../../../packages/core/src/modules/sessions/approval-flow.ts";
 import type { SessionManagerOptions } from "../../../../../../packages/core/src/modules/sessions/session-manager-options.ts";
-import { type QueuedPrompt } from "../../../../../../packages/core/src/modules/sessions/session-queue.ts";
+import type { AgentActionKind } from "./approval-flow.ts";
+import { type QueuedPrompt } from "../domain/session-queue.ts";
 import { type SteerMeta, type LiveSession, type SessionCreateOptions } from "../domain/session-state.ts";
-import {
-  SessionApprovals,
-  SessionEvents,
-  SessionLifecycle,
-  SessionRecoveryOps,
-  SessionSteering,
-  SessionWorkplace,
-} from "../../../../../../packages/core/src/modules/sessions/application/index.ts";
+import { SessionApprovals } from "./session-approvals.ts";
+import { SessionEvents } from "./session-events.ts";
+import { SessionLifecycle } from "./session-lifecycle.ts";
+import { SessionRecoveryOps } from "./recover-sessions.ts";
+import { SessionSteering } from "./steer-session.ts";
+import { SessionWorkplace } from "./session-workplace.ts";
 import { SessionLifecycleHalt } from "./session-lifecycle-halt.ts";
 import { STEER_TIMEOUT_DETAIL } from "./session-lifecycle-shared.ts";
 
