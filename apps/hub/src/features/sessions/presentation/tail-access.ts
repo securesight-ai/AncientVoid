@@ -28,10 +28,18 @@ function requestPath(req: FastifyRequest): string {
 export class TailAccess {
   private readonly tokens: TokenNachweis;
   private readonly tickets = new StreamTickets<PendingTicket>(TICKET_TTL_MS, MAX_PENDING_TICKETS);
+  /** Widerrufs-Checks der offenen Sockets — sie enden mit dem Socket oder mit der App. */
+  private readonly rechecks = new Set<NodeJS.Timeout>();
 
   constructor(app: FastifyInstance, tokens: TokenNachweis) {
     this.tokens = tokens;
-    app.addHook("preClose", async () => this.tickets.clear());
+    app.addHook("preClose", async () => {
+      // BUG-0374: Die App schließt vor der Datenbank; der Close-Handshake eines Sockets endet
+      // erst später oder nie (stummer Peer). Ohne dieses Ende fragte der Check eine geschlossene DB.
+      for (const recheck of this.rechecks) clearInterval(recheck);
+      this.rechecks.clear();
+      this.tickets.clear();
+    });
   }
 
   registerTicket(app: FastifyInstance, streamPath: string, missingTarget: (req: FastifyRequest) => string | null): void {
@@ -60,7 +68,11 @@ export class TailAccess {
       if (!this.tokens.hasHash(tokenHash)) socket.close(4401, "token revoked");
     }, TOKEN_RECHECK_MS);
     recheck.unref();
-    socket.once("close", () => clearInterval(recheck));
+    this.rechecks.add(recheck);
+    socket.once("close", () => {
+      clearInterval(recheck);
+      this.rechecks.delete(recheck);
+    });
     return true;
   }
 }
