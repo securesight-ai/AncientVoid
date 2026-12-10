@@ -61,6 +61,9 @@ Ein Eintrag ist ein Zugangsweg, unter dem die PWA den Hub zusätzlich erreicht: 
 `tailscale`, `netbird` oder `https`; `url` ein Origin (Schema, Host, optional Port, ohne Pfad); `rpId`
 ist optional, sonst der Hostname. Jede Adresse bekommt einen eigenen Passkey — der der bisherigen Adresse
 gilt dort nicht. Anleitung: [`zugang-netbird.md`](zugang-netbird.md).
+Wird der Hub nur über NetBird erreicht, steht dessen Adresse in `webauthn.rpId`
+und `webauthn.origin` (erster Zugangsweg) und `accessPaths` bleibt leer; `network`
+liest der Hub nicht aus.
 
 ## Projekt-Wurzeln (`projectRoots`)
 

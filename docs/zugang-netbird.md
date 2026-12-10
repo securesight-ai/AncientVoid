@@ -2,11 +2,17 @@
 
 **Art:** how-to
 
-Der Hub bleibt, wo er ist: Er lauscht auf Loopback und ist über `tailscale serve`
-erreichbar. Diese Seite ergänzt einen **zweiten Zugangsweg** über ein
-WireGuard-Overlay auf NetBird — für Geräte, die dort statt im Tailnet sind
-(ADR-0150). Tailscale und NetBird laufen danach gleichzeitig; jedes Gerät wählt
-seinen Weg. Android kann nur ein VPN gleichzeitig aktiv haben.
+Diese Seite setzt einen Hub voraus, der auf **Loopback** lauscht, wie bei
+`tailscale serve`: Der Proxy sitzt vor diesem Loopback-Hub und ergänzt einen
+**zweiten Zugangsweg** über ein WireGuard-Overlay auf NetBird — für Geräte, die
+dort statt im Tailnet sind (ADR-0150). Tailscale und NetBird laufen danach
+gleichzeitig; jedes Gerät wählt seinen Weg. Android kann nur ein VPN
+gleichzeitig aktiv haben.
+
+Ein anderer Aufbau ist `scripts/fleet-deploy.sh --netz=netbird`: Dort bindet der
+Hub **selbst** die NetBird-IP (HTTP, für Flottenverkehr), siehe
+[`fleet.md`](fleet.md). Beides gleichzeitig braucht den Proxy vor dem
+Loopback-Hub.
 
 Voraussetzungen: der Hub-Rechner ist Peer im NetBird-Netz, es gibt einen
 DNS-Namen für seine NetBird-Adresse, ein Zertifikat einer öffentlichen CA für
@@ -34,17 +40,68 @@ Beispiel mit Caddy als Benutzer-Dienst (`<hub-name>` ist der DNS-Name,
 	persist_config off
 }
 https://<hub-name>:<port> {
-	bind <netbird-ip>
+	bind {$NETBIRD_IP}
 	tls <zertifikat.crt> <schluessel.key>
 	reverse_proxy 127.0.0.1:7373
 }
 ```
 
-Der Dienst startet erst, wenn `wt0` eine Adresse hat: das Startskript liest sie mit
-`ip -4 -o addr show dev wt0`, bricht sonst ab, und `Restart=` versucht es erneut.
-Zertifikat und Erneuerung (DNS-01, täglicher Timer) gehören zusammen in einen
-Ordner unter `~/.local/share`; der Schlüssel und das Token für DNS-01 stehen nie
-im Repo. Der DNS-Eintrag des Namens zeigt auf die NetBird-Adresse, ohne Proxy.
+**Der `Host`-Kopf muss unverändert durchgehen.** Die Status-Abfrage der PWA
+(„Passkey registriert?“) ist ein GET ohne `Origin`-Kopf; der Hub erkennt den
+Zugangsweg dann am `Host`. Caddy und `tailscale serve` reichen ihn standardmäßig
+durch — keine `header_up`-Zeile für `Host` setzen. Ein Proxy, der ihn
+umschreibt, macht die Passkey-Zeile zu „nicht konfiguriert“ (403).
+
+Startskript und Erneuerung als Systemd-User-Dienste (`<ordner>` liegt unter
+`~/.local/share`, `<proxy-name>` ist ein frei gewählter Name). Der Dienst startet
+erst, wenn `wt0` eine Adresse hat: Das Skript liest sie mit `ip -4 -o addr show
+dev wt0`, bricht sonst ab, und `Restart=` versucht es erneut. Die Adresse geht
+als `{$NETBIRD_IP}` an `bind` — Caddy setzt Umgebungsvariablen beim Laden der
+Datei ein, deshalb steht im Skript kein `bind` mit fester Adresse.
+
+```bash
+#!/usr/bin/env bash
+# <ordner>/proxy-start.sh
+set -euo pipefail
+NETBIRD_IP="$(ip -4 -o addr show dev wt0 | awk '{print $4}' | cut -d/ -f1 | head -n 1)"
+[ -n "$NETBIRD_IP" ] || { echo "wt0 hat keine IPv4-Adresse" >&2; exit 1; }
+export NETBIRD_IP
+exec <caddy> run --config <ordner>/Caddyfile --adapter caddyfile
+```
+
+```ini
+# ~/.config/systemd/user/<proxy-name>.service
+[Service]
+ExecStart=<ordner>/proxy-start.sh
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=default.target
+```
+
+Caddy liest Zertifikat und Schlüssel nur beim Start: Die Erneuerung (DNS-01)
+läuft als täglicher Timer, und das Erneuerungs-Skript startet den Proxy-Dienst
+neu, wenn sich das Zertifikat geändert hat. Zertifikat, Skript und Timer liegen
+zusammen in `<ordner>`; der Schlüssel und das Token für DNS-01 stehen nie im
+Repo. Der DNS-Eintrag des Namens zeigt auf die NetBird-Adresse, ohne Proxy.
+
+```ini
+# ~/.config/systemd/user/<proxy-name>-cert.service
+[Service]
+Type=oneshot
+ExecStart=<ordner>/zertifikat-erneuern.sh
+```
+
+```ini
+# ~/.config/systemd/user/<proxy-name>-cert.timer
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
 
 ## 2 · NetBird-Policy
 
