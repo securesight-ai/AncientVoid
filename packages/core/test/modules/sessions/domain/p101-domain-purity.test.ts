@@ -2,14 +2,14 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { BudgetGuard } from "../../../../src/modules/sessions/domain/budget-guard.ts";
-import type { Clock } from "../../../../src/modules/sessions/domain/clock.ts";
-import { SessionQueue, type SessionQueueStore, type QueuedPrompt } from "../../../../src/modules/sessions/domain/session-queue.ts";
-import { limitWindow } from "../../../../src/modules/sessions/domain/session-state.ts";
-import type { LiveSession } from "../../../../src/modules/sessions/domain/session-state.ts";
+import { BudgetGuard } from "../../../../../../apps/hub/src/features/sessions/domain/budget-guard.ts";
+import type { Clock } from "../../../../../../apps/hub/src/features/sessions/domain/clock.ts";
+import { SessionQueue, type SessionQueueStore, type QueuedPrompt } from "../../../../../../apps/hub/src/features/sessions/domain/session-queue.ts";
+import { limitWindow } from "../../../../../../apps/hub/src/features/sessions/domain/session-state.ts";
+import type { LiveSession } from "../../../../../../apps/hub/src/features/sessions/domain/session-state.ts";
 import type { NormalizedEvent, SessionRecord } from "@ancientvoid/contracts";
 
-const domainDir = fileURLToPath(new URL("../../../../src/modules/sessions/domain/", import.meta.url));
+const domainDir = fileURLToPath(new URL("../../../../../../apps/hub/src/features/sessions/domain/", import.meta.url));
 
 describe("T101.18 sessions domain purity", () => {
   it("domain/ enthält kein node:*-Import", async () => {
