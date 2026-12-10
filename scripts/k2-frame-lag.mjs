@@ -38,8 +38,8 @@ const LAG_BUDGET_MS = 200;
 
 const { SessionManager, AdapterRegistry, HubDatabase, OperationStore } = await import(
   join(repoRoot, "packages/core/src/index.ts")
-const { EventStore } = await import("../apps/hub/src/features/sessions/infrastructure/eventstore.ts");
 );
+const { EventStore } = await import("../apps/hub/src/features/sessions/infrastructure/eventstore.ts");
 const { ProcessRunner } = await import(join(repoRoot, "packages/workers/src/process.ts"));
 const { createAdapter } = await import(join(repoRoot, "packages/adapters/dummy/src/index.ts"));
 const { createHubApp } = await import(join(repoRoot, "apps/hub/src/index.ts"));
