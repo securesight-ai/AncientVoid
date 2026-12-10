@@ -397,6 +397,17 @@ describe("workflow routing and permissions", () => {
     expect(rest).toEqual(["*", "*", "*", "*"]);
     expect(Number(takt[2])).toBeLessThanOrEqual(15);
   });
+  it("retries the system tools install once in every job that installs them (BUG-0373)", () => {
+    // APT on the runner sometimes fails with exit code 100 before any test ran (PR #1009, nightly 48619815470).
+    for (const name of ["ci", "nightly"]) {
+      const steps = Object.values(workflow(name).jobs).flatMap((job) => job.steps ?? []).filter((step) => step.name === "System-Werkzeuge");
+      expect(steps.length, name).toBeGreaterThan(0);
+      for (const step of steps) {
+        // Definition, erster Versuch, einmaliger Neuversuch.
+        expect(step.run.match(/install_system_tools/g), `${name}: Schritt ohne Wiederholung`).toHaveLength(3);
+      }
+    }
+  });
   it("keeps full-suite code read-only and reports sync errors from trusted code", () => {
     const full = workflow("nightly");
     expect(full.permissions).toEqual({ contents: "read" });
