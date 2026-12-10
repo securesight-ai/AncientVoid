@@ -28,6 +28,7 @@ import { wireVault } from "./vault.ts";
 import { wirePush } from "./push.ts";
 import { wireApprovals, wirePermissionBridge } from "./approvals.ts";
 import { wireBrowserService } from "./browser.ts";
+import { wireDeviceService } from "./devices.ts";
 import { wireAiMetricsSampler } from "./aimetrics.ts";
 import { wireReviews } from "./reviews.ts";
 import { wireIdentity } from "./identity.ts";
@@ -43,7 +44,6 @@ import {
   createJsonLogger,
   FabricService,
   InMemoryMetrics,
-  DeviceService,
   loadConfig,
   loadReportingSinks,
 } from "@ancientvoid/core";
@@ -268,21 +268,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
 
   // EPIC-P42 / ADR-0067: Android-Testgeräte. AV-eigene Emulatoren laufen mit Ownership-Marker und überleben einen
   // Hub-Neustart (Adoption nur mit belegtem Eigentum); ohne SDK/KVM meldet der Dienst ehrlich „nicht verfügbar“.
-  const devices = new DeviceService({
-    dataDir,
-    ...(config.devices.sdkRoot ? { sdkRoot: config.devices.sdkRoot } : {}),
-    ...(config.devices.avdHome ? { avdHome: config.devices.avdHome } : {}),
-    ...(config.devices.kvmPath ? { kvmPath: config.devices.kvmPath } : {}),
-    avdAllowlist: config.devices.avdAllowlist,
-    maxEmulators: config.devices.maxEmulators,
-    ...(config.devices.setup.jdkUrl || config.devices.setup.toolsUrl || config.devices.setup.packages
-      ? { setup: { ...(config.devices.setup.jdkUrl ? { jdkUrl: config.devices.setup.jdkUrl } : {}), ...(config.devices.setup.toolsUrl ? { toolsUrl: config.devices.setup.toolsUrl } : {}), ...(config.devices.setup.packages ? { packages: config.devices.setup.packages } : {}) } }
-      : {}),
-    isActive: (id) => {
-      const rec = sessions.get(id);
-      return Boolean(rec) && !rec!.archived && !["stopped", "error"].includes(rec!.status);
-    },
-  });
+  const devices = wireDeviceService(config, dataDir, sessions);
 
   // EPIC-P83 T83.2 (ADR-0118): Team-Identität, Listener und Kopplungsdienst —
   // die Bindung liegt seit T106.23 in composition/team.ts.

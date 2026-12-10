@@ -56,7 +56,7 @@ import {
   parseAvdConfigIni,
   parsePngSize,
   parseWmSize
-} from "./adb.ts";
+} from "../domain/adb.ts";
 import { DeviceSetup, readConfiguredSdkRoot } from "./device-setup.ts";
 
 /**
@@ -66,8 +66,8 @@ import { DeviceSetup, readConfiguredSdkRoot } from "./device-setup.ts";
  * gebunden (veraltete Frames treffen nie den falschen Punkt). Frames/Logs/Bäume sind Bytes mit Grenzen, nie Events
  * (K5). Der Zustand faltet aus dem Journal (K7); Eingaben werden nach Neustart nie wiederholt.
  */
-export { DeviceError, maskDeviceLog, type DeviceErrorCode, type DeviceExec } from "./device-shared.ts";
-import { DeviceError, maskDeviceLog, type DeviceExec } from "./device-shared.ts";
+import { DeviceError, maskDeviceLog } from "../domain/errors.ts";
+import type { DeviceExec } from "../application/ports.ts";
 
 const MAX_BUFFER = 16 * 1024 * 1024;
 

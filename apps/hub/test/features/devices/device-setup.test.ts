@@ -3,8 +3,10 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { DeviceError } from "@ancientvoid/core";
-import { DeviceService, DeviceSetup, readConfiguredSdkRoot, type DeviceExec } from "@ancientvoid/core";
+import type { DeviceError } from "../../../src/features/devices/domain/errors.ts";
+import type { DeviceExec } from "../../../src/features/devices/application/ports.ts";
+import { DeviceService } from "../../../src/features/devices/infrastructure/device-service.ts";
+import { DeviceSetup, readConfiguredSdkRoot } from "../../../src/features/devices/infrastructure/device-setup.ts";
 import { DEVICE_DEFAULT_IMAGE, DEVICE_DEFAULT_PROFILE } from "@ancientvoid/contracts";
 
 /** In-App-Setup (2026-11-24): Phasen, fail loud, busy, K7-Wiederanlauf, AVD-Anlage. Kein Netz, kein echtes SDK. */

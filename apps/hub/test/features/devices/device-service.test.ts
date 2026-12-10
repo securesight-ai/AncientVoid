@@ -3,7 +3,9 @@ import { mkdir, mkdtemp, rm, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { DeviceError, DeviceService, type DeviceExec } from "@ancientvoid/core";
+import { DeviceError } from "../../../src/features/devices/domain/errors.ts";
+import type { DeviceExec } from "../../../src/features/devices/application/ports.ts";
+import { DeviceService } from "../../../src/features/devices/infrastructure/device-service.ts";
 import { DEVICE_OWNERSHIP_ENV } from "@ancientvoid/contracts";
 
 /** EPIC-P42 (ADR-0067): Device-Dienst mit Ausführungsnähe — Eigentum, Lease/Generation, Geometrie-Drift,

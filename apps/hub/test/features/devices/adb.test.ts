@@ -15,7 +15,7 @@ import {
   parseAvdConfigIni,
   parsePngSize,
   parseWmSize,
-} from "@ancientvoid/core";
+} from "../../../src/features/devices/domain/adb.ts";
 
 /** EPIC-P42 (ADR-0067): adb-Parser und argv-Vorlagen. Parser-Port nach Review von stablyai/orca
  * (Commit bdeb388d, MIT) — hier mit eigenen Negativfällen: unbekannte Zustände bleiben sichtbar. */

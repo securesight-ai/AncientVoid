@@ -4,7 +4,7 @@
   "source": "vitest-JUnit eines vollen Laufs (node scripts/gen-slow-tests.mjs <junit.xml>)",
   "files": [
     {
-      "file": "packages/core/test/modules/devices/device-service.test.ts",
+      "file": "apps/hub/test/features/devices/device-service.test.ts",
       "seconds": 37.4
     },
     {
