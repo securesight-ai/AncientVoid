@@ -14,8 +14,10 @@ import { registerProjectCreateRoute } from "./presentation/project-create.routes
 import { registerWorkspaceRoutes } from "./presentation/workspace.routes.ts";
 import type { RouteContext } from "../../route-context.ts";
 
-/** Teil 1 braucht noch keine Ports — leeres Objekt hält D4 (ein Parameter). */
-export interface WorkspaceDeps {}
+/** Teil 1 braucht noch keine Ports — Marker hält D4 (kein leeres Interface). */
+export interface WorkspaceDeps {
+  readonly phase: "projects";
+}
 
 export interface WorkspaceFeature {
   api: WorkspaceProjectsApi;

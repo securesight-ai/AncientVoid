@@ -6,7 +6,7 @@ import { createWorkspaceFeature, type WorkspaceFeature, type WorkspaceProjectsAp
 
 /** Composition Root: Teil 1 ohne Ports. */
 export function wireWorkspace(): WorkspaceFeature {
-  return createWorkspaceFeature({});
+  return createWorkspaceFeature({ phase: "projects" });
 }
 
 /** Kurzform: gebundene Projekt-API (Pfadprüfung, Discovery, Anlegen). */
