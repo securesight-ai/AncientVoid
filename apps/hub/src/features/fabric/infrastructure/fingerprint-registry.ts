@@ -14,6 +14,15 @@ import {
   type RecoveryLease as RecoveryLeaseT,
   type VerificationGate,
 } from "@ancientvoid/contracts";
+import type { FabricHash } from "../application/ports.ts";
+
+/** Standard-Hash über node:crypto — Composition kann später einen anderen Hafen reichen. */
+const defaultFabricHash: FabricHash = {
+  digest(value: unknown): `sha256:${string}` {
+    const payload = JSON.stringify(value);
+    return `sha256:${createHash("sha256").update(payload, "utf8").digest("hex")}`;
+  },
+};
 
 /**
  * EPIC-P96 T96.10a: Fingerprint-v2-Registry + Recovery-Entscheidungen.
@@ -65,9 +74,8 @@ export interface ObserveFingerprintResult {
   notify: boolean;
 }
 
-function digestOf(parts: unknown): `sha256:${string}` {
-  const payload = JSON.stringify(parts);
-  return `sha256:${createHash("sha256").update(payload, "utf8").digest("hex")}`;
+function digestOf(parts: unknown, hash: FabricHash = defaultFabricHash): `sha256:${string}` {
+  return hash.digest(parts);
 }
 
 /** Volatile Reste aus Fehlertexten entfernen (Timestamps, UUIDs, absolute Pfade). */

@@ -12,7 +12,7 @@ import { pathToFileURL } from "node:url";
 import {
   readFactoryHarnessFiles,
   writeFactoryHarnessFiles,
-} from "@ancientvoid/core";
+} from "../apps/hub/src/features/fabric/infrastructure/harness-emission-fs.ts";
 
 function usage(code = 2) {
   console.error(

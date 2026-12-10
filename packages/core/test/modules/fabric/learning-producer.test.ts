@@ -9,13 +9,13 @@ import {
   RecoveryDecision,
 } from "@ancientvoid/contracts";
 import {
-  buildFailureFingerprint,
   buildLearningCurateFeed,
   curateLessonsFromFeed,
   evaluateLearningApply,
   produceLearningLesson,
   toSkillCurateLesson,
 } from "../../../src/modules/fabric/index.ts";
+import { buildFailureFingerprint } from "../../../../../apps/hub/src/features/fabric/infrastructure/fingerprint-registry.ts";
 
 const sha = (n = 1) => n.toString(16).padStart(40, "0");
 const digest = (n = 1) => `sha256:${n.toString(16).padStart(64, "0")}`;

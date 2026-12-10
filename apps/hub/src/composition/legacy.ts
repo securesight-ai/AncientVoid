@@ -41,11 +41,11 @@ import {
   HubDatabase,
   acquireHubPidLock,
   createJsonLogger,
-  FabricService,
   InMemoryMetrics,
   loadConfig,
   loadReportingSinks,
 } from "@ancientvoid/core";
+import { wireFabric } from "./fabric.ts";
 import { MainSyncScheduler, MainSyncSettingsService, WorktreeManager } from "./workspace.ts";
 import { wireIssues } from "./issues.ts";
 import { TmuxRunner, ProcessRunner } from "@ancientvoid/workers";
@@ -145,7 +145,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // EPIC-P91 (ADR-0129): Bremsen der Dark Factory; die Config wird bei jeder Frage frisch gelesen.
   // `sessions` entsteht weiter unten — gefragt wird erst zur Laufzeit.
   // EPIC-P96 T96.11: Fabric-Projektzustand (Observability CLI/UI).
-  const fabric = new FabricService(resolve(dataDir, "fabric"));
+  const fabric = wireFabric({ dataDir });
   const darkFactory = wireDarkFactory({
     dataDir,
     configPath,

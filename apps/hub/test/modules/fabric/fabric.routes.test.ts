@@ -17,6 +17,7 @@ import { operationOf } from "../../../src/platform/policy.ts";
 import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { FabricProjectStore } from "../../../src/features/fabric/infrastructure/store.ts";
 
 
 const sha = (n = 1) => n.toString(16).padStart(40, "0");
@@ -62,7 +63,7 @@ describe("EPIC-P96 T96.11: Fabric HTTP Observability", () => {
     ] as const) {
       auth[name] = { authorization: `Bearer ${tokens.issue(label).token}` };
     }
-    fabric = new FabricService(join(dir, "fabric"));
+    fabric = new FabricService(new FabricProjectStore(join(dir, "fabric")));
     fabric.put(
       createFabricProjectRecord({
         project: ProjectSpec.parse({

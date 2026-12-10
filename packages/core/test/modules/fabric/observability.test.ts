@@ -16,6 +16,7 @@ import {
   reconcileFabricProject,
   toFabricProjectSummary,
 } from "../../../src/modules/fabric/index.ts";
+import { FabricProjectStore } from "../../../../../apps/hub/src/features/fabric/infrastructure/store.ts";
 
 const sha = (n = 1) => n.toString(16).padStart(40, "0");
 const at = (sec = 0) => new Date(Date.UTC(2026, 11, 2, 3, 0, sec)).toISOString();
@@ -186,7 +187,7 @@ describe("EPIC-P96 T96.11: Observability / Stop-Resume (AC-P96-7/11 Q23)", () =>
   it("FabricService list/stop/resume/cancel persistiert (K7)", () => {
     const dir = mkdtempSync(join(tmpdir(), "fabric-obs-"));
     dirs.push(dir);
-    const service = new FabricService(dir);
+    const service = new FabricService(new FabricProjectStore(dir));
     service.put(twoNodeRecord());
     expect(service.list()).toHaveLength(1);
     const stopped = service.stop("project-demo", at(5));
@@ -201,7 +202,7 @@ describe("EPIC-P96 T96.11: Observability / Stop-Resume (AC-P96-7/11 Q23)", () =>
       expect(cancelled.view.phase).toBe("cancelled");
       expect(cancelled.view.blockers.some((b) => b.code === "cancelled")).toBe(true);
     }
-    const reopened = new FabricService(dir);
+    const reopened = new FabricService(new FabricProjectStore(dir));
     expect(reopened.view("project-demo")?.phase).toBe("cancelled");
   });
 });

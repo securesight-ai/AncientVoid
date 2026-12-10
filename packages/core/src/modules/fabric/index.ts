@@ -1,4 +1,8 @@
-/** Public API of this module (ADR-0020). Other modules import only from here. */
+/** Public API of this module (ADR-0020). Other modules import only from here.
+ * T106.54: infrastructure liegt unter features/fabric/infrastructure/ und wird
+ * nicht mehr über diesen Barrel re-exportiert (verdrahtung-nur-in-composition).
+ * Qualification-Treiber → apps/hub/test/features/fabric/support/.
+ */
 export {
   buildSingleFactoryPlan,
   toFabricId,
@@ -45,8 +49,6 @@ export {
   type LeaseFenceResult,
   type OutboxEnqueueResult,
 } from "../../../../../apps/hub/src/features/fabric/domain/project-runtime.ts";
-
-export { FabricProjectStore } from "./store.ts";
 
 export {
   reconcileFabricProject,
@@ -118,19 +120,10 @@ export {
 } from "../../../../../apps/hub/src/features/fabric/domain/shadow.ts";
 
 export {
-  FabricFingerprintRegistry,
-  acquireRecoveryLease,
-  buildFailureFingerprint,
-  computeExactDigest,
-  computeGroupingDigest,
-  fingerprintSkipsMandatoryGates,
-  normalizeFailureText,
-  requiredGatesAfterFingerprint,
-  requiresReverification,
-  type FingerprintSeed,
-  type ObserveFingerprintInput,
-  type ObserveFingerprintResult,
-} from "./fingerprint-registry.ts";
+  assertBuilderWorkspaceIsolation,
+  type BuilderIsolationCheckInput,
+  type BuilderIsolationCheckResult,
+} from "../../../../../apps/hub/src/features/fabric/domain/builder-isolation.ts";
 
 export {
   buildFabricProjectView,
@@ -161,26 +154,6 @@ export {
 } from "../../../../../apps/hub/src/features/fabric/application/service.ts";
 
 export { normalizeFabricProjectRecord } from "../../../../../apps/hub/src/features/fabric/domain/project-runtime.ts";
-
-export {
-  SPIKE_ENTIRE_0135_HARNESS_ROWS,
-  assertBuilderWorkspaceIsolation,
-  assessMergeLineage,
-  buildHarnessMatrixReport,
-  chooseIsolationMode,
-  evaluateBaseOracle,
-  measureLocalMergeParents,
-  probeGitIsolation,
-  recommendMergeStrategy,
-  spikeFindings,
-  type BuilderIsolationCheckInput,
-  type BuilderIsolationCheckResult,
-  type ChooseIsolationInput,
-  type EvaluateBaseOracleInput,
-  type GitIsolationProbeResult,
-  type HarnessProbeRow,
-  type AssessMergeLineageInput,
-} from "./isolation-spike.ts";
 
 export {
   cleanBuilderIsolation,
@@ -216,27 +189,3 @@ export {
   type HookEgressCheckInput,
   type QualifyHarnessInput,
 } from "../../../../../apps/hub/src/features/fabric/application/harness-hooks.ts";
-
-export {
-  fabricEvidenceAttemptDir,
-  readFactoryHarnessFiles,
-  writeFactoryHarnessFiles,
-  type HarnessEmissionPayloads,
-  type ReadFactoryHarnessFilesResult,
-  type WriteFactoryHarnessFilesInput,
-  type WriteFactoryHarnessFilesResult,
-} from "./harness-emission-fs.ts";
-
-export {
-  formatQualificationE2EReportMarkdown,
-  runQualificationE2E,
-  type RunQualificationE2EInput,
-} from "./qualification-e2e.ts";
-
-export {
-  QualificationWorkspace,
-  contentDigest,
-  isSyntheticGitSha,
-  type CreateQualificationFixtureInput,
-  type QualificationFixtureMode,
-} from "./qualification-fixture.ts";

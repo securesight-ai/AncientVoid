@@ -20,7 +20,7 @@ import {
 import {
   assertBuilderWorkspaceIsolation,
   type BuilderIsolationCheckInput,
-} from "../../../../../../packages/core/src/modules/fabric/isolation-spike.ts";
+} from "../domain/builder-isolation.ts";
 import { isTrustedRunner } from "../domain/trusted-runner.ts";
 
 /**
