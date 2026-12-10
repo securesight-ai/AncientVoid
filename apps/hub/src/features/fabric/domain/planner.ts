@@ -25,7 +25,7 @@ export interface ApplyPlanPatchOptions {
   at: string;
 }
 
-export interface ApplyPlanPatchOk {
+interface ApplyPlanPatchOk {
   ok: true;
   record: FabricProjectRecord;
   planRevision: number;
@@ -104,7 +104,7 @@ export function applyValidatedPlanPatch(
 }
 
 /** Nur validieren, ohne Apply (für Shadow/Preview). */
-export function previewPlanPatch(
+function previewPlanPatch(
   record: FabricProjectRecord,
   rawPatch: unknown,
   ctx: PlanPatchValidationContext,

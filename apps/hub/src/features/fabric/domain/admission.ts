@@ -22,7 +22,7 @@ import { intersectOwnership, pathCoveredBy } from "./ownership.ts";
  * Revocation/Not-Aus wird vor Außenwirkung frisch geprüft (`mayAct`).
  */
 
-export type AdmitChildRole = ChildGrantT["role"];
+type AdmitChildRole = ChildGrantT["role"];
 
 export interface AdmitChildInput {
   root: RootProjectGrant;

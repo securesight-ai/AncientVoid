@@ -19,7 +19,6 @@ import { registerSwarmRoutes } from "./features/swarm/presentation/swarm.routes.
 import { registerTeamPairingRoutes } from "./features/team/presentation/team.routes.ts";
 import { registerLoopsRoutes } from "./features/loops/presentation/loops.routes.ts";
 import { registerFactoryRoutes } from "./features/factory/presentation/factory.routes.ts";
-import { registerFabricRoutes } from "./features/fabric/presentation/fabric.routes.ts";
 import { registerCommandRoutes } from "./features/commands/presentation/commands.routes.ts";
 import { registerKnowledgeRoutes } from "./features/knowledge/presentation/knowledge.routes.ts";
 import { registerScanRoutes } from "./features/scan/presentation/scan.routes.ts";
@@ -52,7 +51,7 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps, workspace:
     isProjectPathAllowed: workspace.isProjectPathAllowed,
     ensureProjectDir: workspace.ensureProjectDir,
   });
-  registerFabricRoutes(app, ctx);
+  // EPIC-P106 T106.55: Fabric-Routen über wireFabric in app.ts (kein RouteDeps.fabric).
   registerCommandRoutes(app, ctx, { commands: deps.commands, ...(deps.assistantModel ? { model: deps.assistantModel } : {}) });
   registerReviewsRoutes(app, ctx);
   registerForgeRoutes(app, ctx, forgeGit);

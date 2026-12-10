@@ -3,7 +3,7 @@ import {
   buildSingleFactoryPlan,
   toFabricId,
   toReqId,
-} from "../../../src/modules/fabric/index.ts";
+} from "../../../src/features/fabric/domain/single-factory.ts";
 
 const sha = (n = 1) => n.toString(16).padStart(40, "0");
 

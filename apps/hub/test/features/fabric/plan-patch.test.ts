@@ -6,14 +6,18 @@ import {
   TaskSpec,
 } from "@ancientvoid/contracts";
 import {
-  applyValidatedPlanPatch,
-  createFabricProjectRecord,
-  FabricPlannerAdapter,
-  FabricProjectRuntime,
   invalidateEvidenceTransitive,
-  validatePlanPatch,
   type FabricEvidenceRef,
-} from "../../../src/modules/fabric/index.ts";
+} from "../../../src/features/fabric/domain/evidence-index.ts";
+import { validatePlanPatch } from "../../../src/features/fabric/domain/plan-patch-validator.ts";
+import {
+  applyValidatedPlanPatch,
+  FabricPlannerAdapter,
+} from "../../../src/features/fabric/domain/planner.ts";
+import {
+  createFabricProjectRecord,
+  FabricProjectRuntime,
+} from "../../../src/features/fabric/domain/project-runtime.ts";
 
 const sha = (n = 1) => n.toString(16).padStart(40, "0");
 const at = (sec = 0) => new Date(Date.UTC(2026, 11, 2, 3, 0, sec)).toISOString();

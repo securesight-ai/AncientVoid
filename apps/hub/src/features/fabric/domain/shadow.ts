@@ -47,7 +47,7 @@ export function migrateLegacyDarkMerge(input: {
   return "auto";
 }
 
-export function buildShadowWatch(input: {
+function buildShadowWatch(input: {
   projectId: string;
   startedAt: string;
   watchMinutes: number;
@@ -63,7 +63,7 @@ export function buildShadowWatch(input: {
   });
 }
 
-export function isShadowWatchComplete(watch: ShadowWatchT, nowIso: string): boolean {
+function isShadowWatchComplete(watch: ShadowWatchT, nowIso: string): boolean {
   if (watch.complete) return true;
   return Date.parse(nowIso) >= Date.parse(watch.watchUntil);
 }

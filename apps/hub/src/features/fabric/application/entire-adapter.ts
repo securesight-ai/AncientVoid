@@ -26,7 +26,7 @@ export { provenanceValidationToReleaseCode } from "../domain/provenance-codes.ts
  * Kandidaten-Harnesses: shared mit T96.13b Harness-Hooks.
  */
 
-export type EntireCliRunner = (
+type EntireCliRunner = (
   args: readonly string[],
   opts?: { timeoutMs?: number },
 ) => Promise<
@@ -96,7 +96,7 @@ export interface EntireCleanupInput {
 }
 
 /** Erwarteter Broker-Kontext — Worker-Vorschlag muss exakt passen (Q24). */
-export interface ProvenanceExpectedContext {
+interface ProvenanceExpectedContext {
   repoId: string;
   projectId: string;
   factoryId: string;

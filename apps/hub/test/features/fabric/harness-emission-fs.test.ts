@@ -13,7 +13,7 @@ import {
   fabricEvidenceAttemptDir,
   readFactoryHarnessFiles,
   writeFactoryHarnessFiles,
-} from "../../../../../apps/hub/src/features/fabric/infrastructure/harness-emission-fs.ts";
+} from "../../../src/features/fabric/infrastructure/harness-emission-fs.ts";
 
 const at = "2026-12-02T06:00:00.000Z";
 const sha = (n = 1) => n.toString(16).padStart(40, "0");

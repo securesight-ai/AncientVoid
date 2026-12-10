@@ -1,9 +1,7 @@
 import { join } from "node:path";
 import { test, expect } from "../support/fixtures.ts";
-import {
-  createFabricProjectRecord,
-  FabricService,
-} from "@ancientvoid/core";
+import { createFabricProjectRecord } from "../../apps/hub/src/features/fabric/domain/project-runtime.ts";
+import { FabricService } from "../../apps/hub/src/features/fabric/application/service.ts";
 import { FABRIC_SCHEMA_VERSION, FactoryContract, ProjectSpec, TaskSpec } from "@ancientvoid/contracts";
 import { FabricProjectStore } from "../../apps/hub/src/features/fabric/infrastructure/store.ts";
 

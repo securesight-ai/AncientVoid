@@ -1,13 +1,14 @@
 /**
- * EPIC-P106 T106.26 — Composition-Bindung für dark-factory (ADR-0146): die Ports `fabric` und
- * Config zeigen auf core (beide Module liegen dort noch), `entire` auf das Hub-Feature.
- * `@ancientvoid/core` steht hier und nur hier als Wert.
+ * EPIC-P106 T106.26 / T106.55 — Composition-Bindung für dark-factory (ADR-0146): Port `fabric`
+ * zeigt auf features/fabric (domain), Config-Schema auf core, `entire` auf das Hub-Feature.
  */
 import { resolve } from "node:path";
-import { DarkFactoryConfig, buildSingleFactoryPlan, migrateLegacyDarkMerge, shadowAllowsMerge } from "@ancientvoid/core";
+import { DarkFactoryConfig } from "@ancientvoid/core";
 import { DarkFactory as DarkFactoryService, type DarkFactoryDeps } from "../features/dark-factory/application/factory.ts";
 import type { DarkConfigSchema, DarkFabric } from "../features/dark-factory/application/ports.ts";
 import { darkTrails } from "../features/dark-factory/application/trails.ts";
+import { buildSingleFactoryPlan } from "../features/fabric/domain/single-factory.ts";
+import { migrateLegacyDarkMerge, shadowAllowsMerge } from "../features/fabric/domain/shadow.ts";
 import { wireEntire } from "./entire.ts";
 
 const fabric: DarkFabric = { buildSingleFactoryPlan, migrateLegacyDarkMerge, shadowAllowsMerge };

@@ -33,7 +33,7 @@ export interface PlanPatchValidationContext {
   evidence?: readonly FabricEvidenceRef[];
 }
 
-export type PlanPatchRejectCode =
+type PlanPatchRejectCode =
   | "schema"
   | "cas"
   | "terminal"
@@ -49,7 +49,7 @@ export type PlanPatchRejectCode =
   | "merge_invalid"
   | "dependency";
 
-export interface PlanPatchValidationOk {
+interface PlanPatchValidationOk {
   ok: true;
   patch: PlanPatchT;
   projected: FabricProjectRecord;
@@ -59,7 +59,7 @@ export interface PlanPatchValidationOk {
   invalidateEvidenceIds: string[];
 }
 
-export interface PlanPatchValidationErr {
+interface PlanPatchValidationErr {
   ok: false;
   code: PlanPatchRejectCode;
   reason: string;
@@ -535,7 +535,7 @@ function applyPatchMut(
 }
 
 /** Projiziert einen Patch ohne Seiteneffekte (für Validator und Planner). */
-export function projectPlanPatch(
+function projectPlanPatch(
   record: FabricProjectRecord,
   patch: PlanPatchT,
 ): PlanPatchValidationErr | { projected: FabricProjectRecord; affectedFactoryIds: string[]; affectedTaskIds: string[] } {

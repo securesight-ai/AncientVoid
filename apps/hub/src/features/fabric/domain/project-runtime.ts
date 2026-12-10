@@ -24,12 +24,12 @@ import {
  * Persistenz über FabricProjectStore; Reconciler tickt ohne LLM.
  */
 
-export interface FabricFactoryNode {
+interface FabricFactoryNode {
   contract: FactoryContract;
   status: FabricFactoryStatus;
 }
 
-export interface FabricTaskNode {
+interface FabricTaskNode {
   spec: TaskSpec;
   status: FabricTaskStatus;
   leaseId: string | null;
