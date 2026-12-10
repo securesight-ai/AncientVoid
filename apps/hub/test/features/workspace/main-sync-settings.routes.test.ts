@@ -5,12 +5,13 @@ import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { MAIN_SYNC_DEFAULTS } from "@ancientvoid/contracts";
 import type { SessionManager } from "@ancientvoid/core";
-import { EventStore, HubDatabase, MainSyncSettingsService, SettingsStore, AdapterRegistry } from "@ancientvoid/core";
+import { EventStore, HubDatabase, SettingsStore, AdapterRegistry } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { MainSyncSettingsService } from "../../../src/features/workspace/index.ts";
 
 
 /** EPIC-P67 T67.3: GET/PUT /api/settings/main-sync — Speicher, Validierung, Policy (ADR-0088 §5). */

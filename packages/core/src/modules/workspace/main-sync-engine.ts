@@ -28,11 +28,9 @@ export type MainSyncApplyOutcome =
 export const MAIN_SYNC_MERGE_MESSAGE = ". a worktree: origin/main eingemischt";
 
 /**
- * EPIC-P67 / ADR-0088 T67.4: Sync-Engine — messen, probelaufen, anwenden,
- * in dieser Reihenfolge. Reines Git, keine Events (der SessionManager
- * journalt). Das Anwenden bricht bei jedem Fehler sofort ab
- * (`git merge --abort`) und lässt den Worktree unverändert — Hash-Gleichheit
- * nach Abbruch ist Testkriterium (AC-P67-7).
+ * EPIC-P67 / ADR-0088 T67.4: Sync-Engine — Kopie bis PR3 für Kern-Tests
+ * (session-manager Support darf Feature-infrastructure nicht importieren).
+ * Canonical: apps/hub/src/features/workspace/infrastructure/main-sync-engine.ts.
  */
 export class MainSyncEngine {
   private readonly now: () => Date;

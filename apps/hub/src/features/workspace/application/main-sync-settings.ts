@@ -6,12 +6,9 @@ import {
   resolveMainSyncSettings,
   type MainSyncReadFallback,
 } from "@ancientvoid/contracts";
+import type { MainSyncKV } from "./ports.ts";
 
-/** Minimaler KV-Zugriff, wie ihn SettingsStore auf der config-Tabelle bereitstellt. */
-export interface MainSyncKV {
-  get(key: string): string | null;
-  set(key: string, value: string | null): void;
-}
+export type { MainSyncKV } from "./ports.ts";
 
 const KEY_GLOBAL = "mainSync.global";
 const KEY_PROJECTS = "mainSync.projects";

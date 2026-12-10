@@ -22,25 +22,23 @@ import {
   classifyFetchError,
   foldWorkspaceState,
   gateManifest,
-  MainSyncEngine,
   ManifestApprovalStore,
   originRemoteUrl,
   resolveMainBranch,
   resolveManifest,
   fetchMainBranch,
+  MainSyncEngine,
   SessionManager,
   ServiceSupervisor,
   WorkspaceRuntime,
   CheckoutLeaseStore,
-
-
-
   type EventStore,
   type HubDatabase,
   type OperationsJournal,
   type SessionCollaborators,
   type SessionManagerOptions
 } from "../../src/index.ts";
+
 import {
   notificationFor,
   notificationHorizonCutoff,
