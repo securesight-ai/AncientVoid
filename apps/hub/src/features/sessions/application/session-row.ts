@@ -1,12 +1,7 @@
 import { MetricCounters, SessionFocus, metricsState, type SessionRecord, type SessionMetricsState } from "@ancientvoid/contracts";
-/** DB-Griff — HubDatabase erfüllt das strukturell (bigint changes). */
-export interface SessionsDb {
-  prepare(sql: string): {
-    run(...params: unknown[]): { changes: number | bigint };
-    get(...params: unknown[]): unknown;
-    all(...params: unknown[]): unknown[];
-  };
-}
+import type { SessionsDb } from "./ports.ts";
+
+export type { SessionsDb } from "./ports.ts";
 
 
 /** Raw SQLite row shape (snake_case) for the sessions table. */

@@ -12,6 +12,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
+import { SqliteSessionRepository } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
 
 const args = process.argv.slice(2);
 const flag = (name, def) => {
@@ -34,7 +35,7 @@ const store = new EventStore(dir);
 const operations = new OperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
 const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE });
-const manager = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, events: store, adapters: registry, workers: new ProcessRunner() });
+const manager = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, repo: new SqliteSessionRepository(db), events: store, adapters: registry, workers: new ProcessRunner() });
 
 const counts = new Map();
 console.log(`K8 loadtest: ${SESSIONS} sessions × ${RATE} ev/s × ${SECONDS}s`);

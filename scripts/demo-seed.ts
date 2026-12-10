@@ -28,6 +28,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../apps/hub/src/app.ts";
 import { bindSessionsFeature } from "../apps/hub/src/composition/sessions.ts";
 import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
+import { SqliteSessionRepository } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
 
 /** BUG-0183: `apps/pwa/dist` ist das Bündel, das ein laufender Hub am Handy servt.
  * Der Guide baut sein eigenes (`dist-guide`) — wer trotzdem den Guide-Datenraum startet,
@@ -142,6 +143,7 @@ async function main() {
   const operations = new OperationStore(db);
   const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db, events, operations }),
                                         db: db,
+                                        repo: new SqliteSessionRepository(db),
                                         events,
                                         adapters: registry,
                                         workers: new ProcessRunner(),

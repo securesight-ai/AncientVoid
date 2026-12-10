@@ -1,15 +1,15 @@
 /**
- * EPIC-P101 T101.19 — SessionRepository über SQLite.
+ * EPIC-P101 T101.19 / P106 T106.63 — SessionRepository über SQLite.
+ * Composition reicht SessionsDb (HubDatabase); kein Platform-Import.
  */
 import type { SessionRecord } from "@ancientvoid/contracts";
-import type { HubDatabase } from "../../../platform/index.ts";
-import type { SessionRepository } from "../application/ports.ts";
-import { persistRecord, rowToRecord, type SessionRow } from "../session-row.ts";
+import type { SessionRepository, SessionsDb } from "../application/ports.ts";
+import { persistRecord, rowToRecord, type SessionRow } from "../application/session-row.ts";
 
 export class SqliteSessionRepository implements SessionRepository {
-  private readonly db: HubDatabase;
+  private readonly db: SessionsDb;
 
-  constructor(db: HubDatabase) {
+  constructor(db: SessionsDb) {
     this.db = db;
   }
 

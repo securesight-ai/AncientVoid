@@ -6,7 +6,7 @@
  */
 import { refuseSpec, refuseSteer } from "@ancientvoid/contracts";
 import {
-  type EventStore,
+  type EventLog,
   type HubDatabase,
   type OperationsJournal,
   type SessionCollaborators,
@@ -45,7 +45,8 @@ import { resolveSkillChain, withSkillChain } from "../features/skills/infrastruc
 export interface SessionCollaboratorBindings {
 
   db: HubDatabase;
-  events: EventStore;
+  /** T106.63: EventStore erfüllt EventLog; Klasse bleibt bis T106.65 in core/platform. */
+  events: EventLog;
   operations: OperationsJournal;
 }
 
