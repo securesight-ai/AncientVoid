@@ -6,7 +6,7 @@ import type { Adapter, NormalizedEvent } from "@ancientvoid/contracts";
 import { basicFeatures } from "@ancientvoid/contracts";
 import type { ResumableAdapter } from "../../../src/platform/index.ts";
 import { EventStore, HubDatabase, AdapterRegistry } from "../../../src/index.ts";
-import { buildHandoverPrompt, HANDOVER_PROMPT_MAX, redactSecrets } from "../../../src/modules/sessions/domain/handover.ts";
+import { buildHandoverPrompt, HANDOVER_PROMPT_MAX, redactSecrets } from "../../../../../apps/hub/src/features/sessions/domain/handover.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../support/session-manager.ts";
 

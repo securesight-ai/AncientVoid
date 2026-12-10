@@ -12,8 +12,8 @@ import type {
   WsStreamFrames,
 } from "@ancientvoid/contracts";
 import { EmittedStreamFrame as StreamFrameSchema } from "@ancientvoid/contracts";
-import type { NotificationDraft } from "./ports.ts";
-import type { LiveSession } from "../session-state.ts";
+import type { NotificationDraft } from "@ancientvoid/contracts";
+import type { LiveSession } from "../domain/session-state.ts";
 
 export interface SessionEventsHost {
   openStopped(sessionId: string): LiveSession | undefined;

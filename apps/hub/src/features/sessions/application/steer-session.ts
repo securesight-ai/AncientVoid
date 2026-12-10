@@ -3,8 +3,8 @@
  * steerQueue / inFlightInputs bleiben in einem Baustein (Host).
  */
 import type { Ack, SteerInput } from "@ancientvoid/contracts";
-import type { QueuedPrompt } from "../session-queue.ts";
-import type { SteerMeta } from "../session-state.ts";
+import type { QueuedPrompt } from "../domain/session-queue.ts";
+import type { SteerMeta } from "../domain/session-state.ts";
 
 export interface SteerSessionHost {
   steer(sessionId: string, input: SteerInput, actor?: string, meta?: SteerMeta): Promise<Ack>;

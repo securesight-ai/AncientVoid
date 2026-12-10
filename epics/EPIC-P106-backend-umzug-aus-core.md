@@ -427,7 +427,7 @@ Lauf dort mit „wartet auf Mensch“.
 - [x] **T106.52** Schnittplan `fabric` (9.166 Z., 16 Testdateien, 113 Tests): Dateien → Schicht, Ports, Aufteilung in die drei Teile unten; Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11 Beleg: https://github.com/securesight-ai/AncientVoid/pull/962 @e7cc674144fa38d610dfe8fd0514fc6d97015f58
 - [x] **T106.53** Umzug `fabric` Teil 1 laut Schnittplan (domain und application). · Deps=Mensch:M4-fabric freigegeben: Jan 09.12.2026 (im Auftrag von Jan durch Agent, Prüfung im PR) → AC-P106-6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/986 @181924cdaf188c6f5b35efb7b50ddcf552b69dbf
 - [x] **T106.54** Umzug `fabric` Teil 2 laut Schnittplan (infrastructure). → AC-P106-6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/993 @108127cc90083d275a081d75da41e2253243eb03
-- [ ] **T106.55** Umzug `fabric` Teil 3: presentation, Composition, Tests, Quelle löschen → `features/fabric`. · Umzug=fabric → AC-P106-5/6/7/8
+- [x] **T106.55** Umzug `fabric` Teil 3: presentation, Composition, Tests, Quelle löschen → `features/fabric`. · Umzug=fabric → AC-P106-5/6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/995 @8509d48644f5f489dfa2a5594ce25d3822f0349a
 - [x] **T106.73** Umzug `push` (202 Z., 2 Testdateien, 11 Prüfungen) → `features/push`; Häfen `PushDb`/`SettingsStore`/`ServerMessageRenderer`/`PushSender`, Versand-Näht in infrastructure, Composition `wirePush`. · Umzug=push → AC-P106-5/6/7/8 · Beleg: https://github.com/securesight-ai/AncientVoid/pull/855 @0544edc3b9ab702d6ec7ab847de00488984dd317
 
 ##### Die Kleinen unter 350 Zeilen (M3-Rest, nach T106.43 nachgezählt)
@@ -469,9 +469,9 @@ Lauf dort mit „wartet auf Mensch“.
 ### Stufe 4 — sessions
 
 - [x] **T106.59** Schnittplan `sessions` (7.191 Z., 45 Testdateien, 277 Tests): Zuordnung dessen, was heute schon in `packages/core/src/modules/sessions/{domain,application,infrastructure}` liegt; Use-Case-Gruppen nach P101 3.5; `EventStore` aus `core/platform`; Abbau der Kette `SessionManagerRuntime` → `SessionManagerWorkspace` → `SessionsService`. Abschnitt in `docs/core-umzug-schnittplaene.md`. → AC-P106-11 Beleg: https://github.com/securesight-ai/AncientVoid/pull/962 @e7cc674144fa38d610dfe8fd0514fc6d97015f58
-- [ ] **T106.60** sessions domain nach `features/sessions/domain` laut Schnittplan. · Deps=Mensch:M4-sessions freigegeben: Jan 09.12.2026 (im Auftrag von Jan durch Agent, Prüfung im PR) → AC-P106-6/7/8/9
-- [ ] **T106.61** sessions application, erste Gruppen: Abfragen, Lebenszyklus, Steuerung. → AC-P106-6/7/8/9
-- [ ] **T106.62** sessions application, übrige Gruppen: Freigaben, Arbeitsplatz, Ereignisse, Wiederherstellung. → AC-P106-6/7/8/9
+- [x] **T106.60** sessions domain nach `features/sessions/domain` laut Schnittplan. · Deps=Mensch:M4-sessions freigegeben: Jan 09.12.2026 (im Auftrag von Jan durch Agent, Prüfung im PR) → AC-P106-6/7/8/9 Beleg: https://github.com/securesight-ai/AncientVoid/pull/997 @ad3e049e579f537da8f421f903106461a0e469af
+- [x] **T106.61** sessions application, erste Gruppen: Abfragen, Lebenszyklus, Steuerung. → AC-P106-6/7/8/9 Beleg: https://github.com/securesight-ai/AncientVoid/pull/999 @6d1d54231c1a544876b8ef60e053307e370faecd
+- [x] **T106.62** sessions application, übrige Gruppen: Freigaben, Arbeitsplatz, Ereignisse, Wiederherstellung. → AC-P106-6/7/8/9 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1001 @7b136718048474caed58f46e4dea63b98cf175aa
 - [ ] **T106.63** sessions infrastructure: Repository, `EventStore`, Bindung von Workern und Adaptern. → AC-P106-6/7/8/9
 - [ ] **T106.64** Kette und Fassade auflösen, `session` und `sessionAuth` aus `RouteDeps` entfernen, Bindung nur in `composition/sessions.ts`, Tests verschieben, Quelle löschen. · Umzug=sessions → AC-P106-5/6/7/8/9
 

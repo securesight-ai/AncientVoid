@@ -284,8 +284,8 @@
     "lines": 945
   },
   {
-    "path": "packages/core/src/modules/sessions/session-manager-lifecycle.ts",
-    "lines": 1504
+    "path": "apps/hub/src/features/sessions/application/session-lifecycle-halt.ts",
+    "lines": 503
   },
   {
     "path": "packages/core/src/modules/sessions/session-manager-runtime.ts",

@@ -4,7 +4,7 @@
  * schwere Pfade laufen über den Host (Strangler, bis die Vererbungskette fällt).
  */
 import type { Ack, SessionRecord } from "@ancientvoid/contracts";
-import type { SessionCreateOptions } from "../session-state.ts";
+import type { SessionCreateOptions } from "../domain/session-state.ts";
 
 export interface SessionLifecycleHost {
   create(spec: unknown, actor?: string, options?: SessionCreateOptions): Promise<SessionRecord>;
