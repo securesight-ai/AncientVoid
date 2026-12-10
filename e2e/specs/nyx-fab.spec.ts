@@ -281,6 +281,8 @@ test.describe("Nyx-FAB (Speech-to-Text)", () => {
     const id = await hub.createSession({ adapter: "dummy" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     const fab = app.locator('[data-testid=nyx-fab]');
+    // Erst den Ausweg-Effekt rechnen lassen (nach dem ersten Farbantrag): sonst gibt es keinen alten Platz, der haengen bleiben koennte.
+    await app.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => setTimeout(() => requestAnimationFrame(() => done()), 0))));
     const box = (await fab.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(64);
     const cx = box.x + box.width / 2;
@@ -290,6 +292,10 @@ test.describe("Nyx-FAB (Speech-to-Text)", () => {
     // Abwaerts/waerts ziehen: der PC-Default sitzt unten links, nach links und unten ist
     // der Viewport-Rand (Klemme bei 0) — das haette nur die Klemme getestet, nicht das Ziehen.
     await app.mouse.move(cx + 250, cy - 150, { steps: 12 });
+    // Schon waehrend des Ziehens am Ziel (BUG-0363 Nachtrag): frueher sprang der Knopf erst beim Loslassen.
+    const mitte = (await fab.boundingBox())!;
+    expect(mitte.x).toBeGreaterThan(box.x + 150);
+    expect(mitte.y).toBeLessThan(box.y - 80);
     await app.mouse.up();
     const after = (await fab.boundingBox())!;
     expect(after.x).toBeGreaterThan(box.x + 150);

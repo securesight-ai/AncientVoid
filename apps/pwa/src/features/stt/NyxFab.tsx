@@ -43,7 +43,8 @@ export function NyxFab() {
   const halten = useRef<{ timer: ReturnType<typeof setTimeout>; ausgeloest: boolean } | null>(null);
   // BUG-0199: Ausweichplatz (wenn der FAB sonst ein Bedienelement zudecken wuerde) und ob
   // er ueberhaupt nicht zeigen kann. Die Nutzerposition `pos` bleibt davon unberuehrt.
-  const [ausweg, setAusweg] = useState<FabPos | null>(null);
+  // Der Ausweg zaehlt nur zu seiner Grundposition (BUG-0363 Nachtrag): dieser Effekt laeuft erst nach dem Farben.
+  const [ausweg, setAusweg] = useState<{ base: FabPos; pos: FabPos } | null>(null);
   const [verdeckt, setVerdeckt] = useState(false);
   // Wer selbst platziert hat (gemerkt oder gerade gezogen), dem wird nichts weggeschoben —
   // ausgewichen wird nur der automatisch gewaehlten Platzierung (BUG-0199).
@@ -148,7 +149,8 @@ export function NyxFab() {
       collect(); // frisch: beim Scrollen kommen neue Controls ins Bild
       const base = posRef.current;
       const fund = placeFabAvoiding(base, (r) => blockedAt(r, uiZoom()), frame.current.w, frame.current.h);
-      setAusweg((prev) => (prev?.x === fund.pos?.x && prev?.y === fund.pos?.y ? prev : fund.pos));
+      const next = fund.moved && fund.pos ? { base, pos: fund.pos } : null;
+      setAusweg((prev) => (prev && next && prev.base.x === base.x && prev.base.y === base.y && prev.pos.x === next.pos.x && prev.pos.y === next.pos.y ? prev : next));
       setVerdeckt(fund.pos === null);
     };
     const spaeter = () => {
@@ -185,7 +187,7 @@ export function NyxFab() {
     };
   }, [pos]);
 
-  const shownPos = ausweg ?? pos;
+  const shownPos = ausweg && ausweg.base.x === pos.x && ausweg.base.y === pos.y ? ausweg.pos : pos;
 
   const onPointerDown = (e: PointerEvent) => {
     if (e.button !== 0) return;
