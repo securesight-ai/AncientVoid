@@ -1,3 +1,4 @@
+import type { MirrorEventInput, OpenCodeMirrorInfo } from "./api.ts";
 import { DatabaseSync } from "node:sqlite";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -17,20 +18,17 @@ import { join } from "node:path";
  * complete.
  */
 
-/** What the session record needs from opencode's store. */
-export interface OpenCodeMirrorInfo {
-  title: string | null;
-  project: string | null;
-  /** Milliseconds — newest message time, "is anything happening" signal. */
-  lastActivityMs: number | null;
-}
-
-/** One mirrored chat contribution, already hub-shaped (pre-seq/ts). */
-export interface MirrorEventInput {
-  type: "user" | "assistant" | "thinking" | "tool_use" | "tool_result";
-  summary: string;
-  payload: Record<string, unknown>;
-  ts: string;
+/**
+ * opencode keeps one SQLite store per user (~/.local/share/opencode/opencode.db,
+ * verified on Linux 2026-08-31: tables `session`/`message`/`part`, ids `ses_*`,
+ * `time_*` epoch-ms, `parent_id` for compacted/forked children).
+ */
+export function defaultOpencodeDataDir(): string {
+  const home = process.env.HOME ?? process.env.USERPROFILE ?? "";
+  if (process.platform === "darwin") return join(home, "Library", "Application Support", "opencode");
+  if (process.platform === "win32") return join(process.env.APPDATA ?? join(home, "AppData", "Roaming"), "opencode");
+  const xdg = process.env.XDG_DATA_HOME;
+  return xdg ? join(xdg, "opencode") : join(home, ".local", "share", "opencode");
 }
 
 const MAX_TEXT = 3_500;

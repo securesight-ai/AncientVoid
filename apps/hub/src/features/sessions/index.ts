@@ -3,7 +3,7 @@
  */
 import type { FastifyInstance } from "fastify";
 import type { HubMetrics } from "@ancientvoid/contracts";
-import type { SessionsApi } from "./application/ports.ts";
+import type { PcLiveLookup, SessionsApi } from "./application/ports.ts";
 import { registerCompactionSettingsRoutes } from "./presentation/compaction.routes.ts";
 import { registerHandoverRoutes } from "./presentation/handover.routes.ts";
 import { registerSessionsRoutes } from "./presentation/routes.ts";
@@ -17,7 +17,7 @@ export interface SessionsDeps {
 
 export interface SessionsFeature {
   api: SessionsApi;
-  registerRoutes(app: FastifyInstance, ctx: RouteContext): void;
+  registerRoutes(app: FastifyInstance, ctx: RouteContext, opts?: { pcLive?: PcLiveLookup }): void;
   registerWs(
     app: FastifyInstance,
     opts: { tokens: ConstructorParameters<typeof TailAccess>[1]; metrics?: HubMetrics },
@@ -29,8 +29,8 @@ export function createSessionsFeature(deps: SessionsDeps): SessionsFeature {
   const { api } = deps;
   return {
     api,
-    registerRoutes(app, ctx) {
-      registerSessionsRoutes(app, ctx);
+    registerRoutes(app, ctx, opts) {
+      registerSessionsRoutes(app, ctx, opts?.pcLive);
       registerCompactionSettingsRoutes(app, ctx);
       registerHandoverRoutes(app, ctx);
     },

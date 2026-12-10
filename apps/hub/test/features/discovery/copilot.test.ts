@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { scanCopilotSessions } from "../../../src/modules/discovery/copilot.ts";
+import { scanCopilotSessions } from "../../../src/features/discovery/infrastructure/copilot.ts";
 
 /** EPIC-P35 T35.5: copilot-Store ist SQLite (~/.copilot/session-store.db), live
  * verifiziert am 07.11.2026 (copilot 1.0.104: sessions/turns, ISO-Zeiten). */

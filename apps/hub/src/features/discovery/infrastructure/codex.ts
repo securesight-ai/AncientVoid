@@ -3,7 +3,8 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { DEFAULT_HOST_ID, type DiscoveredSession } from "@ancientvoid/contracts";
 import { classifyProject, clearTemporaryUnderRoots } from "./project-origin.ts";
-import { clip, headAndTail, outsideRoots } from "./text.ts";
+import { clip } from "../domain/clip.ts";
+import { headAndTail, outsideRoots } from "./text.ts";
 
 /**
  * EPIC-P34 T34.8: read-only Scanner für Codex-Rollouts, `~/.codex/sessions/YYYY/MM/DD/rollout-<zeit>-<uuid>.jsonl`.

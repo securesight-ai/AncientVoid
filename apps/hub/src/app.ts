@@ -8,7 +8,7 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AdapterRegistry, ClaudeLive, DeviceService, FabricService, HubDatabase, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AdapterRegistry, DeviceService, FabricService, HubDatabase, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
 import type { AutomationService } from "./features/automations/application/service.ts";
@@ -34,6 +34,8 @@ import { authHook, extractToken, type AuthOptions } from "./platform/auth.ts";
 import { createRouteContext, type CollectHealthInput, type HealthStorePort, type RouteContext } from "./route-context.ts";
 import { wireObservability } from "./composition/observability.ts";
 import { registerRoutes } from "./routes.ts";
+import type { PcLiveLookup } from "./features/sessions/application/ports.ts";
+import type { ClaudeLiveApi } from "./features/discovery/application/api.ts";
 import { wireVcs } from "./composition/vcs.ts";
 import { wireGitGraph } from "./composition/git-graph.ts";
 import { wireMockups } from "./composition/mockups.ts";
@@ -85,7 +87,7 @@ export interface VaultHttpRegistration {
 
 /** Opaque Sessions-HTTP/WS (Composition liefert createSessionsFeature). */
 export interface SessionsHttpRegistration {
-  registerRoutes(app: FastifyInstance, ctx: RouteContext): void;
+  registerRoutes(app: FastifyInstance, ctx: RouteContext, opts?: { pcLive?: PcLiveLookup }): void;
   /** Rückgabe: TailAccess (Ticket-Auth für WS). */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- opaque; Composition liefert die echte Klasse
   registerWs(app: FastifyInstance, opts: { tokens: TokenServiceApi; metrics?: HubMetrics }): any;
@@ -199,7 +201,7 @@ export interface HubAppDeps {
   startedAt?: number;
   discoverySources?: DiscoverySource[];
   /** EPIC-P15 T15.4: which Claude sessions are open at the PC. */
-  claudeLive?: ClaudeLive;
+  claudeLive?: ClaudeLiveApi;
   probeRunner?: ProbeRunner;
   /** EPIC-P6: this hub's host id in the fleet (default "local"). */
   hostId?: string;
@@ -302,7 +304,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   const routeDeps = { ...deps, ...(knowledge ? { knowledge } : {}), probeRunner: createHarnessFeature(deps.probeRunner ? { probeRunner: deps.probeRunner } : {}).probeRunner, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
   registerRoutes(app, routeDeps);
   if (deps.sessionsFeature) {
-    deps.sessionsFeature.registerRoutes(app, createRouteContext(routeDeps));
+    deps.sessionsFeature.registerRoutes(app, createRouteContext(routeDeps), deps.claudeLive ? { pcLive: deps.claudeLive } : {});
   }
   wireVcs().registerRoutes(app, createRouteContext(routeDeps));
   wireGitGraph().registerRoutes(app, createRouteContext(routeDeps));

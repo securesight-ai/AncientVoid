@@ -4,7 +4,8 @@ import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { DEFAULT_HOST_ID, type DiscoveredSession, type DiscoverySource } from "@ancientvoid/contracts";
 import { classifyProject, clearTemporaryUnderRoots } from "./project-origin.ts";
-import { clip, outsideRoots } from "./text.ts";
+import { clip } from "../domain/clip.ts";
+import { outsideRoots } from "./text.ts";
 
 /**
  * EPIC-P35 T35.5: read-only Scanner für GitHub Copilot CLI. Der Store liegt in

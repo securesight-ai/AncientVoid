@@ -1,10 +1,10 @@
-import { clip, headAndTail } from "./text.ts";
+import { clip } from "./clip.ts";
 
 /**
  * Title and last words of a Claude Code transcript (ADR-0040). Transcripts
  * reach tens of MB, so only a head and a tail window are read — Claude
  * itself keeps `ai-title` and `last-prompt` entries current, and they sit
- * near the end. Results are cached per file version (mtime + size).
+ * near the end.
  */
 export interface ClaudeTranscriptMeta {
   title: string | null;
@@ -13,13 +13,8 @@ export interface ClaudeTranscriptMeta {
   cwd: string | null;
 }
 
-const HEAD_BYTES = 96 * 1024;
-const TAIL_BYTES = 256 * 1024;
 const TITLE_MAX = 80;
 const PREVIEW_MAX = 160;
-const CACHE_MAX = 4000;
-
-const cache = new Map<string, { mtimeMs: number; size: number; meta: ClaudeTranscriptMeta }>();
 
 /** Text the CLI injects as "user" turns — not something the person said. */
 const WRAPPER = /^(?:<(?:command-|local-command|system-reminder|bash-|task-notification)|Caveat:|\[Request interrupted)/;
@@ -57,19 +52,4 @@ export function extractClaudeMeta(head: Record<string, unknown>[], tail: Record<
     preview: lastPrompt ? clip(lastPrompt, PREVIEW_MAX) : null,
     cwd,
   };
-}
-
-export function readClaudeMeta(path: string, stat: { size: number; mtimeMs: number }): ClaudeTranscriptMeta {
-  const hit = cache.get(path);
-  if (hit && hit.mtimeMs === stat.mtimeMs && hit.size === stat.size) return hit.meta;
-  let meta: ClaudeTranscriptMeta = { title: null, preview: null, cwd: null };
-  try {
-    const { head, tail } = headAndTail(path, stat.size, HEAD_BYTES, TAIL_BYTES);
-    meta = extractClaudeMeta(head, tail);
-  } catch {
-    // unreadable file: the row stays, just without a title (K9 — the scan reports the file itself)
-  }
-  if (cache.size >= CACHE_MAX) cache.clear();
-  cache.set(path, { mtimeMs: stat.mtimeMs, size: stat.size, meta });
-  return meta;
 }

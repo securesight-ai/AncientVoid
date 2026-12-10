@@ -2,7 +2,8 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { DEFAULT_HOST_ID, type DiscoveredSession, type DiscoverySource } from "@ancientvoid/contracts";
-import { clip, headAndTail, messageText, outsideRoots } from "./text.ts";
+import { clip } from "../domain/clip.ts";
+import { headAndTail, messageText, outsideRoots } from "./text.ts";
 
 /**
  * maki (maki.sh) keeps `<state>/sessions/<id>.jsonl`: a `header` line (id, cwd, model), `msg` lines
