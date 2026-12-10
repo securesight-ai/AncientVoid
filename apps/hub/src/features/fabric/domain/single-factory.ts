@@ -14,12 +14,12 @@ import {
  * Factory, ein Task. Deterministisch, ohne LLM.
  */
 
-export interface SingleFactoryCriterion {
+interface SingleFactoryCriterion {
   id: string;
   text: string;
 }
 
-export interface SingleFactoryLimits {
+interface SingleFactoryLimits {
   maxRepairs?: number;
   ciTimeoutMs?: number;
   reviewTimeoutMs?: number;

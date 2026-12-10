@@ -7,6 +7,7 @@ import type {
 import type { FabricEvidenceRef } from "../domain/evidence-index.ts";
 import { buildFabricProjectView, toFabricProjectSummary } from "../domain/observability.ts";
 import { FabricProjectRuntime, type FabricProjectRecord } from "../domain/project-runtime.ts";
+import type { FabricControlResult } from "./api.ts";
 import type { FabricClock, FabricEntire, FabricLog, FabricStore } from "./ports.ts";
 
 /**
@@ -15,9 +16,7 @@ import type { FabricClock, FabricEntire, FabricLog, FabricStore } from "./ports.
  * Persistenz über FabricStore (K7); kein LLM.
  */
 
-export type FabricControlResult =
-  | { ok: true; view: FabricProjectViewT }
-  | { ok: false; reason: string; code: "not_found" | "rejected" };
+export type { FabricControlResult } from "./api.ts";
 
 export interface FabricServiceOptions {
   entire?: FabricEntire | null;

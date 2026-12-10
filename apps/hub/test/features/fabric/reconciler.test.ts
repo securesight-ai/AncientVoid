@@ -9,13 +9,15 @@ import {
   TaskSpec,
 } from "@ancientvoid/contracts";
 import {
+  hasCycle,
+  taskDependencyGraph,
+} from "../../../src/features/fabric/domain/dag.ts";
+import {
   createFabricProjectRecord,
   FabricProjectRuntime,
-  hasCycle,
-  reconcileFabricProject,
-  taskDependencyGraph,
-} from "../../../src/modules/fabric/index.ts";
-import { FabricProjectStore } from "../../../../../apps/hub/src/features/fabric/infrastructure/store.ts";
+} from "../../../src/features/fabric/domain/project-runtime.ts";
+import { reconcileFabricProject } from "../../../src/features/fabric/domain/reconciler.ts";
+import { FabricProjectStore } from "../../../src/features/fabric/infrastructure/store.ts";
 
 const sha = (n = 1) => n.toString(16).padStart(40, "0");
 const at = (sec = 0) => new Date(Date.UTC(2026, 11, 2, 2, 0, sec)).toISOString();

@@ -7,8 +7,8 @@ import { QualificationE2EReport } from "@ancientvoid/contracts";
 import {
   formatQualificationE2EReportMarkdown,
   runQualificationE2E,
-} from "../../../../../apps/hub/test/features/fabric/support/qualification-e2e.ts";
-import { isSyntheticGitSha } from "../../../../../apps/hub/test/features/fabric/support/qualification-fixture.ts";
+} from "./support/qualification-e2e.ts";
+import { isSyntheticGitSha } from "./support/qualification-fixture.ts";
 
 const dirs: string[] = [];
 afterEach(() => {

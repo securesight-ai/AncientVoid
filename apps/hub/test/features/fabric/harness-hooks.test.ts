@@ -12,8 +12,8 @@ import {
   buildHubHarnessManifest,
   emitFactoryHarnessBundle,
   qualifyHarnessAdapter,
-} from "../../../src/modules/fabric/index.ts";
-import { SPIKE_ENTIRE_0135_HARNESS_ROWS } from "../../../../../apps/hub/src/features/fabric/infrastructure/isolation-spike.ts";
+} from "../../../src/features/fabric/application/harness-hooks.ts";
+import { SPIKE_ENTIRE_0135_HARNESS_ROWS } from "../../../src/features/fabric/infrastructure/isolation-spike.ts";
 
 const at = "2026-12-02T05:00:00.000Z";
 const sha = (n = 1) => n.toString(16).padStart(40, "0");

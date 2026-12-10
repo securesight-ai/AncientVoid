@@ -173,7 +173,7 @@ export function buildCombinedCandidate(input: {
   return { ok: true, candidate };
 }
 
-export function buildCompletionReport(input: {
+function buildCompletionReport(input: {
   project: ProjectSpec;
   status: CompletionReportT["status"];
   finalSha: string | null;

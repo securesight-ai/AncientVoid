@@ -1,13 +1,12 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import type { RouteContext } from "../../../route-context.ts";
+import type { FabricApi } from "../application/api.ts";
 
 /**
  * EPIC-P96 T96.11 / AC-P96-11: Fabric-Projekt-DAG, Status, Budget, Evidence,
  * Blocker, Soft-Stop/Resume/Cancel. Capture-/Sync-Status ist Teil der View.
+ * T106.55: Dienst kommt aus der Feature-Fabrik, nicht aus Route-Deps.
  */
-export function registerFabricRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const service = ctx.deps.fabric;
-
+export function registerFabricRoutes(app: FastifyInstance, service: FabricApi | null): void {
   app.get("/api/fabric/projects", async (_req, reply) => {
     if (!service) return reply.code(501).send({ error: "Fabric ist auf diesem Hub nicht eingerichtet." });
     return { projects: service.list() };

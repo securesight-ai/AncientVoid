@@ -6,10 +6,14 @@ import type { FastifyInstance } from "fastify";
 import {
   AdapterRegistry,
   EventStore,
-  FabricService,
   HubDatabase,
-  createFabricProjectRecord,
 } from "@ancientvoid/core";
+import {
+  FabricService,
+} from "../../../src/features/fabric/application/service.ts";
+import {
+  createFabricProjectRecord,
+} from "../../../src/features/fabric/domain/project-runtime.ts";
 import { FABRIC_SCHEMA_VERSION, FactoryContract, ProjectSpec, TaskSpec } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";

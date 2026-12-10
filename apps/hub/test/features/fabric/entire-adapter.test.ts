@@ -6,11 +6,13 @@ import {
 } from "@ancientvoid/contracts";
 import {
   FabricEntireAdapter,
-  buildCombinedCandidate,
   provenanceValidationToReleaseCode,
   validateProvenanceManifest,
-} from "../../../src/modules/fabric/index.ts";
-import { evaluateReleaseGate } from "../../../../../apps/hub/src/features/fabric/domain/release-gate.ts";
+} from "../../../src/features/fabric/application/entire-adapter.ts";
+import {
+  buildCombinedCandidate,
+} from "../../../src/features/fabric/application/integration-controller.ts";
+import { evaluateReleaseGate } from "../../../src/features/fabric/domain/release-gate.ts";
 
 const digest = (n = 1) => `sha256:${n.toString(16).padStart(64, "0")}`;
 const sha = (n = 1) => n.toString(16).padStart(40, "0");

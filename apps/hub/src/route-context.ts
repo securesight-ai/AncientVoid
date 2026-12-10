@@ -3,7 +3,7 @@ import type { TeamPairingService } from "./features/team/presentation/team-pairi
 import type { FastifyRequest } from "fastify";
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
-import type { AdapterRegistry, FabricService, HubDatabase, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AdapterRegistry, HubDatabase, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
 import type { AutomationService } from "./features/automations/application/service.ts";
@@ -134,8 +134,6 @@ export interface RouteDeps {
   /** EPIC-P91 (ADR-0129): Bremsen und Auslöser der Dark Factory — ohne Angabe 501. */
   darkFactory?: DarkFactory;
   darkTriggers?: DarkTriggers;
-  /** EPIC-P96 T96.11: Fabric-Observability — ohne Angabe 501. */
-  fabric?: FabricService;
   /** EPIC-P73 (ADR-0094): Forge-Token-Dateien aus der Config — die PWA darf
    * Tokens eintragen (Datei schreiben), sie aber nie zurücklesen. */
   forgeTokens?: { githubTokenFile?: string };

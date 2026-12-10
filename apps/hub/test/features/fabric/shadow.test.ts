@@ -13,7 +13,7 @@ import {
   finalizeShadow,
   migrateLegacyDarkMerge,
   shadowAllowsMerge,
-} from "../../../../../apps/hub/src/features/fabric/domain/shadow.ts";
+} from "../../../src/features/fabric/domain/shadow.ts";
 
 const sha = (n = 1) => n.toString(16).padStart(40, "0");
 const at = "2026-12-02T03:00:00.000Z";

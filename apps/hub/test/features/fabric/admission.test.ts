@@ -8,11 +8,15 @@ import {
 } from "@ancientvoid/contracts";
 import {
   FabricAdmission,
+} from "../../../src/features/fabric/domain/admission.ts";
+import {
   FabricBudgetLedger,
+  poolForRole,
+} from "../../../src/features/fabric/domain/budget-ledger.ts";
+import {
   intersectOwnership,
   pathCoveredBy,
-  poolForRole,
-} from "../../../src/modules/fabric/index.ts";
+} from "../../../src/features/fabric/domain/ownership.ts";
 
 const sha = (n = 1) => n.toString(16).padStart(40, "0");
 const at = "2026-12-02T01:40:00.000Z";
