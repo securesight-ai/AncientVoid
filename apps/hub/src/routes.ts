@@ -1,15 +1,12 @@
 import type { FastifyInstance } from "fastify";
-import { isProjectPathAllowed } from "@ancientvoid/core";
 import { commitsAhead, currentBranch, headSha, parseMrUrl, parseRemoteUrl, pushBranch, remoteBranchSha, remoteUrl } from "@ancientvoid/core";
 
 /** EPIC-P106 T106.49: das Git-Plumbing kommt aus dem Kern, das Feature kennt nur seinen Hafen (D1). */
 const forgeGit = { parseRemoteUrl, parseMrUrl, remoteUrl, currentBranch, headSha, commitsAhead, remoteBranchSha, pushBranch };
 import { createRouteContext, type RouteDeps } from "./route-context.ts";
+import type { WorkspaceProjectsApi } from "./features/workspace/application/api.ts";
 import { registerSystemRoutes } from "./features/system/presentation/system.routes.ts";
 import { registerPromptsRoutes } from "./features/prompts/presentation/prompts.routes.ts";
-import { registerWorkspaceRoutes } from "./features/workspace/presentation/workspace.routes.ts";
-import { registerMainSyncSettingsRoutes } from "./features/workspace/presentation/main-sync.routes.ts";
-import { registerProjectCreateRoute } from "./features/workspace/presentation/project-create.routes.ts";
 import { registerDiscoveryRoutes } from "./features/discovery/presentation/discovery.routes.ts";
 import { registerRunsRoutes } from "./features/runs/presentation/runs.routes.ts";
 import { registerNotificationsRoutes } from "./features/notifications/presentation/notifications.routes.ts";
@@ -34,13 +31,11 @@ import { registerClientReportRoutes } from "./features/diagnostics/presentation/
 import { registerStatisticsRoutes } from "./features/statistics/presentation/statistics.routes.ts";
 
 /** Composition of every module's HTTP routes (ADR-0020). */
-export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
+export function registerRoutes(app: FastifyInstance, deps: RouteDeps, workspace: WorkspaceProjectsApi): void {
   const ctx = createRouteContext(deps);
   registerSystemRoutes(app, ctx);
-  registerPromptsRoutes(app, ctx);
-  registerWorkspaceRoutes(app, ctx);
-  registerMainSyncSettingsRoutes(app, ctx);
-  registerProjectCreateRoute(app, ctx);
+  registerPromptsRoutes(app, ctx, { isProjectPathAllowed: workspace.isProjectPathAllowed });
+  // EPIC-P106 T106.41: Projekt- und Main-Sync-Routen über wireWorkspace in app.ts (kein RouteDeps.mainSync).
   // Sessions/Handover/Compaction: features/sessions via sessionsFeature (T101.22)
   registerDiscoveryRoutes(app, ctx);
   registerNotificationsRoutes(app, ctx);
@@ -49,11 +44,14 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerApprovalsRoutes(app, ctx);
   registerSearchRoutes(app, ctx);
   registerCodeRoutes(app, ctx);
-  registerEntireRoutes(app, ctx);
+  registerEntireRoutes(app, ctx, workspace.isProjectPathAllowed);
   registerSwarmRoutes(app, ctx);
   registerTeamPairingRoutes(app, ctx);
-  registerLoopsRoutes(app, ctx, { isProjectPathAllowed });
-  registerFactoryRoutes(app, ctx);
+  registerLoopsRoutes(app, ctx, { isProjectPathAllowed: workspace.isProjectPathAllowed });
+  registerFactoryRoutes(app, ctx, {
+    isProjectPathAllowed: workspace.isProjectPathAllowed,
+    ensureProjectDir: workspace.ensureProjectDir,
+  });
   registerFabricRoutes(app, ctx);
   registerCommandRoutes(app, ctx, { commands: deps.commands, ...(deps.assistantModel ? { model: deps.assistantModel } : {}) });
   registerReviewsRoutes(app, ctx);

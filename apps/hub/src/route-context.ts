@@ -3,7 +3,7 @@ import type { TeamPairingService } from "./features/team/presentation/team-pairi
 import type { FastifyRequest } from "fastify";
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
-import type { AdapterRegistry, FabricService, HubDatabase, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AdapterRegistry, FabricService, HubDatabase, SessionsService, SettingsStore } from "@ancientvoid/core";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
 import type { AutomationService } from "./features/automations/application/service.ts";
@@ -66,8 +66,6 @@ export interface RouteDeps {
   /** ADR-0060: Hub-Einstellungen (Register eigener Modelle). */
   settings?: SettingsStore;
   /** EPIC-P106 T106.71: Verbindungs-Registry und Modellregister kommen aus der Composition (D1). */
-  /** EPIC-P67 T67.3: Main-Sync-Einstellungen (config-Tabelle) — fehlt in Tests vor T7.10 → 501. */
-  mainSync?: MainSyncSettingsService;
   /**
    * EPIC-P101 T101.22: Sessions-API (kein `sessions: SessionManager` mehr).
    * E2-Leseport wird in createRouteContext abgeleitet.

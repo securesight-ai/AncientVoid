@@ -7,7 +7,7 @@ import { EVAL_COMPLETE_EVENT, type EvalRunInput } from "@ancientvoid/contracts";
 import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../src/app.ts";
-import { createSessionsFeature } from "../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../src/composition/sessions.ts";
 import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../src/features/identity/infrastructure/tokens.ts";
 
@@ -33,7 +33,7 @@ it("P84 saves 20 parallellaufende Abnahmen ohne Lücken und liest sie nach Neust
     const store = new EventStore(dir);
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
-    const app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, store, projectRoots: [dir], auth: { tokens, enforceTailnetIdentity: false } });
+    const app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, store, projectRoots: [dir], auth: { tokens, enforceTailnetIdentity: false } });
     return { app, db, store, sessions, tokens };
   }
 
@@ -141,7 +141,7 @@ it("ADR-0128: a timed-out run becomes a recorded result with partial usage and f
   const store = new EventStore(dir);
   const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   const tokens = new TokenService(db);
-  const app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, store, projectRoots: [dir], auth: { tokens, enforceTailnetIdentity: false } });
+  const app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, store, projectRoots: [dir], auth: { tokens, enforceTailnetIdentity: false } });
   try {
     const headers = { authorization: `Bearer ${tokens.issue("p84-operator").token}` };
     const project = join(dir, "repo");
@@ -197,7 +197,7 @@ it("ADR-0127: Cache-Schreib-Tokens laufen getrennt durch Messung, Datensatz und 
   const store = new EventStore(dir);
   const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   const tokens = new TokenService(db);
-  const app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, store, projectRoots: [dir], auth: { tokens, enforceTailnetIdentity: false } });
+  const app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, store, projectRoots: [dir], auth: { tokens, enforceTailnetIdentity: false } });
   try {
     const headers = { authorization: `Bearer ${tokens.issue("p84-operator").token}` };
     const project = join(dir, "repo");

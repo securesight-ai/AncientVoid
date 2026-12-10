@@ -11,7 +11,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { ReviewStore } from "../../../src/features/reviews/application/api.ts";
 import { resetDiffCacheForTests } from "../../../src/features/reviews/presentation/reviews.routes.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -83,7 +83,7 @@ describe("reviews routes (integration)", () => {
     if (recovery.recovered === 0 && process.env.AV_DEBUG_REVIEWS) console.log("recovery:", JSON.stringify(recovery));
     const tokens = new TokenService(db);
     const issued = tokens.issue("test-device").token;
-    const built = await createHubApp({ session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }),
+    const built = await createHubApp({ session: sessions, sessionsFeature: bindSessionsFeature(sessions),
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },

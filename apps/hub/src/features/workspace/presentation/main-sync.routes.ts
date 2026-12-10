@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { MainSyncApplyRequest, MainSyncProjectOverride, MainSyncSettings, mainSyncSettingsPath } from "@ancientvoid/contracts";
+import type { MainSyncSettingsApi } from "../application/api.ts";
 import type { RouteContext } from "../../../route-context.ts";
 
 const PutBody = z
@@ -15,20 +16,24 @@ const PutBody = z
 /**
  * EPIC-P67 T67.3: `GET/PUT /api/settings/main-sync` (ADR-0088 §5). Die Route
  * liegt unter `/api/settings` und fällt damit unter die Policy `settings.manage`
- * (Agenten/Displays/Fleet: deny). Ohne Settings-Dep → 501, wie die PWA-Push-
+ * (Agenten/Displays/Fleet: deny). Ohne Settings-API → 501, wie die PWA-Push-
  * und Vault-Routen es bei fehlender Dep auch tun.
+ *
+ * EPIC-P106 T106.41 PR2: mainSync kommt aus der Feature-Fabrik (Composition), nicht aus dem Routen-Kontext.
  */
-export function registerMainSyncSettingsRoutes(app: FastifyInstance, ctx: RouteContext): void {
+export function registerMainSyncSettingsRoutes(
+  app: FastifyInstance,
+  ctx: RouteContext,
+  mainSync: MainSyncSettingsApi | null,
+): void {
   const { deps } = ctx;
 
   app.get(mainSyncSettingsPath, async (_req, reply) => {
-    const mainSync = deps.mainSync;
     if (!mainSync) return reply.code(501).send({ error: "settings not configured" });
     return { global: mainSync.global(), projects: mainSync.overrides() };
   });
 
   app.put(mainSyncSettingsPath, async (req, reply) => {
-    const mainSync = deps.mainSync;
     if (!mainSync) return reply.code(501).send({ error: "settings not configured" });
     const body = PutBody.safeParse(req.body);
     if (!body.success) {

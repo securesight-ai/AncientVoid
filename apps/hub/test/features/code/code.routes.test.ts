@@ -10,7 +10,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -48,7 +48,7 @@ describe("code routes (T7.6)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data"), actions: [ActionDefinition.parse({ id: "srv", label: "Server", kind: "tool", argv: ["sh", "-c", "sleep 30"], longRunning: true })] });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data"), actions: [ActionDefinition.parse({ id: "srv", label: "Server", kind: "tool", argv: ["sh", "-c", "sleep 30"], longRunning: true })] });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
   });

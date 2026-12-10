@@ -11,7 +11,7 @@ import { FleetStore } from "../../../src/features/fleet/infrastructure/fleet-sto
 import { ProcessRunner } from "@ancientvoid/workers";
 import { HostMetricsDetail, HostMetricsHistory, HostMetricsReport, isFleetRoutable } from "@ancientvoid/contracts";
 import { createHubApp } from "../../../src/app.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -55,7 +55,7 @@ async function hub(opts: { hostMetrics?: HostMetricsService; peers?: { hostId: s
                                       });
   const fleet = new FleetStore(db, tokens);
   fleet.peers = () => (opts.peers ?? []).map((p) => ({ ...p, protocolVersion: 1, pairedAt: "" }));
-  const app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, fleet, ...(opts.hostMetrics ? { hostMetrics: opts.hostMetrics } : {}), auth: { tokens, enforceTailnetIdentity: false } });
+  const app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, fleet, ...(opts.hostMetrics ? { hostMetrics: opts.hostMetrics } : {}), auth: { tokens, enforceTailnetIdentity: false } });
   cleanup.push(async () => {
     await sessions.shutdown();
     await app.close();

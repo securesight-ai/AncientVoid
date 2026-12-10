@@ -7,15 +7,11 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MAIN_SYNC_DEFAULTS, basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ApprovalService } from "../src/features/approvals/application/approval-service.ts";
-import {
-  AdapterRegistry,
-  EventStore,
-  HubDatabase,
-  WorktreeManager,
-} from "@ancientvoid/core";
+import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
+import { WorktreeManager } from "../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../src/app.ts";
-import { createSessionsFeature } from "../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../src/composition/sessions.ts";
 import { wireSessions } from "../src/composition/sessions.ts";
 import { OperationStore } from "../src/features/approvals/application/operation-store.ts";
 import { TokenService } from "../src/features/identity/infrastructure/tokens.ts";
@@ -85,7 +81,7 @@ describe("wireSessions + createHubApp (T101.19/T101.22)", () => {
     const apply = vi.spyOn(sessions, "applyApprovedSteer").mockResolvedValue({ ok: true });
     const app = await createHubApp({
       session: sessions,
-      sessionsFeature: createSessionsFeature({ api: sessions }),
+      sessionsFeature: bindSessionsFeature(sessions),
       db, tokens,
       registry,
       approvals,

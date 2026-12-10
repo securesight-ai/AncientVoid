@@ -6,6 +6,12 @@
  */
 import { refuseSpec, refuseSteer } from "@ancientvoid/contracts";
 import {
+  type EventStore,
+  type HubDatabase,
+  type OperationsJournal,
+  type SessionCollaborators,
+} from "@ancientvoid/core";
+import {
   canonicalCheckout,
   CheckoutUnusableError,
   checkoutState,
@@ -14,21 +20,14 @@ import {
   fetchMainBranch,
   foldWorkspaceState,
   gateManifest,
-
   MainSyncEngine,
   ManifestApprovalStore,
   originRemoteUrl,
-
-
   resolveMainBranch,
   resolveManifest,
   ServiceSupervisor,
   WorkspaceRuntime,
-  type EventStore,
-  type HubDatabase,
-  type OperationsJournal,
-  type SessionCollaborators,
-} from "@ancientvoid/core";
+} from "../features/workspace/index.ts";
 import { createDiscoveryFeature } from "../features/discovery/index.ts";
 import { wireNotifications } from "./notifications.ts";
 import { accessForSessions } from "./access.ts";

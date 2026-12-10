@@ -8,7 +8,7 @@ import { AdapterRegistry, EventStore, HubDatabase } from "@ancientvoid/core";
 import { AccessFile } from "../../../src/features/access/infrastructure/access-file.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -24,7 +24,7 @@ it("hält Start, Nachricht und Warteschlange an, bevor etwas gespeichert wird (E
   registry.register("dummy", createAdapter);
   const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner(), access: { file: access } });
   const tokens = new TokenService(db);
-  const app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, store, access, projectRoots: [dir], auth: { tokens, enforceTailnetIdentity: false } });
+  const app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, store, access, projectRoots: [dir], auth: { tokens, enforceTailnetIdentity: false } });
   const value = `Berberitze-${Date.now()}`;
   const text = `Sudo pw ist ${value}`;
   const filesWithValue = async (): Promise<string[]> => {

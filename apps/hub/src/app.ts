@@ -10,7 +10,8 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AdapterRegistry, FabricService, HubDatabase, MainSyncSettingsService, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { AdapterRegistry, FabricService, HubDatabase, SessionsService, SettingsStore } from "@ancientvoid/core";
+import type { MainSyncSettingsService } from "./features/workspace/application/main-sync-settings.ts";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
 import type { AutomationService } from "./features/automations/application/service.ts";
@@ -27,7 +28,6 @@ import type { DiagnosticsApi, ProjectTrustPort } from "./features/diagnostics/ap
 import type { PlannerModelConfig } from "./features/commands/application/model.ts";
 import type { StatisticsService } from "./features/statistics/presentation/statistics.service.ts";
 import type { ExternalJobsService } from "./features/automations/presentation/external-jobs.ts";
-import { discoverProjects } from "@ancientvoid/core";
 import type { HubMetrics, DiscoverySource } from "@ancientvoid/contracts";
 import { REDACT_LOG_KEYS, DEFAULT_HOST_ID } from "@ancientvoid/contracts";
 import type { WebAuthnConfig } from "./features/identity/presentation/webauthn.ts";
@@ -35,6 +35,7 @@ import type { TokenServiceApi, WebAuthnStoreApi } from "./features/identity/appl
 import { authHook, extractToken, type AuthOptions } from "./platform/auth.ts";
 import { createRouteContext, type CollectHealthInput, type HealthStorePort, type RouteContext } from "./route-context.ts";
 import { wireObservability } from "./composition/observability.ts";
+import { wireWorkspace } from "./composition/workspace.ts";
 import { registerRoutes } from "./routes.ts";
 import type { PcLiveLookup } from "./features/sessions/application/ports.ts";
 import type { ClaudeLiveApi } from "./features/discovery/application/api.ts";
@@ -102,13 +103,12 @@ export interface HubAppDeps {
   /** T7.10: attachments and hub settings (Gemini key). */
   attachments?: AttachmentApi;
   settings?: SettingsStore;
-  /** EPIC-P106 T106.71: Verbindungs-Registry und Modellregister aus der Composition (D1). */
   /** EPIC-P101 T101.14: verdrahtetes Vault-Feature; fehlt → 501. */
   vault?: VaultHttpRegistration;
   /** EPIC-P97 (ADR-0137): the secrets file — without it the route answers 501. */
   access?: AccessStateSource;
   accessWatch?: AccessInventorySource;
-  /** EPIC-P67 T67.3: Main-Sync-Einstellungen (config-Tabelle) — ohne Angabe 501 auf der Settings-Route. */
+  /** T67.3/T106.41: Main-Sync via Feature-Fabrik; ohne Angabe 501. */
   mainSync?: MainSyncSettingsService;
   /** EPIC-P41 (ADR-0064): Automationen — ohne Angabe ehrliche Abschaltung (501). */
   automations?: AutomationService;
@@ -286,34 +286,33 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   }
 
   const projectRoots = deps.projectRoots ?? [];
+  const { mainSync: mainSyncDep, ...depsWithoutMainSync } = deps;
+  const workspace = wireWorkspace({ mainSync: mainSyncDep ?? null });
   if (projectRoots.length > 0) {
-    // BUG-0009's lesson applied here too: a misconfigured root must not
-    // silently degrade to an empty project list — warn at startup, once,
-    // with the exact path that failed.
-    const { warnings } = await discoverProjects(projectRoots);
+    // BUG-0009: misconfigured root must warn once, not silently empty the list.
+    const { warnings } = await workspace.api.discoverProjects(projectRoots);
     for (const w of warnings) app.log.warn(w);
   }
   const fleet = wireFleet({ db: deps.db, tokens: deps.tokens, ...(deps.fleet ? { api: deps.fleet } : {}) });
   const diagnostics = deps.diagnostics ?? wireDiagnostics(deps.db);
   const hostId = deps.hostId ?? DEFAULT_HOST_ID;
-  // EPIC-P106 T106.19: die Wissensquellen-Instanz baut die Composition — settings, Warteschlange
-  // und Operations-Protokoll sind schon in der Sammelkiste, die Instanz kommt aus wireKnowledge.
-  // Tests injizieren weiterhin direkt, dann bleibt genau ihre Instanz im Spiel.
+  // EPIC-P106 T106.19: knowledge aus wireKnowledge (Tests injizieren weiter direkt).
   const knowledge =
     deps.knowledge ??
     (deps.settings && deps.approvals && deps.operations
       ? wireKnowledge({ settings: deps.settings, approvals: deps.approvals, operations: deps.operations }).api
       : undefined);
-  const routeDeps = { ...deps, ...(knowledge ? { knowledge } : {}), probeRunner: createHarnessFeature(deps.probeRunner ? { probeRunner: deps.probeRunner } : {}).probeRunner, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
+  const routeDeps = { ...depsWithoutMainSync, ...(knowledge ? { knowledge } : {}), probeRunner: createHarnessFeature(deps.probeRunner ? { probeRunner: deps.probeRunner } : {}).probeRunner, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: CollectHealthInput) => wireObservability().collectHealth(input) };
   const routeCtx = createRouteContext(routeDeps);
-  registerRoutes(app, routeDeps);
+  registerRoutes(app, routeDeps, workspace.api);
+  workspace.registerProjectRoutes(app, routeCtx);
+  workspace.registerMainSyncRoutes(app, routeCtx);
   if (deps.sessionsFeature) {
     deps.sessionsFeature.registerRoutes(app, routeCtx, deps.claudeLive ? { pcLive: deps.claudeLive } : {});
   }
   wireVcs().registerRoutes(app, routeCtx);
   wireGitGraph().registerRoutes(app, routeCtx);
   wireMockups().registerRoutes(app, routeCtx);
-  // EPIC-P106 T106.71: connections am Einstiegspunkt (Sperrklinke #875); ohne settings → 501.
   {
     const connections = routeDeps.settings ? wireConnections({ settings: routeDeps.settings }) : null;
     if (connections) connections.registerRoutes(app, routeCtx);
@@ -350,7 +349,7 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   if (deps.desktop) registerDesktopRoutes(app, { desktop: deps.desktop, tokens: deps.tokens });
   if (deps.media) registerMediaRoutes(app, { ...deps.media, settings: deps.settings });
   if (deps.player) registerPlayerRoutes(app, deps.player);
-  registerSttRoutes(app, deps.stt, async () => (await discoverProjects(projectRoots)).projects.map((p) => p.path));
+  registerSttRoutes(app, deps.stt, async () => (await workspace.api.discoverProjects(projectRoots)).projects.map((p) => p.path));
   if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, ...(deps.ttsFetch ? { fetch: deps.ttsFetch } : {}) });
   wireInference({ tracker: deps.inference, settings: deps.settings, pforte: deps.inferenzPforte, fetch: deps.inferenceFetch }).registerRoutes(app);
   registerTerminalRoutes(app, deps.terminals ?? []);

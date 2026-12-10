@@ -7,7 +7,7 @@ import { AdapterRegistry, EventStore, HubDatabase, SettingsStore } from "@ancien
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/app.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { extractText } from "@ancientvoid/core";
@@ -44,7 +44,7 @@ beforeAll(async () => {
   const attachments = createAttachmentsFeature({ db: db, dataDir: join(wurzel, "attachments"), extractOptions: () => ({}), extractor: { extractText } }).api;
   token = tokens.issue("pc").token;
   agentToken = tokens.issue("agent:pi").token;
-  app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "test", projectRoots: [wurzel], settings, attachments });
+  app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "test", projectRoots: [wurzel], settings, attachments });
   await app.ready();
 });
 

@@ -10,7 +10,7 @@ import type { FastifyInstance } from "fastify";
 import { TTS_MAX_TEXT_BYTES } from "@ancientvoid/contracts";
 import { createHubApp } from "../../../src/app.ts";
 import { makeTtsProbe } from "../../../src/features/voice/presentation/tts.routes.ts";
-import { createSessionsFeature } from "../../../src/features/sessions/index.ts";
+import { bindSessionsFeature } from "../../../src/composition/sessions.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -87,7 +87,7 @@ describe("TTS proxy routes (T75.2/T75.3)", () => {
       active -= 1;
       return new Response(new Uint8Array(upstream.body), { status: upstream.status });
     }) as unknown as typeof fetch;
-    app = await createHubApp({ db,  session: sessions, sessionsFeature: createSessionsFeature({ api: sessions }), tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], settings, ttsFetch });
+    app = await createHubApp({ db,  session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], settings, ttsFetch });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
     display = tokens.issue("display:kiosk").token;

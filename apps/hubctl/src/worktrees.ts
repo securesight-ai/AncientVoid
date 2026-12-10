@@ -3,10 +3,25 @@ import { readdir, readlink, realpath } from "node:fs/promises";
 import { promisify } from "node:util";
 import { dirname, join, resolve, sep } from "node:path";
 import { DEFAULT_SERVER, discoverTmuxServers, listServerWorkers } from "@ancientvoid/workers";
-import { HubDatabase, pruneWorktrees, scanWorktrees, WorktreeManager, type WorktreeEntry, type WorktreeSessionRow } from "@ancientvoid/core";
+import { HubDatabase } from "@ancientvoid/core";
+import type { PruneResult, WorktreeEntry, WorktreeSessionRow } from "../../hub/src/features/workspace/domain/worktree-types.ts";
 import { t } from "./i18n/index.ts";
 
 const execFileAsync = promisify(execFile);
+
+/**
+ * Composition (cli.ts) reicht die Worktree-Bindung — hubctl darf infrastructure/
+ * nicht direkt aufrufen (verdrahtung-nur-in-composition).
+ * Funktionsfelder sind absichtlich `any`-Parameter: sonst blockiert die
+ * Parameter-Kontravarianz von WorktreeManager vs. schmaler Oberfläche.
+ */
+export interface WorktreesKit {
+  WorktreeManager: new (root: string) => { pathFor(sessionId: string): string };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  pruneWorktrees: (...args: any[]) => Promise<PruneResult>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  scanWorktrees: (...args: any[]) => Promise<WorktreeEntry[]>;
+}
 
 /** T17.6/ADR-0037: a live ancientvoid worker carrying this session's @ancientvoid_session
  * marker — prune's primary "in use" signal. Exact session identity, works
@@ -81,7 +96,12 @@ function line(e: WorktreeEntry): string {
 
 /** `hubctl worktrees [prune [--apply]] [--db <hub.db>]`. Local, like `workers`:
  * the worktrees live on this machine, next to the database. */
-export async function runWorktrees(args: string[], print: (text: string) => void = console.log): Promise<void> {
+export async function runWorktrees(
+  args: string[],
+  print: (text: string) => void = console.log,
+  kit: WorktreesKit,
+): Promise<void> {
+  const { WorktreeManager, pruneWorktrees, scanWorktrees } = kit;
   const dbIdx = args.indexOf("--db");
   const dbPath = dbIdx >= 0 ? (args[dbIdx + 1] ?? "data/hub.db") : "data/hub.db";
   const sub = args[0] && !args[0].startsWith("--") ? args[0] : "list";

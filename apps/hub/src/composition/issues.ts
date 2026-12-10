@@ -1,13 +1,12 @@
 /**
  * EPIC-P106 T106.21 — Composition-Bindung für issues (ADR-0146): die access-Kante
- * (`isProjectPathAllowed`) liegt noch in core und wird hier betont; der
- * Sessions-Hafen kommt vom Aufrufer. `@ancientvoid/core` steht hier und nur hier.
+ * (`isProjectPathAllowed`) kommt aus workspace (T106.41); der Sessions-Hafen vom Aufrufer.
  */
-import { isProjectPathAllowed } from "@ancientvoid/core";
 import { resolve } from "node:path";
 import { createIssuesFeature, resolveGitHubTokenFile, type BridgeSessions, type IssueBridgeConfig, type IssueSessionBridge } from "../features/issues/index.ts";
 import { GitHubClient } from "../features/issues/infrastructure/github-client.ts";
 import { IssueBridgeJournal } from "../features/issues/infrastructure/issue-journal.ts";
+import { workspaceProjects } from "./workspace.ts";
 
 export interface IssuesWiringDeps {
   issues: { repo: string; tokenFile?: string | undefined; triggerLabel: string; adapter: string; project: string; model?: string | undefined; pollIntervalMs?: number | undefined } | undefined;
@@ -31,7 +30,7 @@ export interface IssuesWiring {
 export async function wireIssues(deps: IssuesWiringDeps): Promise<IssuesWiring> {
   const ghTokenFile = resolveGitHubTokenFile(deps.issues, deps.forge);
   if (!deps.issues) return { ghTokenFile };
-  const allowed = await isProjectPathAllowed(deps.issues.project, deps.projectRoots.map((root) => resolve(root)));
+  const allowed = await workspaceProjects().isProjectPathAllowed(deps.issues.project, deps.projectRoots.map((root) => resolve(root)));
   if (!allowed) {
     deps.logWarn(`issues: Projekt ${deps.issues.project} liegt außerhalb der projectRoots — Issue-Session-Bridge startet nicht`);
     return { ghTokenFile };

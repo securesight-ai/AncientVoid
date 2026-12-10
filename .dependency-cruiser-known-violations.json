@@ -1224,53 +1224,6 @@
     ]
   },
   {
-    "type": "cycle",
-    "from": "packages/core/src/modules/workspace/workspace-runtime.ts",
-    "to": "packages/core/src/modules/workspace/workspace-services.ts",
-    "unresolvedTo": "./workspace-services.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "packages/core/src/modules/workspace/workspace-services.ts",
-        "dependencyTypes": [
-          "local",
-          "type-only",
-          "import"
-        ]
-      },
-      {
-        "name": "packages/core/src/modules/workspace/workspace-runtime.ts",
-        "dependencyTypes": [
-          "local",
-          "type-only",
-          "import"
-        ]
-      }
-    ]
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/access/presentation/broker-link.ts",
-    "to": "fs",
-    "unresolvedTo": "fs",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
     "type": "dependency",
     "from": "apps/hub/src/features/approvals/presentation/permission-bridge.ts",
     "to": "fs/promises",
@@ -1427,20 +1380,6 @@
   {
     "type": "dependency",
     "from": "apps/hub/src/features/graph/presentation/graph.routes.ts",
-    "to": "fs/promises",
-    "unresolvedTo": "fs/promises",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/inference/presentation/inference.routes.ts",
     "to": "fs/promises",
     "unresolvedTo": "fs/promises",
     "dependencyTypes": [
