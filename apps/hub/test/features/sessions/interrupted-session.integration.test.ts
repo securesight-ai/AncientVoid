@@ -459,7 +459,6 @@ describe("P27 interruption lifecycle", () => {
     expect(f.digests[0]?.lessons).toContainEqual(expect.objectContaining({ kind: "failure", text: expect.stringContaining("worker_exit") }));
     expect(f.manager.get(f.record.id)?.status).toBe("working");
   });
-
   it.each([[false, true], [true, false], [true, true]])("auto-resume needs config=%s and declaration=%s", async (auto, declared) => {
     const { auto: _auto, ...manual } = resume;
     const f = await fixture({ auto, resume: declared ? resume : manual });
