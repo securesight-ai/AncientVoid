@@ -113,6 +113,11 @@ Tailnet-IP. Der Heim-Hub bleibt auf Loopback und wird für HTTPS mit
 `scripts/setup-tailscale-serve.sh` veröffentlicht; keine Router-Portfreigabe
 und kein öffentlicher Bind.
 
+Ein zweiter Zugangsweg über ein privates VPN steht in [`zugang-netbird.md`](zugang-netbird.md):
+`fleet-deploy.sh --netz=netbird` nimmt den Rechner mit NetBird-Adresse auf, die zweite Adresse
+der PWA steht in `server.accessPaths` (ADR-0150). Nach dem Eintragen den Hub neu starten.
+Ein Passkey gehört zu einer Adresse — je Zugangsweg neu registrieren.
+
 Gib ein Gerätetoken aus und speichere es sofort geschützt; der CLI-Befehl zeigt
 den Klartext nur einmal:
 
@@ -257,6 +262,11 @@ Für den Betrieb ändert das nichts: Konfiguration ([`referenz-config.md`](refer
 Datadir, Startbefehl und Migrationen bleiben gleich; bestehende Tabellen und
 Migrations-IDs bleiben unverändert. Ob ein Update vollständig ist, zeigt weiter `npm run gate`; den
 Umzugsstand zeigt `npm run check:core-migration -- --status` (Stand 07.12.2026).
+
+Seit ADR-0150 führt die Passkey-Tabelle die rpId (Migration 44); vorhandene Passkeys bleiben
+und gehören zur bisherigen Adresse. Die Migration läuft nur vorwärts: Ein Stand vor ADR-0150
+kann in der umgestellten Tabelle keinen Passkey speichern — die Rückkehr läuft über das
+Vor-Update-Backup, wie oben beschrieben.
 
 SQLite-Migrationen sind vorwärtsgerichtet; automatische `down`-Migrationen
 gibt es nicht. Für eine Rückkehr stoppe den neuen Hub, checke den vorherigen

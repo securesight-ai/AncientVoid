@@ -699,6 +699,20 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    id: 44,
+    name: "webauthn-credential-rp",
+    // ADR-0150: ein Passkey je Geräte-Token und Adresse. Der Altbestand gehört zum bisherigen
+    // rpId; der Hub trägt ihn beim Start ein, deshalb bleibt rp_id hier erst einmal leer.
+    sql: `
+      CREATE TABLE webauthn_credentials_rp (device_label TEXT NOT NULL, rp_id TEXT NOT NULL, credential_id TEXT NOT NULL,
+        public_key TEXT NOT NULL, counter INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, PRIMARY KEY (device_label, rp_id));
+      INSERT INTO webauthn_credentials_rp (device_label, rp_id, credential_id, public_key, counter, created_at)
+        SELECT device_label, '', credential_id, public_key, counter, created_at FROM webauthn_credentials;
+      DROP TABLE webauthn_credentials;
+      ALTER TABLE webauthn_credentials_rp RENAME TO webauthn_credentials;
+    `,
+  },
 ];
 
 export class HubDatabase {

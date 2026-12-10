@@ -9,6 +9,16 @@ import type { StoredCredential, WebAuthnStoreApi } from "../application/api.ts";
  * only ever sees already-verified data or opaque challenge strings.
  */
 
+/** Zeile von `webauthn_credentials`: ein Passkey je Geräte-Marke und rpId (ADR-0150). */
+interface CredentialRow {
+  device_label: string;
+  rp_id: string;
+  credential_id: string;
+  public_key: string;
+  counter: number;
+  created_at: string;
+}
+
 export class WebAuthnStore implements WebAuthnStoreApi {
   private readonly db: IdentityDb;
 
@@ -16,15 +26,14 @@ export class WebAuthnStore implements WebAuthnStoreApi {
     this.db = db;
   }
 
-  getCredential(deviceLabel: string): StoredCredential | undefined {
+  getCredential(deviceLabel: string, rpId: string): StoredCredential | undefined {
     const row = this.db
-      .prepare("SELECT * FROM webauthn_credentials WHERE device_label = ?")
-      .get(deviceLabel) as unknown as
-      | { device_label: string; credential_id: string; public_key: string; counter: number; created_at: string }
-      | undefined;
+      .prepare("SELECT * FROM webauthn_credentials WHERE device_label = ? AND rp_id = ?")
+      .get(deviceLabel, rpId) as unknown as CredentialRow | undefined;
     if (!row) return undefined;
     return {
       deviceLabel: row.device_label,
+      rpId: row.rp_id,
       credentialId: row.credential_id,
       publicKey: row.public_key,
       counter: row.counter,
@@ -35,18 +44,25 @@ export class WebAuthnStore implements WebAuthnStoreApi {
   saveCredential(cred: Omit<StoredCredential, "createdAt">): void {
     this.db
       .prepare(
-        `INSERT INTO webauthn_credentials (device_label, credential_id, public_key, counter, created_at)
-         VALUES (?, ?, ?, ?, ?)
-         ON CONFLICT(device_label) DO UPDATE SET
+        `INSERT INTO webauthn_credentials (device_label, rp_id, credential_id, public_key, counter, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(device_label, rp_id) DO UPDATE SET
            credential_id = excluded.credential_id,
            public_key = excluded.public_key,
            counter = excluded.counter`,
       )
-      .run(cred.deviceLabel, cred.credentialId, cred.publicKey, cred.counter, new Date().toISOString());
+      .run(cred.deviceLabel, cred.rpId, cred.credentialId, cred.publicKey, cred.counter, new Date().toISOString());
   }
 
-  updateCounter(deviceLabel: string, counter: number): void {
-    this.db.prepare("UPDATE webauthn_credentials SET counter = ? WHERE device_label = ?").run(counter, deviceLabel);
+  updateCounter(deviceLabel: string, rpId: string, counter: number): void {
+    this.db
+      .prepare("UPDATE webauthn_credentials SET counter = ? WHERE device_label = ? AND rp_id = ?")
+      .run(counter, deviceLabel, rpId);
+  }
+
+  /** ADR-0150: Vor den Zugangswegen gab es je Gerät genau einen Nachweis; die Zeile trug noch keine rpId. */
+  adoptLegacyRelyingParty(rpId: string): void {
+    this.db.prepare("UPDATE webauthn_credentials SET rp_id = ? WHERE rp_id = ''").run(rpId);
   }
 
   /** One in-flight challenge per device — a second call for the same

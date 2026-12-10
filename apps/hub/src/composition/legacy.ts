@@ -31,7 +31,7 @@ import { wireBrowserService } from "./browser.ts";
 import { wireDeviceService } from "./devices.ts";
 import { wireAiMetricsSampler } from "./aimetrics.ts";
 import { wireReviews } from "./reviews.ts";
-import { wireIdentity } from "./identity.ts";
+import { wireIdentity, wireWebAuthn } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import { wireLoops } from "./loops.ts";
 import {
@@ -392,10 +392,10 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     store,
     metrics,
     db, startedAt,
-    // T2.5: always real and reachable, same reasoning as `approvals`
-    // above — see HubConfig.webauthn's doc comment for why the shipped
-    // rpId/origin defaults only work for local dev.
-    webauthn: { store: identity.webauthn, config: config.webauthn },
+    // T2.5: always real and reachable, same reasoning as `approvals` above — see HubConfig.webauthn's doc
+    // comment for why the shipped rpId/origin defaults only work for local dev. ADR-0150: dazu jeder
+    // Zugangsweg aus server.accessPaths, je Adresse ein Passkey.
+    webauthn: wireWebAuthn(identity.webauthn, config.webauthn, config.server.accessPaths),
     discoverySources: discovery.sources,
     claudeLive: discovery.claudeLive,
     hostId: config.hostId ?? toHostId(hostname()),

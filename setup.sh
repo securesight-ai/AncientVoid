@@ -15,6 +15,9 @@
 #                             sind (Tiefe 1; BUG-0153). Leer = Wizard fragt.
 #         --port=<n>           Port des Hubs (Default aus Config-Beispiel: 7373;
 #                             nützlich, wenn dort schon ein Hub läuft)
+#         --netbird-url=<url>  Adresse, unter der die PWA den Hub im NetBird-Netz
+#                             erreicht (https://host[:port]) — trägt sie als Zugangsweg
+#                             in server.accessPaths ein (ADR-0150, docs/zugang-netbird.md)
 #         --voidwarden         zusätzlich agent:- und display:-Token für
 #                             VoidWarden ausstellen (Kaskade, s. README)
 #         --no-pwa             PWA nicht bauen
@@ -26,7 +29,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-ADAPTER=""; LABEL="$(hostname)"; YES=0; PWA=1; START=1; VOIDWARDEN=0; BASE_URL=""; MODEL=""; PORT=""; PROJECTS_ARG=""
+ADAPTER=""; LABEL="$(hostname)"; YES=0; PWA=1; START=1; VOIDWARDEN=0; BASE_URL=""; MODEL=""; PORT=""; PROJECTS_ARG=""; NETBIRD_URL=""
 for arg in "$@"; do
   case "$arg" in
     --yes) YES=1 ;;
@@ -38,10 +41,20 @@ for arg in "$@"; do
     --no-pwa) PWA=0 ;;
     --no-start) START=0 ;;
     --base-url=*) BASE_URL="${arg#*=}" ;;
+    --netbird-url=*) NETBIRD_URL="${arg#*=}" ;;
     --model=*) MODEL="${arg#*=}" ;;
     *) echo "unbekannte Option: $arg (siehe Skript-Kopf)" >&2; exit 2 ;;
   esac
 done
+
+# ADR-0150: die NetBird-Adresse ist ein Origin (Schema, Host, optional Port) — sonst Exit 2, wie eine ungültige Option.
+if [ -n "$NETBIRD_URL" ]; then
+  node -e '
+const url = new URL(process.argv[1]);
+const ok = ["http:", "https:"].includes(url.protocol) && !url.username && !url.password && !url.search && !url.hash && (url.pathname === "/" || url.pathname === "");
+if (!ok) process.exit(1);
+' "$NETBIRD_URL" || { echo "ungültige --netbird-url: $NETBIRD_URL — erwartet https://host[:port] ohne Pfad, Abfrage oder Anmeldedaten" >&2; exit 2; }
+fi
 
 say()  { printf '\n== %s\n' "$*"; }
 ask()  { # ask <Var> <Prompt> <Default> — Antwort in Var (Std: Default; kein TTY wie --yes)
@@ -184,6 +197,17 @@ EOF
     fi
   fi
 fi
+if [ -n "$NETBIRD_URL" ]; then
+  node - "$NETBIRD_URL" <<'EOF'
+const fs = require("node:fs");
+const url = process.argv[2];
+const cfg = JSON.parse(fs.readFileSync("hub.config.json", "utf8"));
+const uebrig = (cfg.server?.accessPaths ?? []).filter((weg) => weg.url !== url);
+cfg.server = { ...cfg.server, accessPaths: [...uebrig, { network: "netbird", url }] };
+fs.writeFileSync("hub.config.json", JSON.stringify(cfg, null, 2) + "\n", { mode: 0o600 });
+EOF
+  echo "Zugangsweg NetBird eingetragen: $NETBIRD_URL (server.accessPaths)"
+fi
 node -e 'require("./hub.config.json")' || { echo "hub.config.json ist kein gültiges JSON" >&2; exit 3; }
 PORT="$(node -e 'try{console.log(require("./hub.config.json").server?.port ?? 7373)}catch{console.log(7373)}' 2>/dev/null || echo 7373)"
 HOST="$(node -e 'try{console.log(require("./hub.config.json").server?.host ?? "127.0.0.1")}catch{console.log("127.0.0.1")}' 2>/dev/null || echo 127.0.0.1)"
@@ -312,5 +336,9 @@ echo "  PWA:        http://$HOST:$PORT (Device-Token von oben)"
 echo "  Handy:      Tailscale + scripts/setup-tailscale-serve.sh $PORT druckt die https-URL (kein öffentlicher Port!);"
 echo "              dort im Handy-Browser öffnen und das Device-Token eingeben (nie in die URL hängen;"
 echo "              eigenes Token je Gerät: hubctl token issue <label>)"
+if [ -n "$NETBIRD_URL" ]; then
+  echo "  NetBird:     $NETBIRD_URL — Device-Token dort neu eingeben, Passkey dort neu registrieren (je Adresse einer);"
+  echo "              docs/zugang-netbird.md"
+fi
 echo "  VoidWarden: optional, siehe README-Abschnitt „Zusammenspiel mit VoidWarden“"
 echo "  Betrieb:    docs/operations-runbook.md (systemd, Updates, Backup)"

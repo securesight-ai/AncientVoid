@@ -16,7 +16,14 @@ Test, keine Absichtserklärung ohne Beleg.
 öffentliches Binden erfordert das explizite `ANCIENTVOID_EXPOSE=1`-Opt-in. Der
 vorgesehene Zugriffsweg ist `tailscale serve`
 (`scripts/setup-tailscale-serve.sh`) — kein Reverse-Proxy, kein
-öffentlicher DNS-Eintrag. PWA-Auth: optional Tailnet-Identität
+öffentlicher DNS-Eintrag. Seit ADR-0150 gibt es einen zweiten Weg: ein
+HTTPS-Proxy je privatem Netz (z. B. NetBird) vor dem Hub auf Loopback, ein
+öffentlicher DNS-Name, der auf eine private Overlay-Adresse auflöst, und ein
+Zertifikat einer öffentlichen CA. Wer diesen Weg erreichen darf, regelt allein
+die Policy des privaten Netzes — der Hub prüft dort keine Netz-Zugehörigkeit,
+nur das Geräte-Token. `enforceTailnetIdentity` wirkt auf diesem Weg nicht: Der
+Tailscale-Kopf fehlt, solche Anfragen bleiben bei 401. Details:
+[`zugang-netbird.md`](zugang-netbird.md). PWA-Auth: optional Tailnet-Identität
 (`enforceTailnetIdentity` + `Tailscale-User-Login`-Header,
 `apps/hub/src/platform/auth.ts`) + immer Device-Token
 (SHA-256-Hash in SQLite, Klartext nur einmal bei `hubctl token issue`

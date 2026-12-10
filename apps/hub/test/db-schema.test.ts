@@ -53,12 +53,20 @@ describe("DB-Schema-Snapshot (EPIC-P106 T106.2)", () => {
       alt.exec(readFileSync(fixture("db-stand-1088bbeb.sql"), "utf8"));
       const vorher = rowCounts(alt);
       alt.close();
-      expect(Object.values(vorher).filter((n) => n === 1)).toHaveLength(Object.keys(vorher).length - 1);
+      // Das Migrationsbuch ist die einzige Tabelle ohne genau eine Zeile; sie wächst beim Hochziehen (IDs: letzter Satz).
+      delete vorher._migrations;
+      expect(Object.values(vorher).filter((n) => n === 1)).toHaveLength(Object.keys(vorher).length);
 
       // Öffnen zieht die fehlenden Migrationen nach (HubDatabase migriert im Konstruktor).
       const db = new HubDatabase(path);
       try {
-        expect(rowCounts(db)).toEqual(vorher);
+        // Die Datentabellen behalten ihre Zeilen — auch die, deren Schlüssel sich ändert (ADR-0150: rp_id).
+        const danach = rowCounts(db);
+        delete danach._migrations;
+        expect(danach).toEqual(vorher);
+        expect(db.prepare("SELECT device_label, rp_id FROM webauthn_credentials").all()).toEqual([
+          { device_label: "pk-webauthn_credentials", rp_id: "" },
+        ]);
         expect(schemaOf(db)).toEqual(statements(readFileSync(fixture("db-schema.sql"), "utf8")));
         expect((db.prepare("SELECT id FROM _migrations ORDER BY id").all() as { id: number }[]).map((row) => row.id)).toEqual(
           MIGRATIONS.map((m) => m.id),

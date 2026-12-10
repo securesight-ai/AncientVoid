@@ -9,18 +9,25 @@ seine eigene PWA (ADR-0017).
 ## Einen Rechner aufnehmen
 
 Voraussetzungen auf dem Rechner: Linux, Node 22.18+, 24 oder 26+, git,
-tmux, Tailscale, SSH-Schlüssel des Heim-Rechners, `loginctl enable-linger`.
+tmux, Tailscale (oder NetBird, siehe unten), SSH-Schlüssel des Heim-Rechners,
+`loginctl enable-linger`.
 
 ```bash
 # auf dem Heim-Rechner, im Repo (committeter Stand wird übertragen)
 scripts/fleet-deploy.sh <user>@<name>.<tailnet>.ts.net <host-id> <tailnet-ip> <projekt-wurzel> [adapter-json]
+# über NetBird statt Tailscale (ADR-0150): die dritte Adresse ist die NetBird-IP
+scripts/fleet-deploy.sh --netz=netbird <user>@<name> <host-id> <netbird-ip> <projekt-wurzel> [adapter-json]
 ```
 
 - Code nach `~/AncientVoid`, Konfig `~/.config/ancientvoid/hub.config.json` (nur beim
   ersten Mal geschrieben), Daten `~/.local/share/ancientvoid`, Dienst
   `systemctl --user … ancientvoid-hub`.
-- Der Hub lauscht **nur auf der Tailnet-IP**, Port 7373 — im LAN und im
-  Internet nicht erreichbar. Anfragen brauchen trotzdem ein Token.
+- Der Hub lauscht **nur auf der Tailnet-IP** (mit `--netz=netbird`: nur auf der
+  NetBird-IP), Port 7373 — im LAN und im Internet nicht erreichbar. Anfragen
+  brauchen trotzdem ein Token.
+- Über NetBird ist der Hub für die Flotte unter `http://<netbird-ip>:7373`
+  erreichbar. Die PWA über NetBird braucht HTTPS vor dem Hub und einen
+  Zugangsweg in `hub.config.json`: [`zugang-netbird.md`](zugang-netbird.md).
 - Adapter nur für CLIs, die dort installiert und angemeldet sind; das JSON
   entspricht `adapters` in `hub.config.json`.
 
@@ -29,7 +36,7 @@ scripts/fleet-deploy.sh <user>@<name>.<tailnet>.ts.net <host-id> <tailnet-ip> <p
 1. Auf dem neuen Rechner: `cd ~/AncientVoid && node apps/hubctl/src/cli.ts fleet invite --db ~/.local/share/ancientvoid/hub.db`
    (oder dessen PWA → Einstellungen → „Einladungscode erzeugen“).
 2. In der PWA des Heim-Hubs → Einstellungen → „Host hinzufügen“:
-   Adresse `http://<name>.<tailnet>.ts.net:7373`, Code eingeben.
+   Adresse `http://<name>.<tailnet>.ts.net:7373` (über NetBird `http://<netbird-ip>:7373`), Code eingeben.
 
 **Mit dem Handy (QR-Code):** In der PWA des neuen Rechners „Einladungscode
 erzeugen“ — neben dem Code erscheint ein QR-Code mit Adresse und Code. In der

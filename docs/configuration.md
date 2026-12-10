@@ -20,6 +20,7 @@ git-ignored — keine Secrets committen. Alle Felder mit Typ und Default
     "host": "127.0.0.1",                  // loopback! Exposen nur via tailscale serve
     "port": 7373,
     "enforceTailnetIdentity": false,      // true: Requests brauchen Tailscale-Header
+    "accessPaths": [],                    // weitere Adressen (z. B. NetBird), s. u.
     "pwaDir": "../pwa/dist"               // gebaute PWA; fehlt → nur API
   },
   "adapters": [
@@ -49,6 +50,20 @@ am Hub selbst (Tokens, Budget-Erhöhung, Schritt-Freigaben mit `requireStepAppro
 Passkeys (`destructive`-Freigaben) funktionieren nur, wenn `webauthn.rpId` und `webauthn.origin` zur
 Adresse passen, unter der die App geöffnet wird — bei Tailscale also der MagicDNS-Name mit HTTPS. Mit dem
 Standard (`localhost`) ist eine Registrierung auf dem Handy nicht möglich.
+
+## Weitere Adresse (`server.accessPaths`, ADR-0150)
+
+```jsonc
+"server": { "accessPaths": [{ "network": "netbird", "url": "https://hub.example.org:7443" }] }
+```
+
+Ein Eintrag ist ein Zugangsweg, unter dem die PWA den Hub zusätzlich erreicht: `network` ist
+`tailscale`, `netbird` oder `https`; `url` ein Origin (Schema, Host, optional Port, ohne Pfad); `rpId`
+ist optional, sonst der Hostname. Jede Adresse bekommt einen eigenen Passkey — der der bisherigen Adresse
+gilt dort nicht. Anleitung: [`zugang-netbird.md`](zugang-netbird.md).
+Wird der Hub nur über NetBird erreicht, steht dessen Adresse in `webauthn.rpId`
+und `webauthn.origin` (erster Zugangsweg) und `accessPaths` bleibt leer; `network`
+liest der Hub nicht aus.
 
 ## Projekt-Wurzeln (`projectRoots`)
 

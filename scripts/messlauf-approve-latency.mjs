@@ -65,7 +65,7 @@ const approvals = new ApprovalService(db, 120_000);
 const webauthnStore = wireIdentity(db).webauthn;
 const operations = new OperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
 const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, repo: new SqliteSessionRepository(db), events: store, adapters: registry, workers: new ProcessRunner() });
-const { wireIdentity } = await import(join(repoRoot, "apps/hub/src/composition/identity.ts"));
+const { wireIdentity, wireWebAuthn } = await import(join(repoRoot, "apps/hub/src/composition/identity.ts"));
 const tokens = wireIdentity(db).tokens;
 const { token } = tokens.issue("messlauf-device");
 
@@ -76,7 +76,7 @@ const app = await createHubApp({ db, session: sessions, sessionsFeature: bindSes
   registry,
   auth: { tokens, enforceTailnetIdentity: false },
   approvals,
-  webauthn: { store: webauthnStore, config: { rpId: "localhost", rpName: "AncientVoid messlauf", origin: ORIGIN } },
+  webauthn: wireWebAuthn(webauthnStore, { rpId: "localhost", rpName: "AncientVoid messlauf", origin: ORIGIN }, []),
   pwaDir: resolve(repoRoot, "apps/pwa/dist"),
 });
 await app.listen({ port: PORT, host: "127.0.0.1" });

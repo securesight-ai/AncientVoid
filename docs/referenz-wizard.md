@@ -17,6 +17,9 @@
                     sind (Tiefe 1; BUG-0153). Leer = Wizard fragt.
 --port=<n>           Port des Hubs (Default aus Config-Beispiel: 7373;
                     nützlich, wenn dort schon ein Hub läuft)
+--netbird-url=<url>  Adresse, unter der die PWA den Hub im NetBird-Netz
+                    erreicht (https://host[:port]) — trägt sie als Zugangsweg
+                    in server.accessPaths ein (ADR-0150, docs/zugang-netbird.md)
 --voidwarden         zusätzlich agent:- und display:-Token für
                     VoidWarden ausstellen (Kaskade, s. README)
 --no-pwa             PWA nicht bauen
