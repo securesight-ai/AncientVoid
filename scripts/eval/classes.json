@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "corpusHash": "85f28ec7edcb70a58826d720c1d9acd251715cf82bc4dfe8fe46c20d2f7b04ea",
+  "corpusHash": "44239dd27898cf2ebfa6355974d81b097478f9f71cd7349dc4e17e72ac1c7861",
   "klein": [
     "notizen-route",
     "halogen-endpoints",
