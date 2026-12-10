@@ -3,6 +3,10 @@ name: pipeline-sync
 on:
   push:
     branches: [main]
+  # BUG-0372: merges made by the auto-merge workflows (GITHUB_TOKEN) fire no push event.
+  # The timer catches up with them; the sync is idempotent (fast-forward to main).
+  schedule:
+    - cron: "3-59/10 * * * *"
   workflow_dispatch:
 
 permissions:
