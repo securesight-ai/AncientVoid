@@ -4,11 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AdapterContext, LoopConnector, LoopIo, LoopStartSpec } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { AdapterRegistry } from "@ancientvoid/core";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { loopAsAdapter } from "../../../src/features/loops/infrastructure/loop-adapter.ts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
-import { EventStore } from "@ancientvoid/core";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 
 /** EPIC-P91 T91.4/T91.13 (ADR-0129/0133, K7): ein Loop wartet zwischen den Zügen, ohne fertig zu sein. */

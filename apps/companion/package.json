@@ -19,7 +19,6 @@
     "@ancientvoid/contracts": "0.1.0"
   },
   "devDependencies": {
-    "@ancientvoid/core": "0.1.0",
     "@ancientvoid/workers": "0.1.0",
     "fastify": "^5.12.5"
   }

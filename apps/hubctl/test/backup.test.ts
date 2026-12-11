@@ -5,8 +5,8 @@ import { mkdtemp, mkdir, readdir, readFile, rm, stat, utimes, writeFile } from "
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Writable } from "node:stream";
-import { EventStore } from "@ancientvoid/core";
 import { HubDatabase } from "../../hub/src/composition/db.ts";
+import { EventStore } from "../../hub/src/features/sessions/infrastructure/eventstore.ts";
 import { createBackup, pruneBackups, restoreBackup } from "../src/backup.ts";
 
 // Ausgabe-Assertions sind sprachfest — Sprache hier pinnen (EPIC-P61 T61.8).

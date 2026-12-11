@@ -14,12 +14,9 @@
   },
   "dependencies": {
     "@ancientvoid/contracts": "0.1.0",
-    "fflate": "^0.8.3",
     "zod": "^4.6.5"
   },
-  "devDependencies": {
-    "fast-check": "^4.11.0"
-  },
+  "devDependencies": {},
   "optionalDependencies": {
     "playwright": "^1.65.1"
   }

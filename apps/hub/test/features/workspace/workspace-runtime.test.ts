@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WorkspaceEventKind, WorkspaceManifest } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../src/composition/db.ts";
-import { EventStore } from "@ancientvoid/core";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { WorkspaceRuntime, foldWorkspaceState } from "../../../src/features/workspace/application/workspace-runtime.ts";
 import type { WorkspaceEmit } from "../../../src/features/workspace/application/ports.ts";
 import { ServiceSupervisor } from "../../../src/features/workspace/application/workspace-services.ts";

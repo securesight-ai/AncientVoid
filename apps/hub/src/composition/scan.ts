@@ -3,7 +3,8 @@
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
-import type { HubConfig, SettingsStore } from "@ancientvoid/core";
+import type { HubConfig } from "@ancientvoid/core";
+import type { SettingsStore } from "../platform/settings-store.ts";
 import type { ApprovalsApi, OperationsApi } from "../features/approvals/application/api.ts";
 import { ScanService, type ScanServiceConfig } from "../features/scan/application/service.ts";
 

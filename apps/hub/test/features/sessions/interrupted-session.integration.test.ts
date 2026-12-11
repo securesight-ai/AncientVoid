@@ -3,10 +3,12 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type AdapterContext, type AdapterResume, type SessionSummary, type WorkerProcess, type WorkerRunner } from "@ancientvoid/contracts";
-import { AdapterRegistry, EventStore } from "../../../../../packages/core/src/index.ts";
-import { HubDatabase } from "../../../src/composition/db.ts";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { createSessionManager, buildSessionSummary } from "../../../../../packages/core/test/support/session-manager.ts";
 import { hubApprovals } from "../../../../../packages/core/test/support/approvals-hub.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
+
 const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => { for (const dispose of cleanup.splice(0).reverse()) await dispose(); });
 
@@ -447,7 +449,6 @@ describe("P27 interruption lifecycle", () => {
     expect((await f.events()).some(e => e.payload.kind === "session.resume_failed")).toBe(true);
     expect((await f.events()).some(e => e.payload.kind === "provider.error")).toBe(false);
   });
-
   it("auto-resume keeps the interrupted digest at its own journal boundary", async () => {
     const f = await fixture({ auto: true, resume });
     await f.interrupt();
@@ -458,7 +459,6 @@ describe("P27 interruption lifecycle", () => {
     expect(f.digests[0]?.lessons).toContainEqual(expect.objectContaining({ kind: "failure", text: expect.stringContaining("worker_exit") }));
     expect(f.manager.get(f.record.id)?.status).toBe("working");
   });
-
   it.each([[false, true], [true, false], [true, true]])("auto-resume needs config=%s and declaration=%s", async (auto, declared) => {
     const { auto: _auto, ...manual } = resume;
     const f = await fixture({ auto, resume: declared ? resume : manual });

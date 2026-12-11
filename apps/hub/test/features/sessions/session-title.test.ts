@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EventStore, AdapterRegistry } from "../../../../../packages/core/src/index.ts";
-import { HubDatabase } from "../../../src/composition/db.ts";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { sessionTitle } from "../../../src/features/sessions/domain/session-state.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 
 describe("session titles for the overview", () => {
   it("takes the first line that says something", () => {

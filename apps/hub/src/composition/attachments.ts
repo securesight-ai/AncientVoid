@@ -1,4 +1,4 @@
-import { extractText } from "@ancientvoid/core";
+import { extractText } from "../features/attachments/infrastructure/extract.ts";
 import type { ExtractOptions } from "@ancientvoid/contracts";
 import { createAttachmentsFeature } from "../features/attachments/index.ts";
 import type { AttachmentApi } from "../features/attachments/application/api.ts";

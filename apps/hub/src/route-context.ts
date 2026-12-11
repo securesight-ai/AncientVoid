@@ -3,8 +3,9 @@ import type { TeamPairingService } from "./features/team/presentation/team-pairi
 import type { FastifyRequest } from "fastify";
 import type { ApprovalsApi, OperationsApi } from "./features/approvals/application/api.ts";
 import type { AttachmentApi } from "./features/attachments/application/api.ts";
-import type { AdapterRegistry, SettingsStore } from "@ancientvoid/core";
 import type { DatabaseSync } from "node:sqlite";
+import type { SettingsStore } from "./platform/settings-store.ts";
+import type { AdapterRegistry } from "./platform/adapter-registry.ts";
 import type { SessionsService } from "./features/sessions/application/sessions-service.ts";
 import type { DarkFactory } from "./features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "./features/dark-factory/application/triggers.ts";
@@ -63,6 +64,7 @@ import type { ReviewStore } from "./features/reviews/application/api.ts";
 
 /** Der Datenbankgriff der Routen — `HubDatabase` (composition/db.ts) erfüllt ihn strukturell; fällt mit dieser Datei in T106.67. */
 type RouteDb = Pick<DatabaseSync, "prepare" | "exec" | "close"> & { readonly path: string };
+
 
 export interface RouteDeps {
   pwaDir?: string;

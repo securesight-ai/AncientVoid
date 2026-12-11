@@ -9,8 +9,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { basicFeatures, type Adapter, type SessionRecord } from "@ancientvoid/contracts";
-import { AdapterRegistry, EventStore } from "@ancientvoid/core";
 import { HubDatabase } from "../../src/composition/db.ts";
+import { EventStore } from "../../src/features/sessions/infrastructure/eventstore.ts";
+import { AdapterRegistry } from "../../src/platform/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import {
   sessionAuthFrom,

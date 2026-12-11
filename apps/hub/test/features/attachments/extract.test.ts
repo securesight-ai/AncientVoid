@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { attachmentKind } from "@ancientvoid/contracts";
-import { extractText, officeText } from "@ancientvoid/core";
+import { extractText, officeText } from "../../../src/features/attachments/infrastructure/extract.ts";
 import { AttachmentStore } from "../../../src/features/attachments/infrastructure/attachment.store.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 

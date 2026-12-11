@@ -4,10 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ActivityReport, basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
-import { EventStore, AdapterRegistry } from "../../../../../packages/core/src/index.ts";
-import { HubDatabase } from "../../../src/composition/db.ts";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
+import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
+
 /**
  * ADR-0074 / BUG-0155 (Issue #62): Eine Session ist so lange `working`, wie
  * zugehörige Arbeit läuft — auch wenn der Adapter das Zugende meldet. Externe
@@ -492,7 +494,6 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
-
   it("verspätetes Ende einer unbekannten Aktivität (alte Generation) wird ignoriert", async () => {
     const dir = await mkdtemp(join(tmpdir(), "av-activity-"));
     const registry = new AdapterRegistry();
@@ -512,7 +513,6 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
-
   it("Registrierung einer Aktivität an einer idle Session macht sie working", async () => {
     const dir = await mkdtemp(join(tmpdir(), "av-activity-"));
     const registry = new AdapterRegistry();
