@@ -22,7 +22,7 @@ import {
   searchProjectLocal,
 } from "./search.ts";
 import { searchPeers } from "./hub-fanout.ts";
-import type { RouteContext } from "../../../route-context.ts";
+import type { SearchRouteDeps } from "./route-deps.ts";
 
 const ALL_ROLES: readonly TranscriptRole[] = ["user", "assistant", "thinking", "tool", "system"];
 
@@ -52,7 +52,7 @@ function clampInt(raw: string | undefined, fallback: number, max: number): numbe
 
 /** Local project search over qmd (T3.8) plus the hub-wide session-text
  * search (Nachschärfe 2026-11-22). */
-export function registerSearchRoutes(app: FastifyInstance, ctx: RouteContext): void {
+export function registerSearchRoutes(app: FastifyInstance, ctx: SearchRouteDeps): void {
   const { deps, projectRoots, indexingInFlight } = ctx;
 
   // T3.8 (EPIC-P3 §3 "Sprachsuche"): read-class, no approval needed — a

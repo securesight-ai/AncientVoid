@@ -78,7 +78,11 @@ export function registerRoutes(
     knowledge: ctx.knowledge,
     scan: ctx.scan,
   });
-  registerSearchRoutes(app, ctx);
+  registerSearchRoutes(app, {
+    deps,
+    projectRoots: ctx.projectRoots,
+    indexingInFlight: ctx.indexingInFlight,
+  });
   registerCodeRoutes(app, {
     deps,
     projectRoots: ctx.projectRoots,
