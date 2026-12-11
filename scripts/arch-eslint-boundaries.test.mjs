@@ -177,25 +177,31 @@ describe("P101 editor arch rules (T101.6)", () => {
       join(fixtureRoot, "apps/hub/src/features/alpha/application/decorator-bad.ts"),
       join(fixtureRoot, "apps/hub/src/composition/too-long.ts"),
     ];
+    const rewrite = (g) =>
+      typeof g === "string"
+        ? g
+            .replace(/^apps\/hub\/src\/composition\//, "test/fixtures/arch/apps/hub/src/composition/")
+            .replace(/^apps\/\*\/src\//, "test/fixtures/arch/apps/*/src/")
+        : g;
     const configs = buildDiEslintConfigs({
       files: [
         "test/fixtures/arch/apps/*/src/features/*/{domain,application,presentation,infrastructure}/**/*.{ts,tsx}",
       ],
+      domainApplicationFiles: [
+        "test/fixtures/arch/apps/*/src/features/*/{domain,application}/**/*.{ts,tsx}",
+      ],
+      otherLayerFiles: [
+        "test/fixtures/arch/apps/*/src/features/*/{presentation,infrastructure}/**/*.{ts,tsx}",
+        "test/fixtures/arch/apps/*/src/features/*/index.ts",
+      ],
     }).map((block) => ({
       ...block,
-      files: (block.files ?? []).map((g) =>
-        typeof g === "string"
-          ? g
-              .replace(/^apps\/hub\/src\/composition\//, "test/fixtures/arch/apps/hub/src/composition/")
-              .replace(/^apps\/\*\/src\//, "test/fixtures/arch/apps/*/src/")
-          : g,
-      ),
+      files: (block.files ?? []).map(rewrite),
       languageOptions: block.languageOptions ?? {
         parser: tseslint.parser,
         parserOptions: { projectService: false, ecmaVersion: 2023, sourceType: "module" },
       },
     }));
-    // Composition max-lines block uses hub composition glob — rewrite.
     for (const block of configs) {
       if (block.name === "p101/di/max-lines-composition") {
         block.files = ["test/fixtures/arch/apps/hub/src/composition/**/*.{ts,tsx}"];
