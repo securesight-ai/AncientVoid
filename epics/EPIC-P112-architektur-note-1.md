@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — M0/M1 freigegeben 11.12.2026, Stufe A läuft (T112.1–T112.4 auf main; T112.5+) · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** offen — M0/M1 freigegeben 11.12.2026, Stufe A läuft (T112.1–T112.5 auf main; T112.6+) · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -49,7 +49,7 @@ verbindlich; weichen sie ab, gleicht ein Mensch bei M2 ab.
 | N7 | Klassen in `features/*/{domain,application}/`, die eine andere Klasse erweitern (außer `*Error`) | 5 | 0 |
 | N8 | Einträge oben in `apps/hub/src` und `apps/pwa/src` außerhalb der Zielstruktur (3.4) | 5 | 0 |
 | N9 | Hub-Features ohne `index.ts` mit `create<F>Feature` oder ohne `composition/<f>.ts` | 14 | 0 |
-| N10 | Felder in `create<F>Feature`-Deps, die das Feature nicht liest | (T112.6) | 0 |
+| N10 | Felder in `create<F>Feature`-Deps, die das Feature nicht liest | 23 | 0 |
 | N11 | Einträge in `.max-lines-exceptions.json` für `apps/*/src` | 26 Hub, 35 PWA | 0, Datei weg |
 | N12 | Zeilen PWA-Feature-Code außerhalb der Schichtordner (ohne `index.ts`, `i18n.ts`) | 28.731 in 202 Dateien | 0 |
 | N13 | Zeilen in `apps/pwa/src/shared/` außerhalb der Ausnahmeliste | 5.883 in 50 Dateien | 0 |
@@ -433,7 +433,8 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 11.12.2026 | T112.2 gemergt (#1086 @aa3ec96e): Sperrklinke je Eintrag, Suppressions, max-lines=Ist |
 | 11.12.2026 | T112.3 gemergt (#1087 @44034fa9): `application-ohne-io`; Startbaseline 77 |
 | 11.12.2026 | T112.4 gemergt (#1088 @9e20058d): `keine-vererbung`; 5 sessions-Klassen; Scope nur domain/application |
-| 11.12.2026 | T112.5: `zielstruktur` (N8 + neue Legacy-Importeure rot) + `import-nur-literal` |
+| 11.12.2026 | T112.5 gemergt (#1089 @fcec8db8): `zielstruktur` + `import-nur-literal` |
+| 11.12.2026 | T112.6: D4b in `check:di` (N10); Startbaseline 23 ungelesene Deps-Felder |
 
 ## 4. Aufgaben
 
@@ -468,7 +469,7 @@ festhält.
 - [x] **T112.2** Sperrklinken je Eintrag. Erstens: `check-arch-ratchet.mjs` vergleicht die Menge der Einträge (`from`, `to`, `rule`) mit der Merge-Basis, nicht nur die Anzahl. Zweitens: `eslint-suppressions.json` darf je Datei und Regel nicht steigen. Drittens: `check-max-lines.mjs` verlangt, dass jeder Ausnahmewert dem Ist-Wert gleicht; ein veralteter Eintrag (Datei kleiner, unter der Grenze oder weg) ist rot. Tests: Tausch eines Verstoßes gegen einen neuen ist rot; ein veralteter max-lines-Wert ist rot. Die veralteten Werte von heute (z. B. `legacy.ts` 952 und `packages/core/…/skills.ts` 659, beide Dateien gelöscht) zieht der PR auf den Ist-Wert. · Deps=Mensch:M1 → AC-P112-2 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1086 @aa3ec96ea8992d7b71bd85fbf28d36ddf91aee3e
 - [x] **T112.3** Regel `application-ohne-io` nach 3.3 für Hub und PWA, Startbaseline aus T112.1, Fixtures rot-dann-grün, Name in `P101_BOUNDARY_RULE_NAMES`. · Deps=Mensch:M1 → AC-P112-3 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1087 @44034fa968c9da74fa2d808b31227174063089e9
 - [x] **T112.4** Regel `keine-vererbung` (ESLint `no-restricted-syntax` auf `ClassDeclaration` und `ClassExpression` mit `superClass`, außer Namen auf `Error`) für `features/*/{domain,application}` in Hub und PWA. Startbaseline: die fünf sessions-Klassen als ESLint-Unterdrückung. Fixtures rot-dann-grün. · Deps=Mensch:M1 → AC-P112-3 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1088 @9e20058d202dd0820fdbc1807cc8163b5cf00f0a
-- [ ] **T112.5** Regel `zielstruktur` (N8) in `check:architektur` und `import-nur-literal` in ESLint. Neue Dateien, die aus `platform/`, `modules/` oder `route-context.ts` importieren, sind rot. · Deps=Mensch:M1 → AC-P112-3
+- [x] **T112.5** Regel `zielstruktur` (N8) in `check:architektur` und `import-nur-literal` in ESLint. Neue Dateien, die aus `platform/`, `modules/` oder `route-context.ts` importieren, sind rot. · Deps=Mensch:M1 → AC-P112-3 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1089 @fcec8db8044f87954d77a76ca70a8b92c01c9526
 - [ ] **T112.6** `check:di` um D4b erweitern (N10, TypeScript-Compiler-API): Jedes Feld des Deps-Typs von `create<F>Feature` wird im Feature gelesen; Ausgabe als JSON für `check:architektur`. Startbaseline aus dem ersten Lauf. · Deps=Mensch:M1 → AC-P112-3
 - [ ] **T112.7** Konfliktschutz: In `apps/pwa/src/app/*.tsx` (Hub-`app.ts`/`routes.ts`/`route-context.ts`/`legacy.ts` sind mit T106.67/#1080 weg) stehen Importlisten mit einem Namen je Zeile; `check:architektur` meldet Zeilen mit mehr als drei Namen in diesen Dateien. Reine Formatänderung. → AC-P112-1
 - [ ] **T112.8** Dark-Loop: `Metrik=` auf einer Aufgabenzeile lässt das Gate je Aufgabe `check:architektur -- --metric` fahren, `Messung=` verlangt eine Messlauf-Datei mit Datum der Aufgabe. Die Wächter-Liste nennt `check-architektur.mjs`, die Fixtures und `epics/EPIC-P112-*`. Fake-Agent-Test: Ein unvollständiger Schritt wird nicht abgehakt. · Deps=Mensch:M1 → AC-P112-1

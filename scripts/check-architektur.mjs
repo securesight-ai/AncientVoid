@@ -132,7 +132,7 @@ const TARGETS = Object.freeze({
   N18: "floor",
 });
 
-const LIST_IDS = new Set(["N6", "N7", "N8", "N9", "N11", "N15", "N16"]);
+const LIST_IDS = new Set(["N6", "N7", "N8", "N9", "N10", "N11", "N15", "N16"]);
 const USAGE =
   "Aufruf: npm run check:architektur -- [--status | --metric Nk [--scope hub/f|pwa/f] | --note-1 | --json] [--ref REV] [--root ORDNER]";
 
@@ -771,6 +771,8 @@ function entryKey(e) {
     if (e.path && e.feature) return e.path;
     // N15: from/to/rule — gleiche Form wie check-arch-ratchet (T112.2/T112.3).
     if (e.path && (e.rule != null || e.to != null)) return `${e.path}\0${e.to ?? ""}\0${e.rule ?? ""}`;
+    // N10 / D4b
+    if (e.file && e.field) return `${e.file}::${e.field}`;
     if (e.path) return e.path;
     return JSON.stringify(e);
   }
@@ -1003,8 +1005,24 @@ function metricsForJson(metrics, { entryLimit = 50 } = {}) {
 }
 
 function loadN10(root) {
-  // T112.6: check:di --json mit unusedDeps; bis dahin pending
-  if (!existsSync(join(root, "scripts/check-di.mjs"))) return undefined;
+  // T112.6: N10 aus check:di (D4b unusedDeps)
+  const script = join(root, "scripts/check-di.mjs");
+  if (!existsSync(script)) return undefined;
+  try {
+    const r = spawnSync(process.execPath, [script, "--json"], {
+      cwd: root,
+      encoding: "utf8",
+      maxBuffer: 8 * 1024 * 1024,
+    });
+    if (r.status !== 0 && !r.stdout) return undefined;
+    const parsed = JSON.parse(r.stdout || "{}");
+    if (parsed.n10 && typeof parsed.n10.value === "number") return parsed.n10;
+    if (Array.isArray(parsed.unusedDeps)) {
+      return { value: parsed.unusedDeps.length, entries: parsed.unusedDeps };
+    }
+  } catch {
+    /* pending */
+  }
   return undefined;
 }
 
