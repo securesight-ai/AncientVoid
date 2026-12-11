@@ -328,6 +328,7 @@ Regel `keine-di-container` es frei.
 - [ ] **T101.28** Übrige Frontend-Features; `shared/` außerhalb der Ausnahmeliste leer (übrige ~4300 Z. ins nutzende Feature, bei mehreren Nutzern kopieren); Texte je Feature, `check:i18n` auf das neue Muster.
 - [ ] **T101.29** `platform/` auflösen: Logger → `shared/logging`; DB-Verbindung und Migrations-Runner → `main.ts`, Tabellen/Migrationen je Feature (Bestands-DBs ohne Datenverlust); Config-Schema je Feature, `gen-reference.mjs` liest die Teilschemata.
 - [ ] **T101.30** `hubctl` als presentation des Backends; `packages/core` leer und entfernt; Skripte auf neue Pfade.
+  Stand 11.12.2026: `packages/core` entfernt und Skripte auf neue Pfade (P106 T106.66, PR #1041); der Teil „hubctl als presentation“ geht an P112 T112.115 über.
 - [ ] **T101.31** Baseline auf null: `--ignore-known`, Baseline-Datei und `max-lines`-Ausnahmeliste entfernen; ADR-0020-Regeln für `packages/core` löschen.
 - [ ] **T101.32** Abschlussmessung K1/K2/K7/K8 gegen T101.2; Architekturanalyse mit gleicher Methode wiederholen und datiert in `docs/` ablegen.
 

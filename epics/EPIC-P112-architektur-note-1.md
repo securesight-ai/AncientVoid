@@ -603,6 +603,7 @@ wandern im selben PR (R6).
 - [ ] **T112.112** Abschlussmessung K1, K2, K7, K8 gegen die Toleranz aus 1, Skill `messlauf`, Datei unter `docs/messlauf/`. · Messung=K1,K2,K7,K8 → AC-P112-7
 - [ ] **T112.113** Bewertung nach Methode 3.10, datiert unter `docs/` (`JJJJ-MM-TT_architektur-bewertung.md`); jede Q-Frage mit Messwerten. → AC-P112-7
 - [ ] **T112.114** Doku und Skills auf den Endstand; P101 bekommt Status und Verweise auf die ersetzten Aufgaben; `epics/README.md` nachgezogen. → AC-P112-8
+- [ ] **T112.115** `hubctl` als presentation des Backends (übernommen aus P101 T101.30, in P101 nie abgehakt): `apps/hubctl/src` importiert nur `index.ts` der Features und `composition/`, keine tiefen Pfade, keine Kopien von Hub-Code (`datadir-lock.ts` liegt dort noch als Kopie aus T106.65); Schichtprüfung für `apps/hubctl` in `check:architektur`; Befehlsausgaben unverändert (Fixture-Test je Befehlsgruppe). · Metrik=N5:hubctl → AC-P112-4/8
 
 ## 5. Abnahmekriterien (AC)
 
