@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — M0/M1 freigegeben 11.12.2026, Stufe A läuft (T112.1–T112.6 auf main; T112.7+) · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** offen — M0/M1 freigegeben 11.12.2026, Stufe A läuft (T112.1–T112.7 auf main; T112.8+) · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -435,7 +435,8 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 11.12.2026 | T112.4 gemergt (#1088 @9e20058d): `keine-vererbung`; 5 sessions-Klassen; Scope nur domain/application |
 | 11.12.2026 | T112.5 gemergt (#1089 @fcec8db8): `zielstruktur` + `import-nur-literal` |
 | 11.12.2026 | T112.6 gemergt (#1090 @2172af86): D4b / N10; Startbaseline 23 |
-| 11.12.2026 | T112.7: Import-Konfliktschutz `apps/pwa/src/app/*.tsx` (≤3 Namen/Zeile) |
+| 11.12.2026 | T112.7 gemergt (#1091 @9b9e04a8): Import-Konfliktschutz ≤3 Namen/Zeile |
+| 12.12.2026 | T112.8: Metrik=/Messung= im Gate je Aufgabe; Wächter-Liste P112 |
 
 ## 4. Aufgaben
 
@@ -472,7 +473,7 @@ festhält.
 - [x] **T112.4** Regel `keine-vererbung` (ESLint `no-restricted-syntax` auf `ClassDeclaration` und `ClassExpression` mit `superClass`, außer Namen auf `Error`) für `features/*/{domain,application}` in Hub und PWA. Startbaseline: die fünf sessions-Klassen als ESLint-Unterdrückung. Fixtures rot-dann-grün. · Deps=Mensch:M1 → AC-P112-3 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1088 @9e20058d202dd0820fdbc1807cc8163b5cf00f0a
 - [x] **T112.5** Regel `zielstruktur` (N8) in `check:architektur` und `import-nur-literal` in ESLint. Neue Dateien, die aus `platform/`, `modules/` oder `route-context.ts` importieren, sind rot. · Deps=Mensch:M1 → AC-P112-3 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1089 @fcec8db8044f87954d77a76ca70a8b92c01c9526
 - [x] **T112.6** `check:di` um D4b erweitern (N10, TypeScript-Compiler-API): Jedes Feld des Deps-Typs von `create<F>Feature` wird im Feature gelesen; Ausgabe als JSON für `check:architektur`. Startbaseline aus dem ersten Lauf. · Deps=Mensch:M1 → AC-P112-3 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1090 @2172af86857289642b3c43eafa2e97b0f5f7bfad
-- [ ] **T112.7** Konfliktschutz: In `apps/pwa/src/app/*.tsx` (Hub-`app.ts`/`routes.ts`/`route-context.ts`/`legacy.ts` sind mit T106.67/#1080 weg) stehen Importlisten mit einem Namen je Zeile; `check:architektur` meldet Zeilen mit mehr als drei Namen in diesen Dateien. Reine Formatänderung. → AC-P112-1
+- [x] **T112.7** Konfliktschutz: In `apps/pwa/src/app/*.tsx` (Hub-`app.ts`/`routes.ts`/`route-context.ts`/`legacy.ts` sind mit T106.67/#1080 weg) stehen Importlisten mit einem Namen je Zeile; `check:architektur` meldet Zeilen mit mehr als drei Namen in diesen Dateien. Reine Formatänderung. → AC-P112-1 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1091 @9b9e04a8b3b3f0c13bb5ca7160758a6585ed48bc
 - [ ] **T112.8** Dark-Loop: `Metrik=` auf einer Aufgabenzeile lässt das Gate je Aufgabe `check:architektur -- --metric` fahren, `Messung=` verlangt eine Messlauf-Datei mit Datum der Aufgabe. Die Wächter-Liste nennt `check-architektur.mjs`, die Fixtures und `epics/EPIC-P112-*`. Fake-Agent-Test: Ein unvollständiger Schritt wird nicht abgehakt. · Deps=Mensch:M1 → AC-P112-1
 - [ ] **T112.9** `AGENTS.md` („Wohin neuer Code gehört“ nennt noch `packages/core/src/modules`), `docs/architecture.md` und die Skills `architecture-best-practices` und `write-tests` zeigen auf die Zielstruktur 3.4 und auf dieses Epic, falls P106 das nicht schon erledigt hat. → AC-P112-8
 

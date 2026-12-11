@@ -48,6 +48,13 @@ const PROTECTED: readonly { pattern: string; addOk?: boolean }[] = [
   { pattern: "apps/hub/test/fixtures/db-stand-*.sql" },
   { pattern: "docs/referenz-" },
   { pattern: "epics/EPIC-P106-" },
+  // EPIC-P112 T112.8: Architektur-Note-1 Messlatte, Fixtures und Epic.
+  { pattern: "scripts/check-architektur.mjs" },
+  { pattern: "scripts/check-messlauf-tag.mjs" },
+  { pattern: "test/fixtures/arch/" },
+  { pattern: "test/fixtures/arch-note/" },
+  { pattern: "epics/EPIC-P112-" },
+  { pattern: ".di-d4b-baseline.json" },
   // Bestehende ADRs ändert nur ein Mensch (Status „akzeptiert“); neue Entwürfe sind erlaubt.
   { pattern: "docs/adr/", addOk: true },
 ];
