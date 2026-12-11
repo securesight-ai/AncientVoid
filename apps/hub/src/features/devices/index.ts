@@ -3,7 +3,7 @@
  * Den Emulator-Dienst bindet die Composition; ohne ihn antworten die Routen 501.
  */
 import type { FastifyInstance } from "fastify";
-import type { RouteContext } from "../../route-context.ts";
+import type { DevicesRouteDeps } from "./presentation/device.routes.ts";
 import type { DevicesApi } from "./application/api.ts";
 import { registerDeviceRoutes } from "./presentation/device.routes.ts";
 
@@ -12,7 +12,7 @@ export interface DevicesDeps {
 }
 
 export interface DevicesFeature {
-  registerRoutes(app: FastifyInstance, ctx: RouteContext): void;
+  registerRoutes(app: FastifyInstance, ctx: DevicesRouteDeps): void;
 }
 
 export function createDevicesFeature(deps: DevicesDeps): DevicesFeature {
