@@ -1,14 +1,11 @@
 import type { FastifyInstance } from "fastify";
 import type { HubNotification } from "@ancientvoid/contracts";
 
-/** Sessions-Fläche, wie die Notification-Routen sie brauchen (T106.67, features-isoliert). */
-export interface NotificationsSessionsPort {
-  notifications(afterId?: number, limit?: number): { items: HubNotification[]; lastId: number };
-}
-
-/** Ports der Notification-Routen. */
+/** Ports der Notification-Routen (T106.67, features-isoliert). */
 export interface NotificationsRouteDeps {
-  sessions: NotificationsSessionsPort;
+  sessions: {
+    notifications(afterId?: number, limit?: number): { items: HubNotification[]; lastId: number };
+  };
 }
 
 /** Cross-session notifications (ADR-0015). */

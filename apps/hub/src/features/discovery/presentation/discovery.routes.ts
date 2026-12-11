@@ -1,19 +1,16 @@
 import type { FastifyInstance } from "fastify";
 import type { DiscoveredSession, DiscoverySource } from "@ancientvoid/contracts";
 
-/** Sessions-Fläche, wie die Discovery-Routen sie brauchen (T106.67, features-isoliert). */
-export interface DiscoverySessionsPort {
-  discover(
-    sources?: readonly DiscoverySource[],
-    cursor?: number,
-    limit?: number,
-    query?: { q?: string; adapter?: string },
-  ): Promise<{ items: DiscoveredSession[]; nextCursor: number | null }>;
-}
-
-/** Ports der Discovery-Routen. */
+/** Ports der Discovery-Routen (T106.67, features-isoliert). */
 export interface DiscoveryRouteDeps {
-  sessions: DiscoverySessionsPort;
+  sessions: {
+    discover(
+      sources?: readonly DiscoverySource[],
+      cursor?: number,
+      limit?: number,
+      query?: { q?: string; adapter?: string },
+    ): Promise<{ items: DiscoveredSession[]; nextCursor: number | null }>;
+  };
   discoverySources: DiscoverySource[] | undefined;
 }
 
