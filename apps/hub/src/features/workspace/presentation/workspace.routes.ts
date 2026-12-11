@@ -1,9 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import type { WorkspaceProjectsApi } from "../application/api.ts";
-import type { RouteContext } from "../../../route-context.ts";
+import type { WorkspaceRouteDeps } from "./route-deps.ts";
 import { registerWorkspaceProxyRoutes } from "./workspace-proxy.ts";
 
-export function registerWorkspaceRoutes(app: FastifyInstance, ctx: RouteContext, projects: Pick<WorkspaceProjectsApi, "discoverProjects">): void {
+export function registerWorkspaceRoutes(app: FastifyInstance, ctx: WorkspaceRouteDeps, projects: Pick<WorkspaceProjectsApi, "discoverProjects">): void {
   const { projectRoots, sessions } = ctx;
 
   app.get("/api/projects", async () => {
