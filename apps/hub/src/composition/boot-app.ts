@@ -10,7 +10,7 @@ import { resolve } from "node:path";
 import { wireReviews } from "./reviews.ts";
 import { wireWebAuthn } from "./identity.ts";
 import { wireSessionAuth } from "./sessions.ts";
-import { createHubApp } from "../app.ts";
+import { createHubApp } from "./app.ts";
 import { wireForge } from "./forge.ts";
 import { wireDiagnostics } from "./diagnostics.ts";
 
