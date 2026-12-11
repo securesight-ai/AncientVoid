@@ -80,7 +80,14 @@ export function registerRoutes(
     darkTriggers: deps.darkTriggers,
     isProjectPathAllowed: workspace.isProjectPathAllowed,
   });
-  registerFactoryRoutes(app, ctx, {
+  registerFactoryRoutes(app, {
+    sessions,
+    hostId: ctx.hostId,
+    projectRoots: ctx.projectRoots,
+    catalogRootFor: ctx.catalogRootFor,
+    callerLabel: ctx.callerLabel,
+    loops: ctx.loops,
+    skills: deps.skills,
     isProjectPathAllowed: workspace.isProjectPathAllowed,
     ensureProjectDir: workspace.ensureProjectDir,
   });
