@@ -26,7 +26,7 @@ export interface ResolvedSkillChain {
   block: string;
 }
 
-/** Die API des Features — eine Form für route-context, composition und die presentation-Ports. */
+/** Die API des Features — eine Form für die Routen, composition und die presentation-Ports. */
 export interface SkillsApi {
   scanProjectSkills(projectPath: string, options?: { baseRoot?: string }): Promise<SkillOrAgent[]>;
   ensureBaseSkills(rootDir: string): Promise<void>;

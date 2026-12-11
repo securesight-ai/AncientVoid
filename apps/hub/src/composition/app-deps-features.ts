@@ -1,0 +1,98 @@
+import type { ReviewStore } from "../features/reviews/application/api.ts";
+/**
+ * Eingabe der App-Fabrik `createHubApp` (EPIC-P106 T106.67: aus app.ts gelöst, damit die Routen-Registrierung
+ * sie ohne Rückimport kennt). Jedes Feld gehört einem Feature; die Fabrik leitet nichts daraus ab, was sie
+ * nicht selbst braucht.
+ */
+import type { ApprovalsApi, OperationsApi } from "../features/approvals/application/api.ts";
+import type { ActionDefinition } from "@ancientvoid/contracts";
+import type { SessionTextIndex } from "../features/search/application/session-text-index.ts";
+import type { ProbeRunner } from "../features/harness/application/api.ts";
+import type { LoopRegistry } from "../features/loops/application/registry.ts";
+import type { ForgeServiceApi } from "../features/forge/application/ports.ts";
+import type { DiagnosticsApi, ProjectTrustPort } from "../features/diagnostics/application/api.ts";
+import type { PlannerModelConfig } from "../features/commands/application/model.ts";
+import type { StatisticsService } from "../features/statistics/presentation/statistics.service.ts";
+import type { HubMetrics, DiscoverySource } from "@ancientvoid/contracts";
+import type { RelyingPartiesConfig, WebAuthnStoreApi } from "../features/identity/application/api.ts";
+import type { ClaudeLiveApi } from "../features/discovery/application/api.ts";
+import type { FleetApi } from "../features/fleet/application/ports.ts";
+import type { BrowserService } from "./browser.ts";
+import type { DeviceService } from "./devices.ts";
+import type { HostMetricsService } from "./hostmetrics.ts";
+import type { AiMetricsSampler } from "./aimetrics.ts";
+
+
+/** Feature-Eingaben der App-Fabrik: je optionaler Dienst, den ein Feature beisteuert. */
+export interface AppDepsFeatures {
+  /** T9.2: local model for text commands (ADR-0027). */
+  assistantModel?: PlannerModelConfig;
+  /** T7.6: registered actions from the config. */
+  actions?: ActionDefinition[];
+  /** EPIC-P19: Loops / Dark Factories (optional: ohne Angabe nur der gesperrte Katalog). */
+  loops?: LoopRegistry;
+  /** EPIC-P36: Review-Notizen (Journal+Snapshot, ADR-0055). Ohne Angabe
+   * bleiben die Review-Routen aus (501-Muster wie Approvals/WebAuthn). */
+  reviews?: ReviewStore;
+  /** EPIC-P46 (ADR-0058 §9): Projekt-Freigaben für Diagnose-Prüfer. */
+  trust?: ProjectTrustPort;
+  /** EPIC-P106 T106.43: die Diagnoseverfahren, an die Häfen der Composition gebunden. */
+  diagnostics?: DiagnosticsApi;
+  /** EPIC-P39 (ADR-0059): Browser-Arbeitsplatz. */
+  browser?: BrowserService;
+  /** EPIC-P42 (ADR-0067): Android-Testgeräte — ohne Angabe ehrliche Abschaltung (501). */
+  devices?: DeviceService;
+  /** EPIC-P37 (ADR-0056): Forge-Dienst — ohne Angabe ehrliche Abschaltung. */
+  forge?: ForgeServiceApi;
+  /** T2.4: optional, mirrors SessionManager's own optional approvals —
+   * omitting it disables the /api/approvals routes (501), not a crash. */
+  approvals?: ApprovalsApi;
+  /** T74.6/EPIC-P106 T106.4 (B1): OperationStore der Hub-Laufzeit — sessions hält
+   * ihn nicht mehr; knowledge und scan bekommen genau diese Instanz. */
+  operations?: OperationsApi;
+  /** T2.5: optional — omitting it disables the /api/webauthn/* and
+   * /api/approvals/:id/webauthn/* routes (501, not a crash). */
+  webauthn?: { store: WebAuthnStoreApi; config: RelyingPartiesConfig };
+  /** T3.9: local-only storage root for the prompt-optimizer learning-loop
+   * feedback file. Omitting it disables POST /api/prompt-optimizer/
+   * feedback (501) — same optional pattern as approvals/webauthn above. */
+  dataDir?: string;
+  /** Real user request (2026-09-19): "same session on the phone and my
+   * desktop terminal" — already true today for every tmux-backed worker
+   * (ADR-P0-3: workers run in tmux specifically so they're attachable),
+   * just never surfaced. `WorkerRunner.kind` ("tmux" | "process") decides
+   * whether `GET /api/sessions[/:id]` includes a real `attachCmd` —
+   * omitting it (or a non-tmux runner) simply omits the field, never a
+   * fabricated command for a runner that has no attachable pane. */
+  workerRunnerKind?: string;
+  /** ADR-0010: EventStore probe for /api/health and /api/ready. */
+  store?: { probe(): Promise<void> };
+  metrics?: HubMetrics;
+  startedAt?: number;
+  discoverySources?: DiscoverySource[];
+  /** EPIC-P15 T15.4: which Claude sessions are open at the PC. */
+  claudeLive?: ClaudeLiveApi;
+  probeRunner?: ProbeRunner;
+  /** EPIC-P6: this hub's host id in the fleet (default "local"). */
+  hostId?: string;
+  /** 2026-10-26: readable host name for fleet views (defaults to hostname). */
+  hostLabel?: string;
+  /** EPIC-P6: invites and paired peers (default: in the token database). EPIC-P106 T106.6: die API des
+   * Features fleet; fehlt sie, baut createHubApp den Store über wireFleet. */
+  fleet?: FleetApi;
+  /** EPIC-P56 T56.3: Statistik-Rollup der Statistik-Seite (ohne Angabe 501). */
+  statistics?: StatisticsService;
+  /** Suche (Nachschärfe 2026-11-22): Volltextindex über die Sessiontexte.
+   * Ohne Angabe antwortet die Session-Suche 501 statt so zu tun, als gäbe es
+   * nichts zu finden. */
+  search?: { transcript: SessionTextIndex };
+  /** EPIC-P81 (ADR-0117): Host-Metriken; ohne Angabe leere Host-Liste. */
+  hostMetrics?: HostMetricsService;
+  hostMetricsMergePeers?: boolean;
+  /** EPIC-P59 (ADR-0078): Sampler für die Metrik-Seite; ohne Angabe leere Quelle-Liste. */
+  aimetrics?: AiMetricsSampler;
+  /** Peer-Reports mergen (Default true, wenn aiMetrics gesetzt). */
+  aimetricsMergePeers?: boolean;
+  /** Tests only: where the request log goes (default stdout). */
+  logStream?: { write(message: string): void };
+}

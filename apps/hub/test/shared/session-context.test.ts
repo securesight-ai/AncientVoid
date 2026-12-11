@@ -2,9 +2,6 @@
  * EPIC-P101 T101.21 — SessionContext/SessionAuth-Adapter und Route-Kontext.
  */
 import { mkdtemp, rm } from "node:fs/promises";
-import type { CommandsApi } from "../../src/features/commands/application/api.ts";
-import { planCommand } from "../../src/features/commands/application/plan.ts";
-import { createSkillsFeature } from "../../src/features/skills/index.ts";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -17,10 +14,8 @@ import {
   sessionAuthFrom,
   sessionContextFrom,
 } from "../../src/shared/session/index.ts";
-import { createRouteContext } from "../../src/route-context.ts";
 import { createSessionManager } from "../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../src/features/identity/infrastructure/tokens.ts";
-import { wireDiagnostics } from "../../src/composition/diagnostics.ts";
 
 const dirs: string[] = [];
 afterEach(async () => {
@@ -88,7 +83,7 @@ describe("T101.21 SessionContext (shared/session Port)", () => {
     }
   });
 
-  it("legt SessionContext und SessionAuth in createRouteContext", async () => {
+  it("liefert SessionContext und SessionAuth aus Manager und Token-Dienst", async () => {
     const dir = await mkdtemp(join(tmpdir(), "av-p101-route-session-"));
     dirs.push(dir);
     const db = new HubDatabase(":memory:");
@@ -104,20 +99,12 @@ describe("T101.21 SessionContext (shared/session Port)", () => {
     });
     try {
       const rec = await manager.create({ adapter: "idle", project: dir });
-      const ctx = createRouteContext({
-        db, tokens, diagnostics: wireDiagnostics(db),
-        registry,
-        // EPIC-P106 T106.20: RouteDeps verlangt die Planer-API — hier mit offenem Tor (kein Modell im Spiel).
-        skills: createSkillsFeature({ projectRoots: [] }),
-    commands: {
-          planCommand: (text, context, data, opts) => planCommand(text, context, data, { ...opts }),
-          hintergrundAnfrage: (_m, _u, _i, _w, ausführen) => ausführen(),
-        } satisfies CommandsApi,
-      }, manager);
-      expect(ctx.session.get(rec.id)?.id).toBe(rec.id);
-      expect(ctx.session.workdirOf(rec.id)).toBe(dir);
-      expect(ctx.sessionAuth.verify(issued.token)).toBe(true);
-      expect(ctx.sessionAuth.identify(issued.token)?.label).toBe("phone");
+      const session = sessionContextFrom(manager);
+      const sessionAuth = sessionAuthFrom(tokens);
+      expect(session.get(rec.id)?.id).toBe(rec.id);
+      expect(session.workdirOf(rec.id)).toBe(dir);
+      expect(sessionAuth.verify(issued.token)).toBe(true);
+      expect(sessionAuth.identify(issued.token)?.label).toBe("phone");
       expect(sessionAuthFrom(tokens).verify("bad")).toBe(false);
     } finally {
       await manager.shutdown();
