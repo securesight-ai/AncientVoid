@@ -3,7 +3,7 @@ import { createRouteContext, type RouteDeps } from "./route-context.ts";
 import type { SessionsService } from "./features/sessions/application/sessions-service.ts";
 import type { SessionAuth } from "./shared/session/index.ts";
 import type { WorkspaceProjectsApi } from "./features/workspace/application/api.ts";
-import { registerSystemRoutes } from "./features/system/presentation/system.routes.ts";
+import { registerSystemRoutes, type SystemRouteDeps } from "./features/system/presentation/system.routes.ts";
 import { registerPromptsRoutes } from "./features/prompts/presentation/prompts.routes.ts";
 import { registerDiscoveryRoutes } from "./features/discovery/presentation/discovery.routes.ts";
 import { registerRunsRoutes } from "./features/runs/presentation/runs.routes.ts";
@@ -35,7 +35,18 @@ export function registerRoutes(
   sessionAuth?: SessionAuth,
 ): void {
   const ctx = createRouteContext(deps, sessions, sessionAuth);
-  registerSystemRoutes(app, ctx);
+  registerSystemRoutes(app, {
+    hostId: ctx.hostId,
+    hostLabel: ctx.hostLabel,
+    startedAt: ctx.startedAt,
+    pwaDir: deps.pwaDir,
+    sessions,
+    registry: deps.registry,
+    store: deps.store,
+    metrics: deps.metrics,
+    // CollectHealthInput (route-context) ist breiter; die System-Routen brauchen nur die Probe-Form.
+    collectHealth: deps.collectHealth as SystemRouteDeps["collectHealth"],
+  });
   registerPromptsRoutes(app, ctx, { isProjectPathAllowed: workspace.isProjectPathAllowed });
   // EPIC-P106 T106.41: Projekt- und Main-Sync-Routen über wireWorkspace in app.ts (kein RouteDeps.mainSync).
   // Sessions/Handover/Compaction: features/sessions via sessionsFeature (T101.22)
@@ -52,7 +63,7 @@ export function registerRoutes(
   registerSearchRoutes(app, ctx);
   registerCodeRoutes(app, ctx);
   registerEntireRoutes(app, ctx, workspace.isProjectPathAllowed);
-  registerSwarmRoutes(app, ctx);
+  registerSwarmRoutes(app, { sessions, dataDir: deps.dataDir, swarm: deps.swarm });
   registerTeamPairingRoutes(app, { teamPairing: deps.teamPairing });
   registerLoopsRoutes(app, ctx, { isProjectPathAllowed: workspace.isProjectPathAllowed });
   registerFactoryRoutes(app, ctx, {
