@@ -1,5 +1,5 @@
 /**
- * BUG-0374 — Stopp-Reihenfolge der echten Composition (`wireLegacy`): Die App schließt vor der
+ * BUG-0374 — Stopp-Reihenfolge der echten Composition (`wireHub`): Die App schließt vor der
  * Datenbank. Am 10.12.2026 schloss der Hub die DB bei offenen Tail-Sockets; der Widerrufs-Check
  * (2 s) traf die geschlossene DB und beendete den Hub mit Exit 1.
  */
@@ -8,9 +8,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { stopAll } from "../src/composition/lifecycle.ts";
-import { wireLegacy } from "../src/composition/legacy.ts";
+import { wireHub } from "../src/composition/hub.ts";
 
-/** Das Minimum, das `wireLegacy` aufbaut: alles im Temporärverzeichnis, nichts vom Rechner. */
+/** Das Minimum, das `wireHub` aufbaut: alles im Temporärverzeichnis, nichts vom Rechner. */
 async function writeConfig(dir: string): Promise<string> {
   await mkdir(join(dir, "projects"));
   const config = {
@@ -36,7 +36,7 @@ describe("Composition — Stopp-Reihenfolge (BUG-0374)", () => {
     const previous = { config: process.env.ANCIENTVOID_CONFIG, umask: process.umask() };
     process.env.ANCIENTVOID_CONFIG = await writeConfig(dir);
     try {
-      const hub = await wireLegacy();
+      const hub = await wireHub();
       try {
         const reihenfolge = [...hub.shutdown].reverse().map((step) => step.name);
         expect(reihenfolge).toContain("http");
