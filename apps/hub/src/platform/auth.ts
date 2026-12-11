@@ -3,6 +3,7 @@ import { BRIDGE_TOKEN_PREFIX, COMPANION_TOKEN_PREFIX, DISPLAY_TOKEN_PREFIX, FLEE
 import type { FastifyRequest, FastifyReply } from "fastify";
 import type { TokenServiceApi } from "../features/identity/application/api.ts";
 import { hashToken } from "../features/identity/application/token-hash.ts";
+import type { SessionAuth } from "../shared/session/index.ts";
 
 /**
  * Auth (PRD §8): Tailnet-only deployment, device-token bearer auth.
@@ -49,6 +50,17 @@ export function extractToken(req: FastifyRequest): string | null {
   if (req.routeOptions.config.sessionTail) return null;
   const q = (req.query as Record<string, string> | undefined)?.token;
   return typeof q === "string" && q.length > 0 ? q : null;
+}
+
+/**
+ * T2.8 (EPIC-P2 §2 Audit-Spur „wer-wann-was“): das Geräte-Label des Aufrufers — frisch aus dem schon vom
+ * authHook geprüften Bearer-Token aufgelöst, nie aus etwas vom Client Mitgeschicktem.
+ */
+export function callerLabelOf(sessionAuth: SessionAuth): (req: FastifyRequest) => string | null {
+  return (req) => {
+    const raw = extractToken(req);
+    return raw ? (sessionAuth.identify(raw)?.label ?? null) : null;
+  };
 }
 
 function checkAuth(req: FastifyRequest, opts: AuthOptions): { ok: true } | { ok: false; status: number; reason: string } {
