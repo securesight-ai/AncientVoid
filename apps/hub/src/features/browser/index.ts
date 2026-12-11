@@ -3,7 +3,7 @@
  * Felder Pflicht. Den Playwright-Dienst bindet die Composition; ohne ihn antworten die Routen 501.
  */
 import type { FastifyInstance } from "fastify";
-import type { RouteContext } from "../../route-context.ts";
+import type { BrowserRouteDeps } from "./presentation/browser.routes.ts";
 import type { BrowserApi } from "./application/api.ts";
 import { registerBrowserRoutes } from "./presentation/browser.routes.ts";
 
@@ -13,7 +13,7 @@ export interface BrowserDeps {
 
 export interface BrowserFeature {
   /** `ctx` liefert Sessions und Anhänge, solange beide noch nicht umgezogen sind. */
-  registerRoutes(app: FastifyInstance, ctx: RouteContext): void;
+  registerRoutes(app: FastifyInstance, ctx: BrowserRouteDeps): void;
 }
 
 /** D4: genau ein Parameter. */

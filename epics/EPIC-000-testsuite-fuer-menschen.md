@@ -428,6 +428,16 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   echtem Login (und der Hinweis-Zustand ohne Login). Am Handy: Tab-Leiste,
   Live-Statusänderung < 2 s. Beleg: Datum, Geräte, Urteil.
 
+### Nachgetragen: zweiter Zugangsweg (2026-12-10)
+
+- [x] **T000.57 — Ein Passkey je Adresse am Handy.**
+  (Herkunft: [ADR-0150](../docs/adr/0150-zugangswege-passkey-je-adresse.md),
+  PR #982 — dort stand der Test am echten Aufbau aus) Am Handy die PWA über
+  den zweiten Zugangsweg öffnen: Die Passkey-Zeile zeigt „nicht registriert",
+  für diese Adresse registrieren und eine Freigabe per Passkey erteilen; der
+  erste Weg bleibt daneben gültig. Beleg: Jan, 10.12.2026, Pixel, im Chat mit
+  „Hat geklappt" bestätigt.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine

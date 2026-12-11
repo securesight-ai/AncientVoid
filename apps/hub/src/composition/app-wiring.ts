@@ -1,0 +1,59 @@
+/**
+ * Composition: abgeleitete Werte der App-Fabrik — geteilte Instanzen, die mehrere Routen brauchen (aus app.ts gelöst, EPIC-P106 T106.67).
+ */
+import type { HubAppDeps } from "./app-deps.ts";
+import type { FastifyInstance } from "fastify";
+import { wireCommands } from "./commands.ts";
+import { createHarnessFeature } from "./harness.ts";
+import { wireSkills } from "./skills.ts";
+import { wireDiagnostics } from "./diagnostics.ts";
+import { DEFAULT_HOST_ID } from "@ancientvoid/contracts";
+import { callerLabelOf } from "../platform/auth.ts";
+import { createWebAuthnRoutes } from "../features/identity/presentation/webauthn.ts";
+import { LoopRegistry } from "../features/loops/application/registry.ts";
+import { sessionAuthFrom, sessionContextFrom } from "../shared/session/index.ts";
+import { wireAttachCmd } from "./attach-cmd.ts";
+import { wireObservability } from "./observability.ts";
+import { bindSessionsFeature } from "./sessions.ts";
+import { wireWorkspace } from "./workspace.ts";
+import { wireKnowledge } from "./knowledge.ts";
+import { wireFleet } from "./fleet.ts";
+
+export async function deriveWiring(app: FastifyInstance, deps: HubAppDeps) {
+  const projectRoots = deps.projectRoots ?? [];
+  const { mainSync: mainSyncDep, ...depsWithoutMainSync } = deps;
+  const workspace = wireWorkspace({ mainSync: mainSyncDep ?? null });
+  if (projectRoots.length > 0) {
+    // BUG-0009: misconfigured root must warn once, not silently empty the list.
+    const { warnings } = await workspace.api.discoverProjects(projectRoots);
+    for (const w of warnings) app.log.warn(w);
+  }
+  const fleet = wireFleet({ db: deps.db, tokens: deps.tokens, ...(deps.fleet ? { api: deps.fleet } : {}) });
+  const diagnostics = deps.diagnostics ?? wireDiagnostics(deps.db);
+  const hostId = deps.hostId ?? DEFAULT_HOST_ID;
+  // EPIC-P106 T106.19: knowledge aus wireKnowledge (Tests injizieren weiter direkt).
+  const knowledge =
+    deps.knowledge ??
+    (deps.settings && deps.approvals && deps.operations
+      ? wireKnowledge({ settings: deps.settings, approvals: deps.approvals, operations: deps.operations }).api
+      : undefined);
+  const routeDeps = { ...depsWithoutMainSync, ...(knowledge ? { knowledge } : {}), probeRunner: createHarnessFeature(deps.probeRunner ? { probeRunner: deps.probeRunner } : {}).probeRunner, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: Parameters<ReturnType<typeof wireObservability>["collectHealth"]>[0]) => wireObservability().collectHealth(input) };
+  const sessionsFeature = bindSessionsFeature(deps.session);
+  const sessions = deps.session;
+  const sessionAuth = deps.sessionAuth ?? sessionAuthFrom(deps.tokens);
+  const callerLabel = callerLabelOf(sessionAuth);
+  const sessionCtx = sessionContextFrom(sessions);
+  const startedAt = deps.startedAt ?? Date.now();
+  // EPIC-P19: ohne Angabe der Katalog, noch ohne angebundene Connectors; Loop- und Factory-Routen teilen die Instanz.
+  const loops = deps.loops ?? new LoopRegistry();
+  const webauthnRoutes = deps.webauthn ? createWebAuthnRoutes(deps.webauthn.store, deps.webauthn.config) : null;
+  const withAttachCmd = wireAttachCmd({ sessionCtx, hostId, workerRunnerKind: deps.workerRunnerKind });
+  const isProjectPathAllowed = workspace.api.isProjectPathAllowed;
+  // T3.8: gleichzeitige ensureIndexed()-Aufrufe je Projekt zusammenlegen — ein Erstindex kann Minuten dauern;
+  // ohne das startete jede schnelle Folgesuche ihr eigenes `qmd embed`.
+  const indexingInFlight = new Map<string, Promise<void>>();
+  const { skills } = routeDeps;
+  return { routeDeps, workspace, fleet, hostId, projectRoots, sessions, sessionsFeature, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, withAttachCmd, isProjectPathAllowed, indexingInFlight, knowledge, skills };
+}
+
+export type AppWiring = Awaited<ReturnType<typeof deriveWiring>>;

@@ -1,0 +1,69 @@
+/**
+ * Composition: Sessions samt Dark-Factory und Loops (aus legacy.ts gelöst, EPIC-P106 T106.67).
+ */
+import { wireMemoryWatch } from "./observability.ts";
+import { compactionSettingsKey } from "@ancientvoid/contracts";
+import { resolve } from "node:path";
+import { wirePermissionBridge } from "./approvals.ts";
+import { wireSessions } from "./sessions.ts";
+import { wireLoops } from "./loops.ts";
+import { wireDarkFactory } from "./dark-factory.ts";
+
+import type { Platform, Runtime } from "./boot-platform.ts";
+
+export type SessionStack = Awaited<ReturnType<typeof bootSessions>>;
+
+export async function bootSessions(rt: Runtime, p: Platform) {
+  const { configPath, config, dataDir, logger, metrics } = rt;
+  const { access, db, store, identity, runner, registry, worktrees, approvals, operations, reportingSinks, opencodeDataDir, settings, mainSyncService, inferenzPforte, loopHost, gatekeeper, assistantModel, push, attachments } = p;
+  const { api: sessions } = wireSessions({
+    operations,
+    db,
+    events: store,
+    adapters: registry,
+    workers: runner,
+    workplace: worktrees,
+    approvals,
+    requireStepApprovals: config.requireStepApprovals,
+    dailyCapUsd: config.dailyCapUsd,
+    reportingSinks,
+    observability: {
+      logger: logger.child({ component: "sessions" }),
+      metrics,
+      autoResumeInterrupted: config.autoResumeInterrupted,
+      steerWaitMs: config.steerWaitMs,
+      automaticCompaction: () => settings.get(compactionSettingsKey) === "true",
+    },
+    mirrorDataDir: opencodeDataDir,
+    defaultPermissionMode: config.defaultPermissionMode,
+    mainSyncSettings: mainSyncService.resolver(),
+    pforte: config.inference?.gate ? inferenzPforte : null,
+    toolPermissions: {
+      approvals,
+      timeoutMs: config.toolApprovalTimeoutMs,
+      ...(config.toolApprovals === "auto" ? { autoApprove: true } : {}),
+      bridge: wirePermissionBridge({ tokens: identity.tokens, hubUrl: `http://${loopHost}:${config.server.port}`, dir: resolve(dataDir, "bridges") }),
+      ...(gatekeeper ? { gatekeeper } : {}),
+    },
+    aiTitles: assistantModel ?? null,
+    notifier: (n) => push.notify(n),
+    artifactStorage: { dataDir, attachments },
+    accessFile: access,
+  });
+  // BUG-0074/0075: der Hub starb an Heap-OOM ohne Vorwarnung — Stufenwechsel stehen jetzt im Log und in /api/health.
+  wireMemoryWatch(logger);
+  // EPIC-P91 (ADR-0129): Bremsen der Dark Factory; die Config wird bei jeder Frage frisch gelesen.
+  // `sessions` entsteht weiter unten — gefragt wird erst zur Laufzeit.
+  const darkFactory = wireDarkFactory({
+    dataDir,
+    configPath,
+    sessionState: (sessionId) => {
+      const record = sessions.get(sessionId);
+      return !record || record.archived || record.status === "stopped" || record.status === "error" ? "dead" : "alive";
+    },
+    logger,
+  });
+  // EPIC-P19: Loops / Dark Factories — verdrahtet in composition/loops.ts (ADR-0146); ADR-0140: dieselbe Agentenquelle für Katalog und Start.
+  const loops = await wireLoops({ harness: registry, sessions: { create: (spec, actor) => sessions.create(spec, actor) }, darkFactory, registrations: config.loops, configPath, stateDir: resolve(dataDir, "loops"), log: (msg, fields) => logger.warn(msg, fields) });
+  return { sessions, darkFactory, loops };
+}

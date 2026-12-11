@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { KnowledgeGraphResult, KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, KnowledgeSourceView } from "@ancientvoid/contracts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { OperationStore } from "../../../src/features/approvals/application/operation-store.ts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { SettingsStore } from "../../../src/platform/settings-store.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
@@ -14,7 +14,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { createFakeFacade } from "./fake-facade.ts";
-import { createSessionManager, testSessionCollaborators } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager, testSessionCollaborators } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
 

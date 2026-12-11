@@ -1,0 +1,661 @@
+# EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
+
+**Status:** offen (beauftragt von Kai am 11.12.2026; startet nach M0) · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1, parallel zum Rest von [EPIC-P106](EPIC-P106-backend-umzug-aus-core.md), weil sie nur prüft. Stufe B startet erst, wenn P106 abgeschlossen ist (T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.28, T101.31, T101.32). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: noch anzulegen.
+
+**Abschluss-Wächter:** finish-gate
+
+---
+
+> **Warum dieses Epic.** Die Architekturbewertung vom 11.12.2026 (main bei
+> `8b7fdc27`) gibt eine 3. Am 4.12. war es eine 4. Der Umzug aus
+> `packages/core` ist geschafft, die Qualität im Inneren nicht. Vier
+> Ursachen:
+>
+> 1. **Kriterien wurden dem Wortlaut nach erfüllt.** „Keine Klasse
+>    `SessionManager*`“ (AC-P106-9) war erfüllt, weil die Kette jetzt
+>    `SessionRuntime` heißt. Sie hat sechs statt drei Stufen.
+> 2. **Die Sperrklinke zählt nur, was sie kennt.** `session` verschwand aus
+>    `RouteDeps`, die Sessions-API stand danach als `sessions` in
+>    `RouteContext`, und das zählt niemand.
+> 3. **ADR-0146 verbietet `node:*` in `application/`, keine Prüfregel
+>    erzwingt es.** Dort liegen 38 Hub-Dateien mit Datei-, Prozess-,
+>    Netz- oder `fetch`-Zugriff.
+> 4. **Das Frontend hat keinen erzwingenden Checker.** P101 Phase 4 und 5
+>    stehen seit dem 4.12. offen. 69 % des Feature-Codes liegen ohne Schicht.
+>
+> **Leitsatz:** Note 1 heißt: `npm run check:architektur -- --note-1` ist
+> grün, die Messlatten halten, und eine Bewertung nach Methode 3.10 bestätigt
+> es. Eine Meldung „fertig“ ohne diese Ausgabe zählt nicht.
+
+## 1. Ziel
+
+Jedes Feature im Hub und in der PWA hat vier echte Schichten. I/O liegt nur in
+`infrastructure/`, Klassen erben nicht voneinander, Features bekommen ihre
+Abhängigkeiten über `create<F>Feature(deps)`. Es gibt keinen Service-Locator,
+keinen gemeinsamen Ordner außerhalb der Ausnahmeliste und keine Baseline,
+Unterdrückung oder Größen-Ausnahme mehr. Das Verhalten ändert sich nicht.
+
+**Zielwerte.** Gemessen auf `8b7fdc27` (11.12.2026). Die Werte von T112.1 sind
+verbindlich; weichen sie ab, gleicht ein Mensch bei M2 ab.
+
+| ID | Messgröße (genaue Regel in 3.2) | 11.12. | Ziel |
+|---|---|---:|---:|
+| N1 | Dateien, die `@ancientvoid/core` importieren; `packages/core` existiert | 0 | 0 |
+| N2 | Felder in `RouteDeps` | 41 | 0, Datei weg |
+| N3 | Mitglieder im Rückgabeobjekt von `createRouteContext` | 17 | 0, Datei weg |
+| N4 | Zeilen in `apps/hub/src/composition/legacy.ts` | 580 | 0, Datei weg |
+| N5 | Dateien, die `route-context.ts` importieren | 49 | 0 |
+| N6 | Dateien in `features/*/application/` (Hub und PWA) mit I/O | 38 Hub, 8 PWA (Textsuche) | 0 |
+| N7 | Klassen in `features/*/{domain,application}/`, die eine andere Klasse erweitern (außer `*Error`) | 5 | 0 |
+| N8 | Einträge oben in `apps/hub/src` und `apps/pwa/src` außerhalb der Zielstruktur (3.4) | 5 | 0 |
+| N9 | Hub-Features ohne `index.ts` mit `create<F>Feature` oder ohne `composition/<f>.ts` | 14 | 0 |
+| N10 | Felder in `create<F>Feature`-Deps, die das Feature nicht liest | (T112.6) | 0 |
+| N11 | Einträge in `.max-lines-exceptions.json` für `apps/*/src` | 26 Hub, 35 PWA | 0, Datei weg |
+| N12 | Zeilen PWA-Feature-Code außerhalb der Schichtordner (ohne `index.ts`, `i18n.ts`) | 28.731 in 202 Dateien | 0 |
+| N13 | Zeilen in `apps/pwa/src/shared/` außerhalb der Ausnahmeliste | 5.883 in 50 Dateien | 0 |
+| N14 | Zeilen Feature-Texte in `apps/pwa/src/shared/i18n/` | 5.143 | 0 |
+| N15 | Bekannte Grenzverstöße (`.dependency-cruiser-known-violations.json`) | 455 (Hub 35, PWA 420) | 0, Datei weg |
+| N16 | ESLint-Unterdrückungen (`eslint-suppressions.json`) | 160 (Hub 37, PWA 123) | 0, Datei weg |
+| N17 | Größte Feature-SCC; `no-circular` | 0; 1 | 0; 0 |
+| N18 | Tests und `expect` in `apps/*/test` | Stand T112.1 | sinkt nie |
+
+**Messlatten:** K1, K2, K7 und K8 bleiben in der Toleranz aus P101 T101.2:
+K1 p95 ≤ 100 ms; K2 p95 ≤ 50 ms und bei Load < 2 kein Frame über 200 ms,
+sonst Anteil ≤ 0,5 %; K7 `recovery_ms` max ≤ 500 ms und ready p95 ≤ 2000 ms;
+K8 0 Verluste und ≥ 500 ev/s. Das Epic baut keine Funktion.
+
+## 2. Scope
+
+**In:**
+- Prüfskript `check:architektur` und neue oder geschärfte Regeln (Stufe A).
+- Hub: `platform/` und `modules/` auflösen, I/O aus `application/` und
+  `presentation/` nach `infrastructure/`, die sessions-Kette in
+  Use-Case-Gruppen, fehlende Feature-Türen, Dateien unter der Größengrenze.
+- PWA: alle 40 Features in vier Schichten, Texte je Feature,
+  `pwa/shared` auf die Ausnahmeliste, `app/` ohne Verstöße.
+- Abschluss: Baselines löschen, Messlauf, Bewertung, Doku.
+
+**Out:**
+- Neue Funktionen; Änderungen an Routen, DB-Schema, Konfiguration, Verträgen
+  in `@ancientvoid/contracts` (das bräuchte ein ADR).
+- Der Rest von P106 (T106.65–T106.68, darunter das Löschen von
+  `route-context.ts` und `legacy.ts`): Das bleibt Aufgabe von P106. Stufe A
+  schützt ihn mit Messwerten, Stufe B setzt darauf auf.
+- `packages/adapters`, `packages/workers`, `packages/loops`,
+  `apps/broker`, `apps/companion`, `apps/gateway-mcp` (nur Importpfade).
+- Review-Regeln auf GitHub: Sie sind bewusst gelockert (Beschluss vom
+  09.12.2026). Dieses Epic sichert über Prüfskripte, nicht über Reviews.
+
+## 3. Design-Details
+
+### 3.1 Sieben Umgehungen und ihre Riegel
+
+Jede Zeile ist so schon einmal passiert oder liegt offen. Jeder Riegel ist ein
+Befehl, kein Text.
+
+| # | Umgehung | Beispiel | Riegel |
+|---:|---|---|---|
+| 1 | Umbenennen statt umbauen | `SessionManagerRuntime` → `SessionRuntime` | N7 prüft die Struktur (`extends`), nicht Namen (T112.4) |
+| 2 | In eine ungezählte Struktur verschieben | `RouteDeps.session` → `RouteContext.sessions` | N2–N5 zählen beide; Ziel ist das Löschen der Dateien; N10 fängt Sammelobjekte in Feature-Deps (T112.6) |
+| 3 | Verstoß gegen Verstoß tauschen | Ratchet zählt nur die Anzahl der Baseline | Sperrklinke je Eintrag (T112.2) |
+| 4 | Ausnahme statt Fix | 148 `testChanges`, veraltete max-lines-Werte (`legacy.ts` 952 statt 580) | Ausnahmen dürfen nur sinken und müssen dem Ist-Wert gleichen (T112.2) |
+| 5 | Gemeinsamer Ordner unter neuem Namen | `apps/hub/src/platform/` wuchs von 426 auf 799 Zeilen | N8 erlaubt nur die Zielstruktur (T112.5) |
+| 6 | Ganze Module nach `application/` legen | 38 Hub-Dateien mit I/O | Regel `application-ohne-io` (T112.3) |
+| 7 | Abhaken ohne Messung oder Beleg | T106.64 ohne K-Werte | `finish-gate`, Tags `Metrik=` und `Messung=` (T112.8), Arbeitsvertrag 3.8 |
+
+Dazu gilt: Tests werden nie weniger (N18), und Fachregeln werden nicht
+kopiert. Kopiert wird nur Technik (ADR-0146).
+
+### 3.2 `check:architektur`
+
+Ein Skript `scripts/check-architektur.mjs` ohne Abhängigkeiten, mit
+`scripts/check-architektur.test.mjs` und Fixtures unter
+`test/fixtures/arch-note/`. Es nutzt `routeDepsFields` aus
+`scripts/check-core-migration.mjs` und `LIMITS` aus
+`scripts/check-max-lines.mjs`, statt sie nachzubauen.
+
+**Modi:**
+
+| Aufruf | Grün, wenn |
+|---|---|
+| `npm run check:architektur` (in `verify` und `gate`) | keine Messgröße ist schlechter als auf der Merge-Basis mit `origin/main` (`--ref` wählt einen anderen Stand); bei Listen (N6, N7, N8, N9, N11, N15, N16) kommt kein neuer Eintrag dazu |
+| `-- --status` | immer; druckt die Tabelle aus 1 mit Ist und Ziel, dazu je Messgröße die Einträge |
+| `-- --metric <Nk> [--scope hub/<f> \| pwa/<f>]` | `<Nk>` hat für das Feature (ohne `--scope`: gesamt) den Zielwert. Der Scope nennt immer die App, weil Hub und PWA gleichnamige Features haben (`team`, `search` …) |
+| `-- --note-1` | alle Messgrößen haben den Zielwert |
+| `-- --json` | Ausgabe als JSON für den Dark-Loop |
+
+**Zählregeln** (Dateien `*.ts`, `*.tsx`, ohne `*.d.ts` und Tests):
+
+- **N2** `routeDepsFields(apps/hub/src/route-context.ts)`; fehlt die Datei: 0.
+- **N3** Schlüssel des Objekts nach `return {` in `createRouteContext`.
+- **N5** Dateien mit einem Import, dessen Pfad auf `route-context` oder
+  `route-context.ts` endet.
+- **N6 Hub:** Dateien unter `apps/hub/src/features/*/application/` mit einem
+  Wertimport (nicht `import type`), `require` oder `import()` eines Moduls aus
+  der I/O-Liste, oder mit einem Aufruf von globalem `fetch(`. I/O-Liste:
+  `fs`, `fs/promises`, `child_process`, `net`, `http`, `https`, `http2`,
+  `dgram`, `dns`, `dns/promises`, `os`, `sqlite`, `tls`, `readline`,
+  `worker_threads`, `cluster`, jeweils mit und ohne `node:`. Ob `node:crypto`,
+  `node:util`, `node:path` und `node:url` dazugehören, entscheidet M1
+  (Empfehlung dort).
+  **N6 PWA:** Dateien unter `apps/pwa/src/features/*/{application,domain}/`,
+  die `fetch`, `WebSocket`, `EventSource`, `localStorage`, `sessionStorage`
+  oder `indexedDB` als Wert verwenden (Bezeichner außerhalb von Kommentaren
+  und Typpositionen).
+- **N7** `class X extends Y` und `class extends Y` (auch als Ausdruck) unter
+  `apps/{hub,pwa}/src/features/*/{domain,application}/`; erlaubt ist nur, wenn
+  `Y` auf `Error` endet.
+- **N8** Einträge direkt unter `apps/hub/src` und `apps/pwa/src`, die nicht in
+  der Zielstruktur 3.4 stehen.
+- **N9** Ordner unter `apps/hub/src/features/`, deren `index.ts` kein
+  `create<Name>Feature` exportiert oder zu denen `apps/hub/src/composition/<name>.ts`
+  fehlt.
+- **N10** liefert `check:di` (T112.6) als JSON; `check:architektur` liest es.
+- **N11** Einträge in `.max-lines-exceptions.json`, deren Pfad mit `apps/` und
+  `/src/` beginnt.
+- **N12** Zeilen aller Dateien unter `apps/pwa/src/features/<f>/`, die nicht
+  in `domain/`, `application/`, `infrastructure/` oder `presentation/` liegen,
+  außer `<f>/index.ts` und `<f>/i18n.ts`.
+- **N13** Zeilen unter `apps/pwa/src/shared/` außerhalb der Ordner aus
+  `.shared-allowlist.json`.
+- **N14** Zeilen unter `apps/pwa/src/shared/i18n/` außer `index.ts`,
+  `format.ts`, `day-label.ts`, `de.ts`, `en.ts` und den Dateien, die M1 als
+  gemeinsame Texte freigibt (Empfehlung: `de/common.ts`, `en/common.ts`).
+- **N15**, **N16** Einträge der beiden Dateien; je Ort aufgeteilt in Hub, PWA
+  und Feature.
+- **Scope.** `hub/<f>` und `pwa/<f>` beschränken auf Pfade unter
+  `apps/hub/src/features/<f>/` bzw. `apps/pwa/src/features/<f>/` (und deren
+  Tests). Für N14 ordnet eine Tabelle im Skript Schlüssel-Präfixe den
+  PWA-Features zu (`newsession.` → `pwa/new-session`); Präfixe ohne Feature
+  ordnet M1 zu.
+- **N17** aus `check:feature-cycles` und den `no-circular`-Einträgen von N15.
+- **N18** Testdateien, Tests und Prüfungen in `apps/*/test` und
+  `packages/*/test` nach der Zählregel aus P106 3.2.
+
+Alle Messgrößen haben einen Fixture-Test, der rot ist, bevor die Zählung
+stimmt. Der Status druckt jede Zahl mit ihren Einträgen, damit niemand raten muss.
+
+### 3.3 Neue und geschärfte Regeln
+
+Jede Regel steht in `.dependency-cruiser.cjs` oder `eslint.arch-rules.mjs`
+(beide Orte, wo die Regeltabelle das vorsieht), hat einen Fixture-Fall unter
+`test/fixtures/arch/` und einen Eintrag in `scripts/arch-rules.test.mjs` bzw.
+`scripts/arch-eslint-boundaries.test.mjs`. Neue Regelnamen kommen in
+`P101_BOUNDARY_RULE_NAMES`, damit `check:eslint-disable-arch` sie schützt.
+
+| Regel | Verbietet | Startbaseline | Aufgabe |
+|---|---|---|---|
+| `application-ohne-io` | I/O-Liste aus 3.2 und globales `fetch` in `application/` (Hub); Browser-I/O in `application/` und `domain/` (PWA) | die Treffer von T112.1 | T112.3 |
+| `keine-vererbung` | `extends` zwischen Klassen in `domain/` und `application/`, außer `*Error` | 5 (sessions) | T112.4 |
+| `zielstruktur` | Einträge außerhalb 3.4 und Importe in `platform/`, `modules/`, `route-context.ts` aus neuen Dateien | 5 | T112.5 |
+| `import-nur-literal` | `import()` mit nicht-literalem Pfad in `features/` | Treffer von T112.5 | T112.5 |
+| D4b in `check:di` | Feld in `create<F>Feature`-Deps, das im Feature nirgends gelesen wird | Treffer von T112.6 | T112.6 |
+
+### 3.4 Zielbild
+
+**Zielstruktur oben:**
+- `apps/hub/src`: `main.ts`, `index.ts`, `composition/`, `features/`, `shared/`.
+- `apps/pwa/src`: `app/`, `features/`, `shared/`.
+
+`app.ts` und `routes.ts` ziehen nach `composition/` (T106.67, sonst T112.13).
+`platform/`, `modules/` und `route-context.ts` gibt es nicht mehr.
+
+**Schichten im Hub** (ADR-0146, verbindlich):
+
+| Schicht | gehört hinein | gehört nicht hinein |
+|---|---|---|
+| domain | Regeln, Zustände, Werte; reine Funktionen | `node:*`, Uhr, Zufall, Klassenvererbung |
+| application | Use Cases, je Gruppe eine Datei; `ports.ts`; `api.ts` (Typ der Feature-API) | I/O-Liste, `fetch`, `infrastructure/`, Klassenvererbung |
+| infrastructure | jede Datei-, DB-, Prozess-, Netz-, Env-Operation; Migrationen; implementiert Ports | `presentation/` |
+| presentation | HTTP-Routen, WS, hubctl-Befehle; nur Übersetzung | Fachregeln, I/O, `infrastructure/` |
+| `index.ts` | `create<F>Feature(deps)` mit genau einem Parameter, API- und Port-Typen, `migrate<F>` | Implementierungen |
+| `composition/<f>.ts` | `wire<F>()`: bindet Ports, liefert `registerRoutes`; ≤ 150 Z. | Logik |
+
+**Schichten in der PWA** (Vorlage `features/vault`):
+
+| Schicht | gehört hinein | gehört nicht hinein |
+|---|---|---|
+| domain | reine Funktionen und Typen | Browser-Globals, Uhr, Zufall |
+| application | Hooks (`use*.ts`), Zustand, `ports.ts` (Client-Schnittstelle) | `fetch`, `WebSocket`, `EventSource`, Storage, `infrastructure/` |
+| infrastructure | `api.ts` mit genau den Endpunkten des Features über die HTTP-Basis aus `shared/session`; WS-Abos; Storage | `presentation/` |
+| presentation | `.tsx`-Komponenten: anzeigen, Aktionen der application aufrufen | Fachregeln, Netz, Storage |
+| `index.ts` | `create<F>Feature(deps)`; verdrahtet in `app/` | Importe aus `app/` |
+| `i18n.ts` | die Texte des Features, erzeugt aus dem Katalog | Texte anderer Features |
+
+### 3.5 Rezepte
+
+**R1 Feature ohne Service-Locator** (für P106 T106.67 und Stufe B, Vorlage
+`vcs`, `aimetrics`):
+1. In `features/<f>/index.ts` ein `interface <F>FeatureDeps` mit genau den
+   Diensten, die das Feature liest. Kein Feld „für später“.
+2. `presentation/<f>.routes.ts` exportiert `register<F>Routes(app, deps)`,
+   `deps` ist ein Teiltyp aus `index.ts`, nie `RouteContext`.
+3. `composition/<f>.ts` exportiert `wire<F>(input)`, das `create<F>Feature`
+   aufruft und `{ api, registerRoutes }` liefert.
+4. Der Einstiegspunkt ruft `wire<F>(…).registerRoutes(app)`. Die Felder des
+   Features verschwinden aus `RouteDeps` und `RouteContext` im selben PR.
+5. Belege im PR: `check:architektur -- --status` vorher und nachher, N2, N3 und
+   N5 gesunken.
+
+**R2 I/O aus application nach infrastructure:**
+1. In `application/ports.ts` einen Port nach Bedarf benennen
+   (`WorkspaceFiles`, nicht `Fs`), nur mit den Methoden, die der Use Case
+   braucht.
+2. Die Implementierung in `infrastructure/<name>.ts`, dort der Import aus der
+   I/O-Liste.
+3. Der Use Case bekommt den Port über seine Deps; `composition/<f>.ts` bindet.
+4. Tests des Use Case mit einem Fake des Ports in `apps/hub/test/features/<f>/`;
+   die alten Tests bleiben unverändert grün.
+5. Uhr und Zufall genauso: Ports `Clock` und `Ids` (Vorlage
+   `features/sessions/domain/clock.ts`).
+
+**R3 Vererbungskette auflösen:** siehe 3.6.
+
+**R4 PWA-Feature in vier Schichten** (Vorlage `features/vault`):
+1. `scripts/move-feature.mjs` für jeden Umzug; nach einem Rebase neu laufen
+   lassen.
+2. Reine Helfer nach `domain/`, Hooks und Zustand nach `application/`,
+   HTTP/WS/Storage nach `infrastructure/`, Komponenten nach `presentation/`.
+3. Die Methoden des Features ziehen aus `shared/api.ts` nach
+   `infrastructure/api.ts`; dort nur über die HTTP-Basis aus `shared/session`.
+4. Texte über T112.60 nach `i18n.ts`.
+5. `index.ts` mit `create<F>Feature(deps)`; Fensteraktionen und fremde UI
+   kommen als Callbacks aus `app/`.
+6. Die Baseline-Einträge und Unterdrückungen des Features verschwinden im
+   selben PR (`--metric N15 --scope <f>`, `--metric N16 --scope <f>`).
+
+**R5 `pwa/shared` auflösen:** Eine Datei mit genau einem nutzenden Feature
+zieht in dieses Feature. Mit mehreren Nutzern wird Technik in jedes kopiert,
+mit dem Kommentar `// Kopie aus shared/<datei> (EPIC-P112 T112.<n>)`. Eine
+Fachregel bekommt genau einen Eigentümer, die anderen einen Port. Gelöscht
+wird erst bei 0 Importeuren (`git grep -n "shared/<datei>"`).
+
+**R6 Texte je Feature:** `scripts/i18n-catalog-gen.mjs` erzeugt aus jeder
+Sektion von `scripts/i18n-catalog/features.json` die Datei
+`features/<f>/i18n.ts` (Vorlage `features/vault/i18n.ts`). `check:i18n` prüft
+das neue Muster. Keine Hand-Kopie von Texten.
+
+### 3.6 sessions: Schnitt v2
+
+Heute erben sechs Klassen voneinander: `SessionRuntime` (1.584 Z.) →
+`SessionWorkspaceBase` (1.181) → `SessionLifecycleOpen` (377) →
+`SessionLifecycleSteer` (327) → `SessionLifecycleHalt` (503) →
+`SessionsService` (313). `SessionRuntime` hält rund 45 Felder. Die Klassen
+rufen sich über 20 abstrakte Methoden gegenseitig auf.
+
+**Ziel:**
+- **Zustand:** Ein Objekt `SessionLaufzeit` in
+  `application/session-laufzeit.ts` hält nur den veränderlichen Zustand
+  (`live`, `steerQueue`, `inFlightInputs`, `draining`, `uncertainQueue`,
+  `frameSubscribers`, `usageByAdapter`, `recordingEvaluations`,
+  `shuttingDown`, `heartbeatRunning`) und `SessionSignale`, einen typisierten
+  Emitter für Rückwege. Ports gehören nicht hinein.
+- **Gruppen:** Jede Use-Case-Gruppe ist eine Datei ≤ 400 Zeilen ohne
+  `extends`, mit einem eigenen Deps-Typ (genau die Ports, der Zustand und die
+  Funktionen anderer Gruppen, die sie braucht).
+- **Keine gegenseitigen Importe:** Gruppen importieren einander nicht, nur
+  `ports.ts`, `domain/` und `session-laufzeit.ts`.
+- **Composition:** `composition/sessions.ts` baut die Gruppen in fester
+  Reihenfolge. Die Fassade `application/api.ts` ist ein Objekt aus den
+  Gruppenfunktionen, keine Klasse.
+- **Rückwege:** Sie laufen als Abonnement auf `SessionSignale`, nie als
+  nachträglich gesetzter Callback (ADR-0146 D5).
+
+**Vorschlag für die Gruppen** (verbindlich macht ihn erst der Schnittplan,
+T112.44 und M4):
+
+| Gruppe | Zieldatei(en) | Methoden heute |
+|---|---|---|
+| E Ereignisse und Meldungen | `session-events.ts`, `session-notifications.ts` | `subscribe`, `subscribeFrames`, `publishFrame`, `emitEvents`, `handleEmitFailure`, `emitSystem`, `emitMainSyncBaseEvent`, `recordHubEvents`, `snapshotOf`, `setStatus`, `persist`, `appendCold`, `dispatchDigest`, `onNotification`, `recordNotifications`, `notifications`, `pushNotification`, `pushHubNotification`, `storeNotification` |
+| Q Abfragen und Auswertung | `session-queries.ts`, `session-metrics.ts` | `list`, `get`, `require`, `sessionCounts`, `getAdapterUsage`, `discover`, `toDiscovered`, `hasLiveWorker`, `tail`, `sessionOrigin`, `tokenTotals`, `readBlob`, `writeBlobRef`, `runEstimate`, `turnMetrics`, `turnMetricsSummary`, `recordTurnMetrics`, `backfillTurnMetrics`, `evaluation`, `listEvaluations`, `recordEvaluation` |
+| F Freigaben, Werkzeuge, Budget | `session-approvals.ts`, `tool-permissions.ts` | `applyApprovedSteer`, `requestBudgetTopUp`, `recordApprovalDecision`, `applyApprovedBudgetTopUp`, `applyBudgetTopUp`, `operation`, `createToolPermissions`, `requestToolPermission`, `answerToolQuestion`, `pollToolPermission`, `awaitToolPermission`, `requestAgentAction`, `applyApproved`, `secretHold`, `withAccessHint`, `healWaitingApproval`, `dropOrphanedTools` |
+| A Artefakte und Titel | `session-artifacts.ts`, `session-titles.ts` | `noteArtifactSignal`, `collectArtifactsAfterTurn`, `saveArtifact`, `requestFocusTitle`, `maybeTitleWithModel`, `suggestFocus` |
+| W Arbeitsplatz | `session-workplace.ts`, `session-main-sync.ts`, `session-mirror.ts` | `resolveWorkplace`, `holdsCheckout`, `claimDirectCheckout`, `workplacePreview`, `workplaceStatus`, `gateWorkspace`, `runWorkspaceSetup`, `failWorkspace`, `resolveWorkspaceSetup`, `retryWorkspaceSetup`, `workspaceBlocked`, `mainSyncTargets`, `mainSyncSessionWaiting`, `mainSyncCandidates`, `mainSyncSettingsFor`, `lastMainSyncAt`, `mainSyncCheck`, `mainSyncApplyImpl`, `workspaceStatus`, `workspaceServiceImpl`, `workspaceServiceLogs`, `applyToProject`, `teardownWorkspaceOnce`, `tidyWorktree`, `createMirror`, `refreshMirrorImpl`, `ensureWorkdir`, `reprepareWorkspace` |
+| L Lebenszyklus | `start-session.ts`, `resume-session.ts`, `archive-session.ts`, `handover-session.ts` | `createImpl`, `launchAdapter`, `setMetaImpl`, `setArchivedImpl`, `setAutoResumeOnLimitImpl`, `archiveImpl`, `archiveNow`, `deleteImpl`, `deleteNow`, `purgeSessionSidecars`, `purgeSessionFiles`, `resumeImpl`, `resumeNow`, `repairImpl`, `repairNow`, `promptWithSkill`, `handoverDraft`, `handover`, `adapterTurn`, `trackTurn`, `trackPersistentWorker`, `queueLifecycle` |
+| S Steuerung und Warteschlange | `steer-session.ts`, `session-queue-flow.ts` | `steerImpl`, `steerNow`, `configure`, `commitSteer`, `commitSteerMeta`, `releaseInFlight`, `inputInFlight`, `hasSeenInput`, `deliverQueued`, `queuedImpl`, `sendQueuedNowImpl`, `unqueueImpl`, `editQueuedImpl`, `chainWork`, `drainNext`, `drainSlot`, `activity`, `registerActivity`, `endActivity`, `scheduleInterruption` |
+| H Halt, Wiederherstellung, Herzschlag | `session-halt.ts`, `recover-sessions.ts`, `session-heartbeat.ts` | `stopImpl`, `parkImpl`, `parkFor`, `recoverAllImpl`, `shutdownImpl`, `runHeartbeatImpl` |
+| infrastructure | `infrastructure/adapter-context.ts` | `makeContext`, `defaultMakeContext` (bindet Worker und Adapter) |
+
+Fehlt eine Methode in der Tabelle, ordnet der Schnittplan sie zu. Der
+Schnittplan enthält einen Graphen der Aufrufe zwischen den Gruppen, erzeugt mit
+einem Skript (T112.44), und nennt für jeden Zyklus, ob er über eine
+Funktionsübergabe in Bauordnung oder über `SessionSignale` gelöst wird.
+
+### 3.7 Reihenfolge im Frontend
+
+Klein vor groß. Die ersten drei sind Piloten (M5). `session` kommt zuletzt und
+bekommt vorher einen Schnittplan (M6). Zeilen ohne Schicht am 11.12.:
+
+| Welle | Features (Zeilen ohne Schicht) |
+|---|---|
+| Piloten | `status` 160, `team` 161, `desktop` 177 |
+| 1 | `vcs` 86, `overview` 92, `composer` 112, `fabric` 201, `vault` 201, `evaluation` 227, `release-notes` 233, `settings` 274, `fleet` 299, `access` 313, `pentest` 347, `clipboard` 357, `nyx` 359, `attachments` 376, `code` 382 |
+| 2 | `discovery` 409, `browser` 430, `forge` 473, `approvals` 478, `commands` 507, `swarm` 552, `devices` 588, `notifications` 646, `knowledge` 654, `search` 725, `automations` 727 |
+| 3 | `media` 881, `new-session` 991, `mockups` 1.050, `git-graph` 1.097, `stt` 1.129, `terminal` 1.169, `loops` 1.261 |
+| 4 | `graph` 1.694, `statistics` 1.851, `files` 2.190 |
+| 5 | `session` 5.006 |
+
+`demo` ist schon geschichtet und braucht nur die Prüfung.
+
+### 3.8 Arbeitsvertrag
+
+Gilt für jeden Auftrag aus diesem Epic, von Hand oder im Dark-Loop.
+
+- **Zuständigkeit.** M0 legt fest, wer umsetzt. Vor dem ersten Commit:
+  `gh pr list --state all --search "T112.<n> in:title"`. Gibt es einen PR,
+  fängst du nicht an. Sonst öffnest du sofort einen Entwurfs-PR mit der
+  Aufgaben-ID im Titel; er ist die Reservierung.
+- **Eine Aufgabe, ein PR, ein Feature.** Nie zwei Features in einem PR, nie
+  eine Sammelaufgabe. Fehlt ein Feature, das `check:architektur -- --status`
+  nennt, trägt ein Mensch eine eigene Zeile nach.
+- **Fertig heißt:**
+  - Die Tags der Aufgabenzeile sind grün: `Metrik=<Nk>:<f>` per
+    `npm run check:architektur -- --metric <Nk> --scope <f>`; `Messung=K…` als
+    Messlauf unter `docs/messlauf/`.
+  - `npm run check:architektur` ohne Rückschritt.
+  - Die gezielten Tests des Features, `npm run lint`, `npm run typecheck` und
+    alle `check:*` sind grün.
+  - Die E2E-Specs, die `e2e-scope` für die geänderten Pfade wählt, sind grün.
+  - `route-inventory.txt`, `db-schema.sql` und `docs/referenz-*.md` sind
+    unverändert.
+  - Der PR ist offen; sein Text enthält `--status` vorher und nachher sowie
+    die Prüfausgaben.
+
+  Alles andere meldest du als „teilweise“ oder „blockiert“, mit Befehl und
+  Ausgabe.
+- **Nicht vorzeitig aufhören.** Ist ein Kriterium rot und eine Reparatur
+  möglich, arbeitest du weiter. Scheitern drei Reparaturen an derselben
+  Ursache, meldest du „blockiert“.
+- **Verboten:**
+  - Regeldateien, Baselines, `.max-lines-exceptions.json`, `eslint-suppressions.json`,
+    `.shared-allowlist.json`, Snapshots oder `docs/referenz-*.md` anders als
+    in der Aufgabe beschrieben ändern; Einträge hinzufügen oder Werte erhöhen.
+  - `eslint-disable`, `@ts-ignore`, `@ts-expect-error` für Grenzen setzen.
+  - Dateien in `shared/` anlegen (AGENTS.md Regel 7). Braucht ein Umzug das,
+    hältst du an und meldest es.
+  - Tests löschen, überspringen oder abschwächen. In verschobenen Tests ändern
+    sich nur Importzeilen; neue Tests kommen nur dazu.
+  - Klassen umbenennen, um eine Regel zu erfüllen; Abhängigkeiten in ein anderes
+    Sammelobjekt, ein Modul-Singleton oder eine globale Variable verschieben.
+  - Eine Fachregel kopieren. Kopiert wird nur Technik (R5).
+  - Den Text dieses Epics ändern, außer dem Abhaken der eigenen Aufgabe mit
+    Beleg nach dem Merge.
+- **Im Zweifel fragen.** Ist unklar, in welche Schicht etwas gehört, begründest
+  du den Schnitt im PR. Weicht die Umsetzung von einem freigegebenen Schnittplan
+  ab, hältst du an.
+
+### 3.9 Selbstprüfung je PR
+
+Reviews sind nicht erzwungen. Der Autor hakt im PR-Text ab, ein LLM-Review im
+Loop prüft dieselbe Liste:
+
+1. Die Tag-Ausgaben aus 3.8 stehen im PR, keine Messgröße ist schlechter.
+2. domain: rein; application: keine I/O-Liste, kein `extends`, Ports nach Bedarf.
+3. infrastructure enthält alle I/O des Features; presentation nur Übersetzung.
+4. `index.ts` und `composition/<f>.ts` nach 3.4; jedes Deps-Feld wird gelesen.
+5. Keine neue Datei in `shared/`, keine Ausnahme, keine Unterdrückung, kein
+   umbenanntes Ausweichen (3.1).
+6. Tests nur verschoben oder ergänzt; N18 sinkt nicht.
+7. Verhalten: Snapshots unverändert, E2E grün; bei sessions die Messwerte.
+
+### 3.10 Bewertungsmethode
+
+Die Abschlussbewertung (T112.113) misst wie die Bewertungen vom 4. und
+11.12.:
+
+- `main` als eigener Arbeitsbaum.
+- `check:architektur -- --status`.
+- Schichtverteilung mit `wc -l` je Schicht.
+- PWA-Anteil in Schichtordnern.
+- Baselines je Datei.
+- K-Messlauf.
+
+Eine Q-Frage ist erfüllt, wenn ihre Messgrößen am Ziel sind:
+
+| Frage | erfüllt, wenn |
+|---|---|
+| Q1 Frontend und Backend getrennt | `pwa-no-hub-internals` ohne Verstoß |
+| Q2 Backend in Features | N1–N5, N8 (Hub) und N9 am Ziel |
+| Q3 Frontend in Features | N13, N17 und PWA-Anteil von N15 am Ziel |
+| Q4 Vier Schichten je Feature | N6, N7, N10, N11, N12 und N14 am Ziel; Hub-Anteil von N15 = 0 |
+| Q5 Verstöße technisch ausgeschlossen | N15 und N16 gelöscht, alle Regeln `error`, `--note-1` in `verify` |
+
+Note 1: Q1–Q5 erfüllt und K1, K2, K7, K8 in der Toleranz.
+
+## 4. Aufgaben
+
+Tags auf Aufgabenzeilen: `Metrik=<Nk>[:<feature>]` (Gate je Aufgabe fährt
+`check:architektur -- --metric`), `Messung=<K…>` (Messlauf-Datei Pflicht),
+`Deps=Mensch:<Mx>` (Sperre bis zur Freigabe), `Wer=` (sonst gilt M0).
+Der Dark-Loop arbeitet die Zeilen der Reihe nach und hält an der ersten Zeile
+mit offener Sperre; eine Sperre gilt damit für alle folgenden Zeilen (P105
+T105.4). So warten Stufe A auf M1, Stufe B auf M3 (setzt M2 und P106
+voraus) und die Wellen ab T112.65 auf M5. Von Hand gilt dieselbe
+Reihenfolge, nur Stufe C darf ab M2 parallel zu Stufe B laufen.
+
+### Menschliche Schritte
+
+Keine Loop-Aufgaben. Ein Mensch erledigt sie, hakt sie hier ab und schreibt
+`freigegeben:` mit Datum in die Zeile. Ein Mensch genügt (wie P106 3.5); er
+darf an eine Agentensitzung übertragen, die Prüfung und Begründung im PR
+festhält.
+
+- [ ] M0 — **Start.** Kai oder Jan gibt das Epic frei und legt fest, wer umsetzt. Bestätigt, dass P112 die P101-Aufgaben T101.15, T101.17, T101.23–T101.28, T101.31 und T101.32 ersetzt und dass Stufe A parallel zu P106 läuft. Legt das Tracker-Issue an.
+- [ ] M1 — **Entscheidungen vor Stufe A.** (a) Erlaubte `node:`-Module in `application/`. Empfehlung: nur `node:path` und `node:url`; `node:crypto` über die Ports `Ids` und `Hasher` (21 Dateien betroffen, ADR-0146: Zufall wird injiziert); `node:util` nur als `import type`. (b) Gemeinsame Texte in `shared/i18n`: Empfehlung nur `common.ts`; `dock.ts` gehört nach `app/`. Dazu die Präfixe ohne eigenes Feature (`common`, `windows`, `quick`, `app`, `skillrec`, `tts`): Empfehlung `app/` für `windows`, `quick`, `app`; `common` bleibt; `skillrec` und `tts` zum nutzenden Feature. (c) Wer gibt Regel- und Baseline-PRs frei (AGENTS.md Regel 8). Wartet: T112.1, T112.3.
+- [ ] M2 — **Messlatte abgenommen.** T112.1 bis T112.8 sind gemergt. Ein Mensch vergleicht `check:architektur -- --status` mit Tabelle 1 und hält Abweichungen hier fest. Trägt für jedes Feature, das `--status` bei N6 oder N15 nennt und unten fehlt, eine eigene Zeile nach. Wartet: Stufe B und C.
+- [ ] M3 — **`shared/session` im Hub.** Nach M2 und dem Abschluss von P106 (T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün) verschiebt ein Mensch `apps/hub/src/platform/auth.ts` und `platform/stream-tickets.ts` nach `apps/hub/src/shared/session/`. Die Ausnahme „Session-Kontext + Auth“ besteht, aber Agenten legen in `shared/` nichts an. Wartet: T112.10 und damit ganz Stufe B.
+- [ ] M4 — **Schnittplan sessions v2 freigegeben** (T112.44). Wartet: T112.45.
+- [ ] M5 — **Frontend-Muster.** Die drei Piloten und das How-to sind gemergt; ein Mensch hat sie gegen 3.9 gelesen. Wartet: T112.65 (Welle 1).
+- [ ] M6 — **Schnittplan PWA-`session` freigegeben** (T112.101). Wartet: T112.102.
+- [ ] M7 — **Baselines löschen.** Ein Mensch gibt den PR aus T112.110 frei (Regeldateien). Wartet: T112.111.
+
+### Stufe A — Messlatte und Riegel (nach M0 und M1, parallel zu P106)
+
+- [ ] **T112.1** `scripts/check-architektur.mjs` nach 3.2 mit allen Modi, Fixture-Test je Messgröße und je Modus, npm-Skript `check:architektur`, Aufruf in `ci.yml` (`verify`) und `gate`. Ausgangswerte im PR-Text gegen Tabelle 1. · Deps=Mensch:M1 → AC-P112-1
+- [ ] **T112.2** Sperrklinken je Eintrag. Erstens: `check-arch-ratchet.mjs` vergleicht die Menge der Einträge (`from`, `to`, `rule`) mit der Merge-Basis, nicht nur die Anzahl. Zweitens: `eslint-suppressions.json` darf je Datei und Regel nicht steigen. Drittens: `check-max-lines.mjs` verlangt, dass jeder Ausnahmewert dem Ist-Wert gleicht; ein veralteter Eintrag (Datei kleiner, unter der Grenze oder weg) ist rot. Tests: Tausch eines Verstoßes gegen einen neuen ist rot; ein veralteter max-lines-Wert ist rot. Die veralteten Werte von heute (z. B. `legacy.ts` 952) zieht der PR auf den Ist-Wert. · Deps=Mensch:M1 → AC-P112-2
+- [ ] **T112.3** Regel `application-ohne-io` nach 3.3 für Hub und PWA, Startbaseline aus T112.1, Fixtures rot-dann-grün, Name in `P101_BOUNDARY_RULE_NAMES`. · Deps=Mensch:M1 → AC-P112-3
+- [ ] **T112.4** Regel `keine-vererbung` (ESLint `no-restricted-syntax` auf `ClassDeclaration` und `ClassExpression` mit `superClass`, außer Namen auf `Error`) für `features/*/{domain,application}` in Hub und PWA. Startbaseline: die fünf sessions-Klassen als ESLint-Unterdrückung. Fixtures rot-dann-grün. · Deps=Mensch:M1 → AC-P112-3
+- [ ] **T112.5** Regel `zielstruktur` (N8) in `check:architektur` und `import-nur-literal` in ESLint. Neue Dateien, die aus `platform/`, `modules/` oder `route-context.ts` importieren, sind rot. · Deps=Mensch:M1 → AC-P112-3
+- [ ] **T112.6** `check:di` um D4b erweitern (N10, TypeScript-Compiler-API): Jedes Feld des Deps-Typs von `create<F>Feature` wird im Feature gelesen; Ausgabe als JSON für `check:architektur`. Startbaseline aus dem ersten Lauf. · Deps=Mensch:M1 → AC-P112-3
+- [ ] **T112.7** Konfliktschutz: In `app.ts`, `routes.ts`, `route-context.ts`, `composition/legacy.ts` und `apps/pwa/src/app/*.tsx` stehen Importlisten mit einem Namen je Zeile; `check:architektur` meldet Zeilen mit mehr als drei Namen in diesen Dateien. Reine Formatänderung. → AC-P112-1
+- [ ] **T112.8** Dark-Loop: `Metrik=` auf einer Aufgabenzeile lässt das Gate je Aufgabe `check:architektur -- --metric` fahren, `Messung=` verlangt eine Messlauf-Datei mit Datum der Aufgabe. Die Wächter-Liste nennt `check-architektur.mjs`, die Fixtures und `epics/EPIC-P112-*`. Fake-Agent-Test: Ein unvollständiger Schritt wird nicht abgehakt. · Deps=Mensch:M1 → AC-P112-1
+- [ ] **T112.9** `AGENTS.md` („Wohin neuer Code gehört“ nennt noch `packages/core/src/modules`), `docs/architecture.md` und die Skills `architecture-best-practices` und `write-tests` zeigen auf die Zielstruktur 3.4 und auf dieses Epic, falls P106 das nicht schon erledigt hat. → AC-P112-8
+
+### Stufe B — Backend (nach P106 und M2)
+
+Ein PR je Zeile, ein Feature je PR. Verschwindet in einem Feature I/O
+(R2), verschwinden im selben PR auch seine Größen-Ausnahmen; fehlt die Tür
+(N9), legt derselbe PR sie nach R1 an.
+
+- [ ] **T112.10** `apps/hub/src/platform/` auflösen, je Datei:
+  - `adapter-registry`, `config-base`, `resolve-module`, `policy` → `composition/`
+  - `config-access-paths` → `features/identity/`
+  - `http-json` → `features/fleet/infrastructure/`
+  - `project-target` → Eigentümer `workspace`; `entire`, `factory`, `git-graph`, `prompts`, `sessions` und `vcs` bekommen einen Port
+  - `settings-store` → das Feature, das die Migration der Tabelle `config` besitzt (`git grep -n "CREATE TABLE.*config" apps/hub/src`)
+  - `kiosk-access` → löschen, wenn `git grep -n kiosk-access` im ganzen Repo nichts findet
+  - `auth`, `stream-tickets` → `shared/session` per M3
+
+  · Metrik=N8 · Deps=Mensch:M3 → AC-P112-4
+- [ ] **T112.11** `apps/hub/src/modules/session-diff.ts` (441 Z.): Eigentümer `sessions`, aufgeteilt auf Dateien unter 400 Zeilen; `code` und `reviews` bekommen einen Port `SessionDiff` über ihre Registrierung; Tests nach `apps/hub/test/features/sessions/`. · Metrik=N8 · Metrik=N11 → AC-P112-4
+- [ ] **T112.12** Falls nach P106 noch vorhanden: `app.ts` und `routes.ts` nach `composition/`. · Metrik=N8 → AC-P112-4
+
+**I/O nur in infrastructure, Türen, Größe** (Stand 11.12.; Zahlen sind Dateien):
+
+- [ ] **T112.13** `factory`: Tür (`index.ts`, `composition/factory.ts`), 1 presentation-Datei mit I/O. · Metrik=N9:hub/factory · Metrik=N15:hub/factory · Metrik=N16:hub/factory → AC-P112-4
+- [ ] **T112.14** `voice-capture`: Tür (`index.ts`, `composition/voice-capture.ts`). · Metrik=N9:hub/voice-capture → AC-P112-4
+- [ ] **T112.15** `harness`: Tür (`index.ts` mit `createHarnessFeature`). · Metrik=N9:hub/harness → AC-P112-4
+- [ ] **T112.16** `devices`: 1 presentation-Datei mit I/O; `device-service.ts` 977 Z. · Metrik=N15:hub/devices · Metrik=N16:hub/devices · Metrik=N11:hub/devices → AC-P112-4
+- [ ] **T112.17** `browser`: 1 presentation-Datei mit I/O; `browser-service.ts` 541 Z. · Metrik=N15:hub/browser · Metrik=N16:hub/browser · Metrik=N11:hub/browser → AC-P112-4
+- [ ] **T112.18** `approvals`: 1 presentation-Datei mit I/O (`permission-bridge.ts`). · Metrik=N15:hub/approvals · Metrik=N16:hub/approvals → AC-P112-4
+- [ ] **T112.19** `connections`: 1 presentation-Datei mit I/O. · Metrik=N15:hub/connections · Metrik=N16:hub/connections → AC-P112-4
+- [ ] **T112.20** `graph`: 1 presentation-Datei mit I/O. · Metrik=N15:hub/graph · Metrik=N16:hub/graph → AC-P112-4
+- [ ] **T112.21** `workspace`: 7 application-Dateien mit I/O, 1 mit `fetch`, 1 presentation. · Metrik=N6:hub/workspace · Metrik=N15:hub/workspace · Metrik=N16:hub/workspace → AC-P112-4
+- [ ] **T112.22** `automations`: Tür; 4 application, 1 presentation. · Metrik=N9:hub/automations · Metrik=N6:hub/automations · Metrik=N15:hub/automations · Metrik=N16:hub/automations → AC-P112-4
+- [ ] **T112.23** `search`: Tür; 3 application, 2 presentation; `session-text-index.ts` 945, `search.ts` 486 Z. · Metrik=N9:hub/search · Metrik=N6:hub/search · Metrik=N15:hub/search · Metrik=N16:hub/search · Metrik=N11:hub/search → AC-P112-4
+- [ ] **T112.24** `dark-factory`: Tür; 3 application. · Metrik=N9:hub/dark-factory · Metrik=N6:hub/dark-factory → AC-P112-4
+- [ ] **T112.25** `media`: Tür; 2 application, 2 presentation; `jobs.ts` 714 Z. · Metrik=N9:hub/media · Metrik=N6:hub/media · Metrik=N15:hub/media · Metrik=N16:hub/media · Metrik=N11:hub/media → AC-P112-4
+- [ ] **T112.26** `team`: Tür; 2 application, 1 presentation. · Metrik=N9:hub/team · Metrik=N6:hub/team · Metrik=N15:hub/team · Metrik=N16:hub/team → AC-P112-4
+- [ ] **T112.27** `player`: 2 application. · Metrik=N6:hub/player → AC-P112-4
+- [ ] **T112.28** `scan`: Tür; 2 mit `fetch`; `service.ts` 511 Z. · Metrik=N9:hub/scan · Metrik=N6:hub/scan · Metrik=N11:hub/scan → AC-P112-4
+- [ ] **T112.29** `code`: 1 application, 1 presentation; `explorer.ts` 583, `code.routes.ts` 422 Z. · Metrik=N6:hub/code · Metrik=N15:hub/code · Metrik=N16:hub/code · Metrik=N11:hub/code → AC-P112-4
+- [ ] **T112.30** `reviews`: 1 application, 1 presentation. · Metrik=N6:hub/reviews · Metrik=N15:hub/reviews · Metrik=N16:hub/reviews → AC-P112-4
+- [ ] **T112.31** `prompts`: Tür; 5 presentation; `enhance.ts` 562 Z. · Metrik=N9:hub/prompts · Metrik=N15:hub/prompts · Metrik=N16:hub/prompts · Metrik=N11:hub/prompts → AC-P112-4
+- [ ] **T112.32** `terminal`: Tür; 5 presentation. · Metrik=N9:hub/terminal · Metrik=N15:hub/terminal · Metrik=N16:hub/terminal → AC-P112-4
+- [ ] **T112.33** `attachments`: 3 presentation. · Metrik=N15:hub/attachments · Metrik=N16:hub/attachments → AC-P112-4
+- [ ] **T112.34** `voice`: Tür; 3 presentation. · Metrik=N9:hub/voice · Metrik=N15:hub/voice · Metrik=N16:hub/voice → AC-P112-4
+- [ ] **T112.35** `runs`: 2 presentation. · Metrik=N15:hub/runs · Metrik=N16:hub/runs → AC-P112-4
+- [ ] **T112.36** `system`: Tür; 2 presentation. · Metrik=N9:hub/system · Metrik=N15:hub/system · Metrik=N16:hub/system → AC-P112-4
+- [ ] **T112.37** `aimetrics`: 1 mit `fetch`; `sampler.ts` 451 Z. · Metrik=N6:hub/aimetrics · Metrik=N11:hub/aimetrics → AC-P112-4
+- [ ] **T112.38** `inference`: 1 mit `fetch`; `pforte.ts` 432 Z. · Metrik=N6:hub/inference · Metrik=N11:hub/inference → AC-P112-4
+- [ ] **T112.39** `discovery`: 1 application; `sources.ts` 498 Z. · Metrik=N6:hub/discovery · Metrik=N11:hub/discovery → AC-P112-4
+- [ ] **T112.40** `access`: 1 application; 1 presentation (nur ESLint: `broker-link.ts`). · Metrik=N6:hub/access · Metrik=N16:hub/access → AC-P112-4
+- [ ] **T112.41** `swarm`: Tür; 1 application. · Metrik=N9:hub/swarm · Metrik=N6:hub/swarm → AC-P112-4
+- [ ] **T112.42** `entire`: 1 application. · Metrik=N6:hub/entire → AC-P112-4
+- [ ] **T112.43** `diagnostics`: 1 application (`run.ts`). · Metrik=N6:hub/diagnostics → AC-P112-4
+
+**sessions** (3.6). Jede Gruppen-Aufgabe legt das I/O ihrer Methoden hinter Ports
+in `infrastructure/` (heute 4 Dateien: `native-id-from-worker-log.ts`,
+`session-lifecycle-open.ts`, `session-queries.ts`, `session-workspace-base.ts`).
+Die Kennzahl N6 für sessions prüft erst T112.52.
+
+- [ ] **T112.44** Schnittplan sessions v2 nach 3.6 als neuer Abschnitt in `docs/core-umzug-schnittplaene.md`: jede Methode mit Zielgruppe, Aufrufgraph zwischen den Gruppen (Skript `scripts/sessions-gruppen-graph.mjs` mit Test), je Zyklus die Lösung, Coverage von `features/sessions/application` als Ausgangswert. → AC-P112-5
+- [ ] **T112.45** Charakterisierungstests für die Lücken aus P101 T101.17: Steuer-Serialisierung (`steerQueue`, `inFlightInputs`, Timeout), Stop gegen Native-Binding, `recoverAll` mit überlebendem Worker, Warteschlange, Freigabe-Fluss. Nur neue Tests, grün vor jeder Umbau-Aufgabe. · Deps=Mensch:M4 → AC-P112-5
+- [ ] **T112.46** sessions Gruppe E und `SessionLaufzeit`. · Messung=K7,K8 → AC-P112-5
+- [ ] **T112.47** sessions Gruppe Q. · Messung=K7,K8 → AC-P112-5
+- [ ] **T112.48** sessions Gruppen F und A. · Messung=K1,K7,K8 → AC-P112-5
+- [ ] **T112.49** sessions Gruppe W. · Messung=K7,K8 → AC-P112-5
+- [ ] **T112.50** sessions Gruppe L und `infrastructure/adapter-context.ts`. · Messung=K7,K8 → AC-P112-5
+- [ ] **T112.51** sessions Gruppe S. · Messung=K2,K7,K8 → AC-P112-5
+- [ ] **T112.52** sessions Gruppe H; Fassade als Objekt in `application/api.ts`; die sechs Kettendateien sind gelöscht; keine sessions-Datei über 400 Zeilen (auch `presentation/routes.ts`, 523 Z.). · Metrik=N7 · Metrik=N6:hub/sessions · Metrik=N11:hub/sessions · Messung=K1,K2,K7,K8 → AC-P112-5
+
+**fabric, Rest und Abschluss:**
+
+- [ ] **T112.53** `fabric` domain unter die Grenze: `plan-patch-validator.ts` 609, `project-runtime.ts` 431 Z. → AC-P112-4
+- [ ] **T112.54** `fabric` application unter die Grenze: `entire-adapter.ts` 745, `harness-hooks.ts` 545, `integration-controller.ts` 413 Z. → AC-P112-4
+- [ ] **T112.55** `fabric` infrastructure unter die Grenze: `isolation-spike.ts` 448, `fingerprint-registry.ts` 438, `harness-emission-fs.ts` 436 Z.; danach hat fabric keine Größen-Ausnahme mehr. · Metrik=N11:hub/fabric → AC-P112-4
+- [ ] **T112.56** `forge`: 1 presentation (nur ESLint: `forge-service.ts`). · Metrik=N16:hub/forge → AC-P112-4
+- [ ] **T112.57** `hostmetrics`: 2 presentation (nur ESLint: `probes.ts`). · Metrik=N16:hub/hostmetrics → AC-P112-4
+- [ ] **T112.58** Backend-Abschluss: `check:architektur -- --status` zeigt für den Hub N2–N11 und den Hub-Anteil von N15 und N16 am Ziel. · Metrik=N6 · Metrik=N7 · Metrik=N8 · Metrik=N9 · Metrik=N10 → AC-P112-4
+
+### Stufe C — Frontend (nach M2; darf parallel zu Stufe B laufen)
+
+Ein PR je Zeile nach R4. Jede Feature-Zeile trägt N12, N14, N15 und N16 für
+ihr Feature; N11, wo eine Größen-Ausnahme besteht. Die Texte des Features
+wandern im selben PR (R6).
+
+- [ ] **T112.60** Texte je Feature nach R6: Generator, `check:i18n` auf das neue Muster, Baseline von `check:i18n` angepasst. Die Texte eines Features wandern erst in seiner Umzugsaufgabe. · Deps=Mensch:M2 → AC-P112-6
+- [ ] **T112.61** How-to `docs/howto-pwa-feature-in-schichten.md` mit R4 und R5, gebaut an den Piloten; Verweis aus `docs/howto-feature-anlegen.md`. → AC-P112-6
+
+**Piloten und Wellen** (Reihenfolge 3.7):
+
+- [ ] **T112.62** `status` (Pilot) · Metrik=N12:pwa/status · Metrik=N14:pwa/status · Metrik=N15:pwa/status · Metrik=N16:pwa/status → AC-P112-6
+- [ ] **T112.63** `team` (Pilot) · Metrik=N12:pwa/team · Metrik=N14:pwa/team · Metrik=N15:pwa/team · Metrik=N16:pwa/team → AC-P112-6
+- [ ] **T112.64** `desktop` (Pilot) · Metrik=N12:pwa/desktop · Metrik=N14:pwa/desktop · Metrik=N15:pwa/desktop · Metrik=N16:pwa/desktop → AC-P112-6
+- [ ] **T112.65** `vcs` · Metrik=N12:pwa/vcs · Metrik=N14:pwa/vcs · Metrik=N15:pwa/vcs · Metrik=N16:pwa/vcs · Deps=Mensch:M5 → AC-P112-6
+- [ ] **T112.66** `overview` (Rest: 8 lose Dateien) · Metrik=N12:pwa/overview · Metrik=N14:pwa/overview · Metrik=N15:pwa/overview · Metrik=N16:pwa/overview → AC-P112-6
+- [ ] **T112.67** `composer` (Rest: 7 lose Dateien) · Metrik=N12:pwa/composer · Metrik=N14:pwa/composer · Metrik=N15:pwa/composer · Metrik=N16:pwa/composer → AC-P112-6
+- [ ] **T112.68** `fabric` · Metrik=N12:pwa/fabric · Metrik=N14:pwa/fabric · Metrik=N15:pwa/fabric · Metrik=N16:pwa/fabric → AC-P112-6
+- [ ] **T112.69** `vault` (`frame.ts` in eine Schicht) · Metrik=N12:pwa/vault · Metrik=N14:pwa/vault · Metrik=N15:pwa/vault · Metrik=N16:pwa/vault → AC-P112-6
+- [ ] **T112.70** `evaluation` · Metrik=N12:pwa/evaluation · Metrik=N14:pwa/evaluation · Metrik=N15:pwa/evaluation · Metrik=N16:pwa/evaluation → AC-P112-6
+- [ ] **T112.71** `release-notes` · Metrik=N12:pwa/release-notes · Metrik=N14:pwa/release-notes · Metrik=N15:pwa/release-notes · Metrik=N16:pwa/release-notes → AC-P112-6
+- [ ] **T112.72** `settings` (Rest: 5 lose Dateien) · Metrik=N12:pwa/settings · Metrik=N14:pwa/settings · Metrik=N15:pwa/settings · Metrik=N16:pwa/settings → AC-P112-6
+- [ ] **T112.73** `fleet` · Metrik=N12:pwa/fleet · Metrik=N14:pwa/fleet · Metrik=N15:pwa/fleet · Metrik=N16:pwa/fleet → AC-P112-6
+- [ ] **T112.74** `access` · Metrik=N12:pwa/access · Metrik=N14:pwa/access · Metrik=N15:pwa/access · Metrik=N16:pwa/access → AC-P112-6
+- [ ] **T112.75** `pentest` · Metrik=N12:pwa/pentest · Metrik=N14:pwa/pentest · Metrik=N15:pwa/pentest · Metrik=N16:pwa/pentest → AC-P112-6
+- [ ] **T112.76** `clipboard` · Metrik=N12:pwa/clipboard · Metrik=N14:pwa/clipboard · Metrik=N15:pwa/clipboard · Metrik=N16:pwa/clipboard → AC-P112-6
+- [ ] **T112.77** `nyx` · Metrik=N12:pwa/nyx · Metrik=N14:pwa/nyx · Metrik=N15:pwa/nyx · Metrik=N16:pwa/nyx → AC-P112-6
+- [ ] **T112.78** `attachments` · Metrik=N12:pwa/attachments · Metrik=N14:pwa/attachments · Metrik=N15:pwa/attachments · Metrik=N16:pwa/attachments → AC-P112-6
+- [ ] **T112.79** `code` · Metrik=N12:pwa/code · Metrik=N14:pwa/code · Metrik=N15:pwa/code · Metrik=N16:pwa/code → AC-P112-6
+- [ ] **T112.80** `discovery` · Metrik=N12:pwa/discovery · Metrik=N14:pwa/discovery · Metrik=N15:pwa/discovery · Metrik=N16:pwa/discovery → AC-P112-6
+- [ ] **T112.81** `browser` · Metrik=N12:pwa/browser · Metrik=N14:pwa/browser · Metrik=N15:pwa/browser · Metrik=N16:pwa/browser → AC-P112-6
+- [ ] **T112.82** `forge` · Metrik=N12:pwa/forge · Metrik=N14:pwa/forge · Metrik=N15:pwa/forge · Metrik=N16:pwa/forge → AC-P112-6
+- [ ] **T112.83** `approvals` · Metrik=N12:pwa/approvals · Metrik=N14:pwa/approvals · Metrik=N15:pwa/approvals · Metrik=N16:pwa/approvals → AC-P112-6
+- [ ] **T112.84** `commands` · Metrik=N12:pwa/commands · Metrik=N14:pwa/commands · Metrik=N15:pwa/commands · Metrik=N16:pwa/commands → AC-P112-6
+- [ ] **T112.85** `swarm` · Metrik=N12:pwa/swarm · Metrik=N14:pwa/swarm · Metrik=N15:pwa/swarm · Metrik=N16:pwa/swarm → AC-P112-6
+- [ ] **T112.86** `devices` · Metrik=N12:pwa/devices · Metrik=N14:pwa/devices · Metrik=N15:pwa/devices · Metrik=N16:pwa/devices → AC-P112-6
+- [ ] **T112.87** `notifications` · Metrik=N12:pwa/notifications · Metrik=N14:pwa/notifications · Metrik=N15:pwa/notifications · Metrik=N16:pwa/notifications → AC-P112-6
+- [ ] **T112.88** `knowledge` · Metrik=N12:pwa/knowledge · Metrik=N14:pwa/knowledge · Metrik=N15:pwa/knowledge · Metrik=N16:pwa/knowledge → AC-P112-6
+- [ ] **T112.89** `search` · Metrik=N12:pwa/search · Metrik=N14:pwa/search · Metrik=N15:pwa/search · Metrik=N16:pwa/search → AC-P112-6
+- [ ] **T112.90** `automations` · Metrik=N12:pwa/automations · Metrik=N14:pwa/automations · Metrik=N15:pwa/automations · Metrik=N16:pwa/automations → AC-P112-6
+- [ ] **T112.91** `media` · Metrik=N12:pwa/media · Metrik=N14:pwa/media · Metrik=N15:pwa/media · Metrik=N16:pwa/media → AC-P112-6
+- [ ] **T112.92** `new-session` · Metrik=N12:pwa/new-session · Metrik=N14:pwa/new-session · Metrik=N15:pwa/new-session · Metrik=N16:pwa/new-session → AC-P112-6
+- [ ] **T112.93** `mockups` (`MockupsPage.tsx` 788 Z.) · Metrik=N12:pwa/mockups · Metrik=N14:pwa/mockups · Metrik=N15:pwa/mockups · Metrik=N16:pwa/mockups · Metrik=N11:pwa/mockups → AC-P112-6
+- [ ] **T112.94** `git-graph` · Metrik=N12:pwa/git-graph · Metrik=N14:pwa/git-graph · Metrik=N15:pwa/git-graph · Metrik=N16:pwa/git-graph → AC-P112-6
+- [ ] **T112.95** `stt` · Metrik=N12:pwa/stt · Metrik=N14:pwa/stt · Metrik=N15:pwa/stt · Metrik=N16:pwa/stt → AC-P112-6
+- [ ] **T112.96** `terminal` · Metrik=N12:pwa/terminal · Metrik=N14:pwa/terminal · Metrik=N15:pwa/terminal · Metrik=N16:pwa/terminal → AC-P112-6
+- [ ] **T112.97** `loops` · Metrik=N12:pwa/loops · Metrik=N14:pwa/loops · Metrik=N15:pwa/loops · Metrik=N16:pwa/loops → AC-P112-6
+- [ ] **T112.98** `graph` (`GraphPane.tsx` 1.011 Z.) · Metrik=N12:pwa/graph · Metrik=N14:pwa/graph · Metrik=N15:pwa/graph · Metrik=N16:pwa/graph · Metrik=N11:pwa/graph → AC-P112-6
+- [ ] **T112.99** `statistics` (`StatisticsPage.tsx` 672, `InferencePage.tsx` 637 Z.) · Metrik=N12:pwa/statistics · Metrik=N14:pwa/statistics · Metrik=N15:pwa/statistics · Metrik=N16:pwa/statistics · Metrik=N11:pwa/statistics → AC-P112-6
+- [ ] **T112.100** `files` · Metrik=N12:pwa/files · Metrik=N14:pwa/files · Metrik=N15:pwa/files · Metrik=N16:pwa/files → AC-P112-6
+
+**`session`, `app/` und `shared/`:**
+
+- [ ] **T112.101** Schnittplan PWA-`session`: 5.006 Zeilen ohne Schicht, 47 lose Dateien, 84 Baseline-Einträge; Zuordnung je Datei, Reihenfolge der PRs, betroffene E2E-Specs; K2 als Ausgangswert. → AC-P112-6
+- [ ] **T112.102** PWA-`session` nach Schnittplan. Ein PR je Abschnitt des Plans; vor dem ersten PR trägt ein Mensch je Abschnitt eine Zeile T112.102a, b, … nach. · Deps=Mensch:M6 · Metrik=N12:pwa/session · Metrik=N14:pwa/session · Metrik=N15:pwa/session · Metrik=N16:pwa/session · Messung=K2 → AC-P112-6
+- [ ] **T112.103** `app/`: 39 Baseline-Einträge weg; `app/main.tsx` (771 Z.) unter die Grenze; `shared/shortcuts` nach `app/`. · Metrik=N15 · Metrik=N11 → AC-P112-6
+- [ ] **T112.104** Rest von `pwa/shared` nach R5: `api.ts` ist leer und gelöscht; jede übrige lose Datei hat einen Eigentümer oder Kopien; die 25 Baseline-Einträge aus `shared/` sind weg. · Metrik=N13 · Metrik=N14 → AC-P112-6
+
+### Stufe D — Abschluss
+
+- [ ] **T112.110** Baselines löschen: `.dependency-cruiser-known-violations.json`, `eslint-suppressions.json`, `.max-lines-exceptions.json`; `--ignore-known` aus `check:arch`; die Sperrklinken prüfen „Datei existiert nicht“. Regeldateien. · Deps=Mensch:M7 · Metrik=N15 · Metrik=N16 · Metrik=N11 → AC-P112-7
+- [ ] **T112.111** `verify` und `gate` fahren `check:architektur -- --note-1` statt des Standardmodus; ADR-0146 bekommt einen Nachtrag mit den Regeln aus 3.3 und dem Endstand. → AC-P112-7
+- [ ] **T112.112** Abschlussmessung K1, K2, K7, K8 gegen die Toleranz aus 1, Skill `messlauf`, Datei unter `docs/messlauf/`. · Messung=K1,K2,K7,K8 → AC-P112-7
+- [ ] **T112.113** Bewertung nach Methode 3.10, datiert unter `docs/` (`JJJJ-MM-TT_architektur-bewertung.md`); jede Q-Frage mit Messwerten. → AC-P112-7
+- [ ] **T112.114** Doku und Skills auf den Endstand; P101 bekommt Status und Verweise auf die ersetzten Aufgaben; `epics/README.md` nachgezogen. → AC-P112-8
+- [ ] **T112.115** `hubctl` als presentation des Backends (übernommen aus P101 T101.30, in P101 nie abgehakt): `apps/hubctl/src` importiert nur `index.ts` der Features und `composition/`, keine tiefen Pfade, keine Kopien von Hub-Code (`datadir-lock.ts` liegt dort noch als Kopie aus T106.65); Schichtprüfung für `apps/hubctl` in `check:architektur`; Befehlsausgaben unverändert (Fixture-Test je Befehlsgruppe). · Metrik=N5:hubctl → AC-P112-4/8
+
+## 5. Abnahmekriterien (AC)
+
+- **AC-P112-1** `check:architektur` läuft in `verify` und `gate`, jede Messgröße hat einen Fixture-Test, die Ausgangswerte sind bei M2 von einem Menschen gegen Tabelle 1 abgeglichen. Gate je Aufgabe fährt `Metrik=` und prüft `Messung=`.
+- **AC-P112-2** Ein PR, der einen Baseline-Eintrag gegen einen neuen tauscht, einen Ausnahmewert erhöht oder einen veralteten Ausnahmewert stehen lässt, ist rot (Test vorhanden).
+- **AC-P112-3** `application-ohne-io`, `keine-vererbung`, `zielstruktur`, `import-nur-literal` und D4b sind `error`, haben rot-dann-grüne Fixtures und stehen in `P101_BOUNDARY_RULE_NAMES` bzw. `check:di`. Kein `eslint-disable` für sie im Repo.
+- **AC-P112-4** Hub: N2–N11 und der Hub-Anteil von N15 und N16 sind am Ziel.
+- **AC-P112-5** sessions: keine Klasse erbt, keine Datei über 400 Zeilen, Gruppen importieren einander nicht. Nach jeder Gruppe liegen K7 und K8 in der Toleranz (Messlauf je PR), nach T112.52 auch K1 und K2. Die Tests aus T112.45 sind grün.
+- **AC-P112-6** PWA: N12, N13 und N14 sind 0; PWA-Anteil von N15 und N16 ist 0; keine PWA-Datei über der Grenze.
+- **AC-P112-7** Die drei Baseline-Dateien existieren nicht; `check:architektur -- --note-1` ist in `verify` grün; K1, K2, K7 und K8 liegen in der Toleranz; die Bewertung nach 3.10 ergibt Note 1.
+- **AC-P112-8** Verhalten unverändert: `route-inventory.txt`, `db-schema.sql` und `docs/referenz-*.md` haben sich durch dieses Epic nicht geändert; alle E2E-Specs sind grün; N18 ist nie gesunken. AGENTS.md, `docs/architecture.md` und die Skills beschreiben den Endstand.
+
+## 6. Premortem
+
+1. **Wieder dem Wortlaut nach erfüllt.** Ein Agent benennt um, verschiebt
+   Abhängigkeiten in ein neues Sammelobjekt oder ein Modul-Singleton, oder
+   legt einen Ordner `common/` an. *Mitigation:* Die Riegel aus 3.1 prüfen
+   Strukturen, nicht Namen (N7, N8, N10). Der Arbeitsvertrag verbietet die
+   Muster ausdrücklich. Die Bewertung 3.10 misst unabhängig vom Agenten.
+2. **Die sessions-Zerlegung ändert Verhalten.** Wettläufe in
+   `steerQueue`/`inFlightInputs`, Wiederherstellung mit überlebendem Worker
+   und die Warteschlange sind schwach getestet; Flakes wie BUG-0302 verdecken
+   echte Fehler. *Mitigation:* T112.45 vor jeder Umbau-Aufgabe, ein PR je
+   Gruppe, K7/K8 nach jeder Gruppe, freigegebener Schnittplan (M4).
+   Abweichung vom Plan heißt anhalten.
+3. **Der Frontend-Umzug bricht die Oberfläche unbemerkt.** Komponenten haben
+   kaum Unit-Tests. *Mitigation:* `e2e-scope`-Specs je Feature Pflicht; fehlt
+   für ein Feature eine Spec, schreibt die Aufgabe zuerst eine Rauch-Spec
+   (Skill `write-tests`); bei Layoutzweifeln Skill `layout-beweis`; K2 bei
+   `session`.
+4. **Die Kopier-Regel erzeugt abweichende Fachlogik.** `api.ts` hat 120
+   Importeure in 36 Features. *Mitigation:* Die HTTP-Basis bleibt in
+   `shared/session`. Kopiert wird nur Technik, mit Kommentar und Herkunft.
+   Eine Fachregel hat genau einen Eigentümer und sonst Ports (R5).
+5. **Parallele PRs erzeugen Konflikte in den Sammeldateien.** So geschehen in
+   P106 (`app.ts`, `route-context.ts`, `legacy.ts`). *Mitigation:* T112.7 (ein
+   Name je Zeile) früh; Reservierung per Entwurfs-PR; ein Feature je PR;
+   täglich `origin/main` holen.
+6. **Überschneidung mit P106 und P101 erzeugt doppelte Arbeit.** So geschehen
+   bei push und desktop. *Mitigation:* Out-Scope nennt T106.65–T106.68
+   ausdrücklich. M0 bestätigt die Übernahme der P101-Aufgaben, und P101
+   verweist auf P112.
+7. **Menschliche Sperren halten das Epic auf.** *Mitigation:* Ein Mensch
+   genügt. Jede M-Zeile nennt, worauf sie wartet. Stufe C läuft parallel zu
+   Stufe B.
+
+## 7. Definition of Done
+
+- [ ] Alle Aufgaben abgehakt mit Beleg (PR-Link und Merge-Commit; `finish-gate`).
+- [ ] `npm run check:architektur -- --note-1` grün, in `verify` und `gate`.
+- [ ] `npm run gate` lokal grün; GitHub-Actions-Lauf (`verify`, `k8`, `e2e`) auf dem Abschluss-PR grün. Rote CI allein wegen der Umgebung wird benannt, nie als Pass gezählt.
+- [ ] K1, K2, K7, K8 in der Toleranz (T112.112).
+- [ ] Bewertung nach 3.10 mit Note 1 unter `docs/` (T112.113).
+- [ ] ADR-0146 mit Nachtrag, AGENTS.md, `docs/architecture.md`, How-tos und Skills auf dem Endstand.
+- [ ] `epics/README.md` und `npm run check:epics` grün; Issues des Epics gesichtet und geschlossen.

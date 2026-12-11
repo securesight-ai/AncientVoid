@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { PromptEnhancerSettings, promptEnhancerSettingsPath } from "@ancientvoid/contracts";
+import { PromptEnhancerSettings, promptEnhancerSettingsPath, type PromptRecommendation, type SkillOrAgent } from "@ancientvoid/contracts";
 import { enhanceFlavorFor, enhancePrompt, rewriteWithChain, RewriteFailed, type LocalRewriteModel } from "./enhance.ts";
 import { projectContext } from "./project-context.ts";
 import { repoFacts } from "./repo-facts.ts";
@@ -7,7 +7,14 @@ import { applyVerdict, judgeRecommendation } from "./skill-judge.ts";
 import { appendOptimizerFeedback } from "./optimizer-feedback.ts";
 import { z } from "zod";
 import type { ProjectPathGuard } from "../../../platform/project-target.ts";
-import type { RouteContext } from "../../../route-context.ts";
+import type { AdapterRegistry } from "../../../platform/adapter-registry.ts";
+
+/** Artifact-Port (T106.67) — Form lokal, ohne Skills-Feature-Import (features-isoliert). */
+interface ProjectArtifactView {
+  path: string;
+  content: string;
+  hash: string;
+}
 
 const EnhancePromptBody = z.object({
   adapter: z.string().min(1),
@@ -53,44 +60,85 @@ const ARTIFACT_ERRORS: Record<string, number> = {
   "artifact already exists": 409,
 };
 
-/** Prompt enhancer, optimizer feedback, skills and recommendations (T1.5, T3.9, T5.10, EPIC-P68). */
-export function registerPromptsRoutes(
-  app: FastifyInstance,
-  ctx: RouteContext,
-  projectPolicy: { isProjectPathAllowed: ProjectPathGuard },
-): void {
-  const { isProjectPathAllowed } = projectPolicy;
-  const { deps, projectRoots, skillsFor } = ctx;
+/**
+ * Prompt enhancer, optimizer feedback, skills and recommendations (T1.5, T3.9, T5.10, EPIC-P68).
+ * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
+ */
+export interface PromptsRouteDeps {
+  assistantModel: LocalRewriteModel | undefined;
+  registry: AdapterRegistry;
+  settings: { get(key: string): string | null | undefined; set(key: string, value: string): void } | undefined;
+  dataDir: string | undefined;
+  knowledge: {
+    list(): { id: string; label: string }[];
+    search(
+      id: string,
+      query: { q: string; topK: number },
+    ): Promise<
+      | ({ ok: true } & { result: { hits: { title: string; snippet: string }[] } })
+      | { ok: false; error: string }
+      | null
+    >;
+  } | null;
+  skills: {
+    skillsFor(projectPath: string): Promise<SkillOrAgent[]>;
+    recommendForPrompt(text: string, items: readonly SkillOrAgent[]): PromptRecommendation | null;
+    readProjectArtifact(root: string, kind: SkillOrAgent["kind"], name: string): Promise<ProjectArtifactView | null>;
+    writeProjectArtifact(projectPath: string, item: { kind: SkillOrAgent["kind"]; name: string; draft: string }): Promise<{ path: string }>;
+    updateProjectArtifact(
+      projectPath: string,
+      item: { kind: SkillOrAgent["kind"]; name: string; draft: string },
+      baseHash: string,
+    ): Promise<{ path: string; hash: string }>;
+  };
+  catalogRootFor: (project: string) => Promise<string | undefined>;
+  projectRoots: readonly string[];
+  isProjectPathAllowed: ProjectPathGuard;
+}
+
+export function registerPromptsRoutes(app: FastifyInstance, deps: PromptsRouteDeps): void {
+  const {
+    isProjectPathAllowed,
+    projectRoots,
+    skills,
+    knowledge: knowledgeService,
+    registry,
+    settings: settingsStore,
+    dataDir,
+    assistantModel,
+    catalogRootFor,
+  } = deps;
+  const skillsFor = (project: string) => skills.skillsFor(project);
   // EPIC-P68 (ADR-0089): same local model as text commands (T9.2), with
   // its own budget — the planner's 12s timeout is for one JSON intent.
-  const local: LocalRewriteModel | undefined = deps.assistantModel
+  const local: LocalRewriteModel | undefined = assistantModel
     ? {
-        url: deps.assistantModel.url,
-        model: deps.assistantModel.model,
-        ...(deps.assistantModel.apiKey ? { apiKey: deps.assistantModel.apiKey } : {}),
-        ...(deps.assistantModel.fetch ? { fetch: deps.assistantModel.fetch } : {}),
+        url: assistantModel.url,
+        model: assistantModel.model,
+        ...(assistantModel.apiKey ? { apiKey: assistantModel.apiKey } : {}),
+        ...(assistantModel.fetch ? { fetch: assistantModel.fetch } : {}),
       }
     : undefined;
   const registrationOf = (adapter: string) => {
-    const registered = deps.registry.get(adapter);
+    const registered = registry.get(adapter);
     return {
       ...(registered?.module !== undefined ? { module: registered.module } : {}),
       ...(registered?.config !== undefined ? { config: registered.config as Record<string, unknown> } : {}),
     };
   };
   const readEnhancerSettings = (): PromptEnhancerSettings => {
-    const raw = deps.settings?.get("promptEnhancer");
+    const raw = settingsStore?.get("promptEnhancer");
     return raw ? PromptEnhancerSettings.parse(JSON.parse(raw)) : { engine: { kind: "auto" }, scan: false };
   };
-  const engines = () => deps.registry.list().flatMap(({ id }) => {
+  const engines = () => registry.list().flatMap(({ id }) => {
     const { module, config } = registrationOf(id);
     const flavor = enhanceFlavorFor(id, module, config);
     return flavor ? [{ id, modelChoice: flavor === "pi" }] : [];
   });
-  const knowledgeSources = () => (ctx.knowledge?.list() ?? []).map(({ id, label }) => ({ id, label }));
+  const knowledgeSources = () => (knowledgeService?.list() ?? []).map(({ id, label }) => ({ id, label }));
   app.get(promptEnhancerSettingsPath, async () => ({ settings: readEnhancerSettings(), engines: engines(), knowledgeSources: knowledgeSources() }));
   app.put(promptEnhancerSettingsPath, async (req, reply) => {
-    if (!deps.settings) return reply.code(501).send({ error: "settings not configured" });
+    if (!settingsStore) return reply.code(501).send({ error: "settings not configured" });
     const body = PromptEnhancerSettings.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "invalid prompt enhancer settings" });
     const { engine } = body.data;
@@ -105,7 +153,7 @@ export function registerPromptsRoutes(
     if (body.data.knowledgeSource && !sources.some(({ id }) => id === body.data.knowledgeSource)) {
       return reply.code(422).send({ error: "unknown knowledge source" });
     }
-    deps.settings.set("promptEnhancer", JSON.stringify(body.data));
+    settingsStore.set("promptEnhancer", JSON.stringify(body.data));
     return { settings: body.data, engines: choices, knowledgeSources: sources };
   });
 
@@ -138,11 +186,11 @@ export function registerPromptsRoutes(
       const facts = scan ? await repoFacts(project, text, items) : "";
       const source = settings.knowledgeSource;
       let knowledge = "";
-      if (source && facts && parsed.data.scan === undefined && ctx.knowledge) {
+      if (source && facts && parsed.data.scan === undefined && knowledgeService) {
         // The explicit setting opts into sending resolved repository names, without the raw prompt.
         const query = facts.split("\n").slice(1, -1).map((line) => line.slice(2)).join(" ").slice(0, 500).trim();
-        if (query && ctx.knowledge.list().some(({ id }) => id === source)) {
-          const response = await ctx.knowledge.search(source, { q: query, topK: 3 });
+        if (query && knowledgeService.list().some(({ id }) => id === source)) {
+          const response = await knowledgeService.search(source, { q: query, topK: 3 });
           if (response && !response.ok) throw new Error(`Wissensquelle: ${response.error}`);
           const hits = response?.result.hits.slice(0, 3) ?? [];
           if (hits.length) {
@@ -160,7 +208,7 @@ export function registerPromptsRoutes(
         ...(local ? { local } : {}),
         ...(engine.kind === "adapter" && { preferred: {
           id: engine.id,
-          ...(deps.registry.get(engine.id) && { registration: registrationOf(engine.id) }),
+          ...(registry.get(engine.id) && { registration: registrationOf(engine.id) }),
           ...(engine.model && { model: engine.model }),
         } }),
         context: [context, facts, knowledge].filter(Boolean).join("\n\n"),
@@ -179,11 +227,11 @@ export function registerPromptsRoutes(
     // Composer, once per shown suggestion (accepted or discarded) — a
     // plain local JSONL append, never sent anywhere else ("niemals Cloud,
     // niemals Telemetrie").
-    if (!deps.dataDir) return reply.code(501).send({ error: "prompt-optimizer feedback storage not configured" });
+    if (!dataDir) return reply.code(501).send({ error: "prompt-optimizer feedback storage not configured" });
     const parsed = OptimizerFeedbackBody.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid feedback body", issues: parsed.error.issues });
     const { costUsd, engine, ...rest } = parsed.data;
-    await appendOptimizerFeedback(deps.dataDir, { ...rest, ...(costUsd !== undefined ? { costUsd } : {}), ...(engine !== undefined ? { engine } : {}) });
+    await appendOptimizerFeedback(dataDir, { ...rest, ...(costUsd !== undefined ? { costUsd } : {}), ...(engine !== undefined ? { engine } : {}) });
     return { ok: true };
   });
 
@@ -208,7 +256,7 @@ export function registerPromptsRoutes(
     }
     // null = nothing worth suggesting; sent as JSON so clients can tell.
     const items = await skillsFor(parsed.data.project);
-    const heuristic = ctx.deps.skills.recommendForPrompt(parsed.data.text, items);
+    const heuristic = skills.recommendForPrompt(parsed.data.text, items);
     // EPIC-P68: a free local model refines it; busy/absent → heuristic alone.
     const verdict = local ? await judgeRecommendation(local, parsed.data.text, items) : null;
     return reply.type("application/json").send(JSON.stringify(applyVerdict(verdict, heuristic, items)));
@@ -221,11 +269,11 @@ export function registerPromptsRoutes(
     if (!(await isProjectPathAllowed(q.data.project, projectRoots))) {
       return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
     }
-    const own = await ctx.deps.skills.readProjectArtifact(q.data.project, q.data.kind, q.data.name);
+    const own = await skills.readProjectArtifact(q.data.project, q.data.kind, q.data.name);
     if (own) return { kind: q.data.kind, name: q.data.name, ...own };
     // A base skill is readable (it shapes the chain) but never written from here.
-    const root = await ctx.catalogRootFor(q.data.project);
-    const base = root && q.data.kind === "skill" ? await ctx.deps.skills.readProjectArtifact(root, "skill", q.data.name) : null;
+    const root = await catalogRootFor(q.data.project);
+    const base = root && q.data.kind === "skill" ? await skills.readProjectArtifact(root, "skill", q.data.name) : null;
     if (base) return { kind: q.data.kind, name: q.data.name, ...base, layer: "base" };
     return reply.code(404).send({ error: "artifact not found" });
   });
@@ -239,7 +287,7 @@ export function registerPromptsRoutes(
       return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
     }
     try {
-      return await ctx.deps.skills.updateProjectArtifact(parsed.data.project, parsed.data, parsed.data.baseHash);
+      return await skills.updateProjectArtifact(parsed.data.project, parsed.data, parsed.data.baseHash);
     } catch (err) {
       const message = err instanceof Error ? err.message : "artifact update failed";
       const code = ARTIFACT_ERRORS[message];
@@ -258,7 +306,7 @@ export function registerPromptsRoutes(
     if (!(await isProjectPathAllowed(parsed.data.project, projectRoots))) {
       return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
     }
-    const current = await ctx.deps.skills.readProjectArtifact(parsed.data.project, parsed.data.kind, parsed.data.name);
+    const current = await skills.readProjectArtifact(parsed.data.project, parsed.data.kind, parsed.data.name);
     if (!current) return reply.code(404).send({ error: "artifact not found" });
     try {
       const context = await projectContext(parsed.data.project, await skillsFor(parsed.data.project));
@@ -299,7 +347,7 @@ export function registerPromptsRoutes(
       return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
     }
     try {
-      const written = await ctx.deps.skills.writeProjectArtifact(parsed.data.project, parsed.data);
+      const written = await skills.writeProjectArtifact(parsed.data.project, parsed.data);
       return reply.code(201).send(written);
     } catch (err) {
       const message = err instanceof Error ? err.message : "artifact write failed";

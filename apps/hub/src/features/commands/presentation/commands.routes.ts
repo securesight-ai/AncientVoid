@@ -6,18 +6,23 @@ import { parseCommand, type Intent } from "../domain/parse.ts";
 import { resolveIntent, type ResolveData } from "../application/resolve.ts";
 import type { CommandsApi } from "../application/api.ts";
 import type { PlannerModelConfig } from "../application/model.ts";
-import type { RouteContext } from "../../../route-context.ts";
+import type { SessionContext } from "../../../shared/session/index.ts";
 
 /**
  * T9.2/T9.3 (ADR-0027): text in, a plan out; a plan is executed through
  * the hub's own routes with the caller's token — the same validation,
  * policy and idempotency as a tap. No second execution engine.
+ * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
  */
-export interface CommandDeps {
+export interface CommandsRouteDeps {
   /** Local model for plans the rules do not know, and for text edits. */
-  model?: PlannerModelConfig;
+  model: PlannerModelConfig | undefined;
   /** EPIC-P106 T106.20: die API mit gebundenem Modell-Tor — verdrahtet in composition/commands.ts. */
   commands: CommandsApi;
+  session: SessionContext;
+  approvals: { list(status?: "pending" | "approved" | "rejected"): readonly unknown[] } | undefined;
+  callerLabel: (req: FastifyRequest) => string | null;
+  hostId: string;
 }
 
 const kioskReadRequest = z.strictObject({
@@ -41,8 +46,8 @@ const TRANSFORM_PROMPT: Record<(typeof TRANSFORMS)[number], string> = {
   improve: "Formuliere den Text klarer und präziser als Auftrag an einen Coding-Agenten. Gleiche Sprache, kein neuer Inhalt.",
 };
 
-export function registerCommandRoutes(app: FastifyInstance, ctx: RouteContext, deps: CommandDeps): void {
-  const { callerLabel, hostId: selfHost } = ctx;
+export function registerCommandRoutes(app: FastifyInstance, deps: CommandsRouteDeps): void {
+  const { callerLabel, hostId: selfHost, session, approvals, commands, model } = deps;
   const plans = new Map<string, StoredPlan>();
 
   const call = async <T>(req: FastifyRequest, method: "GET" | "POST", url: string, body?: unknown): Promise<{ status: number; body: T }> => {
@@ -87,16 +92,16 @@ export function registerCommandRoutes(app: FastifyInstance, ctx: RouteContext, d
       const { text, context: { lang } } = body.data;
       const operation = parseKioskCommand(text, lang)?.operation;
       if (operation === "sessions.summary") {
-        const sessions = ctx.session.list().filter((session) => !session.archived);
-        const running = sessions.filter((session) => session.status === "working" || session.status === "starting").length;
+        const sessions = session.list().filter((s) => !s.archived);
+        const running = sessions.filter((s) => s.status === "working" || s.status === "starting").length;
         const summary = lang === "de"
           ? `${running} laufende Sessions, ${sessions.length} insgesamt.`
           : `${running} running sessions, ${sessions.length} total.`;
         return { kind: "read", summary };
       }
       if (operation === "approvals.pending") {
-        if (!ctx.deps.approvals) return reply.code(501).send({ error: "Freigabe-Warteschlange nicht verfügbar." });
-        const count = ctx.deps.approvals.list("pending").length;
+        if (!approvals) return reply.code(501).send({ error: "Freigabe-Warteschlange nicht verfügbar." });
+        const count = approvals.list("pending").length;
         const summary = lang === "de" ? `${count} offene Freigaben.` : `${count} pending approvals.`;
         return { kind: "read", summary };
       }
@@ -120,7 +125,7 @@ export function registerCommandRoutes(app: FastifyInstance, ctx: RouteContext, d
       }
       intent = parsed.intent;
     }
-    const planned = await deps.commands.planCommand(body.data.text, body.data.context, data, { model: deps.model, ...(body.data.answers ? { answers: body.data.answers } : {}), ...(intent ? { intent } : {}) });
+    const planned = await commands.planCommand(body.data.text, body.data.context, data, { model, ...(body.data.answers ? { answers: body.data.answers } : {}), ...(intent ? { intent } : {}) });
     const plan: CommandPlan = { ...planned, id: randomUUID(), createdAt: new Date().toISOString() };
     plans.set(plan.id, { plan, device: callerLabel(req), results: null });
     for (const [id, p] of plans) if (Date.now() - Date.parse(p.plan.createdAt) > PLAN_TTL_MS) plans.delete(id);
@@ -198,16 +203,16 @@ export function registerCommandRoutes(app: FastifyInstance, ctx: RouteContext, d
   app.post("/api/commands/transform", async (req, reply) => {
     const body = z.object({ text: z.string().min(1).max(20_000), transform: z.enum(TRANSFORMS) }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "text and transform required" });
-    if (!deps.model) return reply.code(501).send({ error: "Kein lokales Modell konfiguriert (assistant/gatekeeper.model) — Text bleibt unverändert." });
+    if (!model) return reply.code(501).send({ error: "Kein lokales Modell konfiguriert (assistant/gatekeeper.model) — Text bleibt unverändert." });
     const started = Date.now();
     try {
-      const res = await deps.commands.hintergrundAnfrage(deps.model.model, deps.model.url, "text", "Text umformulieren", () =>
-        (deps.model!.fetch ?? fetch)(`${deps.model!.url.replace(/\/$/, "")}/chat/completions`, {
+      const res = await commands.hintergrundAnfrage(model.model, model.url, "text", "Text umformulieren", () =>
+        (model.fetch ?? fetch)(`${model.url.replace(/\/$/, "")}/chat/completions`, {
           method: "POST",
-          signal: AbortSignal.timeout(deps.model!.timeoutMs ?? 30_000),
-          headers: { "content-type": "application/json", ...(deps.model!.apiKey ? { authorization: `Bearer ${deps.model!.apiKey}` } : {}) },
+          signal: AbortSignal.timeout(model.timeoutMs ?? 30_000),
+          headers: { "content-type": "application/json", ...(model.apiKey ? { authorization: `Bearer ${model.apiKey}` } : {}) },
           body: JSON.stringify({
-            model: deps.model!.model,
+            model: model.model,
             temperature: 0.2,
             max_tokens: 2000,
             messages: [
@@ -220,7 +225,7 @@ export function registerCommandRoutes(app: FastifyInstance, ctx: RouteContext, d
       const out = (await res.json()) as { choices?: { message?: { content?: string } }[] };
       const text = (out.choices?.[0]?.message?.content ?? "").trim();
       if (!text) throw new Error("leere Antwort");
-      return { text, model: deps.model.model, provider: "lokal", latencyMs: Date.now() - started };
+      return { text, model: model.model, provider: "lokal", latencyMs: Date.now() - started };
     } catch (err) {
       return reply.code(502).send({ error: `Lokales Modell nicht erreichbar (${err instanceof Error ? err.message.slice(0, 80) : "Fehler"}) — Text bleibt unverändert.` });
     }

@@ -3,7 +3,7 @@
 import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
-import { HubDatabase } from "../../../../../packages/core/src/index.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import type { RelyingParty } from "../../../src/features/identity/application/api.ts";
 import { relyingPartiesFrom } from "../../../src/features/identity/domain/relying-party.ts";
 import { WebAuthnStore } from "../../../src/features/identity/infrastructure/webauthn-store.ts";

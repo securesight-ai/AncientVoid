@@ -14,7 +14,11 @@ import { mkdtempSync, readFileSync, writeFileSync, chmodSync, existsSync } from 
 import { createServer } from "node:http";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry, DesktopService, HubDatabase, OperationStore, SessionManager } from "../packages/core/src/index.ts";
+import { AdapterRegistry } from "../apps/hub/src/platform/adapter-registry.ts";
+import { DesktopService } from "../apps/hub/src/features/desktop/application/desktop.service.ts";
+import { OperationStore } from "../apps/hub/src/features/approvals/application/operation-store.ts";
+import { SessionsService as SessionManager } from "../apps/hub/src/features/sessions/application/sessions-service.ts";
+import { HubDatabase } from "../apps/hub/src/composition/db.ts";
 import { EventStore } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
 import { ProcessRunner } from "../packages/workers/src/index.ts";
 import { createHubApp } from "../apps/hub/src/app.ts";
@@ -23,6 +27,8 @@ import { Companion, SwayBackend, WtypeInput, atspiRole, exec } from "../apps/com
 import { sendControl, serveControl } from "../apps/companion/src/control.ts";
 import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
 import { SqliteSessionRepository } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
+import { createSessionQueue } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-queue.ts";
+import { redactEvent } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
 import { wireIdentity } from "../apps/hub/src/composition/identity.ts";
 
 const out = process.argv[2] ?? join(tmpdir(), "messlauf-desktop.json");
@@ -124,7 +130,7 @@ const events = new EventStore(join(dir, ".data"));
 // BUG-0361: die Bindung (eine OperationStore pro Lauf) kommt von außen.
 const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: events, operations: new OperationStore(db) }),
                                       db: db,
-                                      repo: new SqliteSessionRepository(db),
+                                      queue: createSessionQueue(db), redactEvent, repo: new SqliteSessionRepository(db),
                                       events: events,
                                       adapters: registry,
                                       workers: new ProcessRunner(),

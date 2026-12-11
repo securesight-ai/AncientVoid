@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 // EPIC-P61: Sprache auf Deutsch fixiert — Intl-Format und Katalogtexte der Tests sind de.
 vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "ancientvoid.language" ? "de" : null), setItem: () => {}, removeItem: () => {} });
 import { estimateText, quotaSummary, runProgress, runSummary } from "../../../src/features/session/run-progress.ts";
+import { fmtDateTime } from "../../../src/shared/i18n/format.ts";
 import type { NormalizedEvent } from "../../../src/shared/ws.ts";
 
 const at = (s: number) => new Date(Date.UTC(2026, 8, 23, 12, 0, s)).toISOString();
@@ -153,9 +154,19 @@ describe("quotaSummary", () => {
     expect(quotaSummary(usage, []).level).toBe("warn");
   });
 
-  it("falls back to the provider's own limit error", () => {
+  it("falls back to the provider's own limit error and labels a time without a zone", () => {
     const events = [ev(1, 0, "system", { kind: "provider.error", category: "quota", window: "5 h", resetAt: "2026-09-23 15:00:00" })];
-    expect(quotaSummary({ supported: false, quota: null }, events)).toEqual({ text: "5 h: erschöpft · frei ab 2026-09-23 15:00:00", short: "5 h: erschöpft", level: "err" });
+    expect(quotaSummary({ supported: false, quota: null }, events)).toEqual({
+      text: "5 h: erschöpft · frei ab 2026-09-23 15:00:00 (Zeitzone unbekannt)",
+      short: "5 h: erschöpft",
+      level: "err",
+    });
+  });
+
+  it("BUG-0375: rechnet z.ais englische Kontingentmeldung ohne Code 1308 in die Ortszeit", () => {
+    const raw = 'Internal error: Usage limit reached for 5 hour. Your limit will reset at 2026-12-11 06:04:18: {"service":"session","errorName":"provider.quota","status":429}';
+    const events = [ev(1, 0, "system", { kind: "provider.error", category: "quota", window: "5 h", resetAt: "2026-12-11 06:04:18", raw })];
+    expect(quotaSummary({ supported: false, quota: null }, events).text).toBe(`5 h: erschöpft · frei ab ${fmtDateTime(Date.parse("2026-12-10T22:04:18Z"))}`);
   });
 
   it("says so when nothing is known", () => {

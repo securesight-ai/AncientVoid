@@ -23,6 +23,8 @@ const CYCLE_RE = /ends on ([0-9]{1,2}\/[0-9]{1,2}\/[0-9]{4})/i;
 const LOCAL_QUOTA_RE = /已达到\s*(\d+)\s*小时的使用上限/;
 const LOCAL_RESET_RE = new RegExp("限额将在\\s*" + RESET_STAMP + "\\s*重置", "i");
 const RESET_OFFSET = /(?:Z|[+-][0-9]{2}:?[0-9]{2})$/i;
+/** z.ais englische Kontingentmeldung — dieselbe Meldung wie die chinesische, also ebenfalls Pekinger Zeit. */
+const ZAI_ENGLISH_QUOTA_RE = /usage limit reached for \d+ hours?\. your limit will reset at/i;
 
 /** Epoch for an unambiguous reset, including older journal entries with the original z.ai message. */
 export function providerQuotaResetTime(raw: string): number | null {
@@ -30,21 +32,60 @@ export function providerQuotaResetTime(raw: string): number | null {
   const stamp = localized ?? RESET_RE.exec(raw)?.[1];
   if (!stamp) return null;
   const explicitOffset = RESET_OFFSET.test(stamp);
-  if (!explicitOffset && !localized && !/\b1308\b/.test(raw)) return null;
-  // The Chinese quota message and z.ai's code 1308 use Beijing time.
+  if (!explicitOffset && !localized && !/\b1308\b/.test(raw) && !ZAI_ENGLISH_QUOTA_RE.test(raw)) return null;
+  // z.ai nennt die Zeit in Pekinger Zeit: die chinesische Meldung, der Code 1308 und der englische Wortlaut.
   const epoch = Date.parse(stamp.replace(" ", "T") + (explicitOffset ? "" : "+08:00"));
   return Number.isFinite(epoch) ? epoch : null;
 }
 
-function quotaInfo(text: string, refNote: string, window?: string): ProviderErrorInfo {
-  const resetAt = LOCAL_RESET_RE.exec(text)?.[1] ?? RESET_RE.exec(text)?.[1] ?? CYCLE_RE.exec(text)?.[1];
-  const zone = resetAt && !RESET_OFFSET.test(resetAt) && providerQuotaResetTime(text) !== null ? "UTC+8" : "Provider-Zeit";
+/** Die Zone, in der der Hub rechnet (IANA); Tests geben sie vor. */
+function hubTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+}
+
+/** Ortszeit des Hubs mit Zonenkürzel, z. B. „10.12.2026, 23:04:18 MEZ“. */
+function hubTime(epoch: number, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("de-DE", {
+    timeZone,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+    timeZoneName: "short",
+  }).formatToParts(epoch);
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("day")}.${part("month")}.${part("year")}, ${part("hour")}:${part("minute")}:${part("second")} ${part("timeZoneName")}`;
+}
+
+/** Die Zone, die der Provider meinte: ein Offset aus der Meldung, sonst Pekinger Zeit. */
+function providerZone(stamp: string): string {
+  const offset = stamp.match(RESET_OFFSET)?.[0];
+  if (!offset) return "UTC+8";
+  if (/^z$/i.test(offset)) return "UTC";
+  const [, sign, hours, minutes] = /^([+-])([0-9]{2}):?([0-9]{2})$/.exec(offset)!;
+  return `UTC${sign}${Number(hours)}${Number(minutes) ? `:${minutes}` : ""}`;
+}
+
+function quotaInfo(text: string, refNote: string, timeZone: string, window?: string): ProviderErrorInfo {
+  const stamp = LOCAL_RESET_RE.exec(text)?.[1] ?? RESET_RE.exec(text)?.[1];
+  const cycle = CYCLE_RE.exec(text)?.[1];
+  const resetAt = stamp ?? cycle;
+  const epoch = stamp ? providerQuotaResetTime(text) : null;
   const named = /usage limit for ([A-Za-z0-9._-]+)/i.exec(text)?.[1]?.replace(/[._-]+$/, "");
   const label = window ?? named;
+  let frei: string;
+  if (!resetAt) frei = "Der Provider nennt keine Freigabezeit.";
+  // BUG-0375: Die Uhrzeit des Providers nützt am Handy nichts — es zählt, wann es beim Hub so weit ist.
+  else if (stamp && epoch !== null) frei = `Der Provider ist wieder frei am ${hubTime(epoch, timeZone)} (Hub-Zeit; der Provider nannte ${stamp} ${providerZone(stamp)}).`;
+  else if (cycle) frei = `Der Provider ist wieder frei ab ${cycle} (Provider-Zeit).`;
+  else frei = `Der Provider ist wieder frei ab ${stamp} (in der Zeitzone des Providers — der Hub kennt sie nicht und rechnet nicht um).`;
   return {
     category: "quota",
     title: `Kontingent erschöpft${label ? ` (${label})` : ""}`,
-    detail: `${resetAt ? `Der Provider ist wieder frei ab ${resetAt} (${zone}).` : "Der Provider nennt keine Freigabezeit."} Danach mit „Weiter“ fortsetzen oder die Arbeit an eine andere Session übergeben.${refNote}`,
+    detail: `${frei} Danach mit „Weiter“ fortsetzen oder die Arbeit an eine andere Session übergeben.${refNote}`,
     ...(resetAt ? { resetAt } : {}),
     ...(window ? { window } : {}),
   };
@@ -70,16 +111,17 @@ function contextInfo(text: string, refNote: string): ProviderErrorInfo {
   };
 }
 
-export function classifyProviderError(raw: string, ref?: string): ProviderErrorInfo {
+/** `timeZone`: die Zone, in der der Hub rechnet (IANA) — Freigabezeiten stehen in ihr (BUG-0375). */
+export function classifyProviderError(raw: string, ref?: string, timeZone: string = hubTimeZone()): ProviderErrorInfo {
   const text = raw.trim();
   const refNote = ref ? ` Referenz: ${ref}.` : "";
   if (CONTEXT_RE.test(text)) return contextInfo(text, refNote);
   const localizedQuota = LOCAL_QUOTA_RE.exec(text);
-  if (localizedQuota) return quotaInfo(text, refNote, `${localizedQuota[1]} h`);
+  if (localizedQuota) return quotaInfo(text, refNote, timeZone, `${localizedQuota[1]} h`);
   const usage = /usage limit reached(?: for (\d+) (hour|day|week|month))?/i.exec(text);
   if (usage) {
     const window = usage[1] ? `${usage[1]} ${usage[2]!.charAt(0).toLowerCase()}` : undefined;
-    return quotaInfo(text, refNote, window);
+    return quotaInfo(text, refNote, timeZone, window);
   }
   // Cursor schreibt das Kontingent nicht als „usage limit reached“, sondern
   // als ActionRequiredError auf stdout („You've hit your usage limit for Opus“).
@@ -90,7 +132,7 @@ export function classifyProviderError(raw: string, ref?: string): ProviderErrorI
     // Nur echte Namen („… for Opus“) und das ungewöhnliche „session“ werden
     // Label — „usage/weekly/…“ allein steht schon im Klartitel.
     const label = hit[2]?.replace(/[._-]+$/, "") ?? (hit[1] === "session" ? "session" : undefined);
-    return quotaInfo(text, refNote, label);
+    return quotaInfo(text, refNote, timeZone, label);
   }
   if (/\b429\b|rate.?limit|too many requests/i.test(text)) {
     return { category: "rate_limit", title: "Rate-Limit des Providers", detail: `Zu viele Anfragen in kurzer Zeit. Kurz warten und erneut senden.${refNote}` };
@@ -126,15 +168,19 @@ export interface VisibleProviderFailure {
  * not a failure.
  */
 export function providerFailureOf(
-  payload: { kind?: unknown; category?: unknown; title?: unknown; detail?: unknown; error?: unknown; cause?: unknown; line?: unknown },
+  payload: { kind?: unknown; category?: unknown; title?: unknown; detail?: unknown; error?: unknown; cause?: unknown; line?: unknown; raw?: unknown; ref?: unknown },
   summary: string,
+  timeZone: string = hubTimeZone(),
 ): VisibleProviderFailure | null {
   if (payload.kind === "provider.error") {
     const category = payload.category;
+    const kind = category === "quota" || category === "rate_limit" || category === "auth" || category === "network" || category === "server" || category === "context" || category === "unknown" ? category : "unknown";
+    // BUG-0375: Der Klartext folgt der Rohmeldung, damit auch vor dem Fix gespeicherte Ereignisse die Hub-Zeit zeigen.
+    const current = typeof payload.raw === "string" ? classifyProviderError(payload.raw, typeof payload.ref === "string" ? payload.ref : undefined, timeZone) : null;
     return {
-      category: category === "quota" || category === "rate_limit" || category === "auth" || category === "network" || category === "server" || category === "context" || category === "unknown" ? category : "unknown",
+      category: kind,
       title: String(payload.title ?? summary),
-      detail: String(payload.detail ?? ""),
+      detail: current && current.category === kind ? current.detail : String(payload.detail ?? ""),
     };
   }
   if (payload.kind === "cursor.usage_limit") {
@@ -150,14 +196,15 @@ export function providerFailureOf(
 
 /** Current-turn failure: stops at the latest prompt, handover or answer. */
 export function currentProviderFailureFromEvents(
-  events: readonly { type: string; summary: string; payload: { kind?: unknown; line?: unknown; category?: unknown; title?: unknown; detail?: unknown; error?: unknown; cause?: unknown } }[],
+  events: readonly { type: string; summary: string; payload: { kind?: unknown; line?: unknown; category?: unknown; title?: unknown; detail?: unknown; error?: unknown; cause?: unknown; raw?: unknown; ref?: unknown } }[],
+  timeZone: string = hubTimeZone(),
 ): VisibleProviderFailure | null {
   for (let i = events.length - 1; i >= 0; i--) {
     const event = events[i]!;
     const kind = event.payload.kind;
     if (kind === "session.prompt" || kind === "session.handover_out") return null;
     if (event.type === "assistant") return null;
-    const failure = providerFailureOf(event.payload, event.summary);
+    const failure = providerFailureOf(event.payload, event.summary, timeZone);
     if (failure) return failure;
   }
   return null;

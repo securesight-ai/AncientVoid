@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { createHostMetricsService, type HostMetricsService } from "../../../src/features/hostmetrics/application/service.ts";
@@ -13,7 +13,7 @@ import { FleetStore } from "../../../src/features/fleet/infrastructure/fleet-sto
 import { ProcessRunner } from "@ancientvoid/workers";
 import { HostMetricsDetail, HostMetricsHistory, HostMetricsReport, isFleetRoutable } from "@ancientvoid/contracts";
 import { createHubApp } from "../../../src/app.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 

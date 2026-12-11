@@ -6,7 +6,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { DiscoverySource } from "@ancientvoid/contracts";
-import type { HubConfig } from "@ancientvoid/core";
+import type { HubConfig } from "./config.ts";
 import { defaultOpencodeDataDir } from "../features/discovery/application/opencode-mirror.ts";
 import { codexDiscoverySource, defaultCodexDir } from "../features/discovery/infrastructure/codex.ts";
 import { copilotDiscoverySource, defaultCopilotDir } from "../features/discovery/infrastructure/copilot.ts";

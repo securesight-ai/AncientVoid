@@ -9,8 +9,8 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { buildHandoverPrompt, HANDOVER_PROMPT_MAX, redactSecrets } from "../../../src/features/sessions/domain/handover.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
-import { HubDatabase } from "@ancientvoid/core";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 
 let seq = 0;
 const ev = (type: NormalizedEvent["type"], payload: Record<string, unknown> = {}, summary = type as string): NormalizedEvent => ({

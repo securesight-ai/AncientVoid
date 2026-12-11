@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { BrowserAction, BrowserFeedbackInput, BrowserTestCase } from "@ancientvoid/contracts";
-import type { RouteContext } from "../../../route-context.ts";
 import type { BrowserApi } from "../application/api.ts";
 import { BrowserError } from "../domain/errors.ts";
 import { composeBrowserFeedback } from "../domain/feedback.ts";
@@ -13,7 +12,27 @@ import { composeBrowserFeedback } from "../domain/feedback.ts";
  */
 const HTTP: Record<string, number> = { unavailable: 503, quota: 429, blocked: 403, closed: 409, not_found: 404, busy: 409, failed: 502 };
 
-export function registerBrowserRoutes(app: FastifyInstance, ctx: RouteContext, browser: BrowserApi | null): void {
+/** T106.67: schmales Deps statt RouteContext (P112 N5). */
+export interface BrowserRouteDeps {
+  deps: {
+    attachments?: {
+      save(bytes: Uint8Array, name: string, mimeType: string): Promise<{ id: string }>;
+      resolve(ids: readonly string[]): Promise<unknown>;
+    };
+  };
+  sessions: {
+    get(id: string): unknown;
+    steer(
+      sessionId: string,
+      input: unknown,
+      actor?: string,
+      meta?: { inputId?: string; allowSecrets?: boolean },
+    ): Promise<{ ok: boolean; detail?: string }>;
+  };
+  callerLabel: (req: FastifyRequest) => string | null;
+}
+
+export function registerBrowserRoutes(app: FastifyInstance, ctx: BrowserRouteDeps, browser: BrowserApi | null): void {
   const { deps, sessions, callerLabel } = ctx;
   if (!browser) {
     app.get("/api/sessions/:id/browser", async (_req, reply) => reply.code(501).send({ error: "Der Browser-Arbeitsplatz ist auf diesem Hub nicht eingerichtet." }));

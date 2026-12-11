@@ -3,12 +3,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
-import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { collectHealth } from "../../../src/features/observability/application/health.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 describe("collectHealth (T4.5-4)", () => {
   it("reports ok when db and event store probe succeed", async () => {

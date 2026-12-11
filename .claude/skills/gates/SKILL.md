@@ -40,9 +40,9 @@ Dann nur die Spalten fahren, die betroffen sind.
 | `packages/adapters/*/**` | `npx vitest run packages/adapters/<name>/test` (Contract-Suite aus `@ancientvoid/adapter-testkit`) |
 | `apps/pwa/**` | `npm -w @ancientvoid/pwa run build` + `npm run typecheck` + `npx playwright test e2e/specs/<betroffene Spec>.spec.ts` |
 | `e2e/**` | `npx playwright test <die geänderten Specs>` (scheitert laut ohne Chromium: `npx playwright install chromium`) |
-| `apps/hub/src/modules/*`, `packages/core/src/modules/sessions/*`, `packages/adapters/*` | zusätzlich die betroffene Spec in `e2e/specs/` |
+| `apps/hub/src/features/sessions/*`, `packages/adapters/*` | zusätzlich die betroffene Spec in `e2e/specs/` |
 | Epic- oder Bugfix-PR | `npm run gate` **nur auf ausdrücklichen Auftrag** — CI fährt `ci.yml` (schnell) und `nightly.yml` (voll) |
-| `apps/hub/**`, `packages/core/**`, `packages/workers/**` | `npx vitest run <Ordner des betroffenen Moduls>`; `npm run loadtest` bei State-/EventStore-Änderungen (K5/K7/K8) |
+| `apps/hub/**`, `packages/workers/**` | `npx vitest run <Ordner des betroffenen Moduls>`; `npm run loadtest` bei State-/EventStore-Änderungen (K5/K7/K8) |
 | `*.md` | kein Gate; bei `epics/**` und `docs/epic-status.md`: `npm run check:epics` + `npm run check:context` |
 
 ## Die Kommandos

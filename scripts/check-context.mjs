@@ -18,7 +18,7 @@ export const LINE_BUDGETS = [
   { glob: "AGENTS.md", limit: 200 },
   { glob: "CONTRIBUTING.md", limit: 200 },
   { glob: "README.md", limit: 300 },
-  { glob: "epics/README.md", limit: 495 }, // +10 am 2026-12-04: P104-Epoche (Medien-Hub); +10 am 2026-12-03: P101-Epoche (Architektur-Refactoring); +10 am 2026-12-03: P100-Epoche (Session-Nebenstatus); +10 am 2026-12-01: P96-Epoche (Dark Fabric); +10 am 2026-12-01: P98-Epoche (EARS-Störfall-Kriterien aus dem Premortem); +10 am 2026-11-30: P93-Epoche (ARTEX-Backend); +10 am 2026-11-27: P90-Epoche (Namen/Scroll/Enhancer-Beleg); +10 am 2026-11-27: P87–P89-Epoche (Messserie, Routing, Router-Modell); +10 am 2026-11-20: P75-Epoche (Sprachausgabe); +15 am 2026-11-24: P82-Epoche (Audit-Räumen); +15 am 2026-11-25: P85-Epoche (Links/Bildvorschau)
+  { glob: "epics/README.md", limit: 505 }, // +10 am 2026-12-11: P112-Epoche (Architektur auf Note 1); +10 am 2026-12-04: P104-Epoche (Medien-Hub); +10 am 2026-12-03: P101-Epoche (Architektur-Refactoring); +10 am 2026-12-03: P100-Epoche (Session-Nebenstatus); +10 am 2026-12-01: P96-Epoche (Dark Fabric); +10 am 2026-12-01: P98-Epoche (EARS-Störfall-Kriterien aus dem Premortem); +10 am 2026-11-30: P93-Epoche (ARTEX-Backend); +10 am 2026-11-27: P90-Epoche (Namen/Scroll/Enhancer-Beleg); +10 am 2026-11-27: P87–P89-Epoche (Messserie, Routing, Router-Modell); +10 am 2026-11-20: P75-Epoche (Sprachausgabe); +15 am 2026-11-24: P82-Epoche (Audit-Räumen); +15 am 2026-11-25: P85-Epoche (Links/Bildvorschau)
   { glob: ".claude/skills/README.md", limit: 120 },
   { glob: ".claude/skills/*/SKILL.md", limit: 250 },
   { glob: ".claude/agents/*.md", limit: 150 },
@@ -40,7 +40,7 @@ const DATED_NAME = /(^|[-_])\d{4}-\d{2}-\d{2}([-_.]|$)/;
 export const REFRESH_MAP = [
   { doc: "docs/architecture.md", areas: ["packages/", "apps/"], maxDrift: 150 },
   { doc: "docs/adapters.md", areas: ["packages/adapters/"], maxDrift: 60 },
-  { doc: "docs/configuration.md", areas: ["packages/core/src/platform/", "apps/hub/src/features/system/presentation/"], maxDrift: 60 },
+  { doc: "docs/configuration.md", areas: ["apps/hub/src/composition/config.ts", "apps/hub/src/composition/config-load.ts", "apps/hub/src/platform/", "apps/hub/src/features/system/presentation/"], maxDrift: 60 },
   { doc: "docs/design-system.md", areas: ["apps/pwa/src/"], maxDrift: 100 },
   { doc: "docs/operations-runbook.md", areas: ["apps/hub/", "scripts/hub.sh"], maxDrift: 100 },
   { doc: "docs/testing-e2e.md", areas: ["e2e/", "playwright.config.ts"], maxDrift: 100 },
@@ -50,10 +50,10 @@ export const REFRESH_MAP = [
   { doc: "docs/onboarding.md", areas: ["setup.sh", "scripts/setup-git.mjs"], maxDrift: 60 },
   { doc: "docs/tutorial-erste-schritte.md", areas: ["setup.sh", "apps/hubctl/", "apps/pwa/src/app/", "scripts/setup-tailscale-serve.sh"], maxDrift: 30 },
   { doc: "docs/ci-gate-inventar.md", areas: [".github/workflows/ci.yml", "package.json"], maxDrift: 40 },
-  { doc: "docs/backup-restore.md", areas: ["packages/core/src/modules/sessions/", "apps/hubctl/"], maxDrift: 80 },
-  { doc: "docs/fleet.md", areas: ["packages/core/src/modules/fleet/", "packages/core/src/modules/connections/"], maxDrift: 60 },
+  { doc: "docs/backup-restore.md", areas: ["apps/hub/src/features/sessions/", "apps/hubctl/"], maxDrift: 80 },
+  { doc: "docs/fleet.md", areas: ["apps/hub/src/features/fleet/", "apps/hub/src/features/connections/"], maxDrift: 60 },
   { doc: "docs/stoerfall-kriterien.md", areas: ["epics/", ".claude/skills/epic-creation/"], maxDrift: 40 },
-  { doc: "docs/zugang-netbird.md", areas: ["apps/hub/src/features/identity/", "packages/core/src/platform/config-access-paths.ts", "setup.sh"], maxDrift: 40 },
+  { doc: "docs/zugang-netbird.md", areas: ["apps/hub/src/features/identity/", "apps/hub/src/platform/config-access-paths.ts", "setup.sh"], maxDrift: 40 },
 ];
 
 const SCRIPT_EXTS = [".mjs", ".ts", ".sh"];

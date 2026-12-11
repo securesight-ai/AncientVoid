@@ -1,6 +1,6 @@
 /**
  * EPIC-P106 T106.2 — Riegel 5: Routen-Snapshot. Jede Route, die der Hub registriert, als `METHOD /pfad`,
- * sortiert, über die echte Composition (`wireLegacy`): Was beim Umzug eines Moduls aus `packages/core` an
+ * sortiert, über die echte Composition (`wireHub`): Was beim Umzug eines Moduls aus `packages/core` an
  * Verdrahtung verloren geht, fehlt hier. `fixtures/route-inventory.txt` ist Wächter-Datei (CODEOWNERS).
  */
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { stopAll } from "../src/composition/lifecycle.ts";
-import { wireLegacy } from "../src/composition/legacy.ts";
+import { wireHub } from "../src/composition/hub.ts";
 
 const snapshot = fileURLToPath(new URL("./fixtures/route-inventory.txt", import.meta.url));
 /** Die nachgebauten CLIs der E2E-Suite: keine Cloud, kein echtes Programm. */
@@ -60,7 +60,7 @@ describe("Routen-Inventar (EPIC-P106 T106.2)", () => {
     const previous = { config: process.env.ANCIENTVOID_CONFIG, umask: process.umask() };
     process.env.ANCIENTVOID_CONFIG = await writeConfig(dir);
     try {
-      const hub = await wireLegacy();
+      const hub = await wireHub();
       try {
         await hub.app.ready();
         const expected = (await readFile(snapshot, "utf8")).split("\n").filter((line) => line.trim() !== "" && !line.startsWith("#"));

@@ -14,7 +14,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HubDatabase } from "../packages/core/src/index.ts";
+import { HubDatabase } from "../apps/hub/src/composition/db.ts";
 import { MediaJobs } from "../apps/hub/src/features/media/application/jobs.ts";
 import { wireAttachments } from "../apps/hub/src/composition/attachments.ts";
 

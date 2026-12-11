@@ -5,7 +5,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { basicFeatures } from "@ancientvoid/contracts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { SettingsStore } from "../../../src/platform/settings-store.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
@@ -18,7 +18,7 @@ import {
   SqliteVaultRootRepository,
   VaultFeatureConfigSchema,
 } from "../../../src/features/vault/index.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 describe("vault routes (integration, EPIC-P49/P101)", () => {

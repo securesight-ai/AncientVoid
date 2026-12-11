@@ -9,11 +9,11 @@ import { join } from "node:path";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { WorktreeManager } from "../../../src/features/workspace/infrastructure/worktree.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
-import { hubApprovals } from "../../../../../packages/core/test/support/approvals-hub.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
+import { hubApprovals } from "../../../../../apps/hub/test/support/approvals-hub.ts";
 
 const execFileAsync = promisify(execFile);
 

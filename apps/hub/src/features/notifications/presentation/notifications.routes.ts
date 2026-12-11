@@ -1,10 +1,15 @@
 import type { FastifyInstance } from "fastify";
-import type { RouteContext } from "../../../route-context.ts";
+import type { HubNotification } from "@ancientvoid/contracts";
+
+/** Ports der Notification-Routen (T106.67, features-isoliert). */
+export interface NotificationsRouteDeps {
+  sessions: {
+    notifications(afterId?: number, limit?: number): { items: HubNotification[]; lastId: number };
+  };
+}
 
 /** Cross-session notifications (ADR-0015). */
-export function registerNotificationsRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { sessions } = ctx;
-
+export function registerNotificationsRoutes(app: FastifyInstance, { sessions }: NotificationsRouteDeps): void {
   // ADR-0015: cross-session notifications; `after` for polling.
   app.get("/api/notifications", async (req) => {
     const q = req.query as { after?: string; limit?: string };

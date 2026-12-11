@@ -6,8 +6,8 @@ import { basicFeatures, type Adapter, type AdapterContext } from "@ancientvoid/c
 import { TmuxRunner } from "@ancientvoid/workers";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
-import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 /** EPIC-P17 AC-P17-1: after a hub kill + restart, 100 % of the surviving
  * tmux workers are mapped back to their session via the @ancientvoid_session

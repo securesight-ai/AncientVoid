@@ -8,9 +8,9 @@ import { spawnSync } from "node:child_process";
 import { attachmentKind } from "@ancientvoid/contracts";
 import { extractText, officeText } from "../../../src/features/attachments/infrastructure/extract.ts";
 import { AttachmentStore } from "../../../src/features/attachments/infrastructure/attachment.store.ts";
-import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 
-const fixtures = fileURLToPath(new URL("../../../../../packages/core/test/fixtures/attachments/", import.meta.url));
+const fixtures = fileURLToPath(new URL("../../../../../apps/hub/test/fixtures/attachments/", import.meta.url));
 const tessdata = join(homedir(), ".local/share/ancientvoid/tessdata");
 const opts = existsSync(join(tessdata, "deu.traineddata")) ? { tessdataDir: tessdata } : {};
 const file = (name: string) => join(fixtures, name);

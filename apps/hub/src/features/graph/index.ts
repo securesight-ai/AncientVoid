@@ -5,7 +5,7 @@ import { diagnoseGraph as diagnoseWithIo } from "./application/diagnose.ts";
 import type { GraphApi } from "./application/api.ts";
 import type { GraphIo, ProjectPathGuard } from "./application/ports.ts";
 import { registerGraphRoutes } from "./presentation/graph.routes.ts";
-import type { RouteContext } from "../../route-context.ts";
+import type { GraphRouteDeps } from "./presentation/graph.routes.ts";
 
 /** Genau ein Pflicht-Parameter (D4): alles, was das Feature braucht, kommt aus diesem einen Objekt. */
 export interface GraphPorts {
@@ -16,7 +16,7 @@ export interface GraphPorts {
 
 export interface GraphFeature {
   api: GraphApi;
-  registerRoutes(app: FastifyInstance, ctx: RouteContext): void;
+  registerRoutes(app: FastifyInstance, ctx: GraphRouteDeps): void;
 }
 
 export function createGraphFeature(ports: GraphPorts): GraphFeature {

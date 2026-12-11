@@ -48,7 +48,7 @@ describe("check-media — Regeln", () => {
     writeFileSync(join(dir, "docs/guide/assets/demo.mp4"), "x");
     expect(checkMedia(dir, ["docs/guide/assets/demo.mp4"])[0].rule).toBe("media-type");
     // Medienanalyse-Tests brauchen echtes Videomaterial als Fixture.
-    expect(checkMedia(dir, ["packages/core/test/fixtures/media/slides.mp4"])).toEqual([]);
+    expect(checkMedia(dir, ["apps/hub/test/fixtures/media/slides.mp4"])).toEqual([]);
   });
 
   it("media-dir: Bilder außerhalb der erlaubten Orte sind rot, Bestandsorte erlaubt", () => {

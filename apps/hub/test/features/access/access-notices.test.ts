@@ -8,8 +8,8 @@ import { AccessFile } from "../../../src/features/access/infrastructure/access-f
 import { AccessNotices } from "../../../src/features/access/application/access-notices.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
-import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
-import { createSessionManager, realNotificationHelpers } from "../../../../../packages/core/test/support/session-manager.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
+import { createSessionManager, realNotificationHelpers } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 let dir: string;
 beforeEach(async () => {

@@ -8,11 +8,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { WorktreeManager } from "../../../src/features/workspace/infrastructure/worktree.ts";
 import { canonicalCheckout, CheckoutLeaseStore } from "../../../src/features/workspace/application/checkout.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 const execFileAsync = promisify(execFile);
 

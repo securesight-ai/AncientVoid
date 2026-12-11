@@ -106,7 +106,13 @@ test.describe("Fortschritt und Kontingent im Lauf", () => {
 
     const limited = await hub.createSession({ adapter: "opencode", prompt: "Bitte KONTINGENT" });
     await app.goto(`${hub.origin}/#/sessions/${limited}`);
-    await expect(app.locator(".run-quota.err")).toHaveText("5 h: erschöpft · frei ab 2026-09-23 15:00:00");
+    // BUG-0375: Der Provider nannte 15:00:00 in Pekinger Zeit — die Zeile rechnet in die Zone des
+    // Geräts. Die Erwartung rechnet im Browser nach, damit sie nicht an der Zone des Runners hängt.
+    const freiAb = await app.evaluate((iso) =>
+      new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(iso)),
+      "2026-09-23T07:00:00Z",
+    );
+    await expect(app.locator(".run-quota.err")).toHaveText(`5 h: erschöpft · frei ab ${freiAb}`);
     // Ein erschöpftes Kontingent steht in der zusammengeklappten Zeile — nicht erst hinter einem Antipp.
     await expect(app.locator(".run-summary")).toContainText("5 h: erschöpft");
   });

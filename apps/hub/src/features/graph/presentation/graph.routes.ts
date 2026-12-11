@@ -2,8 +2,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { realpath } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { GraphApi } from "../application/api.ts";
+import type { TscProvider } from "../application/diagnose.ts";
 import { relativeDataDir } from "./relative-data-dir.ts";
-import type { RouteContext } from "../../../route-context.ts";
 
 interface GraphTarget {
   root: string;
@@ -16,7 +16,21 @@ interface GraphTarget {
  * Gleiche Zielwahl und gleiches Containment wie die Code-Routen (`session=`/`project=`);
  * dataDir bleibt ausgeschlossen (BUG-0014). Diagnose nur auf ausdrückliche Anfrage.
  */
-export function registerGraphRoutes(app: FastifyInstance, ctx: RouteContext, api: GraphApi): void {
+/** T106.67: schmales Deps statt RouteContext (P112 N5). */
+export interface GraphRouteDeps {
+  deps: {
+    dataDir?: string;
+    trust?: { get(key: string): { trusted: boolean } };
+    diagnostics: { tscProjectDiagnostics: TscProvider };
+  };
+  sessions: {
+    get(id: string): { project: string } | undefined;
+    workdirOf(id: string): string | undefined;
+  };
+  projectRoots: readonly string[];
+}
+
+export function registerGraphRoutes(app: FastifyInstance, ctx: GraphRouteDeps, api: GraphApi): void {
   const { deps, sessions, projectRoots } = ctx;
   const guard = api.isPathAllowed;
 

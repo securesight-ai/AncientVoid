@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { DISPLAY_ANSWER_CAPABILITY } from "@ancientvoid/contracts";
-import { HubDatabase } from "../../../../../packages/core/src/index.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { hashToken } from "../../../src/features/identity/application/token-hash.ts";
 

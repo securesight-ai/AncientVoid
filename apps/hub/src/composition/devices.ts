@@ -3,7 +3,7 @@
  * Emulator-Dienst (vorher in legacy.ts). AV-eigene Emulatoren laufen mit Ownership-Marker und überleben einen
  * Hub-Neustart (Adoption nur mit belegtem Eigentum); ohne SDK/KVM meldet der Dienst ehrlich „nicht verfügbar“.
  */
-import type { HubConfig } from "@ancientvoid/core";
+import type { HubConfig } from "./config.ts";
 import { createDevicesFeature, type DevicesFeature } from "../features/devices/index.ts";
 import { DeviceService } from "../features/devices/infrastructure/device-service.ts";
 

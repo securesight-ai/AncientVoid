@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { basicFeatures, type Adapter, type NormalizedEvent } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
-import { createSessionManager, realNotificationHelpers } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager, realNotificationHelpers } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 /**
  * T7.3 / AC-P7-3: a hub crash before the decision, after it and while the

@@ -2,7 +2,7 @@
  * Composition der cliamp-Brücke (EPIC-P104, ADR-0147): externe, versionierte
  * Abhängigkeit — ohne cliamp bleibt sie sichtbar aus, nie still. Der Daemon gehört cliamp.
  */
-import type { HubConfig } from "@ancientvoid/core";
+import type { HubConfig } from "./config.ts";
 import { createPlayerFeature } from "../features/player/index.ts";
 import { createCliampTransport } from "../features/player/application/api.ts";
 import type { PlayerBridge } from "../features/player/application/api.ts";

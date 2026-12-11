@@ -11,14 +11,14 @@ import type { AddressInfo } from "node:net";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import type { SessionsService as SessionManager } from "../src/features/sessions/application/sessions-service.ts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../src/composition/db.ts";
 import { EventStore } from "../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../src/platform/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../src/app.ts";
 import { isQmdAvailable, removeIndex } from "../src/features/search/presentation/search.ts";
-import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../apps/hub/test/support/session-manager.ts";
 import { wireIdentity, wireWebAuthn } from "../src/composition/identity.ts";
 
 describe("hub server", () => {

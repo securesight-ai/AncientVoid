@@ -6,9 +6,9 @@ import { ENV_VAR_NAME } from "@ancientvoid/contracts";
 import { z } from "zod";
 import { allowsSecrets, isSecretHeld, sendHold } from "./secret-hold.ts";
 import type { ProjectPathGuard } from "../../../platform/project-target.ts";
-import type { RouteContext } from "../../../route-context.ts";
 import type { PcLiveLookup } from "../application/ports.ts";
 import type { SessionsService } from "../application/sessions-service.ts";
+import type { SessionsRouteDeps } from "./route-deps.ts";
 
 type EnsureProjectDir = (projectPath: string, roots: readonly string[]) => Promise<{ created: boolean; path: string }>;
 
@@ -72,11 +72,11 @@ const QueueEditRequest = z
   })
   .strict();
 
-/** Session lifecycle, events, steering, diff and budget. */
+/** Session lifecycle, events, steering, diff and budget. T106.67: SessionsRouteDeps statt RouteContext. */
 export function registerSessionsRoutes(
   app: FastifyInstance,
   api: SessionsService,
-  ctx: RouteContext,
+  ctx: SessionsRouteDeps,
   pcLive: PcLiveLookup | undefined,
   projectPolicy: { isProjectPathAllowed: ProjectPathGuard; ensureProjectDir: EnsureProjectDir },
 ): void {
@@ -146,7 +146,8 @@ export function registerSessionsRoutes(
         return reply.code(422).send({ error: err instanceof Error ? err.message : "loop not startable" });
       }
       const { loop, ...rest } = parsed.data;
-      body = { ...rest, adapter: loopAdapterId(loop.id), args: { ...rest.args, [LOOP_ARG]: ctx.loops.toStartSpec(loop, { project: rest.project, goal: rest.prompt }) } };
+      const loopGoal = rest.prompt !== undefined ? { goal: rest.prompt } : {};
+      body = { ...rest, adapter: loopAdapterId(loop.id), args: { ...rest.args, [LOOP_ARG]: ctx.loops.toStartSpec(loop, { project: rest.project, ...loopGoal }) } };
       // BUG-0335: eine Loop-Session ohne Prompt-Text heißt nach ihrem Ziel — die Karte sagt nicht „ohne Auftrag“.
       if (!body.title && !rest.prompt?.trim()) body.title = await ctx.loops.sessionTitle(loop, rest.project);
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HubConfig } from "../../../../../packages/core/src/platform/config.ts";
+import { HubConfig } from "../../../src/composition/config.ts";
 
 /** EPIC-P59 (ADR-0078): aiMetrics-Abschnitt — ohne Abschnitt kein Sampler. */
 describe("config aiMetrics (EPIC-P59)", () => {

@@ -1,10 +1,9 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { HARNESS_CATALOG, probeHarnesses } from "../application/inventory.ts";
+import { HARNESS_CATALOG, probeHarnesses, type ProbeRunner } from "../application/inventory.ts";
 import { classifyProviderError, CustomModelInput, PiProviderInput, isLoopAdapter, type CustomModel, type ModelOption } from "@ancientvoid/contracts";
-import type { RouteContext } from "../../../route-context.ts";
-
+import type { AdapterRegistry } from "../../../platform/adapter-registry.ts";
 
 /** Adapters, model catalog, quota and harness inventory (ADR-0004, ADR-0012, ADR-0018). */
 /**
@@ -12,6 +11,7 @@ import type { RouteContext } from "../../../route-context.ts";
  * (Sperrklinke #875: die Sammelkiste `ctx.deps` wächst nicht) — und über seinen **eigenen** Port,
  * nicht über einen Import aus dem Verbindungs-Feature (D1). Gebraucht werden genau vier Verfahren
  * des Modellregisters und der pi-Schreiber; die Formen stammen aus den Contracts.
+ * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
  */
 interface HarnessModelRegister {
   list(): CustomModel[];
@@ -28,12 +28,23 @@ interface HarnessPiWriter {
   writePi(file: string, input: PiProviderInput, opts?: { replace?: boolean; now?: () => Date }): Promise<HarnessProviderWrite>;
 }
 
-interface HarnessRouteDeps {
+/** Kontext-Felder aus der Hub-Verdrahtung (app.ts reicht weiterhin routeCtx durch). */
+export interface HarnessContextDeps {
+  deps: {
+    registry: AdapterRegistry;
+    probeRunner?: ProbeRunner;
+  };
+  sessions: {
+    getAdapterUsage(adapterId: string): { quota?: unknown; observedAt?: string } | null;
+  };
+}
+
+export interface HarnessRouteDeps {
   models?: HarnessModelRegister;
   pi?: HarnessPiWriter;
 }
 
-export function registerHarnessRoutes(app: FastifyInstance, ctx: RouteContext, harness: HarnessRouteDeps): void {
+export function registerHarnessRoutes(app: FastifyInstance, ctx: HarnessContextDeps, harness: HarnessRouteDeps): void {
   const { deps, sessions } = ctx;
 
   app.get("/api/adapters", async () =>

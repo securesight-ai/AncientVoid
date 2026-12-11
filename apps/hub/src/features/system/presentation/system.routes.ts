@@ -1,16 +1,40 @@
 import type { FastifyInstance } from "fastify";
 import { FLEET_PROTOCOL_VERSION } from "@ancientvoid/contracts";
-import type { FleetHello } from "@ancientvoid/contracts";
-import type { RouteContext } from "../../../route-context.ts";
+import type { FleetHello, HubHealthReport, HubHealthSessions, HubMetrics } from "@ancientvoid/contracts";
 import { resolve } from "node:path";
 import { deploymentIdentity } from "./deployment.ts";
 
 /** Reported to other hubs in /api/fleet/hello. */
 const HUB_VERSION = "0.1.0";
 
-/** Health, readiness, metrics and the fleet hello (ADR-0010, ADR-0017). */
-export function registerSystemRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { deps, sessions, hostId, hostLabel, startedAt } = ctx;
+/**
+ * Health, readiness, metrics and the fleet hello (ADR-0010, ADR-0017).
+ * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
+ */
+export interface SystemRouteDeps {
+  hostId: string;
+  hostLabel: string | undefined;
+  startedAt: number;
+  pwaDir: string | undefined;
+  sessions: {
+    list(): unknown[];
+    sessionCounts(): HubHealthSessions;
+  };
+  registry: {
+    list(): Array<{ id: string; module: string; adapter: { version: string }; capabilities: unknown }>;
+  };
+  store: { probe(): Promise<void> } | undefined;
+  metrics: HubMetrics | undefined;
+  collectHealth: ((input: {
+    startedAt: number;
+    sessions: SystemRouteDeps["sessions"];
+    registry: SystemRouteDeps["registry"];
+    store?: { probe(): Promise<void> };
+  }) => Promise<HubHealthReport>) | undefined;
+}
+
+export function registerSystemRoutes(app: FastifyInstance, deps: SystemRouteDeps): void {
+  const { sessions, hostId, hostLabel, startedAt, collectHealth } = deps;
   const deployment = deploymentIdentity(resolve(import.meta.dirname, "../../../../../.."), deps.pwaDir);
 
   app.get("/api/fleet/hello", async (): Promise<FleetHello> => ({
@@ -21,13 +45,12 @@ export function registerSystemRoutes(app: FastifyInstance, ctx: RouteContext): v
     serverTime: new Date().toISOString(),
   }));
 
-  const collectHealth = deps.collectHealth;
   if (!collectHealth) throw new Error("registerSystemRoutes: deps.collectHealth fehlt — observability wird über die Composition verdrahtet (T106.9).");
 
   app.get("/api/health", async () =>
     ({ ...await collectHealth({
       startedAt,
-      sessions: sessions,
+      sessions,
       registry: deps.registry,
       ...(deps.store ? { store: deps.store } : {}),
     }), deployment: deployment() }),
@@ -36,7 +59,7 @@ export function registerSystemRoutes(app: FastifyInstance, ctx: RouteContext): v
   app.get("/api/ready", async (_req, reply) => {
     const report = await collectHealth({
       startedAt,
-      sessions: sessions,
+      sessions,
       registry: deps.registry,
       ...(deps.store ? { store: deps.store } : {}),
     });

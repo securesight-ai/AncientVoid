@@ -2,7 +2,7 @@
 
 **Art:** referenz
 
-> Generiert von `scripts/gen-reference.mjs` (`npm run docs:reference`) aus dem zod-Schema `HubConfig` in `packages/core/src/platform/config.ts`.
+> Generiert von `scripts/gen-reference.mjs` (`npm run docs:reference`) aus dem zod-Schema `HubConfig` in `apps/hub/src/composition/config.ts`.
 > Nicht von Hand bearbeiten — `npm run check:context` scheitert bei veraltetem Stand.
 
 Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](configuration.md). Typ und Default stammen aus dem Schema, **nicht** aus der Doku.

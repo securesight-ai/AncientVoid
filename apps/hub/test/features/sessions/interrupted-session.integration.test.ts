@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { basicFeatures, type Adapter, type AdapterContext, type AdapterResume, type SessionSummary, type WorkerProcess, type WorkerRunner } from "@ancientvoid/contracts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
-import { createSessionManager, buildSessionSummary } from "../../../../../packages/core/test/support/session-manager.ts";
-import { hubApprovals } from "../../../../../packages/core/test/support/approvals-hub.ts";
-import { HubDatabase } from "@ancientvoid/core";
+import { createSessionManager, buildSessionSummary } from "../../../../../apps/hub/test/support/session-manager.ts";
+import { hubApprovals } from "../../../../../apps/hub/test/support/approvals-hub.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 
 const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => { for (const dispose of cleanup.splice(0).reverse()) await dispose(); });

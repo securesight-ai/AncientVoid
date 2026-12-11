@@ -14,7 +14,7 @@ import {
 import { registerMainSyncSettingsRoutes } from "./presentation/main-sync.routes.ts";
 import { registerProjectCreateRoute } from "./presentation/project-create.routes.ts";
 import { registerWorkspaceRoutes } from "./presentation/workspace.routes.ts";
-import type { RouteContext } from "../../route-context.ts";
+import type { WorkspaceRouteDeps } from "./presentation/route-deps.ts";
 
 /** D4: Deps-Typ im selben File wie die Fabrik; mainSync null = Settings-Routen 501. */
 export interface WorkspaceDeps {
@@ -23,8 +23,8 @@ export interface WorkspaceDeps {
 
 export interface WorkspaceFeature {
   api: WorkspaceApi;
-  registerProjectRoutes(app: FastifyInstance, ctx: RouteContext): void;
-  registerMainSyncRoutes(app: FastifyInstance, ctx: RouteContext): void;
+  registerProjectRoutes(app: FastifyInstance, ctx: WorkspaceRouteDeps): void;
+  registerMainSyncRoutes(app: FastifyInstance, ctx: WorkspaceRouteDeps): void;
 }
 
 /** D4: genau ein Parameter. */

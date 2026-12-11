@@ -3,7 +3,7 @@
  * Felder Pflicht. Die Bindung der Ablage an den Port `MockupsApi` steht in composition/mockups.ts.
  */
 import type { FastifyInstance } from "fastify";
-import type { RouteContext } from "../../route-context.ts";
+import type { MockupsRouteDeps } from "./presentation/mockups.routes.ts";
 import type { MockupsApi } from "./application/api.ts";
 import { registerMockupsRoutes } from "./presentation/mockups.routes.ts";
 
@@ -15,7 +15,7 @@ export interface MockupsDeps {
 
 export interface MockupsFeature {
   /** `ctx` liefert Sessions und projectRoots, solange sessions noch nicht umgezogen ist. */
-  registerRoutes(app: FastifyInstance, ctx: RouteContext): void;
+  registerRoutes(app: FastifyInstance, ctx: MockupsRouteDeps): void;
 }
 
 export function createMockupsFeature(deps: MockupsDeps): MockupsFeature {

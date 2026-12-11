@@ -5,7 +5,7 @@ import type { SettingsStore } from "./application/ports.ts";
 import { ConnectionStore, probeEndpoint } from "./infrastructure/connections.store.ts";
 import { CustomModelStore, writePiProvider } from "./infrastructure/custom-models.store.ts";
 import { registerConnectionRoutes } from "./presentation/connections.routes.ts";
-import type { RouteContext } from "../../route-context.ts";
+import type { ConnectionsRouteDeps } from "./presentation/connections.routes.ts";
 
 export { probeEndpoint } from "./infrastructure/connections.store.ts";
 export { writePiProvider } from "./infrastructure/custom-models.store.ts";
@@ -17,7 +17,7 @@ export interface ConnectionsPorts {
 
 export interface ConnectionsFeature {
   api: ConnectionsApi;
-  registerRoutes(app: FastifyInstance, ctx: RouteContext): void;
+  registerRoutes(app: FastifyInstance, ctx: ConnectionsRouteDeps): void;
 }
 
 export function createConnectionsFeature(ports: ConnectionsPorts): ConnectionsFeature {

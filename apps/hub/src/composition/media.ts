@@ -2,7 +2,7 @@
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import type { HubConfig } from "@ancientvoid/core";
+import type { HubConfig } from "./config.ts";
 import { MediaJobs, type MediaJobsOptions } from "../features/media/application/jobs.ts";
 import type { MediaDb, MediaSettings } from "../features/media/application/ports.ts";
 

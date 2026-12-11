@@ -52,6 +52,8 @@ export interface HubOptions {
   /** 2026-10-26: readable fleet label (config hostLabel) — two hubs on one
    * machine would otherwise both answer with the same hostname. */
   label?: string;
+  /** BUG-0375: Zone des Hub-Prozesses (IANA) — Klartexte wie die Freigabezeit hängen an ihr. */
+  timeZone?: string;
   /** T10.2: a whisper-compatible `/inference` URL for local STT. */
   sttUrl?: string;
   /** T12.10: a local PCM16 streaming-ASR WebSocket endpoint. */
@@ -423,6 +425,7 @@ export class TestHub {
       PI_CODING_AGENT_DIR: join(this.root, "pi-agent"),
       // EPIC-P104: die cliamp-Attrappe state ihre Daten hierher (nie in echte Config).
       ...(this.options.playerCommand ? { AV_CLIAMP_STATE: join(this.root, "cliamp-state.json") } : {}),
+      ...(this.options.timeZone ? { TZ: this.options.timeZone } : {}),
     };
     delete env.TMUX;
     // Hosted-Runner setzen ANDROID_SDK_ROOT auf ein SDK ohne emulator-Binary — die

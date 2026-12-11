@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { askTitleModel, cleanModelTitle } from "../../../src/features/sessions/application/ask-title-model.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 /** EPIC-P15 T15.5: der KI-Titel — kurz, nur aus Prompt und erster Antwort. */
 const reply = (content: string, ok = true) =>
@@ -48,7 +48,7 @@ import { basicFeatures, type Adapter, type AdapterContext } from "@ancientvoid/c
 import { ProcessRunner } from "@ancientvoid/workers";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
-import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 
 /** Ein Adapter, der auf Zuruf antwortet. */
 function answering() {

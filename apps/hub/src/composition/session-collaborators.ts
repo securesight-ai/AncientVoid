@@ -2,10 +2,10 @@
  * EPIC-P106 T106.4 — Composition-Bindung: was sessions von anderen core-Modulen braucht
  * (ADR-0146, Kai: Interfaces mit Dependency Injection). Hier und nur hier bekommen die
  * Interfaces aus `sessions/application/ports.ts` ihre Implementierungen. Tests und
- * Messskripte nutzen dieselbe Bindung (packages/core/test/support/session-manager.ts).
+ * Messskripte nutzen dieselbe Bindung (apps/hub/test/support/session-manager.ts).
  */
 import { refuseSpec, refuseSteer } from "@ancientvoid/contracts";
-import { type HubDatabase } from "@ancientvoid/core";
+import { type HubDatabase } from "./db.ts";
 import type {
   EventLog,
   OperationsJournal,

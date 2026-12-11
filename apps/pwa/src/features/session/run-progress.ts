@@ -271,8 +271,10 @@ export function quotaSummary(usage: Pick<AdapterUsage, "supported" | "quota"> | 
     const window = typeof p.window === "string" ? p.window : "Kontingent";
     const resetTime = typeof p.raw === "string" ? providerQuotaResetTime(p.raw) : null;
     const resetAt = resetTime !== null ? fmtDateTime(resetTime) : typeof p.resetAt === "string" ? p.resetAt : "";
+    // BUG-0375: Ist die Zone des Providers unbekannt, bleibt seine rohe Uhrzeit — als solche gekennzeichnet.
+    const free = resetTime !== null ? t("session.quota_free_from", { resetAt }) : resetAt ? t("session.quota_free_from_unzoned", { resetAt }) : "";
     return {
-      text: `${t("session.quota_exhausted_short", { window })}${resetAt ? ` · ${t("session.quota_free_from", { resetAt })}` : ""}`,
+      text: `${t("session.quota_exhausted_short", { window })}${free ? ` · ${free}` : ""}`,
       short: t("session.quota_exhausted_short", { window }),
       level: "err",
     };

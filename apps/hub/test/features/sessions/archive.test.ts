@@ -6,8 +6,8 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
-import { HubDatabase } from "@ancientvoid/core";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 
 describe("setArchived", () => {
   it("keeps the flag across a later read and does not drop the session", async () => {

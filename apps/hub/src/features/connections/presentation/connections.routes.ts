@@ -4,7 +4,6 @@ import { chmodSync, closeSync, existsSync, openSync, readFileSync, writeSync } f
 import { z } from "zod";
 import { EndpointEntryInput, VoidWardenConnectionInput, CONNECTIONS_MAX_ENDPOINTS, CONNECTIONS_MAX_VOIDWARDEN } from "@ancientvoid/contracts";
 import type { ConnectionsApi, StoredEndpoint, StoredVoidWarden } from "../application/api.ts";
-import type { RouteContext } from "../../../route-context.ts";
 
 /**
  * Verbindungs-Registry (Optionsbereich der PWA): VoidWarden-Instanzen und
@@ -43,7 +42,19 @@ export function registerUnwiredConnectionRoutes(app: FastifyInstance): void {
  * Sammelkiste der Routen (`ctx.deps`) nicht weiterwachsen. `conn` fehlt nur, wenn am Hub gar keine
  * Einstellungs-Tabelle hängt.
  */
-export function registerConnectionRoutes(app: FastifyInstance, ctx: RouteContext, conn: ConnectionsApi | undefined): void {
+/** T106.67: schmales Deps statt RouteContext (P112 N5). */
+export interface ConnectionsRouteDeps {
+  deps: {
+    tokens: {
+      list(): { label: string; lastUsedAt: string | null }[];
+      issue(label: string): { token: string };
+      revoke(label: string): unknown;
+    };
+    forgeTokens?: { githubTokenFile?: string };
+  };
+}
+
+export function registerConnectionRoutes(app: FastifyInstance, ctx: ConnectionsRouteDeps, conn: ConnectionsApi | undefined): void {
   const { deps } = ctx;
   if (!conn) {
     registerUnwiredConnectionRoutes(app);

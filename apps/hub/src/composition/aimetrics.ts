@@ -4,7 +4,7 @@
  */
 import { readFile, readdir } from "node:fs/promises";
 import { cpus, freemem, hostname, loadavg, totalmem } from "node:os";
-import type { HubConfig } from "@ancientvoid/core";
+import type { HubConfig } from "./config.ts";
 import { createAiMetricsSampler, type AiMetricsSampler, type AiMetricsSamplerDeps, type AiMetricsSamplerServer } from "../features/aimetrics/application/sampler.ts";
 import { createAiMetricsFeature, type AiMetricsFeature } from "../features/aimetrics/index.ts";
 import { fetchPeerReport } from "../features/aimetrics/infrastructure/peer-report.ts";

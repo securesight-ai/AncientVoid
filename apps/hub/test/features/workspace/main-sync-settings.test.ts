@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAIN_SYNC_DEFAULTS } from "@ancientvoid/contracts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { SettingsStore } from "../../../src/platform/settings-store.ts";
 import { MainSyncSettingsService } from "../../../src/features/workspace/index.ts";
 

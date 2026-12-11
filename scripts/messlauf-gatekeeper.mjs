@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // T7.9 / AC-P7-7: calibration of the gatekeeper on our own labelled tool
-// requests (packages/core/test/fixtures/gatekeeper-set.json).
+// requests (apps/hub/test/fixtures/gatekeeper-set.json).
 //
 //   LLAMA_KEY=… node scripts/messlauf-gatekeeper.mjs [url] [model]
 //
@@ -9,13 +9,15 @@
 // that must stay at 0 for CRITICAL_BLOCK.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { askGatekeeperModel, assessByRules, Gatekeeper } from "../packages/core/src/index.ts";
+import { askGatekeeperModel } from "../apps/hub/src/features/gatekeeper/application/model.ts";
+import { assessByRules } from "../apps/hub/src/features/gatekeeper/application/rules.ts";
+import { Gatekeeper } from "../apps/hub/src/features/gatekeeper/application/service.ts";
 import { combineAssessment, gateRank, riskRank } from "../packages/contracts/src/index.ts";
 
 const url = process.argv[2] ?? process.env.LLAMA_URL ?? "http://100.64.0.10:8081/v1";
 const model = process.argv[3] ?? "qwen3-coder";
 const apiKey = process.env.LLAMA_KEY;
-const set = JSON.parse(readFileSync(resolve(import.meta.dirname, "../packages/core/test/fixtures/gatekeeper-set.json"), "utf8"));
+const set = JSON.parse(readFileSync(resolve(import.meta.dirname, "../apps/hub/test/fixtures/gatekeeper-set.json"), "utf8"));
 const cfg = { url, model, ...(apiKey ? { apiKey } : {}) };
 
 const rows = [];

@@ -1,5 +1,7 @@
 # Schnittpläne für die großen core-Module (EPIC-P106, M4)
 
+> **Abgeschlossen (11.12.2026):** Der Umzug aus `packages/core` ist durch — das Paket und `composition/legacy.ts` sind gelöscht (EPIC-P106, T106.67). Dieser Text bleibt als Rezept und Verlauf; neue Features legt `docs/howto-feature-anlegen.md` an.
+
 **Art:** referenz
 
 Jeder Abschnitt ist ein Vorschlag, den ein Mensch freigibt (M4); erst dann zieht das Modul um.

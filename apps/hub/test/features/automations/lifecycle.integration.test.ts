@@ -5,7 +5,7 @@ import { mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { WorktreeManager } from "../../../src/features/workspace/index.ts";
@@ -15,7 +15,7 @@ import { createHubApp } from "../../../src/app.ts";
 import { createHubSwarm, type HubSwarm } from "../../../src/features/swarm/presentation/index.ts";
 import { createHubAutomationService } from "../../../src/features/automations/presentation/automations-service.ts";
 import type { AutomationDefinition, SwarmStart } from "@ancientvoid/contracts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 

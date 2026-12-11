@@ -1,8 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import { CompactionSettings, compactionSettingsKey, compactionSettingsPath } from "@ancientvoid/contracts";
-import type { RouteContext } from "../../../route-context.ts";
+import type { SessionsRouteDeps } from "./route-deps.ts";
 
-export function registerCompactionSettingsRoutes(app: FastifyInstance, { deps: { settings } }: RouteContext): void {
+/** T106.67: nur settings aus dem Hub-Deps-Baum. */
+export function registerCompactionSettingsRoutes(app: FastifyInstance, { deps: { settings } }: SessionsRouteDeps): void {
   app.get(compactionSettingsPath, async (_req, reply) => {
     if (!settings) return reply.code(501).send({ error: "settings not configured" });
     return { enabled: settings.get(compactionSettingsKey) === "true" };
