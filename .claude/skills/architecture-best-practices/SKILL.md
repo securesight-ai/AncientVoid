@@ -30,7 +30,7 @@ bezahlt sind. Kein Workflow; eine Referenz, die andere Skills anwenden.
 - ❌ Hard-coded Session-/Event-Limits außerhalb der Contracts-Konstanten
   (`MAX_EVENT_PAYLOAD_BYTES` etc.).
 - ✅ Struktur nach [ADR-0146](../../../docs/adr/0146-feature-schichten-architektur.md)
-  (Übergang ADR-0020/`packages/core`): Code nach Feature in
+  (ADR-0146): Code nach Feature in
   `apps/hub|pwa/src/features/<f>/{domain,application,infrastructure,presentation}/`;
   öffentlich nur `index.ts` / application-API; Verdrahtung nur in
   `composition/` bzw. `app/`. `shared/` nur Allowlist — nie neue Dateien

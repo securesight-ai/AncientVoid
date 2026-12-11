@@ -67,7 +67,7 @@ and the `write-tests` skill in `.claude/skills/`.
 
 | You want to … | Place |
 |---|---|
-| Domain logic | `packages/core/src/modules/<module>/` (public only via its `index.ts`) |
+| Domain logic | `apps/hub/src/features/<feature>/` (public only via its `index.ts`) |
 | Shared contracts | `packages/contracts/src/<module>/` |
 | Adapter interface | `packages/contracts/src/harness/adapter.ts` (changes need an ADR) |
 | HTTP routes | `apps/hub/src/modules/<module>/<module>.routes.ts` |
@@ -77,7 +77,7 @@ and the `write-tests` skill in `.claude/skills/`.
 | Architecture decision | `docs/adr/NNNN-*.md` |
 
 `npm run check:arch` enforces the boundaries (e.g. adapters import only
-`@ancientvoid/contracts`, never `@ancientvoid/core` or `@ancientvoid/hub`).
+`@ancientvoid/contracts`, never `@ancientvoid/hub`).
 
 ## Quick start: your own adapter
 

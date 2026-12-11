@@ -106,7 +106,7 @@ auch wenn er erklärbar ist.
 3. **Edge Cases** — Adapter-Crash mitten in Session, Blob-Grenzen, K5/K7/K8.
 4. **Implementierungsqualität** — smallest correct, keine Spekulation.
 5. **Determinism** — Tests ohne Fix rot denkbar; keine Flakes, keine
-   Timing-Races (siehe `packages/core/test/modules/sessions/session-manager.test.ts` als
+   Timing-Races (siehe `apps/hub/test/features/sessions/session-manager.test.ts` als
    bekanntes Beispiel für ein knapp bemessenes Timing-Fenster).
 6. **Future-Fragility (Pflicht)** — explizit zu:
    - Contract-Bruch in `@ancientvoid/contracts` ohne ADR
