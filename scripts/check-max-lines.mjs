@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * EPIC-P101 T101.7 — max-lines mit eingefrorener Ausnahmeliste und Sperrklinke.
+ * EPIC-P101 T101.7 / P112 T112.2 — max-lines mit Ausnahmeliste und Sperrklinke.
  * Grenze: 400 Zeilen für `.ts`, 300 für `.tsx` (alle Zeilen, inkl. Leer/Kommentar).
  * i18n-Texte (Pfade unter i18n/de, i18n/en sowie i18n/de.ts und i18n/en.ts) sind ausgenommen.
  * Neue Verstöße und Wachstum einer Ausnahme-Datei sind rot; die Ausnahmeliste
- * darf gegenüber `origin/main` nur schrumpfen, nie wachsen.
+ * darf gegenüber `origin/main` nur schrumpfen, nie wachsen. Jeder Ausnahmewert
+ * muss dem Ist-Wert gleichen (Datei weg / unter Limit / Drift = rot).
  *
  * Aufruf:
  *   node scripts/check-max-lines.mjs [--ref origin/main] [--json]
@@ -207,9 +208,23 @@ export function measureOverLimit(root, scanRoots = SCAN_ROOTS, opts = {}) {
 }
 
 /**
- * @param {{ over: { path: string, lines: number, limit: number, diHard?: boolean }[], exceptions: Map<string, number>, refExceptions: Map<string, number> | null, ref?: string }} args
+ * @param {{
+ *   over: { path: string, lines: number, limit: number, diHard?: boolean }[],
+ *   exceptions: Map<string, number>,
+ *   refExceptions: Map<string, number> | null,
+ *   ref?: string,
+ *   actualLines?: Map<string, number>,
+ *   limits?: Map<string, number | null>,
+ * }} args
  */
-export function compareMaxLines({ over, exceptions, refExceptions, ref = DEFAULT_REF }) {
+export function compareMaxLines({
+  over,
+  exceptions,
+  refExceptions,
+  ref = DEFAULT_REF,
+  actualLines,
+  limits,
+}) {
   /** @type {string[]} */
   const problems = [];
 
@@ -227,6 +242,24 @@ export function compareMaxLines({ over, exceptions, refExceptions, ref = DEFAULT
     }
     if (item.lines > allowed) {
       problems.push(`${item.path}: ${item.lines} > eingefroren ${allowed}`);
+    }
+  }
+
+  // T112.2: jeder Ausnahmewert muss dem Ist-Wert gleichen; weg oder unter Limit = rot.
+  if (actualLines) {
+    for (const [path, listed] of exceptions) {
+      if (!actualLines.has(path)) {
+        problems.push(`${path}: Ausnahme veraltet (Datei fehlt, gelistet ${listed})`);
+        continue;
+      }
+      const actual = actualLines.get(path);
+      if (actual !== listed) {
+        problems.push(`${path}: Ausnahme ${listed} ≠ Ist ${actual}`);
+      }
+      const limit = limits?.get(path);
+      if (typeof limit === "number" && actual <= limit) {
+        problems.push(`${path}: Ausnahme veraltet (Ist ${actual} ≤ Limit ${limit})`);
+      }
     }
   }
 
@@ -248,6 +281,16 @@ export function compareMaxLines({ over, exceptions, refExceptions, ref = DEFAULT
     problems.push(
       `Ausnahmeliste wuchs: ${exceptions.size} > ${refExceptions.size} auf ${ref}`,
     );
+  }
+  for (const [path, listed] of exceptions) {
+    if (!refExceptions.has(path)) {
+      problems.push(`${path}: neuer Ausnahme-Eintrag (nicht auf ${ref})`);
+      continue;
+    }
+    const baseListed = refExceptions.get(path);
+    if (listed > baseListed) {
+      problems.push(`${path}: Ausnahme stieg ${baseListed} → ${listed}`);
+    }
   }
 
   const detail =
@@ -311,7 +354,23 @@ export function checkMaxLines({
   const exceptions = readExceptionsFile(join(root, rel));
   const over = measureOverLimit(root, scanRoots);
   const refExceptions = readExceptionsAtRef(ref, { root, rel, execFile });
-  return { ...compareMaxLines({ over, exceptions, refExceptions, ref }), over };
+  const compositionExists = existsSync(join(root, "apps", "hub", "src", "composition"));
+  /** @type {Map<string, number>} */
+  const actualLines = new Map();
+  /** @type {Map<string, number | null>} */
+  const limits = new Map();
+  for (const path of exceptions.keys()) {
+    const abs = join(root, ...path.split("/"));
+    if (!existsSync(abs)) continue;
+    const text = readFileSync(abs, "utf8");
+    actualLines.set(path, countLines(text));
+    const hard = diHardLimitForPath(path, { compositionExists });
+    limits.set(path, hard ?? limitForPath(path, { compositionExists }));
+  }
+  return {
+    ...compareMaxLines({ over, exceptions, refExceptions, ref, actualLines, limits }),
+    over,
+  };
 }
 
 /**

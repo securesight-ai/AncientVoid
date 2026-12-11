@@ -1,19 +1,95 @@
 [
   {
-    "path": "apps/hub/src/composition/legacy.ts",
-    "lines": 952
+    "path": "apps/hub/src/features/aimetrics/application/sampler.ts",
+    "lines": 451
+  },
+  {
+    "path": "apps/hub/src/features/browser/infrastructure/browser-service.ts",
+    "lines": 536
+  },
+  {
+    "path": "apps/hub/src/features/code/infrastructure/explorer.ts",
+    "lines": 583
   },
   {
     "path": "apps/hub/src/features/code/presentation/code.routes.ts",
     "lines": 422
   },
   {
+    "path": "apps/hub/src/features/devices/infrastructure/device-service.ts",
+    "lines": 976
+  },
+  {
+    "path": "apps/hub/src/features/discovery/infrastructure/sources.ts",
+    "lines": 485
+  },
+  {
+    "path": "apps/hub/src/features/fabric/application/entire-adapter.ts",
+    "lines": 716
+  },
+  {
+    "path": "apps/hub/src/features/fabric/application/harness-hooks.ts",
+    "lines": 545
+  },
+  {
+    "path": "apps/hub/src/features/fabric/application/integration-controller.ts",
+    "lines": 413
+  },
+  {
+    "path": "apps/hub/src/features/fabric/domain/plan-patch-validator.ts",
+    "lines": 609
+  },
+  {
+    "path": "apps/hub/src/features/fabric/domain/project-runtime.ts",
+    "lines": 431
+  },
+  {
+    "path": "apps/hub/src/features/fabric/infrastructure/fingerprint-registry.ts",
+    "lines": 438
+  },
+  {
+    "path": "apps/hub/src/features/fabric/infrastructure/harness-emission-fs.ts",
+    "lines": 436
+  },
+  {
+    "path": "apps/hub/src/features/fabric/infrastructure/isolation-spike.ts",
+    "lines": 448
+  },
+  {
+    "path": "apps/hub/src/features/inference/application/pforte.ts",
+    "lines": 432
+  },
+  {
+    "path": "apps/hub/src/features/media/application/jobs.ts",
+    "lines": 714
+  },
+  {
     "path": "apps/hub/src/features/prompts/presentation/enhance.ts",
     "lines": 562
   },
   {
+    "path": "apps/hub/src/features/scan/application/service.ts",
+    "lines": 506
+  },
+  {
+    "path": "apps/hub/src/features/search/application/session-text-index.ts",
+    "lines": 945
+  },
+  {
     "path": "apps/hub/src/features/search/presentation/search.ts",
     "lines": 486
+  },
+  {
+    "path": "apps/hub/src/features/sessions/application/session-lifecycle-halt.ts",
+    "lines": 503
+  },
+  {
+    "path": "apps/hub/src/features/sessions/application/session-runtime.ts",
+    "lines": 1584
+  },
+  {
+    "path": "apps/hub/src/features/sessions/application/session-workspace-base.ts",
+    "lines": 1181
   },
   {
     "path": "apps/hub/src/features/sessions/presentation/routes.ts",
@@ -24,16 +100,60 @@
     "lines": 441
   },
   {
+    "path": "apps/hub/test/features/fabric/integration.test.ts",
+    "lines": 510
+  },
+  {
+    "path": "apps/hub/test/features/fabric/support/qualification-e2e.ts",
+    "lines": 1316
+  },
+  {
+    "path": "apps/hub/test/features/inference/inference.test.ts",
+    "lines": 437
+  },
+  {
+    "path": "apps/hub/test/features/media/media.test.ts",
+    "lines": 417
+  },
+  {
+    "path": "apps/hub/test/features/search/transcript-search.test.ts",
+    "lines": 478
+  },
+  {
+    "path": "apps/hub/test/features/sessions/activity-register.test.ts",
+    "lines": 535
+  },
+  {
+    "path": "apps/hub/test/features/sessions/interrupted-session.integration.test.ts",
+    "lines": 469
+  },
+  {
+    "path": "apps/hub/test/features/sessions/session-manager.test.ts",
+    "lines": 1809
+  },
+  {
+    "path": "apps/hub/test/features/sessions/session-queue.test.ts",
+    "lines": 455
+  },
+  {
+    "path": "apps/hub/test/features/swarm/swarm.test.ts",
+    "lines": 703
+  },
+  {
+    "path": "apps/hub/test/features/workspace/main-sync-scheduler.test.ts",
+    "lines": 425
+  },
+  {
     "path": "apps/hub/test/modules/terminal/terminal.test.ts",
     "lines": 458
   },
   {
     "path": "apps/hub/test/server.test.ts",
-    "lines": 1445
+    "lines": 1444
   },
   {
     "path": "apps/hubctl/src/backup.ts",
-    "lines": 407
+    "lines": 406
   },
   {
     "path": "apps/pwa/src/app/main.tsx",
@@ -157,7 +277,7 @@
   },
   {
     "path": "apps/pwa/src/features/stt/NyxFab.tsx",
-    "lines": 321
+    "lines": 320
   },
   {
     "path": "apps/pwa/src/features/swarm/SwarmsPane.tsx",
@@ -210,134 +330,6 @@
   {
     "path": "packages/contracts/test/fabric/schemas.test.ts",
     "lines": 1130
-  },
-  {
-    "path": "apps/hub/src/features/aimetrics/application/sampler.ts",
-    "lines": 451
-  },
-  {
-    "path": "apps/hub/src/features/browser/infrastructure/browser-service.ts",
-    "lines": 541
-  },
-  {
-    "path": "apps/hub/src/features/code/infrastructure/explorer.ts",
-    "lines": 583
-  },
-  {
-    "path": "apps/hub/src/features/devices/infrastructure/device-service.ts",
-    "lines": 977
-  },
-  {
-    "path": "apps/hub/src/features/discovery/infrastructure/sources.ts",
-    "lines": 498
-  },
-  {
-    "path": "apps/hub/src/features/fabric/application/entire-adapter.ts",
-    "lines": 745
-  },
-  {
-    "path": "apps/hub/src/features/fabric/infrastructure/fingerprint-registry.ts",
-    "lines": 438
-  },
-  {
-    "path": "apps/hub/src/features/fabric/infrastructure/harness-emission-fs.ts",
-    "lines": 436
-  },
-  {
-    "path": "apps/hub/src/features/fabric/application/harness-hooks.ts",
-    "lines": 545
-  },
-  {
-    "path": "apps/hub/src/features/fabric/application/integration-controller.ts",
-    "lines": 413
-  },
-  {
-    "path": "apps/hub/src/features/fabric/infrastructure/isolation-spike.ts",
-    "lines": 448
-  },
-  {
-    "path": "apps/hub/src/features/fabric/domain/plan-patch-validator.ts",
-    "lines": 609
-  },
-  {
-    "path": "apps/hub/src/features/fabric/domain/project-runtime.ts",
-    "lines": 431
-  },
-  {
-    "path": "apps/hub/test/features/fabric/support/qualification-e2e.ts",
-    "lines": 1316
-  },
-  {
-    "path": "apps/hub/src/features/inference/application/pforte.ts",
-    "lines": 432
-  },
-  {
-    "path": "apps/hub/src/features/media/application/jobs.ts",
-    "lines": 714
-  },
-  {
-    "path": "apps/hub/src/features/scan/application/service.ts",
-    "lines": 511
-  },
-  {
-    "path": "apps/hub/src/features/search/application/session-text-index.ts",
-    "lines": 945
-  },
-  {
-    "path": "apps/hub/src/features/sessions/application/session-lifecycle-halt.ts",
-    "lines": 503
-  },
-  {
-    "path": "apps/hub/src/features/sessions/application/session-runtime.ts",
-    "lines": 1584
-  },
-  {
-    "path": "apps/hub/src/features/sessions/application/session-workspace-base.ts",
-    "lines": 1181
-  },
-  {
-    "path": "packages/core/src/modules/skills/skills.ts",
-    "lines": 659
-  },
-  {
-    "path": "apps/hub/test/features/inference/inference.test.ts",
-    "lines": 437
-  },
-  {
-    "path": "apps/hub/test/features/fabric/integration.test.ts",
-    "lines": 515
-  },
-  {
-    "path": "apps/hub/test/features/media/media.test.ts",
-    "lines": 417
-  },
-  {
-    "path": "apps/hub/test/features/sessions/activity-register.test.ts",
-    "lines": 535
-  },
-  {
-    "path": "apps/hub/test/features/sessions/interrupted-session.integration.test.ts",
-    "lines": 469
-  },
-  {
-    "path": "apps/hub/test/features/sessions/session-manager.test.ts",
-    "lines": 1812
-  },
-  {
-    "path": "apps/hub/test/features/sessions/session-queue.test.ts",
-    "lines": 455
-  },
-  {
-    "path": "apps/hub/test/features/swarm/swarm.test.ts",
-    "lines": 703
-  },
-  {
-    "path": "apps/hub/test/features/workspace/main-sync-scheduler.test.ts",
-    "lines": 425
-  },
-  {
-    "path": "apps/hub/test/features/search/transcript-search.test.ts",
-    "lines": 478
   },
   {
     "path": "packages/loops/ralph-hub/src/dark.ts",
