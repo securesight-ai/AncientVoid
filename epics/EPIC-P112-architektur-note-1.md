@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — M0/M1 freigegeben 11.12.2026, Stufe A Abschluss (T112.1–T112.8 auf main; T112.9 Docs) · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** offen — M0/M1/M2 freigegeben; Stufe A (T112.1–T112.9) auf main; nächster Schritt M3 → Stufe B · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -437,7 +437,8 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 11.12.2026 | T112.6 gemergt (#1090 @2172af86): D4b / N10; Startbaseline 23 |
 | 11.12.2026 | T112.7 gemergt (#1091 @9b9e04a8): Import-Konfliktschutz ≤3 Namen/Zeile |
 | 12.12.2026 | T112.8 gemergt (#1092 @d988e789): Metrik=/Messung= im Gate; Wächter-Liste P112 |
-| 12.12.2026 | T112.9: Docs/Skills zeigen auf Zielstruktur 3.4 und P112 |
+| 12.12.2026 | T112.9 gemergt (#1093 @48e0b681): Docs/Skills auf Zielstruktur 3.4 |
+| 12.12.2026 | M2 Messlatte abgenommen (Vertretung): Status vs Tabelle 1, fehlende Feature-Zeilen T112.43a–c |
 
 ## 4. Aufgaben
 
@@ -459,7 +460,24 @@ festhält.
 
 - [x] M0 — **Start.** freigegeben: 11.12.2026 (Auftrag Nutzer/SiLenTTz, Vertretung der Kai-Freigabe). Umsetzer: Agenten-Loop unter SiLenTTz. P112 ersetzt P101 T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32 (T101.27 Backend = P106 erledigt). Stufe A darf starten (P106 ist fertig, Parallelität erledigt). Tracker: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 - [x] M1 — **Entscheidungen vor Stufe A.** freigegeben: 11.12.2026 (SiLenTTz). (a) In `application/` erlaubt: nur `node:path` und `node:url`; `node:crypto` über Ports `Ids`/`Hasher`; `node:util` nur als `import type`. (b) `shared/i18n`: nur `common.ts`; `dock.ts` → `app/`; Präfixe `windows`/`quick`/`app` → `app/`; `common` bleibt; `skillrec` und `tts` zum nutzenden Feature. (c) M1c — Kai: keine Kreuzfreigaben. Self-Merge nach grünem `verify` gilt für alles, auch Regeldateien, Baselines und ADRs. ACK zu #1080 (D3 + ADR-0146 Nachtrag) hiermit mit. Wartet: — (Stufe A läuft).
-- [ ] M2 — **Messlatte abgenommen.** T112.1 bis T112.8 sind gemergt. Ein Mensch vergleicht `check:architektur -- --status` mit Tabelle 1 und hält Abweichungen hier fest. Trägt für jedes Feature, das `--status` bei N6 oder N15 nennt und unten fehlt, eine eigene Zeile nach. Wartet: Stufe B und C.
+- [x] M2 — **Messlatte abgenommen.** freigegeben: 12.12.2026 (Vertretung SiLenTTz wie M0/M1). T112.1–T112.9 gemergt. `check:architektur -- --status` gegen Tabelle 1 (main @48e0b681):
+
+  | ID | Tabelle 11.12. | Ist M2 | Abweichung |
+  |---|---:|---:|---|
+  | N1–N5 | 0/41/17/580/49 | alle 0 | P106 erledigt (Dateien weg) — besser als Tabelle |
+  | N6 | 38 Hub, 8 PWA | 52 Hub, 5 PWA | Hub +14 (Regel `application-ohne-io` strenger als Textsuche); PWA −3 |
+  | N7 | 5 | 5 | gleich (sessions-Kette) |
+  | N8 | 5 | 2 | −3 (`app.ts`/`routes.ts`/`route-context` weg; Rest `modules`, `platform`) |
+  | N9 | 14 | 16 | +2 (u. a. hostmetrics, voice-capture) |
+  | N10 | 23 | 23 | gleich |
+  | N11 | 26 Hub, 35 PWA | 25 Hub, 24 PWA | leicht gesunken |
+  | N12–N14 | 28 731 / 5 883 / 5 143 | 28 935 / 5 933 / 5 161 | leichte Drift (+204 / +50 / +18) |
+  | N15 | 455 | 532 | +77 (Hub 112, PWA 420; Ratchet hält Menge, Zählung strenger) |
+  | N16 | 160 | 167 | +7 |
+  | N17 | 0; 1 | 0; 1 | gleich |
+  | N18 | Stand T112.1 | 600 Dateien, 4323 Tests, 13371 expects | Floor für Ratchet |
+
+  Fehlende Features aus N6/N15 ohne eigene Aufgabenzeile: `desktop`, `identity`, `knowledge` → T112.43a–c. Tags an bestehenden Zeilen um N6/N15 ergänzt, wo Status sie nennt. Wartet: — (Stufe B nach M3, Stufe C darf).
 - [ ] M3 — **`shared/session` im Hub.** Nach M2 und dem Abschluss von P106 (T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün) verschiebt ein Mensch `apps/hub/src/platform/auth.ts` und `platform/stream-tickets.ts` nach `apps/hub/src/shared/session/`. Die Ausnahme „Session-Kontext + Auth“ besteht, aber Agenten legen in `shared/` nichts an. Wartet: T112.10 und damit ganz Stufe B.
 - [ ] M4 — **Schnittplan sessions v2 freigegeben** (T112.44). Wartet: T112.45.
 - [ ] M5 — **Frontend-Muster.** Die drei Piloten und das How-to sind gemergt; ein Mensch hat sie gegen 3.9 gelesen. Wartet: T112.65 (Welle 1).
@@ -476,7 +494,7 @@ festhält.
 - [x] **T112.6** `check:di` um D4b erweitern (N10, TypeScript-Compiler-API): Jedes Feld des Deps-Typs von `create<F>Feature` wird im Feature gelesen; Ausgabe als JSON für `check:architektur`. Startbaseline aus dem ersten Lauf. · Deps=Mensch:M1 → AC-P112-3 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1090 @2172af86857289642b3c43eafa2e97b0f5f7bfad
 - [x] **T112.7** Konfliktschutz: In `apps/pwa/src/app/*.tsx` (Hub-`app.ts`/`routes.ts`/`route-context.ts`/`legacy.ts` sind mit T106.67/#1080 weg) stehen Importlisten mit einem Namen je Zeile; `check:architektur` meldet Zeilen mit mehr als drei Namen in diesen Dateien. Reine Formatänderung. → AC-P112-1 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1091 @9b9e04a8b3b3f0c13bb5ca7160758a6585ed48bc
 - [x] **T112.8** Dark-Loop: `Metrik=` auf einer Aufgabenzeile lässt das Gate je Aufgabe `check:architektur -- --metric` fahren, `Messung=` verlangt eine Messlauf-Datei mit Datum der Aufgabe. Die Wächter-Liste nennt `check-architektur.mjs`, die Fixtures und `epics/EPIC-P112-*`. Fake-Agent-Test: Ein unvollständiger Schritt wird nicht abgehakt. · Deps=Mensch:M1 → AC-P112-1 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1092 @d988e7899a31133dbec7c2c6af6605c73e64252b
-- [ ] **T112.9** `AGENTS.md` („Wohin neuer Code gehört“ nennt noch `packages/core/src/modules`), `docs/architecture.md` und die Skills `architecture-best-practices` und `write-tests` zeigen auf die Zielstruktur 3.4 und auf dieses Epic, falls P106 das nicht schon erledigt hat. → AC-P112-8
+- [x] **T112.9** `AGENTS.md` („Wohin neuer Code gehört“ nennt noch `packages/core/src/modules`), `docs/architecture.md` und die Skills `architecture-best-practices` und `write-tests` zeigen auf die Zielstruktur 3.4 und auf dieses Epic, falls P106 das nicht schon erledigt hat. → AC-P112-8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1093 @48e0b6814883065a6f6460467c83c47602674049
 
 ### Stufe B — Backend (nach P106 und M2)
 
@@ -500,21 +518,21 @@ Ein PR je Zeile, ein Feature je PR. Verschwindet in einem Feature I/O
 **I/O nur in infrastructure, Türen, Größe** (Stand 11.12.; Zahlen sind Dateien):
 
 - [ ] **T112.13** `factory`: Tür (`index.ts`, `composition/factory.ts`), 1 presentation-Datei mit I/O. · Metrik=N9:hub/factory · Metrik=N15:hub/factory · Metrik=N16:hub/factory → AC-P112-4
-- [ ] **T112.14** `voice-capture`: Tür (`index.ts`, `composition/voice-capture.ts`). · Metrik=N9:hub/voice-capture → AC-P112-4
+- [ ] **T112.14** `voice-capture`: Tür (`index.ts`, `composition/voice-capture.ts`); 1 application mit I/O. · Metrik=N9:hub/voice-capture · Metrik=N6:hub/voice-capture · Metrik=N15:hub/voice-capture → AC-P112-4
 - [ ] **T112.15** `harness`: Tür (`index.ts` mit `createHarnessFeature`). · Metrik=N9:hub/harness → AC-P112-4
 - [ ] **T112.16** `devices`: 1 presentation-Datei mit I/O; `device-service.ts` 977 Z. · Metrik=N15:hub/devices · Metrik=N16:hub/devices · Metrik=N11:hub/devices → AC-P112-4
 - [ ] **T112.17** `browser`: 1 presentation-Datei mit I/O; `browser-service.ts` 541 Z. · Metrik=N15:hub/browser · Metrik=N16:hub/browser · Metrik=N11:hub/browser → AC-P112-4
-- [ ] **T112.18** `approvals`: 1 presentation-Datei mit I/O (`permission-bridge.ts`). · Metrik=N15:hub/approvals · Metrik=N16:hub/approvals → AC-P112-4
+- [ ] **T112.18** `approvals`: 2 application mit I/O; 1 presentation (`permission-bridge.ts`). · Metrik=N6:hub/approvals · Metrik=N15:hub/approvals · Metrik=N16:hub/approvals → AC-P112-4
 - [ ] **T112.19** `connections`: 1 presentation-Datei mit I/O. · Metrik=N15:hub/connections · Metrik=N16:hub/connections → AC-P112-4
 - [ ] **T112.20** `graph`: 1 presentation-Datei mit I/O. · Metrik=N15:hub/graph · Metrik=N16:hub/graph → AC-P112-4
 - [ ] **T112.21** `workspace`: 7 application-Dateien mit I/O, 1 mit `fetch`, 1 presentation. · Metrik=N6:hub/workspace · Metrik=N15:hub/workspace · Metrik=N16:hub/workspace → AC-P112-4
 - [ ] **T112.22** `automations`: Tür; 4 application, 1 presentation. · Metrik=N9:hub/automations · Metrik=N6:hub/automations · Metrik=N15:hub/automations · Metrik=N16:hub/automations → AC-P112-4
 - [ ] **T112.23** `search`: Tür; 3 application, 2 presentation; `session-text-index.ts` 945, `search.ts` 486 Z. · Metrik=N9:hub/search · Metrik=N6:hub/search · Metrik=N15:hub/search · Metrik=N16:hub/search · Metrik=N11:hub/search → AC-P112-4
-- [ ] **T112.24** `dark-factory`: Tür; 3 application. · Metrik=N9:hub/dark-factory · Metrik=N6:hub/dark-factory → AC-P112-4
+- [ ] **T112.24** `dark-factory`: Tür; 3 application. · Metrik=N9:hub/dark-factory · Metrik=N6:hub/dark-factory · Metrik=N15:hub/dark-factory → AC-P112-4
 - [ ] **T112.25** `media`: Tür; 2 application, 2 presentation; `jobs.ts` 714 Z. · Metrik=N9:hub/media · Metrik=N6:hub/media · Metrik=N15:hub/media · Metrik=N16:hub/media · Metrik=N11:hub/media → AC-P112-4
 - [ ] **T112.26** `team`: Tür; 2 application, 1 presentation. · Metrik=N9:hub/team · Metrik=N6:hub/team · Metrik=N15:hub/team · Metrik=N16:hub/team → AC-P112-4
-- [ ] **T112.27** `player`: 2 application. · Metrik=N6:hub/player → AC-P112-4
-- [ ] **T112.28** `scan`: Tür; 2 mit `fetch`; `service.ts` 511 Z. · Metrik=N9:hub/scan · Metrik=N6:hub/scan · Metrik=N11:hub/scan → AC-P112-4
+- [ ] **T112.27** `player`: 2 application. · Metrik=N6:hub/player · Metrik=N15:hub/player → AC-P112-4
+- [ ] **T112.28** `scan`: Tür; 2 mit `fetch`; `service.ts` 511 Z. · Metrik=N9:hub/scan · Metrik=N6:hub/scan · Metrik=N15:hub/scan · Metrik=N11:hub/scan → AC-P112-4
 - [ ] **T112.29** `code`: 1 application, 1 presentation; `explorer.ts` 583, `code.routes.ts` 422 Z. · Metrik=N6:hub/code · Metrik=N15:hub/code · Metrik=N16:hub/code · Metrik=N11:hub/code → AC-P112-4
 - [ ] **T112.30** `reviews`: 1 application, 1 presentation. · Metrik=N6:hub/reviews · Metrik=N15:hub/reviews · Metrik=N16:hub/reviews → AC-P112-4
 - [ ] **T112.31** `prompts`: Tür; 5 presentation; `enhance.ts` 562 Z. · Metrik=N9:hub/prompts · Metrik=N15:hub/prompts · Metrik=N16:hub/prompts · Metrik=N11:hub/prompts → AC-P112-4
@@ -525,11 +543,14 @@ Ein PR je Zeile, ein Feature je PR. Verschwindet in einem Feature I/O
 - [ ] **T112.36** `system`: Tür; 2 presentation. · Metrik=N9:hub/system · Metrik=N15:hub/system · Metrik=N16:hub/system → AC-P112-4
 - [ ] **T112.37** `aimetrics`: 1 mit `fetch`; `sampler.ts` 451 Z. · Metrik=N6:hub/aimetrics · Metrik=N11:hub/aimetrics → AC-P112-4
 - [ ] **T112.38** `inference`: 1 mit `fetch`; `pforte.ts` 432 Z. · Metrik=N6:hub/inference · Metrik=N11:hub/inference → AC-P112-4
-- [ ] **T112.39** `discovery`: 1 application; `sources.ts` 498 Z. · Metrik=N6:hub/discovery · Metrik=N11:hub/discovery → AC-P112-4
-- [ ] **T112.40** `access`: 1 application; 1 presentation (nur ESLint: `broker-link.ts`). · Metrik=N6:hub/access · Metrik=N16:hub/access → AC-P112-4
-- [ ] **T112.41** `swarm`: Tür; 1 application. · Metrik=N9:hub/swarm · Metrik=N6:hub/swarm → AC-P112-4
-- [ ] **T112.42** `entire`: 1 application. · Metrik=N6:hub/entire → AC-P112-4
-- [ ] **T112.43** `diagnostics`: 1 application (`run.ts`). · Metrik=N6:hub/diagnostics → AC-P112-4
+- [ ] **T112.39** `discovery`: 1 application; `sources.ts` 498 Z. · Metrik=N6:hub/discovery · Metrik=N15:hub/discovery · Metrik=N11:hub/discovery → AC-P112-4
+- [ ] **T112.40** `access`: 1 application; 1 presentation (nur ESLint: `broker-link.ts`). · Metrik=N6:hub/access · Metrik=N15:hub/access · Metrik=N16:hub/access → AC-P112-4
+- [ ] **T112.41** `swarm`: Tür; 1 application. · Metrik=N9:hub/swarm · Metrik=N6:hub/swarm · Metrik=N15:hub/swarm → AC-P112-4
+- [ ] **T112.42** `entire`: 1 application. · Metrik=N6:hub/entire · Metrik=N15:hub/entire → AC-P112-4
+- [ ] **T112.43** `diagnostics`: 1 application (`run.ts`). · Metrik=N6:hub/diagnostics · Metrik=N15:hub/diagnostics → AC-P112-4
+- [ ] **T112.43a** `desktop`: 1 application mit I/O; N15-Verstoß. · Metrik=N6:hub/desktop · Metrik=N15:hub/desktop → AC-P112-4
+- [ ] **T112.43b** `identity`: 1 application mit I/O (`token-hash.ts`); N15-Verstoß. · Metrik=N6:hub/identity · Metrik=N15:hub/identity → AC-P112-4
+- [ ] **T112.43c** `knowledge`: 1 application mit I/O; N15-Verstoß. · Metrik=N6:hub/knowledge · Metrik=N15:hub/knowledge → AC-P112-4
 
 **sessions** (3.6). Jede Gruppen-Aufgabe legt das I/O ihrer Methoden hinter Ports
 in `infrastructure/` (heute 4 Dateien: `native-id-from-worker-log.ts`,
