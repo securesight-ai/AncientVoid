@@ -47,7 +47,17 @@ export function registerRoutes(
     // CollectHealthInput (route-context) ist breiter; die System-Routen brauchen nur die Probe-Form.
     collectHealth: deps.collectHealth as SystemRouteDeps["collectHealth"],
   });
-  registerPromptsRoutes(app, ctx, { isProjectPathAllowed: workspace.isProjectPathAllowed });
+  registerPromptsRoutes(app, {
+    assistantModel: deps.assistantModel,
+    registry: deps.registry,
+    settings: deps.settings,
+    dataDir: deps.dataDir,
+    knowledge: ctx.knowledge,
+    skills: deps.skills,
+    catalogRootFor: ctx.catalogRootFor,
+    projectRoots: ctx.projectRoots,
+    isProjectPathAllowed: workspace.isProjectPathAllowed,
+  });
   // EPIC-P106 T106.41: Projekt- und Main-Sync-Routen über wireWorkspace in app.ts (kein RouteDeps.mainSync).
   // Sessions/Handover/Compaction: features/sessions via sessionsFeature (T101.22)
   registerDiscoveryRoutes(app, { sessions, discoverySources: deps.discoverySources });
