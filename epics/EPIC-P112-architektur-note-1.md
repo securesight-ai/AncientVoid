@@ -422,6 +422,16 @@ Eine Q-Frage ist erfüllt, wenn ihre Messgrößen am Ziel sind:
 
 Note 1: Q1–Q5 erfüllt und K1, K2, K7, K8 in der Toleranz.
 
+### Fortschritt (Agenten-Log)
+
+Laufende Abarbeitung bis Note 1 (Plan 11.12.2026; M2–M7 per Nutzerauftrag
+als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
+
+| Datum | Stand |
+|---|---|
+| 11.12.2026 | T112.1 + T112.12 auf main; N8=2 |
+| 11.12.2026 | T112.2 in Arbeit: Sperrklinke je Baseline-Eintrag, Suppressions, max-lines=Ist |
+
 ## 4. Aufgaben
 
 Tags auf Aufgabenzeilen: `Metrik=<Nk>[:<feature>]` (Gate je Aufgabe fährt

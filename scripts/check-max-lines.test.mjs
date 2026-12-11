@@ -124,6 +124,30 @@ describe("compareMaxLines", () => {
     expect(r.ok).toBe(true);
     expect(r.detail).toMatch(/geschrumpft/);
   });
+
+  it("ROT wenn Ausnahmewert ≠ Ist (T112.2)", () => {
+    const r = compareMaxLines({
+      over: [{ path: "a.ts", lines: 480, limit: 400 }],
+      exceptions: new Map([["a.ts", 500]]),
+      refExceptions: new Map([["a.ts", 500]]),
+      actualLines: new Map([["a.ts", 480]]),
+      limits: new Map([["a.ts", 400]]),
+    });
+    expect(r.ok).toBe(false);
+    expect(r.detail).toMatch(/500 ≠ Ist 480/);
+  });
+
+  it("ROT wenn Ausnahme-Datei fehlt", () => {
+    const r = compareMaxLines({
+      over: [],
+      exceptions: new Map([["weg.ts", 952]]),
+      refExceptions: new Map([["weg.ts", 952]]),
+      actualLines: new Map(),
+      limits: new Map(),
+    });
+    expect(r.ok).toBe(false);
+    expect(r.detail).toMatch(/Datei fehlt/);
+  });
 });
 
 describe("checkMaxLines / writeExceptions", () => {
