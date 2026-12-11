@@ -62,7 +62,7 @@ export function registerRoutes(
   registerApprovalsRoutes(app, ctx);
   registerSearchRoutes(app, ctx);
   registerCodeRoutes(app, ctx);
-  registerEntireRoutes(app, ctx, workspace.isProjectPathAllowed);
+  registerEntireRoutes(app, { dataDir: deps.dataDir, projectRoots: ctx.projectRoots, sessions }, workspace.isProjectPathAllowed);
   registerSwarmRoutes(app, { sessions, dataDir: deps.dataDir, swarm: deps.swarm });
   registerTeamPairingRoutes(app, { teamPairing: deps.teamPairing });
   registerLoopsRoutes(app, ctx, { isProjectPathAllowed: workspace.isProjectPathAllowed });
@@ -77,6 +77,6 @@ export function registerRoutes(
   registerClientReportRoutes(app, { callerLabel: ctx.callerLabel });
 
   registerStatisticsRoutes(app, { statistics: deps.statistics });
-  registerKnowledgeRoutes(app, ctx);
+  registerKnowledgeRoutes(app, { knowledge: ctx.knowledge });
   registerScanRoutes(app, ctx);
 }
