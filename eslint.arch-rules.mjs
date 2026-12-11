@@ -33,6 +33,7 @@ export const P101_BOUNDARY_RULE_NAMES = Object.freeze([
   "keine-di-container",
   "features-nicht-in-app",
   "shared-nur-ausnahmeliste",
+  "keine-vererbung",
 ]);
 
 /** Hub/PWA application I/O-Module (M1: path/url erlaubt; crypto und util als Wert verboten). */
@@ -511,43 +512,68 @@ export function buildDiEslintConfigs(opts = {}) {
     "apps/*/src/features/*/{domain,application,presentation,infrastructure}/**/*.{ts,tsx}",
     "apps/*/src/features/*/index.ts",
   ];
+  const domainApplicationFiles = opts.domainApplicationFiles ?? [
+    "apps/*/src/features/*/{domain,application}/**/*.{ts,tsx}",
+  ];
+  const otherLayerFiles = opts.otherLayerFiles ?? [
+    "apps/*/src/features/*/{presentation,infrastructure}/**/*.{ts,tsx}",
+    "apps/*/src/features/*/index.ts",
+  ];
   const compositionFiles = ["apps/hub/src/composition/**/*.{ts,tsx}"];
+  const diSyntaxCore = [
+    {
+      selector:
+        "MethodDefinition[key.name=/^(enable[A-Z].*|inject[A-Z].*|set[A-Za-z0-9]*Deps)$/]",
+      message: "D5: keine Nachinjektion (enable*/inject*/set*Deps) in Features (EPIC-P101).",
+    },
+    {
+      selector:
+        "PropertyDefinition[key.name=/^(enable[A-Z].*|inject[A-Z].*|set[A-Za-z0-9]*Deps)$/]",
+      message: "D5: keine Nachinjektion (enable*/inject*/set*Deps) in Features (EPIC-P101).",
+    },
+    {
+      selector: "Decorator",
+      message: "D6: keine Decorators / DI-Container (EPIC-P101).",
+    },
+  ];
+  const keineVererbung = [
+    {
+      selector: "ClassDeclaration[superClass.type='Identifier']:not([superClass.name=/Error$/])",
+      message: "keine-vererbung: domain/application ohne extends (außer *Error).",
+    },
+    {
+      selector: "ClassExpression[superClass.type='Identifier']:not([superClass.name=/Error$/])",
+      message: "keine-vererbung: domain/application ohne extends (außer *Error).",
+    },
+  ];
+  const parserOpts = {
+    parser: tseslint.parser,
+    parserOptions: {
+      projectService: false,
+      ecmaVersion: 2023,
+      sourceType: "module",
+      experimentalDecorators: true,
+    },
+  };
   // main.ts D7 (200) greift erst mit Composition-Root (T101.34); bis dahin
   // bleibt die T101.7-Ausnahme. Fixture-Tests setzen files explizit.
+  // Zwei Blöcke: sonst überschreibt Flat-Config `no-restricted-syntax` gegenseitig.
+  void featureFiles;
   return [
     {
       name: "p101/di/no-late-inject-or-decorators",
-      files: featureFiles,
-      languageOptions: {
-        parser: tseslint.parser,
-        parserOptions: {
-          projectService: false,
-          ecmaVersion: 2023,
-          sourceType: "module",
-          // Decorator-AST für D6 (sonst kein Decorator-Node).
-          experimentalDecorators: true,
-        },
-      },
+      files: otherLayerFiles,
+      languageOptions: parserOpts,
       rules: {
-        "no-restricted-syntax": [
-          "error",
-          {
-            selector:
-              "MethodDefinition[key.name=/^(enable[A-Z].*|inject[A-Z].*|set[A-Za-z0-9]*Deps)$/]",
-            message:
-              "D5: keine Nachinjektion (enable*/inject*/set*Deps) in Features (EPIC-P101).",
-          },
-          {
-            selector:
-              "PropertyDefinition[key.name=/^(enable[A-Z].*|inject[A-Z].*|set[A-Za-z0-9]*Deps)$/]",
-            message:
-              "D5: keine Nachinjektion (enable*/inject*/set*Deps) in Features (EPIC-P101).",
-          },
-          {
-            selector: "Decorator",
-            message: "D6: keine Decorators / DI-Container (EPIC-P101).",
-          },
-        ],
+        "no-restricted-syntax": ["error", ...diSyntaxCore],
+      },
+    },
+    {
+      name: "p112/di-and-keine-vererbung",
+      files: domainApplicationFiles,
+      languageOptions: parserOpts,
+      rules: {
+        "no-restricted-syntax": ["error", ...diSyntaxCore, ...keineVererbung],
       },
     },
     {

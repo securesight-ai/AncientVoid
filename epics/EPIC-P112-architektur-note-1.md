@@ -431,7 +431,8 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 |---|---|
 | 11.12.2026 | T112.1 + T112.12 auf main; N8=2 |
 | 11.12.2026 | T112.2 gemergt (#1086 @aa3ec96e): Sperrklinke je Eintrag, Suppressions, max-lines=Ist |
-| 11.12.2026 | T112.3: `application-ohne-io` (depcruise + Fixture-ESLint); Startbaseline 77 Hub-Treffer |
+| 11.12.2026 | T112.3 gemergt (#1087 @44034fa9): `application-ohne-io`; Startbaseline 77 |
+| 11.12.2026 | T112.4: `keine-vererbung`; 5 sessions-Klassen in eslint-suppressions |
 
 ## 4. Aufgaben
 
@@ -452,7 +453,7 @@ darf an eine Agentensitzung übertragen, die Prüfung und Begründung im PR
 festhält.
 
 - [x] M0 — **Start.** freigegeben: 11.12.2026 (Auftrag Nutzer/SiLenTTz, Vertretung der Kai-Freigabe). Umsetzer: Agenten-Loop unter SiLenTTz. P112 ersetzt P101 T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32 (T101.27 Backend = P106 erledigt). Stufe A darf starten (P106 ist fertig, Parallelität erledigt). Tracker: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
-- [x] M1 — **Entscheidungen vor Stufe A.** freigegeben: 11.12.2026 (SiLenTTz). (a) In `application/` erlaubt: nur `node:path` und `node:url`; `node:crypto` über Ports `Ids`/`Hasher`; `node:util` nur als `import type`. (b) `shared/i18n`: nur `common.ts`; `dock.ts` → `app/`; Präfixe `windows`/`quick`/`app` → `app/`; `common` bleibt; `skillrec` und `tts` zum nutzenden Feature. (c) M1c — Kai: keine Kreuzfreigaben. Self-Merge nach grünem `verify` gilt für alles, auch Regeldateien, Baselines und ADRs. ACK zu #1080 (D3 + ADR-0146 Nachtrag) hiermit mit. Wartet: T112.3.
+- [x] M1 — **Entscheidungen vor Stufe A.** freigegeben: 11.12.2026 (SiLenTTz). (a) In `application/` erlaubt: nur `node:path` und `node:url`; `node:crypto` über Ports `Ids`/`Hasher`; `node:util` nur als `import type`. (b) `shared/i18n`: nur `common.ts`; `dock.ts` → `app/`; Präfixe `windows`/`quick`/`app` → `app/`; `common` bleibt; `skillrec` und `tts` zum nutzenden Feature. (c) M1c — Kai: keine Kreuzfreigaben. Self-Merge nach grünem `verify` gilt für alles, auch Regeldateien, Baselines und ADRs. ACK zu #1080 (D3 + ADR-0146 Nachtrag) hiermit mit. Wartet: — (Stufe A läuft).
 - [ ] M2 — **Messlatte abgenommen.** T112.1 bis T112.8 sind gemergt. Ein Mensch vergleicht `check:architektur -- --status` mit Tabelle 1 und hält Abweichungen hier fest. Trägt für jedes Feature, das `--status` bei N6 oder N15 nennt und unten fehlt, eine eigene Zeile nach. Wartet: Stufe B und C.
 - [ ] M3 — **`shared/session` im Hub.** Nach M2 und dem Abschluss von P106 (T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün) verschiebt ein Mensch `apps/hub/src/platform/auth.ts` und `platform/stream-tickets.ts` nach `apps/hub/src/shared/session/`. Die Ausnahme „Session-Kontext + Auth“ besteht, aber Agenten legen in `shared/` nichts an. Wartet: T112.10 und damit ganz Stufe B.
 - [ ] M4 — **Schnittplan sessions v2 freigegeben** (T112.44). Wartet: T112.45.
@@ -464,7 +465,7 @@ festhält.
 
 - [x] **T112.1** `scripts/check-architektur.mjs` nach 3.2 mit allen Modi, Fixture-Test je Messgröße und je Modus, npm-Skript `check:architektur`, Aufruf in `ci.yml` (`verify`) und `gate`. Ausgangswerte im PR-Text gegen Tabelle 1. · Deps=Mensch:M1 → AC-P112-1 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1083 @b137db2fff5c84cc49e40a3a40d5dbd09a9c8ca7
 - [x] **T112.2** Sperrklinken je Eintrag. Erstens: `check-arch-ratchet.mjs` vergleicht die Menge der Einträge (`from`, `to`, `rule`) mit der Merge-Basis, nicht nur die Anzahl. Zweitens: `eslint-suppressions.json` darf je Datei und Regel nicht steigen. Drittens: `check-max-lines.mjs` verlangt, dass jeder Ausnahmewert dem Ist-Wert gleicht; ein veralteter Eintrag (Datei kleiner, unter der Grenze oder weg) ist rot. Tests: Tausch eines Verstoßes gegen einen neuen ist rot; ein veralteter max-lines-Wert ist rot. Die veralteten Werte von heute (z. B. `legacy.ts` 952 und `packages/core/…/skills.ts` 659, beide Dateien gelöscht) zieht der PR auf den Ist-Wert. · Deps=Mensch:M1 → AC-P112-2 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1086 @aa3ec96ea8992d7b71bd85fbf28d36ddf91aee3e
-- [ ] **T112.3** Regel `application-ohne-io` nach 3.3 für Hub und PWA, Startbaseline aus T112.1, Fixtures rot-dann-grün, Name in `P101_BOUNDARY_RULE_NAMES`. · Deps=Mensch:M1 → AC-P112-3
+- [x] **T112.3** Regel `application-ohne-io` nach 3.3 für Hub und PWA, Startbaseline aus T112.1, Fixtures rot-dann-grün, Name in `P101_BOUNDARY_RULE_NAMES`. · Deps=Mensch:M1 → AC-P112-3 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1087 @44034fa968c9da74fa2d808b31227174063089e9
 - [ ] **T112.4** Regel `keine-vererbung` (ESLint `no-restricted-syntax` auf `ClassDeclaration` und `ClassExpression` mit `superClass`, außer Namen auf `Error`) für `features/*/{domain,application}` in Hub und PWA. Startbaseline: die fünf sessions-Klassen als ESLint-Unterdrückung. Fixtures rot-dann-grün. · Deps=Mensch:M1 → AC-P112-3
 - [ ] **T112.5** Regel `zielstruktur` (N8) in `check:architektur` und `import-nur-literal` in ESLint. Neue Dateien, die aus `platform/`, `modules/` oder `route-context.ts` importieren, sind rot. · Deps=Mensch:M1 → AC-P112-3
 - [ ] **T112.6** `check:di` um D4b erweitern (N10, TypeScript-Compiler-API): Jedes Feld des Deps-Typs von `create<F>Feature` wird im Feature gelesen; Ausgabe als JSON für `check:architektur`. Startbaseline aus dem ersten Lauf. · Deps=Mensch:M1 → AC-P112-3

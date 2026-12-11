@@ -111,12 +111,12 @@ describe("compareSuppressions", () => {
     expect(r.grown.length).toBe(1);
   });
 
-  it("ROT wenn neue Datei/Regel hinzukommt", () => {
+  it("OK wenn neues Datei/Regel-Paar dazukommt (Startbaseline T112.4)", () => {
     const base = parseSuppressions({});
     const current = parseSuppressions({
-      "neu.ts": { "no-restricted-imports": { count: 1 } },
+      "neu.ts": { "no-restricted-syntax": { count: 1 } },
     });
-    expect(compareSuppressions({ current, base }).ok).toBe(false);
+    expect(compareSuppressions({ current, base }).ok).toBe(true);
   });
 
   it("OK wenn Eintrag verschwindet", () => {

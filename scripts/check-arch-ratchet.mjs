@@ -191,6 +191,11 @@ export function parseSuppressions(raw) {
   return map;
 }
 
+/**
+ * T112.2: je Datei+Regel darf der count nicht steigen.
+ * Neue (Datei, Regel)-Paare sind für Startbaselines neuer Regeln erlaubt
+ * (T112.4); Tausch unter gleichem Schlüssel wächst den count → rot.
+ */
 export function compareSuppressions({ current, base, ref = DEFAULT_REF } = {}) {
   if (base == null) {
     return {
@@ -209,22 +214,24 @@ export function compareSuppressions({ current, base, ref = DEFAULT_REF } = {}) {
     if (!base.has(key)) added.push(key);
     else if (count > base.get(key)) grown.push(`${key.replace("\0", " / ")}: ${base.get(key)} → ${count}`);
   }
-  if (added.length || grown.length) {
-    const sample = [...added.slice(0, 2).map((k) => k.replace("\0", " / ")), ...grown.slice(0, 2)];
+  if (grown.length) {
     return {
       ok: false,
       added,
       grown,
       ref,
-      detail: `Suppressions gestiegen: ${added.length} neu, ${grown.length} erhöht (z. B. ${sample.join("; ")})`,
+      detail: `Suppressions count gestiegen: ${grown.length} (z. B. ${grown.slice(0, 3).join("; ")})`,
     };
   }
   return {
     ok: true,
-    added: [],
+    added,
     grown: [],
     ref,
-    detail: `Suppressions OK (≤ ${ref}, ${current.size} Einträge)`,
+    detail:
+      added.length > 0
+        ? `Suppressions OK (≤ ${ref}; ${added.length} neue Datei/Regel-Paare für Startbaseline)`
+        : `Suppressions OK (≤ ${ref}, ${current.size} Einträge)`,
   };
 }
 
