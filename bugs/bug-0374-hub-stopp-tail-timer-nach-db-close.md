@@ -107,4 +107,5 @@ Nach dem Fix (dieselbe Sonde): antwortender Peer 9 ms mit sauberem Close (1005),
 ## Nicht Teil des Fixes
 
 `teamListener.close()` wartet unbegrenzt auf die Close-Handshakes der Team-Peers (gleiche
-Mechanik; Peers sind Hub-Instanzen, keine Handys).
+Mechanik; Peers sind Hub-Instanzen, keine Handys). Behoben mit BUG-0376 — derselbe Stopp-Schritt
+mit Frist.
