@@ -1,12 +1,11 @@
 /**
- * ADR-0020 module boundaries + EPIC-P101 Feature-Schichten (ADR-0146 Entwurf).
+ * EPIC-P101 Feature-Schichten (ADR-0146); die ADR-0020-Regeln für `packages/core` sind mit dem Paket entfallen (EPIC-P106 T106.67).
  * Checked by `npm run check:arch`. Change rules with the matching ADR.
  *
  * P101 layer/DI rules (T101.3): domain-rein, application-ohne-infra,
  * presentation-ohne-infra, presentation-ohne-io, features-isoliert, verdrahtung-nur-in-composition,
  * composition-nur-aus-main, keine-di-container, features-nicht-in-app,
  * shared-nur-ausnahmeliste. Fixture violations live under test/fixtures/arch/.
- * ADR-0020 rules stay while packages/core exists.
  */
 const fs = require("node:fs");
 const path = require("node:path");
@@ -46,30 +45,12 @@ function sharedAllowlistPathNot() {
 
 module.exports = {
   forbidden: [
-    // --- ADR-0020 (remain while packages/core exists) ---
     {
       name: "no-circular",
       severity: "error",
       comment: "No import cycles (type-only imports count when tsPreCompilationDeps is on).",
       from: {},
       to: { circular: true },
-    },
-    {
-      name: "core-module-public-api",
-      severity: "error",
-      comment: "A core module reaches another core module only through its index.ts.",
-      from: { path: "^packages/core/src/modules/([^/]+)/" },
-      to: {
-        path: "^packages/core/src/modules/[^/]+/",
-        pathNot: ["^packages/core/src/modules/$1/", "^packages/core/src/modules/[^/]+/index\\.ts$"],
-      },
-    },
-    {
-      name: "core-platform-below-modules",
-      severity: "error",
-      comment: "platform/ serves the modules and never depends on them.",
-      from: { path: "^packages/core/src/platform/" },
-      to: { path: "^packages/core/src/modules/" },
     },
     {
       name: "contracts-stand-alone",
@@ -83,14 +64,14 @@ module.exports = {
       severity: "error",
       comment: "Adapters see the hub only through contracts (AdapterContext isolation).",
       from: { path: "^packages/adapters/[^/]+/src/" },
-      to: { path: "^(apps/|packages/(core|workers)/)" },
+      to: { path: "^(apps/|packages/workers/)" },
     },
     {
       name: "loops-only-contracts",
       severity: "error",
-      comment: "EPIC-P19 / AC-P19-6: Loop-Connectoren sehen den Hub nur über @ancientvoid/contracts, nie core, workers oder server.",
+      comment: "EPIC-P19 / AC-P19-6: Loop-Connectoren sehen den Hub nur über @ancientvoid/contracts, nie workers oder server.",
       from: { path: "^packages/loops/[^/]+/src/" },
-      to: { path: "^(apps/|packages/(core|workers|adapters)/)" },
+      to: { path: "^(apps/|packages/(workers|adapters)/)" },
     },
     {
       name: "broker-stands-alone",
@@ -104,7 +85,7 @@ module.exports = {
       severity: "error",
       comment: "The PWA talks to the hub over HTTP/WS only; it mirrors the types it needs.",
       from: { path: "^apps/pwa/" },
-      to: { path: "^(packages/(core|workers|adapters)|apps/(hub|hubctl|broker|gateway-mcp))/" },
+      to: { path: "^(packages/(workers|adapters)|apps/(hub|hubctl|broker|gateway-mcp))/" },
     },
     {
       name: "pwa-shared-below-features",

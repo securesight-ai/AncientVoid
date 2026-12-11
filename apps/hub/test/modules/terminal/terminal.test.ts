@@ -14,7 +14,7 @@ import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { splitBacklog, tailWellFormed } from "../../../src/features/terminal/presentation/terminal.routes.ts";
 import * as pty from "../../../src/features/terminal/presentation/pty-resize.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 /** Wartet, bis die Bedingung steht — ohne feste Pausen. */

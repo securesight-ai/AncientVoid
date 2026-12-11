@@ -16,7 +16,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createLoopConnector } from "@ancientvoid/loop-securesight-factory";
 import { createHubApp } from "../src/app.ts";
 import { standIn } from "../../../e2e/support/stand-in.ts";
-import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../src/features/identity/infrastructure/tokens.ts";
 
 

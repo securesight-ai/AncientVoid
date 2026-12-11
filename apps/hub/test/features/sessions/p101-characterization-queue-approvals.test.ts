@@ -8,8 +8,8 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
-import { hubApprovals } from "../../../../../packages/core/test/support/approvals-hub.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
+import { hubApprovals } from "../../../../../apps/hub/test/support/approvals-hub.ts";
 
 /**
  * EPIC-P101 T101.17: Charakterisierung Warteschlange und Freigabe-Fluss

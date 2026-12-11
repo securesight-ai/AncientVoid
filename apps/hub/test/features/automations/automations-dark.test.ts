@@ -15,7 +15,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
 import { createHubAutomationService } from "../../../src/features/automations/presentation/automations-service.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 

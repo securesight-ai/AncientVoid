@@ -7,7 +7,7 @@ import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { sessionTitle } from "../../../src/features/sessions/domain/session-state.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 
 describe("session titles for the overview", () => {

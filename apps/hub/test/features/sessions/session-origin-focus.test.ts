@@ -7,7 +7,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 /** EPIC-P90 T90.2: Ursprung (immutable), Fokus-Anlässe und K7-Backfill aus dem Journal. */
 function answering() {

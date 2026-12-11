@@ -11,7 +11,7 @@ import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { assessByRules, Gatekeeper, GATEKEEPER_GRAMMAR, valueConfidence } from "../../../src/features/gatekeeper/index.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 interface Labelled {
   id: string;

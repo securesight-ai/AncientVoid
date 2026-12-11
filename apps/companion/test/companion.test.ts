@@ -12,7 +12,7 @@ import { createHubApp } from "../../hub/src/app.ts";
 import { Companion, HyprlandBackend, HyprlandInput, SwayBackend, WtypeInput, type FocusBackend, type FocusInfo, type InputBackend } from "../src/companion.ts";
 import { sendControl, serveControl } from "../src/control.ts";
 import { createDesktopFeature } from "../../hub/src/features/desktop/index.ts";
-import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../apps/hub/test/support/session-manager.ts";
 import { wireIdentity } from "../../hub/src/composition/identity.ts";
 import type { TokenServiceApi } from "../../hub/src/features/identity/application/api.ts";
 

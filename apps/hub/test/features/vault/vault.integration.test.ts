@@ -18,7 +18,7 @@ import {
   SqliteVaultRootRepository,
   VaultFeatureConfigSchema,
 } from "../../../src/features/vault/index.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 describe("vault routes (integration, EPIC-P49/P101)", () => {

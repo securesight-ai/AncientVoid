@@ -13,7 +13,7 @@ import { HubDatabase } from "../../../src/composition/db.ts";
 import { WorktreeManager } from "../../../src/features/workspace/infrastructure/worktree.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
-import { createSessionManager, buildSessionSummary } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager, buildSessionSummary } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 const execFileAsync = promisify(execFile);
 

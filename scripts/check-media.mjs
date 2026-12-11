@@ -24,7 +24,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 /** Test-Fixtures dürfen Medienartiges halten (Medienanalyse-Tests brauchen
  * echtes Videomaterial) — veröffentlicht wird davon nichts. */
-const TEST_FIXTURE_DIRS = ["packages/core/test/fixtures/", "e2e/fixtures/", "e2e/live/fixtures/"];
+const TEST_FIXTURE_DIRS = ["apps/hub/test/fixtures/", "e2e/fixtures/", "e2e/live/fixtures/"];
 /** Erlaubte Bild-Endungen (alles andere Medienartige ist rot). */
 const IMAGE_EXTS = ["png", "webp", "jpg", "jpeg", "svg"];
 /** Medienartige Typen, die im Repo nichts verloren haben — außer in
@@ -37,7 +37,7 @@ export const ALLOWED_MEDIA_DIRS = [
   "apps/pwa/public/", // Produktassets der PWA (Icons, Nyx)
   "docs/assets/", // Bestand: alte Doku-Grafiken (vor EPIC-P62)
   "docs/mockups/",
-  "packages/core/test/fixtures/",
+  "apps/hub/test/fixtures/",
   "e2e/fixtures/",
   "e2e/live/fixtures/",
 ];

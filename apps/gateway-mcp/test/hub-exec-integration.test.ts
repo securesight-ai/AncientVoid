@@ -15,7 +15,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "@ancientvoid/hub";
 import { buildGatewayServer } from "../src/server.ts";
-import { createSessionManager } from "../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../apps/hub/test/support/session-manager.ts";
 
 
 /**

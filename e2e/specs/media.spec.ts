@@ -8,7 +8,7 @@ import { freePort } from "../support/ports.ts";
  * whisper-server (`/inference`, verbose_json) and the local model
  * (`/v1/chat/completions`); ffmpeg, ffprobe and tesseract are real.
  */
-const video = fileURLToPath(new URL("../../packages/core/test/fixtures/media/slides.mp4", import.meta.url));
+const video = fileURLToPath(new URL("../../apps/hub/test/fixtures/media/slides.mp4", import.meta.url));
 const port = await freePort();
 let server: Server;
 const seen: string[] = [];

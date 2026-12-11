@@ -11,7 +11,7 @@ import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { wireIdentity, wireWebAuthn } from "../../../src/composition/identity.ts";
 
 /** Hub mit bisheriger Einzeladresse (`http://localhost`) und einem zweiten Zugangsweg. */

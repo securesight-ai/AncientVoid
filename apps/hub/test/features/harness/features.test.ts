@@ -8,7 +8,7 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { refuseSpec, refuseSteer } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 describe("ADR-0018: the server refuses what a harness can't do", () => {
   it("names the reason for model, agent, follow-up and park", () => {

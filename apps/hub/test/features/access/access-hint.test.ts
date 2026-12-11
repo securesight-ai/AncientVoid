@@ -9,7 +9,7 @@ import { accessHint, shellWord } from "../../../src/features/access/domain/acces
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 it("nennt Datei, Namen und Aufruf, nie einen Wert (EPIC-P97 T97.5)", () => {
   const state = { path: "/ein pfad/secrets.env", names: [] as string[], problems: [], readAt: null, agentsCanRead: true };

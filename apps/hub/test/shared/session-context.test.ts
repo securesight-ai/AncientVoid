@@ -18,7 +18,7 @@ import {
   sessionContextFrom,
 } from "../../src/shared/session/index.ts";
 import { createRouteContext } from "../../src/route-context.ts";
-import { createSessionManager } from "../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../src/features/identity/infrastructure/tokens.ts";
 import { wireDiagnostics } from "../../src/composition/diagnostics.ts";
 

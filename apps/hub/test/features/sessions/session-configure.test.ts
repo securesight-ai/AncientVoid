@@ -8,7 +8,7 @@ import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { refuseSpec, refuseSteer } from "@ancientvoid/contracts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 /** ADR-0033: Modus und Modell einer Session wählen und wechseln. */
 describe("ADR-0033 feature gate", () => {

@@ -89,7 +89,7 @@ test.describe("Live-Hub (nur lesend)", () => {
   test("Videoanalyse: Datei → whisper.cpp + Szenenbilder + OCR → Ergebnis; Job wird danach gelöscht (P10.5)", async () => {
     const info = await api<{ available: boolean; stt: boolean; summary: boolean }>("/api/media");
     test.skip(!info.available, "ffmpeg fehlt");
-    const video = readFileSync(new URL("../../packages/core/test/fixtures/media/slides.mp4", import.meta.url));
+    const video = readFileSync(new URL("../../apps/hub/test/fixtures/media/slides.mp4", import.meta.url));
     const up = await fetch(`${url}/api/media/upload?language=de`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "video/mp4", "x-filename": "live-smoke.mp4" }, body: video });
     expect(up.status).toBe(201);
     const job = (await up.json()) as { id: string };
