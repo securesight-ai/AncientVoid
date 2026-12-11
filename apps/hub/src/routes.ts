@@ -59,7 +59,15 @@ export function registerRoutes(
     webauthnRoutes: ctx.webauthnRoutes,
     webauthn: deps.webauthn,
   });
-  registerApprovalsRoutes(app, ctx);
+  registerApprovalsRoutes(app, {
+    approvals: deps.approvals,
+    tokens: deps.tokens,
+    sessions,
+    callerLabel: ctx.callerLabel,
+    webauthnRoutes: ctx.webauthnRoutes,
+    knowledge: ctx.knowledge,
+    scan: ctx.scan,
+  });
   registerSearchRoutes(app, ctx);
   registerCodeRoutes(app, ctx);
   registerEntireRoutes(app, { dataDir: deps.dataDir, projectRoots: ctx.projectRoots, sessions }, workspace.isProjectPathAllowed);
