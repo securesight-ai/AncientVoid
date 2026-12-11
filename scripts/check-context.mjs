@@ -18,7 +18,7 @@ export const LINE_BUDGETS = [
   { glob: "AGENTS.md", limit: 200 },
   { glob: "CONTRIBUTING.md", limit: 200 },
   { glob: "README.md", limit: 300 },
-  { glob: "epics/README.md", limit: 495 }, // +10 am 2026-12-04: P104-Epoche (Medien-Hub); +10 am 2026-12-03: P101-Epoche (Architektur-Refactoring); +10 am 2026-12-03: P100-Epoche (Session-Nebenstatus); +10 am 2026-12-01: P96-Epoche (Dark Fabric); +10 am 2026-12-01: P98-Epoche (EARS-Störfall-Kriterien aus dem Premortem); +10 am 2026-11-30: P93-Epoche (ARTEX-Backend); +10 am 2026-11-27: P90-Epoche (Namen/Scroll/Enhancer-Beleg); +10 am 2026-11-27: P87–P89-Epoche (Messserie, Routing, Router-Modell); +10 am 2026-11-20: P75-Epoche (Sprachausgabe); +15 am 2026-11-24: P82-Epoche (Audit-Räumen); +15 am 2026-11-25: P85-Epoche (Links/Bildvorschau)
+  { glob: "epics/README.md", limit: 505 }, // +10 am 2026-12-11: P112-Epoche (Architektur auf Note 1); +10 am 2026-12-04: P104-Epoche (Medien-Hub); +10 am 2026-12-03: P101-Epoche (Architektur-Refactoring); +10 am 2026-12-03: P100-Epoche (Session-Nebenstatus); +10 am 2026-12-01: P96-Epoche (Dark Fabric); +10 am 2026-12-01: P98-Epoche (EARS-Störfall-Kriterien aus dem Premortem); +10 am 2026-11-30: P93-Epoche (ARTEX-Backend); +10 am 2026-11-27: P90-Epoche (Namen/Scroll/Enhancer-Beleg); +10 am 2026-11-27: P87–P89-Epoche (Messserie, Routing, Router-Modell); +10 am 2026-11-20: P75-Epoche (Sprachausgabe); +15 am 2026-11-24: P82-Epoche (Audit-Räumen); +15 am 2026-11-25: P85-Epoche (Links/Bildvorschau)
   { glob: ".claude/skills/README.md", limit: 120 },
   { glob: ".claude/skills/*/SKILL.md", limit: 250 },
   { glob: ".claude/agents/*.md", limit: 150 },
