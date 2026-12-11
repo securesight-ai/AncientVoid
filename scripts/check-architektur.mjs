@@ -280,6 +280,42 @@ export function legacyStructureImporters(tree) {
   return entries.sort(byText);
 }
 
+const PWA_APP = `${PWA_SRC}/app`;
+const DENSE_IMPORT_RE = /^import\s+(?:type\s+)?\{([^}]+)\}/;
+
+/**
+ * T112.7 — Konfliktschutz: in `apps/pwa/src/app/*.tsx` keine Importzeile
+ * mit mehr als drei Namen in `{…}`.
+ * @returns {{ path: string, line: number, count: number }[]}
+ */
+export function densePwaAppImportLines(tree) {
+  /** @type {{ path: string, line: number, count: number }[]} */
+  const hits = [];
+  for (const p of tree.paths) {
+    if (!p.startsWith(`${PWA_APP}/`) || !p.endsWith(".tsx")) continue;
+    // nur direkt unter app/, keine Unterordner
+    const rest = p.slice(PWA_APP.length + 1);
+    if (rest.includes("/")) continue;
+    let text;
+    try {
+      text = tree.text(p);
+    } catch {
+      continue;
+    }
+    const lines = text.split("\n");
+    for (let i = 0; i < lines.length; i += 1) {
+      const m = DENSE_IMPORT_RE.exec(lines[i]);
+      if (!m) continue;
+      const count = m[1]
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean).length;
+      if (count > 3) hits.push({ path: p, line: i + 1, count });
+    }
+  }
+  return hits;
+}
+
 function parseJson(tree, path, fallback) {
   if (!tree.has(path)) return fallback;
   try {
@@ -1075,7 +1111,12 @@ export function run(argv = process.argv.slice(2), { tree, baseTree } = {}) {
   }
 
   if (args.mode === "note-1") {
-    const problems = note1Problems(metrics);
+    const problems = [
+      ...note1Problems(metrics),
+      ...densePwaAppImportLines(current).map(
+        (h) => `import-konflikt: ${h.path}:${h.line} hat ${h.count} Namen (>3)`,
+      ),
+    ];
     if (args.json) console.log(JSON.stringify({ ok: problems.length === 0, problems, metrics: metricsForJson(metrics) }, null, 2));
     else if (problems.length === 0) console.log(`${NAME}: note-1 OK`);
     else {
@@ -1093,7 +1134,12 @@ export function run(argv = process.argv.slice(2), { tree, baseTree } = {}) {
     console.error(`${NAME}: Basis ${args.ref} nicht lesbar: ${err instanceof Error ? err.message : err}`);
     return 2;
   }
-  const problems = ratchetProblems(metrics, base);
+  const problems = [
+    ...ratchetProblems(metrics, base),
+    ...densePwaAppImportLines(current).map(
+      (h) => `import-konflikt: ${h.path}:${h.line} hat ${h.count} Namen (>3)`,
+    ),
+  ];
   if (args.json) {
     console.log(JSON.stringify({ ok: problems.length === 0, ref: args.ref, problems, metrics: metricsForJson(metrics) }, null, 2));
   } else if (problems.length === 0) console.log(`${NAME}: OK (≤ ${args.ref})`);

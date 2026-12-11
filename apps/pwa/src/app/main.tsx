@@ -2,22 +2,55 @@ import { fmtDateTime } from "../shared/i18n/format.ts";
 import { SecretHoldDialog } from "../features/access/SecretHoldDialog.tsx";
 import { loadFilter } from "../features/session/event-filter.ts";
 import { wirePwaFrame } from "./wire-frame.ts";
-import { contentHash, warVorwaertsSchritt } from "./workspace/content.ts";
-import { onWorkspaceOpen, openWorkspaceContent } from "./workspace/open-content.ts";
+import {
+  contentHash,
+  warVorwaertsSchritt,
+} from "./workspace/content.ts";
+import {
+  onWorkspaceOpen,
+  openWorkspaceContent,
+} from "./workspace/open-content.ts";
 import { onLayerOpen } from "../shared/layers.ts";
 import { subscribeFreshness } from "../shared/session/freshness.ts";
 import { subscribeRestoreLayout } from "../features/settings/layout-restore.ts";
-import { peekView, popEntry, popView, rememberView } from "../shared/nav-history.ts";
+import {
+  peekView,
+  popEntry,
+  popView,
+  rememberView,
+} from "../shared/nav-history.ts";
 import { initPresentation } from "../features/settings/presets.ts";
 import { TooltipLayer } from "../shared/Tooltip.tsx";
 import { render } from "preact";
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "preact/hooks";
 import { App } from "./App.tsx";
 import { SessionTail } from "../features/session/SessionTail.tsx";
-import { getToken, isAuthError, setToken, hubApi, hostApi, remoteHost, setSelfHostId, type SessionRecord } from "../shared/api.ts";
+import {
+  getToken,
+  isAuthError,
+  setToken,
+  hubApi,
+  hostApi,
+  remoteHost,
+  setSelfHostId,
+  type SessionRecord,
+} from "../shared/api.ts";
 import { resyncPush } from "../shared/push.ts";
 import { CommandBar } from "../features/commands/CommandBar.tsx";
-import { pageHash, parseAppHash, redirectLegacyRunHash, redirectLegacyStatHash, sessionHash, type CodeTarget, type TailTab } from "./route.ts";
+import {
+  pageHash,
+  parseAppHash,
+  redirectLegacyRunHash,
+  redirectLegacyStatHash,
+  sessionHash,
+  type CodeTarget,
+  type TailTab,
+} from "./route.ts";
 import { AttachmentRouteView } from "../features/attachments/Attachments.tsx";
 import { registerShortcut } from "../shared/shortcuts/registry.ts";
 import { CheatSheet } from "../shared/shortcuts/CheatSheet.tsx";
@@ -28,14 +61,40 @@ import { copyIntoShelf } from "../shared/clipboard-copy.ts";
 import { openClipboardShelf } from "../shared/clipboard-shelf.ts";
 
 wirePwaFrame({ copyText: (text) => copyIntoShelf(text, "text") });
-import { classifyGateError, gateMessage, lastHubContact, noteHubContact } from "./token-gate.ts";
-import { applyTheme, getTheme } from "./theme.ts";
-import { t, applyLanguage } from "../shared/i18n/index.ts";
+import {
+  classifyGateError,
+  gateMessage,
+  lastHubContact,
+  noteHubContact,
+} from "./token-gate.ts";
+import {
+  applyTheme,
+  getTheme,
+} from "./theme.ts";
+import {
+  t,
+  applyLanguage,
+} from "../shared/i18n/index.ts";
 import { initAppearance } from "./appearance.ts";
-import { applyPinchZoom, pinchZoomAllowed } from "./zoom.ts";
-import { applyCtxMotion, applyScale, ctxMotionOn, getScale, installScaleShortcuts } from "./ui-scale.ts";
-import { applyDepth3d, depth3dOn } from "./depth3d.ts";
-import { captureShareTarget, storeShareInbox } from "./share-inbox.ts";
+import {
+  applyPinchZoom,
+  pinchZoomAllowed,
+} from "./zoom.ts";
+import {
+  applyCtxMotion,
+  applyScale,
+  ctxMotionOn,
+  getScale,
+  installScaleShortcuts,
+} from "./ui-scale.ts";
+import {
+  applyDepth3d,
+  depth3dOn,
+} from "./depth3d.ts";
+import {
+  captureShareTarget,
+  storeShareInbox,
+} from "./share-inbox.ts";
 import { NotificationCenter } from "../features/notifications/Notifications.tsx";
 import { TileWorkspace } from "./workspace/TileWorkspace.tsx";
 import { PhoneWindowStage } from "./windows/PhoneWindows.tsx";
@@ -48,9 +107,33 @@ import { DeviceLayer } from "../features/devices/DeviceLayer.tsx";
 import { RestoreBar } from "./windows/RestoreBar.tsx";
 import { PopoutShell } from "./windows/PopoutShell.tsx";
 import type { DropPoint } from "./windows/drag.ts";
-import { focusWindowFor, isPopoutWindow, onWindowMessage, openPopout, startWindowHub } from "./windows/windows.ts";
-import { detachTile, focusOpenSession, focusTile, forgetDetached, isLayoutFixed, openAdditionalTile, openInNewTile, parseWorkspace, reattach, restoreTile, serializeWorkspace, visibleTiles, type TileRef, type Workspace } from "./workspace/tiles.ts";
-import { targetKey, tileWindowTarget } from "./windows/protocol.ts";
+import {
+  focusWindowFor,
+  isPopoutWindow,
+  onWindowMessage,
+  openPopout,
+  startWindowHub,
+} from "./windows/windows.ts";
+import {
+  detachTile,
+  focusOpenSession,
+  focusTile,
+  forgetDetached,
+  isLayoutFixed,
+  openAdditionalTile,
+  openInNewTile,
+  parseWorkspace,
+  reattach,
+  restoreTile,
+  serializeWorkspace,
+  visibleTiles,
+  type TileRef,
+  type Workspace,
+} from "./workspace/tiles.ts";
+import {
+  targetKey,
+  tileWindowTarget,
+} from "./windows/protocol.ts";
 import { NewSessionModal } from "../features/new-session/NewSessionModal.tsx";
 import { NyxFab } from "../features/stt/NyxFab.tsx";
 import type { Page } from "./Dock.tsx";
