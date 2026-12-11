@@ -8,13 +8,12 @@ import { wireScan } from "./scan.ts";
 import { wireDesktop } from "./desktop.ts";
 import { wireTranscriptSearch } from "./search.ts";
 import { wireMedia } from "./media.ts";
-import { wireGatekeeper } from "./gatekeeper.ts";
+import { wireAssistantModel, wireGatekeeper } from "./gatekeeper.ts";
 import { wireAccessFile, wireAccessWatch } from "./access.ts";
 import { wireSwarm } from "./swarm.ts";
 import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
 import { wireMemoryWatch } from "./observability.ts";
 import { chmodSync, mkdirSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { homedir, hostname } from "node:os";
 import { compactionSettingsKey, toHostId } from "@ancientvoid/contracts";
 import { wireMainSyncScheduler } from "./main-sync.ts";
@@ -55,8 +54,7 @@ import { ExternalJobsService } from "../features/automations/presentation/extern
 import { wireHostMetricsService } from "./hostmetrics.ts";
 import { wireInferencePforte, wireInferenceTracker } from "./inference.ts";
 import { wirePlayer } from "./player.ts";
-import { wireDarkFactory } from "./dark-factory.ts";
-import { DarkTriggers } from "../features/dark-factory/application/triggers.ts";
+import { wireDarkFactory, wireDarkTriggers } from "./dark-factory.ts";
 import { wireDiagnostics } from "./diagnostics.ts";
 import { wireAttachments } from "./attachments.ts";
 
@@ -193,9 +191,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   const gk = config.gatekeeper;
   // EPIC-P106 T106.74: Schlüssel-I/O und Modellbindung liegen in composition/gatekeeper.ts.
   const gatekeeper = await wireGatekeeper({ config: gk, pforte: config.inference?.gate ? inferenzPforte : null, logger });
-  const assistantCfg = config.assistant.model ?? gk.model;
-  const assistantKey = assistantCfg?.apiKeyFile ? (await readFile(resolve(assistantCfg.apiKeyFile.replace(/^~(?=\/)/, homedir())), "utf8").catch(() => "")).split("\n")[0]?.trim() : undefined;
-  const assistantModel = assistantCfg ? { url: assistantCfg.url, model: assistantCfg.model, ...(assistantKey ? { apiKey: assistantKey } : {}), ...(config.inference?.gate ? { pforte: inferenzPforte } : {}) } : undefined;
+  const assistantModel = await wireAssistantModel({ assistant: config.assistant.model ?? gk.model, pforte: config.inference?.gate ? inferenzPforte : null });
   const push = wirePush({ db, settings, options: { hostId: config.hostId ?? toHostId(hostname()), subject: config.push.subject } });
   const tessdataDir = config.ocr.tessdataDir ? resolve(config.ocr.tessdataDir) : undefined;
   const attachments = wireAttachments({ db, dataDir: resolve(dataDir, "attachments"), extractOptions: () => ({ gemini: settings.gemini(), ...(tessdataDir ? { tessdataDir } : {}) }) });
@@ -282,16 +278,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     log: (line) => logger.info(`automations: ${line}`),
   });
 
-  // EPIC-P91 T91.4: „Bug angelegt“ und „Pflicht-Check rot auf main“.
-  const darkTriggers = new DarkTriggers({
-    root: resolve(dataDir, "dark"),
-    subscriptions: () => automations.eventSubscriptions(),
-    settings: () => darkFactory.settings(),
-    allowsProject: (project) => darkFactory.allowsProject(project),
-    busy: (project) => darkFactory.busy(project),
-    fire: async (id, event) => void (await automations.fireEvent(id, event)),
-    log: (line) => logger.info(`dark factory: ${line}`),
-  });
+  const darkTriggers = wireDarkTriggers({ dataDir, darkFactory, automations, logger });
 
   // EPIC-P73 (ADR-0094): Issue-Session-Bridge — outbound, Label als Freigabe-
   // Gate. Die Bindung liegt seit T106.21 in composition/issues.ts.
