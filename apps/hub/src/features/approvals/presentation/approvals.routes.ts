@@ -1,13 +1,56 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { extractToken } from "../../../platform/auth.ts";
-import { DecideApprovalInput, ApprovalStatus, actorKind, displayAnswerable, displayAnswersValid } from "@ancientvoid/contracts";
+import { DecideApprovalInput, ApprovalStatus, actorKind, displayAnswerable, displayAnswersValid, type SecretHoldReport } from "@ancientvoid/contracts";
 import { z } from "zod";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
-import type { RouteContext } from "../../../route-context.ts";
+import type { ApprovalsApi } from "../application/api.ts";
 
-/** Approval queue and decisions, signed or by passkey (ADR-0007, ADR-0019). */
-export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { deps, sessions, callerLabel, webauthnRoutes } = ctx;
+/**
+ * Approval queue and decisions, signed or by passkey (ADR-0007, ADR-0019).
+ * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
+ */
+export interface ApprovalsRouteDeps {
+  approvals: ApprovalsApi | undefined;
+  tokens: {
+    identify(token: string): { label: string; capabilities: string[] } | null;
+  };
+  sessions: {
+    operation(id: string): { kind: string; state: string; outcome?: unknown; payload?: unknown } | undefined;
+    secretHold(input: unknown): SecretHoldReport | null;
+    answerToolQuestion(id: string, answers: Record<string, string>): boolean;
+    recordApprovalDecision(
+      sessionId: string,
+      approvalId: string,
+      action: string,
+      status: "approved" | "rejected",
+      decidedByLabel: string,
+    ): Promise<void>;
+    applyApproved(approvalId: string, decidedByLabel?: string): Promise<unknown>;
+    applyApprovedBudgetTopUp(approvalId: string, decidedByLabel?: string): Promise<unknown>;
+  };
+  callerLabel: (req: FastifyRequest) => string | null;
+  webauthnRoutes: {
+    relyingParty(req: FastifyRequest): { rpId: string; origin: string } | null;
+    assertOptions(
+      deviceLabel: string,
+      rp: { rpId: string; origin: string },
+    ): Promise<{ ok: true; options: unknown } | { ok: false; detail: string }>;
+    assertVerify(
+      deviceLabel: string,
+      rp: { rpId: string; origin: string },
+      response: never,
+    ): Promise<{ ok: true; fingerprint: string } | { ok: false; detail: string }>;
+  } | null;
+  knowledge: {
+    applyApprovedAdd(approvalId: string): Promise<{ ok: boolean; detail?: string }>;
+  } | null;
+  scan: {
+    applyApprovedScan(approvalId: string): Promise<{ ok: boolean; detail?: string }>;
+  } | undefined;
+}
+
+export function registerApprovalsRoutes(app: FastifyInstance, ctx: ApprovalsRouteDeps): void {
+  const { approvals, tokens, sessions, callerLabel, webauthnRoutes, knowledge, scan } = ctx;
 
   /** Die Fragen einer Provider-Rückfrage, wie der Agent sie gestellt hat. */
   const questionsOf = (id: string): unknown => {
@@ -19,16 +62,16 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
   // an ApprovalService yet doesn't get these routes — a real 501, not a
   // silently missing feature the PWA would otherwise 404 into.
   app.get("/api/approvals", async (req, reply) => {
-    if (!deps.approvals) return reply.code(501).send({ error: "approval queue not configured" });
+    if (!approvals) return reply.code(501).send({ error: "approval queue not configured" });
     const q = req.query as { status?: string };
     const status = ApprovalStatus.safeParse(q.status);
     // ADR-0066: ein Display erfährt je Anfrage, ob es sie beantworten darf — damit
     // sein Companion die Policy nicht nachbaut. Andere Akteure bekommen das Feld nicht.
     const rawToken = extractToken(req);
-    const caller = rawToken ? deps.tokens.identify(rawToken) : null;
+    const caller = rawToken ? tokens.identify(rawToken) : null;
     const forDisplay = caller !== null && actorKind(caller.label) === "display";
     // T7.3: what the decision released, and what became of it.
-    return deps.approvals.list(status.success ? status.data : undefined).map((base) => {
+    return approvals.list(status.success ? status.data : undefined).map((base) => {
       const r = forDisplay ? { ...base, displayAnswerable: displayAnswerable(base, questionsOf(base.id), caller.capabilities) } : base;
       const op = sessions.operation(r.id);
       if (!op) return r;
@@ -47,15 +90,15 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
   });
 
   app.get("/api/approvals/:id", async (req, reply) => {
-    if (!deps.approvals) return reply.code(501).send({ error: "approval queue not configured" });
+    if (!approvals) return reply.code(501).send({ error: "approval queue not configured" });
     const { id } = req.params as { id: string };
-    const found = deps.approvals.get(id);
+    const found = approvals.get(id);
     if (!found) return reply.code(404).send({ error: "unknown approval" });
     return found;
   });
 
   app.post("/api/approvals/:id/decide", async (req, reply) => {
-    if (!deps.approvals) return reply.code(501).send({ error: "approval queue not configured" });
+    if (!approvals) return reply.code(501).send({ error: "approval queue not configured" });
     const { id } = req.params as { id: string };
     const parsed = DecideApprovalInput.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid decision" });
@@ -65,10 +108,10 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
     // "sign" a decision without the credential authHook already required.
     const rawToken = extractToken(req);
     if (!rawToken) return reply.code(401).send({ error: "missing device token" });
-    const identity = deps.tokens.identify(rawToken);
+    const identity = tokens.identify(rawToken);
     if (!identity) return reply.code(401).send({ error: "invalid device token" });
     // T7.2: a provider question needs its answer before it can be released.
-    const pendingRequest = deps.approvals.get(id);
+    const pendingRequest = approvals.get(id);
     // ADR-0048: a display decides `write` approvals without a reason — a
     // `destructive` one (biometrics) or one that needs words stays on the phone.
     if (actorKind(identity.label) === "display") {
@@ -93,7 +136,7 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
       if (held) return sendHold(reply, held);
       if (!sessions.answerToolQuestion(id, answers)) return reply.code(422).send({ ok: false, detail: "Rückfrage ist nicht mehr offen." });
     }
-    const result = deps.approvals.decide(id, parsed.data.decision, rawToken, identity.label, parsed.data.reason);
+    const result = approvals.decide(id, parsed.data.decision, rawToken, identity.label, parsed.data.reason);
     if (!result.ok) return reply.code(422).send(result);
     // T2.8: every genuine decision (approved OR rejected) is recorded
     // onto the session's own tail, not just the separate approvals table
@@ -105,7 +148,7 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
         req.log.error({ err }, "recordApprovalDecision failed after a real decision");
       });
     // T101.19: steer.prompt läuft über approvals.onDecision → composition/sessions.ts.
-    await deps.approvals.drainDecisionEffects().catch((err) => {
+    await approvals.drainDecisionEffects().catch((err) => {
       req.log.error({ err }, "approval decision effects failed");
     });
     // T2.4/T2.7's ADR-0007: budget top-up and agent actions still apply here.
@@ -121,16 +164,16 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
       });
     } else if (result.request!.status === "approved" && result.request!.action === "knowledge.add") {
       // T74.6 (EPIC-P74): die freigegebene Wissens-Notiz — einmalig, über dieselbe
-      // Service-Instanz, die den Antrag angelegt hat (RouteContext.knowledge).
-      const ack = await ctx.knowledge?.applyApprovedAdd(result.request!.id).catch((err) => {
+      // Service-Instanz, die den Antrag angelegt hat (knowledge).
+      const ack = await knowledge?.applyApprovedAdd(result.request!.id).catch((err) => {
         req.log.error({ err }, "applyApprovedAdd failed after a real approval");
         return { ok: false, detail: "Ausführung gescheitert (siehe Status der Quelle)" };
       });
       if (ack && !ack.ok) req.log.warn({ detail: ack.detail }, "approved knowledge.add did not run");
     } else if (result.request!.status === "approved" && result.request!.action === "scan.run") {
       // EPIC-P80 (ADR-0118): der freigegebene Scan — einmalig, über dieselbe
-      // Service-Instanz, die den Antrag angelegt hat (RouteContext.scan).
-      const ack = await ctx.scan?.applyApprovedScan(result.request!.id).catch((err) => {
+      // Service-Instanz, die den Antrag angelegt hat (scan).
+      const ack = await scan?.applyApprovedScan(result.request!.id).catch((err) => {
         req.log.error({ err }, "applyApprovedScan failed after a real approval");
         return { ok: false, detail: "Ausführung gescheitert (siehe Job-Liste)" };
       });
@@ -157,7 +200,7 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
   });
 
   app.post("/api/approvals/:id/webauthn/decide", async (req, reply) => {
-    if (!webauthnRoutes || !deps.approvals) return reply.code(501).send({ error: "webauthn/approvals not configured" });
+    if (!webauthnRoutes || !approvals) return reply.code(501).send({ error: "webauthn/approvals not configured" });
     const label = callerLabel(req);
     if (!label) return reply.code(401).send({ error: "invalid device token" });
     const rp = webauthnRoutes.relyingParty(req);
@@ -167,7 +210,7 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: RouteContext)
     if (!parsed.success) return reply.code(400).send({ error: "invalid biometric decision body" });
     const verified = await webauthnRoutes.assertVerify(label, rp, parsed.data.response as never);
     if (!verified.ok) return reply.code(422).send(verified);
-    const result = deps.approvals.decideBiometric(id, parsed.data.decision, verified.fingerprint, label, parsed.data.reason);
+    const result = approvals.decideBiometric(id, parsed.data.decision, verified.fingerprint, label, parsed.data.reason);
     if (!result.ok) return reply.code(422).send(result);
     // T2.8: same audit requirement as the write-class decide route above —
     // a destructive decision (approved or rejected) belongs on the
