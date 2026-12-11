@@ -30,13 +30,16 @@ bezahlt sind. Kein Workflow; eine Referenz, die andere Skills anwenden.
 - ❌ Hard-coded Session-/Event-Limits außerhalb der Contracts-Konstanten
   (`MAX_EVENT_PAYLOAD_BYTES` etc.).
 - ✅ Struktur nach [ADR-0146](../../../docs/adr/0146-feature-schichten-architektur.md)
-  (ADR-0146): Code nach Feature in
+  und Zielstruktur [EPIC-P112](../../../epics/EPIC-P112-architektur-note-1.md) §3.4:
+  Code nach Feature in
   `apps/hub|pwa/src/features/<f>/{domain,application,infrastructure,presentation}/`;
+  Hub oben nur `main.ts`/`index.ts`/`composition/`/`features/`/`shared/`;
   öffentlich nur `index.ts` / application-API; Verdrahtung nur in
   `composition/` bzw. `app/`. `shared/` nur Allowlist — nie neue Dateien
   dort, nie Allowlist/Grenzregeln lockern. How-to:
   [`docs/howto-feature-anlegen.md`](../../../docs/howto-feature-anlegen.md).
-  `check:arch` / `check:di` / `check:feature-cycles` müssen grün bleiben.
+  `check:arch` / `check:di` / `check:feature-cycles` / `check:architektur`
+  müssen grün bleiben.
 - ❌ Dateien über `max-lines` wachsen lassen (400 `.ts` / 300 `.tsx`;
   Composition ≤ 150, `main.ts` ≤ 200): vorher nach Schicht/Verantwortung teilen.
 
@@ -86,7 +89,9 @@ Anti-Pattern.
 Zwischen Features keine Importe. Frontend: Routen + Callbacks aus `app/`.
 Backend: Port beim Verbraucher, Bindung in `composition/<f>.ts`.
 `create<F>Feature(deps)` — ein Parameter, Pflichtfelder; keine
-Nachinjektion. Erklärung: [`docs/architecture.md`](../../../docs/architecture.md).
+Nachinjektion. Messlatte N1–N18 und Note 1:
+[`EPIC-P112`](../../../epics/EPIC-P112-architektur-note-1.md).
+Erklärung: [`docs/architecture.md`](../../../docs/architecture.md).
 
 ### Modultiefe — wann eine Naht ihren Platz verdient
 

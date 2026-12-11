@@ -2,13 +2,15 @@
 
 **Art:** erklaerung
 
-Stand: 2026-12-10. Zielbild und Durchsetzung:
+Stand: 2026-12-12. Zielbild und Durchsetzung:
 [ADR-0146](adr/0146-feature-schichten-architektur.md) (Feature-Schichten,
 akzeptiert; ersetzt [ADR-0020](adr/0020-modular-monolith-structure.md)).
 Umbau: [EPIC-P101](../epics/EPIC-P101-architektur-feature-schichten.md), Backend aus
 `packages/core` (seit T106.67 gelöscht): [EPIC-P106](../epics/EPIC-P106-backend-umzug-aus-core.md).
+Rest zur Note 1 (Zielstruktur §3.4, Messlatte N1–N18, `check:architektur`):
+[EPIC-P112](../epics/EPIC-P112-architektur-note-1.md).
 Feature anlegen: [`howto-feature-anlegen.md`](howto-feature-anlegen.md).
-Abweichungen = ADR-Pflicht. Messlatten K1–K10: PRD §9.
+Abweichungen = ADR-Pflicht. Messlatten K1–K10: PRD §9; Architektur-Note: N1–N18.
 
 ## Topologie
 
@@ -30,7 +32,7 @@ Lint-Grenzregeln). Leere Schichten entfallen.
 
 ```
 apps/hub/src/                         Backend (Name bleibt: Betriebspfade)
-  main.ts                             nur wire…(), startAll, stopAll
+  main.ts · index.ts                  Einstieg; Paket-Tür
   composition/<feature>.ts            bindet Ports (≤ 150 Z.)
   composition/disabled/               laute Null-Objekte (nie stilles No-op)
   features/<feature>/
@@ -40,6 +42,7 @@ apps/hub/src/                         Backend (Name bleibt: Betriebspfade)
     presentation/                     HTTP, WS, hubctl-Befehle
     config.ts · index.ts              Schema; öffentlich nur application-API
   shared/                             nur .shared-allowlist.json (logging, session)
+  # kein platform/, modules/, route-context.ts (P112 §3.4 / N8)
 apps/pwa/src/
   app/                                Shell, Router, Fenster — Composition
   features/<feature>/                 dieselben vier Schichten + i18n.ts
