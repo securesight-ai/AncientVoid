@@ -35,5 +35,5 @@ export function wireDevices(input: { service: DeviceService | undefined }): Devi
   return createDevicesFeature({ service: input.service ?? null });
 }
 
-/** Für HubAppDeps: app.ts holt Feature-Typen nur über die Composition (D3). */
+/** Für HubAppDeps: HubAppDeps holt Feature-Typen nur über die Composition (D3). */
 export type { DeviceService };

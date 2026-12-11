@@ -12,7 +12,7 @@ import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { KnowledgeService } from "../../../src/features/knowledge/application/knowledge.service.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
-import { createHubApp } from "../../../src/app.ts";
+import { createHubApp } from "../../../src/composition/app.ts";
 import { createFakeFacade } from "./fake-facade.ts";
 import { createSessionManager, testSessionCollaborators } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";

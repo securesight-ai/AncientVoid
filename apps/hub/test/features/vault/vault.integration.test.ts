@@ -10,7 +10,7 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { SettingsStore } from "../../../src/platform/settings-store.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createHubApp } from "../../../src/app.ts";
+import { createHubApp } from "../../../src/composition/app.ts";
 
 import {
   createVaultFeature,

@@ -128,12 +128,12 @@ describe("P101 arch rules (T101.3)", () => {
     }
   });
 
-  it("D3: nur die Einstiegspunkte (main.ts, app.ts, hubctl cli.ts) importieren composition/", () => {
+  it("D3: nur die Einstiegspunkte (main.ts, index.ts, hubctl cli.ts) importieren composition/", () => {
     const report = cruiseFixtures();
     const d3 = (report.summary?.violations ?? [])
       .filter((v) => v.rule.name === "composition-nur-aus-main")
       .map((v) => v.from.replace(/^.*test\/fixtures\/arch\//, ""));
-    expect(d3).not.toContain("apps/hub/src/app.ts");
+    expect(d3).not.toContain("apps/hub/src/index.ts");
     expect(d3).not.toContain("apps/hubctl/src/cli.ts");
     expect(d3).not.toContain("apps/hub/src/main.ts");
     expect(d3).toContain("apps/hub/src/other/compose-bad.ts");

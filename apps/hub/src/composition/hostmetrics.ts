@@ -74,5 +74,5 @@ export function wireHostMetrics(input: {
   });
 }
 
-/** Für HubAppDeps: app.ts holt Feature-Typen nur über die Composition (D3). */
+/** Für HubAppDeps: HubAppDeps holt Feature-Typen nur über die Composition (D3). */
 export type { HostMetricsService };

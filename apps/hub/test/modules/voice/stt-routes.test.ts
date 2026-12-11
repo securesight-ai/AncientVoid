@@ -12,7 +12,7 @@ import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import WebSocket, { WebSocketServer } from "ws";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
-import { createHubApp } from "../../../src/app.ts";
+import { createHubApp } from "../../../src/composition/app.ts";
 import { projectVocabulary } from "../../../src/features/voice/presentation/stt.routes.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";

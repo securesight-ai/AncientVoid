@@ -1,3 +1,3 @@
 import { wireAlpha } from "./composition/alpha.ts";
-// Einstiegspunkt (createHubApp) — darf composition/ aufrufen (D3).
+// Öffentliche Tür — darf composition/ aufrufen (D3, P112 T112.12).
 export const createHubApp = () => wireAlpha();

@@ -8,7 +8,7 @@ import { EventStore } from "../../hub/src/features/sessions/infrastructure/event
 import { AdapterRegistry } from "../../hub/src/platform/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
-import { createHubApp } from "../../hub/src/app.ts";
+import { createHubApp } from "../../hub/src/composition/app.ts";
 import { Companion, HyprlandBackend, HyprlandInput, SwayBackend, WtypeInput, type FocusBackend, type FocusInfo, type InputBackend } from "../src/companion.ts";
 import { sendControl, serveControl } from "../src/control.ts";
 import { createDesktopFeature } from "../../hub/src/features/desktop/index.ts";

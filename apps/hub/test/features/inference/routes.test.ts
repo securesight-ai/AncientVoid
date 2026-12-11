@@ -10,7 +10,7 @@ import { createInferenceTracker, type InferenceTracker } from "../../../src/feat
 import { ProcessRunner } from "@ancientvoid/workers";
 import { InferenceSnapshot, InferenceSourceList } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
-import { createHubApp } from "../../../src/app.ts";
+import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
