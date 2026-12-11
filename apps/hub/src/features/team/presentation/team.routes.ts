@@ -1,6 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import type { RouteContext } from "../../../route-context.ts";
 import type { TeamPairingService } from "./team-pairing-service.ts";
 
 /**
@@ -11,10 +10,14 @@ import type { TeamPairingService } from "./team-pairing-service.ts";
  * `POST /api/teams/pairings/current/confirm` nimmt die Code-Eingabe der
  * eigenen Seite entgegen (A tippt Code B; B tippt Code A — B bestätigt über
  * `join/confirm`). Passkey-Fluss (WebAuthn) folgt mit der PWA-Ansicht V6.
+ *
+ * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
  */
-export function registerTeamPairingRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const pairing: TeamPairingService | undefined = ctx.deps.teamPairing;
+export interface TeamPairingRouteDeps {
+  teamPairing: TeamPairingService | undefined;
+}
 
+export function registerTeamPairingRoutes(app: FastifyInstance, { teamPairing: pairing }: TeamPairingRouteDeps): void {
   app.get("/api/teams/pairing", async () => {
     if (!pairing) {
       return { state: "idle", teamId: "", codeA: null, peerLabel: null, peerInstanceId: null, error: null, inviteText: null, configured: false };
