@@ -2,14 +2,22 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { basename, resolve } from "node:path";
 import { z } from "zod";
 import type { MockupsApi } from "../application/api.ts";
-import type { RouteContext } from "../../../route-context.ts";
 
 /**
  * EPIC-P99 (ADR-0144): Mockup-Werkstatt. Lesen ist `read`; die Entscheidung ist die einzige
  * Schreibstelle und per Policy (`settings.manage`) Menschen vorbehalten. Zielwahl wie
  * `/api/release-notes` (`session=`/`project=`), Pfade nur innerhalb der `projectRoots`.
  */
-export function registerMockupsRoutes(app: FastifyInstance, ctx: RouteContext, mockups: MockupsApi): void {
+/** T106.67: schmales Deps statt RouteContext (P112 N5). */
+export interface MockupsRouteDeps {
+  sessions: {
+    get(id: string): { id: string; title?: string | null } | undefined;
+    workdirOf(id: string): string | undefined;
+  };
+  projectRoots: readonly string[];
+}
+
+export function registerMockupsRoutes(app: FastifyInstance, ctx: MockupsRouteDeps, mockups: MockupsApi): void {
   const { sessions, projectRoots } = ctx;
 
   async function target(req: FastifyRequest, reply: FastifyReply): Promise<string | null> {
