@@ -249,9 +249,21 @@ describe("Messgrößen — rot dann Ziel", () => {
     expect(atTarget(measure(treeOf(CLEAN)).N9)).toBe(true);
   });
 
-  it("N10 ist pending ohne D4b", () => {
+  it("N10 ist pending ohne n10-Snapshot; mit Snapshot zählt unusedDeps (T112.6)", () => {
     const m = measure(treeOf(CLEAN));
     expect(m.N10.pending).toBe(true);
+    const withN10 = measure(treeOf(CLEAN), {
+      n10: {
+        value: 2,
+        entries: [
+          { file: "apps/hub/src/features/demo/index.ts", field: "a" },
+          { file: "apps/hub/src/features/demo/index.ts", field: "b" },
+        ],
+      },
+    });
+    expect(withN10.N10.pending).toBe(false);
+    expect(withN10.N10.value).toBe(2);
+    expect(atTarget(withN10.N10)).toBe(false);
   });
 
   it("N11 zählt max-lines-Ausnahmen unter apps/*/src", () => {

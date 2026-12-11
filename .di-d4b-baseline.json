@@ -1,0 +1,94 @@
+[
+  {
+    "file": "apps/hub/src/features/access/index.ts",
+    "field": "file"
+  },
+  {
+    "file": "apps/hub/src/features/access/index.ts",
+    "field": "watch"
+  },
+  {
+    "file": "apps/hub/src/features/aimetrics/index.ts",
+    "field": "fetchPeerReport"
+  },
+  {
+    "file": "apps/hub/src/features/aimetrics/index.ts",
+    "field": "mergePeers"
+  },
+  {
+    "file": "apps/hub/src/features/aimetrics/index.ts",
+    "field": "peers"
+  },
+  {
+    "file": "apps/hub/src/features/aimetrics/index.ts",
+    "field": "sampler"
+  },
+  {
+    "file": "apps/hub/src/features/aimetrics/index.ts",
+    "field": "selfLabel"
+  },
+  {
+    "file": "apps/hub/src/features/hostmetrics/index.ts",
+    "field": "fetchPeer"
+  },
+  {
+    "file": "apps/hub/src/features/hostmetrics/index.ts",
+    "field": "mergePeers"
+  },
+  {
+    "file": "apps/hub/src/features/hostmetrics/index.ts",
+    "field": "peers"
+  },
+  {
+    "file": "apps/hub/src/features/hostmetrics/index.ts",
+    "field": "service"
+  },
+  {
+    "file": "apps/hub/src/features/inference/index.ts",
+    "field": "fetch"
+  },
+  {
+    "file": "apps/hub/src/features/inference/index.ts",
+    "field": "pforte"
+  },
+  {
+    "file": "apps/hub/src/features/inference/index.ts",
+    "field": "readKey"
+  },
+  {
+    "file": "apps/hub/src/features/inference/index.ts",
+    "field": "settings"
+  },
+  {
+    "file": "apps/hub/src/features/inference/index.ts",
+    "field": "tracker"
+  },
+  {
+    "file": "apps/hub/src/features/notifications/index.ts",
+    "field": "now"
+  },
+  {
+    "file": "apps/hub/src/features/push/index.ts",
+    "field": "db"
+  },
+  {
+    "file": "apps/hub/src/features/push/index.ts",
+    "field": "options"
+  },
+  {
+    "file": "apps/hub/src/features/push/index.ts",
+    "field": "renderMessage"
+  },
+  {
+    "file": "apps/hub/src/features/push/index.ts",
+    "field": "sender"
+  },
+  {
+    "file": "apps/hub/src/features/push/index.ts",
+    "field": "settings"
+  },
+  {
+    "file": "apps/hub/src/features/vcs/index.ts",
+    "field": "origins"
+  }
+]

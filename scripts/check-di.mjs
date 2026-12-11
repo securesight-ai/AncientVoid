@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
- * EPIC-P101 T101.33 — DI-Pruefungen D4, D5, D9 (Epic 3.8).
+ * EPIC-P101 T101.33 / P112 T112.6 — DI-Pruefungen D4, D4b, D5, D9.
  * TypeScript-Compiler-API, keine neue Abhaengigkeit.
  *
  * D4: Feature-index.ts exportiert createXxxFeature(deps) mit genau einem
  *     Parameter; alle Felder des Deps-Typs Pflicht (kein ?, kein | undefined).
+ * D4b: jedes Feld des Deps-Typs wird in der Fabrik gelesen (N10); Startbaseline
+ *     `.di-d4b-baseline.json` (nur schrumpfen).
  * D5: keine Methoden enable* / inject* / set*Deps in Feature-Baeumen.
  * D9: je Datei in composition/disabled/ ein Test, der "nicht eingerichtet" prueft.
  *
@@ -25,10 +27,16 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
+const D4B_BASELINE = ".di-d4b-baseline.json";
 
 export const FACTORY_RE = /^create[A-Z][A-Za-z0-9]*Feature$/;
 export const LATE_INJECT_RE = /^(?:enable[A-Z]\w*|inject[A-Z]\w*|set\w*Deps)$/;
 export const NICHT_EINRICHTET_RE = /nicht eingerichtet/i;
+
+/** @param {{ file: string, field: string }} a */
+export function d4bKey(a) {
+  return `${a.file}\0${a.field}`;
+}
 
 const LAYER_DIRS = new Set(["domain", "application", "presentation", "infrastructure"]);
 const SKIP_DIR = new Set([
@@ -337,6 +345,124 @@ function hasExportModifier(node) {
 }
 
 /**
+ * Sammelt gelesene Deps-Felder in der Fabrik (Property-Zugriff + Destructuring).
+ * @param {ts.Node | undefined} node
+ * @param {string} paramName
+ * @param {Set<string>} reads
+ */
+export function collectDepsFieldReads(node, paramName, reads) {
+  if (!node) return;
+  if (
+    ts.isPropertyAccessExpression(node) &&
+    ts.isIdentifier(node.expression) &&
+    node.expression.text === paramName &&
+    ts.isIdentifier(node.name)
+  ) {
+    reads.add(node.name.text);
+  }
+  if (
+    ts.isVariableDeclaration(node) &&
+    node.initializer &&
+    ts.isIdentifier(node.initializer) &&
+    node.initializer.text === paramName &&
+    ts.isObjectBindingPattern(node.name)
+  ) {
+    for (const el of node.name.elements) {
+      if (!ts.isBindingElement(el) || !el.name || !ts.isIdentifier(el.name)) continue;
+      const field =
+        el.propertyName && ts.isIdentifier(el.propertyName) ? el.propertyName.text : el.name.text;
+      reads.add(field);
+    }
+  }
+  // Parameter-Destructuring: createX({ a, b }: Deps)
+  if (ts.isParameter(node) && ts.isObjectBindingPattern(node.name)) {
+    for (const el of node.name.elements) {
+      if (!ts.isBindingElement(el) || !el.name || !ts.isIdentifier(el.name)) continue;
+      const field =
+        el.propertyName && ts.isIdentifier(el.propertyName) ? el.propertyName.text : el.name.text;
+      reads.add(field);
+    }
+  }
+  ts.forEachChild(node, (c) => collectDepsFieldReads(c, paramName, reads));
+}
+
+/**
+ * D4b — ungenutzte Deps-Felder der create*Feature-Fabrik (T112.6 / N10).
+ * @param {string} filePath
+ * @param {string} source
+ * @returns {{ file: string, field: string, param: string }[]}
+ */
+export function unusedDepsFieldsInSource(filePath, source) {
+  const sf = ts.createSourceFile(filePath, source, ts.ScriptTarget.ESNext, true, ts.ScriptKind.TS);
+  /** @type {{ file: string, field: string, param: string }[]} */
+  const unused = [];
+  /** @type {ts.FunctionLikeDeclaration[]} */
+  const factories = [];
+
+  for (const stmt of sf.statements) {
+    if (ts.isFunctionDeclaration(stmt) && stmt.name && FACTORY_RE.test(stmt.name.text)) {
+      if (hasExportModifier(stmt)) factories.push(stmt);
+    }
+    if (ts.isVariableStatement(stmt) && hasExportModifier(stmt)) {
+      for (const decl of stmt.declarationList.declarations) {
+        if (
+          ts.isIdentifier(decl.name) &&
+          FACTORY_RE.test(decl.name.text) &&
+          decl.initializer &&
+          (ts.isArrowFunction(decl.initializer) || ts.isFunctionExpression(decl.initializer))
+        ) {
+          factories.push(decl.initializer);
+        }
+      }
+    }
+  }
+
+  for (const factory of factories) {
+    const params = factory.parameters ?? [];
+    if (params.length !== 1) continue;
+    const param = params[0];
+    const members = resolveObjectMembers(param.type, sf);
+    if (!members) continue;
+
+    /** @type {string[]} */
+    const fields = [];
+    for (const member of members) {
+      if (!ts.isPropertySignature(member) && !ts.isPropertyDeclaration(member)) continue;
+      if (member.name && ts.isIdentifier(member.name)) fields.push(member.name.text);
+    }
+
+    const reads = new Set();
+    if (ts.isIdentifier(param.name)) {
+      collectDepsFieldReads(factory.body ?? factory, param.name.text, reads);
+    } else if (ts.isObjectBindingPattern(param.name)) {
+      collectDepsFieldReads(param, "", reads);
+    }
+
+    const paramLabel = ts.isIdentifier(param.name) ? param.name.text : "{…}";
+    for (const field of fields) {
+      if (!reads.has(field)) unused.push({ file: filePath, field, param: paramLabel });
+    }
+  }
+  return unused;
+}
+
+/**
+ * @param {string} root
+ * @returns {Set<string>}
+ */
+export function loadD4bBaseline(root) {
+  const path = join(root, D4B_BASELINE);
+  if (!existsSync(path)) return new Set();
+  try {
+    const raw = JSON.parse(readFileSync(path, "utf8"));
+    if (!Array.isArray(raw)) return new Set();
+    return new Set(raw.map((e) => d4bKey({ file: e.file, field: e.field })));
+  } catch {
+    return new Set();
+  }
+}
+
+/**
  * @param {string} filePath
  * @param {string} source
  * @returns {{ rule: string, file: string, detail: string }[]}
@@ -439,12 +565,25 @@ function escapeRe(s) {
 export function checkDi({ root = REPO, readFile = (p) => readFileSync(p, "utf8") } = {}) {
   /** @type {{ rule: string, file: string, detail: string }[]} */
   const violations = [];
+  /** @type {{ file: string, field: string, param: string }[]} */
+  const unusedDeps = [];
+  const baseline = loadD4bBaseline(root);
 
   for (const indexAbs of listFeatureIndexFiles(root)) {
     const rel = relative(root, indexAbs).split(sep).join("/");
     const source = readFile(indexAbs);
     for (const v of checkD4InSource(rel, source)) {
       violations.push({ ...v, file: rel });
+    }
+    for (const u of unusedDepsFieldsInSource(rel, source)) {
+      unusedDeps.push(u);
+      if (!baseline.has(d4bKey(u))) {
+        violations.push({
+          rule: "D4b",
+          file: u.file,
+          detail: `Deps-Feld "${u.field}" wird in create*Feature nicht gelesen`,
+        });
+      }
     }
   }
 
@@ -462,13 +601,16 @@ export function checkDi({ root = REPO, readFile = (p) => readFileSync(p, "utf8")
     if (hit) violations.push(hit);
   }
 
+  unusedDeps.sort((a, b) => a.file.localeCompare(b.file) || a.field.localeCompare(b.field));
   violations.sort((a, b) => a.rule.localeCompare(b.rule) || a.file.localeCompare(b.file) || a.detail.localeCompare(b.detail));
   return {
     ok: violations.length === 0,
     violations,
+    unusedDeps,
+    n10: { value: unusedDeps.length, entries: unusedDeps },
     detail:
       violations.length === 0
-        ? "D4/D5/D9 OK"
+        ? `D4/D4b/D5/D9 OK (N10=${unusedDeps.length})`
         : `${violations.length} Verstoß/Verstöße: ${violations
             .slice(0, 5)
             .map((v) => `${v.rule} ${v.file}`)

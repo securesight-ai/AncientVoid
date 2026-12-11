@@ -15,6 +15,7 @@ import {
   checkDi,
   listDisabledModules,
   listFeatureIndexFiles,
+  unusedDepsFieldsInSource,
 } from "./check-di.mjs";
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -98,6 +99,37 @@ export interface AlphaDeps { repo: string; clock: number }
 export function createAlphaFeature(deps: AlphaDeps) { return deps; }
 `;
     expect(checkD4InSource("index.ts", src)).toEqual([]);
+  });
+});
+
+describe("D4b (T112.6)", () => {
+  it("ROT wenn Deps-Feld in der Fabrik nicht gelesen wird", () => {
+    const src = `
+export interface AlphaDeps { repo: string; clock: number }
+export function createAlphaFeature(deps: AlphaDeps) { return { repo: deps.repo }; }
+`;
+    const u = unusedDepsFieldsInSource("apps/hub/src/features/alpha/index.ts", src);
+    expect(u.some((x) => x.field === "clock")).toBe(true);
+    expect(u.some((x) => x.field === "repo")).toBe(false);
+  });
+
+  it("OK wenn alle Felder gelesen oder destrukturiert werden", () => {
+    const src = `
+export interface AlphaDeps { repo: string; clock: number }
+export function createAlphaFeature(deps: AlphaDeps) {
+  const { clock } = deps;
+  void deps.repo;
+  return { clock };
+}
+`;
+    expect(unusedDepsFieldsInSource("index.ts", src)).toEqual([]);
+  });
+
+  it("Produkt: Baseline deckt N10 ab, check:di bleibt grün", () => {
+    const r = checkDi({ root: REPO });
+    expect(r.ok).toBe(true);
+    expect(r.n10.value).toBe(r.unusedDeps.length);
+    expect(r.unusedDeps.length).toBeGreaterThan(0);
   });
 });
 
