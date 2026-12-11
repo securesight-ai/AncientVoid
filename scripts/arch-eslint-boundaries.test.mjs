@@ -14,6 +14,7 @@ import {
   P101_BOUNDARY_RULE_NAMES,
   buildBoundariesFlatConfig,
   buildDiEslintConfigs,
+  buildImportNurLiteralConfigs,
   buildMainMaxLinesConfig,
   buildApplicationOhneIoTestConfigs,
   buildRestrictedImportFlatConfigs,
@@ -146,6 +147,24 @@ describe("P101 editor arch rules (T101.6)", () => {
     ]) {
       expect(hit.has(name), `restricted-imports missing ${name}`).toBe(true);
     }
+  });
+
+  it("import-nur-literal (T112.5) trifft nicht-literales import() in Fixtures", async () => {
+    expect(P101_BOUNDARY_RULE_NAMES).toContain("import-nur-literal");
+    expect(P101_BOUNDARY_RULE_NAMES).toContain("zielstruktur");
+    const configs = buildImportNurLiteralConfigs({
+      files: ["test/fixtures/arch/apps/*/src/features/**/*.{ts,tsx}"],
+      ignores: [],
+    }).map((block) => ({
+      ...block,
+      languageOptions: block.languageOptions ?? {
+        parser: tseslint.parser,
+        parserOptions: { projectService: false, ecmaVersion: 2023, sourceType: "module" },
+      },
+    }));
+    const bad = join(fixtureRoot, "apps/hub/src/features/alpha/infrastructure/dynamic-import-bad.ts");
+    const results = await lintWith(configs, [bad]);
+    expect(messagesOf(results).has("import-nur-literal")).toBe(true);
   });
 
   it("application-ohne-io (T112.3) trifft Hub-I/O und PWA-Browser-I/O in Fixtures", async () => {

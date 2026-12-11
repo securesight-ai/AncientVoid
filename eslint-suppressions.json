@@ -59,9 +59,19 @@
       "count": 2
     }
   },
+  "apps/hub/src/features/loops/infrastructure/load.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
   "apps/hub/src/features/media/presentation/media.routes.ts": {
     "no-restricted-imports": {
       "count": 2
+    }
+  },
+  "apps/hub/src/features/mockups/application/render-check.ts": {
+    "no-restricted-syntax": {
+      "count": 1
     }
   },
   "apps/hub/src/features/prompts/presentation/enhance.ts": {
