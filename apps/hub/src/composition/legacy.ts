@@ -4,17 +4,17 @@
  * main.ts ruft wireLegacy() + startAll/stopAll; kein Verhalten geändert.
  */
 import { wireTeam } from "./team.ts";
-import { wireScan } from "./scan.ts";
 import { wireDesktop } from "./desktop.ts";
 import { wireTranscriptSearch } from "./search.ts";
 import { wireMedia } from "./media.ts";
 import { wireAssistantModel, wireGatekeeper } from "./gatekeeper.ts";
 import { wireAccessFile, wireAccessWatch } from "./access.ts";
-import { wireSwarm } from "./swarm.ts";
 import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
 import { wireMemoryWatch } from "./observability.ts";
-import { homedir, hostname } from "node:os";
+import { hostname } from "node:os";
 import { compactionSettingsKey, toHostId } from "@ancientvoid/contracts";
+import { wireAutomationStack } from "./automation-stack.ts";
+import { wireIntegrations } from "./integrations.ts";
 import { wireMainSyncScheduler } from "./main-sync.ts";
 import { wireTerminals } from "./terminals.ts";
 import { wireStatistics } from "./statistics.ts";
@@ -27,7 +27,6 @@ import { wirePush } from "./push.ts";
 import { wireApprovals, wirePermissionBridge } from "./approvals.ts";
 import { wireBrowserService } from "./browser.ts";
 import { wireDeviceService } from "./devices.ts";
-import { wireAiMetricsSampler } from "./aimetrics.ts";
 import { wireReviews } from "./reviews.ts";
 import { wireIdentity, wireWebAuthn } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
@@ -40,16 +39,12 @@ import { EventStore } from "../features/sessions/infrastructure/eventstore.ts";
 import { SettingsStore } from "../platform/settings-store.ts";
 import { wireFabricService } from "./fabric.ts";
 import { MainSyncSettingsService, WorktreeManager } from "./workspace.ts";
-import { wireIssues } from "./issues.ts";
 import { wireAdapterRegistry, wireWorkerRunner } from "./workers.ts";
 import { createHubApp } from "../app.ts";
 import { wireForge } from "./forge.ts";
-import { wireAutomations } from "./automations.ts";
-import { ExternalJobsService } from "../features/automations/presentation/external-jobs.ts";
-import { wireHostMetricsService } from "./hostmetrics.ts";
-import { wireInferencePforte, wireInferenceTracker } from "./inference.ts";
+import { wireInferencePforte } from "./inference.ts";
 import { wirePlayer } from "./player.ts";
-import { wireDarkFactory, wireDarkTriggers } from "./dark-factory.ts";
+import { wireDarkFactory } from "./dark-factory.ts";
 import { wireDiagnostics } from "./diagnostics.ts";
 import { wireAttachments } from "./attachments.ts";
 
@@ -192,48 +187,9 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // die Bindung liegt seit T106.23 in composition/team.ts.
   const team = await wireTeam(config.team.listen, { dataDir, logger });
 
-  const swarm = wireSwarm({ sessions, dataDir });
-  await swarm.ready;
-  const automations = wireAutomations({
-    swarm,
-    darkFactory,
-    loops,
-    dataDir,
-    hostId: config.hostId ?? toHostId(hostname()),
-    sessions,
-    projectRoots: config.projectRoots.map((root) => resolve(root)),
-    log: (line) => logger.info(`automations: ${line}`),
-  });
+  const { swarm, automations, darkTriggers, startup: automationStart, shutdown: automationStop } = await wireAutomationStack({ config, dataDir, sessions, darkFactory, loops, logger });
 
-  const darkTriggers = wireDarkTriggers({ dataDir, darkFactory, automations, logger });
-
-  // EPIC-P73 (ADR-0094): Issue-Session-Bridge — outbound, Label als Freigabe-
-  // Gate. Die Bindung liegt seit T106.21 in composition/issues.ts.
-  const { client: issueClient, bridge: issueBridge, ghTokenFile } = await wireIssues({
-    issues: config.issues,
-    forge: config.forge,
-    projectRoots: config.projectRoots,
-    dataDir,
-    sessions,
-    logWarn: (line) => logger.warn(line),
-    logInfo: (line) => logger.info(line),
-  });
-  const externalJobs = new ExternalJobsService({
-    ...(issueClient ? { actions: issueClient } : {}),
-    ...(issueBridge ? { bridge: issueBridge } : {}),
-  });
-
-  // EPIC-P59 (ADR-0078): Metrik-Sampler — nur konfigurierte Quellen plus die
-  // dem Hub bekannten Modell-Server; Secrets nur als Dateireferenz (ADR-0011).
-  const keyFile = (file: string | undefined) => (file ? resolve(file.replace(/^~(?=\/)/, homedir())) : undefined);
-  // EPIC-P81 (ADR-0117): Host-Metriken — eigener Host plus Hosts ohne Hub (composition/hostmetrics.ts).
-  const hostMetrics = wireHostMetricsService(config, { dataDir, keyFile, logger });
-  const aimetrics = wireAiMetricsSampler(config, { keyFile, logger });
-  // EPIC-P79 (ADR-0125): Token-Tempo-Tracker — gebaut in composition/inference.ts (T106.51).
-  const inference = wireInferenceTracker(config, { dataDir, logger });
-
-  // EPIC-P80 (ADR-0118): Pentest-Scan — gebaut jetzt in composition/scan.ts (T106.29).
-  const scan = await wireScan({ config, dataDir, approvals, operations, settings, logger });
+  const { externalJobs, ghTokenFile, hostMetrics, aimetrics, inference, scan, startup: integrationStart, shutdown: integrationStop } = await wireIntegrations({ config, dataDir, sessions, approvals, operations, settings, logger });
 
   // Suche: Index samt Nachlauf-Takt in composition/search.ts.
   const transcriptSearch = wireTranscriptSearch({ db, dataDir, logger });
@@ -328,12 +284,8 @@ export async function wireLegacy(): Promise<LegacyComposition> {
         await app.listen({ port: config.server.port, host: listen });
       },
     },
-    { name: "automations", start: () => { automations.start(); } },
-    { name: "darkTriggers", start: () => { darkTriggers.start(); } },
-    { name: "issueBridge", start: () => { issueBridge?.start(); } },
-    { name: "aimetrics", start: () => { aimetrics?.start(); } },
-    { name: "hostMetrics", start: () => { hostMetrics?.start(); } },
-    { name: "scan", start: () => { scan?.start(); } },
+    ...automationStart,
+    ...integrationStart,
     { name: "accessWatch", start: () => { accessWatch?.start(); } },
     {
       name: "mainSyncScheduler",
@@ -387,13 +339,8 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       },
     },
     { name: "mainSyncScheduler", stop: () => { mainSyncScheduler.stop(); } },
-    { name: "scan", stop: () => { scan?.stop(); } },
-    { name: "inference", stop: () => { inference?.stop(); } },
-    { name: "hostMetrics", stop: () => { hostMetrics?.stop(); } },
-    { name: "aimetrics", stop: () => { aimetrics?.stop(); } },
-    { name: "issueBridge", stop: () => { issueBridge?.stop(); } },
-    { name: "darkTriggers", stop: () => { darkTriggers.stop(); } },
-    { name: "automations", stop: () => { automations.stop(); } },
+    ...integrationStop,
+    ...automationStop,
     { name: "accessWatch", stop: () => { accessWatch?.stop(); } },
     { name: "accessFile", stop: () => { accessFile.stop(); } },
     { name: "access", stop: () => { access.stop(); } },
