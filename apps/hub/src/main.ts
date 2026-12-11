@@ -4,13 +4,13 @@
  * wire…(), startAll, stopAll.
  */
 import { createJsonLogger } from "./shared/logging/index.ts";
-import { wireLegacy } from "./composition/legacy.ts";
+import { wireHub } from "./composition/hub.ts";
 import { getReleaseHubPidLock } from "./composition/runtime.ts";
 import { startAll, stopAll } from "./composition/lifecycle.ts";
 
 const logger = createJsonLogger({ fields: { service: "ancientvoid-hub" } });
 
-wireLegacy()
+wireHub()
   .then(async (hub) => {
     await startAll(hub.startup);
     const shutdown = async (sig: string) => {

@@ -8,7 +8,7 @@ import { teamListenBindAddress } from "../features/team/application/net.ts";
 import { startTeamListener, type TeamListener } from "../features/team/presentation/team-listener.ts";
 import { TeamPairingService } from "../features/team/presentation/team-pairing-service.ts";
 
-interface TeamWiring {
+export interface TeamWiring {
   listener: TeamListener | null;
   pairingService: TeamPairingService | undefined;
 }
