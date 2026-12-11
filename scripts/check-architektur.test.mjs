@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   atTarget,
+  densePwaAppImportLines,
   isLegacyStructureSpec,
   legacyStructureImporters,
   measure,
@@ -210,6 +211,18 @@ describe("Messgrößen — rot dann Ziel", () => {
       expect.arrayContaining(["apps/hub/src/platform", "apps/hub/src/modules"]),
     );
     expect(atTarget(measure(treeOf(CLEAN)).N8)).toBe(true);
+  });
+
+  it("import-konflikt (T112.7): PWA app/*.tsx mit >3 Namen je Zeile", () => {
+    const bad = treeOf({
+      ...CLEAN,
+      "apps/pwa/src/app/App.tsx":
+        'import { a, b, c, d } from "./x.ts";\nexport const App = () => null;\n',
+      "apps/pwa/src/app/ok.tsx": 'import {\n  a,\n  b,\n} from "./x.ts";\nexport const Ok = () => null;\n',
+    });
+    const hits = densePwaAppImportLines(bad);
+    expect(hits.some((h) => h.path.endsWith("App.tsx") && h.count === 4)).toBe(true);
+    expect(hits.every((h) => !h.path.endsWith("ok.tsx"))).toBe(true);
   });
 
   it("zielstruktur (T112.5): Legacy-Importeure und Ratchet für neue Dateien", () => {

@@ -12,7 +12,8 @@ import { openCommandBar } from "../features/commands/CommandBar.tsx";
 import { openLayer } from "../shared/layers.ts";
 import { ariaCombo, comboLabel, registerShortcut } from "../shared/shortcuts/registry.ts";
 import { t } from "../shared/i18n/index.ts";
-import { DEPTH3D_KEY, depth3dAllowed, subscribeDepth3d, toggleDepth3d } from "./depth3d.ts";
+import { DEPTH3D_KEY, depth3dAllowed, subscribeDepth3d } from "./depth3d.ts";
+import { toggleDepth3d } from "./depth3d.ts";
 export type { ListPage as Page } from "./route.ts";
 import type { ListPage as Page } from "./route.ts";
 

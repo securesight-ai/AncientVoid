@@ -7,17 +7,23 @@ import { onWorkspaceOpen, openWorkspaceContent } from "./workspace/open-content.
 import { onLayerOpen } from "../shared/layers.ts";
 import { subscribeFreshness } from "../shared/session/freshness.ts";
 import { subscribeRestoreLayout } from "../features/settings/layout-restore.ts";
-import { peekView, popEntry, popView, rememberView } from "../shared/nav-history.ts";
+import { peekView, popEntry, popView } from "../shared/nav-history.ts";
+import { rememberView } from "../shared/nav-history.ts";
 import { initPresentation } from "../features/settings/presets.ts";
 import { TooltipLayer } from "../shared/Tooltip.tsx";
 import { render } from "preact";
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { App } from "./App.tsx";
 import { SessionTail } from "../features/session/SessionTail.tsx";
-import { getToken, isAuthError, setToken, hubApi, hostApi, remoteHost, setSelfHostId, type SessionRecord } from "../shared/api.ts";
+import { getToken, isAuthError, setToken } from "../shared/api.ts";
+import { hubApi, hostApi, remoteHost } from "../shared/api.ts";
+import { setSelfHostId, type SessionRecord } from "../shared/api.ts";
 import { resyncPush } from "../shared/push.ts";
 import { CommandBar } from "../features/commands/CommandBar.tsx";
-import { pageHash, parseAppHash, redirectLegacyRunHash, redirectLegacyStatHash, sessionHash, type CodeTarget, type TailTab } from "./route.ts";
+import { pageHash, parseAppHash, redirectLegacyRunHash } from "./route.ts";
+import { redirectLegacyStatHash, sessionHash, type CodeTarget } from "./route.ts";
+import { type TailTab } from "./route.ts";
 import { AttachmentRouteView } from "../features/attachments/Attachments.tsx";
 import { registerShortcut } from "../shared/shortcuts/registry.ts";
 import { CheatSheet } from "../shared/shortcuts/CheatSheet.tsx";
@@ -26,14 +32,15 @@ import { installSoundUnlock } from "../shared/audio.ts";
 import { installLinkPolicy } from "../shared/link-policy.ts";
 import { copyIntoShelf } from "../shared/clipboard-copy.ts";
 import { openClipboardShelf } from "../shared/clipboard-shelf.ts";
-
 wirePwaFrame({ copyText: (text) => copyIntoShelf(text, "text") });
-import { classifyGateError, gateMessage, lastHubContact, noteHubContact } from "./token-gate.ts";
+import { classifyGateError, gateMessage, lastHubContact } from "./token-gate.ts";
+import { noteHubContact } from "./token-gate.ts";
 import { applyTheme, getTheme } from "./theme.ts";
 import { t, applyLanguage } from "../shared/i18n/index.ts";
 import { initAppearance } from "./appearance.ts";
 import { applyPinchZoom, pinchZoomAllowed } from "./zoom.ts";
-import { applyCtxMotion, applyScale, ctxMotionOn, getScale, installScaleShortcuts } from "./ui-scale.ts";
+import { applyCtxMotion, applyScale, ctxMotionOn } from "./ui-scale.ts";
+import { getScale, installScaleShortcuts } from "./ui-scale.ts";
 import { applyDepth3d, depth3dOn } from "./depth3d.ts";
 import { captureShareTarget, storeShareInbox } from "./share-inbox.ts";
 import { NotificationCenter } from "../features/notifications/Notifications.tsx";
@@ -48,8 +55,13 @@ import { DeviceLayer } from "../features/devices/DeviceLayer.tsx";
 import { RestoreBar } from "./windows/RestoreBar.tsx";
 import { PopoutShell } from "./windows/PopoutShell.tsx";
 import type { DropPoint } from "./windows/drag.ts";
-import { focusWindowFor, isPopoutWindow, onWindowMessage, openPopout, startWindowHub } from "./windows/windows.ts";
-import { detachTile, focusOpenSession, focusTile, forgetDetached, isLayoutFixed, openAdditionalTile, openInNewTile, parseWorkspace, reattach, restoreTile, serializeWorkspace, visibleTiles, type TileRef, type Workspace } from "./workspace/tiles.ts";
+import { focusWindowFor, isPopoutWindow, onWindowMessage } from "./windows/windows.ts";
+import { openPopout, startWindowHub } from "./windows/windows.ts";
+import { detachTile, focusOpenSession, focusTile } from "./workspace/tiles.ts";
+import { forgetDetached, isLayoutFixed, openAdditionalTile } from "./workspace/tiles.ts";
+import { openInNewTile, parseWorkspace, reattach } from "./workspace/tiles.ts";
+import { restoreTile, serializeWorkspace, visibleTiles } from "./workspace/tiles.ts";
+import { type TileRef, type Workspace } from "./workspace/tiles.ts";
 import { targetKey, tileWindowTarget } from "./windows/protocol.ts";
 import { NewSessionModal } from "../features/new-session/NewSessionModal.tsx";
 import { NyxFab } from "../features/stt/NyxFab.tsx";
@@ -57,10 +69,7 @@ import type { Page } from "./Dock.tsx";
 import "./styles/index.css";
 import { Button } from "../shared/ui/index.ts";
 import { ClipboardShelf } from "../features/clipboard/ClipboardShelf.tsx";
-
-// T1.6-2: applied before the first render so a stored "light" preference
-// never flashes dark first — index.html's data-theme="dark" was previously
-// the only value that ever existed.
+// T1.6-2: Theme vor dem ersten Paint (kein Dark-Flash).
 applyTheme(getTheme());
 // EPIC-P61 (ADR-0101): <html lang> folgt der Geräte-Sprache, vor dem ersten Paint.
 applyLanguage();
@@ -78,9 +87,7 @@ installScaleShortcuts();
 installShortcutHints();
 // EPIC-P65: WebAudio-Wiedergabe — die erste Geste entsperrt den Context (Premortem P65-1).
 installSoundUnlock();
-// EPIC-P85 T85.2/T85.3 (BUG-0290): zentrale Link-Klick-Policy — eigene Hash-Links
-// bleiben in-app; im installierten Stand läuft der Fensterweg, und wo er sich nicht
-// nachweisen lässt, kommt die sichtbare Rückmeldung (nie ein stiller Drop).
+// EPIC-P85 T85.2/T85.3 (BUG-0290): Link-Policy vor dem ersten Paint.
 installLinkPolicy({
   ownOrigin: () => window.location.origin,
   standalone: () => matchMedia("(display-mode: standalone)").matches,
@@ -92,7 +99,6 @@ installLinkPolicy({
     void copyIntoShelf(url, "text").finally(() => openClipboardShelf());
   },
 });
-
 function TokenGate({ onReady, rejected }: { onReady: () => void; rejected: string }) {
   const [token, setVal] = useState(getToken());
   const [error, setError] = useState("");
@@ -108,7 +114,6 @@ function TokenGate({ onReady, rejected }: { onReady: () => void; rejected: strin
   // autocapitalize silently mangles, and type="password" means the user
   // can never see what actually landed in the field to catch it.
   const [reveal, setReveal] = useState(false);
-
   const submit = async () => {
     // EPIC-P57 T57.9: ein leeres Token braucht keinen Hub-Aufruf — gleich sagen, woher es kommt.
     if (token.trim() === "") {
@@ -130,7 +135,6 @@ function TokenGate({ onReady, rejected }: { onReady: () => void; rejected: strin
       setChecking(false);
     }
   };
-
   return (
     <div class="card form-grid" style="margin-top: 20vh">
       <img class="login-artwork" src={`${import.meta.env.BASE_URL}assets/artwork-tempel.webp`} alt="" width="1280" height="720" />
@@ -172,14 +176,12 @@ function TokenGate({ onReady, rejected }: { onReady: () => void; rejected: strin
     </div>
   );
 }
-
 /** Ab 700 px teilen sich PC und Tablet den Kachel-Arbeitsplatz (dabe85d5) — aber nur
  * bei nutzbarer Höhe: im Handy-Querformat (≤ 520 px, BUG-0053) bleibt das Mobil-Layout
  * mit seiner Verdichtung, sonst frisst der Kachelkopf den Verlauf auf. */
 const WIDE = "(min-width: 700px) and (min-height: 521px)";
 const WORKSPACE_KEY = "ancientvoid.workspace";
 const LIST_COLLAPSED_KEY = "ancientvoid.listCollapsed";
-
 function defaultSessionRef(ref: TileRef): TileRef {
   return ref.content ? ref : { ...ref, content: { kind: "session", tab: loadFilter() === "lesen" ? "chat" : "verlauf" } };
 }
@@ -752,9 +754,7 @@ function Main() {
   );
 }
 
-// AI-P9-2: aus dem Teilen-Menü einer anderen App — Query aufräumen und
-// direkt auf "Neu" landen, der Auftrag wird vorbefüllt. Läuft vor dem
-// ersten Render, damit Token-Gate und Offline-Start denselben Zustand sehen.
+// AI-P9-2: Share-Target vor dem ersten Render auf #/neu.
 const shared = captureShareTarget(location.search);
 if (shared) {
   storeShareInbox(shared.text);
