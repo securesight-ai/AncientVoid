@@ -205,6 +205,9 @@ describe("P101 editor arch rules (T101.6)", () => {
     const messages = results.flatMap((r) => r.messages.map((m) => m.message ?? ""));
     expect(messages.some((m) => /D5/.test(m)), messages.join(" | ")).toBe(true);
     expect(messages.some((m) => /D6/.test(m)), messages.join(" | ")).toBe(true);
+    const extendsFile = join(fixtureRoot, "apps/hub/src/features/alpha/domain/extends-bad.ts");
+    const extendsResults = await lintWith(configs, [extendsFile]);
+    expect(messagesOf(extendsResults).has("keine-vererbung")).toBe(true);
     expect(
       results.some((r) => r.messages.some((m) => m.ruleId === "max-lines")),
       "D7 max-lines on composition",

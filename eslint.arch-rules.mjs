@@ -33,6 +33,7 @@ export const P101_BOUNDARY_RULE_NAMES = Object.freeze([
   "keine-di-container",
   "features-nicht-in-app",
   "shared-nur-ausnahmeliste",
+  "keine-vererbung",
 ]);
 
 /** Hub/PWA application I/O-Module (M1: path/url erlaubt; crypto und util als Wert verboten). */
@@ -546,6 +547,17 @@ export function buildDiEslintConfigs(opts = {}) {
           {
             selector: "Decorator",
             message: "D6: keine Decorators / DI-Container (EPIC-P101).",
+          },
+          // T112.4 — in derselben Regel, sonst überschreibt Flat-Config die Selektoren.
+          {
+            selector:
+              "ClassDeclaration[superClass.type='Identifier']:not([superClass.name=/Error$/])",
+            message: "keine-vererbung: domain/application ohne extends (außer *Error).",
+          },
+          {
+            selector:
+              "ClassExpression[superClass.type='Identifier']:not([superClass.name=/Error$/])",
+            message: "keine-vererbung: domain/application ohne extends (außer *Error).",
           },
         ],
       },

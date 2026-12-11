@@ -99,6 +99,31 @@
       "count": 2
     }
   },
+  "apps/hub/src/features/sessions/application/session-lifecycle-halt.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/sessions/application/session-lifecycle-open.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/sessions/application/session-lifecycle-steer.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/sessions/application/session-workspace-base.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/hub/src/features/sessions/application/sessions-service.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
   "apps/hub/src/features/system/presentation/deployment.ts": {
     "no-restricted-imports": {
       "count": 2

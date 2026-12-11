@@ -781,6 +781,20 @@ export function ratchetProblems(current, base) {
       if (id === "N15") {
         added = added.filter((k) => baseRules.has(ruleFromEntryKey(k)));
       }
+      // N16: neue Datei-Einträge ok (Startbaseline T112.4); count je Datei prüft entryKey=path.
+      if (id === "N16") {
+        const baseByPath = new Map((bas?.entries ?? []).map((e) => [e.path, e.count ?? 0]));
+        for (const e of cur.entries ?? []) {
+          const prev = baseByPath.get(e.path);
+          if (prev != null && (e.count ?? 0) > prev) {
+            problems.push(`N16: ${e.path} count ${prev} → ${e.count}`);
+          }
+        }
+        if (typeof cur.value === "number" && typeof bas?.value === "number" && cur.value > bas.value) {
+          /* Summe darf steigen, wenn nur neue Dateien — count-Wachstum oben geprüft */
+        }
+        continue;
+      }
       if (added.length > 0) {
         problems.push(`${id}: ${added.length} neue Einträge (z. B. ${added.slice(0, 3).join(", ")})`);
       }
