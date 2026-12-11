@@ -6,7 +6,7 @@
 import { wireTeam } from "./team.ts";
 import { wireScan } from "./scan.ts";
 import { wireDesktop } from "./desktop.ts";
-import { wireSearch } from "./search.ts";
+import { wireTranscriptSearch } from "./search.ts";
 import { wireMedia } from "./media.ts";
 import { wireGatekeeper } from "./gatekeeper.ts";
 import { wireAccessFile, wireAccessWatch } from "./access.ts";
@@ -16,8 +16,9 @@ import { wireMemoryWatch } from "./observability.ts";
 import { chmodSync, mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { homedir, hostname } from "node:os";
-import { compactionSettingsKey, toHostId, sessionMainSyncPath } from "@ancientvoid/contracts";
-import { wireNotifications } from "./notifications.ts";
+import { compactionSettingsKey, toHostId } from "@ancientvoid/contracts";
+import { wireMainSyncScheduler } from "./main-sync.ts";
+import { wireTerminals } from "./terminals.ts";
 import { wireStatistics } from "./statistics.ts";
 import { resolve } from "node:path";
 import type { WorkerRunner } from "@ancientvoid/contracts";
@@ -43,7 +44,7 @@ import { AdapterRegistry } from "../platform/adapter-registry.ts";
 import { InMemoryMetrics } from "./metrics.ts";
 import { acquireHubPidLock } from "./datadir-lock.ts";
 import { wireFabricService } from "./fabric.ts";
-import { MainSyncScheduler, MainSyncSettingsService, WorktreeManager } from "./workspace.ts";
+import { MainSyncSettingsService, WorktreeManager } from "./workspace.ts";
 import { wireIssues } from "./issues.ts";
 import { TmuxRunner, ProcessRunner } from "@ancientvoid/workers";
 import type { AdapterFactory } from "@ancientvoid/contracts";
@@ -53,8 +54,6 @@ import { wireAutomations } from "./automations.ts";
 import { ExternalJobsService } from "../features/automations/presentation/external-jobs.ts";
 import { wireHostMetricsService } from "./hostmetrics.ts";
 import { wireInferencePforte, wireInferenceTracker } from "./inference.ts";
-import { detectLocalShells, mergeLocalShells } from "../features/terminal/presentation/local-shells.ts";
-import { findHerdrOnPath, herdrTerminalTarget } from "../features/terminal/presentation/herdr-target.ts";
 import { wirePlayer } from "./player.ts";
 import { wireDarkFactory } from "./dark-factory.ts";
 import { DarkTriggers } from "../features/dark-factory/application/triggers.ts";
@@ -322,29 +321,10 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // EPIC-P80 (ADR-0118): Pentest-Scan — gebaut jetzt in composition/scan.ts (T106.29).
   const scan = await wireScan({ config, dataDir, approvals, operations, settings, logger });
 
-  // Suche (Nachschärfe 2026-11-22): Volltext über die Sessiontexte — Fragen,
-  // Antworten, Denk- und Werkzeugspuren. Der Index ist ableitbar (K7: er folgt
-  // dem JSONL-Schwanz über `byte_offset` pro Session) und braucht kein qmd.
-  // Das Intervall hält ihn warm, damit eine Suche nie auf den ersten Nachlauf
-  // warten muss; `unref()` hält ihn beim Testen und beim Shutdown offen.
-  const transcript = wireSearch({ db, dataDir });
-  const transcriptRefresh = setInterval(() => {
-    void transcript.refresh().catch((err) =>
-      logger.warn("search: transcript-Nachlauf fehlgeschlagen", { err: err instanceof Error ? err.message : String(err) }),
-    );
-  }, 5_000);
-  transcriptRefresh.unref();
-  void transcript
-    .refresh()
-    .then((r) => logger.info(`search: Sessiontext-Index ${r.lines} Zeilen (${transcript.engine()})`))
-    .catch((err) => logger.warn("search: Erstindex fehlgeschlagen", { err: err instanceof Error ? err.message : String(err) }));
+  // Suche: Index samt Nachlauf-Takt in composition/search.ts.
+  const transcriptSearch = wireTranscriptSearch({ db, dataDir, logger });
+  const transcript = transcriptSearch.index;
 
-  // ADR-0087 Nachtrag 2026-11-28: herdr aus PATH (Nutzerentscheid — läuft
-  // als TUI im Terminal-Tab; die Panes hält der herdr-Server). Vor den
-  // Shells, damit es ohne Config-Ziele Standard ist; config first bleibt.
-  const herdrTerminal = config.terminalAutodetect
-    ? herdrTerminalTarget(config.terminals, findHerdrOnPath(process.env.PATH ?? ""))
-    : null;
   const app = await createHubApp({
     access,
     ...(accessWatch ? { accessWatch } : {}),
@@ -417,83 +397,13 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     // EPIC-P56 T56.3: Statistik-Rollup — hält die Fakten-Caches frisch und
     // liest sie für die Statistik-Seite (Journal bleibt Wahrheit, K7).
     statistics: wireStatistics(db, sessions, swarm),
-    terminals: [
-      ...config.terminals.map((t) => ({
-        id: t.id,
-        label: t.label,
-        ...(t.ssh ? { ssh: t.ssh } : {}),
-        ...(t.local ? { local: true as const } : {}),
-        ...(t.local && t.shell ? { shell: t.shell } : {}),
-      })),
-      // ADR-0087 Nachtrag 2026-11-28: herdr aus PATH — vor den Shells, damit
-      // es ohne Config-Ziele das Standardziel ist; config first bleibt.
-      ...(herdrTerminal ? [herdrTerminal] : []),
-      // ADR-0087 Nachtrag 2026-11-23: installierte Shells des Hub-Hosts
-      // automatisch anbieten — config first, Duplikate überspringen.
-      ...(config.terminalAutodetect
-        ? mergeLocalShells(config.terminals, detectLocalShells())
-        : []),
-    ],
+    terminals: wireTerminals(config),
   });
 
   const listen = config.server.host === "127.0.0.1" && process.env.ANCIENTVOID_EXPOSE === "1"
     ? "0.0.0.0"
     : config.server.host;
-  // EPIC-P67 T67.5/T67.6: laufende Main-Synchronisation — ein Fetch je Projekt
-  // je Takt (K8). Meldungen werden persistente Benachrichtigungen (mit
-  // Aktionsknopf im ask-Modus) und gehen über onNotification an Web-Push.
-  const mainSyncScheduler = new MainSyncScheduler({
-    settingsFor: (projectPath) => mainSyncService.effective(projectPath),
-    candidates: () => sessions.mainSyncCandidates(),
-    apply: (sessionId) => sessions.mainSyncApply(sessionId, { skipFetch: true }),
-    notice: (n) => {
-      if (n.kind === "behind") {
-        void (
-          sessions.pushNotification(
-            n.sessionId,
-            {
-              level: "warning",
-              title: `${wireNotifications().projectName(n.projectPath)} · ${n.behind} ${n.behind === 1 ? "Commit" : "Commits"} hinter main`,
-              // BUG-0224: je Projekt und Stand eine Meldung — wie viele Sessions
-              // hinterherlaufen, steht im Detail (vorher: eine Row je Session).
-              detail:
-                n.sessions > 1
-                  ? `origin/${n.branch} ist vorgerückt — ${n.sessions} Sessions laufen hinterher.`
-                  : `origin/${n.branch} ist vorgerückt — aktualisieren, wenn die Session wartet.`,
-              // ask-Modus = Rückfrage: eigener Kind, damit Glow/Sound die Aktions-Taxonomie trifft (P64/P65)
-              kind: n.mode === "ask" ? "mainsync.behind_ask" : "mainsync.behind",
-            },
-            n.mode === "ask" ? { label: "Jetzt aktualisieren", method: "POST", path: sessionMainSyncPath(n.sessionId) } : null,
-          ) ?? Promise.resolve(null)
-        );
-        return;
-      }
-      if (n.kind === "conflict") {
-        void sessions.pushNotification(n.sessionId, {
-          level: "warning",
-          title: `${wireNotifications().projectName(n.projectPath)} · Main-Sync-Konflikt`,
-          detail: `Konflikt in ${n.files.join(", ") || "?"} — in der Session lösen, der Hub mischt nichts halb ein.`,
-          kind: "mainsync.conflict",
-        });
-        return;
-      }
-      if (n.kind === "applied") {
-        void sessions.pushNotification(n.sessionId, {
-          level: "success",
-          title: `${wireNotifications().projectName(n.projectPath)} · main eingemischt`,
-          detail: `origin/main ist jetzt Teil der Session (${n.result.to}).`,
-          kind: "mainsync.applied",
-        });
-        return;
-      }
-      void sessions.pushNotification(n.sessionId, {
-        level: "error",
-        title: `${wireNotifications().projectName(n.projectPath)} · Main-Sync gescheitert`,
-        detail: n.detail ?? n.reason,
-        kind: "mainsync.failed",
-      });
-    },
-  });
+  const mainSyncScheduler = wireMainSyncScheduler({ sessions, service: mainSyncService });
 
   // Start-Reihenfolge (vorwärts); Stopp-Liste ist so gebaut, dass stopAll
   // (umgekehrt) die bisherige Shutdown-Reihenfolge ergibt.
@@ -573,7 +483,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     { name: "accessWatch", stop: () => { accessWatch?.stop(); } },
     { name: "accessFile", stop: () => { accessFile.stop(); } },
     { name: "access", stop: () => { access.stop(); } },
-    { name: "transcriptRefresh", stop: () => { clearInterval(transcriptRefresh); } },
+    { name: "transcriptRefresh", stop: () => { transcriptSearch.stop(); } },
   ];
 
   return { startup, shutdown, app };
