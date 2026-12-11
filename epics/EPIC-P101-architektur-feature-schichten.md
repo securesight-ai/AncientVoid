@@ -273,7 +273,7 @@ Regel `keine-di-container` es frei.
 
 > **Verweis 11.12.2026.** Der Backend-Anteil ist mit [EPIC-P106](EPIC-P106-backend-umzug-aus-core.md)
 > umgesetzt. Die offenen Frontend- und Abschlussaufgaben T101.15, T101.17,
-> T101.23–T101.28, T101.31 und T101.32 setzt [EPIC-P112](EPIC-P112-architektur-note-1.md)
+> T101.23–T101.26, T101.28, T101.31 und T101.32 setzt [EPIC-P112](EPIC-P112-architektur-note-1.md)
 > messbar um (nach dessen M0). Dort arbeiten und abhaken, nicht hier.
 
 ### Phase 0 — Entscheidung und Leitplanken
@@ -325,6 +325,7 @@ Regel `keine-di-container` es frei.
 ### Phase 5 — Rest und Abschluss
 
 - [ ] **T101.27** Übrige Backend-Features, klein vor groß; Kleinstmodule zusammenlegen, wo fachlich passend (`handover` 110 Z. → sessions, `reporting` 74 Z. → observability, `custom-models` 108 Z. → connections).
+  Stand 11.12.2026 (Korrektur nach Review Kai): Backend, nicht P112. Alle Backend-Features liegen über P106 in `features/*`; das Zusammenlegen der Kleinstmodule (`handover`, `reporting`, `custom-models`) wurde bewusst nicht gemacht. Kein einzelner Beleg-PR, Häkchen setzt ein Mensch beim Abschluss von P101.
 - [ ] **T101.28** Übrige Frontend-Features; `shared/` außerhalb der Ausnahmeliste leer (übrige ~4300 Z. ins nutzende Feature, bei mehreren Nutzern kopieren); Texte je Feature, `check:i18n` auf das neue Muster.
 - [x] **T101.29** `platform/` auflösen: Logger → `shared/logging`; DB-Verbindung und Migrations-Runner → `main.ts`, Tabellen/Migrationen je Feature (Bestands-DBs ohne Datenverlust); Config-Schema je Feature, `gen-reference.mjs` liest die Teilschemata. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1040 @eb255090ed9b3251ebabad7a12c40a8ea262d585
 - [ ] **T101.30** `hubctl` als presentation des Backends; `packages/core` leer und entfernt; Skripte auf neue Pfade.
