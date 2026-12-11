@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { WebSocket } from "ws";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { wireIdentity } from "../../../src/composition/identity.ts";
 import { hashToken } from "../../../src/features/identity/application/token-hash.ts";
 import { TailAccess } from "../../../src/features/sessions/presentation/tail-access.ts";

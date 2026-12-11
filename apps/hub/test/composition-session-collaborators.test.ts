@@ -9,7 +9,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../src/composition/db.ts";
 import { EventStore } from "../src/features/sessions/infrastructure/eventstore.ts";
 import { OperationStore } from "../src/features/approvals/application/operation-store.ts";
 import { createSessionCollaborators } from "../src/composition/session-collaborators.ts";

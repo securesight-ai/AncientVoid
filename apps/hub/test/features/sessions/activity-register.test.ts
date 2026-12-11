@@ -8,7 +8,7 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 
 /**
  * ADR-0074 / BUG-0155 (Issue #62): Eine Session ist so lange `working`, wie

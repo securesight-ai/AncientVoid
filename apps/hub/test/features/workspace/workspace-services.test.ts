@@ -6,7 +6,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WorkspaceEventKind, WorkspaceManifest } from "@ancientvoid/contracts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { ServiceSupervisor } from "../../../src/features/workspace/application/workspace-services.ts";
 import type { WorkspaceEmit } from "../../../src/features/workspace/application/ports.ts";

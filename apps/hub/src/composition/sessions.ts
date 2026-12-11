@@ -15,7 +15,7 @@ import type {
   MainSyncSettings,
   ReportingSink,
 } from "@ancientvoid/contracts";
-import type { HubDatabase } from "@ancientvoid/core";
+import type { HubDatabase } from "./db.ts";
 import { redactEvent } from "../features/sessions/infrastructure/eventstore.ts";
 import { SessionsService } from "../features/sessions/application/sessions-service.ts";
 import type { SessionsObservability, SessionsOptions } from "../features/sessions/application/sessions-options.ts";

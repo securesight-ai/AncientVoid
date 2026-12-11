@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { HubDatabase } from "../../../../../packages/core/src/index.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { WebAuthnStore } from "../../../src/features/identity/infrastructure/webauthn-store.ts";
 
 /** ADR-0150: ein Passkey je Geräte-Token und Adresse — die Dauerform trägt die rpId. */

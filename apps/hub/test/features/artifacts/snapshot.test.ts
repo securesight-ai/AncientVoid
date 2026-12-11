@@ -11,7 +11,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 import { extractText } from "../../../src/features/attachments/infrastructure/extract.ts";
 import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 
 /**
  * EPIC-P92 T92.7 (ADR-0130): Dauerhaft wird, was benannt wurde. Der Hub sichert benannte

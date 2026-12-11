@@ -9,7 +9,7 @@ import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { collectArtifacts, namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../../../src/composition/artifacts.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 
 /**
  * EPIC-P92 T92.3 (ADR-0130): Der Hub sucht **nach** `session.turn_end` im Arbeitsordner —

@@ -155,20 +155,20 @@ async function main(): Promise<void> {
         // ADR-0066: nur ein Display kann Optionsfragen beantworten dürfen — Standard aus.
         const answerQuestions = args.includes("--answer-questions");
         if (answerQuestions && !label.startsWith("display:")) usage();
-        const { HubDatabase } = await import("@ancientvoid/core");
+        const { HubDatabase } = await import("../../hub/src/composition/db.ts");
         const { wireIdentity } = await import("../../hub/src/composition/identity.ts");
         const { DISPLAY_ANSWER_CAPABILITY } = await import("@ancientvoid/contracts");
         const tokens = wireIdentity(new HubDatabase(dbPath)).tokens;
         const issued = tokens.issue(label, answerQuestions ? [DISPLAY_ANSWER_CAPABILITY] : []);
         console.log(`token for "${label}"${answerQuestions ? t("aq_note") : ""} (shown once):\n  ${issued.token}`);
       } else if (sub === "list") {
-        const { HubDatabase } = await import("@ancientvoid/core");
+        const { HubDatabase } = await import("../../hub/src/composition/db.ts");
         const { wireIdentity } = await import("../../hub/src/composition/identity.ts");
         const tokens = wireIdentity(new HubDatabase(dbPath)).tokens;
         for (const t of tokens.list()) console.log(`${t.label}  created=${t.createdAt} lastUsed=${t.lastUsedAt ?? "never"}${t.capabilities.length > 0 ? ` capabilities=${t.capabilities.join(",")}` : ""}`);
       } else if (sub === "revoke") {
         const label = args[1] ?? usage();
-        const { HubDatabase } = await import("@ancientvoid/core");
+        const { HubDatabase } = await import("../../hub/src/composition/db.ts");
         const { wireIdentity } = await import("../../hub/src/composition/identity.ts");
         const tokens = wireIdentity(new HubDatabase(dbPath)).tokens;
         console.log(`revoked: ${tokens.revoke(label)}`);
@@ -182,7 +182,7 @@ async function main(): Promise<void> {
       const sub = args[0] ?? usage();
       const dbIdx = args.indexOf("--db");
       const dbPath = dbIdx >= 0 ? (args[dbIdx + 1] ?? "data/hub.db") : "data/hub.db";
-      const { HubDatabase } = await import("@ancientvoid/core");
+      const { HubDatabase } = await import("../../hub/src/composition/db.ts");
       const { wireFleet } = await import("../../hub/src/composition/fleet.ts");
       const { wireIdentity } = await import("../../hub/src/composition/identity.ts");
       const db = new HubDatabase(dbPath);
@@ -235,7 +235,8 @@ async function main(): Promise<void> {
         const targetDir = option("--data-dir");
         const configOut = option("--config-out");
         const keyFile = option("--key-file");
-        await restoreBackup({ archiveFile, targetDir, configOut, keyFile });
+        const { HubDatabase } = await import("../../hub/src/composition/db.ts");
+        await restoreBackup({ archiveFile, targetDir, configOut, keyFile }, (path) => new HubDatabase(path));
         console.log(t("restore_checked", { a: targetDir, b: configOut }));
       } else if (sub === "prune") {
         const directory = option("--dir");
@@ -271,7 +272,8 @@ async function main(): Promise<void> {
     case "worktrees": {
       const { runWorktrees } = await import("./worktrees.ts");
       const { WorktreeManager, pruneWorktrees, scanWorktrees } = await import("../../hub/src/composition/workspace.ts");
-      await runWorktrees(args, console.log, { WorktreeManager, pruneWorktrees, scanWorktrees });
+      const { HubDatabase } = await import("../../hub/src/composition/db.ts");
+      await runWorktrees(args, console.log, { WorktreeManager, pruneWorktrees, scanWorktrees, openDb: (path) => new HubDatabase(path) });
       break;
     }
     case "workspace": {

@@ -6,7 +6,7 @@ import { basicFeatures, type Adapter, type AdapterContext, type AdapterResume, t
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 
 /**
  * ADR-0076 Nachtrag (Limit-Wiederaufnahme): Starb ein Zug am Kontingent-/

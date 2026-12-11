@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { formatTimestamp, mediaResultMarkdown, parseTimestamp, timestampLink, type MediaResult } from "@ancientvoid/contracts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { ablageDoppel, type Ablage } from "../../../../../packages/core/test/support/attachment-double.ts";
 import { checkMediaUrl, runTool, type ToolRunner } from "../../../src/features/media/application/tools.ts";
 import { cleanOcr, MediaJobs, type MediaJobsOptions } from "../../../src/features/media/application/jobs.ts";

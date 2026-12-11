@@ -9,7 +9,7 @@ import { dedupeDiscovered, filterDiscovered } from "../../../src/features/discov
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 
 function item(partial: Partial<DiscoveredSession> & Pick<DiscoveredSession, "adapter" | "nativeSessionId" | "hubSessionId">): DiscoveredSession {
   return {

@@ -1,4 +1,4 @@
-import type { HubDatabase } from "@ancientvoid/core";
+import type { HubDatabase } from "./db.ts";
 import { createFleetFeature, type FleetApi, type FleetFeature } from "../features/fleet/index.ts";
 import { FleetStore } from "../features/fleet/infrastructure/fleet-store.ts";
 import type { TokenServiceApi } from "../features/identity/application/api.ts";

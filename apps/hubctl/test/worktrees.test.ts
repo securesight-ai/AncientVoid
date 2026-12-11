@@ -6,12 +6,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { execFileSync } from "node:child_process";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../hub/src/composition/db.ts";
 import { WorktreeManager, pruneWorktrees, scanWorktrees } from "../../hub/src/features/workspace/index.ts";
 import { TmuxRunner } from "@ancientvoid/workers";
 import { cwdInside, runWorktrees } from "../src/worktrees.ts";
 
-const kit = { WorktreeManager, pruneWorktrees, scanWorktrees };
+const kit = { WorktreeManager, pruneWorktrees, scanWorktrees, openDb: (path: string) => new HubDatabase(path) };
 
 // Ausgabe-Assertions sind sprachfest — Sprache hier pinnen (EPIC-P61 T61.8).
 process.env.AV_LANG = "de";

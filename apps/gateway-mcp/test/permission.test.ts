@@ -4,7 +4,7 @@ import { createServer, type Server } from "node:http";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../hub/src/composition/db.ts";
 import { EventStore } from "../../hub/src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../hub/src/platform/adapter-registry.ts";
 import { wireIdentity } from "../../hub/src/composition/identity.ts";

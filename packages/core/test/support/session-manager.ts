@@ -15,9 +15,7 @@ import { TurnMetricStore } from "../../../../apps/hub/src/features/runs/applicat
 import { AccessNotices } from "../../../../apps/hub/src/features/access/application/access-notices.ts";
 import { accessHint } from "../../../../apps/hub/src/features/access/domain/access-hint.ts";
 import { secretHold } from "../../../../apps/hub/src/features/access/domain/secret-hold.ts";
-import {
-  type HubDatabase,
-} from "../../src/index.ts";
+import type { HubDatabase } from "../../../../apps/hub/src/composition/db.ts";
 import { SessionsService as SessionManager } from "../../../../apps/hub/src/features/sessions/application/sessions-service.ts";
 import type {
   EventLog,

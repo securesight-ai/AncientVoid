@@ -7,7 +7,7 @@ import type { FastifyInstance } from "fastify";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { SessionsService as SessionManager } from "../../hub/src/features/sessions/application/sessions-service.ts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../hub/src/composition/db.ts";
 import { EventStore } from "../../hub/src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../hub/src/platform/adapter-registry.ts";
 import { wireIdentity } from "../../hub/src/composition/identity.ts";

@@ -304,10 +304,6 @@
     "lines": 594
   },
   {
-    "path": "packages/core/src/platform/db.ts",
-    "lines": 799
-  },
-  {
     "path": "apps/hub/test/features/inference/inference.test.ts",
     "lines": 437
   },

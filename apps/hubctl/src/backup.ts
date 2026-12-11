@@ -6,7 +6,6 @@ import { createInterface } from "node:readline";
 import type { Writable } from "node:stream";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
-import { HubDatabase } from "@ancientvoid/core";
 import { acquireBackupLock } from "./datadir-lock.ts";
 import { t } from "./i18n/index.ts";
 /** Eigene Fehlerklasse für sprachvariablen Text: die catch-Weiche prüft Instanzen
@@ -182,12 +181,12 @@ function checkedArchiveName(name: string): string {
   return clean;
 }
 
-async function verifyRestoredTree(dataDir: string): Promise<void> {
+async function verifyRestoredTree(dataDir: string, openDb: (path: string) => { prepare(sql: string): { get(): unknown; all(): unknown[] }; close(): void }): Promise<void> {
   const sessionsDir = join(dataDir, "sessions");
   const attachmentsDir = join(dataDir, "attachments");
   await stat(join(dataDir, "hub.db"));
   await stat(sessionsDir);
-  const db = new HubDatabase(join(dataDir, "hub.db"));
+  const db = openDb(join(dataDir, "hub.db"));
   try {
     const check = db.prepare("PRAGMA integrity_check").get() as { integrity_check?: string } | undefined;
     if (check?.integrity_check !== "ok") throw new Error(t("sqlite_integrity", { x: check?.integrity_check ?? t("no_result") }));
@@ -301,7 +300,7 @@ export async function createBackup(options: CreateBackupOptions, outputStream: (
   }
 }
 
-export async function restoreBackup(options: RestoreBackupOptions): Promise<void> {
+export async function restoreBackup(options: RestoreBackupOptions, openDb: (path: string) => { prepare(sql: string): { get(): unknown; all(): unknown[] }; close(): void }): Promise<void> {
   const archiveFile = resolve(options.archiveFile);
   const targetDir = resolve(options.targetDir);
   const configOut = resolve(options.configOut);
@@ -349,7 +348,7 @@ export async function restoreBackup(options: RestoreBackupOptions): Promise<void
     }
     await mkdir(extracted, { mode: 0o700 });
     await tar(["--extract", "--gzip", "--file", tarFile, "--directory", extracted, "--no-same-owner", "--no-same-permissions"]);
-    await verifyRestoredTree(extracted);
+    await verifyRestoredTree(extracted, openDb);
     await secureRestoredTree(extracted);
     const configBytes = await readFile(join(extracted, "config", "hub.config.json"));
     const parsed = JSON.parse(configBytes.toString("utf8")) as Record<string, unknown>;

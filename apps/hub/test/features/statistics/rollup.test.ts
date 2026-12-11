@@ -1,7 +1,7 @@
 import { deriveTurnMetrics } from "../../../src/features/runs/application/derive.ts";
 import { describe, expect, it } from "vitest";
 import { NormalizedEvent, Swarm } from "@ancientvoid/contracts";
-import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { StatisticsRollup, type RollupSource } from "../../../src/features/statistics/application/rollup.ts";
 import { deriveSessionFacts } from "../../../src/features/statistics/application/session-facts.ts";
 import { aggregateSessionStatistics } from "../../../src/features/statistics/application/session-statistics.ts";

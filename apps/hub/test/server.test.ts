@@ -11,7 +11,7 @@ import type { AddressInfo } from "node:net";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import type { SessionsService as SessionManager } from "../src/features/sessions/application/sessions-service.ts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../src/composition/db.ts";
 import { EventStore } from "../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../src/platform/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";

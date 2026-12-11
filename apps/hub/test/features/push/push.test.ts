@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { inQuietHours, pushHostAllowed, type HubNotification } from "@ancientvoid/contracts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { SettingsStore } from "../../../src/platform/settings-store.ts";
 import { renderServerMessage } from "../../../src/features/notifications/application/api.ts";
 import { createPushFeature, type PushSender } from "../../../src/features/push/index.ts";

@@ -5,7 +5,7 @@
  * Messskripte nutzen dieselbe Bindung (packages/core/test/support/session-manager.ts).
  */
 import { refuseSpec, refuseSteer } from "@ancientvoid/contracts";
-import { type HubDatabase } from "@ancientvoid/core";
+import { type HubDatabase } from "./db.ts";
 import type {
   EventLog,
   OperationsJournal,

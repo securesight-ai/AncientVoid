@@ -10,7 +10,7 @@ import fastifyWebsocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { HubDatabase } from "@ancientvoid/core";
+import type { HubDatabase } from "./composition/db.ts";
 import type { SettingsStore } from "./platform/settings-store.ts";
 import type { AdapterRegistry } from "./platform/adapter-registry.ts";
 import type { SessionsService } from "./features/sessions/application/sessions-service.ts";

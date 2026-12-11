@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { NotificationDraft } from "@ancientvoid/contracts";
-import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { AccessWatch } from "../../../src/features/access/application/access-watch.ts";
 import { credentialNames, keyHasPassphrase, parseSshConfig } from "../../../src/features/access/domain/inventory.ts";
 import { scanAccess } from "../../../src/features/access/infrastructure/inventory-scan.ts";

@@ -8,7 +8,7 @@ import { sessionTitle } from "../../../src/features/sessions/domain/session-stat
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 
 describe("session titles for the overview", () => {
   it("takes the first line that says something", () => {

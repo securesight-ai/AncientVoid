@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { gateManifest, ManifestApprovalStore } from "../../../src/features/workspace/index.ts";
 import type { ResolvedManifest } from "../../../src/features/workspace/application/manifest-resolver.ts";
 
