@@ -6,7 +6,7 @@ import {
   WORKSPACE_PREVIEW_PROXY_TIMEOUT_MS,
   WORKSPACE_PREVIEW_TICKET_TTL_MS,
 } from "@ancientvoid/contracts";
-import type { RouteContext } from "../../../route-context.ts";
+import type { WorkspaceRouteDeps } from "./route-deps.ts";
 
 /**
  * EPIC-P29 T29.6 / ADR-0051 §6: Mobiler Preview-Zugang auf GENAU den
@@ -100,7 +100,7 @@ interface PendingTicket {
   expiresAt: number;
 }
 
-export function registerWorkspaceProxyRoutes(app: FastifyInstance, ctx: RouteContext): void {
+export function registerWorkspaceProxyRoutes(app: FastifyInstance, ctx: WorkspaceRouteDeps): void {
   const { sessions } = ctx;
   const tickets = new Map<string, PendingTicket>();
 

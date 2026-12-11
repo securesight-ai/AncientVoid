@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { MainSyncApplyRequest, MainSyncProjectOverride, MainSyncSettings, mainSyncSettingsPath } from "@ancientvoid/contracts";
 import type { MainSyncSettingsApi } from "../application/api.ts";
-import type { RouteContext } from "../../../route-context.ts";
+import type { WorkspaceRouteDeps } from "./route-deps.ts";
 
 const PutBody = z
   .object({
@@ -23,7 +23,7 @@ const PutBody = z
  */
 export function registerMainSyncSettingsRoutes(
   app: FastifyInstance,
-  ctx: RouteContext,
+  ctx: WorkspaceRouteDeps,
   mainSync: MainSyncSettingsApi | null,
 ): void {
   const { sessions } = ctx;
