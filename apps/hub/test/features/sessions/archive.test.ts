@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EventStore, HubDatabase } from "../../../../../packages/core/src/index.ts";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { HubDatabase } from "@ancientvoid/core";
 
 describe("setArchived", () => {
   it("keeps the flag across a later read and does not drop the session", async () => {

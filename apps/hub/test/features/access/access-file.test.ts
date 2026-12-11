@@ -6,7 +6,7 @@ import { SECRET_MARK, SecretGuard } from "@ancientvoid/contracts";
 import { AccessFile } from "../../../src/features/access/infrastructure/access-file.ts";
 import { parseSecrets } from "../../../src/features/access/domain/secrets-file.ts";
 import { secretsFilePath } from "../../../src/features/access/application/secrets-path.ts";
-import { EventStore } from "../../../../../packages/core/src/platform/eventstore.ts";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 
 // Erfundene Werte.
 const VALUE = "Quitte-7781-Nebel";

@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type AdapterContext } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
-import { EventStore } from "../../../../../packages/core/src/platform/eventstore.ts";
 import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
 

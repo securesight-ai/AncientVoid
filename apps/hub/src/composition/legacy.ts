@@ -35,12 +35,12 @@ import { wireIdentity, wireWebAuthn } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import { wireLoops } from "./loops.ts";
 import {
-  EventStore,
   HubDatabase,
   createJsonLogger,
   loadConfig,
   loadReportingSinks,
 } from "@ancientvoid/core";
+import { EventStore } from "../features/sessions/infrastructure/eventstore.ts";
 import { SettingsStore } from "../platform/settings-store.ts";
 import { AdapterRegistry } from "../platform/adapter-registry.ts";
 import { InMemoryMetrics } from "./metrics.ts";

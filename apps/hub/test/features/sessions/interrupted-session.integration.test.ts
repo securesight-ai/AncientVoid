@@ -3,10 +3,11 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type AdapterContext, type AdapterResume, type SessionSummary, type WorkerProcess, type WorkerRunner } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase } from "../../../../../packages/core/src/index.ts";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { createSessionManager, buildSessionSummary } from "../../../../../packages/core/test/support/session-manager.ts";
 import { hubApprovals } from "../../../../../packages/core/test/support/approvals-hub.ts";
+import { HubDatabase } from "@ancientvoid/core";
 
 const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => { for (const dispose of cleanup.splice(0).reverse()) await dispose(); });
@@ -448,7 +449,6 @@ describe("P27 interruption lifecycle", () => {
     expect((await f.events()).some(e => e.payload.kind === "session.resume_failed")).toBe(true);
     expect((await f.events()).some(e => e.payload.kind === "provider.error")).toBe(false);
   });
-
   it("auto-resume keeps the interrupted digest at its own journal boundary", async () => {
     const f = await fixture({ auto: true, resume });
     await f.interrupt();

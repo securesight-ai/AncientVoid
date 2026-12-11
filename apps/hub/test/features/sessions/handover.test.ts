@@ -5,11 +5,12 @@ import { join } from "node:path";
 import type { Adapter, NormalizedEvent } from "@ancientvoid/contracts";
 import { basicFeatures } from "@ancientvoid/contracts";
 import type { ResumableAdapter } from "../../../src/features/sessions/application/ports.ts";
-import { EventStore, HubDatabase } from "../../../../../packages/core/src/index.ts";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { buildHandoverPrompt, HANDOVER_PROMPT_MAX, redactSecrets } from "../../../src/features/sessions/domain/handover.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { HubDatabase } from "@ancientvoid/core";
 
 let seq = 0;
 const ev = (type: NormalizedEvent["type"], payload: Record<string, unknown> = {}, summary = type as string): NormalizedEvent => ({

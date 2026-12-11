@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { NormalizedEvent } from "@ancientvoid/contracts";
 import { SNIPPET_MARK_OPEN } from "@ancientvoid/contracts";
-import { EventStore, HubDatabase } from "@ancientvoid/core";
+import { HubDatabase } from "@ancientvoid/core";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import {
   SessionTextIndex,
   buildFtsQuery,

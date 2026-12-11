@@ -16,7 +16,7 @@ import type {
   ReportingSink,
 } from "@ancientvoid/contracts";
 import type { HubDatabase } from "@ancientvoid/core";
-import { redactEvent } from "@ancientvoid/core";
+import { redactEvent } from "../features/sessions/infrastructure/eventstore.ts";
 import { SessionsService } from "../features/sessions/application/sessions-service.ts";
 import type { SessionsObservability, SessionsOptions } from "../features/sessions/application/sessions-options.ts";
 import type { ToolGate } from "../features/sessions/application/tool-permissions.ts";

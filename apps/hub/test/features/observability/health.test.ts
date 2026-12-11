@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EventStore } from "../../../../../packages/core/src/platform/eventstore.ts";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { collectHealth } from "../../../src/features/observability/application/health.ts";

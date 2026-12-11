@@ -11,8 +11,8 @@ import {
   type WorkerSpec,
 } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
+import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
-import { EventStore } from "../../../../../packages/core/src/platform/eventstore.ts";
 import { HubDatabase } from "../../../../../packages/core/src/platform/db.ts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
