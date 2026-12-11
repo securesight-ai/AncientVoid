@@ -41,3 +41,16 @@ export async function wireGatekeeper(input: WireGatekeeperInput): Promise<Gateke
   });
   return gatekeeper;
 }
+
+/** Modell des Assistenten (Titel, Planer): eigenes Modell oder das des Gatekeepers; Schlüsseldatei wie dort gelesen. */
+export async function wireAssistantModel(input: {
+  assistant: { url: string; model: string; apiKeyFile?: string | undefined } | undefined;
+  pforte: ModellPforte | null;
+}): Promise<{ url: string; model: string; apiKey?: string; pforte?: ModellPforte } | undefined> {
+  const { assistant, pforte } = input;
+  if (!assistant) return undefined;
+  const apiKey = assistant.apiKeyFile
+    ? (await readFile(resolve(assistant.apiKeyFile.replace(/^~(?=\/)/, homedir())), "utf8").catch(() => "")).split("\n")[0]?.trim()
+    : undefined;
+  return { url: assistant.url, model: assistant.model, ...(apiKey ? { apiKey } : {}), ...(pforte ? { pforte } : {}) };
+}
