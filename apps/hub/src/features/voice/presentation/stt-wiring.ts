@@ -1,6 +1,5 @@
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import type { HubConfig } from "@ancientvoid/core";
 import type { SttConfig } from "./stt.routes.ts";
 
 /**
@@ -13,7 +12,17 @@ import type { SttConfig } from "./stt.routes.ts";
  * Produktnamen. Hier liegt die ganze Weitergabe an einer Stelle, und die Unit
  * (`apps/hub/test/modules/voice/stt-wiring.test.ts`) haelt sie vollstaendig.
  */
-export function sttModuleConfig(stt: HubConfig["stt"]): SttConfig | undefined {
+/** Der Abschnitt `stt` der Hub-Config (Strukturspiegel des Schemas in `infrastructure/config.ts`). */
+export interface SttFileConfig {
+  url: string;
+  engine: string;
+  language: string;
+  vocabulary: string;
+  timeoutMs: number;
+  streaming?: { url: string; endpointingMs: number; apiKeyFile?: string | undefined; engine?: string | undefined } | undefined;
+}
+
+export function sttModuleConfig(stt: SttFileConfig | undefined): SttConfig | undefined {
   if (!stt) return undefined;
   return {
     url: stt.url,

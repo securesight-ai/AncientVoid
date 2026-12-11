@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CONFIG, HubConfig } from "../../src/platform/config.ts";
+import { DEFAULT_CONFIG, HubConfig } from "../src/composition/config.ts";
 
 /** ADR-0087 Nachtrag 2026-11-23: terminals[].shell + terminalAutodetect. */
 describe("HubConfig terminals (ADR-0087)", () => {

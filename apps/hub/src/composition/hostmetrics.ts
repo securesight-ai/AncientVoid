@@ -5,7 +5,7 @@
 import { resolve } from "node:path";
 import { hostname } from "node:os";
 import { toHostId } from "@ancientvoid/contracts";
-import type { HubConfig } from "@ancientvoid/core";
+import type { HubConfig } from "./config.ts";
 import { createHostCollector } from "../features/hostmetrics/application/collector.ts";
 import { createHostMetricsService, type HostMetricsService } from "../features/hostmetrics/application/service.ts";
 import { createSshHostCollector } from "../features/hostmetrics/application/ssh-host.ts";

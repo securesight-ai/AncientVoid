@@ -22,7 +22,6 @@
     "web-push": "^4.0.0",
     "@ancientvoid/broker": "0.1.0",
     "@ancientvoid/contracts": "0.1.0",
-    "@ancientvoid/core": "0.1.0",
     "@ancientvoid/loop-ralph-hub": "0.1.0",
     "@ancientvoid/workers": "0.1.0",
     "@fastify/static": "^11.0.0",

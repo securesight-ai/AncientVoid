@@ -35,7 +35,7 @@ import { wireIdentity, wireWebAuthn } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
 import { createJsonLogger } from "../shared/logging/index.ts";
 import { wireLoops } from "./loops.ts";
-import { loadConfig, loadReportingSinks } from "@ancientvoid/core";
+import { loadConfig, loadReportingSinks } from "./config-load.ts";
 import { HubDatabase } from "./db.ts";
 import { EventStore } from "../features/sessions/infrastructure/eventstore.ts";
 import { SettingsStore } from "../platform/settings-store.ts";

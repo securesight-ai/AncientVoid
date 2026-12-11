@@ -226,7 +226,7 @@ async function main(): Promise<void> {
         const configFile = option("--config");
         const outputFile = option("--out");
         const keyFile = option("--key-file");
-        const { loadConfig } = await import("@ancientvoid/core");
+        const { loadConfig } = await import("../../hub/src/composition/config-load.ts");
         const { config } = await loadConfig(configFile);
         await createBackup({ dataDir: config.dataDir, configFile, outputFile, keyFile });
         console.log(t("backup_created", { file: outputFile }));
@@ -253,7 +253,8 @@ async function main(): Promise<void> {
     case "secrets": {
       // EPIC-P97 T97.5: local, reads the secrets file itself — no hub, no token.
       const { secretsCommand } = await import("./secrets.ts");
-      process.exitCode = await secretsCommand(args);
+      const { loadConfig } = await import("../../hub/src/composition/config-load.ts");
+      process.exitCode = await secretsCommand(args, { out: process.stdout, err: process.stderr, env: process.env, secretsFileOf: async (file) => (await loadConfig(file)).config.secretsFile });
       break;
     }
     case "mockup": {

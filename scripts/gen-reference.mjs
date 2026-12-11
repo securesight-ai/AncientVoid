@@ -53,7 +53,7 @@ export function flatten(schema, prefix = "", out = []) {
 
 export function renderConfig(jsonSchema) {
   const rows = flatten(jsonSchema).map((r) => `| \`${r.path}\` | ${cell(r.type)} | ${cell(r.def.length > 60 ? `${r.def.slice(0, 57)}…` : r.def)} |`);
-  return `${HEADER("Referenz: Hub-Config-Felder", "dem zod-Schema `HubConfig` in `packages/core/src/platform/config.ts`")}Felder von \`hub.config.json\`; Erklärung und Beispiele: [\`configuration.md\`](configuration.md). Typ und Default stammen aus dem Schema, **nicht** aus der Doku.\n\n| Feld | Typ | Default |\n|---|---|---|\n${rows.join("\n")}\n`;
+  return `${HEADER("Referenz: Hub-Config-Felder", "dem zod-Schema `HubConfig` in `apps/hub/src/composition/config.ts`")}Felder von \`hub.config.json\`; Erklärung und Beispiele: [\`configuration.md\`](configuration.md). Typ und Default stammen aus dem Schema, **nicht** aus der Doku.\n\n| Feld | Typ | Default |\n|---|---|---|\n${rows.join("\n")}\n`;
 }
 
 async function generate(root) {
@@ -65,7 +65,7 @@ async function generate(root) {
   }
   if (!usage?.includes("Usage:")) throw new Error("hubctl: keine usage-Ausgabe");
   const { z } = await import(pathToFileURL(join(root, "node_modules/zod/index.js")).href).catch(() => import("zod"));
-  const { HubConfig } = await import(pathToFileURL(join(root, "packages/core/src/platform/config.ts")).href);
+  const { HubConfig } = await import(pathToFileURL(join(root, "apps/hub/src/composition/config.ts")).href);
   return {
     "docs/referenz-hubctl.md": renderHubctl(usage),
     "docs/referenz-wizard.md": renderWizard(readFileSync(join(root, "setup.sh"), "utf8").replace(/\r\n/g, "\n")), // Windows-Checkout liefert CRLF; ohne Normalisierung fallen Exit-Zeilen weg
