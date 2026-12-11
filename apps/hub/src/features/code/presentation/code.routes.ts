@@ -5,7 +5,7 @@ import { AttachmentId, CodeSearchMode, type ActionDefinition, type AttachmentRec
 import { ActionRunner, BUILTIN_ACTIONS, createCodeFeature, FEEDBACK_MAX_ITEMS, FEEDBACK_NOTE_MAX_CHARS, composeFileFeedback, detectedActions, resolveFeedbackItems, fileMeta, findInFile, listTree, listZip, mimeOf, officeSections, offsetOfLine, readCodeFile, readCodeFileAt, readRange, resolveFile, searchCode, workspaceIdentity } from "../index.ts";
 import { getSessionDiff } from "../../../modules/session-diff.ts";
 import { relativeDataDir } from "./relative-data-dir.ts";
-import type { RouteContext } from "../../../route-context.ts";
+import type { CodeRouteDeps } from "./route-deps.ts";
 import { sendRawFile } from "./raw-file.ts";
 import { registerWorkspaceTextRoute } from "./edit-text.routes.ts";
 
@@ -25,7 +25,7 @@ const ATTACHMENT_ROUTES = new Set(["/api/code/meta", "/api/code/range", "/api/co
  * (`session=`) or a project inside projectRoots (`project=`); actions run
  * only in a session's worktree. Everything local — no search egress.
  */
-export function registerCodeRoutes(app: FastifyInstance, ctx: RouteContext): void {
+export function registerCodeRoutes(app: FastifyInstance, ctx: CodeRouteDeps): void {
   const { deps, projectRoots, callerLabel, sessions } = ctx;
   const code = createCodeFeature({ projectRoots });
   const runner = new ActionRunner({ record: (sessionId, events) => sessions.recordHubEvents(sessionId, events) });
