@@ -39,8 +39,8 @@ export function registerRoutes(
   registerPromptsRoutes(app, ctx, { isProjectPathAllowed: workspace.isProjectPathAllowed });
   // EPIC-P106 T106.41: Projekt- und Main-Sync-Routen über wireWorkspace in app.ts (kein RouteDeps.mainSync).
   // Sessions/Handover/Compaction: features/sessions via sessionsFeature (T101.22)
-  registerDiscoveryRoutes(app, ctx);
-  registerNotificationsRoutes(app, ctx);
+  registerDiscoveryRoutes(app, { sessions, discoverySources: deps.discoverySources });
+  registerNotificationsRoutes(app, { sessions });
   registerRunsRoutes(app, ctx);
   registerIdentityRoutes(app, ctx);
   registerApprovalsRoutes(app, ctx);
@@ -48,7 +48,7 @@ export function registerRoutes(
   registerCodeRoutes(app, ctx);
   registerEntireRoutes(app, ctx, workspace.isProjectPathAllowed);
   registerSwarmRoutes(app, ctx);
-  registerTeamPairingRoutes(app, ctx);
+  registerTeamPairingRoutes(app, { teamPairing: deps.teamPairing });
   registerLoopsRoutes(app, ctx, { isProjectPathAllowed: workspace.isProjectPathAllowed });
   registerFactoryRoutes(app, ctx, {
     isProjectPathAllowed: workspace.isProjectPathAllowed,
@@ -60,7 +60,7 @@ export function registerRoutes(
   registerAutomationsRoutes(app, ctx);
   registerClientReportRoutes(app, ctx);
 
-  registerStatisticsRoutes(app, ctx);
+  registerStatisticsRoutes(app, { statistics: deps.statistics });
   registerKnowledgeRoutes(app, ctx);
   registerScanRoutes(app, ctx);
 }
