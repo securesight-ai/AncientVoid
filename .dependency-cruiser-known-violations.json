@@ -6466,5 +6466,698 @@
       "severity": "error",
       "name": "shared-nur-ausnahmeliste"
     }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/access/application/secrets-path.ts",
+    "to": "os",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/approvals/application/approval-service.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/approvals/application/operation-store.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/automations/application/action-catalog.ts",
+    "to": "fs/promises",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/automations/application/project-policy.ts",
+    "to": "fs/promises",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/automations/application/scheduler.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/automations/application/service.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/automations/application/service.ts",
+    "to": "fs",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/automations/application/store.ts",
+    "to": "fs",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/code/application/project-roots.ts",
+    "to": "fs/promises",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/dark-factory/application/ledger.ts",
+    "to": "fs",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/dark-factory/application/settings.ts",
+    "to": "fs",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/dark-factory/application/triggers.ts",
+    "to": "child_process",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/dark-factory/application/triggers.ts",
+    "to": "fs",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/dark-factory/application/triggers.ts",
+    "to": "util",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/desktop/application/desktop.service.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/diagnostics/application/run.ts",
+    "to": "child_process",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/diagnostics/application/run.ts",
+    "to": "fs/promises",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/diagnostics/application/run.ts",
+    "to": "util",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/discovery/application/opencode-mirror.ts",
+    "to": "fs",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/discovery/application/opencode-mirror.ts",
+    "to": "node:sqlite",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/entire/application/service.ts",
+    "to": "child_process",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/entire/application/service.ts",
+    "to": "fs",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/entire/application/service.ts",
+    "to": "util",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/identity/application/token-hash.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/knowledge/application/knowledge.service.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/media/application/jobs.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/media/application/jobs.ts",
+    "to": "fs",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/media/application/jobs.ts",
+    "to": "fs/promises",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/media/application/tools.ts",
+    "to": "child_process",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/media/application/tools.ts",
+    "to": "net",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/player/application/bridge.ts",
+    "to": "fs/promises",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/player/application/transport.ts",
+    "to": "child_process",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/reviews/application/review-store.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/reviews/application/review-store.ts",
+    "to": "fs",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/scan/application/journal.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/scan/application/service.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/search/application/project-discovery.ts",
+    "to": "fs/promises",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/search/application/project-policy.ts",
+    "to": "fs/promises",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/search/application/session-text-index.ts",
+    "to": "fs/promises",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/sessions/application/native-id-from-worker-log.ts",
+    "to": "fs/promises",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/sessions/application/session-lifecycle-open.ts",
+    "to": "fs",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/sessions/application/session-queries.ts",
+    "to": "fs",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/sessions/application/session-workspace-base.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/sessions/application/session-workspace-base.ts",
+    "to": "fs",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/sessions/application/session-workspace-base.ts",
+    "to": "fs/promises",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/sessions/application/tool-permissions.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/swarm/application/coordinator.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/swarm/application/store.ts",
+    "to": "fs",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/swarm/application/store.ts",
+    "to": "fs/promises",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/team/application/envelope.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/team/application/identity.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/team/application/identity.ts",
+    "to": "fs",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/team/application/link.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/team/application/net.ts",
+    "to": "dns/promises",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/team/application/net.ts",
+    "to": "net",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/team/application/pairing.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/voice-capture/application/device-channel.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/checkout.ts",
+    "to": "child_process",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/checkout.ts",
+    "to": "fs/promises",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/checkout.ts",
+    "to": "util",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/include-copy.ts",
+    "to": "child_process",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/include-copy.ts",
+    "to": "fs/promises",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/include-copy.ts",
+    "to": "util",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/main-sync-engine.ts",
+    "to": "child_process",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/main-sync-engine.ts",
+    "to": "util",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/main-sync-git.ts",
+    "to": "child_process",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/main-sync-git.ts",
+    "to": "util",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/manifest-resolver.ts",
+    "to": "child_process",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/manifest-resolver.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/manifest-resolver.ts",
+    "to": "util",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/workspace-runtime.ts",
+    "to": "child_process",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/workspace-runtime.ts",
+    "to": "crypto",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/workspace-runtime.ts",
+    "to": "util",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/workspace-services.ts",
+    "to": "child_process",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/workspace-services.ts",
+    "to": "fs/promises",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/hub/src/features/workspace/application/workspace-services.ts",
+    "to": "net",
+    "rule": {
+      "severity": "error",
+      "name": "application-ohne-io"
+    }
   }
 ]

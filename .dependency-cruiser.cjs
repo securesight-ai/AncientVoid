@@ -2,10 +2,10 @@
  * EPIC-P101 Feature-Schichten (ADR-0146); die ADR-0020-Regeln für `packages/core` sind mit dem Paket entfallen (EPIC-P106 T106.67).
  * Checked by `npm run check:arch`. Change rules with the matching ADR.
  *
- * P101 layer/DI rules (T101.3): domain-rein, application-ohne-infra,
- * presentation-ohne-infra, presentation-ohne-io, features-isoliert, verdrahtung-nur-in-composition,
- * composition-nur-aus-main, keine-di-container, features-nicht-in-app,
- * shared-nur-ausnahmeliste. Fixture violations live under test/fixtures/arch/.
+ * P101 layer/DI rules (T101.3) + P112: domain-rein, application-ohne-infra,
+ * application-ohne-io, presentation-ohne-infra, presentation-ohne-io, features-isoliert,
+ * verdrahtung-nur-in-composition, composition-nur-aus-main, keine-di-container,
+ * features-nicht-in-app, shared-nur-ausnahmeliste. Fixture violations: test/fixtures/arch/.
  */
 const fs = require("node:fs");
 const path = require("node:path");
@@ -116,6 +116,18 @@ module.exports = {
       comment: "application/ must not import infrastructure/ or presentation/.",
       from: { path: F + "application/" },
       to: { path: "/(infrastructure|presentation)/" },
+    },
+    {
+      name: "application-ohne-io",
+      severity: "error",
+      comment:
+        "P112 T112.3 / M1: application/ ohne I/O-Module (path/url erlaubt; crypto zählt; util nur type-only → dependencyTypesNot type-only). fetch/Browser: ESLint.",
+      from: { path: F + "application/" },
+      to: {
+        dependencyTypes: ["core", "npm", "local"],
+        dependencyTypesNot: ["type-only"],
+        path: "^(?:node:)?(?:fs|fs/promises|child_process|net|http|https|http2|dgram|dns|dns/promises|os|sqlite|tls|readline|worker_threads|cluster|crypto|util)$",
+      },
     },
     {
       name: "presentation-ohne-infra",

@@ -24,6 +24,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const P101_BOUNDARY_RULE_NAMES = Object.freeze([
   "domain-rein",
   "application-ohne-infra",
+  "application-ohne-io",
   "presentation-ohne-infra",
   "presentation-ohne-io",
   "features-isoliert",
@@ -32,6 +33,46 @@ export const P101_BOUNDARY_RULE_NAMES = Object.freeze([
   "keine-di-container",
   "features-nicht-in-app",
   "shared-nur-ausnahmeliste",
+]);
+
+/** Hub/PWA application I/O-Module (M1: path/url erlaubt; crypto und util als Wert verboten). */
+export const APPLICATION_IO_MODULES = Object.freeze([
+  "fs",
+  "node:fs",
+  "fs/promises",
+  "node:fs/promises",
+  "child_process",
+  "node:child_process",
+  "net",
+  "node:net",
+  "http",
+  "node:http",
+  "https",
+  "node:https",
+  "http2",
+  "node:http2",
+  "dgram",
+  "node:dgram",
+  "dns",
+  "node:dns",
+  "dns/promises",
+  "node:dns/promises",
+  "os",
+  "node:os",
+  "sqlite",
+  "node:sqlite",
+  "tls",
+  "node:tls",
+  "readline",
+  "node:readline",
+  "worker_threads",
+  "node:worker_threads",
+  "cluster",
+  "node:cluster",
+  "crypto",
+  "node:crypto",
+  "util",
+  "node:util",
 ]);
 
 /** ESLint rule ids that must not be disabled anywhere (boundaries plugin). */
@@ -385,6 +426,73 @@ export function buildRestrictedImportFlatConfigs() {
                   "verdrahtung-nur-in-composition: Feature-Oberfläche/infrastructure nur aus composition/ oder main.ts.",
               },
             ],
+          },
+        ],
+      },
+    },
+  ];
+}
+
+/**
+ * P112 T112.3 — application-ohne-io für Fixture-/Editor-Tests.
+ * Produkt-Lint bleibt frei: Startbaseline liegt in depcruise known-violations
+ * (T112.2: eslint-suppressions dürfen nicht wachsen).
+ * @returns {object[]}
+ */
+export function buildApplicationOhneIoTestConfigs() {
+  const applicationIoPaths = APPLICATION_IO_MODULES.filter(
+    (name) => name !== "util" && name !== "node:util",
+  ).map((name) => ({
+    name,
+    message:
+      "application-ohne-io: application/ ohne I/O-Module (M1: node:path/url ok; crypto über Ports; util nur import type) — über infrastructure/Ports.",
+  }));
+  return [
+    {
+      name: "p112/application-ohne-io-imports",
+      files: ["**/apps/{hub,pwa}/src/features/*/application/**/*.{ts,tsx}"],
+      languageOptions: {
+        parser: tseslint.parser,
+        parserOptions: { projectService: false, ecmaVersion: 2023, sourceType: "module" },
+      },
+      rules: {
+        "no-restricted-imports": ["error", { paths: applicationIoPaths }],
+      },
+    },
+    {
+      name: "p112/application-ohne-io-fetch-hub",
+      files: ["**/apps/hub/src/features/*/application/**/*.{ts,tsx}"],
+      languageOptions: {
+        parser: tseslint.parser,
+        parserOptions: { projectService: false, ecmaVersion: 2023, sourceType: "module" },
+      },
+      rules: {
+        "no-restricted-syntax": [
+          "error",
+          {
+            selector: "CallExpression[callee.name='fetch']",
+            message: "application-ohne-io: kein globales fetch( in application/ — über einen Port.",
+          },
+        ],
+      },
+    },
+    {
+      name: "p112/application-ohne-io-browser-pwa",
+      files: ["**/apps/pwa/src/features/*/{application,domain}/**/*.{ts,tsx}"],
+      languageOptions: {
+        parser: tseslint.parser,
+        parserOptions: { projectService: false, ecmaVersion: 2023, sourceType: "module" },
+      },
+      rules: {
+        "no-restricted-syntax": [
+          "error",
+          {
+            selector: "CallExpression[callee.name='fetch']",
+            message: "application-ohne-io: kein fetch in PWA application/domain — über infrastructure.",
+          },
+          {
+            selector: "Identifier[name=/^(WebSocket|EventSource|localStorage|sessionStorage|indexedDB)$/]",
+            message: "application-ohne-io: kein Browser-I/O in PWA application/domain — über infrastructure.",
           },
         ],
       },
