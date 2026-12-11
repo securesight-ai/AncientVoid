@@ -23,7 +23,7 @@ import { resolve } from "node:path";
 import type { WorkerRunner } from "@ancientvoid/contracts";
 import { wireDiscovery } from "./discovery.ts";
 import type { FastifyInstance } from "fastify";
-import { httpThenDb, type Startable, type Stoppable } from "./lifecycle.ts";
+import { closeBounded, httpThenDb, type Startable, type Stoppable } from "./lifecycle.ts";
 import { wireVault } from "./vault.ts";
 import { wirePush } from "./push.ts";
 import { wireApprovals, wirePermissionBridge } from "./approvals.ts";
@@ -543,12 +543,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
       },
     },
     ...httpThenDb(app, () => { db.close(); }, logger.warn),
-    {
-      name: "teamListener",
-      stop: async () => {
-        await team.listener?.close().catch(() => undefined);
-      },
-    },
+    closeBounded("teamListener", () => team.listener?.close(), logger.warn),
     {
       name: "sessions",
       stop: async () => {
