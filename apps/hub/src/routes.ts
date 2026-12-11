@@ -69,7 +69,12 @@ export function registerRoutes(
     scan: ctx.scan,
   });
   registerSearchRoutes(app, ctx);
-  registerCodeRoutes(app, ctx);
+  registerCodeRoutes(app, {
+    deps,
+    projectRoots: ctx.projectRoots,
+    sessions,
+    callerLabel: ctx.callerLabel,
+  });
   registerEntireRoutes(app, { dataDir: deps.dataDir, projectRoots: ctx.projectRoots, sessions }, workspace.isProjectPathAllowed);
   registerSwarmRoutes(app, { sessions, dataDir: deps.dataDir, swarm: deps.swarm });
   registerTeamPairingRoutes(app, { teamPairing: deps.teamPairing });
