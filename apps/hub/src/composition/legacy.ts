@@ -13,14 +13,12 @@ import { wireAccessFile, wireAccessWatch } from "./access.ts";
 import { wireSwarm } from "./swarm.ts";
 import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
 import { wireMemoryWatch } from "./observability.ts";
-import { chmodSync, mkdirSync } from "node:fs";
 import { homedir, hostname } from "node:os";
 import { compactionSettingsKey, toHostId } from "@ancientvoid/contracts";
 import { wireMainSyncScheduler } from "./main-sync.ts";
 import { wireTerminals } from "./terminals.ts";
 import { wireStatistics } from "./statistics.ts";
 import { resolve } from "node:path";
-import type { WorkerRunner } from "@ancientvoid/contracts";
 import { wireDiscovery } from "./discovery.ts";
 import type { FastifyInstance } from "fastify";
 import { httpThenDb, type Startable, type Stoppable } from "./lifecycle.ts";
@@ -33,20 +31,17 @@ import { wireAiMetricsSampler } from "./aimetrics.ts";
 import { wireReviews } from "./reviews.ts";
 import { wireIdentity, wireWebAuthn } from "./identity.ts";
 import { wireSessionAuth, wireSessions } from "./sessions.ts";
-import { createJsonLogger } from "../shared/logging/index.ts";
+import { recoverSessions } from "./recovery.ts";
+import { bootRuntime, getReleaseHubPidLock } from "./runtime.ts";
 import { wireLoops } from "./loops.ts";
-import { loadConfig, loadReportingSinks } from "./config-load.ts";
+import { loadReportingSinks } from "./config-load.ts";
 import { HubDatabase } from "./db.ts";
 import { EventStore } from "../features/sessions/infrastructure/eventstore.ts";
 import { SettingsStore } from "../platform/settings-store.ts";
-import { AdapterRegistry } from "../platform/adapter-registry.ts";
-import { InMemoryMetrics } from "./metrics.ts";
-import { acquireHubPidLock } from "./datadir-lock.ts";
 import { wireFabricService } from "./fabric.ts";
 import { MainSyncSettingsService, WorktreeManager } from "./workspace.ts";
 import { wireIssues } from "./issues.ts";
-import { TmuxRunner, ProcessRunner } from "@ancientvoid/workers";
-import type { AdapterFactory } from "@ancientvoid/contracts";
+import { wireAdapterRegistry, wireWorkerRunner } from "./workers.ts";
 import { createHubApp } from "../app.ts";
 import { wireForge } from "./forge.ts";
 import { wireAutomations } from "./automations.ts";
@@ -58,20 +53,6 @@ import { wireDarkFactory, wireDarkTriggers } from "./dark-factory.ts";
 import { wireDiagnostics } from "./diagnostics.ts";
 import { wireAttachments } from "./attachments.ts";
 
-// `dummy` used to be hardcoded here, always visible in every real hub's
-// adapter list/status rows regardless of whether anyone wanted it — real
-// user feedback (2026-09-19): looks like test clutter next to genuine
-// providers. It's a completely normal adapter otherwise (@ancientvoid/adapter-dummy,
-// same registration path as claude/codex/etc.) — add it to
-// hub.config.json's own `adapters` array, same as any other adapter, when
-// you actually want it for local testing.
-const BUILTIN_ADAPTERS: Record<string, AdapterFactory> = {};
-let releaseHubPidLock: (() => Promise<void>) | undefined;
-
-export function getReleaseHubPidLock(): (() => Promise<void>) | undefined {
-  return releaseHubPidLock;
-}
-
 /** Ergebnis von wireLegacy — main startet/stoppt über startAll/stopAll. */
 export interface LegacyComposition {
   startup: Startable[];
@@ -81,32 +62,9 @@ export interface LegacyComposition {
 }
 
 export async function wireLegacy(): Promise<LegacyComposition> {
-  // Hub data includes local credentials and user content; future files,
-  // WAL/SHM sidecars, worker logs and attachment directories stay private.
-  process.umask(0o077);
-  const configPath = resolve(process.env.ANCIENTVOID_CONFIG ?? "hub.config.json");
-  const { config } = await loadConfig(configPath);
+  const { configPath, config, dataDir, logger, metrics, startedAt } = await bootRuntime();
   const sttConfig = sttModuleConfig(config.stt);
   const discovery = wireDiscovery(config);
-  const dataDir = resolve(config.dataDir);
-  mkdirSync(dataDir, { recursive: true, mode: 0o700 });
-  chmodSync(dataDir, 0o700);
-  releaseHubPidLock = await acquireHubPidLock(dataDir);
-
-  // M-2 (red-team review, 2026-09-18, T4.10): an empty projectRoots is a
-  // real, honestly-documented default (isProjectPathAllowed() then
-  // accepts any path — packages/core/src/projects.ts), but it was silent
-  // at startup, unlike every other security-relevant default this hub
-  // already warns about (ANCIENTVOID_EXPOSE, WebAuthn's localhost-only rpId).
-  const logger = createJsonLogger({ fields: { service: "ancientvoid-hub" } });
-  const metrics = new InMemoryMetrics();
-  const startedAt = Date.now();
-
-  if (config.projectRoots.length === 0) {
-    logger.warn(
-      "projectRoots is empty — any authenticated device can start a session against ANY filesystem path the hub process can read. Set projectRoots in hub.config.json to restrict this.",
-    );
-  }
 
   // EPIC-P97 (ADR-0137): read before anything is written, so recovery already redacts stored values.
   // T97.10: if the access broker is installed, it is where accesses live now.
@@ -117,25 +75,8 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // EPIC-P106 T106.42: Token und WebAuthn sind ein Feature-Paar auf derselben Datenbank.
   const identity = wireIdentity(db);
 
-  // Worker runner: config.workerRunner, with a process fallback when tmux
-  // is asked for but missing.
-  let runner: WorkerRunner =
-    config.workerRunner === "process"
-      ? new ProcessRunner()
-      : new TmuxRunner(resolve(dataDir, "workers"), undefined, (level, msg, fields) => logger[level](msg, fields));
-  if (!(await runner.isAvailable())) {
-    logger.warn("tmux not available — falling back to process runner (no attach, no survival across restarts)");
-    runner = new ProcessRunner();
-  }
-
-  // Adapter registry: built-ins + config modules (own providers/endpoints).
-  const registry = new AdapterRegistry();
-  for (const [id, factory] of Object.entries(BUILTIN_ADAPTERS)) {
-    registry.register(id, factory);
-  }
-  if (config.adapters.length > 0) {
-    await registry.loadAll(config.adapters, configPath);
-  }
+  const runner = await wireWorkerRunner({ config, dataDir, logger });
+  const registry = await wireAdapterRegistry({ config, configPath, logger });
   // EPIC-P91 (ADR-0129): Bremsen der Dark Factory; die Config wird bei jeder Frage frisch gelesen.
   // `sessions` entsteht weiter unten — gefragt wird erst zur Laufzeit.
   // EPIC-P96 T96.11: Fabric-Projektzustand (Observability CLI/UI).
@@ -151,9 +92,6 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   });
   // EPIC-P19: Loops / Dark Factories — verdrahtet in composition/loops.ts (ADR-0146); ADR-0140: dieselbe Agentenquelle für Katalog und Start.
   const loops = await wireLoops({ harness: registry, sessions: { create: (spec, actor) => sessions.create(spec, actor) }, darkFactory, registrations: config.loops, configPath, stateDir: resolve(dataDir, "loops"), log: (msg, fields) => logger.warn(msg, fields) });
-  logger.info("adapters loaded", {
-    adapters: registry.list().map((a) => `${a.id}@${a.adapter.version}`).join(", ") || "(none)",
-  });
 
   // T2.1: real per-session git worktree isolation (EPIC-P2). Projects that
   // aren't a git repo fall back to running in-place — see
@@ -240,18 +178,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
   // EPIC-P97 T97.4: new env files, SSH hosts, keys and tool logins get one notification each.
   const accessWatch = wireAccessWatch({ config: config.accessWatch, projectRoots: config.projectRoots, db, file: accessFile, notify: (draft) => void sessions.pushHubNotification(draft), logWarn: (line) => logger.warn(line) });
   const player = wirePlayer({ config: config.player, dataDir, log: (level, message) => (level === "warn" ? logger.warn(message) : logger.info(message)) });
-  // K7: recover sessions from JSONL + snapshots before accepting traffic.
-  const recovery = await sessions.recoverAll();
-  logger.info("recovery finished", {
-    recovered: recovery.recovered,
-    failed: recovery.failed,
-    reaped: recovery.reaped.length,
-  });
-  // K7 für Zug-Messwerte: fehlende Zeilen aus dem JSONL nachbauen, ohne den Start zu blockieren.
-  void sessions
-    .backfillTurnMetrics()
-    .then((n) => logger.info("turn metrics backfilled", { sessions: n }))
-    .catch((err) => logger.warn("turn metrics backfill failed", { err: err instanceof Error ? err.message : String(err) }));
+  await recoverSessions(sessions, logger);
 
   // EPIC-P39 / ADR-0059: Browser-Arbeitsplatz. Ziele = Loopback-Ports der laufenden Workspace-Services der Session
   // plus config.browserOrigins; Contexts beendeter/archivierter Sessions räumt der Dienst selbst ab.
@@ -433,7 +360,7 @@ export async function wireLegacy(): Promise<LegacyComposition> {
     {
       name: "pidLock",
       stop: async () => {
-        await releaseHubPidLock?.();
+        await getReleaseHubPidLock()?.();
       },
     },
     ...httpThenDb(app, () => { db.close(); }, logger.warn),
