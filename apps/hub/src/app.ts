@@ -303,9 +303,13 @@ export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
   workspace.registerProjectRoutes(app, routeCtx);
   workspace.registerMainSyncRoutes(app, routeCtx);
   sessionsFeature.registerRoutes(app, routeCtx, deps.claudeLive ? { pcLive: deps.claudeLive } : {});
-  wireVcs().registerRoutes(app, routeCtx);
+  wireVcs().registerRoutes(app, {
+    projectRoots: routeCtx.projectRoots,
+    sessions: routeCtx.sessions,
+    forgeLinked: (sessionId) => Boolean(routeDeps.forge?.store.getLink(sessionId)),
+  });
   registerForgeRoutes(app, routeCtx, forgeGit());
-  wireGitGraph().registerRoutes(app, routeCtx);
+  wireGitGraph().registerRoutes(app, { projectRoots: routeCtx.projectRoots, sessions: routeCtx.sessions });
   wireMockups().registerRoutes(app, routeCtx);
   {
     const connections = routeDeps.settings ? wireConnections({ settings: routeDeps.settings }) : null;

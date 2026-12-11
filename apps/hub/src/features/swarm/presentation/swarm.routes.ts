@@ -1,10 +1,10 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { SwarmStart } from "@ancientvoid/contracts";
+import { SwarmStart, type SecretHoldReport } from "@ancientvoid/contracts";
 import { SwarmError } from "../application/coordinator.ts";
-import { createHubSwarm } from "./index.ts";
+import { createHubSwarm, type HubSwarm } from "./index.ts";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
-import type { RouteContext } from "../../../route-context.ts";
+import type { SwarmSessionsPort } from "../application/ports.ts";
 
 /**
  * EPIC-P40 (ADR-0064), EPIC-P60 (ADR-0077), EPIC-P83 (ADR-0123): Swarm-Routen. Policy
@@ -13,11 +13,21 @@ import type { RouteContext } from "../../../route-context.ts";
  * (AC-P40-3/4). Der Session-Port verdrahtet den echten SessionManager;
  * Blobs liegen im EventStore (K5/K7). `/api/teams` existiert bis zur neuen
  * Team-Bedeutung nicht (404, kein stiller Alias, ADR-0123 §5).
+ *
+ * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
  */
-export function registerSwarmRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { deps, sessions } = ctx;
+export interface SwarmRouteDeps {
+  sessions: SwarmSessionsPort & {
+    secretHold(body: unknown): SecretHoldReport | null;
+  };
+  dataDir: string | undefined;
+  swarm: HubSwarm | undefined;
+}
 
-  const runtime = deps.swarm ?? createHubSwarm({ sessions: sessions, ...(deps.dataDir ? { dataDir: deps.dataDir } : {}) });
+export function registerSwarmRoutes(app: FastifyInstance, deps: SwarmRouteDeps): void {
+  const { sessions } = deps;
+
+  const runtime = deps.swarm ?? createHubSwarm({ sessions, ...(deps.dataDir ? { dataDir: deps.dataDir } : {}) });
   const { store, coordinator } = runtime;
   void runtime.ready.catch(err => app.log.error({ err }, "swarm recovery failed"));
   app.addHook("onReady", async () => { await runtime.ready; });
