@@ -55,6 +55,18 @@ describe("Wächter-Dateien (REPAIR-5-Lücke: ein Lauf lockert nicht, was ihn pr�
     expect(guardViolations([ch("M", "epics/EPIC-P101-architektur.md"), ch("M", "apps/hub/test/fixtures/glab-stub.mjs"), ch("M", "docs/architecture.md")], "EPIC-P106", {})).toEqual([]);
   });
 
+  it("EPIC-P112 T112.8: check-architektur, Fixtures und P112-Epic sind Wächter-Dateien", () => {
+    const paths = [
+      "scripts/check-architektur.mjs",
+      "scripts/check-messlauf-tag.mjs",
+      "test/fixtures/arch/apps/hub/src/main.ts",
+      "test/fixtures/arch-note/x.ts",
+      "epics/EPIC-P112-architektur-note-1.md",
+      ".di-d4b-baseline.json",
+    ];
+    expect(guardViolations(paths.map((p) => ch("M", p)), "EPIC-P112", {})).toEqual(paths.map((p) => `M ${p}`));
+  });
+
   it("EPIC-P106 Nacharbeit: die Fixtures der Bestands-DB (db-stand-*.sql) sind Wächter-Dateien", () => {
     const paths = ["apps/hub/test/fixtures/db-stand-1088bbeb.sql", "apps/hub/test/fixtures/db-stand-abcdef42.sql"];
     expect(guardViolations(paths.map((p) => ch("M", p)), "EPIC-P106", {})).toEqual(paths.map((p) => `M ${p}`));

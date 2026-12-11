@@ -37,3 +37,43 @@ describe("Umzug= und Kanten= auf Aufgabenzeilen (EPIC-P106 T106.3, Riegel 4)", (
     ]);
   });
 });
+
+describe("Metrik= und Messung= auf Aufgabenzeilen (EPIC-P112 T112.8)", () => {
+  const arch = (...args: string[]) => ["npm", "run", "check:architektur", "--", ...args];
+  const mess = (keys: string) => ["node", "scripts/check-messlauf-tag.mjs", "--keys", keys];
+
+  it("Metrik=Nk und Metrik=Nk:scope werden zu check:architektur --metric", () => {
+    const epic = [
+      task("T112.13", "factory Tür · Metrik=N9:hub/factory · Metrik=N15:hub/factory → AC-P112-4"),
+      task("T112.11", "session-diff · Metrik=N8 · Metrik=N11 → AC-P112-4"),
+    ].join("\n");
+    expect(taskMarkers(epic)).toEqual([
+      {
+        task: "T112.13",
+        argv: [arch("--metric", "N9", "--scope", "hub/factory"), arch("--metric", "N15", "--scope", "hub/factory")],
+      },
+      { task: "T112.11", argv: [arch("--metric", "N8"), arch("--metric", "N11")] },
+    ]);
+  });
+
+  it("Messung=K… verlangt check-messlauf-tag", () => {
+    expect(taskMarkers(task("T112.46", "sessions E · Messung=K7,K8 → AC-P112-5"))).toEqual([
+      { task: "T112.46", argv: [mess("K7,K8")] },
+    ]);
+  });
+
+  it("ungültige Metrik=/Messung= werden gemeldet", () => {
+    const epic = [
+      task("T112.a", "… · Metrik="),
+      task("T112.b", "… · Metrik=N99"),
+      task("T112.c", "… · Messung=K0"),
+      task("T112.d", "… · Messung="),
+    ].join("\n");
+    expect(taskMarkers(epic)).toEqual([
+      { task: "T112.a", argv: [], invalid: "Metrik=" },
+      { task: "T112.b", argv: [], invalid: "Metrik=N99" },
+      { task: "T112.c", argv: [], invalid: "Messung=K0" },
+      { task: "T112.d", argv: [], invalid: "Messung=" },
+    ]);
+  });
+});

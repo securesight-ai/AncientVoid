@@ -57,22 +57,33 @@ export async function baseGateProblem(env: GateEnv, baseSha: string): Promise<st
   return null;
 }
 
-/** `Umzug=<modul>` oder `Kanten=<modul>` auf einer Aufgabenzeile: das Gate je Aufgabe fährt dafür `check:core-migration`. */
+/**
+ * Kennungen auf Aufgabenzeilen → Gate-Befehle je Aufgabe.
+ * - `Umzug=` / `Kanten=` (P106 T106.3): check:core-migration
+ * - `Metrik=` / `Messung=` (P112 T112.8): check:architektur --metric bzw. Messlauf-Datei
+ */
 export interface TaskMarker {
   task: string;
   argv: string[][];
-  /** Die Kennung, sofern sie kein Modulname ist — gemeldet, nie still übersprungen. */
+  /** Die Kennung, sofern sie ungültig ist — gemeldet, nie still übersprungen. */
   invalid?: string;
 }
 
 const CORE_MIGRATION = ["npm", "run", "check:core-migration", "--"];
+const ARCHITEKTUR = ["npm", "run", "check:architektur", "--"];
 /** Modulname wie im Inventar: klein, Ziffern, Bindestrich — kein Leerzeichen, kein weiter Schalter. */
 const MODULE = /^[a-z0-9][a-z0-9-]*$/;
-const MARKER = /\b(?:Umzug|Kanten)\s*=\s*(\S*)/g;
+/** Nk oder Nk:hub|pwa/<feature>. */
+const METRIK = /^N([1-9]|1[0-8])(?::(?:hub|pwa)\/[a-z0-9][a-z0-9-]*)?$/;
+/** K1,K2,… — kommasepariert ohne Leerzeichen. */
+const MESSUNG = /^K(?:[1-9]|10)(?:,K(?:[1-9]|10))*$/;
+const MARKER = /\b(?:Umzug|Kanten|Metrik|Messung)\s*=\s*(\S*)/g;
 
 /**
- * EPIC-P106 T106.3 (Riegel 4): Aus dem Text der Epic-Datei je Aufgabenzeile mit Kennung die Gate-Befehle.
- * `Umzug=<modul>` prüft die Regeln 1–6 (`--moved`), `Kanten=<modul>` die ausgehenden Kanten (`--edges`).
+ * EPIC-P106 T106.3 / P112 T112.8: Aus dem Text der Epic-Datei je Aufgabenzeile die Gate-Befehle.
+ * `Umzug=<modul>` → `--moved`; `Kanten=<modul>` → `--edges`;
+ * `Metrik=Nk[:scope]` → `check:architektur -- --metric`;
+ * `Messung=K…` → `check-messlauf-tag` (Datei unter docs/messlauf/ mit heutigem Datum).
  */
 export function taskMarkers(text: string): TaskMarker[] {
   const out: TaskMarker[] = [];
@@ -81,9 +92,28 @@ export function taskMarkers(text: string): TaskMarker[] {
     if (!hit) continue;
     const argv: string[][] = [];
     let invalid: string | undefined;
-    for (const [marker, modul] of hit[2]!.matchAll(MARKER)) {
-      if (!MODULE.test(modul!)) invalid ??= marker;
-      else argv.push([...CORE_MIGRATION, marker.startsWith("Umzug") ? "--moved" : "--edges", modul!]);
+    for (const match of hit[2]!.matchAll(MARKER)) {
+      const marker = match[0]!;
+      const value = match[1]!;
+      if (marker.startsWith("Umzug") || marker.startsWith("Kanten")) {
+        if (!MODULE.test(value)) invalid ??= marker;
+        else argv.push([...CORE_MIGRATION, marker.startsWith("Umzug") ? "--moved" : "--edges", value]);
+        continue;
+      }
+      if (marker.startsWith("Metrik")) {
+        if (!METRIK.test(value)) invalid ??= marker;
+        else {
+          const [metric, scope] = value.split(":");
+          const cmd = [...ARCHITEKTUR, "--metric", metric!];
+          if (scope) cmd.push("--scope", scope);
+          argv.push(cmd);
+        }
+        continue;
+      }
+      if (marker.startsWith("Messung")) {
+        if (!MESSUNG.test(value)) invalid ??= marker;
+        else argv.push(["node", "scripts/check-messlauf-tag.mjs", "--keys", value]);
+      }
     }
     if (argv.length > 0 || invalid !== undefined) out.push({ task: hit[1]!, argv, ...(invalid !== undefined ? { invalid } : {}) });
   }
@@ -146,7 +176,11 @@ export async function taskGateProblem(env: GateEnv): Promise<string | null> {
     const result = await env.run(argv, TASK_GATE_TIMEOUT_MS);
     if (result.code !== 0) return fail(`${clip(argv.join(" "), 60)} rot: ${report(result)}`);
   }
-  if (invalid) return fail(`Aufgabenzeile ${invalid.task}: ${invalid.invalid} ist keine Modul-Kennung (Umzug=<modul> oder Kanten=<modul>: klein, Ziffern, Bindestrich)`);
+  if (invalid) {
+    return fail(
+      `Aufgabenzeile ${invalid.task}: ${invalid.invalid} ist keine gültige Kennung (Umzug=/Kanten=<modul>; Metrik=Nk[:hub|pwa/f]; Messung=K1,K2)`,
+    );
+  }
   mark();
   env.note("loop.info", `ralph-hub dark: Gate je Aufgabe grün (${fresh.join(", ")})`, { source: "ralph-hub", epic: env.target, mode: "dark", tasks: fresh });
   return null;

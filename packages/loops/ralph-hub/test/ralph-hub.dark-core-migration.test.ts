@@ -81,7 +81,7 @@ describe("Umzug= und Kanten= im Dark-Lauf (EPIC-P106 T106.3, AC-P106-4)", () => 
     const run = await world.start();
     const end = await run.end();
     expect(end).toMatchObject({ status: "blocked", gate: "verify" });
-    expect(String(end.reason)).toContain("Aufgabenzeile T1.1: Umzug= ist keine Modul-Kennung");
+    expect(String(end.reason)).toContain("Aufgabenzeile T1.1: Umzug= ist keine gültige Kennung");
     expect(gateNotes(run, "grün")).toHaveLength(0);
   });
 });
