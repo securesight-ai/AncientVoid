@@ -1,6 +1,6 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import type { ForgeGit } from "../application/ports.ts";
+import type { ForgeGit, ForgeServiceApi } from "../application/ports.ts";
 import {
   encodeProjectId,
   fetchIssues,
@@ -21,11 +21,13 @@ import {
   CreateDraftMrInput,
   LinkMrInput,
   SendForgeFeedbackInput,
+  type Ack,
   type DraftMrPlan,
   type DraftMrResult,
   type ForgeMrRef,
+  type SessionRecord,
+  type SteerInput,
 } from "@ancientvoid/contracts";
-import type { RouteContext } from "../../../route-context.ts";
 
 /**
  * EPIC-P37 / ADR-0056: Forge-Routen. GETs sind read-only gegenüber GitLab
@@ -33,7 +35,26 @@ import type { RouteContext } from "../../../route-context.ts";
  * Aktionen — Agenten-Tokens bekommen 403 (P36-Muster). Der Draft-MR-Pfad
  * pusht ausschließlich den Session-Branch und legt den MR über die API an —
  * niemals ein lokaler Merge nach main.
+ * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
+ * app.ts reicht weiterhin routeCtx durch (strukturell kompatibel).
  */
+
+export interface ForgeRouteDeps {
+  deps: {
+    forge?: ForgeServiceApi;
+  };
+  sessions: {
+    get(id: string): SessionRecord | undefined;
+    workdirOf(id: string): string | undefined;
+    steer(
+      sessionId: string,
+      input: SteerInput,
+      actor?: string,
+      meta?: { inputId?: string; allowSecrets?: boolean },
+    ): Promise<Ack>;
+  };
+  callerLabel: (req: FastifyRequest) => string | null;
+}
 
 const humanOnly = (req: { policy?: { decision?: string } }, reply: { code: (c: number) => { send: (b: unknown) => unknown } }, msg: string): unknown => {
   if (req.policy?.decision === "approve") return reply.code(403).send({ error: msg });
@@ -45,8 +66,8 @@ const errDetail = (err: unknown): string => {
   return err instanceof Error ? err.message : "Unbekannter Fehler";
 };
 
-export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext, git: ForgeGit): void {
-  const { deps, sessions } = ctx;
+export function registerForgeRoutes(app: FastifyInstance, ctx: ForgeRouteDeps, git: ForgeGit): void {
+  const { deps, sessions, callerLabel } = ctx;
   const forge = deps.forge;
   if (!forge) {
     app.get("/api/sessions/:id/forge/overview", async () => ({ error: "Forge ist auf diesem Hub nicht eingerichtet." }));
@@ -245,7 +266,7 @@ export function registerForgeRoutes(app: FastifyInstance, ctx: RouteContext, git
       threadId: sourceRef.threadId ?? null,
       fetchedAt: link.lastFetchedAt,
     });
-    const ack = await sessions.steer(target, { kind: "prompt", text: prompt }, ctx.callerLabel(req) ?? undefined, { inputId: operationId, allowSecrets: true });
+    const ack = await sessions.steer(target, { kind: "prompt", text: prompt }, callerLabel(req) ?? undefined, { inputId: operationId, allowSecrets: true });
     forge.store.recordFeedback(id, { operationId, ok: ack.ok, detail: "detail" in ack && typeof ack.detail === "string" ? ack.detail : null, sha: link.lastSha, pipelineId: sourceRef.pipelineId ?? null, jobId: sourceRef.jobId ?? null });
     if (!ack.ok) return reply.code(422).send({ ok: false, detail: ack.detail ?? "Versand abgelehnt" });
     return { ok: true, prompt };

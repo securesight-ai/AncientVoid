@@ -105,5 +105,5 @@ export function registerRoutes(
 
   registerStatisticsRoutes(app, { statistics: deps.statistics });
   registerKnowledgeRoutes(app, { knowledge: ctx.knowledge });
-  registerScanRoutes(app, ctx);
+  registerScanRoutes(app, { scan: ctx.scan });
 }
