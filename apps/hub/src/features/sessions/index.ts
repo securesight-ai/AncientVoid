@@ -11,7 +11,7 @@ import { registerHandoverRoutes } from "./presentation/handover.routes.ts";
 import { registerSessionsRoutes } from "./presentation/routes.ts";
 import { TailAccess } from "./presentation/tail-access.ts";
 import { registerWs } from "./presentation/ws.ts";
-import type { RouteContext } from "../../route-context.ts";
+import type { SessionsRouteDeps } from "./presentation/route-deps.ts";
 
 export interface SessionsDeps {
   api: SessionsApi;
@@ -22,7 +22,7 @@ export interface SessionsDeps {
 
 export interface SessionsFeature {
   api: SessionsApi;
-  registerRoutes(app: FastifyInstance, ctx: RouteContext, opts?: { pcLive?: PcLiveLookup }): void;
+  registerRoutes(app: FastifyInstance, ctx: SessionsRouteDeps, opts?: { pcLive?: PcLiveLookup }): void;
   registerWs(
     app: FastifyInstance,
     opts: { tokens: ConstructorParameters<typeof TailAccess>[1]; metrics?: HubMetrics },
