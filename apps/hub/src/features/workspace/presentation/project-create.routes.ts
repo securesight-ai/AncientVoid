@@ -1,10 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import { spawn } from "node:child_process";
 import type { WorkspaceProjectsApi } from "../application/api.ts";
-import type { RouteContext } from "../../../route-context.ts";
+import type { WorkspaceRouteDeps } from "./route-deps.ts";
 
 /** T-PJ1: POST /api/projects — create a project (git init) in the first projectRoot. */
-export function registerProjectCreateRoute(app: FastifyInstance, ctx: RouteContext, projects: Pick<WorkspaceProjectsApi, "createProject">): void {
+export function registerProjectCreateRoute(app: FastifyInstance, ctx: WorkspaceRouteDeps, projects: Pick<WorkspaceProjectsApi, "createProject">): void {
   const { projectRoots } = ctx;
 
   app.post("/api/projects", async (req, reply) => {
