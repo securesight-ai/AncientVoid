@@ -1,9 +1,8 @@
 import { win32 } from "node:path";
 import { realpath } from "node:fs/promises";
-import type { FastifyInstance } from "fastify";
-import { LOOP_ARG, loopAdapterId } from "@ancientvoid/contracts";
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { LOOP_ARG, loopAdapterId, type Ack, type NormalizedEvent, type SessionRecord, type SteerInput } from "@ancientvoid/contracts";
 import type { ProjectPathGuard } from "../../../platform/project-target.ts";
-import type { RouteContext } from "../../../route-context.ts";
 
 type EnsureProjectDir = (projectPath: string, roots: readonly string[]) => Promise<{ created: boolean; path: string }>;
 
@@ -18,6 +17,7 @@ const DRIVER_ADAPTER = "claude";
  * Verknüpfung: `options.driver` im Loop-Snapshot (K7) plus `factory.linkage`-
  * Ereignis auf beiden Sessions. Scheitert der Beobachter, wird der Treiber
  * wieder beendet — kein halbgareller Lauf. Policy `factory.start`: nur Menschen.
+ * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
  */
 /** T26.6 / ADR-0043 §Steuerung: feste Allowlist, nur Menschen (Policy `factory.control`). */
 const FACTORY_COMMANDS = ["end_run", "resume", "set_mode"] as const;
@@ -28,14 +28,68 @@ const REFUSED: Record<string, string> = {
   notify_ack: "notify-ack gibt es nur im Modus repo (betrieb.py) und ist im Projektmodus nicht angebunden",
 };
 
-export function registerFactoryRoutes(
-  app: FastifyInstance,
-  ctx: RouteContext,
-  projectPolicy: { isProjectPathAllowed: ProjectPathGuard; ensureProjectDir: EnsureProjectDir },
-): void {
-  const { isProjectPathAllowed, ensureProjectDir } = projectPolicy;
+export interface FactoryRouteDeps {
+  sessions: {
+    list(): SessionRecord[];
+    get(id: string): SessionRecord | undefined;
+    create(
+      input: Record<string, unknown>,
+      actor?: string,
+      opts?: { workInProject?: boolean },
+    ): Promise<SessionRecord>;
+    setMeta(id: string, meta: { title?: string }): Promise<unknown>;
+    recordHubEvents(id: string, events: { type: string; summary: string; payload: unknown }[]): Promise<unknown>;
+    steer(id: string, input: SteerInput, actor?: string): Promise<Ack>;
+    stop(id: string, actor?: string): Promise<Ack>;
+    tail(id: string, afterSeq: number, limit?: number): Promise<NormalizedEvent[]>;
+  };
+  hostId: string;
+  projectRoots: readonly string[];
+  catalogRootFor: (project: string) => Promise<string | undefined>;
+  callerLabel: (req: FastifyRequest) => string | null;
+  loops: {
+    assertStartable(spec: {
+      id: string;
+      mode?: string;
+      orchestrator?: string;
+      options?: Record<string, string>;
+    }): unknown;
+    toStartSpec(
+      spec: {
+        id: string;
+        mode?: string;
+        orchestrator?: string;
+        options?: Record<string, string>;
+      },
+      ctx: { project: string; goal?: string },
+    ): unknown;
+    connector(id: string): {
+      onboard?(
+        input: { options: Record<string, string> },
+        signal: AbortSignal,
+      ): Promise<{ ok: boolean; detail?: string }>;
+    } | undefined;
+  };
+  skills: {
+    resolveSkillChain(projectPath: string, skillName: string): Promise<unknown>;
+  };
+  isProjectPathAllowed: ProjectPathGuard;
+  ensureProjectDir: EnsureProjectDir;
+}
+
+export function registerFactoryRoutes(app: FastifyInstance, deps: FactoryRouteDeps): void {
+  const {
+    isProjectPathAllowed,
+    ensureProjectDir,
+    sessions,
+    hostId,
+    projectRoots,
+    catalogRootFor,
+    callerLabel,
+    loops,
+    skills,
+  } = deps;
   const starting = new Set<string>();
-  const { sessions, hostId, projectRoots, catalogRootFor, callerLabel } = ctx;
 
   app.post<{ Body: { project?: unknown; goal?: unknown; adapter?: unknown; model?: unknown } }>("/api/factory/start", async (req, reply) => {
     const { project, goal, adapter = DRIVER_ADAPTER, model } = req.body ?? {};
@@ -55,7 +109,7 @@ export function registerFactoryRoutes(
     }
     const loopSpec = { id: FACTORY_LOOP, options: { anbindung: "bestehend" } };
     try {
-      ctx.loops.assertStartable(loopSpec);
+      loops.assertStartable(loopSpec);
     } catch (err) {
       return reply.code(422).send({ error: err instanceof Error ? err.message : "loop not startable" });
     }
@@ -69,7 +123,7 @@ export function registerFactoryRoutes(
       try {
         // 1. Treiber — normaler Prompt-Weg, kein Sonderkanal (ADR-0043 1.).
         const command = goal?.trim() ? `/factory ${goal.trim()}` : "/factory";
-        const skill = adapter === "maki" ? await ctx.deps.skills.resolveSkillChain(root, "factory") : null;
+        const skill = adapter === "maki" ? await skills.resolveSkillChain(root, "factory") : null;
         if (adapter === "maki" && !skill) return reply.code(422).send({ error: "Factory-Skill fehlt im Projekt; zuerst factory init ausführen" });
         const driver = await sessions.create(
           { adapter, project: root, prompt: command, ...(skill ? { args: { skill: "factory" } } : {}), ...(model ? { model } : {}) },
@@ -85,7 +139,12 @@ export function registerFactoryRoutes(
               adapter: loopAdapterId(FACTORY_LOOP),
               project: root,
               title: `Factory-Beobachter · ${label}`.slice(0, 120),
-              args: { [LOOP_ARG]: ctx.loops.toStartSpec({ ...loopSpec, options: { ...loopSpec.options, driver: driver.id } }, { project: root, goal }) },
+              args: {
+                [LOOP_ARG]: loops.toStartSpec(
+                  { ...loopSpec, options: { ...loopSpec.options, driver: driver.id } },
+                  { project: root, ...(typeof goal === "string" ? { goal } : {}) },
+                ),
+              },
             },
             actor,
           );
@@ -166,7 +225,7 @@ export function registerFactoryRoutes(
       return reply.code(409).send({ error: "Betriebsart a merged automatisch (Außenwirkung) und braucht eine Bestätigung", needsConfirm: true });
     }
     const observer = sessions.get(link.observer);
-    const connector = ctx.loops.connector(FACTORY_LOOP);
+    const connector = loops.connector(FACTORY_LOOP);
     if (!observer || !connector?.onboard) return reply.code(422).send({ error: "Der Beobachter-Loop kann nicht rekonfiguriert werden" });
     const result = await connector.onboard({ options: { root: observer.project, modus, provider, reconfigure: "1" } }, AbortSignal.timeout(120_000));
     await audit(result.ok ? "ok" : "fehlgeschlagen", `modus ${modus}${result.detail ? ` · ${result.detail}` : ""}`);
