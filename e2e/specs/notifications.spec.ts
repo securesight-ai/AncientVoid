@@ -2,30 +2,38 @@ import { test, expect, enableProductDepth3d } from "../support/fixtures.ts";
 import type { Page } from "@playwright/test";
 
 test.describe("Fehler und Benachrichtigungen (ADR-0015)", () => {
-  test("ein erschöpftes Kontingent erscheint als rote Karte oben rechts und im Chat @desktop", async ({ app, hub }) => {
-    const id = await hub.createSession({ adapter: "opencode", prompt: "Bitte KONTINGENT" });
-    const toast = app.locator(".toast.error").filter({ hasText: "Kontingent erschöpft (5 h)" });
-    await expect(toast).toBeVisible();
-    await expect(toast).toContainText("wieder frei ab 2026-09-23 15:00:00");
-    const box = (await toast.boundingBox())!;
-    // Nach clearDeviceMetricsOverride kennt Playwright die Fläche nicht (T16.6).
-    const width = app.viewportSize()?.width ?? (await app.evaluate(() => window.innerWidth));
-    expect(box.y).toBeLessThan(160);
-    // EPIC-P51 T51.4 (löst T8.5 ab): am PC sitzt die Glocke im Fenstereck —
-    // der Toast rückt ihr mit 56 px Vorhalte aus, statt in der Listenspalte zu liegen.
-    expect(box.x + box.width).toBeLessThanOrEqual(width);
-    expect(width - (box.x + box.width)).toBeGreaterThanOrEqual(48);
-    // P50-Invariante nur auf der PC-Fläche: mit sichtbarem Toast scrollt das Fenster
-    // nie (mobil drückt der Toast die Seite per T8.6 in den Fluss).
-    if ((await app.locator(".split").count()) > 0) {
-      expect(await app.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(await app.evaluate(() => window.innerHeight + 1));
-    }
-    await expect(app.locator(".toast.error"), "no second toast for the process exit").toHaveCount(1);
+  test.describe("Freigabezeit in der Hub-Zeit", () => {
+    // BUG-0375: Die Freigabezeit steht im Klartext — Hub und Browser fest verortet, sonst hinge
+    // die Erwartung an der Zone des Runners.
+    test.use({ hubOptions: { timeZone: "Europe/Berlin" }, timezoneId: "Europe/Berlin" });
 
-    await toast.locator(".toast-body").click();
-    await expect(app).toHaveURL(new RegExp(`#/sessions/${id}`));
-    await app.getByRole("button", { name: "Chat" }).click();
-    await expect(app.locator(".event.provider-error")).toContainText("opencode: Kontingent erschöpft (5 h)");
+    test("ein erschöpftes Kontingent erscheint als rote Karte oben rechts und im Chat @desktop", async ({ app, hub }) => {
+      const id = await hub.createSession({ adapter: "opencode", prompt: "Bitte KONTINGENT" });
+      const toast = app.locator(".toast.error").filter({ hasText: "Kontingent erschöpft (5 h)" });
+      await expect(toast).toBeVisible();
+      // Der Provider nannte 15:00:00 in Pekinger Zeit — am Hub sind das 9:00 MESZ.
+      await expect(toast).toContainText("wieder frei am 23.09.2026, 09:00:00 MESZ (Hub-Zeit; der Provider nannte 2026-09-23 15:00:00 UTC+8)");
+      const box = (await toast.boundingBox())!;
+      // Nach clearDeviceMetricsOverride kennt Playwright die Fläche nicht (T16.6).
+      const width = app.viewportSize()?.width ?? (await app.evaluate(() => window.innerWidth));
+      expect(box.y).toBeLessThan(160);
+      // EPIC-P51 T51.4 (löst T8.5 ab): am PC sitzt die Glocke im Fenstereck —
+      // der Toast rückt ihr mit 56 px Vorhalte aus, statt in der Listenspalte zu liegen.
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(width - (box.x + box.width)).toBeGreaterThanOrEqual(48);
+      // P50-Invariante nur auf der PC-Fläche: mit sichtbarem Toast scrollt das Fenster
+      // nie (mobil drückt der Toast die Seite per T8.6 in den Fluss).
+      if ((await app.locator(".split").count()) > 0) {
+        expect(await app.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(await app.evaluate(() => window.innerHeight + 1));
+      }
+      await expect(app.locator(".toast.error"), "no second toast for the process exit").toHaveCount(1);
+
+      await toast.locator(".toast-body").click();
+      await expect(app).toHaveURL(new RegExp(`#/sessions/${id}`));
+      await app.getByRole("button", { name: "Chat" }).click();
+      await expect(app.locator(".event.provider-error")).toContainText("opencode: Kontingent erschöpft (5 h)");
+      await expect(app.locator(".run-strip .run-quota")).toHaveText("5 h: erschöpft · frei ab 23.09.2026, 09:00:00");
+    });
   });
 
   test("nach einem Fehler geht es mit dem nächsten Prompt weiter", async ({ app, hub }) => {

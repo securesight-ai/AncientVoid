@@ -1454,6 +1454,7 @@ export const de = {
   "session.quota_window_short": "{window}: {left} % frei",
   "session.quota_exhausted_short": "{window}: erschöpft",
   "session.quota_free_from": "frei ab {resetAt}",
+  "session.quota_free_from_unzoned": "frei ab {resetAt} (Zeitzone unbekannt)",
   "session.quota_none": "Kontingent: Provider meldet nichts",
   "session.tokens_generated_phrase": "{n} Tokens erzeugt",
   "session.tokens_processed_phrase": "{n} Tokens verarbeitet",
