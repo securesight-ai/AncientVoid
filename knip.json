@@ -6,7 +6,8 @@
     "scripts/fixtures/check-i18n-keys/*.tsx",
     "e2e/fixtures/ds-probe/DsProbe.tsx",
     ".opencode/plugin/**",
-    "test/fixtures/arch/**"
+    "test/fixtures/arch/**",
+    "test/fixtures/arch-note/**"
   ],
   "ignoreUnresolved": [
     "scripts/hub.sh"
