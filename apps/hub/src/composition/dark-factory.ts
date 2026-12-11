@@ -3,7 +3,7 @@
  * zeigt auf features/fabric (domain), Config-Schema auf core, `entire` auf das Hub-Feature.
  */
 import { resolve } from "node:path";
-import { DarkFactoryConfig } from "@ancientvoid/core";
+import { DarkFactoryConfig } from "../features/dark-factory/infrastructure/config-schema.ts";
 import { DarkFactory as DarkFactoryService, type DarkFactoryDeps } from "../features/dark-factory/application/factory.ts";
 import type { DarkConfigSchema, DarkFabric } from "../features/dark-factory/application/ports.ts";
 import { darkTrails } from "../features/dark-factory/application/trails.ts";

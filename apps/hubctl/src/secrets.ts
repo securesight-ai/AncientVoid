@@ -12,7 +12,6 @@ import { readFile } from "node:fs/promises";
 import { constants } from "node:os";
 import type { Readable, Writable } from "node:stream";
 import { formsOf, MIN_LENGTH, redactor, type Form } from "@ancientvoid/broker/redact";
-import { loadConfig } from "@ancientvoid/core";
 import { parseSecrets } from "../../hub/src/features/access/domain/secrets-file.ts";
 import { secretsFilePath } from "../../hub/src/features/access/application/secrets-path.ts";
 import { t } from "./i18n/index.ts";
@@ -33,6 +32,8 @@ export interface SecretsIo {
   out: Writable;
   err: Writable;
   env: NodeJS.ProcessEnv;
+  /** Liest `secretsFile` aus der Hub-Config; die Composition (cli.ts) reicht es herein. */
+  secretsFileOf?: (configFile: string) => Promise<string | undefined>;
 }
 
 /** Returns the exit code; the command's own code after a run. */
@@ -53,7 +54,7 @@ export async function secretsCommand(args: string[], io: SecretsIo = { out: proc
   };
   if (sub !== "run" && sub !== "list" && sub !== "path") return fail(t("usage_secrets"));
   const configFile = io.env.ANCIENTVOID_CONFIG;
-  const path = secretsFilePath(file ?? (configFile ? (await loadConfig(configFile)).config.secretsFile : undefined), io.env);
+  const path = secretsFilePath(file ?? (configFile ? await io.secretsFileOf?.(configFile) : undefined), io.env);
   if (sub === "path") {
     io.out.write(`${path}\n`);
     return 0;

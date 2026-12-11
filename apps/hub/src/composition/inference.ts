@@ -5,7 +5,7 @@
 import { appendFile, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import type { HubConfig } from "@ancientvoid/core";
+import type { HubConfig } from "./config.ts";
 import { createInferenceFeature, type InferenceFeature, type InferenceGateView, type InferenceSettings, type InferenceSources, type InferenceTracker, type Pforte } from "../features/inference/index.ts";
 import { createPforte } from "../features/inference/application/pforte.ts";
 import { createInferenceTracker, type InferenceEngineConfig } from "../features/inference/application/tracker.ts";

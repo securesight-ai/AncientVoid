@@ -13,8 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@ancientvoid/contracts": "0.1.0",
-    "zod": "^4.6.5"
+    "@ancientvoid/contracts": "0.1.0"
   },
   "devDependencies": {},
   "optionalDependencies": {

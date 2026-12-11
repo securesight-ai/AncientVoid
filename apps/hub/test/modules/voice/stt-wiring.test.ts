@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { HubConfig } from "@ancientvoid/core";
+import type { HubConfig } from "../../../src/composition/config.ts";
 import { sttModuleConfig } from "../../../src/features/voice/presentation/stt-wiring.ts";
 
 /**
