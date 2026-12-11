@@ -12,7 +12,7 @@ import { hubApprovals } from "../../../../../apps/hub/test/support/approvals-hub
 import { HubDatabase } from "../../../src/composition/db.ts";
 
 const prompts = (events: NormalizedEvent[]) =>
-  events.filter((e) => e.type === "user").map((e) => (e.payload as { text?: string }).text);
+  events.filter((e) => e.type === "user" && (e.payload as { kind?: string }).kind === "session.prompt").map((e) => (e.payload as { text?: string }).text);
 
 describe("the user's own inputs appear in the chat", () => {
   it("records the start prompt and every reply once, as typed", async () => {
