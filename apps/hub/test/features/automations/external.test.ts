@@ -8,7 +8,7 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import type { ExternalJobInfo } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createHubApp } from "../../../src/app.ts";
+import { createHubApp } from "../../../src/composition/app.ts";
 import { ExternalJobsService, workflowStatus } from "../../../src/features/automations/presentation/external-jobs.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";

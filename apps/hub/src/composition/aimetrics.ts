@@ -84,5 +84,5 @@ export function wireAiMetrics(input: {
 
 type AiMetricsFeaturePeers = Parameters<typeof createAiMetricsFeature>[0]["peers"];
 
-/** Für HubAppDeps: app.ts holt Feature-Typen nur über die Composition (D3). */
+/** Für HubAppDeps: HubAppDeps holt Feature-Typen nur über die Composition (D3). */
 export type { AiMetricsSampler };

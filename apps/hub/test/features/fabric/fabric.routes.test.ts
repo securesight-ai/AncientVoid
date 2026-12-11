@@ -14,7 +14,7 @@ import {
 } from "../../../src/features/fabric/domain/project-runtime.ts";
 import { FABRIC_SCHEMA_VERSION, FactoryContract, ProjectSpec, TaskSpec } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createHubApp } from "../../../src/app.ts";
+import { createHubApp } from "../../../src/composition/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";

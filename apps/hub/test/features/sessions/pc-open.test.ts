@@ -9,7 +9,7 @@ import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { ClaudeLive } from "../../../src/features/discovery/infrastructure/claude-live.ts";
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createHubApp } from "../../../src/app.ts";
+import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 

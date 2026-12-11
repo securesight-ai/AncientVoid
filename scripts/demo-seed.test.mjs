@@ -9,7 +9,7 @@ import {MediaJobs} from "../apps/hub/src/features/media/application/jobs.ts";
 import { FleetStore } from "../apps/hub/src/features/fleet/infrastructure/fleet-store.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
-import { createHubApp } from "../apps/hub/src/app.ts";
+import { createHubApp } from "../apps/hub/src/composition/app.ts";
 import { wireAttachments } from "../apps/hub/src/composition/attachments.ts";
 import { bindSessionsFeature } from "../apps/hub/src/composition/sessions.ts";
 import { buildDemoWorkspace, seedDemoHub, DEMO_PROJECTS, DEMO_HOSTS } from "./demo-seed.ts";

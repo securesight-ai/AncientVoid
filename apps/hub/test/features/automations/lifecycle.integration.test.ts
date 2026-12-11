@@ -11,7 +11,7 @@ import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { WorktreeManager } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
-import { createHubApp } from "../../../src/app.ts";
+import { createHubApp } from "../../../src/composition/app.ts";
 import { createHubSwarm, type HubSwarm } from "../../../src/features/swarm/presentation/index.ts";
 import { createHubAutomationService } from "../../../src/features/automations/presentation/automations-service.ts";
 import type { AutomationDefinition, SwarmStart } from "@ancientvoid/contracts";

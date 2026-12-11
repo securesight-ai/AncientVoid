@@ -21,7 +21,7 @@ import { SessionsService as SessionManager } from "../apps/hub/src/features/sess
 import { HubDatabase } from "../apps/hub/src/composition/db.ts";
 import { EventStore } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
 import { ProcessRunner } from "../packages/workers/src/index.ts";
-import { createHubApp } from "../apps/hub/src/app.ts";
+import { createHubApp } from "../apps/hub/src/composition/app.ts";
 import { bindSessionsFeature } from "../apps/hub/src/composition/sessions.ts";
 import { Companion, SwayBackend, WtypeInput, atspiRole, exec } from "../apps/companion/src/companion.ts";
 import { sendControl, serveControl } from "../apps/companion/src/control.ts";

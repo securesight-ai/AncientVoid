@@ -12,7 +12,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { StatisticsReport } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
-import { createHubApp } from "../../../src/app.ts";
+import { createHubApp } from "../../../src/composition/app.ts";
 import { StatisticsService } from "../../../src/features/statistics/presentation/statistics.service.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";

@@ -12,7 +12,7 @@ import { HostMetricsHistoryStore } from "../../../src/features/hostmetrics/infra
 import { FleetStore } from "../../../src/features/fleet/infrastructure/fleet-store.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { HostMetricsDetail, HostMetricsHistory, HostMetricsReport, isFleetRoutable } from "@ancientvoid/contracts";
-import { createHubApp } from "../../../src/app.ts";
+import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 

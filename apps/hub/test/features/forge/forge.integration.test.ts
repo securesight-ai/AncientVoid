@@ -11,7 +11,7 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { WorktreeManager } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createHubApp } from "../../../src/app.ts";
+import { createHubApp } from "../../../src/composition/app.ts";
 import { ForgeService } from "../../../src/features/forge/infrastructure/forge-service.ts";
 import { createGlabRunner } from "../../../src/features/forge/infrastructure/glab-runner.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";

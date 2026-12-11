@@ -10,7 +10,7 @@ import { AccessFile } from "../../../src/features/access/infrastructure/access-f
 import { AccessWatch } from "../../../src/features/access/application/access-watch.ts";
 import { scanAccess } from "../../../src/features/access/infrastructure/inventory-scan.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createHubApp } from "../../../src/app.ts";
+import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 

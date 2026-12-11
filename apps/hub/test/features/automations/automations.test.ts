@@ -11,7 +11,7 @@ import { CheckoutUnusableError } from "../../../src/features/workspace/index.ts"
 import { AutomationService, type AutomationLauncher, type AutomationPrechecker } from "../../../src/features/automations/application/index.ts";
 import type { ActionDefinition } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createHubApp } from "../../../src/app.ts";
+import { createHubApp } from "../../../src/composition/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
 import { createHubAutomationService, mapLaunchFailure } from "../../../src/features/automations/presentation/automations-service.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";

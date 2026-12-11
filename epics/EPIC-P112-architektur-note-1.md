@@ -478,7 +478,7 @@ Ein PR je Zeile, ein Feature je PR. Verschwindet in einem Feature I/O
 
   · Metrik=N8 · Deps=Mensch:M3 → AC-P112-4
 - [ ] **T112.11** `apps/hub/src/modules/session-diff.ts` (441 Z.): Eigentümer `sessions`, aufgeteilt auf Dateien unter 400 Zeilen; `code` und `reviews` bekommen einen Port `SessionDiff` über ihre Registrierung; Tests nach `apps/hub/test/features/sessions/`. · Metrik=N8 · Metrik=N11 → AC-P112-4
-- [ ] **T112.12** `apps/hub/src/app.ts` (7-Zeilen-Einstieg seit P106 T106.67; `createHubApp` liegt in `composition/app.ts`) fällt weg: Importe in Tests, Skripten, `companion` und `index.ts` zeigen auf `composition/app.ts` oder die Tür; die D3-Ausnahme für `app.ts` in `.dependency-cruiser.cjs` (`composition-nur-aus-main`) wird entfernt (Regeldatei: Freigabe nach M1c). `routes.ts` ist bereits weg. · Metrik=N8 → AC-P112-4
+- [x] **T112.12** `apps/hub/src/app.ts` (7-Zeilen-Einstieg seit P106 T106.67; `createHubApp` liegt in `composition/app.ts`) fällt weg: Importe in Tests, Skripten, `companion` und `index.ts` zeigen auf `composition/app.ts` oder die Tür; die D3-Ausnahme für `app.ts` in `.dependency-cruiser.cjs` (`composition-nur-aus-main`) wird entfernt (Regeldatei: Freigabe nach M1c — Kreuzfreigabe Kai für `.dependency-cruiser.cjs` + ADR-0146 Nachtrag). `routes.ts` ist bereits weg. · Metrik=N8 → AC-P112-4 Beleg: PR folgt
 
 **I/O nur in infrastructure, Türen, Größe** (Stand 11.12.; Zahlen sind Dateien):
 

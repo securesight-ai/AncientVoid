@@ -16,7 +16,7 @@ import { EventStore } from "../src/features/sessions/infrastructure/eventstore.t
 import { AdapterRegistry } from "../src/platform/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
-import { createHubApp } from "../src/app.ts";
+import { createHubApp } from "../src/composition/app.ts";
 import { isQmdAvailable, removeIndex } from "../src/features/search/presentation/search.ts";
 import { createSessionManager } from "../../../apps/hub/test/support/session-manager.ts";
 import { wireIdentity, wireWebAuthn } from "../src/composition/identity.ts";

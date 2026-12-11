@@ -46,7 +46,7 @@ const { AdapterRegistry } = await import(join(repoRoot, "apps/hub/src/platform/a
 
 const { ProcessRunner } = await import("../packages/workers/src/process.ts");
 const { createAdapter } = await import("../packages/adapters/dummy/src/index.ts");
-const { createHubApp } = await import("../apps/hub/src/app.ts");
+const { createHubApp } = await import("../apps/hub/src/composition/app.ts");
 const { bindSessionsFeature } = await import("../apps/hub/src/composition/sessions.ts");
 
 const dir = await mkdtemp(join(tmpdir(), "ancientvoid-messlauf-"));

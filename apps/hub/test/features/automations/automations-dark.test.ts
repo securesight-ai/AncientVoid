@@ -12,7 +12,7 @@ import { DarkFactory } from "../../../src/composition/dark-factory.ts";
 import { AutomationService } from "../../../src/features/automations/application/index.ts";
 import { isFleetRoutable, type AutomationDefinition } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { createHubApp } from "../../../src/app.ts";
+import { createHubApp } from "../../../src/composition/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
 import { createHubAutomationService } from "../../../src/features/automations/presentation/automations-service.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
