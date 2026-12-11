@@ -1455,6 +1455,7 @@ export const en = {
   "session.quota_window_short": "{window}: {left}% free",
   "session.quota_exhausted_short": "{window}: exhausted",
   "session.quota_free_from": "free from {resetAt}",
+  "session.quota_free_from_unzoned": "free from {resetAt} (time zone unknown)",
   "session.quota_none": "Quota: provider reports nothing",
   "session.tokens_generated_phrase": "{n} tokens generated",
   "session.tokens_processed_phrase": "{n} tokens processed",
