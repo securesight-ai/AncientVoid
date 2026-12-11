@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { createRouteContext, type RouteDeps } from "./route-context.ts";
+import { createRouteContext, type RouteContext, type RouteDeps } from "./route-context.ts";
 import type { SessionsService } from "./features/sessions/application/sessions-service.ts";
 import type { SessionAuth } from "./shared/session/index.ts";
 import type { WorkspaceProjectsApi } from "./features/workspace/application/api.ts";
@@ -34,7 +34,7 @@ export function registerRoutes(
   sessions: SessionsService,
   sessionAuth?: SessionAuth,
 ): void {
-  const ctx = createRouteContext(deps, sessions, sessionAuth);
+  const ctx: RouteContext = createRouteContext(deps, sessions, sessionAuth);
   registerSystemRoutes(app, {
     hostId: ctx.hostId,
     hostLabel: ctx.hostLabel,
