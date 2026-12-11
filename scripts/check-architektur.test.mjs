@@ -338,6 +338,27 @@ describe("Ratchet und note-1", () => {
     expect(ratchetProblems(better, base)).toEqual([]);
   });
 
+  it("N15-Ratchet erlaubt Erst-Baseline einer neuen Regel (T112.3)", () => {
+    const base = measure(
+      treeOf({
+        ...CLEAN,
+        ".dependency-cruiser-known-violations.json": JSON.stringify([
+          { from: "a.ts", to: "b.ts", rule: { name: "features-isoliert" } },
+        ]),
+      }),
+    );
+    const withNewRule = measure(
+      treeOf({
+        ...CLEAN,
+        ".dependency-cruiser-known-violations.json": JSON.stringify([
+          { from: "a.ts", to: "b.ts", rule: { name: "features-isoliert" } },
+          { from: "c.ts", to: "os", rule: { name: "application-ohne-io" } },
+        ]),
+      }),
+    );
+    expect(ratchetProblems(withNewRule, base)).toEqual([]);
+  });
+
   it("note-1 ist rot solange N8 > 0, grün auf CLEAN (ohne N10)", () => {
     const bad = note1Problems(
       measure(

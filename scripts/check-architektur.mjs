@@ -730,10 +730,17 @@ function entryKey(e) {
   if (e && typeof e === "object") {
     if (e.path && e.base) return `${e.path}::${e.name}->${e.base}`;
     if (e.path && e.feature) return e.path;
+    // N15: from/to/rule — gleiche Form wie check-arch-ratchet (T112.2/T112.3).
+    if (e.path && (e.rule != null || e.to != null)) return `${e.path}\0${e.to ?? ""}\0${e.rule ?? ""}`;
     if (e.path) return e.path;
     return JSON.stringify(e);
   }
   return String(e);
+}
+
+function ruleFromEntryKey(key) {
+  const parts = String(key).split("\0");
+  return parts.length >= 3 ? parts[2] : "";
 }
 
 function numericValue(m) {
@@ -768,13 +775,22 @@ export function ratchetProblems(current, base) {
 
     if (LIST_IDS.has(id)) {
       const baseKeys = new Set((bas?.entries ?? []).map(entryKey));
-      const added = (cur.entries ?? []).map(entryKey).filter((k) => !baseKeys.has(k));
+      const baseRules = new Set([...baseKeys].map(ruleFromEntryKey).filter(Boolean));
+      let added = (cur.entries ?? []).map(entryKey).filter((k) => !baseKeys.has(k));
+      // N15: Erst-Baseline einer neuen Grenzregel (T112.3) darf wachsen.
+      if (id === "N15") {
+        added = added.filter((k) => baseRules.has(ruleFromEntryKey(k)));
+      }
       if (added.length > 0) {
         problems.push(`${id}: ${added.length} neue Einträge (z. B. ${added.slice(0, 3).join(", ")})`);
       }
-      // skalare Verschlechterung zusätzlich
+      // skalare Verschlechterung zusätzlich (N15: Wachstum nur durch neue Regeln ok)
       if (typeof cur.value === "number" && typeof bas?.value === "number" && cur.value > bas.value) {
-        problems.push(`${id}: ${cur.value} > ${bas.value} auf Basis`);
+        if (id === "N15" && added.length === 0) {
+          /* nur neue Regeln → ok */
+        } else {
+          problems.push(`${id}: ${cur.value} > ${bas.value} auf Basis`);
+        }
       }
       continue;
     }
