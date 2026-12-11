@@ -34,3 +34,11 @@ der Test nahm einen Zusammenhang an, den es nicht gibt.
 
 Der Test wartet auf das Ereignis `session.turn_end`, nicht auf den Status. Keine Frist
 verlängert, kein Sleep.
+
+## Zweiter Fund (verify auf PR #1077, Lauf 48819987847)
+
+`apps/hub/test/features/sessions/prompts-in-chat.test.ts` zählte alle Ereignisse vom Typ `user`
+als Prompts. Der Dummy-Adapter streamt reihum Ereignisse (`TYPE_CYCLE` beginnt mit `user`, ohne
+Text); fällt unter Last ein Tick in das Zeitfenster zwischen Start und `tail`, steht ein
+`undefined` in der Liste (`["Baue das Login", "Und die Tests", undefined, "Weiter bitte"]`). Lokal
+sechs von sechs Läufen grün. Fix: Der Test zählt nur Ereignisse mit `payload.kind === "session.prompt"`.
