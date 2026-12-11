@@ -58,8 +58,11 @@ für den Test).
 | Neuer Adapter hub-integrierbar? | Contract | `runAdapterContract(adapter)` aus `@ancientvoid/adapter-testkit` |
 
 Vier-Schichten-Features testen an Ports (Fakes), nicht an Hub-Interna —
-Vorbild `apps/hub/test/features/vault/`. Bestehende Dateien
-(`server.test.ts`, `session-manager.test.ts`) nicht umbenennen.
+Vorbild `apps/hub/test/features/vault/` (Zielstruktur
+[EPIC-P112](../../../epics/EPIC-P112-architektur-note-1.md) §3.4 /
+[ADR-0146](../../../docs/adr/0146-feature-schichten-architektur.md)).
+Bestehende Dateien (`server.test.ts`, `session-manager.test.ts`) nicht
+umbenennen. Keine Tests unter `packages/core` (Paket ist weg, P106).
 
 ### 2. Unit
 
