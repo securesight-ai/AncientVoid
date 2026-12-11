@@ -16,7 +16,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
 import { operationOf } from "../../../src/platform/policy.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { extractText } from "../../../src/features/attachments/infrastructure/extract.ts";
 import type { AttachmentApi } from "../../../src/features/attachments/application/api.ts";
 import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";

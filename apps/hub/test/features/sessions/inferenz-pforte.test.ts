@@ -8,7 +8,7 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { createPforte } from "../../../src/features/inference/application/pforte.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 /**
  * BUG-0272 (ADR-0116): zwei Sitzungen, ein Einzelslot-Modell (Strata). Ohne Pforte

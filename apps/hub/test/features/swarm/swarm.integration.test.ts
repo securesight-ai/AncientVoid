@@ -12,7 +12,7 @@ import { WorktreeManager } from "../../../src/features/workspace/index.ts";
 import { createAdapter as createDummyAdapter } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 

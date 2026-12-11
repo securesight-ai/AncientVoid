@@ -11,8 +11,8 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { SqliteSessionRepository } from "../../../src/features/sessions/infrastructure/sqlite-session-repository.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
-import { hubApprovals } from "../../../../../packages/core/test/support/approvals-hub.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
+import { hubApprovals } from "../../../../../apps/hub/test/support/approvals-hub.ts";
 
 const dirs: string[] = [];
 afterEach(async () => {

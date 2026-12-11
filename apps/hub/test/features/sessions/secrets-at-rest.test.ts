@@ -7,8 +7,8 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
-import { hubApprovals } from "../../../../../packages/core/test/support/approvals-hub.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
+import { hubApprovals } from "../../../../../apps/hub/test/support/approvals-hub.ts";
 
 /** BUG-0320: a password typed into a prompt reaches the harness, but no file of the hub keeps it. */
 describe("secrets at rest (BUG-0320)", () => {

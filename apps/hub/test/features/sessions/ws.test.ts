@@ -9,7 +9,7 @@ import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createTailHandler } from "../../../src/features/sessions/presentation/ws.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 /**
  * BUG-0007 regression: a real Playwright + CDP-throttled run proved

@@ -9,7 +9,7 @@ import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 // ADR-0100 (EPIC-P72 T72.2): der Ketten-Block wird einmal geladen.
 // nativeSkills-Adapter expandieren selbst — der Hub injiziert nie.

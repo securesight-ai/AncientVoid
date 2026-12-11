@@ -26,7 +26,8 @@ const DURATION_S = Number(process.argv[2] ?? 600);
 const LAG_BUDGET_MS = 200;
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const { SessionManager, OperationStore } = await import(join(repoRoot, "packages/core/src/index.ts"));
+const { SessionsService: SessionManager } = await import("../apps/hub/src/features/sessions/application/sessions-service.ts");
+const { OperationStore } = await import("../apps/hub/src/features/approvals/application/operation-store.ts");
 const { HubDatabase } = await import(join(repoRoot, "apps/hub/src/composition/db.ts"));
 const { AdapterRegistry } = await import(join(repoRoot, "apps/hub/src/platform/adapter-registry.ts"));
 const { EventStore } = await import("../apps/hub/src/features/sessions/infrastructure/eventstore.ts");

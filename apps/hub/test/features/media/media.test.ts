@@ -6,12 +6,12 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { formatTimestamp, mediaResultMarkdown, parseTimestamp, timestampLink, type MediaResult } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../src/composition/db.ts";
-import { ablageDoppel, type Ablage } from "../../../../../packages/core/test/support/attachment-double.ts";
+import { ablageDoppel, type Ablage } from "../../../../../apps/hub/test/support/attachment-double.ts";
 import { checkMediaUrl, runTool, type ToolRunner } from "../../../src/features/media/application/tools.ts";
 import { cleanOcr, MediaJobs, type MediaJobsOptions } from "../../../src/features/media/application/jobs.ts";
 import { cleanChapters, compactSegments, dHash, hamming, parseVtt, pickFrames, timeChapters } from "../../../src/features/media/application/timeline.ts";
 
-const FIXTURE = join(import.meta.dirname, "../../../../../packages/core/test/fixtures/media/slides.mp4");
+const FIXTURE = join(import.meta.dirname, "../../../../../apps/hub/test/fixtures/media/slides.mp4");
 // ADR-0002-Muster: die Job-Tests fahren echte ffmpeg/ffprobe/tesseract — fehlen sie, sichtbarer Skip.
 const has = (cmd: string) => spawnSync("sh", ["-c", `command -v ${cmd}`]).status === 0;
 const hasMediaTools = has("ffmpeg") && has("ffprobe") && has("tesseract");

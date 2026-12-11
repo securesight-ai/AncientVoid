@@ -29,7 +29,7 @@ import {
   StopSession,
   UpdateSessionMeta,
 } from "../../../src/features/sessions/application/index.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 const dirs: string[] = [];
 afterEach(async () => {

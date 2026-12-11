@@ -13,7 +13,7 @@ import type { ScanBackendDecl } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/app.ts";
-import { createSessionManager, testSessionCollaborators } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager, testSessionCollaborators } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 

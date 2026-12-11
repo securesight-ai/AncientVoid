@@ -1,2 +1,0 @@
-/** @ancientvoid/core public API — one line per module (ADR-0020). */
-export * from "./platform/index.ts";

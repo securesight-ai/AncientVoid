@@ -6,40 +6,40 @@
  * das gemeinsame Interface `SessionCollaborators`. Ein Test kann `collaborators` überschreiben,
  * um eine Abhängigkeit gezielt zu ersetzen.
  */
-import { deriveTurnMetrics } from "../../../../apps/hub/src/features/runs/application/derive.ts";
+import { deriveTurnMetrics } from "../../src/features/runs/application/derive.ts";
 import { refuseSpec, refuseSteer } from "@ancientvoid/contracts";
-import { dedupeDiscovered, filterDiscovered, pageDiscovered } from "../../../../apps/hub/src/features/discovery/domain/dedupe.ts";
-import { defaultOpencodeDataDir, readOpenCodeMirrorDelta } from "../../../../apps/hub/src/features/discovery/application/opencode-mirror.ts";
-import { measureEvaluationPhase, readEvaluation } from "../../../../apps/hub/src/features/runs/application/evaluation.ts";
-import { TurnMetricStore } from "../../../../apps/hub/src/features/runs/application/turn-metric-store.ts";
-import { AccessNotices } from "../../../../apps/hub/src/features/access/application/access-notices.ts";
-import { accessHint } from "../../../../apps/hub/src/features/access/domain/access-hint.ts";
-import { secretHold } from "../../../../apps/hub/src/features/access/domain/secret-hold.ts";
-import type { HubDatabase } from "../../../../apps/hub/src/composition/db.ts";
-import { SessionsService as SessionManager } from "../../../../apps/hub/src/features/sessions/application/sessions-service.ts";
+import { dedupeDiscovered, filterDiscovered, pageDiscovered } from "../../src/features/discovery/domain/dedupe.ts";
+import { defaultOpencodeDataDir, readOpenCodeMirrorDelta } from "../../src/features/discovery/application/opencode-mirror.ts";
+import { measureEvaluationPhase, readEvaluation } from "../../src/features/runs/application/evaluation.ts";
+import { TurnMetricStore } from "../../src/features/runs/application/turn-metric-store.ts";
+import { AccessNotices } from "../../src/features/access/application/access-notices.ts";
+import { accessHint } from "../../src/features/access/domain/access-hint.ts";
+import { secretHold } from "../../src/features/access/domain/secret-hold.ts";
+import type { HubDatabase } from "../../src/composition/db.ts";
+import { SessionsService as SessionManager } from "../../src/features/sessions/application/sessions-service.ts";
 import type {
   EventLog,
   OperationsJournal,
   SessionCollaborators,
-} from "../../../../apps/hub/src/features/sessions/application/ports.ts";
-import type { SessionsOptions as SessionManagerOptions } from "../../../../apps/hub/src/features/sessions/application/sessions-options.ts";
-import { SqliteSessionRepository } from "../../../../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
-import { createSessionQueue } from "../../../../apps/hub/src/features/sessions/infrastructure/sqlite-session-queue.ts";
-import { redactEvent } from "../../../../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
-import { foldWorkspaceState } from "../../../../apps/hub/src/features/workspace/domain/fold-workspace-state.ts";
-import { gateManifest } from "../../../../apps/hub/src/features/workspace/domain/gate-manifest.ts";
+} from "../../src/features/sessions/application/ports.ts";
+import type { SessionsOptions as SessionManagerOptions } from "../../src/features/sessions/application/sessions-options.ts";
+import { SqliteSessionRepository } from "../../src/features/sessions/infrastructure/sqlite-session-repository.ts";
+import { createSessionQueue } from "../../src/features/sessions/infrastructure/sqlite-session-queue.ts";
+import { redactEvent } from "../../src/features/sessions/infrastructure/eventstore.ts";
+import { foldWorkspaceState } from "../../src/features/workspace/domain/fold-workspace-state.ts";
+import { gateManifest } from "../../src/features/workspace/domain/gate-manifest.ts";
 import {
   canonicalCheckout,
   CheckoutUnusableError,
   checkoutState,
   CheckoutLeaseStore,
-} from "../../../../apps/hub/src/features/workspace/application/checkout.ts";
-import { classifyFetchError, fetchMainBranch, originRemoteUrl, resolveMainBranch } from "../../../../apps/hub/src/features/workspace/application/main-sync-git.ts";
-import { MainSyncEngine } from "../../../../apps/hub/src/features/workspace/application/main-sync-engine.ts";
-import { ManifestApprovalStore } from "../../../../apps/hub/src/features/workspace/application/manifest-approval.ts";
-import { resolveManifest } from "../../../../apps/hub/src/features/workspace/application/manifest-resolver.ts";
-import { ServiceSupervisor } from "../../../../apps/hub/src/features/workspace/application/workspace-services.ts";
-import { WorkspaceRuntime } from "../../../../apps/hub/src/features/workspace/application/workspace-runtime.ts";
+} from "../../src/features/workspace/application/checkout.ts";
+import { classifyFetchError, fetchMainBranch, originRemoteUrl, resolveMainBranch } from "../../src/features/workspace/application/main-sync-git.ts";
+import { MainSyncEngine } from "../../src/features/workspace/application/main-sync-engine.ts";
+import { ManifestApprovalStore } from "../../src/features/workspace/application/manifest-approval.ts";
+import { resolveManifest } from "../../src/features/workspace/application/manifest-resolver.ts";
+import { ServiceSupervisor } from "../../src/features/workspace/application/workspace-services.ts";
+import { WorkspaceRuntime } from "../../src/features/workspace/application/workspace-runtime.ts";
 
 import {
   notificationFor,
@@ -131,13 +131,13 @@ export function createSessionManager(opts: TestSessionManagerOptions): SessionMa
 
 // T106.9: Observability ist umgezogen — Tests beziehen die gebundene Funktion über diese
 // Test-Hilfe (D3), exakt wie die Collaborators oben.
-export { buildSessionSummary } from "../../../../apps/hub/src/features/observability/domain/digest.ts";
+export { buildSessionSummary } from "../../src/features/observability/domain/digest.ts";
 import { hubApprovals } from "./approvals-hub.ts";
 
 // T106.56: die echten notifications-Verfahren der Hub-Flaeche — fuer Kern-Tests, die Meldungstexte
 // pruefen (Muster buildSessionSummary aus T106.9). Standard bleibt das Doppel
 // (notifications-double.ts); hier werden die echten nur nachgereicht, wo Text prueft wird.
-import * as hubNotifications from "../../../../apps/hub/src/features/notifications/application/api.ts";
+import * as hubNotifications from "../../src/features/notifications/application/api.ts";
 
 export const realNotificationHelpers = {
   notificationFor: hubNotifications.notificationFor,

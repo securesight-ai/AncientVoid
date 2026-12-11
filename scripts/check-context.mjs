@@ -40,7 +40,7 @@ const DATED_NAME = /(^|[-_])\d{4}-\d{2}-\d{2}([-_.]|$)/;
 export const REFRESH_MAP = [
   { doc: "docs/architecture.md", areas: ["packages/", "apps/"], maxDrift: 150 },
   { doc: "docs/adapters.md", areas: ["packages/adapters/"], maxDrift: 60 },
-  { doc: "docs/configuration.md", areas: ["packages/core/src/platform/", "apps/hub/src/features/system/presentation/"], maxDrift: 60 },
+  { doc: "docs/configuration.md", areas: ["apps/hub/src/composition/config.ts", "apps/hub/src/composition/config-load.ts", "apps/hub/src/platform/", "apps/hub/src/features/system/presentation/"], maxDrift: 60 },
   { doc: "docs/design-system.md", areas: ["apps/pwa/src/"], maxDrift: 100 },
   { doc: "docs/operations-runbook.md", areas: ["apps/hub/", "scripts/hub.sh"], maxDrift: 100 },
   { doc: "docs/testing-e2e.md", areas: ["e2e/", "playwright.config.ts"], maxDrift: 100 },
@@ -50,8 +50,8 @@ export const REFRESH_MAP = [
   { doc: "docs/onboarding.md", areas: ["setup.sh", "scripts/setup-git.mjs"], maxDrift: 60 },
   { doc: "docs/tutorial-erste-schritte.md", areas: ["setup.sh", "apps/hubctl/", "apps/pwa/src/app/", "scripts/setup-tailscale-serve.sh"], maxDrift: 30 },
   { doc: "docs/ci-gate-inventar.md", areas: [".github/workflows/ci.yml", "package.json"], maxDrift: 40 },
-  { doc: "docs/backup-restore.md", areas: ["packages/core/src/modules/sessions/", "apps/hubctl/"], maxDrift: 80 },
-  { doc: "docs/fleet.md", areas: ["packages/core/src/modules/fleet/", "packages/core/src/modules/connections/"], maxDrift: 60 },
+  { doc: "docs/backup-restore.md", areas: ["apps/hub/src/features/sessions/", "apps/hubctl/"], maxDrift: 80 },
+  { doc: "docs/fleet.md", areas: ["apps/hub/src/features/fleet/", "apps/hub/src/features/connections/"], maxDrift: 60 },
   { doc: "docs/stoerfall-kriterien.md", areas: ["epics/", ".claude/skills/epic-creation/"], maxDrift: 40 },
   { doc: "docs/zugang-netbird.md", areas: ["apps/hub/src/features/identity/", "apps/hub/src/platform/config-access-paths.ts", "setup.sh"], maxDrift: 40 },
 ];

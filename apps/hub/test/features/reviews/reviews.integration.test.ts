@@ -13,7 +13,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/app.ts";
 import { ReviewStore } from "../../../src/features/reviews/application/api.ts";
 import { resetDiffCacheForTests } from "../../../src/features/reviews/presentation/reviews.routes.ts";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
 

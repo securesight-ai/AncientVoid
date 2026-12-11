@@ -8,7 +8,7 @@ import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
 import { dedupeDiscovered, filterDiscovered } from "../../../src/features/discovery/domain/dedupe.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
-import { createSessionManager } from "../../../../../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 
 function item(partial: Partial<DiscoveredSession> & Pick<DiscoveredSession, "adapter" | "nativeSessionId" | "hubSessionId">): DiscoveredSession {

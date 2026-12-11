@@ -13,7 +13,7 @@ import { createHubApp } from "../apps/hub/src/app.ts";
 import { wireAttachments } from "../apps/hub/src/composition/attachments.ts";
 import { bindSessionsFeature } from "../apps/hub/src/composition/sessions.ts";
 import { buildDemoWorkspace, seedDemoHub, DEMO_PROJECTS, DEMO_HOSTS } from "./demo-seed.ts";
-import { createSessionManager } from "../packages/core/test/support/session-manager.ts";
+import { createSessionManager } from "../apps/hub/test/support/session-manager.ts";
 import { wireIdentity } from "../apps/hub/src/composition/identity.ts";
 
 /** EPIC-P62 T62.3 (AC-P62-6): der Seed erzeugt ausschließlich Allowlist-

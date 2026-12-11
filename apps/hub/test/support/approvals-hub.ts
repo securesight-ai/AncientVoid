@@ -7,8 +7,8 @@
  * (Muster `buildSessionSummary` aus T106.9, `createSessionManager`): ein Ort, beschriftet, nur
  * Tests. Ein Kern-Modul, das sie importiert, wäre ein Regelverstoß und fällt in `check:arch` auf.
  */
-import { ApprovalService } from "../../../../apps/hub/src/features/approvals/application/approval-service.ts";
-import { OperationStore } from "../../../../apps/hub/src/features/approvals/application/operation-store.ts";
+import { ApprovalService } from "../../src/features/approvals/application/approval-service.ts";
+import { OperationStore } from "../../src/features/approvals/application/operation-store.ts";
 
 /** Die eine Freigabe-Fläche für Tests: Warteschlange und Protokoll an derselben Datenbank. */
 export function hubApprovals(db: HubDatabaseLike) {
