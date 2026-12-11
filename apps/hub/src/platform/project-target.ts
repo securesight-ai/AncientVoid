@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 /** Pfadprüfung (AC-P1.5-5) — Form für Parameter; Implementierung liegt in workspace. */
 export type ProjectPathGuard = (projectPath: string, roots: readonly string[]) => Promise<boolean>;
 
-/** Ports der Zielwahl (T106.67) — kein Import aus route-context. */
+/** Ports der Zielwahl (T106.67) — schmales Deps-Interface statt Sammelkontext. */
 export interface ProjectTargetDeps {
   projectRoots: readonly string[];
   sessions: {
