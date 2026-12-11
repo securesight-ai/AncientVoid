@@ -6471,6 +6471,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/access/application/secrets-path.ts",
     "to": "os",
+    "unresolvedTo": "os",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6480,6 +6485,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/approvals/application/approval-service.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6489,6 +6499,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/approvals/application/operation-store.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6498,6 +6513,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/automations/application/action-catalog.ts",
     "to": "fs/promises",
+    "unresolvedTo": "fs/promises",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6507,6 +6527,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/automations/application/project-policy.ts",
     "to": "fs/promises",
+    "unresolvedTo": "fs/promises",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6516,6 +6541,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/automations/application/scheduler.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6525,6 +6555,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/automations/application/service.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6534,6 +6569,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/automations/application/service.ts",
     "to": "fs",
+    "unresolvedTo": "fs",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6543,6 +6583,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/automations/application/store.ts",
     "to": "fs",
+    "unresolvedTo": "fs",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6552,6 +6597,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/code/application/project-roots.ts",
     "to": "fs/promises",
+    "unresolvedTo": "fs/promises",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6561,6 +6611,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/dark-factory/application/ledger.ts",
     "to": "fs",
+    "unresolvedTo": "fs",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6570,6 +6625,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/dark-factory/application/settings.ts",
     "to": "fs",
+    "unresolvedTo": "fs",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6579,6 +6639,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/dark-factory/application/triggers.ts",
     "to": "child_process",
+    "unresolvedTo": "child_process",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6588,6 +6653,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/dark-factory/application/triggers.ts",
     "to": "fs",
+    "unresolvedTo": "fs",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6597,6 +6667,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/dark-factory/application/triggers.ts",
     "to": "util",
+    "unresolvedTo": "util",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6606,6 +6681,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/desktop/application/desktop.service.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6615,6 +6695,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/diagnostics/application/run.ts",
     "to": "child_process",
+    "unresolvedTo": "child_process",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6624,6 +6709,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/diagnostics/application/run.ts",
     "to": "fs/promises",
+    "unresolvedTo": "fs/promises",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6633,6 +6723,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/diagnostics/application/run.ts",
     "to": "util",
+    "unresolvedTo": "util",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6642,6 +6737,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/discovery/application/opencode-mirror.ts",
     "to": "fs",
+    "unresolvedTo": "fs",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6651,6 +6751,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/discovery/application/opencode-mirror.ts",
     "to": "node:sqlite",
+    "unresolvedTo": "node:sqlite",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6660,6 +6765,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/entire/application/service.ts",
     "to": "child_process",
+    "unresolvedTo": "child_process",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6669,6 +6779,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/entire/application/service.ts",
     "to": "fs",
+    "unresolvedTo": "fs",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6678,6 +6793,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/entire/application/service.ts",
     "to": "util",
+    "unresolvedTo": "util",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6687,6 +6807,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/identity/application/token-hash.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6696,6 +6821,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/knowledge/application/knowledge.service.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6705,6 +6835,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/media/application/jobs.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6714,6 +6849,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/media/application/jobs.ts",
     "to": "fs",
+    "unresolvedTo": "fs",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6723,6 +6863,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/media/application/jobs.ts",
     "to": "fs/promises",
+    "unresolvedTo": "fs/promises",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6732,6 +6877,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/media/application/tools.ts",
     "to": "child_process",
+    "unresolvedTo": "child_process",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6741,6 +6891,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/media/application/tools.ts",
     "to": "net",
+    "unresolvedTo": "net",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6750,6 +6905,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/player/application/bridge.ts",
     "to": "fs/promises",
+    "unresolvedTo": "fs/promises",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6759,6 +6919,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/player/application/transport.ts",
     "to": "child_process",
+    "unresolvedTo": "child_process",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6768,6 +6933,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/reviews/application/review-store.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6777,6 +6947,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/reviews/application/review-store.ts",
     "to": "fs",
+    "unresolvedTo": "fs",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6786,6 +6961,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/scan/application/journal.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6795,6 +6975,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/scan/application/service.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6804,6 +6989,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/search/application/project-discovery.ts",
     "to": "fs/promises",
+    "unresolvedTo": "fs/promises",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6813,6 +7003,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/search/application/project-policy.ts",
     "to": "fs/promises",
+    "unresolvedTo": "fs/promises",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6822,6 +7017,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/search/application/session-text-index.ts",
     "to": "fs/promises",
+    "unresolvedTo": "fs/promises",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6831,6 +7031,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/sessions/application/native-id-from-worker-log.ts",
     "to": "fs/promises",
+    "unresolvedTo": "fs/promises",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6840,6 +7045,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/sessions/application/session-lifecycle-open.ts",
     "to": "fs",
+    "unresolvedTo": "fs",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6849,6 +7059,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/sessions/application/session-queries.ts",
     "to": "fs",
+    "unresolvedTo": "fs",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6858,6 +7073,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/sessions/application/session-workspace-base.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6867,6 +7087,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/sessions/application/session-workspace-base.ts",
     "to": "fs",
+    "unresolvedTo": "fs",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6876,6 +7101,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/sessions/application/session-workspace-base.ts",
     "to": "fs/promises",
+    "unresolvedTo": "fs/promises",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6885,6 +7115,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/sessions/application/tool-permissions.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6894,6 +7129,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/swarm/application/coordinator.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6903,6 +7143,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/swarm/application/store.ts",
     "to": "fs",
+    "unresolvedTo": "fs",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6912,6 +7157,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/swarm/application/store.ts",
     "to": "fs/promises",
+    "unresolvedTo": "fs/promises",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6921,6 +7171,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/team/application/envelope.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6930,6 +7185,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/team/application/identity.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6939,6 +7199,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/team/application/identity.ts",
     "to": "fs",
+    "unresolvedTo": "fs",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6948,6 +7213,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/team/application/link.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6957,6 +7227,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/team/application/net.ts",
     "to": "dns/promises",
+    "unresolvedTo": "dns/promises",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6966,6 +7241,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/team/application/net.ts",
     "to": "net",
+    "unresolvedTo": "net",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6975,6 +7255,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/team/application/pairing.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6984,6 +7269,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/voice-capture/application/device-channel.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -6993,6 +7283,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/checkout.ts",
     "to": "child_process",
+    "unresolvedTo": "child_process",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7002,6 +7297,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/checkout.ts",
     "to": "fs/promises",
+    "unresolvedTo": "fs/promises",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7011,6 +7311,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/checkout.ts",
     "to": "util",
+    "unresolvedTo": "util",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7020,6 +7325,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/include-copy.ts",
     "to": "child_process",
+    "unresolvedTo": "child_process",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7029,6 +7339,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/include-copy.ts",
     "to": "fs/promises",
+    "unresolvedTo": "fs/promises",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7038,6 +7353,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/include-copy.ts",
     "to": "util",
+    "unresolvedTo": "util",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7047,6 +7367,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/main-sync-engine.ts",
     "to": "child_process",
+    "unresolvedTo": "child_process",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7056,6 +7381,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/main-sync-engine.ts",
     "to": "util",
+    "unresolvedTo": "util",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7065,6 +7395,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/main-sync-git.ts",
     "to": "child_process",
+    "unresolvedTo": "child_process",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7074,6 +7409,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/main-sync-git.ts",
     "to": "util",
+    "unresolvedTo": "util",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7083,6 +7423,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/manifest-resolver.ts",
     "to": "child_process",
+    "unresolvedTo": "child_process",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7092,6 +7437,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/manifest-resolver.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7101,6 +7451,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/manifest-resolver.ts",
     "to": "util",
+    "unresolvedTo": "util",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7110,6 +7465,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/workspace-runtime.ts",
     "to": "child_process",
+    "unresolvedTo": "child_process",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7119,6 +7479,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/workspace-runtime.ts",
     "to": "crypto",
+    "unresolvedTo": "crypto",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7128,6 +7493,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/workspace-runtime.ts",
     "to": "util",
+    "unresolvedTo": "util",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7137,6 +7507,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/workspace-services.ts",
     "to": "child_process",
+    "unresolvedTo": "child_process",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7146,6 +7521,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/workspace-services.ts",
     "to": "fs/promises",
+    "unresolvedTo": "fs/promises",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
@@ -7155,6 +7535,11 @@
     "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/workspace-services.ts",
     "to": "net",
+    "unresolvedTo": "net",
+    "dependencyTypes": [
+      "core",
+      "import"
+    ],
     "rule": {
       "severity": "error",
       "name": "application-ohne-io"
