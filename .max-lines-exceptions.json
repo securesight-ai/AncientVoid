@@ -157,7 +157,7 @@
   },
   {
     "path": "apps/pwa/src/app/main.tsx",
-    "lines": 854
+    "lines": 771
   },
   {
     "path": "apps/pwa/src/app/windows/PhoneWindows.tsx",
