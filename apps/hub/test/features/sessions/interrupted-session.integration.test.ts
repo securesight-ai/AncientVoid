@@ -142,8 +142,7 @@ describe("ADR-0074 open work and automatic continuation", () => {
     expect(f.manager.get(f.record.id)?.status).toBe("working");
     expect((await f.events()).some(e => e.payload.kind === "session.turn_end")).toBe(false);
     f.context().activity?.({ id: "child", kind: "agent", state: "completed" });
-    await f.wait(async () => (await f.events()).some(e => e.payload.kind === "session.turn_end"));
-    expect(f.manager.get(f.record.id)?.status).toBe("idle");
+    await f.wait(async () => f.manager.get(f.record.id)?.status === "idle" && (await f.events()).some(e => e.payload.kind === "session.turn_end"));
     expect((await f.events()).filter(e => e.payload.kind === "session.turn_end")).toHaveLength(1);
   });
 

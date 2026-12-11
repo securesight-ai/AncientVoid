@@ -257,11 +257,14 @@ absichtlich weiterlaufen.
    Ablauf: Skill [`hub-neustart-live`](../.claude/skills/hub-neustart-live/SKILL.md).
    Der Browser hält das alte PWA-Bündel im Service-Worker, bis neu geladen wird.
 
-Seit EPIC-P106 ziehen Module aus `packages/core` nach `apps/hub/src/features/*`.
-Für den Betrieb ändert das nichts: Konfiguration ([`referenz-config.md`](referenz-config.md)),
-Datadir, Startbefehl und Migrationen bleiben gleich; bestehende Tabellen und
-Migrations-IDs bleiben unverändert. Ob ein Update vollständig ist, zeigt weiter `npm run gate`; den
-Umzugsstand zeigt `npm run check:core-migration -- --status` (Stand 07.12.2026).
+Seit EPIC-P106 liegt das Backend in `apps/hub/src/features/*`; `packages/core` ist gelöscht
+(Stand 11.12.2026). Für den Betrieb ändert das nichts: Konfiguration
+([`referenz-config.md`](referenz-config.md)), Datadir, Startbefehl und Migrationen bleiben
+gleich; bestehende Tabellen und Migrations-IDs bleiben unverändert. Ob ein Update vollständig
+ist, zeigt weiter `npm run gate`; dass nichts mehr auf `packages/core` zeigt, prüft
+`npm run check:core-migration -- --final`. Der Stopp wartet je Schritt höchstens 2 s auf
+stumme Peers (HTTP-App und Team-Listener, BUG-0374/BUG-0376); danach geht der Stopp weiter
+und meldet die Frist als Warnung im Log.
 
 Seit ADR-0150 führt die Passkey-Tabelle die rpId (Migration 44); vorhandene Passkeys bleiben
 und gehören zur bisherigen Adresse. Die Migration läuft nur vorwärts: Ein Stand vor ADR-0150
