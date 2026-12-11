@@ -9,7 +9,7 @@ import fastifyWebsocket from "@fastify/websocket";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { unavailable } from "../src/composition/disabled/unavailable.ts";
-import { httpThenDb, startAll, stopAll, type Startable, type Stoppable } from "../src/composition/lifecycle.ts";
+import { closeBounded, httpThenDb, startAll, stopAll, type Startable, type Stoppable } from "../src/composition/lifecycle.ts";
 
 function fake(name: string, log: string[]): Startable & Stoppable {
   return {
@@ -57,7 +57,7 @@ function fristGefälscht(): { toFake: ("setTimeout" | "clearTimeout")[] } {
   return { toFake: ["setTimeout", "clearTimeout"] };
 }
 
-const FRIST_WARNUNG = "http: App schloss nicht innerhalb der Frist — der Stopp geht weiter";
+const FRIST_WARNUNG = "http: nicht innerhalb der Frist geschlossen — der Stopp geht weiter";
 
 describe("httpThenDb — die App schließt vor der DB, ohne den Stopp aufzuhalten (BUG-0374)", () => {
   afterEach(() => {
@@ -103,7 +103,7 @@ describe("httpThenDb — die App schließt vor der DB, ohne den Stopp aufzuhalte
     const warn = vi.fn();
     await stopAll(httpThenDb(app, dbZu, warn));
     expect(dbZu).toHaveBeenCalledOnce();
-    expect(warn).toHaveBeenCalledExactlyOnceWith("http: Schließen der App meldete einen Fehler — der Stopp geht weiter", {
+    expect(warn).toHaveBeenCalledExactlyOnceWith("http: Fehler beim Schließen — der Stopp geht weiter", {
       err: "hook kaputt",
     });
   });
@@ -136,6 +136,39 @@ describe("httpThenDb — die App schließt vor der DB, ohne den Stopp aufzuhalte
       peer.destroy();
       await app.close();
     }
+  });
+});
+
+describe("closeBounded — Stopp-Schritt mit Frist, auch ohne App (BUG-0376)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("ohne Dienst gibt es nichts zu schließen — kein Warten, keine Meldung", async () => {
+    vi.useFakeTimers(fristGefälscht());
+    const warn = vi.fn();
+    await closeBounded("teamListener", () => undefined, warn).stop();
+    expect(warn).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("ein synchroner Fehler beim Schließen wird gemeldet und hält den Stopp nicht auf", async () => {
+    const warn = vi.fn();
+    await closeBounded("teamListener", () => {
+      throw new Error("sofort kaputt");
+    }, warn).stop();
+    expect(warn).toHaveBeenCalledExactlyOnceWith("teamListener: Fehler beim Schließen — der Stopp geht weiter", { err: "sofort kaputt" });
+  });
+
+  it("meldet die Frist unter dem Namen des Schritts", async () => {
+    vi.useFakeTimers(fristGefälscht());
+    const warn = vi.fn();
+    const stopped = closeBounded("teamListener", () => new Promise<void>(() => undefined), warn).stop();
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(warn).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await stopped;
+    expect(warn).toHaveBeenCalledExactlyOnceWith("teamListener: nicht innerhalb der Frist geschlossen — der Stopp geht weiter", { fristMs: 2_000 });
   });
 });
 

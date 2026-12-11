@@ -1,7 +1,7 @@
 /**
  * Composition: Start- und Stopp-Listen (aus legacy.ts gelöst, EPIC-P106 T106.67).
  */
-import { httpThenDb, type Startable, type Stoppable } from "./lifecycle.ts";
+import { closeBounded, httpThenDb, type Startable, type Stoppable } from "./lifecycle.ts";
 import { getReleaseHubPidLock } from "./runtime.ts";
 
 import type { FastifyInstance } from "fastify";
@@ -59,12 +59,7 @@ export function bootLifecycle(rt: Runtime, p: Platform, s: SessionStack, v: Serv
       },
     },
     ...httpThenDb(app, () => { db.close(); }, logger.warn),
-    {
-      name: "teamListener",
-      stop: async () => {
-        await team.listener?.close().catch(() => undefined);
-      },
-    },
+    closeBounded("teamListener", () => team.listener?.close(), logger.warn),
     {
       name: "sessions",
       stop: async () => {
