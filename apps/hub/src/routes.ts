@@ -71,7 +71,14 @@ export function registerRoutes(
     ensureProjectDir: workspace.ensureProjectDir,
   });
   // EPIC-P106 T106.55: Fabric-Routen über wireFabric in app.ts (kein RouteDeps.fabric).
-  registerCommandRoutes(app, ctx, { commands: deps.commands, ...(deps.assistantModel ? { model: deps.assistantModel } : {}) });
+  registerCommandRoutes(app, {
+    commands: deps.commands,
+    model: deps.assistantModel,
+    session: ctx.session,
+    approvals: deps.approvals,
+    callerLabel: ctx.callerLabel,
+    hostId: ctx.hostId,
+  });
   registerReviewsRoutes(app, ctx);
   registerAutomationsRoutes(app, ctx);
   registerClientReportRoutes(app, { callerLabel: ctx.callerLabel });
