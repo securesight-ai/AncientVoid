@@ -1,6 +1,5 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { ClientReportBody } from "@ancientvoid/contracts";
-import type { RouteContext } from "../../../route-context.ts";
 
 /**
  * BUG-0186: Selbstbericht eines Browsers/Geräts (Fenster-Winkel, Ausrichter-Versuch,
@@ -11,10 +10,14 @@ import type { RouteContext } from "../../../route-context.ts";
  *
  * K5: der Körper ist durch den Vertrag nach oben begrenzt (Einzelwerte, Längen Grenzen),
  * die Route nimmt nie einen freien Objekt-Baum an.
+ *
+ * T106.67: schmales Deps-Interface (P112 N5).
  */
-export function registerClientReportRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { callerLabel } = ctx;
+export interface ClientReportRouteDeps {
+  callerLabel: (req: FastifyRequest) => string | null;
+}
 
+export function registerClientReportRoutes(app: FastifyInstance, { callerLabel }: ClientReportRouteDeps): void {
   app.post("/api/diagnostics/client-report", async (req, reply) => {
     const parsed = ClientReportBody.safeParse(req.body);
     if (!parsed.success) {

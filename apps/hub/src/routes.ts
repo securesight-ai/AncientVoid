@@ -74,7 +74,7 @@ export function registerRoutes(
   registerCommandRoutes(app, ctx, { commands: deps.commands, ...(deps.assistantModel ? { model: deps.assistantModel } : {}) });
   registerReviewsRoutes(app, ctx);
   registerAutomationsRoutes(app, ctx);
-  registerClientReportRoutes(app, ctx);
+  registerClientReportRoutes(app, { callerLabel: ctx.callerLabel });
 
   registerStatisticsRoutes(app, { statistics: deps.statistics });
   registerKnowledgeRoutes(app, ctx);

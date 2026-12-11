@@ -1,9 +1,17 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { resolve } from "node:path";
-import type { RouteContext } from "../route-context.ts";
 
 /** Pfadprüfung (AC-P1.5-5) — Form für Parameter; Implementierung liegt in workspace. */
 export type ProjectPathGuard = (projectPath: string, roots: readonly string[]) => Promise<boolean>;
+
+/** Ports der Zielwahl (T106.67) — kein Import aus route-context. */
+export interface ProjectTargetDeps {
+  projectRoots: readonly string[];
+  sessions: {
+    get(id: string): unknown;
+    workdirOf(id: string): string | undefined;
+  };
+}
 
 /**
  * Zielwahl der Git-Seite (`session=` oder `project=`, ADR-0071): liefert den
@@ -12,12 +20,12 @@ export type ProjectPathGuard = (projectPath: string, roots: readonly string[]) =
  * Feature-Oberfläche/infrastructure nicht importieren.
  */
 export async function projectTarget(
-  ctx: RouteContext,
+  deps: ProjectTargetDeps,
   req: FastifyRequest,
   reply: FastifyReply,
   isProjectPathAllowed: ProjectPathGuard,
 ): Promise<string | null> {
-  const { projectRoots, sessions } = ctx;
+  const { projectRoots, sessions } = deps;
   const q = req.query as { session?: string; project?: string };
   if (q.session) {
     const record = sessions.get(q.session);
