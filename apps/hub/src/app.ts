@@ -77,8 +77,8 @@ declare module "fastify" {
   }
 }
 
-export type { HubAppDeps, VaultHttpRegistration } from "./app-deps.ts";
-import type { HubAppDeps } from "./app-deps.ts";
+export type { HubAppDeps, VaultHttpRegistration } from "./composition/app-deps.ts";
+import type { HubAppDeps } from "./composition/app-deps.ts";
 
 /** Masks credentials carried in a URL's query string. */
 export function redactUrl(url: string): string {
