@@ -1,11 +1,19 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { resolve } from "node:path";
 import { z } from "zod";
+import {
+  AutomationDefinition,
+  AutomationEnableBody,
+  AutomationExecuteBody,
+  AutomationResolveBody,
+  type ActionDefinition,
+  type ExternalJobsResponse,
+  type SecretHoldReport,
+} from "@ancientvoid/contracts";
 import { BUILTIN_ACTIONS, detectedActions } from "../application/action-catalog.ts";
 import { isProjectPathAllowed } from "../application/project-policy.ts";
-import { AutomationDefinition, AutomationEnableBody, AutomationExecuteBody, AutomationResolveBody, type ActionDefinition } from "@ancientvoid/contracts";
+import type { AutomationService } from "../application/service.ts";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
-import type { RouteContext } from "../../../route-context.ts";
 import { resolveAutomationAction } from "./automations-service.ts";
 
 /**
@@ -14,6 +22,7 @@ import { resolveAutomationAction } from "./automations-service.ts";
  * Definitionen beginnen deaktiviert; wesentliche Änderung invalidiert die alte
  * Freigabe (das Update liefert sie deaktiviert zurück). Run-Ziele (P40) sind in
  * diesem Build noch nicht dispatchbar — Anlage failt laut, nicht still.
+ * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
  */
 
 const CreateBody = z.object({
@@ -21,16 +30,26 @@ const CreateBody = z.object({
   promptText: z.string().min(1).max(200_000).optional(),
 });
 
-export function registerAutomationsRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { deps, sessions, projectRoots } = ctx;
+export interface AutomationsRouteDeps {
+  automations: AutomationService | undefined;
+  externalJobs: { list(): Promise<ExternalJobsResponse> } | undefined;
+  actions: ActionDefinition[] | undefined;
+  projectRoots: readonly string[];
+  sessions: {
+    secretHold(input: unknown): SecretHoldReport | null;
+  };
+}
+
+export function registerAutomationsRoutes(app: FastifyInstance, deps: AutomationsRouteDeps): void {
+  const { automations, externalJobs, actions, projectRoots, sessions } = deps;
   // EPIC-P73 (ADR-0094): externe Auto-Jobs hängen nicht am Scheduler — der
   // Endpunkt bleibt auch ohne Automationen ehrlich erreichbar.
   app.get("/api/automations/external", async () => {
-    if (!deps.externalJobs) return { atUtc: new Date().toISOString(), staleError: null, jobs: [] };
-    return deps.externalJobs.list();
+    if (!externalJobs) return { atUtc: new Date().toISOString(), staleError: null, jobs: [] };
+    return externalJobs.list();
   });
   const off = async (_req: FastifyRequest, reply: FastifyReply) => reply.code(501).send({ error: "Automations sind auf diesem Hub nicht eingerichtet." });
-  if (!deps.automations) {
+  if (!automations) {
     // Ohne Dienst bleiben die Routen sichtbar, aber leer — 501, kein Absturz (Muster wie approvals/webauthn).
     app.get("/api/automations/actions", off);
     app.get("/api/automations", off);
@@ -43,7 +62,7 @@ export function registerAutomationsRoutes(app: FastifyInstance, ctx: RouteContex
     app.post("/api/automations/:id/resolve", off);
     return;
   }
-  const service = deps.automations;
+  const service = automations;
 
   app.get("/api/automations", async () => ({ automations: service.list() }));
 
@@ -55,9 +74,9 @@ export function registerAutomationsRoutes(app: FastifyInstance, ctx: RouteContex
       return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
     }
     const seen = new Set<string>();
-    const actions: ActionDefinition[] = [...(deps.actions ?? []), ...BUILTIN_ACTIONS, ...(await detectedActions(resolve(project)))]
+    const listed: ActionDefinition[] = [...(actions ?? []), ...BUILTIN_ACTIONS, ...(await detectedActions(resolve(project)))]
       .filter((a) => !seen.has(a.id) && seen.add(a.id));
-    return { actions };
+    return { actions: listed };
   });
 
   app.get("/api/automations/:id/history", async (req, reply) => {
@@ -76,7 +95,7 @@ export function registerAutomationsRoutes(app: FastifyInstance, ctx: RouteContex
     const parsed = CreateBody.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues.map((i) => i.message).join("; ") });
     // ADR-0080: unbekannte Skript-Aktionen scheitern laut beim Anlegen, nicht erst beim Lauf.
-    if (parsed.data.definition.target.kind === "script" && !(await resolveAutomationAction(deps.actions, resolve(parsed.data.definition.target.project), parsed.data.definition.target.actionId))) {
+    if (parsed.data.definition.target.kind === "script" && !(await resolveAutomationAction(actions, resolve(parsed.data.definition.target.project), parsed.data.definition.target.actionId))) {
       return reply.code(400).send({ error: `Unbekannte Skript-Aktion ${parsed.data.definition.target.actionId}` });
     }
     const held = allowsSecrets(req) ? null : sessions.secretHold(req.body);
@@ -92,7 +111,7 @@ export function registerAutomationsRoutes(app: FastifyInstance, ctx: RouteContex
     const { id } = req.params as { id: string };
     const parsed = CreateBody.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues.map((i) => i.message).join("; ") });
-    if (parsed.data.definition.target.kind === "script" && !(await resolveAutomationAction(deps.actions, resolve(parsed.data.definition.target.project), parsed.data.definition.target.actionId))) {
+    if (parsed.data.definition.target.kind === "script" && !(await resolveAutomationAction(actions, resolve(parsed.data.definition.target.project), parsed.data.definition.target.actionId))) {
       return reply.code(400).send({ error: `Unbekannte Skript-Aktion ${parsed.data.definition.target.actionId}` });
     }
     const held = allowsSecrets(req) ? null : sessions.secretHold(req.body);
