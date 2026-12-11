@@ -1,0 +1,16 @@
+import type { SessionTextIndex } from "../application/session-text-index.ts";
+import type { PeerLike } from "./hub-fanout.ts";
+
+/**
+ * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
+ * routes.ts reicht Felder aus dem bestehenden ctx durch.
+ */
+export interface SearchRouteDeps {
+  deps: {
+    dataDir?: string;
+    search?: { transcript: SessionTextIndex };
+    fleet?: { peers(): PeerLike[] };
+  };
+  projectRoots: readonly string[];
+  indexingInFlight: Map<string, Promise<void>>;
+}
