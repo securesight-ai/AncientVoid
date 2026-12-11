@@ -36,7 +36,7 @@ Phase.
 ## Phasen/Prozess
 
 1. **Read** — die Aufgaben-Zeile im `EPIC-Pn` wörtlich, plus AC, die dazu gehören.
-2. **Map Code** — bestehende Pfade: `packages/contracts` → `packages/core`
+2. **Map Code** — bestehende Pfade: `packages/contracts` → `apps/hub/src/features`
    → `apps/hub` → `apps/pwa` (nicht raten, lesen).
 3. **Research** — verwandte ADRs, `docs/adapters.md`, Invarianten.
 4. **Ask** — nur was nach 1–3 wirklich offen ist, aber vollständig und vor

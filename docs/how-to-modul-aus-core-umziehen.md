@@ -1,5 +1,7 @@
 # Modul aus core umziehen (EPIC-P106)
 
+> **Abgeschlossen (11.12.2026):** Der Umzug aus `packages/core` ist durch — das Paket und `composition/legacy.ts` sind gelöscht (EPIC-P106, T106.67). Dieser Text bleibt als Rezept und Verlauf; neue Features legt `docs/howto-feature-anlegen.md` an.
+
 **Art:** how-to
 
 Ein Modul pro PR aus `packages/core` nach `apps/hub/src/features/<f>/`.

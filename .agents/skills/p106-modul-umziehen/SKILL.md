@@ -5,6 +5,8 @@ description: Kernmodul aus packages/core/src/modules in ein Hub-Feature (apps/hu
 
 # Ein Kernmodul in ein Hub-Feature umziehen (EPIC-P106)
 
+> **Abgeschlossen (11.12.2026):** Der Umzug aus `packages/core` ist durch — das Paket und `composition/legacy.ts` sind gelöscht (EPIC-P106, T106.67). Dieser Text bleibt als Rezept und Verlauf; neue Features legt `docs/howto-feature-anlegen.md` an.
+
 ## 0. Vorbereitung, ohne etwas kaputt zu machen
 - Eigener Worktree pro Modul: `git worktree add -q /home/kaib/worktrees/av-t<nr> origin/main -b feat/p106-t<nr>-<modul>`.
 - Abhängigkeiten **kopieren, nicht verlinken**: `cp -al /home/kaib/repos/AncientVoid/node_modules ./node_modules`.

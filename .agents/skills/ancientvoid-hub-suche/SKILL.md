@@ -34,7 +34,7 @@ dieses Hubs und das Markdown der Projekte unter `projectRoots`. Ein anderer Hub
 3. **Trenner im Begriff.** FTS5 zerlegt `tokdeck.env.key`,
    `repos/tokdeck/README.md`, `EPIC-P75` in mehrere Tokens. Sucht man das als
    *ein* Wort, findet man nichts. Seit PR #302 zerlegt `buildFtsQuery`
-   (`packages/core/src/modules/search/session-text-index.ts`) jeden Begriff an
+   (`apps/hub/src/features/search/application/session-text-index.ts`) jeden Begriff an
    denselben Trennern zu einer Präfix-Phrase. Direkt am Index prüfen:
 
    ```bash

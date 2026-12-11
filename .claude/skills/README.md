@@ -57,7 +57,7 @@ sie darf nur sinken.
 AncientVoid-Verträge, die `ponytail-review` nicht wegoptimieren darf:
 [`_shared/ancientvoid-protected-invariants.md`](_shared/ancientvoid-protected-invariants.md).
 
-**Ein neuer Skill muss sich eintragen:** `packages/core/test/modules/skills/skills.test.ts`
+**Ein neuer Skill muss sich eintragen:** `apps/hub/test/features/skills/skills.test.ts`
 zählt das echte Inventar exakt (Ratchet). Neuer Ordner unter `.claude/skills/` ohne
 Aktualisierung dieser Liste macht das PR-Gate rot.
 
