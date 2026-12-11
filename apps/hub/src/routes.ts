@@ -65,7 +65,13 @@ export function registerRoutes(
   registerEntireRoutes(app, ctx, workspace.isProjectPathAllowed);
   registerSwarmRoutes(app, { sessions, dataDir: deps.dataDir, swarm: deps.swarm });
   registerTeamPairingRoutes(app, { teamPairing: deps.teamPairing });
-  registerLoopsRoutes(app, ctx, { isProjectPathAllowed: workspace.isProjectPathAllowed });
+  registerLoopsRoutes(app, {
+    loops: ctx.loops,
+    projectRoots: ctx.projectRoots,
+    darkFactory: deps.darkFactory,
+    darkTriggers: deps.darkTriggers,
+    isProjectPathAllowed: workspace.isProjectPathAllowed,
+  });
   registerFactoryRoutes(app, ctx, {
     isProjectPathAllowed: workspace.isProjectPathAllowed,
     ensureProjectDir: workspace.ensureProjectDir,
@@ -73,7 +79,13 @@ export function registerRoutes(
   // EPIC-P106 T106.55: Fabric-Routen über wireFabric in app.ts (kein RouteDeps.fabric).
   registerCommandRoutes(app, ctx, { commands: deps.commands, ...(deps.assistantModel ? { model: deps.assistantModel } : {}) });
   registerReviewsRoutes(app, ctx);
-  registerAutomationsRoutes(app, ctx);
+  registerAutomationsRoutes(app, {
+    automations: deps.automations,
+    externalJobs: deps.externalJobs,
+    actions: deps.actions,
+    projectRoots: ctx.projectRoots,
+    sessions,
+  });
   registerClientReportRoutes(app, { callerLabel: ctx.callerLabel });
 
   registerStatisticsRoutes(app, { statistics: deps.statistics });
