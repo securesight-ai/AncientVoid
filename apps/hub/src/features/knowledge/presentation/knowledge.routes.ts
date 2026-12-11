@@ -2,16 +2,20 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import { KNOWLEDGE_MAX_SOURCES, KnowledgeGraphQuery, KnowledgeQuery, KnowledgeSourceInput } from "@ancientvoid/contracts";
 import type { KnowledgeCall } from "../application/api.ts";
-import type { RouteContext } from "../../../route-context.ts";
+import type { KnowledgeService } from "../application/knowledge.service.ts";
 
 /**
  * EPIC-P74 T74.6a (ADR-0096): Wissensquellen anbinden und befragen. Ganze
  * Fläche ist settings.manage (Menschen; Agenten deny, Muster Vault/Verbindungen).
  * Treffer und Dokumente gehen nur als Daten an die Oberfläche (PRD §8.5);
  * jeder Fehlschlag antwortet 502 mit dem neuen Status der Quelle (Fail loud).
+ * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
  */
-export function registerKnowledgeRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const service = ctx.knowledge;
+export interface KnowledgeRouteDeps {
+  knowledge: KnowledgeService | null;
+}
+
+export function registerKnowledgeRoutes(app: FastifyInstance, { knowledge: service }: KnowledgeRouteDeps): void {
   if (!service) {
     app.all("/api/knowledge/*", async (_req, reply) => reply.code(501).send({ error: "Wissensquellen nicht konfiguriert (keine Persistenz am Hub)" }));
     return;
