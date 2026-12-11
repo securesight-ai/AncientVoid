@@ -115,7 +115,12 @@ export function registerRoutes(
     callerLabel: ctx.callerLabel,
     hostId: ctx.hostId,
   });
-  registerReviewsRoutes(app, ctx);
+  registerReviewsRoutes(app, {
+    reviews: deps.reviews,
+    attachments: deps.attachments,
+    sessions,
+    callerLabel: ctx.callerLabel,
+  });
   registerAutomationsRoutes(app, {
     automations: deps.automations,
     externalJobs: deps.externalJobs,

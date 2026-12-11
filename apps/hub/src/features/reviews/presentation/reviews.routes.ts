@@ -1,10 +1,9 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import type { ReviewNote, ReviewNoteView } from "@ancientvoid/contracts";
+import type { Ack, PromptAttachment, ReviewNote, ReviewNoteView, SteerInput } from "@ancientvoid/contracts";
 import { CreateReviewNoteInput, REVIEW_NOTE_MAX_CHARS, SetReviewNoteStatusInput, SendReviewFeedbackInput } from "@ancientvoid/contracts";
 import { composeFeedbackPackage, composeFeedbackPrompt, promptNeedsAttachment } from "../application/api.ts";
-import type { SessionContext } from "../../../shared/session/index.ts";
-import type { RouteContext } from "../../../route-context.ts";
+import type { ReviewStore } from "../application/review-store.ts";
 import { getSessionDiff, type SessionDiffResult } from "../../../modules/session-diff.ts";
 import { currentHeadSha } from "./git-context.ts";
 import { validateNote } from "./validate.ts";
@@ -14,7 +13,29 @@ import { validateNote } from "./validate.ts";
  * liegt im ReviewStore (Journal+Snapshot, K7); diese Routen validieren,
  * falten Status und versenden gesammelt über den bestehenden Steer-Pfad
  * (Operations-ID = Steer-inputId, kein zweites Queue-System).
+ * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
  */
+
+export interface ReviewsRouteDeps {
+  reviews: ReviewStore | undefined;
+  attachments:
+    | {
+        save(bytes: Uint8Array, name: string, mimeType: string): Promise<{ id: string }>;
+        resolve(ids: readonly string[]): Promise<PromptAttachment[]>;
+      }
+    | undefined;
+  sessions: {
+    get(id: string): { project: string; worktreeSha: string | null } | undefined;
+    workdirOf(id: string): string | undefined;
+    steer(
+      sessionId: string,
+      input: SteerInput,
+      actor?: string,
+      meta?: { inputId?: string; allowSecrets?: boolean },
+    ): Promise<Ack>;
+  };
+  callerLabel: (req: FastifyRequest) => string | null;
+}
 
 const UpdateReviewNoteInput = z.object({ text: z.string().min(1).max(REVIEW_NOTE_MAX_CHARS) });
 
@@ -31,7 +52,7 @@ export function resetDiffCacheForTests(): void {
   diffCache.clear();
 }
 
-async function diffContextFor(sessions: SessionContext, id: string): Promise<{ diff: SessionDiffResult; head: string | null } | null> {
+async function diffContextFor(sessions: ReviewsRouteDeps["sessions"], id: string): Promise<{ diff: SessionDiffResult; head: string | null } | null> {
   const record = sessions.get(id);
   if (!record) return null;
   const cached = diffCache.get(id);
@@ -44,9 +65,8 @@ async function diffContextFor(sessions: SessionContext, id: string): Promise<{ d
   return entry;
 }
 
-export function registerReviewsRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { deps, callerLabel, sessions } = ctx;
-  const reviews = deps.reviews;
+export function registerReviewsRoutes(app: FastifyInstance, deps: ReviewsRouteDeps): void {
+  const { reviews, attachments: attachmentStore, callerLabel, sessions } = deps;
   if (!reviews) {
     // Gleiches Muster wie Approvals/WebAuthn: ohne Store keine Halbfabrikate.
     app.get("/api/sessions/:id/reviews", async () => ({ error: "Reviews sind auf diesem Hub nicht eingerichtet." }));
@@ -155,11 +175,10 @@ export function registerReviewsRoutes(app: FastifyInstance, ctx: RouteContext): 
     }
 
     const prompt = composeFeedbackPrompt(selected);
-    let attachments: { data: Uint8Array; name: string; mimeType: string } | null = null;
+    let packed: { data: Uint8Array; name: string; mimeType: string } | null = null;
     if (promptNeedsAttachment(selected)) {
-      const store = deps.attachments;
-      if (store) {
-        attachments = { data: new TextEncoder().encode(composeFeedbackPackage(selected)), name: "review-feedback.md", mimeType: "text/markdown" };
+      if (attachmentStore) {
+        packed = { data: new TextEncoder().encode(composeFeedbackPackage(selected)), name: "review-feedback.md", mimeType: "text/markdown" };
       } else if (prompt.length > SEND_INLINE_HARD_CAP_CHARS) {
         return reply.code(422).send({ ok: false, detail: "Feedback-Paket zu groß und keine Anhänge konfiguriert." });
       }
@@ -167,10 +186,9 @@ export function registerReviewsRoutes(app: FastifyInstance, ctx: RouteContext): 
 
     let promptToSend = prompt;
     let attachmentIds: string[] | undefined;
-    if (attachments) {
+    if (packed) {
       try {
-        const store = deps.attachments!;
-        const record = await store.save(attachments.data, attachments.name, attachments.mimeType);
+        const record = await attachmentStore!.save(packed.data, packed.name, packed.mimeType);
         attachmentIds = [record.id];
         promptToSend = `${prompt}\n\n(Vollständiges Feedback-Paket im Anhang review-feedback.md)`;
       } catch (err) {
@@ -183,7 +201,7 @@ export function registerReviewsRoutes(app: FastifyInstance, ctx: RouteContext): 
       ack = await sessions.steer(
         target,
         attachmentIds
-          ? { kind: "prompt", text: promptToSend, attachments: await deps.attachments!.resolve(attachmentIds) }
+          ? { kind: "prompt", text: promptToSend, attachments: await attachmentStore!.resolve(attachmentIds) }
           : { kind: "prompt", text: promptToSend },
         callerLabel(req) ?? undefined,
         // EPIC-P97: composed from review notes that quote code — redacted, not held.
