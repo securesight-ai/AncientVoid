@@ -1,15 +1,29 @@
 import { EvalRunInput } from "@ancientvoid/contracts";
-import type { EvalSeriesList } from "@ancientvoid/contracts";
+import type { EvalResult, EvalRunInput as EvalRunInputType, EvalSeriesList, RunEstimate, TurnMetric } from "@ancientvoid/contracts";
 import { summariseSeries } from "../application/evaluation-summary.ts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import type { RouteContext } from "../../../route-context.ts";
 import { EvaluationLauncher } from "./evaluation-launcher.ts";
 
-/** EPIC-P21 T21.3: measured turns and the estimate for a running one. */
-export function registerRunsRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { deps, sessions } = ctx;
-  const launcher = deps.dataDir ? new EvaluationLauncher(deps.dataDir) : null;
+/**
+ * EPIC-P21 T21.3: measured turns and the estimate for a running one.
+ * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
+ */
+export interface RunsRouteDeps {
+  dataDir: string | undefined;
+  sessions: {
+    get(id: string): { id: string } | undefined;
+    turnMetrics(sessionId: string): TurnMetric[];
+    runEstimate(sessionId: string): RunEstimate | null;
+    evaluation(sessionId: string): Promise<EvalResult | null>;
+    recordEvaluation(sessionId: string, input: EvalRunInputType): Promise<EvalResult>;
+    listEvaluations(): Promise<EvalResult[]>;
+    turnMetricsSummary(): { adapter: string; model: string | null; turns: number; medianMs: number | null }[];
+  };
+}
+
+export function registerRunsRoutes(app: FastifyInstance, { dataDir, sessions }: RunsRouteDeps): void {
+  const launcher = dataDir ? new EvaluationLauncher(dataDir) : null;
   if (launcher) app.addHook("onClose", async () => launcher.close());
 
   app.get("/api/evaluation/runs", async (_req, reply) => {
