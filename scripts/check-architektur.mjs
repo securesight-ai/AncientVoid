@@ -248,6 +248,38 @@ function topEntries(tree, srcRoot) {
   return [...found].sort(byText);
 }
 
+/** T112.5 — Spec zeigt auf platform/, modules/ oder route-context. */
+export function isLegacyStructureSpec(spec) {
+  const s = String(spec).replace(/\\/g, "/");
+  if (s.includes("/platform/") || /(?:^|\/)platform(?:\.ts)?$/.test(s)) return true;
+  if (s.includes("/modules/") || /(?:^|\/)modules(?:\.ts)?$/.test(s)) return true;
+  return (
+    s === "route-context" ||
+    s.endsWith("/route-context") ||
+    s.endsWith("/route-context.ts") ||
+    s.endsWith("route-context.ts")
+  );
+}
+
+/**
+ * Dateien unter apps/{hub,pwa}/src (außer platform/modules selbst), die
+ * Legacy-Pfade importieren — Ratchet „zielstruktur“ (T112.5).
+ */
+export function legacyStructureImporters(tree) {
+  const entries = [];
+  for (const p of tree.paths) {
+    if (!SOURCE_EXT.test(p) || D_TS.test(p)) continue;
+    if (!p.startsWith(`${HUB_SRC}/`) && !p.startsWith(`${PWA_SRC}/`)) continue;
+    if (p.includes("/platform/") || p.includes("/modules/")) continue;
+    try {
+      if (scanImports(tree.text(p)).some((i) => isLegacyStructureSpec(i.spec))) entries.push(p);
+    } catch {
+      /* skip */
+    }
+  }
+  return entries.sort(byText);
+}
+
 function parseJson(tree, path, fallback) {
   if (!tree.has(path)) return fallback;
   try {
@@ -543,12 +575,19 @@ export function measure(tree, { n10 } = {}) {
     metrics.N7 = { id: "N7", value: entries.length, entries };
   }
 
-  // N8
+  // N8 (+ zielstruktur-Importe für Ratchet T112.5)
   {
     const hubBad = topEntries(tree, HUB_SRC).filter((e) => !HUB_TOP_OK.has(e)).map((e) => `${HUB_SRC}/${e}`);
     const pwaBad = topEntries(tree, PWA_SRC).filter((e) => !PWA_TOP_OK.has(e)).map((e) => `${PWA_SRC}/${e}`);
     const entries = [...hubBad, ...pwaBad];
-    metrics.N8 = { id: "N8", value: entries.length, hub: hubBad.length, pwa: pwaBad.length, entries };
+    metrics.N8 = {
+      id: "N8",
+      value: entries.length,
+      hub: hubBad.length,
+      pwa: pwaBad.length,
+      entries,
+      legacyImporters: legacyStructureImporters(tree),
+    };
   }
 
   // N9
@@ -831,6 +870,18 @@ export function ratchetProblems(current, base) {
     const cv = numericValue(cur);
     const bv = numericValue(bas);
     if (cv != null && bv != null && cv > bv) problems.push(`${id}: ${cv} > ${bv} auf Basis`);
+  }
+
+  // T112.5 zielstruktur: neue Importeure von platform/modules/route-context
+  {
+    const baseImp = new Set(base.N8?.legacyImporters ?? []);
+    const added = (current.N8?.legacyImporters ?? []).filter((p) => !baseImp.has(p));
+    for (const p of added.slice(0, 20)) {
+      problems.push(`zielstruktur: neue Datei ${p} importiert platform/modules/route-context`);
+    }
+    if (added.length > 20) {
+      problems.push(`zielstruktur: … +${added.length - 20} weitere neue Legacy-Importeure`);
+    }
   }
   return problems;
 }

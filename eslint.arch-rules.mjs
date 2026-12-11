@@ -34,6 +34,8 @@ export const P101_BOUNDARY_RULE_NAMES = Object.freeze([
   "features-nicht-in-app",
   "shared-nur-ausnahmeliste",
   "keine-vererbung",
+  "zielstruktur",
+  "import-nur-literal",
 ]);
 
 /** Hub/PWA application I/O-Module (M1: path/url erlaubt; crypto und util als Wert verboten). */
@@ -546,6 +548,13 @@ export function buildDiEslintConfigs(opts = {}) {
       message: "keine-vererbung: domain/application ohne extends (außer *Error).",
     },
   ];
+  const importNurLiteral = [
+    {
+      selector: "ImportExpression[source.type!='Literal']",
+      message:
+        "import-nur-literal: import() in features/ nur mit literalem Pfad (kein Variablen-/Ausdrucks-Specifier).",
+    },
+  ];
   const parserOpts = {
     parser: tseslint.parser,
     parserOptions: {
@@ -557,7 +566,8 @@ export function buildDiEslintConfigs(opts = {}) {
   };
   // main.ts D7 (200) greift erst mit Composition-Root (T101.34); bis dahin
   // bleibt die T101.7-Ausnahme. Fixture-Tests setzen files explizit.
-  // Zwei Blöcke: sonst überschreibt Flat-Config `no-restricted-syntax` gegenseitig.
+  // Getrennte Blöcke: Flat-Config ersetzt `no-restricted-syntax` je Datei —
+  // deshalb import-nur-literal in jeden Feature-Block (T112.5).
   void featureFiles;
   return [
     {
@@ -565,7 +575,7 @@ export function buildDiEslintConfigs(opts = {}) {
       files: otherLayerFiles,
       languageOptions: parserOpts,
       rules: {
-        "no-restricted-syntax": ["error", ...diSyntaxCore],
+        "no-restricted-syntax": ["error", ...diSyntaxCore, ...importNurLiteral],
       },
     },
     {
@@ -573,7 +583,7 @@ export function buildDiEslintConfigs(opts = {}) {
       files: domainApplicationFiles,
       languageOptions: parserOpts,
       rules: {
-        "no-restricted-syntax": ["error", ...diSyntaxCore, ...keineVererbung],
+        "no-restricted-syntax": ["error", ...diSyntaxCore, ...keineVererbung, ...importNurLiteral],
       },
     },
     {
@@ -618,6 +628,45 @@ export function buildMainMaxLinesConfig() {
 }
 
 /**
+ * P112 T112.5 — `import()` nur mit literalem Pfad.
+ * In Produkt-Lint steckt der Selektor in den DI-Blöcken (Flat-Config-Override).
+ * Dieser Builder deckt lose Feature-Dateien ab und dient Fixture-Tests.
+ * @param {{ files?: string[], ignores?: string[] }} [opts]
+ * @returns {object[]}
+ */
+export function buildImportNurLiteralConfigs(opts = {}) {
+  const files = opts.files ?? ["apps/*/src/features/**/*.{ts,tsx}"];
+  const ignores = opts.ignores ?? [
+    "apps/*/src/features/*/domain/**",
+    "apps/*/src/features/*/application/**",
+    "apps/*/src/features/*/presentation/**",
+    "apps/*/src/features/*/infrastructure/**",
+    "apps/*/src/features/*/index.ts",
+  ];
+  return [
+    {
+      name: "p112/import-nur-literal",
+      files,
+      ignores,
+      languageOptions: {
+        parser: tseslint.parser,
+        parserOptions: { projectService: false, ecmaVersion: 2023, sourceType: "module" },
+      },
+      rules: {
+        "no-restricted-syntax": [
+          "error",
+          {
+            selector: "ImportExpression[source.type!='Literal']",
+            message:
+              "import-nur-literal: import() in features/ nur mit literalem Pfad (kein Variablen-/Ausdrucks-Specifier).",
+          },
+        ],
+      },
+    },
+  ];
+}
+
+/**
  * Flat-config blocks for the repo eslint.config.mjs (boundaries + fallback + DI).
  * @param {{ compositionExists?: boolean }} [opts]
  * @returns {object[]}
@@ -627,6 +676,7 @@ export function buildArchEslintConfigs(opts = {}) {
     buildBoundariesFlatConfig(),
     ...buildRestrictedImportFlatConfigs(),
     ...buildDiEslintConfigs(),
+    ...buildImportNurLiteralConfigs(),
   ];
   if (opts.compositionExists) {
     blocks.push(buildMainMaxLinesConfig());

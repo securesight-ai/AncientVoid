@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   atTarget,
+  isLegacyStructureSpec,
+  legacyStructureImporters,
   measure,
   metricProblems,
   note1Problems,
@@ -208,6 +210,32 @@ describe("Messgrößen — rot dann Ziel", () => {
       expect.arrayContaining(["apps/hub/src/platform", "apps/hub/src/modules"]),
     );
     expect(atTarget(measure(treeOf(CLEAN)).N8)).toBe(true);
+  });
+
+  it("zielstruktur (T112.5): Legacy-Importeure und Ratchet für neue Dateien", () => {
+    expect(isLegacyStructureSpec("../../../platform/auth.ts")).toBe(true);
+    expect(isLegacyStructureSpec("../../../modules/session-diff.ts")).toBe(true);
+    expect(isLegacyStructureSpec("../../route-context.ts")).toBe(true);
+    expect(isLegacyStructureSpec("./ports.ts")).toBe(false);
+    const withImporter = treeOf({
+      ...CLEAN,
+      "apps/hub/src/platform/auth.ts": "export const extractToken = () => '';\n",
+      "apps/hub/src/features/demo/presentation/r.ts":
+        'import { extractToken } from "../../../platform/auth.ts";\nexport const r = extractToken;\n',
+    });
+    expect(legacyStructureImporters(withImporter)).toContain(
+      "apps/hub/src/features/demo/presentation/r.ts",
+    );
+    const base = measure(
+      treeOf({
+        ...CLEAN,
+        "apps/hub/src/platform/auth.ts": "export const extractToken = () => '';\n",
+      }),
+    );
+    const worse = measure(withImporter);
+    const problems = ratchetProblems(worse, base);
+    expect(problems.some((p) => p.startsWith("zielstruktur:"))).toBe(true);
+    expect(ratchetProblems(base, base)).toEqual([]);
   });
 
   it("N9 zählt Features ohne create*Feature oder composition", () => {
