@@ -430,7 +430,8 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | Datum | Stand |
 |---|---|
 | 11.12.2026 | T112.1 + T112.12 auf main; N8=2 |
-| 11.12.2026 | T112.2 in Arbeit: Sperrklinke je Baseline-Eintrag, Suppressions, max-lines=Ist |
+| 11.12.2026 | T112.2 gemergt (#1086 @aa3ec96e): Sperrklinke je Eintrag, Suppressions, max-lines=Ist |
+| 11.12.2026 | T112.3: `application-ohne-io` (depcruise + Fixture-ESLint); Startbaseline 77 Hub-Treffer |
 
 ## 4. Aufgaben
 
@@ -462,7 +463,7 @@ festhält.
 ### Stufe A — Messlatte und Riegel (nach M0 und M1, parallel zu P106)
 
 - [x] **T112.1** `scripts/check-architektur.mjs` nach 3.2 mit allen Modi, Fixture-Test je Messgröße und je Modus, npm-Skript `check:architektur`, Aufruf in `ci.yml` (`verify`) und `gate`. Ausgangswerte im PR-Text gegen Tabelle 1. · Deps=Mensch:M1 → AC-P112-1 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1083 @b137db2fff5c84cc49e40a3a40d5dbd09a9c8ca7
-- [ ] **T112.2** Sperrklinken je Eintrag. Erstens: `check-arch-ratchet.mjs` vergleicht die Menge der Einträge (`from`, `to`, `rule`) mit der Merge-Basis, nicht nur die Anzahl. Zweitens: `eslint-suppressions.json` darf je Datei und Regel nicht steigen. Drittens: `check-max-lines.mjs` verlangt, dass jeder Ausnahmewert dem Ist-Wert gleicht; ein veralteter Eintrag (Datei kleiner, unter der Grenze oder weg) ist rot. Tests: Tausch eines Verstoßes gegen einen neuen ist rot; ein veralteter max-lines-Wert ist rot. Die veralteten Werte von heute (z. B. `legacy.ts` 952 und `packages/core/…/skills.ts` 659, beide Dateien gelöscht) zieht der PR auf den Ist-Wert. · Deps=Mensch:M1 → AC-P112-2
+- [x] **T112.2** Sperrklinken je Eintrag. Erstens: `check-arch-ratchet.mjs` vergleicht die Menge der Einträge (`from`, `to`, `rule`) mit der Merge-Basis, nicht nur die Anzahl. Zweitens: `eslint-suppressions.json` darf je Datei und Regel nicht steigen. Drittens: `check-max-lines.mjs` verlangt, dass jeder Ausnahmewert dem Ist-Wert gleicht; ein veralteter Eintrag (Datei kleiner, unter der Grenze oder weg) ist rot. Tests: Tausch eines Verstoßes gegen einen neuen ist rot; ein veralteter max-lines-Wert ist rot. Die veralteten Werte von heute (z. B. `legacy.ts` 952 und `packages/core/…/skills.ts` 659, beide Dateien gelöscht) zieht der PR auf den Ist-Wert. · Deps=Mensch:M1 → AC-P112-2 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1086 @aa3ec96ea8992d7b71bd85fbf28d36ddf91aee3e
 - [ ] **T112.3** Regel `application-ohne-io` nach 3.3 für Hub und PWA, Startbaseline aus T112.1, Fixtures rot-dann-grün, Name in `P101_BOUNDARY_RULE_NAMES`. · Deps=Mensch:M1 → AC-P112-3
 - [ ] **T112.4** Regel `keine-vererbung` (ESLint `no-restricted-syntax` auf `ClassDeclaration` und `ClassExpression` mit `superClass`, außer Namen auf `Error`) für `features/*/{domain,application}` in Hub und PWA. Startbaseline: die fünf sessions-Klassen als ESLint-Unterdrückung. Fixtures rot-dann-grün. · Deps=Mensch:M1 → AC-P112-3
 - [ ] **T112.5** Regel `zielstruktur` (N8) in `check:architektur` und `import-nur-literal` in ESLint. Neue Dateien, die aus `platform/`, `modules/` oder `route-context.ts` importieren, sind rot. · Deps=Mensch:M1 → AC-P112-3

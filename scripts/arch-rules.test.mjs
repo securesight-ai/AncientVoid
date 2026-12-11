@@ -4,6 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,10 +13,12 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const fixtureRoot = join(root, "test/fixtures/arch");
 const fixtureApps = join(fixtureRoot, "apps");
 const stubPkg = join(fixtureRoot, "node_modules", "tsyringe");
+const requireFromRoot = createRequire(join(root, "package.json"));
 
 const P101_RULES = [
   "domain-rein",
   "application-ohne-infra",
+  "application-ohne-io",
   "presentation-ohne-infra",
   "presentation-ohne-io",
   "features-isoliert",
@@ -26,17 +29,28 @@ const P101_RULES = [
   "shared-nur-ausnahmeliste",
 ];
 
+function depcruiseBin() {
+  const candidates = [
+    () => requireFromRoot.resolve("dependency-cruiser/bin/dependency-cruiser.mjs"),
+    () => join(root, "node_modules/dependency-cruiser/bin/dependency-cruiser.mjs"),
+    () => join(root, "../../../node_modules/dependency-cruiser/bin/dependency-cruiser.mjs"),
+  ];
+  for (const get of candidates) {
+    try {
+      const p = get();
+      readFileSync(p);
+      return p;
+    } catch {
+      /* next */
+    }
+  }
+  throw new Error("dependency-cruiser binary not found");
+}
+
 function cruiseFixtures() {
   const raw = execFileSync(
     process.execPath,
-    [
-      join(root, "node_modules/dependency-cruiser/bin/dependency-cruiser.mjs"),
-      fixtureApps,
-      "--config",
-      join(root, ".dependency-cruiser.cjs"),
-      "-T",
-      "json",
-    ],
+    [depcruiseBin(), fixtureApps, "--config", join(root, ".dependency-cruiser.cjs"), "-T", "json"],
     { cwd: root, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 },
   );
   return JSON.parse(raw);

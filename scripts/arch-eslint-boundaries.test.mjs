@@ -15,6 +15,7 @@ import {
   buildBoundariesFlatConfig,
   buildDiEslintConfigs,
   buildMainMaxLinesConfig,
+  buildApplicationOhneIoTestConfigs,
   buildRestrictedImportFlatConfigs,
 } from "../eslint.arch-rules.mjs";
 import {
@@ -32,10 +33,12 @@ const FIXTURE_FILES = [
   "apps/hub/src/features/alpha/presentation/view.ts",
   "apps/hub/src/features/alpha/presentation/io.ts",
   "apps/hub/src/features/alpha/application/container.ts",
+  "apps/hub/src/features/alpha/application/io-bad.ts",
   "apps/hub/src/other/wire-bad.ts",
   "apps/hub/src/features/alpha/application/knows-root.ts",
   "apps/pwa/src/features/alpha/domain/cross.ts",
   "apps/pwa/src/features/alpha/application/shared-bad.ts",
+  "apps/pwa/src/features/alpha/application/browser-io-bad.ts",
   "apps/pwa/src/features/alpha/presentation/page.ts",
 ].map((p) => join(fixtureRoot, p));
 
@@ -143,6 +146,27 @@ describe("P101 editor arch rules (T101.6)", () => {
     ]) {
       expect(hit.has(name), `restricted-imports missing ${name}`).toBe(true);
     }
+  });
+
+  it("application-ohne-io (T112.3) trifft Hub-I/O und PWA-Browser-I/O in Fixtures", async () => {
+    const configs = buildApplicationOhneIoTestConfigs().map((block) => ({
+      ...block,
+      files: (block.files ?? []).map((g) =>
+        typeof g === "string"
+          ? g.replace(/^\*\*\/apps\//, "**/test/fixtures/arch/apps/").replace(/^apps\//, "test/fixtures/arch/apps/")
+          : g,
+      ),
+    }));
+    const files = [
+      join(fixtureRoot, "apps/hub/src/features/alpha/application/io-bad.ts"),
+      join(fixtureRoot, "apps/pwa/src/features/alpha/application/browser-io-bad.ts"),
+      join(fixtureRoot, "apps/hub/src/features/alpha/application/path-ok.ts"),
+    ];
+    const results = await lintWith(configs, files);
+    const hit = messagesOf(results);
+    expect(hit.has("application-ohne-io"), "missing application-ohne-io").toBe(true);
+    const pathOk = results.find((r) => r.filePath.endsWith("path-ok.ts"));
+    expect(pathOk?.errorCount ?? 0).toBe(0);
   });
 
   it("DI eslint: D5 Nachinjektion, D6 Decorator, D7 max-lines (T101.33)", async () => {
