@@ -271,6 +271,11 @@ Regel `keine-di-container` es frei.
 
 ## 4. Aufgaben
 
+> **Verweis 11.12.2026.** Der Backend-Anteil ist mit [EPIC-P106](EPIC-P106-backend-umzug-aus-core.md)
+> umgesetzt. Die offenen Frontend- und Abschlussaufgaben T101.15, T101.17,
+> T101.23–T101.28, T101.31 und T101.32 setzt [EPIC-P112](EPIC-P112-architektur-note-1.md)
+> messbar um (nach dessen M0). Dort arbeiten und abhaken, nicht hier.
+
 ### Phase 0 — Entscheidung und Leitplanken
 
 - [ ] **T101.1** ADR-0146 „Feature-Schichten-Architektur“ (ersetzt ADR-0020): Struktur, Schichtregeln, Ausnahmeliste `shared/` (logging, session, ui, i18n-Laufzeit; Nutzerentscheid 03.12.2026) samt Genehmigungsweg aus 3.2, DI nach 3.8, Integration ohne Feature-Kanten, `apps/hub` bleibt, `hubctl` als presentation. Ein Agent legt es als Entwurf an; akzeptiert wird es von einem Menschen. Danach ADR-0020 auf „ersetzt durch ADR-0146“.
