@@ -1,6 +1,6 @@
 # EPIC-P106 — Backend-Umzug aus `packages/core`: je Modul erzwungen, getestet und reviewt
 
-**Status:** offen (beauftragt von Kai am 04.12.2026; startet nach M1) · **Phase:** P106 · **Dauer:** 4–6 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** setzt [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) fort (Backend-Anteil von T101.18–T101.20, T101.22, T101.27, T101.29–T101.31) auf Grundlage von ADR-0146; Dark-Läufe brauchen [EPIC-P105](EPIC-P105-dark-lauf-slices-gate-je-aufgabe.md) T105.2 und T105.6 (M2); P30/P31 bleiben On hold. Tracker-Issue: noch anzulegen.
+**Status:** abgeschlossen 2026-12-11 (alle Aufgaben mit Beleg, `check:core-migration -- --final` grün; Schlussmessung mit Vorbehalt: kein Lauf bei Last < 2, K2-600 s knapp in Toleranz — siehe `docs/messlauf/2026-12-11-p106-schlussmessung.md`; Architekturnote und Rest-Abweichungen: EPIC-P112; Review durch Kai steht aus) · **Phase:** P106 · **Dauer:** 4–6 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** setzt [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) fort (Backend-Anteil von T101.18–T101.20, T101.22, T101.27, T101.29–T101.31) auf Grundlage von ADR-0146; Dark-Läufe brauchen [EPIC-P105](EPIC-P105-dark-lauf-slices-gate-je-aufgabe.md) T105.2 und T105.6 (M2); P30/P31 bleiben On hold. Tracker-Issue: noch anzulegen.
 
 **Abschluss-Wächter:** finish-gate
 
@@ -499,10 +499,10 @@ Lauf dort mit „wartet auf Mensch“.
 
 ### Stufe 5 — Abschluss
 
-- [ ] **T106.65** Rest von `core/platform` (1.990 Z., 7 Testdateien, 39 Tests): DB-Verbindung und Migrations-Runner nach `composition/`; Config-Wurzel nach `composition/`, Teilschemata je Feature, `gen-reference.mjs` liest sie (`docs/referenz-config.md` unverändert); `paths`, `datadir-lock`, `idle-resume` und `metrics` in die Composition oder das besitzende Feature; alle Logger-Nutzer auf `shared/logging`. · Deps=Mensch:M5 freigegeben: Jan 10.12.2026 (`shared/logging` angelegt in PR #1015, Commit durch Jan) → AC-P106-6/7/8
+- [x] **T106.65** Rest von `core/platform` (1.990 Z., 7 Testdateien, 39 Tests): DB-Verbindung und Migrations-Runner nach `composition/`; Config-Wurzel nach `composition/`, Teilschemata je Feature, `gen-reference.mjs` liest sie (`docs/referenz-config.md` unverändert); `paths`, `datadir-lock`, `idle-resume` und `metrics` in die Composition oder das besitzende Feature; alle Logger-Nutzer auf `shared/logging`. · Deps=Mensch:M5 freigegeben: Jan 10.12.2026 (`shared/logging` angelegt in PR #1015, Commit durch Jan) → AC-P106-6/7/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1040 @eb255090ed9b3251ebabad7a12c40a8ea262d585
 - [x] **T106.66** Die übrigen Nutzer von `@ancientvoid/core` umstellen (Liste in Scope); `hubctl` wird nach P101 T101.30 presentation des Backends. → AC-P106-6/8 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1041 @8b7fdc273d1c394586355f0a1c4bd423ac76daf6
-- [ ] **T106.67** `packages/core` löschen (Paket, Workspace-Eintrag, tsconfig-Verweise); die ADR-0020-Regeln aus `.dependency-cruiser.cjs` und die core-Einträge der Baseline entfernen (Regeldatei: Code-Owner-Review); `route-context.ts` und `composition/legacy.ts` sind leer und werden gelöscht.; `createHubApp` zieht nach `composition/`, und die D3-Ausnahme für `app.ts` fällt weg (ADR-0146 Nachtrag 05.12.2026). → AC-P106-10
-- [ ] **T106.68** Abschlussmessung K1, K2, K7, K8 gegen T101.2; `check:core-migration -- --final` grün; Architekturanalyse mit derselben Methode wiederholen und datiert in `docs/` ablegen. → AC-P106-10
+- [x] **T106.67** `packages/core` löschen (Paket, Workspace-Eintrag, tsconfig-Verweise); die ADR-0020-Regeln aus `.dependency-cruiser.cjs` und die core-Einträge der Baseline entfernen (Regeldatei: Code-Owner-Review); `route-context.ts` und `composition/legacy.ts` sind leer und werden gelöscht.; `createHubApp` zieht nach `composition/`, und die D3-Ausnahme für `app.ts` fällt weg (ADR-0146 Nachtrag 05.12.2026). → AC-P106-10 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1070 @3df66d0fb75c9d106aacd0f579f4d1cd30528bcf
+- [x] **T106.68** Abschlussmessung K1, K2, K7, K8 gegen T101.2; `check:core-migration -- --final` grün; Architekturanalyse mit derselben Methode wiederholen und datiert in `docs/` ablegen. → AC-P106-10 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1073 @27dbb4b6d79fbe5fbe31be4757ec4c964cd6129c
 
 ## 5. Abnahmekriterien (AC)
 
