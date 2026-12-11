@@ -1,0 +1,106 @@
+/**
+ * Composition: Feature-Routen (Workspace, Sessions, VCS, Forge, Mockups, Browser, Geräte, Medien, Terminal, Fleet …) (aus app.ts gelöst, EPIC-P106 T106.67).
+ */
+import type { HubAppDeps } from "./app-deps.ts";
+import { wireInference } from "./inference.ts";
+import type { FastifyInstance } from "fastify";
+import { extractToken } from "../platform/auth.ts";
+import { registerForgeRoutes } from "../features/forge/presentation/forge.routes.ts";
+import { forgeGit } from "./forge.ts";
+import { wireVcs } from "./vcs.ts";
+import { wireGitGraph } from "./git-graph.ts";
+import { wireMockups } from "./mockups.ts";
+import { wireConnections } from "./connections.ts";
+import { registerHarnessRoutes } from "../features/harness/presentation/harness.routes.ts";
+import { registerUnwiredConnectionRoutes } from "../features/connections/presentation/connections.routes.ts";
+import { wireGraph } from "./graph.ts";
+import { registerLocalFileRoutes } from "../features/attachments/presentation/local-files.routes.ts";
+import { registerAttachmentRoutes } from "../features/attachments/presentation/attachments.routes.ts";
+import { guessMime } from "../features/attachments/presentation/mime-guess.ts";
+import { registerPushRoutes } from "../features/push/presentation/push.routes.ts";
+import { registerSttRoutes } from "../features/voice/presentation/stt.routes.ts";
+import { registerTtsRoutes } from "../features/voice/presentation/tts.routes.ts";
+import { registerTerminalRoutes } from "../features/terminal/presentation/terminal.routes.ts";
+import { registerMediaRoutes } from "../features/media/presentation/media.routes.ts";
+import { registerPlayerRoutes } from "../features/player/presentation/player.routes.ts";
+import { registerDesktopRoutes } from "../features/desktop/presentation/desktop.routes.ts";
+import { wireBrowser } from "./browser.ts";
+import { wireDevices } from "./devices.ts";
+import { wireFabric } from "./fabric.ts";
+import { wireHostMetrics } from "./hostmetrics.ts";
+import { wireAiMetrics } from "./aimetrics.ts";
+import { wireReleaseNotes } from "./release-notes.ts";
+import { wireAccess } from "./access.ts";
+import { registerFleetProxy } from "../features/fleet/presentation/fleet-proxy.ts";
+import { createTailHandler } from "../features/sessions/presentation/ws.ts";
+import type { AppWiring } from "./app-wiring.ts";
+
+export function registerFeatureRoutes(app: FastifyInstance, deps: HubAppDeps, w: AppWiring): void {
+  const { routeDeps, workspace, fleet, hostId, projectRoots, sessions, sessionsFeature, callerLabel, loops, withAttachCmd, skills } = w;
+  workspace.registerProjectRoutes(app, { projectRoots, sessions, callerLabel });
+  workspace.registerMainSyncRoutes(app, { projectRoots, sessions, callerLabel });
+  sessionsFeature.registerRoutes(app, { deps: routeDeps, sessions, projectRoots, hostId, catalogRootFor: skills.catalogRootFor, callerLabel, withAttachCmd, loops }, deps.claudeLive ? { pcLive: deps.claudeLive } : {});
+  wireVcs().registerRoutes(app, {
+    projectRoots: projectRoots,
+    sessions: sessions,
+    forgeLinked: (sessionId) => Boolean(routeDeps.forge?.store.getLink(sessionId)),
+  });
+  registerForgeRoutes(app, { deps: routeDeps, sessions, callerLabel }, forgeGit());
+  wireGitGraph().registerRoutes(app, { projectRoots: projectRoots, sessions: sessions });
+  wireMockups().registerRoutes(app, { projectRoots, sessions });
+  {
+    const connections = routeDeps.settings ? wireConnections({ settings: routeDeps.settings }) : null;
+    if (connections) connections.registerRoutes(app, { deps: routeDeps });
+    else registerUnwiredConnectionRoutes(app);
+    registerHarnessRoutes(app, { deps: routeDeps, sessions },
+      connections ? { models: connections.api.models, pi: connections.api } : {});
+  }
+  wireBrowser({ service: deps.browser }).registerRoutes(app, { deps: routeDeps, sessions, callerLabel });
+  wireDevices({ service: deps.devices }).registerRoutes(app, { deps: routeDeps, callerLabel });
+  wireFabric({ service: deps.fabric ?? null }).registerRoutes(app);
+  wireHostMetrics({ service: deps.hostMetrics, mergePeers: deps.hostMetricsMergePeers !== false, peers: fleet.api }).registerRoutes(app);
+  wireAiMetrics({ sampler: deps.aimetrics, mergePeers: deps.aimetricsMergePeers ?? false, peers: fleet.api, selfLabel: deps.hostLabel ?? hostId }).registerRoutes(app);
+  wireReleaseNotes({ sessions: deps.session, projectRoots }).registerRoutes(app);
+  wireGraph().registerRoutes(app, { deps: routeDeps, projectRoots, sessions });
+  wireAccess({ file: deps.access, watch: deps.accessWatch }).registerRoutes(app);
+  if (deps.vault) {
+    deps.vault.registerRoutes(app, {
+      callerLabel(req) {
+        const raw = extractToken(req);
+        if (!raw) return null;
+        return deps.tokens.identify(raw)?.label ?? null;
+      }});
+  } else {
+    const msg = { error: "Vault ist nicht eingerichtet." };
+    for (const path of ["/api/vault/state", "/api/vault/browse", "/api/vault/root", "/api/vault/files", "/api/vault/file"]) {
+      app.get(path, async (_req, reply) => reply.code(501).send(msg));
+      app.post(path, async (_req, reply) => reply.code(501).send(msg));
+      app.put(path, async (_req, reply) => reply.code(501).send(msg));
+    }
+  }
+  if (deps.attachments && deps.settings) registerAttachmentRoutes(app, { attachments: deps.attachments, settings: deps.settings, mimeOf: guessMime });
+  // Bild-Einfügen unter Linux: Bytes einer lokalen Bilddatei für den Composer.
+  if (deps.attachments) registerLocalFileRoutes(app, { projectRoots });
+  if (deps.push) registerPushRoutes(app, { push: deps.push, tokens: deps.tokens });
+  if (deps.desktop) registerDesktopRoutes(app, { desktop: deps.desktop, tokens: deps.tokens });
+  if (deps.media) registerMediaRoutes(app, { ...deps.media, settings: deps.settings });
+  if (deps.player) registerPlayerRoutes(app, deps.player);
+  registerSttRoutes(app, deps.stt, async () => (await workspace.api.discoverProjects(projectRoots)).projects.map((p) => p.path));
+  if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, ...(deps.ttsFetch ? { fetch: deps.ttsFetch } : {}) });
+  wireInference({ tracker: deps.inference, settings: deps.settings, pforte: deps.inferenzPforte, fetch: deps.inferenceFetch }).registerRoutes(app);
+  registerTerminalRoutes(app, deps.terminals ?? []);
+  fleet.registerRoutes(app, { tokens: deps.tokens, hostId, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });
+  {
+    const tailAccess = sessionsFeature.registerWs(app, {
+      tokens: deps.tokens,
+      ...(deps.metrics ? { metrics: deps.metrics } : {})});
+    registerFleetProxy(app, {
+      fleet: fleet.api,
+      hostId,
+      sessions: deps.session,
+      tailAccess,
+      createTailHandler,
+      ...(deps.metrics ? { metrics: deps.metrics } : {})});
+  }
+
+}
