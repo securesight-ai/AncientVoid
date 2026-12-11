@@ -68,9 +68,16 @@ export function readBaselineAtRef(ref, opts = {}) {
   return raw == null ? null : countKnownViolations(raw);
 }
 
+function ruleFromKey(key) {
+  const parts = String(key).split("\0");
+  return parts[2] ?? "";
+}
+
 /**
  * Neue Einträge gegenüber der Basis sind rot; Schrumpfen und Tausch
  * (alten weg, neuen dazu) sind rot, sobald etwas Neues erscheint.
+ * Ausnahme: Einträge einer Regel, die auf der Basis noch gar nicht vorkam
+ * (Erst-Baseline einer neuen Grenzregel, z. B. T112.3).
  */
 export function compareViolationSets({ currentKeys, baseKeys, ref = DEFAULT_REF } = {}) {
   const current = currentKeys instanceof Set ? currentKeys : new Set(currentKeys ?? []);
@@ -85,7 +92,11 @@ export function compareViolationSets({ currentKeys, baseKeys, ref = DEFAULT_REF 
     };
   }
   const base = baseKeys instanceof Set ? baseKeys : new Set(baseKeys);
-  const added = [...current].filter((k) => !base.has(k)).sort();
+  const baseRules = new Set([...base].map(ruleFromKey));
+  const added = [...current]
+    .filter((k) => !base.has(k))
+    .filter((k) => baseRules.has(ruleFromKey(k)))
+    .sort();
   if (added.length > 0) {
     const sample = added.slice(0, 3).map((k) => k.replaceAll("\0", " → "));
     return {
@@ -105,6 +116,16 @@ export function compareViolationSets({ currentKeys, baseKeys, ref = DEFAULT_REF 
       added: [],
       ref,
       detail: `Baseline geschrumpft: ${current.size} < ${base.size} auf ${ref}`,
+    };
+  }
+  if (current.size > base.size) {
+    return {
+      ok: true,
+      current: current.size,
+      base: base.size,
+      added: [],
+      ref,
+      detail: `Baseline wuchs nur durch neue Regel(n): ${current.size} > ${base.size} auf ${ref}`,
     };
   }
   return {

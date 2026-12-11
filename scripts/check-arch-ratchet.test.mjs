@@ -61,6 +61,19 @@ describe("violationKeys / compareViolationSets", () => {
     expect(r.detail).toMatch(/neue Einträge/);
   });
 
+  it("OK wenn nur Einträge einer brandneuen Regel dazukommen", () => {
+    const base = violationKeys([
+      { from: "a.ts", to: "b.ts", rule: { name: "features-isoliert" } },
+    ]);
+    const current = violationKeys([
+      { from: "a.ts", to: "b.ts", rule: { name: "features-isoliert" } },
+      { from: "c.ts", to: "node:fs", rule: { name: "application-ohne-io" } },
+    ]);
+    const r = compareViolationSets({ currentKeys: current, baseKeys: base });
+    expect(r.ok).toBe(true);
+    expect(r.detail).toMatch(/neue Regel/);
+  });
+
   it("OK wenn Baseline schrumpft", () => {
     const base = new Set(["a\0b\0r", "c\0d\0r"]);
     const current = new Set(["a\0b\0r"]);
