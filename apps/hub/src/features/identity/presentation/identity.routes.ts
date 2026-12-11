@@ -1,22 +1,31 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import type { RouteContext } from "../../../route-context.ts";
+import type { TokenServiceApi, WebAuthnStoreApi } from "../application/api.ts";
+import type { createWebAuthnRoutes } from "./webauthn.ts";
 
-/** Device tokens and passkey registration (T2.5). */
-export function registerIdentityRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const { deps, callerLabel, webauthnRoutes } = ctx;
+/**
+ * Device tokens and passkey registration (T2.5).
+ * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
+ */
+export interface IdentityRouteDeps {
+  tokens: TokenServiceApi;
+  callerLabel: (req: FastifyRequest) => string | null;
+  webauthnRoutes: ReturnType<typeof createWebAuthnRoutes> | null;
+  webauthn: { store: WebAuthnStoreApi } | undefined;
+}
 
-  app.get("/api/tokens", async () => deps.tokens.list());
+export function registerIdentityRoutes(app: FastifyInstance, { tokens, callerLabel, webauthnRoutes, webauthn }: IdentityRouteDeps): void {
+  app.get("/api/tokens", async () => tokens.list());
 
   app.post("/api/tokens", async (req, reply) => {
     const body = z.object({ label: z.string().min(1) }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "label required" });
-    return reply.code(201).send(deps.tokens.issue(body.data.label));
+    return reply.code(201).send(tokens.issue(body.data.label));
   });
 
   app.delete("/api/tokens/:label", async (req, _reply) => {
     const { label } = req.params as { label: string };
-    const revoked = deps.tokens.revoke(label);
+    const revoked = tokens.revoke(label);
     return { revoked };
   });
 
@@ -31,7 +40,7 @@ export function registerIdentityRoutes(app: FastifyInstance, ctx: RouteContext):
     if (!label) return reply.code(401).send({ error: "invalid device token" });
     const rp = webauthnRoutes.relyingParty(req);
     if (!rp) return reply.code(403).send({ error: "origin not allowed for webauthn" });
-    return { registered: deps.webauthn!.store.getCredential(label, rp.rpId) !== undefined };
+    return { registered: webauthn!.store.getCredential(label, rp.rpId) !== undefined };
   });
 
   app.post("/api/webauthn/register/options", async (req, reply) => {

@@ -41,8 +41,13 @@ export function registerRoutes(
   // Sessions/Handover/Compaction: features/sessions via sessionsFeature (T101.22)
   registerDiscoveryRoutes(app, { sessions, discoverySources: deps.discoverySources });
   registerNotificationsRoutes(app, { sessions });
-  registerRunsRoutes(app, ctx);
-  registerIdentityRoutes(app, ctx);
+  registerRunsRoutes(app, { sessions, dataDir: deps.dataDir });
+  registerIdentityRoutes(app, {
+    tokens: deps.tokens,
+    callerLabel: ctx.callerLabel,
+    webauthnRoutes: ctx.webauthnRoutes,
+    webauthn: deps.webauthn,
+  });
   registerApprovalsRoutes(app, ctx);
   registerSearchRoutes(app, ctx);
   registerCodeRoutes(app, ctx);
