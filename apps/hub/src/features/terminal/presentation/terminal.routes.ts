@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { StringDecoder } from "node:string_decoder";
 import {
   TERMINAL_BACKLOG_CHARS,
@@ -16,7 +14,9 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import WebSocket, { type RawData } from "ws";
 import { extractToken } from "../../../shared/session/auth.ts";
 import { StreamTickets } from "../../../shared/session/stream-tickets.ts";
-import { ptySlavePath, resizePty } from "./pty-resize.ts";
+import { terminalIo } from "../application/io-defaults.ts";
+import type { TerminalChild } from "../application/ports.ts";
+import { ptySlavePath, resizePty } from "../application/pty-resize.ts";
 
 export interface TerminalConfigEntry {
   id: string;
@@ -50,7 +50,8 @@ function spawnShell(
   target: TerminalConfigEntry,
   cols: number,
   rows: number,
-): { child: ChildProcessWithoutNullStreams; ptyReady: Promise<boolean> } {
+): { child: TerminalChild; ptyReady: Promise<boolean> } {
+  const io = terminalIo();
   const env = {
     ...process.env,
     TERM: "xterm-256color",
@@ -67,10 +68,11 @@ function spawnShell(
     // ADR-0087 Nachtrag 2026-11-28: `script` allokiert das PTY ohne Größe —
     // TUIs (herdr) verweigern dann den Start („zero-sized grid“). stty im
     // PTY dimensioniert, bevor exec Shell/TUI startet; Live-Resize per r-Frame.
-    const child = spawn("script", ["-qfc", `stty rows ${rows} cols ${cols}; printf r >&3; exec 3>&-; exec ${cmd}`, "/dev/null"], {
-      env,
-      stdio: ["pipe", "pipe", "pipe", "pipe"],
-    });
+    const child = io.spawnPiped(
+      "script",
+      ["-qfc", `stty rows ${rows} cols ${cols}; printf r >&3; exec 3>&-; exec ${cmd}`, "/dev/null"],
+      { env, extraPipe: true },
+    );
     // Der private Kanal meldet das Ende der Größeninitialisierung ohne Terminal-Ausgabe.
     const marker = child.stdio[3]!;
     const ptyReady = new Promise<boolean>((resolve) => {
@@ -85,7 +87,7 @@ function spawnShell(
   }
   const host = target.ssh!;
   return {
-    child: spawn("ssh", ["-tt", "-o", "BatchMode=yes", host], { env, stdio: ["pipe", "pipe", "pipe"] }),
+    child: io.spawnPiped("ssh", ["-tt", "-o", "BatchMode=yes", host], { env }),
     ptyReady: Promise.resolve(false),
   };
 }
@@ -93,7 +95,7 @@ function spawnShell(
 interface TerminalSession {
   id: string;
   targetId: string;
-  child: ChildProcessWithoutNullStreams;
+  child: TerminalChild;
   /** Letzte Ausgabe; beim Wiederverbinden erneut gesendet. */
   backlog: string;
   socket: WebSocket | null;
@@ -144,6 +146,7 @@ export function tailWellFormed(text: string, n: number): string {
  * Ohne Config: leere Liste. Spawn nur für konfigurierte ids.
  * Nachtrag: Die Shell gehört einer Hub-Sitzung, nicht der WebSocket —
  * Trennen hängt nur ab, `?session=<id>` hängt wieder an.
+ * EPIC-P112 T112.32: spawn/UUID hinter TerminalIo (kein node:child_process/crypto).
  */
 export function registerTerminalRoutes(
   app: FastifyInstance,
@@ -225,7 +228,7 @@ export function registerTerminalRoutes(
   const start = (target: TerminalConfigEntry, cols: number, rows: number): TerminalSession => {
     const { child, ptyReady } = spawnShell(target, cols, rows);
     const session: TerminalSession = {
-      id: randomUUID(),
+      id: terminalIo().randomUUID(),
       targetId: target.id,
       child,
       backlog: "",

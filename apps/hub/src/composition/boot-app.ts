@@ -4,7 +4,7 @@
 import { wireDesktop } from "./desktop.ts";
 import { hostname } from "node:os";
 import { toHostId } from "@ancientvoid/contracts";
-import { wireTerminals } from "./terminals.ts";
+import { wireTerminals } from "./terminal.ts";
 import { wireStatistics } from "./statistics.ts";
 import { resolve } from "node:path";
 import { wireReviews } from "./reviews.ts";

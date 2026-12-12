@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findHerdrOnPath, herdrTerminalTarget } from "../../../src/features/terminal/presentation/herdr-target.ts";
+import { findHerdrOnPath, herdrTerminalTarget } from "../../../src/features/terminal/application/herdr-target.ts";
 
 const PATHS = {
   empty: "",

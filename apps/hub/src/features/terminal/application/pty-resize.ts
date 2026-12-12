@@ -1,5 +1,4 @@
-import { spawn } from "node:child_process";
-import { readFile, readlink } from "node:fs/promises";
+import { terminalIo } from "./io-defaults.ts";
 
 /**
  * ADR-0087 Nachtrag 2026-11-28: PTY-Resize ohne natives Modul. `script`
@@ -8,11 +7,12 @@ import { readFile, readlink } from "node:fs/promises";
  * fd 0 — `stty -F <slave> rows R cols C` setzt TIOCSWINSZ, der Kernel
  * schickt SIGWINCH an die Vordergrund-Gruppe. Linux-only wie `script`
  * selbst; alles best effort, nie werfend.
+ * EPIC-P112 T112.32: /proc + stty hinter TerminalIo.
  */
 
 async function readChildren(pid: number): Promise<string[]> {
   try {
-    const raw = await readFile(`/proc/${pid}/task/${pid}/children`, "utf8");
+    const raw = await terminalIo().readFileUtf8(`/proc/${pid}/task/${pid}/children`);
     return raw.split(/\s+/).filter(Boolean);
   } catch {
     return [];
@@ -21,7 +21,7 @@ async function readChildren(pid: number): Promise<string[]> {
 
 async function readFd0(pid: string): Promise<string | null> {
   try {
-    return await readlink(`/proc/${pid}/fd/0`);
+    return await terminalIo().readlink(`/proc/${pid}/fd/0`);
   } catch {
     return null;
   }
@@ -43,22 +43,12 @@ export async function ptySlavePath(
   return null;
 }
 
-function runStty(args: string[]): Promise<boolean> {
-  return new Promise((resolve) => {
-    const child = spawn("stty", args, { stdio: "ignore" });
-    child.on("error", () => resolve(false));
-    child.on("close", (code) => resolve(code === 0));
-    const kill = setTimeout(() => child.kill("SIGKILL"), 2_000);
-    kill.unref();
-  });
-}
-
 /** Fenstergröße des PTY setzen — SIGWINCH inklusive. */
 export async function resizePty(
   slave: string,
   cols: number,
   rows: number,
-  run: (args: string[]) => Promise<boolean> = runStty,
+  run: (args: string[]) => Promise<boolean> = (args) => terminalIo().run("stty", args),
 ): Promise<boolean> {
   return run(["-F", slave, "rows", String(rows), "cols", String(cols)]);
 }
