@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { readOpenCodeMirrorDelta } from "../../../src/features/discovery/application/opencode-mirror.ts";
+import { readOpenCodeMirrorDelta } from "../../../src/features/discovery/index.ts";
 
 /** A minimal opencode store: same tables/columns the discovery scan trusts. */
 function fixtureDb(dir: string) {

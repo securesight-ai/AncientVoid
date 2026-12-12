@@ -71,34 +71,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/discovery/application/opencode-mirror.ts",
-    "to": "fs",
-    "unresolvedTo": "fs",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/discovery/application/opencode-mirror.ts",
-    "to": "node:sqlite",
-    "unresolvedTo": "node:sqlite",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/hub/src/features/entire/application/service.ts",
     "to": "child_process",
     "unresolvedTo": "child_process",

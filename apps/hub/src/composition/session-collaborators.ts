@@ -28,7 +28,7 @@ import {
   ServiceSupervisor,
   WorkspaceRuntime,
 } from "../features/workspace/index.ts";
-import { createDiscoveryFeature } from "../features/discovery/index.ts";
+import { createDiscoveryFeature, defaultDiscoveryIo } from "../features/discovery/index.ts";
 import { wireNotifications } from "./notifications.ts";
 import { accessForSessions } from "./access.ts";
 import { wireRuns } from "./runs.ts";
@@ -61,7 +61,7 @@ export function createSessionCollaborators(bind: SessionCollaboratorBindings): S
     );
   }
   return {
-    discovery: createDiscoveryFeature({ claudeCommand: "claude" }).api,
+    discovery: createDiscoveryFeature({ claudeCommand: "claude", io: defaultDiscoveryIo() }).api,
     skills: { resolveSkillChain, withSkillChain },
     notifications: { ...wireNotifications() },
     artifacts: { namedPathsOfText, writtenPathsOfToolUse, relativeHint },

@@ -1,8 +1,6 @@
-import { existsSync, readdirSync, readFileSync, statSync, type Dirent } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+import { existsSync, readdirSync, statSync, type Dirent } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   DEFAULT_HOST_ID,
   type DiscoveredSession,
@@ -11,6 +9,9 @@ import {
 import { readClaudeMeta } from "./claude-meta.ts";
 import type { ClaudeLive } from "./claude-live.ts";
 import { classifyProject, clearTemporaryUnderRoots, type ProjectOrigin } from "./project-origin.ts";
+
+export { cursorDiscoverySource, scanCursorComposers } from "./sources-cursor.ts";
+export { opencodeDiscoverySource, scanOpencodeSessions } from "./sources-opencode.ts";
 
 /** ADR-0040: a transcript written this recently is probably open in another harness. */
 const LIVE_WINDOW_MS = 90_000;
@@ -182,198 +183,6 @@ export function scanClaudeSessions(
   return out;
 }
 
-function cursorItem(
-  project: string,
-  nativeSessionId: string | null,
-  observedAt: string,
-  parentSessionId: string | null,
-  status: string,
-): DiscoveredSession {
-  const unsupported = status === "unsupported-format";
-  return {
-    hubSessionId: null,
-    project,
-    adapter: "cursor-clip",
-    status,
-    controlMode: "observed",
-    harness: "ide",
-    hostId: DEFAULT_HOST_ID,
-    nativeSessionId,
-    resumeVersion: unsupported ? 0 : 1,
-    observedAt,
-    unsupportedResume: unsupported,
-    fork: false,
-    parentSessionId,
-  };
-}
-
-function workspaceFolder(userDir: string, workspaceId: string): string {
-  const meta = join(userDir, "workspaceStorage", workspaceId, "workspace.json");
-  if (!existsSync(meta)) return workspaceId;
-  try {
-    const parsed = JSON.parse(readFileSync(meta, "utf8")) as { folder?: string };
-    if (typeof parsed.folder === "string" && parsed.folder.startsWith("file:")) return fileURLToPath(parsed.folder);
-  } catch {
-    return workspaceId;
-  }
-  return workspaceId;
-}
-
-export function scanCursorComposers(userDir: string, now = new Date().toISOString()): DiscoveredSession[] {
-  const dbPath = join(userDir, "globalStorage", "state.vscdb");
-  if (!existsSync(dbPath)) return [];
-  let db: DatabaseSync;
-  try {
-    db = new DatabaseSync(`file:${dbPath}?mode=ro`, { readOnly: true });
-  } catch {
-    return [cursorItem(userDir, "unknown:unreadable-db", now, null, "unsupported-format")];
-  }
-  try {
-    const tables = new Set(
-      db
-        .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
-        .all()
-        .map((row) => (row as { name: string }).name),
-    );
-    if (!tables.has("composerHeaders")) return [cursorItem(userDir, "unknown:schema", now, null, "unsupported-format")];
-    const columns = new Set(
-      db
-        .prepare("PRAGMA table_info(composerHeaders)")
-        .all()
-        .map((row) => (row as { name: string }).name),
-    );
-    for (const required of ["composerId", "workspaceId", "lastUpdatedAt", "isSubagent"]) {
-      if (!columns.has(required)) return [cursorItem(userDir, "unknown:schema", now, null, "unsupported-format")];
-    }
-    const parentColumn = ["parentComposerId", "parentId"].find((name) => columns.has(name));
-    const sql = `SELECT composerId, workspaceId, lastUpdatedAt, isSubagent${parentColumn ? `, ${parentColumn} AS parentId` : ""} FROM composerHeaders`;
-    const rows = db.prepare(sql).all() as {
-      composerId?: string;
-      workspaceId?: string;
-      lastUpdatedAt?: number | string;
-      isSubagent?: number;
-      parentId?: string | null;
-    }[];
-    return rows.flatMap((row) => {
-      if (!row.composerId) return [];
-      const updated =
-        typeof row.lastUpdatedAt === "number"
-          ? observed(row.lastUpdatedAt, now)
-          : typeof row.lastUpdatedAt === "string"
-            ? row.lastUpdatedAt
-            : now;
-      const project = row.workspaceId ? workspaceFolder(userDir, row.workspaceId) : userDir;
-      const parent = parentColumn && row.parentId ? row.parentId : null;
-      return [cursorItem(project, row.composerId, updated, parent, row.isSubagent ? "subagent" : "observed")];
-    });
-  } catch {
-    return [cursorItem(userDir, "unknown:schema", now, null, "unsupported-format")];
-  } finally {
-    db.close();
-  }
-}
-
-function opencodeItem(
-  project: string,
-  nativeSessionId: string | null,
-  observedAt: string,
-  parentSessionId: string | null,
-  status: string,
-  title: string | null = null,
-): DiscoveredSession {
-  const unsupported = status === "unsupported-format";
-  return {
-    hubSessionId: null,
-    project,
-    adapter: "opencode",
-    status,
-    controlMode: "observed",
-    harness: "cli",
-    hostId: DEFAULT_HOST_ID,
-    nativeSessionId,
-    resumeVersion: unsupported ? 0 : 1,
-    observedAt,
-    unsupportedResume: unsupported,
-    fork: false,
-    parentSessionId,
-    title,
-  };
-}
-
-/**
- * Read-only scan of opencode's SQLite session store (ADR-0011: sessions this
- * hub did not start). A set-but-missing or unreadable store surfaces as one
- * `unsupported-format` row instead of being skipped (K9: visible, not dropped).
- */
-export function scanOpencodeSessions(
-  dataDir: string,
-  now = new Date().toISOString(),
-  projectRoots: readonly string[] = [],
-): DiscoveredSession[] {
-  const dbPath = join(dataDir, "opencode.db");
-  if (!existsSync(dbPath)) return [opencodeItem(dataDir, "unknown:missing-db", now, null, "unsupported-format")];
-  // No roots configured → no filtering (backwards compatible).
-  const allowed = projectRoots.length
-    ? projectRoots.map((root) => resolve(root))
-    : null;
-  let db: DatabaseSync;
-  try {
-    db = new DatabaseSync(`file:${dbPath}?mode=ro`, { readOnly: true });
-  } catch {
-    return [opencodeItem(dataDir, "unknown:unreadable-db", now, null, "unsupported-format")];
-  }
-  try {
-    const tables = new Set(
-      db
-        .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
-        .all()
-        .map((row) => (row as { name: string }).name),
-    );
-    if (!tables.has("session")) return [opencodeItem(dataDir, "unknown:schema", now, null, "unsupported-format")];
-    const columns = new Set(
-      db
-        .prepare("PRAGMA table_info(session)")
-        .all()
-        .map((row) => (row as { name: string }).name),
-    );
-    for (const required of ["id", "directory", "time_created", "time_updated"]) {
-      if (!columns.has(required)) return [opencodeItem(dataDir, "unknown:schema", now, null, "unsupported-format")];
-    }
-    const parentColumn = columns.has("parent_id") ? "parent_id" : null;
-    const titleColumn = columns.has("title") ? ", title" : "";
-    const sql = `SELECT id, directory, time_created, time_updated${titleColumn}${parentColumn ? `, ${parentColumn} AS parentId` : ""} FROM session`;
-    const rows = db.prepare(sql).all() as {
-      id?: string;
-      directory?: string | null;
-      time_created?: number | string;
-      time_updated?: number | string;
-      title?: string | null;
-      parentId?: string | null;
-    }[];
-    return rows.flatMap((row) => {
-      if (!row.id) return [];
-      const updated =
-        typeof row.time_updated === "number"
-          ? observed(row.time_updated, now)
-          : typeof row.time_updated === "string"
-            ? row.time_updated
-            : now;
-      const project = row.directory || dataDir;
-      // ADR-0011/K9: sessions outside the configured project roots are other
-      // people's business — hide them unless no roots are configured.
-      if (allowed && !allowed.some((root) => project === root || project.startsWith(root + "/"))) return [];
-      const parent = parentColumn && row.parentId ? row.parentId : null;
-      // opencode names untitled sessions "New session - <ISO date>" — that says nothing.
-      const title = row.title && !/^New session - /i.test(row.title) ? row.title.replace(/\s+/g, " ").trim().slice(0, 80) : null;
-      return [opencodeItem(project, row.id, updated, parent, "observed", title)];
-    });
-  } catch {
-    return [opencodeItem(dataDir, "unknown:schema", now, null, "unsupported-format")];
-  } finally {
-    db.close();
-  }
-}
-
 export function claudeDiscoverySource(claudeDir: string, knownProjectRoots: readonly string[] = [], liveSessions?: Pick<ClaudeLive, "list">): DiscoverySource {
   return {
     id: "claude-projects",
@@ -474,12 +283,4 @@ async function knownProjectCandidates(roots: readonly string[]): Promise<string[
     }
   }
   return [...candidates];
-}
-
-export function opencodeDiscoverySource(dataDir: string, knownProjectRoots: readonly string[] = []): DiscoverySource {
-  return { id: "opencode-sessions", list: async () => scanOpencodeSessions(dataDir, new Date().toISOString(), knownProjectRoots) };
-}
-
-export function cursorDiscoverySource(userDir: string): DiscoverySource {
-  return { id: "cursor-composers", list: async () => scanCursorComposers(userDir) };
 }

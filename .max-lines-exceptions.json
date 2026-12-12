@@ -1,9 +1,5 @@
 [
   {
-    "path": "apps/hub/src/features/discovery/infrastructure/sources.ts",
-    "lines": 485
-  },
-  {
     "path": "apps/hub/src/features/fabric/application/entire-adapter.ts",
     "lines": 716
   },
