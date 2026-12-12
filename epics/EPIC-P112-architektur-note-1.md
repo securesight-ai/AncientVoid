@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — M0–M4 freigegeben; N8=0; Stufe B erledigt; Stufe C T112.63 · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** offen — M0–M4 freigegeben; N8=0; Stufe B erledigt; Stufe C T112.64 · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -495,6 +495,7 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 12.12.2026 | T112.60 abgehakt (#1148 @6d5d45a0); T112.61 How-to PWA-Schichten |
 | 12.12.2026 | T112.61 abgehakt (#1149 @0be2a036); T112.62 status Pilot |
 | 12.12.2026 | T112.62 abgehakt (#1150 @e34a63cd); T112.63 team Pilot |
+| 12.12.2026 | T112.63 abgehakt (#1151 @a76135cd); T112.64 desktop Pilot |
 
 ## 4. Aufgaben
 
@@ -643,8 +644,8 @@ wandern im selben PR (R6).
 **Piloten und Wellen** (Reihenfolge 3.7):
 
 - [x] **T112.62** `status` (Pilot) · Metrik=N12:pwa/status · Metrik=N14:pwa/status · Metrik=N15:pwa/status · Metrik=N16:pwa/status → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1150 @e34a63cd3e1a13860e09c51c386a6526d6dddb19
-- [ ] **T112.63** `team` (Pilot) · Metrik=N12:pwa/team · Metrik=N14:pwa/team · Metrik=N15:pwa/team · Metrik=N16:pwa/team → AC-P112-6 — Ist: Schichten + i18n + N12/N15/N16@pwa/team=0; Abnahme in diesem PR — Ist: Schichten + i18n + N12/N15/N16@pwa/team=0; Abnahme in diesem PR
-- [ ] **T112.64** `desktop` (Pilot) · Metrik=N12:pwa/desktop · Metrik=N14:pwa/desktop · Metrik=N15:pwa/desktop · Metrik=N16:pwa/desktop → AC-P112-6
+- [x] **T112.63** `team` (Pilot) · Metrik=N12:pwa/team · Metrik=N14:pwa/team · Metrik=N15:pwa/team · Metrik=N16:pwa/team → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1151 @a76135cded9de25745662103ceda697327059a82
+- [ ] **T112.64** `desktop` (Pilot) · Metrik=N12:pwa/desktop · Metrik=N14:pwa/desktop · Metrik=N15:pwa/desktop · Metrik=N16:pwa/desktop → AC-P112-6 — Ist: Schichten + i18n + N12/N15/N16@pwa/desktop=0; Abnahme in diesem PR
 - [ ] **T112.65** `vcs` · Metrik=N12:pwa/vcs · Metrik=N14:pwa/vcs · Metrik=N15:pwa/vcs · Metrik=N16:pwa/vcs · Deps=Mensch:M5 → AC-P112-6
 - [ ] **T112.66** `overview` (Rest: 8 lose Dateien) · Metrik=N12:pwa/overview · Metrik=N14:pwa/overview · Metrik=N15:pwa/overview · Metrik=N16:pwa/overview → AC-P112-6
 - [ ] **T112.67** `composer` (Rest: 7 lose Dateien) · Metrik=N12:pwa/composer · Metrik=N14:pwa/composer · Metrik=N15:pwa/composer · Metrik=N16:pwa/composer → AC-P112-6

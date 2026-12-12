@@ -27,10 +27,13 @@ import { VoiceSettings } from "./VoiceSettings.tsx";
 export function SettingsPage({
   onSwitchToken,
   teamPairing,
+  pcDesktop,
 }: {
   onSwitchToken: () => void;
   /** Team-Kopplung aus app/ injiziert (kein Feature→Feature-Import). */
   teamPairing: ComponentChildren;
+  /** Desktop-UI aus app/ injiziert (kein Feature→Feature-Import, T112.64). */
+  pcDesktop: ComponentChildren;
 }) {
   return (
     <div class="settings-page">
@@ -47,7 +50,7 @@ export function SettingsPage({
         </div>
         <div class="settings-col">
           <AccessSettings />
-          <DevicesSettings />
+          <DevicesSettings desktop={pcDesktop} />
           <FleetSettings />
           {teamPairing}
           <ConnectionsSettings />

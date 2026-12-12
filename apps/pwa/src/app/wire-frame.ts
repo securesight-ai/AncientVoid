@@ -22,6 +22,8 @@ import { createStatusFeature } from "../features/status/index.ts";
 import { createStatusHttpClient } from "../features/status/infrastructure/api.ts";
 import { createTeamFeature } from "../features/team/index.ts";
 import { createTeamHttpClient } from "../features/team/infrastructure/api.ts";
+import { createDesktopFeature } from "../features/desktop/index.ts";
+import { createDesktopHttpClient } from "../features/desktop/infrastructure/api.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
 import { fileHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
 import {
@@ -141,6 +143,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
   });
   createStatusFeature({ api: createStatusHttpClient() });
   createTeamFeature({ api: createTeamHttpClient() });
+  createDesktopFeature({ api: createDesktopHttpClient() });
   wireBrowserFrame({
     openContent,
     openPopout: popout,

@@ -4,7 +4,7 @@ import { ApprovalQueuePane } from "../../features/approvals/Approvals.tsx";
 import { useEffect, useLayoutEffect } from "preact/hooks";
 import type { ListPage } from "../route.ts";
 import { registerShortcut, comboLabel, ariaCombo } from "../../shared/shortcuts/registry.ts";
-import { DesktopPage } from "../../features/desktop/DesktopPage.tsx";
+import { DesktopPage } from "../../features/desktop/presentation/DesktopPage.tsx";
 import { MediaPage } from "../../features/media/MediaPage.tsx";
 import { MediaAnalysePage } from "../../features/media/MediaAnalysePage.tsx";
 import { SettingsPage } from "../../features/settings/SettingsPage.tsx";
@@ -111,7 +111,11 @@ export function ToolPane({
         {page === "approvals" && <ApprovalQueuePane />}
         {page === "statistics" && <StatisticsPage {...(statTab ? { tab: statTab } : {})} />}
         {page === "settings" && (
-          <SettingsPage onSwitchToken={onSwitchToken} teamPairing={<TeamPairingSettings />} />
+          <SettingsPage
+            onSwitchToken={onSwitchToken}
+            teamPairing={<TeamPairingSettings />}
+            pcDesktop={<DesktopPage />}
+          />
         )}
         {page === "media" && <MediaPage />}
         {page === "analyse" && <MediaAnalysePage sessions={hub.sessions} />}
