@@ -1,5 +1,5 @@
 import type { PromptRecommendation, SkillOrAgent } from "@ancientvoid/contracts";
-import { localOneShot, type LocalRewriteModel, type RewriteTask } from "./enhance.ts";
+import { localOneShot, type LocalRewriteModel, type RewriteTask } from "../application/enhance.ts";
 
 /**
  * EPIC-P68 (ADR-0089 §4): the local model may decide the skill

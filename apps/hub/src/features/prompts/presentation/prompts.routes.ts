@@ -1,10 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import { PromptEnhancerSettings, promptEnhancerSettingsPath, type PromptRecommendation, type SkillOrAgent } from "@ancientvoid/contracts";
-import { enhanceFlavorFor, enhancePrompt, rewriteWithChain, RewriteFailed, type LocalRewriteModel } from "./enhance.ts";
-import { projectContext } from "./project-context.ts";
-import { repoFacts } from "./repo-facts.ts";
+import { enhanceFlavorFor, enhancePrompt, rewriteWithChain, RewriteFailed, type LocalRewriteModel } from "../application/enhance.ts";
+import { projectContext } from "../application/project-context.ts";
+import { repoFacts } from "../application/repo-facts.ts";
+import { appendOptimizerFeedback } from "../application/optimizer-feedback.ts";
 import { applyVerdict, judgeRecommendation } from "./skill-judge.ts";
-import { appendOptimizerFeedback } from "./optimizer-feedback.ts";
 import { z } from "zod";
 /** Pfadprüfung aus workspace, gebunden in composition (P112 T112.10: Port lokal, features-isoliert). */
 type ProjectPathGuard = (projectPath: string, roots: readonly string[]) => Promise<boolean>;
