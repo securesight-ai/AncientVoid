@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — M0–M3 freigegeben; N8=0; Stufe B bei T112.43c knowledge · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** offen — M0–M3 freigegeben; N8=0; Stufe B bei T112.44 sessions-Schnittplan · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -474,6 +474,8 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 12.12.2026 | T112.42 gemergt (#1128 @c02c8da2); T112.43 in Arbeit |
 | 12.12.2026 | T112.43 gemergt (#1129 @d5f7bb8d); T112.43a in Arbeit |
 | 12.12.2026 | T112.43a gemergt (#1130 @c79b197a); T112.43c in Arbeit |
+| 12.12.2026 | T112.43c gemergt (#1131 @991d0bcf); T112.43b Abnahme (N6/N15 identity=0 seit M3) |
+| 12.12.2026 | T112.43b abgehakt; Hub-Feature-Welle T112.13–43c grün; T112.44 in Arbeit |
 
 ## 4. Aufgaben
 
@@ -585,8 +587,8 @@ Ein PR je Zeile, ein Feature je PR. Verschwindet in einem Feature I/O
 - [x] **T112.42** `entire`: 1 application. · Metrik=N6:hub/entire · Metrik=N15:hub/entire → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1128 @c02c8da2c9e9730c1a535ec13ebfdcd9db605009
 - [x] **T112.43** `diagnostics`: 1 application (`run.ts`). · Metrik=N6:hub/diagnostics · Metrik=N15:hub/diagnostics → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1129 @d5f7bb8dfe82d9cc84752aa0ecb446de8b82d81e
 - [x] **T112.43a** `desktop`: 1 application mit I/O; N15-Verstoß. · Metrik=N6:hub/desktop · Metrik=N15:hub/desktop → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1130 @c79b197ac2a0e61889fcb8e192b2edffbf248fad
-- [ ] **T112.43b** `identity`: 1 application mit I/O (`token-hash.ts`); N15-Verstoß. · Metrik=N6:hub/identity · Metrik=N15:hub/identity → AC-P112-4
-- [ ] **T112.43c** `knowledge`: 1 application mit I/O; N15-Verstoß. · Metrik=N6:hub/knowledge · Metrik=N15:hub/knowledge → AC-P112-4
+- [ ] **T112.43b** `identity`: 1 application mit I/O (`token-hash.ts`); N15-Verstoß. · Metrik=N6:hub/identity · Metrik=N15:hub/identity → AC-P112-4 — Ist: `token-hash.ts` re-exportiert nur `shared/session` (M3); N6/N15 hub/identity=0 (Abnahme in diesem PR)
+- [x] **T112.43c** `knowledge`: 1 application mit I/O; N15-Verstoß. · Metrik=N6:hub/knowledge · Metrik=N15:hub/knowledge → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1131 @991d0bcf90e031f57e26014bbcfe12dffb3900f6
 
 **sessions** (3.6). Jede Gruppen-Aufgabe legt das I/O ihrer Methoden hinter Ports
 in `infrastructure/` (heute 4 Dateien: `native-id-from-worker-log.ts`,
