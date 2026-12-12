@@ -1,6 +1,7 @@
-import { createHash, X509Certificate, type KeyObject } from "node:crypto";
+import type { KeyObject } from "node:crypto";
 import type { PeerCertificate } from "node:tls";
 import { type TeamIdentity, type TeamPeerPin } from "@ancientvoid/contracts";
+import { teamIo } from "./io-defaults.ts";
 
 /**
  * EPIC-P83 T83.2 (ADR-0118 §2/§4): TLS-Regeln und Naht des Team-Links.
@@ -8,6 +9,7 @@ import { type TeamIdentity, type TeamPeerPin } from "@ancientvoid/contracts";
  * Umsetzungen — mTLS-Listener/-Dialer im Hub und das In-Memory-Paar im Test.
  * Peers erreichen nie die Fastify-App unter `/api`; der Team-Server hat
  * genau einen WebSocket-Pfad `/team/v1`.
+ * EPIC-P112 T112.26: crypto hinter TeamIo.
  */
 
 export const TEAM_PATH = "/team/v1";
@@ -25,12 +27,7 @@ export interface TeamTlsMaterial {
 
 /** SPKI-SHA-256 eines Peer-Zertifikats (hex) — für den Pin-Vergleich. */
 export function peerSpkiSha256(cert: PeerCertificate): string | null {
-  try {
-    const x = new X509Certificate(cert.raw);
-    return createHash("sha256").update(x.publicKey.export({ type: "spki", format: "der" })).digest("hex");
-  } catch {
-    return null;
-  }
+  return teamIo().peerCertSpkiSha256(new Uint8Array(cert.raw));
 }
 
 /** Server-seitige TLS-Optionen: minVersion 1.3, Client-Zertifikat verpflichtend,
@@ -42,7 +39,7 @@ export function teamServerTlsOptions(material: TeamTlsMaterial, pins: readonly T
     rejectUnauthorized: true,
     ca: pins.map((p) => p.certPem),
     cert: material.identity.certPem,
-    key: material.privateKey.export({ type: "pkcs8", format: "pem" }),
+    key: teamIo().exportPrivateKeyPem(material.privateKey),
     ALPNProtocols: [TEAM_ALPN],
     sessionTimeout: 0,
     allowHalfOpen: false,
@@ -56,11 +53,11 @@ export function teamClientTlsOptions(material: TeamTlsMaterial, pin: TeamPeerPin
     minVersion: "TLSv1.3" as const,
     maxVersion: "TLSv1.3" as const,
     cert: material.identity.certPem,
-    key: material.privateKey.export({ type: "pkcs8", format: "pem" }),
+    key: teamIo().exportPrivateKeyPem(material.privateKey),
     ca: [pin.certPem],
     rejectUnauthorized: true,
     ALPNProtocols: [TEAM_ALPN],
-    checkServerIdentity: (hostname: string, cert: PeerCertificate): Error | undefined => {
+    checkServerIdentity: (_hostname: string, cert: PeerCertificate): Error | undefined => {
       const spki = peerSpkiSha256(cert);
       if (spki === null || spki !== pin.spkiSha256) {
         return new Error(`Pin-Prüfung fehlgeschlagen: SPKI ${spki ?? "unlesbar"} ≠ Pin ${pin.spkiSha256.slice(0, 16)}…`);

@@ -1,6 +1,5 @@
-import { isIP } from "node:net";
-import { lookup } from "node:dns/promises";
 import { type TeamAddressError } from "@ancientvoid/contracts";
+import { teamIo } from "./io-defaults.ts";
 
 /**
  * EPIC-P83 T83.2 (ADR-0118 §3): Adressprüfung für Team-Sockets — Lauschen und
@@ -8,6 +7,7 @@ import { type TeamAddressError } from "@ancientvoid/contracts";
  * Wildcard und öffentliche Adressen sind ein Startfehler. Ausgehende Ziele
  * werden nach der Namensauflösung geprüft und die geprüfte Adresse gewählt
  * (kein DNS-Rebinding). Das gilt unabhängig von anderen Bind-Optionen des Hubs.
+ * EPIC-P112 T112.26: net/dns hinter TeamIo.
  */
 
 type V4Check = (n: bigint) => boolean;
@@ -44,7 +44,7 @@ function v6Allowed(ip: string): boolean {
 export function checkTeamAddressLiteral(host: string): "allowed" | "wildcard" | "public" {
   const trimmed = host.trim();
   if (trimmed === "" || trimmed === "*" || trimmed === "0.0.0.0" || trimmed === "::" || trimmed === "[::]") return "wildcard";
-  const family = isIP(trimmed);
+  const family = teamIo().isIP(trimmed);
   if (family === 4) return v4Allowed(trimmed) ? "allowed" : "public";
   if (family === 6) return v6Allowed(trimmed) ? "allowed" : "public";
   return "public";
@@ -60,20 +60,22 @@ export interface RejectedTeamAddress {
   message: string;
 }
 
+export type TeamLookupFn = (host: string, opts: { all: true; verbatim: true }) => Promise<{ address: string; family: number }[]>;
+
 /** Auflösen und Prüfen eines Wähl-Ziels: Jede aufgelöste Adresse muss erlaubt
  * sein — löst ein Name auf mehrere Adressen auf, von denen eine öffentlich
  * ist, gilt das als Rebinding und wird abgelehnt (ADR-0118 §3). */
 export async function resolveTeamAddress(
   host: string,
   port: number,
-  lookupFn: (host: string, opts: { all: true; verbatim: true }) => Promise<{ address: string; family: number }[]> = lookup,
+  lookupFn: TeamLookupFn = (h) => teamIo().lookupAll(h),
 ): Promise<ResolvedTeamAddress | RejectedTeamAddress> {
   const trimmed = host.trim();
   if (trimmed === "") return { error: "unresolvable", message: "Leere Adresse" };
   const literal = checkTeamAddressLiteral(trimmed);
   if (literal === "wildcard") return { error: "wildcard", message: `Wildcard-Adresse ${trimmed} ist als Wähl-Ziel verboten` };
   if (literal === "allowed") return { address: trimmed };
-  const family = isIP(trimmed);
+  const family = teamIo().isIP(trimmed);
   if (family !== 0) return { error: "public_address", message: `Öffentliche Adresse ${trimmed} ist als Team-Ziel verboten` };
   let results: { address: string; family: number }[];
   try {
@@ -96,7 +98,7 @@ export async function resolveTeamAddress(
 export async function teamListenBindAddress(
   address: string,
   port: number,
-  lookupFn?: (host: string, opts: { all: true; verbatim: true }) => Promise<{ address: string; family: number }[]>,
+  lookupFn?: TeamLookupFn,
 ): Promise<string> {
   const trimmed = address.trim();
   const literal = checkTeamAddressLiteral(trimmed);

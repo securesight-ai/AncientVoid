@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import "../../../src/features/team/index.ts";
 import { checkTeamAddressLiteral, resolveTeamAddress, teamListenBindAddress } from "../../../src/features/team/application/net.ts";
 
 /** EPIC-P83 T83.2 (ADR-0118 §3): Adressprüfung — Loopback, RFC 1918, CGNAT, ULA;

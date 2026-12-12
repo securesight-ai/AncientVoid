@@ -1,13 +1,15 @@
-import { createHash, sign as cryptoSign, verify as cryptoVerify, type KeyObject } from "node:crypto";
+import type { KeyObject } from "node:crypto";
 import {
   TEAM_COMMAND_MAX_BYTES, TEAM_EVENT_MAX_BYTES, TEAM_SIG_PREFIX,
   TeamCommand, TeamEvent, type TeamRejectCode,
 } from "@ancientvoid/contracts";
+import { teamIo } from "./io-defaults.ts";
 
 /**
  * EPIC-P83 T83.4 S1 (ADR-0119 §2–3): Umschlag — Signatur über exakte Bytes
  * (Präfix av-team-v1\\0, ECDSA-P-256/SHA-256), Hash-Kette, Prüffolge-Hilfen.
  * Keine Kanonisierung: was auf dem Draht liegt, wird so signiert und gehasht.
+ * EPIC-P112 T112.26: crypto hinter TeamIo.
  */
 
 const GENESIS_PREV = "0".repeat(64);
@@ -16,7 +18,7 @@ const EXPIRY_TOLERANCE_MS = 5 * 60_000;
 
 /** SHA-256 hex über die Ereignis-Bytes (Kette / Kopfvergleich). */
 export function teamEventHash(bytes: Uint8Array): string {
-  return createHash("sha256").update(bytes).digest("hex");
+  return teamIo().sha256Hex(bytes);
 }
 
 export function teamGenesisPrevHash(): string {
@@ -25,17 +27,13 @@ export function teamGenesisPrevHash(): string {
 
 /** Signatur über Präfix + Bytes (ADR-0119 §2). */
 export function signTeamBytes(privateKey: KeyObject, bytes: Uint8Array): Uint8Array {
-  const payload = Buffer.concat([Buffer.from(TEAM_SIG_PREFIX, "utf8"), Buffer.from(bytes)]);
-  return new Uint8Array(cryptoSign(null, payload, privateKey));
+  const payload = new Uint8Array(Buffer.concat([Buffer.from(TEAM_SIG_PREFIX, "utf8"), Buffer.from(bytes)]));
+  return teamIo().signEcdsa(privateKey, payload);
 }
 
 export function verifyTeamBytes(publicKey: KeyObject, bytes: Uint8Array, sig: Uint8Array): boolean {
-  const payload = Buffer.concat([Buffer.from(TEAM_SIG_PREFIX, "utf8"), Buffer.from(bytes)]);
-  try {
-    return cryptoVerify(null, payload, publicKey, Buffer.from(sig));
-  } catch {
-    return false;
-  }
+  const payload = new Uint8Array(Buffer.concat([Buffer.from(TEAM_SIG_PREFIX, "utf8"), Buffer.from(bytes)]));
+  return teamIo().verifyEcdsa(publicKey, payload, sig);
 }
 
 export function encodeTeamCommand(cmd: TeamCommand): Uint8Array {

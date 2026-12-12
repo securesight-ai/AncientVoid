@@ -1,5 +1,5 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { TeamInviteData, type TeamJoinMessage, type TeamPairingError } from "@ancientvoid/contracts";
+import { teamIo } from "./io-defaults.ts";
 
 /**
  * EPIC-P83 T83.3 (ADR-0118 §7): Kopplungslogik — rein, testbar ohne Netz.
@@ -7,6 +7,7 @@ import { TeamInviteData, type TeamJoinMessage, type TeamPairingError } from "@an
  * Code-Ableitung aus dem TLS-Exporter (RFC 9266) und das Fenster-Regelwerk
  * (fünf Fehlversuche, Ablauf, einmalige Nutzung; Pins erst nach beiden
  * Bestätigungen).
+ * EPIC-P112 T112.26: crypto hinter TeamIo.
  */
 
 const INVITE_TTL_MS = 10 * 60_000;
@@ -22,8 +23,9 @@ export function createTeamInvite(input: {
   teamId?: string;
   ttlMs?: number;
 }): { invite: TeamInviteData; secretSha256: string; text: string } {
-  const teamId = input.teamId ?? randomUUID();
-  const secret = randomBytes(16).toString("base64url");
+  const io = teamIo();
+  const teamId = input.teamId ?? io.randomUUID();
+  const secret = io.randomBytesBase64Url(16);
   const issuedAt = new Date();
   const expiresAt = new Date(issuedAt.getTime() + (input.ttlMs ?? INVITE_TTL_MS));
   const invite: TeamInviteData = {
@@ -44,7 +46,7 @@ export function createTeamInvite(input: {
 
 /** Gespeicherter Hash: SHA-256 über teamId + NUL + Geheimnis (K7: nie das Geheimnis selbst). */
 export function teamInviteHash(teamId: string, secret: string): string {
-  return createHash("sha256").update(`${teamId}\0${secret}`).digest("hex");
+  return teamIo().sha256Hex(`${teamId}\0${secret}`);
 }
 
 /** Einladungstext lesen (Gegenstück zu createTeamInvite): Präfix + base64url(JSON). */

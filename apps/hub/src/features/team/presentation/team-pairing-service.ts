@@ -1,11 +1,10 @@
-import { randomBytes, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TLSSocket } from "node:tls";
 import {
   checkCode, newPairingWindow, pairingComplete, parseTeamInviteText, teamInviteHash,
   type PairingWindow,
 } from "../application/pairing.ts";
+import { teamIo } from "../application/io-defaults.ts";
 import { spkiSha256Hex } from "../application/identity.ts";
 import type { TeamTlsMaterial } from "../application/link.ts";
 import type { TeamInviteData, TeamPeerPin } from "@ancientvoid/contracts";
@@ -19,6 +18,7 @@ import { sendPairingConfirm, startPairingServer, joinOverPairing, type PairingSe
  * alleinigen Quelle). Erst nach BEIDEN Bestätigungen wird gepinnt.
  * B signalisiert seine Code-Bestätigung per Confirm-Frame auf der
  * Pairing-Verbindung (nie den Code selbst).
+ * EPIC-P112 T112.26: fs/crypto hinter TeamIo.
  */
 
 interface TeamsFile {
@@ -81,8 +81,9 @@ export class TeamPairingService {
   async openInvitation(label: string): Promise<{ teamId: string; inviteText: string; joined: Promise<void> }> {
     await this.close();
     this.teamLabel = label;
-    const teamId = randomUUID();
-    const secret = randomBytes(16).toString("base64url");
+    const io = teamIo();
+    const teamId = io.randomUUID();
+    const secret = io.randomBytesBase64Url(16);
     const expiresAt = new Date(Date.now() + 10 * 60_000);
     this.window = newPairingWindow(teamId, teamInviteHash(teamId, secret), expiresAt);
     this.inviteText = null;
@@ -270,10 +271,11 @@ export class TeamPairingService {
   }
 
   private readTeams(): TeamsFile {
+    const io = teamIo();
     const path = join(this.dataDir, "teams", "pins.json");
-    if (!existsSync(path)) return { v: 1, teams: [] };
+    if (!io.existsSync(path)) return { v: 1, teams: [] };
     try {
-      const raw = JSON.parse(readFileSync(path, "utf8")) as TeamsFile;
+      const raw = JSON.parse(io.readFileSyncUtf8(path)) as TeamsFile;
       return raw.v === 1 ? raw : { v: 1, teams: [] };
     } catch {
       // Kaputte Datei: leer starten — Kopplung ist wiederholbar (fail loud im Status).
@@ -282,11 +284,12 @@ export class TeamPairingService {
   }
 
   private writeTeams(teams: TeamsFile): void {
+    const io = teamIo();
     const dir = join(this.dataDir, "teams");
-    mkdirSync(dir, { recursive: true });
+    io.mkdirSync(dir, { recursive: true });
     const path = join(dir, "pins.json");
-    const tmp = join(dir, `.pins-${randomUUID()}.tmp`);
-    writeFileSync(tmp, JSON.stringify(teams));
-    renameSync(tmp, path);
+    const tmp = join(dir, `.pins-${io.randomUUID()}.tmp`);
+    io.writeFileSync(tmp, JSON.stringify(teams));
+    io.renameSync(tmp, path);
   }
 }
