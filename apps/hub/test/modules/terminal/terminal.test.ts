@@ -13,7 +13,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { splitBacklog, tailWellFormed } from "../../../src/features/terminal/presentation/terminal.routes.ts";
-import * as pty from "../../../src/features/terminal/presentation/pty-resize.ts";
+import * as pty from "../../../src/features/terminal/application/pty-resize.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 

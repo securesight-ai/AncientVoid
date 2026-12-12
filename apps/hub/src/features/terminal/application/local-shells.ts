@@ -1,10 +1,11 @@
-import { accessSync, readFileSync, constants } from "node:fs";
 import { basename } from "node:path";
+import { terminalIo } from "./io-defaults.ts";
 
 /**
  * ADR-0087 Nachtrag 2026-11-23: Shells auf dem Hub-Host automatisch als
  * lokale Terminal-Ziele anbieten. Erkennung aus /etc/shells (root-verwaltet),
  * Fallback-Sonde häufiger Pfade, wenn die Datei fehlt/leer ist.
+ * EPIC-P112 T112.32: Datei-I/O hinter TerminalIo.
  */
 
 export interface LocalShell {
@@ -31,22 +32,14 @@ const FALLBACK_PATHS = [
 
 function readEtcShells(): string[] | null {
   try {
-    const lines = readFileSync("/etc/shells", "utf8")
+    const lines = terminalIo()
+      .readFileUtf8Sync("/etc/shells")
       .split("\n")
       .map((l) => l.trim())
       .filter((l) => l.startsWith("/"));
     return lines.length > 0 ? lines : null;
   } catch {
     return null;
-  }
-}
-
-function isExecutableFile(path: string): boolean {
-  try {
-    accessSync(path, constants.X_OK);
-    return true;
-  } catch {
-    return false;
   }
 }
 
@@ -58,7 +51,7 @@ function isExecutableFile(path: string): boolean {
  */
 export function detectLocalShells(
   readShellsFile: () => string[] | null = readEtcShells,
-  executable: (path: string) => boolean = isExecutableFile,
+  executable: (path: string) => boolean = (path) => terminalIo().isExecutable(path),
 ): LocalShell[] {
   const candidates = readShellsFile() ?? [...FALLBACK_PATHS];
   const byName = new Map<string, LocalShell>();

@@ -64,26 +64,6 @@
       "count": 2
     }
   },
-  "apps/hub/src/features/terminal/presentation/herdr-target.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
-  "apps/hub/src/features/terminal/presentation/local-shells.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
-  "apps/hub/src/features/terminal/presentation/pty-resize.ts": {
-    "no-restricted-imports": {
-      "count": 2
-    }
-  },
-  "apps/hub/src/features/terminal/presentation/terminal.routes.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
   "apps/hub/src/features/voice/presentation/stt-stream.ts": {
     "no-restricted-imports": {
       "count": 1

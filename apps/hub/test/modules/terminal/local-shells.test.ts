@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectLocalShells, mergeLocalShells } from "../../../src/features/terminal/presentation/local-shells.ts";
+import { detectLocalShells, mergeLocalShells } from "../../../src/features/terminal/application/local-shells.ts";
 
 /** ADR-0087 Nachtrag 2026-11-23: Nutzerwunsch — installierte Shells auf der
  * Maschine automatisch zur Auswahl stellen, statt nur die Config-Allowlist. */

@@ -1,5 +1,5 @@
-import { accessSync, constants } from "node:fs";
 import { basename, delimiter } from "node:path";
+import { terminalIo } from "./io-defaults.ts";
 
 /**
  * ADR-0087 Nachtrag 2026-11-28: herdr als Terminal-Ziel. Nutzerentscheid —
@@ -8,6 +8,7 @@ import { basename, delimiter } from "node:path";
  * bestehenden Terminal-Tab (der herdr-Server hält die Panes, Sitzungen
  * überleben damit Hub-Restarts — schließt die K7-Flüchtigkeit für dieses
  * Ziel). Erkennung aus PATH, vor den Shells, config first bleibt.
+ * EPIC-P112 T112.32: Executable-Check hinter TerminalIo.
  */
 
 export interface HerdrConfigLike {
@@ -25,22 +26,13 @@ export interface HerdrTerminalTarget {
   shell: string;
 }
 
-function isExecutable(path: string): boolean {
-  try {
-    accessSync(path, constants.X_OK);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Erste ausführbare `herdr` im PATH. Relative PATH-Einträge werden
  * übersprungen — ihre Auflösung hinge am cwd des Hub-Prozesses.
  */
 export function findHerdrOnPath(
   pathEnv: string,
-  executable: (path: string) => boolean = isExecutable,
+  executable: (path: string) => boolean = (path) => terminalIo().isExecutable(path),
 ): string | null {
   for (const dir of pathEnv.split(delimiter)) {
     if (!dir.startsWith("/")) continue;
