@@ -1,4 +1,4 @@
-import { ApprovalService } from "../../hub/src/features/approvals/application/approval-service.ts";
+import { createApprovalService } from "../../hub/src/features/approvals/index.ts";
 import { afterEach, describe, expect, it } from "vitest";
 import { createServer, type Server } from "node:http";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -27,7 +27,7 @@ describe("permission bridge (T7.2)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
-    const approvals = new ApprovalService(db);
+    const approvals = createApprovalService(db);
     const tokens = wireIdentity(db).tokens;
     const sessions = createSessionManager({
       db,

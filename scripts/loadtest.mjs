@@ -15,7 +15,7 @@ import { createSessionCollaborators } from "../apps/hub/src/composition/session-
 import { SqliteSessionRepository } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
 import { createSessionQueue } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-queue.ts";
 import { SessionsService as SessionManager } from "../apps/hub/src/features/sessions/application/sessions-service.ts";
-import { OperationStore } from "../apps/hub/src/features/approvals/application/operation-store.ts";
+import { createOperationStore } from "../apps/hub/src/features/approvals/index.ts";
 
 const args = process.argv.slice(2);
 const flag = (name, def) => {
@@ -36,7 +36,7 @@ const { createAdapter } = await import("../packages/adapters/dummy/src/index.ts"
 const dir = await mkdtemp(join(tmpdir(), "ancientvoid-load-"));
 const db = new HubDatabase(":memory:");
 const store = new EventStore(dir);
-const operations = new OperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
+const operations = createOperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
 const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE });
 const manager = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, repo: new SqliteSessionRepository(db), queue: createSessionQueue(db), redactEvent: redactEvent, events: store, adapters: registry, workers: new ProcessRunner() });

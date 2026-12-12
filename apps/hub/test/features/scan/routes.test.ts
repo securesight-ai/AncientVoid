@@ -1,5 +1,5 @@
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
-import { OperationStore } from "../../../src/features/approvals/application/operation-store.ts";
+import { createApprovalService } from "../../../src/features/approvals/index.ts";
+import { createOperationStore } from "../../../src/features/approvals/index.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -73,7 +73,7 @@ describe("Pentest-Routen (/api/pentest)", () => {
     tokens = new TokenService(db);
     const registry = new AdapterRegistry();
     const events = new EventStore(dir);
-    const operations = new OperationStore(db);
+    const operations = createOperationStore(db);
     sessions = createSessionManager({
                                     db: db,
                                     events,
@@ -81,7 +81,7 @@ describe("Pentest-Routen (/api/pentest)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    const approvals = new ApprovalService(db);
+    const approvals = createApprovalService(db);
     let scan: ScanService | undefined;
     if (withScan) {
       const fs = await import("node:fs/promises");

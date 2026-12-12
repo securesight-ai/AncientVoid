@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — M0–M3 freigegeben; N8=0; Stufe B bei T112.17 browser · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** offen — M0–M3 freigegeben; N8=0; Stufe B bei T112.18 approvals · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -446,7 +446,7 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 12.12.2026 | T112.14 gemergt (#1100 @31090563): voice-capture-Tür; Ids-Port; N9/N6/N15=0 |
 | 12.12.2026 | T112.15 gemergt (#1101 @6b2ceff2): harness-Tür; N9 hub/harness=0 |
 | 12.12.2026 | T112.16 gemergt (#1102 @8c68b6f8): devices presentation ohne fs; Service ≤400 |
-| 12.12.2026 | T112.17: browser presentation ohne fs; browser-service ≤400 |
+| 12.12.2026 | T112.17 gemergt (#1103 @1cfc4e6b); T112.18 in Arbeit |
 
 ## 4. Aufgaben
 
@@ -529,7 +529,7 @@ Ein PR je Zeile, ein Feature je PR. Verschwindet in einem Feature I/O
 - [x] **T112.14** `voice-capture`: Tür (`index.ts`, `composition/voice-capture.ts`); 1 application mit I/O. · Metrik=N9:hub/voice-capture · Metrik=N6:hub/voice-capture · Metrik=N15:hub/voice-capture → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1100 @310905638009515a1d0709d1c68f89369041a52e
 - [x] **T112.15** `harness`: Tür (`index.ts` mit `createHarnessFeature`). · Metrik=N9:hub/harness → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1101 @6b2ceff2bcd6ae6dbb2c5fe51221d90e1fb02568
 - [x] **T112.16** `devices`: 1 presentation-Datei mit I/O; `device-service.ts` 977 Z. · Metrik=N15:hub/devices · Metrik=N16:hub/devices · Metrik=N11:hub/devices → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1102 @8c68b6f8365165129d06759999f28af764790ba1
-- [ ] **T112.17** `browser`: 1 presentation-Datei mit I/O; `browser-service.ts` 541 Z. · Metrik=N15:hub/browser · Metrik=N16:hub/browser · Metrik=N11:hub/browser → AC-P112-4
+- [x] **T112.17** `browser`: 1 presentation-Datei mit I/O; `browser-service.ts` 541 Z. · Metrik=N15:hub/browser · Metrik=N16:hub/browser · Metrik=N11:hub/browser → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1103 @1cfc4e6b99aa02722d4957bfd636725a1e2045ea
 - [ ] **T112.18** `approvals`: 2 application mit I/O; 1 presentation (`permission-bridge.ts`). · Metrik=N6:hub/approvals · Metrik=N15:hub/approvals · Metrik=N16:hub/approvals → AC-P112-4
 - [ ] **T112.19** `connections`: 1 presentation-Datei mit I/O. · Metrik=N15:hub/connections · Metrik=N16:hub/connections → AC-P112-4
 - [ ] **T112.20** `graph`: 1 presentation-Datei mit I/O. · Metrik=N15:hub/graph · Metrik=N16:hub/graph → AC-P112-4

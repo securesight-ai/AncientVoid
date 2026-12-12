@@ -52,8 +52,8 @@ const repoRoot = join(here, "..");
 const CHROMIUM_PATH = "/usr/bin/chromium";
 
 const { SessionsService: SessionManager } = await import("../apps/hub/src/features/sessions/application/sessions-service.ts");
-const { ApprovalService } = await import("../apps/hub/src/features/approvals/application/approval-service.ts");
-const { OperationStore } = await import("../apps/hub/src/features/approvals/application/operation-store.ts");
+const { createApprovalService } = await import("../apps/hub/src/features/approvals/index.ts");
+const { createOperationStore } = await import("../apps/hub/src/features/approvals/index.ts");
 const { HubDatabase } = await import("../apps/hub/src/composition/db.ts");
 const { AdapterRegistry } = await import("../apps/hub/src/composition/adapter-registry.ts");
 const { EventStore } = await import("../apps/hub/src/features/sessions/infrastructure/eventstore.ts");
@@ -67,8 +67,8 @@ const db = new HubDatabase(":memory:");
 const store = new EventStore(dir);
 const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { autoStopAfterEvents: 0 });
-const approvals = new ApprovalService(db, 120_000);
-const operations = new OperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
+const approvals = createApprovalService(db, 120_000);
+const operations = createOperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
 const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, queue: createSessionQueue(db), redactEvent, repo: new SqliteSessionRepository(db), events: store, adapters: registry, workers: new ProcessRunner() });
 const { wireIdentity, wireWebAuthn } = await import(join(repoRoot, "apps/hub/src/composition/identity.ts"));
 const identity = wireIdentity(db);

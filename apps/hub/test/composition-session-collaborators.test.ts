@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { HubDatabase } from "../src/composition/db.ts";
 import { EventStore } from "../src/features/sessions/infrastructure/eventstore.ts";
-import { OperationStore } from "../src/features/approvals/application/operation-store.ts";
+import { createOperationStore } from "../src/features/approvals/index.ts";
 import { createSessionCollaborators } from "../src/composition/session-collaborators.ts";
 
 describe("Composition-Bindung für sessions (T106.4 B1)", () => {
@@ -33,7 +33,7 @@ describe("Composition-Bindung für sessions (T106.4 B1)", () => {
     dirs.push(dir);
     const db = new HubDatabase(":memory:");
     const events = new EventStore(dir);
-    const operations = new OperationStore(db);
+    const operations = createOperationStore(db);
 
     const collaborators = createSessionCollaborators({ db, events, operations });
 

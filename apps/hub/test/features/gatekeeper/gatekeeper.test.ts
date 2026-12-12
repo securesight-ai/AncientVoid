@@ -1,4 +1,4 @@
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+import { createApprovalService } from "../../../src/features/approvals/index.ts";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -129,7 +129,7 @@ describe("tool approval with the gatekeeper (T7.9)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
-    const approvals = new ApprovalService(db);
+    const approvals = createApprovalService(db);
     const manager = createSessionManager({
       db,
       events: new EventStore(dir),

@@ -16,7 +16,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { AdapterRegistry } from "../apps/hub/src/composition/adapter-registry.ts";
 import { DesktopService } from "../apps/hub/src/features/desktop/application/desktop.service.ts";
-import { OperationStore } from "../apps/hub/src/features/approvals/application/operation-store.ts";
+import { createOperationStore } from "../apps/hub/src/features/approvals/index.ts";
 import { SessionsService as SessionManager } from "../apps/hub/src/features/sessions/application/sessions-service.ts";
 import { HubDatabase } from "../apps/hub/src/composition/db.ts";
 import { EventStore } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
@@ -128,7 +128,7 @@ const tokens = wireIdentity(db).tokens;
 const registry = new AdapterRegistry();
 const events = new EventStore(join(dir, ".data"));
 // BUG-0361: die Bindung (eine OperationStore pro Lauf) kommt von außen.
-const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: events, operations: new OperationStore(db) }),
+const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: events, operations: createOperationStore(db) }),
                                       db: db,
                                       queue: createSessionQueue(db), redactEvent, repo: new SqliteSessionRepository(db),
                                       events: events,

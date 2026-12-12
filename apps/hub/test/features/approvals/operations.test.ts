@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { basicFeatures, type Adapter, type NormalizedEvent } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+import { createApprovalService } from "../../../src/features/approvals/index.ts";
 import { createSessionManager, realNotificationHelpers } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 /**
@@ -54,7 +54,7 @@ describe("durable approval-gated operations (T7.3)", () => {
     const db = new HubDatabase(join(dir, "hub.db"));
     const registry = new AdapterRegistry();
     registry.register("rec", () => adapter);
-    const approvals = new ApprovalService(db);
+    const approvals = createApprovalService(db);
     const sessions = createSessionManager({
                                           db: db,
                                           events: new EventStore(dir),

@@ -1,4 +1,4 @@
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+import { createApprovalService } from "../../../src/features/approvals/index.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -43,7 +43,7 @@ describe("loops (EPIC-P19)", () => {
     const fake = createFakeLoopConnector();
     loops.register(fake);
     registry.register(`loop:${fake.id}`, () => loopAsAdapter(fake, { stateDir: join(dir, "loops") }));
-    const approvals = new ApprovalService(db);
+    const approvals = createApprovalService(db);
     sessions = createSessionManager({
       db,
       events: new EventStore(dir),

@@ -1,5 +1,5 @@
 import { KIOSK_COMPANION_CAPABILITY } from "@ancientvoid/contracts";
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+import { createApprovalService } from "../../../src/features/approvals/index.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -46,7 +46,7 @@ describe("text commands (T9.2/T9.3)", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
     const tokens = new TokenService(db);
-    const approvals = new ApprovalService(db);
+    const approvals = createApprovalService(db);
     sessions = createSessionManager({
       db,
       events: new EventStore(join(dir, ".data")),

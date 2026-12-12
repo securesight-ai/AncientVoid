@@ -22,7 +22,7 @@ import { AdapterRegistry } from "../apps/hub/src/composition/adapter-registry.ts
 import { EventStore, redactEvent } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
 import { SessionsService as SessionManager } from "../apps/hub/src/features/sessions/application/sessions-service.ts";
 import { MediaJobs } from "../apps/hub/src/features/media/application/jobs.ts";
-import { OperationStore } from "../apps/hub/src/features/approvals/application/operation-store.ts";
+import { createOperationStore } from "../apps/hub/src/features/approvals/index.ts";
 import { wireAttachments } from "../apps/hub/src/composition/attachments.ts";
 import { wireIdentity } from "../apps/hub/src/composition/identity.ts";
 import { FleetStore } from "../apps/hub/src/features/fleet/infrastructure/fleet-store.ts";
@@ -143,7 +143,7 @@ async function main() {
   const eventsDir = join(root, "events");
   mkdirSync(eventsDir, { recursive: true });
   const events = new EventStore(eventsDir);
-  const operations = new OperationStore(db);
+  const operations = createOperationStore(db);
   const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db, events, operations }),
                                         db: db,
                                         repo: new SqliteSessionRepository(db),

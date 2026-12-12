@@ -1,4 +1,4 @@
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+import { createApprovalService, type ApprovalsApi } from "../../../src/features/approvals/index.ts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -32,7 +32,7 @@ describe("hub routes — Workspace-Status/Logs/Retry + Preview-Proxy (T29.6)", (
   let eventsDir: string;
   let app: FastifyInstance;
   let sessions: SessionManager;
-  let approvals: ApprovalService;
+  let approvals: ApprovalsApi;
   let human: string;
   let agent: string;
   let sessionId = "";
@@ -88,7 +88,7 @@ describe("hub routes — Workspace-Status/Logs/Retry + Preview-Proxy (T29.6)", (
     const registry = new AdapterRegistry();
     registry.register("p29-routes", () => adapter);
     const worktrees = new WorktreeManager(out);
-    approvals = new ApprovalService(new HubDatabase(":memory:"));
+    approvals = createApprovalService(new HubDatabase(":memory:"));
     sessions = createSessionManager({
                                     db: db,
                                     events: new EventStore(eventsDir),

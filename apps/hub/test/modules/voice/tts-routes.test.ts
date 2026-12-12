@@ -1,4 +1,4 @@
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+import { createApprovalService } from "../../../src/features/approvals/index.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -89,7 +89,7 @@ describe("TTS proxy routes (T75.2/T75.3)", () => {
       active -= 1;
       return new Response(new Uint8Array(upstream.body), { status: upstream.status });
     }) as unknown as typeof fetch;
-    app = await createHubApp({ db,  session: sessions, tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], settings, ttsFetch });
+    app = await createHubApp({ db,  session: sessions, tokens, registry, approvals: createApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], settings, ttsFetch });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
     display = tokens.issue("display:kiosk").token;

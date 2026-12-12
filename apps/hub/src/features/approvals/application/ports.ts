@@ -11,3 +11,11 @@ interface ApprovalsStatement {
 export interface ApprovalsDb {
   prepare(sql: string): ApprovalsStatement;
 }
+
+/** EPIC-P112 T112.18: Datei-I/O für MCP-Bridge-Configs (presentation ohne fs). */
+export interface SecureFiles {
+  exists(path: string): Promise<boolean>;
+  mkdir(path: string, mode: number): Promise<void>;
+  writeFile(path: string, content: string, mode: number): Promise<void>;
+  chmod(path: string, mode: number): Promise<void>;
+}
