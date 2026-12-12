@@ -1,6 +1,5 @@
 import type { FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
-import { chmodSync, closeSync, existsSync, openSync, readFileSync, writeSync } from "node:fs";
 import { z } from "zod";
 import { EndpointEntryInput, VoidWardenConnectionInput, CONNECTIONS_MAX_ENDPOINTS, CONNECTIONS_MAX_VOIDWARDEN } from "@ancientvoid/contracts";
 import type { ConnectionsApi, StoredEndpoint, StoredVoidWarden } from "../application/api.ts";
@@ -93,32 +92,19 @@ export function registerConnectionRoutes(app: FastifyInstance, ctx: ConnectionsR
   app.get("/api/connections", async () => ({
     voidwarden: store.listVoidWarden().map(voidWardenView),
     endpoints: store.listEndpoints().map(endpointView),
-    forge: { github: githubTokenStatus() },
+    forge: { github: conn.githubTokenStatus(deps.forgeTokens?.githubTokenFile ?? null) },
   }));
 
   /** EPIC-P73 (ADR-0094): GitHub-Token über die UI eintragen — die Datei wird
    * geschrieben, der Token selbst nie zurückgegeben (write-only wie Endpoint-Schlüssel). */
-  function githubTokenStatus(): { tokenFile: string | null; present: boolean } {
-    const tokenFile = deps.forgeTokens?.githubTokenFile ?? null;
-    return { tokenFile, present: tokenFile !== null && existsSync(tokenFile) && readFileSync(tokenFile, "utf8").split("\n", 1)[0]!.trim().length > 0 };
-  }
-
   app.put("/api/connections/forge/github", async (req, reply) => {
     const tokenFile = deps.forgeTokens?.githubTokenFile;
     if (!tokenFile) return reply.code(422).send({ error: "forge.github.tokenFile ist nicht konfiguriert — Pfad zuerst in der Hub-Config eintragen." });
     const body = z.object({ token: z.string().trim().min(10, "Token ist zu kurz").max(400) }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: body.error.issues[0]?.message ?? "ungültiger Token" });
     try {
-      // Nur die erste Zeile ist der Token (ADR-0094) — angehängte Zeilen fallen weg.
-      const first = body.data.token.split("\n", 1)[0]!.trim();
-      const fd = openSync(tokenFile, "w", 0o600);
-      try {
-        writeSync(fd, `${first}\n`);
-      } finally {
-        closeSync(fd);
-      }
-      chmodSync(tokenFile, 0o600);
-      return { ok: true, ...githubTokenStatus() };
+      conn.writeGithubToken(tokenFile, body.data.token);
+      return { ok: true, ...conn.githubTokenStatus(tokenFile) };
     } catch (err) {
       return reply.code(500).send({ error: `Token-Datei nicht schreibbar (${tokenFile}): ${err instanceof Error ? err.message : String(err)}` });
     }

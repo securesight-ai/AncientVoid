@@ -58,6 +58,9 @@ interface CustomModelRegistry {
   merge(adapterId: string, catalog: ModelOption[] | null): { models: ModelOption[]; customIds: string[] };
 }
 
+/** ADR-0094: Status der GitHub-Token-Datei — Token selbst nie im Ergebnis. */
+export type GithubTokenStatus = { tokenFile: string | null; present: boolean };
+
 /** Was die Composition durchreicht: beides Registry-Objekte, keine Klassen, kein Kern-Import. */
 export interface ConnectionsApi {
   registry: ConnectionRegistry;
@@ -65,4 +68,7 @@ export interface ConnectionsApi {
   probe(baseUrl: string, fetchImpl?: typeof fetch): Promise<EndpointProbe>;
   models: CustomModelRegistry;
   writePi(file: string, input: PiProviderInput, opts?: { replace?: boolean; now?: () => Date }): Promise<ProviderWriteResult>;
+  /** Pfad aus Hub-Config; I/O in infrastructure (P112 N15/N16). */
+  githubTokenStatus(tokenFile: string | null): GithubTokenStatus;
+  writeGithubToken(tokenFile: string, token: string): void;
 }
