@@ -138,12 +138,13 @@ Schwelle überschritten (42 von 40; Epics und `epic-creation`-Skill seit dem 08.
 
 ## Review 12.12.2026 (Drift-Prüfung)
 
-Schwelle überschritten (41 von 40; Epics seit dem Review vom 10.12.),
-`check:context` blockierte den PR-Gate. Geprüft und für gültig befunden:
+Schwelle überschritten (41 von 40; Epics seit dem letzten Review),
+`check:context` blockierte den PR-Gate. Review 12.12.2026 — geprüft und für
+gültig befunden:
 
 - Die fünf Muster und der Satzbau sind unverändert; `epic-creation` ohne neue
   Commits seit dem 08.12. Drift kommt aus `epics/` (vor allem EPIC-P112
-  Architektur Note 1: Feature-Türen, I/O-Ports, Belege T112.14–T112.22; T112.23 in Arbeit).
+  Architektur Note 1: Backend-Abschluss T112.53–T112.58, Hub N10/N16 am Ziel).
 - Die Störfälle in P112 (falsche Schicht, stille Baseline, fehlende Messung)
   fallen unter bestehende Kategorien Struktur/Umzug und Fail-loud — keine neue
   Kategorie.
