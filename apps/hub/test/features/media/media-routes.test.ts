@@ -9,7 +9,7 @@ import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { SettingsStore } from "../../../src/features/sessions/infrastructure/settings-store.ts";
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
-import { MediaJobs } from "../../../src/features/media/application/jobs.ts";
+import { MediaJobs } from "../../../src/features/media/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";

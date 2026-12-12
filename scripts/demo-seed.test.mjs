@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { HubDatabase } from "../apps/hub/src/composition/db.ts";
 import { AdapterRegistry } from "../apps/hub/src/composition/adapter-registry.ts";
 import { EventStore } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
-import {MediaJobs} from "../apps/hub/src/features/media/application/jobs.ts";
+import {MediaJobs} from "../apps/hub/src/features/media/index.ts";
 import { FleetStore } from "../apps/hub/src/features/fleet/infrastructure/fleet-store.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";

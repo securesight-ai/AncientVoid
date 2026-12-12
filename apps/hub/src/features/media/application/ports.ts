@@ -1,5 +1,6 @@
 // ADR-0146 (Regel 7): Spiegel der Plattform-Form — das Feature importiert nicht nach `core`,
 // die Komposition reicht die echte Implementierung durch dieselbe Form ins Feature.
+// EPIC-P112 T112.25: node:fs/crypto/child_process/net hinter MediaIo (infrastructure).
 
 /** Minimale DB-Oberfläche (HubDatabase-kompatibel). */
 export interface MediaDb {
@@ -45,4 +46,47 @@ export function hintergrundAnfrage<T>(
   if (!pforte) return fn();
   const endpoint = modell != null && pforte.schluessel(modell) != null ? modell : url;
   return pforte.durchlassen({ endpoint, inhaber, priorität: "hintergrund", warum, promptToken: null, maxToken: null }, fn);
+}
+
+/** Optionen für externe Programme (yt-dlp, ffmpeg, …) hinter MediaIo.runTool. */
+export interface MediaToolOptions {
+  signal?: AbortSignal | undefined;
+  timeoutMs?: number;
+  /** Every stdout/stderr line as it comes (progress). */
+  onLine?: (line: string) => void;
+  /** Collect stdout as bytes (e.g. raw pixels). */
+  binary?: boolean;
+  cwd?: string;
+}
+
+export type MediaToolResult = { stdout: string; stderr: string; bytes?: Buffer };
+
+/**
+ * Hafen für Job-Dateien, Upload-Stream und externe Tools —
+ * application/presentation kennen nur diesen Griff; infrastructure bindet node:* (P112 T112.25).
+ */
+export interface MediaIo {
+  randomHex(bytes: number): string;
+  existsSync(path: string): boolean;
+  mkdir(path: string, opts?: { recursive?: boolean; mode?: number }): Promise<void>;
+  readdir(path: string): Promise<string[]>;
+  readFileUtf8(path: string): Promise<string>;
+  readFileBytes(path: string): Promise<Buffer>;
+  writeFile(path: string, data: string | Uint8Array, opts?: { mode?: number }): Promise<void>;
+  copyFile(src: string, dest: string): Promise<void>;
+  rename(from: string, to: string): Promise<void>;
+  rm(path: string, opts?: { recursive?: boolean; force?: boolean }): Promise<void>;
+  statSize(path: string): Promise<number>;
+  /**
+   * Schreibt den Request-Body auf Disk; Bytes über maxBytes werden gelesen und verworfen
+   * (Response bleibt erhalten — siehe media.routes Upload).
+   */
+  pipeToFile(
+    source: NodeJS.ReadableStream,
+    path: string,
+    opts: { mode?: number; maxBytes: number },
+  ): Promise<{ bytes: number }>;
+  /** 0 = kein IP, 4 = IPv4, 6 = IPv6 (node:net isIP). */
+  isIP(host: string): 0 | 4 | 6;
+  runTool(cmd: string, args: readonly string[], opts?: MediaToolOptions): Promise<MediaToolResult>;
 }

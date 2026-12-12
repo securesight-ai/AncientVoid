@@ -52,10 +52,6 @@
     "lines": 432
   },
   {
-    "path": "apps/hub/src/features/media/application/jobs.ts",
-    "lines": 714
-  },
-  {
     "path": "apps/hub/src/features/prompts/presentation/enhance.ts",
     "lines": 562
   },
@@ -93,7 +89,7 @@
   },
   {
     "path": "apps/hub/test/features/media/media.test.ts",
-    "lines": 417
+    "lines": 416
   },
   {
     "path": "apps/hub/test/features/search/transcript-search.test.ts",

@@ -22,7 +22,7 @@ import { registerPushRoutes } from "../features/push/presentation/push.routes.ts
 import { registerSttRoutes } from "../features/voice/presentation/stt.routes.ts";
 import { registerTtsRoutes } from "../features/voice/presentation/tts.routes.ts";
 import { registerTerminalRoutes } from "../features/terminal/presentation/terminal.routes.ts";
-import { registerMediaRoutes } from "../features/media/presentation/media.routes.ts";
+import { registerMediaRoutes } from "../features/media/index.ts";
 import { registerPlayerRoutes } from "../features/player/presentation/player.routes.ts";
 import { registerDesktopRoutes } from "../features/desktop/presentation/desktop.routes.ts";
 import { wireBrowser } from "./browser.ts";
