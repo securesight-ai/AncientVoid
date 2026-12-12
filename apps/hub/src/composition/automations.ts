@@ -1,12 +1,16 @@
-import { createHubAutomationService } from "../features/automations/presentation/automations-service.ts";
-import type { AutomationService } from "../features/automations/application/service.ts";
-import type { HubSwarm } from "../features/automations/presentation/hub-swarm.ts";
-import type { DarkFactory, SessionManager } from "../features/automations/application/ports.ts";
+/**
+ * EPIC-P112 T112.22 — Composition verdrahtet die Automations-Tür (D4).
+ */
 import type { LoopSpec } from "@ancientvoid/contracts";
-
-// EPIC-P106 T106.30 (Regel 4): die Bindung des Automations-Features liegt im Kompositionswurzel;
-// die Hafen-Formen (ADR-0146 Regel 7) reichen die echten Implementierungen von sessions, dark
-// und loops durch dieselben Formen ins Feature.
+import {
+  createAutomationsFeature,
+  defaultAutomationsIo,
+  type AutomationService,
+  type AutomationsIo,
+  type DarkFactory,
+  type SessionManager,
+} from "../features/automations/index.ts";
+import type { HubSwarm } from "../features/automations/presentation/hub-swarm.ts";
 
 export interface AutomationsWiring {
   swarm: HubSwarm;
@@ -17,8 +21,20 @@ export interface AutomationsWiring {
   sessions: SessionManager;
   projectRoots: string[];
   log: (line: string) => void;
+  /** Tests können den Port überschreiben; Production: defaultAutomationsIo(). */
+  io?: AutomationsIo;
 }
 
 export function wireAutomations(deps: AutomationsWiring): AutomationService {
-  return createHubAutomationService(deps);
+  return createAutomationsFeature({
+    swarm: deps.swarm,
+    darkFactory: deps.darkFactory,
+    loops: deps.loops,
+    dataDir: deps.dataDir,
+    hostId: deps.hostId,
+    sessions: deps.sessions,
+    projectRoots: deps.projectRoots,
+    log: deps.log,
+    io: deps.io ?? defaultAutomationsIo(),
+  });
 }

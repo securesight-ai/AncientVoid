@@ -136,6 +136,19 @@ Schwelle überschritten (42 von 40; Epics und `epic-creation`-Skill seit dem 08.
   (gezählt mit `rg -oh | sort -u`; nicht vergleichbar mit der Zählweise vom 07./08.12.).
   Der Vergleichslauf nach T98.5 bleibt auf ~28.12.2026 angesetzt.
 
+## Review 12.12.2026 (Drift-Prüfung)
+
+Schwelle überschritten (41 von 40; Epics seit dem Review vom 10.12.),
+`check:context` blockierte den PR-Gate. Geprüft und für gültig befunden:
+
+- Die fünf Muster und der Satzbau sind unverändert; `epic-creation` ohne neue
+  Commits seit dem 08.12. Drift kommt aus `epics/` (vor allem EPIC-P112
+  Architektur Note 1: Feature-Türen, I/O-Ports, Belege T112.14–T112.22).
+- Die Störfälle in P112 (falsche Schicht, stille Baseline, fehlende Messung)
+  fallen unter bestehende Kategorien Struktur/Umzug und Fail-loud — keine neue
+  Kategorie.
+- Der Vergleichslauf nach T98.5 bleibt auf ~28.12.2026 angesetzt.
+
 ## Verweise
 
 - Skill-Vorlage: [`.claude/skills/epic-creation/SKILL.md`](../.claude/skills/epic-creation/SKILL.md)

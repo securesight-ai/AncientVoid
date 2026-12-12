@@ -1,8 +1,8 @@
-import { spawn } from "node:child_process";
 import { resolve as pathResolve } from "node:path";
 import { AutomationService, type AutomationLauncher, type AutomationPrechecker } from "../application/service.ts";
 import type { DispatchResult, PrecheckResult } from "../application/scheduler.ts";
-import type { DarkFactory, DarkRefusalCode, SessionManager } from "../application/ports.ts";
+import { automationsIo } from "../application/io-defaults.ts";
+import type { AutomationsIo, DarkFactory, DarkRefusalCode, SessionManager } from "../application/ports.ts";
 import { BUILTIN_ACTIONS, detectedActions } from "../application/action-catalog.ts";
 import { isProjectPathAllowed } from "../application/project-policy.ts";
 import { actionArgv, automationPolicyFor, isLoopAdapter, loopAdapterId, AUTOMATION_ACTOR, LOOP_ARG, SwarmStart, AUTOMATION_LIMITS, type ActionDefinition, type AutomationDefinition, type AutomationOutcome, type LoopSpec, type LoopStartSpec } from "@ancientvoid/contracts";
@@ -18,6 +18,8 @@ export interface HubAutomationDeps {
   loops?: { sessionTitle(spec: LoopSpec, project: string): Promise<string | undefined> };
   actions?: ActionDefinition[];
   log?: (line: string) => void;
+  /** node:child_process hinter dem Port; Default setzt die Feature-Tür. */
+  io?: AutomationsIo;
 }
 
 export function mapLaunchFailure(message: string): AutomationSkipReason {
@@ -40,7 +42,7 @@ async function launchDark(deps: HubAutomationDeps, target: LoopTarget, goal: str
   if (!dark) return { ok: false, reason: "dark_off", detail: "Dark Factory ist auf diesem Hub nicht eingerichtet" };
   const scope = { loop: target.loop, mode: target.mode, projectAllowed: dark.allowsProject(target.project) };
   if (automationPolicyFor("loops.start", scope) !== "allow") return { ok: false, reason: "auth", detail: "Projekt steht nicht in darkFactory.projects" };
-  if (deps.projectRoots.length && !(await isProjectPathAllowed(target.project, deps.projectRoots))) return { ok: false, reason: "auth", detail: "Projekt außerhalb der freigegebenen Wurzeln" };
+  if (deps.projectRoots.length && !(await isProjectPathAllowed(target.project, deps.projectRoots, deps.io))) return { ok: false, reason: "auth", detail: "Projekt außerhalb der freigegebenen Wurzeln" };
   if (!target.target) return { ok: false, reason: "precheck", detail: "Loop-Ziel ohne target" };
   const preflight = dark.preflight(target.project, target.target);
   if (!preflight.ok) return { ok: false, reason: DARK_SKIP[preflight.code], detail: preflight.reason };
@@ -65,6 +67,7 @@ async function launchDark(deps: HubAutomationDeps, target: LoopTarget, goal: str
 }
 
 export function createHubAutomationService(deps: HubAutomationDeps): AutomationService {
+  const io = deps.io ?? automationsIo();
   const signal = new AbortController();
   // ADR-0080: Skript-Dispatches haben keine Referenz — das Ergebnis wird gespiegelt, bis der Abgleich es holt.
   // Nach einem Neustart ist der Spiegel leer: ein dispatchter Skript-Claim gilt als unknown (K7), nie geraten.
@@ -91,26 +94,26 @@ export function createHubAutomationService(deps: HubAutomationDeps): AutomationS
           if (!deps.swarm || !text) return { ok: false, reason: "host_down" };
           await deps.swarm.ready;
           const spec = SwarmStart.parse(JSON.parse(text));
-          if (deps.projectRoots.length && !(await isProjectPathAllowed(spec.project, deps.projectRoots))) return { ok: false, reason: "auth", detail: "Projekt außerhalb der freigegebenen Wurzeln" };
+          if (deps.projectRoots.length && !(await isProjectPathAllowed(spec.project, deps.projectRoots, io))) return { ok: false, reason: "auth", detail: "Projekt außerhalb der freigegebenen Wurzeln" };
           if (spec.frame.adapters.some(a => a.startsWith("loop:"))) return { ok: false, reason: "auth" };
           const swarm = await deps.swarm.coordinator.start(spec, `automation:${claimKey}`);
           return { ok: true, swarmId: swarm.id };
         }
         if (definition.target.kind === "script") {
           const target = definition.target;
-          if (deps.projectRoots.length && !(await isProjectPathAllowed(target.project, deps.projectRoots))) return { ok: false, reason: "auth", detail: "Projekt außerhalb der freigegebenen Wurzeln" };
-          const action = await resolveAutomationAction(deps.actions, target.project, target.actionId);
+          if (deps.projectRoots.length && !(await isProjectPathAllowed(target.project, deps.projectRoots, io))) return { ok: false, reason: "auth", detail: "Projekt außerhalb der freigegebenen Wurzeln" };
+          const action = await resolveAutomationAction(deps.actions, target.project, target.actionId, io);
           if (!action) return { ok: false, reason: "precheck", detail: `Unbekannte Aktion ${target.actionId}` };
-          const code = await runArgv(actionArgv(action, {}), target.project, Math.min(action.timeoutMs, 600_000), signal.signal);
+          const code = await io.runArgv(actionArgv(action, {}), target.project, Math.min(action.timeoutMs, 600_000), signal.signal);
           if (code === "spawn_error") return { ok: false, reason: "precheck", detail: `Skript-Aktion ${target.actionId} ließ sich nicht starten` };
           rememberScriptOutcome(claimKey, code === "timeout" ? "timeout" : code === 0 ? "succeeded" : "failed");
           return { ok: true };
         }
-        if (definition.target.kind === "loop") return await launchDark(deps, definition.target, text, claimKey);
+        if (definition.target.kind === "loop") return await launchDark({ ...deps, io }, definition.target, text, claimKey);
         const target = definition.target;
         // ADR-0129: ein Session-Ziel startet nie einen Loop — dafür gibt es das Ziel „loop“.
         if (isLoopAdapter(target.harness)) return { ok: false, reason: "auth", detail: "Loops startet eine Automation nur als Ziel „loop“" };
-        if (deps.projectRoots.length && !(await isProjectPathAllowed(target.project, deps.projectRoots))) return { ok: false, reason: "auth", detail: "Projekt außerhalb der freigegebenen Wurzeln" };
+        if (deps.projectRoots.length && !(await isProjectPathAllowed(target.project, deps.projectRoots, io))) return { ok: false, reason: "auth", detail: "Projekt außerhalb der freigegebenen Wurzeln" };
         const record = await deps.sessions.create({ adapter: target.harness, project: target.project, prompt: text,
           ...(target.model ? { model: target.model } : {}), workspaceMode: target.workdir }, `automation:${claimKey}`,
           // EPIC-P97: the text was held (or released) when the automation was saved.
@@ -167,40 +170,29 @@ export function createHubAutomationService(deps: HubAutomationDeps): AutomationS
         ? templateText ? SwarmStart.parse(JSON.parse(templateText)).project : null
         : definition.target.project;
       if (!project) return "precheck";
-      if (deps.projectRoots.length > 0 && !(await isProjectPathAllowed(project, deps.projectRoots))) return "auth";
-      const actions = [...(deps.actions ?? []), ...BUILTIN_ACTIONS, ...(await detectedActions(project))];
+      if (deps.projectRoots.length > 0 && !(await isProjectPathAllowed(project, deps.projectRoots, io))) return "auth";
+      const actions = [...(deps.actions ?? []), ...BUILTIN_ACTIONS, ...(await detectedActions(project, io))];
       const action = actions.find(a => a.id === actionId);
       if (!action) return "precheck";
       if (activePrechecks >= AUTOMATION_LIMITS.prechecks) return "quota";
       activePrechecks++;
       let code: number | "timeout" | "spawn_error";
-      try { code = await runArgv(actionArgv(action, {}), project, Math.min(deadlineMs, action.timeoutMs), signal.signal); }
+      try { code = await io.runArgv(actionArgv(action, {}), project, Math.min(deadlineMs, action.timeoutMs), signal.signal); }
       finally { activePrechecks--; }
       if (code === "timeout") return "precheck_timeout";
       if (code === "spawn_error") return "precheck";
       return code === 0 ? "ok" : "precheck_exit";
     },
   };
-  return new AutomationService({ root: pathResolve(deps.dataDir, "automations"), hostId: deps.hostId, launcher, prechecker, ...(deps.log ? { log: deps.log } : {}) });
+  return new AutomationService({ root: pathResolve(deps.dataDir, "automations"), hostId: deps.hostId, launcher, prechecker, io, ...(deps.log ? { log: deps.log } : {}) });
 }
 
 /** ADR-0080: löst eine registrierte Aktion auf (konfiguriert, builtin, erkannt) — dieselbe Reihenfolge wie beim Prechecker. */
-export async function resolveAutomationAction(actions: ActionDefinition[] | undefined, project: string, actionId: string): Promise<ActionDefinition | undefined> {
-  return [...(actions ?? []), ...BUILTIN_ACTIONS, ...(await detectedActions(project))].find(a => a.id === actionId);
-}
-
-function runArgv(argv: string[], cwd: string, deadline: number, signal: AbortSignal): Promise<number | "timeout" | "spawn_error"> {
-  return new Promise(resolve => {
-    const child = spawn(argv[0]!, argv.slice(1), { cwd, detached: true, stdio: "ignore", signal });
-    let done = false;
-    const kill = () => { try { if (child.pid) process.kill(-child.pid, "SIGKILL"); } catch { child.kill("SIGKILL"); } };
-    const finish = (code: number | "timeout" | "spawn_error") => {
-      if (done) return;
-      done = true; clearTimeout(timer); signal.removeEventListener("abort", kill); resolve(code);
-    };
-    const timer = setTimeout(() => { kill(); finish("timeout"); }, deadline);
-    signal.addEventListener("abort", kill, { once: true });
-    child.once("error", () => finish("spawn_error"));
-    child.once("close", code => finish(code ?? -1));
-  });
+export async function resolveAutomationAction(
+  actions: ActionDefinition[] | undefined,
+  project: string,
+  actionId: string,
+  io: AutomationsIo = automationsIo(),
+): Promise<ActionDefinition | undefined> {
+  return [...(actions ?? []), ...BUILTIN_ACTIONS, ...(await detectedActions(project, io))].find(a => a.id === actionId);
 }

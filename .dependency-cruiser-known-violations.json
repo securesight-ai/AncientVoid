@@ -15,90 +15,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/automations/application/action-catalog.ts",
-    "to": "fs/promises",
-    "unresolvedTo": "fs/promises",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/automations/application/project-policy.ts",
-    "to": "fs/promises",
-    "unresolvedTo": "fs/promises",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/automations/application/scheduler.ts",
-    "to": "crypto",
-    "unresolvedTo": "crypto",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/automations/application/service.ts",
-    "to": "crypto",
-    "unresolvedTo": "crypto",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/automations/application/service.ts",
-    "to": "fs",
-    "unresolvedTo": "fs",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/automations/application/store.ts",
-    "to": "fs",
-    "unresolvedTo": "fs",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/hub/src/features/code/application/project-roots.ts",
     "to": "fs/promises",
     "unresolvedTo": "fs/promises",
@@ -2012,20 +1928,6 @@
     "from": "apps/hub/src/features/attachments/presentation/raw-file.ts",
     "to": "fs",
     "unresolvedTo": "fs",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/automations/presentation/automations-service.ts",
-    "to": "child_process",
-    "unresolvedTo": "child_process",
     "dependencyTypes": [
       "core",
       "import"

@@ -1,5 +1,6 @@
-import { randomUUID } from "node:crypto";
 import type { AutomationDefinition, AutomationSkipReason, AutomationOutcome } from "@ancientvoid/contracts";
+import { automationsIo } from "./io-defaults.ts";
+import type { AutomationsIo } from "./ports.ts";
 import type { AutomationStore, ClaimState } from "./store.ts";
 import { nextOccurrences, previousOccurrence } from "./schedule.ts";
 
@@ -27,17 +28,21 @@ export interface AutomationsDeps {
   dispatch(definition: AutomationDefinition, claimKey: string, occurrenceUtc: string, kind: DispatchKind, event?: AutomationEventInput): Promise<DispatchResult>;
   inspect?(claim: ClaimState): Promise<ExecutionStatus>;
   log?: (line: string) => void;
+  /** node:crypto hinter dem Port; Default setzt die Feature-Tür. */
+  io?: AutomationsIo;
 }
 
 /** ADR-0065: Kalendercursor und Claims vor dem Start fsyncen; Ausführung bleibt beim Eigentümer. */
 export class AutomationsScheduler {
   private readonly deps: AutomationsDeps;
+  private readonly io: AutomationsIo;
   private readonly intervalMs: number;
   private timer: ReturnType<typeof setInterval> | null = null;
   private stopped = false;
 
   constructor(deps: AutomationsDeps, intervalMs = 60_000) {
     this.deps = deps;
+    this.io = deps.io ?? automationsIo();
     this.intervalMs = intervalMs;
   }
 
@@ -97,7 +102,7 @@ export class AutomationsScheduler {
     if (!def) return null;
     const occurrence = new Date(this.deps.now()).toISOString();
     const revision = this.deps.store.revision(def.id);
-    const claim = this.deps.store.claim(def.id, def.generation, occurrence, occurrence, { kind: "run_now", operationId: randomUUID() });
+    const claim = this.deps.store.claim(def.id, def.generation, occurrence, occurrence, { kind: "run_now", operationId: this.io.randomUUID() });
     if (!claim) return null;
     // Der Claim ist dauerhaft; K1 wartet nicht auf einen langsamen Precheck.
     void this.reconcile().then(() => this.processClaim(def, claim, revision, "run_now")).catch(err => this.deps.log?.(`run-now ${claim.claimKey}: ${String(err)}`));
@@ -146,7 +151,7 @@ export class AutomationsScheduler {
     const now = () => new Date(this.deps.now()).toISOString();
     const store = this.deps.store;
     const revision = store.revision(def.id);
-    const claim = store.claim(def.id, def.generation, occurrenceUtc, at ?? now(), { kind, ...(kind === "run_now" ? { operationId: randomUUID() } : {}) });
+    const claim = store.claim(def.id, def.generation, occurrenceUtc, at ?? now(), { kind, ...(kind === "run_now" ? { operationId: this.io.randomUUID() } : {}) });
     if (!claim) return null;
     return this.processClaim(def, claim, revision, kind);
   }

@@ -9,12 +9,12 @@ import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { DarkFactory } from "../../../src/composition/dark-factory.ts";
-import { AutomationService } from "../../../src/features/automations/application/index.ts";
+import { AutomationService } from "../../../src/features/automations/index.ts";
 import { isFleetRoutable, type AutomationDefinition } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { operationOf } from "../../../src/composition/policy-operations.ts";
-import { createHubAutomationService } from "../../../src/features/automations/presentation/automations-service.ts";
+import { createHubAutomationService } from "../../../src/features/automations/index.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 

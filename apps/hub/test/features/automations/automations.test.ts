@@ -8,12 +8,12 @@ import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { CheckoutUnusableError } from "../../../src/features/workspace/index.ts";
-import { AutomationService, type AutomationLauncher, type AutomationPrechecker } from "../../../src/features/automations/application/index.ts";
+import { AutomationService, type AutomationLauncher, type AutomationPrechecker } from "../../../src/features/automations/index.ts";
 import type { ActionDefinition } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { operationOf } from "../../../src/composition/policy-operations.ts";
-import { createHubAutomationService, mapLaunchFailure } from "../../../src/features/automations/presentation/automations-service.ts";
+import { createHubAutomationService, mapLaunchFailure } from "../../../src/features/automations/index.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
