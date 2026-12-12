@@ -10,7 +10,7 @@ import { collectArtifacts, snapshotArtifact, namedPathsOfText, relativeHint, wri
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { extractText } from "../../../src/features/attachments/infrastructure/extract.ts";
-import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
+import { createAttachmentsFeature, defaultAttachmentsIo } from "../../../src/features/attachments/index.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 
 /**
@@ -69,7 +69,7 @@ describe("Snapshots: Dauerhaft wird, was benannt wurde (EPIC-P92 T92.7)", () => 
   it("snapshotArtifact: sichert mit Herkunft, lässt Schlüsseldateien, Flucht und zu große Dateien draußen", async () => {
     const dir = await mkdtemp(join(tmpdir(), "av-p92-snap-"));
     const db = new HubDatabase(":memory:");
-    const attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText } }).api;
+    const attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText }, io: defaultAttachmentsIo() }).api;
     try {
       mkdirSync(join(dir, "output"), { recursive: true });
       writeFileSync(join(dir, "output/chart.png"), PNG);
@@ -100,7 +100,7 @@ describe("Snapshots: Dauerhaft wird, was benannt wurde (EPIC-P92 T92.7)", () => 
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("schreiber", () => schreiberAdapter(), {});
-    const attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText } }).api;
+    const attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText }, io: defaultAttachmentsIo() }).api;
     const sessions = createSessionManager({
       db,
       events: store,

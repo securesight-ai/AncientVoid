@@ -16,7 +16,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { extractText } from "../../../src/features/attachments/infrastructure/extract.ts";
-import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
+import { createAttachmentsFeature, defaultAttachmentsIo } from "../../../src/features/attachments/index.ts";
 
 
 /**
@@ -64,7 +64,7 @@ async function hub(hostId: string): Promise<Hub> {
   const db = new HubDatabase(":memory:");
   const registry = new AdapterRegistry();
   registry.register("schreiber", () => schreiberAdapter(), {});
-  const attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText } }).api;
+  const attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText }, io: defaultAttachmentsIo() }).api;
   const sessions = createSessionManager({
     db,
     events: new EventStore(dir),

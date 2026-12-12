@@ -4,6 +4,7 @@ import type { AttachmentKind, Extracted, ExtractOptions } from "@ancientvoid/con
  * EPIC-P106 T106.58: die Nähte des Attachments-Features. Die Datenbankeinträge der hub-eigenen
  * Ablage hält die Composition (Weg B1, ADR-0146); das Feature kennt nur diesen schmalen Griff —
  * kein Import aus `@ancientvoid/core` (Regel 3).
+ * EPIC-P112 T112.33: Datei-I/O hinter AttachmentsIo — presentation kennt nur diesen Griff.
  */
 interface AttachmentStatement {
   run(...params: unknown[]): { changes: number | bigint };
@@ -34,4 +35,16 @@ export interface GeminiSettings {
 /** Die Mime-Rate gehört dem Datei-Betrachter; die Routes bekommen sie als Näht. */
 export interface MimeGuess {
   (path: string): { mime: string };
+}
+
+/**
+ * Hafen für Raw-Streams, Stat und lokale Bildbytes —
+ * application/presentation kennen nur diesen Griff; infrastructure bindet node:*.
+ */
+export interface AttachmentsIo {
+  /** Byte-Bereich einer Datei als Strom (Content-Download, Range). */
+  openByteRange(path: string, start: number, end: number): { readonly readable: NodeJS.ReadableStream };
+  realpath(path: string): Promise<string>;
+  stat(path: string): Promise<{ isFile(): boolean; size: number }>;
+  readFile(path: string): Promise<Buffer>;
 }

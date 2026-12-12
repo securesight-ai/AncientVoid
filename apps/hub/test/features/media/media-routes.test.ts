@@ -16,7 +16,7 @@ import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { extractText } from "../../../src/features/attachments/infrastructure/extract.ts";
-import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
+import { createAttachmentsFeature, defaultAttachmentsIo } from "../../../src/features/attachments/index.ts";
 
 
 const FIXTURE = join(import.meta.dirname, "../../../../../apps/hub/test/fixtures/media/slides.mp4");
@@ -40,7 +40,7 @@ describe("media routes (T10.5.1/T10.5.6)", () => {
     const registry = new AdapterRegistry();
     const tokens = new TokenService(db);
     const settings = new SettingsStore(db);
-    const attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText } }).api;
+    const attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText }, io: defaultAttachmentsIo() }).api;
     sessions = createSessionManager({
                                     db: db,
                                     events: new EventStore(join(dir, ".data")),

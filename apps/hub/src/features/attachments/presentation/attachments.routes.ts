@@ -2,7 +2,8 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { AttachmentId, MAX_ATTACHMENT_BYTES } from "@ancientvoid/contracts";
 import type { AttachmentApi } from "../application/api.ts";
-import type { GeminiSettings, MimeGuess } from "../application/ports.ts";
+import { attachmentsIo } from "../application/io-defaults.ts";
+import type { AttachmentsIo, GeminiSettings, MimeGuess } from "../application/ports.ts";
 import { sendRawFile } from "./raw-file.ts";
 
 /**
@@ -11,7 +12,11 @@ import { sendRawFile } from "./raw-file.ts";
  * its state is on the record. Gemini's key is write-only: the API says
  * whether one is set, never which.
  */
-export function registerAttachmentRoutes(app: FastifyInstance, deps: { attachments: AttachmentApi; settings: GeminiSettings; mimeOf: MimeGuess }): void {
+export function registerAttachmentRoutes(
+  app: FastifyInstance,
+  deps: { attachments: AttachmentApi; settings: GeminiSettings; mimeOf: MimeGuess; io?: AttachmentsIo },
+): void {
+  const io = deps.io ?? attachmentsIo();
   app.register(async (scope) => {
     scope.addContentTypeParser("*", { parseAs: "buffer", bodyLimit: MAX_ATTACHMENT_BYTES + 1024 }, (_req, body, done) => done(null, body));
     // BUG-0300: Fastifys eingebaute Parser (json, urlencoded, text/plain)
@@ -56,12 +61,15 @@ export function registerAttachmentRoutes(app: FastifyInstance, deps: { attachmen
     const record = id.success ? deps.attachments.get(id.data) : undefined;
     if (!record) return reply.code(404).send({ error: "unknown attachment" });
     const real = deps.attachments.pathOf(record.id);
-    const { stat } = await import("node:fs/promises");
-    const info = await stat(real).catch(() => null);
+    const info = await io.stat(real).catch(() => null);
     if (!info?.isFile()) return reply.code(404).send({ error: "attachment bytes missing" });
     const byName = deps.mimeOf(record.name).mime;
     const mime = record.mimeType && record.mimeType !== "application/octet-stream" ? record.mimeType : byName;
-    return sendRawFile(reply, { real, size: info.size, revision: record.id, name: record.name, mime }, { download: (req.query as { download?: string }).download === "1" });
+    return sendRawFile(
+      reply,
+      { real, size: info.size, revision: record.id, name: record.name, mime },
+      { download: (req.query as { download?: string }).download === "1", io },
+    );
   });
 
   app.get("/api/attachments/:id/text", async (req, reply) => {
