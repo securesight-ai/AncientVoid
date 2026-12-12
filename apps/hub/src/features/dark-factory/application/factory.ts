@@ -1,5 +1,6 @@
 import type { LoopDarkBranch, LoopDarkGate, LoopDarkOutcome, LoopDarkPrevious, LoopDarkTrail, LoopDarkVerdict } from "@ancientvoid/contracts";
-import type { DarkConfigSchema, DarkFabric, DarkFactoryConfig, DarkPlan } from "./ports.ts";
+import type { DarkConfigSchema, DarkFabric, DarkFactoryConfig, DarkFactoryIo, DarkPlan } from "./ports.ts";
+import { darkFactoryIo } from "./io-defaults.ts";
 import { DarkLedger, type DarkRefusal, type DarkRefusalCode, type DarkRunRecord } from "./ledger.ts";
 import { canonicalProject, readDarkSettings, type DarkSettings } from "./settings.ts";
 
@@ -23,6 +24,8 @@ export interface DarkFactoryDeps {
   linkTrail?(publication: DarkPublication): Promise<LoopDarkTrail>;
   now?: () => number;
   log?: (line: string) => void;
+  /** Datei-I/O; ohne Angabe: Feature-Tür-Defaults. */
+  io?: DarkFactoryIo;
 }
 
 export interface DarkPublication {
@@ -51,38 +54,40 @@ const clip = (s: string, max = 300) => (s.length > max ? `${s.slice(0, max - 1)}
 
 export class DarkFactory {
   private readonly deps: DarkFactoryDeps;
+  private readonly io: DarkFactoryIo;
   private readonly ledger: DarkLedger;
 
   constructor(deps: DarkFactoryDeps) {
     this.deps = deps;
-    this.ledger = new DarkLedger(deps.root);
+    this.io = deps.io ?? darkFactoryIo();
+    this.ledger = new DarkLedger(deps.root, this.io);
     if (this.ledger.broken) deps.log?.(`dark factory gesperrt: ${this.ledger.broken}`);
   }
 
   settings(): DarkSettings {
-    return readDarkSettings(this.deps.configPath, this.deps.configSchema);
+    return readDarkSettings(this.deps.configPath, this.deps.configSchema, this.io);
   }
 
   /** Steht das Projekt in der Allowlist `darkFactory.projects`? */
   allowsProject(project: string): boolean {
     const settings = this.settings();
     if (!settings.ok) return false;
-    const wanted = canonicalProject(project);
-    return settings.config.projects.some((p) => canonicalProject(p) === wanted);
+    const wanted = canonicalProject(project, this.io);
+    return settings.config.projects.some((p) => canonicalProject(p, this.io) === wanted);
   }
 
   /** Vor einem Automationsstart: würde die Zulassung abgelehnt? Eine Ablehnung steht in der Historie. */
   preflight(project: string, target: string): DarkPreflight {
-    const blocker = this.blocker(canonicalProject(project), target);
+    const blocker = this.blocker(canonicalProject(project, this.io), target);
     if (!blocker) return { ok: true };
-    this.refuse(canonicalProject(project), target, blocker);
+    this.refuse(canonicalProject(project, this.io), target, blocker);
     return { ok: false, ...blocker };
   }
 
   /** Läuft im Projekt gerade ein Dark-Lauf? */
   busy(project: string): boolean {
     this.reconcile();
-    const wanted = canonicalProject(project);
+    const wanted = canonicalProject(project, this.io);
     return this.ledger.openRuns().some((r) => r.project === wanted);
   }
 
@@ -99,7 +104,7 @@ export class DarkFactory {
 
   gateFor(sessionId: string): LoopDarkGate {
     return {
-      admit: async (run) => this.admit(sessionId, canonicalProject(run.project), run.target),
+      admit: async (run) => this.admit(sessionId, canonicalProject(run.project, this.io), run.target),
       check: async () => this.verdict(sessionId),
       authorizeMerge: async () => this.authorizeMerge(sessionId),
       settle: (outcome) => this.settle(sessionId, outcome),

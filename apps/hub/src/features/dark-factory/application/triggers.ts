@@ -1,9 +1,7 @@
-import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { promisify } from "node:util";
 import type { AutomationEvent } from "@ancientvoid/contracts";
-import type { DarkFactoryConfig } from "./ports.ts";
+import { darkFactoryIo } from "./io-defaults.ts";
+import type { DarkFactoryConfig, DarkFactoryIo } from "./ports.ts";
 import type { DarkSettings } from "./settings.ts";
 
 /**
@@ -36,12 +34,10 @@ export interface DarkTriggerDeps {
   fire(automationId: string, event: DarkEvent): Promise<void>;
   /** Befehl im Projekt, wirft bei Exit ≠ 0. */
   run?: (argv: string[], cwd: string) => Promise<string>;
+  /** Datei-/Prozess-I/O; ohne Angabe: Feature-Tür-Defaults. */
+  io?: DarkFactoryIo;
   log?: (line: string) => void;
 }
-
-const exec = promisify(execFile);
-const defaultRun = async (argv: string[], cwd: string): Promise<string> =>
-  (await exec(argv[0]!, argv.slice(1), { cwd, timeout: 60_000, maxBuffer: 4 * 1024 * 1024, env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GH_PROMPT_DISABLED: "1", GH_PAGER: "cat" } })).stdout;
 
 const BUG_FILE = /^bugs\/bug-(\d{1,6})-[A-Za-z0-9._-]+\.md$/;
 const RED: Record<string, true> = { failure: true, timed_out: true, cancelled: true, action_required: true, startup_failure: true };
@@ -55,6 +51,7 @@ interface Candidate {
 
 export class DarkTriggers {
   private readonly deps: DarkTriggerDeps;
+  private readonly io: DarkFactoryIo;
   private readonly failures = new Map<string, string>();
   private timer: ReturnType<typeof setTimeout> | null = null;
   private running: Promise<void> | null = null;
@@ -62,6 +59,7 @@ export class DarkTriggers {
 
   constructor(deps: DarkTriggerDeps) {
     this.deps = deps;
+    this.io = deps.io ?? darkFactoryIo();
   }
 
   start(): void {
@@ -138,7 +136,7 @@ export class DarkTriggers {
   }
 
   private async bugs(project: string, config: DarkFactoryConfig): Promise<Candidate[]> {
-    const run = this.deps.run ?? defaultRun;
+    const run = this.deps.run ?? ((argv, cwd) => this.io.run(argv, cwd));
     await run(["git", "fetch", "--no-tags", "origin", config.baseBranch], project);
     const ref = `refs/remotes/origin/${config.baseBranch}`;
     const listed = await run(["git", "ls-tree", "--name-only", ref, "--", "bugs/"], project);
@@ -159,7 +157,7 @@ export class DarkTriggers {
   }
 
   private async redChecks(project: string, config: DarkFactoryConfig): Promise<Candidate[]> {
-    const run = this.deps.run ?? defaultRun;
+    const run = this.deps.run ?? ((argv, cwd) => this.io.run(argv, cwd));
     const out = await run(["gh", "api", `repos/{owner}/{repo}/commits/${encodeURIComponent(config.baseBranch)}/check-runs?per_page=100`], project);
     const runs = (JSON.parse(out) as { check_runs?: unknown }).check_runs;
     if (!Array.isArray(runs)) throw new Error("gh api check-runs: unbekanntes Format (check_runs fehlt)");
@@ -182,14 +180,15 @@ export class DarkTriggers {
 
   /** Ein unlesbarer Merkzettel wirft: lieber kein Lauf als alle Alt-Ereignisse noch einmal. */
   private read(): Record<string, string[]> {
-    if (!existsSync(this.path)) return {};
-    return JSON.parse(readFileSync(this.path, "utf8")) as Record<string, string[]>;
+    if (!this.io.existsSync(this.path)) return {};
+    return JSON.parse(this.io.readFileSyncUtf8(this.path)) as Record<string, string[]>;
   }
 
   private remember(key: string, targets: string[], event: AutomationEvent): void {
-    mkdirSync(this.deps.root, { recursive: true, mode: 0o700 });
+    const io = this.io;
+    io.mkdirSync(this.deps.root, { recursive: true, mode: 0o700 });
     const next = { ...this.read(), [key]: event === "verify_red_main" ? targets.slice(-CI_KEYS_KEPT) : targets };
-    writeFileSync(`${this.path}.tmp`, JSON.stringify(next), { mode: 0o600, flush: true });
-    renameSync(`${this.path}.tmp`, this.path);
+    io.writeFileSync(`${this.path}.tmp`, JSON.stringify(next), { mode: 0o600, flush: true });
+    io.renameSync(`${this.path}.tmp`, this.path);
   }
 }
