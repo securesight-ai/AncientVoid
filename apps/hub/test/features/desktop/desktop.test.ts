@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HubDatabase } from "../../../src/composition/db.ts";
-import { createDesktopFeature } from "../../../src/features/desktop/index.ts";
+import { createDesktopFeature, defaultDesktopIo } from "../../../src/features/desktop/index.ts";
 
 /** EPIC-P11 (ADR-0031): the hub's queue for the desktop companion. */
 describe("desktop service (T11.2)", () => {
@@ -9,7 +9,11 @@ describe("desktop service (T11.2)", () => {
 
   function setup(now = { t: Date.parse("2026-09-24T10:00:00Z") }) {
     const db = new HubDatabase(":memory:");
-    const d = createDesktopFeature({ db, options: { now: () => now.t, pickupMs: 10_000, reportMs: 60_000, onlineMs: 15_000 } });
+    const d = createDesktopFeature({
+      db,
+      options: { now: () => now.t, pickupMs: 10_000, reportMs: 60_000, onlineMs: 15_000 },
+      io: defaultDesktopIo(),
+    });
     return { db, d, now };
   }
 
@@ -102,7 +106,7 @@ describe("desktop service (T11.2)", () => {
     const delivered = d.request({ companion: "workstation", kind: "insert", text: "eins", target: { id: "0xabc", revision: 7 } }, "p");
     await d.next("workstation", 0);
     const pending = d.request({ companion: "workstation", kind: "insert", text: "zwei", target: { id: "0xabc", revision: 7 } }, "p");
-    const again = createDesktopFeature({ db, options: { now: () => now.t } });
+    const again = createDesktopFeature({ db, options: { now: () => now.t }, io: defaultDesktopIo() });
     expect(again.get(delivered.id)).toMatchObject({ status: "uncertain" });
     expect(again.get(pending.id)).toMatchObject({ status: "expired" });
     again.report("workstation", state());

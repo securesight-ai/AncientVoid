@@ -1,7 +1,7 @@
-import { randomBytes } from "node:crypto";
 import { credentialTarget, type CompanionState, type DeliveredDesktopAction, type DesktopAction, type DesktopActionRequest, type DesktopInputMode, type DesktopResult } from "@ancientvoid/contracts";
 import type { DesktopFacade, DesktopOptions } from "./api.ts";
-import type { DesktopDb } from "./ports.ts";
+import { desktopIo } from "./io-defaults.ts";
+import type { DesktopDb, DesktopIo } from "./ports.ts";
 
 /**
  * EPIC-P11 (ADR-0031): the hub's side of the desktop companion. Companions
@@ -9,6 +9,7 @@ import type { DesktopDb } from "./ports.ts";
  * against the focus they saw and handed out once. Nothing is ever handed
  * out twice — after a hub restart, open actions are "uncertain", not
  * replayed (AC-P11-5).
+ * EPIC-P112 T112.43a: Zufall hinter DesktopIo (kein node:crypto hier).
  */
 
 interface Waiter {
@@ -25,13 +26,15 @@ function actionFromState(state: string): DesktopAction {
 
 export class DesktopService implements DesktopFacade {
   private readonly db: DesktopDb;
+  private readonly io: DesktopIo;
   private readonly states = new Map<string, Omit<CompanionState, "online">>();
   private readonly waiters = new Map<string, Waiter>();
   private readonly cancels = new Map<string, Set<string>>();
   private readonly opts: Required<Omit<DesktopOptions, "now">> & { now: () => number };
 
-  constructor(db: DesktopDb, opts: DesktopOptions = {}) {
+  constructor(db: DesktopDb, opts: DesktopOptions = {}, io?: DesktopIo) {
     this.db = db;
+    this.io = io ?? desktopIo();
     this.opts = { onlineMs: opts.onlineMs ?? 15_000, pickupMs: opts.pickupMs ?? 10_000, reportMs: opts.reportMs ?? 120_000, now: opts.now ?? Date.now };
     // AC-P11-5: whatever was open when the hub stopped is not run again.
     for (const a of this.all()) {
@@ -129,7 +132,7 @@ export class DesktopService implements DesktopFacade {
     if (req.inputMode === "targeted-paste" && c.backend !== "hyprland") throw Object.assign(new Error("Gezieltes Einfügen ist nur auf Hyprland verfügbar."), { status: 422 });
     const at = this.iso();
     const action: DesktopAction = {
-      id: `d_${randomBytes(6).toString("hex")}`,
+      id: `d_${this.io.randomHex(6)}`,
       companion: c.name,
       kind: req.kind,
       inputMode: req.inputMode ?? "keystroke",
