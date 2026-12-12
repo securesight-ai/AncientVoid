@@ -49,11 +49,6 @@
       "count": 1
     }
   },
-  "apps/hub/src/features/system/presentation/deployment.ts": {
-    "no-restricted-imports": {
-      "count": 2
-    }
-  },
   "apps/pwa/src/features/composer/application/useComposerField.ts": {
     "no-restricted-imports": {
       "count": 2
