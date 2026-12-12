@@ -14,7 +14,7 @@ import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { extractText } from "../../../src/features/attachments/infrastructure/extract.ts";
-import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
+import { createAttachmentsFeature, defaultAttachmentsIo } from "../../../src/features/attachments/index.ts";
 
 /** Pi-Form: nimmt Meldungen erst im nächsten Zug an, kann aber lenken (ADR-0085). */
 const prompts: string[] = [];
@@ -82,7 +82,7 @@ async function hub(hostId: string): Promise<Hub> {
     hostId,
     projectRoots: [],
     settings: new SettingsStore(db),
-    attachments: createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText } }).api,
+    attachments: createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText }, io: defaultAttachmentsIo() }).api,
   });
   await app.listen({ port: 0, host: "127.0.0.1" });
   return { app, url: `http://127.0.0.1:${(app.server.address() as { port: number }).port}`, token, dir };

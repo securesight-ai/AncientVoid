@@ -1,10 +1,12 @@
 import type { FastifyReply } from "fastify";
-import { createReadStream } from "node:fs";
+import { attachmentsIo } from "../application/io-defaults.ts";
+import type { AttachmentsIo } from "../application/ports.ts";
 
 /**
  * EPIC-P92 (ADR-0130): Originalbytes einer Datei — die eine Hülle für Arbeitsordner-Dateien
  * (`/api/code/raw`, ADR-0058 §5) und Anhänge (`/api/attachments/:id/content`). Immer passiver
  * Inhalt: nosniff + Sandbox-CSP, Range/206 für Medien und PDF, ETag an die Revision gebunden.
+ * EPIC-P112 T112.33: Datei-Strom über AttachmentsIo (kein node:fs in presentation).
  */
 export interface RawFile {
   real: string;
@@ -16,7 +18,12 @@ export interface RawFile {
   mime: string;
 }
 
-export function sendRawFile(reply: FastifyReply, file: RawFile, opts: { download?: boolean } = {}): FastifyReply {
+export function sendRawFile(
+  reply: FastifyReply,
+  file: RawFile,
+  opts: { download?: boolean; io?: AttachmentsIo } = {},
+): FastifyReply {
+  const io = opts.io ?? attachmentsIo();
   const range = /^bytes=(\d*)-(\d*)$/.exec(String(reply.request.headers.range ?? ""));
   let start = 0;
   let end = file.size - 1;
@@ -39,5 +46,5 @@ export function sendRawFile(reply: FastifyReply, file: RawFile, opts: { download
     .header("content-type", opts.download ? "application/octet-stream" : file.mime)
     .header("content-disposition", `${opts.download ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(file.name)}`);
   if (range) reply.header("content-range", `bytes ${start}-${end}/${file.size}`);
-  return reply.send(file.size === 0 ? Buffer.alloc(0) : createReadStream(file.real, { start, end }));
+  return reply.send(file.size === 0 ? Buffer.alloc(0) : io.openByteRange(file.real, start, end).readable);
 }

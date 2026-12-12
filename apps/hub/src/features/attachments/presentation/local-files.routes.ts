@@ -2,6 +2,8 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { MAX_ATTACHMENT_BYTES } from "@ancientvoid/contracts";
 import { basename, extname, isAbsolute } from "node:path";
+import { attachmentsIo } from "../application/io-defaults.ts";
+import type { AttachmentsIo } from "../application/ports.ts";
 
 /**
  * Nutzerfund 2026-11-23: Bild-Einfügen klappt am Windows-PC, aber nicht unter
@@ -36,7 +38,8 @@ function bildTyp(bytes: Buffer): string | null {
   return null;
 }
 
-export function registerLocalFileRoutes(app: FastifyInstance, deps: { projectRoots: string[] }): void {
+export function registerLocalFileRoutes(app: FastifyInstance, deps: { projectRoots: string[]; io?: AttachmentsIo }): void {
+  const io = deps.io ?? attachmentsIo();
   app.post("/api/local-files/bytes", async (req, reply) => {
     const eingabe = z.object({ path: z.string().min(1).max(4096) }).safeParse(req.body);
     if (!eingabe.success) return reply.code(400).send({ error: "pfad fehlt" });
@@ -54,10 +57,9 @@ export function registerLocalFileRoutes(app: FastifyInstance, deps: { projectRoo
     }
     if (!isAbsolute(pfad)) return reply.code(400).send({ error: "nur absolute Pfade" });
 
-    const { realpath, stat, readFile } = await import("node:fs/promises");
     let echt: string;
     try {
-      echt = await realpath(pfad);
+      echt = await io.realpath(pfad);
     } catch {
       return reply.code(404).send({ error: "Datei nicht gefunden" });
     }
@@ -65,7 +67,7 @@ export function registerLocalFileRoutes(app: FastifyInstance, deps: { projectRoo
     let erlaubt = false;
     for (const wurzel of deps.projectRoots) {
       try {
-        const echteWurzel = await realpath(wurzel);
+        const echteWurzel = await io.realpath(wurzel);
         if (echt === echteWurzel || echt.startsWith(`${echteWurzel}/`)) {
           erlaubt = true;
           break;
@@ -81,12 +83,12 @@ export function registerLocalFileRoutes(app: FastifyInstance, deps: { projectRoo
     const endung = extname(echt).toLowerCase();
     if (!BILD_ENDUNGEN.has(endung)) return reply.code(415).send({ error: `Nur Bilddateien, nicht ${endung || "ohne Endung"}.` });
 
-    const infos = await stat(echt);
+    const infos = await io.stat(echt);
     if (!infos.isFile()) return reply.code(400).send({ error: "kein(e) Datei" });
     if (infos.size === 0) return reply.code(400).send({ error: "Leere Datei." });
     if (infos.size > MAX_ATTACHMENT_BYTES) return reply.code(413).send({ error: `Bild größer als ${Math.floor(MAX_ATTACHMENT_BYTES / 1024 / 1024)} MB.` });
 
-    const bytes = await readFile(echt);
+    const bytes = await io.readFile(echt);
     const typ = bildTyp(bytes);
     if (!typ) return reply.code(415).send({ error: "Die Datei ist kein Bild, obwohl die Endung es behauptet." });
 
