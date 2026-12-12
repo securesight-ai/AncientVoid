@@ -45,10 +45,13 @@ gegenseitig. Abgeschaltet = lautes Null-Objekt in `composition/disabled/`.
 
 ## 3. Frontend-Gerüst
 
+Ausführlich (R4/R5/R6, Umzug, Gates):
+[howto-pwa-feature-in-schichten.md](howto-pwa-feature-in-schichten.md).
+
 ```text
 features/<name>/
   domain/  application/  infrastructure/  presentation/
-  i18n.ts                 eigene Texte (de/en); Laufzeit aus shared/i18n
+  i18n.ts                 eigene Texte (Generator aus Katalog, R6)
   index.ts                create<Name>Feature(deps)
 ```
 
