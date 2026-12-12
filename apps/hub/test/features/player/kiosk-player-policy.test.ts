@@ -2,7 +2,7 @@ import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import type { TokenServiceApi } from "../../../src/features/identity/application/api.ts";
 import { authHook } from "../../../src/shared/session/auth.ts";
-import { policyHook } from "../../../src/platform/policy.ts";
+import { policyHook } from "../../../src/composition/policy.ts";
 import { KIOSK_COMPANION_CAPABILITY, KIOSK_PLAYER_COMMANDS } from "@ancientvoid/contracts";
 
 describe("ADR-0148 kiosk player privilege", () => {

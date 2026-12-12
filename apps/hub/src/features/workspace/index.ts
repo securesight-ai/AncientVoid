@@ -50,6 +50,7 @@ export function createWorkspaceFeature(deps: WorkspaceDeps): WorkspaceFeature {
 }
 
 export type { WorkspaceProjectsApi } from "./application/api.ts";
+export { projectTarget } from "./presentation/project-target.ts";
 export type { MainSyncKV } from "./application/ports.ts";
 export { MainSyncSettingsService } from "./application/main-sync-settings.ts";
 export { MainSyncEngine, MAIN_SYNC_MERGE_MESSAGE } from "./application/main-sync-engine.ts";

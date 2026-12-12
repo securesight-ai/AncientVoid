@@ -47,7 +47,7 @@ import { join } from "node:path";
 import { basicFeatures, type Adapter, type AdapterContext } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
-import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
+import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 
 /** Ein Adapter, der auf Zuruf antwortet. */

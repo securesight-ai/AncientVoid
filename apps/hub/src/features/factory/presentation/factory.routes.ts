@@ -2,8 +2,8 @@ import { win32 } from "node:path";
 import { realpath } from "node:fs/promises";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { LOOP_ARG, loopAdapterId, type Ack, type NormalizedEvent, type SessionRecord, type SteerInput } from "@ancientvoid/contracts";
-import type { ProjectPathGuard } from "../../../platform/project-target.ts";
-
+/** Pfadprüfung aus workspace, gebunden in composition (P112 T112.10: Port lokal, features-isoliert). */
+type ProjectPathGuard = (projectPath: string, roots: readonly string[]) => Promise<boolean>;
 type EnsureProjectDir = (projectPath: string, roots: readonly string[]) => Promise<{ created: boolean; path: string }>;
 
 const FACTORY_LOOP = "securesight-factory";

@@ -8,7 +8,7 @@ import type { Adapter, MainSyncSettings } from "@ancientvoid/contracts";
 import { basicFeatures, MAIN_SYNC_DEFAULTS } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
-import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
+import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { MainSyncScheduler, WorktreeManager, type MainSyncCandidate, type MainSyncSchedulerNotice } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";

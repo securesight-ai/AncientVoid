@@ -3,7 +3,9 @@
  * presentation importiert nur von hier, nie von infrastructure.
  */
 import type { MainSyncProjectOverride, MainSyncSettings, MainSyncReadFallback } from "@ancientvoid/contracts";
-import type { ProjectPathGuard } from "../../../platform/project-target.ts";
+
+/** Pfadprüfung (AC-P1.5-5) — `isProjectPathAllowed` aus infrastructure erfüllt sie. */
+export type ProjectPathGuard = (projectPath: string, roots: readonly string[]) => Promise<boolean>;
 
 export interface DiscoveredProject {
   path: string;

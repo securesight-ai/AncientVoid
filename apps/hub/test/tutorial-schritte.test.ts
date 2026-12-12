@@ -7,7 +7,7 @@ import { promisify } from "node:util";
 import type { FastifyInstance } from "fastify";
 import { HubDatabase } from "../src/composition/db.ts";
 import { EventStore } from "../src/features/sessions/infrastructure/eventstore.ts";
-import { AdapterRegistry } from "../src/platform/adapter-registry.ts";
+import { AdapterRegistry } from "../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../src/composition/app.ts";

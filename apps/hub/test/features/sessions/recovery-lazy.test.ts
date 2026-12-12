@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { NormalizedEvent } from "@ancientvoid/contracts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
-import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
+import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";

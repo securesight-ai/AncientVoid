@@ -3,7 +3,7 @@
  * `composition/config.ts` setzt sie mit den Teilschemata der Features zu `HubConfig` zusammen.
  */
 import { z } from "zod";
-import { AccessPathConfig } from "./config-access-paths.ts";
+import { AccessPathConfig } from "../features/identity/infrastructure/config-access-paths.ts";
 
 export const AdapterRegistration = z.object({
   /** Adapter id as referenced by SessionSpec.adapter. */

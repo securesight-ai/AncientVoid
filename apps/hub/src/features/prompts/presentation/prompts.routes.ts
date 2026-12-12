@@ -6,8 +6,14 @@ import { repoFacts } from "./repo-facts.ts";
 import { applyVerdict, judgeRecommendation } from "./skill-judge.ts";
 import { appendOptimizerFeedback } from "./optimizer-feedback.ts";
 import { z } from "zod";
-import type { ProjectPathGuard } from "../../../platform/project-target.ts";
-import type { AdapterRegistry } from "../../../platform/adapter-registry.ts";
+/** Pfadprüfung aus workspace, gebunden in composition (P112 T112.10: Port lokal, features-isoliert). */
+type ProjectPathGuard = (projectPath: string, roots: readonly string[]) => Promise<boolean>;
+
+/** Adapter-Register-Port (P112 T112.10) — nur Kennung, Modul und Config der Registrierung. */
+interface PromptsAdapterRegistry {
+  get(id: string): { module: string; config?: Readonly<Record<string, unknown>> } | undefined;
+  list(): { id: string }[];
+}
 
 /** Artifact-Port (T106.67) — Form lokal, ohne Skills-Feature-Import (features-isoliert). */
 interface ProjectArtifactView {
@@ -66,7 +72,7 @@ const ARTIFACT_ERRORS: Record<string, number> = {
  */
 export interface PromptsRouteDeps {
   assistantModel: LocalRewriteModel | undefined;
-  registry: AdapterRegistry;
+  registry: PromptsAdapterRegistry;
   settings: { get(key: string): string | null | undefined; set(key: string, value: string): void } | undefined;
   dataDir: string | undefined;
   knowledge: {

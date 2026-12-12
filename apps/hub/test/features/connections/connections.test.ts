@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EndpointEntryInput, VoidWardenConnectionInput } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../src/composition/db.ts";
-import { SettingsStore } from "../../../src/platform/settings-store.ts";
+import { SettingsStore } from "../../../src/features/sessions/infrastructure/settings-store.ts";
 import { createConnectionsFeature, probeEndpoint } from "../../../src/features/connections/index.ts";
 
 const vw = (over: Record<string, unknown> = {}) => VoidWardenConnectionInput.parse({ name: "Nyx Board", ...over });

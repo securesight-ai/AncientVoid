@@ -7,8 +7,8 @@ import type { SessionsService as SessionManager } from "../../../src/features/se
 import { OperationStore } from "../../../src/features/approvals/application/operation-store.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
-import { SettingsStore } from "../../../src/platform/settings-store.ts";
-import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
+import { SettingsStore } from "../../../src/features/sessions/infrastructure/settings-store.ts";
+import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { KnowledgeService } from "../../../src/features/knowledge/application/knowledge.service.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";

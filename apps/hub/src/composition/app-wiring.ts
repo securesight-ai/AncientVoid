@@ -2,7 +2,7 @@
  * Composition: abgeleitete Werte der App-Fabrik — geteilte Instanzen, die mehrere Routen brauchen (aus app.ts gelöst, EPIC-P106 T106.67).
  */
 import type { HubAppDeps } from "./app-deps.ts";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { wireCommands } from "./commands.ts";
 import { createHarnessFeature } from "./harness.ts";
 import { wireSkills } from "./skills.ts";
@@ -15,7 +15,7 @@ import { sessionAuthFrom, sessionContextFrom } from "../shared/session/index.ts"
 import { wireAttachCmd } from "./attach-cmd.ts";
 import { wireObservability } from "./observability.ts";
 import { bindSessionsFeature } from "./sessions.ts";
-import { wireWorkspace } from "./workspace.ts";
+import { projectTarget as resolveProjectTarget, wireWorkspace } from "./workspace.ts";
 import { wireKnowledge } from "./knowledge.ts";
 import { wireFleet } from "./fleet.ts";
 
@@ -49,11 +49,13 @@ export async function deriveWiring(app: FastifyInstance, deps: HubAppDeps) {
   const webauthnRoutes = deps.webauthn ? createWebAuthnRoutes(deps.webauthn.store, deps.webauthn.config) : null;
   const withAttachCmd = wireAttachCmd({ sessionCtx, hostId, workerRunnerKind: deps.workerRunnerKind });
   const isProjectPathAllowed = workspace.api.isProjectPathAllowed;
+  // P112 T112.10: Zielwahl (session=/project=) einmal gebunden für git-graph, vcs und entire.
+  const projectTarget = (req: FastifyRequest, reply: FastifyReply) => resolveProjectTarget({ projectRoots, sessions }, req, reply, isProjectPathAllowed);
   // T3.8: gleichzeitige ensureIndexed()-Aufrufe je Projekt zusammenlegen — ein Erstindex kann Minuten dauern;
   // ohne das startete jede schnelle Folgesuche ihr eigenes `qmd embed`.
   const indexingInFlight = new Map<string, Promise<void>>();
   const { skills } = routeDeps;
-  return { routeDeps, workspace, fleet, hostId, projectRoots, sessions, sessionsFeature, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, withAttachCmd, isProjectPathAllowed, indexingInFlight, knowledge, skills };
+  return { routeDeps, workspace, fleet, hostId, projectRoots, sessions, sessionsFeature, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, withAttachCmd, isProjectPathAllowed, projectTarget, indexingInFlight, knowledge, skills };
 }
 
 export type AppWiring = Awaited<ReturnType<typeof deriveWiring>>;

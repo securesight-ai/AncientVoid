@@ -3,13 +3,10 @@
  */
 import type { FastifyInstance } from "fastify";
 import type { GitGraphApi } from "./application/ports.ts";
-import type { ProjectPathGuard } from "../../platform/project-target.ts";
 import { registerGitGraphRoutes, type GitGraphRouteDeps } from "./presentation/git-graph.routes.ts";
 
 export interface GitGraphDeps {
   api: GitGraphApi;
-  /** EPIC-P106 T106.41: Pfadprüfung aus workspace, gebunden in composition. */
-  isProjectPathAllowed: ProjectPathGuard;
 }
 
 export interface GitGraphFeature {
@@ -22,7 +19,7 @@ export function createGitGraphFeature(deps: GitGraphDeps): GitGraphFeature {
   return {
     api,
     registerRoutes(app, routeDeps) {
-      registerGitGraphRoutes(app, routeDeps, api, deps.isProjectPathAllowed);
+      registerGitGraphRoutes(app, routeDeps, api);
     },
   };
 }

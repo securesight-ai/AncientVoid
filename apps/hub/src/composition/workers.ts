@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { ProcessRunner, TmuxRunner } from "@ancientvoid/workers";
 import type { AdapterFactory, WorkerRunner } from "@ancientvoid/contracts";
 import type { createJsonLogger } from "../shared/logging/index.ts";
-import { AdapterRegistry } from "../platform/adapter-registry.ts";
+import { AdapterRegistry } from "./adapter-registry.ts";
 import type { HubConfig } from "./config.ts";
 
 type Log = ReturnType<typeof createJsonLogger>;

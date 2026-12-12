@@ -8,7 +8,7 @@ import type { SwarmSessionsPort } from "../application/ports.ts";
 
 /**
  * EPIC-P40 (ADR-0064), EPIC-P60 (ADR-0077), EPIC-P83 (ADR-0123): Swarm-Routen. Policy
- * (platform/policy.ts) mappt Schreiben auf `swarm.manage` (Mensch) und Lesen
+ * (composition/policy.ts) mappt Schreiben auf `swarm.manage` (Mensch) und Lesen
  * auf `swarm.read` — Agenten dürfen zuschauen, aber keine Swarms steuern
  * (AC-P40-3/4). Der Session-Port verdrahtet den echten SessionManager;
  * Blobs liegen im EventStore (K5/K7). `/api/teams` existiert bis zur neuen

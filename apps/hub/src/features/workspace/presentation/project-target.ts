@@ -1,8 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { resolve } from "node:path";
-
-/** Pfadprüfung (AC-P1.5-5) — Form für Parameter; Implementierung liegt in workspace. */
-export type ProjectPathGuard = (projectPath: string, roots: readonly string[]) => Promise<boolean>;
+import type { ProjectPathGuard } from "../application/api.ts";
 
 /** Ports der Zielwahl (T106.67) — schmales Deps-Interface statt Sammelkontext. */
 export interface ProjectTargetDeps {
@@ -16,8 +14,8 @@ export interface ProjectTargetDeps {
 /**
  * Zielwahl der Git-Seite (`session=` oder `project=`, ADR-0071): liefert den
  * Ordner oder beantwortet die Anfrage selbst und liefert `null`.
- * Die Pfadprüfung kommt als Parameter (EPIC-P106 T106.41) — platform darf die
- * Feature-Oberfläche/infrastructure nicht importieren.
+ * Eigentümer ist workspace (P112 T112.10); andere Features bekommen die
+ * gebundene Form `(req, reply)` aus composition.
  */
 export async function projectTarget(
   deps: ProjectTargetDeps,

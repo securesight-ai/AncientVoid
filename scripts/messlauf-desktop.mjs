@@ -14,7 +14,7 @@ import { mkdtempSync, readFileSync, writeFileSync, chmodSync, existsSync } from 
 import { createServer } from "node:http";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { AdapterRegistry } from "../apps/hub/src/platform/adapter-registry.ts";
+import { AdapterRegistry } from "../apps/hub/src/composition/adapter-registry.ts";
 import { DesktopService } from "../apps/hub/src/features/desktop/application/desktop.service.ts";
 import { OperationStore } from "../apps/hub/src/features/approvals/application/operation-store.ts";
 import { SessionsService as SessionManager } from "../apps/hub/src/features/sessions/application/sessions-service.ts";

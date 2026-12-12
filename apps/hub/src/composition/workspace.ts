@@ -39,6 +39,7 @@ export {
   MainSyncSettingsService,
   MainSyncScheduler,
   WorktreeManager,
+  projectTarget,
   pruneWorktrees,
   scanWorktrees,
 } from "../features/workspace/index.ts";

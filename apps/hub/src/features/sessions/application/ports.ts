@@ -49,6 +49,9 @@ export interface PcLiveLookup {
   find(nativeSessionId: string): Promise<{ kind: "interactive" | "background"; name: string | null; state: string | null } | null>;
 }
 
+/** Pfadprüfung aus workspace, gebunden in composition (P112 T112.10: Port lokal, features-isoliert). */
+export type ProjectPathGuard = (projectPath: string, roots: readonly string[]) => Promise<boolean>;
+
 /** Datenbankgriff — HubDatabase erfüllt das strukturell (`bigint` bei changes). */
 export interface SessionsDb {
   prepare(sql: string): {

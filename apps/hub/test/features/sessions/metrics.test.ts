@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Adapter, SessionMetricsState } from "@ancientvoid/contracts";
 import { basicFeatures } from "@ancientvoid/contracts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
-import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
+import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { rowToRecord, type SessionRow } from "../../../src/features/sessions/application/session-row.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
