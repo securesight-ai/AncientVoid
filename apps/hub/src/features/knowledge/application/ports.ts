@@ -5,6 +5,7 @@
  * beschreibt, welche Verfahren sie von der Freigabe-Warteschlange, dem Operations-Protokoll und
  * der Einstellungsablage braucht, und `composition/` reicht genau eine Instanz davon nach (Weg B1
  * — Identität zählt, weil die Freigabe und ihre Ausführung dieselbe Warteschlange sehen müssen).
+ * EPIC-P112 T112.43c: node:crypto hinter KnowledgeIo (infrastructure).
  */
 import type { ApprovalRequest, OperationKind, OperationState, PendingOperation } from "@ancientvoid/contracts";
 
@@ -29,4 +30,12 @@ export interface KnowledgeOperations {
 export interface KnowledgeSettings {
   get(key: string): string | null;
   set(key: string, value: string | null): void;
+}
+
+/**
+ * Hafen für Zufall — application kennt nur diesen Griff;
+ * infrastructure bindet node:crypto.
+ */
+export interface KnowledgeIo {
+  randomUUID(): string;
 }

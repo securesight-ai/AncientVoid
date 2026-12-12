@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
   KNOWLEDGE_MAX_SOURCES,
@@ -17,8 +16,8 @@ import {
   type KnowledgeTools,
 } from "@ancientvoid/contracts";
 import { KnowledgeError, createMcpKnowledgeSource } from "./mcp-source.ts";
-
-import type { KnowledgeApprovals, KnowledgeOperations, KnowledgeSettings } from "./ports.ts";
+import { knowledgeIo } from "./io-defaults.ts";
+import type { KnowledgeApprovals, KnowledgeIo, KnowledgeOperations, KnowledgeSettings } from "./ports.ts";
 
 const SOURCES_KEY = "knowledge.sources";
 /** Eigener Schlüssel je Quelle: die Liste (und jeder Export davon) trägt das Geheimnis nie. */
@@ -48,16 +47,22 @@ export type KnowledgeCall<T> = ({ ok: true } & T & { source: KnowledgeSourceView
  * ADR-0096 (EPIC-P74 T74.6a): angebundene Wissensquellen. Persistenz in der
  * `config`-Tabelle (Backup/Recovery wie die Verbindungen, K7); der Status ist
  * abgeleitet — jeder Aufruf schreibt ihn neu, „Prüfen“ gewinnt ihn zurück.
+ * EPIC-P112 T112.43c: Zufall hinter KnowledgeIo (kein node:crypto hier).
  */
 export class KnowledgeService {
   private readonly settings: KnowledgeSettings;
+  private readonly io: KnowledgeIo;
   private readonly fetchImpl: typeof fetch | undefined;
   private readonly timeoutMs: number | undefined;
   private readonly approvals: KnowledgeApprovals | undefined;
   private readonly operations: KnowledgeOperations | undefined;
 
-  constructor(settings: KnowledgeSettings, opts: { fetch?: typeof fetch; timeoutMs?: number; approvals?: KnowledgeApprovals; operations?: KnowledgeOperations } = {}) {
+  constructor(
+    settings: KnowledgeSettings,
+    opts: { fetch?: typeof fetch; timeoutMs?: number; approvals?: KnowledgeApprovals; operations?: KnowledgeOperations; io?: KnowledgeIo } = {},
+  ) {
     this.settings = settings;
+    this.io = opts.io ?? knowledgeIo();
     this.fetchImpl = opts.fetch;
     this.timeoutMs = opts.timeoutMs;
     this.approvals = opts.approvals;
@@ -102,7 +107,7 @@ export class KnowledgeService {
     const input = KnowledgeSourceInput.parse(raw);
     const all = this.readAll();
     if (all.length >= KNOWLEDGE_MAX_SOURCES) return null;
-    const entry: StoredSource = { id: randomUUID(), label: input.label, url: input.url, auth: input.auth, tools: input.tools, createdAt: now().toISOString(), status: UNKNOWN };
+    const entry: StoredSource = { id: this.io.randomUUID(), label: input.label, url: input.url, auth: input.auth, tools: input.tools, createdAt: now().toISOString(), status: UNKNOWN };
     this.write([...all, entry]);
     this.applySecret(entry.id, input.auth, input.secret);
     return this.view(entry);

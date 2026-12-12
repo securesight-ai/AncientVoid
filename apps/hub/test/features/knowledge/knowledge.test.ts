@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { SettingsStore } from "../../../src/features/sessions/infrastructure/settings-store.ts";
 import { KnowledgeService } from "../../../src/features/knowledge/application/knowledge.service.ts";
+import { defaultKnowledgeIo } from "../../../src/features/knowledge/index.ts";
 import { createFakeFacade } from "./fake-facade.ts";
 import { hubApprovals } from "../../../../../apps/hub/test/support/approvals-hub.ts";
 
@@ -9,12 +10,20 @@ import { hubApprovals } from "../../../../../apps/hub/test/support/approvals-hub
  * EPIC-P74 T74.6a (ADR-0096): der Hub als generischer MCP-Client gegen eine
  * Fassade nach §3.3.1 — echter SDK-Server in-process, kein Port. Jeder
  * Fehlerfall endet als sichtbarer Status der Quelle (Fail loud).
+ * EPIC-P112 T112.43c: KnowledgeIo über Feature-Tür.
  */
 const TOKEN = "librarian-test-token-1";
 
 function service(fetchImpl: typeof fetch, timeoutMs?: number) {
   const settings = new SettingsStore(new HubDatabase(":memory:"));
-  return { settings, knowledge: new KnowledgeService(settings, { fetch: fetchImpl, ...(timeoutMs ? { timeoutMs } : {}) }) };
+  return {
+    settings,
+    knowledge: new KnowledgeService(settings, {
+      fetch: fetchImpl,
+      io: defaultKnowledgeIo(),
+      ...(timeoutMs ? { timeoutMs } : {}),
+    }),
+  };
 }
 
 /** Nicht-null-Ergebnis, sonst laut scheitern. */
@@ -237,7 +246,7 @@ describe("KnowledgeService — Schreiben nur mit Freigabe (T74.6, EPIC-P74 §3.6
     const db = new HubDatabase(":memory:");
     const settings = new SettingsStore(db);
     const { approvals, operations } = hubApprovals(db);
-    const knowledge = new KnowledgeService(settings, { fetch: fetchImpl, approvals, operations });
+    const knowledge = new KnowledgeService(settings, { fetch: fetchImpl, approvals, operations, io: defaultKnowledgeIo() });
     const { id } = must(knowledge.add({ ...bearerSource, auth: { kind: "none" }, secret: undefined }));
     return { knowledge, approvals, operations, id };
   }

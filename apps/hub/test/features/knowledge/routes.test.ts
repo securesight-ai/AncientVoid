@@ -10,6 +10,7 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { SettingsStore } from "../../../src/features/sessions/infrastructure/settings-store.ts";
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { KnowledgeService } from "../../../src/features/knowledge/application/knowledge.service.ts";
+import { defaultKnowledgeIo } from "../../../src/features/knowledge/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
@@ -23,6 +24,7 @@ import { createApprovalService } from "../../../src/features/approvals/index.ts"
  * prüfen, suchen, lesen — gegen eine In-Process-Fassade nach §3.3.1, kein
  * Port. Fehler kommen als 502 mit dem Status der Quelle (Fail loud), das
  * Geheimnis nie zurück; Agenten sehen die Fläche nicht (settings.manage).
+ * EPIC-P112 T112.43c: KnowledgeIo über Feature-Tür.
  */
 const SECRET = "librarian-route-token";
 
@@ -76,7 +78,7 @@ describe("Wissensquellen-Routen (/api/knowledge)", () => {
       projectRoots: [dir],
       ...(withSettings ? { settings } : {}),
       ...(withSettings && injectKnowledge
-        ? { knowledge: new KnowledgeService(settings, { fetch: facade.fetch, ...(approvals ? { approvals, operations } : {}) }) }
+        ? { knowledge: new KnowledgeService(settings, { fetch: facade.fetch, io: defaultKnowledgeIo(), ...(approvals ? { approvals, operations } : {}) }) }
         : {}),
       ...(approvals ? { approvals } : {}),
       operations,
