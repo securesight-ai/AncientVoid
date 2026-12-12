@@ -1,10 +1,10 @@
-import { win32 } from "node:path";
-import { realpath } from "node:fs/promises";
+import { basename } from "node:path";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { LOOP_ARG, loopAdapterId, type Ack, type NormalizedEvent, type SessionRecord, type SteerInput } from "@ancientvoid/contracts";
 /** Pfadprüfung aus workspace, gebunden in composition (P112 T112.10: Port lokal, features-isoliert). */
 type ProjectPathGuard = (projectPath: string, roots: readonly string[]) => Promise<boolean>;
 type EnsureProjectDir = (projectPath: string, roots: readonly string[]) => Promise<{ created: boolean; path: string }>;
+type ResolveProjectRoot = (project: string) => Promise<string>;
 
 const FACTORY_LOOP = "securesight-factory";
 /** Rückwärtskompatibler Standard; maki bekommt den Skill als Prompt statt als Slash. */
@@ -75,6 +75,8 @@ export interface FactoryRouteDeps {
   };
   isProjectPathAllowed: ProjectPathGuard;
   ensureProjectDir: EnsureProjectDir;
+  /** P112 T112.13: realpath hinter infrastructure. */
+  resolveProjectRoot: ResolveProjectRoot;
 }
 
 export function registerFactoryRoutes(app: FastifyInstance, deps: FactoryRouteDeps): void {
@@ -113,7 +115,7 @@ export function registerFactoryRoutes(app: FastifyInstance, deps: FactoryRouteDe
     } catch (err) {
       return reply.code(422).send({ error: err instanceof Error ? err.message : "loop not startable" });
     }
-    const root = await realpath(project);
+    const root = await deps.resolveProjectRoot(project);
     const active = sessions.list().find((s) => s.project === root && s.adapter === loopAdapterId(FACTORY_LOOP) && !["stopped", "error", "interrupted"].includes(s.status));
     if (starting.has(root) || active) return reply.code(409).send({ error: "Für dieses Projekt läuft bereits eine Factory. Öffne den bestehenden Lauf.", ...(active ? { observerId: active.id } : {}) });
     starting.add(root);
@@ -130,7 +132,7 @@ export function registerFactoryRoutes(app: FastifyInstance, deps: FactoryRouteDe
           actor,
           { workInProject: true },
         );
-        const label = (goal?.trim().split("\n")[0] || win32.basename(root) || "Lauf");
+        const label = (goal?.trim().split("\n")[0] || basename(root) || "Lauf");
         await sessions.setMeta(driver.id, { title: `Factory · ${label}`.slice(0, 120) });
         try {
           // 2. Beobachter — Verknüpfung in options.driver, damit sie im Loop-Snapshot überlebt (K7).

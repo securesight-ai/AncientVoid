@@ -39,11 +39,6 @@
       "count": 1
     }
   },
-  "apps/hub/src/features/factory/presentation/factory.routes.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
   "apps/hub/src/features/forge/presentation/forge-service.ts": {
     "no-restricted-imports": {
       "count": 1
