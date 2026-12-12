@@ -9428,6 +9428,240 @@
       "en": "Worker end rate"
     },
     {
+      "match": "blockiert",
+      "key": "status.blocked",
+      "de": "blockiert",
+      "en": "blocked"
+    },
+    {
+      "match": "Build oder Neustart ausstehend — Stände weichen ab.",
+      "key": "status.build_pending",
+      "de": "Build oder Neustart ausstehend — Stände weichen ab.",
+      "en": "Build or restart pending — builds differ."
+    },
+    {
+      "match": "Build-Zuordnung noch unbekannt.",
+      "key": "status.build_unknown",
+      "de": "Build-Zuordnung noch unbekannt.",
+      "en": "Build mapping not yet known."
+    },
+    {
+      "match": "gebaut, unbelegt",
+      "key": "status.built_unverified",
+      "de": "gebaut, unbelegt",
+      "en": "built, unverified"
+    },
+    {
+      "match": "· Checkout:",
+      "key": "status.checkout_colon",
+      "de": "· Checkout:",
+      "en": "· Checkout:"
+    },
+    {
+      "match": "Agenten",
+      "key": "status.chip_agents",
+      "de": "Agenten",
+      "en": "Agents"
+    },
+    {
+      "match": "Dateien",
+      "key": "status.chip_files",
+      "de": "Dateien",
+      "en": "Files"
+    },
+    {
+      "match": "Folgeprompt",
+      "key": "status.chip_follow_up",
+      "de": "Folgeprompt",
+      "en": "Follow-up"
+    },
+    {
+      "match": "Abzweig",
+      "key": "status.chip_fork",
+      "de": "Abzweig",
+      "en": "Fork"
+    },
+    {
+      "match": "Bilder",
+      "key": "status.chip_images",
+      "de": "Bilder",
+      "en": "Images"
+    },
+    {
+      "match": "Anhalten",
+      "key": "status.chip_interrupt",
+      "de": "Anhalten",
+      "en": "Interrupt"
+    },
+    {
+      "match": "Modellwahl",
+      "key": "status.chip_model",
+      "de": "Modellwahl",
+      "en": "Model choice"
+    },
+    {
+      "match": "Rückfragen",
+      "key": "status.chip_questions",
+      "de": "Rückfragen",
+      "en": "Questions"
+    },
+    {
+      "match": "Skills",
+      "key": "status.chip_skills",
+      "de": "Skills",
+      "en": "Skills"
+    },
+    {
+      "match": "Kosten",
+      "key": "status.costs",
+      "de": "Kosten",
+      "en": "Costs"
+    },
+    {
+      "match": "Ausgelieferter Stand",
+      "key": "status.deployed_build",
+      "de": "Ausgelieferter Stand",
+      "en": "Deployed build"
+    },
+    {
+      "match": "Discovery",
+      "key": "status.discovery",
+      "de": "Discovery",
+      "en": "Discovery"
+    },
+    {
+      "match": "Harness",
+      "key": "status.harness",
+      "de": "Harness",
+      "en": "harness"
+    },
+    {
+      "match": "Harness-Inventar",
+      "key": "status.harness_inventory",
+      "de": "Harness-Inventar",
+      "en": "Harness inventory"
+    },
+    {
+      "match": "Hub:",
+      "key": "status.hub_colon",
+      "de": "Hub:",
+      "en": "Hub:"
+    },
+    {
+      "match": "Inventar nicht erreichbar",
+      "key": "status.inventory_unreachable",
+      "de": "Inventar nicht erreichbar",
+      "en": "Inventory unreachable"
+    },
+    {
+      "match": "fehlt",
+      "key": "status.missing",
+      "de": "fehlt",
+      "en": "missing"
+    },
+    {
+      "match": "kein Guthaben",
+      "key": "status.no_credit",
+      "de": "kein Guthaben",
+      "en": "no credit"
+    },
+    {
+      "match": "Kein Kontingent-Signal",
+      "key": "status.no_quota_signal",
+      "de": "Kein Kontingent-Signal",
+      "en": "No quota signal"
+    },
+    {
+      "match": "nicht installiert",
+      "key": "status.not_installed",
+      "de": "nicht installiert",
+      "en": "not installed"
+    },
+    {
+      "match": "belegt",
+      "key": "status.occupied",
+      "de": "belegt",
+      "en": "claimed"
+    },
+    {
+      "match": "· PWA:",
+      "key": "status.pwa_colon",
+      "de": "· PWA:",
+      "en": "· PWA:"
+    },
+    {
+      "match": "Kontingent: noch keine Meldung",
+      "key": "status.quota_no_report",
+      "de": "Kontingent: noch keine Meldung",
+      "en": "Quota: no report yet"
+    },
+    {
+      "match": "Kontingent:",
+      "key": "status.quota_prefix",
+      "de": "Kontingent:",
+      "en": "Quota:"
+    },
+    {
+      "match": "Reasoning",
+      "key": "status.reasoning",
+      "de": "Reasoning",
+      "en": "Reasoning"
+    },
+    {
+      "match": "Resume",
+      "key": "status.resume",
+      "de": "Resume",
+      "en": "Resume"
+    },
+    {
+      "match": "Hub und Oberfläche sind auf demselben Stand.",
+      "key": "status.same_build",
+      "de": "Hub und Oberfläche sind auf demselben Stand.",
+      "en": "Hub and UI are on the same build."
+    },
+    {
+      "match": "feste Tool-Liste, ohne Nachfrage",
+      "key": "status.tool_gate_allowlist",
+      "de": "feste Tool-Liste, ohne Nachfrage",
+      "en": "fixed tool list, no prompt"
+    },
+    {
+      "match": "Tools laufen ungefragt",
+      "key": "status.tool_gate_bypass",
+      "de": "Tools laufen ungefragt",
+      "en": "Tools run without asking"
+    },
+    {
+      "match": "fragt pro Tool",
+      "key": "status.tool_gate_native",
+      "de": "fragt pro Tool",
+      "en": "asks per tool"
+    },
+    {
+      "match": "keine Tools",
+      "key": "status.tool_gate_none",
+      "de": "keine Tools",
+      "en": "no tools"
+    },
+    {
+      "match": "Tools in Sandbox, ohne Nachfrage",
+      "key": "status.tool_gate_sandbox",
+      "de": "Tools in Sandbox, ohne Nachfrage",
+      "en": "Tools in sandbox, no prompt"
+    },
+    {
+      "match": "unbekannt",
+      "key": "status.unknown",
+      "de": "unbekannt",
+      "en": "unknown"
+    },
+    {
+      "match": "Version",
+      "key": "status.version",
+      "de": "Version",
+      "en": "Version"
+    },
+    {
       "match": "läuft schon",
       "key": "stt.already_running",
       "de": "läuft schon",
