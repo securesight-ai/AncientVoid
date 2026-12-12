@@ -16,10 +16,6 @@
     "lines": 421
   },
   {
-    "path": "apps/hub/src/features/devices/infrastructure/device-service.ts",
-    "lines": 976
-  },
-  {
     "path": "apps/hub/src/features/discovery/infrastructure/sources.ts",
     "lines": 485
   },

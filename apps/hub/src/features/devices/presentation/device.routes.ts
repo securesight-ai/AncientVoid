@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { AttachmentId, DeviceActionInput, DeviceAvdCreateInput, DeviceTestCase } from "@ancientvoid/contracts";
 import type { DevicesApi } from "../application/api.ts";
@@ -227,8 +226,8 @@ export function registerDeviceRoutes(app: FastifyInstance, ctx: DevicesRouteDeps
   app.get("/api/devices/tests/:runId/artifact", async (req, reply) => {
     const { runId } = req.params as { runId: string };
     const serial = (req.query as { serial?: string }).serial ?? "";
-    const file = devices.artifactPath(SERIAL.test(serial) ? serial : "", runId);
-    if (!file) return reply.code(404).send({ error: "Kein Artefakt (Quota oder Lauf ohne Screenshot)." });
-    return reply.header("content-type", "image/png").header("cache-control", "no-store").send(readFileSync(file));
+    const bytes = devices.artifactBytes(SERIAL.test(serial) ? serial : "", runId);
+    if (!bytes) return reply.code(404).send({ error: "Kein Artefakt (Quota oder Lauf ohne Screenshot)." });
+    return reply.header("content-type", "image/png").header("cache-control", "no-store").send(bytes);
   });
 }

@@ -32,7 +32,8 @@ export interface DevicesApi {
   tree(serial: string): Promise<{ xml: string; truncated: boolean; at: string }>;
   installApk(serial: string, generation: number, apkPath: string, expectedSha256: string): Promise<{ serial: string; sha256: string; detail: string }>;
   listTests(serial: string): DeviceTestRun[];
-  artifactPath(serial: string, runId: string): string | null;
+  /** PNG-Bytes des Test-Artefakts; null wenn keins. I/O bleibt in infrastructure. */
+  artifactBytes(serial: string, runId: string): Buffer | null;
   runTest(test: DeviceTestCase, sessionId: string | null): Promise<DeviceTestRun>;
   abortTest(serial: string, runId: string): boolean;
 }
