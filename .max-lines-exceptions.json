@@ -129,7 +129,7 @@
   },
   {
     "path": "apps/hub/test/server.test.ts",
-    "lines": 1445
+    "lines": 1444
   },
   {
     "path": "apps/hubctl/src/backup.ts",

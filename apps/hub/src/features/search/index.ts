@@ -42,3 +42,4 @@ export {
   rankCandidates,
   scanSnippet,
 } from "./application/session-text-index.ts";
+export { isQmdAvailable, removeIndex } from "./presentation/search.ts";
