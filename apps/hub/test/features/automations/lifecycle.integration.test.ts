@@ -12,7 +12,7 @@ import { WorktreeManager } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/composition/app.ts";
-import { createHubSwarm, type HubSwarm } from "../../../src/features/swarm/presentation/index.ts";
+import { createHubSwarm, type HubSwarm } from "../../../src/features/swarm/index.ts";
 import { createHubAutomationService } from "../../../src/features/automations/index.ts";
 import type { AutomationDefinition, SwarmStart } from "@ancientvoid/contracts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";

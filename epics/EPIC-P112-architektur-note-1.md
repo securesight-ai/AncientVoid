@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — M0–M3 freigegeben; N8=0; Stufe B bei T112.40 access · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** offen — M0–M3 freigegeben; N8=0; Stufe B bei T112.41 swarm · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -469,6 +469,7 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 12.12.2026 | T112.37 gemergt (#1123 @51360409); T112.38 in Arbeit |
 | 12.12.2026 | T112.38 gemergt (#1124 @aa8b643d); T112.39 in Arbeit |
 | 12.12.2026 | T112.39 gemergt (#1125 @52371a5f); T112.40 in Arbeit |
+| 12.12.2026 | T112.40 gemergt (#1126 @2b0e3b36); T112.41 in Arbeit |
 
 ## 4. Aufgaben
 
@@ -575,7 +576,7 @@ Ein PR je Zeile, ein Feature je PR. Verschwindet in einem Feature I/O
 - [x] **T112.37** `aimetrics`: 1 mit `fetch`; `sampler.ts` 451 Z. · Metrik=N6:hub/aimetrics · Metrik=N11:hub/aimetrics → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1123 @51360409a702a03b4d6a953e58fa1da659814e6e
 - [x] **T112.38** `inference`: 1 mit `fetch`; `pforte.ts` 432 Z. · Metrik=N6:hub/inference · Metrik=N11:hub/inference → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1124 @aa8b643d944201b157f6107ed29915a7adb2fbc5
 - [x] **T112.39** `discovery`: 1 application; `sources.ts` 498 Z. · Metrik=N6:hub/discovery · Metrik=N15:hub/discovery · Metrik=N11:hub/discovery → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1125 @52371a5f3c8e7bd4e454a1ec3fd9f70284344c55
-- [ ] **T112.40** `access`: 1 application; 1 presentation (nur ESLint: `broker-link.ts`). · Metrik=N6:hub/access · Metrik=N15:hub/access · Metrik=N16:hub/access → AC-P112-4
+- [x] **T112.40** `access`: 1 application; 1 presentation (nur ESLint: `broker-link.ts`). · Metrik=N6:hub/access · Metrik=N15:hub/access · Metrik=N16:hub/access → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1126 @2b0e3b36319dc9efb3766303abf01229e6d43818
 - [ ] **T112.41** `swarm`: Tür; 1 application. · Metrik=N9:hub/swarm · Metrik=N6:hub/swarm · Metrik=N15:hub/swarm → AC-P112-4
 - [ ] **T112.42** `entire`: 1 application. · Metrik=N6:hub/entire · Metrik=N15:hub/entire → AC-P112-4
 - [ ] **T112.43** `diagnostics`: 1 application (`run.ts`). · Metrik=N6:hub/diagnostics · Metrik=N15:hub/diagnostics → AC-P112-4

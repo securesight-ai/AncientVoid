@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SwarmFrame, type SwarmDispatch, type SwarmPlan, type Swarm, type SwarmTaskPlan } from "@ancientvoid/contracts";
 import { applyOutcome, cancelRun, contextPacket, nextDispatches, openGate, answerGate, tasksFromPlan, validatePlan } from "../../../src/features/swarm/application/engine.ts";
-import { SwarmStore } from "../../../src/features/swarm/application/store.ts";
-import { SwarmCoordinator, parsePlan, type SwarmSessionPort } from "../../../src/features/swarm/application/coordinator.ts";
+import { SwarmStore } from "./swarm-app.ts";
+import { SwarmCoordinator, parsePlan, type SwarmSessionPort } from "./swarm-app.ts";
 
 const frame = (over: Partial<SwarmFrame> = {}): SwarmFrame => ({
   adapters: ["codex"],

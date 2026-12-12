@@ -1,11 +1,13 @@
-import { randomUUID } from "node:crypto";
 import { SwarmPlan, type SwarmDispatch, type Swarm, type SwarmStart, type SwarmOrigin } from "@ancientvoid/contracts";
 import { answerGate as engineAnswer, applyOutcome, cancelRun, contextPacket, isSwarmEnded, nextDispatches, openGate, tasksFromPlan, validatePlan } from "./engine.ts";
+import { swarmIo } from "./io-defaults.ts";
+import type { SwarmIo } from "./ports.ts";
 import type { SwarmStore } from "./store.ts";
 
 /**
  * EPIC-P40 (ADR-0064): Session-Seite als Ports — der Hub injiziert den echten
  * SessionManager; das Core-Modul kennt keine Adapter und keinen Server.
+ * EPIC-P112 T112.41: UUID hinter SwarmIo (kein node:crypto hier).
  */
 export interface SwarmSessionPort {
   create(spec: { adapter: string; project: string; prompt: string; model?: string | null; workspaceMode?: "worktree" | "direct"; title?: string }, actor: string): Promise<{ id: string }>;
@@ -21,13 +23,16 @@ export interface SwarmSessionPort {
 interface SwarmOptions {
   /** Poll-Intervall des tick-Loops (Tests: klein). */
   pollMs?: number;
+  /** Crypto-I/O — Tests und Composition reichen denselben Port wie der Store. */
+  io?: SwarmIo;
 }
 
 /** Koordinator: Swarm-Lifecycle über Ports — Planerkennung, Dispatch, Ende-Erkennung, Gates, Cancel (ADR-0064 §3/§5). */
 export class SwarmCoordinator {
   private readonly store: SwarmStore;
   private readonly port: SwarmSessionPort;
-  private readonly opts: Required<SwarmOptions>;
+  private readonly io: SwarmIo;
+  private readonly opts: { pollMs: number };
   private timer: ReturnType<typeof setInterval> | undefined;
   private activeTick: Promise<void> | null = null;
   private tickRequested = false;
@@ -39,11 +44,12 @@ export class SwarmCoordinator {
   constructor(store: SwarmStore, port: SwarmSessionPort, opts: SwarmOptions = {}) {
     this.store = store;
     this.port = port;
+    this.io = opts.io ?? swarmIo();
     this.opts = { pollMs: opts.pollMs ?? 2000 };
   }
 
   async start(input: SwarmStart, actor: string): Promise<Swarm> {
-    const id = randomUUID();
+    const id = this.io.randomUUID();
     const now = new Date().toISOString();
     let run: Swarm = {
       id,
@@ -133,7 +139,7 @@ export class SwarmCoordinator {
     const parsed = parsePlan(text);
     if (!parsed) {
       const gate = openGate(run, {
-        id: randomUUID(),
+        id: this.io.randomUUID(),
         reason: "plan_unreadable",
         question: `Der Koordinator lieferte keinen lesbaren Aufgabenplan. Letzte Antwort: ${text.slice(0, 300) || "(leer)"}`,
         options: [
@@ -152,7 +158,7 @@ export class SwarmCoordinator {
       // (retry_plan), kein Gate pro Task; Adapter-Verstoß bleibt die harte Absage.
       const modelIssue = err.code === "model_not_allowed";
       openGate(run, {
-        id: randomUUID(),
+        id: this.io.randomUUID(),
         reason: err.code === "adapter_not_allowed" ? "adapter_not_allowed" : "plan_unreadable",
         question: `Aufgabenplan verletzt den Rahmen: ${err.message}`,
         options: modelIssue
@@ -215,7 +221,7 @@ export class SwarmCoordinator {
         session = await this.port.create({ adapter: task.adapter, project: run.project, prompt, model: task.model, workspaceMode: "worktree", title: `${run.title} · ${task.id}` }, run.origin?.actor ?? "human");
       } catch (err) {
         openGate(run, {
-          id: randomUUID(),
+          id: this.io.randomUUID(),
           reason: "unknown_outcome",
           question: `Worker für ${task.id} konnte nicht gestartet werden: ${err instanceof Error ? err.message : String(err)}`,
           options: [{ label: "Swarm abbrechen", action: "cancel" }],
@@ -224,7 +230,7 @@ export class SwarmCoordinator {
         continue;
       }
       const dispatch: SwarmDispatch = {
-        id: randomUUID(),
+        id: this.io.randomUUID(),
         generation,
         sessionId: session.id,
         adapter: task.adapter,
