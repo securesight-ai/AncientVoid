@@ -4,7 +4,8 @@
 import type { HubAppDeps } from "./app-deps.ts";
 import type { FastifyInstance } from "fastify";
 import { registerSystemRoutes, type SystemRouteDeps } from "../features/system/presentation/system.routes.ts";
-import { registerPromptsRoutes } from "../features/prompts/presentation/prompts.routes.ts";
+import { registerPromptsRoutes } from "../features/prompts/index.ts";
+import { wirePrompts } from "./prompts.ts";
 import { registerDiscoveryRoutes } from "../features/discovery/presentation/discovery.routes.ts";
 import { registerRunsRoutes } from "../features/runs/presentation/runs.routes.ts";
 import { registerNotificationsRoutes } from "../features/notifications/presentation/notifications.routes.ts";
@@ -41,6 +42,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: HubAppDeps, w: Ap
     // CollectHealthInput (route-context) ist breiter; die System-Routen brauchen nur die Probe-Form.
     collectHealth: routeDeps.collectHealth as SystemRouteDeps["collectHealth"],
   });
+  wirePrompts();
   registerPromptsRoutes(app, {
     assistantModel: routeDeps.assistantModel,
     registry: routeDeps.registry,

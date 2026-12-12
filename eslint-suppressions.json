@@ -29,26 +29,6 @@
       "count": 1
     }
   },
-  "apps/hub/src/features/prompts/presentation/enhance.ts": {
-    "no-restricted-imports": {
-      "count": 2
-    }
-  },
-  "apps/hub/src/features/prompts/presentation/optimizer-feedback.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
-  "apps/hub/src/features/prompts/presentation/project-context.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
-  "apps/hub/src/features/prompts/presentation/repo-facts.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
   "apps/hub/src/features/runs/presentation/evaluation-launcher.ts": {
     "no-restricted-imports": {
       "count": 2
