@@ -9,8 +9,19 @@ import type {
   SessionRecord,
   WsStreamFrames,
 } from "@ancientvoid/contracts";
-import type { SessionAuth } from "./auth.ts";
 import type { SessionContext } from "./context.ts";
+
+interface SessionAuthIdentity {
+  label: string;
+  capabilities: string[];
+}
+
+/** Bearer-/Geräte-Token für Hub-HTTP/WS (EPIC-P101 E2 / P112 M3). */
+export interface SessionAuth {
+  verify(token: string): boolean;
+  identify(token: string): SessionAuthIdentity | null;
+  hasHash(hash: string): boolean;
+}
 
 /** Quelle für SessionContext — erfüllt von SessionManager. */
 export interface SessionContextSource {

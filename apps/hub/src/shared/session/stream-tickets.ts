@@ -1,5 +1,12 @@
-import { randomBytes } from "node:crypto";
-import { hashToken } from "../features/identity/application/token-hash.ts";
+import { createHash, randomBytes } from "node:crypto";
+
+/**
+ * EPIC-P112 M3 — Token-Hash für Auth und Stream-Tickets (Technik aus
+ * `features/identity/application/token-hash.ts`, ADR-0146).
+ */
+export function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
 
 interface Ticket {
   ticket: string;

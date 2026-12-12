@@ -5,7 +5,7 @@ import type { HubAppDeps } from "./app-deps.ts";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import fastifyWebsocket from "@fastify/websocket";
 import { REDACT_LOG_KEYS } from "@ancientvoid/contracts";
-import { authHook } from "../platform/auth.ts";
+import { authHook } from "../shared/session/auth.ts";
 import { policyHook } from "../platform/policy.ts";
 import { deriveWiring } from "./app-wiring.ts";
 import { registerCoreRoutes } from "./app-routes-core.ts";

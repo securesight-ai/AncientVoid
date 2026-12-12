@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — M0/M1/M2 freigegeben; Stufe A (T112.1–T112.9) auf main; nächster Schritt M3 → Stufe B · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** offen — M0–M3 freigegeben; Stufe A fertig; Stufe B startet mit T112.10 · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -439,6 +439,7 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 12.12.2026 | T112.8 gemergt (#1092 @d988e789): Metrik=/Messung= im Gate; Wächter-Liste P112 |
 | 12.12.2026 | T112.9 gemergt (#1093 @48e0b681): Docs/Skills auf Zielstruktur 3.4 |
 | 12.12.2026 | M2 Messlatte abgenommen (Vertretung): Status vs Tabelle 1, fehlende Feature-Zeilen T112.43a–c |
+| 12.12.2026 | M3: `platform/auth` + `stream-tickets` → `shared/session/` (SessionAuth in from-source; hashToken in stream-tickets); N15 −1 |
 
 ## 4. Aufgaben
 
@@ -478,7 +479,7 @@ festhält.
   | N18 | Stand T112.1 | 600 Dateien, 4323 Tests, 13371 expects | Floor für Ratchet |
 
   Fehlende Features aus N6/N15 ohne eigene Aufgabenzeile: `desktop`, `identity`, `knowledge` → T112.43a–c. Tags an bestehenden Zeilen um N6/N15 ergänzt, wo Status sie nennt. Wartet: — (Stufe B nach M3, Stufe C darf).
-- [ ] M3 — **`shared/session` im Hub.** Nach M2 und dem Abschluss von P106 (T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün) verschiebt ein Mensch `apps/hub/src/platform/auth.ts` und `platform/stream-tickets.ts` nach `apps/hub/src/shared/session/`. Die Ausnahme „Session-Kontext + Auth“ besteht, aber Agenten legen in `shared/` nichts an. Wartet: T112.10 und damit ganz Stufe B.
+- [x] M3 — **`shared/session` im Hub.** freigegeben: 12.12.2026 (Vertretung SiLenTTz). `platform/auth.ts` und `stream-tickets.ts` nach `apps/hub/src/shared/session/`; Port-Interface als `session-auth.ts`; `token-hash` in shared (identity re-exportiert); Kiosk-Pfade in Auth lokal (kein `shared→platform`). P106 final grün. Wartet: — (T112.10 darf).
 - [ ] M4 — **Schnittplan sessions v2 freigegeben** (T112.44). Wartet: T112.45.
 - [ ] M5 — **Frontend-Muster.** Die drei Piloten und das How-to sind gemergt; ein Mensch hat sie gegen 3.9 gelesen. Wartet: T112.65 (Welle 1).
 - [ ] M6 — **Schnittplan PWA-`session` freigegeben** (T112.101). Wartet: T112.102.

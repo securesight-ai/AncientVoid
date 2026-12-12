@@ -1,7 +1,7 @@
 import type { SessionTailTicket } from "@ancientvoid/contracts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { WebSocket } from "ws";
-import { StreamTickets } from "../../../platform/stream-tickets.ts";
+import { StreamTickets } from "../../../shared/session/stream-tickets.ts";
 
 /**
  * EPIC-P106 T106.42 (D1): kein Feature-Import — der Terminal-Zugang prüft nur, ob ein Token-Hash

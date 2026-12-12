@@ -2,7 +2,7 @@ import { kioskOperation } from "./kiosk-access.ts";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { isKioskCompanion, isLoopAdapter, KioskPlayerCallRequestSchema, policyFor, LOOP_ARG, type PolicyDecision, type PolicyOperation } from "@ancientvoid/contracts";
 import type { TokenServiceApi } from "../features/identity/application/api.ts";
-import { extractToken } from "./auth.ts";
+import { extractToken } from "../shared/session/auth.ts";
 
 /**
  * T7.4: every API route maps to one policy operation; the decision comes

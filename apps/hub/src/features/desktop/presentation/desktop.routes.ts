@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { COMPANION_TOKEN_PREFIX, CompanionStateReport, DesktopActionRequest, DesktopResult } from "@ancientvoid/contracts";
 import type { DesktopFacade } from "../application/api.ts";
-import { extractToken } from "../../../platform/auth.ts";
+import { extractToken } from "../../../shared/session/auth.ts";
 
 /**
  * EPIC-P11 (ADR-0031): desktop companion. `/api/desktop/companion/*` is the

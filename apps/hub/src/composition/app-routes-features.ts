@@ -4,7 +4,7 @@
 import type { HubAppDeps } from "./app-deps.ts";
 import { wireInference } from "./inference.ts";
 import type { FastifyInstance } from "fastify";
-import { extractToken } from "../platform/auth.ts";
+import { extractToken } from "../shared/session/auth.ts";
 import { registerForgeRoutes } from "../features/forge/presentation/forge.routes.ts";
 import { forgeGit } from "./forge.ts";
 import { wireVcs } from "./vcs.ts";
