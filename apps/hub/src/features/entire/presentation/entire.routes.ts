@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { EntireService } from "../application/api.ts";
+import { createEntireFeature, defaultEntireIo, type EntireService } from "../index.ts";
 
 /** Zielwahl aus workspace, gebunden in composition (P112 T112.10): Ordner oder `null`, wenn sie selbst geantwortet hat. */
 type ProjectTarget = (req: FastifyRequest, reply: FastifyReply) => Promise<string | null>;
@@ -10,6 +10,7 @@ type ProjectTarget = (req: FastifyRequest, reply: FastifyReply) => Promise<strin
  * Zustand (200 mit `ok: false`), kein Fehler — die Git-Seite bleibt nutzbar.
  * Zielwahl wie `/api/git-graph`.
  * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
+ * T112.42: Service über createEntireFeature (EntireIo), kein Direkt-new mit node:*.
  */
 export interface EntireRouteDeps {
   dataDir: string | undefined;
@@ -21,7 +22,11 @@ export function registerEntireRoutes(
   { dataDir, projectTarget }: EntireRouteDeps,
 ): void {
   const service = dataDir
-    ? new EntireService({ root: resolve(dataDir, "entire-cwd"), log: (line) => app.log.warn(line) })
+    ? createEntireFeature({
+        root: resolve(dataDir, "entire-cwd"),
+        log: (line) => app.log.warn(line),
+        io: defaultEntireIo(),
+      })
     : null;
 
   async function read(req: FastifyRequest, reply: FastifyReply, ask: (entire: EntireService, root: string) => Promise<unknown>): Promise<unknown> {

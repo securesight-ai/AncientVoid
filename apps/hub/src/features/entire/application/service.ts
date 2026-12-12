@@ -1,7 +1,4 @@
-import { execFile } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { promisify } from "node:util";
 import { ZodError } from "zod";
 import {
   ENTIRE_CHECKPOINT_ID,
@@ -16,6 +13,8 @@ import {
   type EntireUnavailable,
   type EntireUnavailableReason,
 } from "@ancientvoid/contracts";
+import { entireIo } from "./io-defaults.ts";
+import type { EntireIo } from "./ports.ts";
 import { parseCheckpoint, parseTimeline, parseTrailChanges, parseTrailList, parseTrailNumber, type TrailHead } from "./parse.ts";
 
 /**
@@ -24,6 +23,7 @@ import { parseCheckpoint, parseTimeline, parseTrailChanges, parseTrailList, pars
  * `linkBranch`, für Dark-Läufe. Alle Aufrufe nennen Repo bzw. Projekt
  * ausdrücklich. Die CLI läuft in einem eigenen leeren Git-Ordner des Hubs,
  * nie im Projekt — sie schreibt dort nichts und liest keine Projekt-Config.
+ * EPIC-P112 T112.42: Prozess-/Datei-I/O hinter EntireIo (kein node:fs/child_process hier).
  */
 export interface EntireDeps {
   /** Leerer Git-Ordner des Hubs als Arbeitsverzeichnis der CLI. */
@@ -37,6 +37,8 @@ export interface EntireDeps {
   budgetMs?: number;
   now?: () => number;
   log?: (line: string) => void;
+  /** Datei-/Prozess-I/O — Default aus Feature-Tür. */
+  io?: EntireIo;
 }
 
 export interface EntireRepo {
@@ -44,7 +46,6 @@ export interface EntireRepo {
   name: string;
 }
 
-const exec = promisify(execFile);
 const OK_TTL_MS = 60_000;
 const FAIL_TTL_MS = 30_000;
 const DEDUPE_TRAILS = 100;
@@ -66,11 +67,13 @@ type Raw = { ok: true; value: unknown } | EntireUnavailable;
 
 export class EntireService {
   private readonly deps: EntireDeps;
+  private readonly io: EntireIo;
   private readonly cache = new Map<string, { until: number; result: Promise<Raw> }>();
   private readonly linking = new Map<string, Promise<EntireResult<EntireLink>>>();
 
   constructor(deps: EntireDeps) {
     this.deps = deps;
+    this.io = deps.io ?? entireIo();
   }
 
   async trails(projectRoot: string): Promise<EntireResult<EntireTrails>> {
@@ -168,7 +171,8 @@ export class EntireService {
   }
 
   private async repoOf(projectRoot: string): Promise<EntireRepo | EntireUnavailable> {
-    const url = await exec("git", ["-C", projectRoot, "remote", "get-url", "origin"], { timeout: 5_000 })
+    const url = await this.io
+      .execFile("git", ["-C", projectRoot, "remote", "get-url", "origin"], { timeout: 5_000 })
       .then((r) => r.stdout)
       .catch(() => "");
     return parseEntireOrigin(url) ?? unavailable("not_linked", `${NOT_CONNECTED}: das Projekt hat kein GitHub-Remote „origin“.`);
@@ -205,15 +209,14 @@ export class EntireService {
     let stdout: string;
     try {
       const cwd = await this.workdir();
-      const call = exec(this.deps.command ?? "entire", args, {
+      const out = await this.io.execFile(this.deps.command ?? "entire", args, {
         cwd,
         timeout,
         killSignal: "SIGKILL",
         maxBuffer: 4 * 1024 * 1024,
         env: { ...process.env, NO_COLOR: "1", GIT_TERMINAL_PROMPT: "0" },
       });
-      call.child.stdin?.end();
-      stdout = (await call).stdout;
+      stdout = out.stdout;
     } catch (err) {
       return this.failed(err as NodeJS.ErrnoException & { killed?: boolean; stderr?: string }, timeout);
     }
@@ -239,9 +242,9 @@ export class EntireService {
   /** Die CLI verweigert die Arbeit außerhalb eines eigenen Git-Ordners. */
   private async workdir(): Promise<string> {
     const dir = resolve(this.deps.root);
-    if (!existsSync(resolve(dir, ".git"))) {
-      mkdirSync(dir, { recursive: true, mode: 0o700 });
-      await exec("git", ["init", "-q", dir], { timeout: 5_000 });
+    if (!this.io.existsSync(resolve(dir, ".git"))) {
+      this.io.mkdirSync(dir, { recursive: true, mode: 0o700 });
+      await this.io.execFile("git", ["init", "-q", dir], { timeout: 5_000 });
     }
     return dir;
   }
