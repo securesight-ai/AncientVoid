@@ -12,17 +12,11 @@ export interface StatusAdapterInfo {
   };
 }
 
-export interface StatusUsageWindow {
-  id: string;
-  utilization: number;
-  resetsAt: string;
-}
-
 export interface StatusAdapterUsage {
   adapterId: string;
   supported: boolean;
   quota: {
-    windows: StatusUsageWindow[];
+    windows: { id: string; utilization: number; resetsAt: string }[];
     overageAvailable?: boolean;
     overageBlockedReason?: string | null;
   } | null;

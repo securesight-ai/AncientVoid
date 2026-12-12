@@ -9,15 +9,6 @@ export function todayKey(now = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
-const WINDOW_LABELS: Record<string, string> = {
-  five_hour: "5h",
-  seven_day: "7d",
-};
-
-export function formatWindowLabel(id: string): string {
-  return WINDOW_LABELS[id] ?? id;
-}
-
 /** Lesbares Host-Label (Fleet-Label oder Id). */
 export function hostLabel(
   hosts: readonly { hostId: string; label?: string | null }[],

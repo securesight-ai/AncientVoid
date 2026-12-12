@@ -3,9 +3,6 @@ import type { LastSession } from "../../shared/session/current.ts";
 import { useOverview } from "./application/useOverview.ts";
 import { DashboardView } from "./presentation/DashboardView.tsx";
 
-;
-export { formatWindow } from "./application/format-window.ts";
-
 export interface DashboardProps {
   sessions: SessionRecord[];
   /** EPIC-P6: the fleet's hosts; more than one groups the overview by host. */

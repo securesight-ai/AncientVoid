@@ -14,9 +14,3 @@ export function createStatusFeature(deps: StatusFeatureDeps): StatusFeature {
   setStatusApi(deps.api);
   return { StatusPage };
 }
-
-export type {
-  StatusAdapterInfo,
-  StatusAdapterUsage,
-  StatusClient,
-} from "./application/ports.ts";
