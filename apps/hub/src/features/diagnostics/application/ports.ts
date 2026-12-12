@@ -4,6 +4,7 @@
  * `code` wohnt noch in `packages/core`; das Feature importiert dort aber nichts, sondern erklärt
  * die zwei Blicke, die es braucht. Sobald `code` selbst umzieht, ändert sich nur die Composition.
  * Die Datenbank gehört ebenfalls der Composition (Weg B1, T74.6/ADR-0019).
+ * EPIC-P112 T112.43: Datei-/Prozess-I/O hinter DiagnosticsIo (kein node:fs/child_process in application).
  */
 /** Eine aufgelöste Datei im Projekt — nur was das Verfahren vor prüft, steht im Hafen. */
 interface ResolvedFileHit {
@@ -17,6 +18,28 @@ interface ResolvedFileHit {
 export interface CodeProbePort {
   languageOf(path: string): string;
   resolveFile(root: string, path: string): Promise<ResolvedFileHit | null>;
+}
+
+/** Optionen für execFile hinter DiagnosticsIo (python3 / projekteigenes tsc). */
+export interface DiagnosticsExecOpts {
+  cwd?: string;
+  timeout?: number;
+  maxBuffer?: number;
+  env?: NodeJS.ProcessEnv;
+}
+
+/**
+ * Hafen für Lesen, Existenz und Prozessstart — application kennt nur diesen Griff;
+ * infrastructure bindet node:child_process, node:fs/promises und node:util.
+ */
+export interface DiagnosticsIo {
+  readFileUtf8(path: string): Promise<string>;
+  realpath(path: string): Promise<string>;
+  exists(path: string): Promise<boolean>;
+  /**
+   * One-shot execFile. Fehler behalten Node-Form (`stdout`, `killed`, `signal`, `message`).
+   */
+  execFile(file: string, args: readonly string[], opts?: DiagnosticsExecOpts): Promise<{ stdout: string; stderr: string }>;
 }
 
 /** Ein ausgeführter Schreibsatz — nur die geänderte Zeilenzahl interessiert. */

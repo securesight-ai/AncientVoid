@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+/** Lädt die Feature-Tür (DiagnosticsIo-Defaults), bevor runDiagnostics läuft. */
+import "../../../src/features/diagnostics/index.ts";
 import { codepointToUtf16Column, lineColumnAt, runDiagnostics } from "../../../src/features/diagnostics/application/run.ts";
 import { findInFile, lineAtOffset, offsetOfLine } from "../../../src/features/code/index.ts";
 import { languageOf, resolveFile } from "../../../src/features/code/index.ts";
