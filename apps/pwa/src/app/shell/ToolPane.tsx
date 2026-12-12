@@ -8,6 +8,7 @@ import { DesktopPage } from "../../features/desktop/DesktopPage.tsx";
 import { MediaPage } from "../../features/media/MediaPage.tsx";
 import { MediaAnalysePage } from "../../features/media/MediaAnalysePage.tsx";
 import { SettingsPage } from "../../features/settings/SettingsPage.tsx";
+import { TeamPairingSettings } from "../../features/team/presentation/TeamPairingSettings.tsx";
 import { StatusPage } from "../../features/status/presentation/StatusPage.tsx";
 import { VaultTabs } from "../../features/vault/presentation/VaultTabs.tsx";
 import { SwarmsPane } from "../../features/swarm/SwarmsPane.tsx";
@@ -109,7 +110,9 @@ export function ToolPane({
       <div class="tool-pane-body">
         {page === "approvals" && <ApprovalQueuePane />}
         {page === "statistics" && <StatisticsPage {...(statTab ? { tab: statTab } : {})} />}
-        {page === "settings" && <SettingsPage onSwitchToken={onSwitchToken} />}
+        {page === "settings" && (
+          <SettingsPage onSwitchToken={onSwitchToken} teamPairing={<TeamPairingSettings />} />
+        )}
         {page === "media" && <MediaPage />}
         {page === "analyse" && <MediaAnalysePage sessions={hub.sessions} />}
         {page === "pc" && <DesktopPage />}

@@ -1,7 +1,7 @@
+import type { ComponentChildren } from "preact";
 import { AccessSettings } from "../../access/AccessSettings.tsx";
 import { SidebarSettings } from "./SidebarSettings.tsx";
 import { FleetSettings } from "../../fleet/Fleet.tsx";
-import { TeamPairingSettings } from "../../team/presentation/TeamPairingSettings.tsx";
 import { KnowledgeSettings } from "../../knowledge/KnowledgeSettings.tsx";
 import { PresetSettings } from "./PresetSettings.tsx";
 import { AppearanceSettings } from "./AppearanceSettings.tsx";
@@ -24,7 +24,14 @@ import { VoiceSettings } from "./VoiceSettings.tsx";
  * in der Werkzeugfläche ist der Platz nicht die Fensterbreite). Die Reihenfolge der DOM-Knoten
  * ist zugleich die Reihenfolge am Handy.
  */
-export function SettingsPage({ onSwitchToken }: { onSwitchToken: () => void }) {
+export function SettingsPage({
+  onSwitchToken,
+  teamPairing,
+}: {
+  onSwitchToken: () => void;
+  /** Team-Kopplung aus app/ injiziert (kein Feature→Feature-Import). */
+  teamPairing: ComponentChildren;
+}) {
   return (
     <div class="settings-page">
       <div class="settings-cols">
@@ -42,7 +49,7 @@ export function SettingsPage({ onSwitchToken }: { onSwitchToken: () => void }) {
           <AccessSettings />
           <DevicesSettings />
           <FleetSettings />
-          <TeamPairingSettings />
+          {teamPairing}
           <ConnectionsSettings />
           <KnowledgeSettings />
           <MainSyncSettings />

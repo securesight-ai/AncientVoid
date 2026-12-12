@@ -11,6 +11,7 @@ import { openCommandBar } from "../features/commands/CommandBar.tsx";
 import { ApprovalQueuePane } from "../features/approvals/Approvals.tsx";
 import { StatusPage } from "../features/status/presentation/StatusPage.tsx";
 import { SettingsPage } from "../features/settings/SettingsPage.tsx";
+import { TeamPairingSettings } from "../features/team/presentation/TeamPairingSettings.tsx";
 import { CreateSession } from "../features/new-session/CreateSession.tsx";
 import { MediaPage } from "../features/media/MediaPage.tsx";
 import { MediaAnalysePage } from "../features/media/MediaAnalysePage.tsx";
@@ -221,7 +222,9 @@ export function App({
         />
       )}
 
-      {shown === "settings" && <SettingsPage onSwitchToken={ready} />}
+      {shown === "settings" && (
+        <SettingsPage onSwitchToken={ready} teamPairing={<TeamPairingSettings />} />
+      )}
 
       {shown === "approvals" && <ApprovalQueuePane />}
 

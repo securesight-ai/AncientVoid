@@ -520,20 +520,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/settings/presentation/SettingsPage.tsx",
-    "to": "apps/pwa/src/features/team/presentation/TeamPairingSettings.tsx",
-    "unresolvedTo": "../../team/presentation/TeamPairingSettings.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/settings/presentation/VcsColorSettings.tsx",
     "to": "apps/pwa/src/features/vcs/providers.ts",
     "unresolvedTo": "../../vcs/providers.ts",
