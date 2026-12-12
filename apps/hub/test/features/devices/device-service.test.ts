@@ -263,9 +263,8 @@ describe("DeviceService (EPIC-P42)", () => {
     const svc2 = makeSvc();
     const serial2 = await boot(svc2);
     exec.respond = () => ({ code: 0, stdout: "kein xml hier" });
-    // Drei Dump-Versuche à 1 s Pause — Gesamtweg über dem Default-Timeout.
     await expect(svc2.tree(serial2)).rejects.toMatchObject({ code: "failed" });
-  }, 10_000);
+  });
 
   it("Kaltstart: erster uiautomator-Dump ohne XML („idle state“), zweiter liefert — kein harter Fehlschlag", async () => {
     const svc = makeSvc();
@@ -306,7 +305,7 @@ describe("DeviceService (EPIC-P42)", () => {
     expect(done.env.apiVersion).toBe("35");
     expect(done.env.resolution).toEqual({ width: 1080, height: 2400 });
     expect(done.artifact?.name).toBeTruthy();
-    expect(svc.artifactBytes(serial, done.id)).toBeTruthy();
+    expect(svc.artifactPath(serial, done.id)).toBeTruthy();
   });
 
   it("Testlauf: fehlender Text failed; aktive Menschen-Lease blockiert den Lauf (nie übernehmen)", async () => {

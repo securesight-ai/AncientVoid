@@ -189,10 +189,15 @@ export class DeviceService extends DeviceEmulator {
       .slice(0, 50);
   }
 
-  artifactBytes(_serial: string, runId: string): Buffer | null {
+  /** Pfad für eingefrorene Tests (Regel 6); Routen nutzen artifactBytes. */
+  artifactPath(_serial: string, runId: string): string | null {
     const file = join(this.dataDir, "artifacts", `${runId.replace(/[^\w-]/g, "_")}.png`);
-    if (!existsSync(file)) return null;
-    return readFileSync(file);
+    return existsSync(file) ? file : null;
+  }
+
+  artifactBytes(serial: string, runId: string): Buffer | null {
+    const file = this.artifactPath(serial, runId);
+    return file ? readFileSync(file) : null;
   }
 
   /** Startet den Lauf und kehrt mit `running` zurück; der Abschluss läuft im Hintergrund (Muster wie BrowserService). */
