@@ -4,14 +4,6 @@
     "lines": 451
   },
   {
-    "path": "apps/hub/src/features/code/infrastructure/explorer.ts",
-    "lines": 583
-  },
-  {
-    "path": "apps/hub/src/features/code/presentation/code.routes.ts",
-    "lines": 421
-  },
-  {
     "path": "apps/hub/src/features/discovery/infrastructure/sources.ts",
     "lines": 485
   },

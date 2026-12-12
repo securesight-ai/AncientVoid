@@ -1,5 +1,6 @@
-import { lstat, realpath } from "node:fs/promises";
 import { dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from "node:path";
+import { codeIo } from "./io-defaults.ts";
+import type { CodeIo } from "./ports.ts";
 
 // EPIC-P106 T106.57 (Regel 7): Strukturkopie der Pfad-Erlaubnis aus dem noch in `core`
 // liegenden workspace-Modul — die Code-Flaeche darf nicht dorthin importieren, und
@@ -9,6 +10,7 @@ import { dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from 
 // EPIC-P106 T106.30 (Regel 7): Strukturkopie aus dem noch in `core` liegenden workspace-Modul —
 // das Feature darf nicht dorthin importieren; bis zur workspace-Migration gilt der Doppelpfad.
 // Die Helper spiegeln packages/core/src/platform/paths.ts (BUG-0175: Pfadvergleich über beide Stile).
+// EPIC-P112 T112.29: Datei-I/O hinter CodeIo.
 
 type PathStyle = "win32" | "posix";
 
@@ -26,19 +28,15 @@ function pathWithin(child: string, parent: string, style: PathStyle = pathStyle(
 }
 
 /** Tiefster existierender Ordner auf dem Weg zu `target` (oder `target` selbst). BUG-0171. */
-async function nearestExistingAncestor(target: string): Promise<string | null> {
+async function nearestExistingAncestor(target: string, io: CodeIo): Promise<string | null> {
   let dir = resolve(target);
   for (;;) {
-    try {
-      await lstat(dir);
-      return dir;
-    } catch (err) {
-      const code = (err as NodeJS.ErrnoException).code;
-      if (code !== "ENOENT" && code !== "ENOTDIR" && code !== "ENAMETOOLONG") return null;
-      const parent = dirname(dir);
-      if (parent === dir) return null;
-      dir = parent;
-    }
+    const probe = await io.probePath(dir);
+    if (probe === "exists") return dir;
+    if (probe === "fatal") return null;
+    const parent = dirname(dir);
+    if (parent === dir) return null;
+    dir = parent;
   }
 }
 
@@ -50,13 +48,17 @@ async function nearestExistingAncestor(target: string): Promise<string | null> {
  * list means unconfigured — any path allowed (BUG-0171: a missing leaf is
  * allowed when its nearest existing ancestor is inside an allowed root).
  */
-export async function isProjectPathAllowed(projectPath: string, roots: readonly string[]): Promise<boolean> {
+export async function isProjectPathAllowed(
+  projectPath: string,
+  roots: readonly string[],
+  io: CodeIo = codeIo(),
+): Promise<boolean> {
   if (roots.length === 0) return true;
-  const anchor = await nearestExistingAncestor(projectPath);
+  const anchor = await nearestExistingAncestor(projectPath, io);
   if (!anchor) return false;
   let realAnchor: string;
   try {
-    realAnchor = await realpath(anchor);
+    realAnchor = await io.realpath(anchor);
   } catch {
     return false;
   }
@@ -67,7 +69,7 @@ export async function isProjectPathAllowed(projectPath: string, roots: readonly 
   for (const root of roots) {
     let realRoot: string;
     try {
-      realRoot = await realpath(root);
+      realRoot = await io.realpath(root);
     } catch {
       continue;
     }
