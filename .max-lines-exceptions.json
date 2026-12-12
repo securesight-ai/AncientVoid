@@ -33,11 +33,11 @@
   },
   {
     "path": "apps/hub/src/features/sessions/application/session-lifecycle-halt.ts",
-    "lines": 503
+    "lines": 433
   },
   {
     "path": "apps/hub/src/features/sessions/application/session-runtime.ts",
-    "lines": 1206
+    "lines": 1172
   },
   {
     "path": "apps/hub/src/features/sessions/application/session-workspace-base.ts",

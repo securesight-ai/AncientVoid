@@ -15,7 +15,7 @@ import type { SessionQueue } from "../domain/session-queue.ts";
 import { systemClock } from "./system-clock.ts";
 import type { SessionTokenTotals } from "../domain/token-totals.ts";
 import {
-  WRITER_LEASE_MS, type SteerMeta, type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, TURN_END_SETTLE_MS, activityOf, VALID_TRANSITIONS, DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS
+  type SteerMeta, type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, TURN_END_SETTLE_MS, activityOf, VALID_TRANSITIONS, DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS
 } from "../domain/session-state.ts";
 import type {
   AccessHinweise, AdapterContextFactory, AdapterPort, ArtifactSammler, EventLog, EventRedactor, GeheimnisGehalten, InferenzPforte, NotificationDraft, ResumableAdapter, SessionCollaborators, SessionRepository, SessionsDb, TitleModelConfig, TurnMesswerte, TurnZusammenfassung
@@ -29,6 +29,8 @@ import { SessionArtifacts } from "./session-artifacts.ts";
 import { SessionTitles } from "./session-titles.ts";
 import type { SessionsOptions } from "./sessions-options.ts";
 import { createDefaultAdapterContext } from "./adapter-context.ts";
+import type { SessionSteer } from "./session-steer.ts";
+import type { SessionQueueFlow } from "./session-queue-flow.ts";
 export type { SessionsOptions } from "./sessions-options.ts";
 export type { AdapterUsageSnapshot } from "./session-queries.ts";
 
@@ -74,7 +76,10 @@ export abstract class SessionRuntime {
   /** ADR-0083: Abonnenten transienter Live-Frames (sessionId -> Set). Kein EventStore. */
   protected readonly frameSubscribers: Map<string, Set<(frames: WsStreamFrames) => void>>;
   protected readonly recovery: SessionRecovery;
-  private readonly activityTracker: SessionActivities;
+  protected readonly activityTracker: SessionActivities;
+  /** T112.51 — Gruppe S; gesetzt in SessionsService nach super(). */
+  protected steerUC!: SessionSteer;
+  protected queueFlowUC!: SessionQueueFlow;
   protected readonly live: Map<string, LiveSession>;
   private readonly usageByAdapter: Map<string, AdapterUsageSnapshot>;
   /** T101.20 — Abfragen als Use Case; Fassade delegiert. */
@@ -1070,42 +1075,19 @@ export abstract class SessionRuntime {
   }
 
   activity(sessionId: string, activity: ActivityReport): Promise<Ack> {
-    return this.activityTracker.report(sessionId, activity);
+    return this.steerUC.activity(sessionId, activity);
   }
 
   /** ADR-0074 (BUG-0155): extern registrierte Aktivität (Job, Subagent,
    * Watcher). Explizit — der Hub rät nie aus Assistant-Text oder Prozessen. */
-  async registerActivity(sessionId: string, label: string, source = "external"): Promise<{ id: string } | null> {
-    const session = this.live.get(sessionId);
-    if (!session) return null;
-    const id = `job:${crypto.randomUUID()}`;
-    const entry = { id, source, label: label.trim() || "Hintergrundarbeit", startedAt: new Date().toISOString() };
-    session.activities.set(id, entry);
-    if (session.record.status === "idle" || session.record.status === "error") await this.setStatus(session, "working");
-    await this.emitSystem(session, "session.activity_begin", { ...entry });
-    return { id };
+  registerActivity(sessionId: string, label: string, source = "external"): Promise<{ id: string } | null> {
+    return this.steerUC.registerActivity(sessionId, label, source);
   }
 
   /** ADR-0074: Ende einer Aktivität. Die letzte beendete Aktivität einer
    * arbeitenden Session ohne Zug-Prozesse schließt den Lauf (idle + turn_end). */
-  async endActivity(sessionId: string, id: string, code = 0): Promise<boolean> {
-    const session = this.live.get(sessionId);
-    const entry = session?.activities.get(id);
-    if (!session || !entry || !session.activities.delete(id)) return false;
-    await this.emitSystem(session, "session.activity_end", { id, code });
-    // Nutzerfund 2026-11-15: Während des Hauptzugs ist ein leeres Provider-
-    // Register eine Werkzeug-Lücke, kein Laufende (SessionActivities.closeIfLast).
-    if (session.mainTurnIdle === false && entry.source === "provider") return true;
-    if (session.activities.size === 0 && (session.activeWorkers ?? 0) === 0 && session.record.status === "working") {
-      if (code !== 0) {
-        await this.emitSystem(session, "session.turn_end", { code, reason: "error", detail: entry.label });
-        await this.setStatus(session, "error");
-      } else {
-        await this.setStatus(session, "idle");
-        await this.emitSystem(session, "session.turn_end", { code });
-      }
-    }
-    return true;
+  endActivity(sessionId: string, id: string, code = 0): Promise<boolean> {
+    return this.steerUC.endActivity(sessionId, id, code);
   }
 
   /** T7.2: an in-process adapter waits for the phone's decision. */
@@ -1150,15 +1132,11 @@ export abstract class SessionRuntime {
   }
 
   private trackPersistentWorker(session: LiveSession, proc: WorkerProcess, signal: AbortSignal): void {
-    proc.onExit(() => this.scheduleInterruption(session, signal));
+    proc.onExit(() => this.steerUC.scheduleInterruption(session, signal));
   }
 
   private scheduleInterruption(session: LiveSession, signal: AbortSignal): void {
-    // Give the adapter's exit callback time to journal a provider error.
-    setTimeout(() => {
-      if (signal.aborted || this.shuttingDown || (session.activeWorkers ?? 0) > 0) return;
-      void this.interruption.interrupt(session, "worker_exit").catch((err) => this.logger.error("interruption not recorded", { sessionId: session.record.id, err: String(err) }));
-    }, TURN_END_SETTLE_MS).unref();
+    this.steerUC.scheduleInterruption(session, signal);
   }
 
   protected async setStatus(session: LiveSession, status: SessionStatus): Promise<void> {
@@ -1185,22 +1163,10 @@ export abstract class SessionRuntime {
   }
 
   protected hasSeenInput(sessionId: string, inputId: string): boolean {
-    const row = this.db
-      .prepare("SELECT input_id FROM session_inputs WHERE session_id = ? AND input_id = ?")
-      .get(sessionId, inputId) as { input_id: string } | undefined;
-    return row !== undefined;
+    return this.steerUC.hasSeenInput(sessionId, inputId);
   }
 
   protected commitSteerMeta(session: LiveSession, meta: SteerMeta | undefined): void {
-    session.record.inputRevision += 1;
-    if (meta?.clientId) {
-      session.record.writerClient = meta.clientId;
-      session.record.writerLeaseUntil = new Date(Date.now() + WRITER_LEASE_MS).toISOString();
-    }
-    this.persist(session.record);
-    if (!meta?.inputId) return;
-    this.db
-      .prepare("INSERT OR IGNORE INTO session_inputs (session_id, input_id, applied_at) VALUES (?, ?, ?)")
-      .run(session.record.id, meta.inputId, new Date().toISOString());
+    this.steerUC.commitSteerMeta(session, meta);
   }
 }

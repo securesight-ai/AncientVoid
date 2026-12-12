@@ -1,0 +1,367 @@
+/**
+ * EPIC-P112 T112.51 — Gruppe S (Steuerung), ohne extends.
+ */
+import type {
+  Ack,
+  ActivityReport,
+  AdapterContext,
+  PromptAttachment,
+  SessionRecord,
+  SessionStatus,
+  SteerInput,
+} from "@ancientvoid/contracts";
+import { isCompactionCommand, actorKind } from "@ancientvoid/contracts";
+import {
+  WRITER_LEASE_MS,
+  TURN_END_SETTLE_MS,
+  type SteerMeta,
+  type LiveSession,
+} from "../domain/session-state.ts";
+import type { SessionQueue } from "../domain/session-queue.ts";
+import type { AdapterPort, GeheimnisGehalten, SessionCollaborators, SessionsDb } from "./ports.ts";
+import type { ApprovalFlow } from "./approval-flow.ts";
+import type { SessionInterruption } from "./session-interruption.ts";
+import type { SessionActivities } from "./session-activity.ts";
+import { STEER_TIMEOUT_DETAIL } from "./session-lifecycle-shared.ts";
+
+export interface SessionSteerDeps {
+  live: Map<string, LiveSession>;
+  registry: AdapterPort;
+  queue: SessionQueue;
+  flow: ApprovalFlow;
+  interruption: SessionInterruption;
+  activityTracker: SessionActivities;
+  collaborators: SessionCollaborators;
+  db: SessionsDb;
+  steerQueue: Map<string, Promise<void>>;
+  inFlightInputs: Map<string, Set<string>>;
+  steerWaitMs: number;
+  shuttingDown: () => boolean;
+  secretHold: (prompt: string | null | undefined) => GeheimnisGehalten | null;
+  get: (sessionId: string) => SessionRecord | undefined;
+  openStopped: (sessionId: string) => LiveSession | undefined;
+  workspaceBlocked: (session: LiveSession) => string | null;
+  resumeNow: (sessionId: string, actor?: string) => Promise<Ack>;
+  stopImpl: (sessionId: string, actor?: string) => Promise<Ack>;
+  parkImpl: (sessionId: string, actor?: string) => Promise<Ack>;
+  inferenzVoll: (session: LiveSession) => boolean;
+  inferenzEndpoint: (session: LiveSession) => string | null;
+  canDrain: (session: LiveSession) => boolean;
+  scheduleDrain: (sessionId: string) => void;
+  reserviereInferenz: (session: LiveSession) => void;
+  gebeInferenzFrei: (session: LiveSession) => void;
+  promptWithSkill: (session: LiveSession, text: string) => Promise<string>;
+  emitPrompt: (session: LiveSession, text: string, actor?: string, attachments?: readonly PromptAttachment[]) => Promise<void>;
+  emitSystem: (session: LiveSession, kind: string, payload: Record<string, unknown>) => Promise<void>;
+  withAttachments: <T extends { text: string; attachments?: PromptAttachment[] | undefined }>(session: LiveSession, input: T) => T;
+  withAccessHint: (session: LiveSession, original: string, prompt: string) => string;
+  claimDirectCheckout: (session: LiveSession) => string | null;
+  ensureWorkdir: (session: LiveSession) => Promise<void>;
+  continueStopped: (session: LiveSession, input: Extract<SteerInput, { kind: "prompt" }>, actor?: string) => Promise<Ack>;
+  makeContext: (session: LiveSession) => AdapterContext;
+  setStatus: (session: LiveSession, status: SessionStatus) => Promise<void>;
+  persist: (record: SessionRecord) => void;
+  loggerError: (msg: string, fields: Record<string, unknown>) => void;
+  createId: () => string;
+}
+
+export class SessionSteer {
+  private readonly deps: SessionSteerDeps;
+  constructor(deps: SessionSteerDeps) {
+    this.deps = deps;
+  }
+
+  activity(sessionId: string, activity: ActivityReport): Promise<Ack> {
+    return this.deps.activityTracker.report(sessionId, activity);
+  }
+
+  async registerActivity(sessionId: string, label: string, source = "external"): Promise<{ id: string } | null> {
+    const session = this.deps.live.get(sessionId);
+    if (!session) return null;
+    const id = `job:${this.deps.createId()}`;
+    const entry = { id, source, label: label.trim() || "Hintergrundarbeit", startedAt: new Date().toISOString() };
+    session.activities.set(id, entry);
+    if (session.record.status === "idle" || session.record.status === "error") await this.deps.setStatus(session, "working");
+    await this.deps.emitSystem(session, "session.activity_begin", { ...entry });
+    return { id };
+  }
+
+  async endActivity(sessionId: string, id: string, code = 0): Promise<boolean> {
+    const session = this.deps.live.get(sessionId);
+    const entry = session?.activities.get(id);
+    if (!session || !entry || !session.activities.delete(id)) return false;
+    await this.deps.emitSystem(session, "session.activity_end", { id, code });
+    if (session.mainTurnIdle === false && entry.source === "provider") return true;
+    if (session.activities.size === 0 && (session.activeWorkers ?? 0) === 0 && session.record.status === "working") {
+      if (code !== 0) {
+        await this.deps.emitSystem(session, "session.turn_end", { code, reason: "error", detail: entry.label });
+        await this.deps.setStatus(session, "error");
+      } else {
+        await this.deps.setStatus(session, "idle");
+        await this.deps.emitSystem(session, "session.turn_end", { code });
+      }
+    }
+    return true;
+  }
+
+  scheduleInterruption(session: LiveSession, signal: AbortSignal): void {
+    setTimeout(() => {
+      if (signal.aborted || this.deps.shuttingDown() || (session.activeWorkers ?? 0) > 0) return;
+      void this.deps.interruption.interrupt(session, "worker_exit").catch((err) =>
+        this.deps.loggerError("interruption not recorded", { sessionId: session.record.id, err: String(err) }),
+      );
+    }, TURN_END_SETTLE_MS).unref();
+  }
+
+  hasSeenInput(sessionId: string, inputId: string): boolean {
+    const row = this.deps.db
+      .prepare("SELECT input_id FROM session_inputs WHERE session_id = ? AND input_id = ?")
+      .get(sessionId, inputId) as { input_id: string } | undefined;
+    return row !== undefined;
+  }
+
+  commitSteerMeta(session: LiveSession, meta: SteerMeta | undefined): void {
+    session.record.inputRevision += 1;
+    if (meta?.clientId) {
+      session.record.writerClient = meta.clientId;
+      session.record.writerLeaseUntil = new Date(Date.now() + WRITER_LEASE_MS).toISOString();
+    }
+    this.deps.persist(session.record);
+    if (!meta?.inputId) return;
+    this.deps.db
+      .prepare("INSERT OR IGNORE INTO session_inputs (session_id, input_id, applied_at) VALUES (?, ?, ?)")
+      .run(session.record.id, meta.inputId, new Date().toISOString());
+  }
+
+  steer(sessionId: string, input: SteerInput, actor?: string, meta?: SteerMeta): Promise<Ack> {
+    const held = input.kind === "prompt" && !meta?.allowSecrets && !meta?.fromQueue ? this.deps.secretHold(input.text) : null;
+    if (held) return Promise.reject(held);
+    const previous = this.deps.steerQueue.get(sessionId) ?? Promise.resolve();
+    const run = previous.then(() => this.steerNow(sessionId, input, actor, meta));
+    const settled = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    this.deps.steerQueue.set(sessionId, settled);
+    void settled.then(() => {
+      if (this.deps.steerQueue.get(sessionId) === settled) this.deps.steerQueue.delete(sessionId);
+    });
+    return run;
+  }
+
+  async steerNow(sessionId: string, input: SteerInput, actor?: string, meta?: SteerMeta): Promise<Ack> {
+    if (input.kind === "prompt" || input.kind === "resume") await this.deps.interruption.settled(sessionId);
+    const mirrorRecord = this.deps.get(sessionId);
+    if (mirrorRecord?.controlMode === "mirror") {
+      return { ok: false, detail: "Spiegel-Session ist nur lesbar — zum Weiterarbeiten übernehmen" };
+    }
+    const session = this.deps.openStopped(sessionId);
+    if (!session) {
+      const record = this.deps.get(sessionId);
+      if (record?.status === "stopped") return { ok: false, detail: `adapter "${record.adapter}" not registered` };
+      return { ok: false, detail: "session not live" };
+    }
+    const wsBlocked = this.deps.workspaceBlocked(session);
+    if (wsBlocked) return { ok: false, detail: wsBlocked };
+    if (session.record.status === "interrupted") {
+      if (actorKind(actor) !== "human" && actorKind(actor) !== "fleet") return { ok: false, detail: "Nur Menschen dürfen unterbrochene Sessions fortsetzen." };
+      if (input.kind === "resume") return this.deps.resumeNow(sessionId, actor);
+    }
+    if (!session.handle && input.kind !== "prompt" && input.kind !== "configure") return { ok: false, detail: "session not live" };
+    if (meta?.inputId && this.hasSeenInput(sessionId, meta.inputId)) {
+      return { ok: true, detail: "duplicate input ignored" };
+    }
+    if (meta?.inputId && this.inputInFlight(sessionId, meta.inputId)) {
+      return { ok: false, detail: "input in flight — outcome of the earlier attempt is unknown" };
+    }
+    if (meta?.revision !== undefined && meta.revision !== session.record.inputRevision) {
+      return { ok: false, detail: "revision conflict" };
+    }
+    const leaseUntil = session.record.writerLeaseUntil ? Date.parse(session.record.writerLeaseUntil) : 0;
+    const foreignWriter =
+      meta?.clientId && session.record.writerClient && session.record.writerClient !== meta.clientId && leaseUntil > Date.now()
+        ? session.record.writerClient
+        : null;
+    if (foreignWriter && !meta?.takeover) return { ok: false, detail: "writer lease held" };
+    const features = this.deps.registry.get(session.record.adapter)?.capabilities.features;
+    const refused = features ? this.deps.collaborators.harness.refuseSteer(features, session.record.adapter, input) : null;
+    if (refused) return { ok: false, detail: refused };
+    if (input.kind === "stop") {
+      if (session.record.status === "stopped") return { ok: true };
+      return this.deps.stopImpl(sessionId, actor);
+    }
+    if (input.kind === "park") {
+      if (session.record.status === "parked") return { ok: true };
+      const done = await this.deps.parkImpl(sessionId, actor);
+      if (done.ok) await this.commitSteer(session, meta, foreignWriter, actor);
+      return done;
+    }
+    if (input.kind === "configure") {
+      const done = await this.configure(session, input, actor);
+      if (done.ok) await this.commitSteer(session, meta, foreignWriter, actor);
+      return done;
+    }
+    const caps = this.deps.registry.get(session.record.adapter)?.capabilities;
+    const compact = input.kind === "prompt" && isCompactionCommand(input.text);
+    if (compact) {
+      const command = caps?.commands?.find((entry) => entry.name === "/compact");
+      if (!command || command.scope === "start") return { ok: false, detail: `${session.record.adapter}: /compact wird nicht unterstützt` };
+      if (input.attachments?.length) return { ok: false, detail: "/compact nimmt keine Anhänge an" };
+      if (command.scope === "steer" && (!session.handle || ["stopped", "parked"].includes(session.record.status))) {
+        return { ok: false, detail: "/compact erfordert eine laufende Session" };
+      }
+    }
+    const nextTurn = compact || caps?.promptDelivery === "next-turn";
+    const wantsNow = !compact && meta?.queue === false && caps?.midTurnInput === true;
+    const endpointBelegt = input.kind === "prompt" && !wantsNow && !meta?.fromQueue && this.deps.inferenzVoll(session);
+    if (
+      input.kind === "prompt" && !wantsNow && (meta?.queue || nextTurn || endpointBelegt) &&
+      !meta?.fromQueue && session.handle &&
+      (["starting", "working", "waiting_approval"].includes(session.record.status) || endpointBelegt)
+    ) {
+      const item = this.deps.queue.add(sessionId, input.text, input.attachments, actor ?? null);
+      await this.deps.emitSystem(session, "session.queued", { queueId: item.id, position: this.deps.queue.count(sessionId), actor: actor ?? null });
+      if (endpointBelegt) {
+        await this.deps.emitSystem(session, "inference.slot_wait", {
+          endpoint: this.deps.inferenzEndpoint(session),
+          inhaber: session.record.id,
+          grund: "modell_besetzt",
+        });
+      }
+      await this.commitSteer(session, meta, foreignWriter, actor);
+      if (this.deps.canDrain(session)) this.deps.scheduleDrain(sessionId);
+      return { ok: true, detail: "queued" };
+    }
+    let delivered = input;
+    if (input.kind === "prompt" && session.workerExitPending && (session.record.status === "working" || session.record.status === "starting")) {
+      await this.deps.interruption.interrupt(session, "worker_exit");
+      session.workerExitPending = false;
+    }
+    const reopening = input.kind === "prompt" && (session.record.status === "stopped" || !session.handle);
+    if (input.kind === "prompt" && session.skillName && !reopening) {
+      delivered = { ...input, text: await this.deps.promptWithSkill(session, input.text) };
+    }
+    const gated = await this.deps.flow.gateSteer(session, input, delivered, actor);
+    if (gated) return gated;
+    if (input.kind === "prompt") await this.deps.emitPrompt(session, input.text, actor, input.attachments);
+    if (delivered.kind === "prompt") delivered = this.deps.withAttachments(session, delivered);
+    if (input.kind === "prompt" && delivered.kind === "prompt") delivered = { ...delivered, text: this.deps.withAccessHint(session, input.text, delivered.text) };
+    if (reopening && delivered.kind === "prompt") {
+      this.deps.reserviereInferenz(session);
+      const reopened = await this.submitAndWait(
+        session,
+        meta,
+        foreignWriter,
+        actor,
+        "prompt",
+        () => this.deps.continueStopped(session, delivered, actor),
+      );
+      if (!reopened.ok) this.deps.gebeInferenzFrei(session);
+      if (reopened.ok) await this.commitSteer(session, meta, foreignWriter, actor);
+      return reopened;
+    }
+    if (delivered.kind === "prompt") {
+      const occupied = this.deps.claimDirectCheckout(session);
+      if (occupied) return { ok: false, detail: occupied };
+      await this.deps.ensureWorkdir(session);
+    }
+    if (delivered.kind === "prompt") this.deps.reserviereInferenz(session);
+    const ack = await this.submitAndWait(
+      session,
+      meta,
+      foreignWriter,
+      actor,
+      input.kind,
+      () => session.adapter.steer(session.handle!, delivered, this.deps.makeContext(session)),
+    );
+    if (!ack.ok && delivered.kind === "prompt") this.deps.gebeInferenzFrei(session);
+    if (ack.ok && delivered.kind === "prompt" && session.record.status === "parked" && session.record.parkReason === "manual") {
+      session.record.parkReason = null;
+      await this.deps.setStatus(session, "working");
+    }
+    if (ack.ok && input.kind === "resume" && session.record.status === "parked" && session.record.parkReason === "manual") {
+      session.record.parkReason = null;
+      await this.deps.setStatus(session, "working");
+    }
+    await this.deps.emitSystem(session, "session.steer", { steerKind: input.kind, ok: ack.ok, actor: actor ?? null, ...(ack.ok ? {} : { detail: ack.detail ?? null }) });
+    if (ack.ok) await this.commitSteer(session, meta, foreignWriter, actor);
+    return ack;
+  }
+
+  async configure(session: LiveSession, input: Extract<SteerInput, { kind: "configure" }>, actor?: string): Promise<Ack> {
+    if (session.handle && session.record.status !== "stopped") {
+      const ack = await session.adapter.steer(session.handle, input, this.deps.makeContext(session));
+      if (!ack.ok) return ack;
+    }
+    if (input.model !== undefined) session.record.model = input.model;
+    if (input.permissionMode !== undefined) session.record.permissionMode = input.permissionMode;
+    session.record.updatedAt = new Date().toISOString();
+    this.deps.persist(session.record);
+    await this.deps.emitSystem(session, "session.configured", {
+      model: session.record.model,
+      permissionMode: session.record.permissionMode,
+      actor: actor ?? null,
+    });
+    return { ok: true };
+  }
+
+  async commitSteer(session: LiveSession, meta: SteerMeta | undefined, foreignWriter: string | null, actor?: string): Promise<void> {
+    this.commitSteerMeta(session, meta);
+    if (foreignWriter && meta?.clientId) {
+      await this.deps.emitSystem(session, "session.writer_takeover", { from: foreignWriter, to: meta.clientId, actor: actor ?? null });
+    }
+  }
+
+  async submitAndWait(
+    session: LiveSession,
+    meta: SteerMeta | undefined,
+    foreignWriter: string | null,
+    actor: string | undefined,
+    steerKind: SteerInput["kind"],
+    submit: () => Promise<Ack>,
+  ): Promise<Ack> {
+    const sessionId = session.record.id;
+    const inputId = meta?.inputId;
+    if (inputId) {
+      const ids = this.deps.inFlightInputs.get(sessionId) ?? new Set<string>();
+      ids.add(inputId);
+      this.deps.inFlightInputs.set(sessionId, ids);
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined = undefined;
+    const expired = new Promise<{ expired: true }>((resolve) => {
+      timer = setTimeout(() => resolve({ expired: true }), this.deps.steerWaitMs);
+    });
+    const attempt = submit();
+    const outcome = await Promise.race([attempt.then((ack) => ({ ack })), expired]);
+    clearTimeout(timer);
+    if ("ack" in outcome) {
+      this.releaseInFlight(sessionId, inputId);
+      return outcome.ack;
+    }
+    void attempt
+      .then(async (ack) => {
+        if (ack.ok) await this.commitSteer(session, meta, foreignWriter, actor).catch(() => undefined);
+      })
+      .catch(() => undefined)
+      .finally(() => this.releaseInFlight(sessionId, inputId));
+    await this.deps.emitSystem(session, "session.steer_timeout", {
+      steerKind,
+      inputId: inputId ?? null,
+      waitedMs: this.deps.steerWaitMs,
+      detail: STEER_TIMEOUT_DETAIL,
+    });
+    return { ok: false, detail: STEER_TIMEOUT_DETAIL };
+  }
+
+  releaseInFlight(sessionId: string, inputId: string | undefined): void {
+    if (!inputId) return;
+    const ids = this.deps.inFlightInputs.get(sessionId);
+    if (!ids) return;
+    ids.delete(inputId);
+    if (ids.size === 0) this.deps.inFlightInputs.delete(sessionId);
+  }
+
+  inputInFlight(sessionId: string, inputId: string): boolean {
+    return this.deps.inFlightInputs.get(sessionId)?.has(inputId) ?? false;
+  }
+}
