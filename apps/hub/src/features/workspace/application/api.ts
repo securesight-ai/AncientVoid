@@ -32,7 +32,7 @@ export interface WorkspaceProjectsApi {
   createProject(
     roots: readonly string[],
     name: string,
-    init: { git: (args: string[], cwd: string) => Promise<{ code: number; stderr: string }> },
+    init?: { git: (args: string[], cwd: string) => Promise<{ code: number; stderr: string }> },
   ): Promise<CreateProjectResult>;
 }
 

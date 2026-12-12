@@ -1,10 +1,7 @@
-import { copyFile, lstat, mkdir, realpath, stat } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { WorkspaceIncludePath, WORKSPACE_INCLUDE_MAX, WORKSPACE_INCLUDE_MAX_BYTES } from "@ancientvoid/contracts";
-
-const execFileAsync = promisify(execFile);
+import { workspaceIo } from "./io-defaults.ts";
+import type { WorkspaceIo } from "./ports.ts";
 
 /**
  * EPIC-P29 T29.2 / ADR-0051 §2: explizite, opt-in Dateiübernahme aus dem
@@ -36,6 +33,7 @@ export async function copyIncludedFiles(
   worktreePath: string,
   include: readonly string[],
   limits: IncludeCopyLimits = DEFAULT_INCLUDE_LIMITS,
+  io: WorkspaceIo = workspaceIo(),
 ): Promise<IncludeCopyReport> {
   const report: IncludeCopyReport = { copied: [], rejected: [] };
   let totalBytes = 0;
@@ -56,7 +54,7 @@ export async function copyIncludedFiles(
     }
     let info;
     try {
-      info = await lstat(source);
+      info = await io.lstat(source);
     } catch {
       reject("Datei fehlt im Quellprojekt");
       continue;
@@ -73,7 +71,7 @@ export async function copyIncludedFiles(
     let realSource: string;
     let realRoot: string;
     try {
-      [realSource, realRoot] = await Promise.all([realpath(source), realpath(projectPath)]);
+      [realSource, realRoot] = await Promise.all([io.realpath(source), io.realpath(projectPath)]);
     } catch {
       reject("Pfad lässt sich nicht sicher auflösen");
       continue;
@@ -82,14 +80,14 @@ export async function copyIncludedFiles(
       reject("Pfad verlässt das Quellprojekt");
       continue;
     }
-    if (await isTrackedIn(worktreePath, entry)) {
+    if (await isTrackedIn(io, worktreePath, entry)) {
       // Getrackte Dateien sind ohnehin im Worktree-Checkout — Übernahme
       // hieße Überschreiben. (Git meldet getrackte Dateien zudem nie als
       // "ignored"; dieser Check nennt die schärfere Ursache zuerst.)
       reject("überschriebe eine verfolgte Datei im Worktree");
       continue;
     }
-    const ignored = await checkGitIgnored(projectPath, entry);
+    const ignored = await checkGitIgnored(io, projectPath, entry);
     if (ignored === "error") {
       reject("Git-Ignore-Prüfung fehlgeschlagen");
       continue;
@@ -98,14 +96,14 @@ export async function copyIncludedFiles(
       reject("nicht gitignoriert — Übernahme ist opt-in für lokale Dateien");
       continue;
     }
-    const bytes = (await stat(source)).size;
+    const bytes = (await io.stat(source)).size;
     if (report.copied.length >= limits.maxFiles || totalBytes + bytes > limits.maxBytes) {
       reject("Budget (Anzahl/Bytes) der Dateiübernahme überschritten");
       continue;
     }
     try {
-      await mkdir(dirname(join(worktreePath, entry)), { recursive: true });
-      await copyFile(source, join(worktreePath, entry));
+      await io.mkdir(dirname(join(worktreePath, entry)), { recursive: true });
+      await io.copyFile(source, join(worktreePath, entry));
     } catch (err) {
       reject(`Kopieren fehlgeschlagen (${(err as NodeJS.ErrnoException).code ?? "unbekannt"})`);
       continue;
@@ -117,9 +115,9 @@ export async function copyIncludedFiles(
 }
 
 /** true = gemustert als ignoriert, false = nicht ignoriert, "error" = Git selbst versagte (fail loud). */
-async function checkGitIgnored(projectPath: string, entry: string): Promise<boolean | "error"> {
+async function checkGitIgnored(io: WorkspaceIo, projectPath: string, entry: string): Promise<boolean | "error"> {
   try {
-    await execFileAsync("git", ["-C", projectPath, "check-ignore", "--quiet", "--", entry]);
+    await io.execFile("git", ["-C", projectPath, "check-ignore", "--quiet", "--", entry]);
     return true; // Exit 0
   } catch (err) {
     if ((err as { code?: number }).code === 1) return false;
@@ -127,9 +125,9 @@ async function checkGitIgnored(projectPath: string, entry: string): Promise<bool
   }
 }
 
-async function isTrackedIn(worktreePath: string, entry: string): Promise<boolean> {
+async function isTrackedIn(io: WorkspaceIo, worktreePath: string, entry: string): Promise<boolean> {
   try {
-    const { stdout } = await execFileAsync("git", ["-C", worktreePath, "ls-files", "--", entry]);
+    const { stdout } = await io.execFile("git", ["-C", worktreePath, "ls-files", "--", entry]);
     return stdout.trim() !== "";
   } catch {
     return true; // unklar ⇒ nicht überschreiben (fail safe, AGENTS Regel 6)

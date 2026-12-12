@@ -1,12 +1,15 @@
 /**
  * EPIC-P106 T106.41 (PR 3/3) — Composition-Bindung für workspace.
  * Hier und nur hier exportiert die Fläche ihre API an andere Composition-Wurzeln.
+ * EPIC-P112 T112.21: WorkspaceIo aus infrastructure (node:*).
  */
 import {
   createWorkspaceFeature,
+  defaultWorkspaceIo,
   MainSyncSettingsService,
   type MainSyncKV,
   type WorkspaceFeature,
+  type WorkspaceIo,
   type WorkspaceProjectsApi,
 } from "../features/workspace/index.ts";
 
@@ -15,6 +18,8 @@ export interface WireWorkspaceInput {
   mainSync?: MainSyncSettingsService | null;
   /** Production: SettingsStore → neuer MainSyncSettingsService. */
   settings?: MainSyncKV | null;
+  /** Tests können den Port überschreiben; Production: defaultWorkspaceIo(). */
+  io?: WorkspaceIo;
 }
 
 /** Composition Root: Main-Sync aus Injection oder Settings; ohne beides → 501. */
@@ -27,7 +32,7 @@ export function wireWorkspace(input: WireWorkspaceInput = {}): WorkspaceFeature 
   } else {
     mainSync = null;
   }
-  return createWorkspaceFeature({ mainSync });
+  return createWorkspaceFeature({ mainSync, io: input.io ?? defaultWorkspaceIo() });
 }
 
 /** Kurzform: gebundene Projekt-API (Pfadprüfung, Discovery, Anlegen). */

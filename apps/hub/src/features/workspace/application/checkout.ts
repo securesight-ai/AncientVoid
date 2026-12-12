@@ -1,14 +1,11 @@
-import { execFile } from "node:child_process";
-import { realpath } from "node:fs/promises";
-import { promisify } from "node:util";
 import type { WorkspaceBaseline } from "@ancientvoid/contracts";
-import type { WorkspaceDb } from "./ports.ts";
+import { workspaceIo } from "./io-defaults.ts";
+import type { WorkspaceDb, WorkspaceIo } from "./ports.ts";
 
-const execFileAsync = promisify(execFile);
 const MAX_DIRTY = 200;
 
-const git = async (cwd: string, ...args: string[]): Promise<string | null> =>
-  execFileAsync("git", ["-C", cwd, ...args], { maxBuffer: 4 * 1024 * 1024 }).then((r) => r.stdout, () => null);
+const git = async (io: WorkspaceIo, cwd: string, ...args: string[]): Promise<string | null> =>
+  io.execFile("git", ["-C", cwd, ...args], { maxBuffer: 4 * 1024 * 1024 }).then((r) => r.stdout, () => null);
 /**
  * BUG-0362: ein Checkout, dessen Git den Arbeitsbaum verweigert — gemessen als
  * `core.bare=true` trotz ausgechecktem Stand. Kein „Nicht-Git-Ordner“: so sperrte
@@ -26,23 +23,23 @@ export class CheckoutUnusableError extends Error {
  * auf denselben Schlüssel: realpath der Git-Toplevel-Ebene (Nicht-Git: realpath
  * des Ordners). Ein zweiter Worktree desselben Repos ist ein eigener Checkout.
  */
-export async function canonicalCheckout(project: string): Promise<{ checkoutId: string; isGit: boolean }> {
-  const real = await realpath(project);
-  const top = (await git(real, "rev-parse", "--show-toplevel"))?.trim();
-  if (top) return { checkoutId: await realpath(top), isGit: true };
+export async function canonicalCheckout(project: string, io: WorkspaceIo = workspaceIo()): Promise<{ checkoutId: string; isGit: boolean }> {
+  const real = await io.realpath(project);
+  const top = (await git(io, real, "rev-parse", "--show-toplevel"))?.trim();
+  if (top) return { checkoutId: await io.realpath(top), isGit: true };
   // Ein echtes Bare-Repo (der Ordner ist selbst das Git-Verzeichnis) bleibt ein Nicht-Git-Ordner wie bisher.
-  if ((await git(real, "rev-parse", "--is-inside-git-dir"))?.trim() === "false" && (await git(real, "config", "--get", "core.bare"))?.trim() === "true") {
+  if ((await git(io, real, "rev-parse", "--is-inside-git-dir"))?.trim() === "false" && (await git(io, real, "config", "--get", "core.bare"))?.trim() === "true") {
     throw new CheckoutUnusableError(real);
   }
   return { checkoutId: real, isGit: false };
 }
 
 /** Zustand des Checkouts jetzt — Grundlage von Dirty-Bestätigung, Baseline und Drift. */
-export async function checkoutState(checkoutId: string): Promise<Omit<WorkspaceBaseline, "checkoutId"> & { isGit: boolean }> {
-  const head = (await git(checkoutId, "rev-parse", "HEAD"))?.trim() ?? null;
+export async function checkoutState(checkoutId: string, io: WorkspaceIo = workspaceIo()): Promise<Omit<WorkspaceBaseline, "checkoutId"> & { isGit: boolean }> {
+  const head = (await git(io, checkoutId, "rev-parse", "HEAD"))?.trim() ?? null;
   if (head === null) return { isGit: false, head: null, branch: null, dirty: [], dirtyTruncated: false };
-  const branch = (await git(checkoutId, "symbolic-ref", "--short", "-q", "HEAD"))?.trim() || null;
-  const status = (await git(checkoutId, "status", "--porcelain", "-z", "--untracked-files=all")) ?? "";
+  const branch = (await git(io, checkoutId, "symbolic-ref", "--short", "-q", "HEAD"))?.trim() || null;
+  const status = (await git(io, checkoutId, "status", "--porcelain", "-z", "--untracked-files=all")) ?? "";
   const entries = status.split("\0").filter(Boolean).map((e) => e.slice(3));
   return { isGit: true, head, branch, dirty: entries.slice(0, MAX_DIRTY), dirtyTruncated: entries.length > MAX_DIRTY };
 }

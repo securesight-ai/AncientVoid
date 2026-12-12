@@ -1,8 +1,6 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { MAX_MAIN_SYNC_FILES } from "@ancientvoid/contracts";
-
-const execFileAsync = promisify(execFile);
+import { workspaceIo } from "./io-defaults.ts";
+import type { WorkspaceIo } from "./ports.ts";
 
 /** Messung: wie weit liegt der Session-Branch hinter/vor dem Hauptbranch, ist der Worktree sauber. */
 export interface MainSyncMeasure {
@@ -36,13 +34,19 @@ export const MAIN_SYNC_MERGE_MESSAGE = ". a worktree: origin/main eingemischt";
  */
 export class MainSyncEngine {
   private readonly now: () => Date;
+  private readonly io: WorkspaceIo;
 
-  constructor(deps: { now?: () => Date } = {}) {
+  /**
+   * `now` bleibt im deps-Objekt (Regel-6: `new MainSyncEngine()` / `{ now }`).
+   * Io optional — Defaults setzt die Feature-Tür (`index.ts`).
+   */
+  constructor(deps: { now?: () => Date; io?: WorkspaceIo } = {}) {
     this.now = deps.now ?? (() => new Date());
+    this.io = deps.io ?? workspaceIo();
   }
 
   private async git(cwd: string, ...args: string[]): Promise<{ stdout: string; stderr: string }> {
-    return execFileAsync("git", ["-C", cwd, ...args]);
+    return this.io.execFile("git", ["-C", cwd, ...args]);
   }
 
   async revParse(cwd: string, ref: string): Promise<string> {
@@ -125,7 +129,7 @@ export class MainSyncEngine {
     const autoResolved = dry !== null && !dry.clean ? dry.conflicts : [];
     const identity = await this.git(worktreePath, "config", "user.email").then(() => [] as string[]).catch(() => ["-c", "user.name=AncientVoid", "-c", "user.email=hub@ancientvoid.local"]);
     try {
-      await execFileAsync("git", ["-C", worktreePath, ...identity, "merge", ...(autoResolved.length > 0 ? ["-X", "ours"] : []), ref, "-m", opts.message ?? MAIN_SYNC_MERGE_MESSAGE]);
+      await this.io.execFile("git", ["-C", worktreePath, ...identity, "merge", ...(autoResolved.length > 0 ? ["-X", "ours"] : []), ref, "-m", opts.message ?? MAIN_SYNC_MERGE_MESSAGE]);
     } catch {
       const { stdout: conflicts } = await this.git(worktreePath, "diff", "--name-only", "--diff-filter=U").catch(() => ({ stdout: "" }));
       await this.git(worktreePath, "merge", "--abort").catch(() => undefined);
