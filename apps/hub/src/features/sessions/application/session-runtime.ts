@@ -44,7 +44,6 @@ import type { SessionActivities } from "./session-activity.ts";
 import type { SessionEmit } from "./session-emit.ts";
 import type { SessionTurn } from "./session-turn.ts";
 import type { SessionEvents } from "./session-events.ts";
-import { bootstrapSessionRuntime } from "./session-runtime-bootstrap.ts";
 
 export type { SessionsOptions } from "./sessions-options.ts";
 export type { AdapterUsageSnapshot } from "./session-queries.ts";
@@ -176,9 +175,8 @@ export class SessionRuntime {
   get heartbeatRunning(): boolean { return this.laufzeit.heartbeatRunning; }
   set heartbeatRunning(value: boolean) { this.laufzeit.heartbeatRunning = value; }
 
-  constructor(opts: SessionsOptions) {
-    bootstrapSessionRuntime(this, opts);
-  }
+  /** Felder setzt `bootstrapSessionRuntime` (kein Import-Zyklus Kernel↔Bootstrap). */
+  constructor(_opts?: SessionsOptions) {}
 
   /** Exposed for tests — overridden by createSessionsService with SessionHeartbeat. */
   async runHeartbeatImpl(): Promise<void> {

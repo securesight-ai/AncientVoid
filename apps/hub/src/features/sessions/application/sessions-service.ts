@@ -25,6 +25,7 @@ import { SessionLifecycle } from "./session-lifecycle.ts";
 import { SessionRecoveryOps } from "./recover-sessions.ts";
 import { SessionSteering } from "./steer-session.ts";
 import { SessionRuntime, type SessionRuntimeHost } from "./session-runtime.ts";
+import { bootstrapSessionRuntime } from "./session-runtime-bootstrap.ts";
 import { SessionSteer } from "./session-steer.ts";
 import { SessionQueueFlow } from "./session-queue-flow.ts";
 import { SessionHalt } from "./session-halt.ts";
@@ -72,6 +73,7 @@ interface SessionsFacade {
 
 export function createSessionsService(opts: SessionsOptions): SessionsService {
   const rt = new SessionRuntime(opts);
+  bootstrapSessionRuntime(rt, opts);
 
   // Kreuzverdrahtung über Bag (kein let/prefer-const-Kampf bei TDZ).
   const uc: {

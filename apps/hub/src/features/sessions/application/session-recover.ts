@@ -1,72 +1,11 @@
 /**
  * EPIC-P112 T112.52 — Gruppe H (recoverAll), ohne extends.
  */
-import type {
-  HubLogger,
-  HubMetrics,
-  SessionRecord,
-  AdapterContext,
-  SessionStatus,
-} from "@ancientvoid/contracts";
-import type {
-  AdapterPort,
-  EventLog,
-  WorkerPort,
-  SessionCollaborators,
-} from "./ports.ts";
-import type { SessionQueue } from "../domain/session-queue.ts";
-import { type LiveSession } from "../domain/session-state.ts";
 import { RECOVERY_CONCURRENCY, mapLimit } from "./session-lifecycle-shared.ts";
-import type { SessionInterruption } from "./session-interruption.ts";
-import type { SessionRecovery } from "./session-recovery.ts";
-import type { ApprovalFlow } from "./approval-flow.ts";
-import type {
-  Workplace,
-  WorkspaceDienste,
-  WorkspaceLaufzeit,
-} from "./workspace-ports.ts";
 import { recoverOneSession } from "./session-recover-one.ts";
+import type { SessionRecoverDeps } from "./session-recover-deps.ts";
 
-export interface SessionRecoverDeps {
-  live: Map<string, LiveSession>;
-  queue: SessionQueue;
-  uncertainQueue: Set<string>;
-  store: EventLog;
-  registry: AdapterPort;
-  worktrees: Workplace | undefined;
-  workspaceServices: WorkspaceDienste;
-  collaborators: SessionCollaborators;
-  workspaces: WorkspaceLaufzeit;
-  interruption: SessionInterruption;
-  recovery: SessionRecovery;
-  autoResumeInterrupted: boolean;
-  metrics: HubMetrics | undefined;
-  logger: HubLogger;
-  recoveryBudgetMs: number;
-  runner: WorkerPort;
-  flow: ApprovalFlow;
-  makeContext: (session: LiveSession) => AdapterContext;
-  setStatus: (session: LiveSession, status: SessionStatus) => Promise<void>;
-  emitSystem: (
-    session: LiveSession,
-    kind: string,
-    payload: Record<string, unknown>,
-  ) => Promise<void>;
-  list: () => SessionRecord[];
-  hasSeenInput: (sessionId: string, inputId: string) => boolean;
-  dropOrphanedTools: (session: LiveSession) => Promise<void>;
-  healWaitingApproval: (
-    session: LiveSession,
-    afterRestart: boolean,
-  ) => Promise<void>;
-  endActivity: (
-    sessionId: string,
-    id: string,
-    code?: number,
-  ) => Promise<boolean>;
-  scheduleDrain: (sessionId: string) => void;
-  persist: (record: SessionRecord) => void;
-}
+export type { SessionRecoverDeps } from "./session-recover-deps.ts";
 
 export class SessionRecover {
   private readonly deps: SessionRecoverDeps;

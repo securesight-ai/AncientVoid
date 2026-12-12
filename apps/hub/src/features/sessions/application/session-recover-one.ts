@@ -11,7 +11,7 @@ import {
   skillNameFromEvents,
   type LiveSession,
 } from "../domain/session-state.ts";
-import type { SessionRecoverDeps } from "./session-recover.ts";
+import type { SessionRecoverDeps } from "./session-recover-deps.ts";
 
 export type RecoverOutcome = "recovered" | "failed" | "uncontrolled";
 
