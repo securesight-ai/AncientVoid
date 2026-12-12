@@ -55,6 +55,11 @@ function execFile(file: string, args: readonly string[], opts: PromptsExecOpts =
     });
     if (stdinMode === "ignore") return;
     if (typeof stdinMode === "string") {
+      // Kind kann vor dem Write sterben (Fake-CLI in Tests) — EPIPE sonst
+      // als Unhandled Exception den Vitest-Lauf kippen (CI verify).
+      child.stdin?.on("error", (err: NodeJS.ErrnoException) => {
+        if (err.code === "EPIPE" || err.code === "ERR_STREAM_DESTROYED") return;
+      });
       child.stdin?.end(stdinMode);
       return;
     }
