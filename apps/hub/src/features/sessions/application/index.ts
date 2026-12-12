@@ -17,6 +17,8 @@ export { SteerSession, PromptQueue } from "./steer-session.ts";
 export { SessionApprovals } from "./session-approvals.ts";
 export { SessionWorkplace } from "./session-workplace.ts";
 export { SessionEvents } from "./session-events.ts";
+export { SessionNotifications } from "./session-notifications.ts";
+export { SessionLaufzeit, SessionSignale } from "./session-laufzeit.ts";
 export {
   RecoverSessions,
   ShutdownSessions,
