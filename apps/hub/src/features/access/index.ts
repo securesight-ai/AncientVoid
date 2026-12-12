@@ -3,6 +3,7 @@
  * Hinweise an Sitzungen und die Überwachung der Zugänge auf diesem Rechner.
  * Gebunden wird nur in composition/access.ts.
  * EPIC-P112 T112.40: AccessIo-Defaults (node:os hinter Ports).
+ * EPIC-P112 T112.58: Deps-Felder in der Fabrik gelesen (N10/D4b).
  */
 import type { FastifyInstance } from "fastify";
 import { setAccessIoDefaults } from "./application/io-defaults.ts";
@@ -28,7 +29,9 @@ export interface AccessFeature {
 }
 
 export function createAccessFeature(deps: AccessFeatureDeps): AccessFeature {
-  return { registerRoutes: (app) => registerAccessRoutes(app, deps) };
+  const file = deps.file;
+  const watch = deps.watch;
+  return { registerRoutes: (app) => registerAccessRoutes(app, { file, watch }) };
 }
 
 export type { AccessInventorySource, AccessIo, AccessNotify, AccessStateSource, AccessWatchDb } from "./application/ports.ts";

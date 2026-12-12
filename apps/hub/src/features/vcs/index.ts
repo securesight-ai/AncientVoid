@@ -1,5 +1,6 @@
 /**
  * EPIC-P106 T106.7 — VCS-Feature (ADR-0138, ADR-0146): D4, genau ein Parameter, Felder Pflicht.
+ * EPIC-P112 T112.58: Deps-Felder in der Fabrik gelesen (N10/D4b).
  */
 import type { FastifyInstance } from "fastify";
 import type { VcsApi, VcsOrigins } from "./application/ports.ts";
@@ -18,7 +19,9 @@ export interface VcsFeature {
 
 /** D4: genau ein Parameter. */
 export function createVcsFeature(deps: VcsDeps): VcsFeature {
-  const api: VcsApi = { list: (input) => listVcsSurfaces(deps, input) };
+  const isGitWorkTree = deps.isGitWorkTree;
+  const origins = deps.origins;
+  const api: VcsApi = { list: (input) => listVcsSurfaces({ isGitWorkTree, origins }, input) };
   return {
     api,
     registerRoutes(app, routeDeps) {

@@ -9,5 +9,6 @@ export interface NotificationsPorts {
 }
 
 export function createNotificationsFeature(ports: NotificationsPorts): NotificationsSurface {
-  return buildNotifications(ports);
+  const now = ports.now;
+  return buildNotifications({ now });
 }

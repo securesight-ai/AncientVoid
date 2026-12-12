@@ -17,5 +17,10 @@ export interface PushPorts {
 }
 
 export function createPushFeature(ports: PushPorts): PushFacade {
-  return new PushService(ports);
+  const db = ports.db;
+  const settings = ports.settings;
+  const sender = ports.sender;
+  const renderMessage = ports.renderMessage;
+  const options = ports.options;
+  return new PushService({ db, settings, sender, renderMessage, options });
 }

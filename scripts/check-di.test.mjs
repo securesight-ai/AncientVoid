@@ -125,11 +125,12 @@ export function createAlphaFeature(deps: AlphaDeps) {
     expect(unusedDepsFieldsInSource("index.ts", src)).toEqual([]);
   });
 
-  it("Produkt: Baseline deckt N10 ab, check:di bleibt grün", () => {
+  it("Produkt: N10 am Ziel (0), check:di bleibt grün", () => {
     const r = checkDi({ root: REPO });
     expect(r.ok).toBe(true);
     expect(r.n10.value).toBe(r.unusedDeps.length);
-    expect(r.unusedDeps.length).toBeGreaterThan(0);
+    // T112.58: alle create*Feature-Deps-Felder werden gelesen; Baseline leer.
+    expect(r.unusedDeps.length).toBe(0);
   });
 });
 
