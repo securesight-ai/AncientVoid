@@ -19,7 +19,7 @@ import { registerLoopsRoutes } from "../features/loops/presentation/loops.routes
 import { wireFactory } from "./factory.ts";
 import { registerCommandRoutes } from "../features/commands/presentation/commands.routes.ts";
 import { registerKnowledgeRoutes } from "../features/knowledge/presentation/knowledge.routes.ts";
-import { registerScanRoutes } from "../features/scan/presentation/scan.routes.ts";
+import { registerScanRoutes } from "../features/scan/index.ts";
 import { registerReviewsRoutes } from "../features/reviews/presentation/reviews.routes.ts";
 import { registerAutomationsRoutes } from "../features/automations/presentation/automations.routes.ts";
 import { registerClientReportRoutes } from "../features/diagnostics/presentation/client-report.routes.ts";

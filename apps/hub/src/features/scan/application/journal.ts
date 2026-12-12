@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
 import { PentestScanJob, SCAN_EVENT_MAX_BYTES } from "@ancientvoid/contracts";
+import type { ScanIo } from "./ports.ts";
 
 /**
  * EPIC-P80 (ADR-0118): Scan-Journal — K7: Zustand aus JSONL + Snapshot
@@ -7,15 +7,10 @@ import { PentestScanJob, SCAN_EVENT_MAX_BYTES } from "@ancientvoid/contracts";
  * `modules/inference/store.ts`), beim Start gelesen; der Snapshot schreibt die
  * gefilterte Last als Redundanz. K5: die Zeile trägt Zusammenfassung +
  * Blob-Referenz, nie den Volltext; Volltexte liegen als Blob-Dateien.
+ * EPIC-P112 T112.28: Hash/Datei-I/O über ScanIo (kein node:crypto hier).
  */
 
-export interface JournalDeps {
-  readFile(path: string): Promise<string | null>;
-  appendFile(path: string, data: string): Promise<void>;
-  /** Ruft beim Schreiben das Verzeichnis mit auf (mkdir -p) — Blob-Ordner. */
-  writeFile(path: string, data: string): Promise<void>;
-  now(): Date;
-}
+export type JournalDeps = Pick<ScanIo, "readFile" | "appendFile" | "writeFile" | "now" | "sha256Hex">;
 
 export interface ScanJournal {
   /** JSONL neu aufbauen (K7); danach Snapshot schreiben. */
@@ -76,7 +71,7 @@ export function createScanJournal(deps: JournalDeps, dir: string, opts: { window
       return jobs.get(id) ?? null;
     },
     async blobPut(content) {
-      const hash = createHash("sha256").update(content, "utf8").digest("hex");
+      const hash = deps.sha256Hex(content);
       const bytes = Buffer.byteLength(content, "utf8");
       await deps.writeFile(`${blobDir}/${hash}.json`, content);
       return { hash, bytes };

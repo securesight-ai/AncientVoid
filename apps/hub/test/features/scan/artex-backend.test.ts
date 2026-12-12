@@ -59,7 +59,7 @@ beforeEach(async () => {
 function backend(over: Record<string, () => Antwort> = {}, opts: { pollIntervalMs?: number; timeoutMs?: number; llmProfile?: string | null } = {}) {
   return createScanArtexBackend(
     { url: "http://artex.invalid", credentialsFile: credFile, pollIntervalMs: opts.pollIntervalMs ?? 5, timeoutMs: opts.timeoutMs ?? 5_000, ...opts },
-    { readFile: async (p: string) => (await import("node:fs/promises")).readFile(p, "utf8").catch(() => null), fetch: server(log, over) },
+    { readFile: async (p: string) => (await import("node:fs/promises")).readFile(p, "utf8").catch(() => null), httpGet: server(log, over) },
   );
 }
 

@@ -1,6 +1,7 @@
 import { createApprovalService } from "../../../src/features/approvals/index.ts";
 import { createOperationStore } from "../../../src/features/approvals/index.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -81,19 +82,22 @@ async function build(db: HubDatabase): Promise<{ app: FastifyInstance; sessions:
   const scan = new ScanService(
     config,
     {
-      readFile: async (path: string) => fs.readFile(path, "utf8").catch(() => null),
-      appendFile: async (path: string, data: string) => {
-        await fs.appendFile(path, data, "utf8");
-      },
-      writeFile: async (path: string, data: string) => {
-        await fs.mkdir(join(path, ".."), { recursive: true });
-        await fs.writeFile(path, data, "utf8");
-      },
-      now: () => new Date(),
       approvals,
       operations,
       settings: { get: (k: string) => settings.get(k) ?? null, set: (k: string, v: string | null) => (v === null ? settings.delete(k) : settings.set(k, v)) },
-      fetch: async (url: string, init?: RequestInit) => {
+      io: {
+        readFile: async (path: string) => fs.readFile(path, "utf8").catch(() => null),
+        appendFile: async (path: string, data: string) => {
+          await fs.appendFile(path, data, "utf8");
+        },
+        writeFile: async (path: string, data: string) => {
+          await fs.mkdir(join(path, ".."), { recursive: true });
+          await fs.writeFile(path, data, "utf8");
+        },
+        now: () => new Date(),
+        sha256Hex: (content: string) => createHash("sha256").update(content, "utf8").digest("hex"),
+        randomUUID,
+        httpGet: async (url: string, init?: RequestInit) => {
         const u = new URL(url);
         if (u.hostname === "deck.fake") {
           if (u.pathname === "/api/health") return Response.json({ ok: true, llm: "kein LLM gesetzt", host: "fake" });
@@ -111,6 +115,7 @@ async function build(db: HubDatabase): Promise<{ app: FastifyInstance; sessions:
           if (u.pathname === "/api/exploration/findings") return Response.json([{ id: "f-1", vulnclass: "offene Stelle", severity: "high", status: "confirmed", verification_status: "verified", summary: "belegt" }]);
         }
         return Response.json({ error: "not found" }, { status: 404 });
+        },
       },
     },
     join(dir, "scan"),

@@ -1,16 +1,19 @@
 import { describe, expect, it, beforeEach, afterEach } from "vitest";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdtemp, rm, mkdir, readFile, appendFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SCAN_EVENT_MAX_BYTES } from "@ancientvoid/contracts";
-import { ScanService, type ScanServiceConfig } from "../../../src/features/scan/application/service.ts";
+import { ScanService, type ScanServiceConfig, type ScanServiceDeps } from "../../../src/features/scan/application/service.ts";
+import type { ScanIo } from "../../../src/features/scan/application/ports.ts";
 import { ScanBackendError } from "../../../src/features/scan/application/backend.ts";
 
 /**
  * EPIC-P80 T80.5 (ADR-0118): Kerntests am echten Seam — Deck-Antworten kommen
- * von einer injizierten fetch (gemessene Fixtures), die Dateibaum ist ein
+ * von einer injizierten httpGet (gemessene Fixtures), die Dateibaum ist ein
  * echtes temp-Verzeichnis (K7-Ernst). Kein Port, keine Wanduhr-Trickserei.
+ * EPIC-P112 T112.28: I/O hinter ScanIo.
  */
 
 const quickFixture = {
@@ -34,7 +37,7 @@ const servicesFixture = {
 let dir: string;
 let calls: { path: string; init?: RequestInit }[];
 
-function deps() {
+function fileIo(): Omit<ScanIo, "httpGet"> {
   return {
     readFile: async (path: string) => readFile(path, "utf8").catch(() => null),
     appendFile: async (path: string, data: string) => {
@@ -45,13 +48,19 @@ function deps() {
       await writeFile(path, data, "utf8");
     },
     now: () => new Date(),
-    fetch: async (url: string, init?: RequestInit) => {
-      calls.push({ path: url, ...(init ? { init } : {}) });
-      if (url.endsWith("/api/health")) return { ok: true, status: 200, json: async () => ({ ok: true }) } as Response;
-      if (url.endsWith("/api/scan")) return { ok: true, status: 200, json: async () => servicesFixture } as Response;
-      return { ok: false, status: 404, json: async () => ({}) } as Response;
-    },
+    sha256Hex: (content) => createHash("sha256").update(content, "utf8").digest("hex"),
+    randomUUID,
   };
+}
+
+function deps(httpGet?: ScanIo["httpGet"]): ScanServiceDeps {
+  const defaultHttp: ScanIo["httpGet"] = async (url, init) => {
+    calls.push({ path: url, ...(init ? { init } : {}) });
+    if (url.endsWith("/api/health")) return { ok: true, status: 200, json: async () => ({ ok: true }) } as Response;
+    if (url.endsWith("/api/scan")) return { ok: true, status: 200, json: async () => servicesFixture } as Response;
+    return { ok: false, status: 404, json: async () => ({}) } as Response;
+  };
+  return { io: { ...fileIo(), httpGet: httpGet ?? defaultHttp } };
 }
 
 function config(over: Partial<ScanServiceConfig> = {}): ScanServiceConfig {
@@ -125,26 +134,22 @@ describe("AC-P80-K9/K10: Backend-Ausfall sichtbar", () => {
   });
 
   it("unreachable wird als Zustand sichtbar gemeldet", async () => {
-    const d = deps();
-    d.fetch = async () => {
+    const service = new ScanService(config(), deps(async () => {
       throw new Error("ECONNREFUSED");
-    };
-    const service = new ScanService(config(), d, dir);
+    }), dir);
     const s = await service.probe();
     expect(s.state).toBe("unreachable");
     expect(s.checkedAt).not.toBeNull();
   });
 
   it("ein Timeout stirbt sichtbar als Job-Zustand (Premortem 3)", async () => {
-    const d = deps();
-    d.fetch = async (url, init) => {
+    const service = new ScanService(config({ timeoutMs: 30 }), deps(async (url, init) => {
       if (url.endsWith("/api/health")) return { ok: true, status: 200, json: async () => ({ ok: true }) } as Response;
       await new Promise<void>((resolve, reject) => {
         init?.signal?.addEventListener("abort", () => reject(new DOMException("This operation was aborted", "AbortError")));
       });
       throw new Error("nie erreicht");
-    };
-    const service = new ScanService(config({ timeoutMs: 30 }), d, dir);
+    }), dir);
     const res = await service.scanNow({ target: "100.113.133.42", profile: "quick" }, null);
     expect(res.ok).toBe(false);
     expect(service.jobs()[0]?.state).toBe("timeout");
@@ -173,14 +178,12 @@ describe("D4: riskante Tools über den Approval-Weg", () => {
 
 describe("Kopfprobe und Detail", () => {
   it("Parade: quick auf gelistetes Ziel → done mit geparstern Hosts", async () => {
-    const d = deps();
-    const orig = d.fetch;
-    d.fetch = async (url, init) => {
-      const r = await orig(url, init);
+    const base = deps().io!.httpGet;
+    const service = new ScanService(config(), deps(async (url, init) => {
+      const r = await base(url, init);
       if (url.endsWith("/api/scan")) return { ok: true, status: 200, json: async () => quickFixture } as Response;
       return r;
-    };
-    const service = new ScanService(config(), d, dir);
+    }), dir);
     const res = await service.scanNow({ target: "100.113.133.42" }, null);
     if (!res.ok) throw new Error(res.error);
     expect(res.job.state).toBe("done");
@@ -190,12 +193,10 @@ describe("Kopfprobe und Detail", () => {
   });
 
   it("unbekannte Antwortform wird als Protocol-Fehler sichtbar, nie geraten", async () => {
-    const d = deps();
-    d.fetch = async (url) => {
+    const service = new ScanService(config(), deps(async (url) => {
       if (url.endsWith("/api/health")) return { ok: true, status: 200, json: async () => ({ ok: true }) } as Response;
       return { ok: true, status: 200, json: async () => ({ code: 0, parsed: { hosts: [{ ip: 42 }] } }) } as Response;
-    };
-    const service = new ScanService(config(), d, dir);
+    }), dir);
     const res = await service.scanNow({ target: "100.113.133.42" }, null);
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.error).toMatch(/ungültig|bekannt/);
