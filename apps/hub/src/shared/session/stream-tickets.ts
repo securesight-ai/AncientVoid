@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { hashToken } from "../features/identity/application/token-hash.ts";
+import { hashToken } from "./token-hash.ts";
 
 interface Ticket {
   ticket: string;

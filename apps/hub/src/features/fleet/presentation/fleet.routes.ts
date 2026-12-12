@@ -4,7 +4,7 @@ import type { FleetApi, FleetTokens } from "../application/ports.ts";
 import { peerView } from "../domain/peer.ts";
 import { FLEET_PROTOCOL_VERSION, FLEET_TOKEN_PREFIX, HOST_ID_PATTERN, type FleetHello, type FleetHostView, type SessionRecord } from "@ancientvoid/contracts";
 import { hostname } from "node:os";
-import { extractToken } from "../../../platform/auth.ts";
+import { extractToken } from "../../../shared/session/auth.ts";
 import { httpJson } from "../../../platform/http-json.ts";
 
 /** How long the overview waits for each peer. */

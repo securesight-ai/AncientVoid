@@ -14,8 +14,8 @@ import {
 } from "@ancientvoid/contracts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import WebSocket, { type RawData } from "ws";
-import { extractToken } from "../../../platform/auth.ts";
-import { StreamTickets } from "../../../platform/stream-tickets.ts";
+import { extractToken } from "../../../shared/session/auth.ts";
+import { StreamTickets } from "../../../shared/session/stream-tickets.ts";
 import { ptySlavePath, resizePty } from "./pty-resize.ts";
 
 export interface TerminalConfigEntry {

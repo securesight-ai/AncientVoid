@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { forwardQuery, originAllowed, proxySubPath, rewriteLocation } from "../../../src/features/workspace/presentation/workspace-proxy.ts";
-import { isWorkspaceProxyTicketRequest } from "../../../src/platform/auth.ts";
+import { isWorkspaceProxyTicketRequest } from "../../../src/shared/session/auth.ts";
 
 /** EPIC-P29 T29.6: die Isolationsteile des Preview-Proxys als reine Funktionen. */
 describe("workspace-proxy: Pfad-, Query-, Origin- und Redirect-Isolation", () => {

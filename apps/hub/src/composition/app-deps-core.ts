@@ -25,7 +25,7 @@ import type { SessionAuth } from "../shared/session/index.ts";
 import type { TeamPairingService } from "../features/team/presentation/team-pairing-service.ts";
 import type { ScanService } from "../features/scan/application/service.ts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import type { AuthOptions } from "../platform/auth.ts";
+import type { AuthOptions } from "../shared/session/auth.ts";
 import type { SttConfig } from "../features/voice/presentation/stt.routes.ts";
 import type { TerminalConfigEntry } from "../features/terminal/presentation/terminal.routes.ts";
 import type { MediaRouteDeps } from "../features/media/presentation/media.routes.ts";

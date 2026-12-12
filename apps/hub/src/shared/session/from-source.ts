@@ -9,7 +9,7 @@ import type {
   SessionRecord,
   WsStreamFrames,
 } from "@ancientvoid/contracts";
-import type { SessionAuth } from "./auth.ts";
+import type { SessionAuth } from "./session-auth.ts";
 import type { SessionContext } from "./context.ts";
 
 /** Quelle für SessionContext — erfüllt von SessionManager. */

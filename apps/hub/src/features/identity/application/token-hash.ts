@@ -1,10 +1,5 @@
 /**
- * EPIC-P106 T106.42: sha256 eines Geräte-Tokens — gespeichert wird nur der Hash.
- * Liegt in `application/`, weil die Auth-Middleware des Hubs und die presentation des Features
- * denselben Hash brauchen und `infrastructure/` für Verbraucher gesperrt ist (D2).
+ * EPIC-P106 T106.42 / EPIC-P112 M3: sha256 eines Geräte-Tokens — gespeichert wird nur der Hash.
+ * Implementierung liegt in `shared/session/token-hash.ts` (Auth + Stream-Tickets + identity).
  */
-import { createHash } from "node:crypto";
-
-export function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
+export { hashToken } from "../../../shared/session/token-hash.ts";
