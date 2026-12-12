@@ -1,6 +1,7 @@
 import { createApprovalService } from "../../../src/features/approvals/index.ts";
 import { createOperationStore } from "../../../src/features/approvals/index.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -40,9 +41,9 @@ interface Body {
   status?: string;
 }
 
-function fakeDeck(): { fetch: (url: string, init?: RequestInit) => Promise<Response> } {
+function fakeDeck(): { httpGet: (url: string, init?: RequestInit) => Promise<Response> } {
   return {
-    async fetch(url: string, init?: RequestInit) {
+    async httpGet(url: string, init?: RequestInit) {
       const u = new URL(url);
       if (u.pathname === "/api/health") {
         return Response.json({ ok: true, llm: "kein LLM gesetzt", host: "fake" });
@@ -97,18 +98,22 @@ describe("Pentest-Routen (/api/pentest)", () => {
           tools: [],
         },
         {
-          readFile: async (path: string) => fs.readFile(path, "utf8").catch(() => null),
-          appendFile: async (path: string, data: string) => {
-            await fs.appendFile(path, data, "utf8");
+          io: {
+            readFile: async (path: string) => fs.readFile(path, "utf8").catch(() => null),
+            appendFile: async (path: string, data: string) => {
+              await fs.appendFile(path, data, "utf8");
+            },
+            writeFile: async (path: string, data: string) => {
+              await fs.mkdir(join(path, ".."), { recursive: true });
+              await fs.writeFile(path, data, "utf8");
+            },
+            now: () => new Date(),
+            sha256Hex: (content: string) => createHash("sha256").update(content, "utf8").digest("hex"),
+            randomUUID,
+            httpGet: fakeDeck().httpGet,
           },
-          writeFile: async (path: string, data: string) => {
-            await fs.mkdir(join(path, ".."), { recursive: true });
-            await fs.writeFile(path, data, "utf8");
-          },
-          now: () => new Date(),
           approvals,
           operations,
-          fetch: fakeDeck().fetch,
         },
         join(dir, "scan"),
       );

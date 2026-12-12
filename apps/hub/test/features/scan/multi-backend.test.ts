@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach } from "vitest";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdtemp, rm, writeFile, appendFile, readFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -48,17 +49,20 @@ let deckTrödelt = 0;
 
 function deps() {
   return {
-    readFile: async (path: string) => readFile(path, "utf8").catch(() => null),
-    appendFile: async (path: string, data: string) => {
-      await appendFile(path, data, "utf8");
-    },
-    writeFile: async (path: string, data: string) => {
-      await mkdir(join(path, ".."), { recursive: true });
-      await writeFile(path, data, "utf8");
-    },
-    now: () => new Date(),
     settings: { get: (k: string) => settings.get(k) ?? null, set: (k: string, v: string | null) => (v === null ? settings.delete(k) : settings.set(k, v)) },
-    fetch: async (url: string, init?: RequestInit) => {
+    io: {
+      readFile: async (path: string) => readFile(path, "utf8").catch(() => null),
+      appendFile: async (path: string, data: string) => {
+        await appendFile(path, data, "utf8");
+      },
+      writeFile: async (path: string, data: string) => {
+        await mkdir(join(path, ".."), { recursive: true });
+        await writeFile(path, data, "utf8");
+      },
+      now: () => new Date(),
+      sha256Hex: (content: string) => createHash("sha256").update(content, "utf8").digest("hex"),
+      randomUUID,
+      httpGet: async (url: string, init?: RequestInit) => {
       const u = new URL(url);
       log.push({ host: u.hostname, path: u.pathname, body: String(init?.body ?? "") });
       if (u.hostname === "deck.invalid") {
@@ -81,6 +85,7 @@ function deps() {
         if (u.pathname === "/api/exploration/findings") return Response.json([{ id: "f-1", vulnclass: "offene Stelle", severity: "medium", status: "confirmed", verification_status: "verified", summary: "belegt" }]);
       }
       return Response.json({ error: "not found" }, { status: 404 });
+      },
     },
   };
 }

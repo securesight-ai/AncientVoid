@@ -64,7 +64,6 @@ export function createScanArtexBackend(
   },
   deps: ScanBackendDeps,
 ): ScanBackend {
-  const doFetch = deps.fetch ?? ((url: string, init?: RequestInit) => fetch(url, init));
   const loginPath = opts.loginPath ?? "/api/auth/login";
   let token: string | null = null;
 
@@ -93,7 +92,7 @@ export function createScanArtexBackend(
   async function raw(url: string, init: RequestInit, signal: AbortSignal | undefined, allowRelogin = true): Promise<Response> {
     let res: Response;
     try {
-      res = await doFetch(url, { ...init, ...(signal ? { signal } : {}) });
+      res = await deps.httpGet(url, { ...init, ...(signal ? { signal } : {}) });
     } catch (err) {
       throw new ScanBackendError("unreachable", `Backend nicht erreichbar: ${err instanceof Error ? err.message : String(err)}`);
     }

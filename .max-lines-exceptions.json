@@ -56,10 +56,6 @@
     "lines": 562
   },
   {
-    "path": "apps/hub/src/features/scan/application/service.ts",
-    "lines": 506
-  },
-  {
     "path": "apps/hub/src/features/sessions/application/session-lifecycle-halt.ts",
     "lines": 503
   },

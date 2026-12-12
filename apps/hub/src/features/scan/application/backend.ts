@@ -1,4 +1,5 @@
 import { ScanBackendResponse, type ScanProfile } from "@ancientvoid/contracts";
+import type { ScanIo } from "./ports.ts";
 
 /**
  * EPIC-P80 (ADR-0118): der Anbindungs-Transport. Übergangs-Adapter auf die
@@ -6,6 +7,7 @@ import { ScanBackendResponse, type ScanProfile } from "@ancientvoid/contracts";
  * ADR-0011); Ziel ist die MCP-Fassade auf SiLenT-Seite (D2/D4). Der Adapter
  * validiert Gegenrichten hart gegen die Contracts — Unbekanntes wird als
  * Protocol-Fehler sichtbar, nie durchgereicht (Fail loud, PRD §8.5).
+ * EPIC-P112 T112.28: HTTP über `httpGet` (nicht `fetch`, N6).
  */
 
 export class ScanBackendError extends Error {
@@ -17,11 +19,7 @@ export class ScanBackendError extends Error {
 }
 type ScanBackendErrorState = "unreachable" | "unauthorized" | "protocol" | "config";
 
-export interface ScanBackendDeps {
-  /** Datei mit `user:pass` (ADR-0011: Secret nur als Dateireferenz). */
-  readFile(path: string): Promise<string | null>;
-  fetch?(url: string, init?: RequestInit): Promise<Response>;
-}
+export type ScanBackendDeps = Pick<ScanIo, "readFile" | "httpGet">;
 
 /**
  * EPIC-P93 (ADR-0118 Nachtrag): was der Dienst dem Adapter zusätzlich mitgibt.
@@ -52,8 +50,6 @@ export function createScanHttpBackend(
   opts: { url: string; timeoutMs: number; credentialsFile?: string },
   deps: ScanBackendDeps,
 ): ScanBackend {
-  const doFetch = deps.fetch ?? ((url: string, init?: RequestInit) => fetch(url, init));
-
   async function authHeaders(): Promise<Record<string, string>> {
     const headers: Record<string, string> = { "content-type": "application/json" };
     if (!opts.credentialsFile) return headers;
@@ -67,7 +63,7 @@ export function createScanHttpBackend(
     const headers = await authHeaders();
     let res: Response;
     try {
-      res = await doFetch(`${opts.url}${path}`, { ...init, headers, ...(signal ? { signal } : {}) });
+      res = await deps.httpGet(`${opts.url}${path}`, { ...init, headers, ...(signal ? { signal } : {}) });
     } catch (err) {
       throw new ScanBackendError("unreachable", `Backend nicht erreichbar: ${err instanceof Error ? err.message : String(err)}`);
     }
