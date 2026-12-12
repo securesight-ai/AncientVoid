@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+/** Lädt die Feature-Tür (EntireIo-Defaults), bevor EntireService läuft. */
+import "../../../src/features/entire/index.ts";
 import { EntireService, parseEntireOrigin } from "../../../src/features/entire/application/api.ts";
 
 /** EPIC-P91 T91.10 (ADR-0132): Entire nur lesend, gegen eine Attrappe der CLI. */
