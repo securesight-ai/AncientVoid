@@ -1,0 +1,282 @@
+/**
+ * EPIC-P112 T112.50 — Gruppe L (Start), ohne extends.
+ */
+import type {
+  AdapterContext,
+  EmittedEvent,
+  HubLogger,
+  HubMetrics,
+  MainSyncSettings,
+  PromptAttachment,
+  SessionRecord,
+  SessionSpec,
+  SessionStatus,
+} from "@ancientvoid/contracts";
+import { isCompactionCommand, emptyMetricCounters, metricsState, DEFAULT_HOST_ID, RESUME_SCHEMA_VERSION, SessionSpec as SessionSpecSchema, isLoopAdapter } from "@ancientvoid/contracts";
+import { type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, readSkillName } from "../domain/session-state.ts";
+import type { AdapterPort, EventLog, GeheimnisGehalten, SessionCollaborators } from "./ports.ts";
+import type { CheckoutLeases, Workplace, WorktreeBasis } from "./workspace-ports.ts";
+
+function defaultModelOf(registered: { config?: Readonly<Record<string, unknown>> }): string | null {
+  const model = registered.config?.model;
+  return typeof model === "string" && model.length > 0 ? model : null;
+}
+
+export interface SessionStartDeps {
+  live: Map<string, LiveSession>;
+  store: EventLog;
+  registry: AdapterPort;
+  worktrees: Workplace | undefined;
+  checkoutLeases: CheckoutLeases;
+  collaborators: SessionCollaborators;
+  logger: HubLogger;
+  metrics: HubMetrics | undefined;
+  mainSyncSettings: ((projectPath: string) => MainSyncSettings) | undefined;
+  defaultPermissionMode: string | null;
+  persist: (record: SessionRecord) => void;
+  emitSystem: (session: LiveSession, kind: string, payload: Record<string, unknown>) => Promise<void>;
+  setStatus: (session: LiveSession, status: SessionStatus) => Promise<void>;
+  secretHold: (prompt: string | null | undefined) => GeheimnisGehalten | null;
+  createMirror: (parsed: { adapter: string; project: string; mirrorNativeSessionId?: string | undefined }, actor?: string) => Promise<SessionRecord>;
+  resolveWorkplace: (sessionId: string, spec: SessionSpec, ctx: { workInProject: boolean; adoptsInPlace: boolean }) => Promise<{ mode: "worktree" | "direct"; baseline: SessionRecord["workspaceBaseline"]; explicitDirect: boolean }>;
+  gateWorkspace: (session: LiveSession, baseSha: string, startSpec: SessionSpec, actor?: string) => Promise<boolean>;
+  emitPrompt: (session: LiveSession, text: string, actor?: string, attachments?: readonly PromptAttachment[]) => Promise<void>;
+  emitEvents: (session: LiveSession, events: EmittedEvent[]) => Promise<void>;
+  withAttachments: <T extends { text: string; attachments?: PromptAttachment[] | undefined }>(session: LiveSession, input: T) => T;
+  withAccessHint: (session: LiveSession, original: string, prompt: string) => string;
+  emitMainSyncBaseEvent: (session: LiveSession, base: WorktreeBasis) => Promise<void>;
+  makeContext: (session: LiveSession) => AdapterContext;
+  createId: () => string;
+}
+
+export class SessionStart {
+  private readonly deps: SessionStartDeps;
+  constructor(deps: SessionStartDeps) { this.deps = deps; }
+
+  async create(spec: unknown, actor?: string, options: SessionCreateOptions = {}): Promise<SessionRecord> {
+    const requested = SessionSpecSchema.parse(spec);
+    // EPIC-P97: before anything is stored or started.
+    const held = options.allowSecrets ? null : this.deps.secretHold(requested.prompt);
+    if (held) throw held;
+    if (requested.mirrorNativeSessionId) return this.deps.createMirror(requested, actor);
+    const registered = this.deps.registry.require(requested.adapter);
+    if (requested.prompt && isCompactionCommand(requested.prompt)) {
+      if (!registered.capabilities.commands?.some((command) => command.name === "/compact" && command.scope !== "steer")) {
+        throw new Error(`${requested.adapter}: /compact ist beim Sessionstart nicht verfügbar`);
+      }
+      if (requested.attachments?.length) throw new Error("/compact nimmt keine Anhänge an");
+    }
+    // ADR-0033: an explicit mode wins; otherwise the hub default, but only where the adapter has that mode.
+    const asked = (requested.args as { permissionMode?: unknown } | undefined)?.permissionMode;
+    const permissionMode =
+      typeof asked === "string" && asked
+        ? asked
+        : this.deps.defaultPermissionMode && registered.capabilities.features.permissionModes.includes(this.deps.defaultPermissionMode)
+          ? this.deps.defaultPermissionMode
+          : null;
+    const parsed = permissionMode ? { ...requested, args: { ...requested.args, permissionMode } } : requested;
+    const refused = this.deps.collaborators.harness.refuseSpec(registered.capabilities.features, parsed.adapter, parsed);
+    if (refused) throw new Error(refused);
+    const adoptsInPlace = parsed.adoptNativeSessionId !== undefined && parsed.adoptFork !== true;
+    // ADR-0057: Arbeitsort-Wahl vor Spawn prüfen — nicht unterstützte Kombinationen scheitern hier, nicht mitten im Start.
+    const id = this.deps.createId();
+    const place = await this.deps.resolveWorkplace(id, parsed, { workInProject: options.workInProject === true, adoptsInPlace });
+    const now = new Date().toISOString();
+    const record: SessionRecord = {
+      id,
+      adapter: parsed.adapter,
+      project: parsed.project,
+      worktreeSha: null,
+      workspaceMode: place.mode,
+      workspaceBaseline: place.baseline,
+      // 2026-10-26: a session without an explicit model still shows WHICH
+      // model runs — the registration's configured default (e.g. pi → the
+      // gpubox qwen) fills the record; without any default it stays null and
+      // the UI honestly says "Standardmodell" instead of guessing.
+      model: parsed.model ?? defaultModelOf(registered) ?? null,
+      permissionMode,
+      status: "starting",
+      createdAt: now,
+      budgetUsd: parsed.budgetUsd ?? null,
+      adapterVersion: registered.adapter.version,
+      lastSeq: 0,
+      costUsd: 0,
+      updatedAt: now,
+      tokensEst: 0,
+      metrics: metricsState(emptyMetricCounters()),
+      lastActivity: null,
+      pinned: false,
+      autoResumeOnLimit: false,
+      parkReason: null,
+      controlMode: "managed",
+      harness: "cli",
+      hostId: DEFAULT_HOST_ID,
+      // Adoption (ADR-0011): a hub-adopted external run keeps its native id —
+      // the first prompt resumes it instead of starting a fresh run.
+      nativeSessionId: parsed.adoptNativeSessionId ?? null,
+      resumeVersion: RESUME_SCHEMA_VERSION,
+      logOffset: null,
+      parentSessionId: null,
+      observedAt: null,
+      fork: parsed.adoptNativeSessionId !== undefined && parsed.adoptFork === true,
+      inputRevision: 0,
+      writerClient: null,
+      writerLeaseUntil: null,
+      archived: false,
+      title: options.naming ? options.naming.title : parsed.prompt ? sessionTitle(parsed.prompt) : parsed.title ?? null,
+      titleSource: "auto",
+      originIntent: options.naming ? options.naming.originIntent ?? null : originFromPrompt(parsed.prompt ?? parsed.title ?? ""),
+      focus: options.naming?.focus ?? null,
+      handoverFrom: options.naming?.handoverFrom ?? null,
+      persistentWorker: false,
+    };
+    await this.deps.store.initSession(record.id);
+    this.deps.persist(record);
+
+    const session: LiveSession = {
+      record,
+      adapter: registered.adapter,
+      handle: null,
+      activities: new Map(),
+      abort: new AbortController(),
+      subscribers: new Set(),
+      workdir: record.project,
+      worktreeIsolated: false,
+      budgetWarned: false,
+      ...(parsed.prompt ? { titlePrompt: parsed.prompt } : {}),
+      ...(options.naming ? { aiTitleTried: true } : {}),
+    };
+    this.deps.live.set(record.id, session);
+
+    // T2.1: attempt real worktree isolation before anything else touches
+    // the filesystem. A non-git `project` (dummy-adapter tests, or a
+    // genuinely non-git project directory) is a real, honest fallback —
+    // not an error — surfaced as its own system event rather than silently
+    // running unisolated (AGENTS.md Regel 6).
+    // EPIC-P19: ein Loop arbeitet im Projekt des Loop-Systems selbst, eine Hub-Kopie davon wäre die falsche Stelle.
+    // ADR-0041: die Übernahme der Originalsession (ohne Kopie) läuft dort weiter, wo sie entstand — omp bricht
+    // `session/load` aus einem anderen Verzeichnis ab, und die Session gehört ohnehin diesem Projekt.
+    let worktreeCreated: { path: string; baseSha: string; base: WorktreeBasis } | null = null;
+    if (this.deps.worktrees && place.mode === "worktree" && !isLoopAdapter(record.adapter)) {
+      try {
+        const created = await this.deps.worktrees.create(record.id, record.project, {
+          mainSync: this.deps.mainSyncSettings?.(record.project),
+        });
+        if (created) {
+          worktreeCreated = created;
+          session.workdir = created.path;
+          session.worktreeIsolated = true;
+          record.worktreeSha = created.baseSha;
+          this.deps.persist(record);
+          await this.deps.emitMainSyncBaseEvent(session, created.base);
+        }
+      } catch (err) {
+        await this.deps.emitSystem(session, "session.worktree_failed", {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+    if (!session.worktreeIsolated) {
+      // ADR-0057: der tatsächliche Arbeitsort steht im Record — auch beim sichtbaren Fallback (kein Git / Worktree-Fehler).
+      record.workspaceMode = "direct";
+      this.deps.persist(record);
+      await this.deps.emitSystem(session, "session.no_worktree_isolation", {
+        reason: place.explicitDirect ? "Projekt direkt gewählt" : options.workInProject ? "factory driver works in its own project" : isLoopAdapter(record.adapter) ? "loop works in its own project" : adoptsInPlace ? "adopted session continues in its own project" : this.deps.worktrees ? "project is not a git repo" : "worktree isolation not configured",
+      });
+    }
+
+    const skillName = readSkillName(parsed.args);
+    let startSpec = parsed;
+    if (parsed.adoptNativeSessionId) {
+      // Adoption: the first start resumes the adopted native session; the
+      // adapter's own args schema (opencode/claude: resumeSessionId) picks
+      // it up and turns the prompt into a continuation. BUG-0039: the hub
+      // never had this history — importHistory tells the adapter to emit
+      // the load replay instead of discarding it (BUG-0036 is recovery's
+      // silence, not adoption's).
+      startSpec = { ...startSpec, args: { ...startSpec.args, resumeSessionId: parsed.adoptNativeSessionId, importHistory: true, ...(parsed.adoptFork ? { forkSession: true } : {}) } };
+    }
+    if (skillName) {
+      session.skillName = skillName;
+      const chain = await this.deps.collaborators.skills.resolveSkillChain(parsed.project, skillName);
+      if (chain) {
+        // ADR-0100: nativeSkills-Adapter expandieren die Kette selbst — der
+        // Hub liefert sie in diesem Lauf nie selbst nach.
+        const hubInjects = registered.capabilities.nativeSkills !== true && !(parsed.prompt && isCompactionCommand(parsed.prompt));
+        startSpec = {
+          ...parsed,
+          ...(parsed.prompt !== undefined && hubInjects ? { prompt: this.deps.collaborators.skills.withSkillChain(parsed.prompt, chain.block) } : {}),
+          args: { ...parsed.args, skillChain: chain.names },
+        };
+        if (parsed.prompt !== undefined && hubInjects) session.skillChainInjected = true;
+        await this.deps.emitEvents(session, [
+          {
+            type: "system",
+            summary: `Skills ${chain.names.join(" → ")}`,
+            payload: { kind: "session.skill_chain", names: chain.names },
+          },
+        ]);
+      }
+    }
+    await this.deps.emitSystem(session, "session.created", {
+      adapter: record.adapter,
+      adapterVersion: record.adapterVersion,
+      project: record.project,
+      workdir: session.workdir,
+      workspaceMode: record.workspaceMode,
+      model: record.model,
+      budgetUsd: record.budgetUsd,
+      originIntent: record.originIntent,
+      focus: record.focus,
+      handoverFrom: record.handoverFrom,
+      // T1.5-10/AC-P1.5-12: whatever skill/agent was requested must stay
+      // traceable in the tail — nobody should have to guess afterwards
+      // what a session was actually started with. skillChain is names
+      // only; the skill bodies ride in the prompt, not this event.
+      args: startSpec.args ?? null,
+      actor: actor ?? null,
+    });
+    if (parsed.prompt || parsed.attachments?.length) await this.deps.emitPrompt(session, parsed.prompt ?? "", actor, parsed.attachments);
+    if (startSpec.attachments?.length) {
+      const converted = this.deps.withAttachments(session, { text: startSpec.prompt ?? "", attachments: startSpec.attachments });
+      startSpec = { ...startSpec, prompt: converted.text, ...(converted.attachments ? { attachments: converted.attachments } : { attachments: undefined }) };
+    }
+    if (startSpec.prompt !== undefined) startSpec = { ...startSpec, prompt: this.deps.withAccessHint(session, parsed.prompt ?? "", startSpec.prompt) };
+    // EPIC-P29 T29.3 (ADR-0051 §3): bei einem Manifest an der Basis-SHA
+    // läuft Freigabe + Include + Setup VOR dem Agenten — der Agent startet
+    // nie in einem unvorbereiteten Workspace (AC-P29-3). Ohne Manifest
+    // bleibt exakt der alte T2.1-Pfad (Migrationsregel, ADR-0051 §7).
+    if (worktreeCreated) {
+      const ready = await this.deps.gateWorkspace(session, worktreeCreated.baseSha, startSpec, actor);
+      if (!ready) return { ...record }; // wartet auf Freigabe oder ist fehlerhaft
+    }
+    await this.launchAdapter(session, startSpec);
+    return { ...record };
+  }
+
+  async launchAdapter(session: LiveSession, startSpec: SessionSpec): Promise<void> {
+    try {
+      session.handle = await session.adapter.start(startSpec, this.deps.makeContext(session));
+      // BUG-0039/ADR-0098: a start without a turn opens idle — "working"
+      // would lie (the PWA shows the loading state for a working session
+      // with no events) and nothing could ever settle it back down.
+      const startIdle = !startSpec.prompt?.trim() && !startSpec.attachments?.length &&
+        (startSpec.adoptNativeSessionId !== undefined || this.deps.registry.get(session.record.adapter)?.capabilities.promptlessStartIdle === true);
+      await this.deps.setStatus(session, startIdle ? "idle" : "working");
+      await this.deps.emitSystem(session, "session.started", {
+        pid: session.handle.pid ?? null,
+        capabilities: this.deps.registry.get(session.record.adapter)?.capabilities,
+      });
+      this.deps.metrics?.inc("sessions_started");
+      this.deps.logger.info("session started", {
+        sessionId: session.record.id,
+        adapter: session.record.adapter,
+      });
+    } catch (err) {
+      await this.deps.setStatus(session, "error");
+      await this.deps.emitSystem(session, "session.start_failed", {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+}

@@ -3,13 +3,13 @@ import { SessionRecovery } from "./session-recovery.ts";
 import { SessionActivities } from "./session-activity.ts";
 import type { ActivityReport, SessionActivity } from "@ancientvoid/contracts";
 import type {
-  PromptAttachment, ToolPermissionAnswer, ToolPermissionPoll, ToolPermissionRequest, SessionMetricsState, AdapterContext, BlobRef, EmittedEvent, EmittedStreamFrame, WsStreamFrames, HubLogger, HubMetrics, NormalizedEvent, SessionRecord, SessionSnapshot, SessionStatus, SteerInput, Ack, WorkerProcess, WorkerRunner, ReportingSink, DiscoverySource, DiscoveredSession, HubNotification, NotificationAction, PendingOperation, RunEstimate, TurnMetric, MainSyncSettings, AccessState
+  PromptAttachment, ToolPermissionAnswer, ToolPermissionPoll, ToolPermissionRequest, SessionMetricsState, AdapterContext, EmittedEvent, EmittedStreamFrame, WsStreamFrames, HubLogger, HubMetrics, NormalizedEvent, SessionRecord, SessionSnapshot, SessionStatus, SteerInput, Ack, WorkerProcess, WorkerRunner, ReportingSink, DiscoverySource, DiscoveredSession, HubNotification, NotificationAction, PendingOperation, RunEstimate, TurnMetric, MainSyncSettings, AccessState
 } from "@ancientvoid/contracts";
 import { countMetrics, currentProviderFailureFromEvents, metricsState, isLoopAdapter, EmittedStreamFrame as StreamFrameSchema } from "@ancientvoid/contracts";
 import { ApprovalFlow, type AgentActionKind } from "./approval-flow.ts";
 import { BudgetGuard } from "../domain/budget-guard.ts";
 import { ToolPermissions, type ToolGate } from "./tool-permissions.ts";
-import { EVAL_COMPLETE_EVENT, type EvalResult, type EvalRunInput } from "@ancientvoid/contracts";
+import type { EvalResult, EvalRunInput } from "@ancientvoid/contracts";
 import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "../domain/handover.ts";
 import type { SessionQueue } from "../domain/session-queue.ts";
 import { systemClock } from "./system-clock.ts";
@@ -28,6 +28,7 @@ import { SessionMetrics } from "./session-metrics.ts";
 import { SessionArtifacts } from "./session-artifacts.ts";
 import { SessionTitles } from "./session-titles.ts";
 import type { SessionsOptions } from "./sessions-options.ts";
+import { createDefaultAdapterContext } from "./adapter-context.ts";
 export type { SessionsOptions } from "./sessions-options.ts";
 export type { AdapterUsageSnapshot } from "./session-queries.ts";
 
@@ -776,136 +777,27 @@ export abstract class SessionRuntime {
 
   /** Default AdapterContext — Composition kann makeContext injizieren (T106.64). */
   protected defaultMakeContext(session: LiveSession): AdapterContext {
-    const signal = session.abort.signal;
-    const bindWorker = (proc: WorkerProcess) => {
-      let force: NodeJS.Timeout | undefined;
-      const abort = () => {
-        void proc.kill("SIGTERM").catch(err => this.logger.warn("worker termination failed", { sessionId: session.record.id, err: String(err) }));
-        force = setTimeout(() => { void proc.kill("SIGKILL").catch(err => this.logger.error("worker forced termination failed", { sessionId: session.record.id, err: String(err) })); }, 2000);
-        force.unref();
-      };
-      proc.onExit(() => { signal.removeEventListener("abort", abort); if (force) clearTimeout(force); });
-      signal.addEventListener("abort", abort, { once: true });
-      if (signal.aborted) abort();
-    };
-    const automaticCompaction = this.automaticCompaction;
-    return {
-      sessionId: session.record.id,
-      get automaticCompaction() { return automaticCompaction(); },
-      signal,
-      workdir: session.workdir,
-      log: (level, msg, extra) => {
-        const logger = this.logger.child({
-          adapter: session.record.adapter,
-          sessionId: session.record.id,
-        });
-        logger[level](msg, extra);
-      },
-      emit: (event: EmittedEvent) => {
-        if (event.summary === EVAL_COMPLETE_EVENT || event.payload?.kind === EVAL_COMPLETE_EVENT) {
-          this.logger.warn("adapter attempted to emit a reserved evaluation event", { sessionId: session.record.id });
-          return;
-        }
-        if (this.shuttingDown) return;
-        if (signal.aborted) {
-          // BUG-0188: stop() abortet das Signal, bevor der Adapter den
-          // onExit-Flush der Worker-Ausgabe liefert. Ein Event mit
-          // payload.nativeSessionId ist der generische Resume-Griff
-          // (emitEvents bindet ihn) — hermes druckt die session_id genau
-          // dann. Er überlebt den Stop (K7: die geleistete Arbeit bleibt
-          // über --resume erreichbar). Alles andere nach dem Stop bleibt
-          // verworfen, wird aber geloggt — still war der Drop nie wieder.
-          const late = event.payload as { nativeSessionId?: unknown } | undefined;
-          if (typeof late?.nativeSessionId === "string" && late.nativeSessionId.length > 0) {
-            void this.emitEvents(session, [event]).catch((err) => this.handleEmitFailure(session, event, err));
-          } else {
-            this.logger.warn("adapter event after stop dropped", {
-              sessionId: session.record.id,
-              type: event.type,
-              kind: (event.payload as { kind?: unknown } | undefined)?.kind ?? null,
-            });
-          }
-          return;
-        }
-        if (event.type === "error" || event.payload?.kind === "provider.error" || event.payload?.kind === "cursor.usage_limit") session.turnFailed = true;
-        void this.emitEvents(session, [event]).catch((err) => this.handleEmitFailure(session, event, err));
-      },
-      /** ADR-0083: transiente Live-Frames — kein EventStore, kein Snapshot, keine
-       * Event-Sequenz. Ein Frame, der nirgends hingeht, ist verloren — absichtlich. */
-      stream: (frame: EmittedStreamFrame) => {
-        if (signal.aborted || this.shuttingDown) return;
-        this.publishFrame(session, frame);
-      },
-      blob: async (data: string | Uint8Array): Promise<BlobRef> => {
-        return this.store.writeBlob(session.record.id, data);
-      },
-      spawnWorker: async (cmd, opts) => {
-        if (this.shuttingDown || signal.aborted) throw new Error("Session-Kontext beendet — kein neuer Worker.");
-        const proc = await this.runner.spawn({
-          name: session.record.id,
-          // T17.5/ADR-0037: explicit marker — identity after a restart
-          // comes from this, not from the (overridable) name.
-          sessionId: session.record.id,
-          cwd: session.workdir,
-          cmd,
-          ...(opts?.env !== undefined ? { env: opts.env } : {}),
-          ...(opts?.cols !== undefined ? { cols: opts.cols } : {}),
-          ...(opts?.rows !== undefined ? { rows: opts.rows } : {}),
-          ...(opts?.stdin !== undefined ? { stdin: opts.stdin } : {}),
-        });
-        bindWorker(proc);
-        if (signal.aborted) throw new Error("Session während Worker-Start beendet.");
-        // ADR-0013 Nachtrag: a persistent agent is not a turn — the adapter
-        // reports turns through ctx.turn().
-        if (opts?.persistent) {
-          session.persistentWorker = true;
-          // ADR-0050: persistiert, damit die K7-Recovery nach einem Crash
-          // weiß, dass adapter.recover() auch ohne offenen Zug sinnvoll ist
-          // (Adoption des weiterlaufenden Prozesses).
-          session.record.persistentWorker = true;
-          this.persist(session.record);
-          this.trackPersistentWorker(session, proc, signal);
-        } else await this.trackTurn(session, proc);
-        return proc;
-      },
-      adoptWorker: async (opts) => {
-        const proc = (await this.runner.adopt?.(session.record.id)) ?? null;
-        if (proc) bindWorker(proc);
-        session.adopted = proc !== null;
-        if (proc && opts?.persistent) {
-          session.persistentWorker = true;
-          session.record.persistentWorker = true;
-          this.persist(session.record);
-          this.trackPersistentWorker(session, proc, signal);
-        }
-        if (proc && !opts?.persistent) await this.trackTurn(session, proc);
-        return proc;
-      },
-      turn: (state) => {
-        if (signal.aborted || this.shuttingDown) return;
-        if (state === "working") session.turnFailed = false;
-        this.queueLifecycle(session, signal, () => this.adapterTurn(session, state));
-      },
-      get turnActive() { return session.record.status === "working" && session.mainTurnIdle !== true; },
-      activity: (activity) => {
-        this.queueLifecycle(session, signal, () => this.activityTracker.record(session, activity, "provider"));
-      },
-      interrupt: (reason, detail) => {
-        this.queueLifecycle(session, signal, async () => {
-          await this.emitSystem(session, "session.transport_lost", { reason, detail: detail?.slice(0, 500) ?? null });
-          await this.interruption.interrupt(session, reason);
-        });
-      },
-      get nativeSessionId() {
-        return session.record.nativeSessionId;
-      },
-      // ADR-0061: the session's recorded model (kept current by configure()).
-      get model() {
-        return session.record.model;
-      },
-      ...(this.tools?.bridge ? { permissionBridge: () => this.tools!.bridge!(session.record.id) } : {}),
-      ...(this.tools ? { requestToolPermission: (req: ToolPermissionRequest) => signal.aborted ? Promise.resolve({ behavior: "deny" as const, message: "Session beendet." }) : this.awaitToolPermission(session, req, signal) } : {}),
-    };
+    return createDefaultAdapterContext({
+      session,
+      logger: this.logger,
+      store: this.store,
+      runner: this.runner,
+      tools: this.tools,
+      automaticCompaction: this.automaticCompaction,
+      shuttingDown: () => this.shuttingDown,
+      persist: (record) => this.persist(record),
+      emitEvents: (s, events) => this.emitEvents(s, events),
+      handleEmitFailure: (s, event, err) => this.handleEmitFailure(s, event, err),
+      publishFrame: (s, frame) => this.publishFrame(s, frame),
+      trackPersistentWorker: (s, proc, signal) => this.trackPersistentWorker(s, proc, signal),
+      trackTurn: (s, proc) => this.trackTurn(s, proc),
+      queueLifecycle: (s, signal, work) => this.queueLifecycle(s, signal, work),
+      adapterTurn: (s, state) => this.adapterTurn(s, state),
+      recordActivity: (s, activity, source) => this.activityTracker.record(s, activity, source),
+      emitSystem: (s, kind, payload) => this.emitSystem(s, kind, payload),
+      interruptSession: (s, reason) => this.interruption.interrupt(s, reason),
+      awaitToolPermission: (s, req, signal) => this.awaitToolPermission(s, req, signal),
+    });
   }
 
   /**
