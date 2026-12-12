@@ -310,7 +310,7 @@ function attrappen() {
       appendFile: quelle.deps.appendFile,
       now: quelle.deps.now,
       logger: { info() {}, warn() {}, error() {} },
-      fetch: async (url: string) => ({
+      httpGet: async (url: string) => ({
         status: texte[url] == null ? 404 : 200,
         ok: texte[url] != null,
         text: async () => texte[url] ?? "",
@@ -323,7 +323,7 @@ it("Tracker: Accept-Kopf passt zur Quelle (Strata liefert sonst Prometheus-Text)
   const gesehene: Record<string, string> = {};
   const tracker = createInferenceTracker(
     {
-      fetch: async (url, init) => {
+      httpGet: async (url, init) => {
         gesehene[url] = String((init?.headers as Record<string, string> | undefined)?.accept ?? "");
         return { status: 200, ok: true, text: async () => (url.includes("strata") ? JSON.stringify(strataBody) : llm1) };
       },
@@ -346,7 +346,7 @@ it("Tracker: Halogen holt /health und /cache vom Host, nicht unter /metrics", as
   const a = attrappen();
   const abgefragt: string[] = [];
   const tracker = createInferenceTracker(
-    { ...a.deps, fetch: async (url: string) => { abgefragt.push(url); return a.deps.fetch(url); } },
+    { ...a.deps, httpGet: async (url: string) => { abgefragt.push(url); return a.deps.httpGet(url); } },
     [{ id: "halo", kind: "halogen", url: "http://halo/metrics" }],
   );
   await tracker.tickNow();
@@ -390,7 +390,7 @@ it("Tracker: volle Antwort bleibt gekappt und messbar klein (K5)", async () => {
   }));
   const tracker = createInferenceTracker(
     {
-      fetch: async () => ({ status: 200, ok: true, text: async () => JSON.stringify(voll) }),
+      httpGet: async () => ({ status: 200, ok: true, text: async () => JSON.stringify(voll) }),
       readFile: async () => null,
       appendFile: async () => {},
       now: () => new Date("2026-11-21T12:00:00.000Z"),
@@ -411,7 +411,7 @@ it("Tracker: Raten entstehen erst über den zweiten Poll derselben Quelle", asyn
   const uhr = { ms: Date.parse("2026-11-21T12:00:00.000Z") };
   const tracker = createInferenceTracker(
     {
-      fetch: async (url: string) => ({
+      httpGet: async (url: string) => ({
         status: 200,
         ok: true,
         text: async () => (url === "http://halo/metrics" ? (abrufe++ === 0 ? llm1 : llm2) : "{}"),
