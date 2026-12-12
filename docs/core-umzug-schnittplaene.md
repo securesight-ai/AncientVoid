@@ -435,4 +435,4 @@ npx vitest run --coverage \
 ### Freigabe (P112 M4)
 
 - [x] sessions v2 Schnittplan — freigegeben: 12.12.2026 (Vertretung SiLenTTz wie M0/M1).
-  Wartet: T112.45 (Charakterisierungstests).
+  Wartet: T112.46 (Gruppe E / SessionLaufzeit); Charakterisierung = T112.45 (`p112-characterization-*`).

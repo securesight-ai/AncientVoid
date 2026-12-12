@@ -12,7 +12,7 @@ import { createSessionManager } from "../../../../../apps/hub/test/support/sessi
 import { hubApprovals } from "../../../../../apps/hub/test/support/approvals-hub.ts";
 
 /**
- * EPIC-P101 T101.17: Charakterisierung Warteschlange und Freigabe-Fluss
+ * EPIC-P112 T112.45 (übernommen aus P101 T101.17): Charakterisierung Warteschlange und Freigabe-Fluss
  * (Budget-Top-Up, Tool-Permission; Lücken aus T101.2).
  */
 
@@ -28,9 +28,9 @@ async function waitFor(check: () => boolean | Promise<boolean>, ms = 4000): Prom
 const kinds = async (sessions: SessionManager, id: string) =>
   (await sessions.tail(id, 0)).map((e) => (e.payload as { kind?: string }).kind).filter(Boolean);
 
-describe("T101.17 Charakterisierung — Warteschlange", () => {
+describe("T112.45 Charakterisierung — Warteschlange", () => {
   it("Vormerken hält zurück bis Zugende und sendet streng seriell", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p101-queue-"));
+    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p112-queue-"));
     const steered: SteerInput[] = [];
     const ctxs = new Map<string, AdapterContext>();
     const adapter: Adapter = {
@@ -93,9 +93,9 @@ describe("T101.17 Charakterisierung — Warteschlange", () => {
   });
 });
 
-describe("T101.17 Charakterisierung — Freigabe-Fluss", () => {
+describe("T112.45 Charakterisierung — Freigabe-Fluss", () => {
   it("Budget-Top-Up: pending → decide → applyApprovedBudgetTopUp + Audit im Tail", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p101-budget-"));
+    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p112-budget-"));
     const adapter: Adapter = {
       id: "rec",
       version: "0.0.1",
@@ -155,7 +155,7 @@ describe("T101.17 Charakterisierung — Freigabe-Fluss", () => {
   });
 
   it("Tool-Freigabe: awaitToolPermission (Adapter) + pollToolPermission bis zur Entscheidung", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p101-tool-"));
+    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p112-tool-"));
     let permission: Ack | undefined;
     const adapter: Adapter = {
       id: "asky",

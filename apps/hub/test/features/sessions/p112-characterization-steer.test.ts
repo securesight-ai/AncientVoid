@@ -11,7 +11,7 @@ import type { SessionsService as SessionManager } from "../../../src/features/se
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 /**
- * EPIC-P101 T101.17: Charakterisierung Steuer-Serialisierung —
+ * EPIC-P112 T112.45 (übernommen aus P101 T101.17): Charakterisierung Steuer-Serialisierung —
  * steerQueue, inFlightInputs, Timeout (Lücken aus T101.2).
  */
 
@@ -27,9 +27,9 @@ async function waitFor(check: () => boolean | Promise<boolean>, ms = 4000): Prom
 const kinds = async (sessions: SessionManager, id: string) =>
   (await sessions.tail(id, 0)).map((e) => (e.payload as { kind?: string }).kind).filter(Boolean);
 
-describe("T101.17 Charakterisierung — Steuer-Serialisierung", () => {
+describe("T112.45 Charakterisierung — Steuer-Serialisierung", () => {
   it("steerQueue: zwei parallele Steers einer Session laufen strikt nacheinander", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p101-steerq-"));
+    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p112-steerq-"));
     const order: string[] = [];
     const gates: Array<() => void> = [];
     const adapter: Adapter = {
@@ -89,7 +89,7 @@ describe("T101.17 Charakterisierung — Steuer-Serialisierung", () => {
   });
 
   it("inFlightInputs + Timeout: sichtbares steer_timeout, dieselbe inputId nie zweimal, Late-Reject gibt frei", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p101-inflight-"));
+    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p112-inflight-"));
     const steered: string[] = [];
     const gates: Array<(ack: Ack) => void> = [];
     const adapter: Adapter = {

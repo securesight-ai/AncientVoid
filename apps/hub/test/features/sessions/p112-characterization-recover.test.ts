@@ -18,7 +18,7 @@ import type { SessionsService as SessionManager } from "../../../src/features/se
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 
 /**
- * EPIC-P101 T101.17: Charakterisierung Stop vs. Native-Binding und
+ * EPIC-P112 T112.45 (übernommen aus P101 T101.17): Charakterisierung Stop vs. Native-Binding und
  * recoverAll mit überlebendem Worker (Lücken aus T101.2).
  */
 
@@ -89,9 +89,9 @@ function survivingRunner(): WorkerRunner & { alive: Map<string, WorkerProcess>; 
   };
 }
 
-describe("T101.17 Charakterisierung — Stop vs. Native-Binding", () => {
+describe("T112.45 Charakterisierung — Stop vs. Native-Binding", () => {
   it("stop behält nativeSessionId; repair verwirft die tote Bindung sichtbar und startet ohne sie", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p101-native-"));
+    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p112-native-"));
     let phase: "live" | "repair" = "live";
     const resumes: Array<string | undefined> = [];
     const adapter: Adapter = {
@@ -152,9 +152,9 @@ describe("T101.17 Charakterisierung — Stop vs. Native-Binding", () => {
   });
 });
 
-describe("T101.17 Charakterisierung — recoverAll mit überlebendem Worker", () => {
+describe("T112.45 Charakterisierung — recoverAll mit überlebendem Worker", () => {
   it("Adoption hält die Session steuerbar und schützt den Worker vor reapOrphans", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p101-survive-"));
+    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p112-survive-"));
     const file = join(dir, "hub.db");
     const runner = survivingRunner();
     const makeAdapter = (): Adapter => ({
@@ -222,7 +222,7 @@ describe("T101.17 Charakterisierung — recoverAll mit überlebendem Worker", ()
   });
 
   it("ohne Adoption: working → interrupted/uncontrolled, Worker wird geerntet", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p101-nosurvive-"));
+    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p112-nosurvive-"));
     const file = join(dir, "hub.db");
     const runner = survivingRunner();
     const makeAdapter = (adopt: boolean): Adapter => ({
