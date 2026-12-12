@@ -30,4 +30,6 @@ export interface GraphIo {
   readFile(absPath: string): Promise<string>;
   readdir(absPath: string): Promise<readonly GraphDirent[]>;
   statSize(absPath: string): Promise<number>;
+  /** Kanonischer Pfad für Trust-Schlüssel (P112 T112.20: presentation ohne node:fs). */
+  realpath(absPath: string): Promise<string>;
 }

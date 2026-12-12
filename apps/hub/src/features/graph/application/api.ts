@@ -18,4 +18,6 @@ export interface GraphApi {
     paths: readonly string[],
     opts: { trusted: boolean; tsc?: TscProvider },
   ): Promise<{ sources: GraphDiagSource[]; byFile: GraphDiagFile[] }>;
+  /** Trust-Schlüssel: realpath, sonst Eingabe (I/O hinter GraphIo). */
+  canonicalPath(path: string): Promise<string>;
 }

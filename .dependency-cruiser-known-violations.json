@@ -2317,20 +2317,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/graph/presentation/graph.routes.ts",
-    "to": "fs/promises",
-    "unresolvedTo": "fs/promises",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/hub/src/features/media/presentation/media.routes.ts",
     "to": "fs",
     "unresolvedTo": "fs",
