@@ -435,4 +435,4 @@ npx vitest run --coverage \
 ### Freigabe (P112 M4)
 
 - [x] sessions v2 Schnittplan — freigegeben: 12.12.2026 (Vertretung SiLenTTz wie M0/M1).
-  Wartet: T112.50 (Gruppe L); T112.49 = workplace/main-sync/mirror.
+  Wartet: T112.51 (Gruppe S); T112.50 = start/archive/adapter-context (Resume/Handover Nachzug).
