@@ -1,11 +1,8 @@
-import { execFile } from "node:child_process";
-import { readFile, realpath, stat } from "node:fs/promises";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
-import { promisify } from "node:util";
 import type { Diagnostic, DiagnosticsResult } from "@ancientvoid/contracts";
-import type { CodeProbePort } from "./ports.ts";
+import { diagnosticsIo } from "./io-defaults.ts";
+import type { CodeProbePort, DiagnosticsIo } from "./ports.ts";
 
-const run = promisify(execFile);
 const MAX_DIAGS = 500;
 const JSON_MAX_BYTES = 8 * 1024 * 1024;
 const PY_MAX_BYTES = 5 * 1024 * 1024;
@@ -15,6 +12,8 @@ const TS_EXT = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".
 export interface DiagnosticsOptions {
   /** Ob der Mensch dieses Projekt für Prüfer freigegeben hat, die Projektcode starten (tsc aus node_modules). */
   trusted: boolean;
+  /** Datei-/Prozess-I/O — Default aus Feature-Tür. */
+  io?: DiagnosticsIo;
 }
 
 const base = (path: string, revision: string, language: string, started: number): Pick<DiagnosticsResult, "path" | "revision" | "language" | "checkedAt" | "durationMs" | "otherFiles" | "truncated"> => ({
@@ -46,9 +45,13 @@ export function codepointToUtf16Column(lineText: string, codepointColumn: number
   return units + 1;
 }
 
-async function jsonDiagnostics(real: string, size: number): Promise<{ diagnostics: Diagnostic[]; ok: boolean } | "too_large"> {
+function ioOf(opts: DiagnosticsOptions): DiagnosticsIo {
+  return opts.io ?? diagnosticsIo();
+}
+
+async function jsonDiagnostics(io: DiagnosticsIo, real: string, size: number): Promise<{ diagnostics: Diagnostic[]; ok: boolean } | "too_large"> {
   if (size > JSON_MAX_BYTES) return "too_large";
-  const text = (await readFile(real, "utf8")).replace(/^\uFEFF/, "");
+  const text = (await io.readFileUtf8(real)).replace(/^\uFEFF/, "");
   try {
     JSON.parse(text);
     return { diagnostics: [], ok: true };
@@ -73,18 +76,18 @@ const PY_AST = [
   "    print(json.dumps({'ok': False, 'line': 1, 'offset': 1, 'msg': str(e)}))",
 ].join("\n");
 
-async function pythonDiagnostics(real: string, size: number): Promise<{ diagnostics: Diagnostic[]; ok: boolean } | "too_large" | { failed: string }> {
+async function pythonDiagnostics(io: DiagnosticsIo, real: string, size: number): Promise<{ diagnostics: Diagnostic[]; ok: boolean } | "too_large" | { failed: string }> {
   if (size > PY_MAX_BYTES) return "too_large";
   let out: string;
   try {
     // -I: isolierter Modus (kein Projekt-sys.path, keine Umgebung); nur ast.parse — es wird nichts importiert oder ausgeführt.
-    out = (await run("python3", ["-I", "-c", PY_AST, real], { timeout: 20_000, maxBuffer: 1024 * 1024 })).stdout;
+    out = (await io.execFile("python3", ["-I", "-c", PY_AST, real], { timeout: 20_000, maxBuffer: 1024 * 1024 })).stdout;
   } catch (err) {
     return { failed: `python3 nicht ausführbar: ${err instanceof Error ? err.message.split("\n")[0] : String(err)}` };
   }
   const res = JSON.parse(out) as { ok: boolean; line?: number; offset?: number; msg?: string };
   if (res.ok) return { diagnostics: [], ok: true };
-  const lines = (await readFile(real, "utf8").catch(() => "")).split("\n");
+  const lines = (await io.readFileUtf8(real).catch(() => "")).split("\n");
   const lineText = (lines[(res.line ?? 1) - 1] ?? "").replace(/\r$/, "");
   return {
     ok: false,
@@ -92,11 +95,11 @@ async function pythonDiagnostics(real: string, size: number): Promise<{ diagnost
   };
 }
 
-async function findUp(from: string, root: string, rel: string): Promise<string | null> {
+async function findUp(io: DiagnosticsIo, from: string, root: string, rel: string): Promise<string | null> {
   let dir = from;
   for (;;) {
     const candidate = join(dir, rel);
-    if (await stat(candidate).then(() => true, () => false)) return candidate;
+    if (await io.exists(candidate)) return candidate;
     if (dir === root || dirname(dir) === dir) return null;
     dir = dirname(dir);
   }
@@ -138,12 +141,12 @@ function parseTsc(output: string, cwd: string, realRoot: string): { all: Diagnos
   return { all, files };
 }
 
-async function tscDiagnostics(root: string, realFile: string, relPath: string, opts: DiagnosticsOptions): Promise<Partial<DiagnosticsResult> & { state: DiagnosticsResult["state"] }> {
-  const realRoot = await realpath(root);
+async function tscDiagnostics(io: DiagnosticsIo, root: string, realFile: string, relPath: string, opts: DiagnosticsOptions): Promise<Partial<DiagnosticsResult> & { state: DiagnosticsResult["state"] }> {
+  const realRoot = await io.realpath(root);
   const dir = dirname(realFile);
-  const tsconfig = await findUp(dir, realRoot, "tsconfig.json");
+  const tsconfig = await findUp(io, dir, realRoot, "tsconfig.json");
   if (!tsconfig) return { state: "not_configured", detail: "Kein tsconfig.json im Projekt — AncientVoid rät keine Compiler-Optionen." };
-  const bin = await findUp(dirname(tsconfig), realRoot, join("node_modules", ".bin", "tsc"));
+  const bin = await findUp(io, dirname(tsconfig), realRoot, join("node_modules", ".bin", "tsc"));
   if (!bin) return { state: "not_configured", detail: "Das Projekt hat kein lokales TypeScript (node_modules/.bin/tsc); AncientVoid installiert nichts nach." };
   if (!opts.trusted) return { state: "untrusted", provider: "tsc (Projekt)", scope: "types", detail: "Projekt nicht freigegeben: tsc stammt aus dem Projekt und wird erst nach ausdrücklicher Freigabe gestartet." };
   const cwd = dirname(tsconfig);
@@ -152,7 +155,7 @@ async function tscDiagnostics(root: string, realFile: string, relPath: string, o
     let stdout = "";
     let timedOut = false;
     try {
-      stdout = (await run(bin, ["--noEmit", "--pretty", "false", "--listFiles", "-p", tsconfig], {
+      stdout = (await io.execFile(bin, ["--noEmit", "--pretty", "false", "--listFiles", "-p", tsconfig], {
         cwd,
         timeout: TSC_TIMEOUT_MS,
         maxBuffer: 64 * 1024 * 1024,
@@ -188,13 +191,15 @@ async function tscDiagnostics(root: string, realFile: string, relPath: string, o
 
 /** EPIC-P48 (ADR-0062 §4): tsc einmal pro tsconfig für den ganzen Graph —
  * gleiche Regeln wie tscDiagnostics (nur projekteigenes Binary, Trust-Gate,
- * Lock pro tsconfig), aber Meldungen aller Dateien statt einer. */
+ * Lock pro tsconfig), aber Meldungen aller Dateien statt einer.
+ * EPIC-P112 T112.43: Prozess-/Datei-I/O hinter DiagnosticsIo. */
 export async function tscProjectDiagnostics(
   root: string,
   tsconfigs: readonly string[],
   opts: DiagnosticsOptions,
 ): Promise<{ source: { name: string; state: "ok" | "errors" | "not_configured" | "untrusted" | "timeout" | "failed"; detail: string | null }; diagnostics: Diagnostic[] }> {
-  const realRoot = await realpath(root);
+  const io = ioOf(opts);
+  const realRoot = await io.realpath(root);
   const all: Diagnostic[] = [];
   const notes: string[] = [];
   let anyErrors = false;
@@ -203,7 +208,7 @@ export async function tscProjectDiagnostics(
   let sawFailure = false;
   for (const rel of tsconfigs) {
     const abs = resolve(realRoot, rel);
-    const bin = await findUp(dirname(abs), realRoot, join("node_modules", ".bin", "tsc"));
+    const bin = await findUp(io, dirname(abs), realRoot, join("node_modules", ".bin", "tsc"));
     if (!bin) {
       notes.push(`Kein lokales TypeScript für ${rel}`);
       continue;
@@ -218,7 +223,7 @@ export async function tscProjectDiagnostics(
       let stdout = "";
       let timedOut = false;
       try {
-        stdout = (await run(bin, ["--noEmit", "--pretty", "false", "-p", abs], {
+        stdout = (await io.execFile(bin, ["--noEmit", "--pretty", "false", "-p", abs], {
           cwd,
           timeout: TSC_TIMEOUT_MS,
           maxBuffer: 64 * 1024 * 1024,
@@ -263,6 +268,7 @@ export async function tscProjectDiagnostics(
 /**
  * Prüft eine Datei mit dem passenden Provider. Es gibt nur ehrliche Zustände: `ok` heißt „Provider vollständig
  * gelaufen, keine Fehler“ — fehlt ein Provider, ist es `not_configured`, nie „0 Fehler“.
+ * EPIC-P112 T112.43: Prozess-/Datei-I/O hinter DiagnosticsIo (kein node:fs/child_process hier).
  */
 export async function runDiagnostics(
   code: CodeProbePort,
@@ -271,6 +277,7 @@ export async function runDiagnostics(
   opts: DiagnosticsOptions,
 ): Promise<DiagnosticsResult | null> {
   const started = Date.now();
+  const io = ioOf(opts);
   const file = await code.resolveFile(root, path);
   if (!file) return null;
   const ext = extname(file.rel).toLowerCase();
@@ -286,12 +293,12 @@ export async function runDiagnostics(
   const withPath = (ds: Diagnostic[]) => ds.map((d) => ({ ...d, path: file.rel }));
 
   if (ext === ".json" || ext === ".ipynb") {
-    const res = await jsonDiagnostics(file.real, file.size);
+    const res = await jsonDiagnostics(io, file.real, file.size);
     if (res === "too_large") return common({ state: "too_large", provider: "JSON.parse", scope: "syntax", detail: `Größer als ${JSON_MAX_BYTES / 1024 / 1024} MiB — nicht geprüft.` });
     return common({ state: res.ok ? "ok" : "errors", provider: "JSON.parse", scope: "syntax", diagnostics: withPath(res.diagnostics) });
   }
   if (ext === ".py") {
-    const res = await pythonDiagnostics(file.real, file.size);
+    const res = await pythonDiagnostics(io, file.real, file.size);
     if (res === "too_large") return common({ state: "too_large", provider: "Python ast", scope: "syntax", detail: `Größer als ${PY_MAX_BYTES / 1024 / 1024} MiB — nicht geprüft.` });
     if ("failed" in res) return common({ state: "failed", provider: "Python ast", scope: "syntax", detail: res.failed });
     return common({
@@ -303,7 +310,7 @@ export async function runDiagnostics(
     });
   }
   if (TS_EXT.has(ext)) {
-    const res = await tscDiagnostics(root, file.real, file.rel, opts);
+    const res = await tscDiagnostics(io, root, file.real, file.rel, opts);
     return common(res);
   }
   return common({ state: "not_configured", detail: `Für ${language === "text" ? "diesen Dateityp" : language} ist keine Diagnose eingerichtet — Syntaxfarben sind keine Fehlerprüfung.` });
