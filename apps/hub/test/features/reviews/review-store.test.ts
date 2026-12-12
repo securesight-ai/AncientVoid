@@ -3,11 +3,13 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { REVIEW_NOTE_MAX_CHARS } from "@ancientvoid/contracts";
+import "../../../src/features/reviews/index.ts";
 import { ReviewStore } from "../../../src/features/reviews/application/review-store.ts";
 import { composeFeedbackPrompt, composeFeedbackPackage, promptNeedsAttachment } from "../../../src/features/reviews/application/prompt.ts";
 import type { CreateReviewNoteInput, ReviewNote } from "@ancientvoid/contracts";
 
-/** EPIC-P36 T36.2: Notizspeicher mit Journal/Snapshot-Recovery (K7) und Statusfaltung. */
+/** EPIC-P36 T36.2: Notizspeicher mit Journal/Snapshot-Recovery (K7) und Statusfaltung.
+ * EPIC-P112 T112.30: I/O hinter ReviewsIo — Tür setzt Defaults. */
 
 let root: string;
 
