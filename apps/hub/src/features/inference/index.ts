@@ -2,6 +2,7 @@
  * EPIC-P106 T106.51 — Feature `inference` (ADR-0146): Token-Tempo, Pfortenlage und die manuelle
  * Modell-Anbindung. Früher `packages/core/src/modules/inference`; die Exporte dort sind weg.
  * Nach außen geht die Fabrik und die Typen; Tracker und Pforte baut `composition/inference.ts`.
+ * EPIC-P112 T112.58: Deps-Felder in der Fabrik gelesen (N10/D4b).
  */
 import type { FastifyInstance } from "fastify";
 import type { InferenceGateView, InferenceKeyReader, InferenceSettings, InferenceSources } from "./application/ports.ts";
@@ -25,9 +26,14 @@ export interface InferenceFeature {
 }
 
 export function createInferenceFeature(deps: InferenceDeps): InferenceFeature {
+  const tracker = deps.tracker;
+  const settings = deps.settings;
+  const pforte = deps.pforte;
+  const fetchImpl = deps.fetch;
+  const readKey = deps.readKey;
   return {
     registerRoutes(app) {
-      registerInferenceRoutes(app, deps);
+      registerInferenceRoutes(app, { tracker, settings, pforte, fetch: fetchImpl, readKey });
     },
   };
 }

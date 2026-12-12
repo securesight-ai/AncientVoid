@@ -20,7 +20,11 @@ interface LoopsWiring {
 }
 
 export async function wireLoops(deps: LoopsWiring): Promise<LoopRegistry> {
-  const feature = createLoopsFeature({ agentsSource: deps.harness, resolveModule: resolveAdapterModule, stateDir: deps.stateDir });
+  const resolveModule = async (module: string, configPath: string): Promise<unknown> => {
+    const spec = await resolveAdapterModule(module, configPath);
+    return import(spec);
+  };
+  const feature = createLoopsFeature({ agentsSource: deps.harness, resolveModule, stateDir: deps.stateDir });
   const loops = feature.registry;
   for (const error of await feature.load(deps.registrations, deps.configPath)) deps.log("loop not loaded", { error });
   // EPIC-P19: Jeder geladene Connector wird als interner Adapter `loop:<id>` registriert.

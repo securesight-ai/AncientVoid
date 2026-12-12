@@ -11,11 +11,18 @@ export async function loadLoops(registry: LoopRegistry, registrations: readonly 
   for (const reg of registrations) {
     if (!reg.enabled) continue;
     try {
-      const spec = await resolveModule(reg.module, configPath);
-      const mod = await import(/* @vite-ignore */ spec);
-      const factory = isValidLoopFactory(mod) ? mod : isValidLoopFactory(mod.default) ? mod.default : null;
-      if (!factory) throw new Error(`Modul „${reg.module}“ exportiert createLoopConnector(config?) nicht`);
-      const connector = factory.createLoopConnector(reg.config);
+      const mod = await resolveModule(reg.module, configPath);
+      const candidate = isValidLoopFactory(mod)
+        ? mod
+        : isValidLoopFactory((mod as { default?: unknown }).default)
+          ? (mod as { default: unknown }).default
+          : null;
+      if (!candidate || !isValidLoopFactory(candidate)) {
+        throw new Error(`Modul „${reg.module}“ exportiert createLoopConnector(config?) nicht`);
+      }
+      const connector = candidate.createLoopConnector(
+        reg.config as Readonly<Record<string, unknown>> | undefined,
+      );
       if (connector.id !== reg.id) throw new Error(`Connector meldet die Id „${connector.id}“, konfiguriert ist „${reg.id}“`);
       registry.register(connector);
     } catch (err) {

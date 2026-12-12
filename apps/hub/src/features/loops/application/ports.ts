@@ -3,8 +3,11 @@ import type { Adapter } from "@ancientvoid/contracts";
 // Spiegel der Plattform-Formen (ADR-0146): das Feature importiert nicht nach `core`,
 // die Komposition reicht Resolver und Adapter durch dieselben Formen.
 
-/** Der Modulauflöser der Plattform (config.ts) in Hafen-Form. */
-export type LoopModuleResolver = (module: string, configPath: string) => Promise<string>;
+/**
+ * Lädt ein Loop-Modul (Spec → Instantiierung). Der dynamische `import()` liegt in
+ * composition/ (import-nur-literal gilt nur in features/).
+ */
+export type LoopModuleResolver = (module: string, configPath: string) => Promise<unknown>;
 
 /** Ein `loops[]`-Eintrag der Konfiguration in Hafen-Form. */
 export interface LoopRegistrationInput {

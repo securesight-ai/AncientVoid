@@ -60,8 +60,8 @@ const MEASURE = `(() => {
 interface Measure { overflow: number; wide: string[]; small: string[]; overlaps: string[] }
 
 async function defaultLauncher(): Promise<BrowserLauncher> {
-  const name = "playwright"; // dynamisch: Playwright ist Entwicklungsabhängigkeit, kein Laufzeit-Muss
-  const mod = (await import(name)) as { chromium?: BrowserLauncher };
+  // Literales import(): Playwright ist Entwicklungsabhängigkeit, kein Laufzeit-Muss (import-nur-literal).
+  const mod = (await import("playwright")) as { chromium?: BrowserLauncher };
   if (!mod.chromium) throw new Error("playwright ohne chromium");
   return mod.chromium;
 }

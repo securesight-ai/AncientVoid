@@ -2,6 +2,7 @@
  * EPIC-P112 T112.37 — öffentliche Tür von aimetrics (D4 / N9).
  * Ordnername `aimetrics` → Fabrik `createAimetricsFeature` (check:architektur).
  * Sampler, Peers und Peer-Abruf kommen aus der Composition.
+ * EPIC-P112 T112.58: Deps-Felder in der Fabrik gelesen (N10/D4b).
  */
 import type { FastifyInstance } from "fastify";
 import type { AiMetricsPeers, PeerReportFetcher } from "./application/ports.ts";
@@ -24,11 +25,17 @@ export interface AimetricsFeature {
 
 /** D4: genau ein Parameter. */
 export function createAimetricsFeature(deps: AimetricsDeps): AimetricsFeature {
-  const report = () => aiMetricsReport(deps);
+  const sampler = deps.sampler;
+  const mergePeers = deps.mergePeers;
+  const peers = deps.peers;
+  const fetchPeerReport = deps.fetchPeerReport;
+  const selfLabel = deps.selfLabel;
+  const now = deps.now;
+  const report = () =>
+    aiMetricsReport({ sampler, mergePeers, peers, fetchPeerReport, selfLabel, now });
   return {
     registerRoutes(app) {
       registerAiMetricsRoutes(app, report);
     },
   };
 }
-
