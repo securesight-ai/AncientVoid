@@ -3,6 +3,5 @@
  */
 export {
   createSessionsService,
-  SessionsService,
   type SessionsService as SessionsApi,
 } from "./sessions-service.ts";

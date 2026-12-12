@@ -15,7 +15,6 @@ import type {
 } from "@ancientvoid/contracts";
 import type { LiveSession } from "../domain/session-state.ts";
 import type {
-  MainSyncKandidat,
   WorktreeBasis,
   Workplace,
   WorkspaceLaufzeit,
@@ -216,5 +215,3 @@ export class SessionWorkspaceGroup {
     });
   }
 }
-
-export type { MainSyncKandidat };
