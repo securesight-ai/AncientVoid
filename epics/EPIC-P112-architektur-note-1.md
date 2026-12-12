@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — M0–M4 freigegeben; N8=0; Stufe B bei T112.52 sessions Gruppe H · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** offen — M0–M4 freigegeben; N8=0; Stufe B bei T112.53 fabric domain · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -484,6 +484,7 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 12.12.2026 | T112.48 abgehakt (#1137 @69063c4a); T112.49 Gruppe W (workplace/main-sync/mirror) |
 | 12.12.2026 | T112.49 abgehakt (#1138 @e9487b8a); T112.50 Gruppe L (start/archive/adapter-context) |
 | 12.12.2026 | T112.50 abgehakt (#1139 @384c7b7e); T112.51 Gruppe S (steer/queue-flow) |
+| 12.12.2026 | T112.51 abgehakt (#1140 @75d1f86e); T112.52 PR #1141; T112.53 fabric domain |
 
 ## 4. Aufgaben
 
@@ -610,12 +611,12 @@ Die Kennzahl N6 für sessions prüft erst T112.52.
 - [x] **T112.48** sessions Gruppen F und A. · Messung=K1,K7,K8 → AC-P112-5 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1137 @69063c4ad04dfecbdb74bdba074fab6066b11f6f
 - [x] **T112.49** sessions Gruppe W. · Messung=K7,K8 → AC-P112-5 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1138 @e9487b8a7e2eb36b1b095f97dd9c86cd35c35ce4
 - [x] **T112.50** sessions Gruppe L und `infrastructure/adapter-context.ts`. · Messung=K7,K8 → AC-P112-5 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1139 @384c7b7e24e3ae359f7ac676498b873ee3657bff
-- [ ] **T112.51** sessions Gruppe S. · Messung=K2,K7,K8 → AC-P112-5 — Ist: `session-steer.ts`/`session-queue-flow.ts` ohne extends; lifecycle-steer ~76; Halt ~433 (H-Rest); Messlauf `docs/messlauf/2026-12-12-p112-t51-k2-k7-k8.md`; Checkbox/`Beleg:` mit T112.51-PR
-- [ ] **T112.52** sessions Gruppe H; Fassade als Objekt in `application/api.ts`; die sechs Kettendateien sind gelöscht; keine sessions-Datei über 400 Zeilen (auch `presentation/routes.ts`, 523 Z.). · Metrik=N7 · Metrik=N6:hub/sessions · Metrik=N11:hub/sessions · Messung=K1,K2,K7,K8 → AC-P112-5
+- [x] **T112.51** sessions Gruppe S. · Messung=K2,K7,K8 → AC-P112-5 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1140 @75d1f86e491bb4e317f391e0e7fd2937142d0f3e
+- [ ] **T112.52** sessions Gruppe H; Fassade als Objekt in `application/api.ts`; die sechs Kettendateien sind gelöscht; keine sessions-Datei über 400 Zeilen (auch `presentation/routes.ts`, 523 Z.). · Metrik=N7 · Metrik=N6:hub/sessions · Metrik=N11:hub/sessions · Messung=K1,K2,K7,K8 → AC-P112-5 — PR https://github.com/securesight-ai/AncientVoid/pull/1141 (verify läuft)
 
 **fabric, Rest und Abschluss:**
 
-- [ ] **T112.53** `fabric` domain unter die Grenze: `plan-patch-validator.ts` 609, `project-runtime.ts` 431 Z. → AC-P112-4
+- [ ] **T112.53** `fabric` domain unter die Grenze: `plan-patch-validator.ts` 609, `project-runtime.ts` 431 Z. → AC-P112-4 — Ist: `project-record.ts` + Runtime ≤400; PlanPatch in types/helpers/apply/validator ≤400; Domain-Ausnahmen weg; Checkbox/`Beleg:` mit T112.53-PR
 - [ ] **T112.54** `fabric` application unter die Grenze: `entire-adapter.ts` 745, `harness-hooks.ts` 545, `integration-controller.ts` 413 Z. → AC-P112-4
 - [ ] **T112.55** `fabric` infrastructure unter die Grenze: `isolation-spike.ts` 448, `fingerprint-registry.ts` 438, `harness-emission-fs.ts` 436 Z.; danach hat fabric keine Größen-Ausnahme mehr. · Metrik=N11:hub/fabric → AC-P112-4
 - [ ] **T112.56** `forge`: 1 presentation (nur ESLint: `forge-service.ts`). · Metrik=N16:hub/forge → AC-P112-4
