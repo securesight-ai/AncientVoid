@@ -1,10 +1,11 @@
-# Schnittpläne für die großen core-Module (EPIC-P106, M4)
+# Schnittpläne für die großen core-Module (EPIC-P106, M4; EPIC-P112 sessions v2)
 
 > **Abgeschlossen (11.12.2026):** Der Umzug aus `packages/core` ist durch — das Paket und `composition/legacy.ts` sind gelöscht (EPIC-P106, T106.67). Dieser Text bleibt als Rezept und Verlauf; neue Features legt `docs/howto-feature-anlegen.md` an.
+> **Nachtrag (12.12.2026):** Abschnitt [sessions v2](#sessions-v2-epic-p112-t11244) (EPIC-P112 T112.44 / M4).
 
 **Art:** referenz
 
-Jeder Abschnitt ist ein Vorschlag, den ein Mensch freigibt (M4); erst dann zieht das Modul um.
+Jeder Abschnitt ist ein Vorschlag, den ein Mensch freigibt (P106-M4 bzw. P112-M4); erst dann zieht das Modul um.
 
 Für Module über 1.500 Zeilen legt [EPIC-P106](../epics/EPIC-P106-backend-umzug-aus-core.md)
 vor dem Umzug einen Schnittplan fest (AC-P106-11): jede Datei mit Zielschicht und
@@ -338,3 +339,100 @@ zugeordnet. Auflagen stehen am Modul.
   `DarkFactory` braucht den `testChanges`-Eintrag aus BUG-0369.
 - [x] sessions — T106.60, in fünf PRs. Die oben genannte Abweichung von 40 Testdateien gilt
   nicht mehr: Am 09.12.2026 weicht keine eingefrorene sessions-Testdatei vom Snapshot ab.
+
+## sessions v2 (EPIC-P112 T112.44)
+
+Zerlegung der Vererbungskette nach [EPIC-P112 §3.6](../epics/EPIC-P112-architektur-note-1.md#36-sessions-zerlegen)
+in Use-Case-Gruppen ohne `extends`. Stand der Kette (12.12.2026):
+`SessionRuntime` → `SessionWorkspaceBase` → `SessionLifecycleOpen` →
+`SessionLifecycleSteer` → `SessionLifecycleHalt` → `SessionsService`
+(Dateien unter `apps/hub/src/features/sessions/application/`).
+
+**Bauordnung** (Composition `composition/sessions.ts`): E → Q → F → A → W → L → S → H →
+infrastructure. Gruppen importieren einander nicht; nur `ports.ts`, `domain/` und
+`session-laufzeit.ts`. Rückwege: `SessionSignale` (ADR-0146 D5), keine nachträglichen Callbacks.
+
+### Methoden → Gruppe
+
+Skript `scripts/sessions-gruppen-graph.mjs` hält die Map (§3.6 + Fassaden-Aliase) und liest
+die sechs Ketten-Dateien. Gemessen: **171** Methoden, **0** unmapped.
+
+| Gr. | n | Methoden (Kette) |
+|---|--:|---|
+| E | 19 | appendCold, dispatchDigest, emitEvents, emitMainSyncBaseEvent, emitSystem, handleEmitFailure, notifications, onNotification, persist, publishFrame, pushHubNotification, pushNotification, recordHubEvents, recordNotifications, setStatus, snapshotOf, storeNotification, subscribe, subscribeFrames |
+| Q | 23 | backfillTurnMetrics, discover, evaluation, get, getAdapterUsage, hasLiveWorker, list, listEvaluations, openActivities, readBlob, recordEvaluation, recordTurnMetrics, require, runEstimate, sessionCounts, sessionOrigin, tail, toDiscovered, tokenTotals, turnMetrics, turnMetricsSummary, workdirOf, writeBlobRef |
+| F | 17 | answerToolQuestion, applyApproved, applyApprovedBudgetTopUp, applyApprovedSteer, applyBudgetTopUp, awaitToolPermission, createToolPermissions, dropOrphanedTools, healWaitingApproval, operation, pollToolPermission, recordApprovalDecision, requestAgentAction, requestBudgetTopUp, requestToolPermission, secretHold, withAccessHint |
+| A | 6 | collectArtifactsAfterTurn, maybeTitleWithModel, noteArtifactSignal, requestFocusTitle, saveArtifact, suggestFocus |
+| W | 29 | applyToProject, claimDirectCheckout, createMirror, ensureWorkdir, failWorkspace, gateWorkspace, holdsCheckout, lastMainSyncAt, mainSyncApplyImpl, mainSyncCandidates, mainSyncCheck, mainSyncSessionWaiting, mainSyncSettingsFor, mainSyncTargets, refreshMirror, refreshMirrorImpl, reprepareWorkspace, resolveWorkplace, resolveWorkspaceSetup, retryWorkspaceSetup, runWorkspaceSetup, teardownWorkspaceOnce, tidyWorktree, workplacePreview, workplaceStatus, workspaceBlocked, workspaceServiceImpl, workspaceServiceLogs, workspaceStatus |
+| L | 34 | adapterTurn, archive, archiveImpl, archiveNow, automaticResume, continueStopped, create, createImpl, delete, deleteImpl, deleteNow, emitPrompt, handover, handoverDraft, launchAdapter, openStopped, promptWithSkill, purgeSessionFiles, purgeSessionSidecars, queueLifecycle, repair, repairImpl, repairNow, resume, resumeImpl, resumeNow, setArchived, setArchivedImpl, setAutoResumeOnLimit, setAutoResumeOnLimitImpl, setMetaImpl, trackPersistentWorker, trackTurn, withAttachments |
+| S | 31 | activity, canDrain, chainWork, commitSteer, commitSteerMeta, configure, deliverQueued, drainNext, drainSlot, editQueuedImpl, endActivity, gebeInferenzFrei, hasSeenInput, inferenzEndpoint, inferenzVoll, inputInFlight, queued, queuedImpl, registerActivity, releaseInFlight, reserviereInferenz, scheduleDrain, scheduleInterruption, sendQueuedNow, sendQueuedNowImpl, steer, steerImpl, steerNow, submitAndWait, unqueue, unqueueImpl |
+| H | 10 | park, parkFor, parkImpl, recoverAll, recoverAllImpl, runHeartbeat, runHeartbeatImpl, shutdownImpl, stop, stopImpl |
+| infra | 2 | defaultMakeContext, makeContext |
+
+Aliase in der Map, heute dünne Fassade/`Impl`-Paare (u. a. `setMeta`/`mainSyncApply`/
+`workspaceService`/`editQueued`/`shutdown`/`bindWorker`): gleiche Zielgruppe; fehlen sie in
+der Kette als eigener Rumpf, zählt das Skript sie nicht doppelt.
+
+### Aufrufgraph
+
+Erzeugt mit `node scripts/sessions-gruppen-graph.mjs` (optional `--json`). Test:
+`scripts/sessions-gruppen-graph.test.mjs`. **39** Gruppe→Gruppe-Kanten; Mermaid im Skript-Output.
+
+Schwerpunkte (Aufrufzahl): L→E 46, H→E 29, S→E 28, W→E 25 — E ist die gemeinsame Senke
+(injiziert in Bauordnung).
+
+```mermaid
+flowchart LR
+  E["E"] --> A & F & L & Q & S
+  Q --> E & L
+  F --> E & W
+  A --> E & L & Q & S
+  W --> E & L & Q
+  L --> E & F & H & Q & S & W & I[infrastructure]
+  S --> E & F & H & L & Q & W & I
+  H --> E & F & Q & S & W & I
+  I --> E & F & L
+```
+
+### Zyklen und Lösung
+
+Jeder 2-Zyklus: **spätere→frühere** Gruppe = Funktionsübergabe in Bauordnung;
+**frühere→spätere** = `SessionSignale`. Längere Zyklen (≤4) sind Kombinationen derselben
+Kanten — gleiche Regel, keine Extra-Lösung.
+
+| Zyklus | Lösung |
+|---|---|
+| A↔E | Bauordnung: emit*/persist an A; Signale: Artefakt/Titel nach Events |
+| E↔F | Bauordnung: emit/status an F; Signale: Tool-/Freigabe-Hooks aus Events |
+| E↔L | Bauordnung: E an L; Signale: selten E→L (Lifecycle-Nachlauf) |
+| E↔Q | Bauordnung: E an Q; Signale: Q-Nachzug aus Events |
+| E↔S | Bauordnung: E an S; Signale: Steuer-Nachlauf aus Events |
+| H↔S | Bauordnung: S-Fns an H wo nötig; Signale: Halt/Heartbeat → Queue |
+| L↔Q | Bauordnung: Q an L; Signale: Q→L nur Ausnahme |
+| L↔S | Bauordnung: wechselseitig injizieren nach Bedarf; Signale für Drain/Steer-Rückweg |
+| L↔W | Bauordnung: W an L; Signale: Workspace-Events zurück |
+| L↔infrastructure | Bauordnung: makeContext an L; Signale: Context→Lifecycle |
+
+### Coverage-Ausgangswert (12.12.2026)
+
+Vollständiger `vitest --coverage`-Lauf über die sessions-Suite ist für den Schnittplan zu
+teuer (viele Integrationstests). Proxy-Ausgangswert:
+
+| Maß | Wert |
+|---|---|
+| Dateien `features/sessions/application/*.ts` | 29 |
+| LOC (Summe) | 6 591 |
+| Ketten-Methoden (Skript) | 171 |
+
+Coverage-Befehl (wenn gemessen):
+
+```bash
+npx vitest run --coverage \
+  apps/hub/test/features/sessions \
+  --coverage.include='apps/hub/src/features/sessions/application/**'
+```
+
+### Freigabe (P112 M4)
+
+- [x] sessions v2 Schnittplan — freigegeben: 12.12.2026 (Vertretung SiLenTTz wie M0/M1).
+  Wartet: T112.45 (Charakterisierungstests).

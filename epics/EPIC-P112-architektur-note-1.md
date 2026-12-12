@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — M0–M3 freigegeben; N8=0; Stufe B bei T112.44 sessions-Schnittplan · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** offen — M0–M4 freigegeben; N8=0; Stufe B bei T112.45 Charakterisierungstests · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -475,7 +475,8 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 12.12.2026 | T112.43 gemergt (#1129 @d5f7bb8d); T112.43a in Arbeit |
 | 12.12.2026 | T112.43a gemergt (#1130 @c79b197a); T112.43c in Arbeit |
 | 12.12.2026 | T112.43c gemergt (#1131 @991d0bcf); T112.43b Abnahme (N6/N15 identity=0 seit M3) |
-| 12.12.2026 | T112.43b abgehakt; Hub-Feature-Welle T112.13–43c grün; T112.44 in Arbeit |
+| 12.12.2026 | T112.43b abgehakt (#1132 @521f194a); Hub-Feature-Welle T112.13–43c grün |
+| 12.12.2026 | T112.44 Schnittplan sessions v2 + Graph-Skript; M4 freigegeben (Vertretung); nächster T112.45 |
 
 ## 4. Aufgaben
 
@@ -516,7 +517,7 @@ festhält.
 
   Fehlende Features aus N6/N15 ohne eigene Aufgabenzeile: `desktop`, `identity`, `knowledge` → T112.43a–c. Tags an bestehenden Zeilen um N6/N15 ergänzt, wo Status sie nennt. Wartet: — (Stufe B nach M3, Stufe C darf).
 - [x] M3 — **`shared/session` im Hub.** freigegeben: 12.12.2026 (Vertretung SiLenTTz). `platform/auth.ts` und `stream-tickets.ts` nach `apps/hub/src/shared/session/`; Port-Interface `SessionAuth` in `from-source.ts` (kein eigenes `session-auth.ts`); `token-hash` in shared (identity re-exportiert); Kiosk-Pfade in Auth lokal (kein `shared→platform`). P106 final grün. Wartet: — (T112.10 darf).
-- [ ] M4 — **Schnittplan sessions v2 freigegeben** (T112.44). Wartet: T112.45.
+- [x] M4 — **Schnittplan sessions v2 freigegeben** (T112.44). freigegeben: 12.12.2026 (Vertretung SiLenTTz wie M0/M1). Abschnitt `docs/core-umzug-schnittplaene.md` § sessions v2; Skript `scripts/sessions-gruppen-graph.mjs` + Test. Wartet: T112.45.
 - [ ] M5 — **Frontend-Muster.** Die drei Piloten und das How-to sind gemergt; ein Mensch hat sie gegen 3.9 gelesen. Wartet: T112.65 (Welle 1).
 - [ ] M6 — **Schnittplan PWA-`session` freigegeben** (T112.101). Wartet: T112.102.
 - [ ] M7 — **Baselines löschen.** Ein Mensch gibt den PR aus T112.110 frei (Regeldateien). Wartet: T112.111.
@@ -587,7 +588,7 @@ Ein PR je Zeile, ein Feature je PR. Verschwindet in einem Feature I/O
 - [x] **T112.42** `entire`: 1 application. · Metrik=N6:hub/entire · Metrik=N15:hub/entire → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1128 @c02c8da2c9e9730c1a535ec13ebfdcd9db605009
 - [x] **T112.43** `diagnostics`: 1 application (`run.ts`). · Metrik=N6:hub/diagnostics · Metrik=N15:hub/diagnostics → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1129 @d5f7bb8dfe82d9cc84752aa0ecb446de8b82d81e
 - [x] **T112.43a** `desktop`: 1 application mit I/O; N15-Verstoß. · Metrik=N6:hub/desktop · Metrik=N15:hub/desktop → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1130 @c79b197ac2a0e61889fcb8e192b2edffbf248fad
-- [ ] **T112.43b** `identity`: 1 application mit I/O (`token-hash.ts`); N15-Verstoß. · Metrik=N6:hub/identity · Metrik=N15:hub/identity → AC-P112-4 — Ist: `token-hash.ts` re-exportiert nur `shared/session` (M3); N6/N15 hub/identity=0 (Abnahme in diesem PR)
+- [x] **T112.43b** `identity`: 1 application mit I/O (`token-hash.ts`); N15-Verstoß. · Metrik=N6:hub/identity · Metrik=N15:hub/identity → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1132 @521f194ae8b3f1cae9a4d8f8f2981476c86dfc77 — Ist: `token-hash.ts` re-exportiert nur `shared/session` (M3); N6/N15 hub/identity=0
 - [x] **T112.43c** `knowledge`: 1 application mit I/O; N15-Verstoß. · Metrik=N6:hub/knowledge · Metrik=N15:hub/knowledge → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1131 @991d0bcf90e031f57e26014bbcfe12dffb3900f6
 
 **sessions** (3.6). Jede Gruppen-Aufgabe legt das I/O ihrer Methoden hinter Ports
@@ -595,7 +596,7 @@ in `infrastructure/` (heute 4 Dateien: `native-id-from-worker-log.ts`,
 `session-lifecycle-open.ts`, `session-queries.ts`, `session-workspace-base.ts`).
 Die Kennzahl N6 für sessions prüft erst T112.52.
 
-- [ ] **T112.44** Schnittplan sessions v2 nach 3.6 als neuer Abschnitt in `docs/core-umzug-schnittplaene.md`: jede Methode mit Zielgruppe, Aufrufgraph zwischen den Gruppen (Skript `scripts/sessions-gruppen-graph.mjs` mit Test), je Zyklus die Lösung, Coverage von `features/sessions/application` als Ausgangswert. → AC-P112-5
+- [ ] **T112.44** Schnittplan sessions v2 nach 3.6 als neuer Abschnitt in `docs/core-umzug-schnittplaene.md`: jede Methode mit Zielgruppe, Aufrufgraph zwischen den Gruppen (Skript `scripts/sessions-gruppen-graph.mjs` mit Test), je Zyklus die Lösung, Coverage von `features/sessions/application` als Ausgangswert. → AC-P112-5 — Ist: Abschnitt + Skript + Test + M4 freigegeben im Branch; Checkbox/`Beleg:` setzt `finish-gate` mit dem T112.44-PR
 - [ ] **T112.45** Charakterisierungstests für die Lücken aus P101 T101.17: Steuer-Serialisierung (`steerQueue`, `inFlightInputs`, Timeout), Stop gegen Native-Binding, `recoverAll` mit überlebendem Worker, Warteschlange, Freigabe-Fluss. Nur neue Tests, grün vor jeder Umbau-Aufgabe. · Deps=Mensch:M4 → AC-P112-5
 - [ ] **T112.46** sessions Gruppe E und `SessionLaufzeit`. · Messung=K7,K8 → AC-P112-5
 - [ ] **T112.47** sessions Gruppe Q. · Messung=K7,K8 → AC-P112-5
