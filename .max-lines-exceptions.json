@@ -1,17 +1,5 @@
 [
   {
-    "path": "apps/hub/src/features/fabric/application/entire-adapter.ts",
-    "lines": 716
-  },
-  {
-    "path": "apps/hub/src/features/fabric/application/harness-hooks.ts",
-    "lines": 545
-  },
-  {
-    "path": "apps/hub/src/features/fabric/application/integration-controller.ts",
-    "lines": 413
-  },
-  {
     "path": "apps/hub/src/features/fabric/infrastructure/fingerprint-registry.ts",
     "lines": 438
   },
