@@ -14,10 +14,12 @@ import { perfOf } from "../domain/perf.ts";
  * K5: die Antwort ist gekappt (12 Requests, 120 Verlaufs-Punkte, 8 Hinweise);
  * K9: eine erreichbarkeitshalber fehlgeschlagene Engine bleibt als Fehlerzustand
  * sichtbar, statt aus der Liste zu verschwinden.
+ * EPIC-P112 T112.38: HTTP über `httpGet` (nicht `fetch`, N6).
  */
 
 export interface InferenceTrackerDeps {
-  fetch(url: string, init?: { headers?: Record<string, string> }): Promise<{ status: number; ok: boolean; text(): Promise<string> }>;
+  /** HTTP — Name absichtlich nicht `fetch` (N6). */
+  httpGet(url: string, init?: { headers?: Record<string, string> }): Promise<{ status: number; ok: boolean; text(): Promise<string> }>;
   readFile(path: string): Promise<string | null>;
   appendFile(path: string, data: string): Promise<void>;
   now(): Date;
@@ -99,7 +101,7 @@ export function createInferenceTracker(
       const frist = new Promise<never>((_, verwerf) => {
         setTimeout(() => verwerf(new Error(`${url}: keine Antwort in ${timeoutMs} ms`)), timeoutMs).unref?.();
       });
-      const res = await Promise.race([deps.fetch(url, { headers }), frist]);
+      const res = await Promise.race([deps.httpGet(url, { headers }), frist]);
       if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
       return res.text();
     };

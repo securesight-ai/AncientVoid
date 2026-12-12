@@ -80,6 +80,7 @@
     "packages/core/test/aimetrics/halogen.test.ts",
     "packages/core/test/aimetrics/sampler.test.ts",
     "packages/core/test/hostmetrics/ssh-host.test.ts",
+    "packages/core/test/inference.test.ts",
     "packages/core/test/modules/access/access-hint.test.ts",
     "packages/core/test/modules/access/access-notices.test.ts",
     "packages/core/test/modules/access/access-watch.test.ts",

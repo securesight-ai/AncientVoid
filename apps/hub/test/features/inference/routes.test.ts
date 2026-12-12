@@ -58,7 +58,7 @@ describe("GET /api/inference/* (EPIC-P79)", () => {
   function tracker(): InferenceTracker {
     return createInferenceTracker(
       {
-        fetch: async (url) => ({
+        httpGet: async (url) => ({
           status: url.endsWith("/metrics") ? 200 : 404,
           ok: url.endsWith("/metrics"),
           text: async () => JSON.stringify(STRATA),

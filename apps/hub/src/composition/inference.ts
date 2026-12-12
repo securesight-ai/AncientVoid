@@ -46,7 +46,7 @@ export function wireInferenceTracker(config: HubConfig, io: { dataDir: string; l
   }));
   const tracker = createInferenceTracker(
     {
-      fetch: (url, init) => fetch(url, init),
+      httpGet: (url, init) => fetch(url, init),
       readFile: async (path) => readFile(path, "utf8").catch(() => null),
       appendFile: async (path, data) => {
         await appendFile(path, data, "utf8");

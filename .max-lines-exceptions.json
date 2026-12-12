@@ -36,10 +36,6 @@
     "lines": 448
   },
   {
-    "path": "apps/hub/src/features/inference/application/pforte.ts",
-    "lines": 432
-  },
-  {
     "path": "apps/hub/src/features/sessions/application/session-lifecycle-halt.ts",
     "lines": 503
   },
