@@ -10089,6 +10089,12 @@
       "en": "Terminal target"
     },
     {
+      "match": "← Liste",
+      "key": "vault.back_to_list",
+      "de": "← Liste",
+      "en": "← List"
+    },
+    {
       "match": "Ordner wechseln",
       "key": "vault.change_folder",
       "de": "Ordner wechseln",
@@ -10099,6 +10105,30 @@
       "key": "vault.choose_target",
       "de": "Zielordner für Notizen wählen",
       "en": "Choose target folder for notes"
+    },
+    {
+      "match": "Kopiert",
+      "key": "vault.copied",
+      "de": "Kopiert",
+      "en": "Copied"
+    },
+    {
+      "match": "Kopieren",
+      "key": "vault.copy",
+      "de": "Kopieren",
+      "en": "Copy"
+    },
+    {
+      "match": "Kein Text — nicht kopierbar",
+      "key": "vault.copy_binary",
+      "de": "Kein Text — nicht kopierbar",
+      "en": "Not text — cannot copy"
+    },
+    {
+      "match": "Zu groß zum Kopieren",
+      "key": "vault.copy_too_large",
+      "de": "Zu groß zum Kopieren",
+      "en": "Too large to copy"
     },
     {
       "match": "Anlegen",
@@ -10117,6 +10147,12 @@
       "key": "vault.entry_points",
       "de": "Startpunkte",
       "en": "Entry points"
+    },
+    {
+      "match": "Datei in eigenes Fenster",
+      "key": "vault.file_in_own_window",
+      "de": "Datei in eigenes Fenster",
+      "en": "File in own window"
     },
     {
       "match": "Wissen",
@@ -10149,10 +10185,22 @@
       "en": "New note (.md only)"
     },
     {
+      "match": "nicht erlaubt",
+      "key": "vault.not_allowed",
+      "de": "nicht erlaubt",
+      "en": "not allowed"
+    },
+    {
       "match": "Die Notiz hat sich unterdessen geändert — neu laden und erneut versuchen (kein stiller Verlust).",
       "key": "vault.note_changed",
       "de": "Die Notiz hat sich unterdessen geändert — neu laden und erneut versuchen (kein stiller Verlust).",
       "en": "The note changed in the meantime — reload and try again (no silent loss)."
+    },
+    {
+      "match": "Notizen",
+      "key": "vault.notes",
+      "de": "Notizen",
+      "en": "Notes"
     },
     {
       "match": "Notizen-Bereich",
@@ -10171,6 +10219,12 @@
       "key": "vault.or_absolute",
       "de": "… oder absoluten Pfad eingeben, z. B. /home/dev/notizen",
       "en": "… or enter an absolute path, e.g. /home/dev/notes"
+    },
+    {
+      "match": "⧉ Eigenes Fenster",
+      "key": "vault.own_window",
+      "de": "⧉ Eigenes Fenster",
+      "en": "⧉ Own window"
     },
     {
       "match": "← übergeordneter Ordner",

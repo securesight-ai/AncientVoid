@@ -41,3 +41,11 @@ describe("check-i18n fehlende Schlüssel (EPIC-P79)", () => {
     expect(fehlend[0]?.line).toBeGreaterThan(0);
   });
 });
+
+describe("Feature-i18n Generator (EPIC-P112 T112.60 / R6)", () => {
+  it("vorhandene features/*/i18n.ts entsprechen dem Katalog-Generator", async () => {
+    const { generateFeatureI18n } = await import("./i18n-feature-gen.mjs");
+    const { stale } = generateFeatureI18n({ check: true });
+    expect(stale).toEqual([]);
+  });
+});

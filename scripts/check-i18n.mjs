@@ -6,12 +6,15 @@
 // scripts/check-i18n.baseline.json (Anzahl pro Datei): darf sinken, nie
 // steigen; am Epic-Ende leer. Ausnahmen per Kommentar
 // `// i18n-ignore: <Grund>` (Zeile direkt davor oder am Zeilenende).
+// EPIC-P112 T112.60 / R6: vorhandene features/*/i18n.ts müssen dem Generator
+// entsprechen (scripts/i18n-feature-gen.mjs --check).
 // Aufruf: node scripts/check-i18n.mjs [--write-baseline] [--json]
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import { generateFeatureI18n } from "./i18n-feature-gen.mjs";
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 const SRC = join(REPO, "apps", "pwa", "src");
@@ -150,6 +153,7 @@ async function main() {
   const write = process.argv.includes("--write-baseline");
   const findings = await checkI18n();
   const fehlendeKeys = await checkMissingKeys();
+  const featureGen = generateFeatureI18n({ check: true });
   if (write) {
     const baseline = {};
     for (const file of listTsx(SRC)) {
@@ -163,15 +167,23 @@ async function main() {
   }
   const violations = findings.filter((f) => !f.ratchet);
   const couldSink = findings.filter((f) => f.ratchet);
-  if (json) console.log(JSON.stringify({ violations, couldSink }, null, 2));
-  else {
+  if (json) {
+    console.log(JSON.stringify({ violations, couldSink, featureI18nStale: featureGen.stale }, null, 2));
+  } else {
     for (const v of violations) console.log(`  ${v.file}: ${v.count} Strings > Baseline ${v.allowed} — z. B. Zeile ${v.first?.[0]?.line} (${v.first?.[0]?.what})`);
     for (const c of couldSink) console.log(`  (ratchet) ${c.file}: ${c.count} < ${c.allowed} — Baseline darf sinken`);
     for (const m of fehlendeKeys) console.log(`  fehlender Katalog-Schluessel: ${m.file}:${m.line} — t("${m.key}")`);
-    const rot = violations.length + fehlendeKeys.length;
-    console.log(`check-i18n: ${rot ? `${violations.length} Dateien über Baseline, ${fehlendeKeys.length} fehlende Schlüssel — ROT` : `OK (${couldSink.length}mal Baseline überholt)`}`);
+    for (const s of featureGen.stale) console.log(`  Feature-i18n drift: ${s.feature} — ${s.reason}`);
+    const rot = violations.length + fehlendeKeys.length + featureGen.stale.length;
+    console.log(
+      `check-i18n: ${
+        rot
+          ? `${violations.length} Dateien über Baseline, ${fehlendeKeys.length} fehlende Schlüssel, ${featureGen.stale.length} Feature-i18n drift — ROT`
+          : `OK (${couldSink.length}mal Baseline überholt)`
+      }`,
+    );
   }
-  process.exit(violations.length || fehlendeKeys.length ? 1 : 0);
+  process.exit(violations.length || fehlendeKeys.length || featureGen.stale.length ? 1 : 0);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main();
