@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — M0–M4 freigegeben; N8=0; Stufe B erledigt; Stufe C T112.61 · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** offen — M0–M4 freigegeben; N8=0; Stufe B erledigt; Stufe C T112.62 · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -493,6 +493,7 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 12.12.2026 | T112.57 abgehakt (#1146 @aa368f8b); T112.58 Backend-Abschluss |
 | 12.12.2026 | T112.58 abgehakt (#1147 @490b8222); T112.60 Texte je Feature (R6) |
 | 12.12.2026 | T112.60 abgehakt (#1148 @6d5d45a0); T112.61 How-to PWA-Schichten |
+| 12.12.2026 | T112.61 abgehakt (#1149 @0be2a036); T112.62 status Pilot |
 
 ## 4. Aufgaben
 
@@ -636,11 +637,11 @@ ihr Feature; N11, wo eine Größen-Ausnahme besteht. Die Texte des Features
 wandern im selben PR (R6).
 
 - [x] **T112.60** Texte je Feature nach R6: Generator, `check:i18n` auf das neue Muster, Baseline von `check:i18n` angepasst. Die Texte eines Features wandern erst in seiner Umzugsaufgabe. · Deps=Mensch:M2 → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1148 @6d5d45a08a609fbe0b676da41e07e196763d9d5d
-- [ ] **T112.61** How-to `docs/howto-pwa-feature-in-schichten.md` mit R4 und R5, gebaut an den Piloten; Verweis aus `docs/howto-feature-anlegen.md`. → AC-P112-6 — Ist: How-to + Verweis + uebersicht; Abnahme in diesem PR
+- [x] **T112.61** How-to `docs/howto-pwa-feature-in-schichten.md` mit R4 und R5, gebaut an den Piloten; Verweis aus `docs/howto-feature-anlegen.md`. → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1149 @0be2a03638ec2217424d145c8f85be7d966ff0fd
 
 **Piloten und Wellen** (Reihenfolge 3.7):
 
-- [ ] **T112.62** `status` (Pilot) · Metrik=N12:pwa/status · Metrik=N14:pwa/status · Metrik=N15:pwa/status · Metrik=N16:pwa/status → AC-P112-6
+- [ ] **T112.62** `status` (Pilot) · Metrik=N12:pwa/status · Metrik=N14:pwa/status · Metrik=N15:pwa/status · Metrik=N16:pwa/status → AC-P112-6 — Ist: Schichten + i18n + N12/N15/N16@pwa/status=0; Abnahme in diesem PR
 - [ ] **T112.63** `team` (Pilot) · Metrik=N12:pwa/team · Metrik=N14:pwa/team · Metrik=N15:pwa/team · Metrik=N16:pwa/team → AC-P112-6
 - [ ] **T112.64** `desktop` (Pilot) · Metrik=N12:pwa/desktop · Metrik=N14:pwa/desktop · Metrik=N15:pwa/desktop · Metrik=N16:pwa/desktop → AC-P112-6
 - [ ] **T112.65** `vcs` · Metrik=N12:pwa/vcs · Metrik=N14:pwa/vcs · Metrik=N15:pwa/vcs · Metrik=N16:pwa/vcs · Deps=Mensch:M5 → AC-P112-6

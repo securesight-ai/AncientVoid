@@ -562,20 +562,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/status/StatusPage.tsx",
-    "to": "apps/pwa/src/features/overview/Dashboard.tsx",
-    "unresolvedTo": "../overview/Dashboard.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/stt/NyxFab.tsx",
     "to": "apps/pwa/src/features/nyx/Nyx.tsx",
     "unresolvedTo": "../nyx/Nyx.tsx",
@@ -5247,35 +5233,6 @@
   {
     "type": "dependency",
     "from": "apps/pwa/src/features/statistics/StatisticsPage.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/status/harness-features.ts",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/status/StatusPage.tsx",
     "to": "apps/pwa/src/shared/api.ts",
     "unresolvedTo": "../../shared/api.ts",
     "dependencyTypes": [

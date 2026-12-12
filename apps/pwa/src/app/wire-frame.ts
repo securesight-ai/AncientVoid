@@ -18,6 +18,8 @@ import { FileViewer } from "../features/files/FileViewer.tsx";
 import { KnowledgePanel } from "../features/knowledge/KnowledgePanel.tsx";
 import { createVaultFeature } from "../features/vault/index.ts";
 import { createVaultHttpClient } from "../features/vault/infrastructure/api.ts";
+import { createStatusFeature } from "../features/status/index.ts";
+import { createStatusHttpClient } from "../features/status/infrastructure/api.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
 import { fileHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
 import {
@@ -135,6 +137,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     renderKnowledge: () => h(KnowledgePanel, {}),
     copyText: opts.copyText,
   });
+  createStatusFeature({ api: createStatusHttpClient() });
   wireBrowserFrame({
     openContent,
     openPopout: popout,

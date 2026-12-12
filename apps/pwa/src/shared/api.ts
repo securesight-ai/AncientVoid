@@ -545,7 +545,7 @@ interface DiscoveryPage {
 }
 
 /** ADR-0012 — probed harness with its honest support cells. */
-export interface HarnessInventoryEntry {
+interface HarnessInventoryEntry {
   id: string;
   harness: string;
   version: string | null;
@@ -555,7 +555,7 @@ export interface HarnessInventoryEntry {
 }
 
 /** ADR-0018 — mirrors `@ancientvoid/contracts`'s HarnessFeatures. */
-export type ToolGate = "native" | "sandbox" | "allowlist" | "bypass" | "none";
+type ToolGate = "native" | "sandbox" | "allowlist" | "bypass" | "none";
 export interface HarnessFeatures {
   followUp: boolean;
   interrupt: boolean;
