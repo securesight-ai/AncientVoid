@@ -1,12 +1,12 @@
 /**
- * EPIC-P106 T106.22 — Composition-Bindung für aimetrics (ADR-0078, ADR-0146): baut den Sampler
- * aus der Hub-Konfiguration (vorher in legacy.ts) und bindet Peers und Peer-Abruf an das Feature.
+ * EPIC-P112 T112.37 — Composition verdrahtet die aimetrics-Tür (D4).
+ * Sampler aus Hub-Konfiguration; HTTP hinter `httpGet` (N6).
  */
 import { readFile, readdir } from "node:fs/promises";
 import { cpus, freemem, hostname, loadavg, totalmem } from "node:os";
 import type { HubConfig } from "./config.ts";
 import { createAiMetricsSampler, type AiMetricsSampler, type AiMetricsSamplerDeps, type AiMetricsSamplerServer } from "../features/aimetrics/application/sampler.ts";
-import { createAiMetricsFeature, type AiMetricsFeature } from "../features/aimetrics/index.ts";
+import { createAimetricsFeature, type AimetricsFeature } from "../features/aimetrics/index.ts";
 import { fetchPeerReport } from "../features/aimetrics/infrastructure/peer-report.ts";
 
 /** Nur Ziele im eigenen Netz werden zusätzlich geprobt (`aiMetrics.probeKnown`). */
@@ -55,7 +55,7 @@ export function wireAiMetricsSampler(
     servers,
     selfLabel: config.hostLabel ?? hostname(),
     deps: {
-      fetch: (url, init) => fetch(url, init),
+      httpGet: (url, init) => fetch(url, init),
       readFile: async (path) => readFile(path, "utf8").catch(() => null),
       readdir: async (dir) => readdir(dir).catch(() => []),
       os: { loadavg, cpus: () => cpus(), totalmem, freemem },
@@ -69,10 +69,10 @@ export function wireAiMetricsSampler(
 export function wireAiMetrics(input: {
   sampler: AiMetricsSampler | undefined;
   mergePeers: boolean;
-  peers: AiMetricsFeaturePeers;
+  peers: AimetricsFeaturePeers;
   selfLabel: string;
-}): AiMetricsFeature {
-  return createAiMetricsFeature({
+}): AimetricsFeature {
+  return createAimetricsFeature({
     sampler: input.sampler ?? null,
     mergePeers: input.mergePeers,
     peers: input.peers,
@@ -82,7 +82,7 @@ export function wireAiMetrics(input: {
   });
 }
 
-type AiMetricsFeaturePeers = Parameters<typeof createAiMetricsFeature>[0]["peers"];
+type AimetricsFeaturePeers = Parameters<typeof createAimetricsFeature>[0]["peers"];
 
 /** Für HubAppDeps: HubAppDeps holt Feature-Typen nur über die Composition (D3). */
 export type { AiMetricsSampler };

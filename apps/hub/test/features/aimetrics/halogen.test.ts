@@ -52,7 +52,7 @@ describe("aimetrics sampler halogen fallback", () => {
   it("fällt bei /metrics 404 auf /health zurück und bleibt ok", async () => {
     const logs: string[] = [];
     const deps: AiMetricsSamplerDeps = {
-      fetch: async (url) => {
+      httpGet: async (url) => {
         if (url.endsWith("/metrics")) return { status: 404, ok: false, text: async () => "not found" };
         if (url.endsWith("/health")) return { status: 200, ok: true, text: async () => HEALTH };
         return { status: 500, ok: false, text: async () => "" };
@@ -83,7 +83,7 @@ describe("aimetrics sampler halogen fallback", () => {
     const log =
       "serve_api: decode 100 tok in 2.0s = 50.0 t/s | prompt 2500 (500 cached), prefill 5.0s\n";
     const deps: AiMetricsSamplerDeps = {
-      fetch: async (url) => {
+      httpGet: async (url) => {
         if (url.endsWith("/metrics")) return { status: 404, ok: false, text: async () => "not found" };
         return { status: 200, ok: true, text: async () => HEALTH };
       },
@@ -116,7 +116,7 @@ describe("BUG-0278: Halogen-Zähler neben dem Gateway", () => {
   function setup() {
     const state = { counters: COUNTERS(5, 100, 2) as string | null, now: Date.parse("2026-11-23T22:00:00.000Z"), keys: new Map<string, string | undefined>() };
     const deps: AiMetricsSamplerDeps = {
-      fetch: async (url, init) => {
+      httpGet: async (url, init) => {
         state.keys.set(url, (init?.headers as Record<string, string> | undefined)?.authorization);
         if (url === "http://127.0.0.1:18099/metrics" && state.counters !== null) return { status: 200, ok: true, text: async () => state.counters! };
         if (url === "http://gw:8100/health") return { status: 200, ok: true, text: async () => HEALTH };
