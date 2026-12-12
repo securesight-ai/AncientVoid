@@ -2,7 +2,6 @@
  * EPIC-P112 T112.49 — Gruppe W (Arbeitsplatz), ohne extends.
  */
 import { win32 } from "node:path";
-import { existsSync } from "node:fs";
 import type {
   Ack,
   HubLogger,
@@ -41,6 +40,7 @@ export interface SessionWorkplaceDeps {
   collaborators: SessionCollaborators;
   operationStore: OperationsJournal;
   logger: HubLogger;
+  pathExists: (path: string) => boolean;
   get: (sessionId: string) => SessionRecord | undefined;
   emitSystem: (session: LiveSession, kind: string, payload: Record<string, unknown>) => Promise<void>;
   setStatus: (session: LiveSession, status: SessionStatus) => Promise<void>;
@@ -57,7 +57,7 @@ export class SessionWorkplace {
     const live = this.deps.live.get(sessionId) ?? this.deps.openStopped(sessionId);
     const record = live?.record ?? this.deps.get(sessionId);
     if (!live || !record || !this.deps.worktrees || record.worktreeSha === null) return "none";
-    if (!existsSync(this.deps.worktrees.pathFor(sessionId))) return "none"; // schon entsorgt — nichts zu tun
+    if (!this.deps.pathExists(this.deps.worktrees.pathFor(sessionId))) return "none"; // schon entsorgt — nichts zu tun
     if (live.workspace === undefined) {
       const folded = this.deps.collaborators.workspace.foldWorkspaceState(await this.deps.store.replay(sessionId));
       if (!folded) return "none";
@@ -82,7 +82,7 @@ export class SessionWorkplace {
     const live = this.deps.live.get(sessionId);
     const record = live?.record ?? this.deps.get(sessionId);
     if (!record || !this.deps.worktrees || record.worktreeSha === null) return;
-    if (!existsSync(this.deps.worktrees.pathFor(sessionId))) return;
+    if (!this.deps.pathExists(this.deps.worktrees.pathFor(sessionId))) return;
     const base = { path: this.deps.worktrees.pathFor(sessionId), branch: this.deps.worktrees.branchFor(sessionId) };
     const note = async (kind: string, payload: Record<string, unknown>) => {
       if (live) await this.deps.emitSystem(live, kind, payload);
@@ -182,7 +182,7 @@ export class SessionWorkplace {
     // BUG-0171: der Zielordner darf erst beim Start entstehen. Die Vorschau ist
     // read-only und startet nichts — also sagt sie ehrlich, was passieren würde,
     // statt einen ENOENT als „Projekt nicht lesbar" durchzureichen.
-    if (!existsSync(project)) {
+    if (!this.deps.pathExists(project)) {
       throw new Error(`Ordner existiert noch nicht: ${project} — er wird beim Start angelegt, sofern sein Elternordner existiert.`);
     }
     const checkout = await this.deps.collaborators.workspace.canonicalCheckout(project);
@@ -386,7 +386,7 @@ export class SessionWorkplace {
       return { ok: false, detail: "Die Session arbeitet gerade. Bitte warten, bis der Zug fertig ist." };
     }
     const session = this.deps.openStopped(sessionId) ?? this.deps.live.get(sessionId);
-    if (!this.deps.worktrees || record.worktreeSha === null || !existsSync(this.deps.worktrees.pathFor(sessionId)) || !session) {
+    if (!this.deps.worktrees || record.worktreeSha === null || !this.deps.pathExists(this.deps.worktrees.pathFor(sessionId)) || !session) {
       return { ok: false, detail: "Diese Session arbeitet direkt im Projektordner, es gibt nichts zu übernehmen." };
     }
     const message = `AncientVoid: ${record.title ?? `Session ${sessionId.slice(0, 8)}`}`;

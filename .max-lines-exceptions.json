@@ -41,7 +41,7 @@
   },
   {
     "path": "apps/hub/src/features/sessions/application/session-workspace-base.ts",
-    "lines": 693
+    "lines": 695
   },
   {
     "path": "apps/hub/src/features/sessions/presentation/routes.ts",

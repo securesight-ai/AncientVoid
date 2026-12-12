@@ -1,7 +1,6 @@
 /**
  * EPIC-P112 T112.49 — Gruppe W (Mirror), ohne extends.
  */
-import { randomUUID } from "node:crypto";
 import type { Adapter, EmittedEvent, SessionRecord } from "@ancientvoid/contracts";
 import { emptyMetricCounters, metricsState, DEFAULT_HOST_ID, RESUME_SCHEMA_VERSION } from "@ancientvoid/contracts";
 import { type LiveSession, originFromPrompt, sessionTitle, activityOf } from "../domain/session-state.ts";
@@ -13,6 +12,7 @@ export interface SessionMirrorDeps {
   collaborators: SessionCollaborators;
   mirrorDataDir: string;
   logger: { info: (msg: string, fields?: Record<string, unknown>) => void };
+  createId: () => string;
   get: (sessionId: string) => SessionRecord | undefined;
   persist: (record: SessionRecord) => void;
   emitSystem: (session: LiveSession, kind: string, payload: Record<string, unknown>) => Promise<void>;
@@ -35,7 +35,7 @@ export class SessionMirror {
     }
     const now = new Date().toISOString();
     const record: SessionRecord = {
-      id: randomUUID(),
+      id: this.deps.createId(),
       adapter: parsed.adapter,
       project: first.info.project ?? parsed.project,
       worktreeSha: null,
