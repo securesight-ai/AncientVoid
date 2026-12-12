@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — M0–M4 freigegeben; N8=0; Stufe B bei T112.49 sessions Gruppe W · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** offen — M0–M4 freigegeben; N8=0; Stufe B bei T112.50 sessions Gruppe L · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -481,6 +481,7 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 12.12.2026 | T112.45 abgehakt (#1134 @2eb56702); T112.46 SessionLaufzeit + SessionNotifications (K7/K8) |
 | 12.12.2026 | T112.46 abgehakt (#1135 @8a5564c7); T112.47 Gruppe Q (SessionQueries/SessionMetrics) |
 | 12.12.2026 | T112.47 abgehakt (#1136 @59d45b3a); T112.48 Gruppen F/A (artifacts/titles) |
+| 12.12.2026 | T112.48 abgehakt (#1137 @69063c4a); T112.49 Gruppe W (workplace/main-sync/mirror) |
 
 ## 4. Aufgaben
 
@@ -521,7 +522,7 @@ festhält.
 
   Fehlende Features aus N6/N15 ohne eigene Aufgabenzeile: `desktop`, `identity`, `knowledge` → T112.43a–c. Tags an bestehenden Zeilen um N6/N15 ergänzt, wo Status sie nennt. Wartet: — (Stufe B nach M3, Stufe C darf).
 - [x] M3 — **`shared/session` im Hub.** freigegeben: 12.12.2026 (Vertretung SiLenTTz). `platform/auth.ts` und `stream-tickets.ts` nach `apps/hub/src/shared/session/`; Port-Interface `SessionAuth` in `from-source.ts` (kein eigenes `session-auth.ts`); `token-hash` in shared (identity re-exportiert); Kiosk-Pfade in Auth lokal (kein `shared→platform`). P106 final grün. Wartet: — (T112.10 darf).
-- [x] M4 — **Schnittplan sessions v2 freigegeben** (T112.44). freigegeben: 12.12.2026 (Vertretung SiLenTTz wie M0/M1). Abschnitt `docs/core-umzug-schnittplaene.md` § sessions v2; Skript `scripts/sessions-gruppen-graph.mjs` + Test. Wartet: T112.49.
+- [x] M4 — **Schnittplan sessions v2 freigegeben** (T112.44). freigegeben: 12.12.2026 (Vertretung SiLenTTz wie M0/M1). Abschnitt `docs/core-umzug-schnittplaene.md` § sessions v2; Skript `scripts/sessions-gruppen-graph.mjs` + Test. Wartet: T112.50.
 - [ ] M5 — **Frontend-Muster.** Die drei Piloten und das How-to sind gemergt; ein Mensch hat sie gegen 3.9 gelesen. Wartet: T112.65 (Welle 1).
 - [ ] M6 — **Schnittplan PWA-`session` freigegeben** (T112.101). Wartet: T112.102.
 - [ ] M7 — **Baselines löschen.** Ein Mensch gibt den PR aus T112.110 frei (Regeldateien). Wartet: T112.111.
@@ -604,8 +605,8 @@ Die Kennzahl N6 für sessions prüft erst T112.52.
 - [x] **T112.45** Charakterisierungstests für die Lücken aus P101 T101.17: Steuer-Serialisierung (`steerQueue`, `inFlightInputs`, Timeout), Stop gegen Native-Binding, `recoverAll` mit überlebendem Worker, Warteschlange, Freigabe-Fluss. Nur neue Tests, grün vor jeder Umbau-Aufgabe. · Deps=Mensch:M4 → AC-P112-5 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1134 @2eb56702e120d7f1f7d82db7223a8e7117895e25
 - [x] **T112.46** sessions Gruppe E und `SessionLaufzeit`. · Messung=K7,K8 → AC-P112-5 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1135 @8a5564c731dac8914b192faee379fbc9abb5e3b9
 - [x] **T112.47** sessions Gruppe Q. · Messung=K7,K8 → AC-P112-5 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1136 @59d45b3a0359dda371ee299e257efe22616fdf4a
-- [ ] **T112.48** sessions Gruppen F und A. · Messung=K1,K7,K8 → AC-P112-5 — Ist: `session-artifacts.ts`/`session-titles.ts` + SessionApprovals; Messlauf `docs/messlauf/2026-12-12-p112-t48-k1-k7-k8.md`; Checkbox/`Beleg:` mit T112.48-PR
-- [ ] **T112.49** sessions Gruppe W. · Messung=K7,K8 → AC-P112-5
+- [x] **T112.48** sessions Gruppen F und A. · Messung=K1,K7,K8 → AC-P112-5 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1137 @69063c4ad04dfecbdb74bdba074fab6066b11f6f
+- [ ] **T112.49** sessions Gruppe W. · Messung=K7,K8 → AC-P112-5 — Ist: `session-workplace.ts`/`session-main-sync.ts`/`session-mirror.ts` (ohne extends, ≤400); workspace-base 1181→693; Messlauf `docs/messlauf/2026-12-12-p112-t49-k7-k8.md`; Checkbox/`Beleg:` mit T112.49-PR
 - [ ] **T112.50** sessions Gruppe L und `infrastructure/adapter-context.ts`. · Messung=K7,K8 → AC-P112-5
 - [ ] **T112.51** sessions Gruppe S. · Messung=K2,K7,K8 → AC-P112-5
 - [ ] **T112.52** sessions Gruppe H; Fassade als Objekt in `application/api.ts`; die sechs Kettendateien sind gelöscht; keine sessions-Datei über 400 Zeilen (auch `presentation/routes.ts`, 523 Z.). · Metrik=N7 · Metrik=N6:hub/sessions · Metrik=N11:hub/sessions · Messung=K1,K2,K7,K8 → AC-P112-5
