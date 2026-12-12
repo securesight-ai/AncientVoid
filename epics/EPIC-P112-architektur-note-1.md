@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — M0–M3 freigegeben; Stufe A fertig; T112.10 auf main; T112.11 session-diff · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** offen — M0–M3 freigegeben; N8=0; Stufe B bei T112.13 factory · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -441,7 +441,8 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 12.12.2026 | M2 Messlatte abgenommen (Vertretung): Status vs Tabelle 1, fehlende Feature-Zeilen T112.43a–c |
 | 12.12.2026 | M3: `platform/auth` + `stream-tickets` → `shared/session/` (SessionAuth in from-source; hashToken in stream-tickets); N15 −1 |
 | 12.12.2026 | T112.10 gemergt (#1097 @a5cb3c71): `platform/` weg; N8=1 (`modules`) |
-| 12.12.2026 | T112.11: `modules/session-diff` → sessions (domain/infrastructure); Ports in code/reviews; N8→0 |
+| 12.12.2026 | T112.11 gemergt (#1098 @85d3e976): session-diff in sessions; N8=0 |
+| 12.12.2026 | T112.13: factory-Tür + I/O aus presentation |
 
 ## 4. Aufgaben
 
@@ -515,7 +516,7 @@ Ein PR je Zeile, ein Feature je PR. Verschwindet in einem Feature I/O
   - `auth`, `stream-tickets` → `shared/session` per M3
   · Metrik=N8 · Deps=Mensch:M3 → AC-P112-4
 
-- [ ] **T112.11** `apps/hub/src/modules/session-diff.ts` (441 Z.): Eigentümer `sessions`, aufgeteilt auf Dateien unter 400 Zeilen; `code` und `reviews` bekommen einen Port `SessionDiff` über ihre Registrierung; Tests nach `apps/hub/test/features/sessions/`. · Metrik=N8 · Metrik=N11 → AC-P112-4
+- [x] **T112.11** `apps/hub/src/modules/session-diff.ts` (441 Z.): Eigentümer `sessions`, aufgeteilt auf Dateien unter 400 Zeilen; `code` und `reviews` bekommen einen Port `SessionDiff` über ihre Registrierung; Tests nach `apps/hub/test/features/sessions/`. · Metrik=N8 · Metrik=N11 → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1098 @85d3e976f88acc18b06497342f54c5028a881767
 - [x] **T112.12** `apps/hub/src/app.ts` (7-Zeilen-Einstieg seit P106 T106.67; `createHubApp` liegt in `composition/app.ts`) fällt weg: Importe in Tests, Skripten, `companion` und `index.ts` zeigen auf `composition/app.ts` oder die Tür; die D3-Ausnahme für `app.ts` in `.dependency-cruiser.cjs` (`composition-nur-aus-main`) wird auf `index.ts` (Paket-Tür) gelegt; ADR-0146 Nachtrag. `routes.ts` ist bereits weg. · Metrik=N8 → 2 (Hub: `modules`, `platform`) → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1080 @fd736bffa914c7e0047560051379f3e86d59e954
 
 **I/O nur in infrastructure, Türen, Größe** (Stand 11.12.; Zahlen sind Dateien):

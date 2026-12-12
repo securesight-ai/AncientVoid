@@ -16,7 +16,7 @@ import { registerEntireRoutes } from "../features/entire/presentation/entire.rou
 import { registerSwarmRoutes } from "../features/swarm/presentation/swarm.routes.ts";
 import { registerTeamPairingRoutes } from "../features/team/presentation/team.routes.ts";
 import { registerLoopsRoutes } from "../features/loops/presentation/loops.routes.ts";
-import { registerFactoryRoutes } from "../features/factory/presentation/factory.routes.ts";
+import { wireFactory } from "./factory.ts";
 import { registerCommandRoutes } from "../features/commands/presentation/commands.routes.ts";
 import { registerKnowledgeRoutes } from "../features/knowledge/presentation/knowledge.routes.ts";
 import { registerScanRoutes } from "../features/scan/presentation/scan.routes.ts";
@@ -94,7 +94,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: HubAppDeps, w: Ap
     darkTriggers: routeDeps.darkTriggers,
     isProjectPathAllowed: isProjectPathAllowed,
   });
-  registerFactoryRoutes(app, {
+  wireFactory().registerRoutes(app, {
     sessions,
     hostId: hostId,
     projectRoots: projectRoots,
