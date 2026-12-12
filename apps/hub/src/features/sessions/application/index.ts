@@ -16,8 +16,6 @@ export {
 export { SteerSession, PromptQueue } from "./steer-session.ts";
 export { SessionApprovals } from "./session-approvals.ts";
 export { SessionWorkplace } from "./session-workplace.ts";
-export { SessionMainSync } from "./session-main-sync.ts";
-export { SessionMirror } from "./session-mirror.ts";
 export { SessionEvents } from "./session-events.ts";
 export {
   RecoverSessions,
