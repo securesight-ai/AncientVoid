@@ -8,7 +8,7 @@ import { join } from "node:path";
 import type { WorkspaceEventKind, WorkspaceManifest } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
-import { ServiceSupervisor } from "../../../src/features/workspace/application/workspace-services.ts";
+import { ServiceSupervisor } from "../../../src/features/workspace/index.ts";
 import type { WorkspaceEmit } from "../../../src/features/workspace/application/ports.ts";
 
 /** Echter Mini-HTTP-Service: antwortet mit `body`, hört auf den Hub-Port (Loopback). */

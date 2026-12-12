@@ -1,24 +1,37 @@
 /**
  * EPIC-P106 T106.41 (PR 3/3) — Workspace-Feature: Projekte, Main-Sync, Worktree/Checkout/Runtime.
  * D4: genau ein Parameter, Felder Pflicht. index exportiert nur Composition-Bedarf.
+ * EPIC-P112 T112.21: WorkspaceIo-Defaults (node:* hinter Ports).
  */
 import type { FastifyInstance } from "fastify";
 import type { MainSyncSettingsApi, WorkspaceApi, WorkspaceProjectsApi } from "./application/api.ts";
+import { setWorkspaceIoDefaults } from "./application/io-defaults.ts";
 import type { MainSyncSettingsService } from "./application/main-sync-settings.ts";
+import type { WorkspaceIo } from "./application/ports.ts";
 import {
   createProject,
   discoverProjects,
   ensureProjectDir,
   isProjectPathAllowed,
 } from "./infrastructure/projects.ts";
+import { createNodeWorkspaceIo } from "./infrastructure/node-io.ts";
 import { registerMainSyncSettingsRoutes } from "./presentation/main-sync.routes.ts";
 import { registerProjectCreateRoute } from "./presentation/project-create.routes.ts";
 import { registerWorkspaceRoutes } from "./presentation/workspace.routes.ts";
 import type { WorkspaceRouteDeps } from "./presentation/route-deps.ts";
 
+/** Feature-Tür bindet node:*-Defaults, bevor Klassen ohne explizite Ports gebaut werden. */
+export function defaultWorkspaceIo(): WorkspaceIo {
+  return createNodeWorkspaceIo();
+}
+
+setWorkspaceIoDefaults(defaultWorkspaceIo());
+
 /** D4: Deps-Typ im selben File wie die Fabrik; mainSync null = Settings-Routen 501. */
 export interface WorkspaceDeps {
   mainSync: MainSyncSettingsService | null;
+  /** Datei-/Prozess-I/O — infrastructure liefert `createNodeWorkspaceIo()`. */
+  io: WorkspaceIo;
 }
 
 export interface WorkspaceFeature {
@@ -29,6 +42,7 @@ export interface WorkspaceFeature {
 
 /** D4: genau ein Parameter. */
 export function createWorkspaceFeature(deps: WorkspaceDeps): WorkspaceFeature {
+  setWorkspaceIoDefaults(deps.io);
   const projects: WorkspaceProjectsApi = {
     discoverProjects,
     isProjectPathAllowed,
@@ -50,8 +64,9 @@ export function createWorkspaceFeature(deps: WorkspaceDeps): WorkspaceFeature {
 }
 
 export type { WorkspaceProjectsApi } from "./application/api.ts";
-export { projectTarget } from "./presentation/project-target.ts";
+export type { WorkspaceIo } from "./application/ports.ts";
 export type { MainSyncKV } from "./application/ports.ts";
+export { projectTarget } from "./presentation/project-target.ts";
 export { MainSyncSettingsService } from "./application/main-sync-settings.ts";
 export { MainSyncEngine, MAIN_SYNC_MERGE_MESSAGE } from "./application/main-sync-engine.ts";
 export {
@@ -72,10 +87,11 @@ export {
   CheckoutLeaseStore,
   CheckoutUnusableError,
 } from "./application/checkout.ts";
-export { resolveManifest } from "./application/manifest-resolver.ts";
+export { resolveManifest, sha256 } from "./application/manifest-resolver.ts";
 export { ManifestApprovalStore } from "./application/manifest-approval.ts";
 export { gateManifest } from "./domain/gate-manifest.ts";
 export { foldWorkspaceState } from "./domain/fold-workspace-state.ts";
 export { WorkspaceRuntime } from "./application/workspace-runtime.ts";
 export { ServiceSupervisor } from "./application/workspace-services.ts";
+export { copyIncludedFiles } from "./application/include-copy.ts";
 export { pruneWorktrees, scanWorktrees } from "./infrastructure/worktree-hygiene.ts";

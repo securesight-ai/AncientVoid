@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { WORKSPACE_MANIFEST_FILENAME, WORKSPACE_MANIFEST_MAX_BYTES } from "@ancientvoid/contracts";
-import { resolveManifest, sha256 } from "../../../src/features/workspace/application/manifest-resolver.ts";
+import { resolveManifest, sha256 } from "../../../src/features/workspace/index.ts";
 
 const execFileAsync = promisify(execFile);
 

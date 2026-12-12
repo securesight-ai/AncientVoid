@@ -1,11 +1,8 @@
-import { spawn } from "node:child_process";
-import { open } from "node:fs/promises";
-import { readFile, mkdir } from "node:fs/promises";
-import { createServer, type Server } from "node:net";
 import { join } from "node:path";
 import type { WorkspaceFailure, WorkspaceManifest, WorkspaceService, WorkspaceServiceState } from "@ancientvoid/contracts";
 import { WORKSPACE_LOGS_TAIL_CHARS, WORKSPACE_OWNERSHIP_ENV, WORKSPACE_SERVICE_PORT_ENV, spawnArgv } from "@ancientvoid/contracts";
-import type { WorkspaceBlobStore, WorkspaceDb, WorkspaceEmit } from "./ports.ts";
+import { workspaceIo } from "./io-defaults.ts";
+import type { WorkspaceBlobStore, WorkspaceDb, WorkspaceEmit, WorkspaceIo } from "./ports.ts";
 
 /**
  * EPIC-P29 T29.4 / ADR-0051 §4: verwaltete Services eines Workspaces.
@@ -60,11 +57,17 @@ export class ServiceSupervisor {
   private readonly db: WorkspaceDb;
   private readonly store: WorkspaceBlobStore;
   private readonly baseDir: string;
+  private readonly io: WorkspaceIo;
 
-  constructor(db: WorkspaceDb, store: WorkspaceBlobStore, baseDir: string) {
+  /**
+   * Signatur bleibt `(db, store, baseDir)` (Regel-6: `new ServiceSupervisor(...)`).
+   * Io optional — Defaults setzt die Feature-Tür (`index.ts`).
+   */
+  constructor(db: WorkspaceDb, store: WorkspaceBlobStore, baseDir: string, io: WorkspaceIo = workspaceIo()) {
     this.db = db;
     this.store = store;
     this.baseDir = baseDir;
+    this.io = io;
   }
 
   /** Startet alle Manifest-Services nacheinander; das Ergebnis fasst jeden Einzelnen zusammen. */
@@ -173,14 +176,13 @@ export class ServiceSupervisor {
     }
 
     const logFile = await this.logFileFor(ctx.sessionId, service.id);
-    const logFd = await open(logFile, "a").catch(() => null);
-    const stdio: ("ignore" | number)[] = ["ignore", logFd ? logFd.fd : "ignore", logFd ? logFd.fd : "ignore"];
+    const logFd = await this.io.openAppend(logFile);
     const start = spawnArgv(argv[0]!, argv.slice(1));
-    const child = spawn(start.file, start.args, {
+    const child = this.io.spawnDetached(start.file, start.args, {
       cwd: ctx.worktreePath,
       env: { ...process.env, [WORKSPACE_OWNERSHIP_ENV]: ctx.sessionId, [WORKSPACE_SERVICE_PORT_ENV]: String(port) },
-      detached: true, // überlebt einen Hub-Crash (K7-Adoption über den Marker)
-      stdio,
+      stdoutFd: logFd ? logFd.fd : "ignore",
+      stderrFd: logFd ? logFd.fd : "ignore",
       ...(start.shell ? { shell: true } : {}),
     });
     child.unref();
@@ -214,7 +216,7 @@ export class ServiceSupervisor {
     while (Date.now() < deadline) {
       if (!this.alive(pid)) return { kind: "exit", detail: "Prozess vor Readiness beendet" };
       try {
-        const response = await fetch(`http://127.0.0.1:${port}${path}`, { signal: AbortSignal.timeout(2_000) });
+        const response = await this.io.httpGet(`http://127.0.0.1:${port}${path}`, { signal: AbortSignal.timeout(2_000) });
         if (response.status < 400) return null;
       } catch {
         // noch nicht erreichbar — weiter pollen
@@ -246,7 +248,7 @@ export class ServiceSupervisor {
   /** Liest die letzten `bytes` Bytes der Logdatei eines Service (utf8, gekappt). */
   private async readTail(sessionId: string, serviceId: string, bytes: number): Promise<string> {
     const file = await this.logFileFor(sessionId, serviceId);
-    const fd = await open(file, "r").catch(() => null);
+    const fd = await this.io.openRead(file);
     if (!fd) return "";
     try {
       const size = (await fd.stat()).size;
@@ -262,26 +264,14 @@ export class ServiceSupervisor {
   /** Auto-Port: kurz binden, Port merken, wieder freigeben — mit begrenztem Retry. */
   private async allocateAutoPort(): Promise<number | null> {
     for (let attempt = 0; attempt < ALLOC_RETRIES; attempt++) {
-      const port = await new Promise<number | null>((resolve) => {
-        const server = createServer();
-        server.once("error", () => resolve(null));
-        server.listen(0, "127.0.0.1", () => {
-          const address = server.address();
-          const picked = typeof address === "object" && address !== null ? address.port : null;
-          server.close(() => resolve(picked));
-        });
-      });
-      if (port !== null && (await this.isLoopbackFree(port))) return port; // Bind-Race-Nachtest
+      const port = await this.io.allocateLoopbackPort();
+      if (port !== null && (await this.io.isLoopbackFree(port))) return port; // Bind-Race-Nachtest
     }
     return null;
   }
 
   private isLoopbackFree(port: number): Promise<boolean> {
-    return new Promise((resolve) => {
-      const server: Server = createServer();
-      server.once("error", () => resolve(false));
-      server.listen(port, "127.0.0.1", () => server.close(() => resolve(true)));
-    });
+    return this.io.isLoopbackFree(port);
   }
 
   private alive(pid: number): boolean {
@@ -297,9 +287,9 @@ export class ServiceSupervisor {
   private async isOwnedAlive(row: ServiceRow): Promise<boolean> {
     if (!this.alive(row.pid)) return false;
     try {
-      const env = await readFile(`/proc/${row.pid}/environ`);
+      const env = await this.io.readFile(`/proc/${row.pid}/environ`);
       if (!env.includes(Buffer.from(`${WORKSPACE_OWNERSHIP_ENV}=${row.session_id}\0`))) return false;
-      const cmdline = (await readFile(`/proc/${row.pid}/cmdline`, "utf8")).split("\0").filter(Boolean);
+      const cmdline = (await this.io.readFileUtf8(`/proc/${row.pid}/cmdline`)).split("\0").filter(Boolean);
       return cmdline.join(" ") === (JSON.parse(row.argv) as string[]).join(" ");
     } catch {
       return false; // nicht beweisbar ⇒ nie anfassen (fail safe)
@@ -340,7 +330,7 @@ export class ServiceSupervisor {
 
   private async logFileFor(sessionId: string, serviceId: string): Promise<string> {
     const dir = join(this.baseDir, "services", sessionId);
-    await mkdir(dir, { recursive: true });
+    await this.io.mkdir(dir, { recursive: true });
     return join(dir, `${serviceId}.log`);
   }
 }

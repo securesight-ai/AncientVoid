@@ -27,19 +27,22 @@ import { SqliteSessionRepository } from "../../src/features/sessions/infrastruct
 import { createSessionQueue } from "../../src/features/sessions/infrastructure/sqlite-session-queue.ts";
 import { redactEvent } from "../../src/features/sessions/infrastructure/eventstore.ts";
 import { foldWorkspaceState } from "../../src/features/workspace/domain/fold-workspace-state.ts";
-import { gateManifest } from "../../src/features/workspace/domain/gate-manifest.ts";
 import {
   canonicalCheckout,
   CheckoutUnusableError,
   checkoutState,
   CheckoutLeaseStore,
-} from "../../src/features/workspace/application/checkout.ts";
-import { classifyFetchError, fetchMainBranch, originRemoteUrl, resolveMainBranch } from "../../src/features/workspace/application/main-sync-git.ts";
-import { MainSyncEngine } from "../../src/features/workspace/application/main-sync-engine.ts";
-import { ManifestApprovalStore } from "../../src/features/workspace/application/manifest-approval.ts";
-import { resolveManifest } from "../../src/features/workspace/application/manifest-resolver.ts";
-import { ServiceSupervisor } from "../../src/features/workspace/application/workspace-services.ts";
-import { WorkspaceRuntime } from "../../src/features/workspace/application/workspace-runtime.ts";
+  classifyFetchError,
+  fetchMainBranch,
+  gateManifest,
+  MainSyncEngine,
+  ManifestApprovalStore,
+  originRemoteUrl,
+  resolveMainBranch,
+  resolveManifest,
+  ServiceSupervisor,
+  WorkspaceRuntime,
+} from "../../src/features/workspace/index.ts";
 
 import {
   notificationFor,

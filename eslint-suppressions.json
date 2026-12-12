@@ -144,11 +144,6 @@
       "count": 2
     }
   },
-  "apps/hub/src/features/workspace/presentation/project-create.routes.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
   "apps/pwa/src/features/composer/application/useComposerField.ts": {
     "no-restricted-imports": {
       "count": 2

@@ -10,7 +10,7 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { WorktreeManager } from "../../../src/features/workspace/infrastructure/worktree.ts";
-import { canonicalCheckout, CheckoutLeaseStore } from "../../../src/features/workspace/application/checkout.ts";
+import { canonicalCheckout, CheckoutLeaseStore } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 

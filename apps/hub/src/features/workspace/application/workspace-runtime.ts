@@ -1,15 +1,9 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-import { randomUUID } from "node:crypto";
 import type { WorkspaceEventKind, WorkspaceFailure, WorkspaceManifest, WorkspaceStep } from "@ancientvoid/contracts";
 import { MAX_WORKSPACE_DETAIL_CHARS } from "@ancientvoid/contracts";
-import type { WorkspaceBlobStore, WorkspaceDb, WorkspaceEmit } from "./ports.ts";
+import { workspaceIo } from "./io-defaults.ts";
+import type { WorkspaceBlobStore, WorkspaceDb, WorkspaceEmit, WorkspaceIo } from "./ports.ts";
 import { copyIncludedFiles } from "./include-copy.ts";
 import type { ServiceSupervisor } from "./workspace-services.ts";
-
-export { foldWorkspaceState } from "../domain/fold-workspace-state.ts";
-
-const execFileAsync = promisify(execFile);
 
 /**
  * EPIC-P29 T29.3 / ADR-0051 §3: Setup/Teardown als persistente Operationen.
@@ -51,11 +45,17 @@ export class WorkspaceRuntime {
   private readonly db: WorkspaceDb;
   private readonly store: WorkspaceBlobStore;
   private readonly services: ServiceSupervisor;
+  private readonly io: WorkspaceIo;
 
-  constructor(db: WorkspaceDb, store: WorkspaceBlobStore, services: ServiceSupervisor) {
+  /**
+   * Signatur bleibt `(db, store, services)` (Regel-6: `new WorkspaceRuntime(...)`).
+   * Io optional — Defaults setzt die Feature-Tür (`index.ts`).
+   */
+  constructor(db: WorkspaceDb, store: WorkspaceBlobStore, services: ServiceSupervisor, io: WorkspaceIo = workspaceIo()) {
     this.db = db;
     this.store = store;
     this.services = services;
+    this.io = io;
   }
 
   /** Setup-Schritte (oder Retry — gleiche Semantik, eigene Journal-Art). */
@@ -102,7 +102,7 @@ export class WorkspaceRuntime {
     steps: readonly WorkspaceStep[],
     input: WorkspaceRunInput,
   ): Promise<WorkspaceRunResult> {
-    const operationId = randomUUID();
+    const operationId = this.io.randomUUID();
     const now = new Date().toISOString();
     // Erst die dauerhafte Marke, dann das Event, dann der Effekt — so sieht
     // die Recovery einen Crash in jeder Phase korrekt als unsicher.
@@ -113,7 +113,7 @@ export class WorkspaceRuntime {
     // ADR-0051 §2: explizite Dateiübernahme vor dem Setup — ein abgelehnter
     // Eintrag lässt den ganzen Workspace laut scheitern, nie halbkopiert.
     if ((input.manifest.include ?? []).length > 0) {
-      const report = await copyIncludedFiles(input.project, input.worktreePath, input.manifest.include ?? []);
+      const report = await copyIncludedFiles(input.project, input.worktreePath, input.manifest.include ?? [], undefined, this.io);
       if (report.rejected.length > 0) {
         const failure: WorkspaceFailure = {
           step: "include",
@@ -164,7 +164,7 @@ export class WorkspaceRuntime {
 
   private async execStep(step: WorkspaceStep, input: WorkspaceRunInput): Promise<WorkspaceFailure | null> {
     try {
-      await execFileAsync(step.argv[0]!, step.argv.slice(1), {
+      await this.io.execFile(step.argv[0]!, step.argv.slice(1), {
         cwd: input.worktreePath,
         timeout: step.timeoutMs,
         maxBuffer: 1024 * 1024,

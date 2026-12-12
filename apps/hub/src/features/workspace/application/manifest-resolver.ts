@@ -1,6 +1,3 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-import { createHash } from "node:crypto";
 import {
   MAX_WORKSPACE_DETAIL_CHARS,
   WorkspaceManifest,
@@ -8,8 +5,8 @@ import {
   WORKSPACE_MANIFEST_MAX_BYTES,
 } from "@ancientvoid/contracts";
 import type { ResolvedManifest } from "../domain/resolved-manifest.ts";
-
-const execFileAsync = promisify(execFile);
+import { workspaceIo } from "./io-defaults.ts";
+import type { WorkspaceIo } from "./ports.ts";
 
 export type { ResolvedManifest } from "../domain/resolved-manifest.ts";
 
@@ -20,11 +17,11 @@ export type { ResolvedManifest } from "../domain/resolved-manifest.ts";
  * Verhalten aktiver Workspaces. Ohne Manifest bleibt der T2.1-Pfad (status
  * "none", kein Fehler). Ungültige Version/Felder/Größe failen laut.
  */
-export async function resolveManifest(projectPath: string, baseSha: string | null): Promise<ResolvedManifest> {
+export async function resolveManifest(projectPath: string, baseSha: string | null, io: WorkspaceIo = workspaceIo()): Promise<ResolvedManifest> {
   if (baseSha === null) return { status: "none" };
   let stdout: string;
   try {
-    ({ stdout } = await execFileAsync("git", ["-C", projectPath, "show", `${baseSha}:${WORKSPACE_MANIFEST_FILENAME}`], {
+    ({ stdout } = await io.execFile("git", ["-C", projectPath, "show", `${baseSha}:${WORKSPACE_MANIFEST_FILENAME}`], {
       maxBuffer: WORKSPACE_MANIFEST_MAX_BYTES * 2,
     }));
   } catch (err) {
@@ -37,7 +34,7 @@ export async function resolveManifest(projectPath: string, baseSha: string | nul
   if (Buffer.byteLength(stdout, "utf8") > WORKSPACE_MANIFEST_MAX_BYTES) {
     return { status: "invalid", manifestHash: null, reason: `Manifest größer als ${WORKSPACE_MANIFEST_MAX_BYTES} Byte` };
   }
-  const manifestHash = sha256(stdout);
+  const manifestHash = sha256(stdout, io);
   let parsed: unknown;
   try {
     parsed = JSON.parse(stdout);
@@ -56,8 +53,8 @@ export async function resolveManifest(projectPath: string, baseSha: string | nul
 }
 
 /** sha256 (Hex) des exakten Dateiinhalts an der Basis-SHA — Inhaltsgleichheit ist Hash-Gleichheit. */
-export function sha256(content: string): string {
-  return createHash("sha256").update(content, "utf8").digest("hex");
+export function sha256(content: string, io: WorkspaceIo = workspaceIo()): string {
+  return io.sha256Hex(content);
 }
 
 function capped(text: string): string {
