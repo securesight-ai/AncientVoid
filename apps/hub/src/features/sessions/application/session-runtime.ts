@@ -13,7 +13,6 @@ import { EVAL_COMPLETE_EVENT, type EvalResult, type EvalRunInput } from "@ancien
 import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "../domain/handover.ts";
 import type { SessionQueue } from "../domain/session-queue.ts";
 import { systemClock } from "./system-clock.ts";
-import { askTitleModel } from "./ask-title-model.ts";
 import type { SessionTokenTotals } from "../domain/token-totals.ts";
 import {
   WRITER_LEASE_MS, type SteerMeta, type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, TURN_END_SETTLE_MS, activityOf, VALID_TRANSITIONS, DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS
