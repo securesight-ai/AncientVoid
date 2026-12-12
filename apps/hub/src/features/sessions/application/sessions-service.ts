@@ -22,7 +22,6 @@ import { SessionEvents } from "./session-events.ts";
 import { SessionLifecycle } from "./session-lifecycle.ts";
 import { SessionRecoveryOps } from "./recover-sessions.ts";
 import { SessionSteering } from "./steer-session.ts";
-import { SessionWorkplace } from "./session-workplace.ts";
 import { SessionLifecycleHalt } from "./session-lifecycle-halt.ts";
 import { STEER_TIMEOUT_DETAIL } from "./session-lifecycle-shared.ts";
 
@@ -124,7 +123,6 @@ export class SessionsService extends SessionLifecycleHalt {
   protected readonly lifecycleUC: SessionLifecycle;
   protected readonly steeringUC: SessionSteering;
   protected readonly approvalsUC: SessionApprovals;
-  protected readonly workplaceUC: SessionWorkplace;
   protected readonly eventsUC: SessionEvents;
   protected readonly recoveryUC: SessionRecoveryOps;
 
@@ -154,11 +152,6 @@ export class SessionsService extends SessionLifecycleHalt {
       flow: this.flow,
       budget: this.budget,
       tools: () => this.tools,
-    });
-    this.workplaceUC = new SessionWorkplace({
-      mainSyncApply: (sessionId, syncOpts) => this.mainSyncApplyImpl(sessionId, syncOpts),
-      workspaceService: (sessionId, serviceId) => this.workspaceServiceImpl(sessionId, serviceId),
-      refreshMirror: (sessionId) => this.refreshMirrorImpl(sessionId),
     });
     this.eventsUC = new SessionEvents({
       openStopped: (sessionId) => this.openStopped(sessionId),
@@ -265,7 +258,7 @@ export class SessionsService extends SessionLifecycleHalt {
     sessionId: string,
     opts: { skipFetch?: boolean; conflictStrategy?: "abort" | "favor-session" } = {},
   ): Promise<MainSyncApplyResult> {
-    return this.workplaceUC.mainSyncApply(sessionId, opts);
+    return this.mainSyncUC.apply(sessionId, opts);
   }
   workspaceService(
     sessionId: string,
@@ -274,7 +267,7 @@ export class SessionsService extends SessionLifecycleHalt {
     return this.workplaceUC.workspaceService(sessionId, serviceId);
   }
   refreshMirror(sessionId: string): Promise<void> {
-    return this.workplaceUC.refreshMirror(sessionId);
+    return this.mirrorUC.refresh(sessionId);
   }
 
   override subscribe(sessionId: string, cb: (events: NormalizedEvent[]) => void): () => void {
