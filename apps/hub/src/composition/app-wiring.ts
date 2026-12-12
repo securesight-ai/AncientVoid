@@ -4,7 +4,7 @@
 import type { HubAppDeps } from "./app-deps.ts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { wireCommands } from "./commands.ts";
-import { createHarnessFeature } from "./harness.ts";
+import { wireHarness } from "./harness.ts";
 import { wireSkills } from "./skills.ts";
 import { wireDiagnostics } from "./diagnostics.ts";
 import { DEFAULT_HOST_ID } from "@ancientvoid/contracts";
@@ -38,7 +38,7 @@ export async function deriveWiring(app: FastifyInstance, deps: HubAppDeps) {
     (deps.settings && deps.approvals && deps.operations
       ? wireKnowledge({ settings: deps.settings, approvals: deps.approvals, operations: deps.operations }).api
       : undefined);
-  const routeDeps = { ...depsWithoutMainSync, ...(knowledge ? { knowledge } : {}), probeRunner: createHarnessFeature(deps.probeRunner ? { probeRunner: deps.probeRunner } : {}).probeRunner, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: Parameters<ReturnType<typeof wireObservability>["collectHealth"]>[0]) => wireObservability().collectHealth(input) };
+  const routeDeps = { ...depsWithoutMainSync, ...(knowledge ? { knowledge } : {}), probeRunner: wireHarness(deps.probeRunner ? { probeRunner: deps.probeRunner } : undefined).probeRunner, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: Parameters<ReturnType<typeof wireObservability>["collectHealth"]>[0]) => wireObservability().collectHealth(input) };
   const sessionsFeature = bindSessionsFeature(deps.session);
   const sessions = deps.session;
   const sessionAuth = deps.sessionAuth ?? sessionAuthFrom(deps.tokens);

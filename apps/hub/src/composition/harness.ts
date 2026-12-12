@@ -1,15 +1,18 @@
 /**
- * EPIC-P106 T106.44: verdrahtet die harness-Flaehe. Die Flaehe kennt Katalog, Sonde
- * und Absagen; der eigentliche Prozess-Aufruf der Sonde liegt in ihrer infrastructure
- * und wird hier angehangen (D4: eine Fabrik, ein Pflicht-Parameter).
+ * EPIC-P112 T112.15 — Composition-Bindung für harness.
  */
-import type { ProbeRunner } from "../features/harness/application/inventory.ts";
-import { spawnProbeRunner } from "../features/harness/infrastructure/probe-runner.ts";
+import {
+  createHarnessFeature,
+  defaultHarnessDeps,
+  type HarnessFeature,
+  type ProbeRunner,
+} from "../features/harness/index.ts";
 
-export interface HarnessFeature {
-  probeRunner: ProbeRunner;
-}
+export type { HarnessFeature, ProbeRunner };
 
-export function createHarnessFeature(ports: { probeRunner?: ProbeRunner }): HarnessFeature {
-  return { probeRunner: ports.probeRunner ?? spawnProbeRunner() };
+export function wireHarness(ports?: { probeRunner?: ProbeRunner }): HarnessFeature {
+  const defaults = defaultHarnessDeps();
+  return createHarnessFeature({
+    probeRunner: ports?.probeRunner ?? defaults.probeRunner,
+  });
 }
