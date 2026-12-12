@@ -13,7 +13,7 @@ import { createHubApp } from "../../../src/composition/app.ts";
 import { createPermissionBridge } from "../../../src/features/approvals/presentation/permission-bridge.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+import { createApprovalService, defaultPermissionBridgeFiles } from "../../../src/features/approvals/index.ts";
 
 /** toolApprovals: "auto" — „Alles freigeben“, aber sichtbar und ohne Rückfragen zu überspringen. */
 describe("toolApprovals: auto", () => {
@@ -34,9 +34,14 @@ describe("toolApprovals: auto", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
-    const approvals = new ApprovalService(db);
+    const approvals = createApprovalService(db);
     const tokens = new TokenService(db);
-    const bridge = createPermissionBridge({ tokens, hubUrl: "http://127.0.0.1:1", dir: join(dir, "bridges") });
+    const bridge = createPermissionBridge({
+      tokens,
+      hubUrl: "http://127.0.0.1:1",
+      dir: join(dir, "bridges"),
+      files: defaultPermissionBridgeFiles(),
+    });
     sessions = createSessionManager({
       db,
       events: new EventStore(dir),

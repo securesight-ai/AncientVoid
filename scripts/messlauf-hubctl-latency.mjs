@@ -39,7 +39,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..");
 
 const { SessionsService: SessionManager } = await import("../apps/hub/src/features/sessions/application/sessions-service.ts");
-const { OperationStore } = await import("../apps/hub/src/features/approvals/application/operation-store.ts");
+const { createOperationStore } = await import("../apps/hub/src/features/approvals/index.ts");
 const { HubDatabase } = await import("../apps/hub/src/composition/db.ts");
 const { EventStore } = await import("../apps/hub/src/features/sessions/infrastructure/eventstore.ts");
 const { AdapterRegistry } = await import(join(repoRoot, "apps/hub/src/composition/adapter-registry.ts"));
@@ -53,7 +53,7 @@ const dir = await mkdtemp(join(tmpdir(), "ancientvoid-messlauf-"));
 const db = new HubDatabase(":memory:");
 const store = new EventStore(dir);
 const registry = new AdapterRegistry();
-const operations = new OperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
+const operations = createOperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE, autoStopAfterEvents: EVENTS });
 const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, queue: createSessionQueue(db), redactEvent, repo: new SqliteSessionRepository(db), events: store, adapters: registry, workers: new ProcessRunner() });
 const { wireIdentity } = await import(join(repoRoot, "apps/hub/src/composition/identity.ts"));

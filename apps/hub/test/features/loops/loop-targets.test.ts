@@ -1,4 +1,4 @@
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+import { createApprovalService } from "../../../src/features/approvals/index.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -70,7 +70,7 @@ describe("GET /api/loops/:id/targets (ADR-0142)", () => {
     loops.register(ralph);
     registry.register(`loop:${listing.id}`, () => loopAsAdapter(listing, { stateDir: join(dir, "loops") }));
     registry.register(`loop:${ralph.id}`, () => loopAsAdapter(ralph, { stateDir: join(dir, "loops") }));
-    const approvals = new ApprovalService(db);
+    const approvals = createApprovalService(db);
     sessions = createSessionManager({
       db,
       events: new EventStore(dir),

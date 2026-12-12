@@ -1,5 +1,5 @@
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
-import { OperationStore } from "../../../src/features/approvals/application/operation-store.ts";
+import { createApprovalService } from "../../../src/features/approvals/index.ts";
+import { createOperationStore } from "../../../src/features/approvals/index.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -58,7 +58,7 @@ async function build(db: HubDatabase): Promise<{ app: FastifyInstance; sessions:
   const tokens = new TokenService(db);
   const registry = new AdapterRegistry();
   const events = new EventStore(dir);
-  const operations = new OperationStore(db);
+  const operations = createOperationStore(db);
   const sessions = createSessionManager({
                                         db: db,
                                         events,
@@ -66,7 +66,7 @@ async function build(db: HubDatabase): Promise<{ app: FastifyInstance; sessions:
                                         adapters: registry,
                                         workers: new ProcessRunner(),
                                       });
-  const approvals = new ApprovalService(db);
+  const approvals = createApprovalService(db);
   const config: ScanServiceConfig = {
     backendUrl: null,
     credentialsFile: null,

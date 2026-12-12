@@ -4,11 +4,6 @@
       "count": 1
     }
   },
-  "apps/hub/src/features/approvals/presentation/permission-bridge.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
   "apps/hub/src/features/attachments/presentation/raw-file.ts": {
     "no-restricted-imports": {
       "count": 1

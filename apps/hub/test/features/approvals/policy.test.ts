@@ -12,7 +12,7 @@ import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+import { createApprovalService, type ApprovalsApi } from "../../../src/features/approvals/index.ts";
 
 /** T7.4: one policy for every route — an agent requests, a human decides. */
 describe("actor policy (T7.4)", () => {
@@ -22,7 +22,7 @@ describe("actor policy (T7.4)", () => {
   let human: string;
   let agent: string;
   let display: string;
-  let approvals: ApprovalService;
+  let approvals: ApprovalsApi;
 
   async function call(method: "GET" | "POST" | "PUT" | "DELETE", url: string, token: string, payload?: unknown) {
     const res = await app.inject({ method, url, headers: { authorization: `Bearer ${token}` }, ...(payload !== undefined ? { payload: payload as object } : {}) });
@@ -34,7 +34,7 @@ describe("actor policy (T7.4)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
-    approvals = new ApprovalService(db);
+    approvals = createApprovalService(db);
     const tokens = new TokenService(db);
     sessions = createSessionManager({
       db,

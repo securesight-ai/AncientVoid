@@ -1,5 +1,7 @@
-import { randomUUID, createHmac } from "node:crypto";
 import { secretGuard, ToolAssessment, type ApprovalClass, type ApprovalRequest, type ApprovalStatus } from "@ancientvoid/contracts";
+import { approvalsCryptoDefaults } from "./crypto-defaults.ts";
+import type { Hasher } from "./hasher.ts";
+import type { Ids } from "./ids.ts";
 import type { ApprovalsDb } from "./ports.ts";
 import type { DecideResult, ApprovalDecisionListener } from "./decision-types.ts";
 import type { ApprovalsApi } from "./api.ts";
@@ -61,11 +63,20 @@ function rowToRequest(row: ApprovalRow): ApprovalRequest {
 /** EPIC-P101 T101.19: Rückweg sessions ← approvals (Abonnement statt Route-Callback). */
 export class ApprovalService implements ApprovalsApi {
   private readonly db: ApprovalsDb;
+  private readonly ids: Ids;
+  private readonly hasher: Hasher;
   private readonly timeoutMs: number;
   private readonly decisionListeners: ApprovalDecisionListener[] = [];
 
-  constructor(db: ApprovalsDb, timeoutMs: number = DEFAULT_TIMEOUT_MS) {
+  /**
+   * `timeoutMs` bleibt zweites Argument (Regel-6: `new ApprovalService(db, timeoutMs)`).
+   * Ids/Hasher optional — Defaults setzt die Feature-Tür (`index.ts`).
+   */
+  constructor(db: ApprovalsDb, timeoutMs: number = DEFAULT_TIMEOUT_MS, ids?: Ids, hasher?: Hasher) {
+    const crypto = ids && hasher ? { ids, hasher } : approvalsCryptoDefaults();
     this.db = db;
+    this.ids = ids ?? crypto.ids;
+    this.hasher = hasher ?? crypto.hasher;
     this.timeoutMs = timeoutMs;
   }
 
@@ -116,7 +127,7 @@ export class ApprovalService implements ApprovalsApi {
   ): ApprovalRequest {
     const now = new Date();
     const row: ApprovalRow = {
-      id: randomUUID(),
+      id: this.ids.newId(),
       session_id: sessionId,
       class: cls,
       action,
@@ -231,9 +242,10 @@ export class ApprovalService implements ApprovalsApi {
     const decidedAt = new Date().toISOString();
     const status: ApprovalStatus = decision === "approve" ? "approved" : "rejected";
     const finalReason = reason?.trim() ? reason.trim() : null;
-    const signature = createHmac("sha256", rawDeviceToken)
-      .update(ApprovalService.canonicalPayload(id, current.sessionId, decision, finalReason, decidedAt, current.payloadHash ?? null))
-      .digest("hex");
+    const signature = this.hasher.hmacSha256Hex(
+      rawDeviceToken,
+      ApprovalService.canonicalPayload(id, current.sessionId, decision, finalReason, decidedAt, current.payloadHash ?? null),
+    );
     this.db
       .prepare(
         "UPDATE approvals SET status = ?, reason = ?, decided_at = ?, decided_by_label = ?, signature = ? WHERE id = ?",

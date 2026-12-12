@@ -1,5 +1,5 @@
 import { KIOSK_COMPANION_CAPABILITY } from "@ancientvoid/contracts";
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+import { createApprovalService } from "../../../src/features/approvals/index.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -88,7 +88,7 @@ describe("local speech-to-text route (T10.2)", () => {
       }));
     }
     const stt = withStt ? { url: "http://stt/inference", engine: "whisper-test", language: "de", vocabulary: "Worktree, Vitest", timeoutMs: 5_000, fetch: fetchFake, ...(streaming ? { streaming } : {}) } : undefined;
-    app = await createHubApp({ db,  session: sessions, tokens, registry, approvals: new ApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], ...(stt ? { stt } : {}) });
+    app = await createHubApp({ db,  session: sessions, tokens, registry, approvals: createApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], ...(stt ? { stt } : {}) });
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
     kiosk = tokens.issue("companion:fixture", [KIOSK_COMPANION_CAPABILITY]).token;

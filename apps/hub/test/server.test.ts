@@ -1,4 +1,4 @@
-import { ApprovalService } from "../src/features/approvals/application/approval-service.ts";
+import { createApprovalService } from "../src/features/approvals/index.ts";
 import { describe, expect, it, beforeAll, afterAll, vi } from "vitest";
 import { mkdtemp, rm, readFile, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -778,7 +778,7 @@ describe("hub server — approval queue, real end-to-end (T2.4/T2.6, ADR-0007)",
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, {});
-    const approvals = new ApprovalService(db, 60_000);
+    const approvals = createApprovalService(db, 60_000);
     const sessions = createSessionManager({
                                           db: db,
                                           events: store,
@@ -991,7 +991,7 @@ describe("hub server — WebAuthn routes (T2.5)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, {});
-    const approvals = new ApprovalService(db, 60_000);
+    const approvals = createApprovalService(db, 60_000);
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = wireIdentity(db).tokens;
     const webauthnStore = wireIdentity(db).webauthn;
@@ -1076,7 +1076,7 @@ describe("hub server — budget top-up (T2.7)", () => {
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, {});
-    const approvals = withApprovals ? new ApprovalService(db, 60_000) : undefined;
+    const approvals = withApprovals ? createApprovalService(db, 60_000) : undefined;
     const sessions = createSessionManager({
                                           db: db,
                                           events: store,

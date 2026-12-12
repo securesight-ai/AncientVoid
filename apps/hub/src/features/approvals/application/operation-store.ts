@@ -1,5 +1,6 @@
-import { createHash } from "node:crypto";
 import { secretGuard, type OperationKind, type OperationState, type PendingOperation } from "@ancientvoid/contracts";
+import { approvalsCryptoDefaults } from "./crypto-defaults.ts";
+import type { Hasher } from "./hasher.ts";
 import type { ApprovalsDb } from "./ports.ts";
 import type { OperationsApi } from "./api.ts";
 
@@ -29,10 +30,6 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 
-function payloadHash(payload: unknown): string {
-  return createHash("sha256").update(canonical(payload)).digest("hex");
-}
-
 function toOperation(row: OperationRow): PendingOperation {
   return {
     id: row.id,
@@ -56,16 +53,23 @@ function toOperation(row: OperationRow): PendingOperation {
  */
 export class OperationStore implements OperationsApi {
   private readonly db: ApprovalsDb;
+  private readonly hasher: Hasher;
   /** BUG-0320: arguments as approved, for a provider that asks again — memory only. */
   private readonly unredacted = new Map<string, unknown>();
 
-  constructor(db: ApprovalsDb) {
+  /** Hasher optional — Default setzt die Feature-Tür (`index.ts`), analog ApprovalService. */
+  constructor(db: ApprovalsDb, hasher?: Hasher) {
     this.db = db;
+    this.hasher = hasher ?? approvalsCryptoDefaults().hasher;
+  }
+
+  private payloadHash(payload: unknown): string {
+    return this.hasher.sha256Hex(canonical(payload));
   }
 
   create(id: string, sessionId: string, kind: OperationKind, payload: unknown, revision: number, actor: string | null): PendingOperation {
     const now = new Date().toISOString();
-    const hash = payloadHash(payload);
+    const hash = this.payloadHash(payload);
     this.db
       .prepare(
         `INSERT INTO operations (id, session_id, kind, payload, payload_hash, revision, actor, state, outcome, created_at, updated_at)
@@ -143,7 +147,7 @@ export class OperationStore implements OperationsApi {
   /** The arguments about to run are still the ones that were approved. */
   intact(op: PendingOperation): boolean {
     const approved = this.db.prepare("SELECT payload_hash FROM approvals WHERE id = ?").get(op.id) as { payload_hash: string | null } | undefined;
-    const now = payloadHash(op.payload);
+    const now = this.payloadHash(op.payload);
     return now === op.payloadHash && (approved?.payload_hash ?? now) === now;
   }
 }

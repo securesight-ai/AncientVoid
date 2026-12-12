@@ -1,4 +1,4 @@
-import { ApprovalService } from "../../hub/src/features/approvals/application/approval-service.ts";
+import { createApprovalService } from "../../hub/src/features/approvals/index.ts";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -43,7 +43,7 @@ describe("gateway-mcp hub_exec — real hub, real HTTP, real MCP client", () => 
     const store = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, {});
-    const approvals = new ApprovalService(db, 60_000);
+    const approvals = createApprovalService(db, 60_000);
     sessions = createSessionManager({
       db,
       events: store,

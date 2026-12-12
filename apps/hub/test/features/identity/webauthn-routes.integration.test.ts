@@ -10,7 +10,7 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+import { createApprovalService } from "../../../src/features/approvals/index.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { wireIdentity, wireWebAuthn } from "../../../src/composition/identity.ts";
 
@@ -29,7 +29,7 @@ async function buildApp() {
     tokens: identity.tokens,
     registry: new AdapterRegistry(),
     auth: { tokens: identity.tokens, enforceTailnetIdentity: false },
-    approvals: new ApprovalService(db, 60_000),
+    approvals: createApprovalService(db, 60_000),
     webauthn,
   });
   return { app, tokens: identity.tokens, webauthnStore: identity.webauthn, cleanup: () => rm(dir, { recursive: true, force: true }) };

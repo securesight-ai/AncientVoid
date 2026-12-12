@@ -14,7 +14,7 @@ import { createHubApp } from "../../../src/composition/app.ts";
 import { createPermissionBridge } from "../../../src/features/approvals/presentation/permission-bridge.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
-import { ApprovalService } from "../../../src/features/approvals/application/approval-service.ts";
+import { createApprovalService, defaultPermissionBridgeFiles } from "../../../src/features/approvals/index.ts";
 
 /**
  * T7.2 / ADR-0018 §3: a provider asks through the bridge, the phone decides.
@@ -40,9 +40,14 @@ describe("native tool permissions (T7.2)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
-    const approvals = new ApprovalService(db);
+    const approvals = createApprovalService(db);
     tokens = new TokenService(db);
-    const bridge = createPermissionBridge({ tokens, hubUrl: "http://127.0.0.1:1", dir: join(dir, "bridges") });
+    const bridge = createPermissionBridge({
+      tokens,
+      hubUrl: "http://127.0.0.1:1",
+      dir: join(dir, "bridges"),
+      files: defaultPermissionBridgeFiles(),
+    });
     sessions = createSessionManager({
       db,
       events: new EventStore(dir),
@@ -194,7 +199,7 @@ describe("tool permission timeout (T7.2)", () => {
       events: new EventStore(dir),
       adapters: registry,
       workers: new ProcessRunner(),
-      toolPermissions: { approvals: new ApprovalService(db), timeoutMs: 50 },
+      toolPermissions: { approvals: createApprovalService(db), timeoutMs: 50 },
     });
     try {
       const { id: sessionId } = await sessions.create({ adapter: "dummy", project: dir });

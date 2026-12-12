@@ -15,34 +15,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/approvals/application/approval-service.ts",
-    "to": "crypto",
-    "unresolvedTo": "crypto",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/approvals/application/operation-store.ts",
-    "to": "crypto",
-    "unresolvedTo": "crypto",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/hub/src/features/automations/application/action-catalog.ts",
     "to": "fs/promises",
     "unresolvedTo": "fs/promises",
@@ -2275,20 +2247,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/approvals/presentation/permission-bridge.ts",
-    "to": "fs/promises",
-    "unresolvedTo": "fs/promises",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/hub/src/features/attachments/presentation/attachments.routes.ts",
     "to": "fs/promises",
     "unresolvedTo": "fs/promises",
@@ -2345,20 +2303,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/browser/presentation/browser.routes.ts",
-    "to": "fs",
-    "unresolvedTo": "fs",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/hub/src/features/code/presentation/raw-file.ts",
     "to": "fs",
     "unresolvedTo": "fs",
@@ -2374,20 +2318,6 @@
   {
     "type": "dependency",
     "from": "apps/hub/src/features/connections/presentation/connections.routes.ts",
-    "to": "fs",
-    "unresolvedTo": "fs",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/devices/presentation/device.routes.ts",
     "to": "fs",
     "unresolvedTo": "fs",
     "dependencyTypes": [
