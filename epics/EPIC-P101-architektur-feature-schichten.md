@@ -308,7 +308,7 @@ Regel `keine-di-container` es frei.
 
 ### Phase 3 — `sessions` im Backend
 
-- [ ] **T101.17** Charakterisierungstests, wo T101.2 Lücken zeigt: Steuer-Serialisierung (`steerQueue`, `inFlightInputs`, Timeout), Stop vs. Native-Binding, `recoverAll` mit überlebendem Worker, Warteschlange, Freigabe-Fluss.
+- [ ] **T101.17** Charakterisierungstests, wo T101.2 Lücken zeigt: Steuer-Serialisierung (`steerQueue`, `inFlightInputs`, Timeout), Stop vs. Native-Binding, `recoverAll` mit überlebendem Worker, Warteschlange, Freigabe-Fluss. → umgesetzt unter [EPIC-P112](EPIC-P112-architektur-note-1.md) T112.45 (`p112-characterization-*`); hier nicht abhaken.
 - [x] **T101.18** domain herauslösen: `session-state`, `budget-guard`, `session-queue`, `token-totals`, `session-title` — ohne `node:*`, Uhr injiziert. Beleg: https://github.com/securesight-ai/AncientVoid/pull/750 @443feaf1efea9639395bb92a74dc52a43338f6bf
 - [x] **T101.19** Ports `EventLog`, `SessionRepository`, `WorkerPort`, `AdapterPort`, `Clock`, `ApprovalGate`, `Workplace`, `Notifier`; Options-Objekt statt 14 Positionsparametern; Nachinjektion (`enableToolPermissions`, `enableWorkspaceApprovals`, `enableAiTitles`, `onNotification`) wird Bindung in `composition/sessions.ts`; der Freigabe-Rückweg (`applyApprovedSteer`) wird ein Abonnement auf `approvals.onDecision` (3.8). Beleg: https://github.com/securesight-ai/AncientVoid/pull/773 @0af944cd318202589e576512f45b03488ef53ac6
 - [x] **T101.20** Use Cases nach 3.5, **ein PR je Gruppe**, Fassade delegiert. Reihenfolge: Abfragen → Lebenszyklus → Steuerung → Freigaben → Arbeitsplatz → Ereignisse → Wiederherstellung. K7 und K8 nach jeder Gruppe. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1001 @7b136718048474caed58f46e4dea63b98cf175aa
