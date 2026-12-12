@@ -84,7 +84,8 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "i18n:scan": "node scripts/i18n-migrate.mjs list",
     "i18n:migrate": "node scripts/i18n-migrate.mjs apply",
-    "i18n:catalog": "node scripts/i18n-catalog-gen.mjs"
+    "i18n:catalog": "node scripts/i18n-catalog-gen.mjs",
+    "i18n:features": "node scripts/i18n-feature-gen.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
