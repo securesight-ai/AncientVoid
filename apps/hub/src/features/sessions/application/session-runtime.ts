@@ -23,6 +23,8 @@ import type {
 } from "./ports.ts";
 import type { ApprovalGate, CheckoutLeases, ManifestZustimmungen, OperationsJournal, Workplace, WorkspaceDienste, WorkspaceLaufzeit, WorktreeBasis } from "./workspace-ports.ts";
 import { SessionQueries, type AdapterUsageSnapshot } from "./session-queries.ts";
+import { SessionLaufzeit } from "./session-laufzeit.ts";
+import { SessionNotifications } from "./session-notifications.ts";
 import type { SessionsOptions } from "./sessions-options.ts";
 export type { SessionsOptions } from "./sessions-options.ts";
 export type { AdapterUsageSnapshot } from "./session-queries.ts";
@@ -57,16 +59,18 @@ export abstract class SessionRuntime {
   protected abstract canDrain(session: LiveSession): boolean;
   protected abstract gebeInferenzFrei(session: LiveSession): void;
 
+  /** T112.46 — Zustand + Signale; Maps/Sets unten sind Aliase darauf. */
+  protected readonly laufzeit: SessionLaufzeit;
+  protected readonly notificationsUC: SessionNotifications;
   protected readonly interruption: SessionInterruption;
   protected readonly autoResumeInterrupted: boolean;
-  protected readonly uncertainQueue = new Set<string>();
-  protected shuttingDown = false;
+  protected readonly uncertainQueue: Set<string>;
   /** ADR-0083: Abonnenten transienter Live-Frames (sessionId -> Set). Kein EventStore. */
-  protected readonly frameSubscribers = new Map<string, Set<(frames: WsStreamFrames) => void>>();
+  protected readonly frameSubscribers: Map<string, Set<(frames: WsStreamFrames) => void>>;
   protected readonly recovery: SessionRecovery;
   private readonly activityTracker: SessionActivities;
-  protected readonly live = new Map<string, LiveSession>();
-  private readonly usageByAdapter = new Map<string, AdapterUsageSnapshot>();
+  protected readonly live: Map<string, LiveSession>;
+  private readonly usageByAdapter: Map<string, AdapterUsageSnapshot>;
   /** T101.20 — Abfragen als Use Case; Fassade delegiert. */
   protected readonly queries: SessionQueries;
   /** ADR-0019: approval-gated prompts and budget top-ups. */
@@ -85,11 +89,11 @@ export abstract class SessionRuntime {
   private readonly accessFile: { state(): AccessState } | undefined;
   private readonly accessCommand: string | undefined;
   /** Tail of the per-session steer chain (see steer()). */
-  protected readonly steerQueue = new Map<string, Promise<void>>();
+  protected readonly steerQueue: Map<string, Promise<void>>;
   /** T17.4: input ids with a submission still running — its wait may have
    * timed out; until the attempt settles the outcome is unknown, and the
    * same id is never submitted twice. */
-  protected readonly inFlightInputs = new Map<string, Set<string>>();
+  protected readonly inFlightInputs: Map<string, Set<string>>;
   /** T17.4: hard cap for the hub's wait on one adapter submission. */
   protected readonly steerWaitMs: number;
   private readonly automaticCompaction: () => boolean;
@@ -117,10 +121,10 @@ export abstract class SessionRuntime {
   protected readonly mainSyncSettings: ((projectPath: string) => MainSyncSettings) | undefined;
   protected readonly queue: SessionQueue;
   protected readonly pforte: InferenzPforte | undefined;
-  private readonly recordingEvaluations = new Set<string>();
+  private readonly recordingEvaluations: Set<string>;
   private readonly turnMetricStore: TurnMesswerte;
   private readonly titleModel: TitleModelConfig | undefined;
-  protected readonly draining = new Set<string>();
+  protected readonly draining: Set<string>;
   protected readonly reportingSinks: ReportingSink[];
   protected readonly redactEvent: EventRedactor;
   protected readonly injectedMakeContext: AdapterContextFactory | undefined;
@@ -128,7 +132,19 @@ export abstract class SessionRuntime {
   protected readonly logger: HubLogger;
   protected readonly metrics: HubMetrics | undefined;
   protected readonly heartbeatTimer: NodeJS.Timeout;
-  private heartbeatRunning = false;
+
+  protected get shuttingDown(): boolean {
+    return this.laufzeit.shuttingDown;
+  }
+  protected set shuttingDown(value: boolean) {
+    this.laufzeit.shuttingDown = value;
+  }
+  private get heartbeatRunning(): boolean {
+    return this.laufzeit.heartbeatRunning;
+  }
+  private set heartbeatRunning(value: boolean) {
+    this.laufzeit.heartbeatRunning = value;
+  }
 
   /**
    * EPIC-P101 T101.19: ein Options-Objekt statt Positionsparametern.
@@ -136,6 +152,15 @@ export abstract class SessionRuntime {
    * kommt mit — Composition bindet in `composition/sessions.ts`.
    */
   constructor(opts: SessionsOptions) {
+    this.laufzeit = new SessionLaufzeit();
+    this.live = this.laufzeit.live;
+    this.steerQueue = this.laufzeit.steerQueue;
+    this.inFlightInputs = this.laufzeit.inFlightInputs;
+    this.draining = this.laufzeit.draining;
+    this.uncertainQueue = this.laufzeit.uncertainQueue;
+    this.frameSubscribers = this.laufzeit.frameSubscribers;
+    this.usageByAdapter = this.laufzeit.usageByAdapter;
+    this.recordingEvaluations = this.laufzeit.recordingEvaluations;
     const db = opts.db;
     const store = opts.events;
     const registry = opts.adapters;
@@ -277,6 +302,13 @@ export abstract class SessionRuntime {
     this.workspaceApprovals = opts.workspaceApprovals ?? undefined;
     this.tools = opts.toolPermissions ? this.createToolPermissions(opts.toolPermissions) : undefined;
     this.titleModel = opts.aiTitles ?? undefined;
+    this.notificationsUC = new SessionNotifications({
+      db: this.db,
+      collaborators: this.collaborators,
+      logger: this.logger,
+      sessionExists: (sessionId) => this.get(sessionId) !== undefined,
+      signale: this.laufzeit.signale,
+    });
     if (opts.notifier) {
       const n = opts.notifier;
       this.notificationListeners.push(typeof n === "function" ? n : (msg) => n.notify(msg));
@@ -473,166 +505,40 @@ export abstract class SessionRuntime {
     return this.queries.require(sessionId);
   }
 
-  protected readonly notificationListeners: ((n: HubNotification) => unknown)[] = [];
+  protected get notificationListeners(): Array<(n: HubNotification) => unknown> {
+    return this.notificationsUC.listeners;
+  }
   /** BUG-0226: letzter Retention-Kapp-Lauf über `notifications` (Wall-Clock, nur Drossel). */
   private notificationsPrunedAt = 0;
 
   /** T8.3: hear about every stored notification (e.g. Web Push). */
   onNotification(listener: (n: HubNotification) => unknown): void {
-    this.notificationListeners.push(listener);
+    this.notificationsUC.onNotification(listener);
   }
 
-  /** ADR-0015: cross-session notifications, persisted so every device and a
-   * restarted hub show the same list. Nutzerfund 2026-11-15: Fehler werden
-   * zurückgehalten, bis der Lauf wirklich abbricht — und pro Lauf höchstens
-   * eine Fehler-Meldung gespeichert, bevorzugt mit den Worten des
-   * Provider-Fehlers. Ein Zug, der trotz Provider-Fehlers sauber endet,
-   * benachrichtigt gar nicht (der Fehler bleibt im Verlauf sichtbar). */
   private recordNotifications(session: LiveSession, events: readonly NormalizedEvent[]): void {
-    const ctx = { adapter: session.record.adapter, project: session.record.project };
-    const store = (draft: NotificationDraft, ts: string) => {
-      const res = this.db
-        .prepare("INSERT INTO notifications (session_id, level, title, detail, kind, created_at, message_key, params) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-        .run(session.record.id, draft.level, draft.title, draft.detail, draft.kind, ts, draft.messageKey ?? null, draft.params ? JSON.stringify(draft.params) : null);
-      // T8.3: push and other listeners — after it is stored, never blocking.
-      const stored: HubNotification = { id: Number(res.lastInsertRowid), sessionId: session.record.id, level: draft.level, title: draft.title, detail: draft.detail, kind: draft.kind, createdAt: ts, ...(draft.messageKey ? { messageKey: draft.messageKey } : {}), ...(draft.params ? { params: draft.params } : {}) };
-      for (const listener of this.notificationListeners) {
-        void Promise.resolve()
-          .then(() => listener(stored))
-          .catch((err) => this.logger.warn("notification listener failed", { err: String(err) }));
-      }
-    };
-    /** Eine Abbruch-Ursache wird genau einmal gemeldet — mit den Worten des
-     * zurückgehaltenen Provider-Fehlers, falls es ihn gab. */
-    const notifyFailure = (generic: NotificationDraft | null, ts: string) => {
-      if (session.runFailureNotified) return;
-      store(session.pendingErrorDraft ?? generic ?? { level: "error", title: `${this.collaborators.notifications.projectName(ctx.project)} · ${ctx.adapter} fehlgeschlagen`, detail: null, kind: "session.turn_failed" }, ts);
-      session.pendingErrorDraft = null;
-      session.runFailureNotified = true;
-    };
-    for (const event of events) {
-      const kind = (event.payload as { kind?: unknown }).kind;
-      if (kind === "session.prompt") {
-        // Neuer Lauf: Zurückhaltung und Abbruch-Marke gelten pro Lauf.
-        session.pendingErrorDraft = null;
-        session.runFailureNotified = false;
-      }
-      switch (kind) {
-        case "provider.error": {
-          // Nur zurückhalten — die Worte werden gebraucht, wenn der Lauf abbricht.
-          session.pendingErrorDraft = this.collaborators.notifications.notificationFor(event, ctx) ?? null;
-          continue;
-        }
-        case "session.interrupted": {
-          // Schon gemeldet? Dann ist die Unterbrechung derselbe Abbruch.
-          if (session.runFailureNotified) continue;
-          notifyFailure(this.collaborators.notifications.notificationFor(event, ctx), event.ts);
-          continue;
-        }
-        case "adapter.down": {
-          // Die Unterbrechung benennt die Ursache; adapter.down ist Beleg.
-          // (Ersetzt die frühere 30-s-Unterdrückung nach provider.error.)
-          if (session.record.status === "interrupted" || session.runFailureNotified) continue;
-          notifyFailure(this.collaborators.notifications.notificationFor(event, ctx), event.ts);
-          continue;
-        }
-        case "session.turn_end": {
-          const reason = (event.payload as { reason?: unknown }).reason;
-          if (reason === "error") notifyFailure(this.collaborators.notifications.notificationFor(event, ctx), event.ts);
-          else if (reason !== "interrupted") {
-            // Sauberes Zugende: ein überstandener Provider-Fehler ist keine
-            // Meldung mehr wert — „Zug fertig“ schon.
-            const draft = this.collaborators.notifications.notificationFor(event, ctx);
-            if (draft) store(draft, event.ts);
-            session.pendingErrorDraft = null;
-            session.runFailureNotified = false;
-          }
-          // Nach einem Abbruch bleibt die Marke stehen: Folge-Meldungen
-          // desselben Abbruchs (Auto-Resume scheitert, Aufräumen) sind keine
-          // eigenen Meldungen. Der nächste Prompt beginnt einen neuen Lauf.
-          continue;
-        }
-        default: {
-          const draft = this.collaborators.notifications.notificationFor(event, ctx);
-          if (!draft) continue;
-          if (draft.level === "error") notifyFailure(draft, event.ts);
-          else store(draft, event.ts);
-        }
-      }
-    }
+    this.notificationsUC.recordNotifications(session, events);
   }
 
-  /** Newest first. With `afterId`, only newer ones (polling). BUG-0226: nur
-   * Zeilen im Horizont (14 Tage) — Uralt-Bestand wird weder beim ersten Poll
-   * (`after=0`) ausgeliefert noch aufbewahrt; das Lesen kappt zusätzlich
-   * gedrosselt (max. einmal pro Stunde), damit die Tabelle nicht wächst. */
+  /** Newest first. With `afterId`, only newer ones (polling). BUG-0226. */
   notifications(afterId = 0, limit = 50): { items: HubNotification[]; lastId: number } {
-    const horizon = this.collaborators.notifications.notificationHorizonCutoff();
-    if (Date.now() - this.notificationsPrunedAt > 3600_000) {
-      this.notificationsPrunedAt = Date.now();
-      this.db.prepare("DELETE FROM notifications WHERE created_at < ?").run(horizon);
-    }
-    const rows = this.db
-      .prepare("SELECT * FROM notifications WHERE id > ? AND created_at >= ? ORDER BY id DESC LIMIT ?")
-      .all(afterId, horizon, Math.min(Math.max(limit, 1), 200)) as unknown as {
-      id: number;
-      session_id: string;
-      level: HubNotification["level"];
-      title: string;
-      detail: string | null;
-      kind: string;
-      created_at: string;
-      action: string | null;
-      message_key: string | null;
-      params: string | null;
-    }[];
-    const last = this.db.prepare("SELECT MAX(id) AS id FROM notifications").get() as { id: number | null };
-    return {
-      items: rows.map((row) => ({
-        id: row.id,
-        sessionId: row.session_id,
-        level: row.level,
-        title: row.title,
-        detail: row.detail,
-        kind: row.kind,
-        createdAt: row.created_at,
-        // EPIC-P67 T67.6: Aktionsknopf — kaputter JSON-Stand gilt als "keine Aktion", nie als Absturz der Liste
-        action: this.collaborators.notifications.parseNotificationAction(row.action),
-        // EPIC-P61 T61.7 / ADR-0101: Katalogschlüssel + Params — kaputter JSON-Stand gilt als "keine Params".
-        ...(row.message_key ? { messageKey: row.message_key } : {}),
-        ...(() => { const p = this.collaborators.notifications.parseNotificationParams(row.params); return p ? { params: p } : {}; })(),
-      })),
-      lastId: last.id ?? 0,
-    };
+    return this.notificationsUC.notifications(afterId, limit);
   }
 
   /**
-   * EPIC-P67 T67.6: Benachrichtigung außerhalb eines Session-Events speichern
-   * (Main-Sync-Scheduler, später mehr) — gleiche Tabelle, gleiche Listener
-   * (Push), optionaler Aktionsknopf. Die Session muss existieren; der
-   * Rückgabewert ist die gespeicherte Meldung oder null bei unbekannter Session.
+   * EPIC-P67 T67.6: Benachrichtigung außerhalb eines Session-Events speichern.
    */
   pushNotification(sessionId: string, draft: NotificationDraft, action?: NotificationAction | null): HubNotification | null {
-    return this.get(sessionId) ? this.storeNotification(sessionId, draft, action) : null;
+    return this.notificationsUC.pushNotification(sessionId, draft, action);
   }
 
   /** EPIC-P97: a message about the machine itself, belonging to no session. */
   pushHubNotification(draft: NotificationDraft): HubNotification {
-    return this.storeNotification("", draft);
+    return this.notificationsUC.pushHubNotification(draft);
   }
 
   protected storeNotification(sessionId: string, draft: NotificationDraft, action?: NotificationAction | null): HubNotification {
-    const ts = new Date().toISOString();
-    const res = this.db
-      .prepare("INSERT INTO notifications (session_id, level, title, detail, kind, created_at, action, message_key, params) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .run(sessionId, draft.level, draft.title, draft.detail, draft.kind, ts, action ? JSON.stringify(action) : null, draft.messageKey ?? null, draft.params ? JSON.stringify(draft.params) : null);
-    const stored: HubNotification = { id: Number(res.lastInsertRowid), sessionId, level: draft.level, title: draft.title, detail: draft.detail, kind: draft.kind, createdAt: ts, ...(action ? { action } : {}), ...(draft.messageKey ? { messageKey: draft.messageKey } : {}), ...(draft.params ? { params: draft.params } : {}) };
-    for (const listener of this.notificationListeners) {
-      void Promise.resolve()
-        .then(() => listener(stored))
-        .catch((err) => this.logger.warn("notification listener failed", { err: String(err) }));
-    }
-    return stored;
+    return this.notificationsUC.storeNotification(sessionId, draft, action);
   }
 
   /** ADR-0019: see ApprovalFlow. */

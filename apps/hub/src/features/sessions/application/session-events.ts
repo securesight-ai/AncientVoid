@@ -1,5 +1,7 @@
 /**
- * EPIC-P101 T101.20 — Gruppe Ereignisse & Benachrichtigungen (ADR-0146 §3.5).
+ * EPIC-P112 T112.46 — Gruppe E (Ereignisse/Frames); Benachrichtigungen in
+ * `session-notifications.ts`. Host liefert emit/store bis die Bauordnung die
+ * Emit-Deps vollständig injiziert (emitEvents bleibt vorerst in SessionRuntime).
  */
 import type {
   EmittedEvent,
