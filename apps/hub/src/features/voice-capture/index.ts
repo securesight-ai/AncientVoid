@@ -5,9 +5,6 @@ import { VoiceDeviceChannel } from "./application/device-channel.ts";
 import type { Ids } from "./application/ids.ts";
 import { cryptoIds } from "./infrastructure/crypto-ids.ts";
 
-export type { Ids } from "./application/ids.ts";
-export { VoiceDeviceChannel } from "./application/device-channel.ts";
-
 export interface VoiceCaptureDeps {
   ids: Ids;
 }
