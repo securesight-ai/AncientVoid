@@ -1,6 +1,6 @@
 import type { MirrorEventInput, OpenCodeMirrorInfo } from "./api.ts";
-import { DatabaseSync } from "node:sqlite";
-import { existsSync } from "node:fs";
+import { discoveryIo } from "./io-defaults.ts";
+import type { DiscoveryIo } from "./ports.ts";
 import { join } from "node:path";
 
 /**
@@ -16,6 +16,8 @@ import { join } from "node:path";
  * running tool's late output is not re-imported (the part's creation
  * time never changes). Chat text (user, assistant, reasoning) is always
  * complete.
+ *
+ * EPIC-P112 T112.39: fs/sqlite hinter DiscoveryIo (N6/N15).
  */
 
 /**
@@ -56,15 +58,12 @@ export function readOpenCodeMirrorDelta(
   dataDir: string,
   nativeId: string,
   sinceMs: number,
+  io: DiscoveryIo = discoveryIo(),
 ): { info: OpenCodeMirrorInfo; watermark: number; events: MirrorEventInput[] } | null {
   const dbPath = join(dataDir, "opencode.db");
-  if (!existsSync(dbPath)) return null;
-  let db: DatabaseSync;
-  try {
-    db = new DatabaseSync(`file:${dbPath}?mode=ro`, { readOnly: true });
-  } catch {
-    return null;
-  }
+  if (!io.pathExists(dbPath)) return null;
+  const db = io.openReadonlySqlite(dbPath);
+  if (!db) return null;
   try {
     const session = db
       .prepare("SELECT title, directory, time_created, time_updated FROM session WHERE id = ?")

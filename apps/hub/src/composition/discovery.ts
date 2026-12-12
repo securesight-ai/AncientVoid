@@ -7,7 +7,6 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { DiscoverySource } from "@ancientvoid/contracts";
 import type { HubConfig } from "./config.ts";
-import { defaultOpencodeDataDir } from "../features/discovery/application/opencode-mirror.ts";
 import { codexDiscoverySource, defaultCodexDir } from "../features/discovery/infrastructure/codex.ts";
 import { copilotDiscoverySource, defaultCopilotDir } from "../features/discovery/infrastructure/copilot.ts";
 import { defaultHermesDir, hermesDiscoverySource } from "../features/discovery/infrastructure/hermes.ts";
@@ -20,7 +19,13 @@ import {
   defaultCursorUserDir,
   opencodeDiscoverySource,
 } from "../features/discovery/infrastructure/sources.ts";
-import { createDiscoveryFeature, type ClaudeLiveApi, type DiscoveryFeature } from "../features/discovery/index.ts";
+import {
+  createDiscoveryFeature,
+  defaultDiscoveryIo,
+  defaultOpencodeDataDir,
+  type ClaudeLiveApi,
+  type DiscoveryFeature,
+} from "../features/discovery/index.ts";
 
 export interface DiscoveryWiring {
   feature: DiscoveryFeature;
@@ -56,6 +61,9 @@ function discoverySources(config: HubConfig, claudeLive: ClaudeLiveApi): Discove
 
 /** Composition Root: baut den Lauf-Zeiger und die Quellenliste aus der Konfiguration. */
 export function wireDiscovery(config: HubConfig): DiscoveryWiring {
-  const feature = createDiscoveryFeature({ claudeCommand: config.discovery.claudeCommand });
+  const feature = createDiscoveryFeature({
+    claudeCommand: config.discovery.claudeCommand,
+    io: defaultDiscoveryIo(),
+  });
   return { feature, claudeLive: feature.claudeLive, sources: discoverySources(config, feature.claudeLive) };
 }
