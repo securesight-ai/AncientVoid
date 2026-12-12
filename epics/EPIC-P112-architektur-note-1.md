@@ -440,6 +440,7 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 12.12.2026 | T112.9 gemergt (#1093 @48e0b681): Docs/Skills auf Zielstruktur 3.4 |
 | 12.12.2026 | M2 Messlatte abgenommen (Vertretung): Status vs Tabelle 1, fehlende Feature-Zeilen T112.43a–c |
 | 12.12.2026 | M3: `platform/auth` + `stream-tickets` → `shared/session/` (SessionAuth in from-source; hashToken in stream-tickets); N15 −1 |
+| 12.12.2026 | T112.10: `platform/` aufgelöst — 4 Dateien nach `composition/`, `config-access-paths` → identity, `http-json` → fleet, `project-target` → workspace (Ports in entire/factory/git-graph/prompts/sessions/vcs), `settings-store` → sessions, `kiosk-access` in `policy.ts` inline; N8=1 (Hub `modules`). Haken + Beleg nach Merge |
 
 ## 4. Aufgaben
 
@@ -479,7 +480,7 @@ festhält.
   | N18 | Stand T112.1 | 600 Dateien, 4323 Tests, 13371 expects | Floor für Ratchet |
 
   Fehlende Features aus N6/N15 ohne eigene Aufgabenzeile: `desktop`, `identity`, `knowledge` → T112.43a–c. Tags an bestehenden Zeilen um N6/N15 ergänzt, wo Status sie nennt. Wartet: — (Stufe B nach M3, Stufe C darf).
-- [x] M3 — **`shared/session` im Hub.** freigegeben: 12.12.2026 (Vertretung SiLenTTz). `platform/auth.ts` und `stream-tickets.ts` nach `apps/hub/src/shared/session/`; Port-Interface als `session-auth.ts`; `token-hash` in shared (identity re-exportiert); Kiosk-Pfade in Auth lokal (kein `shared→platform`). P106 final grün. Wartet: — (T112.10 darf).
+- [x] M3 — **`shared/session` im Hub.** freigegeben: 12.12.2026 (Vertretung SiLenTTz). `platform/auth.ts` und `stream-tickets.ts` nach `apps/hub/src/shared/session/`; Port-Interface `SessionAuth` in `from-source.ts` (kein eigenes `session-auth.ts`); `token-hash` in shared (identity re-exportiert); Kiosk-Pfade in Auth lokal (kein `shared→platform`). P106 final grün. Wartet: — (T112.10 darf).
 - [ ] M4 — **Schnittplan sessions v2 freigegeben** (T112.44). Wartet: T112.45.
 - [ ] M5 — **Frontend-Muster.** Die drei Piloten und das How-to sind gemergt; ein Mensch hat sie gegen 3.9 gelesen. Wartet: T112.65 (Welle 1).
 - [ ] M6 — **Schnittplan PWA-`session` freigegeben** (T112.101). Wartet: T112.102.

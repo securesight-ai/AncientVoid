@@ -2,7 +2,6 @@
  * EPIC-P106 T106.7 — VCS-Feature (ADR-0138, ADR-0146): D4, genau ein Parameter, Felder Pflicht.
  */
 import type { FastifyInstance } from "fastify";
-import type { ProjectPathGuard } from "../../platform/project-target.ts";
 import type { VcsApi, VcsOrigins } from "./application/ports.ts";
 import { listVcsSurfaces } from "./application/surfaces.ts";
 import { registerVcsRoutes, type VcsRouteDeps } from "./presentation/vcs.routes.ts";
@@ -10,8 +9,6 @@ import { registerVcsRoutes, type VcsRouteDeps } from "./presentation/vcs.routes.
 export interface VcsDeps {
   isGitWorkTree(root: string): Promise<boolean>;
   origins: VcsOrigins;
-  /** EPIC-P106 T106.41: Pfadprüfung aus workspace, gebunden in composition. */
-  isProjectPathAllowed: ProjectPathGuard;
 }
 
 export interface VcsFeature {
@@ -25,7 +22,7 @@ export function createVcsFeature(deps: VcsDeps): VcsFeature {
   return {
     api,
     registerRoutes(app, routeDeps) {
-      registerVcsRoutes(app, routeDeps, api, deps.isProjectPathAllowed);
+      registerVcsRoutes(app, routeDeps, api);
     },
   };
 }

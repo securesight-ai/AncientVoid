@@ -16,7 +16,7 @@ import type { bootRuntime } from "./runtime.ts";
 import { loadReportingSinks } from "./config-load.ts";
 import { HubDatabase } from "./db.ts";
 import { EventStore } from "../features/sessions/infrastructure/eventstore.ts";
-import { SettingsStore } from "../platform/settings-store.ts";
+import { SettingsStore } from "../features/sessions/infrastructure/settings-store.ts";
 import { wireFabricService } from "./fabric.ts";
 import { MainSyncSettingsService, WorktreeManager } from "./workspace.ts";
 import { wireAdapterRegistry, wireWorkerRunner } from "./workers.ts";

@@ -5,8 +5,7 @@ import { getSessionDiff, getSessionFileHunks } from "../../../modules/session-di
 import { ENV_VAR_NAME } from "@ancientvoid/contracts";
 import { z } from "zod";
 import { allowsSecrets, isSecretHeld, sendHold } from "./secret-hold.ts";
-import type { ProjectPathGuard } from "../../../platform/project-target.ts";
-import type { PcLiveLookup } from "../application/ports.ts";
+import type { PcLiveLookup, ProjectPathGuard } from "../application/ports.ts";
 import type { SessionsService } from "../application/sessions-service.ts";
 import type { SessionsRouteDeps } from "./route-deps.ts";
 

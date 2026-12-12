@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HubDatabase } from "../../../src/composition/db.ts";
-import { SettingsStore } from "../../../src/platform/settings-store.ts";
+import { SettingsStore } from "../../../src/features/sessions/infrastructure/settings-store.ts";
 import { KnowledgeService } from "../../../src/features/knowledge/application/knowledge.service.ts";
 import { createFakeFacade } from "./fake-facade.ts";
 import { hubApprovals } from "../../../../../apps/hub/test/support/approvals-hub.ts";

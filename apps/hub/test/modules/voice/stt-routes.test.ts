@@ -8,7 +8,7 @@ import { once } from "node:events";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
-import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
+import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import WebSocket, { WebSocketServer } from "ws";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";

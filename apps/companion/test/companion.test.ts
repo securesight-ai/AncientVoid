@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { SessionsService as SessionManager } from "../../hub/src/features/sessions/application/sessions-service.ts";
 import { HubDatabase } from "../../hub/src/composition/db.ts";
 import { EventStore } from "../../hub/src/features/sessions/infrastructure/eventstore.ts";
-import { AdapterRegistry } from "../../hub/src/platform/adapter-registry.ts";
+import { AdapterRegistry } from "../../hub/src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../hub/src/composition/app.ts";

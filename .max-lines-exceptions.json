@@ -93,7 +93,7 @@
   },
   {
     "path": "apps/hub/src/features/sessions/presentation/routes.ts",
-    "lines": 523
+    "lines": 522
   },
   {
     "path": "apps/hub/src/modules/session-diff.ts",

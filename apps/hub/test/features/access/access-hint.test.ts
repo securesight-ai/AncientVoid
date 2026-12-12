@@ -7,7 +7,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { AccessFile } from "../../../src/features/access/infrastructure/access-file.ts";
 import { accessHint, shellWord } from "../../../src/features/access/domain/access-hint.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
-import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
+import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 

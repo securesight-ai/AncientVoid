@@ -3,7 +3,7 @@
  * `composition/config.ts` setzt sie zu `HubConfig` zusammen, in unveränderter Feldreihenfolge.
  */
 import { z } from "zod";
-import { istOrigin } from "../../../platform/config-access-paths.ts";
+import { istOrigin } from "./config-access-paths.ts";
 
 export const identityConfig = {
   /** T2.5/ADR-0150: WebAuthn relying-party for destructive approvals — the hub's first access path

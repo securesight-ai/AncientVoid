@@ -25,7 +25,7 @@ nur das Geräte-Token. `enforceTailnetIdentity` wirkt auf diesem Weg nicht: Der
 Tailscale-Kopf fehlt, solche Anfragen bleiben bei 401. Details:
 [`zugang-netbird.md`](zugang-netbird.md). PWA-Auth: optional Tailnet-Identität
 (`enforceTailnetIdentity` + `Tailscale-User-Login`-Header,
-`apps/hub/src/platform/auth.ts`) + immer Device-Token
+`apps/hub/src/shared/session/auth.ts`) + immer Device-Token
 (SHA-256-Hash in SQLite, Klartext nur einmal bei `hubctl token issue`
 gezeigt) + optional WebAuthn für destruktive Freigaben (T2.5).
 

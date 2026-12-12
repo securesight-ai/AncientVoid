@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
-import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
+import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import {
   FabricService,
 } from "../../../src/features/fabric/application/service.ts";
@@ -15,7 +15,7 @@ import {
 import { FABRIC_SCHEMA_VERSION, FactoryContract, ProjectSpec, TaskSpec } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
-import { operationOf } from "../../../src/platform/policy.ts";
+import { operationOf } from "../../../src/composition/policy-operations.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { FabricProjectStore } from "../../../src/features/fabric/infrastructure/store.ts";

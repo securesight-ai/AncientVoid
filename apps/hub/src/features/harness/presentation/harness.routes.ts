@@ -2,8 +2,19 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { HARNESS_CATALOG, probeHarnesses, type ProbeRunner } from "../application/inventory.ts";
-import { classifyProviderError, CustomModelInput, PiProviderInput, isLoopAdapter, type CustomModel, type ModelOption } from "@ancientvoid/contracts";
-import type { AdapterRegistry } from "../../../platform/adapter-registry.ts";
+import { classifyProviderError, CustomModelInput, PiProviderInput, isLoopAdapter, type Adapter, type CustomModel, type ModelOption } from "@ancientvoid/contracts";
+
+/** Adapter-Register-Port (P112 T112.10) — Form lokal; die Implementierung bindet composition. */
+interface HarnessAdapterEntry {
+  id: string;
+  adapter: Adapter;
+  capabilities: ReturnType<Adapter["capabilities"]>;
+  config?: Readonly<Record<string, unknown>>;
+}
+interface HarnessAdapterRegistry {
+  get(id: string): HarnessAdapterEntry | undefined;
+  list(): HarnessAdapterEntry[];
+}
 
 /** Adapters, model catalog, quota and harness inventory (ADR-0004, ADR-0012, ADR-0018). */
 /**
@@ -31,7 +42,7 @@ interface HarnessPiWriter {
 /** Kontext-Felder aus der Hub-Verdrahtung (app.ts reicht weiterhin routeCtx durch). */
 export interface HarnessContextDeps {
   deps: {
-    registry: AdapterRegistry;
+    registry: HarnessAdapterRegistry;
     probeRunner?: ProbeRunner;
   };
   sessions: {

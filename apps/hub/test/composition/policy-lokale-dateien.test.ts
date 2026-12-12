@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { policyFor } from "@ancientvoid/contracts";
-import { operationOf } from "../../src/platform/policy.ts";
+import { operationOf } from "../../src/composition/policy-operations.ts";
 
 /**
  * Nutzerfund 23.11.2026: Einfügen eines Bildes unter Linux/Wayland. Die neue

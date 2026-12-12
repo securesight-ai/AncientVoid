@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { policyFor } from "@ancientvoid/contracts";
-import { operationOf } from "../../src/platform/policy.ts";
+import { operationOf } from "../../src/composition/policy-operations.ts";
 
 /** EPIC-P99 (ADR-0144): Entwürfe ansehen ist Lesen; die Entscheidung festhalten ist Menschensache. */
 describe("policy: Mockup-Werkstatt", () => {

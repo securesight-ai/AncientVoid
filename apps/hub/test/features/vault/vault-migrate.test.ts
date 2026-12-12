@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { VAULT_ROOT_KEY } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../src/composition/db.ts";
-import { SettingsStore } from "../../../src/platform/settings-store.ts";
+import { SettingsStore } from "../../../src/features/sessions/infrastructure/settings-store.ts";
 import { migrateVault } from "../../../src/features/vault/infrastructure/migrate.ts";
 import { SqliteVaultRootRepository } from "../../../src/features/vault/infrastructure/sqlite-root-repository.ts";
 

@@ -1,7 +1,7 @@
 import type { ReportingSink } from "@ancientvoid/contracts";
 import { HubConfig } from "./config.ts";
-import { resolveAdapterModule } from "../platform/resolve-module.ts";
-import type { ReportingSinkRegistration } from "../platform/config-base.ts";
+import { resolveAdapterModule } from "./resolve-module.ts";
+import type { ReportingSinkRegistration } from "./config-base.ts";
 
 /** EPIC-P106 T106.65 — Laden der Hub-Config und der Adapter-/Sink-Module (vorher `core/platform/config.ts`). */
 export interface LoadedConfig {

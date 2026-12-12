@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { baseConfig } from "../platform/config-base.ts";
+import { baseConfig } from "./config-base.ts";
 import { accessConfig } from "../features/access/infrastructure/config.ts";
 import { darkFactoryConfig } from "../features/dark-factory/infrastructure/config.ts";
 import { browserConfig } from "../features/browser/infrastructure/config.ts";

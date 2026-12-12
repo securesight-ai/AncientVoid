@@ -1,7 +1,9 @@
 import { resolve } from "node:path";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { EntireService } from "../application/api.ts";
-import { projectTarget, type ProjectPathGuard, type ProjectTargetDeps } from "../../../platform/project-target.ts";
+
+/** Zielwahl aus workspace, gebunden in composition (P112 T112.10): Ordner oder `null`, wenn sie selbst geantwortet hat. */
+type ProjectTarget = (req: FastifyRequest, reply: FastifyReply) => Promise<string | null>;
 
 /**
  * ADR-0132: Entire neben der Git-Seite, nur lesend. „Nicht verbunden“ ist ein
@@ -11,14 +13,12 @@ import { projectTarget, type ProjectPathGuard, type ProjectTargetDeps } from "..
  */
 export interface EntireRouteDeps {
   dataDir: string | undefined;
-  projectRoots: ProjectTargetDeps["projectRoots"];
-  sessions: ProjectTargetDeps["sessions"];
+  projectTarget: ProjectTarget;
 }
 
 export function registerEntireRoutes(
   app: FastifyInstance,
-  { dataDir, projectRoots, sessions }: EntireRouteDeps,
-  isProjectPathAllowed: ProjectPathGuard,
+  { dataDir, projectTarget }: EntireRouteDeps,
 ): void {
   const service = dataDir
     ? new EntireService({ root: resolve(dataDir, "entire-cwd"), log: (line) => app.log.warn(line) })
@@ -26,7 +26,7 @@ export function registerEntireRoutes(
 
   async function read(req: FastifyRequest, reply: FastifyReply, ask: (entire: EntireService, root: string) => Promise<unknown>): Promise<unknown> {
     if (!service) return reply.code(501).send({ error: "Entire braucht ein Datenverzeichnis" });
-    const root = await projectTarget({ projectRoots, sessions }, req, reply, isProjectPathAllowed);
+    const root = await projectTarget(req, reply);
     if (!root) return reply;
     try {
       return await ask(service, root);

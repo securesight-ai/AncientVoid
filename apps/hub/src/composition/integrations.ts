@@ -6,7 +6,7 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 import type { SessionsService } from "../features/sessions/application/sessions-service.ts";
 import { ExternalJobsService } from "../features/automations/presentation/external-jobs.ts";
-import type { SettingsStore } from "../platform/settings-store.ts";
+import type { SettingsStore } from "../features/sessions/infrastructure/settings-store.ts";
 import type { HubConfig } from "./config.ts";
 import type { wireApprovals } from "./approvals.ts";
 import { wireIssues } from "./issues.ts";

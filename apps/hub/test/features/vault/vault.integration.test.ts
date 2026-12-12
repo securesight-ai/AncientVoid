@@ -7,8 +7,8 @@ import type { FastifyInstance } from "fastify";
 import { basicFeatures } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
-import { SettingsStore } from "../../../src/platform/settings-store.ts";
-import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
+import { SettingsStore } from "../../../src/features/sessions/infrastructure/settings-store.ts";
+import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
 

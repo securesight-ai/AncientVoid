@@ -3,9 +3,8 @@
  */
 import type { FastifyInstance } from "fastify";
 import type { HubMetrics } from "@ancientvoid/contracts";
-import type { ProjectPathGuard } from "../../platform/project-target.ts";
 import type { SessionsApi } from "./application/api.ts";
-import type { PcLiveLookup } from "./application/ports.ts";
+import type { PcLiveLookup, ProjectPathGuard } from "./application/ports.ts";
 import { registerCompactionSettingsRoutes } from "./presentation/compaction.routes.ts";
 import { registerHandoverRoutes } from "./presentation/handover.routes.ts";
 import { registerSessionsRoutes } from "./presentation/routes.ts";

@@ -6,7 +6,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import fastifyWebsocket from "@fastify/websocket";
 import { REDACT_LOG_KEYS } from "@ancientvoid/contracts";
 import { authHook } from "../shared/session/auth.ts";
-import { policyHook } from "../platform/policy.ts";
+import { policyHook } from "./policy.ts";
 import { deriveWiring } from "./app-wiring.ts";
 import { registerCoreRoutes } from "./app-routes-core.ts";
 import { registerFeatureRoutes } from "./app-routes-features.ts";

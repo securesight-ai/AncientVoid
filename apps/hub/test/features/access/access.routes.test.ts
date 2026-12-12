@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import { accessInventoryPath, accessPath, accessScanPath, AccessInventory, AccessState } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
-import { AdapterRegistry } from "../../../src/platform/adapter-registry.ts";
+import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { AccessFile } from "../../../src/features/access/infrastructure/access-file.ts";
 import { AccessWatch } from "../../../src/features/access/application/access-watch.ts";
 import { scanAccess } from "../../../src/features/access/infrastructure/inventory-scan.ts";

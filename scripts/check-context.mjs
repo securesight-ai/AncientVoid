@@ -40,7 +40,7 @@ const DATED_NAME = /(^|[-_])\d{4}-\d{2}-\d{2}([-_.]|$)/;
 export const REFRESH_MAP = [
   { doc: "docs/architecture.md", areas: ["packages/", "apps/"], maxDrift: 150 },
   { doc: "docs/adapters.md", areas: ["packages/adapters/"], maxDrift: 60 },
-  { doc: "docs/configuration.md", areas: ["apps/hub/src/composition/config.ts", "apps/hub/src/composition/config-load.ts", "apps/hub/src/platform/", "apps/hub/src/features/system/presentation/"], maxDrift: 60 },
+  { doc: "docs/configuration.md", areas: ["apps/hub/src/composition/config.ts", "apps/hub/src/composition/config-load.ts", "apps/hub/src/composition/config-base.ts", "apps/hub/src/features/system/presentation/"], maxDrift: 60 },
   { doc: "docs/design-system.md", areas: ["apps/pwa/src/"], maxDrift: 100 },
   { doc: "docs/operations-runbook.md", areas: ["apps/hub/", "scripts/hub.sh"], maxDrift: 100 },
   { doc: "docs/testing-e2e.md", areas: ["e2e/", "playwright.config.ts"], maxDrift: 100 },
@@ -53,7 +53,7 @@ export const REFRESH_MAP = [
   { doc: "docs/backup-restore.md", areas: ["apps/hub/src/features/sessions/", "apps/hubctl/"], maxDrift: 80 },
   { doc: "docs/fleet.md", areas: ["apps/hub/src/features/fleet/", "apps/hub/src/features/connections/"], maxDrift: 60 },
   { doc: "docs/stoerfall-kriterien.md", areas: ["epics/", ".claude/skills/epic-creation/"], maxDrift: 40 },
-  { doc: "docs/zugang-netbird.md", areas: ["apps/hub/src/features/identity/", "apps/hub/src/platform/config-access-paths.ts", "setup.sh"], maxDrift: 40 },
+  { doc: "docs/zugang-netbird.md", areas: ["apps/hub/src/features/identity/", "apps/hub/src/features/identity/infrastructure/config-access-paths.ts", "setup.sh"], maxDrift: 40 },
 ];
 
 const SCRIPT_EXTS = [".mjs", ".ts", ".sh"];

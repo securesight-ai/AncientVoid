@@ -36,17 +36,16 @@ import { createTailHandler } from "../features/sessions/presentation/ws.ts";
 import type { AppWiring } from "./app-wiring.ts";
 
 export function registerFeatureRoutes(app: FastifyInstance, deps: HubAppDeps, w: AppWiring): void {
-  const { routeDeps, workspace, fleet, hostId, projectRoots, sessions, sessionsFeature, callerLabel, loops, withAttachCmd, skills } = w;
+  const { routeDeps, workspace, fleet, hostId, projectRoots, sessions, sessionsFeature, callerLabel, loops, withAttachCmd, skills, projectTarget } = w;
   workspace.registerProjectRoutes(app, { projectRoots, sessions, callerLabel });
   workspace.registerMainSyncRoutes(app, { projectRoots, sessions, callerLabel });
   sessionsFeature.registerRoutes(app, { deps: routeDeps, sessions, projectRoots, hostId, catalogRootFor: skills.catalogRootFor, callerLabel, withAttachCmd, loops }, deps.claudeLive ? { pcLive: deps.claudeLive } : {});
   wireVcs().registerRoutes(app, {
-    projectRoots: projectRoots,
-    sessions: sessions,
+    projectTarget,
     forgeLinked: (sessionId) => Boolean(routeDeps.forge?.store.getLink(sessionId)),
   });
   registerForgeRoutes(app, { deps: routeDeps, sessions, callerLabel }, forgeGit());
-  wireGitGraph().registerRoutes(app, { projectRoots: projectRoots, sessions: sessions });
+  wireGitGraph().registerRoutes(app, { projectTarget });
   wireMockups().registerRoutes(app, { projectRoots, sessions });
   {
     const connections = routeDeps.settings ? wireConnections({ settings: routeDeps.settings }) : null;

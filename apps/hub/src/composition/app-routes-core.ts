@@ -27,7 +27,7 @@ import { registerStatisticsRoutes } from "../features/statistics/presentation/st
 import type { AppWiring } from "./app-wiring.ts";
 
 export function registerCoreRoutes(app: FastifyInstance, deps: HubAppDeps, w: AppWiring): void {
-  const { routeDeps, workspace, hostId, projectRoots, sessions, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, isProjectPathAllowed, indexingInFlight, knowledge, skills } = w;
+  const { routeDeps, workspace, hostId, projectRoots, sessions, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, isProjectPathAllowed, projectTarget, indexingInFlight, knowledge, skills } = w;
   registerSystemRoutes(app, {
     hostId: hostId,
     hostLabel: routeDeps.hostLabel,
@@ -82,7 +82,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: HubAppDeps, w: Ap
     sessions,
     callerLabel: callerLabel,
   });
-  registerEntireRoutes(app, { dataDir: routeDeps.dataDir, projectRoots: projectRoots, sessions }, isProjectPathAllowed);
+  registerEntireRoutes(app, { dataDir: routeDeps.dataDir, projectTarget });
   registerSwarmRoutes(app, { sessions, dataDir: routeDeps.dataDir, swarm: routeDeps.swarm });
   registerTeamPairingRoutes(app, { teamPairing: routeDeps.teamPairing });
   registerLoopsRoutes(app, {

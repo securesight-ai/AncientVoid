@@ -26,3 +26,8 @@ export interface FleetApi {
   peers(): FleetPeer[];
   removePeer(hostId: string): boolean;
 }
+/** Hub-zu-Hub-JSON über HTTP; die Implementierung (ohne Keep-alive, harte Frist) liegt in infrastructure. */
+export type FleetHttpJson = <T = unknown>(
+  url: string,
+  init?: { method?: string; token?: string; body?: unknown; timeoutMs?: number },
+) => Promise<{ status: number; body: T }>;
