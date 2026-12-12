@@ -1,8 +1,8 @@
-import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { CreateReviewNoteInput, ReviewNote, ReviewNoteStatus } from "@ancientvoid/contracts";
 import { REVIEW_NOTE_MAX_CHARS } from "@ancientvoid/contracts";
+import { reviewsIo } from "./io-defaults.ts";
+import type { ReviewsIo } from "./ports.ts";
 
 /**
  * EPIC-P36 / ADR-0055 §4: kanonischer Review-Zustand ist Journal + Snapshot
@@ -11,6 +11,7 @@ import { REVIEW_NOTE_MAX_CHARS } from "@ancientvoid/contracts";
  * `seq`), mutiert dann den Speicher und schreibt den Snapshot atomar neu
  * (tmp + rename). Restore = Snapshot (`appliedSeq`) + Journal-Nachlauf;
  * kaputte Journalzeilen werden gezählt und übersprungen, nie versteckt (K7).
+ * EPIC-P112 T112.30: Datei-/Crypto-I/O hinter ReviewsIo (kein node:fs/crypto hier).
  */
 
 type JournalEvent =
@@ -56,10 +57,12 @@ function assertNoteText(text: string): void {
 
 export class ReviewStore {
   private readonly root: string;
+  private readonly io: ReviewsIo;
   private readonly sessions = new Map<string, SessionState>();
 
-  constructor(root: string) {
+  constructor(root: string, io: ReviewsIo = reviewsIo()) {
     this.root = root;
+    this.io = io;
   }
 
   /** Journal + Snapshot einer Session laden (idempotent, einmal pro Prozess). */
@@ -70,9 +73,9 @@ export class ReviewStore {
     const dir = resolve(this.root, sessionId);
     const journalPath = resolve(dir, "notes.jsonl");
     let snapshot: Snapshot = { appliedSeq: 0, notes: [] };
-    if (existsSync(resolve(dir, "snapshot.json"))) {
+    if (this.io.exists(resolve(dir, "snapshot.json"))) {
       try {
-        const parsed = JSON.parse(readFileSync(resolve(dir, "snapshot.json"), "utf8")) as Snapshot;
+        const parsed = JSON.parse(this.io.readFileUtf8(resolve(dir, "snapshot.json"))) as Snapshot;
         if (Array.isArray(parsed.notes) && typeof parsed.appliedSeq === "number") snapshot = parsed;
       } catch {
         // kaputter Snapshot → ehrlich komplett aus dem Journal rekonstruieren
@@ -83,8 +86,8 @@ export class ReviewStore {
     let seq = snapshot.appliedSeq;
     let replayed = 0;
     let skipped = 0;
-    if (existsSync(journalPath)) {
-      for (const line of readFileSync(journalPath, "utf8").split("\n")) {
+    if (this.io.exists(journalPath)) {
+      for (const line of this.io.readFileUtf8(journalPath).split("\n")) {
         if (!line.trim()) continue;
         let event: JournalEvent;
         try {
@@ -141,15 +144,15 @@ export class ReviewStore {
 
   private commit(sessionId: string, state: SessionState, event: JournalEvent): void {
     const dir = resolve(this.root, sessionId);
-    mkdirSync(dir, { recursive: true });
+    this.io.mkdirRecursive(dir);
     state.seq += 1;
     const withSeq = { ...event, seq: state.seq } as JournalEvent;
     this.apply(state.notes, withSeq);
-    writeFileSync(resolve(dir, "notes.jsonl"), JSON.stringify(withSeq) + "\n", { flag: "a" });
+    this.io.writeFileUtf8(resolve(dir, "notes.jsonl"), JSON.stringify(withSeq) + "\n", { flag: "a" });
     const snapshot: Snapshot = { appliedSeq: state.seq, notes: [...state.notes.values()] };
     const tmp = resolve(dir, "snapshot.json.tmp");
-    writeFileSync(tmp, JSON.stringify(snapshot));
-    renameSync(tmp, resolve(dir, "snapshot.json"));
+    this.io.writeFileUtf8(tmp, JSON.stringify(snapshot));
+    this.io.rename(tmp, resolve(dir, "snapshot.json"));
   }
 
   list(sessionId: string): ReviewNote[] {
@@ -169,7 +172,7 @@ export class ReviewStore {
     const state = this.load(sessionId);
     const now = new Date().toISOString();
     const note: ReviewNote = {
-      id: randomUUID(),
+      id: this.io.randomUUID(),
       sessionId,
       basis: { ...input.basis, headSha: input.basis.headSha ?? null },
       anchor: input.anchor,

@@ -155,34 +155,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/reviews/application/review-store.ts",
-    "to": "crypto",
-    "unresolvedTo": "crypto",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/reviews/application/review-store.ts",
-    "to": "fs",
-    "unresolvedTo": "fs",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/hub/src/features/sessions/application/native-id-from-worker-log.ts",
     "to": "fs/promises",
     "unresolvedTo": "fs/promises",
@@ -1648,20 +1620,6 @@
     "from": "apps/hub/src/features/prompts/presentation/repo-facts.ts",
     "to": "fs/promises",
     "unresolvedTo": "fs/promises",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/reviews/presentation/git-context.ts",
-    "to": "child_process",
-    "unresolvedTo": "child_process",
     "dependencyTypes": [
       "core",
       "import"

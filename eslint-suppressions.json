@@ -49,11 +49,6 @@
       "count": 1
     }
   },
-  "apps/hub/src/features/reviews/presentation/git-context.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
   "apps/hub/src/features/runs/presentation/evaluation-launcher.ts": {
     "no-restricted-imports": {
       "count": 2

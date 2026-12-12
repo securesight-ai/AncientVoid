@@ -11,7 +11,7 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
-import { ReviewStore } from "../../../src/features/reviews/application/api.ts";
+import { createReviewsFeature, defaultReviewsIo } from "../../../src/features/reviews/index.ts";
 import { resetDiffCacheForTests } from "../../../src/features/reviews/presentation/reviews.routes.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
@@ -89,7 +89,7 @@ describe("reviews routes (integration)", () => {
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       store,
-      reviews: new ReviewStore(join(hubDir, "reviews")),
+      reviews: createReviewsFeature({ dataDir: join(hubDir, "reviews"), io: defaultReviewsIo() }),
       projectRoots: [join(repo, "..")],
     });
     await built.listen({ port: 0, host: "127.0.0.1" });
