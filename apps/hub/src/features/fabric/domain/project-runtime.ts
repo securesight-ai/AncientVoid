@@ -17,11 +17,7 @@ import {
   type FabricProjectRecord,
 } from "./project-record.ts";
 
-export type {
-  FabricFactoryNode,
-  FabricProjectRecord,
-  FabricTaskNode,
-} from "./project-record.ts";
+export type { FabricProjectRecord } from "./project-record.ts";
 export {
   createFabricProjectRecord,
   normalizeFabricProjectRecord,

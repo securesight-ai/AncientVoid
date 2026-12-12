@@ -195,14 +195,8 @@ function assertProtectedInvariants(
 
 export {
   cloneRecord,
-  coveredReqs,
-  projectMandatoryReqs,
-  ownershipWithinRoot,
-  budgetWithin,
-  sumAgents,
   partitionReqs,
   splitBudget,
   rewriteFactoryDeps,
-  assertGraph,
   assertProtectedInvariants,
 };

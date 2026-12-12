@@ -29,7 +29,7 @@ type PlanPatchRejectCode =
   | "merge_invalid"
   | "dependency";
 
-export interface PlanPatchValidationOk {
+interface PlanPatchValidationOk {
   ok: true;
   patch: PlanPatchT;
   projected: FabricProjectRecord;

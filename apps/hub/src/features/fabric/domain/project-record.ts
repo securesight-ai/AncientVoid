@@ -19,12 +19,12 @@ import {
  * Laufzeit-Mutationen liegen in `project-runtime.ts`.
  */
 
-export interface FabricFactoryNode {
+interface FabricFactoryNode {
   contract: FactoryContract;
   status: FabricFactoryStatus;
 }
 
-export interface FabricTaskNode {
+interface FabricTaskNode {
   spec: TaskSpec;
   status: FabricTaskStatus;
   leaseId: string | null;
