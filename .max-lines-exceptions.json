@@ -1,17 +1,5 @@
 [
   {
-    "path": "apps/hub/src/features/fabric/infrastructure/fingerprint-registry.ts",
-    "lines": 438
-  },
-  {
-    "path": "apps/hub/src/features/fabric/infrastructure/harness-emission-fs.ts",
-    "lines": 436
-  },
-  {
-    "path": "apps/hub/src/features/fabric/infrastructure/isolation-spike.ts",
-    "lines": 448
-  },
-  {
     "path": "apps/hub/test/features/fabric/integration.test.ts",
     "lines": 510
   },
