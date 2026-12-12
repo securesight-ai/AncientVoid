@@ -2,8 +2,6 @@ import type { PlayerBridgeDeps } from "./bridge.ts";
 import type { CliampTransport } from "./transport.ts";
 
 export { PlayerBridge } from "./bridge.ts";
-export { createCliampTransport } from "./transport.ts";
-export type { CliampTransport } from "./transport.ts";
 
 /**
  * EPIC-P106 T106.77: öffentliche Fläche der cliamp-Brücke (P104, ADR-0147).

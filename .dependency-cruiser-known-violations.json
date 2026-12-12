@@ -169,34 +169,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/player/application/bridge.ts",
-    "to": "fs/promises",
-    "unresolvedTo": "fs/promises",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/player/application/transport.ts",
-    "to": "child_process",
-    "unresolvedTo": "child_process",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/hub/src/features/reviews/application/review-store.ts",
     "to": "crypto",
     "unresolvedTo": "crypto",

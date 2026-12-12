@@ -40,7 +40,7 @@ export interface VaultHttpRegistration {
   ): void;
 }
 
-import type { PlayerBridge } from "../features/player/application/api.ts";
+import type { PlayerBridge } from "../features/player/index.ts";
 
 /** Kern-Eingaben der App-Fabrik: Session, Identität, Datenbank, Auth, Persistenz. */
 export interface AppDepsCore {

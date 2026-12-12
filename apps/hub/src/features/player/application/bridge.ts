@@ -1,6 +1,7 @@
-import { appendFile, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { cliampPlayUri, MEDIA_TAB_REGISTRY, MAX_EVENT_BYTES, PlayerCallRequestSchema, PlayerEventSchema, PlayerPasteRecordSchema, PlayerPasteRequestSchema, mediaTabRegistryProblems, type MediaTab, type PlayerEvent, type PlayerPasteRecord, type PlayerStateResponse } from "@ancientvoid/contracts";
+import { playerIo } from "./io-defaults.ts";
+import type { PlayerIo } from "./ports.ts";
 import type { CliampTransport } from "./transport.ts";
 
 /**
@@ -9,6 +10,7 @@ import type { CliampTransport } from "./transport.ts";
  * wir beaufsichtigen ihn nur: ein Neustart mit Backoff, der zweite Fehlversuch macht
  * sichtbar. Alles Große bleibt im REST-Pfad (K5), die Ndjson-Pumpe kürzt sichtbare
  * Platzhalter statt still zu verwerfen.
+ * EPIC-P112 T112.27: Paste-JSONL hinter PlayerIo (kein node:fs in application).
  */
 
 export interface PlayerBridgeDeps {
@@ -20,6 +22,8 @@ export interface PlayerBridgeDeps {
   restartDelayMs?: number;
   loadPollMs?: number;
   loadWaitMs?: number;
+  /** Datei-I/O — infrastructure liefert `createNodePlayerIo()`. */
+  io?: PlayerIo;
 }
 
 type BridgeStatus = PlayerStateResponse["status"];
@@ -29,6 +33,7 @@ const NEEDS_DEVICE = new Set(["play", "toggle", "next", "prev", "seek", "seek.ab
 
 export class PlayerBridge {
   private readonly deps: PlayerBridgeDeps;
+  private readonly io: PlayerIo;
   private eventSink: ((event: PlayerEvent) => void) | null = null;
   private readonly capabilities = new Set<string>();
   private statusCache: BridgeStatus = { status: "starting", capabilities: [], device: "ok" };
@@ -38,6 +43,7 @@ export class PlayerBridge {
 
   constructor(deps: PlayerBridgeDeps) {
     this.deps = deps;
+    this.io = deps.io ?? playerIo();
     const problems = mediaTabRegistryProblems(MEDIA_TAB_REGISTRY);
     if (problems.length) throw new Error(`MediaTab-Registry ungültig: ${problems.join(" ")}`);
   }
@@ -142,7 +148,7 @@ export class PlayerBridge {
   async pastes(): Promise<PlayerPasteRecord[]> {
     let raw: string;
     try {
-      raw = await readFile(join(this.deps.dataDir, "player-pastes.jsonl"), "utf8");
+      raw = await this.io.readFileUtf8(join(this.deps.dataDir, "player-pastes.jsonl"));
     } catch {
       return [];
     }
@@ -169,7 +175,7 @@ export class PlayerBridge {
 
   private async recordPaste(url: string, ok: boolean, detail?: string): Promise<PlayerPasteRecord> {
     const record = PlayerPasteRecordSchema.parse({ id: crypto.randomUUID(), url, at: new Date().toISOString(), ok, ...(detail ? { detail } : {}) });
-    await appendFile(join(this.deps.dataDir, "player-pastes.jsonl"), `${JSON.stringify(record)}\n`);
+    await this.io.appendFile(join(this.deps.dataDir, "player-pastes.jsonl"), `${JSON.stringify(record)}\n`);
     return record;
   }
 

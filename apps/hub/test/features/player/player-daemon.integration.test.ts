@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { PlayerEvent } from "@ancientvoid/contracts";
-import { PlayerBridge, createCliampTransport } from "../../../src/features/player/application/api.ts";
+import { PlayerBridge, createCliampTransport } from "../../../src/features/player/index.ts";
 
 const daemon = fileURLToPath(new URL("../../fixtures/cliamp-daemon.mjs", import.meta.url));
 
