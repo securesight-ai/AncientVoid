@@ -3,7 +3,6 @@
  */
 import { wireAssistantModel, wireGatekeeper } from "./gatekeeper.ts";
 import { wireAccessFile } from "./access.ts";
-import { sttModuleConfig } from "../features/voice/presentation/stt-wiring.ts";
 import { hostname } from "node:os";
 import { toHostId } from "@ancientvoid/contracts";
 import { resolve } from "node:path";
@@ -22,12 +21,16 @@ import { MainSyncSettingsService, WorktreeManager } from "./workspace.ts";
 import { wireAdapterRegistry, wireWorkerRunner } from "./workers.ts";
 import { wireInferencePforte } from "./inference.ts";
 import { wireAttachments } from "./attachments.ts";
+import { wireVoice } from "./voice.ts";
+import { sttModuleConfig } from "../features/voice/index.ts";
 
 export type Runtime = Awaited<ReturnType<typeof bootRuntime>>;
 export type Platform = Awaited<ReturnType<typeof bootPlatform>>;
 
 export async function bootPlatform(rt: Runtime) {
   const { configPath, config, dataDir, logger } = rt;
+  // T112.34: VoiceIo-Defaults bevor sttModuleConfig Homedir-Pfade auflöst.
+  wireVoice();
   const sttConfig = sttModuleConfig(config.stt);
   const discovery = wireDiscovery(config);
 

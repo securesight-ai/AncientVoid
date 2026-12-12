@@ -1,5 +1,4 @@
-import { homedir } from "node:os";
-import { resolve } from "node:path";
+import { voiceIo } from "../application/io-defaults.ts";
 import type { SttConfig } from "./stt.routes.ts";
 
 /**
@@ -11,6 +10,7 @@ import type { SttConfig } from "./stt.routes.ts";
  * unter den Tisch gefallen — jedes streamende Diktat endete mit dem fremden
  * Produktnamen. Hier liegt die ganze Weitergabe an einer Stelle, und die Unit
  * (`apps/hub/test/modules/voice/stt-wiring.test.ts`) haelt sie vollstaendig.
+ * EPIC-P112 T112.34: Homedir-Auflösung hinter VoiceIo.
  */
 /** Der Abschnitt `stt` der Hub-Config (Strukturspiegel des Schemas in `infrastructure/config.ts`). */
 export interface SttFileConfig {
@@ -37,7 +37,7 @@ export function sttModuleConfig(stt: SttFileConfig | undefined): SttConfig | und
             endpointingMs: stt.streaming.endpointingMs,
             ...(stt.streaming.engine ? { engine: stt.streaming.engine } : {}),
             ...(stt.streaming.apiKeyFile
-              ? { apiKeyFile: resolve(stt.streaming.apiKeyFile.replace(/^~(?=\/)/, homedir())) }
+              ? { apiKeyFile: voiceIo().resolveHomePath(stt.streaming.apiKeyFile) }
               : {}),
           },
         }
