@@ -1,8 +1,24 @@
-// Bindung des Swarm-Features (ADR-0146 Regel 4): die Verdrahtung liegt im
-// Composition Root, die Feature-Dateien kennen nur ihre Ports.
+/**
+ * EPIC-P112 T112.41 — Composition verdrahtet die swarm-Tür (D4).
+ * Die Feature-Dateien kennen nur ihre Ports; node:* liegt hinter SwarmIo.
+ */
 import type { SwarmSessionsPort } from "../features/swarm/application/ports.ts";
-import { createHubSwarm, type HubSwarm } from "../features/swarm/presentation/index.ts";
+import {
+  createSwarmFeature,
+  defaultSwarmIo,
+  type HubSwarm,
+  type SwarmIo,
+} from "../features/swarm/index.ts";
 
-export function wireSwarm(deps: { sessions: SwarmSessionsPort; dataDir: string }): HubSwarm {
-  return createHubSwarm({ sessions: deps.sessions, dataDir: deps.dataDir });
+export function wireSwarm(deps: {
+  sessions: SwarmSessionsPort;
+  dataDir: string;
+  /** Tests können den Port überschreiben; Production: defaultSwarmIo(). */
+  io?: SwarmIo;
+}): HubSwarm {
+  return createSwarmFeature({
+    sessions: deps.sessions,
+    dataDir: deps.dataDir,
+    io: deps.io ?? defaultSwarmIo(),
+  });
 }

@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { SwarmStart, type SecretHoldReport } from "@ancientvoid/contracts";
 import { SwarmError } from "../application/coordinator.ts";
-import { createHubSwarm, type HubSwarm } from "./index.ts";
+import type { HubSwarm } from "./index.ts";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
 import type { SwarmSessionsPort } from "../application/ports.ts";
 
@@ -15,6 +15,7 @@ import type { SwarmSessionsPort } from "../application/ports.ts";
  * Team-Bedeutung nicht (404, kein stiller Alias, ADR-0123 §5).
  *
  * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
+ * T112.41: Composition liefert HubSwarm (createSwarmFeature); kein Routen-Fallback.
  */
 export interface SwarmRouteDeps {
   sessions: SwarmSessionsPort & {
@@ -27,7 +28,13 @@ export interface SwarmRouteDeps {
 export function registerSwarmRoutes(app: FastifyInstance, deps: SwarmRouteDeps): void {
   const { sessions } = deps;
 
-  const runtime = deps.swarm ?? createHubSwarm({ sessions, ...(deps.dataDir ? { dataDir: deps.dataDir } : {}) });
+  if (!deps.swarm) {
+    app.log.warn("swarm not wired — /api/swarms answers 501 until composition calls wireSwarm");
+    app.all("/api/swarms", async (_req, reply) => reply.code(501).send({ error: "Swarm nicht verdrahtet." }));
+    app.all("/api/swarms/*", async (_req, reply) => reply.code(501).send({ error: "Swarm nicht verdrahtet." }));
+    return;
+  }
+  const runtime = deps.swarm;
   const { store, coordinator } = runtime;
   void runtime.ready.catch(err => app.log.error({ err }, "swarm recovery failed"));
   app.addHook("onReady", async () => { await runtime.ready; });

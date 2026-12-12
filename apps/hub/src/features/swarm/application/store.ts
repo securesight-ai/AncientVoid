@@ -1,7 +1,7 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { SwarmFrame, type Swarm, type SwarmStatus } from "@ancientvoid/contracts";
+import { swarmIo } from "./io-defaults.ts";
+import type { SwarmIo } from "./ports.ts";
 
 /**
  * EPIC-P40 (ADR-0064 §5), EPIC-P60 (ADR-0077), EPIC-P83 (ADR-0123): Swarm-Store nach dem
@@ -11,6 +11,7 @@ import { SwarmFrame, type Swarm, type SwarmStatus } from "@ancientvoid/contracts
  * versteckt. Migrationen (je einmalig, solange im Ziel noch kein Journal liegt,
  * Altdateien bleiben liegen): `orchestration/` (Runs, bis P60) und `team/`
  * (Agenten-Teams, bis P83) → `swarm/`.
+ * EPIC-P112 T112.41: Datei-I/O hinter SwarmIo (kein node:fs hier).
  */
 
 interface SwarmRecoveryReport {
@@ -54,6 +55,7 @@ interface Loaded {
 
 export class SwarmStore {
   private readonly dir: string;
+  private readonly io: SwarmIo;
   /** ADR-0123 §3: Altbestand in `team/` (bis P83) und `orchestration/` (bis P60). */
   private readonly legacyDirs: string[];
   private seq = 0;
@@ -62,13 +64,14 @@ export class SwarmStore {
    * (der 2-s-Takt des Koordinators schrieb sonst je laufendem Swarm zwei Zeilen, auch im Leerlauf). */
   private written = new Map<string, string>();
 
-  constructor(dataDir: string) {
+  constructor(dataDir: string, io: SwarmIo = swarmIo()) {
     this.dir = join(dataDir, "swarm");
+    this.io = io;
     this.legacyDirs = [join(dataDir, "team"), join(dataDir, "orchestration")];
   }
 
   async init(): Promise<SwarmRecoveryReport> {
-    await mkdir(this.dir, { recursive: true });
+    await this.io.mkdir(this.dir, { recursive: true });
     const loaded = await this.loadDir(this.dir);
     this.runs = loaded.swarms;
     this.seq = loaded.seq;
@@ -79,7 +82,7 @@ export class SwarmStore {
     let migratedSkippedLines: number | undefined;
     if (!loaded.hasJournal) {
       for (const legacyDir of this.legacyDirs) {
-        if (!existsSync(legacyDir)) continue;
+        if (!this.io.existsSync(legacyDir)) continue;
         const legacy = await this.loadDir(legacyDir);
         if (legacy.swarms.size === 0 && legacy.seq === 0) continue;
         // Übernahme als swarms.jsonl-Zeilen (einmaliges Weiterschreiben, K7), danach Snapshot.
@@ -87,7 +90,7 @@ export class SwarmStore {
         for (const r of legacy.swarms.values()) {
           this.runs.set(r.id, r);
           const entry: JournalLine = { seq: ++this.seq, at: new Date().toISOString(), op: "put", swarm: r };
-          await writeFile(join(this.dir, "swarms.jsonl"), JSON.stringify(entry) + "\n", { flag: "a" });
+          await this.io.writeFileUtf8(join(this.dir, "swarms.jsonl"), JSON.stringify(entry) + "\n", { flag: "a" });
         }
         await this.persistSnapshot();
         migratedSwarms = legacy.swarms.size;
@@ -109,9 +112,9 @@ export class SwarmStore {
     let seq = 0;
     let skippedLines = 0;
     const snapPath = join(dir, "snapshot.json");
-    if (existsSync(snapPath)) {
+    if (this.io.existsSync(snapPath)) {
       try {
-        const snap = JSON.parse(await readFile(snapPath, "utf8")) as LegacySnapshot;
+        const snap = JSON.parse(await this.io.readFileUtf8(snapPath)) as LegacySnapshot;
         seq = snap.appliedSeq ?? 0;
         for (const r of snap.swarms ?? snap.runs ?? []) swarms.set(r.id, normalizeSwarm(r));
       } catch {
@@ -122,9 +125,9 @@ export class SwarmStore {
     }
     // Journal-Namen der Epochen: swarms.jsonl (P83), teams.jsonl (P60–P83), runs.jsonl (bis P60).
     const journalPathFinal =
-      [join(dir, "swarms.jsonl"), join(dir, "teams.jsonl"), join(dir, "runs.jsonl")].find((p) => existsSync(p)) ?? null;
+      [join(dir, "swarms.jsonl"), join(dir, "teams.jsonl"), join(dir, "runs.jsonl")].find((p) => this.io.existsSync(p)) ?? null;
     if (journalPathFinal) {
-      const raw = await readFile(journalPathFinal, "utf8");
+      const raw = await this.io.readFileUtf8(journalPathFinal);
       for (const line of raw.split("\n")) {
         if (line.trim() === "") continue;
         try {
@@ -175,9 +178,9 @@ export class SwarmStore {
     const serialized = JSON.stringify(swarm);
     if (this.written.get(id) === serialized) return swarm;
     // Verzeichnis idempotent sicherstellen: update kann vor dem asynchronen init() laufen.
-    await mkdir(this.dir, { recursive: true });
+    await this.io.mkdir(this.dir, { recursive: true });
     const entry: JournalLine = { seq: ++this.seq, at: new Date().toISOString(), op: "put", swarm };
-    await writeFile(join(this.dir, "swarms.jsonl"), JSON.stringify(entry) + "\n", { flag: "a" });
+    await this.io.writeFileUtf8(join(this.dir, "swarms.jsonl"), JSON.stringify(entry) + "\n", { flag: "a" });
     await this.persistSnapshot();
     this.written.set(id, serialized);
     return swarm;
@@ -186,17 +189,17 @@ export class SwarmStore {
   private async persistSnapshot(): Promise<void> {
     const snap: Snapshot = { appliedSeq: this.seq, swarms: [...this.runs.values()] };
     const tmp = join(this.dir, `.snapshot-${process.pid}-${this.seq}.tmp`);
-    await writeFile(tmp, JSON.stringify(snap));
-    await rename(tmp, join(this.dir, "snapshot.json"));
+    await this.io.writeFileUtf8(tmp, JSON.stringify(snap));
+    await this.io.rename(tmp, join(this.dir, "snapshot.json"));
   }
 
   /** Endgültig löschen: Journalzeile `delete`, dann Snapshot ohne den Swarm. false = unbekannt. */
   remove(id: string): Promise<boolean> {
     const next = this.writes.then(async () => {
       if (!this.runs.has(id)) return false;
-      await mkdir(this.dir, { recursive: true });
+      await this.io.mkdir(this.dir, { recursive: true });
       const entry: JournalLine = { seq: ++this.seq, at: new Date().toISOString(), op: "delete", id };
-      await writeFile(join(this.dir, "swarms.jsonl"), JSON.stringify(entry) + "\n", { flag: "a" });
+      await this.io.writeFileUtf8(join(this.dir, "swarms.jsonl"), JSON.stringify(entry) + "\n", { flag: "a" });
       this.runs.delete(id);
       this.written.delete(id);
       await this.persistSnapshot();

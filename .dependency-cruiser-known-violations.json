@@ -211,48 +211,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/swarm/application/coordinator.ts",
-    "to": "crypto",
-    "unresolvedTo": "crypto",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/swarm/application/store.ts",
-    "to": "fs",
-    "unresolvedTo": "fs",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/swarm/application/store.ts",
-    "to": "fs/promises",
-    "unresolvedTo": "fs/promises",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/attachments/Attachments.tsx",
     "to": "apps/pwa/src/features/files/FileViewer.tsx",
     "unresolvedTo": "../files/FileViewer.tsx",
