@@ -9,7 +9,7 @@ import type { HubConfig } from "./config.ts";
 import { createHostCollector } from "../features/hostmetrics/application/collector.ts";
 import { createHostMetricsService, type HostMetricsService } from "../features/hostmetrics/application/service.ts";
 import { createSshHostCollector } from "../features/hostmetrics/application/ssh-host.ts";
-import { createHostMetricsFeature, type HostMetricsFeature } from "../features/hostmetrics/index.ts";
+import { createHostmetricsFeature, type HostMetricsFeature } from "../features/hostmetrics/index.ts";
 import { HostMetricsHistoryStore } from "../features/hostmetrics/infrastructure/history.ts";
 import { localFiles } from "../features/hostmetrics/infrastructure/local-files.ts";
 import { fetchPeer } from "../features/hostmetrics/infrastructure/peer-client.ts";
@@ -63,9 +63,9 @@ export function wireHostMetricsService(
 export function wireHostMetrics(input: {
   service: HostMetricsService | undefined;
   mergePeers: boolean;
-  peers: Parameters<typeof createHostMetricsFeature>[0]["peers"];
+  peers: Parameters<typeof createHostmetricsFeature>[0]["peers"];
 }): HostMetricsFeature {
-  return createHostMetricsFeature({
+  return createHostmetricsFeature({
     service: input.service ?? null,
     peers: input.peers,
     mergePeers: input.mergePeers,

@@ -20,8 +20,8 @@ export interface HostMetricsFeature {
   registerRoutes(app: FastifyInstance): void;
 }
 
-/** D4: genau ein Parameter. */
-export function createHostMetricsFeature(deps: HostMetricsDeps): HostMetricsFeature {
+/** D4: genau ein Parameter. Name = N9 `createHostmetricsFeature` (Feature-Ordner). */
+export function createHostmetricsFeature(deps: HostMetricsDeps): HostMetricsFeature {
   const reader = createHostMetricsReader(deps);
   return {
     registerRoutes(app) {
