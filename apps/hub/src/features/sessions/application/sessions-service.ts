@@ -12,114 +12,25 @@ import type {
   ToolPermissionRequest,
   WsStreamFrames,
 } from "@ancientvoid/contracts";
-import { isCompactionCommand } from "@ancientvoid/contracts";
 import type { SessionsOptions } from "./sessions-options.ts";
 import type { AgentActionKind } from "./approval-flow.ts";
 import { type QueuedPrompt } from "../domain/session-queue.ts";
-import { type SteerMeta, type LiveSession, type SessionCreateOptions } from "../domain/session-state.ts";
+import { type SteerMeta, type SessionCreateOptions } from "../domain/session-state.ts";
 import { SessionApprovals } from "./session-approvals.ts";
 import { SessionEvents } from "./session-events.ts";
 import { SessionLifecycle } from "./session-lifecycle.ts";
 import { SessionRecoveryOps } from "./recover-sessions.ts";
 import { SessionSteering } from "./steer-session.ts";
 import { SessionLifecycleHalt } from "./session-lifecycle-halt.ts";
-import { STEER_TIMEOUT_DETAIL } from "./session-lifecycle-shared.ts";
+import { SessionSteer } from "./session-steer.ts";
+import { SessionQueueFlow } from "./session-queue-flow.ts";
 
 
 /**
  * EPIC-P101 T101.22 — SessionsService (öffentliche API).
- * T106.61: Lifecycle-Implementierung in application-Slices.
+ * T106.61 / T112.51: Lifecycle-Implementierung; Gruppe S verdrahtet.
  */
 export class SessionsService extends SessionLifecycleHalt {
-  protected override queuedImpl(sessionId: string): QueuedPrompt[] {
-    return this.queue.list(sessionId).map(item => this.uncertainQueue.has(item.id) ? { ...item, delivery: "unknown" as const } : item);
-  }
-
-  /** BUG-0114: einen vorgemerkten Prompt sofort steuern — mitten in den
-   * laufenden Zug statt am Zugende. Ablehnung stellt die Vormerkung wieder
-   * her (hinten, ehrlich sichtbar) — der Text geht nie verloren. */
-  protected override async sendQueuedNowImpl(sessionId: string, queueId: string, actor?: string): Promise<Ack> {
-    return this.chainWork(sessionId, async () => {
-      const item = this.queue.list(sessionId).find(q => q.id === queueId);
-      if (!item) return { ok: false, detail: "nicht mehr in der Warteschlange" };
-      const session = this.live.get(sessionId);
-      if (!session) return { ok: false, detail: "Session nicht aktiv" };
-      if (this.uncertainQueue.has(queueId)) return { ok: false, detail: "Annahme unklar — zuerst den Verlauf prüfen." };
-      // ADR-0085: "now" ist erlaubt, wenn der Adapter lenken kann — auch wenn er Meldungen
-      // erst im naechsten Zug annimmt (Pi). Abgelehnt wird nur, was weder lenken kann noch
-      // im laufenden Zug annehmen wuerde.
-      const caps = this.registry.get(session.record.adapter)?.capabilities;
-      if (caps?.promptDelivery === "next-turn" && caps?.midTurnInput !== true && session.record.status !== "idle")
-        return { ok: false, detail: "Dieser Adapter kann während des laufenden Zugs keine weitere Nachricht annehmen (Pi lenkt erst im nächsten Zug — ein zweiter Lauf auf derselben Sitzung überschreibt die Dateien). Die Nachricht bleibt vorgemerkt und geht automatisch raus, wenn der Zug fertig ist." };
-      return this.deliverQueued(session, item, actor);
-    });
-  }
-
-  protected override async deliverQueued(session: LiveSession, item: QueuedPrompt, actor?: string): Promise<Ack> {
-    this.uncertainQueue.add(item.id);
-    await this.emitSystem(session, "session.queue_submitting", { queueId: item.id });
-    let ack: Ack;
-    try {
-      ack = await this.steerNow(session.record.id, { kind: "prompt", text: item.text, ...(item.attachments ? { attachments: item.attachments } : {}) }, actor ?? item.actor ?? undefined, { fromQueue: true, inputId: item.id });
-    } catch (err) {
-      ack = { ok: false, detail: STEER_TIMEOUT_DETAIL };
-      await this.emitSystem(session, "session.queue_uncertain", { queueId: item.id, detail: String(err).slice(0, 500) });
-    }
-    if (ack.detail === STEER_TIMEOUT_DETAIL) {
-      if (["working", "idle"].includes(session.record.status)) await this.setStatus(session, "error");
-      await this.emitSystem(session, "session.recovery_blocked", { queueId: item.id, detail: "Nachrichtenannahme unklar — Verlauf prüfen, abbrechen oder übergeben. Kein automatisches erneutes Senden." });
-    }
-    if (ack.ok) {
-      this.queue.remove(session.record.id, item.id);
-      if (isCompactionCommand(item.text) && this.canDrain(session)) this.scheduleDrain(session.record.id);
-    }
-    if (ack.detail !== STEER_TIMEOUT_DETAIL) {
-      await this.emitSystem(session, "session.queue_ack", { queueId: item.id, ok: ack.ok });
-      this.uncertainQueue.delete(item.id);
-    }
-    await this.emitSystem(session, "session.dequeued", { queueId: item.id, ok: ack.ok, ...(ack.ok ? {} : { detail: ack.detail ?? null }) });
-    return ack;
-  }
-
-  /** EPIC-P15 T15.3: drop one waiting prompt before it is sent. */
-  protected override async unqueueImpl(sessionId: string, queueId: string, actor?: string): Promise<boolean> {
-    const removed = this.queue.remove(sessionId, queueId);
-    if (removed) this.uncertainQueue.delete(queueId);
-    const session = this.live.get(sessionId);
-    if (removed && session) await this.emitSystem(session, "session.unqueued", { queueId, actor: actor ?? null });
-    return removed;
-  }
-
-  /**
-   * ADR-0085: eine vorgemerkte Meldung nachtraeglich aendern — ihr Text und/oder ihre
-   * Stelle in der Reihe. Solange sie noch nicht unterwegs ist, ist die Warteschlange die
-   * einzige Quelle; eine Annahme mit unklarem Ausgang (uncertainQueue) ist tabu, weil der
-   * Prompt dann laeuft und sein Wort bereits beim Adapter liegt.
-   */
-  protected override async editQueuedImpl(sessionId: string, queueId: string, patch: { text?: string | undefined; move?: "front" | "back" | undefined }, actor?: string, options: { allowSecrets?: boolean } = {}): Promise<Ack> {
-    const held = options.allowSecrets ? null : this.secretHold(patch.text);
-    if (held) throw held;
-    return this.chainWork(sessionId, async () => {
-      const entry = this.queue.list(sessionId).find(q => q.id === queueId);
-      if (!entry) return { ok: false, detail: "nicht mehr in der Warteschlange" };
-      if (this.uncertainQueue.has(queueId)) return { ok: false, detail: "Annahme dieses Prompts ist unklar — Verlauf prüfen, nicht nachträglich ändern." };
-      const text = patch.text === undefined ? undefined : patch.text.trim();
-      if (text !== undefined && text === "") return { ok: false, detail: "leerer Text wird nicht vorgemerkt" };
-      if (text === undefined && !patch.move) return { ok: false, detail: "nichts zu ändern" };
-      if (text !== undefined && text !== entry.text) {
-        if (!this.queue.updateText(sessionId, queueId, text)) return { ok: false, detail: "nicht mehr in der Warteschlange" };
-      }
-      if (patch.move) this.queue.moveTo(sessionId, queueId, patch.move);
-      const position = this.queue.list(sessionId).findIndex(q => q.id === queueId);
-      const session = this.live.get(sessionId);
-      if (session) {
-        if (text !== undefined && text !== entry.text) await this.emitSystem(session, "session.queue_edited", { queueId, actor: actor ?? null });
-        if (patch.move) await this.emitSystem(session, "session.queue_moved", { queueId, position: position + 1, actor: actor ?? null });
-      }
-      return { ok: true, ...(position >= 0 ? { detail: `position ${position + 1}` } : {}) };
-    });
-  }
-
   protected readonly lifecycleUC: SessionLifecycle;
   protected readonly steeringUC: SessionSteering;
   protected readonly approvalsUC: SessionApprovals;
@@ -128,6 +39,61 @@ export class SessionsService extends SessionLifecycleHalt {
 
   constructor(opts: SessionsOptions) {
     super(opts);
+    this.steerUC = new SessionSteer({
+      live: this.live,
+      registry: this.registry,
+      queue: this.queue,
+      flow: this.flow,
+      interruption: this.interruption,
+      activityTracker: this.activityTracker,
+      collaborators: this.collaborators,
+      db: this.db,
+      steerQueue: this.steerQueue,
+      inFlightInputs: this.inFlightInputs,
+      steerWaitMs: this.steerWaitMs,
+      shuttingDown: () => this.shuttingDown,
+      secretHold: (prompt) => this.secretHold(prompt),
+      get: (sessionId) => this.get(sessionId),
+      openStopped: (sessionId) => this.openStopped(sessionId),
+      workspaceBlocked: (session) => this.workspaceBlocked(session),
+      resumeNow: (sessionId, actor) => this.resumeNow(sessionId, actor),
+      stopImpl: (sessionId, actor) => this.stopImpl(sessionId, actor),
+      parkImpl: (sessionId, actor) => this.parkImpl(sessionId, actor),
+      inferenzVoll: (session) => this.inferenzVoll(session),
+      inferenzEndpoint: (session) => this.inferenzEndpoint(session),
+      canDrain: (session) => this.canDrain(session),
+      scheduleDrain: (sessionId) => this.scheduleDrain(sessionId),
+      reserviereInferenz: (session) => this.reserviereInferenz(session),
+      gebeInferenzFrei: (session) => this.gebeInferenzFrei(session),
+      promptWithSkill: (session, text) => this.promptWithSkill(session, text),
+      emitPrompt: (session, text, actor, attachments) => this.emitPrompt(session, text, actor, attachments),
+      emitSystem: (session, kind, payload) => this.emitSystem(session, kind, payload),
+      withAttachments: (session, input) => this.withAttachments(session, input),
+      withAccessHint: (session, original, prompt) => this.withAccessHint(session, original, prompt),
+      claimDirectCheckout: (session) => this.claimDirectCheckout(session),
+      ensureWorkdir: async (session) => { await this.ensureWorkdir(session); },
+      continueStopped: (session, input, actor) => this.continueStopped(session, input, actor),
+      makeContext: (session) => this.makeContext(session),
+      setStatus: (session, status) => this.setStatus(session, status),
+      persist: (record) => this.persist(record),
+      loggerError: (msg, fields) => this.logger.error(msg, fields),
+      createId: () => crypto.randomUUID(),
+    });
+    this.queueFlowUC = new SessionQueueFlow({
+      live: this.live,
+      registry: this.registry,
+      queue: this.queue,
+      uncertainQueue: this.uncertainQueue,
+      draining: this.draining,
+      steerQueue: this.steerQueue,
+      pforte: this.pforte,
+      logger: this.logger,
+      secretHold: (prompt) => this.secretHold(prompt),
+      hasSeenInput: (sessionId, inputId) => this.hasSeenInput(sessionId, inputId),
+      steerNow: (sessionId, input, actor, meta) => this.steerNow(sessionId, input, actor, meta),
+      emitSystem: (session, kind, payload) => this.emitSystem(session, kind, payload),
+      setStatus: (session, status) => this.setStatus(session, status),
+    });
     this.lifecycleUC = new SessionLifecycle({
       create: (spec, actor, options) => this.createImpl(spec, actor, options),
       delete: (sessionId, actor) => this.deleteImpl(sessionId, actor),

@@ -9,17 +9,27 @@ import { SessionLifecycleSteer } from "./session-lifecycle-steer.ts";
 /** T106.61: stop / park / recover / drain slice. */
 export abstract class SessionLifecycleHalt extends SessionLifecycleSteer {
 
-  protected abstract deliverQueued(session: LiveSession, item: QueuedPrompt, actor?: string): Promise<Ack>;
-  protected abstract queuedImpl(sessionId: string): QueuedPrompt[];
-  protected abstract sendQueuedNowImpl(sessionId: string, queueId: string, actor?: string): Promise<Ack>;
-  protected abstract unqueueImpl(sessionId: string, queueId: string, actor?: string): Promise<boolean>;
-  protected abstract editQueuedImpl(
+  protected deliverQueued(session: LiveSession, item: QueuedPrompt, actor?: string): Promise<Ack> {
+    return this.queueFlowUC.deliverQueued(session, item, actor);
+  }
+  protected queuedImpl(sessionId: string): QueuedPrompt[] {
+    return this.queueFlowUC.queued(sessionId);
+  }
+  protected sendQueuedNowImpl(sessionId: string, queueId: string, actor?: string): Promise<Ack> {
+    return this.queueFlowUC.sendQueuedNow(sessionId, queueId, actor);
+  }
+  protected unqueueImpl(sessionId: string, queueId: string, actor?: string): Promise<boolean> {
+    return this.queueFlowUC.unqueue(sessionId, queueId, actor);
+  }
+  protected editQueuedImpl(
     sessionId: string,
     queueId: string,
     patch: { text?: string | undefined; move?: "front" | "back" | undefined },
     actor?: string,
     options?: { allowSecrets?: boolean },
-  ): Promise<Ack>;
+  ): Promise<Ack> {
+    return this.queueFlowUC.editQueued(sessionId, queueId, patch, actor, options);
+  }
   protected override async stopImpl(sessionId: string, actor?: string): Promise<Ack> {
     const session = this.live.get(sessionId);
     if (!session) return { ok: false, detail: "session not live" };
@@ -384,120 +394,40 @@ export abstract class SessionLifecycleHalt extends SessionLifecycleSteer {
     await this.store.flush();
   }
 
-  /** EPIC-P15 T15.3: the turn ended — send the oldest queued prompt. One at a time:
-   * its own turn end sends the next. */
+  /** EPIC-P15 T15.3 / T112.51: Drain — Delegation an SessionQueueFlow. */
   protected override scheduleDrain(sessionId: string): void {
-    if (this.draining.has(sessionId) || this.queue.count(sessionId) === 0) return;
-    this.draining.add(sessionId);
-    setTimeout(() => {
-      this.draining.delete(sessionId);
-      void this.drainNext(sessionId)
-        .catch((err) => this.logger.warn("queue drain failed", { sessionId, err: err instanceof Error ? err.message : String(err) }));
-    }, 0);
+    this.queueFlowUC.scheduleDrain(sessionId);
   }
 
-  /** Serializes queue work and workspace cleanup with session input, so a
-   * prompt cannot reopen a worktree while archive or delete removes it. */
   protected chainWork<T>(sessionId: string, work: () => Promise<T>): Promise<T> {
-    const previous = this.steerQueue.get(sessionId) ?? Promise.resolve();
-    const run = previous.then(
-      () => work(),
-      () => work(),
-    );
-    const settled = run.then(
-      () => undefined,
-      () => undefined,
-    );
-    this.steerQueue.set(sessionId, settled);
-    void settled.then(() => {
-      if (this.steerQueue.get(sessionId) === settled) this.steerQueue.delete(sessionId);
-    });
-    return run;
+    return this.queueFlowUC.chainWork(sessionId, work);
   }
 
-  /** T17.4: check, take and submit run as one task inside the session's
-   * steer chain. A prompt steer that came in mid-flight has fully settled
-   * by then (its status flip can lag behind its own spawn), so a queued
-   * entry is never sent into a turn it was never queued for — the wait
-   * stays pinned to the turn that ended (occupant pinning). */
   protected drainNext(sessionId: string): Promise<void> {
-    return this.chainWork(sessionId, () => this.drainSlot(sessionId));
+    return this.queueFlowUC.drainNext(sessionId);
   }
 
-  /** BUG-0272 (ADR-0116): welches Modell diese Session nutzt — der Endpoint, dessen
-   * Pforte gilt. Ohne Pforten-Eintrag (Cloud) ist der Endpoint ungedeckelt. */
   protected override inferenzEndpoint(session: LiveSession): string | null {
-    const ausKonfig = this.registry.get(session.record.adapter)?.config?.["model"];
-    const modell = session.record.model ?? (typeof ausKonfig === "string" ? ausKonfig : null);
-    return modell ?? null;
+    return this.queueFlowUC.inferenzEndpoint(session);
   }
 
-  /** Ist der Modell-Endpoint dieser Session gerade belegt (oder ihr Lease weg)? */
   protected override inferenzVoll(session: LiveSession): boolean {
-    const endpoint = this.inferenzEndpoint(session);
-    if (!endpoint || !this.pforte) return false;
-    return !this.pforte.frei(endpoint, session.record.id);
+    return this.queueFlowUC.inferenzVoll(session);
   }
 
-  /** Zug begins: hold the endpoint for the whole turn, not just the steer call. */
   protected override reserviereInferenz(session: LiveSession): void {
-    const endpoint = this.inferenzEndpoint(session);
-    if (!endpoint || !this.pforte) return;
-    this.pforte.reservieren({
-      endpoint,
-      inhaber: session.record.id,
-      priorität: "interaktiv",
-      warum: "Zug",
-      promptToken: null,
-      maxToken: null,
-    });
+    this.queueFlowUC.reserviereInferenz(session);
   }
 
-  /** Turn ends (any direction): give the endpoint back, keep the KV lease. */
   protected override gebeInferenzFrei(session: LiveSession): void {
-    const endpoint = this.inferenzEndpoint(session);
-    if (!endpoint || !this.pforte) return;
-    this.pforte.freigeben(endpoint, session.record.id);
+    this.queueFlowUC.gebeInferenzFrei(session);
   }
 
   protected override canDrain(session: LiveSession): boolean {
-    // BUG-0272: ein gedeckelter Endpoint, der gerade einer anderen Sitzung gehört,
-    // ist für diese Session geschlossen — die Meldung bleibt in der Warteschlange
-    // und kommt, sobald der Weckruf der Pforte diese Session weckt.
-    if (this.inferenzVoll(session)) return false;
-    return session.record.status === "idle" ||
-      (session.record.status === "working" && session.mainTurnIdle === true && !session.turnFailed &&
-        this.registry.get(session.record.adapter)?.capabilities.midTurnInput === true);
+    return this.queueFlowUC.canDrain(session);
   }
 
-  protected async drainSlot(sessionId: string): Promise<void> {
-    const session = this.live.get(sessionId);
-    if (!session || !this.canDrain(session)) return;
-    // BUG-0163: Auf langsamen Maschinen kann der Working-Flip eines eben
-    // abgeschlossenen Steers noch in einem parallelen Microtask nachlaufen
-    // (sein Adapter-Callback feuert turn("working") knapp vor resolve).
-    // Ein Macrotask-Yield + Re-Check schließt das Fenster, bevor etwas
-    // Gesendetes in einen längst begonnenen Zug läuft (Occupant-Pinning).
-    await new Promise<void>((resolve) => setImmediate(resolve));
-    // BUG-0286: Der Flip selbst wartet auf Journal-I/O — erst die schon
-    // gemeldeten Zugwechsel abarbeiten, dann entscheiden.
-    await session.lifecycle;
-    if (!this.canDrain(session)) return;
-    const item = this.queue.list(sessionId)[0];
-    if (!item) return;
-    if (this.uncertainQueue.has(item.id)) {
-      if (this.hasSeenInput(sessionId, item.id)) {
-        this.queue.remove(sessionId, item.id);
-        this.uncertainQueue.delete(item.id);
-        this.scheduleDrain(sessionId);
-      } else {
-        await this.setStatus(session, "error");
-        await this.emitSystem(session, "session.recovery_blocked", { detail: "Annahme einer vorgemerkten Nachricht ist unklar. Verlauf prüfen; nicht automatisch erneut senden.", queueId: item.id });
-      }
-      return;
-    }
-    await this.deliverQueued(session, item);
+  protected drainSlot(sessionId: string): Promise<void> {
+    return this.queueFlowUC.drainSlot(sessionId);
   }
-
-  /** EPIC-P15 T15.3: what is waiting in this session. */
 }
