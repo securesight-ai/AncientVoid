@@ -12,14 +12,6 @@
     "lines": 413
   },
   {
-    "path": "apps/hub/src/features/fabric/domain/plan-patch-validator.ts",
-    "lines": 609
-  },
-  {
-    "path": "apps/hub/src/features/fabric/domain/project-runtime.ts",
-    "lines": 431
-  },
-  {
     "path": "apps/hub/src/features/fabric/infrastructure/fingerprint-registry.ts",
     "lines": 438
   },
