@@ -9,7 +9,7 @@ import { countMetrics, currentProviderFailureFromEvents, metricsState, isLoopAda
 import { ApprovalFlow, type AgentActionKind } from "./approval-flow.ts";
 import { BudgetGuard } from "../domain/budget-guard.ts";
 import { ToolPermissions, type ToolGate } from "./tool-permissions.ts";
-import { EVAL_COMPLETE_EVENT, EvalResult, type EvalRunInput } from "@ancientvoid/contracts";
+import { EVAL_COMPLETE_EVENT, type EvalResult, type EvalRunInput } from "@ancientvoid/contracts";
 import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "../domain/handover.ts";
 import type { SessionQueue } from "../domain/session-queue.ts";
 import { systemClock } from "./system-clock.ts";
