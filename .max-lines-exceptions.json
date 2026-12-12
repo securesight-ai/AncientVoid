@@ -37,7 +37,7 @@
   },
   {
     "path": "apps/hub/src/features/sessions/application/session-runtime.ts",
-    "lines": 1392
+    "lines": 1315
   },
   {
     "path": "apps/hub/src/features/sessions/application/session-workspace-base.ts",

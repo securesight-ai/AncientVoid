@@ -26,6 +26,8 @@ import { SessionQueries, type AdapterUsageSnapshot } from "./session-queries.ts"
 import { SessionLaufzeit } from "./session-laufzeit.ts";
 import { SessionNotifications } from "./session-notifications.ts";
 import { SessionMetrics } from "./session-metrics.ts";
+import { SessionArtifacts } from "./session-artifacts.ts";
+import { SessionTitles } from "./session-titles.ts";
 import type { SessionsOptions } from "./sessions-options.ts";
 export type { SessionsOptions } from "./sessions-options.ts";
 export type { AdapterUsageSnapshot } from "./session-queries.ts";
@@ -64,6 +66,8 @@ export abstract class SessionRuntime {
   protected readonly laufzeit: SessionLaufzeit;
   protected readonly notificationsUC: SessionNotifications;
   protected readonly metricsUC: SessionMetrics;
+  protected readonly artifactsUC: SessionArtifacts;
+  protected readonly titlesUC: SessionTitles;
   protected readonly interruption: SessionInterruption;
   protected readonly autoResumeInterrupted: boolean;
   protected readonly uncertainQueue: Set<string>;
@@ -322,6 +326,23 @@ export abstract class SessionRuntime {
       get: (sessionId) => this.get(sessionId),
       openStopped: (sessionId) => this.openStopped(sessionId),
       emitSystem: (session, kind, payload) => this.emitSystem(session, kind, payload),
+    });
+    this.artifactsUC = new SessionArtifacts({
+      artifacts: this.artifacts,
+      live: this.live,
+      store: this.store,
+      collaborators: this.collaborators,
+      get: (sessionId) => this.get(sessionId),
+      workdirOf: (sessionId) => this.workdirOf(sessionId),
+      emitSystem: (session, kind, payload) => this.emitSystem(session, kind, payload),
+      appendCold: (record, kind, payload) => this.appendCold(record, kind, payload),
+    });
+    this.titlesUC = new SessionTitles({
+      titleModel: this.titleModel,
+      store: this.store,
+      persist: (record) => this.persist(record),
+      emitSystem: (session, kind, payload) => this.emitSystem(session, kind, payload),
+      loggerWarn: (msg, fields) => this.logger.warn(msg, fields),
     });
     if (opts.notifier) {
       const n = opts.notifier;
@@ -584,92 +605,16 @@ export abstract class SessionRuntime {
     return `${delivered}\n\n${hint}`;
   }
 
-  /** EPIC-P92: Schreib-Pfade und Antworttexte des laufenden Zugs — begrenzt, im Speicher; die Wahrheit liegt im Journal. */
   private noteArtifactSignal(session: LiveSession, event: NormalizedEvent): void {
-    // Der Prompt öffnet das Fenster des Zugs (mit Luft für Dateien, die kurz vorher entstanden).
-    if (event.type === "user" && (event.payload as { kind?: unknown }).kind === "session.prompt") session.artifactSinceMs = Date.now() - 5000;
-    if (event.type === "tool_use") {
-      const turn = (session.artifactTurn ??= { written: [], texts: [] });
-      for (const path of this.collaborators.artifacts.writtenPathsOfToolUse(event)) if (turn.written.length < 500 && !turn.written.includes(path)) turn.written.push(path);
-    } else if (event.type === "assistant") {
-      const text = (event.payload as { text?: unknown }).text;
-      if (typeof text === "string" && text) {
-        const turn = (session.artifactTurn ??= { written: [], texts: [] });
-        turn.texts.push(text.slice(0, 20_000));
-        while (turn.texts.join("").length > 200_000) turn.texts.shift();
-      }
-    }
+    this.artifactsUC.noteArtifactSignal(session, event);
   }
 
-  /**
-   * EPIC-P92: Die Suche läuft nach `session.turn_end`, asynchron. Das Fenster reicht vom
-   * Prompt des Zugs (ohne aufgezeichneten Prompt: vom letzten Zugende, sonst vom Session-Start)
-   * bis jetzt; Hashes früherer Ergebnisse kommen einmal je Laufzeit aus dem Journal (K7).
-   */
   private async collectArtifactsAfterTurn(session: LiveSession): Promise<void> {
-    const collector = this.artifacts;
-    if (!collector || !this.live.has(session.record.id)) return;
-    const turn = session.artifactTurn;
-    delete session.artifactTurn;
-    const untilMs = Date.now() + 1000;
-    const sinceMs = session.artifactSinceMs ?? Date.parse(session.record.createdAt);
-    session.artifactSinceMs = untilMs;
-    if (!session.artifactHashes) {
-      const earlier = await this.store.replay(session.record.id);
-      session.artifactHashes = new Set(
-        earlier.flatMap((e) => {
-          const payload = e.payload as { kind?: unknown; artifacts?: unknown };
-          if (payload.kind !== "session.artifacts" || !Array.isArray(payload.artifacts)) return [];
-          return payload.artifacts.flatMap((a) => {
-            const hash = (a as { hash?: unknown }).hash;
-            return typeof hash === "string" ? [hash] : [];
-          });
-        }),
-      );
-    }
-    const result = await collector.collect({
-      sessionId: session.record.id,
-      root: session.workdir,
-      sinceMs,
-      untilMs,
-      written: turn?.written ?? [],
-      named: (turn?.texts ?? []).flatMap((x) => this.collaborators.artifacts.namedPathsOfText(x)),
-      knownHashes: session.artifactHashes,
-      addedSinceRef: session.worktreeIsolated ? session.record.worktreeSha : null,
-    });
-    if (result.artifacts.length === 0 && result.omitted === 0 && !result.reason) return;
-    await this.emitSystem(session, "session.artifacts", { artifacts: result.artifacts, omitted: result.omitted, reason: result.reason });
-    for (const a of result.artifacts) if (a.hash) session.artifactHashes.add(a.hash);
-    // Was der Agent benannt hat, wird dauerhaft (ADR-0130): Snapshot, dann Folgereignis.
-    if (!collector.snapshot) return;
-    for (const ref of result.artifacts) {
-      if (ref.origin !== "named" || ref.attachmentId) continue;
-      const saved = await collector.snapshot({ sessionId: session.record.id, root: session.workdir, path: ref.path, name: ref.name });
-      if ("attachmentId" in saved) await this.emitSystem(session, "session.artifact_saved", { path: ref.path, attachmentId: saved.attachmentId });
-      else await this.emitSystem(session, "session.artifact_save_failed", { path: ref.path, reason: saved.error, detail: saved.detail });
-    }
+    await this.artifactsUC.collectArtifactsAfterTurn(session);
   }
 
-  /**
-   * EPIC-P92: ein Ergebnis auf Zuruf sichern (Mensch über die Karte, Agent über die
-   * Freigabe) — nur Dateien im Arbeitsordner der eigenen Session; das Folgereignis landet
-   * auch bei beendeter Sessions im Journal (K7), damit jede Karte den Stand sieht.
-   */
   async saveArtifact(sessionId: string, path: string, actor?: string): Promise<Ack & { attachmentId?: string }> {
-    const collector = this.artifacts;
-    if (!collector?.snapshot) return { ok: false, detail: "Ergebnisse sind auf diesem Hub nicht eingerichtet." };
-    const record = this.get(sessionId);
-    if (!record) return { ok: false, detail: "unknown session" };
-    const root = this.workdirOf(sessionId);
-    const rel = root ? this.collaborators.artifacts.relativeHint(root, path) : null;
-    if (!root || !rel) return { ok: false, detail: "Der Pfad liegt außerhalb des Arbeitsordners dieser Session." };
-    const saved = await collector.snapshot({ sessionId, root, path: rel });
-    if (!("attachmentId" in saved)) return { ok: false, detail: saved.detail };
-    const payload = { path: rel, attachmentId: saved.attachmentId, ...(actor ? { actor } : {}) };
-    const session = this.live.get(sessionId);
-    if (session) await this.emitSystem(session, "session.artifact_saved", payload);
-    else await this.appendCold(record, "session.artifact_saved", payload);
-    return { ok: true, attachmentId: saved.attachmentId };
+    return this.artifactsUC.saveArtifact(sessionId, path, actor);
   }
 
   /** Journal-Eintrag einer Session ohne laufenden Prozess — kein zweiter Schreiber, die Seq kommt vom Datensatz. */
@@ -1125,33 +1070,11 @@ export abstract class SessionRuntime {
   }
 
   protected async requestFocusTitle(sessionId: string): Promise<string | null> {
-    if (!this.titleModel) throw new Error("Kein Modell für Namensvorschläge konfiguriert");
-    const events = await this.store.replay(sessionId);
-    const prompt = events.findLast((entry) => entry.type === "user" && typeof entry.payload.text === "string")?.payload.text;
-    const answer = events.findLast((entry) => entry.type === "assistant" && typeof entry.payload.text === "string")?.payload.text;
-    return typeof prompt === "string" && prompt.trim()
-      ? askTitleModel(this.titleModel, prompt, typeof answer === "string" ? answer : "")
-      : null;
+    return this.titlesUC.requestFocusTitle(sessionId);
   }
 
-  /** EPIC-P15 T15.5: once per session, after the first real answer. Fire and forget: a slow or
-   * failing model never holds up the stream, and the prompt-based title stays when it fails. */
   private maybeTitleWithModel(session: LiveSession, events: readonly NormalizedEvent[]): void {
-    if (!this.titleModel || session.aiTitleTried || session.record.handoverFrom || session.record.focus || session.record.titleSource !== "auto") return;
-    const answer = events.find((e) => e.type === "assistant" && typeof (e.payload as { text?: unknown }).text === "string" && (e.payload as { text: string }).text.trim());
-    const prompt = session.titlePrompt ?? session.record.title;
-    if (!answer || !prompt) return;
-    session.aiTitleTried = true;
-    const text = (answer.payload as { text: string }).text;
-    void (async () => {
-      const title = await askTitleModel(this.titleModel!, prompt, text);
-      if (!title || session.record.focus || session.record.titleSource !== "auto") return; // none, or renamed meanwhile
-      session.record.title = title;
-      session.record.titleSource = "ai";
-      session.record.updatedAt = new Date().toISOString();
-      this.persist(session.record);
-      await this.emitSystem(session, "session.titled", { title, source: "ai" });
-    })().catch((err) => this.logger.warn("ai title failed", { sessionId: session.record.id, err: err instanceof Error ? err.message : String(err) }));
+    this.titlesUC.maybeTitleWithModel(session, events);
   }
 
   /**

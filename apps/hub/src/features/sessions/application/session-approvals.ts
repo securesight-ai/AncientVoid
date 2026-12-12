@@ -1,5 +1,5 @@
 /**
- * EPIC-P101 T101.20 — Gruppe Freigaben, Budget, Tool-Rechte (ADR-0146 §3.5).
+ * EPIC-P112 T112.48 — Gruppe Freigaben, Budget, Tool-Rechte (ADR-0146 §3.5).
  * Über Port ApprovalGate / BudgetGuard / ToolPermissions.
  */
 import type { Ack, ToolPermissionPoll, ToolPermissionRequest } from "@ancientvoid/contracts";
