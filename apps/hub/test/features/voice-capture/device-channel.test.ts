@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { VoiceCaptureCommandSchema, VoiceCaptureStateSchema } from "@ancientvoid/contracts";
 import { VoiceDeviceChannel } from "../../../src/features/voice-capture/application/device-channel.ts";
+import type { Ids } from "../../../src/features/voice-capture/application/ids.ts";
+
+function testIds(seq = ["req-1", "req-2", "req-3", "req-4", "req-5", "req-6", "req-7"]): Ids {
+  let i = 0;
+  return { newId: () => seq[i++] ?? `req-${i}` };
+}
 
 describe("P108 voice device channel", () => {
   it("chooses the latest visible PC of the same account and keeps responses bound to it", () => {
-    const channel = new VoiceDeviceChannel();
+    const channel = new VoiceDeviceChannel(testIds());
     const requested: unknown[] = [];
     const other: unknown[] = [];
     const kiosk = { account: "owner", id: "phone" };
@@ -29,7 +35,7 @@ describe("P108 voice device channel", () => {
   });
 
   it("reports background, disconnect and timeout without replay", () => {
-    const channel = new VoiceDeviceChannel();
+    const channel = new VoiceDeviceChannel(testIds());
     const kiosk = { account: "owner", id: "phone" };
     const pc = { account: "owner", id: "desktop" };
     expect(channel.start(kiosk, "Kiosk", 0)).toEqual({ ok: false, reason: "offline" });
@@ -46,7 +52,7 @@ describe("P108 voice device channel", () => {
     expect(desktop.report({ type: "voice.capture_state", requestId: start.requestId, state: "listening" }, 16_000)).toBe(false);
   });
   it("limits starts per authenticated device and recovers after the minute", () => {
-    const channel = new VoiceDeviceChannel();
+    const channel = new VoiceDeviceChannel(testIds());
     const device = { account: "owner", id: "phone" };
     for (let attempt = 0; attempt < 6; attempt += 1) {
       expect(channel.start(device, "Kiosk", attempt)).toEqual({ ok: false, reason: "offline" });
