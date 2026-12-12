@@ -20,6 +20,8 @@ import { createVaultFeature } from "../features/vault/index.ts";
 import { createVaultHttpClient } from "../features/vault/infrastructure/api.ts";
 import { createStatusFeature } from "../features/status/index.ts";
 import { createStatusHttpClient } from "../features/status/infrastructure/api.ts";
+import { createTeamFeature } from "../features/team/index.ts";
+import { createTeamHttpClient } from "../features/team/infrastructure/api.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
 import { fileHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
 import {
@@ -138,6 +140,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     copyText: opts.copyText,
   });
   createStatusFeature({ api: createStatusHttpClient() });
+  createTeamFeature({ api: createTeamHttpClient() });
   wireBrowserFrame({
     openContent,
     openPopout: popout,

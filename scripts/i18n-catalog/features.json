@@ -10144,6 +10144,30 @@
       "en": ", changes locked."
     },
     {
+      "match": "Code abgelehnt",
+      "key": "team.code_failed",
+      "de": "Code abgelehnt",
+      "en": "Code rejected"
+    },
+    {
+      "match": "Code akzeptiert",
+      "key": "team.code_ok",
+      "de": "Code akzeptiert",
+      "en": "Code accepted"
+    },
+    {
+      "match": "12345678",
+      "key": "team.code_placeholder",
+      "de": "12345678",
+      "en": "12345678"
+    },
+    {
+      "match": "Bestätigen",
+      "key": "team.confirm",
+      "de": "Bestätigen",
+      "en": "Confirm"
+    },
+    {
       "match": "Koordinator",
       "key": "team.coordinator",
       "de": "Koordinator",
@@ -10154,6 +10178,12 @@
       "key": "team.coordinator_session",
       "de": "Koordinator-Session",
       "en": "Coordinator session"
+    },
+    {
+      "match": "Einladung erzeugen",
+      "key": "team.create_invite",
+      "de": "Einladung erzeugen",
+      "en": "Create invite"
     },
     {
       "match": "Neues Team anlegen",
@@ -10192,6 +10222,66 @@
       "en": "from the "
     },
     {
+      "match": "Einladung bereit — Text an den Partner geben (nie als URL).",
+      "key": "team.invite_created",
+      "de": "Einladung bereit — Text an den Partner geben (nie als URL).",
+      "en": "Invite ready — share the text with your partner (never as a URL)."
+    },
+    {
+      "match": "Einladung fehlgeschlagen",
+      "key": "team.invite_failed",
+      "de": "Einladung fehlgeschlagen",
+      "en": "Invite failed"
+    },
+    {
+      "match": "Text, Präfix avteam1., 10 Minuten, einmalig",
+      "key": "team.invite_hint",
+      "de": "Text, Präfix avteam1., 10 Minuten, einmalig",
+      "en": "Text, prefix avteam1., 10 minutes, one use"
+    },
+    {
+      "match": "Einladungstext",
+      "key": "team.invite_text",
+      "de": "Einladungstext",
+      "en": "Invite text"
+    },
+    {
+      "match": "Beitreten",
+      "key": "team.join",
+      "de": "Beitreten",
+      "en": "Join"
+    },
+    {
+      "match": "Beitritt abgelehnt",
+      "key": "team.join_failed",
+      "de": "Beitritt abgelehnt",
+      "en": "Join rejected"
+    },
+    {
+      "match": "Einladung einfügen",
+      "key": "team.join_invite",
+      "de": "Einladung einfügen",
+      "en": "Paste invite"
+    },
+    {
+      "match": "avteam1.…",
+      "key": "team.join_placeholder",
+      "de": "avteam1.…",
+      "en": "avteam1.…"
+    },
+    {
+      "match": "Beigetreten — Code vorlesen, Partner tippt",
+      "key": "team.joined",
+      "de": "Beigetreten — Code vorlesen, Partner tippt",
+      "en": "Joined — read your code aloud; partner types it"
+    },
+    {
+      "match": "Team-Kopplung aus (team.listen fehlt in der Hub-Config).",
+      "key": "team.listen_off",
+      "de": "Team-Kopplung aus (team.listen fehlt in der Hub-Config).",
+      "en": "Team pairing off (team.listen missing from hub config)."
+    },
+    {
       "match": "· Modelle:",
       "key": "team.models_frag",
       "de": "· Modelle:",
@@ -10214,6 +10304,12 @@
       "key": "team.offline_last",
       "de": "Offline / Host nicht erreichbar — letzter Stand",
       "en": "Offline / host unreachable — last state"
+    },
+    {
+      "match": "Team-Kopplung",
+      "key": "team.pairing_title",
+      "de": "Team-Kopplung",
+      "en": "Team pairing"
     },
     {
       "match": "Parallelität",
@@ -10240,6 +10336,18 @@
       "en": "Project: "
     },
     {
+      "match": "Vorlesen",
+      "key": "team.read_aloud",
+      "de": "Vorlesen",
+      "en": "Read aloud"
+    },
+    {
+      "match": "Anderen Kanal nutzen (Anruf); nie denselben Chat",
+      "key": "team.read_aloud_hint",
+      "de": "Anderen Kanal nutzen (Anruf); nie denselben Chat",
+      "en": "Use another channel (call); never the same chat"
+    },
+    {
       "match": "Ergebnis als Blob abgelegt:",
       "key": "team.result_blob",
       "de": "Ergebnis als Blob abgelegt:",
@@ -10256,6 +10364,12 @@
       "key": "team.start_team",
       "de": "Team starten",
       "en": "Start team"
+    },
+    {
+      "match": "Zustand",
+      "key": "team.state",
+      "de": "Zustand",
+      "en": "State"
     },
     {
       "match": "Team stoppen",
@@ -10291,6 +10405,18 @@
       "key": "team.title",
       "de": "Titel",
       "en": "Title "
+    },
+    {
+      "match": "Code tippen",
+      "key": "team.type_code",
+      "de": "Code tippen",
+      "en": "Type code"
+    },
+    {
+      "match": "Acht Stellen, die der Partner vorliest",
+      "key": "team.type_code_hint",
+      "de": "Acht Stellen, die der Partner vorliest",
+      "en": "Eight digits your partner reads aloud"
     },
     {
       "match": "Worker-Adapter",

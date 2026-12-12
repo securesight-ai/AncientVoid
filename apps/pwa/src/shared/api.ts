@@ -445,7 +445,7 @@ export interface FleetPeer {
 }
 
 /** EPIC-P83 T83.3 — Status des Team-Kopplungsfensters. */
-export interface TeamPairingStatus {
+interface TeamPairingStatus {
   teamId: string;
   state: "idle" | "waiting" | "joined" | "confirmed";
   codeA: string | null;
@@ -458,7 +458,7 @@ export interface TeamPairingStatus {
 }
 
 /** EPIC-P83 T83.3 — gespeicherter Peer-Pin nach beidseitiger Bestätigung. */
-export interface TeamPeerPin {
+interface TeamPeerPin {
   instanceId: string;
   spkiSha256: string;
   state: string;

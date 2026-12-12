@@ -521,8 +521,8 @@
   {
     "type": "dependency",
     "from": "apps/pwa/src/features/settings/presentation/SettingsPage.tsx",
-    "to": "apps/pwa/src/features/team/TeamPairingSettings.tsx",
-    "unresolvedTo": "../../team/TeamPairingSettings.tsx",
+    "to": "apps/pwa/src/features/team/presentation/TeamPairingSettings.tsx",
+    "unresolvedTo": "../../team/presentation/TeamPairingSettings.tsx",
     "dependencyTypes": [
       "local",
       "import"
@@ -5488,20 +5488,6 @@
     "from": "apps/pwa/src/features/swarm/SwarmsPane.tsx",
     "to": "apps/pwa/src/shared/StatusDot.tsx",
     "unresolvedTo": "../../shared/StatusDot.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/team/TeamPairingSettings.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
     "dependencyTypes": [
       "local",
       "import"
