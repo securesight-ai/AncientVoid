@@ -1,18 +1,14 @@
 import type { FastifyInstance } from "fastify";
-import { execFile } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join, win32 } from "node:path";
-import { promisify } from "node:util";
+import { voiceIo } from "../application/io-defaults.ts";
 import { registerSttStreamRoutes, type SttStreamingConfig } from "./stt-stream.ts";
-
-const run = promisify(execFile);
 
 /**
  * T10.2 (ADR-0028): local speech-to-text. The phone records (push to talk),
  * the hub converts to 16 kHz mono WAV and asks a whisper.cpp-compatible
  * server on our own hardware — no audio leaves the tailnet. The text comes
  * back editable; nothing is sent or executed from here.
+ * EPIC-P112 T112.34: Datei-/ffmpeg-I/O hinter VoiceIo.
  */
 export interface SttConfig {
   /** whisper-server `/inference` URL (e.g. http://100.64.0.10:8094/inference). */
@@ -39,15 +35,16 @@ const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
 
 async function toWav(audio: Buffer, mime: string): Promise<Buffer> {
   if (mime.includes("wav") && audio.subarray(0, 4).toString() === "RIFF") return audio;
-  const dir = await mkdtemp(join(tmpdir(), "ancientvoid-stt-"));
+  const io = voiceIo();
+  const dir = await io.mkdtemp(join(io.tmpdir(), "ancientvoid-stt-"));
   try {
     const src = join(dir, "in");
     const out = join(dir, "out.wav");
-    await writeFile(src, audio);
-    await run("ffmpeg", ["-loglevel", "error", "-y", "-i", src, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", out], { timeout: 30_000 });
-    return await readFile(out);
+    await io.writeFile(src, audio);
+    await io.execFile("ffmpeg", ["-loglevel", "error", "-y", "-i", src, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", out], { timeoutMs: 30_000 });
+    return await io.readFile(out);
   } finally {
-    await rm(dir, { recursive: true, force: true });
+    await io.rm(dir, { recursive: true, force: true });
   }
 }
 

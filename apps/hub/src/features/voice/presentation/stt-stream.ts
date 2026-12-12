@@ -1,7 +1,10 @@
-import { readFile } from "node:fs/promises";
+/**
+ * EPIC-P112 T112.34: API-Key-Datei hinter VoiceIo (kein node:fs in presentation).
+ */
 import { STT_STREAM_MAX_ACTIVE, STT_STREAM_MAX_AUDIO_BYTES, STT_STREAM_MAX_AUDIO_SECONDS, STT_STREAM_MAX_BUFFERED_BYTES, STT_STREAM_MAX_EVENT_BYTES, STT_STREAM_MAX_PENDING_TICKETS, STT_STREAM_MAX_TEXT_BYTES, STT_STREAM_TICKET_TTL_MS, type SttStreamEvent, type SttStreamTicket } from "@ancientvoid/contracts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import WebSocket, { type RawData } from "ws";
+import { voiceIo } from "../application/io-defaults.ts";
 import { extractToken } from "../../../shared/session/auth.ts";
 import { StreamTickets } from "../../../shared/session/stream-tickets.ts";
 
@@ -88,7 +91,7 @@ export function registerSttStreamRoutes(app: FastifyInstance, config: SttStreami
     const connect = async (): Promise<void> => {
       try {
         let apiKey = config.apiKey;
-        if (!apiKey && config.apiKeyFile) apiKey = (await readFile(config.apiKeyFile, "utf8")).split("\n")[0]?.trim();
+        if (!apiKey && config.apiKeyFile) apiKey = (await voiceIo().readFileUtf8(config.apiKeyFile)).split("\n")[0]?.trim();
         if (config.apiKeyUnreadable || (config.apiKeyFile && !apiKey)) throw new Error("key unavailable");
         const speechContext = await config.speechContext();
         if (cleaned) return;

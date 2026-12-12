@@ -18,8 +18,8 @@ import { wireGraph } from "./graph.ts";
 import { registerAttachmentRoutes, registerLocalFileRoutes } from "../features/attachments/index.ts";
 import { guessMime } from "../features/attachments/presentation/mime-guess.ts";
 import { registerPushRoutes } from "../features/push/presentation/push.routes.ts";
-import { registerSttRoutes } from "../features/voice/presentation/stt.routes.ts";
-import { registerTtsRoutes } from "../features/voice/presentation/tts.routes.ts";
+import { registerSttRoutes, registerTtsRoutes } from "../features/voice/index.ts";
+import { wireVoice } from "./voice.ts";
 import { registerTerminalRoutes } from "../features/terminal/index.ts";
 import { registerMediaRoutes } from "../features/media/index.ts";
 import { registerPlayerRoutes } from "../features/player/presentation/player.routes.ts";
@@ -84,6 +84,7 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: HubAppDeps, w:
   if (deps.desktop) registerDesktopRoutes(app, { desktop: deps.desktop, tokens: deps.tokens });
   if (deps.media) registerMediaRoutes(app, { ...deps.media, settings: deps.settings });
   if (deps.player) registerPlayerRoutes(app, deps.player);
+  wireVoice();
   registerSttRoutes(app, deps.stt, async () => (await workspace.api.discoverProjects(projectRoots)).projects.map((p) => p.path));
   if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, ...(deps.ttsFetch ? { fetch: deps.ttsFetch } : {}) });
   wireInference({ tracker: deps.inference, settings: deps.settings, pforte: deps.inferenzPforte, fetch: deps.inferenceFetch }).registerRoutes(app);

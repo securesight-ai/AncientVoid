@@ -26,7 +26,7 @@ import type { TeamPairingService } from "../features/team/presentation/team-pair
 import type { ScanService } from "../features/scan/index.ts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { AuthOptions } from "../shared/session/auth.ts";
-import type { SttConfig } from "../features/voice/presentation/stt.routes.ts";
+import type { SttConfig } from "../features/voice/index.ts";
 import type { TerminalConfigEntry } from "../features/terminal/presentation/terminal.routes.ts";
 import type { MediaRouteDeps } from "../features/media/presentation/media.routes.ts";
 import type { FabricService } from "./fabric.ts";
