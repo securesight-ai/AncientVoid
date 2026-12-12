@@ -1,272 +1,379 @@
+/**
+ * EPIC-P101 T101.22 / T112.52 — Sessions-Fassade ohne extends (N7=0).
+ * `new SessionsService(opts)` und `createSessionsService(opts)` sind gleichwertig.
+ */
 import type {
   Ack,
-  EmittedEvent,
-  HubNotification,
   MainSyncApplyResult,
-  NormalizedEvent,
-  NotificationAction,
-  NotificationDraft,
+  MainSyncCheckResult,
   SessionRecord,
-  SteerInput,
-  ToolPermissionPoll,
-  ToolPermissionRequest,
-  WsStreamFrames,
+  WorkspaceStatus,
+  PromptAttachment,
 } from "@ancientvoid/contracts";
+import { promptWithAttachments, actorKind } from "@ancientvoid/contracts";
 import type { SessionsOptions } from "./sessions-options.ts";
-import type { AgentActionKind } from "./approval-flow.ts";
 import { type QueuedPrompt } from "../domain/session-queue.ts";
-import { type SteerMeta, type SessionCreateOptions } from "../domain/session-state.ts";
+import {
+  type LiveSession,
+  sessionTitle,
+  originFromPrompt,
+} from "../domain/session-state.ts";
+import type { SessionRecord as SessionRecordContract } from "@ancientvoid/contracts";
 import { SessionApprovals } from "./session-approvals.ts";
 import { SessionEvents } from "./session-events.ts";
 import { SessionLifecycle } from "./session-lifecycle.ts";
 import { SessionRecoveryOps } from "./recover-sessions.ts";
 import { SessionSteering } from "./steer-session.ts";
-import { SessionLifecycleHalt } from "./session-lifecycle-halt.ts";
+import { SessionRuntime, type SessionRuntimeHost } from "./session-runtime.ts";
+import { bootstrapSessionRuntime } from "./session-runtime-bootstrap.ts";
 import { SessionSteer } from "./session-steer.ts";
 import { SessionQueueFlow } from "./session-queue-flow.ts";
+import { SessionHalt } from "./session-halt.ts";
+import { SessionRecover } from "./session-recover.ts";
+import { SessionHeartbeat } from "./session-heartbeat.ts";
+import { SessionOpen } from "./session-open.ts";
+import { SessionResume } from "./resume-session.ts";
+import { SessionWorkspaceGroup } from "./session-workspace-group.ts";
 
+export type SessionsService = SessionRuntime & SessionsFacade;
 
-/**
- * EPIC-P101 T101.22 — SessionsService (öffentliche API).
- * T106.61 / T112.51: Lifecycle-Implementierung; Gruppe S verdrahtet.
- */
-export class SessionsService extends SessionLifecycleHalt {
-  protected readonly lifecycleUC: SessionLifecycle;
-  protected readonly steeringUC: SessionSteering;
-  protected readonly approvalsUC: SessionApprovals;
-  protected readonly eventsUC: SessionEvents;
-  protected readonly recoveryUC: SessionRecoveryOps;
-
-  constructor(opts: SessionsOptions) {
-    super(opts);
-    this.steerUC = new SessionSteer({
-      live: this.live,
-      registry: this.registry,
-      queue: this.queue,
-      flow: this.flow,
-      interruption: this.interruption,
-      activityTracker: this.activityTracker,
-      collaborators: this.collaborators,
-      db: this.db,
-      steerQueue: this.steerQueue,
-      inFlightInputs: this.inFlightInputs,
-      steerWaitMs: this.steerWaitMs,
-      shuttingDown: () => this.shuttingDown,
-      secretHold: (prompt) => this.secretHold(prompt),
-      get: (sessionId) => this.get(sessionId),
-      openStopped: (sessionId) => this.openStopped(sessionId),
-      workspaceBlocked: (session) => this.workspaceBlocked(session),
-      resumeNow: (sessionId, actor) => this.resumeNow(sessionId, actor),
-      stopImpl: (sessionId, actor) => this.stopImpl(sessionId, actor),
-      parkImpl: (sessionId, actor) => this.parkImpl(sessionId, actor),
-      inferenzVoll: (session) => this.inferenzVoll(session),
-      inferenzEndpoint: (session) => this.inferenzEndpoint(session),
-      canDrain: (session) => this.canDrain(session),
-      scheduleDrain: (sessionId) => this.scheduleDrain(sessionId),
-      reserviereInferenz: (session) => this.reserviereInferenz(session),
-      gebeInferenzFrei: (session) => this.gebeInferenzFrei(session),
-      promptWithSkill: (session, text) => this.promptWithSkill(session, text),
-      emitPrompt: (session, text, actor, attachments) => this.emitPrompt(session, text, actor, attachments),
-      emitSystem: (session, kind, payload) => this.emitSystem(session, kind, payload),
-      withAttachments: (session, input) => this.withAttachments(session, input),
-      withAccessHint: (session, original, prompt) => this.withAccessHint(session, original, prompt),
-      claimDirectCheckout: (session) => this.claimDirectCheckout(session),
-      ensureWorkdir: async (session) => { await this.ensureWorkdir(session); },
-      continueStopped: (session, input, actor) => this.continueStopped(session, input, actor),
-      makeContext: (session) => this.makeContext(session),
-      setStatus: (session, status) => this.setStatus(session, status),
-      persist: (record) => this.persist(record),
-      loggerError: (msg, fields) => this.logger.error(msg, fields),
-      createId: () => crypto.randomUUID(),
-    });
-    this.queueFlowUC = new SessionQueueFlow({
-      live: this.live,
-      registry: this.registry,
-      queue: this.queue,
-      uncertainQueue: this.uncertainQueue,
-      draining: this.draining,
-      steerQueue: this.steerQueue,
-      pforte: this.pforte,
-      logger: this.logger,
-      secretHold: (prompt) => this.secretHold(prompt),
-      hasSeenInput: (sessionId, inputId) => this.hasSeenInput(sessionId, inputId),
-      steerNow: (sessionId, input, actor, meta) => this.steerNow(sessionId, input, actor, meta),
-      emitSystem: (session, kind, payload) => this.emitSystem(session, kind, payload),
-      setStatus: (session, status) => this.setStatus(session, status),
-    });
-    this.lifecycleUC = new SessionLifecycle({
-      create: (spec, actor, options) => this.createImpl(spec, actor, options),
-      delete: (sessionId, actor) => this.deleteImpl(sessionId, actor),
-      archive: (sessionId, archived, actor) => this.archiveImpl(sessionId, archived, actor),
-      setArchived: (sessionId, archived) => this.setArchivedImpl(sessionId, archived),
-      setMeta: (sessionId, meta) => this.setMetaImpl(sessionId, meta),
-      setAutoResumeOnLimit: (sessionId, on, actor) => this.setAutoResumeOnLimitImpl(sessionId, on, actor),
-      resume: (sessionId, actor) => this.resumeImpl(sessionId, actor),
-      repair: (sessionId, actor) => this.repairImpl(sessionId, actor),
-      park: (sessionId, actor) => this.parkImpl(sessionId, actor),
-      stop: (sessionId, actor) => this.stopImpl(sessionId, actor),
-    });
-    this.steeringUC = new SessionSteering({
-      steer: (sessionId, input, actor, meta) => this.steerImpl(sessionId, input, actor, meta),
-      queued: (sessionId) => this.queuedImpl(sessionId),
-      sendQueuedNow: (sessionId, queueId, actor) => this.sendQueuedNowImpl(sessionId, queueId, actor),
-      unqueue: (sessionId, queueId, actor) => this.unqueueImpl(sessionId, queueId, actor),
-      editQueued: (sessionId, queueId, patch, actor, options) =>
-        this.editQueuedImpl(sessionId, queueId, patch, actor, options),
-    });
-    this.approvalsUC = new SessionApprovals({
-      flow: this.flow,
-      budget: this.budget,
-      tools: () => this.tools,
-    });
-    this.eventsUC = new SessionEvents({
-      openStopped: (sessionId) => this.openStopped(sessionId),
-      liveGet: (sessionId) => this.live.get(sessionId),
-      sessionExists: (sessionId) => this.get(sessionId) !== undefined,
-      emitEvents: (session, events) => this.emitEvents(session, events),
-      storeNotification: (sessionId, draft, action) => this.storeNotification(sessionId, draft, action),
-      logger: this.logger,
-      metrics: this.metrics,
-      frameSubscribers: this.frameSubscribers,
-      notificationListeners: this.notificationListeners,
-    });
-    this.recoveryUC = new SessionRecoveryOps({
-      recoverAll: () => this.recoverAllImpl(),
-      shutdown: (options) => this.shutdownImpl(options),
-      runHeartbeat: () => this.runHeartbeatImpl(),
-    });
-  }
-
-  create(spec: unknown, actor?: string, options?: SessionCreateOptions): Promise<SessionRecord> {
-    return this.lifecycleUC.start.execute(spec, actor, options);
-  }
-  delete(sessionId: string, actor?: string): Promise<Ack> {
-    return this.lifecycleUC.delete.execute(sessionId, actor);
-  }
-  archive(sessionId: string, archived: boolean, actor?: string): Promise<SessionRecord> {
-    return this.lifecycleUC.archive.execute(sessionId, archived, actor);
-  }
-  setArchived(sessionId: string, archived: boolean): SessionRecord {
-    return this.lifecycleUC.archive.setArchived(sessionId, archived);
-  }
-  setMeta(sessionId: string, meta: { title?: string | null; pinned?: boolean }): Promise<SessionRecord> {
-    return this.lifecycleUC.meta.setMeta(sessionId, meta);
-  }
-  setAutoResumeOnLimit(sessionId: string, on: boolean, actor?: string): Promise<SessionRecord> {
-    return this.lifecycleUC.meta.setAutoResumeOnLimit(sessionId, on, actor);
-  }
-  resume(sessionId: string, actor?: string): Promise<Ack> {
-    return this.lifecycleUC.resume.execute(sessionId, actor);
-  }
-  repair(sessionId: string, actor?: string): Promise<Ack> {
-    return this.lifecycleUC.repair.execute(sessionId, actor);
-  }
-  park(sessionId: string, actor?: string): Promise<Ack> {
-    return this.lifecycleUC.park.execute(sessionId, actor);
-  }
-  stop(sessionId: string, actor?: string): Promise<Ack> {
-    return this.lifecycleUC.stop.execute(sessionId, actor);
-  }
-
-  steer(sessionId: string, input: SteerInput, actor?: string, meta?: SteerMeta): Promise<Ack> {
-    return this.steeringUC.steer.execute(sessionId, input, actor, meta);
-  }
-  queued(sessionId: string): QueuedPrompt[] {
-    return this.steeringUC.queue.list(sessionId);
-  }
-  sendQueuedNow(sessionId: string, queueId: string, actor?: string): Promise<Ack> {
-    return this.steeringUC.queue.sendNow(sessionId, queueId, actor);
-  }
-  unqueue(sessionId: string, queueId: string, actor?: string): Promise<boolean> {
-    return this.steeringUC.queue.remove(sessionId, queueId, actor);
-  }
+interface SessionsFacade {
+  resume(sessionId: string, actor?: string): Promise<Ack>;
+  repair(sessionId: string, actor?: string): Promise<Ack>;
+  park(sessionId: string, actor?: string): Promise<Ack>;
+  delete(sessionId: string, actor?: string): Promise<Ack>;
+  archive(sessionId: string, archived: boolean, actor?: string): Promise<SessionRecord>;
+  setArchived(sessionId: string, archived: boolean): SessionRecord;
+  setMeta(sessionId: string, meta: { title?: string | null; pinned?: boolean }): Promise<SessionRecord>;
+  setAutoResumeOnLimit(sessionId: string, on: boolean, actor?: string): Promise<SessionRecord>;
+  queued(sessionId: string): QueuedPrompt[];
+  sendQueuedNow(sessionId: string, queueId: string, actor?: string): Promise<Ack>;
+  unqueue(sessionId: string, queueId: string, actor?: string): Promise<boolean>;
   editQueued(
-    sessionId: string,
-    queueId: string,
+    sessionId: string, queueId: string,
     patch: { text?: string | undefined; move?: "front" | "back" | undefined },
-    actor?: string,
-    options: { allowSecrets?: boolean } = {},
-  ): Promise<Ack> {
-    return this.steeringUC.queue.edit(sessionId, queueId, patch, actor, options);
-  }
-
-  override applyApprovedSteer(approvalId: string, decidedByLabel?: string): Promise<Ack> {
-    return this.approvalsUC.applyApprovedSteer(approvalId, decidedByLabel);
-  }
-  override applyApproved(approvalId: string, decidedByLabel?: string): Promise<Ack> {
-    return this.approvalsUC.applyApproved(approvalId, decidedByLabel);
-  }
-  override requestAgentAction(
-    kind: AgentActionKind,
-    sessionId: string | null,
-    payload: Record<string, unknown>,
-    actor: string,
-  ): Promise<Ack & { approvalId?: string }> {
-    return this.approvalsUC.requestAgentAction(kind, sessionId, payload, actor);
-  }
-  override requestToolPermission(
-    sessionId: string,
-    req: ToolPermissionRequest,
-  ): Promise<{ ok: true; id: string } | { ok: false; detail: string }> {
-    return this.approvalsUC.requestToolPermission(sessionId, req);
-  }
-  override answerToolQuestion(id: string, answers: Record<string, string>): boolean {
-    return this.approvalsUC.answerToolQuestion(id, answers);
-  }
-  override pollToolPermission(sessionId: string, id: string): Promise<ToolPermissionPoll | undefined> {
-    return this.approvalsUC.pollToolPermission(sessionId, id);
-  }
-  override applyBudgetTopUp(sessionId: string, newBudgetUsd: number, actor?: string): Promise<Ack> {
-    return this.approvalsUC.applyBudgetTopUp(sessionId, newBudgetUsd, actor);
-  }
-
-  mainSyncApply(
-    sessionId: string,
-    opts: { skipFetch?: boolean; conflictStrategy?: "abort" | "favor-session" } = {},
-  ): Promise<MainSyncApplyResult> {
-    return this.mainSyncUC.apply(sessionId, opts);
-  }
-  workspaceService(
-    sessionId: string,
-    serviceId: string,
-  ): { serviceId: string; state: string; port: number | null; pid: number | null } | null {
-    return this.workplaceUC.workspaceService(sessionId, serviceId);
-  }
-  refreshMirror(sessionId: string): Promise<void> {
-    return this.mirrorUC.refresh(sessionId);
-  }
-
-  override subscribe(sessionId: string, cb: (events: NormalizedEvent[]) => void): () => void {
-    return this.eventsUC.subscribe(sessionId, cb);
-  }
-  override subscribeFrames(sessionId: string, cb: (frames: WsStreamFrames) => void): () => void {
-    return this.eventsUC.subscribeFrames(sessionId, cb);
-  }
-  override recordHubEvents(sessionId: string, events: EmittedEvent[]): Promise<boolean> {
-    return this.eventsUC.recordHubEvents(sessionId, events);
-  }
-  override onNotification(listener: (n: HubNotification) => unknown): void {
-    this.eventsUC.onNotification(listener);
-  }
-  override pushNotification(
-    sessionId: string,
-    draft: NotificationDraft,
-    action?: NotificationAction | null,
-  ): HubNotification | null {
-    return this.eventsUC.pushNotification(sessionId, draft, action);
-  }
-  override pushHubNotification(draft: NotificationDraft): HubNotification {
-    return this.eventsUC.pushHubNotification(draft);
-  }
-
-  recoverAll(): Promise<{ recovered: number; failed: number; reaped: string[]; uncontrolled: number }> {
-    return this.recoveryUC.recover.execute();
-  }
-  shutdown(options: { keepWorkers?: boolean } = {}): Promise<void> {
-    return this.recoveryUC.shutdown.execute(options);
-  }
-  runHeartbeat(): Promise<void> {
-    return this.recoveryUC.heartbeat.execute();
-  }
-
+    actor?: string, options?: { allowSecrets?: boolean },
+  ): Promise<Ack>;
+  mainSyncApply(sessionId: string, opts?: { skipFetch?: boolean; conflictStrategy?: "abort" | "favor-session" }): Promise<MainSyncApplyResult>;
+  mainSyncCheck(sessionId: string): Promise<MainSyncCheckResult>;
+  mainSyncCandidates(): ReturnType<SessionWorkspaceGroup["mainSyncUC"]["candidates"]>;
+  workspaceService(sessionId: string, serviceId: string): ReturnType<SessionWorkspaceGroup["workplaceUC"]["workspaceService"]>;
+  workspaceServiceLogs(sessionId: string, serviceId: string): ReturnType<SessionWorkspaceGroup["workplaceUC"]["workspaceServiceLogs"]>;
+  workspaceStatus(sessionId: string): Promise<WorkspaceStatus | null>;
+  workplacePreview(project: string): ReturnType<SessionWorkspaceGroup["workplaceUC"]["workplacePreview"]>;
+  workplaceStatus(sessionId: string): ReturnType<SessionWorkspaceGroup["workplaceUC"]["workplaceStatus"]>;
+  retryWorkspaceSetup(sessionId: string, actor?: string): Promise<Ack>;
+  applyToProject(sessionId: string, actor?: string): ReturnType<SessionWorkspaceGroup["workplaceUC"]["applyToProject"]>;
+  refreshMirror(sessionId: string): Promise<void>;
+  suggestFocus(sessionId: string, actor?: string): Promise<SessionRecord>;
+  recoverAll(): Promise<{ recovered: number; failed: number; reaped: string[]; uncontrolled: number }>;
+  shutdown(options?: { keepWorkers?: boolean }): Promise<void>;
+  runHeartbeat(): Promise<void>;
 }
+
+export function createSessionsService(opts: SessionsOptions): SessionsService {
+  const rt = new SessionRuntime(opts);
+  bootstrapSessionRuntime(rt, opts);
+
+  // Kreuzverdrahtung über Bag (kein let/prefer-const-Kampf bei TDZ).
+  const uc: {
+    workspace: SessionWorkspaceGroup;
+    open: SessionOpen;
+    resume: SessionResume;
+    halt: SessionHalt;
+    steer: SessionSteer;
+    queueFlow: SessionQueueFlow;
+  } = {} as never;
+
+  if (!opts.pathExists || !opts.purgeSessionFiles || !opts.readNativeIdFromWorkerLog) {
+    throw new Error(
+      "SessionsOptions.pathExists/purgeSessionFiles/readNativeIdFromWorkerLog fehlen — wireSessions / createSessionManager setzen session-fs",
+    );
+  }
+  const pathExists = opts.pathExists;
+  const createId = opts.createId ?? (() => crypto.randomUUID());
+  const purgeSessionFiles = opts.purgeSessionFiles;
+  const readNativeIdFromWorkerLog = opts.readNativeIdFromWorkerLog;
+
+  uc.workspace = new SessionWorkspaceGroup({
+    live: rt.live, store: rt.store, registry: rt.registry, db: rt.db,
+    queue: rt.queue, uncertainQueue: rt.uncertainQueue, inFlightInputs: rt.inFlightInputs,
+    collaborators: rt.collaborators, logger: rt.logger, metrics: rt.metrics,
+    worktrees: rt.worktrees, workspaces: rt.workspaces, workspaceServices: rt.workspaceServices,
+    manifestApprovals: rt.manifestApprovals, checkoutLeases: rt.checkoutLeases,
+    operationStore: rt.operationStore, approvals: rt.approvals,
+    workspaceApprovals: rt.workspaceApprovals, mainSyncSettings: rt.mainSyncSettings,
+    defaultPermissionMode: rt.defaultPermissionMode, mirrorDataDir: rt.mirrorDataDir,
+    recovery: rt.recovery, interruption: rt.interruption,
+    get: (id) => rt.get(id), require: (id) => rt.require(id),
+    persist: (r) => rt.persist(r),
+    emitSystem: (s, k, p) => rt.emitSystem(s, k, p),
+    emitEvents: (s, e) => rt.emitEvents(s, e),
+    setStatus: (s, st) => rt.setStatus(s, st),
+    workdirOf: (id) => rt.workdirOf(id),
+    openStopped: (id): LiveSession | undefined => uc.open.openStopped(id),
+    emitPrompt: (s, t, a, at) => emitPrompt(s, t, a, at),
+    withAttachments: (s, i) => withAttachments(s, i),
+    withAccessHint: (s, o, p) => rt.withAccessHint(s, o, p),
+    emitMainSyncBaseEvent: (s, b) => rt.emitMainSyncBaseEvent(s, b),
+    makeContext: (s) => rt.makeContext(s),
+    secretHold: (p) => rt.secretHold(p),
+    chainWork: (id, w) => uc.queueFlow.chainWork(id, w),
+    stop: (id, a) => uc.halt.stop(id, a),
+    pathExists, createId, purgeSessionFiles,
+  });
+
+  uc.open = new SessionOpen({
+    live: rt.live, store: rt.store, registry: rt.registry, worktrees: rt.worktrees,
+    collaborators: rt.collaborators, isShuttingDown: () => rt.shuttingDown,
+    pathExists, readNativeIdFromWorkerLog,
+    get: (id) => rt.get(id), setStatus: (s, st) => rt.setStatus(s, st),
+    emitSystem: (s, k, p) => rt.emitSystem(s, k, p),
+    emitMainSyncBaseEvent: (s, b) => rt.emitMainSyncBaseEvent(s, b),
+    withAttachments: (s, i) => withAttachments(s, i),
+    workspaceBlocked: (s): string | null => uc.workspace.workplaceUC.workspaceBlocked(s),
+    claimDirectCheckout: (s) => uc.workspace.workplaceUC.claimDirectCheckout(s),
+    runWorkspaceSetup: (s, m, h, b, a, k) => uc.workspace.workplaceUC.runWorkspaceSetup(s, m, h, b, a, k),
+    mainSyncSettings: rt.mainSyncSettings, makeContext: (s) => rt.makeContext(s),
+  });
+
+  async function emitPrompt(s: LiveSession, text: string, actor?: string, attachments?: readonly PromptAttachment[]): Promise<void> {
+    if (!s.record.handoverFrom) {
+      if (!s.record.title) s.record.title = sessionTitle(text);
+      s.record.originIntent ??= await rt.sessionOrigin(s.record) ?? originFromPrompt(text);
+    }
+    s.titlePrompt ??= text;
+    const refs = attachments?.map((a) => ({ id: a.id, name: a.name, mimeType: a.mimeType, kind: a.kind, bytes: a.bytes, method: a.method }));
+    await rt.emitEvents(s, [{
+      type: "user",
+      summary: text.slice(0, 200) || `${refs?.length ?? 0} Anhang/Anhänge`,
+      payload: { kind: "session.prompt", text, actor: actor ?? null, ...(refs && refs.length > 0 ? { attachments: refs } : {}) },
+    }]);
+  }
+
+  function withAttachments<T extends { text: string; attachments?: PromptAttachment[] | undefined }>(s: LiveSession, input: T): T {
+    if (!input.attachments || input.attachments.length === 0) return input;
+    const f = rt.registry.get(s.record.adapter)?.capabilities.features;
+    if (f?.images || f?.files) return input;
+    const { attachments, ...rest } = input;
+    return { ...rest, text: promptWithAttachments(input.text, attachments) } as T;
+  }
+
+  uc.resume = new SessionResume({
+    open: uc.open, registry: rt.registry, interruption: rt.interruption,
+    steerQueue: rt.steerQueue, isShuttingDown: () => rt.shuttingDown,
+    get: (id) => rt.get(id), persist: (r) => rt.persist(r),
+    setStatus: (s, st) => rt.setStatus(s, st),
+    emitSystem: (s, k, p) => rt.emitSystem(s, k, p),
+    emitEvents: (s, e) => rt.emitEvents(s, e),
+    emitPrompt, workspaceBlocked: (s): string | null => uc.workspace.workplaceUC.workspaceBlocked(s),
+    claimDirectCheckout: (s) => uc.workspace.workplaceUC.claimDirectCheckout(s),
+    makeContext: (s) => rt.makeContext(s),
+    submitAndWait: (s, m, f, a, k, sub): Promise<Ack> => uc.steer.submitAndWait(s, m, f, a, k, sub),
+    handoverDraft: (id) => rt.handoverDraft(id),
+  });
+
+  uc.halt = new SessionHalt({
+    live: rt.live, queue: rt.queue, uncertainQueue: rt.uncertainQueue, store: rt.store,
+    registry: rt.registry, worktrees: rt.worktrees, workspaceServices: rt.workspaceServices,
+    checkoutLeases: rt.checkoutLeases, recovery: rt.recovery, metrics: rt.metrics,
+    logger: rt.logger, setShuttingDown: (v) => { rt.shuttingDown = v; },
+    heartbeatTimer: rt.heartbeatTimer, makeContext: (s) => rt.makeContext(s),
+    setStatus: (s, st) => rt.setStatus(s, st),
+    emitSystem: (s, k, p) => rt.emitSystem(s, k, p),
+    dispatchDigest: (s) => rt.notificationsUC.dispatchDigest(s),
+    teardownWorkspaceOnce: (id, a) => uc.workspace.workplaceUC.teardownWorkspaceOnce(id, a),
+  });
+
+  const recoverUC = new SessionRecover({
+    live: rt.live, queue: rt.queue, uncertainQueue: rt.uncertainQueue, store: rt.store,
+    registry: rt.registry, worktrees: rt.worktrees, workspaceServices: rt.workspaceServices,
+    collaborators: rt.collaborators, workspaces: rt.workspaces, interruption: rt.interruption,
+    recovery: rt.recovery, autoResumeInterrupted: rt.autoResumeInterrupted,
+    metrics: rt.metrics, logger: rt.logger, recoveryBudgetMs: rt.recoveryBudgetMs,
+    runner: rt.runner, flow: rt.flow, makeContext: (s) => rt.makeContext(s),
+    setStatus: (s, st) => rt.setStatus(s, st),
+    emitSystem: (s, k, p) => rt.emitSystem(s, k, p), list: () => rt.list(),
+    hasSeenInput: (id, iid) => rt.hasSeenInput(id, iid),
+    dropOrphanedTools: (s) => rt.dropOrphanedTools(s),
+    healWaitingApproval: (s, r) => rt.healWaitingApproval(s, r),
+    endActivity: (id, aid, c) => rt.endActivity(id, aid, c),
+    scheduleDrain: (id) => uc.queueFlow.scheduleDrain(id),
+    persist: (r) => rt.persist(r),
+  });
+
+  const heartbeatUC = new SessionHeartbeat({
+    live: rt.live, activityTracker: rt.activityTracker,
+    autoResumeInterrupted: rt.autoResumeInterrupted, recovery: rt.recovery,
+    interruption: rt.interruption, logger: rt.logger,
+    isShuttingDown: () => rt.shuttingDown,
+    isHeartbeatRunning: () => rt.heartbeatRunning,
+    setHeartbeatRunning: (v) => { rt.heartbeatRunning = v; },
+    setStatus: (s, st) => rt.setStatus(s, st),
+    emitSystem: (s, k, p) => rt.emitSystem(s, k, p),
+  });
+
+  uc.steer = new SessionSteer({
+    live: rt.live, registry: rt.registry, queue: rt.queue, flow: rt.flow,
+    interruption: rt.interruption, activityTracker: rt.activityTracker,
+    collaborators: rt.collaborators, db: rt.db, steerQueue: rt.steerQueue,
+    inFlightInputs: rt.inFlightInputs, steerWaitMs: rt.steerWaitMs,
+    shuttingDown: () => rt.shuttingDown, secretHold: (p) => rt.secretHold(p),
+    get: (id) => rt.get(id), openStopped: (id): LiveSession | undefined => uc.open.openStopped(id),
+    workspaceBlocked: (s): string | null => uc.workspace.workplaceUC.workspaceBlocked(s),
+    resumeNow: (id, a): Promise<Ack> => uc.resume.resumeNow(id, a),
+    stopImpl: (id, a) => uc.halt.stop(id, a), parkImpl: (id, a) => uc.halt.park(id, a),
+    inferenzVoll: (s) => uc.queueFlow.inferenzVoll(s),
+    inferenzEndpoint: (s) => uc.queueFlow.inferenzEndpoint(s),
+    canDrain: (s) => uc.queueFlow.canDrain(s),
+    scheduleDrain: (id) => uc.queueFlow.scheduleDrain(id),
+    reserviereInferenz: (s) => uc.queueFlow.reserviereInferenz(s),
+    gebeInferenzFrei: (s) => uc.queueFlow.gebeInferenzFrei(s),
+    promptWithSkill: (s, t) => uc.open.promptWithSkill(s, t),
+    emitPrompt, emitSystem: (s, k, p) => rt.emitSystem(s, k, p),
+    withAttachments, withAccessHint: (s, o, p) => rt.withAccessHint(s, o, p),
+    claimDirectCheckout: (s) => uc.workspace.workplaceUC.claimDirectCheckout(s),
+    ensureWorkdir: async (s) => { await uc.open.ensureWorkdir(s); },
+    continueStopped: (s, i, a) => uc.open.continueStopped(s, i, a),
+    makeContext: (s) => rt.makeContext(s), setStatus: (s, st) => rt.setStatus(s, st),
+    persist: (r) => rt.persist(r),
+    loggerError: (m, f) => rt.logger.error(m, f), createId,
+  });
+
+  uc.queueFlow = new SessionQueueFlow({
+    live: rt.live, registry: rt.registry, queue: rt.queue,
+    uncertainQueue: rt.uncertainQueue, draining: rt.draining, steerQueue: rt.steerQueue,
+    pforte: rt.pforte, logger: rt.logger, secretHold: (p) => rt.secretHold(p),
+    hasSeenInput: (id, iid) => rt.hasSeenInput(id, iid),
+    steerNow: (id, i, a, m) => uc.steer.steerNow(id, i, a, m),
+    emitSystem: (s, k, p) => rt.emitSystem(s, k, p),
+    setStatus: (s, st) => rt.setStatus(s, st),
+  });
+
+  rt.steerUC = uc.steer;
+  rt.queueFlowUC = uc.queueFlow;
+
+  const lifecycleUC = new SessionLifecycle({
+    create: (s, a, o) => uc.workspace.startUC.create(s, a, o),
+    delete: (id, a) => uc.workspace.archiveUC.delete(id, a),
+    archive: (id, ar, a) => uc.workspace.archiveUC.archive(id, ar, a),
+    setArchived: (id, ar) => uc.workspace.archiveUC.setArchived(id, ar),
+    setMeta: (id, m) => uc.workspace.archiveUC.setMeta(id, m),
+    setAutoResumeOnLimit: (id, on, a) => uc.workspace.archiveUC.setAutoResumeOnLimit(id, on, a),
+    resume: (id, a) => uc.resume.resume(id, a),
+    repair: (id, a) => uc.resume.repair(id, a),
+    park: (id, a) => uc.halt.park(id, a),
+    stop: (id, a) => uc.halt.stop(id, a),
+  });
+  const steeringUC = new SessionSteering({
+    steer: (id, i, a, m) => uc.steer.steer(id, i, a, m),
+    queued: (id) => uc.queueFlow.queued(id),
+    sendQueuedNow: (id, qid, a) => uc.queueFlow.sendQueuedNow(id, qid, a),
+    unqueue: (id, qid, a) => uc.queueFlow.unqueue(id, qid, a),
+    editQueued: (id, qid, p, a, o) => uc.queueFlow.editQueued(id, qid, p, a, o),
+  });
+  const approvalsUC = new SessionApprovals({ flow: rt.flow, budget: rt.budget, tools: () => rt.tools });
+  rt.eventsUC = new SessionEvents({
+    openStopped: (id) => uc.open.openStopped(id),
+    liveGet: (id) => rt.live.get(id),
+    sessionExists: (id) => rt.get(id) !== undefined,
+    emitEvents: (s, e) => rt.emitEvents(s, e),
+    storeNotification: (id, d, a) => rt.storeNotification(id, d, a),
+    logger: rt.logger, metrics: rt.metrics,
+    frameSubscribers: rt.frameSubscribers,
+    notificationListeners: rt.notificationListeners,
+  });
+  const recoveryUC = new SessionRecoveryOps({
+    recoverAll: () => recoverUC.recoverAll(),
+    shutdown: (o) => uc.halt.shutdown(o),
+    runHeartbeat: () => heartbeatUC.run(),
+  });
+
+  const host: SessionRuntimeHost = {
+    automaticResume: (s) => uc.resume.automaticResume(s),
+    dispatchDigest: (s) => rt.notificationsUC.dispatchDigest(s),
+    inferenzEndpoint: (s) => uc.queueFlow.inferenzEndpoint(s),
+    scheduleDrain: (id) => uc.queueFlow.scheduleDrain(id),
+    parkFor: (s, r, a) => uc.halt.parkFor(s, r as SessionRecordContract["parkReason"], a),
+    emitPrompt, withAttachments,
+    continueStopped: (s, i, a) => uc.open.continueStopped(s, i, a),
+    create: (s, a, o) => lifecycleUC.start.execute(s, a, o),
+    stop: (id, a) => lifecycleUC.stop.execute(id, a),
+    steer: (id, i, a, m) => steeringUC.steer.execute(id, i, a, m),
+    resolveWorkspaceSetup: (op, d) => uc.workspace.workplaceUC.resolveWorkspaceSetup(op, d),
+    openStopped: (id) => uc.open.openStopped(id),
+    failWorkspace: (s, h, b, f) => uc.workspace.workplaceUC.failWorkspace(s, h, b, f),
+    canDrain: (s) => uc.queueFlow.canDrain(s),
+    gebeInferenzFrei: (s) => uc.queueFlow.gebeInferenzFrei(s),
+  };
+  rt.host = host;
+
+  // UC-backed overrides (Approvals-Fassade + Heartbeat).
+  rt.applyApprovedSteer = (id, d) => approvalsUC.applyApprovedSteer(id, d);
+  rt.applyApproved = (id, d) => approvalsUC.applyApproved(id, d);
+  rt.requestAgentAction = (k, id, p, a) => approvalsUC.requestAgentAction(k, id, p, a);
+  rt.requestToolPermission = (id, req) => approvalsUC.requestToolPermission(id, req);
+  rt.answerToolQuestion = (id, answers) => approvalsUC.answerToolQuestion(id, answers);
+  rt.pollToolPermission = (id, pid) => approvalsUC.pollToolPermission(id, pid);
+  rt.applyBudgetTopUp = (id, usd, a) => approvalsUC.applyBudgetTopUp(id, usd, a);
+  rt.onNotification = (l) => rt.eventsUC.onNotification(l);
+  rt.pushNotification = (id, d, a) => rt.eventsUC.pushNotification(id, d, a);
+  rt.pushHubNotification = (d) => rt.eventsUC.pushHubNotification(d);
+  rt.runHeartbeatImpl = () => heartbeatUC.run();
+
+  const facade: SessionsFacade = {
+    resume: (id, a) => lifecycleUC.resume.execute(id, a),
+    repair: (id, a) => lifecycleUC.repair.execute(id, a),
+    park: (id, a) => lifecycleUC.park.execute(id, a),
+    delete: (id, a) => lifecycleUC.delete.execute(id, a),
+    archive: (id, ar, a) => lifecycleUC.archive.execute(id, ar, a),
+    setArchived: (id, ar) => lifecycleUC.archive.setArchived(id, ar),
+    setMeta: (id, m) => lifecycleUC.meta.setMeta(id, m),
+    setAutoResumeOnLimit: (id, on, a) => lifecycleUC.meta.setAutoResumeOnLimit(id, on, a),
+    queued: (id) => steeringUC.queue.list(id),
+    sendQueuedNow: (id, qid, a) => steeringUC.queue.sendNow(id, qid, a),
+    unqueue: (id, qid, a) => steeringUC.queue.remove(id, qid, a),
+    editQueued: (id, qid, p, a, o) => steeringUC.queue.edit(id, qid, p, a, o),
+    mainSyncApply: (id, o) => uc.workspace.mainSyncUC.apply(id, o),
+    mainSyncCheck: (id) => uc.workspace.mainSyncUC.check(id),
+    mainSyncCandidates: () => uc.workspace.mainSyncUC.candidates(),
+    workspaceService: (id, sid) => uc.workspace.workplaceUC.workspaceService(id, sid),
+    workspaceServiceLogs: (id, sid) => uc.workspace.workplaceUC.workspaceServiceLogs(id, sid),
+    workspaceStatus: (id) => uc.workspace.workplaceUC.workspaceStatus(id),
+    workplacePreview: (p) => uc.workspace.workplaceUC.workplacePreview(p),
+    workplaceStatus: (id) => uc.workspace.workplaceUC.workplaceStatus(id),
+    retryWorkspaceSetup: (id, a) => uc.workspace.workplaceUC.retryWorkspaceSetup(id, a),
+    applyToProject: (id, a) => uc.workspace.workplaceUC.applyToProject(id, a),
+    refreshMirror: (id) => uc.workspace.mirrorUC.refresh(id),
+    async suggestFocus(sessionId, actor) {
+      if (actorKind(actor) !== "human" && actorKind(actor) !== "fleet") {
+        throw new Error("Nur Menschen dürfen einen Fokus vorschlagen lassen.");
+      }
+      const original = rt.require(sessionId);
+      const currentFocus = JSON.stringify(original.focus ?? null);
+      const title = await rt.requestFocusTitle(sessionId);
+      if (!title) throw new Error("Kein Fokusvorschlag verfügbar");
+      return uc.queueFlow.chainWork(sessionId, async () => {
+        const live = rt.live.get(sessionId) ?? uc.open.openStopped(sessionId);
+        const record = live?.record ?? rt.require(sessionId);
+        if (JSON.stringify(record.focus ?? null) !== currentFocus) {
+          throw new Error("Der Fokus wurde während der Anfrage geändert.");
+        }
+        record.focus = { text: title, source: "model", setAt: new Date().toISOString() };
+        if (live) await rt.emitSystem(live, "session.focus", { focus: record.focus });
+        rt.persist(record);
+        return record;
+      });
+    },
+    recoverAll: () => recoveryUC.recover.execute(),
+    shutdown: (o) => recoveryUC.shutdown.execute(o),
+    runHeartbeat: () => recoveryUC.heartbeat.execute(),
+  };
+
+  return Object.assign(rt, facade);
+}
+
+/** Aufrufbar als `new SessionsService(opts)` — gibt dasselbe Objekt wie die Factory. */
+export const SessionsService = createSessionsService as unknown as {
+  new (opts: SessionsOptions): SessionsService;
+};

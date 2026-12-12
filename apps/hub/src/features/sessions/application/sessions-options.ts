@@ -91,6 +91,14 @@ export interface SessionsOptions {
   redactEvent?: EventRedactor | undefined;
   /** T106.64: AdapterContext-Fabrik — sonst Default in SessionRuntime. */
   makeContext?: AdapterContextFactory | undefined;
+  /** T112.52: Datei-Ports — Composition/Tests injizieren (application-ohne-io). */
+  pathExists?: ((path: string) => boolean) | undefined;
+  createId?: (() => string) | undefined;
+  purgeSessionFiles?: ((sessionId: string) => Promise<void>) | undefined;
+  /** Native Session-ID aus Worker-Log (Fallback wenn Events keine haben). */
+  readNativeIdFromWorkerLog?:
+    | ((dataDir: string, sessionId: string) => Promise<string | undefined>)
+    | undefined;
 }
 
 

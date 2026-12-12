@@ -26,6 +26,7 @@ import type { SessionsOptions as SessionManagerOptions } from "../../src/feature
 import { SqliteSessionRepository } from "../../src/features/sessions/infrastructure/sqlite-session-repository.ts";
 import { createSessionQueue } from "../../src/features/sessions/infrastructure/sqlite-session-queue.ts";
 import { redactEvent } from "../../src/features/sessions/infrastructure/eventstore.ts";
+import { sessionIoPorts } from "../../src/composition/session-io-ports.ts";
 import { foldWorkspaceState } from "../../src/features/workspace/domain/fold-workspace-state.ts";
 import {
   canonicalCheckout,
@@ -129,6 +130,13 @@ export function createSessionManager(opts: TestSessionManagerOptions): SessionMa
     queue: opts.queue ?? createSessionQueue(opts.db),
     redactEvent: opts.redactEvent ?? redactEvent,
     collaborators: opts.collaborators ?? testSessionCollaborators(opts.db as HubDatabase, opts.events, operations, opts.artifactHelpers, opts.notificationHelpers),
+    ...sessionIoPorts(opts.events.directory()),
+    ...(opts.pathExists ? { pathExists: opts.pathExists } : {}),
+    ...(opts.createId ? { createId: opts.createId } : {}),
+    ...(opts.purgeSessionFiles ? { purgeSessionFiles: opts.purgeSessionFiles } : {}),
+    ...(opts.readNativeIdFromWorkerLog
+      ? { readNativeIdFromWorkerLog: opts.readNativeIdFromWorkerLog }
+      : {}),
   });
 }
 

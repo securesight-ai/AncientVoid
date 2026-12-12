@@ -30,6 +30,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../apps/hub/src/composition/app.ts";
 import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
+import { sessionIoPorts } from "../apps/hub/src/composition/session-io-ports.ts";
 import { SqliteSessionRepository } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
 import { createSessionQueue } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-queue.ts";
 
@@ -144,7 +145,7 @@ async function main() {
   mkdirSync(eventsDir, { recursive: true });
   const events = new EventStore(eventsDir);
   const operations = createOperationStore(db);
-  const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db, events, operations }),
+  const sessions = new SessionManager({ ...sessionIoPorts(events.directory()), collaborators: createSessionCollaborators({ db, events, operations }),
                                         db: db,
                                         repo: new SqliteSessionRepository(db),
                                         queue: createSessionQueue(db),

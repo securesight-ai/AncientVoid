@@ -2,8 +2,8 @@
 /**
  * EPIC-P112 T112.44 — Aufrufgraph zwischen den sessions-Use-Case-Gruppen (§3.6).
  *
- * Liest die sechs Vererbungsketten-Dateien unter
- * apps/hub/src/features/sessions/application/, mappt Methoden auf Gruppen
+ * T112.52: CHAIN_FILES ist leer (Vererbungskette aufgelöst). Mit `opts.files`
+ * lässt sich weiter eine Fixture-Kette analysieren. Mappt Methoden auf Gruppen
  * (Tabelle aus EPIC-P112 §3.6 + Fassaden-Aliase), erkennt `this.<methode>(…)`-
  * Kanten und aggregiert sie zu Gruppe→Gruppe.
  *
@@ -225,14 +225,8 @@ export const METHOD_TO_GROUP = {
   defaultMakeContext: "infrastructure",
 };
 
-export const CHAIN_FILES = [
-  "session-runtime.ts",
-  "session-workspace-base.ts",
-  "session-lifecycle-open.ts",
-  "session-lifecycle-steer.ts",
-  "session-lifecycle-halt.ts",
-  "sessions-service.ts",
-];
+/** Verbleibende Ketten-Dateien (T112.52: leer — Kette aufgelöst). */
+export const CHAIN_FILES = [];
 
 const KEYWORDS = new Set([
   "if",

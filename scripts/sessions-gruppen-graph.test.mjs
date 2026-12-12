@@ -86,32 +86,19 @@ describe("analyzeSessionsGruppen", () => {
     const app = join(root, "apps/hub/src/features/sessions/application");
     mkdirSync(app, { recursive: true });
     writeFileSync(
-      join(app, "session-runtime.ts"),
+      join(app, "fixture-chain.ts"),
       `export class SessionRuntime {
   emitSystem(): void {}
   list(): void { this.emitSystem(); }
-}
-`,
-    );
-    writeFileSync(
-      join(app, "session-workspace-base.ts"),
-      `export class SessionWorkspaceBase extends SessionRuntime {
   ensureWorkdir(): void { this.emitSystem(); }
-}
-`,
-    );
-    writeFileSync(
-      join(app, "session-lifecycle-open.ts"),
-      `export class SessionLifecycleOpen extends SessionWorkspaceBase {
   createImpl(): void { this.list(); this.ensureWorkdir(); }
 }
 `,
     );
-    writeFileSync(join(app, "session-lifecycle-steer.ts"), `export class SessionLifecycleSteer {}\n`);
-    writeFileSync(join(app, "session-lifecycle-halt.ts"), `export class SessionLifecycleHalt {}\n`);
-    writeFileSync(join(app, "sessions-service.ts"), `export class SessionsService {}\n`);
-
-    const result = analyzeSessionsGruppen({ repo: root });
+    const result = analyzeSessionsGruppen({
+      repo: root,
+      files: ["fixture-chain.ts"],
+    });
     expect(result.missingFiles).toEqual([]);
     expect(result.edges).toEqual(
       expect.arrayContaining([
@@ -125,11 +112,21 @@ describe("analyzeSessionsGruppen", () => {
     expect(formatMermaid(result)).toContain("Q -->|1| E");
   });
 
-  it("meldet fehlende Ketten-Dateien", () => {
+  it("meldet fehlende Ketten-Dateien wenn files gesetzt", () => {
     const root = tempDir();
     mkdirSync(join(root, "apps/hub/src/features/sessions/application"), { recursive: true });
-    const result = analyzeSessionsGruppen({ repo: root });
-    expect(result.missingFiles.length).toBe(6);
+    const result = analyzeSessionsGruppen({
+      repo: root,
+      files: ["missing-chain.ts"],
+    });
+    expect(result.missingFiles.length).toBe(1);
+  });
+
+  it("leere CHAIN_FILES: keine fehlenden Dateien", () => {
+    const result = analyzeSessionsGruppen({ repo: tempDir(), files: [] });
+    expect(result.missingFiles).toEqual([]);
+    expect(result.methodCount).toBe(0);
+    expect(result.edges).toEqual([]);
   });
 });
 
@@ -150,12 +147,12 @@ describe("parseArgs / METHOD_TO_GROUP", () => {
 });
 
 describe("Repo-Lauf", () => {
-  it("analysiert die echte Kette ohne unmapped und mit Kanten", () => {
+  it("T112.52: CHAIN_FILES leer — keine Ketten-Analyse mehr nötig", () => {
     const result = analyzeSessionsGruppen();
+    expect(result.files).toEqual([]);
     expect(result.missingFiles).toEqual([]);
+    expect(result.methodCount).toBe(0);
+    expect(result.edges).toEqual([]);
     expect(result.unmapped).toEqual([]);
-    expect(result.methodCount).toBeGreaterThan(100);
-    expect(result.edges.length).toBeGreaterThan(10);
-    expect(result.twoCycles.length).toBeGreaterThan(0);
   });
 });

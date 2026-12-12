@@ -7,9 +7,12 @@ import type {
   NormalizedEvent,
   NotificationAction,
   NotificationDraft,
+  ReportingSink,
+  SessionRecord,
+  SessionSummary,
 } from "@ancientvoid/contracts";
 import type { LiveSession } from "../domain/session-state.ts";
-import type { SessionCollaborators, SessionsDb } from "./ports.ts";
+import type { EventLog, SessionCollaborators, SessionsDb } from "./ports.ts";
 import type { SessionSignale } from "./session-laufzeit.ts";
 
 export interface SessionNotificationsDeps {
@@ -18,6 +21,14 @@ export interface SessionNotificationsDeps {
   logger: HubLogger;
   sessionExists: (sessionId: string) => boolean;
   signale: SessionSignale;
+  store?: EventLog;
+  reportingSinks?: ReportingSink[];
+  sessionSummary?: ((record: SessionRecord, events: NormalizedEvent[]) => SessionSummary) | undefined;
+  emitSystem?: (
+    session: LiveSession,
+    kind: string,
+    payload: Record<string, unknown>,
+  ) => Promise<void>;
 }
 
 export class SessionNotifications {
@@ -221,5 +232,33 @@ export class SessionNotifications {
     }
     this.deps.signale.emit("notification-stored", { sessionId, notificationId: stored.id });
     return stored;
+  }
+
+  /** ADR-0009: fire-and-forget, best-effort. A throwing/rejecting sink
+   * must never affect the (already-returned) stop() result — errors are
+   * caught per-sink and surfaced as a real system event instead of a
+   * silent drop (AGENTS.md Regel 6 "fail loud"). */
+  dispatchDigest(session: LiveSession): void {
+    const sinks = this.deps.reportingSinks ?? [];
+    const summarize = this.deps.sessionSummary;
+    const store = this.deps.store;
+    const emitSystem = this.deps.emitSystem;
+    if (sinks.length === 0 || !summarize || !store || !emitSystem) return;
+    // A resume may begin while the journal flushes; the digest belongs to this boundary.
+    const record = { ...session.record };
+    void (async () => {
+      await store.flush(record.id);
+      const events = (await store.replay(record.id)).filter((e) => e.seq <= record.lastSeq);
+      const summary = summarize(record, events);
+      for (const sink of sinks) {
+        try {
+          await sink(summary);
+        } catch (err) {
+          await emitSystem(session, "session.digest_sink_failed", {
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
+    })();
   }
 }
