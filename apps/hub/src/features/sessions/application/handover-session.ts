@@ -1,0 +1,177 @@
+/**
+ * EPIC-P112 T112.52 — Gruppe L (Handover), ohne extends.
+ */
+import type { SessionRecord, Ack, EmittedEvent } from "@ancientvoid/contracts";
+import {
+  currentProviderFailureFromEvents,
+} from "@ancientvoid/contracts";
+import {
+  buildHandoverPrompt,
+  HANDOVER_PROMPT_MAX,
+} from "../domain/handover.ts";
+import {
+  originFromPrompt,
+  sessionTitle,
+  type LiveSession,
+  type SessionCreateOptions,
+} from "../domain/session-state.ts";
+import type {
+  EventLog,
+  GeheimnisGehalten,
+  ResumableAdapter,
+} from "./ports.ts";
+
+export interface SessionHandoverDeps {
+  live: Map<string, LiveSession>;
+  store: EventLog;
+  list: () => SessionRecord[];
+  secretHold: (prompt: string | null | undefined) => GeheimnisGehalten | null;
+  sessionOrigin: (record: SessionRecord) => Promise<string | null>;
+  stop: (sessionId: string, actor?: string) => Promise<Ack>;
+  create: (
+    spec: unknown,
+    actor?: string,
+    options?: SessionCreateOptions,
+  ) => Promise<SessionRecord>;
+  emitEvents: (
+    session: LiveSession,
+    events: EmittedEvent[],
+  ) => Promise<void>;
+  parkFor: (
+    session: LiveSession,
+    reason: SessionRecord["parkReason"],
+    actor?: string,
+  ) => Promise<void>;
+}
+
+export class SessionHandover {
+  private readonly deps: SessionHandoverDeps;
+  constructor(deps: SessionHandoverDeps) {
+    this.deps = deps;
+  }
+
+  async draft(sessionId: string): Promise<{
+    prompt: string;
+    adapter: string;
+    model: string | null;
+    reason: { category: string; title: string; detail: string } | null;
+  }> {
+    const record =
+      this.deps.live.get(sessionId)?.record ??
+      this.deps.list().find((r) => r.id === sessionId);
+    if (!record) throw new Error("unknown session");
+    const events = await this.deps.store.replay(sessionId);
+    const reason = currentProviderFailureFromEvents(events);
+    return {
+      prompt: buildHandoverPrompt(events, {
+        adapter: record.adapter,
+        model: record.model,
+        ...(reason ? { reason } : {}),
+      }),
+      adapter: record.adapter,
+      model: record.model,
+      reason,
+    };
+  }
+
+  /** Starts a new session at another adapter/model with the (edited) handover text; both sides record the link. */
+  async execute(
+    sessionId: string,
+    input: { adapter: string; model?: string | undefined; prompt: string },
+    actor?: string,
+    options: { allowSecrets?: boolean } = {},
+  ): Promise<SessionRecord> {
+    const held = options.allowSecrets ? null : this.deps.secretHold(input.prompt);
+    if (held) throw held;
+    const source =
+      this.deps.live.get(sessionId)?.record ??
+      this.deps.list().find((r) => r.id === sessionId);
+    if (!source) throw new Error("unknown session");
+    if (input.prompt.length === 0 || input.prompt.length > HANDOVER_PROMPT_MAX) {
+      throw new Error(`handover prompt must be 1–${HANDOVER_PROMPT_MAX} characters`);
+    }
+    const oldTitle = source.focus?.text ?? source.title;
+    const firstLine = input.prompt.trimStart().split("\n", 1)[0]!;
+    const proposed = firstLine.startsWith("Übergabe: Diese Arbeit lief bisher")
+      ? null
+      : sessionTitle(firstLine);
+    const words = (value: string) =>
+      new Set(value.toLowerCase().match(/[\p{L}\d]+/gu) ?? []);
+    const previous = words(oldTitle ?? "");
+    const next = [...words(proposed ?? "")];
+    const changed =
+      proposed &&
+      next.length > 0 &&
+      next.filter((word) => previous.has(word)).length / next.length < 0.5;
+    // ADR-0133: ein Dark-Lauf endet VOR der Übernahme — nie arbeiten beide im selben Checkout.
+    const sourceLive = this.deps.live.get(sessionId);
+    const ends =
+      sourceLive !== undefined &&
+      (await (sourceLive.adapter as ResumableAdapter).endsOnHandover?.(
+        sessionId,
+      )) === true;
+    if (ends && sourceLive.record.status !== "stopped") {
+      await this.deps.stop(sessionId, actor);
+    }
+    const naming: SessionCreateOptions["naming"] = {
+      originIntent:
+        (await this.deps.sessionOrigin(source)) ??
+        originFromPrompt(source.title ?? ""),
+      title: oldTitle ?? null,
+      focus: changed
+        ? { text: proposed!, source: "handoff", setAt: new Date().toISOString() }
+        : source.focus ?? null,
+      handoverFrom: source.id,
+    };
+    const created = await this.deps.create(
+      {
+        adapter: input.adapter,
+        project: source.project,
+        prompt: input.prompt,
+        ...(input.model ? { model: input.model } : {}),
+      },
+      actor,
+      { allowSecrets: true, naming },
+    );
+    const from = this.deps.live.get(sessionId);
+    const to = this.deps.live.get(created.id);
+    if (from) {
+      await this.deps.emitEvents(from, [
+        {
+          type: "system",
+          summary: `Übergeben an ${created.adapter}${created.model ? ` (${created.model})` : ""}`,
+          payload: {
+            kind: "session.handover_out",
+            toSessionId: created.id,
+            adapter: created.adapter,
+            model: created.model,
+          },
+        },
+      ]);
+    }
+    if (to) {
+      await this.deps.emitEvents(to, [
+        {
+          type: "system",
+          summary: `Übernommen von ${source.adapter}${source.model ? ` (${source.model})` : ""}`,
+          payload: {
+            kind: "session.handover_in",
+            fromSessionId: sessionId,
+            adapter: source.adapter,
+            model: source.model,
+          },
+        },
+      ]);
+    }
+    // 2026-11-12 (Nutzeranforderung an ADR-0039): die Quelle pausiert sauber.
+    if (
+      !ends &&
+      from &&
+      from.record.status !== "parked" &&
+      from.record.status !== "stopped"
+    ) {
+      await this.deps.parkFor(from, "manual", actor);
+    }
+    return created;
+  }
+}

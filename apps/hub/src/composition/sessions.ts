@@ -1,8 +1,4 @@
-/**
- * EPIC-P101 T101.19 / T101.21 / T101.22 — Composition-Bindung für sessions (ADR-0146 §3.8).
- * Hier und nur hier: Ports → SessionsService; Feature-Presentation; Freigabe-Rückweg;
- * SessionContext/SessionAuth für andere Features (E2 shared/session).
- */
+/** EPIC-P101 T101.19–22 — Composition für sessions (ADR-0146 §3.8): Ports → API. */
 import type { AttachmentApi } from "../features/attachments/application/api.ts";
 import { fileURLToPath } from "node:url";
 import { createSessionCollaborators } from "./session-collaborators.ts";
@@ -17,7 +13,11 @@ import type {
 } from "@ancientvoid/contracts";
 import type { HubDatabase } from "./db.ts";
 import { redactEvent } from "../features/sessions/infrastructure/eventstore.ts";
-import { SessionsService } from "../features/sessions/application/sessions-service.ts";
+import { sessionIoPorts } from "./session-io-ports.ts";
+import {
+  createSessionsService,
+  type SessionsApi,
+} from "../features/sessions/application/api.ts";
 import type { SessionsObservability, SessionsOptions } from "../features/sessions/application/sessions-options.ts";
 import type { ToolGate } from "../features/sessions/application/tool-permissions.ts";
 import { createSessionQueue } from "../features/sessions/infrastructure/sqlite-session-queue.ts";
@@ -61,7 +61,7 @@ export interface WireSessionsInput {
 }
 
 export interface WiredSessions {
-  api: SessionsService;
+  api: SessionsApi;
   feature: SessionsFeature;
   /** Das Operations-Protokoll der Hub-Laufzeit (aus wireApprovals, T106.46) — sessions hält keins selbst. */
   operations: OperationsApi;
@@ -89,7 +89,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
   // sessions, knowledge und scan bekommen dieselbe Instanz (ihr Gedächtnis trägt die
   // Einmal-Garantie einer freigegebenen Operation, T74.6/ADR-0019).
   const operations = input.operations;
-  const api = new SessionsService({
+  const api = createSessionsService({
     db: input.db,
     events: input.events,
     adapters: input.adapters,
@@ -115,6 +115,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     notifier: input.notifier,
     artifacts,
     access,
+    ...sessionIoPorts(input.events.directory()),
   });
 
   // onDecision → applyApprovedSteer verdrahtet createHubApp (auch Tests ohne wireSessions).
@@ -126,7 +127,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
  * EPIC-P106 T106.41: Sessions-HTTP mit gebundener workspace-Pfadprüfung.
  * Tests/Messläufe, die bisher `createSessionsFeature({ api })` riefen.
  */
-export function bindSessionsFeature(api: SessionsService): SessionsFeature {
+export function bindSessionsFeature(api: SessionsApi): SessionsFeature {
   const projects = workspaceProjects();
   return createSessionsFeature({
     api,

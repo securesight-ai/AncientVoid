@@ -484,7 +484,7 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 12.12.2026 | T112.48 abgehakt (#1137 @69063c4a); T112.49 Gruppe W (workplace/main-sync/mirror) |
 | 12.12.2026 | T112.49 abgehakt (#1138 @e9487b8a); T112.50 Gruppe L (start/archive/adapter-context) |
 | 12.12.2026 | T112.50 abgehakt (#1139 @384c7b7e); T112.51 Gruppe S (steer/queue-flow) |
-| 12.12.2026 | T112.51 abgehakt (#1140 @75d1f86e); T112.52 PR #1141; T112.53 fabric domain |
+| 12.12.2026 | T112.51 abgehakt (#1140 @75d1f86e); T112.52 Gruppe H + Kette weg + api.ts |
 | 12.12.2026 | T112.52 abgehakt (#1141 @847dbba9); T112.53 fabric domain |
 
 ## 4. Aufgaben
@@ -526,7 +526,7 @@ festhält.
 
   Fehlende Features aus N6/N15 ohne eigene Aufgabenzeile: `desktop`, `identity`, `knowledge` → T112.43a–c. Tags an bestehenden Zeilen um N6/N15 ergänzt, wo Status sie nennt. Wartet: — (Stufe B nach M3, Stufe C darf).
 - [x] M3 — **`shared/session` im Hub.** freigegeben: 12.12.2026 (Vertretung SiLenTTz). `platform/auth.ts` und `stream-tickets.ts` nach `apps/hub/src/shared/session/`; Port-Interface `SessionAuth` in `from-source.ts` (kein eigenes `session-auth.ts`); `token-hash` in shared (identity re-exportiert); Kiosk-Pfade in Auth lokal (kein `shared→platform`). P106 final grün. Wartet: — (T112.10 darf).
-- [x] M4 — **Schnittplan sessions v2 freigegeben** (T112.44). freigegeben: 12.12.2026 (Vertretung SiLenTTz wie M0/M1). Abschnitt `docs/core-umzug-schnittplaene.md` § sessions v2; Skript `scripts/sessions-gruppen-graph.mjs` + Test. Wartet: T112.51.
+- [x] M4 — **Schnittplan sessions v2 freigegeben** (T112.44). freigegeben: 12.12.2026 (Vertretung SiLenTTz wie M0/M1). Abschnitt `docs/core-umzug-schnittplaene.md` § sessions v2; Skript `scripts/sessions-gruppen-graph.mjs` + Test. Wartet: T112.52.
 - [ ] M5 — **Frontend-Muster.** Die drei Piloten und das How-to sind gemergt; ein Mensch hat sie gegen 3.9 gelesen. Wartet: T112.65 (Welle 1).
 - [ ] M6 — **Schnittplan PWA-`session` freigegeben** (T112.101). Wartet: T112.102.
 - [ ] M7 — **Baselines löschen.** Ein Mensch gibt den PR aus T112.110 frei (Regeldateien). Wartet: T112.111.

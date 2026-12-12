@@ -24,22 +24,6 @@
     "lines": 448
   },
   {
-    "path": "apps/hub/src/features/sessions/application/session-lifecycle-halt.ts",
-    "lines": 433
-  },
-  {
-    "path": "apps/hub/src/features/sessions/application/session-runtime.ts",
-    "lines": 1172
-  },
-  {
-    "path": "apps/hub/src/features/sessions/application/session-workspace-base.ts",
-    "lines": 405
-  },
-  {
-    "path": "apps/hub/src/features/sessions/presentation/routes.ts",
-    "lines": 521
-  },
-  {
     "path": "apps/hub/test/features/fabric/integration.test.ts",
     "lines": 510
   },

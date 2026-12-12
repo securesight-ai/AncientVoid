@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { EmittedEvent, SessionStatus, ToolPermissionAnswer, ToolPermissionPoll, ToolPermissionRequest, ToolQuestion } from "@ancientvoid/contracts";
 import { QUESTION_TOOLS, requiresPasskey, ToolQuestion as ToolQuestionSchema, type ToolAssessment } from "@ancientvoid/contracts";
 import type { ApprovalGate, OperationsJournal } from "./workspace-ports.ts";
@@ -54,15 +53,22 @@ export class ToolPermissions {
   private readonly host: ToolPermissionHost;
   private readonly operations: OperationsJournal;
   private readonly gate: ToolGate;
+  private readonly createId: () => string;
   /** Inputs of auto-approved requests, handed back on the next poll. Small and short-lived. */
   private readonly autoInputs = new Map<string, Record<string, unknown>>();
   /** A request being labelled — a retried one waits for the same approval. */
   private readonly inFlight = new Map<string, Promise<{ ok: true; id: string } | { ok: false; detail: string }>>();
 
-  constructor(host: ToolPermissionHost, operations: OperationsJournal, gate: ToolGate) {
+  constructor(
+    host: ToolPermissionHost,
+    operations: OperationsJournal,
+    gate: ToolGate,
+    createId: () => string,
+  ) {
     this.host = host;
     this.operations = operations;
     this.gate = gate;
+    this.createId = createId;
   }
 
   get bridge(): ToolGate["bridge"] {
@@ -86,7 +92,7 @@ export class ToolPermissions {
   private async autoApprove(sessionId: string, req: ToolPermissionRequest): Promise<{ ok: true; id: string } | { ok: false; detail: string }> {
     const session = this.host.session(sessionId);
     if (!session) return { ok: false, detail: "session not live" };
-    const id = `auto:${randomUUID()}`;
+    const id = `auto:${this.createId()}`;
     this.autoInputs.set(id, req.input);
     if (this.autoInputs.size > 500) this.autoInputs.delete(this.autoInputs.keys().next().value as string);
     await this.host.emitEvents(session, [
