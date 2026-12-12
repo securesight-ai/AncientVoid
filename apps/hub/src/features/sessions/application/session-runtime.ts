@@ -28,7 +28,6 @@ import { SessionNotifications } from "./session-notifications.ts";
 import type { SessionsOptions } from "./sessions-options.ts";
 export type { SessionsOptions } from "./sessions-options.ts";
 export type { AdapterUsageSnapshot } from "./session-queries.ts";
-export { SessionLaufzeit, SessionSignale } from "./session-laufzeit.ts";
 
 function defaultConsoleLogger(prefix = ""): HubLogger {
   const tag = prefix ? `${prefix} ` : "";
