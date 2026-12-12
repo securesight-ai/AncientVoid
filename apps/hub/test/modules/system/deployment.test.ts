@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { deploymentIdentity } from "../../../src/features/system/presentation/deployment.ts";
+import { deploymentIdentity } from "../../../src/features/system/index.ts";
 
 it("keeps the loaded revision distinct from a newer checkout and browser build", () => {
   const root = mkdtempSync(join(tmpdir(), "av-deployment-"));

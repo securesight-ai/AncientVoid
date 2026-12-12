@@ -1519,34 +1519,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/system/presentation/deployment.ts",
-    "to": "child_process",
-    "unresolvedTo": "child_process",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/system/presentation/deployment.ts",
-    "to": "fs",
-    "unresolvedTo": "fs",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/app/App.tsx",
     "to": "apps/pwa/src/shared/api.ts",
     "unresolvedTo": "../shared/api.ts",

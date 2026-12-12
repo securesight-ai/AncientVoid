@@ -3,8 +3,9 @@
  */
 import type { HubAppDeps } from "./app-deps.ts";
 import type { FastifyInstance } from "fastify";
-import { registerSystemRoutes, type SystemRouteDeps } from "../features/system/presentation/system.routes.ts";
+import { registerSystemRoutes, type SystemRouteDeps } from "../features/system/index.ts";
 import { registerPromptsRoutes } from "../features/prompts/index.ts";
+import { wireSystem } from "./system.ts";
 import { wirePrompts } from "./prompts.ts";
 import { registerDiscoveryRoutes } from "../features/discovery/presentation/discovery.routes.ts";
 import { registerRunsRoutes } from "../features/runs/index.ts";
@@ -30,6 +31,8 @@ import { gitSessionDiff } from "../features/sessions/infrastructure/session-diff
 
 export function registerCoreRoutes(app: FastifyInstance, deps: HubAppDeps, w: AppWiring): void {
   const { routeDeps, workspace, hostId, projectRoots, sessions, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, isProjectPathAllowed, projectTarget, indexingInFlight, knowledge, skills } = w;
+  // T112.36: SystemIo-Defaults bevor Deployment/Health die Ports nutzen.
+  wireSystem();
   registerSystemRoutes(app, {
     hostId: hostId,
     hostLabel: routeDeps.hostLabel,
