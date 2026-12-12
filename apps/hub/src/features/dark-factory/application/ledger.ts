@@ -1,6 +1,7 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, truncateSync } from "node:fs";
 import { resolve } from "node:path";
 import type { LoopDarkBranch, LoopDarkOutcome, LoopDarkTrail } from "@ancientvoid/contracts";
+import { darkFactoryIo } from "./io-defaults.ts";
+import type { DarkFactoryIo } from "./ports.ts";
 
 /**
  * ADR-0129 §4: die Laufhistorie der Dark Factory als Journal (K7). Aus ihr
@@ -40,14 +41,16 @@ const TYPES: Record<string, true> = { admitted: true, refused: true, merge_autho
 
 export class DarkLedger {
   private readonly root: string;
+  private readonly io: DarkFactoryIo;
   private readonly byId = new Map<string, DarkRunRecord>();
   private readonly refused: DarkRefusal[] = [];
   private readonly admitted: string[] = [];
   /** Gesetzt, wenn die Historie nicht lesbar ist: dann startet und merged nichts. */
   readonly broken: string | null;
 
-  constructor(root: string) {
+  constructor(root: string, io: DarkFactoryIo = darkFactoryIo()) {
     this.root = root;
+    this.io = io;
     this.broken = this.replay();
   }
 
@@ -56,8 +59,9 @@ export class DarkLedger {
   }
 
   private replay(): string | null {
-    if (!existsSync(this.path)) return null;
-    const contents = readFileSync(this.path, "utf8");
+    const io = this.io;
+    if (!io.existsSync(this.path)) return null;
+    const contents = io.readFileSyncUtf8(this.path);
     const lines = contents.split("\n");
     let validBytes = 0;
     for (const [i, line] of lines.entries()) {
@@ -68,13 +72,13 @@ export class DarkLedger {
       } catch {
         // Ein beim Absturz halb geschriebener Schluss hatte noch keine Wirkung.
         if (i === lines.length - 1 && !contents.endsWith("\n")) {
-          truncateSync(this.path, validBytes);
+          io.truncateSync(this.path, validBytes);
           return null;
         }
         return `Dark-Journal beschädigt, Zeile ${i + 1}`;
       }
       if (!TYPES[entry.type]) return `Dark-Journal: unbekannter Eintrag in Zeile ${i + 1}`;
-      validBytes += Buffer.byteLength(`${line}\n`);
+      validBytes += io.byteLength(`${line}\n`);
       this.apply(entry);
     }
     return null;
@@ -112,8 +116,9 @@ export class DarkLedger {
 
   append(entry: DarkEntry): void {
     if (this.broken) throw new Error(this.broken);
-    mkdirSync(this.root, { recursive: true, mode: 0o700 });
-    appendFileSync(this.path, `${JSON.stringify(entry)}\n`, { mode: 0o600, flush: true });
+    const io = this.io;
+    io.mkdirSync(this.root, { recursive: true, mode: 0o700 });
+    io.appendFileSync(this.path, `${JSON.stringify(entry)}\n`, { mode: 0o600, flush: true });
     this.apply(entry);
   }
 

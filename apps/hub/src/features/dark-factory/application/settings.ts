@@ -1,6 +1,6 @@
-import { readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
-import type { DarkConfigSchema, DarkFactoryConfig } from "./ports.ts";
+import { darkFactoryIo } from "./io-defaults.ts";
+import type { DarkConfigSchema, DarkFactoryConfig, DarkFactoryIo } from "./ports.ts";
 
 export type DarkSettings = { ok: true; config: DarkFactoryConfig } | { ok: false; reason: string };
 
@@ -8,10 +8,10 @@ export type DarkSettings = { ok: true; config: DarkFactoryConfig } | { ok: false
  * ADR-0129 §4: der Abschnitt `darkFactory` frisch aus der Hub-Config — damit
  * greift der Not-Aus ohne Neustart. Alles Unlesbare heißt aus.
  */
-export function readDarkSettings(configPath: string, schema: DarkConfigSchema): DarkSettings {
+export function readDarkSettings(configPath: string, schema: DarkConfigSchema, io: DarkFactoryIo = darkFactoryIo()): DarkSettings {
   let raw: unknown;
   try {
-    raw = JSON.parse(readFileSync(configPath, "utf8"));
+    raw = JSON.parse(io.readFileSyncUtf8(configPath));
   } catch (err) {
     return { ok: false, reason: `Hub-Config nicht lesbar (${err instanceof SyntaxError ? "kein gültiges JSON" : "Datei fehlt oder gesperrt"})` };
   }
@@ -25,9 +25,9 @@ export function readDarkSettings(configPath: string, schema: DarkConfigSchema): 
 }
 
 /** Derselbe Ordner unter anderem Namen (Symlink, Schrägstrich) ist dasselbe Projekt. */
-export function canonicalProject(path: string): string {
+export function canonicalProject(path: string, io: DarkFactoryIo = darkFactoryIo()): string {
   try {
-    return realpathSync(resolve(path));
+    return io.realpathSync(resolve(path));
   } catch {
     return resolve(path);
   }
