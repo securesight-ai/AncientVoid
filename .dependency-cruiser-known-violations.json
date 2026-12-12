@@ -1,20 +1,6 @@
 [
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/access/application/secrets-path.ts",
-    "to": "os",
-    "unresolvedTo": "os",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/hub/src/features/desktop/application/desktop.service.ts",
     "to": "crypto",
     "unresolvedTo": "crypto",

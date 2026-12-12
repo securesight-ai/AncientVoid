@@ -1,8 +1,17 @@
 /**
  * EPIC-P106 T106.48 — die Häfen des Features `access` (ADR-0146). Gebunden wird
  * nur in `composition/access.ts`.
+ * EPIC-P112 T112.40: AccessIo für Homedir (application ohne node:os).
  */
 import type { AccessInventory, AccessState, NotificationDraft } from "@ancientvoid/contracts";
+
+/**
+ * Hafen für OS-Pfade — application kennt nur diesen Griff;
+ * infrastructure bindet node:os.
+ */
+export interface AccessIo {
+  homedir(): string;
+}
 
 /** Was eine Sitzung und die Routen über die Zugangsdatei wissen — Pfad und Namen, nie Werte. */
 export interface AccessStateSource {

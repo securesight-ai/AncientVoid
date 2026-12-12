@@ -4,7 +4,15 @@
  * (notifications) und schreibt in die eine Hub-Datenbank der Composition.
  */
 import { homedir } from "node:os";
-import { createAccessFeature, type AccessFeature, type AccessInventorySource, type AccessNotify, type AccessStateSource, type AccessWatchDb } from "../features/access/index.ts";
+import {
+  createAccessFeature,
+  defaultAccessIo,
+  type AccessFeature,
+  type AccessInventorySource,
+  type AccessNotify,
+  type AccessStateSource,
+  type AccessWatchDb,
+} from "../features/access/index.ts";
 import { AccessNotices, type AccessNoticesOptions } from "../features/access/application/access-notices.ts";
 import { AccessWatch } from "../features/access/application/access-watch.ts";
 import { secretsFilePath } from "../features/access/application/secrets-path.ts";
@@ -34,7 +42,7 @@ export interface AccessFileWiring {
 
 /** EPIC-P97 (ADR-0137): vor allem anderen lesen, damit schon die Recovery gespeicherte Werte schwärzt. */
 export async function wireAccessFile(deps: AccessFileWiringDeps): Promise<AccessFileWiring> {
-  const file = new AccessFile({ path: secretsFilePath(deps.secretsFile), log: deps.logWarn });
+  const file = new AccessFile({ path: secretsFilePath(deps.secretsFile, process.env, defaultAccessIo().homedir()), log: deps.logWarn });
   file.start();
   const access = new BrokerLink({ file, ...deps.broker, log: deps.logWarn });
   await access.start();
