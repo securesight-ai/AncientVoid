@@ -5,7 +5,7 @@
  * Ordner ist die einzige Stelle, die die Fläche als Ganzes anfasst; `artifacts` und
  * `diagnostics` nennen weiterhin nur ihre eigenen Ports (application/ports.ts) und
  * bekommen die Funktionen hier durchgereicht. Die Fläche selbst bindet ihren
- * Pfad-Schutz über `createCodeFeature({ projectRoots })` (P101 D4).
+ * Pfad-Schutz über `createCodeFeature({ projectRoots, io })` (P101 D4).
  */
 import { fileMeta, languageOf, mimeOf, resolveFile } from "../features/code/index.ts";
 

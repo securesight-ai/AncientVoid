@@ -15,20 +15,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/code/application/project-roots.ts",
-    "to": "fs/promises",
-    "unresolvedTo": "fs/promises",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/hub/src/features/desktop/application/desktop.service.ts",
     "to": "crypto",
     "unresolvedTo": "crypto",
@@ -1590,20 +1576,6 @@
   {
     "type": "dependency",
     "from": "apps/hub/src/features/attachments/presentation/raw-file.ts",
-    "to": "fs",
-    "unresolvedTo": "fs",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/code/presentation/raw-file.ts",
     "to": "fs",
     "unresolvedTo": "fs",
     "dependencyTypes": [
