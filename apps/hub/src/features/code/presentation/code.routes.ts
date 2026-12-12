@@ -3,7 +3,6 @@ import { z } from "zod";
 import { basename, dirname, resolve } from "node:path";
 import { AttachmentId, CodeSearchMode, type ActionDefinition, type AttachmentRecord, type WorkspaceIdentity } from "@ancientvoid/contracts";
 import { ActionRunner, BUILTIN_ACTIONS, createCodeFeature, FEEDBACK_MAX_ITEMS, FEEDBACK_NOTE_MAX_CHARS, composeFileFeedback, detectedActions, resolveFeedbackItems, fileMeta, findInFile, listTree, listZip, mimeOf, officeSections, offsetOfLine, readCodeFile, readCodeFileAt, readRange, resolveFile, searchCode, workspaceIdentity } from "../index.ts";
-import { getSessionDiff } from "../../../modules/session-diff.ts";
 import { relativeDataDir } from "./relative-data-dir.ts";
 import type { CodeRouteDeps } from "./route-deps.ts";
 import { sendRawFile } from "./raw-file.ts";
@@ -26,7 +25,7 @@ const ATTACHMENT_ROUTES = new Set(["/api/code/meta", "/api/code/range", "/api/co
  * only in a session's worktree. Everything local — no search egress.
  */
 export function registerCodeRoutes(app: FastifyInstance, ctx: CodeRouteDeps): void {
-  const { deps, projectRoots, callerLabel, sessions } = ctx;
+  const { deps, projectRoots, callerLabel, sessions, sessionDiff } = ctx;
   const code = createCodeFeature({ projectRoots });
   const runner = new ActionRunner({ record: (sessionId, events) => sessions.recordHubEvents(sessionId, events) });
 
@@ -105,7 +104,7 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: CodeRouteDeps): vo
     }
     let changed: { additions: number; deletions: number } | null = null;
     if (t.identity.kind === "session") {
-      const diff = await getSessionDiff(t.root, t.base).catch(() => null);
+      const diff = await sessionDiff.diff(t.root, t.base).catch(() => null);
       // AC-P2-1: eine Datei kann in Commits UND uncommittet geändert
       // sein — die +/- einer Datei sind die Summe über alle Abschnitte.
       const touched = [...(diff?.commits ?? []).flatMap((c) => c.files), ...(diff?.files ?? [])].filter(

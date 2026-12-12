@@ -41,6 +41,7 @@ import type {
 } from "./workspace-ports.ts";
 import type { Clock } from "../domain/clock.ts";
 import type { LiveSession } from "../domain/session-state.ts";
+import type { DiffHunk, SessionDiffResult } from "../domain/session-diff.ts";
 export type { Clock };
 export type { OperationsJournal } from "./workspace-ports.ts";
 
@@ -51,6 +52,12 @@ export interface PcLiveLookup {
 
 /** Pfadprüfung aus workspace, gebunden in composition (P112 T112.10: Port lokal, features-isoliert). */
 export type ProjectPathGuard = (projectPath: string, roots: readonly string[]) => Promise<boolean>;
+
+/** Änderungsdiff einer Session (git), gebunden in composition (P112 T112.11). */
+export interface SessionDiff {
+  diff(projectPath: string, worktreeBaseSha?: string | null): Promise<SessionDiffResult>;
+  fileHunks(projectPath: string, filePath: string, worktreeBaseSha?: string | null, commitSha?: string): Promise<DiffHunk[]>;
+}
 
 /** Datenbankgriff — HubDatabase erfüllt das strukturell (`bigint` bei changes). */
 export interface SessionsDb {

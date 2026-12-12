@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ReviewNote } from "@ancientvoid/contracts";
-import type { DiffHunk, SessionDiffResult } from "../../../src/modules/session-diff.ts";
+import type { DiffHunk, SessionDiffResult } from "../../../src/features/reviews/application/session-diff-types.ts";
 import { hunkSideLines, validateNote } from "../../../src/features/reviews/presentation/validate.ts";
 
 /** EPIC-P36 T36.2: Anker-Wiedervorlage — rein, ohne git. */

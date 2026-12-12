@@ -25,6 +25,7 @@ import { registerAutomationsRoutes } from "../features/automations/presentation/
 import { registerClientReportRoutes } from "../features/diagnostics/presentation/client-report.routes.ts";
 import { registerStatisticsRoutes } from "../features/statistics/presentation/statistics.routes.ts";
 import type { AppWiring } from "./app-wiring.ts";
+import { gitSessionDiff } from "../features/sessions/infrastructure/session-diff.ts";
 
 export function registerCoreRoutes(app: FastifyInstance, deps: HubAppDeps, w: AppWiring): void {
   const { routeDeps, workspace, hostId, projectRoots, sessions, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, isProjectPathAllowed, projectTarget, indexingInFlight, knowledge, skills } = w;
@@ -77,6 +78,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: HubAppDeps, w: Ap
     indexingInFlight: indexingInFlight,
   });
   registerCodeRoutes(app, {
+    sessionDiff: gitSessionDiff,
     deps: routeDeps,
     projectRoots: projectRoots,
     sessions,
@@ -113,6 +115,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: HubAppDeps, w: Ap
     hostId: hostId,
   });
   registerReviewsRoutes(app, {
+    sessionDiff: gitSessionDiff,
     reviews: routeDeps.reviews,
     attachments: routeDeps.attachments,
     sessions,

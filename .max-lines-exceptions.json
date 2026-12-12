@@ -13,7 +13,7 @@
   },
   {
     "path": "apps/hub/src/features/code/presentation/code.routes.ts",
-    "lines": 422
+    "lines": 421
   },
   {
     "path": "apps/hub/src/features/devices/infrastructure/device-service.ts",
@@ -93,11 +93,7 @@
   },
   {
     "path": "apps/hub/src/features/sessions/presentation/routes.ts",
-    "lines": 522
-  },
-  {
-    "path": "apps/hub/src/modules/session-diff.ts",
-    "lines": 441
+    "lines": 521
   },
   {
     "path": "apps/hub/test/features/fabric/integration.test.ts",

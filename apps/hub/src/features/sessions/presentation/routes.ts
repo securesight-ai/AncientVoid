@@ -1,7 +1,6 @@
 import { ActivityReport, AttachmentId, LOOP_ARG, LoopSpec, SaveDraftInput, WorkspaceMode, loopAdapterId, ToolPermissionRequest, type SteerInput } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import { DraftStore } from "../application/draft-store.ts";
-import { getSessionDiff, getSessionFileHunks } from "../../../modules/session-diff.ts";
 import { ENV_VAR_NAME } from "@ancientvoid/contracts";
 import { z } from "zod";
 import { allowsSecrets, isSecretHeld, sendHold } from "./secret-hold.ts";
@@ -85,7 +84,7 @@ export function registerSessionsRoutes(
     if (!ctx.deps.attachments) throw new Error("Anhänge sind auf diesem Hub nicht eingerichtet.");
     return ctx.deps.attachments.resolve(ids);
   }
-  const { deps, projectRoots, hostId, catalogRootFor, callerLabel, withAttachCmd } = ctx;
+  const { deps, projectRoots, hostId, catalogRootFor, callerLabel, withAttachCmd, sessionDiff } = ctx;
 
   app.get("/api/sessions", async () => Promise.all(api.list().map((session) => withAttachCmd(session))));
   app.post("/api/sessions/:id/activity", async (req, reply) => {
@@ -221,7 +220,7 @@ export function registerSessionsRoutes(
     const workdir = api.workdirOf(id) ?? session.project;
     // ADR-0057: bei direktem Arbeitsort ist die Start-HEAD die Basis, bestehende Dirty-Pfade werden gekennzeichnet.
     const baseline = session.workspaceBaseline;
-    const diff = await getSessionDiff(workdir, session.worktreeSha ?? baseline?.head ?? null);
+    const diff = await sessionDiff.diff(workdir, session.worktreeSha ?? baseline?.head ?? null);
     return baseline
       ? { ...diff, baseline: { dirtyAtStart: baseline.dirty, dirtyTruncated: baseline.dirtyTruncated, headAtStart: baseline.head, branchAtStart: baseline.branch } }
       : diff;
@@ -250,7 +249,7 @@ export function registerSessionsRoutes(
     const session = api.get(id);
     if (!session) return reply.code(404).send({ error: "unknown session" });
     const workdir = api.workdirOf(id) ?? session.project;
-    const hunks = await getSessionFileHunks(workdir, q.path, session.worktreeSha, q.commit);
+    const hunks = await sessionDiff.fileHunks(workdir, q.path, session.worktreeSha, q.commit);
     return { path: q.path, hunks };
   });
 
