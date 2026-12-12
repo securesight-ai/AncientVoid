@@ -1,6 +1,6 @@
 import type { FastifyRequest } from "fastify";
 import type { PromptAttachment, SessionRecord } from "@ancientvoid/contracts";
-import type { SessionsDb } from "../application/ports.ts";
+import type { SessionDiff, SessionsDb } from "../application/ports.ts";
 import type { SessionsService } from "../application/sessions-service.ts";
 
 /**
@@ -8,6 +8,8 @@ import type { SessionsService } from "../application/sessions-service.ts";
  * app.ts reicht weiterhin `routeCtx` strukturell durch.
  */
 export interface SessionsRouteDeps {
+  /** P112 T112.11: Session-Diff (git), gebunden in composition / Feature-Tür. */
+  sessionDiff: SessionDiff;
   deps: {
     attachments?: {
       resolve(ids: readonly string[]): Promise<PromptAttachment[]>;

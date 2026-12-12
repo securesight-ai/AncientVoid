@@ -5,6 +5,7 @@ import type { HubAppDeps } from "./app-deps.ts";
 import { wireInference } from "./inference.ts";
 import type { FastifyInstance } from "fastify";
 import { extractToken } from "../shared/session/auth.ts";
+import { gitSessionDiff } from "../features/sessions/infrastructure/session-diff.ts";
 import { registerForgeRoutes } from "../features/forge/presentation/forge.routes.ts";
 import { forgeGit } from "./forge.ts";
 import { wireVcs } from "./vcs.ts";
@@ -39,7 +40,7 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: HubAppDeps, w:
   const { routeDeps, workspace, fleet, hostId, projectRoots, sessions, sessionsFeature, callerLabel, loops, withAttachCmd, skills, projectTarget } = w;
   workspace.registerProjectRoutes(app, { projectRoots, sessions, callerLabel });
   workspace.registerMainSyncRoutes(app, { projectRoots, sessions, callerLabel });
-  sessionsFeature.registerRoutes(app, { deps: routeDeps, sessions, projectRoots, hostId, catalogRootFor: skills.catalogRootFor, callerLabel, withAttachCmd, loops }, deps.claudeLive ? { pcLive: deps.claudeLive } : {});
+  sessionsFeature.registerRoutes(app, { sessionDiff: gitSessionDiff, deps: routeDeps, sessions, projectRoots, hostId, catalogRootFor: skills.catalogRootFor, callerLabel, withAttachCmd, loops }, deps.claudeLive ? { pcLive: deps.claudeLive } : {});
   wireVcs().registerRoutes(app, {
     projectTarget,
     forgeLinked: (sessionId) => Boolean(routeDeps.forge?.store.getLink(sessionId)),

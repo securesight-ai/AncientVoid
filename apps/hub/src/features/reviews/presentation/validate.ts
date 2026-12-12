@@ -1,5 +1,5 @@
 import type { ReviewAnchorState, ReviewNote } from "@ancientvoid/contracts";
-import type { DiffHunk, SessionDiffFile, SessionDiffResult } from "../../../modules/session-diff.ts";
+import type { DiffHunk, SessionDiffFile, SessionDiffResult } from "../application/session-diff-types.ts";
 
 /**
  * EPIC-P36 T36.2 / ADR-0055 §2: Anker-Wiedervorlage gegen den aktuellen

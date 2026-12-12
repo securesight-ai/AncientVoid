@@ -7,12 +7,15 @@ import type {
   ProjectTrust,
   SteerInput,
 } from "@ancientvoid/contracts";
+import type { SessionDiff } from "../application/session-diff-port.ts";
 
 /**
  * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
  * routes.ts reicht Felder aus dem bestehenden ctx durch.
  */
 export interface CodeRouteDeps {
+  /** P112 T112.11: Session-Diff aus sessions, gebunden in composition. */
+  sessionDiff: SessionDiff;
   deps: {
     dataDir?: string;
     attachments?: {
