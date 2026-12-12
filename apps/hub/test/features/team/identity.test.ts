@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import "../../../src/features/team/index.ts";
 import { chmodSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

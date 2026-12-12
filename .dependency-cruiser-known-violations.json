@@ -393,104 +393,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/team/application/envelope.ts",
-    "to": "crypto",
-    "unresolvedTo": "crypto",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/team/application/identity.ts",
-    "to": "crypto",
-    "unresolvedTo": "crypto",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/team/application/identity.ts",
-    "to": "fs",
-    "unresolvedTo": "fs",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/team/application/link.ts",
-    "to": "crypto",
-    "unresolvedTo": "crypto",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/team/application/net.ts",
-    "to": "dns/promises",
-    "unresolvedTo": "dns/promises",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/team/application/net.ts",
-    "to": "net",
-    "unresolvedTo": "net",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/team/application/pairing.ts",
-    "to": "crypto",
-    "unresolvedTo": "crypto",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/attachments/Attachments.tsx",
     "to": "apps/pwa/src/features/files/FileViewer.tsx",
     "unresolvedTo": "../files/FileViewer.tsx",
@@ -1898,20 +1800,6 @@
   {
     "type": "dependency",
     "from": "apps/hub/src/features/system/presentation/deployment.ts",
-    "to": "fs",
-    "unresolvedTo": "fs",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/team/presentation/team-pairing-service.ts",
     "to": "fs",
     "unresolvedTo": "fs",
     "dependencyTypes": [

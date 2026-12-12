@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import "../../../src/features/team/index.ts";
 import { randomUUID } from "node:crypto";
 import type { TeamJoinMessage } from "@ancientvoid/contracts";
 import {

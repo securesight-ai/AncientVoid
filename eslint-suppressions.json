@@ -94,11 +94,6 @@
       "count": 2
     }
   },
-  "apps/hub/src/features/team/presentation/team-pairing-service.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
   "apps/hub/src/features/terminal/presentation/herdr-target.ts": {
     "no-restricted-imports": {
       "count": 1

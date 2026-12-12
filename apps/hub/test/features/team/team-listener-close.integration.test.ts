@@ -5,6 +5,7 @@
  * Eigene Datei: `link.integration.test.ts` ist für den Modul-Umzug eingefroren (Regel 6).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "../../../src/features/team/index.ts";
 import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
