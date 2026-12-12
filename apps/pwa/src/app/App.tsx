@@ -15,7 +15,7 @@ import { TeamPairingSettings } from "../features/team/presentation/TeamPairingSe
 import { CreateSession } from "../features/new-session/CreateSession.tsx";
 import { MediaPage } from "../features/media/MediaPage.tsx";
 import { MediaAnalysePage } from "../features/media/MediaAnalysePage.tsx";
-import { DesktopPage } from "../features/desktop/DesktopPage.tsx";
+import { DesktopPage } from "../features/desktop/presentation/DesktopPage.tsx";
 import { VaultTabs } from "../features/vault/presentation/VaultTabs.tsx";
 import { SwarmsPane } from "../features/swarm/SwarmsPane.tsx";
 import { FabricPane } from "../features/fabric/FabricPane.tsx";
@@ -223,7 +223,11 @@ export function App({
       )}
 
       {shown === "settings" && (
-        <SettingsPage onSwitchToken={ready} teamPairing={<TeamPairingSettings />} />
+        <SettingsPage
+          onSwitchToken={ready}
+          teamPairing={<TeamPairingSettings />}
+          pcDesktop={<DesktopPage />}
+        />
       )}
 
       {shown === "approvals" && <ApprovalQueuePane />}

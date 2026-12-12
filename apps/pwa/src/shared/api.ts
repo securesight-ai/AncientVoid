@@ -694,38 +694,6 @@ export interface SkillOrAgent {
   description: string;
 }
 
-/** EPIC-P11 — mirrors `@ancientvoid/contracts`'s desktop types (ADR-0031). */
-interface DesktopFocus {
-  id: string;
-  app: string;
-  title: string;
-  revision: number;
-}
-export interface CompanionState {
-  name: string;
-  backend: string;
-  focus: DesktopFocus | null;
-  locked: boolean;
-  paused: boolean;
-  blocked: string | null;
-  version: string;
-  lastSeen: string;
-  online: boolean;
-}
-export interface DesktopAction {
-  id: string;
-  companion: string;
-  kind: "insert" | "replace" | "key";
-  inputMode: "keystroke" | "targeted-paste";
-  key: string | null;
-  textLength: number;
-  target: { id: string; revision: number; app: string; title: string };
-  status: "pending" | "delivered" | "running" | "done" | "failed" | "refused" | "cancelled" | "expired" | "uncertain";
-  detail: string | null;
-  typedChars: number;
-  createdAt: string;
-}
-
 /** T7.10 — mirrors `@ancientvoid/contracts`'s AttachmentRecord. */
 export interface AttachmentRecord {
   id: string;
@@ -1347,11 +1315,6 @@ setArchived: (id: string, archived: boolean) =>
 /** Delete for good — events, worktree, row. 409 while it runs. */
   deleteSession: (id: string) => api<void>(P(`/api/sessions/${id}`), { method: "DELETE", body: "{}" }),
 /** `takeover` moves the writer lease to this device on purpose (T5.5). */
-  /** EPIC-P11 (ADR-0031): the desktop companion. */
-  desktop: () => api<{ companions: CompanionState[]; actions: DesktopAction[] }>(P("/api/desktop")),
-desktopAction: (body: { companion: string; kind: "insert" | "replace" | "key"; inputMode?: "keystroke" | "targeted-paste"; text?: string; key?: string; target: { id: string; revision: number } }) =>
-    api<DesktopAction>(P("/api/desktop/actions"), { method: "POST", body: JSON.stringify(body) }),
-cancelDesktopAction: (id: string) => api<DesktopAction>(P(`/api/desktop/actions/${id}/cancel`), { method: "POST", body: "{}" }),
 /** T10.2 (ADR-0028): local speech-to-text on the hub. */
   stt: () => api<{ available: boolean; engine?: string; streaming?: boolean }>(P("/api/stt")),
 sttStreamTicket: () => api<SttStreamTicket>(P("/api/stt/stream-ticket"), { method: "POST", body: "{}" }),
