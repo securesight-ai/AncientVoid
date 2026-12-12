@@ -169,76 +169,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/media/application/jobs.ts",
-    "to": "crypto",
-    "unresolvedTo": "crypto",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/media/application/jobs.ts",
-    "to": "fs",
-    "unresolvedTo": "fs",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/media/application/jobs.ts",
-    "to": "fs/promises",
-    "unresolvedTo": "fs/promises",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/media/application/tools.ts",
-    "to": "child_process",
-    "unresolvedTo": "child_process",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/media/application/tools.ts",
-    "to": "net",
-    "unresolvedTo": "net",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/hub/src/features/player/application/bridge.ts",
     "to": "fs/promises",
     "unresolvedTo": "fs/promises",
@@ -1830,34 +1760,6 @@
     "from": "apps/hub/src/features/code/presentation/raw-file.ts",
     "to": "fs",
     "unresolvedTo": "fs",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/media/presentation/media.routes.ts",
-    "to": "fs",
-    "unresolvedTo": "fs",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/media/presentation/media.routes.ts",
-    "to": "fs/promises",
-    "unresolvedTo": "fs/promises",
     "dependencyTypes": [
       "core",
       "import"

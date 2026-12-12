@@ -7,8 +7,7 @@ import { join } from "node:path";
 import { formatTimestamp, mediaResultMarkdown, parseTimestamp, timestampLink, type MediaResult } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { ablageDoppel, type Ablage } from "../../../../../apps/hub/test/support/attachment-double.ts";
-import { checkMediaUrl, runTool, type ToolRunner } from "../../../src/features/media/application/tools.ts";
-import { cleanOcr, MediaJobs, type MediaJobsOptions } from "../../../src/features/media/application/jobs.ts";
+import { checkMediaUrl, cleanOcr, MediaJobs, runTool, type MediaJobsOptions, type ToolRunner } from "../../../src/features/media/index.ts";
 import { cleanChapters, compactSegments, dHash, hamming, parseVtt, pickFrames, timeChapters } from "../../../src/features/media/application/timeline.ts";
 
 const FIXTURE = join(import.meta.dirname, "../../../../../apps/hub/test/fixtures/media/slides.mp4");

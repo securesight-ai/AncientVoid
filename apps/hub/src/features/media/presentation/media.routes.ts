@@ -1,34 +1,34 @@
 import type { FastifyInstance } from "fastify";
-import { createWriteStream } from "node:fs";
-import { readFile, rm } from "node:fs/promises";
-import { Transform } from "node:stream";
-import { pipeline } from "node:stream/promises";
 import type { Readable } from "node:stream";
 import { MediaJobFields, MediaJobRequest } from "@ancientvoid/contracts";
-import { runTool } from "../application/tools.ts";
+import { mediaIo } from "../application/io-defaults.ts";
+import type { MediaIo, MediaSettings } from "../application/ports.ts";
 import type { MediaJobs } from "../application/jobs.ts";
-import type { MediaSettings } from "../application/ports.ts";
 
 /**
  * EPIC-P10.5 (ADR-0030): video analysis. A link (yt-dlp) or an upload
  * (streamed to disk, up to the job limit) becomes a job; the PWA polls its
  * steps. Frames are served by name only; the raw video is never served.
+ * EPIC-P112 T112.25: Datei-I/O hinter MediaIo.
  */
 export interface MediaRouteDeps {
   media: MediaJobs;
   settings?: MediaSettings | undefined;
   capabilities: { stt: boolean; summary: boolean; vision: boolean };
   ytDlp?: string;
+  /** Datei-/Prozess-I/O — Default setzt die Feature-Tür. */
+  io?: MediaIo;
 }
 
-async function available(cmd: string, args: string[]): Promise<boolean> {
-  return runTool(cmd, args, { timeoutMs: 10_000 }).then(
+async function available(io: MediaIo, cmd: string, args: string[]): Promise<boolean> {
+  return io.runTool(cmd, args, { timeoutMs: 10_000 }).then(
     () => true,
     () => false,
   );
 }
 
 export function registerMediaRoutes(app: FastifyInstance, deps: MediaRouteDeps): void {
+  const io = deps.io ?? mediaIo();
   let tools: Promise<{ ytDlp: boolean; ffmpeg: boolean }> | null = null;
   const idOf = (params: unknown) => {
     const id = (params as { id?: string }).id ?? "";
@@ -36,7 +36,7 @@ export function registerMediaRoutes(app: FastifyInstance, deps: MediaRouteDeps):
   };
 
   app.get("/api/media", async () => {
-    tools ??= Promise.all([available(deps.ytDlp ?? "yt-dlp", ["--version"]), available("ffmpeg", ["-version"])]).then(([ytDlp, ffmpeg]) => ({ ytDlp, ffmpeg }));
+    tools ??= Promise.all([available(io, deps.ytDlp ?? "yt-dlp", ["--version"]), available(io, "ffmpeg", ["-version"])]).then(([ytDlp, ffmpeg]) => ({ ytDlp, ffmpeg }));
     const t = await tools;
     return { available: t.ffmpeg, tools: t, ...deps.capabilities, gemini: Boolean(deps.settings?.gemini()), limits: { maxBytes: deps.media.maxBytes } };
   });
@@ -72,21 +72,13 @@ export function registerMediaRoutes(app: FastifyInstance, deps: MediaRouteDeps):
       if (Number(req.headers["content-length"] ?? 0) > limit) return reply.code(413).send({ error: tooBig });
       const target = await deps.media.uploadTarget();
       let bytes = 0;
-      // Past the limit the rest is read and dropped: destroying the request
-      // stream would take the response with it.
-      const count = new Transform({
-        transform(chunk: Buffer, _enc, cb) {
-          bytes += chunk.length;
-          cb(null, bytes > limit ? undefined : chunk);
-        },
-      });
       try {
-        await pipeline(req.body as Readable, count, createWriteStream(target, { mode: 0o600 }));
+        ({ bytes } = await io.pipeToFile(req.body as Readable, target, { mode: 0o600, maxBytes: limit }));
         if (bytes > limit) throw new Error(tooBig);
         if (bytes === 0) throw new Error("Leere Datei.");
         return reply.code(201).send(await deps.media.createFromFile(target, name, opts.data));
       } catch (err) {
-        await rm(target, { force: true });
+        await io.rm(target, { force: true });
         return reply.code(bytes > limit ? 413 : 400).send({ error: err instanceof Error ? err.message : "Upload fehlgeschlagen" });
       }
     });
@@ -110,7 +102,7 @@ export function registerMediaRoutes(app: FastifyInstance, deps: MediaRouteDeps):
     const id = idOf(req.params);
     const path = id ? deps.media.framePath(id, (req.params as { file: string }).file) : null;
     if (!path) return reply.code(404).send({ error: "unbekanntes Bild" });
-    const bytes = await readFile(path).catch(() => null);
+    const bytes = await io.readFileBytes(path).catch(() => null);
     if (!bytes) return reply.code(404).send({ error: "unbekanntes Bild" });
     return reply.type("image/jpeg").header("cache-control", "private, max-age=86400").header("x-content-type-options", "nosniff").send(bytes);
   });
