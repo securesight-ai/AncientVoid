@@ -10,7 +10,7 @@ function fakeDeps(overrides: Partial<AiMetricsSamplerDeps> = {}): AiMetricsSampl
   const logs: string[] = [];
   let lastAuth: string | undefined;
   const deps: AiMetricsSamplerDeps = {
-    fetch: async (_url, init) => {
+    httpGet: async (_url, init) => {
       lastAuth = (init?.headers as Record<string, string> | undefined)?.authorization;
       return { status: 200, ok: true, text: async () => FULL_TEXT };
     },
@@ -102,7 +102,7 @@ describe("aimetrics sampler (EPIC-P59)", () => {
 
   it("meldet fehlende Familien als „nicht gemeldet“ und nie als 0 (ADR-0023)", async () => {
     const deps = fakeDeps({
-      fetch: async () => ({ status: 200, ok: true, async text() { return "llamacpp:requests_processing 3\n"; } }),
+      httpGet: async () => ({ status: 200, ok: true, async text() { return "llamacpp:requests_processing 3\n"; } }),
     });
     const s = sampler(deps);
     await s.tickNow();
@@ -119,7 +119,7 @@ describe("aimetrics sampler (EPIC-P59)", () => {
     await s.tickNow();
     const before = s.report().sources.find((x) => x.kind === "model-server")!;
     expect(before.status.ok).toBe(true);
-    deps.fetch = async () => {
+    deps.httpGet = async () => {
       throw new Error("ECONNREFUSED");
     };
     await s.tickNow();
@@ -142,7 +142,7 @@ describe("aimetrics sampler (EPIC-P59)", () => {
   it("p50/p95 aus dem eigenen Sample-Fenster — Histogramm gibt es nicht (ADR-0078)", async () => {
     let n = 0;
     const deps = fakeDeps({
-      fetch: async () => ({ status: 200, ok: true, async text() { return `llamacpp:requests_processing ${++n}\n`; } }),
+      httpGet: async () => ({ status: 200, ok: true, async text() { return `llamacpp:requests_processing ${++n}\n`; } }),
     });
     const s = sampler(deps);
     for (let i = 1; i <= 100; i++) {

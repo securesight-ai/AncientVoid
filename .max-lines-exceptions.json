@@ -1,9 +1,5 @@
 [
   {
-    "path": "apps/hub/src/features/aimetrics/application/sampler.ts",
-    "lines": 451
-  },
-  {
     "path": "apps/hub/src/features/discovery/infrastructure/sources.ts",
     "lines": 485
   },
