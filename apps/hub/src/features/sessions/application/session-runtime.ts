@@ -308,6 +308,7 @@ export abstract class SessionRuntime {
     this.workspaceApprovals = opts.workspaceApprovals ?? undefined;
     this.tools = opts.toolPermissions ? this.createToolPermissions(opts.toolPermissions) : undefined;
     this.titleModel = opts.aiTitles ?? undefined;
+    this.artifacts = opts.artifacts ?? undefined;
     this.notificationsUC = new SessionNotifications({
       db: this.db,
       collaborators: this.collaborators,
@@ -347,7 +348,6 @@ export abstract class SessionRuntime {
       const n = opts.notifier;
       this.notificationListeners.push(typeof n === "function" ? n : (msg) => n.notify(msg));
     }
-    this.artifacts = opts.artifacts ?? undefined;
     this.accessFile = opts.access?.file;
     this.accessCommand = opts.access?.command;
     this.accessNotices = this.accessFile && this.collaborators.access.notices({
