@@ -7,7 +7,7 @@ import { registerSystemRoutes, type SystemRouteDeps } from "../features/system/p
 import { registerPromptsRoutes } from "../features/prompts/index.ts";
 import { wirePrompts } from "./prompts.ts";
 import { registerDiscoveryRoutes } from "../features/discovery/presentation/discovery.routes.ts";
-import { registerRunsRoutes } from "../features/runs/presentation/runs.routes.ts";
+import { registerRunsRoutes } from "../features/runs/index.ts";
 import { registerNotificationsRoutes } from "../features/notifications/presentation/notifications.routes.ts";
 import { registerIdentityRoutes } from "../features/identity/presentation/identity.routes.ts";
 import { registerApprovalsRoutes } from "../features/approvals/presentation/approvals.routes.ts";
