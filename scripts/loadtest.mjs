@@ -12,6 +12,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
+import { sessionIoPorts } from "../apps/hub/src/composition/session-io-ports.ts";
 import { SqliteSessionRepository } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
 import { createSessionQueue } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-queue.ts";
 import { SessionsService as SessionManager } from "../apps/hub/src/features/sessions/application/sessions-service.ts";
@@ -39,7 +40,7 @@ const store = new EventStore(dir);
 const operations = createOperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
 const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE });
-const manager = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, repo: new SqliteSessionRepository(db), queue: createSessionQueue(db), redactEvent: redactEvent, events: store, adapters: registry, workers: new ProcessRunner() });
+const manager = new SessionManager({ ...sessionIoPorts(store.directory()), collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, repo: new SqliteSessionRepository(db), queue: createSessionQueue(db), redactEvent: redactEvent, events: store, adapters: registry, workers: new ProcessRunner() });
 
 const counts = new Map();
 console.log(`K8 loadtest: ${SESSIONS} sessions × ${RATE} ev/s × ${SECONDS}s`);

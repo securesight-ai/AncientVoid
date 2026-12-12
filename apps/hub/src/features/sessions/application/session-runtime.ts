@@ -1,607 +1,237 @@
-import { SessionInterruption } from "./session-interruption.ts";
-import { SessionRecovery } from "./session-recovery.ts";
-import { SessionActivities } from "./session-activity.ts";
-import type { ActivityReport, SessionActivity } from "@ancientvoid/contracts";
+/**
+ * EPIC-P112 T112.52 — Sessions-Kernel ohne Vererbungskette (N7=0, N11≤400).
+ * Zustand: SessionLaufzeit; Emit/Turn/Events als Kollaborateure.
+ */
 import type {
-  PromptAttachment, ToolPermissionAnswer, ToolPermissionPoll, ToolPermissionRequest, SessionMetricsState, AdapterContext, EmittedEvent, EmittedStreamFrame, WsStreamFrames, HubLogger, HubMetrics, NormalizedEvent, SessionRecord, SessionSnapshot, SessionStatus, SteerInput, Ack, WorkerProcess, WorkerRunner, ReportingSink, DiscoverySource, DiscoveredSession, HubNotification, NotificationAction, PendingOperation, RunEstimate, TurnMetric, MainSyncSettings, AccessState
+  PromptAttachment, ToolPermissionPoll, ToolPermissionRequest,
+  AdapterContext, EmittedEvent, HubLogger, HubMetrics, NormalizedEvent, SessionRecord,
+  SessionStatus, SteerInput, Ack, WorkerRunner, ReportingSink, DiscoverySource,
+  HubNotification, NotificationAction, PendingOperation, RunEstimate,
+  TurnMetric, MainSyncSettings, AccessState, SessionActivity, EvalResult, EvalRunInput,
+  ActivityReport, WsStreamFrames,
 } from "@ancientvoid/contracts";
-import { countMetrics, currentProviderFailureFromEvents, metricsState, isLoopAdapter, EmittedStreamFrame as StreamFrameSchema } from "@ancientvoid/contracts";
-import { ApprovalFlow, type AgentActionKind } from "./approval-flow.ts";
-import { BudgetGuard } from "../domain/budget-guard.ts";
-import { ToolPermissions, type ToolGate } from "./tool-permissions.ts";
-import type { EvalResult, EvalRunInput } from "@ancientvoid/contracts";
-import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "../domain/handover.ts";
+import { isLoopAdapter } from "@ancientvoid/contracts";
+import type { ApprovalFlow, AgentActionKind } from "./approval-flow.ts";
+import type { BudgetGuard } from "../domain/budget-guard.ts";
+import type { ToolPermissions } from "./tool-permissions.ts";
 import type { SessionQueue } from "../domain/session-queue.ts";
-import { systemClock } from "./system-clock.ts";
 import type { SessionTokenTotals } from "../domain/token-totals.ts";
-import {
-  type SteerMeta, type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, TURN_END_SETTLE_MS, activityOf, VALID_TRANSITIONS, DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS
+import type {
+  SteerMeta, LiveSession, SessionCreateOptions,
 } from "../domain/session-state.ts";
 import type {
-  AccessHinweise, AdapterContextFactory, AdapterPort, ArtifactSammler, EventLog, EventRedactor, GeheimnisGehalten, InferenzPforte, NotificationDraft, ResumableAdapter, SessionCollaborators, SessionRepository, SessionsDb, TitleModelConfig, TurnMesswerte, TurnZusammenfassung
+  AccessHinweise, AdapterContextFactory, AdapterPort, ArtifactSammler, EventLog,
+  EventRedactor, GeheimnisGehalten, InferenzPforte, NotificationDraft, SessionCollaborators,
+  SessionRepository, SessionsDb, TitleModelConfig, TurnMesswerte, TurnZusammenfassung,
 } from "./ports.ts";
-import type { ApprovalGate, CheckoutLeases, ManifestZustimmungen, OperationsJournal, Workplace, WorkspaceDienste, WorkspaceLaufzeit, WorktreeBasis } from "./workspace-ports.ts";
-import { SessionQueries, type AdapterUsageSnapshot } from "./session-queries.ts";
-import { SessionLaufzeit } from "./session-laufzeit.ts";
-import { SessionNotifications } from "./session-notifications.ts";
-import { SessionMetrics } from "./session-metrics.ts";
-import { SessionArtifacts } from "./session-artifacts.ts";
-import { SessionTitles } from "./session-titles.ts";
+import type {
+  ApprovalGate, CheckoutLeases, ManifestZustimmungen, OperationsJournal, Workplace,
+  WorkspaceDienste, WorkspaceLaufzeit, WorktreeBasis,
+} from "./workspace-ports.ts";
+import type { SessionQueries, AdapterUsageSnapshot } from "./session-queries.ts";
+import type { SessionLaufzeit } from "./session-laufzeit.ts";
+import type { SessionNotifications } from "./session-notifications.ts";
+import type { SessionMetrics } from "./session-metrics.ts";
+import type { SessionArtifacts } from "./session-artifacts.ts";
+import type { SessionTitles } from "./session-titles.ts";
 import type { SessionsOptions } from "./sessions-options.ts";
-import { createDefaultAdapterContext } from "./adapter-context.ts";
 import type { SessionSteer } from "./session-steer.ts";
 import type { SessionQueueFlow } from "./session-queue-flow.ts";
+import type { SessionHandover } from "./handover-session.ts";
+import type { SessionInterruption } from "./session-interruption.ts";
+import type { SessionRecovery } from "./session-recovery.ts";
+import type { SessionActivities } from "./session-activity.ts";
+import type { SessionEmit } from "./session-emit.ts";
+import type { SessionTurn } from "./session-turn.ts";
+import type { SessionEvents } from "./session-events.ts";
+import { bootstrapSessionRuntime } from "./session-runtime-bootstrap.ts";
+
 export type { SessionsOptions } from "./sessions-options.ts";
 export type { AdapterUsageSnapshot } from "./session-queries.ts";
 
-function defaultConsoleLogger(prefix = ""): HubLogger {
-  const tag = prefix ? `${prefix} ` : "";
-  return {
-    debug: (msg, fields) => console.log(`${tag}${msg}`, fields ?? ""),
-    info: (msg, fields) => console.log(`${tag}${msg}`, fields ?? ""),
-    warn: (msg, fields) => console.warn(`${tag}${msg}`, fields ?? ""),
-    error: (msg, fields) => console.error(`${tag}${msg}`, fields ?? ""),
-    child: (_fields) => defaultConsoleLogger(prefix),
-  };
+/** Hooks die die Fassade nach dem Kernel-Bau bindet (kein extends, T112.52). */
+export interface SessionRuntimeHost {
+  automaticResume(session: LiveSession): Promise<Ack>;
+  dispatchDigest(session: LiveSession): void;
+  inferenzEndpoint(session: LiveSession): string | null;
+  scheduleDrain(sessionId: string): void;
+  parkFor(session: LiveSession, reason: SessionRecord["parkReason"], actor?: string): Promise<void>;
+  emitPrompt(session: LiveSession, text: string, actor?: string, attachments?: readonly PromptAttachment[]): Promise<void>;
+  withAttachments<T extends { text: string; attachments?: PromptAttachment[] | undefined }>(session: LiveSession, input: T): T;
+  continueStopped(session: LiveSession, input: Extract<SteerInput, { kind: "prompt" }>, actor?: string): Promise<Ack>;
+  create(spec: unknown, actor?: string, options?: SessionCreateOptions): Promise<SessionRecord>;
+  stop(sessionId: string, actor?: string): Promise<Ack>;
+  steer(sessionId: string, input: SteerInput, actor?: string, meta?: SteerMeta): Promise<Ack>;
+  resolveWorkspaceSetup(op: PendingOperation, decidedByLabel?: string): Promise<Ack>;
+  openStopped(sessionId: string): LiveSession | undefined;
+  failWorkspace(session: LiveSession, manifestHash: string | null, baseSha: string, failure: { step: string; kind: string; exitCode?: number; detail?: string; logBlobRef: string | null }): Promise<void>;
+  canDrain(session: LiveSession): boolean;
+  gebeInferenzFrei(session: LiveSession): void;
 }
 
-/** Session records, worker context and event projection shared by the lifecycle. */
-export abstract class SessionRuntime {
-  protected abstract automaticResume(session: LiveSession): Promise<Ack>;
-  protected abstract dispatchDigest(session: LiveSession): void;
-  protected abstract inferenzEndpoint(session: LiveSession): string | null;
-  protected abstract scheduleDrain(sessionId: string): void;
-  protected abstract parkFor(session: LiveSession, reason: SessionRecord["parkReason"], actor?: string): Promise<void>;
-  protected abstract emitPrompt(session: LiveSession, text: string, actor?: string, attachments?: readonly PromptAttachment[]): Promise<void>;
-  protected abstract withAttachments<T extends { text: string; attachments?: PromptAttachment[] | undefined }>(session: LiveSession, input: T): T;
-  protected abstract continueStopped(session: LiveSession, input: Extract<SteerInput, { kind: "prompt" }>, actor?: string): Promise<Ack>;
-  abstract create(spec: unknown, actor?: string, options?: SessionCreateOptions): Promise<SessionRecord>;
-  abstract stop(sessionId: string, actor?: string): Promise<Ack>;
-  abstract steer(sessionId: string, input: SteerInput, actor?: string, meta?: SteerMeta): Promise<Ack>;
-  abstract resolveWorkspaceSetup(op: PendingOperation, decidedByLabel?: string): Promise<Ack>;
-  protected abstract openStopped(sessionId: string): LiveSession | undefined;
-  protected abstract failWorkspace(session: LiveSession, manifestHash: string | null, baseSha: string, failure: { step: string; kind: string; exitCode?: number; detail?: string; logBlobRef: string | null }): Promise<void>;
-  protected abstract canDrain(session: LiveSession): boolean;
-  protected abstract gebeInferenzFrei(session: LiveSession): void;
+/** Session records, worker context and event projection — concrete, Host nach Bindung. */
+export class SessionRuntime {
+  /** Gesetzt von createSessionsService nach UC-Verdrahtung. */
+  host!: SessionRuntimeHost;
+  emitUC!: SessionEmit;
+  turnUC!: SessionTurn;
+  eventsUC!: SessionEvents;
 
-  /** T112.46 — Zustand + Signale; Maps/Sets unten sind Aliase darauf. */
-  protected readonly laufzeit: SessionLaufzeit;
-  protected readonly notificationsUC: SessionNotifications;
-  protected readonly metricsUC: SessionMetrics;
-  protected readonly artifactsUC: SessionArtifacts;
-  protected readonly titlesUC: SessionTitles;
-  protected readonly interruption: SessionInterruption;
-  protected readonly autoResumeInterrupted: boolean;
-  protected readonly uncertainQueue: Set<string>;
-  /** ADR-0083: Abonnenten transienter Live-Frames (sessionId -> Set). Kein EventStore. */
-  protected readonly frameSubscribers: Map<string, Set<(frames: WsStreamFrames) => void>>;
-  protected readonly recovery: SessionRecovery;
-  protected readonly activityTracker: SessionActivities;
-  /** T112.51 — Gruppe S; gesetzt in SessionsService nach super(). */
-  protected steerUC!: SessionSteer;
-  protected queueFlowUC!: SessionQueueFlow;
-  protected readonly live: Map<string, LiveSession>;
-  private readonly usageByAdapter: Map<string, AdapterUsageSnapshot>;
-  /** T101.20 — Abfragen als Use Case; Fassade delegiert. */
-  protected readonly queries: SessionQueries;
-  /** ADR-0019: approval-gated prompts and budget top-ups. */
-  protected readonly flow: ApprovalFlow;
-  /** ADR-0019: shared by the approval flow and tool permissions. */
-  protected readonly operationStore: OperationsJournal;
-  /** T7.2: die konfigurierte Freigabeoberfläche für Tool-Aufrufe. */
-  protected readonly tools: ToolPermissions | undefined;
-  /** T2.7: budget and daily cap. */
-  protected readonly budget: BudgetGuard;
-  /** EPIC-P92 (ADR-0130): Ergebnis-Suche am Zugende. */
-  private readonly artifacts: ArtifactSammler | undefined;
-  /** EPIC-P106 T106.4: Funktionen anderer core-Module, per Konstruktor hereingegeben (Composition). */
-  protected readonly collaborators: SessionCollaborators;
-  private readonly accessNotices: AccessHinweise | undefined;
-  private readonly accessFile: { state(): AccessState } | undefined;
-  private readonly accessCommand: string | undefined;
-  /** Tail of the per-session steer chain (see steer()). */
-  protected readonly steerQueue: Map<string, Promise<void>>;
-  /** T17.4: input ids with a submission still running — its wait may have
-   * timed out; until the attempt settles the outcome is unknown, and the
-   * same id is never submitted twice. */
-  protected readonly inFlightInputs: Map<string, Set<string>>;
-  /** T17.4: hard cap for the hub's wait on one adapter submission. */
-  protected readonly steerWaitMs: number;
-  private readonly automaticCompaction: () => boolean;
+  automaticResume(session: LiveSession): Promise<Ack> { return this.host.automaticResume(session); }
+  dispatchDigest(session: LiveSession): void { this.host.dispatchDigest(session); }
+  inferenzEndpoint(session: LiveSession): string | null { return this.host.inferenzEndpoint(session); }
+  scheduleDrain(sessionId: string): void { this.host.scheduleDrain(sessionId); }
+  parkFor(session: LiveSession, reason: SessionRecord["parkReason"], actor?: string): Promise<void> {
+    return this.host.parkFor(session, reason, actor);
+  }
+  emitPrompt(session: LiveSession, text: string, actor?: string, attachments?: readonly PromptAttachment[]): Promise<void> {
+    return this.host.emitPrompt(session, text, actor, attachments);
+  }
+  withAttachments<T extends { text: string; attachments?: PromptAttachment[] | undefined }>(session: LiveSession, input: T): T {
+    return this.host.withAttachments(session, input);
+  }
+  continueStopped(session: LiveSession, input: Extract<SteerInput, { kind: "prompt" }>, actor?: string): Promise<Ack> {
+    return this.host.continueStopped(session, input, actor);
+  }
+  create(spec: unknown, actor?: string, options?: SessionCreateOptions): Promise<SessionRecord> {
+    return this.host.create(spec, actor, options);
+  }
+  stop(sessionId: string, actor?: string): Promise<Ack> { return this.host.stop(sessionId, actor); }
+  steer(sessionId: string, input: SteerInput, actor?: string, meta?: SteerMeta): Promise<Ack> {
+    return this.host.steer(sessionId, input, actor, meta);
+  }
+  resolveWorkspaceSetup(op: PendingOperation, decidedByLabel?: string): Promise<Ack> {
+    return this.host.resolveWorkspaceSetup(op, decidedByLabel);
+  }
+  openStopped(sessionId: string): LiveSession | undefined { return this.host.openStopped(sessionId); }
+  failWorkspace(session: LiveSession, manifestHash: string | null, baseSha: string, failure: { step: string; kind: string; exitCode?: number; detail?: string; logBlobRef: string | null }): Promise<void> {
+    return this.host.failWorkspace(session, manifestHash, baseSha, failure);
+  }
+  canDrain(session: LiveSession): boolean { return this.host.canDrain(session); }
+  gebeInferenzFrei(session: LiveSession): void { this.host.gebeInferenzFrei(session); }
 
-  protected readonly db: SessionsDb;
-  protected readonly store: EventLog;
-  protected readonly registry: AdapterPort;
-  protected readonly runner: WorkerRunner;
-  protected readonly repo: SessionRepository;
-  protected readonly worktrees: Workplace | undefined;
-  /** EPIC-P29 (ADR-0051): Setup/Teardown-Operationen, Hash-Freigaben, Services. */
-  protected readonly workspaces: WorkspaceLaufzeit;
-  protected readonly workspaceServices: WorkspaceDienste;
-  protected readonly manifestApprovals: ManifestZustimmungen;
-  /** ADR-0057: ein AV-Schreiber pro direktem Checkout. */
-  protected readonly checkoutLeases: CheckoutLeases;
-  protected readonly approvals: ApprovalGate | undefined;
-  /** EPIC-P29: die Manifest-Freigabe hängt an der immer vorhandenen Queue —
-   * unabhängig von `requireStepApprovals` (das steuert nur steer.prompt). */
-  protected readonly workspaceApprovals: ApprovalGate | undefined;
-  protected readonly recoveryBudgetMs: number;
-  protected readonly mirrorDataDir: string;
-  protected readonly defaultPermissionMode: string | null;
-  /** EPIC-P67 Stufe 1: liefert effektive Main-Sync-Einstellungen je Projekt — undefined = altes Verhalten. */
-  protected readonly mainSyncSettings: ((projectPath: string) => MainSyncSettings) | undefined;
-  protected readonly queue: SessionQueue;
-  protected readonly pforte: InferenzPforte | undefined;
-  private readonly recordingEvaluations: Set<string>;
-  private readonly turnMetricStore: TurnMesswerte;
-  private readonly titleModel: TitleModelConfig | undefined;
-  protected readonly draining: Set<string>;
-  protected readonly reportingSinks: ReportingSink[];
-  protected readonly redactEvent: EventRedactor;
-  protected readonly injectedMakeContext: AdapterContextFactory | undefined;
-  protected readonly sessionSummary: SessionsOptions["sessionSummary"];
-  protected readonly logger: HubLogger;
-  protected readonly metrics: HubMetrics | undefined;
-  protected readonly heartbeatTimer: NodeJS.Timeout;
+  laufzeit!: SessionLaufzeit;
+  notificationsUC!: SessionNotifications;
+  handoverUC!: SessionHandover;
+  metricsUC!: SessionMetrics;
+  artifactsUC!: SessionArtifacts;
+  titlesUC!: SessionTitles;
+  interruption!: SessionInterruption;
+  autoResumeInterrupted!: boolean;
+  uncertainQueue!: Set<string>;
+  frameSubscribers!: Map<string, Set<(frames: WsStreamFrames) => void>>;
+  recovery!: SessionRecovery;
+  activityTracker!: SessionActivities;
+  steerUC!: SessionSteer;
+  queueFlowUC!: SessionQueueFlow;
+  live!: Map<string, LiveSession>;
+  usageByAdapter!: Map<string, AdapterUsageSnapshot>;
+  queries!: SessionQueries;
+  flow!: ApprovalFlow;
+  operationStore!: OperationsJournal;
+  tools: ToolPermissions | undefined;
+  budget!: BudgetGuard;
+  artifacts: ArtifactSammler | undefined;
+  collaborators!: SessionCollaborators;
+  accessNotices: AccessHinweise | undefined;
+  accessFile: { state(): AccessState } | undefined;
+  accessCommand: string | undefined;
+  steerQueue!: Map<string, Promise<void>>;
+  inFlightInputs!: Map<string, Set<string>>;
+  steerWaitMs!: number;
+  automaticCompaction!: () => boolean;
 
-  protected get shuttingDown(): boolean {
-    return this.laufzeit.shuttingDown;
-  }
-  protected set shuttingDown(value: boolean) {
-    this.laufzeit.shuttingDown = value;
-  }
-  private get heartbeatRunning(): boolean {
-    return this.laufzeit.heartbeatRunning;
-  }
-  private set heartbeatRunning(value: boolean) {
-    this.laufzeit.heartbeatRunning = value;
-  }
+  db!: SessionsDb;
+  store!: EventLog;
+  registry!: AdapterPort;
+  runner!: WorkerRunner;
+  repo!: SessionRepository;
+  worktrees: Workplace | undefined;
+  workspaces!: WorkspaceLaufzeit;
+  workspaceServices!: WorkspaceDienste;
+  manifestApprovals!: ManifestZustimmungen;
+  checkoutLeases!: CheckoutLeases;
+  approvals: ApprovalGate | undefined;
+  workspaceApprovals: ApprovalGate | undefined;
+  recoveryBudgetMs!: number;
+  mirrorDataDir!: string;
+  defaultPermissionMode!: string | null;
+  mainSyncSettings: ((projectPath: string) => MainSyncSettings) | undefined;
+  queue!: SessionQueue;
+  pforte: InferenzPforte | undefined;
+  recordingEvaluations!: Set<string>;
+  turnMetricStore!: TurnMesswerte;
+  titleModel: TitleModelConfig | undefined;
+  draining!: Set<string>;
+  reportingSinks!: ReportingSink[];
+  redactEvent!: EventRedactor;
+  injectedMakeContext: AdapterContextFactory | undefined;
+  sessionSummary!: SessionsOptions["sessionSummary"];
+  logger!: HubLogger;
+  metrics: HubMetrics | undefined;
+  heartbeatTimer!: NodeJS.Timeout;
 
-  /**
-   * EPIC-P101 T101.19: ein Options-Objekt statt Positionsparametern.
-   * Nachinjektion (Tool-Rechte, Workspace-Freigaben, KI-Titel, Notifier)
-   * kommt mit — Composition bindet in `composition/sessions.ts`.
-   */
+  get shuttingDown(): boolean { return this.laufzeit.shuttingDown; }
+  set shuttingDown(value: boolean) { this.laufzeit.shuttingDown = value; }
+  get heartbeatRunning(): boolean { return this.laufzeit.heartbeatRunning; }
+  set heartbeatRunning(value: boolean) { this.laufzeit.heartbeatRunning = value; }
+
   constructor(opts: SessionsOptions) {
-    this.laufzeit = new SessionLaufzeit();
-    this.live = this.laufzeit.live;
-    this.steerQueue = this.laufzeit.steerQueue;
-    this.inFlightInputs = this.laufzeit.inFlightInputs;
-    this.draining = this.laufzeit.draining;
-    this.uncertainQueue = this.laufzeit.uncertainQueue;
-    this.frameSubscribers = this.laufzeit.frameSubscribers;
-    this.usageByAdapter = this.laufzeit.usageByAdapter;
-    this.recordingEvaluations = this.laufzeit.recordingEvaluations;
-    const db = opts.db;
-    const store = opts.events;
-    const registry = opts.adapters;
-    this.collaborators = opts.collaborators;
-    const runner = opts.workers;
-    const clock = opts.clock ?? systemClock;
-    const heartbeatIntervalMs = opts.heartbeatIntervalMs ?? DEFAULT_HEARTBEAT_MS;
-    const worktrees = opts.workplace ?? undefined;
-    const approvals = opts.approvals ?? undefined;
-    const dailyCapUsd = opts.dailyCapUsd ?? null;
-    const reportingSinks = opts.reportingSinks ?? [];
-    const observability = opts.observability ?? {};
-    const mirrorDataDir = opts.mirrorDataDir ?? opts.collaborators.discovery.defaultOpencodeDataDir();
-    const defaultPermissionMode = opts.defaultPermissionMode ?? null;
-    const mainSyncSettings = opts.mainSyncSettings ?? undefined;
-    const pforte = opts.pforte ?? undefined;
-
-    this.autoResumeInterrupted = observability.autoResumeInterrupted ?? true;
-    this.activityTracker = new SessionActivities({
-      session: (id) => this.live.get(id),
-      emit: (session, kind, payload) => this.emitSystem(session, kind, payload),
-      working: (session) => this.setStatus(session, "working"),
-      settle: (session, code) => this.setStatus(session, "idle").then(() => this.emitSystem(session, "session.turn_end", { code })),
-      settleFailed: (session) => this.setStatus(session, "error"),
-    });
-    this.recovery = new SessionRecovery({
-      error: (err) => this.logger.error("automatic recovery failed", { err: String(err) }),
-      events: (id) => this.store.replay(id),
-      declaration: (id) => this.registry.get(id)?.capabilities.resume,
-      emit: (session, kind, payload) => this.emitSystem(session, kind, payload),
-      resume: (session) => this.automaticResume(session),
-      autoResumeInterrupted: () => this.autoResumeInterrupted,
-    });
-    this.interruption = new SessionInterruption({
-      replay: (id) => this.store.replay(id),
-      setStatus: (session, status) => this.setStatus(session, status),
-      emit: (session, kind, payload) => this.emitSystem(session, kind, payload),
-      digest: (session) => this.dispatchDigest(session),
-      stop: (session) => session.adapter.stop(session.handle!, this.makeContext(session)),
-      autoResume: (session) => {
-        // ADR-0076 Nachtrag: die globale Konfiguration ODER die ausdrückliche
-        // Limit-Option dieser Session — attempt() grenzt die Gründe erneut ein.
-        if (this.autoResumeInterrupted || session.record.autoResumeOnLimit) this.recovery.schedule(session);
-        return Promise.resolve({ ok: false });
-      },
-    });
-    this.defaultPermissionMode = defaultPermissionMode;
-    this.mainSyncSettings = mainSyncSettings ?? undefined;
-    if (!opts.queue) throw new Error("SessionsOptions.queue fehlt — wireSessions / createSessionManager setzen createSessionQueue");
-    this.queue = opts.queue;
-    this.pforte = pforte ?? undefined;
-    // Wird ein Platz frei, dürfen die wartenden Sitzungen dieses Endpoints wieder
-    // an die Reihe — sonst bliebe die Warteschlange liegen, bis jemand zufällig
-    // eine neue Eingabe schickt.
-    this.pforte?.setzeWeckruf((schluessel) => {
-      for (const s of this.live.values()) {
-        const modell = this.inferenzEndpoint(s);
-        if (modell !== null && this.pforte?.schluessel(modell) === schluessel) this.scheduleDrain(s.record.id);
-      }
-    });
-    this.turnMetricStore = this.collaborators.runs.turnMetrics(db);
-    this.mirrorDataDir = mirrorDataDir;
-    this.db = db;
-    this.store = store;
-    this.registry = registry;
-    this.runner = runner;
-    // T106.63: SqliteSessionRepository wohnt in features/.../infrastructure — Composition
-    // und createSessionManager injizieren (verdrahtung: Kern importiert keine Infra).
-    if (!opts.repo) {
-      throw new Error("SessionsOptions.repo fehlt — wireSessions / createSessionManager setzen SqliteSessionRepository");
-    }
-    this.repo = opts.repo;
-    this.queries = new SessionQueries({
-      repo: this.repo,
-      live: this.live,
-      runner: this.runner,
-      store: this.store,
-      worktrees: worktrees ?? undefined,
-      usageByAdapter: this.usageByAdapter,
-      turnMetricStore: this.turnMetricStore,
-      runs: this.collaborators.runs,
-      discovery: this.collaborators.discovery,
-    });
-    this.worktrees = worktrees ?? undefined;
-    this.approvals = approvals ?? undefined;
-    this.workspaceServices = this.collaborators.workspace.services;
-    this.workspaces = this.collaborators.workspace.runtime;
-    this.manifestApprovals = this.collaborators.workspace.manifestApprovals;
-    this.checkoutLeases = this.collaborators.workspace.checkoutLeases;
-    this.operationStore = this.collaborators.approvals.operations;
-    this.budget = new BudgetGuard(
-      {
-        session: (id) => this.live.get(id),
-        sessions: () => this.live.values(),
-        records: () => this.list(),
-        emitSystem: (session, kind, payload) => this.emitSystem(session, kind, payload),
-        park: (session, reason, actor) => this.parkFor(session, reason, actor),
-        setStatus: (session, status) => this.setStatus(session, status),
-        context: (session) => this.makeContext(session),
-        persist: (record) => this.persist(record),
-      },
-      dailyCapUsd, clock,
-    );
-    this.flow = new ApprovalFlow(
-      {
-        session: (id) => this.live.get(id),
-        emitSystem: (session, kind, payload) => this.emitSystem(session, kind, payload),
-        emitPrompt: (session, text, actor, attachments) => this.emitPrompt(session, text, actor, attachments),
-        forAdapter: (session, input) => this.withAttachments(session, input),
-        continueStopped: (session, input, actor) => this.continueStopped(session, input, actor),
-        context: (session) => this.makeContext(session),
-        applyBudgetTopUp: (sessionId, usd, actor) => this.applyBudgetTopUp(sessionId, usd, actor),
-        // A person released this request in the approval queue.
-        createSession: (spec, actor) => this.create(spec, actor, { allowSecrets: true }),
-        stopSession: (sessionId, actor) => this.stop(sessionId, actor),
-        // park über öffentliche Fassade (SessionManager.steer → Use Case → parkImpl)
-        parkSession: (sessionId, actor) => this.steer(sessionId, { kind: "park" }, actor),
-        resolveWorkspaceSetup: (op, decidedByLabel) => this.resolveWorkspaceSetup(op, decidedByLabel),
-        saveArtifact: (sessionId, path, actor) => this.saveArtifact(sessionId, path, actor),
-      },
-      approvals ?? undefined,
-      this.operationStore,
-    );
-    this.reportingSinks = reportingSinks; this.sessionSummary = opts.sessionSummary;
-    this.redactEvent = opts.redactEvent ?? ((event) => event);
-    this.injectedMakeContext = opts.makeContext;
-    this.logger = observability.logger ?? defaultConsoleLogger();
-    this.metrics = observability.metrics;
-    this.recoveryBudgetMs = observability.recoveryBudgetMs ?? 3000;
-    this.automaticCompaction = observability.automaticCompaction ?? (() => false);
-    this.steerWaitMs = observability.steerWaitMs ?? DEFAULT_STEER_WAIT_MS;
-    // T1.9 (AC-P1-5): poll each live adapter's own status() on a timer,
-    // not just react to its worker process exiting. A hard-killed process
-    // already surfaces via WorkerProcess.onExit (see makeContext below),
-    // but "down" per the adapter's own health check (hung, degraded,
-    // unreachable) needs an active probe — that's what onExit can't see.
-    this.heartbeatTimer = setInterval(() => void this.runHeartbeatImpl(), heartbeatIntervalMs);
-    this.heartbeatTimer.unref();
-
-    this.workspaceApprovals = opts.workspaceApprovals ?? undefined;
-    this.tools = opts.toolPermissions ? this.createToolPermissions(opts.toolPermissions) : undefined;
-    this.titleModel = opts.aiTitles ?? undefined;
-    this.artifacts = opts.artifacts ?? undefined;
-    this.notificationsUC = new SessionNotifications({
-      db: this.db,
-      collaborators: this.collaborators,
-      logger: this.logger,
-      sessionExists: (sessionId) => this.get(sessionId) !== undefined,
-      signale: this.laufzeit.signale,
-    });
-    this.metricsUC = new SessionMetrics({
-      db: this.db,
-      store: this.store,
-      live: this.live,
-      recordingEvaluations: this.recordingEvaluations,
-      collaborators: this.collaborators,
-      list: () => this.list(),
-      get: (sessionId) => this.get(sessionId),
-      openStopped: (sessionId) => this.openStopped(sessionId),
-      emitSystem: (session, kind, payload) => this.emitSystem(session, kind, payload),
-    });
-    this.artifactsUC = new SessionArtifacts({
-      artifacts: this.artifacts,
-      live: this.live,
-      store: this.store,
-      collaborators: this.collaborators,
-      get: (sessionId) => this.get(sessionId),
-      workdirOf: (sessionId) => this.workdirOf(sessionId),
-      emitSystem: (session, kind, payload) => this.emitSystem(session, kind, payload),
-      appendCold: (record, kind, payload) => this.appendCold(record, kind, payload),
-    });
-    this.titlesUC = new SessionTitles({
-      titleModel: this.titleModel,
-      store: this.store,
-      persist: (record) => this.persist(record),
-      emitSystem: (session, kind, payload) => this.emitSystem(session, kind, payload),
-      loggerWarn: (msg, fields) => this.logger.warn(msg, fields),
-    });
-    if (opts.notifier) {
-      const n = opts.notifier;
-      this.notificationListeners.push(typeof n === "function" ? n : (msg) => n.notify(msg));
-    }
-    this.accessFile = opts.access?.file;
-    this.accessCommand = opts.access?.command;
-    this.accessNotices = this.accessFile && this.collaborators.access.notices({
-      file: this.accessFile,
-      told: (sessionId, kind, name) =>
-        this.db.prepare("SELECT 1 FROM notifications WHERE session_id = ? AND kind = ? AND json_extract(params, '$.name') = ? LIMIT 1").get(sessionId, kind, name) !== undefined,
-    });
+    bootstrapSessionRuntime(this, opts);
   }
 
-  /** Exposed for tests — same logic the timer runs, without waiting out
-   * the real interval. */
-  protected async runHeartbeatImpl(): Promise<void> {
-    if (this.shuttingDown || this.heartbeatRunning) return; // don't overlap a slow previous tick
-    this.heartbeatRunning = true;
-    try {
-      for (const session of this.live.values()) {
-        if (["stopped", "stopping", "parked"].includes(session.record.status)) continue;
-        await this.activityTracker.expire(session);
-        if (session.record.status === "interrupted") {
-          // ADR-0076 Nachtrag: auch die Limit-Option einer Session hält die
-          // Wiederaufnahme-Prüfung am Laufen (Fenster läuft → still warten).
-          if (this.autoResumeInterrupted || session.record.autoResumeOnLimit) this.recovery.schedule(session);
-          continue;
-        }
-        if (!session.handle) continue;
-        const terminal = ["stopped", "error", "interrupted"].includes(session.record.status) || (session.record.status === "parked" && !session.persistentWorker);
-        if (terminal) continue;
-        let report;
-        try {
-          let healthTimer: NodeJS.Timeout | undefined;
-          try {
-            report = await Promise.race([
-              session.adapter.status(session.handle),
-              new Promise<{ state: "broken"; detail: string }>(resolve => {
-                healthTimer = setTimeout(() => resolve({ state: "broken", detail: "Adapter-Heartbeat antwortet nicht (5 s)." }), 5000);
-              }),
-            ]);
-          } finally { if (healthTimer) clearTimeout(healthTimer); }
-        } catch (err) {
-          // The health check itself failing is exactly the kind of
-          // "unbekannter Ausfall" AGENTS.md rule 6 wants surfaced, not
-          // silently retried forever.
-          report = { state: "broken" as const, detail: err instanceof Error ? err.message : String(err) };
-        }
-        if (this.shuttingDown) break;
-        if (report.state === "down" || report.state === "broken") {
-          if (isLoopAdapter(session.record.adapter) || !VALID_TRANSITIONS[session.record.status].includes("interrupted")) {
-            await this.setStatus(session, "error");
-          } else await this.interruption.interrupt(session, "adapter_down");
-          await this.emitSystem(session, "adapter.down", {
-            state: report.state,
-            detail: report.detail ?? null,
-          });
-        }
-      }
-    } finally {
-      this.heartbeatRunning = false;
-    }
+  /** Exposed for tests — overridden by createSessionsService with SessionHeartbeat. */
+  async runHeartbeatImpl(): Promise<void> {
+    /* bound in createSessionsService */
   }
 
-  /** Subscribe to event batches of a session (server WS push). */
   subscribe(sessionId: string, cb: (events: NormalizedEvent[]) => void): () => void {
-    const s = this.openStopped(sessionId);
-    if (!s) return () => undefined;
-    s.subscribers.add(cb);
-    return () => s.subscribers.delete(cb);
+    return this.eventsUC.subscribe(sessionId, cb);
   }
-
-  /**
-   * ADR-0083: Abo für transiente Live-Frames (echtes Streaming). Bewusst getrennt von
-   * `subscribe`: Frames laufen an der Persistierung vorbei — kein EventStore, kein
-   * Snapshot, keine Resync-Pflicht. Wer sich später einklinkt (Reconnect, View mitten
-   * im Turn), sieht den Beitrag, sobald der dauerhafte Block eintrifft.
-   */
   subscribeFrames(sessionId: string, cb: (frames: WsStreamFrames) => void): () => void {
-    let set = this.frameSubscribers.get(sessionId);
-    if (!set) {
-      set = new Set();
-      this.frameSubscribers.set(sessionId, set);
-    }
-    const born = set;
-    born.add(cb);
-    return () => {
-      born.delete(cb);
-      if (born.size === 0) this.frameSubscribers.delete(sessionId);
-    };
+    return this.eventsUC.subscribeFrames(sessionId, cb);
   }
-
-  private publishFrame(session: LiveSession, frame: EmittedStreamFrame): void {
-    const parsed = StreamFrameSchema.safeParse(frame);
-    if (!parsed.success) {
-      // Fail loud, ohne die Session abzuschießen: ein kaputter Frame ist Wegwerfware,
-      // der Block dahinter bleibt die Wahrheit.
-      this.logger.warn("live-frame abgelehnt", { sessionId: session.record.id, reason: parsed.error.issues[0]?.message ?? "Schema" });
-      this.metrics?.inc("live_frames_rejected");
-      return;
-    }
-    const set = this.frameSubscribers.get(session.record.id);
-    if (!set || set.size === 0) return; // niemand schaut zu: nichts tun, nichts speichern
-    const msg: WsStreamFrames = { type: "stream", sessionId: session.record.id, frames: [parsed.data] };
-    for (const cb of set) {
-      try {
-        cb(msg);
-      } catch {
-        this.metrics?.inc("live_frames_dropped"); // langsamer Verbraucher: Frame ist weg
-      }
-    }
-    this.metrics?.inc("live_frames");
-  }
-
-  /** ADR-0004: latest account-level usage/quota snapshot for an adapter,
-   * or null when this adapter has never emitted one (never guessed, never
-   * a stale 0 — "null" reads as "no observation yet", not "no usage"). */
-  getAdapterUsage(adapterId: string): AdapterUsageSnapshot | null {
-    return this.queries.getAdapterUsage(adapterId);
-  }
-
-  list(): SessionRecord[] {
-    return this.queries.list();
-  }
-
-  sessionCounts(): { live: number; total: number; byStatus: Record<string, number> } {
-    return this.queries.sessionCounts();
-  }
-
-  async discover(
-    sources: readonly DiscoverySource[] = [],
-    cursor = 0,
-    limit = 50,
-    query: { q?: string; adapter?: string } = {},
-  ): Promise<{ items: DiscoveredSession[]; nextCursor: number | null }> {
+  getAdapterUsage(adapterId: string): AdapterUsageSnapshot | null { return this.queries.getAdapterUsage(adapterId); }
+  list(): SessionRecord[] { return this.queries.list(); }
+  sessionCounts(): { live: number; total: number; byStatus: Record<string, number> } { return this.queries.sessionCounts(); }
+  async discover(sources: readonly DiscoverySource[] = [], cursor = 0, limit = 50, query: { q?: string; adapter?: string } = {}) {
     return this.queries.discover(sources, cursor, limit, query);
   }
-
-  async hasLiveWorker(sessionId: string): Promise<boolean> {
-    return this.queries.hasLiveWorker(sessionId);
-  }
-
-  get(sessionId: string): SessionRecord | undefined {
-    return this.queries.get(sessionId);
-  }
-
-  openActivities(sessionId: string): SessionActivity[] {
-    return this.queries.openActivities(sessionId);
-  }
-
-  /** T2.2: the real, live working directory for a session — the worktree
-   * path when T2.1 isolation succeeded, else `record.project`. Used by the
-   * diff engine so it diffs where the session's changes actually are,
-   * not always the raw project path. Undefined only for a session id the
-   * manager has never seen (never created, never recovered). */
-  workdirOf(sessionId: string): string | undefined {
-    return this.queries.workdirOf(sessionId);
-  }
-
-  /** T7.6: hub-side work (registered actions) in a live session's timeline.
-   * A session without a live process gets none — the run is still listed. */
+  async hasLiveWorker(sessionId: string): Promise<boolean> { return this.queries.hasLiveWorker(sessionId); }
+  get(sessionId: string): SessionRecord | undefined { return this.queries.get(sessionId); }
+  openActivities(sessionId: string): SessionActivity[] { return this.queries.openActivities(sessionId); }
+  workdirOf(sessionId: string): string | undefined { return this.queries.workdirOf(sessionId); }
   async recordHubEvents(sessionId: string, events: EmittedEvent[]): Promise<boolean> {
-    const live = this.live.get(sessionId);
-    if (!live) return false;
-    await this.emitEvents(live, events);
-    return true;
+    return this.eventsUC.recordHubEvents(sessionId, events);
   }
-
-  require(sessionId: string): SessionRecord {
-    return this.queries.require(sessionId);
-  }
-
-  protected get notificationListeners(): Array<(n: HubNotification) => unknown> {
-    return this.notificationsUC.listeners;
-  }
-
-  /** T8.3: hear about every stored notification (e.g. Web Push). */
-  onNotification(listener: (n: HubNotification) => unknown): void {
-    this.notificationsUC.onNotification(listener);
-  }
-
-  private recordNotifications(session: LiveSession, events: readonly NormalizedEvent[]): void {
-    this.notificationsUC.recordNotifications(session, events);
-  }
-
-  /** Newest first. With `afterId`, only newer ones (polling). BUG-0226. */
-  notifications(afterId = 0, limit = 50): { items: HubNotification[]; lastId: number } {
-    return this.notificationsUC.notifications(afterId, limit);
-  }
-
-  /**
-   * EPIC-P67 T67.6: Benachrichtigung außerhalb eines Session-Events speichern.
-   */
-  pushNotification(sessionId: string, draft: NotificationDraft, action?: NotificationAction | null): HubNotification | null {
+  require(sessionId: string): SessionRecord { return this.queries.require(sessionId); }
+  get notificationListeners(): Array<(n: HubNotification) => unknown> { return this.notificationsUC.listeners; }
+  onNotification(listener: (n: HubNotification) => unknown): void { this.notificationsUC.onNotification(listener); }
+  notifications(afterId = 0, limit = 50) { return this.notificationsUC.notifications(afterId, limit); }
+  pushNotification(sessionId: string, draft: NotificationDraft, action?: NotificationAction | null) {
     return this.notificationsUC.pushNotification(sessionId, draft, action);
   }
-
-  /** EPIC-P97: a message about the machine itself, belonging to no session. */
-  pushHubNotification(draft: NotificationDraft): HubNotification {
-    return this.notificationsUC.pushHubNotification(draft);
-  }
-
-  protected storeNotification(sessionId: string, draft: NotificationDraft, action?: NotificationAction | null): HubNotification {
+  pushHubNotification(draft: NotificationDraft): HubNotification { return this.notificationsUC.pushHubNotification(draft); }
+  storeNotification(sessionId: string, draft: NotificationDraft, action?: NotificationAction | null): HubNotification {
     return this.notificationsUC.storeNotification(sessionId, draft, action);
   }
-
-  /** ADR-0019: see ApprovalFlow. */
   applyApprovedSteer(approvalId: string, decidedByLabel?: string): Promise<Ack> {
     return this.flow.applyApprovedSteer(approvalId, decidedByLabel);
   }
-
-  requestBudgetTopUp(sessionId: string, newBudgetUsd: number, reason?: string, actor?: string): Promise<Ack & { approvalId?: string }> {
+  requestBudgetTopUp(sessionId: string, newBudgetUsd: number, reason?: string, actor?: string) {
     return this.flow.requestBudgetTopUp(sessionId, newBudgetUsd, reason, actor);
   }
-
-  recordApprovalDecision(sessionId: string, approvalId: string, action: string, status: "approved" | "rejected", decidedByLabel: string): Promise<void> {
+  recordApprovalDecision(sessionId: string, approvalId: string, action: string, status: "approved" | "rejected", decidedByLabel: string) {
     return this.flow.recordApprovalDecision(sessionId, approvalId, action, status, decidedByLabel);
   }
-
   applyApprovedBudgetTopUp(approvalId: string, decidedByLabel?: string): Promise<Ack> {
     return this.flow.applyApprovedBudgetTopUp(approvalId, decidedByLabel);
   }
-
-  operation(id: string): PendingOperation | undefined {
-    return this.flow.operation(id);
-  }
-
-  /** T7.2 / ADR-0018 — Production: SessionManagerOptions.toolPermissions (T101.19). */
-  private createToolPermissions(gate: ToolGate): ToolPermissions {
-    this.flow.useHumanGate(gate.approvals);
-    return new ToolPermissions(
-      {
-        session: (id) => this.live.get(id),
-        setStatus: (session, status) => this.setStatus(session, status),
-        emitEvents: (session, events) => this.emitEvents(session, events),
-      },
-      this.operationStore,
-      gate,
-    );
-  }
-
-  /** EPIC-P97 T97.3: the refusal for a text containing a secret; null when it may pass. */
+  operation(id: string): PendingOperation | undefined { return this.flow.operation(id); }
   secretHold(input: unknown): GeheimnisGehalten | null {
-    // state() re-reads a changed file first, so a value entered just now is known.
     return this.accessFile ? this.collaborators.access.secretHold(this.accessFile.state().path, input) : null;
   }
-
-  /**
-   * T97.5: the first prompt of a session in this hub run also names the stored
-   * accesses. Slash commands and loops get their text unchanged.
-   */
-  protected withAccessHint(session: LiveSession, typed: string, delivered: string): string {
+  withAccessHint(session: LiveSession, typed: string, delivered: string): string {
     if (!this.accessFile || !this.accessCommand || session.accessHinted || isLoopAdapter(session.record.adapter)) return delivered;
     if (!typed.trim() || typed.trimStart().startsWith("/")) return delivered;
     const hint = this.collaborators.access.accessHint(this.accessFile.state(), this.accessCommand);
@@ -609,564 +239,71 @@ export abstract class SessionRuntime {
     session.accessHinted = true;
     return `${delivered}\n\n${hint}`;
   }
-
-  private noteArtifactSignal(session: LiveSession, event: NormalizedEvent): void {
-    this.artifactsUC.noteArtifactSignal(session, event);
+  async saveArtifact(sessionId: string, path: string, actor?: string) { return this.artifactsUC.saveArtifact(sessionId, path, actor); }
+  appendCold(record: SessionRecord, kind: string, payload: Record<string, unknown>): Promise<void> {
+    return this.emitUC.appendCold(record, kind, payload);
   }
-
-  private async collectArtifactsAfterTurn(session: LiveSession): Promise<void> {
-    await this.artifactsUC.collectArtifactsAfterTurn(session);
-  }
-
-  async saveArtifact(sessionId: string, path: string, actor?: string): Promise<Ack & { attachmentId?: string }> {
-    return this.artifactsUC.saveArtifact(sessionId, path, actor);
-  }
-
-  /** Journal-Eintrag einer Session ohne laufenden Prozess — kein zweiter Schreiber, die Seq kommt vom Datensatz. */
-  private async appendCold(record: SessionRecord, kind: string, payload: Record<string, unknown>): Promise<void> {
-    const event: NormalizedEvent = { seq: record.lastSeq + 1, ts: new Date().toISOString(), sessionId: record.id, type: "system", summary: kind, payload: { kind, ...payload }, blobRef: null };
-    await this.store.append(record.id, [event]);
-    record.lastSeq = event.seq;
-    record.updatedAt = event.ts;
-    this.persist(record);
-  }
-
-  /** T7.4: see ApprovalFlow.requestAgentAction. */
-  requestAgentAction(kind: AgentActionKind, sessionId: string | null, payload: Record<string, unknown>, actor: string): Promise<Ack & { approvalId?: string }> {
+  requestAgentAction(kind: AgentActionKind, sessionId: string | null, payload: Record<string, unknown>, actor: string) {
     return this.flow.requestAgentAction(kind, sessionId, payload, actor);
   }
-
-  /** T7.4: runs what an approval released (any operation kind). */
-  applyApproved(approvalId: string, decidedByLabel?: string): Promise<Ack> {
-    return this.flow.applyApproved(approvalId, decidedByLabel);
+  applyApproved(approvalId: string, decidedByLabel?: string): Promise<Ack> { return this.flow.applyApproved(approvalId, decidedByLabel); }
+  requestToolPermission(sessionId: string, req: ToolPermissionRequest) {
+    return this.tools ? this.tools.request(sessionId, req) : Promise.resolve({ ok: false as const, detail: "tool permissions not enabled" });
   }
-
-  /** T7.2: see ToolPermissions. */
-  requestToolPermission(sessionId: string, req: ToolPermissionRequest): Promise<{ ok: true; id: string } | { ok: false; detail: string }> {
-    return this.tools ? this.tools.request(sessionId, req) : Promise.resolve({ ok: false, detail: "tool permissions not enabled" });
-  }
-
-  answerToolQuestion(id: string, answers: Record<string, string>): boolean {
-    return this.tools?.answerQuestion(id, answers) ?? false;
-  }
-
+  answerToolQuestion(id: string, answers: Record<string, string>): boolean { return this.tools?.answerQuestion(id, answers) ?? false; }
   pollToolPermission(sessionId: string, id: string): Promise<ToolPermissionPoll | undefined> {
     return this.tools ? this.tools.poll(sessionId, id) : Promise.resolve(undefined);
   }
-
-  /** T2.7: see BudgetGuard. */
   applyBudgetTopUp(sessionId: string, newBudgetUsd: number, actor?: string): Promise<Ack> {
     return this.budget.applyBudgetTopUp(sessionId, newBudgetUsd, actor);
   }
-
-  async tail(sessionId: string, afterSeq: number, limit?: number): Promise<NormalizedEvent[]> {
-    return this.queries.tail(sessionId, afterSeq, limit);
-  }
-
-  async sessionOrigin(record: SessionRecord): Promise<string | null> {
-    return this.metricsUC.sessionOrigin(record);
-  }
-
-  /**
-   * ADR-0084: Token-Bilanz der Session — „erzeugt“ und „verarbeitet“ getrennt.
-   * Abgeleitet und seitenweise gezählt (kein neuer Zustand, K7): große Sessions
-   * landen nie komplett im Speicher.
-   */
+  async tail(sessionId: string, afterSeq: number, limit?: number) { return this.queries.tail(sessionId, afterSeq, limit); }
+  async sessionOrigin(record: SessionRecord) { return this.metricsUC.sessionOrigin(record); }
   async tokenTotals(sessionId: string, pageSize = 1000): Promise<SessionTokenTotals & { lastSeq: number }> {
     return this.queries.tokenTotals(sessionId, pageSize);
   }
-
-  async readBlob(sessionId: string, hash: string): Promise<Buffer> {
-    return this.queries.readBlob(sessionId, hash);
-  }
-
-  /** EPIC-P40 (ADR-0064 §5): Orchestrierungs-Ergebnisse > 4 KB als Blob (K5) — gleiche Ablage wie ctx.blob. */
+  async readBlob(sessionId: string, hash: string): Promise<Buffer> { return this.queries.readBlob(sessionId, hash); }
   async writeBlobRef(sessionId: string, data: string | Uint8Array): Promise<string> {
     return this.queries.writeBlobRef(sessionId, data);
   }
-
-  /**
-   * K7 crash recovery: restore every persisted session.
-   * Identical status/event-count after `kill -9`, restore < 3 s.
-   */
-  /**
-   * EPIC-P21 T21.2: the proposal for handing a session to another provider — the text the next one
-   * starts from, and why (the provider.error of the current turn, if there is one).
-   */
-  async handoverDraft(sessionId: string): Promise<{ prompt: string; adapter: string; model: string | null; reason: { category: string; title: string; detail: string } | null }> {
-    const record = this.live.get(sessionId)?.record ?? this.list().find((r) => r.id === sessionId);
-    if (!record) throw new Error("unknown session");
-    const events = await this.store.replay(sessionId);
-    const reason = currentProviderFailureFromEvents(events);
-    return { prompt: buildHandoverPrompt(events, { adapter: record.adapter, model: record.model, ...(reason ? { reason } : {}) }), adapter: record.adapter, model: record.model, reason };
+  async handoverDraft(sessionId: string) { return this.handoverUC.draft(sessionId); }
+  async handover(sessionId: string, input: { adapter: string; model?: string | undefined; prompt: string }, actor?: string, options: { allowSecrets?: boolean } = {}) {
+    return this.handoverUC.execute(sessionId, input, actor, options);
   }
-
-  /** Starts a new session at another adapter/model with the (edited) handover text; both sides record the link. */
-  async handover(sessionId: string, input: { adapter: string; model?: string | undefined; prompt: string }, actor?: string, options: { allowSecrets?: boolean } = {}): Promise<SessionRecord> {
-    const held = options.allowSecrets ? null : this.secretHold(input.prompt);
-    if (held) throw held;
-    const source = this.live.get(sessionId)?.record ?? this.list().find((r) => r.id === sessionId);
-    if (!source) throw new Error("unknown session");
-    if (input.prompt.length === 0 || input.prompt.length > HANDOVER_PROMPT_MAX) throw new Error(`handover prompt must be 1–${HANDOVER_PROMPT_MAX} characters`);
-    const oldTitle = source.focus?.text ?? source.title;
-    const firstLine = input.prompt.trimStart().split("\n", 1)[0]!;
-    const proposed = firstLine.startsWith("Übergabe: Diese Arbeit lief bisher") ? null : sessionTitle(firstLine);
-    const words = (value: string) => new Set(value.toLowerCase().match(/[\p{L}\d]+/gu) ?? []);
-    const previous = words(oldTitle ?? "");
-    const next = [...words(proposed ?? "")];
-    const changed = proposed && next.length > 0 && next.filter((word) => previous.has(word)).length / next.length < 0.5;
-    // ADR-0133: ein Dark-Lauf endet VOR der Übernahme — nie arbeiten beide im selben Checkout.
-    const sourceLive = this.live.get(sessionId);
-    const ends = sourceLive !== undefined && (await (sourceLive.adapter as ResumableAdapter).endsOnHandover?.(sessionId)) === true;
-    if (ends && sourceLive.record.status !== "stopped") await this.stop(sessionId, actor);
-    const created = await this.create({ adapter: input.adapter, project: source.project, prompt: input.prompt, ...(input.model ? { model: input.model } : {}) }, actor, {
-      allowSecrets: true,
-      naming: {
-        originIntent: await this.sessionOrigin(source) ?? originFromPrompt(source.title ?? ""),
-        title: oldTitle,
-        focus: changed ? { text: proposed, source: "handoff", setAt: new Date().toISOString() } : source.focus ?? null,
-        handoverFrom: source.id,
-      },
-    });
-    const from = this.live.get(sessionId);
-    const to = this.live.get(created.id);
-    if (from) await this.emitEvents(from, [{ type: "system", summary: `Übergeben an ${created.adapter}${created.model ? ` (${created.model})` : ""}`, payload: { kind: "session.handover_out", toSessionId: created.id, adapter: created.adapter, model: created.model } }]);
-    if (to) await this.emitEvents(to, [{ type: "system", summary: `Übernommen von ${source.adapter}${source.model ? ` (${source.model})` : ""}`, payload: { kind: "session.handover_in", fromSessionId: sessionId, adapter: source.adapter, model: source.model } }]);
-    // 2026-11-12 (Nutzeranforderung an ADR-0039): die Quelle pausiert sauber —
-    // sie läuft nicht weiter und kostet nicht doppelt, während die Arbeit im
-    // Ziel weiterläuft. parkFor fail-closed: ein freilaufender Adapterprozess
-    // bekommt das echte Park-Signal (T2.7/ADR-0008), nicht nur ein neues Label.
-    if (!ends && from && from.record.status !== "parked" && from.record.status !== "stopped") await this.parkFor(from, "manual", actor);
-    return created;
-  }
-
-  /** Rebuilds one session's turn measurements from its event stream (idempotent). */
-  private async recordTurnMetrics(sessionId: string): Promise<void> {
-    await this.queries.recordTurnMetrics(sessionId);
-  }
-
-  /** K7 recovery path for turn measurements: sessions without rows are rebuilt from JSONL, one at a time. */
-  async backfillTurnMetrics(): Promise<number> {
-    return this.queries.backfillTurnMetrics();
-  }
-
-  /** Typical duration of a turn for this session's adapter/model — null for an unknown session. */
-  runEstimate(sessionId: string): RunEstimate | null {
-    return this.queries.runEstimate(sessionId);
-  }
-
-  turnMetrics(sessionId: string): TurnMetric[] {
-    return this.queries.turnMetrics(sessionId);
-  }
-
-  turnMetricsSummary(): TurnZusammenfassung[] {
-    return this.queries.turnMetricsSummary();
-  }
-
-  evaluation(sessionId: string): Promise<EvalResult | null> {
-    return this.metricsUC.evaluation(sessionId);
-  }
-
-  async listEvaluations(): Promise<EvalResult[]> {
-    return this.metricsUC.listEvaluations();
-  }
-
+  async backfillTurnMetrics(): Promise<number> { return this.queries.backfillTurnMetrics(); }
+  runEstimate(sessionId: string): RunEstimate | null { return this.queries.runEstimate(sessionId); }
+  turnMetrics(sessionId: string): TurnMetric[] { return this.queries.turnMetrics(sessionId); }
+  turnMetricsSummary(): TurnZusammenfassung[] { return this.queries.turnMetricsSummary(); }
+  evaluation(sessionId: string): Promise<EvalResult | null> { return this.metricsUC.evaluation(sessionId); }
+  async listEvaluations(): Promise<EvalResult[]> { return this.metricsUC.listEvaluations(); }
   async recordEvaluation(sessionId: string, input: EvalRunInput): Promise<EvalResult> {
     return this.metricsUC.recordEvaluation(sessionId, input);
   }
-
-  protected makeContext(session: LiveSession): AdapterContext {
-    if (this.injectedMakeContext) return this.injectedMakeContext(session);
-    return this.defaultMakeContext(session);
+  makeContext(session: LiveSession): AdapterContext { return this.turnUC.makeContext(session); }
+  defaultMakeContext(session: LiveSession): AdapterContext { return this.turnUC.defaultMakeContext(session); }
+  emitEvents(session: LiveSession, emitted: EmittedEvent[]): Promise<void> { return this.emitUC.emitEvents(session, emitted); }
+  healWaitingApproval(session: LiveSession, afterRestart: boolean): Promise<void> {
+    return this.emitUC.healWaitingApproval(session, afterRestart);
   }
-
-  /** Default AdapterContext — Composition kann makeContext injizieren (T106.64). */
-  protected defaultMakeContext(session: LiveSession): AdapterContext {
-    return createDefaultAdapterContext({
-      session,
-      logger: this.logger,
-      store: this.store,
-      runner: this.runner,
-      tools: this.tools,
-      automaticCompaction: this.automaticCompaction,
-      shuttingDown: () => this.shuttingDown,
-      persist: (record) => this.persist(record),
-      emitEvents: (s, events) => this.emitEvents(s, events),
-      handleEmitFailure: (s, event, err) => this.handleEmitFailure(s, event, err),
-      publishFrame: (s, frame) => this.publishFrame(s, frame),
-      trackPersistentWorker: (s, proc, signal) => this.trackPersistentWorker(s, proc, signal),
-      trackTurn: (s, proc) => this.trackTurn(s, proc),
-      queueLifecycle: (s, signal, work) => this.queueLifecycle(s, signal, work),
-      adapterTurn: (s, state) => this.adapterTurn(s, state),
-      recordActivity: (s, activity, source) => this.activityTracker.record(s, activity, source),
-      emitSystem: (s, kind, payload) => this.emitSystem(s, kind, payload),
-      interruptSession: (s, reason) => this.interruption.interrupt(s, reason),
-      awaitToolPermission: (s, req, signal) => this.awaitToolPermission(s, req, signal),
-    });
+  async requestFocusTitle(sessionId: string): Promise<string | null> { return this.titlesUC.requestFocusTitle(sessionId); }
+  emitMainSyncBaseEvent(session: LiveSession, base: WorktreeBasis): Promise<void> {
+    return this.emitUC.emitMainSyncBaseEvent(session, base);
   }
-
-  /**
-   * AI-P0-5 / BUG-0003 follow-up: a failed store.append() used to be a bare
-   * console.error plus a raw `session.record.status = "error"` mutation —
-   * never persisted, never visible in the event stream, and the seq that
-   * emitEvents() had already assigned was gone for good either way. That's
-   * exactly the silent drop AGENTS.md rule 6 ("Fail loud") exists to rule
-   * out. This makes the failure visible on both channels a subscriber or
-   * API client can actually observe:
-   *   - status: a real setStatus() call (validated transition, persisted
-   *     to SQLite, snapshot saved) instead of an in-memory-only mutation.
-   *   - stream: a best-effort follow-up "error" event. Most append
-   *     failures are one-off (e.g. a transient EventStore race), so a
-   *     second attempt usually lands; if it doesn't, that failure is
-   *     logged too and swallowed rather than looping.
-   */
-  private async handleEmitFailure(session: LiveSession, failedEvent: EmittedEvent, err: unknown): Promise<void> {
-    const message = err instanceof Error ? err.message : String(err);
-    this.logger.error("event append failed", { sessionId: session.record.id, err: message });
-
-    try {
-      await this.setStatus(session, "error");
-    } catch (statusErr) {
-      // Late emission after shutdown/cleanup (session already "stopped",
-      // no transition to "error" allowed) must never crash the daemon.
-      this.logger.error("could not persist error status", {
-        sessionId: session.record.id,
-        err: statusErr instanceof Error ? statusErr.message : String(statusErr),
-      });
-    }
-
-    try {
-      await this.emitEvents(session, [
-        {
-          type: "error",
-          summary: `event append failed: ${message.slice(0, 150)}`,
-          payload: { originalType: failedEvent.type, reason: message },
-        },
-      ]);
-    } catch (retryErr) {
-      this.logger.error("could not surface append failure as an event", {
-        sessionId: session.record.id,
-        err: retryErr instanceof Error ? retryErr.message : String(retryErr),
-      });
-    }
+  emitSystem(session: LiveSession, kind: string, payload: Record<string, unknown>): Promise<void> {
+    return this.emitUC.emitSystem(session, kind, payload);
   }
-
-  protected async emitEvents(session: LiveSession, emitted: EmittedEvent[]): Promise<void> {
-    // BUG-0320: redact before anything is derived from the event (card text, title, notification).
-    // EPIC-P97: looks at the events as they came in — a stored copy is already redacted.
-    const noticed = this.accessNotices ? [...emitted, ...this.accessNotices.for(session.record.id, emitted)] : emitted;
-    const events: NormalizedEvent[] = noticed.map((e) => this.redactEvent({
-      seq: ++session.record.lastSeq,
-      ts: e.ts ?? new Date().toISOString(),
-      sessionId: session.record.id,
-      type: e.type,
-      summary: e.summary.slice(0, 200),
-      payload: e.payload ?? {},
-      blobRef: e.blobRef ?? null,
-      ...(e.tokensEst !== undefined ? { tokensEst: e.tokensEst } : {}),
-      ...(e.costUsd !== undefined ? { costUsd: e.costUsd } : {}),
-      ...(e.tokensSource !== undefined ? { tokensSource: e.tokensSource } : {}),
-      ...(e.costSource !== undefined ? { costSource: e.costSource } : {}),
-      ...(e.usageQuota !== undefined ? { usageQuota: e.usageQuota } : {}),
-    } satisfies NormalizedEvent));
-    // ADR-0003: costUsd is per-event, not cumulative — the hub sums it.
-    let sawCost = false;
-    for (const e of events) {
-      if (e.costUsd !== undefined) {
-        session.record.costUsd += e.costUsd;
-        sawCost = true;
-      }
-      // ADR-0006: same per-event/summed pattern as costUsd, applied to the
-      // tokensEst field that already existed on the event contract but was
-      // never aggregated onto the session record.
-      if (e.tokensEst !== undefined) session.record.tokensEst += e.tokensEst;
-      // T7.7: per-turn evidence — "no number" stays visibly unknown.
-      session.record.metrics = metricsState(countMetrics((session.record.metrics as SessionMetricsState).counters, e));
-      // T8.1: the card shows what happened last, in words.
-      const act = activityOf(e);
-      if (act) session.record.lastActivity = act;
-      // EPIC-P92: Signale des laufenden Zugs für die Ergebnis-Suche am Zugende.
-      if (this.artifacts) this.noteArtifactSignal(session, e);
-      const native = (e.payload as { nativeSessionId?: unknown }).nativeSessionId;
-      if (typeof native === "string" && native.length > 0) session.record.nativeSessionId = native;
-      // ADR-0004: usageQuota is account-level, NEVER summed and NEVER
-      // written onto SessionRecord — only the latest snapshot per adapter
-      // id, overwriting regardless of which session observed it (it's the
-      // same account state either way).
-      if (e.usageQuota !== undefined) {
-        this.usageByAdapter.set(session.record.adapter, {
-          quota: e.usageQuota,
-          observedAt: new Date().toISOString(),
-        });
-      }
-    }
-    session.record.updatedAt = new Date().toISOString();
-    const enforced = await this.store.append(session.record.id, events);
-    this.metrics?.inc("events_appended", enforced.length);
-    this.persist(session.record);
-    for (const sub of session.subscribers) {
-      try {
-        sub(enforced);
-      } catch {
-        // a slow/broken subscriber never blocks the stream
-      }
-    }
-    this.recordNotifications(session, enforced);
-    // EPIC-P21 T21.3: a finished turn becomes a measurement (derived from the stream, K7).
-    if (enforced.some((e) => e.type === "system" && (e.payload as { kind?: unknown }).kind === "session.turn_end")) {
-      void this.recordTurnMetrics(session.record.id).catch((err) => this.logger.warn("turn metrics not recorded", { sessionId: session.record.id, err: err instanceof Error ? err.message : String(err) }));
-      // EPIC-P92 (ADR-0130): nach dem Zugende suchen — das Zugende selbst wartet nicht darauf.
-      if (this.artifacts) void this.collectArtifactsAfterTurn(session).catch((err) => this.logger.warn("artifacts not collected", { sessionId: session.record.id, err: err instanceof Error ? err.message : String(err) }));
-    }
-    this.maybeTitleWithModel(session, enforced);
-    // BUG-0048: the provider moved on — "Freigabe nötig" without an open request is stale.
-    if (session.record.status === "waiting_approval" && enforced.some((e) => ["assistant", "tool_use", "tool_result", "thinking"].includes(e.type))) {
-      void this.healWaitingApproval(session, false).catch((err) => this.logger.warn("waiting_approval heal failed", { sessionId: session.record.id, err: err instanceof Error ? err.message : String(err) }));
-    }
-    // T2.7: after this event's own subscriber notification, not before —
-    // checkBudget/checkDailyCap recurse back into this method for their
-    // own park/warning events, which must reach subscribers in their real
-    // temporal order (the event that crossed the threshold, then the park
-    // that followed), not the other way around. Safe against runaway
-    // recursion: a just-parked session is terminal and neither check
-    // re-fires for it.
-    if (sawCost) {
-      await this.budget.check(session);
-      await this.budget.checkDailyCap();
-    }
-  }
-
-  /**
-   * BUG-0048: "waiting_approval" is only true while a tool request is open. A hub restart in the
-   * middle of one (the bridge's answer never arrived) or a request that timed out meanwhile left
-   * it standing — the overview then showed "Braucht dich" with nothing to decide.
-   */
-  protected async healWaitingApproval(session: LiveSession, afterRestart: boolean): Promise<void> {
-    if (session.record.status !== "waiting_approval") return;
-    if (this.operationStore.list(["pending"], session.record.id).some((o) => o.kind === "tool.permission")) return;
-    // EPIC-P29: Warten auf eine Manifest-Freigabe ist echtes Warten — kein
-    // Tool-Rest, der "geheilt" werden dürfte. Abgelehnt/abgelaufen wird
-    // laut fehlerhaft; entschieden (approved) gehört der Operation.
-    const wsApproval = (this.workspaceApprovals ?? this.approvals)?.list().find((a) => a.sessionId === session.record.id && a.action === "workspace.setup");
-    if (wsApproval) {
-      if (wsApproval.status === "pending") return;
-      if (wsApproval.status === "rejected" || wsApproval.status === "timed_out") {
-        await this.failWorkspace(session, session.workspace?.manifestHash ?? null, session.workspace?.baseSha ?? session.record.worktreeSha ?? "", {
-          step: "approval",
-          kind: "unknown",
-          detail: `Manifest-Freigabe ${wsApproval.status === "rejected" ? "abgelehnt" : "abgelaufen"}`,
-          logBlobRef: null,
-        });
-      }
-      return;
-    }
-    // After a restart no turn is known to be running unless the worker was adopted.
-    const idle = afterRestart && (session.adopted === false || !session.handle);
-    await this.setStatus(session, idle ? "idle" : "working");
-  }
-
-  protected async requestFocusTitle(sessionId: string): Promise<string | null> {
-    return this.titlesUC.requestFocusTitle(sessionId);
-  }
-
-  private maybeTitleWithModel(session: LiveSession, events: readonly NormalizedEvent[]): void {
-    this.titlesUC.maybeTitleWithModel(session, events);
-  }
-
-  /**
-   * EPIC-P67 / ADR-0088 Stufe 1: die Basiswahl sichtbar machen. Skip/Fetch-
-   * Fehler werden als Event laut benannt (Regel 6, K10) — ein Erfolg auf
-   * `origin/<Hauptbranch>` braucht keins: die Basis-SHA steht im Record
-   * (`worktreeSha`) und belegt sie. `off` ist Nutzerauswahl, kein Defekt.
-   */
-  protected async emitMainSyncBaseEvent(session: LiveSession, base: WorktreeBasis): Promise<void> {
-    if (base.source === "origin" || base.reason === "off") return;
-    // BUG-0260: „Projekt hat kein Haupt-Fern“ ist eine Konfigurationslage, kein
-    // Defekt — wie `off` und `not-main-branch` als Skip benannt. Sonst steht in
-    // der Sessions-Akte jedes Projekt ohne Fern als Fehler da.
-    if (base.reason === "not-main-branch" || base.reason === "no-remote") {
-      await this.emitSystem(session, "workspace.main_sync_skipped", { reason: base.reason, ...(base.detail ? { detail: base.detail } : {}) });
-      return;
-    }
-    await this.emitSystem(session, "workspace.main_sync_failed", {
-      reason: base.fetchReason,
-      ...(base.detail ? { detail: base.detail } : {}),
-    });
-  }
-
-  protected async emitSystem(session: LiveSession, kind: string, payload: Record<string, unknown>): Promise<void> {
-    await this.emitEvents(session, [
-      { type: "system", summary: kind === "session.interrupted" ? `${kind}: ${String(payload.reason)}` : kind, payload: { kind, ...payload } },
-    ]);
-    await this.store.saveSnapshot(session.record.id, this.snapshotOf(session));
-  }
-
-  private snapshotOf(session: LiveSession): SessionSnapshot {
-    return {
-      sessionId: session.record.id,
-      status: session.record.status,
-      lastSeq: session.record.lastSeq,
-      adapterVersion: session.record.adapterVersion,
-      savedAt: new Date().toISOString(),
-      controlMode: session.record.controlMode,
-      nativeSessionId: session.record.nativeSessionId,
-      resumeVersion: session.record.resumeVersion,
-      inputRevision: session.record.inputRevision,
-      openActivities: [...session.activities.values()],
-      originIntent: session.record.originIntent,
-      focus: session.record.focus,
-      handoverFrom: session.record.handoverFrom,
-    };
-  }
-
-  /**
-   * T5.4 / ADR-0013: every CLI adapter runs one worker process per turn, and
-   * every worker is spawned through this context. A new worker makes the
-   * session `working`; the last one exiting cleanly makes it `idle` (between
-   * turns). A failed exit leaves the status to the adapter/heartbeat path.
-   */
-  /** ADR-0013 Nachtrag: turns reported by an adapter with a persistent worker. */
-  private async adapterTurn(session: LiveSession, state: "working" | "idle"): Promise<void> {
-    if (state === "working") {
-      session.mainTurnIdle = false;
-      await this.emitSystem(session, "session.main_turn_start", {});
-      if (session.record.status === "idle" || session.record.status === "error") await this.setStatus(session, "working");
-      return;
-    }
-    // ADR-0076: das Hauptzugende wird zuerst journalisiert — turnActive und
-    // promptloses Resume richten sich nach ihm, auch wenn Arbeit offen bleibt.
-    if (!session.mainTurnIdle) {
-      session.mainTurnIdle = true;
-      await this.emitSystem(session, "session.main_turn_end", {});
-    }
-    await this.dropOrphanedTools(session);
-    // ADR-0074 (BUG-0155): Zugende ≠ Arbeitsende — offene Aktivitäten halten
-    // die Session ehrlich auf working; statt turn_end steht die Ausnahme im Strom.
-    if (session.activities.size > 0) {
-      await this.emitSystem(session, "session.activity_pending", { open: [...session.activities.values()].map((a) => a.label) });
-      if (this.canDrain(session)) this.scheduleDrain(session.record.id);
-      return;
-    }
-    if (session.record.status !== "working") return;
-    if (session.turnFailed) {
-      await this.interruption.interrupt(session, "adapter_down");
-      return;
-    }
-    await this.setStatus(session, "idle");
-    await this.emitSystem(session, "session.turn_end", { code: 0 });
-  }
-
-  /** BUG-0209: Ein Werkzeugaufruf gehört zu einem Zug. Steht er nach dem Hauptzugende
-   * noch offen im Register, hat sein terminales Update nie den Hub erreicht (abgebrochener
-   * oder verlorener Aufruf) — ohne dieses Schließen blieb die Session für immer `working`.
-   * Subagenten (`task:`/`agent:`) und externe Jobs dürfen den Zug überleben und bleiben. */
-  protected async dropOrphanedTools(session: LiveSession): Promise<void> {
-    for (const [id, work] of [...session.activities]) {
-      if (work.source !== "provider" || !id.startsWith("tool:")) continue;
-      session.activities.delete(id);
-      await this.emitSystem(session, "session.activity_end", { id, code: 0, orphaned: true });
-    }
-  }
-
-  private queueLifecycle(session: LiveSession, signal: AbortSignal, work: () => Promise<unknown>): void {
-    session.lifecycle = (session.lifecycle ?? Promise.resolve()).then(async () => {
-      if (!signal.aborted && !this.shuttingDown) await work();
-    }).catch(err => this.handleEmitFailure(session, { type: "error", summary: "Session-Lebenszyklus fehlgeschlagen", payload: { kind: "session.lifecycle_failed" } }, err));
-  }
-
+  dropOrphanedTools(session: LiveSession): Promise<void> { return this.turnUC.dropOrphanedTools(session); }
   activity(sessionId: string, activity: ActivityReport): Promise<Ack> {
-    return this.steerUC.activity(sessionId, activity);
+    return this.turnUC.activity(sessionId, activity);
   }
-
-  /** ADR-0074 (BUG-0155): extern registrierte Aktivität (Job, Subagent,
-   * Watcher). Explizit — der Hub rät nie aus Assistant-Text oder Prozessen. */
-  registerActivity(sessionId: string, label: string, source = "external"): Promise<{ id: string } | null> {
-    return this.steerUC.registerActivity(sessionId, label, source);
+  registerActivity(sessionId: string, label: string, source = "external") {
+    return this.turnUC.registerActivity(sessionId, label, source);
   }
-
-  /** ADR-0074: Ende einer Aktivität. Die letzte beendete Aktivität einer
-   * arbeitenden Session ohne Zug-Prozesse schließt den Lauf (idle + turn_end). */
   endActivity(sessionId: string, id: string, code = 0): Promise<boolean> {
-    return this.steerUC.endActivity(sessionId, id, code);
+    return this.turnUC.endActivity(sessionId, id, code);
   }
-
-  /** T7.2: an in-process adapter waits for the phone's decision. */
-  private async awaitToolPermission(session: LiveSession, req: ToolPermissionRequest, signal: AbortSignal): Promise<ToolPermissionAnswer> {
-    const tools = this.tools!;
-    const asked = await tools.request(session.record.id, req);
-    if (!asked.ok) return { behavior: "deny", message: `Freigabe nicht möglich (${asked.detail}) — nicht ausgeführt.` };
-    for (;;) {
-      if (signal.aborted) return { behavior: "deny", message: "Session beendet — nicht ausgeführt." };
-      const poll = await tools.poll(session.record.id, asked.id);
-      if (!poll) return { behavior: "deny", message: "Anfrage nicht mehr bekannt — nicht ausgeführt." };
-      if (poll.state === "answered") return poll.answer;
-      await new Promise((r) => setTimeout(r, 400));
-    }
-  }
-
-  private async trackTurn(session: LiveSession, proc: WorkerProcess): Promise<void> {
-    session.activeWorkers = (session.activeWorkers ?? 0) + 1;
-    session.workerExitPending = false;
-    if (session.record.status === "idle" || session.record.status === "error") await this.setStatus(session, "working");
-    const signal = session.abort.signal;
-    const parkGeneration = session.parkGeneration ?? 0;
-    proc.onExit((code) => {
-      if (signal.aborted) return;
-      session.activeWorkers = Math.max(0, (session.activeWorkers ?? 1) - 1);
-      if ((session.activeWorkers ?? 0) === 0) session.workerExitPending = true;
-      if (parkGeneration !== (session.parkGeneration ?? 0)) return;
-      if (code !== 0) {
-        this.scheduleInterruption(session, signal);
-        return;
-      }
-      setTimeout(() => {
-        if (signal.aborted || this.shuttingDown || (session.activeWorkers ?? 0) > 0 || session.record.status !== "working") return;
-        if ([...session.activities.values()].some(work => work.source !== "external")) {
-          void this.interruption.interrupt(session, "worker_exit");
-          return;
-        }
-        void this.adapterTurn(session, "idle")
-          .catch((err) => this.logger.warn("turn end not recorded", { sessionId: session.record.id, err: String(err) }));
-      }, TURN_END_SETTLE_MS).unref();
-    });
-  }
-
-  private trackPersistentWorker(session: LiveSession, proc: WorkerProcess, signal: AbortSignal): void {
-    proc.onExit(() => this.steerUC.scheduleInterruption(session, signal));
-  }
-
-  private scheduleInterruption(session: LiveSession, signal: AbortSignal): void {
-    this.steerUC.scheduleInterruption(session, signal);
-  }
-
-  protected async setStatus(session: LiveSession, status: SessionStatus): Promise<void> {
-    const allowed = VALID_TRANSITIONS[session.record.status] ?? [];
-    if (!allowed.includes(status) && session.record.status !== status) {
-      throw new Error(
-        `illegal session transition ${session.record.status} → ${status} (${session.record.id})`,
-      );
-    }
-    // BUG-0272 (ADR-0116): der Zug hält den Modell-Endpoint. Sobald die Session
-    // nicht mehr arbeitet, gibt sie ihn zurück — der Lease der Pforte hält ihren
-    // KV-Cache trotzdem warm, damit der nächste Zug derselben Sitzung nicht von
-    // vorn vorbehandeln muss.
-    if (status !== "working" && status !== "starting") this.gebeInferenzFrei(session);
-    session.record.status = status;
-    session.record.updatedAt = new Date().toISOString();
-    this.persist(session.record);
-    await this.store.saveSnapshot(session.record.id, this.snapshotOf(session));
-    if (status === "idle") this.scheduleDrain(session.record.id);
-  }
-
-  protected persist(record: SessionRecord): void {
-    this.repo.persist(record);
-  }
-
-  protected hasSeenInput(sessionId: string, inputId: string): boolean {
-    return this.steerUC.hasSeenInput(sessionId, inputId);
-  }
-
-  protected commitSteerMeta(session: LiveSession, meta: SteerMeta | undefined): void {
-    this.steerUC.commitSteerMeta(session, meta);
-  }
+  setStatus(session: LiveSession, status: SessionStatus): Promise<void> { return this.emitUC.setStatus(session, status); }
+  persist(record: SessionRecord): void { this.emitUC.persist(record); }
+  hasSeenInput(sessionId: string, inputId: string): boolean { return this.steerUC.hasSeenInput(sessionId, inputId); }
+  commitSteerMeta(session: LiveSession, meta: SteerMeta | undefined): void { this.steerUC.commitSteerMeta(session, meta); }
 }

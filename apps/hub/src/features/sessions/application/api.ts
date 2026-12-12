@@ -1,4 +1,8 @@
 /**
- * EPIC-P106 T106.64 — öffentliche API-Typen der Sessions-Fläche.
+ * EPIC-P112 T112.52 — öffentliche Sessions-API als Objekt (kein extends).
  */
-export type { SessionsService as SessionsApi } from "./sessions-service.ts";
+export {
+  createSessionsService,
+  SessionsService,
+  type SessionsService as SessionsApi,
+} from "./sessions-service.ts";

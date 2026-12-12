@@ -201,4 +201,5 @@ export class SessionArchive {
       this.deps.db.prepare(`DELETE FROM ${table} WHERE session_id = ?`).run(sessionId);
     }
   }
+
 }

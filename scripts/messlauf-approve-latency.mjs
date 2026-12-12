@@ -31,6 +31,7 @@ import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
+import { sessionIoPorts } from "../apps/hub/src/composition/session-io-ports.ts";
 import { SqliteSessionRepository } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
 import { createSessionQueue } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-queue.ts";
 import { redactEvent } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
@@ -69,7 +70,7 @@ const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { autoStopAfterEvents: 0 });
 const approvals = createApprovalService(db, 120_000);
 const operations = createOperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
-const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, queue: createSessionQueue(db), redactEvent, repo: new SqliteSessionRepository(db), events: store, adapters: registry, workers: new ProcessRunner() });
+const sessions = new SessionManager({ ...sessionIoPorts(store.directory()), collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, queue: createSessionQueue(db), redactEvent, repo: new SqliteSessionRepository(db), events: store, adapters: registry, workers: new ProcessRunner() });
 const { wireIdentity, wireWebAuthn } = await import(join(repoRoot, "apps/hub/src/composition/identity.ts"));
 const identity = wireIdentity(db);
 const tokens = identity.tokens;

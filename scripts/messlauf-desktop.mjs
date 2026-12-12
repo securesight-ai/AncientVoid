@@ -26,6 +26,7 @@ import { bindSessionsFeature } from "../apps/hub/src/composition/sessions.ts";
 import { Companion, SwayBackend, WtypeInput, atspiRole, exec } from "../apps/companion/src/companion.ts";
 import { sendControl, serveControl } from "../apps/companion/src/control.ts";
 import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
+import { sessionIoPorts } from "../apps/hub/src/composition/session-io-ports.ts";
 import { SqliteSessionRepository } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
 import { createSessionQueue } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-queue.ts";
 import { redactEvent } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
@@ -128,7 +129,7 @@ const tokens = wireIdentity(db).tokens;
 const registry = new AdapterRegistry();
 const events = new EventStore(join(dir, ".data"));
 // BUG-0361: die Bindung (eine OperationStore pro Lauf) kommt von außen.
-const sessions = new SessionManager({ collaborators: createSessionCollaborators({ db: db, events: events, operations: createOperationStore(db) }),
+const sessions = new SessionManager({ ...sessionIoPorts(events.directory()), collaborators: createSessionCollaborators({ db: db, events: events, operations: createOperationStore(db) }),
                                       db: db,
                                       queue: createSessionQueue(db), redactEvent, repo: new SqliteSessionRepository(db),
                                       events: events,

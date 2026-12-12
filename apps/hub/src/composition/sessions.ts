@@ -1,8 +1,4 @@
-/**
- * EPIC-P101 T101.19 / T101.21 / T101.22 — Composition-Bindung für sessions (ADR-0146 §3.8).
- * Hier und nur hier: Ports → SessionsService; Feature-Presentation; Freigabe-Rückweg;
- * SessionContext/SessionAuth für andere Features (E2 shared/session).
- */
+/** EPIC-P101 T101.19–22 — Composition für sessions (ADR-0146 §3.8): Ports → API. */
 import type { AttachmentApi } from "../features/attachments/application/api.ts";
 import { fileURLToPath } from "node:url";
 import { createSessionCollaborators } from "./session-collaborators.ts";
@@ -17,6 +13,7 @@ import type {
 } from "@ancientvoid/contracts";
 import type { HubDatabase } from "./db.ts";
 import { redactEvent } from "../features/sessions/infrastructure/eventstore.ts";
+import { sessionIoPorts } from "./session-io-ports.ts";
 import { SessionsService } from "../features/sessions/application/sessions-service.ts";
 import type { SessionsObservability, SessionsOptions } from "../features/sessions/application/sessions-options.ts";
 import type { ToolGate } from "../features/sessions/application/tool-permissions.ts";
@@ -115,6 +112,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     notifier: input.notifier,
     artifacts,
     access,
+    ...sessionIoPorts(input.events.directory()),
   });
 
   // onDecision → applyApprovedSteer verdrahtet createHubApp (auch Tests ohne wireSessions).

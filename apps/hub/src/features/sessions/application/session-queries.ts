@@ -1,8 +1,8 @@
 /**
  * EPIC-P112 T112.47 — Gruppe Q (Abfragen), ohne extends (ADR-0146 §3.5).
  * Andere Features lesen Sessions über apps/hub shared/session (T101.21); hier die Use Cases.
+ * T112.52: pathExists injiziert (N6 / application-ohne-io).
  */
-import { existsSync } from "node:fs";
 import {
   blobRefToString,
   unsupportedResume,
@@ -37,6 +37,7 @@ export interface SessionQueriesDeps {
   turnMetricStore: TurnMesswerte;
   runs: SessionCollaborators["runs"];
   discovery: SessionCollaborators["discovery"];
+  pathExists: (path: string) => boolean;
 }
 
 export class SessionQueries {
@@ -84,7 +85,7 @@ export class SessionQueries {
     const record = this.get(sessionId);
     if (!record) return undefined;
     const worktree = record.worktreeSha !== null && this.deps.worktrees ? this.deps.worktrees.pathFor(sessionId) : null;
-    return worktree && existsSync(worktree) ? worktree : record.project;
+    return worktree && this.deps.pathExists(worktree) ? worktree : record.project;
   }
 
   async tail(sessionId: string, afterSeq: number, limit?: number): Promise<NormalizedEvent[]> {
