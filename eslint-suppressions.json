@@ -24,11 +24,6 @@
       "count": 1
     }
   },
-  "apps/hub/src/features/graph/presentation/graph.routes.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
   "apps/hub/src/features/hostmetrics/presentation/probes.ts": {
     "no-restricted-imports": {
       "count": 2

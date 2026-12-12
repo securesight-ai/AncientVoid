@@ -24,6 +24,7 @@ export function createGraphFeature(ports: GraphPorts): GraphFeature {
     isPathAllowed: ports.isPathAllowed,
     buildFileGraph: (root, opts) => buildWithIo(root, opts ?? {}, ports.io),
     diagnoseGraph: (root, paths, opts) => diagnoseWithIo(root, paths, opts, ports.io),
+    canonicalPath: (path) => ports.io.realpath(path).catch(() => path),
   };
   return {
     api,

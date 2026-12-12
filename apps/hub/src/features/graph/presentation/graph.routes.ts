@@ -1,5 +1,4 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { realpath } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { GraphApi } from "../application/api.ts";
 import type { TscProvider } from "../application/diagnose.ts";
@@ -69,7 +68,7 @@ export function registerGraphRoutes(app: FastifyInstance, ctx: GraphRouteDeps, a
     if (!t) return;
     const exclude = deps.dataDir ? [relativeDataDir(t.root, deps.dataDir)].filter((d): d is string => d !== undefined) : [];
     const graph = await api.buildFileGraph(t.root, { exclude });
-    const key = await realpath(t.trustBase).catch(() => t.trustBase);
+    const key = await api.canonicalPath(t.trustBase);
     const trusted = deps.trust ? deps.trust.get(key).trusted : false;
     // EPIC-P106 T106.43: der tsc-Provider kommt von außen — `graph` kennt das Feature nicht.
     return api.diagnoseGraph(t.root, graph.nodes.map((n) => n.path), {
