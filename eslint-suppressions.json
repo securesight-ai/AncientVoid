@@ -24,11 +24,6 @@
       "count": 1
     }
   },
-  "apps/hub/src/features/runs/presentation/evaluation-launcher.ts": {
-    "no-restricted-imports": {
-      "count": 2
-    }
-  },
   "apps/hub/src/features/sessions/application/session-lifecycle-halt.ts": {
     "no-restricted-syntax": {
       "count": 1

@@ -8,6 +8,7 @@ import { EvaluationLauncher } from "./evaluation-launcher.ts";
 /**
  * EPIC-P21 T21.3: measured turns and the estimate for a running one.
  * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
+ * EPIC-P112 T112.35: EvaluationLauncher über RunsIo (Feature-Tür setzt Defaults).
  */
 export interface RunsRouteDeps {
   dataDir: string | undefined;
