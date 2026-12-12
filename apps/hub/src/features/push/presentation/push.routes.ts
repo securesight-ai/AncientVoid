@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { PushSubscribeInput } from "@ancientvoid/contracts";
 import type { PushFacade } from "../application/api.ts";
-import { extractToken } from "../../../platform/auth.ts";
+import { extractToken } from "../../../shared/session/auth.ts";
 
 /** T8.3 (ADR-0026): Web Push — switch, subscriptions, test. */
 /**

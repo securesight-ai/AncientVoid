@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { extractToken } from "../../../platform/auth.ts";
+import { extractToken } from "../../../shared/session/auth.ts";
 import { DecideApprovalInput, ApprovalStatus, actorKind, displayAnswerable, displayAnswersValid, type SecretHoldReport } from "@ancientvoid/contracts";
 import { z } from "zod";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";

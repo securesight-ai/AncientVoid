@@ -8,7 +8,7 @@ import { createHarnessFeature } from "./harness.ts";
 import { wireSkills } from "./skills.ts";
 import { wireDiagnostics } from "./diagnostics.ts";
 import { DEFAULT_HOST_ID } from "@ancientvoid/contracts";
-import { callerLabelOf } from "../platform/auth.ts";
+import { callerLabelOf } from "../shared/session/auth.ts";
 import { createWebAuthnRoutes } from "../features/identity/presentation/webauthn.ts";
 import { LoopRegistry } from "../features/loops/application/registry.ts";
 import { sessionAuthFrom, sessionContextFrom } from "../shared/session/index.ts";
