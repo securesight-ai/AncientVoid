@@ -485,6 +485,7 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 12.12.2026 | T112.49 abgehakt (#1138 @e9487b8a); T112.50 Gruppe L (start/archive/adapter-context) |
 | 12.12.2026 | T112.50 abgehakt (#1139 @384c7b7e); T112.51 Gruppe S (steer/queue-flow) |
 | 12.12.2026 | T112.51 abgehakt (#1140 @75d1f86e); T112.52 PR #1141; T112.53 fabric domain |
+| 12.12.2026 | T112.52 abgehakt (#1141 @847dbba9); T112.53 fabric domain |
 
 ## 4. Aufgaben
 
@@ -599,10 +600,8 @@ Ein PR je Zeile, ein Feature je PR. Verschwindet in einem Feature I/O
 - [x] **T112.43b** `identity`: 1 application mit I/O (`token-hash.ts`); N15-Verstoß. · Metrik=N6:hub/identity · Metrik=N15:hub/identity → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1132 @521f194ae8b3f1cae9a4d8f8f2981476c86dfc77 — Ist: `token-hash.ts` re-exportiert nur `shared/session` (M3); N6/N15 hub/identity=0
 - [x] **T112.43c** `knowledge`: 1 application mit I/O; N15-Verstoß. · Metrik=N6:hub/knowledge · Metrik=N15:hub/knowledge → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1131 @991d0bcf90e031f57e26014bbcfe12dffb3900f6
 
-**sessions** (3.6). Jede Gruppen-Aufgabe legt das I/O ihrer Methoden hinter Ports
-in `infrastructure/` (heute 4 Dateien: `native-id-from-worker-log.ts`,
-`session-lifecycle-open.ts`, `session-queries.ts`, `session-workspace-base.ts`).
-Die Kennzahl N6 für sessions prüft erst T112.52.
+**sessions** (3.6). I/O hinter Ports in `infrastructure/`; N6/N7/N11 hub/sessions
+mit T112.52 auf 0.
 
 - [x] **T112.44** Schnittplan sessions v2 nach 3.6 als neuer Abschnitt in `docs/core-umzug-schnittplaene.md`: jede Methode mit Zielgruppe, Aufrufgraph zwischen den Gruppen (Skript `scripts/sessions-gruppen-graph.mjs` mit Test), je Zyklus die Lösung, Coverage von `features/sessions/application` als Ausgangswert. → AC-P112-5 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1133 @6f7fd9d444a8663957a12a2274bff8bb7a4e5273
 - [x] **T112.45** Charakterisierungstests für die Lücken aus P101 T101.17: Steuer-Serialisierung (`steerQueue`, `inFlightInputs`, Timeout), Stop gegen Native-Binding, `recoverAll` mit überlebendem Worker, Warteschlange, Freigabe-Fluss. Nur neue Tests, grün vor jeder Umbau-Aufgabe. · Deps=Mensch:M4 → AC-P112-5 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1134 @2eb56702e120d7f1f7d82db7223a8e7117895e25
@@ -612,7 +611,7 @@ Die Kennzahl N6 für sessions prüft erst T112.52.
 - [x] **T112.49** sessions Gruppe W. · Messung=K7,K8 → AC-P112-5 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1138 @e9487b8a7e2eb36b1b095f97dd9c86cd35c35ce4
 - [x] **T112.50** sessions Gruppe L und `infrastructure/adapter-context.ts`. · Messung=K7,K8 → AC-P112-5 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1139 @384c7b7e24e3ae359f7ac676498b873ee3657bff
 - [x] **T112.51** sessions Gruppe S. · Messung=K2,K7,K8 → AC-P112-5 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1140 @75d1f86e491bb4e317f391e0e7fd2937142d0f3e
-- [ ] **T112.52** sessions Gruppe H; Fassade als Objekt in `application/api.ts`; die sechs Kettendateien sind gelöscht; keine sessions-Datei über 400 Zeilen (auch `presentation/routes.ts`, 523 Z.). · Metrik=N7 · Metrik=N6:hub/sessions · Metrik=N11:hub/sessions · Messung=K1,K2,K7,K8 → AC-P112-5 — PR https://github.com/securesight-ai/AncientVoid/pull/1141 (verify läuft)
+- [x] **T112.52** sessions Gruppe H; Fassade als Objekt in `application/api.ts`; die sechs Kettendateien sind gelöscht; keine sessions-Datei über 400 Zeilen (auch `presentation/routes.ts`, 523 Z.). · Metrik=N7 · Metrik=N6:hub/sessions · Metrik=N11:hub/sessions · Messung=K1,K2,K7,K8 → AC-P112-5 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1141 @847dbba97ba14a5dd0881e4c6ea47489a71c902c
 
 **fabric, Rest und Abschluss:**
 
