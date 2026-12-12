@@ -1,16 +1,27 @@
-import { SessionTextIndex } from "../features/search/application/session-text-index.ts";
-import type { SearchDb } from "../features/search/application/ports.ts";
-
-// EPIC-P106 T106.31 (Regel 4): die Bindung des Search-Features liegt in der Kompositionswurzel;
-// die Hafen-Form (ADR-0146 Regel 7) reicht die echte Datenbank durch dieselbe Form ins Feature.
+/**
+ * EPIC-P112 T112.23 — Composition verdrahtet die Search-Tür (D4).
+ */
+import {
+  createSearchFeature,
+  defaultSearchIo,
+  type SearchDb,
+  type SearchIo,
+  type SessionTextIndex,
+} from "../features/search/index.ts";
 
 export interface SearchWiring {
   db: SearchDb;
   dataDir: string;
+  /** Tests können den Port überschreiben; Production: defaultSearchIo(). */
+  io?: SearchIo;
 }
 
 function wireSearch(wiring: SearchWiring): SessionTextIndex {
-  return new SessionTextIndex(wiring.db, wiring.dataDir);
+  return createSearchFeature({
+    db: wiring.db,
+    dataDir: wiring.dataDir,
+    io: wiring.io ?? defaultSearchIo(),
+  }).index;
 }
 
 type SearchLog = { info(message: string): void; warn(message: string, fields?: Record<string, unknown>): void };

@@ -69,11 +69,6 @@
       "count": 2
     }
   },
-  "apps/hub/src/features/search/presentation/search.ts": {
-    "no-restricted-imports": {
-      "count": 2
-    }
-  },
   "apps/hub/src/features/sessions/application/session-lifecycle-halt.ts": {
     "no-restricted-syntax": {
       "count": 1

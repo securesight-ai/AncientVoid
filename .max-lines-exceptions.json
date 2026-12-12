@@ -64,14 +64,6 @@
     "lines": 506
   },
   {
-    "path": "apps/hub/src/features/search/application/session-text-index.ts",
-    "lines": 945
-  },
-  {
-    "path": "apps/hub/src/features/search/presentation/search.ts",
-    "lines": 486
-  },
-  {
     "path": "apps/hub/src/features/sessions/application/session-lifecycle-halt.ts",
     "lines": 503
   },

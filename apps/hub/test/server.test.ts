@@ -17,7 +17,7 @@ import { AdapterRegistry } from "../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../src/composition/app.ts";
-import { isQmdAvailable, removeIndex } from "../src/features/search/presentation/search.ts";
+import { isQmdAvailable, removeIndex } from "../src/features/search/index.ts";
 import { createSessionManager } from "../../../apps/hub/test/support/session-manager.ts";
 import { wireIdentity, wireWebAuthn } from "../src/composition/identity.ts";
 

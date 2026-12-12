@@ -1,8 +1,10 @@
-import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { searchIo } from "./io-defaults.ts";
+import type { SearchIo } from "./ports.ts";
 
 // EPIC-P106 T106.31 (Regel 7): Strukturkopie aus dem noch in `core` liegenden workspace-Modul —
 // das Feature darf nicht dorthin importieren; bis zur workspace-Migration gilt der Doppelpfad.
+// EPIC-P112 T112.23: Datei-I/O hinter SearchIo.
 
 /**
  * T1.5-4: project auto-discovery. A "project" is any immediate
@@ -31,9 +33,9 @@ interface ProjectDiscoveryResult {
   warnings: string[];
 }
 
-async function readBranch(projectPath: string): Promise<string | null> {
+async function readBranch(projectPath: string, io: SearchIo): Promise<string | null> {
   try {
-    const head = await readFile(join(projectPath, ".git", "HEAD"), "utf8");
+    const head = await io.readFileUtf8(join(projectPath, ".git", "HEAD"));
     const match = head.trim().match(/^ref:\s*refs\/heads\/(.+)$/);
     return match ? match[1]! : null;
   } catch {
@@ -41,14 +43,17 @@ async function readBranch(projectPath: string): Promise<string | null> {
   }
 }
 
-export async function discoverProjects(roots: readonly string[]): Promise<ProjectDiscoveryResult> {
+export async function discoverProjects(
+  roots: readonly string[],
+  io: SearchIo = searchIo(),
+): Promise<ProjectDiscoveryResult> {
   const projects: DiscoveredProject[] = [];
   const warnings: string[] = [];
 
   for (const root of roots) {
     let entries;
     try {
-      entries = await readdir(root, { withFileTypes: true });
+      entries = await io.readdir(root);
     } catch (err) {
       warnings.push(`projectRoots entry "${root}" is not readable: ${err instanceof Error ? err.message : String(err)}`);
       continue;
@@ -60,8 +65,8 @@ export async function discoverProjects(roots: readonly string[]): Promise<Projec
       // sie als „kein Projekt“ — lokal ohne Git zu arbeiten war damit nicht auffindbar.
       // Symlinks bleiben draußen (Dirent folgt nicht): depth 1, keine Ausgange.
       if (!entry.isDirectory()) continue;
-      const hasGit = await stat(join(full, ".git")).then(() => true, () => false);
-      projects.push({ path: full, name: entry.name, branch: hasGit ? await readBranch(full) : null, isGit: hasGit });
+      const hasGit = (await io.stat(join(full, ".git"))) !== null;
+      projects.push({ path: full, name: entry.name, branch: hasGit ? await readBranch(full, io) : null, isGit: hasGit });
     }
   }
   // Git-Repos zuerst: sie haben eine Branch-Anzeige und sind die vertraute Auswahl.
