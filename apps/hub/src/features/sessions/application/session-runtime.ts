@@ -5,7 +5,7 @@ import type { ActivityReport, SessionActivity } from "@ancientvoid/contracts";
 import type {
   PromptAttachment, ToolPermissionAnswer, ToolPermissionPoll, ToolPermissionRequest, SessionMetricsState, AdapterContext, BlobRef, EmittedEvent, EmittedStreamFrame, WsStreamFrames, HubLogger, HubMetrics, NormalizedEvent, SessionRecord, SessionSnapshot, SessionStatus, SteerInput, Ack, WorkerProcess, WorkerRunner, ReportingSink, DiscoverySource, DiscoveredSession, HubNotification, NotificationAction, PendingOperation, RunEstimate, TurnMetric, MainSyncSettings, AccessState
 } from "@ancientvoid/contracts";
-import { countMetrics, currentProviderFailureFromEvents, metricsState, isLoopAdapter, unsupportedResume, EmittedStreamFrame as StreamFrameSchema } from "@ancientvoid/contracts";
+import { countMetrics, currentProviderFailureFromEvents, metricsState, isLoopAdapter, EmittedStreamFrame as StreamFrameSchema } from "@ancientvoid/contracts";
 import { ApprovalFlow, type AgentActionKind } from "./approval-flow.ts";
 import { BudgetGuard } from "../domain/budget-guard.ts";
 import { ToolPermissions, type ToolGate } from "./tool-permissions.ts";
@@ -25,6 +25,7 @@ import type { ApprovalGate, CheckoutLeases, ManifestZustimmungen, OperationsJour
 import { SessionQueries, type AdapterUsageSnapshot } from "./session-queries.ts";
 import { SessionLaufzeit } from "./session-laufzeit.ts";
 import { SessionNotifications } from "./session-notifications.ts";
+import { SessionMetrics } from "./session-metrics.ts";
 import type { SessionsOptions } from "./sessions-options.ts";
 export type { SessionsOptions } from "./sessions-options.ts";
 export type { AdapterUsageSnapshot } from "./session-queries.ts";
@@ -62,6 +63,7 @@ export abstract class SessionRuntime {
   /** T112.46 — Zustand + Signale; Maps/Sets unten sind Aliase darauf. */
   protected readonly laufzeit: SessionLaufzeit;
   protected readonly notificationsUC: SessionNotifications;
+  protected readonly metricsUC: SessionMetrics;
   protected readonly interruption: SessionInterruption;
   protected readonly autoResumeInterrupted: boolean;
   protected readonly uncertainQueue: Set<string>;
@@ -242,6 +244,7 @@ export abstract class SessionRuntime {
       usageByAdapter: this.usageByAdapter,
       turnMetricStore: this.turnMetricStore,
       runs: this.collaborators.runs,
+      discovery: this.collaborators.discovery,
     });
     this.worktrees = worktrees ?? undefined;
     this.approvals = approvals ?? undefined;
@@ -308,6 +311,17 @@ export abstract class SessionRuntime {
       logger: this.logger,
       sessionExists: (sessionId) => this.get(sessionId) !== undefined,
       signale: this.laufzeit.signale,
+    });
+    this.metricsUC = new SessionMetrics({
+      db: this.db,
+      store: this.store,
+      live: this.live,
+      recordingEvaluations: this.recordingEvaluations,
+      collaborators: this.collaborators,
+      list: () => this.list(),
+      get: (sessionId) => this.get(sessionId),
+      openStopped: (sessionId) => this.openStopped(sessionId),
+      emitSystem: (session, kind, payload) => this.emitSystem(session, kind, payload),
     });
     if (opts.notifier) {
       const n = opts.notifier;
@@ -439,36 +453,13 @@ export abstract class SessionRuntime {
     return this.queries.sessionCounts();
   }
 
-  /**
-   * Hub rows plus external sources, deduped, paged. Unknown resume versions
-   * stay in the list with unsupportedResume (K9), they are not dropped.
-   *
-   * Clip observers (cursor/claude-clip, external IDE chats) stay out —
-   * they bury the real sessions (user decision 2026-09-28); a hub-managed
-   * clip session is a real session and stays.
-   */
   async discover(
     sources: readonly DiscoverySource[] = [],
     cursor = 0,
     limit = 50,
     query: { q?: string; adapter?: string } = {},
   ): Promise<{ items: DiscoveredSession[]; nextCursor: number | null }> {
-    const external: DiscoveredSession[] = [];
-    for (const source of sources) external.push(...(await source.list()));
-    const records = this.list();
-    const hubIds = new Set(records.map((record) => record.id));
-    const merged = this.collaborators.discovery.dedupeDiscovered([...records.map((record) => this.toDiscovered(record)), ...external]).filter(
-      (item) =>
-        !(item.hubSessionId === null && (item.adapter === "cursor-clip" || item.adapter === "claude-clip")) &&
-        // ADR-0041: a run inside one of this hub's own worktrees IS that hub session — listing the harness's
-        // file as a second, "external" row (older sessions never reported a native id) only doubles it.
-        !(item.hubSessionId === null && hubIds.has(/\/data\/worktrees\/([0-9a-f-]{36})(?:\/|$)/.exec(item.project)?.[1] ?? "")),
-    );
-    // BUG-0035: page 1 is what the user opens — the most recently observed
-    // first, never the source's oldest scan order. Items without a
-    // timestamp sink; ISO-8601 compares chronologically as a string.
-    merged.sort((a, b) => (b.observedAt ?? "").localeCompare(a.observedAt ?? ""));
-    return this.collaborators.discovery.pageDiscovered(this.collaborators.discovery.filterDiscovered(merged, query), cursor, limit);
+    return this.queries.discover(sources, cursor, limit, query);
   }
 
   async hasLiveWorker(sessionId: string): Promise<boolean> {
@@ -508,8 +499,6 @@ export abstract class SessionRuntime {
   protected get notificationListeners(): Array<(n: HubNotification) => unknown> {
     return this.notificationsUC.listeners;
   }
-  /** BUG-0226: letzter Retention-Kapp-Lauf über `notifications` (Wall-Clock, nur Drossel). */
-  private notificationsPrunedAt = 0;
 
   /** T8.3: hear about every stored notification (e.g. Web Push). */
   onNotification(listener: (n: HubNotification) => unknown): void {
@@ -724,34 +713,8 @@ export abstract class SessionRuntime {
     return this.queries.tail(sessionId, afterSeq, limit);
   }
 
-  private readonly originScan = new Map<string, number>();
-
-  /** Lazily project the original input for sessions recorded before P90. */
   async sessionOrigin(record: SessionRecord): Promise<string | null> {
-    if (record.originIntent || record.handoverFrom || record.lastSeq === 0) return record.originIntent ?? null;
-    let cursor = this.originScan.get(record.id) ?? 0;
-    while (cursor < record.lastSeq) {
-      const events = await this.store.tail(record.id, cursor, 200);
-      if (events.length === 0) break;
-      for (const event of events) {
-        if (event.type !== "user") continue;
-        const text = typeof event.payload.text === "string" ? event.payload.text : event.blobRef ? event.summary : "";
-        const origin = originFromPrompt(text);
-        if (!origin) continue;
-        this.db.prepare("UPDATE sessions SET origin_intent = ? WHERE id = ? AND origin_intent IS NULL").run(origin, record.id);
-        this.originScan.delete(record.id);
-        const saved = this.get(record.id)?.originIntent ?? origin;
-        const live = this.live.get(record.id);
-        if (live) live.record.originIntent ??= saved;
-        return saved;
-      }
-      cursor = events.at(-1)!.seq;
-    }
-    if (cursor > 0) {
-      if (this.originScan.size >= 128) this.originScan.delete(this.originScan.keys().next().value!);
-      this.originScan.set(record.id, cursor);
-    }
-    return null;
+    return this.metricsUC.sessionOrigin(record);
   }
 
   /**
@@ -851,55 +814,15 @@ export abstract class SessionRuntime {
   }
 
   evaluation(sessionId: string): Promise<EvalResult | null> {
-    return this.collaborators.runs.readEvaluation(this.store, sessionId);
+    return this.metricsUC.evaluation(sessionId);
   }
 
-  /**
-   * P84: alle erfassten Auswertungen. Die Journale bleiben die Quelle (K7); der Speicher-Cache
-   * merkt sich nur, dass eine beendete Session keine Auswertung trägt, und fällt mit dem Prozess.
-   */
-  private readonly evaluationScan = new Map<string, EvalResult | null>();
-
   async listEvaluations(): Promise<EvalResult[]> {
-    const stopped = this.list().filter((record) => record.status === "stopped");
-    const todo = stopped.filter((record) => !this.evaluationScan.has(record.id));
-    for (let index = 0; index < todo.length; index += 8) {
-      await Promise.all(todo.slice(index, index + 8).map(async (record) => {
-        this.evaluationScan.set(record.id, await this.collaborators.runs.readEvaluation(this.store, record.id));
-      }));
-    }
-    return stopped.flatMap((record) => this.evaluationScan.get(record.id) ?? []);
+    return this.metricsUC.listEvaluations();
   }
 
   async recordEvaluation(sessionId: string, input: EvalRunInput): Promise<EvalResult> {
-    if (input.phases.at(-1)?.sessionId !== sessionId) throw new Error("Evaluation must be recorded on the build session");
-    if (this.recordingEvaluations.has(sessionId)) throw new Error("Evaluation write in progress; retry");
-    this.recordingEvaluations.add(sessionId);
-    try {
-      const existing = await this.evaluation(sessionId);
-      if (existing) {
-        if (JSON.stringify(existing.input) !== JSON.stringify(input)) throw new Error("Session already has a different evaluation");
-        await this.store.flush(sessionId);
-        return existing;
-      }
-      const phases = await Promise.all(input.phases.map(async (phase) => {
-        const record = this.get(phase.sessionId);
-        if (!record || record.status !== "stopped") throw new Error("Evaluation phases must be stopped before recording");
-        return this.collaborators.runs.measureEvaluationPhase(phase, record, await this.store.replay(record.id), input.outcome);
-      }));
-      if (phases[0] && phases[1] && phases[0].endedAt > phases[1].startedAt) {
-        throw new Error("Evaluation plan must finish before the build begins");
-      }
-      const session = this.live.get(sessionId) ?? this.openStopped(sessionId);
-      if (!session || session.record.status !== "stopped") throw new Error("Evaluation build session is unavailable");
-      const result = EvalResult.parse({ input, recordedAt: new Date().toISOString(), phases });
-      await this.emitSystem(session, EVAL_COMPLETE_EVENT, { result });
-      this.evaluationScan.set(sessionId, result);
-      await this.store.flush(sessionId);
-      return result;
-    } finally {
-      this.recordingEvaluations.delete(sessionId);
-    }
+    return this.metricsUC.recordEvaluation(sessionId, input);
   }
 
   protected makeContext(session: LiveSession): AdapterContext {
@@ -1445,27 +1368,6 @@ export abstract class SessionRuntime {
 
   protected persist(record: SessionRecord): void {
     this.repo.persist(record);
-  }
-
-  private toDiscovered(record: SessionRecord): DiscoveredSession {
-    return {
-      hubSessionId: record.id,
-      project: record.project,
-      adapter: record.adapter,
-      status: record.status,
-      controlMode: unsupportedResume(record.resumeVersion) ? "observed" : record.controlMode,
-      harness: record.harness,
-      hostId: record.hostId,
-      nativeSessionId: record.nativeSessionId,
-      resumeVersion: record.resumeVersion,
-      observedAt: record.observedAt ?? record.updatedAt,
-      unsupportedResume: unsupportedResume(record.resumeVersion),
-      fork: record.fork,
-      parentSessionId: record.parentSessionId,
-      title: record.title,
-      preview: record.lastActivity?.text ?? null,
-      live: record.status === "working" || record.status === "starting",
-    };
   }
 
   protected hasSeenInput(sessionId: string, inputId: string): boolean {

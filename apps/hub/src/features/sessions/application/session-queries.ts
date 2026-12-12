@@ -1,10 +1,13 @@
 /**
- * EPIC-P101 T101.20 — Gruppe Abfragen (ADR-0146 §3.5).
+ * EPIC-P112 T112.47 — Gruppe Q (Abfragen), ohne extends (ADR-0146 §3.5).
  * Andere Features lesen Sessions über apps/hub shared/session (T101.21); hier die Use Cases.
  */
 import { existsSync } from "node:fs";
 import {
   blobRefToString,
+  unsupportedResume,
+  type DiscoveredSession,
+  type DiscoverySource,
   type NormalizedEvent,
   type RunEstimate,
   type SessionActivity,
@@ -33,6 +36,7 @@ export interface SessionQueriesDeps {
   usageByAdapter: Map<string, AdapterUsageSnapshot>;
   turnMetricStore: TurnMesswerte;
   runs: SessionCollaborators["runs"];
+  discovery: SessionCollaborators["discovery"];
 }
 
 export class SessionQueries {
@@ -145,5 +149,51 @@ export class SessionQueries {
       model: record.model,
     });
     this.deps.turnMetricStore.replaceSession(sessionId, turns);
+  }
+
+  toDiscovered(record: SessionRecord): DiscoveredSession {
+    return {
+      hubSessionId: record.id,
+      project: record.project,
+      adapter: record.adapter,
+      status: record.status,
+      controlMode: unsupportedResume(record.resumeVersion) ? "observed" : record.controlMode,
+      harness: record.harness,
+      hostId: record.hostId,
+      nativeSessionId: record.nativeSessionId,
+      resumeVersion: record.resumeVersion,
+      observedAt: record.observedAt ?? record.updatedAt,
+      unsupportedResume: unsupportedResume(record.resumeVersion),
+      fork: record.fork,
+      parentSessionId: record.parentSessionId,
+      title: record.title,
+      preview: record.lastActivity?.text ?? null,
+      live: record.status === "working" || record.status === "starting",
+    };
+  }
+
+  /**
+   * Hub rows plus external sources, deduped, paged. Unknown resume versions
+   * stay in the list with unsupportedResume (K9), they are not dropped.
+   */
+  async discover(
+    sources: readonly DiscoverySource[] = [],
+    cursor = 0,
+    limit = 50,
+    query: { q?: string; adapter?: string } = {},
+  ): Promise<{ items: DiscoveredSession[]; nextCursor: number | null }> {
+    const external: DiscoveredSession[] = [];
+    for (const source of sources) external.push(...(await source.list()));
+    const records = this.list();
+    const hubIds = new Set(records.map((record) => record.id));
+    const merged = this.deps.discovery
+      .dedupeDiscovered([...records.map((record) => this.toDiscovered(record)), ...external])
+      .filter(
+        (item) =>
+          !(item.hubSessionId === null && (item.adapter === "cursor-clip" || item.adapter === "claude-clip")) &&
+          !(item.hubSessionId === null && hubIds.has(/\/data\/worktrees\/([0-9a-f-]{36})(?:\/|$)/.exec(item.project)?.[1] ?? "")),
+      );
+    merged.sort((a, b) => (b.observedAt ?? "").localeCompare(a.observedAt ?? ""));
+    return this.deps.discovery.pageDiscovered(this.deps.discovery.filterDiscovered(merged, query), cursor, limit);
   }
 }
