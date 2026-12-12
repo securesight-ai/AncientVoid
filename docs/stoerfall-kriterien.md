@@ -143,7 +143,7 @@ Schwelle überschritten (41 von 40; Epics seit dem Review vom 10.12.),
 
 - Die fünf Muster und der Satzbau sind unverändert; `epic-creation` ohne neue
   Commits seit dem 08.12. Drift kommt aus `epics/` (vor allem EPIC-P112
-  Architektur Note 1: Feature-Türen, I/O-Ports, Belege T112.14–T112.22).
+  Architektur Note 1: Feature-Türen, I/O-Ports, Belege T112.14–T112.22; T112.23 in Arbeit).
 - Die Störfälle in P112 (falsche Schicht, stille Baseline, fehlende Messung)
   fallen unter bestehende Kategorien Struktur/Umzug und Fail-loud — keine neue
   Kategorie.

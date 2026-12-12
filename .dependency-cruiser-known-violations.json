@@ -393,48 +393,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/search/application/project-discovery.ts",
-    "to": "fs/promises",
-    "unresolvedTo": "fs/promises",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/search/application/project-policy.ts",
-    "to": "fs/promises",
-    "unresolvedTo": "fs/promises",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/search/application/session-text-index.ts",
-    "to": "fs/promises",
-    "unresolvedTo": "fs/promises",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/hub/src/features/sessions/application/native-id-from-worker-log.ts",
     "to": "fs/promises",
     "unresolvedTo": "fs/promises",
@@ -2080,34 +2038,6 @@
   {
     "type": "dependency",
     "from": "apps/hub/src/features/runs/presentation/evaluation-launcher.ts",
-    "to": "fs/promises",
-    "unresolvedTo": "fs/promises",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/search/presentation/search.ts",
-    "to": "child_process",
-    "unresolvedTo": "child_process",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "presentation-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/hub/src/features/search/presentation/search.ts",
     "to": "fs/promises",
     "unresolvedTo": "fs/promises",
     "dependencyTypes": [

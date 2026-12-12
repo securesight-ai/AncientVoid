@@ -7,7 +7,7 @@ import type { SessionsService as SessionManager } from "../../../src/features/se
 import { HubDatabase, type HubDatabase as HubDb } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
-import { SessionTextIndex } from "../../../src/features/search/application/index.ts";
+import { SessionTextIndex } from "../../../src/features/search/index.ts";
 import { FleetStore } from "../../../src/features/fleet/infrastructure/fleet-store.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";

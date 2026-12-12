@@ -14,7 +14,7 @@ import {
   isSubsequence,
   rankCandidates,
   scanSnippet,
-} from "../../../src/features/search/application/index.ts";
+} from "../../../src/features/search/index.ts";
 
 /**
  * Suche (Nachschärfe 2026-11-22): der Sessiontext-Index. Er ist der einzige
