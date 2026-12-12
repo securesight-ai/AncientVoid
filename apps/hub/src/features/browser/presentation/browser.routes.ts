@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { BrowserAction, BrowserFeedbackInput, BrowserTestCase } from "@ancientvoid/contracts";
 import type { BrowserApi } from "../application/api.ts";
@@ -148,9 +147,9 @@ export function registerBrowserRoutes(app: FastifyInstance, ctx: BrowserRouteDep
     const id = session(req, reply);
     if (!id) return;
     const { runId } = req.params as { runId: string };
-    const file = browser.artifactPath(id, runId);
-    if (!file) return reply.code(404).send({ error: "Kein Artefakt (Quota oder Lauf ohne Screenshot)." });
-    return reply.header("content-type", "image/png").header("cache-control", "no-store").send(readFileSync(file));
+    const bytes = browser.artifactBytes(id, runId);
+    if (!bytes) return reply.code(404).send({ error: "Kein Artefakt (Quota oder Lauf ohne Screenshot)." });
+    return reply.header("content-type", "image/png").header("cache-control", "no-store").send(bytes);
   });
 
   // ---- Design-Auswahl und Feedback (über den Steer-Pfad, wie P36) -------------------------------------------------

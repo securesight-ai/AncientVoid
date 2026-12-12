@@ -4,10 +4,6 @@
     "lines": 451
   },
   {
-    "path": "apps/hub/src/features/browser/infrastructure/browser-service.ts",
-    "lines": 536
-  },
-  {
     "path": "apps/hub/src/features/code/infrastructure/explorer.ts",
     "lines": 583
   },

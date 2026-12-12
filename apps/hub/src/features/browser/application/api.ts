@@ -13,7 +13,8 @@ export interface BrowserApi {
   pick(sessionId: string, x: number, y: number): Promise<BrowserPick>;
   close(sessionId: string): Promise<void>;
   listTests(sessionId: string): BrowserTestRun[];
-  artifactPath(sessionId: string, runId: string): string | null;
+  /** PNG-Bytes des Test-Artefakts; null wenn keins. I/O bleibt in infrastructure. */
+  artifactBytes(sessionId: string, runId: string): Buffer | null;
   runTest(sessionId: string, test: BrowserTestCase): Promise<BrowserTestRun>;
   abortTest(sessionId: string, runId: string): boolean;
 }
