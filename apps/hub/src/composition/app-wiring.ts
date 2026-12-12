@@ -18,6 +18,7 @@ import { bindSessionsFeature } from "./sessions.ts";
 import { projectTarget as resolveProjectTarget, wireWorkspace } from "./workspace.ts";
 import { wireKnowledge } from "./knowledge.ts";
 import { wireFleet } from "./fleet.ts";
+import { wireVoiceCapture } from "./voice-capture.ts";
 
 export async function deriveWiring(app: FastifyInstance, deps: HubAppDeps) {
   const projectRoots = deps.projectRoots ?? [];
@@ -55,7 +56,9 @@ export async function deriveWiring(app: FastifyInstance, deps: HubAppDeps) {
   // ohne das startete jede schnelle Folgesuche ihr eigenes `qmd embed`.
   const indexingInFlight = new Map<string, Promise<void>>();
   const { skills } = routeDeps;
-  return { routeDeps, workspace, fleet, hostId, projectRoots, sessions, sessionsFeature, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, withAttachCmd, isProjectPathAllowed, projectTarget, indexingInFlight, knowledge, skills };
+  // T112.14: Kanal bereitstellen (Routen folgen in P108); knip braucht die Tür am Boot-Pfad.
+  const voiceCapture = wireVoiceCapture();
+  return { routeDeps, workspace, fleet, hostId, projectRoots, sessions, sessionsFeature, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, withAttachCmd, isProjectPathAllowed, projectTarget, indexingInFlight, knowledge, skills, voiceCapture };
 }
 
 export type AppWiring = Awaited<ReturnType<typeof deriveWiring>>;

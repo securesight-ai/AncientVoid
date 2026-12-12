@@ -785,20 +785,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/hub/src/features/voice-capture/application/device-channel.ts",
-    "to": "crypto",
-    "unresolvedTo": "crypto",
-    "dependencyTypes": [
-      "core",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "application-ohne-io"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/hub/src/features/workspace/application/checkout.ts",
     "to": "child_process",
     "unresolvedTo": "child_process",

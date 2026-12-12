@@ -1,5 +1,5 @@
-import { randomUUID } from "node:crypto";
 import type { VoiceCaptureCommand, VoiceCapturePresence, VoiceCaptureState } from "@ancientvoid/contracts";
+import type { Ids } from "./ids.ts";
 
 const STATUS_WINDOW_MS = 15_000;
 const RATE_WINDOW_MS = 60_000;
@@ -41,6 +41,11 @@ export class VoiceDeviceChannel {
   private readonly connections = new Map<string, DeviceConnection>();
   private readonly captures = new Map<string, Capture>();
   private readonly starts = new Map<string, number[]>();
+  private readonly ids: Ids;
+
+  constructor(ids: Ids) {
+    this.ids = ids;
+  }
 
   register(identity: VoiceDevice, presence: VoiceCapturePresence, now: number,
     deliver: DeviceConnection["deliver"]) {
@@ -74,7 +79,7 @@ export class VoiceDeviceChannel {
     if ([...this.captures.values()].some((capture) => active(capture) &&
       (capture.target === target || capture.owner === caller))) return { ok: false, reason: "busy" };
 
-    const requestId = randomUUID();
+    const requestId = this.ids.newId();
     this.captures.set(requestId, {
       owner: caller, target, state: null, deadline: now + STATUS_WINDOW_MS, stopSent: false,
     });
