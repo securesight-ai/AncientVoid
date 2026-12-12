@@ -9,7 +9,7 @@
  */
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { constants } from "node:os";
+import { constants, homedir } from "node:os";
 import type { Readable, Writable } from "node:stream";
 import { formsOf, MIN_LENGTH, redactor, type Form } from "@ancientvoid/broker/redact";
 import { parseSecrets } from "../../hub/src/features/access/domain/secrets-file.ts";
@@ -54,7 +54,7 @@ export async function secretsCommand(args: string[], io: SecretsIo = { out: proc
   };
   if (sub !== "run" && sub !== "list" && sub !== "path") return fail(t("usage_secrets"));
   const configFile = io.env.ANCIENTVOID_CONFIG;
-  const path = secretsFilePath(file ?? (configFile ? await io.secretsFileOf?.(configFile) : undefined), io.env);
+  const path = secretsFilePath(file ?? (configFile ? await io.secretsFileOf?.(configFile) : undefined), io.env, homedir());
   if (sub === "path") {
     io.out.write(`${path}\n`);
     return 0;
