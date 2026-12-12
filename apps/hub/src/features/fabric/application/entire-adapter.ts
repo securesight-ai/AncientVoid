@@ -1,3 +1,8 @@
+/**
+ * EPIC-P96 T96.13a: Hub-EntireAdapter + Broker-Provenance-Validierung.
+ * Keine Entire-Server-APIs; CLI nur über injizierbaren Runner (AC-P96-12/13).
+ * P112 T112.54: Typen/Validierung ausgelagert (N11 ≤400).
+ */
 import {
   EntireCleanupResult,
   EntireObserveResult,
@@ -6,424 +11,34 @@ import {
   EntireResolveResult,
   EntireRestoreContextResult,
   EntireSyncApprovedResult,
-  ProvenanceManifest,
-  ProvenanceValidation,
   type EntireCapability,
-  type FabricProvenanceProfile,
-  type FabricSyncPolicy,
-  type ProvenanceManifest as ProvenanceManifestT,
-  type ProvenanceValidation as ProvenanceValidationT,
-  type ProvenanceValidationCode,
   FABRIC_SCHEMA_VERSION,
 } from "@ancientvoid/contracts";
 import { QUALIFIED_HARNESS_CANDIDATES } from "./harness-hooks.ts";
+import type {
+  EntireCleanupInput,
+  EntireObserveInput,
+  EntirePrepareInput,
+  EntireProbeInput,
+  EntireResolveInput,
+  EntireRestoreContextInput,
+  EntireSyncApprovedInput,
+  FabricEntireAdapterOptions,
+} from "./entire-adapter-types.ts";
 
 export { provenanceValidationToReleaseCode } from "../domain/provenance-codes.ts";
+export type {
+  EntireCleanupInput,
+  EntireObserveInput,
+  EntirePrepareInput,
+  EntireProbeInput,
+  EntireResolveInput,
+  EntireRestoreContextInput,
+  EntireSyncApprovedInput,
+  FabricEntireAdapterOptions,
+} from "./entire-adapter-types.ts";
+export { validateProvenanceManifest } from "./validate-provenance.ts";
 
-/**
- * EPIC-P96 T96.13a: Hub-EntireAdapter + Broker-Provenance-Validierung.
- * Keine Entire-Server-APIs; CLI nur über injizierbaren Runner (AC-P96-12/13).
- * Kandidaten-Harnesses: shared mit T96.13b Harness-Hooks.
- */
-
-type EntireCliRunner = (
-  args: readonly string[],
-  opts?: { timeoutMs?: number },
-) => Promise<
-  | { ok: true; stdout: string }
-  | { ok: false; reason: "cli_missing" | "timeout" | "error" | "format"; message: string }
->;
-
-export interface FabricEntireAdapterOptions {
-  /** Injizierbarer CLI-Runner; fehlt → probe = unavailable (air-gapped ok). */
-  run?: EntireCliRunner;
-  /** Autorisierte private Sync-Remotes (nie Cloud). Leer = kein Sync. */
-  authorizedPrivateRemotes?: readonly string[];
-  /** Explizite Freigabe für privaten Sync (Mensch/Policy). */
-  privateSyncAuthorized?: boolean;
-  pinnedEntireVersion?: string;
-  pinnedBackend?: string;
-}
-
-export interface EntireProbeInput {
-  harness?: string | null;
-}
-
-export interface EntirePrepareInput {
-  profile: FabricProvenanceProfile;
-  probe: EntireProbeResult;
-  /** true = No-Change / rein lesend → Capture not-applicable. */
-  noChange?: boolean;
-}
-
-export interface EntireObserveInput {
-  /** Beobachtete Session-IDs (Runner/Harness). */
-  sessionIds?: readonly string[];
-  /** Beobachtete Checkpoint-IDs (nicht vertrauenswürdig bis resolve). */
-  checkpointIds?: readonly string[];
-  /** true wenn Commit-/Agentenarbeit Capture erwartet. */
-  expectsCapture?: boolean;
-  /** Probe-Ergebnis — steuert pending vs unavailable. */
-  probe: EntireProbeResult;
-}
-
-export interface EntireResolveInput {
-  checkpointIds: readonly string[];
-  /** Bekannte/auflösbare Checkpoint-IDs (Broker/Runner). */
-  knownCheckpointIds?: readonly string[];
-  /** Optional: Objekt-Refs parallel zu knownCheckpointIds. */
-  objectRefs?: Readonly<Record<string, string>>;
-}
-
-export interface EntireSyncApprovedInput {
-  syncPolicy: FabricSyncPolicy;
-  /** Vorgeschlagenes Remote (nur private Allowlist). */
-  remote?: string | null;
-  /** Capture/Sync-Status vor Sync. */
-  syncStatus?: ProvenanceManifestT["syncStatus"];
-  quarantined?: boolean;
-}
-
-export interface EntireRestoreContextInput {
-  leaseValid: boolean;
-  shaAllowed: boolean;
-  checkpointId?: string | null;
-  checkpointResolved?: boolean;
-}
-
-export interface EntireCleanupInput {
-  durableConfirmed: boolean;
-}
-
-/** Erwarteter Broker-Kontext — Worker-Vorschlag muss exakt passen (Q24). */
-interface ProvenanceExpectedContext {
-  repoId: string;
-  projectId: string;
-  factoryId: string;
-  taskId: string;
-  attemptId: string;
-  planRevision: number;
-  contractDigest: string;
-  baseSha: string;
-  candidateSha?: string | null;
-  sessionIds?: readonly string[];
-  /** Aufgelöste Checkpoint-IDs (nach resolve); bei captured Pflicht. */
-  resolvedCheckpointIds?: readonly string[];
-}
-
-export interface ValidateProvenanceInput {
-  proposed: unknown;
-  expected: ProvenanceExpectedContext;
-  profile: FabricProvenanceProfile;
-  syncPolicy: FabricSyncPolicy;
-  /**
-   * Versuch, required heimlich als best-effort zu behandeln — immer Reject.
-   * Nur Root-ProjectSpec darf das Profil setzen.
-   */
-  profileOverride?: FabricProvenanceProfile | null;
-}
-
-function validation(partial: {
-  ok: boolean;
-  code: ProvenanceValidationCode;
-  detail: string;
-  captureStatus: ProvenanceManifestT["captureStatus"];
-  syncStatus: ProvenanceManifestT["syncStatus"];
-  provenancePresent: boolean;
-  profile: FabricProvenanceProfile;
-  syncPolicy: FabricSyncPolicy;
-  recoverySuggested?: boolean;
-  contractDigest?: string | null;
-  baseSha?: string | null;
-  candidateSha?: string | null;
-  attemptId?: string | null;
-}): ProvenanceValidationT {
-  return ProvenanceValidation.parse({
-    schemaVersion: FABRIC_SCHEMA_VERSION,
-    recoverySuggested: false,
-    contractDigest: null,
-    baseSha: null,
-    candidateSha: null,
-    attemptId: null,
-    ...partial,
-  });
-}
-
-/**
- * Broker-Validierung: forged/stale Manifest abweisen; Profil nie stillschweigend
- * downgraden; Sync-Policy und Quarantäne ehrlich (AC-P96-12/13).
- */
-export function validateProvenanceManifest(input: ValidateProvenanceInput): ProvenanceValidationT {
-  const { expected, profile, syncPolicy } = input;
-
-  if (input.profileOverride != null && input.profileOverride !== profile) {
-    return validation({
-      ok: false,
-      code: "profile_downgrade",
-      detail: `Stiller Profil-Wechsel verboten: Root=${profile}, Override=${input.profileOverride}`,
-      captureStatus: "unavailable",
-      syncStatus: "not-required",
-      provenancePresent: false,
-      profile,
-      syncPolicy,
-    });
-  }
-
-  const parsed = ProvenanceManifest.safeParse(input.proposed);
-  if (!parsed.success) {
-    const msg = parsed.error.issues[0]?.message ?? "schema";
-    return validation({
-      ok: false,
-      code: "schema_invalid",
-      detail: `ProvenanceManifest ungültig: ${msg}`,
-      captureStatus: "unavailable",
-      syncStatus: "not-required",
-      provenancePresent: false,
-      profile,
-      syncPolicy,
-      recoverySuggested: profile === "required",
-    });
-  }
-  const m = parsed.data;
-
-  const idMismatch =
-    m.repoId !== expected.repoId ||
-    m.projectId !== expected.projectId ||
-    m.factoryId !== expected.factoryId ||
-    m.taskId !== expected.taskId ||
-    m.attemptId !== expected.attemptId;
-  if (idMismatch) {
-    return validation({
-      ok: false,
-      code: "forged_ids",
-      detail: "Manifest-IDs weichen vom Broker-Kontext ab (forged)",
-      captureStatus: m.captureStatus,
-      syncStatus: m.syncStatus,
-      provenancePresent: false,
-      profile,
-      syncPolicy,
-      attemptId: m.attemptId,
-      contractDigest: m.contractDigest,
-      baseSha: m.baseSha,
-      candidateSha: m.candidateSha,
-    });
-  }
-
-  if (m.planRevision !== expected.planRevision) {
-    return validation({
-      ok: false,
-      code: "stale_revision",
-      detail: `planRevision ${m.planRevision} ≠ erwartet ${expected.planRevision}`,
-      captureStatus: m.captureStatus,
-      syncStatus: m.syncStatus,
-      provenancePresent: false,
-      profile,
-      syncPolicy,
-      attemptId: m.attemptId,
-      contractDigest: m.contractDigest,
-      baseSha: m.baseSha,
-      candidateSha: m.candidateSha,
-    });
-  }
-
-  if (m.contractDigest !== expected.contractDigest) {
-    return validation({
-      ok: false,
-      code: "stale_contract",
-      detail: "contractDigest weicht ab (stale/forged)",
-      captureStatus: m.captureStatus,
-      syncStatus: m.syncStatus,
-      provenancePresent: false,
-      profile,
-      syncPolicy,
-      attemptId: m.attemptId,
-      contractDigest: m.contractDigest,
-      baseSha: m.baseSha,
-      candidateSha: m.candidateSha,
-    });
-  }
-
-  if (m.baseSha !== expected.baseSha) {
-    return validation({
-      ok: false,
-      code: "stale_sha",
-      detail: `baseSha ${m.baseSha} ≠ erwartet ${expected.baseSha}`,
-      captureStatus: m.captureStatus,
-      syncStatus: m.syncStatus,
-      provenancePresent: false,
-      profile,
-      syncPolicy,
-      attemptId: m.attemptId,
-      contractDigest: m.contractDigest,
-      baseSha: m.baseSha,
-      candidateSha: m.candidateSha,
-    });
-  }
-
-  if (expected.candidateSha != null && m.candidateSha !== expected.candidateSha) {
-    return validation({
-      ok: false,
-      code: "stale_sha",
-      detail: `candidateSha weicht ab`,
-      captureStatus: m.captureStatus,
-      syncStatus: m.syncStatus,
-      provenancePresent: false,
-      profile,
-      syncPolicy,
-      attemptId: m.attemptId,
-      contractDigest: m.contractDigest,
-      baseSha: m.baseSha,
-      candidateSha: m.candidateSha,
-    });
-  }
-
-  if (expected.sessionIds && expected.sessionIds.length > 0) {
-    const proposed = new Set(m.sessionIds);
-    for (const sid of expected.sessionIds) {
-      if (!proposed.has(sid)) {
-        return validation({
-          ok: false,
-          code: "forged_ids",
-          detail: `Session ${sid} fehlt im Manifest (Vermischung/Forge)`,
-          captureStatus: m.captureStatus,
-          syncStatus: m.syncStatus,
-          provenancePresent: false,
-          profile,
-          syncPolicy,
-          attemptId: m.attemptId,
-          contractDigest: m.contractDigest,
-          baseSha: m.baseSha,
-          candidateSha: m.candidateSha,
-        });
-      }
-    }
-  }
-
-  if (m.syncStatus === "quarantined") {
-    return validation({
-      ok: false,
-      code: "quarantined",
-      detail: "Sync quarantined — nie umgehen (AC-P96-13)",
-      captureStatus: m.captureStatus,
-      syncStatus: "quarantined",
-      provenancePresent: false,
-      profile,
-      syncPolicy,
-      attemptId: m.attemptId,
-      contractDigest: m.contractDigest,
-      baseSha: m.baseSha,
-      candidateSha: m.candidateSha,
-    });
-  }
-
-  if (syncPolicy === "local-only" && m.syncStatus === "verified-remote") {
-    return validation({
-      ok: false,
-      code: "sync_policy_violation",
-      detail: "syncPolicy=local-only verbietet verified-remote",
-      captureStatus: m.captureStatus,
-      syncStatus: m.syncStatus,
-      provenancePresent: false,
-      profile,
-      syncPolicy,
-      attemptId: m.attemptId,
-      contractDigest: m.contractDigest,
-      baseSha: m.baseSha,
-      candidateSha: m.candidateSha,
-    });
-  }
-
-  if (syncPolicy === "private-required" && m.syncStatus !== "verified-remote") {
-    return validation({
-      ok: false,
-      code: "sync_policy_violation",
-      detail: "syncPolicy=private-required verlangt verified-remote vor Freigabe",
-      captureStatus: m.captureStatus,
-      syncStatus: m.syncStatus,
-      provenancePresent: false,
-      profile,
-      syncPolicy,
-      attemptId: m.attemptId,
-      contractDigest: m.contractDigest,
-      baseSha: m.baseSha,
-      candidateSha: m.candidateSha,
-    });
-  }
-
-  if (m.captureStatus === "captured") {
-    const resolved = new Set(expected.resolvedCheckpointIds ?? m.checkpointIds);
-    const missing = m.checkpointIds.filter((id) => !resolved.has(id));
-    if (m.checkpointIds.length === 0 || missing.length > 0) {
-      return validation({
-        ok: false,
-        code: "checkpoint_missing",
-        detail:
-          m.checkpointIds.length === 0
-            ? "captured ohne checkpointIds"
-            : `Checkpoints nicht auflösbar: ${missing.join(",")}`,
-        captureStatus: m.captureStatus,
-        syncStatus: m.syncStatus,
-        provenancePresent: false,
-        profile,
-        syncPolicy,
-        recoverySuggested: profile === "required",
-        attemptId: m.attemptId,
-        contractDigest: m.contractDigest,
-        baseSha: m.baseSha,
-        candidateSha: m.candidateSha,
-      });
-    }
-  }
-
-  if (profile === "required") {
-    if (m.captureStatus === "unavailable" || m.captureStatus === "pending") {
-      return validation({
-        ok: false,
-        code: "capture_required_missing",
-        detail: `provenanceProfile=required, captureStatus=${m.captureStatus}`,
-        captureStatus: m.captureStatus,
-        syncStatus: m.syncStatus,
-        provenancePresent: false,
-        profile,
-        syncPolicy,
-        recoverySuggested: true,
-        attemptId: m.attemptId,
-        contractDigest: m.contractDigest,
-        baseSha: m.baseSha,
-        candidateSha: m.candidateSha,
-      });
-    }
-  }
-
-  // best-effort: fehlende Capture transparent, Gates unverändert (kein Downgrade).
-  const present =
-    profile === "best-effort"
-      ? true
-      : m.captureStatus === "captured" || m.captureStatus === "not-applicable";
-
-  return validation({
-    ok: true,
-    code: "ok",
-    detail:
-      profile === "best-effort" && (m.captureStatus === "unavailable" || m.captureStatus === "pending")
-        ? `best-effort: Capture ${m.captureStatus} transparent dokumentiert`
-        : "ProvenanceManifest gültig",
-    captureStatus: m.captureStatus,
-    syncStatus: m.syncStatus,
-    provenancePresent: present,
-    profile,
-    syncPolicy,
-    attemptId: m.attemptId,
-    contractDigest: m.contractDigest,
-    baseSha: m.baseSha,
-    candidateSha: m.candidateSha,
-  });
-}
-
-/**
- * Hub-EntireAdapter: Fabric-interne Namen, kein Server-API.
- * Factory Session-Capture: harness-hooks.ts (T96.13b).
- */
 export class FabricEntireAdapter {
   private readonly opts: FabricEntireAdapterOptions;
   private lastProbe: EntireProbeResult | null = null;
@@ -714,3 +329,4 @@ export class FabricEntireAdapter {
     });
   }
 }
+
