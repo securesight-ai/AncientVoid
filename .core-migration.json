@@ -77,6 +77,8 @@
     "apps/hub/test/modules/workspace/main-sync-session-routes.test.ts",
     "apps/hub/test/modules/workspace/main-sync-settings.routes.test.ts",
     "apps/hub/test/modules/workspace/workspace-runtime.routes.test.ts",
+    "packages/core/test/aimetrics/halogen.test.ts",
+    "packages/core/test/aimetrics/sampler.test.ts",
     "packages/core/test/hostmetrics/ssh-host.test.ts",
     "packages/core/test/modules/access/access-hint.test.ts",
     "packages/core/test/modules/access/access-notices.test.ts",
