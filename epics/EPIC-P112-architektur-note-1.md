@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — M0–M4 freigegeben; N8=0; Stufe B bei T112.55 fabric infrastructure · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** offen — M0–M4 freigegeben; N8=0; Stufe B bei T112.56 forge · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -488,6 +488,7 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 12.12.2026 | T112.52 abgehakt (#1141 @847dbba9); T112.53 fabric domain |
 | 12.12.2026 | T112.53 abgehakt (#1142 @83aed5a9); T112.54 fabric application |
 | 12.12.2026 | T112.54 abgehakt (#1143 @74f55fe3); T112.55 fabric infrastructure |
+| 12.12.2026 | T112.55 abgehakt (#1144 @f6673fd9); T112.56 forge |
 
 ## 4. Aufgaben
 
@@ -619,8 +620,8 @@ mit T112.52 auf 0.
 
 - [x] **T112.53** `fabric` domain unter die Grenze: `plan-patch-validator.ts` 609, `project-runtime.ts` 431 Z. → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1142 @83aed5a9a698e7b48cde6577976eb3170f3cad4f
 - [x] **T112.54** `fabric` application unter die Grenze: `entire-adapter.ts` 745, `harness-hooks.ts` 545, `integration-controller.ts` 413 Z. → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1143 @74f55fe33840d846e421684b5964558b144b2e38
-- [ ] **T112.55** `fabric` infrastructure unter die Grenze: `isolation-spike.ts` 448, `fingerprint-registry.ts` 438, `harness-emission-fs.ts` 436 Z.; danach hat fabric keine Größen-Ausnahme mehr. · Metrik=N11:hub/fabric → AC-P112-4
-- [ ] **T112.56** `forge`: 1 presentation (nur ESLint: `forge-service.ts`). · Metrik=N16:hub/forge → AC-P112-4
+- [x] **T112.55** `fabric` infrastructure unter die Grenze: `isolation-spike.ts` 448, `fingerprint-registry.ts` 438, `harness-emission-fs.ts` 436 Z.; danach hat fabric keine Größen-Ausnahme mehr. · Metrik=N11:hub/fabric → AC-P112-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1144 @f6673fd9ea7314b8f518f22390e5a87aea613ff6
+- [ ] **T112.56** `forge`: 1 presentation (nur ESLint: `forge-service.ts`). · Metrik=N16:hub/forge → AC-P112-4 — Ist: `forge-service.ts` in infrastructure; N16@hub/forge=0 / N15@hub/forge=0 (Abnahme in diesem PR)
 - [ ] **T112.57** `hostmetrics`: 2 presentation (nur ESLint: `probes.ts`). · Metrik=N16:hub/hostmetrics → AC-P112-4
 - [ ] **T112.58** Backend-Abschluss: `check:architektur -- --status` zeigt für den Hub N2–N11 und den Hub-Anteil von N15 und N16 am Ziel. · Metrik=N6 · Metrik=N7 · Metrik=N8 · Metrik=N9 · Metrik=N10 → AC-P112-4
 
