@@ -13,7 +13,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createHubSwarm, type HubSwarm } from "../../../src/features/swarm/presentation/index.ts";
-import { createHubAutomationService } from "../../../src/features/automations/presentation/automations-service.ts";
+import { createHubAutomationService } from "../../../src/features/automations/index.ts";
 import type { AutomationDefinition, SwarmStart } from "@ancientvoid/contracts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";

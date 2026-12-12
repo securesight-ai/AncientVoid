@@ -1,9 +1,11 @@
-import { readdir, stat, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ActionDefinition, ActionParam } from "@ancientvoid/contracts";
+import { automationsIo } from "./io-defaults.ts";
+import type { AutomationsIo } from "./ports.ts";
 
 // EPIC-P106 T106.30 (Regel 7): Strukturkopie aus dem noch in `core` liegenden code-Modul —
 // das Feature darf nicht dorthin importieren; bis zur code-Migration gilt der Doppelpfad.
+// EPIC-P112 T112.22: Datei-I/O hinter AutomationsIo.
 
 /** Read-only git actions every worktree has. */
 export const BUILTIN_ACTIONS: ActionDefinition[] = [
@@ -24,7 +26,7 @@ function slug(prefix: string, name: string): string {
  * ausführbare Dateien in `scripts/` und `bin/` sowie pytest. Nichts wird geraten; jede Aktion läuft ohne
  * Shell als argv im Worktree.
  */
-export async function detectedActions(root: string): Promise<ActionDefinition[]> {
+export async function detectedActions(root: string, io: AutomationsIo = automationsIo()): Promise<ActionDefinition[]> {
   const out: ActionDefinition[] = [];
   const seen = new Set<string>();
   const add = (def: { id: string; label: string; kind: "test" | "tool"; source: string; argv: string[]; params?: ActionDefinition["params"] }) => {
@@ -36,37 +38,37 @@ export async function detectedActions(root: string): Promise<ActionDefinition[]>
   };
   const isTest = (name: string) => /^(test|spec|e2e|check|lint|typecheck|gate)/i.test(name);
 
-  const pkg = await readFile(join(root, "package.json"), "utf8").then((t) => JSON.parse(t) as { scripts?: Record<string, string> }).catch(() => null);
+  const pkg = await io.readFileUtf8(join(root, "package.json")).then((t) => JSON.parse(t) as { scripts?: Record<string, string> }).catch(() => null);
   for (const name of Object.keys(pkg?.scripts ?? {})) {
     if (!SAFE_NAME.test(name)) continue;
     const argv = name === "test" ? ["npm", "test"] : ["npm", "run", name];
     add({ id: name === "test" ? "npm-test" : slug("npm", name), label: argv.join(" "), kind: isTest(name) ? "test" : "tool", source: "package.json", argv });
   }
 
-  const makefile = await readFile(join(root, "Makefile"), "utf8").catch(() => "");
+  const makefile = await io.readFileUtf8(join(root, "Makefile")).catch(() => "");
   for (const m of makefile.matchAll(/^([A-Za-z0-9_][\w.-]*):(?![=])/gm)) {
     if (m[1]!.startsWith(".")) continue;
     add({ id: slug("make", m[1]!), label: `make ${m[1]}`, kind: isTest(m[1]!) ? "test" : "tool", source: "Makefile", argv: ["make", m[1]!] });
   }
 
-  const justfile = await readFile(join(root, "justfile"), "utf8").catch(() => readFile(join(root, "Justfile"), "utf8").catch(() => ""));
+  const justfile = await io.readFileUtf8(join(root, "justfile")).catch(() => io.readFileUtf8(join(root, "Justfile")).catch(() => ""));
   for (const m of justfile.matchAll(/^([a-z][\w-]*)\s*:(?![=])/gm)) {
     add({ id: slug("just", m[1]!), label: `just ${m[1]}`, kind: isTest(m[1]!) ? "test" : "tool", source: "justfile", argv: ["just", m[1]!] });
   }
 
   for (const dir of ["scripts", "bin"]) {
-    const names = await readdir(join(root, dir)).catch(() => [] as string[]);
+    const names = await io.readdir(join(root, dir)).catch(() => [] as string[]);
     for (const name of names.sort().slice(0, 60)) {
       if (!SAFE_NAME.test(name)) continue;
       // stat folgt Symlinks nicht heraus aus dem Worktree: nur reguläre, ausführbare Dateien zählen.
-      const info = await stat(join(root, dir, name)).catch(() => null);
+      const info = await io.stat(join(root, dir, name));
       if (!info?.isFile() || (info.mode & 0o111) === 0) continue;
       add({ id: slug(dir, name), label: `${dir}/${name}`, kind: isTest(name) ? "test" : "tool", source: `${dir}/`, argv: [`./${dir}/${name}`] });
     }
   }
 
-  const pyproject = await readFile(join(root, "pyproject.toml"), "utf8").catch(() => "");
-  const pytestIni = await readFile(join(root, "pytest.ini"), "utf8").then(() => true, () => false);
+  const pyproject = await io.readFileUtf8(join(root, "pyproject.toml")).catch(() => "");
+  const pytestIni = await io.readFileUtf8(join(root, "pytest.ini")).then(() => true, () => false);
   if (pytestIni || pyproject.includes("[tool.pytest")) {
     add({
       id: "pytest",

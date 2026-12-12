@@ -9,11 +9,6 @@
       "count": 1
     }
   },
-  "apps/hub/src/features/automations/presentation/automations-service.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
   "apps/hub/src/features/code/presentation/raw-file.ts": {
     "no-restricted-imports": {
       "count": 1

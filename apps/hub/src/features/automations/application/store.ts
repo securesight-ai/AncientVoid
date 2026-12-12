@@ -1,7 +1,8 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, appendFileSync, truncateSync } from "node:fs";
 import { resolve } from "node:path";
 import type { AutomationDefinition, AutomationClaimState, AutomationSkipReason, AutomationOutcome, AutomationHistoryEntry } from "@ancientvoid/contracts";
 import { MAX_EVENT_PAYLOAD_BYTES, AutomationDefinition as AutomationDefinitionSchema, automationClaimKey } from "@ancientvoid/contracts";
+import { automationsIo } from "./io-defaults.ts";
+import type { AutomationsIo } from "./ports.ts";
 
 type DefinitionInput = Parameters<typeof AutomationDefinitionSchema.parse>[0];
 
@@ -10,6 +11,7 @@ type DefinitionInput = Parameters<typeof AutomationDefinitionSchema.parse>[0];
  * (Forge-Store-Muster, K7). Der Claim-Schlüssel ist deterministisch; ein
  * Claim pro Schlüssel. Nach einem Crash wird NIE blind replays — ein Claim in
  * `claimed` ohne Dispatch bleibt unklar, und das ist ein dokumentierter Zustand.
+ * EPIC-P112 T112.22: Datei-I/O hinter AutomationsIo.
  */
 
 export type JournalEvent =
@@ -54,6 +56,7 @@ type WithoutSeq<T> = T extends unknown ? Omit<T, "seq"> : never;
 
 export class AutomationStore {
   private readonly root: string;
+  private readonly io: AutomationsIo;
   private readonly definitions = new Map<string, AutomationDefinition>();
   private readonly claims = new Map<string, ClaimState>();
   private readonly byAutomation = new Map<string, Map<string, ClaimState>>();
@@ -62,17 +65,19 @@ export class AutomationStore {
   private seq = 0;
   private snapshotSeq = 0;
 
-  constructor(root: string) {
+  constructor(root: string, io: AutomationsIo = automationsIo()) {
     this.root = root;
+    this.io = io;
     this.replay();
   }
 
   /** K7: Zustand ausschließlich aus Snapshot + Journal. */
   private replay(): void {
+    const io = this.io;
     let snapshot: Snapshot = { appliedSeq: 0, definitions: [], claims: [] };
-    if (existsSync(resolve(this.root, "snapshot.json"))) {
+    if (io.existsSync(resolve(this.root, "snapshot.json"))) {
       try {
-        const parsed = JSON.parse(readFileSync(resolve(this.root, "snapshot.json"), "utf8")) as Snapshot;
+        const parsed = JSON.parse(io.readFileSyncUtf8(resolve(this.root, "snapshot.json"))) as Snapshot;
         if (typeof parsed.appliedSeq === "number") snapshot = parsed;
       } catch {
         snapshot = { appliedSeq: 0, definitions: [], claims: [] };
@@ -84,8 +89,8 @@ export class AutomationStore {
     this.seq = snapshot.appliedSeq;
     this.snapshotSeq = snapshot.appliedSeq;
     const journalPath = resolve(this.root, "journal.jsonl");
-    if (existsSync(journalPath)) {
-      const contents = readFileSync(journalPath, "utf8");
+    if (io.existsSync(journalPath)) {
+      const contents = io.readFileSyncUtf8(journalPath);
       const lines = contents.split("\n");
       let validBytes = 0;
       for (let i = 0; i < lines.length; i++) {
@@ -96,13 +101,13 @@ export class AutomationStore {
           event = JSON.parse(line) as JournalEvent;
         } catch {
           if (i === lines.length - 1 && !contents.endsWith("\n")) {
-            truncateSync(journalPath, validBytes);
+            io.truncateSync(journalPath, validBytes);
             console.warn("automations: unvollständigen Journal-Tail verworfen; vorhandene Claims werden nicht wiederholt");
             break;
           }
           throw new Error(`Automations-Journal beschädigt, Zeile ${i + 1}`);
         }
-        validBytes += Buffer.byteLength(line + "\n");
+        validBytes += io.byteLength(line + "\n");
         if (typeof event.seq !== "number" || !["definition", "claim", "claim_update", "cursor"].includes(event.type)) throw new Error("Unbekanntes Automations-Journalformat");
         if (event.seq <= snapshot.appliedSeq) continue;
         this.apply(event);
@@ -157,11 +162,12 @@ export class AutomationStore {
   }
 
   private append(event: WithoutSeq<JournalEvent>): void {
-    mkdirSync(this.root, { recursive: true, mode: 0o700 });
+    const io = this.io;
+    io.mkdirSync(this.root, { recursive: true, mode: 0o700 });
     const full = { ...event, seq: this.seq + 1 } as JournalEvent;
     const line = `${JSON.stringify(full)}\n`;
-    if (Buffer.byteLength(line) > MAX_EVENT_PAYLOAD_BYTES) throw new Error("Automations-Journalpayload überschreitet K5 (4 KiB); große Inhalte als Blob speichern");
-    appendFileSync(resolve(this.root, "journal.jsonl"), line, { mode: 0o600, flush: true });
+    if (io.byteLength(line) > MAX_EVENT_PAYLOAD_BYTES) throw new Error("Automations-Journalpayload überschreitet K5 (4 KiB); große Inhalte als Blob speichern");
+    io.appendFileSync(resolve(this.root, "journal.jsonl"), line, { mode: 0o600, flush: true });
     this.seq = full.seq;
     this.apply(full); // der Laufzeit-Spiegel des Journals — sonst lebt der Zustand nur auf der Platte
   }
@@ -231,15 +237,16 @@ export class AutomationStore {
   saveSnapshot(): void {
     if (this.seq === this.snapshotSeq) return;
     this.pruneHistory();
-    mkdirSync(this.root, { recursive: true, mode: 0o700 });
+    const io = this.io;
+    io.mkdirSync(this.root, { recursive: true, mode: 0o700 });
     const snapshot: Snapshot = { cursors: [...this.cursors], appliedSeq: this.seq, definitions: [...this.definitions.values()], claims: [...this.claims.values()] };
     const path = resolve(this.root, "snapshot.json");
     const tmp = `${path}.tmp`;
-    writeFileSync(tmp, JSON.stringify(snapshot), { mode: 0o600, flush: true });
-    renameSync(tmp, path);
+    io.writeFileSync(tmp, JSON.stringify(snapshot), { mode: 0o600, flush: true });
+    io.renameSync(tmp, path);
     // Ein Absturz vor dem Kürzen ist harmlos: das Replay überspringt seq ≤ appliedSeq.
     const journalPath = resolve(this.root, "journal.jsonl");
-    if (existsSync(journalPath)) truncateSync(journalPath, 0);
+    if (io.existsSync(journalPath)) io.truncateSync(journalPath, 0);
     this.snapshotSeq = this.seq;
   }
 

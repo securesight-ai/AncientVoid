@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   AutomationDefinition as DefinitionSchema,
@@ -11,6 +9,8 @@ import {
   SwarmStart,
   AUTOMATION_LIMITS,
 } from "@ancientvoid/contracts";
+import { automationsIo } from "./io-defaults.ts";
+import type { AutomationsIo } from "./ports.ts";
 import { AutomationStore, type ClaimState } from "./store.ts";
 import { AutomationsScheduler, type AutomationEventInput, type DispatchKind, type DispatchResult, type PrecheckResult, type ExecutionStatus } from "./scheduler.ts";
 import { nextOccurrences } from "./schedule.ts";
@@ -45,6 +45,8 @@ export interface AutomationServiceDeps {
   prechecker: AutomationPrechecker;
   now?: () => number;
   log?: (line: string) => void;
+  /** node:* hinter dem Port; Default setzt die Feature-Tür. */
+  io?: AutomationsIo;
 }
 
 export class AutomationService {
@@ -56,6 +58,7 @@ export class AutomationService {
   private readonly prechecker: AutomationPrechecker;
   private readonly now: () => number;
   private readonly log: (line: string) => void;
+  private readonly io: AutomationsIo;
 
   constructor(deps: AutomationServiceDeps) {
     this.hostId = deps.hostId;
@@ -64,7 +67,8 @@ export class AutomationService {
     this.prechecker = deps.prechecker;
     this.now = deps.now ?? (() => Date.now());
     this.log = deps.log ?? (() => undefined);
-    this.store = new AutomationStore(deps.root);
+    this.io = deps.io ?? automationsIo();
+    this.store = new AutomationStore(deps.root, this.io);
     for (const definition of this.store.listDefinitions()) for (const claim of this.store.claimsFor(definition.id)) {
       if (claim.state === "claimed") this.store.updateClaim(claim.claimKey, { state: "unknown", detail: "Neustart nach Claim ohne bestätigte Dispatch-Referenz; kein Replay" }, new Date(this.now()).toISOString());
     }
@@ -73,6 +77,7 @@ export class AutomationService {
       hostId: deps.hostId,
       now: this.now,
       log: this.log,
+      io: this.io,
       ...(this.launcher.inspect ? { inspect: (claim: ClaimState) => this.launcher.inspect!(claim) } : {}),
       precheck: (definition, deadlineMs) => this.prechecker.run(definition.precheckActionId!, definition, deadlineMs, definition.target.kind === "swarm" ? this.blobText(definition.target.templateBlobSha256!)! : undefined),
       // Ereignis-Läufe bekommen Ziel und Auftrag aus dem Ereignis; die gespeicherte Definition bleibt unberührt.
@@ -230,7 +235,7 @@ export class AutomationService {
     if (definition.target.kind === "session") {
       if (isNew && promptText === undefined) throw new Error("Session-Ziel ohne Prompt-Text: der Blob-Abgleich ist nicht möglich.");
       if (promptText !== undefined) {
-        const sha = createHash("sha256").update(promptText).digest("hex");
+        const sha = this.io.sha256Hex(promptText);
         if (sha !== definition.target.promptBlobSha256) throw new Error(`Prompt-Blob passt nicht zur Definition: ${sha} != ${definition.target.promptBlobSha256}`);
         this.writeBlob(promptText);
       } else if (this.blobText(definition.target.promptBlobSha256) === null) {
@@ -240,18 +245,18 @@ export class AutomationService {
   }
 
   private writeBlob(text: string): string {
-    const sha = createHash("sha256").update(text).digest("hex");
-    mkdirSync(this.blobRoot, { recursive: true, mode: 0o700 });
+    const sha = this.io.sha256Hex(text);
+    this.io.mkdirSync(this.blobRoot, { recursive: true, mode: 0o700 });
     const path = resolve(this.blobRoot, `${sha}.txt`);
-    if (!existsSync(path)) writeFileSync(path, text, { mode: 0o600, flush: true });
+    if (!this.io.existsSync(path)) this.io.writeFileSync(path, text, { mode: 0o600, flush: true });
     return sha;
   }
 
   private blobText(sha: string): string | null {
     const path = resolve(this.blobRoot, `${sha}.txt`);
-    if (!existsSync(path)) throw new Error(`Prompt-/Vorlagen-Blob ${sha} fehlt`);
-    const text = readFileSync(path, "utf8");
-    if (createHash("sha256").update(text).digest("hex") !== sha) throw new Error(`Prompt-Blob ${sha} ist verstümmelt — Fail loud, nicht raten.`);
+    if (!this.io.existsSync(path)) throw new Error(`Prompt-/Vorlagen-Blob ${sha} fehlt`);
+    const text = this.io.readFileSyncUtf8(path);
+    if (this.io.sha256Hex(text) !== sha) throw new Error(`Prompt-Blob ${sha} ist verstümmelt — Fail loud, nicht raten.`);
     return text;
   }
   /** Prompt-/Vorlagentext des Ziels; Skripte haben keinen Blob (ADR-0080), fehlende Blobs failen laut. */
