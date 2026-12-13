@@ -1,18 +1,13 @@
 import { t } from "../../shared/i18n/index.ts";
 import { openWorkspaceContent, openPopout, pointerOutside, canDetach, type DropPoint } from "./frame.ts";
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { TreeEntry, TreeListing } from "@ancientvoid/contracts";
 import { hostApi, remoteHost } from "../../shared/api.ts";
 import { FileViewer } from "./FileViewer.tsx";
 import { HistoricalBlobView } from "./HistoricalBlobView.tsx";
-import { rootKey, rootTarget, saveFilesState, type FilesRoot, type FilesState } from "./files-model.ts";
-import {
-  activeSessionSources,
-  filterSourceRoots,
-  sessionSourceLabel,
-  type SessionSource,
-  type SourceKindFilter,
-} from "./source-filter.ts";
+import { rootKey, rootTarget, saveFilesState, type FilesState } from "./files-model.ts";
+import type { SessionSource } from "./domain/source-filter.ts";
+import { FilesSourceFilter, FilesSourceSelect, useFileSources } from "./presentation/FilesSourcePicker.tsx";
 import { projectTail } from "../../shared/project-name.ts";
 import { Button, Chip, EmptyState } from "../../shared/ui/index.ts";
 
@@ -21,6 +16,8 @@ export interface FocusedSession {
   label: string;
   hostId?: string | null;
 }
+
+const hostOf = (id?: string | null) => remoteHost(id) ?? undefined;
 
 const GIT_MARK: Record<NonNullable<TreeEntry["git"]>, string> = { modified: "M", added: "A", deleted: "D", untracked: "U", ignored: "I", conflict: "!" };
 
@@ -140,8 +137,6 @@ export function FilesSidebar({
   windowed?: boolean;
 }) {
   const [identity, setIdentity] = useState<TreeListing["identity"] | null>(null);
-  const [sourceQuery, setSourceQuery] = useState("");
-  const [sourceKind, setSourceKind] = useState<SourceKindFilter>("all");
   const root = state.root;
   const rKey = root ? rootKey(root) : "";
   const tabs = state.tabs.filter((t) => t.rootKey === rKey);
@@ -150,49 +145,11 @@ export function FilesSidebar({
   const [view, setView] = useState<"tree" | "file">(viewing ? "file" : "tree");
   const widthRef = useRef(state.width);
   widthRef.current = state.width;
+  const { allRoots, roots, query, kind, setQuery, setKind } = useFileSources(sessions, focused, projects, hostOf);
   // ADR-0071: wenn ein Tab von außen gesetzt wurde, Dateiansicht zeigen.
   useEffect(() => {
     if (viewing) setView("file");
   }, [viewing?.path, viewing?.rootKey]);
-
-  const allRoots = useMemo(() => {
-    const list: FilesRoot[] = [];
-    const seen = new Set<string>();
-    for (const s of activeSessionSources(sessions)) {
-      const host = remoteHost(s.hostId);
-      const root: FilesRoot = {
-        kind: "session",
-        id: s.id,
-        label: `${sessionSourceLabel(s, t("files.session_prefix"))}${host ? ` (${t("files.other_machine")})` : ""}`,
-        ...(host ? { hostId: host } : {}),
-      };
-      list.push(root);
-      seen.add(rootKey(root));
-    }
-    if (focused) {
-      const host = remoteHost(focused.hostId);
-      const root: FilesRoot = {
-        kind: "session",
-        id: focused.id,
-        label: `${t("files.session_prefix")}: ${focused.label}${host ? ` (${t("files.other_machine")})` : ""}`,
-        ...(host ? { hostId: host } : {}),
-      };
-      if (!seen.has(rootKey(root))) list.unshift(root);
-    }
-    for (const p of projects) {
-      list.push({
-        kind: "project",
-        path: p.path,
-        label: `${t("files.project_prefix")}: ${p.name}${p.hostLabel ? ` (${p.hostLabel})` : ""}`,
-        ...(p.hostId ? { hostId: p.hostId } : {}),
-      });
-    }
-    return list;
-  }, [sessions, focused?.id, focused?.hostId, focused?.label, projects]);
-  const roots = useMemo(
-    () => filterSourceRoots(allRoots, sourceQuery, sourceKind),
-    [allRoots, sourceQuery, sourceKind],
-  );
 
   const update = (patch: Partial<FilesState>) => {
     const next = { ...state, ...patch };
@@ -282,24 +239,16 @@ export function FilesSidebar({
             ⠿{dragOut ? " Loslassen bündelt Baum und Dateien in einem Fenster" : ""}
           </span>
         )}
-        <select
-          aria-label={t("files.file_source")}
-          value={rKey}
-          onChange={(e) => {
-            const next =
-              allRoots.find((r) => rootKey(r) === (e.target as HTMLSelectElement).value) ??
-              roots.find((r) => rootKey(r) === (e.target as HTMLSelectElement).value) ??
-              null;
+        <FilesSourceSelect
+          selectedKey={rKey}
+          selected={root}
+          allRoots={allRoots}
+          roots={roots}
+          onSelect={(next) => {
             update({ root: next });
             setView("tree");
           }}
-        >
-          {!root && <option value="">{t("files.choose_source")}</option>}
-          {root && !roots.some((r) => rootKey(r) === rKey) && <option value={rKey}>{root.label}</option>}
-          {roots.map((r) => (
-            <option key={rootKey(r)} value={rootKey(r)}>{r.label}</option>
-          ))}
-        </select>
+        />
         {!windowed && canDetach() && (
           <button
             type="button"
@@ -313,27 +262,7 @@ export function FilesSidebar({
         )}
         <Button aria-label={t("files.close_files")} onClick={() => (windowed ? window.close() : update({ open: false }))}>✕</Button>
       </header>
-      <div class="files-source-filter">
-        <input
-          type="search"
-          value={sourceQuery}
-          placeholder={t("files.filter_sources_placeholder")}
-          aria-label={t("files.filter_sources")}
-          data-testid="files-source-filter"
-          onInput={(e) => setSourceQuery((e.target as HTMLInputElement).value)}
-        />
-        <div class="files-source-kinds" role="group" aria-label={t("files.source_kinds")}>
-          {(["all", "sessions", "projects"] as const).map((kind) => (
-            <Chip key={kind} active={sourceKind === kind} onClick={() => setSourceKind(kind)}>
-              {kind === "all"
-                ? t("files.source_all")
-                : kind === "sessions"
-                  ? t("files.source_sessions")
-                  : t("files.source_projects")}
-            </Chip>
-          ))}
-        </div>
-      </div>
+      <FilesSourceFilter query={query} kind={kind} onQuery={setQuery} onKind={setKind} />
       {popoutBlocked && (
         <div class="files-error" role="alert">
           {t("app.popup_blocked")}

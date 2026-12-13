@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { FilesRoot } from "../../../src/features/files/files-model.ts";
 import {
   activeSessionSources,
+  collectSourceRoots,
   filterSourceRoots,
   sessionSourceLabel,
   type SessionSource,
-} from "../../../src/features/files/source-filter.ts";
+  type SourceRoot,
+} from "../../../src/features/files/domain/source-filter.ts";
 
 const session = (partial: Partial<SessionSource> & Pick<SessionSource, "id">): SessionSource => ({
   project: "/repos/av",
@@ -42,7 +43,7 @@ describe("sessionSourceLabel", () => {
 });
 
 describe("filterSourceRoots", () => {
-  const roots: FilesRoot[] = [
+  const roots: SourceRoot[] = [
     { kind: "session", id: "s1", label: "Session: P112 M5 · feat/p112" },
     { kind: "session", id: "s2", label: "Session: anderes" },
     { kind: "project", path: "/repos/AncientVoid", label: "Projekt: AncientVoid" },
@@ -59,5 +60,22 @@ describe("filterSourceRoots", () => {
     expect(filterSourceRoots(roots, "p112", "all").map((r) => (r.kind === "session" ? r.id : r.path))).toEqual(["s1"]);
     expect(filterSourceRoots(roots, "ancientvoid", "all")).toHaveLength(1);
     expect(filterSourceRoots(roots, "s2", "all").map((r) => (r.kind === "session" ? r.id : ""))).toEqual(["s2"]);
+  });
+});
+
+describe("collectSourceRoots", () => {
+  it("listet aktive Sessions vor Projekten und setzt den Fokus oben, wenn er fehlt", () => {
+    const got = collectSourceRoots(
+      [session({ id: "hot", title: "aktuell", worktree: { path: "/wt", branch: "feat/x" } })],
+      { id: "focus", label: "Fokus" },
+      [{ name: "AncientVoid", path: "/repos/av" }],
+      { session: "Session", project: "Projekt", other: "andere Maschine" },
+      () => undefined,
+    );
+    expect(got.map((r) => r.label)).toEqual([
+      "Session: Fokus",
+      "Session: aktuell · feat/x",
+      "Projekt: AncientVoid",
+    ]);
   });
 });

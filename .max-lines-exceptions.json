@@ -97,7 +97,7 @@
   },
   {
     "path": "apps/pwa/src/features/files/FilesSidebar.tsx",
-    "lines": 335
+    "lines": 331
   },
   {
     "path": "apps/pwa/src/features/files/RenderedViews.tsx",
