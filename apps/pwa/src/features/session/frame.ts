@@ -44,6 +44,14 @@ export type FilesOpenPath = {
   sha?: string;
 };
 
+/** T112.67: Composer ohne Feature→Feature-Import. */
+export type SessionComposerKit = {
+  Composer: (props: Record<string, unknown>) => ComponentChildren;
+  leseVerlauf: (sessionId: string) => string[];
+  verlaufAuffrischen: (sessionId: string, ereignisse: readonly unknown[]) => string[];
+  verlaufErweitern: (sessionId: string, text: string) => string[];
+};
+
 export type SessionFrame = {
   openContent: (ref: OpenContentRef) => boolean;
   openPopout: (target: PopoutTarget, drop?: { left: number; top: number }) => Promise<PopoutResult>;
@@ -65,6 +73,8 @@ export type SessionFrame = {
   /** P101 T101.24: Hash-Helfer ohne Feature→app/route-Import. */
   sessionHash: (sessionId: string, hostId?: string | null, seq?: number | null) => string;
   fileHash: (sessionId: string, path: string, hostId?: string | null) => string;
+  /** T112.67: Composer ohne Feature→Feature-Import. */
+  composer: SessionComposerKit;
 };
 
 const EMPTY_HUB: HubStatus = {
@@ -149,6 +159,10 @@ export function sessionHash(sessionId: string, hostId?: string | null, seq?: num
 
 export function fileHash(sessionId: string, path: string, hostId?: string | null): string {
   return requireFrame().fileHash(sessionId, path, hostId);
+}
+
+export function sessionComposer(): SessionComposerKit {
+  return requireFrame().composer;
 }
 
 export function useHubStatus(everyMs = 1000): HubStatus {

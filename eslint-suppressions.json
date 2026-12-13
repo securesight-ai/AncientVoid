@@ -1,40 +1,4 @@
 {
-  "apps/pwa/src/features/composer/application/useComposerField.ts": {
-    "no-restricted-imports": {
-      "count": 2
-    }
-  },
-  "apps/pwa/src/features/composer/presentation/ComposerActions.tsx": {
-    "boundaries/dependencies": {
-      "count": 2
-    },
-    "no-restricted-imports": {
-      "count": 4
-    }
-  },
-  "apps/pwa/src/features/composer/presentation/ComposerView.tsx": {
-    "no-restricted-imports": {
-      "count": 4
-    }
-  },
-  "apps/pwa/src/features/composer/presentation/SkillOverlay.tsx": {
-    "boundaries/dependencies": {
-      "count": 1
-    },
-    "no-restricted-imports": {
-      "count": 3
-    }
-  },
-  "apps/pwa/src/features/composer/presentation/SkillRecommendCard.tsx": {
-    "no-restricted-imports": {
-      "count": 2
-    }
-  },
-  "apps/pwa/src/features/composer/presentation/SourceChips.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
   "apps/pwa/src/features/session/application/ports.ts": {
     "no-restricted-imports": {
       "count": 2

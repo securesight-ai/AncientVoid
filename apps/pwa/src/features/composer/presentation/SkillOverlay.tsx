@@ -1,19 +1,16 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { Sheet, Button } from "../../../shared/ui/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { useApi } from "../../../shared/api-context.ts";
-import { type SkillOrAgent } from "../../../shared/api.ts";
-import { registerShortcut } from "../../../shared/shortcuts/registry.ts";
+import { composerShell } from "../application/frame.ts";
+import type { ComposerClient, ComposerSkillOrAgent } from "../application/ports.ts";
 import {
   loadSelectedWorkflow,
   rememberedSkill,
   saveSelectedSkill,
   saveSelectedWorkflow,
-  type SelectedSkill,
-} from "../skill-store.ts";
+} from "../application/frame.ts";
 
-export type { SelectedSkill };
-export { loadSelectedWorkflow, rememberedSkill, saveSelectedSkill,  };
+export type SelectedSkill = { kind: "skill" | "agent"; name: string };
 
 /**
  * The "Senden mit …" launcher: a chip showing the current selection
@@ -27,6 +24,7 @@ export function SkillPicker({
   supported,
   selection,
   onChange,
+  api,
 }: {
   project: string;
   /** ADR-0018: the harness takes skills or agents (features). Without,
@@ -35,10 +33,10 @@ export function SkillPicker({
   supported: boolean;
   selection: SelectedSkill | null;
   onChange: (s: SelectedSkill | null) => void;
+  api: ComposerClient;
 }) {
-  const api = useApi();
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<SkillOrAgent[] | null>(null);
+  const [items, setItems] = useState<ComposerSkillOrAgent[] | null>(null);
   const [error, setError] = useState("");
 
   // A selection made for a different adapter (e.g. an "agent" chosen
@@ -71,7 +69,7 @@ export function SkillPicker({
     setOpen(true);
   };
 
-  const pick = (item: SkillOrAgent) => {
+  const pick = (item: ComposerSkillOrAgent) => {
     if (item.kind !== "skill" && item.kind !== "agent") return; // "workflow" never populated, see api.ts
     const next: SelectedSkill = { kind: item.kind, name: item.name };
     onChange(next);
@@ -88,7 +86,7 @@ export function SkillPicker({
   // EPIC-P51 T51.6: Esc schließt, Fokus rein/Tab-Falle/zurück auf den Auslöser.
   useEffect(() => {
     if (!open) return;
-    return registerShortcut("skillpicker.close", (e) => {
+    return composerShell().registerShortcut("skillpicker.close", (e) => {
       e.preventDefault();
       setOpen(false);
     });
@@ -131,7 +129,7 @@ export function SkillPicker({
                   <button
                     key={`${item.kind}:${item.name}`}
                     type="button"
-                    class={`skill-item ${selection?.kind === item.kind && selection.name === item.name ? "active" : ""}`}
+                    class={`skill-item ${selection?.kind === item.kind && selection?.name === item.name ? "active" : ""}`}
                     onClick={() => pick(item)}
                   >
                     <div class="row" style="justify-content: space-between">

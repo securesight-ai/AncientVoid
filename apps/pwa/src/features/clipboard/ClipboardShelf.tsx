@@ -354,4 +354,4 @@ export function ClipboardShelf() {
   );
 }
 
-export { ShelfGlyph };
+export { ShelfGlyph, requestAttach };

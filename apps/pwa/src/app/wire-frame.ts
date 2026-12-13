@@ -34,11 +34,25 @@ import {
   firstSignalPending,
   subscribeFirstApproval,
 } from "../features/overview/infrastructure/first-run.ts";
+import { createComposerFeature } from "../features/composer/index.ts";
 import { DiscoveryPane } from "../features/discovery/Discovery.tsx";
 import { HandoverModal } from "../features/session/Handover.tsx";
 import { CardDecision } from "../features/approvals/Approvals.tsx";
 import { loadTail } from "../features/session/tail-cache.ts";
 import { runProgress } from "../features/session/run-progress.ts";
+import { AttachmentPicker } from "../features/attachments/Attachments.tsx";
+import { requestAttach, ShelfGlyph, useShelfCount } from "../features/clipboard/ClipboardShelf.tsx";
+import {
+  jumpToSource,
+  registerField,
+  removeSource,
+  sourcesBlock,
+  touchField,
+  useSources,
+  type SourceRef,
+} from "../features/session/session-deps.ts";
+import { Button } from "../shared/ui/index.ts";
+import { t } from "../shared/i18n/index.ts";
 import { remoteHost } from "../shared/session/host.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
 import { fileHash, forgeHash, gitHash, graphHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
@@ -89,14 +103,34 @@ function asWindowTarget(target: Record<string, unknown> & { kind: string }): Win
   return target as WindowTarget;
 }
 
+function ComposerShelfButton(props: { open: () => void }) {
+  const shelfCount = useShelfCount();
+  return h(
+    Button,
+    {
+      icon: true,
+      class: shelfCount > 0 ? "composer-shelf has-items" : "composer-shelf",
+      "data-testid": "clipboard-open",
+      onClick: props.open,
+      "aria-label": shelfCount > 0 ? t("composer.shelf_open_n", { n: shelfCount }) : t("composer.shelf_empty"),
+      title: shelfCount > 0 ? t("composer.shelf_tooltip", { n: shelfCount }) : t("composer.shelf_none"),
+    },
+    h(ShelfGlyph, {}),
+    shelfCount > 0
+      ? h("span", { class: "shelf-badge", "data-testid": "clipboard-count", "aria-hidden": "true" }, shelfCount > 9 ? "9+" : String(shelfCount))
+      : null,
+  );
+}
+
 let done = false;
 
 export type WirePwaFrameOptions = {
   /** Vault-Kopieren: Ablage bleibt in main (shared/clipboard schon dort verdrahtet). */
   copyText: (text: string) => Promise<boolean>;
-  /** Overview-Shell: aus main (api/shortcuts schon dort verdrahtet). */
+  /** Overview/Composer-Shell: aus main (api/shortcuts/clipboard schon dort verdrahtet). */
   registerShortcut: (id: string, handler: (e: KeyboardEvent) => void) => () => void;
   hostApi: (hostId: string | null | undefined) => unknown;
+  openClipboardShelf: () => void;
 };
 
 /** Einmal vor dem ersten Feature-Render aufrufen. */
@@ -121,6 +155,26 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
       class: props.class,
     });
 
+  const composer = createComposerFeature({
+    shell: {
+      registerField: (id, field) => registerField(id, field),
+      touchField: (id) => touchField(id),
+      registerShortcut: opts.registerShortcut,
+      requestAttach,
+      useSources: (target) => useSources(target) as ReturnType<typeof useSources>,
+      jumpToSource: (source) => jumpToSource(source as SourceRef),
+      removeSource,
+      sourcesBlock: (sources) => sourcesBlock(sources as SourceRef[]),
+      renderAttachmentPicker: (props) =>
+        h(AttachmentPicker, {
+          attachments: props.attachments as never,
+          onChange: props.onChange as never,
+          disabled: props.disabled,
+        }),
+      renderShelfButton: () => h(ComposerShelfButton, { open: opts.openClipboardShelf }),
+    },
+  });
+
   wireSessionFrame({
     openContent,
     openPopout: popout,
@@ -135,6 +189,13 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     openFilesPath: requestFilesOpenPath,
     sessionHash,
     fileHash,
+    composer: {
+      Composer: (props) => h(composer.Composer, props as never),
+      leseVerlauf: composer.leseVerlauf,
+      verlaufAuffrischen: (sessionId, ereignisse) =>
+        composer.verlaufAuffrischen(sessionId, ereignisse as never),
+      verlaufErweitern: composer.verlaufErweitern,
+    },
     ...hub,
   });
 
@@ -192,6 +253,13 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
   wireNewSessionFrame({
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
+    composer: {
+      Composer: (props) => h(composer.Composer, props as never),
+      SkillPicker: (props) => h(composer.SkillPicker, props as never),
+      createHttpClient: composer.createHttpClient,
+      loadSelectedWorkflow: composer.loadSelectedWorkflow,
+      rememberedSkill: composer.rememberedSkill,
+    },
   });
   createOverviewFeature({
     api: createOverviewHttpClient(),

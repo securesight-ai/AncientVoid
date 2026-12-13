@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { engineLabel, newArtifactDraft, renameDraft, skippedNote } from "../../../src/features/composer/engine-label.ts";
+import { engineLabel, newArtifactDraft, renameDraft, skippedNote } from "../../../src/features/composer/domain/engine-label.ts";
 
 describe("engine label (EPIC-P68 T68.6)", () => {
   it("names the local model or the adapter", () => {

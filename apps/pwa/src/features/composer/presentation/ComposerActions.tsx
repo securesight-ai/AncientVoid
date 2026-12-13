@@ -1,10 +1,8 @@
 import type { ComponentChildren } from "preact";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
-import { openClipboardShelf } from "../../../shared/clipboard-shelf.ts";
-import type { AttachmentRecord } from "../../../shared/api.ts";
-import { AttachmentPicker } from "../../attachments/Attachments.tsx";
-import { ShelfGlyph, useShelfCount } from "../../clipboard/ClipboardShelf.tsx";
+import type { ComposerAttachment } from "../application/ports.ts";
+import { renderAttachmentPicker, renderShelfButton } from "../application/frame.ts";
 import { SourceChips, SourcePreviewNote } from "./SourceChips.tsx";
 import { WandGlyph } from "./WandGlyph.tsx";
 
@@ -12,8 +10,8 @@ export function ComposerActions(props: {
   value: string;
   onChange: (v: string) => void;
   disabled?: boolean;
-  attachments?: AttachmentRecord[];
-  onAttachmentsChange?: (next: AttachmentRecord[]) => void;
+  attachments?: ComposerAttachment[];
+  onAttachmentsChange?: (next: ComposerAttachment[]) => void;
   sourceTarget?: string;
   expanded: boolean;
   setExpanded: (v: boolean | ((e: boolean) => boolean)) => void;
@@ -36,7 +34,6 @@ export function ComposerActions(props: {
     enhance,
     extraActions,
   } = props;
-  const shelfCount = useShelfCount();
 
   return (
     <>
@@ -45,28 +42,14 @@ export function ComposerActions(props: {
       <div class="composer-actions">
         {attachments && onAttachmentsChange && (
           <span class="composer-attachments">
-            <AttachmentPicker
-              attachments={attachments}
-              onChange={onAttachmentsChange}
-              {...(disabled !== undefined ? { disabled } : {})}
-            />
+            {renderAttachmentPicker({
+              attachments,
+              onChange: onAttachmentsChange,
+              ...(disabled !== undefined ? { disabled } : {}),
+            })}
           </span>
         )}
-        <Button
-          icon
-          class={shelfCount > 0 ? "composer-shelf has-items" : "composer-shelf"}
-          data-testid="clipboard-open"
-          onClick={openClipboardShelf}
-          aria-label={shelfCount > 0 ? t("composer.shelf_open_n", { n: shelfCount }) : t("composer.shelf_empty")}
-          title={shelfCount > 0 ? t("composer.shelf_tooltip", { n: shelfCount }) : t("composer.shelf_none")}
-        >
-          <ShelfGlyph />
-          {shelfCount > 0 && (
-            <span class="shelf-badge" data-testid="clipboard-count" aria-hidden="true">
-              {shelfCount > 9 ? "9+" : shelfCount}
-            </span>
-          )}
-        </Button>
+        {renderShelfButton({ ...(disabled !== undefined ? { disabled } : {}) })}
         {value !== "" && (
           <Button
             icon
@@ -91,12 +74,7 @@ export function ComposerActions(props: {
           {expanded ? "⤡" : "⤢"}
         </Button>
         {enhancing ? (
-          <span
-            class="enhance-spinner"
-            role="status"
-            aria-label={t("composer.prompt_being_improved")}
-            data-testid="enhance-spinner"
-          />
+          <span class="enhance-spinner" role="status" aria-label={t("composer.prompt_being_improved")} data-testid="enhance-spinner" />
         ) : (
           <Button
             aria-label={t("composer.improve")}

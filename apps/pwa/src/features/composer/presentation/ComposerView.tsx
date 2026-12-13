@@ -2,18 +2,22 @@ import type { ComponentChildren, RefObject } from "preact";
 import type { PromptRecommendation } from "@ancientvoid/contracts";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
-import { imageFilesFrom, imagePathsFrom } from "../../../shared/paste-images.ts";
-import { requestAttach } from "../../../shared/attach-external.ts";
-import { registerField, touchField, type FieldId } from "../../../shared/command-context.ts";
-import type { AttachmentRecord } from "../../../shared/api.ts";
+import { imageFilesFrom, imagePathsFrom } from "../domain/paste-images.ts";
+import { composerShell } from "../application/frame.ts";
 import { applySuggestion, type SlashCommand } from "../application/slash.ts";
-import type { EnhancePreview } from "../application/ports.ts";
+import type {
+  ComposerAttachment,
+  ComposerClient,
+  ComposerFieldId,
+  EnhancePreview,
+} from "../application/ports.ts";
 import { ComposerHistory } from "./ComposerHistory.tsx";
 import { EnhancePreviewBlock } from "./EnhancePreview.tsx";
 import { ComposerActions } from "./ComposerActions.tsx";
 import { SkillRecommendCard } from "./SkillRecommendCard.tsx";
 
 export type ComposerViewModel = {
+  api: ComposerClient;
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
@@ -21,10 +25,10 @@ export type ComposerViewModel = {
   adapter: string;
   project: string;
   extraActions?: ComponentChildren;
-  attachments?: AttachmentRecord[];
-  onAttachmentsChange?: (next: AttachmentRecord[]) => void;
+  attachments?: ComposerAttachment[];
+  onAttachmentsChange?: (next: ComposerAttachment[]) => void;
   sourceTarget?: string;
-  fieldId?: FieldId;
+  fieldId?: ComposerFieldId;
   onSubmit?: () => void;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   handle: { get: () => string; set: (t: string) => void };
@@ -101,7 +105,7 @@ export function ComposerView(m: ComposerViewModel) {
         const bilder = imageFilesFrom(e.clipboardData);
         if (bilder.length > 0) {
           e.preventDefault();
-          for (const bild of bilder) requestAttach(bild);
+          for (const bild of bilder) composerShell().requestAttach(bild);
           return;
         }
         const pfade = imagePathsFrom(e.clipboardData);
@@ -119,7 +123,7 @@ export function ComposerView(m: ComposerViewModel) {
         const bilder = imageFilesFrom(e.dataTransfer);
         if (bilder.length > 0) {
           e.preventDefault();
-          for (const bild of bilder) requestAttach(bild);
+          for (const bild of bilder) composerShell().requestAttach(bild);
           return;
         }
         const pfade = imagePathsFrom(e.dataTransfer);
@@ -147,8 +151,8 @@ export function ComposerView(m: ComposerViewModel) {
         rows={2}
         onFocus={() => {
           if (!fieldId) return;
-          registerField(fieldId, handle);
-          touchField(fieldId);
+          composerShell().registerField(fieldId, handle);
+          composerShell().touchField(fieldId);
         }}
         onKeyDown={(e) => {
           if (suggestions.length > 0) {
@@ -218,6 +222,7 @@ export function ComposerView(m: ComposerViewModel) {
           recommendNote={m.recommendNote}
           setRecommendation={m.setRecommendation}
           applyRecommendation={m.applyRecommendation}
+          api={m.api}
         />
       )}
 
@@ -233,6 +238,7 @@ export function ComposerView(m: ComposerViewModel) {
           error={recommendError}
           onDismiss={() => m.setRecommendation(null)}
           onUse={(persist, next) => void m.applyRecommendation(persist, next)}
+          api={m.api}
         />
       )}
 

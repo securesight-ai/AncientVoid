@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applySuggestion, commandsForScope, slashNotice, slashSuggestions, type SlashCommand } from "../../../src/features/composer/slash.ts";
+import { applySuggestion, commandsForScope, slashNotice, slashSuggestions, type SlashCommand } from "../../../src/features/composer/application/slash.ts";
 
 const cmds: readonly SlashCommand[] = [
   { name: "/clear", description: "leeren", scope: "both" },

@@ -2,7 +2,7 @@ import type { PromptRecommendation } from "@ancientvoid/contracts";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { engineLabel, skippedNote } from "../domain/engine-label.ts";
-import type { EnhancePreview as Preview } from "../application/ports.ts";
+import type { ComposerClient, EnhancePreview as Preview } from "../application/ports.ts";
 import { SkillRecommendCard } from "./SkillRecommendCard.tsx";
 
 export function EnhancePreviewBlock(props: {
@@ -18,6 +18,7 @@ export function EnhancePreviewBlock(props: {
   recommendNote: (item: PromptRecommendation) => string;
   setRecommendation: (r: PromptRecommendation | null) => void;
   applyRecommendation: (persist: boolean, next?: PromptRecommendation | null) => void;
+  api: ComposerClient;
 }) {
   const {
     preview,
@@ -32,6 +33,7 @@ export function EnhancePreviewBlock(props: {
     recommendNote,
     setRecommendation,
     applyRecommendation,
+    api,
   } = props;
 
   return (
@@ -73,6 +75,7 @@ export function EnhancePreviewBlock(props: {
           error={recommendError}
           onDismiss={() => setRecommendation(null)}
           onUse={(persist, next) => void applyRecommendation(persist, next)}
+          api={api}
         />
       )}
     </>
