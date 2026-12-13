@@ -21,6 +21,9 @@ import { createStatusFeature } from "../features/status/index.ts";
 import { createStatusHttpClient } from "../features/status/infrastructure/api.ts";
 import { createFabricFeature } from "../features/fabric/index.ts";
 import { createFabricHttpClient } from "../features/fabric/infrastructure/api.ts";
+import { createEvaluationFeature } from "../features/evaluation/index.ts";
+import { createEvaluationHttpClient } from "../features/evaluation/infrastructure/api.ts";
+import { setStatisticsEvaluationTab } from "../features/statistics/StatisticsPage.tsx";
 import { createTeamFeature } from "../features/team/index.ts";
 import { createTeamHttpClient } from "../features/team/infrastructure/api.ts";
 import { createDesktopFeature } from "../features/desktop/index.ts";
@@ -225,6 +228,11 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
   });
   createStatusFeature({ api: createStatusHttpClient() });
   createFabricFeature({ api: createFabricHttpClient() });
+  const evaluation = createEvaluationFeature({
+    api: createEvaluationHttpClient(),
+    shell: { sessionHash },
+  });
+  setStatisticsEvaluationTab(() => h(evaluation.EvaluationPage, {}));
   createTeamFeature({ api: createTeamHttpClient() });
   createDesktopFeature({ api: createDesktopHttpClient() });
   const vcs = createVcsFeature({

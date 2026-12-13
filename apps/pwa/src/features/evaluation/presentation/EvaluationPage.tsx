@@ -1,10 +1,9 @@
 import { useEffect, useState } from "preact/hooks";
 import { evaluationTable } from "@ancientvoid/contracts";
 import type { EvalLaunchList, EvalSeriesList, EvalSeriesSummary } from "@ancientvoid/contracts";
-import { hubApi } from "../../shared/api.ts";
-import { Button, Card, EmptyState, Select } from "../../shared/ui/index.ts";
-import { t } from "../../shared/i18n/index.ts";
-import { sessionHash } from "../../app/route.ts";
+import { Button, Card, EmptyState, Select } from "../../../shared/ui/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { evaluationApi, evaluationSessionHash } from "../application/frame.ts";
 
 type Comparison = NonNullable<EvalSeriesSummary["comparison"]>;
 
@@ -40,7 +39,7 @@ function ComparisonResults({ comparison }: { comparison: Comparison }) {
                     <td>{check.reference}/{task.pairs}</td>
                     <td>{check.candidate}/{task.pairs}</td>
                     <td>{check.evidence.map((id, index) => (
-                      <div key={id}><a href={sessionHash(id)}>{t("evaluation.runEvidence", { n: index + 1 })}</a></div>
+                      <div key={id}><a href={evaluationSessionHash(id)}>{t("evaluation.runEvidence", { n: index + 1 })}</a></div>
                     ))}</td>
                   </tr>
                 ))}</tbody>
@@ -78,6 +77,7 @@ function ComparisonResults({ comparison }: { comparison: Comparison }) {
 }
 
 export function EvaluationPage() {
+  const api = evaluationApi();
   const [list, setList] = useState<EvalSeriesList | null>(null);
   const [projectNames, setProjectNames] = useState<Record<string, string>>({});
   const [repo, setRepo] = useState("");
@@ -97,8 +97,8 @@ export function EvaluationPage() {
     let current = true;
     const refresh = async () => {
       const [launches, series] = await Promise.allSettled([
-        hubApi.evaluationRuns(),
-        isRunning ? hubApi.evaluationSeries() : Promise.resolve(null),
+        api.evaluationRuns(),
+        isRunning ? api.evaluationSeries() : Promise.resolve(null),
       ]);
       if (!current) return;
       if (series.status === "fulfilled" && series.value) setList(series.value);
@@ -112,22 +112,22 @@ export function EvaluationPage() {
     void refresh();
     const timer = isRunning ? window.setInterval(() => void refresh(), 4_000) : undefined;
     return () => { current = false; if (timer !== undefined) clearInterval(timer); };
-  }, [isRunning]);
+  }, [api, isRunning]);
 
   useEffect(() => {
     let current = true;
-    hubApi.evaluationSeries().then((value) => {
+    api.evaluationSeries().then((value) => {
       if (!current) return;
       setList(value);
       setRepo(value.series.find((entry) => entry.repo)?.repo ?? "");
     }).catch(() => { if (current) setListError(true); });
-    hubApi.projects().then(({ projects, warnings }) => {
+    api.projects().then(({ projects, warnings }) => {
       if (!current) return;
       setProjectNames(Object.fromEntries(projects.map(({ path, name }) => [path, name])));
       setProjectsError(warnings.length > 0);
     }).catch(() => { if (current) setProjectsError(true); });
     return () => { current = false; };
-  }, []);
+  }, [api]);
 
   const seriesInRepo = list?.series.filter((entry) => (entry.repo ?? "") === repo) ?? [];
   const series = seriesInRepo.some((entry) => entry.series === selectedSeries) ? selectedSeries : seriesInRepo.at(-1)?.series;
@@ -135,11 +135,11 @@ export function EvaluationPage() {
   useEffect(() => {
     if (!series) return;
     let current = true;
-    hubApi.evaluationSummary(series, repo || undefined)
+    api.evaluationSummary(series, repo || undefined)
       .then((value) => { if (current) setSummary(value); })
       .catch(() => { if (current) setSummaryError(true); });
     return () => { current = false; };
-  }, [series, repo, seriesRuns]);
+  }, [api, series, repo, seriesRuns]);
 
   if (listError) return <EmptyState text={t("evaluation.error")} />;
   if (list === null) return <p role="status">{t("evaluation.loading")}</p>;
@@ -157,7 +157,7 @@ export function EvaluationPage() {
     setStarting(true);
     setLaunchError(false);
     try {
-      const pending = await hubApi.startEvaluation(preset);
+      const pending = await api.startEvaluation(preset);
       setWorker({ presets: worker.presets, runs: [...worker.runs, pending] });
       setSelectedSeries(pending.series);
     } catch {

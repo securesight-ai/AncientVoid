@@ -323,20 +323,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/statistics/StatisticsPage.tsx",
-    "to": "apps/pwa/src/features/evaluation/EvaluationPage.tsx",
-    "unresolvedTo": "../evaluation/EvaluationPage.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/stt/NyxFab.tsx",
     "to": "apps/pwa/src/features/nyx/Nyx.tsx",
     "unresolvedTo": "../nyx/Nyx.tsx",
@@ -455,20 +441,6 @@
     "dependencyTypes": [
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-nicht-in-app"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/evaluation/EvaluationPage.tsx",
-    "to": "apps/pwa/src/app/route.ts",
-    "unresolvedTo": "../../app/route.ts",
-    "dependencyTypes": [
-      "local",
       "import"
     ],
     "rule": {
@@ -2147,20 +2119,6 @@
     "from": "apps/pwa/src/features/discovery/groups.ts",
     "to": "apps/pwa/src/shared/project-name.ts",
     "unresolvedTo": "../../shared/project-name.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/evaluation/EvaluationPage.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
     "dependencyTypes": [
       "local",
       "import"
