@@ -9,9 +9,16 @@ import {
   setAppearance,
   type Appearance,
 } from "../../../app/appearance.ts";
-import { VCS_LABEL_KEY } from "../../vcs/providers.ts";
 import { SettingRow } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
+
+// Kopie aus features/vcs/domain/labels.ts (EPIC-P112 T112.65)
+const VCS_LABEL_KEY: Record<VcsProviderId, string> = {
+  git: "vcs.git",
+  gitlab: "vcs.gitlab",
+  github: "vcs.github",
+  entire: "vcs.entire",
+};
 
 /** ADR-0138: dezente Farben der VCS-Kürzel — Gerätevorliebe unter Darstellung. */
 export function VcsColorSettings() {
