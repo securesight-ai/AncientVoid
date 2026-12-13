@@ -24,7 +24,7 @@ import { FabricPane } from "../features/fabric/presentation/FabricPane.tsx";
 import { AutomationsPane } from "../features/automations/AutomationsPane.tsx";
 import { StatisticsPage } from "../features/statistics/StatisticsPage.tsx";
 import { TerminalPage } from "../features/terminal/TerminalPage.tsx";
-import { ReleaseNotesPage } from "../features/release-notes/ReleaseNotesPage.tsx";
+import { ReleaseNotesPage } from "../features/release-notes/presentation/ReleaseNotesPage.tsx";
 import { PentestPage } from "../features/pentest/PentestPage.tsx";
 import { MockupsPage } from "../features/mockups/MockupsPage.tsx";
 import { publishHubStatus } from "./shell/hub-status.ts";

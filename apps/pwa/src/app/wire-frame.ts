@@ -24,6 +24,9 @@ import { createFabricHttpClient } from "../features/fabric/infrastructure/api.ts
 import { createEvaluationFeature } from "../features/evaluation/index.ts";
 import { createEvaluationHttpClient } from "../features/evaluation/infrastructure/api.ts";
 import { setStatisticsEvaluationTab } from "../features/statistics/StatisticsPage.tsx";
+import { createReleaseNotesFeature } from "../features/release-notes/index.ts";
+import { createReleaseNotesHttpClient } from "../features/release-notes/infrastructure/api.ts";
+import { Markdown } from "../shared/Markdown.tsx";
 import { createTeamFeature } from "../features/team/index.ts";
 import { createTeamHttpClient } from "../features/team/infrastructure/api.ts";
 import { createDesktopFeature } from "../features/desktop/index.ts";
@@ -233,6 +236,10 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     shell: { sessionHash },
   });
   setStatisticsEvaluationTab(() => h(evaluation.EvaluationPage, {}));
+  createReleaseNotesFeature({
+    api: createReleaseNotesHttpClient(),
+    renderMarkdown: (props) => h(Markdown, props),
+  });
   createTeamFeature({ api: createTeamHttpClient() });
   createDesktopFeature({ api: createDesktopHttpClient() });
   const vcs = createVcsFeature({

@@ -2901,34 +2901,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/release-notes/ReleaseNotesPage.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/release-notes/ReleaseNotesPage.tsx",
-    "to": "apps/pwa/src/shared/Markdown.tsx",
-    "unresolvedTo": "../../shared/Markdown.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/search/Search.tsx",
     "to": "apps/pwa/src/shared/api-context.ts",
     "unresolvedTo": "../../shared/api-context.ts",
