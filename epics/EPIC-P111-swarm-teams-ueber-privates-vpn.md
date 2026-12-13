@@ -125,14 +125,14 @@ Die Admin-API von NetBird ist von außen gesperrt (V8). Der Vermittler erreicht 
 ### 3.8 Infrastruktur-Gate (Voraussetzung, abgehakt im Infra-Repo; hier nur Status)
 
 - **V1** NetBird-Server und Dashboard fest gepinnt (≥ v0.85.0). — grün (13.12.2026, v0.85.1)
-- **V2** Default-Policy All→All entfernt, Negativtest (Quarantäne-Peer erreicht nichts). — offen (Dashboard, Mensch)
+- **V2** Default-Policy All→All entfernt, Negativtest (Quarantäne-Peer erreicht nichts). — umgesetzt (14.12.2026, Mensch im Dashboard; eigene Geräte erreichen sich danach weiter). Negativtest mit einem Quarantäne-Peer offen → T111.4.
 - **V3** Anonyme Server-Metriken aus. — grün
 - **V4** Backup des NetBird-Zustands mit bestandenem Restore-Test. — teilweise (tägliches Backup läuft; Restore-Test offen)
 - **V5** Präfix-Wächter für die IPv6-DNS-Einträge. — grün
 - **V6** Overlay überlappt nicht mit dem Tailnet. — grün
-- **V7** Partner bekommen eigene NetBird-Nutzer mit MFA, neue Peers und Nutzer starten in der Quarantäne. — offen (Dashboard, Mensch)
+- **V7** Partner bekommen eigene NetBird-Nutzer mit MFA, neue Peers und Nutzer starten in der Quarantäne. — Quarantäne eingerichtet (14.12.2026, Mensch); Partner-Nutzer mit MFA entsteht erst beim ersten Partner.
 - **V8** Dashboard und Admin-API nicht über den öffentlichen Pfad erreichbar. — grün (13.12.2026: von außen nur Steuerkanal, Relay und Anmeldung)
-- **V9** Gruppe „eigene Geräte“ mit Allow-All nur innerhalb der Gruppe; Partner nie darin. — offen (Dashboard, Mensch)
+- **V9** Gruppe „eigene Geräte“ mit Allow-All nur innerhalb der Gruppe; Partner nie darin. — grün (14.12.2026; geprüft über das Overlay: Ping zwischen allen drei eigenen Geräten, SSH und Hub-Port erreichbar).
 - **V10** Dienstnutzer mit Token für `netbird-team`, Admin-API für den Vermittler nur über das LAN erreichbar. — offen (M2-Voraussetzung, nicht M1)
 
 ## 4. Aufgaben (Checkliste T111.m)
@@ -141,7 +141,7 @@ Die Admin-API von NetBird ist von außen gesperrt (V8). Der Vermittler erreicht 
 - [ ] **T111.1** Gate V1–V9 mit Datum und Beleg-Verweis (Infra-Repo) in §3.8 eintragen.
 - [ ] **T111.2** ADR-0151 „Netz-Identität je Zugangsweg“; Contract je `accessPaths`-Eintrag `network`; Unit-Tests für drei Modi und Überlapp-Abbruch; ein Test muss ohne Fix scheitern.
 - [ ] **T111.3** `team.listen` auf der Overlay-Adresse: Zustand „wartet auf VPN“, Nachstart, kein Ausweichen auf andere Adressen. Integrations-Test mit fehlendem und spät erscheinendem Interface. **K7/K10**
-- [ ] **T111.4** Handbetrieb belegen: zwei Hubs, Team-Gruppe von Hand angelegt, P83-Kopplung über das Overlay; Negativtest „Partner erreicht SSH/Hub-API/LAN des anderen nicht“. Protokoll ohne Hostdaten.
+- [ ] **T111.4** Handbetrieb belegen: zwei Hubs, Team-Gruppe von Hand angelegt, P83-Kopplung über das Overlay; Negativtest „Quarantäne-Peer erreicht nichts“ (V2) und Negativtest „Partner erreicht SSH/Hub-API/LAN des anderen nicht“. Protokoll ohne Hostdaten.
 
 **M2 — automatische Bereitstellung (Gate V10):**
 - [ ] **T111.5** ADR-0152 abnehmen; kleinste NetBird-Rolle für den Dienstnutzer prüfen und eintragen.
