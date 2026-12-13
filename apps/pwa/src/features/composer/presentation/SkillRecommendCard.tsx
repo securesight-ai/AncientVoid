@@ -1,8 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { useApi } from "../../../shared/api-context.ts";
-import type { PromptRecommendation, SkillArtifact } from "../../../shared/api.ts";
+import type { PromptRecommendation } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
+import type { ComposerClient, ComposerSkillArtifact } from "../application/ports.ts";
 import { ARTIFACT_NAME, engineLabel, newArtifactDraft, renameDraft, skippedNote } from "../domain/engine-label.ts";
 
 /**
@@ -22,6 +22,7 @@ export function SkillRecommendCard({
   error,
   onDismiss,
   onUse,
+  api,
 }: {
   recommendation: PromptRecommendation;
   project: string;
@@ -34,10 +35,10 @@ export function SkillRecommendCard({
   onDismiss: () => void;
   /** `next` overrides the recommendation (a new file, an edited draft). */
   onUse: (persist: boolean, next: PromptRecommendation) => void;
+  api: ComposerClient;
 }) {
-  const api = useApi();
   const [current, setCurrent] = useState<PromptRecommendation>(recommendation);
-  const [artifact, setArtifact] = useState<SkillArtifact | null>(null);
+  const [artifact, setArtifact] = useState<ComposerSkillArtifact | null>(null);
   const [loadError, setLoadError] = useState("");
   const [editing, setEditing] = useState(recommendation.mode === "create");
   const [draft, setDraft] = useState(recommendation.draft ?? "");

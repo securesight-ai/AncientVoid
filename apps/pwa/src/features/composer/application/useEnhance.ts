@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import type { PromptRecommendation } from "@ancientvoid/contracts";
 import { t } from "../../../shared/i18n/index.ts";
 import { isEnhanceSupported, recommendationPrefix } from "../domain/enhance-support.ts";
-import { saveSelectedSkill, saveSelectedWorkflow } from "../skill-store.ts";
+import { saveSelectedSkill, saveSelectedWorkflow } from "./skill-store.ts";
 import type { ComposerClient, EnhancePreview } from "./ports.ts";
 
 /** Verbessern + Empfehlung + Feedback (T1.5-8 / EPIC-P68). */

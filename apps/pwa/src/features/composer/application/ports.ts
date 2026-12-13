@@ -1,4 +1,25 @@
-import type { PromptRecommendation, RewriteEngine, SkippedEngine } from "@ancientvoid/contracts";
+import type { ComponentChildren } from "preact";
+import type { PromptRecommendation, RewriteEngine, SkillArtifact, SkippedEngine } from "@ancientvoid/contracts";
+
+export type ComposerFieldId = "reply" | "new_prompt" | "session_title" | "code_query" | "session_filter";
+
+export interface ComposerAttachment {
+  id: string;
+  name: string;
+  mimeType: string;
+  bytes: number;
+  kind: string;
+  createdAt?: string;
+  extraction?: unknown;
+}
+
+export interface ComposerSkillOrAgent {
+  kind: "skill" | "agent" | "workflow";
+  name: string;
+  description: string;
+}
+
+export type ComposerSkillArtifact = SkillArtifact;
 
 /** Port: Composer-HTTP (presentation/application, nicht infrastructure/). */
 export interface ComposerClient {
@@ -32,6 +53,33 @@ export interface ComposerClient {
     engine?: string;
   }): Promise<{ ok: boolean }>;
   localImageFile(path: string): Promise<File>;
+  skills: (project: string) => Promise<{ items: ComposerSkillOrAgent[] }>;
+  skillArtifact: (
+    project: string,
+    kind: PromptRecommendation["kind"],
+    name: string,
+  ) => Promise<ComposerSkillArtifact>;
+  updateArtifact: (body: {
+    project: string;
+    kind: PromptRecommendation["kind"];
+    name: string;
+    draft: string;
+    baseHash: string;
+  }) => Promise<{ path: string; hash: string }>;
+  reviseArtifact: (body: {
+    project: string;
+    kind: PromptRecommendation["kind"];
+    name: string;
+    prompt: string;
+    adapter: string;
+  }) => Promise<{
+    draft: string;
+    baseHash: string;
+    engine: RewriteEngine;
+    skipped: SkippedEngine[];
+    costUsd?: number;
+    latencyMs: number;
+  }>;
 }
 
 export type EnhancePreview = {
@@ -42,3 +90,28 @@ export type EnhancePreview = {
   engine?: RewriteEngine;
   skipped?: SkippedEngine[];
 };
+
+export interface ComposerSourceRef {
+  id: string;
+  kind: string;
+  label: string;
+  excerpt: string | null;
+  hash: string | null;
+}
+
+export interface ComposerShell {
+  registerField: (id: ComposerFieldId, field: { get: () => string; set: (v: string) => void }) => () => void;
+  touchField: (id: ComposerFieldId) => void;
+  registerShortcut: (id: string, handler: (e: KeyboardEvent) => void) => () => void;
+  requestAttach: (file: File) => void;
+  useSources: (target: string) => ComposerSourceRef[];
+  jumpToSource: (source: ComposerSourceRef) => void;
+  removeSource: (target: string, id: string) => void;
+  sourcesBlock: (sources: ComposerSourceRef[]) => string;
+  renderAttachmentPicker: (props: {
+    attachments: ComposerAttachment[];
+    onChange: (next: ComposerAttachment[]) => void;
+    disabled?: boolean;
+  }) => ComponentChildren;
+  renderShelfButton: (props: { disabled?: boolean }) => ComponentChildren;
+}

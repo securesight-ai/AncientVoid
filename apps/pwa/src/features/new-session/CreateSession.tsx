@@ -12,8 +12,7 @@ import { applyLoopSpec, emptyOnboard, isOnboarding, loopBlocker, type OnboardDra
 import { hubApi, hostApi, type AdapterInfo, type DiscoveredProject, type FleetHost, type HubApi, type ModelOption, type SessionRecord } from "../../shared/api.ts";
 import type { AttachmentRecord } from "../../shared/api.ts";
 import { ApiContext } from "../../shared/api-context.ts";
-import { Composer } from "../composer/Composer.tsx";
-import { SkillPicker, loadSelectedWorkflow, rememberedSkill, type SelectedSkill } from "../composer/SkillOverlay.tsx";
+import { newSessionComposer, type NewSessionSelectedSkill as SelectedSkill } from "./frame.ts";
 import { Button, Card } from "../../shared/ui/index.ts";
 
 /** BUG-0096: Die Merkung ist die stärkste Quelle für den Start-Adapter —
@@ -62,6 +61,7 @@ export function CreateSession({
   hosts: FleetHost[];
   onCreated: (s: SessionRecord) => void;
 }) {
+  const { Composer, SkillPicker, createHttpClient, loadSelectedWorkflow, rememberedSkill } = newSessionComposer();
   // EPIC-P6: a session starts on exactly the chosen host.
   const selfHost = hosts.find((h) => h.self)?.hostId ?? null;
   // T8.4: start where you last started — host, harness, project — and
@@ -504,9 +504,9 @@ export function CreateSession({
           adapterEnhance={adapters.find((a) => a.id === adapter)?.enhance}
           commands={adapters.find((a) => a.id === adapter)?.capabilities.commands}
           commandScope="start"
-          onUseRecommendation={(item) => setSkill(item)}
+          onUseRecommendation={setSkill as (item: SelectedSkill) => void}
           attachments={attachments}
-          onAttachmentsChange={setAttachments}
+          onAttachmentsChange={setAttachments as (next: AttachmentRecord[]) => void}
           sourceTarget="new"
           onSubmit={busy || !project || loopBlock ? undefined : () => void submit()}
         />
@@ -515,7 +515,7 @@ export function CreateSession({
         <WorkplaceChoice api={api} project={project} mode={workplace} onMode={setWorkplace} confirmDirty={confirmDirty} onConfirmDirty={setConfirmDirty} confirmShared={confirmShared} onConfirmShared={setConfirmShared} onBlockedChange={setWorkplaceBlocked} />
       )}
       {error && <div role="alert" style="color: var(--err)">{error}</div>}
-      {!loop && <SkillPicker project={project} supported={Boolean(features?.skills || features?.agents)} selection={skill} onChange={setSkill} />}
+      {!loop && <SkillPicker project={project} supported={Boolean(features?.skills || features?.agents)} selection={skill} onChange={setSkill} api={createHttpClient()} />}
       {loopBlock && loop && <div class="loop-block warn" role="alert">{loopBlock}</div>}
       {onboardNote && <div class="dim" role="status">{onboardNote}</div>}
       <Button  aria-busy={busy} onClick={submit} disabled={busy || !project || !!loopBlock || (!loop && workplaceBlocked)} variant="primary" class={busy ? "busy" : undefined}>

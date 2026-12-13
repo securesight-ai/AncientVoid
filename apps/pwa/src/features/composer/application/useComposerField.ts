@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { registerField, type FieldId } from "../../../shared/command-context.ts";
-import { requestAttach } from "../../../shared/attach-external.ts";
-import type { ComposerClient } from "./ports.ts";
+import type { ComposerClient, ComposerFieldId } from "./ports.ts";
+import { composerShell } from "./frame.ts";
 
 /** Feld-Zustand: Expand, Touch, Auto-Grow, Bildpfade, command-context. */
 export function useComposerField(opts: {
   api: ComposerClient;
   value: string;
   onChange: (v: string) => void;
-  fieldId?: FieldId;
+  fieldId?: ComposerFieldId;
 }) {
   const { api, value, onChange, fieldId } = opts;
   const valueRef = useRef(value);
@@ -16,7 +15,7 @@ export function useComposerField(opts: {
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const handle = useMemo(() => ({ get: () => valueRef.current, set: (t: string) => onChangeRef.current(t) }), []);
-  useEffect(() => (fieldId ? registerField(fieldId, handle) : undefined), [fieldId, handle]);
+  useEffect(() => (fieldId ? composerShell().registerField(fieldId, handle) : undefined), [fieldId, handle]);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -41,7 +40,7 @@ export function useComposerField(opts: {
     setPfadHinweis("");
     for (const pfad of pfade) {
       try {
-        requestAttach(await api.localImageFile(pfad));
+        composerShell().requestAttach(await api.localImageFile(pfad));
       } catch (fehler) {
         setPfadHinweis(fehler instanceof Error ? fehler.message : "Bild nicht abrufbar");
       }

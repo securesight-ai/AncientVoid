@@ -5,7 +5,7 @@
 import type { PromptRecommendation, RewriteEngine, SkippedEngine } from "@ancientvoid/contracts";
 import { getToken } from "../../../shared/session/token.ts";
 import { api } from "../../../shared/session/http.ts";
-import type { ComposerClient } from "../application/ports.ts";
+import type { ComposerClient, ComposerSkillOrAgent } from "../application/ports.ts";
 
 type EnhanceResult = {
   enhanced: string;
@@ -54,5 +54,11 @@ export function createComposerHttpClient(): ComposerClient {
       const name = ausHeader ? decodeURIComponent(ausHeader[1]!) : sitzungName;
       return new File([await res.blob()], name, { type: typ });
     },
+    skills: (project) => api<{ items: ComposerSkillOrAgent[] }>(`/api/skills?project=${encodeURIComponent(project)}`),
+    skillArtifact: (project, kind, name) =>
+      api(`/api/skills/artifact?project=${encodeURIComponent(project)}&kind=${kind}&name=${encodeURIComponent(name)}`),
+    updateArtifact: (body) => api("/api/skills", { method: "PUT", body: JSON.stringify(body) }),
+    reviseArtifact: (body) =>
+      api("/api/skills/revise", { method: "POST", body: JSON.stringify(body) }),
   };
 }

@@ -10,7 +10,7 @@ import {
   verlaufAusEreignissen,
   verlaufSchreiben,
   verlaufSchlüssel,
-} from "../../../src/features/composer/prompt-history.ts";
+} from "../../../src/features/composer/domain/prompt-history.ts";
 
 // Feature „Prompt-Verlauf“ (ADR-0104): ↑ auf der Tastatur, Knopf am Handy. Die Regel,
 // was wie oft wo steht, liegt komplett in diesem reinen Modul — hier steht sie im Test.

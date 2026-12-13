@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { rememberedSkill, saveSelectedSkill } from "../../../src/features/composer/SkillOverlay.tsx";
+import { rememberedSkill, saveSelectedSkill } from "../../../src/features/composer/presentation/SkillOverlay.tsx";
 import type { HarnessFeatures } from "../../../src/shared/api.ts";
 
 const store = new Map<string, string>();

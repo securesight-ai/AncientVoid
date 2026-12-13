@@ -1,15 +1,14 @@
 import { useMemo } from "preact/hooks";
 import type { ComponentChildren } from "preact";
-import type { FieldId } from "../../shared/command-context.ts";
-import type { AttachmentRecord } from "../../shared/api.ts";
 import type { PromptRecommendation } from "@ancientvoid/contracts";
-import type { SlashCommand } from "./application/slash.ts";
-import { createComposerHttpClient } from "./infrastructure/api.ts";
-import { useComposerField } from "./application/useComposerField.ts";
-import { usePromptHistory } from "./application/usePromptHistory.ts";
-import { useSlash } from "./application/useSlash.ts";
-import { useEnhance } from "./application/useEnhance.ts";
-import { ComposerView } from "./presentation/ComposerView.tsx";
+import type { ComposerAttachment, ComposerFieldId } from "../application/ports.ts";
+import type { SlashCommand } from "../application/slash.ts";
+import { createComposerClient } from "../application/frame.ts";
+import { useComposerField } from "../application/useComposerField.ts";
+import { usePromptHistory } from "../application/usePromptHistory.ts";
+import { useSlash } from "../application/useSlash.ts";
+import { useEnhance } from "../application/useEnhance.ts";
+import { ComposerView } from "./ComposerView.tsx";
 
 /**
  * T1.5-6 — shared prompt-entry surface (new session + reply).
@@ -43,10 +42,10 @@ export function Composer({
   project: string;
   extraActions?: ComponentChildren;
   onUseRecommendation?: (item: { kind: "skill" | "agent"; name: string }) => void;
-  attachments?: AttachmentRecord[];
-  onAttachmentsChange?: (next: AttachmentRecord[]) => void;
+  attachments?: ComposerAttachment[];
+  onAttachmentsChange?: (next: ComposerAttachment[]) => void;
   sourceTarget?: string;
-  fieldId?: FieldId;
+  fieldId?: ComposerFieldId;
   onSubmit?: () => void;
   adapterEnhance?: boolean;
   commands?: readonly SlashCommand[];
@@ -54,7 +53,7 @@ export function Composer({
   historyScope?: string;
   historyTick?: number;
 }) {
-  const api = useMemo(() => createComposerHttpClient(), []);
+  const api = useMemo(() => createComposerClient(), []);
   const field = useComposerField({ api, value, onChange, fieldId });
   const history = usePromptHistory({
     historyScope,
@@ -76,6 +75,7 @@ export function Composer({
 
   return (
     <ComposerView
+      api={api}
       value={value}
       onChange={onChange}
       placeholder={placeholder}

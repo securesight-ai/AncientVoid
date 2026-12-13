@@ -27,6 +27,9 @@ export {
   sourcesOf,
   consumeSources,
   subscribeSourceJump,
+  useSources,
+  jumpToSource,
+  removeSource,
   type SourceRef,
 } from "../../shared/sources.ts";
 export {

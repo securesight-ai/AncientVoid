@@ -19,7 +19,6 @@ import type { TtsSettingsPatch, TtsSettingsView, TtsStatusResponse } from "@anci
 import type { SessionTextSearchResponse, TranscriptRole, UnifiedSearchResponse } from "@ancientvoid/contracts";
 import { noteApprovalDecided } from "./first-run.ts";
 
-export type { PromptRecommendation, SkillArtifact,   };
 export type { TerminalTarget };
 export {
   
@@ -688,7 +687,7 @@ interface ProjectDiscoveryResult {
  * project's `.claude/skills`, `.claude/agents`, or `.claude/workflows`.
  * Workflows have no adapter invocation (ADR-0005); the UI puts the name
  * in the prompt instead. */
-export interface SkillOrAgent {
+interface SkillOrAgent {
   kind: "skill" | "agent" | "workflow";
   name: string;
   description: string;
