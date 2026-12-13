@@ -5,7 +5,7 @@ import type { TranscriptRole, UnifiedSearchResponse } from "@ancientvoid/contrac
 import { useApi } from "../../shared/api-context.ts";
 import { type ProjectDoc, type ProjectFile } from "../../shared/api.ts";
 import { sessionHash } from "../../app/route.ts";
-import { Markdown } from "../../shared/Markdown.tsx";
+import { Markdown } from "../../shared/ui/index.ts";
 import { Button, Chip, Segmented } from "../../shared/ui/index.ts";
 import { DEFAULT_ROLES, ROLE_ORDER, SessionHits, Snippet, groupHits, hiddenFacetRoles, hitsLabel, hubStatusLine, roleLabel, toggleRole } from "./session-hits.tsx";
 import { projectName } from "../../shared/project-name.ts";
@@ -14,7 +14,7 @@ import { projectName } from "../../shared/project-name.ts";
 // (the underlying qmd CLI only ever indexes `**/*.md` files — see
 // search.ts's DEFAULT_PATTERN doc comment), plus the structured document
 // overview over the same files (no qmd needed — plain directory listing).
-// Documents open rendered as Markdown (shared/Markdown.tsx, Preact nodes,
+// Documents open rendered as Markdown (shared/ui/Markdown.tsx, Preact nodes,
 // never innerHTML) — a documentation viewer, not a code viewer: no gutter,
 // no line numbers, no highlight.js. Design tokens only from app/styles/
 // (docs/design-system.md, P1.6).

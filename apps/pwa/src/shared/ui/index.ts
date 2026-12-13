@@ -6,3 +6,4 @@ export { EmptyState } from "./EmptyState.tsx";
 export { Sheet } from "./Sheet.tsx";
 export { Modal, ConfirmDialog, PromptDialog } from "./Modal.tsx";
 export { Field, Select, Switch, Segmented } from "./forms.tsx";
+export { Markdown, type FileLinkContext } from "./Markdown.tsx";

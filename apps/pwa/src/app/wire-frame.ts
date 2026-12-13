@@ -26,7 +26,7 @@ import { createEvaluationHttpClient } from "../features/evaluation/infrastructur
 import { setStatisticsEvaluationTab } from "../features/statistics/StatisticsPage.tsx";
 import { createReleaseNotesFeature } from "../features/release-notes/index.ts";
 import { createReleaseNotesHttpClient } from "../features/release-notes/infrastructure/api.ts";
-import { Markdown } from "../shared/Markdown.tsx";
+import { Markdown } from "../shared/ui/index.ts";
 import { createTeamFeature } from "../features/team/index.ts";
 import { createTeamHttpClient } from "../features/team/infrastructure/api.ts";
 import { createDesktopFeature } from "../features/desktop/index.ts";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Fragment } from "preact";
-import { isInternalHref, parseMarkdown, parseInline, sessionFileTarget } from "../../src/shared/markdown.ts";
-import { Markdown } from "../../src/shared/Markdown.tsx";
+import { isInternalHref, parseMarkdown, parseInline, sessionFileTarget } from "../../src/shared/ui/markdown.ts";
+import { Markdown } from "../../src/shared/ui/Markdown.tsx";
 
 /** Alle VNodes unter einem gerenderten Baum, in Reihenfolge. */
 type Node = { type: unknown; props: Record<string, unknown>; children: unknown };
@@ -143,9 +143,9 @@ describe("Datei-Links der eigenen Session (EPIC-P92 T92.5)", () => {
 
 describe("Dateipfade im Text (Nutzerwunsch 2026-12-03)", () => {
   it("nackte Pfade und Pfade in Backticks sind Datei-Knoten: angezeigt wird der Text, geöffnet der Pfad", () => {
-    expect(parseInline("Geändert: apps/pwa/src/shared/markdown.ts und `packages/core/src/index.ts:12`, siehe .github/workflows/ci.yml und ./scripts/x.mjs.")).toEqual([
+    expect(parseInline("Geändert: apps/pwa/src/shared/ui/markdown.ts und `packages/core/src/index.ts:12`, siehe .github/workflows/ci.yml und ./scripts/x.mjs.")).toEqual([
       { kind: "text", text: "Geändert: " },
-      { kind: "file", path: "apps/pwa/src/shared/markdown.ts", text: "apps/pwa/src/shared/markdown.ts", code: false },
+      { kind: "file", path: "apps/pwa/src/shared/ui/markdown.ts", text: "apps/pwa/src/shared/ui/markdown.ts", code: false },
       { kind: "text", text: " und " },
       { kind: "file", path: "packages/core/src/index.ts", text: "packages/core/src/index.ts:12", code: true },
       { kind: "text", text: ", siehe " },

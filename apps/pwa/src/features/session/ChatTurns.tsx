@@ -9,7 +9,7 @@ import { dayLabel, needsDaySeparator } from "../../shared/i18n/day-label.ts";
 import { toolImageHits, type SessionRef } from "./domain/tool-image.ts";
 import { ArtifactCards } from "./Artifacts.tsx";
 import { fileHash } from "../../app/route.ts";
-import type { FileLinkContext } from "../../shared/Markdown.tsx";
+import type { FileLinkContext } from "../../shared/ui/index.ts";
 
 /**
  * EPIC-P43 T43.4: der Chat in Zügen (turns.ts). Laufende Arbeit steht offen, der laufende Schritt
