@@ -1,5 +1,5 @@
 import type { ComponentChild } from "preact";
-import type { VaultClient } from "./application/ports.ts";
+import type { VaultClient } from "./ports.ts";
 
 /** P101 T101.11/T101.15 — injizierte Fenster-/Shell-/Port-Callbacks für vault. */
 export type OpenContentRef = {

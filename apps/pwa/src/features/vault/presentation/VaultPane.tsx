@@ -10,7 +10,7 @@ import {
   vaultApi,
   vaultCopyText,
   vaultHashes,
-} from "../frame.ts";
+} from "../application/frame.ts";
 import { tv } from "../i18n.ts";
 import { VaultPicker } from "./VaultPicker.tsx";
 
