@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import type { VaultBrowse, VaultState } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
-import { vaultApi } from "../frame.ts";
+import { vaultApi } from "../application/frame.ts";
 import { tv } from "../i18n.ts";
 
 /** Serverseitiger Verzeichnis-Browser zur Root-Wahl (ADR-0063 §2). */

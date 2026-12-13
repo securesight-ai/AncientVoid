@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { openWorkspaceContent, renderVaultKnowledge, vaultHashes } from "../frame.ts";
+import { openWorkspaceContent, renderVaultKnowledge, vaultHashes } from "../application/frame.ts";
 import { tv } from "../i18n.ts";
 import { VaultPane } from "./VaultPane.tsx";
 

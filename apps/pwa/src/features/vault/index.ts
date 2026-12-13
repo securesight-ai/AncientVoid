@@ -6,7 +6,7 @@ import {
   type PopoutResult,
   type PopoutTarget,
   type VaultHashes,
-} from "./frame.ts";
+} from "./application/frame.ts";
 import { VaultPane } from "./presentation/VaultPane.tsx";
 import { VaultTabs } from "./presentation/VaultTabs.tsx";
 
@@ -38,8 +38,3 @@ export function createVaultFeature(deps: VaultFeatureDeps): VaultFeature {
   });
   return { VaultPane, VaultTabs };
 }
-
-;
-;
-;
-;
