@@ -1,11 +1,13 @@
 import { t } from "../../shared/i18n/index.ts";
 import { openWorkspaceContent, openPopout, pointerOutside, canDetach, type DropPoint } from "./frame.ts";
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { TreeEntry, TreeListing } from "@ancientvoid/contracts";
 import { hostApi, remoteHost } from "../../shared/api.ts";
 import { FileViewer } from "./FileViewer.tsx";
 import { HistoricalBlobView } from "./HistoricalBlobView.tsx";
-import { rootKey, rootTarget, saveFilesState, type FilesRoot, type FilesState } from "./files-model.ts";
+import { rootKey, rootTarget, saveFilesState, type FilesState } from "./files-model.ts";
+import type { SessionSource } from "./domain/source-filter.ts";
+import { FilesSourceFilter, FilesSourceSelect, useFileSources } from "./presentation/FilesSourcePicker.tsx";
 import { projectTail } from "../../shared/project-name.ts";
 import { Button, Chip, EmptyState } from "../../shared/ui/index.ts";
 
@@ -14,6 +16,8 @@ export interface FocusedSession {
   label: string;
   hostId?: string | null;
 }
+
+const hostOf = (id?: string | null) => remoteHost(id) ?? undefined;
 
 const GIT_MARK: Record<NonNullable<TreeEntry["git"]>, string> = { modified: "M", added: "A", deleted: "D", untracked: "U", ignored: "I", conflict: "!" };
 
@@ -118,6 +122,7 @@ export function FilesSidebar({
   state,
   onChange,
   focused,
+  sessions,
   projects,
   mobile,
   windowed = false,
@@ -125,6 +130,7 @@ export function FilesSidebar({
   state: FilesState;
   onChange: (next: FilesState) => void;
   focused: FocusedSession | null;
+  sessions: SessionSource[];
   projects: { name: string; path: string; hostId?: string; hostLabel?: string }[];
   mobile: boolean;
   /** BUG-0128: im Dateibaum-Fenster füllt die Seitenleiste die Fläche; ✕ schließt das Fenster. */
@@ -139,17 +145,11 @@ export function FilesSidebar({
   const [view, setView] = useState<"tree" | "file">(viewing ? "file" : "tree");
   const widthRef = useRef(state.width);
   widthRef.current = state.width;
+  const { allRoots, roots, query, kind, setQuery, setKind } = useFileSources(sessions, focused, projects, hostOf);
   // ADR-0071: wenn ein Tab von außen gesetzt wurde, Dateiansicht zeigen.
   useEffect(() => {
     if (viewing) setView("file");
   }, [viewing?.path, viewing?.rootKey]);
-
-  const roots = useMemo(() => {
-    const list: FilesRoot[] = [];
-    if (focused) list.push({ kind: "session", id: focused.id, label: `Session: ${focused.label}${remoteHost(focused.hostId) ? " (andere Maschine)" : ""}`, ...(remoteHost(focused.hostId) ? { hostId: remoteHost(focused.hostId) } : {}) });
-    for (const p of projects) list.push({ kind: "project", path: p.path, label: `Projekt: ${p.name}${p.hostLabel ? ` (${p.hostLabel})` : ""}`, ...(p.hostId ? { hostId: p.hostId } : {}) });
-    return list;
-  }, [focused?.id, focused?.hostId, projects]);
 
   const update = (patch: Partial<FilesState>) => {
     const next = { ...state, ...patch };
@@ -239,21 +239,16 @@ export function FilesSidebar({
             ⠿{dragOut ? " Loslassen bündelt Baum und Dateien in einem Fenster" : ""}
           </span>
         )}
-        <select
-          aria-label={t("files.file_source")}
-          value={rKey}
-          onChange={(e) => {
-            const next = roots.find((r) => rootKey(r) === (e.target as HTMLSelectElement).value) ?? null;
+        <FilesSourceSelect
+          selectedKey={rKey}
+          selected={root}
+          allRoots={allRoots}
+          roots={roots}
+          onSelect={(next) => {
             update({ root: next });
             setView("tree");
           }}
-        >
-          {!root && <option value="">{t("files.choose_source")}</option>}
-          {root && !roots.some((r) => rootKey(r) === rKey) && <option value={rKey}>{root.label}</option>}
-          {roots.map((r) => (
-            <option key={rootKey(r)} value={rootKey(r)}>{r.label}</option>
-          ))}
-        </select>
+        />
         {!windowed && canDetach() && (
           <button
             type="button"
@@ -267,6 +262,7 @@ export function FilesSidebar({
         )}
         <Button aria-label={t("files.close_files")} onClick={() => (windowed ? window.close() : update({ open: false }))}>✕</Button>
       </header>
+      <FilesSourceFilter query={query} kind={kind} onQuery={setQuery} onKind={setKind} />
       {popoutBlocked && (
         <div class="files-error" role="alert">
           {t("app.popup_blocked")}

@@ -8,6 +8,9 @@
 .files-resize { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: var(--z-base); }
 .files-head { display: flex; gap: 6px; padding: 6px; align-items: center; }
 .files-head select { flex: 1; min-width: 0; }
+.files-source-filter { display: flex; flex-direction: column; gap: 4px; padding: 0 6px 6px; }
+.files-source-filter input[type="search"] { width: 100%; min-height: var(--icon-target); }
+.files-source-kinds { display: flex; flex-wrap: wrap; gap: 4px; }
 /* BUG-0128: Ziehgriff und Bündel-⧉ der Seitenleiste — wie die Kachel-Gesten (T34.11-Muster). */
 .files-grip { flex: none; color: var(--fg-faint); cursor: grab; touch-action: none; user-select: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .files-grip:active { cursor: grabbing; }
