@@ -4,7 +4,7 @@ import {
   verlaufBlättern,
   type BlätterRichtung,
 } from "../domain/prompt-history.ts";
-import { leseVerlauf } from "./prompt-history-store.ts";
+import { leseVerlauf } from "./frame.ts";
 
 /** ADR-0104: Prompt-Verlauf für ein Composer-Feld. */
 export function usePromptHistory(opts: {

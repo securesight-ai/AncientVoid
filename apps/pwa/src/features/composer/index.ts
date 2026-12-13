@@ -1,18 +1,19 @@
 import type { ComposerClient, ComposerShell } from "./application/ports.ts";
 import { resetComposerShell, wireComposerShell } from "./application/frame.ts";
 import { createComposerHttpClient } from "./infrastructure/api.ts";
-import { Composer } from "./presentation/Composer.tsx";
-import {
-  SkillPicker,
-  loadSelectedWorkflow,
-  rememberedSkill,
-  saveSelectedSkill,
-} from "./presentation/SkillOverlay.tsx";
 import {
   leseVerlauf,
   verlaufAuffrischen,
   verlaufErweitern,
-} from "./application/prompt-history-store.ts";
+} from "./infrastructure/prompt-history-store.ts";
+import {
+  loadSelectedWorkflow,
+  rememberedSkill,
+  saveSelectedSkill,
+  saveSelectedWorkflow,
+} from "./infrastructure/skill-store.ts";
+import { Composer } from "./presentation/Composer.tsx";
+import { SkillPicker } from "./presentation/SkillOverlay.tsx";
 
 /** D4: genau ein Parameter, alle Felder Pflicht. */
 export interface ComposerFeatureDeps {
@@ -33,7 +34,15 @@ export interface ComposerFeature {
 
 export function createComposerFeature(deps: ComposerFeatureDeps): ComposerFeature {
   resetComposerShell();
-  wireComposerShell(deps.shell, createComposerHttpClient);
+  wireComposerShell(deps.shell, createComposerHttpClient, {
+    leseVerlauf,
+    verlaufAuffrischen: (sessionId, ereignisse) => verlaufAuffrischen(sessionId, ereignisse as never),
+    verlaufErweitern,
+    loadSelectedWorkflow,
+    rememberedSkill,
+    saveSelectedSkill,
+    saveSelectedWorkflow,
+  });
   return {
     Composer,
     SkillPicker,

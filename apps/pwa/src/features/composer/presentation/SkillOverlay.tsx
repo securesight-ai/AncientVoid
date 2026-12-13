@@ -8,11 +8,9 @@ import {
   rememberedSkill,
   saveSelectedSkill,
   saveSelectedWorkflow,
-  type SelectedSkill,
-} from "../application/skill-store.ts";
+} from "../application/frame.ts";
 
-export type { SelectedSkill };
-export { loadSelectedWorkflow, rememberedSkill, saveSelectedSkill,  };
+export type SelectedSkill = { kind: "skill" | "agent"; name: string };
 
 /**
  * The "Senden mit …" launcher: a chip showing the current selection

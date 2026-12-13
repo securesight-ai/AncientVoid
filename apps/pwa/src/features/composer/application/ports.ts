@@ -115,3 +115,20 @@ export interface ComposerShell {
   }) => ComponentChildren;
   renderShelfButton: (props: { disabled?: boolean }) => ComponentChildren;
 }
+
+/** Geräte-Stores (localStorage) — Infrastructure, injiziert über Frame. */
+export interface ComposerStores {
+  leseVerlauf: (sessionId: string) => string[];
+  verlaufAuffrischen: (sessionId: string, ereignisse: readonly unknown[]) => string[];
+  verlaufErweitern: (sessionId: string, text: string) => string[];
+  loadSelectedWorkflow: (project: string) => string | null;
+  rememberedSkill: (
+    project: string,
+    features: { skills?: boolean; agents?: boolean } | undefined,
+  ) => { kind: "skill" | "agent"; name: string } | null;
+  saveSelectedSkill: (
+    project: string,
+    selection: { kind: "skill" | "agent"; name: string } | null,
+  ) => void;
+  saveSelectedWorkflow: (project: string, name: string | null) => void;
+}
