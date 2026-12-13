@@ -1,7 +1,7 @@
 import { useMemo, useState } from "preact/hooks";
 import { Chip } from "../../../shared/ui/index.ts";
 import { t } from "../../../shared/i18n/index.ts";
-import { tFiles } from "../i18n.ts";
+import { sourceLabel } from "./source-labels.ts";
 import {
   collectSourceRoots,
   filterSourceRoots,
@@ -27,9 +27,9 @@ export function useFileSources(
         focused,
         projects,
         {
-          session: tFiles("files.session_prefix"),
-          project: tFiles("files.project_prefix"),
-          other: tFiles("files.other_machine"),
+          session: sourceLabel("session"),
+          project: sourceLabel("project"),
+          other: sourceLabel("other"),
         },
         hostOf,
       ),
@@ -90,19 +90,19 @@ export function FilesSourceFilter({
       <input
         type="search"
         value={query}
-        placeholder={tFiles("files.filter_sources_placeholder")}
-        aria-label={tFiles("files.filter_sources")}
+        placeholder={sourceLabel("placeholder")}
+        aria-label={sourceLabel("filter")}
         data-testid="files-source-filter"
         onInput={(e) => onQuery((e.target as HTMLInputElement).value)}
       />
-      <div class="files-source-kinds" role="group" aria-label={tFiles("files.source_kinds")}>
+      <div class="files-source-kinds" role="group" aria-label={sourceLabel("kinds")}>
         {(["all", "sessions", "projects"] as const).map((k) => (
           <Chip key={k} active={kind === k} onClick={() => onKind(k)}>
             {k === "all"
-              ? tFiles("files.source_all")
+              ? sourceLabel("all")
               : k === "sessions"
-                ? tFiles("files.source_sessions")
-                : tFiles("files.source_projects")}
+                ? sourceLabel("sessions")
+                : sourceLabel("projects")}
           </Chip>
         ))}
       </div>
