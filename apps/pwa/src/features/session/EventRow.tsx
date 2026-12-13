@@ -8,7 +8,7 @@ import { fetchEventBlob, useFullEvent } from "./event-blobs.ts";
 import { type NormalizedEvent } from "../../shared/ws.ts";
 import { isOffloaded, visibleEventText, withBlobPayload } from "./domain/event-text.ts";
 import { isEmptyThinking, toolIdOf } from "./event-filter.ts";
-import { Markdown, type FileLinkContext } from "../../shared/Markdown.tsx";
+import { Markdown, type FileLinkContext } from "../../shared/ui/index.ts";
 import { AttachmentChips, type AttachmentRef } from "../attachments/Attachments.tsx";
 import { SpeakButton } from "../../shared/SpeakButton.tsx";
 import { copyIntoShelf } from "../../shared/clipboard-copy.ts";

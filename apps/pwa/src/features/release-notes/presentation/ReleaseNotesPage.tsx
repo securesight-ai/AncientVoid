@@ -1,10 +1,9 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { ReleaseNotesDetail, ReleaseNotesEntry, ReleaseNotesListReport } from "@ancientvoid/contracts";
-import { hubApi } from "../../shared/api.ts";
-import { Markdown } from "../../shared/Markdown.tsx";
-import { EmptyState } from "../../shared/ui/index.ts";
-import { notationLine, statsLine } from "./release-notes-model.ts";
+import { EmptyState } from "../../../shared/ui/index.ts";
+import { releaseNotesApi, releaseNotesMarkdown } from "../application/frame.ts";
+import { notationLine, statsLine } from "../domain/release-notes-model.ts";
 
 function formatDate(iso: string): string {
   if (!iso) return "";
@@ -19,6 +18,7 @@ function formatDate(iso: string): string {
  * PRs nur bis zum Branch-Punkt — Regelfall ist die Projekt-Wahl.
  */
 export function ReleaseNotesPage() {
+  const api = releaseNotesApi();
   const [project, setProject] = useState<string | null>(null);
   const [projects, setProjects] = useState<{ name: string; path: string }[]>([]);
   const [report, setReport] = useState<ReleaseNotesListReport | null>(null);
@@ -29,14 +29,14 @@ export function ReleaseNotesPage() {
 
   useEffect(() => {
     let alive = true;
-    hubApi
+    api
       .projects()
       .then((r) => alive && setProjects(r.projects.map((p) => ({ name: p.name, path: p.path }))))
       .catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, []);
+  }, [api]);
 
   useEffect(() => {
     if (!project) return;
@@ -44,21 +44,21 @@ export function ReleaseNotesPage() {
     setReport(null);
     setError("");
     setExpanded(null);
-    hubApi
+    api
       .releaseNotes(`project=${encodeURIComponent(project)}`)
       .then((r) => alive && setReport(r))
       .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)));
     return () => {
       alive = false;
     };
-  }, [project]);
+  }, [api, project]);
 
   const toggle = (entry: ReleaseNotesEntry): void => {
     const sha = entry.mergeSha;
     setExpanded((cur) => (cur === sha ? null : sha));
     if (details.has(sha) || !project) return;
     setDetails((cur) => new Map(cur).set(sha, t("common.loading_short")));
-    hubApi
+    api
       .releaseNotesDetail(`project=${encodeURIComponent(project)}`, sha)
       .then((d) => setDetails((cur) => new Map(cur).set(sha, d)))
       .catch((e: unknown) =>
@@ -132,7 +132,7 @@ function PrDetail({ detail }: { detail: ReleaseNotesDetail | string | undefined 
   return (
     <div class="rn-detail" data-testid="rn-detail">
       <h3>{t("release-notes.why")}</h3>
-      {detail.body ? <Markdown text={detail.body} /> : <p class="rn-nobody">{t("release-notes.no_pr_desc")}</p>}
+      {detail.body ? releaseNotesMarkdown({ text: detail.body }) : <p class="rn-nobody">{t("release-notes.no_pr_desc")}</p>}
       {detail.bodyTruncated && <p class="rn-truncated">{t("release-notes.desc_truncated")}</p>}
       <h3>
         {t("release-notes.what")} {detail.commits.length}
@@ -147,7 +147,7 @@ function PrDetail({ detail }: { detail: ReleaseNotesDetail | string | undefined 
               <span class="rn-date">{formatDate(c.date)}</span>
             </span>
             <span class="rn-summary">{c.notation.summary}</span>
-            {c.body && <Markdown class="rn-commit-body" text={c.body} />}
+            {c.body && releaseNotesMarkdown({ class: "rn-commit-body", text: c.body })}
             {c.bodyTruncated && <p class="rn-truncated">{t("release-notes.commit_desc_truncated")}</p>}
           </li>
         ))}

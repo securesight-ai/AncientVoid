@@ -2901,34 +2901,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/release-notes/ReleaseNotesPage.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/release-notes/ReleaseNotesPage.tsx",
-    "to": "apps/pwa/src/shared/Markdown.tsx",
-    "unresolvedTo": "../../shared/Markdown.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/search/Search.tsx",
     "to": "apps/pwa/src/shared/api-context.ts",
     "unresolvedTo": "../../shared/api-context.ts",
@@ -2949,20 +2921,6 @@
     "dependencyTypes": [
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/search/Search.tsx",
-    "to": "apps/pwa/src/shared/Markdown.tsx",
-    "unresolvedTo": "../../shared/Markdown.tsx",
-    "dependencyTypes": [
-      "local",
       "import"
     ],
     "rule": {
@@ -3047,21 +3005,6 @@
     "from": "apps/pwa/src/features/session/ChangesHead.tsx",
     "to": "apps/pwa/src/shared/api.ts",
     "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/ChatTurns.tsx",
-    "to": "apps/pwa/src/shared/Markdown.tsx",
-    "unresolvedTo": "../../shared/Markdown.tsx",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -3164,20 +3107,6 @@
     "from": "apps/pwa/src/features/session/EventRow.tsx",
     "to": "apps/pwa/src/shared/clipboard-copy.ts",
     "unresolvedTo": "../../shared/clipboard-copy.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/EventRow.tsx",
-    "to": "apps/pwa/src/shared/Markdown.tsx",
-    "unresolvedTo": "../../shared/Markdown.tsx",
     "dependencyTypes": [
       "local",
       "import"
@@ -4818,20 +4747,6 @@
     "from": "apps/pwa/src/shared/local-stt.ts",
     "to": "apps/pwa/src/shared/stt-stream.ts",
     "unresolvedTo": "./stt-stream.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/shared/Markdown.tsx",
-    "to": "apps/pwa/src/shared/markdown.ts",
-    "unresolvedTo": "./markdown.ts",
     "dependencyTypes": [
       "local",
       "import"
