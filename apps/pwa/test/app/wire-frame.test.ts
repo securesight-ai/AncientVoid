@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { h } from "preact";
-import { openWorkspaceContent, vaultApi, wireVaultFrame } from "../../src/features/vault/frame.ts";
+import { openWorkspaceContent, vaultApi, wireVaultFrame } from "../../src/features/vault/application/frame.ts";
 import type { VaultClient } from "../../src/features/vault/application/ports.ts";
 import { openWorkspaceContent as openCodeContent, wireCodeFrame } from "../../src/features/code/frame.ts";
 
