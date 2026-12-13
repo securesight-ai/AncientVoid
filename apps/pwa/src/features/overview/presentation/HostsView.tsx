@@ -1,9 +1,9 @@
 import { fmtTime } from "../../../shared/i18n/format.ts";
 import { t } from "../../../shared/i18n/index.ts";
 import { Card } from "../../../shared/ui/index.ts";
-import type { FleetHost, SessionRecord } from "../../../shared/api.ts";
+import type { OverviewHost, OverviewSession } from "../application/ports.ts";
 
-const HOST_STATE_LABEL: Record<FleetHost["state"], string> = {
+const HOST_STATE_LABEL: Record<string, string> = {
   reachable: t("common.connected"),
   stale: "veraltet",
   offline: "offline",
@@ -11,9 +11,19 @@ const HOST_STATE_LABEL: Record<FleetHost["state"], string> = {
   unauthorized: "Zugriff entzogen",
 };
 
-export function HostsView({ hosts, sessions, onPick }: { hosts: FleetHost[]; sessions: SessionRecord[]; onPick: (hostId: string) => void }) {
-  const list: FleetHost[] =
-    hosts.length > 0 ? hosts : [{ hostId: "local", label: t("common.this_machine"), self: true, url: null, state: "reachable", lastSyncAt: null, detail: null, sessions: 0 }];
+export function HostsView({
+  hosts,
+  sessions,
+  onPick,
+}: {
+  hosts: OverviewHost[];
+  sessions: OverviewSession[];
+  onPick: (hostId: string) => void;
+}) {
+  const list: OverviewHost[] =
+    hosts.length > 0
+      ? hosts
+      : [{ hostId: "local", label: t("common.this_machine"), self: true, state: "reachable", lastSyncAt: null, detail: null, sessions: 0 }];
   return (
     <section class="session-section" aria-label={t("common.hosts")}>
       <h2 class="section-title">
@@ -26,10 +36,12 @@ export function HostsView({ hosts, sessions, onPick }: { hosts: FleetHost[]; ses
             <button class="session-open" type="button" onClick={() => onPick(h.hostId)}>
               <div class="row">
                 <strong class="session-title">{h.label ?? h.hostId}</strong>
-                <span class={`pill ${h.state === "reachable" ? "ok" : h.state === "stale" || h.state === "unauthorized" ? "warn" : "err"}`}>{HOST_STATE_LABEL[h.state]}</span>
+                <span class={`pill ${h.state === "reachable" ? "ok" : h.state === "stale" || h.state === "unauthorized" ? "warn" : "err"}`}>
+                  {HOST_STATE_LABEL[h.state] ?? h.state}
+                </span>
               </div>
               <div class="session-where dim">
-                {h.detail ?? (h.self ? t("common.this_machine") : h.url ?? "")}
+                {h.detail ?? (h.self ? t("common.this_machine") : "")}
                 {h.state !== "reachable" && h.lastSyncAt ? t("common.stand_time", { time: fmtTime(h.lastSyncAt) }) : ""}
               </div>
               <div class="session-activity">

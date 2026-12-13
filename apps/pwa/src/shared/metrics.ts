@@ -31,15 +31,6 @@ export function metricView(record: SessionRecord, which: "cost" | "tokens", form
   }
 }
 
-/** Today's cost: a sum with unknown parts is a lower bound. */
-export function totalCostText(sessions: SessionRecord[], format: (n: number) => string): string {
-  const sum = sessions.reduce((s, r) => s + r.costUsd, 0);
-  const complete = sessions.length > 0 && sessions.every((r) => r.metrics?.cost === "native");
-  if (sessions.length === 0) return format(0);
-  if (sum === 0 && !complete) return "nicht gemeldet";
-  return complete ? format(sum) : `mind. ${format(sum)}`;
-}
-
 /**
  * EPIC-P66 T66.2: Wert- und Altersformat der Metrik-Zeilen — von der
  * Metrik-Seite (EPIC-P59) geteilt, damit beide Flächen identisch zeigen:

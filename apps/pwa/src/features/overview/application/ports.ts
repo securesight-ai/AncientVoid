@@ -1,0 +1,104 @@
+import type { ComponentChildren } from "preact";
+import type { SessionTextHit } from "@ancientvoid/contracts";
+
+/** Schmale Session-Sicht für Übersicht — kein shared/api. */
+export interface OverviewSession {
+  id: string;
+  adapter: string;
+  project: string;
+  status: string;
+  createdAt: string;
+  model: string | null;
+  lastSeq: number;
+  costUsd: number;
+  updatedAt: string;
+  tokensEst: number;
+  metrics?: {
+    cost: "unknown" | "partial" | "estimated" | "native";
+    tokens: "unknown" | "partial" | "estimated" | "native";
+    counters: { turns: number; costTurns: number; tokenTurns: number };
+  };
+  hostId?: string;
+  title?: string | null;
+  archived?: boolean;
+  pinned?: boolean;
+  lastActivity?: { text: string; type: string; at: string } | null;
+  focus?: { text: string } | null;
+  originIntent?: string | null;
+  handoverFrom?: string | null;
+}
+
+export interface OverviewApproval {
+  id: string;
+  sessionId: string;
+  class: "read" | "write" | "destructive";
+  status: "pending" | "approved" | "rejected" | "timed_out";
+  timeoutAt: string;
+  reasonRequired: boolean;
+  tool?: { name: string; input: string; questions?: unknown[] };
+}
+
+export interface OverviewHost {
+  hostId: string;
+  label?: string;
+  self: boolean;
+  state: string;
+  lastSyncAt: string | null;
+  detail: string | null;
+  sessions: number;
+}
+
+export interface OverviewProject {
+  path: string;
+  name: string;
+  branch: string | null;
+  isGit?: boolean;
+}
+
+export interface OverviewClient {
+  projects: () => Promise<{ projects: OverviewProject[]; warnings: string[] }>;
+  searchAll: (input: { q: string; scope: "sessions"; limit: number }) => Promise<{
+    sessions: SessionTextHit[];
+    sessionTotal: number;
+  }>;
+  createSession: (body: { adapter: string; project: string }) => Promise<OverviewSession>;
+  forHost: (hostId: string | null | undefined) => {
+    setArchived: (id: string, archived: boolean) => Promise<OverviewSession>;
+    setSessionMeta: (id: string, meta: { pinned?: boolean }) => Promise<OverviewSession>;
+    deleteSession: (id: string) => Promise<void>;
+  };
+}
+
+type OverviewPlan = { done: number; total: number } | null;
+
+export interface OverviewHashes {
+  graph: (sessionId: string, hostId?: string | null) => string;
+  session: (sessionId: string, hostId?: string | null, seq?: number) => string;
+}
+
+export interface OverviewFirstRun {
+  arm: () => void;
+  dismissSignal: () => void;
+  signalPending: () => boolean;
+  subscribe: (fn: () => void) => () => void;
+}
+
+interface OverviewSeen {
+  key: (hostKey: string, sessionId: string) => string;
+  init: (sessions: { key: string; lastSeq: number }[]) => void;
+  isUnseen: (key: string, lastSeq: number) => boolean;
+}
+
+export interface OverviewShell {
+  registerField: (id: string, field: { get: () => string; set: (v: string) => void }) => () => void;
+  registerShortcut: (id: string, handler: (e: KeyboardEvent) => void) => () => void;
+  sessionPlan: (session: OverviewSession) => OverviewPlan;
+  seen: OverviewSeen;
+  renderDiscovery: (props: { onOpen: (session: OverviewSession) => void }) => ComponentChildren;
+  renderHandover: (props: {
+    session: OverviewSession;
+    onClose: () => void;
+    onHandedOver: (created: OverviewSession) => void;
+  }) => ComponentChildren;
+  renderCardDecision: (props: { req: OverviewApproval; onDecided: () => void }) => ComponentChildren;
+}

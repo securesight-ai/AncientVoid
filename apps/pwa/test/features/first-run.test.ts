@@ -7,7 +7,7 @@ Object.defineProperty(globalThis, "localStorage", {
 });
 
 const first = await import("../../src/shared/first-run.ts");
-const { showStartGuide, emptyText } = await import("../../src/features/overview/start-guide.ts");
+const { showStartGuide, emptyText } = await import("../../src/features/overview/domain/start-guide.ts");
 
 beforeEach(() => mem.clear());
 

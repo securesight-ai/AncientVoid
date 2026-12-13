@@ -32,7 +32,7 @@ import { installSoundUnlock } from "../shared/audio.ts";
 import { installLinkPolicy } from "../shared/link-policy.ts";
 import { copyIntoShelf } from "../shared/clipboard-copy.ts";
 import { openClipboardShelf } from "../shared/clipboard-shelf.ts";
-wirePwaFrame({ copyText: (text) => copyIntoShelf(text, "text") });
+wirePwaFrame({ copyText: (text) => copyIntoShelf(text, "text"), registerShortcut, hostApi });
 import { classifyGateError, gateMessage, lastHubContact } from "./token-gate.ts";
 import { noteHubContact } from "./token-gate.ts";
 import { applyTheme, getTheme } from "./theme.ts";
@@ -185,7 +185,6 @@ const LIST_COLLAPSED_KEY = "ancientvoid.listCollapsed";
 function defaultSessionRef(ref: TileRef): TileRef {
   return ref.content ? ref : { ...ref, content: { kind: "session", tab: loadFilter() === "lesen" ? "chat" : "verlauf" } };
 }
-
 function tileRefOf(session: SessionRecord): TileRef {
   const host = remoteHost(session.hostId);
   return defaultSessionRef(host ? { sessionId: session.id, hostId: host } : { sessionId: session.id });
