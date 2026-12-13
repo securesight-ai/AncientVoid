@@ -19,7 +19,14 @@ import { SessionTail } from "../features/session/SessionTail.tsx";
 import { getToken, isAuthError, setToken } from "../shared/api.ts";
 import { hubApi, hostApi, remoteHost } from "../shared/api.ts";
 import { setSelfHostId, type SessionRecord } from "../shared/api.ts";
-import { resyncPush } from "../shared/push.ts";
+import {
+  pushSupport,
+  readPrefs,
+  resyncPush,
+  subscribeThisDevice,
+  unsubscribeThisDevice,
+  writePrefs,
+} from "../shared/push.ts";
 import { CommandBar } from "../features/commands/CommandBar.tsx";
 import { pageHash, parseAppHash, redirectLegacyRunHash } from "./route.ts";
 import { redirectLegacyStatHash, sessionHash, type CodeTarget } from "./route.ts";
@@ -27,12 +34,61 @@ import { type TailTab } from "./route.ts";
 import { AttachmentRouteView } from "../features/attachments/Attachments.tsx";
 import { registerShortcut } from "../shared/shortcuts/registry.ts";
 import { CheatSheet } from "../shared/shortcuts/CheatSheet.tsx";
-import { installShortcutHints } from "../shared/shortcut-hint.ts";
-import { installSoundUnlock } from "../shared/audio.ts";
+import { applyShortcutHints, installShortcutHints, shortcutHintsOn } from "../shared/shortcut-hint.ts";
+import {
+  SOUND_OPTIONS,
+  installSoundUnlock,
+  loadSoundSettings,
+  saveSoundSettings,
+  soundPlayer,
+} from "../shared/audio.ts";
 import { installLinkPolicy } from "../shared/link-policy.ts";
 import { copyIntoShelf } from "../shared/clipboard-copy.ts";
 import { openClipboardShelf } from "../shared/clipboard-shelf.ts";
-wirePwaFrame({ copyText: (text) => copyIntoShelf(text, "text"), registerShortcut, hostApi, openClipboardShelf });
+import { recordingSupported, sttStatus } from "../shared/local-stt.ts";
+import { speechRecognitionSupported } from "../shared/speech.ts";
+import {
+  grund,
+  liesstModus,
+  modusHinweis,
+  setzeModus,
+  subscribeSttModus,
+  waehlePfad,
+} from "../shared/stt-mode.ts";
+wirePwaFrame({
+  copyText: (text) => copyIntoShelf(text, "text"),
+  registerShortcut,
+  hostApi,
+  openClipboardShelf,
+  settingsSound: {
+    SOUND_OPTIONS,
+    loadSoundSettings,
+    saveSoundSettings,
+    preview: (category, variant) => {
+      soundPlayer.preview(category, variant);
+    },
+  },
+  settingsPushDevice: {
+    pushSupport,
+    readPrefs,
+    writePrefs,
+    subscribeThisDevice,
+    unsubscribeThisDevice,
+  },
+  settingsStt: {
+    liesstModus,
+    setzeModus,
+    subscribeSttModus,
+    waehlePfad,
+    grund,
+    modusHinweis,
+    recordingSupported,
+    speechRecognitionSupported,
+    sttStatus,
+  },
+  shortcutHintsOn,
+  applyShortcutHints,
+});
 import { classifyGateError, gateMessage, lastHubContact } from "./token-gate.ts";
 import { noteHubContact } from "./token-gate.ts";
 import { applyTheme, getTheme } from "./theme.ts";

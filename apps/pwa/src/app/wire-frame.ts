@@ -33,30 +33,11 @@ import {
 } from "./ui-scale.ts";
 import { applyDepth3d, depth3dOn, subscribeDepth3d } from "./depth3d.ts";
 import { applyPinchZoom, pinchZoomAllowed } from "./zoom.ts";
-import { applyShortcutHints, shortcutHintsOn } from "../shared/shortcut-hint.ts";
-import {
-  SOUND_OPTIONS,
-  loadSoundSettings,
-  saveSoundSettings,
-  soundPlayer,
-} from "../shared/audio.ts";
-import {
-  pushSupport,
-  readPrefs,
-  subscribeThisDevice,
-  unsubscribeThisDevice,
-  writePrefs,
-} from "../shared/push.ts";
-import { recordingSupported, sttStatus } from "../shared/local-stt.ts";
-import { speechRecognitionSupported } from "../shared/speech.ts";
-import {
-  grund,
-  liesstModus,
-  modusHinweis,
-  setzeModus,
-  subscribeSttModus,
-  waehlePfad,
-} from "../shared/stt-mode.ts";
+import type {
+  PushDevicePort,
+  SoundPort,
+  SttPort,
+} from "../features/settings/application/ports.ts";
 import {
   deviceStatusLines,
   gatherDeviceStatus,
@@ -197,6 +178,12 @@ export type WirePwaFrameOptions = {
   registerShortcut: (id: string, handler: (e: KeyboardEvent) => void) => () => void;
   hostApi: (hostId: string | null | undefined) => unknown;
   openClipboardShelf: () => void;
+  /** Settings-Ports: shared-Technik bleibt in main (Allowlist-Grenze, T112.72). */
+  settingsSound: SoundPort;
+  settingsPushDevice: PushDevicePort;
+  settingsStt: SttPort;
+  shortcutHintsOn: () => boolean;
+  applyShortcutHints: (on: boolean) => void;
 };
 
 /** Einmal vor dem ersten Feature-Render aufrufen. */
@@ -415,37 +402,14 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
       depth3dOn,
       applyDepth3d,
       subscribeDepth3d,
-      shortcutHintsOn,
-      applyShortcutHints,
+      shortcutHintsOn: opts.shortcutHintsOn,
+      applyShortcutHints: opts.applyShortcutHints,
       pinchZoomAllowed,
       applyPinchZoom,
     },
-    sound: {
-      SOUND_OPTIONS,
-      loadSoundSettings,
-      saveSoundSettings,
-      preview: (category, variant) => {
-        soundPlayer.preview(category, variant);
-      },
-    },
-    pushDevice: {
-      pushSupport,
-      readPrefs,
-      writePrefs,
-      subscribeThisDevice,
-      unsubscribeThisDevice,
-    },
-    stt: {
-      liesstModus,
-      setzeModus,
-      subscribeSttModus,
-      waehlePfad,
-      grund,
-      modusHinweis,
-      recordingSupported,
-      speechRecognitionSupported,
-      sttStatus,
-    },
+    sound: opts.settingsSound,
+    pushDevice: opts.settingsPushDevice,
+    stt: opts.settingsStt,
     copy: { copyText: opts.copyText },
     device: {
       gatherDeviceStatus,
