@@ -32,7 +32,11 @@ import { installSoundUnlock } from "../shared/audio.ts";
 import { installLinkPolicy } from "../shared/link-policy.ts";
 import { copyIntoShelf } from "../shared/clipboard-copy.ts";
 import { openClipboardShelf } from "../shared/clipboard-shelf.ts";
-wirePwaFrame({ copyText: (text) => copyIntoShelf(text, "text") });
+wirePwaFrame({
+  copyText: (text) => copyIntoShelf(text, "text"),
+  registerShortcut,
+  hostApi,
+});
 import { classifyGateError, gateMessage, lastHubContact } from "./token-gate.ts";
 import { noteHubContact } from "./token-gate.ts";
 import { applyTheme, getTheme } from "./theme.ts";

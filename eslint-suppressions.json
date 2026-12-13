@@ -35,52 +35,6 @@
       "count": 1
     }
   },
-  "apps/pwa/src/features/overview/application/queue.ts": {
-    "no-restricted-imports": {
-      "count": 2
-    }
-  },
-  "apps/pwa/src/features/overview/application/session-list.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
-  "apps/pwa/src/features/overview/application/useOverview.ts": {
-    "no-restricted-imports": {
-      "count": 6
-    }
-  },
-  "apps/pwa/src/features/overview/presentation/DashboardView.tsx": {
-    "boundaries/dependencies": {
-      "count": 2
-    },
-    "no-restricted-imports": {
-      "count": 2
-    }
-  },
-  "apps/pwa/src/features/overview/presentation/HostsView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
-  "apps/pwa/src/features/overview/presentation/ProjectsView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
-  "apps/pwa/src/features/overview/presentation/SessionRow.tsx": {
-    "boundaries/dependencies": {
-      "count": 7
-    },
-    "no-restricted-imports": {
-      "count": 15
-    }
-  },
-  "apps/pwa/src/features/overview/presentation/StartGuide.tsx": {
-    "no-restricted-imports": {
-      "count": 2
-    }
-  },
   "apps/pwa/src/features/session/application/ports.ts": {
     "no-restricted-imports": {
       "count": 2

@@ -2,11 +2,13 @@ import { t } from "../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { hubApi, type AdapterInfo, type AdapterUsage } from "../shared/api.ts";
 import { type ApprovalRequest, type FleetHost, type SessionRecord } from "../shared/api.ts";
-import { Dashboard } from "../features/overview/Dashboard.tsx";
+import { Dashboard } from "../features/overview/presentation/Dashboard.tsx";
 import { NotificationCenter } from "../features/notifications/Notifications.tsx";
 import { GlobalDock, type Page } from "./Dock.tsx";
 import { pageHash } from "./route.ts";
-import { setHere } from "../shared/command-context.ts";
+import { registerField, setHere } from "../shared/command-context.ts";
+import { bindOverviewRegisterField } from "../features/overview/index.ts";
+bindOverviewRegisterField((id, field) => registerField(id as "session_filter", field));
 import { openCommandBar } from "../features/commands/CommandBar.tsx";
 import { ApprovalQueuePane } from "../features/approvals/Approvals.tsx";
 import { StatusPage } from "../features/status/presentation/StatusPage.tsx";
@@ -256,7 +258,7 @@ export function App({
           <Dashboard
             sessions={sessions}
             hosts={hosts}
-            onOpen={onOpen}
+            onOpen={(session, opts) => onOpen(session as SessionRecord, opts)}
             pendingApprovals={pendingApprovals}
             approvals={approvals}
             onOpenApprovals={() => setPage("approvals")}

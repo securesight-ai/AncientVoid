@@ -11,7 +11,6 @@ import { wireDevicesFrame } from "../features/devices/frame.ts";
 import { wireFilesFrame } from "../features/files/frame.ts";
 import { wireNewSessionFrame } from "../features/new-session/frame.ts";
 import { wireNyxFrame } from "../features/nyx/frame.ts";
-import { wireOverviewFrame } from "../features/overview/frame.ts";
 import { wireSessionFrame } from "../features/session/frame.ts";
 import { wireSettingsFrame } from "../features/settings/frame.ts";
 import { FileViewer } from "../features/files/FileViewer.tsx";
@@ -26,8 +25,23 @@ import { createDesktopFeature } from "../features/desktop/index.ts";
 import { createDesktopHttpClient } from "../features/desktop/infrastructure/api.ts";
 import { createVcsFeature } from "../features/vcs/index.ts";
 import { createVcsHttpClient } from "../features/vcs/infrastructure/api.ts";
+import { createOverviewFeature } from "../features/overview/index.ts";
+import { createOverviewHttpClient } from "../features/overview/infrastructure/api.ts";
+import { initSeen, isUnseen, seenKey } from "../features/overview/infrastructure/seen.ts";
+import {
+  armFirstRun,
+  dismissFirstSignal,
+  firstSignalPending,
+  subscribeFirstApproval,
+} from "../features/overview/infrastructure/first-run.ts";
+import { DiscoveryPane } from "../features/discovery/Discovery.tsx";
+import { HandoverModal } from "../features/session/Handover.tsx";
+import { CardDecision } from "../features/approvals/Approvals.tsx";
+import { loadTail } from "../features/session/tail-cache.ts";
+import { runProgress } from "../features/session/run-progress.ts";
+import { remoteHost } from "../shared/session/host.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
-import { fileHash, forgeHash, gitHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
+import { fileHash, forgeHash, gitHash, graphHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
 import {
   SIDEBAR_ENTRIES,
   SIDEBAR_KEY,
@@ -37,7 +51,7 @@ import {
   subscribeSidebar,
 } from "./shell/sidebar.ts";
 import { requestFilesOpenPath, requestFilesOpenRoot } from "../features/files/open-requests.ts";
-import { requestOverviewFilter } from "../features/overview/filter.ts";
+import { requestOverviewFilter } from "../features/overview/application/filter.ts";
 import { requestCodeSearch } from "../features/session/code-search-request.ts";
 import { DetachButton } from "./windows/DetachButton.tsx";
 import { PhoneWindowMenuItem } from "./windows/PhoneWindows.tsx";
@@ -80,6 +94,9 @@ let done = false;
 export type WirePwaFrameOptions = {
   /** Vault-Kopieren: Ablage bleibt in main (shared/clipboard schon dort verdrahtet). */
   copyText: (text: string) => Promise<boolean>;
+  /** Overview-Shell: aus main (api/shortcuts schon dort verdrahtet). */
+  registerShortcut: (id: string, handler: (e: KeyboardEvent) => void) => () => void;
+  hostApi: (hostId: string | null | undefined) => unknown;
 };
 
 /** Einmal vor dem ersten Feature-Render aufrufen. */
@@ -176,11 +193,48 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
   });
-  wireOverviewFrame({
-    useOpenWindows,
-    targetKey: (t) => targetKey(asWindowTarget(t)),
-    openFilesRoot: requestFilesOpenRoot,
-    renderVcsRail: (props) => h(vcs.VcsRail, props),
+  createOverviewFeature({
+    api: createOverviewHttpClient(),
+    hashes: {
+      graph: graphHash,
+      session: sessionHash,
+    },
+    firstRun: {
+      arm: armFirstRun,
+      dismissSignal: dismissFirstSignal,
+      signalPending: firstSignalPending,
+      subscribe: subscribeFirstApproval,
+    },
+    shell: {
+      registerField: () => {
+        throw new Error("overview registerField not bound — App muss bindOverviewRegisterField aufrufen");
+      },
+      registerShortcut: opts.registerShortcut,
+      seen: { key: seenKey, init: initSeen, isUnseen },
+      sessionPlan: (session) => {
+        const tail = loadTail(remoteHost(session.hostId) ?? "local", session.id);
+        if (!tail || (tail.events.at(-1)?.seq ?? 0) < session.lastSeq) return null;
+        const progress = runProgress(tail.events, session.status);
+        return progress && progress.source === "todos" && progress.total > 0
+          ? { done: progress.done, total: progress.total }
+          : null;
+      },
+      renderDiscovery: (props) => h(DiscoveryPane, { onOpen: props.onOpen as never }),
+      renderHandover: (props) =>
+        h(HandoverModal, {
+          session: props.session as never,
+          api: opts.hostApi(props.session.hostId) as never,
+          onClose: props.onClose,
+          onHandedOver: props.onHandedOver as never,
+        }),
+      renderCardDecision: (props) => h(CardDecision, { req: props.req as never, onDecided: props.onDecided }),
+    },
+    frame: {
+      useOpenWindows,
+      targetKey: (t) => targetKey(asWindowTarget(t)),
+      openFilesRoot: requestFilesOpenRoot,
+      renderVcsRail: (props) => h(vcs.VcsRail, props),
+    },
   });
   wireSettingsFrame({
     openPopout: popout,

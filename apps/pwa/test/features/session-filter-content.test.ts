@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { SessionTextHit } from "@ancientvoid/contracts";
-import { filterWithHits, hitKey, hitsBySession, topHit } from "../../src/features/overview/content-hits.ts";
+import { filterWithHits, hitKey, hitsBySession, topHit } from "../../src/features/overview/domain/content-hits.ts";
 
 /**
  * Sitzungsfilter der Übersicht: er muss nach **Inhalt** finden, nicht nur nach

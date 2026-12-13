@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ApprovalRequest, SessionRecord } from "../../src/shared/api.ts";
-import { compareByActivity, lastActivityAt } from "../../src/features/overview/session-list.ts";
-import { compareQueue, decidableOnCard, pendingFor, quietOpen, sectionOf } from "../../src/features/overview/queue.ts";
+import { compareByActivity, lastActivityAt } from "../../src/features/overview/application/session-list.ts";
+import { compareQueue, decidableOnCard, pendingFor, quietOpen, sectionOf } from "../../src/features/overview/application/queue.ts";
 
 const NOW = Date.parse("2026-10-09T12:00:00.000Z");
 const ago = (ms: number) => new Date(NOW - ms).toISOString();

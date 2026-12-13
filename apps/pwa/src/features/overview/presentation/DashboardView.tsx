@@ -1,13 +1,11 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { Button, Chip, ConfirmDialog } from "../../../shared/ui/index.ts";
-import { sessionHash } from "../../../app/route.ts";
 import { isLastSession } from "../../../shared/session/current.ts";
-import { DiscoveryPane } from "../../discovery/Discovery.tsx";
-import { StartGuide, FirstSuccessSignal } from "../StartGuide.tsx";
-import { emptyText, showStartGuide } from "../start-guide.ts";
-import { topHit } from "../content-hits.ts";
+import { StartGuide, FirstSuccessSignal } from "./StartGuide.tsx";
+import { emptyText, showStartGuide } from "../domain/start-guide.ts";
+import { topHit } from "../domain/content-hits.ts";
 import { pendingFor } from "../application/queue.ts";
-import { targetKey } from "../frame.ts";
+import { overviewHashes, renderDiscovery, targetKey } from "../application/frame.ts";
 import { ProjectsView } from "./ProjectsView.tsx";
 import { HostsView } from "./HostsView.tsx";
 import { SessionRow } from "./SessionRow.tsx";
@@ -85,7 +83,7 @@ export function DashboardView(m: Model) {
         ))}
       </div>
       {view === "projects" && <ProjectsView projects={projects} warning={projectsWarning} sessions={withOverride} />}
-      {view === "discovery" && <DiscoveryPane onOpen={onOpen} />}
+      {view === "discovery" && renderDiscovery({ onOpen })}
       {view === "hosts" && (
         <HostsView
           hosts={hosts}
@@ -142,7 +140,7 @@ export function DashboardView(m: Model) {
                 if (e.key !== "Enter") return;
                 e.preventDefault();
                 const top = topHit(sorted, contentHits);
-                if (top) location.hash = sessionHash(top.session.id, remoteHost(top.session.hostId), top.hit.seq);
+                if (top) location.hash = overviewHashes().session(top.session.id, remoteHost(top.session.hostId), top.hit.seq);
               }}
             />
             {query.trim().length >= 2 && (
