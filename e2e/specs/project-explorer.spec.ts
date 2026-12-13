@@ -143,4 +143,26 @@ test.describe("Projekt-Explorer (EPIC-P46)", () => {
     await context.setOffline(false);
     await expect(app.getByTestId("file-text")).toContainText("LETZTER-BEREICH-MARKE", { timeout: 15_000 });
   });
+
+  test("Dateiquelle listet aktive Sessions und filtert nach Text und Art @desktop", async ({ app, hub }) => {
+    await hub.createSession({ adapter: "dummy", project: hub.alpha, prompt: "Worktree-Alpha-Filter" });
+    await hub.createSession({ adapter: "dummy", project: hub.alpha, prompt: "Andere-Session-Zeta" });
+    await app.reload();
+    await expect(app.getByRole("heading", { name: "AncientVoid", exact: true })).toBeVisible();
+    await openLayer(app, "Dateibaum");
+    const side = app.getByTestId("files-sidebar");
+    const source = side.getByLabel("Dateiquelle");
+    await expect(source.locator("option", { hasText: "Worktree-Alpha-Filter" })).toHaveCount(1);
+    await expect(source.locator("option", { hasText: "Andere-Session-Zeta" })).toHaveCount(1);
+    await side.getByTestId("files-source-filter").fill("Worktree-Alpha");
+    await expect(source.locator("option", { hasText: "Worktree-Alpha-Filter" })).toHaveCount(1);
+    await expect(source.locator("option", { hasText: "Andere-Session-Zeta" })).toHaveCount(0);
+    await side.getByTestId("files-source-filter").fill("");
+    await side.getByRole("button", { name: "Sessions", exact: true }).click();
+    await expect(source.locator("option", { hasText: "Projekt:" })).toHaveCount(0);
+    await expect(source.locator("option", { hasText: "Worktree-Alpha-Filter" })).toHaveCount(1);
+    await side.getByRole("button", { name: "Projekte", exact: true }).click();
+    await expect(source.locator("option", { hasText: "Projekt:" })).toHaveCount(2);
+    await expect(source.locator("option", { hasText: "Worktree-Alpha-Filter" })).toHaveCount(0);
+  });
 });

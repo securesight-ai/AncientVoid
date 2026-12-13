@@ -127,7 +127,15 @@ export function FilesLayer({ wide, focusedSessionId, windowed = false }: { wide:
 
   return (
     <>
-      <FilesSidebar state={state} onChange={setState} focused={focused} projects={projects} mobile={!wide} windowed={windowed} />
+      <FilesSidebar
+        state={state}
+        onChange={setState}
+        focused={focused}
+        sessions={hubStatus.sessions}
+        projects={projects}
+        mobile={!wide}
+        windowed={windowed}
+      />
     </>
   );
 }

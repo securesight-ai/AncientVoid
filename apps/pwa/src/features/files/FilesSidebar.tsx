@@ -6,6 +6,13 @@ import { hostApi, remoteHost } from "../../shared/api.ts";
 import { FileViewer } from "./FileViewer.tsx";
 import { HistoricalBlobView } from "./HistoricalBlobView.tsx";
 import { rootKey, rootTarget, saveFilesState, type FilesRoot, type FilesState } from "./files-model.ts";
+import {
+  activeSessionSources,
+  filterSourceRoots,
+  sessionSourceLabel,
+  type SessionSource,
+  type SourceKindFilter,
+} from "./source-filter.ts";
 import { projectTail } from "../../shared/project-name.ts";
 import { Button, Chip, EmptyState } from "../../shared/ui/index.ts";
 
@@ -118,6 +125,7 @@ export function FilesSidebar({
   state,
   onChange,
   focused,
+  sessions,
   projects,
   mobile,
   windowed = false,
@@ -125,12 +133,15 @@ export function FilesSidebar({
   state: FilesState;
   onChange: (next: FilesState) => void;
   focused: FocusedSession | null;
+  sessions: SessionSource[];
   projects: { name: string; path: string; hostId?: string; hostLabel?: string }[];
   mobile: boolean;
   /** BUG-0128: im Dateibaum-Fenster füllt die Seitenleiste die Fläche; ✕ schließt das Fenster. */
   windowed?: boolean;
 }) {
   const [identity, setIdentity] = useState<TreeListing["identity"] | null>(null);
+  const [sourceQuery, setSourceQuery] = useState("");
+  const [sourceKind, setSourceKind] = useState<SourceKindFilter>("all");
   const root = state.root;
   const rKey = root ? rootKey(root) : "";
   const tabs = state.tabs.filter((t) => t.rootKey === rKey);
@@ -144,12 +155,44 @@ export function FilesSidebar({
     if (viewing) setView("file");
   }, [viewing?.path, viewing?.rootKey]);
 
-  const roots = useMemo(() => {
+  const allRoots = useMemo(() => {
     const list: FilesRoot[] = [];
-    if (focused) list.push({ kind: "session", id: focused.id, label: `Session: ${focused.label}${remoteHost(focused.hostId) ? " (andere Maschine)" : ""}`, ...(remoteHost(focused.hostId) ? { hostId: remoteHost(focused.hostId) } : {}) });
-    for (const p of projects) list.push({ kind: "project", path: p.path, label: `Projekt: ${p.name}${p.hostLabel ? ` (${p.hostLabel})` : ""}`, ...(p.hostId ? { hostId: p.hostId } : {}) });
+    const seen = new Set<string>();
+    for (const s of activeSessionSources(sessions)) {
+      const host = remoteHost(s.hostId);
+      const root: FilesRoot = {
+        kind: "session",
+        id: s.id,
+        label: `${sessionSourceLabel(s, t("files.session_prefix"))}${host ? ` (${t("files.other_machine")})` : ""}`,
+        ...(host ? { hostId: host } : {}),
+      };
+      list.push(root);
+      seen.add(rootKey(root));
+    }
+    if (focused) {
+      const host = remoteHost(focused.hostId);
+      const root: FilesRoot = {
+        kind: "session",
+        id: focused.id,
+        label: `${t("files.session_prefix")}: ${focused.label}${host ? ` (${t("files.other_machine")})` : ""}`,
+        ...(host ? { hostId: host } : {}),
+      };
+      if (!seen.has(rootKey(root))) list.unshift(root);
+    }
+    for (const p of projects) {
+      list.push({
+        kind: "project",
+        path: p.path,
+        label: `${t("files.project_prefix")}: ${p.name}${p.hostLabel ? ` (${p.hostLabel})` : ""}`,
+        ...(p.hostId ? { hostId: p.hostId } : {}),
+      });
+    }
     return list;
-  }, [focused?.id, focused?.hostId, projects]);
+  }, [sessions, focused?.id, focused?.hostId, focused?.label, projects]);
+  const roots = useMemo(
+    () => filterSourceRoots(allRoots, sourceQuery, sourceKind),
+    [allRoots, sourceQuery, sourceKind],
+  );
 
   const update = (patch: Partial<FilesState>) => {
     const next = { ...state, ...patch };
@@ -243,7 +286,10 @@ export function FilesSidebar({
           aria-label={t("files.file_source")}
           value={rKey}
           onChange={(e) => {
-            const next = roots.find((r) => rootKey(r) === (e.target as HTMLSelectElement).value) ?? null;
+            const next =
+              allRoots.find((r) => rootKey(r) === (e.target as HTMLSelectElement).value) ??
+              roots.find((r) => rootKey(r) === (e.target as HTMLSelectElement).value) ??
+              null;
             update({ root: next });
             setView("tree");
           }}
@@ -267,6 +313,27 @@ export function FilesSidebar({
         )}
         <Button aria-label={t("files.close_files")} onClick={() => (windowed ? window.close() : update({ open: false }))}>✕</Button>
       </header>
+      <div class="files-source-filter">
+        <input
+          type="search"
+          value={sourceQuery}
+          placeholder={t("files.filter_sources_placeholder")}
+          aria-label={t("files.filter_sources")}
+          data-testid="files-source-filter"
+          onInput={(e) => setSourceQuery((e.target as HTMLInputElement).value)}
+        />
+        <div class="files-source-kinds" role="group" aria-label={t("files.source_kinds")}>
+          {(["all", "sessions", "projects"] as const).map((kind) => (
+            <Chip key={kind} active={sourceKind === kind} onClick={() => setSourceKind(kind)}>
+              {kind === "all"
+                ? t("files.source_all")
+                : kind === "sessions"
+                  ? t("files.source_sessions")
+                  : t("files.source_projects")}
+            </Chip>
+          ))}
+        </div>
+      </div>
       {popoutBlocked && (
         <div class="files-error" role="alert">
           {t("app.popup_blocked")}
