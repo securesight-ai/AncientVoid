@@ -20,7 +20,7 @@ import { MediaAnalysePage } from "../features/media/MediaAnalysePage.tsx";
 import { DesktopPage } from "../features/desktop/presentation/DesktopPage.tsx";
 import { VaultTabs } from "../features/vault/presentation/VaultTabs.tsx";
 import { SwarmsPane } from "../features/swarm/SwarmsPane.tsx";
-import { FabricPane } from "../features/fabric/FabricPane.tsx";
+import { FabricPane } from "../features/fabric/presentation/FabricPane.tsx";
 import { AutomationsPane } from "../features/automations/AutomationsPane.tsx";
 import { StatisticsPage } from "../features/statistics/StatisticsPage.tsx";
 import { TerminalPage } from "../features/terminal/TerminalPage.tsx";

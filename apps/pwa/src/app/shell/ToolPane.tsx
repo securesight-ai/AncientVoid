@@ -12,7 +12,7 @@ import { TeamPairingSettings } from "../../features/team/presentation/TeamPairin
 import { StatusPage } from "../../features/status/presentation/StatusPage.tsx";
 import { VaultTabs } from "../../features/vault/presentation/VaultTabs.tsx";
 import { SwarmsPane } from "../../features/swarm/SwarmsPane.tsx";
-import { FabricPane } from "../../features/fabric/FabricPane.tsx";
+import { FabricPane } from "../../features/fabric/presentation/FabricPane.tsx";
 import { AutomationsPane } from "../../features/automations/AutomationsPane.tsx";
 import { TerminalPage } from "../../features/terminal/TerminalPage.tsx";
 import { ReleaseNotesPage } from "../../features/release-notes/ReleaseNotesPage.tsx";

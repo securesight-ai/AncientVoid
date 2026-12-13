@@ -1,8 +1,20 @@
-import { t } from "../../shared/i18n/index.ts";
-import { useApi } from "../../shared/api-context.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useCallback, useEffect, useState } from "preact/hooks";
 import type { FabricProjectSummary, FabricProjectView } from "@ancientvoid/contracts";
-import { Button, ConfirmDialog } from "../../shared/ui/index.ts";
+import { Button, ConfirmDialog } from "../../../shared/ui/index.ts";
+import type { FabricClient } from "../application/ports.ts";
+
+let fabricApi: FabricClient | null = null;
+
+/** Wird von createFabricFeature / wire gesetzt. */
+export function setFabricApi(api: FabricClient): void {
+  fabricApi = api;
+}
+
+function api(): FabricClient {
+  if (!fabricApi) throw new Error("fabric: API nicht verdrahtet");
+  return fabricApi;
+}
 
 /**
  * EPIC-P96 T96.11 / AC-P96-11: Fabric-Projekte — DAG, Budget, Evidence, Blocker,
@@ -10,7 +22,7 @@ import { Button, ConfirmDialog } from "../../shared/ui/index.ts";
  */
 
 export function FabricPane() {
-  const api = useApi();
+  const client = api();
   const [projects, setProjects] = useState<FabricProjectSummary[]>([]);
   const [selected, setSelected] = useState<FabricProjectView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -21,17 +33,17 @@ export function FabricPane() {
 
   const refresh = useCallback(async () => {
     try {
-      const list = await api.fabricList();
+      const list = await client.fabricList();
       setProjects(list);
       setError(null);
       if (selectedId) {
-        const next = await api.fabricGet(selectedId);
+        const next = await client.fabricGet(selectedId);
         setSelected(next);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
-  }, [api, selectedId]);
+  }, [client, selectedId]);
 
   useEffect(() => {
     void refresh();
@@ -43,7 +55,7 @@ export function FabricPane() {
     setBusy(true);
     try {
       setSelectedId(id);
-      setSelected(await api.fabricGet(id));
+      setSelected(await client.fabricGet(id));
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -58,12 +70,12 @@ export function FabricPane() {
     try {
       const view =
         action === "stop"
-          ? await api.fabricStop(selected.projectId)
+          ? await client.fabricStop(selected.projectId)
           : action === "resume"
-            ? await api.fabricResume(selected.projectId)
-            : await api.fabricCancel(selected.projectId);
+            ? await client.fabricResume(selected.projectId)
+            : await client.fabricCancel(selected.projectId);
       setSelected(view);
-      const list = await api.fabricList();
+      const list = await client.fabricList();
       setProjects(list);
       setError(null);
     } catch (err) {
