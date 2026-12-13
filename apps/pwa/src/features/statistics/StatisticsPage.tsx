@@ -9,8 +9,11 @@ import { Button, Card, EmptyState, Segmented, Select } from "../../shared/ui/ind
 import { AiMetricsPage } from "./AiMetricsPage.tsx";
 import { HostsPage } from "./HostsPage.tsx";
 import { InferencePage } from "./InferencePage.tsx";
-import { EvaluationPage } from "../evaluation/EvaluationPage.tsx";
 import { MetricSource } from "./MetricSource.tsx";
+
+/** T112.70: Evaluation ohne Feature→Feature-Import. */
+let evaluationTab: (() => ComponentChildren) | null = null;
+export function setStatisticsEvaluationTab(render: () => ComponentChildren): void { evaluationTab = render; }
 
 /**
  * EPIC-P56 T56.3/T56.4 + EPIC-P66: die eine Metrik-Zentrale — konsolidierte
@@ -23,16 +26,13 @@ import { MetricSource } from "./MetricSource.tsx";
  */
 
 type Period = "all" | "7d" | "30d";
-
 const STORAGE_KEY = "ancientvoid.statistik.v1";
 /** EPIC-P66 Premortem 2: nur diese Sektionen sind standardmäßig offen. */
 const DEFAULT_OPEN: readonly string[] = ["schnitt", "sessions"];
-
 export interface StatistikState {
   collapsed: Record<string, boolean>;
   filter: { period: Period; project: string; host: string; harness: string };
 }
-
 const DEFAULT_STATE: StatistikState = { collapsed: {}, filter: { period: "all", project: "", host: "", harness: "" } };
 
 /** Fail-safe: defektes/unbekanntes JSON fällt auf Defaults zurück, nie auf einen Crash (K10). */
@@ -160,7 +160,7 @@ export function StatisticsPage({ tab = "statistik" }: { tab?: StatTab }) {
           </button>
         ))}
       </div>
-      {tab === "hosts" ? <HostsPage /> : tab === "metriken" ? <AiMetricsPage /> : tab === "inferenz" ? <InferencePage /> : tab === "evaluation" ? <EvaluationPage /> : <StatistikTab />}
+      {tab === "hosts" ? <HostsPage /> : tab === "metriken" ? <AiMetricsPage /> : tab === "inferenz" ? <InferencePage /> : tab === "evaluation" ? (evaluationTab?.() ?? null) : <StatistikTab />}
     </>
   );
 }
