@@ -17,12 +17,6 @@ function read(): SeenMap | null {
 
 export const seenKey = (hostKey: string, sessionId: string) => `${hostKey}:${sessionId}`;
 
-/** First run on this device: everything that exists counts as seen. */
-export function initSeen(sessions: { key: string; lastSeq: number }[]): void {
-  if (read() !== null) return;
-  localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(sessions.map((s) => [s.key, s.lastSeq]))));
-}
-
 export function getSeen(key: string): number | null {
   const v = read()?.[key];
   return typeof v === "number" ? v : null;
@@ -35,10 +29,4 @@ export function markSeen(key: string, seq: number): void {
   const entries = Object.entries(map);
   // Keep it small: the 300 most recently written sessions.
   localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(entries.slice(-300))));
-}
-
-/** A session with events this device has not seen (never opened = new). */
-export function isUnseen(key: string, lastSeq: number): boolean {
-  const seen = getSeen(key);
-  return lastSeq > (seen ?? 0);
 }

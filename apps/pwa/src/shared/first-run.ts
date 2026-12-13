@@ -9,16 +9,6 @@ const KEY = "ancientvoid.firstRun";
 
 type State = "armed" | "signal" | "done";
 
-const listeners = new Set<() => void>();
-
-/** P101 T101.12: Modul-lokal statt document-CustomEvent. */
-export function subscribeFirstApproval(fn: () => void): () => void {
-  listeners.add(fn);
-  return () => {
-    listeners.delete(fn);
-  };
-}
-
 function read(): State | null {
   try {
     const v = localStorage.getItem(KEY);
@@ -45,7 +35,6 @@ export function armFirstRun(): void {
 export function noteApprovalDecided(): boolean {
   if (read() !== "armed") return false;
   write("signal");
-  for (const fn of listeners) fn();
   return true;
 }
 
