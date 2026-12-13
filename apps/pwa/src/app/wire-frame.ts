@@ -24,8 +24,10 @@ import { createTeamFeature } from "../features/team/index.ts";
 import { createTeamHttpClient } from "../features/team/infrastructure/api.ts";
 import { createDesktopFeature } from "../features/desktop/index.ts";
 import { createDesktopHttpClient } from "../features/desktop/infrastructure/api.ts";
+import { createVcsFeature } from "../features/vcs/index.ts";
+import { createVcsHttpClient } from "../features/vcs/infrastructure/api.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
-import { fileHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
+import { fileHash, forgeHash, gitHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
 import {
   SIDEBAR_ENTRIES,
   SIDEBAR_KEY,
@@ -144,6 +146,10 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
   createStatusFeature({ api: createStatusHttpClient() });
   createTeamFeature({ api: createTeamHttpClient() });
   createDesktopFeature({ api: createDesktopHttpClient() });
+  const vcs = createVcsFeature({
+    api: createVcsHttpClient(),
+    hashes: { forge: forgeHash, git: gitHash },
+  });
   wireBrowserFrame({
     openContent,
     openPopout: popout,
@@ -174,6 +180,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     useOpenWindows,
     targetKey: (t) => targetKey(asWindowTarget(t)),
     openFilesRoot: requestFilesOpenRoot,
+    renderVcsRail: (props) => h(vcs.VcsRail, props),
   });
   wireSettingsFrame({
     openPopout: popout,

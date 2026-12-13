@@ -1,13 +1,6 @@
-import type { VcsProviderId, VcsSurface } from "@ancientvoid/contracts";
-import { forgeHash, gitHash } from "../../app/route.ts";
-import { remoteHost } from "../../shared/api.ts";
-
-export const VCS_LABEL_KEY: Record<VcsProviderId, string> = {
-  git: "vcs.git",
-  gitlab: "vcs.gitlab",
-  github: "vcs.github",
-  entire: "vcs.entire",
-};
+import type { VcsSurface } from "@ancientvoid/contracts";
+import { remoteHost } from "../../../shared/session/host.ts";
+import type { VcsHashes } from "../application/ports.ts";
 
 /**
  * Hybrid-Open (ADR-0138): Session-Tab wenn vorhanden, sonst externe URL.
@@ -16,10 +9,11 @@ export const VCS_LABEL_KEY: Record<VcsProviderId, string> = {
 export function openVcsSurface(
   surface: VcsSurface,
   session: { id: string; hostId?: string | null },
+  hashes: VcsHashes,
 ): void {
   const host = remoteHost(session.hostId);
   if (surface.open.mode === "session-tab") {
-    location.hash = surface.open.tab === "forge" ? forgeHash(session.id, host) : gitHash(session.id, host);
+    location.hash = surface.open.tab === "forge" ? hashes.forge(session.id, host) : hashes.git(session.id, host);
     return;
   }
   if (surface.externalUrl) {

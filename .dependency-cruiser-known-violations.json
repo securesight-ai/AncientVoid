@@ -225,20 +225,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/overview/presentation/SessionRow.tsx",
-    "to": "apps/pwa/src/features/vcs/VcsRail.tsx",
-    "unresolvedTo": "../../vcs/VcsRail.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/session/Artifacts.tsx",
     "to": "apps/pwa/src/features/attachments/Attachments.tsx",
     "unresolvedTo": "../attachments/Attachments.tsx",
@@ -495,20 +481,6 @@
     "from": "apps/pwa/src/features/settings/presentation/SettingsPage.tsx",
     "to": "apps/pwa/src/features/knowledge/KnowledgeSettings.tsx",
     "unresolvedTo": "../../knowledge/KnowledgeSettings.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/settings/presentation/VcsColorSettings.tsx",
-    "to": "apps/pwa/src/features/vcs/providers.ts",
-    "unresolvedTo": "../../vcs/providers.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -1126,20 +1098,6 @@
   {
     "type": "dependency",
     "from": "apps/pwa/src/features/swarm/SwarmsPane.tsx",
-    "to": "apps/pwa/src/app/route.ts",
-    "unresolvedTo": "../../app/route.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-nicht-in-app"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/vcs/providers.ts",
     "to": "apps/pwa/src/app/route.ts",
     "unresolvedTo": "../../app/route.ts",
     "dependencyTypes": [
@@ -5476,49 +5434,6 @@
     "unresolvedTo": "../../shared/clipboard-copy.ts",
     "dependencyTypes": [
       "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/vcs/providers.ts",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/vcs/use-vcs-surfaces.ts",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/vcs/VcsRail.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
       "import"
     ],
     "rule": {

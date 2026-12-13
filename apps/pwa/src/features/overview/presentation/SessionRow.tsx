@@ -12,12 +12,12 @@ import { runProgress } from "../../session/run-progress.ts";
 import { metricView } from "../../../shared/metrics.ts";
 import { ago } from "../../../shared/status.ts";
 import { StatusDot } from "../../../shared/StatusDot.tsx";
-import { VcsRail } from "../../vcs/VcsRail.tsx";
 import { isUnseen, seenKey } from "../../../shared/seen.ts";
 import { projectName } from "../../../shared/project-name.ts";
 import { decidableOnCard } from "../application/queue.ts";
 import { formatUsd, hostLabel } from "../domain/format.ts";
 import type { ContentHit } from "../domain/content-hits.ts";
+import { renderVcsRail } from "../frame.ts";
 
 function planOf(session: SessionRecord): { done: number; total: number } | null {
   const tail = loadTail(remoteHost(session.hostId) ?? "local", session.id);
@@ -186,7 +186,7 @@ export function SessionRow({
       {approval && decidableOnCard(approval) && <CardDecision req={approval} onDecided={() => onDecided(approval.id)} />}
       <div class="session-card-actions">
         {/* ADR-0138: VCS-Kürzel links unten; Housekeeping rechts bleibt wie bisher. */}
-        <VcsRail session={session} name={name} />
+        {renderVcsRail({ session, name })}
         <div class="session-card-actions-end">
           {/* EPIC-P48: Repo-Graph dieser Session direkt aus der Übersichtskarte. */}
           <button
