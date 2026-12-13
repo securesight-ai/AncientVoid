@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { PromptEnhancerPreferences, PromptEnhancerSettings as Preferences } from "@ancientvoid/contracts";
-import { hubApi } from "../../../shared/api.ts";
+import { settingsApi } from "../application/frame.ts";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button, Field, Select, Switch } from "../../../shared/ui/index.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
@@ -14,7 +14,7 @@ export function PromptEnhancerSettings() {
   const [notice, setNotice] = useState<"saved" | "loadError" | "saveError" | null>(null);
   useEffect(() => {
     let current = true;
-    hubApi.promptEnhancerSettings().then((result) => {
+    settingsApi().promptEnhancerSettings().then((result) => {
       if (!current) return;
       setData(result);
       setSaved(result.settings);
@@ -30,7 +30,7 @@ export function PromptEnhancerSettings() {
     let current = true;
     setModels([]);
     if (modelChoice) {
-      hubApi.adapterModels(selection).then(({ models }) => {
+      settingsApi().adapterModels(selection).then(({ models }) => {
         if (current) setModels((models ?? []).map((entry) => ({ value: entry.id, label: entry.label ?? entry.id })));
       }).catch(() => { /* The model ID can also be entered directly. */ });
     }
@@ -55,7 +55,7 @@ export function PromptEnhancerSettings() {
     setSaving(true);
     setNotice(null);
     try {
-      const result = await hubApi.savePromptEnhancerSettings(values);
+      const result = await settingsApi().savePromptEnhancerSettings(values);
       setData(result);
       setSaved(result.settings);
       setNotice("saved");

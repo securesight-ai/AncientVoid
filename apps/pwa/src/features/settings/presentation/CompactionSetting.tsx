@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { hubApi } from "../../../shared/api.ts";
+import { settingsApi } from "../application/frame.ts";
 import { t } from "../../../shared/i18n/index.ts";
 import { Switch } from "../../../shared/ui/index.ts";
 import { SettingRow } from "./parts.tsx";
@@ -10,7 +10,7 @@ export function CompactionSetting() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    hubApi.compactionSettings()
+    settingsApi().compactionSettings()
       .then((settings) => setEnabled(settings.enabled))
       .catch(() => setError(t("settings.settings_unreachable")));
   }, []);
@@ -19,7 +19,7 @@ export function CompactionSetting() {
     setSaving(true);
     setError(null);
     try {
-      setEnabled((await hubApi.setCompactionSettings({ enabled: next })).enabled);
+      setEnabled((await settingsApi().setCompactionSettings({ enabled: next })).enabled);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("settings.settings_unreachable"));
     } finally {

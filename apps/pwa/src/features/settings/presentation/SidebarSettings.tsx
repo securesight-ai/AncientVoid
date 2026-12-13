@@ -1,6 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { loadSidebar, saveSidebar, sidebarEntries, subscribeSidebar, sidebarKey } from "../frame.ts";
+import { loadSidebar, saveSidebar, sidebarEntries, subscribeSidebar, sidebarKey } from "../application/frame.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { SettingRow, SettingsSection, Switch } from "./parts.tsx";
 

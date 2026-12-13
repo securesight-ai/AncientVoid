@@ -1,21 +1,25 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { getTheme, subscribeTheme, type Theme } from "../../../app/theme.ts";
 import {
   accentWarnings,
   DEFAULT_ACCENT,
-  getAppearance,
   hexToHsv,
   hexToRgb,
   hsvToHex,
   normalizeHex,
-  previewAppearance,
   rgbToHex,
-  setAppearance,
-  subscribeAppearance,
   type Appearance,
   type Hsv,
-} from "../../../app/appearance.ts";
+  type Theme,
+} from "../domain/appearance-math.ts";
+import {
+  getAppearance,
+  getTheme,
+  previewAppearance,
+  setAppearance,
+  subscribeAppearance,
+  subscribeTheme,
+} from "../application/frame.ts";
 import { SettingRow } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 

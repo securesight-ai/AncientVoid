@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { SettingRow, SettingsSection } from "./parts.tsx";
-import { hubApi } from "../../../shared/api.ts";
+import { settingsApi } from "../application/frame.ts";
 import { CompactionSetting } from "./CompactionSetting.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 
@@ -18,7 +18,7 @@ export function GeminiSettings() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    hubApi
+    settingsApi()
       .settings()
       .then((s) => {
         setState(s.gemini);
@@ -31,7 +31,7 @@ export function GeminiSettings() {
     setBusy(true);
     setMessage(null);
     try {
-      const s = await hubApi.setGemini(body);
+      const s = await settingsApi().setGemini(body);
       setState(s.gemini);
       setKey("");
       setMessage({ ok: true, text: body.apiKey === null ? "Schlüssel entfernt." : "Gespeichert." });

@@ -7,7 +7,10 @@ import { registerShortcut, comboLabel, ariaCombo } from "../../shared/shortcuts/
 import { DesktopPage } from "../../features/desktop/presentation/DesktopPage.tsx";
 import { MediaPage } from "../../features/media/MediaPage.tsx";
 import { MediaAnalysePage } from "../../features/media/MediaAnalysePage.tsx";
-import { SettingsPage } from "../../features/settings/SettingsPage.tsx";
+import { SettingsPage } from "../../features/settings/presentation/SettingsPage.tsx";
+import { AccessSettings } from "../../features/access/AccessSettings.tsx";
+import { FleetSettings } from "../../features/fleet/Fleet.tsx";
+import { KnowledgeSettings } from "../../features/knowledge/KnowledgeSettings.tsx";
 import { TeamPairingSettings } from "../../features/team/presentation/TeamPairingSettings.tsx";
 import { StatusPage } from "../../features/status/presentation/StatusPage.tsx";
 import { VaultTabs } from "../../features/vault/presentation/VaultTabs.tsx";
@@ -113,6 +116,9 @@ export function ToolPane({
         {page === "settings" && (
           <SettingsPage
             onSwitchToken={onSwitchToken}
+            access={<AccessSettings />}
+            fleet={<FleetSettings />}
+            knowledge={<KnowledgeSettings />}
             teamPairing={<TeamPairingSettings />}
             pcDesktop={<DesktopPage />}
           />

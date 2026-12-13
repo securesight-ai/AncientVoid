@@ -1,6 +1,14 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { subscribeAppearance, clampFontScale, FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP, FONTS, getAppearance, setAppearance, type FontId } from "../../../app/appearance.ts";
+import {
+  clampFontScale,
+  FONTS,
+  FONT_SCALE_MAX,
+  FONT_SCALE_MIN,
+  FONT_SCALE_STEP,
+  type FontId,
+} from "../domain/appearance-math.ts";
+import { getAppearance, setAppearance, subscribeAppearance } from "../application/frame.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 

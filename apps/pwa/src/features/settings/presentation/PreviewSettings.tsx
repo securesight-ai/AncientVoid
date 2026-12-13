@@ -1,7 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { subscribeAppearance, DEFAULT_APPEARANCE, getAppearance, isDefaultAppearance, setAppearance } from "../../../app/appearance.ts";
-import { StatusDot } from "../../../shared/StatusDot.tsx";
+import { DEFAULT_APPEARANCE, isDefaultAppearance } from "../domain/appearance-math.ts";
+import { getAppearance, setAppearance, subscribeAppearance } from "../application/frame.ts";
+import { StatusDot } from "./StatusDot.tsx";
 import { SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 

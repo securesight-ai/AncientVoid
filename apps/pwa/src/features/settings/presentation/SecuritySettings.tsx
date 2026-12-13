@@ -2,7 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { startRegistration } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/browser";
-import { hubApi, getToken } from "../../../shared/api.ts";
+import { settingsApi } from "../application/frame.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 
@@ -18,7 +18,7 @@ export function SecuritySettings({ onSwitchToken }: { onSwitchToken: () => void 
 
   useEffect(() => {
     let alive = true;
-    hubApi
+    settingsApi()
       .projects()
       .then((res) => {
         if (alive) setProjectCount(res.projects.length);
@@ -26,7 +26,7 @@ export function SecuritySettings({ onSwitchToken }: { onSwitchToken: () => void 
       .catch(() => {
         if (alive) setProjectCount(null);
       });
-    hubApi
+    settingsApi()
       .webauthnStatus()
       .then((res) => alive && setPasskey(res.registered))
       .catch(() => alive && setPasskey(undefined));
@@ -39,9 +39,9 @@ export function SecuritySettings({ onSwitchToken }: { onSwitchToken: () => void 
     setPasskeyBusy(true);
     setPasskeyError("");
     try {
-      const options = (await hubApi.webauthnRegisterOptions()) as PublicKeyCredentialCreationOptionsJSON;
+      const options = (await settingsApi().webauthnRegisterOptions()) as PublicKeyCredentialCreationOptionsJSON;
       const attestation = await startRegistration({ optionsJSON: options });
-      const result = await hubApi.webauthnRegisterVerify(attestation);
+      const result = await settingsApi().webauthnRegisterVerify(attestation);
       setPasskey(result.ok);
     } catch (err) {
       setPasskeyError(err instanceof Error ? err.message : "Passkey-Registrierung fehlgeschlagen");
@@ -65,7 +65,7 @@ export function SecuritySettings({ onSwitchToken }: { onSwitchToken: () => void 
       </SettingRow>
       {passkeyError && <div class="reply-error">{passkeyError}</div>}
       <SettingRow label={t("settings.device_token")}>
-        <span class="dim">{getToken() ? "•••• aktiv" : "kein Token"}</span>
+        <span class="dim">{settingsApi().currentToken() ? "•••• aktiv" : "kein Token"}</span>
         <Button onClick={onSwitchToken}>
           {t("settings.change_device_token")}
         </Button>

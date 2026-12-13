@@ -1,8 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { hubApi, type PushState } from "../../../shared/api.ts";
+import type { PushStateView } from "../application/ports.ts";
+import { settingsApi, settingsPushDevice } from "../application/frame.ts";
 import { SettingRow, SettingsSection, Switch } from "./parts.tsx";
-import { pushSupport, readPrefs, subscribeThisDevice, unsubscribeThisDevice, writePrefs } from "../../../shared/push.ts";
 import { Button } from "../../../shared/ui/index.ts";
 
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -17,14 +17,14 @@ const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("de-DE"
  * inbox (bell) stays the complete list. Delivery status per device visible.
  */
 export function PushSettings() {
-  const [state, setState] = useState<PushState | null>(null);
+  const [state, setState] = useState<PushStateView | null>(null);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
-  const [prefs, setPrefs] = useState(readPrefs);
-  const support = pushSupport();
+  const [prefs, setPrefs] = useState(() => settingsPushDevice().readPrefs());
+  const support = settingsPushDevice().pushSupport();
 
   const load = () =>
-    hubApi
+    settingsApi()
       .push()
       .then(setState)
       .catch((err) => setError(err instanceof Error ? err.message : "Push-Status nicht ladbar"));
@@ -47,7 +47,7 @@ export function PushSettings() {
   const mine = state?.subscriptions.filter((s) => s.mine && !s.gone) ?? [];
   const save = (p: typeof prefs) => {
     setPrefs(p);
-    writePrefs(p);
+    settingsPushDevice().writePrefs(p);
   };
 
   return (
@@ -59,7 +59,7 @@ export function PushSettings() {
       {info && <div class="dim">{info}</div>}
       {state && (
         <SettingRow label={t("settings.push_on_hub")} hint="aus, bis du es einschaltest">
-          <Switch label={t("settings.allow_push")} checked={state.enabled} onChange={(next) => void run(() => hubApi.setPushEnabled(next))} />
+          <Switch label={t("settings.allow_push")} checked={state.enabled} onChange={(next) => void run(() => settingsApi().setPushEnabled(next))} />
         </SettingRow>
       )}
       {state?.enabled && (
@@ -69,18 +69,18 @@ export function PushSettings() {
           {support === "ok" && (
             <div class="row" style="gap: 8px; flex-wrap: wrap; justify-content: flex-start">
               {mine.length === 0 ? (
-                <Button onClick={() => void run(() => subscribeThisDevice(state.publicKey!), "Dieses Gerät bekommt jetzt Push.")} variant="primary">
+                <Button onClick={() => void run(() => settingsPushDevice().subscribeThisDevice(state.publicKey!), "Dieses Gerät bekommt jetzt Push.")} variant="primary">
                   {t("settings.turn_on_device")}
                 </Button>
               ) : (
                 <>
                   <Button onClick={() => void run(async () => {
-                    const r = await hubApi.pushTest();
+                    const r = await settingsApi().pushTest();
                     if (r.sent === 0) throw new Error(r.errors[0] ?? "Nicht zugestellt.");
                   }, "Test gesendet — kommt er an?")}>
                     {t("settings.send_test")}
                   </Button>
-                  <Button onClick={() => void run(unsubscribeThisDevice, "Push auf diesem Gerät aus.")}>
+                  <Button onClick={() => void run(() => settingsPushDevice().unsubscribeThisDevice(), "Push auf diesem Gerät aus.")}>
                     {t("settings.off_on_device")}
                   </Button>
                 </>
@@ -103,7 +103,7 @@ export function PushSettings() {
             </span>
           </SettingRow>
           {mine.length > 0 && support === "ok" && (
-            <Button onClick={() => void run(() => subscribeThisDevice(state.publicKey!), "Einstellungen übernommen.")}>
+            <Button onClick={() => void run(() => settingsPushDevice().subscribeThisDevice(state.publicKey!), "Einstellungen übernommen.")}>
               {t("settings.apply_for_device")}
             </Button>
           )}

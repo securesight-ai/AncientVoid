@@ -1,5 +1,5 @@
 import { t } from "../../../shared/i18n/index.ts";
-import type { EndpointKind } from "../../../shared/api.ts";
+import type { EndpointKind } from "@ancientvoid/contracts";
 
 export const KIND_LABEL: Record<EndpointKind, string> = {
   llm: t("settings.llm"),

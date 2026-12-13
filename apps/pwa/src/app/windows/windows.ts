@@ -1,4 +1,4 @@
-import { clampWindow, getPreset, type WindowGeometry } from "../../features/settings/presets.ts";
+import { clampWindow, getPreset, type WindowGeometry } from "../../features/settings/infrastructure/presets.ts";
 import { useEffect, useState } from "preact/hooks";
 import { dropFeatures, type DropPoint } from "./drag.ts";
 import { applyWindowMessage, parseWindowMessage, popoutUrl, pruneWindows, targetKey, WINDOW_CHANNEL, windowFor, windowName, type WindowMessage, type WindowRegistry, type WindowTarget } from "./protocol.ts";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_APPEARANCE } from "../../../src/app/appearance.ts";
-import { surfaceForTheme, defaultPreset, parsePreset, clampWindow } from "../../../src/features/settings/presets.ts";
+import { surfaceForTheme, defaultPreset, parsePreset, clampWindow } from "../../../src/features/settings/infrastructure/presets.ts";
 
 describe("P43.5 Geräte-Presets", () => {
   it("roundtrips only appearance and geometry, preserving separate text/code sizes", () => {
