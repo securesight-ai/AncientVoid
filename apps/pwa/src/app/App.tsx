@@ -15,7 +15,7 @@ import { StatusPage } from "../features/status/presentation/StatusPage.tsx";
 import { SettingsPage } from "../features/settings/presentation/SettingsPage.tsx";
 import { AccessSettings } from "../features/access/presentation/AccessSettings.tsx";
 import { FleetSettings } from "../features/fleet/presentation/FleetSettings.tsx";
-import { KnowledgeSettings } from "../features/knowledge/KnowledgeSettings.tsx";
+import { KnowledgeSettings } from "../features/knowledge/presentation/KnowledgeSettings.tsx";
 import { TeamPairingSettings } from "../features/team/presentation/TeamPairingSettings.tsx";
 import { CreateSession } from "../features/new-session/CreateSession.tsx";
 import { MediaPage } from "../features/media/MediaPage.tsx";

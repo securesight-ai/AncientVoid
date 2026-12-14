@@ -1,4 +1,7 @@
-import type { KnowledgeHit, KnowledgeOverview, KnowledgeSourceView } from "@ancientvoid/contracts";
+import type { KnowledgeOverview, KnowledgeSourceView } from "@ancientvoid/contracts";
+import type { KnowledgeSnapshot } from "../application/ports.ts";
+
+export type { KnowledgeSnapshot };
 
 /**
  * EPIC-P74 T74.6 (K10, Muster Automations/P49): Offline-Kopie der letzten
@@ -6,14 +9,6 @@ import type { KnowledgeHit, KnowledgeOverview, KnowledgeSourceView } from "@anci
  * seinen Zeitstempel und sperrt Aktionen offline. Keine Geheimnisse: Die
  * Quell-Liste trägt nur `hasSecret`, nie das Geheimnis selbst (ADR-0096 §4).
  */
-
-export interface KnowledgeSnapshot {
-  at: string;
-  sources: KnowledgeSourceView[];
-  overview?: KnowledgeOverview;
-  query?: { q: string; topK?: number; fusion?: "sequential" | "rrf"; minScore?: number };
-  hits?: { items: KnowledgeHit[]; truncated: boolean };
-}
 
 const KEY = "ancientvoid.knowledge.v1";
 

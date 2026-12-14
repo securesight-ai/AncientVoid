@@ -197,20 +197,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/knowledge/KnowledgeSettings.tsx",
-    "to": "apps/pwa/src/app/route.ts",
-    "unresolvedTo": "../../app/route.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-nicht-in-app"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/new-session/CreateSession.tsx",
     "to": "apps/pwa/src/app/share-inbox.ts",
     "unresolvedTo": "../../app/share-inbox.ts",
@@ -1336,62 +1322,6 @@
     "from": "apps/pwa/src/features/graph/GraphPane.tsx",
     "to": "apps/pwa/src/shared/api.ts",
     "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/knowledge/KnowledgePanel.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/knowledge/KnowledgePanel.tsx",
-    "to": "apps/pwa/src/shared/status.ts",
-    "unresolvedTo": "../../shared/status.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/knowledge/KnowledgeSettings.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/knowledge/KnowledgeSettings.tsx",
-    "to": "apps/pwa/src/shared/status.ts",
-    "unresolvedTo": "../../shared/status.ts",
     "dependencyTypes": [
       "local",
       "import"

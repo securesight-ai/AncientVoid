@@ -20,7 +20,7 @@ import type {
 } from "../features/settings/application/ports.ts";
 import { wireSettingsFeature } from "./wire-settings.ts";
 import { FileViewer } from "../features/files/FileViewer.tsx";
-import { KnowledgePanel } from "../features/knowledge/KnowledgePanel.tsx";
+import { wireKnowledgeFeature } from "./wire-knowledge.ts";
 import { createVaultFeature } from "../features/vault/index.ts";
 import { createVaultHttpClient } from "../features/vault/infrastructure/api.ts";
 import { createStatusFeature } from "../features/status/index.ts";
@@ -148,6 +148,7 @@ export type WirePwaFrameOptions = {
 /** Einmal vor dem ersten Feature-Render aufrufen. */
 export function wirePwaFrame(opts: WirePwaFrameOptions): void {
   if (done) return;
+  const { KnowledgePanel } = wireKnowledgeFeature();
   done = true;
 
   const openContent = (ref: { sessionId: string; hostId?: string; content?: unknown }) =>

@@ -11,7 +11,7 @@ const store = new Map<string, string>();
 };
 
 // eslint-disable-next-line import/first
-import { readKnowledgeSnapshot, writeKnowledgeSnapshot, type KnowledgeSnapshot } from "../src/features/knowledge/knowledge-cache.ts";
+import { readKnowledgeSnapshot, writeKnowledgeSnapshot, type KnowledgeSnapshot } from "../src/features/knowledge/infrastructure/knowledge-cache.ts";
 
 /**
  * EPIC-P74 T74.6 (K10, F10): Offline-Kopie der letzten Übersicht — Muster

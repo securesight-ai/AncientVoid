@@ -1,10 +1,9 @@
-import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { KnowledgeAuthKind, KnowledgeSourceView, KnowledgeStatus } from "@ancientvoid/contracts";
-import { hubApi } from "../../shared/api.ts";
-import { vaultKnowledgeHash } from "../../app/route.ts";
-import { ago } from "../../shared/status.ts";
-import { Button } from "../../shared/ui/index.ts";
+import type { KnowledgeAuthKind, KnowledgeSourceView } from "@ancientvoid/contracts";
+import { t } from "../../../shared/i18n/index.ts";
+import { Button } from "../../../shared/ui/index.ts";
+import { knowledgeFrame } from "../application/frame.ts";
+import { statusText } from "../domain/status-text.ts";
 import { SettingsSection } from "./settings-ui.tsx";
 
 /**
@@ -14,21 +13,6 @@ import { SettingsSection } from "./settings-ui.tsx";
  * Quelle steht sichtbar daneben (Fail loud). Treffer und Dokumente sind
  * fremder Text: hier nur angezeigt, nie als Anweisung weitergegeben (PRD §8.5).
  */
-
-const STATE_LABEL: Record<KnowledgeStatus["state"], string> = {
-  unknown: "nie geprüft",
-  ok: "erreichbar",
-  unreachable: "nicht erreichbar",
-  unauthorized: "Zugang abgelehnt",
-  protocol: "Protokollfehler",
-  "tool-error": "Fehler der Quelle",
-};
-
-export function statusText(s: KnowledgeStatus): { text: string; ok: boolean | null } {
-  if (s.state === "unknown") return { text: STATE_LABEL.unknown, ok: null };
-  const parts = [STATE_LABEL[s.state], s.detail, s.failures > 1 ? `${s.failures}× in Folge` : null, s.at ? ago(s.at) : null].filter(Boolean);
-  return { text: parts.join(" · "), ok: s.state === "ok" };
-}
 
 export function KnowledgeSettings() {
   const [sources, setSources] = useState<KnowledgeSourceView[] | null>(null);
@@ -45,8 +29,8 @@ export function KnowledgeSettings() {
 
 
   const reload = () =>
-    hubApi
-      .knowledgeSources()
+    knowledgeFrame()
+      .api.knowledgeSources()
       .then((r) => setSources(r.sources))
       .catch(() => setSources(null));
 
@@ -89,15 +73,15 @@ export function KnowledgeSettings() {
         ...(dropSecret ? { secret: null } : secret.trim() ? { secret: secret.trim() } : {}),
         ...(edit ? { tools: edit.tools } : {}),
       };
-      if (edit) await hubApi.updateKnowledgeSource(edit.id, body);
-      else await hubApi.addKnowledgeSource(body);
+      if (edit) await knowledgeFrame().api.updateKnowledgeSource(edit.id, body);
+      else await knowledgeFrame().api.addKnowledgeSource(body);
       setMessage({ ok: true, text: edit ? "Quelle geändert." : "Quelle angelegt — jetzt „Prüfen“." });
       resetForm();
     });
 
   const probe = (s: KnowledgeSourceView) =>
     run(async () => {
-      const r = await hubApi.probeKnowledgeSource(s.id);
+      const r = await knowledgeFrame().api.probeKnowledgeSource(s.id);
       setMessage({ ok: true, text: `${s.label}: ${r.overview.summary}` });
     });
 
@@ -130,7 +114,7 @@ export function KnowledgeSettings() {
                 <Button disabled={busy} onClick={() => startEdit(s)}>
                   {t("knowledge.edit")}
                 </Button>
-                <Button disabled={busy} aria-label={`${s.label} löschen`} variant="danger" onClick={() => void run(async () => (await hubApi.removeKnowledgeSource(s.id), setMessage({ ok: true, text: "Quelle gelöscht." })))}>
+                <Button disabled={busy} aria-label={`${s.label} löschen`} variant="danger" onClick={() => void run(async () => (await knowledgeFrame().api.removeKnowledgeSource(s.id), setMessage({ ok: true, text: "Quelle gelöscht." })))}>
                   {t("common.delete")}
                 </Button>
               </div>
@@ -184,7 +168,7 @@ export function KnowledgeSettings() {
 
       {(sources ?? []).length > 0 && (
         <div class="row" style="gap: 8px">
-          <Button onClick={() => (location.hash = vaultKnowledgeHash())} variant="primary">
+          <Button onClick={() => (location.hash = knowledgeFrame().shell.vaultKnowledgeHash())} variant="primary">
             {t("knowledge.use_in_notes")}
           </Button>
         </div>

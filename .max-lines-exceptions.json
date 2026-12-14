@@ -80,10 +80,6 @@
     "lines": 1011
   },
   {
-    "path": "apps/pwa/src/features/knowledge/KnowledgePanel.tsx",
-    "lines": 384
-  },
-  {
     "path": "apps/pwa/src/features/loops/LoopPanel.tsx",
     "lines": 418
   },
@@ -145,7 +141,7 @@
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1390
+    "lines": 1368
   },
   {
     "path": "packages/adapters/acp/src/index.ts",

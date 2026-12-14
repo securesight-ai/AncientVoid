@@ -936,28 +936,6 @@ removeCustomModel: (id: string) => api<{ ok: boolean }>(P(`/api/models/custom?id
 addPiProvider: (adapterId: string, body: PiProviderBody) =>
     api<{ ok: boolean; created: boolean; backup: string | null }>(P(`/api/adapters/${encodeURIComponent(adapterId)}/provider`), { method: "POST", body: JSON.stringify(body) }),
 /** T101.26: connections/* → settings/infrastructure. */
-/** EPIC-P74 (ADR-0096): Wissensquellen — Fehler kommen als 502, der Status steht danach in der Liste. */
-  knowledgeSources: () => api<{ sources: KnowledgeSourceView[] }>(P("/api/knowledge/sources")),
-addKnowledgeSource: (body: KnowledgeSourceInputRaw) =>
-    api<{ source: KnowledgeSourceView }>(P("/api/knowledge/sources"), { method: "POST", body: JSON.stringify(body) }),
-updateKnowledgeSource: (id: string, body: KnowledgeSourceInputRaw) =>
-    api<{ source: KnowledgeSourceView }>(P(`/api/knowledge/sources/${id}`), { method: "PUT", body: JSON.stringify(body) }),
-removeKnowledgeSource: (id: string) => api<{ ok: boolean }>(P(`/api/knowledge/sources/${id}`), { method: "DELETE", body: "{}" }),
-probeKnowledgeSource: (id: string) =>
-    api<{ source: KnowledgeSourceView; overview: KnowledgeOverview }>(P(`/api/knowledge/sources/${id}/probe`), { method: "POST", body: "{}" }),
-/** T74.6: Suchen mit sichtbaren Retrieval-Parametern (EPIC-134 — nie hardcoded). */
-  searchKnowledge: (id: string, query: { q: string; topK?: number; fusion?: "sequential" | "rrf"; minScore?: number }) =>
-    api<{ source: KnowledgeSourceView; result: KnowledgeSearchResult }>(P(`/api/knowledge/sources/${id}/search`), { method: "POST", body: JSON.stringify(query) }),
-readKnowledge: (id: string, ref: string) =>
-    api<{ source: KnowledgeSourceView; document: KnowledgeReadResult & { truncated: boolean } }>(P(`/api/knowledge/sources/${id}/read`), { method: "POST", body: JSON.stringify({ ref }) }),
-graphKnowledge: (id: string, seed: string) =>
-    api<{ source: KnowledgeSourceView; graph: { nodes: { ref: string; title?: string }[]; edges: { from: string; to: string; kind?: string }[]; truncated: boolean } }>(
-      P(`/api/knowledge/sources/${id}/graph`),
-      { method: "POST", body: JSON.stringify({ seed }) },
-    ),
-/** T74.6: Schreiben geht nur als Freigabe — 202 mit approvalId, entschieden wird in der Queue. */
-  addKnowledge: (id: string, body: { text: string; ref?: string }) =>
-    api<{ ok: boolean; detail: string; approvalId: string; summary: string }>(P(`/api/knowledge/sources/${id}/add`), { method: "POST", body: JSON.stringify(body) }),
 /** EPIC-P80 (ADR-0118): Pentest — dieselben Routen wie hubctl (D6); Fehler kommen als 4xx/5xx und erscheinen sichtbar. */
   pentestStatus: () => api<PentestStatus>(P("/api/pentest/status")),
 pentestTargets: () => api<PentestTargetsResponse>(P("/api/pentest/targets")),
