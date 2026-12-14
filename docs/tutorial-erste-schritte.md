@@ -2,8 +2,8 @@
 
 **Art:** tutorial
 
-Stand 2026-12-12 (Review der beobachteten Bereiche: `setup.sh`, `hubctl`, PWA-Dock,
-Tailscale-Skript — Ablauf hält; PWA-Schichten-/Desktop-Pilot ändert den Erststart nicht;
+Stand 2026-12-14 (Review der beobachteten Bereiche: `setup.sh`, `hubctl`, `apps/pwa/src/app/`,
+Tailscale-Skript — Ablauf hält; P112-Welle-1-Schichten in `app/` ändern den Erststart nicht;
 Stop-Knopf heißt „Stop“, nicht „Stopp“). Der Erststart führt vom Setup-Wizard über den Device-Token
 zur ersten Session mit dem eingebauten Übungsagenten. Titel und ursprünglicher
 Auftrag lassen sich durch Antippen im Sitzungskopf vollständig lesen. In der
