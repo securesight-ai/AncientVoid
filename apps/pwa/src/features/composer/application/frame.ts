@@ -71,6 +71,7 @@ export function renderAttachmentPicker(props: {
   attachments: ComposerAttachment[];
   onChange: (next: ComposerAttachment[]) => void;
   disabled?: boolean;
+  hostId?: string | null;
 }): ComponentChildren {
   return requireShell().renderAttachmentPicker(props);
 }

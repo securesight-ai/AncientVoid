@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { sessionAwareApi } from "./session-api.ts";
 import type { SessionAwareApi } from "./application/ports.ts";
 import { formatBytes } from "../files/files-model.ts";
-import { LightboxShell } from "../attachments/Attachments.tsx";
+import { sessionAttachments } from "./frame.ts";
 import type { ArtifactsItem } from "./domain/turns.ts";
 import { sessionAttachmentHash } from "../../app/route.ts";
 
@@ -203,11 +203,13 @@ function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: {
 }
 
 function ArtifactLightbox({ artifact, url, onClose }: { artifact: ArtifactRef; url: string; onClose: () => void }) {
-  return (
-    <LightboxShell title={artifact.name} meta={formatBytes(artifact.bytes)} onClose={onClose} download={{ href: url, name: artifact.name }}>
-      <img src={url} alt={artifact.name} data-testid="artifact-lightbox-img" />
-    </LightboxShell>
-  );
+  return sessionAttachments().renderLightbox({
+    title: artifact.name,
+    meta: formatBytes(artifact.bytes),
+    onClose,
+    download: { href: url, name: artifact.name },
+    children: <img src={url} alt={artifact.name} data-testid="artifact-lightbox-img" />,
+  });
 }
 
 /** Die Zeile „Ergebnisse" unter der Antwort. `onOpenFile` öffnet den Datei-Tab der Session (ohne Pfad: nur den Tab). */

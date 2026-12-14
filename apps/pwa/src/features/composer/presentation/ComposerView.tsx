@@ -27,6 +27,7 @@ export type ComposerViewModel = {
   extraActions?: ComponentChildren;
   attachments?: ComposerAttachment[];
   onAttachmentsChange?: (next: ComposerAttachment[]) => void;
+  hostId?: string | null;
   sourceTarget?: string;
   fieldId?: ComposerFieldId;
   onSubmit?: () => void;
@@ -248,6 +249,7 @@ export function ComposerView(m: ComposerViewModel) {
         disabled={disabled}
         attachments={m.attachments}
         onAttachmentsChange={onAttachmentsChange}
+        hostId={m.hostId}
         sourceTarget={m.sourceTarget}
         expanded={expanded}
         setExpanded={m.setExpanded}

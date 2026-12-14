@@ -52,6 +52,27 @@ export type SessionComposerKit = {
   verlaufErweitern: (sessionId: string, text: string) => string[];
 };
 
+/** T112.78: Anhänge ohne Feature→attachments-Import. */
+export type SessionAttachmentRef = {
+  id: string;
+  name: string;
+  mimeType: string;
+  kind: string;
+  bytes: number;
+  method?: string | null;
+};
+
+export type SessionAttachmentsKit = {
+  renderChips: (props: { refs: SessionAttachmentRef[]; hostId?: string | null }) => ComponentChildren;
+  renderLightbox: (props: {
+    title: string;
+    meta?: string;
+    onClose: () => void;
+    download?: { href: string; name: string };
+    children: ComponentChildren;
+  }) => ComponentChildren;
+};
+
 export type SessionFrame = {
   openContent: (ref: OpenContentRef) => boolean;
   openPopout: (target: PopoutTarget, drop?: { left: number; top: number }) => Promise<PopoutResult>;
@@ -75,6 +96,8 @@ export type SessionFrame = {
   fileHash: (sessionId: string, path: string, hostId?: string | null) => string;
   /** T112.67: Composer ohne Feature→Feature-Import. */
   composer: SessionComposerKit;
+  /** T112.78: Anhänge ohne Feature→attachments-Import. */
+  attachments: SessionAttachmentsKit;
 };
 
 const EMPTY_HUB: HubStatus = {
@@ -163,6 +186,10 @@ export function fileHash(sessionId: string, path: string, hostId?: string | null
 
 export function sessionComposer(): SessionComposerKit {
   return requireFrame().composer;
+}
+
+export function sessionAttachments(): SessionAttachmentsKit {
+  return requireFrame().attachments;
 }
 
 export function useHubStatus(everyMs = 1000): HubStatus {

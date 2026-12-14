@@ -122,6 +122,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
               }
               attachments={replyAttachments}
               onAttachmentsChange={setReplyAttachments}
+              hostId={session.hostId}
               sourceTarget={session.id}
               extraActions={
                 <>

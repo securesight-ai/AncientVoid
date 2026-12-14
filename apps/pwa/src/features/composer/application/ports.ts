@@ -112,6 +112,7 @@ export interface ComposerShell {
     attachments: ComposerAttachment[];
     onChange: (next: ComposerAttachment[]) => void;
     disabled?: boolean;
+    hostId?: string | null;
   }) => ComponentChildren;
   renderShelfButton: (props: { disabled?: boolean }) => ComponentChildren;
 }
