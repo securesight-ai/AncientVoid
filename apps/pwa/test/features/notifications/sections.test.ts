@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SECTION_KEYS, defaultExpanded, sectionOf, unseenBySection, type SectionItem } from "../../../src/features/notifications/sections.ts";
+import { SECTION_KEYS, defaultExpanded, sectionOf, unseenBySection, type SectionItem } from "../../../src/features/notifications/domain/sections.ts";
 
 /** Nutzerwunsch 2026-11-18: Abschnitte des Benachrichtigungs-Panels einklappbar —
  * Vorgabe: nur Abschnitte mit noch ungesehenen Meldungen stehen offen.

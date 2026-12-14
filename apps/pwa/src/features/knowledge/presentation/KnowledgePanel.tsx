@@ -1,11 +1,13 @@
-import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { KnowledgeHit, KnowledgeOverview, KnowledgeSourceView } from "@ancientvoid/contracts";
-import { hubApi } from "../../shared/api.ts";
-import { ago } from "../../shared/status.ts";
-import { Button, EmptyState } from "../../shared/ui/index.ts";
-import { readKnowledgeSnapshot, writeKnowledgeSnapshot, type KnowledgeSnapshot } from "./knowledge-cache.ts";
-import { statusText } from "./KnowledgeSettings.tsx";
+import { t } from "../../../shared/i18n/index.ts";
+import { Button, EmptyState } from "../../../shared/ui/index.ts";
+import { knowledgeFrame } from "../application/frame.ts";
+import { useOnline } from "../application/use-online.ts";
+import type { KnowledgeSnapshot } from "../application/ports.ts";
+import { ago } from "../domain/ago.ts";
+import { statusText } from "../domain/status-text.ts";
+import { KnowledgeAdd, KnowledgeDocView, KnowledgeGraphView, type KnowledgeDocument, type KnowledgeNeighbors, type PendingAdd } from "./KnowledgeViews.tsx";
 
 /**
  * EPIC-P74 T74.6 (ADR-0096 + Nachtrag): die Arbeitsfläche für angebundene
@@ -15,12 +17,6 @@ import { statusText } from "./KnowledgeSettings.tsx";
  * Anweisung weitergegeben (PRD §8.5). Offline gilt die letzte Übersicht (K10).
  */
 
-interface PendingAdd {
-  id: string;
-  summary: string;
-  timeoutAt: string;
-}
-
 export function KnowledgePanel() {
   const [sources, setSources] = useState<KnowledgeSourceView[] | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -28,33 +24,22 @@ export function KnowledgePanel() {
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [cachedAt, setCachedAt] = useState<string | null>(null);
-  const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
+  const online = useOnline();
 
   const [query, setQuery] = useState("");
   const [topK, setTopK] = useState("8");
   const [fusion, setFusion] = useState<"" | "sequential" | "rrf">("") /* i18n-ignore: Daten-Key */;
   const [minScore, setMinScore] = useState("");
   const [hits, setHits] = useState<{ items: KnowledgeHit[]; truncated: boolean } | null>(null);
-  const [doc, setDoc] = useState<{ ref: string; title?: string; content: string; outlinks?: string[]; backlinks?: string[]; truncated: boolean } | null>(null);
-  const [graph, setGraph] = useState<{ nodes: { ref: string; title?: string }[]; edges: { from: string; to: string }[]; truncated: boolean } | null>(null);
+  const [doc, setDoc] = useState<KnowledgeDocument | null>(null);
+  const [graph, setGraph] = useState<KnowledgeNeighbors | null>(null);
 
   const [addText, setAddText] = useState("");
   const [addRef, setAddRef] = useState("");
   const [pending, setPending] = useState<PendingAdd[]>([]);
 
-  useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    return () => {
-      window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
-    };
-  }, []);
-
   /** K10: gespeicherten Stand sofort zeigen, dann frisch versuchen. */
-  const snapshot = readKnowledgeSnapshot();
+  const snapshot = knowledgeFrame().cache.read();
   useEffect(() => {
     if (snapshot) {
       setSources(snapshot.sources);
@@ -72,17 +57,17 @@ export function KnowledgePanel() {
       ...(next.overview !== undefined ? { overview: next.overview } : overview ? { overview } : {}),
       ...(next.query !== undefined || next.hits !== undefined ? { query: next.query, hits: next.hits } : {}),
     };
-    writeKnowledgeSnapshot(merged);
+    knowledgeFrame().cache.write(merged);
     setCachedAt(merged.at);
   };
 
   const reload = () => {
-    hubApi
-      .knowledgeSources()
+    knowledgeFrame()
+      .api.knowledgeSources()
       .then((r) => {
         setSources(r.sources);
         setCachedAt(new Date().toISOString());
-        writeKnowledgeSnapshot({ at: new Date().toISOString(), sources: r.sources });
+        knowledgeFrame().cache.write({ at: new Date().toISOString(), sources: r.sources });
         void reloadPending();
       })
       .catch(() => {
@@ -91,8 +76,8 @@ export function KnowledgePanel() {
   };
 
   const reloadPending = () => {
-    hubApi
-      .approvals("pending")
+    knowledgeFrame()
+      .api.pendingApprovals()
       .then((list) => setPending(list.filter((a) => a.action === "knowledge.add").map((a) => ({ id: a.id, summary: a.summary, timeoutAt: a.timeoutAt }))))
       .catch(() => undefined);
   };
@@ -121,7 +106,7 @@ export function KnowledgePanel() {
       setHits(null);
       setDoc(null);
       setGraph(null);
-      const res = await hubApi.probeKnowledgeSource(id);
+      const res = await knowledgeFrame().api.probeKnowledgeSource(id);
       setOverview(res.overview);
       setSources((prev) => (prev ? prev.map((s) => (s.id === id ? res.source : s)) : prev));
       persist({ overview: res.overview });
@@ -132,7 +117,7 @@ export function KnowledgePanel() {
       if (!activeId) return;
       const parsedTopK = Number.parseInt(topK, 10);
       const parsedMin = Number.parseFloat(minScore);
-      const res = await hubApi.searchKnowledge(activeId, {
+      const res = await knowledgeFrame().api.searchKnowledge(activeId, {
         q: query,
         ...(Number.isFinite(parsedTopK) ? { topK: parsedTopK } : {}),
         ...(fusion ? { fusion } : {}),
@@ -148,7 +133,7 @@ export function KnowledgePanel() {
   const open = (ref: string) =>
     run(async () => {
       if (!activeId) return;
-      const res = await hubApi.readKnowledge(activeId, ref);
+      const res = await knowledgeFrame().api.readKnowledge(activeId, ref);
       setDoc({ ...res.document });
       setGraph(null);
       setSources((prev) => (prev ? prev.map((s) => (s.id === activeId ? res.source : s)) : prev));
@@ -157,7 +142,7 @@ export function KnowledgePanel() {
   const neighbors = (ref: string) =>
     run(async () => {
       if (!activeId) return;
-      const res = await hubApi.graphKnowledge(activeId, ref);
+      const res = await knowledgeFrame().api.graphKnowledge(activeId, ref);
       setGraph({ nodes: res.graph.nodes, edges: res.graph.edges, truncated: res.graph.truncated });
       setSources((prev) => (prev ? prev.map((s) => (s.id === activeId ? res.source : s)) : prev));
     });
@@ -165,7 +150,7 @@ export function KnowledgePanel() {
   const submitAdd = () =>
     run(async () => {
       if (!activeId || !addText.trim()) return;
-      const res = await hubApi.addKnowledge(activeId, { text: addText.trim(), ...(addRef.trim() ? { ref: addRef.trim() } : {}) });
+      const res = await knowledgeFrame().api.addKnowledge(activeId, { text: addText.trim(), ...(addRef.trim() ? { ref: addRef.trim() } : {}) });
       setAddText("");
       setAddRef("");
       setMessage({ ok: true, text: `Zur Freigabe vorgemerkt — ${res.detail}` });
@@ -174,7 +159,7 @@ export function KnowledgePanel() {
 
   const decide = (id: string, decision: "approve" | "reject") =>
     run(async () => {
-      await hubApi.decideApproval(id, decision);
+      await knowledgeFrame().api.decideApproval(id, decision);
       reloadPending();
       setMessage({ ok: decision === "approve", text: decision === "approve" ? "Freigegeben und geschrieben." : "Abgelehnt." });
     });
@@ -283,97 +268,24 @@ export function KnowledgePanel() {
         </div>
       )}
 
-      {doc && (
-        <article class="knowledge-doc" data-testid="knowledge-panel-doc">
-          <header>
-            <h3>{doc.title ?? doc.ref}</h3>
-            <code>{doc.ref}</code>
-            {canGraph && (
-              <Button aria-label={t("knowledge.show_neighbors")} onClick={() => void neighbors(doc.ref)} disabled={busy}>
-                {t("knowledge.neighbors")}
-              </Button>
-            )}
-          </header>
-          {doc.truncated && <div class="knowledge-truncated">{t("knowledge.doc_capped")}</div>}
-          <pre>{doc.content}</pre>
-          {(doc.outlinks?.length ?? 0) + (doc.backlinks?.length ?? 0) > 0 && (
-            <div class="knowledge-links">
-              {doc.outlinks?.map((r) => (
-                <button type="button" key={`o${r}`} onClick={() => void open(r)} title={`Verlinkt: ${r}`}>
-                  → {r}
-                </button>
-              ))}
-              {doc.backlinks?.map((r) => (
-                <button type="button" key={`b${r}`} onClick={() => void open(r)} title={`Backlink: ${r}`}>
-                  ← {r}
-                </button>
-              ))}
-            </div>
-          )}
-        </article>
-      )}
+      {doc && <KnowledgeDocView doc={doc} canGraph={canGraph} busy={busy} onNeighbors={(ref) => void neighbors(ref)} onOpen={(ref) => void open(ref)} />}
 
-      {graph && (
-        <section class="knowledge-graph" data-testid="knowledge-panel-graph">
-          <h3>{t("knowledge.neighbors_of")} {graph.nodes[0]?.ref}</h3>
-          {graph.truncated && <div class="knowledge-truncated">{t("knowledge.graph_capped")}</div>}
-          <ul class="knowledge-graph-nodes" role="list">
-            {graph.nodes.map((n) => (
-              <li key={n.ref}>
-                <button type="button" class="knowledge-graph-node" onClick={() => void open(n.ref)}>
-                  {n.title ?? n.ref}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p class="knowledge-graph-edges dim">{graph.edges.length} {t("knowledge.edges")}</p>
-        </section>
-      )}
+      {graph && <KnowledgeGraphView graph={graph} onOpen={(ref) => void open(ref)} />}
 
       {active && (
-        <section class="knowledge-add">
-          <h3>{t("knowledge.note_to")}{active.label}{t("knowledge.quote_approval")}</h3>
-          {canAdd ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!offlineNote) void submitAdd();
-              }}
-            >
-              <textarea
-                data-testid="knowledge-add-text"
-                rows={3}
-                placeholder={t("knowledge.note_text")}
-                value={addText}
-                onInput={(e) => setAddText((e.currentTarget as HTMLTextAreaElement).value)}
-                disabled={offlineNote}
-              />
-              <input data-testid="knowledge-add-ref" type="text" placeholder={t("knowledge.own_ref")} value={addRef} onInput={(e) => setAddRef((e.currentTarget as HTMLInputElement).value)} disabled={offlineNote} />
-              <Button type="submit" disabled={busy || offlineNote || !addText.trim()} data-testid="knowledge-add-submit">
-                {t("knowledge.queue_approval")}
-              </Button>
-            </form>
-          ) : (
-            <p class="dim">{t("knowledge.no_write_tool")}</p>
-          )}
-          {pending.length > 0 && (
-            <ul class="knowledge-pending" role="list" data-testid="knowledge-pending">
-              {pending.map((p) => (
-                <li key={p.id}>
-                  <span>{p.summary}</span>
-                  <span class="knowledge-pending-actions">
-                    <Button onClick={() => void decide(p.id, "approve")} disabled={busy} data-testid="knowledge-pending-approve">
-                      {t("approvals.approve")}
-                    </Button>
-                    <Button variant="danger" onClick={() => void decide(p.id, "reject")} disabled={busy} data-testid="knowledge-pending-reject">
-                      {t("approvals.decline")}
-                    </Button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <KnowledgeAdd
+          label={active.label}
+          canAdd={canAdd}
+          offline={offlineNote}
+          busy={busy}
+          text={addText}
+          onText={setAddText}
+          target={addRef}
+          onTarget={setAddRef}
+          pending={pending}
+          onSubmit={() => void submitAdd()}
+          onDecide={(id, decision) => void decide(id, decision)}
+        />
       )}
 
       {sources !== null && sources.length === 0 && (

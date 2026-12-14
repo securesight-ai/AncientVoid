@@ -53,7 +53,7 @@ wirePwaFrame({
   clipboard: { shelf: clipboardShelfPort, copy: { copyImageIntoSystem } },
   settingsSound: {
     SOUND_OPTIONS, loadSoundSettings, saveSoundSettings,
-    preview: (category, variant) => soundPlayer.preview(category, variant),
+    preview: (category, variant) => soundPlayer.preview(category, variant), playCategory: (category) => soundPlayer.playCategory(category),
   },
   settingsPushDevice: { pushSupport, readPrefs, writePrefs, subscribeThisDevice, unsubscribeThisDevice },
   shortcutHintsOn, applyShortcutHints,
@@ -62,7 +62,7 @@ import { classifyGateError, gateMessage, lastHubContact } from "./token-gate.ts"
 import { noteHubContact } from "./token-gate.ts";
 import { t } from "../shared/i18n/index.ts";
 import { captureShareTarget, storeShareInbox } from "./share-inbox.ts";
-import { NotificationCenter } from "../features/notifications/Notifications.tsx";
+import { NotificationCenter } from "../features/notifications/presentation/NotificationCenter.tsx";
 import { TileWorkspace } from "./workspace/TileWorkspace.tsx";
 import { PhoneWindowStage } from "./windows/PhoneWindows.tsx";
 import { StatusBar } from "./shell/StatusBar.tsx";

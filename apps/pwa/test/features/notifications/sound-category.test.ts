@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { soundCategoryOf } from "../../../src/features/notifications/sound-category.ts";
+import { soundCategoryOf } from "../../../src/features/notifications/domain/sound-category.ts";
 
 /** EPIC-P65 T65.2: Kategorie-Mapping (gleiche Taxonomie wie der P64-Glow).
  * approval-Kandidaten laufen über die Pending-Bestätigung in der Komponente

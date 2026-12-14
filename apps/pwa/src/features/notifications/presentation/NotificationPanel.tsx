@@ -1,0 +1,105 @@
+import type { Ref } from "preact";
+import { t } from "../../../shared/i18n/index.ts";
+import { fmtDate } from "../../../shared/i18n/format.ts";
+import { Button } from "../../../shared/ui/index.ts";
+import { SECTION_KEYS, type SectionKey } from "../domain/sections.ts";
+import type { FleetNotification } from "../domain/merge.ts";
+
+function timeAgo(iso: string, now = Date.now()): string {
+  const seconds = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
+  if (seconds < 60) return t("time.now");
+  if (seconds < 3600) return t("time.minutes_ago", { "n": Math.floor(seconds / 60) });
+  if (seconds < 86_400) return t("time.hours_ago", { "n": Math.floor(seconds / 3600) });
+  return fmtDate(iso);
+}
+
+/** Nutzerwunsch 2026-11-20: vier Abschnitte mit fester Farbbedeutung —
+ * Fehler (rot), Rückfrage (blau), Fertig (grün), Sonstiges (gelb); die Farbe
+ * trägt die CSS-Klasse je Abschnitt (14-notifications.css). */
+const SECTION_LABEL: Record<SectionKey, string> = { errors: t("notifications.section_errors"), questions: t("notifications.section_question"), done: t("notifications.section_done"), rest: t("notifications.section_rest") };
+function NotificationRow({ n, onOpen, onAction }: { n: FleetNotification; onOpen: (n: FleetNotification) => void; onAction: (n: FleetNotification) => void }) {
+  return (
+    <div class={`notif-item ${n.level}`}>
+      <button class="notif-item-main" type="button" onClick={() => onOpen(n)}>
+        <span>{n.title}</span>
+        {n.detail && <span class="notif-item-detail">{n.detail}</span>}
+        <span class="notif-item-time">{timeAgo(n.createdAt)}</span>
+      </button>
+      {n.action && (
+        <Button class="notif-item-action" disabled={n.actionBusy} onClick={() => onAction(n)}>
+          {n.actionBusy ? t("common.running") : n.action.label}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+interface PanelProps {
+  items: FleetNotification[];
+  sections: Record<SectionKey, FleetNotification[]>;
+  expanded: Record<SectionKey, boolean>;
+  corner: boolean;
+  flow: boolean;
+  panelPos: { top: string; left: string; width: string } | undefined;
+  panelRef: Ref<HTMLDivElement>;
+  closeBtn: Ref<HTMLButtonElement>;
+  soundMuted: boolean;
+  onToggleSound: () => void;
+  onToggleSection: (key: SectionKey) => void;
+  onClose: () => void;
+  onOpen: (n: FleetNotification) => void;
+  onAction: (n: FleetNotification) => void;
+}
+
+export function NotificationPanel({ items, sections, expanded, corner, flow, panelPos, panelRef, closeBtn, soundMuted, onToggleSound, onToggleSection, onClose, onOpen, onAction }: PanelProps) {
+  return (
+    <div
+      class={`notif-panel${corner ? " corner" : ""}${flow ? " flow" : ""}`}
+      {...(flow && panelPos ? { style: panelPos } : {})}
+      role="dialog"
+      aria-label={t("notifications.title")}
+      ref={panelRef}
+      tabIndex={-1}
+    >
+      <div class="notif-panel-head">
+        <strong>{t("notifications.title")}</strong>
+        <Button
+          icon
+          onClick={onToggleSound}
+          aria-pressed={soundMuted}
+          aria-label={t("notifications.sound_toggle")}
+          title={t("notifications.sound_toggle_hint")}
+          data-testid="notif-sound-toggle"
+        >
+          {soundMuted ? "🔇" : "🔊"}
+        </Button>
+        <Button ref={closeBtn} icon onClick={onClose} aria-label={t("notifications.close")} title={t("notifications.close")}>
+          ✕
+        </Button>
+      </div>
+      {items.length === 0 ? (
+        <div class="ui-empty">{t("notifications.empty")}</div>
+      ) : (
+        <>
+          {SECTION_KEYS.map((key) => {
+            const list = sections[key];
+            if (list.length === 0) return null;
+            return (
+              <section key={key} class={`notif-section ${key}`} aria-label={SECTION_LABEL[key]}>
+                {/* Nutzerwunsch 2026-11-18: ganze Kopfzeile klappt den Abschnitt
+                 * (Muster .section-fold der Übersicht, EPIC-P43 T43.3). */}
+                <h3 class="section-title">
+                  <button class="section-fold" type="button" aria-expanded={expanded[key]} onClick={() => onToggleSection(key)}>
+                    <span class="section-fold-mark" aria-hidden="true" />
+                    {SECTION_LABEL[key]} <span class="dim num">{list.length}</span>
+                  </button>
+                </h3>
+                {expanded[key] && list.map((n) => <NotificationRow key={n.key} n={n} onOpen={onOpen} onAction={onAction} />)}
+              </section>
+            );
+          })}
+        </>
+      )}
+    </div>
+  );
+}

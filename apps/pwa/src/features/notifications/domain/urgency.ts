@@ -11,7 +11,7 @@
  * Panel-Abschnitt) — ein Read-Mark löscht eine noch offene Frage nicht.
  */
 
-/** Kinds, die eine Freigabe/Frage anzeigen (Single Source, auch für Notifications.tsx). */
+/** Kinds, die eine Freigabe/Frage anzeigen (Single Source, auch für die Toasts). */
 export const APPROVAL_KINDS = new Set(["tool.permission_requested", "session.steer_pending_approval"]);
 
 /** EPIC-P67 T67.6: Kinds des Main-Sync, die eine Entscheidung wollen —

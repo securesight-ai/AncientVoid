@@ -80,10 +80,6 @@
     "lines": 1011
   },
   {
-    "path": "apps/pwa/src/features/knowledge/KnowledgePanel.tsx",
-    "lines": 384
-  },
-  {
     "path": "apps/pwa/src/features/loops/LoopPanel.tsx",
     "lines": 418
   },
@@ -98,10 +94,6 @@
   {
     "path": "apps/pwa/src/features/new-session/CreateSession.tsx",
     "lines": 528
-  },
-  {
-    "path": "apps/pwa/src/features/notifications/Notifications.tsx",
-    "lines": 472
   },
   {
     "path": "apps/pwa/src/features/search/Search.tsx",
@@ -149,7 +141,7 @@
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1394
+    "lines": 1368
   },
   {
     "path": "packages/adapters/acp/src/index.ts",
