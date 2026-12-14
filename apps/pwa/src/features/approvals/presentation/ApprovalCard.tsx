@@ -1,0 +1,203 @@
+import { t } from "../../../shared/i18n/index.ts";
+import { useState } from "preact/hooks";
+import { startAuthentication } from "@simplewebauthn/browser";
+import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
+import { Button, Card } from "../../../shared/ui/index.ts";
+import { approvalsApi } from "../application/frame.ts";
+import type { ApprovalRequest, ApprovalsClient } from "../application/ports.ts";
+import { toolInputText } from "../domain/tool-input.ts";
+import { AssessmentBadge } from "./AssessmentBadge.tsx";
+import { QuestionForm } from "./QuestionForm.tsx";
+import { SpeakButton } from "./SpeakButton.tsx";
+
+const OPERATION_LABEL: Partial<Record<NonNullable<ApprovalRequest["operation"]>["state"], string>> = {
+  dispatching: t("approvals.will_execute"),
+  done: t("approvals.executed"),
+  failed: t("approvals.not_executed"),
+  uncertain: t("approvals.execution_uncertain"),
+};
+
+function secondsLeft(timeoutAt: string): number {
+  return Math.max(0, Math.round((new Date(timeoutAt).getTime() - Date.now()) / 1000));
+}
+
+function riskBadge(cls: ApprovalRequest["class"]) {
+  if (cls === "destructive") return <span class="badge risk-destructive">{t("approvals.destructive_biometric")}</span>;
+  return <span class="badge risk-write">{t("approvals.confirmation")}</span>;
+}
+
+export function ApprovalCard({
+  req,
+  onDecided,
+  api,
+}: {
+  req: ApprovalRequest;
+  onDecided: () => void;
+  api?: ApprovalsClient;
+}) {
+  const client = api ?? approvalsApi();
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const pending = req.status === "pending";
+  const destructive = req.class === "destructive";
+  const questions = req.tool?.questions;
+  const isQuestion = req.action === "tool.question" || Boolean(questions?.length);
+
+  const decide = async (decision: "approve" | "reject", answers?: Record<string, string>) => {
+    setBusy(true);
+    setError("");
+    try {
+      await client.decideApproval(req.id, decision, reason || undefined, answers);
+      onDecided();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("approvals.decision_failed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const decideBiometric = async (decision: "approve" | "reject") => {
+    setBusy(true);
+    setError("");
+    try {
+      const options = (await client.webauthnAssertOptions(req.id)) as PublicKeyCredentialRequestOptionsJSON;
+      const assertion = await startAuthentication({ optionsJSON: options });
+      await client.decideApprovalBiometric(req.id, decision, assertion, reason || undefined);
+      onDecided();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("approvals.biometric_failed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card class="approval-card">
+      <div class="approval-card-head">
+        {isQuestion ? <span class="badge question">{t("notifications.section_question")}</span> : riskBadge(req.class)}
+        {pending && (
+          <span class="approval-countdown mono">
+            {t("approvals.expires_in")} {secondsLeft(req.timeoutAt)}s
+          </span>
+        )}
+        {!pending && <span class={`badge status-${req.status}`}>{req.status}</span>}
+      </div>
+      {req.assessment && <AssessmentBadge a={req.assessment} />}
+      {req.tool && !req.tool.questions ? (
+        <>
+          <div class="approval-summary">
+            <span class="badge tool-badge">{req.tool.name}</span> {t("approvals.wants_to_run")}
+          </div>
+          <pre class="tool-input mono">{toolInputText(req.tool.input)}</pre>
+        </>
+      ) : (
+        <div class="approval-summary">{req.summary}</div>
+      )}
+      {isQuestion && (
+        <p class="approval-speak" data-testid="approval-speak">
+          <SpeakButton text={req.summary} />
+        </p>
+      )}
+      <div class="dim" style="font-size: calc(11px * var(--font-scale, 1))">
+        {t("common.session_cap")} {req.sessionId.slice(0, 8)} · {req.action}
+      </div>
+
+      {pending && !!questions?.length && (
+        <>
+          {error && <div style="color: var(--err); font-size: calc(12px * var(--font-scale, 1))">{error}</div>}
+          <QuestionForm
+            questions={questions}
+            busy={busy}
+            onAnswer={(answers) => void decide("approve", answers)}
+            onReject={() => void decide("reject")}
+          />
+        </>
+      )}
+      {pending && isQuestion && !questions?.length && (
+        <>
+          <p role="alert">{t("approvals.no_question")}</p>
+          {error && <p role="alert">{error}</p>}
+          <Button disabled={busy} onClick={() => void decide("reject")} variant="danger">
+            {t("approvals.decline")}
+          </Button>
+        </>
+      )}
+      {pending && !isQuestion && (
+        <>
+          {req.reasonRequired && (
+            <textarea
+              class="approval-reason"
+              placeholder={t("approvals.reason_required_ph")}
+              value={reason}
+              onInput={(e) => setReason((e.target as HTMLTextAreaElement).value)}
+            />
+          )}
+          {error && <div style="color: var(--err); font-size: calc(12px * var(--font-scale, 1))">{error}</div>}
+          <div class="approval-actions">
+            {destructive ? (
+              <>
+                <Button
+                  aria-busy={busy}
+                  disabled={busy || (req.reasonRequired && !reason.trim())}
+                  onClick={() => void decideBiometric("approve")}
+                  variant="primary"
+                  class={busy ? "busy" : undefined}
+                >
+                  {busy ? t("common.loading_dots") : t("approvals.passkey_approve")}
+                </Button>
+                <Button
+                  aria-busy={busy}
+                  disabled={busy}
+                  onClick={() => void decideBiometric("reject")}
+                  variant="danger"
+                  class={busy ? "busy" : undefined}
+                >
+                  {busy ? t("common.loading_dots") : t("approvals.decline")}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  aria-busy={busy}
+                  disabled={busy || (req.reasonRequired && !reason.trim())}
+                  onClick={() => void decide("approve")}
+                  variant="primary"
+                  class={busy ? "busy" : undefined}
+                >
+                  {busy ? t("common.loading_dots") : req.tool ? t("approvals.allow") : t("approvals.approve")}
+                </Button>
+                <Button
+                  aria-busy={busy}
+                  disabled={busy}
+                  onClick={() => void decide("reject")}
+                  variant="danger"
+                  class={busy ? "busy" : undefined}
+                >
+                  {busy ? t("common.loading_dots") : t("approvals.decline")}
+                </Button>
+              </>
+            )}
+          </div>
+        </>
+      )}
+
+      {!pending && req.reason && (
+        <div class="dim" style="font-size: calc(11px * var(--font-scale, 1)); margin-top: 4px">
+          {t("approvals.reason_colon")} {req.reason}
+        </div>
+      )}
+      {!pending && req.decidedByLabel && (
+        <div class="dim" style="font-size: calc(11px * var(--font-scale, 1))">
+          {t("approvals.decided_by")} {req.decidedByLabel} {t("approvals.signed")} {req.signature ? "✓" : "—"}
+        </div>
+      )}
+      {!pending && req.operation && OPERATION_LABEL[req.operation.state] && (
+        <div class={`approval-outcome ${req.operation.state}`}>
+          {OPERATION_LABEL[req.operation.state]}
+          {req.operation.state !== "done" && req.operation.outcome ? ` — ${req.operation.outcome}` : ""}
+        </div>
+      )}
+    </Card>
+  );
+}
