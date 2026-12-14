@@ -8,7 +8,7 @@ import { Sidebar } from "./shell/Sidebar.tsx";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Sheet } from "../shared/ui/index.ts";
 import { TabIcon, type TabIconName } from "../shared/TabIcon.tsx";
-import { openCommandBar } from "../features/commands/CommandBar.tsx";
+import { openCommandBar } from "../features/commands/index.ts";
 import { openLayer } from "../shared/layers.ts";
 import { ariaCombo, comboLabel, registerShortcut } from "../shared/shortcuts/registry.ts";
 import { t } from "../shared/i18n/index.ts";

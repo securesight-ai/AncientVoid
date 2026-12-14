@@ -2,7 +2,7 @@ import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { ListPage } from "../route.ts";
 import { TabIcon } from "../../shared/TabIcon.tsx";
-import { openCommandBar } from "../../features/commands/CommandBar.tsx";
+import { openCommandBar } from "../../features/commands/index.ts";
 import { openLayer } from "../../shared/layers.ts";
 import { loadSidebar, saveSidebar, SIDEBAR_ENTRIES, SIDEBAR_KEY, subscribeSidebar } from "./sidebar.ts";
 import { DEPTH3D_KEY, depth3dAllowed, subscribeDepth3d, toggleDepth3d } from "../depth3d.ts";

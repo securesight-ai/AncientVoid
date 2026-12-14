@@ -168,7 +168,7 @@ describe("EPIC-P63 css-tokens-Ratchet (AC-P63-1)", () => {
       "graph-dot-", "graph-diag-source-", // graph/GraphPane.tsx
       "kind-", // composer/SourceChips.tsx
       "git-", // files/FilesSidebar.tsx (Git-Status)
-      "gate-", // approvals/Approvals.tsx, loops/LoopPanel.tsx
+      "gate-", // approvals/presentation/AssessmentBadge.tsx, loops/LoopPanel.tsx
       "ui-", // shared/ui/ (Bausteine, T63.7)
       "status-", // shared/StatusDot.tsx (Anzeigezustand)
       "nyx-", // nyx/Nyx.tsx (Sprite-Zustände)
@@ -178,7 +178,7 @@ describe("EPIC-P63 css-tokens-Ratchet (AC-P63-1)", () => {
       "epic-", // files/FilesSidebar.tsx (Epic-Statuspunkte)
       "state-", // discovery/Discovery.tsx
       "section-", // overview/Dashboard.tsx
-      "risk-", // commands/CommandBar.tsx
+      "risk-", // commands/presentation/CommandOutcome.tsx
       "metric-", // session/ReportPane.tsx
       "todo-", "ws-phase-", "ws-state-", // session/SessionTail.tsx, session/runtime/WorkspaceRuntimePane.tsx
       "st-", // team/TeamsPane.tsx

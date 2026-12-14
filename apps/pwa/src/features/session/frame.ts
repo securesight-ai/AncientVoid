@@ -5,7 +5,7 @@
 import type { ComponentChildren } from "preact";
 import { createContext } from "preact";
 import { useContext, useEffect, useState } from "preact/hooks";
-import type { AdapterInfo, AdapterUsage, FleetHost, SessionRecord } from "../../shared/api.ts";
+import type { AdapterInfo, AdapterUsage, ApprovalRequest, FleetHost, HubApi, SessionRecord } from "../../shared/api.ts";
 import type { SessionTab } from "./domain/session-tab.ts";
 
 export type OpenContentRef = {
@@ -92,6 +92,15 @@ export type SessionForgeKit = {
   }) => ComponentChildren;
 };
 
+/** T112.83: Freigabe-Karte ohne Feature→approvals-Import. */
+export type SessionApprovalsKit = {
+  ApprovalCard: (props: {
+    req: ApprovalRequest;
+    onDecided: () => void;
+    api?: HubApi;
+  }) => ComponentChildren;
+};
+
 export type SessionFrame = {
   openContent: (ref: OpenContentRef) => boolean;
   openPopout: (target: PopoutTarget, drop?: { left: number; top: number }) => Promise<PopoutResult>;
@@ -121,6 +130,8 @@ export type SessionFrame = {
   code: SessionCodeKit;
   /** T112.82: Forge ohne Feature→forge-Import. */
   forge: SessionForgeKit;
+  /** T112.83: Freigaben ohne Feature→approvals-Import. */
+  approvals: SessionApprovalsKit;
 };
 
 const EMPTY_HUB: HubStatus = {
@@ -221,6 +232,10 @@ export function sessionCode(): SessionCodeKit {
 
 export function sessionForge(): SessionForgeKit {
   return requireFrame().forge;
+}
+
+export function sessionApprovals(): SessionApprovalsKit {
+  return requireFrame().approvals;
 }
 
 export function useHubStatus(everyMs = 1000): HubStatus {

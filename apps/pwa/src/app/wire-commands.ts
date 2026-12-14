@@ -1,0 +1,70 @@
+/**
+ * P112 T112.84 — Commands-Verdrahtung aus wire-frame ausgegliedert (max-lines).
+ * Nicht-allowlisted shared über session-deps / StatusNote (bestehende Baseline-Kanten).
+ */
+import { createCommandsFeature } from "../features/commands/index.ts";
+import { createCommandsHttpClient } from "../features/commands/infrastructure/api.ts";
+import {
+  commandContext,
+  currentField,
+  field,
+  getHere,
+  jumpToSource,
+  registerShortcut,
+  sourcesOf,
+  subscribeSources,
+} from "../features/session/session-deps.ts";
+import {
+  readStatusNote,
+  requestOpenStatusNote,
+  subscribeStatusNotes,
+} from "../features/session/StatusNote.tsx";
+import { remoteHost } from "../shared/session/host.ts";
+import { preselectProject } from "../features/new-session/prefill.ts";
+import { pageHash, sessionHash, type ListPage } from "./route.ts";
+
+const http = createCommandsHttpClient();
+
+/** Einmal aus wirePwaFrame; liefert CommandBar für App/Workspace. */
+export function wireCommandsFeature(opts: {
+  openContent: (ref: {
+    sessionId: string;
+    hostId?: string;
+    content?: Record<string, unknown> & { kind: string };
+  }) => boolean;
+  setOverviewFilter: (filter: string) => void;
+  requestCodeSearch: () => void;
+}): ReturnType<typeof createCommandsFeature> {
+  return createCommandsFeature({
+    api: http,
+    shell: {
+      pageHash: (page) => pageHash(page as ListPage),
+      sessionHash,
+      remoteHost,
+      commandContext,
+      currentField,
+      field: (id) => field(id as never),
+      getHere: () => {
+        const h = getHere();
+        return { sessionId: h.sessionId, hostId: h.hostId };
+      },
+      sourcesOf: (target) =>
+        sourcesOf(target).map((s) => ({
+          label: s.label,
+          excerpt: s.excerpt,
+          hash: s.hash,
+          ...(s.view === "forge" ? { view: "forge" as const } : {}),
+        })),
+      jumpToSource,
+      subscribeSources: (fn) => subscribeSources(() => fn()),
+      readStatusNote,
+      requestOpenStatusNote,
+      subscribeStatusNotes,
+      registerShortcut,
+      preselectProject,
+      openContent: opts.openContent,
+      setOverviewFilter: opts.setOverviewFilter,
+      requestCodeSearch: opts.requestCodeSearch,
+    },
+  });
+}

@@ -16,6 +16,12 @@ import type { BrowserClient } from "../../src/features/browser/application/ports
 import { createSwarmFeature } from "../../src/features/swarm/index.ts";
 import { swarmApi, swarmShell } from "../../src/features/swarm/application/frame.ts";
 import type { SwarmApiPort } from "../../src/features/swarm/application/ports.ts";
+import { createCommandsFeature } from "../../src/features/commands/index.ts";
+import { commandsApi, commandsShell } from "../../src/features/commands/application/frame.ts";
+import type { CommandsClient, CommandsShell } from "../../src/features/commands/application/ports.ts";
+import { createApprovalsFeature } from "../../src/features/approvals/index.ts";
+import { approvalsApi } from "../../src/features/approvals/application/frame.ts";
+import type { ApprovalsClient } from "../../src/features/approvals/application/ports.ts";
 
 function fakeApi(): VaultClient {
   return {
@@ -215,5 +221,68 @@ describe("P101 T101.11/T101.15 feature frames", () => {
     createSwarmFeature({ api, cache, shell });
     expect(swarmApi()).toBe(api);
     expect(swarmShell()).toBe(shell);
+  });
+
+  it("commands api and shell are injectable", () => {
+    const api: CommandsClient = {
+      fleetSessions: async () => [],
+      sessions: async () => [],
+      projects: async () => ({ projects: [] }),
+      commandPlan: async () => {
+        throw new Error("unused");
+      },
+      commandExecute: async () => {
+        throw new Error("unused");
+      },
+      commandTransform: async () => {
+        throw new Error("unused");
+      },
+    };
+    const shell: CommandsShell = {
+      pageHash: () => "#/",
+      sessionHash: () => "#/s",
+      remoteHost: () => null,
+      commandContext: () => ({}),
+      currentField: () => null,
+      field: () => undefined,
+      getHere: () => ({ sessionId: null, hostId: null }),
+      sourcesOf: () => [],
+      jumpToSource: () => undefined,
+      subscribeSources: () => () => undefined,
+      readStatusNote: () => "",
+      requestOpenStatusNote: () => undefined,
+      subscribeStatusNotes: () => () => undefined,
+      registerShortcut: () => () => undefined,
+      preselectProject: () => undefined,
+      openContent: () => false,
+      setOverviewFilter: () => undefined,
+      requestCodeSearch: () => undefined,
+    };
+    createCommandsFeature({ api, shell });
+    expect(commandsApi()).toBe(api);
+    expect(commandsShell()).toBe(shell);
+  });
+
+  it("approvals api is injectable", () => {
+    const api: ApprovalsClient = {
+      approvals: async () => [],
+      decideApproval: async () => {
+        throw new Error("unused");
+      },
+      webauthnAssertOptions: async () => ({}),
+      decideApprovalBiometric: async () => {
+        throw new Error("unused");
+      },
+    };
+    const tts = {
+      ttsStatus: async () => ({ available: false }),
+      clipToTtsCap: (text: string) => ({ text, truncated: false }),
+      ttsPlayer: {
+        speak: async () => ({ stop: () => undefined, ended: Promise.resolve("finished" as const) }),
+        stop: () => undefined,
+      },
+    };
+    createApprovalsFeature({ api, tts });
+    expect(approvalsApi()).toBe(api);
   });
 });

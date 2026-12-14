@@ -1,6 +1,6 @@
-import { t, matchForms } from "../../shared/i18n/index.ts";
-import type { ListPage } from "../../app/route.ts";
-import { projectName } from "../../shared/project-name.ts";
+import { t, matchForms } from "../../../shared/i18n/index.ts";
+import type { CommandsListPage } from "../domain/list-page.ts";
+import { projectName } from "../domain/project-name.ts";
 
 /**
  * EPIC-P43 T43.6: Schnellsuche im Befehlsfeld — Springen zu Sessions, Projekten, Dateien, Werkzeugen und
@@ -19,7 +19,7 @@ export type QuickTarget =
   | { kind: "projekt"; path: string }
   | { kind: "datei"; sessionId: string; hostId: string | null; text: string }
   /** `hash` setzt den Ziel-Hash direkt — für Aliase wie `#/gefunden` (EPIC-P47 §3.4). */
-  | { kind: "werkzeug"; page: ListPage; hash?: string }
+  | { kind: "werkzeug"; page: CommandsListPage; hash?: string }
   | { kind: "befehl"; text: string };
 
 export interface QuickItem {
@@ -39,10 +39,18 @@ export interface QuickSources {
 }
 
 // Katalogschlüssel — Anzeige erfolgt über t() (EPIC-P61 T61.9).
-export const QUICK_KIND_LABEL: Record<QuickKind, string> = { quelle: "quick.kind_quelle", statusnotiz: "quick.kind_statusnotiz", session: "quick.kind_session", projekt: "quick.kind_projekt", datei: "quick.kind_dateien", werkzeug: "quick.kind_werkzeug", befehl: "quick.kind_befehl" };
+export const QUICK_KIND_LABEL: Record<QuickKind, string> = {
+  quelle: "quick.kind_quelle",
+  statusnotiz: "quick.kind_statusnotiz",
+  session: "quick.kind_session",
+  projekt: "quick.kind_projekt",
+  datei: "quick.kind_dateien",
+  werkzeug: "quick.kind_werkzeug",
+  befehl: "quick.kind_befehl",
+};
 
 // EPIC-P61 T61.9: Label-Katalogschlüssel — Anzeige über t(), Match über beide Sprachen.
-const TOOLS: readonly { page: ListPage; key: string; hash?: string }[] = [
+const TOOLS: readonly { page: CommandsListPage; key: string; hash?: string }[] = [
   { page: "dashboard", key: "quick.tool_start" },
   { page: "new", key: "common.new_session" },
   { page: "approvals", key: "common.approvals" },
@@ -59,7 +67,12 @@ const TOOLS: readonly { page: ListPage; key: string; hash?: string }[] = [
   { page: "terminal", key: "common.terminal" },
 ];
 
-export const COMMANDS: readonly string[] = ["quick.cmd_show_waiting", "quick.cmd_start_codex", "quick.cmd_answer_there", "quick.cmd_correct_text"];
+export const COMMANDS: readonly string[] = [
+  "quick.cmd_show_waiting",
+  "quick.cmd_start_codex",
+  "quick.cmd_answer_there",
+  "quick.cmd_correct_text",
+];
 
 const PER_KIND = 5;
 const base = projectName;
@@ -86,7 +99,12 @@ function rankForms(key: string, q: string): number {
 export function quickMatches(query: string, src: QuickSources): QuickItem[] {
   const q = norm(query.trim());
   if (!q) return [];
-  const pick = <T>(list: readonly T[], text: (x: T) => string, item: (x: T) => QuickItem, rankOf: (x: T) => number = (x) => rank(text(x), q)): QuickItem[] =>
+  const pick = <T>(
+    list: readonly T[],
+    text: (x: T) => string,
+    item: (x: T) => QuickItem,
+    rankOf: (x: T) => number = (x) => rank(text(x), q),
+  ): QuickItem[] =>
     list
       .map((x, order) => ({ x, order, r: rankOf(x) }))
       .filter((m) => m.r >= 0)
@@ -97,20 +115,80 @@ export function quickMatches(query: string, src: QuickSources): QuickItem[] {
   const sessions = pick(
     src.sessions.filter((s) => !s.archived),
     (s) => `${s.title ?? ""} ${base(s.project)}`,
-    (s) => ({ kind: "session", label: s.title ?? base(s.project), detail: base(s.project), target: { kind: "session", sessionId: s.id, hostId: s.hostId ?? null } }),
+    (s) => ({
+      kind: "session",
+      label: s.title ?? base(s.project),
+      detail: base(s.project),
+      target: { kind: "session", sessionId: s.id, hostId: s.hostId ?? null },
+    }),
   );
   const projects = pick(
     src.projects,
     (p) => p.name,
-    (p) => ({ kind: "projekt", label: p.name, detail: t("quick.new_session_here"), target: { kind: "projekt", path: p.path } }),
+    (p) => ({
+      kind: "projekt",
+      label: p.name,
+      detail: t("quick.new_session_here"),
+      target: { kind: "projekt", path: p.path },
+    }),
   );
   const files: QuickItem[] =
     src.here && q.length >= 2
-      ? [{ kind: "datei", label: t("quick.search_files", { "q": query.trim() }), detail: t("quick.open_session"), target: { kind: "datei", sessionId: src.here.sessionId, hostId: src.here.hostId, text: query.trim() } }]
+      ? [
+          {
+            kind: "datei",
+            label: t("quick.search_files", { q: query.trim() }),
+            detail: t("quick.open_session"),
+            target: {
+              kind: "datei",
+              sessionId: src.here.sessionId,
+              hostId: src.here.hostId,
+              text: query.trim(),
+            },
+          },
+        ]
       : [];
-  const tools = pick(TOOLS, (x) => t(x.key), (x) => ({ kind: "werkzeug" as const, label: t(x.key), detail: t("quick.open"), target: { kind: "werkzeug" as const, page: x.page, ...(x.hash ? { hash: x.hash } : {}) } }), (x) => rankForms(x.key, q));
-  const commands = pick(COMMANDS, (c) => t(c), (c) => ({ kind: "befehl" as const, label: t(c), detail: t("quick.add_as_command"), target: { kind: "befehl", text: t(c).replace(/…/g, "").replace(/: $/, ": ") } }), (c) => rankForms(c, q));
-  const refs = pick((src.sourceRefs ?? []).filter(s => s.hash), s => `${s.label} ${s.excerpt ?? ""}`, s => ({ kind: "quelle", label: s.label, detail: t("quick.view_source"), target: { kind: "quelle", hash: s.hash!, ...(s.view ? { view: s.view } : {}) } }));
-  const notes = pick(src.notes ?? [], s => s.text, s => ({ kind: "statusnotiz", label: s.text, detail: t("quick.own_note_device"), target: { kind: "statusnotiz", sessionId: s.sessionId, hostId: s.hostId } }));
+  const tools = pick(
+    TOOLS,
+    (x) => t(x.key),
+    (x) => ({
+      kind: "werkzeug" as const,
+      label: t(x.key),
+      detail: t("quick.open"),
+      target: { kind: "werkzeug" as const, page: x.page, ...(x.hash ? { hash: x.hash } : {}) },
+    }),
+    (x) => rankForms(x.key, q),
+  );
+  const commands = pick(
+    COMMANDS,
+    (c) => t(c),
+    (c) => ({
+      kind: "befehl" as const,
+      label: t(c),
+      detail: t("quick.add_as_command"),
+      target: { kind: "befehl", text: t(c).replace(/…/g, "").replace(/: $/, ": ") },
+    }),
+    (c) => rankForms(c, q),
+  );
+  const refs = pick(
+    (src.sourceRefs ?? []).filter((s) => s.hash),
+    (s) => `${s.label} ${s.excerpt ?? ""}`,
+    (s) => ({
+      kind: "quelle",
+      label: s.label,
+      detail: t("quick.view_source"),
+      target: { kind: "quelle", hash: s.hash!, ...(s.view ? { view: s.view } : {}) },
+    }),
+  );
+  const notes = pick(
+    src.notes ?? [],
+    (s) => s.text,
+    (s) => ({
+      kind: "statusnotiz",
+      label: s.text,
+      detail: t("quick.own_note_device"),
+      target: { kind: "statusnotiz", sessionId: s.sessionId, hostId: s.hostId },
+    }),
+  );
   return [...refs, ...notes, ...sessions, ...projects, ...files, ...tools, ...commands];
 }
