@@ -29,7 +29,7 @@ import {
   unsubscribeThisDevice,
   writePrefs,
 } from "../shared/push.ts";
-import { CommandBar } from "../features/commands/CommandBar.tsx";
+import { CommandBar } from "../features/commands/index.ts";
 import { pageHash, parseAppHash, redirectLegacyRunHash } from "./route.ts";
 import { redirectLegacyStatHash, sessionHash, type CodeTarget } from "./route.ts";
 import { type TailTab } from "./route.ts";

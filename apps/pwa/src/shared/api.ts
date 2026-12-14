@@ -778,7 +778,7 @@ interface PlanStep {
   summary: string;
 }
 
-export interface CommandPlan {
+interface CommandPlan {
   id: string;
   text: string;
   planner: "rules" | "model" | "none";
@@ -787,7 +787,7 @@ export interface CommandPlan {
   refusal: string | null;
 }
 
-export interface StepResult {
+interface StepResult {
   op: string;
   ok: boolean;
   detail: string;

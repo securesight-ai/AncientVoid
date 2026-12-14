@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect } from "preact/hooks";
 import { setHere } from "../../shared/command-context.ts";
-import { CommandBar } from "../../features/commands/CommandBar.tsx";
+import { CommandBar } from "../../features/commands/index.ts";
 import type { TileRef } from "./tiles.ts";
 import { ToolPane } from "../shell/ToolPane.tsx";
 import { BrowserPanel } from "../../features/browser/presentation/BrowserPanel.tsx";

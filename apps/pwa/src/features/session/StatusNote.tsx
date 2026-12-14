@@ -1,6 +1,9 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { readStatusNote, saveStatusNote, subscribeOpenStatusNote, subscribeStatusNotes } from "../../shared/status-notes.ts";
+import { readStatusNote, requestOpenStatusNote, saveStatusNote, subscribeOpenStatusNote, subscribeStatusNotes } from "../../shared/status-notes.ts";
+
+/** Re-export für Composition (wire-commands) — Kante StatusNote→status-notes bleibt die Baseline (T112.84). */
+export { readStatusNote, requestOpenStatusNote, subscribeStatusNotes };
 
 /** Persönliche Arbeitsnotiz; getrennt vom belegten Laufzeitstatus, gerätelokal wie Entwürfe. */
 export function StatusNote({ sessionId }: { sessionId: string }) {

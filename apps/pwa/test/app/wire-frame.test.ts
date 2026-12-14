@@ -13,6 +13,9 @@ import type { ForgeApiPort } from "../../src/features/forge/application/ports.ts
 import { createBrowserFeature } from "../../src/features/browser/index.ts";
 import { browserApi, openPopout as openBrowserPopout } from "../../src/features/browser/application/frame.ts";
 import type { BrowserClient } from "../../src/features/browser/application/ports.ts";
+import { createCommandsFeature } from "../../src/features/commands/index.ts";
+import { commandsApi, commandsShell } from "../../src/features/commands/application/frame.ts";
+import type { CommandsClient, CommandsShell } from "../../src/features/commands/application/ports.ts";
 import { createApprovalsFeature } from "../../src/features/approvals/index.ts";
 import { approvalsApi } from "../../src/features/approvals/application/frame.ts";
 import type { ApprovalsClient } from "../../src/features/approvals/application/ports.ts";
@@ -182,6 +185,46 @@ describe("P101 T101.11/T101.15 feature frames", () => {
     expect(browserApi()).toBe(api);
     await expect(openBrowserPopout({ kind: "browser", sessionId: "s1" })).resolves.toBe("opened");
     expect(seen).toEqual([{ kind: "browser", sessionId: "s1" }]);
+  });
+
+  it("commands api and shell are injectable", () => {
+    const api: CommandsClient = {
+      fleetSessions: async () => [],
+      sessions: async () => [],
+      projects: async () => ({ projects: [] }),
+      commandPlan: async () => {
+        throw new Error("unused");
+      },
+      commandExecute: async () => {
+        throw new Error("unused");
+      },
+      commandTransform: async () => {
+        throw new Error("unused");
+      },
+    };
+    const shell: CommandsShell = {
+      pageHash: () => "#/",
+      sessionHash: () => "#/s",
+      remoteHost: () => null,
+      commandContext: () => ({}),
+      currentField: () => null,
+      field: () => undefined,
+      getHere: () => ({ sessionId: null, hostId: null }),
+      sourcesOf: () => [],
+      jumpToSource: () => undefined,
+      subscribeSources: () => () => undefined,
+      readStatusNote: () => "",
+      requestOpenStatusNote: () => undefined,
+      subscribeStatusNotes: () => () => undefined,
+      registerShortcut: () => () => undefined,
+      preselectProject: () => undefined,
+      openContent: () => false,
+      setOverviewFilter: () => undefined,
+      requestCodeSearch: () => undefined,
+    };
+    createCommandsFeature({ api, shell });
+    expect(commandsApi()).toBe(api);
+    expect(commandsShell()).toBe(shell);
   });
 
   it("approvals api is injectable", () => {

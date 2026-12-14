@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { quickMatches, type QuickSources } from "../../src/features/commands/quick.ts";
+import { quickMatches, type QuickSources } from "../../src/features/commands/application/quick.ts";
 import { setLanguageSetting } from "../../src/shared/i18n/index.ts";
 
 function fakeStorage() {
