@@ -1,10 +1,11 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { hubApi, type FleetPeer } from "../../shared/api.ts";
+import { fleetApi } from "../application/frame.ts";
+import type { FleetPeer } from "../application/ports.ts";
 import { InviteQr, QrScanner } from "./InviteQr.tsx";
-import { pairLink, parsePairLink } from "./pair-link.ts";
+import { pairLink, parsePairLink } from "../domain/pair-link.ts";
 import { SettingRow, SettingsSection } from "./settings-ui.tsx";
-import { Button } from "../../shared/ui/index.ts";
+import { Button } from "../../../shared/ui/index.ts";
 
 /**
  * T6.2 / ADR-0017: pair this hub with others. On the other hub, create a
@@ -22,13 +23,13 @@ export function FleetSettings() {
   const [scanning, setScanning] = useState(false);
 
   const reload = () =>
-    hubApi
+    fleetApi()
       .fleetPeers()
       .then(setPeers)
       .catch(() => setPeers([]));
 
   useEffect(() => {
-    hubApi
+    fleetApi()
       .fleetHello()
       .then((h) => setSelf(h.hostId))
       .catch(() => setSelf(null));
@@ -37,7 +38,7 @@ export function FleetSettings() {
 
   const createInvite = async () => {
     try {
-      setInvite(await hubApi.fleetInvite());
+      setInvite(await fleetApi().fleetInvite());
     } catch (err) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : "Code fehlgeschlagen" });
     }
@@ -47,7 +48,7 @@ export function FleetSettings() {
     setBusy(true);
     setMessage(null);
     try {
-      const peer = await hubApi.fleetAddPeer(url.trim(), code.trim());
+      const peer = await fleetApi().fleetAddPeer(url.trim(), code.trim());
       setMessage({ ok: true, text: `Verbunden mit ${peer.hostId}.` });
       setUrl("");
       setCode("");
@@ -73,7 +74,7 @@ export function FleetSettings() {
 
   const removePeer = async (hostId: string) => {
     try {
-      await hubApi.fleetRemovePeer(hostId);
+      await fleetApi().fleetRemovePeer(hostId);
       setConfirmRemove(null);
       await reload();
     } catch (err) {

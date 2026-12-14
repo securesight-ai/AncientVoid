@@ -2136,20 +2136,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/fleet/Fleet.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/forge/ForgePanel.tsx",
     "to": "apps/pwa/src/shared/api-context.ts",
     "unresolvedTo": "../../shared/api-context.ts",

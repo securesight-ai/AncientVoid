@@ -32,7 +32,7 @@ export function SettingsPage({
   onSwitchToken: () => void;
   /** Access aus app/ injiziert (kein Feature→Feature-Import, T112.72). */
   access: ComponentChildren;
-  /** Fleet aus app/ injiziert (kein Feature→Feature-Import, T112.72). */
+  /** Fleet aus app/ injiziert (kein Feature→Feature-Import, T112.73). */
   fleet: ComponentChildren;
   /** Knowledge aus app/ injiziert (kein Feature→Feature-Import, T112.72). */
   knowledge: ComponentChildren;
