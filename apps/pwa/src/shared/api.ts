@@ -245,7 +245,7 @@ interface CodeFile {
   changed: { additions: number; deletions: number } | null;
 }
 
-export interface ActionDefinition {
+interface ActionDefinition {
   id: string;
   label: string;
   kind: "test" | "git" | "tool";
@@ -1289,26 +1289,6 @@ swarmAnswer: (id: string, gateId: string, label: string) =>
     api<Swarm>(P(`/api/swarms/${encodeURIComponent(id)}/answer`), { method: "POST", body: JSON.stringify({ gateId, label }) }),
 swarmCancel: (id: string, reason: string) =>
     api<Swarm>(P(`/api/swarms/${encodeURIComponent(id)}/cancel`), { method: "POST", body: JSON.stringify({ reason }) }),
-/** EPIC-P41 (ADR-0064): Automationen — Verwaltung, Run-now und Verlauf. */
-  automationsScope: P("/api/automations"),
-automations: async (): Promise<AutomationInfo[]> => (await api<{ automations: AutomationInfo[] }>(P("/api/automations"))).automations,
-/** EPIC-P73 (ADR-0094): externe Auto-Jobs — GitHub-Actions-Läufe und Issue-Bridge. */
-  externalJobs: (): Promise<ExternalJobsResponse> => api<ExternalJobsResponse>(P("/api/automations/external")),
-/** ADR-0080: registrierte Aktionen eines Projekts — Quelle für Skript-Ziele im Automationen-Formular. */
-  automationActions: (project: string) => api<{ actions: ActionDefinition[] }>(P(`/api/automations/actions?project=${encodeURIComponent(project)}`)),
-automationCreate: (definition: AutomationDefinition, promptText?: string) =>
-    api<AutomationDefinition>(P("/api/automations"), { method: "POST", body: JSON.stringify({ definition, ...(promptText === undefined ? {} : { promptText }) }) }),
-automationTemplate: (id: string) => api<SwarmStart>(P(`/api/automations/${encodeURIComponent(id)}/template`)),
-automationUpdate: (id: string, definition: AutomationDefinition, promptText?: string) =>
-    api<AutomationDefinition>(P(`/api/automations/${encodeURIComponent(id)}`), { method: "PATCH", body: JSON.stringify({ definition, ...(promptText === undefined ? {} : { promptText }) }) }),
-automationSetEnabled: (id: string, enabled: boolean, generation: number) =>
-    api<AutomationDefinition>(P(`/api/automations/${encodeURIComponent(id)}/enable`), { method: "POST", body: JSON.stringify({ enabled, generation }) }),
-automationRunNow: (id: string, generation: number) =>
-    api<AutomationHistoryEntry>(P(`/api/automations/${encodeURIComponent(id)}/run-now`), { method: "POST", body: JSON.stringify({ generation }) }),
-automationResolve: (id: string, claimKey: string, note: string) =>
-    api<AutomationHistoryEntry>(P(`/api/automations/${encodeURIComponent(id)}/resolve`), { method: "POST", body: JSON.stringify({ claimKey, note }) }),
-automationHistory: async (id: string): Promise<AutomationHistoryEntry[]> =>
-    (await api<{ history: AutomationHistoryEntry[] }>(P(`/api/automations/${encodeURIComponent(id)}/history`))).history,
   /** BUG-0126 (ADR-0070): tote Native-Bindung droppen, Kontext aus dem Verlauf neu aufbauen. */
   repairSession: (id: string) =>
   api<{ ok: boolean; detail?: string }>(P(`/api/sessions/${id}/repair`), { method: "POST", body: "{}" }),

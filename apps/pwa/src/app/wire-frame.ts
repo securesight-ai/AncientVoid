@@ -3,7 +3,7 @@
  * (Fenster/Shell-Callbacks). Features importieren nicht aus app/.
  */
 import { h } from "preact";
-import { wireAutomationsFrame } from "../features/automations/frame.ts";
+import { wireAutomationsFeature } from "./wire-automations.ts";
 import { wireDevicesFeature } from "./wire-devices.ts";
 import { wireSearchFeature } from "./wire-search.ts";
 import { wireNotificationsFeature } from "./wire-notifications.ts";
@@ -328,10 +328,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     setOverviewFilter: requestOverviewFilter,
     requestCodeSearch,
   });
-  wireAutomationsFrame({
-    getHubStatus: hub.getHubStatus,
-    subscribeHubStatus: hub.subscribeHubStatus,
-  });
+  wireAutomationsFeature({ getHubStatus: hub.getHubStatus, subscribeHubStatus: hub.subscribeHubStatus });
   wireNewSessionFrame({
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,

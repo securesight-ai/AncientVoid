@@ -16,7 +16,7 @@ import { StatusPage } from "../../features/status/presentation/StatusPage.tsx";
 import { VaultTabs } from "../../features/vault/presentation/VaultTabs.tsx";
 import { SwarmsPane } from "../../features/swarm/presentation/SwarmsPane.tsx";
 import { FabricPane } from "../../features/fabric/presentation/FabricPane.tsx";
-import { AutomationsPane } from "../../features/automations/AutomationsPane.tsx";
+import { AutomationsPane } from "../../features/automations/presentation/AutomationsPane.tsx";
 import { TerminalPage } from "../../features/terminal/TerminalPage.tsx";
 import { ReleaseNotesPage } from "../../features/release-notes/presentation/ReleaseNotesPage.tsx";
 import { PentestPage } from "../../features/pentest/presentation/PentestPage.tsx";

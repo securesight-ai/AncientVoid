@@ -1,10 +1,9 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { AutomationInfo, AutomationSchedule, AutomationTarget, Swarm } from "@ancientvoid/contracts";
-import type { ActionDefinition } from "../../shared/api.ts";
-import { useApi } from "../../shared/api-context.ts";
-import { sha256Hex } from "./automation-labels.ts";
-import { Button } from "../../shared/ui/index.ts";
+import type { ActionDefinition, AutomationInfo, AutomationSchedule, AutomationTarget, Swarm } from "@ancientvoid/contracts";
+import { sha256Hex } from "../application/sha256.ts";
+import { Button } from "../../../shared/ui/index.ts";
+import { useClient } from "../application/frame.ts";
 
 const TZ_SUGGESTIONS = ["Europe/Berlin", "Europe/London", "UTC", "America/New_York"];
 
@@ -17,7 +16,7 @@ export function AutomationForm({ adapters, projects, swarms, editing, disabled, 
   onSaved: () => void;
   onCancel: () => void;
 }) {
-  const api = useApi();
+  const api = useClient();
   const existing = editing?.definition ?? null;
   const target = existing?.target;
   const [targetKind, setTargetKind] = useState<"session" | "swarm" | "script">(target && target.kind !== "loop" ? target.kind : "session");

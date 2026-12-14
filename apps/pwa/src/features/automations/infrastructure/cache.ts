@@ -1,23 +1,15 @@
 import { AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse } from "@ancientvoid/contracts";
-import { sha256Hex } from "./automation-labels.ts";
-
-export interface AutomationSnapshot {
-  at: string;
-  list: AutomationInfo[];
-  histories: { id: string; at: string; entries: AutomationHistoryEntry[] }[];
-  /** EPIC-P73 (ADR-0094): externe Auto-Jobs — mit eigenem Zeitstempel, weil
-   * ihr Frischversuch unabhängig von der Automationen-Liste fehlschlagen
-   * kann (K10: ein Cache beweist niemals aktuellen Erfolg). */
-  external?: ExternalJobsResponse;
-}
+import { getToken } from "../../../shared/session/token.ts";
+import { sha256Hex } from "../application/sha256.ts";
+import type { AutomationCachePort, AutomationSnapshot } from "../application/ports.ts";
 
 /** K10: keine Token-Klartexte und kein Vermischen von Peer-/Geräteprojektionen.
  * v2 seit EPIC-P73: external-Sektion dazu (alte v1-Kopien werden ignoriert). */
-export async function automationCacheKey(scope: string, token: string): Promise<string> {
-  return `ancientvoid.automations.v2:${scope}:${await sha256Hex(token)}`;
+async function automationCacheKey(scope: string): Promise<string> {
+  return `ancientvoid.automations.v2:${scope}:${await sha256Hex(getToken())}`;
 }
 
-export function readAutomationSnapshot(key: string): AutomationSnapshot | null {
+function readAutomationSnapshot(key: string): AutomationSnapshot | null {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
     if (!raw || typeof raw !== "object") return null;
@@ -30,7 +22,11 @@ export function readAutomationSnapshot(key: string): AutomationSnapshot | null {
   } catch (err) { console.warn("Automations-Offlinekopie nicht lesbar", err); return null; }
 }
 
-export function writeAutomationSnapshot(key: string, snapshot: AutomationSnapshot): void {
+function writeAutomationSnapshot(key: string, snapshot: AutomationSnapshot): void {
   try { localStorage.setItem(key, JSON.stringify(snapshot)); }
   catch (err) { console.warn("Automations-Offlinekopie nicht speicherbar", err); }
+}
+
+export function createAutomationCache(): AutomationCachePort {
+  return { key: automationCacheKey, read: readAutomationSnapshot, write: writeAutomationSnapshot };
 }
