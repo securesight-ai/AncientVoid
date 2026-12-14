@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — M0–M5 freigegeben; N8=0; Stufe B erledigt; Stufe C Welle 1 T112.81 · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** offen — M0–M5 freigegeben; N8=0; Stufe B erledigt; Stufe C Welle 1 T112.83 · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -511,6 +511,7 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 14.12.2026 | T112.78 abgehakt (#1177 @7575df28e); Welle 1 → T112.79 code |
 | 14.12.2026 | T112.79 abgehakt (#1179 @b321997b1); Welle 1 → T112.80 discovery |
 | 14.12.2026 | T112.80 abgehakt (#1180 @68188e426); Welle 1 → T112.81 browser |
+| 14.12.2026 | T112.81 abgehakt (#1184 @e90b2dcff); T112.82 abgehakt (#1183 @4fda41bcd); Welle 1 → T112.83 approvals |
 
 ## 4. Aufgaben
 
@@ -677,8 +678,8 @@ wandern im selben PR (R6).
 - [x] **T112.78** `attachments` · Metrik=N12:pwa/attachments · Metrik=N14:pwa/attachments · Metrik=N15:pwa/attachments · Metrik=N16:pwa/attachments → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1177 @7575df28e80de8a0c58cbe3ea92ac915323540b8
 - [x] **T112.79** `code` · Metrik=N12:pwa/code · Metrik=N14:pwa/code · Metrik=N15:pwa/code · Metrik=N16:pwa/code → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1179 @b321997b1a44efdac51893fea83521c51d5c7d3d
 - [x] **T112.80** `discovery` · Metrik=N12:pwa/discovery · Metrik=N14:pwa/discovery · Metrik=N15:pwa/discovery · Metrik=N16:pwa/discovery → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1180 @68188e426c6494e3e0410e36178849e061604d66
-- [ ] **T112.81** `browser` · Metrik=N12:pwa/browser · Metrik=N14:pwa/browser · Metrik=N15:pwa/browser · Metrik=N16:pwa/browser → AC-P112-6
-- [ ] **T112.82** `forge` · Metrik=N12:pwa/forge · Metrik=N14:pwa/forge · Metrik=N15:pwa/forge · Metrik=N16:pwa/forge → AC-P112-6
+- [x] **T112.81** `browser` · Metrik=N12:pwa/browser · Metrik=N14:pwa/browser · Metrik=N15:pwa/browser · Metrik=N16:pwa/browser → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1184 @e90b2dcffc87a5dadffdaec4d975c01a82c78527
+- [x] **T112.82** `forge` · Metrik=N12:pwa/forge · Metrik=N14:pwa/forge · Metrik=N15:pwa/forge · Metrik=N16:pwa/forge → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1183 @4fda41bcdc1c83b445630a548ec45f2857b185b4
 - [ ] **T112.83** `approvals` · Metrik=N12:pwa/approvals · Metrik=N14:pwa/approvals · Metrik=N15:pwa/approvals · Metrik=N16:pwa/approvals → AC-P112-6
 - [ ] **T112.84** `commands` · Metrik=N12:pwa/commands · Metrik=N14:pwa/commands · Metrik=N15:pwa/commands · Metrik=N16:pwa/commands → AC-P112-6
 - [ ] **T112.85** `swarm` · Metrik=N12:pwa/swarm · Metrik=N14:pwa/swarm · Metrik=N15:pwa/swarm · Metrik=N16:pwa/swarm → AC-P112-6
