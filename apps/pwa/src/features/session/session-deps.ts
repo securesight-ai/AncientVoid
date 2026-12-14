@@ -19,6 +19,7 @@ export {
   type ApprovalRequest,
   type AdapterInfo,
   type FleetHost,
+  type PcState,
 } from "../../shared/api.ts";
 ;
 export {

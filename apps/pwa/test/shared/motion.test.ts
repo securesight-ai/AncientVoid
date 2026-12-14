@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { countStep, motionAllowed, wander } from "../../src/shared/motion.ts";
+import { countStep, motionAllowed, wander } from "../../src/app/motion.ts";
 
 function fakeDocument(ctxMotion: string | undefined, startViewTransition?: (update: () => void) => unknown) {
   vi.stubGlobal("document", { documentElement: { dataset: ctxMotion === undefined ? {} : { ctxMotion } }, ...(startViewTransition ? { startViewTransition } : {}) });

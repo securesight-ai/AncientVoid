@@ -6,9 +6,10 @@ import { sessionDeviceStore } from "../features/session/infrastructure/device-st
 import { sessionAwareApi } from "../features/session/infrastructure/session-api.ts";
 import { FileViewer } from "../features/files/presentation/FileViewer.tsx";
 import { wireGitGraphFeature } from "./wire-git-graph.ts";
+import { countStep, motionAllowed } from "./motion.ts";
 import { graphFeature } from "./wire-graph.ts";
 import { wireLoopsFeature } from "./wire-loops.ts";
 
 export function wireSessionKits() {
-  return { device: sessionDeviceStore, sessionApiFor: sessionAwareApi, gitGraph: wireGitGraphFeature(), graph: { GraphPane: graphFeature.GraphPane }, loops: wireLoopsFeature(), files: { FileViewer, formatBytes } };
+  return { motion: { allowed: motionAllowed, step: countStep }, device: sessionDeviceStore, sessionApiFor: sessionAwareApi, gitGraph: wireGitGraphFeature(), graph: { GraphPane: graphFeature.GraphPane }, loops: wireLoopsFeature(), files: { FileViewer, formatBytes } };
 }

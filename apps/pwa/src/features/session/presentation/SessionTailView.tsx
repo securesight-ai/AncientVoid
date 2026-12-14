@@ -15,7 +15,7 @@ import {
 } from "../application/frame.ts";
 import type { PopoutTarget as WindowTarget } from "../application/frame.ts";
 
-import { usePcState } from "../PcOpenNotice.tsx";
+import { usePcState } from "./PcOpenNotice.tsx";
 import { useSessionTailModel } from "../application/session-tail-model.ts";
 import { SessionTailChrome } from "./SessionTailChrome.tsx";
 

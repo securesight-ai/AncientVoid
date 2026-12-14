@@ -159,20 +159,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/app/depth3d.ts",
-    "to": "apps/pwa/src/shared/motion.ts",
-    "unresolvedTo": "../shared/motion.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/app/Dock.tsx",
     "to": "apps/pwa/src/shared/layers.ts",
     "unresolvedTo": "../shared/layers.ts",
@@ -813,21 +799,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/session/Handover.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/session/HostCommands.tsx",
     "to": "apps/pwa/src/shared/clipboard-copy.ts",
     "unresolvedTo": "../../shared/clipboard-copy.ts",
@@ -886,37 +857,7 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/session/InterruptedBanner.tsx",
-    "to": "apps/pwa/src/shared/ws.ts",
-    "unresolvedTo": "../../shared/ws.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/session/MainSyncModal.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/PcOpenNotice.tsx",
     "to": "apps/pwa/src/shared/api.ts",
     "unresolvedTo": "../../shared/api.ts",
     "dependencyTypes": [
@@ -934,21 +875,6 @@
     "from": "apps/pwa/src/features/session/PendingOwnChat.tsx",
     "to": "apps/pwa/src/shared/api.ts",
     "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/PinnedPrompt.tsx",
-    "to": "apps/pwa/src/shared/ws.ts",
-    "unresolvedTo": "../../shared/ws.ts",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -982,64 +908,6 @@
     "dependencyTypes": [
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/QuickConfirm.tsx",
-    "to": "apps/pwa/src/shared/ws.ts",
-    "unresolvedTo": "../../shared/ws.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/RecoveryHandover.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/ReportPane.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/ReportPane.tsx",
-    "to": "apps/pwa/src/shared/metrics.ts",
-    "unresolvedTo": "../../shared/metrics.ts",
-    "dependencyTypes": [
-      "local",
       "import"
     ],
     "rule": {
@@ -1304,64 +1172,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/session/StatusLine.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/StatusLine.tsx",
-    "to": "apps/pwa/src/shared/useCounted.ts",
-    "unresolvedTo": "../../shared/useCounted.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/StatusNote.tsx",
-    "to": "apps/pwa/src/shared/status-notes.ts",
-    "unresolvedTo": "../../shared/status-notes.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/WorkplaceBadge.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/shared/api-context.ts",
     "to": "apps/pwa/src/shared/api.ts",
     "unresolvedTo": "./api.ts",
@@ -1462,21 +1272,6 @@
   {
     "type": "dependency",
     "from": "apps/pwa/src/shared/media.ts",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "./api.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/shared/metrics.ts",
     "to": "apps/pwa/src/shared/api.ts",
     "unresolvedTo": "./api.ts",
     "dependencyTypes": [
@@ -1592,20 +1387,6 @@
     "from": "apps/pwa/src/shared/ui/Sheet.tsx",
     "to": "apps/pwa/src/shared/overlay-focus.ts",
     "unresolvedTo": "../overlay-focus.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/shared/useCounted.ts",
-    "to": "apps/pwa/src/shared/motion.ts",
-    "unresolvedTo": "./motion.ts",
     "dependencyTypes": [
       "local",
       "import"

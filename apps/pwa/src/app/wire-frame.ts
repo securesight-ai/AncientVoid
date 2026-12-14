@@ -56,7 +56,7 @@ import {
   subscribeFirstApproval,
 } from "../features/overview/infrastructure/first-run.ts";
 import { createComposerFeature } from "../features/composer/index.ts";
-import { HandoverModal } from "../features/session/Handover.tsx";
+import { HandoverModal } from "../features/session/presentation/Handover.tsx";
 import { loadTail } from "../features/session/infrastructure/tail-cache.ts";
 import { runProgress } from "../features/session/domain/run-progress.ts";
 import { wireAttachmentsFeature } from "./wire-attachments.ts";

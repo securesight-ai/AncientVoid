@@ -176,4 +176,8 @@ export interface SessionDeviceStore {
   readSourceView: () => { hash?: string; view?: string } | null;
   clearSourceView: () => void;
   readPendingCodeSearch: () => { sessionId?: string } | null;
+  readStatusNote: (sessionId: string) => string;
+  writeStatusNote: (sessionId: string, text: string) => void;
+  /** Wurde die Notiz dieser Session zum Öffnen angefragt? Verbraucht die Anfrage. */
+  takeOpenStatusNote: (sessionId: string) => boolean;
 }

@@ -1,5 +1,5 @@
-import { t } from "../../shared/i18n/index.ts";
-import type { LiveText } from "./domain/live-frames.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import type { LiveText } from "../domain/live-frames.ts";
 
 /** Der wachsende Live-Strom (Denken und Antwort) eines laufenden Zugrahmens.
  *

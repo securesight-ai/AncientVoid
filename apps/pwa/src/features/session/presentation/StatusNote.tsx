@@ -1,9 +1,7 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { readStatusNote, requestOpenStatusNote, saveStatusNote, subscribeOpenStatusNote, subscribeStatusNotes } from "../../shared/status-notes.ts";
-
-/** Re-export für Composition (wire-commands) — Kante StatusNote→status-notes bleibt die Baseline (T112.84). */
-export { readStatusNote, requestOpenStatusNote, subscribeStatusNotes };
+import { readStatusNote, saveStatusNote, subscribeOpenStatusNote, subscribeStatusNotes } from "../application/status-notes.ts";
+import { sessionDevice } from "../application/frame.ts";
 
 /** Persönliche Arbeitsnotiz; getrennt vom belegten Laufzeitstatus, gerätelokal wie Entwürfe. */
 export function StatusNote({ sessionId }: { sessionId: string }) {
@@ -15,8 +13,7 @@ export function StatusNote({ sessionId }: { sessionId: string }) {
     const sync = () => setText(readStatusNote(sessionId));
     sync();
     const open = () => {
-      if (sessionStorage.getItem("ancientvoid.open-status-note") !== sessionId) return;
-      sessionStorage.removeItem("ancientvoid.open-status-note");
+      if (!sessionDevice().takeOpenStatusNote(sessionId)) return;
       const menu = panel.current?.closest<HTMLDetailsElement>(".session-menu");
       if (menu) menu.open = true;
       input.current?.focus();

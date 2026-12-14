@@ -6,7 +6,7 @@ import { Fragment } from "preact";
 
 import { Chip } from "../../../shared/ui/index.ts";
 import { estimateText, formatMinutes } from "./run-progress-text.ts";
-import { StatusLine } from "../StatusLine.tsx";
+import { StatusLine } from "./StatusLine.tsx";
 import { useViewModel } from "./use-view-model.ts";
 
 export function SessionRunStrip() {

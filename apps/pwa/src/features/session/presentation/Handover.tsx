@@ -1,16 +1,16 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
-import type { AdapterInfo, SessionRecord } from "../../shared/api.ts";
-import type { SessionAwareApi } from "./application/ports.ts";
+import type { AdapterInfo, SessionRecord } from "../session-deps.ts";
+import type { SessionAwareApi } from "../application/ports.ts";
 
 /** Schmale Naht für Overview o. ä. (kein sessionAwareApi-Import nötig, wenn HubApi die Methoden hat). */
 export type HandoverApi = Pick<
   SessionAwareApi,
   "repairSession" | "handoverDraft" | "handover" | "adapters" | "adapterModels" | "enhancePrompt"
 >;
-import { HANDOVER_CATEGORIES, type ProviderFailure } from "./domain/handover.ts";
-import { Button, Sheet } from "../../shared/ui/index.ts";
+import { HANDOVER_CATEGORIES, type ProviderFailure } from "../domain/handover.ts";
+import { Button, Sheet } from "../../../shared/ui/index.ts";
 
 /**
  * EPIC-P21 T21.2: a provider failure (login expired, rate limit, quota) is shown in words, and the work can

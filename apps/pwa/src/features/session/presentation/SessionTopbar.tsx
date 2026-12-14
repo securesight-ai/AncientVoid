@@ -5,9 +5,9 @@ import {
   projectName,
 } from "../session-deps.ts";
 import { PhoneWindowMenuItem } from "../application/frame.ts";
-import { StatusNote } from "../StatusNote.tsx";
+import { StatusNote } from "./StatusNote.tsx";
 
-import { WorkplaceBadge } from "../WorkplaceBadge.tsx";
+import { WorkplaceBadge } from "./WorkplaceBadge.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 
 import { sessionLoops } from "../application/frame.ts";

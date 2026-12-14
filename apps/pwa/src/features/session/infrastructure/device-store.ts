@@ -9,6 +9,9 @@ const CONTROLS_HIDDEN = "ancientvoid.controlsHidden";
 const SOURCE_VIEW = "ancientvoid.source-view";
 const PENDING_CODE_SEARCH = "ancientvoid.pendingCodeSearch";
 
+const noteKey = (id: string) => `ancientvoid.status-note.${id}`;
+const OPEN_STATUS_NOTE = "ancientvoid.open-status-note";
+
 function readDraft(key: string): LocalDraft | null {
   try {
     const v = JSON.parse(localStorage.getItem(key) ?? "null") as LocalDraft | null;
@@ -44,6 +47,16 @@ export const sessionDeviceStore: SessionDeviceStore = {
   },
   saveControlsHidden: (hidden) => localStorage.setItem(CONTROLS_HIDDEN, hidden ? "1" : "0"),
   readSourceView: () => JSON.parse(sessionStorage.getItem(SOURCE_VIEW) ?? "null") as { hash?: string; view?: string } | null,
+  readStatusNote: (id) => (localStorage.getItem(noteKey(id)) ?? "").slice(0, 400),
+  writeStatusNote: (id, text) => {
+    if (text.trim()) localStorage.setItem(noteKey(id), text.slice(0, 400));
+    else localStorage.removeItem(noteKey(id));
+  },
+  takeOpenStatusNote: (id) => {
+    if (sessionStorage.getItem(OPEN_STATUS_NOTE) !== id) return false;
+    sessionStorage.removeItem(OPEN_STATUS_NOTE);
+    return true;
+  },
   clearSourceView: () => sessionStorage.removeItem(SOURCE_VIEW),
   readPendingCodeSearch: () => JSON.parse(sessionStorage.getItem(PENDING_CODE_SEARCH) ?? "null") as { sessionId?: string } | null,
 };
