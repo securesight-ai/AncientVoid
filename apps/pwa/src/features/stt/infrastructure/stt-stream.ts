@@ -1,4 +1,4 @@
-import { t } from "./i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { STT_STREAM_MAX_BUFFERED_BYTES, type SttStreamEvent } from "@ancientvoid/contracts";
 import { hubApi } from "./api.ts";
 

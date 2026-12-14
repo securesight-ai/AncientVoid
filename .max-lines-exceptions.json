@@ -112,10 +112,6 @@
     "lines": 672
   },
   {
-    "path": "apps/pwa/src/features/stt/NyxFab.tsx",
-    "lines": 320
-  },
-  {
     "path": "apps/pwa/src/features/terminal/TerminalPage.tsx",
     "lines": 470
   },
@@ -125,7 +121,7 @@
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1315
+    "lines": 1307
   },
   {
     "path": "packages/adapters/acp/src/index.ts",

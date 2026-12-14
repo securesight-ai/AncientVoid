@@ -1196,14 +1196,6 @@ setArchived: (id: string, archived: boolean) =>
   deleteSession: (id: string) => api<void>(P(`/api/sessions/${id}`), { method: "DELETE", body: "{}" }),
 /** `takeover` moves the writer lease to this device on purpose (T5.5). */
 /** T10.2 (ADR-0028): local speech-to-text on the hub. */
-  stt: () => api<{ available: boolean; engine?: string; streaming?: boolean }>(P("/api/stt")),
-sttStreamTicket: () => api<SttStreamTicket>(P("/api/stt/stream-ticket"), { method: "POST", body: "{}" }),
-sttStreamUrl: (ticket: string) => {
-    const path = P(`/api/stt/stream?ticket=${encodeURIComponent(ticket)}`);
-    const url = new URL(path, window.location.href);
-    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-    return url.href;
-  },
 /** ADR-0087: PWA-Terminal (Allowlist). */
   terminals: () => api<TerminalList>(P("/api/terminals")),
 terminalTicket: (id: string) =>

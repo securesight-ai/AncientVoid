@@ -10,16 +10,8 @@ const lagern = new Map<string, string>();
   clear: () => lagern.clear(),
 };
 
-import {
-  grund,
-  liesstModus,
-  modusHinweis,
-  titelDesKnopfs,
-  setzeModus,
-  subscribeSttModus,
-  waehlePfad,
-  type SttFaehigkeiten,
-} from "../../src/shared/stt-mode.ts";
+import { liesstModus, setzeModus, subscribeSttModus } from "../../src/features/stt/infrastructure/stt-mode.ts";
+import { grund, modusHinweis, titelDesKnopfs, waehlePfad, type SttFaehigkeiten } from "../../src/features/stt/application/mode.ts";
 
 // Der Schalter entscheidet pro Geraet, WELCHE Erkennung laeuft. Er darf nie
 // stillschweigend in der Cloud landen, wenn jemand "lokal" gewaehlt hat.

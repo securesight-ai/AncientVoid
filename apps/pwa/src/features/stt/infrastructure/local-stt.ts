@@ -1,4 +1,5 @@
 import { hubApi } from "./api.ts";
+import type { LocalTranscript } from "../application/ports.ts";
 import { LocalSttStream } from "./stt-stream.ts";
 
 /**
@@ -100,14 +101,6 @@ export class LocalRecorder {
     }
     return transcribe(blob, this.stoppedAt);
   }
-}
-
-export interface LocalTranscript {
-  text: string;
-  engine: string;
-  /** Speech end (stop tap) → text in the field, milliseconds (K6). */
-  k6Ms: number;
-  serverMs: number;
 }
 
 async function transcribe(blob: Blob, stoppedAt: number): Promise<LocalTranscript> {

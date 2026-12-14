@@ -69,8 +69,7 @@ import type {
   ClipboardCopyPort,
   ClipboardShelfPort,
 } from "../features/clipboard/application/ports.ts";
-import { pasteTranscript } from "../features/stt/paste-target.ts";
-import { discardReplay, reRecognize } from "../features/stt/replay-recognize.ts";
+import { wireSttFeature } from "./wire-stt.ts";
 import {
   jumpToSource,
   registerField,
@@ -173,10 +172,11 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
       class: props.class,
     });
 
+  const stt = wireSttFeature({ push: (text, origin) => opts.clipboard.shelf.pushShelf(text, origin as never) });
   const clipboard = createClipboardFeature({
     ...opts.clipboard,
-    paste: { pasteTranscript },
-    recognize: { reRecognize, discardReplay },
+    paste: stt,
+    recognize: stt,
   });
   const attachments = wireAttachmentsFeature();
   const discovery = wireDiscoveryFeature({ copyId: opts.discoveryCopyId });
