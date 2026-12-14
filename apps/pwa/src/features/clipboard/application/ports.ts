@@ -1,6 +1,6 @@
 /** Port-Typen und Abhängigkeiten für die Zwischenablage-Ablage (T112.76). */
 
-export type ShelfOrigin =
+type ShelfOrigin =
   | "diktat"
   | "markierung"
   | "eintrag"

@@ -59,13 +59,3 @@ export function createClipboardFeature(deps: ClipboardFeatureDeps): ClipboardFea
   });
   return { ClipboardShelf, ShelfGlyph, useShelfCount, requestAttach };
 }
-
-export type {
-  ClipboardCopyPort,
-  ClipboardPastePort,
-  ClipboardRecognizePort,
-  ClipboardShelfPort,
-  ReplaySummary,
-  ShelfEntry,
-  ShelfOrigin,
-} from "./application/ports.ts";

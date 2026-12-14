@@ -45,14 +45,14 @@ const shelfListeners = new Set<() => void>();
 const openListeners = new Set<() => void>();
 
 /** P101 T101.12: Modul-lokal statt window-CustomEvent. */
-export function subscribeShelf(fn: () => void): () => void {
+function subscribeShelf(fn: () => void): () => void {
   shelfListeners.add(fn);
   return () => {
     shelfListeners.delete(fn);
   };
 }
 
-export function subscribeOpenShelf(fn: () => void): () => void {
+function subscribeOpenShelf(fn: () => void): () => void {
   openListeners.add(fn);
   return () => {
     openListeners.delete(fn);
@@ -60,7 +60,7 @@ export function subscribeOpenShelf(fn: () => void): () => void {
 }
 
 /** Woher ein Ablage-Stück kommt — in Menschenworten, für die Zeile im Blatt. */
-export const SHELF_ORIGIN_LABEL: Record<ShelfOrigin, string> = {
+const SHELF_ORIGIN_LABEL: Record<ShelfOrigin, string> = {
   diktat: "Diktat",
   markierung: "Markierung",
   eintrag: "Eintrag",

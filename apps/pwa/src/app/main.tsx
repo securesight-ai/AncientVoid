@@ -58,7 +58,8 @@ wirePwaFrame({
   settingsPushDevice: { pushSupport, readPrefs, writePrefs, subscribeThisDevice, unsubscribeThisDevice },
   shortcutHintsOn, applyShortcutHints,
 });
-import { classifyGateError, gateMessage, lastHubContact, noteHubContact } from "./token-gate.ts";
+import { classifyGateError, gateMessage, lastHubContact } from "./token-gate.ts";
+import { noteHubContact } from "./token-gate.ts";
 import { t } from "../shared/i18n/index.ts";
 import { captureShareTarget, storeShareInbox } from "./share-inbox.ts";
 import { NotificationCenter } from "../features/notifications/Notifications.tsx";
