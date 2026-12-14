@@ -1,11 +1,24 @@
 import { useEffect, useState } from "preact/hooks";
-import { getToken, hubApi, setToken } from "../shared/api.ts";
 import { Button } from "../shared/ui/index.ts";
 import { t } from "../shared/i18n/index.ts";
 import { classifyGateError, gateMessage, lastHubContact } from "./token-gate.ts";
 
-export function TokenGate({ onReady, rejected }: { onReady: () => void; rejected: string }) {
-  const [token, setVal] = useState(getToken());
+export type TokenGateDeps = {
+  getToken: () => string;
+  setToken: (token: string) => void;
+  verifyToken: () => Promise<unknown>;
+};
+
+export function TokenGate({
+  onReady,
+  rejected,
+  deps,
+}: {
+  onReady: () => void;
+  rejected: string;
+  deps: TokenGateDeps;
+}) {
+  const [token, setVal] = useState(deps.getToken());
   const [error, setError] = useState("");
   // BUG-0054: the automatic check fails after the first paint. Without this,
   // a stored token that the hub rejects leaves a filled field and "Verbinden"
@@ -28,11 +41,11 @@ export function TokenGate({ onReady, rejected }: { onReady: () => void; rejected
     setChecking(true);
     setError("");
     try {
-      setToken(token.trim());
+      deps.setToken(token.trim());
       // BUG-0006 (part 2): health() needs no token, so this used to
       // "verify" an empty or wrong token as valid — the actual API calls
       // would then 401 on the very next screen. adapters() is protected.
-      await hubApi.adapters();
+      await deps.verifyToken();
       onReady();
     } catch (err) {
       setError(gateMessage(classifyGateError(err), err instanceof Error ? err.message : "connection failed", lastHubContact()));

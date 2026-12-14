@@ -3,6 +3,8 @@ import { SecretHoldDialog } from "../features/access/SecretHoldDialog.tsx";
 import { loadFilter } from "../features/session/event-filter.ts";
 import { wirePwaFrame } from "./wire-frame.ts";
 import { TokenGate } from "./TokenGate.tsx";
+import { bootPaint } from "./boot-paint.ts";
+import { useMedia } from "./use-media.ts";
 import { contentHash, warVorwaertsSchritt } from "./workspace/content.ts";
 import { onWorkspaceOpen, openWorkspaceContent } from "./workspace/open-content.ts";
 import { onLayerOpen } from "../shared/layers.ts";
@@ -10,7 +12,6 @@ import { subscribeFreshness } from "../shared/session/freshness.ts";
 import { subscribeRestoreLayout } from "../features/settings/application/layout-restore.ts";
 import { peekView, popEntry, popView } from "../shared/nav-history.ts";
 import { rememberView } from "../shared/nav-history.ts";
-import { initPresentation } from "../features/settings/infrastructure/presets.ts";
 import { TooltipLayer } from "../shared/Tooltip.tsx";
 import { render } from "preact";
 import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
@@ -20,7 +21,14 @@ import { SessionTail } from "../features/session/SessionTail.tsx";
 import { getToken, isAuthError, setToken } from "../shared/api.ts";
 import { hubApi, hostApi, remoteHost } from "../shared/api.ts";
 import { setSelfHostId, type SessionRecord } from "../shared/api.ts";
-import { resyncPush } from "../shared/push.ts";
+import {
+  pushSupport,
+  readPrefs,
+  resyncPush,
+  subscribeThisDevice,
+  unsubscribeThisDevice,
+  writePrefs,
+} from "../shared/push.ts";
 import { CommandBar } from "../features/commands/CommandBar.tsx";
 import { pageHash, parseAppHash, redirectLegacyRunHash } from "./route.ts";
 import { redirectLegacyStatHash, sessionHash, type CodeTarget } from "./route.ts";
@@ -28,36 +36,41 @@ import { type TailTab } from "./route.ts";
 import { AttachmentRouteView } from "../features/attachments/Attachments.tsx";
 import { registerShortcut } from "../shared/shortcuts/registry.ts";
 import { CheatSheet } from "../shared/shortcuts/CheatSheet.tsx";
-import { installShortcutHints } from "../shared/shortcut-hint.ts";
-import { installSoundUnlock } from "../shared/audio.ts";
+import { applyShortcutHints, installShortcutHints, shortcutHintsOn } from "../shared/shortcut-hint.ts";
+import {
+  SOUND_OPTIONS,
+  installSoundUnlock,
+  loadSoundSettings,
+  saveSoundSettings,
+  soundPlayer,
+} from "../shared/audio.ts";
 import { installLinkPolicy } from "../shared/link-policy.ts";
 import { copyIntoShelf } from "../shared/clipboard-copy.ts";
 import { openClipboardShelf } from "../shared/clipboard-shelf.ts";
-import {
-  applyShortcutHints,
-  settingsPushDevicePort,
-  settingsSoundPort,
-  shortcutHintsOn,
-} from "./settings-ports.ts";
 wirePwaFrame({
   copyText: (text) => copyIntoShelf(text, "text"),
   registerShortcut,
   hostApi,
   openClipboardShelf,
-  settingsSound: settingsSoundPort(),
-  settingsPushDevice: settingsPushDevicePort(),
+  settingsSound: {
+    SOUND_OPTIONS,
+    loadSoundSettings,
+    saveSoundSettings,
+    preview: (category, variant) => soundPlayer.preview(category, variant),
+  },
+  settingsPushDevice: {
+    pushSupport,
+    readPrefs,
+    writePrefs,
+    subscribeThisDevice,
+    unsubscribeThisDevice,
+  },
   shortcutHintsOn,
   applyShortcutHints,
 });
 import { classifyGateError, gateMessage, lastHubContact } from "./token-gate.ts";
 import { noteHubContact } from "./token-gate.ts";
-import { applyTheme, getTheme } from "./theme.ts";
-import { t, applyLanguage } from "../shared/i18n/index.ts";
-import { initAppearance } from "./appearance.ts";
-import { applyPinchZoom, pinchZoomAllowed } from "./zoom.ts";
-import { applyCtxMotion, applyScale, ctxMotionOn } from "./ui-scale.ts";
-import { getScale, installScaleShortcuts } from "./ui-scale.ts";
-import { applyDepth3d, depth3dOn } from "./depth3d.ts";
+import { t } from "../shared/i18n/index.ts";
 import { captureShareTarget, storeShareInbox } from "./share-inbox.ts";
 import { NotificationCenter } from "../features/notifications/Notifications.tsx";
 import { TileWorkspace } from "./workspace/TileWorkspace.tsx";
@@ -85,35 +98,12 @@ import type { Page } from "./Dock.tsx";
 import "./styles/index.css";
 import { Button } from "../shared/ui/index.ts";
 import { ClipboardShelf } from "../features/clipboard/ClipboardShelf.tsx";
-// T1.6-2: Theme vor dem ersten Paint (kein Dark-Flash).
-applyTheme(getTheme());
-// EPIC-P61 (ADR-0101): <html lang> folgt der Geräte-Sprache, vor dem ersten Paint.
-applyLanguage();
-// EPIC-P34 T34.4: Akzentfarbe, Schrift und Größe dieses Geräts, ebenfalls vor dem ersten Paint.
-initAppearance();
-initPresentation();
-applyPinchZoom(pinchZoomAllowed());
-// EPIC-P20: UI scale (Ctrl+wheel, Ctrl +/−/0) and the context-bar shimmer, before the first paint.
-applyScale(getScale());
-applyCtxMotion(ctxMotionOn());
-// EPIC-P86 T86.1: Tiefenebene (Fensterflug) — Attribut vor dem ersten Paint, Standard an.
-applyDepth3d(depth3dOn());
-installScaleShortcuts();
-// EPIC-P51 T51.8: Kürzel-Hinweis-Pill bei Klicks auf Elemente mit Shortcut.
-installShortcutHints();
-// EPIC-P65: WebAudio-Wiedergabe — die erste Geste entsperrt den Context (Premortem P65-1).
-installSoundUnlock();
-// EPIC-P85 T85.2/T85.3 (BUG-0290): Link-Policy vor dem ersten Paint.
-installLinkPolicy({
-  ownOrigin: () => window.location.origin,
-  standalone: () => matchMedia("(display-mode: standalone)").matches,
-  oeffneFenster: (url) => window.open(url, "_blank", "noopener"),
-  inAppNavigieren: (hash) => {
-    window.location.hash = hash;
-  },
-  rueckmeldung: (url) => {
-    void copyIntoShelf(url, "text").finally(() => openClipboardShelf());
-  },
+bootPaint({
+  installShortcutHints,
+  installSoundUnlock,
+  installLinkPolicy,
+  copyIntoShelf,
+  openClipboardShelf,
 });
 /** Ab 700 px teilen sich PC und Tablet den Kachel-Arbeitsplatz (dabe85d5) — aber nur
  * bei nutzbarer Höhe: im Handy-Querformat (≤ 520 px, BUG-0053) bleibt das Mobil-Layout
@@ -127,17 +117,6 @@ function defaultSessionRef(ref: TileRef): TileRef {
 function tileRefOf(session: SessionRecord): TileRef {
   const host = remoteHost(session.hostId);
   return defaultSessionRef(host ? { sessionId: session.id, hostId: host } : { sessionId: session.id });
-}
-
-function useMedia(query: string): boolean {
-  const [hit, setHit] = useState(() => matchMedia(query).matches);
-  useEffect(() => {
-    const mq = matchMedia(query);
-    const on = () => setHit(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, [query]);
-  return hit;
 }
 
 function Main() {
@@ -542,7 +521,9 @@ function Main() {
     };
   }, []);
 
-  if (!ready) return <TokenGate onReady={() => void becomeReady()} rejected={gateError} />;
+  if (!ready) {
+    return <TokenGate onReady={() => void becomeReady()} rejected={gateError} deps={{ getToken, setToken, verifyToken: () => hubApi.adapters() }} />;
+  }
 
   // EPIC-P86 T86.7 (Nutzerwunsch 26.11.2026): Kachel-Nummern für die
   // Übersichtskarten — dieselbe Nummer wie .tile-no am Fensterrand, damit
