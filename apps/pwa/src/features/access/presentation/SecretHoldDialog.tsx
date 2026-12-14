@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { SecretHold } from "@ancientvoid/contracts";
-import { t } from "../../shared/i18n/index.ts";
-import { copyIntoShelf } from "../../shared/clipboard-copy.ts";
-import { onSecretHold } from "../../shared/secret-hold.ts";
-import { Button, Modal } from "../../shared/ui/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { Button, Modal } from "../../../shared/ui/index.ts";
+import { accessCopyPath, accessOnSecretHold } from "../application/frame.ts";
 
 /**
  * EPIC-P97 T97.3: the hub held a message with a secret. Nothing was stored; the
@@ -23,7 +22,7 @@ export function SecretHoldDialog() {
 
   useEffect(
     () =>
-      onSecretHold(
+      accessOnSecretHold(
         (next) =>
           new Promise<boolean>((resolve) => {
             // A second hold replaces the first, which counts as "do not send".
@@ -44,7 +43,7 @@ export function SecretHoldDialog() {
         <Button class="ui-modal-cancel" onClick={() => settle(false)}>
           {t("access.held_back")}
         </Button>
-        <Button onClick={() => void copyIntoShelf(held.path, "eintrag").then(setCopied)}>{copied ? t("session.copied") : t("access.copy_path")}</Button>
+        <Button onClick={() => void accessCopyPath(held.path).then(setCopied)}>{copied ? t("session.copied") : t("access.copy_path")}</Button>
         <Button variant="danger" onClick={() => settle(true)}>
           {t("access.held_send")}
         </Button>

@@ -1,5 +1,5 @@
 import { fmtDateTime } from "../shared/i18n/format.ts";
-import { SecretHoldDialog } from "../features/access/SecretHoldDialog.tsx";
+import { SecretHoldDialog } from "../features/access/presentation/SecretHoldDialog.tsx";
 import { loadFilter } from "../features/session/event-filter.ts";
 import { wirePwaFrame } from "./wire-frame.ts";
 import { TokenGate } from "./TokenGate.tsx";
@@ -48,7 +48,7 @@ import { installLinkPolicy } from "../shared/link-policy.ts";
 import { copyIntoShelf } from "../shared/clipboard-copy.ts";
 import { openClipboardShelf } from "../shared/clipboard-shelf.ts";
 wirePwaFrame({
-  copyText: (text) => copyIntoShelf(text, "text"),
+  copyText: (text) => copyIntoShelf(text, "text"), accessCopyPath: (text) => copyIntoShelf(text, "eintrag"),
   registerShortcut,
   hostApi,
   openClipboardShelf,
