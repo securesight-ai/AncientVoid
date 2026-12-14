@@ -507,7 +507,7 @@ export function CreateSession({
           onUseRecommendation={setSkill as (item: SelectedSkill) => void}
           attachments={attachments}
           onAttachmentsChange={setAttachments as (next: AttachmentRecord[]) => void}
-          sourceTarget="new"
+          hostId={host} sourceTarget="new"
           onSubmit={busy || !project || loopBlock ? undefined : () => void submit()}
         />
       </label>

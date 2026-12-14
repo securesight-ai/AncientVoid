@@ -12,6 +12,7 @@ export function ComposerActions(props: {
   disabled?: boolean;
   attachments?: ComposerAttachment[];
   onAttachmentsChange?: (next: ComposerAttachment[]) => void;
+  hostId?: string | null;
   sourceTarget?: string;
   expanded: boolean;
   setExpanded: (v: boolean | ((e: boolean) => boolean)) => void;
@@ -26,6 +27,7 @@ export function ComposerActions(props: {
     disabled,
     attachments,
     onAttachmentsChange,
+    hostId,
     sourceTarget,
     expanded,
     setExpanded,
@@ -46,6 +48,7 @@ export function ComposerActions(props: {
               attachments,
               onChange: onAttachmentsChange,
               ...(disabled !== undefined ? { disabled } : {}),
+              ...(hostId !== undefined ? { hostId } : {}),
             })}
           </span>
         )}

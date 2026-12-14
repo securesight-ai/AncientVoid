@@ -56,7 +56,7 @@ import { HandoverModal } from "../features/session/Handover.tsx";
 import { CardDecision } from "../features/approvals/Approvals.tsx";
 import { loadTail } from "../features/session/tail-cache.ts";
 import { runProgress } from "../features/session/run-progress.ts";
-import { AttachmentPicker } from "../features/attachments/Attachments.tsx";
+import { wireAttachmentsFeature } from "./wire-attachments.ts";
 import { createClipboardFeature } from "../features/clipboard/index.ts";
 import type {
   ClipboardCopyPort,
@@ -167,6 +167,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     paste: { pasteTranscript },
     recognize: { reRecognize, discardReplay },
   });
+  const attachments = wireAttachmentsFeature();
 
   function ComposerShelfButton(props: { open: () => void }) {
     const shelfCount = clipboard.useShelfCount();
@@ -198,10 +199,11 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
       removeSource,
       sourcesBlock: (sources) => sourcesBlock(sources as SourceRef[]),
       renderAttachmentPicker: (props) =>
-        h(AttachmentPicker, {
+        h(attachments.AttachmentPicker, {
           attachments: props.attachments as never,
           onChange: props.onChange as never,
           disabled: props.disabled,
+          hostId: props.hostId,
         }),
       renderShelfButton: () => h(ComposerShelfButton, { open: opts.openClipboardShelf }),
     },
@@ -227,6 +229,10 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
       verlaufAuffrischen: (sessionId, ereignisse) =>
         composer.verlaufAuffrischen(sessionId, ereignisse as never),
       verlaufErweitern: composer.verlaufErweitern,
+    },
+    attachments: {
+      renderChips: (props) => h(attachments.AttachmentChips, props),
+      renderLightbox: (props) => h(attachments.LightboxShell, props),
     },
     ...hub,
   });

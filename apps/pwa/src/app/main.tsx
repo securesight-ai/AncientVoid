@@ -33,7 +33,7 @@ import { CommandBar } from "../features/commands/CommandBar.tsx";
 import { pageHash, parseAppHash, redirectLegacyRunHash } from "./route.ts";
 import { redirectLegacyStatHash, sessionHash, type CodeTarget } from "./route.ts";
 import { type TailTab } from "./route.ts";
-import { AttachmentRouteView } from "../features/attachments/Attachments.tsx";
+import { AttachmentRouteView } from "../features/attachments/presentation/AttachmentRouteView.tsx";
 import { registerShortcut } from "../shared/shortcuts/registry.ts";
 import { CheatSheet } from "../shared/shortcuts/CheatSheet.tsx";
 import { applyShortcutHints, installShortcutHints, shortcutHintsOn } from "../shared/shortcut-hint.ts";

@@ -68,10 +68,6 @@
     "lines": 463
   },
   {
-    "path": "apps/pwa/src/features/attachments/Attachments.tsx",
-    "lines": 376
-  },
-  {
     "path": "apps/pwa/src/features/browser/BrowserLayer.tsx",
     "lines": 306
   },
@@ -153,7 +149,7 @@
   },
   {
     "path": "apps/pwa/src/features/session/EventRow.tsx",
-    "lines": 511
+    "lines": 510
   },
   {
     "path": "apps/pwa/src/features/settings/presentation/ConnectionsSettings.tsx",

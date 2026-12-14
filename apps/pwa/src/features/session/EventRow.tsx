@@ -9,7 +9,7 @@ import { type NormalizedEvent } from "../../shared/ws.ts";
 import { isOffloaded, visibleEventText, withBlobPayload } from "./domain/event-text.ts";
 import { isEmptyThinking, toolIdOf } from "./event-filter.ts";
 import { Markdown, type FileLinkContext } from "../../shared/ui/index.ts";
-import { AttachmentChips, type AttachmentRef } from "../attachments/Attachments.tsx";
+import { sessionAttachments, type SessionAttachmentRef } from "./frame.ts";
 import { SpeakButton } from "../../shared/SpeakButton.tsx";
 import { copyIntoShelf } from "../../shared/clipboard-copy.ts";
 import { pageHash } from "../../app/route.ts";
@@ -396,9 +396,8 @@ function EventRowView({
           {fullText === "loading" ? t("session.long_text_loading") : t("session.text_truncated")}
         </div>
       )}
-      {prompt && Array.isArray((event.payload as { attachments?: unknown }).attachments) && (
-        <AttachmentChips refs={(event.payload as { attachments: AttachmentRef[] }).attachments} hostId={hostId} />
-      )}
+      {prompt && Array.isArray((event.payload as { attachments?: unknown }).attachments) &&
+        sessionAttachments().renderChips({ refs: (event.payload as { attachments: SessionAttachmentRef[] }).attachments, hostId })}
       {typeof errorDetail === "string" && <div class="dim">{errorDetail}</div>}
       {(event.type === "assistant" || prompt) && <CopyButton text={visibleEventText(event)} />}
       {/* EPIC-P75: Antworten am Lauf-Ende sind hörbar — voller sichtbarer Text, am Cap sichtbar gekürzt. */}

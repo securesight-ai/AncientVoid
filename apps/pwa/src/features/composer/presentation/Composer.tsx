@@ -25,6 +25,7 @@ export function Composer({
   onUseRecommendation,
   attachments,
   onAttachmentsChange,
+  hostId,
   sourceTarget,
   fieldId,
   onSubmit,
@@ -44,6 +45,7 @@ export function Composer({
   onUseRecommendation?: (item: { kind: "skill" | "agent"; name: string }) => void;
   attachments?: ComposerAttachment[];
   onAttachmentsChange?: (next: ComposerAttachment[]) => void;
+  hostId?: string | null;
   sourceTarget?: string;
   fieldId?: ComposerFieldId;
   onSubmit?: () => void;
@@ -85,6 +87,7 @@ export function Composer({
       extraActions={extraActions}
       attachments={attachments}
       onAttachmentsChange={onAttachmentsChange}
+      hostId={hostId}
       sourceTarget={sourceTarget}
       fieldId={fieldId}
       onSubmit={onSubmit}
