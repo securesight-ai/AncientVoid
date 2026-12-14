@@ -1,4 +1,6 @@
-import { parseContent, type WorkspaceContent } from "./content.ts";
+import { parseContent, type TileRef } from "./content.ts";
+
+export type { TileRef };
 /**
  * EPIC-P18 T18.2: the tile workspace as plain data — which layout, which
  * session in which tile, which tile has focus. Rendering and keys live in
@@ -13,12 +15,6 @@ import { parseContent, type WorkspaceContent } from "./content.ts";
 export const LAYOUTS = ["1", "2v", "3v", "2h", "1+2", "2x2"] as const;
 export type Layout = (typeof LAYOUTS)[number];
 
-export interface TileRef {
-  /** Empty for global pages and project files; content identifies those cards. */
-  sessionId: string;
-  content?: WorkspaceContent;
-  hostId?: string;
-}
 
 export interface Workspace {
   layout: Layout;

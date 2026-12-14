@@ -14,6 +14,13 @@ export type WorkspaceContent =
   | { kind: "devices" };
 
 /** Stored UI preferences are untrusted; unknown targets never turn into blank cards. */
+export interface TileRef {
+  /** Empty for global pages and project files; content identifies those cards. */
+  sessionId: string;
+  content?: WorkspaceContent;
+  hostId?: string;
+}
+
 export function parseContent(raw: unknown): WorkspaceContent | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const c = raw as Record<string, unknown>;
@@ -33,7 +40,7 @@ export function parseContent(raw: unknown): WorkspaceContent | undefined {
 }
 
 /** Only routes that can reconstruct this exact view are written to the address bar. */
-export function contentHash(ref: import("./tiles.ts").TileRef | null | undefined): string {
+export function contentHash(ref: TileRef | null | undefined): string {
   if (!ref) return "#/";
   const content = ref.content;
   if (content?.kind === "page") return content.hash ?? pageHash(content.page);
@@ -61,8 +68,8 @@ export function contentHash(ref: import("./tiles.ts").TileRef | null | undefined
 export function warVorwaertsSchritt(
   kachelnVorher: number,
   kachelnNachher: number,
-  ziel: import("./tiles.ts").TileRef | null | undefined,
-  offen: (import("./tiles.ts").TileRef | null | undefined)[],
+  ziel: TileRef | null | undefined,
+  offen: (TileRef | null | undefined)[],
 ): boolean {
   if (kachelnNachher < kachelnVorher) return false; // Kachel geschlossen
   const hash = contentHash(ziel);
