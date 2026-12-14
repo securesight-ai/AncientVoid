@@ -4,7 +4,7 @@
  */
 import { h } from "preact";
 import { wireAutomationsFrame } from "../features/automations/frame.ts";
-import { wireDevicesFrame } from "../features/devices/frame.ts";
+import { wireDevicesFeature } from "./wire-devices.ts";
 import { wireFilesFrame } from "../features/files/frame.ts";
 import { wireNewSessionFrame } from "../features/new-session/frame.ts";
 import { wireBrowserFeature } from "./wire-browser.ts";
@@ -309,11 +309,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
   });
-  wireDevicesFrame({
-    openPopout: popout,
-    getHubStatus: hub.getHubStatus,
-    subscribeHubStatus: hub.subscribeHubStatus,
-  });
+  wireDevicesFeature({ openPopout: popout, getHubStatus: hub.getHubStatus });
   wireNyxFeature({
     registerShortcut: opts.registerShortcut,
     sessionHash,
