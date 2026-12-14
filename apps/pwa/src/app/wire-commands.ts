@@ -20,7 +20,7 @@ import {
   subscribeStatusNotes,
 } from "../features/session/StatusNote.tsx";
 import { remoteHost } from "../shared/session/host.ts";
-import { preselectProject } from "../features/new-session/prefill.ts";
+import { preselectProject } from "../features/new-session/infrastructure/prefill.ts";
 import { pageHash, sessionHash, type ListPage } from "./route.ts";
 
 const http = createCommandsHttpClient();

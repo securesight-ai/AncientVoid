@@ -1,6 +1,6 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { WorkspacePreview } from "../../shared/api.ts";
+import type { WorkspacePreview } from "../application/ports.ts";
 
 export type WorkplaceMode = "worktree" | "direct";
 

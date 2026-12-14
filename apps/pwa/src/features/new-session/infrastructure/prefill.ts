@@ -1,14 +1,14 @@
 /** Prefill des Neusitzungsformulars von außerhalb (EPIC-P43 T43.6, Issue #171):
  * die Suche springt mit einem Projekt hierher, der Zugangshinweis knopft den
  * Anleitungsauftrag dazu. Das Formular liest beides beim Mount einmal. */
-import type { LoopSpec } from "@ancientvoid/contracts";
+import type { NewSessionDraftPort, NewSessionLast } from "../application/ports.ts";
 
-export const LAST_KEY = "ancientvoid.newSession.last";
-export const PROMPT_KEY = "ancientvoid.newSession.prompt";
+const LAST_KEY = "ancientvoid.newSession.last";
+const PROMPT_KEY = "ancientvoid.newSession.prompt";
 
-export function readLast(): { host?: string | null; adapter?: string; project?: string; loop?: LoopSpec | null } {
+function readLast(): NewSessionLast {
   try {
-    return (JSON.parse(localStorage.getItem(LAST_KEY) ?? "{}") ?? {}) as { host?: string | null; adapter?: string; project?: string; loop?: LoopSpec | null };
+    return (JSON.parse(localStorage.getItem(LAST_KEY) ?? "{}") ?? {}) as NewSessionLast;
   } catch {
     return {};
   }
@@ -31,4 +31,17 @@ export function preselectPrompt(prompt: string): void {
   } catch {
     /* Speicher gesperrt/voll: wie beim Share-Inbox — Best-Effort, nie ein Crash. */
   }
+}
+
+/** Merkung und ungesendeter Auftrag des Formulars (T8.4). */
+export function createNewSessionDrafts(): NewSessionDraftPort {
+  return {
+    readLast,
+    writeLast: (last) => localStorage.setItem(LAST_KEY, JSON.stringify(last)),
+    readPrompt: () => localStorage.getItem(PROMPT_KEY) ?? "",
+    writePrompt: (prompt) => {
+      if (prompt) localStorage.setItem(PROMPT_KEY, prompt);
+      else localStorage.removeItem(PROMPT_KEY);
+    },
+  };
 }

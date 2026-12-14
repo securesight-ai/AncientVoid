@@ -2,6 +2,7 @@
 export {
   
   remoteHost,
+  hostApi,
   getToken,
   newInputId,
   steerRejectText,

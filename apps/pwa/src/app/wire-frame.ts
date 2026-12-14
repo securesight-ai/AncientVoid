@@ -5,11 +5,12 @@
 import { h } from "preact";
 import { wireAutomationsFeature } from "./wire-automations.ts";
 import { wireMediaFeature } from "./wire-media.ts";
+import { wireMockupsFeature } from "./wire-mockups.ts";
 import { wireDevicesFeature } from "./wire-devices.ts";
 import { wireSearchFeature } from "./wire-search.ts";
 import { wireNotificationsFeature } from "./wire-notifications.ts";
 import { wireFilesFrame } from "../features/files/frame.ts";
-import { wireNewSessionFrame } from "../features/new-session/frame.ts";
+import { wireNewSessionFeature } from "./wire-new-session.ts";
 import { wireBrowserFeature } from "./wire-browser.ts";
 import { wireApprovalsFeature } from "./wire-approvals.ts";
 import { wireCodeFeature } from "./wire-code.ts";
@@ -330,8 +331,9 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     requestCodeSearch,
   });
   wireMediaFeature();
+  wireMockupsFeature();
   wireAutomationsFeature({ getHubStatus: hub.getHubStatus, subscribeHubStatus: hub.subscribeHubStatus });
-  wireNewSessionFrame({
+  wireNewSessionFeature({
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
     composer: {

@@ -2,7 +2,7 @@
 // Zugangshinweis additionally den Anleitungsauftrag — beides liest das
 // Formular beim Mount. Ohne prefill.ts ist diese Datei rot.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { preselectProject, preselectPrompt } from "../../../src/features/new-session/prefill.ts";
+import { preselectProject, preselectPrompt } from "../../../src/features/new-session/infrastructure/prefill.ts";
 
 function fakeStorage() {
   const store = new Map<string, string>();
