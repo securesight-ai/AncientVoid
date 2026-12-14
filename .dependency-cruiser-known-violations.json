@@ -1456,63 +1456,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/discovery/Discovery.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/discovery/Discovery.tsx",
-    "to": "apps/pwa/src/shared/clipboard-copy.ts",
-    "unresolvedTo": "../../shared/clipboard-copy.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/discovery/groups.ts",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/discovery/groups.ts",
-    "to": "apps/pwa/src/shared/project-name.ts",
-    "unresolvedTo": "../../shared/project-name.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/files/DiagnosticsPanel.tsx",
     "to": "apps/pwa/src/shared/api.ts",
     "unresolvedTo": "../../shared/api.ts",

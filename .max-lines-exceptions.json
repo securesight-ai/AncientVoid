@@ -80,10 +80,6 @@
     "lines": 467
   },
   {
-    "path": "apps/pwa/src/features/discovery/Discovery.tsx",
-    "lines": 322
-  },
-  {
     "path": "apps/pwa/src/features/files/FilesSidebar.tsx",
     "lines": 331
   },
