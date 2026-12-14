@@ -28,12 +28,16 @@ export {
   sourcesOf,
   consumeSources,
   subscribeSourceJump,
+  subscribeSources,
   useSources,
   jumpToSource,
   removeSource,
   type SourceRef,
 } from "../../shared/sources.ts";
 export {
+  commandContext,
+  currentField,
+  field,
   getHere,
   registerField,
   setHere,

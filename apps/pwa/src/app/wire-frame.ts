@@ -4,12 +4,12 @@
  */
 import { h } from "preact";
 import { wireAutomationsFrame } from "../features/automations/frame.ts";
-import { wireCommandsFrame } from "../features/commands/frame.ts";
 import { wireDevicesFrame } from "../features/devices/frame.ts";
 import { wireFilesFrame } from "../features/files/frame.ts";
 import { wireNewSessionFrame } from "../features/new-session/frame.ts";
 import { wireBrowserFeature } from "./wire-browser.ts";
 import { wireCodeFeature } from "./wire-code.ts";
+import { wireCommandsFeature } from "./wire-commands.ts";
 import { wireNyxFeature } from "./wire-nyx.ts";
 import { wireSessionFrame } from "../features/session/frame.ts";
 import type {
@@ -309,7 +309,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     openPopout: popout,
     DetachButton: (props) => Detach(props),
   });
-  wireCommandsFrame({
+  wireCommandsFeature({
     openContent,
     setOverviewFilter: requestOverviewFilter,
     requestCodeSearch,
