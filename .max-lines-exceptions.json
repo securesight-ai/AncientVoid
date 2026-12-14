@@ -140,10 +140,6 @@
     "lines": 472
   },
   {
-    "path": "apps/pwa/src/features/pentest/PentestPage.tsx",
-    "lines": 327
-  },
-  {
     "path": "apps/pwa/src/features/search/Search.tsx",
     "lines": 518
   },

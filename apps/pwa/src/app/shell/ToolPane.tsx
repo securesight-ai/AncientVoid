@@ -19,7 +19,7 @@ import { FabricPane } from "../../features/fabric/presentation/FabricPane.tsx";
 import { AutomationsPane } from "../../features/automations/AutomationsPane.tsx";
 import { TerminalPage } from "../../features/terminal/TerminalPage.tsx";
 import { ReleaseNotesPage } from "../../features/release-notes/presentation/ReleaseNotesPage.tsx";
-import { PentestPage } from "../../features/pentest/PentestPage.tsx";
+import { PentestPage } from "../../features/pentest/presentation/PentestPage.tsx";
 import { MockupsPage } from "../../features/mockups/MockupsPage.tsx";
 import { useHubStatus } from "./hub-status.ts";
 
