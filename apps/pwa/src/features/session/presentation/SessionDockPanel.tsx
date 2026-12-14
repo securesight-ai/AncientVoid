@@ -7,10 +7,10 @@ import { sessionHash } from "../application/frame.ts";
 import { HandoverBar } from "./Handover.tsx";
 
 import { Composer } from "../application/composer-facade.ts";
-import { SessionConfigure } from "../SessionConfigure.tsx";
-import { QueueList } from "../QueueList.tsx";
+import { SessionConfigure } from "./SessionConfigure.tsx";
+import { QueueList } from "./QueueList.tsx";
 import { QuickConfirm } from "./QuickConfirm.tsx";
-import { SessionApprovals } from "../SessionApprovals.tsx";
+import { SessionApprovals } from "./SessionApprovals.tsx";
 import { Button, Chip } from "../../../shared/ui/index.ts";
 import { FILTERS } from "../domain/event-filter.ts";
 import { BoltGlyph, WaitGlyph } from "./DeliveryGlyphs.tsx";

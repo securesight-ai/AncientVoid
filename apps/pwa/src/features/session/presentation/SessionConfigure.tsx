@@ -1,7 +1,7 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { HarnessFeatures, SessionRecord } from "../../shared/api.ts";
-import type { SessionAwareApi } from "./application/ports.ts";
+import type { HarnessFeatures, SessionRecord } from "../session-deps.ts";
+import type { SessionAwareApi } from "../application/ports.ts";
 
 /** ADR-0033: Namen, wie die Oberfläche sie zeigt; unbekannte Modi erscheinen unverändert. */
 const MODE_LABEL: Record<string, string> = {

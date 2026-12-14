@@ -5,7 +5,7 @@ import {
   projectName,
 } from "../session-deps.ts";
 import { ConfirmDialog, Modal } from "../../../shared/ui/index.ts";
-import { MainSyncModal } from "../MainSyncModal.tsx";
+import { MainSyncModal } from "./MainSyncModal.tsx";
 import { useViewModel } from "./use-view-model.ts";
 
 export function SessionDialogs() {

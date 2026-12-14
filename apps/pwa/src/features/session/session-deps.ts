@@ -20,6 +20,8 @@ export {
   type AdapterInfo,
   type FleetHost,
   type PcState,
+  type QueuedPrompt,
+  type MainSyncApplyDto,
 } from "../../shared/api.ts";
 ;
 export {
