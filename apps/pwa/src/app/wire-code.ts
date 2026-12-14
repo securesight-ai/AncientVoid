@@ -3,7 +3,7 @@
  */
 import { createCodeFeature } from "../features/code/index.ts";
 import { createCodeHttpClient } from "../features/code/infrastructure/api.ts";
-import { registerField, touchField } from "../features/session/session-deps.ts";
+import { registerField, touchField } from "./command-context.ts";
 import { codeHash, sessionHash } from "./route.ts";
 
 const http = createCodeHttpClient();

@@ -1,4 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "preact/hooks";
 import { createLongPress, placeTip, tipText } from "./tooltip-logic.ts";
 
 /** Alles, was sich anklicken lässt. Ein ausdrückliches `data-tip` macht auch andere Elemente zum Ziel. */

@@ -18,7 +18,7 @@ function fetchStatus(): Promise<TtsStatus> {
   return api<{ available: boolean; engine?: string; language?: "de" | "en"; reason?: string }>("/api/tts").catch(() => ({ available: false, reason: "Hub nicht erreichbar" }));
 }
 
-function ttsStatus(): Promise<TtsStatus> {
+export function ttsStatus(): Promise<TtsStatus> {
   status ??= fetchStatus();
   return status;
 }
@@ -86,7 +86,7 @@ async function ttsSpeak(text: string): Promise<Blob> {
   return res.blob();
 }
 
-function createTtsPlayer(deps: { speak: (text: string) => Promise<Blob>; makeAudio: (url: string) => TtsAudioSource } = { speak: ttsSpeak, makeAudio: (url) => new Audio(url) as unknown as TtsAudioSource }): TtsPlayer {
+export function createTtsPlayer(deps: { speak: (text: string) => Promise<Blob>; makeAudio: (url: string) => TtsAudioSource } = { speak: ttsSpeak, makeAudio: (url) => new Audio(url) as unknown as TtsAudioSource }): TtsPlayer {
   const cache = new Map<string, string>();
   let current: { source: TtsAudioSource; url: string; end: (how: "finished" | "stopped") => void } | null = null;
 

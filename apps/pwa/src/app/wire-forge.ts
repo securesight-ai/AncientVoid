@@ -3,7 +3,7 @@
  */
 import { createForgeFeature } from "../features/forge/index.ts";
 import { createForgeHttpClient } from "../features/forge/infrastructure/api.ts";
-import { addSource } from "../features/session/session-deps.ts";
+import { addSource } from "./sources.ts";
 import { sessionHash } from "./route.ts";
 
 const http = createForgeHttpClient();

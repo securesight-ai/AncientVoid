@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { ClientReportBody } from "@ancientvoid/contracts";
 
-import { orientationReportBody, type ReportHow } from "../../src/shared/device-report.ts";
-import type { DeviceStatus } from "../../src/shared/device-status.ts";
+import { orientationReportBody, type ReportHow } from "../../src/features/settings/infrastructure/device-report.ts";
+import type { DeviceStatus } from "../../src/features/settings/infrastructure/device-status.ts";
 
 /** BUG-0186: der Selbstbericht muss dem Vertrag standhalten, sonst lehnt der Hub ihn ab. */
 describe("Geräte-Selbstbericht (BUG-0186)", () => {

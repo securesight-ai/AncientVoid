@@ -16,7 +16,7 @@ import { publishHubStatus } from "../shell/hub-status.ts";
 import { App } from "../App.tsx";
 import { HEARTBEAT_MS, SESSION_VIEW_KINDS, VIEW_LABEL, VIEW_TAB, type SessionViewKind, type WindowTarget } from "./protocol.ts";
 import { rememberWindowGeometry, onWindowMessage, openPopout, postWindowMessage, startWindowHub } from "./windows.ts";
-import { projectName } from "../../shared/project-name.ts";
+import { projectName } from "../project-name.ts";
 import { Button } from "../../shared/ui/index.ts";
 
 type ViewTarget = Extract<WindowTarget, { kind: SessionViewKind }>;

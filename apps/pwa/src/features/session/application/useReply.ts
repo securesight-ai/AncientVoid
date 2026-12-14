@@ -1,17 +1,5 @@
-import {
-  t,
-  newInputId,
-  steerRejectText,
-  takeHandOver,
-  sourcesBlock,
-  sourcesOf,
-  consumeSources,
-  remoteHost,
-  type AttachmentRecord,
-  type HarnessFeatures,
-  type SessionRecord,
-  type SourceRef,
-} from "../session-deps.ts";
+import { t, newInputId, steerRejectText, takeHandOver, remoteHost, type AttachmentRecord, type HarnessFeatures, type SessionRecord } from "../session-deps.ts";
+import { sourcesBlock, sourcesOf, consumeSources, type SourceRef } from "./shell-kit.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import { useDraft } from "./draft.ts";

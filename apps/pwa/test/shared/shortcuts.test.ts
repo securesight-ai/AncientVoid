@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATALOG, matchesCombo, normalizeKey, type ShortcutInfo } from "../../src/shared/shortcuts/registry.ts";
+import { CATALOG, matchesCombo, normalizeKey, type ShortcutInfo } from "../../src/app/shortcut-registry.ts";
 
 /** EPIC-P51 T51.5: Fail loud bei Kürzel-Konflikten — der Katalog ist die eine Wahrheit. */
 describe("Shortcut-Registry Katalog (P51)", () => {

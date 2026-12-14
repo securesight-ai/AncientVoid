@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PAGE_SLUG } from "../src/app/route.ts";
-import type { LayerKind } from "../src/shared/layers.ts";
+import type { LayerKind } from "../src/app/layers.ts";
 
 // EPIC-P62 T62.1: LayerKind-ausführlich — kompiliert nicht mehr, wenn der
 // Union-Typ wächst und diese Liste den neuen Kind vergisst.

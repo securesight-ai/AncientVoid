@@ -1,7 +1,5 @@
-import {
-  copyIntoShelf,
-  type HarnessFeatures,
-} from "../session-deps.ts";
+import { type HarnessFeatures } from "../session-deps.ts";
+import { copyIntoShelf } from "./shell-kit.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { RefObject } from "preact";
 import type { SessionAwareApi } from "./ports.ts";

@@ -19,7 +19,7 @@ const DISPLAY_MODE: Record<DeviceStatus["displayMode"], "standalone" | "browser"
 };
 
 /** Der korperbegrenzte Bericht aus gesammeltem Stand + Ausrichter-Ergebnis. */
-function orientationReportBody(status: DeviceStatus, how: ReportHow, detail: string) {
+export function orientationReportBody(status: DeviceStatus, how: ReportHow, detail: string) {
   const win = typeof window !== "undefined" ? window : undefined;
   const nav = typeof navigator !== "undefined" ? navigator : undefined;
   return {

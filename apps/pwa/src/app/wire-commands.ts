@@ -4,16 +4,9 @@
  */
 import { createCommandsFeature } from "../features/commands/index.ts";
 import { createCommandsHttpClient } from "../features/commands/infrastructure/api.ts";
-import {
-  commandContext,
-  currentField,
-  field,
-  getHere,
-  jumpToSource,
-  registerShortcut,
-  sourcesOf,
-  subscribeSources,
-} from "../features/session/session-deps.ts";
+import { commandContext, currentField, field, getHere } from "./command-context.ts";
+import { jumpToSource, sourcesOf, subscribeSources } from "./sources.ts";
+import { registerShortcut } from "./shortcut-registry.ts";
 import {
   readStatusNote,
   requestOpenStatusNote,

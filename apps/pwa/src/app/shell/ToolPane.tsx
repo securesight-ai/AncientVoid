@@ -3,7 +3,7 @@ import { statisticsFeature } from "../wire-statistics.ts";
 import { ApprovalQueuePane } from "../../features/approvals/presentation/ApprovalQueuePane.tsx";
 import { useEffect, useLayoutEffect } from "preact/hooks";
 import type { ListPage } from "../route.ts";
-import { registerShortcut, comboLabel, ariaCombo } from "../../shared/shortcuts/registry.ts";
+import { registerShortcut, comboLabel, ariaCombo } from "../shortcut-registry.ts";
 import { DesktopPage } from "../../features/desktop/presentation/DesktopPage.tsx";
 import { MediaPage } from "../../features/media/presentation/MediaPage.tsx";
 import { MediaAnalysePage } from "../../features/media/presentation/MediaAnalysePage.tsx";

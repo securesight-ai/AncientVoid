@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deviceStatusLines, gatherDeviceStatus, manifestCaches } from "../../src/shared/device-status.ts";
+import { deviceStatusLines, gatherDeviceStatus, manifestCaches } from "../../src/features/settings/infrastructure/device-status.ts";
 
 /** Der Cache-Stub: eine Fassade mit Caches, die Einträge mit URLs halten. */
 function store(entries: Record<string, string[]>) {

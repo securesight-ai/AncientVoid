@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
-import { copyIntoShelf } from "../session-deps.ts";
+import { copyIntoShelf } from "../application/shell-kit.ts";
 
 /** T8.4: take an answer along — one tap, no selecting on a phone. */
 export function CopyButton({ text }: { text: string }) {

@@ -199,3 +199,30 @@ export interface ReviewOutboxEntry {
   status?: ReviewNoteStatus;
   queuedAt: string;
 }
+
+/** Ein Quellen-Chip für den Composer (Form wie in `app/sources.ts`). */
+export interface SourceRef {
+  id: string;
+  kind: "code" | "review" | "test" | "forge";
+  label: string;
+  excerpt: string | null;
+  hash: string | null;
+  view?: "forge";
+}
+
+type FieldId = "reply" | "new_prompt" | "session_title" | "code_query" | "session_filter";
+
+export interface SessionShellKit {
+  addSource: (target: string, ref: SourceRef) => SourceRef[];
+  sourcesOf: (target: string) => SourceRef[];
+  sourcesBlock: (sources: SourceRef[]) => string;
+  consumeSources: (target: string, submitted: SourceRef[]) => void;
+  subscribeSourceJump: (fn: () => void) => () => void;
+  getHere: () => { sessionId: string | null; sessionRevision: number | null };
+  setHere: (next: { page?: "session" | "dashboard"; hostId?: string | null; sessionId?: string | null; sessionRevision?: number | null }) => void;
+  registerField: (id: FieldId, handle: { get: () => string; set: (text: string) => void }) => () => void;
+  touchField: (id: FieldId) => void;
+  registerShortcut: (id: string, handler: (event: KeyboardEvent) => void) => () => void;
+  openLayer: (kind: "files" | "browser" | "devices") => void;
+  copyIntoShelf: (text: string, origin: "eintrag" | "befehl" | "kennung" | "text" | "diktat" | "markierung" | "andere-app") => Promise<boolean>;
+}
