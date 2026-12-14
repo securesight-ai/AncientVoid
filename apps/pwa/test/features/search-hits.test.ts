@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { HubSearchStatus, SessionTextHit } from "@ancientvoid/contracts";
-import { DEFAULT_ROLES, ROLE_KEYS, ROLE_ORDER, groupHits, hiddenFacetRoles, hubStatusLine, roleLabel, splitSnippet, toggleRole } from "../../src/features/search/session-hits.tsx";
+import { DEFAULT_ROLES, ROLE_KEYS, ROLE_ORDER, groupHits, hiddenFacetRoles, hubStatusLine, splitSnippet, toggleRole } from "../../src/features/search/domain/hits.ts";
+import { roleLabel } from "../../src/features/search/application/labels.ts";
 import { projectName } from "../../src/shared/project-name.ts";
 
 /**

@@ -84,6 +84,16 @@ export type SessionCodeKit = {
   }) => ComponentChildren;
 };
 
+/** T112.89: Suche ohne Feature→search-Import. */
+export type SessionSearchKit = {
+  SearchPane: (props: {
+    project: string;
+    sessionId: string;
+    hostId: string | null;
+    onJumpToSeq?: (seq: number) => void;
+  }) => ComponentChildren;
+};
+
 /** T112.82: Forge-Panel ohne Feature→forge-Import. */
 export type SessionForgeKit = {
   ForgePanel: (props: {
@@ -130,6 +140,7 @@ export type SessionFrame = {
   code: SessionCodeKit;
   /** T112.82: Forge ohne Feature→forge-Import. */
   forge: SessionForgeKit;
+  search: SessionSearchKit;
   /** T112.83: Freigaben ohne Feature→approvals-Import. */
   approvals: SessionApprovalsKit;
 };
@@ -230,6 +241,9 @@ export function sessionCode(): SessionCodeKit {
   return requireFrame().code;
 }
 
+export function sessionSearch(): SessionSearchKit {
+  return requireFrame().search;
+}
 export function sessionForge(): SessionForgeKit {
   return requireFrame().forge;
 }

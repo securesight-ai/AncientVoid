@@ -200,12 +200,6 @@ function searchQuery(input: SearchInput): string {
   return p.toString();
 }
 
-export interface ProjectFile {
-  path: string;
-  content: string;
-  lineCount: number;
-}
-
 /** Ein Dokument der Übersicht — Pfad, erste Überschrift, Größe. */
 export interface ProjectDoc {
   path: string;
@@ -1037,12 +1031,6 @@ forgeOperations: (id: string) =>
   searchStatus: (project: string) => api<SearchStatus>(P(`/api/search/status?project=${encodeURIComponent(project)}`)),
 search: (project: string, q: string) =>
     api<SearchResponse>(P(`/api/search?project=${encodeURIComponent(project)}&q=${encodeURIComponent(q)}`)),
-searchFile: (project: string, path: string) =>
-    api<ProjectFile>(P(`/api/search/file?project=${encodeURIComponent(project)}&path=${encodeURIComponent(path)}`)),
-searchDocs: (project: string) => api<{ docs: ProjectDoc[] }>(P(`/api/search/docs?project=${encodeURIComponent(project)}`)),
-/** Suche (Nachschärfe 2026-11-22): ein Feld, beide Körper — die Sessiontexte
-   * (Fragen, Antworten, Denk- und Werkzeugspuren) plus die Projekt-Doku. */
-  searchAll: (input: SearchInput) => api<UnifiedSearchResponse>(P(`/api/search/all?${searchQuery(input)}`)),
 /** Nur die Sitzungstexte — für Scope-Umschalten ohne die Doku erneut zu befragen. */
   searchTranscript: (input: SearchInput) => api<SessionTextSearchResponse>(P(`/api/search/transcript?${searchQuery(input)}`)),
 /** T2.4/T2.6: the approval queue. 501 (approvals not configured on this

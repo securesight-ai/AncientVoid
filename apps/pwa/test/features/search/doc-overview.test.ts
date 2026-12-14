@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dirLabel, groupDocs, snippetAnchor } from "../../../src/features/search/Search.tsx";
+import { dirLabel, groupDocs, snippetAnchor } from "../../../src/features/search/domain/docs.ts";
 import type { ProjectDoc } from "../../../src/shared/api.ts";
 
 const doc = (path: string, title: string | null = null): ProjectDoc => ({ path, title, bytes: 100 });

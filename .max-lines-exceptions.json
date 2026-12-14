@@ -96,10 +96,6 @@
     "lines": 528
   },
   {
-    "path": "apps/pwa/src/features/search/Search.tsx",
-    "lines": 518
-  },
-  {
     "path": "apps/pwa/src/features/session/DiffPane.tsx",
     "lines": 305
   },
@@ -141,7 +137,7 @@
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1368
+    "lines": 1356
   },
   {
     "path": "packages/adapters/acp/src/index.ts",
