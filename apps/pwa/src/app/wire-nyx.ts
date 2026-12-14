@@ -2,7 +2,7 @@
  * P112 T112.77 — Nyx-Verdrahtung aus wire-frame ausgegliedert (max-lines).
  */
 import { h, type ComponentChildren } from "preact";
-import { CardDecision, QuestionForm } from "../features/approvals/Approvals.tsx";
+import type { ApprovalsFeature } from "../features/approvals/index.ts";
 import { createNyxFeature } from "../features/nyx/index.ts";
 import { createNyxHttpClient } from "../features/nyx/infrastructure/api.ts";
 import type { NyxDetachProps, PopoutResult, PopoutTarget } from "../features/nyx/application/ports.ts";
@@ -14,7 +14,9 @@ export function wireNyxFeature(opts: {
   sessionHash: (sessionId: string, hostId?: string | null) => string;
   openPopout: (target: PopoutTarget) => Promise<PopoutResult>;
   DetachButton: (props: NyxDetachProps) => ComponentChildren;
+  approvals: ApprovalsFeature;
 }): void {
+  const { CardDecision, QuestionForm } = opts.approvals;
   createNyxFeature({
     api: createNyxHttpClient(),
     shell: {
