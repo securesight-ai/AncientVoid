@@ -1,6 +1,6 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { Button } from "../../shared/ui/index.ts";
+import { Button } from "../../../shared/ui/index.ts";
 
 /** AI-P6-2: the invite as a QR code (black on white — scanners need contrast). */
 export function InviteQr({ text }: { text: string }) {

@@ -296,20 +296,6 @@
   {
     "type": "dependency",
     "from": "apps/pwa/src/features/settings/presentation/SettingsPage.tsx",
-    "to": "apps/pwa/src/features/fleet/Fleet.tsx",
-    "unresolvedTo": "../../fleet/Fleet.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/settings/presentation/SettingsPage.tsx",
     "to": "apps/pwa/src/features/knowledge/KnowledgeSettings.tsx",
     "unresolvedTo": "../../knowledge/KnowledgeSettings.tsx",
     "dependencyTypes": [
@@ -2337,20 +2323,6 @@
     "dependencyTypes": [
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/fleet/Fleet.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
       "import"
     ],
     "rule": {

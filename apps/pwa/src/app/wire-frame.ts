@@ -27,6 +27,8 @@ import { setStatisticsEvaluationTab } from "../features/statistics/StatisticsPag
 import { createReleaseNotesFeature } from "../features/release-notes/index.ts";
 import { createReleaseNotesHttpClient } from "../features/release-notes/infrastructure/api.ts";
 import { Markdown } from "../shared/ui/index.ts";
+import { createFleetFeature } from "../features/fleet/index.ts";
+import { createFleetHttpClient } from "../features/fleet/infrastructure/api.ts";
 import { createTeamFeature } from "../features/team/index.ts";
 import { createTeamHttpClient } from "../features/team/infrastructure/api.ts";
 import { createDesktopFeature } from "../features/desktop/index.ts";
@@ -240,6 +242,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     api: createReleaseNotesHttpClient(),
     renderMarkdown: (props) => h(Markdown, props),
   });
+  createFleetFeature({ api: createFleetHttpClient() });
   createTeamFeature({ api: createTeamHttpClient() });
   createDesktopFeature({ api: createDesktopHttpClient() });
   const vcs = createVcsFeature({

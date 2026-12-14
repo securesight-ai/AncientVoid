@@ -1,7 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { AccessSettings } from "../../access/AccessSettings.tsx";
 import { SidebarSettings } from "./SidebarSettings.tsx";
-import { FleetSettings } from "../../fleet/Fleet.tsx";
 import { KnowledgeSettings } from "../../knowledge/KnowledgeSettings.tsx";
 import { PresetSettings } from "./PresetSettings.tsx";
 import { AppearanceSettings } from "./AppearanceSettings.tsx";
@@ -26,10 +25,13 @@ import { VoiceSettings } from "./VoiceSettings.tsx";
  */
 export function SettingsPage({
   onSwitchToken,
+  fleet,
   teamPairing,
   pcDesktop,
 }: {
   onSwitchToken: () => void;
+  /** Fleet aus app/ injiziert (kein Feature→Feature-Import, T112.73). */
+  fleet: ComponentChildren;
   /** Team-Kopplung aus app/ injiziert (kein Feature→Feature-Import). */
   teamPairing: ComponentChildren;
   /** Desktop-UI aus app/ injiziert (kein Feature→Feature-Import, T112.64). */
@@ -51,7 +53,7 @@ export function SettingsPage({
         <div class="settings-col">
           <AccessSettings />
           <DevicesSettings desktop={pcDesktop} />
-          <FleetSettings />
+          {fleet}
           {teamPairing}
           <ConnectionsSettings />
           <KnowledgeSettings />

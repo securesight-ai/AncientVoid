@@ -435,8 +435,8 @@ interface FleetOverview {
   sessions: SessionRecord[];
 }
 
-/** ADR-0017 — a paired hub (never with its token). */
-export interface FleetPeer {
+/** ADR-0017 — a paired hub (never with its token). Feature-Typ: fleet/application/ports. */
+interface FleetPeer {
   hostId: string;
   url: string;
   protocolVersion: number;

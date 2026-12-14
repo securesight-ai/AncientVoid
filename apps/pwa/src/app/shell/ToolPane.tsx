@@ -8,6 +8,7 @@ import { DesktopPage } from "../../features/desktop/presentation/DesktopPage.tsx
 import { MediaPage } from "../../features/media/MediaPage.tsx";
 import { MediaAnalysePage } from "../../features/media/MediaAnalysePage.tsx";
 import { SettingsPage } from "../../features/settings/SettingsPage.tsx";
+import { FleetSettings } from "../../features/fleet/presentation/FleetSettings.tsx";
 import { TeamPairingSettings } from "../../features/team/presentation/TeamPairingSettings.tsx";
 import { StatusPage } from "../../features/status/presentation/StatusPage.tsx";
 import { VaultTabs } from "../../features/vault/presentation/VaultTabs.tsx";
@@ -113,6 +114,7 @@ export function ToolPane({
         {page === "settings" && (
           <SettingsPage
             onSwitchToken={onSwitchToken}
+            fleet={<FleetSettings />}
             teamPairing={<TeamPairingSettings />}
             pcDesktop={<DesktopPage />}
           />
