@@ -7,8 +7,8 @@ import {
 } from "../session-deps.ts";
 import { Fragment } from "preact";
 
-import { openWorkspaceContent } from "../frame.ts";
-import { fileHash } from "../frame.ts";
+import { openWorkspaceContent } from "../application/frame.ts";
+import { fileHash } from "../application/frame.ts";
 
 import { ChatTurns, itemFirstSeq, itemLastSeq } from "../ChatTurns.tsx";
 import { turnsClosedBetween } from "../domain/run-stats.ts";

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { readTailScroll, tailScrollKey, writeTailScroll } from "../../src/features/session/tail-scroll.ts";
+import { readTailScroll, tailScrollKey, writeTailScroll } from "../../src/features/session/infrastructure/tail-scroll.ts";
 
 const store = new Map<string, string>();
 

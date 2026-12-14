@@ -4,9 +4,8 @@ import {
 } from "../session-deps.ts";
 import type { RefObject } from "preact";
 import { useEffect, useLayoutEffect } from "preact/hooks";
-import { sessionHash } from "../frame.ts";
+import { sessionHash, sessionDevice } from "./frame.ts";
 
-import { readTailScroll, writeTailScroll } from "../tail-scroll.ts";
 import { escapeForRegExp } from "./escape-for-regexp.ts";
 import { fitSessionMenu } from "./fit-session-menu.ts";
 import { loadOlderEvents } from "./tail-load-older.ts";
@@ -139,7 +138,7 @@ export function useTailScrollJump(opts: {
   };
 
   useEffect(() => {
-    const saved = readTailScroll(o.sessionId, o.activeTab);
+    const saved = sessionDevice().readTailScroll(o.sessionId, o.activeTab);
     o.stickRef.current = saved === null;
     o.awayRef.current = false;
     o.jumpSeqRef.current = null;

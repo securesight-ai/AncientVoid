@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { fmtDateTime, fmtTime, fmtNumber } from "../../shared/i18n/format.ts";
 import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
-import { useSessionApi } from "./use-session-api.ts";
+import { useSessionApi } from "./application/use-session-api.ts";
 import {
   newInputId,
   type ReviewNoteStatus,

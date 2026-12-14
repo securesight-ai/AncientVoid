@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { t } from "../session-deps.ts";
-import { writeTailScroll } from "../tail-scroll.ts";
+import { sessionDevice } from "../application/frame.ts";
 import { LiveStream } from "../LiveStream.tsx";
 import { PendingOwnChat } from "../PendingOwnChat.tsx";
 import { useViewModel } from "./use-view-model.ts";
@@ -56,7 +56,7 @@ export function SessionScrollArea(props: {
           if (el.scrollTop <= 24 && events.length > 0 && events[0]!.seq > 1)
             void loadOlder();
         }
-        writeTailScroll(session.id, activeTab, stickRef.current ? 0 : el.scrollTop);
+        sessionDevice().writeTailScroll(session.id, activeTab, stickRef.current ? 0 : el.scrollTop);
       }}
       style={`overflow-y: auto; max-height: ${tailMaxHeight !== null ? `calc(${tailMaxHeight}px / var(--ui-zoom, 1))` : "60vh"}`}
     >

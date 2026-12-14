@@ -5,11 +5,11 @@ import {
   t,
   remoteHost,
 } from "../session-deps.ts";
-import { sessionHash } from "../frame.ts";
+import { sessionHash } from "../application/frame.ts";
 import { InterruptedBanner } from "../InterruptedBanner.tsx";
 import { RecoveryHandover } from "../RecoveryHandover.tsx";
 
-import { sessionLoops } from "../frame.ts";
+import { sessionLoops } from "../application/frame.ts";
 import { PinnedPrompt } from "../PinnedPrompt.tsx";
 import { useViewModel } from "./use-view-model.ts";
 

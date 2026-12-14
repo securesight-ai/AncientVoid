@@ -12,8 +12,8 @@ import {
   windowFor,
   viewLabelOf,
   DetachButton,
-} from "../frame.ts";
-import type { PopoutTarget as WindowTarget } from "../frame.ts";
+} from "../application/frame.ts";
+import type { PopoutTarget as WindowTarget } from "../application/frame.ts";
 
 import { usePcState } from "../PcOpenNotice.tsx";
 import { useSessionTailModel } from "../application/session-tail-model.ts";

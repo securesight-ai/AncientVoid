@@ -1,7 +1,7 @@
 import { type NormalizedEvent } from "../session-deps.ts";
 import type { RefObject } from "preact";
 
-import { tailWindow } from "../last-prompt.ts";
+import { tailWindow } from "./last-prompt.ts";
 import { TAIL_ROWS } from "./tail-constants.ts";
 import type { SessionAwareApi } from "./ports.ts";
 

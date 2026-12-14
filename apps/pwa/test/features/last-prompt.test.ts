@@ -3,7 +3,7 @@ import {
   lastUserPrompt,
   tailWindow,
   recoverUserPrompt,
-} from "../../src/features/session/last-prompt.ts";
+} from "../../src/features/session/application/last-prompt.ts";
 import type { NormalizedEvent } from "../../src/shared/ws.ts";
 import type { HubApi } from "../../src/shared/api.ts";
 

@@ -1,3 +1,4 @@
+import type { FilterPreset } from "../domain/event-filter.ts";
 import type {
   Ack,
   CreateReviewNoteBody,
@@ -145,3 +146,34 @@ interface CachedTail {
 export type SessionAwareApi = HubApi & SessionClient;
 
 ;
+
+/** Lokale Kopie eines Entwurfs (dieses Gerät, auch offline). */
+export interface LocalDraft {
+  text: string;
+  attachmentIds: string[];
+  /** Hub revision this text is based on. */
+  revision: number;
+  /** Typed here, not yet on the hub. */
+  dirty: boolean;
+}
+
+/** Port: Gerätezustand der Session-Fläche (K7: nie Session-Wahrheit) — Implementierung in infrastructure/. */
+export interface SessionDeviceStore {
+  tailCache: TailCache;
+  readDraft: (key: string) => LocalDraft | null;
+  writeDraft: (key: string, draft: LocalDraft) => void;
+  removeDraft: (key: string) => void;
+  loadFilter: () => FilterPreset;
+  saveFilter: (filter: FilterPreset) => void;
+  readTailScroll: (sessionId: string, tab: string) => number | null;
+  writeTailScroll: (sessionId: string, tab: string, top: number) => void;
+  loadQueueDelivery: () => "queue" | "now";
+  saveQueueDelivery: (mode: "queue" | "now") => void;
+  /** null = nie gewählt. */
+  loadControlsHidden: () => boolean | null;
+  saveControlsHidden: (hidden: boolean) => void;
+  /** Wirft bei kaputtem Eintrag — der Aufrufer räumt ihn dann weg. */
+  readSourceView: () => { hash?: string; view?: string } | null;
+  clearSourceView: () => void;
+  readPendingCodeSearch: () => { sessionId?: string } | null;
+}

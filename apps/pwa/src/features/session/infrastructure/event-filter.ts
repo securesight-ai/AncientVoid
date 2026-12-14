@@ -1,5 +1,5 @@
 /** Geräte-lokaler Filter (localStorage) — Domäne in `domain/event-filter.ts`. */
-import type { FilterPreset } from "./domain/event-filter.ts";
+import type { FilterPreset } from "../domain/event-filter.ts";
 
 /** Filter state is device-local (PRD §6.4, AC-P1-4) — never a server
  * roundtrip, survives reload via localStorage, and is per-device by
@@ -7,4 +7,8 @@ import type { FilterPreset } from "./domain/event-filter.ts";
 export function loadFilter(): FilterPreset {
   const stored = localStorage.getItem("ancientvoid.filter");
   return stored === "lesen" || stored === "ueberwachen" || stored === "debuggen" ? stored : "ueberwachen";
+}
+
+export function saveFilter(filter: FilterPreset): void {
+  localStorage.setItem("ancientvoid.filter", filter);
 }

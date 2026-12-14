@@ -6,8 +6,9 @@ import type { NormalizedEvent } from "@ancientvoid/contracts";
 import type { ComponentChildren, FunctionComponent } from "preact";
 import { createContext } from "preact";
 import { useContext, useEffect, useState } from "preact/hooks";
-import type { AdapterInfo, AdapterUsage, ApprovalRequest, FleetHost, HubApi, SessionRecord } from "../../shared/api.ts";
-import type { SessionTab } from "./domain/session-tab.ts";
+import type { AdapterInfo, AdapterUsage, ApprovalRequest, FleetHost, HubApi, SessionRecord } from "../session-deps.ts";
+import type { SessionTab } from "../domain/session-tab.ts";
+import type { SessionAwareApi, SessionDeviceStore } from "./ports.ts";
 
 export type OpenContentRef = {
   sessionId: string;
@@ -175,6 +176,9 @@ export type SessionFrame = {
   /** P101 T101.24: Hash-Helfer ohne Feature→app/route-Import. */
   sessionHash: (sessionId: string, hostId?: string | null, seq?: number | null) => string;
   fileHash: (sessionId: string, path: string, hostId?: string | null) => string;
+  /** T112.102b: Gerätezustand und Session-HTTP (Implementierung in infrastructure/). */
+  device: SessionDeviceStore;
+  sessionApiFor: (hostId?: string | null) => SessionAwareApi;
   /** T112.67: Composer ohne Feature→Feature-Import. */
   composer: SessionComposerKit;
   /** T112.78: Anhänge ohne Feature→attachments-Import. */
@@ -274,6 +278,14 @@ export function sessionHash(sessionId: string, hostId?: string | null, seq?: num
 
 export function fileHash(sessionId: string, path: string, hostId?: string | null): string {
   return requireFrame().fileHash(sessionId, path, hostId);
+}
+
+export function sessionDevice(): SessionDeviceStore {
+  return requireFrame().device;
+}
+
+export function sessionApiFor(hostId?: string | null): SessionAwareApi {
+  return requireFrame().sessionApiFor(hostId);
 }
 
 export function sessionComposer(): SessionComposerKit {
