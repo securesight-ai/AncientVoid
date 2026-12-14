@@ -5,6 +5,7 @@
 import { h } from "preact";
 import { wireAutomationsFrame } from "../features/automations/frame.ts";
 import { wireDevicesFeature } from "./wire-devices.ts";
+import { wireSearchFeature } from "./wire-search.ts";
 import { wireNotificationsFeature } from "./wire-notifications.ts";
 import { wireFilesFrame } from "../features/files/frame.ts";
 import { wireNewSessionFrame } from "../features/new-session/frame.ts";
@@ -148,6 +149,7 @@ export type WirePwaFrameOptions = {
 /** Einmal vor dem ersten Feature-Render aufrufen. */
 export function wirePwaFrame(opts: WirePwaFrameOptions): void {
   if (done) return;
+  const search = wireSearchFeature();
   const { KnowledgePanel } = wireKnowledgeFeature();
   done = true;
 
@@ -252,6 +254,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     forge: {
       ForgePanel: (props) => h(forge.ForgePanel, props),
     },
+    search: { SearchPane: (props) => h(search.SearchPane, props) },
     approvals: {
       ApprovalCard: (props) =>
         h(approvals.ApprovalCard, {

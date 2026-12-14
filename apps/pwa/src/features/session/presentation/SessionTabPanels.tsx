@@ -1,4 +1,4 @@
-import { SearchPane, GraphPane, GitGraphPane, FileViewer } from "../panes-facade.ts";
+import { GraphPane, GitGraphPane, FileViewer } from "../panes-facade.ts";
 import {
   t,
   remoteHost,
@@ -13,7 +13,7 @@ import {
   viewLabelOf,
   openFilesPath,
   sessionCode,
-  sessionForge,
+  sessionForge, sessionSearch,
 } from "../frame.ts";
 import { sessionHash, fileHash } from "../frame.ts";
 
@@ -48,6 +48,7 @@ export function SessionTabPanels(props: {
   const { viewWindow, viewKind, detach, detachHead, diffWarning } = props;
   const CodePane = sessionCode().CodePane;
   const ForgePanel = sessionForge().ForgePanel;
+  const SearchPane = sessionSearch().SearchPane;
 
   if (viewWindow && viewKind) {
     return (
@@ -154,7 +155,7 @@ export function SessionTabPanels(props: {
     return (
       <>
         {detachHead}
-        <SearchPane project={session.project} sessionId={session.id} onJumpToSeq={(seq: number) => void jumpToSeq(seq)} />
+        <SearchPane project={session.project} sessionId={session.id} hostId={remoteHost(session.hostId) ?? null} onJumpToSeq={(seq: number) => void jumpToSeq(seq)} />
       </>
     );
   }

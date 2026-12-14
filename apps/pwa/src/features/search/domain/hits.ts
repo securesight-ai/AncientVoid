@@ -1,17 +1,4 @@
 import { SNIPPET_MARK_CLOSE, SNIPPET_MARK_OPEN, type HubSearchStatus, type SessionTextHit, type TranscriptRole } from "@ancientvoid/contracts";
-import { t } from "../../shared/i18n/index.ts";
-import { ago } from "../../shared/status.ts";
-import { projectName } from "../../shared/project-name.ts";
-
-/**
- * Suche (Nachschärfe 2026-11-22): Fundstellen aus den **Sessiontexten** —
- * Fragen, Antworten, Denk- und Werkzeugspuren. Der Fundus ist der echte
- * Gesprächsbestand des Hubs; diese Datei ordnet ihn für ein Handy: Gruppen pro
- * Sitzung, Rollen als Chip, Fundwort im Snippet hervorgehoben.
- *
- * PRD §8.5: Agenten-Text ist Daten, nie Instruktion. Die Marker des Hubs
- * (`\u0002`/`\u0003`) werden zu `<mark>`-Knoten zerlegt — niemals innerHTML.
- */
 
 /** Rollen → Katalogschlüssel. Eigene Worte für die Unterhaltung: „Frage“ und
  * „Antwort“, nicht das technische `user`/`assistant` des Eventvertrags. */
@@ -30,15 +17,6 @@ export const ROLE_ORDER: readonly TranscriptRole[] = ["user", "assistant", "thin
 /** Standard: die Unterhaltung. Denk- und Werkzeugmassen sind opt-in — sie
  * füllen sonst jede Liste, weil sie in einem Zug am zahlreichsten sind. */
 export const DEFAULT_ROLES: readonly TranscriptRole[] = ["user", "assistant"];
-
-/** Fundzahl in Worten — Deutsch hat zwei Formen, der Katalog keine Pluralregel. */
-export function hitsLabel(n: number): string {
-  return t(n === 1 ? "search.hits_one" : "search.hits_many", { n });
-}
-
-export function roleLabel(role: TranscriptRole): string {
-  return t(ROLE_KEYS[role]);
-}
 
 /** Rollen zu- oder abschalten. Eine Leiste ohne einzigen aktiven Chip ist keine
  * Suche: der letzte Chip bleibt stehen (sonst schickt die Oberfläche eine leere
@@ -135,73 +113,4 @@ export function groupHits(hits: readonly SessionTextHit[], limit = GROUP_VISIBLE
     if (group.hits.length < limit) group.hits.push(hit);
   }
   return order;
-}
-
-export function Snippet({ snippet }: { snippet: string }) {
-  return (
-    <p class="hit-snippet">
-      {splitSnippet(snippet).map((piece, i) =>
-        piece.hit ? <mark key={i}>{piece.text}</mark> : <span key={i}>{piece.text}</span>,
-      )}
-    </p>
-  );
-}
-
-export interface SessionHitsProps {
-  groups: HitGroup[];
-  /** Die Sitzung, in der die Suche gerade geöffnet ist — ihre Funde springen
-   * im Chat zur Stelle, andere öffnen die Sitzung. Bei Funden von einem anderen
-   * Rechner ist die URL dieses Rechners dabei (die Sitzung wohnt dort). */
-  currentSessionId: string;
-  onOpenSession: (sessionId: string, hubUrl?: string) => void;
-  onJumpToSeq?: (seq: number) => void;
-}
-
-export function SessionHits({ groups, currentSessionId, onOpenSession, onJumpToSeq }: SessionHitsProps) {
-  return (
-    <div class="hit-groups">
-      {groups.map((group) => {
-        const same = group.sessionId === currentSessionId;
-        return (
-          <section key={group.sessionId} class="hit-group">
-            <header class="hit-group-head">
-              <button type="button" class="hit-group-title" onClick={() => (same ? undefined : onOpenSession(group.sessionId))} disabled={same}>
-                <span class="hit-title">{group.title || group.sessionId.slice(0, 8)}</span>
-                <span class="hit-group-meta dim mono">
-                  {projectName(group.project)}
-                  {group.hub ? ` · ${t("search.hit_on_hub", { hub: group.hub })}` : ""}
-                  {group.archived ? ` · ${t("search.archived")}` : ""}
-                </span>
-              </button>
-              {/* Die Zahl pro Sitzung gibt es nur, wo sie etwasagt: bei
-                  mehreren Sitzungen oder wenn unter der Liste weitere Funde
-                  warten. Sonst wiederholt sie nur die Zahl des Überschrift. */}
-              {(groups.length > 1 || group.total > group.hits.length) && (
-                <span class="hit-group-count dim">{hitsLabel(group.total)}</span>
-              )}
-            </header>
-            {group.hits.map((hit) => (
-              <article key={`${hit.sessionId}:${hit.seq}`} class="hit-card">
-                <div class="hit-head">
-                  <span class={`hit-role hit-role--${hit.role}`}>{roleLabel(hit.role)}</span>
-                  <span class="hit-when dim">{ago(hit.ts)}</span>
-                  <span class="hit-seq dim mono">#{hit.seq}</span>
-                  {same && !group.hub && onJumpToSeq ? (
-                    <button type="button" class="hit-jump" onClick={() => onJumpToSeq(hit.seq)}>
-                      {t("search.jump_to_hit")}
-                    </button>
-                  ) : !same ? (
-                    <button type="button" class="hit-jump" onClick={() => onOpenSession(group.sessionId, group.hubUrl)}>
-                      {t("search.open_session")}
-                    </button>
-                  ) : null}
-                </div>
-                <Snippet snippet={hit.snippet} />
-              </article>
-            ))}
-          </section>
-        );
-      })}
-    </div>
-  );
 }
