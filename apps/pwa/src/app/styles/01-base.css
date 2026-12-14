@@ -33,7 +33,7 @@ body {
 
 /* EPIC-P43 T43.1 (Kleinkram-Regel 7): Formularelemente sind App-Bausteine. Ohne diese Regel zeigt
  * der Browser Tasten und Felder in seiner eigenen Schrift und Farbe. :where() hält die Spezifität bei
- * null, jede Komponentenregel gewinnt. Bausteine mit festem Aufbau: shared/forms.tsx, 37-forms.css. */
+ * null, jede Komponentenregel gewinnt. Bausteine mit festem Aufbau: shared/ui/forms.tsx, 37-forms.css. */
 :where(button, input, select, textarea) {
   font-family: inherit;
 }

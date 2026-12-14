@@ -1,6 +1,5 @@
-import { getToken } from "./api.ts";
 import { BUILD_SHA } from "./build-id.ts";
-import { gatherDeviceStatus, type DeviceStatus } from "./device-status.ts";
+import type { DeviceStatus } from "./device-status.ts";
 
 /**
  * BUG-0186: Was das Gerät über seine Ausrichtung misst, gehört in das Hub-Protokoll, nicht
@@ -41,25 +40,4 @@ function readAngle(): number {
   if (typeof screen === "undefined") return 0;
   const angle = (screen as { orientation?: { angle?: unknown } }).orientation?.angle;
   return typeof angle === "number" ? Math.round(angle) : 0;
-}
-
-/**
- * Ein Bericht, best-effort: scheitert er (offline, kein Token), ist das keine
- * Nutzererscheinung — die Anzeige bleibt, wie sie war, und die Funktion der App ändert
- * sich nicht. Der Aufrufer wartet nicht darauf.
- */
-export async function sendOrientationReport(how: ReportHow, detail: string, status?: DeviceStatus): Promise<boolean> {
-  try {
-    const s = status ?? (await gatherDeviceStatus());
-    const token = getToken();
-    if (!token) return false;
-    const res = await fetch("/api/diagnostics/client-report", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-      body: JSON.stringify(orientationReportBody(s, how, detail)),
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
 }

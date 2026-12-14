@@ -12,58 +12,11 @@ import { wireFilesFrame } from "../features/files/frame.ts";
 import { wireNewSessionFrame } from "../features/new-session/frame.ts";
 import { wireNyxFrame } from "../features/nyx/frame.ts";
 import { wireSessionFrame } from "../features/session/frame.ts";
-import { createSettingsFeature } from "../features/settings/index.ts";
-import { createSettingsHttpClient } from "../features/settings/infrastructure/api.ts";
-import {
-  getAppearance,
-  setAppearance,
-  subscribeAppearance,
-  previewAppearance,
-} from "./appearance.ts";
-import { applyTheme, getTheme, subscribeTheme, THEME_KEY } from "./theme.ts";
-import {
-  SCALE_MAX,
-  SCALE_MIN,
-  SCALE_STEP,
-  applyCtxMotion,
-  ctxMotionOn,
-  getScale,
-  setScale,
-  subscribeScale,
-} from "./ui-scale.ts";
-import { applyDepth3d, depth3dOn, subscribeDepth3d } from "./depth3d.ts";
-import { applyPinchZoom, pinchZoomAllowed } from "./zoom.ts";
 import type {
   PushDevicePort,
   SoundPort,
 } from "../features/settings/application/ports.ts";
-import {
-  deviceStatusLines,
-  gatherDeviceStatus,
-} from "../features/settings/infrastructure/device-status.ts";
-import { sendOrientationReport } from "../features/settings/infrastructure/device-report.ts";
-import { lockOrientation } from "../features/settings/infrastructure/orientation-lock.ts";
-import { checkedAgo, refreshTtsStatus, ttsPlayer } from "../features/settings/infrastructure/tts.ts";
-import {
-  defaultPreset,
-  getPreset,
-  parsePreset,
-  setPreset,
-  subscribePreset,
-} from "../features/settings/infrastructure/presets.ts";
-import {
-  grund,
-  liesstModus,
-  modusHinweis,
-  setzeModus,
-  subscribeSttModus,
-  waehlePfad,
-} from "../features/settings/infrastructure/stt-mode.ts";
-import {
-  recordingSupported,
-  speechRecognitionSupported,
-  sttStatus,
-} from "../features/settings/infrastructure/stt-support.ts";
+import { wireSettingsFeature } from "./wire-settings.ts";
 import { FileViewer } from "../features/files/FileViewer.tsx";
 import { KnowledgePanel } from "../features/knowledge/KnowledgePanel.tsx";
 import { createVaultFeature } from "../features/vault/index.ts";
@@ -115,14 +68,6 @@ import { t } from "../shared/i18n/index.ts";
 import { remoteHost } from "../shared/session/host.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
 import { fileHash, forgeHash, gitHash, graphHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
-import {
-  SIDEBAR_ENTRIES,
-  SIDEBAR_KEY,
-  loadSidebar,
-  parseSidebar,
-  saveSidebar,
-  subscribeSidebar,
-} from "./shell/sidebar.ts";
 import { requestFilesOpenPath, requestFilesOpenRoot } from "../features/files/open-requests.ts";
 import { requestOverviewFilter } from "../features/overview/application/filter.ts";
 import { requestCodeSearch } from "../features/session/code-search-request.ts";
@@ -145,7 +90,6 @@ import {
   windowGeometry,
 } from "./windows/windows.ts";
 import { openWorkspaceContent } from "./workspace/open-content.ts";
-import { parseWorkspace, tileFractions } from "./workspace/tiles.ts";
 import type { TileRef } from "./workspace/tiles.ts";
 
 const hub = {
@@ -378,78 +322,13 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
       renderVcsRail: (props) => h(vcs.VcsRail, props),
     },
   });
-  createSettingsFeature({
-    window: {
-      openPopout: popout,
-      getOpenWindows,
-      windowGeometry: (t) => windowGeometry(asWindowTarget(t)),
-      parseWorkspace: (raw) => parseWorkspace(raw),
-      tileFractions: (ws) => tileFractions(ws as Parameters<typeof tileFractions>[0]),
-      loadSidebar,
-      saveSidebar,
-      SIDEBAR_ENTRIES: SIDEBAR_ENTRIES.map((e) => ({
-        id: e.id,
-        label: e.label,
-        icon: e.icon,
-        ...(e.page ? { page: e.page } : {}),
-        ...(e.action ? { action: e.action } : {}),
-      })),
-      SIDEBAR_KEY,
-      parseSidebar,
-      subscribeSidebar,
-    },
-    api: createSettingsHttpClient(),
-    appearance: { getAppearance, setAppearance, subscribeAppearance, previewAppearance },
-    theme: { THEME_KEY, getTheme, applyTheme, subscribeTheme },
-    ui: {
-      SCALE_MIN,
-      SCALE_MAX,
-      SCALE_STEP,
-      getScale,
-      setScale,
-      subscribeScale,
-      ctxMotionOn,
-      applyCtxMotion,
-      depth3dOn,
-      applyDepth3d,
-      subscribeDepth3d,
-      shortcutHintsOn: opts.shortcutHintsOn,
-      applyShortcutHints: opts.applyShortcutHints,
-      pinchZoomAllowed,
-      applyPinchZoom,
-    },
-    sound: opts.settingsSound,
-    pushDevice: opts.settingsPushDevice,
-    stt: {
-      liesstModus,
-      setzeModus,
-      subscribeSttModus,
-      waehlePfad,
-      grund,
-      modusHinweis,
-      recordingSupported,
-      speechRecognitionSupported,
-      sttStatus,
-    },
-    copy: { copyText: opts.copyText },
-    device: {
-      gatherDeviceStatus,
-      deviceStatusLines: (status) => deviceStatusLines(status as Parameters<typeof deviceStatusLines>[0]),
-      sendOrientationReport: (how, detail, status) =>
-        sendOrientationReport(how as Parameters<typeof sendOrientationReport>[0], detail, status as Parameters<typeof sendOrientationReport>[2]),
-      lockOrientation,
-    },
-    tts: {
-      checkedAgo,
-      refreshTtsStatus,
-      ttsPlayer,
-    },
-    presets: {
-      defaultPreset,
-      getPreset,
-      parsePreset,
-      setPreset: (p) => setPreset(p as Parameters<typeof setPreset>[0]),
-      subscribePreset,
-    },
+  wireSettingsFeature({
+    openPopout: popout,
+    asWindowTarget,
+    copyText: opts.copyText,
+    settingsSound: opts.settingsSound,
+    settingsPushDevice: opts.settingsPushDevice,
+    shortcutHintsOn: opts.shortcutHintsOn,
+    applyShortcutHints: opts.applyShortcutHints,
   });
 }

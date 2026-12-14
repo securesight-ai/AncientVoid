@@ -2,6 +2,7 @@ import { fmtDateTime } from "../shared/i18n/format.ts";
 import { SecretHoldDialog } from "../features/access/SecretHoldDialog.tsx";
 import { loadFilter } from "../features/session/event-filter.ts";
 import { wirePwaFrame } from "./wire-frame.ts";
+import { TokenGate } from "./TokenGate.tsx";
 import { contentHash, warVorwaertsSchritt } from "./workspace/content.ts";
 import { onWorkspaceOpen, openWorkspaceContent } from "./workspace/open-content.ts";
 import { onLayerOpen } from "../shared/layers.ts";
@@ -19,14 +20,7 @@ import { SessionTail } from "../features/session/SessionTail.tsx";
 import { getToken, isAuthError, setToken } from "../shared/api.ts";
 import { hubApi, hostApi, remoteHost } from "../shared/api.ts";
 import { setSelfHostId, type SessionRecord } from "../shared/api.ts";
-import {
-  pushSupport,
-  readPrefs,
-  resyncPush,
-  subscribeThisDevice,
-  unsubscribeThisDevice,
-  writePrefs,
-} from "../shared/push.ts";
+import { resyncPush } from "../shared/push.ts";
 import { CommandBar } from "../features/commands/CommandBar.tsx";
 import { pageHash, parseAppHash, redirectLegacyRunHash } from "./route.ts";
 import { redirectLegacyStatHash, sessionHash, type CodeTarget } from "./route.ts";
@@ -34,37 +28,24 @@ import { type TailTab } from "./route.ts";
 import { AttachmentRouteView } from "../features/attachments/Attachments.tsx";
 import { registerShortcut } from "../shared/shortcuts/registry.ts";
 import { CheatSheet } from "../shared/shortcuts/CheatSheet.tsx";
-import { applyShortcutHints, installShortcutHints, shortcutHintsOn } from "../shared/shortcut-hint.ts";
-import {
-  SOUND_OPTIONS,
-  installSoundUnlock,
-  loadSoundSettings,
-  saveSoundSettings,
-  soundPlayer,
-} from "../shared/audio.ts";
+import { installShortcutHints } from "../shared/shortcut-hint.ts";
+import { installSoundUnlock } from "../shared/audio.ts";
 import { installLinkPolicy } from "../shared/link-policy.ts";
 import { copyIntoShelf } from "../shared/clipboard-copy.ts";
 import { openClipboardShelf } from "../shared/clipboard-shelf.ts";
+import {
+  applyShortcutHints,
+  settingsPushDevicePort,
+  settingsSoundPort,
+  shortcutHintsOn,
+} from "./settings-ports.ts";
 wirePwaFrame({
   copyText: (text) => copyIntoShelf(text, "text"),
   registerShortcut,
   hostApi,
   openClipboardShelf,
-  settingsSound: {
-    SOUND_OPTIONS,
-    loadSoundSettings,
-    saveSoundSettings,
-    preview: (category, variant) => {
-      soundPlayer.preview(category, variant);
-    },
-  },
-  settingsPushDevice: {
-    pushSupport,
-    readPrefs,
-    writePrefs,
-    subscribeThisDevice,
-    unsubscribeThisDevice,
-  },
+  settingsSound: settingsSoundPort(),
+  settingsPushDevice: settingsPushDevicePort(),
   shortcutHintsOn,
   applyShortcutHints,
 });
@@ -134,83 +115,6 @@ installLinkPolicy({
     void copyIntoShelf(url, "text").finally(() => openClipboardShelf());
   },
 });
-function TokenGate({ onReady, rejected }: { onReady: () => void; rejected: string }) {
-  const [token, setVal] = useState(getToken());
-  const [error, setError] = useState("");
-  // BUG-0054: the automatic check fails after the first paint. Without this,
-  // a stored token that the hub rejects leaves a filled field and "Verbinden"
-  // and no reason.
-  useEffect(() => {
-    if (rejected) setError(rejected);
-  }, [rejected]);
-  const [checking, setChecking] = useState(false);
-  // Real find: a hidden, case-sensitive, hyphen-containing token typed on a
-  // phone keyboard is exactly the kind of input mobile autocorrect/
-  // autocapitalize silently mangles, and type="password" means the user
-  // can never see what actually landed in the field to catch it.
-  const [reveal, setReveal] = useState(false);
-  const submit = async () => {
-    // EPIC-P57 T57.9: ein leeres Token braucht keinen Hub-Aufruf — gleich sagen, woher es kommt.
-    if (token.trim() === "") {
-      setError(gateMessage("empty", ""));
-      return;
-    }
-    setChecking(true);
-    setError("");
-    try {
-      setToken(token.trim());
-      // BUG-0006 (part 2): health() needs no token, so this used to
-      // "verify" an empty or wrong token as valid — the actual API calls
-      // would then 401 on the very next screen. adapters() is protected.
-      await hubApi.adapters();
-      onReady();
-    } catch (err) {
-      setError(gateMessage(classifyGateError(err), err instanceof Error ? err.message : "connection failed", lastHubContact()));
-    } finally {
-      setChecking(false);
-    }
-  };
-  return (
-    <div class="card form-grid" style="margin-top: 20vh">
-      <img class="login-artwork" src={`${import.meta.env.BASE_URL}assets/artwork-tempel.webp`} alt="" width="1280" height="720" />
-      <h2 style="margin: 0">{t("app.sign_in")}</h2>
-      <p class="dim" style="margin: 0">
-        {t("app.token_intro_1")} <code>{t("app.token_issue")}</code> {t("app.token_intro_2")}
-      </p>
-      <label>
-        {t("common.device_token")}
-        <div style="display: flex; gap: 8px">
-          <input
-            // Preact 11 typisiert <input> je type-Variante; ein Literal-Union passt zu keiner.
-            {...(reveal ? { type: "text" as const } : { type: "password" as const })}
-            value={token}
-            onInput={(e) => setVal((e.target as HTMLInputElement).value)}
-            placeholder={t("app.token_placeholder")}
-            autocapitalize="off"
-            autocorrect="off"
-            autocomplete="off"
-            spellcheck={false}
-            style="flex: 1"
-          />
-          <Button
-            onClick={() => setReveal((v) => !v)}
-            title={reveal ? t("common.hide_token") : t("common.show_token")}
-          >
-            {reveal ? "🙈" : "👁"}
-          </Button>
-        </div>
-      </label>
-      {error && (
-        <div role="alert" style="color: var(--err)">
-          {error}
-        </div>
-      )}
-      <Button  aria-busy={checking} onClick={submit} disabled={checking} variant="primary" class={checking ? "busy" : undefined}>
-        {checking ? t("common.loading_dots") : t("common.connect")}
-      </Button>
-    </div>
-  );
-}
 /** Ab 700 px teilen sich PC und Tablet den Kachel-Arbeitsplatz (dabe85d5) — aber nur
  * bei nutzbarer Höhe: im Handy-Querformat (≤ 520 px, BUG-0053) bleibt das Mobil-Layout
  * mit seiner Verdichtung, sonst frisst der Kachelkopf den Verlauf auf. */

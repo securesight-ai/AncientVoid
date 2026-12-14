@@ -23,11 +23,7 @@ import {
 import { SettingRow } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 
-/**
- * EPIC-P34 T34.5: Akzentfarbe wählen wie in GIMP — Fläche für Sättigung/Helligkeit, Leiste für den
- * Farbton, Felder für Hex, RGB und HSV. Die Seite färbt sich während der Auswahl live ein; gespeichert
- * wird erst mit „Übernehmen“, Abbrechen und Esc stellen den Ausgangszustand exakt wieder her.
- */
+/** EPIC-P34 T34.5: Akzent wie in GIMP; live-Vorschau, Speichern erst mit „Übernehmen“. */
 const RECENT_KEY = "ancientvoid.accentRecent";
 const RECENT_MAX = 6;
 

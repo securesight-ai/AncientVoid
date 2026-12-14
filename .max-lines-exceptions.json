@@ -57,7 +57,7 @@
   },
   {
     "path": "apps/pwa/src/app/main.tsx",
-    "lines": 770
+    "lines": 709
   },
   {
     "path": "apps/pwa/src/app/windows/PhoneWindows.tsx",
@@ -165,7 +165,7 @@
   },
   {
     "path": "apps/pwa/src/features/settings/presentation/ConnectionsSettings.tsx",
-    "lines": 329
+    "lines": 328
   },
   {
     "path": "apps/pwa/src/features/statistics/InferencePage.tsx",
