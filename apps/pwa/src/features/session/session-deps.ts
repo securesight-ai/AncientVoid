@@ -48,7 +48,7 @@ export { getSeen, markSeen, seenKey } from "../../shared/seen.ts";
 export { registerShortcut } from "../../shared/shortcuts/registry.ts";
 export { ApiContext } from "../../shared/api-context.ts";
 export { openLayer, onLayerOpen } from "../../shared/layers.ts";
-export { projectName } from "../../shared/project-name.ts";
+export { projectName, projectTail } from "../../shared/project-name.ts";
 export { StatusDot } from "../../shared/StatusDot.tsx";
 export { TabIcon, type TabIconName } from "../../shared/TabIcon.tsx";
 export { t } from "../../shared/i18n/index.ts";

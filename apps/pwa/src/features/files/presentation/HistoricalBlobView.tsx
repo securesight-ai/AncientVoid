@@ -1,7 +1,7 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { CodeFile } from "@ancientvoid/contracts";
-import { hostApi } from "../../shared/api.ts";
+import { filesFrame } from "../application/frame.ts";
 
 /**
  * BUG-0191: Datei-Inhalt einer Git-Revision (nicht Worktree).
@@ -18,7 +18,7 @@ export function HistoricalBlobView({
   sha: string;
   hostId?: string | null;
 }) {
-  const api = hostApi(hostId);
+  const api = filesFrame().apiFor(hostId);
   const [file, setFile] = useState<CodeFile | null>(null);
   const [error, setError] = useState("");
 

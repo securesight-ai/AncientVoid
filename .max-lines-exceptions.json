@@ -64,14 +64,6 @@
     "lines": 357
   },
   {
-    "path": "apps/pwa/src/features/files/FilesSidebar.tsx",
-    "lines": 331
-  },
-  {
-    "path": "apps/pwa/src/features/files/RenderedViews.tsx",
-    "lines": 372
-  },
-  {
     "path": "apps/pwa/src/features/session/DiffPane.tsx",
     "lines": 305
   },
@@ -97,7 +89,7 @@
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1253
+    "lines": 1208
   },
   {
     "path": "packages/adapters/acp/src/index.ts",

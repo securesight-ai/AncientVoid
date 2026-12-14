@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseMarkdown } from "../../src/features/files/render-model.ts";
-import { resolveImageSrc } from "../../src/features/files/RenderedViews.tsx";
+import { parseMarkdown } from "../../src/features/files/domain/render-model.ts";
+import { resolveImageSrc } from "../../src/features/files/domain/image-src.ts";
 
 describe("Markdown-Bericht mit relativen Bildern (EPIC-P92 T92.9)", () => {
   it("eine Zeile, die nur ein Bild ist, wird ein Bildblock — Text davor und danach bleibt Absatz", () => {

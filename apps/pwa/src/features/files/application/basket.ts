@@ -1,5 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
-import type { FileFeedbackItem } from "../../shared/api.ts";
+import type { FileFeedbackItem } from "../domain/feedback.ts";
 
 /** EPIC-P46 T46.8: Sammelkorb für Datei-/Diagnose-Befunde — flüchtig im Tab, Versand nur nach Vorschau. */
 const excerpts = new WeakMap<FileFeedbackItem, string>();
@@ -8,6 +7,10 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 export const basket = {
+  subscribe(fn: () => void): () => void {
+    listeners.add(fn);
+    return () => void listeners.delete(fn);
+  },
   get: () => items,
   excerpt: (item: FileFeedbackItem) => excerpts.get(item) ?? "",
   add(item: FileFeedbackItem, excerpt = "") {
@@ -24,13 +27,3 @@ export const basket = {
     emit();
   },
 };
-
-export function useBasket(): FileFeedbackItem[] {
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const l = () => tick((n) => n + 1);
-    listeners.add(l);
-    return () => void listeners.delete(l);
-  }, []);
-  return items;
-}

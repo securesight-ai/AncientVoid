@@ -1,15 +1,15 @@
-import { t } from "../../shared/i18n/index.ts";
-import { openWorkspaceContent, openPopout, pointerOutside, canDetach, type DropPoint } from "./frame.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { filesFrame, openWorkspaceContent, openPopout, pointerOutside, canDetach, type DropPoint } from "../application/frame.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { TreeEntry, TreeListing } from "@ancientvoid/contracts";
-import { hostApi, remoteHost } from "../../shared/api.ts";
+import type { TreeListing } from "@ancientvoid/contracts";
+import { remoteHost } from "../../../shared/session/host.ts";
+import { Folder } from "./FileTree.tsx";
 import { FileViewer } from "./FileViewer.tsx";
 import { HistoricalBlobView } from "./HistoricalBlobView.tsx";
-import { rootKey, rootTarget, saveFilesState, type FilesState } from "./files-model.ts";
-import type { SessionSource } from "./domain/source-filter.ts";
-import { FilesSourceFilter, FilesSourceSelect, useFileSources } from "./presentation/FilesSourcePicker.tsx";
-import { projectTail } from "../../shared/project-name.ts";
-import { Button, Chip, EmptyState } from "../../shared/ui/index.ts";
+import { rootKey, rootTarget, type FilesState } from "../domain/files-model.ts";
+import type { SessionSource } from "../domain/source-filter.ts";
+import { FilesSourceFilter, FilesSourceSelect, useFileSources } from "./FilesSourcePicker.tsx";
+import { Button, Chip, EmptyState } from "../../../shared/ui/index.ts";
 
 export interface FocusedSession {
   id: string;
@@ -18,101 +18,6 @@ export interface FocusedSession {
 }
 
 const hostOf = (id?: string | null) => remoteHost(id) ?? undefined;
-
-const GIT_MARK: Record<NonNullable<TreeEntry["git"]>, string> = { modified: "M", added: "A", deleted: "D", untracked: "U", ignored: "I", conflict: "!" };
-
-/** Tooltip-Text je Statuspunkt-Kategorie (ADR-0089: blocked braucht den Menschen). */
-const EPIC_DOT_LABEL: Record<NonNullable<TreeEntry["epic"]>, string> = {
-  done: "abgeschlossen",
-  code: "Code steht, Abnahme/Exit offen",
-  wip: "in Umsetzung",
-  open: "offen",
-  blocked: "blockiert — braucht Menschen (Entscheid/Abnahme)",
-};
-
-/** Kinder eines geöffneten Ordners, seitenweise nachgeladen — nie rekursiv (ADR-0058 §2). */
-function Folder({ hostId, target, path, depth, showIgnored, onOpenFile, activePath }: { hostId: string | null; target: string; path: string; depth: number; showIgnored: boolean; onOpenFile: (path: string) => void; activePath: string | null }) {
-  const [pages, setPages] = useState<TreeListing[]>([]);
-  const [open, setOpen] = useState<Set<string>>(new Set());
-  const [error, setError] = useState("");
-  const api = hostApi(hostId);
-  const load = (offset: number, fresh: boolean) =>
-    api
-      .codeTree(target, path, offset, showIgnored)
-      .then((l) => {
-        setError("");
-        setPages((prev) => (fresh ? [l] : [...prev, l]));
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : "Ordner nicht lesbar"));
-  useEffect(() => {
-    setPages([]);
-    void load(0, true);
-  }, [target, path, showIgnored]);
-  // Agentenänderungen: gezielte Revalidierung des geöffneten Ordners (ADR-0058 §2), ohne Watch-Abhängigkeit.
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible" && pages.length <= 1) void load(0, true);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [target, path, showIgnored, pages.length]);
-  const last = pages[pages.length - 1];
-  const entries = pages.flatMap((p) => p.entries);
-  return (
-    <ul class="files-tree" role={depth === 0 ? "tree" : "group"}>
-      {error && <li class="files-error" role="alert">{error}</li>}
-      {entries.map((e) => {
-        const isDir = e.kind === "dir" && e.blocked === null;
-        const expanded = open.has(e.path);
-        return (
-          <li key={e.path} role="treeitem" aria-expanded={isDir ? expanded : undefined}>
-            <button
-              type="button"
-              class={`files-row${activePath === e.path ? " active" : ""}${e.blocked ? " blocked" : ""}`}
-              style={{ paddingLeft: `${depth * 12 + 6}px` }}
-              disabled={e.blocked !== null}
-              title={e.blocked ?? e.path}
-              data-path={e.path}
-              onClick={() => {
-                if (isDir) {
-                  const next = new Set(open);
-                  if (expanded) next.delete(e.path);
-                  else next.add(e.path);
-                  setOpen(next);
-                } else if (e.kind === "file") onOpenFile(e.path);
-              }}
-            >
-              <span class="files-glyph" aria-hidden="true">{isDir ? (expanded ? "▾" : "▸") : e.blocked ? "⛔" : e.symlink ? "↪" : "·"}</span>
-              {e.epic && (
-                <span
-                  class={`epic-dot epic-${e.epic}`}
-                  aria-hidden="true"
-                  title={`${/^bug-\d/i.test(e.name) ? "Bug" : "Epic"}: ${EPIC_DOT_LABEL[e.epic] ?? e.epic} — ${e.epicStatus ?? ""}`}
-                >
-                  {e.epic === "blocked" ? "H" : ""}
-                </span>
-              )}
-              <span class="files-name">{e.name}</span>
-              {e.blocked && <span class="dim files-why">{e.blocked}</span>}
-              {e.git && <span class={`files-git git-${e.git}`} title={e.git}>{GIT_MARK[e.git]}</span>}
-            </button>
-            {isDir && expanded && <Folder hostId={hostId} target={target} path={e.path} depth={depth + 1} showIgnored={showIgnored} onOpenFile={onOpenFile} activePath={activePath} />}
-          </li>
-        );
-      })}
-      {last?.nextOffset != null && (
-        <li>
-          <Button style={{ marginLeft: `${depth * 12 + 6}px` }} onClick={() => void load(last.nextOffset!, false)}>
-            {t("files.further")} {last.total - entries.length} {t("files.load_entries")}
-          </Button>
-        </li>
-      )}
-      {pages.length > 0 && entries.length === 0 && !error && <li class="dim" style={{ paddingLeft: `${depth * 12 + 6}px` }}>{t("files.empty")}</li>}
-      {depth === 0 && last && !last.filters.ignored && last.filters.ignoredHidden > 0 && (
-        <li class="dim">{last.filters.ignoredHidden} {t("files.ignored_hidden")}</li>
-      )}
-    </ul>
-  );
-}
 
 /**
  * EPIC-P46 T46.4 (ADR-0058): rechte Projekt-Sidebar (Desktop) bzw. Drawer (Touch). Root, Branch und Checkout
@@ -153,14 +58,14 @@ export function FilesSidebar({
 
   const update = (patch: Partial<FilesState>) => {
     const next = { ...state, ...patch };
-    saveFilesState(next);
+    filesFrame().state.save(next);
     onChange(next);
   };
 
   useEffect(() => {
     if (!root) return setIdentity(null);
     let alive = true;
-    hostApi(root.hostId).codeTree(rootTarget(root), "", 0, false).then((l) => alive && setIdentity(l.identity)).catch(() => alive && setIdentity(null));
+    filesFrame().apiFor(root.hostId).codeTree(rootTarget(root), "", 0, false).then((l) => alive && setIdentity(l.identity)).catch(() => alive && setIdentity(null));
     return () => {
       alive = false;
     };
@@ -270,7 +175,7 @@ export function FilesSidebar({
       )}
       {identity && (
         <div class="files-identity dim" title={identity.root} data-tip={identity.root} data-testid="files-identity">
-          {identity.kind === "session" ? "Worktree der Session" : "Projektordner"} · {projectTail(identity.root, 2)}
+          {identity.kind === "session" ? "Worktree der Session" : "Projektordner"} · {filesFrame().projectTail(identity.root, 2)}
           {identity.branch ? ` · ${identity.branch}` : ""}
         </div>
       )}

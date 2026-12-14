@@ -1,10 +1,10 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
-import type { HubApi } from "../../shared/api.ts";
-import { basket, useBasket } from "./feedback-basket.ts";
-import { addSource } from "../../shared/sources.ts";
-import { codeHash } from "../../app/route.ts";
-import { Button, Chip } from "../../shared/ui/index.ts";
+import type { FilesApi } from "../application/ports.ts";
+import { basket } from "../application/basket.ts";
+import { filesFrame } from "../application/frame.ts";
+import { useBasket } from "./use-basket.ts";
+import { Button, Chip } from "../../../shared/ui/index.ts";
 
 /**
  * EPIC-P46 T46.8 (ADR-0058 §11): gesammelte Datei-/Diagnose-Befunde → Folgeauftrag an die Session. Vorschau zeigt
@@ -13,7 +13,7 @@ import { Button, Chip } from "../../shared/ui/index.ts";
  * EPIC-P43.5 T43.5-1: Befunde können alternativ als Quellenchips in den Composer wandern —
  * sichtbare Vorschau dort, Senden bleibt die bewusste Handlung des Menschen.
  */
-export function FeedbackPanel({ api, sessionId }: { api: HubApi; sessionId: string | null }) {
+export function FeedbackPanel({ api, sessionId }: { api: FilesApi; sessionId: string | null }) {
   const items = useBasket();
   const [preview, setPreview] = useState<{ prompt: string; stale: { path: string; reason: string | null }[] } | null>(null);
   const [status, setStatus] = useState("");
@@ -37,12 +37,12 @@ export function FeedbackPanel({ api, sessionId }: { api: HubApi; sessionId: stri
   const toComposer = () => {
     for (const it of items) {
       const label = `${it.path}:${it.startLine}${it.endLine !== it.startLine ? `–${it.endLine}` : ""}`;
-      addSource(sessionId, {
+      filesFrame().addCodeSource(sessionId, {
         id: `code:${label}:${it.startLine}`,
-        kind: "code",
         label,
         excerpt: [it.note.trim(), `[Stand ${it.revision.slice(0, 8)}]`, basket.excerpt(it), it.diagnostic?.message].filter(Boolean).join("\n"),
-        hash: codeHash(sessionId, it.path, it.startLine),
+        path: it.path,
+        line: it.startLine,
       });
     }
     basket.clear();

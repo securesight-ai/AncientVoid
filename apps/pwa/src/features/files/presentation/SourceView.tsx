@@ -1,12 +1,12 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { DiagnosticsResult, FileMeta } from "@ancientvoid/contracts";
-import type { HubApi } from "../../shared/api.ts";
+import type { FilesApi } from "../application/ports.ts";
 import { highlightLines } from "./highlight.ts";
-import { basket } from "./feedback-basket.ts";
-import { FEEDBACK_MAX_LINES, HIGHLIGHT_MAX_CHARS, HLJS_LANGUAGES } from "./render-model.ts";
-import { TEXT_PAGE_BYTES } from "./files-model.ts";
-import { Button, EmptyState } from "../../shared/ui/index.ts";
+import { basket } from "../application/basket.ts";
+import { FEEDBACK_MAX_LINES, HIGHLIGHT_MAX_CHARS, HLJS_LANGUAGES } from "../domain/render-model.ts";
+import { TEXT_PAGE_BYTES } from "../domain/files-model.ts";
+import { Button, EmptyState } from "../../../shared/ui/index.ts";
 
 export interface Jump {
   line: number;
@@ -21,7 +21,7 @@ export interface Jump {
  *
  * `compact` (P49): Werkzeuge auf Abruf, Blättern nur bei mehreren Abschnitten.
  */
-export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFeedbackAdded, compact = false, toolsOpen = false }: { api: HubApi; target: string; meta: FileMeta; onStale: () => void; diagnostics: DiagnosticsResult | null; jump: Jump | null; onFeedbackAdded?: () => void; compact?: boolean; toolsOpen?: boolean }) {
+export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFeedbackAdded, compact = false, toolsOpen = false }: { api: FilesApi; target: string; meta: FileMeta; onStale: () => void; diagnostics: DiagnosticsResult | null; jump: Jump | null; onFeedbackAdded?: () => void; compact?: boolean; toolsOpen?: boolean }) {
   const [page, setPage] = useState<{ offset: number; length: number; text: string; nextOffset: number | null; startLine: number | null } | null>(null);
   const [trail, setTrail] = useState<number[]>([]);
   const [at, setAt] = useState(meta.bomBytes);

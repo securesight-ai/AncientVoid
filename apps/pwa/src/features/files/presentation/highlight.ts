@@ -1,4 +1,4 @@
-import { HIGHLIGHT_MAX_CHARS, HLJS_LANGUAGES, splitHighlighted } from "./render-model.ts";
+import { HIGHLIGHT_MAX_CHARS, HLJS_LANGUAGES, splitHighlighted } from "../domain/render-model.ts";
 
 /** EPIC-P46 T46.7 (ADR-0058 §7): highlight.js lazy und nur mit den gebrauchten Sprachen — kein Monaco im Hauptbündel. */
 type Hljs = typeof import("highlight.js/lib/core").default;

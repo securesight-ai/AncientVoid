@@ -3,8 +3,7 @@ import type { ArtifactRef } from "@ancientvoid/contracts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { sessionAwareApi } from "./session-api.ts";
 import type { SessionAwareApi } from "./application/ports.ts";
-import { formatBytes } from "../files/files-model.ts";
-import { sessionAttachments } from "./frame.ts";
+import { sessionAttachments, sessionFiles } from "./frame.ts";
 import type { ArtifactsItem } from "./domain/turns.ts";
 import { sessionAttachmentHash } from "../../app/route.ts";
 
@@ -176,7 +175,7 @@ function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: {
       <span class="artifact-card-name" title={artifact.path}>
         {artifact.name}
       </span>
-      <span class="artifact-card-meta dim">{formatBytes(stand.bytes ?? artifact.bytes)}</span>
+      <span class="artifact-card-meta dim">{sessionFiles().formatBytes(stand.bytes ?? artifact.bytes)}</span>
       {weg ? <span class="artifact-card-note">{t("session.artifacts_missing")}</span> : null}
       {offline && !weg ? <span class="artifact-card-note dim">{t("session.artifacts_offline")}</span> : null}
       {stand.status === "error" ? <span class="artifact-card-note">{t("session.artifacts_failed")}</span> : null}
@@ -205,7 +204,7 @@ function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: {
 function ArtifactLightbox({ artifact, url, onClose }: { artifact: ArtifactRef; url: string; onClose: () => void }) {
   return sessionAttachments().renderLightbox({
     title: artifact.name,
-    meta: formatBytes(artifact.bytes),
+    meta: sessionFiles().formatBytes(artifact.bytes),
     onClose,
     download: { href: url, name: artifact.name },
     children: <img src={url} alt={artifact.name} data-testid="artifact-lightbox-img" />,
