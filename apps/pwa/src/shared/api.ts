@@ -101,8 +101,8 @@ export interface SessionRecord extends Pick<SessionContract, "originIntent" | "f
 type ApprovalClass = "read" | "write" | "destructive";
 type ApprovalStatus = "pending" | "approved" | "rejected" | "timed_out";
 
-/** T7.2 — mirrors `@ancientvoid/contracts`'s ToolQuestion (claude AskUserQuestion). */
-export interface ToolQuestion {
+/** T7.2 — lokal für Hub-Antworttypen (PWA-Approvals-Feature hat eigene Ports). */
+interface ToolQuestion {
   question: string;
   header?: string;
   options: { label: string; description?: string }[];
@@ -132,7 +132,7 @@ export interface ApprovalRequest {
   assessment?: ToolAssessment | null;
 }
 
-export interface ToolAssessment {
+interface ToolAssessment {
   toolRisk: "READ_ONLY" | "LOCAL_WRITE" | "DESTRUCTIVE" | "EXFILTRATION";
   securityGate: "CLEAN" | "WARNING" | "CRITICAL_BLOCK";
   source: "model" | "rules" | "fallback";

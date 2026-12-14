@@ -10,6 +10,9 @@ import type { DiscoveryClient } from "../../src/features/discovery/application/p
 import { createForgeFeature } from "../../src/features/forge/index.ts";
 import { forgeApi, forgeShell } from "../../src/features/forge/application/frame.ts";
 import type { ForgeApiPort } from "../../src/features/forge/application/ports.ts";
+import { createApprovalsFeature } from "../../src/features/approvals/index.ts";
+import { approvalsApi } from "../../src/features/approvals/application/frame.ts";
+import type { ApprovalsClient } from "../../src/features/approvals/application/ports.ts";
 
 function fakeApi(): VaultClient {
   return {
@@ -149,5 +152,28 @@ describe("P101 T101.11/T101.15 feature frames", () => {
     createForgeFeature({ api, shell });
     expect(forgeApi()).toBe(api);
     expect(forgeShell()).toBe(shell);
+  });
+
+  it("approvals api is injectable", () => {
+    const api: ApprovalsClient = {
+      approvals: async () => [],
+      decideApproval: async () => {
+        throw new Error("unused");
+      },
+      webauthnAssertOptions: async () => ({}),
+      decideApprovalBiometric: async () => {
+        throw new Error("unused");
+      },
+    };
+    const tts = {
+      ttsStatus: async () => ({ available: false }),
+      clipToTtsCap: (text: string) => ({ text, truncated: false }),
+      ttsPlayer: {
+        speak: async () => ({ stop: () => undefined, ended: Promise.resolve("finished" as const) }),
+        stop: () => undefined,
+      },
+    };
+    createApprovalsFeature({ api, tts });
+    expect(approvalsApi()).toBe(api);
   });
 });

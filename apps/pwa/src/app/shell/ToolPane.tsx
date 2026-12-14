@@ -1,6 +1,6 @@
 import { t } from "../../shared/i18n/index.ts";
 import { StatisticsPage } from "../../features/statistics/StatisticsPage.tsx";
-import { ApprovalQueuePane } from "../../features/approvals/Approvals.tsx";
+import { ApprovalQueuePane } from "../../features/approvals/presentation/ApprovalQueuePane.tsx";
 import { useEffect, useLayoutEffect } from "preact/hooks";
 import type { ListPage } from "../route.ts";
 import { registerShortcut, comboLabel, ariaCombo } from "../../shared/shortcuts/registry.ts";

@@ -9,6 +9,7 @@ import { wireCommandsFrame } from "../features/commands/frame.ts";
 import { wireDevicesFrame } from "../features/devices/frame.ts";
 import { wireFilesFrame } from "../features/files/frame.ts";
 import { wireNewSessionFrame } from "../features/new-session/frame.ts";
+import { wireApprovalsFeature } from "./wire-approvals.ts";
 import { wireCodeFeature } from "./wire-code.ts";
 import { wireNyxFeature } from "./wire-nyx.ts";
 import { wireSessionFrame } from "../features/session/frame.ts";
@@ -52,7 +53,6 @@ import {
 } from "../features/overview/infrastructure/first-run.ts";
 import { createComposerFeature } from "../features/composer/index.ts";
 import { HandoverModal } from "../features/session/Handover.tsx";
-import { CardDecision } from "../features/approvals/Approvals.tsx";
 import { loadTail } from "../features/session/tail-cache.ts";
 import { runProgress } from "../features/session/run-progress.ts";
 import { wireAttachmentsFeature } from "./wire-attachments.ts";
@@ -172,6 +172,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
   });
   const attachments = wireAttachmentsFeature();
   const discovery = wireDiscoveryFeature({ copyId: opts.discoveryCopyId });
+  const approvals = wireApprovalsFeature();
 
   function ComposerShelfButton(props: { open: () => void }) {
     const shelfCount = clipboard.useShelfCount();
@@ -247,6 +248,14 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     forge: {
       ForgePanel: (props) => h(forge.ForgePanel, props),
     },
+    approvals: {
+      ApprovalCard: (props) =>
+        h(approvals.ApprovalCard, {
+          req: props.req as never,
+          onDecided: props.onDecided,
+          api: props.api as never,
+        }),
+    },
     ...hub,
   });
 
@@ -308,6 +317,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     sessionHash,
     openPopout: popout,
     DetachButton: (props) => Detach(props),
+    approvals,
   });
   wireCommandsFrame({
     openContent,
@@ -363,7 +373,8 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
           onClose: props.onClose,
           onHandedOver: props.onHandedOver as never,
         }),
-      renderCardDecision: (props) => h(CardDecision, { req: props.req as never, onDecided: props.onDecided }),
+      renderCardDecision: (props) =>
+        h(approvals.CardDecision, { req: props.req as never, onDecided: props.onDecided }),
     },
     frame: {
       useOpenWindows,
