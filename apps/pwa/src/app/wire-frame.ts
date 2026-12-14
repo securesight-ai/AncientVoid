@@ -33,6 +33,8 @@ import { createReleaseNotesHttpClient } from "../features/release-notes/infrastr
 import { Markdown } from "../shared/ui/index.ts";
 import { createFleetFeature } from "../features/fleet/index.ts";
 import { createFleetHttpClient } from "../features/fleet/infrastructure/api.ts";
+import { createPentestFeature } from "../features/pentest/index.ts";
+import { createPentestHttpClient } from "../features/pentest/infrastructure/api.ts";
 import { createTeamFeature } from "../features/team/index.ts";
 import { createTeamHttpClient } from "../features/team/infrastructure/api.ts";
 import { createDesktopFeature } from "../features/desktop/index.ts";
@@ -246,6 +248,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     renderMarkdown: (props) => h(Markdown, props),
   });
   createFleetFeature({ api: createFleetHttpClient() });
+  createPentestFeature({ api: createPentestHttpClient() });
   createTeamFeature({ api: createTeamHttpClient() });
   wireAccessFeature({ copyPath: opts.accessCopyPath });
   createDesktopFeature({ api: createDesktopHttpClient() });
