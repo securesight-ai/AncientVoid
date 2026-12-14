@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AutomationClaimState, AutomationOutcome, AUTOMATION_SKIP_REASONS } from "@ancientvoid/contracts";
-import { REASON_LABEL, STATE_LABEL, outcomeLabel } from "../../src/features/automations/automation-labels.ts";
+import { REASON_LABEL, STATE_LABEL, outcomeLabel } from "../../src/features/automations/domain/labels.ts";
 
 /** EPIC-P41 AC-P41-4: jeder Contract-Grund/-Zustand ist in der PWA getrennt beschriftet — nie roher Code, nie ein Sammelgrund. */
 describe("Automationen: Beschriftungen decken den Contract ab", () => {

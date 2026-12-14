@@ -1,8 +1,7 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { automationsFrame, useClient } from "../application/frame.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { ExternalJobInfo, ExternalJobsResponse } from "@ancientvoid/contracts";
-import { useApi } from "../../shared/api-context.ts";
-import { readAutomationSnapshot, writeAutomationSnapshot } from "./automation-cache.ts";
 
 /** EPIC-P73 (ADR-0094): Anzeige der Auto-Jobs außerhalb des Hub-Schedulers —
  * GitHub-Actions-Workflows und die Issue-Session-Bridge. Nur Ansehen und
@@ -25,7 +24,7 @@ const SOURCE_LABEL: Record<ExternalJobInfo["source"], string> = {
 };
 
 export function ExternalJobsSection({ offline, cacheKey }: { offline: boolean; cacheKey: string }) {
-  const api = useApi();
+  const api = useClient();
   const [data, setData] = useState<ExternalJobsResponse | null>(null);
   const [readError, setReadError] = useState("");
 
@@ -41,8 +40,8 @@ export function ExternalJobsSection({ offline, cacheKey }: { offline: boolean; c
         setData(fresh);
         setReadError("");
         // Offline-Kopie am bestehenden Automations-Snapshot (K10, Version v2).
-        const cached = cacheKey ? readAutomationSnapshot(cacheKey) : null;
-        if (cacheKey) writeAutomationSnapshot(cacheKey, { at: cached?.at ?? fresh.atUtc, list: cached?.list ?? [], histories: cached?.histories ?? [], external: fresh });
+        const cached = cacheKey ? automationsFrame().cache.read(cacheKey) : null;
+        if (cacheKey) automationsFrame().cache.write(cacheKey, { at: cached?.at ?? fresh.atUtc, list: cached?.list ?? [], histories: cached?.histories ?? [], external: fresh });
       } catch (err) {
         if (alive) setReadError(err instanceof Error ? err.message : "Abruf fehlgeschlagen");
       } finally {
@@ -51,7 +50,7 @@ export function ExternalJobsSection({ offline, cacheKey }: { offline: boolean; c
     };
     // Offline: gespeicherten Stand zeigen, nicht gegen einen toten Host pollsen.
     if (offline && cacheKey) {
-      const cached = readAutomationSnapshot(cacheKey);
+      const cached = automationsFrame().cache.read(cacheKey);
       if (cached?.external) setData(cached.external);
       return () => { alive = false; };
     }
