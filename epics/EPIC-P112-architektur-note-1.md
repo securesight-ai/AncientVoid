@@ -504,7 +504,7 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 13.12.2026 | T112.69 abgehakt (#1161 @7adaa2031); Welle 1 → T112.70 evaluation |
 | 13.12.2026 | T112.70 abgehakt (#1162 @815b6d101); Welle 1 → T112.71 release-notes |
 | 14.12.2026 | T112.71 abgehakt (#1164 @981daaff7); Welle 1 → T112.72 settings |
-| 14.12.2026 | T112.72 abgehakt (#1165 @2ab5d7fab); Welle 1 → T112.73 fleet |
+| 14.12.2026 | T112.72 abgehakt (#1165 @c6102f339); Welle 1 → T112.73 fleet |
 
 ## 4. Aufgaben
 
@@ -662,7 +662,7 @@ wandern im selben PR (R6).
 - [x] **T112.69** `vault` (`frame.ts` in eine Schicht) · Metrik=N12:pwa/vault · Metrik=N14:pwa/vault · Metrik=N15:pwa/vault · Metrik=N16:pwa/vault → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1161 @7adaa20314e40905c132ffbb0d512f0759168725
 - [x] **T112.70** `evaluation` · Metrik=N12:pwa/evaluation · Metrik=N14:pwa/evaluation · Metrik=N15:pwa/evaluation · Metrik=N16:pwa/evaluation → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1162 @815b6d10144da6401c572c72003106340a6a7f34
 - [x] **T112.71** `release-notes` · Metrik=N12:pwa/release-notes · Metrik=N14:pwa/release-notes · Metrik=N15:pwa/release-notes · Metrik=N16:pwa/release-notes → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1164 @981daaff7fb2b7fb5ef112dfd82f9ccf5a966b5a
-- [x] **T112.72** `settings` (Rest: 5 lose Dateien) · Metrik=N12:pwa/settings · Metrik=N14:pwa/settings · Metrik=N15:pwa/settings · Metrik=N16:pwa/settings → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1165 @2ab5d7fab6b6cce1d082446e0d50426c7d8d5ab8
+- [x] **T112.72** `settings` (Rest: 5 lose Dateien) · Metrik=N12:pwa/settings · Metrik=N14:pwa/settings · Metrik=N15:pwa/settings · Metrik=N16:pwa/settings → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1165 @c6102f3392d6bf0d563843152207f718a3847e52
 - [ ] **T112.73** `fleet` · Metrik=N12:pwa/fleet · Metrik=N14:pwa/fleet · Metrik=N15:pwa/fleet · Metrik=N16:pwa/fleet → AC-P112-6
 - [ ] **T112.74** `access` · Metrik=N12:pwa/access · Metrik=N14:pwa/access · Metrik=N15:pwa/access · Metrik=N16:pwa/access → AC-P112-6
 - [ ] **T112.75** `pentest` · Metrik=N12:pwa/pentest · Metrik=N14:pwa/pentest · Metrik=N15:pwa/pentest · Metrik=N16:pwa/pentest → AC-P112-6
