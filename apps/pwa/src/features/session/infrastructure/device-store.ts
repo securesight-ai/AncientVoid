@@ -1,5 +1,5 @@
 /** T112.102b: Gerätezustand der Session-Fläche (localStorage/sessionStorage) hinter einem Port. */
-import type { LocalDraft, SessionDeviceStore } from "../application/ports.ts";
+import type { LocalDraft, ReviewOutboxEntry, SessionDeviceStore } from "../application/ports.ts";
 import { loadFilter, saveFilter } from "./event-filter.ts";
 import { loadTail, saveTail } from "./tail-cache.ts";
 import { readTailScroll, writeTailScroll } from "./tail-scroll.ts";
@@ -11,6 +11,8 @@ const PENDING_CODE_SEARCH = "ancientvoid.pendingCodeSearch";
 
 const noteKey = (id: string) => `ancientvoid.status-note.${id}`;
 const OPEN_STATUS_NOTE = "ancientvoid.open-status-note";
+
+const outboxKey = (sessionId: string) => `av-review-outbox-${sessionId}`;
 
 function readDraft(key: string): LocalDraft | null {
   try {
@@ -57,6 +59,14 @@ export const sessionDeviceStore: SessionDeviceStore = {
     sessionStorage.removeItem(OPEN_STATUS_NOTE);
     return true;
   },
+  readReviewOutbox: (id) => {
+    try {
+      return JSON.parse(localStorage.getItem(outboxKey(id)) ?? "[]") as ReviewOutboxEntry[];
+    } catch {
+      return [];
+    }
+  },
+  writeReviewOutbox: (id, entries) => localStorage.setItem(outboxKey(id), JSON.stringify(entries)),
   clearSourceView: () => sessionStorage.removeItem(SOURCE_VIEW),
   readPendingCodeSearch: () => JSON.parse(sessionStorage.getItem(PENDING_CODE_SEARCH) ?? "null") as { sessionId?: string } | null,
 };

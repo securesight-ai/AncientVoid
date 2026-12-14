@@ -175,9 +175,22 @@ export interface SessionDeviceStore {
   /** Wirft bei kaputtem Eintrag — der Aufrufer räumt ihn dann weg. */
   readSourceView: () => { hash?: string; view?: string } | null;
   clearSourceView: () => void;
+  readReviewOutbox: (sessionId: string) => ReviewOutboxEntry[];
+  writeReviewOutbox: (sessionId: string, entries: ReviewOutboxEntry[]) => void;
   readPendingCodeSearch: () => { sessionId?: string } | null;
   readStatusNote: (sessionId: string) => string;
   writeStatusNote: (sessionId: string, text: string) => void;
   /** Wurde die Notiz dieser Session zum Öffnen angefragt? Verbraucht die Anfrage. */
   takeOpenStatusNote: (sessionId: string) => boolean;
+}
+
+/** AC-P36-5: offline geparkte Review-Mutation. */
+export interface ReviewOutboxEntry {
+  id: string;
+  kind: "create" | "update" | "delete" | "status";
+  noteId?: string;
+  body?: { basis: { baseRef: string; scope: { kind: "commit"; sha: string } | { kind: "uncommitted" } }; anchor: ReviewNoteView["anchor"]; text: string };
+  text?: string;
+  status?: ReviewNoteStatus;
+  queuedAt: string;
 }

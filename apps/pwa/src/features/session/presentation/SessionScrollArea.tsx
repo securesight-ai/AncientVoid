@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import { t } from "../session-deps.ts";
 import { sessionDevice } from "../application/frame.ts";
 import { LiveStream } from "./LiveStream.tsx";
-import { PendingOwnChat } from "../PendingOwnChat.tsx";
+import { PendingOwnChat } from "./PendingOwnChat.tsx";
 import { useViewModel } from "./use-view-model.ts";
 import { SessionTabPanels } from "./SessionTabPanels.tsx";
 

@@ -1,9 +1,9 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { QueuedPrompt } from "../../shared/api.ts";
-import type { SessionAwareApi } from "./application/ports.ts";
-import { Button } from "../../shared/ui/index.ts";
-import { queueOrder } from "./domain/pending-own.ts";
+import type { QueuedPrompt } from "../session-deps.ts";
+import type { SessionAwareApi } from "../application/ports.ts";
+import { Button } from "../../../shared/ui/index.ts";
+import { queueOrder } from "../domain/pending-own.ts";
 
 /**
  * EPIC-P15 T15.3: vorgemerkte Nachrichten — gehen der Reihe nach raus, sobald der Zug endet.

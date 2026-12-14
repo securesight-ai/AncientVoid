@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sendNowPossible } from "../../src/features/session/QueueList.tsx";
+import { sendNowPossible } from "../../src/features/session/presentation/QueueList.tsx";
 
 /**
  * Nutzerfund 23.11.2026: „Jetzt senden“ gab auf dem PC nur Fehler, weil Pi

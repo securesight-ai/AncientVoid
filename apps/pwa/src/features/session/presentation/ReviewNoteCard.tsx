@@ -1,0 +1,55 @@
+import { t } from "../../../shared/i18n/index.ts";
+import { fmtDateTime } from "../../../shared/i18n/format.ts";
+import type { ReviewNoteStatus, ReviewNoteView } from "../session-deps.ts";
+import { sideLabel } from "./review-labels.ts";
+
+const statusLabel: Record<ReviewNoteStatus, string> = { draft: "Entwurf", sent: t("session.sent"), open: t("common.open_count"), done: t("session.done") };
+
+export function ReviewNoteCard({ note, sendable, selected, onSelect, onStatus, onEdit, onDelete }: {
+  note: ReviewNoteView;
+  sendable: boolean;
+  selected: boolean;
+  onSelect: (on: boolean) => void;
+  onStatus: (status: "open" | "done") => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <div class={`review-note ${note.anchorState === "stale" ? "stale" : ""}`}>
+      <label >
+        <input
+          type="checkbox"
+          disabled={!sendable}
+          checked={selected}
+          onChange={(e) => onSelect((e.target as HTMLInputElement).checked)}
+        />
+      </label>
+      <div class="review-note-body">
+        <div class="mono review-note-ref">
+          {note.anchor.path} · {sideLabel(note.anchor.side)} {note.anchor.startLine === note.anchor.endLine ? t("session.line_n", { "n": note.anchor.startLine }) : t("session.lines_range", { "a": note.anchor.startLine, "b": note.anchor.endLine })}
+          {note.basis.scope.kind === "commit" ? ` · Commit ${note.basis.scope.sha.slice(0, 8)}` : t("session.uncommitted_suffix")}
+        </div>
+        <div class="review-note-text">{note.text}</div>
+        <div class="review-note-meta">
+          <span class={`review-status ${note.status}`}>{statusLabel[note.status]}</span>
+          {note.anchorState === "stale" && <span class="review-stale-badge" title={note.staleReason ?? ""}>{t("session.outdated_colon")} {note.staleReason}</span>}
+          {note.anchorState === "unclear" && <span class="review-unclear-badge" title={note.staleReason ?? ""}>{t("session.anchor_unclear")} {note.staleReason}</span>}
+          {note.sendDetail && <span class="review-warn-inline">{note.sendDetail}</span>}
+          {note.sentAt && <span class="dim">{t("session.sent")} {fmtDateTime(note.sentAt)}</span>}
+        </div>
+      </div>
+      <div class="review-note-actions">
+        {(note.status === "sent" || note.status === "draft") && (
+          <button onClick={() => onStatus("open")}>{t("common.open_count")}</button>
+        )}
+        {note.status !== "done" && (
+          <button onClick={() => onStatus("done")}>{t("session.done")}</button>
+        )}
+        <button onClick={onEdit}>
+          {t("common.edit_lower")}
+        </button>
+        <button onClick={onDelete}>{t("common.delete_lower")}</button>
+      </div>
+    </div>
+  );
+}

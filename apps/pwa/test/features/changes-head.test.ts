@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SessionDiffResult } from "../../src/shared/api.ts";
-import { changeSummary } from "../../src/features/session/ChangesHead.tsx";
+import { changeSummary } from "../../src/features/session/presentation/ChangesHead.tsx";
 
 const diff = (over: Partial<SessionDiffResult>): SessionDiffResult =>
   ({ files: [], commits: [], patch: "", truncated: false, baseRef: "HEAD", ...over }) as SessionDiffResult;

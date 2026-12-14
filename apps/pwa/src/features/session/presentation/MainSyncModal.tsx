@@ -1,8 +1,8 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
-import type { MainSyncApplyDto, MainSyncCheckDto } from "../../shared/api.ts";
-import { Button, Modal } from "../../shared/ui/index.ts";
+import type { MainSyncApplyDto, MainSyncCheckDto } from "../session-deps.ts";
+import { Button, Modal } from "../../../shared/ui/index.ts";
 
 /**
  * ADR-0102: „N hinter main“ als Knopf — ein Klick pullt den neuesten main und

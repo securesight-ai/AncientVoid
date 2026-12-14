@@ -18,9 +18,9 @@ import {
 import { sessionHash, fileHash } from "../application/frame.ts";
 
 import { Button } from "../../../shared/ui/index.ts";
-import { ChangesHead } from "../ChangesHead.tsx";
+import { ChangesHead } from "./ChangesHead.tsx";
 
-import { DiffReview } from "../DiffReview.tsx";
+import { DiffReview } from "./DiffReview.tsx";
 
 import { ReportPane } from "./ReportPane.tsx";
 

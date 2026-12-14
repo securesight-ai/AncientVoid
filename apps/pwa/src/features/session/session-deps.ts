@@ -20,6 +20,13 @@ export {
   type AdapterInfo,
   type FleetHost,
   type PcState,
+  type ReviewNoteStatus,
+  type QueuedPrompt,
+  type MainSyncApplyDto,
+  type SessionDiffFile,
+  type DiffCommit,
+  type DiffHunk,
+  type ReviewNoteView,
 } from "../../shared/api.ts";
 ;
 export {
