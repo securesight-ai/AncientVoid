@@ -72,10 +72,6 @@
     "lines": 372
   },
   {
-    "path": "apps/pwa/src/features/git-graph/GitGraphPane.tsx",
-    "lines": 354
-  },
-  {
     "path": "apps/pwa/src/features/graph/GraphPane.tsx",
     "lines": 1011
   },
@@ -129,7 +125,7 @@
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1325
+    "lines": 1315
   },
   {
     "path": "packages/adapters/acp/src/index.ts",

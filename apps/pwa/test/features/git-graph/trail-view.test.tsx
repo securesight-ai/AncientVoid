@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { EntireCheckpoint, EntireTrail, GitGraphCommit } from "@ancientvoid/contracts";
-import { CheckpointBody } from "../../../src/features/git-graph/CheckpointDetails.tsx";
-import { CheckpointBadges, formatAt, TrailBand, TrailEntry, TrailStatus } from "../../../src/features/git-graph/TrailBand.tsx";
-import type { TrailBandModel } from "../../../src/features/git-graph/trail-model.ts";
+import { CheckpointBody } from "../../../src/features/git-graph/presentation/CheckpointDetails.tsx";
+import { CheckpointBadges, formatAt, TrailBand, TrailEntry, TrailStatus } from "../../../src/features/git-graph/presentation/TrailBand.tsx";
+import type { TrailBandModel } from "../../../src/features/git-graph/domain/trail-model.ts";
 import { t } from "../../../src/shared/i18n/index.ts";
 
 /** EPIC-P91 T91.9/T91.11: Darstellung ohne DOM — die Komponenten haben keine Hooks. */

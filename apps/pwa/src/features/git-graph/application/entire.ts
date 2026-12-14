@@ -1,8 +1,7 @@
-import { useEffect, useState } from "preact/hooks";
-import type { EntireTrails } from "@ancientvoid/contracts";
-import { remoteHost, type HubApi } from "../../shared/api.ts";
-import { t } from "../../shared/i18n/index.ts";
-import { bandKey, type TimelineLoad } from "./trail-model.ts";
+import type { EntireCheckpoint, EntireTrails } from "@ancientvoid/contracts";
+import { t } from "../../../shared/i18n/index.ts";
+import { bandKey, isQueryableCheckpoint, type TimelineLoad } from "../domain/trail-model.ts";
+import type { GitGraphApiPort } from "./ports.ts";
 
 /**
  * ADR-0132 / AC-P91-8: Entire lädt neben dem Graphen, nie vor ihm. „Nicht
@@ -16,12 +15,12 @@ export type EntireView =
 /** Gleichzeitige Timeline-Abfragen; jede startet im Hub einen CLI-Aufruf. */
 export const ENTIRE_PARALLEL = 3;
 
-export function entireFailure(error: unknown): string {
+function entireFailure(error: unknown): string {
   return `${t("git-graph.entire_not_connected")}: ${error instanceof Error ? error.message : String(error)}`;
 }
 
 /** Erst die Trails, dann je Branch die Timeline; jeder Zwischenstand geht an `emit`. */
-export async function loadEntire(api: Pick<HubApi, "entireTrails" | "entireTimeline">, target: string, emit: (view: EntireView) => void, alive: () => boolean): Promise<void> {
+export async function loadEntire(api: Pick<GitGraphApiPort, "entireTrails" | "entireTimeline">, target: string, emit: (view: EntireView) => void, alive: () => boolean): Promise<void> {
   let report;
   try {
     report = await api.entireTrails(target);
@@ -55,21 +54,24 @@ export async function loadEntire(api: Pick<HubApi, "entireTrails" | "entireTimel
   await Promise.all(Array.from({ length: Math.min(ENTIRE_PARALLEL, jobs.length) }, worker));
 }
 
-export function useEntireTrails(api: HubApi, target: string, hostId: string | null): EntireView {
-  const [state, setState] = useState<{ key: string; view: EntireView }>({ key: "", view: { status: "loading" } });
-  const remote = remoteHost(hostId) !== null;
-  const key = `${hostId ?? ""}|${target}`;
-  useEffect(() => {
-    // ADR-0132 Punkt 8: über die Flotte ist Entire nicht erreichbar — gar nicht erst fragen.
-    if (remote) return;
-    let alive = true;
-    setState({ key, view: { status: "loading" } });
-    void loadEntire(api, target, (view) => setState({ key, view }), () => alive);
-    return () => {
-      alive = false;
-    };
-  }, [api, target, key, remote]);
+/**
+ * EPIC-P91 T91.11: Details eines Checkpoints. Agent, Modell und Token kommen von
+ * Entire; die Dateien aus dem Git-Graph-Commit. Eine Zusammenfassung liefert die
+ * CLI nicht (ADR-0132) — hier wird keine erfunden.
+ */
+export type CheckpointState =
+  | { status: "loading" }
+  | { status: "unavailable"; message: string }
+  | { status: "ready"; checkpoint: EntireCheckpoint };
+
+/** Fragt nur nach, wenn die ID die vereinbarte Form hat und das Ziel auf diesem Hub liegt. */
+export async function loadCheckpoint(api: Pick<GitGraphApiPort, "entireCheckpoint">, target: string, id: string, remote: boolean): Promise<CheckpointState> {
+  if (!isQueryableCheckpoint(id)) return { status: "unavailable", message: t("git-graph.checkpoint_unqueryable") };
   if (remote) return { status: "unavailable", message: t("git-graph.entire_remote") };
-  // Nach einem Zielwechsel nie den Stand des vorigen Ziels zeigen.
-  return state.key === key ? state.view : { status: "loading" };
+  try {
+    const result = await api.entireCheckpoint(target, id);
+    return result.ok ? { status: "ready", checkpoint: result } : { status: "unavailable", message: result.message };
+  } catch (error) {
+    return { status: "unavailable", message: entireFailure(error) };
+  }
 }

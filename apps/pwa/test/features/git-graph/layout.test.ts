@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GitGraphCommit } from "@ancientvoid/contracts";
-import { formatGitRefLabel, groupGitRefs, layoutGitGraph, mergeSources } from "../../../src/features/git-graph/layout.ts";
+import { formatGitRefLabel, groupGitRefs, layoutGitGraph, mergeSources } from "../../../src/features/git-graph/domain/layout.ts";
 
 function c(partial: Partial<GitGraphCommit> & Pick<GitGraphCommit, "sha" | "parents" | "subject">): GitGraphCommit {
   return {

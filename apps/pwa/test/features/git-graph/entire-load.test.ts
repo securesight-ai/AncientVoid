@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { EntireTimeline, EntireTrails } from "@ancientvoid/contracts";
-import { loadCheckpoint } from "../../../src/features/git-graph/CheckpointDetails.tsx";
-import { ENTIRE_PARALLEL, loadEntire, type EntireView } from "../../../src/features/git-graph/useEntireTrails.ts";
-import { hubApi } from "../../../src/shared/api.ts";
+import { loadCheckpoint } from "../../../src/features/git-graph/application/entire.ts";
+import { ENTIRE_PARALLEL, loadEntire, type EntireView } from "../../../src/features/git-graph/application/entire.ts";
+import { gitGraphApi as hubApi } from "../../../src/features/git-graph/infrastructure/api.ts";
 import { t } from "../../../src/shared/i18n/index.ts";
 
 /** EPIC-P91 T91.11 / AC-P91-8: Laden neben dem Graphen — nie werfen, immer einen Stand nennen. */
