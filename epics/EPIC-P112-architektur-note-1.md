@@ -554,7 +554,7 @@ festhält.
 - [x] M3 — **`shared/session` im Hub.** freigegeben: 12.12.2026 (Vertretung SiLenTTz). `platform/auth.ts` und `stream-tickets.ts` nach `apps/hub/src/shared/session/`; Port-Interface `SessionAuth` in `from-source.ts` (kein eigenes `session-auth.ts`); `token-hash` in shared (identity re-exportiert); Kiosk-Pfade in Auth lokal (kein `shared→platform`). P106 final grün. Wartet: — (T112.10 darf).
 - [x] M4 — **Schnittplan sessions v2 freigegeben** (T112.44). freigegeben: 12.12.2026 (Vertretung SiLenTTz wie M0/M1). Abschnitt `docs/core-umzug-schnittplaene.md` § sessions v2; Skript `scripts/sessions-gruppen-graph.mjs` + Test. Wartet: T112.52.
 - [x] M5 — **Frontend-Muster.** freigegeben: 13.12.2026 (SiLenTTz). How-to [#1149](https://github.com/securesight-ai/AncientVoid/pull/1149), Piloten status [#1150](https://github.com/securesight-ai/AncientVoid/pull/1150), team [#1151](https://github.com/securesight-ai/AncientVoid/pull/1151), desktop [#1152](https://github.com/securesight-ai/AncientVoid/pull/1152) gegen §3.9 gelesen. T112.65 erledigt (#1156). Wartet: — (Welle 1 läuft).
-- [ ] M6 — **Schnittplan PWA-`session` freigegeben** (T112.101). Wartet: T112.102.
+- [x] M6 — **Schnittplan PWA-`session` freigegeben** (T112.101). freigegeben: 14.12.2026 (SiLenTTz, pauschale Freigabe; Plan nicht einzeln gelesen). Wartet: —.
 - [ ] M7 — **Baselines löschen.** Ein Mensch gibt den PR aus T112.110 frei (Regeldateien). Wartet: T112.111.
 
 ### Stufe A — Messlatte und Riegel (nach M0 und M1, parallel zu P106)
@@ -703,6 +703,13 @@ wandern im selben PR (R6).
 
 - [ ] **T112.101** Schnittplan PWA-`session`: 5.006 Zeilen ohne Schicht, 47 lose Dateien, 84 Baseline-Einträge; Zuordnung je Datei, Reihenfolge der PRs, betroffene E2E-Specs; K2 als Ausgangswert. → AC-P112-6
 - [ ] **T112.102** PWA-`session` nach Schnittplan. Ein PR je Abschnitt des Plans; vor dem ersten PR trägt ein Mensch je Abschnitt eine Zeile T112.102a, b, … nach. · Deps=Mensch:M6 · Metrik=N12:pwa/session · Metrik=N14:pwa/session · Metrik=N15:pwa/session · Metrik=N16:pwa/session · Messung=K2 → AC-P112-6
+- [ ] **T112.102a** `session` Abschnitt a: reine Logik. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
+- [ ] **T112.102b** `session` Abschnitt b: Zustand und Zugriff. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
+- [ ] **T112.102c** `session` Abschnitt c: kleine Ansichten. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
+- [ ] **T112.102d** `session` Abschnitt d: Warteschlange und Einstellungen. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
+- [ ] **T112.102e** `session` Abschnitt e: Diff und Befehle. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
+- [ ] **T112.102f** `session` Abschnitt f: Chat. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
+- [ ] **T112.102g** `session` Abschnitt g: Restkanten (nach der Eigentümer-Entscheidung aus T112.103/.104). Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
 - [ ] **T112.103** `app/`: 39 Baseline-Einträge weg; `app/main.tsx` (771 Z.) unter die Grenze; `shared/shortcuts` nach `app/`. · Metrik=N15 · Metrik=N11 → AC-P112-6
 - [ ] **T112.104** Rest von `pwa/shared` nach R5: `api.ts` ist leer und gelöscht; jede übrige lose Datei hat einen Eigentümer oder Kopien; die 25 Baseline-Einträge aus `shared/` sind weg. · Metrik=N13 · Metrik=N14 → AC-P112-6
 

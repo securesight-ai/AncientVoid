@@ -436,3 +436,54 @@ npx vitest run --coverage \
 
 - [x] sessions v2 Schnittplan — freigegeben: 12.12.2026 (Vertretung SiLenTTz wie M0/M1).
   Wartet: T112.52 (Gruppe H); T112.51 = steer/queue-flow; T112.50 Resume/Handover Nachzug offen.
+
+## PWA session (EPIC-P112 T112.101)
+
+Stand 14.12.2026, gemessen auf `main` nach T112.100.
+
+### Ausgangswerte
+
+| Größe | Wert |
+|---|---|
+| Lose Dateien (außerhalb der Schichtordner) | 46 Dateien, 5.188 Zeilen |
+| Schon geschichtet | 52 Dateien |
+| Baseline-Einträge `from: features/session` (N15) | 66: 59 `shared-nur-ausnahmeliste`, 7 `features-nicht-in-app` |
+| Häufigste Ziele | `shared/api.ts` 25, `shared/ws.ts` 11, `app/route.ts` 6, `shared/clipboard-copy.ts` 4 |
+| K2 (`scripts/k2-frame-lag.mjs 120`) | p95 24 ms, max 32 ms, 0 von 3.628 über 200 ms — siehe `docs/messlauf/2026-12-14-p112-t101-k2-ausgang.md` |
+
+### Zuordnung und Reihenfolge
+
+Ein PR je Abschnitt, in dieser Reihenfolge. Jeder PR läuft mit allen Gates, `vitest`
+und den genannten E2E-Specs; Tests ändern nur Import-Zeilen.
+
+| Abschnitt | Dateien → Ziel |
+|---|---|
+| a Reine Logik | `access-instruction` → domain. `run-progress`, `run-stats`, `pending-own` → domain. `code-search-request` → application. `tail-scroll` → infrastructure. `diff-lines` (`oversizeNote`), `format-usage` (`formatWindow`) → presentation. `event-filter` (`loadFilter`) → infrastructure. Weiterleitungen `tail-cache`, `event-blobs`, `copy-selection` entfallen. Typen aus `shared/api.ts`/`ws.ts` kommen aus `contracts` oder `domain/`. |
+| b Zustand und Zugriff | `draft`, `last-prompt` → application (Ablage in infrastructure, Hooks in presentation). `session-api`, `use-session-api` → infrastructure/application. `frame.ts` → application (Hooks in presentation). `composer-facade` → application. |
+| c Kleine Ansichten → presentation | `ContextBar`, `LiveStream`, `PinnedPrompt`, `QuickConfirm`, `StatusLine`, `StatusNote`, `WorkplaceBadge`, `BudgetTopUp`, `ReportPane`, `InterruptedBanner`, `RecoveryHandover`, `Handover`, `PcOpenNotice` |
+| d Warteschlange und Einstellungen → presentation | `QueueList`, `PendingOwnChat`, `SessionApprovals`, `SessionConfigure`, `MainSyncModal` |
+| e Diff und Befehle → presentation | `DiffPane` (zerlegen, > 300), `DiffReview` (zerlegen, > 300), `ChangesHead`, `HostCommands` |
+| f Chat → presentation | `EventRow` (zerlegen, 510), `ChatTurns`, `Artifacts`, `SessionTail`, `runtime/WorkspaceRuntimePane` |
+| g Restkanten | `session-deps.ts` auflösen; die Grenzverstöße der schon geschichteten Dateien (`shared/api.ts`, `ws.ts`, `app/route.ts`) über Ports und Dependencies; Texte nach R6 (`i18n.ts`). |
+
+### Abhängigkeit zu T112.103 und T112.104
+
+`app/wire-*.ts` holt heute an 21 Stellen nicht freigegebene `shared/`-Module über
+`features/session/session-deps.ts`. Das ist eine Umgehung der Regel
+`shared-nur-ausnahmeliste`, kein Zielbild. Abschnitt g kann die Datei erst
+löschen, wenn diese Module einen Eigentümer haben (`app/` oder ein Feature).
+Der Teil von T112.103/T112.104, der das entscheidet, läuft deshalb vor g.
+
+### E2E-Specs
+
+`session*.spec`, `steer`, `pause-queue`, `warteschlange-pc`, `recovery`, `handoff`,
+`uebergabe-modal`, `quick-confirm`, `drafts`, `chat-zuege`, `chat-lesbarkeit`,
+`chat-aeltere-laden`, `live-streaming`, `ergebnisse-im-chat`, `dateipfade-im-chat`,
+`attachments`, `selection-copy`, `layout`, `dock-visibility`, `progress`,
+`modell-wechsel-acp`, `workspace`, `herausloesen`, `notifications`, `commands`.
+
+### Freigabe (P112 M6)
+
+- [x] Schnittplan PWA-`session` — freigegeben: 14.12.2026 (SiLenTTz, pauschale
+  Freigabe im Auftrag »alle offenen Punkte nacheinander abarbeiten«; der Plan
+  wurde nicht einzeln gegengelesen).
