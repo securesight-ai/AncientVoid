@@ -722,7 +722,7 @@ ihr N14-Anteil wird mit T112.104 nachgeholt.
 - [x] **T112.102c** `session` Abschnitt c: kleine Ansichten. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1212 @cd22335f11d44463d91e28736a5d5df219496416
 - [x] **T112.102d** `session` Abschnitt d: Warteschlange und Einstellungen. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1213 @7c64cce7ef35c71529898971b6126d1337fff479
 - [x] **T112.102e** `session` Abschnitt e: Diff und Befehle. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1214 @7c64cce7ef35c71529898971b6126d1337fff479
-- [ ] **T112.102f** `session` Abschnitt f: Chat. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
+- [x] **T112.102f** `session` Abschnitt f: Chat. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1215 @bfbe32483771d4986e9d113d0312f990af95673e
 - [ ] **T112.102g** `session` Abschnitt g: Restkanten (nach der Eigentümer-Entscheidung aus T112.103/.104). Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
 - [ ] **T112.103** `app/`: 39 Baseline-Einträge weg; `app/main.tsx` (771 Z.) unter die Grenze; `shared/shortcuts` nach `app/`. · Metrik=N15 · Metrik=N11 → AC-P112-6
 - [ ] **T112.104** Rest von `pwa/shared` nach R5: `api.ts` ist leer und gelöscht; jede übrige lose Datei hat einen Eigentümer oder Kopien; die 25 Baseline-Einträge aus `shared/` sind weg. · Metrik=N13 · Metrik=N14 → AC-P112-6
