@@ -58,6 +58,7 @@ import { runProgress } from "../features/session/run-progress.ts";
 import { wireAttachmentsFeature } from "./wire-attachments.ts";
 import { wireDiscoveryFeature } from "./wire-discovery.ts";
 import { wireForgeFeature } from "./wire-forge.ts";
+import { wireSwarmFeature } from "./wire-swarm.ts";
 import { createClipboardFeature } from "../features/clipboard/index.ts";
 import type {
   ClipboardCopyPort,
@@ -215,6 +216,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
 
   const code = wireCodeFeature({ openContent });
   const forge = wireForgeFeature();
+  wireSwarmFeature();
 
   wireSessionFrame({
     openContent,

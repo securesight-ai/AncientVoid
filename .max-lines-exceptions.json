@@ -152,10 +152,6 @@
     "lines": 320
   },
   {
-    "path": "apps/pwa/src/features/swarm/SwarmsPane.tsx",
-    "lines": 519
-  },
-  {
     "path": "apps/pwa/src/features/terminal/TerminalPage.tsx",
     "lines": 470
   },
