@@ -1,13 +1,12 @@
 import { useEffect, useState } from "preact/hooks";
 import { COMPONENT_POWER_KEY, HOST_METRIC_RANGES, type HostMetricPoint, type HostMetricRange, type HostMetricsDetail, type HostMetricsHistory, type HostMetricsHost, type HostMetricsReport } from "@ancientvoid/contracts";
-import { hubApi } from "../../shared/api.ts";
-import { fmtDateTime, fmtNumber, fmtTime } from "../../shared/i18n/format.ts";
-import { t } from "../../shared/i18n/index.ts";
-import { formatMetricAge } from "../../shared/metrics.ts";
-import { AreaChart, Meter, ShareBars, Sparkline, TrendChip, type ChartTone } from "../../shared/ui/charts/index.tsx";
-import { trend } from "../../shared/ui/charts/geometry.ts";
-import { Button, Card, EmptyState, Field, Segmented } from "../../shared/ui/index.ts";
-import { statTabHash } from "../../app/route.ts";
+import { statisticsFrame } from "../application/frame.ts";
+import { fmtDateTime, fmtNumber, fmtTime } from "../../../shared/i18n/format.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { formatMetricAge } from "./metric-format.ts";
+import { AreaChart, Meter, ShareBars, Sparkline, TrendChip, type ChartTone } from "../../../shared/ui/charts/index.tsx";
+import { trend } from "../../../shared/ui/charts/geometry.ts";
+import { Button, Card, EmptyState, Field, Segmented } from "../../../shared/ui/index.ts";
 import { domainName, formatHostValue, formatWh, groupName, groupPoints, sumSeries, totalPower } from "./hosts-format.ts";
 
 /**
@@ -63,17 +62,18 @@ export function HostsPage() {
   }, []);
   const go = (id: string | null) => {
     setSelected(id);
-    location.hash = id === null ? statTabHash("hosts") : `${statTabHash("hosts")}/${encodeURIComponent(id)}`;
+    const base = statisticsFrame().hashes.hosts;
+    location.hash = id === null ? base : `${base}/${encodeURIComponent(id)}`;
   };
   return selected === null ? <Overview onOpen={go} /> : <Detail key={selected} id={selected} onBack={() => go(null)} />;
 }
 
 function Overview({ onOpen }: { onOpen: (id: string) => void }) {
   const [range, setRange] = useState<HostMetricRange>("24h");
-  const { data: report, stale } = usePoll<HostMetricsReport>(() => hubApi.hostMetrics(), POLL_MS, []);
+  const { data: report, stale } = usePoll<HostMetricsReport>(() => statisticsFrame().api.hostMetrics(), POLL_MS, []);
   const ids = report?.hosts.map((h) => h.id).join("\n") ?? "";
   const { data: histories } = usePoll<(HostMetricsHistory | null)[]>(
-    () => Promise.all(ids === "" ? [] : ids.split("\n").map((id) => hubApi.hostMetricsHistory(id, range).catch(() => null))),
+    () => Promise.all(ids === "" ? [] : ids.split("\n").map((id) => statisticsFrame().api.hostMetricsHistory(id, range).catch(() => null))),
     HISTORY_POLL_MS,
     [ids, range],
   );
@@ -204,12 +204,12 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
   const [range, setRange] = useState<HostMetricRange>("24h");
   const [metric, setMetric] = useState<HostMetricPoint | null>(null);
   const [query, setQuery] = useState("");
-  const { data, stale } = usePoll<HostMetricsDetail>(() => hubApi.hostMetricsDetail(id), POLL_MS, [id]);
+  const { data, stale } = usePoll<HostMetricsDetail>(() => statisticsFrame().api.hostMetricsDetail(id), POLL_MS, [id]);
   // Ein Host ohne jede Watt-Quelle (NAS) zeigt statt einer leeren Leistungskurve seine erste Temperatur.
   const noPower = data !== null && data.host.summary !== null && data.host.summary.watts === null && data.host.summary.wattMissing.length === 0;
   const shown = metric ?? (noPower ? (data.sample?.points.find((p) => p.group === "temperature" && p.value !== null) ?? null) : null);
   const key = shown?.key ?? COMPONENT_POWER_KEY;
-  const { data: history } = usePoll<HostMetricsHistory>(() => hubApi.hostMetricsHistory(id, range, key), HISTORY_POLL_MS, [id, range, key]);
+  const { data: history } = usePoll<HostMetricsHistory>(() => statisticsFrame().api.hostMetricsHistory(id, range, key), HISTORY_POLL_MS, [id, range, key]);
   const back = <Button variant="subtle" onClick={onBack}>‹ {t("hosts.back")}</Button>;
   if (!data) return <div class="status-page hosts">{back}<EmptyState text={stale ? t("hosts.failed", { error: id }) : t("hosts.loading")} /></div>;
   const { host, sample } = data;

@@ -32,7 +32,7 @@ import { createFabricFeature } from "../features/fabric/index.ts";
 import { createFabricHttpClient } from "../features/fabric/infrastructure/api.ts";
 import { createEvaluationFeature } from "../features/evaluation/index.ts";
 import { createEvaluationHttpClient } from "../features/evaluation/infrastructure/api.ts";
-import { setStatisticsEvaluationTab } from "../features/statistics/StatisticsPage.tsx";
+import { setStatisticsEvaluationTab } from "./wire-statistics.ts";
 import { createReleaseNotesFeature } from "../features/release-notes/index.ts";
 import { createReleaseNotesHttpClient } from "../features/release-notes/infrastructure/api.ts";
 import { Markdown } from "../shared/ui/index.ts";

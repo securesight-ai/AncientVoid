@@ -92,20 +92,12 @@
     "lines": 328
   },
   {
-    "path": "apps/pwa/src/features/statistics/InferencePage.tsx",
-    "lines": 637
-  },
-  {
-    "path": "apps/pwa/src/features/statistics/StatisticsPage.tsx",
-    "lines": 672
-  },
-  {
     "path": "apps/pwa/src/features/vault/presentation/VaultPane.tsx",
     "lines": 400
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1269
+    "lines": 1253
   },
   {
     "path": "packages/adapters/acp/src/index.ts",

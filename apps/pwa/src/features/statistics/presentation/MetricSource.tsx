@@ -1,8 +1,8 @@
 import type { AiMetricsField, AiMetricsSourceReport } from "@ancientvoid/contracts";
-import { t } from "../../shared/i18n/index.ts";
-import { formatMetricAge, formatMetricValue } from "../../shared/metrics.ts";
-import { Sparkline, StatTile } from "../../shared/ui/charts/index.tsx";
-import { thin, type SeriesPoint } from "../../shared/ui/charts/geometry.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { formatMetricAge, formatMetricValue } from "./metric-format.ts";
+import { Sparkline, StatTile } from "../../../shared/ui/charts/index.tsx";
+import { thin, type SeriesPoint } from "../../../shared/ui/charts/geometry.ts";
 
 /**
  * EPIC-P81 T81.11: eine Metrik-Quelle als Kacheln mit Mini-Kurve, darunter die

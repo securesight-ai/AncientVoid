@@ -1,8 +1,8 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { AiMetricsReport } from "@ancientvoid/contracts";
-import { hubApi } from "../../shared/api.ts";
-import { Card, EmptyState } from "../../shared/ui/index.ts";
+import { statisticsFrame } from "../application/frame.ts";
+import { Card, EmptyState } from "../../../shared/ui/index.ts";
 import { MetricSource } from "./MetricSource.tsx";
 
 /**
@@ -11,7 +11,7 @@ import { MetricSource } from "./MetricSource.tsx";
  * (ADR-0023). Offline bleiben die letzten Daten plus Zeitstempel stehen,
  * kein Whiteout (K10). Der Poll folgt dem Intervall des Reports.
  * EPIC-P66: Wert-/Altersformat geteilt mit der Statistik-Zentrale
- * (shared/metrics.ts).
+ * (metric-format.ts).
  */
 
 const REFRESH_FALLBACK_MS = 10_000;
@@ -28,7 +28,7 @@ export function AiMetricsPage() {
     };
     const poll = async () => {
       try {
-        const res = await hubApi.aimetrics();
+        const res = await statisticsFrame().api.aimetrics();
         if (!alive) return;
         setReport(res);
         setStale(false);

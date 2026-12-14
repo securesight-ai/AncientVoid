@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { HostMetricsHost } from "@ancientvoid/contracts";
-import { formatHostValue, formatWh, groupPoints, sumSeries, totalPower } from "../src/features/statistics/hosts-format.ts";
+import { formatHostValue, formatWh, groupPoints, sumSeries, totalPower } from "../src/features/statistics/presentation/hosts-format.ts";
 import { t } from "../src/shared/i18n/index.ts";
-import { formatMetricValue } from "../src/shared/metrics.ts";
+import { formatMetricValue } from "../src/features/statistics/presentation/metric-format.ts";
 import { nearestIndex, niceMax, segments, thin, trend } from "../src/shared/ui/charts/geometry.ts";
 
 const host = (id: string, watts: number | null, ok = true, wattMissing: string[] = []): HostMetricsHost => ({

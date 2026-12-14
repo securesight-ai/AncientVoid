@@ -25,7 +25,7 @@ import { VaultTabs } from "../features/vault/presentation/VaultTabs.tsx";
 import { SwarmsPane } from "../features/swarm/presentation/SwarmsPane.tsx";
 import { FabricPane } from "../features/fabric/presentation/FabricPane.tsx";
 import { AutomationsPane } from "../features/automations/presentation/AutomationsPane.tsx";
-import { StatisticsPage } from "../features/statistics/StatisticsPage.tsx";
+import { statisticsFeature } from "./wire-statistics.ts";
 import { TerminalPage } from "../features/terminal/presentation/TerminalPage.tsx";
 import { ReleaseNotesPage } from "../features/release-notes/presentation/ReleaseNotesPage.tsx";
 import { PentestPage } from "../features/pentest/presentation/PentestPage.tsx";
@@ -252,7 +252,7 @@ export function App({
       {shown === "swarms" && <SwarmsPane />}
       {shown === "fabric" && <FabricPane />}
       {shown === "automationen" && <AutomationsPane />}
-      {shown === "statistics" && <StatisticsPage {...(statTab ? { tab: statTab } : {})} />}
+      {shown === "statistics" && <statisticsFeature.StatisticsPage {...(statTab ? { tab: statTab } : {})} />}
       {shown === "terminal" && <TerminalPage />}
       {shown === "releasenotes" && <ReleaseNotesPage />}
       {shown === "pentest" && <PentestPage />}
