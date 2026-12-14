@@ -1,8 +1,8 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
-import { Button, Card } from "../../shared/ui/index.ts";
+import { Button, Card } from "../../../shared/ui/index.ts";
 import type { MediaTab } from "@ancientvoid/contracts";
-import { mediaEmbedUrl } from "./embed-url.ts";
+import { mediaEmbedUrl } from "../domain/embed-url.ts";
 
 /**
  * EPIC-P104 (ADR-0147): Tab Streaming — Deezer und Spotify auf den offiziellen

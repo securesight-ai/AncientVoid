@@ -6,7 +6,7 @@ import type { DropPoint } from "../windows/drag.ts";
 import { closeTile, cycleLayout, focusTile, isLayoutFixed, LAYOUT_LABELS, LAYOUTS, resizeTile, setLayout, setLayoutFixed, swapWith, tileCount, tileFractions, visibleTiles, type Layout, type TileRef, type Workspace } from "./tiles.ts";
 import { ariaCombo, comboLabel, registerShortcut } from "../../shared/shortcuts/registry.ts";
 import { Button, Chip } from "../../shared/ui/index.ts";
-import { MiniPlayer } from "../../features/media/MiniPlayer.tsx";
+import { MiniPlayer } from "../../features/media/presentation/MiniPlayer.tsx";
 import { watchTileBarSpace } from "./tile-bar-space.ts";
 
 /** Tiles below this height start with the controls folded (P18 premortem 3). */
