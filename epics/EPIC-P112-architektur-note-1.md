@@ -560,7 +560,7 @@ den Abschluss nötigen Freigaben erteilt (M6, M7, Merge nach grünem `verify`).
 M6 und M7 werden erst abgehakt, wenn ihr Gegenstand vorliegt (Schnittplan bzw.
 Lösch-PR); Prüfung und Begründung stehen dann im PR.
 
-- [ ] M6 — **Schnittplan PWA-`session` freigegeben** (T112.101). Wartet: T112.102.
+- [x] M6 — **Schnittplan PWA-`session` freigegeben** (T112.101). freigegeben: 14.12.2026 (SiLenTTz, pauschale Freigabe; Plan nicht einzeln gelesen). Wartet: —.
 - [ ] M7 — **Baselines löschen.** Ein Mensch gibt den PR aus T112.110 frei (Regeldateien). Wartet: T112.111.
 
 ### Stufe A — Messlatte und Riegel (nach M0 und M1, parallel zu P106)
@@ -709,6 +709,13 @@ wandern im selben PR (R6).
 
 - [ ] **T112.101** Schnittplan PWA-`session`: 5.006 Zeilen ohne Schicht, 47 lose Dateien, 84 Baseline-Einträge; Zuordnung je Datei, Reihenfolge der PRs, betroffene E2E-Specs; K2 als Ausgangswert. → AC-P112-6
 - [ ] **T112.102** PWA-`session` nach Schnittplan. Ein PR je Abschnitt des Plans; vor dem ersten PR trägt ein Mensch je Abschnitt eine Zeile T112.102a, b, … nach. · Deps=Mensch:M6 · Metrik=N12:pwa/session · Metrik=N14:pwa/session · Metrik=N15:pwa/session · Metrik=N16:pwa/session · Messung=K2 → AC-P112-6
+- [ ] **T112.102a** `session` Abschnitt a: reine Logik. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
+- [ ] **T112.102b** `session` Abschnitt b: Zustand und Zugriff. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
+- [ ] **T112.102c** `session` Abschnitt c: kleine Ansichten. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
+- [ ] **T112.102d** `session` Abschnitt d: Warteschlange und Einstellungen. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
+- [ ] **T112.102e** `session` Abschnitt e: Diff und Befehle. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
+- [ ] **T112.102f** `session` Abschnitt f: Chat. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
+- [ ] **T112.102g** `session` Abschnitt g: Restkanten (nach der Eigentümer-Entscheidung aus T112.103/.104). Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
 - [ ] **T112.103** `app/`: 39 Baseline-Einträge weg; `app/main.tsx` (771 Z.) unter die Grenze; `shared/shortcuts` nach `app/`. · Metrik=N15 · Metrik=N11 → AC-P112-6
 - [ ] **T112.104** Rest von `pwa/shared` nach R5: `api.ts` ist leer und gelöscht; jede übrige lose Datei hat einen Eigentümer oder Kopien; die 25 Baseline-Einträge aus `shared/` sind weg. · Metrik=N13 · Metrik=N14 → AC-P112-6
 - [ ] **T112.118** Neue Messgröße N19 „presentation ohne I/O“ (Zielbild 3.4; bisher zählt sie niemand): Hub: Wertimport aus der I/O-Liste in `features/*/presentation/`; PWA: `fetch`, `WebSocket`, `EventSource`, Storage, `indexedDB` dort. Fixture-Test, Sperrklinke, Ziel 0, Teil von `--note-1`. Startwert 14.12.: Hub 6 Dateien (`fleet-proxy`, `fleet.routes`, `harness.routes`, `peer-get-json`, `pairing-server`, `team-dialer`), PWA 4 (`CodePane`, `DashboardView`, `AccentPicker`, `PresetSettings`). → AC-P112-9

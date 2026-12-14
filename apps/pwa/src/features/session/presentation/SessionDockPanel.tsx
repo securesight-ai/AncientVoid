@@ -12,7 +12,7 @@ import { QueueList } from "../QueueList.tsx";
 import { QuickConfirm } from "../QuickConfirm.tsx";
 import { SessionApprovals } from "../SessionApprovals.tsx";
 import { Button, Chip } from "../../../shared/ui/index.ts";
-import { FILTERS } from "../event-filter.ts";
+import { FILTERS } from "../domain/event-filter.ts";
 import { BoltGlyph, WaitGlyph } from "./DeliveryGlyphs.tsx";
 import { SessionTabButtons } from "./SessionTabButtons.tsx";
 import { useViewModel } from "./use-view-model.ts";

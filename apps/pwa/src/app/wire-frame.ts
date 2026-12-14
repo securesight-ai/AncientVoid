@@ -57,8 +57,8 @@ import {
 } from "../features/overview/infrastructure/first-run.ts";
 import { createComposerFeature } from "../features/composer/index.ts";
 import { HandoverModal } from "../features/session/Handover.tsx";
-import { loadTail } from "../features/session/tail-cache.ts";
-import { runProgress } from "../features/session/run-progress.ts";
+import { loadTail } from "../features/session/infrastructure/tail-cache.ts";
+import { runProgress } from "../features/session/domain/run-progress.ts";
 import { wireAttachmentsFeature } from "./wire-attachments.ts";
 import { wireDiscoveryFeature } from "./wire-discovery.ts";
 import { wireForgeFeature } from "./wire-forge.ts";
@@ -85,7 +85,7 @@ import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-
 import { fileHash, forgeHash, gitHash, graphHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
 import { requestFilesOpenPath, requestFilesOpenRoot } from "../features/files/application/open-requests.ts";
 import { requestOverviewFilter } from "../features/overview/application/filter.ts";
-import { requestCodeSearch } from "../features/session/code-search-request.ts";
+import { requestCodeSearch } from "../features/session/application/code-search-request.ts";
 import { DetachButton } from "./windows/DetachButton.tsx";
 import { PhoneWindowMenuItem } from "./windows/PhoneWindows.tsx";
 import { pointerOutside } from "./windows/drag.ts";

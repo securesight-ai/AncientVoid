@@ -11,7 +11,7 @@ import {
 } from "../../shared/api.ts";
 import { Sheet, Button, PromptDialog } from "../../shared/ui/index.ts";
 import { DiffPane, type LinePick, type ReviewHooks } from "./DiffPane.tsx";
-import { mapHunkLines } from "./diff-lines.ts";
+import { mapHunkLines } from "./domain/diff-lines.ts";
 import { addSource } from "../../shared/sources.ts";
 import { codeHash } from "../../app/route.ts";
 

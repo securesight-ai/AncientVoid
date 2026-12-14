@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { QueuedPrompt } from "../../shared/api.ts";
 import type { SessionAwareApi } from "./application/ports.ts";
 import { Button } from "../../shared/ui/index.ts";
+import { queueOrder } from "./domain/pending-own.ts";
 
 /**
  * EPIC-P15 T15.3: vorgemerkte Nachrichten — gehen der Reihe nach raus, sobald der Zug endet.
@@ -11,16 +12,6 @@ import { Button } from "../../shared/ui/index.ts";
  * in seinem Text ändern, solange er noch nicht unterwegs ist. Beides wirkt auf die Reihe,
  * wie sie der Hub hält; die Liste hier ist Ansicht, nicht Entscheidung.
  */
-/**
- * ADR-0085: die gespeicherte Reihe bestimmt die Reihenfolge. Liefert ein aelterer Hub
- * keine Positionen, bleibt die Reihenfolge erhalten, die der Hub gesendet hat —
- * sonst rechnet `undefined - undefined` = NaN und die Liste wuerde willkuellr stehen.
- */
-export function queueOrder(items: QueuedPrompt[]): QueuedPrompt[] {
-  if (!items.every((q) => typeof q.position === "number")) return [...items];
-  return [...items].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
-}
-
 /**
  * Nutzerfund 23.11.2026 (PC): „Jetzt senden“ gab nur einen Fehler, wenn der
  * Adapter mitten im Zug gar nichts annehmen kann (Pi seit BUG-0261: lenken heißt

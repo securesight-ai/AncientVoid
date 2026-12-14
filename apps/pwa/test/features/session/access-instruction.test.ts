@@ -4,7 +4,7 @@
 // Name und Pfad — ohne access-instruction.ts ist sie rot.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setLanguageSetting } from "../../../src/shared/i18n/index.ts";
-import { accessInstructionPrompt, accessPurposeLabel } from "../../../src/features/session/access-instruction.ts";
+import { accessInstructionPrompt, accessPurposeLabel } from "../../../src/features/session/presentation/access-instruction.ts";
 
 function fakeStorage() {
   const store = new Map<string, string>();

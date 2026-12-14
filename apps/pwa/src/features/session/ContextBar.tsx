@@ -1,5 +1,6 @@
 import { t } from "../../shared/i18n/index.ts";
-import { contextLevel, contextText } from "./run-stats.ts";
+import { contextLevel } from "./domain/run-stats.ts";
+import { contextText } from "./presentation/run-stats-text.ts";
 
 /**
  * EPIC-P20 T20.5: the context window as a bar. The filled part shimmers

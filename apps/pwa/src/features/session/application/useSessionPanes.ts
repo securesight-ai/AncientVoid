@@ -7,9 +7,10 @@ import {
 } from "../session-deps.ts";
 import { useEffect, useState } from "preact/hooks";
 
-import { subscribeCodeSearch } from "../code-search-request.ts";
+import { subscribeCodeSearch } from "./code-search-request.ts";
 import type { SessionTab } from "../domain/session-tab.ts";
-import { loadFilter, type FilterPreset } from "../event-filter.ts";
+import { loadFilter } from "../event-filter.ts";
+import { type FilterPreset } from "../domain/event-filter.ts";
 import { SHORT_VIEWPORT_PX, READING_TABS } from "./tail-constants.ts";
 import type { TileContext } from "./tile-context.ts";
 import type { SessionAwareApi } from "./ports.ts";

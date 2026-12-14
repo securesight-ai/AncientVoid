@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 // EPIC-P61: Sprache auf Deutsch fixiert — Intl-Format und Katalogtexte der Tests sind de.
 vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "ancientvoid.language" ? "de" : null), setItem: () => {}, removeItem: () => {} });
-import { diffLineClass, isOneSided, pairHunkLines, oversizeNote } from "../../../src/features/session/diff-lines.ts";
+import { diffLineClass, isOneSided, pairHunkLines } from "../../../src/features/session/domain/diff-lines.ts";
+import { oversizeNote } from "../../../src/features/session/presentation/oversize-note.ts";
 
 describe("pairHunkLines", () => {
   it("stellt Löschungen und Hinzufügungen eines Blocks Zeile für Zeile nebeneinander", () => {
