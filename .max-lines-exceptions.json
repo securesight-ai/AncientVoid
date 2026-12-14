@@ -88,10 +88,6 @@
     "lines": 372
   },
   {
-    "path": "apps/pwa/src/features/forge/ForgePanel.tsx",
-    "lines": 473
-  },
-  {
     "path": "apps/pwa/src/features/git-graph/GitGraphPane.tsx",
     "lines": 354
   },

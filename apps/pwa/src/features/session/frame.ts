@@ -84,6 +84,14 @@ export type SessionCodeKit = {
   }) => ComponentChildren;
 };
 
+/** T112.82: Forge-Panel ohne Feature→forge-Import. */
+export type SessionForgeKit = {
+  ForgePanel: (props: {
+    session: { id: string; project: string; adapter: string; hostId?: string };
+    onOpenSession: (id: string) => void;
+  }) => ComponentChildren;
+};
+
 export type SessionFrame = {
   openContent: (ref: OpenContentRef) => boolean;
   openPopout: (target: PopoutTarget, drop?: { left: number; top: number }) => Promise<PopoutResult>;
@@ -111,6 +119,8 @@ export type SessionFrame = {
   attachments: SessionAttachmentsKit;
   /** T112.79: Code ohne Feature→code-Import. */
   code: SessionCodeKit;
+  /** T112.82: Forge ohne Feature→forge-Import. */
+  forge: SessionForgeKit;
 };
 
 const EMPTY_HUB: HubStatus = {
@@ -207,6 +217,10 @@ export function sessionAttachments(): SessionAttachmentsKit {
 
 export function sessionCode(): SessionCodeKit {
   return requireFrame().code;
+}
+
+export function sessionForge(): SessionForgeKit {
+  return requireFrame().forge;
 }
 
 export function useHubStatus(everyMs = 1000): HubStatus {
