@@ -572,49 +572,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/shared/device-report.ts",
-    "to": "apps/pwa/src/shared/build-id.ts",
-    "unresolvedTo": "./build-id.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/shared/device-report.ts",
-    "to": "apps/pwa/src/shared/device-status.ts",
-    "unresolvedTo": "./device-status.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/shared/device-status.ts",
-    "to": "apps/pwa/src/shared/build-id.ts",
-    "unresolvedTo": "./build-id.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/shared/display-state.ts",
     "to": "apps/pwa/src/shared/status.ts",
     "unresolvedTo": "./status.ts",
@@ -658,20 +615,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/shared/SpeakButton.tsx",
-    "to": "apps/pwa/src/shared/tts.ts",
-    "unresolvedTo": "./tts.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/shared/StatusDot.tsx",
     "to": "apps/pwa/src/shared/display-state.ts",
     "unresolvedTo": "./display-state.ts",
@@ -689,20 +632,6 @@
     "from": "apps/pwa/src/shared/Tooltip.tsx",
     "to": "apps/pwa/src/shared/tooltip-logic.ts",
     "unresolvedTo": "./tooltip-logic.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/shared/tts.ts",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "./api.ts",
     "dependencyTypes": [
       "local",
       "import"
