@@ -7,6 +7,9 @@ import { openWorkspaceContent as openCodeContent } from "../../src/features/code
 import { createDiscoveryFeature } from "../../src/features/discovery/index.ts";
 import { discoveryApi, discoveryCopy } from "../../src/features/discovery/application/frame.ts";
 import type { DiscoveryClient } from "../../src/features/discovery/application/ports.ts";
+import { createBrowserFeature } from "../../src/features/browser/index.ts";
+import { browserApi, openPopout as openBrowserPopout } from "../../src/features/browser/application/frame.ts";
+import type { BrowserClient } from "../../src/features/browser/application/ports.ts";
 
 function fakeApi(): VaultClient {
   return {
@@ -93,5 +96,32 @@ describe("P101 T101.11/T101.15 feature frames", () => {
     createDiscoveryFeature({ api, copy });
     expect(discoveryApi()).toBe(api);
     expect(discoveryCopy()).toBe(copy);
+  });
+
+  it("browser api and popout are injectable", async () => {
+    const api = {
+      browserStatus: async () => {
+        throw new Error("unused");
+      },
+    } as unknown as BrowserClient;
+    const seen: unknown[] = [];
+    createBrowserFeature({
+      api,
+      shell: {
+        browserHash: () => "#",
+        onLayerOpen: () => () => undefined,
+        addSource: () => undefined,
+      },
+      openContent: () => true,
+      openPopout: async (target) => {
+        seen.push(target);
+        return "opened";
+      },
+      getHubStatus: () => ({ sessions: [] }),
+      subscribeHubStatus: () => () => undefined,
+    });
+    expect(browserApi()).toBe(api);
+    await expect(openBrowserPopout({ kind: "browser", sessionId: "s1" })).resolves.toBe("opened");
+    expect(seen).toEqual([{ kind: "browser", sessionId: "s1" }]);
   });
 });

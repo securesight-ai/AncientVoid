@@ -12,7 +12,7 @@ import { fetchHeld } from "./session/secret-hold.ts";
 import { getToken, setToken } from "./session/token.ts";
 import type { KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, KnowledgeSourceInputRaw, KnowledgeSourceView } from "@ancientvoid/contracts";
 import type { PentestJobDetail, PentestScanJob, PentestSettingsResponse, PentestStatus, PentestTargetsResponse, ScanProfile, ScanTargetEntry, ScanTool, ScanToolDecl } from "@ancientvoid/contracts";
-import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, BrowserAction, BrowserFeedbackInput, BrowserPick, BrowserStatus, BrowserTestCase, BrowserTestRun, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, GraphDiagnosis, GraphReport, ProjectTrust, FileRange, TreeListing, LoopInfo, LoopOnboardResult, LoopSpec, LoopTarget, ReleaseNotesDetail, ReleaseNotesListReport, DesignPlan, MockupSetSummary, MockupWorktree, SttStreamTicket, TerminalList, TerminalTarget, TerminalTicket, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
+import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, GraphDiagnosis, GraphReport, ProjectTrust, FileRange, TreeListing, LoopInfo, LoopOnboardResult, LoopSpec, LoopTarget, ReleaseNotesDetail, ReleaseNotesListReport, DesignPlan, MockupSetSummary, MockupWorktree, SttStreamTicket, TerminalList, TerminalTarget, TerminalTicket, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
 import type { ComponentSearchResult } from "@ancientvoid/contracts";
 import type { EntireCheckpoint, EntireResult, EntireTimeline, EntireTrails, FabricProjectSummary, FabricProjectView, VcsSurfacesReport } from "@ancientvoid/contracts";
 import type { TtsSettingsPatch, TtsSettingsView, TtsStatusResponse } from "@ancientvoid/contracts";
@@ -1113,29 +1113,12 @@ codeRange: (target: string, path: string, opts: { offset: number; length?: numbe
     api<FileRange>(
       P(`/api/code/range?${target}&path=${encodeURIComponent(path)}&offset=${opts.offset}${opts.length ? `&length=${opts.length}` : ""}&rev=${opts.rev}&as=${opts.as}${opts.encoding ? `&encoding=${opts.encoding}` : ""}`),
     ),
-/** EPIC-P39 (ADR-0059): Browser-Arbeitsplatz einer Session (lokal auf dem Host der Session). */
-  browserStatus: (id: string) => api<BrowserStatus>(P(`/api/sessions/${id}/browser`)),
-browserOpen: (id: string, url?: string) => api<BrowserStatus>(P(`/api/sessions/${id}/browser/open`), { method: "POST", body: JSON.stringify(url ? { url } : {}) }),
-browserAction: (id: string, action: BrowserAction) => api<BrowserStatus>(P(`/api/sessions/${id}/browser/action`), { method: "POST", body: JSON.stringify({ action }) }),
-browserClose: (id: string) => api<BrowserStatus>(P(`/api/sessions/${id}/browser/close`), { method: "POST", body: "{}" }),
-/** Standbild als Object-URL (Token im Header); `null` = Browser nicht offen. */
-  browserFrame: async (id: string): Promise<string | null> => {
-    const res = await fetch(P(`/api/sessions/${id}/browser/frame`), { headers: { authorization: `Bearer ${getToken()}` }, cache: "no-store" });
-    if (res.status === 204) return null;
-    if (!res.ok) throw new Error(`${res.status}`);
-    return URL.createObjectURL(await res.blob());
-  },
-browserBlobUrl: async (path: string): Promise<string> => {
+/** Authentifizierte Blob-URL — von devices (und früher browser) genutzt; Browser-HTTP liegt im Feature (T112.81). */
+  browserBlobUrl: async (path: string): Promise<string> => {
     const res = await fetch(P(path), { headers: { authorization: `Bearer ${getToken()}` } });
     if (!res.ok) throw new Error(`${res.status}`);
     return URL.createObjectURL(await res.blob());
   },
-browserTests: (id: string) => api<{ runs: BrowserTestRun[] }>(P(`/api/sessions/${id}/browser/tests`)),
-browserRunTest: (id: string, test: BrowserTestCase) => api<BrowserTestRun>(P(`/api/sessions/${id}/browser/tests`), { method: "POST", body: JSON.stringify({ test }) }),
-browserAbortTest: (id: string, runId: string) => api<{ ok: boolean }>(P(`/api/sessions/${id}/browser/tests/${runId}/abort`), { method: "POST", body: "{}" }),
-browserPick: (id: string, x: number, y: number) => api<BrowserPick>(P(`/api/sessions/${id}/browser/pick`), { method: "POST", body: JSON.stringify({ x, y }) }),
-browserFeedbackPreview: (id: string, input: BrowserFeedbackInput) => api<{ prompt: string; screenshot: boolean }>(P(`/api/sessions/${id}/browser/feedback/preview`), { method: "POST", body: JSON.stringify(input) }),
-browserFeedbackSend: (id: string, input: BrowserFeedbackInput) => api<{ ok: boolean }>(P(`/api/sessions/${id}/browser/feedback/send`), { method: "POST", body: JSON.stringify(input) }),
 /** EPIC-P42 (ADR-0067): Android-Testgeräte (host-lokal; Frames/Logs/Bäume sind Bytes mit Grenzen). */
   devicesStatus: () => api<DeviceStatus>(P("/api/devices")),
 /** In-App-Setup (2026-11-24): SDK-Installation und AVD-Anlage aus der PWA. */

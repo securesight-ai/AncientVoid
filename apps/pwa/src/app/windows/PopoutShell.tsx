@@ -10,7 +10,7 @@ import { FilesLayer } from "../../features/files/FilesLayer.tsx";
 import { ToolPane } from "../shell/ToolPane.tsx";
 import { VaultPane } from "../../features/vault/presentation/VaultPane.tsx";
 import { WiredNyxFab } from "../wire-nyx.ts";
-import { BrowserPanel } from "../../features/browser/BrowserLayer.tsx";
+import { BrowserPanel } from "../../features/browser/presentation/BrowserPanel.tsx";
 import { DevicePanel } from "../../features/devices/DeviceLayer.tsx";
 import { publishHubStatus } from "../shell/hub-status.ts";
 import { App } from "../App.tsx";
