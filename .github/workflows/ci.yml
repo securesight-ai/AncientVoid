@@ -154,9 +154,10 @@ jobs:
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
   # Gleiche Schritte wie `e2e-shards` in nightly.yml — nur der Stand ist der Merge-Ref
-  # statt ci/full-suite. `continue-on-error` hält den Job informativ (Messphase bis
-  # 14.12.2026, ADR-0134): ein roter Check darf die Dark Factory (ADR-0129/0133: kein
-  # anderer Check rot) und den Merge nicht blockieren, solange `e2e-pr` nicht Required ist.
+  # statt ci/full-suite. `continue-on-error` bleibt bei den Shards: jeder Shard läuft aus
+  # und liefert seinen Bericht, entschieden wird im Aggregat `e2e-pr`. Der Aggregat-Check ist
+  # Required seit dem Messlauf (ADR-0134, Bericht docs/messlauf/2026-12-14-e2e-pr-gate.md);
+  # ohne Treffer im `e2e-scope` meldet er SKIPPED, und das gilt als erfüllt.
   # Rot bleibt sichtbar: als Annotation (::error) am Check, in der Job-Übersicht und im Artefakt.
   e2e-pr-shards:
     needs: e2e-scope
@@ -216,10 +217,11 @@ jobs:
   # continue-on-error haben — die Entscheidung muss auch bei Rot fallen und sichtbar
   # bleiben. Die Concurrency-Gruppe oben bricht den laufenden Job bei einem neuen Push
   # ab (cancel-in-progress, gewollt): es zählt immer nur der Stand des letzten Push.
+  # Required seit 14.12.2026 (ADR-0134): ohne continue-on-error meldet der Check Rot
+  # selbst — Ruleset main-gate verlangt ihn auf PRs mit Treffer in `e2e-scope`.
   e2e-pr:
     needs: [e2e-scope, e2e-pr-shards]
     if: always() && needs.e2e-scope.outputs.changed == 'true'
-    continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -239,8 +241,8 @@ jobs:
           code=$?
           cat ci-artifacts/e2e-aggregation.log
           exit $code
-      # Der Haken des Checks bleibt wegen continue-on-error grün. Rot deshalb als Annotation
-      # (liegt am Check und in der PR-Checks-Liste) und in der Job-Übersicht; ohne weitere Rechte.
+      # Rot steht seit 14.12.2026 direkt am Check (Required). Die Annotation bleibt für die
+      # Job-Übersicht und die Zahl der fehlenden Shard-Berichte; ohne weitere Rechte.
       - name: Annotation und Job-Übersicht
         if: always()
         run: |
