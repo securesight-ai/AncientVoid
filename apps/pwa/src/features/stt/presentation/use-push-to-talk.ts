@@ -1,19 +1,8 @@
-import { t, sttLocale } from "../../shared/i18n/index.ts";
+import { t, sttLocale } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { speechRecognitionSupported, startContinuousStt, type ContinuousSttHandle } from "../../shared/speech.ts";
-import { LocalRecorder, recordingSupported, refreshSttStatus, sttStatus } from "../../shared/local-stt.ts";
-import { pasteTranscript } from "./paste-target.ts";
-import { saveRecording } from "../../shared/session/stt-replay.ts";
-import { registerShortcut } from "../../shared/shortcuts/registry.ts";
-import {
-  subscribeSttModus,
-  grund as ablehnungsGrund,
-  liesstModus,
-  titelDesKnopfs,
-  waehlePfad,
-  type SttFaehigkeiten,
-  type SttModus,
-} from "../../shared/stt-mode.ts";
+import { sttFrame } from "../application/frame.ts";
+import { grund as ablehnungsGrund, titelDesKnopfs, waehlePfad, type SttFaehigkeiten, type SttModus } from "../application/mode.ts";
+import type { ContinuousSttHandle, SttRecorder } from "../application/ports.ts";
 
 /** BUG-0157: Wie lange das Feedback nach dem Aufnahmeende sichtbar bleibt, bevor die Blende ausblendet. */
 const FEEDBACK_HIDE_MS = 10_000;
@@ -28,10 +17,11 @@ const MAX_DICTATION_MS = 15 * 60_000;
 
 /** Was dieses Geraet gerade an Erkennung koennte (ADR-0094). */
 function ableitbar(status: { available: boolean }): SttFaehigkeiten {
+  const { engine } = sttFrame();
   return {
     lokalVerfuegbar: status.available,
-    aufnahmeMoeglich: recordingSupported(),
-    browserFaehig: speechRecognitionSupported(),
+    aufnahmeMoeglich: engine.recordingSupported(),
+    browserFaehig: engine.speechRecognitionSupported(),
   };
 }
 
@@ -42,13 +32,14 @@ type WakeLockSentinelLike = { release(): Promise<void>; addEventListener?(type: 
  * sonst durchgehende Browser-Erkennung mit Wort-für-Wort-Vorschau.
  */
 export function usePushToTalk() {
+  const { engine, mode, paste, replays, registerShortcut } = sttFrame();
   const [localStt, setLocalStt] = useState<{ available: boolean; engine?: string; streaming?: boolean }>({ available: false });
   // ADR-0094: pro Geraet waehlbar, welche Quelle drankommt — und die Wahl lebt
   // weiter, solange die App offen ist (andere Offnungen hoeren sofort mit).
-  const [modus, setModus] = useState<SttModus>(() => liesstModus());
+  const [modus, setModus] = useState<SttModus>(() => mode.liesstModus());
   useEffect(() => {
-    const horcht = () => setModus(liesstModus());
-    return subscribeSttModus(horcht);
+    const horcht = () => setModus(mode.liesstModus());
+    return mode.subscribeSttModus(horcht);
   }, []);
   const [listening, setListening] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -58,20 +49,20 @@ export function usePushToTalk() {
   const [streamNotice, setStreamNotice] = useState("");
   const [seconds, setSeconds] = useState(0);
   const [restarts, setRestarts] = useState(0);
-  const recorder = useRef<LocalRecorder | null>(null);
+  const recorder = useRef<SttRecorder | null>(null);
   const handle = useRef<ContinuousSttHandle | null>(null);
   const capTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wake = useRef<WakeLockSentinelLike | null>(null);
   const secondsRef = useRef(0);
 
   useEffect(() => {
-    void sttStatus().then(setLocalStt);
+    void engine.sttStatus().then(setLocalStt);
   }, []);
 
   // ADR-0092 (Nachtrag): die Rohaufnahme bleibt auf dem Geraet — als Sprachnachricht
   // in der Ablage, von dort aus neu erkennbar (replay-recognize.ts).
   const gemerkt = (aufnahme: { blob: Blob; seconds: number; text?: string; engine?: string; failed?: boolean; reason?: string }) =>
-    saveRecording({ blob: aufnahme.blob, mime: aufnahme.blob.type || "audio/webm", seconds: aufnahme.seconds, text: aufnahme.text, engine: aufnahme.engine, failed: aufnahme.failed, reason: aufnahme.reason });
+    replays.saveRecording({ blob: aufnahme.blob, mime: aufnahme.blob.type || "audio/webm", seconds: aufnahme.seconds, text: aufnahme.text, engine: aufnahme.engine, failed: aufnahme.failed, reason: aufnahme.reason });
 
   const active = recording || listening;
 
@@ -161,7 +152,7 @@ export function usePushToTalk() {
   }, [recording]);
 
   const applyText = async (text: string, meta?: string) => {
-    const where = await pasteTranscript(text);
+    const where = await paste.pasteTranscript(text);
     if (where === "nowhere") setError(t("stt.no_field_focus"));
     else if (where === "clipboard-only") setInfo(`${meta ? `${meta} · ` : ""}${t("stt.clipboard_only_nofield")}`);
     else setInfo(meta ?? t("stt.inserted"));
@@ -189,7 +180,7 @@ export function usePushToTalk() {
     } catch (err) {
       // BUG-0214: nach einem Ausfall der eigenen Erkennung die Auskunft neu holen — sonst
       // hält die App für den Rest der Sitzung an einem toten Weg fest.
-      const fresh = await refreshSttStatus().catch(() => ({ available: false as const }));
+      const fresh = await engine.refreshSttStatus().catch(() => ({ available: false as const }));
       setLocalStt(fresh);
       const grund = err instanceof Error ? err.message : t("stt.recognition_failed");
       const faehigkeiten = ableitbar(localStt);
@@ -199,7 +190,7 @@ export function usePushToTalk() {
           : modus === "lokal"
             // Wer "lokal" gewaehlt hat, kriegt NICHT heimlich die Cloud untergeschoben.
             ? `${grund} — ${ablehnungsGrund("lokal", { ...faehigkeiten, lokalVerfuegbar: false })}`
-            : speechRecognitionSupported()
+            : engine.speechRecognitionSupported()
               ? t("stt.fallback_browser", { reason: grund })
               : t("stt.unreachable_now", { reason: grund }),
       );
@@ -223,7 +214,7 @@ export function usePushToTalk() {
     setPartial("");
     setRestarts(0);
   const lang = sttLocale();
-    handle.current = startContinuousStt(lang, {
+    handle.current = engine.startContinuousStt(lang, {
       onPreview: setPartial,
       onRestarts: setRestarts,
       onEnd: (info) => {
@@ -277,7 +268,7 @@ export function usePushToTalk() {
       // das muss sichtbar gesagt werden, sonst hält die Person die App für kaputt.
       if (!localStt.streaming) setStreamNotice(t("stt.needs_streaming_asr"));
       try {
-        const rec = new LocalRecorder();
+        const rec = engine.createRecorder();
         await rec.start(() => void stopLocal(), { onPartial: setPartial, onStreamError: setStreamNotice });
         recorder.current = rec;
         setRecording(true);

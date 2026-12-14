@@ -1,8 +1,7 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { recordingSupported, sttStatus } from "../../shared/local-stt.ts";
-import { speechRecognitionSupported } from "../../shared/speech.ts";
-import { subscribeSttModus, grund, liesstModus, modusHinweis, setzeModus, waehlePfad, type SttFaehigkeiten, type SttModus } from "../../shared/stt-mode.ts";
+import { sttFrame } from "../application/frame.ts";
+import { grund, modusHinweis, waehlePfad, type SttFaehigkeiten, type SttModus } from "../application/mode.ts";
 
 /**
  * ADR-0095 (Nachtrag): die Quellenwahl kostet keinen Dauerplatz in der Eingabgegend.
@@ -16,14 +15,15 @@ const OPTIONEN: { wert: SttModus; knopf: string; label: string }[] = [
 ];
 
 export function SttModeMenu({ onClose }: { onClose: () => void }) {
-  const [modus, setModus] = useState<SttModus>(() => liesstModus());
+  const { engine, mode } = sttFrame();
+  const [modus, setModus] = useState<SttModus>(() => mode.liesstModus());
   const [status, setStatus] = useState<{ available: boolean; engine?: string }>({ available: false });
   const feld = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    void sttStatus().then(setStatus);
-    const horcht = () => setModus(liesstModus());
-    return subscribeSttModus(horcht);
+    void engine.sttStatus().then(setStatus);
+    const horcht = () => setModus(mode.liesstModus());
+    return mode.subscribeSttModus(horcht);
   }, []);
 
   // Das Menue haengt am Mikro-Knopf: direkt ueber ihm (oder darunter, wenn nach oben
@@ -76,8 +76,8 @@ export function SttModeMenu({ onClose }: { onClose: () => void }) {
 
   const faehigkeiten: SttFaehigkeiten = {
     lokalVerfuegbar: status.available,
-    aufnahmeMoeglich: recordingSupported(),
-    browserFaehig: speechRecognitionSupported(),
+    aufnahmeMoeglich: engine.recordingSupported(),
+    browserFaehig: engine.speechRecognitionSupported(),
   };
   const pfad = waehlePfad(modus, faehigkeiten);
 
@@ -99,7 +99,7 @@ export function SttModeMenu({ onClose }: { onClose: () => void }) {
             class={o.wert === modus ? "active" : ""}
             aria-pressed={o.wert === modus}
             onClick={() => {
-              setModus(setzeModus(o.wert));
+              setModus(mode.setzeModus(o.wert));
               onClose(); // die Wahl ist getroffen — das Menue raumt den Weg frei
             }}
           >

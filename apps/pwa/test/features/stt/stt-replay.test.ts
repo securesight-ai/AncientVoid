@@ -6,7 +6,7 @@ import {
   listRecordings,
   saveRecording,
 } from "../../../src/shared/session/stt-replay.ts";
-import { replacementPlan } from "../../../src/features/stt/paste-target.ts";
+import { replacementPlan } from "../../../src/features/stt/domain/replacement-plan.ts";
 
 /**
  * ADR-0092: die Rohaufnahme eines Diktats bleibt auf dem Geraet, damit sie neu

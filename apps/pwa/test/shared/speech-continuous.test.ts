@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { startContinuousStt } from "../../src/shared/speech.ts";
+import { startContinuousStt } from "../../src/features/stt/infrastructure/speech.ts";
 import { setLanguageSetting } from "../../src/shared/i18n/index.ts";
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { placeFabAvoiding, type FabRect } from "../../../src/features/stt/fab-clearance.ts";
+import { placeFabAvoiding, type FabRect } from "../../../src/features/stt/presentation/fab-clearance.ts";
 
 /** BUG-0199: der FAB darf auf langen Seiten kein Bedienelement verdecken. */
 describe("FAB weicht verdeckten Controls aus", () => {

@@ -1,9 +1,16 @@
 /**
  * Letztes editierbares Feld merken (FAB stiehlt Fokus) und Text einfügen + Zwischenablage.
  */
-import { pushShelf, type ShelfOrigin } from "../../shared/clipboard-shelf.ts";
+import { replacementPlan } from "../domain/replacement-plan.ts";
+import type { PasteOptions, PasteResult, SttShelf } from "../application/ports.ts";
 
 let lastEditable: HTMLElement | null = null;
+let shelf: SttShelf | null = null;
+
+/** Die Ablage gehört der App; sie wird beim Verdrahten gebunden. */
+export function bindShelf(next: SttShelf): void {
+  shelf = next;
+}
 
 function isEditable(el: EventTarget | null): el is HTMLElement {
   if (!(el instanceof HTMLElement)) return false;
@@ -62,7 +69,7 @@ function appendContentEditable(el: HTMLElement, text: string): void {
  * zusätzlich eine Stufe tiefer in der Ablage — ausser der Aufrufer kommt selbst aus ihr
  * (`shelve: false`), sonst wäre jede Einfügung eine neue Stufe.
  */
-export async function pasteTranscript(text: string, opts: { shelve?: boolean; origin?: ShelfOrigin } = {}): Promise<"pasted" | "clipboard-only" | "nowhere"> {
+export async function pasteTranscript(text: string, opts: PasteOptions = {}): Promise<PasteResult> {
   const trimmed = text.trim();
   if (!trimmed) return "nowhere";
   let pasted = false;
@@ -81,32 +88,18 @@ export async function pasteTranscript(text: string, opts: { shelve?: boolean; or
   } catch {
     // Clipboard kann fehlen (unsicherer Kontext) — Einfügen zählt trotzdem.
   }
-  if (opts.shelve !== false) pushShelf(trimmed, opts.origin ?? "diktat");
+  if (opts.shelve !== false) shelf?.push(trimmed, opts.origin ?? "diktat");
   if (pasted) return "pasted";
   if (clipped) return "clipboard-only";
   return "nowhere";
-}
-
-/**
- * ADR-0092: ein neu erkannter Diktattext darf den alten nur dann ersetzen, wenn der
- * alte unveraendert im Feld steht. Sonst hat der Mensch seitdem von Hand gearbeitet —
- * dann wird angehaengt, nicht ueberschrieben.
- */
-export function replacementPlan(value: string, oldText: string, newText: string): { mode: "replace" | "append"; value: string } {
-  const alt = oldText.trim();
-  const feld = value.trim();
-  if (alt && feld === alt) return { mode: "replace", value: newText };
-  if (!value) return { mode: "append", value: newText };
-  const luecke = /\s$/.test(value) || /^\s/.test(newText) ? "" : " ";
-  return { mode: "append", value: `${value}${luecke}${newText}` };
 }
 
 /** Ersetzen oder einfuegen, je nachdem was im Feld steht; Zwischenablage und Ablage wie bisher. */
 export async function replaceOrPasteTranscript(
   oldText: string,
   newText: string,
-  opts: { shelve?: boolean; origin?: ShelfOrigin } = {},
-): Promise<{ mode: "replace" | "append"; where: "pasted" | "clipboard-only" | "nowhere" }> {
+  opts: PasteOptions = {},
+): Promise<{ mode: "replace" | "append"; where: PasteResult }> {
   const trimmed = newText.trim();
   if (!trimmed) return { mode: "append", where: "nowhere" };
   const target = currentPasteTarget();
@@ -120,7 +113,7 @@ export async function replaceOrPasteTranscript(
       } catch {
         // Ohne Zwischenablage zaehlt das Feld trotzdem.
       }
-      if (opts.shelve !== false) pushShelf(trimmed, opts.origin ?? "diktat");
+      if (opts.shelve !== false) shelf?.push(trimmed, opts.origin ?? "diktat");
       return { mode: "replace", where: "pasted" };
     }
   }

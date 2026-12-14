@@ -7,7 +7,7 @@ import { createNyxFeature } from "../features/nyx/index.ts";
 import { createNyxHttpClient } from "../features/nyx/infrastructure/api.ts";
 import type { NyxDetachProps, PopoutResult, PopoutTarget } from "../features/nyx/application/ports.ts";
 import { NyxSprite } from "../features/nyx/presentation/Nyx.tsx";
-import { NyxFab } from "../features/stt/NyxFab.tsx";
+import { NyxFab } from "../features/stt/presentation/NyxFab.tsx";
 
 export function wireNyxFeature(opts: {
   registerShortcut: (id: string, handler: (e: KeyboardEvent) => void) => () => void;

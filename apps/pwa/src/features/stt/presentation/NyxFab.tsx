@@ -1,11 +1,9 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { clampFabPos, fabBreakpoint, hasStoredFabPos, initialFabPos, isKeyboardResize, loadFabPos, onUiZoomChange, saveFabPos, stableFrame, uiZoom, type FabPos } from "./fab-position.ts";
-import { placeFabAvoiding, type FabRect } from "./fab-clearance.ts";
-import { installFocusTracker } from "./paste-target.ts";
-import { recordingSupported } from "../../shared/local-stt.ts";
-import { speechRecognitionSupported } from "../../shared/speech.ts";
+import { useFabClearance } from "./use-fab-clearance.ts";
+import { sttFrame } from "../application/frame.ts";
 import { usePushToTalk } from "./use-push-to-talk.ts";
 import { SttModeMenu } from "./SttModeMenu.tsx";
 
@@ -50,7 +48,7 @@ export function NyxFab({ renderSprite }: { renderSprite: NyxFabSprite }) {
   // ausgewichen wird nur der automatisch gewaehlten Platzierung (BUG-0199).
   const userPlaced = useRef(false);
 
-  useEffect(() => installFocusTracker(), []);
+  useEffect(() => sttFrame().paste.installFocusTracker(), []);
 
   useEffect(() => {
     // Ohne eigene Platzierung folgt der FAB der Dock-Oberkante (BUG-0138): beim Laden, Seitenwechsel,
@@ -100,92 +98,7 @@ export function NyxFab({ renderSprite }: { renderSprite: NyxFabSprite }) {
     };
   }, []);
 
-  useEffect(() => {
-    // Der FAB deckt nichts zu: trifft seine Flaeche ein interaktives Element, weicht er auf
-    // die naechste freie Stelle aus; ist alles belegt, verschwindet er (und kommt beim
-    // Weiterscrollen wieder). Getestet wird per Touch-Trefferprobe, nicht per Geometrie —
-    // nur die beweist, dass der Tipp wirklich beim Control ankaeme.
-    // Der FAB deckt nichts zu: trifft seine Flaeche den Mittelpunkt eines Bedienelements,
-    // weicht er auf die naechste freie Stelle aus; ist alles belegt, verschwindet er (und
-    // kommt beim Weiterscrollen wieder). Geprueft wird per Touch-Trefferprobe am Control —
-    // nur die beweist, dass der Tipp dort ankaeme (Bug: eigene Mitte zu testen fuehrt immer
-    // auf den FAB selbst und heisst „frei“).
-    let controls: HTMLElement[] = [];
-    const collect = () => {
-      controls = Array.from(
-        document.querySelectorAll<HTMLElement>(
-          'input, select, textarea, button, a[href], [role="switch"], [role="button"], [role="checkbox"], [role="slider"], summary',
-        ),
-      );
-    };
-    // Belegt ist ein Kandidat, wenn der Mittelpunkt eines sichtbaren Bedienelements in
-    // seiner 64x64-Flaeche liegt — der FAB liegt als festes Element obenauf, also deckt er
-    // es zu. Reine Geometrie (kein Trefferertest im laufenden Stand): der Kandidat ist ja
-    // gerade noch nicht die wirkliche Position, sonst pruefte man gegen den FAB von vorher.
-    const blockedAt = (r: FabRect, zoom: number): boolean => {
-      for (const el of controls) {
-        if (el.closest("[data-nyx-fab]")) continue;
-        const c = el.getBoundingClientRect();
-        if (c.width === 0 || c.height === 0) continue;
-        const cx = (c.x + c.width / 2) / zoom;
-        const cy = (c.y + c.height / 2) / zoom;
-        if (cx < r.x || cx > r.x + r.w || cy < r.y || cy > r.y + r.h) continue;
-        return true;
-      }
-      return false;
-    };
-
-    let wartend = 0;
-    const pruefen = () => {
-      if (drag.current) return;
-      // Tastatur offen (sichtbare Hoehe unter dem stabilen Rahmen): nichts verschieben —
-      // der FAB bleibt an derselben Stelle, das Ausweichen kehrt mit der Tastatur zurueck.
-      if (window.innerHeight / uiZoom() < frame.current.h - 8) return;
-      if (userPlaced.current) {
-        setAusweg(null);
-        setVerdeckt(false);
-        return;
-      }
-      collect(); // frisch: beim Scrollen kommen neue Controls ins Bild
-      const base = posRef.current;
-      const fund = placeFabAvoiding(base, (r) => blockedAt(r, uiZoom()), frame.current.w, frame.current.h);
-      const next = fund.moved && fund.pos ? { base, pos: fund.pos } : null;
-      setAusweg((prev) => (prev && next && prev.base.x === base.x && prev.base.y === base.y && prev.pos.x === next.pos.x && prev.pos.y === next.pos.y ? prev : next));
-      setVerdeckt(fund.pos === null);
-    };
-    const spaeter = () => {
-      if (wartend) clearTimeout(wartend);
-      // Nachrollen abwarten: eine Messung pro Scroll-Schub reicht, und sie muss den
-      // frischen Control-Stand sehen.
-      wartend = window.setTimeout(() => {
-        wartend = 0;
-        pruefen();
-      }, 140);
-    };
-
-    pruefen();
-    // BUG-0283: Scroll-Events blubbern nicht — die Übersichtsliste (BUG-0099) und der
-    // Chat-Verlauf scrollen intern, window-scroll feuert dort nie. Capture am Dokument
-    // sieht jeden Scroller; der MutationObserver fängt datengetriebene Umbrüche
-    // (Abschnittswechsel, wachsender Verlauf), die ohne jedes Event Karten unter den
-    // FAB schieben. Beides läuft in dieselbe Entprellung.
-    document.addEventListener("scroll", spaeter, { capture: true, passive: true });
-    const umbreche = new MutationObserver(spaeter);
-    umbreche.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener("resize", spaeter);
-    window.addEventListener("hashchange", spaeter);
-    const offZoom = onUiZoomChange(spaeter);
-    const timers = [200, 800, 2000].map((ms) => window.setTimeout(pruefen, ms));
-    return () => {
-      clearTimeout(wartend);
-      timers.forEach(clearTimeout);
-      umbreche.disconnect();
-      offZoom();
-      document.removeEventListener("scroll", spaeter, { capture: true });
-      window.removeEventListener("resize", spaeter);
-      window.removeEventListener("hashchange", spaeter);
-    };
-  }, [pos]);
+  useFabClearance({ pos, posRef, frame, drag, userPlaced, setAusweg, setVerdeckt });
 
   const shownPos = ausweg && ausweg.base.x === pos.x && ausweg.base.y === pos.y ? ausweg.pos : pos;
 
@@ -202,7 +115,8 @@ export function NyxFab({ renderSprite }: { renderSprite: NyxFabSprite }) {
       // Auf einem Gerat ohne jedes Mikro und ohne Browser-Erkennung fragt das Menue
       // nach nichts Sinnvollem. Aber: die Gerate-Faehigkeit zaehlt, nicht die gerade
       // gewaehlte Quelle — sonst sperrt eine "lokal"-Wahl bei krankem Hub den Weg zurueck.
-      if (!recordingSupported() && !speechRecognitionSupported()) return;
+      const { engine } = sttFrame();
+      if (!engine.recordingSupported() && !engine.speechRecognitionSupported()) return;
       if (halten.current) halten.current.ausgeloest = true;
       drag.current = null;
       setDragging(false);

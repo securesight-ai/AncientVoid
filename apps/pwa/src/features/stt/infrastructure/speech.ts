@@ -1,4 +1,5 @@
-import { t, sttLocale } from "./i18n/index.ts";
+import { t, sttLocale } from "../../../shared/i18n/index.ts";
+import type { ContinuousSttCallbacks, ContinuousSttHandle } from "../application/ports.ts";
 export function speechRecognitionSupported(): boolean {
   const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
   return typeof w.SpeechRecognition === "function" || typeof w.webkitSpeechRecognition === "function";
@@ -26,34 +27,6 @@ interface SpeechRecognitionLike {
   start(): void;
   abort(): void;
   stop(): void;
-}
-
-/**
- * BUG-0177: durchgehende Diktat-Erkennung mit Wort-für-Wort-Vorschau.
- *
- * Die Erkennung bleibt an, bis die Person
- * selbst stoppt: Chrome beendet eine continuous-Erkennung trotzdem intern
- * (Stille, Netz, Endpointing), also startet dieser Handler sie neu und haelt die
- * finalen Segmente fest. ZwischenErgebnisse gehen als Vorschau ins UI.
- *
- * Cloud-Hinweis (Web Speech geht meist an einen Dienst des Browsers) bleibt beim
- * Aufrufer in der UI, nicht hier.
- */
-export interface ContinuousSttCallbacks {
-  /** aktueller Stand: finale Segmente + noch laufender (nicht finaler) Text */
-  onPreview?: (text: string) => void;
-  /** je abgeschlossenem, finalem Segment */
-  onSegment?: (segment: string) => void;
-  /** Zaehler der Neustarts, damit die UI "laeuft noch" beweisen kann */
-  onRestarts?: (count: number) => void;
-  onEnd?: (info: { reason: "stopped" | "fatal" | "restarted-out"; message?: string; heard: boolean; text: string }) => void;
-}
-
-export interface ContinuousSttHandle {
-  /** wie von Hand gestoppt: ausstehende Finale werden noch uebernommen */
-  stop(): void;
-  /** sofort abbrechen, nichts nachwarten */
-  abort(): void;
 }
 
 const MAX_RESTARTS = 120;

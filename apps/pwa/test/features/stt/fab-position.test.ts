@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampFabPos, defaultFabPos, FAB_SIZE, fabBreakpoint, initialFabPos, isKeyboardResize, stableFrame, uiZoom } from "../../../src/features/stt/fab-position.ts";
+import { clampFabPos, defaultFabPos, FAB_SIZE, fabBreakpoint, initialFabPos, isKeyboardResize, stableFrame, uiZoom } from "../../../src/features/stt/presentation/fab-position.ts";
 
 describe("fab-position", () => {
   it("mappt Breakpoints", () => {
