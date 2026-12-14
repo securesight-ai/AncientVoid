@@ -2,7 +2,7 @@
 
 **Art:** erklaerung
 
-Stand: 2026-12-12. Zielbild und Durchsetzung:
+Stand: 2026-12-14. Zielbild und Durchsetzung:
 [ADR-0146](adr/0146-feature-schichten-architektur.md) (Feature-Schichten,
 akzeptiert; ersetzt [ADR-0020](adr/0020-modular-monolith-structure.md)).
 Umbau: [EPIC-P101](../epics/EPIC-P101-architektur-feature-schichten.md), Backend aus
@@ -48,7 +48,8 @@ apps/pwa/src/
   features/<feature>/                 dieselben vier Schichten + i18n.ts
   shared/                             logging, session, ui, i18n-Laufzeit
 packages/contracts/                   API-DTOs + Adapter-SPI — nur Typen
-packages/adapters|workers|loops/      Plugins nur über contracts
+packages/adapters|workers|loops|models/  Plugins nur über contracts
+apps/hubctl · broker · gateway-mcp · companion · site   eigene Programme neben Hub und PWA
 ```
 
 Das frühere `packages/core` ist nach `apps/hub/src/features/*` umgezogen und gelöscht
@@ -57,6 +58,19 @@ keinen gemeinsamen Routen-Kontext mehr: jede Route deklariert ihre eigenen schma
 Deps. Der Hub-Boot läuft in Stufen (`composition/hub.ts`). `hubctl` ist presentation des Backends und nutzt die
 öffentliche application-API. Vorlagen: `features/vault` auf beiden Seiten, im Backend
 die bereits umgezogenen Module (u. a. access, devices, inference, workspace).
+
+### Offen in der PWA (Stand 2026-12-14, gemessen mit `check:architektur`)
+
+Das Bild oben ist im Backend erreicht, in der PWA noch nicht ganz:
+
+- `pwa/shared/` enthält noch lose Dateien außerhalb der Ausnahmeliste, darunter
+  `api.ts` (N13, T112.104).
+- Die Texte der meisten Features liegen noch in `shared/i18n/`; nur wenige
+  Features haben eine eigene `i18n.ts` (N14).
+- `app/` und `features/session` haben noch Baseline-Einträge (N15, T112.102/.103).
+
+Den aktuellen Stand liefert `node scripts/check-architektur.mjs --status`; die
+Zahlen stehen bewusst nicht hier, weil sie mit jedem PR sinken.
 
 ### Schichtregeln
 
@@ -119,8 +133,9 @@ sehen nur `AdapterContext`.
   Monolith.
 
 Persistenz (SQLite `node:sqlite`): Session-Index, Device-Token-Hashes,
-Config-Keys, `_migrations`. Tabellen und Migrationen wandern je Feature;
-bestehende bleiben bis T106.65 in `core/platform/db.ts`. Bestands-DBs ohne
+Config-Keys, `_migrations`. Tabellen und Migrationen liegen je Feature
+(`features/<f>/infrastructure/migrations.ts`), zusammengesetzt in
+`composition/db.ts` und `composition/migrations.ts`. Bestands-DBs ohne
 Datenverlust (Snapshot `apps/hub/test/fixtures/db-schema.sql`).
 
 ## Durchsetzung
@@ -129,11 +144,11 @@ Datenverlust (Snapshot `apps/hub/test/fixtures/db-schema.sql`).
 |---|---|
 | Editor | Grenzregeln (`eslint-plugin-boundaries` / `no-restricted-imports`); kein `eslint-disable` dafür |
 | pre-push | lint, typecheck, `check:arch`, `check:di` |
-| Gate / CI | dazu `check:feature-cycles`, `check:shared-allowlist`, `check:max-lines`, `check:core-migration` (Inventar, Regeln je Modul, Sperrklinke gegen main), Sperrklinken |
+| Gate / CI | dazu `check:feature-cycles`, `check:shared-allowlist`, `check:max-lines`, `check:core-migration` (Inventar, Regeln je Modul, Sperrklinke gegen main), `check:architektur` (N1–N18, nie schlechter als main), Sperrklinken |
 | Review | Selbst-Merge nach grünem `verify`; ein Reviewer ist der eigene Agent (Ruleset `main-gate`, kein CODEOWNERS mehr) |
 
-Baselines (`--ignore-known`, Zyklus-/Zeilen-Ausnahmen) schrumpfen nur;
-T106.67 entfernt die core-Einträge. Codemod: `scripts/move-feature.mjs`.
+Baselines (`--ignore-known`, Zyklus-/Zeilen-Ausnahmen) schrumpfen nur; gelöscht
+werden sie mit T112.110. Codemod: `scripts/move-feature.mjs`.
 
 ## Entscheidungs-Log
 
