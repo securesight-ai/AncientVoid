@@ -58,20 +58,6 @@
   {
     "type": "dependency",
     "from": "apps/pwa/src/features/session/panes-facade.ts",
-    "to": "apps/pwa/src/features/git-graph/GitGraphPane.tsx",
-    "unresolvedTo": "../git-graph/GitGraphPane.tsx",
-    "dependencyTypes": [
-      "local",
-      "export"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/panes-facade.ts",
     "to": "apps/pwa/src/features/graph/GraphPane.tsx",
     "unresolvedTo": "../graph/GraphPane.tsx",
     "dependencyTypes": [
@@ -1014,62 +1000,6 @@
     "dependencyTypes": [
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/git-graph/CheckpointDetails.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/git-graph/GitGraphPane.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/git-graph/GitGraphPane.tsx",
-    "to": "apps/pwa/src/shared/layers.ts",
-    "unresolvedTo": "../../shared/layers.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/git-graph/useEntireTrails.ts",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
       "import"
     ],
     "rule": {

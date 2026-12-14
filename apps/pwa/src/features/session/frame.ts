@@ -94,6 +94,16 @@ export type SessionSearchKit = {
   }) => ComponentChildren;
 };
 
+/** T112.94: Git-Graph ohne Feature→git-graph-Import. */
+export type SessionGitGraphKit = {
+  GitGraphPane: (props: {
+    target: string;
+    hostId: string | null;
+    sessionId: string | null;
+    onOpenPath?: (path: string, sha?: string) => void;
+  }) => ComponentChildren;
+};
+
 /** T112.82: Forge-Panel ohne Feature→forge-Import. */
 export type SessionForgeKit = {
   ForgePanel: (props: {
@@ -141,6 +151,7 @@ export type SessionFrame = {
   /** T112.82: Forge ohne Feature→forge-Import. */
   forge: SessionForgeKit;
   search: SessionSearchKit;
+  gitGraph: SessionGitGraphKit;
   /** T112.83: Freigaben ohne Feature→approvals-Import. */
   approvals: SessionApprovalsKit;
 };
@@ -244,6 +255,10 @@ export function sessionCode(): SessionCodeKit {
 export function sessionSearch(): SessionSearchKit {
   return requireFrame().search;
 }
+export function sessionGitGraph(): SessionGitGraphKit {
+  return requireFrame().gitGraph;
+}
+
 export function sessionForge(): SessionForgeKit {
   return requireFrame().forge;
 }

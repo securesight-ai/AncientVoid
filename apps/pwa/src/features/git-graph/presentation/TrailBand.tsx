@@ -1,9 +1,9 @@
 import type { EntireGate } from "@ancientvoid/contracts";
-import { t } from "../../shared/i18n/index.ts";
-import { fmtDateTime } from "../../shared/i18n/format.ts";
-import { Button } from "../../shared/ui/index.ts";
-import { isDarkTrail, safeLink, type TimelineLoad, type TrailBandModel, type TrailEntryModel } from "./trail-model.ts";
-import type { EntireView } from "./useEntireTrails.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { fmtDateTime } from "../../../shared/i18n/format.ts";
+import { Button } from "../../../shared/ui/index.ts";
+import { isDarkTrail, safeLink, type TimelineLoad, type TrailBandModel, type TrailEntryModel } from "../domain/trail-model.ts";
+import type { EntireView } from "../application/entire.ts";
 
 /**
  * ADR-0132 / EPIC-P91 T91.11: Trail-Band und Timeline. Nur lesen — hier gibt es

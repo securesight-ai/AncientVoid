@@ -832,9 +832,6 @@ function approvalDecided(r: ApprovalRequest): ApprovalRequest {
   return r;
 }
 
-/** ADR-0132: der Hub deckelt Entire selbst (10 s je Aufruf, 20 s Trail-Details); danach gibt die PWA auf. */
-const ENTIRE_TIMEOUT_MS = 45_000;
-const entireInit = (): RequestInit => ({ signal: AbortSignal.timeout(ENTIRE_TIMEOUT_MS) });
 
 /** All hub calls. `P` maps a path to its host (ADR-0017 routing). */
 /** ADR-0084: Was eine Session an Tokens **erzeugt** hat und was ihre Aufrufe
@@ -1095,15 +1092,8 @@ codeOffice: (target: string, path: string) =>
   graph: (target: string) => api<GraphReport>(P(`/api/graph?${target}`)),
 graphDiagnose: (target: string) => api<GraphDiagnosis>(P(`/api/graph/diagnose?${target}`), { method: "POST", body: "{}" }),
 /** ADR-0071: Commit-DAG mit Branches/Parents/Dateien. */
-  gitGraph: (target: string) => api<GitGraphReport>(P(`/api/git-graph?${target}`)),
 /** ADR-0138: verfügbare VCS-Surfaces für Session-Karten. */
   vcsSurfaces: (sessionId: string) => api<VcsSurfacesReport>(P(`/api/vcs-surfaces?session=${encodeURIComponent(sessionId)}`)),
-/** ADR-0132: Entire neben der Git-Seite, nur lesend. „Nicht verbunden“ kommt als `ok: false`. */
-  entireTrails: (target: string) => api<EntireResult<EntireTrails>>(P(`/api/entire/trails?${target}`), entireInit()),
-entireTimeline: (target: string, trail: number, branch: string) =>
-    api<EntireResult<EntireTimeline>>(P(`/api/entire/timeline?${target}&trail=${trail}&branch=${encodeURIComponent(branch)}`), entireInit()),
-entireCheckpoint: (target: string, id: string) =>
-    api<EntireResult<EntireCheckpoint>>(P(`/api/entire/checkpoints/${encodeURIComponent(id)}?${target}`), entireInit()),
 releaseNotes: (target: string) => api<ReleaseNotesListReport>(P(`/api/release-notes?${target}`)),
 releaseNotesDetail: (target: string, mergeSha: string) =>
     api<ReleaseNotesDetail>(P(`/api/release-notes/detail?${target}&merge=${encodeURIComponent(mergeSha)}`)),

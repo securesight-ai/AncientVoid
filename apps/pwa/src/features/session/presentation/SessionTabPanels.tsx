@@ -1,4 +1,5 @@
-import { GraphPane, GitGraphPane, FileViewer } from "../panes-facade.ts";
+import { GraphPane, FileViewer } from "../panes-facade.ts";
+import { sessionGitGraph } from "../frame.ts";
 import {
   t,
   remoteHost,
@@ -124,6 +125,7 @@ export function SessionTabPanels(props: {
     );
   }
   if (activeTab === "git") {
+    const { GitGraphPane } = sessionGitGraph();
     return (
       <GitGraphPane
         target={`session=${encodeURIComponent(session.id)}`}

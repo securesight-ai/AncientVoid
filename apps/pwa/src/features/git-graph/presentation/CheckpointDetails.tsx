@@ -1,35 +1,14 @@
 import { useEffect, useState } from "preact/hooks";
-import type { EntireCheckpoint, GitGraphCommit } from "@ancientvoid/contracts";
-import { remoteHost, type HubApi } from "../../shared/api.ts";
-import { t } from "../../shared/i18n/index.ts";
-import { fmtNumber } from "../../shared/i18n/format.ts";
-import { Button } from "../../shared/ui/index.ts";
+import type { GitGraphCommit } from "@ancientvoid/contracts";
+import { remoteHost } from "../../../shared/session/host.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { fmtNumber } from "../../../shared/i18n/format.ts";
+import { Button } from "../../../shared/ui/index.ts";
+import { loadCheckpoint, type CheckpointState } from "../application/entire.ts";
+import type { GitGraphApiPort } from "../application/ports.ts";
 import { formatAt } from "./TrailBand.tsx";
-import { isQueryableCheckpoint } from "./trail-model.ts";
-import { entireFailure } from "./useEntireTrails.ts";
 
-/**
- * EPIC-P91 T91.11: Details eines Checkpoints. Agent, Modell und Token kommen von
- * Entire; die Dateien aus dem Git-Graph-Commit. Eine Zusammenfassung liefert die
- * CLI nicht (ADR-0132) — hier wird keine erfunden.
- */
-export type CheckpointState =
-  | { status: "loading" }
-  | { status: "unavailable"; message: string }
-  | { status: "ready"; checkpoint: EntireCheckpoint };
-
-/** Fragt nur nach, wenn die ID die vereinbarte Form hat und das Ziel auf diesem Hub liegt. */
-export async function loadCheckpoint(api: Pick<HubApi, "entireCheckpoint">, target: string, id: string, remote: boolean): Promise<CheckpointState> {
-  if (!isQueryableCheckpoint(id)) return { status: "unavailable", message: t("git-graph.checkpoint_unqueryable") };
-  if (remote) return { status: "unavailable", message: t("git-graph.entire_remote") };
-  try {
-    const result = await api.entireCheckpoint(target, id);
-    return result.ok ? { status: "ready", checkpoint: result } : { status: "unavailable", message: result.message };
-  } catch (error) {
-    return { status: "unavailable", message: entireFailure(error) };
-  }
-}
-
+/** EPIC-P91 T91.11: Ansicht eines Checkpoints; das Laden steht in application/entire.ts. */
 export function CheckpointBody({
   id,
   commit,
@@ -130,7 +109,7 @@ export function CheckpointDetails({
   hostId,
   ...body
 }: {
-  api: HubApi;
+  api: GitGraphApiPort;
   target: string;
   hostId: string | null;
   id: string;
