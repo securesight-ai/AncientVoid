@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { AccessFinding, AccessInventory, AccessProblem, AccessState } from "@ancientvoid/contracts";
-import { sessionHash } from "../../app/route.ts";
-import { hubApi, type HubNotification } from "../../shared/api.ts";
-import { copyIntoShelf } from "../../shared/clipboard-copy.ts";
-import { resolveNotificationTitle, t, type I18nKey } from "../../shared/i18n/index.ts";
-import { fmtDateTime } from "../../shared/i18n/format.ts";
-import { Button } from "../../shared/ui/index.ts";
+import { resolveNotificationTitle, t, type I18nKey } from "../../../shared/i18n/index.ts";
+import { fmtDateTime } from "../../../shared/i18n/format.ts";
+import { Button } from "../../../shared/ui/index.ts";
+import {
+  accessApi,
+  accessCopyPath,
+  accessSessionHash,
+} from "../application/frame.ts";
+import type { AccessNotice } from "../application/ports.ts";
 import { SettingsSection } from "./settings-ui.tsx";
 
 const ACCESS_HASH = "#/einstellungen/zugaenge";
@@ -54,18 +57,19 @@ function limit(state: AccessState | null): string {
  * found and what is still open. Names, paths and modes only — never a value.
  */
 export function AccessSettings() {
+  const api = accessApi();
   const [file, setFile] = useState<Loaded<AccessState>>(empty);
   const [inventory, setInventory] = useState<Loaded<AccessInventory>>(empty);
-  const [notices, setNotices] = useState<HubNotification[]>([]);
+  const [notices, setNotices] = useState<AccessNotice[]>([]);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const anchor = useRef<HTMLDivElement>(null);
 
   const refresh = async () => {
-    const [nextFile, nextInventory] = await Promise.all([load(hubApi.accessState), load(hubApi.accessInventory)]);
+    const [nextFile, nextInventory] = await Promise.all([load(api.accessState), load(api.accessInventory)]);
     setFile(nextFile);
     setInventory(nextInventory);
-    await hubApi
+    await api
       .notifications(0)
       .then((page) => setNotices(page.items.filter((n) => n.kind === "access.needed" || n.kind === "access.secret_seen")))
       .catch(() => undefined);
@@ -88,7 +92,7 @@ export function AccessSettings() {
   const scan = async () => {
     setBusy(true);
     try {
-      setInventory({ data: await hubApi.accessScan(), cachedAt: null, error: "" });
+      setInventory({ data: await api.accessScan(), cachedAt: null, error: "" });
     } catch (err) {
       setInventory((old) => ({ ...old, error: err instanceof Error ? err.message : String(err) }));
     }
@@ -134,7 +138,7 @@ export function AccessSettings() {
               <span class="setting-title">{t("access.file")}</span>
               <code class="access-path" data-testid="access-file-path">{state.path}</code>
               <span class="dim setting-hint">{broker ? t("access.broker_file_hint") : t("access.file_hint")}</span>
-              <Button onClick={() => void copyIntoShelf(state.path, "eintrag").then(setCopied)}>{copied ? t("session.copied") : t("access.copy_path")}</Button>
+              <Button onClick={() => void accessCopyPath(state.path).then(setCopied)}>{copied ? t("session.copied") : t("access.copy_path")}</Button>
             </div>
             {state.problems.length > 0 && (
               <ul class="access-problems">
@@ -197,7 +201,7 @@ export function AccessSettings() {
             <ul class="access-problems">
               {open.map((n) => (
                 <li key={n.id}>
-                  <a href={n.sessionId ? sessionHash(n.sessionId) : ACCESS_HASH}>{resolveNotificationTitle(n)}</a>
+                  <a href={n.sessionId ? accessSessionHash(n.sessionId) : ACCESS_HASH}>{resolveNotificationTitle(n)}</a>
                   {n.detail && <span class="dim access-names">{n.detail}</span>}
                 </li>
               ))}

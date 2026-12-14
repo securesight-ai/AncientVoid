@@ -8,7 +8,7 @@ import { DesktopPage } from "../../features/desktop/presentation/DesktopPage.tsx
 import { MediaPage } from "../../features/media/MediaPage.tsx";
 import { MediaAnalysePage } from "../../features/media/MediaAnalysePage.tsx";
 import { SettingsPage } from "../../features/settings/presentation/SettingsPage.tsx";
-import { AccessSettings } from "../../features/access/AccessSettings.tsx";
+import { AccessSettings } from "../../features/access/presentation/AccessSettings.tsx";
 import { FleetSettings } from "../../features/fleet/Fleet.tsx";
 import { KnowledgeSettings } from "../../features/knowledge/KnowledgeSettings.tsx";
 import { TeamPairingSettings } from "../../features/team/presentation/TeamPairingSettings.tsx";
