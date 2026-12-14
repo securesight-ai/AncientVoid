@@ -13,6 +13,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { StatisticsReport } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../../apps/hub/test/support/hub-app-deps.ts";
 import { StatisticsService } from "../../../src/features/statistics/presentation/statistics.service.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
@@ -40,12 +41,12 @@ describe("GET /api/statistics (EPIC-P56)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    return await createHubApp({ session: sessions,
+    return await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       ...(withService ? { statistics: new StatisticsService(sessions, undefined, createStatisticsFeature({ db, deriveTurns: deriveTurnMetrics })) } : {}),
-    });
+    }));
   }
 
   beforeEach(async () => {

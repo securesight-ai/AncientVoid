@@ -15,6 +15,7 @@ import { ClaudeLive } from "../../../src/features/discovery/infrastructure/claud
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../../apps/hub/test/support/hub-app-deps.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -100,12 +101,12 @@ describe("hub routes — Workspace-Status/Logs/Retry + Preview-Proxy (T29.6)", (
     const tokens = new TokenService(db);
     human = tokens.issue("jan-phone").token;
     agent = tokens.issue("agent:mcp").token;
-    app = await createHubApp({ session: sessions,
+    app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       claudeLive: new ClaudeLive("claude", async () => "[]"),
       auth: { tokens, enforceTailnetIdentity: false },
-    });
+    }));
 
     // Echter Start-Flow: Freigabe über die Approval-Queue, Workspace wird ready.
     const record = await sessions.create({ adapter: "p29-routes", project: repo });

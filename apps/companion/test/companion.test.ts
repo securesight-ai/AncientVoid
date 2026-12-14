@@ -9,6 +9,7 @@ import { AdapterRegistry } from "../../hub/src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../hub/src/composition/app.ts";
+import { hubAppDeps } from "../../../apps/hub/test/support/hub-app-deps.ts";
 import { Companion, HyprlandBackend, HyprlandInput, SwayBackend, WtypeInput, type FocusBackend, type FocusInfo, type InputBackend } from "../src/companion.ts";
 import { sendControl, serveControl } from "../src/control.ts";
 import { createDesktopFeature, defaultDesktopIo } from "../../hub/src/features/desktop/index.ts";
@@ -94,7 +95,7 @@ describe("desktop companion against a real hub (T11.2/T11.3/T11.5)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({ db, session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: createDesktopFeature({ db, options: {}, io: defaultDesktopIo() }) });
+    app = await createHubApp(hubAppDeps({ db, session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: createDesktopFeature({ db, options: {}, io: defaultDesktopIo() }) }));
     await app.listen({ port: 0, host: "127.0.0.1" });
     const addr = app.server.address() as { port: number };
     hub = `http://127.0.0.1:${addr.port}`;

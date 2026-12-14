@@ -17,10 +17,10 @@ import { AdapterRegistry } from "../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../src/composition/app.ts";
+import { hubAppDeps } from "../../../apps/hub/test/support/hub-app-deps.ts";
 import { isQmdAvailable, removeIndex } from "../src/features/search/index.ts";
 import { createSessionManager } from "../../../apps/hub/test/support/session-manager.ts";
 import { wireIdentity, wireWebAuthn } from "../src/composition/identity.ts";
-
 describe("hub server", () => {
   let dir: string;
   let app: FastifyInstance;
@@ -38,12 +38,12 @@ describe("hub server", () => {
     sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     tokens = wireIdentity(db).tokens;
     token = tokens.issue("test-device").token;
-    app = await createHubApp({ session: sessions,
+    app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       store,
-    });
+    }));
     await app.listen({ port: 0, host: "127.0.0.1" });
     baseUrl = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   });
@@ -171,12 +171,12 @@ describe("hub server", () => {
       adapters: new AdapterRegistry(),
       workers: new ProcessRunner(),
     });
-    const strictApp = await createHubApp({
+    const strictApp = await createHubApp(hubAppDeps({
       session: strictSessions,
       db, tokens,
       registry: new AdapterRegistry(),
       auth: { tokens, enforceTailnetIdentity: true },
-    });
+    }));
     const noHeader = await strictApp.inject({
       method: "GET",
       url: "/api/sessions",
@@ -457,12 +457,12 @@ describe("hub server — pwaDir resolution (BUG-0009)", () => {
     registry.register("dummy", createDummy, {});
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = wireIdentity(db).tokens;
-    const app = await createHubApp({ session: sessions,
+    const app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       ...(pwaDir ? { pwaDir } : {}),
-    });
+    }));
     return { app, cleanup: () => rm(dir, { recursive: true, force: true }) };
   }
 
@@ -515,12 +515,12 @@ describe("hub server — project auto-discovery (T1.5-4, AC-P1.5-4/5)", () => {
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = wireIdentity(db).tokens;
     const token = tokens.issue("test-device").token;
-    const app = await createHubApp({ session: sessions,
+    const app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots,
-    });
+    }));
     return { app, token, cleanup: () => rm(dir, { recursive: true, force: true }) };
   }
 
@@ -601,12 +601,12 @@ describe("hub server — POST /api/prompt-enhance (T1.5-8)", () => {
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = wireIdentity(db).tokens;
     const token = tokens.issue("test-device").token;
-    const app = await createHubApp({ session: sessions,
+    const app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots,
-    });
+    }));
     return { app, token, cleanup: () => rm(dir, { recursive: true, force: true }) };
   }
 
@@ -695,12 +695,12 @@ describe("hub server — GET /api/skills (T1.5-10)", () => {
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = wireIdentity(db).tokens;
     const token = tokens.issue("test-device").token;
-    const app = await createHubApp({ session: sessions,
+    const app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots,
-    });
+    }));
     return { app, token, cleanup: () => rm(dir, { recursive: true, force: true }) };
   }
 
@@ -787,12 +787,12 @@ describe("hub server — approval queue, real end-to-end (T2.4/T2.6, ADR-0007)",
                                           approvals: approvals,
                                         });
     const tokens = wireIdentity(db).tokens;
-    const app = await createHubApp({ session: sessions,
+    const app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       approvals,
-    });
+    }));
     return { app, tokens, approvals, cleanup: () => rm(dir, { recursive: true, force: true }) };
   }
 
@@ -995,13 +995,13 @@ describe("hub server — WebAuthn routes (T2.5)", () => {
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = wireIdentity(db).tokens;
     const webauthnStore = wireIdentity(db).webauthn;
-    const app = await createHubApp({ session: sessions,
+    const app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       approvals,
       webauthn: wireWebAuthn(webauthnStore, { rpId: "localhost", rpName: "AncientVoid test", origin: "http://localhost" }, []),
-    });
+    }));
     return { app, tokens, cleanup: () => rm(dir, { recursive: true, force: true }) };
   }
 
@@ -1085,12 +1085,12 @@ describe("hub server — budget top-up (T2.7)", () => {
                                           approvals: approvals,
                                         });
     const tokens = wireIdentity(db).tokens;
-    const app = await createHubApp({ session: sessions,
+    const app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       ...(approvals ? { approvals } : {}),
-    });
+    }));
     return { app, tokens, cleanup: () => rm(dir, { recursive: true, force: true }) };
   }
 
@@ -1190,7 +1190,7 @@ describe("hub server — POST /api/prompt-optimizer/feedback (T3.9)", () => {
     registry.register("dummy", createDummy, {});
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = wireIdentity(db).tokens;
-    const app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    const app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } }));
     try {
       const token = tokens.issue("d").token;
       const res = await app.inject({
@@ -1215,12 +1215,12 @@ describe("hub server — POST /api/prompt-optimizer/feedback (T3.9)", () => {
     registry.register("dummy", createDummy, {});
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = wireIdentity(db).tokens;
-    const app = await createHubApp({ session: sessions,
+    const app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       dataDir,
-    });
+    }));
     try {
       const token = tokens.issue("d").token;
       const res = await app.inject({
@@ -1268,7 +1268,7 @@ describe("hub server — /api/search* routes (T3.8)", () => {
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = wireIdentity(db).tokens;
     token = tokens.issue("test-device").token;
-    app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } }));
   });
 
   afterAll(async () => {
@@ -1381,7 +1381,7 @@ describe("hub server — session attachCmd (real user request 2026-09-19: same s
     const token = tokens.issue("t").token;
     // workerRunnerKind omitted — exactly what main.ts passes for a real
     // ProcessRunner fallback (runner.kind === "process").
-    const app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    const app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } }));
     try {
       const record = await sessions.create({ adapter: "dummy", project: dir });
       const res = await app.inject({ method: "GET", url: `/api/sessions/${record.id}`, headers: { authorization: `Bearer ${token}` } });
@@ -1418,7 +1418,7 @@ describe("hub server — session attachCmd (real user request 2026-09-19: same s
     const token = tokens.issue("t").token;
     // ADR-0011: the tmux flag alone is not a pane. CI often has no tmux
     // (ADR-0002), so the route asks the runner whether this session is listed.
-    const app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, workerRunnerKind: "tmux" });
+    const app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, workerRunnerKind: "tmux" }));
     try {
       const record = await sessions.create({ adapter: "dummy", project: dir });
       const hidden = await app.inject({ method: "GET", url: `/api/sessions/${record.id}`, headers: { authorization: `Bearer ${token}` } });

@@ -11,6 +11,7 @@ import { InMemoryMetrics } from "../../../src/composition/metrics.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../../apps/hub/test/support/hub-app-deps.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -42,14 +43,14 @@ describe("observability endpoints (T4.5-4 / AC-P4.5-2)", () => {
                                   });
     const tokens = new TokenService(db);
     token = tokens.issue("obs-device").token;
-    app = await createHubApp({ session: sessions,
+    app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       store,
       metrics,
       startedAt: Date.now() - 2000,
-    });
+    }));
   });
 
   afterAll(async () => {
@@ -117,12 +118,12 @@ describe("ready 503 when a check is red (T4.5-4)", () => {
         throw new Error("disk full");
       },
     };
-    const app = await createHubApp({ session: sessions,
+    const app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       store: brokenStore,
-    });
+    }));
     try {
       const res = await app.inject({ method: "GET", url: "/api/ready" });
       expect(res.statusCode).toBe(503);

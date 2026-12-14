@@ -11,6 +11,7 @@ import { AdapterRegistry } from "../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../src/composition/app.ts";
+import { hubAppDeps } from "../../../apps/hub/test/support/hub-app-deps.ts";
 import { createSessionManager } from "../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../src/features/identity/infrastructure/tokens.ts";
 
@@ -66,7 +67,7 @@ describe("Tutorial erste Schritte — ausführbare Blöcke", () => {
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     const token = tokens.issue("tutorial").token;
-    app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, store });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, store }));
     await app.listen({ port: 0, host: "127.0.0.1" });
     const url = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
     env = { ANCIENTVOID_URL: url, ANCIENTVOID_TOKEN: token };

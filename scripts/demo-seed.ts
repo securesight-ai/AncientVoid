@@ -29,6 +29,7 @@ import { FleetStore } from "../apps/hub/src/features/fleet/infrastructure/fleet-
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../apps/hub/src/composition/app.ts";
+import { hubAppDeps } from "../apps/hub/test/support/hub-app-deps.ts";
 import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
 import { sessionIoPorts } from "../apps/hub/src/composition/session-io-ports.ts";
 import { SqliteSessionRepository } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
@@ -159,7 +160,7 @@ async function main() {
   const fleet = new FleetStore(db, tokens);
   const attachments = wireAttachments({ db, dataDir: join(root, "attachments"), extractOptions: () => ({}) });
   const media = new MediaJobs(db, { dir: join(root, "media"), attachments, log: () => undefined });
-  const app = await createHubApp({ db, session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "demo-hub", fleet, media: { media, capabilities: { stt: false, summary: false, vision: false } }, pwaDir: pwaDistDir() });
+  const app = await createHubApp(hubAppDeps({ db, session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "demo-hub", fleet, media: { media, capabilities: { stt: false, summary: false, vision: false } }, pwaDir: pwaDistDir() }));
 
 
   await seedDemoHub(app, token, fleet, sessions, workspace);

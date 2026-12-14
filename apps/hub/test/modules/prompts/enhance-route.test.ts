@@ -8,6 +8,7 @@ import { SettingsStore } from "../../../src/features/sessions/infrastructure/set
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../../apps/hub/test/support/hub-app-deps.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -36,14 +37,14 @@ async function setup(chat: (body: { messages: { role: string; content: string }[
     seen.push(body);
     return chat(body);
   }) as typeof fetch;
-  const app = await createHubApp({ session: sessions,
+  const app = await createHubApp(hubAppDeps({ session: sessions,
     settings: new SettingsStore(db),
     db, tokens,
     registry,
     auth: { tokens, enforceTailnetIdentity: false },
     projectRoots: [root],
     assistantModel: { url: "http://127.0.0.1:9/v1", model: "qwen3-coder", fetch: fakeFetch },
-  });
+  }));
   cleanups.push(async () => {
     await app.close().catch(() => undefined);
     await rm(root, { recursive: true, force: true });

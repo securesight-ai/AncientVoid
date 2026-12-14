@@ -8,6 +8,7 @@ import { EventStore } from "../../src/features/sessions/infrastructure/eventstor
 import { AdapterRegistry } from "../../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp, redactUrl } from "../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../apps/hub/test/support/hub-app-deps.ts";
 import { createSessionManager } from "../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../src/features/identity/infrastructure/tokens.ts";
 
@@ -39,7 +40,7 @@ describe("no credentials in logs (BUG-0028, AC-P6-2)", () => {
                                         });
     const tokens = new TokenService(db);
     const token = tokens.issue("phone").token;
-    const app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, logStream });
+    const app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, logStream }));
     try {
       await app.inject({ method: "GET", url: `/api/sessions?token=${token}` });
       await app.inject({ method: "GET", url: `/api/sessions`, headers: { authorization: `Bearer ${token}` } });

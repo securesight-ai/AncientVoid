@@ -11,6 +11,7 @@ import { wireIdentity } from "../../hub/src/composition/identity.ts";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "@ancientvoid/hub";
+import { hubAppDeps } from "../../../apps/hub/test/support/hub-app-deps.ts";
 import { askHub } from "../src/permission.ts";
 import { createSessionManager } from "../../../apps/hub/test/support/session-manager.ts";
 
@@ -36,7 +37,7 @@ describe("permission bridge (T7.2)", () => {
       workers: new ProcessRunner(),
       toolPermissions: { approvals, timeoutMs: 60_000 },
     });
-    const app = await createHubApp({ db, session: sessions, tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } });
+    const app = await createHubApp(hubAppDeps({ db, session: sessions, tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } }));
     await app.listen({ port: 0, host: "127.0.0.1" });
     cleanup.push(async () => {
       await sessions.shutdown();

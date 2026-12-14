@@ -14,6 +14,7 @@ import { collectArtifacts, snapshotArtifact, namedPathsOfText, relativeHint, wri
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../../apps/hub/test/support/hub-app-deps.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { extractText } from "../../../src/features/attachments/infrastructure/extract.ts";
 import { createAttachmentsFeature, defaultAttachmentsIo } from "../../../src/features/attachments/index.ts";
@@ -75,7 +76,7 @@ async function hub(hostId: string): Promise<Hub> {
   });
   const tokens = new TokenService(db);
   const token = tokens.issue("phone").token;
-  const app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId, projectRoots: [], attachments, settings: new SettingsStore(db) });
+  const app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId, projectRoots: [], attachments, settings: new SettingsStore(db) }));
   await app.listen({ port: 0, host: "127.0.0.1" });
   return { app, url: `http://127.0.0.1:${(app.server.address() as { port: number }).port}`, token, dir, sessions };
 }

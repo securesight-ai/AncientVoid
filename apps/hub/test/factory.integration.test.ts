@@ -15,6 +15,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createLoopConnector } from "@ancientvoid/loop-securesight-factory";
 import { createHubApp } from "../src/composition/app.ts";
+import { hubAppDeps } from "../../../apps/hub/test/support/hub-app-deps.ts";
 import { standIn } from "../../../e2e/support/stand-in.ts";
 import { createSessionManager } from "../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../src/features/identity/infrastructure/tokens.ts";
@@ -72,7 +73,7 @@ describe("Factory-Start (T26.5, ADR-0043)", () => {
                                   });
     tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
-    app = await createHubApp({ session: sessions,
+    app = await createHubApp(hubAppDeps({ session: sessions,
       hostId: "factory-host",
       db, tokens,
       registry,
@@ -80,7 +81,7 @@ describe("Factory-Start (T26.5, ADR-0043)", () => {
       store,
       loops,
       projectRoots: [join(dir, "projects")],
-    });
+    }));
     await app.listen({ port: 0, host: "127.0.0.1" });
   });
 
@@ -185,7 +186,7 @@ describe("Factory-Start (T26.5, ADR-0043)", () => {
     const sessions2 = createSessionManager({ db: db2, events: store2, adapters: registry2, workers: new ProcessRunner() });
     const tokens2 = new TokenService(db2);
     const token2 = tokens2.issue("test-device-2").token;
-    const app2 = await createHubApp({ db: db2, 
+    const app2 = await createHubApp(hubAppDeps({ db: db2, 
       session: sessions2,
       tokens: tokens2,
       registry: registry2,
@@ -193,7 +194,7 @@ describe("Factory-Start (T26.5, ADR-0043)", () => {
       store: store2,
       loops: loops2,
       projectRoots: [join(dir, "projects")],
-    });
+    }));
     try {
       const res = await app2.inject(authed({ project }, token2));
       expect(res.statusCode).toBe(422);

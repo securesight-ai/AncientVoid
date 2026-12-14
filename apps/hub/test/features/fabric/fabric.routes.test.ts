@@ -15,6 +15,7 @@ import {
 import { FABRIC_SCHEMA_VERSION, FactoryContract, ProjectSpec, TaskSpec } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../../apps/hub/test/support/hub-app-deps.ts";
 import { operationOf } from "../../../src/composition/policy-operations.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
@@ -111,14 +112,14 @@ describe("EPIC-P96 T96.11: Fabric HTTP Observability", () => {
         phase: "executing",
       }),
     );
-    app = await createHubApp({ session: sessions,
+    app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry: new AdapterRegistry(),
       auth: { tokens, enforceTailnetIdentity: false },
       store,
       dataDir: dir,
       fabric,
-    });
+    }));
   });
 
   afterAll(async () => {

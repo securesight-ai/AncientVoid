@@ -11,6 +11,7 @@ import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../../apps/hub/test/support/hub-app-deps.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -56,7 +57,7 @@ describe("Inference-Modell-Routen (BUG-0258)", () => {
       calls.push({ method: init.method ?? "GET", url: String(url), ...(headers?.authorization ? { auth: headers.authorization } : {}), ...(init.body ? { body: JSON.parse(String(init.body)) } : {}) });
       return new Response(upstream.status === 200 ? JSON.stringify(upstream.json) : "{}", { status: upstream.status, headers: { "content-type": "application/json" } });
     }) as typeof fetch;
-    app = await createHubApp({ db,  session: sessions, tokens, registry, approvals: createApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], settings, inferenceFetch });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, approvals: createApprovalService(db), auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], settings, inferenceFetch }));
     human = tokens.issue("pixel").token;
   });
 

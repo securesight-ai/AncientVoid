@@ -12,6 +12,7 @@ import { FleetStore } from "../../../src/features/fleet/infrastructure/fleet-sto
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../../apps/hub/test/support/hub-app-deps.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -36,14 +37,14 @@ async function buildApp(search?: { transcript: SessionTextIndex }): Promise<Fast
   const tokens = new TokenService(db);
   sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   token = tokens.issue("pixel").token;
-  return await createHubApp({ session: sessions,
+  return await createHubApp(hubAppDeps({ session: sessions,
     db, tokens,
     registry,
     projectRoots: [projectDir],
     dataDir,
     ...(search ? { search } : {}),
     auth: { tokens, enforceTailnetIdentity: false },
-  });
+  }));
 }
 
 function addSessionRow(id: string, project: string, title: string): void {
@@ -283,7 +284,7 @@ describe("GET /api/search/all", () => {
       adapters: registry,
       workers: new ProcessRunner(),
     });
-    const app = await createHubApp({
+    const app = await createHubApp(hubAppDeps({
       session: sessions,
       db, tokens,
       registry,
@@ -292,7 +293,7 @@ describe("GET /api/search/all", () => {
       search: { transcript: new SessionTextIndex(db, dataDir) },
       fleet,
       auth: { tokens, enforceTailnetIdentity: false },
-    });
+    }));
 
     const one = await get(app, `/api/search/all?q=${encodeURIComponent("tokdeck")}&scope=sessions`);
     expect(one.body.peers).toBe(2);

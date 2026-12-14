@@ -12,6 +12,7 @@ import { WorktreeManager } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../../apps/hub/test/support/hub-app-deps.ts";
 import { createHubSwarm, type HubSwarm } from "../../../src/features/swarm/index.ts";
 import { createHubAutomationService } from "../../../src/features/automations/index.ts";
 import type { AutomationDefinition, SwarmStart } from "@ancientvoid/contracts";
@@ -58,7 +59,7 @@ describe("P41 real execution owners", () => {
     const tokens = new TokenService(db); token = tokens.issue("test-device").token;
     runtime = createHubSwarm({ sessions, dataDir: root }); await runtime.ready;
     automations = createHubAutomationService({ dataDir: root, hostId: "host", sessions, swarm: runtime, projectRoots: [root] });
-    app = await createHubApp({ db,  session: sessions, tokens, registry, dataDir: root, store, hostId: "host", automations, swarm: runtime, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, dataDir: root, store, hostId: "host", automations, swarm: runtime, auth: { tokens, enforceTailnetIdentity: false } }));
     await app.ready();
   });
   afterAll(async () => {

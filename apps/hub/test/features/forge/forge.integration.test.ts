@@ -12,6 +12,7 @@ import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { WorktreeManager } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../../apps/hub/test/support/hub-app-deps.ts";
 import { ForgeService } from "../../../src/features/forge/infrastructure/forge-service.ts";
 import { createGlabRunner } from "../../../src/features/forge/infrastructure/glab-runner.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
@@ -88,14 +89,14 @@ describe("forge routes (integration, glab-Stub)", () => {
     const tokens = new TokenService(db);
     const issued = tokens.issue("test-device").token;
     const forge = new ForgeService({ dataRoot: join(base, "hub"), runner: createGlabRunner(stub), cacheTtlMs: 0 });
-    const built = await createHubApp({ session: sessions,
+    const built = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       store,
       forge,
       projectRoots: [base],
-    });
+    }));
     await built.listen({ port: 0, host: "127.0.0.1" });
     token = issued;
     return built;

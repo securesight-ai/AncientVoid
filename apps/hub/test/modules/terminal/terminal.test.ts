@@ -12,6 +12,7 @@ import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../../apps/hub/test/support/hub-app-deps.ts";
 import { splitBacklog, tailWellFormed } from "../../../src/features/terminal/presentation/terminal.routes.ts";
 import * as pty from "../../../src/features/terminal/application/pty-resize.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
@@ -25,7 +26,6 @@ async function until(check: () => boolean, label = "Bedingung", ms = 10_000): Pr
     await new Promise((r) => setTimeout(r, 25));
   }
 }
-
 describe("terminal routes (ADR-0087)", () => {
   let dir: string;
   let app: FastifyInstance;
@@ -43,7 +43,7 @@ describe("terminal routes (ADR-0087)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({ session: sessions,
+    app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -51,7 +51,7 @@ describe("terminal routes (ADR-0087)", () => {
         { id: "hub", label: "Hub-Host", local: true },
         { id: "evo", label: "evox2", ssh: "evo" },
       ],
-    });
+    }));
     token = tokens.issue("pixel").token;
   });
 
@@ -371,11 +371,11 @@ describe("terminal routes (ADR-0087)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({ session: sessions,
+    app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
-    });
+    }));
     const t = tokens.issue("pixel2").token;
     const res = await app.inject({ method: "GET", url: "/api/terminals", headers: { authorization: `Bearer ${t}` } });
     expect(res.statusCode).toBe(200);
@@ -398,12 +398,12 @@ describe("terminal routes (ADR-0087)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({ session: sessions,
+    app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       terminals: [{ id: "split", label: "Split", local: true, shell: split }],
-    });
+    }));
     const t = tokens.issue("pixel3").token;
     await app.listen({ host: "127.0.0.1", port: 0 });
     const address = app.addresses()[0] as { address: string; port: number };

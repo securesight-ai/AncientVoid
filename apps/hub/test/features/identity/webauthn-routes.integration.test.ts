@@ -10,6 +10,7 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../../apps/hub/test/support/hub-app-deps.ts";
 import { createApprovalService } from "../../../src/features/approvals/index.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { wireIdentity, wireWebAuthn } from "../../../src/composition/identity.ts";
@@ -23,7 +24,7 @@ async function buildApp() {
   const webauthn = wireWebAuthn(identity.webauthn, { rpId: "localhost", rpName: "AncientVoid test", origin: "http://localhost" }, [
     { network: "netbird", url: "https://hub.example.org:7443" },
   ]);
-  const app = await createHubApp({
+  const app = await createHubApp(hubAppDeps({
     session: sessions,
     db,
     tokens: identity.tokens,
@@ -31,7 +32,7 @@ async function buildApp() {
     auth: { tokens: identity.tokens, enforceTailnetIdentity: false },
     approvals: createApprovalService(db, 60_000),
     webauthn,
-  });
+  }));
   return { app, tokens: identity.tokens, webauthnStore: identity.webauthn, cleanup: () => rm(dir, { recursive: true, force: true }) };
 }
 

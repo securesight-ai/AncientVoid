@@ -10,6 +10,7 @@ import { ClaudeLive } from "../../../src/features/discovery/infrastructure/claud
 import { basicFeatures, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../../apps/hub/test/support/hub-app-deps.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -50,7 +51,7 @@ describe("hub route — am PC offen", () => {
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
     const claudeLive = new ClaudeLive("claude", async () => JSON.stringify([{ pid: 4711, cwd: "/p/x", kind: "interactive", sessionId: OPEN, name: "AncientVoid-fc", status: "idle" }]));
-    app = await createHubApp({ db,  session: sessions, tokens, registry, claudeLive, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, claudeLive, auth: { tokens, enforceTailnetIdentity: false } }));
   });
 
   afterAll(async () => {

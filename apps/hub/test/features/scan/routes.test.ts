@@ -13,6 +13,7 @@ import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../../apps/hub/test/support/hub-app-deps.ts";
 import { createSessionManager, testSessionCollaborators } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -120,14 +121,14 @@ describe("Pentest-Routen (/api/pentest)", () => {
       await scan.load();
       await scan.load();
     }
-    app = await createHubApp({ session: sessions,
+    app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots: [dir],
       approvals,
       ...(scan ? { scan } : {}),
-    });
+    }));
   }
 
   async function call(method: "GET" | "POST", url: string, token: string, payload?: unknown) {

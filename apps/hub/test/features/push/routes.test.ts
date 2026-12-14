@@ -11,6 +11,7 @@ import { renderServerMessage } from "../../../src/features/notifications/applica
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../../apps/hub/test/support/hub-app-deps.ts";
 import { createPushFeature } from "../../../src/features/push/index.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
@@ -43,7 +44,7 @@ describe("push routes (T8.3)", () => {
                                   });
     const settings = new SettingsStore(db);
     const push = createPushFeature({ db, settings, sender: async (s) => (sent.push(s.endpoint), { statusCode: 201 }), renderMessage: renderServerMessage, options: {} });
-    app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], settings, push });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], settings, push }));
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
     fleet = tokens.issue("fleet:workstation").token;

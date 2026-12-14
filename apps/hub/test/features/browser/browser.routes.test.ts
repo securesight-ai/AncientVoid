@@ -12,6 +12,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../../apps/hub/test/support/hub-app-deps.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 
@@ -47,7 +48,7 @@ describe("browser routes (EPIC-P39)", () => {
                                     workers: new ProcessRunner(),
                                   });
     const browser = new BrowserService({ dataDir: join(dir, "data"), portsFor: async () => [], launcher: async () => { throw new Error("Executable doesn't exist (Test)"); } });
-    app = await createHubApp({ db,  session: sessions, tokens, registry, browser, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data") });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, browser, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data") }));
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
     const created = await sessions.create({ adapter: "dummy", project });

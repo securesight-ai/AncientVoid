@@ -11,6 +11,7 @@ import { SettingsStore } from "../../../src/features/sessions/infrastructure/set
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { hubAppDeps } from "../../../../../apps/hub/test/support/hub-app-deps.ts";
 
 import {
   createVaultFeature,
@@ -68,7 +69,7 @@ describe("vault routes (integration, EPIC-P49/P101)", () => {
       },
       config: VaultFeatureConfigSchema.parse({}),
     });
-    const built = await createHubApp({ session: sessions,
+    const built = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -77,7 +78,7 @@ describe("vault routes (integration, EPIC-P49/P101)", () => {
       vault,
       projectRoots: [base],
       dataDir,
-    });
+    }));
     await built.listen({ port: 0, host: "127.0.0.1" });
     return built;
   }
