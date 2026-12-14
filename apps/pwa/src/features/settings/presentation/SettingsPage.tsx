@@ -1,8 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { AccessSettings } from "../../access/AccessSettings.tsx";
 import { SidebarSettings } from "./SidebarSettings.tsx";
-import { FleetSettings } from "../../fleet/Fleet.tsx";
-import { KnowledgeSettings } from "../../knowledge/KnowledgeSettings.tsx";
 import { PresetSettings } from "./PresetSettings.tsx";
 import { AppearanceSettings } from "./AppearanceSettings.tsx";
 import { ConnectionsSettings } from "./ConnectionsSettings.tsx";
@@ -26,10 +23,19 @@ import { VoiceSettings } from "./VoiceSettings.tsx";
  */
 export function SettingsPage({
   onSwitchToken,
+  access,
+  fleet,
+  knowledge,
   teamPairing,
   pcDesktop,
 }: {
   onSwitchToken: () => void;
+  /** Access aus app/ injiziert (kein Feature→Feature-Import, T112.72). */
+  access: ComponentChildren;
+  /** Fleet aus app/ injiziert (kein Feature→Feature-Import, T112.72). */
+  fleet: ComponentChildren;
+  /** Knowledge aus app/ injiziert (kein Feature→Feature-Import, T112.72). */
+  knowledge: ComponentChildren;
   /** Team-Kopplung aus app/ injiziert (kein Feature→Feature-Import). */
   teamPairing: ComponentChildren;
   /** Desktop-UI aus app/ injiziert (kein Feature→Feature-Import, T112.64). */
@@ -49,12 +55,12 @@ export function SettingsPage({
           <VoiceSettings />
         </div>
         <div class="settings-col">
-          <AccessSettings />
+          {access}
           <DevicesSettings desktop={pcDesktop} />
-          <FleetSettings />
+          {fleet}
           {teamPairing}
           <ConnectionsSettings />
-          <KnowledgeSettings />
+          {knowledge}
           <MainSyncSettings />
           <GeminiSettings />
           <InferenceSettings />

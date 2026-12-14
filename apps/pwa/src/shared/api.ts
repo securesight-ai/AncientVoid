@@ -481,7 +481,7 @@ export interface HubNotification {
 }
 
 /** EPIC-P67 T67.7: Main-Sync-Einstellungen wie der Hub-Contract (ADR-0088 §1). */
-export interface MainSyncSettingsDto {
+interface MainSyncSettingsDto {
   startSync: "off" | "fetch-base";
   fetchTimeoutSec: number;
   defaultBranch: string;
@@ -604,9 +604,9 @@ export interface PiProviderBody {
 }
 
 /** Verbindungs-Registry (Optionen): VoidWarden-Instanzen und Modell-/Tool-Endpoints. */
-export type EndpointKind = "llm" | "image" | "video" | "other";
+type EndpointKind = "llm" | "image" | "video" | "other";
 
-export interface VoidWardenConnection {
+interface VoidWardenConnection {
   id: string;
   name: string;
   endpoint?: string;
@@ -623,7 +623,7 @@ interface EndpointProbeResult {
   detail: string | null;
 }
 
-export interface EndpointEntry {
+interface EndpointEntry {
   id: string;
   name: string;
   kind: EndpointKind;
@@ -795,7 +795,7 @@ export interface StepResult {
 }
 
 /** T8.3: Web Push state of this hub, subscriptions with delivery status. */
-export interface PushState {
+interface PushState {
   enabled: boolean;
   publicKey: string | null;
   subscriptions: {

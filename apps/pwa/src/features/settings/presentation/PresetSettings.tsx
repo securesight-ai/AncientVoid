@@ -1,14 +1,21 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { getOpenWindows, openPopout, windowGeometry, tileFractions, parseWorkspace } from "../frame.ts";
+import {
+  getOpenWindows,
+  openPopout,
+  windowGeometry,
+  tileFractions,
+  parseWorkspace,
+  settingsPresets,
+  subscribeAppearance,
+} from "../application/frame.ts";
 import { useEffect, useState } from "preact/hooks";
-import { subscribeAppearance } from "../../../app/appearance.ts";
-import { requestRestoreLayout } from "../layout-restore.ts";
-import { defaultPreset, getPreset, parsePreset, setPreset, subscribePreset, type DevicePreset } from "../presets.ts";
+import { requestRestoreLayout } from "../application/layout-restore.ts";
+import type { DevicePresetView as DevicePreset } from "../application/ports.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 
 const SAVED = "ancientvoid.named-presets.v1";
-function savedPresets(): Record<string, DevicePreset> {
+function savedPresets(parsePreset: (raw: string) => DevicePreset): Record<string, DevicePreset> {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(SAVED) ?? "{}");
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
@@ -20,10 +27,12 @@ function savedPresets(): Record<string, DevicePreset> {
 
 /** Gerätelokal; exportiert nur freigegebene Darstellungs- und Geometriefelder. */
 export function PresetSettings() {
+  const presets = settingsPresets();
+  const { defaultPreset, getPreset, parsePreset, setPreset, subscribePreset } = presets;
   const [p, update] = useState(getPreset);
   const [message, setMessage] = useState("");
   const [name, setName] = useState("");
-  const [saved, setSaved] = useState(savedPresets);
+  const [saved, setSaved] = useState(() => savedPresets(parsePreset));
   const [json, setJson] = useState("");
   useEffect(() => {
     const sync = () => update(getPreset());

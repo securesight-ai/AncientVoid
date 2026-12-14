@@ -1,4 +1,4 @@
-/* EPIC-P43 T43.1 (Kleinkram-Regel 7): Formular-Bausteine aus shared/forms.tsx.
+/* EPIC-P43 T43.1 (Kleinkram-Regel 7): Formular-Bausteine aus shared/ui/forms.tsx.
  * Feld, Auswahl, Schalter (24-settings.css: .switch) und Segment (24-settings.css: .segmented). */
 .field {
   display: grid;

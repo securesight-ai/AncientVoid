@@ -1,5 +1,13 @@
-import { accentWarnings, contrastRatio, DEFAULT_APPEARANCE, FONTS, getAppearance, normalizeHex, setAppearance, type Appearance } from "../../app/appearance.ts";
-import { applyTheme, getTheme, subscribeTheme, type Theme } from "../../app/theme.ts";
+import {
+  accentWarnings,
+  contrastRatio,
+  DEFAULT_APPEARANCE,
+  FONTS,
+  normalizeHex,
+  type Appearance,
+  type Theme,
+} from "../domain/appearance-math.ts";
+import { applyTheme, getAppearance, getTheme, setAppearance, subscribeTheme } from "../application/frame.ts";
 
 /** Lokal kopiert (P101 T101.11) — settings importiert nicht aus app/workspace. */
 const LAYOUTS = ["1", "2v", "3v", "2h", "1+2", "2x2"] as const;

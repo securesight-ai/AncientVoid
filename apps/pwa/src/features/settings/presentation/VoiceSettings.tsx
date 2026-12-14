@@ -1,12 +1,11 @@
 import { languageEntry, t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { recordingSupported, sttStatus } from "../../../shared/local-stt.ts";
-import { speechRecognitionSupported } from "../../../shared/speech.ts";
-import { subscribeSttModus, grund, liesstModus, modusHinweis, setzeModus, waehlePfad, type SttFaehigkeiten, type SttModus } from "../../../shared/stt-mode.ts";
+import type { SttFaehigkeiten, SttModus } from "../application/ports.ts";
+import { settingsApi, settingsStt } from "../application/frame.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
-import { hubApi } from "../../../shared/api.ts";
 import type { TtsSettingsView } from "@ancientvoid/contracts";
-import { checkedAgo, refreshTtsStatus, ttsPlayer, type TtsStatus } from "../../../shared/tts.ts";
+import { settingsTts } from "../application/frame.ts";
+import type { TtsStatus } from "../application/ports.ts";
 import { Button } from "../../../shared/ui/index.ts";
 
 /**
@@ -22,21 +21,21 @@ const OPTIONEN: { wert: SttModus; knopf: string; label: string }[] = [
 ];
 
 export function VoiceSettings() {
-  const [modus, setModus] = useState<SttModus>(() => liesstModus());
+  const [modus, setModus] = useState<SttModus>(() => settingsStt().liesstModus());
   const [status, setStatus] = useState<{ available: boolean; engine?: string }>({ available: false });
 
   useEffect(() => {
-    void sttStatus().then(setStatus);
-    const horcht = () => setModus(liesstModus());
-    return subscribeSttModus(horcht);
+    void settingsStt().sttStatus().then(setStatus);
+    const horcht = () => setModus(settingsStt().liesstModus());
+    return settingsStt().subscribeSttModus(horcht);
   }, []);
 
   const faehigkeiten: SttFaehigkeiten = {
     lokalVerfuegbar: status.available,
-    aufnahmeMoeglich: recordingSupported(),
-    browserFaehig: speechRecognitionSupported(),
+    aufnahmeMoeglich: settingsStt().recordingSupported(),
+    browserFaehig: settingsStt().speechRecognitionSupported(),
   };
-  const pfad = waehlePfad(modus, faehigkeiten);
+  const pfad = settingsStt().waehlePfad(modus, faehigkeiten);
 
   return (
     <>
@@ -50,7 +49,7 @@ export function VoiceSettings() {
                 data-testid={o.knopf}
                 class={o.wert === modus ? "active" : ""}
                 aria-pressed={o.wert === modus}
-                onClick={() => setModus(setzeModus(o.wert))}
+                onClick={() => setModus(settingsStt().setzeModus(o.wert))}
               >
                 {o.label}
               </button>
@@ -58,7 +57,7 @@ export function VoiceSettings() {
           </span>
         </SettingRow>
         <div class="stt-modus-note" data-testid="stt-modus-s-note">
-          {pfad === "kein" ? grund(modus, faehigkeiten) : modusHinweis(modus, faehigkeiten, status.engine)}
+          {pfad === "kein" ? settingsStt().grund(modus, faehigkeiten) : settingsStt().modusHinweis(modus, faehigkeiten, status.engine)}
         </div>
       </SettingsSection>
       <TtsSettingsSection />
@@ -84,7 +83,7 @@ function TtsSettingsSection() {
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
-    void hubApi
+    void settingsApi()
       .ttsSettings()
       .then((s) => {
         setSaved(s.tts);
@@ -95,7 +94,7 @@ function TtsSettingsSection() {
         setTimeoutMs(String(s.tts.timeoutMs));
       })
       .catch(() => setSaved(null));
-    void refreshTtsStatus().then(setStatus);
+    void settingsTts().refreshTtsStatus().then(setStatus);
   }, []);
 
   const dirty =
@@ -109,7 +108,7 @@ function TtsSettingsSection() {
     setBusy(true);
     setMessage(null);
     try {
-      const res = await hubApi.setTtsSettings({
+      const res = await settingsApi().setTtsSettings({
         url: url.trim() || null,
         engine: engine.trim() || null,
         language,
@@ -123,7 +122,7 @@ function TtsSettingsSection() {
       setSpeed(String(res.tts.speed));
       setTimeoutMs(String(res.tts.timeoutMs));
       setMessage({ ok: true, text: t("tts.saved") });
-      setStatus(await refreshTtsStatus());
+      setStatus(await settingsTts().refreshTtsStatus());
     } catch (err) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : t("tts.save_failed") });
     } finally {
@@ -135,12 +134,12 @@ function TtsSettingsSection() {
     setProbiert(true);
     setMessage(null);
     try {
-      const handle = await ttsPlayer.speak(t("tts.probe_text"));
+      const handle = await settingsTts().ttsPlayer.speak(t("tts.probe_text"));
       await handle.ended;
       setMessage({ ok: true, text: t("tts.probe_done") });
     } catch (err) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : t("tts.error") });
-      setStatus(await refreshTtsStatus());
+      setStatus(await settingsTts().refreshTtsStatus());
     } finally {
       setProbiert(false);
     }
@@ -150,7 +149,7 @@ function TtsSettingsSection() {
     ? "…"
     : status.available
       ? `${t("tts.status_ok")}${status.engine ? ` · ${status.engine}` : ""}`
-      : `${t(status.checkedMsAgo === undefined ? "tts.reason_unconfigured" : "tts.reason_unreachable")}${status.checkedMsAgo === undefined ? "" : ` · ${t(checkedAgo(status.checkedMsAgo).key, { n: checkedAgo(status.checkedMsAgo).n })}`}`;
+      : `${t(status.checkedMsAgo === undefined ? "tts.reason_unconfigured" : "tts.reason_unreachable")}${status.checkedMsAgo === undefined ? "" : ` · ${t(settingsTts().checkedAgo(status.checkedMsAgo).key, { n: settingsTts().checkedAgo(status.checkedMsAgo).n })}`}`;
 
   return (
     <SettingsSection title={t("settings.tts")} testid="settings-tts">

@@ -1,14 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { VCS_ABBREV, VCS_PROVIDER_IDS, type VcsProviderId } from "@ancientvoid/contracts";
-import {
-  subscribeAppearance,
-  DEFAULT_VCS_COLORS,
-  getAppearance,
-  normalizeHex,
-  setAppearance,
-  type Appearance,
-} from "../../../app/appearance.ts";
+import { DEFAULT_VCS_COLORS, normalizeHex, type Appearance } from "../domain/appearance-math.ts";
+import { getAppearance, setAppearance, subscribeAppearance } from "../application/frame.ts";
 import { SettingRow } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 

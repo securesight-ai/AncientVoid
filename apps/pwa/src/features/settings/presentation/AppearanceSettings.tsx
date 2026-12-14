@@ -1,9 +1,13 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { applyTheme, getTheme, subscribeTheme, THEME_KEY, type Theme } from "../../../app/theme.ts";
-import { applyCtxMotion, ctxMotionOn, getScale, setScale, subscribeScale, SCALE_MAX, SCALE_MIN, SCALE_STEP } from "../../../app/ui-scale.ts";
-import { applyShortcutHints, shortcutHintsOn } from "../../../shared/shortcut-hint.ts";
-import { applyDepth3d, depth3dOn, subscribeDepth3d } from "../../../app/depth3d.ts";
+import type { Theme } from "../domain/appearance-math.ts";
+import {
+  applyTheme,
+  getTheme,
+  settingsUi,
+  subscribeTheme,
+  themeKey,
+} from "../application/frame.ts";
 import { AccentSetting } from "./AccentPicker.tsx";
 import { LanguageSettingRow } from "./LanguageSettings.tsx";
 import { VcsColorSettings } from "./VcsColorSettings.tsx";
@@ -12,22 +16,23 @@ import { Button } from "../../../shared/ui/index.ts";
 
 /** Gruppe „Darstellung“: Theme, Zoom, Bewegung. Akzent und Schrift kommen mit T34.5/T34.6 hierher. */
 export function AppearanceSettings() {
+  const ui = settingsUi();
   const [theme, setThemeState] = useState<Theme>(getTheme());
   useEffect(() => {
     const sync = () => setThemeState(getTheme());
-    const storage = (e: StorageEvent) => { if (e.key === THEME_KEY || e.key === null) sync(); };
+    const storage = (e: StorageEvent) => { if (e.key === themeKey() || e.key === null) sync(); };
     const offTheme = subscribeTheme(() => sync());
     window.addEventListener("storage", storage);
     return () => { offTheme(); window.removeEventListener("storage", storage); };
   }, []);
   // EPIC-P20: the scale changes from the keyboard and wheel too — follow it.
-  const [scale, setScaleState] = useState<number>(getScale());
-  const [motion, setMotion] = useState<boolean>(ctxMotionOn());
-  const [hints, setHints] = useState<boolean>(shortcutHintsOn());
+  const [scale, setScaleState] = useState<number>(ui.getScale());
+  const [motion, setMotion] = useState<boolean>(ui.ctxMotionOn());
+  const [hints, setHints] = useState<boolean>(ui.shortcutHintsOn());
   // EPIC-P86 T86.1: Tiefenebene (Fensterflug), eigener Schalter.
-  const [depth3d, setDepth3d] = useState<boolean>(depth3dOn());
-  useEffect(() => subscribeScale((next) => setScaleState(next)), []);
-  useEffect(() => subscribeDepth3d((on) => setDepth3d(on)), []);
+  const [depth3d, setDepth3d] = useState<boolean>(ui.depth3dOn());
+  useEffect(() => ui.subscribeScale((next) => setScaleState(next)), []);
+  useEffect(() => ui.subscribeDepth3d((on) => setDepth3d(on)), []);
 
   return (
     <SettingsSection title={t("settings.appearance")}>
@@ -49,16 +54,16 @@ export function AppearanceSettings() {
       <VcsColorSettings />
       <SettingRow label={t("settings.ui_zoom")} hint="Strg + Mausrad, Strg + / − , Strg + 0 — 50 % bis 200 %">
         <span class="scale-control">
-          <Button aria-label={t("settings.smaller")} title={t("settings.smaller")} disabled={scale <= SCALE_MIN} onClick={() => setScale(scale - SCALE_STEP)}>
+          <Button aria-label={t("settings.smaller")} title={t("settings.smaller")} disabled={scale <= ui.SCALE_MIN} onClick={() => ui.setScale(scale - ui.SCALE_STEP)}>
             −
           </Button>
           <span class="scale-value mono" aria-live="polite">
             {Math.round(scale * 100)} %
           </span>
-          <Button aria-label={t("settings.larger")} title={t("settings.larger")} disabled={scale >= SCALE_MAX} onClick={() => setScale(scale + SCALE_STEP)}>
+          <Button aria-label={t("settings.larger")} title={t("settings.larger")} disabled={scale >= ui.SCALE_MAX} onClick={() => ui.setScale(scale + ui.SCALE_STEP)}>
             +
           </Button>
-          <Button disabled={scale === 1} onClick={() => setScale(1)}>
+          <Button disabled={scale === 1} onClick={() => ui.setScale(1)}>
             100 %
           </Button>
         </span>
@@ -68,7 +73,7 @@ export function AppearanceSettings() {
           label={t("settings.motion")}
           checked={motion}
           onChange={(next) => {
-            applyCtxMotion(next);
+            ui.applyCtxMotion(next);
             setMotion(next);
           }}
         />
@@ -79,7 +84,7 @@ export function AppearanceSettings() {
           label={t("settings.depth3d")}
           checked={depth3d}
           onChange={(next) => {
-            applyDepth3d(next);
+            ui.applyDepth3d(next);
             setDepth3d(next);
           }}
         />
@@ -90,7 +95,7 @@ export function AppearanceSettings() {
           label={t("settings.shortcut_hints")}
           checked={hints}
           onChange={(next) => {
-            applyShortcutHints(next);
+            ui.applyShortcutHints(next);
             setHints(next);
           }}
         />

@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { InferenceModelStatus } from "@ancientvoid/contracts";
-import { hubApi } from "../../../shared/api.ts";
+import { settingsApi } from "../application/frame.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 
@@ -19,7 +19,7 @@ export function InferenceSettings() {
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
-  const reload = () => void hubApi.inferenceModelStatus().then((s) => {
+  const reload = () => void settingsApi().inferenceModelStatus().then((s) => {
     setStatus(s);
     setUrl(s.url ?? "");
     setModel(s.model ?? "");
@@ -31,7 +31,7 @@ export function InferenceSettings() {
     setSaving(true);
     setNote(null);
     try {
-      await hubApi.inferenceModelSet({
+      await settingsApi().inferenceModelSet({
         url: url.trim() || null,
         model: model.trim() || null,
         ...(apiKeyFile.trim() ? { apiKeyFile: apiKeyFile.trim() } : {}),

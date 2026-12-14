@@ -27,5 +27,5 @@ export function SettingRow({ label, hint, children }: { label: string; hint?: st
   );
 }
 
-// EPIC-P43 T43.1: Schalter und Segment sind App-Bausteine (shared/forms.tsx); hier nur weitergereicht.
-export { Segmented, Switch } from "../../../shared/forms.tsx";
+// EPIC-P43 T43.1 / T112.72: Formular-Bausteine aus shared/ui (Allowlist).
+export { Segmented, Switch } from "../../../shared/ui/index.ts";

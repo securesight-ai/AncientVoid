@@ -17,10 +17,9 @@ export function subscribeAppearance(fn: (next: Appearance) => void): () => void 
   };
 }
 
-export type FontId = "jetbrains-mono" | "ibm-plex-mono" | "inter" | "atkinson" | "system-sans" | "system-mono";
-export type { VcsProviderId };
+type FontId = "jetbrains-mono" | "ibm-plex-mono" | "inter" | "atkinson" | "system-sans" | "system-mono";
 
-export interface FontChoice {
+interface FontChoice {
   id: FontId;
   label: string;
   stack: string;
@@ -28,7 +27,7 @@ export interface FontChoice {
   mono: boolean;
 }
 
-export const FONTS: readonly FontChoice[] = [
+const FONTS: readonly FontChoice[] = [
   { id: "jetbrains-mono", label: "JetBrains Mono", stack: '"JetBrains Mono", ui-monospace, "Fira Code", system-ui, monospace', mono: true },
   { id: "ibm-plex-mono", label: "IBM Plex Mono", stack: '"IBM Plex Mono", ui-monospace, monospace', mono: true },
   { id: "system-mono", label: "System Festbreite", stack: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace', mono: true },
@@ -37,9 +36,9 @@ export const FONTS: readonly FontChoice[] = [
   { id: "system-sans", label: "System Sans", stack: 'system-ui, -apple-system, "Segoe UI", sans-serif', mono: false },
 ];
 
-export const FONT_SCALE_MIN = 0.85;
-export const FONT_SCALE_MAX = 1.3;
-export const FONT_SCALE_STEP = 0.05;
+const FONT_SCALE_MIN = 0.85;
+const FONT_SCALE_MAX = 1.3;
+const FONT_SCALE_STEP = 0.05;
 
 export interface Appearance {
   /** #rrggbb je Theme; null = Standard des Stylesheets. */
@@ -57,7 +56,7 @@ export const DEFAULT_ACCENT = { dark: "#b58cff", light: "#6a3cc9" } as const;
 export const CALL_COLOR = { dark: "#ff9a3c", light: "#9c4d00" } as const;
 
 /** ADR-0138: dezente Defaults je VCS-Provider (Karten-Kürzel). */
-export const DEFAULT_VCS_COLORS: Record<VcsProviderId, string> = {
+const DEFAULT_VCS_COLORS: Record<VcsProviderId, string> = {
   git: "#e06c5c",
   gitlab: "#e24329",
   github: "#8b949e",
@@ -98,7 +97,7 @@ export function normalizeHex(input: string): string | null {
   return `#${digits.toLowerCase()}`;
 }
 
-export function hexToRgb(hex: string): Rgb {
+function hexToRgb(hex: string): Rgb {
   const n = Number.parseInt((normalizeHex(hex) ?? "#000000").slice(1), 16);
   return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
 }
@@ -244,7 +243,7 @@ function vcsColorsAreDefault(colors: Partial<Record<VcsProviderId, string | null
   return VCS_PROVIDER_IDS.every((id) => colors[id] == null);
 }
 
-export function isDefaultAppearance(a: Appearance): boolean {
+function isDefaultAppearance(a: Appearance): boolean {
   return (
     a.accent.dark === null &&
     a.accent.light === null &&

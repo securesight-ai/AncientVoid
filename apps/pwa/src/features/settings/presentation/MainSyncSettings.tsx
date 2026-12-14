@@ -1,8 +1,9 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { SettingRow, SettingsSection } from "./parts.tsx";
-import { Segmented, Select } from "../../../shared/forms.tsx";
-import { hubApi, type MainSyncSettingsDto } from "../../../shared/api.ts";
+import { Segmented, Select } from "../../../shared/ui/index.ts";
+import type { MainSyncSettings as MainSyncSettingsDto } from "@ancientvoid/contracts";
+import { settingsApi } from "../application/frame.ts";
 import { Button } from "../../../shared/ui/index.ts";
 
 /**
@@ -36,11 +37,11 @@ export function MainSyncSettings() {
   const [addPath, setAddPath] = useState("");
 
   useEffect(() => {
-    hubApi
+    settingsApi()
       .mainSyncSettings()
       .then((s) => setState({ global: s.global.value, projects: s.projects.value }))
       .catch(() => setState(null));
-    hubApi
+    settingsApi()
       .projects()
       .then((p) => setProjects(p.projects.filter((x) => x.isGit !== false).map((x) => ({ path: x.path, name: x.name }))))
       .catch(() => setProjects([]));
@@ -50,7 +51,7 @@ export function MainSyncSettings() {
     setBusy(true);
     setMessage(null);
     try {
-      const saved = await hubApi.saveMainSyncSettings({ global: { ...next.global, onlyWhenIdle: true }, projects: next.projects });
+      const saved = await settingsApi().saveMainSyncSettings({ global: { ...next.global, onlyWhenIdle: true }, projects: next.projects });
       setState({ global: saved.global.value, projects: saved.projects.value });
       setMessage({ ok: true, text: "Gespeichert." });
     } catch (err) {

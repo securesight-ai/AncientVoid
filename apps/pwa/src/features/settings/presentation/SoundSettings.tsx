@@ -1,7 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
-import { SOUND_OPTIONS, loadSoundSettings, saveSoundSettings, soundPlayer, type SoundCategory, type SoundSettings as SoundSettingsState } from "../../../shared/audio.ts";
-import { Select, Switch } from "../../../shared/forms.tsx";
+import type { SoundCategory, SoundSettingsState } from "../application/ports.ts";
+import { settingsSound } from "../application/frame.ts";
+import { Select, Switch } from "../../../shared/ui/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 
@@ -21,11 +22,12 @@ const LABELS: Record<SoundCategory, string> = {
 const ORDER: SoundCategory[] = ["error", "action", "done", "info"];
 
 export function SoundSettings() {
-  const [settings, setSettings] = useState<SoundSettingsState>(loadSoundSettings);
+  const sound = settingsSound();
+  const [settings, setSettings] = useState<SoundSettingsState>(() => sound.loadSoundSettings());
 
   const save = (next: SoundSettingsState) => {
     setSettings(next);
-    saveSoundSettings(next);
+    sound.saveSoundSettings(next);
   };
 
   return (
@@ -47,7 +49,7 @@ export function SoundSettings() {
                 label={`Variante ${LABELS[cat]}`}
                 hideLabel
                 value={row.variant}
-                options={SOUND_OPTIONS[cat].map((o) => ({ value: o.id, label: o.label }))}
+                options={sound.SOUND_OPTIONS[cat].map((o) => ({ value: o.id, label: o.label }))}
                 onChange={(next) => patch({ variant: next })}
                 disabled={!row.enabled}
               />
@@ -66,7 +68,7 @@ export function SoundSettings() {
             <SettingRow label={t("settings.preview")}>
               <Button
                 size="sm"
-                onClick={() => soundPlayer.preview(cat, row.variant)}
+                onClick={() => sound.preview(cat, row.variant)}
                 disabled={!row.enabled}
                 aria-label={`Vorschau ${LABELS[cat]}`}
                 title={`Vorschau ${LABELS[cat]}`}

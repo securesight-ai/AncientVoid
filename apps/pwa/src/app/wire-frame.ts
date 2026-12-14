@@ -12,7 +12,11 @@ import { wireFilesFrame } from "../features/files/frame.ts";
 import { wireNewSessionFrame } from "../features/new-session/frame.ts";
 import { wireNyxFrame } from "../features/nyx/frame.ts";
 import { wireSessionFrame } from "../features/session/frame.ts";
-import { wireSettingsFrame } from "../features/settings/frame.ts";
+import type {
+  PushDevicePort,
+  SoundPort,
+} from "../features/settings/application/ports.ts";
+import { wireSettingsFeature } from "./wire-settings.ts";
 import { FileViewer } from "../features/files/FileViewer.tsx";
 import { KnowledgePanel } from "../features/knowledge/KnowledgePanel.tsx";
 import { createVaultFeature } from "../features/vault/index.ts";
@@ -64,14 +68,6 @@ import { t } from "../shared/i18n/index.ts";
 import { remoteHost } from "../shared/session/host.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
 import { fileHash, forgeHash, gitHash, graphHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
-import {
-  SIDEBAR_ENTRIES,
-  SIDEBAR_KEY,
-  loadSidebar,
-  parseSidebar,
-  saveSidebar,
-  subscribeSidebar,
-} from "./shell/sidebar.ts";
 import { requestFilesOpenPath, requestFilesOpenRoot } from "../features/files/open-requests.ts";
 import { requestOverviewFilter } from "../features/overview/application/filter.ts";
 import { requestCodeSearch } from "../features/session/code-search-request.ts";
@@ -94,7 +90,6 @@ import {
   windowGeometry,
 } from "./windows/windows.ts";
 import { openWorkspaceContent } from "./workspace/open-content.ts";
-import { parseWorkspace, tileFractions } from "./workspace/tiles.ts";
 import type { TileRef } from "./workspace/tiles.ts";
 
 const hub = {
@@ -139,6 +134,11 @@ export type WirePwaFrameOptions = {
   registerShortcut: (id: string, handler: (e: KeyboardEvent) => void) => () => void;
   hostApi: (hostId: string | null | undefined) => unknown;
   openClipboardShelf: () => void;
+  /** Settings-Ports: shared-Technik bleibt in main (Allowlist-Grenze, T112.72). */
+  settingsSound: SoundPort;
+  settingsPushDevice: PushDevicePort;
+  shortcutHintsOn: () => boolean;
+  applyShortcutHints: (on: boolean) => void;
 };
 
 /** Einmal vor dem ersten Feature-Render aufrufen. */
@@ -322,23 +322,13 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
       renderVcsRail: (props) => h(vcs.VcsRail, props),
     },
   });
-  wireSettingsFrame({
+  wireSettingsFeature({
     openPopout: popout,
-    getOpenWindows,
-    windowGeometry: (t) => windowGeometry(asWindowTarget(t)),
-    parseWorkspace: (raw) => parseWorkspace(raw),
-    tileFractions: (ws) => tileFractions(ws as Parameters<typeof tileFractions>[0]),
-    loadSidebar,
-    saveSidebar,
-    SIDEBAR_ENTRIES: SIDEBAR_ENTRIES.map((e) => ({
-      id: e.id,
-      label: e.label,
-      icon: e.icon,
-      ...(e.page ? { page: e.page } : {}),
-      ...(e.action ? { action: e.action } : {}),
-    })),
-    SIDEBAR_KEY,
-    parseSidebar,
-    subscribeSidebar,
+    asWindowTarget,
+    copyText: opts.copyText,
+    settingsSound: opts.settingsSound,
+    settingsPushDevice: opts.settingsPushDevice,
+    shortcutHintsOn: opts.shortcutHintsOn,
+    applyShortcutHints: opts.applyShortcutHints,
   });
 }

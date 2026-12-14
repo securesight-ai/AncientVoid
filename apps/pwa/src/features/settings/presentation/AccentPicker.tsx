@@ -1,29 +1,29 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { getTheme, subscribeTheme, type Theme } from "../../../app/theme.ts";
 import {
   accentWarnings,
   DEFAULT_ACCENT,
-  getAppearance,
   hexToHsv,
   hexToRgb,
   hsvToHex,
   normalizeHex,
-  previewAppearance,
   rgbToHex,
-  setAppearance,
-  subscribeAppearance,
   type Appearance,
   type Hsv,
-} from "../../../app/appearance.ts";
+  type Theme,
+} from "../domain/appearance-math.ts";
+import {
+  getAppearance,
+  getTheme,
+  previewAppearance,
+  setAppearance,
+  subscribeAppearance,
+  subscribeTheme,
+} from "../application/frame.ts";
 import { SettingRow } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 
-/**
- * EPIC-P34 T34.5: Akzentfarbe wählen wie in GIMP — Fläche für Sättigung/Helligkeit, Leiste für den
- * Farbton, Felder für Hex, RGB und HSV. Die Seite färbt sich während der Auswahl live ein; gespeichert
- * wird erst mit „Übernehmen“, Abbrechen und Esc stellen den Ausgangszustand exakt wieder her.
- */
+/** EPIC-P34 T34.5: Akzent wie in GIMP; live-Vorschau, Speichern erst mit „Übernehmen“. */
 const RECENT_KEY = "ancientvoid.accentRecent";
 const RECENT_MAX = 6;
 

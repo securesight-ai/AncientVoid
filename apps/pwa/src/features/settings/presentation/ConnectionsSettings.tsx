@@ -1,13 +1,12 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useMemo, useState } from "preact/hooks";
-import type { EndpointEntry, EndpointKind, VoidWardenConnection } from "../../../shared/api.ts";
-import { ago } from "../../../shared/status.ts";
-import { createConnectionsHttpClient } from "../connections-api.ts";
+import { useEffect, useState } from "preact/hooks";
+import type { EndpointEntryView, EndpointKind, VoidWardenConnectionView } from "@ancientvoid/contracts";
+import { ago } from "../domain/ago.ts";
+import { settingsApi, settingsCopy } from "../application/frame.ts";
 import { endpointStatusText, vwStatusText } from "../domain/connection-status.ts";
 import { KIND_LABEL } from "../application/endpoint-labels.ts";
 import { SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
-import { copyIntoShelf } from "../../../shared/clipboard-copy.ts";
 
 /**
  * Verbindungs-Registry (Optionen): VoidWarden-Instanzen und Modell-/Tool-
@@ -18,18 +17,18 @@ import { copyIntoShelf } from "../../../shared/clipboard-copy.ts";
  * ab (jede HTTP-Antwort zählt, auch 401/403).
  */
 
-function vwStatus(c: VoidWardenConnection): { text: string; ok: boolean } {
+function vwStatus(c: VoidWardenConnectionView): { text: string; ok: boolean } {
   return vwStatusText(c.lastSeenAt, ago);
 }
 
-function endpointStatus(e: EndpointEntry): { text: string; ok: boolean | null } {
+function endpointStatus(e: EndpointEntryView): { text: string; ok: boolean | null } {
   return endpointStatusText(e.probe, ago);
 }
 
 export function ConnectionsSettings() {
-  const hubApi = useMemo(() => createConnectionsHttpClient(), []);
-  const [voidwarden, setVoidwarden] = useState<VoidWardenConnection[] | null>(null);
-  const [endpoints, setEndpoints] = useState<EndpointEntry[] | null>(null);
+  const hubApi = settingsApi();
+  const [voidwarden, setVoidwarden] = useState<VoidWardenConnectionView[] | null>(null);
+  const [endpoints, setEndpoints] = useState<EndpointEntryView[] | null>(null);
   /** EPIC-P73 (ADR-0094): GitHub-Token-Status (write-only) + Eingabe. */
   const [forgeGithub, setForgeGithub] = useState<{ tokenFile: string | null; present: boolean } | null>(null);
   const [ghToken, setGhToken] = useState("");
@@ -39,13 +38,13 @@ export function ConnectionsSettings() {
   const [issued, setIssued] = useState<{ name: string; token: string } | null>(null);
 
   // VoidWarden-Formular
-  const [vwEdit, setVwEdit] = useState<VoidWardenConnection | null>(null);
+  const [vwEdit, setVwEdit] = useState<VoidWardenConnectionView | null>(null);
   const [vwName, setVwName] = useState("");
   const [vwEndpoint, setVwEndpoint] = useState("");
   const [vwRotate, setVwRotate] = useState(false);
 
   // Endpoint-Formular
-  const [epEdit, setEpEdit] = useState<EndpointEntry | null>(null);
+  const [epEdit, setEpEdit] = useState<EndpointEntryView | null>(null);
   const [epName, setEpName] = useState("");
   const [epKind, setEpKind] = useState<EndpointKind>("llm");
   const [epUrl, setEpUrl] = useState("");
@@ -84,7 +83,7 @@ export function ConnectionsSettings() {
 
   const copyToken = (token: string) => {
     // ADR-0090: ein Token ist kein Ablage-Stoff — die Zwischenablage ja, die Ablage nein.
-    void copyIntoShelf(token, "text", { secret: true }).then((ok) =>
+    void settingsCopy().copyText(token).then((ok) =>
       setMessage(ok ? { ok: true, text: "Token kopiert." } : { ok: false, text: "Kopieren nicht erlaubt — bitte von Hand markieren." }),
     );
   };
@@ -102,7 +101,7 @@ export function ConnectionsSettings() {
       await reload();
     });
 
-  const editVoidWarden = (c: VoidWardenConnection) => {
+  const editVoidWarden = (c: VoidWardenConnectionView) => {
     setIssued(null);
     setVwEdit(c);
     setVwName(c.name);
@@ -127,7 +126,7 @@ export function ConnectionsSettings() {
       await reload();
     });
 
-  const editEndpoint = (e: EndpointEntry) => {
+  const editEndpoint = (e: EndpointEntryView) => {
     setIssued(null);
     setEpEdit(e);
     setEpName(e.name);
@@ -138,7 +137,7 @@ export function ConnectionsSettings() {
     setEpModels(e.models.join(", "));
   };
 
-  const probe = (e: EndpointEntry) =>
+  const probe = (e: EndpointEntryView) =>
     run(async () => {
       const res = await hubApi.probeEndpoint(e.id);
       setEndpoints((prev) => (prev ? prev.map((x) => (x.id === e.id ? res.endpoint : x)) : prev));

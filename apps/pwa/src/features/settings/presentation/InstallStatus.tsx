@@ -1,8 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { deviceStatusLines, gatherDeviceStatus } from "../../../shared/device-status.ts";
-import { sendOrientationReport } from "../../../shared/device-report.ts";
-import { lockOrientation, type OrientationTarget } from "../../../shared/orientation-lock.ts";
+import { settingsDevice } from "../application/frame.ts";
+import type { OrientationTarget } from "../application/ports.ts";
 import { SettingRow } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 
@@ -14,20 +13,21 @@ import { Button } from "../../../shared/ui/index.ts";
  * Neuanlegen des Startsymbols erneut.
  */
 export function InstallStatus() {
+  const device = settingsDevice();
   const [lines, setLines] = useState<string[] | null>(null);
   const [check, setCheck] = useState(0);
   const [lockMsg, setLockMsg] = useState<string | null>(null);
 
   async function orient(target: OrientationTarget) {
-    const res = await lockOrientation(target);
+    const res = await device.lockOrientation(target);
     setLockMsg(res.detail);
     await new Promise((r) => setTimeout(r, 300)); // die Ausrichtungs-Abfrage braucht einen Moment
     try {
-      const status = await gatherDeviceStatus();
-      setLines(deviceStatusLines(status));
+      const status = await device.gatherDeviceStatus();
+      setLines(device.deviceStatusLines(status));
       // BUG-0186: derselbe Stand geht an den Hub — die Ursache steht dort im Protokoll,
       // statt dass sie auf dem Handy abgelesen werden muss. Warten tut darauf niemand.
-      void sendOrientationReport(res.how, res.detail, status);
+      void device.sendOrientationReport(res.how, res.detail, status);
     } catch {
       /* die vorigen Zeilen bleiben stehen */
     }
@@ -36,13 +36,14 @@ export function InstallStatus() {
   useEffect(() => {
     let alive = true;
     const run = () =>
-      gatherDeviceStatus()
+      device
+        .gatherDeviceStatus()
         .then((status) => {
           if (!alive) return;
-          setLines(deviceStatusLines(status));
+          setLines(device.deviceStatusLines(status));
           // "Stand neu pruefen" ist damit auch der eine Knopf fuer die Ferndiagnose: der
           // Winkelbericht geht mit, ohne dass jemand etwas ablesen oder eintippen muss.
-          void sendOrientationReport("nicht-versucht", "Stand neu geprueft", status);
+          void device.sendOrientationReport("nicht-versucht", "Stand neu geprueft", status);
         })
         .catch(() => alive && setLines(["Stand nicht lesbar"]));
     run();
