@@ -142,34 +142,6 @@
     }
   },
   {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/statistics/HostsPage.tsx",
-    "to": "apps/pwa/src/app/route.ts",
-    "unresolvedTo": "../../app/route.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-nicht-in-app"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/statistics/StatisticsPage.tsx",
-    "to": "apps/pwa/src/app/route.ts",
-    "unresolvedTo": "../../app/route.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-nicht-in-app"
-    }
-  },
-  {
     "type": "cycle",
     "from": "apps/pwa/src/app/workspace/content.ts",
     "to": "apps/pwa/src/app/workspace/tiles.ts",
@@ -1801,90 +1773,6 @@
     "dependencyTypes": [
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/statistics/AiMetricsPage.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/statistics/HostsPage.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/statistics/HostsPage.tsx",
-    "to": "apps/pwa/src/shared/metrics.ts",
-    "unresolvedTo": "../../shared/metrics.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/statistics/InferencePage.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/statistics/MetricSource.tsx",
-    "to": "apps/pwa/src/shared/metrics.ts",
-    "unresolvedTo": "../../shared/metrics.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/statistics/StatisticsPage.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
       "import"
     ],
     "rule": {

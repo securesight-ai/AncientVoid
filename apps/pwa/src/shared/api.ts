@@ -12,7 +12,7 @@ import { fetchHeld } from "./session/secret-hold.ts";
 import { getToken, setToken } from "./session/token.ts";
 import type { KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, KnowledgeSourceInputRaw, KnowledgeSourceView } from "@ancientvoid/contracts";
 import type { PentestJobDetail, PentestScanJob, PentestSettingsResponse, PentestStatus, PentestTargetsResponse, ScanProfile, ScanTargetEntry, ScanTool, ScanToolDecl } from "@ancientvoid/contracts";
-import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, ProjectTrust, FileRange, TreeListing, LoopSpec, ReleaseNotesDetail, ReleaseNotesListReport, DesignPlan, MockupSetSummary, MockupWorktree, SttStreamTicket, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
+import type { DeploymentIdentity, QueueDeliveryState, EvalSeriesList, EvalSeriesSummary, InferenceModelStatus, InferenceModelView, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, ProjectTrust, FileRange, TreeListing, LoopSpec, ReleaseNotesDetail, ReleaseNotesListReport, DesignPlan, MockupSetSummary, MockupWorktree, SttStreamTicket, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
 import type { ComponentSearchResult } from "@ancientvoid/contracts";
 import type { EntireCheckpoint, EntireResult, EntireTimeline, EntireTrails, FabricProjectSummary, FabricProjectView, VcsSurfacesReport } from "@ancientvoid/contracts";
 import type { TtsSettingsPatch, TtsSettingsView, TtsStatusResponse } from "@ancientvoid/contracts";
@@ -850,8 +850,6 @@ export interface SessionTokenTotals {
 function createHubApi(P: (path: string) => string) {
   return {
 health: () => api<{ ok: boolean; serverTime: string; deployment?: DeploymentIdentity }>(P("/api/health")),
-/** EPIC-P59 (ADR-0078): Report der Metrik-Seite — REST, nicht EventBus (K5). */
-  aimetrics: () => api<AiMetricsReport>(P("/api/aimetrics")),
 /** EPIC-P81 (ADR-0117): alle Werte aller Hosts. */
   evaluationSeries: () => api<EvalSeriesList>(P("/api/evaluation/series")),
 evaluationRuns: () => api<EvalLaunchList>(P("/api/evaluation/runs")),
@@ -859,24 +857,10 @@ startEvaluation: (preset: string) => api<EvalLaunch>(P("/api/evaluation/runs"), 
 evaluationSummary: (series: string, repo?: string) => api<EvalSeriesSummary>(
     P(`/api/evaluation/series/${encodeURIComponent(series)}${repo === undefined ? "" : `?repo=${encodeURIComponent(repo)}`}`),
   ),
-hostMetrics: () => api<HostMetricsReport>(P("/api/hostmetrics")),
-hostMetricsDetail: (id: string) => api<HostMetricsDetail>(P(`/api/hostmetrics/host?id=${encodeURIComponent(id)}`)),
-hostMetricsHistory: (id: string, range: HostMetricRange, key?: string) =>
-    api<HostMetricsHistory>(P(`/api/hostmetrics/history?id=${encodeURIComponent(id)}&range=${range}${key ? `&key=${encodeURIComponent(key)}` : ""}`)),
-/** EPIC-P79 (ADR-0125): Token-Tempo der Inferenz-Engines (REST, gekappt — K5). */
-  inferenceSources: () => api<InferenceSourceList>(P("/api/inference/sources")),
-inferenceSnapshot: (id: string, fensterH?: number) =>
-    api<InferenceSnapshot>(P(`/api/inference/snapshot?id=${encodeURIComponent(id)}${fensterH ? `&fenster=${fensterH}` : ""}`)),
 /** BUG-0258: manuell gebundenes Inferenz-Modell — Status, Anbindung, Frage (REST, gekappt). */
   inferenceModelStatus: () => api<InferenceModelStatus>(P("/api/settings/inference")),
 inferenceModelSet: (patch: { url?: string | null; model?: string | null; apiKeyFile?: string | null }) =>
     api<{ inference: InferenceModelView }>(P("/api/settings/inference"), { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(patch) }),
-inferenceAsk: (text: string) => api<InferenceAskResult>(P("/api/inference/ask"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) }),
-/** EPIC-P56 T56.3: Statistik-Report mit Schnitt-Query (leere Objekte-teile bleiben weg). */
-  statistics: (query: { project?: string; host?: string; harness?: string; since?: string; until?: string } = {}) => {
-    const qs = Object.entries(query).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${encodeURIComponent(v!)}`).join("&");
-    return api<StatisticsReport>(P(`/api/statistics${qs ? `?${qs}` : ""}`));
-  },
 adapters: () => api<AdapterInfo[]>(P("/api/adapters")),
 /** T7.10: a file into the hub — raw bytes, name in a header. */
   uploadAttachment: async (file: File): Promise<AttachmentRecord> => {

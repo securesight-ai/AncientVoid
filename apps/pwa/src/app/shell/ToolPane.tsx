@@ -1,5 +1,5 @@
 import { t } from "../../shared/i18n/index.ts";
-import { StatisticsPage } from "../../features/statistics/StatisticsPage.tsx";
+import { statisticsFeature } from "../wire-statistics.ts";
 import { ApprovalQueuePane } from "../../features/approvals/presentation/ApprovalQueuePane.tsx";
 import { useEffect, useLayoutEffect } from "preact/hooks";
 import type { ListPage } from "../route.ts";
@@ -112,7 +112,7 @@ export function ToolPane({
       </header>
       <div class="tool-pane-body">
         {page === "approvals" && <ApprovalQueuePane />}
-        {page === "statistics" && <StatisticsPage {...(statTab ? { tab: statTab } : {})} />}
+        {page === "statistics" && <statisticsFeature.StatisticsPage {...(statTab ? { tab: statTab } : {})} />}
         {page === "settings" && (
           <SettingsPage
             onSwitchToken={onSwitchToken}

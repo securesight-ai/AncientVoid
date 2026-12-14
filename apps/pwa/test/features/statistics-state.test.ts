@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseStatistikState } from "../../src/features/statistics/StatisticsPage.tsx";
+import { parseStatistikState } from "../../src/features/statistics/domain/state.ts";
 
 /**
  * EPIC-P66 T66.1/T66.3 (Premortem 2): der Dauerstand aus localStorage ist
