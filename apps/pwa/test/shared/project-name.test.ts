@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { projectName, projectTail } from "../../src/shared/project-name.ts";
+import { projectName, projectTail } from "../../src/app/project-name.ts";
 
 describe("projectName (BUG-0196)", () => {
   it("takes the last segment of POSIX and Windows paths", () => {

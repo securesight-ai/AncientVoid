@@ -45,65 +45,9 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/app/Dock.tsx",
-    "to": "apps/pwa/src/shared/TabIcon.tsx",
-    "unresolvedTo": "../shared/TabIcon.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/app/main.tsx",
     "to": "apps/pwa/src/shared/api.ts",
     "unresolvedTo": "../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/app/main.tsx",
-    "to": "apps/pwa/src/shared/audio.ts",
-    "unresolvedTo": "../shared/audio.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/app/main.tsx",
-    "to": "apps/pwa/src/shared/link-policy.ts",
-    "unresolvedTo": "../shared/link-policy.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/app/main.tsx",
-    "to": "apps/pwa/src/shared/nav-history.ts",
-    "unresolvedTo": "../shared/nav-history.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -129,55 +73,12 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/app/main.tsx",
-    "to": "apps/pwa/src/shared/Tooltip.tsx",
-    "unresolvedTo": "../shared/Tooltip.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/app/shell/hub-status.ts",
     "to": "apps/pwa/src/shared/api.ts",
     "unresolvedTo": "../../shared/api.ts",
     "dependencyTypes": [
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/app/shell/sidebar.ts",
-    "to": "apps/pwa/src/shared/TabIcon.tsx",
-    "unresolvedTo": "../../shared/TabIcon.tsx",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/app/shell/Sidebar.tsx",
-    "to": "apps/pwa/src/shared/TabIcon.tsx",
-    "unresolvedTo": "../../shared/TabIcon.tsx",
-    "dependencyTypes": [
-      "local",
       "import"
     ],
     "rule": {
@@ -216,107 +117,9 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/app/shell/StatusBar.tsx",
-    "to": "apps/pwa/src/shared/display-state.ts",
-    "unresolvedTo": "../../shared/display-state.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/app/shell/StatusBar.tsx",
-    "to": "apps/pwa/src/shared/project-name.ts",
-    "unresolvedTo": "../../shared/project-name.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/app/shell/StatusBar.tsx",
-    "to": "apps/pwa/src/shared/StatusDot.tsx",
-    "unresolvedTo": "../../shared/StatusDot.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/app/windows/PhoneWindows.tsx",
-    "to": "apps/pwa/src/shared/project-name.ts",
-    "unresolvedTo": "../../shared/project-name.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/app/windows/PhoneWindows.tsx",
-    "to": "apps/pwa/src/shared/status.ts",
-    "unresolvedTo": "../../shared/status.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/app/windows/PhoneWindows.tsx",
-    "to": "apps/pwa/src/shared/TabIcon.tsx",
-    "unresolvedTo": "../../shared/TabIcon.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/app/windows/PopoutShell.tsx",
     "to": "apps/pwa/src/shared/api.ts",
     "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/app/windows/PopoutShell.tsx",
-    "to": "apps/pwa/src/shared/project-name.ts",
-    "unresolvedTo": "../../shared/project-name.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -475,50 +278,8 @@
   {
     "type": "dependency",
     "from": "apps/pwa/src/features/session/session-deps.ts",
-    "to": "apps/pwa/src/shared/project-name.ts",
-    "unresolvedTo": "../../shared/project-name.ts",
-    "dependencyTypes": [
-      "local",
-      "export"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/session-deps.ts",
     "to": "apps/pwa/src/shared/seen.ts",
     "unresolvedTo": "../../shared/seen.ts",
-    "dependencyTypes": [
-      "local",
-      "export"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/session-deps.ts",
-    "to": "apps/pwa/src/shared/StatusDot.tsx",
-    "unresolvedTo": "../../shared/StatusDot.tsx",
-    "dependencyTypes": [
-      "local",
-      "export"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/session-deps.ts",
-    "to": "apps/pwa/src/shared/TabIcon.tsx",
-    "unresolvedTo": "../../shared/TabIcon.tsx",
     "dependencyTypes": [
       "local",
       "export"
@@ -572,20 +333,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/shared/display-state.ts",
-    "to": "apps/pwa/src/shared/status.ts",
-    "unresolvedTo": "./status.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/shared/media.ts",
     "to": "apps/pwa/src/shared/api.ts",
     "unresolvedTo": "./api.ts",
@@ -604,34 +351,6 @@
     "from": "apps/pwa/src/shared/push.ts",
     "to": "apps/pwa/src/shared/api.ts",
     "unresolvedTo": "./api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/shared/StatusDot.tsx",
-    "to": "apps/pwa/src/shared/display-state.ts",
-    "unresolvedTo": "./display-state.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/shared/Tooltip.tsx",
-    "to": "apps/pwa/src/shared/tooltip-logic.ts",
-    "unresolvedTo": "./tooltip-logic.ts",
     "dependencyTypes": [
       "local",
       "import"

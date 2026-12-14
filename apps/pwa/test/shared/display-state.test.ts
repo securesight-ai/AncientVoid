@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { displayLabel, displayState, needsYou, overallState } from "../../src/shared/display-state.ts";
+import { displayLabel, displayState, needsYou, overallState } from "../../src/app/display-state.ts";
 
 describe("Anzeigezustand (EPIC-P43 T43.2, §3.3)", () => {
   it("leitet jeden Hub-Status ab", () => {

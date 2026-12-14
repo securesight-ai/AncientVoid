@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CLICK_SUPPRESS_MS, LONG_PRESS_MS, MOVE_TOLERANCE_PX, createLongPress, placeTip, tipText } from "../../src/shared/tooltip-logic.ts";
+import { CLICK_SUPPRESS_MS, LONG_PRESS_MS, MOVE_TOLERANCE_PX, createLongPress, placeTip, tipText } from "../../src/app/tooltip-logic.ts";
 
 describe("Long-Press (Touch-Tooltip)", () => {
   beforeEach(() => vi.useFakeTimers());

@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { ListPage } from "../route.ts";
-import { TabIcon } from "../../shared/TabIcon.tsx";
+import { TabIcon } from "../TabIcon.tsx";
 import { openCommandBar } from "../../features/commands/index.ts";
 import { openLayer } from "../layers.ts";
 import { loadSidebar, saveSidebar, SIDEBAR_ENTRIES, SIDEBAR_KEY, subscribeSidebar } from "./sidebar.ts";

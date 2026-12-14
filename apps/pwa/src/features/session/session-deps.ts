@@ -35,9 +35,6 @@ export {
 export { takeHandOver } from "../../shared/media.ts";
 export { getSeen, markSeen, seenKey } from "../../shared/seen.ts";
 export { ApiContext, useApi } from "../../shared/api-context.ts";
-export { projectName, projectTail } from "../../shared/project-name.ts";
-export { StatusDot } from "../../shared/StatusDot.tsx";
-export { TabIcon, type TabIconName } from "../../shared/TabIcon.tsx";
 export { t } from "../../shared/i18n/index.ts";
 export { fmtDateTime } from "../../shared/i18n/format.ts";
 export { dayLabel, needsDaySeparator } from "../../shared/i18n/day-label.ts";

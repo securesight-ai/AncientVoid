@@ -1,7 +1,5 @@
-import {
-  t,
-  projectName,
-} from "../session-deps.ts";
+import { t } from "../session-deps.ts";
+import { projectName } from "../domain/project-name.ts";
 import { useMemo } from "preact/hooks";
 
 import { estimateText, formatMinutes, quotaSummary, runSummary } from "./run-progress-text.ts";

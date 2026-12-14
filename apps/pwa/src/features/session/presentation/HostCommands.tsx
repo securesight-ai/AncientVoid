@@ -2,7 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
 import { sessionHash } from "../domain/session-link.ts";
 import { useSessionApi } from "../application/use-session-api.ts";
-import { projectName } from "../session-deps.ts";
+import { projectName } from "../domain/project-name.ts";
 import { Button, Card } from "../../../shared/ui/index.ts";
 import { copyIntoShelf } from "../application/shell-kit.ts";
 

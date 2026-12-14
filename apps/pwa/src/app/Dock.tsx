@@ -7,7 +7,7 @@ import { Sidebar } from "./shell/Sidebar.tsx";
 // `active` hebt nie etwas hervor, solange eine Seite offen ist, die kein Dock-Ziel ist.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Sheet } from "../shared/ui/index.ts";
-import { TabIcon, type TabIconName } from "../shared/TabIcon.tsx";
+import { TabIcon, type TabIconName } from "./TabIcon.tsx";
 import { openCommandBar } from "../features/commands/index.ts";
 import { openLayer } from "./layers.ts";
 import { ariaCombo, comboLabel, registerShortcut } from "./shortcut-registry.ts";

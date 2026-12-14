@@ -8,7 +8,7 @@ import {
   RATE_LIMIT_MS,
   defaultSoundSettings,
   type SoundPlayer,
-} from "../../src/shared/audio.ts";
+} from "../../src/app/audio.ts";
 
 /** EPIC-P65 T65.1: WebAudio-Spieler mit injizierter Attrappe (K2/K10-Disziplin:
  * deterministisch testbar, kein Lautsprecher, kein Netz). */

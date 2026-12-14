@@ -1,5 +1,5 @@
 import type { ListPage } from "../route.ts";
-import type { TabIconName } from "../../shared/TabIcon.tsx";
+import type { TabIconName } from "../TabIcon.tsx";
 
 export const SIDEBAR_ENTRIES: readonly { id: string; label: string; icon: TabIconName; page?: ListPage; action?: "toggle-depth3d" }[] = [
   { id: "dashboard", label: "Start", icon: "uebersicht", page: "dashboard" },

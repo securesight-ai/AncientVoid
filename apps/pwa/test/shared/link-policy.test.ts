@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linkKlick, linkZiel, type LinkUmgebung } from "../../src/shared/link-policy.ts";
+import { linkKlick, linkZiel, type LinkUmgebung } from "../../src/app/link-policy.ts";
 
 // EPIC-P85 §3.2: die Klassifizierung ist eine reine Funktion, der Weg zum Fenster
 // wird durchgereicht (Der Testlauftrog ist Knoten ohne Browser; das DOM Wiring in

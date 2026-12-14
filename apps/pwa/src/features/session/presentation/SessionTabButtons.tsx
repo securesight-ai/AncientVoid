@@ -1,5 +1,6 @@
 
-import { t, TabIcon, remoteHost, type TabIconName } from "../session-deps.ts";
+import { t, remoteHost } from "../session-deps.ts";
+import { TabIcon, type TabIconName } from "./TabIcon.tsx";
 import { openLayer } from "../application/shell-kit.ts";
 import { sessionHash } from "../application/frame.ts";
 import { openWorkspaceContent } from "../application/frame.ts";

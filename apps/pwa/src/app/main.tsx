@@ -10,9 +10,9 @@ import { onWorkspaceOpen, openWorkspaceContent } from "./workspace/open-content.
 import { onLayerOpen } from "./layers.ts";
 import { subscribeFreshness } from "../shared/session/freshness.ts";
 import { subscribeRestoreLayout } from "../features/settings/application/layout-restore.ts";
-import { peekView, popEntry, popView } from "../shared/nav-history.ts";
-import { rememberView } from "../shared/nav-history.ts";
-import { TooltipLayer } from "../shared/Tooltip.tsx";
+import { peekView, popEntry, popView } from "./nav-history.ts";
+import { rememberView } from "./nav-history.ts";
+import { TooltipLayer } from "./Tooltip.tsx";
 import { render } from "preact";
 import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { useState } from "preact/hooks";
@@ -43,8 +43,8 @@ import {
   loadSoundSettings,
   saveSoundSettings,
   soundPlayer,
-} from "../shared/audio.ts";
-import { installLinkPolicy } from "../shared/link-policy.ts";
+} from "./audio.ts";
+import { installLinkPolicy } from "./link-policy.ts";
 import { copyImageIntoSystem, copyIntoShelf } from "./clipboard-copy.ts";
 import { clipboardShelfPort, openClipboardShelf } from "./clipboard-shelf.ts";
 wirePwaFrame({
