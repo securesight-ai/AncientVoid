@@ -34,33 +34,37 @@ import { wireAccess } from "./access.ts";
 import { registerFleetProxy } from "../features/fleet/presentation/fleet-proxy.ts";
 import { createTailHandler } from "../features/sessions/presentation/ws.ts";
 import type { AppWiring } from "./app-wiring.ts";
+import type { RouteDepsVon } from "./route-deps.ts";
+import type { SessionsFeature } from "../features/sessions/index.ts";
 
 export function registerFeatureRoutes(app: FastifyInstance, deps: HubAppDeps, w: AppWiring): void {
   const { routeDeps, workspace, fleet, hostId, projectRoots, sessions, sessionsFeature, callerLabel, loops, withAttachCmd, skills, projectTarget } = w;
   workspace.registerProjectRoutes(app, { projectRoots, sessions, callerLabel });
   workspace.registerMainSyncRoutes(app, { projectRoots, sessions, callerLabel });
-  sessionsFeature.registerRoutes(app, { sessionDiff: gitSessionDiff, deps: routeDeps, sessions, projectRoots, hostId, catalogRootFor: skills.catalogRootFor, callerLabel, withAttachCmd, loops }, deps.claudeLive ? { pcLive: deps.claudeLive } : {});
+  // T112.116: an den `deps:`-Stellen nur der Ausschnitt, den das Feature deklariert — nie der ganze Sack.
+  const sessionsDeps: RouteDepsVon<SessionsFeature["registerRoutes"]> = { db: deps.db, ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}) };
+  sessionsFeature.registerRoutes(app, { sessionDiff: gitSessionDiff, deps: sessionsDeps, sessions, projectRoots, hostId, catalogRootFor: skills.catalogRootFor, callerLabel, withAttachCmd, loops }, deps.claudeLive ? { pcLive: deps.claudeLive } : {});
   wireVcs().registerRoutes(app, {
     projectTarget,
     forgeLinked: (sessionId) => Boolean(routeDeps.forge?.store.getLink(sessionId)),
   });
-  registerForgeRoutes(app, { deps: routeDeps, sessions, callerLabel }, forgeGit());
+  registerForgeRoutes(app, { deps: deps.forge ? { forge: deps.forge } : {}, sessions, callerLabel }, forgeGit());
   wireGitGraph().registerRoutes(app, { projectTarget });
   wireMockups().registerRoutes(app, { projectRoots, sessions });
   {
     const connections = routeDeps.settings ? wireConnections({ settings: routeDeps.settings }) : null;
-    if (connections) connections.registerRoutes(app, { deps: routeDeps });
+    if (connections) connections.registerRoutes(app, { deps: { tokens: deps.tokens, ...(deps.forgeTokens ? { forgeTokens: deps.forgeTokens } : {}) } });
     else registerUnwiredConnectionRoutes(app);
-    registerHarnessRoutes(app, { deps: routeDeps, sessions },
+    registerHarnessRoutes(app, { deps: { registry: deps.registry, probeRunner: routeDeps.probeRunner }, sessions },
       connections ? { models: connections.api.models, pi: connections.api } : {});
   }
-  wireBrowser({ service: deps.browser }).registerRoutes(app, { deps: routeDeps, sessions, callerLabel });
-  wireDevices({ service: deps.devices }).registerRoutes(app, { deps: routeDeps, callerLabel });
+  wireBrowser({ service: deps.browser }).registerRoutes(app, { deps: { ...(deps.attachments ? { attachments: deps.attachments } : {}) }, sessions, callerLabel });
+  wireDevices({ service: deps.devices }).registerRoutes(app, { deps: { ...(deps.attachments ? { attachments: deps.attachments } : {}) }, callerLabel });
   wireFabric({ service: deps.fabric ?? null }).registerRoutes(app);
   wireHostMetrics({ service: deps.hostMetrics, mergePeers: deps.hostMetricsMergePeers !== false, peers: fleet.api }).registerRoutes(app);
   wireAiMetrics({ sampler: deps.aimetrics, mergePeers: deps.aimetricsMergePeers ?? false, peers: fleet.api, selfLabel: deps.hostLabel ?? hostId }).registerRoutes(app);
   wireReleaseNotes({ sessions: deps.session, projectRoots }).registerRoutes(app);
-  wireGraph().registerRoutes(app, { deps: routeDeps, projectRoots, sessions });
+  wireGraph().registerRoutes(app, { deps: { ...(deps.dataDir ? { dataDir: deps.dataDir } : {}), trust: routeDeps.trust, diagnostics: routeDeps.diagnostics }, projectRoots, sessions });
   wireAccess({ file: deps.access, watch: deps.accessWatch }).registerRoutes(app);
   if (deps.vault) {
     deps.vault.registerRoutes(app, {

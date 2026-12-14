@@ -27,6 +27,7 @@ import { registerAutomationsRoutes } from "../features/automations/presentation/
 import { registerClientReportRoutes } from "../features/diagnostics/presentation/client-report.routes.ts";
 import { registerStatisticsRoutes } from "../features/statistics/presentation/statistics.routes.ts";
 import type { AppWiring } from "./app-wiring.ts";
+import type { RouteDepsVon } from "./route-deps.ts";
 import { gitSessionDiff } from "../features/sessions/infrastructure/session-diff.ts";
 
 export function registerCoreRoutes(app: FastifyInstance, deps: HubAppDeps, w: AppWiring): void {
@@ -77,14 +78,17 @@ export function registerCoreRoutes(app: FastifyInstance, deps: HubAppDeps, w: Ap
     knowledge: knowledge ?? null,
     scan: routeDeps.scan,
   });
+  // T112.116: an den `deps:`-Stellen nur der Ausschnitt, den das Feature deklariert — nie der ganze Sack.
+  const searchDeps: RouteDepsVon<typeof registerSearchRoutes> = { fleet: routeDeps.fleet, ...(deps.dataDir ? { dataDir: deps.dataDir } : {}), ...(deps.search ? { search: deps.search } : {}) };
   registerSearchRoutes(app, {
-    deps: routeDeps,
+    deps: searchDeps,
     projectRoots: projectRoots,
     indexingInFlight: indexingInFlight,
   });
+  const codeDeps: RouteDepsVon<typeof registerCodeRoutes> = { diagnostics: routeDeps.diagnostics, trust: routeDeps.trust, ...(deps.dataDir ? { dataDir: deps.dataDir } : {}), ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}), ...(deps.actions ? { actions: deps.actions } : {}) };
   registerCodeRoutes(app, {
     sessionDiff: gitSessionDiff,
-    deps: routeDeps,
+    deps: codeDeps,
     projectRoots: projectRoots,
     sessions,
     callerLabel: callerLabel,
