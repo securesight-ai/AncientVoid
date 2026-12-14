@@ -1,0 +1,20 @@
+/**
+ * P112 T112.96 — Terminal-Verdrahtung aus wire-frame ausgegliedert (max-lines).
+ */
+import { createTerminalFeature } from "../features/terminal/index.ts";
+import { createTerminalHttpClient } from "../features/terminal/infrastructure/api.ts";
+import { createLastSessionStore } from "../features/terminal/infrastructure/last-session.ts";
+// Kopieren in die Ablage über session-deps (bestehende Baseline-Kante).
+import { copyIntoShelf } from "../features/session/session-deps.ts";
+
+/** Einmal aus wirePwaFrame. */
+export function wireTerminalFeature(): ReturnType<typeof createTerminalFeature> {
+  return createTerminalFeature({
+    api: createTerminalHttpClient(),
+    last: createLastSessionStore(),
+    clipboard: {
+      copy: (text) => void copyIntoShelf(text, "markierung"),
+      read: typeof navigator.clipboard?.readText === "function" ? () => navigator.clipboard.readText() : null,
+    },
+  });
+}

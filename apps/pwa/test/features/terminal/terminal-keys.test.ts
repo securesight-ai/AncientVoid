@@ -4,7 +4,7 @@ import {
   encodeSpecialKey,
   transformInput,
   type KeyModifiers,
-} from "../../../src/features/terminal/terminal-keys.ts";
+} from "../../../src/features/terminal/domain/terminal-keys.ts";
 
 const NORMAL = { applicationCursorKeys: false };
 const APP_CURSOR = { applicationCursorKeys: true };

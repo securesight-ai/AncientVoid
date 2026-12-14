@@ -4,8 +4,7 @@
  */
 import { h } from "preact";
 import { wireAutomationsFeature } from "./wire-automations.ts";
-import { wireMediaFeature } from "./wire-media.ts";
-import { wireMockupsFeature } from "./wire-mockups.ts";
+import { wirePageFeatures } from "./wire-pages.ts";
 import { wireGitGraphFeature } from "./wire-git-graph.ts";
 import { wireDevicesFeature } from "./wire-devices.ts";
 import { wireSearchFeature } from "./wire-search.ts";
@@ -330,8 +329,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     setOverviewFilter: requestOverviewFilter,
     requestCodeSearch,
   });
-  wireMediaFeature();
-  wireMockupsFeature();
+  wirePageFeatures();
   wireAutomationsFeature({ getHubStatus: hub.getHubStatus, subscribeHubStatus: hub.subscribeHubStatus });
   wireNewSessionFeature({
     getHubStatus: hub.getHubStatus,

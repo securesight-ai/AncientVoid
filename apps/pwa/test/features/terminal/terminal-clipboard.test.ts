@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clipboardShortcut, type ShortcutLikeEvent } from "../../../src/features/terminal/terminal-clipboard.ts";
+import { clipboardShortcut, type ShortcutLikeEvent } from "../../../src/features/terminal/domain/terminal-clipboard.ts";
 
 const ev = (over: Partial<ShortcutLikeEvent>): ShortcutLikeEvent => ({
   type: "keydown",

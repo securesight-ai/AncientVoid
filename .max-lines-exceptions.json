@@ -112,16 +112,12 @@
     "lines": 672
   },
   {
-    "path": "apps/pwa/src/features/terminal/TerminalPage.tsx",
-    "lines": 470
-  },
-  {
     "path": "apps/pwa/src/features/vault/presentation/VaultPane.tsx",
     "lines": 400
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1307
+    "lines": 1294
   },
   {
     "path": "packages/adapters/acp/src/index.ts",

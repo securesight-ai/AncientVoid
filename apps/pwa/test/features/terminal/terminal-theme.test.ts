@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTerminalTheme, withAlpha } from "../../../src/features/terminal/terminal-theme.ts";
+import { buildTerminalTheme, withAlpha } from "../../../src/features/terminal/domain/terminal-theme.ts";
 
 const tokens: Record<string, string> = {
   "--accent": "#b58cff",

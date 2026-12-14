@@ -6,7 +6,7 @@ import {
   effectiveZoom,
   needsZoomFix,
   toLayoutPoint,
-} from "../../../src/features/terminal/terminal-pointer.ts";
+} from "../../../src/features/terminal/presentation/terminal-pointer.ts";
 
 /** BUG-0330: xterm teilt visuelle Pixel durch Layout-Zellmaße — unter html { zoom } daneben. */
 describe("effectiveZoom / toLayoutPoint", () => {

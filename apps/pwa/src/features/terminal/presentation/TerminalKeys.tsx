@@ -1,5 +1,5 @@
-import { t } from "../../shared/i18n/index.ts";
-import type { KeyModifiers, SpecialKey } from "./terminal-keys.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import type { KeyModifiers, SpecialKey } from "../domain/terminal-keys.ts";
 
 /**
  * ADR-0087 Nachtrag 2026-11-28: Terminal-Tastenleiste im Termux-Muster —
