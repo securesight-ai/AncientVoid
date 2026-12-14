@@ -88,10 +88,6 @@
     "lines": 384
   },
   {
-    "path": "apps/pwa/src/features/mockups/MockupsPage.tsx",
-    "lines": 788
-  },
-  {
     "path": "apps/pwa/src/features/session/DiffPane.tsx",
     "lines": 305
   },
@@ -133,7 +129,7 @@
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1336
+    "lines": 1325
   },
   {
     "path": "packages/adapters/acp/src/index.ts",

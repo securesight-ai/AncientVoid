@@ -1,4 +1,3 @@
-import { t } from "../../shared/i18n/index.ts";
 import type { Breakpoint, DesignPlan, MockupFidelity, MockupScreen, ScreenFile } from "@ancientvoid/contracts";
 
 /** Quelle der Entwürfe: ein Projektpfad oder `session:<id>` — der Worktree einer Session, in dem ein
@@ -9,14 +8,6 @@ export function mockupTarget(key: string): string {
   return key.startsWith(SESSION_TARGET_PREFIX)
     ? `session=${encodeURIComponent(key.slice(SESSION_TARGET_PREFIX.length))}`
     : `project=${encodeURIComponent(key)}`;
-}
-
-/** Beschriftung eines Stands: Haupt-Checkout mit allen Entwürfen, sonst Session-Titel oder Branch mit den neuen/geänderten. */
-export function worktreeLabel(w: { path: string; branch: string | null; main: boolean; sets: number; changed: number; session: { title: string | null } | null }): string {
-  const name = w.main
-    ? t("mockups.stand_main", { branch: w.branch ?? "—" })
-    : (w.session?.title ?? w.branch ?? w.path.split("/").filter(Boolean).pop() ?? w.path);
-  return `${name} · ${w.main ? t("mockups.stand_sets", { count: w.sets }) : t("mockups.stand_changed", { count: w.changed })}`;
 }
 
 /** `#/entwuerfe?session=<id>` wählt die Session direkt (Link aus der Übergabe des Skills). */

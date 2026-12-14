@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BREAKPOINTS, DesignPlan } from "@ancientvoid/contracts";
-import { mockupTarget, worktreeLabel, targetFromHash, SESSION_TARGET_PREFIX, findingsOfScreen, parseFindingKey, readCheckReport, flowTrigger, nextScreen, NOTES_MAX, NOTE_MAX, addNote, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, fitScale, mediaBreakpoints, multiDevices, oriented, screenFile, variantsOf } from "../../src/features/mockups/mockups-model.ts";
+import { mockupTarget, targetFromHash, SESSION_TARGET_PREFIX, findingsOfScreen, parseFindingKey, readCheckReport, flowTrigger, nextScreen, NOTES_MAX, NOTE_MAX, addNote, notesPrompt, WIDTH_MAX, WIDTH_MIN, activeBreakpoints, applyFontFactor, applyScheme, clampWidth, defaultVariant, fidelitiesOf, fitRow, fitScale, mediaBreakpoints, multiDevices, oriented, screenFile, variantsOf } from "../../src/features/mockups/domain/model.ts";
+import { worktreeLabel } from "../../src/features/mockups/presentation/worktree-label.ts";
 
 const plan = DesignPlan.parse({
   schema: 1,

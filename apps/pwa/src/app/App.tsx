@@ -29,7 +29,7 @@ import { StatisticsPage } from "../features/statistics/StatisticsPage.tsx";
 import { TerminalPage } from "../features/terminal/TerminalPage.tsx";
 import { ReleaseNotesPage } from "../features/release-notes/presentation/ReleaseNotesPage.tsx";
 import { PentestPage } from "../features/pentest/presentation/PentestPage.tsx";
-import { MockupsPage } from "../features/mockups/MockupsPage.tsx";
+import { MockupsPage } from "../features/mockups/presentation/MockupsPage.tsx";
 import { publishHubStatus } from "./shell/hub-status.ts";
 import { getLastSession } from "./shell/last-session.ts";
 import { DetachButton } from "./windows/DetachButton.tsx";

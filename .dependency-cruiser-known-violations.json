@@ -1152,20 +1152,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/mockups/MockupsPage.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/session/application/ports.ts",
     "to": "apps/pwa/src/shared/api.ts",
     "unresolvedTo": "../../../shared/api.ts",
