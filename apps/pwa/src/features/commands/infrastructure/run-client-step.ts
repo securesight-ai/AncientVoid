@@ -1,6 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import type { CommandsListPage } from "../domain/list-page.ts";
-import { commandsShell } from "./frame.ts";
+import { commandsShell } from "../application/frame.ts";
 
 /** Client-Schritt — Navigation und Felder leben in der App, nicht auf dem Hub. */
 export function runClientStep(c: Record<string, string | number | boolean | null>): string {

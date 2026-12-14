@@ -1,6 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { commandsApi, commandsShell, openWorkspaceContent } from "../application/frame.ts";
-import { runClientStep } from "../application/run-client-step.ts";
+import { runClientStep } from "../infrastructure/run-client-step.ts";
 import type { CommandPlan, CommandsFieldId, StepResult } from "../application/ports.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { COMMANDS as EXAMPLES, quickMatches, type QuickSources, type QuickTarget } from "../application/quick.ts";
