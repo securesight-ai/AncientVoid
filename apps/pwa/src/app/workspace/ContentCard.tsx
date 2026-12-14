@@ -5,7 +5,7 @@ import { CommandBar } from "../../features/commands/index.ts";
 import type { TileRef } from "./tiles.ts";
 import { ToolPane } from "../shell/ToolPane.tsx";
 import { BrowserPanel } from "../../features/browser/presentation/BrowserPanel.tsx";
-import { DevicePanel } from "../../features/devices/DeviceLayer.tsx";
+import { DevicePanel } from "../../features/devices/presentation/DeviceLayer.tsx";
 import { FileViewer } from "../../features/files/FileViewer.tsx";
 import { HistoricalBlobView } from "../../features/files/HistoricalBlobView.tsx";
 

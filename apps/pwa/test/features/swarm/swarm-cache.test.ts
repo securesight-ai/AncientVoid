@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Swarm } from "@ancientvoid/contracts";
-import { readSwarmSnapshot, swarmCacheKey, writeSwarmSnapshot } from "../../../src/features/swarm/swarm-cache.ts";
+import { readSwarmSnapshot, swarmCacheKey, writeSwarmSnapshot } from "../../../src/features/swarm/infrastructure/swarm-cache.ts";
 
 const mem = new Map<string, string>();
 Object.defineProperty(globalThis, "localStorage", {

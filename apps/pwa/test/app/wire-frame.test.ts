@@ -13,6 +13,9 @@ import type { ForgeApiPort } from "../../src/features/forge/application/ports.ts
 import { createBrowserFeature } from "../../src/features/browser/index.ts";
 import { browserApi, openPopout as openBrowserPopout } from "../../src/features/browser/application/frame.ts";
 import type { BrowserClient } from "../../src/features/browser/application/ports.ts";
+import { createSwarmFeature } from "../../src/features/swarm/index.ts";
+import { swarmApi, swarmShell } from "../../src/features/swarm/application/frame.ts";
+import type { SwarmApiPort } from "../../src/features/swarm/application/ports.ts";
 import { createCommandsFeature } from "../../src/features/commands/index.ts";
 import { commandsApi, commandsShell } from "../../src/features/commands/application/frame.ts";
 import type { CommandsClient, CommandsShell } from "../../src/features/commands/application/ports.ts";
@@ -185,6 +188,39 @@ describe("P101 T101.11/T101.15 feature frames", () => {
     expect(browserApi()).toBe(api);
     await expect(openBrowserPopout({ kind: "browser", sessionId: "s1" })).resolves.toBe("opened");
     expect(seen).toEqual([{ kind: "browser", sessionId: "s1" }]);
+  });
+
+  it("swarm api and shell are injectable", () => {
+    const api: SwarmApiPort = {
+      forHost: () => ({
+        swarmsScope: "/api/swarms",
+        swarmList: async () => [],
+        swarmStart: async () => {
+          throw new Error("unused");
+        },
+        swarmAnswer: async () => {
+          throw new Error("unused");
+        },
+        swarmCancel: async () => {
+          throw new Error("unused");
+        },
+        swarmArchive: async () => {
+          throw new Error("unused");
+        },
+        swarmDelete: async () => undefined,
+        adapters: async () => [],
+        projects: async () => ({ projects: [] }),
+      }),
+    };
+    const cache = {
+      key: async () => "k",
+      read: () => null,
+      write: () => undefined,
+    };
+    const shell = { sessionHash: () => "#/session" };
+    createSwarmFeature({ api, cache, shell });
+    expect(swarmApi()).toBe(api);
+    expect(swarmShell()).toBe(shell);
   });
 
   it("commands api and shell are injectable", () => {

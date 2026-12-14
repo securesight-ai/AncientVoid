@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseTestCase, toDevicePoint } from "../../../src/features/devices/device-model.ts";
+import { parseTestCase, toDevicePoint } from "../../../src/features/devices/domain/device-model.ts";
 
 /** EPIC-P42 (ADR-0067): reine Hilfen des Geräte-Panels. */
 describe("device-model (ADR-0067)", () => {

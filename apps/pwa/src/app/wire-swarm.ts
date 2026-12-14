@@ -1,0 +1,19 @@
+/**
+ * P112 T112.85 — Swarm-Verdrahtung aus wire-frame ausgegliedert (max-lines).
+ */
+import { createSwarmFeature } from "../features/swarm/index.ts";
+import { createSwarmHttpClient } from "../features/swarm/infrastructure/api.ts";
+import { createSwarmLocalCache } from "../features/swarm/infrastructure/swarm-cache.ts";
+import { sessionHash } from "./route.ts";
+
+const http = createSwarmHttpClient();
+const cache = createSwarmLocalCache();
+
+/** Einmal aus wirePwaFrame; liefert SwarmsPane. */
+export function wireSwarmFeature(): ReturnType<typeof createSwarmFeature> {
+  return createSwarmFeature({
+    api: http,
+    cache,
+    shell: { sessionHash },
+  });
+}

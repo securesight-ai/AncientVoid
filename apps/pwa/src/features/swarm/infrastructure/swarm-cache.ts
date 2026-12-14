@@ -1,10 +1,8 @@
 import { Swarm } from "@ancientvoid/contracts";
-import { sha256Hex } from "../automations/automation-labels.ts";
+import type { SwarmCachePort, SwarmSnapshot } from "../application/ports.ts";
+import { sha256Hex } from "./sha256.ts";
 
-export interface SwarmSnapshot {
-  at: string;
-  list: Swarm[];
-}
+export type { SwarmSnapshot };
 
 /** K10: keine Token-Klartexte und kein Vermischen von Peer-/Geräteprojektionen (Muster automation-cache). */
 export async function swarmCacheKey(scope: string, token: string): Promise<string> {
@@ -30,4 +28,13 @@ export function writeSwarmSnapshot(key: string, snapshot: SwarmSnapshot): void {
   } catch (err) {
     console.warn("Swarms-Offlinekopie nicht speicherbar", err);
   }
+}
+
+/** Feature-eigene Offlinekopie hinter SwarmCachePort (T112.85). */
+export function createSwarmLocalCache(): SwarmCachePort {
+  return {
+    key: swarmCacheKey,
+    read: readSwarmSnapshot,
+    write: writeSwarmSnapshot,
+  };
 }

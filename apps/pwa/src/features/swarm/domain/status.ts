@@ -1,0 +1,62 @@
+import type { Swarm } from "@ancientvoid/contracts";
+import type { DisplayInput } from "./display-state.ts";
+
+/** Swarm-/Task-Status auf den P43-Anzeigezustand heben (Contract bleibt roh in data-status). */
+export function swarmDisplay(status: string): DisplayInput {
+  switch (status) {
+    case "planning":
+    case "running":
+    case "ready":
+      return { status: "working" };
+    case "awaiting_gate":
+      return { status: "waiting_approval", question: true };
+    case "done":
+      return { status: "idle", unseen: true };
+    case "failed":
+    case "unknown":
+      return { status: "error" };
+    case "cancelled":
+      return { status: "stopped" };
+    // pending: ruhig warten
+    default:
+      return { status: "parked" };
+  }
+}
+
+const STATUS_LABEL: Record<string, string> = {
+  planning: "plant",
+  running: "läuft",
+  awaiting_gate: "Rückfrage offen",
+  done: "fertig",
+  failed: "fehlgeschlagen",
+  cancelled: "abgebrochen",
+  pending: "wartet",
+  ready: "bereit",
+  active: "aktiv",
+  stale: "veraltet",
+};
+
+export function label(status: string): string {
+  return STATUS_LABEL[status] ?? status;
+}
+
+/** Tonalitätskante der Task-Karte (P43: Farbe nie alleiniges Signal). */
+export function taskTone(status: string): "working" | "ok" | "err" | "waiting" | "quiet" {
+  switch (status) {
+    case "running":
+    case "ready":
+      return "working";
+    case "done":
+      return "ok";
+    case "failed":
+    case "unknown":
+      return "err";
+    case "awaiting_gate":
+      return "waiting";
+    default:
+      return "quiet";
+  }
+}
+
+export const swarmEnded = (s: Swarm): boolean =>
+  s.status === "done" || s.status === "failed" || s.status === "cancelled";

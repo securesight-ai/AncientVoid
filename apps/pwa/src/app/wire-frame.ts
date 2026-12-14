@@ -4,7 +4,7 @@
  */
 import { h } from "preact";
 import { wireAutomationsFrame } from "../features/automations/frame.ts";
-import { wireDevicesFrame } from "../features/devices/frame.ts";
+import { wireDevicesFeature } from "./wire-devices.ts";
 import { wireFilesFrame } from "../features/files/frame.ts";
 import { wireNewSessionFrame } from "../features/new-session/frame.ts";
 import { wireBrowserFeature } from "./wire-browser.ts";
@@ -58,6 +58,7 @@ import { runProgress } from "../features/session/run-progress.ts";
 import { wireAttachmentsFeature } from "./wire-attachments.ts";
 import { wireDiscoveryFeature } from "./wire-discovery.ts";
 import { wireForgeFeature } from "./wire-forge.ts";
+import { wireSwarmFeature } from "./wire-swarm.ts";
 import { createClipboardFeature } from "../features/clipboard/index.ts";
 import type {
   ClipboardCopyPort,
@@ -216,6 +217,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
 
   const code = wireCodeFeature({ openContent });
   const forge = wireForgeFeature();
+  wireSwarmFeature();
 
   wireSessionFrame({
     openContent,
@@ -307,11 +309,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
   });
-  wireDevicesFrame({
-    openPopout: popout,
-    getHubStatus: hub.getHubStatus,
-    subscribeHubStatus: hub.subscribeHubStatus,
-  });
+  wireDevicesFeature({ openPopout: popout, getHubStatus: hub.getHubStatus });
   wireNyxFeature({
     registerShortcut: opts.registerShortcut,
     sessionHash,

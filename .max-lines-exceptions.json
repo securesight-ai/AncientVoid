@@ -64,10 +64,6 @@
     "lines": 357
   },
   {
-    "path": "apps/pwa/src/features/devices/DeviceLayer.tsx",
-    "lines": 467
-  },
-  {
     "path": "apps/pwa/src/features/files/FilesSidebar.tsx",
     "lines": 331
   },
@@ -144,10 +140,6 @@
     "lines": 320
   },
   {
-    "path": "apps/pwa/src/features/swarm/SwarmsPane.tsx",
-    "lines": 519
-  },
-  {
     "path": "apps/pwa/src/features/terminal/TerminalPage.tsx",
     "lines": 470
   },
@@ -157,7 +149,7 @@
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1437
+    "lines": 1394
   },
   {
     "path": "packages/adapters/acp/src/index.ts",
