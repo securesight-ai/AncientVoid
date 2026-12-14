@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NormalizedEvent } from "../../../src/shared/ws.ts";
-import { deriveLoopView, loopBadge, loopLiveText, loopPaused } from "../../../src/features/loops/loop-view.ts";
+import { deriveLoopView, loopBadge, loopLiveText, loopPaused } from "../../../src/features/loops/domain/loop-view.ts";
 
 let seq = 0;
 const ev = (payload: Record<string, unknown>): NormalizedEvent => ({ seq: ++seq, ts: "2026-10-28T10:00:00Z", sessionId: "s", type: "system", summary: "", payload, blobRef: null });

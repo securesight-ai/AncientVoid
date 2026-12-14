@@ -7,18 +7,11 @@ import { createNewSessionFeature } from "../features/new-session/index.ts";
 import { createNewSessionHttpClient } from "../features/new-session/infrastructure/api.ts";
 import { createNewSessionDrafts } from "../features/new-session/infrastructure/prefill.ts";
 import type { NewSessionHubStatus, NewSessionKit } from "../features/new-session/application/ports.ts";
-import { LoopPicker } from "../features/loops/LoopPicker.tsx";
-import { applyLoopSpec, isOnboarding, loopBlocker } from "../features/loops/loop-form.ts";
+import { loopsFeature } from "./wire-loops.ts";
 // Nicht-allowlisted shared über session-deps (bestehende Baseline-Kanten, wie wire-commands).
 import { ApiContext, consumeSources, hostApi, sourcesBlock, sourcesOf, takeHandOver } from "../features/session/session-deps.ts";
 import { pageHash, sessionHash } from "./route.ts";
 import { takeShareInbox } from "./share-inbox.ts";
-
-/** Loop-Wahl gegen den gewählten Host; der Client bleibt je Host derselbe (Effekt-Abhängigkeit). */
-function HostLoopPicker({ hostId, ...props }: Record<string, unknown>) {
-  const api = useMemo(() => hostApi(hostId as string | null), [hostId]);
-  return h(LoopPicker, { ...props, api } as never);
-}
 
 function HostScope({ hostId, children }: Parameters<NewSessionKit["HostScope"]>[0]) {
   const api = useMemo(() => hostApi(hostId), [hostId]);
@@ -44,10 +37,10 @@ export function wireNewSessionFeature(opts: {
     kit: {
       ...opts.composer,
       HostScope,
-      LoopPicker: (props) => h(HostLoopPicker, props),
-      applyLoopSpec: (current, next) => applyLoopSpec(current, next as Parameters<typeof applyLoopSpec>[1]),
-      isOnboarding,
-      loopBlocker,
+      LoopPicker: (props) => h(loopsFeature.LoopPicker, props as unknown as Parameters<typeof loopsFeature.LoopPicker>[0]),
+      applyLoopSpec: (current, next) => loopsFeature.applyLoopSpec(current, next as Parameters<typeof loopsFeature.applyLoopSpec>[1]),
+      isOnboarding: loopsFeature.isOnboarding,
+      loopBlocker: loopsFeature.loopBlocker,
     },
     shell: {
       getHubStatus: opts.getHubStatus,
