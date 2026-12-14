@@ -9,7 +9,7 @@ import { pageHash } from "./route.ts";
 import { registerField, setHere } from "../shared/command-context.ts";
 import { bindOverviewRegisterField } from "../features/overview/index.ts";
 bindOverviewRegisterField((id, field) => registerField(id as "session_filter", field));
-import { openCommandBar } from "../features/commands/CommandBar.tsx";
+import { openCommandBar } from "../features/commands/index.ts";
 import { ApprovalQueuePane } from "../features/approvals/Approvals.tsx";
 import { StatusPage } from "../features/status/presentation/StatusPage.tsx";
 import { SettingsPage } from "../features/settings/presentation/SettingsPage.tsx";
