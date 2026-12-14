@@ -13,15 +13,3 @@ export function SettingsSection({ title, class: cls, testid, children }: { title
     </section>
   );
 }
-
-function SettingRow({ label, hint, children }: { label: string; hint?: string; children?: ComponentChildren }) {
-  return (
-    <div class="setting-row">
-      <div class="setting-label">
-        <span class="setting-title">{label}</span>
-        {hint && <span class="dim setting-hint">{hint}</span>}
-      </div>
-      <div class="setting-control">{children}</div>
-    </div>
-  );
-}

@@ -93,6 +93,7 @@ import {
 } from "./windows/windows.ts";
 import { openWorkspaceContent } from "./workspace/open-content.ts";
 import type { TileRef } from "./workspace/tiles.ts";
+import { wireAccessFeature } from "./wire-access.ts";
 
 const hub = {
   getHubStatus,
@@ -132,6 +133,8 @@ let done = false;
 export type WirePwaFrameOptions = {
   /** Vault-Kopieren: Ablage bleibt in main (shared/clipboard schon dort verdrahtet). */
   copyText: (text: string) => Promise<boolean>;
+  /** Access-Pfad kopieren (Origin „eintrag“); Clipboard bleibt in main (T112.74). */
+  accessCopyPath: (text: string) => Promise<boolean>;
   /** Overview/Composer-Shell: aus main (api/shortcuts/clipboard schon dort verdrahtet). */
   registerShortcut: (id: string, handler: (e: KeyboardEvent) => void) => () => void;
   hostApi: (hostId: string | null | undefined) => unknown;
@@ -244,6 +247,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
   });
   createFleetFeature({ api: createFleetHttpClient() });
   createTeamFeature({ api: createTeamHttpClient() });
+  wireAccessFeature({ copyPath: opts.accessCopyPath });
   createDesktopFeature({ api: createDesktopHttpClient() });
   const vcs = createVcsFeature({
     api: createVcsHttpClient(),
