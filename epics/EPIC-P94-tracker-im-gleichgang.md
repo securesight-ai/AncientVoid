@@ -252,6 +252,17 @@ T94.9 → T94.10. Jeder Defekt-PR trägt `Fixes #<nr>` (`docs/issues.md`).
   (`main` war zur Merge-Zeit sauber).
 - [x] **T94.7 Closing-Keywords.** Regel nach §3.5 in `docs/issues.md`, PR-Template und `pr-review`; Verweis in `git-workflow`. (Beleg: `07499fe0`, PR #574.)
 - [ ] **T94.8 E2E im PR-Gate.** Entscheidungsvorlage nach §3.6; Nutzervotum; bei Variante A: Job, Messbericht nach 14 Tagen (Merge-Durchlaufzeit vorher/nachher, Skill `messlauf`), dann Required; bei Variante B: ADR mit Begründung und Ersatzabsicherung. AGENTS.md, Runbook und Skill `gates` nachziehen.
+
+  Beleg (14.12.2026): Nutzervotum Variante A (30.11.2026, ADR-0134); Messbericht
+  `docs/messlauf/2026-12-14-e2e-pr-gate.md` (PR #1226): 159 Pfad-PRs, 142 vom Job
+  abgedeckt, 36 Fänge bei rotem `e2e-pr` bei grünem `verify`, Gate-Nähe unverändert.
+  Required-Schaltung: Aggregat ohne `continue-on-error` (Test
+  `scripts/ci-pipeline.test.mjs`, rot→grün); Ruleset `main-gate` um `e2e-pr`
+  (integration_id 15368) zu ergänzen nach diesem Merge — SKIPPED ohne Treffer gilt
+  als erfüllt, sonst blockierte der Check auf 72 % der PRs ohne Spec-Lauf; Connector `finish-gate`
+  unverändert (jede Check-Zeile muss grün sein, SKIPPED zählt — Tests
+  `scripts/finish-gate.test.mjs`). Doku nachgezogen: AGENTS.md, Runbook, Inventar,
+  `docs/testing-e2e.md`, Skill `gates`.
 - [x] **T94.9 Zeitplan.** Cron abseits der vollen Stunde; Soll-Zeiten an den vier Stellen nachziehen; Messreihe über sechs Läufe im Runbook.
 
   Beleg (07.12.2026): Cron `37 4,16 * * *` (`1506f9f1`); Soll-Zeiten stehen in
