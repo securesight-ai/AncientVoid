@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — M0–M5 freigegeben; N8=0; Stufe B erledigt; Stufe C Welle 1 T112.79 · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** offen — M0–M5 freigegeben; N8=0; Stufe B erledigt; Stufe C Welle 1 T112.81 · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -509,6 +509,8 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 14.12.2026 | T112.74 abgehakt (#1171 @9a4e4df5a); T112.75 abgehakt (#1172 @84473b8c5); Welle 1 → T112.76 clipboard |
 | 14.12.2026 | T112.76 abgehakt (#1174 @64e12a859); T112.77 abgehakt (#1175 @33d412596); Welle 1 → T112.78 attachments |
 | 14.12.2026 | T112.78 abgehakt (#1177 @7575df28e); Welle 1 → T112.79 code |
+| 14.12.2026 | T112.79 abgehakt (#1179 @b321997b1); Welle 1 → T112.80 discovery |
+| 14.12.2026 | T112.80 abgehakt (#1180 @68188e426); Welle 1 → T112.81 browser |
 
 ## 4. Aufgaben
 
@@ -673,8 +675,8 @@ wandern im selben PR (R6).
 - [x] **T112.76** `clipboard` · Metrik=N12:pwa/clipboard · Metrik=N14:pwa/clipboard · Metrik=N15:pwa/clipboard · Metrik=N16:pwa/clipboard → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1174 @64e12a859f8dbe99a02c042055b4b6970bc2830e
 - [x] **T112.77** `nyx` · Metrik=N12:pwa/nyx · Metrik=N14:pwa/nyx · Metrik=N15:pwa/nyx · Metrik=N16:pwa/nyx → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1175 @33d4125965143d727beb1ebabdbf450a43839140
 - [x] **T112.78** `attachments` · Metrik=N12:pwa/attachments · Metrik=N14:pwa/attachments · Metrik=N15:pwa/attachments · Metrik=N16:pwa/attachments → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1177 @7575df28e80de8a0c58cbe3ea92ac915323540b8
-- [ ] **T112.79** `code` · Metrik=N12:pwa/code · Metrik=N14:pwa/code · Metrik=N15:pwa/code · Metrik=N16:pwa/code → AC-P112-6
-- [ ] **T112.80** `discovery` · Metrik=N12:pwa/discovery · Metrik=N14:pwa/discovery · Metrik=N15:pwa/discovery · Metrik=N16:pwa/discovery → AC-P112-6
+- [x] **T112.79** `code` · Metrik=N12:pwa/code · Metrik=N14:pwa/code · Metrik=N15:pwa/code · Metrik=N16:pwa/code → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1179 @b321997b1a44efdac51893fea83521c51d5c7d3d
+- [x] **T112.80** `discovery` · Metrik=N12:pwa/discovery · Metrik=N14:pwa/discovery · Metrik=N15:pwa/discovery · Metrik=N16:pwa/discovery → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1180 @68188e426c6494e3e0410e36178849e061604d66
 - [ ] **T112.81** `browser` · Metrik=N12:pwa/browser · Metrik=N14:pwa/browser · Metrik=N15:pwa/browser · Metrik=N16:pwa/browser → AC-P112-6
 - [ ] **T112.82** `forge` · Metrik=N12:pwa/forge · Metrik=N14:pwa/forge · Metrik=N15:pwa/forge · Metrik=N16:pwa/forge → AC-P112-6
 - [ ] **T112.83** `approvals` · Metrik=N12:pwa/approvals · Metrik=N14:pwa/approvals · Metrik=N15:pwa/approvals · Metrik=N16:pwa/approvals → AC-P112-6
