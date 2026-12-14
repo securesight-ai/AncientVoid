@@ -85,20 +85,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/nyx/Nyx.tsx",
-    "to": "apps/pwa/src/features/approvals/Approvals.tsx",
-    "unresolvedTo": "../approvals/Approvals.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/session/Artifacts.tsx",
     "to": "apps/pwa/src/features/attachments/Attachments.tsx",
     "unresolvedTo": "../attachments/Attachments.tsx",
@@ -270,20 +256,6 @@
     "from": "apps/pwa/src/features/session/SessionApprovals.tsx",
     "to": "apps/pwa/src/features/approvals/Approvals.tsx",
     "unresolvedTo": "../approvals/Approvals.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/stt/NyxFab.tsx",
-    "to": "apps/pwa/src/features/nyx/Nyx.tsx",
-    "unresolvedTo": "../nyx/Nyx.tsx",
     "dependencyTypes": [
       "local",
       "import"
@@ -479,20 +451,6 @@
   {
     "type": "dependency",
     "from": "apps/pwa/src/features/notifications/Notifications.tsx",
-    "to": "apps/pwa/src/app/route.ts",
-    "unresolvedTo": "../../app/route.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-nicht-in-app"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/nyx/Nyx.tsx",
     "to": "apps/pwa/src/app/route.ts",
     "unresolvedTo": "../../app/route.ts",
     "dependencyTypes": [
@@ -2499,77 +2457,6 @@
     "dependencyTypes": [
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/nyx/decidable.ts",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/nyx/nyx-state.ts",
-    "to": "apps/pwa/src/shared/display-state.ts",
-    "unresolvedTo": "../../shared/display-state.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/nyx/Nyx.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/nyx/Nyx.tsx",
-    "to": "apps/pwa/src/shared/project-name.ts",
-    "unresolvedTo": "../../shared/project-name.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/nyx/Nyx.tsx",
-    "to": "apps/pwa/src/shared/shortcuts/registry.ts",
-    "unresolvedTo": "../../shared/shortcuts/registry.ts",
-    "dependencyTypes": [
-      "local",
       "import"
     ],
     "rule": {

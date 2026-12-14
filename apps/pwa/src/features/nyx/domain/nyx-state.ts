@@ -1,5 +1,4 @@
-import { t } from "../../shared/i18n/index.ts";
-import { displayState, type DisplayState } from "../../shared/display-state.ts";
+import { displayState, type DisplayState } from "./display-state.ts";
 
 /**
  * EPIC-P43 T43.8: der Gesamtzustand der kleinen Nyx — Priorität wie VoidWarden `spec.md` §5.1, in der PWA
@@ -47,24 +46,6 @@ export function nyxSummary({ online, sessions, pendingApprovals, questionSession
   if (approvals > 0) return { state: "approval", count: approvals };
   const state = NYX_PRIORITY.find((p) => p !== "offline" && p !== "approval" && counts[p] > 0) ?? "quiet";
   return { state, count: counts[state] };
-}
-
-/** Nyx' Satz: eine feste Vorlage je Zustand, nie Agenten-Text (PRD §8.5). */
-export function nyxSentence({ state, count }: NyxSummary): string {
-  switch (state) {
-    case "offline":
-      return t("nyx.offline");
-    case "approval":
-      return count === 1 ? t("nyx.approval.one") : t("nyx.approval.other", { "count": count });
-    case "question":
-      return count === 1 ? t("nyx.question.one") : t("nyx.question.other", { "count": count });
-    case "error":
-      return count === 1 ? t("nyx.help.one") : t("nyx.help.other", { "count": count });
-    case "working":
-      return count === 1 ? t("nyx.working.one") : t("nyx.working.other", { "count": count });
-    default:
-      return t("nyx.quiet");
-  }
 }
 
 /**

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isYesNo, nyxSentence, nyxSummary, recommendedOption, type NyxInput } from "../../src/features/nyx/nyx-state.ts";
+import { nyxSentence } from "../../src/features/nyx/application/nyx-sentence.ts";
+import { isYesNo, nyxSummary, recommendedOption, type NyxInput } from "../../src/features/nyx/domain/nyx-state.ts";
 import { setLanguageSetting } from "../../src/shared/i18n/index.ts";
 
 function fakeStorage() {

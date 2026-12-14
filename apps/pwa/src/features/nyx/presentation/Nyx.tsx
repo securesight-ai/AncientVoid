@@ -1,17 +1,15 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import type { ComponentChildren } from "preact";
-import { Sheet, Button } from "../../shared/ui/index.ts";
+import { Sheet, Button } from "../../../shared/ui/index.ts";
 import { createPortal } from "preact/compat";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { hubApi, remoteHost, type ApprovalRequest, type SessionRecord } from "../../shared/api.ts";
-import { registerShortcut } from "../../shared/shortcuts/registry.ts";
-import { sessionHash } from "../../app/route.ts";
-import { CardDecision, QuestionForm } from "../approvals/Approvals.tsx";
-import { decidableOnCard } from "./decidable.ts";
-import { DetachButton } from "./frame.ts";
-import { openPopout } from "./frame.ts";
-import { NYX_SPRITE, nyxSentence, nyxSummary, type NyxState, type NyxSummary } from "./nyx-state.ts";
-import { projectName } from "../../shared/project-name.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
+import { decidableOnCard } from "../domain/decidable.ts";
+import { DetachButton, nyxApi, nyxApprovalsUi, nyxShell, openPopout } from "../application/frame.ts";
+import type { NyxApproval, NyxSession } from "../application/ports.ts";
+import { nyxSentence } from "../application/nyx-sentence.ts";
+import { NYX_SPRITE, nyxSummary, type NyxState, type NyxSummary } from "../domain/nyx-state.ts";
+import { projectName } from "../domain/project-name.ts";
 
 /**
  * Sprite-Atlas: Kopie aus VoidWarden (`web/public/nyx/nyx-atlas.{png,json}`, Commit 46430cf vom 2026-11-06,
@@ -50,21 +48,25 @@ export function NyxSprite({ state, size = 32 }: { state: NyxState; size?: number
 
 /** Wohin der Weg in die Session führt: im Hauptfenster der Hash, im eigenen Fenster ein Session-Fenster. */
 type OpenSession = (sessionId: string, hostId: string | null) => void;
-const openInApp: OpenSession = (sessionId, hostId) => (location.hash = sessionHash(sessionId, hostId));
+const openInApp: OpenSession = (sessionId, hostId) => {
+  location.hash = nyxShell().sessionHash(sessionId, hostId);
+};
 
-const sessionName = (s: SessionRecord | undefined, req: ApprovalRequest) => s?.title ?? (s ? projectName(s.project) : undefined) ?? req.sessionId.slice(0, 8);
+const sessionName = (s: NyxSession | undefined, req: NyxApproval) =>
+  s?.title ?? (s ? projectName(s.project) : undefined) ?? req.sessionId.slice(0, 8);
 
 /** Eine wartende Anfrage im Blatt: Frage mit Optionen, entscheidbare Freigabe — oder der Weg in die Session. */
-function NyxItem({ req, session, onDone, onOpen }: { req: ApprovalRequest; session: SessionRecord | undefined; onDone: () => void; onOpen: OpenSession }) {
+function NyxItem({ req, session, onDone, onOpen }: { req: NyxApproval; session: NyxSession | undefined; onDone: () => void; onOpen: OpenSession }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const ui = nyxApprovalsUi();
   const open = () => onOpen(req.sessionId, remoteHost(session?.hostId));
   const answer = async (decision: "approve" | "reject", answers?: Record<string, string>) => {
     setBusy(true);
     setError("");
     try {
       // Derselbe Weg wie Freigaben-Seite und Session (P21) — kein zweiter Antwortweg.
-      await hubApi.decideApproval(req.id, decision, undefined, answers);
+      await nyxApi().decideApproval(req.id, decision, undefined, answers);
       onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : t("nyx.answer_failed"));
@@ -78,9 +80,16 @@ function NyxItem({ req, session, onDone, onOpen }: { req: ApprovalRequest; sessi
         {sessionName(session, req)}
       </button>
       {questions && questions.length > 0 ? (
-        <QuestionForm questions={questions} busy={busy} preselect oneTap onAnswer={(a) => void answer("approve", a)} onReject={() => void answer("reject")} />
+        ui.renderQuestionForm({
+          questions,
+          busy,
+          preselect: true,
+          oneTap: true,
+          onAnswer: (a) => void answer("approve", a),
+          onReject: () => void answer("reject"),
+        })
       ) : decidableOnCard(req) ? (
-        <CardDecision req={req} onDecided={onDone} />
+        ui.renderCardDecision({ req, onDecided: onDone })
       ) : (
         <div class="nyx-item-elsewhere">
           <span>{req.reasonRequired ? t("nyx.needs_reason") : t("nyx.needs_passkey")}</span>
@@ -94,7 +103,7 @@ function NyxItem({ req, session, onDone, onOpen }: { req: ApprovalRequest; sessi
   );
 }
 
-function useNyx(online: boolean, sessions: readonly SessionRecord[], approvals: readonly ApprovalRequest[]) {
+function useNyx(online: boolean, sessions: readonly NyxSession[], approvals: readonly NyxApproval[]) {
   const pending = approvals.filter((a) => a.status === "pending");
   const summary: NyxSummary = nyxSummary({
     online,
@@ -108,7 +117,7 @@ function useNyx(online: boolean, sessions: readonly SessionRecord[], approvals: 
 }
 
 /** Inhalt des Blatts — im Hauptfenster als Overlay, am PC auch als eigenes Fenster (ADR-0068). */
-function NyxPanel({ online, sessions, approvals, onChanged, onOpen, actions }: { online: boolean; sessions: readonly SessionRecord[]; approvals: readonly ApprovalRequest[]; onChanged: () => void; onOpen: OpenSession; actions?: ComponentChildren }) {
+function NyxPanel({ online, sessions, approvals, onChanged, onOpen, actions }: { online: boolean; sessions: readonly NyxSession[]; approvals: readonly NyxApproval[]; onChanged: () => void; onOpen: OpenSession; actions?: ComponentChildren }) {
   const { summary, sentence, queue } = useNyx(online, sessions, approvals);
   const byId = new Map(sessions.map((s) => [s.id, s]));
   return (
@@ -135,14 +144,14 @@ function NyxPanel({ online, sessions, approvals, onChanged, onOpen, actions }: {
  * EPIC-P43 T43.8: die kleine Nyx zeigt den Gesamtzustand; Antippen öffnet das Blatt mit allen wartenden
  * Freigaben und Fragen über alle Sessions. Nyx' Satz ist eine feste Vorlage (nyx-state.ts), nie Agenten-Text.
  */
-export function NyxButton({ online, sessions, approvals, onChanged }: { online: boolean; sessions: readonly SessionRecord[]; approvals: readonly ApprovalRequest[]; onChanged: () => void }) {
+export function NyxButton({ online, sessions, approvals, onChanged }: { online: boolean; sessions: readonly NyxSession[]; approvals: readonly NyxApproval[]; onChanged: () => void }) {
   const [open, setOpen] = useState(false);
   const { summary, sentence, queue } = useNyx(online, sessions, approvals);
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
     // Fokus rein/zurück übernimmt Sheet (useOverlayFocus). Esc: Registry + Sheet.
-    const off = registerShortcut("nyx.close", (e) => {
+    const off = nyxShell().registerShortcut("nyx.close", (e) => {
       e.preventDefault();
       setOpen(false);
     });
@@ -185,15 +194,19 @@ export function NyxButton({ online, sessions, approvals, onChanged }: { online: 
 
 /** Nyx als eigenes Fenster: lädt Sessions und Freigaben selbst; der Weg in die Session öffnet ein Session-Fenster. */
 export function NyxWindow() {
-  const [sessions, setSessions] = useState<SessionRecord[]>([]);
-  const [approvals, setApprovals] = useState<ApprovalRequest[]>([]);
+  const [sessions, setSessions] = useState<NyxSession[]>([]);
+  const [approvals, setApprovals] = useState<NyxApproval[]>([]);
   const [online, setOnline] = useState(true);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true;
+    const client = nyxApi();
     const load = async () => {
       try {
-        const [fleet, pending] = await Promise.all([hubApi.fleet().catch(async () => ({ sessions: await hubApi.sessions() })), hubApi.approvals("pending").catch(() => [] as ApprovalRequest[])]);
+        const [fleet, pending] = await Promise.all([
+          client.fleet().catch(async () => ({ sessions: await client.sessions() })),
+          client.approvals("pending").catch(() => [] as NyxApproval[]),
+        ]);
         if (!alive) return;
         setSessions(fleet.sessions);
         setApprovals(pending);

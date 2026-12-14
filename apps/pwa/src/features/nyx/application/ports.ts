@@ -1,0 +1,70 @@
+import type { ComponentChildren } from "preact";
+
+/** Schmale Session-Sicht für Nyx — kein shared/api. */
+export interface NyxSession {
+  id: string;
+  project: string;
+  status: string;
+  title?: string | null;
+  archived?: boolean;
+  hostId?: string;
+}
+
+interface NyxToolQuestion {
+  question: string;
+  options: { label: string }[];
+  multiSelect?: boolean;
+  required?: boolean;
+}
+
+export interface NyxApproval {
+  id: string;
+  sessionId: string;
+  class: "read" | "write" | "destructive";
+  status: "pending" | "approved" | "rejected" | "timed_out";
+  timeoutAt: string;
+  reasonRequired: boolean;
+  tool?: { name?: string; input?: string; questions?: NyxToolQuestion[] };
+}
+
+/** Port: Hub-HTTP ohne shared/api (T112.77). */
+export interface NyxClient {
+  fleet(): Promise<{ sessions: NyxSession[] }>;
+  sessions(): Promise<NyxSession[]>;
+  approvals(status?: string): Promise<NyxApproval[]>;
+  decideApproval(
+    id: string,
+    decision: "approve" | "reject",
+    reason?: string,
+    answers?: Record<string, string>,
+  ): Promise<unknown>;
+}
+
+/** Port: Route/Shortcuts aus app (kein Feature→app-Import). */
+export interface NyxShell {
+  sessionHash(sessionId: string, hostId?: string | null): string;
+  registerShortcut(id: string, handler: (e: KeyboardEvent) => void): () => void;
+}
+
+/** Port: Freigabe-UI aus approvals (kein Feature→Feature-Import). */
+export interface NyxApprovalsUi {
+  renderCardDecision(props: { req: NyxApproval; onDecided: () => void }): ComponentChildren;
+  renderQuestionForm(props: {
+    questions: NyxToolQuestion[];
+    busy: boolean;
+    preselect?: boolean;
+    oneTap?: boolean;
+    onAnswer: (answers: Record<string, string>) => void;
+    onReject: () => void;
+  }): ComponentChildren;
+}
+
+export type PopoutTarget = Record<string, unknown> & { kind: string };
+export type PopoutResult = "opened" | "focused" | "blocked";
+
+export type NyxDetachProps = {
+  target: PopoutTarget;
+  label: string;
+  onDetached?: () => void;
+  class?: string;
+};
