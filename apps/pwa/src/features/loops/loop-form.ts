@@ -7,7 +7,7 @@ export interface OnboardDraft {
   secret: string;
 }
 
-export const emptyOnboard: OnboardDraft = { values: {}, secret: "" };
+const emptyOnboard: OnboardDraft = { values: {}, secret: "" };
 
 /**
  * BUG-0337: Loop-Patches als Funktion auf den **aktuellen** Stand. Ein später

@@ -92,10 +92,6 @@
     "lines": 788
   },
   {
-    "path": "apps/pwa/src/features/new-session/CreateSession.tsx",
-    "lines": 528
-  },
-  {
     "path": "apps/pwa/src/features/session/DiffPane.tsx",
     "lines": 305
   },

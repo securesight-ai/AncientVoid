@@ -311,7 +311,7 @@ export interface DiffCommit {
   oversize?: { files: number | null; changedLines: number | null };
 }
 
-export interface WorkspacePreview {
+interface WorkspacePreview {
   checkoutId: string;
   isGit: boolean;
   worktreePossible: boolean;
@@ -582,13 +582,13 @@ export interface ModelOption {
 }
 
 /** ADR-0060: Eintrag im Hub-Register eigener Modelle. */
-export interface CustomModel {
+interface CustomModel {
   id: string;
   label?: string;
   adapters: string[];
 }
 
-export interface PiProviderBody {
+interface PiProviderBody {
   name: string;
   baseUrl: string;
   api: "openai-completions" | "anthropic-messages" | "google-generative-ai";

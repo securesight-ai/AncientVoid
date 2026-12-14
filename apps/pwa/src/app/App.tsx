@@ -17,7 +17,7 @@ import { AccessSettings } from "../features/access/presentation/AccessSettings.t
 import { FleetSettings } from "../features/fleet/presentation/FleetSettings.tsx";
 import { KnowledgeSettings } from "../features/knowledge/presentation/KnowledgeSettings.tsx";
 import { TeamPairingSettings } from "../features/team/presentation/TeamPairingSettings.tsx";
-import { CreateSession } from "../features/new-session/CreateSession.tsx";
+import { CreateSession } from "../features/new-session/presentation/CreateSession.tsx";
 import { MediaPage } from "../features/media/presentation/MediaPage.tsx";
 import { MediaAnalysePage } from "../features/media/presentation/MediaAnalysePage.tsx";
 import { DesktopPage } from "../features/desktop/presentation/DesktopPage.tsx";
@@ -223,7 +223,7 @@ export function App({
         <CreateSession
           adapters={adapters}
           hosts={hosts}
-          onCreated={(s) => onOpen(s)}
+          onCreated={(s: SessionRecord) => onOpen(s)}
         />
       )}
 

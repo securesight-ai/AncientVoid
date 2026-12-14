@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialAdapter } from "../../../src/features/new-session/CreateSession.tsx";
+import { initialAdapter } from "../../../src/features/new-session/application/start.ts";
 
 describe("initialAdapter (BUG-0096)", () => {
   it("behält die Merkung, wenn die Adapterliste beim Mount noch leer ist", () => {

@@ -82,7 +82,7 @@ import { openInNewTile, parseWorkspace, reattach } from "./workspace/tiles.ts";
 import { restoreTile, serializeWorkspace, visibleTiles } from "./workspace/tiles.ts";
 import { type TileRef, type Workspace } from "./workspace/tiles.ts";
 import { targetKey, tileWindowTarget } from "./windows/protocol.ts";
-import { NewSessionModal } from "../features/new-session/NewSessionModal.tsx";
+import { NewSessionModal } from "../features/new-session/presentation/NewSessionModal.tsx";
 import { WiredNyxFab } from "./wire-nyx.ts";
 import type { Page } from "./Dock.tsx";
 import "./styles/index.css";
@@ -654,7 +654,7 @@ function Main() {
       {!wide && <DeviceLayer focusedSessionId={route.view === "tail" ? route.session.id : null} />}
       {/* BUG-0291: „Neue Session“ am PC/Tablet als Modal über allem (Route #/neu);
        * am Handy rendert App die Seite selbst. */}
-      {wide && <NewSessionModal open={route.view === "list" && route.page === "new"} />}
+      {wide && <NewSessionModal open={route.view === "list" && route.page === "new"} popView={popView} />}
       {attachmentView && (
         <AttachmentRouteView key={attachmentView.attachmentId} attachmentId={attachmentView.attachmentId} hostId={attachmentView.hostId} onClose={() => (location.hash = popView() ?? "#/")} />
       )}

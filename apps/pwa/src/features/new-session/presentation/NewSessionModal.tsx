@@ -1,8 +1,6 @@
-import { t } from "../../shared/i18n/index.ts";
-import { pageHash, sessionHash } from "../../app/route.ts";
-import { popView } from "../../shared/nav-history.ts";
-import { useHubStatus } from "./frame.ts";
-import { Sheet } from "../../shared/ui/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { newSessionFrame, useHubStatus } from "../application/frame.ts";
+import { Sheet } from "../../../shared/ui/index.ts";
 import { CreateSession } from "./CreateSession.tsx";
 
 /**
@@ -14,10 +12,11 @@ import { CreateSession } from "./CreateSession.tsx";
  * Ansicht davor zurück (popView, Muster der Anhang-Ansicht). Am Handy bleibt
  * der Seiten-Flow (App rendert CreateSession selbst).
  */
-export function NewSessionModal({ open }: { open: boolean }) {
+export function NewSessionModal({ open, popView }: { open: boolean; popView: () => string | null | undefined }) {
   const hub = useHubStatus();
   const close = () => {
-    location.hash = popView() ?? pageHash("dashboard");
+    const { shell } = newSessionFrame();
+    location.hash = popView() ?? shell.dashboardHash();
   };
   return (
     <Sheet open={open} onClose={close} label={t("common.new_session")} variant="modal" testid="new-session-modal" class="new-session-modal">
@@ -32,7 +31,7 @@ export function NewSessionModal({ open }: { open: boolean }) {
         adapters={hub.adapters}
         hosts={hub.hosts}
         onCreated={(session) => {
-          location.hash = sessionHash(session.id, session.hostId);
+          location.hash = newSessionFrame().shell.sessionHash(session.id, session.hostId);
         }}
       />
     </Sheet>

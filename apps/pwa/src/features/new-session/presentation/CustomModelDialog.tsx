@@ -1,7 +1,7 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { CustomModel, PiProviderBody } from "../../shared/api.ts";
-import { Sheet, Button } from "../../shared/ui/index.ts";
+import type { CustomModel, PiProviderBody } from "../application/ports.ts";
+import { Sheet, Button } from "../../../shared/ui/index.ts";
 
 type Api = {
   customModels: () => Promise<{ items: CustomModel[] }>;

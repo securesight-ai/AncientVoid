@@ -1,51 +1,9 @@
 [
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/new-session/CreateSession.tsx",
-    "to": "apps/pwa/src/features/loops/loop-form.ts",
-    "unresolvedTo": "../loops/loop-form.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/new-session/CreateSession.tsx",
-    "to": "apps/pwa/src/features/loops/LoopPicker.tsx",
-    "unresolvedTo": "../loops/LoopPicker.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/session/Artifacts.tsx",
     "to": "apps/pwa/src/features/files/files-model.ts",
     "unresolvedTo": "../files/files-model.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/EventRow.tsx",
-    "to": "apps/pwa/src/features/new-session/prefill.ts",
-    "unresolvedTo": "../new-session/prefill.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -144,34 +102,6 @@
     "from": "apps/pwa/src/features/graph/GraphPane.tsx",
     "to": "apps/pwa/src/app/ui-scale.ts",
     "unresolvedTo": "../../app/ui-scale.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-nicht-in-app"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/new-session/CreateSession.tsx",
-    "to": "apps/pwa/src/app/share-inbox.ts",
-    "unresolvedTo": "../../app/share-inbox.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-nicht-in-app"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/new-session/NewSessionModal.tsx",
-    "to": "apps/pwa/src/app/route.ts",
-    "unresolvedTo": "../../app/route.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -1227,121 +1157,6 @@
     "unresolvedTo": "../../shared/api.ts",
     "dependencyTypes": [
       "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/new-session/CreateSession.tsx",
-    "to": "apps/pwa/src/shared/api-context.ts",
-    "unresolvedTo": "../../shared/api-context.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/new-session/CreateSession.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/new-session/CreateSession.tsx",
-    "to": "apps/pwa/src/shared/media.ts",
-    "unresolvedTo": "../../shared/media.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/new-session/CreateSession.tsx",
-    "to": "apps/pwa/src/shared/sources.ts",
-    "unresolvedTo": "../../shared/sources.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/new-session/CustomModelDialog.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/new-session/frame.ts",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/new-session/NewSessionModal.tsx",
-    "to": "apps/pwa/src/shared/nav-history.ts",
-    "unresolvedTo": "../../shared/nav-history.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/new-session/WorkplaceChoice.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
       "import"
     ],
     "rule": {

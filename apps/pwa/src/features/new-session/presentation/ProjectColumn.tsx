@@ -1,0 +1,91 @@
+import { t } from "../../../shared/i18n/index.ts";
+import type { NewSessionHost } from "../application/ports.ts";
+import type { useProjects } from "./use-projects.ts";
+
+interface Props {
+  hosts: NewSessionHost[];
+  host: string | null;
+  setHost: (host: string) => void;
+  projects: ReturnType<typeof useProjects>;
+}
+
+/** BUG-0244: linke Spalte — Host, Projekt, neues Projekt, Pfad. */
+export function ProjectColumn({ hosts, host, setHost, projects: state }: Props) {
+  const { projects, project, setProject, rootsInfo, projectWarnings, newProject, setNewProject, creating, createNewProject } = state;
+  return (
+    <>
+      {/* BUG-0311: Der Host führt das Formular an — Pfad, wählbares Repo,
+          Adapter und Skills hängen alle von ihm ab; erst danach folgen
+          Projekt und Pfad. */}
+      {hosts.length > 1 && (
+        <label>
+          {t("common.host")}
+          <select value={host ?? ""} onChange={(e) => setHost((e.target as HTMLSelectElement).value)}>
+            {hosts.map((h) => (
+              <option key={h.hostId} value={h.hostId} disabled={h.state !== "reachable"}>
+                {h.hostId}
+                {h.self ? t("newsession.this_suffix") : h.state !== "reachable" ? ` (${h.state})` : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label>
+        {t("newsession.project")}
+        {projects === null ? (
+          <input disabled placeholder={t("common.loading_short")} />
+        ) : projects.length > 0 ? (
+          <select
+            value={projects.some((p) => p.path === project) ? project : ""}
+            onChange={(e) => setProject((e.target as HTMLSelectElement).value)}
+          >
+            {projects.every((p) => p.path !== project) && <option value="">{t("newsession.own_path_below")}</option>}
+            {projects.map((p) => (
+              <option key={p.path} value={p.path}>
+                {p.name}
+                {p.branch ? ` (${p.branch})` : ""}
+              </option>
+            ))}
+          </select>
+        ) : rootsInfo?.configured ? (
+          <span class="dim" style="font-size: calc(11px * var(--font-scale, 1))">
+            {t("newsession.no_git_repo_in_roots")}{rootsInfo.roots.join(", ")}{t("newsession.type_path_note")}
+          </span>
+        ) : (
+          <span class="dim" style="font-size: calc(11px * var(--font-scale, 1))">
+            {t("newsession.no_project_roots")}
+          </span>
+        )}
+      </label>
+      {projectWarnings.length > 0 && (
+        <ul class="dim form-warnings">
+          {projectWarnings.map((w) => <li key={w}>{w}</li>)}
+        </ul>
+      )}
+      {projects !== null && (rootsInfo?.configured ?? projects.length > 0) && (
+        <div class="form-inline-row">
+          <input
+            class="form-inline-grow"
+            value={newProject}
+            onInput={(e) => setNewProject((e.target as HTMLInputElement).value)}
+            placeholder={t("newsession.new_project_name")}
+          />
+          <button type="button" disabled={!newProject.trim() || creating} onClick={createNewProject}>
+            {creating ? "…" : t("newsession.add_create")}
+          </button>
+        </div>
+      )}
+      <label>
+        {t("newsession.path")}
+        <input
+          value={project}
+          onInput={(e) => setProject((e.target as HTMLInputElement).value)}
+          placeholder={t("new-session.user_repo")}
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck={false}
+        />
+      </label>
+    </>
+  );
+}

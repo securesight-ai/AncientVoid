@@ -1,0 +1,105 @@
+import { useState } from "preact/hooks";
+import { t } from "../../../shared/i18n/index.ts";
+import { Button } from "../../../shared/ui/index.ts";
+import type { NewSessionAdapter, NewSessionClient } from "../application/ports.ts";
+import { CustomModelDialog } from "./CustomModelDialog.tsx";
+import type { useModelCatalog } from "./use-model-catalog.ts";
+
+interface Props {
+  api: NewSessionClient;
+  loop: { id: string } | null;
+  adapters: NewSessionAdapter[];
+  adapter: string;
+  pickAdapter: (id: string) => void;
+  replacedDriver: string | null;
+  mode: string;
+  setMode: (mode: string) => void;
+  catalog: ReturnType<typeof useModelCatalog>;
+}
+
+/** Adapter, Modus und Modell — bei Loops nur für den Factory-Treiber. */
+export function HarnessFields({ api, loop, adapters, adapter, pickAdapter, replacedDriver, mode, setMode, catalog: state }: Props) {
+  const { model, setModel, catalog, defaultModel, customIds, catalogError, refreshCatalog, modelChoice } = state;
+  const [customOpen, setCustomOpen] = useState(false);
+  const features = adapters.find((a) => a.id === adapter)?.capabilities.features;
+  const modes = features?.permissionModes ?? [];
+  return (
+    <>
+      <label>
+        {loop ? t("newsession.factory_driver") : t("newsession.adapter")}
+        <select value={adapter} onChange={(e) => { pickAdapter((e.target as HTMLSelectElement).value); }}>
+          {adapters.filter((a) => !loop || ["claude", "maki"].includes(a.id)).map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.id}
+              {a.capabilities.features && !a.capabilities.features.followUp ? t("newsession.observe_only_suffix") : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      {loop?.id === "securesight-factory" && replacedDriver && (
+        <div class="tool-gate warn" role="status">
+          {t("newsession.factory_driver_only")}{replacedDriver}{t("newsession.was_replaced")}
+        </div>
+      )}
+      {features?.toolGate === "bypass" && (
+        <div class="tool-gate warn">{adapter}{t("newsession.tools_run_unasked")}</div>
+      )}
+      {!loop && modes.length > 0 && (
+        <label>
+          {t("common.mode")}
+          <select aria-label={t("common.mode")} value={mode} onChange={(e) => setMode((e.target as HTMLSelectElement).value)}>
+            <option value="">{t("common.hub_default")}</option>
+            {modes.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {modelChoice && (
+        <label>
+          {loop ? t("newsession.driver_model") : t("common.model")}
+          {catalog && catalog.length > 0 ? (
+            <select value={model} onChange={(e) => setModel((e.target as HTMLSelectElement).value)}>
+              <option value="">{t("session.harness_default")}</option>
+              {catalog.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label ?? m.id}
+                  {m.id === defaultModel ? t("newsession.default_suffix") : ""}
+                  {customIds.includes(m.id) ? t("newsession.own_suffix") : ""}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              value={model}
+              onInput={(e) => setModel((e.target as HTMLInputElement).value)}
+              placeholder={t("session.harness_default")}
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck={false}
+            />
+          )}
+        </label>
+      )}
+      {modelChoice && catalogError && (
+        <div class="tool-gate warn" role="status">{t("newsession.catalog_failed", { reason: catalogError })}</div>
+      )}
+      {modelChoice && (
+        <Button onClick={() => setCustomOpen(true)} style="justify-self: start">
+          {t("newsession.add_own_model_endpoint")}
+        </Button>
+      )}
+      {customOpen && (
+        <CustomModelDialog
+          adapter={adapter}
+          canEndpoint={adapter === "pi"}
+          api={api}
+          onClose={() => setCustomOpen(false)}
+          onChanged={refreshCatalog}
+        />
+      )}
+    </>
+  );
+}

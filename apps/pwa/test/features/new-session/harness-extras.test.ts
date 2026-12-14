@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LoopSpec } from "@ancientvoid/contracts";
-import { harnessExtras } from "../../../src/features/new-session/CreateSession.tsx";
+import { harnessExtras } from "../../../src/features/new-session/application/start.ts";
 
 describe("harnessExtras (BUG-0327)", () => {
   // Was das Start-Formular hält, nachdem ein Harness mit Modellwahl gewählt wurde: sein Default-Modell steht vorbefüllt.

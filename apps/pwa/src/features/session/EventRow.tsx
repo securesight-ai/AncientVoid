@@ -13,7 +13,7 @@ import { sessionAttachments, type SessionAttachmentRef } from "./frame.ts";
 import { SpeakButton } from "../../shared/SpeakButton.tsx";
 import { copyIntoShelf } from "../../shared/clipboard-copy.ts";
 import { pageHash } from "../../app/route.ts";
-import { preselectProject, preselectPrompt } from "../new-session/prefill.ts";
+import { preselectProject, preselectPrompt } from "./infrastructure/new-session-prefill.ts";
 import { accessInstructionPrompt, accessPurposeLabel } from "./access-instruction.ts";
 import type { AccessKind } from "@ancientvoid/contracts";
 import { bildpfad, toolImageHits, type SessionRef, type ToolImageRef } from "./domain/tool-image.ts";
