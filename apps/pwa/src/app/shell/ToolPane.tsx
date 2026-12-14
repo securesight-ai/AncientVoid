@@ -9,7 +9,7 @@ import { MediaPage } from "../../features/media/MediaPage.tsx";
 import { MediaAnalysePage } from "../../features/media/MediaAnalysePage.tsx";
 import { SettingsPage } from "../../features/settings/presentation/SettingsPage.tsx";
 import { AccessSettings } from "../../features/access/AccessSettings.tsx";
-import { FleetSettings } from "../../features/fleet/Fleet.tsx";
+import { FleetSettings } from "../../features/fleet/presentation/FleetSettings.tsx";
 import { KnowledgeSettings } from "../../features/knowledge/KnowledgeSettings.tsx";
 import { TeamPairingSettings } from "../../features/team/presentation/TeamPairingSettings.tsx";
 import { StatusPage } from "../../features/status/presentation/StatusPage.tsx";

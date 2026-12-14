@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pairLink, parsePairLink } from "../../../src/features/fleet/pair-link.ts";
+import { pairLink, parsePairLink } from "../../../src/features/fleet/domain/pair-link.ts";
 
 describe("invite QR payload (AI-P6-2)", () => {
   it("round-trips address and code", () => {
