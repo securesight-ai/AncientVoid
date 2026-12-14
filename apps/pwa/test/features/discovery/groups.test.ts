@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { DiscoveredSession } from "../../../src/shared/api.ts";
-import { adapterCounts, discoveryState, filterDiscovery, groupDiscovery, stateCounts, TEMPORARY_GROUP } from "../../../src/features/discovery/groups.ts";
+import type { DiscoveredSession } from "../../../src/features/discovery/application/ports.ts";
+import { adapterCounts, discoveryState, filterDiscovery, groupDiscovery, stateCounts, TEMPORARY_GROUP } from "../../../src/features/discovery/domain/groups.ts";
 
 function item(partial: Partial<DiscoveredSession> & Pick<DiscoveredSession, "observedAt" | "project">): DiscoveredSession {
   return {
