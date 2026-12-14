@@ -687,6 +687,14 @@ wandern im selben PR (R6).
 - [x] **T112.81** `browser` · Metrik=N12:pwa/browser · Metrik=N14:pwa/browser · Metrik=N15:pwa/browser · Metrik=N16:pwa/browser → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1184 @e90b2dcffc87a5dadffdaec4d975c01a82c78527
 - [x] **T112.82** `forge` · Metrik=N12:pwa/forge · Metrik=N14:pwa/forge · Metrik=N15:pwa/forge · Metrik=N16:pwa/forge → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1183 @4fda41bcdc1c83b445630a548ec45f2857b185b4
 - [x] **T112.83** `approvals` · Metrik=N12:pwa/approvals · Metrik=N14:pwa/approvals · Metrik=N15:pwa/approvals · Metrik=N16:pwa/approvals → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1189 @4f3927b7e1aaf457bc9d09c18656a342a4ce8ea4
+**Stand 14.12.2026 zu T112.84–.100:** Der Umzug in Schichten ist je Feature gemergt, die Aufgaben
+bleiben trotzdem offen: `Metrik=N14:pwa/<f>` ist nicht erfüllt, weil die Texte noch in
+`apps/pwa/src/shared/i18n/` liegen. `check:architektur --metric N14 --scope pwa/<f>` meldet dabei
+fälschlich 0, weil die Messung `shared/i18n/` keinem Feature zuordnet. Abgehakt wird erst, wenn N14
+insgesamt 0 ist oder die Messung je Schlüsselpräfix zuordnet.
+Dieselbe Lücke haben die früher abgehakten Feature-Aufgaben (bis T112.83): sie bleiben abgehakt,
+ihr N14-Anteil wird mit T112.104 nachgeholt.
+
 - [ ] **T112.84** `commands` · Metrik=N12:pwa/commands · Metrik=N14:pwa/commands · Metrik=N15:pwa/commands · Metrik=N16:pwa/commands → AC-P112-6
 - [ ] **T112.85** `swarm` · Metrik=N12:pwa/swarm · Metrik=N14:pwa/swarm · Metrik=N15:pwa/swarm · Metrik=N16:pwa/swarm → AC-P112-6
 - [ ] **T112.86** `devices` · Metrik=N12:pwa/devices · Metrik=N14:pwa/devices · Metrik=N15:pwa/devices · Metrik=N16:pwa/devices → AC-P112-6
@@ -707,13 +715,13 @@ wandern im selben PR (R6).
 
 **`session`, `app/` und `shared/`:**
 
-- [ ] **T112.101** Schnittplan PWA-`session`: 5.006 Zeilen ohne Schicht, 47 lose Dateien, 84 Baseline-Einträge; Zuordnung je Datei, Reihenfolge der PRs, betroffene E2E-Specs; K2 als Ausgangswert. → AC-P112-6
+- [x] **T112.101** Schnittplan PWA-`session`: 5.006 Zeilen ohne Schicht, 47 lose Dateien, 84 Baseline-Einträge; Zuordnung je Datei, Reihenfolge der PRs, betroffene E2E-Specs; K2 als Ausgangswert. → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1209 @76b393adb4c33098fcd9f99b79f6009bf7993a18
 - [ ] **T112.102** PWA-`session` nach Schnittplan. Ein PR je Abschnitt des Plans; vor dem ersten PR trägt ein Mensch je Abschnitt eine Zeile T112.102a, b, … nach. · Deps=Mensch:M6 · Metrik=N12:pwa/session · Metrik=N14:pwa/session · Metrik=N15:pwa/session · Metrik=N16:pwa/session · Messung=K2 → AC-P112-6
-- [ ] **T112.102a** `session` Abschnitt a: reine Logik. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
-- [ ] **T112.102b** `session` Abschnitt b: Zustand und Zugriff. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
-- [ ] **T112.102c** `session` Abschnitt c: kleine Ansichten. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
-- [ ] **T112.102d** `session` Abschnitt d: Warteschlange und Einstellungen. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
-- [ ] **T112.102e** `session` Abschnitt e: Diff und Befehle. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
+- [x] **T112.102a** `session` Abschnitt a: reine Logik. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1210 @76b393adb4c33098fcd9f99b79f6009bf7993a18
+- [x] **T112.102b** `session` Abschnitt b: Zustand und Zugriff. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1211 @556e01c27182268143aa74b390f74b832a3fb767
+- [x] **T112.102c** `session` Abschnitt c: kleine Ansichten. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1212 @cd22335f11d44463d91e28736a5d5df219496416
+- [x] **T112.102d** `session` Abschnitt d: Warteschlange und Einstellungen. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1213 @7c64cce7ef35c71529898971b6126d1337fff479
+- [x] **T112.102e** `session` Abschnitt e: Diff und Befehle. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1214 @7c64cce7ef35c71529898971b6126d1337fff479
 - [ ] **T112.102f** `session` Abschnitt f: Chat. Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
 - [ ] **T112.102g** `session` Abschnitt g: Restkanten (nach der Eigentümer-Entscheidung aus T112.103/.104). Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
 - [ ] **T112.103** `app/`: 39 Baseline-Einträge weg; `app/main.tsx` (771 Z.) unter die Grenze; `shared/shortcuts` nach `app/`. · Metrik=N15 · Metrik=N11 → AC-P112-6
