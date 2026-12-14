@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import { fileURLToPath } from "node:url";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { evaluatePr, tickLines, tick } from "./finish-gate.mjs";
@@ -142,7 +142,21 @@ describe("finish-gate tick — Ende-zu-Ende gegen Attrappe und Bare-Repo", () =>
   let root;
   let origin;
   let ghBin;
+  let npmBin;
+  // Attrappe des pre-push-Hooks (lint, typecheck, check:arch, check:di): besteht nur mit einem echten
+  // node_modules im eigenen Arbeitsbaum. FAKE_HOOK_ROT lässt ihn mehrzeilig nach stdout scheitern —
+  // so endet ein roter Hook live, die Ursache steht am Ende.
+  const hook = `#!/bin/sh
+if [ -n "$FAKE_HOOK_ROT" ]; then
+  i=0
+  while [ "$i" -lt 29 ]; do i=$((i + 1)); echo "hook-zeile-$i"; done
+  echo "hook: Ursache TS2322 — HubDatabase doppelt"
+  exit 1
+fi
+[ -d node_modules ] && [ ! -L node_modules ] || { echo "hook: node_modules fehlt oder ist geliehen"; exit 1; }
+`;
   const calls = () => (readFileSync(`${ghBin}.calls`, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l).join(" ")));
+  const npmCalls = () => (existsSync(`${npmBin}.calls`) ? readFileSync(`${npmBin}.calls`, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
   const git = (cwd, ...a) => execFileSync("git", a, { cwd, encoding: "utf8" }).trim();
 
   beforeEach(() => {
@@ -151,7 +165,10 @@ describe("finish-gate tick — Ende-zu-Ende gegen Attrappe und Bare-Repo", () =>
     git(root, "init", "-q", "--bare", "-b", "main", origin);
     const work = `${root}-seed`;
     mkdirSync(join(work, "epics"), { recursive: true });
+    mkdirSync(join(work, ".githooks"));
     writeFileSync(join(work, "epics", "EPIC-P9-test.md"), "# EPIC-P9\n\n**Abschluss-Wächter:** finish-gate\n\n- [ ] **T9.1** Erste\n- [ ] **T9.2** Zweite\n");
+    writeFileSync(join(work, ".githooks", "pre-push"), hook);
+    execFileSync("chmod", ["+x", join(work, ".githooks", "pre-push")]);
     git(work, "init", "-q", "-b", "main");
     git(work, "config", "user.email", "t@t");
     git(work, "config", "user.name", "t");
@@ -159,10 +176,13 @@ describe("finish-gate tick — Ende-zu-Ende gegen Attrappe und Bare-Repo", () =>
     git(work, "commit", "-q", "-m", ". d epics: seed");
     git(work, "remote", "add", "origin", origin);
     git(work, "push", "-q", "origin", "main");
-    // Checkout des Aufrufers (schmutzig — muss unberührt bleiben)
+    // Checkout des Aufrufers (schmutzig — muss unberührt bleiben), wie ein echter: mit Abhängigkeiten
+    // und Hook-Pfad. Der relative Pfad gilt in jedem Worktree, der Hook läuft dort mit dessen Stand.
     git(root, "clone", "-q", origin, root);
     git(root, "config", "user.email", "t@t");
     git(root, "config", "user.name", "t");
+    git(root, "config", "core.hooksPath", ".githooks");
+    mkdirSync(join(root, "node_modules"));
     writeFileSync(join(root, "NOTIZ.txt"), "lokal, nicht committet");
     // gh-Attrappe
     ghBin = `${root}-gh`;
@@ -177,10 +197,21 @@ else { console.error("fake: " + args.join(" ")); process.exit(1); }
 `);
     execFileSync("chmod", ["+x", ghBin]);
     process.env.FINISH_GATE_GH = ghBin;
+    // npm-Attrappe für das npm ci im Wegwerf-Worktree: merkt sich Aufruf und Stand, legt node_modules an
+    npmBin = `${root}-npm`;
+    writeFileSync(npmBin, `#!/usr/bin/env node
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync } from "node:fs";
+const stand = !existsSync("node_modules") ? "fehlt" : lstatSync("node_modules").isSymbolicLink() ? "symlink" : "verzeichnis";
+appendFileSync("${npmBin}.calls", JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), git: readFileSync(".git", "utf8").trim(), node_modules: stand }) + "\\n");
+mkdirSync("node_modules", { recursive: true });
+`);
+    execFileSync("chmod", ["+x", npmBin]);
+    process.env.FINISH_GATE_NPM = npmBin;
   });
   afterEach(() => {
     delete process.env.FINISH_GATE_GH;
-    for (const d of [root, origin, `${root}-seed`, `${ghBin}`, `${ghBin}.calls`]) rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    delete process.env.FINISH_GATE_NPM;
+    for (const d of [root, origin, `${root}-seed`, ghBin, `${ghBin}.calls`, npmBin, `${npmBin}.calls`]) rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   });
 
   it("Docs-PR von origin/main mit Beleg-Zeilen; das Checkout des Aufrufers bleibt wie es war", () => {
@@ -195,6 +226,20 @@ else { console.error("fake: " + args.join(" ")); process.exit(1); }
     expect(git(root, "worktree", "list").split("\n")).toHaveLength(1);
     expect(calls().at(-1)).toBe("pr merge 8 --auto --merge --delete-branch");
     expect(git(root, "log", "-1", "--format=%s", "origin/docs/beleg-p9-pr-7")).toBe(". d epic-p9: Beleg für T9.1, T9.2 nach Merge von PR #7");
+  });
+
+  it("der Push aus dem Wegwerf-Worktree ist grün: npm ci dort, statt node_modules zu leihen", () => {
+    const out = tick({ pr: 7, epic: "P9", tasks: ["T9.1"], cwd: root });
+    expect(out).toMatchObject({ ok: true, tasks: ["T9.1"] });
+    // npm ci lief im Wegwerf-Worktree — eigenes node_modules gab es dort noch nicht.
+    const [call] = npmCalls();
+    expect(call.args).toEqual(["ci", "--no-audit", "--no-fund"]);
+    expect(call.cwd).not.toBe(root);
+    expect(call.git).toMatch(/^gitdir: .*\/\.git\/worktrees\/finish-gate-/);
+    expect(call.node_modules).toBe("fehlt");
+    // Der Hook dort bestand nur mit einem echten node_modules — der Beleg liegt auf origin.
+    expect(git(root, "show", "origin/docs/beleg-p9-pr-7:epics/EPIC-P9-test.md")).toContain(`- [x] **T9.1** Erste Beleg: https://github.test/o/r/pull/7 @${SHA}`);
+    expect(calls().at(-1)).toBe("pr merge 8 --auto --merge --delete-branch");
   });
 
   it("die Epic-Datei kommt aus dem Wegwerf-Worktree: steht der Aufrufer hinter main, bleiben gesetzte Belege", () => {

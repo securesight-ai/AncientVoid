@@ -33,7 +33,20 @@ grün sieht — und nur, wenn das Skript vorher alles andere grün gesehen hat.
 `- [x] **T96.14** … Beleg: <PR-URL> @<Merge-SHA>`. Das passiert in einem
 Wegwerf-Worktree von `origin/main` als eigener Docs-PR mit Auto-Merge — das
 Checkout des Aufrufers bleibt unberührt, und auf `main` wird nie direkt
-committet. Vor dem Merge gibt es keinen Beleg (das Skript bricht ab).
+committet. Stand und Epic-Datei kommen beide aus diesem Worktree: Liegt das
+Checkout des Aufrufers hinter `main`, bleiben die Belege, die dort schon
+gesetzt sind, unverändert. Vor dem Merge gibt es keinen Beleg (das Skript
+bricht ab).
+
+**`tick` dauert länger als `check` und `merge`** ([#1225](https://github.com/securesight-ai/AncientVoid/issues/1225)):
+Der Push des Docs-PR läuft durch den pre-push-Hook (Lint, Typecheck,
+`check:arch`, `check:di`), und dafür installiert das Skript die Abhängigkeiten
+im Wegwerf-Worktree echt (`npm ci --no-audit --no-fund`). Ein geliehener
+`node_modules` des Aufrufers zeigt mit seinen Workspace-Links in dessen
+Arbeitsbaum — der Typecheck sieht dort jede Klasse doppelt, der Push scheitert.
+Rechne mit einigen Minuten und mit Platz für eine volle Installation im
+Temp-Verzeichnis (am 14.12.2026 gemessen: `npm ci` 6 s bei warmem Cache, der
+Hook rund 75 s, rund 0,5 GB).
 
 ## Im Pipeline-Betrieb: Label `automerge`
 
@@ -74,6 +87,8 @@ die Zeile bleiben unberührt (Opt-in; Altlasten werden nicht rückwirkend rot).
   `gh` des Hub. Das Ergebnis steht als `loop.evidence` im Verlauf (`ok: true`
   mit Docs-PR, oder `ok: false` mit Grund). Fehlt das Skript im Projekt oder
   scheitert der Aufruf, bleibt es bei der Notiz — der Merge selbst steht.
+  Der Hub gibt dem Aufruf 240 s (`COMMAND_TIMEOUT_MS * 2`); `npm ci` und
+  pre-push-Hook müssen hineinpassen.
 - Hat der Agent trotzdem abgehakt, wird `check:epics` im PR rot; seit
   [PR #682](https://github.com/securesight-ai/AncientVoid/pull/682) nennt die
   Check-Run-Annotation den Guard (`check:epics ist rot`), und der

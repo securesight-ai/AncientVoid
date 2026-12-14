@@ -16,14 +16,25 @@
 //
 // Exit 0 = fertig; 1 = missing-Liste (abarbeiten, dann wieder aufrufen); 2 = Aufruf falsch.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** gh-Programm — zur Aufrufzeit gelesen, Tests zeigen es auf eine Attrappe (FINISH_GATE_GH). */
 const GH = () => process.env.FINISH_GATE_GH ?? "gh";
+/** npm für den `npm ci` im Wegwerf-Worktree — Tests zeigen es auf eine Attrappe (FINISH_GATE_NPM). */
+const NPM = () => process.env.FINISH_GATE_NPM ?? "npm";
 export const REQUIRED_CHECK = "verify";
+
+/**
+ * Ausgabe eines fehlgeschlagenen Kommandos: je Kanal die letzten 20 Zeilen. Ein roter pre-push-Hook
+ * schreibt seine Ursache (tsc, depcruise) nach stdout und ans Ende — git meldet danach nur
+ * „failed to push some refs“. Nichts als die Ausgabe des Kommandos selbst.
+ */
+function lastLines(res) {
+  return [res.stdout, res.stderr].map((out) => (out ?? "").trim().split("\n").slice(-20).join("\n")).filter(Boolean).join("\n");
+}
 
 /** `gh … --json` als Objekt; wirft mit der Fehlerzeile von gh. */
 function ghJson(args) {
@@ -144,9 +155,13 @@ export function tick({ pr: prNumber, epic, tasks, cwd = process.cwd() }) {
     // bleibt unter 100 Zeichen (commit-msg-Hook), die Liste steht im Body.
     const titel = done.length > 3 ? `${done.length} Aufgaben` : done.join(", ");
     git(dir, ["commit", "--quiet", "-m", `. d epic-${epic.toLowerCase()}: Beleg für ${titel} nach Merge von PR #${prNumber}\n\nAufgaben: ${done.join(", ")}\n\nCo-Authored-By: finish-gate <noreply@ancientvoid.local>`]);
-    // Der pre-push-Hook fährt lint und typecheck — ohne node_modules im Wegwerf-Worktree findet er
-    // eslint nicht (gesehen am Beleg für EPIC-P96). Abhängigkeiten des Aufrufers leihen, nie --no-verify.
-    if (!existsSync(join(dir, "node_modules")) && existsSync(join(root, "node_modules"))) symlinkSync(join(root, "node_modules"), join(dir, "node_modules"), "dir");
+    // Der pre-push-Hook fährt lint, typecheck, check:arch und check:di — dafür braucht der Wegwerf-Worktree
+    // eigene Abhängigkeiten. Ein geliehener Symlink zeigt mit seinen Workspace-Links in den Arbeitsbaum
+    // des Aufrufers, und Typecheck und check:arch sehen dort jede Klasse doppelt (BUG-0364). Nie --no-verify.
+    if (!existsSync(join(dir, "node_modules"))) {
+      const res = spawnSync(NPM(), ["ci", "--no-audit", "--no-fund"], { cwd: dir, encoding: "utf8" });
+      if (res.status !== 0) throw new Error(`npm ci: ${lastLines(res)}`);
+    }
     git(dir, ["push", "--quiet", "-u", "origin", branch]);
     const url = gh(["pr", "create", "--base", "main", "--head", branch, "--title", `. d epic-${epic.toLowerCase()}: Beleg für ${titel} nach Merge von PR #${prNumber}`, "--body", `Setzt den Beleg für ${done.map((t) => `**${t}**`).join(", ")} aus PR #${prNumber} (Merge ${evidence.sha}). Erstellt von \`scripts/finish-gate.mjs tick\` — die Checkbox ist Ausgabe des Gates, nicht des Agenten.`]);
     gh(["pr", "merge", String(url.split("/").pop()), "--auto", "--merge", "--delete-branch"]);
