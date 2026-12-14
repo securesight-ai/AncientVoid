@@ -57,7 +57,7 @@
   },
   {
     "path": "apps/pwa/src/app/main.tsx",
-    "lines": 690
+    "lines": 680
   },
   {
     "path": "apps/pwa/src/app/windows/PhoneWindows.tsx",
@@ -74,10 +74,6 @@
   {
     "path": "apps/pwa/src/features/browser/BrowserLayer.tsx",
     "lines": 306
-  },
-  {
-    "path": "apps/pwa/src/features/clipboard/ClipboardShelf.tsx",
-    "lines": 357
   },
   {
     "path": "apps/pwa/src/features/code/CodePane.tsx",

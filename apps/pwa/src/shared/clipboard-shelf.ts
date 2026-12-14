@@ -45,14 +45,14 @@ const shelfListeners = new Set<() => void>();
 const openListeners = new Set<() => void>();
 
 /** P101 T101.12: Modul-lokal statt window-CustomEvent. */
-export function subscribeShelf(fn: () => void): () => void {
+function subscribeShelf(fn: () => void): () => void {
   shelfListeners.add(fn);
   return () => {
     shelfListeners.delete(fn);
   };
 }
 
-export function subscribeOpenShelf(fn: () => void): () => void {
+function subscribeOpenShelf(fn: () => void): () => void {
   openListeners.add(fn);
   return () => {
     openListeners.delete(fn);
@@ -60,7 +60,7 @@ export function subscribeOpenShelf(fn: () => void): () => void {
 }
 
 /** Woher ein Ablage-Stück kommt — in Menschenworten, für die Zeile im Blatt. */
-export const SHELF_ORIGIN_LABEL: Record<ShelfOrigin, string> = {
+const SHELF_ORIGIN_LABEL: Record<ShelfOrigin, string> = {
   diktat: "Diktat",
   markierung: "Markierung",
   eintrag: "Eintrag",
@@ -229,3 +229,19 @@ export function clearShelf(): void {
 export function visibleShelf(): ShelfEntry[] {
   return load().slice(0, SHELF_LEVELS);
 }
+
+/** Bundel fuer createClipboardFeature — main haelt die shared-Kante (T112.76). */
+export const clipboardShelfPort = {
+  clearShelf,
+  dropShelf,
+  SHELF_LEVELS,
+  SHELF_MAX,
+  SHELF_ORIGIN_LABEL,
+  imageCaption,
+  subscribeOpenShelf,
+  subscribeShelf,
+  useShelf,
+  visibleShelf,
+  pushShelf,
+  pushShelfImage,
+} as const;

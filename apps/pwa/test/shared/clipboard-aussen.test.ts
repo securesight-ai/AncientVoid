@@ -17,14 +17,23 @@ import {
   getImage,
   listImages,
   saveImage,
-} from "../../src/shared/clipboard-images.ts";
+} from "../../src/features/clipboard/infrastructure/images.ts";
 import {
   clearShelf,
   imageCaption,
+  pushShelf,
   pushShelfImage,
   readShelf,
 } from "../../src/shared/clipboard-shelf.ts";
-import { einordnung, ingestEnabled, readOnce, setIngestEnabled } from "../../src/shared/clipboard-ingest.ts";
+import {
+  bindIngestShelf,
+  einordnung,
+  ingestEnabled,
+  readOnce,
+  setIngestEnabled,
+} from "../../src/features/clipboard/infrastructure/ingest.ts";
+
+bindIngestShelf({ pushShelf, pushShelfImage });
 
 /** Ein Clipboard-Stueck, wie der Browser es liefert — ohne echtes Clipboard. */
 const stueck = (typen: string[], inhalte: Record<string, Blob>) => ({

@@ -15,34 +15,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/clipboard/ClipboardShelf.tsx",
-    "to": "apps/pwa/src/features/stt/paste-target.ts",
-    "unresolvedTo": "../stt/paste-target.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/clipboard/ClipboardShelf.tsx",
-    "to": "apps/pwa/src/features/stt/replay-recognize.ts",
-    "unresolvedTo": "../stt/replay-recognize.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/commands/CommandBar.tsx",
     "to": "apps/pwa/src/features/new-session/prefill.ts",
     "unresolvedTo": "../new-session/prefill.ts",
@@ -1243,20 +1215,6 @@
   {
     "type": "dependency",
     "from": "apps/pwa/src/features/attachments/Attachments.tsx",
-    "to": "apps/pwa/src/shared/attach-external.ts",
-    "unresolvedTo": "../../shared/attach-external.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/attachments/Attachments.tsx",
     "to": "apps/pwa/src/shared/overlay-focus.ts",
     "unresolvedTo": "../../shared/overlay-focus.ts",
     "dependencyTypes": [
@@ -1446,104 +1404,6 @@
     "dependencyTypes": [
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/clipboard/ClipboardShelf.tsx",
-    "to": "apps/pwa/src/shared/attach-external.ts",
-    "unresolvedTo": "../../shared/attach-external.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/clipboard/ClipboardShelf.tsx",
-    "to": "apps/pwa/src/shared/clipboard-copy.ts",
-    "unresolvedTo": "../../shared/clipboard-copy.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/clipboard/ClipboardShelf.tsx",
-    "to": "apps/pwa/src/shared/clipboard-images.ts",
-    "unresolvedTo": "../../shared/clipboard-images.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/clipboard/ClipboardShelf.tsx",
-    "to": "apps/pwa/src/shared/clipboard-ingest.ts",
-    "unresolvedTo": "../../shared/clipboard-ingest.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/clipboard/ClipboardShelf.tsx",
-    "to": "apps/pwa/src/shared/clipboard-shelf.ts",
-    "unresolvedTo": "../../shared/clipboard-shelf.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/clipboard/ClipboardShelf.tsx",
-    "to": "apps/pwa/src/shared/status.ts",
-    "unresolvedTo": "../../shared/status.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/clipboard/ClipboardShelf.tsx",
-    "to": "apps/pwa/src/shared/stt-replay.ts",
-    "unresolvedTo": "../../shared/stt-replay.ts",
-    "dependencyTypes": [
-      "local",
       "import"
     ],
     "rule": {
@@ -3534,20 +3394,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/stt/replay-recognize.ts",
-    "to": "apps/pwa/src/shared/stt-replay.ts",
-    "unresolvedTo": "../../shared/stt-replay.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/stt/SttModeMenu.tsx",
     "to": "apps/pwa/src/shared/local-stt.ts",
     "unresolvedTo": "../../shared/local-stt.ts",
@@ -3635,20 +3481,6 @@
     "from": "apps/pwa/src/features/stt/use-push-to-talk.ts",
     "to": "apps/pwa/src/shared/stt-mode.ts",
     "unresolvedTo": "../../shared/stt-mode.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/stt/use-push-to-talk.ts",
-    "to": "apps/pwa/src/shared/stt-replay.ts",
-    "unresolvedTo": "../../shared/stt-replay.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -3788,34 +3620,6 @@
   {
     "type": "dependency",
     "from": "apps/pwa/src/shared/clipboard-copy.ts",
-    "to": "apps/pwa/src/shared/clipboard-shelf.ts",
-    "unresolvedTo": "./clipboard-shelf.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/shared/clipboard-ingest.ts",
-    "to": "apps/pwa/src/shared/clipboard-images.ts",
-    "unresolvedTo": "./clipboard-images.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/shared/clipboard-ingest.ts",
     "to": "apps/pwa/src/shared/clipboard-shelf.ts",
     "unresolvedTo": "./clipboard-shelf.ts",
     "dependencyTypes": [

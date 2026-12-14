@@ -45,28 +45,18 @@ import {
   soundPlayer,
 } from "../shared/audio.ts";
 import { installLinkPolicy } from "../shared/link-policy.ts";
-import { copyIntoShelf } from "../shared/clipboard-copy.ts";
-import { openClipboardShelf } from "../shared/clipboard-shelf.ts";
+import { copyImageIntoSystem, copyIntoShelf } from "../shared/clipboard-copy.ts";
+import { clipboardShelfPort, openClipboardShelf } from "../shared/clipboard-shelf.ts";
 wirePwaFrame({
   copyText: (text) => copyIntoShelf(text, "text"), accessCopyPath: (text) => copyIntoShelf(text, "eintrag"),
-  registerShortcut,
-  hostApi,
-  openClipboardShelf,
+  registerShortcut, hostApi, openClipboardShelf,
+  clipboard: { shelf: clipboardShelfPort, copy: { copyImageIntoSystem } },
   settingsSound: {
-    SOUND_OPTIONS,
-    loadSoundSettings,
-    saveSoundSettings,
+    SOUND_OPTIONS, loadSoundSettings, saveSoundSettings,
     preview: (category, variant) => soundPlayer.preview(category, variant),
   },
-  settingsPushDevice: {
-    pushSupport,
-    readPrefs,
-    writePrefs,
-    subscribeThisDevice,
-    unsubscribeThisDevice,
-  },
-  shortcutHintsOn,
-  applyShortcutHints,
+  settingsPushDevice: { pushSupport, readPrefs, writePrefs, subscribeThisDevice, unsubscribeThisDevice },
+  shortcutHintsOn, applyShortcutHints,
 });
 import { classifyGateError, gateMessage, lastHubContact } from "./token-gate.ts";
 import { noteHubContact } from "./token-gate.ts";
@@ -97,7 +87,7 @@ import { WiredNyxFab } from "./wire-nyx.ts";
 import type { Page } from "./Dock.tsx";
 import "./styles/index.css";
 import { Button } from "../shared/ui/index.ts";
-import { ClipboardShelf } from "../features/clipboard/ClipboardShelf.tsx";
+import { ClipboardShelf } from "../features/clipboard/presentation/ClipboardShelf.tsx";
 bootPaint({
   installShortcutHints,
   installSoundUnlock,

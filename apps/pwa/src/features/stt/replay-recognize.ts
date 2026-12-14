@@ -1,5 +1,5 @@
 import { t } from "../../shared/i18n/index.ts";
-import { dropRecording, getRecording, type ReplaySummary } from "../../shared/stt-replay.ts";
+import { dropRecording, getRecording, type ReplaySummary } from "../../shared/session/stt-replay.ts";
 import { hubApi } from "../../shared/api.ts";
 import { replaceOrPasteTranscript } from "./paste-target.ts";
 

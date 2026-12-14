@@ -5,7 +5,7 @@ import {
   getRecording,
   listRecordings,
   saveRecording,
-} from "../../../src/shared/stt-replay.ts";
+} from "../../../src/shared/session/stt-replay.ts";
 import { replacementPlan } from "../../../src/features/stt/paste-target.ts";
 
 /**

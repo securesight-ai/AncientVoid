@@ -8,7 +8,7 @@ import { hostApi, type HubApi } from "../../shared/api.ts";
 import { useApi } from "../../shared/api-context.ts";
 import { FileViewer } from "../files/FileViewer.tsx";
 import type { AttachmentRecord } from "../../shared/api.ts";
-import { onExternalAttach } from "../../shared/attach-external.ts";
+import { onExternalAttach } from "../../shared/session/attach-external.ts";
 
 /**
  * T7.10 (ADR-0022): files and images into a session. Uploaded right away;

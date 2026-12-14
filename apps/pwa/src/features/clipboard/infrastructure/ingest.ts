@@ -5,9 +5,11 @@
  * deshalb wird beim Fokus und beim Sichtbarwerden einmal geschaut, nicht dauerhaft.
  * Was kopiert wurde, während die App zu war, kann kein Web-Feature nachholen; das steht
  * auch im Ablageblatt.
+ *
+ * Shelf-Push kommt über bindIngestShelf (kein Import von shared/clipboard-shelf).
  */
-import { pushShelf, pushShelfImage } from "./clipboard-shelf.ts";
-import { MAX_IMAGE_BYTES, saveImage } from "./clipboard-images.ts";
+import { MAX_IMAGE_BYTES, saveImage } from "./images.ts";
+import type { ClipboardShelfPort } from "../application/ports.ts";
 
 const SCHALTER_SCHLUESSEL = "ancientvoid.clipboard-ingest.v1";
 /** Zwei Blicke ins Clipboard mindestens drei Sekunden auseinander — kein Lausch-Timer. */
@@ -15,6 +17,19 @@ const MIN_ABSTAND_MS = 3_000;
 const BILD_TYPEN = ["image/png", "image/jpeg"] as const;
 
 const listeners = new Set<() => void>();
+
+type IngestShelf = Pick<ClipboardShelfPort, "pushShelf" | "pushShelfImage">;
+let shelf: IngestShelf | null = null;
+
+/** Einmal aus createClipboardFeature — Ablage bleibt injiziert. */
+export function bindIngestShelf(next: IngestShelf): void {
+  shelf = next;
+}
+
+function requireShelf(): IngestShelf {
+  if (!shelf) throw new Error("clipboard ingest: shelf nicht gebunden");
+  return shelf;
+}
 
 /** P101 T101.12: Modul-lokal statt window-Event. */
 export function subscribeIngest(fn: () => void): () => void {
@@ -78,6 +93,7 @@ export async function readOnce(
   lesen: () => Promise<readonly ClipboardStueck[]> = () => navigator.clipboard.read(),
 ): Promise<{ texte: number; bilder: number; uebersprungen: number }> {
   if (!ingestEnabled()) return { texte: 0, bilder: 0, uebersprungen: 0 };
+  const ablage = requireShelf();
   let texte = 0;
   let bilder = 0;
   let uebersprungen = 0;
@@ -100,13 +116,13 @@ export async function readOnce(
         uebersprungen += 1;
         continue;
       }
-      pushShelfImage({ asset: bild.id, mime: plan.typ, bytes: blob.size, width: masse.width, height: masse.height });
+      ablage.pushShelfImage({ asset: bild.id, mime: plan.typ, bytes: blob.size, width: masse.width, height: masse.height });
       bilder += 1;
       continue;
     }
     const blob = await stueck.getType("text/plain");
     const text = await blob.text();
-    if (pushShelf(text, "andere-app")) texte += 1;
+    if (ablage.pushShelf(text, "andere-app")) texte += 1;
     else uebersprungen += 1;
   }
   return { texte, bilder, uebersprungen };

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { speechRecognitionSupported, startContinuousStt, type ContinuousSttHandle } from "../../shared/speech.ts";
 import { LocalRecorder, recordingSupported, refreshSttStatus, sttStatus } from "../../shared/local-stt.ts";
 import { pasteTranscript } from "./paste-target.ts";
-import { saveRecording } from "../../shared/stt-replay.ts";
+import { saveRecording } from "../../shared/session/stt-replay.ts";
 import { registerShortcut } from "../../shared/shortcuts/registry.ts";
 import {
   subscribeSttModus,
