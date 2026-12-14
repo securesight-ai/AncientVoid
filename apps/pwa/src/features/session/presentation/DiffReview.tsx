@@ -1,19 +1,18 @@
-import { t } from "../../shared/i18n/index.ts";
-import { fmtDateTime, fmtTime, fmtNumber } from "../../shared/i18n/format.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { fmtTime } from "../../../shared/i18n/format.ts";
 import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
-import { useSessionApi } from "./application/use-session-api.ts";
-import {
-  newInputId,
-  type ReviewNoteStatus,
-  type ReviewNoteView,
-  type SessionDiffResult,
-  type SessionRecord,
-} from "../../shared/api.ts";
-import { Sheet, Button, PromptDialog } from "../../shared/ui/index.ts";
-import { DiffPane, type LinePick, type ReviewHooks } from "./DiffPane.tsx";
-import { mapHunkLines } from "./domain/diff-lines.ts";
-import { addSource } from "../../shared/sources.ts";
-import { codeHash } from "../../app/route.ts";
+import { useSessionApi } from "../application/use-session-api.ts";
+import { newInputId, type ReviewNoteView, type SessionDiffResult, type SessionRecord } from "../session-deps.ts";
+import { Button, PromptDialog } from "../../../shared/ui/index.ts";
+import { DiffPane } from "./DiffPane.tsx";
+import type { LinePick, ReviewHooks } from "./diff-review-types.ts";
+import { pickedExcerpt } from "./review-excerpt.ts";
+import { sideLabel } from "./review-labels.ts";
+import { ReviewNoteCard } from "./ReviewNoteCard.tsx";
+import { ReviewSendDialog } from "./ReviewSendDialog.tsx";
+import { useReviewOutbox } from "./use-review-outbox.ts";
+import { codeHash } from "../domain/session-link.ts";
+import { addSource } from "../session-deps.ts";
 
 /**
  * EPIC-P36 / ADR-0055: Review-Notizen um die bestehende Diff-Ansicht.
@@ -22,34 +21,7 @@ import { codeHash } from "../../app/route.ts";
  * vorhandene Steer-Pipeline (Operations-ID gegen Doppelversand).
  */
 
-interface OutboxEntry {
-  id: string;
-  kind: "create" | "update" | "delete" | "status";
-  noteId?: string;
-  body?: { basis: { baseRef: string; scope: { kind: "commit"; sha: string } | { kind: "uncommitted" } }; anchor: ReviewNoteView["anchor"]; text: string };
-  text?: string;
-  status?: ReviewNoteStatus;
-  queuedAt: string;
-}
-
-const outboxKey = (sessionId: string) => `av-review-outbox-${sessionId}`;
 const EXCERPT_MAX = 400;
-
-function readOutbox(sessionId: string): OutboxEntry[] {
-  try {
-    return JSON.parse(localStorage.getItem(outboxKey(sessionId)) ?? "[]") as OutboxEntry[];
-  } catch {
-    return [];
-  }
-}
-
-function writeOutbox(sessionId: string, entries: OutboxEntry[]): void {
-  localStorage.setItem(outboxKey(sessionId), JSON.stringify(entries));
-}
-
-const statusLabel: Record<ReviewNoteStatus, string> = { draft: "Entwurf", sent: t("session.sent"), open: t("common.open_count"), done: t("session.done") };
-
-const sideLabel = (side: "old" | "new") => (side === "old" ? "alte" : "neue");
 
 export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; session: SessionRecord }) {
   const api = useSessionApi();
@@ -66,7 +38,6 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
   const [operationId] = useState(() => newInputId());
   const [targetSessionId, setTargetSessionId] = useState<string>(session.id);
   const [sessions, setSessions] = useState<SessionRecord[] | null>(null);
-  const [outbox, setOutbox] = useState<OutboxEntry[]>(() => readOutbox(session.id));
   const [error, setError] = useState<string | null>(null);
   const online = typeof navigator === "undefined" ? true : navigator.onLine;
 
@@ -91,53 +62,7 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
     if (diff !== null) void refresh();
   }, [diff, refresh]);
 
-  /** Offline-geparkte Mutationen nachziehen — mit Zeitstempel sichtbar. */
-  const flushOutbox = useCallback(async () => {
-    if (!navigator.onLine) return;
-    const entries = readOutbox(session.id);
-    const remaining: OutboxEntry[] = [];
-    for (const entry of entries) {
-      try {
-        if (entry.kind === "create" && entry.body) await api.createReviewNote(session.id, entry.body);
-        else if (entry.kind === "update" && entry.noteId && entry.text !== undefined) await api.updateReviewNote(session.id, entry.noteId, entry.text);
-        else if (entry.kind === "delete" && entry.noteId) await api.deleteReviewNote(session.id, entry.noteId);
-        else if (entry.kind === "status" && entry.noteId && entry.status) await api.setReviewNoteStatus(session.id, entry.noteId, entry.status);
-      } catch {
-        remaining.push(entry); // nächster Versuch, Eintrag bleibt sichtbar
-      }
-    }
-    writeOutbox(session.id, remaining);
-    setOutbox(remaining);
-    if (entries.length !== remaining.length) void refresh();
-  }, [api, refresh, session.id]);
-
-  useEffect(() => {
-    void flushOutbox();
-    const onOnline = () => void flushOutbox();
-    window.addEventListener("online", onOnline);
-    return () => window.removeEventListener("online", onOnline);
-  }, [flushOutbox]);
-
-  const enqueue = (entry: Omit<OutboxEntry, "id" | "queuedAt">): void => {
-    const full: OutboxEntry = { ...entry, id: newInputId(), queuedAt: new Date().toISOString() };
-    const next = [...readOutbox(session.id), full];
-    writeOutbox(session.id, next);
-    setOutbox(next);
-  };
-
-  const mutate = async (run: () => Promise<unknown>, fallback: Omit<OutboxEntry, "id" | "queuedAt">): Promise<void> => {
-    try {
-      await run();
-      await refresh();
-    } catch (err) {
-      if (err instanceof TypeError || !navigator.onLine) {
-        // Netzwerkfehler/Offline: Entwurf bleibt lokal mit Zeitstempel (AC-P36-5)
-        enqueue(fallback);
-      } else {
-        setError(err instanceof Error ? err.message : t("notifications.action_failed"));
-      }
-    }
-  };
+  const { outbox, mutate } = useReviewOutbox({ api, sessionId: session.id, refresh, setError });
 
   const onLinePick = (pick: LinePick): void => {
     if (!picked || picked.path !== pick.path || picked.commit !== pick.commit) {
@@ -221,7 +146,6 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
   };
 
   const hooks: ReviewHooks = { pickEnabled, picked, onLinePick: pickEnabled ? onLinePick : undefined, noteCount };
-  const targetLabel = sessions?.find((s) => s.id === targetSessionId);
   // window.prompt ist durch das Base-Modal ersetzt: Notiz bearbeiten trägt
   // den neuen Text ins Modal, leer lässt die Notiz unverändert.
   const [editNote, setEditNote] = useState<{ id: string; text: string } | null>(null);
@@ -272,49 +196,21 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
         ))}
 
         {notes.map((note) => (
-          <div key={note.id} class={`review-note ${note.anchorState === "stale" ? "stale" : ""}`}>
-            <label >
-              <input
-                type="checkbox"
-                disabled={!sendable.some((s) => s.id === note.id)}
-                checked={selected.has(note.id)}
-                onChange={(e) => {
-                  const next = new Set(selected);
-                  if ((e.target as HTMLInputElement).checked) next.add(note.id);
-                  else next.delete(note.id);
-                  setSelected(next);
-                }}
-              />
-            </label>
-            <div class="review-note-body">
-              <div class="mono review-note-ref">
-                {note.anchor.path} · {sideLabel(note.anchor.side)} {note.anchor.startLine === note.anchor.endLine ? t("session.line_n", { "n": note.anchor.startLine }) : t("session.lines_range", { "a": note.anchor.startLine, "b": note.anchor.endLine })}
-                {note.basis.scope.kind === "commit" ? ` · Commit ${note.basis.scope.sha.slice(0, 8)}` : t("session.uncommitted_suffix")}
-              </div>
-              <div class="review-note-text">{note.text}</div>
-              <div class="review-note-meta">
-                <span class={`review-status ${note.status}`}>{statusLabel[note.status]}</span>
-                {note.anchorState === "stale" && <span class="review-stale-badge" title={note.staleReason ?? ""}>{t("session.outdated_colon")} {note.staleReason}</span>}
-                {note.anchorState === "unclear" && <span class="review-unclear-badge" title={note.staleReason ?? ""}>{t("session.anchor_unclear")} {note.staleReason}</span>}
-                {note.sendDetail && <span class="review-warn-inline">{note.sendDetail}</span>}
-                {note.sentAt && <span class="dim">{t("session.sent")} {fmtDateTime(note.sentAt)}</span>}
-              </div>
-            </div>
-            <div class="review-note-actions">
-              {(note.status === "sent" || note.status === "draft") && (
-                <button onClick={() => void mutate(() => api.setReviewNoteStatus(session.id, note.id, "open"), { kind: "status", noteId: note.id, status: "open" })}>{t("common.open_count")}</button>
-              )}
-              {note.status !== "done" && (
-                <button onClick={() => void mutate(() => api.setReviewNoteStatus(session.id, note.id, "done"), { kind: "status", noteId: note.id, status: "done" })}>{t("session.done")}</button>
-              )}
-              <button
-                onClick={() => setEditNote({ id: note.id, text: note.text })}
-              >
-                {t("common.edit_lower")}
-              </button>
-              <button onClick={() => void mutate(() => api.deleteReviewNote(session.id, note.id), { kind: "delete", noteId: note.id })}>{t("common.delete_lower")}</button>
-            </div>
-          </div>
+          <ReviewNoteCard
+            key={note.id}
+            note={note}
+            sendable={sendable.some((s) => s.id === note.id)}
+            selected={selected.has(note.id)}
+            onSelect={(on) => {
+              const next = new Set(selected);
+              if (on) next.add(note.id);
+              else next.delete(note.id);
+              setSelected(next);
+            }}
+            onStatus={(status) => void mutate(() => api.setReviewNoteStatus(session.id, note.id, status), { kind: "status", noteId: note.id, status })}
+            onEdit={() => setEditNote({ id: note.id, text: note.text })}
+            onDelete={() => void mutate(() => api.deleteReviewNote(session.id, note.id), { kind: "delete", noteId: note.id })}
+          />
         ))}
 
         <div class="review-send-bar">
@@ -348,30 +244,18 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
       </section>
 
       {sendOpen && (
-        <Sheet open onClose={() => setSendOpen(false)} label={t("composer.batch_send")} variant="modal" testid="modal" class="review-send-dialog">
-          <h3>{t("composer.batch_send_open")}{selectedNotes.length} {t("session.findings_close")}</h3>
-          <label class="review-recipient">
-            {t("session.recipient")}
-            <select value={targetSessionId} onChange={(e) => setTargetSessionId((e.target as HTMLSelectElement).value)}>
-              <option value={session.id}>{session.title ?? session.id.slice(0, 8)} · {session.adapter} {t("session.this_session")}</option>
-              {sessions
-                ?.filter((s) => s.id !== session.id)
-                .map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.title ?? s.id.slice(0, 8)} · {s.adapter}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <pre class="review-prompt-preview mono">{sendPreview ?? t("session.preview_loading")}</pre>
-          {sendError && <div class="review-warn">{sendError}</div>}
-          <div class="modal-actions">
-            <button onClick={() => setSendOpen(false)}>{t("common.cancel_lower")}</button>
-            <button class="review-send-btn" disabled={sendBusy || !sendPreview} onClick={() => void send()}>
-              {sendBusy ? t("session.sending") : t("session.send_to", { "target": targetLabel?.title?.slice(0, 24) ?? targetSessionId.slice(0, 8) })}
-            </button>
-          </div>
-        </Sheet>
+        <ReviewSendDialog
+          session={session}
+          sessions={sessions}
+          count={selectedNotes.length}
+          targetSessionId={targetSessionId}
+          onTarget={setTargetSessionId}
+          preview={sendPreview}
+          error={sendError}
+          busy={sendBusy}
+          onClose={() => setSendOpen(false)}
+          onSend={() => void send()}
+        />
       )}
       {editNote && (
         <PromptDialog
@@ -390,18 +274,3 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
   );
 }
 
-/** Ausschnitt um den Anker aus dem aktuellen Diff — echte Seiten-Nummern,
- * derselben Logik folgend, die der Hub beim Wiedervorlagen prüft. */
-function pickedExcerpt(diff: SessionDiffResult, picked: NonNullable<ReviewHooks["picked"]>): string | null {
-  const files = picked.commit ? (diff.commits.find((c) => c.sha === picked.commit)?.files ?? []) : diff.files;
-  const file = files.find((f) => f.path === picked.path);
-  if (!file) return null;
-  const texts: string[] = [];
-  for (const hunk of file.hunks) {
-    for (const line of mapHunkLines(hunk)) {
-      const n = picked.side === "old" ? line.oldLine : line.newLine;
-      if (n !== null && n >= picked.start && n <= picked.end) texts.push(line.text);
-    }
-  }
-  return texts.length > 0 ? texts.join("\n") : null;
-}

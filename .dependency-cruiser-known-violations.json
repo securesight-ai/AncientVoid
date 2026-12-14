@@ -29,35 +29,7 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/session/DiffReview.tsx",
-    "to": "apps/pwa/src/app/route.ts",
-    "unresolvedTo": "../../app/route.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-nicht-in-app"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/session/EventRow.tsx",
-    "to": "apps/pwa/src/app/route.ts",
-    "unresolvedTo": "../../app/route.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-nicht-in-app"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/HostCommands.tsx",
     "to": "apps/pwa/src/app/route.ts",
     "unresolvedTo": "../../app/route.ts",
     "dependencyTypes": [
@@ -683,70 +655,12 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/session/ChangesHead.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/session/ChatTurns.tsx",
     "to": "apps/pwa/src/shared/ws.ts",
     "unresolvedTo": "../../shared/ws.ts",
     "dependencyTypes": [
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/DiffPane.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/DiffReview.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/DiffReview.tsx",
-    "to": "apps/pwa/src/shared/sources.ts",
-    "unresolvedTo": "../../shared/sources.ts",
-    "dependencyTypes": [
-      "local",
       "import"
     ],
     "rule": {
@@ -790,34 +704,6 @@
     "dependencyTypes": [
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/HostCommands.tsx",
-    "to": "apps/pwa/src/shared/clipboard-copy.ts",
-    "unresolvedTo": "../../shared/clipboard-copy.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/session/HostCommands.tsx",
-    "to": "apps/pwa/src/shared/project-name.ts",
-    "unresolvedTo": "../../shared/project-name.ts",
-    "dependencyTypes": [
-      "local",
       "import"
     ],
     "rule": {

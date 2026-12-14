@@ -7,7 +7,7 @@ import { useMemo } from "preact/hooks";
 import { estimateText, formatMinutes, quotaSummary, runSummary } from "./run-progress-text.ts";
 import { runProgress } from "../domain/run-progress.ts";
 import { statusLineParts } from "./StatusLine.tsx";
-import { changeSummary } from "../ChangesHead.tsx";
+import { changeSummary } from "./ChangesHead.tsx";
 import { turnTokenStats, sessionContext } from "../domain/run-stats.ts";
 import { contextText } from "./run-stats-text.ts";
 import { backgroundActivities } from "../domain/background-activities.ts";

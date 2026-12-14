@@ -64,14 +64,6 @@
     "lines": 357
   },
   {
-    "path": "apps/pwa/src/features/session/DiffPane.tsx",
-    "lines": 305
-  },
-  {
-    "path": "apps/pwa/src/features/session/DiffReview.tsx",
-    "lines": 407
-  },
-  {
     "path": "apps/pwa/src/features/session/domain/turns.ts",
     "lines": 506
   },

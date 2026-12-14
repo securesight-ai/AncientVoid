@@ -5,7 +5,7 @@ import { formatUsd } from "../domain/format-usage.ts";
 import { formatWindow } from "./format-window.ts";
 import { BudgetTopUp } from "./BudgetTopUp.tsx";
 import { metricView } from "./metric-view.ts";
-import { onHost, WorktreeCard, ContinueCard, AttachCmdRow } from "../HostCommands.tsx";
+import { onHost, WorktreeCard, ContinueCard, AttachCmdRow } from "./HostCommands.tsx";
 
 export function ReportPane({
   record,
