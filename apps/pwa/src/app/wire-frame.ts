@@ -36,7 +36,6 @@ import { applyPinchZoom, pinchZoomAllowed } from "./zoom.ts";
 import type {
   PushDevicePort,
   SoundPort,
-  SttPort,
 } from "../features/settings/application/ports.ts";
 import {
   deviceStatusLines,
@@ -52,6 +51,19 @@ import {
   setPreset,
   subscribePreset,
 } from "../features/settings/infrastructure/presets.ts";
+import {
+  grund,
+  liesstModus,
+  modusHinweis,
+  setzeModus,
+  subscribeSttModus,
+  waehlePfad,
+} from "../features/settings/infrastructure/stt-mode.ts";
+import {
+  recordingSupported,
+  speechRecognitionSupported,
+  sttStatus,
+} from "../features/settings/infrastructure/stt-support.ts";
 import { FileViewer } from "../features/files/FileViewer.tsx";
 import { KnowledgePanel } from "../features/knowledge/KnowledgePanel.tsx";
 import { createVaultFeature } from "../features/vault/index.ts";
@@ -181,7 +193,6 @@ export type WirePwaFrameOptions = {
   /** Settings-Ports: shared-Technik bleibt in main (Allowlist-Grenze, T112.72). */
   settingsSound: SoundPort;
   settingsPushDevice: PushDevicePort;
-  settingsStt: SttPort;
   shortcutHintsOn: () => boolean;
   applyShortcutHints: (on: boolean) => void;
 };
@@ -409,7 +420,17 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     },
     sound: opts.settingsSound,
     pushDevice: opts.settingsPushDevice,
-    stt: opts.settingsStt,
+    stt: {
+      liesstModus,
+      setzeModus,
+      subscribeSttModus,
+      waehlePfad,
+      grund,
+      modusHinweis,
+      recordingSupported,
+      speechRecognitionSupported,
+      sttStatus,
+    },
     copy: { copyText: opts.copyText },
     device: {
       gatherDeviceStatus,

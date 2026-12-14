@@ -45,16 +45,6 @@ import {
 import { installLinkPolicy } from "../shared/link-policy.ts";
 import { copyIntoShelf } from "../shared/clipboard-copy.ts";
 import { openClipboardShelf } from "../shared/clipboard-shelf.ts";
-import { recordingSupported, sttStatus } from "../shared/local-stt.ts";
-import { speechRecognitionSupported } from "../shared/speech.ts";
-import {
-  grund,
-  liesstModus,
-  modusHinweis,
-  setzeModus,
-  subscribeSttModus,
-  waehlePfad,
-} from "../shared/stt-mode.ts";
 wirePwaFrame({
   copyText: (text) => copyIntoShelf(text, "text"),
   registerShortcut,
@@ -74,17 +64,6 @@ wirePwaFrame({
     writePrefs,
     subscribeThisDevice,
     unsubscribeThisDevice,
-  },
-  settingsStt: {
-    liesstModus,
-    setzeModus,
-    subscribeSttModus,
-    waehlePfad,
-    grund,
-    modusHinweis,
-    recordingSupported,
-    speechRecognitionSupported,
-    sttStatus,
   },
   shortcutHintsOn,
   applyShortcutHints,
