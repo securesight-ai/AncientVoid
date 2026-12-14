@@ -141,20 +141,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/pwa/src/features/session/SessionApprovals.tsx",
-    "to": "apps/pwa/src/features/approvals/Approvals.tsx",
-    "unresolvedTo": "../approvals/Approvals.tsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-isoliert"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/pwa/src/features/swarm/swarm-cache.ts",
     "to": "apps/pwa/src/features/automations/automation-labels.ts",
     "unresolvedTo": "../automations/automation-labels.ts",
@@ -992,34 +978,6 @@
     "from": "apps/pwa/src/app/workspace/WorkspaceTile.tsx",
     "to": "apps/pwa/src/shared/api.ts",
     "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/approvals/Approvals.tsx",
-    "to": "apps/pwa/src/shared/api.ts",
-    "unresolvedTo": "../../shared/api.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-nur-ausnahmeliste"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/pwa/src/features/approvals/Approvals.tsx",
-    "to": "apps/pwa/src/shared/SpeakButton.tsx",
-    "unresolvedTo": "../../shared/SpeakButton.tsx",
     "dependencyTypes": [
       "local",
       "import"

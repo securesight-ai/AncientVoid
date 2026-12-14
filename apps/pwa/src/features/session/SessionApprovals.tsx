@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { ApprovalRequest, HubApi } from "../../shared/api.ts";
-import { ApprovalCard } from "../approvals/Approvals.tsx";
+import { sessionApprovals } from "./frame.ts";
 
 /**
  * T7.2: what this session waits for — a tool the provider wants to run, a
@@ -8,6 +8,7 @@ import { ApprovalCard } from "../approvals/Approvals.tsx";
  * decided without leaving the session.
  */
 export function SessionApprovals({ sessionId, api }: { sessionId: string; api: HubApi }) {
+  const ApprovalCard = sessionApprovals().ApprovalCard;
   const [items, setItems] = useState<ApprovalRequest[]>([]);
   useEffect(() => {
     let alive = true;
