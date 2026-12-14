@@ -9,11 +9,12 @@ import { sessionHash } from "../frame.ts";
 import { InterruptedBanner } from "../InterruptedBanner.tsx";
 import { RecoveryHandover } from "../RecoveryHandover.tsx";
 
-import { LoopPanel } from "../loops-facade.ts";
+import { sessionLoops } from "../frame.ts";
 import { PinnedPrompt } from "../PinnedPrompt.tsx";
 import { useViewModel } from "./use-view-model.ts";
 
 export function SessionBanners() {
+  const { LoopPanel } = sessionLoops();
   const v = useViewModel();
   const {
     session, api, events, status, setStatus, record, setRecord, setArchived,

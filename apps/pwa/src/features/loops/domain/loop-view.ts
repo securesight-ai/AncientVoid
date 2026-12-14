@@ -1,4 +1,4 @@
-import type { NormalizedEvent } from "../../shared/ws.ts";
+import type { NormalizedEvent } from "@ancientvoid/contracts";
 
 interface LoopGate {
   name: string;

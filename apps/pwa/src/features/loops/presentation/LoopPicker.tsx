@@ -1,149 +1,11 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { LoopInfo, LoopSpec, LoopTarget } from "@ancientvoid/contracts";
-import type { ModelOption, hubApi } from "../../shared/api.ts";
-import { Segmented } from "../../shared/ui/index.ts";
-import { defaultLoopSpec, isOnboarding, onboardProjectDefaults, onboardSelectDefaults, type OnboardDraft } from "./loop-form.ts";
-
-/**
- * ADR-0142: das Ziel eines Loops — getippt oder aus den Dokumenten des Projekts gewählt. Die Liste
- * kommt vom Loop (ralph-hub: Epics mit Aufgaben, Bugs, ADRs, PRD), gesucht wird in Kennung, Art und
- * Titel. Offene stehen vor erledigten. Lädt die Liste nicht, bleibt das Feld und der Grund steht daneben.
- */
-export function filterTargets(targets: readonly LoopTarget[], query: string, kind: string, limit = 50): LoopTarget[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return targets
-    .filter((t) => !kind || t.kind === kind)
-    .filter((t) => words.every((w) => `${t.id} ${t.kind} ${t.label}`.toLowerCase().includes(w)))
-    .sort((a, b) => Number(a.done ?? false) - Number(b.done ?? false))
-    .slice(0, limit);
-}
-
-const targetKindLabel = (kind: string): string => ({ task: t("loops.targets_kind_task"), epic: t("loops.targets_kind_epic"), bug: t("loops.targets_kind_bug"), adr: t("loops.targets_kind_adr"), prd: t("loops.targets_kind_prd") })[kind] ?? kind;
-
-function TargetField({ api, loopId, project, label, value, placeholder, onChange }: { api: Pick<typeof hubApi, "loopTargets">; loopId: string; project: string; label: string; value: string; placeholder: string; onChange: (next: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [kind, setKind] = useState("");
-  const [state, setState] = useState<{ project: string; targets: LoopTarget[]; error?: string } | null>(null);
-  useEffect(() => {
-    if (!open || !project) return;
-    let alive = true;
-    api
-      .loopTargets(loopId, project)
-      .then((targets) => alive && setState({ project, targets }))
-      .catch((err) => alive && setState({ project, targets: [], error: err instanceof Error ? err.message : String(err) }));
-    return () => {
-      alive = false;
-    };
-  }, [api, loopId, project, open]);
-  const current = state?.project === project ? state : null;
-  const shown = filterTargets(current?.targets ?? [], query, kind);
-  const kinds = [...new Set((current?.targets ?? []).map((t) => t.kind))];
-  return (
-    <>
-      <input type="text" aria-label={label} placeholder={placeholder} value={value} onInput={(e) => onChange((e.target as HTMLInputElement).value)} autocapitalize="off" autocorrect="off" spellcheck={false} />
-      <details
-        class="loop-targets"
-        onToggle={(e) => {
-          setOpen((e.target as HTMLDetailsElement).open);
-          setQuery("");
-        }}
-      >
-        <summary>{t("loops.targets_pick")}</summary>
-        {open && (
-          <>
-            <input type="search" aria-label={t("loops.targets_search")} placeholder={t("loops.targets_search")} value={query} onInput={(e) => setQuery((e.target as HTMLInputElement).value)} />
-            {kinds.length > 1 && <Segmented label={t("loops.targets_kinds")} value={kind} options={[{ value: "", label: t("loops.targets_all") }, ...kinds.map((k) => ({ value: k, label: targetKindLabel(k) }))]} onChange={setKind} />}
-            {current?.error ? (
-              <div class="tool-gate warn" role="status">
-                {t("loops.targets_unavailable", { reason: current.error })}
-              </div>
-            ) : !current ? (
-              <div class="dim">{t("common.loading_short")}</div>
-            ) : shown.length === 0 ? (
-              <div class="dim">{t("loops.targets_none")}</div>
-            ) : (
-              <ul class="loop-target-list">
-                {shown.map((tgt) => (
-                  <li key={`${tgt.kind}:${tgt.id}:${tgt.path}`}>
-                    <button type="button" class={tgt.id === value ? "loop-target chosen" : "loop-target"} aria-pressed={tgt.id === value} onClick={() => onChange(tgt.id)}>
-                      <span class="loop-target-id">{tgt.id}</span>
-                      <span class="loop-target-label">{tgt.label}</span>
-                      {tgt.done ? <span class="loop-target-done">{t("loops.targets_done")}</span> : null}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {current && current.targets.length > shown.length ? <div class="dim">{t("loops.targets_more", { n: current.targets.length - shown.length })}</div> : null}
-          </>
-        )}
-      </details>
-    </>
-  );
-}
-
-/**
- * ADR-0140: ein Modell aus dem Katalog des gewählten Adapters — dieselbe Quelle wie das
- * Modell-Feld einer Session. Der Katalog-Default ist vorbefüllt: Er ist, was der Harness ohne
- * Wahl fährt. Ohne Katalog freier Text; lädt der Katalog nicht, bleibt es beim Feld.
- */
-function ModelSelect({ api, adapterId, label, value, onChange }: { api: Pick<typeof hubApi, "adapterModels">; adapterId: string; label: string; value: string; onChange: (next: string) => void }) {
-  const [catalog, setCatalog] = useState<{ adapterId: string; models: ModelOption[] | null; defaultModel: string | null; customIds: string[] } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    api
-      .adapterModels(adapterId)
-      .then((res) => {
-        if (alive) setCatalog({ adapterId, models: res.models, defaultModel: res.defaultModel, customIds: res.customIds ?? [] });
-      })
-      .catch(() => alive && setCatalog({ adapterId, models: null, defaultModel: null, customIds: [] }));
-    return () => {
-      alive = false;
-    };
-  }, [api, adapterId]);
-  // Einmal je Agent: der Default kommt nur, wenn nichts gewählt ist — „Standard des Harness“ bleibt leer.
-  const prefilled = useRef<string | null>(null);
-  useEffect(() => {
-    if (catalog?.adapterId !== adapterId || prefilled.current === adapterId) return;
-    prefilled.current = adapterId;
-    if (!value && catalog.defaultModel) onChange(catalog.defaultModel);
-  }, [catalog, adapterId, value]);
-  if (catalog?.adapterId !== adapterId) {
-    return (
-      <select aria-label={label} value={value} disabled>
-        <option value="">{t("common.loading_short")}</option>
-      </select>
-    );
-  }
-  if (!catalog.models || catalog.models.length === 0) {
-    return (
-      <input
-        type="text"
-        aria-label={label}
-        value={value}
-        placeholder={t("session.harness_default")}
-        onInput={(e) => onChange((e.target as HTMLInputElement).value)}
-        autocapitalize="off"
-        autocorrect="off"
-        spellcheck={false}
-      />
-    );
-  }
-  return (
-    <select aria-label={label} value={catalog.models.some((m) => m.id === value) ? value : ""} onChange={(e) => onChange((e.target as HTMLSelectElement).value)}>
-      <option value="">{t("session.harness_default")}</option>
-      {catalog.models.map((m) => (
-        <option key={m.id} value={m.id}>
-          {m.label ?? m.id}
-          {m.id === catalog.defaultModel ? t("newsession.default_suffix") : ""}
-          {catalog.customIds.includes(m.id) ? t("newsession.own_suffix") : ""}
-        </option>
-      ))}
-    </select>
-  );
-}
+import type { LoopInfo, LoopSpec } from "@ancientvoid/contracts";
+import type { LoopPickerApi } from "../application/ports.ts";
+import { defaultLoopSpec, isOnboarding, onboardProjectDefaults, onboardSelectDefaults, type OnboardDraft } from "../domain/loop-form.ts";
+import { ModelSelect } from "./ModelSelect.tsx";
+import { OnboardFields } from "./OnboardFields.tsx";
+import { TargetField } from "./TargetField.tsx";
 
 /**
  * EPIC-P19: Auswahl „Loop / Dark Factory“ im Start-Formular. Die Liste und alle Felder kommen vom Hub
@@ -163,7 +25,7 @@ export function LoopPicker({
   project = "",
   modelChoice = () => true,
 }: {
-  api: Pick<typeof hubApi, "loops" | "adapterModels" | "loopTargets">;
+  api: LoopPickerApi;
   value: LoopSpec | null;
   confirmed: boolean;
   /**
@@ -330,37 +192,7 @@ export function LoopPicker({
             );
           })}
           {caps.onboarding && isOnboarding(chosen ?? null, value) && (
-            <fieldset class="loop-onboard">
-              <legend>{caps.onboarding.label}</legend>
-              {caps.onboarding.fields.map((f) => (
-                <label key={f.key}>
-                  {f.label}
-                  {f.required ? " *" : ""}
-                  {f.kind === "select" ? (
-                    <select aria-label={f.label} value={onboard.values[f.key] ?? f.choices?.[0]?.value ?? ""} onChange={(e) => onOnboard({ ...onboard, values: { ...onboard.values, [f.key]: (e.target as HTMLSelectElement).value } })}>
-                      {f.choices?.map((c) => (
-                        <option key={c.value} value={c.value}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input type="text" aria-label={f.label} placeholder={f.placeholder ?? ""} value={onboard.values[f.key] ?? ""} onInput={(e) => onOnboard({ ...onboard, values: { ...onboard.values, [f.key]: (e.target as HTMLInputElement).value } })} autocapitalize="off" autocorrect="off" spellcheck={false} />
-                  )}
-                </label>
-              ))}
-              {caps.onboarding.secret && (
-                <>
-                  <label>
-                    {caps.onboarding.secret.label} *
-                    <input type="password" aria-label={caps.onboarding.secret.label} autocomplete="off" value={onboard.secret} onInput={(e) => onOnboard({ ...onboard, secret: (e.target as HTMLInputElement).value })} />
-                  </label>
-                  {caps.onboarding.secret.hint && <div class="dim">{caps.onboarding.secret.hint}</div>}
-                </>
-              )}
-              {caps.onboarding.notes?.map((n) => <div class="dim">{n}</div>)}
-              <div class="dim">{t("loops.setup_on_start")} {caps.onboarding.secret ? "Das Token wird nicht gespeichert." : ""}</div>
-            </fieldset>
+            <OnboardFields onboarding={caps.onboarding} onboard={onboard} onOnboard={onOnboard} />
           )}
           {risky && (
             <label >

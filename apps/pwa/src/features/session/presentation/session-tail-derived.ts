@@ -20,7 +20,7 @@ import {
 } from "../run-stats.ts";
 import { backgroundActivities } from "../domain/background-activities.ts";
 import { currentProviderFailure } from "../domain/handover.ts";
-import { deriveLoopView } from "../loops-facade.ts";
+import { sessionLoops } from "../frame.ts";
 import { lastAssistantQuestion } from "../QuickConfirm.tsx";
 import { workspaceKindOf } from "../application/workspace-kind.ts";
 import type { SessionTailModel } from "../application/session-tail-model.ts";
@@ -64,7 +64,7 @@ function deriveSessionTailView(m: SessionTailModel) {
     }
   }
   const isLoop = session.adapter.startsWith("loop:");
-  const loopView = isLoop ? deriveLoopView(events) : null;
+  const loopView = isLoop ? sessionLoops().deriveLoopView(events) : null;
   let workspaceSeq = 0;
   for (const e of events) {
     const kind = (e.payload as { kind?: unknown }).kind;

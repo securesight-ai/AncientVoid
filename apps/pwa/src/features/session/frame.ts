@@ -2,7 +2,8 @@
  * P101 T101.11 — von app/ injizierte Fenster-/Shell-Callbacks.
  * Features importieren nicht aus app/; app verdrahtet einmal beim Start.
  */
-import type { ComponentChildren } from "preact";
+import type { NormalizedEvent } from "@ancientvoid/contracts";
+import type { ComponentChildren, FunctionComponent } from "preact";
 import { createContext } from "preact";
 import { useContext, useEffect, useState } from "preact/hooks";
 import type { AdapterInfo, AdapterUsage, ApprovalRequest, FleetHost, HubApi, SessionRecord } from "../../shared/api.ts";
@@ -95,6 +96,29 @@ export type SessionSearchKit = {
 };
 
 /** T112.94: Git-Graph ohne Feature→git-graph-Import. */
+/** Der Ausschnitt der Loop-Sicht, den die Session selbst liest (Rest bleibt beim Loop-Feature). */
+interface SessionLoopView {
+  readonly mode: string | null;
+  readonly line: string | null;
+}
+
+export type SessionLoopsKit = {
+  deriveLoopView: (events: readonly NormalizedEvent[]) => SessionLoopView;
+  loopPaused: (view: SessionLoopView, sessionStatus?: string) => boolean;
+  LoopBadge: FunctionComponent<{ adapter: string; view: SessionLoopView; parked?: boolean }>;
+  LoopPanel: FunctionComponent<{
+    sessionId: string;
+    adapter: string;
+    view: SessionLoopView;
+    sessionStatus?: string;
+    disabled: boolean;
+    api: unknown;
+    onError: (message: string) => void;
+    factory?: { role: string; partner: string } | null;
+    hostId?: string | null;
+  }>;
+};
+
 export type SessionGitGraphKit = {
   GitGraphPane: (props: {
     target: string;
@@ -152,6 +176,7 @@ export type SessionFrame = {
   forge: SessionForgeKit;
   search: SessionSearchKit;
   gitGraph: SessionGitGraphKit;
+  loops: SessionLoopsKit;
   /** T112.83: Freigaben ohne Feature→approvals-Import. */
   approvals: SessionApprovalsKit;
 };
@@ -254,6 +279,9 @@ export function sessionCode(): SessionCodeKit {
 
 export function sessionSearch(): SessionSearchKit {
   return requireFrame().search;
+}
+export function sessionLoops(): SessionLoopsKit {
+  return requireFrame().loops;
 }
 export function sessionGitGraph(): SessionGitGraphKit {
   return requireFrame().gitGraph;

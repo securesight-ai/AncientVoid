@@ -12,7 +12,7 @@ import { fetchHeld } from "./session/secret-hold.ts";
 import { getToken, setToken } from "./session/token.ts";
 import type { KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, KnowledgeSourceInputRaw, KnowledgeSourceView } from "@ancientvoid/contracts";
 import type { PentestJobDetail, PentestScanJob, PentestSettingsResponse, PentestStatus, PentestTargetsResponse, ScanProfile, ScanTargetEntry, ScanTool, ScanToolDecl } from "@ancientvoid/contracts";
-import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, GraphDiagnosis, GraphReport, ProjectTrust, FileRange, TreeListing, LoopInfo, LoopOnboardResult, LoopSpec, LoopTarget, ReleaseNotesDetail, ReleaseNotesListReport, DesignPlan, MockupSetSummary, MockupWorktree, SttStreamTicket, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
+import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, GraphDiagnosis, GraphReport, ProjectTrust, FileRange, TreeListing, LoopSpec, ReleaseNotesDetail, ReleaseNotesListReport, DesignPlan, MockupSetSummary, MockupWorktree, SttStreamTicket, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
 import type { ComponentSearchResult } from "@ancientvoid/contracts";
 import type { EntireCheckpoint, EntireResult, EntireTimeline, EntireTrails, FabricProjectSummary, FabricProjectView, VcsSurfacesReport } from "@ancientvoid/contracts";
 import type { TtsSettingsPatch, TtsSettingsView, TtsStatusResponse } from "@ancientvoid/contracts";
@@ -575,7 +575,7 @@ export interface AdapterInfo {
   enhance?: boolean;
 }
 
-export interface ModelOption {
+interface ModelOption {
   id: string;
   label?: string;
 }
@@ -878,21 +878,6 @@ inferenceAsk: (text: string) => api<InferenceAskResult>(P("/api/inference/ask"),
     return api<StatisticsReport>(P(`/api/statistics${qs ? `?${qs}` : ""}`));
   },
 adapters: () => api<AdapterInfo[]>(P("/api/adapters")),
-/** EPIC-P19: Loops / Dark Factories und ob sie startbar sind. */
-  loops: () => api<LoopInfo[]>(P("/api/loops")),
-/** ADR-0142: die Ziele eines Loops im Projekt (Epics mit Aufgaben, Bugs, ADRs, PRD) — für die Liste mit Suche. */
-  loopTargets: (id: string, project: string) => api<LoopTarget[]>(P(`/api/loops/${encodeURIComponent(id)}/targets?project=${encodeURIComponent(project)}`)),
-/** EPIC-P19: ein Repo für einen Loop einrichten. Das Geheimnis geht nur in diesen einen Aufruf; abgelehnt = `ok: false` mit Grund. */
-  onboardLoop: async (id: string, body: { options: Record<string, string>; secret?: string }): Promise<LoopOnboardResult> => {
-    const res = await fetch(P(`/api/loops/${encodeURIComponent(id)}/onboard`), {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${getToken()}` },
-      body: JSON.stringify(body),
-    });
-    const out = (await res.json().catch(() => null)) as { ok?: unknown; error?: string } | null;
-    if (out && typeof out.ok === "boolean") return out as LoopOnboardResult;
-    return { ok: false, detail: out?.error ?? `${res.status} ${res.statusText}` };
-  },
 /** T7.10: a file into the hub — raw bytes, name in a header. */
   uploadAttachment: async (file: File): Promise<AttachmentRecord> => {
     const res = await fetch(P("/api/attachments"), {
@@ -1164,14 +1149,6 @@ createSession: (body: {
       method: "POST",
       body: JSON.stringify(body),
     }),
-/** T26.6: feste Allowlist (end_run, resume, set_mode); Betriebsart `a` braucht `confirm`. */
-  factoryCommand: async (id: string, body: { command: "end_run" | "resume" | "set_mode"; modus?: "a" | "b"; provider?: "anthropic" | "zai"; confirm?: boolean }): Promise<{ ok: boolean; detail?: string }> => {
-    try {
-      return await api<{ ok: boolean; detail?: string }>(P(`/api/factory/${id}/command`), { method: "POST", body: JSON.stringify(body) });
-    } catch (err) {
-      return { ok: false, detail: err instanceof Error ? err.message : "Befehl fehlgeschlagen" };
-    }
-  },
 /** EPIC-P29 T29.6: Workspace-Status (K7-Projektion), Logs, menschlicher Retry, Preview-Ticket. */
   workspaceStatus: (id: string) => api<WorkspaceStatus>(P(`/api/sessions/${id}/workspace`)),
 workspaceServiceLogs: (id: string, serviceId: string) =>

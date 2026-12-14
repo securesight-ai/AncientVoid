@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LoopInfo, LoopCapabilities, LoopOnboarding } from "@ancientvoid/contracts";
-import { applyLoopSpec, defaultLoopSpec, loopBlocker, onboardProjectDefaults, onboardSelectDefaults } from "../../../src/features/loops/loop-form.ts";
-import { filterTargets } from "../../../src/features/loops/LoopPicker.tsx";
+import { applyLoopSpec, defaultLoopSpec, loopBlocker, onboardProjectDefaults, onboardSelectDefaults } from "../../../src/features/loops/domain/loop-form.ts";
+import { filterTargets } from "../../../src/features/loops/domain/targets.ts";
 
 describe("applyLoopSpec (BUG-0337)", () => {
   it("eine späte Options-Patch-Funktion behält die neuere Betriebsart", () => {

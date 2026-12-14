@@ -10,7 +10,7 @@ import { StatusNote } from "../StatusNote.tsx";
 import { WorkplaceBadge } from "../WorkplaceBadge.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 
-import { LoopBadge, loopPaused } from "../loops-facade.ts";
+import { sessionLoops } from "../frame.ts";
 import { fitSessionMenu } from "../application/fit-session-menu.ts";
 import { LiveStatus } from "./LiveStatus.tsx";
 import { SessionTitleControl } from "./SessionTitleControl.tsx";
@@ -18,6 +18,7 @@ import { SessionTabButtons } from "./SessionTabButtons.tsx";
 import { useViewModel } from "./use-view-model.ts";
 
 export function SessionTopbar(props: { pc: { open: boolean } }) {
+  const { LoopBadge, loopPaused } = sessionLoops();
   const v = useViewModel();
   const {
     session, onNavigate, tile, mainSync, setMainSync, mainSyncBusy, setMainSyncBusy,

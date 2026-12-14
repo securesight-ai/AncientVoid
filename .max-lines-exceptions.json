@@ -76,14 +76,6 @@
     "lines": 1011
   },
   {
-    "path": "apps/pwa/src/features/loops/LoopPanel.tsx",
-    "lines": 418
-  },
-  {
-    "path": "apps/pwa/src/features/loops/LoopPicker.tsx",
-    "lines": 384
-  },
-  {
     "path": "apps/pwa/src/features/session/DiffPane.tsx",
     "lines": 305
   },
@@ -117,7 +109,7 @@
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1294
+    "lines": 1271
   },
   {
     "path": "packages/adapters/acp/src/index.ts",
