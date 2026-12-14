@@ -23,6 +23,7 @@ export {
 export { copyIntoShelf } from "../../shared/clipboard-copy.ts";
 export { takeHandOver } from "../../shared/media.ts";
 export {
+  addSource,
   sourcesBlock,
   sourcesOf,
   consumeSources,

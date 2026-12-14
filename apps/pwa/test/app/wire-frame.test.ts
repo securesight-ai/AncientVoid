@@ -7,6 +7,9 @@ import { openWorkspaceContent as openCodeContent } from "../../src/features/code
 import { createDiscoveryFeature } from "../../src/features/discovery/index.ts";
 import { discoveryApi, discoveryCopy } from "../../src/features/discovery/application/frame.ts";
 import type { DiscoveryClient } from "../../src/features/discovery/application/ports.ts";
+import { createForgeFeature } from "../../src/features/forge/index.ts";
+import { forgeApi, forgeShell } from "../../src/features/forge/application/frame.ts";
+import type { ForgeApiPort } from "../../src/features/forge/application/ports.ts";
 
 function fakeApi(): VaultClient {
   return {
@@ -93,5 +96,58 @@ describe("P101 T101.11/T101.15 feature frames", () => {
     createDiscoveryFeature({ api, copy });
     expect(discoveryApi()).toBe(api);
     expect(discoveryCopy()).toBe(copy);
+  });
+
+  it("forge api and shell are injectable", () => {
+    const api: ForgeApiPort = {
+      forHost: () => ({
+        forgeOverview: async () => {
+          throw new Error("unused");
+        },
+        forgeLink: async () => {
+          throw new Error("unused");
+        },
+        forgeUnlink: async () => {
+          throw new Error("unused");
+        },
+        forgeJobs: async () => {
+          throw new Error("unused");
+        },
+        forgeThreads: async () => {
+          throw new Error("unused");
+        },
+        forgeTrace: async () => {
+          throw new Error("unused");
+        },
+        forgeIssues: async () => {
+          throw new Error("unused");
+        },
+        forgeFeedbackPreview: async () => {
+          throw new Error("unused");
+        },
+        forgeFeedbackSend: async () => {
+          throw new Error("unused");
+        },
+        forgeMrPlan: async () => {
+          throw new Error("unused");
+        },
+        forgeMrCreate: async () => {
+          throw new Error("unused");
+        },
+        forgeOperations: async () => {
+          throw new Error("unused");
+        },
+        createSession: async () => {
+          throw new Error("unused");
+        },
+      }),
+    };
+    const shell = {
+      sessionHash: () => "#/forge",
+      addSource: () => undefined,
+    };
+    createForgeFeature({ api, shell });
+    expect(forgeApi()).toBe(api);
+    expect(forgeShell()).toBe(shell);
   });
 });

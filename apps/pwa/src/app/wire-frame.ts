@@ -57,6 +57,7 @@ import { loadTail } from "../features/session/tail-cache.ts";
 import { runProgress } from "../features/session/run-progress.ts";
 import { wireAttachmentsFeature } from "./wire-attachments.ts";
 import { wireDiscoveryFeature } from "./wire-discovery.ts";
+import { wireForgeFeature } from "./wire-forge.ts";
 import { createClipboardFeature } from "../features/clipboard/index.ts";
 import type {
   ClipboardCopyPort,
@@ -213,6 +214,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
   });
 
   const code = wireCodeFeature({ openContent });
+  const forge = wireForgeFeature();
 
   wireSessionFrame({
     openContent,
@@ -241,6 +243,9 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     },
     code: {
       CodePane: (props) => h(code.CodePane, props),
+    },
+    forge: {
+      ForgePanel: (props) => h(forge.ForgePanel, props),
     },
     ...hub,
   });

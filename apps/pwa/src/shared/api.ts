@@ -389,19 +389,19 @@ export interface CreateReviewNoteBody {
 }
 
 
-/** EPIC-P37 / ADR-0056: Forge (GitLab) — PWA-Kopien der Contract-Typen. */
+/** EPIC-P37 / ADR-0056: Forge (GitLab) — lokal für Hub-Antworttypen (PWA-Forge-Feature hat eigene Ports). */
 type ForgePipelineStatus = string;
 interface ForgeMrRef { host: string; projectId: number; projectPath?: string; mrIid: number }
-export interface ForgePipelineSummary { id: number; iid: number | null; status: ForgePipelineStatus; sha: string | null; ref: string; webUrl: string; createdAt: string | null }
-export interface ForgeJobSummary { id: number; name: string; status: ForgePipelineStatus; stage: string; kind: "job" | "bridge"; downstreamPipelineId: number | null; allowFailure: boolean; webUrl: string }
+interface ForgePipelineSummary { id: number; iid: number | null; status: ForgePipelineStatus; sha: string | null; ref: string; webUrl: string; createdAt: string | null }
+interface ForgeJobSummary { id: number; name: string; status: ForgePipelineStatus; stage: string; kind: "job" | "bridge"; downstreamPipelineId: number | null; allowFailure: boolean; webUrl: string }
 interface ForgeThreadNote { author: string; body: string; system: boolean; createdAt: string | null }
-export interface ForgeThread { id: string; resolved: boolean; notes: ForgeThreadNote[] }
-export interface ForgeMrSummary { ref: ForgeMrRef; title: string; state: string; draft: boolean; sourceBranch: string; targetBranch: string; sha: string | null; webUrl: string; author: string; updatedAt: string | null }
-export interface ForgeIssueSummary { host: string; projectId: number; iid: number; title: string; description: string; state: string; author: string; webUrl: string; labels: string[] }
+interface ForgeThread { id: string; resolved: boolean; notes: ForgeThreadNote[] }
+interface ForgeMrSummary { ref: ForgeMrRef; title: string; state: string; draft: boolean; sourceBranch: string; targetBranch: string; sha: string | null; webUrl: string; author: string; updatedAt: string | null }
+interface ForgeIssueSummary { host: string; projectId: number; iid: number; title: string; description: string; state: string; author: string; webUrl: string; labels: string[] }
 interface ForgeLink { sessionId: string; mr: ForgeMrRef; lastSha: string | null; lastFetchedAt: string | null; createdAt: string }
-export interface ForgeOperation { id: string; kind: "feedback_send" | "draft_mr"; state: "pending" | "done" | "failed" | "uncertain"; sha: string | null; pipelineId: number | null; jobId: number | null; detail: string | null; createdAt: string; updatedAt: string }
-export interface ForgeTraceView { jobId: number; pipelineId: number | null; sha: string | null; fetchedAt: string; sizeBytes: number; truncated: boolean; preview: string }
-export interface ForgeOverview {
+interface ForgeOperation { id: string; kind: "feedback_send" | "draft_mr"; state: "pending" | "done" | "failed" | "uncertain"; sha: string | null; pipelineId: number | null; jobId: number | null; detail: string | null; createdAt: string; updatedAt: string }
+interface ForgeTraceView { jobId: number; pipelineId: number | null; sha: string | null; fetchedAt: string; sizeBytes: number; truncated: boolean; preview: string }
+interface ForgeOverview {
   link: ForgeLink | null;
   sessionBranch: string | null;
   sessionHead: string | null;
@@ -413,7 +413,7 @@ export interface ForgeOverview {
   shaDrift: boolean;
   journalSkippedLines: number;
 }
-export interface DraftMrPlan { branch: string; commitsAhead: Array<{ sha: string; subject: string }>; pushNeeded: boolean; host: string; projectId: number | null; projectPath: string; targetBranch: string; suggestedTitle: string; sessionTitle: string | null }
+interface DraftMrPlan { branch: string; commitsAhead: Array<{ sha: string; subject: string }>; pushNeeded: boolean; host: string; projectId: number | null; projectPath: string; targetBranch: string; suggestedTitle: string; sessionTitle: string | null }
 interface DraftMrResult { ok: boolean; webUrl: string | null; detail: string | null; state: "pending" | "done" | "failed" | "uncertain" }
 
 /** ADR-0017 — one host in the fleet overview. */
