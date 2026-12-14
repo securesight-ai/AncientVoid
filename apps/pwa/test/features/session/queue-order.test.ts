@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { queueOrder } from "../../../src/features/session/QueueList.tsx";
+import { queueOrder } from "../../../src/features/session/domain/pending-own.ts";
 import type { QueuedPrompt } from "../../../src/shared/api.ts";
 
 const item = (id: string, text: string, position?: number): QueuedPrompt => ({

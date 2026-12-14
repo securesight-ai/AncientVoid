@@ -3,10 +3,10 @@ import { fmtDateTime, fmtTime, fmtNumber } from "../../shared/i18n/format.ts";
 import { useMemo, useState } from "preact/hooks";
 import { useSessionApi } from "./use-session-api.ts";
 import { type SessionDiffResult, type SessionDiffFile, type DiffCommit, type DiffHunk } from "../../shared/api.ts";
-import { isOneSided, mapHunkLines, oversizeNote, pairHunkLines, type MappedDiffLine } from "./diff-lines.ts";
+import { isOneSided, mapHunkLines, pairHunkLines, type MappedDiffLine } from "./domain/diff-lines.ts";
+import { oversizeNote } from "./presentation/oversize-note.ts";
 import { wordDiff, wordMarksFor, type WordSeg } from "./domain/word-diff.ts";
 import { Button, EmptyState } from "../../shared/ui/index.ts";
-
 /** EPIC-P36: Zeilen-Anker für Review-Notizen. DiffPane bleibt Renderer —
  * Auswahlzustand und Notizlogik liegen in DiffReview.tsx. */
 export interface LinePick {

@@ -3,7 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { QueuedPrompt } from "../../shared/api.ts";
 import type { SessionAwareApi } from "./application/ports.ts";
 import { Button } from "../../shared/ui/index.ts";
-import { pendingOwnRows } from "./pending-own.ts";
+import { pendingOwnRows } from "./domain/pending-own.ts";
 
 /**
  * BUG-0280: Die eigene Vorgemerke steht als eigene Zeile mit Status im Chat —

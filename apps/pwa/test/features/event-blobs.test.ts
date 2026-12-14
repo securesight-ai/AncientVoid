@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchEventBlob } from "../../src/features/session/event-blobs.ts";
+import { fetchEventBlob } from "../../src/features/session/application/event-blobs.ts";
 import type { HubApi } from "../../src/shared/api.ts";
 import type { NormalizedEvent } from "../../src/shared/ws.ts";
 import { createSessionHttpClient } from "../../src/features/session/infrastructure/api.ts";

@@ -2,7 +2,7 @@
  * Die Karte nannte bisher nur Name und Pfad — wofür der Eintrag gut ist, stand
  * nirgends. Werte bleiben weiter draußen (ADR-0137), die Art des Zugangs war
  * schon immer im Ereignis und wird hier sichtbar. */
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import type { AccessKind } from "@ancientvoid/contracts";
 
 /** Der Zweck in einem Wort — die Tür, die dieser Schlüssel öffnet; ohne

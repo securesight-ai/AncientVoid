@@ -5,7 +5,7 @@ import { loadTail, saveTail } from "./infrastructure/tail-cache.ts";
 import type { TailCache } from "./application/ports.ts";
 import type { Page } from "../../app/Dock.tsx";
 import type { CodeTarget } from "../../app/route.ts";
-import type { FilterPreset } from "./event-filter.ts";
+import type { FilterPreset } from "./domain/event-filter.ts";
 import { sessionRefFor } from "./domain/tool-image.ts";
 import type { SessionTab } from "./domain/session-tab.ts";
 import type { TileContext } from "./application/tile-context.ts";

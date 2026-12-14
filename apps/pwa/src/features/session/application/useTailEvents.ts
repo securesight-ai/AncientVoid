@@ -16,12 +16,8 @@ import {
 import { useChatEvents } from "./event-blobs.ts";
 import { showActorSuffix } from "../domain/actor-display.ts";
 import { turnsOf } from "../domain/turns.ts";
-import {
-  type FilterPreset,
-  FILTERS,
-  loadFilter,
-  toolIdOf,
-} from "../event-filter.ts";
+import { type FilterPreset, FILTERS, toolIdOf } from "../domain/event-filter.ts";
+import { loadFilter } from "../event-filter.ts";
 import type { LiveText } from "../domain/live-frames.ts";
 import {
   leseVerlauf,

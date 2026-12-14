@@ -1,11 +1,4 @@
 /** Geräte-lokaler Filter (localStorage) — Domäne in `domain/event-filter.ts`. */
-export {
-  FILTERS,
-  isEmptyThinking,
-  showInChat,
-  toolIdOf,
-  type FilterPreset,
-} from "./domain/event-filter.ts";
 import type { FilterPreset } from "./domain/event-filter.ts";
 
 /** Filter state is device-local (PRD §6.4, AC-P1-4) — never a server

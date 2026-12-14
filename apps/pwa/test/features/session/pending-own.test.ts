@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { QueuedPrompt } from "../../../src/shared/api.ts";
-import { pendingOwnRows } from "../../../src/features/session/pending-own.ts";
+import { pendingOwnRows } from "../../../src/features/session/domain/pending-own.ts";
 
 // BUG-0280: Eine vorgemerkte eigene Eingabe soll im Chat als eigene Zeile mit
 // Status sichtbar sein — mit vollem Text, in der Reihenfolge des Hubs.

@@ -11,8 +11,9 @@ import { openWorkspaceContent } from "../frame.ts";
 import { fileHash } from "../frame.ts";
 
 import { ChatTurns, itemFirstSeq, itemLastSeq } from "../ChatTurns.tsx";
-import { turnsClosedBetween, turnStatsText } from "../run-stats.ts";
-import { toolIdOf } from "../event-filter.ts";
+import { turnsClosedBetween } from "../domain/run-stats.ts";
+import { turnStatsText } from "./run-stats-text.ts";
+import { toolIdOf } from "../domain/event-filter.ts";
 import { EventRow } from "../EventRow.tsx";
 import { useViewModel } from "./use-view-model.ts";
 

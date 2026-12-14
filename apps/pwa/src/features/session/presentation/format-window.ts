@@ -1,8 +1,4 @@
-/**
- * i18n-Fenstertext bleibt hier; reine USD-Formatierung in `domain/format-usage.ts`.
- */
-export { formatUsd } from "./domain/format-usage.ts";
-import { fmtTime } from "../../shared/i18n/format.ts";
+import { fmtTime } from "../../../shared/i18n/format.ts";
 
 /** Known window ids get a German label; anything else shows its raw id. */
 const WINDOW_LABELS: Record<string, string> = {

@@ -642,7 +642,7 @@ interface UsageWindow {
   resetsAt: string;
 }
 
-export interface UsageQuota {
+interface UsageQuota {
   windows: UsageWindow[];
   overageAvailable?: boolean;
   overageBlockedReason?: string;

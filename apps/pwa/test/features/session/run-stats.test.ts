@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 // EPIC-P61: Sprache auf Deutsch fixiert — Intl-Format und Katalogtexte der Tests sind de.
 vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "ancientvoid.language" ? "de" : null), setItem: () => {}, removeItem: () => {} });
-import { contextLevel, sessionContext, turnTokenStats, tokenParts, compactTokens, turnStatsText } from "../../../src/features/session/run-stats.ts";
+import { contextLevel, sessionContext, turnTokenStats } from "../../../src/features/session/domain/run-stats.ts";
+import { tokenParts, compactTokens, turnStatsText } from "../../../src/features/session/presentation/run-stats-text.ts";
 import type { NormalizedEvent } from "../../../src/shared/ws.ts";
 
 function ev(type: string, payload: Record<string, unknown>, extra: Partial<NormalizedEvent> = {}): NormalizedEvent {
