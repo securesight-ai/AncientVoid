@@ -68,10 +68,6 @@
     "lines": 463
   },
   {
-    "path": "apps/pwa/src/features/browser/BrowserLayer.tsx",
-    "lines": 306
-  },
-  {
     "path": "apps/pwa/src/features/commands/CommandBar.tsx",
     "lines": 354
   },
@@ -169,7 +165,7 @@
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1454
+    "lines": 1437
   },
   {
     "path": "packages/adapters/acp/src/index.ts",

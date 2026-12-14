@@ -174,7 +174,7 @@ describe("EPIC-P63 css-tokens-Ratchet (AC-P63-1)", () => {
       "nyx-", // nyx/Nyx.tsx (Sprite-Zustände)
       "md-", // shared/markdown.ts (gerendertes Markdown)
       "json-", "nb-", // files/RenderedViews.tsx
-      "log-", "run-", // browser/BrowserLayer.tsx (Log-/Testzustände)
+      "log-", "run-", // browser/presentation/BrowserPanel.tsx (Log-/Testzustände)
       "epic-", // files/FilesSidebar.tsx (Epic-Statuspunkte)
       "state-", // discovery/Discovery.tsx
       "section-", // overview/Dashboard.tsx

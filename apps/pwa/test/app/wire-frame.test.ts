@@ -10,6 +10,9 @@ import type { DiscoveryClient } from "../../src/features/discovery/application/p
 import { createForgeFeature } from "../../src/features/forge/index.ts";
 import { forgeApi, forgeShell } from "../../src/features/forge/application/frame.ts";
 import type { ForgeApiPort } from "../../src/features/forge/application/ports.ts";
+import { createBrowserFeature } from "../../src/features/browser/index.ts";
+import { browserApi, openPopout as openBrowserPopout } from "../../src/features/browser/application/frame.ts";
+import type { BrowserClient } from "../../src/features/browser/application/ports.ts";
 
 function fakeApi(): VaultClient {
   return {
@@ -149,5 +152,32 @@ describe("P101 T101.11/T101.15 feature frames", () => {
     createForgeFeature({ api, shell });
     expect(forgeApi()).toBe(api);
     expect(forgeShell()).toBe(shell);
+  });
+
+  it("browser api and popout are injectable", async () => {
+    const api = {
+      browserStatus: async () => {
+        throw new Error("unused");
+      },
+    } as unknown as BrowserClient;
+    const seen: unknown[] = [];
+    createBrowserFeature({
+      api,
+      shell: {
+        browserHash: () => "#",
+        onLayerOpen: () => () => undefined,
+        addSource: () => undefined,
+      },
+      openContent: () => true,
+      openPopout: async (target) => {
+        seen.push(target);
+        return "opened";
+      },
+      getHubStatus: () => ({ sessions: [] }),
+      subscribeHubStatus: () => () => undefined,
+    });
+    expect(browserApi()).toBe(api);
+    await expect(openBrowserPopout({ kind: "browser", sessionId: "s1" })).resolves.toBe("opened");
+    expect(seen).toEqual([{ kind: "browser", sessionId: "s1" }]);
   });
 });

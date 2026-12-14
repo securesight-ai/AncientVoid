@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseTestCase, toViewportPoint } from "../../../src/features/browser/browser-model.ts";
+import { parseTestCase, toViewportPoint } from "../../../src/features/browser/domain/model.ts";
 
 describe("browser-model (ADR-0059)", () => {
   it("rechnet Klicks auf das skaliertes Standbild in Viewport-Koordinaten um", () => {

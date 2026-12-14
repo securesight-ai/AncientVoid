@@ -4,7 +4,7 @@ import { setHere } from "../../shared/command-context.ts";
 import { CommandBar } from "../../features/commands/CommandBar.tsx";
 import type { TileRef } from "./tiles.ts";
 import { ToolPane } from "../shell/ToolPane.tsx";
-import { BrowserPanel } from "../../features/browser/BrowserLayer.tsx";
+import { BrowserPanel } from "../../features/browser/presentation/BrowserPanel.tsx";
 import { DevicePanel } from "../../features/devices/DeviceLayer.tsx";
 import { FileViewer } from "../../features/files/FileViewer.tsx";
 import { HistoricalBlobView } from "../../features/files/HistoricalBlobView.tsx";
