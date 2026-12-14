@@ -6,8 +6,8 @@ import {
   openLayer,
   type TabIconName,
 } from "../session-deps.ts";
-import { sessionHash } from "../frame.ts";
-import { openWorkspaceContent } from "../frame.ts";
+import { sessionHash } from "../application/frame.ts";
+import { openWorkspaceContent } from "../application/frame.ts";
 
 import { useViewModel } from "./use-view-model.ts";
 

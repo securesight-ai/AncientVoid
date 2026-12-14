@@ -1,6 +1,6 @@
-import type { NormalizedEvent } from "../../shared/ws.ts";
+import type { NormalizedEvent } from "../session-deps.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { SessionClient } from "./application/ports.ts";
+import type { SessionClient } from "./ports.ts";
 
 export function lastUserPrompt(
   events: readonly NormalizedEvent[],

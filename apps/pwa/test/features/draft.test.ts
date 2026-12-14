@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reconcile } from "../../src/features/session/draft.ts";
+import { reconcile } from "../../src/features/session/application/draft.ts";
 
 const server = (text: string, revision: number) => ({ sessionId: "s", text, attachmentIds: [], revision, updatedAt: "x", device: "pc" });
 

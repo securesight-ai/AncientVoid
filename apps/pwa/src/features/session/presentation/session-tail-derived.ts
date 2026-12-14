@@ -12,7 +12,7 @@ import { turnTokenStats, sessionContext } from "../domain/run-stats.ts";
 import { contextText } from "./run-stats-text.ts";
 import { backgroundActivities } from "../domain/background-activities.ts";
 import { currentProviderFailure } from "../domain/handover.ts";
-import { sessionLoops } from "../frame.ts";
+import { sessionLoops } from "../application/frame.ts";
 import { lastAssistantQuestion } from "../QuickConfirm.tsx";
 import { workspaceKindOf } from "../application/workspace-kind.ts";
 import type { SessionTailModel } from "../application/session-tail-model.ts";

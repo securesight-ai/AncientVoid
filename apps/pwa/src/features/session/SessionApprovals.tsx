@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { ApprovalRequest, HubApi } from "../../shared/api.ts";
-import { sessionApprovals } from "./frame.ts";
+import { sessionApprovals } from "./application/frame.ts";
 
 /**
  * T7.2: what this session waits for — a tool the provider wants to run, a

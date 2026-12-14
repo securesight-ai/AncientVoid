@@ -1,4 +1,4 @@
-import { sessionHash, openWorkspaceContent } from "../frame.ts";
+import { sessionHash, openWorkspaceContent, sessionDevice } from "./frame.ts";
 import {
   registerShortcut,
   remoteHost,
@@ -9,7 +9,6 @@ import { useEffect, useState } from "preact/hooks";
 
 import { subscribeCodeSearch } from "./code-search-request.ts";
 import type { SessionTab } from "../domain/session-tab.ts";
-import { loadFilter } from "../event-filter.ts";
 import { type FilterPreset } from "../domain/event-filter.ts";
 import { SHORT_VIEWPORT_PX, READING_TABS } from "./tail-constants.ts";
 import type { TileContext } from "./tile-context.ts";
@@ -53,10 +52,7 @@ export function useSessionPanes(opts: {
   const [runOpen, setRunOpen] = useState(false);
   const [controlsHidden, setControlsHidden] = useState(() => {
     if (tile) return tile.compact;
-    const stored = localStorage.getItem("ancientvoid.controlsHidden");
-    return stored === null
-      ? window.innerHeight < SHORT_VIEWPORT_PX
-      : stored === "1";
+    return sessionDevice().loadControlsHidden() ?? window.innerHeight < SHORT_VIEWPORT_PX;
   });
   const compactTile = tile?.compact;
   useEffect(() => {
@@ -77,7 +73,7 @@ export function useSessionPanes(opts: {
               ? "forge"
               : initialFile
                 ? "datei"
-                : loadFilter() === "lesen"
+                : sessionDevice().loadFilter() === "lesen"
                   ? "chat"
                   : "verlauf"),
   );
@@ -129,19 +125,17 @@ export function useSessionPanes(opts: {
   useEffect(() => {
     const jump = () => {
       try {
-        const pending = JSON.parse(
-          sessionStorage.getItem("ancientvoid.source-view") ?? "null",
-        ) as { hash?: string; view?: string } | null;
+        const pending = sessionDevice().readSourceView();
         if (
           pending?.hash !== sessionHash(sessionId, remoteHost(hostId)) ||
           pending.view !== "forge"
         )
           return;
         if (tile && !activeRef.current) return;
-        sessionStorage.removeItem("ancientvoid.source-view");
+        sessionDevice().clearSourceView();
         selectTab("forge");
       } catch {
-        sessionStorage.removeItem("ancientvoid.source-view");
+        sessionDevice().clearSourceView();
       }
     };
     jump();
@@ -158,9 +152,7 @@ export function useSessionPanes(opts: {
 
   useEffect(() => {
     const check = () => {
-      const pending = JSON.parse(
-        sessionStorage.getItem("ancientvoid.pendingCodeSearch") ?? "null",
-      ) as { sessionId?: string } | null;
+      const pending = sessionDevice().readPendingCodeSearch();
       if (pending?.sessionId === sessionId && (!tile || activeRef.current))
         selectTab("code");
     };
@@ -204,8 +196,7 @@ export function useSessionPanes(opts: {
       return;
     }
     setControlsHidden((hidden) => {
-      if (!tile)
-        localStorage.setItem("ancientvoid.controlsHidden", hidden ? "0" : "1");
+      if (!tile) sessionDevice().saveControlsHidden(!hidden);
       return !hidden;
     });
   };

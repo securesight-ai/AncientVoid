@@ -16,7 +16,7 @@ import { wireApprovalsFeature } from "./wire-approvals.ts";
 import { wireCodeFeature } from "./wire-code.ts";
 import { wireCommandsFeature } from "./wire-commands.ts";
 import { wireNyxFeature } from "./wire-nyx.ts";
-import { wireSessionFrame } from "../features/session/frame.ts";
+import { wireSessionFrame } from "../features/session/application/frame.ts";
 import type {
   PushDevicePort,
   SoundPort,

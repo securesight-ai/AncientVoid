@@ -1,4 +1,4 @@
-import { sessionFiles, sessionGitGraph, sessionGraph } from "../frame.ts";
+import { sessionFiles, sessionGitGraph, sessionGraph } from "../application/frame.ts";
 import {
   t,
   remoteHost,
@@ -14,8 +14,8 @@ import {
   openFilesPath,
   sessionCode,
   sessionForge, sessionSearch,
-} from "../frame.ts";
-import { sessionHash, fileHash } from "../frame.ts";
+} from "../application/frame.ts";
+import { sessionHash, fileHash } from "../application/frame.ts";
 
 import { Button } from "../../../shared/ui/index.ts";
 import { ChangesHead } from "../ChangesHead.tsx";

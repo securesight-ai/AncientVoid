@@ -1,5 +1,5 @@
 import type { NormalizedEvent } from "../../../shared/ws.ts";
-import { tailWindow } from "../last-prompt.ts";
+import { tailWindow } from "../application/last-prompt.ts";
 
 /**
  * T8.2 (K10): the last events of the last few sessions, on this device —

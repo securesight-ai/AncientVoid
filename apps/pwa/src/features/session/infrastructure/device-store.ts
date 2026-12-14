@@ -1,0 +1,49 @@
+/** T112.102b: Gerätezustand der Session-Fläche (localStorage/sessionStorage) hinter einem Port. */
+import type { LocalDraft, SessionDeviceStore } from "../application/ports.ts";
+import { loadFilter, saveFilter } from "./event-filter.ts";
+import { loadTail, saveTail } from "./tail-cache.ts";
+import { readTailScroll, writeTailScroll } from "./tail-scroll.ts";
+
+const QUEUE_DELIVERY = "ancientvoid.queueDelivery";
+const CONTROLS_HIDDEN = "ancientvoid.controlsHidden";
+const SOURCE_VIEW = "ancientvoid.source-view";
+const PENDING_CODE_SEARCH = "ancientvoid.pendingCodeSearch";
+
+function readDraft(key: string): LocalDraft | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) ?? "null") as LocalDraft | null;
+    return v && typeof v.text === "string" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export const sessionDeviceStore: SessionDeviceStore = {
+  tailCache: { load: loadTail, save: saveTail },
+  readDraft,
+  writeDraft: (key, d) => {
+    if (!d.text && d.attachmentIds.length === 0 && !d.dirty) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(d));
+  },
+  removeDraft: (key) => localStorage.removeItem(key),
+  loadFilter,
+  saveFilter,
+  readTailScroll,
+  writeTailScroll,
+  loadQueueDelivery: () => (typeof localStorage !== "undefined" && localStorage.getItem(QUEUE_DELIVERY) === "now" ? "now" : "queue"),
+  saveQueueDelivery: (mode) => {
+    try {
+      localStorage.setItem(QUEUE_DELIVERY, mode);
+    } catch {
+      /* privater Modus: die Wahl gilt dann nur für diesen Laden */
+    }
+  },
+  loadControlsHidden: () => {
+    const stored = localStorage.getItem(CONTROLS_HIDDEN);
+    return stored === null ? null : stored === "1";
+  },
+  saveControlsHidden: (hidden) => localStorage.setItem(CONTROLS_HIDDEN, hidden ? "1" : "0"),
+  readSourceView: () => JSON.parse(sessionStorage.getItem(SOURCE_VIEW) ?? "null") as { hash?: string; view?: string } | null,
+  clearSourceView: () => sessionStorage.removeItem(SOURCE_VIEW),
+  readPendingCodeSearch: () => JSON.parse(sessionStorage.getItem(PENDING_CODE_SEARCH) ?? "null") as { sessionId?: string } | null,
+};

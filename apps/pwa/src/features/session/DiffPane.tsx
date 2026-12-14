@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { fmtDateTime, fmtTime, fmtNumber } from "../../shared/i18n/format.ts";
 import { useMemo, useState } from "preact/hooks";
-import { useSessionApi } from "./use-session-api.ts";
+import { useSessionApi } from "./application/use-session-api.ts";
 import { type SessionDiffResult, type SessionDiffFile, type DiffCommit, type DiffHunk } from "../../shared/api.ts";
 import { isOneSided, mapHunkLines, pairHunkLines, type MappedDiffLine } from "./domain/diff-lines.ts";
 import { oversizeNote } from "./presentation/oversize-note.ts";

@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
 import { sessionHash } from "../../app/route.ts";
-import { useSessionApi } from "./use-session-api.ts";
+import { useSessionApi } from "./application/use-session-api.ts";
 import { projectName } from "../../shared/project-name.ts";
 import { Button, Card } from "../../shared/ui/index.ts";
 import { copyIntoShelf } from "../../shared/clipboard-copy.ts";

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { AttachmentRecord, SessionDraft } from "../../shared/api.ts";
-import type { SessionAwareApi } from "./application/ports.ts";
+import type { AttachmentRecord, SessionDraft } from "../session-deps.ts";
+import { sessionDevice } from "./frame.ts";
+import type { LocalDraft, SessionAwareApi } from "./ports.ts";
 
 /**
  * T8.4 (ADR-0025): the reply field of a session survives navigation,
@@ -11,31 +12,8 @@ import type { SessionAwareApi } from "./application/ports.ts";
  * revision. A stale save comes back as a conflict; the person chooses.
  */
 
-interface LocalDraft {
-  text: string;
-  attachmentIds: string[];
-  /** Hub revision this text is based on. */
-  revision: number;
-  /** Typed here, not yet on the hub. */
-  dirty: boolean;
-}
-
 function draftKey(hostKey: string, sessionId: string): string {
   return `ancientvoid.draft.${hostKey}.${sessionId}`;
-}
-
-function readLocal(key: string): LocalDraft | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(key) ?? "null") as LocalDraft | null;
-    return v && typeof v.text === "string" ? v : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeLocal(key: string, d: LocalDraft): void {
-  if (!d.text && d.attachmentIds.length === 0 && !d.dirty) localStorage.removeItem(key);
-  else localStorage.setItem(key, JSON.stringify(d));
 }
 
 /** What to do when the page opens: pure, so it is testable. */
@@ -79,7 +57,7 @@ export function useDraft(opts: {
 
   // Open: local copy at once (offline, reload), then the hub's.
   useEffect(() => {
-    const local = readLocal(key);
+    const local = sessionDevice().readDraft(key);
     if (local?.text) opts.setText(local.text);
     if (local) revision.current = local.revision;
     let alive = true;
@@ -114,7 +92,7 @@ export function useDraft(opts: {
       if (res.ok) {
         revision.current = res.draft.revision;
         synced.current = res.draft.text;
-        writeLocal(key, { text, attachmentIds, revision: res.draft.revision, dirty: false });
+        sessionDevice().writeDraft(key, { text, attachmentIds, revision: res.draft.revision, dirty: false });
         setState(text ? "saved" : "idle");
       } else {
         setConflict(res.current);
@@ -133,10 +111,10 @@ export function useDraft(opts: {
     if (opts.text === synced.current && attachmentIds.length === 0 && state !== "local") {
       // Back to what the hub has: the local copy must say so too, or an
       // older unsent text comes back after a reload.
-      writeLocal(key, { text: opts.text, attachmentIds, revision: revision.current, dirty: false });
+      sessionDevice().writeDraft(key, { text: opts.text, attachmentIds, revision: revision.current, dirty: false });
       return;
     }
-    writeLocal(key, { text: opts.text, attachmentIds, revision: revision.current, dirty: true });
+    sessionDevice().writeDraft(key, { text: opts.text, attachmentIds, revision: revision.current, dirty: true });
     if (conflict) return;
     const t = setTimeout(() => void push(opts.text, attachmentIds), SAVE_DELAY_MS);
     return () => clearTimeout(t);
@@ -154,7 +132,7 @@ export function useDraft(opts: {
             synced.current = server.text;
             opts.setText(server.text);
             void restoreAttachments(server.attachmentIds);
-            writeLocal(key, { text: server.text, attachmentIds: server.attachmentIds, revision: server.revision, dirty: false });
+            sessionDevice().writeDraft(key, { text: server.text, attachmentIds: server.attachmentIds, revision: server.revision, dirty: false });
           }
         })
         .catch(() => undefined);
@@ -171,7 +149,7 @@ export function useDraft(opts: {
       synced.current = conflict.text;
       opts.setText(conflict.text);
       void restoreAttachments(conflict.attachmentIds);
-      writeLocal(key, { text: conflict.text, attachmentIds: conflict.attachmentIds, revision: conflict.revision, dirty: false });
+      sessionDevice().writeDraft(key, { text: conflict.text, attachmentIds: conflict.attachmentIds, revision: conflict.revision, dirty: false });
       setConflict(null);
     },
     keepMine: () => {
@@ -183,7 +161,7 @@ export function useDraft(opts: {
     /** After a successful send: empty here and on the hub. */
     clear: async () => {
       synced.current = "";
-      localStorage.removeItem(key);
+      sessionDevice().removeDraft(key);
       await api
         .saveDraft(sessionId, "", [], revision.current)
         .then((res) => {

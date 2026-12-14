@@ -3,10 +3,10 @@ import {
   t,
   remoteHost,
 } from "../session-deps.ts";
-import { sessionHash } from "../frame.ts";
+import { sessionHash } from "../application/frame.ts";
 import { HandoverBar } from "../Handover.tsx";
 
-import { Composer } from "../composer-facade.ts";
+import { Composer } from "../application/composer-facade.ts";
 import { SessionConfigure } from "../SessionConfigure.tsx";
 import { QueueList } from "../QueueList.tsx";
 import { QuickConfirm } from "../QuickConfirm.tsx";

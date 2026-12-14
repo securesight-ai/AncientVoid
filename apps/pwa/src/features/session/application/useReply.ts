@@ -14,10 +14,11 @@ import {
 } from "../session-deps.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import { useDraft } from "../draft.ts";
-import { verlaufErweitern } from "../composer-facade.ts";
-import type { SlashCommand } from "../composer-facade.ts";
+import { useDraft } from "./draft.ts";
+import { verlaufErweitern } from "./composer-facade.ts";
+import type { SlashCommand } from "./composer-facade.ts";
 import type { SessionAwareApi } from "./ports.ts";
+import { sessionDevice } from "./frame.ts";
 
 type Api = SessionAwareApi;
 
@@ -52,18 +53,11 @@ export function useReply(opts: {
   // "vormerken (am Zugende)" oder "jetzt lenken". Der Hub kann beides; die Wahl bleibt
   // über Neuladen hinweg erhalten, weil sie eine Gewohnheit des Nutzers ist.
   const [delivery, setDelivery] = useState<"queue" | "now">(() =>
-    typeof localStorage !== "undefined" &&
-    localStorage.getItem("ancientvoid.queueDelivery") === "now"
-      ? "now"
-      : "queue",
+    sessionDevice().loadQueueDelivery(),
   );
   const chooseDelivery = (mode: "queue" | "now") => {
     setDelivery(mode);
-    try {
-      localStorage.setItem("ancientvoid.queueDelivery", mode);
-    } catch {
-      /* privater Modus: die Wahl gilt dann nur für diesen Laden */
-    }
+    sessionDevice().saveQueueDelivery(mode);
   };
   /** T7.5: an observer (clip) cannot stop the harness — only stop watching. */
   const [observerOnly, setObserverOnly] = useState(false);

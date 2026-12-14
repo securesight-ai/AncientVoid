@@ -1,9 +1,8 @@
 import { t } from "../../shared/i18n/index.ts";
 import type { ArtifactRef } from "@ancientvoid/contracts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { sessionAwareApi } from "./session-api.ts";
 import type { SessionAwareApi } from "./application/ports.ts";
-import { sessionAttachments, sessionFiles } from "./frame.ts";
+import { sessionApiFor, sessionAttachments, sessionFiles } from "./application/frame.ts";
 import type { ArtifactsItem } from "./domain/turns.ts";
 import { sessionAttachmentHash } from "../../app/route.ts";
 
@@ -213,7 +212,7 @@ function ArtifactLightbox({ artifact, url, onClose }: { artifact: ArtifactRef; u
 
 /** Die Zeile „Ergebnisse" unter der Antwort. `onOpenFile` öffnet den Datei-Tab der Session (ohne Pfad: nur den Tab). */
 export function ArtifactCards({ item, sessionId, hostId, onOpenFile }: { item: ArtifactsItem; sessionId: string; hostId?: string | null; onOpenFile?: (path?: string) => void }) {
-  const api = sessionAwareApi(hostId);
+  const api = sessionApiFor(hostId);
   const target = `session=${encodeURIComponent(sessionId)}`;
   const [offen, setOffen] = useState<{ artifact: ArtifactRef; url: string } | null>(null);
   const oeffnen = (artifact: ArtifactRef, url: string | null) => {

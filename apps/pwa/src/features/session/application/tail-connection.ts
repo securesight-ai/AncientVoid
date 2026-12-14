@@ -7,10 +7,10 @@ import {
   type NormalizedEvent,
   type TailConnection,
 } from "../session-deps.ts";
-import { getHubStatus, publishHubStatus } from "../frame.ts";
+import { getHubStatus, publishHubStatus } from "./frame.ts";
 import { statusHintFromBatch } from "../domain/status-from-events.ts";
 import { liveZuwachs, type LiveText } from "../domain/live-frames.ts";
-import { tailWindow } from "../last-prompt.ts";
+import { tailWindow } from "./last-prompt.ts";
 import { BACKGROUND_FLUSH_MS, TAIL_ROWS } from "./tail-constants.ts";
 
 export type TailConnectionRefs = {

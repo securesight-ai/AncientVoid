@@ -14,6 +14,11 @@ export {
   type RunEstimate,
   type SessionTokenTotals,
   type MainSyncCheckDto,
+  type SessionDraft,
+  type HubApi,
+  type ApprovalRequest,
+  type AdapterInfo,
+  type FleetHost,
 } from "../../shared/api.ts";
 ;
 export {
@@ -46,7 +51,7 @@ export {
 } from "../../shared/command-context.ts";
 export { getSeen, markSeen, seenKey } from "../../shared/seen.ts";
 export { registerShortcut } from "../../shared/shortcuts/registry.ts";
-export { ApiContext } from "../../shared/api-context.ts";
+export { ApiContext, useApi } from "../../shared/api-context.ts";
 export { openLayer, onLayerOpen } from "../../shared/layers.ts";
 export { projectName, projectTail } from "../../shared/project-name.ts";
 export { StatusDot } from "../../shared/StatusDot.tsx";

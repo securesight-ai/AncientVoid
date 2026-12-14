@@ -12,17 +12,16 @@ import type { RefObject } from "preact";
 import {
   lastUserPrompt,
   useRecoveredPrompt,
-} from "../last-prompt.ts";
+} from "./last-prompt.ts";
 import { useChatEvents } from "./event-blobs.ts";
 import { showActorSuffix } from "../domain/actor-display.ts";
 import { turnsOf } from "../domain/turns.ts";
 import { type FilterPreset, FILTERS, toolIdOf } from "../domain/event-filter.ts";
-import { loadFilter } from "../event-filter.ts";
 import type { LiveText } from "../domain/live-frames.ts";
 import {
   leseVerlauf,
   verlaufAuffrischen,
-} from "../composer-facade.ts";
+} from "./composer-facade.ts";
 import { BACKGROUND_ROWS } from "./tail-constants.ts";
 import { escapeForRegExp } from "./escape-for-regexp.ts";
 import { openTailConnection } from "./tail-connection.ts";
@@ -30,6 +29,7 @@ import { useTailScrollJump } from "./useTailScrollJump.ts";
 import type { TileContext } from "./tile-context.ts";
 import type { SessionTab } from "../domain/session-tab.ts";
 import type { SessionAwareApi, TailCache } from "./ports.ts";
+import { sessionDevice } from "./frame.ts";
 
 export function useTailEvents(opts: {
   api: SessionAwareApi;
@@ -57,7 +57,7 @@ export function useTailEvents(opts: {
   const [conn, setConn] = useState<
     "connecting" | "live" | "reconnecting" | "closed"
   >("connecting");
-  const [filter, setFilter] = useState<FilterPreset>(loadFilter);
+  const [filter, setFilter] = useState<FilterPreset>(() => sessionDevice().loadFilter());
   const [status, setStatus] = useState(session.status);
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
   const [olderNote, setOlderNote] = useState<
@@ -68,7 +68,7 @@ export function useTailEvents(opts: {
   const [lastVerlaufFilter, setLastVerlaufFilter] = useState<
     Exclude<FilterPreset, "lesen">
   >(() => {
-    const stored = loadFilter();
+    const stored = sessionDevice().loadFilter();
     return stored === "lesen" ? "ueberwachen" : stored;
   });
   // ADR-0104: Prompt-Verlauf dieses Geräts je Sitzung. Der Ring lebt im lokalen
@@ -145,7 +145,7 @@ export function useTailEvents(opts: {
   const fromCache = events.length === 0 && cached !== null;
 
   useLayoutEffect(() => {
-    localStorage.setItem("ancientvoid.filter", filter);
+    sessionDevice().saveFilter(filter);
     if (filter !== "lesen") setLastVerlaufFilter(filter);
   }, [filter]);
 

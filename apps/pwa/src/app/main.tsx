@@ -1,6 +1,6 @@
 import { fmtDateTime } from "../shared/i18n/format.ts";
 import { SecretHoldDialog } from "../features/access/presentation/SecretHoldDialog.tsx";
-import { loadFilter } from "../features/session/event-filter.ts";
+import { loadFilter } from "../features/session/infrastructure/event-filter.ts";
 import { wirePwaFrame } from "./wire-frame.ts";
 import { TokenGate } from "./TokenGate.tsx";
 import { bootPaint } from "./boot-paint.ts";

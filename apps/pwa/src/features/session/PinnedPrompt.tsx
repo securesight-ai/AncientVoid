@@ -1,6 +1,6 @@
 import { t } from "../../shared/i18n/index.ts";
 import type { NormalizedEvent } from "../../shared/ws.ts";
-import { useSessionApi } from "./use-session-api.ts";
+import { useSessionApi } from "./application/use-session-api.ts";
 import { visibleEventText } from "./domain/event-text.ts";
 import { useFullEvent } from "./application/event-blobs.ts";
 
