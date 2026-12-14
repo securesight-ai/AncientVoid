@@ -85,7 +85,8 @@ describe("T112.45 Charakterisierung — Warteschlange", () => {
       ctxs.get(rec.id)!.turn!("idle");
       await waitFor(() => steered.filter((s) => s.kind === "prompt").length === 2);
       expect(steered.filter((s) => s.kind === "prompt").map((s) => (s as { text: string }).text)).toEqual(["eins", "zwei"]);
-      expect(sessions.queued(rec.id)).toEqual([]);
+      // BUG-0379: der Eintrag verlässt die Reihe erst, nachdem der Adapter angenommen hat.
+      await waitFor(() => sessions.queued(rec.id).length === 0);
     } finally {
       await sessions.shutdown();
       await rm(dir, { recursive: true, force: true });
