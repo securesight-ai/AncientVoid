@@ -1,11 +1,11 @@
-import { fmtNumber } from "../../shared/i18n/format.ts";
-import { t } from "../../shared/i18n/index.ts";
-import { useCounted } from "../../shared/useCounted.ts";
+import { fmtNumber } from "../../../shared/i18n/format.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { useCounted } from "./use-counted.ts";
 import { ContextBar } from "./ContextBar.tsx";
-import type { QuotaSummary } from "./presentation/run-progress-text.ts";
-import type { SessionTokenTotals } from "../../shared/api.ts";
-import { contextLevel } from "./domain/run-stats.ts";
-import { tokenParts } from "./presentation/run-stats-text.ts";
+import type { QuotaSummary } from "./run-progress-text.ts";
+import type { SessionTokenTotals } from "../session-deps.ts";
+import { contextLevel } from "../domain/run-stats.ts";
+import { tokenParts } from "./run-stats-text.ts";
 
 const fmt = { format: (n: number) => fmtNumber(n) };
 

@@ -1,7 +1,7 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
-import { useSessionApi } from "./application/use-session-api.ts";
-import { Button, Card } from "../../shared/ui/index.ts";
+import { useSessionApi } from "../application/use-session-api.ts";
+import { Button, Card } from "../../../shared/ui/index.ts";
 
 /**
  * T1.6-4 — every row here has a named, real source (EPIC-P1.6 §3.3); "Tests"

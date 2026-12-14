@@ -10,7 +10,7 @@
  * wertet alle drei selbst aus; `depth3dAllowed()` ist der effektive Zustand
  * für Schalter, die ihn anzeigen (Sidebar, Dock, Einstellungen).
  */
-import { motionAllowed } from "../shared/motion.ts";
+import { motionAllowed } from "./motion.ts";
 
 /** localStorage-Schlüssel der Tiefenebene („0“ = aus, alles andere = an). */
 export const DEPTH3D_KEY = "ancientvoid.depth3d";

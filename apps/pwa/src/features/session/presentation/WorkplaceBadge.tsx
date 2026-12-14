@@ -1,5 +1,5 @@
-import { t } from "../../shared/i18n/index.ts";
-import type { SessionRecord } from "../../shared/api.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import type { SessionRecord } from "../session-deps.ts";
 
 /** EPIC-P38 (ADR-0057): Arbeitsort der Session — beim Namen genannt, nie als Sicherheitsgrenze beworben. */
 export function WorkplaceBadge({ session }: { session: Pick<SessionRecord, "workspaceMode" | "worktreeSha"> }) {

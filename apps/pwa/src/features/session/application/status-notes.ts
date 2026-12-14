@@ -1,4 +1,5 @@
-const key = (id: string) => `ancientvoid.status-note.${id}`;
+/** Persönliche Arbeitsnotiz je Session (gerätelokal): Meldungen an die offene Ansicht. */
+import { sessionDevice } from "./frame.ts";
 
 const noteListeners = new Set<() => void>();
 const openListeners = new Set<() => void>();
@@ -23,10 +24,10 @@ export function requestOpenStatusNote(): void {
 }
 
 export function readStatusNote(id: string): string {
-  return (localStorage.getItem(key(id)) ?? "").slice(0, 400);
+  return sessionDevice().readStatusNote(id);
 }
+
 export function saveStatusNote(id: string, text: string): void {
-  if (text.trim()) localStorage.setItem(key(id), text.slice(0, 400));
-  else localStorage.removeItem(key(id));
+  sessionDevice().writeStatusNote(id, text);
   for (const fn of noteListeners) fn();
 }

@@ -179,6 +179,8 @@ export type SessionFrame = {
   /** T112.102b: Gerätezustand und Session-HTTP (Implementierung in infrastructure/). */
   device: SessionDeviceStore;
   sessionApiFor: (hostId?: string | null) => SessionAwareApi;
+  /** Zählanimation: nur, wenn Bewegung an ist. */
+  motion: { allowed: () => boolean; step: (shown: number, target: number, elapsedMs: number) => number };
   /** T112.67: Composer ohne Feature→Feature-Import. */
   composer: SessionComposerKit;
   /** T112.78: Anhänge ohne Feature→attachments-Import. */
@@ -286,6 +288,10 @@ export function sessionDevice(): SessionDeviceStore {
 
 export function sessionApiFor(hostId?: string | null): SessionAwareApi {
   return requireFrame().sessionApiFor(hostId);
+}
+
+export function sessionMotion(): SessionFrame["motion"] {
+  return requireFrame().motion;
 }
 
 export function sessionComposer(): SessionComposerKit {

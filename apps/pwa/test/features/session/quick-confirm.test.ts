@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lastAssistantQuestion } from "../../../src/features/session/QuickConfirm.tsx";
+import { lastAssistantQuestion } from "../../../src/features/session/presentation/QuickConfirm.tsx";
 import type { NormalizedEvent } from "../../../src/shared/ws.ts";
 
 function ev(type: string, payload: Record<string, unknown>, summary = ""): NormalizedEvent {

@@ -1,7 +1,7 @@
-import { t } from "../../shared/i18n/index.ts";
-import type { NormalizedEvent } from "../../shared/ws.ts";
-import { visibleEventText } from "./domain/event-text.ts";
-import { Chip } from "../../shared/ui/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import type { NormalizedEvent } from "../session-deps.ts";
+import { visibleEventText } from "../domain/event-text.ts";
+import { Chip } from "../../../shared/ui/index.ts";
 
 /**
  * Ja/Nein-Rückfragen ohne Tippen: endet die letzte Assistant-Nachricht auf

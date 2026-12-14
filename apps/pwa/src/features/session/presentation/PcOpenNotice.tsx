@@ -1,7 +1,7 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { PcState } from "../../shared/api.ts";
-import type { SessionAwareApi } from "./application/ports.ts";
+import type { PcState } from "../session-deps.ts";
+import type { SessionAwareApi } from "../application/ports.ts";
 
 const CLOSED: PcState = { open: false };
 

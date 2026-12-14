@@ -22,9 +22,9 @@ import { ChangesHead } from "../ChangesHead.tsx";
 
 import { DiffReview } from "../DiffReview.tsx";
 
-import { ReportPane } from "../ReportPane.tsx";
+import { ReportPane } from "./ReportPane.tsx";
 
-import { PcOpenNotice } from "../PcOpenNotice.tsx";
+import { PcOpenNotice } from "./PcOpenNotice.tsx";
 import { WorkspaceRuntimePane } from "../runtime/WorkspaceRuntimePane.tsx";
 import { useViewModel } from "./use-view-model.ts";
 import { SessionChatList } from "./SessionChatList.tsx";
