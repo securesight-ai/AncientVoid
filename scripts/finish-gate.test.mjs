@@ -197,6 +197,29 @@ else { console.error("fake: " + args.join(" ")); process.exit(1); }
     expect(git(root, "log", "-1", "--format=%s", "origin/docs/beleg-p9-pr-7")).toBe(". d epic-p9: Beleg für T9.1, T9.2 nach Merge von PR #7");
   });
 
+  it("die Epic-Datei kommt aus dem Wegwerf-Worktree: steht der Aufrufer hinter main, bleiben gesetzte Belege", () => {
+    // origin/main zieht davon — T9.2 hat inzwischen einen Beleg. Der Aufrufer bleibt auf dem alten Stand.
+    const alt = "c".repeat(40);
+    const seed = `${root}-seed`;
+    writeFileSync(join(seed, "epics", "EPIC-P9-test.md"), `# EPIC-P9\n\n- [ ] **T9.1** Erste\n- [x] **T9.2** Zweite Beleg: https://github.test/o/r/pull/6 @${alt}\n`);
+    git(seed, "commit", "-qam", ". d epics: Beleg für T9.2");
+    git(seed, "push", "-q", "origin", "main");
+    expect(readFileSync(join(root, "epics", "EPIC-P9-test.md"), "utf8")).not.toContain("Beleg:");
+    expect(git(root, "ls-remote", "origin", "main")).not.toContain(git(root, "rev-parse", "HEAD"));
+
+    const out = tick({ pr: 7, epic: "P9", tasks: ["T9.1"], cwd: root });
+    expect(out).toMatchObject({ ok: true, tasks: ["T9.1"] });
+    // Der erzeugte Text: origin/main unverändert plus genau der neue Beleg.
+    const onMain = git(root, "show", "origin/main:epics/EPIC-P9-test.md");
+    expect(onMain).toContain(`- [x] **T9.2** Zweite Beleg: https://github.test/o/r/pull/6 @${alt}`);
+    expect(git(root, "show", "origin/docs/beleg-p9-pr-7:epics/EPIC-P9-test.md")).toBe(onMain.replace("- [ ] **T9.1** Erste", `- [x] **T9.1** Erste Beleg: https://github.test/o/r/pull/7 @${SHA}`));
+    expect(git(root, "diff", "--numstat", "origin/main", "origin/docs/beleg-p9-pr-7")).toBe("1\t1\tepics/EPIC-P9-test.md");
+    // Das Checkout des Aufrufers bleibt wie es war — hinter main, ohne Beleg.
+    expect(readFileSync(join(root, "epics", "EPIC-P9-test.md"), "utf8")).not.toContain("Beleg:");
+    expect(git(root, "branch", "--show-current")).toBe("main");
+    expect(readFileSync(join(root, "NOTIZ.txt"), "utf8")).toBe("lokal, nicht committet");
+  });
+
   it("ab vier Aufgaben steht die Anzahl im Titel — die Zusammenfassung bleibt unter 100 Zeichen", () => {
     const epicPath = join(root, "epics", "EPIC-P9-test.md");
     writeFileSync(epicPath, readFileSync(epicPath, "utf8") + "- [ ] **T9.3** Dritte\n- [ ] **T9.4** Vierte\n");
@@ -220,5 +243,8 @@ else { console.error("fake: " + args.join(" ")); process.exit(1); }
     }
     expect(() => tick({ pr: 7, epic: "P9", tasks: ["T9.404"], cwd: root })).toThrow("T9.404 nicht als Checkbox-Zeile");
     expect(git(root, "ls-remote", "--heads", "origin").includes("docs/beleg-")).toBe(false);
+    // Und kein halbfertiger Rest im Repo des Aufrufers: kein Ast, kein Worktree.
+    expect(git(root, "branch", "--list", "docs/beleg-*")).toBe("");
+    expect(git(root, "worktree", "list").split("\n")).toHaveLength(1);
   });
 });

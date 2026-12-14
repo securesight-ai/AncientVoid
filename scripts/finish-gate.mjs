@@ -118,21 +118,26 @@ function epicFile(root, id) {
 
 /**
  * Nach dem Merge: Beleg-Zeilen im Epic, als eigener Docs-PR von origin/main — in einem
- * Wegwerf-Worktree, damit das Checkout des Aufrufers unberührt bleibt.
+ * Wegwerf-Worktree, damit das Checkout des Aufrufers unberührt bleibt. Stand und Epic-Datei
+ * kommen beide aus diesem Worktree.
  */
 export function tick({ pr: prNumber, epic, tasks, cwd = process.cwd() }) {
   const pr = ghJson(["pr", "view", String(prNumber), "--json", "number,url,title,state,mergeCommit"]);
   if (pr.state !== "MERGED") throw new Error(`PR #${prNumber} ist ${pr.state} — Beleg erst nach Merge`);
   const evidence = { url: pr.url, sha: pr.mergeCommit.oid };
   const root = git(cwd, ["rev-parse", "--show-toplevel"]);
-  const file = epicFile(root, epic);
-  const { text, done } = tickLines(readFileSync(join(root, file), "utf8"), tasks, evidence);
 
   const branch = `docs/beleg-${epic.toLowerCase()}-pr-${prNumber}`;
   const dir = mkdtempSync(join(tmpdir(), "finish-gate-"));
   try {
     git(root, ["fetch", "--quiet", "origin", "main"]);
-    git(root, ["worktree", "add", "--quiet", "-b", branch, dir, "origin/main"]);
+    git(root, ["worktree", "add", "--quiet", "--detach", dir, "origin/main"]);
+    // Die Epic-Datei kommt aus dem Wegwerf-Worktree, also von origin/main — nie aus dem Checkout des
+    // Aufrufers. Das kann hinter main liegen, und der Beleg-PR nähme dann anderen Aufgaben ihren
+    // schon gesetzten Beleg. Erst lesen, dann den Ast anlegen: eine unbekannte Aufgabe hinterlässt nichts.
+    const file = epicFile(dir, epic);
+    const { text, done } = tickLines(readFileSync(join(dir, file), "utf8"), tasks, evidence);
+    git(dir, ["switch", "--quiet", "-c", branch]);
     writeFileSync(join(dir, file), text);
     git(dir, ["add", file]);
     // Bis drei Aufgaben stehen namentlich im Titel, sonst die Anzahl — die Zusammenfassung
