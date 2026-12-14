@@ -5,8 +5,7 @@
 import { h } from "preact";
 import { wireAutomationsFeature } from "./wire-automations.ts";
 import { wirePageFeatures } from "./wire-pages.ts";
-import { wireGitGraphFeature } from "./wire-git-graph.ts";
-import { wireLoopsFeature } from "./wire-loops.ts";
+import { wireSessionKits } from "./wire-session-kits.ts";
 import { wireDevicesFeature } from "./wire-devices.ts";
 import { wireSearchFeature } from "./wire-search.ts";
 import { wireNotificationsFeature } from "./wire-notifications.ts";
@@ -256,8 +255,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     },
     forge: { ForgePanel: (props) => h(forge.ForgePanel, props) },
     search: { SearchPane: (props) => h(search.SearchPane, props) },
-    gitGraph: wireGitGraphFeature(),
-    loops: wireLoopsFeature(),
+    ...wireSessionKits(),
     approvals: {
       ApprovalCard: (props) =>
         h(approvals.ApprovalCard, {

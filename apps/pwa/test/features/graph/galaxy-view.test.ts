@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SCALE_MAX, SCALE_MIN, backingScale, detailLevel, fitCircle, flightAt, pinchStep, placeLabels, zoomAt } from "../../../src/features/graph/galaxy-view.ts";
+import { SCALE_MAX, SCALE_MIN, backingScale, detailLevel, fitCircle, flightAt, pinchStep, placeLabels, zoomAt } from "../../../src/features/graph/domain/galaxy-view.ts";
 
 describe("Galaxie-Kamera (EPIC-P52 T52.2)", () => {
   it("BUG-0231: erlaubt tiefes Hineinzoomen bis Datei-Niveau (Handy)", () => {
