@@ -72,10 +72,6 @@
     "lines": 306
   },
   {
-    "path": "apps/pwa/src/features/code/CodePane.tsx",
-    "lines": 356
-  },
-  {
     "path": "apps/pwa/src/features/commands/CommandBar.tsx",
     "lines": 354
   },

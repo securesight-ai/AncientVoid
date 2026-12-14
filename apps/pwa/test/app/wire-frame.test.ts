@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { h } from "preact";
 import { openWorkspaceContent, vaultApi, wireVaultFrame } from "../../src/features/vault/application/frame.ts";
 import type { VaultClient } from "../../src/features/vault/application/ports.ts";
-import { openWorkspaceContent as openCodeContent, wireCodeFrame } from "../../src/features/code/frame.ts";
+import { createCodeFeature } from "../../src/features/code/index.ts";
+import { openWorkspaceContent as openCodeContent } from "../../src/features/code/application/frame.ts";
 
 function fakeApi(): VaultClient {
   return {
@@ -43,7 +44,28 @@ describe("P101 T101.11/T101.15 feature frames", () => {
   });
 
   it("code frame openContent is injectable", () => {
-    wireCodeFrame({
+    createCodeFeature({
+      api: {
+        forHost: () => ({
+          codeSearch: async () => ({ identity: { kind: "session", sessionId: null, root: "", branch: null, head: null, base: null }, engine: "ripgrep", matches: [], truncated: false }),
+          codeFile: async () => {
+            throw new Error("unused");
+          },
+          sessionActions: async () => ({ actions: [], runs: [] }),
+          runAction: async () => {
+            throw new Error("unused");
+          },
+          stopAction: async () => {
+            throw new Error("unused");
+          },
+        }),
+      },
+      shell: {
+        codeHash: () => "#",
+        sessionHash: () => "#",
+        registerField: () => () => undefined,
+        touchField: () => undefined,
+      },
       openContent: () => false,
     });
     expect(openCodeContent({ sessionId: "s1", content: { kind: "session", tab: "code" } })).toBe(false);

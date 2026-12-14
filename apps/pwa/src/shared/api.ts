@@ -213,8 +213,8 @@ export interface ProjectDoc {
   bytes: number;
 }
 
-/** T7.6: which checkout a code view shows. */
-export interface WorkspaceIdentity {
+/** T7.6: which checkout a code view shows — lokal für Hub-Antworttypen (PWA-Code-Feature hat eigene Ports). */
+interface WorkspaceIdentity {
   kind: "session" | "project";
   sessionId: string | null;
   root: string;
@@ -231,14 +231,14 @@ interface CodeMatch {
   kind: "definition" | "match";
 }
 
-export interface CodeSearchResult {
+interface CodeSearchResult {
   identity: WorkspaceIdentity;
   engine: "ripgrep" | "git-grep";
   matches: CodeMatch[];
   truncated: boolean;
 }
 
-export interface CodeFile {
+interface CodeFile {
   identity: WorkspaceIdentity;
   path: string;
   language: string;
@@ -263,7 +263,7 @@ export interface ActionDefinition {
   longRunning?: boolean;
 }
 
-export interface ActionRun {
+interface ActionRun {
   id: string;
   sessionId: string;
   actionId: string;
