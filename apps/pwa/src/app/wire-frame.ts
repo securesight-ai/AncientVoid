@@ -10,7 +10,7 @@ import { wireCommandsFrame } from "../features/commands/frame.ts";
 import { wireDevicesFrame } from "../features/devices/frame.ts";
 import { wireFilesFrame } from "../features/files/frame.ts";
 import { wireNewSessionFrame } from "../features/new-session/frame.ts";
-import { wireNyxFrame } from "../features/nyx/frame.ts";
+import { wireNyxFeature } from "./wire-nyx.ts";
 import { wireSessionFrame } from "../features/session/frame.ts";
 import type {
   PushDevicePort,
@@ -267,7 +267,12 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
   });
-  wireNyxFrame({ openPopout: popout, DetachButton: Detach });
+  wireNyxFeature({
+    registerShortcut: opts.registerShortcut,
+    sessionHash,
+    openPopout: popout,
+    DetachButton: (props) => Detach(props),
+  });
   wireCodeFrame({ openContent });
   wireCommandsFrame({
     openContent,

@@ -2,14 +2,14 @@ import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { getToken, hostApi, hubApi, remoteHost, type AdapterUsage, type FleetHost, type SessionRecord } from "../../shared/api.ts";
 import { parseAppHash, type ToolPageId, TOOL_PAGE_IDS } from "../route.ts";
-import { NyxWindow } from "../../features/nyx/Nyx.tsx";
+import { NyxWindow } from "../../features/nyx/presentation/Nyx.tsx";
 import { SessionTail } from "../../features/session/SessionTail.tsx";
 import { GraphPane } from "../../features/graph/GraphPane.tsx";
 import { FileViewer } from "../../features/files/FileViewer.tsx";
 import { FilesLayer } from "../../features/files/FilesLayer.tsx";
 import { ToolPane } from "../shell/ToolPane.tsx";
 import { VaultPane } from "../../features/vault/presentation/VaultPane.tsx";
-import { NyxFab } from "../../features/stt/NyxFab.tsx";
+import { WiredNyxFab } from "../wire-nyx.ts";
 import { BrowserPanel } from "../../features/browser/BrowserLayer.tsx";
 import { DevicePanel } from "../../features/devices/DeviceLayer.tsx";
 import { publishHubStatus } from "../shell/hub-status.ts";
@@ -257,7 +257,7 @@ export function PopoutShell() {
           />
         </div>
       )}
-      <NyxFab />
+      <WiredNyxFab />
     </div>
   );
 }

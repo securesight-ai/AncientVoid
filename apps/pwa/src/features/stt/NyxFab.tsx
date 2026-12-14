@@ -1,6 +1,6 @@
 import { t } from "../../shared/i18n/index.ts";
+import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { NyxSprite } from "../nyx/Nyx.tsx";
 import { clampFabPos, fabBreakpoint, hasStoredFabPos, initialFabPos, isKeyboardResize, loadFabPos, onUiZoomChange, saveFabPos, stableFrame, uiZoom, type FabPos } from "./fab-position.ts";
 import { placeFabAvoiding, type FabRect } from "./fab-clearance.ts";
 import { installFocusTracker } from "./paste-target.ts";
@@ -23,11 +23,11 @@ const editableFocused = (): boolean => {
   return el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable;
 };
 
-/**
- * Globaler, verschiebbarer Nyx-FAB: einziger Auslöser für Speech-to-Text in die
- * fokussierte Eingabe (+ Zwischenablage). Position je Breakpoint persistiert.
- */
-export function NyxFab() {
+/** Sprite aus app injiziert — kein Feature→nyx (T112.77). */
+export type NyxFabSprite = (props: { state: "question" | "quiet"; size?: number }) => ComponentChildren;
+
+/** Globaler Nyx-FAB: Speech-to-Text in die fokussierte Eingabe (+ Zwischenablage). */
+export function NyxFab({ renderSprite }: { renderSprite: NyxFabSprite }) {
   const stt = usePushToTalk();
   const [bp, setBp] = useState(() => fabBreakpoint());
   const [pos, setPos] = useState<FabPos>(initialFabPos);
@@ -289,7 +289,7 @@ export function NyxFab() {
         onPointerCancel={onPointerUp}
         onClick={onClick}
       >
-        <NyxSprite state={state} size={48} />
+        {renderSprite({ state, size: 48 })}
         {stt.active && <span class="nyx-fab-stop" data-testid="nyx-fab-stop" aria-hidden="true">■</span>}
       </button>
       {(stt.active || stt.error || stt.info || stt.partial) && (

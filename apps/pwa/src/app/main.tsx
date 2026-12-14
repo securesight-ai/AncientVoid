@@ -93,7 +93,7 @@ import { restoreTile, serializeWorkspace, visibleTiles } from "./workspace/tiles
 import { type TileRef, type Workspace } from "./workspace/tiles.ts";
 import { targetKey, tileWindowTarget } from "./windows/protocol.ts";
 import { NewSessionModal } from "../features/new-session/NewSessionModal.tsx";
-import { NyxFab } from "../features/stt/NyxFab.tsx";
+import { WiredNyxFab } from "./wire-nyx.ts";
 import type { Page } from "./Dock.tsx";
 import "./styles/index.css";
 import { Button } from "../shared/ui/index.ts";
@@ -668,7 +668,7 @@ function Main() {
       {attachmentView && (
         <AttachmentRouteView key={attachmentView.attachmentId} attachmentId={attachmentView.attachmentId} hostId={attachmentView.hostId} onClose={() => (location.hash = popView() ?? "#/")} />
       )}
-      <NyxFab />
+      <WiredNyxFab />
     </>
   );
 }

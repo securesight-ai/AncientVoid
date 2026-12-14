@@ -34,7 +34,7 @@ import { publishHubStatus } from "./shell/hub-status.ts";
 import { getLastSession } from "./shell/last-session.ts";
 import { DetachButton } from "./windows/DetachButton.tsx";
 import { PhoneWindowControls } from "./windows/PhoneWindows.tsx";
-import { NyxButton } from "../features/nyx/Nyx.tsx";
+import { NyxButton } from "../features/nyx/presentation/Nyx.tsx";
 import { MiniPlayer } from "../features/media/MiniPlayer.tsx";
 import { Button } from "../shared/ui/index.ts";
 
