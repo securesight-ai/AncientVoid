@@ -69,7 +69,7 @@ import { StatusBar } from "./shell/StatusBar.tsx";
 import { getHubStatus } from "./shell/hub-status.ts";
 import { rememberSession } from "./shell/last-session.ts";
 import { FilesLayer } from "../features/files/FilesLayer.tsx";
-import { BrowserLayer } from "../features/browser/BrowserLayer.tsx";
+import { BrowserLayer } from "../features/browser/presentation/BrowserLayer.tsx";
 import { DeviceLayer } from "../features/devices/DeviceLayer.tsx";
 import { RestoreBar } from "./windows/RestoreBar.tsx";
 import { PopoutShell } from "./windows/PopoutShell.tsx";
