@@ -12,14 +12,13 @@ import { fetchHeld } from "./session/secret-hold.ts";
 import { getToken, setToken } from "./session/token.ts";
 import type { KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, KnowledgeSourceInputRaw, KnowledgeSourceView } from "@ancientvoid/contracts";
 import type { PentestJobDetail, PentestScanJob, PentestSettingsResponse, PentestStatus, PentestTargetsResponse, ScanProfile, ScanTargetEntry, ScanTool, ScanToolDecl } from "@ancientvoid/contracts";
-import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, GraphDiagnosis, GraphReport, ProjectTrust, FileRange, TreeListing, LoopInfo, LoopOnboardResult, LoopSpec, LoopTarget, ReleaseNotesDetail, ReleaseNotesListReport, DesignPlan, MockupSetSummary, MockupWorktree, SttStreamTicket, TerminalList, TerminalTarget, TerminalTicket, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
+import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, GraphDiagnosis, GraphReport, ProjectTrust, FileRange, TreeListing, LoopInfo, LoopOnboardResult, LoopSpec, LoopTarget, ReleaseNotesDetail, ReleaseNotesListReport, DesignPlan, MockupSetSummary, MockupWorktree, SttStreamTicket, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
 import type { ComponentSearchResult } from "@ancientvoid/contracts";
 import type { EntireCheckpoint, EntireResult, EntireTimeline, EntireTrails, FabricProjectSummary, FabricProjectView, VcsSurfacesReport } from "@ancientvoid/contracts";
 import type { TtsSettingsPatch, TtsSettingsView, TtsStatusResponse } from "@ancientvoid/contracts";
 import type { SessionTextSearchResponse, TranscriptRole, UnifiedSearchResponse } from "@ancientvoid/contracts";
 import { noteApprovalDecided } from "./first-run.ts";
 
-export type { TerminalTarget };
 export {
   
   getToken,
@@ -1197,18 +1196,6 @@ setArchived: (id: string, archived: boolean) =>
 /** `takeover` moves the writer lease to this device on purpose (T5.5). */
 /** T10.2 (ADR-0028): local speech-to-text on the hub. */
 /** ADR-0087: PWA-Terminal (Allowlist). */
-  terminals: () => api<TerminalList>(P("/api/terminals")),
-terminalTicket: (id: string) =>
-    api<TerminalTicket>(P(`/api/terminals/${encodeURIComponent(id)}/ticket`), { method: "POST", body: "{}" }),
-terminalStreamUrl: (id: string, ticket: string, cols: number, rows: number, session?: string) => {
-    const resume = session ? `&session=${encodeURIComponent(session)}` : "";
-    const path = P(
-      `/api/terminals/${encodeURIComponent(id)}/stream?ticket=${encodeURIComponent(ticket)}&cols=${cols}&rows=${rows}${resume}`,
-    );
-    const url = new URL(path, window.location.href);
-    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-    return url.href;
-  },
 /** EPIC-P75 (ADR-0097): Sprachausgabe am Hub — Status aus echter Probe, Synthese als WAV-Blob. */
   ttsStatus: () => api<TtsStatusResponse>(P("/api/tts")),
 ttsSpeak: async (text: string): Promise<Blob> => {

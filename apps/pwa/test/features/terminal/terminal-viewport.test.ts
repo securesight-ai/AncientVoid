@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KEYBOARD_INSET_MIN_PX, keyboardInset } from "../../../src/features/terminal/terminal-viewport.ts";
+import { KEYBOARD_INSET_MIN_PX, keyboardInset } from "../../../src/features/terminal/domain/terminal-viewport.ts";
 
 const frame = (over: Partial<{ layoutHeight: number; visualHeight: number; visualTop: number; scale: number }>) => ({
   layoutHeight: 800,

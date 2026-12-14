@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { SearchAddon } from "@xterm/addon-search";
-import { t } from "../../shared/i18n/index.ts";
-import { Button } from "../../shared/ui/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { Button } from "../../../shared/ui/index.ts";
 
 export function TerminalSearch({ search, onClose }: { search: SearchAddon; onClose(): void }) {
   const [query, setQuery] = useState("");
