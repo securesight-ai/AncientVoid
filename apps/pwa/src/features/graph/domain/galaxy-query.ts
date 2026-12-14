@@ -1,5 +1,4 @@
 import type { GraphEdge, GraphEdgeKind, GraphGroup } from "@ancientvoid/contracts";
-import type { Camera } from "./galaxy-view.ts";
 
 /** Ein Nachbar in der Auswahlliste. `in` verweist auf die Auswahl, `out` geht von ihr aus. */
 export interface GalaxyNeighbor {
@@ -137,47 +136,4 @@ export function neighborInDirection(
     }
   }
   return best;
-}
-
-export interface GalaxyViewState {
-  camera: Camera;
-  selected: string | null;
-  system: string | null;
-  twoHop: boolean;
-  groups: GraphGroup[];
-  /** BUG-0232: aktive Kategorie-Filter (Anzeigenamen, siehe categoriesOf). */
-  cats: string[];
-  deadOnly: boolean;
-  errorOnly: boolean;
-}
-
-const storageKey = (target: string) => `ancientvoid.galaxy:${target}`;
-
-export function loadGalaxyView(target: string): GalaxyViewState | null {
-  try {
-    const raw = localStorage.getItem(storageKey(target));
-    if (!raw) return null;
-    const v = JSON.parse(raw) as Partial<GalaxyViewState>;
-    if (!v.camera || typeof v.camera.scale !== "number") return null;
-    return {
-      camera: v.camera,
-      selected: typeof v.selected === "string" ? v.selected : null,
-      system: typeof v.system === "string" ? v.system : null,
-      twoHop: v.twoHop === true,
-      groups: Array.isArray(v.groups) ? v.groups : [],
-      cats: Array.isArray(v.cats) ? v.cats : [],
-      deadOnly: v.deadOnly === true,
-      errorOnly: v.errorOnly === true,
-    };
-  } catch {
-    return null;
-  }
-}
-
-export function saveGalaxyView(target: string, state: GalaxyViewState): void {
-  try {
-    localStorage.setItem(storageKey(target), JSON.stringify(state));
-  } catch {
-    // Privater Modus oder voller Speicher: die Karte bleibt, nur der Stand nicht.
-  }
 }

@@ -1,8 +1,8 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import type { GraphGroup, GraphNode } from "@ancientvoid/contracts";
-import type { GalaxyCategory, GalaxyNeighbor } from "./galaxy-query.ts";
-import { systemLabel, type GalaxySystem } from "./galaxy-layout.ts";
-import { Button } from "../../shared/ui/index.ts";
+import type { GalaxyCategory, GalaxyNeighbor } from "../domain/galaxy-query.ts";
+import { systemLabel, type GalaxySystem } from "../domain/galaxy-layout.ts";
+import { Button } from "../../../shared/ui/index.ts";
 
 const GROUP_LABEL: Record<GraphGroup, string> = { doc: "Doc", code: "Code", config: "Config", other: "Sonstiges" };
 const KIND_LABEL = { import: "Import", link: "Verweis", asset: "Asset", pyimport: "Python" } as const;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GraphEdge, GraphNode } from "@ancientvoid/contracts";
-import { areaOf, galaxyLayout, MIN_STAR_DISTANCE, REST_SYSTEM, ROOT_SYSTEM, SYSTEM_GAP, type GalaxyLayout } from "../../../src/features/graph/galaxy-layout.ts";
+import { areaOf, galaxyLayout, MIN_STAR_DISTANCE, REST_SYSTEM, ROOT_SYSTEM, SYSTEM_GAP, type GalaxyLayout } from "../../../src/features/graph/domain/galaxy-layout.ts";
 
 /** EPIC-P52 T52.1 / AC-P52-1: rund, in Systeme gegliedert, Mindestabstand, keine Überlappung, deterministisch. */
 

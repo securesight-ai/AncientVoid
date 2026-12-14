@@ -119,6 +119,10 @@ export type SessionLoopsKit = {
   }>;
 };
 
+export type SessionGraphKit = {
+  GraphPane: FunctionComponent<{ target: string; hostId?: string | null; onOpenFile: (path: string) => void; onFullscreen?: (full: boolean) => void }>;
+};
+
 export type SessionGitGraphKit = {
   GitGraphPane: (props: {
     target: string;
@@ -176,6 +180,7 @@ export type SessionFrame = {
   forge: SessionForgeKit;
   search: SessionSearchKit;
   gitGraph: SessionGitGraphKit;
+  graph: SessionGraphKit;
   loops: SessionLoopsKit;
   /** T112.83: Freigaben ohne Feature→approvals-Import. */
   approvals: SessionApprovalsKit;
@@ -279,6 +284,9 @@ export function sessionCode(): SessionCodeKit {
 
 export function sessionSearch(): SessionSearchKit {
   return requireFrame().search;
+}
+export function sessionGraph(): SessionGraphKit {
+  return requireFrame().graph;
 }
 export function sessionLoops(): SessionLoopsKit {
   return requireFrame().loops;

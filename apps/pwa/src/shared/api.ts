@@ -12,7 +12,7 @@ import { fetchHeld } from "./session/secret-hold.ts";
 import { getToken, setToken } from "./session/token.ts";
 import type { KnowledgeOverview, KnowledgeReadResult, KnowledgeSearchResult, KnowledgeSourceInputRaw, KnowledgeSourceView } from "@ancientvoid/contracts";
 import type { PentestJobDetail, PentestScanJob, PentestSettingsResponse, PentestStatus, PentestTargetsResponse, ScanProfile, ScanTargetEntry, ScanTool, ScanToolDecl } from "@ancientvoid/contracts";
-import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, GraphDiagnosis, GraphReport, ProjectTrust, FileRange, TreeListing, LoopSpec, ReleaseNotesDetail, ReleaseNotesListReport, DesignPlan, MockupSetSummary, MockupWorktree, SttStreamTicket, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
+import type { DeploymentIdentity, QueueDeliveryState, AiMetricsReport, EvalSeriesList, EvalSeriesSummary, HostMetricRange, HostMetricsDetail, HostMetricsHistory, HostMetricsReport, InferenceAskResult, InferenceModelStatus, InferenceModelView, InferenceSnapshot, InferenceSourceList, StatisticsReport, Swarm, SwarmStart, AutomationDefinition, AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse, AvdDescriptor, DeviceAction, DeviceSetupStatus, DeviceImageList, DeviceStatus, DeviceTestCase, DeviceTestRun, DiagnosticsResult, FileMeta, GitGraphReport, ProjectTrust, FileRange, TreeListing, LoopSpec, ReleaseNotesDetail, ReleaseNotesListReport, DesignPlan, MockupSetSummary, MockupWorktree, SttStreamTicket, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
 import type { ComponentSearchResult } from "@ancientvoid/contracts";
 import type { EntireCheckpoint, EntireResult, EntireTimeline, EntireTrails, FabricProjectSummary, FabricProjectView, VcsSurfacesReport } from "@ancientvoid/contracts";
 import type { TtsSettingsPatch, TtsSettingsView, TtsStatusResponse } from "@ancientvoid/contracts";
@@ -1073,8 +1073,6 @@ codeOffice: (target: string, path: string) =>
       P(`/api/code/office?${target}&path=${encodeURIComponent(path)}`),
     ),
 /** EPIC-P48 (ADR-0062): Repo-Graph und Diagnose-Überlagerung; `target` wie Code-Routen. */
-  graph: (target: string) => api<GraphReport>(P(`/api/graph?${target}`)),
-graphDiagnose: (target: string) => api<GraphDiagnosis>(P(`/api/graph/diagnose?${target}`), { method: "POST", body: "{}" }),
 /** ADR-0071: Commit-DAG mit Branches/Parents/Dateien. */
 /** ADR-0138: verfügbare VCS-Surfaces für Session-Karten. */
   vcsSurfaces: (sessionId: string) => api<VcsSurfacesReport>(P(`/api/vcs-surfaces?session=${encodeURIComponent(sessionId)}`)),

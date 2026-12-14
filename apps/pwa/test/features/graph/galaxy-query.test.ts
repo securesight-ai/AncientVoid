@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { GraphEdge } from "@ancientvoid/contracts";
-import { ROOT_CATEGORY, categoriesOf, loadGalaxyView, neighborInDirection, neighborsOf, saveGalaxyView, searchFiles } from "../../../src/features/graph/galaxy-query.ts";
+import { ROOT_CATEGORY, categoriesOf, neighborInDirection, neighborsOf, searchFiles } from "../../../src/features/graph/domain/galaxy-query.ts";
+import { loadGalaxyView, saveGalaxyView } from "../../../src/features/graph/infrastructure/view-store.ts";
 
 const edges: GraphEdge[] = [
   { from: "src/main.ts", to: "src/auth.ts", kind: "import" },

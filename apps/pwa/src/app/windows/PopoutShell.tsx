@@ -4,7 +4,7 @@ import { getToken, hostApi, hubApi, remoteHost, type AdapterUsage, type FleetHos
 import { parseAppHash, type ToolPageId, TOOL_PAGE_IDS } from "../route.ts";
 import { NyxWindow } from "../../features/nyx/presentation/Nyx.tsx";
 import { SessionTail } from "../../features/session/SessionTail.tsx";
-import { GraphPane } from "../../features/graph/GraphPane.tsx";
+import { graphFeature } from "../wire-graph.ts";
 import { FileViewer } from "../../features/files/FileViewer.tsx";
 import { FilesLayer } from "../../features/files/FilesLayer.tsx";
 import { ToolPane } from "../shell/ToolPane.tsx";
@@ -207,7 +207,7 @@ export function PopoutShell() {
         ) : (
           // EPIC-P48: Der Graph des eigenen Fensters öffnet Dateien als weitere eigene Fenster.
           <div class="popout-graph">
-            <GraphPane
+            <graphFeature.GraphPane
               target={`session=${encodeURIComponent(target.sessionId)}`}
               hostId={target.hostId ?? null}
               onOpenFile={(path) => void openPopout({ kind: "file", sessionId: target.sessionId, path, ...(target.hostId ? { hostId: target.hostId } : {}) })}
