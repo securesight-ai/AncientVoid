@@ -1,6 +1,6 @@
 # EPIC-P101 — Architektur-Refactoring: Features mit vier Schichten, Grenzen erzwungen
 
-**Status:** offen (Umsetzung freigegeben 04.12.2026, ADR-0146 akzeptiert; E1/E2 entschieden am 03.12.2026) · **Phase:** P101 · **Dauer:** 5–7 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** keine blockierende (Quer-Epic wie P59/P66/P81); baut auf dem Dateischnitt aus [P82 Audit-Räumen](EPIC-P82-audit-raeumen-inventar-schnitt-haertung.md) auf; P30/P31 On hold bleiben unberührt; Umzugsfenster je Feature mit laufenden Epics abstimmen (z. B. P100 an Session-Karten). **Tracker:** [#796](https://github.com/securesight-ai/AncientVoid/issues/796).
+**Status:** offen (Stand 14.12.2026: Backend erledigt über P106; alle offenen Aufgaben laufen in [EPIC-P112](EPIC-P112-architektur-note-1.md) und werden hier nicht abgearbeitet; schließt mit T112.114. Umsetzung freigegeben 04.12.2026, ADR-0146 akzeptiert; E1/E2 entschieden am 03.12.2026) · **Phase:** P101 · **Dauer:** 5–7 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** keine blockierende (Quer-Epic wie P59/P66/P81); baut auf dem Dateischnitt aus [P82 Audit-Räumen](EPIC-P82-audit-raeumen-inventar-schnitt-haertung.md) auf; P30/P31 On hold bleiben unberührt; Umzugsfenster je Feature mit laufenden Epics abstimmen (z. B. P100 an Session-Karten). **Tracker:** [#796](https://github.com/securesight-ai/AncientVoid/issues/796).
 
 ---
 
@@ -303,7 +303,7 @@ Regel `keine-di-container` es frei.
 
 - [x] **T101.14** Backend: `core/modules/vault` + `hub/modules/vault` → `apps/hub/src/features/vault/*`, eigenes Config-Schema, eigene Tabellen/Migration, `createVaultFeature(deps)` und Bindung in `composition/vault.ts` nach 3.8, Tests mit Fakes je Port nach `apps/hub/test/features/vault/`. Beleg: https://github.com/securesight-ai/AncientVoid/pull/748 @fe13b84cfa1f988dae07d18eb3faef15e485a974
 - [x] **T101.34** Composition-Gerüst nach 3.8: `apps/hub/src/composition/`, `startAll`/`stopAll` in Reihenfolge, `composition/disabled/`, `composition.test.ts` (D8); `main.ts` ruft nur noch `wire…()` auf. Die heutige Verdrahtung zieht zunächst unverändert in `composition/legacy.ts` und schrumpft mit jedem umgezogenen Feature. Beleg: https://github.com/securesight-ai/AncientVoid/pull/748 @fe13b84cfa1f988dae07d18eb3faef15e485a974
-- [ ] **T101.15** Frontend: vier Schichten, eigene `infrastructure/api.ts` (Methoden aus `api.ts` heraus), eigene `i18n.ts`, nur Ausnahmeliste aus `shared/`.
+- [ ] **T101.15** Frontend: vier Schichten, eigene `infrastructure/api.ts` (Methoden aus `api.ts` heraus), eigene `i18n.ts`, nur Ausnahmeliste aus `shared/`. → übernommen in [EPIC-P112](EPIC-P112-architektur-note-1.md) T112.69 (`vault`); hier nicht abhaken.
 - [x] **T101.16** Vorlage festschreiben: `docs/architecture.md` neu, AGENTS.md „Wohin neuer Code gehört“ (Budget ≤ 200 Z.), Skills `architecture-best-practices` und `write-tests`, how-to „Feature anlegen“ in `docs/`. Beleg: https://github.com/securesight-ai/AncientVoid/pull/749 @6621a395752170debda7846f48842fd5f41008a9
 
 ### Phase 3 — `sessions` im Backend
@@ -317,21 +317,21 @@ Regel `keine-di-container` es frei.
 
 ### Phase 4 — `session` im Frontend
 
-- [ ] **T101.23** Reine Helfer aus `features/session` nach `domain/` (nach Prüfung auf I/O).
-- [ ] **T101.24** Sieben Hooks nach 3.6; `SessionTail.tsx` wird Zusammensetzung ≤ 300 Z.
-- [ ] **T101.25** infrastructure: Session-Methoden aus `api.ts`, Tail-Cache, Blob-Abruf. K2 nachmessen; `e2e/specs/session.spec.ts` und verwandte Specs grün; bei Layoutzweifeln Skill `layout-beweis`.
-- [ ] **T101.26** `composer`, `overview`, `settings` (je > 1000 Z.) nach demselben Muster.
+- [ ] **T101.23** Reine Helfer aus `features/session` nach `domain/` (nach Prüfung auf I/O). → übernommen in [EPIC-P112](EPIC-P112-architektur-note-1.md) T112.101/T112.102; hier nicht abhaken.
+- [ ] **T101.24** Sieben Hooks nach 3.6; `SessionTail.tsx` wird Zusammensetzung ≤ 300 Z. → übernommen in [EPIC-P112](EPIC-P112-architektur-note-1.md) T112.101/T112.102; hier nicht abhaken.
+- [ ] **T101.25** infrastructure: Session-Methoden aus `api.ts`, Tail-Cache, Blob-Abruf. K2 nachmessen; `e2e/specs/session.spec.ts` und verwandte Specs grün; bei Layoutzweifeln Skill `layout-beweis`. → übernommen in [EPIC-P112](EPIC-P112-architektur-note-1.md) T112.101/T112.102; hier nicht abhaken.
+- [ ] **T101.26** `composer`, `overview`, `settings` (je > 1000 Z.) nach demselben Muster. → übernommen in [EPIC-P112](EPIC-P112-architektur-note-1.md) T112.66, T112.67, T112.72; hier nicht abhaken.
 
 ### Phase 5 — Rest und Abschluss
 
 - [ ] **T101.27** Übrige Backend-Features, klein vor groß; Kleinstmodule zusammenlegen, wo fachlich passend (`handover` 110 Z. → sessions, `reporting` 74 Z. → observability, `custom-models` 108 Z. → connections).
   Stand 11.12.2026 (Korrektur nach Review Kai): Backend, nicht P112. Alle Backend-Features liegen über P106 in `features/*`; das Zusammenlegen der Kleinstmodule (`handover`, `reporting`, `custom-models`) wurde bewusst nicht gemacht. Kein einzelner Beleg-PR, Häkchen setzt ein Mensch beim Abschluss von P101.
-- [ ] **T101.28** Übrige Frontend-Features; `shared/` außerhalb der Ausnahmeliste leer (übrige ~4300 Z. ins nutzende Feature, bei mehreren Nutzern kopieren); Texte je Feature, `check:i18n` auf das neue Muster.
+- [ ] **T101.28** Übrige Frontend-Features; `shared/` außerhalb der Ausnahmeliste leer (übrige ~4300 Z. ins nutzende Feature, bei mehreren Nutzern kopieren); Texte je Feature, `check:i18n` auf das neue Muster. → übernommen in [EPIC-P112](EPIC-P112-architektur-note-1.md) T112.62–T112.100, T112.103, T112.104; hier nicht abhaken.
 - [x] **T101.29** `platform/` auflösen: Logger → `shared/logging`; DB-Verbindung und Migrations-Runner → `main.ts`, Tabellen/Migrationen je Feature (Bestands-DBs ohne Datenverlust); Config-Schema je Feature, `gen-reference.mjs` liest die Teilschemata. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1040 @eb255090ed9b3251ebabad7a12c40a8ea262d585
 - [ ] **T101.30** `hubctl` als presentation des Backends; `packages/core` leer und entfernt; Skripte auf neue Pfade.
   Stand 11.12.2026: `packages/core` entfernt und Skripte auf neue Pfade (P106 T106.66, PR #1041); der Teil „hubctl als presentation“ geht an P112 T112.115 über.
-- [ ] **T101.31** Baseline auf null: `--ignore-known`, Baseline-Datei und `max-lines`-Ausnahmeliste entfernen; ADR-0020-Regeln für `packages/core` löschen.
-- [ ] **T101.32** Abschlussmessung K1/K2/K7/K8 gegen T101.2; Architekturanalyse mit gleicher Methode wiederholen und datiert in `docs/` ablegen.
+- [ ] **T101.31** Baseline auf null: `--ignore-known`, Baseline-Datei und `max-lines`-Ausnahmeliste entfernen; ADR-0020-Regeln für `packages/core` löschen. → übernommen in [EPIC-P112](EPIC-P112-architektur-note-1.md) T112.110; hier nicht abhaken.
+- [ ] **T101.32** Abschlussmessung K1/K2/K7/K8 gegen T101.2; Architekturanalyse mit gleicher Methode wiederholen und datiert in `docs/` ablegen. → übernommen in [EPIC-P112](EPIC-P112-architektur-note-1.md) T112.112/T112.113; hier nicht abhaken.
 
 ## 5. Acceptance Criteria
 

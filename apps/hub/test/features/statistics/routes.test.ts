@@ -77,6 +77,8 @@ describe("GET /api/statistics (EPIC-P56)", () => {
     await expect
       .poll(async () => (await sessions.get(record.id))?.status, { timeout: 15_000 })
       .toBe("idle");
+    // BUG-0378: die Zug-Messwerte entstehen nach dem Zugende im Hintergrund.
+    await expect.poll(() => sessions.turnMetrics(record.id).length, { timeout: 15_000 }).toBeGreaterThan(0);
 
     const res = await app.inject({ method: "GET", url: "/api/statistics", headers: { authorization: `Bearer ${token}` } });
     expect(res.statusCode).toBe(200);

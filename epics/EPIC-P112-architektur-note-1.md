@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — M0–M5 freigegeben; N8=0; Stufe B erledigt; Stufe C Welle 1 T112.83 · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** offen — Stand 14.12.2026 (main `4f3927b7e`): Note 1 nicht erreicht. Stufe A und B erledigt, Stufe C bis T112.83; offen T112.84–T112.120 (ohne .105–.109), M6, M7 · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -512,6 +512,7 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 14.12.2026 | T112.79 abgehakt (#1179 @b321997b1); Welle 1 → T112.80 discovery |
 | 14.12.2026 | T112.80 abgehakt (#1180 @68188e426); Welle 1 → T112.81 browser |
 | 14.12.2026 | T112.81 abgehakt (#1184 @e90b2dcff); T112.82 abgehakt (#1183 @4fda41bcd); Welle 1 → T112.83 approvals |
+| 14.12.2026 | Gesamtprüfung (SiLenTTz): T112.83 nachgehakt. 197 von 199 Metrik-Tags abgehakter Aufgaben grün; rot nur T112.11 (N11) und T112.58 (N6), weil ohne Scope getaggt, Hub-Anteil 0. Statische Checks und `vitest run` grün, Nightly 13.12. grün; `npm run gate` samt E2E nicht lokal gefahren. N6=5, N11=28, N12=22.987, N13=4.930, N14=5.161, N15=243, N16=5, N17 `no-circular`=1. Offen: #1190 (Konflikt), #1191 (`verify` rot: arch-ratchet, max-lines, architektur). Neu T112.118–T112.120 |
 
 ## 4. Aufgaben
 
@@ -554,6 +555,11 @@ festhält.
 - [x] M3 — **`shared/session` im Hub.** freigegeben: 12.12.2026 (Vertretung SiLenTTz). `platform/auth.ts` und `stream-tickets.ts` nach `apps/hub/src/shared/session/`; Port-Interface `SessionAuth` in `from-source.ts` (kein eigenes `session-auth.ts`); `token-hash` in shared (identity re-exportiert); Kiosk-Pfade in Auth lokal (kein `shared→platform`). P106 final grün. Wartet: — (T112.10 darf).
 - [x] M4 — **Schnittplan sessions v2 freigegeben** (T112.44). freigegeben: 12.12.2026 (Vertretung SiLenTTz wie M0/M1). Abschnitt `docs/core-umzug-schnittplaene.md` § sessions v2; Skript `scripts/sessions-gruppen-graph.mjs` + Test. Wartet: T112.52.
 - [x] M5 — **Frontend-Muster.** freigegeben: 13.12.2026 (SiLenTTz). How-to [#1149](https://github.com/securesight-ai/AncientVoid/pull/1149), Piloten status [#1150](https://github.com/securesight-ai/AncientVoid/pull/1150), team [#1151](https://github.com/securesight-ai/AncientVoid/pull/1151), desktop [#1152](https://github.com/securesight-ai/AncientVoid/pull/1152) gegen §3.9 gelesen. T112.65 erledigt (#1156). Wartet: — (Welle 1 läuft).
+**Vertretung 14.12.2026:** SiLenTTz hat der umsetzenden Agentensitzung alle für
+den Abschluss nötigen Freigaben erteilt (M6, M7, Merge nach grünem `verify`).
+M6 und M7 werden erst abgehakt, wenn ihr Gegenstand vorliegt (Schnittplan bzw.
+Lösch-PR); Prüfung und Begründung stehen dann im PR.
+
 - [x] M6 — **Schnittplan PWA-`session` freigegeben** (T112.101). freigegeben: 14.12.2026 (SiLenTTz, pauschale Freigabe; Plan nicht einzeln gelesen). Wartet: —.
 - [ ] M7 — **Baselines löschen.** Ein Mensch gibt den PR aus T112.110 frei (Regeldateien). Wartet: T112.111.
 
@@ -680,7 +686,7 @@ wandern im selben PR (R6).
 - [x] **T112.80** `discovery` · Metrik=N12:pwa/discovery · Metrik=N14:pwa/discovery · Metrik=N15:pwa/discovery · Metrik=N16:pwa/discovery → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1180 @68188e426c6494e3e0410e36178849e061604d66
 - [x] **T112.81** `browser` · Metrik=N12:pwa/browser · Metrik=N14:pwa/browser · Metrik=N15:pwa/browser · Metrik=N16:pwa/browser → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1184 @e90b2dcffc87a5dadffdaec4d975c01a82c78527
 - [x] **T112.82** `forge` · Metrik=N12:pwa/forge · Metrik=N14:pwa/forge · Metrik=N15:pwa/forge · Metrik=N16:pwa/forge → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1183 @4fda41bcdc1c83b445630a548ec45f2857b185b4
-- [ ] **T112.83** `approvals` · Metrik=N12:pwa/approvals · Metrik=N14:pwa/approvals · Metrik=N15:pwa/approvals · Metrik=N16:pwa/approvals → AC-P112-6
+- [x] **T112.83** `approvals` · Metrik=N12:pwa/approvals · Metrik=N14:pwa/approvals · Metrik=N15:pwa/approvals · Metrik=N16:pwa/approvals → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1189 @4f3927b7e1aaf457bc9d09c18656a342a4ce8ea4
 - [ ] **T112.84** `commands` · Metrik=N12:pwa/commands · Metrik=N14:pwa/commands · Metrik=N15:pwa/commands · Metrik=N16:pwa/commands → AC-P112-6
 - [ ] **T112.85** `swarm` · Metrik=N12:pwa/swarm · Metrik=N14:pwa/swarm · Metrik=N15:pwa/swarm · Metrik=N16:pwa/swarm → AC-P112-6
 - [ ] **T112.86** `devices` · Metrik=N12:pwa/devices · Metrik=N14:pwa/devices · Metrik=N15:pwa/devices · Metrik=N16:pwa/devices → AC-P112-6
@@ -712,6 +718,9 @@ wandern im selben PR (R6).
 - [ ] **T112.102g** `session` Abschnitt g: Restkanten (nach der Eigentümer-Entscheidung aus T112.103/.104). Plan: `docs/core-umzug-schnittplaene.md` § PWA session. → AC-P112-6
 - [ ] **T112.103** `app/`: 39 Baseline-Einträge weg; `app/main.tsx` (771 Z.) unter die Grenze; `shared/shortcuts` nach `app/`. · Metrik=N15 · Metrik=N11 → AC-P112-6
 - [ ] **T112.104** Rest von `pwa/shared` nach R5: `api.ts` ist leer und gelöscht; jede übrige lose Datei hat einen Eigentümer oder Kopien; die 25 Baseline-Einträge aus `shared/` sind weg. · Metrik=N13 · Metrik=N14 → AC-P112-6
+- [ ] **T112.118** Neue Messgröße N19 „presentation ohne I/O“ (Zielbild 3.4; bisher zählt sie niemand): Hub: Wertimport aus der I/O-Liste in `features/*/presentation/`; PWA: `fetch`, `WebSocket`, `EventSource`, Storage, `indexedDB` dort. Fixture-Test, Sperrklinke, Ziel 0, Teil von `--note-1`. Startwert 14.12.: Hub 6 Dateien (`fleet-proxy`, `fleet.routes`, `harness.routes`, `peer-get-json`, `pairing-server`, `team-dialer`), PWA 4 (`CodePane`, `DashboardView`, `AccentPicker`, `PresetSettings`). → AC-P112-9
+- [ ] **T112.119** Die Treffer von N19 nach `infrastructure/` ziehen (Rezept R2); ein PR je Feature. · Metrik=N19 → AC-P112-9
+- [ ] **T112.120** Tote Kopien `shared/{tts,stt-mode,device-status}.ts` löschen (kein Produktions-Import). Vorher die Tests auf die lebenden Kopien unter `features/{settings,approvals}/infrastructure/` umhängen: `shared/tts` hat als einzige Tests, die lebenden Kopien haben keine. Für `stt-mode` und `device-status` Tests ergänzen. N18 sinkt nicht. · Metrik=N13 → AC-P112-6
 
 ### Stufe D — Abschluss
 
@@ -720,7 +729,7 @@ wandern im selben PR (R6).
 - [ ] **T112.112** Abschlussmessung K1, K2, K7, K8 gegen die Toleranz aus 1, Skill `messlauf`, Datei unter `docs/messlauf/`. · Messung=K1,K2,K7,K8 → AC-P112-7
 - [ ] **T112.113** Bewertung nach Methode 3.10, datiert unter `docs/` (`JJJJ-MM-TT_architektur-bewertung.md`); jede Q-Frage mit Messwerten. → AC-P112-7
 - [ ] **T112.114** Doku und Skills auf den Endstand; P101 bekommt Status und Verweise auf die ersetzten Aufgaben; `epics/README.md` nachgezogen. → AC-P112-8
-- [ ] **T112.115** `hubctl` als presentation des Backends (übernommen aus P101 T101.30, in P101 nie abgehakt): `apps/hubctl/src` importiert nur `index.ts` der Features und `composition/`, keine tiefen Pfade, keine Kopien von Hub-Code (`datadir-lock.ts` liegt dort noch als Kopie aus T106.65); Schichtprüfung für `apps/hubctl` in `check:architektur`; Befehlsausgaben unverändert (Fixture-Test je Befehlsgruppe). · Metrik=N5:hubctl → AC-P112-4/8
+- [ ] **T112.115** `hubctl` als presentation des Backends (übernommen aus P101 T101.30, in P101 nie abgehakt): `apps/hubctl/src` importiert nur `index.ts` der Features und `composition/`, keine tiefen Pfade, keine Kopien von Hub-Code (`datadir-lock.ts` liegt dort noch als Kopie aus T106.65); Schichtprüfung für `apps/hubctl` in `check:architektur`; Befehlsausgaben unverändert (Fixture-Test je Befehlsgruppe). · Metrik=N5:hubctl → AC-P112-4/8 Dazu (Prüfung 14.12.): `apps/hubctl/src/backup.ts` steht über der `max-lines`-Grenze (N11) und gehört bisher keiner Aufgabe; hier mit teilen.
 - [ ] **T112.116** `HubAppDeps` ohne stille 404 (Review Kai 11.12.2026, ADR-0146 D9, AGENTS.md „Fail loud“): Die 59 optionalen von 64 Feldern in `composition/app-deps-core.ts` und `app-deps-features.ts` werden Pflichtfelder; fehlt ein Dienst, kommt ein Null-Objekt aus `composition/disabled/` (lauter Fehler, kein Auslassen der Route-Gruppe, `app-routes-features.ts` Z. 53, 83–89); Tests bauen die Deps über einen Test-Builder; die acht Stellen `deps: routeDeps` reichen nur noch das schmale Feature-`*RouteDeps` durch, nicht den ganzen Sack. `route-inventory.txt` unverändert. → AC-P112-4/8
 - [ ] **T112.117** K2-Vergleichslauf (Review Kai 11.12.2026, vor T112.46): auf ruhigem Host (Load < 2) gegen `1088bbeb` und aktuellen `main`, Hub über `wireHub()` statt im Skript nachgebaut (K1/K2/K8-Skripte umstellen); Ergebnis datiert unter `docs/messlauf/`, Methode nach Skill `messlauf`. Schlussmessung vom 11.12. (0,463 %) bleibt als Vorbehalt stehen, bis dieser Lauf vorliegt. · Messung=K1,K2,K8 → AC-P112-7
 
@@ -734,6 +743,7 @@ wandern im selben PR (R6).
 - **AC-P112-6** PWA: N12, N13 und N14 sind 0; PWA-Anteil von N15 und N16 ist 0; keine PWA-Datei über der Grenze.
 - **AC-P112-7** Die drei Baseline-Dateien existieren nicht; `check:architektur -- --note-1` ist in `verify` grün; K1, K2, K7 und K8 liegen in der Toleranz; die Bewertung nach 3.10 ergibt Note 1.
 - **AC-P112-8** Verhalten unverändert: `route-inventory.txt`, `db-schema.sql` und `docs/referenz-*.md` haben sich durch dieses Epic nicht geändert; alle E2E-Specs sind grün; N18 ist nie gesunken. AGENTS.md, `docs/architecture.md` und die Skills beschreiben den Endstand.
+- **AC-P112-9** N19 (I/O in `presentation/`, Hub und PWA) ist 0 und Teil von `check:architektur -- --note-1`.
 
 ## 6. Premortem
 
