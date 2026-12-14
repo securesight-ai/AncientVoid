@@ -1,4 +1,4 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 
 /**
  * EPIC-P104 (ADR-0147): die Tab-Leiste des Medien-Hubs — eine Leiste, ein

@@ -1,14 +1,13 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import type { MediaJob, MediaResult } from "@ancientvoid/contracts";
 import { formatTimestamp, timestampLink } from "@ancientvoid/contracts";
 import { createPortal } from "preact/compat";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { Button, Card } from "../../shared/ui/index.ts";
-import { remoteHost } from "../../shared/session/host.ts";
-import { mediaApi } from "./infrastructure/api.ts";
-import { handOver } from "./infrastructure/hand-over.ts";
-import { NEW_SESSION_HASH, sessionHash, type HandOverTarget } from "./domain/hand-over-target.ts";
-import { projectName } from "./domain/project-name.ts";
+import { Button, Card } from "../../../shared/ui/index.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
+import { mediaFrame } from "../application/frame.ts";
+import { NEW_SESSION_HASH, sessionHash, type HandOverTarget } from "../domain/hand-over-target.ts";
+import { projectName } from "../domain/project-name.ts";
 
 /**
  * EPIC-P10.5 (ADR-0030): das Ergebnis einer Video-Analyse — Schlüsselbilder,
@@ -19,7 +18,7 @@ function Frame({ jobId, file, alt }: { jobId: string; file: string; alt: string 
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let url: string | null = null;
-    void mediaApi
+    void mediaFrame().media
       .frameUrl(jobId, file)
       .then((u) => {
         url = u;
@@ -65,8 +64,8 @@ export function ResultView({ job, result, sessions }: { job: MediaJob; result: M
   };
   const use = async () => {
     if (!job.resultAttachmentId) return;
-    const record = await mediaApi.attachment(job.resultAttachmentId);
-    handOver(target, record);
+    const record = await mediaFrame().media.attachment(job.resultAttachmentId);
+    mediaFrame().handOver(target, record);
     location.hash = target === "new" ? NEW_SESSION_HASH : sessionHash(target);
   };
   const Stamp = ({ ms }: { ms: number }) => (

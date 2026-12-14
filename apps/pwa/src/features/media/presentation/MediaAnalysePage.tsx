@@ -1,11 +1,12 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { MediaJob, MediaResult } from "@ancientvoid/contracts";
 import { formatTimestamp, MEDIA_STEP_LABELS, MEDIA_STEPS } from "@ancientvoid/contracts";
-import { mediaApi, type MediaInfo } from "./infrastructure/api.ts";
-import type { HandOverTarget } from "./domain/hand-over-target.ts";
+import type { MediaInfo } from "../application/ports.ts";
+import { mediaFrame } from "../application/frame.ts";
+import type { HandOverTarget } from "../domain/hand-over-target.ts";
 import { ResultView } from "./MediaResultView.tsx";
-import { Button } from "../../shared/ui/index.ts";
+import { Button } from "../../../shared/ui/index.ts";
 
 /**
  * EPIC-P10.5 (ADR-0030): a video becomes material for a session. Link or
@@ -49,13 +50,13 @@ export function MediaAnalysePage({ sessions }: { sessions: HandOverTarget[] }) {
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    void mediaApi.info().then(setInfo).catch((err: unknown) => setError(err instanceof Error ? err.message : "Medien nicht verfügbar"));
+    void mediaFrame().media.info().then(setInfo).catch((err: unknown) => setError(err instanceof Error ? err.message : "Medien nicht verfügbar"));
   }, []);
   // Poll: steps move while a job runs; the list is small and local.
   useEffect(() => {
     let alive = true;
     const tick = () =>
-      mediaApi
+      mediaFrame().media
         .jobs()
         .then((list) => alive && setJobs(list))
         .catch(() => undefined);
@@ -79,7 +80,7 @@ export function MediaAnalysePage({ sessions }: { sessions: HandOverTarget[] }) {
   useEffect(() => {
     if (!current || current.status !== "done") return;
     if (result?.jobId === current.id) return;
-    void mediaApi
+    void mediaFrame().media
       .result(current.id)
       .then((r) => {
         setResult(r);
@@ -99,7 +100,7 @@ export function MediaAnalysePage({ sessions }: { sessions: HandOverTarget[] }) {
     setBusy(true);
     setError("");
     try {
-      started(await mediaApi.create({ url: url.trim(), allowCloud, language }));
+      started(await mediaFrame().media.create({ url: url.trim(), allowCloud, language }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Start fehlgeschlagen");
     } finally {
@@ -112,7 +113,7 @@ export function MediaAnalysePage({ sessions }: { sessions: HandOverTarget[] }) {
     setBusy(true);
     setError("");
     try {
-      started(await mediaApi.upload(file, allowCloud, language));
+      started(await mediaFrame().media.upload(file, allowCloud, language));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload fehlgeschlagen");
     } finally {
@@ -177,14 +178,14 @@ export function MediaAnalysePage({ sessions }: { sessions: HandOverTarget[] }) {
                   </div>
                   <div class="row" style="gap: 8px">
                     {(j.status === "running" || j.status === "queued") && (
-                      <Button onClick={() => void mediaApi.cancel(j.id).then((x) => setJobs((all) => all.map((y) => (y.id === x.id ? x : y))))}>
+                      <Button onClick={() => void mediaFrame().media.cancel(j.id).then((x) => setJobs((all) => all.map((y) => (y.id === x.id ? x : y))))}>
                         {t("common.cancel")}
                       </Button>
                     )}
                     {j.status !== "running" && j.status !== "queued" && (
                       <Button
                         onClick={() =>
-                          void mediaApi.remove(j.id).then(() => {
+                          void mediaFrame().media.remove(j.id).then(() => {
                             setJobs((all) => all.filter((y) => y.id !== j.id));
                             setSelected(null);
                           })

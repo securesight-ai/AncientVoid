@@ -18,8 +18,8 @@ import { FleetSettings } from "../features/fleet/presentation/FleetSettings.tsx"
 import { KnowledgeSettings } from "../features/knowledge/presentation/KnowledgeSettings.tsx";
 import { TeamPairingSettings } from "../features/team/presentation/TeamPairingSettings.tsx";
 import { CreateSession } from "../features/new-session/CreateSession.tsx";
-import { MediaPage } from "../features/media/MediaPage.tsx";
-import { MediaAnalysePage } from "../features/media/MediaAnalysePage.tsx";
+import { MediaPage } from "../features/media/presentation/MediaPage.tsx";
+import { MediaAnalysePage } from "../features/media/presentation/MediaAnalysePage.tsx";
 import { DesktopPage } from "../features/desktop/presentation/DesktopPage.tsx";
 import { VaultTabs } from "../features/vault/presentation/VaultTabs.tsx";
 import { SwarmsPane } from "../features/swarm/presentation/SwarmsPane.tsx";
@@ -35,7 +35,7 @@ import { getLastSession } from "./shell/last-session.ts";
 import { DetachButton } from "./windows/DetachButton.tsx";
 import { PhoneWindowControls } from "./windows/PhoneWindows.tsx";
 import { NyxButton } from "../features/nyx/presentation/Nyx.tsx";
-import { MiniPlayer } from "../features/media/MiniPlayer.tsx";
+import { MiniPlayer } from "../features/media/presentation/MiniPlayer.tsx";
 import { Button } from "../shared/ui/index.ts";
 
 export function App({

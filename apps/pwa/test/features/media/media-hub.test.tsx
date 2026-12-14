@@ -16,13 +16,13 @@ vi.mock("preact/hooks", () => ({
 }));
 
 // Dynamisch: vi.mock wird gehoistet, die Imports müssen danach landen (Muster modal.test.tsx).
-const { MediaTabBar } = await import("../../../src/features/media/MediaTabBar.tsx");
-const { EmbedCard } = await import("../../../src/features/media/StreamingTab.tsx");
-const { mediaEmbedUrl } = await import("../../../src/features/media/embed-url.ts");
-const { GamesTab } = await import("../../../src/features/media/GamesTab.tsx");
-const { PlayerPanel } = await import("../../../src/features/media/PlayerTab.tsx");
-const { PasteHistory } = await import("../../../src/features/media/YoutubeTab.tsx");
-const { MiniPlayerBar } = await import("../../../src/features/media/MiniPlayer.tsx");
+const { MediaTabBar } = await import("../../../src/features/media/presentation/MediaTabBar.tsx");
+const { EmbedCard } = await import("../../../src/features/media/presentation/StreamingTab.tsx");
+const { mediaEmbedUrl } = await import("../../../src/features/media/domain/embed-url.ts");
+const { GamesTab } = await import("../../../src/features/media/presentation/GamesTab.tsx");
+const { PlayerPanel } = await import("../../../src/features/media/presentation/PlayerTab.tsx");
+const { PasteHistory } = await import("../../../src/features/media/presentation/YoutubeTab.tsx");
+const { MiniPlayerBar } = await import("../../../src/features/media/presentation/MiniPlayer.tsx");
 const { t } = await import("../../../src/shared/i18n/index.ts");
 
 type Node = { type?: unknown; props?: Record<string, unknown> } | null | undefined;

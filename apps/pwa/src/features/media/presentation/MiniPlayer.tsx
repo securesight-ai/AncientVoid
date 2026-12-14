@@ -1,8 +1,8 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { PlayerStateResponse } from "@ancientvoid/contracts";
-import { playerApi } from "./infrastructure/api.ts";
-import { Button } from "../../shared/ui/index.ts";
+import { mediaFrame } from "../application/frame.ts";
+import { Button } from "../../../shared/ui/index.ts";
 
 /**
  * EPIC-P104 (ADR-0147, Nutzerauftrag 04.12.): Mini-Player — Titel, play/pause, lauter/leiser,
@@ -76,7 +76,7 @@ export function MiniPlayerBar({ visible, playing, title, allowed, onToggle, onVo
 export function MiniPlayer() {
   const [view, setView] = useState<PlayerStateResponse | null>(null);
   const refresh = () => {
-    void playerApi
+    void mediaFrame().player
       .status()
       .then(setView)
       .catch(() => undefined);
@@ -86,7 +86,7 @@ export function MiniPlayer() {
     const timer = setInterval(refresh, 5000);
     let source: EventSource | null = null;
     if (typeof EventSource !== "undefined") {
-      source = new EventSource(playerApi.eventsUrl());
+      source = new EventSource(mediaFrame().player.eventsUrl());
       source.addEventListener("player", refresh);
     }
     return () => {
@@ -104,8 +104,8 @@ export function MiniPlayer() {
       playing={snapshot.state === "playing"}
       title={artist ? `${title} — ${artist}` : title}
       allowed={allowed}
-      onToggle={() => void playerApi.call("toggle").then(refresh).catch(() => undefined)}
-      onVolume={(delta) => void playerApi.call("volume.adjust", { value: delta }).then(refresh).catch(() => undefined)}
+      onToggle={() => void mediaFrame().player.call("toggle").then(refresh).catch(() => undefined)}
+      onVolume={(delta) => void mediaFrame().player.call("volume.adjust", { value: delta }).then(refresh).catch(() => undefined)}
       onOpen={() => {
         window.location.hash = "#/medien/player";
       }}

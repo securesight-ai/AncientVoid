@@ -7,20 +7,10 @@
 import type { AttachmentRecord, MediaJob, MediaResult, MediaTab, PlayerPasteRecord, PlayerStateResponse } from "@ancientvoid/contracts";
 import { api } from "../../../shared/session/http.ts";
 import { getToken } from "../../../shared/session/token.ts";
-
-/** Antwort von `GET /api/media`: was dieser Hub lokal kann. */
-export interface MediaInfo {
-  available: boolean;
-  tools: { ytDlp: boolean; ffmpeg: boolean };
-  stt: boolean;
-  summary: boolean;
-  vision: boolean;
-  gemini: boolean;
-  limits: { maxBytes: number };
-}
+import type { MediaApiPort, MediaInfo, PlayerApiPort } from "../application/ports.ts";
 
 /** Die Player-Brücke: Registry, Status, Befehle, Paste-Verlauf und die SSE-Kanäle. */
-export const playerApi = {
+export const playerApi: PlayerApiPort = {
   tabs: () => api<MediaTab[]>("/api/player/tabs"),
   status: () => api<PlayerStateResponse>("/api/player"),
   call: (op: string, params: Record<string, unknown> = {}) =>
@@ -32,7 +22,7 @@ export const playerApi = {
 };
 
 /** Video-Analyse: Aufträge, Ergebnis, Schlüsselbild und der Anhang, der daraus wird. */
-export const mediaApi = {
+export const mediaApi: MediaApiPort = {
   info: () => api<MediaInfo>("/api/media"),
   jobs: () => api<MediaJob[]>("/api/media/jobs"),
   result: (id: string) => api<MediaResult>(`/api/media/jobs/${id}/result`),

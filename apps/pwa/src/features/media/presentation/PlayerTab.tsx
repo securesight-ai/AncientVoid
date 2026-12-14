@@ -1,8 +1,8 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { PlayerStateResponse } from "@ancientvoid/contracts";
-import { playerApi } from "./infrastructure/api.ts";
-import { Button, Card } from "../../shared/ui/index.ts";
+import { mediaFrame } from "../application/frame.ts";
+import { Button, Card } from "../../../shared/ui/index.ts";
 
 /**
  * EPIC-P104 (ADR-0147): Tab Player — Now-Playing, Transport, Queue, Volume.
@@ -63,7 +63,7 @@ function Visualizer() {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     if (!on || typeof EventSource === "undefined") return;
-    const source = new EventSource(playerApi.visstreamUrl());
+    const source = new EventSource(mediaFrame().player.visstreamUrl());
     source.addEventListener("visstream", (event) => {
       const c = canvas.current;
       const ctx = c?.getContext("2d");
@@ -97,11 +97,11 @@ export function PlayerTab() {
   const [view, setView] = useState<PlayerStateResponse>({ status: { status: "starting", capabilities: [], device: "ok" }, snapshot: null });
   const [queue, setQueue] = useState<{ title: string }[]>([]);
   const refresh = () => {
-    void playerApi
+    void mediaFrame().player
       .status()
       .then(setView)
       .catch(() => undefined);
-    void playerApi
+    void mediaFrame().player
       .call("queue.list")
       .then((res) => {
         const items = ((res.result as { items?: { title: string }[] } | undefined)?.items ?? []).map((x) => ({ title: x.title ?? "" }));
@@ -114,7 +114,7 @@ export function PlayerTab() {
     const timer = setInterval(refresh, 2000);
     let source: EventSource | null = null;
     if (typeof EventSource !== "undefined") {
-      source = new EventSource(playerApi.eventsUrl());
+      source = new EventSource(mediaFrame().player.eventsUrl());
       source.addEventListener("player", refresh);
     }
     return () => {
@@ -122,6 +122,6 @@ export function PlayerTab() {
       source?.close();
     };
   }, []);
-  const call = (op: string, params: Record<string, unknown> = {}) => void playerApi.call(op, params).then(refresh).catch(() => undefined);
+  const call = (op: string, params: Record<string, unknown> = {}) => void mediaFrame().player.call(op, params).then(refresh).catch(() => undefined);
   return <PlayerPanel status={view.status} queue={queue} onCall={call} />;
 }

@@ -1,5 +1,5 @@
-import { t } from "../../shared/i18n/index.ts";
-import { Card } from "../../shared/ui/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { Card } from "../../../shared/ui/index.ts";
 
 /**
  * EPIC-P104 (ADR-0147): Games-Anmeldepunkt — nur Registry + Platzhalterkarte.
