@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { getToken, hostApi, hubApi, remoteHost, type AdapterUsage, type FleetHost, type SessionRecord } from "../../shared/api.ts";
 import { parseAppHash, type ToolPageId, TOOL_PAGE_IDS } from "../route.ts";
 import { NyxWindow } from "../../features/nyx/presentation/Nyx.tsx";
-import { SessionTail } from "../../features/session/SessionTail.tsx";
+import { SessionTail } from "../../features/session/presentation/SessionTail.tsx";
 import { graphFeature } from "../wire-graph.ts";
 import { FileViewer } from "../../features/files/presentation/FileViewer.tsx";
 import { FilesLayer } from "../../features/files/presentation/FilesLayer.tsx";

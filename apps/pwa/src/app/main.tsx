@@ -17,7 +17,7 @@ import { render } from "preact";
 import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { useState } from "preact/hooks";
 import { App } from "./App.tsx";
-import { SessionTail } from "../features/session/SessionTail.tsx";
+import { SessionTail } from "../features/session/presentation/SessionTail.tsx";
 import { getToken, isAuthError, setToken } from "../shared/api.ts";
 import { hubApi, hostApi, remoteHost } from "../shared/api.ts";
 import { setSelfHostId, type SessionRecord } from "../shared/api.ts";

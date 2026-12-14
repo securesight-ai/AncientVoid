@@ -1,8 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { HubApi } from "../../../shared/api.ts";
-import { useApi } from "../../../shared/api-context.ts";
-import { ago } from "../../../shared/status.ts";
+import type { HubApi } from "../session-deps.ts";
+import { useApi } from "../session-deps.ts";
+import { ago } from "../domain/ago.ts";
 import type { WorkspaceStatus } from "@ancientvoid/contracts";
 import { Button, Chip, EmptyState } from "../../../shared/ui/index.ts";
 

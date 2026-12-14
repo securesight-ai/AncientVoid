@@ -118,4 +118,3 @@ export function createTtsPlayer(deps: { speak: (text: string) => Promise<Blob>; 
 }
 
 /** Die eine Instanz der App (EventRow, ApprovalCard, Hörprobe). */
-export const ttsPlayer = createTtsPlayer();

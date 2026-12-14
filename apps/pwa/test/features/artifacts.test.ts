@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ArtifactRef } from "@ancientvoid/contracts";
-import { artifactGlyph, artifactHasThumb } from "../../src/features/session/Artifacts.tsx";
+import { artifactGlyph, artifactHasThumb } from "../../src/features/session/presentation/Artifacts.tsx";
 
 const ref = (teil: Partial<ArtifactRef>): ArtifactRef => ({ name: "x.bin", path: "output/x.bin", mimeType: "application/octet-stream", bytes: 10, family: null, origin: "found", hash: null, ...teil });
 

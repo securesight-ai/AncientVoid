@@ -1,0 +1,248 @@
+import { t } from "../../../shared/i18n/index.ts";
+import { stampLabel } from "../../../shared/i18n/day-label.ts";
+import { memo } from "preact/compat";
+import { useSessionApi } from "../application/use-session-api.ts";
+import { useFullEvent } from "../application/event-blobs.ts";
+import { type NormalizedEvent } from "../session-deps.ts";
+import { visibleEventText } from "../domain/event-text.ts";
+import { isEmptyThinking, toolIdOf } from "../domain/event-filter.ts";
+import { Markdown, type FileLinkContext } from "../../../shared/ui/index.ts";
+import { sessionAttachments, type SessionAttachmentRef } from "../application/frame.ts";
+import { toolImageHits, type SessionRef } from "../domain/tool-image.ts";
+import { EventDetail, eventDetail } from "./EventDetail.tsx";
+import { AccessNotice, accessNoticeOf } from "./AccessNotice.tsx";
+import { CopyButton } from "./CopyButton.tsx";
+import { ToolImageScan, ToolImageView } from "./ToolImages.tsx";
+import { SpeakButton } from "../application/frame.ts";
+
+function toolAnchor(toolId: string, side: "use" | "result"): string {
+  return `tool-${side}-${toolId}`;
+}
+
+function onCardClick(ev: { target: EventTarget | null }, toggle: () => void) {
+  const target = ev.target as HTMLElement | null;
+  if (target?.closest("button, a")) return;
+  toggle();
+}
+
+function EventRowView({
+  event: rowEvent,
+  expanded,
+  onToggleExpand,
+  toolResult,
+  onJump,
+  sessionRef,
+  showActor = false,
+  fileLinks,
+  hostId,
+}: {
+  event: NormalizedEvent;
+  expanded: boolean;
+  onToggleExpand: () => void;
+  /** Only set for tool_use rows — the matching tool_result, if it has
+   * arrived yet (undefined -> still running). */
+  toolResult: NormalizedEvent | undefined;
+  onJump: (anchor: string) => void;
+  /** Eigene Sitzung — nötig, um ein gelesenes Bild über die Rohroute zu zeigen. */
+  sessionRef: SessionRef | undefined;
+  /** BUG-0281: Gerätelabel nur zeigen, wenn mehrere verschiedene Akteure auftreten. */
+  showActor?: boolean;
+  /** EPIC-P92: Datei-Links der eigenen Session klickbar machen (relativer Pfad, Datei-Route). */
+  fileLinks?: FileLinkContext;
+  /** EPIC-P92: Sitzung auf einem fremden Host — Anhänge der Nachricht lädt der Betrachter über die Fleet-Strecke. */
+  hostId?: string | null;
+}) {
+  const { event, state: fullText } = useFullEvent(rowEvent, useSessionApi());
+  const time = stampLabel(event.ts);
+  const blobNote = event.blobRef ? " ⛁" : "";
+  const toolId = toolIdOf(event);
+  const visible = visibleEventText(event);
+
+  if (isEmptyThinking(event)) {
+    // BUG-0046: the provider withheld the text — one quiet line, nothing to expand or copy.
+    return (
+      <div class="event thinking" data-testid="withheld" data-seq={event.seq}>
+        <div class="meta">
+          <span>#{event.seq} {t("session.dot_thinking")}</span>
+          <span>{time}</span>
+        </div>
+        <div class="summary">{t("session.provider_no_thinking_text")}</div>
+      </div>
+    );
+  }
+
+  if (event.type === "thinking") {
+    // T1.7: dimmed/italic (app/styles/ .event.thinking), collapsible —
+    // collapsed shows only the (already <=200 char) summary; expanded
+    // shows the adapter's full reasoning text, when it sent one.
+    return (
+      <div class={`event thinking${expanded ? " expanded" : ""}`} data-seq={event.seq} onClick={(ev) => onCardClick(ev, onToggleExpand)}>
+        <div class="meta">
+          <span>
+            {expanded ? "▾" : "▸"} #{event.seq} {t("session.dot_thinking")}
+            {blobNote}
+          </span>
+          <span>{time}</span>
+        </div>
+        <div class="summary">{event.summary}</div>
+        <CopyButton text={copyText(event)} />
+        {expanded && <EventDetail event={rowEvent} />}
+      </div>
+    );
+  }
+
+  if (event.type === "tool_use" && toolId) {
+    const state: "running" | "ok" | "error" = !toolResult ? "running" : toolResult.payload.isError ? "error" : "ok";
+    return (
+      <div id={toolAnchor(toolId, "use")} class={`event tool_use${expanded ? " expanded" : ""}`} data-seq={event.seq} onClick={(ev) => onCardClick(ev, onToggleExpand)}>
+        <div class="meta">
+          <span>
+            #{event.seq} {t("session.dot_tool_use")}
+            {blobNote}
+          </span>
+          <span>{time}</span>
+        </div>
+        <div class="row">
+          <span class={`tool-status ${state}`}>{state}</span>
+          {toolResult && (
+            <button class="link-btn" onClick={() => onJump(toolAnchor(toolId, "result"))}>
+              {t("session.to_result_down")}
+            </button>
+          )}
+        </div>
+        <div class="summary">{event.summary}</div>
+        {(() => {
+          const treffer = toolImageHits(event, toolResult, sessionRef);
+          if (treffer.direkt.length === 0 && treffer.vorschlaege.length === 0) return null;
+          return (
+            <>
+              {treffer.direkt.map((bild) => (
+                <ToolImageView key={bild.path} image={bild} />
+              ))}
+              <ToolImageScan bilder={treffer.vorschlaege} nichtGezeigt={treffer.nichtGezeigt} />
+            </>
+          );
+        })()}
+        <CopyButton text={copyText(event)} />
+        {expanded && <EventDetail event={rowEvent} />}
+      </div>
+    );
+  }
+
+  if (event.type === "tool_result" && toolId) {
+    return (
+      <div
+        id={toolAnchor(toolId, "result")}
+        class={`event tool_result${expanded ? " expanded" : ""}`}
+        data-seq={event.seq}
+        onClick={(ev) => onCardClick(ev, onToggleExpand)}
+      >
+        <div class="meta">
+          <span>
+            #{event.seq} {t("session.dot_tool_result")}
+            {blobNote}
+          </span>
+          <span>{time}</span>
+        </div>
+        <div class="row">
+          <button class="link-btn" onClick={() => onJump(toolAnchor(toolId, "use"))}>
+            {t("session.up_to_call")}
+          </button>
+        </div>
+        <div class="summary">{event.summary}</div>
+        <CopyButton text={copyText(event)} />
+        {expanded && <EventDetail event={rowEvent} />}
+      </div>
+    );
+  }
+
+  // AC-P1.5-12: whatever skill/agent a session was started with must be
+  // traceable in the tail — session-manager.ts stashes it on the
+  // session.created system event's payload.args (T1.5-10).
+  if (event.type === "system" && (event.payload as { kind?: unknown }).kind === "session.created") {
+    const args = (event.payload as { args?: { skill?: string; agent?: string } | null }).args;
+    const skillNote = args?.skill ? `Skill: ${args.skill}` : args?.agent ? `Agent: ${args.agent}` : null;
+    return (
+      <div class={`event system${expanded ? " expanded" : ""}`} data-seq={event.seq} onClick={(ev) => onCardClick(ev, onToggleExpand)}>
+        <div class="meta">
+          <span>
+            #{event.seq} · {event.type}
+            {blobNote}
+          </span>
+          <span>{time}</span>
+        </div>
+        <div class="summary">
+          {event.summary}
+          {skillNote && <span class="badge waiting"> {t("session.started_with")} {skillNote}</span>}
+        </div>
+        {expanded && <EventDetail event={rowEvent} />}
+      </div>
+    );
+  }
+
+  const access = accessNoticeOf(event);
+  if (access) return <AccessNotice event={event} notice={access} time={time} project={sessionRef?.project} />;
+
+  // The hub's own record of what the user typed (session.prompt).
+  const prompt = event.type === "user" && (event.payload as { kind?: unknown }).kind === "session.prompt";
+  const device = prompt ? (event.payload as { actor?: unknown }).actor : null;
+  // ADR-0015: a provider failure, in words, with what to do next.
+  const payloadKind = (event.payload as { kind?: unknown }).kind;
+  const providerError = payloadKind === "provider.error" || payloadKind === "cursor.usage_limit";
+  const errorDetail = providerError
+    ? ((event.payload as { detail?: unknown }).detail ?? (event.payload as { hint?: unknown }).hint ?? (event.payload as { line?: unknown }).line)
+    : null;
+  // Nutzerwunsch 2026-12-03: Was schon vollständig dasteht (die Antwort, die eigene Nachricht), klappt nicht
+  // noch einmal ungerendert auf — der Klick bleibt den Zeilen, deren Detail mehr zeigt als der Vorschau-Text.
+  const klappbar = eventDetail(event) !== visible;
+  const klapp = klappbar ? (expanded ? " expanded" : "") : " no-detail";
+  return (
+    <div class={`event ${event.type}${prompt ? " own" : ""}${providerError ? " provider-error" : ""}${klapp}`} data-seq={event.seq} onClick={klappbar ? (ev) => onCardClick(ev, onToggleExpand) : undefined}>
+      <div class="meta">
+        <span title={prompt && typeof device === "string" && device ? device : undefined}>
+          {prompt ? t("session.you_suffix", { "suffix": showActor && typeof device === "string" && device ? ` · ${device}` : "" }) : `#${event.seq} · ${event.type}`}
+          {blobNote}
+        </span>
+        <span>{time}</span>
+      </div>
+      {event.type === "assistant" ? (
+        <Markdown class="summary prose" text={visible} fileLinks={fileLinks} />
+      ) : (
+        <div class="summary prose">{visible}</div>
+      )}
+      {fullText !== "ok" && (
+        <div class={`dim full-text-note${fullText === "failed" ? " failed" : ""}`}>
+          {fullText === "loading" ? t("session.long_text_loading") : t("session.text_truncated")}
+        </div>
+      )}
+      {prompt && Array.isArray((event.payload as { attachments?: unknown }).attachments) &&
+        sessionAttachments().renderChips({ refs: (event.payload as { attachments: SessionAttachmentRef[] }).attachments, hostId })}
+      {typeof errorDetail === "string" && <div class="dim">{errorDetail}</div>}
+      {(event.type === "assistant" || prompt) && <CopyButton text={visibleEventText(event)} />}
+      {/* EPIC-P75: Antworten am Lauf-Ende sind hörbar — voller sichtbarer Text, am Cap sichtbar gekürzt. */}
+      {event.type === "assistant" && <SpeakButton text={visible} />}
+      {klappbar && expanded && <EventDetail event={rowEvent} />}
+    </div>
+  );
+}
+
+/** What a row's copy button copies: the full payload text — tool inputs
+ * as formatted JSON, results as their content, else the visible text. */
+function copyText(event: NormalizedEvent): string {
+  if (event.type === "tool_use") return JSON.stringify((event.payload as { input?: unknown }).input ?? null, null, 2);
+  if (event.type === "tool_result") {
+    const content = (event.payload as { content?: unknown }).content;
+    if (typeof content === "string" && content.length > 0) return content;
+  }
+  const text = (event.payload as { text?: unknown }).text;
+  return typeof text === "string" && text.length > 0 ? text : visibleEventText(event);
+}
+
+/** EPIC-P18 T18.6 (K2 with four tiles): a row renders again only when what
+ * it shows changed. Every WS batch re-rendered up to 500 rows per tile —
+ * p95 880 ms with four tiles at 30 ev/s. The callbacks are left out on
+ * purpose: they are recreated each render but do the same for this row. */
+export const EventRow = memo(
+  EventRowView,
+  (a, b) => a.event === b.event && a.expanded === b.expanded && a.toolResult === b.toolResult && a.sessionRef === b.sessionRef && a.showActor === b.showActor,
+);

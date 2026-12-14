@@ -180,6 +180,10 @@ export type SessionFrame = {
   device: SessionDeviceStore;
   sessionApiFor: (hostId?: string | null) => SessionAwareApi;
   /** Zählanimation: nur, wenn Bewegung an ist. */
+  /** Vorlesen-Knopf (approvals-Feature, ein Player). */
+  SpeakButton: (props: { text: string }) => ComponentChildren;
+  /** Öffnet das Formular „Neue Session“. */
+  openNewSession: () => void;
   motion: { allowed: () => boolean; step: (shown: number, target: number, elapsedMs: number) => number };
   /** T112.67: Composer ohne Feature→Feature-Import. */
   composer: SessionComposerKit;
@@ -356,4 +360,12 @@ export function useHubStatus(everyMs = 1000): HubStatus {
 const SessionFrameContext = createContext<SessionFrame | null>(null);
 function useSessionFrame(): SessionFrame {
   return useContext(SessionFrameContext) ?? requireFrame();
+}
+
+export function SpeakButton(props: { text: string }): ComponentChildren {
+  return requireFrame().SpeakButton(props);
+}
+
+export function openNewSession(): void {
+  requireFrame().openNewSession();
 }

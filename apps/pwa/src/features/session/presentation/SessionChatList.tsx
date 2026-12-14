@@ -10,11 +10,11 @@ import { Fragment } from "preact";
 import { openWorkspaceContent } from "../application/frame.ts";
 import { fileHash } from "../application/frame.ts";
 
-import { ChatTurns, itemFirstSeq, itemLastSeq } from "../ChatTurns.tsx";
+import { ChatTurns, itemFirstSeq, itemLastSeq } from "./ChatTurns.tsx";
 import { turnsClosedBetween } from "../domain/run-stats.ts";
 import { turnStatsText } from "./run-stats-text.ts";
 import { toolIdOf } from "../domain/event-filter.ts";
-import { EventRow } from "../EventRow.tsx";
+import { EventRow } from "./EventRow.tsx";
 import { useViewModel } from "./use-view-model.ts";
 
 export function SessionChatList() {
