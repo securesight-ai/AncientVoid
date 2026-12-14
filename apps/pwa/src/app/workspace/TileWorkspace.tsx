@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { Page } from "../Dock.tsx";
 import type { DropPoint } from "../windows/drag.ts";
 import { closeTile, cycleLayout, focusTile, isLayoutFixed, LAYOUT_LABELS, LAYOUTS, resizeTile, setLayout, setLayoutFixed, swapWith, tileCount, tileFractions, visibleTiles, type Layout, type TileRef, type Workspace } from "./tiles.ts";
-import { ariaCombo, comboLabel, registerShortcut } from "../../shared/shortcuts/registry.ts";
+import { ariaCombo, comboLabel, registerShortcut } from "../shortcut-registry.ts";
 import { Button, Chip } from "../../shared/ui/index.ts";
 import { MiniPlayer } from "../../features/media/presentation/MiniPlayer.tsx";
 import { watchTileBarSpace } from "./tile-bar-space.ts";

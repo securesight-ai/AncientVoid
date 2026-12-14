@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clearViewHistory, peekView, popEntry, popView, rememberView } from "../../src/shared/nav-history.ts";
+import { clearViewHistory, peekView, popEntry, popView, rememberView } from "../../src/app/nav-history.ts";
 /** Navigations-Historie: überlagernde Ansichten merken sich den Zustand davor
  * (LIFO) — Schließen stellt exakt die zuletzt sichtbare Ansicht wieder her. */
 describe("nav-history", () => {

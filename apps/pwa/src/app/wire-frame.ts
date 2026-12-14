@@ -69,15 +69,8 @@ import type {
   ClipboardShelfPort,
 } from "../features/clipboard/application/ports.ts";
 import { wireSttFeature } from "./wire-stt.ts";
-import {
-  jumpToSource,
-  registerField,
-  removeSource,
-  sourcesBlock,
-  touchField,
-  useSources,
-  type SourceRef,
-} from "../features/session/session-deps.ts";
+import { jumpToSource, removeSource, sourcesBlock, useSources, type SourceRef } from "./sources.ts";
+import { registerField, touchField } from "./command-context.ts";
 import { Button } from "../shared/ui/index.ts";
 import { t } from "../shared/i18n/index.ts";
 import { remoteHost } from "../shared/session/host.ts";

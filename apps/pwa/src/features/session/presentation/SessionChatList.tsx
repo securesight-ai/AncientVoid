@@ -1,10 +1,5 @@
-import {
-  t,
-  dayLabel,
-  needsDaySeparator,
-  remoteHost,
-  openLayer,
-} from "../session-deps.ts";
+import { t, dayLabel, needsDaySeparator, remoteHost } from "../session-deps.ts";
+import { openLayer } from "../application/shell-kit.ts";
 import { Fragment } from "preact";
 
 import { openWorkspaceContent } from "../application/frame.ts";

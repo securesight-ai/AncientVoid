@@ -1,9 +1,7 @@
 
-import {
-  t,
-  TabIcon,
-  projectName,
-} from "../session-deps.ts";
+import { t } from "../session-deps.ts";
+import { TabIcon } from "./TabIcon.tsx";
+import { projectName } from "../domain/project-name.ts";
 import { PhoneWindowMenuItem } from "../application/frame.ts";
 import { StatusNote } from "./StatusNote.tsx";
 

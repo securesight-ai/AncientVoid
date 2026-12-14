@@ -80,7 +80,7 @@ function askServiceWorker(timeoutMs = 1500): Promise<string | null> {
 /** Welche Caches halten ein Manifest-Exemplar fest? Das ist der eigentliche Beweis-
  * punkt: liegt dort eine alte Fassung, dreht die installierte App nicht — egal, was
  * das Netz ausliefert. */
-async function manifestCaches(store: CacheStorage): Promise<string[]> {
+export async function manifestCaches(store: CacheStorage): Promise<string[]> {
   const hits: string[] = [];
   for (const name of await store.keys()) {
     const cache = await store.open(name);

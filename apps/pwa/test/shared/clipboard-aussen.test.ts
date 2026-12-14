@@ -24,7 +24,7 @@ import {
   pushShelf,
   pushShelfImage,
   readShelf,
-} from "../../src/shared/clipboard-shelf.ts";
+} from "../../src/app/clipboard-shelf.ts";
 import {
   bindIngestShelf,
   einordnung,

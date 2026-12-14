@@ -20,7 +20,7 @@ import {
   SHELF_MAX_CHARS,
   useShelf,
   visibleShelf,
-} from "../../src/shared/clipboard-shelf.ts";
+} from "../../src/app/clipboard-shelf.ts";
 
 /** ADR-0090: die Ablage ist ein Stapel mit Stufen — denkbare Fehler sind hier gemeint. */
 describe("mehrstufige Zwischenablage (ADR-0090)", () => {

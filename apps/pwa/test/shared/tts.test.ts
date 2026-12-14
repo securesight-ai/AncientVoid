@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { statusMock, speakMock } = vi.hoisted(() => ({ statusMock: vi.fn(), speakMock: vi.fn() }));
-vi.mock("../../src/shared/api.ts", () => ({ hubApi: { ttsStatus: statusMock, ttsSpeak: speakMock } }));
+vi.mock("../../src/shared/session/http.ts", () => ({ api: statusMock }));
 
 /** Wie ein Browser-<audio>: play() startet, pause() stoppt, „ended" feuert von außen. */
 class FakeAudio {
@@ -55,7 +55,7 @@ describe("Sprachausgabe-Client (T75.4)", () => {
   });
 
   it("merkt sich die Verfügbarkeit, holt sie nach Aufforderung neu — und nie endlos (BUG-0214-Analogie)", async () => {
-    const { ttsStatus, refreshTtsStatus } = await import("../../src/shared/tts.ts");
+    const { ttsStatus, refreshTtsStatus } = await import("../../src/features/settings/infrastructure/tts.ts");
     statusMock.mockResolvedValue({ available: true, engine: "Qwen3-TTS" });
     expect((await ttsStatus()).available).toBe(true);
     await ttsStatus();
@@ -70,7 +70,7 @@ describe("Sprachausgabe-Client (T75.4)", () => {
   });
 
   it("kürzt am Byte-Cap, ohne ein Zeichen zu zerschneiden", async () => {
-    const { clipToTtsCap } = await import("../../src/shared/tts.ts");
+    const { clipToTtsCap } = await import("../../src/features/approvals/infrastructure/tts.ts");
     const { TTS_MAX_TEXT_BYTES } = await import("@ancientvoid/contracts");
     expect(clipToTtsCap("a".repeat(TTS_MAX_TEXT_BYTES))).toEqual({ text: "a".repeat(TTS_MAX_TEXT_BYTES), truncated: false });
     const ascii = clipToTtsCap(`a${"b".repeat(TTS_MAX_TEXT_BYTES)}`);
@@ -87,14 +87,14 @@ describe("Sprachausgabe-Client (T75.4)", () => {
   });
 
   it("der Knopf-Grund unterscheidet nicht eingerichtet von Dienst weg (AC-P75-3)", async () => {
-    const { ttsBlockReason } = await import("../../src/shared/SpeakButton.tsx");
+    const { ttsBlockReason } = await import("../../src/features/approvals/presentation/SpeakButton.tsx");
     expect(ttsBlockReason({ available: true })).toBeNull();
     expect(ttsBlockReason({ available: false })).toBe("tts.reason_unconfigured");
     expect(ttsBlockReason({ available: false, checkedMsAgo: 0 })).toBe("tts.reason_unreachable");
   });
 
   it("checkedAgo wechselt bei zwei Minuten auf Minuten", async () => {
-    const { checkedAgo } = await import("../../src/shared/tts.ts");
+    const { checkedAgo } = await import("../../src/features/settings/infrastructure/tts.ts");
     expect(checkedAgo(0)).toEqual({ key: "tts.checked_ago_sec", n: 0 });
     expect(checkedAgo(45_000)).toEqual({ key: "tts.checked_ago_sec", n: 45 });
     expect(checkedAgo(119_499)).toEqual({ key: "tts.checked_ago_sec", n: 119 });
@@ -103,7 +103,7 @@ describe("Sprachausgabe-Client (T75.4)", () => {
   });
 
   it("spielt synthetisiertes WAV ab und meldet das Ende", async () => {
-    const { createTtsPlayer } = await import("../../src/shared/tts.ts");
+    const { createTtsPlayer } = await import("../../src/features/settings/infrastructure/tts.ts");
     speakMock.mockResolvedValue(new Blob([new Uint8Array([1, 2, 3])], { type: "audio/wav" }));
     const player = createTtsPlayer({ speak: speakMock as unknown as (text: string) => Promise<Blob>, makeAudio: (url) => new FakeAudio(url) });
     const handle = await player.speak("Lauf fertig.");
@@ -116,7 +116,7 @@ describe("Sprachausgabe-Client (T75.4)", () => {
   });
 
   it("Stop pausiert und beendet; ein neuer Vorlese-Auftrag stoppt den alten", async () => {
-    const { createTtsPlayer } = await import("../../src/shared/tts.ts");
+    const { createTtsPlayer } = await import("../../src/features/settings/infrastructure/tts.ts");
     speakMock.mockImplementation(async (text: string) => new Blob([new TextEncoder().encode(text)], { type: "audio/wav" }));
     const player = createTtsPlayer({ speak: speakMock as unknown as (text: string) => Promise<Blob>, makeAudio: (url) => new FakeAudio(url) });
     const first = await player.speak("eins");
@@ -132,7 +132,7 @@ describe("Sprachausgabe-Client (T75.4)", () => {
   });
 
   it("derselbe Text kommt aus dem LRU-Cache; überzählige Blob-URLs werden freigegeben", async () => {
-    const { createTtsPlayer } = await import("../../src/shared/tts.ts");
+    const { createTtsPlayer } = await import("../../src/features/settings/infrastructure/tts.ts");
     speakMock.mockImplementation(async (text: string) => new Blob([new TextEncoder().encode(text)], { type: "audio/wav" }));
     const player = createTtsPlayer({ speak: speakMock as unknown as (text: string) => Promise<Blob>, makeAudio: (url) => new FakeAudio(url) });
     await player.speak("gleich");

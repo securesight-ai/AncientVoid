@@ -5,7 +5,7 @@ import { approvalsTts } from "../application/frame.ts";
 import type { ApprovalsTtsStatus } from "../application/ports.ts";
 
 /** UI-Entscheidung aus dem Hub-Status: nennt der Knopf einen Grund, ist er aus. */
-function ttsBlockReason(status: ApprovalsTtsStatus): "tts.reason_unconfigured" | "tts.reason_unreachable" | null {
+export function ttsBlockReason(status: ApprovalsTtsStatus): "tts.reason_unconfigured" | "tts.reason_unreachable" | null {
   if (status.available) return null;
   return status.checkedMsAgo !== undefined ? "tts.reason_unreachable" : "tts.reason_unconfigured";
 }

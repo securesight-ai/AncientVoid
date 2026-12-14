@@ -5,7 +5,8 @@
 import { createBrowserFeature } from "../features/browser/index.ts";
 import { createBrowserHttpClient } from "../features/browser/infrastructure/api.ts";
 import type { BrowserHubStatus, OpenContentRef, PopoutResult, PopoutTarget } from "../features/browser/application/ports.ts";
-import { addSource, onLayerOpen } from "../features/session/session-deps.ts";
+import { addSource } from "./sources.ts";
+import { onLayerOpen } from "./layers.ts";
 import { browserHash } from "./route.ts";
 
 const http = createBrowserHttpClient();

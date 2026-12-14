@@ -7,7 +7,7 @@
  * past the screen. The pattern and the "window never scrolls" guarantee:
  * docs/zoom-robuste-flaechen.md (EPIC-P50).
  */
-import { registerShortcut } from "../shared/shortcuts/registry.ts";
+import { registerShortcut } from "./shortcut-registry.ts";
 
 const SCALE_KEY = "ancientvoid.uiScale";
 const MOTION_KEY = "ancientvoid.ctxMotion";

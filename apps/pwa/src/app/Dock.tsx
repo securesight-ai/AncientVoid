@@ -7,10 +7,10 @@ import { Sidebar } from "./shell/Sidebar.tsx";
 // `active` hebt nie etwas hervor, solange eine Seite offen ist, die kein Dock-Ziel ist.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Sheet } from "../shared/ui/index.ts";
-import { TabIcon, type TabIconName } from "../shared/TabIcon.tsx";
+import { TabIcon, type TabIconName } from "./TabIcon.tsx";
 import { openCommandBar } from "../features/commands/index.ts";
-import { openLayer } from "../shared/layers.ts";
-import { ariaCombo, comboLabel, registerShortcut } from "../shared/shortcuts/registry.ts";
+import { openLayer } from "./layers.ts";
+import { ariaCombo, comboLabel, registerShortcut } from "./shortcut-registry.ts";
 import { t } from "../shared/i18n/index.ts";
 import { DEPTH3D_KEY, depth3dAllowed, subscribeDepth3d } from "./depth3d.ts";
 import { toggleDepth3d } from "./depth3d.ts";

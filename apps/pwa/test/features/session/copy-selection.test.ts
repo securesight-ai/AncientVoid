@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { COPY_RETRY_DELAY_MS, copyWithRetry } from "../../../src/shared/clipboard-copy.ts";
+import { COPY_RETRY_DELAY_MS, copyWithRetry } from "../../../src/app/clipboard-copy.ts";
 
 /** BUG-0107: transient abgelehntes Clipboard-writeText darf die Auswahl
  * nicht still verlieren — genau ein gebundener Retry, dann ehrlich false. */

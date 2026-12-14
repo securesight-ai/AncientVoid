@@ -9,6 +9,11 @@ import { wireGitGraphFeature } from "./wire-git-graph.ts";
 import { h } from "preact";
 import { SpeakButton } from "../features/approvals/presentation/SpeakButton.tsx";
 import { pageHash } from "./route.ts";
+import { copyIntoShelf } from "./clipboard-copy.ts";
+import { getHere, registerField, setHere, touchField } from "./command-context.ts";
+import { openLayer } from "./layers.ts";
+import { registerShortcut } from "./shortcut-registry.ts";
+import { addSource, consumeSources, sourcesBlock, sourcesOf, subscribeSourceJump } from "./sources.ts";
 import { countStep, motionAllowed } from "./motion.ts";
 import { graphFeature } from "./wire-graph.ts";
 import { wireLoopsFeature } from "./wire-loops.ts";
@@ -18,5 +23,6 @@ export function wireSessionKits() {
   const openNewSession = () => {
     location.hash = pageHash("new");
   };
-  return { SpeakButton: speak, openNewSession, motion: { allowed: motionAllowed, step: countStep }, device: sessionDeviceStore, sessionApiFor: sessionAwareApi, gitGraph: wireGitGraphFeature(), graph: { GraphPane: graphFeature.GraphPane }, loops: wireLoopsFeature(), files: { FileViewer, formatBytes } };
+  const shell = { addSource, sourcesOf, sourcesBlock, consumeSources, subscribeSourceJump, getHere, setHere, registerField, touchField, registerShortcut, openLayer, copyIntoShelf };
+  return { shell, SpeakButton: speak, openNewSession, motion: { allowed: motionAllowed, step: countStep }, device: sessionDeviceStore, sessionApiFor: sessionAwareApi, gitGraph: wireGitGraphFeature(), graph: { GraphPane: graphFeature.GraphPane }, loops: wireLoopsFeature(), files: { FileViewer, formatBytes } };
 }

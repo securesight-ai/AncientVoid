@@ -9,7 +9,8 @@ import { createNewSessionDrafts } from "../features/new-session/infrastructure/p
 import type { NewSessionHubStatus, NewSessionKit } from "../features/new-session/application/ports.ts";
 import { loopsFeature } from "./wire-loops.ts";
 // Nicht-allowlisted shared über session-deps (bestehende Baseline-Kanten, wie wire-commands).
-import { ApiContext, consumeSources, hostApi, sourcesBlock, sourcesOf, takeHandOver } from "../features/session/session-deps.ts";
+import { ApiContext, hostApi, takeHandOver } from "../features/session/session-deps.ts";
+import { consumeSources, sourcesBlock, sourcesOf } from "./sources.ts";
 import { pageHash, sessionHash } from "./route.ts";
 import { takeShareInbox } from "./share-inbox.ts";
 

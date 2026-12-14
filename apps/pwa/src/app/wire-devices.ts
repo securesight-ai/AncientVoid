@@ -4,7 +4,7 @@
 import { createDevicesFeature } from "../features/devices/index.ts";
 import { createDevicesHttpClient } from "../features/devices/infrastructure/api.ts";
 import type { DeviceSessionInfo, PopoutResult, PopoutTarget } from "../features/devices/application/ports.ts";
-import { onLayerOpen } from "../features/session/session-deps.ts";
+import { onLayerOpen } from "./layers.ts";
 import { remoteHost } from "../shared/session/host.ts";
 
 const http = createDevicesHttpClient();

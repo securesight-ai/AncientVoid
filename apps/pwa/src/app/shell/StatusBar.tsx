@@ -2,13 +2,13 @@ import { fmtTime } from "../../shared/i18n/format.ts";
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { remoteHost } from "../../shared/api.ts";
-import { StatusDot } from "../../shared/StatusDot.tsx";
-import { displayLabel } from "../../shared/display-state.ts";
+import { StatusDot } from "../StatusDot.tsx";
+import { displayLabel } from "../display-state.ts";
 import type { TileRef } from "../workspace/tiles.ts";
 import { useHubStatus } from "./hub-status.ts";
 import { useOpenWindows } from "../windows/windows.ts";
 import { clockText, countSessions, fleetSummary } from "./status-summary.ts";
-import { projectName } from "../../shared/project-name.ts";
+import { projectName } from "../project-name.ts";
 
 /**
  * EPIC-P23 T23.2 (desktop only): the one bar for what holds for the whole hub — connection, fleet,

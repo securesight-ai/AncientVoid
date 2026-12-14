@@ -1,7 +1,13 @@
-import { t } from "../i18n/index.ts";
-import { Sheet, Button } from "../ui/index.ts";
+import { t } from "../shared/i18n/index.ts";
+import { Sheet, Button } from "../shared/ui/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { activeShortcutIds, CATALOG, shortcut, type ShortcutInfo, registerShortcut } from "./registry.ts";
+import {
+  activeShortcutIds,
+  CATALOG,
+  shortcut,
+  type ShortcutInfo,
+  registerShortcut,
+} from "./shortcut-registry.ts";
 
 /**
  * EPIC-P51 T51.7: `?` öffnet die Kürzel-Übersicht — vollständig aus der

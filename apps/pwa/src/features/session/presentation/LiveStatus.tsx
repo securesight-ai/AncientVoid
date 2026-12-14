@@ -1,4 +1,4 @@
-import { StatusDot } from "../session-deps.ts";
+import { StatusDot } from "./StatusDot.tsx";
 import { useHubStatus } from "../application/frame.ts";
 
 /** EPIC-P43 T43.2: der Zustand im Kopf — eigener Baustein, damit die Hub-Abfrage nicht die ganze Session neu zeichnet. */

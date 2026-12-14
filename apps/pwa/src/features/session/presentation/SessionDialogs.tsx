@@ -1,9 +1,7 @@
 
 
-import {
-  t,
-  projectName,
-} from "../session-deps.ts";
+import { t } from "../session-deps.ts";
+import { projectName } from "../domain/project-name.ts";
 import { ConfirmDialog, Modal } from "../../../shared/ui/index.ts";
 import { MainSyncModal } from "./MainSyncModal.tsx";
 import { useViewModel } from "./use-view-model.ts";

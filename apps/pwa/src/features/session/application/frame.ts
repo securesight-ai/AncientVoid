@@ -8,7 +8,7 @@ import { createContext } from "preact";
 import { useContext, useEffect, useState } from "preact/hooks";
 import type { AdapterInfo, AdapterUsage, ApprovalRequest, FleetHost, HubApi, SessionRecord } from "../session-deps.ts";
 import type { SessionTab } from "../domain/session-tab.ts";
-import type { SessionAwareApi, SessionDeviceStore } from "./ports.ts";
+import type { SessionAwareApi, SessionDeviceStore, SessionShellKit } from "./ports.ts";
 
 export type OpenContentRef = {
   sessionId: string;
@@ -184,6 +184,7 @@ export type SessionFrame = {
   SpeakButton: (props: { text: string }) => ComponentChildren;
   /** Öffnet das Formular „Neue Session“. */
   openNewSession: () => void;
+  shell: SessionShellKit;
   motion: { allowed: () => boolean; step: (shown: number, target: number, elapsedMs: number) => number };
   /** T112.67: Composer ohne Feature→Feature-Import. */
   composer: SessionComposerKit;
@@ -368,4 +369,8 @@ export function SpeakButton(props: { text: string }): ComponentChildren {
 
 export function openNewSession(): void {
   requireFrame().openNewSession();
+}
+
+export function sessionShell(): SessionShellKit {
+  return requireFrame().shell;
 }

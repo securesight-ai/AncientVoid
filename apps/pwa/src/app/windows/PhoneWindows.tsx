@@ -1,12 +1,12 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { t } from "../../shared/i18n/index.ts";
-import { TabIcon, type TabIconName } from "../../shared/TabIcon.tsx";
+import { TabIcon, type TabIconName } from "../TabIcon.tsx";
 import { parseAppHash, type ListPage } from "../route.ts";
 import { useHubStatus, type HubStatus } from "../shell/hub-status.ts";
 import { TITLES } from "../shell/ToolPane.tsx";
-import { projectName } from "../../shared/project-name.ts";
-import { statusLabel } from "../../shared/status.ts";
+import { projectName } from "../project-name.ts";
+import { statusLabel } from "../status.ts";
 import { isPopoutWindow } from "./windows.ts";
 import { closeAllWindows, closeWindow, cycle, followAddress, pinCurrent, setSwitcherOpen, snapshotOf, switchTo, useWindows, type SwitchDir } from "./phone-windows-store.ts";
 import { subjectOf } from "./phone-windows.ts";
