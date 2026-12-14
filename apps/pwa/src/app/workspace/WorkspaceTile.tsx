@@ -2,7 +2,7 @@ import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { hostApi, type SessionRecord } from "../../shared/api.ts";
 import type { Page } from "../Dock.tsx";
-import { SessionTail } from "../../features/session/SessionTail.tsx";
+import { SessionTail } from "../../features/session/presentation/SessionTail.tsx";
 import { pointerOutside, type DropPoint } from "../windows/drag.ts";
 import { Button, EmptyState } from "../../shared/ui/index.ts";
 import type { TileRef } from "./tiles.ts";

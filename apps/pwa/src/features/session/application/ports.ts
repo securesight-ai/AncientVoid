@@ -177,6 +177,11 @@ export interface SessionDeviceStore {
   clearSourceView: () => void;
   readReviewOutbox: (sessionId: string) => ReviewOutboxEntry[];
   writeReviewOutbox: (sessionId: string, entries: ReviewOutboxEntry[]) => void;
+  preselectProject: (path: string) => void;
+  preselectPrompt: (prompt: string) => void;
+  /** Auf-/zugeklappte Züge des Chats (sessionStorage). */
+  readTurnFolds: (sessionId: string) => Record<string, boolean>;
+  writeTurnFolds: (sessionId: string, folds: Record<string, boolean>) => void;
   readPendingCodeSearch: () => { sessionId?: string } | null;
   readStatusNote: (sessionId: string) => string;
   writeStatusNote: (sessionId: string, text: string) => void;

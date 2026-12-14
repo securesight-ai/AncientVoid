@@ -1,5 +1,6 @@
-import { codeHash, sessionHash } from "../features/session/domain/session-link.ts";
-export { codeHash, sessionHash };
+import { codeHash, fileHash, sessionAttachmentHash, sessionHash, type CodeTarget } from "../features/session/domain/session-link.ts";
+export { codeHash, fileHash, sessionAttachmentHash, sessionHash, type CodeTarget };
+
 
 /** EPIC-P48: Repo-Graph der Session im Chat-Fenster — `…/graph`. */
 export function graphHash(sessionId: string, hostId?: string | null): string {
@@ -16,11 +17,6 @@ export function forgeHash(sessionId: string, hostId?: string | null): string {
   return `${sessionHash(sessionId, hostId)}/forge`;
 }
 
-/** EPIC-P48: eine Datei der Session im Datei-Tab des Chat-Fensters — `…/datei/<path>`. */
-export function fileHash(sessionId: string, path: string, hostId?: string | null): string {
-  return `${sessionHash(sessionId, hostId)}/datei/${path.split("/").map(encodeURIComponent).join("/")}`;
-}
-
 /** EPIC-P39 T39.3-Rest: Browser-Arbeitsplatz der Session als eigenes Fenster — `…/browser`. */
 export function browserHash(sessionId: string, hostId?: string | null): string {
   return `${sessionHash(sessionId, hostId)}/browser`;
@@ -33,11 +29,6 @@ export function browserHash(sessionId: string, hostId?: string | null): string {
  */
 export function attachmentHash(attachmentId: string): string {
   return `#/anhang/${encodeURIComponent(attachmentId)}`;
-}
-
-/** Dasselbe innerhalb der Session — `…/anhang/<id>`; Zurueck fuehrt zurueck in die Session. */
-export function sessionAttachmentHash(sessionId: string, attachmentId: string, hostId?: string | null): string {
-  return `${sessionHash(sessionId, hostId)}/anhang/${encodeURIComponent(attachmentId)}`;
 }
 
 /** EPIC-P42: Android-Testgeräte als eigenes Fenster — `#/geraete` (host-scoped, ohne Session). */
@@ -71,11 +62,6 @@ export function vaultKnowledgeHash(): string {
   return "#/notizen/wissen";
 }
 
-
-export interface CodeTarget {
-  path: string;
-  line: number | null;
-}
 
 /** Tabs, die eine eigene Hash-Route haben (EPIC-P48 / ADR-0071 / ADR-0138) — `datei` trägt den Pfad in `file`. */
 export type TailTab = "graph" | "git" | "datei" | "forge";

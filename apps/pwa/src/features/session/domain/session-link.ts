@@ -10,3 +10,18 @@ export function sessionHash(sessionId: string, hostId?: string | null, seq?: num
 export function codeHash(sessionId: string, path: string, line: number | null, hostId?: string | null): string {
   return `${sessionHash(sessionId, hostId)}/code/${path.split("/").map(encodeURIComponent).join("/")}${line ? `:L${line}` : ""}`;
 }
+
+/** EPIC-P48: eine Datei der Session im Datei-Tab des Chat-Fensters — `…/datei/<path>`. */
+export function fileHash(sessionId: string, path: string, hostId?: string | null): string {
+  return `${sessionHash(sessionId, hostId)}/datei/${path.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+/** Dasselbe innerhalb der Session — `…/anhang/<id>`; Zurueck fuehrt zurueck in die Session. */
+export function sessionAttachmentHash(sessionId: string, attachmentId: string, hostId?: string | null): string {
+  return `${sessionHash(sessionId, hostId)}/anhang/${encodeURIComponent(attachmentId)}`;
+}
+
+export interface CodeTarget {
+  path: string;
+  line: number | null;
+}

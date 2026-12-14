@@ -25,7 +25,7 @@ import { DiffReview } from "./DiffReview.tsx";
 import { ReportPane } from "./ReportPane.tsx";
 
 import { PcOpenNotice } from "./PcOpenNotice.tsx";
-import { WorkspaceRuntimePane } from "../runtime/WorkspaceRuntimePane.tsx";
+import { WorkspaceRuntimePane } from "./WorkspaceRuntimePane.tsx";
 import { useViewModel } from "./use-view-model.ts";
 import { SessionChatList } from "./SessionChatList.tsx";
 

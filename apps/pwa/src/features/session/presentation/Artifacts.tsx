@@ -1,10 +1,10 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import type { ArtifactRef } from "@ancientvoid/contracts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { SessionAwareApi } from "./application/ports.ts";
-import { sessionApiFor, sessionAttachments, sessionFiles } from "./application/frame.ts";
-import type { ArtifactsItem } from "./domain/turns.ts";
-import { sessionAttachmentHash } from "../../app/route.ts";
+import type { SessionAwareApi } from "../application/ports.ts";
+import { sessionApiFor, sessionAttachments, sessionFiles } from "../application/frame.ts";
+import type { ArtifactsItem } from "../domain/turns.ts";
+import { sessionAttachmentHash } from "../domain/session-link.ts";
 
 /**
  * EPIC-P92 (ADR-0130): Die Ergebnisse eines Zugs als Karten unter der Antwort — Glyphe oder

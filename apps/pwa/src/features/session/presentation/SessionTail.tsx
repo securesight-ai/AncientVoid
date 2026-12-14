@@ -1,27 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { remoteHost, type SessionRecord } from "./session-deps.ts";
-import { sessionApiFor, sessionDevice } from "./application/frame.ts";
-import type { Page } from "../../app/Dock.tsx";
-import type { CodeTarget } from "../../app/route.ts";
-import type { FilterPreset } from "./domain/event-filter.ts";
-import { sessionRefFor } from "./domain/tool-image.ts";
-import type { SessionTab } from "./domain/session-tab.ts";
-import type { TileContext } from "./application/tile-context.ts";
-import { SessionTailModelContext } from "./application/session-tail-model.ts";
-import { useMainSync } from "./application/useMainSync.ts";
-import { useRecovery } from "./application/useRecovery.ts";
-import { useSessionMetrics } from "./application/useSessionMetrics.ts";
-import { useSessionMeta } from "./application/useSessionMeta.ts";
-import { useSessionPanes } from "./application/useSessionPanes.ts";
-import { useReply } from "./application/useReply.ts";
-import { useTailEvents } from "./application/useTailEvents.ts";
-import { SessionTailView } from "./presentation/SessionTailView.tsx";
+import { remoteHost, type SessionRecord } from "../session-deps.ts";
+import { sessionApiFor, sessionDevice } from "../application/frame.ts";
+import type { CodeTarget } from "../domain/session-link.ts";
+import type { FilterPreset } from "../domain/event-filter.ts";
+import { sessionRefFor } from "../domain/tool-image.ts";
+import type { SessionTab } from "../domain/session-tab.ts";
+import type { TileContext } from "../application/tile-context.ts";
+import { SessionTailModelContext } from "../application/session-tail-model.ts";
+import { useMainSync } from "../application/useMainSync.ts";
+import { useRecovery } from "../application/useRecovery.ts";
+import { useSessionMetrics } from "../application/useSessionMetrics.ts";
+import { useSessionMeta } from "../application/useSessionMeta.ts";
+import { useSessionPanes } from "../application/useSessionPanes.ts";
+import { useReply } from "../application/useReply.ts";
+import { useTailEvents } from "../application/useTailEvents.ts";
+import { SessionTailView } from "./SessionTailView.tsx";
 
-export type { TileContext } from "./application/tile-context.ts";
+export type { TileContext } from "../application/tile-context.ts";
 
 export function SessionTail(props: {
   session: SessionRecord;
-  onNavigate: (page: Page) => void;
+  onNavigate: (page: "dashboard") => void;
   /** Archiviert (auch von einem anderen Gerät): die Kachel am PC räumt
    * ihre Session ab. Ohne Kachelkontext springt die Ansicht selbst in
    * die Übersicht zurück. */

@@ -1,15 +1,18 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { Fragment, type ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
-import type { NormalizedEvent } from "../../shared/ws.ts";
-import { EventDetail, EventRow, ToolImageView, ToolImageScan } from "./EventRow.tsx";
-import { showActorSuffix } from "./domain/actor-display.ts";
-import { currentStep, itemTs, stepsOf, workSummary, type ChatItem, type Step, type Work } from "./domain/turns.ts";
-import { dayLabel, needsDaySeparator } from "../../shared/i18n/day-label.ts";
-import { toolImageHits, type SessionRef } from "./domain/tool-image.ts";
+import type { NormalizedEvent } from "../session-deps.ts";
+import { EventRow } from "./EventRow.tsx";
+import { EventDetail } from "./EventDetail.tsx";
+import { ToolImageView, ToolImageScan } from "./ToolImages.tsx";
+import { showActorSuffix } from "../domain/actor-display.ts";
+import { currentStep, itemTs, stepsOf, workSummary, type ChatItem, type Step, type Work } from "../domain/turns.ts";
+import { dayLabel, needsDaySeparator } from "../../../shared/i18n/day-label.ts";
+import { toolImageHits, type SessionRef } from "../domain/tool-image.ts";
 import { ArtifactCards } from "./Artifacts.tsx";
-import { fileHash } from "../../app/route.ts";
-import type { FileLinkContext } from "../../shared/ui/index.ts";
+import { fileHash } from "../domain/session-link.ts";
+import type { FileLinkContext } from "../../../shared/ui/index.ts";
+import { sessionDevice } from "../application/frame.ts";
 
 /**
  * EPIC-P43 T43.4: der Chat in Zügen (turns.ts). Laufende Arbeit steht offen, der laufende Schritt
@@ -18,16 +21,6 @@ import type { FileLinkContext } from "../../shared/ui/index.ts";
  *
  * Auf/zu ist Gerätezustand (K7): sessionStorage je Session; ohne eigene Wahl entscheidet „läuft“.
  */
-const FOLD_KEY = (sessionId: string) => `ancientvoid.turns.${sessionId}`;
-
-function loadChoices(sessionId: string): Record<string, boolean> {
-  try {
-    return JSON.parse(sessionStorage.getItem(FOLD_KEY(sessionId)) ?? "{}") as Record<string, boolean>;
-  } catch {
-    return {};
-  }
-}
-
 export function itemFirstSeq(item: ChatItem): number {
   if (item.kind === "event") return item.event.seq;
   if (item.kind === "unknown") return item.firstSeq;
@@ -78,15 +71,11 @@ export function ChatTurns({
   /** EPIC-P92: Ergebnis im Datei-Tab öffnen (ohne Pfad: nur den Tab — „+N weitere"). */
   onOpenFile?: (path?: string) => void;
 }) {
-  const [choices, setChoices] = useState(() => loadChoices(sessionId));
+  const [choices, setChoices] = useState(() => sessionDevice().readTurnFolds(sessionId));
   const toggle = (key: string, open: boolean) => {
     setChoices((prev) => {
       const next = { ...prev, [key]: open };
-      try {
-        sessionStorage.setItem(FOLD_KEY(sessionId), JSON.stringify(next));
-      } catch {
-        // Gerätezustand ist Bequemlichkeit, kein Fehler.
-      }
+      sessionDevice().writeTurnFolds(sessionId, next);
       return next;
     });
   };

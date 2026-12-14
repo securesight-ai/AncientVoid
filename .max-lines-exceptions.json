@@ -68,10 +68,6 @@
     "lines": 506
   },
   {
-    "path": "apps/pwa/src/features/session/EventRow.tsx",
-    "lines": 510
-  },
-  {
     "path": "apps/pwa/src/features/settings/presentation/ConnectionsSettings.tsx",
     "lines": 328
   },
