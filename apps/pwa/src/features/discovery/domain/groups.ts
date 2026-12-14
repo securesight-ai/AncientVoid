@@ -1,5 +1,5 @@
-import type { DiscoveredSession } from "../../shared/api.ts";
-import { projectName } from "../../shared/project-name.ts";
+import type { DiscoveredSession } from "./types.ts";
+import { projectName } from "./project-name.ts";
 
 /**
  * BUG-0035-Nachfolge: sessions grouped by project, collapsible in the UI —

@@ -515,8 +515,8 @@ export interface MainSyncApplyDto {
   detail?: string;
 }
 
-/** ADR-0011 — one session found by the hub or a read-only provider scan. */
-export interface DiscoveredSession {
+/** ADR-0011 — lokal für Hub-Antworttypen (PWA-Discovery-Feature hat eigene Ports). */
+interface DiscoveredSession {
   hubSessionId: string | null;
   project: string;
   adapter: string;

@@ -48,7 +48,7 @@ import { installLinkPolicy } from "../shared/link-policy.ts";
 import { copyImageIntoSystem, copyIntoShelf } from "../shared/clipboard-copy.ts";
 import { clipboardShelfPort, openClipboardShelf } from "../shared/clipboard-shelf.ts";
 wirePwaFrame({
-  copyText: (text) => copyIntoShelf(text, "text"), accessCopyPath: (text) => copyIntoShelf(text, "eintrag"),
+  copyText: (text) => copyIntoShelf(text, "text"), accessCopyPath: (text) => copyIntoShelf(text, "eintrag"), discoveryCopyId: (text) => copyIntoShelf(text, "kennung"),
   registerShortcut, hostApi, openClipboardShelf,
   clipboard: { shelf: clipboardShelfPort, copy: { copyImageIntoSystem } },
   settingsSound: {

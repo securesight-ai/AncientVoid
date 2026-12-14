@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { discoveryHeading, observedAgo } from "../../../src/features/discovery/Discovery.tsx";
+import { discoveryHeading, observedAgo } from "../../../src/features/discovery/domain/observed.ts";
 
 describe("observedAgo (T5.3: age of an observation)", () => {
   const now = Date.parse("2026-09-23T12:00:00Z");

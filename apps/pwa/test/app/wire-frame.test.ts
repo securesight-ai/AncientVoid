@@ -4,6 +4,9 @@ import { openWorkspaceContent, vaultApi, wireVaultFrame } from "../../src/featur
 import type { VaultClient } from "../../src/features/vault/application/ports.ts";
 import { createCodeFeature } from "../../src/features/code/index.ts";
 import { openWorkspaceContent as openCodeContent } from "../../src/features/code/application/frame.ts";
+import { createDiscoveryFeature } from "../../src/features/discovery/index.ts";
+import { discoveryApi, discoveryCopy } from "../../src/features/discovery/application/frame.ts";
+import type { DiscoveryClient } from "../../src/features/discovery/application/ports.ts";
 
 function fakeApi(): VaultClient {
   return {
@@ -15,6 +18,19 @@ function fakeApi(): VaultClient {
     read: async () => ({ path: "a.md", text: "", revision: "1", bytes: 0 }),
     save: async () => ({ path: "a.md", text: "", revision: "2", bytes: 0 }),
     fileMeta: async () => ({ family: "text" }) as Awaited<ReturnType<VaultClient["fileMeta"]>>,
+  };
+}
+
+function fakeDiscoveryApi(): DiscoveryClient {
+  return {
+    adapters: async () => [],
+    discovery: async () => ({ items: [], nextCursor: null }),
+    session: async () => {
+      throw new Error("unused");
+    },
+    createSession: async () => {
+      throw new Error("unused");
+    },
   };
 }
 
@@ -69,5 +85,13 @@ describe("P101 T101.11/T101.15 feature frames", () => {
       openContent: () => false,
     });
     expect(openCodeContent({ sessionId: "s1", content: { kind: "session", tab: "code" } })).toBe(false);
+  });
+
+  it("discovery api and copy are injectable", () => {
+    const api = fakeDiscoveryApi();
+    const copy = { copyId: async () => true };
+    createDiscoveryFeature({ api, copy });
+    expect(discoveryApi()).toBe(api);
+    expect(discoveryCopy()).toBe(copy);
   });
 });

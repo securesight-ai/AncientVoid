@@ -51,12 +51,12 @@ import {
   subscribeFirstApproval,
 } from "../features/overview/infrastructure/first-run.ts";
 import { createComposerFeature } from "../features/composer/index.ts";
-import { DiscoveryPane } from "../features/discovery/Discovery.tsx";
 import { HandoverModal } from "../features/session/Handover.tsx";
 import { CardDecision } from "../features/approvals/Approvals.tsx";
 import { loadTail } from "../features/session/tail-cache.ts";
 import { runProgress } from "../features/session/run-progress.ts";
 import { wireAttachmentsFeature } from "./wire-attachments.ts";
+import { wireDiscoveryFeature } from "./wire-discovery.ts";
 import { createClipboardFeature } from "../features/clipboard/index.ts";
 import type {
   ClipboardCopyPort,
@@ -124,6 +124,8 @@ export type WirePwaFrameOptions = {
   copyText: (text: string) => Promise<boolean>;
   /** Access-Pfad kopieren (Origin „eintrag“); Clipboard bleibt in main (T112.74). */
   accessCopyPath: (text: string) => Promise<boolean>;
+  /** Discovery-ID kopieren (Origin „kennung“); Clipboard bleibt in main (T112.80). */
+  discoveryCopyId: (text: string) => Promise<boolean>;
   /** Overview/Composer-Shell: aus main (api/shortcuts/clipboard schon dort verdrahtet). */
   registerShortcut: (id: string, handler: (e: KeyboardEvent) => void) => () => void;
   hostApi: (hostId: string | null | undefined) => unknown;
@@ -168,6 +170,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     recognize: { reRecognize, discardReplay },
   });
   const attachments = wireAttachmentsFeature();
+  const discovery = wireDiscoveryFeature({ copyId: opts.discoveryCopyId });
 
   function ComposerShelfButton(props: { open: () => void }) {
     const shelfCount = clipboard.useShelfCount();
@@ -347,7 +350,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
           ? { done: progress.done, total: progress.total }
           : null;
       },
-      renderDiscovery: (props) => h(DiscoveryPane, { onOpen: props.onOpen as never }),
+      renderDiscovery: (props) => h(discovery.DiscoveryPane, { onOpen: props.onOpen as never }),
       renderHandover: (props) =>
         h(HandoverModal, {
           session: props.session as never,
