@@ -6,7 +6,7 @@ import { Dashboard } from "../features/overview/presentation/Dashboard.tsx";
 import { NotificationCenter } from "../features/notifications/presentation/NotificationCenter.tsx";
 import { GlobalDock, type Page } from "./Dock.tsx";
 import { pageHash } from "./route.ts";
-import { registerField, setHere } from "../shared/command-context.ts";
+import { registerField, setHere } from "./command-context.ts";
 import { bindOverviewRegisterField } from "../features/overview/index.ts";
 bindOverviewRegisterField((id, field) => registerField(id as "session_filter", field));
 import { openCommandBar } from "../features/commands/index.ts";

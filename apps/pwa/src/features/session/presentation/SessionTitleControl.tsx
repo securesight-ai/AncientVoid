@@ -1,10 +1,7 @@
 
 
-import {
-  t,
-  touchField,
-  projectName,
-} from "../session-deps.ts";
+import { t, projectName } from "../session-deps.ts";
+import { touchField } from "../application/shell-kit.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { useViewModel } from "./use-view-model.ts";
 

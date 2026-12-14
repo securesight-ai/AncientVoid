@@ -1,4 +1,4 @@
-import { shortcut } from "./shortcuts/registry.ts";
+import { shortcut } from "./shortcut-registry.ts";
 
 /**
  * EPIC-P51 T51.8: Lernende Kürzel-Hinweise — klickt der Mensch auf ein

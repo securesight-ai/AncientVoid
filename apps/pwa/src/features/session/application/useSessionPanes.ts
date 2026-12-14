@@ -1,10 +1,6 @@
 import { sessionHash, openWorkspaceContent, sessionDevice } from "./frame.ts";
-import {
-  registerShortcut,
-  remoteHost,
-  subscribeSourceJump,
-  type SessionDiffResult,
-} from "../session-deps.ts";
+import { remoteHost, type SessionDiffResult } from "../session-deps.ts";
+import { registerShortcut, subscribeSourceJump } from "./shell-kit.ts";
 import { useEffect, useState } from "preact/hooks";
 
 import { subscribeCodeSearch } from "./code-search-request.ts";

@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from "vitest";
-import { consumeSources, addSource, removeSource, sourcesBlock, sourcesOf, takeSources } from "../../src/shared/sources.ts";
+import { consumeSources, addSource, removeSource, sourcesBlock, sourcesOf, takeSources } from "../../src/app/sources.ts";
 
 /** EPIC-P43.5 T43.5-1: Quellenkorb (flüchtig, target-gebunden) und der K5-gekappte Prompt-Block. */
 

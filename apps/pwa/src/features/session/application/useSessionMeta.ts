@@ -1,10 +1,5 @@
-import {
-  t,
-  getHere,
-  registerField,
-  setHere,
-  type SessionRecord,
-} from "../session-deps.ts";
+import { t, type SessionRecord } from "../session-deps.ts";
+import { getHere, registerField, setHere } from "./shell-kit.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { SessionAwareApi } from "./ports.ts";
 

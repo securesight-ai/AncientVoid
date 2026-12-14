@@ -12,7 +12,7 @@ import { ReviewNoteCard } from "./ReviewNoteCard.tsx";
 import { ReviewSendDialog } from "./ReviewSendDialog.tsx";
 import { useReviewOutbox } from "./use-review-outbox.ts";
 import { codeHash } from "../domain/session-link.ts";
-import { addSource } from "../session-deps.ts";
+import { addSource } from "../application/shell-kit.ts";
 
 /**
  * EPIC-P36 / ADR-0055: Review-Notizen um die bestehende Diff-Ansicht.

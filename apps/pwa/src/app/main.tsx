@@ -7,7 +7,7 @@ import { bootPaint } from "./boot-paint.ts";
 import { useMedia } from "./use-media.ts";
 import { contentHash, warVorwaertsSchritt } from "./workspace/content.ts";
 import { onWorkspaceOpen, openWorkspaceContent } from "./workspace/open-content.ts";
-import { onLayerOpen } from "../shared/layers.ts";
+import { onLayerOpen } from "./layers.ts";
 import { subscribeFreshness } from "../shared/session/freshness.ts";
 import { subscribeRestoreLayout } from "../features/settings/application/layout-restore.ts";
 import { peekView, popEntry, popView } from "../shared/nav-history.ts";
@@ -34,9 +34,9 @@ import { pageHash, parseAppHash, redirectLegacyRunHash } from "./route.ts";
 import { redirectLegacyStatHash, sessionHash, type CodeTarget } from "./route.ts";
 import { type TailTab } from "./route.ts";
 import { AttachmentRouteView } from "../features/attachments/presentation/AttachmentRouteView.tsx";
-import { registerShortcut } from "../shared/shortcuts/registry.ts";
-import { CheatSheet } from "../shared/shortcuts/CheatSheet.tsx";
-import { applyShortcutHints, installShortcutHints, shortcutHintsOn } from "../shared/shortcut-hint.ts";
+import { registerShortcut } from "./shortcut-registry.ts";
+import { CheatSheet } from "./CheatSheet.tsx";
+import { applyShortcutHints, installShortcutHints, shortcutHintsOn } from "./shortcut-hint.ts";
 import {
   SOUND_OPTIONS,
   installSoundUnlock,
@@ -45,8 +45,8 @@ import {
   soundPlayer,
 } from "../shared/audio.ts";
 import { installLinkPolicy } from "../shared/link-policy.ts";
-import { copyImageIntoSystem, copyIntoShelf } from "../shared/clipboard-copy.ts";
-import { clipboardShelfPort, openClipboardShelf } from "../shared/clipboard-shelf.ts";
+import { copyImageIntoSystem, copyIntoShelf } from "./clipboard-copy.ts";
+import { clipboardShelfPort, openClipboardShelf } from "./clipboard-shelf.ts";
 wirePwaFrame({
   copyText: (text) => copyIntoShelf(text, "text"), accessCopyPath: (text) => copyIntoShelf(text, "eintrag"), discoveryCopyId: (text) => copyIntoShelf(text, "kennung"),
   registerShortcut, hostApi, openClipboardShelf,

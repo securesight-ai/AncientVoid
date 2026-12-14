@@ -4,7 +4,10 @@
 import { createFilesFeature, type FilesFeatureDeps } from "../features/files/index.ts";
 import { codeHash } from "./route.ts";
 // Ebenen, Kürzel, Projektnamen und Quellen über session-deps (bestehende Baseline-Kante).
-import { addSource, onLayerOpen, projectName, projectTail, registerShortcut } from "../features/session/session-deps.ts";
+import { projectName, projectTail } from "../features/session/session-deps.ts";
+import { addSource } from "./sources.ts";
+import { onLayerOpen } from "./layers.ts";
+import { registerShortcut } from "./shortcut-registry.ts";
 
 type ShellDeps = Pick<FilesFeatureDeps, "openContent" | "openPopout" | "canDetach" | "pointerOutside" | "getHubStatus" | "subscribeHubStatus">;
 
