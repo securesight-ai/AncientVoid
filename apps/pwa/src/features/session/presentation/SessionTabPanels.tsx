@@ -1,4 +1,4 @@
-import { ForgePanel, SearchPane, CodePane, GraphPane, GitGraphPane, FileViewer } from "../panes-facade.ts";
+import { ForgePanel, SearchPane, GraphPane, GitGraphPane, FileViewer } from "../panes-facade.ts";
 import {
   t,
   remoteHost,
@@ -12,6 +12,7 @@ import {
   postWindowMessage,
   viewLabelOf,
   openFilesPath,
+  sessionCode,
 } from "../frame.ts";
 import { sessionHash, fileHash } from "../frame.ts";
 
@@ -44,6 +45,7 @@ export function SessionTabPanels(props: {
     noChanges,
   } = v;
   const { viewWindow, viewKind, detach, detachHead, diffWarning } = props;
+  const CodePane = sessionCode().CodePane;
 
   if (viewWindow && viewKind) {
     return (

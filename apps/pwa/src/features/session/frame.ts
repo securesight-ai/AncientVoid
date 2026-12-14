@@ -73,6 +73,17 @@ export type SessionAttachmentsKit = {
   }) => ComponentChildren;
 };
 
+/** T112.79: Code-Pane ohne Feature→code-Import. */
+export type SessionCodeKit = {
+  CodePane: (props: {
+    sessionId: string;
+    hostId: string | null;
+    initial?: { path: string; line: number | null };
+    onOpenDiff: () => void;
+    active?: boolean;
+  }) => ComponentChildren;
+};
+
 export type SessionFrame = {
   openContent: (ref: OpenContentRef) => boolean;
   openPopout: (target: PopoutTarget, drop?: { left: number; top: number }) => Promise<PopoutResult>;
@@ -98,6 +109,8 @@ export type SessionFrame = {
   composer: SessionComposerKit;
   /** T112.78: Anhänge ohne Feature→attachments-Import. */
   attachments: SessionAttachmentsKit;
+  /** T112.79: Code ohne Feature→code-Import. */
+  code: SessionCodeKit;
 };
 
 const EMPTY_HUB: HubStatus = {
@@ -190,6 +203,10 @@ export function sessionComposer(): SessionComposerKit {
 
 export function sessionAttachments(): SessionAttachmentsKit {
   return requireFrame().attachments;
+}
+
+export function sessionCode(): SessionCodeKit {
+  return requireFrame().code;
 }
 
 export function useHubStatus(everyMs = 1000): HubStatus {

@@ -5,11 +5,11 @@
 import { h } from "preact";
 import { wireAutomationsFrame } from "../features/automations/frame.ts";
 import { wireBrowserFrame } from "../features/browser/frame.ts";
-import { wireCodeFrame } from "../features/code/frame.ts";
 import { wireCommandsFrame } from "../features/commands/frame.ts";
 import { wireDevicesFrame } from "../features/devices/frame.ts";
 import { wireFilesFrame } from "../features/files/frame.ts";
 import { wireNewSessionFrame } from "../features/new-session/frame.ts";
+import { wireCodeFeature } from "./wire-code.ts";
 import { wireNyxFeature } from "./wire-nyx.ts";
 import { wireSessionFrame } from "../features/session/frame.ts";
 import type {
@@ -209,6 +209,8 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     },
   });
 
+  const code = wireCodeFeature({ openContent });
+
   wireSessionFrame({
     openContent,
     openPopout: popout,
@@ -233,6 +235,9 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     attachments: {
       renderChips: (props) => h(attachments.AttachmentChips, props),
       renderLightbox: (props) => h(attachments.LightboxShell, props),
+    },
+    code: {
+      CodePane: (props) => h(code.CodePane, props),
     },
     ...hub,
   });
@@ -296,7 +301,6 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     openPopout: popout,
     DetachButton: (props) => Detach(props),
   });
-  wireCodeFrame({ openContent });
   wireCommandsFrame({
     openContent,
     setOverviewFilter: requestOverviewFilter,
