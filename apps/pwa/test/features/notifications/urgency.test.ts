@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { urgencyOf, type UrgencyItem } from "../../../src/features/notifications/urgency.ts";
+import { urgencyOf, type UrgencyItem } from "../../../src/features/notifications/domain/urgency.ts";
 
 /** EPIC-P64 T64.1: reine Dringlichkeits-Ableitung für den Glocken-Glow. */
 function item(o: Partial<UrgencyItem> & { id: number }): UrgencyItem {

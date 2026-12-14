@@ -5,6 +5,7 @@
 import { h } from "preact";
 import { wireAutomationsFrame } from "../features/automations/frame.ts";
 import { wireDevicesFeature } from "./wire-devices.ts";
+import { wireNotificationsFeature } from "./wire-notifications.ts";
 import { wireFilesFrame } from "../features/files/frame.ts";
 import { wireNewSessionFrame } from "../features/new-session/frame.ts";
 import { wireBrowserFeature } from "./wire-browser.ts";
@@ -138,7 +139,7 @@ export type WirePwaFrameOptions = {
     copy: ClipboardCopyPort;
   };
   /** Settings-Ports: shared-Technik bleibt in main (Allowlist-Grenze, T112.72). */
-  settingsSound: SoundPort;
+  settingsSound: SoundPort & { playCategory: (category: "error" | "action" | "done" | "info") => unknown };
   settingsPushDevice: PushDevicePort;
   shortcutHintsOn: () => boolean;
   applyShortcutHints: (on: boolean) => void;
@@ -309,6 +310,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
   });
+  wireNotificationsFeature({ sound: opts.settingsSound, registerShortcut: opts.registerShortcut });
   wireDevicesFeature({ openPopout: popout, getHubStatus: hub.getHubStatus });
   wireNyxFeature({
     registerShortcut: opts.registerShortcut,

@@ -4,7 +4,7 @@
  * bestätigte Freigabe-Warteschlangen-Prüfung (gleicher Kanal wie der Toast).
  */
 import { APPROVAL_KINDS, MAIN_SYNC_ACTION_KINDS } from "./urgency.ts";
-import type { SoundCategory } from "../../shared/audio.ts";
+import type { SoundCategory } from "./types.ts";
 
 export function soundCategoryOf(n: { level: string; kind: string; pending: boolean }): SoundCategory | null {
   if (n.level === "error") return "error";

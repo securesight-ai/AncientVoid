@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyNotificationPage, type FleetNotification } from "../../../src/features/notifications/merge.ts";
+import { applyNotificationPage, type FleetNotification } from "../../../src/features/notifications/domain/merge.ts";
 
 /** BUG-0222: überlappende Polls dürfen nichts nachspielen — kein Doppel in
  * Liste und Toast. `key` = `<host>#<id>`, `known` = Cursor des Hosts. */

@@ -100,10 +100,6 @@
     "lines": 528
   },
   {
-    "path": "apps/pwa/src/features/notifications/Notifications.tsx",
-    "lines": 472
-  },
-  {
     "path": "apps/pwa/src/features/search/Search.tsx",
     "lines": 518
   },
@@ -149,7 +145,7 @@
   },
   {
     "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1394
+    "lines": 1390
   },
   {
     "path": "packages/adapters/acp/src/index.ts",

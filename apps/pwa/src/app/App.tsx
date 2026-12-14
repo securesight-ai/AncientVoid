@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { hubApi, type AdapterInfo, type AdapterUsage } from "../shared/api.ts";
 import { type ApprovalRequest, type FleetHost, type SessionRecord } from "../shared/api.ts";
 import { Dashboard } from "../features/overview/presentation/Dashboard.tsx";
-import { NotificationCenter } from "../features/notifications/Notifications.tsx";
+import { NotificationCenter } from "../features/notifications/presentation/NotificationCenter.tsx";
 import { GlobalDock, type Page } from "./Dock.tsx";
 import { pageHash } from "./route.ts";
 import { registerField, setHere } from "../shared/command-context.ts";

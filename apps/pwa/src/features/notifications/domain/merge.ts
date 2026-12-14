@@ -1,4 +1,4 @@
-import type { HubNotification } from "../../shared/api.ts";
+import type { HubNotification } from "./types.ts";
 
 /** A notification with the host it came from (null = this hub). */
 export type FleetNotification = HubNotification & { hostId: string | null; key: string; actionBusy?: boolean };

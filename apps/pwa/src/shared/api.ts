@@ -465,7 +465,7 @@ interface TeamPeerPin {
 }
 
 /** ADR-0015 — cross-session notification from the hub. */
-export interface HubNotification {
+interface HubNotification {
   id: number;
   sessionId: string;
   level: "info" | "success" | "warning" | "error";
@@ -1022,10 +1022,6 @@ notifications: async (after = 0): Promise<{ items: HubNotification[]; lastId: nu
     const res = await apiResponse(P(`/api/notifications?after=${after}&limit=200`));
     return { ...((await res.json()) as { items: HubNotification[]; lastId: number }), cachedAt: res.headers.get("X-AncientVoid-Cached-At") };
   },
-/** EPIC-P67 T67.6: Aktionsknopf einer Benachrichtigung — ruft genau den
-   * mitgelieferten Hub-Pfad (gleicher Endpunkt wie das Session-Menü). */
-  runNotificationAction: (path: string) =>
-    api<{ outcome: string; reason?: string; detail?: string }>(P(path), { method: "POST", body: "{}" }),
 /** EPIC-P67 T67.7: Main-Sync-Einstellungen — global + Projekt-Overrides. */
   mainSyncSettings: () =>
     api<{ global: { value: MainSyncSettingsDto; fallback: string }; projects: { value: Record<string, Partial<MainSyncSettingsDto>>; fallback: string } }>(P("/api/settings/main-sync")),

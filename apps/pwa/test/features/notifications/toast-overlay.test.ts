@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { TOAST_MS } from "../../../src/features/notifications/Notifications.tsx";
+import { TOAST_MS } from "../../../src/features/notifications/domain/toasts.ts";
 
 const cssDir = join(dirname(fileURLToPath(import.meta.url)), "../../../src/app/styles");
 
