@@ -1,8 +1,8 @@
-import { FILE_EDIT_MAX_BYTES, type FileMeta, type FileRange, type FileTextUpdate } from "@ancientvoid/contracts";
+import { FILE_EDIT_MAX_BYTES, type FileMeta } from "@ancientvoid/contracts";
 import { useEffect, useState } from "preact/hooks";
-import { t } from "../../shared/i18n/index.ts";
-import { api as request } from "../../shared/session/http.ts";
-import { Button, EmptyState } from "../../shared/ui/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { filesFrame } from "../application/frame.ts";
+import { Button, EmptyState } from "../../../shared/ui/index.ts";
 
 export function TextFileEditor({ target, path, meta, online, onCancel, onSaved }: {
   target: string; path: string; meta: FileMeta; online: boolean;
@@ -13,21 +13,24 @@ export function TextFileEditor({ target, path, meta, online, onCancel, onSaved }
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const dirty = original !== null && text !== original;
-  const query = `${target}&path=${encodeURIComponent(path)}`;
+  const api = filesFrame().apiFor(null);
 
   useEffect(() => {
-    const abort = new AbortController();
-    request<FileRange>(`/api/code/range?${query}&offset=0&length=${FILE_EDIT_MAX_BYTES}&rev=${meta.revision}&as=text&encoding=${meta.encoding}`, { signal: abort.signal })
+    let alive = true;
+    api
+      .codeRange(target, path, { offset: 0, length: FILE_EDIT_MAX_BYTES, rev: meta.revision, as: "text", encoding: meta.encoding })
       .then((range) => {
-        if (abort.signal.aborted) return;
+        if (!alive) return;
         if (!range.eof || range.text === null) throw new Error(t("files.edit_load_failed"));
         const content = range.text.replace(/\r\n?/g, "\n");
         setOriginal(content);
         setText(content);
       })
-      .catch((err) => { if (!abort.signal.aborted) setError(err instanceof Error ? err.message : t("files.edit_load_failed")); });
-    return () => abort.abort();
-  }, [query, meta.revision, meta.encoding]);
+      .catch((err) => { if (alive) setError(err instanceof Error ? err.message : t("files.edit_load_failed")); });
+    return () => {
+      alive = false;
+    };
+  }, [target, path, meta.revision, meta.encoding]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -41,8 +44,7 @@ export function TextFileEditor({ target, path, meta, online, onCancel, onSaved }
     setBusy(true);
     setError("");
     try {
-      const update: FileTextUpdate = { revision: meta.revision, text };
-      await request<void>(`/api/code/file?${query}`, { method: "PUT", body: JSON.stringify(update) });
+      await api.saveText(target, path, meta.revision, text);
       onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : t("files.edit_save_failed"));

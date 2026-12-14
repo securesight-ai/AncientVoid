@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guessDelimiter, jsonNodes, parseDelimited, parseInline, parseMarkdown, parseNotebook, safeHref, splitHighlighted } from "../../../src/features/files/render-model.ts";
+import { guessDelimiter, jsonNodes, parseDelimited, parseInline, parseMarkdown, parseNotebook, safeHref, splitHighlighted } from "../../../src/features/files/domain/render-model.ts";
 
 describe("render-model (ADR-0058 §7–§8)", () => {
   it("splitHighlighted schließt/öffnet Spans an Zeilengrenzen", () => {

@@ -1,5 +1,4 @@
-import { FileViewer } from "../panes-facade.ts";
-import { sessionGitGraph, sessionGraph } from "../frame.ts";
+import { sessionFiles, sessionGitGraph, sessionGraph } from "../frame.ts";
 import {
   t,
   remoteHost,
@@ -39,6 +38,7 @@ export function SessionTabPanels(props: {
   diffWarning: ComponentChildren;
 }) {
   const { GraphPane } = sessionGraph();
+  const { FileViewer } = sessionFiles();
   const v = useViewModel();
   const {
     session, tile, initialCode, activeTab, setActiveTab,

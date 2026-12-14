@@ -68,7 +68,7 @@ import { PhoneWindowStage } from "./windows/PhoneWindows.tsx";
 import { StatusBar } from "./shell/StatusBar.tsx";
 import { getHubStatus } from "./shell/hub-status.ts";
 import { rememberSession } from "./shell/last-session.ts";
-import { FilesLayer } from "../features/files/FilesLayer.tsx";
+import { FilesLayer } from "../features/files/presentation/FilesLayer.tsx";
 import { BrowserLayer } from "../features/browser/presentation/BrowserLayer.tsx";
 import { DeviceLayer } from "../features/devices/presentation/DeviceLayer.tsx";
 import { RestoreBar } from "./windows/RestoreBar.tsx";

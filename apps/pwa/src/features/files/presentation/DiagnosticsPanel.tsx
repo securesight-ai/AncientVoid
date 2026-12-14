@@ -1,9 +1,9 @@
-import { t } from "../../shared/i18n/index.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { DiagnosticsResult, FileMeta, ProjectTrust } from "@ancientvoid/contracts";
-import type { HubApi } from "../../shared/api.ts";
-import { basket } from "./feedback-basket.ts";
-import { Button, Chip } from "../../shared/ui/index.ts";
+import type { FilesApi } from "../application/ports.ts";
+import { basket } from "../application/basket.ts";
+import { Button, Chip } from "../../../shared/ui/index.ts";
 
 const STATE_LABEL: Record<DiagnosticsResult["state"], string> = {
   ok: "Keine Fehler gefunden",
@@ -19,7 +19,7 @@ const STATE_LABEL: Record<DiagnosticsResult["state"], string> = {
  * EPIC-P46 T46.7 (ADR-0058 §9): Diagnosen nur auf ausdrücklichen Klick. Zustände sind ehrlich benannt; ein
  * Ergebnis gilt nur für die Revision, für die es erzeugt wurde.
  */
-export function DiagnosticsPanel({ api, target, meta, result, onResult, onJump, onFeedbackAdded }: { api: HubApi; target: string; meta: FileMeta; result: DiagnosticsResult | null; onResult: (r: DiagnosticsResult | null) => void; onJump: (line: number, column: number) => void; onFeedbackAdded?: () => void }) {
+export function DiagnosticsPanel({ api, target, meta, result, onResult, onJump, onFeedbackAdded }: { api: FilesApi; target: string; meta: FileMeta; result: DiagnosticsResult | null; onResult: (r: DiagnosticsResult | null) => void; onJump: (line: number, column: number) => void; onFeedbackAdded?: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [trust, setTrust] = useState<ProjectTrust | null>(null);

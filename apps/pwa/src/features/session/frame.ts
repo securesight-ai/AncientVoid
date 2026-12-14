@@ -119,6 +119,11 @@ export type SessionLoopsKit = {
   }>;
 };
 
+export type SessionFilesKit = {
+  FileViewer: FunctionComponent<{ target: string; path: string; hostId?: string | null; sessionId?: string | null; initialMode?: "rendered" }>;
+  formatBytes: (n: number) => string;
+};
+
 export type SessionGraphKit = {
   GraphPane: FunctionComponent<{ target: string; hostId?: string | null; onOpenFile: (path: string) => void; onFullscreen?: (full: boolean) => void }>;
 };
@@ -181,6 +186,7 @@ export type SessionFrame = {
   search: SessionSearchKit;
   gitGraph: SessionGitGraphKit;
   graph: SessionGraphKit;
+  files: SessionFilesKit;
   loops: SessionLoopsKit;
   /** T112.83: Freigaben ohne Feature→approvals-Import. */
   approvals: SessionApprovalsKit;
@@ -284,6 +290,9 @@ export function sessionCode(): SessionCodeKit {
 
 export function sessionSearch(): SessionSearchKit {
   return requireFrame().search;
+}
+export function sessionFiles(): SessionFilesKit {
+  return requireFrame().files;
 }
 export function sessionGraph(): SessionGraphKit {
   return requireFrame().graph;

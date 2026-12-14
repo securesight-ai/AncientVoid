@@ -6,8 +6,8 @@ import type { TileRef } from "./tiles.ts";
 import { ToolPane } from "../shell/ToolPane.tsx";
 import { BrowserPanel } from "../../features/browser/presentation/BrowserPanel.tsx";
 import { DevicePanel } from "../../features/devices/presentation/DeviceLayer.tsx";
-import { FileViewer } from "../../features/files/FileViewer.tsx";
-import { HistoricalBlobView } from "../../features/files/HistoricalBlobView.tsx";
+import { FileViewer } from "../../features/files/presentation/FileViewer.tsx";
+import { HistoricalBlobView } from "../../features/files/presentation/HistoricalBlobView.tsx";
 
 export function ContentCard({ card, active, onClose, onSwitchToken, onPopout }: { card: TileRef; active: boolean; onClose: () => void; onSwitchToken: () => void; onPopout?: () => void }) {
   const content = card.content;

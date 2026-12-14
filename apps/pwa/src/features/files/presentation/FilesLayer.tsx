@@ -1,13 +1,10 @@
-import { openWorkspaceContent } from "./frame.ts";
 import { useEffect, useState } from "preact/hooks";
-import { hostApi, hubApi, remoteHost } from "../../shared/api.ts";
-import { getHubStatus, useHubStatus } from "./frame.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
+import { filesFrame, getHubStatus, openWorkspaceContent } from "../application/frame.ts";
+import { useHubStatus } from "./use-hub-status.ts";
 import { FilesSidebar, type FocusedSession } from "./FilesSidebar.tsx";
-import { onLayerOpen } from "../../shared/layers.ts";
-import { loadFilesState, rootKey, saveFilesState, type FilesState } from "./files-model.ts";
-import { subscribeFilesOpenPath, subscribeFilesOpenRoot } from "./open-requests.ts";
-import { registerShortcut } from "../../shared/shortcuts/registry.ts";
-import { projectName } from "../../shared/project-name.ts";
+import { rootKey, type FilesState } from "../domain/files-model.ts";
+import { subscribeFilesOpenPath, subscribeFilesOpenRoot } from "../application/open-requests.ts";
 
 /**
  * EPIC-P46 T46.4: Einstieg der rechten Sidebar. Desktop: dritte Spalte (Strg+Umschalt+E), Touch: Drawer;
@@ -17,7 +14,8 @@ import { projectName } from "../../shared/project-name.ts";
  * der Tastatur-Toggle bleibt dem Hauptfenster vorbehalten.
  */
 export function FilesLayer({ wide, focusedSessionId, windowed = false }: { wide: boolean; focusedSessionId: string | null; windowed?: boolean }) {
-  const [state, setState] = useState<FilesState>(() => (windowed ? { ...loadFilesState(), open: true } : loadFilesState()));
+  const { state: store, apiFor, onFilesLayerOpen, onToggleShortcut, projectName } = filesFrame();
+  const [state, setState] = useState<FilesState>(() => (windowed ? { ...store.load(), open: true } : store.load()));
   const hubStatus = useHubStatus();
   const reachableHosts = hubStatus.hosts.filter((h) => remoteHost(h.hostId) && h.state === "reachable").map((h) => `${h.hostId}:${h.label ?? ""}`).join(",");
   const [projects, setProjects] = useState<{ name: string; path: string; hostId?: string; hostLabel?: string }[]>([]);
@@ -25,11 +23,11 @@ export function FilesLayer({ wide, focusedSessionId, windowed = false }: { wide:
   // EPIC-P51 T51.5: Strg+Umschalt+E über die Shortcut-Registry statt eigenem Listener.
   useEffect(() => {
     if (windowed) return;
-    const off = registerShortcut("files.toggle", (e) => {
+    const off = onToggleShortcut((e) => {
       e.preventDefault();
       setState((s) => {
         const next = { ...s, open: !s.open };
-        saveFilesState(next);
+        store.save(next);
         return next;
       });
     });
@@ -39,10 +37,10 @@ export function FilesLayer({ wide, focusedSessionId, windowed = false }: { wide:
   // EPIC-P43: geöffnet wird aus dem Reiter „Dateien“ oder dem globalen „Mehr“ (keine Randlasche mehr).
   useEffect(
     () =>
-      onLayerOpen("files", () =>
+      onFilesLayerOpen(() =>
         setState((s) => {
           const next = { ...s, open: true };
-          saveFilesState(next);
+          store.save(next);
           return next;
         }),
       ),
@@ -56,7 +54,7 @@ export function FilesLayer({ wide, focusedSessionId, windowed = false }: { wide:
         if (detail.kind !== "project") return;
         setState((s) => {
           const next = { ...s, open: true, root: { kind: "project" as const, path: detail.path, label: detail.label } };
-          saveFilesState(next);
+          store.save(next);
           return next;
         });
       }),
@@ -85,7 +83,7 @@ export function FilesLayer({ wide, focusedSessionId, windowed = false }: { wide:
           const tabs = existing >= 0 ? s.tabs : [...s.tabs, { rootKey: key, path: detail.path, ...(sha ? { sha } : {}) }];
           const active = existing >= 0 ? existing : tabs.length - 1;
           const next = { ...s, open: true, root, tabs, active };
-          saveFilesState(next);
+          store.save(next);
           return next;
         });
       }),
@@ -95,12 +93,12 @@ export function FilesLayer({ wide, focusedSessionId, windowed = false }: { wide:
   useEffect(() => {
     if (!state.open) return;
     let alive = true;
-    hubApi.projects().then((r) => alive && setProjects((prev) => [...r.projects.map((p) => ({ name: p.name, path: p.path })), ...prev.filter((p) => p.hostId)])).catch(() => undefined);
+    apiFor(null).projects().then((r) => alive && setProjects((prev) => [...r.projects.map((p) => ({ name: p.name, path: p.path })), ...prev.filter((p) => p.hostId)])).catch(() => undefined);
     // Andere Maschinen der Flotte: Projekte über deren eigene Hub-API, nur erreichbare Hosts.
     for (const h of getHubStatus().hosts) {
       const id = remoteHost(h.hostId);
       if (!id || h.state !== "reachable") continue;
-      hostApi(id).projects().then((r) => {
+      apiFor(id).projects().then((r) => {
         if (!alive) return;
         const label = h.label ?? id.slice(0, 8);
         setProjects((prev) => [...prev.filter((p) => p.hostId !== id), ...r.projects.map((p) => ({ name: p.name, path: p.path, hostId: id, hostLabel: label }))]);
@@ -119,7 +117,7 @@ export function FilesLayer({ wide, focusedSessionId, windowed = false }: { wide:
     if (state.open && !state.root && focused && !focused.hostId?.startsWith("remote")) {
       setState((s) => {
         const next: FilesState = { ...s, root: { kind: "session", id: focused.id, label: `Session: ${focused.label}` } };
-        saveFilesState(next);
+        store.save(next);
         return next;
       });
     }

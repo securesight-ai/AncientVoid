@@ -9,7 +9,7 @@ import { wireSessionKits } from "./wire-session-kits.ts";
 import { wireDevicesFeature } from "./wire-devices.ts";
 import { wireSearchFeature } from "./wire-search.ts";
 import { wireNotificationsFeature } from "./wire-notifications.ts";
-import { wireFilesFrame } from "../features/files/frame.ts";
+import { wireFilesFeature } from "./wire-files.ts";
 import { wireNewSessionFeature } from "./wire-new-session.ts";
 import { wireBrowserFeature } from "./wire-browser.ts";
 import { wireApprovalsFeature } from "./wire-approvals.ts";
@@ -22,7 +22,7 @@ import type {
   SoundPort,
 } from "../features/settings/application/ports.ts";
 import { wireSettingsFeature } from "./wire-settings.ts";
-import { FileViewer } from "../features/files/FileViewer.tsx";
+import { FileViewer } from "../features/files/presentation/FileViewer.tsx";
 import { wireKnowledgeFeature } from "./wire-knowledge.ts";
 import { createVaultFeature } from "../features/vault/index.ts";
 import { createVaultHttpClient } from "../features/vault/infrastructure/api.ts";
@@ -83,7 +83,7 @@ import { t } from "../shared/i18n/index.ts";
 import { remoteHost } from "../shared/session/host.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
 import { fileHash, forgeHash, gitHash, graphHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
-import { requestFilesOpenPath, requestFilesOpenRoot } from "../features/files/open-requests.ts";
+import { requestFilesOpenPath, requestFilesOpenRoot } from "../features/files/application/open-requests.ts";
 import { requestOverviewFilter } from "../features/overview/application/filter.ts";
 import { requestCodeSearch } from "../features/session/code-search-request.ts";
 import { DetachButton } from "./windows/DetachButton.tsx";
@@ -267,7 +267,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     ...hub,
   });
 
-  wireFilesFrame({
+  wireFilesFeature({
     openContent,
     openPopout: popout,
     canDetach,
