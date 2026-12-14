@@ -229,3 +229,19 @@ export function clearShelf(): void {
 export function visibleShelf(): ShelfEntry[] {
   return load().slice(0, SHELF_LEVELS);
 }
+
+/** Bundel fuer createClipboardFeature — main haelt die shared-Kante (T112.76). */
+export const clipboardShelfPort = {
+  clearShelf,
+  dropShelf,
+  SHELF_LEVELS,
+  SHELF_MAX,
+  SHELF_ORIGIN_LABEL,
+  imageCaption,
+  subscribeOpenShelf,
+  subscribeShelf,
+  useShelf,
+  visibleShelf,
+  pushShelf,
+  pushShelfImage,
+} as const;

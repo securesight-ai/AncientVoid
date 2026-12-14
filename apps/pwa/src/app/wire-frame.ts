@@ -57,7 +57,13 @@ import { CardDecision } from "../features/approvals/Approvals.tsx";
 import { loadTail } from "../features/session/tail-cache.ts";
 import { runProgress } from "../features/session/run-progress.ts";
 import { AttachmentPicker } from "../features/attachments/Attachments.tsx";
-import { requestAttach, ShelfGlyph, useShelfCount } from "../features/clipboard/ClipboardShelf.tsx";
+import { createClipboardFeature } from "../features/clipboard/index.ts";
+import type {
+  ClipboardCopyPort,
+  ClipboardShelfPort,
+} from "../features/clipboard/application/ports.ts";
+import { pasteTranscript } from "../features/stt/paste-target.ts";
+import { discardReplay, reRecognize } from "../features/stt/replay-recognize.ts";
 import {
   jumpToSource,
   registerField,
@@ -111,25 +117,6 @@ function asWindowTarget(target: Record<string, unknown> & { kind: string }): Win
   return target as WindowTarget;
 }
 
-function ComposerShelfButton(props: { open: () => void }) {
-  const shelfCount = useShelfCount();
-  return h(
-    Button,
-    {
-      icon: true,
-      class: shelfCount > 0 ? "composer-shelf has-items" : "composer-shelf",
-      "data-testid": "clipboard-open",
-      onClick: props.open,
-      "aria-label": shelfCount > 0 ? t("composer.shelf_open_n", { n: shelfCount }) : t("composer.shelf_empty"),
-      title: shelfCount > 0 ? t("composer.shelf_tooltip", { n: shelfCount }) : t("composer.shelf_none"),
-    },
-    h(ShelfGlyph, {}),
-    shelfCount > 0
-      ? h("span", { class: "shelf-badge", "data-testid": "clipboard-count", "aria-hidden": "true" }, shelfCount > 9 ? "9+" : String(shelfCount))
-      : null,
-  );
-}
-
 let done = false;
 
 export type WirePwaFrameOptions = {
@@ -141,6 +128,11 @@ export type WirePwaFrameOptions = {
   registerShortcut: (id: string, handler: (e: KeyboardEvent) => void) => () => void;
   hostApi: (hostId: string | null | undefined) => unknown;
   openClipboardShelf: () => void;
+  /** Clipboard-Ports: shelf/copy aus main (shared-Kante); paste/recognize hier aus stt. */
+  clipboard: {
+    shelf: ClipboardShelfPort;
+    copy: ClipboardCopyPort;
+  };
   /** Settings-Ports: shared-Technik bleibt in main (Allowlist-Grenze, T112.72). */
   settingsSound: SoundPort;
   settingsPushDevice: PushDevicePort;
@@ -170,12 +162,37 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
       class: props.class,
     });
 
+  const clipboard = createClipboardFeature({
+    ...opts.clipboard,
+    paste: { pasteTranscript },
+    recognize: { reRecognize, discardReplay },
+  });
+
+  function ComposerShelfButton(props: { open: () => void }) {
+    const shelfCount = clipboard.useShelfCount();
+    return h(
+      Button,
+      {
+        icon: true,
+        class: shelfCount > 0 ? "composer-shelf has-items" : "composer-shelf",
+        "data-testid": "clipboard-open",
+        onClick: props.open,
+        "aria-label": shelfCount > 0 ? t("composer.shelf_open_n", { n: shelfCount }) : t("composer.shelf_empty"),
+        title: shelfCount > 0 ? t("composer.shelf_tooltip", { n: shelfCount }) : t("composer.shelf_none"),
+      },
+      h(clipboard.ShelfGlyph, {}),
+      shelfCount > 0
+        ? h("span", { class: "shelf-badge", "data-testid": "clipboard-count", "aria-hidden": "true" }, shelfCount > 9 ? "9+" : String(shelfCount))
+        : null,
+    );
+  }
+
   const composer = createComposerFeature({
     shell: {
       registerField: (id, field) => registerField(id, field),
       touchField: (id) => touchField(id),
       registerShortcut: opts.registerShortcut,
-      requestAttach,
+      requestAttach: clipboard.requestAttach,
       useSources: (target) => useSources(target) as ReturnType<typeof useSources>,
       jumpToSource: (source) => jumpToSource(source as SourceRef),
       removeSource,
