@@ -707,7 +707,7 @@ ihr N14-Anteil wird mit T112.104 nachgeholt.
 - [ ] **T112.86** `devices` · Metrik=N12:pwa/devices · Metrik=N14:pwa/devices · Metrik=N15:pwa/devices · Metrik=N16:pwa/devices → AC-P112-6
 - [x] **T112.87** `notifications` · Metrik=N12:pwa/notifications · Metrik=N14:pwa/notifications · Metrik=N15:pwa/notifications · Metrik=N16:pwa/notifications → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1194 @7141dab0aadc6cc138e7983bbecc93a2da38e4b9
 - [ ] **T112.88** `knowledge` · Metrik=N12:pwa/knowledge · Metrik=N14:pwa/knowledge · Metrik=N15:pwa/knowledge · Metrik=N16:pwa/knowledge → AC-P112-6
-- [ ] **T112.89** `search` · Metrik=N12:pwa/search · Metrik=N14:pwa/search · Metrik=N15:pwa/search · Metrik=N16:pwa/search → AC-P112-6
+- [x] **T112.89** `search` · Metrik=N12:pwa/search · Metrik=N14:pwa/search · Metrik=N15:pwa/search · Metrik=N16:pwa/search → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1196 @32a6e8d1c6d6573fa727b2162a290730c49e8658
 - [ ] **T112.90** `automations` · Metrik=N12:pwa/automations · Metrik=N14:pwa/automations · Metrik=N15:pwa/automations · Metrik=N16:pwa/automations → AC-P112-6
 - [ ] **T112.91** `media` · Metrik=N12:pwa/media · Metrik=N14:pwa/media · Metrik=N15:pwa/media · Metrik=N16:pwa/media → AC-P112-6
 - [ ] **T112.92** `new-session` · Metrik=N12:pwa/new-session · Metrik=N14:pwa/new-session · Metrik=N15:pwa/new-session · Metrik=N16:pwa/new-session → AC-P112-6
