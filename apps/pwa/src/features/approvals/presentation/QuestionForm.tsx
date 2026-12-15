@@ -3,6 +3,7 @@ import { useState } from "preact/hooks";
 import { Button } from "../../../shared/ui/index.ts";
 import { isYesNo, recommendedOption } from "../domain/option-heuristics.ts";
 import type { ToolQuestion } from "../application/ports.ts";
+import { tApprovals } from "../i18n.ts";
 
 /**
  * T7.2/T21.4: Provider-Frage — hybrid wie die Harnesses.
@@ -79,17 +80,17 @@ export function QuestionForm({
     <div class="question-form">
       {questions.length > 1 && (
         <div class="question-progress" aria-live="polite">
-          {answered} {t("common.word_of")} {questions.length} {t("approvals.answered")}
+          {answered} {t("common.word_of")} {questions.length} {tApprovals("approvals.answered")}
         </div>
       )}
       {questions.map((q) => (
         <div key={q.question} class={`question${answers[q.question] ? " answered" : ""}`} onKeyDown={onKey(q)}>
           {q.header && <span class="question-header">{q.header}</span>}
           <div class="question-text">{q.question}</div>
-          {q.required === false && <div class="question-hint dim">{t("approvals.optional")}</div>}
+          {q.required === false && <div class="question-hint dim">{tApprovals("approvals.optional")}</div>}
           {q.options.length > 0 && (
             <div class="question-hint dim">
-              {q.multiSelect ? t("approvals.multiple_possible") : t("approvals.one_answer")} {t("approvals.key_hint")}
+              {q.multiSelect ? tApprovals("approvals.multiple_possible") : tApprovals("approvals.one_answer")} {tApprovals("approvals.key_hint")}
               {Math.min(q.options.length, 9)}
             </div>
           )}
@@ -123,13 +124,13 @@ export function QuestionForm({
                 setFree((prev) => ({ ...prev, [q.question]: "" }));
               }}
             >
-              {t("approvals.own_answer")}
+              {tApprovals("approvals.own_answer")}
             </Button>
           ) : (
             <input
               class="question-free"
-              aria-label={t("approvals.own_answer_q", { q: q.question })}
-              placeholder={t("approvals.own_answer_ph")}
+              aria-label={tApprovals("approvals.own_answer_q", { q: q.question })}
+              placeholder={tApprovals("approvals.own_answer_ph")}
               value={free[q.question] ?? ""}
               disabled={busy}
               autoFocus={q.options.length > 0}

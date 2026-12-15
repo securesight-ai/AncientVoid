@@ -1,7 +1,7 @@
-import { t } from "../../../shared/i18n/index.ts";
 import type { InferencePerfRow, InferenceSnapshot } from "@ancientvoid/contracts";
 import { Card } from "../../../shared/ui/index.ts";
 import { dauer, tempo, uhrzeit, zahl } from "../domain/inference-format.ts";
+import { tStatistics } from "../i18n.ts";
 
 /** Einheiten-Kürzel bleiben außerhalb des JSX-Texts (check-i18n zählt sie sonst als String). */
 const TOKS = "tok/s";
@@ -27,8 +27,8 @@ function PerfRow({ titel, zeile, einheit }: { titel: string; zeile: InferencePer
         ) : null}
         {zeile.ausreisser > 0 && zeile.peakRobust != null ? (
           <small>
-            {t("inference.perf.peakOhne")} {tempo(zeile.peakRobust)}
-            {einheit === "s" ? " s" : ""} · {t("inference.perf.ausreisser", { n: zeile.ausreisser })}
+            {tStatistics("statistics.perf.peakOhne")} {tempo(zeile.peakRobust)}
+            {einheit === "s" ? " s" : ""} · {tStatistics("statistics.perf.ausreisser", { n: zeile.ausreisser })}
           </small>
         ) : null}
       </td>
@@ -39,39 +39,39 @@ function PerfRow({ titel, zeile, einheit }: { titel: string; zeile: InferencePer
 export function PerfCard({ snap }: { snap: InferenceSnapshot }) {
   const perf = snap.perf;
   return (
-    <Card aria-label={t("inference.card.perf")}>
-      <strong>{t("inference.card.perf")}</strong>
-      {!perf && <p class="inference-hinweis">{t("inference.perf.noRequests")}</p>}
+    <Card aria-label={tStatistics("statistics.card.perf")}>
+      <strong>{tStatistics("statistics.card.perf")}</strong>
+      {!perf && <p class="inference-hinweis">{tStatistics("statistics.perf.noRequests")}</p>}
       {perf && (
         <>
-          <p class="inference-hinweis">{t("inference.card.perfHint", { anzahl: snap.requests.length, schwelle: zahl(perf.schwelleGelesen) })}</p>
+          <p class="inference-hinweis">{tStatistics("statistics.card.perfHint", { anzahl: snap.requests.length, schwelle: zahl(perf.schwelleGelesen) })}</p>
           <div class="inference-tabelle-umbruch">
             <table class="inference-tabelle">
               <thead>
                 <tr>
-                  <th>{t("inference.perf.decode")}</th>
-                  <th>{t("inference.schichten.anzahl")}</th>
-                  <th class="inference-spalt--zusatz">{t("inference.perf.p10")}</th>
-                  <th>{t("inference.perf.p50")}</th>
-                  <th class="inference-spalt--zusatz">{t("inference.perf.p90")}</th>
-                  <th class="inference-spalt--zusatz">{t("inference.perf.mean")}</th>
-                  <th>{t("inference.perf.peak")}</th>
+                  <th>{tStatistics("statistics.perf.decode")}</th>
+                  <th>{tStatistics("statistics.schichten.anzahl")}</th>
+                  <th class="inference-spalt--zusatz">{tStatistics("statistics.perf.p10")}</th>
+                  <th>{tStatistics("statistics.perf.p50")}</th>
+                  <th class="inference-spalt--zusatz">{tStatistics("statistics.perf.p90")}</th>
+                  <th class="inference-spalt--zusatz">{tStatistics("statistics.perf.mean")}</th>
+                  <th>{tStatistics("statistics.perf.peak")}</th>
                 </tr>
               </thead>
               <tbody>
                 {perf.decode.map((z) => (
-                  <PerfRow titel={t("inference.perf.decode")} zeile={z} einheit="tok/s" />
+                  <PerfRow titel={tStatistics("statistics.perf.decode")} zeile={z} einheit="tok/s" />
                 ))}
                 {perf.prefill.map((z) => (
-                  <PerfRow titel={t("inference.perf.prefill")} zeile={z} einheit="tok/s" />
+                  <PerfRow titel={tStatistics("statistics.perf.prefill")} zeile={z} einheit="tok/s" />
                 ))}
                 {perf.ttft.map((z) => (
-                  <PerfRow titel={t("inference.perf.ttft")} zeile={z} einheit="s" />
+                  <PerfRow titel={tStatistics("statistics.perf.ttft")} zeile={z} einheit="s" />
                 ))}
               </tbody>
             </table>
           </div>
-          <p class="inference-hinweis">{t("inference.schichten.title")} — {t("inference.schichten.hint")}</p>
+          <p class="inference-hinweis">{tStatistics("statistics.schichten.title")} — {tStatistics("statistics.schichten.hint")}</p>
           <div class="inference-tabelle-umbruch">
             <table class="inference-tabelle">
               <tbody>
@@ -89,8 +89,8 @@ export function PerfCard({ snap }: { snap: InferenceSnapshot }) {
           </div>
           {perf.asymptote && (
             <p class="inference-hinweis">
-              {t("inference.asymptote.title")}: {tempo(perf.asymptote.tokS)} {TOKS} · {t("inference.asymptote.overhead")}{" "}
-              {dauer((perf.asymptote.overheadMs ?? 0) / 1000)} · {t("inference.asymptote.guete")}{" "}
+              {tStatistics("statistics.asymptote.title")}: {tempo(perf.asymptote.tokS)} {TOKS} · {tStatistics("statistics.asymptote.overhead")}{" "}
+              {dauer((perf.asymptote.overheadMs ?? 0) / 1000)} · {tStatistics("statistics.asymptote.guete")}{" "}
               {perf.asymptote.r2 == null ? "—" : zahl(perf.asymptote.r2, 2)}
             </p>
           )}
@@ -104,22 +104,22 @@ export function PerfCard({ snap }: { snap: InferenceSnapshot }) {
 export function ProtocolCard({ snap }: { snap: InferenceSnapshot }) {
   const reihen = [...snap.requests].reverse();
   return (
-    <Card aria-label={t("inference.card.protocol")}>
-      <strong>{t("inference.card.protocol")}</strong>
-      <p class="inference-hinweis">{t("inference.card.protocolHint")}</p>
-      {reihen.length === 0 && <p class="inference-hinweis">{t("inference.protocol.leer")}</p>}
+    <Card aria-label={tStatistics("statistics.card.protocol")}>
+      <strong>{tStatistics("statistics.card.protocol")}</strong>
+      <p class="inference-hinweis">{tStatistics("statistics.card.protocolHint")}</p>
+      {reihen.length === 0 && <p class="inference-hinweis">{tStatistics("statistics.protocol.leer")}</p>}
       {reihen.length > 0 && (
         <div class="inference-tabelle-umbruch">
           <table class="inference-tabelle">
             <thead>
               <tr>
-                <th>{t("inference.protocol.zeit")}</th>
-                <th>{t("inference.protocol.read")}</th>
-                <th class="inference-spalt--zusatz">{t("inference.protocol.prompt")}</th>
-                <th>{t("inference.protocol.output")}</th>
-                <th class="inference-spalt--zusatz">{t("inference.protocol.prefill")}</th>
-                <th>{t("inference.protocol.decode")}</th>
-                <th>{t("inference.protocol.ttft")}</th>
+                <th>{tStatistics("statistics.protocol.zeit")}</th>
+                <th>{tStatistics("statistics.protocol.read")}</th>
+                <th class="inference-spalt--zusatz">{tStatistics("statistics.protocol.prompt")}</th>
+                <th>{tStatistics("statistics.protocol.output")}</th>
+                <th class="inference-spalt--zusatz">{tStatistics("statistics.protocol.prefill")}</th>
+                <th>{tStatistics("statistics.protocol.decode")}</th>
+                <th>{tStatistics("statistics.protocol.ttft")}</th>
               </tr>
             </thead>
             <tbody>

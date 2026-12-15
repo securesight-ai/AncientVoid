@@ -6,6 +6,7 @@ import { sessionHash } from "../application/frame.ts";
 import { openWorkspaceContent } from "../application/frame.ts";
 
 import { useViewModel } from "./use-view-model.ts";
+import { tSession } from "../i18n.ts";
 
 export function SessionTabButtons(props: { pc: { open: boolean } }) {
   const v = useViewModel();
@@ -34,12 +35,12 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
     show: () => void;
     count?: number;
   }[] = [
-    { label: t("session.chat_tab"), icon: "chat", tabs: ["chat"], show: showChatTab },
+    { label: tSession("session.chat_tab"), icon: "chat", tabs: ["chat"], show: showChatTab },
     ...(noChanges
       ? []
       : [
           {
-            label: t("session.changes"),
+            label: tSession("session.changes"),
             icon: "diff" as TabIconName,
             tabs: ["diff", "bericht"] as Tab[],
             show: showDiffTab,
@@ -55,23 +56,23 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
   ];
   const MORE: { id: Tab; label: string; icon: TabIconName; show: () => void }[] = [
     ...(noChanges
-      ? [{ id: "diff" as Tab, label: t("session.changes"), icon: "diff" as TabIconName, show: showDiffTab }]
+      ? [{ id: "diff" as Tab, label: tSession("session.changes"), icon: "diff" as TabIconName, show: showDiffTab }]
       : []),
     { id: "verlauf", label: t("session.history"), icon: "verlauf", show: showVerlaufTab },
-    { id: "bericht", label: t("session.report"), icon: "bericht", show: showBerichtTab },
+    { id: "bericht", label: tSession("session.report"), icon: "bericht", show: showBerichtTab },
     {
       id: "datei",
-      label: t("session.file_tab"),
+      label: tSession("session.file_tab"),
       icon: "datei",
       show: () => {
         setActiveTab("datei");
         openLayer("files");
       },
     },
-    { id: "graph", label: t("session.graph_tab"), icon: "graph", show: () => setActiveTab("graph") },
+    { id: "graph", label: tSession("session.graph_tab"), icon: "graph", show: () => setActiveTab("graph") },
     {
       id: "git",
-      label: t("session.git_tab"),
+      label: tSession("session.git_tab"),
       icon: "git",
       show: () => {
         setActiveTab("git");
@@ -80,16 +81,16 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
     },
     {
       id: "forge",
-      label: t("session.gitlab_tab"),
+      label: tSession("session.gitlab_tab"),
       icon: "forge",
       show: () => {
         setActiveTab("forge");
         location.hash = `${sessionHash(session.id, remoteHost(session.hostId))}/forge`;
       },
     },
-    { id: "suche", label: t("session.search"), icon: "suche", show: showSucheTab },
+    { id: "suche", label: tSession("session.search"), icon: "suche", show: showSucheTab },
     ...(workspacePossible || props.pc.open || activeTab === "umgebung"
-      ? [{ id: "umgebung" as Tab, label: t("session.environment"), icon: "umgebung" as TabIconName, show: showUmgebungTab }]
+      ? [{ id: "umgebung" as Tab, label: tSession("session.environment"), icon: "umgebung" as TabIconName, show: showUmgebungTab }]
       : []),
   ];
   const inMore = MORE.some(
@@ -144,7 +145,7 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
           </span>
         </button>
         {moreOpen && (
-          <div class="subtabs-more" role="menu" aria-label={t("session.more_views")}>
+          <div class="subtabs-more" role="menu" aria-label={tSession("session.more_views")}>
             {MORE.map((item) => (
               <button
                 key={item.id}

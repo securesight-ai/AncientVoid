@@ -4,6 +4,7 @@ import type { ActionDefinition, ActionRun } from "../application/ports.ts";
 import { codeApi } from "../application/frame.ts";
 import { KIND_TEXT, STATUS_TEXT } from "../domain/labels.ts";
 import { Button } from "../../../shared/ui/index.ts";
+import { tCode } from "../i18n.ts";
 
 /** Befehle des Repos nach Quelle gruppiert, je mit „Ausführen“. */
 export function ActionsPanel({ sessionId, hostId }: { sessionId: string; hostId: string | null }) {
@@ -75,13 +76,13 @@ export function ActionsPanel({ sessionId, hostId }: { sessionId: string; hostId:
       <input
         type="search"
         class="action-filter"
-        placeholder={t("code.filter_commands_a")}
-        aria-label={t("code.filter_commands")}
+        placeholder={tCode("code.filter_commands_a")}
+        aria-label={tCode("code.filter_commands")}
         value={filter}
         onInput={(e) => setFilter((e.target as HTMLInputElement).value)}
       />
       {error && <div class="reply-error">{error}</div>}
-      {groups.length === 0 && <div class="ui-empty">{t("code.no_matching_commands")}</div>}
+      {groups.length === 0 && <div class="ui-empty">{tCode("code.no_matching_commands")}</div>}
       {groups.map(([source, list]) => (
         <section key={source} class="action-group" aria-label={source}>
           <h4 class="action-source dim">{source}</h4>
@@ -106,7 +107,7 @@ export function ActionsPanel({ sessionId, hostId }: { sessionId: string; hostId:
                   )}
                   {runningRun(a.id) ? (
                     <Button aria-label={`${a.label} stoppen`} onClick={() => void stop(runningRun(a.id)!)} variant="danger">
-                      {t("code.stop")}
+                      {tCode("code.stop")}
                     </Button>
                   ) : (
                     <Button

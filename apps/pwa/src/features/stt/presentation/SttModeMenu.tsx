@@ -1,7 +1,7 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { sttFrame } from "../application/frame.ts";
 import { grund, modusHinweis, waehlePfad, type SttFaehigkeiten, type SttModus } from "../application/mode.ts";
+import { tStt } from "../i18n.ts";
 
 /**
  * ADR-0095 (Nachtrag): die Quellenwahl kostet keinen Dauerplatz in der Eingabgegend.
@@ -86,10 +86,10 @@ export function SttModeMenu({ onClose }: { onClose: () => void }) {
       class="stt-modus-menue"
       data-testid="stt-modus-menu"
       role="dialog"
-      aria-label={t("stt.voice_source")}
+      aria-label={tStt("stt.voice_source")}
       ref={feld}
     >
-      <div class="stt-modus-head" data-testid="stt-modus-head">{t("stt.voice_source")}</div>
+      <div class="stt-modus-head" data-testid="stt-modus-head">{tStt("stt.voice_source")}</div>
       <div class="segmented">
         {OPTIONEN.map((o) => (
           <button

@@ -62,7 +62,7 @@ function DeploymentCard() {
     };
   }, []);
   if (!deployment) return null;
-  const short = (sha: string | null) => sha?.slice(0, 8) ?? tStatus("status.unknown");
+  const short = (sha: string | null) => sha?.slice(0, 8) ?? t("status.unknown");
   return (
     <Card aria-label={tStatus("status.deployed_build")}>
       <strong>{tStatus("status.deployed_build")}</strong>
@@ -114,7 +114,7 @@ function InventoryCard() {
           <table class="inventory-table">
             <thead>
               <tr>
-                <th>{tStatus("status.harness")}</th>
+                <th>{t("status.harness")}</th>
                 <th>{tStatus("status.version")}</th>
                 <th>{tStatus("status.discovery")}</th>
                 <th>{tStatus("status.resume")}</th>
@@ -152,7 +152,7 @@ function ProviderCard({ adapter, usage }: { adapter: StatusAdapterInfo; usage?: 
           </span>
         ))}
         {caps.reasoning && <span class="ui-chip subtle">{tStatus("status.reasoning")}</span>}
-        {caps.cost && <span class="ui-chip subtle">{tStatus("status.costs")}</span>}
+        {caps.cost && <span class="ui-chip subtle">{t("status.costs")}</span>}
       </div>
       <div class={caps.features.toolGate === "bypass" ? "tool-gate warn" : "tool-gate dim"}>
         {tStatus(toolGateKey(caps.features.toolGate))}

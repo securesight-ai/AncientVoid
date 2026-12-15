@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { Button } from "../../../shared/ui/index.ts";
 import type { FactoryCommandBody, LoopSessionApi, LoopsClient } from "../application/ports.ts";
 import type { LoopView } from "../domain/loop-view.ts";
+import { tLoops } from "../i18n.ts";
 
 /** EPIC-P26: Factory-Verknüpfung einer Session — Treiber-Status, Intake, Lauf und die Befehle. */
 export function FactoryBlock({
@@ -56,13 +57,13 @@ export function FactoryBlock({
     if (!ack.ok) onError(ack.detail ?? "Der Befehl wurde abgelehnt.");
   };
   return (
-        <div class="loop-factory" aria-label={t("loops.factory_project")}>
+        <div class="loop-factory" aria-label={tLoops("loops.factory_project")}>
           <div>
-            {t("loops.link")}{" "}
+            {tLoops("loops.link")}{" "}
             {driverId ? (
               <>
-                {t("loops.driver")}{" "}
-                <a href={`#/${hostId ? `hosts/${encodeURIComponent(hostId)}/` : ""}sessions/${encodeURIComponent(driverId)}`}>{t("loops.open")}</a>
+                {tLoops("loops.driver")}{" "}
+                <a href={`#/${hostId ? `hosts/${encodeURIComponent(hostId)}/` : ""}sessions/${encodeURIComponent(driverId)}`}>{tLoops("loops.open")}</a>
                 {" · "}
                 <span class={driverEnded ? "gate-failed" : "gate-passed"}>{driverStatus === null ? "Status unbekannt" : driverEnded ? "Treiber beendet" : "Treiber läuft"}</span>
               </>
@@ -72,11 +73,11 @@ export function FactoryBlock({
           </div>
           {driverEnded && (
             <div class="loop-alert warn" role="status">
-              {t("loops.driver_ended")}
+              {tLoops("loops.driver_ended")}
             </div>
           )}
           <div>
-            {t("loops.intake")}{" "}
+            {tLoops("loops.intake")}{" "}
             {view.intake ? (
               <>
                 {view.intake.status ?? t("status.unknown")} · {view.intake.ready ? "ausführungsbereit" : "noch nicht ausführungsbereit"}
@@ -88,28 +89,28 @@ export function FactoryBlock({
           </div>
           {view.lauf && (
             <div>
-              {t("loops.run_colon")} {view.lauf.task ?? "?"} {t("loops.phase_frag")} {view.lauf.phase ?? "?"}
+              {tLoops("loops.run_colon")} {view.lauf.task ?? "?"} {tLoops("loops.phase_frag")} {view.lauf.phase ?? "?"}
             </div>
           )}
           <div class="loop-controls">
             <Button disabled={busy} onClick={() => void command({ command: "resume" })}>
-              {t("loops.resume")}
+              {tLoops("loops.resume")}
             </Button>
             <Button disabled={busy} onClick={() => void command({ command: "end_run" }, "Lauf beenden? Treiber und Beobachter werden gestoppt.")}>
-              {t("loops.end_run")}
+              {tLoops("loops.end_run")}
             </Button>
             <label>
               {t("loops.mode")}
-              <select aria-label={t("loops.factory_mode")} value={modus} onChange={(e) => setModus((e.target as HTMLSelectElement).value as "a" | "b")}>
+              <select aria-label={tLoops("loops.factory_mode")} value={modus} onChange={(e) => setModus((e.target as HTMLSelectElement).value as "a" | "b")}>
                 <option value="b">b</option>
-                <option value="a">{t("loops.a_auto_merge")}</option>
+                <option value="a">{tLoops("loops.a_auto_merge")}</option>
               </select>
             </label>
             <label>
-              {t("loops.provider")}
-              <select aria-label={t("loops.factory_provider")} value={provider} onChange={(e) => setProvider((e.target as HTMLSelectElement).value as "anthropic" | "zai")}>
-                <option value="anthropic">{t("loops.anthropic")}</option>
-                <option value="zai">{t("loops.zai")}</option>
+              {tLoops("loops.provider")}
+              <select aria-label={tLoops("loops.factory_provider")} value={provider} onChange={(e) => setProvider((e.target as HTMLSelectElement).value as "anthropic" | "zai")}>
+                <option value="anthropic">{tLoops("loops.anthropic")}</option>
+                <option value="zai">{tLoops("loops.zai")}</option>
               </select>
             </label>
             <Button
@@ -121,7 +122,7 @@ export function FactoryBlock({
                 )
               }
             >
-              {t("loops.set_mode")}
+              {tLoops("loops.set_mode")}
             </Button>
           </div>
         </div>

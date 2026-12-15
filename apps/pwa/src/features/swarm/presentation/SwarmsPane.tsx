@@ -1,4 +1,3 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Swarm } from "@ancientvoid/contracts";
 import { getToken } from "../../../shared/session/token.ts";
@@ -10,6 +9,7 @@ import { swarmDisplay } from "../domain/status.ts";
 import { NewSwarmForm } from "./NewSwarmForm.tsx";
 import { StatusDot } from "./StatusDot.tsx";
 import { SwarmDetail } from "./SwarmDetail.tsx";
+import { tSwarm } from "../i18n.ts";
 
 /**
  * EPIC-P40/EPIC-P60 (ADR-0064, ADR-0077), EPIC-P83 (ADR-0123): Agenten-Swarms
@@ -199,13 +199,13 @@ function SwarmsHostPane({
     <div class="swarms-pane" data-testid="swarms-pane">
       <div class="swarms-list">
         <div class="swarms-list-head">
-          <h3>{t("swarm.swarms")}</h3>
-          <Button disabled={offline || busy} onClick={() => setShowNew((v) => !v)}>{showNew ? "Abbrechen" : t("swarm.new_swarm")}</Button>
+          <h3>{tSwarm("swarm.swarms")}</h3>
+          <Button disabled={offline || busy} onClick={() => setShowNew((v) => !v)}>{showNew ? "Abbrechen" : tSwarm("swarm.new_swarm")}</Button>
         </div>
-        {at && !offline && <p class="dim">{t("swarm.as_of")} {ago(at)}</p>}
+        {at && !offline && <p class="dim">{tSwarm("swarm.as_of")} {ago(at)}</p>}
         {offline && (
           <p role="status" data-testid="swarms-offline">
-            {t("swarm.offline_last")}{at ? <> {t("swarm.from_the")} <time dateTime={at}>{new Date(at).toLocaleString("de-DE")}</time></> : ""}{t("swarm.changes_locked")}
+            {tSwarm("swarm.offline_last")}{at ? <> {tSwarm("swarm.from_the")} <time dateTime={at}>{new Date(at).toLocaleString("de-DE")}</time></> : ""}{tSwarm("swarm.changes_locked")}
           </p>
         )}
         {error && !offline && <div class="files-error" role="alert">{error}</div>}
@@ -224,18 +224,18 @@ function SwarmsHostPane({
         )}
         {(archivedCount > 0 || showArchive) && (
           <button type="button" class={`swarm-archive-toggle ${showArchive ? "on" : ""}`} aria-pressed={showArchive} onClick={() => { setShowArchive((v) => !v); setSelectedId(null); }}>
-            {showArchive ? t("swarm.back_to_active") : `${t("swarm.archive_list")} (${archivedCount})`}
+            {showArchive ? tSwarm("swarm.back_to_active") : `${tSwarm("swarm.archive_list")} (${archivedCount})`}
           </button>
         )}
         {visible === null ? (
           <div class="ui-empty">{offline ? "Kein gespeicherter Stand vorhanden." : "lade…"}</div>
         ) : visible.length === 0 && showArchive ? (
-          <div class="ui-empty">{t("swarm.archive_empty")}</div>
+          <div class="ui-empty">{tSwarm("swarm.archive_empty")}</div>
         ) : visible.length === 0 ? (
           <Card data-testid="swarms-empty">
-            <h3>{t("swarm.no_swarms")}</h3>
-            <p class="dim">{t("swarm.swarm_explain")}</p>
-            <Button disabled={offline} onClick={() => setShowNew(true)} variant="primary">{t("swarm.create_swarm")}</Button>
+            <h3>{tSwarm("swarm.no_swarms")}</h3>
+            <p class="dim">{tSwarm("swarm.swarm_explain")}</p>
+            <Button disabled={offline} onClick={() => setShowNew(true)} variant="primary">{tSwarm("swarm.create_swarm")}</Button>
           </Card>
         ) : (
           <ul >
@@ -249,7 +249,7 @@ function SwarmsHostPane({
                       <strong class="session-title">{swarm.title}</strong>
                       <StatusDot {...swarmDisplay(swarm.status)} label={false} />
                     </span>
-                    <span class="session-where dim">{swarm.project || "—"} · {done}/{swarm.tasks.length} {t("swarm.done_frag")} {swarm.frame.adapters.join(", ")}</span>
+                    <span class="session-where dim">{swarm.project || "—"} · {done}/{swarm.tasks.length} {tSwarm("swarm.done_frag")} {swarm.frame.adapters.join(", ")}</span>
                     <span class="session-ago dim">{ago(swarm.createdAt)}</span>
                   </button>
                 </li>
@@ -265,19 +265,19 @@ function SwarmsHostPane({
         open={deleteAsk}
         onClose={() => setDeleteAsk(false)}
         onConfirm={() => void deleteSwarm()}
-        title={t("swarm.delete")}
-        body={t("swarm.delete_q")}
+        title={tSwarm("swarm.delete")}
+        body={tSwarm("swarm.delete_q")}
         danger
-        confirmLabel={t("swarm.delete")}
+        confirmLabel={tSwarm("swarm.delete")}
       />
       <ConfirmDialog
         open={stopAsk}
         onClose={() => setStopAsk(false)}
         onConfirm={() => void stopSwarm()}
-        title={t("swarm.stop_swarm")}
-        body={t("swarm.stop_swarm_q")}
+        title={tSwarm("swarm.stop_swarm")}
+        body={tSwarm("swarm.stop_swarm_q")}
         danger
-        confirmLabel={t("swarm.stop_swarm")}
+        confirmLabel={tSwarm("swarm.stop_swarm")}
       />
     </div>
   );

@@ -1,4 +1,4 @@
-import { t, dayLabel, needsDaySeparator, remoteHost } from "../session-deps.ts";
+import { dayLabel, needsDaySeparator, remoteHost } from "../session-deps.ts";
 import { openLayer } from "../application/shell-kit.ts";
 import { Fragment } from "preact";
 
@@ -11,6 +11,7 @@ import { turnStatsText } from "./run-stats-text.ts";
 import { toolIdOf } from "../domain/event-filter.ts";
 import { EventRow } from "./EventRow.tsx";
 import { useViewModel } from "./use-view-model.ts";
+import { tSession } from "../i18n.ts";
 
 export function SessionChatList() {
   const v = useViewModel();
@@ -24,8 +25,8 @@ export function SessionChatList() {
     return chatItems.length === 0 ? (
       <div class="ui-empty">
         {live
-          ? t("session.tail_loading", { suffix: shownModel ? ` · ${shownModel}` : "" })
-          : t("session.no_messages")}
+          ? tSession("session.tail_loading", { suffix: shownModel ? ` · ${shownModel}` : "" })
+          : tSession("session.no_messages")}
       </div>
     ) : (
       <ChatTurns
@@ -71,8 +72,8 @@ export function SessionChatList() {
     return (
       <div class="ui-empty">
         {status === "working" || status === "starting"
-          ? t("session.tail_loading", { suffix: shownModel ? ` · ${shownModel}` : "" })
-          : t("session.no_messages")}
+          ? tSession("session.tail_loading", { suffix: shownModel ? ` · ${shownModel}` : "" })
+          : tSession("session.no_messages")}
       </div>
     );
   }
@@ -80,7 +81,7 @@ export function SessionChatList() {
     <>
       {hiddenOlder > 0 && (
         <div class="dim" data-testid="older-hidden">
-          {hiddenOlder} {t("session.older_entries")}
+          {hiddenOlder} {tSession("session.older_entries")}
         </div>
       )}
       {visible.map((e: { seq: number; ts: string; type: string }, i: number) => {
@@ -94,7 +95,7 @@ export function SessionChatList() {
             )}
             {e.seq === firstNew?.seq && (
               <div class="new-divider" id="seit-letztem-besuch">
-                {t("session.new_since_last_visit_cap")}
+                {tSession("session.new_since_last_visit_cap")}
               </div>
             )}
             <EventRow

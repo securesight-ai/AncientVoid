@@ -2,6 +2,7 @@ import type { TerminalTarget } from "@ancientvoid/contracts";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import type { ConnState } from "./use-terminal-connection.ts";
+import { tTerminal } from "../i18n.ts";
 
 interface Props {
   targets: TerminalTarget[] | null;
@@ -31,16 +32,16 @@ export function TerminalToolbar({ targets, selected, state, coarse, mac, hasSele
           value={selected}
           disabled={!targets?.length || state === "connecting" || state === "open"}
           onChange={(e) => onSelect((e.target as HTMLSelectElement).value)}
-          aria-label={t("terminal.terminal_target")}
+          aria-label={tTerminal("terminal.terminal_target")}
         >
           {(targets ?? []).map((t) => (
             <option key={t.id} value={t.id}>{t.label}</option>
           ))}
-          {empty && <option value="">{t("terminal.no_targets2")}</option>}
+          {empty && <option value="">{tTerminal("terminal.no_targets2")}</option>}
         </select>
       </label>
       {state === "open" || state === "connecting" ? (
-        <Button onClick={onEnd} disabled={state === "connecting"}>{t("terminal.quit")}</Button>
+        <Button onClick={onEnd} disabled={state === "connecting"}>{tTerminal("terminal.quit")}</Button>
       ) : (
         <Button variant="primary" onClick={onConnect} disabled={!selected || empty}>
           {t("common.connect")}
@@ -48,19 +49,19 @@ export function TerminalToolbar({ targets, selected, state, coarse, mac, hasSele
       )}
       {/* ADR-0087 Nachtrag 2026-11-23: Einfügen/Kopieren auch ohne
           Tastatur (Handy) — Shortcuts decken den PC ab. */}
-      <Button size="sm" onClick={onPaste} disabled={state !== "open"}>{t("terminal.paste")}</Button>
+      <Button size="sm" onClick={onPaste} disabled={state !== "open"}>{tTerminal("terminal.paste")}</Button>
       <Button
         size="sm"
         onClick={onCopy}
         disabled={state !== "open" || !hasSelection}
-        data-tip={coarse ? undefined : t(mac ? "terminal.copy_shortcut_mac" : "terminal.copy_shortcut")}
+        data-tip={coarse ? undefined : tTerminal(mac ? "terminal.copy_shortcut_mac" : "terminal.copy_shortcut")}
         aria-keyshortcuts={mac ? "Meta+Shift+C" : "Control+Shift+C"}
       >
-        {t("terminal.copy")}
+        {tTerminal("terminal.copy")}
       </Button>
       {!coarse && (
         <Button size="sm" aria-expanded={searchOpen} disabled={state !== "open"} onClick={onToggleSearch}>
-          {t("terminal.search")}
+          {tTerminal("terminal.search")}
         </Button>
       )}
       {coarse && (
@@ -68,11 +69,11 @@ export function TerminalToolbar({ targets, selected, state, coarse, mac, hasSele
           size="sm"
           variant={selectMode ? "primary" : undefined}
           aria-pressed={selectMode}
-          title={t("terminal.select_mode_hint")}
+          title={tTerminal("terminal.select_mode_hint")}
           disabled={state !== "open"}
           onClick={onToggleSelect}
         >
-          {t("terminal.select_mode")}
+          {tTerminal("terminal.select_mode")}
         </Button>
       )}
       <span class="terminal-state dim" aria-live="polite">

@@ -23,11 +23,10 @@ import {
 import { SettingRow } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { deviceLocal } from "../../../shared/session/device.ts";
-
+import { tSettings } from "../i18n.ts";
 /** EPIC-P34 T34.5: Akzent wie in GIMP; live-Vorschau, Speichern erst mit „Übernehmen“. */
 const RECENT_KEY = "ancientvoid.accentRecent";
 const RECENT_MAX = 6;
-
 const PRESETS: Record<Theme, string[]> = {
   dark: ["#4da3ff", "#a78bfa", "#f472b6", "#e879f9", "#2dd4bf", "#a3e635", "#94a3b8"],
   light: ["#1d6fd6", "#6d4fd6", "#c2306f", "#b02fc4", "#0f8f82", "#5f8a0c", "#5b6b82"],
@@ -68,7 +67,7 @@ export function AccentSetting() {
   }, []);
   const hex = appearance.accent[theme] ?? DEFAULT_ACCENT[theme];
   return (
-    <SettingRow label={t("settings.accent_color")} hint="Dunkel und Hell haben je eine eigene">
+    <SettingRow label={tSettings("settings.accent_color")} hint="Dunkel und Hell haben je eine eigene">
       <button type="button" class="accent-trigger" aria-label={`Akzentfarbe wählen, aktuell ${hex}`} onClick={() => setOpen(true)}>
         <span class="cp-swatch" style={{ background: hex }} />
         <span class="mono">{hex}</span>
@@ -153,20 +152,20 @@ function AccentDialog({ theme, original, onClose }: { theme: Theme; original: Ap
       onClick={(e) => e.target === e.currentTarget && cancel()}
     >
       <div class="color-dialog-body">
-        <h3 id="accent-title">{t("settings.accent_frag")} {themeLabel(theme)}</h3>
+        <h3 id="accent-title">{tSettings("settings.accent_frag")} {themeLabel(theme)}</h3>
         <SvPlane hsv={hsv} onChange={pick} />
         <HueBar hsv={hsv} onChange={pick} />
         <div class="cp-compare">
-          <button type="button" class="cp-old" aria-label={t("settings.restore_old_color")} title={t("settings.restore_old_color")} onClick={() => pickHex(start)} style={{ background: start }}>
-            {t("settings.alt")}
+          <button type="button" class="cp-old" aria-label={tSettings("settings.restore_old_color")} title={tSettings("settings.restore_old_color")} onClick={() => pickHex(start)} style={{ background: start }}>
+            {tSettings("settings.alt")}
           </button>
           <span class="cp-new" style={{ background: hex ?? "transparent", color: hex ? (hexToHsv(hex).v > 60 && hexToHsv(hex).s < 70 ? "#000" : "#fff") : "inherit" }}>
-            {t("settings.new")}
+            {tSettings("settings.new")}
           </span>
         </div>
         <div class="cp-fields">
           <label class="cp-field cp-hex">
-            <span>{t("settings.hex")}</span>
+            <span>{tSettings("settings.hex")}</span>
             <input value={hexText} aria-invalid={hex === null} spellcheck={false} autocapitalize="off" autocomplete="off" onInput={(e) => pickHex((e.currentTarget as HTMLInputElement).value)} />
           </label>
           {(["r", "g", "b"] as const).map((c) => (
@@ -182,15 +181,15 @@ function AccentDialog({ theme, original, onClose }: { theme: Theme; original: Ap
             </label>
           ))}
         </div>
-        <div class="cp-swatches" role="group" aria-label={t("settings.presets")}>
+        <div class="cp-swatches" role="group" aria-label={tSettings("settings.presets")}>
           <button type="button" class="cp-preset" aria-label={`Vorgabe ${defaultHex}`} title={`Standard ${defaultHex}`} style={{ background: defaultHex }} onClick={() => pickHex(defaultHex)} />
           {PRESETS[theme].map((p) => (
             <button key={p} type="button" class="cp-preset" aria-label={`Vorgabe ${p}`} title={p} style={{ background: p }} onClick={() => pickHex(p)} />
           ))}
         </div>
         {recent.length > 0 && (
-          <div class="cp-swatches" role="group" aria-label={t("settings.recently_used")}>
-            <span class="dim cp-recent-label">{t("settings.last ")}</span>
+          <div class="cp-swatches" role="group" aria-label={tSettings("settings.recently_used")}>
+            <span class="dim cp-recent-label">{tSettings("settings.last ")}</span>
             {recent.map((p) => (
               <button key={p} type="button" class="cp-preset" aria-label={`Zuletzt ${p}`} title={p} style={{ background: p }} onClick={() => pickHex(p)} />
             ))}
@@ -232,7 +231,7 @@ function SvPlane({ hsv, onChange }: { hsv: Hsv; onChange: (next: Hsv) => void })
       class="cp-plane"
       role="slider"
       tabIndex={0}
-      aria-label={t("settings.saturation_brightness")}
+      aria-label={tSettings("settings.saturation_brightness")}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(hsv.s)}
@@ -275,7 +274,7 @@ function HueBar({ hsv, onChange }: { hsv: Hsv; onChange: (next: Hsv) => void }) 
       class="cp-hue"
       role="slider"
       tabIndex={0}
-      aria-label={t("settings.hue")}
+      aria-label={tSettings("settings.hue")}
       aria-valuemin={0}
       aria-valuemax={360}
       aria-valuenow={Math.round(hsv.h)}

@@ -1,4 +1,5 @@
 import { t } from "../../../shared/i18n/index.ts";
+import { tOverview } from "../i18n.ts";
 import { Button, Chip, ConfirmDialog } from "../../../shared/ui/index.ts";
 import { isLastSession } from "../../../shared/session/current.ts";
 import { StartGuide, FirstSuccessSignal } from "./StartGuide.tsx";
@@ -146,10 +147,10 @@ export function DashboardView(m: Model) {
             {query.trim().length >= 2 && (
               <div class="dim dash-content-note">
                 {contentTotal === null
-                  ? t("search.content_loading")
+                  ? tOverview("overview.content_loading")
                   : contentTotal === 0
-                    ? t("search.content_none")
-                    : `${t(contentTotal === 1 ? "search.content_hits_one" : "search.content_hits", { n: contentTotal })} ${t(contentHits.size === 1 ? "search.content_in_one" : "search.content_in", { n: contentHits.size })} ${t("search.content_tail")}`}
+                    ? tOverview("overview.content_none")
+                    : `${tOverview(contentTotal === 1 ? "overview.content_hits_one" : "overview.content_hits", { n: contentTotal })} ${tOverview(contentHits.size === 1 ? "overview.content_in_one" : "overview.content_in", { n: contentHits.size })} ${tOverview("overview.content_tail")}`}
               </div>
             )}
             </>

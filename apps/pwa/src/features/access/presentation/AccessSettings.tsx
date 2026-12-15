@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { AccessFinding, AccessInventory, AccessProblem, AccessState } from "@ancientvoid/contracts";
-import { resolveNotificationTitle, t, type I18nKey } from "../../../shared/i18n/index.ts";
+import { resolveNotificationTitle, t } from "../../../shared/i18n/index.ts";
 import { fmtDateTime } from "../../../shared/i18n/format.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import {
@@ -10,12 +10,13 @@ import {
 } from "../application/frame.ts";
 import type { AccessNotice } from "../application/ports.ts";
 import { SettingsSection } from "./settings-ui.tsx";
+import { tAccess, type AccessI18nKey } from "../i18n.ts";
 
 const ACCESS_HASH = "#/einstellungen/zugaenge";
 /** Findings without a warning beyond this stay folded away. */
 const SHOWN = 6;
 
-const PROBLEM: Record<AccessProblem["code"], I18nKey> = {
+const PROBLEM: Record<AccessProblem["code"], AccessI18nKey> = {
   unreadable: "access.problem_unreadable",
   not_a_file: "access.problem_not_a_file",
   too_large: "access.problem_too_large",
@@ -23,7 +24,7 @@ const PROBLEM: Record<AccessProblem["code"], I18nKey> = {
   bad_line: "access.problem_bad_line",
   too_short: "access.problem_too_short",
 };
-const KIND: Record<AccessFinding["kind"], I18nKey> = {
+const KIND: Record<AccessFinding["kind"], AccessI18nKey> = {
   env_file: "access.kind_env_file",
   ssh_host: "access.kind_ssh_host",
   ssh_key: "access.kind_ssh_key",
@@ -42,14 +43,14 @@ async function load<T>(read: () => Promise<{ data: T; cachedAt: string | null }>
   try {
     return { ...(await read()), error: "" };
   } catch (err) {
-    return { data: null, cachedAt: null, error: (err as { status?: number }).status === 501 ? t("access.off") : err instanceof Error ? err.message : String(err) };
+    return { data: null, cachedAt: null, error: (err as { status?: number }).status === 501 ? tAccess("access.off") : err instanceof Error ? err.message : String(err) };
   }
 }
 
 /** What the active stage protects against, in one sentence. */
 function limit(state: AccessState | null): string {
-  if (!state?.broker) return t("access.limit_stage1");
-  return state.agentsCanRead ? t("access.limit_broker_open") : t("access.limit_broker");
+  if (!state?.broker) return tAccess("access.limit_stage1");
+  return state.agentsCanRead ? tAccess("access.limit_broker_open") : tAccess("access.limit_broker");
 }
 
 /**
@@ -109,12 +110,12 @@ export function AccessSettings() {
 
   const finding = (f: AccessFinding) => (
     <li key={`${f.kind}:${f.path}`} class="access-finding">
-      <span class="access-kind">{t(KIND[f.kind])}</span>
+      <span class="access-kind">{tAccess(KIND[f.kind])}</span>
       <code class="access-path">{f.path}</code>
       {f.names.length > 0 && <span class="dim access-names">{f.names.join(", ")}</span>}
       {f.warnings.map((warning) => (
         <span key={warning} class="access-warning">
-          {warning === "open_mode" ? t("access.warn_open_mode", { mode: f.mode }) : t("access.warn_no_passphrase")}
+          {warning === "open_mode" ? tAccess("access.warn_open_mode", { mode: f.mode }) : tAccess("access.warn_no_passphrase")}
         </span>
       ))}
     </li>
@@ -122,10 +123,10 @@ export function AccessSettings() {
 
   return (
     <div ref={anchor}>
-      <SettingsSection title={t("access.title")} testid="access-settings">
+      <SettingsSection title={tAccess("access.title")} testid="access-settings">
         <p class="settings-intro access-limit">{limit(state)}</p>
-        {broker && !broker.reachable && <p class="push-status warn">{t("access.broker_unreachable")}</p>}
-        {broker?.dockerGroup && <p class="push-status warn">{t("access.broker_docker")}</p>}
+        {broker && !broker.reachable && <p class="push-status warn">{tAccess("access.broker_unreachable")}</p>}
+        {broker?.dockerGroup && <p class="push-status warn">{tAccess("access.broker_docker")}</p>}
         {stale && (
           <p class="push-status warn" data-testid="access-asof">
             {t("app.data_from")} <time dateTime={stale}>{fmtDateTime(stale)}</time>
@@ -135,34 +136,34 @@ export function AccessSettings() {
         {state && (
           <>
             <div class="access-block">
-              <span class="setting-title">{t("access.file")}</span>
+              <span class="setting-title">{tAccess("access.file")}</span>
               <code class="access-path" data-testid="access-file-path">{state.path}</code>
-              <span class="dim setting-hint">{broker ? t("access.broker_file_hint") : t("access.file_hint")}</span>
-              <Button onClick={() => void accessCopyPath(state.path).then(setCopied)}>{copied ? t("session.copied") : t("access.copy_path")}</Button>
+              <span class="dim setting-hint">{broker ? tAccess("access.broker_file_hint") : tAccess("access.file_hint")}</span>
+              <Button onClick={() => void accessCopyPath(state.path).then(setCopied)}>{copied ? t("session.copied") : tAccess("access.copy_path")}</Button>
             </div>
             {state.problems.length > 0 && (
               <ul class="access-problems">
                 {state.problems.map((p) => (
                   <li key={`${p.code}:${p.line ?? p.name ?? ""}`} class="push-status warn">
-                    {t(PROBLEM[p.code], { line: p.line ?? "?", name: p.name ?? "?", mode: p.mode ?? "?" })}
+                    {tAccess(PROBLEM[p.code], { line: p.line ?? "?", name: p.name ?? "?", mode: p.mode ?? "?" })}
                   </li>
                 ))}
               </ul>
             )}
             {broker && (
               <div class="access-block" data-testid="access-broker">
-                <span class="setting-title">{t("access.broker_rules")}</span>
-                <span class="dim setting-hint">{t("access.broker_rules_hint")}</span>
+                <span class="setting-title">{tAccess("access.broker_rules")}</span>
+                <span class="dim setting-hint">{tAccess("access.broker_rules_hint")}</span>
                 <code class="access-path">{broker.rulesPath}</code>
                 {broker.rules.length === 0 ? (
-                  <span class="dim">{t("access.broker_rules_none")}</span>
+                  <span class="dim">{tAccess("access.broker_rules_none")}</span>
                 ) : (
                   <ul class="access-findings">
                     {broker.rules.map((r) => (
                       <li key={`${r.kind}:${r.name}`} class="access-finding">
                         <span class="access-kind">{`${r.kind} · ${r.name}`}</span>
                         <code class="access-path">{r.target}</code>
-                        {!r.ready && <span class="access-warning">{t("access.broker_not_ready")}</span>}
+                        {!r.ready && <span class="access-warning">{tAccess("access.broker_not_ready")}</span>}
                       </li>
                     ))}
                   </ul>
@@ -174,15 +175,15 @@ export function AccessSettings() {
             )}
             {broker && broker.fileNames.length > 0 && (
               <div class="access-block" data-testid="access-unmoved">
-                <span class="setting-title">{t("access.broker_unmoved")}</span>
+                <span class="setting-title">{tAccess("access.broker_unmoved")}</span>
                 <span class="push-status warn">{broker.fileNames.join(", ")}</span>
                 <code class="access-path">{broker.filePath}</code>
               </div>
             )}
             <div class="access-block">
-              <span class="setting-title">{t("access.names")}</span>
+              <span class="setting-title">{tAccess("access.names")}</span>
               {state.names.length === 0 ? (
-                <span class="dim">{t("access.names_none")}</span>
+                <span class="dim">{tAccess("access.names_none")}</span>
               ) : (
                 <ul class="access-entries">
                   {state.names.map((name) => (
@@ -197,7 +198,7 @@ export function AccessSettings() {
         )}
         {open.length > 0 && (
           <div class="access-block" data-testid="access-open">
-            <span class="setting-title">{t("access.open_notices")}</span>
+            <span class="setting-title">{tAccess("access.open_notices")}</span>
             <ul class="access-problems">
               {open.map((n) => (
                 <li key={n.id}>
@@ -209,23 +210,23 @@ export function AccessSettings() {
           </div>
         )}
         <div class="access-block" data-testid="access-inventory">
-          <span class="setting-title">{t("access.found")}</span>
+          <span class="setting-title">{tAccess("access.found")}</span>
           {inventory.error && <div class="reply-error">{inventory.error}</div>}
           {inventory.data && (
             <>
               <span class="dim setting-hint">
-                {inventory.data.lastRunAt ? t("access.last_run", { when: fmtDateTime(inventory.data.lastRunAt) }) : t("access.never_run")}
+                {inventory.data.lastRunAt ? tAccess("access.last_run", { when: fmtDateTime(inventory.data.lastRunAt) }) : tAccess("access.never_run")}
               </span>
-              {inventory.data.lastRunAt && !inventory.data.complete && <span class="push-status warn">{t("access.incomplete")}</span>}
+              {inventory.data.lastRunAt && !inventory.data.complete && <span class="push-status warn">{tAccess("access.incomplete")}</span>}
               <ul class="access-findings">{first.map(finding)}</ul>
               {rest.length > 0 && (
                 <details class="setting-details">
-                  <summary>{t("access.more", { n: rest.length })}</summary>
+                  <summary>{tAccess("access.more", { n: rest.length })}</summary>
                   <ul class="access-findings">{rest.map(finding)}</ul>
                 </details>
               )}
               <Button disabled={busy} onClick={() => void scan()}>
-                {busy ? t("common.running") : t("access.scan_now")}
+                {busy ? t("common.running") : tAccess("access.scan_now")}
               </Button>
             </>
           )}

@@ -5,6 +5,7 @@ import { getAppearance, setAppearance, subscribeAppearance } from "../applicatio
 import { StatusDot } from "./StatusDot.tsx";
 import { SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
+import { tSettings } from "../i18n.ts";
 
 /**
  * Gruppe „Vorschau“: ein kleiner Chat mit den echten Klassen der Oberfläche — Akzent, Oberflächen- und
@@ -17,15 +18,15 @@ export function PreviewSettings() {
     return subscribeAppearance(() => sync());
   }, []);
   return (
-    <SettingsSection title={t("settings.preview")} class="settings-preview">
+    <SettingsSection title={tSettings("settings.preview")} class="settings-preview">
       <div class="preview-chat" aria-hidden="true">
         <div class="event user own">
-          <div class="summary prose">{t("settings.du_example")}</div>
+          <div class="summary prose">{tSettings("settings.du_example")}</div>
         </div>
         <p class="preview-text">
-          {t("settings.i_found_cause")} <code class="preview-code">{t("settings.clear_timeout")}</code> {t("settings.stands_after")} <strong>{t("settings.await")}</strong>.
+          {tSettings("settings.i_found_cause")} <code class="preview-code">{tSettings("settings.clear_timeout")}</code> {tSettings("settings.stands_after")} <strong>{tSettings("settings.await")}</strong>.
         </p>
-        <pre class="preview-diff">{t("settings.diff_example")}</pre>
+        <pre class="preview-diff">{tSettings("settings.diff_example")}</pre>
         <div class="preview-chips">
           <StatusDot status="working" />
           <StatusDot status="waiting_approval" />
@@ -34,17 +35,17 @@ export function PreviewSettings() {
           <StatusDot status="error" />
           <StatusDot status="idle" />
           <span class="ui-button ui-button--primary preview-button">{t("session.send")}</span>
-          <span class="preview-link">{t("settings.link")}</span>
+          <span class="preview-link">{tSettings("settings.link")}</span>
         </div>
       </div>
       <div class="setting-row">
         <div class="setting-label">
-          <span class="setting-title">{t("settings.reset_appearance")}</span>
-          <span class="dim setting-hint">{t("settings.accent_fonts")}</span>
+          <span class="setting-title">{tSettings("settings.reset_appearance")}</span>
+          <span class="dim setting-hint">{tSettings("settings.accent_fonts")}</span>
         </div>
         <div class="setting-control">
           <Button disabled={!custom} onClick={() => setAppearance(DEFAULT_APPEARANCE)}>
-            {t("settings.reset")}
+            {tSettings("settings.reset")}
           </Button>
         </div>
       </div>

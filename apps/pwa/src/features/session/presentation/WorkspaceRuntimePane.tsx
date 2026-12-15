@@ -5,6 +5,7 @@ import { useApi } from "../session-deps.ts";
 import { ago } from "../domain/ago.ts";
 import type { WorkspaceStatus } from "@ancientvoid/contracts";
 import { Button, Chip, EmptyState } from "../../../shared/ui/index.ts";
+import { tSession } from "../i18n.ts";
 
 /**
  * EPIC-P29 T29.6: Umgebung einer Session — Workspace-Phase, Services mit
@@ -32,7 +33,7 @@ const SERVICE_LABEL: Record<string, string> = {
 const FAILURE_KIND_LABEL: Record<string, string> = {
   exit: "Exitcode",
   timeout: "Frist überschritten",
-  port: t("workspace.port"),
+  port: tSession("session.port"),
   ownership: "Eigentum",
   include: "Dateiübernahme",
   unknown: "unbekannt",
@@ -147,7 +148,7 @@ export function WorkspaceRuntimePane({ sessionId, refreshSeq }: { sessionId: str
 
   if (noWorkspace) {
     return (
-      <EmptyState text={t("workspace.no_workspace")} />
+      <EmptyState text={tSession("session.no_workspace")} />
     );
   }
   if (!status) {
@@ -162,7 +163,7 @@ export function WorkspaceRuntimePane({ sessionId, refreshSeq }: { sessionId: str
       <div class="workspace-head">
         <span class={`pill ws-phase-${status.phase}`}>{PHASE_LABEL[status.phase] ?? status.phase}</span>
         <span class="dim">
-          {t("workspace.base")} {status.baseSha.slice(0, 8)} {t("workspace.manifest_frag")} {status.manifestHash.slice(0, 8)}
+          {tSession("session.base")} {status.baseSha.slice(0, 8)} {tSession("session.manifest_frag")} {status.manifestHash.slice(0, 8)}
         </span>
         {/* K10: Standuruhr — offline bleibt der letzte Stand lesbar markiert */}
         <span class={`stand${offline ? " offline" : ""}`}>
@@ -173,11 +174,11 @@ export function WorkspaceRuntimePane({ sessionId, refreshSeq }: { sessionId: str
       {status.failure && (
         <div class="ws-failure" role="alert">
           <strong>
-            {FAILURE_KIND_LABEL[status.failure.kind] ?? status.failure.kind} {t("workspace.in_quote")}{status.failure.step}"
+            {FAILURE_KIND_LABEL[status.failure.kind] ?? status.failure.kind} {tSession("session.in_quote")}{status.failure.step}"
             {typeof status.failure.exitCode === "number" ? ` (Exit ${status.failure.exitCode})` : ""}
           </strong>
           {status.failure.detail && <div class="dim">{status.failure.detail}</div>}
-          {status.failure.logBlobRef && <div class="dim">{t("workspace.full_output_blob")} {status.failure.logBlobRef}</div>}
+          {status.failure.logBlobRef && <div class="dim">{tSession("session.full_output_blob")} {status.failure.logBlobRef}</div>}
         </div>
       )}
 
@@ -187,10 +188,10 @@ export function WorkspaceRuntimePane({ sessionId, refreshSeq }: { sessionId: str
             <div class="ws-service-row">
               <span class="ws-service-id">{service.id}</span>
               <span class="pill">{SERVICE_LABEL[service.state] ?? service.state}</span>
-              {service.port !== null && <span class="dim">{t("workspace.port")} {service.port}</span>}
+              {service.port !== null && <span class="dim">{tSession("session.port")} {service.port}</span>}
               <span class="ws-actions">
                 <Chip onClick={() => setLogsFor(logsFor === service.id ? null : service.id)} aria-expanded={logsFor === service.id}>
-                  {t("workspace.logs")}
+                  {tSession("session.logs")}
                 </Chip>
                 {service.state === "ready" && (
                   <Chip disabled={busy === `preview:${service.id}`} onClick={() => void openPreview(service.id)}>
@@ -213,7 +214,7 @@ export function WorkspaceRuntimePane({ sessionId, refreshSeq }: { sessionId: str
                 {/* Sandboxed: das Projekt-App-Preview bekommt keinen Zugriff auf
                     Hub-Origin-Ressourcen (kein localStorage, kein Token). */}
                 <iframe src={preview.src} title={`Preview ${service.id}`} sandbox="allow-scripts allow-forms" loading="lazy" />
-                <div class="dim">{t("workspace.ticket_valid")} {new Date(preview.expiresAt).toLocaleTimeString("de-DE")} {t("workspace.then_reopen")}</div>
+                <div class="dim">{tSession("session.ticket_valid")} {new Date(preview.expiresAt).toLocaleTimeString("de-DE")} {tSession("session.then_reopen")}</div>
               </div>
             )}
           </li>

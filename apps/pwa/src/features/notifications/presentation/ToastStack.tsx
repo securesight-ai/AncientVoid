@@ -1,5 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { TOASTS_SHOWN, isQuestionKind, visibleToasts, type Toast } from "../domain/toasts.ts";
+import { tNotifications } from "../i18n.ts";
 
 export function ToastStack({ toasts, onOpen, onDismiss, onShowAll }: { toasts: Toast[]; onOpen: (toast: Toast) => void; onDismiss: (key: string) => void; onShowAll: () => void }) {
   return (
@@ -17,7 +18,7 @@ export function ToastStack({ toasts, onOpen, onDismiss, onShowAll }: { toasts: T
       ))}
       {toasts.length > TOASTS_SHOWN && (
         <button class="toast-more" type="button" onClick={onShowAll}>
-          +{toasts.length - TOASTS_SHOWN} {t("notifications.more_suffix")}
+          +{toasts.length - TOASTS_SHOWN} {tNotifications("notifications.more_suffix")}
         </button>
       )}
     </div>

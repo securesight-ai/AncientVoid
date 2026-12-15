@@ -1,5 +1,5 @@
 import { fmtDateTime } from "../shared/i18n/format.ts";
-import { t } from "../shared/i18n/index.ts";
+import { tApp } from "./i18n.ts";
 /**
  * EPIC-P57 T57.9 (AC-P57-8): Meldungen des Token-Gates. Je Fall eine eigene Ursache mit nächstem Schritt —
  * leeres Token, abgelehntes Token, Hub nicht erreichbar. Nie ein Token in einer Meldung oder URL (PRD §8, ADR-0073).
@@ -15,25 +15,25 @@ export function classifyGateError(err: unknown): GateProblem {
 }
 
 const NEXT_STEP_REJECTED =
-  t("tokengate.wrong_part1") +
-  t("tokengate.wrong_part2");
+  tApp("tokengate.wrong_part1") +
+  tApp("tokengate.wrong_part2");
 
 /** lastContact: ISO-Zeitpunkt der letzten erfolgreichen Antwort dieses Hubs auf diesem Gerät (K10), falls bekannt. */
 export function gateMessage(problem: GateProblem, detail: string, lastContact: string | null = null): string {
   switch (problem) {
     case "empty":
-      return t("tokengate.enter_token");
+      return tApp("tokengate.enter_token");
     case "rejected":
-      return t("tokengate.rejected", { "next": NEXT_STEP_REJECTED });
+      return tApp("tokengate.rejected", { "next": NEXT_STEP_REJECTED });
     case "unreachable": {
-      const seen = lastContact && !Number.isNaN(new Date(lastContact).getTime()) ? t("tokengate.last_contact", { "time": fmtDateTime(lastContact) }) : "";
+      const seen = lastContact && !Number.isNaN(new Date(lastContact).getTime()) ? tApp("tokengate.last_contact", { "time": fmtDateTime(lastContact) }) : "";
       return (
-        t("tokengate.unreachable_part1") +
-        t("tokengate.unreachable_part2", { "seen": seen })
+        tApp("tokengate.unreachable_part1") +
+        tApp("tokengate.unreachable_part2", { "seen": seen })
       );
     }
     case "other":
-      return t("tokengate.failed", { "detail": detail });
+      return tApp("tokengate.failed", { "detail": detail });
   }
 }
 

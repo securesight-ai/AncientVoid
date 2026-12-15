@@ -16,19 +16,20 @@ import { DEPTH3D_KEY, depth3dAllowed, subscribeDepth3d } from "./depth3d.ts";
 import { toggleDepth3d } from "./depth3d.ts";
 export type { ListPage as Page } from "./route.ts";
 import type { ListPage as Page } from "./route.ts";
+import { tApp } from "./i18n.ts";
 
 const MORE: readonly { page: Page; icon: TabIconName; label: string; title: string }[] = [
-  { page: "media", icon: "medien", label: t("dock.media"), title: t("dock.mediaTitle") },
-  { page: "analyse", icon: "graph", label: t("dock.analyse"), title: t("dock.analyseTitle") },
-  { page: "vault", icon: "notizen", label: t("dock.vault"), title: t("dock.vaultTitle") },
-  { page: "fabric", icon: "teams", label: t("dock.fabric"), title: t("dock.fabricTitle") },
-  { page: "automationen", icon: "automationen", label: t("dock.automations"), title: t("dock.automationsTitle") },
-  { page: "settings", icon: "einstellungen", label: t("dock.settings"), title: t("dock.settingsTitle") },
+  { page: "media", icon: "medien", label: tApp("dock.media"), title: tApp("dock.mediaTitle") },
+  { page: "analyse", icon: "graph", label: tApp("dock.analyse"), title: tApp("dock.analyseTitle") },
+  { page: "vault", icon: "notizen", label: tApp("dock.vault"), title: tApp("dock.vaultTitle") },
+  { page: "fabric", icon: "teams", label: tApp("dock.fabric"), title: tApp("dock.fabricTitle") },
+  { page: "automationen", icon: "automationen", label: tApp("dock.automations"), title: tApp("dock.automationsTitle") },
+  { page: "settings", icon: "einstellungen", label: tApp("dock.settings"), title: tApp("dock.settingsTitle") },
   { page: "statistics", icon: "bericht", label: t("dock.statistics"), title: t("dock.statisticsTitle") },
-  { page: "terminal", icon: "terminal", label: t("dock.terminal"), title: t("dock.terminalTitle") },
-  { page: "releasenotes", icon: "verlauf", label: t("dock.releasenotes"), title: t("dock.releasenotesTitle") },
+  { page: "terminal", icon: "terminal", label: tApp("dock.terminal"), title: tApp("dock.terminalTitle") },
+  { page: "releasenotes", icon: "verlauf", label: tApp("dock.releasenotes"), title: tApp("dock.releasenotesTitle") },
   { page: "mockups", icon: "entwuerfe", label: t("mockups.title"), title: t("mockups.dock_title") },
-  { page: "pentest", icon: "scan", label: t("dock.pentest"), title: t("dock.pentestTitle") },
+  { page: "pentest", icon: "scan", label: tApp("dock.pentest"), title: tApp("dock.pentestTitle") },
 ];
 
 /**
@@ -84,32 +85,32 @@ export function GlobalDock({ active, onNavigate }: { active: Page | null; onNavi
   };
   if (desktop) return <Sidebar active={active} onNavigate={onNavigate} />;
   return (
-    <nav class="dock" aria-label={t("dock.nav")} ref={dockRef} onKeyDown={onDockKey}>
-      <button class={`dock-item ${active === "dashboard" ? "active" : ""}`} type="button" title={t("dock.start")} onClick={() => go("dashboard")}>
-        <TabIcon name="uebersicht" /><span class="lb">{t("dock.start")}</span>
+    <nav class="dock" aria-label={tApp("dock.nav")} ref={dockRef} onKeyDown={onDockKey}>
+      <button class={`dock-item ${active === "dashboard" ? "active" : ""}`} type="button" title={tApp("dock.start")} onClick={() => go("dashboard")}>
+        <TabIcon name="uebersicht" /><span class="lb">{tApp("dock.start")}</span>
       </button>
-      <button class="dock-item" type="button" title={t("dock.searchTitle", { combo: comboLabel("command.toggle") })} aria-keyshortcuts={ariaCombo("command.toggle")} data-shortcut="command.toggle" onClick={() => { setMore(false); openCommandBar(); }}>
-        <TabIcon name="suche" /><span class="lb">{t("dock.search")}</span>
+      <button class="dock-item" type="button" title={tApp("dock.searchTitle", { combo: comboLabel("command.toggle") })} aria-keyshortcuts={ariaCombo("command.toggle")} data-shortcut="command.toggle" onClick={() => { setMore(false); openCommandBar(); }}>
+        <TabIcon name="suche" /><span class="lb">{tApp("dock.search")}</span>
       </button>
-      <button class={`dock-item dock-main ${active === "new" ? "active" : ""}`} type="button" title={t("dock.newSession")} aria-label={t("dock.newSession")} onClick={() => go("new")}>
+      <button class={`dock-item dock-main ${active === "new" ? "active" : ""}`} type="button" title={tApp("dock.newSession")} aria-label={tApp("dock.newSession")} onClick={() => go("new")}>
         <TabIcon name="neu" />
       </button>
-      <button class={`dock-item ${active === "swarms" ? "active" : ""}`} type="button" title={t("dock.swarms")} onClick={() => go("swarms")}>
+      <button class={`dock-item ${active === "swarms" ? "active" : ""}`} type="button" title={tApp("dock.swarms")} onClick={() => go("swarms")}>
         <TabIcon name="teams" /><span class="lb">{t("app.swarms")}</span>
       </button>
-      <button class={`dock-item dock-more ${inMore ? "active" : ""}`} type="button" title={t("dock.more")} aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore((on) => !on)}>
-        <TabIcon name="mehr" /><span class="lb">{t("dock.more")}</span>
+      <button class={`dock-item dock-more ${inMore ? "active" : ""}`} type="button" title={tApp("dock.more")} aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore((on) => !on)}>
+        <TabIcon name="mehr" /><span class="lb">{tApp("dock.more")}</span>
       </button>
       {MORE.map((m) => (
         <button key={m.page} class={`dock-item dock-extra ${active === m.page ? "active" : ""}`} type="button" title={m.title} onClick={() => go(m.page)}>
           <TabIcon name={m.icon} /><span class="lb">{m.label}</span>
         </button>
       ))}
-      <button class="dock-item dock-extra" type="button" title={t("dock.filetreeTitle", { combo: comboLabel("files.toggle") })} aria-keyshortcuts={ariaCombo("files.toggle")} data-shortcut="files.toggle" onClick={() => openLayer("files")}>
-        <TabIcon name="baum" /><span class="lb">{t("dock.filetree")}</span>
+      <button class="dock-item dock-extra" type="button" title={tApp("dock.filetreeTitle", { combo: comboLabel("files.toggle") })} aria-keyshortcuts={ariaCombo("files.toggle")} data-shortcut="files.toggle" onClick={() => openLayer("files")}>
+        <TabIcon name="baum" /><span class="lb">{tApp("dock.filetree")}</span>
       </button>
       {more && (
-        <Sheet open onClose={() => setMore(false)} label={t("dock.more")} class="more-sheet">
+        <Sheet open onClose={() => setMore(false)} label={tApp("dock.more")} class="more-sheet">
             {MORE.map((m) => (
               <button key={m.page} class={`more-item ${active === m.page ? "active" : ""}`} type="button" onClick={() => go(m.page)}>
                 <TabIcon name={m.icon} />
@@ -118,17 +119,17 @@ export function GlobalDock({ active, onNavigate }: { active: Page | null; onNavi
             ))}
             <button class={`more-item ${active === "status" ? "active" : ""}`} type="button" onClick={() => go("status")}>
               <TabIcon name="bericht" />
-              <span>{t("dock.providerStatus")}</span>
+              <span>{tApp("dock.providerStatus")}</span>
             </button>
             {/* Ohne offene Session: Dateibaum über alle Projekte (früher die Randlasche „Dateien“). */}
             <button class="more-item" type="button" onClick={() => { setMore(false); openLayer("files"); }}>
               <TabIcon name="baum" />
-              <span>{t("dock.filetree")}</span>
+              <span>{tApp("dock.filetree")}</span>
             </button>
             {/* EPIC-P86 T86.2: 3D-Tiefe im „Mehr“-Blatt; am PC liegt der Schalter in der Sidebar. */}
             <button class={`more-item ${depth3d ? "active" : ""}`} type="button" aria-pressed={depth3d} onClick={() => toggleDepth3d()}>
               <TabIcon name="tiefe" />
-              <span>{t("dock.depth3d")}</span>
+              <span>{tApp("dock.depth3d")}</span>
             </button>
         </Sheet>
       )}

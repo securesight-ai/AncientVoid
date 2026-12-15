@@ -6,6 +6,7 @@ import { InviteQr, QrScanner } from "./InviteQr.tsx";
 import { pairLink, parsePairLink } from "../domain/pair-link.ts";
 import { SettingRow, SettingsSection } from "./settings-ui.tsx";
 import { Button } from "../../../shared/ui/index.ts";
+import { tFleet } from "../i18n.ts";
 
 /**
  * T6.2 / ADR-0017: pair this hub with others. On the other hub, create a
@@ -84,7 +85,7 @@ export function FleetSettings() {
 
   return (
     <SettingsSection title={t("shell.fleet")} >
-      <SettingRow label={t("fleet.this_hub")} hint="Name in der Flotte">
+      <SettingRow label={tFleet("fleet.this_hub")} hint="Name in der Flotte">
         <span class="mono dim" data-testid="fleet-self">{self ?? "…"}</span>
       </SettingRow>
 
@@ -98,7 +99,7 @@ export function FleetSettings() {
               {confirmRemove === p.hostId ? (
                 <span class="row setting-control" style="gap: 6px">
                   <Button onClick={() => void removePeer(p.hostId)} variant="danger">
-                    {t("fleet.really_remove")}
+                    {tFleet("fleet.really_remove")}
                   </Button>
                   <Button onClick={() => setConfirmRemove(null)}>
                     {t("common.cancel")}
@@ -107,7 +108,7 @@ export function FleetSettings() {
               ) : (
                 <span class="setting-control">
                   <Button onClick={() => setConfirmRemove(p.hostId)}>
-                    {t("fleet.remove")}
+                    {tFleet("fleet.remove")}
                   </Button>
                 </span>
               )}
@@ -121,21 +122,21 @@ export function FleetSettings() {
       </Button>
       {scanning && <QrScanner onResult={onScan} onClose={() => setScanning(false)} />}
       <label>
-        {t("fleet.add_host")}
-        <input value={url} onInput={(e) => setUrl((e.target as HTMLInputElement).value)} placeholder={t("fleet.tailnet_placeholder")} autocapitalize="off" autocorrect="off" spellcheck={false} />
+        {tFleet("fleet.add_host")}
+        <input value={url} onInput={(e) => setUrl((e.target as HTMLInputElement).value)} placeholder={tFleet("fleet.tailnet_placeholder")} autocapitalize="off" autocorrect="off" spellcheck={false} />
       </label>
       <label>
-        {t("fleet.code_from_other")}
-        <input value={code} onInput={(e) => setCode((e.target as HTMLInputElement).value)} placeholder={t("fleet.code_placeholder")} autocapitalize="characters" autocorrect="off" spellcheck={false} />
+        {tFleet("fleet.code_from_other")}
+        <input value={code} onInput={(e) => setCode((e.target as HTMLInputElement).value)} placeholder={tFleet("fleet.code_placeholder")} autocapitalize="characters" autocorrect="off" spellcheck={false} />
       </label>
       <Button disabled={busy || !url.trim() || !code.trim()} onClick={() => void addPeer()} variant="primary" class={busy ? "busy" : undefined}>
         {busy ? "lädt…" : "Host verbinden"}
       </Button>
       {message && <div class={message.ok ? "fleet-message ok" : "fleet-message reply-error"}>{message.text}</div>}
 
-      <SettingRow label={t("fleet.connect_from_other")}>
+      <SettingRow label={tFleet("fleet.connect_from_other")}>
         <Button onClick={() => void createInvite()}>
-          {t("fleet.generate_code")}
+          {tFleet("fleet.generate_code")}
         </Button>
       </SettingRow>
       {invite && (
@@ -143,10 +144,10 @@ export function FleetSettings() {
           <InviteQr text={pairLink(location.origin, invite.code)} />
           <code class="mono">{invite.code}</code>
           <span class="dim">
-            {t("fleet.onetime_until")} {new Date(invite.expiresAt).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}
+            {tFleet("fleet.onetime_until")} {new Date(invite.expiresAt).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}
           </span>
           <span class="dim fleet-invite-origin">
-            {t("fleet.address_qr")} <span class="mono">{location.origin}</span>
+            {tFleet("fleet.address_qr")} <span class="mono">{location.origin}</span>
             {/^https?:\/\/(localhost|127\.|\[::1\])/.test(location.origin) && " — nur auf diesem Rechner erreichbar; für den QR-Code den Hub über seine Tailnet-Adresse öffnen."}
           </span>
         </div>

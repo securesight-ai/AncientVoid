@@ -4,19 +4,20 @@ import { fmtDate } from "../../../shared/i18n/format.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { SECTION_KEYS, type SectionKey } from "../domain/sections.ts";
 import type { FleetNotification } from "../domain/merge.ts";
+import { tNotifications } from "../i18n.ts";
 
 function timeAgo(iso: string, now = Date.now()): string {
   const seconds = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
-  if (seconds < 60) return t("time.now");
-  if (seconds < 3600) return t("time.minutes_ago", { "n": Math.floor(seconds / 60) });
-  if (seconds < 86_400) return t("time.hours_ago", { "n": Math.floor(seconds / 3600) });
+  if (seconds < 60) return tNotifications("notifications.now");
+  if (seconds < 3600) return tNotifications("notifications.minutes_ago", { "n": Math.floor(seconds / 60) });
+  if (seconds < 86_400) return tNotifications("notifications.hours_ago", { "n": Math.floor(seconds / 3600) });
   return fmtDate(iso);
 }
 
 /** Nutzerwunsch 2026-11-20: vier Abschnitte mit fester Farbbedeutung —
  * Fehler (rot), Rückfrage (blau), Fertig (grün), Sonstiges (gelb); die Farbe
  * trägt die CSS-Klasse je Abschnitt (14-notifications.css). */
-const SECTION_LABEL: Record<SectionKey, string> = { errors: t("notifications.section_errors"), questions: t("notifications.section_question"), done: t("notifications.section_done"), rest: t("notifications.section_rest") };
+const SECTION_LABEL: Record<SectionKey, string> = { errors: t("notifications.section_errors"), questions: t("notifications.section_question"), done: tNotifications("notifications.section_done"), rest: t("notifications.section_rest") };
 function NotificationRow({ n, onOpen, onAction }: { n: FleetNotification; onOpen: (n: FleetNotification) => void; onAction: (n: FleetNotification) => void }) {
   return (
     <div class={`notif-item ${n.level}`}>
@@ -67,8 +68,8 @@ export function NotificationPanel({ items, sections, expanded, corner, flow, pan
           icon
           onClick={onToggleSound}
           aria-pressed={soundMuted}
-          aria-label={t("notifications.sound_toggle")}
-          title={t("notifications.sound_toggle_hint")}
+          aria-label={tNotifications("notifications.sound_toggle")}
+          title={tNotifications("notifications.sound_toggle_hint")}
           data-testid="notif-sound-toggle"
         >
           {soundMuted ? "🔇" : "🔊"}
@@ -78,7 +79,7 @@ export function NotificationPanel({ items, sections, expanded, corner, flow, pan
         </Button>
       </div>
       {items.length === 0 ? (
-        <div class="ui-empty">{t("notifications.empty")}</div>
+        <div class="ui-empty">{tNotifications("notifications.empty")}</div>
       ) : (
         <>
           {SECTION_KEYS.map((key) => {

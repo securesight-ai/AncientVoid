@@ -5,6 +5,7 @@ import type { DiscoveredSession } from "../application/ports.ts";
 import { discoveryState, type DiscoveryState } from "../domain/groups.ts";
 import { discoveryHeading, observedAgo } from "../domain/observed.ts";
 import { Button } from "../../../shared/ui/index.ts";
+import { tDiscovery } from "../i18n.ts";
 
 /** Harnesses that can continue a session as a copy with its own id (`--fork-session`, `--fork`). */
 const COPY_CAPABLE = new Set(["claude", "pi"]);
@@ -15,7 +16,7 @@ const STATE_LABEL: Record<DiscoveryState, string> = {
   hub: "Im Hub",
   resumable: "fortsetzbar",
   observed: "nur beobachtet",
-  unknown: t("discovery.unknown_format"),
+  unknown: tDiscovery("discovery.unknown_format"),
 };
 
 export function DiscoveredRow({
@@ -56,13 +57,13 @@ export function DiscoveredRow({
         <span>{observedAgo(item.observedAt)}</span>
         <span>{item.hubSessionId ? "Hub" : "extern · nur beobachtet"}</span>
         {item.worktree && (
-          <span title={t("discovery.ran_worktree")}>
+          <span title={tDiscovery("discovery.ran_worktree")}>
             {t("common.worktree")} {item.worktree.slice(0, 12)}
           </span>
         )}
         {item.parentSessionId && (
           <span>
-            {t("discovery.subagent_of")} {item.parentSessionId.slice(0, 8)}
+            {tDiscovery("discovery.subagent_of")} {item.parentSessionId.slice(0, 8)}
           </span>
         )}
       </div>
@@ -102,15 +103,15 @@ export function DiscoveredRow({
               {item.live ? "Als Kopie fortsetzen" : "Fortsetzen"}
             </Button>
             {!item.live && copyCapable && (
-              <Button onClick={() => onAdopt!(item, true)} title={t("discovery.own_copy")} class="subtle">
-                {t("discovery.as_copy")}
+              <Button onClick={() => onAdopt!(item, true)} title={tDiscovery("discovery.own_copy")} class="subtle">
+                {tDiscovery("discovery.as_copy")}
               </Button>
             )}
           </>
         )}
         {!item.hubSessionId && onMirror && item.nativeSessionId && !unknown && (
-          <Button onClick={() => onMirror(item)} title={t("discovery.mirror_history")}>
-            {t("discovery.mirror")}
+          <Button onClick={() => onMirror(item)} title={tDiscovery("discovery.mirror_history")}>
+            {tDiscovery("discovery.mirror")}
           </Button>
         )}
         {hint && !item.hubSessionId && (
@@ -119,10 +120,10 @@ export function DiscoveredRow({
           </span>
         )}
         <details class="card-menu">
-          <summary aria-label={t("discovery.more_details")}>⋯</summary>
+          <summary aria-label={tDiscovery("discovery.more_details")}>⋯</summary>
           <div class="card-menu-body">
             <div class="card-menu-row">
-              <span class="dim">{t("discovery.id")}</span>
+              <span class="dim">{tDiscovery("discovery.id")}</span>
               <span class="mono discovery-id">{id || "—"}</span>
             </div>
             <div class="card-menu-row">
@@ -131,8 +132,8 @@ export function DiscoveredRow({
             </div>
             {item.fork && (
               <div class="card-menu-row">
-                <span class="dim">{t("discovery.type")}</span>
-                <span>{t("discovery.fork")}</span>
+                <span class="dim">{tDiscovery("discovery.type")}</span>
+                <span>{tDiscovery("discovery.fork")}</span>
               </div>
             )}
             <Button disabled={!id} onClick={copyId} class="subtle">

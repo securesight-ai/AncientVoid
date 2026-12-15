@@ -6,6 +6,7 @@ import { defaultLoopSpec, isOnboarding, onboardProjectDefaults, onboardSelectDef
 import { ModelSelect } from "./ModelSelect.tsx";
 import { OnboardFields } from "./OnboardFields.tsx";
 import { TargetField } from "./TargetField.tsx";
+import { tLoops } from "../i18n.ts";
 
 /**
  * EPIC-P19: Auswahl „Loop / Dark Factory“ im Start-Formular. Die Liste und alle Felder kommen vom Hub
@@ -128,7 +129,7 @@ export function LoopPicker({
             {value.id === "securesight-factory"
               ? "Ein Lauf besteht aus Treiber (Chat) und Beobachter (Fortschritt). Adapter und Modell unten wählen den Treiber; die Factory-Worker nutzen das Routing im Projekt."
               : caps.options.some((o) => o.key === "agent")
-                ? t("loops.agent_hint")
+                ? tLoops("loops.agent_hint")
                 : "Adapter, Modell und Modus bestimmt der Loop selbst."}
           </div>
           {caps.modes.length > 0 && (
@@ -153,8 +154,8 @@ export function LoopPicker({
           )}
           {caps.orchestrators.length > 0 && (
             <label>
-              {t("loops.orchestrator")}
-              <select aria-label={t("loops.orchestrator")} value={value.orchestrator ?? ""} onChange={(e) => set({ orchestrator: (e.target as HTMLSelectElement).value })}>
+              {tLoops("loops.orchestrator")}
+              <select aria-label={tLoops("loops.orchestrator")} value={value.orchestrator ?? ""} onChange={(e) => set({ orchestrator: (e.target as HTMLSelectElement).value })}>
                 {caps.orchestrators.map((o) => (
                   <option key={o} value={o}>
                     {o}
@@ -196,8 +197,8 @@ export function LoopPicker({
           )}
           {risky && (
             <label >
-              <input type="checkbox" aria-label={t("loops.confirm_external")} checked={confirmed} onChange={(e) => onConfirmed((e.target as HTMLInputElement).checked)} />
-              {t("loops.in_quote")}{value.mode}{t("loops.quote_changes")}
+              <input type="checkbox" aria-label={tLoops("loops.confirm_external")} checked={confirmed} onChange={(e) => onConfirmed((e.target as HTMLInputElement).checked)} />
+              {tLoops("loops.in_quote")}{value.mode}{tLoops("loops.quote_changes")}
             </label>
           )}
         </>

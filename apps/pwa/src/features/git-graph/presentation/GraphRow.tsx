@@ -1,9 +1,9 @@
 import type { ComponentChildren } from "preact";
 import type { GitGraphCommit } from "@ancientvoid/contracts";
-import { t } from "../../../shared/i18n/index.ts";
 import { GIT_LANE_COLORS, groupGitRefs, mergeSources, type GitGraphRow } from "../domain/layout.ts";
 import type { PlacedTimelines, TrailBandModel } from "../domain/trail-model.ts";
 import { CheckpointBadges, TrailEntry } from "./TrailBand.tsx";
+import { tGitGraph } from "../i18n.ts";
 
 const ROW_H = 44;
 const LANE_W = 14;
@@ -95,7 +95,7 @@ export function GraphRow({ row, graphW, bySha, isHead, open, onToggle, entries, 
       <div class="git-graph-body">
         <button type="button" class="git-graph-commit" onClick={onToggle}>
           <code class="git-graph-sha">{row.commit.shortSha}</code>
-          {isHead && <span class="git-graph-head" title={t("git-graph.head_title")}>{HEAD_LABEL}</span>}
+          {isHead && <span class="git-graph-head" title={tGitGraph("git-graph.head_title")}>{HEAD_LABEL}</span>}
           {chips.length > 0 && (
             <span class="git-graph-refs">
               {chips.map((c) => (
@@ -106,7 +106,7 @@ export function GraphRow({ row, graphW, bySha, isHead, open, onToggle, entries, 
                   style={{ "--lane": lineColor } as never}
                 >
                   {c.label}
-                  {c.withRemote && <span class="git-graph-sync" aria-label={t("git-graph.remote_in_sync")}> ⇄</span>}
+                  {c.withRemote && <span class="git-graph-sync" aria-label={tGitGraph("git-graph.remote_in_sync")}> ⇄</span>}
                 </span>
               ))}
             </span>
@@ -117,16 +117,16 @@ export function GraphRow({ row, graphW, bySha, isHead, open, onToggle, entries, 
         {row.commit.checkpoints && <CheckpointBadges ids={row.commit.checkpoints} onOpen={(id) => onCheckpoint(id, row.commit.sha)} />}
         {sources.length > 0 && (
           <p class="git-graph-merge dim" data-testid="git-graph-merge">
-            {t("git-graph.merge_from")}{" "}
+            {tGitGraph("git-graph.merge_from")}{" "}
             {sources.map((m, i) => (
               <span key={m.shortSha}>
                 {i > 0 && ", "}
                 <strong>{m.name ?? m.shortSha}</strong>
                 {m.name && <code class="git-graph-sha"> {m.shortSha}</code>}
-                {m.outside && ` ${t("git-graph.merge_outside")}`}
+                {m.outside && ` ${tGitGraph("git-graph.merge_outside")}`}
               </span>
             ))}
-            {" "}{t("git-graph.merge_into")}
+            {" "}{tGitGraph("git-graph.merge_into")}
           </p>
         )}
         {open && (
@@ -138,8 +138,8 @@ export function GraphRow({ row, graphW, bySha, isHead, open, onToggle, entries, 
                 </button>
               </li>
             ))}
-            {row.commit.files.length === 0 && <li class="dim">{t("git-graph.no_file_changes")}</li>}
-            {row.commit.filesTruncated && <li class="dim">{t("git-graph.more_files_capped")}</li>}
+            {row.commit.files.length === 0 && <li class="dim">{tGitGraph("git-graph.no_file_changes")}</li>}
+            {row.commit.filesTruncated && <li class="dim">{tGitGraph("git-graph.more_files_capped")}</li>}
           </ul>
         )}
       </div>

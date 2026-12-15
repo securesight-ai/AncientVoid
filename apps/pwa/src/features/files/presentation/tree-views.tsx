@@ -2,6 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { EmptyState } from "../../../shared/ui/index.ts";
 import { jsonNodes, type JsonNode } from "../domain/render-model.ts";
+import { tFiles } from "../i18n.ts";
 
 export function JsonTree({ node, open }: { node: JsonNode; open: boolean }) {
   const [expanded, setExpanded] = useState(open);
@@ -31,6 +32,6 @@ export function YamlTree({ text }: { text: string }) {
     return () => { alive = false; };
   }, [text]);
   if (!state) return <EmptyState text={t("common.loading")} />;
-  if ("error" in state) return <div class="files-error" role="status">{t("files.no_valid_yaml")} {state.error}{t("files.text_unchanged")}</div>;
+  if ("error" in state) return <div class="files-error" role="status">{tFiles("files.no_valid_yaml")} {state.error}{tFiles("files.text_unchanged")}</div>;
   return <div class="json-view" data-testid="yaml-view"><JsonTree node={state.node} open /></div>;
 }

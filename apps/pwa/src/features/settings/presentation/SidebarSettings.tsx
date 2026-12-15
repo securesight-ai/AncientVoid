@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { loadSidebar, saveSidebar, sidebarEntries, subscribeSidebar, sidebarKey } from "../application/frame.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { SettingRow, SettingsSection, Switch } from "./parts.tsx";
+import { tSettings } from "../i18n.ts";
 
 export function SidebarSettings() {
   const [prefs, setPrefs] = useState(loadSidebar);
@@ -27,7 +28,7 @@ export function SidebarSettings() {
   };
   return (
     <SettingsSection title={t("shell.sidebar")} testid="sidebar-settings">
-      <p class="dim">{t("settings.sidebar_order")}</p>
+      <p class="dim">{tSettings("settings.sidebar_order")}</p>
       {prefs.order.map((id, i) => {
         const entry = entries.find((e) => e.id === id)!;
         return (
@@ -57,7 +58,7 @@ export function SidebarSettings() {
         );
       })}
       <Button onClick={() => saveSidebar({ order: entries.map((e) => e.id), hidden: [], minimized: false })}>
-        {t("settings.reset_sidebar")}
+        {tSettings("settings.reset_sidebar")}
       </Button>
     </SettingsSection>
   );

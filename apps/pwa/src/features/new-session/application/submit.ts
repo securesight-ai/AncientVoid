@@ -1,8 +1,8 @@
 import type { LoopInfo, LoopSpec } from "@ancientvoid/contracts";
-import { t } from "../../../shared/i18n/index.ts";
 import { harnessExtras } from "./start.ts";
 import { newSessionFrame } from "./frame.ts";
 import type { CreatedSession, NewSessionClient, NewSessionSelectedSkill, NewSessionSource, OnboardDraft } from "./ports.ts";
+import { tNewSession } from "../i18n.ts";
 
 export interface StartRequest {
   api: NewSessionClient;
@@ -60,7 +60,7 @@ export async function startSession(
   // Neues Repo: erst die Linie einrichten (factoryctl), dann die Session auf ihr starten.
   const ob = loopInfo?.capabilities?.onboarding;
   if (loop && ob && kit.isOnboarding(loopInfo, loop)) {
-    ui.setOnboardNote(t("newsession.line_creating"));
+    ui.setOnboardNote(tNewSession("newsession.line_creating"));
     const made = await ctx.api.onboardLoop(loop.id, { options: onboard.values, secret: onboard.secret });
     ui.setOnboardNote("");
     if (!made.ok) throw new Error(made.detail);
@@ -68,10 +68,10 @@ export async function startSession(
     ui.onboarded(startLoop);
     // AC-P26-1 / Premortem 2: „bereit“ nur, wenn die Factory es meldet — sonst die Checkliste zeigen und nicht starten.
     if (made.ready === false) {
-      ui.setOnboardNote(t("newsession.setup_incomplete", { "detail": made.detail ?? t("newsession.check_factory_list") }));
+      ui.setOnboardNote(tNewSession("newsession.setup_incomplete", { "detail": made.detail ?? tNewSession("newsession.check_factory_list") }));
       return null;
     }
-    if (made.detail) ui.setOnboardNote(t("session.setup_of", { "detail": made.detail }));
+    if (made.detail) ui.setOnboardNote(tNewSession("new-session.setup_of", { "detail": made.detail }));
   }
   // EPIC-P26 T26.5 (ADR-0043): securesight „bestehend“ startet den
   // Factory-Lauf — Treiber (/factory mit dem Auftrag als Prompt) plus

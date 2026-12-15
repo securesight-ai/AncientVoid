@@ -1,8 +1,12 @@
 /**
- * Feature-Texte Vault — generiert (EPIC-P112 T112.60 / R6).
+ * Feature-Texte Vault — generiert (EPIC-P112 T112.60 / R6, T112.104).
  * Quelle: scripts/i18n-catalog/features.json — nicht von Hand pflegen.
+ * tv(key): Schlüssel geprüft vom Compiler. tvDynamic(key): zur Laufzeit gebildete
+ * Schlüssel, nur im Namensraum des Eigentümers. Gemeinsame Texte (common) bleiben bei shared `t`.
  */
-import { resolveLanguage, type LanguageCode } from "../../shared/i18n/index.ts";
+// shared `t` gereicht: eine Importzeile für eigene und gemeinsame Texte.
+import { translate, t, type I18nParams } from "../../shared/i18n/index.ts";
+export { t };
 
 const de = {
   "vault.back_to_list": "← Liste",
@@ -57,7 +61,8 @@ const en: Record<keyof typeof de, string> = {
   "vault.new_note": "New note",
   "vault.new_note_md": "New note (.md only)",
   "vault.not_allowed": "not allowed",
-  "vault.note_changed": "The note changed in the meantime — reload and try again (no silent loss).",
+  "vault.note_changed":
+    "The note changed in the meantime — reload and try again (no silent loss).",
   "vault.notes": "Notes",
   "vault.notes_area": "Notes area",
   "vault.offline_locked": "Offline — saving locked, the text stays in the window.",
@@ -67,21 +72,21 @@ const en: Record<keyof typeof de, string> = {
   "vault.search_note": "Search note",
   "vault.search_note2": "Search note…",
   "vault.vault_loading": "Vault loading…",
-  "vault.vault_markdown": "The knowledge vault stores and edits Markdown files in this folder only.",
+  "vault.vault_markdown":
+    "The knowledge vault stores and edits Markdown files in this folder only.",
   "vault.vault_path": "Enter vault folder as path",
   "vault.view": "View",
 };
 
-const catalogs: Record<LanguageCode, Record<keyof typeof de, string>> = { de, en };
+const catalogs = { de, en };
 
 export type VaultI18nKey = keyof typeof de;
+export type VaultI18nPattern = `vault.${string}`;
 
-export function tv(key: VaultI18nKey): string {
-  const code = resolveLanguage();
-  const chain: LanguageCode[] = code === "en" ? ["en", "de"] : [code, "en", "de"];
-  for (const c of chain) {
-    const v = catalogs[c][key];
-    if (v !== undefined) return v;
-  }
-  return key;
+export function tv(key: VaultI18nKey, params?: I18nParams): string {
+  return translate(catalogs, key, params);
+}
+
+export function tvDynamic(key: VaultI18nPattern, params?: I18nParams): string {
+  return translate(catalogs, key, params);
 }

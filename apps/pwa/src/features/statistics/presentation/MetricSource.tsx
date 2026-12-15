@@ -3,6 +3,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import { formatMetricAge, formatMetricValue } from "./metric-format.ts";
 import { Sparkline, StatTile } from "../../../shared/ui/charts/index.tsx";
 import { thin, type SeriesPoint } from "../../../shared/ui/charts/geometry.ts";
+import { tStatistics } from "../i18n.ts";
 
 /**
  * EPIC-P81 T81.11: eine Metrik-Quelle als Kacheln mit Mini-Kurve, darunter die
@@ -23,7 +24,7 @@ export function MetricSource({ source, stepMs }: { source: AiMetricsSourceReport
         <strong>{source.label}</strong>
         {source.url && <code>{source.url}</code>}
       </p>
-      {!source.status.ok && <p role="status" class="hosts-failed"><span aria-hidden="true">⚠</span> {t("aimetrics.probe_failed")} {source.status.error}</p>}
+      {!source.status.ok && <p role="status" class="hosts-failed"><span aria-hidden="true">⚠</span> {tStatistics("statistics.aimetrics.probe_failed")} {source.status.error}</p>}
       {reported.length > 0 && (
         <div class="stat-tiles">
           {reported.map((f) => {
@@ -37,11 +38,11 @@ export function MetricSource({ source, stepMs }: { source: AiMetricsSourceReport
         </div>
       )}
       <details class="hosts-table">
-        <summary>{t("aimetrics.allFields", { n: source.fields.length })}</summary>
+        <summary>{tStatistics("statistics.allFields", { n: source.fields.length })}</summary>
         <div class="stat-scroll">
           <table>
             <thead>
-              <tr><th>{t("aimetrics.field")}</th><th>{t("aimetrics.value")}</th><th>p50 / p95</th><th>{t("composer.source")}</th><th>{t("aimetrics.age")}</th></tr>
+              <tr><th>{tStatistics("statistics.aimetrics.field")}</th><th>{tStatistics("statistics.aimetrics.value")}</th><th>p50 / p95</th><th>{t("composer.source")}</th><th>{tStatistics("statistics.aimetrics.age")}</th></tr>
             </thead>
             <tbody>
               {source.fields.map((field) => (

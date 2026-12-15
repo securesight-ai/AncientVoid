@@ -4,6 +4,7 @@ import { Button } from "../../../shared/ui/index.ts";
 import type { NewSessionAdapter, NewSessionClient } from "../application/ports.ts";
 import { CustomModelDialog } from "./CustomModelDialog.tsx";
 import type { useModelCatalog } from "./use-model-catalog.ts";
+import { tNewSession } from "../i18n.ts";
 
 interface Props {
   api: NewSessionClient;
@@ -26,23 +27,23 @@ export function HarnessFields({ api, loop, adapters, adapter, pickAdapter, repla
   return (
     <>
       <label>
-        {loop ? t("newsession.factory_driver") : t("newsession.adapter")}
+        {loop ? tNewSession("newsession.factory_driver") : tNewSession("newsession.adapter")}
         <select value={adapter} onChange={(e) => { pickAdapter((e.target as HTMLSelectElement).value); }}>
           {adapters.filter((a) => !loop || ["claude", "maki"].includes(a.id)).map((a) => (
             <option key={a.id} value={a.id}>
               {a.id}
-              {a.capabilities.features && !a.capabilities.features.followUp ? t("newsession.observe_only_suffix") : ""}
+              {a.capabilities.features && !a.capabilities.features.followUp ? tNewSession("newsession.observe_only_suffix") : ""}
             </option>
           ))}
         </select>
       </label>
       {loop?.id === "securesight-factory" && replacedDriver && (
         <div class="tool-gate warn" role="status">
-          {t("newsession.factory_driver_only")}{replacedDriver}{t("newsession.was_replaced")}
+          {tNewSession("newsession.factory_driver_only")}{replacedDriver}{tNewSession("newsession.was_replaced")}
         </div>
       )}
       {features?.toolGate === "bypass" && (
-        <div class="tool-gate warn">{adapter}{t("newsession.tools_run_unasked")}</div>
+        <div class="tool-gate warn">{adapter}{tNewSession("newsession.tools_run_unasked")}</div>
       )}
       {!loop && modes.length > 0 && (
         <label>
@@ -59,7 +60,7 @@ export function HarnessFields({ api, loop, adapters, adapter, pickAdapter, repla
       )}
       {modelChoice && (
         <label>
-          {loop ? t("newsession.driver_model") : t("common.model")}
+          {loop ? tNewSession("newsession.driver_model") : t("common.model")}
           {catalog && catalog.length > 0 ? (
             <select value={model} onChange={(e) => setModel((e.target as HTMLSelectElement).value)}>
               <option value="">{t("session.harness_default")}</option>
@@ -84,11 +85,11 @@ export function HarnessFields({ api, loop, adapters, adapter, pickAdapter, repla
         </label>
       )}
       {modelChoice && catalogError && (
-        <div class="tool-gate warn" role="status">{t("newsession.catalog_failed", { reason: catalogError })}</div>
+        <div class="tool-gate warn" role="status">{tNewSession("newsession.catalog_failed", { reason: catalogError })}</div>
       )}
       {modelChoice && (
         <Button onClick={() => setCustomOpen(true)} style="justify-self: start">
-          {t("newsession.add_own_model_endpoint")}
+          {tNewSession("newsession.add_own_model_endpoint")}
         </Button>
       )}
       {customOpen && (

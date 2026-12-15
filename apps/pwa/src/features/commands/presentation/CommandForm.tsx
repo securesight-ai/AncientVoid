@@ -2,6 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import type { Ref } from "preact";
 import { Button } from "../../../shared/ui/index.ts";
 import type { QuickItem } from "../application/quick.ts";
+import { tCommands } from "../i18n.ts";
 
 export function CommandForm(props: {
   inputRef: Ref<HTMLInputElement>;
@@ -39,8 +40,8 @@ export function CommandForm(props: {
       <input
         ref={inputRef}
         value={text}
-        placeholder={t("commands.palette_hint")}
-        aria-label={t("commands.commandpalette")}
+        placeholder={tCommands("commands.palette_hint")}
+        aria-label={tCommands("commands.commandpalette")}
         role="combobox"
         aria-expanded={jumps.length > 0}
         aria-controls="quick-jumps"
@@ -55,7 +56,7 @@ export function CommandForm(props: {
         }}
       />
       <Button type="submit" disabled={busy || !text.trim()} variant="primary">
-        {busy ? "…" : t("commands.plan_btn")}
+        {busy ? "…" : tCommands("commands.plan_btn")}
       </Button>
       <Button aria-label={t("common.close")} onClick={onClose}>
         ✕

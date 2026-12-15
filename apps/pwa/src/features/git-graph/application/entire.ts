@@ -1,7 +1,7 @@
 import type { EntireCheckpoint, EntireTrails } from "@ancientvoid/contracts";
-import { t } from "../../../shared/i18n/index.ts";
 import { bandKey, isQueryableCheckpoint, type TimelineLoad } from "../domain/trail-model.ts";
 import type { GitGraphApiPort } from "./ports.ts";
+import { tGitGraph } from "../i18n.ts";
 
 /**
  * ADR-0132 / AC-P91-8: Entire lädt neben dem Graphen, nie vor ihm. „Nicht
@@ -16,7 +16,7 @@ export type EntireView =
 export const ENTIRE_PARALLEL = 3;
 
 function entireFailure(error: unknown): string {
-  return `${t("git-graph.entire_not_connected")}: ${error instanceof Error ? error.message : String(error)}`;
+  return `${tGitGraph("git-graph.entire_not_connected")}: ${error instanceof Error ? error.message : String(error)}`;
 }
 
 /** Erst die Trails, dann je Branch die Timeline; jeder Zwischenstand geht an `emit`. */
@@ -66,8 +66,8 @@ export type CheckpointState =
 
 /** Fragt nur nach, wenn die ID die vereinbarte Form hat und das Ziel auf diesem Hub liegt. */
 export async function loadCheckpoint(api: Pick<GitGraphApiPort, "entireCheckpoint">, target: string, id: string, remote: boolean): Promise<CheckpointState> {
-  if (!isQueryableCheckpoint(id)) return { status: "unavailable", message: t("git-graph.checkpoint_unqueryable") };
-  if (remote) return { status: "unavailable", message: t("git-graph.entire_remote") };
+  if (!isQueryableCheckpoint(id)) return { status: "unavailable", message: tGitGraph("git-graph.checkpoint_unqueryable") };
+  if (remote) return { status: "unavailable", message: tGitGraph("git-graph.entire_remote") };
   try {
     const result = await api.entireCheckpoint(target, id);
     return result.ok ? { status: "ready", checkpoint: result } : { status: "unavailable", message: result.message };

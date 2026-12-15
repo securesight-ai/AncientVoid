@@ -9,6 +9,7 @@ import { Hero } from "./inference-parts.tsx";
 import { CacheCard, HardwareCard, HinweiseCard } from "./inference-resources.tsx";
 import { PerfCard, ProtocolCard } from "./inference-tables.tsx";
 import { ModellFrage } from "./ModellFrage.tsx";
+import { tStatistics, tStatisticsDynamic } from "../i18n.ts";
 
 /**
  * EPIC-P79 T79.4 (ADR-0125): Token-Tempo der Inferenz-Engines.
@@ -86,13 +87,13 @@ export function InferencePage() {
   if (!quellen) return (
     <div class="inference status-page">
       <ModellFrage />
-      <EmptyState text={t("inference.empty.loading")} />
+      <EmptyState text={tStatistics("statistics.empty.loading")} />
     </div>
   );
   if (quellen.quellen.length === 0) return (
     <div class="inference status-page">
       <ModellFrage />
-      <EmptyState text={t("inference.empty.noEngines")} />
+      <EmptyState text={tStatistics("statistics.empty.noEngines")} />
     </div>
   );
 
@@ -101,8 +102,8 @@ export function InferencePage() {
     <div class="inference status-page">
       <div class="inference-kopf">
         <div>
-          <strong>{t("inference.title")}</strong>
-          <p class="inference-hinweis">{t("inference.hint")}</p>
+          <strong>{tStatistics("statistics.inference.title")}</strong>
+          <p class="inference-hinweis">{tStatistics("statistics.inference.hint")}</p>
         </div>
         <div class="inference-quellen" role="group" aria-label={t("common.inference")}>
           {quellen.quellen.map((q) => (
@@ -119,56 +120,56 @@ export function InferencePage() {
             </Chip>
           ))}
         </div>
-        <div class="inference-fenster" role="group" aria-label={t("inference.fenster")}>
+        <div class="inference-fenster" role="group" aria-label={tStatistics("statistics.fenster")}>
           {FENSTER.map((f) => (
             <Chip
               active={fensterH === f.h}
-              title={t("inference.fenster.hint")}
+              title={tStatistics("statistics.fenster.hint")}
               onClick={() => {
                 setFensterH(f.h);
                 statisticsFrame().store.write(FENSTER_KEY, String(f.h));
               }}
             >
-              {t(`inference.fenster.${f.key}`)}
+              {tStatisticsDynamic(`statistics.fenster.${f.key}`)}
             </Chip>
           ))}
         </div>
       </div>
       <ModellFrage />
 
-      {stale && <p role="status" class="inference-fehler">{t("inference.stale")}</p>}
-      {!snap && <EmptyState text={t("inference.empty.noSnapshot")} />}
+      {stale && <p role="status" class="inference-fehler">{tStatistics("statistics.inference.stale")}</p>}
+      {!snap && <EmptyState text={tStatistics("statistics.empty.noSnapshot")} />}
       {snap && (
         <>
           {!snap.status.ok && (
             <p role="status" class="inference-fehler">
-              {t("inference.probeFailed", { error: snap.status.error })}
+              {tStatistics("statistics.probeFailed", { error: snap.status.error })}
             </p>
           )}
           <dl class="inference-hero">
             <Hero
               wert={tempo(snap.live?.decodeTokS ?? snap.totals?.window?.decodeTokS)}
               einheit="tok/s"
-              label={t("inference.hero.decode")}
-              unterzeile={snap.live?.decodeTokS == null ? t("inference.hero.idle") : undefined}
+              label={tStatistics("statistics.hero.decode")}
+              unterzeile={snap.live?.decodeTokS == null ? tStatistics("statistics.hero.idle") : undefined}
             />
             <Hero
               wert={tempo(snap.live?.prefillTokS ?? snap.totals?.window?.prefillTokS)}
               einheit="tok/s"
-              label={t("inference.hero.prefill")}
-              unterzeile={snap.live?.prefillTokS == null ? t("inference.hero.idle") : undefined}
+              label={tStatistics("statistics.hero.prefill")}
+              unterzeile={snap.live?.prefillTokS == null ? tStatistics("statistics.hero.idle") : undefined}
             />
-            <Hero wert={dauer(snap.live?.ttftS)} einheit="" label={t("inference.hero.ttft")} unterzeile={t("inference.hero.ttftLetzte")} />
+            <Hero wert={dauer(snap.live?.ttftS)} einheit="" label={tStatistics("statistics.hero.ttft")} unterzeile={tStatistics("statistics.hero.ttftLetzte")} />
             <Hero
               wert={zahl(snap.totals?.output)}
               einheit=""
-              label={t("inference.hero.output")}
-              unterzeile={`${t("inference.hero.requests", { n: zahl(snap.totals?.requests) })} · ${t("inference.hero.reuse", { pct: anteil(snap.totals?.reuseShare) })}`}
+              label={tStatistics("statistics.hero.output")}
+              unterzeile={`${tStatistics("statistics.hero.requests", { n: zahl(snap.totals?.requests) })} · ${tStatistics("statistics.hero.reuse", { pct: anteil(snap.totals?.reuseShare) })}`}
             />
           </dl>
           <p class="inference-hinweis">
-            {t("inference.fenster")} {fensterH} h
-            {alt != null ? ` · ${alt < 2 ? t("inference.alt.frisch") : t("inference.alt.s", { s: alt })}` : ""}
+            {tStatistics("statistics.fenster")} {fensterH} h
+            {alt != null ? ` · ${alt < 2 ? tStatistics("statistics.alt.frisch") : tStatistics("statistics.alt.s", { s: alt })}` : ""}
             {snap.engine.model ? ` · ${snap.engine.model}` : ""}
             {snap.engine.version ? ` ${snap.engine.version}` : ""}
           </p>

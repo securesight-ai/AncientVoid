@@ -4,6 +4,7 @@ import type { QueuedPrompt } from "../session-deps.ts";
 import type { SessionAwareApi } from "../application/ports.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { pendingOwnRows } from "../domain/pending-own.ts";
+import { tSession } from "../i18n.ts";
 
 /**
  * BUG-0280: Die eigene Vorgemerke steht als eigene Zeile mit Status im Chat —
@@ -44,7 +45,7 @@ export function PendingOwnChat({ sessionId, api, refreshKey }: { sessionId: stri
     setItems((prev) => prev.filter((i) => i.id !== id));
     void api.removeQueued(sessionId, id).catch(() => {
       reload();
-      setError(t("session.remove_failed_kept"));
+      setError(tSession("session.remove_failed_kept"));
     });
   };
   const saveEdit = (id: string, draft: string) => {
@@ -56,23 +57,23 @@ export function PendingOwnChat({ sessionId, api, refreshKey }: { sessionId: stri
     setItems((prev) => prev.map((q) => (q.id === id ? { ...q, text } : q)));
     void api.editQueued(sessionId, id, { text }).catch(() => {
       reload();
-      setError(t("session.change_failed_kept"));
+      setError(tSession("session.change_failed_kept"));
     });
   };
   return (
-    <div class="pending-own" aria-label={t("session.preset")}>
+    <div class="pending-own" aria-label={tSession("session.preset")}>
       {error && <div class="queue-error" role="alert">{error}</div>}
       {rows.map((row, i) => (
         <div key={row.id} class="pending-own-row" data-testid="pending-own-row">
           <div class="dim pending-own-meta">
-            <span>{t("session.you_suffix", { "suffix": "" })} · {row.status === "unknown" ? t("session.assumption_unclear") : t("session.queue_waits_turn")}</span>
+            <span>{tSession("session.you_suffix", { "suffix": "" })} · {row.status === "unknown" ? tSession("session.assumption_unclear") : tSession("session.queue_waits_turn")}</span>
           </div>
           {editing?.id === row.id ? (
             <div class="queue-edit">
               <textarea
                 class="queue-edit-input"
                 data-testid="pending-own-edit-input"
-                aria-label={t("session.queue_edit", { "n": i + 1 })}
+                aria-label={tSession("session.queue_edit", { "n": i + 1 })}
                 value={editing.text}
                 rows={3}
                 onInput={(e) => setEditing({ id: row.id, text: (e.target as HTMLTextAreaElement).value })}
@@ -90,8 +91,8 @@ export function PendingOwnChat({ sessionId, api, refreshKey }: { sessionId: stri
             <>
               <div class="pending-own-text">{row.text}</div>
               <div class="pending-own-actions">
-                <Button data-testid="pending-own-edit" onClick={() => setEditing({ id: row.id, text: row.text })}>{t("session.queue_edit_word")}</Button>
-                <Button data-testid="pending-own-remove" onClick={() => remove(row.id)}>{t("session.strikethrough")}</Button>
+                <Button data-testid="pending-own-edit" onClick={() => setEditing({ id: row.id, text: row.text })}>{tSession("session.queue_edit_word")}</Button>
+                <Button data-testid="pending-own-remove" onClick={() => remove(row.id)}>{tSession("session.strikethrough")}</Button>
               </div>
             </>
           )}

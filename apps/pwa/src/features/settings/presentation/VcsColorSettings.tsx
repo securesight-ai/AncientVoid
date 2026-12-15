@@ -1,13 +1,14 @@
-import { t } from "../../../shared/i18n/index.ts";
+import { t, type I18nKey } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { VCS_ABBREV, VCS_PROVIDER_IDS, type VcsProviderId } from "@ancientvoid/contracts";
 import { DEFAULT_VCS_COLORS, normalizeHex, type Appearance } from "../domain/appearance-math.ts";
 import { getAppearance, setAppearance, subscribeAppearance } from "../application/frame.ts";
 import { SettingRow } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
+import { tSettings } from "../i18n.ts";
 
 // Kopie aus features/vcs/domain/labels.ts (EPIC-P112 T112.65)
-const VCS_LABEL_KEY: Record<VcsProviderId, string> = {
+const VCS_LABEL_KEY: Record<VcsProviderId, I18nKey> = {
   git: "vcs.git",
   gitlab: "vcs.gitlab",
   github: "vcs.github",
@@ -27,8 +28,8 @@ export function VcsColorSettings() {
   };
 
   return (
-    <SettingRow label={t("settings.vcs_colors")} hint={t("settings.vcs_colors_hint")}>
-      <div class="vcs-color-list" role="group" aria-label={t("settings.vcs_colors")}>
+    <SettingRow label={tSettings("settings.vcs_colors")} hint={tSettings("settings.vcs_colors_hint")}>
+      <div class="vcs-color-list" role="group" aria-label={tSettings("settings.vcs_colors")}>
         {VCS_PROVIDER_IDS.map((id) => {
           const current = appearance.vcsColors[id] ?? DEFAULT_VCS_COLORS[id];
           const custom = typeof appearance.vcsColors[id] === "string";
@@ -53,7 +54,7 @@ export function VcsColorSettings() {
                 }}
               />
               <Button disabled={!custom} onClick={() => setColor(id, null)}>
-                {t("settings.vcs_color_reset")}
+                {tSettings("settings.vcs_color_reset")}
               </Button>
             </label>
           );

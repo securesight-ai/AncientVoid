@@ -83,6 +83,7 @@ import { useRouteTile } from "./use-route-tile.ts";
 import { useStaleIndicator } from "./use-stale-indicator.ts";
 import { useViewShortcuts } from "./use-view-shortcuts.ts";
 import { useWorkspace } from "./use-workspace.ts";
+import { tApp } from "./i18n.ts";
 bootPaint({
   installShortcutHints,
   installSoundUnlock,
@@ -130,7 +131,7 @@ function Main() {
         <div class="topbar">
           {/* K10: tippen lädt neu — der Service Worker holt dann wieder Netz-zuerst. */}
           <button type="button" class="badge-stale" data-testid="badge-refresh" onClick={() => location.reload()}>
-            {t("app.data_from")} {fmtDateTime(staleAt)} {t("app.offline_tap")}
+            {t("app.data_from")} {fmtDateTime(staleAt)} {tApp("app.offline_tap")}
           </button>
         </div>
       )}

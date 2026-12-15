@@ -1,4 +1,3 @@
-import { t } from "../../shared/i18n/index.ts";
 import { WorkspaceTile } from "./WorkspaceTile.tsx";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Page } from "../Dock.tsx";
@@ -8,6 +7,7 @@ import { ariaCombo, comboLabel, registerShortcut } from "../shortcut-registry.ts
 import { Button, Chip } from "../../shared/ui/index.ts";
 import { MiniPlayer } from "../../features/media/presentation/MiniPlayer.tsx";
 import { watchTileBarSpace } from "./tile-bar-space.ts";
+import { tApp } from "../i18n.ts";
 
 /** Tiles below this height start with the controls folded (P18 premortem 3). */
 const COMPACT_TILE_PX = 800;
@@ -59,7 +59,7 @@ export function TileWorkspace({
       registerShortcut("workspace.tile-swap-2", (e) => tile(2, e)),
       registerShortcut("workspace.tile-swap-3", (e) => tile(3, e)),
       registerShortcut("workspace.tile-swap-4", (e) => tile(4, e)),
-      registerShortcut("workspace.layout", (e) => {
+      registerShortcut("app.layout", (e) => {
         e.preventDefault();
         apply(cycleLayout(latest.current, e.shiftKey ? -1 : 1));
       }),
@@ -126,7 +126,7 @@ export function TileWorkspace({
 
   return (
     <div class="tile-workspace">
-      <div ref={barRef} class="tile-bar" role="toolbar" aria-label={t("workspace.tile_layout")}>
+      <div ref={barRef} class="tile-bar" role="toolbar" aria-label={tApp("app.tile_layout")}>
         <button type="button" class="tile-list-toggle" onClick={onToggleList} aria-expanded={!listCollapsed}>
           {listCollapsed ? "☰ Liste ausklappen" : "⟨ Liste einklappen"}
         </button>
@@ -135,8 +135,8 @@ export function TileWorkspace({
             key={layout}
             aria-pressed={layout === ws.layout}
             aria-label={LAYOUT_LABELS[layout]}
-            aria-keyshortcuts={ariaCombo("workspace.layout")}
-            title={`${LAYOUT_LABELS[layout]} (${comboLabel("workspace.layout")} wechselt)`}
+            aria-keyshortcuts={ariaCombo("app.layout")}
+            title={`${LAYOUT_LABELS[layout]} (${comboLabel("app.layout")} wechselt)`}
             onClick={() => onChange(setLayout(ws, layout))}
             class={`tile-layout-btn${layout === ws.layout ? " active" : ""}`}
           >
@@ -156,24 +156,24 @@ export function TileWorkspace({
          * ohne aktives Medium rendert er null, die Leiste bleibt unverändert. */}
         <MiniPlayer />
         {/* Dieselben Aktionen wie die Tastenkürzel, damit sie auch per Tipp gehen (Tablet, Touch). */}
-        <div class="tile-actions" role="group" aria-label={t("workspace.tile_actions")}>
+        <div class="tile-actions" role="group" aria-label={tApp("app.tile_actions")}>
           <Chip title={`Fokus auf die vorige Kachel (${comboLabel("workspace.tile-1")}–4 wählt direkt)`} data-shortcut="workspace.tile-1" disabled={count < 2} onClick={() => onChange(focusTile(ws, (ws.focus + count - 1) % count))}>
-            {t("workspace.focus_left")}
+            {tApp("app.focus_left")}
           </Chip>
           <Chip title={`Fokus auf die nächste Kachel (${comboLabel("workspace.tile-1")}–4 wählt direkt)`} data-shortcut="workspace.tile-1" disabled={count < 2} onClick={() => onChange(focusTile(ws, (ws.focus + 1) % count))}>
-            {t("workspace.focus_right")}
+            {tApp("app.focus_right")}
           </Chip>
           <Chip title={`Kachel mit der nächsten tauschen (${comboLabel("workspace.tile-swap-1")}–4)`} data-shortcut="workspace.tile-swap-1" disabled={count < 2} onClick={() => onChange(swapWith(ws, (ws.focus + 1) % count))}>
-            {t("workspace.swap")}
+            {tApp("app.swap")}
           </Chip>
-          <Chip title={`Nächstes Layout (${comboLabel("workspace.layout")})`} data-shortcut="workspace.layout" onClick={() => onChange(cycleLayout(ws, 1))}>
-            {t("workspace.layout")}
+          <Chip title={`Nächstes Layout (${comboLabel("app.layout")})`} data-shortcut="app.layout" onClick={() => onChange(cycleLayout(ws, 1))}>
+            {tApp("app.layout")}
           </Chip>
           <Chip title={`Fokussierte Kachel schließen (${comboLabel("workspace.tile-close")})`} data-shortcut="workspace.tile-close" onClick={() => onChange(closeTile(ws, ws.focus))}>
-            {t("workspace.close_x")}
+            {tApp("app.close_x")}
           </Chip>
           {/* EPIC-P51 T51.7: detaillierte Kürzelzeile durch ?-Übersicht ersetzt (aus T43.6 hierher gezogen). */}
-          <span class="tile-keys dim">{t("workspace.keyboard_hint")} {isLayoutFixed(ws) ? "Raster fixiert" : "neue Kachel"}</span>
+          <span class="tile-keys dim">{tApp("app.keyboard_hint")} {isLayoutFixed(ws) ? "Raster fixiert" : "neue Kachel"}</span>
         </div>
       </div>
       <div ref={gridRef} class={`tile-grid ${overflow ? "layout-overflow" : `layout-${ws.layout.replace("+", "p")}`}`} style={overflow ? undefined : template}>
@@ -199,7 +199,7 @@ export function TileWorkspace({
             class="tile-divider col"
             role="separator"
             aria-orientation="vertical"
-            aria-label={t("workspace.resize_tile_width")}
+            aria-label={tApp("app.resize_tile_width")}
             onPointerDown={startDrag("col")}
           />
         )}
@@ -208,7 +208,7 @@ export function TileWorkspace({
             class="tile-divider col second"
             role="separator"
             aria-orientation="vertical"
-            aria-label={t("workspace.resize_tile_width")}
+            aria-label={tApp("app.resize_tile_width")}
             onPointerDown={startDrag("col2")}
           />
         )}
@@ -217,7 +217,7 @@ export function TileWorkspace({
             class={`tile-divider row${ws.layout === "1+2" ? " right-only" : ""}`}
             role="separator"
             aria-orientation="horizontal"
-            aria-label={t("workspace.resize_tile_height")}
+            aria-label={tApp("app.resize_tile_height")}
             onPointerDown={startDrag("row")}
           />
         )}

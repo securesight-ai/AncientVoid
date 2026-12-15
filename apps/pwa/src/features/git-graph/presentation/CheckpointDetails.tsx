@@ -7,6 +7,7 @@ import { Button } from "../../../shared/ui/index.ts";
 import { loadCheckpoint, type CheckpointState } from "../application/entire.ts";
 import type { GitGraphApiPort } from "../application/ports.ts";
 import { formatAt } from "./TrailBand.tsx";
+import { tGitGraph } from "../i18n.ts";
 
 /** EPIC-P91 T91.11: Ansicht eines Checkpoints; das Laden steht in application/entire.ts. */
 export function CheckpointBody({
@@ -26,7 +27,7 @@ export function CheckpointBody({
   return (
     <>
       <div class="trail-sheet-head">
-        <h3>{t("git-graph.checkpoint")}</h3>
+        <h3>{tGitGraph("git-graph.checkpoint")}</h3>
         <button type="button" class="tool-pane-close" aria-label={t("common.close")} title={t("common.close")} onClick={onClose}>
           ×
         </button>
@@ -37,7 +38,7 @@ export function CheckpointBody({
       <p class="trail-entry-commit">
         <code>{commit.shortSha}</code> {commit.subject}
       </p>
-      {state.status === "loading" && <p class="dim">{t("git-graph.checkpoint_loading")}</p>}
+      {state.status === "loading" && <p class="dim">{tGitGraph("git-graph.checkpoint_loading")}</p>}
       {state.status === "unavailable" && (
         <p class="trail-status" data-testid="checkpoint-unavailable" role="status">
           {state.message}
@@ -47,10 +48,10 @@ export function CheckpointBody({
         <>
           {state.checkpoint.branch && (
             <p class="dim">
-              {t("git-graph.checkpoint_branch")} {state.checkpoint.branch}
+              {tGitGraph("git-graph.checkpoint_branch")} {state.checkpoint.branch}
             </p>
           )}
-          {state.checkpoint.sessions.length === 0 && <p class="dim">{t("git-graph.checkpoint_no_sessions")}</p>}
+          {state.checkpoint.sessions.length === 0 && <p class="dim">{tGitGraph("git-graph.checkpoint_no_sessions")}</p>}
           <ul class="trail-sessions">
             {state.checkpoint.sessions.map((s, i) => (
               <li key={`${s.sessionId}${i}`} data-testid="checkpoint-session">
@@ -60,11 +61,11 @@ export function CheckpointBody({
                   <dl class="trail-tokens">
                     {(
                       [
-                        [t("git-graph.tokens_input"), s.tokens.input],
-                        [t("git-graph.tokens_output"), s.tokens.output],
-                        [t("git-graph.tokens_cache_read"), s.tokens.cacheRead],
-                        [t("git-graph.tokens_cache_write"), s.tokens.cacheCreation],
-                        [t("git-graph.tokens_calls"), s.tokens.apiCalls],
+                        [tGitGraph("git-graph.tokens_input"), s.tokens.input],
+                        [tGitGraph("git-graph.tokens_output"), s.tokens.output],
+                        [tGitGraph("git-graph.tokens_cache_read"), s.tokens.cacheRead],
+                        [tGitGraph("git-graph.tokens_cache_write"), s.tokens.cacheCreation],
+                        [tGitGraph("git-graph.tokens_calls"), s.tokens.apiCalls],
                       ] as const
                     ).map(([label, value]) => (
                       <div key={label}>
@@ -74,14 +75,14 @@ export function CheckpointBody({
                     ))}
                   </dl>
                 ) : (
-                  <p class="dim">{t("git-graph.tokens_none")}</p>
+                  <p class="dim">{tGitGraph("git-graph.tokens_none")}</p>
                 )}
               </li>
             ))}
           </ul>
         </>
       )}
-      <h4 class="trail-files-title">{t("git-graph.checkpoint_files")}</h4>
+      <h4 class="trail-files-title">{tGitGraph("git-graph.checkpoint_files")}</h4>
       <ul class="git-graph-files" data-testid="checkpoint-files">
         {commit.files.map((f) => (
           <li key={f.path}>
@@ -96,8 +97,8 @@ export function CheckpointBody({
             )}
           </li>
         ))}
-        {commit.files.length === 0 && <li class="dim">{t("git-graph.no_file_changes")}</li>}
-        {commit.filesTruncated && <li class="dim">{t("git-graph.more_files_capped")}</li>}
+        {commit.files.length === 0 && <li class="dim">{tGitGraph("git-graph.no_file_changes")}</li>}
+        {commit.filesTruncated && <li class="dim">{tGitGraph("git-graph.more_files_capped")}</li>}
       </ul>
     </>
   );

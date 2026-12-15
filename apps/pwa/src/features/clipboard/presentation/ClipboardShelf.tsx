@@ -1,4 +1,3 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
 import { Sheet } from "../../../shared/ui/Sheet.tsx";
@@ -18,6 +17,7 @@ import {
 import { ShelfGlyph } from "./ShelfGlyph.tsx";
 import { ShelfThumb } from "./ShelfThumb.tsx";
 import { ShelfVoiceList } from "./ShelfVoice.tsx";
+import { tClipboard } from "../i18n.ts";
 
 /**
  * ADR-0090: die mehrstufige Zwischenablage. Sechs Stufen sichtbar, jede mit Einfügen,
@@ -173,12 +173,12 @@ export function ClipboardShelf() {
   if (!open) return null;
   // BUG-0305: Die Ablage öffnet auch über dem Neue-Session-Modal in #app.
   return createPortal(
-    <Sheet open onClose={() => setOpen(false)} label={t("clipboard.clipboard_shelf")} testid="clipboard-shelf">
+    <Sheet open onClose={() => setOpen(false)} label={tClipboard("clipboard.clipboard_shelf")} testid="clipboard-shelf">
       <div class="shelf">
         <header class="shelf-head">
-          <h2 class="shelf-title">{t("clipboard.shelf")}</h2>
+          <h2 class="shelf-title">{tClipboard("clipboard.shelf")}</h2>
           <p class="shelf-sub">
-            {entries.length === 0 ? "leer" : `${entries.length} von ${shelf.SHELF_MAX} Stufen`} {t("clipboard.newest_first")}
+            {entries.length === 0 ? "leer" : `${entries.length} von ${shelf.SHELF_MAX} Stufen`} {tClipboard("clipboard.newest_first")}
           </p>
           {entries.length > 0 && (
             <button
@@ -186,7 +186,7 @@ export function ClipboardShelf() {
               class="link-btn shelf-clear"
               data-testid="shelf-clear"
               onClick={clearAll}
-              title={t("clipboard.tap_asks")}
+              title={tClipboard("clipboard.tap_asks")}
             >
               {armed ? "wirklich alles löschen?" : "alle löschen"}
             </button>
@@ -196,8 +196,8 @@ export function ClipboardShelf() {
         {entries.length === 0 && aufnahmen.length === 0 ? (
           <EmptyState
             icon={<ShelfGlyph />}
-            text={t("clipboard.shelf_empty")}
-            action={<Button size="sm" onClick={() => setOpen(false)}>{t("clipboard.close")}</Button>}
+            text={tClipboard("clipboard.shelf_empty")}
+            action={<Button size="sm" onClick={() => setOpen(false)}>{tClipboard("clipboard.close")}</Button>}
           />
         ) : (
           <ul class="shelf-list" data-testid="shelf-list">
@@ -216,18 +216,18 @@ export function ClipboardShelf() {
                 <div class="shelf-meta">
                   <span class="shelf-origin">{shelf.SHELF_ORIGIN_LABEL[entry.origin]}</span>
                   <span class="dim">{ago(entry.at)}</span>
-                  {entry.uses > 0 && <span class="dim">{entry.uses + 1}{t("clipboard.fetched")}</span>}
-                  {entry.cut && <span class="dim">{t("clipboard.truncated")}</span>}
+                  {entry.uses > 0 && <span class="dim">{entry.uses + 1}{tClipboard("clipboard.fetched")}</span>}
+                  {entry.cut && <span class="dim">{tClipboard("clipboard.truncated")}</span>}
                 </div>
                 <div class="shelf-actions">
                   {entry.kind === "bild" ? (
-                    <Button size="sm" data-testid="shelf-attach" onClick={() => void anhaengen(entry)}>{t("clipboard.attach")}</Button>
+                    <Button size="sm" data-testid="shelf-attach" onClick={() => void anhaengen(entry)}>{tClipboard("clipboard.attach")}</Button>
                   ) : (
-                    <Button size="sm" data-testid="shelf-insert" onClick={() => void insert(entry)}>{t("clipboard.paste")}</Button>
+                    <Button size="sm" data-testid="shelf-insert" onClick={() => void insert(entry)}>{tClipboard("clipboard.paste")}</Button>
                   )}
-                  <button type="button" class="link-btn shelf-copy" data-testid="shelf-copy" onClick={() => void (entry.kind === "bild" ? bildZurueck(entry) : copyBack(entry))}>{t("clipboard.to_clipboard")}</button>
+                  <button type="button" class="link-btn shelf-copy" data-testid="shelf-copy" onClick={() => void (entry.kind === "bild" ? bildZurueck(entry) : copyBack(entry))}>{tClipboard("clipboard.to_clipboard")}</button>
                   <span class="shelf-dot" aria-hidden="true">·</span>
-                  <button type="button" class="link-btn shelf-drop" data-testid="shelf-drop" onClick={() => remove(entry)}>{t("clipboard.remove")}</button>
+                  <button type="button" class="link-btn shelf-drop" data-testid="shelf-drop" onClick={() => remove(entry)}>{tClipboard("clipboard.remove")}</button>
                 </div>
                 </div>
               </li>
@@ -244,8 +244,8 @@ export function ClipboardShelf() {
 
         {note && <p class="shelf-note" role="status" data-testid="shelf-note">{note}</p>}
         <div class="shelf-ingest">
-          <span>{t("clipboard.import_other_apps")}</span>
-          <Switch label={t("clipboard.import_other_apps")} checked={an} onChange={(next) => { setAn(next); ingest.setIngestEnabled(next); }} />
+          <span>{tClipboard("clipboard.import_other_apps")}</span>
+          <Switch label={tClipboard("clipboard.import_other_apps")} checked={an} onChange={(next) => { setAn(next); ingest.setIngestEnabled(next); }} />
         </div>
         <p class="shelf-ingest-hinweis">
           {lage === "verweigert"
@@ -253,7 +253,7 @@ export function ClipboardShelf() {
             : "Beim Wiederkommen wird einmal ins System-Clipboard geschaut (Text und Screenshot). Was kopiert wurde, während die App geschlossen war, kann kein Browser nachholen."}
         </p>
         <p class="shelf-privacy">
-          {t("clipboard.device_only")} {shelf.SHELF_LEVELS} {t("clipboard.levels_until")} {shelf.SHELF_MAX}{t("clipboard.images_separate")}
+          {tClipboard("clipboard.device_only")} {shelf.SHELF_LEVELS} {tClipboard("clipboard.levels_until")} {shelf.SHELF_MAX}{tClipboard("clipboard.images_separate")}
         </p>
       </div>
     </Sheet>,

@@ -9,6 +9,7 @@ import {
   saveSelectedSkill,
   saveSelectedWorkflow,
 } from "../application/frame.ts";
+import { tComposer } from "../i18n.ts";
 
 export type SelectedSkill = { kind: "skill" | "agent"; name: string };
 
@@ -57,7 +58,7 @@ export function SkillPicker({
     api
       .skills(project)
       .then((res) => alive && setItems(res.items))
-      .catch((err) => alive && setError(err instanceof Error ? err.message : t("composer.skills_load_failed")));
+      .catch((err) => alive && setError(err instanceof Error ? err.message : tComposer("composer.skills_load_failed")));
     return () => {
       alive = false;
     };
@@ -94,8 +95,8 @@ export function SkillPicker({
 
   if (!supported) {
     return (
-      <div class="skill-chip dim" title={t("composer.not_available")}>
-        {t("composer.skills_unavailable")}
+      <div class="skill-chip dim" title={tComposer("composer.not_available")}>
+        {tComposer("composer.skills_unavailable")}
       </div>
     );
   }
@@ -103,24 +104,24 @@ export function SkillPicker({
   return (
     <div>
       <Button onClick={openOverlay} class="skill-chip">
-        {selection ? `${selection.kind === "agent" ? t("common.kind_agent") : t("common.kind_skill")}: ${selection.name}` : t("newsession.add_skill_agent")}
+        {selection ? `${selection.kind === "agent" ? t("common.kind_agent") : t("common.kind_skill")}: ${selection.name}` : tComposer("composer.add_skill_agent")}
       </Button>
 
       {open && (
-        <Sheet open onClose={() => setOpen(false)} label={t("composer.choose_skill")}>
+        <Sheet open onClose={() => setOpen(false)} label={tComposer("composer.choose_skill")}>
             <div class="row" style="justify-content: space-between; align-items: center">
-              <strong>{t("composer.send_with")}</strong>
+              <strong>{tComposer("composer.send_with")}</strong>
               <Button onClick={() => setOpen(false)}>
                 ✕
               </Button>
             </div>
             {error && <div style="color: var(--err)">{error}</div>}
             {!project && items === null ? (
-              <div class="dim">{t("composer.project_loading")}</div>
+              <div class="dim">{tComposer("composer.project_loading")}</div>
             ) : items === null && !error ? (
               <div class="dim">{t("common.loading_short")}</div>
             ) : items && items.length === 0 ? (
-              <div class="dim">{t("composer.no_skills_found")}</div>
+              <div class="dim">{tComposer("composer.no_skills_found")}</div>
             ) : (
               <div class="skill-list">
                 {items
@@ -142,7 +143,7 @@ export function SkillPicker({
               </div>
             )}
             <Button onClick={clear}>
-              {t("composer.send_without_skill")}
+              {tComposer("composer.send_without_skill")}
             </Button>
         </Sheet>
       )}

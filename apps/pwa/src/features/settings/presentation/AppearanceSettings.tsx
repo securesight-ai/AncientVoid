@@ -1,4 +1,3 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { Theme } from "../domain/appearance-math.ts";
 import {
@@ -13,6 +12,7 @@ import { LanguageSettingRow } from "./LanguageSettings.tsx";
 import { VcsColorSettings } from "./VcsColorSettings.tsx";
 import { SettingRow, SettingsSection, Segmented, Switch } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
+import { tSettings } from "../i18n.ts";
 
 /** Gruppe „Darstellung“: Theme, Zoom, Bewegung. Akzent und Schrift kommen mit T34.5/T34.6 hierher. */
 export function AppearanceSettings() {
@@ -35,10 +35,10 @@ export function AppearanceSettings() {
   useEffect(() => ui.subscribeDepth3d((on) => setDepth3d(on)), []);
 
   return (
-    <SettingsSection title={t("settings.appearance")}>
-      <SettingRow label={t("settings.look")}>
+    <SettingsSection title={tSettings("settings.appearance")}>
+      <SettingRow label={tSettings("settings.look")}>
         <Segmented
-          label={t("settings.look")}
+          label={tSettings("settings.look")}
           value={theme}
           options={[
             { value: "dark", label: "Dunkel" },
@@ -52,15 +52,15 @@ export function AppearanceSettings() {
       </SettingRow>
       <AccentSetting />
       <VcsColorSettings />
-      <SettingRow label={t("settings.ui_zoom")} hint="Strg + Mausrad, Strg + / − , Strg + 0 — 50 % bis 200 %">
+      <SettingRow label={tSettings("settings.ui_zoom")} hint="Strg + Mausrad, Strg + / − , Strg + 0 — 50 % bis 200 %">
         <span class="scale-control">
-          <Button aria-label={t("settings.smaller")} title={t("settings.smaller")} disabled={scale <= ui.SCALE_MIN} onClick={() => ui.setScale(scale - ui.SCALE_STEP)}>
+          <Button aria-label={tSettings("settings.smaller")} title={tSettings("settings.smaller")} disabled={scale <= ui.SCALE_MIN} onClick={() => ui.setScale(scale - ui.SCALE_STEP)}>
             −
           </Button>
           <span class="scale-value mono" aria-live="polite">
             {Math.round(scale * 100)} %
           </span>
-          <Button aria-label={t("settings.larger")} title={t("settings.larger")} disabled={scale >= ui.SCALE_MAX} onClick={() => ui.setScale(scale + ui.SCALE_STEP)}>
+          <Button aria-label={tSettings("settings.larger")} title={tSettings("settings.larger")} disabled={scale >= ui.SCALE_MAX} onClick={() => ui.setScale(scale + ui.SCALE_STEP)}>
             +
           </Button>
           <Button disabled={scale === 1} onClick={() => ui.setScale(1)}>
@@ -68,9 +68,9 @@ export function AppearanceSettings() {
           </Button>
         </span>
       </SettingRow>
-      <SettingRow label={t("settings.motion")} hint="Atmen, Schimmer, Ruf und Übergänge; „Bewegung reduzieren“ des Systems schaltet sie immer ab">
+      <SettingRow label={tSettings("settings.motion")} hint="Atmen, Schimmer, Ruf und Übergänge; „Bewegung reduzieren“ des Systems schaltet sie immer ab">
         <Switch
-          label={t("settings.motion")}
+          label={tSettings("settings.motion")}
           checked={motion}
           onChange={(next) => {
             ui.applyCtxMotion(next);
@@ -79,9 +79,9 @@ export function AppearanceSettings() {
         />
       </SettingRow>
       {/* EPIC-P86 T86.1: Tiefenebene — Fenster/Blätter fliegen beim Öffnen ein Stück heran. */}
-      <SettingRow label={t("settings.depth3d")} hint="Fenster und Blätter fliegen beim Öffnen ein Stück heran; „Bewegung reduzieren“ des Systems schaltet es immer ab">
+      <SettingRow label={tSettings("settings.depth3d")} hint="Fenster und Blätter fliegen beim Öffnen ein Stück heran; „Bewegung reduzieren“ des Systems schaltet es immer ab">
         <Switch
-          label={t("settings.depth3d")}
+          label={tSettings("settings.depth3d")}
           checked={depth3d}
           onChange={(next) => {
             ui.applyDepth3d(next);
@@ -90,9 +90,9 @@ export function AppearanceSettings() {
         />
       </SettingRow>
       {/* EPIC-P51 T51.8: Klick-Hinweise auf vorhandene Kürzel — Standard an (Lernphase). */}
-      <SettingRow label={t("settings.shortcut_hints")} hint="Klick auf eine Aktion mit Kürzel zeigt kurz die Kombination unten an">
+      <SettingRow label={tSettings("settings.shortcut_hints")} hint="Klick auf eine Aktion mit Kürzel zeigt kurz die Kombination unten an">
         <Switch
-          label={t("settings.shortcut_hints")}
+          label={tSettings("settings.shortcut_hints")}
           checked={hints}
           onChange={(next) => {
             ui.applyShortcutHints(next);

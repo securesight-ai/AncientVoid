@@ -1,9 +1,9 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { DiagnosticsResult, FileMeta, ProjectTrust } from "@ancientvoid/contracts";
 import type { FilesApi } from "../application/ports.ts";
 import { basket } from "../application/basket.ts";
 import { Button, Chip } from "../../../shared/ui/index.ts";
+import { tFiles } from "../i18n.ts";
 
 const STATE_LABEL: Record<DiagnosticsResult["state"], string> = {
   ok: "Keine Fehler gefunden",
@@ -53,8 +53,8 @@ export function DiagnosticsPanel({ api, target, meta, result, onResult, onJump, 
       <div class="diag-head">
         <Button onClick={run} disabled={busy} data-testid="diag-run">{busy ? "prüft …" : "Prüfen"}</Button>
         {trust && (
-          <label class="dim" title={t("files.tsc_project")}>
-            <input type="checkbox" checked={trust.trusted} onChange={(e) => void setTrusted((e.target as HTMLInputElement).checked)} data-testid="diag-trust" /> {t("files.approve_project")}
+          <label class="dim" title={tFiles("files.tsc_project")}>
+            <input type="checkbox" checked={trust.trusted} onChange={(e) => void setTrusted((e.target as HTMLInputElement).checked)} data-testid="diag-trust" /> {tFiles("files.approve_project")}
           </label>
         )}
       </div>
@@ -66,9 +66,9 @@ export function DiagnosticsPanel({ api, target, meta, result, onResult, onJump, 
             {result.provider && <span class="dim"> · {result.provider}{result.scope === "syntax" ? " (nur Syntax)" : result.scope === "types" ? " (Typen)" : ""}</span>}
           </div>
           {result.detail && <div class="dim">{result.detail}</div>}
-          {stale && <div class="files-stale" role="alert">{t("files.file_changed_check")}</div>}
-          {result.otherFiles > 0 && <div class="dim">{result.otherFiles} {t("files.more_messages")}</div>}
-          {result.truncated && <div class="dim">{t("files.list_truncated")}</div>}
+          {stale && <div class="files-stale" role="alert">{tFiles("files.file_changed_check")}</div>}
+          {result.otherFiles > 0 && <div class="dim">{result.otherFiles} {tFiles("files.more_messages")}</div>}
+          {result.truncated && <div class="dim">{tFiles("files.list_truncated")}</div>}
           <ul class="diag-list">
             {result.diagnostics.map((d, k) => (
               <li key={k} class={`diag-${d.severity}`}>
@@ -83,7 +83,7 @@ export function DiagnosticsPanel({ api, target, meta, result, onResult, onJump, 
                     onFeedbackAdded?.();
                   }}
                 >
-                  {t("files.to_feedback")}
+                  {tFiles("files.to_feedback")}
                 </Chip>
               </li>
             ))}

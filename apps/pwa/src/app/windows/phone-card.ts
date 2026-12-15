@@ -1,4 +1,3 @@
-import { t } from "../../shared/i18n/index.ts";
 import type { TabIconName } from "../TabIcon.tsx";
 import { parseAppHash, type ListPage } from "../route.ts";
 import type { HubStatus } from "../shell/hub-status.ts";
@@ -6,6 +5,7 @@ import { TITLES } from "../shell/ToolPane.tsx";
 import { projectName } from "../project-name.ts";
 import { statusLabel } from "../status.ts";
 import { subjectOf } from "./phone-windows.ts";
+import { tApp } from "../i18n.ts";
 
 /** Kartenmodell der Fensterübersicht am Handy (aus PhoneWindows.tsx, T112.121). */
 const PAGE_ICON: Partial<Record<ListPage, TabIconName>> = {
@@ -43,9 +43,9 @@ export function describe(hash: string, hub: Pick<HubStatus, "sessions" | "questi
     const call = s ? s.status === "waiting_approval" || hub.questionSessions.includes(s.id) : false;
     return {
       icon: route.tab === "graph" ? "graph" : route.tab === "datei" ? "datei" : "chat",
-      kind: t("windows.kind_session"),
+      kind: tApp("windows.kind_session"),
       title: s ? s.title ?? projectName(s.project) : route.sessionId.slice(0, 8),
-      state: call ? t("windows.your_turn") : s ? statusLabel(s.status) : null,
+      state: call ? tApp("windows.your_turn") : s ? statusLabel(s.status) : null,
       call,
       line: s?.lastActivity?.text ?? null,
     };
@@ -54,12 +54,12 @@ export function describe(hash: string, hub: Pick<HubStatus, "sessions" | "questi
     const swarm = subjectOf(hash).startsWith("swarm:");
     return {
       icon: PAGE_ICON[route.page] ?? "uebersicht",
-      kind: swarm ? t("windows.kind_swarm") : t("windows.kind_page"),
-      title: route.page === "dashboard" ? t("dock.start") : TITLES[route.page] ?? route.page,
+      kind: swarm ? tApp("windows.kind_swarm") : tApp("windows.kind_page"),
+      title: route.page === "dashboard" ? tApp("dock.start") : TITLES[route.page] ?? route.page,
       state: null,
       call: false,
       line: null,
     };
   }
-  return { icon: "datei", kind: t("windows.kind_page"), title: hash.slice(2) || t("dock.start"), state: null, call: false, line: null };
+  return { icon: "datei", kind: tApp("windows.kind_page"), title: hash.slice(2) || tApp("dock.start"), state: null, call: false, line: null };
 }

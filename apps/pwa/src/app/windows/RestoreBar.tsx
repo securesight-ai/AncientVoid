@@ -6,6 +6,7 @@ import { targetKey, tileWindowTarget, windowFor } from "./protocol.ts";
 import { TITLES } from "../shell/ToolPane.tsx";
 import { useOpenWindows } from "./windows.ts";
 import { Button } from "../../shared/ui/index.ts";
+import { tApp } from "../i18n.ts";
 
 /** Wie lange nach dem Start des Hauptfensters offene Fenster Zeit haben, sich auf `ping` zu melden. */
 const SETTLE_MS = 3500;
@@ -42,11 +43,11 @@ export function RestoreBar({
   return (
     <div class="restore-bar" role="status">
       <span>
-        {missing.length} {t("common.windows")} {missing.length === 1 ? "ist" : "sind"} {t("windows.no_longer_open")}
+        {missing.length} {t("common.windows")} {missing.length === 1 ? "ist" : "sind"} {tApp("windows.no_longer_open")}
       </span>
       {missing.map((ref) => (
         <Button key={targetKey(tileWindowTarget(ref)!)} onClick={() => onOpen(ref)}>
-          ⧉ {label(ref)} {t("windows.open")}
+          ⧉ {label(ref)} {tApp("windows.open")}
         </Button>
       ))}
       <button type="button" class="link-btn" onClick={() => onDiscard(missing)}>

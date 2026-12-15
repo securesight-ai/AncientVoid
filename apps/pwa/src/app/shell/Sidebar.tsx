@@ -6,6 +6,7 @@ import { openCommandBar } from "../../features/commands/index.ts";
 import { openLayer } from "../layers.ts";
 import { loadSidebar, saveSidebar, SIDEBAR_ENTRIES, SIDEBAR_KEY, subscribeSidebar } from "./sidebar.ts";
 import { DEPTH3D_KEY, depth3dAllowed, subscribeDepth3d, toggleDepth3d } from "../depth3d.ts";
+import { tApp } from "../i18n.ts";
 
 export function Sidebar({ active, onNavigate }: { active: ListPage | null; onNavigate: (page: ListPage) => void }) {
   const [prefs, setPrefs] = useState(loadSidebar);
@@ -38,7 +39,7 @@ export function Sidebar({ active, onNavigate }: { active: ListPage | null; onNav
     e.preventDefault();
     buttons[(at + (e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : buttons.length - 1)) % buttons.length]?.focus();
   }}>
-    <button type="button" class="dock-item" aria-label={prefs.minimized ? t("shell.sidebar_expand") : t("shell.sidebar_minimize")} aria-expanded={!prefs.minimized} onClick={() => saveSidebar({ ...prefs, minimized: !prefs.minimized })}>☰</button>
+    <button type="button" class="dock-item" aria-label={prefs.minimized ? tApp("shell.sidebar_expand") : tApp("shell.sidebar_minimize")} aria-expanded={!prefs.minimized} onClick={() => saveSidebar({ ...prefs, minimized: !prefs.minimized })}>☰</button>
     <div class="sidebar-entries" hidden={prefs.minimized}>
       {prefs.order.filter((id) => !prefs.hidden.includes(id)).map((id) => {
         const entry = SIDEBAR_ENTRIES.find((e) => e.id === id)!;
@@ -56,6 +57,6 @@ export function Sidebar({ active, onNavigate }: { active: ListPage | null; onNav
       })}
     </div>
     {/* Recovery stays outside the configurable entries, even if every entry is hidden. */}
-    <button type="button" class="dock-item" aria-label={t("shell.sidebar_configure")} title={t("shell.sidebar_configure")} onClick={() => onNavigate("settings")}><TabIcon name="einstellungen" /></button>
+    <button type="button" class="dock-item" aria-label={tApp("shell.sidebar_configure")} title={tApp("shell.sidebar_configure")} onClick={() => onNavigate("settings")}><TabIcon name="einstellungen" /></button>
   </nav>;
 }

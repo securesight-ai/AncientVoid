@@ -1,6 +1,5 @@
 import {
   fmtDateTime,
-  t,
 } from "../session-deps.ts";
 import { Fragment } from "preact";
 
@@ -8,6 +7,7 @@ import { Chip } from "../../../shared/ui/index.ts";
 import { estimateText, formatMinutes } from "./run-progress-text.ts";
 import { StatusLine } from "./StatusLine.tsx";
 import { useViewModel } from "./use-view-model.ts";
+import { tSession } from "../i18n.ts";
 
 export function SessionRunStrip() {
   const {
@@ -18,17 +18,17 @@ export function SessionRunStrip() {
     <>
       {fromCache && cached && (
         <div class="badge-stale offline-note">
-          {t("session.saved_state_from")} {fmtDateTime(cached.at)}
+          {tSession("session.saved_state_from")} {fmtDateTime(cached.at)}
           {online ? " — verbinde…" : " — offline"}
         </div>
       )}
       {firstNew && (
         <Chip onClick={() => jumpTo("seit-letztem-besuch")} class="new-jump">
-          ↓ {newCount} {t("session.new_since_last_visit")}
+          ↓ {newCount} {tSession("session.new_since_last_visit")}
         </Chip>
       )}
       {!online && (
-        <div class="badge-stale offline-note">{t("composer.offline_draft_kept")}</div>
+        <div class="badge-stale offline-note">{tSession("session.offline_draft_kept")}</div>
       )}
       <div class="run-strip" data-open={runOpen ? "true" : "false"}>
         {(summary.length > 0 || progress !== null || !line.empty) && (
@@ -37,7 +37,7 @@ export function SessionRunStrip() {
             class="run-summary"
             aria-expanded={runOpen}
             aria-controls={progress ? "run-details" : undefined}
-            title={t("session.run_details_hint")}
+            title={tSession("session.run_details_hint")}
             onClick={() => setRunOpen((v: boolean) => !v)}
           >
             {progress?.percent != null && (
@@ -63,7 +63,7 @@ export function SessionRunStrip() {
                 <button
                   type="button"
                   class="run-progress"
-                  title={t("session.todo_list_hint")}
+                  title={tSession("session.todo_list_hint")}
                   aria-expanded={runOpen}
                   onClick={() => setRunOpen((v: boolean) => !v)}
                 >
@@ -72,9 +72,9 @@ export function SessionRunStrip() {
                   </div>
                   <span>
                     {runOpen ? "▾" : "▸"} {progress.done}/{progress.total}{" "}
-                    {t("composer.tasks")} {progress.percent} %
+                    {tSession("session.tasks")} {progress.percent} %
                     {progress.etaMs !== null
-                      ? t("session.eta_suffix", { eta: formatMinutes(progress.etaMs) })
+                      ? tSession("session.eta_suffix", { eta: formatMinutes(progress.etaMs) })
                       : ""}
                   </span>
                 </button>
@@ -101,18 +101,18 @@ export function SessionRunStrip() {
               </div>
             ) : (
               <div class="run-progress dim">
-                {t("session.running_since")} {formatMinutes(progress.elapsedMs)}
+                {tSession("session.running_since")} {formatMinutes(progress.elapsedMs)}
                 {estimate?.sessionMedianMs != null
-                  ? t("session.turn_median", {
+                  ? tSession("session.turn_median", {
                       med: formatMinutes(estimate.sessionMedianMs),
                       count: estimate.sessionTurns ?? 0,
                     })
                   : progress.medianTurnMs !== null
-                    ? t("session.turn_median", {
+                    ? tSession("session.turn_median", {
                         med: formatMinutes(progress.medianTurnMs),
                         count: progress.turnCount,
                       })
-                    : t("session.no_plan_suffix")}
+                    : tSession("session.no_plan_suffix")}
                 {estimateText(estimate, progress.elapsedMs)
                   ? ` · ${estimateText(estimate, progress.elapsedMs)}`
                   : ""}

@@ -1,4 +1,4 @@
-import { t } from "../../../shared/i18n/index.ts";
+import { tMedia, tMediaDynamic, type MediaI18nPattern } from "../i18n.ts";
 
 /**
  * EPIC-P104 (ADR-0147): die Tab-Leiste des Medien-Hubs — eine Leiste, ein
@@ -8,10 +8,10 @@ import { t } from "../../../shared/i18n/index.ts";
  */
 export function MediaTabBar({ tabs, active, onSelect }: { tabs: { id: string; labelKey: string }[]; active: string; onSelect: (id: string) => void }) {
   return (
-    <nav class="media-tabbar" role="tablist" aria-label={t("media.hub_area")}>
+    <nav class="media-tabbar" role="tablist" aria-label={tMedia("media.hub_area")}>
       {tabs.map((tab) => (
         <button key={tab.id} type="button" role="tab" class={`media-tab${tab.id === active ? " active" : ""}`} aria-selected={tab.id === active} onClick={() => onSelect(tab.id)}>
-          {t(tab.labelKey)}
+          {tMediaDynamic(tab.labelKey as MediaI18nPattern)}
         </button>
       ))}
     </nav>

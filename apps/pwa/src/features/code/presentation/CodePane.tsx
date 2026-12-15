@@ -7,6 +7,7 @@ import { ActionsPanel } from "./ActionsPanel.tsx";
 import { FileView } from "./FileView.tsx";
 import { IdentityLine } from "./IdentityLine.tsx";
 import { deviceSession } from "../../../shared/session/device.ts";
+import { tCode } from "../i18n.ts";
 
 /**
  * T7.6: code in the session's worktree — local search (text or symbol),
@@ -130,7 +131,7 @@ export function CodePane({
           type="search"
           value={query}
           placeholder={mode === "symbol" ? "Funktion, Klasse …" : "Text im Code…"}
-          aria-label={t("code.search_code")}
+          aria-label={tCode("code.search_code")}
           onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
           onFocus={() => shell.touchField("code_query")}
         />
@@ -140,10 +141,10 @@ export function CodePane({
       </form>
       <div class="filter-bar">
         <button type="button" class={`chip ${mode === "symbol" ? "active" : ""}`} onClick={() => setMode("symbol")}>
-          {t("code.symbol")}
+          {tCode("code.symbol")}
         </button>
         <button type="button" class={`chip ${mode === "text" ? "active" : ""}`} onClick={() => setMode("text")}>
-          {t("code.text")}
+          {tCode("code.text")}
         </button>
       </div>
       {error && <div class="reply-error">{error}</div>}
@@ -151,7 +152,7 @@ export function CodePane({
         <div class="code-results">
           <IdentityLine identity={result.identity} />
           {result.matches.length === 0 ? (
-            <div class="ui-empty">{t("code.no_hits")}</div>
+            <div class="ui-empty">{tCode("code.no_hits")}</div>
           ) : (
             result.matches.map((m) => (
               <button
@@ -162,7 +163,7 @@ export function CodePane({
               >
                 <span class="code-hit-where">
                   {m.path}:{m.line}
-                  {m.kind === "definition" && <span class="code-hit-def">{t("code.definition")}</span>}
+                  {m.kind === "definition" && <span class="code-hit-def">{tCode("code.definition")}</span>}
                 </span>
                 <code>{m.text.trim()}</code>
               </button>
@@ -170,7 +171,7 @@ export function CodePane({
           )}
           {result.truncated && (
             <div class="dim">
-              {t("code.more_than")} {result.matches.length} {t("code.hits_refine")}
+              {tCode("code.more_than")} {result.matches.length} {tCode("code.hits_refine")}
             </div>
           )}
           <div class="dim code-engine">

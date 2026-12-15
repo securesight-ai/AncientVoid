@@ -2,44 +2,44 @@ import { useEffect, useState } from "preact/hooks";
 import { evaluationTable } from "@ancientvoid/contracts";
 import type { EvalLaunchList, EvalSeriesList, EvalSeriesSummary } from "@ancientvoid/contracts";
 import { Button, Card, EmptyState, Select } from "../../../shared/ui/index.ts";
-import { t } from "../../../shared/i18n/index.ts";
 import { evaluationApi, evaluationSessionHash } from "../application/frame.ts";
+import { tEvaluation, tEvaluationDynamic } from "../i18n.ts";
 
 type Comparison = NonNullable<EvalSeriesSummary["comparison"]>;
 
 function ComparisonResults({ comparison }: { comparison: Comparison }) {
   return (
-    <section aria-label={t("evaluation.comparison")}>
-      <h3>{t("evaluation.comparison")}</h3>
-      <p>{t(`evaluation.kind.${comparison.kind}`)} · <code>{comparison.source}</code></p>
+    <section aria-label={tEvaluation("evaluation.comparison")}>
+      <h3>{tEvaluation("evaluation.comparison")}</h3>
+      <p>{tEvaluationDynamic(`evaluation.kind.${comparison.kind}`)} · <code>{comparison.source}</code></p>
       <p>
-        {t("evaluation.reference")} <code title={comparison.reference}>{comparison.reference.slice(0, 12)}</code>
+        {tEvaluation("evaluation.reference")} <code title={comparison.reference}>{comparison.reference.slice(0, 12)}</code>
         {" · "}
-        {t("evaluation.candidate")} <code title={comparison.candidate}>{comparison.candidate.slice(0, 12)}</code>
+        {tEvaluation("evaluation.candidate")} <code title={comparison.candidate}>{comparison.candidate.slice(0, 12)}</code>
       </p>
-      <p class="dim">{t("evaluation.minimumEffect", { percent: Math.round(comparison.minimumEffect * 1_000) / 10 })}</p>
+      <p class="dim">{tEvaluation("evaluation.minimumEffect", { percent: Math.round(comparison.minimumEffect * 1_000) / 10 })}</p>
       {comparison.tasks.map((task) => (
         <details key={task.task} open={task.status === "regressed" || task.status === "insufficient"}>
           <summary>
-            {task.task} · {t(`evaluation.status.${task.status}`)} · {t("evaluation.pairs", { n: task.pairs })}
+            {task.task} · {tEvaluationDynamic(`evaluation.status.${task.status}`)} · {tEvaluation("evaluation.pairs", { n: task.pairs })}
           </summary>
-          <p>{task.reason === "measured" ? t(`evaluation.next.${task.status}`) : t(`evaluation.reason.${task.reason}`)}</p>
+          <p>{task.reason === "measured" ? tEvaluationDynamic(`evaluation.next.${task.status}`) : tEvaluationDynamic(`evaluation.reason.${task.reason}`)}</p>
           {task.checks.length > 0 && (
             <div class="stat-scroll">
               <table>
                 <thead><tr>
-                  <th scope="col">{t("evaluation.check")}</th>
-                  <th scope="col">{t("evaluation.reference")}</th>
-                  <th scope="col">{t("evaluation.candidate")}</th>
-                  <th scope="col">{t("evaluation.evidence")}</th>
+                  <th scope="col">{tEvaluation("evaluation.check")}</th>
+                  <th scope="col">{tEvaluation("evaluation.reference")}</th>
+                  <th scope="col">{tEvaluation("evaluation.candidate")}</th>
+                  <th scope="col">{tEvaluation("evaluation.evidence")}</th>
                 </tr></thead>
                 <tbody>{task.checks.map((check) => (
                   <tr key={check.id}>
-                    <th scope="row">{t(`evaluation.check.${check.id}`)}</th>
+                    <th scope="row">{tEvaluationDynamic(`evaluation.check.${check.id}`)}</th>
                     <td>{check.reference}/{task.pairs}</td>
                     <td>{check.candidate}/{task.pairs}</td>
                     <td>{check.evidence.map((id, index) => (
-                      <div key={id}><a href={evaluationSessionHash(id)}>{t("evaluation.runEvidence", { n: index + 1 })}</a></div>
+                      <div key={id}><a href={evaluationSessionHash(id)}>{tEvaluation("evaluation.runEvidence", { n: index + 1 })}</a></div>
                     ))}</td>
                   </tr>
                 ))}</tbody>
@@ -48,19 +48,19 @@ function ComparisonResults({ comparison }: { comparison: Comparison }) {
           )}
           {task.effort && task.effort.length > 0 && (
             <details>
-              <summary>{t("evaluation.effort")}</summary>
+              <summary>{tEvaluation("evaluation.effort")}</summary>
               <div class="stat-scroll">
                 <table>
                   <thead><tr>
-                    <th scope="col">{t("evaluation.effort")}</th>
-                    <th scope="col">{t("evaluation.reference")}</th>
-                    <th scope="col">{t("evaluation.candidate")}</th>
-                    <th scope="col">{t("evaluation.pairedDifference")}</th>
+                    <th scope="col">{tEvaluation("evaluation.effort")}</th>
+                    <th scope="col">{tEvaluation("evaluation.reference")}</th>
+                    <th scope="col">{tEvaluation("evaluation.candidate")}</th>
+                    <th scope="col">{tEvaluation("evaluation.pairedDifference")}</th>
                   </tr></thead>
                   <tbody>{task.effort.map(({ id, reference, candidate, pairedDifference }) => {
                     const format = (value: number) => Number(value.toFixed(id === "costUsd" ? 5 : 1));
                     return <tr key={id}>
-                      <th scope="row">{t(`evaluation.effort.${id}`)}</th>
+                      <th scope="row">{tEvaluationDynamic(`evaluation.effort.${id}`)}</th>
                       <td>{format(reference.median)}</td>
                       <td>{format(candidate.median)}</td>
                       <td>{format(pairedDifference.median)} ({format(pairedDifference.min)}…{format(pairedDifference.max)})</td>
@@ -141,8 +141,8 @@ export function EvaluationPage() {
     return () => { current = false; };
   }, [api, series, repo, seriesRuns]);
 
-  if (listError) return <EmptyState text={t("evaluation.error")} />;
-  if (list === null) return <p role="status">{t("evaluation.loading")}</p>;
+  if (listError) return <EmptyState text={tEvaluation("evaluation.error")} />;
+  if (list === null) return <p role="status">{tEvaluation("evaluation.loading")}</p>;
   const repos = [...new Set([
     ...Object.keys(projectNames),
     ...list.series.flatMap((entry) => entry.repo ? [entry.repo] : []),
@@ -168,10 +168,10 @@ export function EvaluationPage() {
   };
   const table = summary ? evaluationTable(summary) : null;
   return (
-    <Card aria-label={t("evaluation.title")}>
+    <Card aria-label={tEvaluation("evaluation.title")}>
       {repos.length > 0 && (
-        <Select label={t("evaluation.repo")} value={repo} options={[
-          { value: "", label: t("evaluation.legacy") },
+        <Select label={tEvaluation("evaluation.repo")} value={repo} options={[
+          { value: "", label: tEvaluation("evaluation.legacy") },
           ...repos.map((path) => ({ value: path, label: projectNames[path] ? `${projectNames[path]} · ${path}` : path })),
         ]} onChange={(value) => {
           if (value === repo) return;
@@ -182,37 +182,37 @@ export function EvaluationPage() {
           setSummaryError(false);
         }} />
       )}
-      {projectsError && <p role="status">{t("evaluation.projectsError")}</p>}
-      {workerError && <p role="status">{t("evaluation.launchListError")}</p>}
+      {projectsError && <p role="status">{tEvaluation("evaluation.projectsError")}</p>}
+      {workerError && <p role="status">{tEvaluation("evaluation.launchListError")}</p>}
       {preset && (
         <div class="form-grid">
-          <Select label={t("evaluation.preset")} value={preset}
+          <Select label={tEvaluation("evaluation.preset")} value={preset}
             options={presets.map(({ id, label }) => ({ value: id, label }))} onChange={setDraft} disabled={starting || isRunning} />
-          <Button onClick={() => void launch()} disabled={starting || isRunning}>{t("evaluation.start")}</Button>
-          {launchError && <p role="alert">{t("evaluation.startError")}</p>}
+          <Button onClick={() => void launch()} disabled={starting || isRunning}>{tEvaluation("evaluation.start")}</Button>
+          {launchError && <p role="alert">{tEvaluation("evaluation.startError")}</p>}
         </div>
       )}
       {repoRuns.slice(0, 4).map((run) => (
         <section key={run.series}>
-          <p role="status">{run.series} · {t(`evaluation.launch.${run.state}`)}</p>
+          <p role="status">{run.series} · {tEvaluationDynamic(`evaluation.launch.${run.state}`)}</p>
           {!!run.interruptions?.length && (
             <details>
-              <summary>{t("evaluation.interruptions")}</summary>
+              <summary>{tEvaluation("evaluation.interruptions")}</summary>
               <ul>{run.interruptions.map(({ key, cause }, index) => (
-                <li key={`${key}/${index}`}>{key} · {t(`evaluation.interruption.${cause}`)}</li>
+                <li key={`${key}/${index}`}>{key} · {tEvaluationDynamic(`evaluation.interruption.${cause}`)}</li>
               ))}</ul>
             </details>
           )}
         </section>
       ))}
       {series ? (
-        <Select label={t("evaluation.series")} value={series}
-          options={seriesInRepo.map((entry) => ({ value: entry.series, label: `${entry.series} · ${t("evaluation.runs", { n: entry.runs })}` }))}
+        <Select label={tEvaluation("evaluation.series")} value={series}
+          options={seriesInRepo.map((entry) => ({ value: entry.series, label: `${entry.series} · ${tEvaluation("evaluation.runs", { n: entry.runs })}` }))}
           onChange={(value) => { if (value !== series) { setSelectedSeries(value); setSummary(null); setSummaryError(false); } }} />
-      ) : <EmptyState text={t(repo ? "evaluation.repoEmpty" : "evaluation.empty")} />}
-      {summaryError && <p role="alert">{t("evaluation.error")}</p>}
-      {series && !summary && !summaryError && <p role="status">{t("evaluation.loading")}</p>}
-      {summary && !summary.consistent && <p role="alert">{t("evaluation.inconsistent")}</p>}
+      ) : <EmptyState text={tEvaluation(repo ? "evaluation.repoEmpty" : "evaluation.empty")} />}
+      {summaryError && <p role="alert">{tEvaluation("evaluation.error")}</p>}
+      {series && !summary && !summaryError && <p role="status">{tEvaluation("evaluation.loading")}</p>}
+      {summary && !summary.consistent && <p role="alert">{tEvaluation("evaluation.inconsistent")}</p>}
       {summary?.comparison && <ComparisonResults comparison={summary.comparison} />}
       {table && (
         <div class="stat-scroll">

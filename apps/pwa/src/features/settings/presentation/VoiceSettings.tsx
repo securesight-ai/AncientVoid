@@ -7,6 +7,7 @@ import type { TtsSettingsView } from "@ancientvoid/contracts";
 import { settingsTts } from "../application/frame.ts";
 import type { TtsStatus } from "../application/ports.ts";
 import { Button } from "../../../shared/ui/index.ts";
+import { tSettings } from "../i18n.ts";
 
 /**
  * ADR-0095 (Nachtrag): die Quelle der Spracheingabe — lokal am Hub oder über den
@@ -39,9 +40,9 @@ export function VoiceSettings() {
 
   return (
     <>
-      <SettingsSection title={t("settings.voice_input")} testid="settings-voice">
+      <SettingsSection title={tSettings("settings.voice_input")} testid="settings-voice">
         <SettingRow label={t("composer.source")} hint="auch: Mikro-Knopf halten">
-          <span class="segmented" role="group" aria-label={t("settings.voice_source")}>
+          <span class="segmented" role="group" aria-label={tSettings("settings.voice_source")}>
             {OPTIONEN.map((o) => (
               <button
                 key={o.wert}
@@ -121,10 +122,10 @@ function TtsSettingsSection() {
       setLanguage(res.tts.language);
       setSpeed(String(res.tts.speed));
       setTimeoutMs(String(res.tts.timeoutMs));
-      setMessage({ ok: true, text: t("tts.saved") });
+      setMessage({ ok: true, text: tSettings("tts.saved") });
       setStatus(await settingsTts().refreshTtsStatus());
     } catch (err) {
-      setMessage({ ok: false, text: err instanceof Error ? err.message : t("tts.save_failed") });
+      setMessage({ ok: false, text: err instanceof Error ? err.message : tSettings("tts.save_failed") });
     } finally {
       setBusy(false);
     }
@@ -134,9 +135,9 @@ function TtsSettingsSection() {
     setProbiert(true);
     setMessage(null);
     try {
-      const handle = await settingsTts().ttsPlayer.speak(t("tts.probe_text"));
+      const handle = await settingsTts().ttsPlayer.speak(tSettings("tts.probe_text"));
       await handle.ended;
-      setMessage({ ok: true, text: t("tts.probe_done") });
+      setMessage({ ok: true, text: tSettings("tts.probe_done") });
     } catch (err) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : t("tts.error") });
       setStatus(await settingsTts().refreshTtsStatus());
@@ -148,22 +149,22 @@ function TtsSettingsSection() {
   const verfuegbarkeit = status === null
     ? "…"
     : status.available
-      ? `${t("tts.status_ok")}${status.engine ? ` · ${status.engine}` : ""}`
-      : `${t(status.checkedMsAgo === undefined ? "tts.reason_unconfigured" : "tts.reason_unreachable")}${status.checkedMsAgo === undefined ? "" : ` · ${t(settingsTts().checkedAgo(status.checkedMsAgo).key, { n: settingsTts().checkedAgo(status.checkedMsAgo).n })}`}`;
+      ? `${tSettings("tts.status_ok")}${status.engine ? ` · ${status.engine}` : ""}`
+      : `${t(status.checkedMsAgo === undefined ? "tts.reason_unconfigured" : "tts.reason_unreachable")}${status.checkedMsAgo === undefined ? "" : ` · ${tSettings(settingsTts().checkedAgo(status.checkedMsAgo).key, { n: settingsTts().checkedAgo(status.checkedMsAgo).n })}`}`;
 
   return (
-    <SettingsSection title={t("settings.tts")} testid="settings-tts">
-      <div class="dim settings-intro">{t("tts.hint")}</div>
+    <SettingsSection title={tSettings("settings.tts")} testid="settings-tts">
+      <div class="dim settings-intro">{tSettings("tts.hint")}</div>
       <label>
-        {t("tts.url")}
-        <input value={url} onInput={(e) => setUrl((e.target as HTMLInputElement).value)} placeholder={t("tts.url_ph")} autocapitalize="off" autocorrect="off" spellcheck={false} data-testid="tts-url-input" />
+        {tSettings("tts.url")}
+        <input value={url} onInput={(e) => setUrl((e.target as HTMLInputElement).value)} placeholder={tSettings("tts.url_ph")} autocapitalize="off" autocorrect="off" spellcheck={false} data-testid="tts-url-input" />
       </label>
       <label>
-        {t("tts.engine")}
-        <input value={engine} onInput={(e) => setEngine((e.target as HTMLInputElement).value)} placeholder={t("tts.engine_ph")} autocapitalize="off" autocorrect="off" spellcheck={false} />
+        {tSettings("tts.engine")}
+        <input value={engine} onInput={(e) => setEngine((e.target as HTMLInputElement).value)} placeholder={tSettings("tts.engine_ph")} autocapitalize="off" autocorrect="off" spellcheck={false} />
       </label>
-      <SettingRow label={t("tts.language")}>
-        <span class="segmented" role="group" aria-label={t("tts.language")}>
+      <SettingRow label={tSettings("tts.language")}>
+        <span class="segmented" role="group" aria-label={tSettings("tts.language")}>
           {(["de", "en"] as const).map((code) => (
             <button key={code} type="button" data-testid={`tts-lang-${code}`} class={code === language ? "active" : ""} aria-pressed={code === language} onClick={() => setLanguage(code)}>
               {languageEntry(code).label}
@@ -172,11 +173,11 @@ function TtsSettingsSection() {
         </span>
       </SettingRow>
       <label>
-        {t("tts.speed")}
+        {tSettings("tts.speed")}
         <input type="number" min="0.5" max="2" step="0.05" value={speed} onInput={(e) => setSpeed((e.target as HTMLInputElement).value)} data-testid="tts-speed-input" />
       </label>
       <label>
-        {t("tts.timeout")}
+        {tSettings("tts.timeout")}
         <input type="number" min="1000" max="600000" step="500" value={timeoutMs} onInput={(e) => setTimeoutMs((e.target as HTMLInputElement).value)} />
       </label>
       <div class="dim" data-testid="tts-availability">{verfuegbarkeit}</div>
@@ -185,7 +186,7 @@ function TtsSettingsSection() {
           {t("common.save")}
         </Button>
         <Button disabled={probiert} onClick={() => void hoerprobe()} class={probiert ? "busy" : undefined} data-testid="tts-probe">
-          {t("tts.probe")}
+          {tSettings("tts.probe")}
         </Button>
       </div>
       {message && <div class={message.ok ? "fleet-message ok" : "fleet-message reply-error"} data-testid="tts-message">{message.text}</div>}

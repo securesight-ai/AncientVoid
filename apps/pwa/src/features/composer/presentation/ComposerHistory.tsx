@@ -1,5 +1,5 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { verlaufKurz } from "../domain/prompt-history.ts";
+import { tComposer } from "../i18n.ts";
 
 export function ComposerHistory(props: {
   verlauf: string[];
@@ -15,12 +15,12 @@ export function ComposerHistory(props: {
         <div
           class="composer-history-list"
           role="listbox"
-          aria-label={t("composer.history_label")}
+          aria-label={tComposer("composer.history_label")}
           data-testid="composer-history-list"
         >
           {verlauf.length === 0 ? (
             <div class="dim" data-testid="composer-history-empty">
-              {t("composer.history_empty")}
+              {tComposer("composer.history_empty")}
             </div>
           ) : (
             verlauf.slice(0, 20).map((eintrag, i) => (
@@ -50,10 +50,10 @@ export function ComposerHistory(props: {
           class="history-toggle"
           data-testid="composer-history-toggle"
           aria-expanded={verlaufOffen}
-          title={t("composer.history_hint")}
+          title={tComposer("composer.history_hint")}
           onClick={() => setVerlaufOffen((offen) => !offen)}
         >
-          {`\u2193 ${t("composer.history_button")}`}
+          {`\u2193 ${tComposer("composer.history_button")}`}
           {verlauf.length > 0 ? ` \u00b7 ${verlauf.length}` : ""}
         </button>
       </div>

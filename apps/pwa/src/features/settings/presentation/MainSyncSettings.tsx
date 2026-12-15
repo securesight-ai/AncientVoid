@@ -5,6 +5,7 @@ import { Segmented, Select } from "../../../shared/ui/index.ts";
 import type { MainSyncSettings as MainSyncSettingsDto } from "@ancientvoid/contracts";
 import { settingsApi } from "../application/frame.ts";
 import { Button } from "../../../shared/ui/index.ts";
+import { tSettings } from "../i18n.ts";
 
 /**
  * EPIC-P67 T67.7 / ADR-0088: „Main-Synchronisation“ — globale Einstellungen
@@ -63,8 +64,8 @@ export function MainSyncSettings() {
 
   if (state === null) {
     return (
-      <SettingsSection title={t("settings.main_sync")} testid="main-sync-settings">
-        <div class="dim">{t("settings.settings_unreachable")}</div>
+      <SettingsSection title={tSettings("settings.main_sync")} testid="main-sync-settings">
+        <div class="dim">{tSettings("settings.settings_unreachable")}</div>
       </SettingsSection>
     );
   }
@@ -88,14 +89,14 @@ export function MainSyncSettings() {
   const candidates = projects.filter((p) => !state.projects[p.path]);
 
   return (
-    <SettingsSection title={t("settings.main_sync")} testid="main-sync-settings">
+    <SettingsSection title={tSettings("settings.main_sync")} testid="main-sync-settings">
       <div class="dim settings-intro">
-        {t("settings.main_sync_note")}
+        {tSettings("settings.main_sync_note")}
       </div>
 
-      <SettingRow label={t("settings.new_sessions_start")} hint="Nur wenn der Projektordner auf dem Hauptbranch steht — sonst bleibt der lokale Stand.">
+      <SettingRow label={tSettings("settings.new_sessions_start")} hint="Nur wenn der Projektordner auf dem Hauptbranch steht — sonst bleibt der lokale Stand.">
         <Segmented
-          label={t("settings.new_sessions_start")}
+          label={tSettings("settings.new_sessions_start")}
           value={g.startSync}
           options={[
             { value: "fetch-base", label: "origin/Hauptbranch" },
@@ -105,38 +106,38 @@ export function MainSyncSettings() {
         />
       </SettingRow>
 
-      <SettingRow label={t("settings.fetch_timeout")} hint="Harte Grenze — danach startet die Session auf dem lokalen Stand (mit Meldung).">
+      <SettingRow label={tSettings("settings.fetch_timeout")} hint="Harte Grenze — danach startet die Session auf dem lokalen Stand (mit Meldung).">
         <Select
-          label={t("settings.fetch_timeout")}
+          label={tSettings("settings.fetch_timeout")}
           value={String(g.fetchTimeoutSec)}
           options={numberOptions(TIMEOUTS, g.fetchTimeoutSec, (v) => `${v} s`)}
           onChange={(v) => patchGlobal({ fetchTimeoutSec: Number(v) })}
         />
       </SettingRow>
 
-      <SettingRow label={t("settings.main_branch")} hint="Leer = origin/HEAD, wie vom Remote angekündigt.">
+      <SettingRow label={tSettings("settings.main_branch")} hint="Leer = origin/HEAD, wie vom Remote angekündigt.">
         <input
           data-testid="main-sync-default-branch"
           value={g.defaultBranch}
-          placeholder={t("settings.origin_head")}
+          placeholder={tSettings("settings.origin_head")}
           onInput={(e) => patchGlobal({ defaultBranch: (e.target as HTMLInputElement).value })}
           autocapitalize="off"
           spellcheck={false}
         />
       </SettingRow>
 
-      <SettingRow label={t("settings.check_all")} hint="Rückstand melden, fragen oder selbst mergen — nur bei wartenden Sessions.">
+      <SettingRow label={tSettings("settings.check_all")} hint="Rückstand melden, fragen oder selbst mergen — nur bei wartenden Sessions.">
         <Select
-          label={t("settings.check_all")}
+          label={tSettings("settings.check_all")}
           value={String(g.checkIntervalMin)}
           options={numberOptions(INTERVALS, g.checkIntervalMin, (v) => (v === 0 ? "aus" : v >= 60 ? `${v / 60} h` : `${v} min`))}
           onChange={(v) => patchGlobal({ checkIntervalMin: Number(v) })}
         />
       </SettingRow>
 
-      <SettingRow label={t("settings.when_behind")}>
+      <SettingRow label={tSettings("settings.when_behind")}>
         <Segmented
-          label={t("settings.when_behind")}
+          label={tSettings("settings.when_behind")}
           value={g.behindAction}
           options={[
             { value: "notify", label: "melden" },
@@ -147,9 +148,9 @@ export function MainSyncSettings() {
         />
       </SettingRow>
 
-      <SettingRow label={t("settings.merge_automatically")} hint="„sauber“ prüft den Merge vorher (Probelauf) und lässt Konflikte liegen.">
+      <SettingRow label={tSettings("settings.merge_automatically")} hint="„sauber“ prüft den Merge vorher (Probelauf) und lässt Konflikte liegen.">
         <Segmented
-          label={t("settings.merge_automatically")}
+          label={tSettings("settings.merge_automatically")}
           value={g.autoMerge}
           options={[
             { value: "off", label: "nie" },
@@ -160,23 +161,23 @@ export function MainSyncSettings() {
         />
       </SettingRow>
 
-      <SettingRow label={t("settings.only_waiting")}>
-        <span class="dim">{t("settings.always_active")}</span>
+      <SettingRow label={tSettings("settings.only_waiting")}>
+        <span class="dim">{tSettings("settings.always_active")}</span>
       </SettingRow>
 
       <div class="settings-subhead" role="heading" aria-level={4}>
-        {t("settings.project_overrides")}
+        {tSettings("settings.project_overrides")}
       </div>
-      {overriddenPaths.length === 0 && <div class="dim">{t("settings.none_global")}</div>}
+      {overriddenPaths.length === 0 && <div class="dim">{tSettings("settings.none_global")}</div>}
       {overriddenPaths.map((path) => (
         <div key={path} class="mainsync-override" data-testid="main-sync-override">
           <div class="row" style="justify-content: space-between; align-items: baseline">
             <strong>{path}</strong>
             <Button onClick={() => removeOverride(path)} disabled={busy}>
-              {t("settings.remove")}
+              {tSettings("settings.remove")}
             </Button>
           </div>
-          <SettingRow label={t("settings.new_sessions_start")}>
+          <SettingRow label={tSettings("settings.new_sessions_start")}>
             <Select
               label={`Neue Sessions (${path})`}
               value={state.projects[path]?.startSync ?? "inherit"}
@@ -188,7 +189,7 @@ export function MainSyncSettings() {
               onChange={(v) => patchOverride(path, v === "inherit" ? { startSync: undefined } : { startSync: v })}
             />
           </SettingRow>
-          <SettingRow label={t("settings.check_all")}>
+          <SettingRow label={tSettings("settings.check_all")}>
             <Select
               label={`Prüfen alle (${path})`}
               value={state.projects[path]?.checkIntervalMin !== undefined ? String(state.projects[path]?.checkIntervalMin) : "inherit"}
@@ -203,7 +204,7 @@ export function MainSyncSettings() {
       ))}
       {candidates.length > 0 && (
         <div class="row" style="gap: 8px">
-          <Select label={t("settings.add_project")} value={addPath} hideLabel options={[{ value: "", label: "Projekt wählen…" }, ...candidates.map((p) => ({ value: p.path, label: p.name }))]} onChange={setAddPath} />
+          <Select label={tSettings("settings.add_project")} value={addPath} hideLabel options={[{ value: "", label: "Projekt wählen…" }, ...candidates.map((p) => ({ value: p.path, label: p.name }))]} onChange={setAddPath} />
           <Button onClick={() => addOverride()} disabled={busy || addPath === ""}>
             {t("common.apply")}
           </Button>
