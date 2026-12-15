@@ -15,6 +15,7 @@ import { createHubApp } from "../../../src/composition/app.ts";
 import { wireSwarm } from "../../../src/composition/swarm.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 const execAsync = promisify(execFile);
 
@@ -52,7 +53,7 @@ describe("swarm routes (integration, EPIC-P40/P60/P83)", () => {
     await sessions.recoverAll();
     const tokens = new TokenService(db);
     const swarm = wireSwarm({ sessions, dataDir: hubDir });
-    const built = await createHubApp({ session: sessions,
+    const built = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -60,7 +61,7 @@ describe("swarm routes (integration, EPIC-P40/P60/P83)", () => {
       projectRoots: [base],
       dataDir: hubDir,
       swarm,
-    });
+    }));
     await built.listen({ port: 0, host: "127.0.0.1" });
     return built;
   }

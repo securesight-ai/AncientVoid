@@ -11,6 +11,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 /** ADR-0033: POST /api/sessions/:id/steer { kind: "configure" } und der Default beim Anlegen. */
@@ -62,7 +63,7 @@ describe("hub route — Modus und Modell (ADR-0033)", () => {
                                         });
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
-    app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } }));
   });
 
   afterAll(async () => {

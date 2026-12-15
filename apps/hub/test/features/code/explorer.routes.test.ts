@@ -13,6 +13,7 @@ import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 /** EPIC-P46 (ADR-0058): Tree, Meta, Range und Raw über HTTP — Auth, Containment, Revision, Range-Header. */
@@ -50,7 +51,7 @@ describe("explorer routes (EPIC-P46)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data") });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data") }));
     token = tokens.issue("pixel").token;
     agentToken = tokens.issue("agent:codex").token;
   });

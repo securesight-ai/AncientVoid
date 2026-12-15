@@ -11,6 +11,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../src/composition/app.ts";
 import { createSessionManager } from "./support/session-manager.ts";
 import { wireIdentity, wireWebAuthn } from "../src/composition/identity.ts";
+import { hubAppDeps } from "./support/hub-app-deps.ts";
 
 describe("hub server — approval queue, real end-to-end (T2.4/T2.6, ADR-0007)", () => {
   async function buildApp() {
@@ -28,12 +29,12 @@ describe("hub server — approval queue, real end-to-end (T2.4/T2.6, ADR-0007)",
                                           approvals: approvals,
                                         });
     const tokens = wireIdentity(db).tokens;
-    const app = await createHubApp({ session: sessions,
+    const app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       approvals,
-    });
+    }));
     return { app, tokens, approvals, cleanup: () => rm(dir, { recursive: true, force: true }) };
   }
 
@@ -236,13 +237,13 @@ describe("hub server — WebAuthn routes (T2.5)", () => {
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = wireIdentity(db).tokens;
     const webauthnStore = wireIdentity(db).webauthn;
-    const app = await createHubApp({ session: sessions,
+    const app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       approvals,
       webauthn: wireWebAuthn(webauthnStore, { rpId: "localhost", rpName: "AncientVoid test", origin: "http://localhost" }, []),
-    });
+    }));
     return { app, tokens, cleanup: () => rm(dir, { recursive: true, force: true }) };
   }
 

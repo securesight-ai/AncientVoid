@@ -16,6 +16,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 const execFileAsync = promisify(execFile);
@@ -63,11 +64,11 @@ describe("hub routes — Arbeitsort (EPIC-P38)", () => {
                                   });
     const tokens = new TokenService(db);
     token = tokens.issue("jan-phone").token;
-    app = await createHubApp({ db,  session: sessions, tokens, registry,
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry,
       claudeLive: new ClaudeLive("claude", async () => "[]"),
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots: [root],
-    });
+    }));
   });
 
   afterAll(async () => {

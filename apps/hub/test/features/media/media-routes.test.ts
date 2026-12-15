@@ -17,6 +17,7 @@ import { createSessionManager } from "../../../../../apps/hub/test/support/sessi
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { extractText } from "../../../src/features/attachments/infrastructure/extract.ts";
 import { createAttachmentsFeature, defaultAttachmentsIo } from "../../../src/features/attachments/index.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 const FIXTURE = join(import.meta.dirname, "../../../../../apps/hub/test/fixtures/media/slides.mp4");
@@ -49,7 +50,7 @@ describe("media routes (T10.5.1/T10.5.6)", () => {
                                   });
     const stt = (async () => new Response(JSON.stringify({ segments: [{ start: 6.1, end: 9, text: "Tests mit npm." }] }), { status: 200 })) as unknown as typeof fetch;
     media = new MediaJobs(db, { dir: join(dir, "media"), attachments, stt: { url: "http://127.0.0.1:1/inference", fetch: stt }, limits: { maxBytes: 200_000 } });
-    app = await createHubApp({ db,  session: sessions, tokens, registry, approvals: createApprovalService(db), attachments, settings, auth: { tokens, enforceTailnetIdentity: false }, media: { media, capabilities: { stt: true, summary: false, vision: false } } });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, approvals: createApprovalService(db), attachments, settings, auth: { tokens, enforceTailnetIdentity: false }, media: { media, capabilities: { stt: true, summary: false, vision: false } } }));
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
   });

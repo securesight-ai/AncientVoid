@@ -20,6 +20,7 @@ import { createSessionManager } from "../../../../../apps/hub/test/support/sessi
 import { extractText } from "../../../src/features/attachments/infrastructure/extract.ts";
 import type { AttachmentApi } from "../../../src/features/attachments/application/api.ts";
 import { createAttachmentsFeature, defaultAttachmentsIo } from "../../../src/features/attachments/index.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 /**
@@ -99,7 +100,7 @@ describe("Ergebnis sichern: Route, Policy, Freigabe (EPIC-P92 T92.7)", () => {
       artifacts: { collect: collectArtifacts, snapshot: (input) => snapshotArtifact({ attachments, ...input }) },
       toolPermissions: { approvals, timeoutMs: 1000 },
     });
-    app = await createHubApp({ db,  session: sessions, tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false }, hostId: "testhost", projectRoots: [], attachments, settings: new SettingsStore(db) });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false }, hostId: "testhost", projectRoots: [], attachments, settings: new SettingsStore(db) }));
     await app.listen({ port: 0, host: "127.0.0.1" });
     const projekt = join(dir, "projekt");
     await mkdir(projekt, { recursive: true });

@@ -19,6 +19,7 @@ import { operationOf } from "../../../src/composition/policy-operations.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { FabricProjectStore } from "../../../src/features/fabric/infrastructure/store.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 const sha = (n = 1) => n.toString(16).padStart(40, "0");
@@ -111,14 +112,14 @@ describe("EPIC-P96 T96.11: Fabric HTTP Observability", () => {
         phase: "executing",
       }),
     );
-    app = await createHubApp({ session: sessions,
+    app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry: new AdapterRegistry(),
       auth: { tokens, enforceTailnetIdentity: false },
       store,
       dataDir: dir,
       fabric,
-    });
+    }));
   });
 
   afterAll(async () => {

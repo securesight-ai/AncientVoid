@@ -1,7 +1,7 @@
 /**
  * Composition: die App-Fabrik `createHubApp` (Fastify-Hülle, Hooks, Verdrahtung der Routen-Gruppen) (aus app.ts gelöst, EPIC-P106 T106.67).
  */
-import type { HubAppDeps } from "./app-deps.ts";
+import { liveDeps, type HubAppDeps } from "./app-deps.ts";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import fastifyWebsocket from "@fastify/websocket";
 import { REDACT_LOG_KEYS } from "@ancientvoid/contracts";
@@ -25,7 +25,9 @@ export function redactUrl(url: string): string {
   return url.replace(/([?&](?:token|access_token|ticket)=)[^&#]*/gi, "$1[redacted]");
 }
 
-export async function createHubApp(deps: HubAppDeps): Promise<FastifyInstance> {
+export async function createHubApp(input: HubAppDeps): Promise<FastifyInstance> {
+  // T112.116: abgeschaltete Dienste (laute Null-Objekte) fehlen hier; ihre Routen-Gruppen antworten 501.
+  const deps = liveDeps(input);
   const app = Fastify({
     logger: {
       level: process.env.ANCIENTVOID_LOG ?? "info",

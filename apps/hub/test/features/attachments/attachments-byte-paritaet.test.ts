@@ -17,6 +17,7 @@ import { TokenService } from "../../../src/features/identity/infrastructure/toke
 import { extractText } from "../../../src/features/attachments/infrastructure/extract.ts";
 import type { AttachmentApi } from "../../../src/features/attachments/application/api.ts";
 import { createAttachmentsFeature, defaultAttachmentsIo } from "../../../src/features/attachments/index.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 /**
@@ -65,7 +66,7 @@ describe("Byte-Parität Anhänge ↔ Arbeitsordner (EPIC-P92 T92.6)", () => {
                                     workers: new ProcessRunner(),
                                   });
     attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "data", "attachments"), extractOptions: () => ({}), extractor: { extractText }, io: defaultAttachmentsIo() }).api;
-    app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], attachments, settings: new SettingsStore(db) });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [], attachments, settings: new SettingsStore(db) }));
   });
 
   afterEach(async () => {

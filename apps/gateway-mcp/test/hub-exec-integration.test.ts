@@ -16,6 +16,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "@ancientvoid/hub";
 import { buildGatewayServer } from "../src/server.ts";
 import { createSessionManager } from "../../../apps/hub/test/support/session-manager.ts";
+import { hubAppDeps } from "../../hub/test/support/hub-app-deps.ts";
 
 
 /**
@@ -56,7 +57,7 @@ describe("gateway-mcp hub_exec — real hub, real HTTP, real MCP client", () => 
     // T7.4: the gateway runs with an agent token — reads freely, requests writes.
     token = tokens.issue("agent:gateway-test").token;
     humanToken = tokens.issue("pixel").token;
-    app = await createHubApp({ db, session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, approvals, projectRoots: [dir] });
+    app = await createHubApp(hubAppDeps({ db, session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, approvals, projectRoots: [dir] }));
     await app.listen({ port: 0, host: "127.0.0.1" });
     baseUrl = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
 

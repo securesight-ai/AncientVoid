@@ -10,6 +10,7 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 export interface TerminalHarness {
   dir: string;
@@ -26,7 +27,7 @@ export async function startTerminalApp(): Promise<TerminalHarness> {
   const registry = new AdapterRegistry();
   const tokens = new TokenService(db);
   const sessions = createSessionManager({ db, events: new EventStore(join(dir, "data")), adapters: registry, workers: new ProcessRunner() });
-  const app = await createHubApp({
+  const app = await createHubApp(hubAppDeps({
     session: sessions,
     db,
     tokens,
@@ -36,7 +37,7 @@ export async function startTerminalApp(): Promise<TerminalHarness> {
       { id: "hub", label: "Hub-Host", local: true },
       { id: "evo", label: "evox2", ssh: "evo" },
     ],
-  });
+  }));
   const token = tokens.issue("pixel").token;
   return {
     dir,

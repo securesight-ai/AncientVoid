@@ -1,7 +1,8 @@
 /**
  * Composition: Feature-Routen (Workspace, Sessions, VCS, Forge, Mockups, Browser, Geräte, Medien, Terminal, Fleet …) (aus app.ts gelöst, EPIC-P106 T106.67).
  */
-import type { HubAppDeps } from "./app-deps.ts";
+import type { LiveDeps } from "./app-deps.ts";
+import { registerUnavailableRoutes, UNAVAILABLE_ROUTES } from "./disabled/unavailable-routes.ts";
 import { wireInference } from "./inference.ts";
 import type { FastifyInstance } from "fastify";
 import { extractToken } from "../shared/session/auth.ts";
@@ -34,33 +35,37 @@ import { wireAccess } from "./access.ts";
 import { registerFleetProxy } from "../features/fleet/infrastructure/fleet-proxy.ts";
 import { createTailHandler } from "../features/sessions/presentation/ws.ts";
 import type { AppWiring } from "./app-wiring.ts";
+import type { RouteDepsVon } from "./route-deps.ts";
+import type { SessionsFeature } from "../features/sessions/index.ts";
 
-export function registerFeatureRoutes(app: FastifyInstance, deps: HubAppDeps, w: AppWiring): void {
+export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: AppWiring): void {
   const { routeDeps, workspace, fleet, hostId, projectRoots, sessions, sessionsFeature, callerLabel, loops, withAttachCmd, skills, projectTarget } = w;
   workspace.registerProjectRoutes(app, { projectRoots, sessions, callerLabel });
   workspace.registerMainSyncRoutes(app, { projectRoots, sessions, callerLabel });
-  sessionsFeature.registerRoutes(app, { sessionDiff: gitSessionDiff, deps: routeDeps, sessions, projectRoots, hostId, catalogRootFor: skills.catalogRootFor, callerLabel, withAttachCmd, loops }, deps.claudeLive ? { pcLive: deps.claudeLive } : {});
+  // T112.116: an den `deps:`-Stellen nur der Ausschnitt, den das Feature deklariert — nie der ganze Sack.
+  const sessionsDeps: RouteDepsVon<SessionsFeature["registerRoutes"]> = { db: deps.db, ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}) };
+  sessionsFeature.registerRoutes(app, { sessionDiff: gitSessionDiff, deps: sessionsDeps, sessions, projectRoots, hostId, catalogRootFor: skills.catalogRootFor, callerLabel, withAttachCmd, loops }, deps.claudeLive ? { pcLive: deps.claudeLive } : {});
   wireVcs().registerRoutes(app, {
     projectTarget,
     forgeLinked: (sessionId) => Boolean(routeDeps.forge?.store.getLink(sessionId)),
   });
-  registerForgeRoutes(app, { deps: routeDeps, sessions, callerLabel }, forgeGit());
+  registerForgeRoutes(app, { deps: deps.forge ? { forge: deps.forge } : {}, sessions, callerLabel }, forgeGit());
   wireGitGraph().registerRoutes(app, { projectTarget });
   wireMockups().registerRoutes(app, { projectRoots, sessions });
   {
     const connections = routeDeps.settings ? wireConnections({ settings: routeDeps.settings }) : null;
-    if (connections) connections.registerRoutes(app, { deps: routeDeps });
+    if (connections) connections.registerRoutes(app, { deps: { tokens: deps.tokens, ...(deps.forgeTokens ? { forgeTokens: deps.forgeTokens } : {}) } });
     else registerUnwiredConnectionRoutes(app);
-    registerHarnessRoutes(app, { deps: routeDeps, sessions },
+    registerHarnessRoutes(app, { deps: { registry: deps.registry, probeRunner: routeDeps.probeRunner }, sessions },
       connections ? { models: connections.api.models, pi: connections.api } : {});
   }
-  wireBrowser({ service: deps.browser }).registerRoutes(app, { deps: routeDeps, sessions, callerLabel });
-  wireDevices({ service: deps.devices }).registerRoutes(app, { deps: routeDeps, callerLabel });
+  wireBrowser({ service: deps.browser }).registerRoutes(app, { deps: { ...(deps.attachments ? { attachments: deps.attachments } : {}) }, sessions, callerLabel });
+  wireDevices({ service: deps.devices }).registerRoutes(app, { deps: { ...(deps.attachments ? { attachments: deps.attachments } : {}) }, callerLabel });
   wireFabric({ service: deps.fabric ?? null }).registerRoutes(app);
   wireHostMetrics({ service: deps.hostMetrics, mergePeers: deps.hostMetricsMergePeers !== false, peers: fleet.api }).registerRoutes(app);
   wireAiMetrics({ sampler: deps.aimetrics, mergePeers: deps.aimetricsMergePeers ?? false, peers: fleet.api, selfLabel: deps.hostLabel ?? hostId }).registerRoutes(app);
   wireReleaseNotes({ sessions: deps.session, projectRoots }).registerRoutes(app);
-  wireGraph().registerRoutes(app, { deps: routeDeps, projectRoots, sessions });
+  wireGraph().registerRoutes(app, { deps: { ...(deps.dataDir ? { dataDir: deps.dataDir } : {}), trust: routeDeps.trust, diagnostics: routeDeps.diagnostics }, projectRoots, sessions });
   wireAccess({ file: deps.access, watch: deps.accessWatch }).registerRoutes(app);
   if (deps.vault) {
     deps.vault.registerRoutes(app, {
@@ -78,15 +83,22 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: HubAppDeps, w:
     }
   }
   if (deps.attachments && deps.settings) registerAttachmentRoutes(app, { attachments: deps.attachments, settings: deps.settings, mimeOf: guessMime });
+  else registerUnavailableRoutes(app, "Anhänge", UNAVAILABLE_ROUTES.attachments);
   // Bild-Einfügen unter Linux: Bytes einer lokalen Bilddatei für den Composer.
   if (deps.attachments) registerLocalFileRoutes(app, { projectRoots });
+  else registerUnavailableRoutes(app, "Anhänge", UNAVAILABLE_ROUTES.localFiles);
   if (deps.push) registerPushRoutes(app, { push: deps.push, tokens: deps.tokens });
+  else registerUnavailableRoutes(app, "Web Push", UNAVAILABLE_ROUTES.push);
   if (deps.desktop) registerDesktopRoutes(app, { desktop: deps.desktop, tokens: deps.tokens });
+  else registerUnavailableRoutes(app, "Desktop-Begleiter", UNAVAILABLE_ROUTES.desktop);
   if (deps.media) registerMediaRoutes(app, { ...deps.media, settings: deps.settings });
+  else registerUnavailableRoutes(app, "Medien-Analyse", UNAVAILABLE_ROUTES.media);
   if (deps.player) registerPlayerRoutes(app, deps.player);
+  else registerUnavailableRoutes(app, "Medien-Hub", UNAVAILABLE_ROUTES.player);
   wireVoice();
   registerSttRoutes(app, deps.stt, async () => (await workspace.api.discoverProjects(projectRoots)).projects.map((p) => p.path));
   if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, ...(deps.ttsFetch ? { fetch: deps.ttsFetch } : {}) });
+  else registerUnavailableRoutes(app, "Einstellungen", UNAVAILABLE_ROUTES.tts);
   wireInference({ tracker: deps.inference, settings: deps.settings, pforte: deps.inferenzPforte, fetch: deps.inferenceFetch }).registerRoutes(app);
   registerTerminalRoutes(app, deps.terminals ?? []);
   fleet.registerRoutes(app, { tokens: deps.tokens, hostId, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });

@@ -13,6 +13,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 interface EventsMsg {
@@ -66,7 +67,7 @@ describe("WS history beyond one page (BUG-0026)", () => {
                                   });
     const tokens = new TokenService(db);
     token = tokens.issue("t").token;
-    app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } }));
     await app.listen({ port: 0, host: "127.0.0.1" });
     base = `ws://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   });

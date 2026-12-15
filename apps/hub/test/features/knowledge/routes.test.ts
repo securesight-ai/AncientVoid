@@ -18,6 +18,7 @@ import { createFakeFacade } from "./fake-facade.ts";
 import { createSessionManager, testSessionCollaborators } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { createApprovalService } from "../../../src/features/approvals/index.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 /**
  * EPIC-P74 T74.6a (ADR-0096) über die echte HTTP-Naht: Quelle anlegen,
@@ -71,7 +72,7 @@ describe("Wissensquellen-Routen (/api/knowledge)", () => {
                                   });
     const settings = new SettingsStore(db);
     const approvals = withGate ? createApprovalService(db) : undefined;
-    app = await createHubApp({ session: sessions,
+    app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -82,7 +83,7 @@ describe("Wissensquellen-Routen (/api/knowledge)", () => {
         : {}),
       ...(approvals ? { approvals } : {}),
       operations,
-    });
+    }));
   }
 
   beforeEach(async () => {

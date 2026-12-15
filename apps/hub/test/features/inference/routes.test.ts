@@ -13,6 +13,7 @@ import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 /**
@@ -52,7 +53,7 @@ describe("GET /api/inference/* (EPIC-P79)", () => {
                                     workers: new ProcessRunner(),
                                   });
     token = tokens.issue("pixel").token;
-    return await createHubApp({ db,  session: sessions, tokens, registry, ...(inference ? { inference } : {}), auth: { tokens, enforceTailnetIdentity: false } });
+    return await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, ...(inference ? { inference } : {}), auth: { tokens, enforceTailnetIdentity: false } }));
   }
 
   function tracker(): InferenceTracker {

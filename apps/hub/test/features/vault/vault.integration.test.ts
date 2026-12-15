@@ -20,6 +20,7 @@ import {
 } from "../../../src/features/vault/index.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 describe("vault routes (integration, EPIC-P49/P101)", () => {
   let base: string;
@@ -68,7 +69,7 @@ describe("vault routes (integration, EPIC-P49/P101)", () => {
       },
       config: VaultFeatureConfigSchema.parse({}),
     });
-    const built = await createHubApp({ session: sessions,
+    const built = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -77,7 +78,7 @@ describe("vault routes (integration, EPIC-P49/P101)", () => {
       vault,
       projectRoots: [base],
       dataDir,
-    });
+    }));
     await built.listen({ port: 0, host: "127.0.0.1" });
     return built;
   }

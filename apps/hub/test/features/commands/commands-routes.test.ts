@@ -15,6 +15,7 @@ import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 /** T9.3 (ADR-0027): a plan runs through the real routes, with the caller's token. */
@@ -58,7 +59,7 @@ describe("text commands (T9.2/T9.3)", () => {
       const { messages } = JSON.parse(String(init?.body)) as { messages: { content: string }[] };
       return new Response(JSON.stringify({ choices: [{ message: { content: `KORRIGIERT: ${messages[1]!.content}` } }] }), { status: 200 });
     }) as unknown as typeof fetch;
-    app = await createHubApp({ db,  session: sessions, tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], assistantModel: { url: "http://llm/v1", model: "lokal", fetch: fetchFake } });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], assistantModel: { url: "http://llm/v1", model: "lokal", fetch: fetchFake } }));
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
     kiosk = tokens.issue("companion:fixture", [KIOSK_COMPANION_CAPABILITY]).token;

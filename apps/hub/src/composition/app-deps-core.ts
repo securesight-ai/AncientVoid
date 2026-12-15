@@ -45,34 +45,34 @@ import type { PlayerBridge } from "../features/player/index.ts";
 /** Kern-Eingaben der App-Fabrik: Session, Identität, Datenbank, Auth, Persistenz. */
 export interface AppDepsCore {
   /** T7.10: attachments and hub settings (Gemini key). */
-  attachments?: AttachmentApi;
-  settings?: SettingsStore;
+  attachments: AttachmentApi;
+  settings: SettingsStore;
   /** EPIC-P101 T101.14: verdrahtetes Vault-Feature; fehlt → 501. */
-  vault?: VaultHttpRegistration;
+  vault: VaultHttpRegistration;
   /** EPIC-P97 (ADR-0137): the secrets file — without it the route answers 501. */
-  access?: AccessStateSource;
-  accessWatch?: AccessInventorySource;
+  access: AccessStateSource;
+  accessWatch: AccessInventorySource;
   /** T67.3/T106.41: Main-Sync via Feature-Fabrik; ohne Angabe 501. */
-  mainSync?: MainSyncSettingsService;
+  mainSync: MainSyncSettingsService;
   /** EPIC-P41 (ADR-0064): Automationen — ohne Angabe ehrliche Abschaltung (501). */
-  automations?: AutomationService;
+  automations: AutomationService;
   /** EPIC-P73 (ADR-0094): Forge-Token-Dateien aus der Config — die PWA darf
    * Tokens eintragen (Datei schreiben), sie aber nie zurücklesen. */
   forgeTokens?: { githubTokenFile?: string };
   /** EPIC-P74 (ADR-0096): Wissensquellen (Tests injizieren hier ein fetch). */
-  knowledge?: KnowledgeService;
+  knowledge: KnowledgeService;
   /** EPIC-P73 (ADR-0094): externe Auto-Jobs (GitHub-Actions, Issue-Bridge). */
-  externalJobs?: ExternalJobsService;
-  swarm?: HubSwarm;
+  externalJobs: ExternalJobsService;
+  swarm: HubSwarm;
   /** EPIC-P83 (ADR-0118 §7): Kopplungsdienst — nur mit `team.listen` vorhanden. */
-  teamPairing?: TeamPairingService;
+  teamPairing: TeamPairingService;
   /** EPIC-P80 (ADR-0118): Pentest-Scan — ohne Konfiguration erklären die Routen die Lage (K10). */
-  scan?: ScanService;
+  scan: ScanService;
   /** EPIC-P91 (ADR-0129): Bremsen und Auslöser der Dark Factory — ohne Angabe 501. */
-  darkFactory?: DarkFactory;
-  darkTriggers?: DarkTriggers;
+  darkFactory: DarkFactory;
+  darkTriggers: DarkTriggers;
   /** EPIC-P96 T96.11: Fabric-Observability — ohne Angabe 501. */
-  fabric?: FabricService;
+  fabric: FabricService;
   /** EPIC-P101 T101.22 / T106.64: Sessions-API (Composition); Routen via bindSessionsFeature. */
   session: SessionsService;
   /** EPIC-P101 T101.21: Auth-Port (E2); Default in createRouteContext. */
@@ -86,22 +86,22 @@ export interface AppDepsCore {
   /** T1.5-4: host paths to scan for git repos, offered as session projects. */
   projectRoots?: string[];
   /** T8.3: Web Push (optional — off unless a person enables it). */
-  push?: PushFacade;
+  push: PushFacade;
   /** T10.2: local speech-to-text (ADR-0028). */
   stt?: SttConfig;
   /** EPIC-P75: fetch für die TTS-Routen; BUG-0258: fetch für die Inferenz-Modell-Routen — Tests injizieren hier einen Attrappen-Dienst. */
   ttsFetch?: typeof fetch;
   inferenceFetch?: typeof fetch;
-  inference?: InferenceTracker; // EPIC-P79 / ADR-0125 Token-Tempo
+  inference: InferenceTracker; // EPIC-P79 / ADR-0125 Token-Tempo
   /** BUG-0272 (ADR-0116): Pforte pro Modell-Endpoint — nur gesetzt, wenn
    * `inference.gate` konfiguriert ist. Die Route zeigt, wer auf Strata wartet. */
-  inferenzPforte?: Pforte;
+  inferenzPforte: Pforte;
   /** ADR-0087: Allowlist für den PWA-Terminal-Tab. */
   terminals?: readonly TerminalConfigEntry[];
   /** EPIC-P11: desktop companion (ADR-0031). */
-  desktop?: DesktopFacade;
+  desktop: DesktopFacade;
   /** EPIC-P10.5: video analysis (ADR-0030). */
-  media?: Omit<MediaRouteDeps, "settings">;
+  media: Omit<MediaRouteDeps, "settings">;
   /** EPIC-P104 (ADR-0147): Medien-Hub — cliamp-Brücke, ohne Angabe keine Routen. */
-  player?: { bridge: PlayerBridge };
+  player: { bridge: PlayerBridge };
 }

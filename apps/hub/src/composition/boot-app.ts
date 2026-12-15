@@ -11,6 +11,7 @@ import { wireReviews } from "./reviews.ts";
 import { wireWebAuthn } from "./identity.ts";
 import { wireSessionAuth } from "./sessions.ts";
 import { createHubApp } from "./app.ts";
+import { disabled } from "./disabled/unavailable.ts";
 import { wireForge } from "./forge.ts";
 import { wireDiagnostics } from "./diagnostics.ts";
 
@@ -25,13 +26,13 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
   const { mc, media, accessWatch, player, browser, devices, team, swarm, automations, darkTriggers, externalJobs, ghTokenFile, hostMetrics, aimetrics, inference, scan, transcript } = v;
   return await createHubApp({
     access,
-    ...(accessWatch ? { accessWatch } : {}),
+    accessWatch: accessWatch ?? disabled("accessWatch"),
     session: sessions,
     operations: operations,
     sessionAuth: wireSessionAuth(identity.tokens),
     browser,
     devices,
-    ...(player.player ? { player: player.player } : {}),
+    player: player.player ?? disabled("player"),
     tokens: identity.tokens,
     registry,
     // EPIC-P36 / ADR-0055: Review-Notizen — Journal+Snapshot unter dataDir/reviews.
@@ -54,7 +55,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     // EPIC-P11 (ADR-0031): the desktop companion's queue — always there; a
     // PC appears once a companion with a `companion:` token reports in.
     desktop: wireDesktop(db),
-    ...(media ? { media: { media, ytDlp: mc.ytDlp, capabilities: { stt: Boolean(config.stt), summary: Boolean(assistantModel), vision: Boolean(mc.vision) } } } : {}),
+    media: media ? { media, ytDlp: mc.ytDlp, capabilities: { stt: Boolean(config.stt), summary: Boolean(assistantModel), vision: Boolean(mc.vision) } } : disabled("media"),
     approvals,
     attachments,
     settings,
@@ -84,14 +85,18 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
       ...(ghTokenFile ? { githubTokenFile: ghTokenFile } : {}),
     },
     swarm,
-    ...(team.pairingService ? { teamPairing: team.pairingService } : {}),
-    ...(aimetrics ? { aimetrics, aimetricsMergePeers: config.aiMetrics?.mergePeers !== false } : {}),
-    ...(hostMetrics ? { hostMetrics } : {}),
+    teamPairing: team.pairingService ?? disabled("teamPairing"),
+    aimetrics: aimetrics ?? disabled("aimetrics"),
+    ...(aimetrics ? { aimetricsMergePeers: config.aiMetrics?.mergePeers !== false } : {}),
+    hostMetrics: hostMetrics ?? disabled("hostMetrics"),
     hostMetricsMergePeers: config.hostMetrics.mergePeers,
-    ...(inference ? { inference } : {}),
-    ...(scan ? { scan } : {}),
-    ...(config.inference?.gate ? { inferenzPforte } : {}),
+    inference: inference ?? disabled("inference"),
+    scan: scan ?? disabled("scan"),
+    inferenzPforte: config.inference?.gate && inferenzPforte ? inferenzPforte : disabled("inferenzPforte"),
     search: { transcript },
+    // Von der App-Fabrik selbst verdrahtet (knowledge aus settings/approvals/operations) bzw. ohne Projekt-Freigaben.
+    knowledge: disabled("knowledge"),
+    trust: disabled("trust"),
     // EPIC-P56 T56.3: Statistik-Rollup — hält die Fakten-Caches frisch und
     // liest sie für die Statistik-Seite (Journal bleibt Wahrheit, K7).
     statistics: wireStatistics(db, sessions, swarm),

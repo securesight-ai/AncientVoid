@@ -18,6 +18,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../src/composition/app.ts";
 import { createSessionManager } from "../../../apps/hub/test/support/session-manager.ts";
 import { wireIdentity } from "../src/composition/identity.ts";
+import { hubAppDeps } from "./support/hub-app-deps.ts";
 
 describe("hub server — WS-Tail, hubctl tail, Diff", () => {
   let dir: string;
@@ -36,12 +37,12 @@ describe("hub server — WS-Tail, hubctl tail, Diff", () => {
     sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     tokens = wireIdentity(db).tokens;
     token = tokens.issue("test-device").token;
-    app = await createHubApp({ session: sessions,
+    app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       store,
-    });
+    }));
     await app.listen({ port: 0, host: "127.0.0.1" });
     baseUrl = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   });

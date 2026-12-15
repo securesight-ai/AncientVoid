@@ -13,6 +13,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 it("nennt Pfad und Namen, nie Werte, und nur mit Token (EPIC-P97 AC-P97-1)", async () => {
@@ -28,8 +29,8 @@ it("nennt Pfad und Namen, nie Werte, und nur mit Token (EPIC-P97 AC-P97-1)", asy
   const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   const tokens = new TokenService(db);
   const base = { db,  session: sessions, tokens, registry, store, auth: { tokens, enforceTailnetIdentity: false } };
-  const app = await createHubApp({ ...base, access });
-  const bare = await createHubApp(base);
+  const app = await createHubApp(hubAppDeps({ ...base, access }));
+  const bare = await createHubApp(hubAppDeps(base));
   try {
     const headers = { authorization: `Bearer ${tokens.issue("p97").token}` };
     expect((await app.inject({ method: "GET", url: accessPath })).statusCode).toBe(401);
@@ -59,8 +60,8 @@ it("führt die Überwachung auf Zuruf aus und meldet ohne Session (EPIC-P97 AC-P
   const tokens = new TokenService(db);
   const accessWatch = new AccessWatch({ db, scan: () => scanAccess({ home: join(dir, "home"), roots: [join(dir, "projects")] }), notify: (draft) => void sessions.pushHubNotification(draft) });
   const base = { db,  session: sessions, tokens, registry, store, auth: { tokens, enforceTailnetIdentity: false } };
-  const app = await createHubApp({ ...base, accessWatch });
-  const bare = await createHubApp(base);
+  const app = await createHubApp(hubAppDeps({ ...base, accessWatch }));
+  const bare = await createHubApp(hubAppDeps(base));
   try {
     const headers = { authorization: `Bearer ${tokens.issue("p97").token}` };
     expect((await app.inject({ method: "GET", url: accessInventoryPath })).statusCode).toBe(401);

@@ -13,6 +13,7 @@ import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 function adapter(id: string, models: Adapter["models"], modelChoice: "start" | "none" = "start"): Adapter {
@@ -69,7 +70,7 @@ describe("eigene Modelle und Endpunkte (ADR-0060)", () => {
                                     workers: new ProcessRunner(),
                                   });
         const settings = new SettingsStore(db);
-    app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], settings });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], settings }));
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
   });

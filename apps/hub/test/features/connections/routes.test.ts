@@ -14,6 +14,7 @@ import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 /**
@@ -46,7 +47,7 @@ describe("Verbindungs-Registry (Optionen: VoidWarden + Endpoints)", () => {
                                     workers: new ProcessRunner(),
                                   });
     const settings = withSettings ? new SettingsStore(db) : undefined;
-    app = await createHubApp({ session: sessions,
+    app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -54,7 +55,7 @@ describe("Verbindungs-Registry (Optionen: VoidWarden + Endpoints)", () => {
       // EPIC-P106 T106.71: dieselbe Settings-Instanz für die Route und das Feature (Weg B1).
       ...(settings ? { settings } : {}),
       ...(githubTokenFile ? { forgeTokens: { githubTokenFile } } : {}),
-    });
+    }));
   }
 
   beforeEach(async () => {

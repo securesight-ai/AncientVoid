@@ -12,6 +12,7 @@ import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { wireDiagnostics } from "../../../src/composition/diagnostics.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 /**
@@ -54,14 +55,14 @@ describe("client-report routes (BUG-0186)", () => {
                                           adapters: registry,
                                           workers: new ProcessRunner(),
                                         });
-    app = await createHubApp({ session: sessions,
+    app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots: [dir],
       dataDir: join(dir, "data"),
       trust: wireDiagnostics(db).trust,
-    });
+    }));
     token = tokens.issue("handy").token;
   });
 
