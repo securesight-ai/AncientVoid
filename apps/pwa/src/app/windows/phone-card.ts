@@ -1,0 +1,65 @@
+import { t } from "../../shared/i18n/index.ts";
+import type { TabIconName } from "../TabIcon.tsx";
+import { parseAppHash, type ListPage } from "../route.ts";
+import type { HubStatus } from "../shell/hub-status.ts";
+import { TITLES } from "../shell/ToolPane.tsx";
+import { projectName } from "../project-name.ts";
+import { statusLabel } from "../status.ts";
+import { subjectOf } from "./phone-windows.ts";
+
+/** Kartenmodell der Fensterübersicht am Handy (aus PhoneWindows.tsx, T112.121). */
+const PAGE_ICON: Partial<Record<ListPage, TabIconName>> = {
+  dashboard: "uebersicht",
+  new: "neu",
+  settings: "einstellungen",
+  approvals: "bericht",
+  status: "bericht",
+  media: "medien",
+  vault: "notizen",
+  swarms: "teams",
+  fabric: "teams",
+  automationen: "automationen",
+  statistics: "bericht",
+  terminal: "terminal",
+  releasenotes: "verlauf",
+  pentest: "scan",
+  mockups: "entwuerfe",
+};
+
+export interface Card {
+  icon: TabIconName;
+  kind: string;
+  title: string;
+  state: string | null;
+  /** „Du bist dran“: Rückfrage oder Freigabe offen. */
+  call: boolean;
+  line: string | null;
+}
+
+export function describe(hash: string, hub: Pick<HubStatus, "sessions" | "questionSessions">): Card {
+  const route = parseAppHash(hash || "#/");
+  if (route.view === "tail") {
+    const s = hub.sessions.find((x) => x.id === route.sessionId);
+    const call = s ? s.status === "waiting_approval" || hub.questionSessions.includes(s.id) : false;
+    return {
+      icon: route.tab === "graph" ? "graph" : route.tab === "datei" ? "datei" : "chat",
+      kind: t("windows.kind_session"),
+      title: s ? s.title ?? projectName(s.project) : route.sessionId.slice(0, 8),
+      state: call ? t("windows.your_turn") : s ? statusLabel(s.status) : null,
+      call,
+      line: s?.lastActivity?.text ?? null,
+    };
+  }
+  if (route.view === "list") {
+    const swarm = subjectOf(hash).startsWith("swarm:");
+    return {
+      icon: PAGE_ICON[route.page] ?? "uebersicht",
+      kind: swarm ? t("windows.kind_swarm") : t("windows.kind_page"),
+      title: route.page === "dashboard" ? t("dock.start") : TITLES[route.page] ?? route.page,
+      state: null,
+      call: false,
+      line: null,
+    };
+  }
+  return { icon: "datei", kind: t("windows.kind_page"), title: hash.slice(2) || t("dock.start"), state: null, call: false, line: null };
+}

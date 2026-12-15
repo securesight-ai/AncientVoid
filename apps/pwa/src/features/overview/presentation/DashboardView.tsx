@@ -10,7 +10,7 @@ import { ProjectsView } from "./ProjectsView.tsx";
 import { HostsView } from "./HostsView.tsx";
 import { SessionRow } from "./SessionRow.tsx";
 import { OVERVIEW_VIEWS, OVERVIEW_VIEW_TITLE, useOverview } from "../application/useOverview.ts";
-import { deviceSession, deviceLocal } from "../../../shared/session/device.ts";
+import { deviceSession } from "../../../shared/session/device.ts";
 
 type Model = ReturnType<typeof useOverview>;
 
@@ -50,7 +50,6 @@ export function DashboardView(m: Model) {
     allRecent,
     setAllRecent,
     setQuietChoice,
-    QUIET_KEY,
     RECENT_LIMIT,
     SECTION_ORDER,
     SECTION_TITLE,
@@ -187,7 +186,6 @@ export function DashboardView(m: Model) {
                           type="button"
                           aria-expanded={!folded}
                           onClick={() => {
-                            deviceLocal.set(QUIET_KEY, folded ? "1" : "0");
                             setQuietChoice(folded);
                           }}
                         >

@@ -1,5 +1,6 @@
 import type { OverviewClient, OverviewFirstRun, OverviewHashes, OverviewShell } from "./application/ports.ts";
 import { bindOverviewRegisterField, resetOverviewFrame, wireOverviewFrame, type OverviewFrame } from "./application/frame.ts";
+import { createOverviewPrefs } from "./infrastructure/prefs.ts";
 import { Dashboard } from "./presentation/Dashboard.tsx";
 
 export { bindOverviewRegisterField };
@@ -10,7 +11,7 @@ export interface OverviewFeatureDeps {
   hashes: OverviewHashes;
   firstRun: OverviewFirstRun;
   shell: OverviewShell;
-  frame: Omit<OverviewFrame, "api" | "hashes" | "firstRun" | "shell">;
+  frame: Omit<OverviewFrame, "api" | "hashes" | "firstRun" | "shell" | "prefs">;
 }
 
 export interface OverviewFeature {
@@ -25,6 +26,7 @@ export function createOverviewFeature(deps: OverviewFeatureDeps): OverviewFeatur
     hashes: deps.hashes,
     firstRun: deps.firstRun,
     shell: deps.shell,
+    prefs: createOverviewPrefs(),
   });
   return { Dashboard };
 }

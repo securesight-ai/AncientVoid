@@ -83,6 +83,15 @@ export interface OverviewFirstRun {
   subscribe: (fn: () => void) => () => void;
 }
 
+/** Gerätezustand der Übersicht (Browser-Storage hinter dem Port, Ablage in infrastructure/prefs.ts). */
+export interface OverviewPrefs {
+  statusFilter: () => string;
+  view: () => string | null;
+  setView: (view: string) => void;
+  quietChoice: () => boolean | null;
+  setQuietChoice: (open: boolean) => void;
+}
+
 interface OverviewSeen {
   key: (hostKey: string, sessionId: string) => string;
   init: (sessions: { key: string; lastSeq: number }[]) => void;
