@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { AttachmentRecord, SessionDraft } from "../session-deps.ts";
+import { type AttachmentRecord, type SessionDraft } from "../domain/session-dto.ts";
 import { sessionDevice } from "./frame.ts";
 import type { LocalDraft, SessionAwareApi } from "./ports.ts";
 

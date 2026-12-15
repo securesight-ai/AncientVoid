@@ -1,8 +1,6 @@
 
-import {
-  t,
-  remoteHost,
-} from "../session-deps.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
 import { sessionHash } from "../application/frame.ts";
 import { HandoverBar } from "./Handover.tsx";
 

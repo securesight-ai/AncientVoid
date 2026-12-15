@@ -1,9 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
-import {
-  type AdapterUsage,
-  type RunEstimate,
-  type SessionTokenTotals,
-} from "../session-deps.ts";
+import { type AdapterUsage } from "../domain/hub-dto.ts";
+import { type RunEstimate, type SessionTokenTotals } from "../domain/session-dto.ts";
 import type { SessionAwareApi } from "./ports.ts";
 
 type Api = SessionAwareApi;

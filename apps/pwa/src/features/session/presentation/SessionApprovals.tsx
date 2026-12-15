@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
-import type { ApprovalRequest, HubApi } from "../session-deps.ts";
+import { type ApprovalRequest } from "../domain/hub-dto.ts";
+import { type SessionAwareApi } from "../application/ports.ts";
 import { sessionApprovals } from "../application/frame.ts";
 
 /**
@@ -7,7 +8,7 @@ import { sessionApprovals } from "../application/frame.ts";
  * question it asks, a prompt behind the hub gate — right above the input,
  * decided without leaving the session.
  */
-export function SessionApprovals({ sessionId, api }: { sessionId: string; api: HubApi }) {
+export function SessionApprovals({ sessionId, api }: { sessionId: string; api: SessionAwareApi }) {
   const ApprovalCard = sessionApprovals().ApprovalCard;
   const [items, setItems] = useState<ApprovalRequest[]>([]);
   useEffect(() => {

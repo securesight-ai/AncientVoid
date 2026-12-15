@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { type MainSyncCheckDto } from "../session-deps.ts";
+import { type MainSyncCheckDto } from "../domain/session-dto.ts";
 import type { SessionAwareApi } from "./ports.ts";
 
 type Api = SessionAwareApi;

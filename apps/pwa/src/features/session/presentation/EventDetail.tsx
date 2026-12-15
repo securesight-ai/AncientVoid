@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { useSessionApi } from "../application/use-session-api.ts";
 import { fetchEventBlob } from "../application/event-blobs.ts";
-import type { NormalizedEvent } from "../session-deps.ts";
+import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import { isOffloaded, withBlobPayload } from "../domain/event-text.ts";
 import { tSession } from "../i18n.ts";
 

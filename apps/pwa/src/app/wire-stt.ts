@@ -9,7 +9,7 @@ import { bindShelf, installFocusTracker, pasteTranscript, replaceOrPasteTranscri
 import { speechRecognitionSupported, startContinuousStt } from "../features/stt/infrastructure/speech.ts";
 import { liesstModus, setzeModus, subscribeSttModus } from "../features/stt/infrastructure/stt-mode.ts";
 import { dropRecording, getRecording, saveRecording } from "../shared/session/stt-replay.ts";
-// Kürzel-Registry über session-deps (bestehende Baseline-Kante).
+// Kürzel-Registry (bestehende Baseline-Kante).
 import { registerShortcut } from "./shortcut-registry.ts";
 
 /** Einmal aus wirePwaFrame, mit der Ablage der App. */

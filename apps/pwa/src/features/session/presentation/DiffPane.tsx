@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { fmtDateTime, fmtTime, fmtNumber } from "../../../shared/i18n/format.ts";
 import { useMemo, useState } from "preact/hooks";
-import { type SessionDiffResult, type SessionDiffFile, type DiffCommit, type DiffHunk } from "../session-deps.ts";
+import { type SessionDiffResult, type SessionDiffFile, type DiffCommit, type DiffHunk } from "../domain/diff-dto.ts";
 import { HunkCard } from "./DiffHunkCard.tsx";
 import type { ReviewHooks } from "./diff-review-types.ts";
 import { oversizeNote } from "./oversize-note.ts";

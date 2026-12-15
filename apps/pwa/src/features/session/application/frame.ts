@@ -292,6 +292,11 @@ export function sessionDevice(): SessionDeviceStore {
   return requireFrame().device;
 }
 
+export { seenKey } from "../domain/seen-key.ts";
+export const takeHandOver = (target: string) => sessionDevice().takeHandOver(target);
+export const getSeen = (key: string) => sessionDevice().getSeen(key);
+export const markSeen = (key: string, seq: number) => sessionDevice().markSeen(key, seq);
+
 export function sessionApiFor(hostId?: string | null): SessionAwareApi {
   return requireFrame().sessionApiFor(hostId);
 }

@@ -2,6 +2,8 @@
 import type { LocalDraft, ReviewOutboxEntry, SessionDeviceStore } from "../application/ports.ts";
 import { loadFilter, saveFilter } from "./event-filter.ts";
 import { preselectProject, preselectPrompt } from "./new-session-prefill.ts";
+import { takeHandOver } from "./hand-over.ts";
+import { getSeen, markSeen } from "./seen.ts";
 import { loadTail, saveTail } from "./tail-cache.ts";
 import { readTailScroll, writeTailScroll } from "./tail-scroll.ts";
 
@@ -28,6 +30,9 @@ function readDraft(key: string): LocalDraft | null {
 
 export const sessionDeviceStore: SessionDeviceStore = {
   tailCache: { load: loadTail, save: saveTail },
+  takeHandOver,
+  getSeen,
+  markSeen,
   readDraft,
   writeDraft: (key, d) => {
     if (!d.text && d.attachmentIds.length === 0 && !d.dirty) localStorage.removeItem(key);

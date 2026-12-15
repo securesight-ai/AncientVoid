@@ -1,5 +1,6 @@
 
-import { t, remoteHost } from "../session-deps.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
 import { TabIcon, type TabIconName } from "./TabIcon.tsx";
 import { openLayer } from "../application/shell-kit.ts";
 import { sessionHash } from "../application/frame.ts";

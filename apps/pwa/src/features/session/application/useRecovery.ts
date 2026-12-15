@@ -1,4 +1,4 @@
-import { type HarnessFeatures } from "../session-deps.ts";
+import { type HarnessFeatures } from "../domain/hub-dto.ts";
 import { copyIntoShelf } from "./shell-kit.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { RefObject } from "preact";

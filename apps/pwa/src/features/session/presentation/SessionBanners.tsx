@@ -1,9 +1,7 @@
 
 
-import {
-  fmtDateTime,
-  remoteHost,
-} from "../session-deps.ts";
+import { fmtDateTime } from "../../../shared/i18n/format.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
 import { sessionHash } from "../application/frame.ts";
 import { InterruptedBanner } from "./InterruptedBanner.tsx";
 import { RecoveryHandover } from "./RecoveryHandover.tsx";

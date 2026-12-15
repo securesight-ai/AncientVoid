@@ -1,4 +1,4 @@
-import { type NormalizedEvent } from "../session-deps.ts";
+import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import type { RefObject } from "preact";
 
 import { tailWindow } from "./last-prompt.ts";

@@ -1,4 +1,4 @@
-import { type SessionRecord } from "../session-deps.ts";
+import { type SessionRecord } from "../domain/session-dto.ts";
 import { getHere, registerField, setHere } from "./shell-kit.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { SessionAwareApi } from "./ports.ts";

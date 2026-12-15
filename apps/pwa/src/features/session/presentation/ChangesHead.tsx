@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
-import type { SessionDiffResult, SessionRecord } from "../session-deps.ts";
+import { type SessionDiffResult } from "../domain/diff-dto.ts";
+import { type SessionRecord } from "../domain/session-dto.ts";
 import { ApplyToProject } from "./HostCommands.tsx";
 
 /**

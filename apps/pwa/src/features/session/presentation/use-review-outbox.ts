@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
 import { sessionDevice } from "../application/frame.ts";
 import type { ReviewOutboxEntry, SessionAwareApi } from "../application/ports.ts";
-import { newInputId } from "../session-deps.ts";
+import { newInputId } from "../../../shared/session/device.ts";
 
 export function useReviewOutbox({ api, sessionId, refresh, setError }: { api: SessionAwareApi; sessionId: string; refresh: () => Promise<void>; setError: (message: string) => void }) {
   const [outbox, setOutbox] = useState<ReviewOutboxEntry[]>(() => sessionDevice().readReviewOutbox(sessionId));

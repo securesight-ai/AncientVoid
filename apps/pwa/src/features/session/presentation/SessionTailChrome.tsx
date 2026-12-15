@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { t } from "../session-deps.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { useViewModel } from "./use-view-model.ts";
 import { SessionTopbar } from "./SessionTopbar.tsx";
 import { SessionRunStrip } from "./SessionRunStrip.tsx";

@@ -1,6 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { HarnessFeatures, SessionRecord } from "../session-deps.ts";
+import { type HarnessFeatures } from "../domain/hub-dto.ts";
+import { type SessionRecord } from "../domain/session-dto.ts";
 import type { SessionAwareApi } from "../application/ports.ts";
 import { tSession } from "../i18n.ts";
 
