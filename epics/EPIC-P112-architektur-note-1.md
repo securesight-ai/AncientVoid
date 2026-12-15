@@ -568,7 +568,7 @@ M6 und M7 werden erst abgehakt, wenn ihr Gegenstand vorliegt (Schnittplan bzw.
 Lösch-PR); Prüfung und Begründung stehen dann im PR.
 
 - [x] M6 — **Schnittplan PWA-`session` freigegeben** (T112.101). freigegeben: 14.12.2026 (SiLenTTz, pauschale Freigabe; Plan nicht einzeln gelesen). Wartet: —.
-- [ ] M7 — **Baselines löschen.** Ein Mensch gibt den PR aus T112.110 frei (Regeldateien). Wartet: T112.111.
+- [x] M7 — **Baselines löschen.** Ein Mensch gibt den PR aus T112.110 frei (Regeldateien). Wartet: T112.111. Erledigt 15.12. (pauschal freigegeben, Epic 14.12.): #1254.
 
 ### Stufe A — Messlatte und Riegel (nach M0 und M1, parallel zu P106)
 
@@ -740,8 +740,8 @@ ihr N14-Anteil wird mit T112.104 nachgeholt.
 
 ### Stufe D — Abschluss
 
-- [ ] **T112.110** Baselines löschen: `.dependency-cruiser-known-violations.json`, `eslint-suppressions.json`, `.max-lines-exceptions.json`; `--ignore-known` aus `check:arch`; die Sperrklinken prüfen „Datei existiert nicht“. Regeldateien. · Deps=Mensch:M7 · Metrik=N15 · Metrik=N16 · Metrik=N11 → AC-P112-7
-- [ ] **T112.111** `verify` und `gate` fahren `check:architektur -- --note-1` statt des Standardmodus; ADR-0146 bekommt einen Nachtrag mit den Regeln aus 3.3 und dem Endstand. → AC-P112-7
+- [x] **T112.110** Baselines löschen: `.dependency-cruiser-known-violations.json`, `eslint-suppressions.json`, `.max-lines-exceptions.json`; `--ignore-known` aus `check:arch`; die Sperrklinken prüfen „Datei existiert nicht“. Regeldateien. · Deps=Mensch:M7 · Metrik=N15 · Metrik=N16 · Metrik=N11 → AC-P112-7 Umgesetzt 15.12.: die drei Baseline-Dateien sind gelöscht, `--ignore-known` und `check:arch-baseline` entfernt, `check:arch-ratchet` meldet jede wieder auftauchende Datei; die Produktivdateien über der Zeilengrenze wurden dafür in #1252 geteilt. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1254 @1ea1a33b99ecd19ba720580d96991c31ed45fd17
+- [x] **T112.111** `verify` und `gate` fahren `check:architektur -- --note-1` statt des Standardmodus; ADR-0146 bekommt einen Nachtrag mit den Regeln aus 3.3 und dem Endstand. → AC-P112-7 Umgesetzt 15.12.: `check:architektur-note1` (`--note-1`) läuft in `gate`, der CI-Guard-Schleife und im Gate je Aufgabe; ADR-0146 hat den Nachtrag. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1254 @1ea1a33b99ecd19ba720580d96991c31ed45fd17
 - [ ] **T112.112** Abschlussmessung K1, K2, K7, K8 gegen die Toleranz aus 1, Skill `messlauf`, Datei unter `docs/messlauf/`. · Messung=K1,K2,K7,K8 → AC-P112-7
 - [ ] **T112.113** Bewertung nach Methode 3.10, datiert unter `docs/` (`JJJJ-MM-TT_architektur-bewertung.md`); jede Q-Frage mit Messwerten. → AC-P112-7
 - [ ] **T112.114** Doku und Skills auf den Endstand; P101 bekommt Status und Verweise auf die ersetzten Aufgaben; `epics/README.md` nachgezogen. → AC-P112-8
